@@ -1,5 +1,5 @@
 import { useCallback } from 'react'
-import { recordCourseProgressOpened } from '../courses'
+import { recordCourseProgressOpened, tellPagesLater, tellPagesNow } from '../courses'
 import { logError, logInfo } from '../core/log'
 import { dismissNotice, notify } from '../notice/notify'
 import { installOfficialCourseById } from '../courses/installCourse'
@@ -25,7 +25,9 @@ export function useOpenLesson(
     function open(course: HomeCourseItem, lesson: LessonChoice = { id: course.nextLessonId, name: course.nextLessonTitle }) {
       dismissNotice(NOTICE_ID)
       const about = { courseId: course.id, lessonId: lesson.id, source: 'home' }
+      tellPagesLater()
       if (!course.inLibrary && !installOfficialCourseById(course.id)) {
+        tellPagesNow()
         logError('course', 'course.lesson_open_failed', `${lesson.name} could not be added to this device.`, about)
         notify(`${lesson.name} didn't open`, {
           id: NOTICE_ID,

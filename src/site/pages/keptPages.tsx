@@ -1,6 +1,7 @@
-import { Activity, useLayoutEffect, useRef, type ReactNode } from 'react'
+import { Activity, startTransition, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useShownTheme } from '../core/theme/colorMode'
 import { whenIdle } from '../core/whenIdle'
+import { useLessonDoorRun } from '../shell/lessonDoor'
 import { STAYS_LAID_OUT } from '../ui/ready'
 import './keptPages.css'
 
@@ -72,26 +73,48 @@ function KeptPage({ on, children }: { on: boolean; children: ReactNode }) {
   )
 }
 
+type Place = { key: string; page: ReactNode }
+
+/**
+ * The lesson behind the colour that is growing over the window. It is drawn out of sight meanwhile, a little at a time, and
+ * once it is left it is taken apart in a quiet moment. Every opening has its own, so a lesson starts from what was saved.
+ */
+function useLessonBehind(pageKey: string, draw: (path: string) => Place): (Place & { run: number }) | null {
+  const run = useLessonDoorRun()
+  const [behind, setBehind] = useState<{ run: number; path: string } | null>(null)
+  useEffect(() => {
+    if (run?.way === 'in' && STAYS_LAID_OUT) startTransition(() => setBehind({ run: run.id, path: run.path }))
+  }, [run])
+  const lesson = behind && { run: behind.run, ...draw(behind.path) }
+  const over = lesson !== null && run === null && lesson.key !== pageKey
+  useEffect(() => (over ? whenIdle(() => startTransition(() => setBehind(null))) : undefined), [over])
+  return lesson
+}
+
 /**
  * The pages already opened, each in its own place, so a swap from Community to the Library is a change of which one is
  * shown. A page out of sight keeps what is on it, and `Activity` stops everything it runs: its keys, timers and asks.
  */
-export function KeptPages({ pageKey, showing, ahead, children }: {
+export function KeptPages({ pageKey, showing, ahead, drawAt, children }: {
   pageKey: string
   showing: boolean
   /** Pages nobody has opened yet, drawn out of sight while there is nothing else to do, so the first press finds them there. */
   ahead: ReadonlyMap<string, ReactNode>
+  drawAt: (path: string) => Place
   children: ReactNode
 }) {
   const kept = useRef(new Map<string, ReactNode>())
   for (const [key, page] of ahead) if (!kept.current.has(key)) kept.current.set(key, page)
   if (showing && KEEP.has(pageKey)) kept.current.set(pageKey, children)
+  const lesson = useLessonBehind(pageKey, drawAt)
+  const inLesson = showing && lesson?.key === pageKey
   return (
     <>
       {[...kept.current].map(([key, page]) => (
         <KeptPage key={key} on={showing && key === pageKey}>{page}</KeptPage>
       ))}
-      {showing && !KEEP.has(pageKey) ? children : null}
+      {lesson && <KeptPage key={`lesson ${lesson.run}`} on={inLesson}>{inLesson ? children : lesson.page}</KeptPage>}
+      {showing && !inLesson && !KEEP.has(pageKey) ? children : null}
     </>
   )
 }

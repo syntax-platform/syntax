@@ -1,21 +1,22 @@
 import { startTransition, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
-import { whenIdle } from '../core/whenIdle'
+import { whenIdle } from '../../core/whenIdle'
 import './ready.css'
 
 /** An older browser can only take something off the screen by forgetting how it was laid out. */
 export const STAYS_LAID_OUT = typeof CSS !== 'undefined' && Boolean(CSS.supports?.('content-visibility', 'hidden'))
 
-const MAKES_AHEAD = STAYS_LAID_OUT && typeof IntersectionObserver !== 'undefined' && import.meta.env.MODE !== 'test'
+/** Whether what may be opened is made before it is. In a test only what was asked for is there. */
+export const MAKES_AHEAD = STAYS_LAID_OUT && typeof IntersectionObserver !== 'undefined' && import.meta.env.MODE !== 'test'
 
 /**
  * Whether what opens inside `near` should be there yet: from the first time it is open, or before that once `near` is
- * close to the window and there is nothing else to do.
+ * close to the window and there is nothing else to do. Not while it is not `wanted`.
  */
-export function useMadeAhead(near: RefObject<Element | null>, open: boolean): boolean {
+export function useMadeAhead(near: RefObject<Element | null>, open: boolean, wanted = true): boolean {
   const [made, setMade] = useState(open)
   if (open && !made) setMade(true)
   useEffect(() => {
-    if (made || !MAKES_AHEAD) return
+    if (made || !wanted || !MAKES_AHEAD) return
     let idle = () => {}
     const seen = new IntersectionObserver(([entry]) => {
       idle()
@@ -26,7 +27,7 @@ export function useMadeAhead(near: RefObject<Element | null>, open: boolean): bo
       idle()
       seen.disconnect()
     }
-  }, [near, made])
+  }, [near, made, wanted])
   return open || (made && MAKES_AHEAD)
 }
 

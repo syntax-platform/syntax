@@ -1,8 +1,9 @@
-import { memo, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import { memo, startTransition, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { openHome, useHomeOpen } from '../shell/place'
 import { moving } from '../shell/travel'
 import { PLACES } from '../shell/placeList'
 import { prefersReducedMotion } from '../core/theme/reducedMotion'
+import { whenIdle } from '../core/whenIdle'
 import { Arrive } from '../ui/loading'
 import { quietFocus } from '../ui/quietFocus'
 import { siteCourseToHomeItem } from './homeData'
@@ -26,9 +27,10 @@ export interface HomeProps {
  * ground rises with your courses on it. Pressed again, or with the arrow, Escape or the land, it goes back the way it came.
  */
 export function Home({ open, signedIn, onNavigate }: HomeProps) {
-  // Made the first time it is opened, and there from then on.
+  // Made the first time it is opened, or before that in a quiet moment, and there from then on.
   const [there, setThere] = useState(open)
   if (open && !there) setThere(true)
+  useEffect(() => (there || !signedIn || import.meta.env.MODE === 'test' ? undefined : whenIdle(() => startTransition(() => setThere(true)))), [there, signedIn])
   if (!there) return null
   return (
     <div

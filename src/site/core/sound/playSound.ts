@@ -1,4 +1,5 @@
 import { logWarn } from '../log'
+import { whenIdle } from '../whenIdle'
 import { readSoundPreference } from '../../settings/settingsModel'
 import { scheduleSound, type LessonSound, type SoundOptions } from './voices'
 
@@ -10,23 +11,28 @@ const UNLOCK_EVENTS = ['pointerdown', 'keydown'] as const
 let context: AudioContext | null = null
 let unavailableLogged = false
 let unlockAttached = false
-let devicesWarmed = false
+let audioWarmed = false
 
-function warmAudioDevices(): void {
-  if (devicesWarmed || !soundsAllowed() || typeof navigator === 'undefined') return
-  const devices = navigator.mediaDevices
-  if (!devices || typeof devices.enumerateDevices !== 'function') return
-  devicesWarmed = true
-  // Warming the browser's audio device list off the main thread keeps the first `new AudioContext()` fast (no permission prompt).
-  const run = () => {
+/**
+ * To make the player takes a phone up to half a second, and the first press on the page used to pay for it. It is made in a
+ * quiet moment instead, once the browser knows its devices, and stays silent: only a press may start it.
+ */
+function warmAudio(): void {
+  if (audioWarmed || !soundsAllowed() || typeof window === 'undefined') return
+  audioWarmed = true
+  whenIdle(() => {
     if (!soundsAllowed()) return
-    void devices.enumerateDevices().catch(() => {})
-  }
-  if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
-    window.requestIdleCallback(run, { timeout: 2000 })
-  } else if (typeof window !== 'undefined') {
-    window.setTimeout(run, 1000)
-  }
+    const known = navigator.mediaDevices?.enumerateDevices?.().catch(() => {}) ?? Promise.resolve()
+    void known.then(() => whenIdle(() => {
+      const Ctor = audioContextCtor()
+      if (context || !Ctor || !soundsAllowed()) return
+      try {
+        context = new Ctor()
+      } catch {
+        // The first press tries again, and says so when it cannot.
+      }
+    }))
+  })
 }
 
 function logUnavailable(): void {
@@ -87,7 +93,7 @@ function attachUnlockListeners(): void {
 }
 
 attachUnlockListeners()
-warmAudioDevices()
+warmAudio()
 
 function liveContext(): AudioContext | null {
   const Ctor = audioContextCtor()

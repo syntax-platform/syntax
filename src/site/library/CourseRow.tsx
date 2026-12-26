@@ -1,11 +1,12 @@
-import { memo, useMemo, useRef, type ReactNode } from 'react'
+import { memo, useRef, type ReactNode } from 'react'
 import { NO_SUBTYPE, subtypeOf, typeOf } from '@syntax-platform/course'
 import { BadgeCheck, Check, ChevronDown } from 'lucide-react'
 import { byLine, getNextLessonForCourse } from '../courses'
 import { CourseGround, courseColorVars, LessonSteps } from '../home/HomeDecor'
 import { LessonObject, LessonPicture } from '../pixelCards/LessonTile'
-import { Ready, useMadeAhead } from '../ui/ready'
+import { useMadeAhead } from '../ui/ready'
 import { formatCardAriaLabel, getCourseState } from './libraryModel'
+import { Standing } from './Standing'
 import type { YourLesson } from './yours'
 
 /** Where you are in it, in a few words, and who it is for. */
@@ -50,8 +51,7 @@ export const CourseRow = memo(function CourseRow({ lesson, open, beside, justAdd
   const state = getCourseState(course)
   const unfolded = open && !beside
   const row = useRef<HTMLLIElement>(null)
-  const made = useMadeAhead(row, unfolded) && !beside
-  const shut = useMemo(() => (made && !unfolded ? ahead(lesson) : null), [made, unfolded, ahead, lesson])
+  const made = useMadeAhead(row, unfolded, !beside) && !beside
   return (
     <li ref={row} className="sx-crow sx-course-colors" data-open={open || undefined} data-unfolded={unfolded || undefined} data-state={state} data-muted={course.disabled || undefined} data-just-added={justAdded || undefined} data-row={course.id} style={courseColorVars(course.hue)}>
       <button
@@ -89,7 +89,7 @@ export const CourseRow = memo(function CourseRow({ lesson, open, beside, justAdd
         <span className="sx-crow-steps">{state === 'in-progress' && <LessonSteps total={course.totalLessons} done={course.completedLessons} />}</span>
         {!beside && <ChevronDown className="sx-crow-turn" strokeWidth={2.4} aria-hidden="true" />}
       </button>
-      {made && <Ready on={unfolded} className="sx-crow-inside">{children || shut}</Ready>}
+      {made && <Standing lesson={lesson} on={unfolded} ahead={ahead} className="sx-crow-inside">{children}</Standing>}
     </li>
   )
 })

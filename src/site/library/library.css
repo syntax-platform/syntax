@@ -528,7 +528,12 @@ section + section > .sx-library-heading {
   scrollbar-width: none;
 }
 
-.sx-library-beside > .sx-open {
+.sx-library-beside > .sx-ready {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.sx-library-beside > .sx-ready:not([data-away]) {
   min-height: 100%;
 }
 

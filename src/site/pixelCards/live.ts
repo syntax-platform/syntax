@@ -1,4 +1,4 @@
-import type { ToPainter } from './painter.worker'
+import type { FromPainter, ToPainter } from './painter.worker'
 import type { Picture, PixelLight } from './picture'
 
 /** A still picture that moves. All of it is asked for here and drawn by the painter (painter.worker.ts). */
@@ -11,21 +11,44 @@ export interface Live {
 }
 
 let painter: Worker | null = null
+let failed = false
 let ids = 0
 const ready = new Map<number, () => void>()
+const stills = new Map<number, (pixels: Uint8ClampedArray<ArrayBuffer> | null) => void>()
 const tell = (what: ToPainter, moved: Transferable[] = []) => painter?.postMessage(what, moved)
 
 const CAN = typeof Worker !== 'undefined' && typeof HTMLCanvasElement !== 'undefined' && 'transferControlToOffscreen' in HTMLCanvasElement.prototype
 
 function start(): void {
   painter = new Worker(new URL('./painter.worker.ts', import.meta.url), { type: 'module', name: 'painter' })
-  painter.onmessage = ({ data }: MessageEvent<number>) => ready.get(data)?.()
+  painter.onmessage = ({ data }: MessageEvent<FromPainter>) => {
+    if (typeof data === 'number') return ready.get(data)?.()
+    stills.get(data.id)?.(data.pixels)
+    stills.delete(data.id)
+  }
+  painter.onerror = () => {
+    failed = true
+    for (const answer of stills.values()) answer(null)
+    stills.clear()
+  }
   // Behind an open pop-up (html[data-covered]) a moving picture would blur the whole window again at every beat.
   const root = document.documentElement
   const hold = () => tell({ say: 'hold', on: root.hasAttribute('data-covered') || document.hidden })
   new MutationObserver(hold).observe(root, { attributes: true, attributeFilter: ['data-covered'] })
   document.addEventListener('visibilitychange', hold)
   hold()
+}
+
+/** One still moment, drawn by the painter. Null when it cannot, and the page has to. */
+export async function paintedStill(picture: Picture, from: number): Promise<ImageData | null> {
+  if (!CAN || failed) return null
+  if (!painter) start()
+  const id = ++ids
+  const pixels = await new Promise<Uint8ClampedArray<ArrayBuffer> | null>(answer => {
+    stills.set(id, answer)
+    tell({ say: 'still', id, picture, from })
+  })
+  return pixels && new ImageData(pixels, picture.w, picture.h)
 }
 
 /**

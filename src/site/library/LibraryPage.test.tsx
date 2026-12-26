@@ -54,7 +54,8 @@ describe('The Library', () => {
     expect((await screen.findByTestId('site-notice')).textContent).toContain('and this one opens')
     fireEvent.click(next)
     expect(await screen.findByTestId('page-lesson-remake')).toBeTruthy()
-    expect(screen.queryByTestId('shell-bar')).toBeNull()
+    // The bar sleeps meanwhile: still made, and not to be seen or reached.
+    expect(getComputedStyle(screen.getByTestId('shell-bar')).display).toBe('none')
   })
 
   it('a link to a course opens it here, and leaves a clean address', async () => {

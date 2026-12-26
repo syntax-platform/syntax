@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react'
+import { Activity, useEffect, useRef, type ReactNode } from 'react'
 import type { SiteAccount } from '../account'
 import type { Doing } from '../search/useDoings'
 import type { SyntaxChannel } from '../core/channel'
@@ -103,6 +103,11 @@ export function Shell({
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [alone, library])
 
+  // A page with the window to itself puts what stands round every other page to sleep, so nothing is taken apart as it opens.
+  const framed = useRef(!alone)
+  if (!alone) framed.current = true
+  const round = (part: ReactNode) => framed.current && <Activity mode={alone ? 'hidden' : 'visible'}>{part}</Activity>
+
   return (
     <div className="sx-site-root sx-shell" data-place={place} data-ground={ground} data-testid="shell">
       {!alone && (
@@ -111,7 +116,7 @@ export function Shell({
         </a>
       )}
       <World />
-      {!alone && (
+      {round(
         <ShellBar
           route={route}
           account={account}
@@ -120,7 +125,7 @@ export function Shell({
           doings={doings}
           onNavigate={onNavigate}
           onBack={onBack}
-        />
+        />,
       )}
       {!alone && <SiteStatusStrips />}
 
@@ -142,7 +147,7 @@ export function Shell({
       </main>
 
       <Home open={home} signedIn={Boolean(account)} onNavigate={onNavigate} />
-      {!alone && <Row path={route.cleanPath} open={homeOpen} onOpen={openHome} onNavigate={onNavigate} />}
+      {round(<Row path={route.cleanPath} open={homeOpen} onOpen={openHome} onNavigate={onNavigate} />)}
       {!alone && <SiteToaster />}
       {!alone && <WhatsNew mayOpenNow={home || library} />}
       <LessonCover />

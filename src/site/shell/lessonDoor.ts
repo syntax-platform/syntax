@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react'
 import { logInfo } from '../core/log'
 import { prefersReducedMotion } from '../core/theme/reducedMotion'
-import type { SiteCourse } from '../courses'
+import { tellPagesNow, type SiteCourse } from '../courses'
 import { pageFiles } from '../frame/routePreload'
 import { PAGE_WAIT_MS, setPageWaitImmediate } from '../ui/loading'
 import { setMover, type Mover, type NavigateOptions } from './place'
@@ -135,13 +135,17 @@ export function useGo(navigate: (path: string, options?: NavigateOptions) => voi
     // A door that is still moving is overtaken by whatever is pressed next.
     if (run) endLessonDoorRun(run.id)
     if (!about) return travel(path)(to, show, back)
+    const showNow = () => {
+      tellPagesNow()
+      show()
+    }
     const course = courses.find(item => item.id === about.courseId)
     const lesson = opening && course?.lessons.find(item => item.id === opening.lessonId)
-    if (!course || (opening && !lesson) || prefersReducedMotion()) return show()
+    if (!course || (opening && !lesson) || prefersReducedMotion()) return showNow()
     // Preload the lesson page chunk right away so it downloads behind the growing cover.
     if (opening) void pageFiles(to)
     logInfo('navigation', 'navigation.lesson_door', opening ? 'Opening a lesson.' : 'Leaving a lesson.', { ...about, to })
-    setRun({ id: ++runs, way: opening ? 'in' : 'out', course, lessonId: about.lessonId, path: to, from: opening ? placeOfCourse(about.courseId) : null, show })
+    setRun({ id: ++runs, way: opening ? 'in' : 'out', course, lessonId: about.lessonId, path: to, from: opening ? placeOfCourse(about.courseId) : null, show: showNow })
   }, [])
 
   // Popstate / browser Back & Forward also wait cleanly for cold lazy chunks instead of sliding in blank sheets.

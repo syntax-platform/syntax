@@ -189,9 +189,13 @@ function SiteAppInner({ channelOverride, isOfflineOverride }: Omit<SiteAppProps,
         onActionNotice={pushActionNotice}
       />
     )
-    const ahead = new Map(AHEAD.slice(0, readyPlaces).map(path => routeOf(path)).map(place => [place.route.pageKey, draw(place, '')]))
+    const drawAt = (path: string) => {
+      const place = routeOf(path)
+      return { key: place.route.pageKey, page: draw(place, '') }
+    }
+    const ahead = new Map(AHEAD.slice(0, readyPlaces).map(drawAt).map(({ key, page }) => [key, page]))
     return (
-      <KeptPages pageKey={page.route.pageKey} showing={showingPage} ahead={ahead}>
+      <KeptPages pageKey={page.route.pageKey} showing={showingPage} ahead={ahead} drawAt={drawAt}>
         {showingPage ? draw(page, left ? left.search : search) : null}
       </KeptPages>
     )

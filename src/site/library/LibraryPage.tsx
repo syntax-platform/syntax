@@ -20,6 +20,7 @@ import { ORDER_OPTIONS, readSavedOrder, saveOrder, type LibraryOrder } from './l
 import { NothingFound, UnreadableLibrary } from './LibraryStates'
 import { LibraryTools } from './LibraryTools'
 import { MedalOverlay } from './medal/MedalOverlay'
+import { Beside } from './Standing'
 import { NO_FILTERS, useLibraryVisit } from './useLibraryVisit'
 import { WasItRight } from './WasItRight'
 import { arrangeYours, readYourLessons, type YourLesson } from './yours'
@@ -235,7 +236,7 @@ export function LibraryPage({ onNavigate, onNotice }: LibraryPageProps) {
           )}
         </div>
       </div>
-      {beside && <div className="sx-library-beside">{openLesson && state === 'here' && opened(openLesson)}</div>}
+      {beside && <div className="sx-library-beside">{state === 'here' && <Beside listed={listed} openId={openId} ahead={ahead} opened={opened} />}</div>}
       {card && <MedalOverlay course={card} open celebrating={false} actionLabel="Done" onClose={() => setCard(null)} />}
     </div>
   )

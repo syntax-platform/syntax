@@ -3,7 +3,7 @@ import { drawing, type Drawing, type Picture, type PixelLight } from './picture'
 
 /**
  * Draws every moving pixel picture on a thread of its own. The page only says what there is and whether it can be seen,
- * so pictures go on while the page is busy, and the page never pays for them.
+ * so pictures go on while the page is busy, and the page never pays for them. Stills not seen yet are drawn here too.
  */
 export type ToPainter =
   | { say: 'show'; id: number; canvas: OffscreenCanvas; picture: Picture; from: number }
@@ -12,6 +12,10 @@ export type ToPainter =
   | { say: 'light'; id: number; light: PixelLight }
   | { say: 'drop'; id: number }
   | { say: 'hold'; on: boolean }
+  | { say: 'still'; id: number; picture: Picture; from: number }
+
+/** A moving picture is there, or a still one is drawn. */
+export type FromPainter = number | { id: number; pixels: Uint8ClampedArray<ArrayBuffer> }
 
 interface Shown {
   ctx: OffscreenCanvasRenderingContext2D
@@ -62,6 +66,9 @@ self.onmessage = ({ data }: MessageEvent<ToPainter>) => {
     one.ctx.putImageData(one.drawing.at(from), 0, 0)
     shown.set(id, one)
     self.postMessage(id)
+  } else if (data.say === 'still') {
+    const { data: pixels } = drawing(data.picture).at(data.from)
+    self.postMessage({ id: data.id, pixels } satisfies FromPainter, { transfer: [pixels.buffer] })
   } else if (data.say === 'drop') shown.delete(data.id)
   else if (data.say === 'hold') {
     held = data.on
