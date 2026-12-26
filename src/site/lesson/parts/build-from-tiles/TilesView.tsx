@@ -2,7 +2,7 @@
 // put down is core/useTiles; nothing here decides anything.
 import { memo, useMemo, useRef } from 'react'
 import { isSettled } from '@syntax-platform/course/parts/core/contract'
-import { Piece, type PieceLook } from '../core/Piece'
+import { Piece, Sign, type PieceLook } from '../core/Piece'
 import { Tex } from '../core/Rich'
 import { mathsInWords } from '@syntax-platform/course/parts/core/say-maths'
 import { useTiles } from '../core/useTiles'
@@ -21,8 +21,9 @@ const Fixed = memo(function Fixed({ latex }: { latex: string }) {
 const Face = memo(function Face({ latex, live, look }: { latex: string; live?: boolean; look?: PieceLook }) {
   return <Piece live={live} look={look}><Tex latex={latex} /></Piece>
 })
-/** The whole line is right or not, so its pieces look alike: which one to change is the learner's to work out. */
-const LOOKS: Record<string, PieceLook> = { none: 'picked', tried: 'tried', wrong: 'again', right: 'right', answer: 'shown' }
+/** The whole line is right or not, so the board has the sign and no piece is called wrong: which one to change is the
+ *  learner's to work out. */
+const SIGNS: Record<string, PieceLook> = { wrong: 'again', right: 'right', answer: 'shown' }
 
 const MARK_WORDS: Record<string, string> = { none: '', tried: ', already checked and not right', wrong: ', not right', right: ', right', answer: ', the answer' }
 
@@ -39,7 +40,7 @@ export function TilesView({ input: q, state, standing, act }: ViewProps<Q, Tiles
   const word = (id: string | null) => mathsInWords(says(q, id) ?? '')
   const { root, space, tray, carrying } = useTiles({
     spaces: state.spaces, tiles: q.tiles.map((_, i) => tileId(i)), once: q.copies === 'one', locked, judged: standing !== 'working',
-    word, face: (id, at) => <Face latex={says(q, id) ?? ''} live look={at === undefined ? undefined : LOOKS[mark]} />, act,
+    word, face: (id, at) => <Face latex={says(q, id) ?? ''} live look={at === undefined ? undefined : mark === 'right' ? 'right' : mark === 'answer' ? 'shown' : 'picked'} />, act,
   })
 
   const lineInWords = shape.fixed
@@ -60,6 +61,7 @@ export function TilesView({ input: q, state, standing, act }: ViewProps<Q, Tiles
       </p>
 
       <div className="sx-tiles-board">
+        <Sign look={SIGNS[mark]} />
       <div ref={line} className="sx-tiles-line" role="group" aria-label="The line">
         {/* Each group stays together when the line wraps: the line breaks before a sign, never between a space and what it multiplies. */}
         {groups.map((group, g) => (

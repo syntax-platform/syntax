@@ -7,11 +7,12 @@
 .sx-gaps .sx-tiles-solid { --least: 44px; }
 
 /* The sentence is what the page is about, so it is as large as its question. A short one stands in the middle. */
-.sx-gaps:not([data-code]) .sx-tiles-solid { --letters: clamp(14px, calc((100cqw - 80px) / (var(--longest, 1) * 0.56)), var(--sentence)); --sentence: 21px; }
-.sx-gaps-text { margin: 0; padding: 14px 16px; font-size: var(--sentence); line-height: calc(var(--tile) + 12px); text-wrap: pretty; white-space: pre-wrap; overflow-wrap: break-word; }
-.sx-gaps-text[data-short] { text-align: center; text-wrap: balance; }
-.sx-gaps:not([data-code]) .sx-space { margin: 0 3px; top: -2px; }
-@media (min-width: 640px) { .sx-gaps:not([data-code]) .sx-tiles-solid { --sentence: 25px; } .sx-gaps-text { padding: 26px 28px; } }
+.sx-gaps:not([data-code]) .sx-tiles-solid { --letters: clamp(14px, calc((100cqw - 80px) / (var(--longest, 1) * 0.58)), var(--sentence)); --sentence: 21px; --in-line: min(var(--tile), 42px); }
+.sx-gaps-text { margin: 0; padding: 14px 16px; font-size: var(--sentence); line-height: calc(var(--in-line) + 8px); text-wrap: pretty; white-space: pre-wrap; overflow-wrap: break-word; }
+.sx-gaps-text[data-short] { text-align: center; }
+.sx-gaps:not([data-code]) .sx-space { margin: 0 2px; top: -2px; }
+.sx-gaps:not([data-code]) .sx-space .sx-tile-face.sx-solid { height: var(--in-line); }
+@media (min-width: 640px) { .sx-gaps:not([data-code]) .sx-tiles-solid { --sentence: 25px; --in-line: min(var(--tile), 50px); } .sx-gaps-text { padding: 26px 28px; } }
 @media (min-width: 1200px) and (min-height: 800px) { .sx-gaps:not([data-code]) .sx-tiles-solid { --sentence: 28px; } }
 
 /* Each gap has its own words, all in one place, and only those of the open gap are seen. */
@@ -25,12 +26,21 @@
 .sx-tiles-solid .sx-space[data-next][data-holds] { outline: 3px solid color-mix(in srgb, var(--on) 40%, transparent); outline-offset: 2px; }
 
 /* In code: the program in the look code has everywhere, on the board. */
-.sx-gaps[data-code] .sx-tiles-solid { --piece-font: var(--mono); --code: 16px; --letters: var(--code); --tile: 44px; --in-line: 38px; --pad: 13px; }
-.sx-gaps[data-code] .sx-code-panel { --code-ground: var(--board); --code-line: 34px; border-radius: 20px; }
-.sx-gaps[data-code] .sx-code-body { padding: 14px 0; font-size: var(--code); font-weight: 500; }
-.sx-gaps[data-code] .sx-code-line { text-indent: -2ch; }
-.sx-gaps[data-code] .sx-space { text-indent: 0; margin: 4px 3px; top: -1px; }
-.sx-gaps[data-code] .sx-space .sx-tile-face.sx-solid { min-width: 30px; height: var(--in-line); padding-inline: 8px; }
+.sx-gaps[data-code] .sx-tiles-solid { --piece-font: var(--mono); --letters: 17px; --tile: 46px; --pad: 13px; }
+.sx-gaps[data-code] .sx-code-panel { --code-ground: var(--board); --code-line: 34px; --in-line: 38px; --in-pad: 6px; --letters: clamp(13px, (100cqw - var(--code-gutter) - 16px) / (var(--letters-in, 1) * .602), var(--code, 17px)); border-radius: 20px; }
+.sx-gaps[data-code] .sx-code-body { padding: 14px 0; font-size: var(--letters); font-weight: 500; }
+/* One line needs no number. */
+.sx-gaps[data-code] .sx-code-panel[data-one] { --code-gutter: 16px; }
+.sx-gaps[data-code] .sx-code-panel[data-one] .sx-code-number { display: none; }
+.sx-gaps[data-code] .sx-code-line { padding-right: 12px; }
+/* A line with a gap is taller, and its number stands half way up it. */
+.sx-gaps[data-code] .sx-code-panel:not([data-one]) .sx-code-line:has(.sx-space) > .sx-code-number { top: 0; bottom: 0; display: grid; align-content: center; }
+.sx-gaps[data-code] .sx-space { text-indent: 0; margin: 4px 2px; top: -1px; }
+.sx-gaps[data-code] .sx-space .sx-tile-face.sx-solid { min-width: 30px; height: var(--in-line); padding-inline: var(--in-pad); }
 .sx-gaps[data-code] :is(.sx-space, .sx-space::before, .sx-space > .sx-solid) { --bend: 10px; border-radius: 10px; }
-@media (max-width: 639px) { .sx-gaps[data-code] :is(.sx-code-body, .sx-space .sx-tile-face.sx-solid) { font-size: clamp(13px, calc((100cqw - 54px) / (var(--letters-in, 1) * 0.602)), var(--code)); } }
-@media (min-width: 640px) { .sx-gaps[data-code] .sx-tiles-solid { --code: 20px; --tile: calc(var(--lesson-tile) + 4px); --in-line: 46px; --pad: 18px; } .sx-gaps[data-code] .sx-code-panel { --code-line: 40px; } .sx-gaps[data-code] .sx-code-body { padding: 22px 6px; } .sx-gaps[data-code] .sx-space .sx-tile-face.sx-solid { padding-inline: 12px; } }
+@media (min-width: 640px) {
+  .sx-gaps[data-code] .sx-tiles-solid { --letters: 21px; --tile: calc(var(--lesson-tile) + 6px); --pad: 18px; }
+  .sx-gaps[data-code] .sx-code-panel { --code: 23px; --code-line: 44px; --in-line: 50px; --in-pad: 12px; }
+  .sx-gaps[data-code] .sx-code-panel[data-one] { --code-gutter: 28px; }
+  .sx-gaps[data-code] .sx-code-body { padding: 24px 6px; }
+}

@@ -3,15 +3,17 @@ import type { ReactNode } from 'react'
 import { Cross, Tick } from './Marks'
 import '../choose-many/pieces.css'
 
-export type PieceLook = 'picked' | 'right' | 'again' | 'shown' | 'tried'
+export type PieceLook = 'picked' | 'right' | 'again' | 'shown'
 
-/** `live` is the one that is seen; the others only keep the room. In a space it has its look, and once checked its sign. */
-export function Piece({ children, live, look }: { children: ReactNode; live?: boolean; look?: PieceLook }) {
-  const sign = look === 'again' ? <Cross /> : look === 'right' || look === 'shown' ? <Tick /> : null
+/** The sign on the corner of what was checked: a piece, or a board that is right or not as a whole. */
+export const Sign = ({ look }: { look?: PieceLook }) => !look || look === 'picked' ? null : <i className="sx-tile-sign" data-look={look} aria-hidden="true">{look === 'again' ? <Cross /> : <Tick />}</i>
+
+/** `live` is the one that is seen; the others only keep the room. `signed` is a piece that is judged by itself. */
+export function Piece({ children, live, look, signed }: { children: ReactNode; live?: boolean; look?: PieceLook; signed?: boolean }) {
   return (
     <span className="sx-tile-face sx-solid" data-live={live ? '' : undefined} data-look={look}>
       <span>{children}</span>
-      {sign ? <i className="sx-tile-sign" aria-hidden="true">{sign}</i> : null}
+      {signed ? <Sign look={look} /> : null}
     </span>
   )
 }

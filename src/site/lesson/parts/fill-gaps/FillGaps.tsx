@@ -32,7 +32,7 @@ export function FillGapsPage({ page, context }: { page: PageDoc; context: PageCo
 
   const { root, space, tray, carrying } = useTiles({
     spaces, tiles: tiles.map(tile => tile.id), onlyFor: input.instead ? onlyFor : undefined, once: true, locked: evaluation !== 'unsubmitted', judged: evaluation !== 'unsubmitted',
-    word: says, face: (tile, at) => <Piece live look={at === undefined ? undefined : lookOf(at) ?? 'picked'}>{says(tile)}</Piece>,
+    word: says, face: (tile, at) => <Piece live signed look={at === undefined ? undefined : lookOf(at) ?? 'picked'}>{says(tile)}</Piece>,
     act: call => { context.act?.(call); context.cue?.('select') },
   })
 
@@ -56,7 +56,7 @@ export function FillGapsPage({ page, context }: { page: PageDoc; context: PageCo
       <Question id={id} text={input.prompt} />
       <div ref={root} className="sx-tiles sx-tiles-solid sx-part" style={{ '--longest': longest } as CSSProperties} data-mark={mark} data-carrying={carrying} role="group" aria-labelledby={id}>
       <p className="sx-page-said">{input.instead ? 'Each gap has words of its own. Press one to put it in, and the next gap opens. Press a gap to choose again.' : 'Press a tile to put it in the next open gap. Press a gap to choose it, or to take its tile out.'}</p>
-      {input.language ? <Code input={input} gap={gap} wide={at => Math.max(...tiles.filter(tile => (tile.only ?? at) === at).map(tile => tile.says.length))} /> : (
+      {input.language ? <Code input={input} gap={gap} wide={at => Math.max(...tiles.filter(tile => (tile.only ?? at) === at).map(tile => tile.says.length)) + 1} /> : (
         <p className="sx-gaps-text sx-tiles-board" data-short={input.text.length < 90 ? '' : undefined}>
           {/* A comma or full stop stays with the gap before it, and never starts a line. */}
           {gapPieces(input.text).map((piece, i, all) => {
@@ -90,7 +90,7 @@ function Code({ input, gap, wide }: { input: FillGapsInput; gap: (at: number) =>
   }, [input])
   const lines = useMemo(() => linesOf(code, read?.(code) ?? [], marks), [code, marks, read])
   return (
-    <div className="sx-code-panel sx-tiles-board" style={{ '--digits': String(lines.length).length, '--letters-in': lettersIn(lines, wide) } as CSSProperties} role="group" aria-label="Program code">
+    <div className="sx-code-panel sx-tiles-board" data-one={lines.length === 1 ? '' : undefined} style={{ '--digits': String(lines.length).length, '--letters-in': lettersIn(lines, wide) } as CSSProperties} role="group" aria-label="Program code">
       <div className="sx-code-body">
         {lines.map(line => (
           <div key={line.number} className="sx-code-line" style={{ '--indent': line.indent } as CSSProperties}>
