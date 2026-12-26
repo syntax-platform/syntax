@@ -308,8 +308,8 @@ describe('sounds worked out ahead', () => {
     expect(page.createOscillator).not.toHaveBeenCalled()
     const played = page.createBufferSource.mock.results.slice(-2).map(({ value }) => value)
     expect(played.every(source => source.start.mock.calls[0][0] === 3)).toBe(true)
-    // Six sounds, and five steps of progress.
-    expect(lengths).toHaveLength(11)
+    // Nine sounds, and five steps of progress.
+    expect(lengths).toHaveLength(14)
     expect(played[0].buffer.length).toBe(Math.ceil(44100 * 0.3))
   })
 })

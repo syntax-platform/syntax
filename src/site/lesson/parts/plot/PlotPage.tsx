@@ -23,7 +23,7 @@ import { useTyped, type Growth } from './typed'
 import { useSheet } from './useSheet'
 import { blotsOf, byHand, handleName, sampled } from './curves'
 import { numbersOf, type AxisNumber } from './numbers'
-import { nearestOn, restAt, slantAt } from './ride'
+import { leanOf, nearestOn, restAt, slantAt, stepOf } from './ride'
 import { clamp, filledAcross, filledOut, format, isSmall, pathOf, round, ruling, smallFoot, stepsBetween, viewOf, type Even, type View } from './view'
 import { useLowPhone, usePhone } from '../../../ui/useMedia'
 import './plot.css'
@@ -235,10 +235,11 @@ export function Plot({ input, context, large, fills, taps, small, landing, place
   const spoken = SLIDERS.test(`${input.prompt} ${input.hint ?? ''} ${input.why ?? ''}`)
   const offered = useMemo(() => (spoken ? [] : handlesFor(input, start, ruling(input.x, 340 / (input.x.max - input.x.min)).lines)), [input, start, spoken])
   const low = useLowPhone() && isFigure(input)
-  /** On a phone a graph with a page to itself is as quiet as one of a problem: few numbers and grey names. */
-  const quiet = usePhone() && !!large && !picks && !isFigure(input)
+  /** A graph with a page to itself is as quiet as one of a problem: few numbers, grey names, and the page's own type. */
+  const phone = usePhone()
+  const quiet = !!large && !picks && !isFigure(input)
   const sparse = !!taps || quiet
-  const counted = quiet && (!!words(input.x.label) || !!words(input.y.label) || input.points.some(point => { const { x, y } = movesOf(point); return point.drag !== 'none' && x && y }))
+  const counted = quiet && (!phone || !!words(input.x.label) || !!words(input.y.label) || input.points.some(point => { const { x, y } = movesOf(point); return point.drag !== 'none' && x && y }))
   const said = useMemo(() => (quiet ? namesSaid(input) : new Set<string>()), [quiet, input])
   const view = useMemo(() => {
     const starts = [...input.points.filter(point => point.drag !== 'none').map(({ name }) => ({ x: start[`${name}.x`]!, y: start[`${name}.y`]! })), ...offered.map(handle => placeOf(input, start, handle))]
@@ -259,9 +260,9 @@ export function Plot({ input, context, large, fills, taps, small, landing, place
   const over = evaluation === 'correct' || evaluation === 'revealed'
   const gripsToStart = input.points.filter(point => point.drag !== 'none').length
   const gripped = [...input.points.filter(point => point.drag !== 'none' && !done.has(point.name)).map(point => point.name), ...handles.map(handle => `on ${handle.slider}`)]
-  const { drawn, hand, hold, land } = useSprings(values)
-  /** Where the handles are: as everything is drawn, and the held one under the finger. */
-  const handled = Object.keys(hand).length ? settled(input, { ...drawn, ...hand }) : drawn
+  const { drawn, lean, hold, land } = useSprings(values)
+  /** Where the handles are: as everything is drawn, and leaning a little towards the finger. */
+  const leaned = Object.keys(lean).length ? settled(input, { ...drawn, ...Object.fromEntries(Object.entries(lean).map(([key, by]) => [key, drawn[key]! + by])) }) : drawn
   const worked = !!input.ratios?.length
   const figure = isFigure(input)
   /** A drawing of something, without the paper of a graph. */
@@ -341,11 +342,11 @@ export function Plot({ input, context, large, fills, taps, small, landing, place
     return handle ? placeOf(input, at, handle) : { x: at[`${name}.x`]!, y: at[`${name}.y`]! }
   }
   /** The same in pixels, as it is drawn at this moment. */
-  const seenAt = (name: string) => { const { x, y } = standing(name, handled); return { x: sx(x), y: sy(y) } }
+  const seenAt = (name: string) => { const { x, y } = standing(name, leaned); return { x: sx(x), y: sy(y) } }
   const seenNow = useRef(seenAt)
   useLayoutEffect(() => { seenNow.current = seenAt })
   const grips: Hand[] = locked ? [] : gripped.map(name => {
-    const place = standing(name, handled)
+    const place = standing(name, leaned)
     const handle = handles.find(item => `on ${item.slider}` === name)
     const point = input.points.find(item => item.name === name)
     const moves = point && movesOf(point)
@@ -389,7 +390,7 @@ export function Plot({ input, context, large, fills, taps, small, landing, place
         setHeld(grip.id)
         setNear(null)
         if (handle) setUsing(handle.slider)
-        cue?.('select')
+        cue?.('lift')
         navigator.vibrate?.(6)
       },
       move(x, y) {
@@ -407,16 +408,16 @@ export function Plot({ input, context, large, fills, taps, small, landing, place
           }
         }
         const under = settled(input, next)
-        // The handle is under the finger, and the picture stays on the step its numbers say and clicks over to the next. All
-        // of it changes in the frame the finger moved in, and together.
+        // The handle and the picture stay on the step their numbers say, and snap over to the next together (N228).
         flushSync(() => {
           clicking(() => {
-            if (handle) set(handle.slider, valueAt(input, now, handle, at, view.scale))
-            else movePoint(grip.id, under[`${grip.id}.x`]!, under[`${grip.id}.y`]!)
+            if (handle) set(handle.slider, stepOf(under[handle.slider]!, now[handle.slider]!, valueAt(input, now, handle, at, view.scale)))
+            else movePoint(grip.id, ...(['x', 'y'] as const).map(axis => { const key = `${grip.id}.${axis}`; return stepOf(under[key]!, now[key]!, within(under[key]!, point!, axis)) }) as [number, number])
           })
           const rest = latest.current
+          const step = handle ? input.sliders.find(slider => slider.name === handle.slider)!.step : point!.step
           const keys = handle ? [handle.slider] : [`${grip.id}.x`, ...(point!.on ? [] : [`${grip.id}.y`])]
-          hold(rest, Object.fromEntries(keys.map(key => [key, under[key]!])), rest !== now)
+          hold(rest, Object.fromEntries(keys.map(key => [key, leanOf(under[key]!, rest[key]!, step)])))
         })
       },
       end() {
@@ -568,15 +569,15 @@ export function Plot({ input, context, large, fills, taps, small, landing, place
     const now = curvesAt(input, values)
     const tracks = input.curves.filter(curve => !curve.after || over).flatMap(curve => sampled(now[curve.name] ?? (() => NaN), view))
     const points = input.points.map(({ name, drag }) => ({ x: sx(values[`${name}.x`]!), y: sy(values[`${name}.y`]!), r: drag !== 'none' ? 24 : picking ? 14 : 8 }))
-    // The lines and sides are in the way too, and a line goes on past both its places.
-    const straight = shapesAt(input, values).filter(({ shape }) => shape === 'line' || shape === 'segment').map(({ shape, at: [p, q] }) => {
+    // The lines and sides are in the way too, and a line goes on past both its places. What the hand swings about is not: it is somewhere else the next moment.
+    const straight = shapesAt(input, values).filter(({ shape }, i) => (shape === 'line' || shape === 'segment') && (figure || fixedShapes.has(`s${i}`))).map(({ shape, at: [p, q] }) => {
       const [ax, ay, bx, by] = [sx(p![0]), sy(p![1]), sx(q![0]), sy(q![1])]
       const on = shape === 'line' ? 2000 / (Math.hypot(bx - ax, by - ay) || 1) : 0
       return [-on, 1 + on].map(part => [ax + (bx - ax) * part, ay + (by - ay) * part] as const)
     })
     rested.current = numbersOf(view, [...tracks, ...straight, ...(meeting ?? [])], points)
     return rested.current
-  }, [input, figure, view, values, held, over, meeting, picking, sx, sy])
+  }, [input, figure, view, values, held, over, meeting, picking, sx, sy, fixedShapes])
   const numberBlots = numbers.flatMap(({ text, x, y, anchor }): Blot[] => {
     const wide = quiet ? widthOf(text, size) : Math.max(size, text.length * size * 0.52)
     const from = anchor === 'end' ? x - wide : anchor === 'start' ? x : x - wide / 2
@@ -649,7 +650,7 @@ export function Plot({ input, context, large, fills, taps, small, landing, place
   const lines = input.curves.map((curve, i) => {
     const d = samples[i]!.map(pathOf).join('')
     return (
-      <g key={curve.name} className="sx-plot-line" data-color={colors.curves[i]!} data-typed={follows?.curves.includes(curve.name) || undefined} data-back={back(`c${i}`, colors.curves[i])} data-after={curve.after || undefined} data-moves={moving[i] || curve.after || undefined} {...hover(`c${i}`, colors.curves[i])}>
+      <g key={curve.name} className="sx-plot-line" data-color={colors.curves[i]!} data-typed={follows?.curves.includes(curve.name) || undefined} data-back={back(`c${i}`, colors.curves[i])} data-after={curve.after || undefined} data-moves={moving[i] || curve.after || undefined} data-rail={(!figure && !moving[i] && input.points.some(point => point.on === curve.name)) || undefined} {...hover(`c${i}`, colors.curves[i])}>
         {several ? <path className="sx-plot-near" d={d} /> : null}
         <path className="sx-plot-curve" d={d} />
       </g>

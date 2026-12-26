@@ -40,7 +40,7 @@ export function Handles({ hands, held, onTake, onFocus }: {
         >
           {hand.way === 'both' ? <b /> : (
             <b style={{ rotate: `${hand.turn ?? (hand.way === 'y' ? 90 : 0)}deg` }}>
-              <svg viewBox="-28 -15 56 30" aria-hidden="true"><path d="M-15 -4.5v9l-6.5 -4.5zM15 -4.5v9l6.5 -4.5z" /></svg>
+              <svg viewBox="-28 -15 56 30" aria-hidden="true"><path d="M-15.5 -5l-5 5 5 5M15.5 -5l5 5-5 5" /></svg>
             </b>
           )}
           <i />

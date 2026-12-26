@@ -267,7 +267,7 @@
     --beside: var(--beside-alone); --ask: var(--ask-alone); --over-share: 0.5;
     .sx-question[data-long] { --ask: var(--ask-alone-long); }
     .sx-question { text-align: center; }
-    .sx-page-prompt { line-height: 1.25; font-weight: 600; letter-spacing: -0.015em; text-wrap: balance; }
+    .sx-page-prompt { line-height: 1.22; letter-spacing: -0.022em; text-wrap: balance; }
     /* A letter of maths is taller than its line, and would push the next one away. */
     .sx-page-prompt .katex { line-height: 1; }
   }

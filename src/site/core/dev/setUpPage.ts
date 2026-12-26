@@ -32,6 +32,7 @@ const SAVE: Record<SettingId, (to: unknown) => boolean> = {
   questionSide: inPrefs('questionSide'),
   drawMode: inPrefs('drawMode'),
   showPlan: inPrefs('showPlan'),
+  showHints: inPrefs('showHints'),
   logoClickTarget: inPrefs('logoClickTarget'),
 }
 

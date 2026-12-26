@@ -120,6 +120,7 @@ export const SETTINGS = {
   questionSide: { title: 'Question Side', options: ['left', 'top', 'right'], start: 'left' },
   drawMode: { title: 'Draw Mode', start: false },
   showPlan: { title: 'Show Plan', start: false },
+  showHints: { title: 'Show Hints', start: false },
   logoClickTarget: { title: 'Logo Opens', options: ['home', 'library'], start: 'home' },
   introOnOpen: { title: 'Intro When Syntax Opens', start: false },
 } as const satisfies Record<'theme' | 'sounds' | 'introOnOpen' | Exclude<keyof SitePrefs, SemaPref>, Setting>

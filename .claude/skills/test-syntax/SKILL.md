@@ -70,4 +70,13 @@ Exercise the affected flow end to end and capture the state that proves it works
 
 Keep the server, state, and panel available while the user inspects or iterates. An assistant turn ending is not teardown. Stop only processes you started, using retained terminal sessions or captured PIDs. Never kill processes by pattern (`pkill -f`, `pgrep | kill`).
 
+## Wait for the owner's go
+
+A change people will see goes from Dev to everybody only after the owner has looked. When Dev shows it and the next step is theirs, do not end on a message alone, and never go on without them:
+
+1. Send the link, with the page to open and what to look at.
+2. Start this in the background: `while curl -sfo /dev/null -m 10 http://localhost:<port>/; do sleep 30; done`. It ends only if Dev stops, which wakes you to start it again.
+3. Call the wait tool with that task: in T3 Code `t3_background_wait` with `taskIds: ["<id>"]` and `needsUserAction: true`. The thread then says that it waits for the owner.
+4. On their go, stop that task, call the tool with `waiting: false`, merge, and release as [deploy-syntax](../deploy-syntax/SKILL.md) says. On anything else, change it and wait again.
+
 Dev listens on the network so another device can open the printed Network URL. Keep tokens and credentials out of screenshots, commits, and replies.

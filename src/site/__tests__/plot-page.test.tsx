@@ -45,7 +45,7 @@ describe('the plot page', () => {
     expect(screen.getByTestId('lesson-note').textContent).toBeTruthy()
   })
 
-  it('on a phone names the points the page speaks of, and on a computer keeps to their labels', () => {
+  it('names the points the page speaks of, on a phone and on a computer', () => {
     const real = window.matchMedia
     const names = () => {
       const course = lesson([{ id: 'p', kind: 'plot', input: {
@@ -57,7 +57,7 @@ describe('the plot page', () => {
       unmount()
       return said
     }
-    expect(names()).toEqual([])
+    expect(names()).toEqual(['Q', 'P'])
     try {
       window.matchMedia = ((query: string) => ({ media: query, matches: /max-width: 639px\)$/.test(query), addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia
       expect(names()).toEqual(['Q', 'P'])

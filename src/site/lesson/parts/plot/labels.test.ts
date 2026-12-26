@@ -60,7 +60,7 @@ it('knows where a right angle is marked, for a quiet graph only', () => {
   expect(blots[0]!.y).toBeLessThan(100)
 })
 
-it('moves the degrees of an angle off a number of an axis on a quiet graph, and on no other', () => {
+it('moves the degrees of an angle off a number of an axis', () => {
   const at = (sparse: boolean) => {
     const view = { sx: (x: number) => 200 + x * 27, sy: (y: number) => 200 - y * 27, text: 13, sparse } as unknown as View
     const shape = { shape: 'angle', at: [[-3, 6], [1, -1], [0, -3]], measure: true } as unknown as Parameters<typeof drawShape>[2]
@@ -70,5 +70,5 @@ it('moves the degrees of an angle off a number of an axis on a quiet graph, and 
     return Math.hypot(spot.x - first.x, spot.y - first.y)
   }
   expect(at(true)).toBeGreaterThan(13)
-  expect(at(false)).toBe(0)
+  expect(at(false)).toBeGreaterThan(13)
 })
