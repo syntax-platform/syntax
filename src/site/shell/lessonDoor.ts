@@ -25,9 +25,6 @@ export interface LessonDoorRun {
   show: () => void
 }
 
-/** A page nobody has opened yet is drawn out of sight before it moves in, but nobody waits longer than this for that. */
-const DRAW_WAIT_MS = 1000
-
 /** Longer than a door takes to cover the window, on any phone. */
 const DOOR_MS = 5000
 
@@ -107,23 +104,20 @@ function waitAndGo(from: string, to: string, leave: () => void, withIndicator: b
     goingEl?.setAttribute('data-going', '')
   }
 
-  let fileReady = !files
   let proceeded = false
-  const proceed = (timedOut: boolean) => {
+  const proceed = (filesLate: boolean) => {
     if (proceeded || press !== pendingPress) return
     proceeded = true
     window.clearTimeout(timer)
     clearGoing()
-    setPageWaitImmediate(timedOut && !fileReady)
+    setPageWaitImmediate(filesLate)
     leave()
   }
 
-  let timer = window.setTimeout(() => proceed(true), drawn ? DRAW_WAIT_MS : PAGE_WAIT_MS)
+  const timer = files ? window.setTimeout(() => proceed(true), PAGE_WAIT_MS) : undefined
   const filesIn = () => {
     if (proceeded || press !== pendingPress) return
-    fileReady = true
     window.clearTimeout(timer)
-    timer = window.setTimeout(() => proceed(false), DRAW_WAIT_MS)
     void Promise.resolve(drawn ?? draws()).then(() => proceed(false))
   }
   void Promise.resolve(files).then(filesIn, filesIn)

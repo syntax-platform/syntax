@@ -36,7 +36,8 @@ function comingIn(el: HTMLElement): Animation[] {
  * One page, out of sight while another is shown. `Activity` stops everything it runs and also gives it `display: none`,
  * which throws away its styles and layout, and working those out again is most of what a visit costs a phone. That is
  * taken off again here, and keptPages.css keeps the page out of sight, unpainted, with its layout as it was. A page that is
- * `behind` the lesson's cover runs out of sight too, so that it has measured itself by the time it is shown.
+ * `behind` the lesson's cover, or pressed and about to move in, runs out of sight too, so that it has measured itself by
+ * the time it is shown.
  * What answers a person asks `useBehind` first.
  */
 function KeptPage({ name, on, behind = false, onDrawn, children }: { name: string; on: boolean; behind?: boolean; onDrawn: (name: string, el: HTMLElement) => void; children: ReactNode }) {
@@ -120,6 +121,11 @@ function useLessonBehind(pageKey: string, draw: (path: string) => Place): (Place
   return lesson
 }
 
+/** No page comes later than this for being drawn out of sight first. */
+const DRAW_WAIT_MS = 100
+/** One that can run out of sight is drawn before anything else, so to wait for it costs next to nothing. This is for when it does not come. */
+const RUN_WAIT_MS = 1000
+
 /** A page that is pressed before its turn came is drawn out of sight first, a little at a time, and laid out there. */
 function useDrawnFirst(drawAt: (path: string) => Place, isKept: (key: string) => boolean) {
   const [asked, setAsked] = useState<Place | null>(null)
@@ -138,12 +144,21 @@ function useDrawnFirst(drawAt: (path: string) => Place, isKept: (key: string) =>
       const place = latest.current.drawAt(path)
       // Which of its two pages Create is, it only knows once it has asked.
       if (!KEEP.has(place.key) || place.key === 'create' || drawn.current.has(place.key)) return null
+      const runs = TRIED.has(place.key)
       return new Promise(resolve => {
+        // It moves in at once now, or something else was pressed meanwhile and it goes to sleep.
+        const go = () => {
+          window.clearTimeout(longest)
+          resolve()
+          window.setTimeout(() => setAsked(now => (now === place ? null : now)))
+        }
+        const longest = window.setTimeout(go, runs ? RUN_WAIT_MS : DRAW_WAIT_MS)
         waiting.current.set(place.key, el => window.setTimeout(() => {
           for (const page of el.children) void (page as HTMLElement).offsetHeight
-          window.setTimeout(resolve)
+          window.setTimeout(go)
         }))
-        if (!latest.current.isKept(place.key)) setAsked(place)
+        if (runs) startTransition(() => setAsked(place))
+        else if (!latest.current.isKept(place.key)) setAsked(place)
       })
     })
   }, [])
@@ -172,7 +187,7 @@ export function KeptPages({ pageKey, showing, ahead, drawAt, children }: {
   return (
     <>
       {[...kept.current].map(([key, page]) => (
-        <KeptPage key={key} name={key} onDrawn={onDrawn} on={showing && key === pageKey}>{page}</KeptPage>
+        <KeptPage key={key} name={key} onDrawn={onDrawn} on={showing && key === pageKey} behind={key === asked?.key && TRIED.has(key)}>{page}</KeptPage>
       ))}
       {lesson && <KeptPage key={`lesson ${lesson.run}`} name={`lesson ${lesson.run}`} onDrawn={onDrawn} on={inLesson} behind={lesson.coming}>{inLesson ? children : lesson.page}</KeptPage>}
       {showing && !inLesson && !KEEP.has(pageKey) ? children : null}
