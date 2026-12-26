@@ -64,6 +64,7 @@ describe('a rounded answer', () => {
     expect(roundedLine(pole, keypadEntry.begin(pole))).toBe('to 1 decimal place')
     expect(roundedLine(pole, type(pole, '12sin(35)'))).toBe('= 6.8829… ≈ 6.9')
     expect(roundedLine(pole, type(pole, '6.9'))).toBe('to 1 decimal place')
+    expect(roundedLine({ ...pole, prompt: 'How tall is it, to the nearest tenth?' }, type(pole, '6.9'))).toBe('')
     expect(keypadEntry.answerInWords(pole)).toBe('$12\\sin(35{}^{\\circ}) \\approx 6.9$')
     expect(keypadEntry.judge(pole, keypadEntry.reveal(pole, keypadEntry.begin(pole)))!.outcome).toBe('right')
   })

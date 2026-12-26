@@ -184,6 +184,8 @@
 .sx-ratio-bar { justify-self: stretch; height: 1.5px; background: currentColor; }
 .sx-ratio-part { display: inline-flex; align-items: center; gap: 8px; }
 .sx-ratio-part small { font-size: 20px; color: var(--sx-ink-muted); }
+/* As wide as it gets in a drag, so nothing after it moves. */
+.sx-ratio-label { display: inline-block; }
 .sx-ratio-ring { font-size: 0.7em; line-height: 0; vertical-align: 0.52em; }
 .sx-plot-maths b { display: inline-block; font-weight: inherit; text-align: center; transition: color 200ms ease, background-color 200ms ease; }
 .sx-ratio-number { box-sizing: content-box; padding: 4px 8px; border-radius: 6px; background: color-mix(in srgb, var(--line, transparent) 14%, transparent); }
@@ -237,6 +239,11 @@
 /* A figure and what is asked of it are one group: the words, a gap and the figure, in the middle of the page both ways. */
 @media (min-width: 1000px) and (min-height: 501px) {
   .sx-lesson .sx-lesson-column.sx-lesson-column.sx-lesson-column:where(:not([data-side='top'])):has(.sx-plot:is([data-figure], [data-live])) { --beside: 400px; --lesson-aside: 64px; max-width: 1064px; }
+  .sx-lesson-column:not([data-side='top']) .sx-lesson-group.sx-one:has(> .sx-lesson-view .sx-plot:is([data-figure], [data-live])) { display: grid; grid-template-columns: var(--sides); column-gap: var(--lesson-aside); }
+  .sx-lesson-column:not([data-side='top']) .sx-lesson-group.sx-one:has(> .sx-lesson-view .sx-plot:is([data-figure], [data-live])) > * { grid-column: var(--words-at); align-self: start; }
+  .sx-lesson-column:not([data-side='top']) .sx-lesson-group.sx-one:has(.sx-plot:is([data-figure], [data-live])) > .sx-lesson-view { grid-column: var(--picture-at); align-self: stretch; height: auto; min-height: min(var(--high, 100vh), 545px); }
+  .sx-lesson-column:not([data-side='top']) .sx-lesson-group.sx-one:has(.sx-plot:is([data-figure], [data-live])) > :not(.sx-question, .sx-lesson-view) { grid-row: 3; margin-top: 28px; }
+  .sx-lesson-column:not([data-side='top']) .sx-lesson-group.sx-one:has(.sx-plot:is([data-figure], [data-live])) > .sx-page-choices[data-in='3'] { grid-template-columns: minmax(0, 1fr); }
   .sx-lesson-page .sx-lesson-group.sx-lesson-group:has(> .sx-lesson-view .sx-plot:is([data-figure], [data-live])) { grid-template-rows: minmax(0, 1fr) auto auto minmax(0, 1fr); }
   .sx-lesson-group:has(> .sx-lesson-view .sx-plot:is([data-figure], [data-live])) > .sx-question { grid-row: 2; }
   .sx-lesson-group:has(> .sx-lesson-view .sx-plot:is([data-figure], [data-live])) > .sx-part { grid-row: 3; margin-top: 28px; }
@@ -297,7 +304,13 @@
   .sx-ratio-fraction { row-gap: 3px; }
   .sx-ratio-number { padding-block: 2px; }
   .sx-ratio-part small { font-size: 17px; }
-  .sx-plot-picture:has(> .sx-plot:is([data-figure], [data-live])), .sx-lesson-view:has(> .sx-plot-picture > .sx-plot:is([data-figure], [data-live])) { min-height: 120px; }
+  .sx-plot-picture:has(> .sx-plot:is([data-figure], [data-live])), .sx-lesson-view:has(> .sx-plot-picture > .sx-plot:is([data-figure], [data-live])) { min-height: var(--drawn-least, 120px); }
+  /* Over the keys of a calculator, or a fraction with its result under it, the drawing is what gives. */
+  .sx-lesson-column.sx-lesson-column:has(.sx-plot:is([data-figure], [data-live])):has([data-pad='calculator']) { --drawn-least: 76px; --lesson-view: 76px; }
+  .sx-lesson-column.sx-lesson-column:has(.sx-plot:is([data-figure], [data-live])):has([data-finds] .sx-tiles-fraction) { --drawn-least: 92px; --lesson-view: 92px; }
+  /* The reply lies over it and says its numbers, so it goes quietly, as used tiles do. */
+  .sx-plot-maths { transition: opacity 160ms ease; }
+  .sx-plot[data-mark] .sx-plot-maths { opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {

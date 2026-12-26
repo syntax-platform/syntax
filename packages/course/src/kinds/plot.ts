@@ -19,7 +19,7 @@ const Name = z
   .string()
   .regex(/^[A-Za-z][A-Za-z0-9_]{0,15}$/, 'A name is a letter, then letters, digits or _ (at most 16): "m", "b", "A".')
 const Short = (most: number) => z.string().trim().min(1).max(most)
-const Range = z
+export const Range = z
   .object({
     min: z.number().finite(),
     max: z.number().finite(),
@@ -85,6 +85,7 @@ const Shape = z
     dashed: z.boolean().optional(),
     /** Show its length, radius or degrees, kept up to date as it moves. */
     measure: z.boolean().optional(),
+    then: Color.optional().describe('The colour it takes once the question over it is answered, where a colour before that would give the answer away.'),
   })
   .strict()
 
@@ -237,7 +238,7 @@ export const captionAt = (input: PlotInput, values: Record<string, number>): str
 export function ratiosAt(input: PlotInput, free: Record<string, number>): RatioNow[] {
   const values = settled(input, free)
   const curves = curvesAt(input, values)
-  return (input.ratios ?? []).map(ratio => ratioNow(ratio, formula => valueOf(formula, values, curves)))
+  return (input.ratios ?? []).map(ratio => ratioNow(ratio.label ? { ...ratio, label: wordsAt(input, ratio.label, values) } : ratio, formula => valueOf(formula, values, curves)))
 }
 
 /** The ratios at every place one thing can be moved to while the rest stay, so a number's longest form is known. */
@@ -554,6 +555,7 @@ export const refinePlot = (input: PlotInput, ctx: z.RefinementCtx, more: readonl
   })
   for (const [, formula] of input.caption?.matchAll(BRACES) ?? []) checkFormula(formula!, ['caption'], false)
   for (const [, formula] of input.wrong?.matchAll(BRACES) ?? []) checkFormula(formula!, ['wrong'], false)
+  input.ratios?.forEach((ratio, i) => { for (const [, formula] of ratio.label?.matchAll(BRACES) ?? []) checkFormula(formula!, ['ratios', i, 'label'], false) })
   input.ratios?.forEach((ratio, i) => formulasOf(ratio).forEach(([formula, at]) => checkFormula(formula, ['ratios', i, at, 'value'], false)))
   if (!input.goal) return
   const readable = input.goal.all.every((condition, i) => checkFormula(condition.value, ['goal', 'all', i, 'value'], false))

@@ -39,7 +39,10 @@ function outside(a: At, b: At, inner: At, wide: number, high: number, within: bo
   const off = (low ? 5 : within ? 8 : 11) + (wide / 2) * Math.abs(nx) + (high / 2) * Math.abs(ny)
   // Inside a small figure there is only room towards its wide end, so a little way along costs almost nothing.
   const parts = within ? [0.5, 0.56, 0.62, 0.44, 0.38] : [0.5, 0.4, 0.6]
-  return [1, -1].flatMap(side => parts.map((part, i) => ({ x: a[0] + (b[0] - a[0]) * part + nx * off * side, y: a[1] + (b[1] - a[1]) * part + ny * off * side, anchor: 'middle' as const, cost: i * (within ? 3 : 25) + (side < 0 ? 300 : 0) })))
+  const at = (part: number, out: number, cost: number): Spot => ({ x: a[0] + (b[0] - a[0]) * part + nx * out, y: a[1] + (b[1] - a[1]) * part + ny * out, anchor: 'middle', cost })
+  // On a short side the handle covers the place beside its middle, so its length stands a little farther out.
+  const clear = within ? [] : [[0.5, 16], [0.36, 16], [0.5, 26]].map(([part, more], i) => at(part!, off + more!, 22 + i * 4))
+  return [...parts.map((part, i) => at(part, off, i * (within ? 3 : 25))), ...clear, ...parts.map((part, i) => at(part, -off, i * (within ? 3 : 25) + 300))]
 }
 
 /** The figure a side belongs to: where its middle is, and whether the length stands within it instead of outside. */
@@ -139,13 +142,20 @@ export function drawShape(id: string, view: View, at: PlacedShape, real: PlacedS
       const sweep = ((((turn(b, c) - from) * 180) / Math.PI + 540) % 360) - 180
       const by = (deg: number, far: number): At => [b[0] + far * Math.cos(from + (deg * Math.PI) / 180), b[1] - far * Math.sin(from + (deg * Math.PI) / 180)]
       const square = Math.abs(open - 90) < 0.05
-      const reach = square ? (underHandle ? 38 : Math.max(8, Math.min(view.figure ? 14 : 16, Math.min(Math.hypot(a[0] - b[0], a[1] - b[1]), Math.hypot(c[0] - b[0], c[1] - b[1])) / 4))) : underHandle ? 46 : view.low ? 24 : view.figure ? 34 : 28
+      const reach = square ? (underHandle ? 38 : Math.max(8, Math.min(view.figure ? 14 : 16, Math.min(Math.hypot(a[0] - b[0], a[1] - b[1]), Math.hypot(c[0] - b[0], c[1] - b[1])) / 4))) : underHandle ? 46 : view.low ? 20 : view.figure ? 34 : 28
       const [s1, s2] = [by(0, reach), by(sweep, reach)]
       const text = says(`${format(Math.round(open * 10) / 10)}°`)
       // In a narrow angle its degrees stand farther out, where they are clear of both arms.
       const half = Math.abs(sweep) * Math.PI / 360
-      const clear = (size * 0.38) / Math.tan(half) + widthOf(text, size) / 2 + 5.5 / Math.sin(half)
-      const [x, y] = by(sweep / 2, square ? reach + 22 : Math.max(reach + 18, Math.min(reach + 50, clear)))
+      // How far out its box is clear of each arm, whichever way that arm runs.
+      const free = [0, sweep].map(deg => { const run = from + (deg * Math.PI) / 180; return ((view.low ? 3 : 6) + (mathsWidth(text, size) / 2) * Math.abs(Math.sin(run)) + size * 0.36 * Math.abs(Math.cos(run))) / Math.sin(half) })
+      const clear = view.figure ? Math.max(...free) : (size * 0.38) / Math.tan(half) + widthOf(text, size) / 2 + 5.5 / Math.sin(half)
+      const arm = Math.min(Math.hypot(a[0] - b[0], a[1] - b[1]), Math.hypot(c[0] - b[0], c[1] - b[1]))
+      const past = view.figure && underHandle ? 12 + mathsWidth(text, size) / 2 : view.low ? 12 : 18
+      const inside = by(sweep / 2, square ? reach + 22 : Math.max(reach + past, Math.min(view.figure ? arm * 0.62 : reach + 50, clear)))
+      // In an angle too narrow for its degrees at any place, they stand over the second arm, near the corner. A letter would name that arm there.
+      const over = by(sweep, reach + 16 + mathsWidth(text, size) / 2)
+      const [x, y] = view.figure && !square && text.includes('°') && open < 25 && clear > arm * 0.62 ? [over[0] + (size + 2) * Math.sin(from + (sweep * Math.PI) / 180) * -Math.sign(sweep), over[1] - (size + 2) * Math.cos(from + (sweep * Math.PI) / 180) * Math.sign(sweep)] : inside
       return {
         line: square ? path([s1, [s1[0] + s2[0] - b[0], s1[1] + s2[1] - b[1]], s2]) : `M${s1[0]} ${s1[1]}A${reach} ${reach} 0 0 ${sweep > 0 ? 0 : 1} ${s2[0]} ${s2[1]}`,
         ...(square || !view.figure ? {} : { fill: `M${b[0]} ${b[1]}L${s1[0]} ${s1[1]}A${reach} ${reach} 0 0 ${sweep > 0 ? 0 : 1} ${s2[0]} ${s2[1]}Z` }),

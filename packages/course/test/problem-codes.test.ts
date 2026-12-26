@@ -60,6 +60,7 @@ it('returns a code and a fix for each broken example', () => {
   check('missing-why', one('choose-one', choice).warnings)
   check('choose-one-answer-not-an-option', one('choose-one', { ...choice, answer: 'd' }).problems)
   check('choose-one-duplicate-choice', one('choose-one', { ...choice, choices: duplicate }).problems)
+  check('choose-one-graphs', one('choose-one', { ...choice, axes: { x: { min: 0, max: 5 } } }).problems)
   check('choose-many-duplicate-choice', one('choose-many', { prompt, choices: duplicate, answers: ['a'] }).problems)
   check('choose-many-answer-not-an-option', one('choose-many', { prompt, choices, answers: ['d'] }).problems)
   check('choose-many-duplicate-answer', one('choose-many', { prompt, choices, answers: ['a', 'a'] }).problems)

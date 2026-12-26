@@ -16,6 +16,8 @@ export interface View {
   bottom: number
   /** Something is measured on it, so both axes count alike and every square is one. */
   figure?: boolean
+  /** One of several to choose from: fewer numbers, the same along both axes. */
+  small?: boolean
   /** On a very low screen a figure is drawn a step closer: smaller numbers, nearer to their sides. */
   low?: boolean
   /** Drawing units for one step across and one up. The same, unless the two axes measure very different things. */
@@ -39,6 +41,8 @@ const REACH = 24
 const ON = 14
 const ON_SMALL = 8
 const SMALL = 300
+/** One of several graphs to choose from on a phone: numbers that lie over its curve would hide it. */
+export const isLow = ({ small, height }: Pick<View, 'small' | 'height'>) => !!small && height < 200
 export const isSmall = ({ height }: { height: number }) => height < SMALL
 
 /** A sheet this wide is a computer's. On a narrower one, this much stays free at each side. */
@@ -57,8 +61,8 @@ export const isSquare = (x: Range, y: Range, even: boolean) => {
 /** `even` asks for square units, which keep a circle round and a right angle right. `clear` names the axes that a handle
  *  starts on, whose numbers stand clear of it. `tall` is a graph with the height of a page, where a step across is never
  *  more than two steps up, so a climb looks like the climb it is. `foot` is what a figure on a low screen needs under it,
- *  in place of the room for the numbers of its axes. */
-export function viewOf(x: Range, y: Range, { width, height, text = width >= 560 ? 18 : 16 }: Sheet = UNMEASURED, even = true, clear: { x?: boolean; y?: boolean } = {}, tall = false, foot?: number): View {
+ *  in place of the room for the numbers of its axes, and a drawing without axes is the `whole` picture. */
+export function viewOf(x: Range, y: Range, { width, height, text = width >= 560 ? 18 : 16 }: Sheet = UNMEASURED, even = true, clear: { x?: boolean; y?: boolean } = {}, tall = false, foot?: number, whole = false): View {
   const below = clear.x ? REACH + text * 0.8 : text + 8
   const beside = clear.y ? REACH : 10
   // Numbers stand outside a plane that starts at its axis, so nothing drawn from the corner runs through them.
@@ -69,14 +73,14 @@ export function viewOf(x: Range, y: Range, { width, height, text = width >= 560 
   const after = 16
   const over = foot !== undefined ? 8 : height < SMALL ? 16 : 20
   const under = foot ?? (y.min >= 0 ? below + 8 : 6)
-  const wide = Math.max(80, width - before - after - on.left - past)
-  const high = Math.max(80, height - over - under - on.bottom - past)
+  const wide = Math.max(80, whole ? width : width - before - after - on.left - past)
+  const high = Math.max(foot === undefined ? 80 : 40, height - over - under - on.bottom - past)
   const [reach, rise] = [x.max - x.min, y.max - y.min]
   const unit = Math.min(wide / reach, high / rise)
   const square = isSquare(x, y, even)
   const up = square ? unit : high / rise
   const across = square ? unit : tall && even && rise > reach && rise <= reach * STEEPEST ? Math.min(wide / reach, up * 2) : wide / reach
-  const left = before + on.left + (wide - across * reach) / 2
+  const left = (whole ? 0 : before + on.left) + (wide - across * reach) / 2
   const bottom = over + past + (high + up * rise) / 2
   return {
     width, height, text, under: below, beside, x, y,
@@ -157,11 +161,11 @@ export const countSize = ({ figure, text }: View) => (figure ? text - 2 : text)
 
 /** How each axis of a plane is ruled. */
 export function rulesOf(view: View) {
-  const { x, y, scale, text, figure } = view
-  if (figure && Math.abs(scale[0] - scale[1]) < 0.01) {
+  const { x, y, scale, text, figure, small } = view
+  if ((figure || small) && Math.abs(scale[0] - scale[1]) < 0.01) {
     const reach = Math.max(x.max - x.min, y.max - y.min)
     const step = scale[0] >= 10 ? 1 : 2
-    const named = [1, 2, 5, 10, 20].find(size => size >= (reach > 9 ? 2 : 1) && size * scale[0] >= Math.max(letters(x), letters(y)) * countSize(view) * 0.58 + 8) ?? 50
+    const named = (small ? [1, 2, 4, 10, 20] : [1, 2, 5, 10, 20]).find(size => size >= (reach > 9 ? 2 : 1) && size * scale[0] >= Math.max(letters(x), letters(y)) * countSize(view) * 0.58 + 8) ?? 50
     const ruled = (range: Range) => ({ step, lines: stepsBetween(range.min, range.max, step), numbered: stepsBetween(range.min, range.max, named).filter(line => line !== 0) })
     return { across: ruled(x), up: ruled(y) }
   }

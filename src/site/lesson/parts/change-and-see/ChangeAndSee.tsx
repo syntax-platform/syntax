@@ -91,10 +91,11 @@ export function ChangeAndSeePage({ page, context }: { page: PageDoc; context: Pa
   const atStart = useRef(setting)
   const there = !covered && setting !== atStart.current && onLine(results)
   const said = input.results.map(result => `${labelOf(result)}: ${typeof results[result.name] === 'boolean' ? (results[result.name] ? 'lit' : 'dark') : `${signFor(results[result.name]) === '≈' ? 'about ' : ''}${sayValue(results[result.name]!, result.unit)}`}.`).join(' ')
+  const longest = Math.max(1, ...others.map(control => labelOf(control).length))
   const rows = (switches.length ? 1.4 : 0) + others.length + (chance === null ? 0 : 1)
 
   return (
-    <div ref={whole} className="sx-see sx-lesson-group" data-by={by} style={{ '--rows': others.length + (chance === null ? 0 : 1) } as CSSProperties} data-testid="page-change-and-see" data-mark={mark} data-beside={rows >= 4 ? '' : undefined} role="group" aria-labelledby={id}>
+    <div ref={whole} className="sx-see sx-lesson-group" data-by={by} style={{ '--rows': others.length + (chance === null ? 0 : 1), '--name': longest } as CSSProperties} data-testid="page-change-and-see" data-mark={mark} data-beside={rows >= 4 ? '' : undefined} role="group" aria-labelledby={id}>
       <Question text={input.prompt} id={id} />
 
       {net ? <Circuit input={input} net={net} setting={setting} locked={locked} mark={mark} covered={covered} asked={asked} onFlip={flip} /> : scene ? (

@@ -359,7 +359,7 @@ export function KeypadView({ input: q, state, standing, act }: ViewProps<Q, Keyp
           {(mark === 'right' || mark === 'answer' || mark === 'wrong') && <span className="sx-keypad-slot-mark" aria-hidden="true">{mark === 'wrong' ? <Cross /> : <Tick />}</span>}
         </div>
         {q.after && <span className="sx-answer-side"><Tex latex={q.after} /></span>}
-        {about && <span className="sx-answer-about" id={aboutId}>{about}</span>}
+        {about !== null && <span className="sx-answer-about" id={aboutId}>{about}</span>}
       </div>
 
       <div className="sx-pad" role="group" aria-label="Keypad">
