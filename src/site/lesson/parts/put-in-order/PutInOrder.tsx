@@ -47,7 +47,7 @@ export function PutInOrderPage({ page, context }: { page: PageDoc; context: Page
 
   const [picked, setPicked] = useState<string | null>(null)
   const [lifted, setLifted] = useState<string | null>(null)
-  /** The one that last changed place, so a move leaves a trace. */
+  /** The one that last changed place: Enter on it is Check. */
   const [moved, setMoved] = useState<string | null>(null)
   /** The one that last left its place lies over the others while it slides home. */
   const [top, setTop] = useState<string | null>(null)
@@ -178,7 +178,7 @@ export function PutInOrderPage({ page, context }: { page: PageDoc; context: Page
           {order.map((id, index) => {
             const look = lookOf(id, index)
             return (
-              <li key={id} data-lifted={lifted === id || undefined} data-moved={moved === id || undefined} data-top={top === id || undefined} style={{ '--at': index } as CSSProperties}>
+              <li key={id} data-lifted={lifted === id || undefined} data-top={top === id || undefined} style={{ '--at': index } as CSSProperties}>
                 <button
                   type="button"
                   className="sx-order-item sx-solid"

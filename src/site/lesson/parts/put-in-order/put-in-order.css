@@ -36,8 +36,11 @@
 .sx-order-grip { flex: none; display: grid; place-items: center; align-self: stretch; width: 44px; margin-block: calc(var(--lesson-room) * -1); color: var(--sx-control-border); touch-action: none; }
 .sx-order-grip svg { width: 12px; height: 20px; fill: currentColor; }
 .sx-order-item[data-look] > .sx-order-grip { color: inherit; }
-/* The one that was moved last keeps a trace of it. */
-.sx-order-list > li[data-moved] > .sx-order-item:not([data-look]) { --rim: var(--on); }
+/* A line round a piece means the keyboard is on it, so under a mouse only its grip darkens. */
+@media (hover: hover) {
+  .sx-order-item.sx-solid:not([data-look]):hover { --rim: var(--line); }
+  .sx-order-item:not([data-look], [aria-disabled='true']):hover > .sx-order-grip { color: var(--sx-ink-muted); }
+}
 
 /* In the hand: it stands up off the page over the others, and the place it will land is marked under it. */
 .sx-order-bed[data-holding], .sx-order-bed[data-holding] * { cursor: grabbing; }
