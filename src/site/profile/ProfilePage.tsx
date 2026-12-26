@@ -6,12 +6,11 @@ import { AccoladesSheet } from '../accolades/AccoladesSheet'
 import { AccoladeGlyph } from '../accolades/Glyphs'
 import { useAccount } from '../account'
 import { AdminTab } from '../admin/AdminTab'
-import { useAsksPower, useRunsSyntax } from '../admin/adminPower'
+import { useRunsSyntax } from '../admin/adminPower'
 import { useAuthActions } from '../core/auth/clerkAuth'
 import { finishedLessonCount, useSiteCourses, type SiteCourse } from '../courses'
 import { useLearned } from '../courses/learned'
 import { profileTabOf } from '../frame/routeState'
-import { useBehind } from '../shell/behind'
 import { Key } from '../ui/key/Key'
 import { resolveCategory } from '../ui/planet'
 import { usePhone } from '../ui/useMedia'
@@ -44,12 +43,6 @@ function studiedCategories(courses: readonly SiteCourse[]): StudiedCategoryPlane
   return [...studied.values()]
 }
 
-/** The answer draws things again, so it is asked for once the page is looked at, and not while it is made ready out of sight. */
-function AsksPower({ account }: { account: string | null }) {
-  useAsksPower(account, !useBehind())
-  return null
-}
-
 export interface ProfilePageProps {
   onNavigate: (path: string) => void
   onNotice?: (message: string) => void
@@ -68,7 +61,7 @@ export function ProfilePage({ onNavigate, onNotice }: ProfilePageProps) {
   const [editing, setEditing] = useState(false)
   const [accoladesOpen, setAccoladesOpen] = useState(false)
   const accountOpen = profileTabOf(useLocation()[0]) === 'account'
-  const runsSyntax = useRunsSyntax(account?.uid ?? null, false)
+  const runsSyntax = useRunsSyntax(account?.uid ?? null, true)
   const { tab, from, pick } = useProfileTab(onNavigate, runsSyntax)
 
   // Edit Profile's choices show on the head of the page, so the whole head is brought into view above or beside it.
@@ -137,7 +130,6 @@ export function ProfilePage({ onNavigate, onNotice }: ProfilePageProps) {
             <p className="sx-profile-bio" data-quiet>Finish a lesson, and its subject joins your orbit as a planet.</p>
           )}
         </ProfileHead>
-        <AsksPower account={account?.uid ?? null} />
         <ProfileBar
           tab={tab}
           admin={runsSyntax}
