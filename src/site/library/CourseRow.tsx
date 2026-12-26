@@ -56,7 +56,7 @@ export const CourseRow = memo(function CourseRow({ lesson, index, open, beside, 
   const unfolded = open && !beside
   const row = useRef<HTMLLIElement>(null)
   const made = useMadeAhead(row, unfolded, index, !beside) && !beside
-  useEffect(() => (made ? whenIdle(() => readPatternAhead(course.id), 'ahead') : undefined), [made, course.id])
+  useEffect(() => (made ? whenIdle(() => readPatternAhead(course.id)) : undefined), [made, course.id])
   return (
     <li ref={row} className="sx-crow sx-course-colors" data-open={open || undefined} data-unfolded={unfolded || undefined} data-state={state} data-muted={course.disabled || undefined} data-just-added={justAdded || undefined} data-row={course.id} style={courseColorVars(course.hue)}>
       <button
