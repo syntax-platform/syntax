@@ -208,7 +208,9 @@ export function Plot({ input, context, large, fills, small, landing, placed, ans
   const [using, setUsing] = useState<string | null>(null)
   /** The one of several lines under the mouse, which the others step back for. */
   const [near, setNear] = useState<string | null>(null)
-  const kept = useRef(new Map<string, number>())
+  /** The place each name has, for as long as the sheet has this size: the sizes a page tries first leave nothing behind. */
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const kept = useMemo(() => new Map<string, number>(), [sheet])
   const drag = useDrag()
 
   // A page that speaks of its sliders keeps them, and any other is worked on the curve itself. Never both for one amount.
@@ -554,7 +556,7 @@ export function Plot({ input, context, large, fills, small, landing, placed, ans
     ...(words(input.x.label) ? [] : [{ x: view.right + 9, y: axisY + (beneath(view) ? view.under - 5 : -18), r: 8, weight: 40 }]),
     ...(bare ? [] : axisBlots),
   ]
-  const spots = placeLabels(labels, blots, { x1: 4, x2: view.width - 4, y1: 6, y2: figure ? view.height - 2 : view.bottom - 4 }, kept.current)
+  const spots = placeLabels(labels, blots, { x1: 4, x2: view.width - 4, y1: 6, y2: figure ? view.height - 2 : view.bottom - 4 }, kept)
   /** A dot under the place in the hand would read as part of it. */
   const told = spots['in hand']
   const wide = (labels.find(({ id }) => id === 'in hand')?.text.length ?? 0) * size * 0.56
