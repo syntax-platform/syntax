@@ -23,6 +23,8 @@ import './put-in-order.css'
 
 /** Right: the pieces turn one after another, and the last one starts this many milliseconds after the first. */
 const TURNS = 210
+/** How a piece slides to another place, for a hand and for a key: a soft start, so it is seen to travel. */
+const SLIDE = 'cubic-bezier(.32, .72, .2, 1.06)'
 
 const SAID: Partial<Record<TileLook, string>> = { right: ', right place', shown: ', right place', again: ', not here' }
 
@@ -55,7 +57,7 @@ export function PutInOrderPage({ page, context }: { page: PageDoc; context: Page
   const slot = useRef<HTMLDivElement>(null)
   const refocus = useRef<string | null>(null)
   const drag = useDrag()
-  const { settle } = useSlide(list, ':scope > li')
+  const { settle } = useSlide(list, ':scope > li', SLIDE)
 
   // Moving a tile in the list takes the keyboard off it, so it is given back.
   useLayoutEffect(() => {
@@ -164,7 +166,7 @@ export function PutInOrderPage({ page, context }: { page: PageDoc; context: Page
     <div className="sx-order sx-lesson-group" data-testid="page-put-in-order" data-code={code ? '' : undefined} style={code ? { '--letters': Math.max(...code.lines.map(line => line.length)) } as CSSProperties : undefined}>
       <Question text={input.prompt} />
       {closed ? null : <p className="sx-page-said">On an item, the up and down arrow keys move it.</p>}
-      <div className="sx-order-bed sx-part" data-holding={lifted ? '' : undefined} data-placing={picked ? '' : undefined} data-done={evaluation === 'correct' || undefined} style={{ ...glad, '--step': `${Math.round(TURNS / (order.length - 1))}ms` } as CSSProperties}>
+      <div className="sx-order-bed sx-part" data-holding={lifted ? '' : undefined} data-placing={picked ? '' : undefined} data-done={evaluation === 'correct' || undefined} style={{ ...glad, '--slide': SLIDE, '--step': `${Math.round(TURNS / (order.length - 1))}ms` } as CSSProperties}>
         <div className="sx-order-slot" ref={slot} aria-hidden="true" />
         {/* The places stay put while the pieces change under them. */}
         <div className="sx-order-places" aria-hidden="true">

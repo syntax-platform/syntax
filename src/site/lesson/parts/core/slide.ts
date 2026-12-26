@@ -35,8 +35,8 @@ export function useSlide(root: RefObject<HTMLElement | null>, selector: string, 
       const by = lead?.get(piece) ?? { x: seen?.m41 ?? 0, y: seen?.m42 ?? 0 }
       const dx = was.x + by.x - now.x
       const dy = was.y + by.y - now.y
-      if (Math.abs(dx) + Math.abs(dy) < 1 || !piece.animate || prefersReducedMotion()) continue
       old?.cancel()
+      if (Math.abs(dx) + Math.abs(dy) < 1 || !piece.animate || prefersReducedMotion()) continue
       running.current.set(piece, piece.animate(
         [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }],
         { duration: 280, easing },

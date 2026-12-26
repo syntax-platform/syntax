@@ -59,8 +59,7 @@
   .sx-order-item.sx-solid::before { transition: transform 90ms ease-out, background-color var(--turn) ease var(--wait), box-shadow var(--turn) ease var(--wait); }
   .sx-order-item.sx-solid::after { transition: background-color var(--turn) ease var(--wait); }
   :is(.sx-order-item, .sx-order-places > span):is([data-look='picked'], [data-look='again']) { --turn: 0ms; }
-  /* The others make room with the slide that a key gives them too (slide.ts). */
-  .sx-order-bed[data-holding] li:not([data-lifted]) { transition: transform 280ms cubic-bezier(.2, 1.25, .36, 1); }
+  .sx-order-bed[data-holding] li:not([data-lifted]) { transition: transform 280ms var(--slide); }
   .sx-order-bed[data-holding] li { will-change: transform; }
   .sx-order-bed[data-holding] > .sx-order-slot { transition: transform 200ms cubic-bezier(.2, .8, .2, 1); }
   /* Right: green runs down the list, and each piece hops as it comes. */
