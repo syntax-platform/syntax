@@ -5,6 +5,7 @@
   --gap: 72px;
   --bit: 30px;
   --deep: 16px;
+  --round: 28px;
   position: relative;
   isolation: isolate;
   display: grid;
@@ -39,9 +40,10 @@
 .sx-match-press::after { content: ''; position: absolute; inset: 0; }
 .sx-match-press:focus-visible { outline: none; }
 .sx-match-side:has(> .sx-match-press:focus-visible) { outline: 3px solid var(--sx-accent); outline-offset: 3px; z-index: 4; }
-.sx-lesson-page .sx-match-side.sx-solid[data-cut] { justify-content: flex-start; align-items: flex-start; padding-bottom: 42px; text-align: left; }
+.sx-lesson-page .sx-match-side.sx-solid[data-cut] { justify-content: flex-start; align-items: flex-start; padding-top: max(var(--lesson-room), 8px); padding-bottom: 42px; text-align: left; }
 .sx-match-side[data-cut] .sx-match-words { text-wrap: wrap; }
 .sx-match-side > .sx-answer-open { z-index: 1; right: 2px; bottom: 3px; }
+.sx-match-side[data-look] > .sx-answer-open { color: inherit; }
 .sx-match-side:not([aria-disabled='true']) { cursor: grab; }
 .sx-match-grid[data-holding], .sx-match-grid[data-holding] * { cursor: grabbing; }
 
@@ -69,7 +71,7 @@
 :root[data-theme='dark'] .sx-lesson-page .sx-match-side.sx-solid[data-held] { box-shadow: 0 20px 34px -4px rgb(0 0 0 / .75); }
 
 /* One sign for each pair: a rivet over the knob that joins it, in the colour of the words. */
-.sx-lesson-page .sx-match-side.sx-solid > .sx-key-mark { --round: 1.4em; z-index: 1; top: calc(50% - (var(--low) + var(--round)) / 2); left: calc(1px - (var(--deep) + var(--round)) / 2); right: auto; display: grid; place-items: center; width: var(--round); height: var(--round); border-radius: 50%; background: var(--ink); color: var(--face); }
+.sx-lesson-page .sx-match-side.sx-solid > .sx-key-mark { z-index: 1; top: calc(50% - (var(--low) + var(--round)) / 2); left: calc(1px - (var(--deep) + var(--round)) / 2); right: auto; display: grid; place-items: center; width: var(--round); height: var(--round); border-radius: 50%; background: var(--ink); color: var(--face); }
 .sx-lesson-page .sx-match-side.sx-solid > .sx-key-mark svg { width: 66%; height: 66%; stroke-width: 2.8; }
 .sx-lesson-page .sx-match-side.sx-solid:has(> .sx-key-mark) > .sx-match-bit { border-color: transparent; }
 /* In the dark the pieces are calmer than the question over them, as in choose one. */
@@ -80,16 +82,46 @@
   .sx-match-grid[data-wide] { --lesson-near: 10px; --across: min(1040px, 100vw - 140px); width: var(--across); margin-inline: calc((100% - var(--across)) / 2); }
 }
 
-/* Right: the two halves draw apart a little and click together, one pair after the other. */
-.sx-lesson-page .sx-match-side.sx-solid[data-joined][data-look='right'] { animation: sx-match-click 250ms calc(var(--row, 0) * 30ms) ease-in-out; }
 [data-side='left'].sx-match-side { --out: -1; }
 [data-side='right'].sx-match-side { --out: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .sx-match-grid { --turn: 160ms; --wait: 0ms; }
+  .sx-match-side { transition: color var(--turn) ease var(--wait); }
+  .sx-match-side.sx-solid::before { transition: transform 90ms ease-out, background-color var(--turn) ease var(--wait), box-shadow var(--turn) ease var(--wait); }
+  .sx-match-side.sx-solid::after, .sx-match-bit { transition: background-color var(--turn) ease var(--wait); }
+  /* Brought together by a press, the halves meet and give a little. */
+  .sx-match-side[data-met] { animation: sx-match-meet 150ms 235ms ease-out; }
+  /* Judged: a right pair opens a little and clicks shut, a wrong one strains apart, and the sign lands on the joint. */
+  .sx-lesson-page .sx-match-side.sx-solid[data-joined][data-look='right'] { animation: sx-match-click 260ms ease-in-out; }
+  .sx-lesson-page .sx-match-side.sx-solid[data-joined][data-look='again'] { animation: sx-match-strain 380ms ease-out; }
+  .sx-lesson-page .sx-match-side.sx-solid > .sx-key-mark { animation: sx-match-land 260ms var(--wait) cubic-bezier(.5, 0, .7, 1) backwards; }
+  .sx-lesson-page .sx-match-side.sx-solid > .sx-key-mark path { animation: none; }
+  /* All right: green runs down the pairs. */
+  .sx-match-grid[data-done] .sx-match-side { --turn: 130ms; --wait: calc(var(--row) * var(--step)); }
+  .sx-lesson-page .sx-match-grid[data-done] .sx-match-side.sx-solid[data-joined] { animation: sx-match-done 260ms var(--wait) ease-in-out; }
+}
+@keyframes sx-match-meet { 40% { translate: calc(3px * var(--out)); } }
 @keyframes sx-match-click {
-  45% { transform: translateX(calc(7px * var(--out) * var(--glad, 1))); animation-timing-function: ease-in; }
-  78% { transform: translateX(calc(-1px * var(--out) * var(--glad, 1))); }
+  45% { translate: calc(7px * var(--out) * var(--glad, 1)); animation-timing-function: ease-in; }
+  78% { translate: calc(-1px * var(--out) * var(--glad, 1)); }
+}
+@keyframes sx-match-done {
+  45% { translate: calc(7px * var(--out) * var(--glad, 1)); animation-timing-function: ease-in; }
+  78% { translate: calc(-1px * var(--out) * var(--glad, 1)); }
+}
+@keyframes sx-match-strain {
+  30% { translate: calc(6px * var(--out)); }
+  52% { translate: 0; }
+  72% { translate: calc(3px * var(--out)); }
+}
+@keyframes sx-match-land {
+  0%, 30% { opacity: 0; scale: 2; }
+  60% { opacity: 1; }
+  78% { opacity: 1; scale: .92; }
 }
 @media (max-width: 639px) {
-  .sx-match-grid { --gap: 32px; --bit: 26px; --deep: 13px; }
-  .sx-lesson-page .sx-match-side.sx-solid { --pad: 12px; }
-  .sx-lesson-page [data-side='left'].sx-match-side.sx-solid { padding-right: 20px; }
+  .sx-match-grid { --gap: 32px; --bit: 26px; --deep: 13px; --round: 21px; }
+  /* A long word stays whole while its letters can still be read. */
+  .sx-lesson-page .sx-match-side.sx-solid { --pad: 12px; font-size: clamp(min(15px, var(--words)), calc(((100cqw - var(--gap)) / 2 - 33px) / (var(--longest, 1) * .56)), var(--words)); }
+  .sx-lesson-page [data-side='left'].sx-match-side.sx-solid { padding-right: 21px; }
 }

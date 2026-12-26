@@ -33,6 +33,10 @@ const HOLD = 20
 const LINES = { phone: 4, desk: 3 }
 /** How far a joined piece lies over its partner, so no light shows between them. */
 const SEAM = 1
+/** How the halves come together and apart: quick where they meet, so they are seen to click. */
+const JOIN = 'cubic-bezier(.45, .05, .55, 1)'
+/** Right: the pairs turn one after another, and the last one starts this many milliseconds after the first. */
+const TURNS = 210
 const same = (a: End | null, b: End | null) => a?.side === b?.side && a?.id === b?.id
 
 /** The right sides, each joined one opposite its partner. */
@@ -79,11 +83,13 @@ export function MatchPairsPage({ page, context }: { page: PageDoc; context: Page
   const [armed, setArmed] = useState<End | null>(null)
   const [held, setHeld] = useState<End | null>(null)
   const [over, setOver] = useState<End | null>(null)
+  /** The left one of the pair that a press brought together. One that was carried has clicked in the hand. */
+  const [met, setMet] = useState<string | null>(null)
   const [said, setSaid] = useState('')
   const grid = useRef<HTMLDivElement>(null)
   const hand = useHeldPiece()
   const drag = useDrag()
-  const slide = useSlide(grid, '[data-side]')
+  const slide = useSlide(grid, '[data-side]', JOIN)
   /** Changing places takes the keyboard off a tile, so it is given back. */
   const focused = useRef<HTMLElement | null>(null)
   useLayoutEffect(() => {
@@ -98,8 +104,9 @@ export function MatchPairsPage({ page, context }: { page: PageDoc; context: Page
     if (left) delete next[left]
     write(next)
   }
-  const join = (a: End, b: End) => {
+  const join = (a: End, b: End, carried = false) => {
     const [left, right] = a.side === 'left' ? [a.id, b.id] : [b.id, a.id]
+    setMet(carried ? null : left)
     const next = Object.fromEntries(Object.entries(kept).filter(([l, r]) => l !== left && r !== right))
     next[left] = right
     const rest = input.pairs.length - Object.keys(next).length
@@ -182,7 +189,7 @@ export function MatchPairsPage({ page, context }: { page: PageDoc; context: Page
         setHeld(null)
         setOver(null)
         if (!dropped) return
-        if (target) return join(end, target)
+        if (target) return join(end, target, true)
         const partner = partnerOf(end)
         if (!partner) return
         part(end)
@@ -236,6 +243,7 @@ export function MatchPairsPage({ page, context }: { page: PageDoc; context: Page
   })
 
   const wide = input.pairs.some(pair => Math.max(plain(pair.left).length, plain(pair.right).length) > 60)
+  const longest = Math.max(...input.pairs.flatMap(pair => plain(`${pair.left} ${pair.right}`).split(/\s+/)).map(word => word.length))
   const glad = useGlad(evaluation === 'correct')
   const reaching = held ?? armed
   const tile = (end: End, row: number) => {
@@ -257,6 +265,7 @@ export function MatchPairsPage({ page, context }: { page: PageDoc; context: Page
         data-held={same(held, end) || undefined}
         data-joined={!!partner || undefined}
         data-apart={(partner && same(held, partner)) || undefined}
+        data-met={(met !== null && leftOf(end) === met) || undefined}
         data-over={same(over, end) || undefined}
         data-aim={(reaching && reaching.side !== end.side && !done) || undefined}
         data-cut={cut || undefined}
@@ -278,7 +287,7 @@ export function MatchPairsPage({ page, context }: { page: PageDoc; context: Page
         </button>
         {cut ? <OpenAnswer onOpen={() => long.open(index)} /> : null}
         {/* One sign for each pair, on the joint: the pair is what was right or not, never each half of it. */}
-        {judged && partner && end.side === 'right' ? <Sign of={look === 'again' ? 'cross' : 'tick'} /> : null}
+        {(judged || locked(leftOf(end))) && partner && end.side === 'right' ? <Sign of={look === 'again' ? 'cross' : 'tick'} /> : null}
       </div>
     )
   }
@@ -286,7 +295,7 @@ export function MatchPairsPage({ page, context }: { page: PageDoc; context: Page
   return (
     <div className="sx-match sx-lesson-group" data-testid="page-match-pairs">
       <Question text={input.prompt} />
-      <div className="sx-match-grid sx-part" ref={grid} data-wide={wide || undefined} style={glad} data-holding={held ? '' : undefined} onKeyDown={onKeyDown}>
+      <div className="sx-match-grid sx-part" ref={grid} data-wide={wide || undefined} style={{ ...glad, '--longest': longest, '--step': `${Math.round(TURNS / Math.max(1, input.pairs.length - 1))}ms` } as CSSProperties} data-holding={held ? '' : undefined} data-done={evaluation === 'correct' || undefined} onKeyDown={onKeyDown}>
         <div className="sx-match-col" role="group" aria-label="Left side">{order.left.map((id, row) => tile({ side: 'left', id }, row))}</div>
         <div className="sx-match-col" role="group" aria-label="Right side">{order.right.map((id, row) => tile({ side: 'right', id }, row))}</div>
       </div>
