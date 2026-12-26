@@ -46,6 +46,11 @@ describe('a page of words after a question', () => {
     expect(screen.getByTestId('page-text').textContent).toContain('Tue')
   })
 
+  it('keeps the question of a graph that was the answer', () => {
+    const recap = told([{ id: 'g', kind: 'choose-one', input: { prompt: 'It starts at 2. Which graph is it?', answer: 'a', axes: { x: { min: -5, max: 5 }, y: { min: -5, max: 5 } }, choices: [{ id: 'a', label: 'Up', graph: 'x + 2' }, { id: 'b', label: 'Down', graph: '2 - x' }] } }])!
+    expect(recap.textContent).toMatch(/^Which graph is it\?$/)
+  })
+
   it('looks back at the last page only, and at nothing where there is no question', () => {
     expect(told([one, words])).toBeNull()
     cleanup()

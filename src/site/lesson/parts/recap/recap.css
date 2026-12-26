@@ -1,7 +1,7 @@
 /* In the colours of a right answer, and flat: there is nothing here to press. */
 .sx-recap { box-sizing: border-box; display: grid; gap: 6px; padding: 14px 18px 15px; border-radius: 16px; background: var(--sx-right-tint); font-size: var(--read); line-height: 1.45; overflow-wrap: anywhere; }
 .sx-recap p { margin: 0; text-wrap: pretty; }
-.sx-recap-asked { color: color-mix(in srgb, var(--sx-ink-muted) 55%, var(--sx-ink)); }
+.sx-recap-asked { font-weight: 400; color: color-mix(in srgb, var(--sx-ink-muted) 55%, var(--sx-ink)); }
 .sx-recap-answer { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .5em; font-weight: 650; }
 .sx-recap-answer > i { display: grid; place-items: center; width: 1.2em; height: 1.2em; margin-top: .125em; border-radius: 50%; background: var(--sx-right-face); color: var(--sx-right-ink); }
 .sx-recap-answer > i svg { width: .8em; height: .8em; }
@@ -14,3 +14,7 @@
 .sx-recap [data-pairs] span:first-child { font-weight: 500; }
 .sx-recap [data-line] { font-weight: 500; }
 .sx-recap + .sx-page-title { margin-top: 10px; }
+@media (max-width: 639px) and (max-height: 640px) { .sx-recap { gap: 4px; padding: 11px 16px 12px; } }
+/* Beside its picture a title has a row of its own, so that the words follow it and the last row is the one that is empty. */
+.sx-lesson-column .sx-lesson-group:not(.sx-one):has(> .sx-recap + .sx-page-title) { grid-template-rows: auto auto minmax(0, 1fr); }
+.sx-lesson-column .sx-lesson-group:not(.sx-one):has(> .sx-recap + .sx-page-title) > .sx-lesson-view { grid-row-end: 4; }
