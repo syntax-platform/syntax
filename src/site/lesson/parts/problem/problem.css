@@ -98,6 +98,12 @@ button.sx-plan-line:focus-visible, .sx-step-plan:focus-visible { outline: 2px so
 
 /* A phone shows one line of the plan at a time, with nothing round it (PhoneStep.tsx). */
 .sx-step { display: grid; gap: 2px; }
+/* The axes are quiet, so that the shape and its names are what is seen. */
+@media (max-width: 639px) {
+  .sx-problem-page .sx-plot { --draw-number: 14px; --draw-grid: 0.75px; }
+  .sx-problem-page .sx-plot-numbers text:not(.sx-plot-axis-name) { fill: var(--sx-ink-muted); font-size: 12px; }
+  .sx-problem-page .sx-plot-labels text { font-family: inherit; font-weight: 650; }
+}
 .sx-step-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; }
 .sx-step-head > p { margin: 0; font-size: 18px; line-height: 23px; font-weight: 650; }
 .sx-step-plan { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 44px; margin: -2px -6px -2px auto; padding: 0 6px; border: 0; border-radius: 10px; background: none; color: var(--sx-ink-muted); font: inherit; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; }

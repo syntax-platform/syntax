@@ -15,6 +15,7 @@ import { Rich, Tex } from '../core/Rich'
 import { AnswerTile, type TileLook } from '../core/AnswerTile'
 import { Peg } from '../choose-many/pick'
 import { GraphPicture } from '../plot/PlotPage'
+import type { PointPick } from '../plot/Picks'
 import { inked, inkedAll, Working } from './Working'
 import { PhoneStep, Uses } from './PhoneStep'
 import '../choose-many/choose-many.css'
@@ -93,9 +94,22 @@ export function ProblemPage({ input, context }: { input: ProblemInput; context: 
   )
 }
 
-function Frame({ id, input, graph, look, children, unasked }: { id: string; input: ProblemInput; graph: Record<string, unknown>; look: AnswerLook; children: ReactNode; unasked?: boolean }) {
+/** On a phone a point shows its numbers where the step uses them, or while it is pressed. On a computer all of them do. */
+function useNamed(input: ProblemInput, step: number | null) {
+  const phone = usePhone(), { solved, known } = workedOf(input)
+  const [pressed, setPressed] = useState<{ name: string; step: number | null } | null>(null)
+  const own = pressed?.step === step ? pressed.name : null
+  const named = useMemo(() => (phone ? [...(step === null ? [] : usesOf(solved[step]!, known).map(({ name }) => name).filter(name => name in known.points)), ...(own ? [own] : [])] : undefined), [phone, step, own, solved, known])
+  const taps = (graph: Graph): PointPick[] | undefined => (phone ? graph.points.map(({ name, x, y }) => ({
+    says: `${name}, ${x}, ${y}`, look: own === name ? 'chosen' : undefined, onPick: () => setPressed(own === name ? null : { name, step }),
+  })) : undefined)
+  return { named, taps }
+}
+type Graph = Record<string, unknown> & { points: { name: string; x: number; y: number }[] }
+
+function Frame({ id, input, graph, taps, look, children, unasked }: { id: string; input: ProblemInput; graph: Graph; taps?: PointPick[]; look: AnswerLook; children: ReactNode; unasked?: boolean }) {
   const phone = usePhone()
-  const picture = <div className="sx-page-view sx-lesson-view"><GraphPicture plot={graph} said={null} look={look} across={phone} /></div>
+  const picture = <div className="sx-page-view sx-lesson-view"><GraphPicture plot={graph} said={null} look={look} taps={taps} /></div>
   return (
     <section className="sx-problem sx-lesson-group" aria-labelledby={id} data-unasked={unasked || undefined}>
       <Above value={{ words: '', picture }}><Question id={id} text={unbroken(input.prompt)} how={phone ? undefined : input.source} /></Above>
@@ -130,7 +144,8 @@ function Told({ id, input, own, context }: { id: string; input: ProblemInput; ow
     if (was.current !== whole) fitAgain(box.current)
     was.current = whole
   }, [whole])
-  const graph = useMemo(() => graphOf(input, worked, { done: solved.flatMap((_, i) => (i <= Math.max(at, open) ? [i] : [])), open: open < 0 ? null : open, told: true, letters: low ? 'all' : phone && 'found' }), [input, worked, solved, at, open, low, phone])
+  const { named, taps } = useNamed(input, open < 0 || planned ? null : open)
+  const graph = useMemo(() => graphOf(input, worked, { done: solved.flatMap((_, i) => (i <= Math.max(at, open) ? [i] : [])), open: open < 0 ? null : open, told: !low, named }) as Graph, [input, worked, solved, at, open, low, named])
 
   const list = (now: number, came: number, press?: (i: number) => void) => {
     const row = (one: Solved, i: number) => {
@@ -161,7 +176,7 @@ function Told({ id, input, own, context }: { id: string; input: ProblemInput; ow
     )
     const listed = (came: number, press?: (i: number) => void, onOpen?: () => void) => <PhoneStep place="" open plan={plan(came, press)} onOpen={onOpen}>{null}</PhoneStep>
     return (
-      <Frame id={id} input={input} graph={graph} look="asking">
+      <Frame id={id} input={input} graph={graph} taps={taps(graph)} look="asking">
         <div ref={box}><Kept ghosts={open < 0 || planned ? [] : solved.map((_, i) => step(i))}>
           {open < 0 ? listed(-1) : planned ? listed(at, i => { setBack(i === at ? null : i); setPlanned(false) }, () => setPlanned(false)) : step(open, () => setPlanned(true))}
         </Kept></div>
@@ -170,7 +185,7 @@ function Told({ id, input, own, context }: { id: string; input: ProblemInput; ow
     )
   }
   return (
-    <Frame id={id} input={input} graph={graph} look="asking">
+    <Frame id={id} input={input} graph={graph} taps={taps(graph)} look="asking">
       <div className="sx-plan">
         <h2 className="sx-plan-title">Plan</h2>
         <Kept ghosts={solved.map((_, i) => list(i, i))}>{list(open, at, i => setBack(i === at ? null : i))}</Kept>
@@ -210,9 +225,11 @@ function Asked({ id, input, own, context }: { id: string; input: ProblemInput; o
   }, [step, ended])
   /** The lines whose results may be seen. Alone, those are only the ones that were answered. */
   const seen = useMemo(() => worked.solved.flatMap((_, i) => (i < step + Number(over) && (!alone || ended || askedIn(input).includes(i)) ? [i] : [])), [worked, input, step, over, alone, ended])
-  const graph = useMemo(() => graphOf(input, worked, { done: seen, open: alone ? null : step, letters: low ? 'all' : phone && 'found' }), [input, worked, alone, seen, step, low, phone])
+  const named = alone && askedIn(input).length === 1
+  const { named: shown, taps } = useNamed(input, over || named || open ? null : step)
+  const graph = useMemo(() => graphOf(input, worked, { done: seen, open: alone ? null : step, named: shown }) as Graph, [input, worked, alone, seen, step, shown])
   return (
-    <Frame id={id} input={input} graph={graph} look={look} unasked={!typing && !open}>
+    <Frame id={id} input={input} graph={graph} taps={taps(graph)} look={look} unasked={!typing && !open}>
       <div ref={part} data-refits={!phone ? undefined : over ? 'over' : 'before'}>
         <Box key={step} {...{ input, own, context, a, step, over, ended, seen, alone, phone, low, open, typing }}
           onOpen={() => { setOpen(!open); if (open) setTyping(true); return !open }} onType={() => { setOpen(false); setTyping(true) }} />
@@ -352,7 +369,7 @@ function Box({ input, own, context, a, step, over, ended, seen, alone, phone, lo
     const may = (name: string) => !alone || name in given.points || name in given.lines || solved.some((each, i) => seen.includes(i) && foundIn(each).some(one => one.name === name))
     const before = solved.flatMap((each, i) => (i < step && seen.includes(i) ? resultsOf(each, own).map((latex, k) => ({ name: `${i} ${k}`, latex, line: i })) : []))
     /** A choice is made from what was found, and from the lines it is about. */
-    const uses = found.is === 'picks' ? [...before, ...usesOf(now, known, own).filter(({ name }) => !solved.some((each, i) => i < step && seen.includes(i) && foundIn(each).some(one => one.name === name)))] : alone && !named ? [] : usesOf(now, known, own).filter(({ name }) => may(name))
+    const uses = found.is === 'picks' ? [...before, ...usesOf(now, known, own).filter(({ name }) => !solved.some((each, i) => i < step && seen.includes(i) && foundIn(each).some(one => one.name === name)))] : alone && !named ? [] : usesOf(now, known, own).filter(({ name }) => may(name) && !(name in known.points))
     // Answered, the page is the graph and the answer. The plan is there for who wants it.
     if (ended && !open && boxes.length) return (
       <div className="sx-step">

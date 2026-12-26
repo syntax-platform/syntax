@@ -127,6 +127,10 @@
 .sx-plot-pick[data-look='right'] { --face: var(--sx-right-line); }
 .sx-plot-pick[data-look='shown'] { --face: var(--sx-ink-muted); }
 .sx-plot-pick:disabled:not([data-look]) { opacity: 0.45; }
+.sx-plot-pick[data-quiet] i { display: none; }
+.sx-plot-pick[data-quiet]::before { width: 24px; height: 24px; border: 0; background: var(--plot-one); opacity: 0; transition: opacity 140ms ease; }
+.sx-plot-pick[data-quiet][data-look]::before { opacity: 0.2; }
+@media (hover: hover) { .sx-plot-pick[data-quiet]:hover::before { opacity: 0.14; } }
 
 /* A place to reach is ink: it does not look like something to hold. */
 .sx-plot-dot { fill: var(--sx-ink); stroke: var(--sx-bg); stroke-width: 2; transition: fill 300ms ease; }

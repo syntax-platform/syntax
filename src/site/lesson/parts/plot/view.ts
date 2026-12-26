@@ -6,6 +6,8 @@ export interface View {
   height: number
   /** The size of its numbers and names, in the page's own pixels. */
   text: number
+  /** Only every other number stands on its axes, where the shape and its names are what is looked at. */
+  sparse?: boolean
   /** From an axis to its numbers: down to where they stand, and out to where they end. */
   under: number
   beside: number
@@ -163,7 +165,7 @@ export const countSize = ({ figure, text }: View) => (figure ? text - 2 : text)
 
 /** How each axis of a plane is ruled. */
 export function rulesOf(view: View) {
-  const { x, y, scale, text, figure, small } = view
+  const { x, y, scale, text, figure, small, sparse } = view
   if ((figure || small) && Math.abs(scale[0] - scale[1]) < 0.01) {
     const reach = Math.max(x.max - x.min, y.max - y.min)
     const named = (small ? [1, 2, 4, 10, 20] : [1, 2, 5, 10, 20]).find(size => size >= (reach > 9 ? 2 : 1) && size * scale[0] >= Math.max(letters(x), letters(y)) * countSize(view) * 0.58 + 8) ?? 50
@@ -174,8 +176,8 @@ export function rulesOf(view: View) {
     return { across: ruled(x), up: ruled(y) }
   }
   return {
-    across: ruling(x, scale[0], letters => (isFew(x) ? letters * text * 0.58 + 6 : Math.max(44, letters * text * 0.6 + 20))),
-    up: ruling(y, scale[1], () => text * (isFew(y) ? 1.15 : 1.9)),
+    across: ruling(x, scale[0], letters => (sparse ? 32 : isFew(x) ? letters * text * 0.58 + 6 : Math.max(44, letters * text * 0.6 + 20))),
+    up: ruling(y, scale[1], () => sparse ? 32 : text * (isFew(y) ? 1.15 : 1.9)),
   }
 }
 
