@@ -11,7 +11,7 @@ import { and, asc, desc, eq, gt, inArray, isNull, or, sql, TransactionRollbackEr
 import { applyOps, checkCourse, closedType, craftProblems, craftProblemsAdded, kindInShort, listKinds, listOps, mixChoices, passagesInOps, readKind, spellOut, taskOf, upgradeCourse, withPassages, type CourseDoc, type OpCall } from '@syntax-platform/course'
 import { pictureFor } from '@syntax-platform/course/pictures'
 import { LINK_ACCESS, ROLES, type Role } from '@syntax-platform/course/actions'
-import { shownCodeProblems, workCourse } from '@syntax-platform/course/work'
+import { shownCodeProblemsApart, workCourseApart } from '@syntax-platform/course/work/apart'
 import { workEdits } from './workEdits.ts'
 import type { Db } from './db/index.ts'
 import { aiConnections, courseChanges, courseMembers, courses, oauthClients, runs } from './db/schema.ts'
@@ -229,7 +229,7 @@ export async function createCourse(db: Db, actor: Actor, input: unknown, request
       return { ...fail(422, closed.error), next: closed.next }
     }
   }
-  const checked = prepareCourse(input, actor)
+  const checked = await prepareCourse(input, actor)
   if (!checked.ok) {
     const first = checked.problems[0]!
     log('warn', 'course.create_refused', { at: first.at, code: first.code, problems: checked.problems.length })
@@ -425,7 +425,7 @@ export function applyCourseOps(db: Db, courseId: string, actor: Actor, ops: unkn
     const edits = spellOut(ops).map(sculpted)
     // A person's edits are on their screen already, as they made them.
     const { calls, notes } = actor.kind === 'person' || !showsPassages(actor) ? { calls: edits, notes: [] } : passagesInOps(current.course, edits)
-    const prepared = workEdits(current.course, calls)
+    const prepared = await workEdits(current.course, calls)
     if (!prepared.ok) {
       log('warn', 'course.ops_refused', { courseId, fix: prepared.error, actor })
       return { ...fail(422, prepared.error), problems: prepared.problems }
@@ -633,7 +633,7 @@ const mixNewChoices = (ops: OpCall[]): OpCall[] => ops.map(call => {
 })
 
 /** A course as a save reads it: upgraded, worked out, then checked by the core. An AI's course must also teach. */
-function prepareCourse(input: unknown, actor?: Pick<Actor, 'kind' | 'tools'>) {
+async function prepareCourse(input: unknown, actor?: Pick<Actor, 'kind' | 'tools'>) {
   const upgraded = upgradeCourse(input)
   // A person's course may have been saved on their device long ago, and stays as it is.
   if (actor?.kind !== 'person' && showsPassages(actor)) {
@@ -641,10 +641,10 @@ function prepareCourse(input: unknown, actor?: Pick<Actor, 'kind' | 'tools'>) {
     upgraded.input = course
     upgraded.notes.push(...notes)
   }
-  const worked = workCourse(upgraded.input)
+  const worked = await workCourseApart(upgraded.input)
   const checked = worked.problems.length ? { ok: false as const, problems: worked.problems, warnings: [] } : checkCourse(worked.course, kinds)
   if (checked.ok && actor && actor.kind !== 'person') {
-    const problems = [...shownCodeProblems(checked.course), ...craftProblems(checked.course, kinds, OFFERED)]
+    const problems = [...await shownCodeProblemsApart(checked.course), ...craftProblems(checked.course, kinds, OFFERED)]
     if (problems.length) return { ok: false as const, problems, warnings: checked.warnings, notes: upgraded.notes }
     checked.course.lessons = checked.course.lessons.map(lesson => ({ ...lesson, pages: lesson.pages.map(mixChoices) }))
   }
@@ -652,8 +652,8 @@ function prepareCourse(input: unknown, actor?: Pick<Actor, 'kind' | 'tools'>) {
 }
 
 /** The whole course as a save would see it. Writes nothing. */
-export function checkWholeCourse(input: unknown, actor?: Pick<Actor, 'kind' | 'tools'>) {
-  const checked = prepareCourse(input, actor)
+export async function checkWholeCourse(input: unknown, actor?: Pick<Actor, 'kind' | 'tools'>) {
+  const checked = await prepareCourse(input, actor)
   if (!checked.ok) log('info', 'course.check_found_problems', { problems: checked.problems.length, first: checked.problems[0]?.at })
   return { ok: checked.ok, problems: checked.ok ? [] : checked.problems, warnings: checked.warnings, notes: checked.notes }
 }

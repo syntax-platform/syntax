@@ -46,6 +46,14 @@
       "types": "./dist/work/index.d.ts",
       "import": "./dist/work/index.js"
     },
+    "./work/apart": {
+      "types": "./dist/work/apart.d.ts",
+      "import": "./dist/work/apart.js"
+    },
+    "./work/kinds": {
+      "types": "./dist/work/kinds.d.ts",
+      "import": "./dist/work/kinds.js"
+    },
     "./parts/*": {
       "types": "./dist/parts/*.d.ts",
       "import": "./dist/parts/*.js"

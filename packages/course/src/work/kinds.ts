@@ -1,0 +1,4 @@
+const KINDS = ['keypad', 'build-from-tiles', 'write-code'] as const
+export type WorkedKind = (typeof KINDS)[number]
+/** The page kinds whose questions are worked out. By itself, so that a host can ask without loading what works them out. */
+export const WORKED_KINDS: readonly string[] = KINDS

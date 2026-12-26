@@ -90,7 +90,7 @@ const WORK: Record<ActionName, Work> = {
     return answer({ topics, text: asked.map(name => GUIDE_TOPICS.find(entry => entry.topic === name)!.text).join('\n\n') })
   },
   read_kind: (_db, _caller, actor, { kind }) => settle(courses.kindOf(kind, actor)),
-  check_course: (_db, _caller, actor, { course }) => answer(courses.checkWholeCourse(course, actor)),
+  check_course: async (_db, _caller, actor, { course }) => answer(await courses.checkWholeCourse(course, actor)),
   plan_course: async (db, _caller, actor, input) => settle(await planCourse(db, actor, input as Parameters<typeof planCourse>[2])),
   write_lesson: async (db, _caller, actor, input) => settle(await writeLesson(db, actor, input as Parameters<typeof writeLesson>[2])),
   create_course: async (db, _caller, actor, { course, level, asked, requestId }) => {
