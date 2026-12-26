@@ -537,7 +537,8 @@ export function LessonScreen({
         : sheet ? <FormulaSheet sheet={sheet} open={formulas} onClose={closeFormulas} /> : null}
       <SiteToaster lesson />
       <div ref={frame} className={ended ? 'sx-lesson-frame sx-course-colors' : 'sx-lesson-frame'} style={ended ? colors : undefined}
-        data-holds={floats ? 'windows' : page?.kind === 'passage' ? 'passage' : undefined} data-book={lookBack.here.beside ? '' : undefined}>
+        data-holds={floats ? 'windows' : page?.kind === 'passage' ? 'passage' : undefined} data-book={lookBack.here.beside ? '' : undefined}
+        data-foot={ended || floats || page?.kind === 'passage' || lookBack.here.beside ? undefined : 'row'}>
         {(ended || ready?.reading.phase === 'done') && <div className="sx-lesson-ground" hidden={!ended} />}
         {lookBack.here.beside}
         <div className="sx-lesson-stages">

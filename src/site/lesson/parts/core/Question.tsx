@@ -9,6 +9,9 @@ const WHOLE = 200
 /** Lines somebody wrote apart are run together only when they are this short. */
 const WHOLE_LINES = 110
 
+/** Up to this many letters a question by itself beside its picture is a headline. */
+const HEADLINE = 60
+
 /** What a question needs to be told, in the size a text is read in. */
 export function Facts({ text }: { text: string }) {
   return text.split(/\n+/).filter(line => line.trim()).map((line, index) => <p key={index} className="sx-page-facts"><Rich text={line} /></p>)
@@ -40,7 +43,7 @@ export function Question({ text, before, how, id }: { text: string; before?: str
   const { told, ask, under } = partedQuestion(text, before ?? above.words)
   return (
     <>
-      <div className="sx-question" id={id}>
+      <div className="sx-question" id={id} data-long={plain(told + ask + under).length > HEADLINE || undefined}>
         <Facts text={told} />
         <p className="sx-page-prompt"><Rich text={ask} full /></p>
         <Facts text={under} />

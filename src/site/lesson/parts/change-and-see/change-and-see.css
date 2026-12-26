@@ -184,6 +184,11 @@
 /* One picture has the page: tall on a computer, and as much as a phone can give. */
 .sx-see-one { flex: none; height: clamp(230px, calc(100dvh - 530px), 400px); margin-block: 0 12px; }
 .sx-see-one.sx-draws { height: clamp(250px, calc(100dvh - 508px), 422px); }
+/* With its question beside it, it has the question's height as well. */
+@media (min-width: 1000px) and (min-height: 820px) {
+  .sx-lesson-column[data-side][data-beside] .sx-see-one { height: clamp(230px, calc(100dvh - 458px), 580px); }
+  .sx-lesson-column[data-side][data-beside] .sx-see-one.sx-draws { height: clamp(250px, calc(100dvh - 436px), 600px); }
+}
 .sx-see-lined .sx-see-try.sx-key-tile { justify-self: center; width: 100%; max-width: 400px; min-height: max(44px, calc(56px - var(--lesson-less, 0px) * 1.5)); margin-top: max(0px, calc(8px - var(--lesson-less, 0px))); padding-block: 6px; }
 
 /* ---- The circuit: its parts stand on the wires, on the page itself, so a gap in a wire is a gap ---- */
