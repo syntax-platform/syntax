@@ -33,7 +33,7 @@ export const PYTHON_FULL_ENGINE = String.raw`(function (parts, mostBytes) {
   if (!self.setTimeout) self.setTimeout = function (work) { Promise.resolve().then(work); return 1 }
   // A program that keeps more and more is told that there is no room, before the device is out of it. What it writes in
   // files counts too. They are not in Python's own memory, so each write says how much more it takes.
-  var filed = 0, room = function (more) { return more + filed <= MOST_BYTES }
+  var filed = 0, FEW_BYTES = 16 * 1024 * 1024, room = function (more) { return more + filed <= MOST_BYTES }
   var grow = WebAssembly.Memory.prototype.grow
   WebAssembly.Memory.prototype.grow = function (pages) {
     if (!room(this.buffer.byteLength + pages * 65536)) throw new RangeError('no room')
@@ -56,7 +56,8 @@ export const PYTHON_FULL_ENGINE = String.raw`(function (parts, mostBytes) {
       if (size <= (node.contents ? node.contents.length : 0)) return
       // Counted anew before it is refused, since files are taken away too.
       if (!room(held() + more)) filed = Math.max(0, sizeOf(FS.root) - before)
-      if (!room(held() + more)) throw new FS.ErrnoError(51)
+      // Python never gives memory back, so a few files have room of their own.
+      if (!room(held() + more) && filed + more > FEW_BYTES) throw new FS.ErrnoError(51)
       filed += more
     }
     MEMFS.ops_table.file.stream.write = function (stream, buffer, offset, length, position, canOwn) { take(stream.node, position + length); return write.call(this, stream, buffer, offset, length, position, canOwn) }

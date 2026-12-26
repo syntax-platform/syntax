@@ -27,8 +27,9 @@ export const forCaller = <T>(signal: AbortSignal, work: () => T): T => calls.run
 
 interface Job extends Call {
   does: keyof Jobs; args: unknown[]; who: string | undefined
-  /** It needs a large language, so only the thread that may start one can do it. */
-  large?: true
+  /** Whether it needs a large language, which only one thread may start. The other finds out where that is not known, one
+   *  job after another, so that the first to ask is the first to have it. */
+  large: boolean | undefined
   /** The page it is on. */
   at: string
   /** Ends its work. It is there while a thread has it. */
@@ -56,11 +57,18 @@ const busy = new Set<string>()
 const proved = new Set<string>()
 const MOST_PROVED = 1000
 
-const first = (large: boolean) => line.find(job => !!job.large === large && !(job.who && busy.has(job.who)))
+/** Only a workspace is written in one. */
+const mayBeLarge = (does: keyof Jobs, args: unknown[]): undefined | false => {
+  if (does === 'page') return args[0] === 'workspace' ? undefined : false
+  const { lessons } = (args[0] ?? {}) as { lessons?: unknown }
+  const pages = does === 'course' && Array.isArray(lessons) ? lessons.flatMap((lesson: { pages?: unknown } | null) => (Array.isArray(lesson?.pages) ? lesson.pages : [])) : []
+  return pages.some((page: { kind?: unknown } | null) => page?.kind === 'workspace') ? undefined : false
+}
+const first = (...large: Job['large'][]) => line.find(job => large.includes(job.large) && !(job.who && busy.has(job.who)))
 function next() {
   for (const seat of seats) {
     if (seat.taken) continue
-    const job = (seat.large ? first(true) : undefined) ?? first(false)
+    const job = seat.large ? first(true) ?? first(false) : first(undefined, false)
     if (!job) continue
     line.splice(line.indexOf(job), 1)
     work(seat, job)
@@ -138,7 +146,7 @@ function work(seat: Seat, job: Job) {
         Atomics.store(seat.state, 0, 1)
         Atomics.notify(seat.state, 0)
       })
-    } else if ('large' in said) rest(() => wait(Object.assign(job, { large: true as const })))
+    } else if ('large' in said) rest(() => wait(Object.assign(job, { large: true })))
     else if ('failed' in said) rest(() => reject(new Unanswered(job.at, 'broke', said.failed)))
     else rest(() => resolve(said.done))
   }
@@ -160,7 +168,7 @@ const ask = <Name extends keyof Jobs>(who: string | undefined, does: Name, ...ar
     signal?.removeEventListener('abort', left)
     then(value)
   }
-  const job: Job = { does, args, who, began, signal, at: '', resolve: settle(resolve as (value: unknown) => void), reject: settle(reject) }
+  const job: Job = { does, args, who, large: mayBeLarge(does, args), began, signal, at: '', resolve: settle(resolve as (value: unknown) => void), reject: settle(reject) }
   if (signal?.aborted) return job.reject(new Unanswered('', 'gone'))
   signal?.addEventListener('abort', left)
   wait(job)
