@@ -9,7 +9,7 @@ import { useTiles } from '../core/useTiles'
 import type { ViewProps } from '../core/view'
 import { canComeTo, comesTo, entryOf, says, shapeOf, tileId } from '@syntax-platform/course/parts/build-from-tiles/declaration'
 import type { BuildFromTilesInput, TilesState } from '@syntax-platform/course/parts/build-from-tiles/declaration'
-import { wrapGroups } from './line-breaks'
+import { bare, isOver, wrapGroups } from './line-breaks'
 import { useOneLine } from './oneLine'
 
 type Q = BuildFromTilesInput
@@ -26,7 +26,6 @@ const MARK_WORDS: Record<string, string> = { none: '', tried: ', already checked
 
 export function TilesView({ input: q, state, standing, act }: ViewProps<Q, TilesState>) {
   const shape = useMemo(() => shapeOf(q.line, q.equalTo ?? null), [q.line, q.equalTo])
-  const sorts = useMemo(() => [...new Set(q.tiles)], [q.tiles])
   const groups = useMemo(() => wrapGroups(shape.fixed), [shape])
   const line = useRef<HTMLDivElement>(null)
   useOneLine(line, groups)
@@ -40,16 +39,18 @@ export function TilesView({ input: q, state, standing, act }: ViewProps<Q, Tiles
     word, face: id => <Face latex={says(q, id) ?? ''} live />, act,
   })
 
-  const lineInWords = shape.fixed
-    .map((piece, i) => {
+  const lineInWords = (q.finds ? `${mathsInWords(q.finds)} equals ` : '') + shape.fixed
+    .map((_, i) => {
       const id = state.spaces[i] ?? null
       const space = i < n ? ` space ${i + 1}${id ? `, ${word(id)},` : ', empty,'} ` : ''
-      return `${mathsInWords(piece)}${space}`
+      return `${mathsInWords(bare(shape.fixed, i))}${isOver(shape.fixed, i - 1) ? ' over' : ''}${space}`
     })
     .join('')
     .replace(/\s+/g, ' ')
     .trim()
     .replace(/,$/, '')
+
+  const gap = (at: number) => { const { button, inside } = space(at); return <button key={`space-${at}`} {...button}>{inside}</button> }
 
   return (
     <div ref={root} className="sx-tiles sx-tiles-maths" role="group" aria-label="Build the line from the tiles" data-mark={mark} data-carrying={carrying}>
@@ -57,24 +58,18 @@ export function TilesView({ input: q, state, standing, act }: ViewProps<Q, Tiles
         The line{MARK_WORDS[mark]}: {lineInWords}. {locked ? '' : 'Press a tile to put it in the next empty space. Press a space to choose it, or to take its tile out. On a tile in the line, the arrow keys move it.'}
       </p>
 
-      <div ref={line} className="sx-tiles-line" role="group" aria-label="The line">
+      <div ref={line} className="sx-tiles-line" data-finds={q.finds ? '' : undefined} role="group" aria-label="The line">
         {/* Right and wrong are never told by colour alone: the line carries a tick or a cross as well. */}
         {(mark === 'right' || mark === 'answer' || mark === 'wrong') && <span className="sx-tiles-mark" aria-hidden="true">{mark === 'wrong' ? <Cross /> : <Tick />}</span>}
         {/* Each group stays together when the line wraps: the line breaks before a sign, never between a space and what it multiplies. */}
+        {q.finds ? <span className="sx-tiles-finds"><Fixed latex={q.finds} /></span> : null}
         {groups.map((group, g) => (
           <span className="sx-tiles-step" key={g}>
+            {q.finds && !g ? <Fixed latex="{}={}" /> : null}
             {group.map((item, k) => {
               if (item.kind === 'maths') return <Fixed key={k} latex={item.latex} />
-              const { button, live } = space(item.index)
-              return (
-                <button key={k} {...button}>
-                  {/* Every tile, unseen, in the same cell: a space is as wide as the widest tile, so the line never shifts. */}
-                  <span className="sx-space-room" aria-hidden="true">
-                    {sorts.map(text => <Face key={text} latex={text} />)}
-                  </span>
-                  {live}
-                </button>
-              )
+              if (item.kind === 'fraction') return <span key={k} className="sx-tiles-fraction">{gap(item.over)}<span className="sx-tiles-bar" aria-hidden="true" />{gap(item.under)}</span>
+              return gap(item.index)
             })}
           </span>
         ))}

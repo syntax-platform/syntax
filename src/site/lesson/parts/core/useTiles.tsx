@@ -12,7 +12,7 @@
 //                      sends a tile straight to that space.
 //   screen reader      each button says what it holds and where the next tile will go, and each
 //                      move is said in a status line.
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { ActionCall } from '@syntax-platform/course/parts/core/contract'
 import { prefersReducedMotion } from '../../../core/theme/reducedMotion'
 import { useDrag } from './drag'
@@ -260,8 +260,17 @@ export function useTiles({ spaces, tiles, onlyFor, once, locked, judged, word, f
     const held = spaces[i] ?? null
     // A tile being carried has left its space for now.
     const id = carry && carry.from === i ? null : held
+    const live = id && face(id)
     return {
-      live: id && face(id),
+      live,
+      /** What goes in the space's button: every tile that may lie in it, unseen, so that it is as wide as the widest from the start, and the one that does. */
+      inside: (
+        <>
+          {/* First, because a tile that flies here is looked for by its face. */}
+          {live}
+          <span className="sx-space-room" aria-hidden="true">{tiles.filter(one => !onlyFor || onlyFor(one) === i).map(one => <Fragment key={one}>{face(one)}</Fragment>)}</span>
+        </>
+      ),
       /** The carried tile as it would lie here, if it is let go now. */
       shade: grows && carry && over === i ? <span className="sx-block-shade">{face(carry.id)}</span> : null,
       button: {
