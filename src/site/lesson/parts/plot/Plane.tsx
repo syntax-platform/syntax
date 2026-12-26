@@ -1,7 +1,7 @@
 // The plane: grid, axes with their arrows and ticks, and the numbers. It never moves, so it is drawn once.
 import { memo } from 'react'
 import type { AxisNumber } from './numbers'
-import { clamp, format, rulesOf, type View } from './view'
+import { clamp, format, isSmall, rulesOf, type View } from './view'
 
 const ARROW = 'M0 0L-10 -5.5V5.5Z'
 
@@ -32,10 +32,12 @@ export const beneath = ({ x }: View) => [x.min, x.max].every(value => format(val
 /** The numbers and the names of the axes, over whatever is drawn on the plane. */
 export const Numbers = memo(function Numbers({ view, numbers, across = '', up = '' }: { view: View; numbers: readonly AxisNumber[]; across?: string; up?: string }) {
   const { left, right, top, bottom, sx, sy, under, text: size } = view
+  // On a small sheet the highest number stands right under the arrow, so the name goes to the arrow's other side.
+  const aside = isSmall(view) && up.length <= 2
   return (
     <g className="sx-plot-numbers" fontSize={size} aria-hidden="true">
       {across ? <text className="sx-plot-axis-name" x={right + 14} y={clamp(sy(0), top, bottom) + (beneath(view) ? under : -13)} textAnchor="end">{across}</text> : null}
-      {up ? <text className="sx-plot-axis-name" x={clamp(sx(0), left, right) - 12} y={top - 2} textAnchor="end">{up}</text> : null}
+      {up ? <text className="sx-plot-axis-name" x={clamp(sx(0), left, right) + (aside ? 12 : -12)} y={top - 2} textAnchor={aside ? 'start' : 'end'}>{up}</text> : null}
       {numbers.map(({ key, text, x, y, anchor }) => <text key={key} x={x} y={y} textAnchor={anchor}>{text}</text>)}
     </g>
   )

@@ -35,6 +35,7 @@ const REACH = 24
 const ON = 14
 const ON_SMALL = 8
 const SMALL = 300
+export const isSmall = ({ height }: { height: number }) => height < SMALL
 
 /** A sheet this wide is a computer's. On a narrower one, this much stays free at each side. */
 const WIDE_SHEET = 560
@@ -91,7 +92,8 @@ export function viewOf(x: Range, y: Range, { width, height, text = width >= 560 
 export function filledAcross(view: View, again: (x: Range) => View): View {
   const { x, scale: [across, up], width, left, right } = view
   if (width >= WIDE_SHEET || Math.abs(across - up) > 0.01) return view
-  const { step } = rulesOf(view).across
+  const ruled = rulesOf(view).across.step
+  const step = ruled === 2 ? 1 : ruled
   const sides = x.min < 0 && x.max > 0 ? 2 : 1
   const more = Math.floor((width - (right - left) - 2 * EDGE) / (across * step * sides)) * step
   if (more <= 0) return view
