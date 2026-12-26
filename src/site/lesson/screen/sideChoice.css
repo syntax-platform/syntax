@@ -1,0 +1,34 @@
+/* Where the question stands, as three small pages to press (SideChoice). Two are seen, and the edge of the third. */
+.sx-side { padding: 8px 0 6px; }
+.sx-side-name { display: flex; justify-content: space-between; gap: 10px; margin: 0 10px 4px; font-size: var(--sx-text-body); font-weight: 500; line-height: var(--sx-leading-snug); }
+.sx-side-name > span { font-size: var(--sx-text-meta); font-weight: 400; color: var(--sx-ink-muted); }
+.sx-side-room { position: relative; margin-inline: -6px; }
+.sx-side-row { display: flex; gap: 10px; padding: 4px 16px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding-inline: 16px; scrollbar-width: none; mask-image: linear-gradient(to right, #000 calc(100% - 52px), rgb(0 0 0 / .1) calc(100% - 8px)); }
+.sx-side-row[data-end] { mask-image: linear-gradient(to left, #000 calc(100% - 52px), rgb(0 0 0 / .1) calc(100% - 8px)); }
+.sx-side-row::-webkit-scrollbar { display: none; }
+.sx-side-one { flex: 0 0 41%; display: grid; gap: 6px; margin: 0; padding: 0; border: 0; background: none; color: var(--sx-ink-muted); font: inherit; font-size: var(--sx-text-meta); font-weight: 500; text-align: center; white-space: nowrap; cursor: pointer; scroll-snap-align: start; }
+.sx-side-one:last-child { scroll-snap-align: end; }
+.sx-side-one > svg { display: block; width: 100%; height: auto; border-radius: 12px; background: var(--sx-bg); box-shadow: inset 0 0 0 1.5px var(--sx-border); }
+.sx-side-one[aria-checked='true'] { color: var(--sx-ink); }
+.sx-side-one[aria-checked='true'] > svg { box-shadow: inset 0 0 0 2.5px var(--sx-accent); }
+.sx-side-one:focus-visible { outline: none; }
+.sx-side-one:focus-visible > svg { outline: 2px solid var(--sx-accent); outline-offset: 2px; }
+.sx-side-asked { fill: var(--sx-ink); }
+.sx-side-answer { fill: var(--sx-tint-3); }
+.sx-side-picture { fill: color-mix(in srgb, var(--sx-accent) 14%, var(--sx-bg)); }
+.sx-side-line { fill: none; stroke: var(--sx-accent); stroke-width: 3; stroke-linecap: round; }
+.sx-side-one:not(:disabled):active > svg { transform: scale(.98); }
+
+.sx-side-arrow { display: none; }
+@media (hover: hover) {
+  .sx-side-one:not(:disabled, [aria-checked='true']):hover > svg { background: var(--sx-tint-1); }
+  .sx-side-arrow { position: absolute; top: calc(50% - 26px); right: 8px; display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: var(--sx-bg); color: var(--sx-ink); box-shadow: 0 0 0 1px var(--sx-border), var(--sx-shadow-pill-drop); cursor: pointer; }
+  .sx-side-arrow[data-end] { right: auto; left: 8px; }
+  .sx-side-arrow:hover { background: var(--sx-tint-1); }
+}
+
+/* Where it changes nothing it is quiet, and none is the chosen one. */
+.sx-side[aria-disabled] .sx-side-name, .sx-side-one:disabled { color: var(--sx-disabled-ink); }
+.sx-side-one:disabled { cursor: not-allowed; }
+.sx-side-one:disabled :is(.sx-side-asked, .sx-side-answer, .sx-side-picture) { fill: var(--sx-tint-3); }
+.sx-side-one:disabled .sx-side-line { stroke: color-mix(in srgb, var(--sx-disabled-ink) 45%, var(--sx-bg)); }

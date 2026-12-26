@@ -47,6 +47,22 @@ describe('solving', () => {
     expect(q.why(input)).toBe("**Iron: 3rd.** Not 1st or 2nd: “Iron is 3rd or 4th”. Not 4th: “Iron is before Copper”.\n**Zinc: 2nd.** Not 1st: “Zinc is not 1st”. Not 4th: “Iron is before Copper”.\nNow the clues leave only **Magnesium: 1st** and **Copper: 4th**.")
   })
 
+  it('never lets the pieces lie in the order of the answer, forwards or backwards', () => {
+    const names = ['Ana', 'Ben', 'Cleo', 'Dev', 'Eli', 'Fay']
+    for (const n of [3, 4, 5, 6]) for (const things of [names.slice(0, n), names.slice(0, n).reverse()]) {
+      const lie = thingTiles({ things }).map(tile => tile.id)
+      expect([...lie].sort()).toEqual([...things].sort())
+      expect(lie).not.toEqual(things)
+      expect([...lie].reverse()).not.toEqual(things)
+    }
+  })
+
+  it('says the way in as a teacher would: in one sentence, or less where it takes many clues', () => {
+    const after = (things: string[], clues: string[]) => q.after!(q.why(read({ prompt: 'Who came in where?', things, places: ['1st', '2nd', '3rd', '4th'].slice(0, things.length), clues })))
+    expect(q.after!(q.why(read(solveCluesKind.example)))).toBe('Start with **Iron**. Iron is 3rd or 4th, and Iron is before Copper, so only **3rd** is left.')
+    expect(after(['Ana', 'Ben', 'Cleo', 'Dev'], ['Ana is before Cleo', 'Ben is just after Ana', 'Dev is not next to Ben', 'Cleo is 2nd or 3rd'])).toBe('Start with **Cleo**. Only **3rd** fits every clue.')
+  })
+
   it('refuses a clue that is not true of the order, and says where the things are', () => {
     const planets = { prompt: 'Closest to the Sun first.', things: ['Venus', 'Earth', 'Mars', 'Jupiter'], places: ['1st', '2nd', '3rd', '4th'], clues: ['Venus is just before Earth', 'Earth is not 1st or 2nd', 'Jupiter is after Mars'] }
     expect(refusal(planets)).toMatchObject({ code: 'solve-clues-false', says: '"Earth is not 1st or 2nd" is not true of the order you gave: there, Earth is 2nd.' })

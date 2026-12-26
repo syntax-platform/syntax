@@ -127,7 +127,9 @@
   --sx-acrylic-thin: 10%;
   /* The light its top edge catches. */
   --sx-acrylic-rim: inset 0 1px 0 rgb(255 255 255 / .9), inset 0 14px 12px -12px rgb(255 255 255 / .8);
-  --sx-acrylic-tint: rgba(228, 233, 241, 0.46);
+  /* The page behind an open sheet: still itself, a little out of focus and a little darker. */
+  --sx-ground-blur: blur(3px);
+  --sx-ground-tint: rgba(22, 30, 46, 0.1);
   --sx-acrylic-solid: #dfe4ec;
   --sx-acrylic-edge: rgba(255, 255, 255, 0.75);
   /* A very fine grain, so a wide soft colour shows no bands. Its strength is in it. */
@@ -240,7 +242,7 @@
   --sx-acrylic-soft: blur(18px) saturate(160%);
   --sx-acrylic-ink: blur(10px) brightness(2.2) saturate(1.9);
   --sx-acrylic-rim: inset 0 1px 0 rgb(255 255 255 / .1), inset 0 14px 12px -12px rgb(255 255 255 / .07);
-  --sx-acrylic-tint: rgba(10, 11, 15, 0.5);
+  --sx-ground-tint: rgba(4, 5, 8, 0.36);
   --sx-acrylic-solid: #0b0c0f;
   --sx-acrylic-edge: rgba(255, 255, 255, 0.09);
 
@@ -494,9 +496,9 @@ p {
 
 /* Where nothing may show through, or nothing can blur, every surface of it is simply its own colour. */
 @media (prefers-reduced-transparency: reduce) {
-  :root, :root[data-theme='dark'] { --sx-acrylic-soft: none; --sx-acrylic-ink: none; --sx-acrylic-thick: 100%; --sx-acrylic-thin: 100%; --sx-acrylic-tint: var(--sx-acrylic-solid); }
+  :root, :root[data-theme='dark'] { --sx-acrylic-soft: none; --sx-acrylic-ink: none; --sx-ground-blur: none; --sx-acrylic-thick: 100%; --sx-acrylic-thin: 100%; --sx-ground-tint: var(--sx-acrylic-solid); }
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  :root, :root[data-theme='dark'] { --sx-acrylic-thick: 100%; --sx-acrylic-thin: 100%; --sx-acrylic-tint: var(--sx-acrylic-solid); }
+  :root, :root[data-theme='dark'] { --sx-acrylic-thick: 100%; --sx-acrylic-thin: 100%; --sx-ground-tint: var(--sx-acrylic-solid); }
 }

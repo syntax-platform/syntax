@@ -59,6 +59,9 @@
   --lesson-over-line: calc(56px + var(--fit) * 10px);
   /* An answer under a picture. */
   --lesson-one: calc(52px + var(--fit) * 1px);
+  /* On a computer: a piece of a puzzle, and between one clue and the next. */
+  --lesson-clue-piece: calc(var(--lesson-tile) + 4px + var(--fit) * .5px);
+  --lesson-clue-near: calc(2px + var(--fit) * 1px);
   /* A program that runs: the share of its full size. */
   --lesson-program: calc(.72 + var(--fit) * .035);
   /* One above a question, which leaves room for its answers and the reply. */

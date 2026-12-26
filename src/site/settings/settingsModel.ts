@@ -2,6 +2,8 @@ import type { SemaExpressionName, SemaShapeName, SemaTailName } from '../sema/bl
 import type { ColorModePreference } from '../core/theme/colorMode'
 
 export type LogoClickTarget = 'home' | 'library'
+/** Where a lesson's question stands to its picture. */
+export type QuestionSide = 'left' | 'top' | 'right'
 
 
 export interface SitePrefs {
@@ -10,8 +12,8 @@ export interface SitePrefs {
   semaShape: SemaShapeName
   semaTail: SemaTailName
   semaExpression: SemaExpressionName
-  /** In a lesson, the question stands left of the picture where the screen has room for both. */
-  questionLeft: boolean
+  /** Followed where the page and the screen have room for it. */
+  questionSide: QuestionSide
 }
 
 export const PREFS_STORAGE_KEY = 'syntax.site.prefs.v1'
@@ -21,7 +23,7 @@ const DEFAULT_LOGO_TARGET: LogoClickTarget = 'home'
 export const DEFAULT_COLOR_MODE: ColorModePreference = 'system'
 export const DEFAULT_SOUND_ON = true
 const DEFAULT_SHOW_SEMA = true
-const DEFAULT_QUESTION_LEFT = true
+const DEFAULT_QUESTION_SIDE: QuestionSide = 'left'
 // Syntax's own Sema (SYNTAX_SEMA in sema/semaLook.tsx), written here so settings load no Sema code (semaSwitch.tsx).
 const DEFAULT_SEMA_SHAPE: SemaShapeName = 'jenson'
 const DEFAULT_SEMA_TAIL: SemaTailName = 'jenson'
@@ -34,7 +36,7 @@ export const DEFAULT_SITE_PREFS: SitePrefs = {
   semaShape: DEFAULT_SEMA_SHAPE,
   semaTail: DEFAULT_SEMA_TAIL,
   semaExpression: DEFAULT_SEMA_EXPRESSION,
-  questionLeft: DEFAULT_QUESTION_LEFT,
+  questionSide: DEFAULT_QUESTION_SIDE,
 }
 
 /** A Sema look saved as a name. Which names Sema knows is checked where Sema is drawn (semaDrawn.tsx). */
@@ -61,6 +63,11 @@ function normalizePrefs(raw: unknown): SitePrefs {
     lookName(rec.semaExpression)
       ? (rec.semaExpression as SemaExpressionName)
       : DEFAULT_SEMA_EXPRESSION
+  // Saved for a day in December 2026 as Question on the Left, on or off.
+  const questionSide: QuestionSide =
+    rec.questionSide === 'left' || rec.questionSide === 'top' || rec.questionSide === 'right'
+      ? rec.questionSide
+      : rec.questionLeft === false ? 'top' : DEFAULT_QUESTION_SIDE
 
   return {
     logoClickTarget,
@@ -68,7 +75,7 @@ function normalizePrefs(raw: unknown): SitePrefs {
     semaShape,
     semaTail,
     semaExpression,
-    questionLeft: typeof rec.questionLeft === 'boolean' ? rec.questionLeft : DEFAULT_QUESTION_LEFT,
+    questionSide,
   }
 }
 
@@ -121,7 +128,7 @@ export function isAtDefaultSettings(input: {
     input.prefs.semaShape === DEFAULT_SEMA_SHAPE &&
     input.prefs.semaTail === DEFAULT_SEMA_TAIL &&
     input.prefs.semaExpression === DEFAULT_SEMA_EXPRESSION &&
-    input.prefs.questionLeft === DEFAULT_QUESTION_LEFT
+    input.prefs.questionSide === DEFAULT_QUESTION_SIDE
   )
 }
 
