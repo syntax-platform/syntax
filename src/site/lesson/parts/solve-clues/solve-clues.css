@@ -71,7 +71,7 @@
   .sx-lesson-column:not([data-side]) .sx-clues-list:has(> :nth-child(5)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 /* Beside the board: what is asked and every clue in one column at the side that was chosen. */
-.sx-lesson-column[data-side] .sx-clues { --wide: min(560px, 100cqw - 500px); --columns: minmax(var(--beside), max-content) minmax(0, 560px); display: grid; grid-template: auto minmax(0, 1fr) / var(--columns); justify-content: center; gap: 20px var(--lesson-aside); max-width: none; }
+.sx-lesson-column[data-side] .sx-clues { --wide: min(560px, 100cqw - 500px); --columns: minmax(var(--beside), max-content) minmax(0, 560px); display: grid; grid-template: auto minmax(0, 1fr) / var(--columns); justify-content: center; gap: var(--lesson-under) var(--lesson-aside); max-width: none; }
 .sx-lesson-column[data-side='right'] .sx-clues { --columns: minmax(0, 560px) minmax(var(--beside), max-content); }
 .sx-lesson-column[data-side] .sx-clues > * { grid-column: var(--words-at); align-self: start; }
 .sx-lesson-column[data-side] .sx-clues > .sx-question { width: 0; min-width: 100%; padding-bottom: 0; }
