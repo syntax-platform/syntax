@@ -1,3 +1,4 @@
+import { signedInLink } from './auth/sessionToken'
 import { logInfo } from './log'
 import { readText, writeText } from './storage/device'
 import { CHANNEL_PREFERENCE_KEY } from './storage/saved'
@@ -133,12 +134,13 @@ export function switchChannel(
 
 /**
  * Opens Alpha. It is never saved as the channel to open next time, so an Alpha that does not start keeps nobody out of
- * Syntax. It has a server and courses of its own, so it opens on its home page.
+ * Syntax. It has a server and courses of its own, so it opens on its home page. The sign-in goes along: without it the
+ * courses that were just copied are there and nobody sees them.
  */
 export function openAlpha(navigate: (url: string) => void = url => window.location.assign(url)): void {
   const destination = `${configuredOrigin(import.meta.env?.VITE_SYNTAX_ALPHA_ORIGIN, DEFAULT_ALPHA_ORIGIN)}/`
   logInfo('channel', 'channel.alpha_opened', 'Opened Alpha.', { destination })
-  navigate(destination)
+  navigate(signedInLink(destination))
 }
 
 /** Back from Alpha to the address the learner had before. */

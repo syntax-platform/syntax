@@ -17,6 +17,22 @@ export function setSessionTokenGetter(next: TokenGetter | null): void {
   getter = next
 }
 
+type LinkSigner = (url: string) => string | void
+let signer: LinkSigner | null = null
+
+export function setLinkSigner(next: LinkSigner | null): void {
+  signer = next
+}
+
+/** The address of another of Syntax's own sites, opened as the person who is signed in here. Never write it down: it carries the sign-in. */
+export function signedInLink(url: string): string {
+  try {
+    return signer?.(url) || url
+  } catch {
+    return url
+  }
+}
+
 /** A fresh session token, or null when nobody is signed in or the token cannot be had. */
 export async function getSessionToken(options?: SessionTokenOptions): Promise<string | null> {
   if (!getter) return null

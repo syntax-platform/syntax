@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from 'react'
 import { ClerkProvider, useAuth, useClerk, useUser } from '@clerk/react'
-import { setSessionTokenGetter } from './sessionToken'
+import { setLinkSigner, setSessionTokenGetter } from './sessionToken'
 import { claimDevice, clearAllLocalAccountData } from './deviceOwner'
 import {
   getClerkPublishableKey,
@@ -309,6 +309,7 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
     const user = userRef.current
     if (!uid || !user) return
     setSessionTokenGetter(options => getTokenRef.current(options?.skipCache ? { skipCache: true } : undefined))
+    setLinkSigner(url => clerk.buildUrlWithAuth(url))
 
     // The age answer lives on the account; this device learns it at sign in.
     const age = (user.unsafeMetadata as Record<string, unknown> | undefined)?.[AGE_METADATA_KEY]
@@ -339,8 +340,9 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
       sync.stop()
       syncRef.current = null
       setSessionTokenGetter(null)
+      setLinkSigner(null)
     }
-  }, [uid])
+  }, [uid, clerk])
 
   const actions = useMemo<AuthActions>(
     () => ({
