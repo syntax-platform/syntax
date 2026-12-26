@@ -1,4 +1,4 @@
-import { Activity, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import type { SiteAccount } from '../account'
 import type { Doing } from '../search/useDoings'
 import type { SyntaxChannel } from '../core/channel'
@@ -10,6 +10,7 @@ import { useStillPage } from '../frame/useStillPage'
 import { Home } from '../home/Home'
 import { SiteToaster } from '../notice/SiteToaster'
 import { WhatsNew } from '../whatsNew/WhatsNew'
+import { Around } from './Around'
 import { LessonCover } from './LessonCover'
 import { openHome, useHomeOpen, usePageUnder, type NavigateOptions } from './place'
 import { PLACES } from './placeList'
@@ -111,9 +112,10 @@ export function Shell({
   }, [alone])
 
   // A page with the window to itself puts what stands round every other page to sleep, so nothing is taken apart as it opens.
-  const framed = useRef(!alone)
-  if (!alone) framed.current = true
-  const round = (part: ReactNode) => framed.current && <Activity mode={alone ? 'hidden' : 'visible'}>{part}</Activity>
+  // It stays as it was left, so coming back to the same page changes nothing in it.
+  const left = useRef<{ route: RouteState; at: string } | null>(null)
+  if (!alone) left.current = { route, at: [route.cleanPath, ground, homeOpen].join(' ') }
+  const round = (part: (route: RouteState) => ReactNode) => left.current && <Around asleep={alone} at={left.current.at}>{part(left.current.route)}</Around>
 
   return (
     <div className="sx-site-root sx-shell" data-place={place} data-ground={ground} data-testid="shell">
@@ -123,7 +125,7 @@ export function Shell({
         </a>
       )}
       <World />
-      {round(
+      {round(route => (
         <ShellBar
           route={route}
           account={account}
@@ -132,8 +134,8 @@ export function Shell({
           doings={doings}
           onNavigate={onNavigate}
           onBack={onBack}
-        />,
-      )}
+        />
+      ))}
       {!alone && <SiteStatusStrips />}
 
       <main
@@ -154,7 +156,7 @@ export function Shell({
       </main>
 
       <Home open={home} signedIn={Boolean(account)} onNavigate={onNavigate} />
-      {round(<Row path={route.cleanPath} open={homeOpen} onOpen={openHome} onNavigate={onNavigate} />)}
+      {round(route => <Row path={route.cleanPath} open={homeOpen} onOpen={openHome} onNavigate={onNavigate} />)}
       {!alone && <SiteToaster />}
       {!alone && <WhatsNew mayOpenNow={home || library} />}
       <LessonCover />
