@@ -1,20 +1,54 @@
 /* Fill the gaps. The tiles, the spaces and the tray are those of tiles.css; here a gap sits inside running words or
    a line of code, so it is lower, and it says for itself whether it is right. */
 .sx-gaps { max-width: var(--lesson-w, 540px); margin: 0 auto; container-type: inline-size; }
-.sx-gaps > :is(.sx-question, .sx-page-view, .sx-page-read) { margin: 0 0 20px; }
+.sx-gaps > .sx-question { margin-bottom: var(--lesson-between); }
+.sx-gaps > :is(.sx-page-view, .sx-page-read) { margin-bottom: var(--lesson-between); }
 .sx-gaps .sx-tiles { gap: 20px; }
 .sx-gaps .sx-space { vertical-align: middle; margin: 4px 3px; }
 .sx-gaps .sx-space-room { min-width: 0; }
 .sx-gaps .sx-space .sx-tile-face { min-width: 44px; height: 42px; padding: 0 10px; border-bottom-width: 4px; }
-.sx-gaps .sx-space[data-holds]:active:not(:disabled) > .sx-tile-face[data-live] { height: 40px; margin-top: 2px; border-bottom-width: 2px; }
-.sx-gaps-text { margin: 0; padding: 18px 20px; border-radius: 16px; background: var(--step-1); font-size: 20px; line-height: 52px; white-space: pre-wrap; overflow-wrap: anywhere; }
-.sx-gaps[data-code] .sx-tile-face { font: 600 16px/24px var(--mono); }
-.sx-gaps[data-code] .sx-tiles-tray { background: none; padding: 0; }
+/* The sentence stands in a card, and its words lie in a tray of the same width under it. */
+.sx-gaps:not([data-code]) .sx-tiles { --tile: 38px; gap: var(--lesson-between); }
+.sx-gaps-text { box-sizing: border-box; margin: 0; padding: 14px 16px; border: 2px solid var(--edge); border-radius: 12px; font-size: var(--story, 18px); line-height: 46px; text-wrap: pretty; white-space: pre-wrap; overflow-wrap: break-word; }
+.sx-gap-held { white-space: nowrap; }
+.sx-gaps:not([data-code]) .sx-tile-face, .sx-gaps:not([data-code]) .sx-space .sx-tile-face { min-width: 44px; height: var(--tile); padding: 0 11px; border-bottom-width: 4px; border-radius: 7px; font-size: clamp(14px, calc((100cqw - 80px) / (var(--longest, 1) * 0.56)), var(--story, 18px)); font-weight: 500; }
+.sx-gaps:not([data-code]) :is(.sx-space, .sx-space::before, .sx-tile) { border-radius: 7px; }
+.sx-gaps:not([data-code]) .sx-space { margin: 0 2px; }
+@media (min-width: 640px) { .sx-gaps:not([data-code]) .sx-tiles { --tile: 44px; } .sx-gaps-text { padding: 18px 22px; line-height: 54px; } }
+/* Each gap has its own words, all in one place, and only those of the open gap are seen. */
+.sx-tiles-tray:has(> .sx-tiles-own) { display: grid; }
+.sx-tiles-own { grid-area: 1 / 1; visibility: hidden; text-wrap: balance; }
+.sx-tiles-own[data-open] { visibility: visible; animation: sx-words-open 200ms ease-out; }
+.sx-tiles-own > .sx-tile { margin: 5px; vertical-align: middle; }
+@keyframes sx-words-open { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .sx-tiles-own[data-open] { animation: none; } }
+/* The open gap is marked too when it holds a word. */
+.sx-space[data-next][data-holds] > .sx-tile-face[data-live] { border-color: var(--ring); }
+/* In code: the program and the keys that fill it are one thing, dark in both themes, as the console is. */
+.sx-gaps[data-code] .sx-tiles { gap: 0; border-radius: 8px; overflow: hidden; --sx-bg: #07090d; --ink: #f2f5fb; --ink-3: #b3bac7; --edge: #3f6bff; --ring: #b9c9ff; --sx-pick-tint: #1c2f78; --step-1: #0c1330; --step-2: #17204a; --sx-tile-face: #0c1330; }
+.sx-gaps[data-code] .sx-code-panel { --code-ground: #07090d; --code-line: 32px; --tok-word: #ff8fd0; --tok-text: #dcf06a; --tok-number: #bd9bff; --tok-name: #ff8fd0; --tok-quiet: #949ba9; --tok-sign: #d5dae4; border-radius: 0; color: #f2f5fb; }
+.sx-gaps[data-code] .sx-code-body { padding: 8px 0; font-weight: 600; font-size: 15px; }
+.sx-gaps[data-code] .sx-tile-face { min-width: 34px; height: 34px; padding: 0 9px; border: 0; border-radius: 5px; background: #2e3440; box-shadow: 0 2px 0 #14181f; color: #f2f5fb; font: 600 15px/1 var(--mono); }
+.sx-gaps[data-code] .sx-tile:active:not(:disabled):not([data-away]) > .sx-tile-face { clip-path: none; box-shadow: none; }
+.sx-gaps[data-code] .sx-tile:disabled:not([data-away]) > .sx-tile-face { background: #3b424f; box-shadow: 0 2px 0 #343a46; color: #a3aab6; }
+.sx-gaps[data-code] .sx-tile[data-away] > .sx-tile-face { border: 0; background: rgb(255 255 255 / .06); box-shadow: none; color: transparent; }
+.sx-gaps[data-code] .sx-tiles-tray { box-sizing: border-box; min-height: 58px; padding: 7px 8px 11px; border-radius: 0; background: #434a58; text-align: left; }
+.sx-gaps[data-code] .sx-tiles-tray > .sx-tile { position: relative; margin: 4px; }
+.sx-gaps[data-code] .sx-tiles-tray > .sx-tile::after { content: ''; position: absolute; inset: -5px -4px; }
 .sx-gaps[data-code] .sx-code-line { text-indent: -2ch; }
-.sx-gaps[data-code] .sx-space { text-indent: 0; margin: 2px 2px; }
-.sx-gaps[data-code] .sx-space .sx-tile-face { height: 36px; border-radius: 9px; }
-.sx-gaps[data-code] .sx-space, .sx-gaps[data-code] .sx-space::before { border-radius: 9px; }
-.sx-gaps[data-code] .sx-code-line:has(.sx-space) .sx-code-number { line-height: 40px; }
+.sx-gaps[data-code] .sx-space { text-indent: 0; margin: 0 2px; top: -1px; }
+.sx-gaps[data-code] .sx-space .sx-tile-face { min-width: 24px; height: 28px; padding: 0 5px; box-shadow: none; }
+.sx-gaps[data-code] .sx-space > .sx-tile-face[data-live] { border: 2px solid var(--edge); background: #0c1330; }
+.sx-gaps[data-code] .sx-space[data-holds]:active:not(:disabled) > .sx-tile-face[data-live] { clip-path: none; }
+.sx-gaps[data-code] .sx-space::before { min-width: 24px; height: 28px; border-style: solid; }
+.sx-gaps[data-code] .sx-space, .sx-gaps[data-code] .sx-space::before { border-radius: 4px; }
+@media (min-width: 640px) { .sx-gaps[data-code] .sx-code-panel { --code-line: 38px; } .sx-gaps[data-code] .sx-code-body { font-size: 18px; } .sx-gaps[data-code] .sx-tile-face { height: 40px; font-size: 18px; padding: 0 12px; } .sx-gaps[data-code] :is(.sx-space .sx-tile-face, .sx-space::before) { height: 32px; } }
+
+/* The tray has gone, and the program closes under its last line. */
+.sx-gaps[data-code] .sx-tiles:is([data-mark='right'], [data-mark='answer']) .sx-code-panel { border-radius: 8px; }
+@media (max-width: 639px) { .sx-gaps[data-code] .sx-tiles[data-mark='wrong'] .sx-code-panel { border-radius: 8px; } }
+/* On a phone the letters are a little smaller before a line folds. */
+@media (max-width: 639px) { .sx-gaps[data-code] :is(.sx-code-body, .sx-space .sx-tile-face) { font-size: clamp(13px, calc((100cqw - 54px) / (var(--letters, 1) * 0.602)), 15px); } }
 
 /* Once checked, each gap is told apart by a sign as well as a colour. */
 .sx-gap-sign { position: absolute; top: -8px; right: -6px; z-index: 1; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 999px; box-shadow: 0 0 0 2px var(--sx-bg); animation: sx-arrive 200ms ease-out both; }

@@ -3,8 +3,8 @@
 import { KindRegistry } from './kinds.js'
 
 export const OFFERED: readonly string[] = [
-  'text', 'passage', 'choose-one', 'choose-many', 'match-pairs', 'put-in-order', 'fill-gaps', 'build-from-tiles', 'keypad',
-  'plot', 'read-code', 'write-code', 'change-and-see', 'solve-clues',
+  'text', 'passage', 'choose-one', 'choose-many', 'choose-points', 'move-shape', 'logic-gates', 'match-pairs', 'put-in-order', 'fill-gaps', 'build-from-tiles', 'keypad',
+  'plot', 'read-code', 'run-code', 'write-code', 'change-and-see', 'solve-clues', 'take-hold',
 ]
 
 /** What may be made: a registry holding only that, or the list above. */
@@ -19,12 +19,12 @@ export const offeredOf = (kinds: KindRegistry, names: readonly string[] = OFFERE
 const MAKING = {
   keypad: 'for a number to work out', 'fill-gaps': 'for words or a line of code', 'build-from-tiles': 'for a line of maths',
   'put-in-order': 'for lines or causes where each needs the one before', 'match-pairs': 'to tell things apart', plot: 'for a line or a point to move',
-  'change-and-see': 'for something they set up', 'solve-clues': 'for an order or a match', 'write-code': 'for a program',
+  'change-and-see': 'for something they set up', 'solve-clues': 'for an order or a match', 'run-code': 'for a program they finish and watch', 'write-code': 'for a program', 'take-hold': 'for an idea they can pull, tap or take apart',
 } as const
 /** How the learner answers on each, for "the answer is typed, built or put in order". */
 const DONE: Record<keyof typeof MAKING, string> = {
-  keypad: 'typed', 'write-code': 'typed', 'fill-gaps': 'built', 'build-from-tiles': 'built', 'put-in-order': 'put in order', 'match-pairs': 'matched',
-  plot: 'moved into place', 'change-and-see': 'set up', 'solve-clues': 'worked out from clues',
+  keypad: 'typed', 'write-code': 'typed', 'run-code': 'run', 'fill-gaps': 'built', 'build-from-tiles': 'built', 'put-in-order': 'put in order', 'match-pairs': 'matched',
+  plot: 'moved into place', 'change-and-see': 'set up', 'solve-clues': 'worked out from clues', 'take-hold': 'done in the picture',
 }
 const makingIn = (offers: Offers) => (Object.keys(MAKING) as (keyof typeof MAKING)[]).filter(kind => offers.get(kind))
 export const somethingToMake = (offers: Offers): boolean => makingIn(offers).length > 0
@@ -32,7 +32,7 @@ export const howAnswered = (offers: Offers): string => [...new Set(makingIn(offe
 
 /** Every kind that has a name no ordinary sentence would hold. "plot" and "text" are words too, so nothing we write in a
  *  sentence may name those kinds. */
-const NAMED = /\b(?:change-and-see|solve-clues|match-pairs|put-in-order|fill-gaps|build-from-tiles|choose-one|choose-many|read-code|write-code|keypad)\b/g
+const NAMED = /\b(?:change-and-see|solve-clues|match-pairs|put-in-order|fill-gaps|build-from-tiles|choose-one|choose-many|choose-points|move-shape|logic-gates|read-code|run-code|write-code|take-hold|keypad)\b/g
 const namesOther = (text: string, offers: Offers) => (text.match(NAMED) ?? []).some(kind => !offers.get(kind))
 
 const TELLS = ['text', 'passage', 'read-code']

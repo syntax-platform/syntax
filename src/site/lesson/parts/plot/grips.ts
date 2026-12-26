@@ -105,6 +105,31 @@ export function valueAt(input: PlotInput, values: Values, handle: Handle, finger
   return best
 }
 
+/** The value that has its handle right under the finger, stop or not. */
+export function between(input: PlotInput, values: Values, handle: Handle, finger: Place): number {
+  const slider = input.sliders.find(item => item.name === handle.slider)!
+  const stop = valueAt(input, values, handle, finger)
+  const far = (value: number) => {
+    const place = placeOf(input, { ...values, [slider.name]: value }, handle)
+    return Math.hypot((place.x - finger.x) / (input.x.max - input.x.min), (place.y - finger.y) / (input.y.max - input.y.min))
+  }
+  let [low, high] = [Math.max(slider.min, stop - slider.step), Math.min(stopsOf(slider).at(-1)!, stop + slider.step)]
+  for (let i = 0; i < 24; i += 1) {
+    const [a, b] = [low + (high - low) / 3, high - (high - low) / 3]
+    if (far(a) <= far(b)) high = b
+    else low = a
+  }
+  return (low + high) / 2
+}
+
+/** Whether every stop can be reached on the plane itself: each has a place of its own, far enough from the next to be told
+ *  apart by a finger. `scale` is how many pixels one step across and one up take. */
+export function canHold(input: PlotInput, start: Values, handle: Handle, scale: readonly [number, number]): boolean {
+  const places = stopsOf(input.sliders.find(item => item.name === handle.slider)!).map(value => placeOf(input, { ...start, [handle.slider]: value }, handle))
+  return places.every((place, i) => !i || Math.hypot((place.x - places[i - 1]!.x) * scale[0], (place.y - places[i - 1]!.y) * scale[1]) >= NEXT)
+}
+const NEXT = 3
+
 /** Rise and run are only true of a straight line. */
 export function isStraight(curve: (x: number) => number, min: number, max: number): boolean {
   const at = (part: number) => curve(min + (max - min) * part)

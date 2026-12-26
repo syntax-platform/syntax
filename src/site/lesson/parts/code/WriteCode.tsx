@@ -8,6 +8,7 @@ import { lineToMark, stoppedInWords, wholeCode, type CodeRun, type RawTest } fro
 import type { PageContext } from '../../../course/pageTypes'
 import { saveFile } from '../../../core/storage/saveFile'
 import { Key } from '../../../ui/key'
+import { Question } from '../core/Question'
 import { Rich } from '../core/Rich'
 import type { CodeEditorProps, EditorHandle } from './CodeEditor'
 import { Asking } from './Asking'
@@ -222,7 +223,7 @@ export function WriteCodePage({ page, context }: { page: PageDoc; context: PageC
 
   return (
     <div className="sx-code-page sx-code-write sx-part" data-testid="page-write-code" data-one={web ? 'web' : lessonRuns ? '' : undefined} data-typing={(typing && !over) || undefined}>
-      <div className="sx-page-prompt" id={id}><p><Rich text={input.prompt} /></p></div>
+      <Question id={id} text={input.prompt} />
       <div className="sx-code-edit" style={{ '--lines': lines } as CSSProperties} data-mark={evaluation === 'incorrect-retry' ? 'again' : evaluation === 'correct' ? 'right' : undefined}>
         {CodeEditor ? (
           <CodeEditor ref={editor} language={input.language} above={input.above} below={input.below} code={code} notes={input.notes ?? NONE}

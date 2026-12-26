@@ -2,6 +2,7 @@
 // first frame of each row is the real thing with the lesson's own rules; the others are held still.
 import { useEffect, useRef, useState } from 'react'
 import { LessonEngine, newCourse, startValues, type PageDoc, type PlotInput } from '@syntax-platform/course'
+import { EXAMPLE_LESSONS } from '@syntax-platform/course/plan'
 import { canDrawPage, pageContext, renderPage } from '../course/pages'
 import { EMPTY_ANSWER, type PageAnswer } from '../course/pageTypes'
 import { siteCourseKinds } from '../course/kinds'
@@ -24,6 +25,22 @@ const page = (kind: string): PageDoc => ({ id: `parts-${kind}`, kind, input: exa
 const held = (value: unknown): PageAnswer => ({ value, evaluation: 'unsubmitted' })
 const right = (value: unknown): PageAnswer => ({ value, evaluation: 'correct' })
 const wrong = (value: unknown): PageAnswer => ({ value, evaluation: 'incorrect-retry' })
+
+/** Points that are held on a graph: values of a rule, where two lines meet, and a line that hangs on two points. */
+const POINTS: { id: string; name: string; input: PlotInput; good: Record<string, number>; bad: Record<string, number> }[] = [
+  { id: 'point', name: 'Points of a Rule', good: { 'A.y': 1, 'B.y': 3, 'C.y': 7 }, bad: { 'A.y': 1, 'B.y': 2, 'C.y': 5 }, input: {
+    prompt: 'Place the three points on $y = 2x - 1$.', x: { min: -1, max: 5 }, y: { min: -3, max: 8 }, curves: [{ name: 'f', formula: '2x - 1', after: true }],
+    sliders: [], points: [{ name: 'A', x: 1, y: 0, drag: 'y', step: 1 }, { name: 'B', x: 2, y: 0, drag: 'y', step: 1 }, { name: 'C', x: 4, y: 0, drag: 'y', step: 1 }],
+    goal: { say: 'The heights are 1, 3 and 7.', all: [{ value: 'A.y', equals: 1 }, { value: 'B.y', equals: 3 }, { value: 'C.y', equals: 7 }] }, hint: 'Put the number across into the rule.', why: 'Double it, then take 1 away.' } },
+  { id: 'meet', name: 'Where Two Lines Meet', good: { 'P.x': 1, 'P.y': 2 }, bad: { 'P.x': 2, 'P.y': 1 }, input: {
+    prompt: 'Put the point where both lines meet.', x: { min: -4, max: 4 }, y: { min: -4, max: 4 }, curves: [{ name: 'f', formula: 'x + 1' }, { name: 'g', formula: '3 - x' }],
+    sliders: [], points: [{ name: 'P', x: -2, y: -2, drag: 'both', step: 1 }],
+    goal: { say: 'They meet at (1, 2).', all: [{ value: 'P.x', equals: 1 }, { value: 'P.y', equals: 2 }] }, hint: 'The point must be on both lines.', why: 'Both lines go through 1 across, 2 up.' } },
+  { id: 'line', name: 'A Line on Two Points', good: { 'A.y': 1, 'B.y': 5 }, bad: { 'A.y': 1, 'B.y': 4 }, input: {
+    prompt: 'Make the line start at 1 and climb 2 each step.', x: { min: -2, max: 5 }, y: { min: -2, max: 8 }, curves: [{ name: 'f', formula: 'A.y + (B.y - A.y) / 2 * x' }],
+    sliders: [], points: [{ name: 'A', x: 0, y: 3, drag: 'y', step: 1 }, { name: 'B', x: 2, y: 3, drag: 'y', step: 1 }],
+    goal: { say: 'It starts at 1, and two steps on it is at 5.', all: [{ value: 'A.y', equals: 1 }, { value: 'B.y', equals: 5 }] }, hint: 'Two steps climb 4.', why: 'Up 2 for every 1 across.' } },
+]
 
 function tiles(input: BuildFromTilesInput, key: string) {
   const spaces = buildFromTiles.begin(input).spaces.map((_, i) => {
@@ -49,13 +66,27 @@ const CHANCE = {
   why: 'The share of red sets the chance. The chance holds still, and the count still changes from one go to the next.',
 }
 
+/** Answers are worked out where courses are made, which a browser cannot do. */
+const PRINTS_22 = { target: ['2', '2'], shown: ['2', '2'], letters: [], pad: 'numbers' }
+
+const POLE = { prompt: 'A 12 m wire runs from the top of a pole to the ground.\nHow tall is the pole?', before: 'h =', after: '\\text{m}', sameAs: '12 \\sin(35^\\circ)', form: 'rounded', to: 1, mistakes: [], whyRight: 'The pole is opposite the angle, so $\\sin(35^\\circ) = \\frac{h}{12}$.',
+  worked: { target: ['1', '2', { box: 'sin', rows: [['3', '5']] }], shown: ['1', '2', { box: 'sin', rows: [['3', '5']] }], letters: [], pad: 'calculator', extra: ['sin', 'cos', 'tan', 'asin', 'acos', 'atan'] } }
+const POLE_DRAWN: Extract<NonNullable<PageDoc['before']>[number], { figure: unknown }>['figure'] = { type: 'drawing', says: 'A right triangle: the ground, the pole h, and a wire of 12 metres that makes 35 degrees with the ground.', values: {}, draw: [
+  { type: 'line', from: [0, 0], to: ['12 * cos(35)', 0] },
+  { type: 'line', from: ['12 * cos(35)', 0], to: ['12 * cos(35)', '12 * sin(35)'], name: 'h', color: 'blue' },
+  { type: 'line', from: [0, 0], to: ['12 * cos(35)', '12 * sin(35)'], name: '12 m' },
+  { type: 'angle', at: [0, 0], from: 0, to: 35 }, { type: 'angle', at: ['12 * cos(35)', 0], from: 90, to: 180 },
+] }
+const RUG = { prompt: 'A round rug has a radius of 4 m.\nHow many square metres of floor does it cover?', sameAs: '\\pi \\times 4^2', form: 'rounded', to: 1, mistakes: [],
+  worked: { target: ['π', '×', '4', { box: 'power', rows: [['2']] }], shown: ['π', '×', '4', { box: 'power', rows: [['2']] }], letters: [], pad: 'calculator', extra: ['pi'] } }
+
 const LOOP_SAID: PageDoc = {
   id: 'run-said', kind: 'text',
   before: [{ figure: { type: 'program', language: 'python', code: 'height = 0\nfor turn in range(10):\n    height = height + 5\n    print(height)' } }],
   input: { parts: [
-    { say: 'There is one `print`, but ten numbers came out.', on: 'print(height)' },
-    { say: '`range(10)` hands out ten numbers, and the lines pushed in under `for` run once for each.', on: 'for turn in range(10):' },
-    { say: 'That is a **`for` loop**.' },
+    { say: 'A **`for` loop** runs the lines inside it again and again.', on: 'for turn in range(10):\n    height = height + 5\n    print(height)' },
+    { say: 'Here, lines 3 and 4 run 10 times.', on: 'height = height + 5\n    print(height)' },
+    { say: 'The loop also makes a **loop variable**, `turn`. It starts at 0 and stops at 9.', on: 'for turn in range(10):' },
   ] },
 }
 
@@ -72,10 +103,44 @@ function types(): Type[] {
   const slip = solution.replace('n * 2', 'n + 2')
   return [
     { id: 'graph', name: 'Graph', page: plot, answers: { chosen: held({ ...start, m: 0.5 }), right: right({ ...start, m: 1, b: 1 }), wrong: wrong({ ...start, m: 0.5 }) } },
+    { id: 'pick', name: 'Choose Points', page: page('choose-points'), answers: { chosen: held(['-3,2', '2,3']), right: right(['-3,2', '-1,-3', '-2,-1']), wrong: wrong(['-3,2', '2,3']) } },
+    { id: 'pick-one', name: 'Choose One Point', page: { id: 'pick-one', kind: 'choose-points', input: {
+      prompt: 'Choose the month that earned the most for what it spent.', x: { min: 0, max: 30, label: 'Spent (£)' }, y: { min: 0, max: 30, label: 'Earned (£)' }, curves: [],
+      points: [{ x: 7, y: 16, label: 'Feb', right: true }, { x: 13, y: 9, label: 'Jan', hint: 'January earned less than it spent.' }, { x: 18, y: 22, label: 'April' }, { x: 26, y: 16, label: 'March' }, { x: 23, y: 27, label: 'May', hint: 'May earned the most. It also spent £23.' }],
+      why: 'February earned £9 more than it spent. No other month is that far up for so little across.' } }, answers: { chosen: held(['23,27']), right: right(['7,16']), wrong: wrong(['23,27']) } },
+    ...POINTS.map(({ id, name, input, good, bad }) => ({ id, name, page: { id, kind: 'plot', input }, answers: { chosen: held({ ...startValues(input), ...bad }), right: right({ ...startValues(input), ...good }), wrong: wrong({ ...startValues(input), ...bad }) } })),
+    { id: 'move', name: 'Move a Shape', page: page('move-shape'), answers: { chosen: held(['1:90']), right: right(['1:180']), wrong: wrong(['1:90']) } },
+    { id: 'move-two', name: 'Two Mirrors', page: { id: 'move-two', kind: 'move-shape', input: {
+      prompt: 'Two mirrors can do what half a turn does. Choose the second one.', x: { min: -5, max: 5 }, y: { min: -4, max: 4 }, shape: [[1, 1], [1, 3], [4, 1]],
+      moves: [{ mirror: ['y', 0], given: true }, { mirror: ['x', 0] }], why: 'One mirror swaps up and down, the other left and right.',
+    } }, answers: { chosen: held(['1:x', null]), right: right(['1:x', '2:0']), wrong: wrong(['1:y', '2:0']) } },
+    { id: 'move-slide', name: 'Slide a Shape', page: { id: 'move-slide', kind: 'move-shape', input: {
+      prompt: 'Slide the shape to the dashed outline.', x: { min: -5, max: 5 }, y: { min: -4, max: 4 }, shape: [[1, 1], [1, 3], [4, 1]],
+      moves: [{ slide: [-4, -2] }], why: 'Every corner goes 4 left and 2 down.',
+    } }, answers: { chosen: held(['1:-4', null]), right: right(['1:-4', '2:-2']), wrong: wrong(['1:-4', '2:-3']) } },
+    { id: 'gates', name: 'Logic Gates', page: page('logic-gates'), answers: { chosen: held(['1:1']), right: right(['1:1']), wrong: wrong(['1:0']) } },
+    { id: 'gates-out', name: 'Logic Gates, Three Outputs', page: { id: 'gates-out', kind: 'logic-gates', input: {
+      prompt: 'Two sensors go to one alarm.\nWhat does each lamp show?', inputs: [{ name: 'A', is: 1 }, { name: 'B', is: 0 }, { name: 'C', is: 0 }, { name: 'D', is: 1 }],
+      gates: [{ name: 'top', is: 'OR', of: ['A', 'B'] }, { name: 'low', is: 'AND', of: ['C', 'D'] }, { name: 'both', is: 'AND', of: ['top', 'low'] }],
+      outputs: [{ from: 'top', is: '?' }, { from: 'both', is: '?' }, { from: 'low', is: '?' }], why: 'The OR gate needs one 1. Each AND gate needs two.',
+    } }, answers: { chosen: held(['1:1', null, null]), right: right(['1:1', '2:0', '3:0']), wrong: wrong(['1:1', '2:1', '3:0']) } },
+    { id: 'gates-in', name: 'Logic Gates, Missing Inputs', page: { id: 'gates-in', kind: 'logic-gates', input: {
+      prompt: 'What has to go in to get these outputs?', inputs: [{ name: 'A', is: '?' }, { name: 'B', is: 0 }, { name: 'C', is: '?' }],
+      gates: [{ name: 'flip', is: 'NOT', of: ['B'] }, { name: 'top', is: 'AND', of: ['A', 'flip'] }, { name: 'end', is: 'XOR', of: ['top', 'C'] }],
+      outputs: [{ from: 'top', is: 1 }, { from: 'end', is: 0 }], why: 'The NOT gate turns the 0 into 1, so the AND gate only waits for the top input. Two 1s make an XOR gate give 0.',
+    } }, answers: { chosen: held(['1:1', null]), right: right(['1:1', '2:1']), wrong: wrong(['1:0', '2:1']) } },
+    { id: 'gates-big', name: 'Logic Gates, Five Inputs', page: { id: 'gates-big', kind: 'logic-gates', input: {
+      prompt: 'The alarm has five sensors. What does each lamp show?', inputs: [{ name: 'A', is: 1 }, { name: 'B', is: 0 }, { name: 'C', is: 1 }, { name: 'D', is: 1 }, { name: 'E', is: 0 }],
+      gates: [{ name: 'a', is: 'NAND', of: ['A', 'B'] }, { name: 'b', is: 'XOR', of: ['C', 'D'] }, { name: 'c', is: 'NOT', of: ['E'] }, { name: 'd', is: 'OR', of: ['a', 'b'] }, { name: 'e', is: 'AND', of: ['b', 'c'] }, { name: 'f', is: 'NOR', of: ['d', 'e'] }], outputs: [{ from: 'f', is: '?' }, { from: 'e', is: '?' }], why: 'The two 1s cancel in the XOR gate, so its wire carries 0.',
+    } }, answers: { chosen: held(['1:0', null]), right: right(['1:0', '2:0']), wrong: wrong(['1:1', '2:0']) } },
+    { id: 'gates-pick', name: 'Logic Gates, Missing Gates', page: { id: 'gates-pick', kind: 'logic-gates', input: {
+      prompt: 'Choose the gates that turn the output on.', inputs: [{ name: 'A', is: 1 }, { name: 'B', is: 0 }, { name: 'C', is: 1 }],
+      gates: [{ name: 'first', is: '?', of: ['A', 'B'] }, { name: 'last', is: '?', of: ['first', 'C'] }], outputs: [{ from: 'last', is: 1 }], choices: ['AND', 'OR', 'NOR'], why: 'Two 1s pass through an AND gate. One 1 is enough for an OR gate.',
+    } }, answers: { chosen: held(['1:OR', null]), right: right(['1:OR', '2:AND']), wrong: wrong(['1:AND', '2:AND']) } },
     { id: 'one', name: 'Choose One', page: page('choose-one'), answers: { chosen: held('two'), right: right('half'), wrong: wrong('two') } },
     { id: 'many', name: 'Choose Many', page: page('choose-many'), answers: { chosen: held(['two']), right: right(['two', 'four']), wrong: wrong(['two', 'three']) } },
     { id: 'match', name: 'Match Pairs', page: page('match-pairs'), answers: { chosen: held({ half: 'one' }), right: right({ half: 'half', one: 'one', two: 'two' }), wrong: wrong({ half: 'one', one: 'half', two: 'two' }) } },
-    { id: 'gaps', name: 'Fill the Gaps', page: page('fill-gaps'), answers: { chosen: held(['t4', null]), right: right(['t4', 't1']), wrong: wrong(['t3', 't1']) } },
+    { id: 'gaps', name: 'Fill the Gaps', page: page('fill-gaps'), answers: { chosen: held(['t2', null]), right: right(['t2', 't3']), wrong: wrong(['t1', 't3']) } },
     { id: 'sentence', name: 'Gaps in a Sentence', page: { id: 'sentence', kind: 'fill-gaps', input: {
       prompt: 'You are at a café. Ask for a coffee, please.', text: '___ un café, ___.', answers: ['Quisiera', 'por favor'], extra: ['Gracias', 'Buenos días'],
       mistakes: [{ put: 'Gracias', say: 'That is what you say after you get it.' }], why: '**Quisiera** is a polite "I would like".',
@@ -98,6 +163,22 @@ function types(): Type[] {
       code: 'people = 0\nfor floor in range(1, 7):\n    if floor == ___:\n        print("Café")\n    else:\n        print("Office")\n    people = people + 10\nprint(people)',
       holes: [{ answer: '3', others: [{ put: '2', say: 'The café is on floor 2. Here `range` starts at 1, not at 0.' }, { put: '4', say: 'The café is on floor 4.' }] }],
       why: '`floor` is 3 in the third run, so only that run prints `Café`.',
+    } } },
+    { id: 'asked', name: 'Ask About a Program', page: { id: 'asked', kind: 'choose-one', before: [{ text: 'A shop\'s program. Somebody spends 25.' }, { figure: { type: 'program', language: 'python', code: 'total = 25\nif total > 20:\n    print("Free delivery")\nprint("Thank you")' } }], input: {
+      prompt: 'What does the screen show?', answer: 'both',
+      choices: [
+        { id: 'both', label: 'Free delivery, then Thank you' },
+        { id: 'thanks', label: 'Only Thank you', hint: 'You skipped the line under `if`. Is 25 more than 20?' },
+        { id: 'free', label: 'Only Free delivery', hint: 'You stopped after the `if`. The last line is not pushed in under it.' },
+      ],
+      why: '25 is more than 20, so Free delivery shows. The last line runs too.',
+    } } },
+    { id: 'rounded', name: 'Work Out a Side', page: { id: 'rounded', kind: 'keypad', before: [{ figure: POLE_DRAWN }], input: POLE }, answers: { chosen: held(typed(POLE as unknown as KeypadInput, ['1', '2'])), right: right(typed(POLE as unknown as KeypadInput, POLE.worked.shown as string[])), wrong: wrong(typed(POLE as unknown as KeypadInput, ['9', '.', '8'])) } },
+    { id: 'rounded-circle', name: 'Work Out an Area', page: { id: 'rounded-circle', kind: 'keypad', input: RUG }, answers: { chosen: held(typed(RUG as unknown as KeypadInput, ['5'])), right: right(typed(RUG as unknown as KeypadInput, RUG.worked.shown as string[])), wrong: wrong(typed(RUG as unknown as KeypadInput, ['1', '6'])) } },
+    { id: 'asked-number', name: 'Ask for the Number a Program Prints', page: { id: 'asked-number', kind: 'keypad', before: [{ text: '`else` is for every other time.' }, { figure: { type: 'program', language: 'python', code: 'total = 18\nif total > 20:\n    fee = 0\nelse:\n    fee = 4\nprint(total + fee)' } }], input: {
+      prompt: 'What number does this print?', sameAs: '22', form: 'number', worked: PRINTS_22,
+      mistakes: [{ entry: '18', say: 'You added no fee. Is 18 more than 20?' }, { entry: '4', say: 'That is the fee alone. What does `print` add to it?' }],
+      whyRight: '18 is not more than 20, so the fee is 4, and 18 + 4 is 22.',
     } } },
     { id: 'see', name: 'Change and See', page: page('change-and-see'), answers: { chosen: held({ meal: 40, tip: 10, delivery: true }), right: right({ meal: 50, tip: 10, delivery: true }), wrong: wrong({ meal: 40, tip: 10, delivery: true }) } },
     { id: 'circuit', name: 'A Circuit', page: { id: 'circuit', kind: 'change-and-see', input: CIRCUIT }, answers: { chosen: held({ main: true, left: false, right: false }), right: right({ main: true, left: true, right: false }), wrong: wrong({ main: true, left: true, right: true }) } },
@@ -154,15 +235,30 @@ function openLesson(all: Type[], first: Type, how: 'assign' | 'replace' = 'assig
   const doc = { ...newCourse('every-question', 'Every Question'), lessons }
   const saved = saveCourse({ id: doc.id, name: doc.name, doc })
   if (saved.ok) window.location[how](`/course/${doc.id}/lesson/${first.id}`)
+  return saved.ok
+}
+
+/** The lesson that is shown to every AI that writes a course on programs, as a learner meets it. */
+function openExample() {
+  const { name, pages } = EXAMPLE_LESSONS.code
+  const doc = { ...newCourse('free-delivery', name), lessons: [{ id: 'free-delivery', name, pages: pages.map((page, i) => ({ ...page, id: `p${i + 1}`, input: page.kind === 'keypad' ? { ...page.input, worked: PRINTS_22 } : page.input }) as PageDoc) }] }
+  const saved = saveCourse({ id: doc.id, name: doc.name, doc })
+  if (saved.ok) window.location.replace(`/course/${doc.id}/lesson/free-delivery`)
+  return saved.ok
 }
 
 export function DevPartsPage() {
   const [all] = useState(types)
-  // `/dev/parts?lesson=run` is an address for one kind, open as a learner meets it.
+  // `/dev/parts?lesson=run` is an address for one kind, open as a learner meets it. The list is not drawn on the way there:
+  // all its live pages cost Firefox 15 seconds.
+  const [asked] = useState(() => new URLSearchParams(window.location.search).get('lesson'))
+  const [leaving, setLeaving] = useState(asked === 'free-delivery' || all.some(type => type.id === asked))
   useEffect(() => {
-    const asked = all.find(type => type.id === new URLSearchParams(window.location.search).get('lesson'))
-    if (asked) openLesson(all, asked, 'replace')
-  }, [all])
+    if (asked === 'free-delivery') return setLeaving(openExample())
+    const first = all.find(type => type.id === asked)
+    if (first) setLeaving(openLesson(all, first, 'replace'))
+  }, [all, asked])
+  if (leaving) return null
   return (
     <main className="sx-parts" data-testid="page-dev-parts">
       <h1>Questions</h1>

@@ -68,6 +68,46 @@
   font-weight: 700;
   letter-spacing: -0.035em;
   line-height: 1.15;
+  text-wrap: balance;
+}
+
+/* The lesson's own name is what the learner can now answer. What happened stands small under it. */
+.sx-lesson-end h1 > small {
+  display: block;
+  margin-top: 6px;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.4;
+  opacity: 0.86;
+}
+
+.sx-lesson-names {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.5rem;
+}
+
+.sx-lesson-names > li {
+  padding: 4px 12px;
+  border-radius: 8px;
+  background: var(--sx-tint-1);
+}
+
+.sx-lesson-stage-end .sx-lesson-names > li {
+  background: rgb(255 255 255 / 0.16);
+}
+
+.sx-lesson-names .sx-code {
+  padding: 0;
+  background: none;
 }
 
 .sx-lesson-end .sx-lesson-steps {
@@ -148,6 +188,10 @@
 }
 
 @media (max-width: 639px) {
+  .sx-lesson-prize .sx-pixels {
+    width: min(56vw, 27svh, 300px);
+  }
+
   .sx-lesson-end .sx-lesson-facts > div {
     padding-inline: 2px;
   }

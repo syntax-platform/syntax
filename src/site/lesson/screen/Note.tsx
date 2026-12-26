@@ -68,6 +68,7 @@ const ICONS = { tick: Check, turn: RotateCw, eye: Eye, lamp: Lightbulb, info: In
 
 function Words({ words, seen }: { words: NoteWords; seen: boolean }) {
   const Icon = ICONS[words.icon]
+  const later = words.body.endsWith(COMES_BACK)
   return (
     <>
       <p className="sx-lesson-said-title">
@@ -76,7 +77,10 @@ function Words({ words, seen }: { words: NoteWords; seen: boolean }) {
       </p>
       {seen && words.heard ? <p className="sx-page-said">{words.heard}.</p> : null}
       {words.body ? (
-        <p className="sx-lesson-said-body" data-testid={!seen ? undefined : words.tone === 'wrong' ? 'page-hint' : 'page-why'}><Rich text={words.body} /></p>
+        <p className="sx-lesson-said-body" data-testid={!seen ? undefined : words.tone === 'wrong' ? 'page-hint' : 'page-why'}>
+          <Rich text={later ? words.body.slice(0, -COMES_BACK.length) : words.body} />
+          {later ? <span className="sx-lesson-later">{COMES_BACK}</span> : null}
+        </p>
       ) : null}
     </>
   )
@@ -89,7 +93,7 @@ export const ReplyRuler = memo(function ReplyRuler({ notes }: { notes: readonly 
     <div className="sx-lesson-ruler" aria-hidden="true">
       <div className="sx-lesson-note" data-empty="" />
       {notes.map((words, i) => (
-        <div className="sx-lesson-note" key={i}><div className="sx-lesson-say"><div className="sx-lesson-said"><Words words={words} seen={false} /></div></div></div>
+        <div className="sx-lesson-note" key={i} data-tone={words.tone}><div className="sx-lesson-say"><div className="sx-lesson-said"><Words words={words} seen={false} /></div></div></div>
       ))}
     </div>
   )

@@ -3,7 +3,8 @@
 // (place, take-out, move, clear).
 //
 // Three ways in, all the same underneath:
-//   pointer or finger  press a tile and it goes to the space marked as next; press a space to
+//   pointer or finger  press a tile and it goes to the space marked as next, or, with all of them full, takes the
+//                      place of the last one; press a space to
 //                      choose it, or to take its tile out; or drag a tile onto a space, between
 //                      spaces, or out of the line.
 //   keyboard           every tile and every space is a button. Enter does what a press does. On a
@@ -22,6 +23,11 @@ interface Carry { id: string; from: From; w: number; h: number }
 
 /** How far outside a space its pull is still felt. */
 const REACH = 26
+/** A carried tile is held a little over the finger, so the space under it stays in sight. */
+const LIFTED = 8
+/** How long a pressed tile travels, and one that is let go. Slow at both ends, and it does not bounce. */
+const PRESSED = 200
+const LET_GO = 170
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
 
 export interface TilesInHand {
@@ -29,6 +35,8 @@ export interface TilesInHand {
   spaces: readonly (string | null)[]
   /** Every tile there is, by id, in the order of the tray. */
   tiles: readonly string[]
+  /** The one space a tile is for, where each space has tiles of its own. Only those of the open space are shown. */
+  onlyFor?(id: string): number | undefined
   /** Each tile can be used once. */
   once: boolean
   locked: boolean
@@ -41,9 +49,11 @@ export interface TilesInHand {
   act(call: ActionCall): void
 }
 
-export function useTiles({ spaces, tiles, once, locked, judged, word, face, act }: TilesInHand) {
+export function useTiles({ spaces, tiles, onlyFor, once, locked, judged, word, face, act }: TilesInHand) {
   const n = spaces.length
   const [chosen, setChosen] = useState<number | null>(null)
+  /** The space that was filled last. With every space full, a pressed tile goes there, and the one in it goes home. */
+  const [last, setLast] = useState(n - 1)
   const [said, setSaid] = useState({ text: '', turn: 0 })
   const [carry, setCarry] = useState<Carry | null>(null)
   const [over, setOver] = useState<number | null>(null)
@@ -55,21 +65,30 @@ export function useTiles({ spaces, tiles, once, locked, judged, word, face, act 
   const hand = useRef('')
   const drag = useDrag()
   /** Tiles that should be seen to travel after the next drawing: where to, and where from. */
-  const flights = useRef<{ to: string; from: DOMRect }[]>([])
+  const flights = useRef<{ to: string; from: DOMRect; ms: number }[]>([])
 
   // The space the next pressed tile goes to: the one chosen, or the first empty one.
   // Where there is only one, another tile takes the place of the one in it.
-  const next = locked ? -1 : n === 1 ? 0 : chosen !== null && spaces[chosen] === null ? chosen : spaces.indexOf(null)
+  const next = locked ? -1 : n === 1 ? 0 : chosen !== null && (onlyFor || spaces[chosen] === null) ? chosen : spaces.indexOf(null)
+  /** Whose own tiles lie in the tray. With every space full it is the last one, so its tile can still be changed for another. */
+  const open = next >= 0 ? next : n - 1
+  /** A tile was pressed from the open words, and the next space's words take their place: the keyboard goes along. */
+  const follow = useRef(false)
+  useLayoutEffect(() => {
+    if (!follow.current) return
+    follow.current = false
+    root.current?.querySelector<HTMLElement>('.sx-tiles-own[data-open] .sx-tile')?.focus({ preventScroll: true })
+  }, [next])
   const say = (text: string) => setSaid(s => ({ text, turn: s.turn + 1 }))
 
   const rectOf = (from: From, id: string) => (from === 'tray' ? trayEls.current.get(id) : spaceEls.current[from])?.getBoundingClientRect()
-  const fly = (to: string, from: DOMRect | undefined) => { if (from) flights.current.push({ to, from }) }
+  const fly = (to: string, from: DOMRect | undefined, ms = PRESSED) => { if (from) flights.current.push({ to, from, ms }) }
 
   useLayoutEffect(() => {
     const list = flights.current
     flights.current = []
     if (!list.length || prefersReducedMotion()) return
-    for (const { to, from } of list) {
+    for (const { to, from, ms } of list) {
       const el = to.startsWith('space:') ? spaceEls.current[Number(to.slice(6))] : trayEls.current.get(to.slice(5))
       const tile = el?.querySelector<HTMLElement>('.sx-tile-face[data-live]')
       if (!tile || typeof tile.animate !== 'function') continue
@@ -78,7 +97,7 @@ export function useTiles({ spaces, tiles, once, locked, judged, word, face, act 
       const dy = from.top + from.height / 2 - (now.top + now.height / 2)
       if (Math.abs(dx) + Math.abs(dy) < 2) continue
       el!.style.zIndex = '3'
-      const flight = tile.animate([{ transform: `translate(${dx}px, ${dy}px)`, easing: 'cubic-bezier(.22, 1, .36, 1)' }, { transform: 'translate(0, 0)', offset: 0.7 }, { transform: 'translate(0, 3px)', offset: 0.84 }, { transform: 'translate(0, 0)' }], { duration: 270 })
+      const flight = tile.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: ms, easing: 'cubic-bezier(.45, 0, .55, 1)' })
       flight.onfinish = flight.oncancel = () => { el!.style.zIndex = '' }
     }
   })
@@ -87,21 +106,23 @@ export function useTiles({ spaces, tiles, once, locked, judged, word, face, act 
 
   const place = (id: string, at: number, from?: DOMRect) => {
     if (locked) return
-    if (at < 0) return say('Every space is full. Take a tile out first.')
+    if (at < 0) at = last
+    setLast(at)
     const there = spaces[at] ?? null
-    fly(`space:${at}`, from ?? rectOf('tray', id))
+    fly(`space:${at}`, from ?? rectOf('tray', id), from && LET_GO)
     if (there && once) fly(`tray:${there}`, rectOf(at, there))
     act({ action: 'place', tile: id, space: String(at + 1) })
     setChosen(null)
     const left = spaces.filter((s, i) => s === null && i !== at).length
     // With every space full, the next Enter is Check. On the tile it would take it back out.
+    if (left && onlyFor) follow.current = !!root.current?.querySelector('.sx-tiles-tray')?.contains(document.activeElement)
     if (!left && document.activeElement instanceof HTMLElement && document.activeElement.matches('.sx-tile')) document.activeElement.blur()
-    say(`${word(id)} in space ${at + 1}. ${left ? `${plural(left, 'space')} left.` : 'Every space is full.'}`)
+    say(`${word(id)} in space ${at + 1}${there ? `, in place of ${word(there)}` : ''}. ${left ? `${plural(left, 'space')} left.` : 'Every space is full.'}`)
   }
   const takeOut = (at: number, from?: DOMRect) => {
     const id = spaces[at] ?? null
     if (locked || !id) return
-    if (once) fly(`tray:${id}`, from ?? rectOf(at, id))
+    if (once) fly(`tray:${id}`, from ?? rectOf(at, id), from && LET_GO)
     act({ action: 'take-out', space: String(at + 1) })
     setChosen(at)
     say(`${word(id)} taken out of space ${at + 1}.`)
@@ -110,11 +131,12 @@ export function useTiles({ spaces, tiles, once, locked, judged, word, face, act 
     const id = spaces[from] ?? null
     if (locked || !id || to < 0 || to >= n) return false
     if (from === to) {
-      fly(`space:${to}`, fromRect) // Put back where it came from.
+      fly(`space:${to}`, fromRect, LET_GO) // Put back where it came from.
       return false
     }
     const other = spaces[to] ?? null
-    fly(`space:${to}`, fromRect ?? rectOf(from, id))
+    fly(`space:${to}`, fromRect ?? rectOf(from, id), fromRect && LET_GO)
+    setLast(to)
     if (other) fly(`space:${from}`, rectOf(to, other))
     act({ action: 'move', from: String(from + 1), to: String(to + 1) })
     setChosen(null)
@@ -123,16 +145,14 @@ export function useTiles({ spaces, tiles, once, locked, judged, word, face, act 
   }
   const pressSpace = (at: number) => {
     if (locked) return
+    if (onlyFor && spaces[at] && next !== at) {
+      setChosen(at)
+      return say(`Space ${at + 1} is open again, with ${word(spaces[at]!)} in it. Pick another word.`)
+    }
     if (spaces[at]) return takeOut(at)
     const now = chosen === at ? null : at
     setChosen(now)
     say(now === null ? `Space ${at + 1} is no longer chosen.` : `Space ${at + 1} chosen. Pick a tile.`)
-  }
-  const clear = () => {
-    if (locked || !spaces.some(Boolean)) return
-    act({ action: 'clear' })
-    setChosen(null)
-    say('Every space is empty.')
   }
 
   // ---- Dragging ------------------------------------------------------------------------------
@@ -150,7 +170,7 @@ export function useTiles({ spaces, tiles, once, locked, judged, word, face, act 
       lift(x, y) {
         box = root.current!.getBoundingClientRect()
         home = (pressed.querySelector('.sx-tile-face[data-live]') ?? pressed).getBoundingClientRect()
-        grab = { x: x - home.left, y: y - home.top }
+        grab = { x: x - home.left, y: y - home.top + LIFTED }
         now = home
         boxes = spaceEls.current.map(el => el?.getBoundingClientRect())
         hand.current = `translate3d(${home.left - box.left}px, ${home.top - box.top}px, 0)`
@@ -166,7 +186,7 @@ export function useTiles({ spaces, tiles, once, locked, judged, word, face, act 
         boxes.forEach((r, i) => {
           // The space it is already drawn to holds on a little longer, so it does not flicker between two.
           const reach = REACH + (i === target ? 8 : 0)
-          if (!r || middle.x < r.left - reach || middle.x > r.right + reach || middle.y < r.top - reach || middle.y > r.bottom + reach) return
+          if (!r || (onlyFor && onlyFor(id) !== i) || middle.x < r.left - reach || middle.x > r.right + reach || middle.y < r.top - reach || middle.y > r.bottom + reach) return
           const far = Math.hypot(middle.x - (r.left + r.width / 2), middle.y - (r.top + r.height / 2))
           if (far < nearest) { nearest = far; next = i }
         })
@@ -182,7 +202,7 @@ export function useTiles({ spaces, tiles, once, locked, judged, word, face, act 
           if (from === 'tray') place(id, target, now)
           else move(from, target, now)
         } else if (dropped && from !== 'tray') takeOut(from, now)
-        else fly(from === 'tray' ? `tray:${id}` : `space:${from}`, now) // Let go over nothing: the tile goes home.
+        else fly(from === 'tray' ? `tray:${id}` : `space:${from}`, now, LET_GO) // Let go over nothing: the tile goes home.
       },
     })
   }
@@ -192,16 +212,20 @@ export function useTiles({ spaces, tiles, once, locked, judged, word, face, act 
   const digitOf = (e: React.KeyboardEvent) => (!e.ctrlKey && !e.metaKey && !e.altKey && /^[1-9]$/.test(e.key) && Number(e.key) <= n ? Number(e.key) - 1 : -1)
   const onTileKey = (e: React.KeyboardEvent, id: string) => {
     const to = digitOf(e)
-    if (to < 0 || locked) return
+    if (to < 0 || locked || (onlyFor && onlyFor(id) !== to)) return
     e.preventDefault()
     place(id, to)
   }
   const onSpaceKey = (e: React.KeyboardEvent, at: number) => {
-    if (locked || !spaces[at]) return
+    if (locked || (!spaces[at] && !onlyFor)) return
     const to = e.key === 'ArrowLeft' ? at - 1 : e.key === 'ArrowRight' ? at + 1 : digitOf(e)
     if (e.key === 'Backspace' || e.key === 'Delete') {
       e.preventDefault()
       takeOut(at)
+    } else if (onlyFor) {
+      if (to < 0 || to >= n) return
+      e.preventDefault()
+      spaceEls.current[to]?.focus()
     } else if (to >= 0 && to < n && (e.key.startsWith('Arrow') || to !== at)) {
       e.preventDefault()
       if (move(at, to)) spaceEls.current[to]?.focus()
@@ -221,10 +245,10 @@ export function useTiles({ spaces, tiles, once, locked, judged, word, face, act 
         ref: (el: HTMLButtonElement | null) => { spaceEls.current[i] = el },
         'data-space': i + 1,
         'data-holds': id ? '' : undefined,
-        'data-next': i === next && !held && !carry ? '' : undefined,
+        'data-next': i === next && (!held || onlyFor) && !carry ? '' : undefined,
         'data-over': over === i ? '' : undefined,
         disabled: locked,
-        'aria-label': `Space ${i + 1} of ${n}, ${held ? word(held) : 'empty'}${i === next && !held ? ', the next tile goes here' : ''}`,
+        'aria-label': `Space ${i + 1} of ${n}, ${held ? word(held) : 'empty'}${i !== next ? '' : onlyFor ? ', its words are open' : held ? '' : ', the next tile goes here'}`,
         onClick: () => pressSpace(i),
         onKeyDown: (e: React.KeyboardEvent) => onSpaceKey(e, i),
         onPointerDown: (e: React.PointerEvent<HTMLElement>) => { if (held) start(e, held, i) },
@@ -232,10 +256,7 @@ export function useTiles({ spaces, tiles, once, locked, judged, word, face, act 
     }
   }
 
-  const tray = (
-    <>
-      <div className="sx-tiles-tray" role="group" aria-label="Tiles">
-        {tiles.map(id => {
+  const trayTile = (id: string) => {
           const where = once ? spaces.indexOf(id) : -1
           const away = where >= 0 || (once && carry?.id === id && carry.from === 'tray')
           return (
@@ -248,26 +269,25 @@ export function useTiles({ spaces, tiles, once, locked, judged, word, face, act 
               data-away={away ? '' : undefined}
               disabled={locked}
               aria-label={where >= 0 ? `${word(id)}, in space ${where + 1}. Press to take it back.` : word(id)}
-              onClick={() => (where >= 0 ? takeOut(where) : place(id, next))}
+              onClick={() => (where >= 0 ? takeOut(where) : place(id, onlyFor?.(id) ?? next))}
               onKeyDown={e => { if (where < 0) onTileKey(e, id) }}
               onPointerDown={e => { if (where < 0) start(e, id, 'tray') }}
             >
               {face(id)}
             </button>
           )
-        })}
+  }
+  // The words of every space lie on one another and only one lot is seen, so the tray is as tall as the tallest from the start.
+  const tray = (
+    <>
+      <div className="sx-tiles-tray" role="group" aria-label={onlyFor ? `Words for space ${open + 1}` : 'Tiles'}>
+        {onlyFor ? spaces.map((_, i) => (
+          <div key={i} className="sx-tiles-own" data-open={i === open ? '' : undefined} inert={i !== open}>{tiles.filter(id => onlyFor(id) === i).map(trayTile)}</div>
+        )) : tiles.map(trayTile)}
       </div>
 
-      {/* One space is emptied by pressing it. */}
-      {n > 1 ? <div className="sx-tiles-foot">
-        <button type="button" className="sx-tiles-clear" disabled={locked} aria-disabled={!spaces.some(Boolean) || undefined} onClick={clear}>
-          <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M7.5 4.5 4 8l3.5 3.5M4.5 8h7.2a3.8 3.8 0 0 1 0 7.6H8.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
-          Clear
-        </button>
-      </div> : null}
-
       {carry && (
-        <span ref={carried} className="sx-tile sx-tile-carried" aria-hidden="true" style={{ transform: hand.current, width: carry.w, height: carry.h }}>
+        <span ref={carried} className="sx-tile sx-tile-carried" aria-hidden="true" style={{ transform: hand.current, width: carry.w, height: carry.h, margin: 0, padding: 0 }}>
           {face(carry.id)}
         </span>
       )}

@@ -6,30 +6,34 @@
 //                      an empty box.
 //   keyboard           the slot is one stop: type into it on a physical keyboard (digits, the
 //                      letters of the answer, + - * : ( ) . and / for a fraction, ^ for a power),
+//                      s, c, t and p for sine, cosine, tangent and pi where the pad has them,
 //                      with Backspace, Delete, the arrow keys, Home and End. The keypad is the next
 //                      stop: the arrow keys go round it, Enter or Space presses a key.
 //   screen reader      the slot says what it holds in words; each key says what it does; each key
 //                      press and cursor move is said in a status line.
 import katex from 'katex'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type JSX } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type JSX } from 'react'
 import { isSettled } from '@syntax-platform/course/parts/core/contract'
 import { Cross, Tick } from '../core/Marks'
-import { Tex } from '../core/Rich'
+import { markLetters, Tex } from '../core/Rich'
 import type { ViewProps } from '../core/view'
-import { KEY_WORDS, entryOf, padRows, pressKey } from '@syntax-platform/course/parts/keypad/declaration'
+import { KEY_WORDS, entryOf, keysOf, padRows, pressKey, roundedLine } from '@syntax-platform/course/parts/keypad/declaration'
 import type { KeypadInput, KeypadState } from '@syntax-platform/course/parts/keypad/declaration'
-import { cursorWords, entryLatex, entryWords, isBox, placeName, rowAt } from '@syntax-platform/course/parts/keypad/entry'
+import { FN_WORDS, cursorWords, entryLatex, entryWords, isBox, isFn, placeName, rowAt } from '@syntax-platform/course/parts/keypad/entry'
 import type { Box, Cursor } from '@syntax-platform/course/parts/keypad/entry'
 
 type Q = KeypadInput
 
 const MARK_WORDS: Record<string, string> = { none: '', tried: ', already checked and not right', wrong: ', not right', right: ', right', answer: ', the answer' }
-const BOX_WORDS: Record<Box['box'], string> = { fraction: 'fraction', power: 'power', root: 'root' }
+const BOX_WORDS: Record<Box['box'], string> = { fraction: 'fraction', power: 'power', root: 'root', ...FN_WORDS }
 /** Only our two commands may make HTML: a class for the cursor and the empty boxes, and a place on each item. */
 const trust = (context: { command: string }) => context.command === '\\htmlClass' || context.command === '\\htmlData'
 
 /** Keys on a physical keyboard, by the key a keypad would press. */
 const TYPED_KEY: Record<string, string> = { '+': 'plus', '-': 'minus', '*': 'times', ':': 'divide', '÷': 'divide', '×': 'times', '/': 'fraction', '^': 'power', '(': 'open', ')': 'close', '.': '.', ',': '.' }
+
+/** The first letter of a key that is a word. The letters after it are typed too, and do nothing. */
+const WORD_KEY: Record<string, string> = { s: 'sin', c: 'cos', t: 'tan', p: 'pi' }
 
 const S = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
 /** The drawn faces of the keys that are not a character. */
@@ -45,9 +49,25 @@ const SIGN_FACES: Record<string, string> = { plus: '+', minus: '−', times: '×
 /** An answer this short is typed over again, not mended in its middle. */
 const SHORT = 3
 
+/** The keys as they lie: the ones that move and delete on top, then the signs, then two rows of five digits. Few other
+ *  keys stand at the end of the digits, and many get rows of their own over them. */
+function layOut(keys: string[], calculator: boolean): { head: string[]; signs: string[][]; digits: string[][] } {
+  // A calculator has its four signs beside the digits, which keeps it one row lower.
+  if (calculator) {
+    const [extra, boxes, ...digits] = padRows('calculator', [], keys.filter(key => key in FN_WORDS || key === 'pi')).slice(0, -1) as [string[], string[], ...string[][]]
+    const angles = extra.filter(key => key in FN_WORDS)
+    return { head: ['left', 'right', 'delete'], signs: [angles, [...extra.slice(angles.length), ...boxes]].filter(row => row.length), digits }
+  }
+  const others = keys.filter(key => (groupOf(key) !== 'digit' && groupOf(key) !== 'move') || key === '.')
+  // The fraction is the wide key at the end of the second row.
+  const rest = others.length === 3 ? ['minus', 'fraction', '.'] : others
+  const digits = [['1', '2', '3', '4', '5'], ['6', '7', '8', '9', '0']]
+  const head = ['left', 'right', 'delete']
+  if (rest.length <= 4) return { head, signs: [], digits: digits.map((row, i) => [...row, ...rest.filter((_, k) => k % 2 === i)]) }
+  const across = rest.length <= 7 ? rest.length : Math.ceil(rest.length / 2)
+  return { head, signs: [rest.slice(0, across), rest.slice(across)].filter(row => row.length), digits }
+}
 /** How a key is grouped, for its colour: digits, signs and boxes, or the keys that move and delete. */
-/** The grid column of the c-th key of a row: past the three digit columns, one more for the empty column that widens the gap. */
-const padColumn = (c: number) => (c < 3 ? c + 1 : c + 2)
 const groupOf = (key: string) => (/^[0-9.]$/.test(key) ? 'digit' : key === 'left' || key === 'right' || key === 'delete' ? 'move' : /^[a-zA-Z]$/.test(key) ? 'letter' : 'sign')
 
 export function KeypadView({ input: q, state, standing, act }: ViewProps<Q, KeypadState>) {
@@ -56,19 +76,21 @@ export function KeypadView({ input: q, state, standing, act }: ViewProps<Q, Keyp
   const judged = standing !== 'working'
   const entry = entryOf(state)
   const mark = standing === 'right' ? 'right' : standing === 'wrong-retry' || standing === 'wrong-final' ? 'wrong' : standing === 'shown' ? 'answer' : entry.at === 'tried' ? 'tried' : 'none'
-  const rows = useMemo(() => padRows(q.worked.pad, q.worked.letters), [q.worked.pad, q.worked.letters])
-  const columns = Math.max(...rows.map(r => r.length))
+  const pad = useMemo(() => layOut(keysOf(q), q.worked.pad === 'calculator'), [q])
+  const about = roundedLine(q, state), aboutId = useId()
+  const rows = useMemo(() => [pad.head, ...pad.signs, ...pad.digits], [pad])
 
   const [said, setSaid] = useState({ text: '', turn: 0 })
   const say = (text: string) => setSaid(s => ({ text, turn: s.turn + 1 }))
-  const [focusKey, setFocusKey] = useState(rows.flat().find(Boolean) ?? '')
+  const [focusKey, setFocusKey] = useState('1')
   const slot = useRef<HTMLDivElement>(null)
-  // After Try Again a short old answer stands as if selected: the first key typed takes its place, and an arrow or a press goes into it.
-  const [was, setWas] = useState(standing)
+  // A short answer that was wrong stands as if selected: the first key typed takes its place, before Try Again and after it,
+  // and an arrow or a press goes into it.
+  const [was, setWas] = useState({ standing, entry: state.entry })
   const [chosen, setChosen] = useState(false)
-  if (was !== standing) {
-    setWas(standing)
-    setChosen(was === 'wrong-retry' && standing === 'working' && state.entry.length <= SHORT)
+  if (was.standing !== standing) {
+    setWas({ standing, entry: state.entry })
+    setChosen(was.standing === 'wrong-retry' && standing === 'working' && was.entry === state.entry && state.entry.length <= SHORT)
   }
   const maths = useRef<HTMLSpanElement>(null)
   const keyEls = useRef(new Map<string, HTMLButtonElement>())
@@ -76,7 +98,7 @@ export function KeypadView({ input: q, state, standing, act }: ViewProps<Q, Keyp
   // The drawing: the cursor is shown while the learner is at work, wherever the keyboard is.
   const html = useMemo(() => {
     const latex = entryLatex(state.entry, { cursor: locked || judged ? null : state.cursor, places: !locked })
-    return katex.renderToString(latex || '\\htmlClass{sx-caret}{\\vphantom{8}}', { throwOnError: false, output: 'html', trust, strict: false })
+    return markLetters(katex.renderToString(latex || '\\htmlClass{sx-caret}{\\vphantom{8}}', { throwOnError: false, output: 'html', trust, strict: false }))
   }, [state.entry, state.cursor, locked, judged])
 
   // Keep the cursor in sight in a long entry, and shrink an entry that is taller than the slot.
@@ -90,7 +112,9 @@ export function KeypadView({ input: q, state, standing, act }: ViewProps<Q, Keyp
     if (tall > room) inner.style.transform = `scale(${room / tall})`
     const caret = inner.querySelector<HTMLElement>('.sx-caret')
     const scroller = box.querySelector<HTMLElement>('.sx-keypad-slot-scroll')
-    if (caret && scroller) {
+    // The slot grows with what is in it, so only an entry wider than the page scrolls.
+    if (scroller && inner.offsetWidth <= scroller.clientWidth + 1) scroller.scrollLeft = 0
+    else if (caret && scroller) {
       const c = caret.getBoundingClientRect()
       const s = scroller.getBoundingClientRect()
       if (c.right > s.right - 8) scroller.scrollLeft += c.right - s.right + 24
@@ -123,10 +147,11 @@ export function KeypadView({ input: q, state, standing, act }: ViewProps<Q, Keyp
 
   const press = (key: string) => {
     if (locked || !key) return
-    const words = chosen && key === 'delete' ? 'The old answer is gone.' : describe(key)
+    const old = chosen || (standing === 'wrong-retry' && state.entry.length <= SHORT)
+    const words = old && key === 'delete' ? 'The old answer is gone.' : describe(key)
     setChosen(false)
-    if (chosen && key !== 'left' && key !== 'right') act({ action: 'clear' })
-    if (!chosen || key !== 'delete') act({ action: 'press', key })
+    if (old && key !== 'left' && key !== 'right') act({ action: 'clear' })
+    if (!old || key !== 'delete') act({ action: 'press', key })
     say(words)
   }
   const moveTo = (c: Cursor, words?: string) => {
@@ -180,8 +205,17 @@ export function KeypadView({ input: q, state, standing, act }: ViewProps<Q, Keyp
     if (locked || e.ctrlKey || e.metaKey || e.altKey) return
     const k = e.key
     let key: string | null = null
+    const word = q.worked.extra && WORD_KEY[k.toLowerCase()], row = rowAt(state.entry, state.cursor.path), last = state.cursor.path.at(-2)
+    const around = last === undefined ? undefined : rowAt(state.entry, state.cursor.path.slice(0, -2))[last]
+    // "sin(35)" typed out: the box is there from its first letter, so the rest of the word and its bracket are already said.
+    if (!onPad && q.worked.extra && isFn(around)) {
+      if (!row.length && (k === '(' || around.box.includes(k.toLowerCase()))) return e.preventDefault()
+      if (k === ')' && state.cursor.at === row.length && row.filter(item => item === '(').length <= row.filter(item => item === ')').length) { e.preventDefault(); return press('right') }
+    }
+    if (!onPad && q.worked.extra?.includes('pi') && k === 'i' && row[state.cursor.at - 1] === 'π') return e.preventDefault()
     if (/^[0-9]$/.test(k)) key = k
     else if (TYPED_KEY[k]) key = TYPED_KEY[k]!
+    else if (word && q.worked.extra!.includes(word)) key = word
     else if (/^[a-zA-Z]$/.test(k)) {
       if (q.worked.letters.includes(k)) key = k
       else if (!onPad) {
@@ -261,7 +295,7 @@ export function KeypadView({ input: q, state, standing, act }: ViewProps<Q, Keyp
   }
 
   const words = entryWords(state.entry)
-  const faceOf = (key: string) => FACES[key] ?? (SIGN_FACES[key] !== undefined ? <span className="sx-pad-key-sign">{SIGN_FACES[key]}</span> : /^[a-zA-Z]$/.test(key) ? <Tex latex={key} /> : key)
+  const faceOf = (key: string) => FACES[key] ?? (key === 'pi' ? <span className="sx-pad-key-sign">π</span> : key in FN_WORDS ? <span className="sx-pad-key-word">{key.slice(-3)}{key.length > 3 && <sup>−1</sup>}</span> : null) ?? (SIGN_FACES[key] !== undefined ? <span className="sx-pad-key-sign">{SIGN_FACES[key]}</span> : /^[a-zA-Z]$/.test(key) ? <Tex latex={key} /> : key)
 
   return (
     <div className="sx-keypad" role="group" aria-label="Type your answer" data-mark={mark} data-pad={q.worked.pad}>
@@ -276,6 +310,7 @@ export function KeypadView({ input: q, state, standing, act }: ViewProps<Q, Keyp
           tabIndex={0}
           // Its name is what it holds, read in words, so it is heard on arriving and after each change.
           aria-label={`Your answer${MARK_WORDS[mark]}: ${words || 'empty'}.`}
+          aria-describedby={about ? aboutId : undefined}
           aria-readonly={locked || undefined}
           onKeyDown={e => onType(e, false)}
           onPointerDown={onSlotPointer}
@@ -287,20 +322,20 @@ export function KeypadView({ input: q, state, standing, act }: ViewProps<Q, Keyp
           {(mark === 'right' || mark === 'answer' || mark === 'wrong') && <span className="sx-keypad-slot-mark" aria-hidden="true">{mark === 'wrong' ? <Cross /> : <Tick />}</span>}
         </div>
         {q.after && <span className="sx-answer-side"><Tex latex={q.after} /></span>}
+        {about && <span className="sx-answer-about" id={aboutId}>{about}</span>}
       </div>
 
-      <div className="sx-pad" role="group" aria-label="Keypad" style={{ '--sx-pad-columns': columns, '--sx-pad-rest': columns - 3 } as React.CSSProperties}>
-        {rows.map((row, r) =>
-          row.map((key, c) =>
-            key ? (
+      <div className="sx-pad" role="group" aria-label="Keypad">
+        {rows.map((row, r) => (
+          <div key={r} className="sx-pad-row" data-head={r === 0 || undefined} data-wide={(r > 0 && row.length < pad.digits[0]!.length && row === pad.digits[1]) || undefined}>
+            {row.map(key => (
               <button
                 type="button"
                 className="sx-pad-key"
-                key={`${r}-${key}`}
+                key={key}
                 ref={el => { if (el) keyEls.current.set(key, el); else keyEls.current.delete(key) }}
                 data-press={key}
                 data-sort={groupOf(key)}
-                style={{ gridRow: r + 1, gridColumn: padColumn(c) }}
                 disabled={locked}
                 tabIndex={key === focusKey ? 0 : -1}
                 aria-label={KEY_WORDS[key] ?? key}
@@ -312,11 +347,9 @@ export function KeypadView({ input: q, state, standing, act }: ViewProps<Q, Keyp
               >
                 {faceOf(key)}
               </button>
-            ) : (
-              <span className="sx-pad-key-gap" key={`${r}-gap-${c}`} style={{ gridRow: r + 1, gridColumn: padColumn(c) }} aria-hidden="true" />
-            ),
-          ),
-        )}
+            ))}
+          </div>
+        ))}
       </div>
 
       {/* What just happened, said to a screen reader. A turn that repeats the same words is still said. */}

@@ -39,13 +39,17 @@ You may leave a warning. An AI connected to Syntax may not: its page is refused 
 | `passage` | Reads a long text a page at a time, and can open it again from every question after it |
 | `choose-one` | Picks one answer |
 | `choose-many` | Picks every answer that fits |
+| `choose-points` | Presses the point on a graph that fits, or every one that does |
+| `logic-gates` | Finishes a circuit of gates, and then watches the signal run through it |
+| `move-shape` | Says how a shape slides, turns, folds or grows, and then watches it do so |
 | `match-pairs` | Matches each item with its partner |
 | `fill-gaps` | Fills the gaps in a line of code or a sentence with tiles. Code runs once it is checked |
 | `put-in-order` | Puts items in order. Lines of code run once they are checked |
 | `plot` | Moves points, lines, curves and shapes on a graph |
+| `take-hold` | Pulls or taps a drawing until it is as the question asks. The drawing is written as data, and the picture answers the check |
 | `change-and-see` | Changes switches, numbers or choices, sees what follows, and reaches a goal. Can be a real circuit, or a chance to try out |
 | `solve-clues` | Works out from clues where each thing goes |
-| `keypad` | Types a number or an expression |
+| `keypad` | Types a number or an expression, or works out a rounded one with sine, cosine, tangent and π |
 | `build-from-tiles` | Fills the spaces in a line of maths with tiles |
 | `read-code` | Steps through code, with each note opening under the part it explains |
 | `write-code` | Writes real Python, JavaScript or TypeScript, or a web page, and passes tests. A Python program that asks can be played once it is right. |

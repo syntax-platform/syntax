@@ -5,7 +5,7 @@
 //   keyboard           on a tile, the up and down arrows move it.
 import { useEscape } from '../../../core/escape'
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
-import { dealt, placesRight, pushedIn, type PageDoc, type PutInOrderInput } from '@syntax-platform/course'
+import { dealt, firstWrong, placesRight, pushedIn, type PageDoc, type PutInOrderInput } from '@syntax-platform/course'
 import type { PageContext } from '../../../course/pageTypes'
 import type { TileLook } from '../core/AnswerTile'
 import { Built } from '../code/Built'
@@ -32,6 +32,7 @@ export function PutInOrderPage({ page, context }: { page: PageDoc; context: Page
   const order = evaluation === 'revealed' || (closed && !saved?.length) ? rightOrder : saved?.length ? saved : deal
   const code = useMemo(() => codeInOrder(input.items.map(item => item.label)), [input])
   const lines = useMemo(() => new Map(input.items.map(item => [item.id, pushedIn(item.label)])), [input])
+  const about = evaluation === 'incorrect-retry' ? firstWrong(input, order)?.places ?? [] : []
   const name = (id: string) => {
     const { spaces = 0, text = id } = lines.get(id) ?? {}
     return `${spoken(text)}${spaces ? `, pushed in ${spaces} ${spaces === 1 ? 'space' : 'spaces'}` : ''}`
@@ -145,12 +146,12 @@ export function PutInOrderPage({ page, context }: { page: PageDoc; context: Page
     if (evaluation === 'correct') return 'right'
     if (evaluation === 'revealed') return 'shown'
     if (picked === id || lifted === id) return 'picked'
-    if (evaluation === 'incorrect-retry') return placesRight(input, order)[index] ? 'right' : 'again'
+    if (evaluation === 'incorrect-retry') return about.includes(index) ? 'again' : placesRight(input, order)[index] ? 'right' : undefined
     return undefined
   }
 
   return (
-    <div className="sx-order" data-testid="page-put-in-order" data-code={code ? '' : undefined} style={code ? { '--letters': Math.max(...code.lines.map(line => line.length)) } as CSSProperties : undefined}>
+    <div className="sx-order sx-lesson-group" data-testid="page-put-in-order" data-code={code ? '' : undefined} style={code ? { '--letters': Math.max(...code.lines.map(line => line.length)) } as CSSProperties : undefined}>
       <Question text={input.prompt} />
       {closed ? null : <p className="sx-page-said">On an item, the up and down arrow keys move it.</p>}
       <div className="sx-order-bed sx-part" data-holding={lifted ? '' : undefined} data-placing={picked ? '' : undefined}>
@@ -181,10 +182,10 @@ export function PutInOrderPage({ page, context }: { page: PageDoc; context: Page
                   onPointerDown={event => start(event, id)}
                   onKeyDown={event => onKeyDown(event, id)}
                 >
+                  <span className="sx-order-label" style={{ '--pushed': lines.get(id)?.spaces } as CSSProperties}><Rich text={lines.get(id)?.text ?? id} /></span>
                   <span className="sx-order-grip" aria-hidden="true">
                     <svg viewBox="0 0 12 20"><circle cx="3" cy="4" r="1.7" /><circle cx="9" cy="4" r="1.7" /><circle cx="3" cy="10" r="1.7" /><circle cx="9" cy="10" r="1.7" /><circle cx="3" cy="16" r="1.7" /><circle cx="9" cy="16" r="1.7" /></svg>
                   </span>
-                  <span className="sx-order-label" style={{ '--pushed': lines.get(id)?.spaces } as CSSProperties}><Rich text={lines.get(id)?.text ?? id} /></span>
                 </button>
               </li>
             )
@@ -192,7 +193,7 @@ export function PutInOrderPage({ page, context }: { page: PageDoc; context: Page
         </ol>
       </div>
       <p className="sx-page-said" role="status" aria-live="polite">{evaluation === 'unsubmitted' ? said : ''}</p>
-      {code ? <Built language={code.language} right={code.lines.join('\n')} code={evaluation === 'unsubmitted' ? null : order.map(id => code.lines[rightOrder.indexOf(id)]).join('\n')} /> : null}
+      {code ? <Built stops={false} language={code.language} right={code.lines.join('\n')} code={evaluation === 'unsubmitted' ? null : order.map(id => code.lines[rightOrder.indexOf(id)]).join('\n')} /> : null}
     </div>
   )
 }

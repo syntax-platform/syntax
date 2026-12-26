@@ -5,9 +5,11 @@
 // A learner's page never imports it.
 import type { Problem } from '../check.js'
 import type { Checked } from '../parts/core/check-input.js'
-import { checkCode } from './code.js'
+import { checkCode, checkHoles } from './code.js'
 import { checkKeypad } from './keypad.js'
 import { WORKED_KINDS, type WorkedKind } from './kinds.js'
+import { limitOf } from './limit.js'
+import { workOfPrograms } from './program.js'
 import { checkTiles } from './tiles.js'
 
 export { checkCode, runCode, shownCodeProblems } from './code.js'
@@ -18,6 +20,7 @@ const WORKERS: Record<WorkedKind, (raw: unknown) => Checked<unknown>> = {
   keypad: checkKeypad,
   'build-from-tiles': checkTiles,
   'write-code': checkCode,
+  'run-code': checkHoles,
 }
 
 export { WORKED_KINDS } from './kinds.js'
@@ -44,8 +47,9 @@ export interface WorkedCourse {
   problems: Problem[]
 }
 
-/** Longest a whole course may spend running code, so one course cannot hold a server up. */
+/** Longest a whole course may spend running code, so one course cannot hold a server up: work, and by the clock (limit.ts). */
 const COURSE_MS = 4000
+const COURSE_CLOCK_MS = 12_000
 
 /** Work out every keypad, tiles and write-code page of a course document, read as plain data. `tell` hears each page as
  *  it is begun. */
@@ -56,7 +60,7 @@ export function workCourse(input: unknown, tell: (at: string) => void = () => un
   const course = structuredClone(input) as { lessons?: unknown }
   const problems: Problem[] = []
   let worked = 0
-  const began = Date.now()
+  const late = limitOf(COURSE_MS, COURSE_CLOCK_MS, workOfPrograms)
   const lessons = Array.isArray(course.lessons) ? course.lessons : []
   lessons.forEach((lesson, li) => {
     const pages = lesson && typeof lesson === 'object' && Array.isArray((lesson as { pages?: unknown }).pages) ? (lesson as { pages: unknown[] }).pages : []
@@ -64,7 +68,7 @@ export function workCourse(input: unknown, tell: (at: string) => void = () => un
       if (!page || typeof page !== 'object') return
       const { kind, input: pageInput } = page as { kind?: unknown; input?: unknown }
       if (typeof kind !== 'string' || !WORKED_KINDS.includes(kind)) return
-      if (kind === 'write-code' && Date.now() - began > COURSE_MS) {
+      if ((kind === 'write-code' || kind === 'run-code') && late()) {
         problems.push({ at: `lessons[${li}].pages[${pi}].input.solution`, code: 'code-solution-fails', fix: 'Make the solutions finish quickly, then send the course again.', message: 'The solutions before this one took too long to run, so it was not tried.' })
         return
       }

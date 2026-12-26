@@ -32,7 +32,7 @@ export function PartPage<I extends { prompt: string }, A>(
   const View = part.View
   return (
     <PartTokens className="sx-page-part" data-testid={`page-${page.kind}`}>
-      <section className="sx-problem" data-standing={standing} data-problem={page.id} aria-labelledby={promptId}>
+      <section className="sx-problem sx-lesson-group" data-standing={standing} data-problem={page.id} aria-labelledby={promptId}>
         <Question id={promptId} text={input.prompt} />
         <div className="sx-part">
           <View input={input} state={(value ?? part.kind.begin(input)) as A} standing={standing}

@@ -154,10 +154,12 @@ describe('a puzzle sent with only the clues it is about', () => {
 
   it('says nothing of the clues any more, because there are others now', () => {
     const page = sent(['Dan', 'Ali', 'Eve', 'Gil'], ['Dan is before Gil'], { before: [{ text: "Four runners: Dan, Eve, Ali and Gil. Two clues, both 'before' clues. The race was short." }] })
-    expect(page.before).toEqual([{ text: 'Four runners: Dan, Eve, Ali and Gil. The race was short.' }])
+    expect(page.before).toBeUndefined()
+    expect(page.input.prompt).toMatch(/^Four runners: Dan, Eve, Ali and Gil\. The race was short\. /)
+    expect(page.input.prompt).not.toContain('Two clues')
     // One that needed nothing keeps its words.
     const whole = sent(['Magnesium', 'Zinc', 'Iron', 'Copper'], ['Iron is 3rd or 4th', 'Iron is before Copper', 'Zinc is not 1st'], { before: [{ text: 'Three clues are enough.' }] })
-    expect(whole.before).toEqual([{ text: 'Three clues are enough.' }])
+    expect(whole.input.prompt).toMatch(/^Three clues are enough\. /)
   })
 })
 

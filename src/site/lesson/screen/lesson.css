@@ -2,6 +2,8 @@
    Only the page scrolls. The shelf takes its room from the page, so it never covers an
    answer, and the button is the same box in the same place in every state. */
 .sx-lesson {
+  /* The typeface turns the x of 5x into a times sign. */
+  font-variant-ligatures: no-contextual;
   display: flex;
   flex-direction: column;
   height: calc(100dvh - var(--keyboard, 0px));
@@ -32,9 +34,10 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  margin: 0 32px calc(32px + env(safe-area-inset-bottom, 0px));
+  /* Out to the edges of the window, so that its corners follow those of the screen. */
+  margin: 0 8px calc(8px + env(safe-area-inset-bottom, 0px));
   border: 3px solid var(--sx-tint-3);
-  border-radius: 26px;
+  border-radius: 28px;
   overflow: hidden;
 }
 .sx-lesson-stage {
@@ -67,20 +70,20 @@
   background: linear-gradient(var(--sx-bg) 20%, transparent);
   pointer-events: none;
 }
-.sx-lesson-column { width: 100%; max-width: var(--lesson-w); margin: auto; }
-.sx-lesson-column:has(.sx-lesson-wide, .sx-lesson-view) { max-width: var(--lesson-wide); }
-.sx-lesson-column :is(.sx-page-settings, .sx-question, .sx-page-prompt, .sx-page-title, .sx-page-text, h1):focus { outline: none; }
+/* ---- One composition for every page ----
+   What is asked, the picture and what is handled share one left and one right edge. The question starts at the same
+   height on every page, and what room is left goes round what is handled, a little less over it than under it
+   (--over-group, fit.ts). It never follows the shelf, so nothing moves when that says something. */
+.sx-lesson-column { width: 100%; max-width: var(--lesson-w); margin: 0 auto; align-self: flex-start; }
+.sx-lesson-column .sx-question { padding-bottom: var(--over-group, 0px); }
+.sx-lesson-stage-end > .sx-lesson-column { margin-top: var(--over-group, 0px); }
+.sx-lesson-column :is(.sx-question, .sx-page-prompt, .sx-page-title, .sx-page-text, h1):focus { outline: none; }
 .sx-lesson-column:focus { outline: none; }
-/* Code needs longer lines than words do. */
-.sx-lesson-column:has(.sx-code-page) { max-width: 720px; }
-@media (min-width: 1000px) and (min-height: 501px) { .sx-lesson-column:has(.sx-plot-page, .sx-clues) { max-width: 1040px; } }
-/* It grows as it is written, so it hangs from the top instead of moving about the middle. */
-.sx-lesson-column:has(.sx-code-write) { max-width: 1080px; margin-top: 0; }
-@media (min-width: 1000px) { .sx-lesson-column:has(.sx-code-write) { padding-top: var(--lesson-code-top); } }
-.sx-lesson-task { margin: 0 0 8px; color: var(--sx-ink-muted); font-size: var(--read); line-height: 1.5; font-weight: 500; text-align: center; }
+@media (min-width: 1000px) and (min-height: 501px) { .sx-lesson-column:has(.sx-clues) { max-width: 1040px; } .sx-lesson-column:has(.sx-plot-page[data-beside]) { max-width: var(--lesson-both); } }
+/* It grows as it is written, so it stays under its question. */
+.sx-lesson-column:has(.sx-code-write) { max-width: 1080px; }
+.sx-lesson-column:has(.sx-code-write) .sx-question { padding-bottom: 0; }
 .sx-lesson-page { container-type: inline-size; display: flex; flex-direction: column; gap: var(--lesson-between); }
-/* A setting the page brings stands as close to its question as one written with it. */
-.sx-lesson-page > .sx-page-settings:nth-last-child(2) { margin-bottom: calc(10px - var(--lesson-between)); }
 
 /* ---- The shelf: one solid band across the foot of the frame, in the verdict's colour ---- */
 .sx-lesson-shelf {
@@ -131,6 +134,7 @@
 .sx-lesson-say { position: relative; }
 /* Never taller than the place kept for it. */
 .sx-lesson-said { max-height: var(--said, none); }
+.sx-lesson-shelf:is([data-tone='right'], [data-tone='shown']) .sx-lesson-said { max-height: var(--said-ended, none); }
 .sx-lesson-said[data-more] { overflow: hidden auto; overscroll-behavior: contain; padding-bottom: 20px; box-sizing: border-box; mask-image: linear-gradient(#000 calc(100% - 24px), transparent); }
 .sx-lesson-said-title { color: var(--shelf-ink); font-size: calc(var(--read) + 2px); line-height: 1.35; font-weight: 700; letter-spacing: -0.01em; }
 .sx-lesson-said[data-link] .sx-lesson-said-title { padding-inline: 112px; }
@@ -198,54 +202,43 @@
 /* An answer in a lesson is as tall as the lesson's sizes say. */
 .sx-lesson-page .sx-key-tile { --tile-h: var(--lesson-tall); padding-block: var(--lesson-room); font-size: var(--words); line-height: 1.36; }
 
-/* ---- One composition for every page on a computer ----
-   What is asked stands at the same height on each page, and what is handled
-   a little over the middle of the room under it, so the two belong together.
-   The room is the window's, not the shelf's, so nothing moves when the shelf
-   says something. A kind whose own rules give its box a display of its own is
-   not touched. */
-@media (min-width: 640px) and (min-height: 501px) {
-  .sx-lesson:not(.sx-player, .sx-show-lesson) .sx-lesson-column:not(:has(.sx-code-write, .sx-lesson-end)) {
-    display: flex;
-    flex-direction: column;
-    /* Never stretched to the stage, which is shorter while the shelf has something to say. */
-    align-self: flex-start;
-    min-height: calc(100dvh - var(--keyboard, 0px) - var(--taken, 374px));
-    margin-block: 0;
-    margin-inline: auto;
-  }
-  :where(.sx-lesson-column) > .sx-lesson-page { flex: 1 0 auto; }
-  :where(.sx-lesson-page > :last-child, .sx-lesson-page > .sx-page-part > *) { flex: 1 0 auto; display: flex; flex-direction: column; width: 100%; }
-  :where(.sx-lesson-page > :last-child, .sx-lesson-page > .sx-page-part > *) > :where(.sx-question, .sx-page-prompt) { flex: 1 0 auto; }
-  :where(.sx-lesson-page > :last-child, .sx-lesson-page > .sx-page-part > *):has(> .sx-question, > .sx-page-prompt)::after { content: ''; flex: 3 0 0px; margin-top: calc(var(--lesson-between) * -1); }
-  /* Room over the question, given up first on a full page. */
-  .sx-lesson:not(.sx-player, .sx-show-lesson) .sx-lesson-column:not(:has(.sx-code-write, .sx-lesson-end))::before { content: ''; flex: 1000 0 0; max-height: 32px; }
-  .sx-lesson-page:is([data-kind='text'], [data-kind='read-code']) > :last-child { flex: none; margin-block: auto; }
-  /* A page with a picture gives it all the room there is, and the question goes up to the edge for it. */
-  .sx-lesson:not(.sx-player, .sx-show-lesson) .sx-lesson-column:has(.sx-lesson-view)::before { max-height: 0; }
-  .sx-lesson:not(.sx-player, .sx-show-lesson) .sx-lesson-view { flex: 1000 0 var(--lesson-seen); max-height: 600px; }
+/* What is asked, the picture and what is handled, one under the other. */
+.sx-lesson-group { container-type: inline-size; display: flex; flex-direction: column; gap: var(--lesson-between); width: 100%; }
+/* A picture is as tall as the page can spare. */
+.sx-lesson-view { height: min(var(--high, var(--lesson-view)), var(--lesson-view-most), var(--lesson-drawn, 100vh)); }
+/* On a computer a picture stands at the left, as tall as the room, and what is asked and answered beside it. Only a number
+   line, which is wide and never tall, stands between them. The right column is as wide as a hand reaches (--beside). */
+@media (min-width: 1000px) and (min-height: 501px) {
+  .sx-lesson-column:has(.sx-lesson-group:not(.sx-one) > .sx-lesson-view:not([data-low])) { max-width: var(--lesson-both); }
+  .sx-lesson-group:not(.sx-one):has(> .sx-lesson-view:not([data-low])) { --wide: var(--beside); display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) var(--beside); column-gap: var(--lesson-aside); }
+  .sx-lesson-group:not(.sx-one):has(> .sx-lesson-view:not([data-low])) > * { grid-column: 2; align-self: start; margin-top: 0; }
+  .sx-lesson-group:not(.sx-one) > .sx-lesson-view:not([data-low]) { grid-area: 1 / 1 / 3 / 2; align-self: stretch; height: auto; min-height: min(var(--high, var(--lesson-hold)), var(--lesson-view-most), var(--lesson-drawn, 100vh)); }
+  .sx-lesson-view:not([data-low]) ~ .sx-part { container-type: inline-size; }
 }
 
+/* A page with answers to press, or with code to read, is one column while it fits. When it does not (fit.ts), the picture or
+   the code stands at the left, and the words and the answers beside it. */
+.sx-lesson .sx-lesson-column[data-beside][data-beside] { max-width: var(--lesson-both); }
+.sx-lesson-column[data-beside] .sx-lesson-group:is(.sx-one, :has(> .sx-page-read)) { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) var(--beside); column-gap: var(--lesson-aside); }
+.sx-lesson-column[data-beside] .sx-lesson-group:is(.sx-one, :has(> .sx-page-read)) > * { grid-column: 2; align-self: start; margin-top: 0; }
+.sx-lesson-column[data-beside] .sx-lesson-group > :is(.sx-lesson-view, .sx-page-figure, .sx-page-read) { grid-area: 1 / 1 / 3 / 2; max-width: none; }
+
 /* Roomier desktops scale the stage up so lessons keep presence without stretching line lengths. */
-@media (min-width: 1200px) and (min-height: 760px) {
+@media (min-width: 1200px) and (min-height: 800px) {
   .sx-lesson-bar { grid-template-columns: 1fr minmax(0, 680px) 1fr; }
   .sx-lesson-shelf > .sx-key:not([data-size='small']) { width: 400px; height: 60px; border-radius: 28px; }
   .sx-lesson-shelf > .sx-key:not([data-size='small']) > .sx-key-face { height: 56px; border-radius: 28px; font-size: 19px; line-height: 24px; }
-  .sx-lesson-column:has(.sx-code-page) { max-width: 780px; }
   .sx-lesson-column:has(.sx-code-write) { max-width: 1180px; }
 }
 @media (min-width: 1600px) and (min-height: 900px) {
   .sx-lesson-bar { grid-template-columns: 1fr minmax(0, 760px) 1fr; }
-  .sx-lesson-column:has(.sx-code-page) { max-width: 840px; }
   .sx-lesson-column:has(.sx-code-write) { max-width: 1280px; }
 }
 
-/* A short, wide window puts the figure beside the question, so nothing has to scroll. */
-@media (min-width: 900px) and (max-height: 759px) {
-  .sx-lesson-frame { margin-bottom: 20px; }
+/* A short, wide window has less air. */
+@media (min-width: 900px) and (max-height: 799px) {
   .sx-lesson { --over: 20px; }
   .sx-lesson-stage { padding: 20px 32px; }
-  .sx-lesson-column:has([data-figure]) { max-width: 980px; }
   .sx-lesson-shelf { padding-bottom: 16px; }
   .sx-lesson-note { min-height: 88px; padding: 14px 0 12px; }
   .sx-lesson-note[data-empty] { min-height: 0; padding: 12px 0 0; }
@@ -254,8 +247,8 @@
 
 /* ---- A phone ----
    One sheet from edge to edge with 20 at its sides. The words have three sizes, taken from the phone and never from the
-   page: the question (--say), the answers (--words) and reading (--read). The question starts in one place, and what is
-   pressed stands right under it. Only tiles, keys and drawings grow into the room a page has (sizes.css). The room left over is at the foot, where a verdict rises, so the page above it stays still. */
+   page: the question (--say), the answers (--words) and reading (--read). Only tiles, keys and drawings grow into
+   the room a page has (sizes.css). */
 @media (max-width: 639px) {
   .sx-lesson {
     --side: 20px;
@@ -266,27 +259,18 @@
   .sx-lesson-word { display: none; }
   .sx-lesson-frame { margin: 0; border-width: 3px 0 0; border-radius: 24px 24px 0 0; }
   .sx-lesson-stage { padding: var(--over) var(--side) clamp(10px, 2.8svh, 20px); }
-  .sx-lesson-column {
-    --fit: 3;
-    display: flex;
-    flex-direction: column;
-    /* As tall as the page in it, so the room at the foot is still there when the page scrolls. */
-    align-self: flex-start;
-    box-sizing: border-box;
-    min-height: 100%;
-    max-width: none;
-    margin: 0;
-    padding-top: min(var(--drop, 0px), 2.5svh);
-  }
-  .sx-lesson-column:has(.sx-lesson-end) { justify-content: center; padding: 0; }
-  .sx-lesson-page { flex: 1 0 auto; }
-  .sx-lesson-page > :last-child { flex: 1 0 auto; width: 100%; }
+  .sx-lesson-column { --fit: 3; max-width: none; }
   /* No word-spacing: Safari counts it wrongly when it balances lines, and breaks them early. */
   .sx-lesson-shelf { padding: 0 var(--side) calc(clamp(10px, 2.3svh, 16px) + env(safe-area-inset-bottom, 0px)); }
   .sx-lesson-ruler { padding: 0 var(--side); }
   .sx-lesson-note { min-height: 0; padding: 18px 0 16px; }
   .sx-lesson-note[data-empty] { padding: 0; }
   .sx-lesson-end-sema { zoom: 0.8; }
+}
+@media (max-width: 639px) and (max-height: 700px) {
+  .sx-lesson-note:not([data-empty]) { padding: 12px 0 10px; }
+  /* On a small phone its line goes to the page. It is still read out. */
+  .sx-lesson-later { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 /* A phone on its side: the page on the left, and the button with what it says on the right, under the thumb. */
 @media (min-width: 640px) and (max-height: 500px) {

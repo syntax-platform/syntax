@@ -6,7 +6,7 @@ import { workPage } from '../src/work/index.js'
 import { OWN_QUIZ, OWN_SITE, PROGRAM_PAGE, SUBJECT_KEYS, afterLesson, checkPlan, cluesMended, courseOf, flatPage, howToMend, howToPlan, keyOf, laidOutOps, lessonProblems, levelOf, mendPages, orderFor, planGoesOn, planKept, tidyPages, withoutExtras, wayOf, wordsMet, type Plan, type PlanInput } from '../src/plan.js'
 
 const kinds = courseKinds()
-const lesson = (name: string, more: Partial<NonNullable<PlanInput['lessons']>[number]> = {}) => ({ name, can: 'print a message', teach: 'println shows text', words: [], trap: 'forgetting the quotes', ...more })
+const lesson = (name: string, more: Partial<NonNullable<PlanInput['lessons']>[number]> = {}) => ({ name, can: 'print a message', asks: 'Why does the text show without its quotes?', teach: 'println shows text', words: [], trap: 'forgetting the quotes', ...more })
 const input = (...lessons: ReturnType<typeof lesson>[]): PlanInput => ({ subject: 'code', topic: 'Java', learner: 'never wrote code', name: 'Make Java Decide', goal: 'Write small programs that decide and repeat.', lessons })
 const codes = (sent: PlanInput) => { const done = checkPlan(sent); return done.ok ? [] : done.problems.map(problem => problem.code) }
 const variable = { word: 'variable', means: 'a name for a value the program keeps' }
@@ -99,6 +99,17 @@ describe('checkPlan', () => {
     expect(science(undefined, undefined)).toEqual([])
   })
 
+  it('wants the question a learner would ask, and hands it to the one who writes the lesson', () => {
+    const { asks: _, ...unasked } = lesson('Loops')
+    expect(codes(input(unasked as ReturnType<typeof lesson>))).toEqual(['plan-no-question'])
+    expect(codes(input(lesson('Loops', { asks: 'Show that a loop repeats.' })))).toEqual(['plan-no-question'])
+    // An older MCP has no field for it, so the question may open the answer.
+    const done = checkPlan(input({ ...unasked, teach: 'Why does 9.2 stay on the screen? `print` ran before the change.' } as ReturnType<typeof lesson>))
+    if (!done.ok) throw new Error(done.problems[0]!.message)
+    expect(done.plan.lessons[0]).toMatchObject({ asks: 'Why does 9.2 stay on the screen?', teach: '`print` ran before the change.' })
+    expect(afterLesson(done.plan, 'c', { lessons: [] })).toContain('they wonder: "Why does 9.2 stay on the screen?"')
+  })
+
   it('gives a new lesson an id no other lesson has', () => {
     const done = checkPlan(input(lesson('Loops!')), [{ id: 'loops', name: 'Older' }])
     expect(done.ok && done.plan.lessons[0]!.id).toBe('loops-2')
@@ -121,7 +132,7 @@ describe('lessonProblems', () => {
     expect(found(written('make-it-talk', ask(), ask(), ...good.slice(2)))).toEqual(['pages[1] mostly-picks'])
     // Half, rounded up.
     expect(found(written('make-it-talk', ...good, ask()))).toEqual([])
-    expect(found(written('make-it-talk', { ...ask(), before: [{ text: 'word '.repeat(88) }] } as PageDoc, ...good.slice(1)))).toEqual(['pages[0] asking-long'])
+    expect(found(written('make-it-talk', { ...ask(), before: [{ text: 'word '.repeat(88) }] } as PageDoc, ...good.slice(1)))).toEqual(['pages[0] question-long', 'pages[0] asking-long'])
   })
 
   it('wants something the learner writes, and nothing talked about that is not there', () => {
@@ -263,7 +274,7 @@ describe('lessonProblems', () => {
 it('puts right what a small AI gets wrong in the shape of a page', () => {
   expect(tidyPages([{ kind: 'text', input: { body: 'x' } }, { id: 'p', kind: 'keypad', input: { before: 'Look here', prompt: 'y' } }])).toEqual([
     { id: 'text-1', kind: 'text', input: { body: 'x' } },
-    { id: 'p', kind: 'keypad', input: { prompt: 'y' }, before: [{ text: 'Look here' }] },
+    { id: 'p', kind: 'keypad', input: { prompt: 'Look here. y' } },
   ])
 })
 
@@ -442,8 +453,8 @@ it('hands out the next lesson each time, and the last look at the end', () => {
   const one = plan()
   const first = planKept(one, 'c1', null, kinds)
   expect(first).toContain('lessonId "make-it-talk"')
-  // The longest thing an AI reads, so it stays short, and quotes that travel as two signs stay out of it.
-  for (const subject of SUBJECT_KEYS) for (const level of LEVELS) expect(JSON.stringify(planKept({ ...one, subject, level }, 'c1', null, kinds)).length, subject).toBeLessThan(11_000)
+  // The longest thing an AI reads, so it stays short, and quotes that travel as two signs stay out of it. Maths has one page more, with a picture to take hold of.
+  for (const subject of SUBJECT_KEYS) for (const level of LEVELS) expect(JSON.stringify(planKept({ ...one, subject, level }, 'c1', null, kinds)).length, subject).toBeLessThan(subject === 'maths' ? 11_800 : 11_000)
   expect(planKept({ ...one, subject: 'science', topic: 'Electric circuits' }, 'c1', null, kinds)).toContain('circuit:true')
   expect(planGoesOn(one, 'c1', { lessons: [written('make-it-talk', order)] }, kinds)).toContain('variable (a name for a value the program keeps)')
   // Two lessons never open and end alike, because the next one is told how this one did.
@@ -506,6 +517,15 @@ describe('the level of a course', () => {
     expect(codes(told('word '.repeat(61)))).toEqual(['telling-long'])
     expect(codes(told('word '.repeat(61)), 'university')).toEqual(['telling-long'])
     expect(codes({ id: 'a', kind: 'keypad', input: { prompt: 'How many?', sameAs: '3' } } as PageDoc)).toEqual(['not-explained'])
+    // The one who mends it no longer has the plan before them.
+    expect(lessonProblems(plan(), null, { id: 'make-it-talk', name: 'x', pages: [ask()] } as LessonDoc).find(({ code }) => code === 'not-explained')!.message).toContain('Why does the text show without its quotes?')
+  })
+
+  it('sends back a question with a story before it or a fact after it, and lets a short sentence say what a word means', () => {
+    const codes = (prompt: string, ...before: string[]) => found(written('make-it-talk', { ...ask(prompt), before: before.map(text => ({ text })) } as PageDoc)).filter(one => /question-(?:long|not-last)|asked-first/.test(one))
+    expect(codes('What does it show?', 'A shop opens. Mia buys tea. She pays.')).toEqual(['pages[0] question-long'])
+    expect(codes('What does it show? The shop is open.')).toEqual(['pages[0] question-not-last'])
+    expect(codes('A **variable** is a name for a value. Which line has a variable?')).toEqual([])
   })
 
   it('wants two new words at most on a page that tells', () => {

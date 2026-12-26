@@ -1,6 +1,6 @@
 /* Code: read with its notes inside it, or written and run. One quiet panel holds the program; the part a note is
    about is lit, and the note stands under it on the page's own white. */
-.sx-code-page { display: flex; flex-direction: column; gap: 20px; }
+.sx-code-page { display: flex; flex-direction: column; gap: var(--lesson-between); }
 .sx-code-panel,
 .sx-code-edit {
   --code-line: 28px;
@@ -203,6 +203,8 @@
 .sx-code-edit[data-mark='again'] { border-color: var(--sx-again-fill); }
 .sx-code-edit > .sx-code-panel { border-radius: 0; }
 .sx-code-edit > .sx-code-panel .sx-code-body { padding: 10px 0; }
+/* On a phone it is never taller than the page's room for it (fit.ts), so nothing moves when it is run. */
+@media (max-width: 639px) { .sx-code-edit > :first-child { max-height: var(--code-most, none); overflow-y: auto; overscroll-behavior: contain; } }
 .sx-code-basic { display: block; width: 100%; min-height: 160px; padding: 12px 16px; border: 0; background: var(--tile); color: var(--ink); font: 16px/var(--code-line) var(--mono); resize: vertical; }
 .sx-code-edit .cm-editor { background: none; outline: none; color: var(--ink); }
 .sx-code-edit .cm-scroller { font: 16px/var(--code-line) var(--mono); font-variant-ligatures: none; overflow: visible; }
@@ -346,7 +348,7 @@
 /* On a wide container the question and its tests stand beside the code. */
 @container (min-width: 860px) {
   .sx-code-write { display: grid; grid-template: 'say code' auto 'tests code' 1fr / minmax(0, 340px) minmax(0, 1fr); gap: 28px 40px; align-items: start; }
-  .sx-code-write > .sx-page-prompt { grid-area: say; }
+  .sx-code-write > .sx-question { grid-area: say; }
   .sx-code-write > .sx-code-edit { grid-area: code; }
   .sx-code-write > .sx-code-tests { grid-area: tests; }
   .sx-code-write[data-one] { grid-template: 'say code' 1fr / minmax(0, 340px) minmax(0, 1fr); }
@@ -365,7 +367,7 @@
   .sx-code-write[data-one] .cm-scroller { font-size: 18px; }
   .sx-code-write[data-one] .sx-code-shown { --shown-line: 28px; font-size: 17px; line-height: 28px; }
 }
-@media (min-width: 1200px) and (min-height: 760px) {
+@media (min-width: 1200px) and (min-height: 800px) {
   .sx-code-panel,
   .sx-code-edit { --code-line: 29px; }
   .sx-code-edit .cm-scroller,
@@ -381,13 +383,15 @@
 }
 
 /* What a program put together from pieces does, once it is checked. */
-.sx-code-built { margin-top: 20px; scroll-margin: 16px; border: 2px solid var(--sx-tile-line); border-radius: 18px; background: var(--sx-tint-1); overflow: clip; animation: sx-arrive 200ms ease-out both; }
+.sx-code-room { --shown: min(var(--lesson-output), var(--lines) * 26px + 24px); min-height: calc(var(--shown) + 42px - var(--lesson-less, 0px) * 4); margin-top: 20px; }
+.sx-code-room[data-site] { min-height: 220px; }
+.sx-code-built { scroll-margin: 16px; border: 2px solid var(--sx-tile-line); border-radius: 18px; background: var(--sx-tint-1); overflow: clip; animation: sx-arrive 200ms ease-out both; }
 .sx-code-built header { padding: 12px 18px 4px; }
 .sx-code-built h3 { margin: 0; font-size: 16px; line-height: 22px; font-weight: 650; }
-.sx-code-built[data-waits] { visibility: hidden; animation: none; }
+.sx-code-built .sx-code-shown { height: auto; max-height: calc(var(--shown) - var(--lesson-less, 0px) * 4); }
 .sx-code-built.sx-code-site header { padding-bottom: 12px; }
 .sx-code-built .sx-code-web { height: 170px; }
-.sx-order .sx-code-built { margin-top: 0; }
+.sx-order .sx-code-room { margin-top: 0; }
 
 /* A program that asks, waiting for its answer on the line where it asked. */
 .sx-code-ask { display: flex; align-items: flex-end; gap: 4px; }

@@ -13,7 +13,6 @@ export interface Drawn {
 }
 
 type At = [number, number]
-const SMALL = 13
 
 export function blotsAlong(a: At, b: At, r = 1): Blot[] {
   const steps = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 7))
@@ -23,7 +22,7 @@ export function blotsAlong(a: At, b: At, r = 1): Blot[] {
 const beside = (a: At, b: At): Spot[] => {
   const far = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
   const [nx, ny] = [-(b[1] - a[1]) / far, (b[0] - a[0]) / far]
-  return [0.5, 0.36, 0.64].flatMap((part, i) => [15, -15].map(off => {
+  return [0.5, 0.36, 0.64].flatMap((part, i) => [19, -19].map(off => {
     const x = a[0] + (b[0] - a[0]) * part + nx * off
     const anchor = Math.abs(nx) < 0.45 ? 'middle' as const : nx * off > 0 ? 'start' as const : 'end' as const
     return { x: anchor === 'middle' ? x : x - Math.sign(nx * off) * 5, y: a[1] + (b[1] - a[1]) * part + ny * off, anchor, cost: i * 3 }
@@ -36,7 +35,7 @@ export function drawShape(id: string, view: View, at: PlacedShape, real: PlacedS
   const [a, b, c] = px as [At, At, At]
   const [p, q, s] = real.at as [At, At, At]
   const says = (amount: string) => [at.label, at.measure ? amount : ''].filter(Boolean).join(' ')
-  const label = (text: string, spots: Spot[], tag = ''): Label[] => (text ? [{ id: id + tag, text, size: SMALL, spots }] : [])
+  const label = (text: string, spots: Spot[], tag = ''): Label[] => (text ? [{ id: id + tag, text, size: view.text, spots }] : [])
   const path = (points: At[]) => points.map((point, i) => `${i ? 'L' : 'M'}${point[0].toFixed(2)} ${point[1].toFixed(2)}`).join('')
   switch (at.shape) {
     case 'segment':
@@ -73,7 +72,7 @@ export function drawShape(id: string, view: View, at: PlacedShape, real: PlacedS
       const sweep = ((((turn(b, c) - from) * 180) / Math.PI + 540) % 360) - 180
       const by = (deg: number, far: number): At => [b[0] + far * Math.cos(from + (deg * Math.PI) / 180), b[1] - far * Math.sin(from + (deg * Math.PI) / 180)]
       const square = Math.abs(open - 90) < 0.05
-      const size = square ? (underHandle ? 24 : 12) : underHandle ? 32 : 22
+      const size = square ? (underHandle ? 38 : 16) : underHandle ? 46 : 28
       const [s1, s2] = [by(0, size), by(sweep, size)]
       const middle = by(sweep / 2, size + (square ? 22 : 18))
       return {
@@ -94,7 +93,7 @@ export function drawShape(id: string, view: View, at: PlacedShape, real: PlacedS
         dotted: true,
         fill: `${path([a, corner, b])}Z`,
         labels: [
-          ...label(run && wide ? `run ${format(run)}` : '', [0.5, 0.62, 0.74].flatMap((part, i) => [1, -1].map(side => ({ x: a[0] + (b[0] - a[0]) * part, y: a[1] + (above ? 15 : -15) * side, anchor: 'middle' as const, cost: i * 2 + (side < 0 ? 6 : 0) }))), ' run'),
+          ...label(run && wide ? `run ${format(run)}` : '', [0.5, 0.62, 0.74].flatMap((part, i) => [1, -1].map(side => ({ x: a[0] + (b[0] - a[0]) * part, y: a[1] + (above ? 19 : -19) * side, anchor: 'middle' as const, cost: i * 2 + (side < 0 ? 6 : 0) }))), ' run'),
           ...label(rise && tall ? `rise ${format(rise)}` : '', [{ x: b[0] + (outside ? 12 : -12), y: (a[1] + b[1]) / 2, anchor: outside ? 'start' : 'end' }], ' rise'),
         ],
         blots: [...blotsAlong(a, corner), ...blotsAlong(corner, b)],

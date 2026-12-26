@@ -22,13 +22,16 @@ export const EMPTY_PROGRESS: SiteCourseProgress = {
 }
 
 /** The course's colour and picture: its own when it names them, else the one picked from its id. */
+/** The picture a course chose for itself, or null when it has none that Syntax knows. */
+export function ownArt({ picture = '' }: Pick<CourseDoc, 'picture'>): CourseArtKind | null {
+  return ARTS.has(picture as CourseArtKind) ? (picture as CourseArtKind)
+    : /-in-[a-z]+$/.test(picture) && isLabEnabled('coursePictures') ? `sculpted:${picture}` : null
+}
+
 export function coverOfDoc(doc: Pick<CourseDoc, 'id' | 'name' | 'colour' | 'picture'>): SiteCourseCover {
   const fallback = resolveSharedCourseCoverStyle(doc.id, undefined, true)
   const hue = (doc.colour as CourseCoverHue | undefined) ?? fallback.hue
-  const picture = doc.picture ?? ''
-  const art = ARTS.has(picture as CourseArtKind) ? (picture as CourseArtKind)
-    : /-in-[a-z]+$/.test(picture) && isLabEnabled('coursePictures') ? (`sculpted:${picture}` as const) : fallback.art
-  return { hue, art, description: `Picture for ${doc.name}` }
+  return { hue, art: ownArt(doc) ?? fallback.art, description: `Picture for ${doc.name}` }
 }
 
 /** The lessons as the site plays them: each with its pages, straight from the document. */

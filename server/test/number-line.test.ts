@@ -19,3 +19,12 @@ test('a card that does not know words in parts is given them as plain text, with
   assert.deepEqual(pagesForCard([said], { kind: 'ai', tools: 'stable', runId: 'run' }),
     [{ id: 'p', kind: 'text', before: [{ figure: { type: 'code', language: 'python', code: 'print(1)' } }], input: { body: 'One.\nTwo.' } }])
 })
+
+test('a card from before graphs that take an answer shows the words of the page, and keeps a graph it knows', () => {
+  const actor = { kind: 'ai', tools: 'stable', runId: 'run' } as const
+  const over = (part: object) => ({ ...page, before: [part] }) as unknown as PageDoc
+  const plot = { x: { min: 0, max: 5 }, y: { min: 0, max: 5 }, curves: [{ formula: 'x' }] }
+  assert.equal(pagesForCard([over({ plot, answer: { point: [2, 'answer'] } })], actor)[0]!.kind, 'text')
+  const known = over({ plot: { prompt: 'A line.', ...plot } })
+  assert.deepEqual(pagesForCard([known], actor), [known])
+})
