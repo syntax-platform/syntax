@@ -12,7 +12,7 @@ const PROGRAMS: Record<WorkLanguage, { types: string; asks: string; endless: str
     endless: 'n = 1\nwhile n > 0:\n    n = n + 1',
     slip: 'print("a")\nprint(oar)',
     slipAt: [2, 'oar'],
-    library: 'import numpy\n',
+    library: 'import seaborn\n',
   },
   java: {
     types: 'import java.util.Scanner;\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        System.out.print("Name? ");\n        System.out.println("Hi " + in.nextLine());\n    }\n}',

@@ -21,6 +21,6 @@ export function useCodeOfOpen(course: SiteCourse | null | undefined, lessonId: s
   const pages = pagesOf(course, lessonId)
   useEffect(() => {
     const work = pages?.find(page => page.kind === 'workspace')
-    if (work) void import('./runner').then(({ warmUp }) => warmUp((work.input as WorkspaceInput).language), () => undefined)
+    if (work) void import('./runner').then(({ warmUpWork }) => warmUpWork(work.input as unknown as WorkspaceInput), () => undefined)
   }, [pages])
 }

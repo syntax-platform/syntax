@@ -1,6 +1,6 @@
 /**
  * Java: javac and TeaVM's compiler, themselves made into WebAssembly, and the running of what they make. It is plain
- * JavaScript in a string because the page's sealed worker and the server's thread both run this same text.
+ * JavaScript in a string because the page's sealed worker and the server's sealed process both run this same text.
  *
  * It is an expression: `parts => { start(), make(job), run(job, tell) }`, given the files in `java/`. Starting it
  * takes a while, and it keeps nothing of a program. What it makes is run somewhere that can be ended.
@@ -11,7 +11,7 @@
 export const JAVA_ENGINE = String.raw`(function (parts) {
   'use strict'
   var MAX_TEXT = 400000, MAX_LINES = 2000
-  var load = (0, eval)(new TextDecoder().decode(parts['runtime.js']))
+  var load = (parts.read || (0, eval))(new TextDecoder().decode(parts['runtime.js']))
   var bytes = function (name) { return new Int8Array(parts[name]) }
   var compiler = null, said = []
 

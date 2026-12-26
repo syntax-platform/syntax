@@ -42,6 +42,7 @@ COPY --chown=node:node --from=course-builder /app/packages/course/dist ./package
 COPY --chown=node:node --from=course-builder /app/packages/course/directions ./packages/course/directions
 COPY --chown=node:node --from=course-builder /app/packages/course/python/python.wasm ./packages/course/python/python.wasm
 COPY --chown=node:node --from=course-builder /app/packages/course/java ./packages/course/java
+COPY --chown=node:node --from=course-builder /app/packages/course/python-full ./packages/course/python-full
 COPY --chown=node:node --from=course-builder /app/packages/course/node_modules ./packages/course/node_modules
 COPY --chown=node:node --from=server-deps /app/packages/mcp ./packages/mcp
 COPY --chown=node:node --from=card-builder /app/packages/mcp/card.html ./packages/mcp/card.html

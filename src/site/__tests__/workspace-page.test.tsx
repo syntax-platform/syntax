@@ -29,6 +29,7 @@ const raw = (code: string, typed: readonly string[] = []): RawRun => {
 }
 vi.mock('../lesson/parts/code/runner', () => ({
   warmUp: () => undefined,
+  warmUpWork: () => undefined,
   runWork: async (task: WorkTask, files: WorkFiles) => readWork(task, files, raw(files['main.py']!)),
   runProgram: async (_: WorkTask, files: WorkFiles, typed: readonly string[]) => raw(files['main.py']!, typed),
 }))

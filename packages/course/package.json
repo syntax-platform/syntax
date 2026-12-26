@@ -76,6 +76,7 @@
     },
     "./java/*": "./java/*",
     "./python.wasm": "./python/python.wasm",
+    "./python-full/*": "./python-full/*",
     "./pictures": {
       "types": "./dist/pictures.d.ts",
       "import": "./dist/pictures.js"
@@ -92,6 +93,8 @@
     "dist",
     "python/python.wasm",
     "python/LICENSE-MicroPython",
+    "python-full/*.json",
+    "scripts/python-full.mjs",
     "java",
     "directions",
     "skills",
@@ -99,8 +102,8 @@
     "NOTICE"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "test": "tsc -p tsconfig.json && vitest run",
+    "build": "node scripts/python-full.mjs && tsc -p tsconfig.json",
+    "test": "npm run build && vitest run",
     "check": "npm test",
     "prepare": "tsc -p tsconfig.json",
     "directions": "node scripts/directions.mjs"
