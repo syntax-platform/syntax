@@ -1,7 +1,7 @@
 // A lesson: the bar, the frame with the page in it, and the shelf at its foot with one button. What the
 // learner has done lives in LessonEngine. This file only shows what it reads and sends what is pressed.
 import { useEscape, usePageEscape } from '../../core/escape'
-import { startTransition, useEffect, useRef, useState, type ReactNode } from 'react'
+import { startTransition, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { DESIGNED_GRAPHS, LessonEngine, motionPage, type DesignedGraph, type LessonAction, type LessonReading } from '@syntax-platform/course'
 import { logInfo, logWarn } from '../../core/log'
 import { MedalOverlay } from '../../library/medal/MedalOverlay'
@@ -95,7 +95,7 @@ export function LessonScreen({
   const body = useRef<ReactNode>(null)
   const [gone, setGone] = useState<{ key: string; height: number; said: string; beside: boolean; body: ReactNode } | null>(null)
   const [made, setReady] = useState<{ after: string; reading: LessonReading; height: number } | null>(null)
-  const ready = made?.after === `${pageKey} ${phase}` ? made : null
+  const ready = made?.after === pageKey ? made : null
   const readyRuns = useCodeButton(ready?.reading.page)
   /** A long text is read in pages, and the button turns them. Each page says so for itself, seen or not. */
   const [turns, setTurns] = useState<Record<string, PageTurn | null>>({})
@@ -186,17 +186,26 @@ export function LessonScreen({
     return code.length ? whenIdle(() => new Set(code).forEach(fetchCodeTools)) : undefined
   }, [lesson])
 
-  // The page after this one is made while the note is read, once the note has come in. It is drawn again from the
-  // lesson itself on Continue: only what was measured and laid out is kept.
+  // The page after this one is made while the learner thinks, so Continue finds it there however soon it is pressed. What
+  // comes after the last question depends on its answer, and is made while the note is read, once the note has come in.
+  // Either is drawn again from the lesson itself on Continue: only what was measured and laid out is kept.
+  const makeReady = (next: LessonReading) => {
+    const height = restHeight.current
+    if (height) startTransition(() => setReady(now => (now?.after === pageKey && keyOf(now.reading) === keyOf(next) && next.phase !== 'done' ? now : { after: pageKey, reading: next, height })))
+  }
+  const open = phase === 'ask' || phase === 'hint'
+  useEffect(() => {
+    if (!open || behind) return
+    return whenIdle(() => {
+      const next = engine.ahead(true)
+      if (next.page && !next.repeat) makeReady(next)
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pageKey, open, behind])
   const over = phase === 'right' || phase === 'reveal' || (phase === 'read' && !turn?.next)
   useEffect(() => {
     if (!over || behind) return
-    const timer = window.setTimeout(() => {
-      const height = restHeight.current
-      if (!height) return
-      const next = engine.ahead()
-      startTransition(() => setReady({ after: `${pageKey} ${phase}`, reading: next, height }))
-    }, READY_MS)
+    const timer = window.setTimeout(() => makeReady(engine.ahead()), READY_MS)
     return () => window.clearTimeout(timer)
     // The page and where it stands are all that decide what comes after it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -317,6 +326,7 @@ export function LessonScreen({
 
   const startOver = () => {
     setRetryFinish(false)
+    setReady(null)
     send({ type: 'restart' })
     logInfo('navigation', 'course.lesson_restarted', `Started "${lessonName}" over.`, { courseId: course.id, lessonId })
   }
@@ -341,6 +351,14 @@ export function LessonScreen({
   const waiting = button === 'Check' && !reading.canCheck && runs !== 'Run'
   const canHint = hints.length > 0 && (phase === 'ask' || phase === 'hint')
 
+  const contextOf = (at: LessonReading, code: unknown) => {
+    const own = keyOf(at)
+    // A page that is not the one being read changes nothing.
+    return pageContext(at, action => { if (keyOf(latest.current) === own) send(action) }, code ? { ...hostOf(own), press: pressKey } : hostOf(own))
+  }
+  // Drawn once and not at every press on the page before it.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const readyPage = useMemo(() => (ready?.reading.page ? renderPage(ready.reading.page, contextOf(ready.reading, readyRuns)) : null), [ready?.reading, readyRuns])
   const draw = (at: LessonReading, live: boolean): ReactNode => {
     if (at.phase === 'empty') return (
       <div className="sx-lesson-end" data-testid="lesson-empty">
@@ -352,14 +370,11 @@ export function LessonScreen({
       <LessonEnd reading={at} name={lessonName} pages={lesson?.pages} live={live} finishedLessons={finished} lessons={course.lessons.length} course={course} more={at.button === 'Next Lesson'} />
     )
     if (!at.page) return null
-    const own = keyOf(at)
-    // A page that is not the one being read changes nothing.
-    const context = pageContext(at, action => { if (keyOf(latest.current) === own) send(action) }, (live ? runs : readyRuns) ? { ...hostOf(own), press: pressKey } : hostOf(own))
     return (
       <>
         {at.repeat ? <p className="sx-sr" data-testid={live ? 'lesson-task' : undefined}>One more go at this</p> : null}
         {lookBack[live ? 'here' : 'ready'].link}
-        <div className="sx-lesson-page" data-testid={live ? 'lesson-page' : undefined} data-kind={at.page.kind}>{renderPage(at.page, context)}</div>
+        <div className="sx-lesson-page" data-testid={live ? 'lesson-page' : undefined} data-kind={at.page.kind}>{live ? renderPage(at.page, contextOf(at, runs)) : readyPage}</div>
       </>
     )
   }

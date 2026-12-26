@@ -294,13 +294,13 @@ export class LessonEngine {
     }
   }
 
-  /** What Continue will show, without going there. */
-  ahead() {
+  /** What Continue will show, without going there. `solved` asks it of a question that is still to be answered. */
+  ahead(solved = false) {
     const page = this.current
     if (!page) return this.read()
     const { visit } = page
     const { spent } = this
-    page.visit = { ...visit }
+    page.visit = { ...visit, phase: solved ? 'right' : visit.phase }
     try {
       return this.send({ type: 'continue' })
     } finally {

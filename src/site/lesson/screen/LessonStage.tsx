@@ -68,7 +68,6 @@ export function LessonStage({ stand: stands, height, arrives, said, replies = NO
       ?? page.querySelector<HTMLElement>('.sx-question, .sx-page-prompt, .sx-page-title, .sx-page-text, .sx-leaf[data-open], h1')
       ?? page
     if (!target.hasAttribute('tabindex')) target.tabIndex = -1
-    if (!arrives) return target.focus({ preventScroll: true })
     // To take the focus is to ask for every style, so it is taken where the browser works them out anyway.
     const asked = requestAnimationFrame(() => target.focus({ preventScroll: true }))
     return () => cancelAnimationFrame(asked)
