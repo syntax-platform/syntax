@@ -47,14 +47,14 @@
 .sx-page-view > * { height: 100%; }
 .sx-page-view[data-low='lies'] { container-type: inline-size; height: auto; }
 .sx-page-view[data-low='lies'] > * { height: auto; }
-/* A chart has no box of its own: it stands on the page, and its bars are as tall as the room allows. */
-.sx-page-view .sx-figure-bars { --lesson-bars: calc(100cqh - 70px); max-width: 720px; margin: 0 auto; padding: 0; background: none; }
-.sx-page-view .sx-figure-plot { box-sizing: content-box; border-bottom: 3px solid var(--sx-ink); }
+/* A chart has no box of its own: it stands on the page, and its bars get all the height its names and its title leave. */
+.sx-page-view .sx-figure-bars { --lesson-bars: 100cqh; display: flex; height: 100%; flex-direction: column; max-width: 720px; margin: 0 auto; padding: 0; background: none; }
+.sx-page-view .sx-figure-plot { flex: 1 1 0; min-height: 0; container-type: size; border-bottom: 3px solid var(--sx-ink); }
 .sx-page-view .sx-figure-col { --bar: min(96px, 62%); }
 .sx-page-view :is(.sx-figure-bar, .sx-figure-piece, .sx-figure-part) { border-radius: 8px 8px 0 0; }
 .sx-page-view .sx-figure-value { font-size: var(--words); line-height: 24px; font-weight: 600; }
 /* A long name is written smaller before a word of it is broken. */
-.sx-page-view .sx-figure-label { font-size: clamp(13px, calc(min(100cqw, 720px) / var(--bars) / var(--longest) / .58), var(--read)); hyphens: auto; line-height: 1.3; color: var(--sx-ink); }
+.sx-page-view .sx-figure-label { padding: 0; font-size: clamp(11px, calc(min(100cqw, 720px) / var(--bars) / var(--longest) / .63), var(--read)); hyphens: auto; line-height: 1.3; color: var(--sx-ink); }
 .sx-page-view .sx-figure-bars figcaption { margin-top: 4px; font-size: calc(var(--read) - 3px); text-align: center; }
 .sx-page-view .sx-page-picture { width: auto; max-width: 100%; margin-inline: auto; object-fit: contain; }
 
