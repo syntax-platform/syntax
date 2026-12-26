@@ -1,11 +1,10 @@
 import { Activity, startTransition, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useShownTheme } from '../core/theme/colorMode'
 import { whenIdle } from '../core/whenIdle'
-import { tellLesson } from '../courses'
 import { drawsPages } from '../frame/routePreload'
 import { Behind } from '../shell/behind'
-import { useLessonDoorRun } from '../shell/lessonDoor'
 import { DrawnAhead, keepLaidOut, startAfresh, STAYS_LAID_OUT } from '../ui/ready'
+import { Unopened, useLessonsBehind, type Place } from './lessonsBehind'
 import './keptPages.css'
 
 /** Pages the bar and the menu lead to. Once opened they stay, so coming back does not build them again. */
@@ -14,14 +13,16 @@ const KEEP = new Set(['library', 'community', 'maker', 'profile', 'settings', 'a
 /** Pages with much to measure and draw once they run. They run once out of sight first, so a first visit is like a second. */
 const TRIED = new Set(['community', 'profile'])
 
+type Turn = Parameters<typeof whenIdle>[1]
+
 /** Whether a page nobody has opened yet runs out of sight now: once, from one quiet moment to the next. */
-function useTriedOut(wanted: boolean, on: boolean): boolean {
-  const [turn, setTurn] = useState<'waits' | 'runs' | 'done'>(wanted ? 'waits' : 'done')
+function useTriedOut(tries: Turn, on: boolean): boolean {
+  const [turn, setTurn] = useState<'waits' | 'runs' | 'done'>(tries ? 'waits' : 'done')
   if (on && turn !== 'done') setTurn('done')
   useEffect(() => {
     if (turn === 'done' || !STAYS_LAID_OUT) return
-    return whenIdle(() => startTransition(() => setTurn(turn === 'waits' ? 'runs' : 'done')), 'last')
-  }, [turn])
+    return whenIdle(() => startTransition(() => setTurn(turn === 'waits' ? 'runs' : 'done')), tries)
+  }, [turn, tries])
   return turn === 'runs' && !on
 }
 
@@ -40,11 +41,13 @@ function comingIn(el: HTMLElement): Animation[] {
  * the time it is shown.
  * What answers a person asks `useBehind` first.
  */
-function KeptPage({ name, on, behind = false, onDrawn, children }: { name: string; on: boolean; behind?: boolean; onDrawn: (name: string, el: HTMLElement) => void; children: ReactNode }) {
+function KeptPage({ name, on, behind = false, tries, onDrawn, children }: { name: string; on: boolean; behind?: boolean; tries?: Turn; onDrawn: (name: string, el: HTMLElement) => void; children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null)
   const [ahead] = useState(!on)
+  const [seen, setSeen] = useState(on)
+  if (on && !seen) setSeen(true)
   const theme = useShownTheme()
-  const unseen = useTriedOut(ahead && TRIED.has(name), on) || (behind && !on)
+  const unseen = useTriedOut(ahead ? tries : undefined, on) || (behind && !on)
   const laidOutIn = useRef<string | null>(null)
   /** Looked for while the page sleeps: to ask for them works out every style on it, which no press should wait for. */
   const entrance = useRef<Animation[] | null>(null)
@@ -85,40 +88,9 @@ function KeptPage({ name, on, behind = false, onDrawn, children }: { name: strin
   }, [on, unseen, theme, name, onDrawn])
   return (
     <div ref={root} className="sx-kept-page" data-away={!on || undefined} hidden={!on && !STAYS_LAID_OUT}>
-      <DrawnAhead value={ahead}><Behind value={unseen}><Activity mode={on || unseen ? 'visible' : 'hidden'}>{children}</Activity></Behind></DrawnAhead>
+      <DrawnAhead value={ahead}><Behind value={!seen}><Activity mode={on || unseen ? 'visible' : 'hidden'}>{children}</Activity></Behind></DrawnAhead>
     </div>
   )
-}
-
-function afterPictures(count: number, then: () => void): () => void {
-  let asked = requestAnimationFrame(function next() {
-    if (--count > 0) asked = requestAnimationFrame(next)
-    else then()
-  })
-  return () => cancelAnimationFrame(asked)
-}
-
-type Place = { key: string; page: ReactNode }
-
-/**
- * The lesson behind the colour that is growing over the window. It is drawn out of sight meanwhile, a little at a time, and
- * once it is left it is taken apart in a quiet moment. Every opening has its own, so a lesson starts from what was saved.
- */
-function useLessonBehind(pageKey: string, draw: (path: string) => Place): (Place & { run: number; coming: boolean }) | null {
-  const run = useLessonDoorRun()
-  const [behind, setBehind] = useState<{ run: number; path: string } | null>(null)
-  useEffect(() => {
-    if (run?.way !== 'in' || !STAYS_LAID_OUT) return
-    // The colour is on its way first. Then the lesson is drawn once, with its course as this press left it.
-    return afterPictures(3, () => {
-      tellLesson()
-      startTransition(() => setBehind({ run: run.id, path: run.path }))
-    })
-  }, [run])
-  const lesson = behind && { run: behind.run, coming: run?.id === behind.run, ...draw(behind.path) }
-  const over = lesson !== null && run === null && lesson.key !== pageKey
-  useEffect(() => (over ? whenIdle(() => startTransition(() => setBehind(null))) : undefined), [over])
-  return lesson
 }
 
 /** No page comes later than this for being drawn out of sight first. */
@@ -174,7 +146,7 @@ export function KeptPages({ pageKey, showing, ahead, drawAt, children }: {
   showing: boolean
   /** Pages nobody has opened yet, drawn out of sight while there is nothing else to do, so the first press finds them there. */
   ahead: readonly Place[]
-  drawAt: (path: string) => Place
+  drawAt: (path: string, search?: string, opened?: boolean) => Place
   children: ReactNode
 }) {
   const kept = useRef(new Map<string, ReactNode>())
@@ -182,14 +154,18 @@ export function KeptPages({ pageKey, showing, ahead, drawAt, children }: {
   const { asked, onDrawn } = useDrawnFirst(drawAt, key => kept.current.has(key))
   if (asked && !kept.current.has(asked.key)) kept.current.set(asked.key, asked.page)
   if (showing && KEEP.has(pageKey)) kept.current.set(pageKey, children)
-  const lesson = useLessonBehind(pageKey, drawAt)
-  const inLesson = showing && lesson?.key === pageKey
+  const lessons = useLessonsBehind(pageKey, showing, drawAt)
+  const inLesson = lessons.some(lesson => lesson.on)
   return (
     <>
       {[...kept.current].map(([key, page]) => (
-        <KeptPage key={key} name={key} onDrawn={onDrawn} on={showing && key === pageKey} behind={key === asked?.key && TRIED.has(key)}>{page}</KeptPage>
+        <KeptPage key={key} name={key} onDrawn={onDrawn} on={showing && key === pageKey} behind={key === asked?.key && TRIED.has(key)} tries={TRIED.has(key) ? 'last' : undefined}>{page}</KeptPage>
       ))}
-      {lesson && <KeptPage key={`lesson ${lesson.run}`} name={`lesson ${lesson.run}`} onDrawn={onDrawn} on={inLesson} behind={lesson.coming}>{inLesson ? children : lesson.page}</KeptPage>}
+      {lessons.map(({ id, on, coming, opened, onBroken, page }) => (
+        <KeptPage key={`lesson ${id}`} name={`lesson ${id}`} onDrawn={onDrawn} on={on} behind={coming} tries="first">
+          <Unopened opened={opened} onBroken={onBroken}>{on ? children : page}</Unopened>
+        </KeptPage>
+      ))}
       {showing && !inLesson && !KEEP.has(pageKey) ? children : null}
     </>
   )

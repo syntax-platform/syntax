@@ -10,6 +10,7 @@ import { prefersReducedMotion } from '../core/theme/reducedMotion'
 import { useOpenLesson } from '../home/useOpenLesson'
 import { siteCourseToHomeItem } from '../home/homeData'
 import { courseHas } from '../search/find'
+import { useLessonAhead } from '../shell/lessonAhead'
 import { Key } from '../ui/key'
 import { Arrive } from '../ui/loading'
 import { useMedia } from '../ui/useMedia'
@@ -177,6 +178,9 @@ export function LibraryPage({ onNavigate, onNotice }: LibraryPageProps) {
       />
     )
   }
+
+  const leadsTo = openLesson && state === 'here' ? readCourse(openLesson.site, { owned: isYours(openLesson.site.id) }).next : null
+  useLessonAhead(openLesson?.course.id, leadsTo?.lessonId)
 
   const now = useRef(opened)
   now.current = opened

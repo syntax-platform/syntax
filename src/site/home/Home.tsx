@@ -13,6 +13,7 @@ import { HomeCourses } from './HomeCourses'
 import { HomeLead } from './HomeLead'
 import { HomeProgress } from './HomeProgress'
 import { useHome } from './useHome'
+import { useLessonAhead } from '../shell/lessonAhead'
 import { useOpenLesson } from './useOpenLesson'
 import './home.css'
 
@@ -121,6 +122,7 @@ const HomeInside = memo(function HomeInside({ signedIn, onNavigate }: Omit<HomeP
   const { plan, status } = home
   const first = status === 'empty' ? home.lessonsToAdd[0] : undefined
   const lead = plan.lead ?? (first ? { course: siteCourseToHomeItem(first, false) } : null)
+  useLessonAhead(lead?.course.id, lead?.course.disabled ? null : lead?.course.nextLessonId, 'home')
   const others = status === 'empty'
     ? home.lessonsToAdd.slice(1).map(course => siteCourseToHomeItem(course, false))
     : plan.courses.filter(course => course.id !== lead?.course.id)

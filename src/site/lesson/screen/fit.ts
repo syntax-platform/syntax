@@ -236,52 +236,53 @@ export function useFittedPage(stage: RefObject<HTMLElement | null>, column: RefO
   const wants = useRef(side)
   const hear = useRef(onSides)
   hear.current = onSides
+  /** How the page was last fitted, which stays true while it is out of sight. */
+  const last = useRef({ width: 0, height: 0, words: null as Said | null, sides: 'none' as Sides, sizes: null as string | null })
   useLayoutEffect(() => {
     const page = column.current
     const frame = stage.current
     if (!page || !frame || typeof matchMedia !== 'function' || typeof ResizeObserver === 'undefined') return
-    let width = 0
-    let height = 0
-    let words: Said | null = null
-    let sides: Sides = 'none'
+    const fitted = last.current
     /** The shelf is shared, so only the page being read says how tall its words may be. */
     const tell = () => {
       const shelf = frame.closest('.sx-lesson-frame')?.querySelector<HTMLElement>(':scope > .sx-lesson-shelf')
       if (now.current !== 'here' || !shelf) return
-      hear.current?.(sides)
-      for (const [name, tall] of [['--said', words?.more], ['--said-ended', words?.ended]] as const) {
+      hear.current?.(fitted.sides)
+      for (const [name, tall] of [['--said', fitted.words?.more], ['--said-ended', fitted.words?.ended]] as const) {
         if (tall === undefined) shelf.style.removeProperty(name)
         else shelf.style.setProperty(name, `${tall}px`)
       }
     }
     const parts = [...page.querySelectorAll<HTMLElement>('.sx-lesson-page > *, .sx-lesson-page > * > *'), ...frame.querySelectorAll<HTMLElement>(':scope > .sx-lesson-ruler > *')]
     const sizes = () => parts.map(part => `${part.offsetWidth ?? part.clientWidth} ${part.offsetHeight ?? part.clientHeight}`).join()
-    let fitted: string | null = null
+    const fits = () => fitted.sizes !== null && window.innerWidth === fitted.width && frame.offsetHeight === fitted.height
     const fit = () => {
-      width = window.innerWidth
-      height = frame.offsetHeight
-      ;({ said: words, sides } = fitSides(frame, page, wants.current))
-      fitted = sizes()
+      fitted.width = window.innerWidth
+      fitted.height = frame.offsetHeight
+      const { said, sides } = fitSides(frame, page, wants.current)
+      fitted.words = said
+      fitted.sides = sides
+      fitted.sizes = sizes()
       tell()
     }
     refit.current = fit
-    const check = () => { if (page.isConnected && sizes() !== fitted) fit() }
+    const check = () => { if (page.isConnected && sizes() !== fitted.sizes) fit() }
     // Before the page is painted, but after its long answers have been cut (LongAnswers), which is another drawing.
-    queueMicrotask(check)
+    queueMicrotask(() => { if (page.isConnected && (!fits() || sizes() !== fitted.sizes)) fit() })
     // Fonts, figures and code arrive late. Once anything is touched, the button too, the page keeps its sizes.
     const late = new ResizeObserver(check)
     for (const part of parts) late.observe(part)
     const settle = () => { if (now.current !== 'ready') late.disconnect() }
     // A keyboard changes only the height, and must not make the page under it smaller.
-    const turned = () => { if (window.innerWidth !== width || !document.activeElement?.closest('input, textarea, [contenteditable="true"]')) fit() }
+    const turned = () => { if (window.innerWidth !== fitted.width || !document.activeElement?.closest('input, textarea, [contenteditable="true"]')) fit() }
     window.addEventListener('pointerdown', settle, true)
     window.addEventListener('keydown', settle, true)
     window.addEventListener('resize', turned)
     // A page made ready for a window that has changed since is fitted once more.
     again.current = () => {
-      if (fitted === null) return
-      if (window.innerWidth !== width || frame.offsetHeight !== height) fit()
-      else tell()
+      if (fitted.sizes === null) return
+      if (fits()) tell()
+      else fit()
     }
     return () => {
       late.disconnect()

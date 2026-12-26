@@ -29,6 +29,7 @@ import type { PageContext, PageMarks, PageSide, PageTurn, PageWork } from '../..
 import { useLookBack } from '../parts/passage/LookBack'
 import { TurnFoot } from '../parts/passage/TurnFoot'
 import { useBehind } from '../../shell/behind'
+import { useLessonAhead } from '../../shell/lessonAhead'
 import { useKeyboardRoom } from '../../ui/useKeyboardRoom'
 import { SiteToaster } from '../../notice/SiteToaster'
 import { playLessonSound } from './sound'
@@ -71,12 +72,20 @@ export function LessonScreen({
   const nextLesson = lessonIndex >= 0 ? course.lessons[lessonIndex + 1] ?? null : null
   const coursePath = `/course/${encodeURIComponent(course.id)}`
 
+  /** Time spent counts from when the lesson is seen, however long it stood ready. */
+  const [clock] = useState(() => ({ stopped: behind ? Date.now() : null as number | null, lost: 0 }))
+  useLayoutEffect(() => {
+    if (behind || clock.stopped === null) return
+    clock.lost += Date.now() - clock.stopped
+    clock.stopped = null
+  }, [behind, clock])
+
   const [player] = useState(() => {
     const pages = lesson?.pages?.length ? lesson.pages :
       [motionPage(lessonId + '-explore', Object.hasOwn(DESIGNED_GRAPHS, lessonId) ? lessonId as DesignedGraph : 'cm-1')]
     const progress = deviceProgress(course.id, lessonId, pages, course.lessons.length, onNotice)
     const saved = progress.get(course.id)[lessonId]?.save
-    const engine = new LessonEngine(pages, siteCourseKinds, { drawable: canDrawPage, hasNext: !!nextLesson, saved })
+    const engine = new LessonEngine(pages, siteCourseKinds, { drawable: canDrawPage, hasNext: !!nextLesson, saved, now: () => (clock.stopped ?? Date.now()) - clock.lost })
     return { progress, engine, pages, last: () => JSON.stringify(saved) }
   })
   // The course may be brought up to date meanwhile. The lesson goes on with the pages it began with.
@@ -221,7 +230,7 @@ export function LessonScreen({
 
   // A planet that was never seen takes a phone seconds, so it is made ready on the page before, until that page itself
   // is drawn ahead and makes its own.
-  const planetNext = begun[begun.findIndex(item => item.id === page?.id) + 1]?.kind === 'drive-rover' && !ready
+  const planetNext = begun[begun.findIndex(item => item.id === page?.id) + 1]?.kind === 'drive-rover' && !ready && !behind
   useEffect(() => {
     if (!planetNext) return
     let stop = () => {}
@@ -259,6 +268,7 @@ export function LessonScreen({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pageKey, phase, over, behind])
 
+  useLessonAhead(course.id, ended && !retryFinish ? nextLesson?.id : null)
   const goNext = () => {
     if (!nextLesson) return onClose()
     recordCourseProgressOpened(course.id, nextLesson.id)
