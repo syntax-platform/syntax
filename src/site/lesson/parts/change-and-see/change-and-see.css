@@ -182,7 +182,7 @@
 .sx-see-flip[aria-checked='true'] .sx-see-track > i { transform: translateX(30px); }
 
 /* One picture has the page: tall on a computer, and as much as a phone can give. */
-.sx-see-one { flex: none; height: clamp(230px, calc(100dvh - 530px), 400px); margin-block: 4px 12px; }
+.sx-see-one { flex: none; height: clamp(230px, calc(100dvh - 530px), 400px); margin-block: 0 12px; }
 .sx-see-one.sx-draws { height: clamp(250px, calc(100dvh - 508px), 422px); }
 .sx-see-lined .sx-see-try.sx-key-tile { justify-self: center; width: 100%; max-width: 400px; min-height: max(44px, calc(56px - var(--lesson-less, 0px) * 1.5)); margin-top: max(0px, calc(8px - var(--lesson-less, 0px))); padding-block: 6px; }
 
