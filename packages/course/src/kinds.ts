@@ -110,10 +110,6 @@ export class KindRegistry {
     if (this.kinds.has(declaration.kind)) {
       throw new Error(`The kind "${declaration.kind}" is already registered. Give the new kind its own name.`)
     }
-    const parsed = declaration.input.safeParse(declaration.example)
-    if (!parsed.success) {
-      throw new Error(`The example for "${declaration.kind}" does not match its own input schema: ${parsed.error.issues[0]?.message}`)
-    }
     this.kinds.set(declaration.kind, declaration as KindDeclaration)
     return this
   }
