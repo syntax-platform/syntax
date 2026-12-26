@@ -110,13 +110,13 @@
 /* A program over a question is read, so it looks as code does in the workspace: on paper, with what it prints on the grey
    part under it. */
 .sx-run-asked .sx-console {
-  --u: 17px; --row: calc(31px - var(--lesson-less, 0px) * .6); --gutter: 40px; --lit: var(--sx-ink); --rim: #dce0e8; --ground: #f3f4f7;
+  --u: 17px; --air: calc(var(--lesson-less, 0px) * .5); --row: calc(31px - var(--lesson-less, 0px) * .8); --gutter: 40px; --lit: var(--sx-ink); --rim: #dce0e8; --ground: #f3f4f7;
   --tok-word: #7a2fc4; --tok-text: #0f6b4a; --tok-number: #a8480b; --tok-name: #1a50d8; --tok-quiet: #646b78; --tok-sign: #5a6170;
   gap: 0; box-sizing: border-box; border: 2px solid var(--rim); border-radius: 18px; background: var(--ground); overflow: hidden; font-weight: 500;
 }
 :root[data-theme='dark'] .sx-run-asked .sx-console { --rim: #343a47; --ground: #20242d; --tok-word: #c79bff; --tok-text: #7fd6a8; --tok-number: #f3a970; --tok-name: #8fb1ff; --tok-quiet: #949ba9; --tok-sign: #a5acb9; }
 .sx-run-asked .sx-console-body { border-radius: 0; border-bottom: 2px solid var(--rim); background: var(--sx-bg); }
-.sx-run-asked .sx-program { padding: 9px 0; }
+.sx-run-asked .sx-program { padding: calc(9px - var(--air)) 0; }
 .sx-run-asked .sx-program-number { width: 27px; font-size: 14px; color: var(--sx-ink-muted); }
 .sx-run-asked .sx-run-line[data-lit] { background: #e6edff; }
 :root[data-theme='dark'] .sx-run-asked .sx-run-line[data-lit] { background: #263156; }
@@ -128,7 +128,7 @@
 .sx-run-asked .sx-output-screen { height: calc(var(--rows, 3) * 26px - var(--lesson-less, 0px) * 2.2); padding: 0; border-radius: 0; background: none; font-size: 18px; line-height: 26px; }
 .sx-run-asked .sx-output-screen > li { min-height: 26px; padding: 0; }
 .sx-run-asked .sx-output-screen > .sx-output-said { color: var(--sx-ink-muted); font: 500 16px/26px var(--sx-font-sans); }
-.sx-lesson-column[data-full] .sx-run-asked .sx-output { align-items: start; gap: 14px; padding: 8px 48px 8px 16px; }
+.sx-lesson-column[data-full] .sx-run-asked .sx-output { align-items: start; gap: 14px; padding: calc(8px - var(--air)) 48px calc(8px - var(--air)) 16px; }
 .sx-lesson-column[data-full] .sx-run-asked .sx-output-name { height: 26px; }
 .sx-lesson-column[data-full] .sx-run-asked .sx-output > .sx-output-screen { height: calc(var(--lines) * 26px); padding: 0; line-height: 26px; }
 @media (min-width: 640px) {
