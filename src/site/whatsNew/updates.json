@@ -1,5 +1,40 @@
 [
   {
+    "id": "v0.2.42",
+    "version": "v0.2.42",
+    "date": "2026-12-25",
+    "name": "Holding Still",
+    "intro": "Press Check and the page stays where it is. The question no longer jumps to make room.",
+    "banner": {
+      "place": "rings-planet",
+      "word": "STILL"
+    },
+    "parts": [
+      {
+        "title": "Every Lesson",
+        "points": [
+          {
+            "lead": "Nothing moves at Check.",
+            "text": "The reply has its own place before you answer."
+          },
+          {
+            "lead": "Words that point.",
+            "text": "A page about a program lights the line it is talking about."
+          }
+        ]
+      },
+      {
+        "title": "Fixed",
+        "points": [
+          {
+            "lead": "Done stays done.",
+            "text": "A question you finished stays finished when its words are changed."
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "v0.2.41",
     "version": "v0.2.41",
     "date": "2026-12-25",
