@@ -14,7 +14,7 @@ const KEEP = new Set(['library', 'community', 'maker', 'profile', 'settings', 'a
 const RUNS_FIRST = new Set(['community', 'profile'])
 
 /** Pages that run once out of sight in a quiet moment, so their first press is like every later one. */
-const TRIED = new Set(['library', ...RUNS_FIRST])
+const TRIED = new Set(['library', 'settings', ...RUNS_FIRST])
 
 /** Whether a page nobody has opened yet runs out of sight now: once, from one quiet moment to the next. */
 function useTriedOut(tries: boolean, on: boolean): boolean {
