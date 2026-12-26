@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Keyboard, MoreHorizontal, RotateCcw, Volume2, VolumeX } from 'lucide-react'
 import { ConfirmDialog } from '../../ui/dialog'
 import { MenuItem, MenuPanel } from '../../ui/menu'
@@ -19,16 +19,17 @@ export interface LessonMenuProps {
   onSoundChange?: (next: boolean) => void
   questionSide: QuestionSide
   onQuestionSideChange?: (next: QuestionSide) => void
-  /** What the page that is open can do with its question. */
-  sides: Sides
+  /** What the page that is open can do with its question. It is worked out only when the menu opens. */
+  askSides: () => Sides
   /** Nothing has been done yet, so there is nothing to start over. */
   fresh: boolean
   onStartOver: () => void
 }
 
 /** The three dots: what a learner needs now and then. Leaving is the Close button's job, not a row here. */
-export function LessonMenu({ soundOn, onSoundChange, questionSide, onQuestionSideChange, sides, fresh, onStartOver }: LessonMenuProps) {
+export function LessonMenu({ soundOn, onSoundChange, questionSide, onQuestionSideChange, askSides, fresh, onStartOver }: LessonMenuProps) {
   const [open, setOpen] = useState<'menu' | 'restart' | 'keys' | null>(null)
+  const [sides, setSides] = useState<Sides>('none')
   const button = useRef<HTMLButtonElement>(null)
   /** What had the focus on the page when the menu was pressed, so that typing goes on there. */
   const from = useRef<HTMLElement | null>(null)
@@ -38,6 +39,15 @@ export function LessonMenu({ soundOn, onSoundChange, questionSide, onQuestionSid
     setOpen(null)
     requestAnimationFrame(() => (to?.isConnected ? to : button.current)?.focus({ preventScroll: true }))
   }
+
+  const ask = useRef(askSides)
+  ask.current = askSides
+  useEffect(() => {
+    if (open !== 'menu') return
+    const again = () => setSides(ask.current())
+    window.addEventListener('resize', again)
+    return () => window.removeEventListener('resize', again)
+  }, [open])
 
   return (
     <div className="sx-lesson-more">
@@ -56,7 +66,10 @@ export function LessonMenu({ soundOn, onSoundChange, questionSide, onQuestionSid
           if (open !== 'menu') from.current = now instanceof HTMLElement && now.closest('.sx-lesson-page') ? now : null
         }}
         onKeyDown={() => { from.current = null }}
-        onClick={() => setOpen(open === 'menu' ? null : 'menu')}
+        onClick={() => {
+          if (open !== 'menu') setSides(askSides())
+          setOpen(open === 'menu' ? null : 'menu')
+        }}
       >
         <span><MoreHorizontal strokeWidth={2.6} aria-hidden="true" /></span>
       </button>

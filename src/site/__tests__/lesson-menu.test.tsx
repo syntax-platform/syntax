@@ -6,10 +6,12 @@ import type { QuestionSide } from '../settings/settingsModel'
 
 function openMenu(sides: Sides, side: QuestionSide = 'left') {
   const onQuestionSideChange = vi.fn()
-  render(<LessonMenu soundOn questionSide={side} onQuestionSideChange={onQuestionSideChange} sides={sides} fresh onStartOver={() => {}} />)
+  const askSides = vi.fn(() => sides)
+  render(<LessonMenu soundOn questionSide={side} onQuestionSideChange={onQuestionSideChange} askSides={askSides} fresh onStartOver={() => {}} />)
+  expect(askSides).not.toHaveBeenCalled()
   fireEvent.click(screen.getByTestId('lesson-menu'))
   const [left, top, right] = ['On the Left', 'On Top', 'On the Right'].map(name => screen.getByRole<HTMLButtonElement>('menuitemradio', { name }))
-  return { left: left!, top: top!, right: right!, onQuestionSideChange }
+  return { left: left!, top: top!, right: right!, onQuestionSideChange, askSides }
 }
 const chosen = () => screen.getAllByRole('menuitemradio').filter(one => one.getAttribute('aria-checked') === 'true').map(one => one.textContent)
 
@@ -28,6 +30,14 @@ describe('where the question stands', () => {
     const { left, top, right } = openMenu('beside', 'top')
     expect(chosen()).toEqual(['On the Right'])
     expect([left, top, right].map(one => one.disabled)).toEqual([false, true, false])
+  })
+
+  it('asks the page only when it opens, and again when the window changes', () => {
+    const { askSides } = openMenu('all')
+    expect(askSides).toHaveBeenCalledTimes(1)
+    askSides.mockReturnValue('narrow')
+    fireEvent(window, new Event('resize'))
+    expect(screen.getByTestId('lesson-menu-side').textContent).toContain('Needs a Wider Screen')
   })
 
   it('is walked with the arrow keys, over the one that is quiet', () => {
