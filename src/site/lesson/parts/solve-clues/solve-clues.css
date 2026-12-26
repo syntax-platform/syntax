@@ -68,13 +68,10 @@
   .sx-lesson-page .sx-clues .sx-tile-face.sx-solid { height: var(--lesson-clue-piece); }
   .sx-clues-list { gap: var(--lesson-clue-near) 28px; font-size: 20px; line-height: 30px; }
   /* Over the board, many clues stand in two columns, so it is seen with them. */
-  .sx-lesson-column:not([data-side]):has(.sx-clues-list > :nth-child(5)) { max-width: var(--lesson-wide, 900px); }
-  .sx-lesson-column:not([data-side]) .sx-clues:has(.sx-clues-list > :nth-child(5)) { max-width: none; }
   .sx-lesson-column:not([data-side]) .sx-clues-list:has(> :nth-child(5)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-/* Beside the board: what is asked and every clue in one column at the side that was chosen, and the whole in the middle of
-   the room that a reply leaves (--over-group, fit.ts). */
-.sx-lesson-column[data-side] .sx-clues { --wide: min(560px, 100cqw - 500px); --columns: minmax(var(--beside), max-content) minmax(0, 560px); display: grid; grid-template: auto minmax(0, 1fr) / var(--columns); justify-content: center; gap: 20px var(--lesson-aside); max-width: none; margin-top: var(--over-group, 0px); }
+/* Beside the board: what is asked and every clue in one column at the side that was chosen. */
+.sx-lesson-column[data-side] .sx-clues { --wide: min(560px, 100cqw - 500px); --columns: minmax(var(--beside), max-content) minmax(0, 560px); display: grid; grid-template: auto minmax(0, 1fr) / var(--columns); justify-content: center; gap: var(--lesson-under) var(--lesson-aside); max-width: none; }
 .sx-lesson-column[data-side='right'] .sx-clues { --columns: minmax(0, 560px) minmax(var(--beside), max-content); }
 .sx-lesson-column[data-side] .sx-clues > * { grid-column: var(--words-at); align-self: start; }
 .sx-lesson-column[data-side] .sx-clues > .sx-question { width: 0; min-width: 100%; padding-bottom: 0; }

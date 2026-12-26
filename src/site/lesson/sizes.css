@@ -12,8 +12,9 @@
   --say: 24px;
   --words: 18px;
   --read: 18px;
-  /* Every page of one column is this wide, and a card with two halves is wide. */
+  /* Every page of one column is this wide. */
   --lesson-w: 720px;
+  /* But a planet and a plane with its moves beside it. */
   --lesson-wide: 900px;
   /* A picture beside a long answer. */
   --lesson-both: 1120px;
@@ -33,8 +34,11 @@
 }
 :root,
 .sx-lesson-column {
-  /* Between the sentence, the picture, what is answered and its tray: the same everywhere. */
+  /* Between the picture, what is answered and its tray: the same everywhere. Then under the question, and between a picture
+     and its answers. */
   --lesson-between: 16px;
+  --lesson-under: calc(16px + var(--fit) * 1px);
+  --lesson-after: calc(16px + var(--fit) * 1.5px);
   /* A tile of a line of maths. */
   --lesson-piece: 48px;
   /* Between one answer and the next. */
@@ -49,6 +53,10 @@
   /* A switch that is turned on and off, and between several things to change. */
   --lesson-switch: calc(46px + var(--fit) * 1.5px);
   --lesson-apart: calc(6px + var(--fit) * 1px);
+  /* On a computer: from one lamp of a circuit to the next under it. */
+  --lesson-wires: calc(126px + var(--fit) * 2.5px);
+  /* What a program that is read gives up of its own air, in steps from 0 at full size. */
+  --lesson-given: calc(8 - var(--fit) + var(--tight) * .4);
   /* The bars of a bar chart, with the numbers over them. */
   --lesson-bars: calc(64px + var(--fit) * 6px);
   /* A picture: the least it is, and the most it grows to. Then an answer in a list on a page with one, and one under code. */
@@ -113,6 +121,8 @@
   :root,
   .sx-lesson-column {
     --lesson-between: calc(16px - var(--tight) * 0.5px);
+    --lesson-under: calc(var(--lesson-between) + var(--fit) * .5px);
+    --lesson-after: calc(var(--lesson-between) + var(--fit) * 1px);
     --lesson-piece: 40px;
     --lesson-near: calc(8px + var(--fit) * 0.5px - var(--tight) * 0.4px);
     --lesson-tall: calc(46px + var(--fit) * 5.75px - var(--tight) * 0.25px);
@@ -153,8 +163,12 @@
   .sx-lesson-column:has([data-pad='calculator']) { --lesson-view: calc(122px + var(--fit) * 14px - var(--tight) * 1.8px); }
   .sx-lesson-column:has(.sx-lesson-view, .sx-run-asked):has(.sx-pad) { --lesson-key: calc(43px + var(--fit) * 1px); --lesson-slot: calc(46px + var(--fit) * 2px); }
 }
+/* What is asked has one size on every page. It is the last to give way: only where the page would scroll with everything
+   else at its least is it smaller, by up to four steps (--less-asked, fit.ts). */
+.sx-lesson-column { --ask: calc(25px - var(--less-asked, 4) * 1px); }
+@media (max-width: 639px) { .sx-lesson-column { --ask: calc(22px - var(--less-asked, 4) * 1.375px); } }
 /* A short page with room to spare is set a step larger (fit.ts). */
 .sx-lesson-column[data-roomy] { --story: 22px; --lesson-one: 64px; --lesson-piece: 48px; }
-@media (min-width: 640px) { .sx-lesson-column[data-roomy] { --story: 25px; --lesson-one: 68px; --lesson-piece: 56px; } }
+@media (min-width: 640px) { .sx-lesson-column[data-roomy] { --story: 25px; --lesson-one: 68px; --lesson-piece: 60px; --lesson-code: 20px; --lesson-code-line: 34px; --lesson-gap-tile: 52px; } }
 /* In a chat or in Create a lesson is as wide as it is given, whatever the window is. */
 .sx-player .sx-lesson-column { --lesson-leaf: min(100%, 32 * var(--lesson-read)); --lesson-read-line: 1.54; }
