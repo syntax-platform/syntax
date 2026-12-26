@@ -71,16 +71,18 @@
   pointer-events: none;
 }
 /* ---- One composition for every page ----
-   What is asked, the picture and what is handled share one left and one right edge, and stand close as one group. The
-   group stands a little above the middle (--over-group, fit.ts). It never follows the shelf, so nothing moves when that
-   says something. */
-.sx-lesson-column { width: 100%; max-width: var(--lesson-w); margin: var(--over-group, 0px) auto 0; align-self: flex-start; }
+   What is asked, the picture and what is handled share one left and one right edge. The question starts at the same
+   height on every page, and what room is left goes round what is handled, a little less over it than under it
+   (--over-group, fit.ts). It never follows the shelf, so nothing moves when that says something. */
+.sx-lesson-column { width: 100%; max-width: var(--lesson-w); margin: 0 auto; align-self: flex-start; }
+.sx-lesson-column .sx-question { padding-bottom: var(--over-group, 0px); }
+.sx-lesson-stage-end > .sx-lesson-column { margin-top: var(--over-group, 0px); }
 .sx-lesson-column :is(.sx-question, .sx-page-prompt, .sx-page-title, .sx-page-text, h1):focus { outline: none; }
 .sx-lesson-column:focus { outline: none; }
 @media (min-width: 1000px) and (min-height: 501px) { .sx-lesson-column:has(.sx-clues) { max-width: 1040px; } .sx-lesson-column:has(.sx-plot-page[data-beside]) { max-width: var(--lesson-both); } }
-/* It grows as it is written, so it hangs from the top instead of moving about the middle. */
-.sx-lesson-column:has(.sx-code-write) { max-width: 1080px; margin-top: 0; }
-@media (min-width: 1000px) { .sx-lesson-column:has(.sx-code-write) { padding-top: var(--lesson-code-top); } }
+/* It grows as it is written, so it stays under its question. */
+.sx-lesson-column:has(.sx-code-write) { max-width: 1080px; }
+.sx-lesson-column:has(.sx-code-write) .sx-question { padding-bottom: 0; }
 .sx-lesson-page { container-type: inline-size; display: flex; flex-direction: column; gap: var(--lesson-between); }
 
 /* ---- The shelf: one solid band across the foot of the frame, in the verdict's colour ---- */
@@ -132,6 +134,7 @@
 .sx-lesson-say { position: relative; }
 /* Never taller than the place kept for it. */
 .sx-lesson-said { max-height: var(--said, none); }
+.sx-lesson-shelf:is([data-tone='right'], [data-tone='shown']) .sx-lesson-said { max-height: var(--said-ended, none); }
 .sx-lesson-said[data-more] { overflow: hidden auto; overscroll-behavior: contain; padding-bottom: 20px; box-sizing: border-box; mask-image: linear-gradient(#000 calc(100% - 24px), transparent); }
 .sx-lesson-said-title { color: var(--shelf-ink); font-size: calc(var(--read) + 2px); line-height: 1.35; font-weight: 700; letter-spacing: -0.01em; }
 .sx-lesson-said[data-link] .sx-lesson-said-title { padding-inline: 112px; }
@@ -201,8 +204,6 @@
 
 /* What is asked, the picture and what is handled, one under the other. */
 .sx-lesson-group { container-type: inline-size; display: flex; flex-direction: column; gap: var(--lesson-between); width: 100%; }
-/* A picture belongs to the sentence over it, and what is answered stands a little further off. */
-.sx-lesson-group > :is(.sx-page-view, .sx-page-figure, .sx-page-read) + * { margin-top: calc(var(--lesson-next) - var(--lesson-between)); }
 /* A picture is as tall as the page can spare. */
 .sx-lesson-view { height: min(var(--high, var(--lesson-view)), var(--lesson-view-most), var(--lesson-drawn, 100vh)); }
 /* On a computer a picture stands at the left, as tall as the room, and what is asked and answered beside it. Only a number
@@ -266,7 +267,11 @@
   .sx-lesson-note[data-empty] { padding: 0; }
   .sx-lesson-end-sema { zoom: 0.8; }
 }
-@media (max-width: 639px) and (max-height: 700px) { .sx-lesson-note:not([data-empty]) { padding: 12px 0 10px; } }
+@media (max-width: 639px) and (max-height: 700px) {
+  .sx-lesson-note:not([data-empty]) { padding: 12px 0 10px; }
+  /* On a small phone its line goes to the page. It is still read out. */
+  .sx-lesson-later { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
 /* A phone on its side: the page on the left, and the button with what it says on the right, under the thumb. */
 @media (min-width: 640px) and (max-height: 500px) {
   .sx-lesson-bar { height: 52px; padding: 0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); }

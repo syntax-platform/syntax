@@ -64,6 +64,11 @@
 .sx-tiles[data-mark="right"] .sx-tiles-line { border-color: var(--good); background: var(--good-wash); }
 .sx-tiles[data-mark="answer"] .sx-tiles-line { border-color: var(--ink); background: var(--step-1); }
 
+/* Used up, the tray goes quietly and keeps its place: no row of it stands half under the reply. */
+.sx-tiles-tray { transition: opacity 160ms ease; }
+.sx-tiles:is([data-mark="right"], [data-mark="answer"]) .sx-tiles-tray { opacity: 0; }
+@media (max-width: 639px) { .sx-tiles[data-mark="wrong"] .sx-tiles-tray { opacity: 0; } }
+
 /* Finished: nothing can be picked up, and it looks that way. */
 .sx-tile:disabled, .sx-space:disabled { cursor: default; }
 .sx-tile:disabled:not([data-away]) > .sx-tile-face { border-color: var(--edge-closed); background: none; color: var(--ink-2); }
@@ -87,25 +92,32 @@
 }
 
 /* A line of maths: the line stands in a card, and its tiles lie in a tray of the same width under it. */
-.sx-tiles-maths { --tile: 40px; gap: 12px; }
-.sx-tiles-maths .sx-tiles-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; min-height: 76px; margin: 0; padding: 10px 14px; border-color: var(--edge); border-radius: 12px; font-size: 20px; line-height: 1.4; }
+.sx-tiles-maths { --tile: var(--lesson-piece, 40px); --sum: 20px; --sum-tile: 19px; gap: var(--lesson-between); }
+.sx-tiles-maths .sx-tiles-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; min-height: 76px; margin: 0; padding: 10px 14px; border-color: var(--edge); border-radius: 12px; font-size: var(--sum); line-height: 1.4; }
 .sx-tiles-maths .sx-tiles-step { gap: 8px; margin: 4px; }
 .sx-tiles-maths .sx-tiles-tray { min-height: 68px; }
 .sx-tiles-maths .sx-tiles-tray > .sx-tile { margin: 5px; }
 .sx-tiles-maths .sx-tile::after { content: ''; position: absolute; inset: -3px -4px; }
-.sx-tiles-maths .sx-tile-face { height: var(--tile); min-width: var(--tile); padding: 0 9px; border-bottom-width: 4px; border-radius: 7px; font-size: 19px; }
+.sx-tiles-maths .sx-tile-face { height: var(--tile); min-width: var(--tile); padding: 0 9px; border-bottom-width: 4px; border-radius: 7px; font-size: var(--sum-tile); }
 .sx-tiles-maths .sx-tiles-tray .sx-tile:not([data-away]) > .sx-tile-face, .sx-tiles-maths .sx-space > .sx-tile-face[data-live] { border-color: var(--ink-3); }
 .sx-tiles-maths .sx-space, .sx-tiles-maths .sx-space::before, .sx-tiles-maths .sx-tile { border-radius: 7px; }
 .sx-tiles-maths .sx-space::before { background: var(--step-2); }
 .sx-tiles-maths .sx-tile[data-away] > .sx-tile-face { border-color: transparent; background: color-mix(in srgb, var(--ink) 8%, transparent); }
 .sx-tiles-maths[data-mark="right"] .sx-space > .sx-tile-face[data-live] { border-color: var(--good); }
+/* A line keeps to one row while closer or smaller, down to 85 %, still lets it (oneLine.ts). */
+.sx-tiles-maths .sx-tiles-line[data-close] { font-size: calc(var(--sum) * var(--smaller)); padding-inline: 8px; }
+.sx-tiles-maths .sx-tiles-line[data-close] .sx-tiles-step { gap: 4px; margin-inline: 2px; }
+.sx-tiles-maths .sx-tiles-line[data-close] .sx-tile-face { height: calc(var(--tile) * var(--smaller)); min-width: calc(var(--tile) * var(--smaller)); padding: 0 6px; font-size: calc(var(--sum-tile) * var(--smaller)); }
+.sx-tiles-line[data-measuring], .sx-tiles-line[data-measuring] .sx-tiles-step { flex-wrap: nowrap !important; }
+.sx-tiles-line[data-measuring] :is(.sx-tiles-step, .sx-tiles-fixed) { flex: none; max-width: none; overflow: visible; }
+
 /* On the lower edge of the card, as its mark is on the upper one, so it takes no room of its own. */
 .sx-tiles-sum { position: absolute; bottom: -.9em; left: 0; right: 0; height: 1.6em; color: var(--sx-again-text); font-size: 18px; line-height: 1.6; font-weight: 600; pointer-events: none; }
 .sx-tiles-sum > * { display: inline-block; padding-inline: 0.5em; border-radius: 999px; background: var(--sx-bg); animation: sx-arrive 240ms 120ms ease-out both; }
 @media (prefers-reduced-motion: reduce) { .sx-tiles-sum > * { animation: none; } }
 @media (min-width: 640px) {
-  .sx-tiles-maths { --tile: 48px; }
-  .sx-tiles-maths .sx-tiles-line { min-height: 92px; font-size: 24px; }
+  .sx-tiles-maths { --sum: 24px; --sum-tile: 23px; }
+  .sx-tiles-maths .sx-tiles-line { min-height: 92px; }
   .sx-tiles-maths .sx-tiles-tray { min-height: 80px; padding: 11px 16px; }
-  .sx-tiles-maths .sx-tile-face { font-size: 23px; padding: 0 12px; }
+  .sx-tiles-maths .sx-tile-face { padding: 0 12px; }
 }

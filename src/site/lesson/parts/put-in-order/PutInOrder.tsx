@@ -5,7 +5,7 @@
 //   keyboard           on a tile, the up and down arrows move it.
 import { useEscape } from '../../../core/escape'
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
-import { dealt, placesRight, pushedIn, type PageDoc, type PutInOrderInput } from '@syntax-platform/course'
+import { dealt, firstWrong, placesRight, pushedIn, type PageDoc, type PutInOrderInput } from '@syntax-platform/course'
 import type { PageContext } from '../../../course/pageTypes'
 import type { TileLook } from '../core/AnswerTile'
 import { Built } from '../code/Built'
@@ -32,6 +32,7 @@ export function PutInOrderPage({ page, context }: { page: PageDoc; context: Page
   const order = evaluation === 'revealed' || (closed && !saved?.length) ? rightOrder : saved?.length ? saved : deal
   const code = useMemo(() => codeInOrder(input.items.map(item => item.label)), [input])
   const lines = useMemo(() => new Map(input.items.map(item => [item.id, pushedIn(item.label)])), [input])
+  const about = evaluation === 'incorrect-retry' ? firstWrong(input, order)?.places ?? [] : []
   const name = (id: string) => {
     const { spaces = 0, text = id } = lines.get(id) ?? {}
     return `${spoken(text)}${spaces ? `, pushed in ${spaces} ${spaces === 1 ? 'space' : 'spaces'}` : ''}`
@@ -145,7 +146,7 @@ export function PutInOrderPage({ page, context }: { page: PageDoc; context: Page
     if (evaluation === 'correct') return 'right'
     if (evaluation === 'revealed') return 'shown'
     if (picked === id || lifted === id) return 'picked'
-    if (evaluation === 'incorrect-retry') return placesRight(input, order)[index] ? 'right' : 'again'
+    if (evaluation === 'incorrect-retry') return about.includes(index) ? 'again' : placesRight(input, order)[index] ? 'right' : undefined
     return undefined
   }
 
@@ -192,7 +193,7 @@ export function PutInOrderPage({ page, context }: { page: PageDoc; context: Page
         </ol>
       </div>
       <p className="sx-page-said" role="status" aria-live="polite">{evaluation === 'unsubmitted' ? said : ''}</p>
-      {code ? <Built language={code.language} right={code.lines.join('\n')} code={evaluation === 'unsubmitted' ? null : order.map(id => code.lines[rightOrder.indexOf(id)]).join('\n')} /> : null}
+      {code ? <Built stops={false} language={code.language} right={code.lines.join('\n')} code={evaluation === 'unsubmitted' ? null : order.map(id => code.lines[rightOrder.indexOf(id)]).join('\n')} /> : null}
     </div>
   )
 }

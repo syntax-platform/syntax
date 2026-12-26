@@ -1,11 +1,11 @@
 // Fill the gaps in code or a sentence: how it is drawn. The rules are in the course package (kinds/fill-gaps), and how
 // a tile is picked up and put down is core/useTiles.
-import { useId, useMemo, type CSSProperties } from 'react'
+import { useId, useMemo, type CSSProperties, type ReactNode } from 'react'
 import { gapPieces, gapTiles, wrongGaps, type FillGapsAnswer, type FillGapsInput, type PageDoc } from '@syntax-platform/course'
 import type { PageContext } from '../../../course/pageTypes'
 import { Built } from '../code/Built'
 import { useReader } from '../code/CodeView'
-import { linesOf } from '../code/lines'
+import { lettersIn, linesOf, type CodeLine } from '../code/lines'
 import { Cross, Tick } from '../core/Marks'
 import { lineOf } from '../core/AnswerTile'
 import { Question } from '../core/Question'
@@ -57,7 +57,7 @@ export function FillGapsPage({ page, context }: { page: PageDoc; context: PageCo
       <Question id={id} text={input.prompt} />
       <div ref={root} className="sx-tiles sx-part" style={{ '--longest': longest } as CSSProperties} data-mark={mark} data-carrying={carrying} role="group" aria-labelledby={id}>
       <p className="sx-page-said">{input.instead ? 'Each gap has words of its own. Press one to put it in, and the next gap opens. Press a gap to choose again.' : 'Press a tile to put it in the next open gap. Press a gap to choose it, or to take its tile out.'}</p>
-      {input.language ? <Code input={input} gap={gap} /> : (
+      {input.language ? <Code input={input} gap={gap} wide={at => Math.max(...tiles.filter(tile => (tile.only ?? at) === at).map(tile => tile.says.length))} /> : (
         <p className="sx-gaps-text">
           {/* A comma or full stop stays with the gap before it, and never starts a line. */}
           {gapPieces(input.text).map((piece, i, all) => {
@@ -73,8 +73,12 @@ export function FillGapsPage({ page, context }: { page: PageDoc; context: PageCo
   )
 }
 
+const Bits = ({ bits }: { bits: CodeLine['runs'][number]['bits'] }) => <span>{bits.map((bit, i) => <span key={i} className={bit.tone && `sx-tok-${bit.tone}`}>{bit.text}</span>)}</span>
+/** The one or two signs that end a line after a gap. They stay with it, and never start a line. */
+const isEnd = (runs: CodeLine['runs'], i: number) => i > 0 && i === runs.length - 1 && runs[i]!.mark === undefined && runs[i - 1]!.mark !== undefined && runs[i]!.bits.map(bit => bit.text).join('').length <= 2
+
 /** The program with its gaps, in the look code has everywhere. Its colours are read from the finished program. */
-function Code({ input, gap }: { input: FillGapsInput; gap: (at: number) => React.ReactNode }) {
+function Code({ input, gap, wide }: { input: FillGapsInput; gap: (at: number) => ReactNode; wide: (at: number) => number }) {
   const read = useReader(input.language)
   const { code, marks } = useMemo(() => {
     let code = ''
@@ -87,15 +91,16 @@ function Code({ input, gap }: { input: FillGapsInput; gap: (at: number) => React
   }, [input])
   const lines = useMemo(() => linesOf(code, read?.(code) ?? [], marks), [code, marks, read])
   return (
-    <div className="sx-code-panel" style={{ '--digits': String(lines.length).length } as CSSProperties} role="group" aria-label="Program code">
+    <div className="sx-code-panel" style={{ '--digits': String(lines.length).length, '--letters': lettersIn(lines, wide) } as CSSProperties} role="group" aria-label="Program code">
       <div className="sx-code-body">
         {lines.map(line => (
           <div key={line.number} className="sx-code-line" style={{ '--indent': line.indent } as CSSProperties}>
             <span className="sx-code-number" aria-hidden="true">{line.number}</span>
             <code>
-              {line.runs.map((run, i) => run.mark !== undefined ? gap(run.mark) : (
-                <span key={i}>{run.bits.map((bit, j) => <span key={j} className={bit.tone && `sx-tok-${bit.tone}`}>{bit.text}</span>)}</span>
-              ))}
+              {line.runs.map((run, i, all) => {
+                if (run.mark === undefined) return isEnd(all, i) ? null : <Bits key={i} bits={run.bits} />
+                return isEnd(all, i + 1) ? <span key={i} className="sx-gap-held">{gap(run.mark)}<Bits bits={all[i + 1]!.bits} /></span> : gap(run.mark)
+              })}
               {line.empty ? '\n' : null}
             </code>
           </div>

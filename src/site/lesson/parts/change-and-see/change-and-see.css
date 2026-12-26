@@ -11,7 +11,6 @@
   --between: 12px;
   --row: 146px;
 }
-.sx-see > .sx-see-stage + .sx-see-controls { margin-top: calc(var(--lesson-next) - var(--lesson-between)); }
 /* What stands takes the room there is, so nothing has to be put in the middle of it. */
 :root[data-theme='dark'] .sx-see { --see-1: #ffb938; --see-2: #a67bf0; --see-3: #35bfca; --see-4: #ec6fae; --see-heat: #f2666a; }
 
@@ -207,6 +206,8 @@
 
 /* A phone: the room that is left goes to what stands. */
 @media (max-width: 639px) {
+  /* The names over the first row have room of their own. */
+  .sx-circuit { margin-top: max(0px, calc(70px - var(--row) / 2)); }
   .sx-see { --between: 6px; --see-tall: min(calc(var(--lesson-graph) - var(--lesson-less) * 5), 380px); --row: calc(var(--lesson-bars) + 20px); }
   .sx-see-stage { flex: none; }
   .sx-see-stage:not(:has(.sx-see-thing:not([data-look='meter']))) { grid-template-rows: 150px auto; }
@@ -226,7 +227,8 @@
   .sx-circuit-switch > svg { width: 60px; height: 48px; }
   .sx-circuit-lamp .sx-lamp { width: 66px; height: 66px; }
   .sx-circuit-lamp .sx-circuit-name { bottom: calc(50% + 33px); }
-  .sx-circuit-lamp .sx-see-goal { top: calc(50% + 29px); }
+  /* At the corner of its lamp, clear of the names under it. */
+  .sx-circuit-lamp .sx-see-goal { top: calc(50% - 36px); left: calc(50% + 14px); margin: 0; }
 }
 /* Many things to change, or a low window: what stands is beside them, so nothing has to scroll. */
 @media (min-width: 900px) {

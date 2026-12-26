@@ -166,7 +166,7 @@ export function RunCodePage({ page, context }: { page: PageDoc; context: PageCon
       <Question text={input.prompt} />
       <Console
         output={<Output open printed={printed} wanted={over && !playing ? seen!.wanted : null}
-          said={seen || starting || !judged ? null : failed ? 'The program could not run. Check your connection and try again.' : 'Run it to see what it prints'}
+          said={seen || starting ? null : !judged ? 'Press Check to run it' : failed ? 'The program could not run. Check your connection and try again.' : 'Run it to see what it prints'}
           onLine={canStep && !playing ? line => goTo(frames.findIndex(one => one.printed.length > line)) : undefined} />}
         keys={judged || moving
           ? <RunKeys place={place} moving={moving} fresh={!seen} back={!!seen && at > 0} on={!!seen && !over} onGo={go} onRun={again} />

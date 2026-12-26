@@ -31,8 +31,15 @@ const letters = (range: Range) => Math.max(...[range.min, range.max, (range.min 
 
 /** What is held on a graph reaches this far from its middle. */
 const REACH = 24
-/** How far the paper goes on past its last number. */
+/** How far the paper goes on past its last number, and the same on a small sheet. */
 const ON = 14
+const ON_SMALL = 8
+const SMALL = 300
+export const isSmall = ({ height }: { height: number }) => height < SMALL
+
+/** A sheet this wide is a computer's. On a narrower one, this much stays free at each side. */
+const WIDE_SHEET = 560
+const EDGE = 20
 
 /** Steeper than this, the two axes count such different things that no shape is kept. */
 const STEEPEST = 4
@@ -51,25 +58,26 @@ export function viewOf(x: Range, y: Range, { width, height, text = width >= 560 
   const beside = clear.y ? REACH : 10
   // Numbers stand outside a plane that starts at its axis, so nothing drawn from the corner runs through them.
   const before = x.min >= 0 ? Math.max(30, letters(y) * text * 0.56 + beside + 7) : 20
+  const past = height < SMALL ? ON_SMALL : ON
   // An axis that starts at the edge has nothing before it to go on to.
-  const on = { left: x.min < 0 ? ON : 0, bottom: y.min < 0 ? ON : 0 }
+  const on = { left: x.min < 0 ? past : 0, bottom: y.min < 0 ? past : 0 }
   const after = 16
-  const over = 20
+  const over = height < SMALL ? 16 : 20
   const under = y.min >= 0 ? below + 8 : 6
-  const wide = Math.max(80, width - before - after - on.left - ON)
-  const high = Math.max(80, height - over - under - on.bottom - ON)
+  const wide = Math.max(80, width - before - after - on.left - past)
+  const high = Math.max(80, height - over - under - on.bottom - past)
   const [reach, rise] = [x.max - x.min, y.max - y.min]
   const unit = Math.min(wide / reach, high / rise)
   const square = isSquare(x, y, even)
   const up = square ? unit : high / rise
   const across = square ? unit : tall && even && rise > reach && rise <= reach * STEEPEST ? Math.min(wide / reach, up * 2) : wide / reach
   const left = before + on.left + (wide - across * reach) / 2
-  const bottom = over + ON + (high + up * rise) / 2
+  const bottom = over + past + (high + up * rise) / 2
   return {
     width, height, text, under: below, beside, x, y,
     left: left - on.left,
-    right: left + across * reach + ON,
-    top: bottom - up * rise - ON,
+    right: left + across * reach + past,
+    top: bottom - up * rise - past,
     bottom: bottom + on.bottom,
     scale: [across, up],
     sx: value => left + (value - x.min) * across,
@@ -77,6 +85,20 @@ export function viewOf(x: Range, y: Range, { width, height, text = width >= 560 
     toX: px => x.min + (px - left) / across,
     toY: py => y.min + (bottom - py) / up,
   }
+}
+
+/** On a phone the paper of a square plane is as wide as the page, so the graph never stands as a stamp in the middle of
+ *  it. The steps stay as long as they were. An axis that starts at its corner goes on at its other end only. */
+export function filledAcross(view: View, again: (x: Range) => View): View {
+  const { x, scale: [across, up], width, left, right } = view
+  if (width >= WIDE_SHEET || Math.abs(across - up) > 0.01) return view
+  const ruled = rulesOf(view).across.step
+  const step = ruled === 2 ? 1 : ruled
+  const sides = x.min < 0 && x.max > 0 ? 2 : 1
+  const more = Math.floor((width - (right - left) - 2 * EDGE) / (across * step * sides)) * step
+  if (more <= 0) return view
+  const wider = again({ min: x.min < 0 ? x.min - more : x.min, max: x.max > 0 ? x.max + more : x.max })
+  return Math.abs(wider.scale[0] - across) < 0.01 && Math.abs(wider.scale[1] - up) < 0.01 ? wider : view
 }
 
 export const round = (value: number, step: number) => Math.round(Math.round(value / step) * step * 1e9) / 1e9

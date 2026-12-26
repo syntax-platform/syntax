@@ -18,7 +18,7 @@ import { useSprings } from './springs'
 import { useSheet } from './useSheet'
 import { blotsOf, byHand, sampled } from './curves'
 import { numbersOf, type AxisNumber } from './numbers'
-import { clamp, format, pathOf, round, ruling, stepsBetween, viewOf, type View } from './view'
+import { clamp, filledAcross, format, pathOf, round, ruling, stepsBetween, viewOf, type View } from './view'
 import './plot.css'
 
 type Values = Record<string, number>
@@ -26,6 +26,8 @@ type PlotContext = Pick<PageContext, 'answer' | 'setAnswer' | 'cue'> & Partial<P
 
 /** A question that calls a line orange keeps its orange line. */
 const COLOR_WORDS = /\b(?:blue|orange|teal|violet|purple|gr[ae]y|green)\b/i
+/** Names of sliders up to this many letters stand on the line of their slider. */
+const SHORT_NAME = 9
 const ONE_BY_ONE = ['one', 'two', 'ink'] as const
 
 /** What each curve and shape is drawn in: one colour for what is asked about, a second for what it is compared with, and
@@ -132,7 +134,9 @@ export function Plot({ input, context, large, fills, landing, picks }: {
   const view = useMemo(() => {
     const starts = [...input.points.filter(point => point.drag !== 'none').map(({ name }) => ({ x: start[`${name}.x`]!, y: start[`${name}.y`]! })), ...offered.map(handle => placeOf(input, start, handle))]
     const on = (axis: 'x' | 'y', at: number) => Math.abs(at - clamp(0, input[axis].min, input[axis].max)) < (input[axis].max - input[axis].min) * 0.06
-    return viewOf(input.x, input.y, sheet, isEven(input), { x: starts.some(({ y }) => on('y', y)), y: starts.some(({ x }) => on('x', x)) }, large)
+    const clear = { x: starts.some(({ y }) => on('y', y)), y: starts.some(({ x }) => on('x', x)) }
+    const over = (x: PlotInput['x']) => viewOf(x, input.y, sheet, isEven(input), clear, large)
+    return large && sheet ? filledAcross(over(input.x), x => over({ ...input.x, ...x })) : over(input.x)
   }, [input, sheet, start, offered, large])
   const { sx, sy } = view
   const handles = useMemo(() => offered.filter(handle => canHold(input, start, handle, view.scale)), [input, start, view, offered])
@@ -424,6 +428,7 @@ export function Plot({ input, context, large, fills, landing, picks }: {
   const mark = evaluation === 'correct' ? 'right' : evaluation === 'revealed' ? 'shown' : evaluation === 'incorrect-retry' ? 'wrong' : undefined
   /** What has no place on the plane keeps a slider of its own. */
   const bars = input.sliders.filter(slider => !onPlane.has(slider.name))
+  const longest = Math.max(0, ...bars.map(slider => slider.label.length))
 
   return (
     <div className="sx-plot" data-testid="page-plot" data-mark={mark}>
@@ -522,7 +527,7 @@ export function Plot({ input, context, large, fills, landing, picks }: {
         {input.caption ? <p className="sx-plot-caption" aria-live="polite">{captionAt(input, values)}</p> : null}
       </div>
       {bars.length > 0 ? (
-        <div className="sx-plot-sliders sx-part">
+        <div className="sx-plot-sliders sx-part" data-short={longest <= SHORT_NAME ? '' : undefined} style={{ '--name': longest } as CSSProperties}>
           {bars.map(slider => (
             <Slide key={slider.name} slider={slider} value={values[slider.name]!} using={using === slider.name} locked={locked} onSet={onSet} onUse={setUsing} />
           ))}

@@ -72,6 +72,10 @@
   .sx-pad-row[data-head] > .sx-pad-key { flex-basis: 56px; height: 42px; }
 }
 
+/* Judged on a phone, the keys have done their work and go quietly: no row of them stands half under the reply. */
+.sx-pad { transition: opacity 160ms ease; }
+@media (max-width: 639px) { .sx-keypad:is([data-mark="right"], [data-mark="wrong"], [data-mark="answer"]) .sx-pad { opacity: 0; } }
+
 /* The old answer after Try Again: the next key takes its place. */
 .sx-keypad-slot[data-chosen] .sx-keypad-slot-maths { border-radius: 6px; background: color-mix(in srgb, var(--accent) 22%, transparent); }
 

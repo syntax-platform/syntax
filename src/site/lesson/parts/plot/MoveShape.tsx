@@ -12,6 +12,7 @@ import { Numbers, Plane } from './Plane'
 import { carried, DOWN, lies, outlineOf, slabAt, THICK, type Hand } from './slab'
 import { useSheet } from './useSheet'
 import { viewOf, type View } from './view'
+import { filling, useWindow, windowRound } from './window'
 import './plot.css'
 import './move-shape.css'
 
@@ -148,8 +149,11 @@ export function MoveShapePage({ input, context }: { input: MoveShapeInput; conte
   })
 
   const [sheetRef, sheet] = useSheet()
-  const view = useMemo(() => viewOf(input.x, input.y, sheet, true, {}, true), [input, sheet])
   const goal = useMemo(() => goalOf(input), [input])
+  // Round the way that is right. A move that goes further takes the paper with it, and home again it is as near as before.
+  const wanted = useMemo(() => filling(windowRound([goal, ...stopsOfShape(input.shape, right), ...stopsOfShape(input.shape, moves)], [...right, ...moves]), sheet), [goal, input, right, moves, sheet])
+  const { x, y } = useWindow(wanted, sheet)
+  const view = useMemo(() => viewOf(x, y, sheet, true, {}, true), [x, y, sheet])
   /** Every second number is enough to count by, and leaves the paper to the shape. */
   const still = run ? null : stopsOfShape(input.shape, moves).at(-1)!
   const numbers = useMemo(() => {

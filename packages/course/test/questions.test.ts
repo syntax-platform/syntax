@@ -4,7 +4,7 @@ import { applyOp, builtInKinds, checkCourse, newCourse, taskOf, type CourseDoc }
 import { chooseManyKind, judge as judgeChooseMany } from '../src/kinds/choose-many.js'
 import { fillGapsKind, gapTiles, type FillGapsAnswer, type FillGapsInput } from '../src/kinds/fill-gaps.js'
 import { matchPairsKind, judge as judgeMatchPairs } from '../src/kinds/match-pairs.js'
-import { putInOrderInput, putInOrderKind, dealt, judge as judgePutInOrder, placesRight, pushedIn, shuffled } from '../src/kinds/put-in-order.js'
+import { putInOrderInput, putInOrderKind, dealt, firstWrong, judge as judgePutInOrder, placesRight, pushedIn, shuffled } from '../src/kinds/put-in-order.js'
 import { courseKinds } from '../src/parts/index.js'
 
 const kinds = builtInKinds()
@@ -211,6 +211,17 @@ describe('choose-many, match-pairs and put-in-order', () => {
       { spaces: 2, text: '`x = 1`' }, { spaces: 4, text: 'print(x)' }, { spaces: 0, text: 'print("Bye")' },
     ])
     expect(putInOrderInput.safeParse({ prompt: 'Build it.', items: ['a', 'b', '   '].map((label, n) => ({ id: `${n}`, label })) }).success).toBe(false)
+  })
+
+  it('says the first thing in an order that cannot be, and where it stands', () => {
+    const order = (...labels: string[]) => putInOrderInput.parse({ prompt: 'Order it.', items: labels.map((label, i) => ({ id: `${i}`, label })) })
+    const rain = order('The sun warms the sea', 'Water rises', 'It rains')
+    expect(firstWrong(rain, ['0', '1', '2'])).toBeNull()
+    expect(firstWrong(rain, ['0', '2', '1'])).toEqual({ note: '"Water rises" comes before "It rains".', places: [1, 2] })
+    const code = order('`if a > 1:`', '    `print("Yes")`', '`else:`', '    `print("No")`')
+    expect(firstWrong(code, ['1', '0', '3', '2'])).toEqual({ note: 'Line 1 is pushed in, so it belongs under a line that ends with a colon.', places: [0] })
+    expect(firstWrong(code, ['0', '2', '1', '3'])).toEqual({ note: 'Line 1 ends with a colon, so the line under it has to be pushed in.', places: [0, 1] })
+    expect(firstWrong(code, ['2', '1', '0', '3'])).toEqual({ note: '`print("Yes")` comes before `else:`.', places: [0, 1] })
   })
 
   it('shuffles put-in-order without ever showing the right order', () => {
