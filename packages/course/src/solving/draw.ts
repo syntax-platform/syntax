@@ -45,19 +45,20 @@ export interface Shown {
   open?: number | null
   /** The working of that line is shown, with its steps up and across. */
   told?: boolean
-  /** Only the letters of the points, on a graph too small for their numbers. */
-  small?: boolean
+  /** Points that say only their letter: those that were found, where their numbers stand beside the graph, or all of them
+   *  on a graph too small for any. */
+  letters?: 'found' | 'all' | false
 }
 
-export function graphOf(input: ProblemInput, { solved, given, known }: { solved: readonly Solved[]; given: Known; known: Known }, { done, open = null, told = false, small = false }: Shown): Record<string, unknown> {
+export function graphOf(input: ProblemInput, { solved, given, known }: { solved: readonly Solved[]; given: Known; known: Known }, { done, open = null, told = false, letters = false }: Shown): Record<string, unknown> {
   const inks = inksOf(input, solved)
   const places = [...Object.values(given.points), ...solved.flatMap(({ found }) => (found.is === 'point' ? [found.place] : []))]
   const window = windowOf(places, Object.values(known.lines), solved.flatMap(({ found }) => (found.is === 'circle' ? [found] : [])))
   const found = solved.filter((_, i) => done.includes(i))
   const points = [...Object.entries(given.points), ...found.flatMap(({ found }) => (found.is === 'point' ? [[found.name, found.place] as const] : []))]
     // Two that are found in one place are one point with both names.
-    .flatMap(([name, place], i, all) => (all.findIndex(([, other]) => same(other.x, place.x) && same(other.y, place.y)) < i ? [] : [[name, place, all.filter(([, other]) => same(other.x, place.x) && same(other.y, place.y)).map(([one]) => one).join(', ')] as const]))
-    .map(([name, place, names]) => ({ name, label: small ? names : `${names}${placeInWords(place)}`, x: at(place)[0], y: at(place)[1], drag: 'none', color: inks[name] ?? 'blue' }))
+    .flatMap(([name, place], i, all) => (all.findIndex(([, other]) => same(other.x, place.x) && same(other.y, place.y)) < i ? [] : [[name, place, all.filter(([, other]) => same(other.x, place.x) && same(other.y, place.y)).map(([one]) => one).join(' and ')] as const]))
+    .map(([name, place, names]) => ({ name, label: letters === 'all' || (letters === 'found' && !(name in given.points)) ? names : `${names}${placeInWords(place)}`, x: at(place)[0], y: at(place)[1], drag: 'none', color: inks[name] ?? 'blue' }))
   /** Two places of a line, both far enough out to cross the window. */
   const through = (line: Line) => ('at' in line
     ? [[near(asNumber(line.at)), window.y.min], [near(asNumber(line.at)), window.y.max]]
@@ -76,7 +77,7 @@ export function graphOf(input: ProblemInput, { solved, given, known }: { solved:
     ...found.flatMap(({ found, finds }) => (found.is === 'line' && finds === 'line' ? [{ shape: 'line', of: through(found.line), color: inks[found.name] }] : [])),
     ...found.flatMap(({ found, step }) => (found.is === 'circle' ? [{ shape: 'circle', of: [step.circle!.centre, step.circle!.through], color: inks[found.name] }] : [])),
     ...found.flatMap(one => squareOf(one, known)),
-    ...(told && !small && pair && now?.found.is !== 'upright' ? [{ shape: 'rise', of: leftToRight(pair, known), color: 'orange', measure: true }] : []),
+    ...(told && letters !== 'all' && pair && now?.found.is !== 'upright' ? [{ shape: 'rise', of: leftToRight(pair, known), color: 'orange', measure: true }] : []),
   ]
   return { ...window, points, shapes }
 }

@@ -102,7 +102,10 @@ describe('a plan is worked out exactly', () => {
     expect(inks.m1).toBe(inks.m2)
     expect(inks.k1).toBe(inks.k2)
     expect(inks.m1).not.toBe(inks.k1)
-    expect((graphOf(page, worked, { done: [2, 3] }).points as { label: string }[]).map(({ label }) => label).at(-1)).toBe('M, N(1, 1)')
+    expect((graphOf(page, worked, { done: [2, 3] }).points as { label: string }[]).map(({ label }) => label).at(-1)).toBe('M and N(1, 1)')
+    const labels = (letters: 'found' | 'all') => (graphOf(page, worked, { done: [2, 3], letters }).points as { label: string }[]).map(({ label }) => label)
+    expect(labels('found')).toEqual(['A(5, 3)', 'B(0, 3)', 'C(−3, −1)', 'D(2, −1)', 'M and N'])
+    expect(labels('all')).toEqual(['A', 'B', 'C', 'D', 'M and N'])
   })
 
   it('reads a line however it is written', () => {
