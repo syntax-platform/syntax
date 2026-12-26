@@ -25,6 +25,11 @@ describe('a workspace is offered', () => {
     for (const topic of ['JavaScript', 'HTML', 'Git']) expect(row(topic), topic).toBeUndefined()
     expect(howToPlan({ subject: 'code', topic: 'Java', level: 'beginner', request: 'ready' }, undefined, offers)).toMatch(/learned by: workspace \(/)
   })
+  it('and never beside a page that is written in Python, on a course about Java', () => {
+    const asked = (topic: string) => howToPlan({ subject: 'code', topic, level: 'beginner', request: 'ready' }, undefined, offers)
+    for (const text of [planKept(planOf('Java loops'), 'c', null, offers), asked('Java loops')]) expect(text).not.toMatch(/(?:drive-rover|run-code)(?: \(|:)/)
+    for (const text of [planKept(planOf('Python loops'), 'c', null, offers), asked('Python loops')]) expect(text).toMatch(/drive-rover(?: \(|:)/)
+  })
   it('as one page and nothing beside it, and never to tools that do not know it', () => {
     const said = planKept(planOf('Java'), 'c', null, offers)
     expect(said).toContain('It is one page, a workspace, and nothing beside it.')
