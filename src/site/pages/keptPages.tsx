@@ -57,7 +57,7 @@ function KeptPage({ name, on, onDrawn, children }: { name: string; on: boolean; 
     const added = new MutationObserver(show)
     added.observe(el, { childList: true })
     // What stands ready inside a page is apart from it, and is laid out by itself.
-    const parts = () => [...pages(), ...el.querySelectorAll('.sx-ready[data-away] > *')]
+    const parts = () => [...pages(), ...el.querySelectorAll('.sx-ready[data-asleep] > *')]
     const stop = keepLaidOut(el, parts, 'then', () => { entrance.current = [...(entrance.current ?? []), ...comingIn(el)] })
     return () => {
       added.disconnect()
@@ -65,7 +65,7 @@ function KeptPage({ name, on, onDrawn, children }: { name: string; on: boolean; 
     }
   }, [on, theme, name, onDrawn])
   return (
-    <div ref={root} className="sx-kept-page" data-away={!on || undefined} hidden={!on && !STAYS_LAID_OUT}>
+    <div ref={root} className="sx-kept-page" data-asleep={!on || undefined} hidden={!on && !STAYS_LAID_OUT}>
       <DrawnAhead value={ahead}><Activity mode={on ? 'visible' : 'hidden'}>{children}</Activity></DrawnAhead>
     </div>
   )

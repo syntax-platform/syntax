@@ -53,13 +53,19 @@ it('never asks what the bar or the whole page has inside it', () => {
 })
 
 /** What changes on something large in the middle of a press. */
-const CHANGES = /\[(data-open|data-unfolded|data-covered|data-travel|data-away|data-place|data-ground|aria-expanded|aria-current)\b/
+const CHANGES = /\[(data-open|data-unfolded|data-covered|data-travel|data-asleep|data-place|data-ground|aria-expanded|aria-current)\b/
 const above = (selector: string) => split(selector, ' >~+').slice(0, -1).join(' ')
 
 it('names what it means by a class where something opens, never by its tag', () => {
   // A browser keeps one list for each attribute: with `[data-open] > span` in any style sheet, whatever opens anywhere has
   // every `span` inside it styled again.
   expect(list(rules.filter(({ file, selector }) => CHANGES.test(above(selector)) && !OTHERS.test(file) && !isNamed(selector, /[.#[]/)))).toBe('')
+})
+
+it('leaves the name of a page that sleeps to the pages', () => {
+  // A browser keeps one list for each attribute, for all of Syntax. When a lesson's tiles used this one too, `> *` in their
+  // rules had both pages styled again from end to end at each change of page.
+  expect(list(rules.filter(({ selector }) => selector.includes('data-asleep') && !/^[^ ]*\.sx-(kept-page|library-beside)\b/.test(selector)))).toBe('')
 })
 
 it('keeps what says that anything moves out of the styles', () => {
