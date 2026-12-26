@@ -130,7 +130,7 @@ function Told({ id, input, own, context }: { id: string; input: ProblemInput; ow
     if (was.current !== whole) fitAgain(box.current)
     was.current = whole
   }, [whole])
-  const graph = useMemo(() => graphOf(input, worked, { done: solved.flatMap((_, i) => (i <= Math.max(at, open) ? [i] : [])), open: open < 0 ? null : open, told: true, small: low }), [input, worked, solved, at, open, low])
+  const graph = useMemo(() => graphOf(input, worked, { done: solved.flatMap((_, i) => (i <= Math.max(at, open) ? [i] : [])), open: open < 0 ? null : open, told: true, letters: low ? 'all' : phone && 'found' }), [input, worked, solved, at, open, low, phone])
 
   const list = (now: number, came: number, press?: (i: number) => void) => {
     const row = (one: Solved, i: number) => {
@@ -210,7 +210,7 @@ function Asked({ id, input, own, context }: { id: string; input: ProblemInput; o
   }, [step, ended])
   /** The lines whose results may be seen. Alone, those are only the ones that were answered. */
   const seen = useMemo(() => worked.solved.flatMap((_, i) => (i < step + Number(over) && (!alone || ended || askedIn(input).includes(i)) ? [i] : [])), [worked, input, step, over, alone, ended])
-  const graph = useMemo(() => graphOf(input, worked, { done: seen, open: alone ? null : step, small: low }), [input, worked, alone, seen, step, low])
+  const graph = useMemo(() => graphOf(input, worked, { done: seen, open: alone ? null : step, letters: low ? 'all' : phone && 'found' }), [input, worked, alone, seen, step, low, phone])
   return (
     <Frame id={id} input={input} graph={graph} look={look} unasked={!typing && !open}>
       <div ref={part} data-refits={(phone && !over) || undefined}>

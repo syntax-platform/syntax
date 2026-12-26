@@ -89,6 +89,8 @@ function slips({ solved: { step, found, second, finds }, known, open }: Told, bo
     case 'perpendicular': {
       const m = steepness(known, step.perpendicular!)?.m
       if (!m || nought(m)) return []
+      // 1 and -1 are themselves turned over, so only the sign can be missing.
+      if (same(times(m, m), ratio(1n))) return [[m, 'Now change its sign.']]
       return [
         [over(ratio(1n), m), 'You flipped it. Now change its sign as well.'],
         [minus(m), 'You changed the sign. Now flip it as well.'],

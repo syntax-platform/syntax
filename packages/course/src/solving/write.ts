@@ -22,8 +22,8 @@ const fraction = (r: Ratio) => (r.d === 1n ? r.n.toString() : `${r.n < 0n ? '-' 
 export const onGrid = (r: Ratio): string => endsSoon(r) ?? fraction(r)
 const held = (r: Ratio, say = onGrid) => (r.n < 0n ? `(${say(r)})` : say(r))
 export const placeLatex = ({ x, y }: Place): string => `(${onGrid(x)}, ${onGrid(y)})`
-/** A place in words a learner reads, with a true minus. */
-export const placeInWords = (place: Place): string => placeLatex(place).replace(/-?\\frac\{(\d+)\}\{(\d+)\}/g, (whole, n: string, d: string) => `${whole.startsWith('-') ? '-' : ''}${n}/${d}`).replace(/-/g, '\u2212')
+/** A place in words a learner reads, with a true minus, and never broken over two lines. */
+export const placeInWords = (place: Place): string => placeLatex(place).replace(/-?\\frac\{(\d+)\}\{(\d+)\}/g, (whole, n: string, d: string) => `${whole.startsWith('-') ? '-' : ''}${n}/${d}`).replace(/-/g, '\u2212').replace(' ', '\u00a0')
 
 /** A name as it is written in maths: m, m2 as m₂, and mp as the slope at right angles to m. */
 export const nameLatex = (name: string): string => (/^[a-z]p$/.test(name) ? `${name[0]}_{\\perp}` : /^[a-z]\d+$/.test(name) ? `${name[0]}_{${name.slice(1)}}` : name.length > 1 ? `\\text{${name}}` : name)
@@ -210,6 +210,9 @@ export function usesOf(solved: Solved, known: Known, own: Own = (_, latex) => la
 }
 const writtenLine = (known: Known, name: string) => (known.said[name] ?? '').replace(/(\d+)\s*\/\s*(\d+)/g, '\\frac{$1}{$2}').replace(/\*/g, '')
 
+/** The colours of what is compared, in the order they are given out. */
+export const COMPARED: readonly Ink[] = ['teal', 'orange', 'violet', 'blue']
+
 /** The colour that each thing has on the graph and in the working. What is only given is blue, and needs no mark. */
 export type Ink = 'blue' | 'orange' | 'teal' | 'violet'
 export function inksOf(input: Pick<ProblemInput, 'plan' | 'points' | 'lines'>, solved: readonly Solved[]): Record<string, Ink> {
@@ -219,23 +222,20 @@ export function inksOf(input: Pick<ProblemInput, 'plan' | 'points' | 'lines'>, s
   // Of two lines that are given, the second has a colour of its own.
   const second = Object.keys(input.lines ?? {})[1]
   if (second && !about) inks[second] = 'orange'
-  /** Two that are found on one line of the plan are compared with each other, so they are one colour. */
-  const pairs: Ink[] = ['teal', 'orange', 'violet']
+  /** Slopes that are compared are one colour only where they are equal, on whichever line of the plan they were found: the
+   *  colour says which sides are parallel. The same goes for lengths. */
+  const compared: { kind: string; value: string; ink: Ink }[] = []
+  const inkFor = (kind: string, value: string): Ink => {
+    const had = compared.find(one => one.kind === kind && one.value === value)
+    if (had) return had.ink
+    const ink = COMPARED.find(one => !compared.some(other => other.ink === one)) ?? COMPARED.find(one => !compared.some(other => other.kind === kind && other.ink === one)) ?? 'blue'
+    compared.push({ kind, value, ink })
+    return ink
+  }
   const next = { point: ['teal', 'violet', 'orange'], line: ['teal', 'violet'] } as { point: Ink[]; line: Ink[] }
-  for (const { found, second, more = [] } of solved) {
-    if (second && more.length) {
-      // Among three or four, those that come out the same are one colour.
-      const values: string[] = []
-      for (const one of [found, second, ...more]) {
-        const value = numberLatex(one)
-        if (!values.includes(value)) values.push(value)
-        inks[one.name] = pairs[values.indexOf(value)] ?? 'blue'
-      }
-      pairs.splice(0, values.length)
-    } else if (second) {
-      const ink = pairs.shift() ?? 'violet'
-      Object.assign(inks, { [found.name]: ink, [second.name]: ink })
-    }
+  for (const one of solved) {
+    const { found } = one
+    if (one.second) for (const each of foundIn(one)) inks[each.name] = inkFor(one.finds, numberLatex(each))
     if (found.is === 'point') inks[found.name] = (solved.some(one => one.found.is === 'line') && !solved.some(one => one.finds === 'midpoint') ? 'violet' : next.point.shift()) ?? 'violet'
     if (found.is === 'circle') inks[found.name] = next.line.shift() ?? 'teal'
     if (found.is === 'line' && !(found.name in (input.lines ?? {}))) inks[found.name] = next.line.shift() ?? 'teal'

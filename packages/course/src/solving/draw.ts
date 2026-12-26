@@ -4,7 +4,7 @@ import type { PlotInput } from '../kinds/plot.js'
 import { asNumber, foundIn, meeting, nought, pairOf, plus, same, times, type Known, type Line, type Place, type Solved } from './find.js'
 import { ratio, type Ratio } from '../parts/keypad/exact.js'
 import type { ProblemInput } from './given.js'
-import { inksOf, leftToRight, placeInWords } from './write.js'
+import { COMPARED, inksOf, leftToRight, placeInWords } from './write.js'
 
 const near = (n: number) => Math.round(n * 1e6) / 1e6
 const at = ({ x, y }: Place): [number, number] => [near(asNumber(x)), near(asNumber(y))]
@@ -45,19 +45,20 @@ export interface Shown {
   open?: number | null
   /** The working of that line is shown, with its steps up and across. */
   told?: boolean
-  /** Only the letters of the points, on a graph too small for their numbers. */
-  small?: boolean
+  /** Points that say only their letter: those that were found, where their numbers stand beside the graph, or all of them
+   *  on a graph too small for any. */
+  letters?: 'found' | 'all' | false
 }
 
-export function graphOf(input: ProblemInput, { solved, given, known }: { solved: readonly Solved[]; given: Known; known: Known }, { done, open = null, told = false, small = false }: Shown): Record<string, unknown> {
+export function graphOf(input: ProblemInput, { solved, given, known }: { solved: readonly Solved[]; given: Known; known: Known }, { done, open = null, told = false, letters = false }: Shown): Record<string, unknown> {
   const inks = inksOf(input, solved)
   const places = [...Object.values(given.points), ...solved.flatMap(({ found }) => (found.is === 'point' ? [found.place] : []))]
   const window = windowOf(places, Object.values(known.lines), solved.flatMap(({ found }) => (found.is === 'circle' ? [found] : [])))
   const found = solved.filter((_, i) => done.includes(i))
   const points = [...Object.entries(given.points), ...found.flatMap(({ found }) => (found.is === 'point' ? [[found.name, found.place] as const] : []))]
     // Two that are found in one place are one point with both names.
-    .flatMap(([name, place], i, all) => (all.findIndex(([, other]) => same(other.x, place.x) && same(other.y, place.y)) < i ? [] : [[name, place, all.filter(([, other]) => same(other.x, place.x) && same(other.y, place.y)).map(([one]) => one).join(', ')] as const]))
-    .map(([name, place, names]) => ({ name, label: small ? names : `${names}${placeInWords(place)}`, x: at(place)[0], y: at(place)[1], drag: 'none', color: inks[name] ?? 'blue' }))
+    .flatMap(([name, place], i, all) => (all.findIndex(([, other]) => same(other.x, place.x) && same(other.y, place.y)) < i ? [] : [[name, place, all.filter(([, other]) => same(other.x, place.x) && same(other.y, place.y)).map(([one]) => one).join(' and ')] as const]))
+    .map(([name, place, names]) => ({ name, label: letters === 'all' || (letters === 'found' && !(name in given.points)) ? names : `${names}${placeInWords(place)}`, x: at(place)[0], y: at(place)[1], drag: 'none', color: inks[name] ?? 'blue' }))
   /** Two places of a line, both far enough out to cross the window. */
   const through = (line: Line) => ('at' in line
     ? [[near(asNumber(line.at)), window.y.min], [near(asNumber(line.at)), window.y.max]]
@@ -65,18 +66,23 @@ export function graphOf(input: ProblemInput, { solved, given, known }: { solved:
   const corners = input.draw ?? (Object.keys(input.points).length > 2 ? [Object.keys(input.points).join('')] : [])
   const now = open === null ? undefined : solved[open]
   const pair = now && !now.second ? pairOf(now.step) : undefined
+  /** Two that are still to be compared have one colour that nothing else has, so that it does not say how they compare. */
+  const taken = found.flatMap(one => (one.second ? foundIn(one).map(({ name }) => inks[name]) : []))
+  const asking = COMPARED.find(ink => !taken.includes(ink)) ?? 'orange'
+  /** Colours on the sides mean one thing at a time: equal slopes or equal lengths, whichever was compared last. */
+  const latest = now?.second ? now.finds : found.filter(one => one.second).at(-1)?.finds
   const shapes = [
     ...corners.map(names => ({ shape: names.length > 2 ? 'polygon' : 'segment', of: [...names], color: 'blue' })),
     ...Object.entries(given.lines).map(([name, line]) => ({ shape: 'line', of: through(line), color: inks[name] ?? 'blue' })),
     // The two points that a slope or a length is about are joined as soon as it is their turn.
     ...solved.filter(one => one === now || found.includes(one)).flatMap(one => [0, 1, 2, 3].flatMap(which => {
       const names = pairOf(one.step, which)
-      return names && (one === now || one.second || !corners.some(shape => sideIn(shape, names))) ? [{ shape: 'segment', of: [...names], color: one.second ? inks[foundIn(one)[which]!.name] : 'teal' }] : []
+      return names && (one === now || one.second || !corners.some(shape => sideIn(shape, names))) ? [{ shape: 'segment', of: [...names], color: !one.second ? 'teal' : one.finds !== latest ? 'blue' : one === now && !told && !found.includes(one) ? asking : inks[foundIn(one)[which]!.name] }] : []
     })),
     ...found.flatMap(({ found, finds }) => (found.is === 'line' && finds === 'line' ? [{ shape: 'line', of: through(found.line), color: inks[found.name] }] : [])),
     ...found.flatMap(({ found, step }) => (found.is === 'circle' ? [{ shape: 'circle', of: [step.circle!.centre, step.circle!.through], color: inks[found.name] }] : [])),
     ...found.flatMap(one => squareOf(one, known)),
-    ...(told && !small && pair && now?.found.is !== 'upright' ? [{ shape: 'rise', of: leftToRight(pair, known), color: 'orange', measure: true }] : []),
+    ...(told && letters !== 'all' && pair && now?.found.is !== 'upright' ? [{ shape: 'rise', of: leftToRight(pair, known), color: 'orange', measure: true }] : []),
   ]
   return { ...window, points, shapes }
 }
