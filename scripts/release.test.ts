@@ -1,23 +1,31 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
-import { assertNewestBeta, buildsServer, commitOfPage, compareTags, newest, nextVersion, parseTag, planRelease, runsRelease, shouldSkipTests } from './release.mjs'
+import { assertNewest, buildsServer, commitOfPage, compareTags, newest, nextVersion, parseTag, planBack, planRelease, runsRelease, shouldSkipTests, sitesFor } from './release.mjs'
 import { summarizeDeterministically } from './generate-release-notes.mjs'
 import { parseReleaseBody, releaseToChange, selectReleasesForWhatsNew } from './sync-whats-new.mjs'
 
 const published = (...tags: string[]) => tags.map(tag_name => ({ tag_name, draft: false }))
 const SHA = 'a'.repeat(40)
 const BETA_SHA = 'b'.repeat(40)
-const base = { ref: 'refs/heads/main', sha: SHA, date: '20261221', run: '42', packageVersion: '0.1.0', newestBetaSha: null }
+const ALPHA_SHA = 'c'.repeat(40)
+const base = { ref: 'refs/heads/main', sha: SHA, date: '20261221', run: '42', packageVersion: '0.1.0', shipped: { alpha: ALPHA_SHA, beta: BETA_SHA } }
 
 it('reads only tags of this release system, so old-system tags and previews never count', () => {
   expect(parseTag('v0.1.0')).toEqual({ channel: 'stable', core: [0, 1, 0] })
   expect(parseTag('v0.1.1-beta.20261221.42')).toEqual({ channel: 'beta', core: [0, 1, 1], date: '20261221', run: 42 })
+  expect(parseTag('v1.0.0-alpha.20261226.812')).toEqual({ channel: 'alpha', core: [1, 0, 0], date: '20261226', run: 812 })
+  expect(parseTag('v1.0.0-beta.12')).toEqual({ channel: 'beta', core: [1, 0, 0], date: '', run: 12 })
   for (const tag of ['old/v0.2.0', 'v0.3.0-nightly.20261130.25', 'v0.3.0-alpha.1', 'v0.1.0-preview.20261221.3', '0.1.0', 'v1.2']) {
     expect(parseTag(tag), tag).toBeNull()
   }
 })
 
-it('orders a Beta before the Stable it leads to, and Betas by date and run', () => {
+it('orders Alpha, Beta and the Stable they lead to, and counts Betas as numbers', () => {
+  const now = ['v1.0.0', 'v1.0.0-beta.10', 'v0.2.42', 'v1.0.0-beta.9', 'v1.0.0-alpha.20261226.812', 'v0.2.42-beta.20261226.700']
+  expect(now.sort(compareTags)).toEqual(['v0.2.42-beta.20261226.700', 'v0.2.42', 'v1.0.0-alpha.20261226.812', 'v1.0.0-beta.9', 'v1.0.0-beta.10', 'v1.0.0'])
+})
+
+it('orders the Betas of before by date and run', () => {
   const tags = ['v0.1.1', 'v0.1.1-beta.20261222.2', 'v0.1.0', 'v0.1.1-beta.20261221.9', 'v0.1.1-beta.20261222.10']
   expect(tags.sort(compareTags)).toEqual(['v0.1.0', 'v0.1.1-beta.20261221.9', 'v0.1.1-beta.20261222.2', 'v0.1.1-beta.20261222.10', 'v0.1.1'])
 })
@@ -35,50 +43,74 @@ it('numbers from package.json until the first Stable, then one patch past the la
   expect(nextVersion({ latestStable: 'v0.1.4', packageVersion: '0.2.0' })).toBe('0.2.0')
 })
 
-it('cuts a numbered Beta from the commit on main, titled with the commit, its notes running from the newest release', () => {
-  const plan = planRelease({ ...base, channel: 'beta', releases: published('v0.1.0-beta.20261220.7', 'v0.1.0') })
+it('cuts an Alpha from the commit on main, its notes running from the Alpha before', () => {
+  const plan = planRelease({ ...base, channel: 'alpha', packageVersion: '1.0.0', releases: published('v0.2.42', 'v1.0.0-alpha.20261220.7', 'v1.0.0-beta.1') })
   expect(plan).toEqual({
-    channel: 'beta', sha: SHA, version: '0.1.1-beta.20261221.42', tag: 'v0.1.1-beta.20261221.42',
-    name: `Syntax Beta 0.1.1-beta.20261221.42 (${'a'.repeat(12)})`, previousTag: 'v0.1.0',
+    channel: 'alpha', sha: SHA, version: '1.0.0-alpha.20261221.42', tag: 'v1.0.0-alpha.20261221.42',
+    name: `Syntax Alpha 1.0.0-alpha.20261221.42 (${'a'.repeat(12)})`, previousTag: 'v1.0.0-alpha.20261220.7', fromTag: '',
   })
 })
 
-it('makes Stable from the commit the newest Beta shipped, numbered as that Beta previewed', () => {
-  const releases = published('v0.1.0-beta.20261220.7', 'v0.1.0-beta.20261221.9')
-  expect(planRelease({ ...base, channel: 'stable', releases, newestBetaSha: BETA_SHA })).toEqual({
-    channel: 'stable', sha: BETA_SHA, version: '0.1.0', tag: 'v0.1.0', name: 'Syntax v0.1.0', previousTag: '', fromBeta: 'v0.1.0-beta.20261221.9',
-  })
-  expect(planRelease({ ...base, channel: 'stable', versionInput: 'v0.2.0', releases, newestBetaSha: BETA_SHA })).toMatchObject({ tag: 'v0.2.0' })
+it('makes Beta from the commit the newest Alpha shipped, and counts it', () => {
+  const alpha = 'v1.0.0-alpha.20261220.7'
+  const beta = (...tags: string[]) => planRelease({ ...base, channel: 'beta', packageVersion: '1.0.0', releases: published('v0.2.42', alpha, ...tags) })
+  expect(beta()).toEqual({ channel: 'beta', sha: ALPHA_SHA, version: '1.0.0-beta.1', tag: 'v1.0.0-beta.1', name: 'Syntax Beta 1 (1.0.0-beta.1)', previousTag: 'v0.2.42', fromTag: alpha })
+  expect(beta('v1.0.0-beta.9', 'v1.0.0-beta.10')).toMatchObject({ tag: 'v1.0.0-beta.11', previousTag: 'v1.0.0-beta.10' })
+  expect(() => planRelease({ ...base, channel: 'beta', releases: published('v0.1.0') })).toThrow('There is no Alpha yet')
+})
+
+it('makes no daily Beta when nothing new was played, and still makes one that is asked for', () => {
+  const same = { ...base, channel: 'beta', packageVersion: '1.0.0', releases: published('v1.0.0-alpha.20261220.7', 'v1.0.0-beta.1'), shipped: { alpha: ALPHA_SHA, beta: ALPHA_SHA } }
+  expect(planRelease({ ...same, daily: true })).toBeNull()
+  expect(planRelease({ ...same, daily: true, shipped: base.shipped })).toMatchObject({ tag: 'v1.0.0-beta.2' })
+  expect(planRelease(same)).toMatchObject({ tag: 'v1.0.0-beta.2' })
+})
+
+it('keeps Stable closed until the owner opens it, and then ships the commit the newest Beta shipped', () => {
+  const stable = { ...base, channel: 'stable', releases: published('v0.2.42', 'v1.0.0-beta.9') }
+  expect(() => planRelease(stable)).toThrow('Stable is closed for now')
+  expect(planRelease({ ...stable, stableOpen: true })).toEqual({ channel: 'stable', sha: BETA_SHA, version: '1.0.0', tag: 'v1.0.0', name: 'Syntax v1.0.0', previousTag: 'v0.2.42', fromTag: 'v1.0.0-beta.9' })
+  expect(planRelease({ ...stable, stableOpen: true, versionInput: 'v1.1.0' })).toMatchObject({ tag: 'v1.1.0' })
 })
 
 it('refuses a Stable with no Beta before it, or one that is not newer than the last', () => {
-  expect(() => planRelease({ ...base, channel: 'stable', releases: [] })).toThrow('There is no Beta yet')
+  const open = { ...base, channel: 'stable', stableOpen: true }
+  expect(() => planRelease({ ...open, releases: [] })).toThrow('There is no Beta yet')
   const releases = published('v0.1.0-beta.20261220.7', 'v0.1.0')
-  expect(() => planRelease({ ...base, channel: 'stable', releases, newestBetaSha: BETA_SHA })).toThrow('Stable 0.1.0 is not newer than v0.1.0')
-  expect(() => planRelease({ ...base, channel: 'stable', versionInput: 'next', releases, newestBetaSha: BETA_SHA })).toThrow('"next" is not a version')
+  expect(() => planRelease({ ...open, releases })).toThrow('Stable 0.1.0 is not newer than v0.1.0')
+  expect(() => planRelease({ ...open, versionInput: 'next', releases })).toThrow('"next" is not a version')
 })
 
-it('cuts Beta and Stable only from main, while a preview may test any branch', () => {
+it('sends Beta to the main addresses while Stable is closed, and Alpha to nobody who did not ask', () => {
+  const urls = (channel: string, open: boolean) => sitesFor(channel, open).map(site => site.url)
+  expect(urls('alpha', false)).toEqual(['https://syntax-alpha.pages.dev'])
+  expect(urls('beta', false)).toEqual(['https://app.syntax1.one', 'https://syntax1.one', 'https://beta.syntax1.one'])
+  expect(urls('beta', true)).toEqual(['https://beta.syntax1.one'])
+  expect(urls('stable', true)).toEqual(['https://app.syntax1.one', 'https://syntax1.one'])
+  expect(urls('preview', false)).toEqual([])
+})
+
+it('cuts releases only from main, while a preview may test any branch', () => {
   const branch = { ...base, ref: 'refs/heads/feat/x', releases: [] }
-  expect(() => planRelease({ ...branch, channel: 'beta' })).toThrow('A beta release is cut from main')
-  expect(() => planRelease({ ...branch, channel: 'stable' })).toThrow('A stable release is cut from main')
+  for (const channel of ['alpha', 'beta', 'stable']) expect(() => planRelease({ ...branch, channel })).toThrow(`A release of ${channel} is cut from main`)
   expect(planRelease({ ...branch, channel: 'preview' })).toMatchObject({ tag: 'v0.1.0-preview.20261221.42', previousTag: '' })
   expect(() => planRelease({ ...base, channel: 'nightly', releases: [] })).toThrow('Unknown channel "nightly"')
 })
 
-it('never lets an old Beta run deploy over a newer one', () => {
-  const releases = published('v0.1.1-beta.20261222.3')
-  expect(() => assertNewestBeta(releases, 'v0.1.1-beta.20261221.9')).toThrow('v0.1.1-beta.20261222.3 is already out')
-  expect(() => assertNewestBeta(releases, 'v0.1.1-beta.20261222.3')).not.toThrow()
-  expect(() => assertNewestBeta(releases, 'v0.1.1-beta.20261222.4')).not.toThrow()
+it('never lets an old run deploy over a newer release of its channel', () => {
+  const releases = published('v1.0.0-alpha.20261222.3', 'v1.0.0-beta.4')
+  expect(() => assertNewest(releases, 'v1.0.0-alpha.20261221.9')).toThrow('v1.0.0-alpha.20261222.3 is already out')
+  expect(() => assertNewest(releases, 'v1.0.0-alpha.20261222.4')).not.toThrow()
+  expect(() => assertNewest(releases, 'v1.0.0-beta.3')).toThrow('v1.0.0-beta.4 is already out')
+  expect(() => assertNewest(releases, 'v1.0.0-beta.4')).not.toThrow()
 })
 
-it('counts a server as released when it runs the commit, or for Beta a newer commit on main', () => {
+it('counts a server as released when it runs the commit, or for Alpha a newer commit on main', () => {
   expect(runsRelease({ live: SHA, sha: SHA, channel: 'stable', liveIsNewer: false })).toBe(true)
-  expect(runsRelease({ live: BETA_SHA, sha: SHA, channel: 'beta', liveIsNewer: true })).toBe(true)
-  expect(runsRelease({ live: BETA_SHA, sha: SHA, channel: 'beta', liveIsNewer: false })).toBe(false)
+  expect(runsRelease({ live: BETA_SHA, sha: SHA, channel: 'alpha', liveIsNewer: true })).toBe(true)
+  expect(runsRelease({ live: BETA_SHA, sha: SHA, channel: 'alpha', liveIsNewer: false })).toBe(false)
   expect(runsRelease({ live: BETA_SHA, sha: SHA, channel: 'stable', liveIsNewer: true })).toBe(false)
-  expect(runsRelease({ live: null, sha: SHA, channel: 'beta', liveIsNewer: false })).toBe(false)
+  expect(runsRelease({ live: null, sha: SHA, channel: 'alpha', liveIsNewer: false })).toBe(false)
 })
 
 it('knows when Railway skips a commit, because nothing the server is built from changed', () => {
@@ -157,6 +189,14 @@ it('selects the in-flight release, all Stable releases, and only Betas newer tha
   expect(releaseToChange(rel('v0.2.0', ''))).toMatchObject({ version: 'v0.2.0', parts: [{ points: [] }] })
 })
 
+it('leaves Alphas out of What is New, except the one being built', () => {
+  const rel = (tag: string) => ({ tag_name: tag, draft: false, published_at: '2026-12-26T10:00:00Z', body: `- **${tag}.** Something new.` })
+  const fetched = [rel('v1.0.0-alpha.20261226.812'), rel('v1.0.0-beta.2'), rel('v1.0.0-beta.1'), rel('v0.2.42')]
+  const versions = (currentRelease: ReturnType<typeof rel>) => selectReleasesForWhatsNew(fetched, { currentRelease }).map((item: { version: string }) => item.version)
+  expect(versions(rel('v1.0.0-beta.3'))).toEqual(['v1.0.0-beta.3', 'v1.0.0-beta.2', 'v1.0.0-beta.1', 'v0.2.42'])
+  expect(versions(rel('v1.0.0-alpha.20261226.813'))).toEqual(['v1.0.0-beta.2', 'v1.0.0-beta.1', 'v1.0.0-alpha.20261226.813', 'v0.2.42'])
+})
+
 it('includes fix and perf commits in deterministic Beta summaries so Beta pop-ups explain what changed', () => {
   const commits = [
     { subject: 'fix(whats-new): show pop-up right after Beta and Stable updates (#498)', authorName: 'ada' },
@@ -168,14 +208,29 @@ it('includes fix and perf commits in deterministic Beta summaries so Beta pop-up
   ])
 })
 
-it('skips redundant tests only when Stable promotes a published Beta release', () => {
-  expect(shouldSkipTests({ channel: 'stable', fromBeta: 'v0.1.0-beta.20261221.9' })).toBe(true)
-  expect(shouldSkipTests({ channel: 'stable', fromBeta: '' })).toBe(false)
-  expect(shouldSkipTests({ channel: 'beta', fromBeta: 'v0.1.0-beta.20261221.9' })).toBe(false)
-  expect(shouldSkipTests({ channel: 'preview' })).toBe(false)
+it('skips tests only for a commit that passed them on the channel before', () => {
+  expect(shouldSkipTests({ fromTag: 'v1.0.0-beta.9' })).toBe(true)
+  expect(shouldSkipTests({ fromTag: '' })).toBe(false)
 })
 
 it('reads the commit a built page is from', () => {
   expect(commitOfPage(`<head><meta name="syntax-build" content="${SHA}" /></head>`)).toBe(SHA)
   expect(commitOfPage('<head><meta name="description" content="Syntax"></head>')).toBeNull()
+})
+
+it('goes back to the release before the newest, past any that was taken back, and never to an old Beta', () => {
+  const releases = published('v0.2.42', 'v0.2.43-beta.20261225.900', 'v1.0.0-alpha.20261227.3', 'v1.0.0-beta.1', 'v1.0.0-beta.2', 'v1.0.0-beta.3')
+  expect(planBack({ releases })).toMatchObject({ tag: 'v1.0.0-beta.2', takenBack: ['v1.0.0-beta.3'] })
+  const once = releases.map(release => (release.tag_name === 'v1.0.0-beta.3' ? { ...release, name: 'Syntax Beta 3 (1.0.0-beta.3) (Taken Back)' } : release))
+  expect(planBack({ releases: once })).toMatchObject({ tag: 'v1.0.0-beta.1', takenBack: ['v1.0.0-beta.2'] })
+  expect(planBack({ releases: published('v0.2.42', 'v0.2.43-beta.20261225.900', 'v1.0.0-beta.1') }).tag).toBe('v0.2.42')
+  expect(planBack({ releases, to: 'v0.2.42' }).takenBack).toEqual(['v1.0.0-beta.1', 'v1.0.0-beta.2', 'v1.0.0-beta.3'])
+  expect(() => planBack({ releases, to: 'v1.0.0-alpha.20261227.3' })).toThrow('not a published release')
+  expect(() => planBack({ releases: published('v0.2.42') })).toThrow('no earlier release')
+})
+
+it('cuts no daily Beta after one was taken back, until one is cut by hand', () => {
+  const releases = [...published('v0.2.42', 'v1.0.0-alpha.20261227.3'), { tag_name: 'v1.0.0-beta.3', name: 'Syntax Beta 3 (1.0.0-beta.3) (Taken Back)', draft: false }]
+  expect(planRelease({ ...base, channel: 'beta', releases, daily: true })).toBeNull()
+  expect(planRelease({ ...base, packageVersion: '1.0.0', channel: 'beta', releases })?.tag).toBe('v1.0.0-beta.4')
 })

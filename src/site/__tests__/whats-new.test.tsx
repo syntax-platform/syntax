@@ -198,6 +198,15 @@ describe('the list of updates', () => {
     expect(oneForEachVersion([release('v0.3.0', 'Notes.')], [update])).toEqual([update])
   })
 
+  it('has an entry for each counted Beta, in the order they were counted', () => {
+    const list = oneForEachVersion([release('v1.0.0-beta.9', 'Ninth.', 'beta'), release('v1.0.0-beta.10', 'Tenth.', 'beta'), release('v0.2.42', 'Stable.')], [])
+    expect(list.map(change => change.version)).toEqual(['v1.0.0-beta.10', 'v1.0.0-beta.9', 'v0.2.42'])
+    expect(changesSince('release-v1.0.0-beta.9', list).map(change => change.version)).toEqual(['v1.0.0-beta.10'])
+    expect(changesSince('release-v0.2.41', list)).toHaveLength(3)
+    // The version itself comes after all of its Betas.
+    expect(oneForEachVersion([release('v1.0.0', 'Out.'), ...list], [])[0]!.version).toBe('v1.0.0')
+  })
+
   it('keeps a version on Stable when its notes, or a whole release, are missing', () => {
     const silent: Change = { ...release('v0.3.1', ''), parts: [{ title: 'Highlights', points: [] }] }
     const list = oneForEachVersion([silent], [written('v0.3.2'), written('v0.3.1'), written('v0.3.0')])

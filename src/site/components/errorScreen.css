@@ -61,7 +61,7 @@
   color: var(--sx-ink-muted);
 }
 
-.sx-error-stable-btn {
+.sx-error-leave {
   border-color: var(--sx-control-border-hover, var(--sx-border));
 }
 

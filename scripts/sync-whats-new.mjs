@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Syncs published Stable and current Beta releases from syntax-platform/syntax
+ * Syncs published Stable and Beta releases from syntax-platform/syntax
  * (plus the in-flight release being built right now) into
  * src/site/whatsNew/generatedReleases.json so the in-app What's New pop-up,
  * What's New page, and website changelog include every release immediately.
@@ -17,7 +17,7 @@ import { compareTags, newest, parseTag } from './release.mjs'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DEFAULT_OUT = path.join(ROOT, 'src/site/whatsNew/generatedReleases.json')
 const REPO = process.env.SYNTAX_RELEASES_REPO || 'syntax-platform/syntax'
-const MAX_UNSHIPPED_BETAS = 8
+const MAX_UNSHIPPED_BETAS = 30
 
 function titleCase(text) {
   return text
@@ -127,12 +127,12 @@ export function releaseToChange(release) {
   if (!parsed) return null
   const points = parseReleaseBody(release.body)
   // A Stable release without notes still says that its version is out, so its written update is not taken for a Beta.
-  if (points.length === 0 && parsed.channel === 'beta') return null
+  if (points.length === 0 && parsed.channel !== 'stable') return null
   const published = String(release.published_at || release.created_at || '').slice(0, 10)
   if (!/^\d{4}-\d{2}-\d{2}$/.test(published)) return null
   return {
     id: `release-${tag}`,
-    ...(parsed.channel === 'beta' ? { channel: 'beta' } : {}),
+    ...(parsed.channel === 'stable' ? {} : { channel: parsed.channel }),
     version: tag,
     date: published,
     parts: [{ title: 'Highlights', points }],
@@ -141,8 +141,8 @@ export function releaseToChange(release) {
 
 /**
  * Combines fetched releases with an optional in-flight release currently being built.
- * Keeps every published Stable release plus the newest unshipped Beta releases
- * (strictly newer than the latest Stable), ordered newest-first.
+ * Keeps every published Stable release plus the newest Beta releases since the latest Stable, ordered newest-first.
+ * An Alpha comes with every merge, so only the one being built is kept: the Beta that takes them says it all once.
  */
 export function selectReleasesForWhatsNew(
   releases,
@@ -170,7 +170,10 @@ export function selectReleasesForWhatsNew(
   for (const rel of sorted) {
     const parsed = parseTag(rel.tag_name)
     if (!parsed) continue
-    if (parsed.channel === 'beta') {
+    if (parsed.channel === 'alpha') {
+      const change = rel === currentRelease ? releaseToChange(rel) : null
+      if (change) chosen.push(change)
+    } else if (parsed.channel === 'beta') {
       if (latestStable && compareTags(rel.tag_name, latestStable) <= 0) continue
       if (keptBetas >= maxBetas) continue
       const change = releaseToChange(rel)

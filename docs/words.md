@@ -47,7 +47,7 @@ The last column is what it does not mean.
 | **Sema** | The semicolon character, [switched off](../src/site/semaSwitch.tsx). | Something to bring back unasked |
 | **course, lesson, page** | The whole thing, one sitting, one step. | Each other |
 | **States** | Dev's list that opens any screen as it can be. [devStates.ts](../src/site/core/dev/devStates.ts) | |
-| **Dev, Beta, Stable** | This computer, the newest merge, what everyone uses. [Releases](./running/releases.md) | |
+| **Dev, Alpha, Beta, Stable** | This computer, the newest merge, what everyone uses until 1.0, what everyone uses from 1.0. [Releases](./running/releases.md) | |
 | **a link** | An address that opens on the owner's phone too. | `localhost` |
 
 Our own word: **the door**, a course's colour opening from your press to fill the screen on the way into a lesson ([lessonDoor.ts](../src/site/shell/lessonDoor.ts)).

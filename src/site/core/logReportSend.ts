@@ -11,8 +11,6 @@ const KEPT = 20
 const DRAFT = 'syntax.report.words.v1'
 /** Words left behind longer than this are about something else. */
 const DRAFT_MS = 60 * MINUTE
-/** Beta's reports go to Beta's own server, which has what Beta has. */
-const BETA_SERVER = 'https://api-beta.syntax1.one'
 
 const ago = (entry: LogEntry) => Date.now() - Date.parse(entry.time)
 
@@ -82,7 +80,7 @@ async function post(server: string, report: Report): Promise<number> {
 
 let again: number | undefined
 async function sendAll(): Promise<void> {
-  const server = getChannel() === 'beta' ? BETA_SERVER : serverUrl()
+  const server = serverUrl()
   for (const report of server ? waitingReports() : []) {
     const status = await post(server!, report)
     if (status === 201) {

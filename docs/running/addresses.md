@@ -3,7 +3,7 @@ title: Addresses
 description: Where the website and the app live.
 ---
 
-One setting decides every address: `ADDRESS` in `address.ts` at the top of the repository. It is `https://syntax1.one/`, which puts the website at `syntax1.one` and the app at `app.syntax1.one`. Beta's app is at `beta.syntax1.one`. The app's sign-in screen links Back to Landing from the same setting (`WEBSITE_URL` in `src/site/core/addresses.ts`).
+One setting decides every address: `ADDRESS` in `address.ts` at the top of the repository. It is `https://syntax1.one/`, which puts the website at `syntax1.one` and the app at `app.syntax1.one`. While Stable is closed the app there is Beta, which is also at `beta.syntax1.one`. Alpha is at `syntax-alpha.pages.dev`. The app's sign-in screen links Back to Landing from the same setting (`WEBSITE_URL` in `src/site/core/addresses.ts`).
 
 A build can be pointed somewhere else without editing the file:
 
