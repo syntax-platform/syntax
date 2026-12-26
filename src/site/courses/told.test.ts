@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { recordCourseProgressOpened, tellLesson, tellPagesLater, tellPagesNow, useCoursesForLesson, useSiteCourses } from './index'
+import { coverPages, recordCourseProgressOpened, tellLesson, tellPagesLater, tellPagesNow, useCoursesForLesson, useSiteCourses } from './index'
 import { installOfficialCourseById } from './installCourse'
 import type { SiteCourseSourceSnapshot } from './types'
 
@@ -54,4 +54,21 @@ it('starts the wait over for the next press', () => {
   act(() => { tellPagesLater(); recordCourseProgressOpened(ID, 'another') })
   act(tellLesson)
   expect(seen.lesson()).toBe(true)
+})
+
+it('leaves the pages under a lesson alone until a quiet moment, or until it is left', () => {
+  vi.useFakeTimers()
+  vi.stubGlobal('requestIdleCallback', (run: () => void) => window.setTimeout(run, 1))
+  const seen = both()
+  const uncover = coverPages()
+  act(() => { installOfficialCourseById(ID) })
+  expect([seen.lesson(), seen.page()]).toEqual([true, false])
+  act(() => void vi.advanceTimersByTime(4000))
+  expect(seen.page()).toBe(true)
+  seen.pageDrawn.mockClear()
+  act(() => recordCourseProgressOpened(ID, 'another'))
+  expect(seen.pageDrawn).not.toHaveBeenCalled()
+  act(uncover)
+  expect(seen.pageDrawn).toHaveBeenCalled()
+  vi.unstubAllGlobals()
 })

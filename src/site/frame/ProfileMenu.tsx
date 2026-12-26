@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { ChevronRight, LogOut, Newspaper, Settings, ShieldCheck } from 'lucide-react'
 import type { SiteAccount } from '../account'
-import { useAdminPower } from '../admin/adminPower'
+import { useAsksPower, useRunsSyntax } from '../admin/adminPower'
 import { hideAtEnd, showAtEnd, useAtEnd } from '../shell/barEnd'
 import { andClose, AssignmentsPlace, BuilderTools, MenuPlace, QuickSettings, type Navigate, type ShellMenuModel } from '../shell/ShellMenu'
 import { routePreloadProps } from './routePreload'
@@ -18,7 +18,7 @@ export function ProfileButton({ account, ariaLabel, picture }: { account: SiteAc
   const open = useAtEnd('profile')
   // Asked for as the pointer comes near, so the panel does not grow a line once it is open.
   const [near, setNear] = useState(false)
-  useAdminPower(account.uid ?? null, open || near)
+  useAsksPower(account.uid ?? null, open || near)
   const toggle = () => (open ? hideAtEnd('profile') : showAtEnd('profile'))
   return (
     <a
@@ -60,8 +60,8 @@ export function ProfileParts({ account, path, asks, picture, stats, onSignOut, h
   hand?: ShellMenuModel
   onNavigate: Navigate
 }) {
-  const power = useAdminPower(account.uid ?? null, asks)
-  const admin = power && !path.startsWith('/admin')
+  const runsSyntax = useRunsSyntax(account.uid ?? null, asks)
+  const admin = runsSyntax && !path.startsWith('/admin')
   const name = account.displayName?.trim() || 'Your Account'
   return (
     <>

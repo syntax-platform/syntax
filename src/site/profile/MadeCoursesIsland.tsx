@@ -47,18 +47,23 @@ export function MadeCoursesIsland({ userId, isOwner, makerName, onNavigate }: Ma
     setLoaded(true)
   }, [userId])
 
+  /** Profile shown again asks again, and what was there stays until the answer comes. */
+  const shownFor = useRef(userId)
   useEffect(() => {
-    setCourses([])
-    setMaker(null)
-    setLoaded(false)
-    setLoadError(null)
+    if (shownFor.current !== userId) {
+      shownFor.current = userId
+      setCourses([])
+      setMaker(null)
+      setLoaded(false)
+      setLoadError(null)
+    }
     void refresh()
     const unsubscribe = subscribeMadeCourses(() => void refresh())
     return () => {
       requestSeq.current += 1
       unsubscribe()
     }
-  }, [refresh])
+  }, [refresh, userId])
 
   const shownName = maker?.name || makerName
   const official = Boolean(maker?.official)

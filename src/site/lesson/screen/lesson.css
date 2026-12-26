@@ -52,7 +52,7 @@
 }
 /* The place of the tallest reply this page can give (fit.ts), free until one stands there. */
 .sx-lesson-stage:not([data-said]) { border-bottom: var(--kept, 0px) solid transparent; }
-.sx-lesson-ruler { position: absolute; inset: 0 0 auto; display: grid; justify-items: center; align-items: start; height: 0; padding: 0 24px; overflow: hidden; visibility: hidden; pointer-events: none; --said: none; }
+.sx-lesson-ruler { position: absolute; inset: 0 0 auto; display: grid; justify-items: center; align-items: start; height: 0; padding: 0 24px; overflow: hidden; visibility: hidden; pointer-events: none; }
 .sx-lesson-ruler > * { grid-area: 1 / 1; }
 .sx-lesson-ruler .sx-lesson-said > p { animation: none; }
 /* Each page has a stage of its own, one over the other (LessonStage). */
@@ -221,7 +221,10 @@
 @media (min-width: 1000px) and (min-height: 501px) {
   .sx-lesson-column:where(:not([data-side='top'])):has(.sx-lesson-group:not(.sx-one) > .sx-lesson-view:not([data-low])) { max-width: var(--lesson-both); }
   :where(.sx-lesson-column:not([data-side='top'])) .sx-lesson-group:not(.sx-one):has(> .sx-lesson-view:not([data-low])) { --wide: var(--beside); display: grid; grid-template: auto minmax(0, 1fr) / var(--sides); column-gap: var(--lesson-aside); }
-  :where(.sx-lesson-column:not([data-side='top'])) .sx-lesson-group:not(.sx-one):has(> .sx-lesson-view:not([data-low])) > * { grid-column: var(--words-at); align-self: start; margin-top: 0; }
+  /* What stands before the picture and what comes after it, each by name: `:has(...) > *` styles all of Syntax again at a press. */
+  :where(.sx-lesson-column:not([data-side='top'])) .sx-lesson-group:not(.sx-one):has(> .sx-lesson-view:not([data-low])) > :where(.sx-question),
+  :where(.sx-lesson-column:not([data-side='top'])) .sx-lesson-group.sx-lesson-group:not(.sx-one)[data-drawing] > *,
+  :where(.sx-lesson-column:not([data-side='top'])) .sx-lesson-group:not(.sx-one) > .sx-lesson-view:not([data-low]) ~ * { grid-column: var(--words-at); align-self: start; margin-top: 0; }
   :where(.sx-lesson-column:not([data-side='top'])) .sx-lesson-group:not(.sx-one) > .sx-lesson-view:not([data-low]) { grid-area: 1 / var(--picture-at) / 3 / auto; align-self: stretch; height: auto; min-height: min(var(--high, var(--lesson-hold)), var(--lesson-view-most), var(--lesson-drawn, 100vh)); }
   .sx-lesson-view:not([data-low]) ~ .sx-part { container-type: inline-size; }
 }
@@ -230,7 +233,9 @@
    the code stands beside the words and the answers. */
 .sx-lesson .sx-lesson-column[data-beside][data-beside] { max-width: var(--lesson-both); }
 .sx-lesson-column[data-beside] .sx-lesson-group:is(.sx-one, :has(> .sx-page-read)) { display: grid; grid-template: auto minmax(0, 1fr) / var(--sides); column-gap: var(--lesson-aside); }
-.sx-lesson-column[data-beside] .sx-lesson-group:is(.sx-one, :has(> .sx-page-read)) > * { grid-column: var(--words-at); align-self: start; margin-top: 0; }
+.sx-lesson-column[data-beside] .sx-lesson-group:has(> .sx-page-read) > :where(.sx-question),
+.sx-lesson-column[data-beside] .sx-lesson-group > .sx-page-read ~ *,
+.sx-lesson-column[data-beside] .sx-lesson-group.sx-one > * { grid-column: var(--words-at); align-self: start; margin-top: 0; }
 .sx-lesson-column[data-beside] .sx-lesson-group > :is(.sx-lesson-view, .sx-page-figure, .sx-page-read) { grid-area: 1 / var(--picture-at) / 3 / auto; max-width: none; }
 /* The side with less stands level with the middle of the other. */
 .sx-lesson-column[data-beside] .sx-lesson-group:has(> :is(.sx-page-figure, .sx-page-read)) { grid-template-rows: minmax(0, 1fr) auto auto minmax(0, 1fr); }

@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react'
 import { logInfo, logWarn } from '../core/log'
 import { recordCourseProgressOpened, tellPagesLater, tellPagesNow, type SiteCourse } from '../courses'
 import { addCourseToLibrary } from '../courses/installCourse'
+import { useLessonAhead } from '../shell/lessonAhead'
 import { lessonToFinishFirst, readCourse } from './courseReading'
 import { OpenCourse } from './OpenCourse'
 import './coursePage.css'
@@ -18,6 +19,7 @@ export function CoursePage({ course, onNavigate, onNotice }: CoursePageProps) {
   useEffect(() => {
     if (reading.standing === 'no-lessons') logWarn('course', 'course.no_lessons', `${course.name} has no lessons yet.`, { courseId: course.id })
   }, [reading.standing, course.id, course.name])
+  useLessonAhead(course.id, reading.next?.lessonId)
   const start = (lessonId: string) => {
     const first = lessonToFinishFirst(course, lessonId)
     if (first) return onNotice?.(`Finish Lesson ${first.number} and this one opens`)

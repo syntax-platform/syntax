@@ -28,6 +28,8 @@ import { readyPlanet } from '../parts/rover/DriveRover'
 import type { PageContext, PageMarks, PageSide, PageTurn, PageWork } from '../../course/pageTypes'
 import { useLookBack } from '../parts/passage/LookBack'
 import { TurnFoot } from '../parts/passage/TurnFoot'
+import { useBehind } from '../../shell/behind'
+import { useLessonAhead } from '../../shell/lessonAhead'
 import { useKeyboardRoom } from '../../ui/useKeyboardRoom'
 import { SiteToaster } from '../../notice/SiteToaster'
 import { playLessonSound } from './sound'
@@ -62,6 +64,7 @@ const VERDICTS: Record<string, string> = { right: 'right', hint: 'wrong', reveal
 export function LessonScreen({
   course, lessonId, lessonName, soundOn = true, onSoundChange, questionSide = 'top', onQuestionSideChange, onNavigate, onClose, onNotice, closePath,
 }: LessonScreenProps) {
+  const behind = useBehind()
   const [showMedal, setShowMedal] = useState(false)
   const askSides = useRef<() => Sides>(() => 'none')
   const lesson = course.lessons.find(item => item.id === lessonId)
@@ -69,13 +72,21 @@ export function LessonScreen({
   const nextLesson = lessonIndex >= 0 ? course.lessons[lessonIndex + 1] ?? null : null
   const coursePath = `/course/${encodeURIComponent(course.id)}`
 
+  /** Time spent counts from when the lesson is seen, however long it stood ready. */
+  const [clock] = useState(() => ({ stopped: behind ? Date.now() : null as number | null, lost: 0 }))
+  useLayoutEffect(() => {
+    if (behind || clock.stopped === null) return
+    clock.lost += Date.now() - clock.stopped
+    clock.stopped = null
+  }, [behind, clock])
+
   const [player] = useState(() => {
     const pages = lesson?.pages?.length ? lesson.pages :
       [motionPage(lessonId + '-explore', Object.hasOwn(DESIGNED_GRAPHS, lessonId) ? lessonId as DesignedGraph : 'cm-1')]
     const progress = deviceProgress(course.id, lessonId, pages, course.lessons.length, onNotice)
     const saved = progress.get(course.id)[lessonId]?.save
-    const engine = new LessonEngine(pages, siteCourseKinds, { drawable: canDrawPage, hasNext: !!nextLesson, saved })
-    return { progress, engine, pages, last: JSON.stringify(saved) }
+    const engine = new LessonEngine(pages, siteCourseKinds, { drawable: canDrawPage, hasNext: !!nextLesson, saved, now: () => (clock.stopped ?? Date.now()) - clock.lost })
+    return { progress, engine, pages, last: () => JSON.stringify(saved) }
   })
   // The course may be brought up to date meanwhile. The lesson goes on with the pages it began with.
   const { engine, pages: begun, progress: store } = player
@@ -125,11 +136,20 @@ export function LessonScreen({
     if (at !== null) setLastHint(at)
   }
 
+  const savedNow = () => JSON.stringify(store.get(course.id)[lessonId]?.save)
   const save = (finished = false) => {
-    const saved = store.set(course.id, lessonId, { save: engine.save(), pageId: latest.current.page?.id, finished })
+    const work = engine.save()
+    const saved = store.set(course.id, lessonId, { save: work, pageId: latest.current.page?.id, finished })
     if (finished) setRetryFinish(!saved)
     if (!saved) return
-    player.last = JSON.stringify(store.get(course.id)[lessonId]?.save)
+    // Read back in a quiet moment, because it goes through every answer in the course. Until then it is what was given.
+    const given = () => JSON.stringify(work)
+    player.last = given
+    whenIdle(() => {
+      if (player.last !== given) return
+      const now = savedNow()
+      player.last = () => now
+    })
   }
 
   const send = (action: LessonAction) => {
@@ -149,6 +169,7 @@ export function LessonScreen({
   }
 
   useEffect(() => {
+    if (behind) return
     for (const message of engine.notices) {
       logWarn('lesson', 'lesson.place_carried', message, { courseId: course.id, lessonId })
     }
@@ -168,15 +189,16 @@ export function LessonScreen({
     }
     // Said once for this lesson. A later render must not repeat the notice.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [course.id, lessonId])
+  }, [course.id, lessonId, behind])
 
   useEffect(() => {
+    if (behind) return
     // Leaving only adds the time spent. Another tab, or clearing this device, may have changed the
     // save since, and that newer work wins.
     const onLeave = () => {
       // A failed finish must leave the last answer available on reload.
       if (latest.current.phase === 'done') return
-      if (JSON.stringify(store.get(course.id)[lessonId]?.save) === player.last) save()
+      if (savedNow() === player.last()) save()
     }
     window.addEventListener('pagehide', onLeave)
     return () => {
@@ -184,7 +206,7 @@ export function LessonScreen({
       onLeave()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [engine])
+  }, [engine, behind])
 
   // The rest of this lesson, and the one after it.
   useEffect(() => whenIdle(() => fetchCode({ open: lesson?.pages, later: nextLesson?.pages })), [lesson, nextLesson])
@@ -208,7 +230,7 @@ export function LessonScreen({
 
   // A planet that was never seen takes a phone seconds, so it is made ready on the page before, until that page itself
   // is drawn ahead and makes its own.
-  const planetNext = begun[begun.findIndex(item => item.id === page?.id) + 1]?.kind === 'drive-rover' && !ready
+  const planetNext = begun[begun.findIndex(item => item.id === page?.id) + 1]?.kind === 'drive-rover' && !ready && !behind
   useEffect(() => {
     if (!planetNext) return
     let stop = () => {}
@@ -220,7 +242,7 @@ export function LessonScreen({
   // lesson itself on Continue: only what was measured and laid out is kept.
   const over = phase === 'right' || (phase === 'reveal' && !reading.partway) || (phase === 'read' && !turn?.next)
   useEffect(() => {
-    if (!over) return
+    if (!over || behind) return
     let left = false
     const make = () => {
       const height = restHeight.current
@@ -236,8 +258,9 @@ export function LessonScreen({
     }
     // The page and where it stands are all that decide what comes after it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pageKey, phase, over])
+  }, [pageKey, phase, over, behind])
 
+  useLessonAhead(course.id, ended && !retryFinish ? nextLesson?.id : null)
   const goNext = () => {
     if (!nextLesson) return onClose()
     recordCourseProgressOpened(course.id, nextLesson.id)
@@ -327,7 +350,7 @@ export function LessonScreen({
       document.querySelector<HTMLElement>('[data-testid="lesson-hint"]')?.focus({ preventScroll: true })
     })
   })
-  usePageEscape(onClose)
+  usePageEscape(behind ? null : onClose)
 
   const onKey = (event: KeyboardEvent) => {
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || document.querySelector(OVER)) return
@@ -352,10 +375,11 @@ export function LessonScreen({
   const onKeyNow = useRef(onKey)
   onKeyNow.current = onKey
   useEffect(() => {
+    if (behind) return
     const listen = (event: KeyboardEvent) => onKeyNow.current(event)
     window.addEventListener('keydown', listen, true)
     return () => window.removeEventListener('keydown', listen, true)
-  }, [])
+  }, [behind])
 
   const startOver = () => {
     setRetryFinish(false)
@@ -460,7 +484,7 @@ export function LessonScreen({
         hint={canHint ? { open: hintOpen, onToggle: () => openHint(hintOpen ? null : lastHint) } : null}
         menu={<LessonMenu soundOn={soundOn} onSoundChange={onSoundChange} questionSide={questionSide} askSides={() => askSides.current()} onQuestionSideChange={onQuestionSideChange} fresh={fresh} onStartOver={startOver} />}
       />
-      <SiteToaster lesson />
+      {behind ? null : <SiteToaster lesson />}
       <div ref={frame} className={ended ? 'sx-lesson-frame sx-course-colors' : 'sx-lesson-frame'} style={ended ? colors : undefined}>
         {(ended || ready?.reading.phase === 'done') && <div className="sx-lesson-ground" hidden={!ended} />}
         {lookBack.here.beside}

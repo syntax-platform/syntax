@@ -47,6 +47,12 @@ it('never has the whole page styled again because something began to move or a w
   expect(list(rules.filter(({ selector }) => WHOLE.test(selector) && !isNamed(selector, /[.#[\w]/)))).toBe('')
 })
 
+it('names what it means after `:has(...)`', () => {
+  // A browser keeps one list for all of `:has()`. With `*` in it, each press that adds something under any element that is
+  // asked styles everything under that element again, and under the shell that is all of Syntax.
+  expect(list(rules.filter(({ selector }) => above(selector).includes(':has(') && !isNamed(selector, /[.#[\w]/)))).toBe('')
+})
+
 it('never asks what the bar or the whole page has inside it', () => {
   // A browser looks at everything under an element that is asked `:has()` each time something under it is pressed.
   expect(list(rules.filter(({ selector }) => /(^html|^body|:root|\.sx-(shell|dock|places)[\w-]*)[^ >~+]*:has\(/.test(selector)))).toBe('')
