@@ -15,14 +15,17 @@ const START_MS = 60_000
 const MOST_SAID = 4 * 1024 * 1024
 const own = (path: string) => fileURLToPath(new URL(`../../${path}`, import.meta.url))
 const MAY_READ = ['dist/', 'java/', 'python-full/', 'package.json']
-/** How each is kept small. `mostAsked`, in KB, is all that it may ever ask Linux for, most of which is never used. */
-const SIZES: Record<Sealed['language'], { flags: string[]; mostBytes: number; mostAsked: number }> = {
-  // The compiler and what it makes live in Node's own memory.
-  java: { flags: ['--max-old-space-size=384'], mostBytes: 0, mostAsked: 1200 * 1024 },
+/** How each is kept small. */
+const SIZES: Record<Sealed['language'], { flags: string[]; mostBytes: number }> = {
+  // The compiler and what it makes live in Node's own memory. A course of real lessons needs less than 96 MB of it, and a
+  // program may have 128 MB beside that, and some to spare.
+  java: { flags: ['--max-old-space-size=256'], mostBytes: 0 },
   // What Python, a program and its files may hold together. With all the libraries Python itself has 113 MB of it. A page
   // allows more. Of the engine's code only the plain form is kept: the better one takes 200 MB more.
-  python: { flags: ['--liftoff-only', '--optimize-for-size', '--max-semi-space-size=1'], mostBytes: 192 * 1024 * 1024, mostAsked: 1200 * 1024 },
+  python: { flags: ['--liftoff-only', '--optimize-for-size', '--max-semi-space-size=1'], mostBytes: 192 * 1024 * 1024 },
 }
+/** In KB, all that it may ever ask Linux for. Most of it is never used: Java asks for 870 MB and holds 300. */
+const MOST_ASKED = 1200 * 1024
 /** Linux ends the process with the highest number when memory runs out. Any process may raise its own, so a shell does,
  *  and then becomes Node: the sealed process itself is given nothing for it. */
 const GOES_FIRST = 'echo 1000 2>/dev/null >/proc/self/oom_score_adj; ulimit -d "$0" 2>/dev/null; exec "$@"'
@@ -33,9 +36,9 @@ export interface Work extends Asked { language: Sealed['language']; files: Seale
 export interface Ended { said: Told[]; gone: null | { how: string; late: boolean; ready: boolean } }
 
 function open({ language, files }: Work) {
-  const { flags, mostBytes, mostAsked } = SIZES[language]
+  const { flags, mostBytes } = SIZES[language]
   const node = [process.execPath, ...flags, '--permission', ...MAY_READ.map(path => `--allow-fs-read=${own(path)}`), built('sealed.js')]
-  const [command, ...given] = process.platform === 'linux' ? ['/bin/sh', '-c', GOES_FIRST, String(mostAsked), ...node] : node
+  const [command, ...given] = process.platform === 'linux' ? ['/bin/sh', '-c', GOES_FIRST, String(MOST_ASKED), ...node] : node
   const child = spawn(command!, given, { env: {}, stdio: ['pipe', 'pipe', 'ignore'] })
   let [rest, size, late, ready, fault] = ['', 0, false, false, '']
   let clock: NodeJS.Timeout | undefined

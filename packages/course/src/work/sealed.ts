@@ -13,7 +13,7 @@ import { JAVA_ENGINE } from '../languages/java/engine.js'
 import { FIRST_JAVA, RUN_CLASS, runJava, type JavaJob, type Made, type Ran } from '../languages/java/program.js'
 import { PYTHON_FULL_ENGINE } from '../languages/python-full/engine.js'
 import type { RawRun } from '../parts/code/run.js'
-import { byAll, limitOf } from './limit.js'
+import { byAll, byThread, limitOf } from './limit.js'
 import { REALM } from './realm.js'
 
 /** What it is, said once: the files its engine asks for by name, and where they are in this package. */
@@ -37,13 +37,15 @@ const RUNNING_MS = 12_000
 
 /** Asks the engine, in text. */
 type Ask = (asked: string) => Promise<string>
-interface Language { engine: string; /** In the realm: of the engine and the way out, what answers a question. */ open: string; run(job: object, limit: number, ask: Ask): Promise<RawRun> }
+interface Language { engine: string; /** In the realm: of the engine and the way out, what answers a question. */ open: string; run(job: object, limit: number, ask: Ask): Promise<RawRun>; /** What a job has worked. */ worked(): number }
 
 let hear: (ran: { start: number; ran: Ran }) => void = () => undefined
 let late = () => false
 const LANGUAGES: Record<Sealed['language'], Language> = {
   java: {
     engine: JAVA_ENGINE,
+    // Node makes the compiler itself quicker in other threads meanwhile. That is not the lesson's work.
+    worked: byThread,
     // The first program takes the longest to make and to start. That is not a course's time.
     open: String.raw`(function (java, outside) {
       var program = null
@@ -72,6 +74,7 @@ const LANGUAGES: Record<Sealed['language'], Language> = {
   },
   python: {
     engine: PYTHON_FULL_ENGINE,
+    worked: byAll,
     open: String.raw`(function (python, outside) {
       return python.then(function (run) {
         return function (asked) { return JSON.stringify(run(JSON.parse(asked), function () {}, function () { return outside.late() === 1 })) }
@@ -99,7 +102,7 @@ const whileStarting = <T>(work: () => T): T => {
 }
 const lines = createInterface({ input: process.stdin })[Symbol.asyncIterator]()
 const { language, files, mostBytes } = JSON.parse((await lines.next()).value as string) as Sealed
-const { engine, open, run } = LANGUAGES[language]
+const { engine, open, run, worked } = LANGUAGES[language]
 const realm = createContext(Object.create(null) as object, { codeGeneration: { strings: false, wasm: true } })
 const at = (name: string) => new URL(`../../${files[name]}`, import.meta.url)
 // Only numbers and text go back, but for what the realm itself made. What comes in is never asked for a method of its own.
@@ -130,9 +133,9 @@ tell({ ready: true })
 for await (const line of { [Symbol.asyncIterator]: () => lines }) {
   const { jobs, limit } = JSON.parse(line) as Asked
   for (const job of jobs) {
-    const before = byAll()
+    const before = worked()
     try {
-      tell({ done: await run(job, limit, ask), spent: byAll() - before })
+      tell({ done: await run(job, limit, ask), spent: worked() - before })
     } catch (error) {
       tell({ failed: String(error instanceof Error ? error.stack : error) })
       process.exit(0)
