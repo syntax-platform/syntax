@@ -160,7 +160,7 @@ export function lookFor(things: readonly Placed[], w: number): Look {
   return { ...look, number, most: number * (look.phone ? 12 : 15) }
 }
 /** Lines and angles with their sizes, and nothing to pull, tap or measure by. */
-const isFigure = (all: readonly Placed[]) => all.filter(({ type }) => type === 'line').length >= 3 && all.some(({ type }) => type === 'angle')
+const isFigure = (all: readonly { type: string; hold?: unknown }[]) => all.filter(({ type }) => type === 'line').length >= 3 && all.some(({ type }) => type === 'angle')
   && all.every(thing => ['line', 'angle', 'words', 'point', 'shape'].includes(thing.type) && !('hold' in thing && thing.hold))
 
 /** The height a scene can use at a width. More would stand empty over and under it. */
