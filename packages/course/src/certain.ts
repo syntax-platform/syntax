@@ -3,6 +3,7 @@
 // Each was run over 2,580 pages that AIs wrote, and stays only while it is nearly never wrong.
 import type { PageDoc } from './doc.js'
 import { saidIn } from './said.js'
+import { askedOn } from './question.js'
 import { falseSum, wrongReply } from './sums.js'
 
 export type CertainCode = 'false-sum' | 'wrong-reply' | 'thinking-aloud' | 'python-error' | 'not-code'
@@ -32,6 +33,30 @@ const X_FOR_TIMES = /(?<![\w.])\d+ x \d+(?![\w.])/
 const PERCENT_TWICE = /(\d+(?:\.\d+)?)\s*\\?%\s*(?:÷|\/|\\div)\s*100\s*=\s*\$?\s*(\d*\.\d+)/
 /** Bold letters in a program: a learner who types them gets an error. */
 const BOLD_IN_CODE = /^\s*\*\*[A-Za-z][^*]*\*\*:?\s*$/m
+/** A line that needs lines pushed in under it, as in `for i in range(3):`. */
+const OPENS_BLOCK = /^( *)(?:for|while|if|elif|else|def|class|with|try|except|finally)\b[^#]*:\s*(?:#.*)?$/
+/** The first such line with nothing pushed in under it, and the line that should be. */
+function emptyBlock(code: string): { opens: string; next: string } | null {
+  const lines = code.split('\n').filter(line => line.trim() && !line.trim().startsWith('#'))
+  for (const [n, line] of lines.entries()) {
+    const opens = OPENS_BLOCK.exec(line), next = lines[n + 1]
+    if (opens && next !== undefined && /^\s*/.exec(next)![0].length <= opens[1]!.length) return { opens: line.trim(), next: next.trim() }
+  }
+  return null
+}
+/** Every program on a page as it stands when it is right: an order put together, and gaps filled in. */
+function pythonOn({ before, kind, input }: PageDoc): { field: string; code: string }[] {
+  const { items, text: gapped, answers, language, code, solution } = input as Record<string, unknown>
+  const labels = kind === 'put-in-order' ? list(items).map(item => text(item.label).trimEnd()) : []
+  const python = language === 'python'
+  return [
+    ...(before ?? []).flatMap(part => ('figure' in part && part.figure.type === 'code' && part.figure.language === 'python' ? [{ field: 'before', code: part.figure.code }] : [])),
+    ...(labels.length && labels.every(label => /^\s*`[^`]+`$/.test(label)) ? [{ field: 'items', code: labels.map(label => label.replaceAll('`', '')).join('\n') }] : []),
+    ...(kind === 'fill-gaps' && python && Array.isArray(answers) ? [{ field: 'text', code: answers.reduce<string>((whole, answer) => whole.replace('___', () => text(answer)), text(gapped)) }] : []),
+    ...(kind === 'read-code' && python ? [{ field: 'code', code: text(code) }] : []),
+    ...(kind === 'write-code' && python ? [{ field: 'solution', code: text(solution) }] : []),
+  ]
+}
 const PYTHON_WORDS = /\b(?:not|and|or|in|is|if|else|for|lambda|await|yield)\b/
 
 const shownOn = (page: PageDoc) => [
@@ -53,6 +78,11 @@ export function certainFaults(page: PageDoc): Certain[] {
   }
   const bold = page.before?.map(part => ('figure' in part && part.figure.type === 'code' ? BOLD_IN_CODE.exec(part.figure.code) : null)).find(Boolean)
   if (bold) found.push({ code: 'not-code', field: 'before', message: `"${bold[0].trim()}" stands in the code, and it is no code.` })
+  // A page may ask which error comes.
+  if (!/error/i.test(`${answerOf(page)} ${text(input.why)} ${text(input.prompt)}`)) for (const { field, code } of pythonOn(page)) {
+    const block = emptyBlock(code)
+    if (block) found.push({ code: 'python-error', field, message: `Python runs none of this, because nothing is pushed in under "${block.opens}". Put four spaces before "${block.next}".` })
+  }
   // On a tile or in a question it is just as much a slip, and nobody there may say it: "20... no wait".
   const slip = found.some(({ code }) => code === 'thinking-aloud') ? null : /[^"]{0,20}(?:\.{3}|…|[,.])\s*no,? wait\b/i.exec(JSON.stringify(input))
   if (slip) found.push({ code: 'thinking-aloud', field: 'prompt', message: `"${slip[0].trim()}" is you working it out, and the learner reads it.` })
@@ -124,15 +154,21 @@ export function onlyPress(prompt: string, answer: string): boolean {
 }
 
 const bare = (said: string) => said.replace(/[*`$\\£€]/g, '').replace(/(\d),(?=\d{3}(?!\d))/g, '$1').replace(/\s+/g, ' ').trim().replace(/\.$/, '').toLowerCase()
-/** An answer that already stands above its question: a choice of three words or more, word for word, or a sum worked out to it. */
+/** An answer that already stands before its question: a choice of three words or more, word for word, or a sum worked out to it. */
 export function toldAbove(page: PageDoc): boolean {
-  const above = bare((page.before ?? []).map(part => ('text' in part ? part.text : '')).join('\n'))
+  const above = (page.before ?? []).map(part => ('text' in part ? part.text : '')).join('\n')
+  const prompt = text((page.input as { prompt?: unknown }).prompt)
   const answer = bare(answerOf(page))
+  if (!answer) return false
+  if (page.kind === 'choose-one' && answer.split(' ').length >= 3) {
+    const told = bare([above, ...askedOn({ input: page.input }).lead].join('\n'))
+    const others = list((page.input as { choices?: unknown }).choices).map(choice => bare(text(choice.label))).filter(label => label && label !== answer)
+    return told.includes(answer) && !others.some(label => told.includes(label))
+  }
+  if (!/^\d+(?:\.\d+)?%?$/.test(answer)) return false
+  const sum = new RegExp(`\\d[\\d.]*\\)?%? ?(?:[-+×÷*/−]|times|div|x|of) ?\\(?\\d[\\d.%]*\\)? ?= ?${answer.replace('.', '\\.')}(?![\\d%]|\\.\\d)`, 'g')
   // "Alex's answer is £105. What is the right one?" is a question about his work.
-  if (!above || !answer || plainly(text((page.input as { prompt?: unknown }).prompt)).includes(plainly(answer))) return false
-  const others = list((page.input as { choices?: unknown }).choices).map(choice => bare(text(choice.label))).filter(label => label && label !== answer)
-  if (page.kind === 'choose-one' && answer.split(' ').length >= 3) return above.includes(answer) && !others.some(label => above.includes(label))
-  return /^\d+(?:\.\d+)?%?$/.test(answer) && new RegExp(`\\d\\)?%? ?(?:[-+×÷*/−]|times|div|x|of) ?\\(?\\d[\\d.%]*\\)? ?= ?${answer.replace('.', '\\.')}(?![\\d%]|\\.\\d)`).test(above)
+  return sum.test(bare(`${above}\n${prompt}`)) && !plainly(bare(prompt).replace(sum, ' ')).includes(plainly(answer))
 }
 
 const NOT_ASKED = new Set(['text', 'read-code', 'plot', 'write-code'])
