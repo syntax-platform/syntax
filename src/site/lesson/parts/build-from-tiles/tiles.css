@@ -30,7 +30,7 @@
 .sx-space[data-over] > .sx-tile-face[data-live] { opacity: .35; }
 
 /* The tray. A tile that is in the line leaves its outline behind, so the tray never reflows. */
-.sx-tiles-tray { box-sizing: border-box; min-height: 64px; padding: 9px 12px; border-radius: 12px; background: var(--step-2); text-align: center; text-wrap: balance; }
+.sx-tiles-tray { box-sizing: border-box; min-height: 64px; outline: none; padding: 9px 12px; border-radius: 12px; background: var(--step-2); text-align: center; text-wrap: balance; }
 .sx-tiles-tray .sx-tile:not([data-away], :disabled) > .sx-tile-face { border-color: var(--ink-3); }
 .sx-tiles-tray > .sx-tile { margin: 5px 4px; vertical-align: middle; }
 .sx-tile[data-away] { cursor: pointer; }

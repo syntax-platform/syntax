@@ -1,0 +1,19 @@
+/* The flat map is there from the first moment. The planet fades in over it once it is ready. */
+.sx-rover-flat { background: url(../../../shell/space/art/star-stars.webp) 50% 30% / auto 118% repeat, url(../../../shell/space/art/star-back.webp) 50% 30% / auto 118% repeat, #03051a; image-rendering: pixelated; }
+.sx-rover-flat[data-sky='rings'] { background: url(../../../shell/space/art/rings-stars.webp) 50% 30% / auto 118% repeat, url(../../../shell/space/art/rings-back.webp) 50% 30% / auto 118% repeat, #12060f; }
+.sx-rover-flat[data-sky='desert'] { background: url(../../../shell/space/art/star-stars.webp) 50% 30% / auto 118% repeat, linear-gradient(rgb(18 2 20 / .4), rgb(18 2 20 / .4)), url(../../../shell/space/art/desert-sky.webp) 50% 0 / auto 118% repeat, #120214; }
+.sx-rover-flat[data-sky='sea'] { background: url(../../../shell/space/art/sea-clouds.webp) 50% 0 / auto 118% repeat, url(../../../shell/space/art/sea-back.webp) 50% 0 / auto 160% repeat, #111a33; }
+.sx-rover-flat svg { display: block; width: 100%; height: 100%; overflow: visible; image-rendering: auto; }
+.sx-rover-flat line { stroke-linecap: round; }
+.sx-rover-flat-shade { opacity: .35; }
+.sx-rover-flat-edge { fill: #fff1e0; stroke: #fff1e0; }
+.sx-rover-flat-road { fill: #3d4560; stroke: #3d4560; }
+.sx-rover-flat-dash { fill: #ffd27a; }
+.sx-rover-flat-bar rect { fill: #fff7ee; }
+.sx-rover-flat-bar rect[data-red] { fill: #ff5547; }
+.sx-rover-flat-goal circle { fill: #3f74ff33; stroke: #3f74ff; stroke-width: .075; }
+.sx-rover-flat-goal[data-reached] circle { fill: #22c46b33; stroke: #22c46b; }
+.sx-rover-flat-star { fill: #ffc928; stroke: #ffc928; stroke-width: .05; stroke-linejoin: round; }
+.sx-rover-flat-fall { fill: #10152a; stroke: #10152a; stroke-width: .05; stroke-linejoin: round; opacity: .4; }
+.sx-rover-flat-goal[data-reached] path { display: none; }
+.sx-rover-flat-under { fill: #0a0d1c; opacity: .4; }

@@ -11,8 +11,8 @@ export const eachOnce = (tiles: readonly Tile[], spaces: Spaces, count: number):
   return spaces.length === count && new Set(placed).size === placed.length && spaces.every((id, at) => id === null || tiles.some(tile => tile.id === id && (tile.only ?? at) === at))
 }
 
-/** `space` is what the page calls one: "gap", "place". */
-export function actOnSpaces(tiles: readonly Tile[], spaces: Spaces, call: ActionCall, space: string): Outcome<Spaces> {
+/** `space` is what the page calls one: "gap", "place". With `again`, a tile may lie in more than one. */
+export function actOnSpaces(tiles: readonly Tile[], spaces: Spaces, call: ActionCall, space: string, again = false): Outcome<Spaces> {
   const next = [...spaces]
   const indexOf = (value: unknown) => {
     const at = Number(value) - 1
@@ -26,7 +26,7 @@ export function actOnSpaces(tiles: readonly Tile[], spaces: Spaces, call: Action
     const tile = tiles.find(one => one.id === id)
     if (tile?.only !== undefined && tile.only !== at) return { ok: false, fix: `That tile is for ${space} ${tile.only + 1}. For ${space} ${at + 1} take one of: ${tiles.filter(one => one.only === at).map(one => one.id).join(', ')}.` }
     if (!tile) return { ok: false, fix: `"tile" is one of: ${tiles.map(tile => tile.id).join(', ')}.` }
-    if (next.includes(id)) return { ok: false, fix: `That tile is in a ${space} already. Use "move".` }
+    if (!again && next.includes(id)) return { ok: false, fix: `That tile is in a ${space} already. Use "move".` }
     next[at] = id
     return { ok: true, value: next }
   }
@@ -46,8 +46,8 @@ export function actOnSpaces(tiles: readonly Tile[], spaces: Spaces, call: Action
   return { ok: false, fix: 'The actions are place, take-out, move and clear.' }
 }
 
-export function offersForSpaces(tiles: readonly Tile[], spaces: Spaces, space: string): ActionOffer[] {
-  const free = tiles.filter(tile => !spaces.includes(tile.id))
+export function offersForSpaces(tiles: readonly Tile[], spaces: Spaces, space: string, again = false): ActionOffer[] {
+  const free = tiles.filter(tile => again || !spaces.includes(tile.id))
   const those = (holds: boolean) => spaces.flatMap((id, i) => ((id !== null) === holds ? [String(i + 1)] : []))
   const place: ActionOffer = { action: 'place', purpose: `Put a tile in an open ${space}.`, args: {
     tile: { purpose: `The tile: ${free.map(tile => (tile.id === tile.says ? tile.id : `${tile.id} is "${tile.says}"${tile.only === undefined ? '' : ` for ${space} ${tile.only + 1}`}`)).join(', ')}.`, oneOf: free.map(tile => tile.id) },

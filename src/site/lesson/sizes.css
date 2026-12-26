@@ -134,6 +134,8 @@
     --lesson-graph: calc(180px + var(--fit) * 36.5px - var(--tight) * 4px);
     /* A graph with written moves and a tray under it. */
     --lesson-plane: calc(150px + var(--fit) * 21px);
+    /* A map with a program under it. */
+    --lesson-map: calc(122px + var(--fit) * 35.5px);
     /* A drawing beside words that are told. */
     --lesson-told: calc(150px + var(--fit) * 26px);
     --lesson-view: max(128px, calc(108px + var(--fit) * 32px));
