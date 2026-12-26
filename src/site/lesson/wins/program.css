@@ -1,0 +1,7 @@
+.sx-win-room, .sx-win-socket, .sx-win-throw, .sx-win-block { position: absolute; will-change: transform, opacity; }
+.sx-win-room { overflow: hidden; }
+.sx-win-light { position: absolute; inset: 0 0 auto; background: linear-gradient(transparent, color-mix(in srgb, var(--sx-accent) 26%, transparent) 50%, transparent); opacity: 0; will-change: transform; }
+/* A line of code as one of our keys: its face rises out of a side in the line's own colour, over a hole where it stood. */
+.sx-win-socket { border-radius: 8px; opacity: 0; }
+.sx-win-slab { box-sizing: border-box; height: 100%; padding: 0 8px; border-radius: 8px; background: var(--sx-tile-face); color: var(--sx-ink); white-space: pre; font-variant-ligatures: none; box-shadow: 0 5px 0 var(--tone), inset 0 0 0 1.5px var(--tone); will-change: transform; }
+.sx-win-block { border-radius: 4px; background: var(--tone); box-shadow: inset 0 -4px 0 rgb(0 0 0 / .26), inset 0 1.5px 0 rgb(255 255 255 / .3); opacity: 0; will-change: transform; }

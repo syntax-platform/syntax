@@ -23,6 +23,8 @@ export { WORKED_EXAMPLES } from './worked-examples.js'
 export { CODE_LANGUAGES, placeNotes, type CodeLanguage, type CodeNote, type PlacedNote } from './core/code.js'
 export { startingCode, writeCodeKind, type WriteCodeAnswer, type WriteCodeInput } from './write-code/declaration.js'
 import { writeCodeKind } from './write-code/declaration.js'
+export { workspaceKind, type WorkspaceAnswer, type WorkspaceInput } from './workspace/declaration.js'
+import { workspaceKind } from './workspace/declaration.js'
 import { runCodeKind } from '../kinds/run-code.js'
 
 import { FN_WORDS, cursorFits, type FnBox, type Item } from './keypad/entry.js'
@@ -110,6 +112,6 @@ export function partKindDeclarations(): KindDeclaration[] {
 export function courseKinds(): KindRegistry {
   const kinds = builtInKinds()
   for (const declaration of partKindDeclarations()) kinds.register(declaration)
-  kinds.register(writeCodeKind).register(runCodeKind)
+  kinds.register(writeCodeKind).register(runCodeKind).register(workspaceKind)
   return kinds
 }

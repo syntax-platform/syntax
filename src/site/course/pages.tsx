@@ -2,6 +2,7 @@ import { useLab } from '../core/labs'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { type PageDoc, type PageContent, type TextInput, type ChooseOneInput, type ChoosePointsInput, type MoveShapeInput, type DriveRoverInput, type LogicGatesInput, type ReadCodeInput, type PassageInput,
   type LessonAction, type LessonReading, type Said, type SaidOne, type PartName, knownTo, litPicture, pictureReply } from '@syntax-platform/course'
+import type { WinName } from '../lesson/wins/win'
 import { Above, Facts, Question, type AboveParts } from '../lesson/parts/core/Question'
 import { Rich } from '../lesson/parts/core/Rich'
 import { AnswerTile, inRow, lineOf, type TileLook } from '../lesson/parts/core/AnswerTile'
@@ -36,6 +37,7 @@ import { SaidParts } from '../lesson/parts/core/SaidParts'
 import { ReadCodePage } from '../lesson/parts/code/ReadCode'
 import { PassagePage } from '../lesson/parts/passage/PassagePage'
 import { WriteCodePage } from '../lesson/parts/code/WriteCode'
+import { WorkspacePage } from '../lesson/parts/code/workspace/Workspace'
 import '../ui/key/key.css'
 import '../lesson/sizes.css'
 import './pages.css'
@@ -174,6 +176,12 @@ interface Drawing {
   wide?: true
   /** It puts what comes before the question in its own place. */
   placesBefore?: true
+  /** What plays when it is answered right (lesson/wins). Left out, only the reply comes. */
+  win?: WinName
+  /** It fills the lesson and scrolls its own parts, and its keys may press the lesson's button. */
+  fills?: true
+  /** The lesson's foot lies over the page instead of under it (lesson/screen/FootBar.tsx). */
+  foot?: 'over'
   /** It says its question with `Question`, which puts the picture between the question and what is handled. */
   asks?: true
 }
@@ -196,12 +204,16 @@ export const DRAWINGS: Record<string, Drawing> = {
   'read-code': { draw: page => <PartTokens><ReadCodePage input={page.input as ReadCodeInput} /></PartTokens>, wide: true },
   'run-code': { draw: (page, context) => <PartTokens><RunCodePage page={page} context={context} /></PartTokens>, wide: true, asks: true },
   'write-code': { draw: (page, context) => <PartTokens><WriteCodePage page={page} context={context} /></PartTokens>, wide: true },
+  workspace: { draw: (page, context) => <PartTokens><WorkspacePage page={page} context={context} /></PartTokens>, wide: true, fills: true, foot: 'over', win: 'program' },
   'take-hold': { draw: (page, context) => <TakeHoldPage page={page} context={context} />, wide: true },
   keypad: { draw: (page, context) => <PartPage page={page} context={context} part={keypadPart} />, asks: true },
   'build-from-tiles': { draw: (page, context) => <PartPage page={page} context={context} part={buildFromTilesPart} />, asks: true },
 }
 
 export const canDrawPage = (kind: string): boolean => Object.hasOwn(DRAWINGS, kind)
+export const footLiesOver = (kind: string | undefined): boolean => !!kind && DRAWINGS[kind]?.foot === 'over'
+export const fillsLesson = (kind: string | undefined): boolean => !!kind && !!DRAWINGS[kind]?.fills
+export const winOf = (kind: string | undefined): WinName => (kind && DRAWINGS[kind]?.win) || 'plain'
 export const isWidePage = (kind: string): boolean => !!DRAWINGS[kind]?.wide
 
 /** What the lesson's own button says while a page of code is worked on, or null where the page brings a button itself. */
@@ -211,7 +223,7 @@ export function useCodeButton(page: PageDoc | undefined): 'Run' | 'Check' | null
   return (page.input as { language?: string }).language === 'html' ? 'Check' : oneButton ? 'Run' : null
 }
 
-export function pageContext(state: LessonReading, send: (action: LessonAction) => void, host: Pick<PageContext, 'cue' | 'beforeCheck' | 'press' | 'onTurn' | 'onOwn' | 'earlier'> = {}): PageContext {
+export function pageContext(state: LessonReading, send: (action: LessonAction) => void, host: Pick<PageContext, 'cue' | 'beforeCheck' | 'press' | 'onTurn' | 'onOwn' | 'onSide' | 'onFoot' | 'onMarks' | 'earlier'> = {}): PageContext {
   return {
     ...host,
     answer: {
@@ -285,7 +297,7 @@ const lowOf = (items: readonly PageContent[]) => {
 }
 
 /** Where the learner's own code is what Check runs, a program above it only stands there. */
-const askedOver = (page: PageDoc, context: PageContext) => (siteCourseKinds.get(page.kind)?.question && page.kind !== 'run-code' && page.kind !== 'write-code' ? context : undefined)
+const askedOver = (page: PageDoc, context: PageContext) => (siteCourseKinds.get(page.kind)?.question && page.kind !== 'run-code' && page.kind !== 'write-code' && !fillsLesson(page.kind) ? context : undefined)
 
 /** What a page puts before its question, for `Question` to place: its words with it, and its picture under it. */
 function aboveOf(page: PageDoc, context: PageContext): AboveParts {

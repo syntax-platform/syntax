@@ -50,6 +50,14 @@
       "types": "./dist/work/apart.d.ts",
       "import": "./dist/work/apart.js"
     },
+    "./languages": {
+      "types": "./dist/languages/index.d.ts",
+      "import": "./dist/languages/index.js"
+    },
+    "./languages/*": {
+      "types": "./dist/languages/*.d.ts",
+      "import": "./dist/languages/*.js"
+    },
     "./work/kinds": {
       "types": "./dist/work/kinds.d.ts",
       "import": "./dist/work/kinds.js"
@@ -66,6 +74,7 @@
       "types": "./dist/plan.d.ts",
       "import": "./dist/plan.js"
     },
+    "./java/*": "./java/*",
     "./python.wasm": "./python/python.wasm",
     "./pictures": {
       "types": "./dist/pictures.d.ts",
@@ -83,6 +92,7 @@
     "dist",
     "python/python.wasm",
     "python/LICENSE-MicroPython",
+    "java",
     "directions",
     "skills",
     "README.md",

@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { eq } from 'drizzle-orm'
 import { asPassage, withPicturesLike, type CourseDoc, type LessonDoc, type Problem } from '@syntax-platform/course'
 import { afterLesson, checkPlan, closedPlan, cluesMended, courseOf, howToMend, howToPlan, keyOf, lessonProblems, levelOf, mendPages, nextLesson, pagesNamed, planGoesOn, planKept, tidyPages, withoutExtras, wordsMet, type Plan, type PlanInput, type PlannedWord } from '@syntax-platform/course/plan'
+import { NOT_CHECKED } from '@syntax-platform/course/work/apart'
 import { applyCourseOps, checkWholeCourse, createCourse, readCourse, requireRole } from './courses.ts'
 import type { Db } from './db/index.ts'
 import { coursePlans } from './db/schema.ts'
@@ -155,6 +156,7 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
     if (!saved.problems?.length) return saved
     // Where a problem is, as the one who wrote the lesson knows it.
     const problems = saved.problems.map(problem => ({ ...problem, at: here(problem.at) }))
+    if (problems.every(problem => (problem as { code?: string }).code === NOT_CHECKED)) return { ...saved, error: 'This lesson could not be checked just now. Try again.', problems, next: 'Nothing was saved. Send the whole lesson again, as it is.' }
     if (readable) await changePlan(db, courseId, now => ({ ...now, drafts: { ...now.drafts, [lessonId]: { pages: lesson.pages as unknown as Record<string, unknown>[], words, refused: pagesNamed(problems) } } }))
     return { ...saved, problems, next: readable ? howToMend(problems) : 'Nothing was saved. Every page needs its "kind" and the fields of that kind. Send the whole lesson again.' }
   }

@@ -17,7 +17,8 @@ function question(input: Fields) {
 }
 
 /** Work on a copy so a refused batch changes neither the course nor the caller's operations. */
-export async function workEdits(course: CourseDoc, calls: OpCall[]) {
+/** `who` is the account that sends them. */
+export async function workEdits(course: CourseDoc, calls: OpCall[], who: string) {
   const pages = new Map<string, { kind: unknown; input: unknown }>()
   for (const lesson of course.lessons) {
     for (const page of lesson.pages) pages.set(lesson.id + '/' + page.id, page)
@@ -34,7 +35,7 @@ export async function workEdits(course: CourseDoc, calls: OpCall[]) {
           object(input) && isDeepStrictEqual(question(input), question(previous.input))) {
         fields.input = previous.input
       } else {
-        const result = await workPageApart(kind, input)
+        const result = await workPageApart(kind, input, who)
         if (!result.ok) return {
           error: `Check ${key}: ${result.fixes.join(' ')}`,
           problems: result.problems.map(p => ({ ...p, at: p.at ? `${key}.input.${p.at}` : `${key}.input` })),

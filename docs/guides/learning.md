@@ -12,7 +12,7 @@ A course is a set of lessons, and a lesson is a short run of pages. Most pages a
 Answer, then press **Check**.
 
 - **Right.** The page says so, and **Continue** takes you on.
-- **Not Yet.** The page tells you what went wrong. When the author foresaw your mistake, it names it: on a clock question, answering 14 is met with why a clock has no 14. Press **Try Again** and have another go.
+- **Not Yet.** The page tells you what went wrong. When the author foresaw your mistake, it names it: on a clock question, answering 14 is met with why a clock has no 14. Press **Try Again** and have another go. Where you write a program there is nothing to press: go on typing.
 
 You can always try again. Nothing is lost by getting a page wrong.
 

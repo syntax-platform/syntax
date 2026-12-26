@@ -18,6 +18,15 @@ export type PageWork = () => Promise<boolean> | null
  *  after another has no place to say. */
 export interface PageTurn { place: string | null; next: (() => void) | null; back: ((quietly: boolean) => void) | null }
 
+/** The tests of a check: passed, not passed, or still to come. */
+export type PageMarks = readonly (boolean | null)[]
+
+export interface PageSide {
+  /** `Loading` and `Starting`: Run was pressed, and what runs it is not ready yet. A press stops the wait. */
+  label: 'Run' | 'Stop' | 'Loading' | 'Starting'
+  press(): void
+}
+
 export interface PageContext {
   answer: PageAnswer
   /** Wrong answers already given on this page, oldest first. */
@@ -34,6 +43,12 @@ export interface PageContext {
   onTurn?(turn: PageTurn | null): void
   /** While the picture still shows the learner's own wrong answer, what that picture says. Null once the right one is drawn. */
   onOwn?(reply: string | null): void
+  /** A second button beside the lesson's own, for what is done as often as the learner likes, such as running a program. */
+  onSide?(side: PageSide | null): void
+  /** Where the lesson's foot lies, on a page that has it over its content (lesson/screen/FootBar.tsx). */
+  onFoot?(place: HTMLElement | null): void
+  /** The tests of the last check, for the bar. `running`: they are on their way, and late enough to say so. */
+  onMarks?(marks: PageMarks | null, running: boolean): void
   /** The lesson's own button. A page that is given it has no button of its own for the same thing. */
   press?(): void
   /** The pages of the lesson before this one, for a page that is not to look like the last of its kind. */

@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { LEVELS, type LessonDoc, type Level, type PageDoc } from '../src/index.js'
 import { applyOps } from '../src/ops.js'
 import { courseKinds } from '../src/parts/index.js'
+import { offeredOf } from '../src/offered.js'
 import { workPage } from '../src/work/index.js'
 import { OWN_QUIZ, OWN_SITE, PROGRAM_PAGE, SUBJECT_KEYS, afterLesson, checkPlan, cluesMended, courseOf, flatPage, howToMend, howToPlan, keyOf, laidOutOps, lessonProblems, levelOf, mendPages, orderFor, planGoesOn, planKept, tidyPages, withoutExtras, wayOf, wordsMet, type Plan, type PlanInput } from '../src/plan.js'
 
-const kinds = courseKinds()
+const kinds = offeredOf(courseKinds())
 const lesson = (name: string, more: Partial<NonNullable<PlanInput['lessons']>[number]> = {}) => ({ name, can: 'print a message', asks: 'Why does the text show without its quotes?', teach: 'println shows text', words: [], trap: 'forgetting the quotes', ...more })
 const input = (...lessons: ReturnType<typeof lesson>[]): PlanInput => ({ subject: 'code', topic: 'Java', learner: 'never wrote code', name: 'Make Java Decide', goal: 'Write small programs that decide and repeat.', lessons })
 const codes = (sent: PlanInput) => { const done = checkPlan(sent); return done.ok ? [] : done.problems.map(problem => problem.code) }

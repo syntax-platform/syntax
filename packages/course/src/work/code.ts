@@ -11,14 +11,14 @@ import { readRun, wholeCode, type CodeRun, type CodeTask, type RawRun } from '..
 import { codeSignature, RUN_LANGUAGES, writeCodeFixes, writtenCode, type WriteCodeInput } from '../parts/write-code/declaration.js'
 import type { CourseDoc, PageDoc } from '../doc.js'
 import { advice, type Problem } from '../problems.js'
-import { runProgram } from './program.js'
+import { RUN_MS, runProgram } from './program.js'
 
 function runRaw(task: CodeTask, code: string): RawRun {
   const source = wholeCode(task, code), { language, tests } = task
   if (language === 'html') return runPage(source, tests)
-  if (language === 'python') return runProgram({ language, source, tests })
+  if (language === 'python') return runProgram({ language, source, tests, workMs: RUN_MS })
   const built = compile(language, source)
-  return built.ok ? runProgram({ language: 'javascript', source: built.js, tests }) : { printed: [], more: false, tests: [], stopped: built.stopped }
+  return built.ok ? runProgram({ language: 'javascript', source: built.js, tests, workMs: RUN_MS }) : { printed: [], more: false, tests: [], stopped: built.stopped }
 }
 
 /** Run a learner's part against a page's tests, as the page itself would. */

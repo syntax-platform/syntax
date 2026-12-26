@@ -45,13 +45,11 @@ html[data-covered] .sx-pile-ground {
   transition: opacity 260ms var(--sx-ease-out), visibility 0s;
 }
 
-/* A very fine grain, so a wide soft colour shows no bands. */
 .sx-pile-ground::after {
   content: '';
   position: absolute;
   inset: 0;
-  opacity: 0.05;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.4 -.2'/%3E%3C/filter%3E%3Crect width='128' height='128' filter='url(%23n)'/%3E%3C/svg%3E");
+  background: var(--sx-grain);
 }
 
 @media (prefers-reduced-transparency: reduce) {
