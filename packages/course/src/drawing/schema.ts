@@ -102,7 +102,7 @@ export type Range = z.infer<typeof Range>
 export const drawingShape = {
   says: z.string().trim().min(1).max(240).describe('The picture in one line, for somebody who hears the page.'),
   values: z.record(Name, z.union([Range, Amount])).default({})
-    .describe('The names that the drawing uses. {"from": 0, "to": 90, "step": 5} is one the learner changes. "180 - a" follows from those above it. A number stays as it is.'),
+    .describe('The names that the drawing uses. {"from": 0, "to": 90, "step": 5} is one the learner changes. "180 - a" follows from the others. A number stays as it is.'),
   draw: z.array(Thing).min(1).max(30).describe('What is drawn. Things with a place share one scale, the same across and up. Rows, cards, bars, a balance, a beam, a sum and a table need no place: they stand one under the other.'),
 }
 export const Drawing = z.strictObject({ type: z.literal('drawing'), ...drawingShape })

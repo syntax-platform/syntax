@@ -2,7 +2,7 @@
 import { evaluate, namesIn, ruleType, type RuleType } from '../kinds/formula.js'
 import { sayNumber } from '../said-number.js'
 import type { Amount, BeamThing, Picture, Place, Thing } from './schema.js'
-import { amountOf, beginDoing, bracesIn, doingsIn, doingsOf, isRange, MOST_DOINGS, MOST_PICKED, partsOf, pickedParts, placeOf, rangesOf, ruleOf, solve, stopsOf, tapsOf, worthOf, type Doing } from './machine.js'
+import { amountOf, beginDoing, bracesIn, doingsIn, doingsOf, isRange, MOST_DOINGS, MOST_PICKED, partsOf, pickedParts, placeOf, rangesOf, ruleOf, solve, stopsOf, tapsOf, valuesOf, worthOf, type Doing } from './machine.js'
 
 export const drawingFixes = {
   'drawing-name': 'Use a name that stands in "values", or add it there.',
@@ -71,7 +71,7 @@ export function drawingFaults(picture: Picture, goal?: string, texts: { path: (s
     }
   }
 
-  for (const [name, value] of Object.entries(picture.values)) {
+  for (const [name, value] of valuesOf(picture)) {
     const path = [...at, 'values', name]
     // A range for what is tapped says nothing new.
     if (isRange(value) && taps.some(tap => tap.name === name)) continue

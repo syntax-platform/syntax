@@ -33,6 +33,25 @@ export function ruleOf(text: string): Formula {
 }
 export const isRange = (value: Range | Amount): value is Range => typeof value === 'object'
 
+const inTurn = new WeakMap<object, [string, Range | Amount][]>()
+/** The values, each after those it follows from. A saved course does not keep the order they were written in. */
+export function valuesOf({ values }: Picture): [string, Range | Amount][] {
+  const known = inTurn.get(values)
+  if (known) return known
+  const seen = new Set<string>()
+  const sorted: [string, Range | Amount][] = []
+  const add = (name: string) => {
+    if (seen.has(name) || !Object.hasOwn(values, name)) return
+    seen.add(name)
+    const value = values[name]!
+    if (typeof value === 'string') try { namesIn(ruleOf(value)).names.forEach(add) } catch { /* The check says what cannot be read. */ }
+    sorted.push([name, value])
+  }
+  Object.keys(values).forEach(add)
+  inTurn.set(values, sorted)
+  return sorted
+}
+
 /** Every part of a drawing, also those inside another. */
 export function* partsOf(draw: readonly Thing[]): Generator<Thing> {
   for (const thing of draw) {
@@ -84,7 +103,7 @@ export function worthOf(picture: Picture, doing: Doing, { checked, solved = fals
     worth[name] = on.length
     for (let i = 0; i < count; i += 1) worth[`${name}_${i + 1}`] = on.includes(i) ? 1 : 0
   }
-  for (const [name, value] of Object.entries(picture.values)) {
+  for (const [name, value] of valuesOf(picture)) {
     if (isRange(value)) worth[name] ??= doing[name] as number ?? value.start ?? value.from
     else worth[name] = amountOf(value, worth, true)
   }

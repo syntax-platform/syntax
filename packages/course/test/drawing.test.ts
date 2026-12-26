@@ -53,6 +53,14 @@ test('a number that only follows is asked for as a formula', () => {
   expect(said({ values: { d: { from: 1, to: 10 }, k: { from: 2, to: 20 } }, draw: [{ type: 'line', from: [0, 0], to: ['d', 0], hold: 'd' }, { type: 'sum', says: '{k}' }] }, 'k = 10')).toContain('"k": "2 * d"')
 })
 
+test('a value may follow from one that stands under it, for a saved course does not keep their order', () => {
+  const ladder = (values: object) => said({ values, draw: [{ type: 'line', from: [0, 0], to: ['out', 0], name: '{d} m' }, { type: 'line', from: [0, 0], to: { angle: 'a', far: 10 }, hold: 'a' }] }, 'd = 5')
+  const a = { from: 15, to: 75, step: 5, start: 30 }
+  expect(ladder({ a, out: '10 * cos(a)', d: 'round(10 * out) / 10' })).toBe('')
+  expect(ladder({ a, d: 'round(10 * out) / 10', out: '10 * cos(a)' })).toBe('')
+  expect(ladder({ a, d: 'out / 10', out: 'd * 10' })).toContain('is not a name')
+})
+
 const board = DrawingFigure.parse({
   type: 'drawing', says: 'A gym, its tickets and its bill.', values: { n: 3, bill: '5 * n + 20' },
   draw: [door, { type: 'row', of: 'ticket', count: 'n' }, { type: 'sum', says: '5x + 20 = {bill}' }, { type: 'bars', bars: [{ name: 'Hill', value: 'bill' }, { name: 'Lake', value: 30 }] }],
