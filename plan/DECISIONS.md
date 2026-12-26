@@ -30,7 +30,8 @@ The long versions, with every reason: `git show e9a837bc:plan/DECISIONS.md`. Pla
 
 ## Speed and motion
 
-- **N41. Smooth before fast.** Animate only `transform` and `opacity`. Nothing loops off screen. No blur behind something that scrolls, no layout reads while scrolling or animating. A change to a page is measured scrolling at a 4x slower processor.
+- **N41. Smooth before fast.** Animate only `transform` and `opacity`. Nothing loops off screen. No blur behind something that scrolls (but for N223), no layout reads while scrolling or animating. A change to a page is measured scrolling at a 4x slower processor.
+- **N223. One acrylic, on small things only** (owner: "visually it'll look mostly the same and that's intentional, but if you look closely there is a lot more polish"). A menu, the phone's row of places, the tools over the Library's list and the bar over code are made of the same few tokens, so they may blur what scrolls under them. Nothing larger may, and scrolling is measured with it.
 - **N45. Speed never removes motion the owner can see** without their yes.
 - **N103. A wait looks like the page that is coming**, shows only after 120 ms, and the page settles in.
 - **N192. What you have is on this device, and the account follows** (owner: "loading the statistics takes seconds, rewrite it"). Screens draw courses, progress and statistics from the device at once and never wait for the network. A device new to an account waits for the first answer; somebody else's copy never shows; signed out there is none. The account stays the truth, and what is not saved yet is never dropped. Rejected: hiding the copy until sign-in, progress and courses had all answered.

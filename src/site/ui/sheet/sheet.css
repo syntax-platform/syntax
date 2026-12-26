@@ -34,8 +34,8 @@ html[data-covered][data-writing] body > #root {
   bottom: -100vh;
   visibility: hidden;
   background-color: var(--sx-acrylic-tint);
-  -webkit-backdrop-filter: var(--sx-acrylic);
-  backdrop-filter: var(--sx-acrylic);
+  -webkit-backdrop-filter: var(--sx-acrylic-soft);
+  backdrop-filter: var(--sx-acrylic-soft);
   transition: opacity 260ms var(--sx-ease-out), visibility 0s 400ms;
 }
 
@@ -50,20 +50,6 @@ html[data-covered] .sx-pile-ground {
   position: absolute;
   inset: 0;
   background: var(--sx-grain);
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  .sx-pile-ground {
-    background-color: var(--sx-acrylic-solid);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-}
-
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .sx-pile-ground {
-    background-color: var(--sx-acrylic-solid);
-  }
 }
 
 /* What it changes shows on the page behind (Edit Profile), so the page stays as it is. */
