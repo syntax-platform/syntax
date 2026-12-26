@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import type { RawRun } from '../src/parts/code/run.js'
 import { engineOf, largeLibraries, rulesOf } from '../src/languages/index.js'
-import { runFullPython } from '../src/work/full.js'
+import { runSealed } from '../src/work/seal.js'
 import { checkWorkspace } from '../src/work/workspace.js'
 import { forCaller, NOT_CHECKED, workPageApart } from '../src/work/apart.js'
 
@@ -78,7 +78,7 @@ describe('full Python', () => {
   // It takes long to start, so both are asked of one.
   let runs: RawRun[]
   beforeAll(() => {
-    runs = runFullPython(['numpy'], [
+    runs = runSealed('python', ['numpy'], [
       { source: LOOP, files: [], tests: [{ run: 'fine()', gives: 1 }, { run: 'go(1)', gives: 1 }], each: true },
       { source: REACH, files: [], tests: [{ types: [] }], each: true },
       { source: GREEDY, files: [], tests: [{ run: 'keep()', gives: 1 }], each: true },

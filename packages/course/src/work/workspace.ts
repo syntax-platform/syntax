@@ -1,7 +1,7 @@
 // Proves a workspace before a learner sees it: the solution passes every test, the code it starts with does not, and
 // the words do not give the answer away.
 import { createHash } from 'node:crypto'
-import { engineOf, largeLibraries, type WorkLanguage } from '../languages/index.js'
+import { engineOf, largeLibraries } from '../languages/index.js'
 import { checkInput, type Checked } from '../parts/core/check-input.js'
 import type { Kind } from '../parts/core/contract.js'
 import type { CodeRun, RawRun } from '../parts/code/run.js'
@@ -9,24 +9,21 @@ import { taskOfWorkspace, workspaceFixes, workspaceSignature, writtenWorkspace, 
 import { jobOf, readWork, solvedFiles, startFiles, type WorkFiles, type WorkTask } from '../parts/workspace/run.js'
 import { readTeach } from '../parts/workspace/teach.js'
 import { advice, type Problem } from '../problems.js'
-import { runFullPython } from './full.js'
-import { runJavaProgram, runProgram } from './program.js'
-
-/** How each language is proved here. */
-const PROOFS: Record<WorkLanguage, (job: ReturnType<typeof jobOf> & { tests: WorkTask['tests'] }, limit: number) => RawRun> = {
-  python: (job, workMs) => runProgram({ language: 'python', ...job, workMs }),
-  java: runJavaProgram,
-}
+import { runProgram } from './program.js'
+import { runSealed } from './seal.js'
 
 interface Attempt { task: WorkTask; files: WorkFiles }
-/** Runs each against its tests, as the page itself would, once it is asked for. The large libraries take long to start,
- *  so with them all are run at the first asking, in one Python. */
+/** Runs each against its tests, as the page itself would, once it is asked for. A large language takes long to start, so
+ *  there all are run at the first asking. */
 function runsOf(input: WorkTask, attempts: readonly Attempt[]): (n: number) => CodeRun {
   const libraries = largeLibraries(input)
   const { proof } = engineOf(input).limits
   const jobs = attempts.map(({ task, files }) => ({ ...jobOf(task, files), tests: task.tests }))
   let all: RawRun[] | undefined
-  const raw = (n: number) => libraries.length ? (all ??= runFullPython(libraries, jobs, proof))[n]! : PROOFS[input.language](jobs[n]!, proof)
+  const raw = (n: number): RawRun => {
+    if (input.language === 'python' && !libraries.length) return runProgram({ language: 'python', ...jobs[n]!, workMs: proof })
+    return (all ??= runSealed(input.language, libraries, jobs, proof))[n]!
+  }
   return n => readWork(attempts[n]!.task, attempts[n]!.files, raw(n))
 }
 export const runWorkspace = (task: WorkTask, files: WorkFiles): CodeRun => runsOf(task, [{ task, files }])(0)

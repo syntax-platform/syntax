@@ -1,13 +1,13 @@
-// Proves that full Python cannot take the server down with it. It starts the released image with the memory the real one
+// Proves that Java and full Python cannot take the server down with them. It starts the released image with the memory the real one
 // has, saves lessons in Java and with every large library at the same moment, and then lessons whose programs ask for more
 // than there is. The server has to answer its health address all through. Needs Linux, Docker and a Postgres:
-//   node scripts/prove-image-memory.mjs <image> <postgres address>
+//   node scripts/prove-image-memory.mjs <image> <postgres address> [a course to save as well]
 import { execFileSync } from 'node:child_process'
 import { createSign, generateKeyPairSync } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { setTimeout as wait } from 'node:timers/promises'
 
-const [image, database] = process.argv.slice(2)
+const [image, database, extra] = process.argv.slice(2)
 const [NAME, PORT, SITE] = ['syntax-memory', 8790, 'http://site.test']
 /** What the whole container may hold at any moment, and how long any answer may take. */
 const [MOST_MB, MOST_SECONDS] = [800, 50]
@@ -71,12 +71,12 @@ const inPython = (body, n) => workspace('python', 'main.py', 'import numpy as np
 const chart = 'table = pd.DataFrame({"n": np.arange(n)})\nplt.plot(table["n"])\nplt.show()\nreturn int(table["n"].sum())'
 const java = title => ({ ...workspace('java', 'Main.java', 'public class Main {\n    static int twice(int n) {\n        return 0;\n    }\n    public static void main(String[] args) {\n    }\n}\n',
   'public class Main {\n    static int twice(int n) {\n        return n * 2;\n    }\n    public static void main(String[] args) {\n    }\n}\n', [{ run: 'twice(4)', gives: 8 }]), title })
-const save = async (who, input, signal) => {
+const send = async (who, course, signal) => {
   const began = Date.now()
-  const course = { id: who, name: who, lessons: [{ id: 'one', name: 'One', pages: [{ id: 'work', kind: 'workspace', input }] }] }
   const answer = await fetch(`http://127.0.0.1:${PORT}/api/courses`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token(who)}` }, body: JSON.stringify({ course }), signal })
   return { who, status: answer.status, seconds: ((Date.now() - began) / 1000).toFixed(1), text: answer.ok ? '' : (await answer.text()).slice(0, 400) }
 }
+const save = (who, input, signal) => send(who, { id: who, name: who, lessons: [{ id: 'one', name: 'One', pages: [{ id: 'work', kind: 'workspace', input }] }] }, signal)
 
 const faults = []
 const expect = (that, words) => { if (!that) faults.push(words) }
@@ -101,21 +101,25 @@ expect(net === 'ERR_ACCESS_DENIED', `Node's permissions do not close the network
 
 // What the server itself holds, without any process it starts.
 const own = () => { const pid = inGroup().find(pid => read(`/proc/${pid}/cmdline`).includes('src/main.ts')); return mb(Number(/RssAnon:\s+(\d+)/.exec(read(`/proc/${pid}/status`))?.[1] ?? 0) * 1024) }
+let firstSeconds
 const highest = async work => {
   let [top, done] = [own(), false]
   const looking = (async () => { while (!done) { top = Math.max(top, own()); await wait(20) } })()
-  saved([await work()])
+  const answer = await work()
+  saved([answer])
+  firstSeconds = answer.seconds
   done = true
   await looking
   return top
 }
 const before = own()
 const inJava = await highest(() => save('first-java', java('Zero')))
+const again = await save('second-java', java('Once More'))
+saved([again])
+lines.push(`Java the first time ${firstSeconds} s, the second time ${again.seconds} s`)
 await wait(10_000)
-const afterJava = own()
-const besidePython = await highest(() => save('first-python', inPython(chart, 4)))
-await wait(10_000)
-lines.push(`The server by itself: ${before} MB at rest, ${inJava} at most in one Java check, ${afterJava} ten seconds after, ${besidePython} at most in a Python check, ${own()} ten seconds after that`)
+lines.push(`The server by itself: ${before} MB at rest, ${inJava} at most in a Java check, ${own()} ten seconds after`)
+expect(!running().length, 'A sealed process was left after its job.')
 saved(await part('One lesson with every library', () => together(save('alone', inPython(chart, 5)))))
 saved(await part('Two together, and one in Java', () => together(save('left', inPython(chart, 6)), save('right', inPython(chart, 7)), save('java', java('One')))))
 saved(await part('Two in Java together', () => together(save('java-left', java('Two')), save('java-right', java('Three')))))
@@ -141,6 +145,7 @@ await part('A caller who hangs up', async () => {
   return []
 })
 saved(await part('One more good lesson after them', () => together(save('after', inPython(chart, 10)))))
+if (extra) saved(await part('A whole course', () => together(send('course', JSON.parse(readFileSync(extra, 'utf8'))))))
 
 over = true
 await Promise.all([watching, asking])

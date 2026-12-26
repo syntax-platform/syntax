@@ -67,7 +67,7 @@ export function workCourse(input: unknown, tell: (at: string) => void = () => un
   const problems: Problem[] = []
   let worked = 0
   const [before, lateHere] = [{ ...spent }, limitOf(COURSE_MS, COURSE_CLOCK_MS, undefined, () => Date.now() - starting.ms)]
-  const late = () => lateHere() || spent.running + spent.making - before.running - before.making > COURSE_MS
+  const late = () => lateHere() || spent.running - before.running > COURSE_MS
   const lessons = Array.isArray(course.lessons) ? course.lessons : []
   lessons.forEach((lesson, li) => {
     const pages = lesson && typeof lesson === 'object' && Array.isArray((lesson as { pages?: unknown }).pages) ? (lesson as { pages: unknown[] }).pages : []

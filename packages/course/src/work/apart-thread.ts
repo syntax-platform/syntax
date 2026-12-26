@@ -1,12 +1,12 @@
 // The far side of apart.ts: works out one page or course after another.
-import { parentPort, receiveMessageOnPort, workerData, type MessagePort } from 'node:worker_threads'
-import { runBy, type Ended, type FullPython } from './full.js'
+import { parentPort, workerData, type MessagePort } from 'node:worker_threads'
 import { shownCodeProblems, workCourse, workPage } from './index.js'
 import { beforeLarge, onSpent } from './program.js'
+import { askBy, asks, type Work } from './seal.js'
 import { knowProved, onProved } from './workspace.js'
 
 export interface Setup { large: boolean; state: Int32Array; port: MessagePort }
-export type Said = { at: string } | { spent: number } | { proved: string } | { python: FullPython } | { large: true } | { done: unknown } | { failed: string }
+export type Said = { at: string } | { spent: number } | { proved: string } | { sealed: Work } | { large: true } | { done: unknown } | { failed: string }
 
 const { large, state, port } = workerData as Setup
 const say = (said: Said) => parentPort!.postMessage(said)
@@ -16,13 +16,8 @@ class Large extends Error {}
 beforeLarge(() => { if (!large) throw new Large() })
 onSpent(spent => say({ spent }))
 onProved(proved => say({ proved }))
-// The server itself starts Python, so that it can end it while this thread stands still.
-runBy(python => {
-  Atomics.store(state, 0, 0)
-  say({ python })
-  Atomics.wait(state, 0, 0)
-  return receiveMessageOnPort(port)!.message as Ended
-})
+// The server itself holds the sealed process, so that it can end it while this thread stands still.
+askBy(asks(state, port, sealed => say({ sealed })))
 
 const DOES = {
   page: workPage,

@@ -1,20 +1,17 @@
 import assert from 'node:assert/strict'
+import processes from 'node:child_process'
 import { syncBuiltinESMExports } from 'node:module'
 import { test } from 'node:test'
-import threads from 'node:worker_threads'
+import { fileURLToPath } from 'node:url'
 import { rulesOf } from '@syntax-platform/course/languages'
 import { keyOf } from '@syntax-platform/course/plan'
 import { setup } from './helpers.ts'
 
 test('when the compiler itself breaks, an AI is asked to try again, and the lesson is not kept', async t => {
-  const { Worker } = threads
-  const swap = (one: typeof Worker) => { threads.Worker = one; syncBuiltinESMExports() }
-  swap(class extends Worker {
-    constructor(file: string | URL, options?: ConstructorParameters<typeof Worker>[1]) {
-      super(String(file).endsWith('apart-thread.js') ? new URL('./broken-java.mjs', import.meta.url) : file, options)
-    }
-  })
-  t.after(() => swap(Worker))
+  const { spawn } = processes
+  const swap = (one: typeof spawn) => { processes.spawn = one; syncBuiltinESMExports() }
+  swap(((_command: string, _given: string[], options: object) => spawn(process.execPath, [fileURLToPath(new URL('./broken-java.mjs', import.meta.url))], options)) as typeof spawn)
+  t.after(() => swap(spawn))
   const said = t.mock.method(console, 'error', () => undefined)
   const { call, connect, close } = await setup()
   const as = (await connect('u1', 'Claude', { channel: 'beta' })).tokens.access_token as string

@@ -6,10 +6,10 @@ import { MessageChannel, Worker, type MessagePort } from 'node:worker_threads'
 import type { CourseDoc } from '../doc.js'
 import type { Problem } from '../problems.js'
 import type { Jobs, Said, Setup } from './apart-thread.js'
-import { startFullPython } from './full.js'
 import type { Worked, WorkedCourse } from './index.js'
 import { watch } from './limit.js'
 import { built } from './program.js'
+import { answers, sealer } from './seal.js'
 
 /** An AI app hangs up on a tool after 60 seconds, unless it was told otherwise. The whole call is answered by then, with
  *  room left for the saving and the way back. */
@@ -46,8 +46,8 @@ class Unanswered extends Error {
   }
 }
 
-/** Two at once, and one of them for each account. Only one of the two may start a large language (Java's compiler or full
- *  Python), and it holds one of them at a time: together they would take more memory than a server has. */
+/** Two at once, and one of them for each account. Only one of the two may have a sealed process (Java or full Python), one
+ *  at a time: together they would take more memory than a server has. */
 interface Seat { large: boolean; worker?: Worker; port?: MessagePort; state: Int32Array; taken: boolean }
 const seats: Seat[] = [false, true].map(large => ({ large, state: new Int32Array(new SharedArrayBuffer(4)), taken: false }))
 /** Who waits, the first to call first. */
@@ -105,7 +105,7 @@ function work(seat: Seat, job: Job) {
   const { does, args, who, resolve, reject } = job
   const worker = seat.worker ??= open(seat)
   let programs = 0
-  let python: ReturnType<typeof startFullPython> | undefined
+  const sealed = sealer()
   clearTimeout(job.starts)
   seat.taken = true
   if (who) busy.add(who)
@@ -116,39 +116,33 @@ function work(seat: Seat, job: Job) {
     worker.off('message', hear).off('error', broke).off('exit', gone)
     then()
   }
-  const rest = (then: () => void) => end(() => {
-    // A server that closes does not wait for a thread without work.
-    worker.unref()
-    seat.taken = false
+  /** The seat is free again once all that the job used is really gone, and its memory with it. */
+  const rest = (then: () => void, ...used: Promise<unknown>[]) => end(() => {
     then()
-    next()
-  })
-  /** The seat is free again once the thread and its Python are really gone, and their memory with them. */
-  const close = (error: Unanswered) => end(() => {
-    worker.on('error', () => undefined)
-    python?.end()
-    void Promise.all([worker.terminate(), python?.ended]).then(() => {
+    void Promise.all([sealed.close(), ...used]).then(() => {
       seat.taken = false
       next()
     })
-    reject(error)
   })
+  const well = (then: () => void) => {
+    // A server that closes does not wait for a thread without work.
+    worker.unref()
+    rest(then)
+  }
+  const close = (error: Unanswered) => {
+    worker.on('error', () => undefined)
+    rest(() => reject(error), worker.terminate())
+  }
   const hear = (said: Said) => {
     if ('at' in said) job.at = said.at
     else if ('spent' in said) programs += said.spent
     else if ('proved' in said) {
       if (proved.size >= MOST_PROVED) proved.clear()
       proved.add(said.proved)
-    } else if ('python' in said) {
-      python = startFullPython(said.python)
-      void python.ended.then(ended => {
-        seat.port?.postMessage(ended)
-        Atomics.store(seat.state, 0, 1)
-        Atomics.notify(seat.state, 0)
-      })
-    } else if ('large' in said) rest(() => wait(Object.assign(job, { large: true })))
-    else if ('failed' in said) rest(() => reject(new Unanswered(job.at, 'broke', said.failed)))
-    else rest(() => resolve(said.done))
+    } else if ('sealed' in said) void sealed.ask(said.sealed).then(ended => answers(seat.state, seat.port, ended))
+    else if ('large' in said) well(() => wait(Object.assign(job, { large: true })))
+    else if ('failed' in said) well(() => reject(new Unanswered(job.at, 'broke', said.failed)))
+    else well(() => resolve(said.done))
   }
   const broke = (error: Error) => close(new Unanswered(job.at, 'broke', error))
   const gone = () => broke(new Error('The thread that works courses out has ended.'))

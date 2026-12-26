@@ -48,7 +48,7 @@ jobs:
           website=$(changed "${shared[@]}" src/ public/ scripts/ website/ address.ts index.html package.json package-lock.json tsconfig.json vite.config.ts vitest.config.ts .env.example)
           course=$(changed "${shared[@]}")
           server=$(changed "${shared[@]}" server/ packages/mcp/ src/site/create/aiWindow/ vite.mcp-app.config.ts scripts/install-server.mjs Dockerfile .dockerignore)
-          image=$(changed Dockerfile packages/course/src/work/ packages/course/src/languages/python-full/ packages/course/python-full/ scripts/prove-image-memory.mjs .github/workflows/ci.yml)
+          image=$(changed Dockerfile packages/course/src/work/ packages/course/src/languages/ packages/course/java/ packages/course/python-full/ scripts/prove-image-memory.mjs .github/workflows/ci.yml)
           printf 'website=%s\ncourse=%s\nserver=%s\nimage=%s\n' "$website" "$course" "$server" "$image" >> "$GITHUB_OUTPUT"
 
   # The website's build and its tests run as two jobs side by side: neither needs the other's output.
