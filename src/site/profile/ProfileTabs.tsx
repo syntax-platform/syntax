@@ -37,12 +37,13 @@ export function useProfileTab(onNavigate: (path: string) => void, admin: boolean
  */
 export function ProfileBar({ tab, admin, onPick, keys }: { tab: ProfileTab; admin: boolean; onPick: (next: ProfileTab) => void; keys: ReactNode }) {
   const edge = useRef<HTMLSpanElement>(null)
-  const stuck = useHeld(edge, 1)
+  const bar = useRef<HTMLDivElement>(null)
+  useHeld(edge, bar, 1)
 
   return (
     <>
       <span ref={edge} className="sx-pt-edge" aria-hidden="true" />
-      <div className="sx-pt-bar" data-stuck={stuck || undefined}>
+      <div ref={bar} className="sx-pt-bar">
         <CapsuleControl
           className="sx-pt-switch"
           choices={switchTabs(admin).map(value => ({ value, label: LABEL[value] }))}
@@ -50,7 +51,7 @@ export function ProfileBar({ tab, admin, onPick, keys }: { tab: ProfileTab; admi
           onChange={next => {
             onPick(next)
             // With the row held under the bar, the new tab starts at its own top. Otherwise nothing moves.
-            if (stuck) edge.current?.scrollIntoView()
+            if (bar.current?.hasAttribute('data-stuck')) edge.current?.scrollIntoView()
           }}
           ariaLabel="Profile"
           testId="profile-tabs"

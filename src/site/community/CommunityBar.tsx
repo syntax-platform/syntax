@@ -1,4 +1,4 @@
-import type { RefObject } from 'react'
+import { useRef, type RefObject } from 'react'
 import { useAccountState } from '../account/accountState'
 import { SearchBox } from '../ui/searchBox'
 import { useHeld } from '../ui/useHeld'
@@ -22,12 +22,13 @@ export function CommunityBar({ screen, query, onQuery, edge }: {
   // Signed in, the site's own bar has the search.
   const signedIn = Boolean(useAccountState().account)
   // Held under the site's bar, a short fade under it lets the page slide away softly.
-  const stuck = useHeld(edge)
+  const bar = useRef<HTMLDivElement>(null)
+  useHeld(edge, bar)
 
   return (
     <>
       <span ref={edge} className="cp-edge" aria-hidden="true" />
-      <div className="cp-bar" data-view={view} data-stuck={stuck || undefined} data-search-above={signedIn || undefined}>
+      <div ref={bar} className="cp-bar" data-view={view} data-search-above={signedIn || undefined}>
         <div className="cp-bar-tabs"><CommunityPlaces className="cp-tabs" view={view} /></div>
         <div className="cp-bar-row">
           <div className="cp-bar-look">
