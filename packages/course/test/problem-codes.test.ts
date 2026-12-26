@@ -13,6 +13,7 @@ import { moveShapeFixes } from '../src/kinds/move-shape.js'
 import { putInOrderFixes } from '../src/kinds/put-in-order.js'
 import { plotFixes } from '../src/kinds/plot.js'
 import { changeAndSeeFixes, changeAndSeeKind } from '../src/kinds/change-and-see.js'
+import { problemFixes, problemKind } from '../src/kinds/problem.js'
 import { solveCluesFixes, solveCluesKind } from '../src/kinds/solve-clues.js'
 import { courseKinds, workedFixes } from '../src/parts/index.js'
 import { keypadFixes, setWorker } from '../src/parts/keypad/declaration.js'
@@ -25,7 +26,7 @@ import { solver } from '../src/work/solve.js'
 
 const tables = [shapeFixes, courseFixes, chooseOneFixes, chooseManyFixes, choosePointsFixes, moveShapeFixes, logicGatesFixes, driveRoverFixes, matchPairsFixes, fillGapsFixes,
   putInOrderFixes, plotFixes, changeAndSeeFixes, solveCluesFixes, workedFixes, keypadFixes, tilesFixes,
-  codeNoteFixes, writeCodeFixes]
+  codeNoteFixes, writeCodeFixes, problemFixes]
 const codes = tables.flatMap(table => Object.keys(table))
 const kinds = courseKinds()
 
@@ -164,6 +165,12 @@ it('returns a code and a fix for each broken example', () => {
     ['open', { clues: metals.clues.slice(1) }],
     ['told', { clues: ['Iron is 3rd', 'Zinc is 2nd', 'Copper is 4th'] }],
   ] as const) check('solve-clues-' + code, one('solve-clues', { ...metals, ...patch }).problems)
+
+  const median = problemKind.example
+  check('problem-plan', one('problem', { ...median, plan: [{ do: 'Find it', slope: 'CM' }] }).problems)
+  check('problem-asks', one('problem', { ...median, points: { A: [1, 1], B: [1, 5] }, plan: [{ do: 'Find it', slope: 'AB' }] }).problems)
+  check('problem-wrong', one('problem', { ...median, plan: [{ do: 'Find it', slope: 'AB', wrong: [{ answer: '1 and 2', say: 'No.' }] }] }).problems)
+  check('problem-graph', one('problem', { ...median, points: { A: [1, 5], B: [-3, 1], C: [3, -1], D: [1, 1], E: [2, 2], F: [3, 3], G: [4, 4] } }).problems)
 
   const code = 'let a = 1\nlet b = a'
   const note = (name: string, patch: object) => check('code-note-' + name, one('read-code', { language: 'javascript', code, notes: [{ say: 'Here.', ...patch }] }).problems)

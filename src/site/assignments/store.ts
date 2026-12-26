@@ -101,14 +101,20 @@ export async function writeQuestion(question: Question): Promise<void> {
   told(question.id)
 }
 
+/** The first pictures were kept as the Blob itself. */
+type Kept = { who: string; bytes: ArrayBuffer; type: string } | { who: string; blob: Blob }
+
+/** Kept as bytes: a private window in Safari refuses a Blob. */
 export async function writePicture(blob: Blob): Promise<string> {
   const id = newId()
-  await use('pictures', 'readwrite', table => table.put({ id, who: whoIsHere(), blob }))
+  const bytes = await blob.arrayBuffer()
+  await use('pictures', 'readwrite', table => table.put({ id, who: whoIsHere(), bytes, type: blob.type }))
   return id
 }
 export async function readPicture(id: string): Promise<Blob | null> {
-  const found = await use('pictures', 'readonly', table => table.get(id) as IDBRequest<{ who: string; blob: Blob } | undefined>)
-  return found && found.who === whoIsHere() ? found.blob : null
+  const found = await use('pictures', 'readonly', table => table.get(id) as IDBRequest<Kept | undefined>)
+  if (!found || found.who !== whoIsHere()) return null
+  return 'blob' in found ? found.blob : new Blob([found.bytes], { type: found.type })
 }
 export async function removePicture(id: string): Promise<void> {
   await use('pictures', 'readwrite', table => table.delete(id) as IDBRequest<undefined>)
