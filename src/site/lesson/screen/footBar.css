@@ -1,6 +1,6 @@
-/* The lesson's foot as a bar over the page (FootBar.tsx). Its glass is solid behind the buttons and thins evenly away from them, never to nothing. */
+/* The lesson's foot as a bar over the page (FootBar.tsx). Its glass is acrylic, thick behind the buttons and thinner away from them. */
 .sx-foot-bar-slot { position: absolute; z-index: 5; container-type: inline-size; pointer-events: none; }
-.sx-foot-bar { position: absolute; inset: auto 0 0; isolation: isolate; box-sizing: border-box; display: flex; align-items: flex-end; padding: 10px 12px 12px; border-radius: 0 0 var(--corner, 0px) var(--corner, 0px); overflow: clip; --glass: var(--sx-tint-2); --shelf: var(--sx-bg); --shelf-ink: var(--sx-ink); --read: 16px; }
+.sx-foot-bar { position: absolute; inset: auto 0 0; isolation: isolate; box-sizing: border-box; display: flex; align-items: flex-end; padding: 10px 12px 12px; border-radius: 0 0 var(--corner, 0px) var(--corner, 0px); overflow: clip; --glass: var(--sx-tint-1); --shelf: var(--sx-bg); --shelf-ink: var(--sx-ink); --read: 16px; }
 .sx-foot-bar-keys { position: relative; flex: none; display: flex; gap: 8px; margin-left: auto; pointer-events: auto; }
 .sx-foot-bar-keys > .sx-key { flex: none; width: 160px; height: 48px; }
 .sx-foot-bar-keys > .sx-key > .sx-key-face { height: 44px; font-size: 17px; }
@@ -8,11 +8,19 @@
 .sx-foot-bar-word { display: inline-block; }
 
 .sx-foot-bar-glass, .sx-foot-bar-tint { position: absolute; z-index: -1; }
-.sx-foot-bar-glass {
-  --far: calc(100% - var(--near)); --near: calc(var(--keys-wide, 284px) + 20px);
-  inset: auto 0 0; height: var(--rest-high, 70px); box-sizing: border-box; border-top: 2px solid var(--sx-tint-3);
-  background: linear-gradient(to left, var(--glass) var(--near), color-mix(in srgb, var(--glass) 94%, transparent) calc(var(--near) + var(--far) * .18), color-mix(in srgb, var(--glass) 74%, transparent) calc(var(--near) + var(--far) * .45), color-mix(in srgb, var(--glass) 57%, transparent) calc(var(--near) + var(--far) * .75), color-mix(in srgb, var(--glass) 50%, transparent)) padding-box;
+/* Acrylic: the code under it turns to soft light in its own colours, more of it the further from the buttons. The glass
+   goes on past the bar and is cut there, because a blur is thin at its own edge. */
+.sx-foot-bar-glass { inset: auto 0 0; height: var(--rest-high, 70px); overflow: clip; --near: calc(var(--keys-wide, 284px) + 20px); --glow: blur(10px) brightness(.66) contrast(3.15) saturate(1.7); }
+:root[data-theme='dark'] .sx-foot-bar-glass { --glow: blur(10px) brightness(2.2) saturate(1.9); }
+.sx-foot-bar-glass::before {
+  content: ''; position: absolute; inset: -40px 0;
+  background: var(--sx-grain), linear-gradient(to left, color-mix(in srgb, var(--glass) 86%, transparent) var(--near), color-mix(in srgb, var(--glass) 10%, transparent));
+  -webkit-backdrop-filter: var(--glow); backdrop-filter: var(--glow);
 }
+.sx-foot-bar-glass::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 1px 0 rgb(17 19 24 / .13), inset 0 2px 0 rgb(255 255 255 / .9), inset 0 16px 14px -14px rgb(255 255 255 / .9); }
+:root[data-theme='dark'] .sx-foot-bar-glass::after { box-shadow: inset 0 1px 0 rgb(0 0 0 / .55), inset 0 2px 0 rgb(255 255 255 / .14), inset 0 16px 14px -14px rgb(255 255 255 / .14); }
+@media (prefers-reduced-transparency: reduce) { .sx-foot-bar-glass::before { background: var(--glass); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .sx-foot-bar-glass::before { background: var(--glass); } }
 .sx-foot-bar-tint { inset: 0; overflow: clip; opacity: 0; }
 .sx-foot-bar-tint > div { box-sizing: border-box; height: 100%; border-top: 2px solid var(--edge, var(--sx-tint-3)); background: var(--shelf); }
 .sx-foot-bar[data-open] > .sx-foot-bar-tint { opacity: 1; }
@@ -43,10 +51,10 @@
 @keyframes sx-foot-bar-mark { from { opacity: 0; transform: scale(.4); } }
 @media (prefers-reduced-motion: reduce) { .sx-foot-bar-marks > [data-mark] { animation: none; } }
 
-/* The buttons take the whole width, so the glass is solid, and what it says stands over them. */
+/* The buttons take the whole width, so the glass is even, and what it says stands over them. */
 @container (max-width: 600px) {
   .sx-foot-bar { flex-direction: column; align-items: stretch; padding: 10px; }
-  .sx-foot-bar-glass { background: var(--glass); }
+  .sx-foot-bar-glass::before { background: var(--sx-grain), color-mix(in srgb, var(--glass) 58%, transparent); }
   .sx-foot-bar { overflow: visible; }
   .sx-foot-bar-say { align-self: stretch; padding: 4px 8px 12px; }
   .sx-foot-bar .sx-lesson-link { position: absolute; top: -4px; right: 8px; }
