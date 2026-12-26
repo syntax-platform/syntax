@@ -49,7 +49,7 @@ You may leave a warning. An AI connected to Syntax may not: its page is refused 
 | `take-hold` | Pulls or taps a drawing until it is as the question asks. The drawing is written as data, and the picture answers the check |
 | `change-and-see` | Changes switches, numbers or choices, sees what follows, and reaches a goal. Can be a real circuit, or a chance to try out |
 | `solve-clues` | Works out from clues where each thing goes |
-| `keypad` | Types a number or an expression |
+| `keypad` | Types a number or an expression, or works out a rounded one with sine, cosine, tangent and π |
 | `build-from-tiles` | Fills the spaces in a line of maths with tiles |
 | `read-code` | Steps through code, with each note opening under the part it explains |
 | `write-code` | Writes real Python, JavaScript or TypeScript, or a web page, and passes tests. A Python program that asks can be played once it is right. |
