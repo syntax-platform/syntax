@@ -10,6 +10,7 @@ import { logInfo, logWarn } from '../core/log'
 import { StateBlock } from '../ui/state'
 import { lessonArrived } from '../shell/lessonArrival'
 import { NotHerePage } from './Placeholders'
+import type { QuestionSide } from '../settings/settingsModel'
 
 export interface CourseNoticeAction {
   label: string
@@ -34,8 +35,8 @@ export interface CourseRemakePageProps {
   /** The lesson's top row can turn sounds off. Settings cannot be reached from inside a lesson. */
   soundOn?: boolean
   onSoundChange?: (next: boolean) => void
-  questionLeft?: boolean
-  onQuestionLeftChange?: (next: boolean) => void
+  questionSide?: QuestionSide
+  onQuestionSideChange?: (next: QuestionSide) => void
 }
 
 export function CourseRemakePage({
@@ -48,8 +49,8 @@ export function CourseRemakePage({
   onNotice,
   soundOn = true,
   onSoundChange,
-  questionLeft,
-  onQuestionLeftChange,
+  questionSide,
+  onQuestionSideChange,
 }: CourseRemakePageProps) {
   const matchedLesson = lessonId
     ? course?.lessons.find(item => item.id === lessonId) ?? null
@@ -214,8 +215,8 @@ export function CourseRemakePage({
         lessonName={lessonName ?? courseName}
         soundOn={soundOn}
         onSoundChange={onSoundChange}
-        questionLeft={questionLeft}
-        onQuestionLeftChange={onQuestionLeftChange}
+        questionSide={questionSide}
+        onQuestionSideChange={onQuestionSideChange}
         onNavigate={onNavigate}
         onClose={handleCloseLesson}
         closePath={libraryCoursePath}

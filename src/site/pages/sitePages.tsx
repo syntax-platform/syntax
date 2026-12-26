@@ -145,10 +145,10 @@ function Course({ route, course, inLibrary, coursesComing, settings, onNavigate,
         logInfo('settings', 'settings.sound_changed', `Sounds turned ${next ? 'on' : 'off'}.`, { soundOn: next, source: 'lesson' })
         onNotice(next ? 'Sounds are on' : 'Sounds are off', () => updateSound(soundOn))
       }}
-      questionLeft={prefs.questionLeft}
-      onQuestionLeftChange={next => {
-        patchPrefs({ questionLeft: next })
-        logInfo('settings', 'settings.question_left_changed', `Question on the Left turned ${next ? 'on' : 'off'}.`, { questionLeft: next, source: 'lesson' })
+      questionSide={prefs.questionSide}
+      onQuestionSideChange={next => {
+        patchPrefs({ questionSide: next })
+        logInfo('settings', 'settings.question_side_changed', `The question now stands ${next === 'top' ? 'on top' : `on the ${next}`}.`, { questionSide: next, source: 'lesson' })
       }}
     />
   )
