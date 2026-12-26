@@ -1,6 +1,6 @@
 // Long answers. One that takes too many lines ends in dots and has a button of its own, which opens it large in the
 // shared Sheet. The button never picks: picking is the tile's, and the one key in the window's.
-import { useLayoutEffect, useState, type ReactNode, type RefObject } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { Maximize2 } from 'lucide-react'
 import { Key } from '../../../ui/key'
 import { Sheet } from '../../../ui/sheet'
@@ -45,6 +45,20 @@ function lay(words: HTMLElement, units: string[]): Laid {
   return { units, line, roomy }
 }
 
+/** Whether an answer has more lines than any that is shown whole (`cuts`). What makes a line taller only makes this look closer. */
+function isLong(words: HTMLElement, most: number): boolean {
+  const { lineHeight, fontSize } = getComputedStyle(words)
+  return words.offsetHeight > (most + 1.5) * (parseFloat(lineHeight) || parseFloat(fontSize) || 0)
+}
+
+interface Look {
+  key: string
+  width: number
+  /** The words each answer is cut to. Left out while every word is marked, for its line to be read. */
+  cut?: (number | null)[]
+  short?: (number | null)[]
+}
+
 export interface LongAnswers {
   /** What is drawn in the tile, the whole answer or as much of it as fits. */
   words(index: number): ReactNode
@@ -70,32 +84,52 @@ export function useLongAnswers(
   const answers = written.map(answer => softened(codeLines(answer), phone && narrow ? 'narrow' : 'wide'))
   const most = answers.some(answer => /`\n/.test(answer)) ? CODE_LINES : phone ? lines.phone : lines.desk
   const key = `${most}\n${answers.join('\n')}`
-  const [laid, setLaid] = useState<{ key: string; width: number; cut: (number | null)[]; short: (number | null)[] } | null>(null)
+  const [look, setLook] = useState<Look | null>(null)
   const [opened, setOpened] = useState<number | null>(null)
   const [last, setLast] = useState(0)
-  const cut = laid?.key === key ? laid.cut : null
+  const laid = look?.key === key ? look : null
+  const cut = laid?.cut
+  /** Answers that all fit, and the width they fit in. */
+  const fine = useRef<{ key: string; width: number } | null>(null)
 
-  // Every answer is drawn whole, measured and cut before anything is painted.
-  useLayoutEffect(() => {
+  // Every answer is drawn whole, as it stands where none is long. Only then are its words marked, measured and cut, all
+  // before anything is painted.
+  const check = () => {
     const root = group.current
-    if (cut || !root) return
+    if (cut || !root || (!laid && fine.current?.key === key)) return
     const tiles = answers.map((answer, i) => ({ units: unitsOf(answer), words: root.querySelector<HTMLElement>(`[data-answer="${i}"]`) }))
     if (tiles.some(tile => !tile.words)) return
+    if (!laid) {
+      if (tiles.some(tile => isLong(tile.words!, most))) setLook({ key, width: root.offsetWidth })
+      else fine.current = { key, width: root.offsetWidth }
+      return
+    }
     const layAll = () => tiles.map(tile => lay(tile.words!, tile.units))
     const whole = layAll()
     // A cut answer gives up some width to its button, so its lines are read again as they will stand.
     root.dataset.measuring = ''
     const beside = layAll()
     delete root.dataset.measuring
-    setLaid({ key, width: root.offsetWidth, cut: cuts(whole, beside, most), short: phone && most === LINES.phone ? cuts(whole, beside, FEWEST) : [] })
-  })
+    setLook({ key, width: root.offsetWidth, cut: cuts(whole, beside, most), short: phone && most === LINES.phone ? cuts(whole, beside, FEWEST) : [] })
+  }
+  const width = useRef<number | undefined>(undefined)
+  width.current = look?.width
+  const checkNow = useRef(check)
+  checkNow.current = check
+  useLayoutEffect(check)
   useLayoutEffect(() => {
     const root = group.current
     if (!root || typeof ResizeObserver === 'undefined') return
-    const watch = new ResizeObserver(() => setLaid(before => (before && before.width !== root.offsetWidth ? null : before)))
+    const again = () => {
+      setLook(null)
+      if (!fine.current) return
+      fine.current = null
+      checkNow.current()
+    }
+    const watch = new ResizeObserver(() => { if ((width.current ?? fine.current?.width ?? root.offsetWidth) !== root.offsetWidth) again() })
     watch.observe(root)
     let here = true
-    if (document.fonts?.status === 'loading') void document.fonts.ready.then(() => { if (here) setLaid(null) })
+    if (document.fonts?.status === 'loading') void document.fonts.ready.then(() => { if (here) again() })
     return () => { here = false; watch.disconnect() }
   }, [group])
 
@@ -108,12 +142,11 @@ export function useLongAnswers(
     words(index) {
       const answer = answers[index]!
       const count = cut?.[index]
-      const short = laid?.short[index]
+      const short = laid?.short?.[index]
       if (count != null) return short != null && short < count
         ? <><span className="sx-answer-short"><Rich text={cutTo(answer, short)} full /></span><span className="sx-answer-usual"><Rich text={cutTo(answer, count)} full /></span></>
         : <Rich text={cutTo(answer, count)} full />
-      // Without a measure yet, each word is marked so its line can be read.
-      if (!cut) return unitsOf(answer).map((unit, i) => <span key={i} data-unit=""><Rich text={unit} full /></span>)
+      if (laid && !cut) return unitsOf(answer).map((unit, i) => <span key={i} data-unit=""><Rich text={unit} full /></span>)
       return <Rich text={answer} full />
     },
     window: answers.length ? (
