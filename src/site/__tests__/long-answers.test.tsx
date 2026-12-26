@@ -22,6 +22,11 @@ beforeEach(() => {
     const [left, bottom] = [(at % 4) * 50, Math.floor(at / 4) * 20 + 20]
     return (at < 0 ? [] : [{ left, right: left + 48, bottom, top: bottom - 20, width: 48, height: 20 }]) as unknown as DOMRectList
   })
+  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
+    return this.dataset.answer === undefined ? 0 : Math.ceil(this.textContent!.split(' ').length / 4) * 20
+  })
+  const style = window.getComputedStyle.bind(window)
+  vi.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) => Object.assign(style(el, pseudo), { lineHeight: '20px' }))
 })
 afterEach(() => { cleanup(); localStorage.clear(); vi.restoreAllMocks() })
 
@@ -48,4 +53,10 @@ it('opens a long side of a pair without choosing or joining it', () => {
   fireEvent.click(screen.getByTestId('open-full-answer'))
   expect(screen.getByTestId('match-left-a').getAttribute('aria-pressed')).toBe('false')
   expect(screen.queryByTestId('full-answer-choose')).toBeNull()
+})
+
+it('measures no word where every answer is short', () => {
+  show({ kind: 'choose-one', input: { prompt: 'Which one?', choices: [{ id: 'long', label: many.slice(0, 80) }, { id: 'short', label: 'A few words' }], answer: 'long' } })
+  expect(screen.getByTestId('page-choice-long').textContent).toContain('word10')
+  expect(vi.mocked(Element.prototype.getClientRects)).not.toHaveBeenCalled()
 })
