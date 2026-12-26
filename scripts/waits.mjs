@@ -21,7 +21,7 @@ const PLACES = [
 const HELD = /\/api\/|(CommunityPage|SettingsPage|ProfilePage|WhatsNewPage|CreateApp|CreateSpace|Workspace|ConnectPage)[^/]*\.(tsx|js)/
 const SPEEDS = { normal: [0, [900]], slow: [800, [700, 2600]], never: [Infinity, [700, 4900]] }
 
-const browser = await chromium.launch({ channel: 'chrome' })
+const browser = await chromium.launch({ channel: 'chrome', args: ['--disable-audio-output'] })
 const shots = []
 async function walk(width, height, speed) {
   const [ms, looks] = SPEEDS[speed]

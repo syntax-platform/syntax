@@ -5,7 +5,7 @@ description: Test Syntax's web UI through the built-in Browser panel against iso
 
 # Test Syntax in a browser
 
-Use the built-in Browser panel (`preview_*` tools) for verification. Follow the recovery steps below before declaring it unavailable. If `preview_*` tools are absent or `preview_open` reports unavailable, explain the blocker and stop verification (or fall back to the repository's own `playwright-core` with Chrome only when explicitly requested). Do not install another automation system. For native phone browser testing, use [test-syntax-phone](../test-syntax-phone/SKILL.md).
+Use the built-in Browser panel (`preview_*` tools) for verification. Follow the recovery steps below before declaring it unavailable. If `preview_*` tools are absent or `preview_open` reports unavailable, explain the blocker and stop verification (or fall back to the repository's own `playwright-core` with Chrome only when explicitly requested). Do not install another automation system. Start any Chrome of your own with `--disable-audio-output`: macOS keeps the speaker open for a test browser that was cut off, and enough of them stall the whole Mac. For native phone browser testing, use [test-syntax-phone](../test-syntax-phone/SKILL.md).
 
 ## Start the app
 
