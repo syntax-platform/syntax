@@ -3,7 +3,7 @@
 // (kinds/plot.ts); this file turns them into places on the plane and hands into numbers.
 import { memo, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 import { flushSync } from 'react-dom'
-import { drawsAnswer, GraphShown, captionAt, curvesAt, everyRatio, ratiosAt, graphInWords, landingOnGraphInWords, landsOnGraph, withAnswer, movesOf, plotInput, pointsMet, dragEnds, settled, shapesAt, startValues, type Follows, type GraphAnswer, type PlotInput, type Said } from '@syntax-platform/course'
+import { drawsAnswer, GraphShown, captionAt, curvesAt, equationAt, everyEquation, everyRatio, ratiosAt, graphInWords, landingOnGraphInWords, landsOnGraph, withAnswer, movesOf, plotInput, pointsMet, dragEnds, settled, shapesAt, startValues, type Follows, type GraphAnswer, type PlotInput, type Said } from '@syntax-platform/course'
 import type { AnswerLook, PageAnswer, PageContext } from '../../../course/pageTypes'
 import { prefersReducedMotion } from '../../../core/theme/reducedMotion'
 import { useDrag } from '../core/drag'
@@ -16,6 +16,7 @@ import { Landed, type Drop } from './Landed'
 import { Picks, type PointPick } from './Picks'
 import { beneath, Numbers, Plane } from './Plane'
 import { Degrees, Maths } from './Maths'
+import { Equation } from './Equation'
 import { aroundOf, blotsAlong, drawShape } from './shapes'
 import { useSprings } from './springs'
 import { useTyped, type Growth } from './typed'
@@ -165,7 +166,7 @@ const answered = (plot: PlotInput, answer: GraphAnswer, said: Said) => ({ lands:
 const isEven = ({ x, y, shapes }: PlotInput) => (!words(x.label) && !words(y.label)) || !!shapes?.length
 
 /** A plane as tall as it is wide stands beside its question where there is room. */
-export const isBeside = (input: PlotInput) => isEven(input) && (!!input.ratios?.length || (input.y.max - input.y.min) / (input.x.max - input.x.min) >= 0.84)
+export const isBeside = (input: PlotInput) => isEven(input) && (!!input.ratios?.length || !!input.equation || (input.y.max - input.y.min) / (input.x.max - input.x.min) >= 0.84)
 
 /** What the learner has put into a line of maths, and the colour of its place there. The side of that length takes it. */
 export type Placed = readonly { says: string; color: 'orange' | 'blue' }[]
@@ -309,6 +310,8 @@ export function Plot({ input, context, large, fills, small, landing, placed, ans
   const curves = follows ? { ...placedCurves, ...typed.curves } : placedCurves
   const nowShapes = follows ? placedShapes.map((shape, i) => { const at = typed.shapes[follows.shapes.indexOf(i)]; return at ? { ...shape, at: at as [number, number][] } : shape }) : placedShapes
   const ratios = useMemo(() => ratiosAt(input, values), [input, values])
+  const equation = useMemo(() => equationAt(input, values), [input, values])
+  const everyLine = useMemo(() => (input.equation ? everyEquation(input) : []), [input])
   const everyOne = useMemo(() => (worked ? everyRatio(input) : []), [input, worked])
   /** Where each thing to hold stands on the plane for these numbers. */
   const standing = (name: string, at: Values) => {
@@ -577,7 +580,7 @@ export function Plot({ input, context, large, fills, small, landing, placed, ans
   /** One line needs no name. Several are told apart under the graph. */
   const named = input.curves.length > 1 ? input.curves.flatMap((curve, i) => (curve.label ? [{ curve, i }] : [])) : []
   /** Over live maths everything of one colour is lit together, with its number. */
-  const tied = (key: string, color?: string) => (worked && color ? color : key)
+  const tied = (key: string, color?: string) => ((worked || input.equation) && color ? color : key)
   const back = (key: string, color?: string) => (near !== null && near !== tied(key, color) ? '' : undefined)
   const hover = (key: string, color?: string) => (several ? { onPointerEnter: () => { if (!held) setNear(tied(key, color)) }, onPointerLeave: () => setNear(null) } : {})
 
@@ -717,6 +720,7 @@ export function Plot({ input, context, large, fills, small, landing, placed, ans
         ) : null}
         {input.caption ? <p className="sx-plot-caption" aria-live="polite">{captionAt(input, values)}</p> : null}
       </div>
+      {equation ? <Equation pieces={equation} every={everyLine} lit={near} onLight={color => { if (!held) setNear(color) }} met={evaluation === 'correct'} /> : null}
       {worked ? <Maths ratios={ratios} every={everyOne} lit={near} onLight={color => { if (!held) setNear(color) }} /> : null}
       {bars.length > 0 ? (
         <div className="sx-plot-sliders sx-part" data-short={longest <= SHORT_NAME ? '' : undefined} style={{ '--name': longest } as CSSProperties}>

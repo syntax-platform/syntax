@@ -193,6 +193,14 @@
 .sx-plot-maths .sx-ratio-result { text-align: left; }
 .sx-plot-maths .sx-ratio-result[data-met] { color: var(--sx-right-line); }
 
+.sx-equation-line { display: flex; align-items: center; white-space: pre; }
+.sx-equation i { font-family: KaTeX_Math, 'Times New Roman', serif; font-style: italic; }
+.sx-equation sup { font-size: 0.7em; line-height: 0; vertical-align: 0.55em; }
+.sx-equation-sign { width: 0.8em; text-align: center; }
+.sx-equation .sx-ratio-part { gap: 4px; }
+.sx-equation .sx-ratio-number { padding-inline: 5px; }
+.sx-equation .sx-ratio-part + .sx-equation-text { margin-left: 2px; }
+
 /* What a length measures, where two of them begin at one corner. */
 .sx-plot-measure { fill: none; stroke: var(--sx-ink-muted); stroke-width: 1; pointer-events: none; }
 

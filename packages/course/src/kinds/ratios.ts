@@ -31,7 +31,7 @@ export interface RatioNow { label?: string; color?: Ratio['color']; over: Number
 export const formulasOf = ({ over, under }: Ratio): [formula: string, at: 'over' | 'under'][] => [[over.value, 'over'], [under.value, 'under']]
 
 const NEAR = 1e-6
-const short = (value: number) => (Number.isFinite(value) ? String(Math.round(value * 100) / 100 || 0).replace('-', '\u2212') : '?')
+export const shortNumber = (value: number) => (Number.isFinite(value) ? String(Math.round(value * 100) / 100 || 0).replace('-', '\u2212') : '?')
 const met = (value: number, equals: number | undefined) => equals !== undefined && Math.abs(value - equals) < NEAR
 
 const NAMED = /^(sin|cos|tan) (\d+(?:\.\d+)?)°$/
@@ -45,10 +45,10 @@ const isExact = (label: string, value: number) => {
 export function ratioNow({ label, color, over, under, equals }: Ratio, work: (formula: string) => number): RatioNow {
   const [top, bottom] = [work(over.value), work(under.value)]
   const value = top / bottom
-  const part = (from: Ratio['over'], amount: number): NumberNow => ({ text: short(amount), ...(from.name ? { name: from.name } : {}), ...(from.color ? { color: from.color } : {}), met: met(amount, from.equals) })
+  const part = (from: Ratio['over'], amount: number): NumberNow => ({ text: shortNumber(amount), ...(from.name ? { name: from.name } : {}), ...(from.color ? { color: from.color } : {}), met: met(amount, from.equals) })
   const named = !label || isExact(label, value) ? '=' : '≈'
   const sign = !Number.isFinite(value) || Math.abs(value * 100 - Math.round(value * 100)) < NEAR * 100 ? '=' : '≈'
-  const now = { over: part(over, top), under: part(under, bottom), result: { text: short(value), met: met(value, equals) } }
+  const now = { over: part(over, top), under: part(under, bottom), result: { text: shortNumber(value), met: met(value, equals) } }
   const said = (one: NumberNow) => [one.name, one.text].filter(Boolean).join(' ')
   return { ...(label ? { label } : {}), ...(color ? { color } : {}), ...now, named, sign, value, words: `${label ? `${label} ${named} ` : ''}${said(now.over)} over ${said(now.under)} ${sign} ${now.result.text}` }
 }
