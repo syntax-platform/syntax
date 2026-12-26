@@ -141,7 +141,7 @@
 .sx-tiles-solid :is(.sx-space[data-holds], .sx-tile:not([data-away])):active:not(:disabled) > .sx-solid > *, .sx-tiles-solid :is(.sx-space[data-holds], .sx-tile:not([data-away])):active:not(:disabled) > .sx-solid::before { transform: translateY(var(--press)); }
 .sx-tiles-solid.sx-tiles-solid :is(.sx-space, .sx-tile):active > .sx-tile-face.sx-solid { transform: none; clip-path: none; }
 /* A page may give a placed piece a colour that means something in its picture. A verdict wins over it. */
-.sx-tiles-solid .sx-solid[data-look='picked'] { --face: var(--held, var(--on)); --edge-side: var(--held-side, var(--on-side)); }
+.sx-tiles-solid .sx-solid[data-look='picked'] { --face: var(--held, var(--on)); --edge-side: var(--held-side, var(--on-side)); --ink: var(--held-ink, #fff); --rim: var(--held-rim, transparent); }
 
 /* Set as words are, so its rows come out even. */
 .sx-tiles-solid .sx-tiles-tray { min-height: 0; margin: calc(var(--near) / -2); padding: 0; border-radius: 0; background: none; font-size: 0; line-height: 0; }
