@@ -2,7 +2,7 @@
    a line of code, so it is lower, and it says for itself whether it is right. */
 .sx-gaps { max-width: var(--lesson-w, 540px); margin: 0 auto; container-type: inline-size; }
 .sx-gaps > .sx-question { margin-bottom: var(--lesson-between); }
-.sx-gaps > :is(.sx-page-view, .sx-page-read) { margin-bottom: var(--lesson-between); }
+.sx-gaps > :is(.sx-page-view, .sx-page-read) { margin-bottom: var(--lesson-after); }
 .sx-gaps:where([data-code]) .sx-tiles { gap: 20px; }
 .sx-gaps .sx-space { vertical-align: middle; }
 .sx-gaps:where([data-code]) .sx-space { margin: 4px 3px; }
@@ -55,7 +55,7 @@
 .sx-gaps[data-code] .sx-space[data-holds]:active:not(:disabled) > .sx-tile-face[data-live] { clip-path: none; }
 .sx-gaps[data-code] .sx-space::before { min-width: 24px; height: 28px; border-style: solid; }
 .sx-gaps[data-code] .sx-space, .sx-gaps[data-code] .sx-space::before { border-radius: 4px; }
-@media (min-width: 640px) { .sx-gaps[data-code] .sx-code-panel { --code-line: 38px; } .sx-gaps[data-code] .sx-code-body { font-size: 18px; } .sx-gaps[data-code] .sx-tile-face { height: 40px; font-size: 18px; padding: 0 12px; } .sx-gaps[data-code] :is(.sx-space .sx-tile-face, .sx-space::before) { height: 32px; } }
+@media (min-width: 640px) { .sx-gaps[data-code] .sx-code-panel { --code-line: 38px; } .sx-gaps[data-code] .sx-code-body { font-size: var(--lesson-code, 18px); } .sx-gaps[data-code] .sx-tile-face { height: 40px; font-size: var(--lesson-code, 18px); padding: 0 12px; } .sx-gaps[data-code] :is(.sx-space .sx-tile-face, .sx-space::before) { height: 32px; } }
 
 /* The tray has gone, and the program closes under its last line. */
 .sx-gaps[data-code] .sx-tiles:is([data-mark='right'], [data-mark='answer']) .sx-code-panel { border-radius: 8px; }

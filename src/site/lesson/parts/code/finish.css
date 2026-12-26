@@ -1,0 +1,101 @@
+/* A program to finish, in the workspace's windows (workspace/workspace.css): on a computer the question and the code are on
+   the left and what it prints on the right, on a phone one under the other with the code at the foot. The lesson's bar lies
+   over the foot of the code. */
+.sx-finish {
+  --u: 20px; --row: 38px; --gutter: 54px; --lit: var(--ink); --line: 28px;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 10px; height: auto;
+}
+.sx-finish-most, .sx-finish .sx-console-keys, .sx-finish .sx-output { font: 500 var(--u)/var(--row) var(--mono); font-variant-ligatures: none; }
+.sx-finish > .sx-foot-bar-slot { right: calc((100% - 34px) * 4 / 9 + 24px); }
+.sx-finish-asked { flex: none; max-height: 40%; padding: 20px 28px 22px; overflow: hidden auto; overscroll-behavior: contain; }
+.sx-finish-asked .sx-page-prompt { margin: 0; font-size: 22px; line-height: 32px; text-wrap: pretty; }
+.sx-finish-code { flex: 1; display: flex; flex-direction: column; }
+/* Room for the bar. It is no part of what the letters are measured by, so they stay as they are when the bar comes up. */
+.sx-lesson-stage .sx-finish-code::after { content: ''; flex: none; height: var(--bar); }
+.sx-finish > .sx-work-window { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+/* As large as its lines and its longest line allow, so a short program is not lost in its window. */
+.sx-lesson-stage .sx-finish-code { container-type: size; }
+.sx-finish-most { flex: 0 1 auto; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; scroll-padding: 18px 0; }
+/* A line that is cut fades, at the top here and at the foot over the answers. Where nothing is cut, only air lies under it. */
+.sx-finish-most::before { content: ''; position: sticky; top: 0; z-index: 1; display: block; height: 14px; background: linear-gradient(var(--sx-bg) 20%, transparent); pointer-events: none; }
+.sx-finish .sx-console-keys::before { content: ''; position: absolute; inset: auto 0 100%; height: 14px; background: linear-gradient(transparent, var(--sx-bg)); pointer-events: none; }
+.sx-lesson-stage .sx-finish-code { --row: clamp(32px, calc((100cqh - 240px) / var(--count, 4)), 54px); --u: calc(var(--row) * .52); }
+.sx-finish .sx-program { padding: 0 0 14px; font-size: clamp(13px, calc((100cqw - var(--gutter) - 24px) / (var(--letters, 1) * .602)), var(--u)); }
+.sx-finish .sx-run-line { padding-right: 14px; }
+.sx-finish .sx-program-number { width: 36px; color: var(--ink-3); font-size: 15px; }
+.sx-finish .sx-program-number[data-look='right'] { color: var(--sx-right-text); }
+.sx-finish .sx-program-number[data-look='again'] { color: var(--sx-again-text); }
+.sx-finish .sx-run-line[data-lit] { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.sx-finish .sx-program-held { right: 20px; color: var(--ink); font-size: .84em; font-weight: 600; }
+
+.sx-finish .sx-hole { height: calc(var(--row) - 6px); border-color: color-mix(in srgb, var(--accent) 60%, var(--sx-bg)); border-radius: 9px; background: color-mix(in srgb, var(--accent) 8%, var(--sx-bg)); }
+.sx-finish .sx-hole[data-open] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--sx-bg)); }
+.sx-finish .sx-hole[data-open]:empty::before { height: 1.1em; background: var(--accent); }
+.sx-finish .sx-hole:disabled { border-color: var(--hair); background: none; }
+.sx-finish .sx-hole[data-look='right'] { border-color: var(--sx-right-face); background: var(--sx-right-tint); }
+.sx-finish .sx-hole[data-look='again'] { border-color: var(--sx-again-fill); background: var(--sx-again-tint); }
+
+/* The answers stand right under the program, and over the bar where the program is longer than its window. */
+.sx-finish .sx-console-keys { position: relative; flex: none; gap: 10px; min-height: 70px; padding: 6px 20px 12px var(--gutter); background: none; }
+.sx-finish .sx-console-key { min-width: 56px; height: 48px; padding: 0 16px; border: 2px solid var(--sx-tile-line); border-radius: 14px; background: var(--sx-bg); box-shadow: 0 3px 0 var(--sx-tile-line); color: var(--ink); font-size: 20px; }
+.sx-finish .sx-console-key[aria-checked='true'] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--sx-bg)); box-shadow: 0 3px 0 var(--accent); }
+.sx-finish .sx-console-key:active:not([aria-disabled='true']) { transform: translateY(3px); box-shadow: none; }
+.sx-finish .sx-console-tool { min-width: 0; width: 48px; padding: 0; }
+.sx-finish .sx-console-tool[aria-disabled='true'] { border-color: transparent; background: none; box-shadow: none; color: var(--ink-3); }
+@media (hover: hover) { .sx-finish .sx-console-key:hover:not([aria-disabled='true'], [aria-checked='true']) { background: var(--step-1); } }
+.sx-finish .sx-console-run { height: 48px; padding: 0 20px; border-radius: 24px; background: var(--step-2); color: var(--ink); font-size: 16px; }
+.sx-finish .sx-run-place { color: var(--ink-2); white-space: nowrap; }
+.sx-finish :is(.sx-hole, .sx-console-key, .sx-console-run, .sx-output-screen button):focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+.sx-finish .sx-output { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 0; border-radius: 20px; background: none; }
+.sx-finish .sx-output-name { flex: none; height: 52px; padding: 0 26px; color: var(--ink-2); font: 600 16px/1 var(--sx-font-sans); letter-spacing: 0; text-transform: none; }
+.sx-finish .sx-output-name::before { display: none; }
+.sx-finish .sx-output-screen { flex: 1; height: auto; min-height: calc(var(--line) * 4); padding: 0 18px 16px; border-radius: 0; background: none; color: var(--ink); font-size: 19px; line-height: var(--line); }
+.sx-finish .sx-output-screen > li { min-height: var(--line); border-radius: 8px; }
+.sx-finish .sx-output-screen > .sx-output-said { color: var(--ink-2); font: 500 17px/var(--line) var(--sx-font-sans); }
+.sx-finish .sx-output-screen > li[data-off] { background: var(--sx-again-tint); color: var(--sx-again-text); }
+.sx-finish .sx-output-screen > li[data-never] { height: calc(var(--line) - 4px); background: var(--sx-again-tint); box-shadow: inset 0 0 0 1.5px var(--sx-again-fill); }
+@media (hover: hover) { .sx-finish .sx-output-screen > li:has(> button:hover) { background: var(--step-1); } }
+
+/* Whole lines only, so that none is cut through its middle where there are more than it holds. */
+@media (min-width: 640px) {
+  .sx-lesson-stage .sx-finish > .sx-work-window { container-type: size; }
+  .sx-lesson-stage .sx-finish .sx-output-screen { --under: 16px; flex: none; min-height: 0; height: calc(round(down, 100cqh - var(--name, 52px) - var(--under), var(--line)) + var(--under)); }
+}
+
+@media (max-width: 639px) {
+  .sx-finish { --u: 16px; --row: 32px; --gutter: 38px; --line: 24px; grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr); gap: 8px; }
+  .sx-finish > .sx-work-left { display: contents; }
+  .sx-finish > .sx-foot-bar-slot { left: 14px; right: 14px; }
+  .sx-finish-asked { max-height: 30svh; padding: 10px 8px 4px; border: 0; }
+  .sx-finish-asked .sx-page-prompt { font-size: 18px; line-height: 26px; }
+  .sx-finish-code { order: 1; }
+  .sx-lesson-stage .sx-finish-code { --row: clamp(30px, calc((100cqh - 236px) / var(--count, 4)), 38px); --u: calc(var(--row) * .5); }
+  .sx-finish .sx-program-number { width: 27px; font-size: 13px; }
+  .sx-finish .sx-console-keys { gap: 8px; min-height: 58px; padding: 2px 12px 10px 14px; }
+  /* A hole is opened by pressing it, so its answers have the row to themselves. */
+  .sx-finish .sx-console-answers ~ .sx-console-tools > :not(:first-child) { display: none; }
+  .sx-finish .sx-console-key { min-width: 50px; height: 44px; padding: 0 12px; font-size: 18px; }
+  .sx-finish .sx-console-tool { min-width: 0; width: 44px; padding: 0; }
+  .sx-finish .sx-console-run { height: 44px; padding: 0 16px; }
+  .sx-finish .sx-output-name { height: 34px; padding: 4px 18px 0; font-size: 15px; }
+  .sx-finish .sx-output-screen { flex: none; height: calc(var(--line) * 4 + 8px); min-height: 0; padding: 0 10px 8px; font-size: 16px; }
+  .sx-finish .sx-output-screen > .sx-output-said { font-size: 16px; }
+}
+@media (max-width: 400px) { .sx-finish .sx-run-place { font-size: 14px; } .sx-finish .sx-console-run { padding: 0 12px; } }
+@media (max-width: 639px) and (max-height: 620px) {
+  .sx-finish-asked { padding-top: 4px; }
+  .sx-finish-asked .sx-page-prompt { font-size: 17px; line-height: 24px; }
+  .sx-finish .sx-output-screen { height: calc(var(--line) * 2 + 8px); }
+}
+/* A phone on its side: the code has the whole height. */
+@media (min-width: 640px) and (max-height: 500px) {
+  .sx-finish { --gutter: 44px; --line: 24px; grid-template-rows: auto minmax(0, 1fr); }
+  .sx-finish > .sx-work-left { display: contents; }
+  .sx-finish-code { grid-area: 1 / 1 / 3 / 2; }
+  .sx-finish-asked { grid-area: 1 / 2; max-height: 50svh; padding: 10px 18px 12px; }
+  .sx-finish-asked .sx-page-prompt { font-size: 17px; line-height: 24px; }
+  .sx-finish .sx-output-name { height: 34px; padding: 4px 18px 0; }
+  .sx-lesson-stage .sx-finish .sx-output-screen { --name: 34px; --under: 6px; padding: 0 10px var(--under); font-size: 16px; line-height: var(--line); }
+  .sx-finish .sx-console-keys { min-height: 56px; padding-block: 2px 8px; }
+}

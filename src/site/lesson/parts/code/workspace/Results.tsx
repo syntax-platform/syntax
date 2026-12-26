@@ -265,12 +265,26 @@ export interface ResultsProps {
   children?: ReactNode
 }
 
+const printedBy = (played: Played | null) => (played ? JSON.stringify([played.raw.printed, played.raw.stopped, played.raw.pictures]) : null)
+/** A program that ran again and did the same leaves the screen as it was, so it comes up once more to say that it ran. */
+function useRanAgain(played: Played | null) {
+  const box = useRef<HTMLDivElement>(null)
+  const before = useRef(played)
+  useEffect(() => {
+    const same = !!played && before.current !== played && printedBy(before.current) === printedBy(played)
+    before.current = played
+    if (same) box.current?.animate?.([{ opacity: 0.15 }, { opacity: 1 }], { duration: 320, easing: 'ease-out' })
+  }, [played])
+  return box
+}
+
 export const Results = memo(function Results({ task, tab, onTab, played, live, checked, checking, failed, stale, allPass, won, inCode, onType, onGo, children }: ResultsProps) {
   const count = task.tests.length
   const passes = allPass ? count : checked?.run.passed
   const shown = useRef<HTMLDivElement>(null)
   const last = useRef<HTMLDivElement>(null)
   const more = useMore(shown, last)
+  const printedBox = useRanAgain(played)
   useEffect(() => { shown.current?.scrollTo?.({ top: 0 }) }, [tab])
   return (
     <section className="sx-work-results sx-work-window" aria-label="Results" data-won={won || undefined} data-more={more || undefined}>
@@ -282,7 +296,7 @@ export const Results = memo(function Results({ task, tab, onTab, played, live, c
         {children}
       </header>
       <div ref={shown} className="sx-work-shown" data-stale={(stale[tab] && !(tab === 'output' && live)) || undefined} tabIndex={0} role="group" aria-label={tab === 'output' ? 'Output' : 'Tests'} data-testid={`work-${tab}`}>
-        {tab === 'output' ? <div role="log"><Printed task={task} played={played} live={live} failed={failed === 'output'} inCode={inCode} onType={onType} onGo={onGo} /></div>
+        {tab === 'output' ? <div ref={printedBox} role="log"><Printed task={task} played={played} live={live} failed={failed === 'output'} inCode={inCode} onType={onType} onGo={onGo} /></div>
           : <Tests task={task} checked={checked} allPass={allPass} waiting={checking} failed={failed === 'tests'} inCode={inCode} onGo={onGo} />}
         <div ref={last} className="sx-work-last" />
       </div>

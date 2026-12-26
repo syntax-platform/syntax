@@ -1,7 +1,8 @@
 // A page is as large as its room lets it be, and the tallest reply it can give has its place kept free from the start, so
 // nothing moves when one comes. What is pressed and dragged is as large as it can be (--fit), and a picture then takes all
-// that is left (--high). The question stands at the same height on every page: what room is left goes under it, round what is
-// handled (--over-group), and a short page is set a step larger (data-roomy).
+// that is left (--high). The question and what is under it are one group. On a computer it stands a little above the middle
+// of the room (--over-group), worked out here and never again while the learner works, and a short page is set a step
+// larger (data-roomy).
 import { useLayoutEffect, useRef, type RefObject } from 'react'
 import type { Stand } from './LessonStage'
 import type { QuestionSide } from '../../settings/settingsModel'
@@ -17,14 +18,13 @@ const LEAST_PICTURE = 240
 /** A page may scroll once its picture would be lower than this, and then the picture is this tall. */
 const SMALLEST = 160
 const UPRIGHT = 320
-/** On a phone a picture under this height is worth a slightly smaller question, where that saves a line. */
-const SMALL_PICTURE = 260
-const ONE_LINE = 20
-/** The share of the free room that stands over what is handled: a little less than under it. */
+/** The share of the free room that stands over the group: a little less than under it. */
 const OVER = 0.42
-/** A picture that is what is pressed stands in the middle. */
-const HALF = 0.5
 const STEPS = 8
+/** How many steps smaller a question may be (--less-asked, sizes.css). */
+const ASKED = 4
+/** Less than half a line: not worth a smaller question. */
+const HARDLY = 12
 /** A phone page that is too full at its least size is drawn together this much further (--tight). */
 const TIGHT = 10
 /** What a reply is given on a page that is too full for any: its title and two lines. The rest of it scrolls. */
@@ -55,12 +55,6 @@ function measureReply(stage: HTMLElement) {
   return { silent: silent.offsetHeight, more: tallest(false), ended: tallest(true), padding: padded(notes[0]!) }
 }
 
-/** Whether something large stands at the side of the question and not under it. */
-function sideBySide(column: HTMLElement, asked: HTMLElement): boolean {
-  const foot = asked.getBoundingClientRect().bottom - 1
-  return [...column.querySelectorAll<HTMLElement>('.sx-question ~ *, .sx-question ~ * > *')].some(one => one.offsetHeight > 20 && one.getBoundingClientRect().top < foot)
-}
-
 /** How tall a reply's words may be while the learner goes on, and once the page is over. */
 interface Said { more: number; ended: number }
 
@@ -76,7 +70,7 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
   const { style } = column
   const phone = matchMedia(PHONE).matches
   stage.style.removeProperty('--kept')
-  for (const name of ['--fit', '--tight', '--taken', '--high', '--over-group', '--code-most']) style.removeProperty(name)
+  for (const name of ['--fit', '--tight', '--taken', '--high', '--over-group', '--code-most', '--too-much', '--less-asked']) style.removeProperty(name)
   const reply = measureReply(stage)
 
   const note = stage.hasAttribute('data-said') ? stage.closest('.sx-lesson-frame')?.querySelector<HTMLElement>('.sx-lesson-shelf > .sx-lesson-note') : null
@@ -95,14 +89,18 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
   /** On a phone a picture gets the place of the reply, which lies over the used keys under it. */
   const used = phone && (seen || column.querySelector('.sx-page-read, .sx-code-edit, .sx-order > .sx-code-room, .sx-clues')) ? column.querySelector<HTMLElement>(USED) : null
   const leftNow = () => Math.min(whole, roomNow() + (used ? coverable(used) : 0)) - column.offsetHeight
+  const asks = (less: number) => style.setProperty('--less-asked', String(less))
   const leftAt = (step: number) => {
     style.setProperty('--fit', String(Math.max(0, step)))
     if (phone) style.setProperty('--tight', String(Math.max(0, -step)))
     return leftNow()
   }
   let step = STEPS
-  let left = leftAt(STEPS)
-  if (left < 0) {
+  let left = 0
+  const search = () => {
+    step = STEPS
+    left = leftAt(STEPS)
+    if (left >= 0) return
     let lo = phone ? -TIGHT : 0
     let hi = STEPS - 1
     step = lo
@@ -115,32 +113,58 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
     }
     left = leftAt(step)
   }
+  asks(0)
+  search()
   // Drawn together and still too tall: what a program prints goes into the bar over it, a phone's page quotes less of its
   // passage and then of its long answers, and what stands has its number and its name on one line.
-  if (left < 0 && lines !== 1 && column.querySelector(phone ? '.sx-console, .sx-passage-quote, .sx-see-stage, .sx-see-one' : '.sx-run > .sx-console')) return fitPage(stage, column, false, lines ? lines - 1 : 3)
-  const asked = column.querySelector<HTMLElement>('.sx-question')
-  // A last word alone on a line of the question costs a picture that is small already a whole line of its height.
-  if (phone && view && asked && step >= 0 && view.offsetHeight + left < SMALL_PICTURE) {
-    const lines = asked.offsetHeight
-    let tight = 0
-    do style.setProperty('--tight', String(++tight))
-    while (tight < TIGHT && lines - asked.offsetHeight < ONE_LINE)
-    if (lines - asked.offsetHeight < ONE_LINE) style.setProperty('--tight', '0')
+  if (left < 0 && lines !== 1 && phone && column.querySelector('.sx-console, .sx-passage-quote, .sx-see-stage, .sx-see-one')) return fitPage(stage, column, false, lines ? lines - 1 : 3)
+  // Room that is only kept for a longer note is no reason to scroll.
+  if (left < 0 && column.querySelector('.sx-code-spare')) {
+    style.setProperty('--too-much', `${-left}px`)
     left = leftNow()
   }
-  if (left > 0 && view) {
-    // As tall as it may be, and then less by what is too much.
+  const asked = column.querySelector<HTMLElement>('.sx-question')
+  // The question is the last to get smaller, so that the tallest reply has its place. What that frees goes back to its work.
+  if (left < 0 && asked) {
+    const fits = (enough: () => boolean) => {
+      for (let less = 0; less <= ASKED; less++) {
+        asks(less)
+        if (enough()) return true
+      }
+      return false
+    }
+    if (fits(() => leftNow() >= 0)) search()
+    else {
+      // Nothing makes room for the tallest reply. A shorter one gets all it can, but not for a few pixels of a short question.
+      const least = column.offsetHeight
+      if (!fits(() => column.offsetHeight <= Math.min(whole, least + HARDLY))) asks(ASKED)
+    }
+  }
+  /** The picture takes what is left: as tall as it may be, and then less by what is too much. */
+  const grow = (picture: HTMLElement) => {
     style.setProperty('--high', `${roomNow()}px`)
     left = leftNow()
     if (left < 0) {
-      style.setProperty('--high', `${Math.floor(view.offsetHeight + left)}px`)
+      style.setProperty('--high', `${Math.floor(picture.offsetHeight + left)}px`)
       left = leftNow()
     }
+    return picture.offsetHeight
   }
-  // A page that may scroll (`data-scrolls`) stands upright at its full size, and its reply is whole.
+  // On a phone the question gets smaller too where its picture would be too low to read, if that gives the picture a line.
+  if (left > 0 && view && grow(view) < SMALLEST && phone && asked) {
+    const now = style.getPropertyValue('--less-asked')
+    const highs = Array.from({ length: ASKED + 1 }, (_, less) => { asks(less); return grow(view) })
+    const most = Math.min(SMALLEST, Math.max(...highs))
+    asks(Math.max(Number(now), highs.findIndex(high => high >= most - HARDLY)))
+    grow(view)
+  }
+  // A page that may scroll (`data-scrolls`) stands upright as large as it can without it, and its reply is whole.
   const scrolls = !phone && window.innerHeight > LOW && column.querySelector('[data-scrolls]') !== null
   if (scrolls && (left < 0 || (view && view.offsetHeight < SMALLEST))) {
-    left = leftAt(STEPS)
+    asks(0)
+    step = STEPS
+    while (step > 0 && (leftAt(step), column.offsetHeight > whole)) step--
+    leftAt(step)
     if (view) style.setProperty('--high', `${UPRIGHT}px`)
     left = leftNow()
   }
@@ -151,8 +175,9 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
     column.setAttribute('data-roomy', '')
     if (leftNow() < 0) column.removeAttribute('data-roomy')
   }
-  const works = beside && column.hasAttribute('data-side') && column.querySelector('.sx-see, .sx-gates-page, .sx-clues')
-  const free = asked && !works && sideBySide(column, asked) ? 0 : Math.min((whole - column.offsetHeight) * (column.querySelector('[data-placed], .sx-clues') ? HALF : OVER), roomNow() - column.offsetHeight)
+  // Of all the room between the bar and the button, less what the stage keeps over it. Where the tallest reply would reach
+  // the group it stands that much higher, so that none has to move it. A thumb's page starts at the top.
+  const free = phone && !stage.classList.contains('sx-lesson-stage-end') ? 0 : Math.min((whole + padded(stage) - column.offsetHeight) * OVER - parseFloat(getComputedStyle(stage).paddingTop), roomNow() - column.offsetHeight)
   if (free > 0) style.setProperty('--over-group', `${Math.floor(free)}px`)
   // Code that is written grows as far as the page has room for, and then scrolls in its box.
   const code = phone ? column.querySelector<HTMLElement>('.sx-code-edit > :first-child') : null
@@ -179,7 +204,7 @@ export type Sides = 'all' | 'beside' | 'narrow' | 'code' | 'already' | 'none'
 /** A picture, or what is a picture itself: a graph, a circuit, a scene. */
 const PICTURE = '.sx-lesson-view:not([data-low=\'lies\']), .sx-gates, .sx-see-stage, .sx-see-one, .sx-circuit, .sx-scene, .sx-clues > .sx-tiles'
 /** The owner reads code at the left, so it never changes its side. */
-const CODE = '.sx-page-read, .sx-page-figure, .sx-run, .sx-console, .sx-gaps[data-code], .sx-order[data-code], [data-kind=\'read-code\'], .sx-prog-page, .sx-work'
+const CODE = '.sx-page-read, .sx-page-figure, .sx-console, .sx-gaps[data-code], .sx-order[data-code], [data-kind=\'read-code\'], .sx-prog-page, .sx-work'
 /** Pages that have their question at the left of the work on every wide screen. */
 const HAVE_IT = '.sx-code-write'
 /** A board of pieces takes the width it is given, and only its pieces must stay as large as they are. */
