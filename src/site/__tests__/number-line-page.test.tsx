@@ -42,33 +42,36 @@ describe('A picture above a question', () => {
   it('keeps the end of the goal in sight of an answer that goes past it', () => {
     const longer = choices.map(choice => choice.id === 'b' ? { ...choice, label: '9 degrees' } : choice)
     open({ ...page, input: { ...page.input, choices: longer } })
-    const end = () => picture().querySelector('.sx-line-end')
+    const ends = () => [...picture().querySelectorAll('.sx-rail-mark')].map(mark => mark.textContent)
+    expect(ends()).toEqual(['−3Dawn', '4Noon'])
     pick('b')
     press()
-    expect(end()).not.toBeNull()
-    press()
-    expect(end()).toBeNull()
+    expect(ends()).toEqual(['−3Dawn', '4Noon'])
   })
 
   it('fills in the name an answer says', () => {
     const cities = [['a', 'Dawn'], ['b', 'Noon'], ['c', 'Dusk']].map(([id, label]) => ({ id, label, hint: 'Further left is colder.' }))
     open({ ...page, before: [{ figure: { ...line, marks: [...line.marks, { at: 6, name: 'Dusk' }], hop: undefined } }], input: { prompt: 'Which was colder?', choices: cities, answer: 'a', why: 'It is further left.' } })
-    const lit = () => [...picture().querySelectorAll<HTMLElement>('.is-name[data-look]')].map(name => [name.textContent, name.dataset.look])
+    const lit = () => [...picture().querySelectorAll<HTMLElement>('.sx-rail-mark[data-look]')].map(name => [name.textContent, name.dataset.look])
     pick('b')
     expect(lit()).toEqual([])
     press()
-    expect(lit()).toEqual([['Noon 4', 'again']])
+    expect(lit()).toEqual([['4Noon', 'again']])
     press()
     pick('a')
     press()
-    expect(lit()).toEqual([['Dawn −3', 'right']])
+    expect(lit()).toEqual([['−3Dawn', 'right']])
   })
-  it('sets several answers on the line, and says which are wrong', () => {
-    open({ ...page, kind: 'choose-many', before: [{ figure: { ...line, hop: undefined } }], input: { prompt: 'When was it below zero?', choices: [{ id: 'a', label: 'Dawn' }, { id: 'b', label: 'Noon', hint: 'Noon is above.' }, { id: 'c', label: '6', hint: 'Six is above.' }], answers: ['a'], why: 'Only dawn is left of zero.' } } as unknown as typeof page)
-    for (const id of ['a', 'b']) fireEvent.click(screen.getByTestId(`many-${id}`))
+  it('is itself the answers where each has its place, and says which are wrong', () => {
+    open({ ...page, kind: 'choose-many', before: [{ figure: { ...line, hop: undefined } }], input: { prompt: 'When was it below zero?', choices: [{ id: 'c', label: '6', hint: 'Six is above.' }, { id: 'a', label: 'Dawn' }, { id: 'b', label: 'Noon', hint: 'Noon is above.' }], answers: ['a'], why: 'Only dawn is left of zero.' } } as unknown as typeof page)
+    const block = (id: string) => screen.getByTestId(`many-${id}`)
+    expect(picture().contains(block('a'))).toBe(true)
+    // The keys go along the line, whatever order the answers were written in.
+    expect(screen.getAllByRole('checkbox').map(one => one.textContent)).toEqual(['Dawn', 'Noon', '6'])
+    for (const id of ['a', 'b']) fireEvent.click(block(id))
     press()
-    expect([...picture().querySelectorAll<HTMLElement>('.is-name')].map(flag => [flag.textContent, flag.dataset.look])).toEqual([['Dawn −3', 'picked'], ['Noon 4', 'again']])
-    expect(heard()).toBe('Marked on the line: Dawn at −3, Noon at 4.')
+    expect(['a', 'b', 'c'].map(id => block(id).dataset.look)).toEqual(['picked', 'again', undefined])
+    expect(block('b').getAttribute('aria-label')).toMatch(/^Noon, /)
   })
 
   it('walks an order along the line', () => {

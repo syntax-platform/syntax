@@ -55,6 +55,8 @@
   --lesson-view: calc(110px + var(--fit) * 7.5px);
   --lesson-view-most: 640px;
   --lesson-listed: calc(47px + var(--fit) * 3px);
+  /* What stands on a line with numbers. */
+  --lesson-over-line: calc(56px + var(--fit) * 10px);
   /* An answer under a picture. */
   --lesson-one: calc(52px + var(--fit) * 1px);
   /* A program that runs: the share of its full size. */
@@ -136,6 +138,7 @@
     --lesson-told: calc(150px + var(--fit) * 26px);
     --lesson-view: max(128px, calc(108px + var(--fit) * 32px));
     --lesson-view-most: 400px;
+    --lesson-over-line: calc(48px + var(--fit) * 8px);
     --lesson-listed: calc(40px + var(--fit) * 1.75px);
   }
   /* Under a picture a list stands close, and leaves the height to it. */

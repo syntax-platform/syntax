@@ -165,7 +165,8 @@ export function LessonPlayer({
       const choice = column.current?.querySelectorAll<HTMLButtonElement>('.sx-page-choice')[Number(event.key) - 1]
       if (!choice || choice.disabled || choice.getAttribute('aria-disabled') === 'true') return
       event.preventDefault()
-      choice.click()
+      // A part of a drawing has no click of its own.
+      choice.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
     } else if (!event.repeat && target !== key.current && ((event.key === 'Enter' && !ownsEnter(target)) || (event.key === ' ' && turn?.place === null && spaceGoesOn(target)))) {
       event.preventDefault()
       dipKey(key.current)

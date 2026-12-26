@@ -6,7 +6,7 @@ import { useGlad } from '../core/glad'
 import { stacked } from '../core/fractions'
 import { useLongAnswers } from '../core/LongAnswers'
 import { Question } from '../core/Question'
-import { lookOf, Peg, pickedOf, toggle } from './pick'
+import { lookOf, Peg, Picked, pickedOf, toggle, usePlacedAnswers } from './pick'
 import './choose-many.css'
 
 export function ChooseManyPage({ page, context }: { page: PageDoc; context: PageContext }) {
@@ -27,9 +27,17 @@ export function ChooseManyPage({ page, context }: { page: PageDoc; context: Page
     },
   })
 
+  const placed = usePlacedAnswers(page, context)
+  const question = <Question id={`${page.id}-prompt`} text={input.prompt} how="Choose all that apply" />
+  if (placed) return (
+    <div className="sx-many sx-lesson-group sx-one" data-testid="page-choose-many" data-scrolls="" data-placed={placed.placed.of} style={glad} role="group" aria-labelledby={`${page.id}-prompt`}>
+      <Picked value={placed}>{question}</Picked>
+    </div>
+  )
+
   return (
     <div className="sx-many sx-lesson-group sx-one" data-testid="page-choose-many" data-scrolls="">
-      <Question id={`${page.id}-prompt`} text={input.prompt} how="Choose all that apply" />
+      {question}
       <div ref={group} className="sx-page-choices" data-in={inRow(input.choices, 4)} style={glad} role="group" aria-labelledby={`${page.id}-prompt`}>
         {input.choices.map((choice, index) => {
           const look = lookOf(choice.id, input, answer)

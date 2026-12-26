@@ -20,6 +20,8 @@ const SMALL_PICTURE = 260
 const ONE_LINE = 20
 /** The share of the free room that stands over what is handled: a little less than under it. */
 const OVER = 0.42
+/** A picture that is what is pressed stands in the middle. */
+const HALF = 0.5
 const STEPS = 8
 /** A phone page that is too full at its least size is drawn together this much further (--tight). */
 const TIGHT = 10
@@ -78,9 +80,11 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
     const usual = parseFloat(getComputedStyle(column).getPropertyValue('--taken')) || TAKEN
     style.setProperty('--taken', `${Math.max(usual, window.innerHeight - roomNow())}px`)
   }
-  const view = column.querySelector<HTMLElement>('.sx-lesson-view')
+  const seen = column.querySelector<HTMLElement>('.sx-lesson-view')
+  /** One that takes the height it is given. A line that lies has its own. */
+  const view = seen?.dataset.low === 'lies' ? null : seen
   /** On a phone a picture gets the place of the reply, which lies over the used keys under it. */
-  const used = phone && (view || column.querySelector('.sx-page-read, .sx-code-edit, .sx-order > .sx-code-room')) ? column.querySelector<HTMLElement>(USED) : null
+  const used = phone && (seen || column.querySelector('.sx-page-read, .sx-code-edit, .sx-order > .sx-code-room')) ? column.querySelector<HTMLElement>(USED) : null
   const leftNow = () => Math.min(whole, roomNow() + (used ? coverable(used) : 0)) - column.offsetHeight
   const leftAt = (step: number) => {
     style.setProperty('--fit', String(Math.max(0, step)))
@@ -134,11 +138,11 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
   // One column while its picture is large enough to be the question. Else the picture gets the whole height, beside the words.
   const picture = column.querySelector<HTMLElement>('.sx-one > :is(.sx-lesson-view:not([data-low]), .sx-page-figure), .sx-lesson-group > .sx-page-read')
   if (!beside && !scrolls && picture && matchMedia(WIDE).matches && (left < 0 || (picture === view && view.offsetHeight < LEAST_PICTURE))) return fitPage(stage, column, true)
-  if (step === STEPS && asked && !column.querySelector('.sx-lesson-view, .sx-page-figure')) {
+  if (step === STEPS && asked && !view && !column.querySelector('.sx-page-figure')) {
     column.setAttribute('data-roomy', '')
     if (leftNow() < 0) column.removeAttribute('data-roomy')
   }
-  const free = asked && sideBySide(column, asked) ? 0 : Math.min((whole - column.offsetHeight) * OVER, roomNow() - column.offsetHeight)
+  const free = asked && sideBySide(column, asked) ? 0 : Math.min((whole - column.offsetHeight) * (column.querySelector('[data-placed]') ? HALF : OVER), roomNow() - column.offsetHeight)
   if (free > 0) style.setProperty('--over-group', `${Math.floor(free)}px`)
   // Code that is written grows as far as the page has room for, and then scrolls in its box.
   const code = phone ? column.querySelector<HTMLElement>('.sx-code-edit > :first-child') : null

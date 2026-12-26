@@ -3,10 +3,9 @@ import type { Said } from '@syntax-platform/course'
 import type { Figure } from '@syntax-platform/course/parts/core/figure'
 import type { AnswerLook } from '../../../course/pageTypes'
 import { CodeView } from '../code/CodeView'
-import type { Picks } from '../choose-many/pick'
 import { BarsView } from '../figures/BarsView'
 
-export function FigureView({ figure, ...drawn }: { figure: Figure; said?: Said; look?: AnswerLook; may?: readonly Said[]; pick?: Picks }) {
+export function FigureView({ figure, ...drawn }: { figure: Figure; said?: Said; look?: AnswerLook; may?: readonly Said[] }) {
   if (figure.type === 'bars') return <BarsView figure={figure} {...drawn} />
   return (
     <div className="sx-figure sx-figure-code">

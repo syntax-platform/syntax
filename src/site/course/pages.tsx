@@ -19,7 +19,6 @@ import { LOOK_OF, type AnswerLook, type PageAnswer, type PageContext } from './p
 import { siteCourseKinds } from './kinds'
 import { PartPage, PartTokens } from './partPages'
 import { ChooseManyPage } from '../lesson/parts/choose-many/ChooseMany'
-import { pickOf, type Picks } from '../lesson/parts/choose-many/pick'
 import { FillGapsPage } from '../lesson/parts/fill-gaps/FillGaps'
 import { MatchPairsPage } from '../lesson/parts/match-pairs/MatchPairs'
 import { PutInOrderPage } from '../lesson/parts/put-in-order/PutInOrder'
@@ -105,8 +104,6 @@ function ChooseOnePage({ page, context }: { page: PageDoc; context: PageContext 
   // One stop for Tab: the picked answer, else the first that can still be picked.
   const stop = Math.max(0, looks.includes('picked') ? looks.indexOf('picked') : closed.indexOf(false))
   const seen = figures.some(isSeen)
-  /** A number line keeps its answers in one row under it. */
-  const low = figures.some(isLow)
   const across = inRow(input.choices)
   const glad = useGlad(context.answer.evaluation === 'correct')
   const pick = (index: number) => {
@@ -142,7 +139,7 @@ function ChooseOnePage({ page, context }: { page: PageDoc; context: PageContext 
   return (
     <div className="sx-page-choose sx-lesson-group sx-one" data-testid="page-choose-one">
       <Question id={id} text={input.prompt} before={wordsOf(before)} />
-      {figures.length ? <div className={seen ? 'sx-page-view sx-lesson-view' : 'sx-page-figure'} data-low={low || undefined} style={{ '--code-letters': lines.length ? Math.max(12, ...lines.map(line => line.length)) : undefined } as CSSProperties}>{figures.map((item, index) => <Content key={index} item={item} drawn={drawn} asked={context} />)}</div> : null}
+      {figures.length ? <div className={seen ? 'sx-page-view sx-lesson-view' : 'sx-page-figure'} data-low={lowOf(figures)} style={{ '--code-letters': lines.length ? Math.max(12, ...lines.map(line => line.length)) : undefined } as CSSProperties}>{figures.map((item, index) => <Content key={index} item={item} drawn={drawn} asked={context} />)}</div> : null}
       <div ref={group} className="sx-page-choices" data-in={across} style={glad} role="radiogroup" aria-labelledby={id} onKeyDown={onKeyDown}>
         {input.choices.map((choice, index) => {
           const look = looks[index]
@@ -235,9 +232,8 @@ function drawnAnswer(page: PageDoc, { answer }: PageContext): Drawn {
   return { look, said: question.says(page.input, value), missed: look === 'again' ? question.missed?.(page.input, value) : undefined }
 }
 /** `may` is all that could be answered, so a picture has room for it before it is. `missed` are the
- *  wrong ones among several, and `past` is the last wrong try. `lit` is the part the words beside it speak of,
- *  and `pick` the answers under it, which its parts may be. */
-type Drawn = { said: Said; look: AnswerLook; may?: readonly Said[]; missed?: readonly SaidOne[]; past?: Said; lit?: PartName | null; pick?: Picks }
+ *  wrong ones among several, and `past` is the last wrong try. `lit` is the part the words beside it speak of. */
+type Drawn = { said: Said; look: AnswerLook; may?: readonly Said[]; missed?: readonly SaidOne[]; past?: Said; lit?: PartName | null }
 const STILL: Drawn = { look: 'asking', said: null }
 
 const OWN_FOR = 1600
@@ -279,8 +275,11 @@ const Roomy = ({ item, children }: { item: PageContent; children: ReactNode }) =
 const wordsOf = (items: readonly PageContent[] = []) => items.flatMap(item => ('text' in item ? [item.text] : 'plot' in item ? item.plot.prompt || [] : [])).join('\n')
 /** Something to look at, which takes all the room there is. Code is read, and is as tall as its lines. */
 const isSeen = (item: PageContent) => 'picture' in item || 'plot' in item || ('figure' in item && item.figure.type !== 'code' && item.figure.type !== 'program')
-/** Wide and never tall, so it stands over a long answer and not beside it. */
-const isLow = (item: PageContent) => 'figure' in item && item.figure.type === 'number-line'
+/** A line with numbers is wide and never tall, so it stands over a long answer and not beside it. One that lies is as tall as it needs. */
+const lowOf = (items: readonly PageContent[]) => {
+  const lines = items.flatMap(item => ('figure' in item && item.figure.type === 'number-line' ? [item.figure] : []))
+  return lines.length ? lines.length === items.filter(item => !('text' in item)).length && lines.every(line => !line.upright) ? 'lies' : 'stands' : undefined
+}
 
 /** Where the learner's own code is what Check runs, a program above it only stands there. */
 const askedOver = (page: PageDoc, context: PageContext) => (siteCourseKinds.get(page.kind)?.question && page.kind !== 'run-code' && page.kind !== 'write-code' ? context : undefined)
@@ -290,12 +289,12 @@ function aboveOf(page: PageDoc, context: PageContext): AboveParts {
   const { figure } = page.input as { figure?: Extract<PageContent, { figure: unknown }>['figure'] }
   const items: PageContent[] = [...page.before ?? [], ...(figure ? [{ figure }] : [])]
   const pictures = items.filter(item => !('text' in item))
-  const all = { ...drawnAnswer(page, context), pick: pickOf(page, context) }
+  const all = drawnAnswer(page, context)
   const drawn = page.kind === 'fill-gaps' ? { ...all, said: knownTo(page, all.said) } : all
   const asked = askedOver(page, context)
   return {
     words: wordsOf(items),
-    picture: pictures.length ? <div className={pictures.some(isSeen) ? 'sx-page-view sx-lesson-view' : 'sx-page-read'} data-low={pictures.some(isLow) || undefined}>{pictures.map((item, i) => <Content key={i} item={item} drawn={drawn} asked={asked} />)}</div> : null,
+    picture: pictures.length ? <div className={pictures.some(isSeen) ? 'sx-page-view sx-lesson-view' : 'sx-page-read'} data-low={lowOf(pictures)}>{pictures.map((item, i) => <Content key={i} item={item} drawn={drawn} asked={asked} />)}</div> : null,
   }
 }
 

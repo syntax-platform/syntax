@@ -47,7 +47,7 @@ export const OVER_WITH = '.sx-plot-sliders'
 
 /** Scrolls the page until every answer is clear of the shelf. Returns a way to stop. */
 export function showAnswers(stage: HTMLElement | null, column: HTMLElement | null, ended: boolean): (() => void) | undefined {
-  const parts = [...column?.querySelectorAll('.sx-page-choices, .sx-part, .sx-see-controls') ?? []].filter(part => !ended || !part.matches(OVER_WITH))
+  const parts = [...column?.querySelectorAll('.sx-page-choices, .sx-part, .sx-see-controls, .sx-many[data-placed] > .sx-page-view') ?? []].filter(part => !ended || !part.matches(OVER_WITH))
   if (!stage || !parts.length) return
   const lowest = (part: Element) => {
     const used = part.querySelector<HTMLElement>(USED)

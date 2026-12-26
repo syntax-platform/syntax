@@ -12,16 +12,16 @@ const open = (choices: object[]) => render(<CourseRemakePage onBack={() => {}} c
   progress: { completedLessonIds: [], lastOpenedLessonId: null, lastOpenedAt: null, finishedAt: null }, addedAt: 1, enabled: true, isSample: false,
 })} />)
 const on = (id: string) => screen.getByTestId(`many-${id}`).getAttribute('aria-checked')
-const bar = (at: number) => screen.getByTestId(`bar-${at}`)
+const bar = (at: number) => document.querySelectorAll<HTMLElement>('.sx-figure-col')[at]!.querySelector('button')!
 const marked = () => [...document.querySelectorAll('.sx-figure-col')].map(col => col.getAttribute('data-is') === 'picked')
 
 describe('A bar chart whose bars are the answers', () => {
   afterEach(() => { cleanup(); localStorage.clear() })
 
-  it('marks a bar as soon as its answer is picked, and picks an answer from its bar', () => {
+  it('has no answers under it: a bar is pressed, and pressed again to take it back', () => {
     open(days)
-    fireEvent.click(screen.getByTestId('many-wed'))
-    expect(marked()).toEqual([false, false, true])
+    expect(screen.getAllByRole('checkbox').map(one => one.getAttribute('aria-label'))).toEqual(['Mon, 12', 'Tue, 17', 'Wed, 23'])
+    fireEvent.click(bar(2))
     fireEvent.click(bar(0))
     expect(on('mon')).toBe('true')
     fireEvent.click(bar(0))
@@ -29,11 +29,22 @@ describe('A bar chart whose bars are the answers', () => {
     expect(marked()).toEqual([false, false, true])
   })
 
-  it('gives the keyboard no second stop, and cannot be changed once it is right', () => {
+  it('is one stop for the keyboard, and the arrows go from bar to bar', () => {
+    open(days)
+    const stops = () => screen.getAllByRole('checkbox').map(one => one.tabIndex)
+    expect(stops()).toEqual([0, -1, -1])
+    bar(0).focus()
+    fireEvent.keyDown(bar(0), { key: 'ArrowRight' })
+    expect(document.activeElement).toBe(bar(1))
+    expect(stops()).toEqual([-1, 0, -1])
+    fireEvent.keyDown(document.body, { key: '3' })
+    expect(on('wed')).toBe('true')
+  })
+
+  it('cannot be changed once it is right', () => {
     open(days)
     fireEvent.click(bar(1))
     fireEvent.click(bar(2))
-    expect(document.querySelectorAll('.sx-figure-bars :is(button, [tabindex])')).toHaveLength(0)
     fireEvent.click(screen.getByTestId('lesson-action'))
     expect(screen.getByTestId('lesson-note').textContent).toContain('Correct')
     fireEvent.click(bar(0))
@@ -53,7 +64,7 @@ describe('A bar chart whose bars are the answers', () => {
 
   it('stays a picture where the answers are not the bars one for one', () => {
     open([...days, { id: 'none', label: 'None of them' }])
-    expect(screen.queryByTestId('bar-0')).toBeNull()
+    expect(document.querySelector('.sx-figure-bars button')).toBeNull()
     fireEvent.click(screen.getByTestId('many-wed'))
     expect(marked()).toEqual([false, false, false])
   })

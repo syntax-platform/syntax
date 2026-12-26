@@ -14,7 +14,7 @@ import { plain, spoken } from '@syntax-platform/course/parts/core/text'
 export type TileLook = 'picked' | 'again' | 'tried' | 'right' | 'shown' | 'quiet'
 
 /** Said after the answer, so colour and sign are never the only way to know. */
-const SAID: Partial<Record<TileLook, string>> = {
+export const SAID: Partial<Record<TileLook, string>> = {
   again: ', not this one',
   tried: ', already tried',
   right: ', right answer',

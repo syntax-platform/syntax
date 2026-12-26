@@ -4,6 +4,7 @@ import { useRef, useState, type CSSProperties, type ReactNode, type RefObject } 
 import { labelOf, resultsAt, sayValue, stopsOfControl, type ChangeAndSeeControl, type ChangeAndSeeInput, type Setting } from '@syntax-platform/course'
 import { Rich } from '../core/Rich'
 import { useSway, type Feel } from '../core/useSway'
+import { Line, type Marked } from '../figures/line/Line'
 import { Ruler } from '../figures/Ruler'
 import { Hold } from './Hold'
 import { ruler, type Amount, type Scene } from './scenes'
@@ -172,7 +173,7 @@ function Walk({ scene, input, setting, results, locked, onSet, mark }: Of<'walk'
         <span><Rich text={to.label} /></span>
         {bits ? <>{bits.map((bit, i) => (bit.of ? <b key={i}>{bit.text}</b> : bit.text))} = </> : null}<strong>{sayValue(value, to.unit)}</strong>
       </p>
-      <Ruler low={low} high={high} step={count <= 40 ? step : marks[1]! - marks[0]!} places={[{ at: from }, ...goals.map(goal => ({ at: goal }))]} now={value} under={(
+      <Line low={low} high={high} step={count <= 40 ? step : marks[1]! - marks[0]!} marks={[...new Set([from, ...goals])].filter(one => one !== value).map((one): Marked => ({ at: one })).concat({ at: value, look: mark === 'right' ? 'right' : mark === 'wrong' ? 'again' : 'asked', bare: true })} under={(
         <div className="sx-under">
           <Hold way="x" places={ends} at={at} label={labelOf(by)} says={`${sayValue(change, by.unit)}, ${labelOf(to)} ${sayValue(value, to.unit)}`} locked={locked} layer={hand} onHold={follow} onMove={stop => onSet(by.name, stops[stop]!)} />
         </div>
@@ -181,9 +182,9 @@ function Walk({ scene, input, setting, results, locked, onSet, mark }: Of<'walk'
           {goals.map(goal => <span key={goal} className="sx-walk-gap" style={{ '--p': Math.min(start, place(goal)), '--w': Math.abs(place(goal) - start) } as CSSProperties} />)}
           <span className="sx-walk-way" data-to="left" style={{ '--p': 0, '--w': start } as CSSProperties}><i ref={left} /></span>
           <span className="sx-walk-way" data-to="right" style={{ '--p': start, '--w': 1 - start } as CSSProperties}><i ref={right} /></span>
-          <span className="sx-layer" ref={middle}><b className="sx-walk-says" data-out={Math.abs(place(value) - start) * 300 < says.length * 15 + 6 || undefined}>{gone ? says : ''}</b></span>
+          <span className="sx-layer" ref={middle}><b className="sx-walk-says" data-out={Math.abs(place(value) - start) * 300 < says.length * 17 + 8 || undefined}>{gone ? says : ''}</b></span>
         </div>
-      </Ruler>
+      </Line>
     </div>
   )
 }

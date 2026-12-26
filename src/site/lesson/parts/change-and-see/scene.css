@@ -26,9 +26,9 @@
 .sx-under:has(.sx-under-name) { height: 86px; }
 
 /* ---- The handle: it hangs under the number it stands at, so a finger never covers what it moves ---- */
-.sx-hold { position: absolute; left: 0; top: 0; margin-left: -32px; pointer-events: auto; cursor: grab; touch-action: none; outline: none; -webkit-tap-highlight-color: transparent; }
-.sx-hold:active { cursor: grabbing; }
-.sx-hold[data-locked] { cursor: default; }
+.sx-hold-layer > .sx-hold { position: absolute; left: 0; top: 0; margin: 0 0 0 -32px; pointer-events: auto; cursor: grab; touch-action: none; outline: none; -webkit-tap-highlight-color: transparent; }
+.sx-hold-layer > .sx-hold:active { cursor: grabbing; }
+.sx-hold-layer > .sx-hold[data-locked] { cursor: default; }
 .sx-hold:focus-visible .sx-grip i { outline: 3px solid var(--draw-one); outline-offset: 6px; }
 
 .sx-scene[data-mark='right'] .sx-grip { --draw-one: var(--sx-right-face); --draw-one-side: var(--sx-right-side); }
@@ -67,7 +67,8 @@
 .sx-walk-sum span { display: block; margin-bottom: 4px; font-size: var(--read); line-height: 1.4; font-weight: 500; letter-spacing: 0; color: var(--sx-ink-muted); }
 .sx-walk-sum b { font-weight: 700; color: var(--sx-accent); }
 .sx-walk-sum strong { font-weight: 700; }
-.sx-walk-room { --deep: 6px; --piece: var(--sx-accent); --words: var(--sx-accent-ink); position: relative; height: clamp(72px, calc(var(--lesson-hold) - 290px), 120px); margin: 36px 0 8px; }
+.sx-walk-room { --deep: 6px; --piece: var(--sx-accent); --words: var(--sx-accent-ink); position: relative; height: clamp(72px, calc(var(--lesson-hold) - 290px), 120px); margin: 36px 0 0; }
+.sx-scene .sx-rail-over { height: auto; }
 .sx-scene[data-mark='right'] .sx-walk-room { --piece: var(--sx-right-face); --words: var(--sx-right-ink); }
 .sx-scene[data-mark='wrong'] .sx-walk-room { --piece: var(--sx-again-fill); --words: #2a1e00; }
 .sx-walk-gap, .sx-walk-way { position: absolute; inset-block: 0; left: calc(var(--p) * 100%); width: calc(var(--w) * 100%); box-sizing: border-box; border-radius: 14px; }

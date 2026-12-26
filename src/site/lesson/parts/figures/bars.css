@@ -36,9 +36,10 @@
 .sx-figure-bars[data-look='past'] :is(.sx-figure-part, .sx-figure-level) { animation: none; }
 .sx-figure-bars[data-look='past'] [data-lit] > .sx-figure-bar { background: var(--fig-line); box-shadow: 0 0 0 3px var(--said); animation: none; }
 
-/* Bars that are the answers under them: pale like a piece that is not picked, and picked in the same colour with the same
+/* Bars that are the answers: pale like a piece that is not picked, and picked in the same colour with the same
    peg. Their height is their number, so the light edge lies inside it. */
 .sx-figure-bars[data-pick] { --pale: #b3c3fa; }
+.sx-page-view .sx-figure-bars[data-pick] .sx-figure-col { --bar: min(120px, 76%); }
 :root[data-theme='dark'] .sx-figure-bars[data-pick] { --pale: #4a5c9c; }
 .sx-figure-bars[data-pick] .sx-figure-bar { --face: var(--pale); --well: 28px; container-type: size; place-content: end center; background: var(--face); box-shadow: inset 0 2px 0 rgb(255 255 255 / .34); transition: background-color 120ms ease; }
 .sx-figure-bars[data-pick] .sx-figure-col[data-is='picked'] > .sx-figure-bar { --face: var(--on); }
@@ -52,16 +53,11 @@
 @container (max-height: 39px) { .sx-figure-bar > .sx-many-box { display: none; } }
 @container (max-width: 39px) { .sx-figure-bar > .sx-many-box { --well: 22px; } .sx-figure-bar > .sx-many-box svg { width: 15px; height: 15px; } }
 /* From the axis to over the number, and as wide as the bar's place. */
-.sx-figure-press { position: absolute; z-index: 2; inset: auto 0 0; min-width: 44px; height: max(44px, calc(var(--reach) * var(--part) + 30px)); border-radius: 10px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-.sx-figure-bars:is([data-look='right'], [data-look='shown']) .sx-figure-press { cursor: default; }
-@media (hover: hover) { .sx-figure-bars[data-look='asking'][data-pick] .sx-figure-col:has(> .sx-figure-press:hover) > .sx-figure-bar { background: color-mix(in srgb, var(--face) 82%, var(--on)); } }
-.sx-figure-col:has(> .sx-figure-press:active) > .sx-figure-bar { box-shadow: none; }
-.sx-many:has(.sx-answer:nth-child(1) > .sx-page-choice:focus-visible) .sx-figure-press[data-answer='1'],
-.sx-many:has(.sx-answer:nth-child(2) > .sx-page-choice:focus-visible) .sx-figure-press[data-answer='2'],
-.sx-many:has(.sx-answer:nth-child(3) > .sx-page-choice:focus-visible) .sx-figure-press[data-answer='3'],
-.sx-many:has(.sx-answer:nth-child(4) > .sx-page-choice:focus-visible) .sx-figure-press[data-answer='4'],
-.sx-many:has(.sx-answer:nth-child(5) > .sx-page-choice:focus-visible) .sx-figure-press[data-answer='5'],
-.sx-many:has(.sx-answer:nth-child(6) > .sx-page-choice:focus-visible) .sx-figure-press[data-answer='6'] { outline: 2px solid var(--sx-accent); outline-offset: 1px; }
+.sx-figure-col > .sx-page-choice { position: absolute; z-index: 2; inset: auto 0 -2.2em; box-sizing: border-box; min-width: 44px; margin: 0; padding: 0; border: 0; background: none; height: calc(max(44px, var(--reach) * var(--part) + 30px) + 2.2em); border-radius: 10px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.sx-figure-col > .sx-page-choice[aria-disabled='true'] { cursor: default; }
+.sx-figure-col > .sx-page-choice:focus-visible { outline: 3px solid var(--sx-accent); outline-offset: 0; }
+@media (hover: hover) { .sx-figure-bars[data-look='asking'][data-pick] .sx-figure-col:has(> .sx-page-choice:hover) > .sx-figure-bar { background: color-mix(in srgb, var(--face) 82%, var(--on)); } }
+.sx-figure-col:has(> .sx-page-choice:active) > .sx-figure-bar { box-shadow: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .sx-figure-bar, .sx-figure-piece, .sx-figure-part, .sx-figure-level { animation: none !important; }

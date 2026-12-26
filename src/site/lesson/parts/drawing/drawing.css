@@ -17,22 +17,29 @@
 .sx-draw .d-flat { stroke: none; }
 .sx-draw .c-one { --c: var(--draw-one); --soft: var(--draw-one-soft); --side: var(--draw-one-side); --on: var(--draw-one-ink); }
 .sx-draw .c-two { --c: var(--draw-two); --soft: var(--draw-two-soft); --side: var(--draw-two-side); --on: var(--draw-two-ink); }
-.sx-draw .c-pick { --c: var(--sx-ink-muted); --soft: var(--sx-tint-3); --sx-pick: #2f5bff; }
-:root[data-theme='dark'] .sx-draw .c-pick { --sx-pick: #6f92ff; }
-.sx-draw .c-pick.is-picked { --c: var(--sx-pick); --soft: color-mix(in srgb, var(--sx-pick) 34%, var(--sx-bg)); }
-.sx-draw .c-pick.is-again { --c: var(--sx-again-line); --soft: color-mix(in srgb, var(--sx-again-fill) 62%, var(--sx-bg)); }
-.sx-draw .c-pick.is-right { --c: var(--sx-right-line); --soft: color-mix(in srgb, var(--sx-right-line) 34%, var(--sx-bg)); }
-.sx-draw .c-pick.is-shown { --c: var(--sx-ink); --soft: color-mix(in srgb, var(--sx-ink) 16%, var(--sx-bg)); }
+/* A shape that is an answer: pale until it is picked, as a bar is, and its squares can still be counted. */
+.sx-draw .c-pick { --c: #6f86d6; --soft: #dfe6fd; --says: var(--sx-ink); }
+:where(:root[data-theme='dark']) .sx-draw .c-pick { --c: #7f93dc; --soft: #2f3a63; }
+.sx-draw .c-pick.is-picked { --c: var(--on-side); --soft: var(--on); --says: #fff; }
+.sx-draw .c-pick.is-again { --c: var(--no-side); --soft: var(--no); --says: var(--no-ink); }
+.sx-draw .c-pick.is-right { --c: var(--yes-side); --soft: var(--yes); --says: #fff; }
+.sx-draw .c-pick.is-shown { --c: var(--sx-ink); --soft: var(--sx-ink); --says: var(--sx-bg); }
+.sx-draw .c-pick text { fill: var(--says); stroke: var(--soft); font-weight: 700; }
 .sx-draw .c-pick:is(.is-picked, .is-again, .is-right, .is-shown) .d-line { stroke-width: 4px; }
-.sx-draw .c-pick:is(.is-picked, .is-again, .is-right, .is-shown) text { font-weight: 700; }
 .sx-draw .d-press { fill: transparent; stroke: none; pointer-events: all; cursor: pointer; touch-action: manipulation; }
-.sx-draw .d-press[data-off] { pointer-events: none; }
-.sx-many:has(.sx-answer:nth-child(1) > .sx-page-choice:focus-visible) .d-press[data-answer='1'] > path,
-.sx-many:has(.sx-answer:nth-child(2) > .sx-page-choice:focus-visible) .d-press[data-answer='2'] > path,
-.sx-many:has(.sx-answer:nth-child(3) > .sx-page-choice:focus-visible) .d-press[data-answer='3'] > path,
-.sx-many:has(.sx-answer:nth-child(4) > .sx-page-choice:focus-visible) .d-press[data-answer='4'] > path,
-.sx-many:has(.sx-answer:nth-child(5) > .sx-page-choice:focus-visible) .d-press[data-answer='5'] > path,
-.sx-many:has(.sx-answer:nth-child(6) > .sx-page-choice:focus-visible) .d-press[data-answer='6'] > path { stroke: var(--sx-accent); stroke-width: 9px; stroke-opacity: .45; }
+.sx-draw .d-press[aria-disabled='true'] { cursor: default; }
+.sx-draw .d-press:focus { outline: none; }
+.sx-draw .d-press:focus-visible > path { stroke: var(--sx-accent); stroke-width: 9px; stroke-opacity: .45; }
+/* The sign of a shape that is an answer, on a piece of its colour. */
+.sx-draw .d-sign rect { fill: var(--says); }
+.sx-draw .d-sign path { stroke: var(--soft); stroke-width: 2.6px; }
+/* A row whose pieces are the answers. */
+.d-picks { display: grid; justify-content: center; align-content: center; width: 100%; height: 100%; --letters: calc(var(--cell) * .4); }
+.d-given { display: grid; place-items: center; border-radius: 13px; background: var(--sx-tint-1); font: 650 var(--letters)/1 var(--sx-font-sans); color: var(--sx-ink); }
+.d-given[data-empty] { font-weight: 500; color: var(--sx-ink-muted); background: none; box-shadow: inset 0 0 0 2px var(--sx-tint-3); }
+.d-picks .sx-piece-sign { left: calc(50% - var(--cell) * .14); bottom: calc(var(--low) + var(--cell) * .08); width: calc(var(--cell) * .28); height: calc(var(--cell) * .28); }
+.d-picks .sx-solid { width: 100%; height: 100%; }
+.d-picks .sx-solid:has(.sx-piece-sign) > b { translate: 0 -12%; }
 .sx-draw .c-pale { --c: var(--sx-control-border); --soft: var(--sx-tint-2); --side: var(--sx-tint-3); }
 /* What a check says is said on the answer itself. */
 .sx-draw[data-look='again'] .c-answer { --c: var(--sx-again-line); --soft: var(--sx-again-tint); --side: color-mix(in srgb, var(--sx-again-line), #000 30%); }
