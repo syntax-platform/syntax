@@ -38,7 +38,7 @@ export function Maths({ ratios, every, lit, onLight }: MathsProps) {
           <div key={i} className="sx-ratio">
             <span className="sx-page-said">{ratio.words}{ratio.result.met || ratio.over.met || ratio.under.met ? ', right' : ''}</span>
             <span className="sx-ratio-live" aria-hidden="true">
-              {ratio.label ? <><span><Degrees text={ratio.label} /></span><span className="sx-ratio-sign">=</span></> : null}
+              {ratio.label ? <><span className="sx-ratio-label" style={{ width: `${longest(all.map(({ label }) => label ?? '')).toFixed(2)}em` }}><Degrees text={ratio.label} /></span><span className="sx-ratio-sign">{ratio.named}</span></> : null}
               <span className="sx-ratio-fraction">{part(ratio.over, wide, !!ratio.label)}<span className="sx-ratio-bar" />{part(ratio.under, wide, !!ratio.label)}</span>
               <span className="sx-ratio-sign">{ratio.sign}</span>
               {alike && i < ratios.length - 1 ? null : number(ratio.result, longest(all.map(({ result }) => result.text)), 'sx-ratio-result')}

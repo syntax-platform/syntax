@@ -10,7 +10,7 @@ import type { ViewProps } from '../core/view'
 import { canComeTo, comesTo, entryOf, says, shapeOf, tileId } from '@syntax-platform/course/parts/build-from-tiles/declaration'
 import type { BuildFromTilesInput, TilesState } from '@syntax-platform/course/parts/build-from-tiles/declaration'
 import { bare, isOver, wrapGroups } from './line-breaks'
-import { sidesOf } from './placed'
+import { ABOUT, sidesOf } from './placed'
 import { useOneLine } from './oneLine'
 
 type Q = BuildFromTilesInput
@@ -44,7 +44,8 @@ export function TilesView({ input: q, before, state, standing, act }: ViewProps<
     word, face: (id, at) => <Face latex={says(q, id) ?? ''} live look={at === undefined ? undefined : mark === 'right' ? 'right' : mark === 'answer' ? 'shown' : 'picked'} />, act, lands: LANDS,
   })
 
-  const lineInWords = (q.finds ? `${mathsInWords(q.finds)} equals ` : '') + shape.fixed
+  const [finds, about] = [q.finds?.replace(ABOUT, ''), !!q.finds && ABOUT.test(q.finds)]
+  const lineInWords = (finds ? `${mathsInWords(finds)} ${about ? 'is about' : 'equals'} ` : '') + shape.fixed
     .map((_, i) => {
       const id = state.spaces[i] ?? null
       const space = i < n ? ` space ${i + 1}${id ? `, ${word(id)},` : ', empty,'} ` : ''
@@ -65,12 +66,12 @@ export function TilesView({ input: q, before, state, standing, act }: ViewProps<
 
       <div className="sx-tiles-board">
         <Sign look={SIGNS[mark]} />
-      <div ref={line} className="sx-tiles-line" data-finds={q.finds ? '' : undefined} role="group" aria-label="The line">
+      <div ref={line} className="sx-tiles-line" data-finds={finds ? '' : undefined} role="group" aria-label="The line">
         {/* Each group stays together when the line wraps: the line breaks before a sign, never between a space and what it multiplies. */}
-        {q.finds ? <span className="sx-tiles-finds"><Fixed latex={q.finds} /></span> : null}
+        {finds ? <span className="sx-tiles-finds" data-side={sideOf(-1, finds)}><Fixed latex={finds} /></span> : null}
         {groups.map((group, g) => (
           <span className="sx-tiles-step" key={g}>
-            {q.finds && !g ? <Fixed latex="{}={}" /> : null}
+            {finds && !g ? <Fixed latex={about ? '{}\\approx{}' : '{}={}'} /> : null}
             {group.map((item, k) => {
               if (item.kind === 'maths') return <Fixed key={k} latex={item.latex} />
               if (item.kind === 'fraction') return <span key={k} className="sx-tiles-fraction">{gap(item.over)}<span className="sx-tiles-bar" aria-hidden="true" />{gap(item.under)}</span>

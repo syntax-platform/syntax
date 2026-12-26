@@ -211,8 +211,8 @@
 
 /* Beside a figure the line is as quiet as the live maths of one: no board, all from one left edge. Colour says only which side
    is which, so a piece that names a side has a little of its colour, and every other piece is white. */
-.sx-lesson-group:has(.sx-plot[data-figure]) { --top: #e37415; }
-:root[data-theme='dark'] .sx-lesson-group:has(.sx-plot[data-figure]) { --top: #ffa552; }
+.sx-lesson-group:has(.sx-plot[data-figure]) { --top: #e37415; --turn: #7a59e4; }
+:root[data-theme='dark'] .sx-lesson-group:has(.sx-plot[data-figure]) { --top: #ffa552; --turn: #a78bfa; }
 :root[data-theme='dark'] .sx-lesson-group:has(.sx-plot[data-figure]) .sx-tiles-equation { --hollow: #20242e; --hollow-edge: #0a0c11; }
 .sx-lesson-group:has(.sx-plot[data-figure]) .sx-tiles-equation { --sum: 24px; --letters: 21px; --tile: 52px; --pad: 9px; --near: 10px; --board: var(--sx-bg); --held: var(--rest); --held-side: var(--under); --held-ink: var(--sx-ink); --held-rim: var(--line); gap: 28px; }
 .sx-lesson-group:has(.sx-plot[data-figure]) .sx-tiles-equation .sx-tiles-board { justify-self: start; min-height: 0; max-width: calc(100% - 36px); padding: 0; background: none; box-shadow: none; }
@@ -226,8 +226,9 @@
 .sx-lesson-group:has(.sx-plot[data-figure]) .sx-space[data-side='orange'] { --of: var(--top); }
 .sx-lesson-group:has(.sx-plot[data-figure]) .sx-space[data-side='blue'] { --of: var(--sx-accent); }
 .sx-lesson-group:has(.sx-plot[data-figure]) .sx-space[data-side='green'] { --of: var(--good); }
+.sx-lesson-group:has(.sx-plot[data-figure]) [data-side='violet'] { --of: var(--turn); }
 .sx-lesson-group:has(.sx-plot[data-figure]) .sx-space[data-side] { --held: color-mix(in srgb, var(--of) 15%, var(--sx-tile-face)); --held-side: color-mix(in srgb, var(--of) 35%, var(--sx-tile-face)); --held-rim: var(--held-side); }
-.sx-lesson-group:has(.sx-plot[data-figure]) .sx-tiles-equation .sx-tiles-finds .sx-letter.sx-letter.sx-letter { padding: 0 .12em; border-radius: 4px; background: color-mix(in srgb, var(--top) 15%, transparent); color: inherit; }
+.sx-lesson-group:has(.sx-plot[data-figure]) .sx-tiles-equation .sx-tiles-finds .sx-letter.sx-letter.sx-letter { padding: 0 .12em; border-radius: 4px; background: color-mix(in srgb, var(--of, var(--top)) 15%, transparent); color: inherit; }
 @media (min-width: 640px) { .sx-lesson-group:has(.sx-plot[data-figure]) .sx-tiles-equation { --tile: 56px; } }
 /* A small phone with its browser's bars leaves the height to the picture. */
 @media (max-width: 639px) and (max-height: 600px) {
