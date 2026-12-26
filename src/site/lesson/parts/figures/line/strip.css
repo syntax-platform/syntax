@@ -14,8 +14,8 @@
   position: absolute; inset: 0; z-index: -3; overflow: hidden; border-radius: calc(var(--round) + var(--pad)); background: var(--ground); box-shadow: inset 0 3px 0 var(--ground-side);
   display: grid; grid-template-columns: repeat(var(--count), minmax(0, 1fr)); padding-inline: calc(var(--pad) - var(--gap) / 2);
 }
-/* It comes cell by cell, each from the side of the one before it. */
-.sx-strip-ground i { grid-row: 1; background: var(--flood); margin-right: -.5px; transform-origin: 0 50%; animation: sx-strip-floods 90ms calc(var(--run) * 340ms - 30ms) linear backwards; }
+/* It comes cell by cell, and each starts when the one before it is full. */
+.sx-strip-ground i { grid-row: 1; background: var(--flood); margin-right: -.5px; transform-origin: 0 50%; animation: sx-strip-floods calc(340ms / var(--count)) calc((var(--run) - 1 / var(--count)) * 340ms) linear backwards; }
 .sx-strip[data-way='down'] .sx-strip-ground i { transform-origin: 100% 50%; }
 .sx-strip-ground i[data-end='low'] { margin-left: calc(var(--gap) / 2 - var(--pad)); }
 .sx-strip-ground i[data-end='high'] { margin-right: calc(var(--gap) / 2 - var(--pad)); }

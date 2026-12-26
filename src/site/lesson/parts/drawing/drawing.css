@@ -24,6 +24,9 @@
 .sx-draw .c-pick.is-again { --c: var(--no-side); --soft: var(--no); --says: var(--no-ink); }
 .sx-draw .c-pick.is-right { --c: var(--yes-side); --soft: var(--yes); --says: #fff; }
 .sx-draw .c-pick.is-shown { --c: var(--sx-ink); --soft: var(--sx-ink); --says: var(--sx-bg); }
+/* All that a shape is drawn from moves as one, as a solid piece does. */
+.sx-draw .c-pick.is-again { animation: sx-solid-no 360ms ease-out; }
+.sx-draw .c-pick.is-right { animation: sx-solid-yes 260ms ease-out; }
 .sx-draw .c-pick text { fill: var(--says); stroke: var(--soft); font-weight: 700; }
 .sx-draw .c-pick:is(.is-picked, .is-again, .is-right, .is-shown) .d-line { stroke-width: 4px; }
 .sx-draw .d-press { fill: transparent; stroke: none; pointer-events: all; cursor: pointer; touch-action: manipulation; }
