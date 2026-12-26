@@ -50,10 +50,6 @@ button.sx-plan-line:focus-visible, .sx-step-plan:focus-visible { outline: 2px so
 .sx-plan-slot[data-mark='none']:not([data-now]) .sx-keypad-slot { border-color: var(--sx-tile-line); }
 .sx-plan-slot .sx-keypad-slot-mark { top: -11px; right: -11px; }
 .sx-plan-comma { align-self: flex-end; padding-bottom: 6px; font-size: 24px; line-height: 1; }
-/* The line that is not right is tinted a little inside the box, clear of the lines over and under it. */
-.sx-plan-row:has([data-mark='wrong']) { position: relative; isolation: isolate; }
-.sx-plan-row:has([data-mark='wrong'])::before { content: ''; position: absolute; z-index: -1; inset: 1px 6px; border-radius: 12px; background: var(--sx-again-tint); }
-.sx-plan-head[data-wrong] { background: var(--sx-again-tint); }
 /* Under its words the sign stands beside the box, and not over them. */
 .sx-plan-under .sx-plan-slot .sx-keypad-slot-mark { top: calc(50% - 11px); }
 
@@ -81,7 +77,15 @@ button.sx-plan-line:focus-visible, .sx-step-plan:focus-visible { outline: 2px so
 /* The plan and its keys share one column, so both give way (sizes.css) until the tallest reply has its place under them. */
 @media (min-width: 640px) {
   .sx-problem-page .sx-plan-row { min-height: var(--lesson-plan); }
-  .sx-plan-title { padding: 10px 16px 2px; }
+  .sx-plan-title { padding: 14px 18px 4px; }
+  .sx-plan-row { padding-inline: 18px; }
+  .sx-plan-under:has(> .sx-plan-answer) { padding: 8px 0 12px 40px; }
+  .sx-plan-under .sx-plan-answer { gap: 6px 10px; font-size: 23px; }
+  .sx-plan-under .sx-plan-slot .sx-keypad-slot-mark { right: -17px; }
+  .sx-plan-under .sx-plan-slot:not([data-mark='none']) + * { margin-left: 12px; }
+  /* One row for all that is not a digit, in one colour, and the two that move and delete quiet at its end. */
+  .sx-plan-keys .sx-letter { padding: 0; background: none; color: inherit; }
+  .sx-plan-keys .sx-pad-key[data-sort='letter'] { background: var(--pad-sign); }
   .sx-plan-keys .sx-pad { gap: 8px; padding: 9px 14px 13px; }
   .sx-plan-keys .sx-pad-key { height: var(--lesson-plan-key); }
   .sx-plan-keys .sx-pad-block > .sx-pad-key { min-height: var(--lesson-plan-key); }

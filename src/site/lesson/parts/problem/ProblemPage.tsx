@@ -331,7 +331,6 @@ function Box({ full, input, own, context, a, step, over, ended, seen, alone, pho
   const { solved, known, given, boxes: all } = workedOf(input)
   const { plan } = useContext(FullShown)
   const now = solved[step]!, boxes = all[step]!, two = boxes.length === 2
-  /** A long plan, or a low window, leaves the keys less height. */
   const shallow = useMedia('(max-height: 799px)')
   const { evaluation } = context.answer
   const wrong = useMemo(() => (evaluation === 'incorrect-retry' ? wrongBoxes(input, a) : []), [evaluation, input, a])
@@ -345,7 +344,7 @@ function Box({ full, input, own, context, a, step, over, ended, seen, alone, pho
   const standing = (i: number): Standing => (evaluation === 'correct' ? 'right' : evaluation === 'revealed' ? 'shown'
     : evaluation === 'incorrect-retry' ? (wrong.includes(i) ? 'wrong-retry' : 'right') : 'working')
   const pad = (i: number) => ({
-    input: boxes[i] ?? boxes[0] ?? NOTHING, state: a.boxes[i] ?? (keypadEntry.begin(NOTHING) as KeypadState), standing: standing(i), aside: at !== i || !boxes.length, low: phone ? 'digits' as const : (shallow || solved.length > 3) && 'row' as const, shows: phone ? shows : undefined,
+    input: boxes[i] ?? boxes[0] ?? NOTHING, state: a.boxes[i] ?? (keypadEntry.begin(NOTHING) as KeypadState), standing: standing(i), aside: at !== i || !boxes.length, low: phone ? 'digits' as const : 'row' as const, shows: phone ? shows : undefined,
     act: (call: { action: string }) => { if (!typing && call.action === 'press') onType(); context.act?.(two ? { ...call, box: i ? 'second' : 'first' } : call) },
     label: `${now.step.do}${!two ? '' : now.second ? (i ? ', the second' : ', the first') : i ? ', y' : ', x'}`,
   })
@@ -407,8 +406,8 @@ function Box({ full, input, own, context, a, step, over, ended, seen, alone, pho
     </span>
   )
   const lookAt = (i: number, now = step): RowLook => (seen.includes(i) || (!alone && i < now) ? 'done' : i === now && (!alone || named) ? 'now' : 'todo')
-  /** An answer that is long, or two of them, stands under its words. */
-  const isWide = ({ found, second }: Solved) => found.is === 'line' || found.is === 'circle' || !!second
+  /** An answer stands under its words, so it has its place however long it gets. In a low window only a long one does, or two of them. */
+  const isWide = ({ found, second }: Solved) => !shallow || found.is === 'line' || found.is === 'circle' || !!second
   /** The rows, with the box in the line that is being done where it has no place of its own over them. */
   const rows = (now: number, box: ReactNode, real: boolean) => (
     <ol className="sx-plan-rows">
