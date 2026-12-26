@@ -1,40 +1,109 @@
-/* Solve the clues. The clues, then a board of places in their order, then the tiles (tiles.css) to put on it. */
-.sx-clues { width: 100%; max-width: var(--lesson-w, 540px); margin: 0 auto; display: flex; flex-direction: column; gap: var(--lesson-between); }
+/* Solve the clues: the clues, then a board of places in their order, then the pieces to put on it. A place is a dent with its
+   own name in it. A piece fills it, and the name stays where it is and stands on the piece. */
+.sx-clues { width: 100%; max-width: var(--lesson-w, 720px); margin: 0 auto; display: flex; flex-direction: column; gap: var(--lesson-between); --low: 5px; --press: 3px; }
+/* In the dark the pieces are calmer than the question over them, as in choose one. */
+:root[data-theme='dark'] .sx-lesson-page .sx-clues { --rest: #363b48; --under: #20242d; --line: #4b5263; }
 
-.sx-clues-list { display: grid; gap: calc(var(--lesson-room) - 8px); margin: 0; padding: 0; list-style: none; font-size: 18px; line-height: 26px; }
-.sx-clues-list li { display: grid; grid-template-columns: 20px minmax(0, 1fr); align-items: start; gap: 8px; margin-inline: -10px; padding: 1px 10px; border-radius: 10px; }
-.sx-clues-list i { display: grid; place-items: center; width: 20px; height: 20px; margin-top: 3px; border-radius: 999px; }
-.sx-clues-list i::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--sx-accent); }
-.sx-clues-list li[data-broken] { background: var(--sx-again-tint); color: var(--sx-again-text); }
-.sx-clues-list li[data-broken] i { background: var(--sx-again-line); color: var(--sx-again-badge-ink); }
-.sx-clues-list li[data-broken] i::before { content: none; }
+/* The clues are a list to tick off: each has its ring from the start, and its sign comes in it. */
+.sx-clues-list { display: grid; gap: calc(var(--lesson-room) - 6px) 28px; margin: 0; padding: 0; list-style: none; font-size: var(--read); line-height: 1.4; }
+.sx-clues-list li { margin-inline: -8px; border-radius: 10px; }
+.sx-clue { display: grid; grid-template-columns: 1.1em minmax(0, 1fr); align-items: start; gap: .6em; width: 100%; margin: 0; padding: 1px 8px; border: 0; border-radius: inherit; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.sx-clue:disabled { cursor: default; }
+.sx-clue:focus-visible { outline: 3px solid var(--sx-accent); outline-offset: 0; }
+/* Marked as used by the learner: quiet, and in no colour of a verdict. */
+.sx-clue[aria-pressed='true'] { color: var(--sx-ink-muted); }
+.sx-clue[aria-pressed='true'] .sx-key-mark { background: var(--sx-ink-muted); color: var(--sx-bg); }
+@media (hover: hover) { .sx-clue:not(:disabled):hover > i { border-color: var(--on); } }
+.sx-clues-list b { font-weight: 600; }
+.sx-clue > i { position: relative; box-sizing: border-box; width: 1.1em; height: 1.1em; margin-block: .15em -.2em; border: 2px solid var(--line); border-radius: 50%; }
+/* It lies on its ring and covers it. */
+.sx-clue .sx-key-mark { inset: -2px; width: auto; height: auto; display: grid; place-items: center; border-radius: 50%; box-shadow: none; }
+.sx-clue .sx-key-mark svg { width: 66%; height: 66%; stroke-width: 2.8; }
+.sx-clues-list li[data-look='right'] .sx-key-mark { background: var(--yes); color: #fff; }
+.sx-clues-list li[data-look='again'] { background: var(--sx-again-tint); color: var(--sx-again-text); }
+.sx-clues-list li[data-look='again'] .sx-key-mark { background: var(--no); color: var(--no-ink); }
 
-.sx-clues-board { display: grid; gap: calc(var(--lesson-near) - 5px); margin: 0; padding: 0; list-style: none; }
-.sx-clues-board li { display: grid; grid-template-columns: min(var(--place), 42%) minmax(0, 1fr); align-items: center; gap: 14px; }
-.sx-clues-place { font-size: 16px; line-height: 20px; font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.sx-clues .sx-space { width: 100%; }
-.sx-clues .sx-space .sx-tile-face { min-width: 0; height: calc(var(--lesson-tile) - 4px); }
+/* The board is one thing: the places down its side, and a hollow beside each for the piece that belongs there. */
+/* --wide is how wide the board is, so a long word is set smaller before it is broken. */
+.sx-clues { --in-row: var(--row); --wide: 100cqw; --letters: max(14px, min(var(--words), (var(--wide) / 2 - 26px) / (var(--word) * .56))); --board: #e9edf5; --hollow: #d5dce9; --hollow-edge: #bcc6d9; }
+:root[data-theme='dark'] .sx-clues { --board: #1d212b; --hollow: #12151c; --hollow-edge: #0a0c11; }
+.sx-clues-board { --name: min(calc(var(--place) * 1.02 + 24px), var(--wide) * .42); display: grid; gap: max(5px, var(--lesson-near) - 5px); margin: 0; padding: 8px; border-radius: 20px; background: var(--board); font-size: min(var(--read), (var(--wide) * .42 - 22px) / (var(--place-word) * .57), max(14px, (var(--wide) * .42 - 22px) * 1.7 / (var(--place-long) * .53))); list-style: none; }
+.sx-clues-board > li { display: grid; grid-template-columns: var(--name) minmax(0, 1fr); align-items: center; }
+.sx-clues-place { padding: 0 10px; line-height: 1.15; font-weight: 600; color: var(--sx-ink-muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; hyphens: auto; }
+
+.sx-clues .sx-space { width: 100%; border-radius: var(--bend, 13px); }
+.sx-clues .sx-space::before { margin-bottom: 0; border: 0; border-radius: 13px; background: var(--hollow); box-shadow: inset 0 3px 0 var(--hollow-edge); }
+.sx-clues .sx-space[data-next]::before { border: 0; background: var(--sx-pick-tint); box-shadow: inset 0 0 0 2px var(--on); }
+.sx-clues .sx-space[data-over]::before { visibility: visible; border: 0; background: var(--sx-pick-tint); box-shadow: inset 0 0 0 3px var(--on); transform: none; }
+
+/* One solid piece, in a place and beside the board. */
+.sx-lesson-page .sx-clues .sx-tile-face.sx-solid {
+  display: flex; min-width: 0; height: calc(var(--lesson-tile) + 4px); padding: 0 14px var(--low); border: 0; border-radius: 13px; background: none; color: var(--ink); clip-path: none;
+  font: 600 var(--letters)/1.2 var(--sx-font-sans);
+}
+.sx-lesson-page .sx-clues .sx-tile-face.sx-solid::before { border: 0; }
+.sx-clues .sx-space:active:not(:disabled) > .sx-solid > *, .sx-clues .sx-tile:active:not(:disabled, [data-away]) > .sx-solid > *,
+.sx-clues .sx-space:active:not(:disabled) > .sx-solid::before, .sx-clues .sx-tile:active:not(:disabled, [data-away]) > .sx-solid::before { transform: translateY(var(--press)); }
+.sx-clues :is(.sx-space, .sx-tile):active > .sx-tile-face.sx-solid { transform: none; }
+
+/* The pieces that are left lie on the page itself, and one that is gone leaves its dent. */
+.sx-clues .sx-tiles { gap: var(--lesson-between); }
+.sx-clues .sx-tiles-tray { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; min-height: 0; padding: 0; border-radius: 0; background: none; }
+.sx-clues .sx-tiles-tray > .sx-tile { flex: 0 0 calc((100% - 8px * (var(--in-row) - 1)) / var(--in-row)); display: grid; min-width: max-content; max-width: 100%; margin: 0; }
+.sx-lesson-page .sx-clues .sx-tiles-tray .sx-tile-face.sx-solid { padding-inline: 8px; }
+.sx-clues .sx-tile[data-away] > .sx-tile-face.sx-solid { background: var(--sx-tint-2); }
+.sx-clues .sx-tile[data-away] > .sx-tile-face.sx-solid > *, .sx-clues .sx-tile[data-away] > .sx-tile-face.sx-solid::after { visibility: hidden; }
+.sx-lesson-page .sx-clues .sx-tile[data-away] > .sx-tile-face.sx-solid::before { inset: 0; background: var(--sx-tint-2); box-shadow: inset 0 3px 0 color-mix(in srgb, var(--under) 55%, transparent); }
+.sx-clues .sx-tile-carried > .sx-tile-face.sx-solid { box-shadow: 0 16px 30px -6px rgb(17 19 24 / .34); }
+
 /* Names too long for one line are set smaller, over two. */
-.sx-clues[data-long] .sx-tile-face { padding: 0 10px; font-size: 15px; line-height: 17px; white-space: normal; text-wrap: balance; text-align: center; }
-.sx-clues[data-long] .sx-tiles-tray .sx-tile-face { max-width: 200px; }
+.sx-lesson-page .sx-clues[data-long] .sx-tile-face.sx-solid { font-size: min(16px, var(--letters)); line-height: 1.1; white-space: normal; text-wrap: balance; overflow-wrap: anywhere; hyphens: auto; }
+.sx-clues[data-long] .sx-tiles-tray > .sx-tile { min-width: 0; }
 
-.sx-clues .sx-tiles[data-mark='right'] .sx-space > .sx-tile-face[data-live] { border-color: var(--good); background: var(--good-wash); }
-.sx-clues .sx-tiles[data-mark='answer'] .sx-space > .sx-tile-face[data-live] { border-color: var(--ink); }
-
-/* With room for it, the clues stand beside the board. */
-@container (min-width: 860px) {
-  .sx-clues { max-width: none; display: grid; grid-template: 'say board' auto 'clues board' 1fr / minmax(0, 1fr) minmax(0, 1fr); gap: 20px 64px; }
-  .sx-clues > .sx-question { grid-area: say; }
-  .sx-clues > .sx-clues-list { grid-area: clues; align-content: start; font-size: 20px; line-height: 30px; }
-  .sx-clues > .sx-clues-list i { margin-top: 5px; }
-  .sx-clues > .sx-tiles { grid-area: board; }
+@media (min-width: 640px) {
+  .sx-clues { --in-row: var(--row-wide); }
+  .sx-clues:not([data-long]) { --letters: max(16px, min(var(--words), ((var(--wide) - 8px * (var(--in-row) - 1)) / var(--in-row) - 28px) / (var(--name-long) * .53))); }
+  /* With every piece placed nothing is left to look at under the board, and its room stays. */
+  .sx-clues[data-full] .sx-tiles:not([data-carrying]) .sx-tiles-tray:not(:has(:focus-visible)) { opacity: 0; pointer-events: none; }
+  .sx-lesson-page .sx-clues .sx-tile-face.sx-solid { height: var(--lesson-clue-piece); }
+  .sx-clues-list { gap: var(--lesson-clue-near) 28px; font-size: 20px; line-height: 30px; }
+  /* Over the board, many clues stand in two columns, so it is seen with them. */
+  .sx-lesson-column:not([data-side]):has(.sx-clues-list > :nth-child(5)) { max-width: var(--lesson-wide, 900px); }
+  .sx-lesson-column:not([data-side]) .sx-clues:has(.sx-clues-list > :nth-child(5)) { max-width: none; }
+  .sx-lesson-column:not([data-side]) .sx-clues-list:has(> :nth-child(5)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+/* Beside the board: what is asked and every clue in one column at the side that was chosen, and the whole in the middle of
+   the room that a reply leaves (--over-group, fit.ts). */
+.sx-lesson-column[data-side] .sx-clues { --wide: min(560px, 100cqw - 500px); --columns: minmax(var(--beside), max-content) minmax(0, 560px); display: grid; grid-template: auto minmax(0, 1fr) / var(--columns); justify-content: center; gap: 20px var(--lesson-aside); max-width: none; margin-top: var(--over-group, 0px); }
+.sx-lesson-column[data-side='right'] .sx-clues { --columns: minmax(0, 560px) minmax(var(--beside), max-content); }
+.sx-lesson-column[data-side] .sx-clues > * { grid-column: var(--words-at); align-self: start; }
+.sx-lesson-column[data-side] .sx-clues > .sx-question { width: 0; min-width: 100%; padding-bottom: 0; }
+.sx-lesson-column[data-side] .sx-clues > .sx-tiles { grid-area: 1 / var(--picture-at) / 3 / auto; }
+.sx-lesson-column[data-side] .sx-clues-list { max-width: min(560px, 47cqw); }
 @media (max-width: 639px) {
-  /* Once it is checked the tray is empty, and what was said needs the room. Taking a tile out brings it back. */
+  /* Once it is checked the tray is empty, and what was said needs the room. Taking a piece out brings it back. */
   .sx-clues .sx-tiles:not([data-mark='none'], [data-carrying]) .sx-tiles-tray { display: none; }
-  .sx-clues .sx-tiles { gap: calc(var(--lesson-room) * 2 - 8px); }
-  .sx-clues-list { line-height: calc(26px - var(--lesson-less) * 0.3); }
+  .sx-clues { gap: calc(var(--lesson-room) + 6px); }
+  .sx-clues .sx-tiles { gap: calc(var(--lesson-room) + 4px); }
+  .sx-clues-list { line-height: calc(1.45em - var(--lesson-less, 0px) * 0.3); }
+  .sx-lesson-page .sx-clues .sx-tile-face.sx-solid { height: min(var(--lesson-tile), 56px); }
 }
-/* The board and its tray are drawn as they are for a line of maths. */
-.sx-clues .sx-tile-face { height: 40px; border-bottom-width: 4px; border-radius: 7px; font-size: 17px; }
-.sx-clues :is(.sx-space, .sx-space::before, .sx-tile) { border-radius: 7px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .sx-clues .sx-tiles-tray { transition: opacity 160ms ease-out; }
+  /* From under the board a piece comes white and as wide as it lay there, and lands blue and as wide as its place. */
+  .sx-clues .sx-space > .sx-solid[data-lands][data-look='picked'] { --lay: max(0px, (100% - (var(--wide) - 8px * (var(--in-row) - 1)) / var(--in-row)) / 2); animation: sx-clue-ink 200ms ease-out, sx-clue-widens 200ms cubic-bezier(.45, 0, .55, 1); }
+  .sx-clues .sx-space > .sx-solid[data-lands][data-look='picked']::before { animation: sx-clue-face 200ms ease-out; }
+  .sx-clues .sx-space > .sx-solid[data-lands][data-look='picked']::after { animation: sx-clue-side 200ms ease-out; }
+  .sx-clues .sx-tile-carried > .sx-tile-face.sx-solid { animation: sx-clue-lifts 140ms ease-out both; }
+  /* Solved: the clues are ticked off and the pieces turn green in turn, from the top. */
+  .sx-clues .sx-space > .sx-solid[data-look='right'] { animation: sx-solid-yes 200ms var(--wait) ease-out; transition: color 130ms ease var(--wait); }
+  .sx-clues .sx-space > .sx-solid[data-look='right']::before { transition: background-color 130ms ease var(--wait), box-shadow 130ms ease var(--wait); }
+  .sx-clues .sx-space > .sx-solid[data-look='right']::after { transition: background-color 130ms ease var(--wait); }
+  .sx-clue .sx-key-mark { animation: sx-sign-comes 180ms var(--wait) cubic-bezier(.2, 1.6, .4, 1) backwards; }
+}
+@keyframes sx-clue-widens { from { clip-path: inset(0 var(--lay) round 13px); } to { clip-path: inset(0 0 round 13px); } }
+@keyframes sx-clue-ink { from { color: var(--sx-ink); } }
+@keyframes sx-clue-face { from { background-color: var(--rest); } }
+@keyframes sx-clue-side { from { background-color: var(--under); } }
+@keyframes sx-clue-lifts { to { scale: 1.03; } }
