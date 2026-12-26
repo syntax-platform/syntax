@@ -106,9 +106,10 @@ describe('States on a Dev build, signed in with a real account', () => {
     syncClerkUser({ uid: 'user_real', displayName: 'Real Person', provider: 'clerk' })
   })
 
-  it('refuses nothing', () => {
+  it('refuses nothing', async () => {
     act(() => setDevStatesMenuOpen(true))
     render(<DevStatePanel />)
+    await screen.findByTestId('dev-states-panel')
     const refused = DEV_STATES.filter(state => (screen.getByTestId(`dev-state-${state.id}`) as HTMLButtonElement).disabled)
     expect(refused.map(state => state.id)).toEqual([])
   })
@@ -117,6 +118,7 @@ describe('States on a Dev build, signed in with a real account', () => {
     const before = realKeys()
     act(() => setDevStatesMenuOpen(true))
     render(<DevStatePanel />)
+    await screen.findByTestId('dev-states-panel')
     await act(async () => {
       fireEvent.click(screen.getByTestId(`dev-state-${id}`))
     })
