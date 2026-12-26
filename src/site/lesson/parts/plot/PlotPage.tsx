@@ -235,10 +235,11 @@ export function Plot({ input, context, large, fills, taps, small, landing, place
   const spoken = SLIDERS.test(`${input.prompt} ${input.hint ?? ''} ${input.why ?? ''}`)
   const offered = useMemo(() => (spoken ? [] : handlesFor(input, start, ruling(input.x, 340 / (input.x.max - input.x.min)).lines)), [input, start, spoken])
   const low = useLowPhone() && isFigure(input)
-  /** On a phone a graph with a page to itself is as quiet as one of a problem: few numbers and grey names. */
-  const quiet = usePhone() && !!large && !picks && !isFigure(input)
+  /** A graph with a page to itself is as quiet as one of a problem: few numbers, grey names, and the page's own type. */
+  const phone = usePhone()
+  const quiet = !!large && !picks && !isFigure(input)
   const sparse = !!taps || quiet
-  const counted = quiet && (!!words(input.x.label) || !!words(input.y.label) || input.points.some(point => { const { x, y } = movesOf(point); return point.drag !== 'none' && x && y }))
+  const counted = quiet && (!phone || !!words(input.x.label) || !!words(input.y.label) || input.points.some(point => { const { x, y } = movesOf(point); return point.drag !== 'none' && x && y }))
   const said = useMemo(() => (quiet ? namesSaid(input) : new Set<string>()), [quiet, input])
   const view = useMemo(() => {
     const starts = [...input.points.filter(point => point.drag !== 'none').map(({ name }) => ({ x: start[`${name}.x`]!, y: start[`${name}.y`]! })), ...offered.map(handle => placeOf(input, start, handle))]
