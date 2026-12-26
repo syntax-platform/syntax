@@ -305,6 +305,8 @@ export function WorkspacePage({ page, context }: { page: PageDoc; context: PageC
         show()
       } }))
       if (!here.current || run.stopped?.name === 'Halted') return false
+      // What broke is ours or the browser's, so it is never a wrong answer.
+      if (run.stopped?.name === 'NoRunner') throw new Error(run.stopped.message)
       const now = { run, files: of }
       setChecked(now)
       finished = true

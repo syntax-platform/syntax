@@ -6,7 +6,7 @@ import type { RunProgress } from './language'
 const CUT: Record<'late' | 'halted' | 'failed', Stopped> = {
   late: TIME_LIMIT,
   halted: { name: 'Halted', message: '', line: null },
-  failed: { name: 'NoRunner', message: 'This browser did not let the code run. Reload the page and try again.', line: null },
+  failed: { name: 'NoRunner', message: 'This browser did not let the code run. Reload the page and try again. If it happens again, update your browser.', line: null },
 }
 
 /** Keeps what a program said on its way, for when that is all there will be. */

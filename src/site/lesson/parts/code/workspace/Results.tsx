@@ -67,6 +67,8 @@ function sharedStop({ stopped, tests }: CodeRun): Stopped | null {
 /** It could not be run at all. */
 function Failed({ task }: { task: WorkTask }) {
   const { at } = useArrival(task.language)
+  // It came, and broke at work: some versions of a browser do that to a compiler.
+  if (at === 'ready') return <p className="sx-code-end">This browser could not run the code, so nothing was checked. Reload the page and try again. If it happens again, update your browser. Your code is kept.</p>
   return <p className="sx-code-end">{at === 'too-old' ? `This browser is too old for ${LANGUAGES[task.language].name}. Update it, or on an iPhone update to iOS 18.2 or later. Your code is kept.` : 'The code could not be run. Check your connection, then try again.'}</p>
 }
 

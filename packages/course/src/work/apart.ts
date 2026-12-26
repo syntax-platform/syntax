@@ -16,7 +16,10 @@ const JOB_MS = 30_000
 const JOB_CLOCK_MS = 75_000
 
 interface Job { does: keyof Jobs; args: unknown[]; who: string | undefined; resolve(value: unknown): void; reject(error: Error): void }
-class Late extends Error { constructor(readonly at: string) { super('Working it out was stopped, because it took too long.') } }
+/** Stopped before an answer: it was `late`, or what works it out broke. `at` is the page it was on. */
+class Unanswered extends Error {
+  constructor(readonly at: string, readonly late: boolean, cause?: unknown) { super(late ? 'Working it out was stopped, because it took too long.' : 'Working it out broke.', { cause }) }
+}
 
 const line: Job[] = []
 const busy = new Set<string>()
@@ -61,12 +64,12 @@ function work(worker: Worker, { does, args, who, resolve, reject }: Job) {
   const hear = (said: { at: string } | { spent: number } | { done: unknown } | { failed: string }) => {
     if ('at' in said) at = said.at
     else if ('spent' in said) programs += said.spent
-    else if ('failed' in said) end(() => reject(new Error(said.failed)))
+    else if ('failed' in said) end(() => reject(new Unanswered(at, false, said.failed)))
     else end(() => resolve(said.done))
   }
-  const broke = (error: Error) => end(() => reject(error), false)
+  const broke = (error: Error) => end(() => reject(new Unanswered(at, false, error)), false)
   const gone = () => broke(new Error('The thread that works courses out has ended.'))
-  const unwatch = watch(worker, JOB_MS, JOB_CLOCK_MS, () => end(() => reject(new Late(at)), false), () => programs)
+  const unwatch = watch(worker, JOB_MS, JOB_CLOCK_MS, () => end(() => reject(new Unanswered(at, true)), false), () => programs)
   worker.on('message', hear).on('error', broke).on('exit', gone)
   worker.ref()
   worker.postMessage({ does, args })
@@ -77,20 +80,22 @@ const ask = <Name extends keyof Jobs>(who: string | undefined, does: Name, ...ar
 })
 
 const tooLong = (at: string): Problem => ({ at, code: 'code-solution-fails', message: 'Working this out took too long, so it was stopped.', fix: 'Make it smaller, then send it again.' })
-const orLate = <T>(answer: (at: string) => T) => (error: unknown): T => {
-  if (error instanceof Late) return answer(error.at)
-  throw error
+/** The one problem that is ours. Nothing is saved, so a page is never kept unproved. */
+export const NOT_CHECKED = 'work-not-checked'
+const notChecked = (at: string): Problem => ({ at, code: NOT_CHECKED, message: 'Syntax could not check this just now. The fault is in Syntax, and nothing is known to be wrong here.', fix: 'Try again: send the same thing once more, without changes.' })
+const orUnanswered = <T>(answer: (problem: Problem) => T, whole = '') => (error: unknown): T => {
+  if (!(error instanceof Unanswered)) throw error
+  if (!error.late) console.error(error)
+  return answer((error.late ? tooLong : notChecked)(error.at || whole))
 }
 
 /** `workPage`, apart. `who` is the account that asks. */
-export const workPageApart = (kind: string, input: unknown, who?: string): Promise<Worked> => ask(who, 'page', kind, input).catch(orLate((): Worked => {
-  const problem = tooLong('')
-  return { ok: false, fixes: [`${problem.message} ${problem.fix}`], problems: [problem] }
-}))
+export const workPageApart = (kind: string, input: unknown, who?: string): Promise<Worked> => ask(who, 'page', kind, input).catch(orUnanswered((problem): Worked =>
+  ({ ok: false, fixes: [`${problem.message} ${problem.fix}`], problems: [problem] })))
 
 /** `workCourse`, apart. */
 export const workCourseApart = (input: unknown, who?: string): Promise<WorkedCourse> =>
-  ask(who, 'course', input).catch(orLate(at => ({ course: input, worked: 0, problems: [tooLong(at || '(the course)')] })))
+  ask(who, 'course', input).catch(orUnanswered(problem => ({ course: input, worked: 0, problems: [problem] }), '(the course)'))
 
-/** `shownCodeProblems`, apart. It says only what is certain, so what took too long is let be. */
-export const shownCodeProblemsApart = (course: Pick<CourseDoc, 'lessons'>, who?: string): Promise<Problem[]> => ask(who, 'shown', course).catch(orLate((): Problem[] => []))
+/** `shownCodeProblems`, apart. It says only what is certain, so what gave no answer is let be. */
+export const shownCodeProblemsApart = (course: Pick<CourseDoc, 'lessons'>, who?: string): Promise<Problem[]> => ask(who, 'shown', course).catch(orUnanswered((): Problem[] => []))

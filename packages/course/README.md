@@ -42,7 +42,7 @@ A saved page says which version it was proved on (`worked.on`). Moving a languag
 
 A course's code is a stranger's, and it is run on the server before the course is saved. What holds it in, for every language:
 
-- **A thread of its own** ([program.ts](src/work/program.ts)), ended from outside when it is late. A server asks through [apart.ts](src/work/apart.ts), so it goes on answering while two courses are worked out and the others wait in line.
+- **A thread of its own** ([program.ts](src/work/program.ts)), ended from outside when it is late. A server asks through [apart.ts](src/work/apart.ts), so it goes on answering while two courses are worked out and the others wait in line. When what proves a page breaks, the page is refused as `work-not-checked`, and its author is asked to send it again.
 - **Time.** 400 ms of work for a program and its tests, 3 seconds by the clock, and 250 ms more to stop by itself. Java has 3 seconds by the clock once it is made, and 40 seconds to be made. On a server a whole course has 4 seconds of work, and 12 by the clock. What was proved is remembered, so a course sent again proves only what is new. The command line has no limit for a whole course.
 - **Memory.** 8 MB for JavaScript, 128 MB for the thread, 768 MB for the thread with Java's compiler, which never runs what it makes.
 - **Files and network.** None. JavaScript and Python run in WebAssembly that is given no way to either. Java's compiler is shown no class that leads to JavaScript ([library.py](java/library.py)), and what it makes is handed only what a plain program needs ([engine.ts](src/languages/java/engine.ts)).

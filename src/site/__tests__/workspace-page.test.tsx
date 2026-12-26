@@ -21,6 +21,7 @@ const raw = (code: string, typed: readonly string[] = []): RawRun => {
   if (code.includes('input(')) return typed.length
     ? { printed: ['Name? Ada', 'Hi Ada'], more: false, stopped: null, tests: [] }
     : { printed: ['Name? '], more: false, stopped: { name: 'EOFError', message: '', line: 1 }, tests: [] }
+  if (code.includes('# breaks')) return { printed: [], more: false, stopped: { name: 'NoRunner', message: 'It broke.', line: null }, tests: [] }
   if (code.includes('[oar]')) return { printed: [], more: false, stopped: OAR, tests: [] }
   const third = code.includes('>= 10') ? '95' : '90'
   return { printed: ['12'], more: false, stopped: null, tests: [['12', '12'], ['9', '9'], [third, '95'], [code.includes('+ 6') ? '106' : '105', '105']].map(([got, wanted]) => (
@@ -83,6 +84,18 @@ it('runs as often as the learner likes and never judges', async () => {
   expect(mistake.textContent).toContain('NameError')
   expect(mistake.textContent).toContain('line 5')
   expect(phase()).toBe('ask')
+})
+
+it('never marks an answer when the browser could not run it', async () => {
+  open()
+  const before = phase()
+  await write(solution + '\n# breaks')
+  press('lesson-action')
+  expect(await screen.findByText(/could not be run|could not run the code/)).toBeTruthy()
+  expect(phase()).toBe(before)
+  await write(solution)
+  press('lesson-action')
+  await waitFor(() => expect(phase()).toBe('right'))
 })
 
 it('explains a mistake once, beside the code, when a check stops on it', async () => {
