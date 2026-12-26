@@ -11,6 +11,20 @@ import './keptPages.css'
 /** Pages the bar and the menu lead to. Once opened they stay, so coming back does not build them again. */
 const KEEP = new Set(['library', 'community', 'maker', 'profile', 'settings', 'add', 'create', 'whats-new'])
 
+/** Pages with much to measure and draw once they run. They run once out of sight first, so a first visit is like a second. */
+const TRIED = new Set(['community', 'profile'])
+
+/** Whether a page nobody has opened yet runs out of sight now: once, from one quiet moment to the next. */
+function useTriedOut(wanted: boolean, on: boolean): boolean {
+  const [turn, setTurn] = useState<'waits' | 'runs' | 'done'>(wanted ? 'waits' : 'done')
+  if (on && turn !== 'done') setTurn('done')
+  useEffect(() => {
+    if (turn === 'done' || !STAYS_LAID_OUT) return
+    return whenIdle(() => startTransition(() => setTurn(turn === 'waits' ? 'runs' : 'done')), 'last')
+  }, [turn])
+  return turn === 'runs' && !on
+}
+
 /** What a page does as it comes in, taken back to its start. */
 function comingIn(el: HTMLElement): Animation[] {
   const found = el.getAnimations({ subtree: true }).filter(animation => animation instanceof CSSAnimation && animation.effect?.getComputedTiming().iterations !== Infinity)
@@ -23,11 +37,13 @@ function comingIn(el: HTMLElement): Animation[] {
  * which throws away its styles and layout, and working those out again is most of what a visit costs a phone. That is
  * taken off again here, and keptPages.css keeps the page out of sight, unpainted, with its layout as it was. A page that is
  * `behind` the lesson's cover runs out of sight too, so that it has measured itself by the time it is shown.
+ * What answers a person asks `useBehind` first.
  */
 function KeptPage({ name, on, behind = false, onDrawn, children }: { name: string; on: boolean; behind?: boolean; onDrawn: (name: string, el: HTMLElement) => void; children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null)
   const [ahead] = useState(!on)
   const theme = useShownTheme()
+  const unseen = useTriedOut(ahead && TRIED.has(name), on) || (behind && !on)
   const laidOutIn = useRef<string | null>(null)
   /** Looked for while the page sleeps: to ask for them works out every style on it, which no press should wait for. */
   const entrance = useRef<Animation[] | null>(null)
@@ -65,10 +81,10 @@ function KeptPage({ name, on, behind = false, onDrawn, children }: { name: strin
       added.disconnect()
       stop()
     }
-  }, [on, theme, name, onDrawn])
+  }, [on, unseen, theme, name, onDrawn])
   return (
     <div ref={root} className="sx-kept-page" data-away={!on || undefined} hidden={!on && !STAYS_LAID_OUT}>
-      <DrawnAhead value={ahead}><Behind value={behind && !on}><Activity mode={on || behind ? 'visible' : 'hidden'}>{children}</Activity></Behind></DrawnAhead>
+      <DrawnAhead value={ahead}><Behind value={unseen}><Activity mode={on || unseen ? 'visible' : 'hidden'}>{children}</Activity></Behind></DrawnAhead>
     </div>
   )
 }

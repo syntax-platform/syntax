@@ -1,6 +1,7 @@
-import { useEffect, useState, type RefObject } from 'react'
+import type { RefObject } from 'react'
 import { useAccountState } from '../account/accountState'
 import { SearchBox } from '../ui/searchBox'
+import { useHeld } from '../ui/useHeld'
 import { CommunityPlaces } from './CommunityPlaces'
 import type { CommunityPlace, CommunityScreen } from './communityPath'
 
@@ -20,18 +21,8 @@ export function CommunityBar({ screen, query, onQuery, edge }: {
   const view = placeOf(screen)
   // Signed in, the site's own bar has the search.
   const signedIn = Boolean(useAccountState().account)
-  const [stuck, setStuck] = useState(false)
-
-  // Held under the site's bar, a short fade under it lets the page slide away softly. A marker just above it says when,
-  // so nothing is measured while scrolling.
-  useEffect(() => {
-    const marker = edge.current
-    if (!marker || typeof IntersectionObserver === 'undefined') return
-    const bar = parseFloat(getComputedStyle(marker).scrollMarginTop) || 0
-    const watch = new IntersectionObserver(([entry]) => entry && setStuck(!entry.isIntersecting && entry.boundingClientRect.top <= bar), { rootMargin: `${-bar}px 0px 0px` })
-    watch.observe(marker)
-    return () => watch.disconnect()
-  }, [edge])
+  // Held under the site's bar, a short fade under it lets the page slide away softly.
+  const stuck = useHeld(edge)
 
   return (
     <>

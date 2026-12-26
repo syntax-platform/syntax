@@ -13,12 +13,12 @@
 }
 
 /* Over the rest of the bar while it is open, and until it has gone back. */
-.sx-shell-bar > .sx-shell-tools:has(> .sx-find) {
+.sx-shell-bar > .sx-shell-tools[data-search] {
   z-index: 1;
   transition: z-index 0s 380ms;
 }
 
-.sx-shell-bar > .sx-shell-tools:has(> .sx-find[data-open]) {
+.sx-shell-bar > .sx-shell-tools[data-search='open'] {
   z-index: 6;
   transition: none;
 }

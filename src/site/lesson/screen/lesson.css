@@ -211,7 +211,10 @@
 @media (min-width: 1000px) and (min-height: 501px) {
   .sx-lesson-column:has(.sx-lesson-group:not(.sx-one) > .sx-lesson-view:not([data-low])) { max-width: var(--lesson-both); }
   .sx-lesson-group:not(.sx-one):has(> .sx-lesson-view:not([data-low])) { --wide: var(--beside); display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) var(--beside); column-gap: var(--lesson-aside); }
-  .sx-lesson-group:not(.sx-one):has(> .sx-lesson-view:not([data-low])) > * { grid-column: 2; align-self: start; margin-top: 0; }
+  /* What stands before the picture and what comes after it, each by name: `:has(...) > *` styles all of Syntax again at a press. */
+  .sx-lesson-group:not(.sx-one):has(> .sx-lesson-view:not([data-low])) > :where(.sx-question),
+  .sx-lesson-group.sx-lesson-group:not(.sx-one)[data-drawing] > *,
+  .sx-lesson-group:not(.sx-one) > .sx-lesson-view:not([data-low]) ~ * { grid-column: 2; align-self: start; margin-top: 0; }
   .sx-lesson-group:not(.sx-one) > .sx-lesson-view:not([data-low]) { grid-area: 1 / 1 / 3 / 2; align-self: stretch; height: auto; min-height: min(var(--high, var(--lesson-hold)), var(--lesson-view-most), var(--lesson-drawn, 100vh)); }
   .sx-lesson-view:not([data-low]) ~ .sx-part { container-type: inline-size; }
 }
@@ -220,7 +223,9 @@
    the code stands at the left, and the words and the answers beside it. */
 .sx-lesson .sx-lesson-column[data-beside][data-beside] { max-width: var(--lesson-both); }
 .sx-lesson-column[data-beside] .sx-lesson-group:is(.sx-one, :has(> .sx-page-read)) { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) var(--beside); column-gap: var(--lesson-aside); }
-.sx-lesson-column[data-beside] .sx-lesson-group:is(.sx-one, :has(> .sx-page-read)) > * { grid-column: 2; align-self: start; margin-top: 0; }
+.sx-lesson-column[data-beside] .sx-lesson-group:has(> .sx-page-read) > :where(.sx-question),
+.sx-lesson-column[data-beside] .sx-lesson-group > .sx-page-read ~ *,
+.sx-lesson-column[data-beside] .sx-lesson-group.sx-one > * { grid-column: 2; align-self: start; margin-top: 0; }
 .sx-lesson-column[data-beside] .sx-lesson-group > :is(.sx-lesson-view, .sx-page-figure, .sx-page-read) { grid-area: 1 / 1 / 3 / 2; max-width: none; }
 
 /* Roomier desktops scale the stage up so lessons keep presence without stretching line lengths. */

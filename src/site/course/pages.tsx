@@ -62,7 +62,7 @@ function TextPage({ page, context }: { page: PageDoc; context: PageContext }) {
     )
   }
   return (
-    <div className="sx-lesson-group" data-testid="page-text">
+    <div className="sx-lesson-group" data-drawing={before.some(isDrawing) ? '' : undefined} data-testid="page-text">
       {title}
       {before.map((item, i) => <Roomy key={i} item={item}><Content item={item} drawn={STILL} /></Roomy>)}
       <div className="sx-page-text"><Paragraphs text={input.body ?? ''} /></div>
@@ -268,9 +268,10 @@ function Content({ item, drawn, asked }: { item: PageContent; drawn: Drawn; aske
   return <GraphPicture plot={item.plot} answer={item.answer} {...drawn} />
 }
 
+const isDrawing = (item: PageContent) => 'figure' in item && item.figure.type === 'drawing'
 /** A drawing fills the room it is given, so it has to be given one. */
 const Roomy = ({ item, children }: { item: PageContent; children: ReactNode }) =>
-  'figure' in item && item.figure.type === 'drawing' ? <div className="sx-page-view sx-lesson-view">{children}</div> : children
+  isDrawing(item) ? <div className="sx-page-view sx-lesson-view">{children}</div> : children
 
 /** The words a page brings to its question. A graph from before may bring its own. */
 const wordsOf = (items: readonly PageContent[] = []) => items.flatMap(item => ('text' in item ? [item.text] : 'plot' in item ? item.plot.prompt || [] : [])).join('\n')

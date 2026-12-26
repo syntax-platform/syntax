@@ -65,6 +65,15 @@ let returned = false
 let under: UnderPlace | null = null
 const depths = new Map<number, number>()
 const watchers = new Set<() => void>()
+/** How far down the page is, noted as it scrolls: to ask in a press works out every style the press has changed first. */
+let depth = 0
+export const depthNow = (): number => depth
+/** Puts the page this far down at once. */
+export function scrollToDepth(top: number): void {
+  if (depth === top) return
+  depth = top
+  window.scrollTo({ top })
+}
 
 function show(next: Place, back = false) {
   returned = back
@@ -84,7 +93,7 @@ function navigate(to: string, { replace = false, open = true }: NavigateOptions 
   const path = to.replace(/\?$/, '')
   // One lesson after another is one stay in the course, so the way back leads out of it.
   const stays = replace || (isLesson(shown.path) && isLesson(path))
-  if (!stays) depths.set(shown.steps, window.scrollY)
+  if (!stays) depths.set(shown.steps, depth)
   depths.delete(stays ? shown.steps : shown.steps + 1)
   const next: Entry = { steps: stays ? shown.steps : shown.steps + 1 }
   if (path === '/' && open) next.open = true
@@ -121,7 +130,7 @@ function onAddress(event: Event) {
   if (event.type !== 'popstate' && entry().steps === undefined) next.steps = shown.steps + (event.type === 'pushState' ? 1 : 0)
   if (event.type !== 'popstate' || next.path === shown.path) return show(next)
   const back = next.steps < shown.steps
-  depths.set(shown.steps, window.scrollY)
+  depths.set(shown.steps, depth)
   const arrive = () => show(next, true)
   // A swipe on an iPhone has already shown the move by the time the page hears of it.
   if (!mover || (event as PopStateEvent).hasUAVisualTransition) arrive()
@@ -129,6 +138,7 @@ function onAddress(event: Event) {
 }
 
 if (typeof window !== 'undefined') {
+  window.addEventListener('scroll', () => { depth = window.scrollY }, { passive: true })
   for (const type of ['popstate', 'pushState', 'replaceState', 'hashchange']) window.addEventListener(type, onAddress)
   // Pages arrive before their list is back, so putting it where it was is done here (returnedDepth), except on a reload.
   window.history.scrollRestoration = 'manual'
