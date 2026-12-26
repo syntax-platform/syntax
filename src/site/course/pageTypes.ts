@@ -23,7 +23,7 @@ export type PageMarks = readonly (boolean | null)[]
 
 export interface PageSide {
   /** `Loading` and `Starting`: Run was pressed, and what runs it is not ready yet. A press stops the wait. */
-  label: 'Run' | 'Stop' | 'Loading' | 'Starting'
+  label: 'Run' | 'Stop' | 'Starting' | `${number}%`
   press(): void
 }
 

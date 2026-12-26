@@ -3,30 +3,30 @@
 // from another thread (apart.ts).
 import { fileURLToPath } from 'node:url'
 import { MessageChannel, receiveMessageOnPort, Worker, type MessagePort } from 'node:worker_threads'
-import type { JavaJob, Ran } from '../languages/java/program.js'
 import { TIME_LIMIT, type CodeTest, type RawRun } from '../parts/code/run.js'
 import { byAll, CLOCK_MS, limitOf } from './limit.js'
 
 export interface Program { language: 'javascript' | 'python'; source: string; files?: readonly { name: string; code: string }[]; tests: readonly CodeTest[]; each?: true; workMs: number }
-/** A Java program that was made, and what to start it with, once for each. */
-export interface JavaStarts { made: Uint8Array<ArrayBuffer>; starts: string[][] }
 
 /** What two threads agree on: the state of the one that works. */
 export const [STARTING, READY, RUNNING, DONE] = [0, 1, 2, 3]
 export interface Start { state: Int32Array; port: MessagePort }
-/** Work, in milliseconds: of the programs, and of the compiler that makes them. */
-export interface Spent { running: number; making: number }
-export type Answer<T> = { done: T; spent: Spent } | { failed: string }
-/** What was spent since this thread began. A whole course has its limits too (index.ts). */
-export const spent: Spent = { running: 0, making: 0 }
+export type Answer = { done: RawRun; spent: number } | { failed: string }
+/** The work of programs since this thread began, in milliseconds. A whole course has its limits too (index.ts). */
+export const spent = { running: 0 }
 let hear: (ms: number) => void = () => undefined
 /** Hears what a program spent, each time one has ended. */
 export const onSpent = (tell: typeof hear) => { hear = tell }
-const spend = ({ running = 0, making = 0 }: Partial<Spent>) => {
-  spent.running += running
-  spent.making += making
-  hear(running + making)
+export const spendOn = (ms: number) => {
+  spent.running += ms
+  hear(ms)
 }
+
+/** Milliseconds that went by while a large language started. They are no program's time. */
+export const starting = { ms: 0 }
+/** Asked before Java or full Python is used, by a server that lets one thread use them. */
+export let startsLarge = () => {}
+export const beforeLarge = (ask: () => void) => { startsLarge = ask }
 
 /** How long a program may work (limit.ts). */
 export const RUN_MS = 400
@@ -44,8 +44,10 @@ export const built = (file: string) => fileURLToPath(new URL(import.meta.url.end
 
 interface Running extends Start { worker: Worker }
 
-/** A thread that does one job after another. `mostMb` is what it may hold, beside the programs' own memory. */
-function threadOf<Job, Result>(file: string, mostMb: number, what: keyof Spent) {
+/** What the thread may hold, beside the programs' own memory. */
+const MOST_MB = 128
+/** A thread that does one job after another. */
+function threadOf(file: string) {
   let ready: Running | null = null
   const close = (one: Running) => {
     if (ready === one) ready = null
@@ -56,7 +58,7 @@ function threadOf<Job, Result>(file: string, mostMb: number, what: keyof Spent) 
     const { port1, port2 } = new MessageChannel()
     const state = new Int32Array(new SharedArrayBuffer(4))
     const worker = new Worker(built(file), {
-      workerData: { state, port: port2 } satisfies Start, transferList: [port2], env: {}, execArgv: [], resourceLimits: { maxOldGenerationSizeMb: mostMb },
+      workerData: { state, port: port2 } satisfies Start, transferList: [port2], env: {}, execArgv: [], resourceLimits: { maxOldGenerationSizeMb: MOST_MB },
     })
     worker.unref()
     const one = { worker, state, port: port1 }
@@ -76,10 +78,12 @@ function threadOf<Job, Result>(file: string, mostMb: number, what: keyof Spent) 
     return true
   }
   /** Null when it was ended. */
-  return (job: Job, clockMs: number, workMs = clockMs): Result | null => {
+  return (job: Program, clockMs: number, workMs: number): RawRun | null => {
     const one = ready ??= open()
     const begins = () => {
+      const from = Date.now()
       if (!past(one, STARTING, START_MS)) return false
+      starting.ms += Date.now() - from
       Atomics.store(one.state, 0, READY)
       one.port.postMessage(job)
       return past(one, READY, START_MS)
@@ -88,10 +92,10 @@ function threadOf<Job, Result>(file: string, mostMb: number, what: keyof Spent) 
       close(one)
       throw new Error(`The thread ${file} did not start.`)
     }
-    const answer = ends(one, clockMs, workMs) ? receiveMessageOnPort(one.port)?.message as Answer<Result> | undefined : undefined
+    const answer = ends(one, clockMs, workMs) ? receiveMessageOnPort(one.port)?.message as Answer | undefined : undefined
     if (!answer) {
       close(one)
-      spend({ [what]: workMs })
+      spendOn(workMs)
       return null
     }
     if ('failed' in answer) {
@@ -99,22 +103,14 @@ function threadOf<Job, Result>(file: string, mostMb: number, what: keyof Spent) 
       close(one)
       throw new Error(answer.failed)
     }
-    spend(answer.spent)
+    spendOn(answer.spent)
     return answer.done
   }
 }
 
-const inProgramThread = threadOf<Program | JavaStarts, unknown>('program-thread.js', 128, 'running')
-const inJavaThread = threadOf<JavaJob & { limit: number }, RawRun>('java-thread.js', 768, 'making')
-const LATE: RawRun = { printed: [], more: false, stopped: TIME_LIMIT, tests: [] }
+const inProgramThread = threadOf('program-thread.js')
 
 export function runProgram(program: Program): RawRun {
   const after = MARGIN_MS + (program.language === 'python' ? FIND_LOOP_MS : 0)
-  return (inProgramThread(program, CLOCK_MS + after, RUN_MS + after) as RawRun | null) ?? LATE
+  return inProgramThread(program, CLOCK_MS + after, RUN_MS + after) ?? { printed: [], more: false, stopped: TIME_LIMIT, tests: [] }
 }
-/** Each time it was started. Null when they took too long together. */
-export const startJava = (starts: JavaStarts, limit: number): Ran[] | null => inProgramThread(starts, limit + MARGIN_MS) as Ran[] | null
-
-/** Making a program is the compiler's time, and on a busy computer it takes a while. */
-const MAKE_MS = 40_000
-export const runJavaProgram = (job: JavaJob, limit: number): RawRun => inJavaThread({ ...job, limit }, MAKE_MS) ?? LATE

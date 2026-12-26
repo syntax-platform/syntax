@@ -35,8 +35,8 @@ export function PartPage<I extends { prompt: string }, A>(
       <section className="sx-problem sx-lesson-group" data-standing={standing} data-problem={page.id} aria-labelledby={promptId}>
         <Question id={promptId} text={input.prompt} />
         <div className="sx-part">
-          <View input={input} state={(value ?? part.kind.begin(input)) as A} standing={standing}
-            act={call => context.act?.(call)} promptId={promptId} name={`${page.id}-${promptId}`} />
+          <View input={input} before={page.before} state={(value ?? part.kind.begin(input)) as A} standing={standing}
+            act={call => { context.act?.(call); if (page.kind === 'build-from-tiles') context.cue?.('select') }} promptId={promptId} name={`${page.id}-${promptId}`} />
         </div>
       </section>
     </PartTokens>

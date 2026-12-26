@@ -1,16 +1,11 @@
-// Stands in for the thread that works courses out, with a Java compiler that breaks as a real one did.
-import { syncBuiltinESMExports } from 'node:module'
-import threads, { workerData } from 'node:worker_threads'
+// Stands in for the sealed process (packages/course/src/work/sealed.ts), with a Java compiler that breaks as a real one did.
+import { createInterface } from 'node:readline'
 
-const work = import.meta.resolve('@syntax-platform/course/work/apart')
-if (workerData) {
-  const { works } = await import(new URL('./thread.js', work).href)
-  works('making', () => { throw new RangeError('array element access out of bounds') })
-} else {
-  const { Worker } = threads
-  threads.Worker = class extends Worker {
-    constructor(file, options) { super(String(file).endsWith('java-thread.js') ? new URL(import.meta.url) : file, options) }
+const say = told => process.stdout.write(`${JSON.stringify(told)}\n`)
+for await (const line of createInterface({ input: process.stdin })) {
+  if ('language' in JSON.parse(line)) say({ ready: true })
+  else {
+    say({ failed: 'RangeError: array element access out of bounds' })
+    process.exit()
   }
-  syncBuiltinESMExports()
-  await import(new URL('./apart-thread.js', work).href)
 }

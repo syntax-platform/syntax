@@ -26,9 +26,19 @@ const flatPictures = {
     : undefined),
 }
 
+/** Full Python and its libraries are 31 MB. A lesson that needs them says so in the card, and is played in Syntax. */
+const noLargeLibraries = {
+  name: 'no-large-libraries',
+  enforce: 'pre' as const,
+  load: (id: string) => (/\/lesson\/parts\/code\/engine\/pythonFull\.ts$/.test(id)
+    ? `import { NotInCard } from './language'
+       export const pythonFull = () => { throw new NotInCard() }`
+    : undefined),
+}
+
 export default defineConfig({
   root: appRoot,
-  plugins: [oneFontFormat, flatPictures, react(), viteSingleFile()],
+  plugins: [oneFontFormat, flatPictures, noLargeLibraries, react(), viteSingleFile()],
   build: {
     outDir: path.resolve(rootDir, 'dist/mcp-app'),
     emptyOutDir: true,

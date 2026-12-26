@@ -232,9 +232,10 @@ export const fillGapsKind: KindDeclaration<FillGapsInput, FillGapsAnswer> = {
   },
   advice: [
     'Leave out the piece this lesson is about, never a piece the learner has not met.',
-    'Make each extra tile a mistake a real learner makes, and answer it in "mistakes".',
+    'Make each extra tile a mistake a real learner makes, and answer it in "mistakes" with its gap: "Gracias means thank you."',
     'Give each gap its own wrong tiles in "instead": the opposite, or the thing often mixed up with it. Use "extra" only where finding which tile goes where is the question.',
     'Use 1 to 3 gaps at first. The learner should see enough around a gap to work it out.',
     'If the tiles can go in another order and still be right, list that way in "also".',
+    'Maths on a tile of a sentence stands between $ signs. On a tile of code a $ is only a $.',
   ],
 }

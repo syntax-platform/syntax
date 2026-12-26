@@ -142,7 +142,7 @@ self.addEventListener('fetch', event => {
   }
 
   // A language stays from release to release. A newer file takes the place of the one with the same name.
-  const language = /\\/assets\\/(.+)-[\\w-]{8}(\\.(?:wasm|bin))$/.exec(url.pathname);
+  const language = /\\/assets\\/(.+)-[\\w-]{8}(\\.(?:wasm|bin|whl|zip|mjs))$/.exec(url.pathname);
   if (language) {
     event.respondWith(
       caches.open(LANGUAGE_CACHE).then(cache =>

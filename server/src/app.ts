@@ -12,6 +12,7 @@ import { authenticate, type AuthConfig, type Caller } from './auth.ts'
 import { listCommunityCourses } from './community.ts'
 import * as courses from './courses.ts'
 import { ACTIONS, codeOf, type ActionName } from '@syntax-platform/course/actions'
+import { forCaller } from '@syntax-platform/course/work/apart'
 import { runAction } from './door.ts'
 import type { Actor, Done, Role } from './courses.ts'
 import type { Db } from './db/index.ts'
@@ -58,7 +59,8 @@ export function createApp(
     c.header('x-request-id', requestId)
     const started = performance.now()
     await withRequestId(requestId, async () => {
-      await next()
+      // What the call has worked out has one time limit, and stops when the caller hangs up.
+      await forCaller(c.req.raw.signal, next)
       // Railway asks for /health every few seconds.
       if (c.req.path === '/health' && c.res.ok) return
       log(c.res.status >= 500 ? 'error' : 'info', 'http.request', {

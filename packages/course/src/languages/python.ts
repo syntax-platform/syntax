@@ -11,7 +11,7 @@ const quoted = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 function clues({ name, message }: Stopped): RegExp[] {
   const word = /'([^']+)'[^']*$/.exec(message)?.[1]
   const called = word && new RegExp(`\\b${quoted(word)}\\b`)
-  if (name === 'NameError' || name === 'ImportError') return called ? [called] : []
+  if (name === 'NameError' || name === 'ImportError' || name === 'ModuleNotFoundError') return called ? [called] : []
   if (name === 'AttributeError') return word ? [new RegExp(`\\.${quoted(word)}\\b`)] : []
   if (name === 'ZeroDivisionError') return [/(?:\/\/?|%)\s*(?:\w[\w.]*(?:\[[^\]]*\]|\([^)]*\))*|\([^)]*\))/]
   if (name === 'IndexError' || name === 'KeyError') return [/\w[\w.]*\[[^\]]*\]/]
@@ -56,7 +56,7 @@ function imports(code: string): Import[] {
   return read.split('\n').flatMap((text, i) => {
     const from = /^\s*from\s+([\w.]+)\s+import\b/.exec(text)?.[1]
     const names = from ? [from] : (/^\s*import\s+([\w., ]+)/.exec(text)?.[1] ?? '').split(',').map(name => name.trim().split(/\s/)[0]!).filter(Boolean)
-    return names.map(name => ({ name, line: i + 1 }))
+    return names.map(name => ({ name: name.split('.')[0]!, line: i + 1 }))
   })
 }
 
@@ -69,14 +69,18 @@ export const python: LanguageRules = {
   libraries: [
     { name: 'math', gives: 'sqrt, floor, ceil, pi, sin and the rest of the usual maths' },
     { name: 'random', gives: 'randint, choice, random, uniform, seed. Its own list of numbers, not the one CPython gives for a seed' },
+    { name: 'numpy', gives: 'arrays of numbers, and maths on all of them at once', large: true },
+    { name: 'pandas', gives: 'tables: DataFrame, Series, groupby, merge. No file or address to read from, so the data is in the program', large: true },
+    { name: 'matplotlib', gives: 'charts. The learner sees each one that plt.show() shows. A test asks for a number, such as `len(plt.gca().patches)`', large: true },
   ],
+  full: { version: 'Python 3.14 (Pyodide 314.0.8), numpy 2.4.6, pandas 3.0.2, matplotlib 3.10.8', limits: { page: 10_000, proof: 3000 } },
   imports,
   fileName: /^[a-z_][a-z0-9_]{0,30}$/,
   fileNameSays: 'Use small letters, digits and "_", such as "ores.py".',
   testForm: '"run" is an expression as main.py could write it: `double(4)`, or `ores.WORTH["iron"]` when it imports ores. "gives" is its value as JSON: None is null, a tuple is a list.',
   advice: [
     'Give each function 3 to 10 lines to write, and a clear name in small_letters.',
-    'No "import *", no third-party packages, no open(), no time, no input() inside a function a test calls unless the test has "types".',
+    'No "import *", no other packages than those here, no open(), no time, no input() inside a function a test calls unless the test has "types".',
   ],
   limits: { page: 4000, proof: 400 },
   tongue: { print: 'print()', written: value => written(value, 'python'), part: 'function' },
@@ -90,12 +94,14 @@ export const python: LanguageRules = {
     tests: [{ run: 'price(2)', gives: 6 }, { run: 'price(5)', gives: 13, hint: '5 is enough. `>=` means "or more".' }, { run: 'price(8)', gives: 22, hidden: true }],
     why: '`return` hands the total back, so any line can use it.',
   },
-  taken: ['math', 'random', 'builtins'],
+  taken: ['math', 'random', 'builtins', 'numpy', 'pandas', 'matplotlib'],
   explain(stopped, at, files) {
     const missing = /^module '([^']+)' has no attribute '([^']+)'/.exec(stopped.message)
     if (missing) return `There is no \`${missing[2]}\` in \`${missing[1]}.py\`. Check its spelling in both files.`
-    if (stopped.name === 'ImportError') {
+    if (stopped.name === 'ImportError' || stopped.name === 'ModuleNotFoundError') {
       const name = /'([^']+)'/.exec(stopped.message)?.[1] ?? ''
+      const large = python.libraries.find(library => library.large && library.name === name)
+      if (large) return `This lesson does not have \`${name}\`. It can be written without it.`
       if (/not \*$/.test(stopped.message)) return `Name what you need: \`from ${name} import ...\` with the names in place of the star.`
       const own = files.slice(1).map(file => `\`${moduleOf(file.name)}\``)
       return `There is no file \`${name}.py\` here.${own.length ? ` You can import ${own.join(', ')}, \`math\` and \`random\`.` : ' You can import `math` and `random`.'}`
