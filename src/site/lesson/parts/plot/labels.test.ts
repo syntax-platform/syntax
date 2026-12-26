@@ -51,3 +51,13 @@ it('never puts a name nearer to another named point than to its own', () => {
   expect(at(false)).toBe(74)
   expect(at(true)).toBe(100)
 })
+
+it('knows where a right angle is marked, for a quiet graph only', () => {
+  const view = { sx: (x: number) => 100 + x * 20, sy: (y: number) => 100 - y * 20, text: 12 } as unknown as View
+  const shape = { shape: 'angle', of: ['A', 'B', 'C'], at: [[3, 0], [0, 0], [0, 3]] } as unknown as Parameters<typeof drawShape>[2]
+  const { blots } = drawShape('s0', view, shape, shape, false)
+  expect(blots).toHaveLength(1)
+  expect(blots[0]).toMatchObject({ quiet: true })
+  expect(blots[0]!.x).toBeGreaterThan(100)
+  expect(blots[0]!.y).toBeLessThan(100)
+})

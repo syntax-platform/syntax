@@ -557,7 +557,7 @@ export function Plot({ input, context, large, fills, taps, small, landing, place
   ].map(({ far, y, ...badge }) => ({ ...badge, y: y - far < 12 ? y + far : y - far }))
   const blots: Blot[] = [
     ...samples.flatMap(blotsOf),
-    ...shapes.flatMap(item => item.art.blots),
+    ...shapes.flatMap(item => item.art.blots.filter(blot => sparse || !blot.quiet)),
     ...grips.flatMap(gripBlots),
     ...fixed.map(({ x, y }) => ({ x, y, r: sparse ? 4 : 7, weight: sparse ? 20 : 6 })),
     ...(picks ? input.points.map(({ x, y }) => ({ x: sx(x), y: sy(y), r: 13, weight: 10 })) : []),

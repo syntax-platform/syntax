@@ -1,5 +1,5 @@
 // Finds each name a place where it can be read: beside what it names, clear of curves, handles and other names.
-export interface Blot { x: number; y: number; r: number; weight?: number }
+export interface Blot { x: number; y: number; r: number; weight?: number; /** Kept clear only on a quiet graph, whose names stand closer. */ quiet?: boolean }
 export interface Spot { x: number; y: number; anchor: 'start' | 'middle' | 'end'; cost?: number }
 export interface Label { id: string; text: string; size: number; spots: Spot[]; /** Half its height as a share of its size: less for numbers, which have nothing under the line. */ half?: number; /** How wide it is, where it is not set in the names' type. */ wide?: number; /** The point it names. It then stands nearer to that one than to any other that is named. */ of?: { x: number; y: number } }
 interface Box { x1: number; y1: number; x2: number; y2: number }
