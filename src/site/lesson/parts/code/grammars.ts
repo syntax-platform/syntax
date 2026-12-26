@@ -1,7 +1,6 @@
 // Reads code into coloured pieces. It is fetched only when a page shows code, and a language only when it is used.
 import type { Parser } from '@lezer/common'
 import { highlightTree, tagHighlighter, tags as t } from '@lezer/highlight'
-import type { CodeLanguage } from '@syntax-platform/course/parts/core/code'
 import type { Tone } from './lines'
 
 const tone = (name: Tone) => `sx-tok-${name}`
@@ -17,27 +16,9 @@ export const codeTones = tagHighlighter([
   { tag: [t.punctuation, t.bracket, t.separator, t.operator, t.derefOperator, t.angleBracket], class: tone('sign') },
 ])
 
-const GRAMMARS: Record<CodeLanguage, () => Promise<Parser | null>> = {
-  javascript: async () => (await import('@lezer/javascript')).parser.configure({ dialect: 'jsx' }),
-  typescript: async () => (await import('@lezer/javascript')).parser.configure({ dialect: 'ts' }),
-  python: async () => (await import('@lezer/python')).parser,
-  java: async () => (await import('@lezer/java')).parser,
-  css: async () => (await import('@lezer/css')).parser,
-  json: async () => (await import('@lezer/json')).parser,
-  html: async () => {
-    const [html, css, js] = await Promise.all([import('@lezer/html'), import('@lezer/css'), import('@lezer/javascript')])
-    return html.parser.configure({ wrap: html.configureNesting([
-      { tag: 'script', parser: js.parser },
-      { tag: 'style', parser: css.parser },
-    ]) })
-  },
-  text: async () => null,
-}
-
 export type ReadCode = (code: string) => { from: number; to: number; tone: Tone }[]
 
-export async function readerFor(language: CodeLanguage): Promise<ReadCode> {
-  const grammar = await GRAMMARS[language]()
+export function readerOf(grammar: Parser | null): ReadCode {
   if (!grammar) return () => []
   return code => {
     const pieces: ReturnType<ReadCode> = []

@@ -1,15 +1,34 @@
 // The colours of code. They are small, so every language a lesson shows is fetched before the page that shows it comes.
 import { useEffect, useReducer } from 'react'
+import type { Parser } from '@lezer/common'
 import type { PageDoc } from '@syntax-platform/course'
 import type { CodeLanguage } from '@syntax-platform/course/parts/core/code'
 import type { ReadCode } from './grammars'
+
+const GRAMMARS: Record<CodeLanguage, () => Promise<Parser | null>> = {
+  javascript: async () => (await import('@lezer/javascript')).parser.configure({ dialect: 'jsx' }),
+  typescript: async () => (await import('@lezer/javascript')).parser.configure({ dialect: 'ts' }),
+  python: async () => (await import('@lezer/python')).parser,
+  java: async () => (await import('@lezer/java')).parser,
+  css: async () => (await import('@lezer/css')).parser,
+  json: async () => (await import('@lezer/json')).parser,
+  html: async () => {
+    const [html, css, js] = await Promise.all([import('@lezer/html'), import('@lezer/css'), import('@lezer/javascript')])
+    return html.parser.configure({ wrap: html.configureNesting([
+      { tag: 'script', parser: js.parser },
+      { tag: 'style', parser: css.parser },
+    ]) })
+  },
+  text: async () => null,
+}
 
 const here = new Map<CodeLanguage, ReadCode>()
 
 async function fetchReader(language: CodeLanguage): Promise<void> {
   if (here.has(language)) return
-  const { readerFor } = await import('./grammars')
-  here.set(language, await readerFor(language))
+  // Asked for together: on a slow line, whatever waits for the other comes behind everything else that is fetched.
+  const [grammar, { readerOf }] = await Promise.all([GRAMMARS[language](), import('./grammars')])
+  here.set(language, readerOf(grammar))
 }
 
 /** Code stands in questions, pictures, gaps and explanations alike, and says its language in the same way in all of them. */
