@@ -28,11 +28,15 @@ export function useSlide(root: RefObject<HTMLElement | null>, selector: string, 
       last.current.set(piece, now)
       const was = before.get(piece)
       if (!was || resized) continue
-      const by = lead?.get(piece) ?? { x: 0, y: 0 }
+      const old = running.current.get(piece)
+      if (!lead && was.x === now.x && was.y === now.y) continue
+      // One that is still on its way goes on from where it is seen.
+      const seen = !lead && old?.playState === 'running' ? new DOMMatrix(getComputedStyle(piece).transform) : null
+      const by = lead?.get(piece) ?? { x: seen?.m41 ?? 0, y: seen?.m42 ?? 0 }
       const dx = was.x + by.x - now.x
       const dy = was.y + by.y - now.y
       if (Math.abs(dx) + Math.abs(dy) < 1 || !piece.animate || prefersReducedMotion()) continue
-      running.current.get(piece)?.cancel()
+      old?.cancel()
       running.current.set(piece, piece.animate(
         [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }],
         { duration: 280, easing },
