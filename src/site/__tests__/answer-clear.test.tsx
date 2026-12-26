@@ -28,9 +28,10 @@ describe('what an answer led to', () => {
   afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
   /** How far a page scrolls for its reply, which leaves 0 to 400 of the stage. Each part stands where it is said to. */
-  function scrolled(html: string, places: Record<string, [top: number, bottom: number]>) {
+  function scrolled(html: string, places: Record<string, [top: number, bottom: number]>, from = 0) {
     const { container } = render(<div dangerouslySetInnerHTML={{ __html: html }} />)
     const stage = document.createElement('div')
+    stage.scrollTop = from
     const placeOf = (one: Element): [number, number] => (one === stage ? [0, 400] : Object.entries(places).find(([part]) => one.matches(part))?.[1] ?? [0, 0])
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) { const [top, bottom] = placeOf(this); return { top, bottom } as DOMRect })
     vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) { const [top, bottom] = placeOf(this); return bottom - top })
@@ -51,6 +52,20 @@ describe('what an answer led to', () => {
     ['switch', circuit, { '.sx-circuit-switch': [30, 60], '.sx-circuit-lamp': [500, 600] }],
   ] as const)('keeps the first %s in sight, whatever is under it', (_, html, places) => {
     expect(scrolled(html, places as unknown as Record<string, [number, number]>)).toBe(22)
+  })
+  describe('the key that draws from the bowl', () => {
+    const bowl = '<div class="sx-see-controls"><button class="sx-see-try"></button></div>'
+    afterEach(() => { vi.unstubAllGlobals() })
+    it.each([
+      ['lies under the reply on a phone, and the sliders do not', true, 0, [420, 464], 20],
+      ['is wholly covered again when a shorter reply shows a strip of it', true, 35, [380, 424], 15],
+      ['is wholly seen where the page cannot go back so far', true, 0, [390, 434], 46],
+      ['stays where it is while all of it is seen', true, 35, [300, 344], 35],
+      ['is clear of the reply on a computer', false, 0, [420, 464], 76],
+    ] as const)('%s', (_, phone, from, key, to) => {
+      vi.stubGlobal('matchMedia', () => ({ matches: phone }))
+      expect(scrolled(bowl, { '.sx-see-try': [...key], '.sx-see-controls': [200, key[1]] }, from)).toBe(to)
+    })
   })
   it('does not move a page that shows all of it', () => {
     expect(scrolled(gaps, { '.sx-space': [100, 130], '.sx-part': [90, 150], '.sx-code-room': [200, 390] })).toBe(0)
