@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 import { firstFrame, holdAt, partWords, pulled, type Hold, type Size } from './frame'
 import type { Part } from './model'
 
@@ -7,8 +7,13 @@ const REACH = { touch: 24, mouse: 12 }
 const CURSORS: Record<string, string> = { new: 'crosshair', move: 'move', left: 'ew-resize', right: 'ew-resize', top: 'ns-resize', bottom: 'ns-resize', lefttop: 'nwse-resize', rightbottom: 'nwse-resize', righttop: 'nesw-resize', leftbottom: 'nesw-resize' }
 const cursorOf = (hold: Hold) => CURSORS[typeof hold === 'string' ? hold : (['left', 'right', 'top', 'bottom'] as const).filter(side => hold[side]).join('')]
 
+/** What other questions have of the same picture. */
+export interface Taken { number: string; part: Part }
+
+const placeOf = ({ x, y, w, h, wide, high }: Part): CSSProperties => ({ left: `${(x / wide) * 100}%`, top: `${(y / high) * 100}%`, width: `${(w / wide) * 100}%`, height: `${(h / high) * 100}%` })
+
 /** The whole picture, with a frame to pull round the one question that is wanted. */
-export function FramePicture({ address, part, onChange, onUse }: { address: string; part: Part | null; onChange: (part: Part | null) => void; onUse: () => void }) {
+export function FramePicture({ address, part, taken = [], onChange, onUse }: { address: string; part: Part | null; taken?: readonly Taken[]; onChange: (part: Part | null) => void; onUse: () => void }) {
   const [size, setSize] = useState<Size | null>(null)
   const [going, setGoing] = useState<Part | null>(null)
   const [cursor, setCursor] = useState('crosshair')
@@ -77,8 +82,9 @@ export function FramePicture({ address, part, onChange, onUse }: { address: stri
         aria-label="The picture. The arrow keys put a frame on it and move it, Shift and the arrow keys change its size, Delete takes it off, and Enter uses it."
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={cancel} onKeyDown={onKeyDown}>
         <img src={address} alt="" draggable={false} onLoad={event => setSize({ wide: event.currentTarget.naturalWidth, high: event.currentTarget.naturalHeight })} />
+        {taken.map(({ number, part }, i) => <div key={i} className="sx-asg-taken" data-testid="frame-taken" style={placeOf(part)}><b>{number}</b></div>)}
         {seen && (
-          <div className="sx-asg-frame-on" data-testid="frame" style={{ left: `${(seen.x / seen.wide) * 100}%`, top: `${(seen.y / seen.high) * 100}%`, width: `${(seen.w / seen.wide) * 100}%`, height: `${(seen.h / seen.high) * 100}%` }}>
+          <div className="sx-asg-frame-on" data-testid="frame" style={placeOf(seen)}>
             <i /><i /><i /><i />
           </div>
         )}

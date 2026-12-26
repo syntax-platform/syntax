@@ -2,7 +2,7 @@
 // large for the storage everything else uses. Nothing here is sent anywhere.
 import { readDeviceOwner } from '../core/sync/syncState'
 import { logInfo, logWarn } from '../core/log'
-import { newId, type Question } from './model'
+import { assignmentOf, inOrder, newId, type Question } from './model'
 
 const DB = 'syntax.assignments.v1'
 type Table = 'questions' | 'pictures'
@@ -76,6 +76,9 @@ export async function readQuestions(): Promise<Question[]> {
   return all.sort((a, b) => b.changedAt - a.changedAt)
 }
 
+/** The questions of one assignment, in order. */
+export const readAssignment = async (id: string): Promise<Question[]> => inOrder((await readQuestions()).filter(one => assignmentOf(one) === id))
+
 export async function readQuestion(id: string): Promise<Question | null> {
   await join(whoIsHere())
   const found = await use('questions', 'readonly', table => table.get(id) as IDBRequest<Question | undefined>)
@@ -116,14 +119,29 @@ export async function readPicture(id: string): Promise<Blob | null> {
   if (!found || found.who !== whoIsHere()) return null
   return 'blob' in found ? found.blob : new Blob([found.bytes], { type: found.type })
 }
-export async function removePicture(id: string): Promise<void> {
+/** Questions framed in one picture share it, so it goes with the last of them. `but` is the question that let go of it. */
+export async function letPictureGo(id: string, but: string): Promise<void> {
+  if ((await readQuestions()).some(one => one.picture === id && one.id !== but)) return
   await use('pictures', 'readwrite', table => table.delete(id) as IDBRequest<undefined>)
 }
 
 export async function removeQuestion({ id, picture }: Question): Promise<void> {
-  if (picture) await removePicture(picture)
   await use('questions', 'readwrite', table => table.delete(id) as IDBRequest<undefined>)
   told(id)
+  if (picture) await letPictureGo(picture, id)
+}
+export async function removeAssignment(id: string): Promise<void> {
+  for (const one of await readAssignment(id)) await removeQuestion(one)
+}
+/** Its other questions take the name too. `but` is the one it was changed on, which writes its own. */
+export async function renameAssignment(id: string, name: string, but: string): Promise<void> {
+  const who = whoIsHere()
+  await use('questions', 'readwrite', table => {
+    const asked = table.index('who').getAll(who) as IDBRequest<Question[]>
+    asked.onsuccess = () => { for (const one of asked.result) if (assignmentOf(one) === id && one.id !== but) table.put({ ...one, name }) }
+    return null
+  })
+  told(null)
 }
 
 /** Delete Everything: all of this person's, and nobody else's. */

@@ -37,7 +37,7 @@ export interface ShellProps {
   children: ReactNode
 }
 
-/** A lesson, a question of an assignment, Create's workspace and the connect screen have the whole window to themselves. */
+/** A lesson, an assignment, Create's workspace and the connect screen have the whole window to themselves. */
 function hasWindowToItself(route: Pick<RouteState, 'area' | 'cleanPath'>): boolean {
   return route.area === 'lesson' || /^\/(create\/edit|assignments)\/./.test(route.cleanPath) || route.cleanPath === '/connect'
 }

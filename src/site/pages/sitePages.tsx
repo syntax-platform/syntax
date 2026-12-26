@@ -9,6 +9,7 @@ import { lessonToFinishFirst } from '../course/courseReading'
 import { useCodeOfOpen } from '../lesson/parts/code/useCodeAhead'
 import { filesOfPages, type PageFile } from '../frame/routePreload'
 import type { RouteState } from '../frame/routeState'
+import type { NavigateOptions } from '../shell/place'
 import { lazyPage } from '../lazyPage'
 import { LibraryPage } from '../library/LibraryPage'
 import { DevSemaSizes, SEMA_ON } from '../semaSwitch'
@@ -54,7 +55,7 @@ export interface PageProps {
   course: SiteCourse | null
   inLibrary: boolean
   coursesComing: boolean
-  onNavigate: (path: string) => void
+  onNavigate: (path: string, options?: NavigateOptions) => void
   onBack: () => void
   onNotice: (message: string, onUndo?: () => void, actionLabel?: string) => void
   onActionNotice: (message: string, action?: { label: string; onPress: () => void }) => void
@@ -74,7 +75,7 @@ const PAGES: readonly Page[] = [
   [/^\/course\/./, [CourseRemakePage], p => <Course {...p} />],
   [/^\/get\/(course|bundle)\/([^/]+)$/, [GetPage], (p, [kind, id]) => <GetPage kind={kind as 'course' | 'bundle'} id={id!} onNavigate={p.onNavigate} />],
   [/^\/assignments$/, [AssignmentsPage], p => <AssignmentsPage onNavigate={p.onNavigate} />],
-  [/^\/assignments\/([^/]+)$/, [AssignmentPage], (p, [id]) => <AssignmentPage key={id} id={id!} onNavigate={p.onNavigate} onBack={p.onBack} />],
+  [/^\/assignments\/([^/]+)(?:\/([^/]+))?$/, [AssignmentPage], (p, [id, question]) => <AssignmentPage key={id} id={id!} question={question || null} onNavigate={p.onNavigate} onBack={p.onBack} />],
   [/^\/whats-new$/, [WhatsNewPage], p => <WhatsNewPage channel={p.channel} />],
   // Admins never get here: theirs is a place of its own, outside this frame (SiteApp).
   [/^\/admin(\/.*)?$/, [AdminPage], p => <NotHerePage path={p.route.cleanPath} onNavigate={p.onNavigate} />],

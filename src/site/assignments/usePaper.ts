@@ -41,20 +41,23 @@ export function usePaper(question: Question) {
   const written = useRef({ paper: question.paper, about: question })
   const clock = useRef(0)
 
-  const write = useCallback(async () => {
+  /** False when it could not be written down. */
+  const write = useCallback(async (): Promise<boolean> => {
     window.clearTimeout(clock.current)
     clock.current = 0
     const { paper, about } = latest.current
-    if (paper === written.current.paper && about === written.current.about) return
+    if (paper === written.current.paper && about === written.current.about) return true
     const before = written.current
     written.current = { paper, about }
     try {
       await writeQuestion({ ...about, paper, changedAt: Date.now() })
       if (latest.current.paper === paper && latest.current.about === about) setSaving('saved')
+      return true
     } catch {
       // It is still to be written: the next change, or Try Again, does it.
       if (written.current.paper === paper) written.current = before
       setSaving('failed')
+      return false
     }
   }, [])
 
