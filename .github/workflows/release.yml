@@ -56,6 +56,9 @@ jobs:
       (github.event_name != 'schedule' || vars.PAUSE_BETA != 'true')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
     outputs:
       channel: ${{ steps.plan.outputs.channel }}
       sha: ${{ steps.plan.outputs.sha }}
@@ -64,6 +67,8 @@ jobs:
       name: ${{ steps.plan.outputs.name }}
       previous_tag: ${{ steps.plan.outputs.previous_tag }}
       skip_tests: ${{ steps.plan.outputs.skip_tests }}
+      builds: ${{ steps.plan.outputs.builds }}
+      ahead: ${{ steps.plan.outputs.ahead }}
       sites: ${{ steps.plan.outputs.sites }}
     steps:
       - uses: actions/checkout@v7
@@ -149,43 +154,64 @@ jobs:
       - run: npm run typecheck
       - run: npm test
 
+  # An Alpha also builds the Beta of the same commit and publishes nothing of it (buildsFor in scripts/release.mjs). When
+  # that Beta is wanted, its files are taken from there. One that could not be built ahead is built then.
   build:
-    name: Build the site
+    name: Build the site for ${{ matrix.build.channel }}
     needs: resolve
     if: needs.resolve.outputs.tag != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    continue-on-error: ${{ matrix.build.artifact != 'site' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        build: ${{ fromJSON(needs.resolve.outputs.builds) }}
     permissions:
+      actions: read
       contents: read
       pull-requests: read
       # Release notes summarise with GitHub Models when no other model key is set (scripts/generate-release-notes.mjs).
       models: read
     steps:
+      - name: Take the files that were built ahead
+        id: ahead
+        if: needs.resolve.outputs.ahead != ''
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: site-${{ matrix.build.tag }}-${{ needs.resolve.outputs.sha }}
+          run-id: ${{ needs.resolve.outputs.ahead }}
+          github-token: ${{ github.token }}
+          path: built
       - uses: actions/checkout@v7
+        if: steps.ahead.outcome != 'success'
         with:
           ref: ${{ needs.resolve.outputs.sha }}
           fetch-depth: 0
           filter: blob:none
           persist-credentials: false
       - uses: actions/setup-node@v7
+        if: steps.ahead.outcome != 'success'
         with:
           node-version: 26
           cache: npm
       # Installing also puts Syntax's courses in courses/ (scripts/courses.mjs).
       - run: npm ci
+        if: steps.ahead.outcome != 'success'
       # A Stable release tells people what is new, with a picture, or it is not made (docs/running/releases.md).
       - name: What's New is written
-        if: needs.resolve.outputs.channel == 'stable'
-        run: node scripts/whats-new.mjs check "${{ needs.resolve.outputs.version }}"
+        if: matrix.build.channel == 'stable'
+        run: node scripts/whats-new.mjs check "${{ matrix.build.version }}"
       - name: Write release notes before building
-        if: needs.resolve.outputs.channel != 'preview'
+        if: matrix.build.channel != 'preview' && steps.ahead.outcome != 'success'
         continue-on-error: true
         env:
-          CHANNEL: ${{ needs.resolve.outputs.channel }}
-          TAG: ${{ needs.resolve.outputs.tag }}
+          CHANNEL: ${{ matrix.build.channel }}
+          TAG: ${{ matrix.build.tag }}
           SHA: ${{ needs.resolve.outputs.sha }}
-          VERSION: ${{ needs.resolve.outputs.version }}
-          PREVIOUS_TAG: ${{ needs.resolve.outputs.previous_tag }}
+          VERSION: ${{ matrix.build.version }}
+          PREVIOUS_TAG: ${{ matrix.build.previous_tag }}
           GH_TOKEN: ${{ github.token }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -193,34 +219,35 @@ jobs:
           node scripts/generate-release-notes.mjs --repository "$GITHUB_REPOSITORY" --channel "$CHANNEL" \
             --tag "$TAG" --ref "$SHA" --previous-tag "$PREVIOUS_TAG" --version "$VERSION" --output notes.md
       - name: Put this and published releases in What's New
-        if: needs.resolve.outputs.channel != 'preview'
+        if: matrix.build.channel != 'preview' && steps.ahead.outcome != 'success'
         env:
-          TAG: ${{ needs.resolve.outputs.tag }}
+          TAG: ${{ matrix.build.tag }}
           GH_TOKEN: ${{ github.token }}
         run: node scripts/sync-whats-new.mjs --current-tag "$TAG" --current-notes notes.md
       - run: npm run build
+        if: steps.ahead.outcome != 'success'
         env:
           SYNTAX_ADDRESS: https://syntax1.one/
           # A preview is built as Beta would be. The channel also keeps Dev's account out (scripts/check-build.mjs).
-          VITE_SYNTAX_CHANNEL: ${{ needs.resolve.outputs.channel == 'preview' && 'beta' || needs.resolve.outputs.channel }}
-          VITE_RELEASE_TAG: ${{ needs.resolve.outputs.tag }}
+          VITE_SYNTAX_CHANNEL: ${{ matrix.build.channel == 'preview' && 'beta' || matrix.build.channel }}
+          VITE_RELEASE_TAG: ${{ matrix.build.tag }}
           VITE_SYNTAX_COMMIT: ${{ needs.resolve.outputs.sha }}
           VITE_CLERK_PUBLISHABLE_KEY: ${{ vars.VITE_CLERK_PUBLISHABLE_KEY }}
           # Beta and Stable share one account server, so courses and AI connections follow a person across both. Alpha has its own.
-          VITE_SYNTAX_SERVER_URL: ${{ needs.resolve.outputs.channel == 'alpha' && vars.SYNTAX_ALPHA_SERVER_URL || vars.SYNTAX_PROD_SERVER_URL }}
+          VITE_SYNTAX_SERVER_URL: ${{ matrix.build.channel == 'alpha' && vars.SYNTAX_ALPHA_SERVER_URL || vars.SYNTAX_PROD_SERVER_URL }}
           # Where the site copies a person's courses to when they open Alpha (src/site/core/sync/copyToAlpha.ts).
           VITE_SYNTAX_ALPHA_SERVER_URL: ${{ vars.SYNTAX_ALPHA_SERVER_URL }}
-          VITE_SYNTAX_CONNECT_URL: ${{ needs.resolve.outputs.channel == 'alpha' && vars.SYNTAX_ALPHA_SERVER_URL || vars.SYNTAX_PROD_SERVER_URL }}/mcp
-      - run: |
-          tar -czf "syntax-site-${{ needs.resolve.outputs.version }}.tar.gz" -C dist .
+          VITE_SYNTAX_CONNECT_URL: ${{ matrix.build.channel == 'alpha' && vars.SYNTAX_ALPHA_SERVER_URL || vars.SYNTAX_PROD_SERVER_URL }}/mcp
+      - if: steps.ahead.outcome != 'success'
+        run: |
+          mkdir -p built
+          tar -czf "syntax-site-${{ matrix.build.version }}.tar.gz" -C dist .
           touch notes.md
+          mv dist syntax-site-*.tar.gz notes.md built/
       - uses: actions/upload-artifact@v4
         with:
-          name: site
-          path: |
-            dist
-            syntax-site-*.tar.gz
-            notes.md
+          name: ${{ matrix.build.artifact }}
+          path: built
           include-hidden-files: true
           retention-days: 7
 

@@ -25,9 +25,9 @@ A design that is still being tried is a Lab with a `rollout` stage in `src/site/
 3. **Early each morning the newest published Alpha becomes Beta.** With no published Alpha since the last Beta there is no new one, and Beta stays as it is.
 4. **If Beta does not open after a release, it goes back by itself.** The robot has no account on Beta, because people's real work is there: it sees that the front door opens.
 
-**Push a Beta now:** Actions, Release, Run workflow, `beta`. It ships the newest published Alpha.
+**Push a Beta now:** Actions, Release, Run workflow, `beta`. It ships the newest published Alpha. Every Alpha also builds the Beta of the same commit and keeps it unpublished for a week, so this Beta only has to be put live. One that is not there any more is built again.
 
-**Everywhere at once:** the same with `everywhere` ticked, straight after a merge. The newest commit on `main` goes to Beta at the same time as to Alpha, so everybody has it in about four minutes instead of nine. Its tests run beside it, and if they or the robot fail, Beta goes back by itself; until then people have the bad one. A change to the database is refused, because it must run on Alpha first.
+**Everywhere at once**, only when the owner asks for it: the same with `everywhere` ticked, straight after a merge. The newest commit on `main` goes to Beta at the same time as to Alpha, so everybody has it in about four minutes instead of nine. Its tests run beside it, and if they or the robot fail, Beta goes back by itself; until then people have the bad one. A change to the database is refused, because it must run on Alpha first.
 
 **Pause:** the repository variables `PAUSE_ALPHA` and `PAUSE_BETA`, set to `true`, stop the ones that come by themselves.
 

@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
-import { assertNewest, buildsServer, commitOfPage, compareTags, newest, nextVersion, parseTag, planBack, planRelease, runsRelease, shouldSkipTests, sitesFor } from './release.mjs'
+import { aheadName, assertNewest, buildsFor, buildsServer, builtAhead, commitOfPage, compareTags, newest, nextVersion, parseTag, planBack, planRelease, runsRelease, shouldSkipTests, sitesFor } from './release.mjs'
 import { summarizeDeterministically } from './generate-release-notes.mjs'
 import { parseReleaseBody, releaseToChange, selectReleasesForWhatsNew } from './sync-whats-new.mjs'
 
@@ -73,6 +73,22 @@ it('sends the newest commit everywhere at once, tested beside it, but never a ch
   expect(shouldSkipTests(plan)).toBe(false)
   expect(() => planRelease({ ...now, changesDatabase: true })).toThrow('runs on Alpha first')
   expect(() => planRelease({ ...now, channel: 'alpha' })).toThrow('Only a Beta')
+})
+
+it('builds the next Beta beside every Alpha, and takes it only for the same commit and number from main', () => {
+  const input = { ...base, channel: 'alpha', packageVersion: '1.0.0', releases: published('v1.0.0-alpha.20261220.7', 'v1.0.0-beta.1') }
+  const builds = buildsFor(planRelease(input)!, input)
+  expect(builds.map(({ channel, tag, previous_tag, artifact }) => [channel, tag, previous_tag, artifact])).toEqual([
+    ['alpha', 'v1.0.0-alpha.20261221.42', 'v1.0.0-alpha.20261220.7', 'site'],
+    ['beta', 'v1.0.0-beta.2', 'v1.0.0-beta.1', `site-v1.0.0-beta.2-${SHA}`],
+  ])
+  const beta = planRelease({ ...input, channel: 'beta', shipped: { alpha: SHA, beta: BETA_SHA } })!
+  expect(buildsFor(beta, input)).toMatchObject([{ channel: 'beta', artifact: 'site' }])
+  const artifact = { name: aheadName(beta), expired: false, workflow_run: { id: 7, head_branch: 'main', head_sha: SHA } }
+  expect(builtAhead([artifact], beta)).toBe('7')
+  expect(builtAhead([{ ...artifact, expired: true }], beta)).toBe('')
+  expect(builtAhead([{ ...artifact, workflow_run: { ...artifact.workflow_run, head_branch: 'feat/x' } }], beta)).toBe('')
+  expect(builtAhead([artifact], { ...beta, tag: 'v1.0.0-beta.3' })).toBe('')
 })
 
 it('never takes everybody back to an Alpha older than the Beta they have', () => {

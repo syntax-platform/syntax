@@ -111,6 +111,24 @@ export function planRelease({ channel, ref, sha, date, run, packageVersion, vers
   return plan(`${next}-${channel}.${date}.${run}`, sha, channel === 'alpha' ? last.alpha ?? last.beta ?? last.stable : '')
 }
 
+/**
+ * What a run builds. An Alpha also builds the Beta of the same commit, which stays unpublished until a Beta takes it, so
+ * that one has nothing left to build. Its name holds its number: one made before another Beta came out is not used.
+ */
+export function buildsFor(plan, input) {
+  const one = ({ channel, version, tag, previousTag }, artifact) => ({ channel, version, tag, previous_tag: previousTag, artifact })
+  if (plan.channel !== 'alpha') return [one(plan, 'site')]
+  const beta = planRelease({ ...input, channel: 'beta', everywhere: true, changesDatabase: false })
+  return [one(plan, 'site'), one(beta, aheadName(beta))]
+}
+export const aheadName = ({ tag, sha }) => `site-${tag}-${sha}`
+
+/** The run that built this very Beta ahead, on main and from the same commit, or ''. */
+export function builtAhead(artifacts, plan) {
+  const found = artifacts.find(({ name, expired, workflow_run: run }) => name === aheadName(plan) && !expired && run?.head_branch === 'main' && run.head_sha === plan.sha)
+  return found ? String(found.workflow_run.id) : ''
+}
+
 /** What back.yml adds to the title of a release it took away again. */
 export const TAKEN_BACK = '(Taken Back)'
 
@@ -235,7 +253,7 @@ async function resolve() {
   const commit = async stage => { const tag = newest(releases, stage); return tag ? commitOf(repo, tag) : null }
   const everywhere = env.EVERYWHERE === 'true'
   const shipped = { alpha: await commit('alpha'), beta: await commit('beta') }
-  const plan = planRelease({
+  const input = {
     channel,
     ref: env.GITHUB_REF,
     sha: env.GITHUB_SHA,
@@ -250,7 +268,8 @@ async function resolve() {
     alphaIsOlder: channel === 'beta' && shipped.alpha && shipped.beta ? (await github(`/repos/${repo}/compare/${shipped.beta}...${shipped.alpha}`)).status === 'behind' : false,
     stableOpen: env.STABLE_OPEN === 'true',
     daily,
-  })
+  }
+  const plan = planRelease(input)
   // Without a tag, every later job of the workflow is skipped.
   if (!plan) return console.log('Beta already is the newest Alpha that was played, or newer. Nothing to release today.')
   if (await github(`/repos/${repo}/git/ref/tags/${encodeURIComponent(plan.tag)}`, { allow404: true })) {
@@ -262,6 +281,7 @@ async function resolve() {
   }
   if (plan.fromTag) console.log(`${plan.name} ships ${plan.sha}, the commit of ${plan.fromTag}.`)
   const skipTests = shouldSkipTests(plan)
+  const ahead = plan.channel === 'beta' ? builtAhead((await github(`/repos/${repo}/actions/artifacts?name=${encodeURIComponent(aheadName(plan))}`)).artifacts, plan) : ''
   writeOutputs({
     channel: plan.channel,
     sha: plan.sha,
@@ -270,6 +290,8 @@ async function resolve() {
     name: plan.name,
     previous_tag: plan.previousTag,
     skip_tests: String(skipTests),
+    builds: JSON.stringify(buildsFor(plan, input)),
+    ahead,
     sites: JSON.stringify(sitesFor(plan.channel, env.STABLE_OPEN === 'true')),
   })
 }
