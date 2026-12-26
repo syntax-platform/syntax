@@ -54,6 +54,7 @@ async function changeOver(boot: HTMLElement) {
   finishArrivals(boot)
   boot.remove()
   boot.querySelector('.boot-page')?.remove()
+  document.getElementById('boot-styles')?.remove()
 }
 
 /** From the S to the page in one step, so it waits for what the page itself waits for, and not for ever. */
