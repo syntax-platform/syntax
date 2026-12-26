@@ -13,16 +13,19 @@ import './code.css'
 const asks = (run: CodeRun) => run.stopped?.name === 'EOFError'
 const says = (run: CodeRun) => asks(run) || (!run.stopped && run.printed.some(line => line.trim()))
 
-/** Its place is there from the start, as tall as what the right answer prints, so nothing moves when it comes. More than
- *  that scrolls in it. */
-function Place({ lines, title, label, site, children }: { lines?: number; title: string; label: string; site?: true; children?: ReactNode }) {
+/** Its place is there from the start, with room for what the right answer prints and for the words of a program that
+ *  stopped, so nothing moves when it comes. The box in it is as tall as what it says, and more than the room scrolls. */
+function Place({ lines = 0, title, label, site, children }: { lines?: number; title: string; label: string; site?: true; children?: ReactNode }) {
   const waits = children === undefined
   return (
-    <section className={site ? 'sx sx-code-built sx-code-site' : 'sx sx-code-built'} style={{ '--lines': lines } as CSSProperties} aria-label={label}
-      aria-hidden={waits || undefined} data-waits={waits || undefined} data-testid={waits ? undefined : 'code-built'}>
-      <header><h3>{title}</h3></header>
-      {children ?? <div className={site ? 'sx-code-web' : 'sx-code-shown'} />}
-    </section>
+    <div className="sx-code-room" data-site={site} style={{ '--lines': Math.max(3, lines) } as CSSProperties}>
+      {waits ? null : (
+        <section className={site ? 'sx sx-code-built sx-code-site' : 'sx sx-code-built'} aria-label={label} data-testid="code-built">
+          <header><h3>{title}</h3></header>
+          {children}
+        </section>
+      )}
+    </div>
   )
 }
 
