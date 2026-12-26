@@ -11,12 +11,13 @@ import type { TileLook } from '../core/AnswerTile'
 import { Built } from '../code/Built'
 import { codeInOrder } from '../code/runnable'
 import { useDrag } from '../core/drag'
-import { Tick } from '../core/Marks'
 import { Question } from '../core/Question'
 import { Rich } from '../core/Rich'
+import { Sign } from '../core/Sign'
 import { useSlide } from '../core/slide'
 import { spoken } from '@syntax-platform/course/parts/core/text'
 import { seedOf } from '../questions/seed'
+import '../choose-many/pieces.css'
 import './put-in-order.css'
 
 const SAID: Partial<Record<TileLook, string>> = { right: ', right place', shown: ', right place', again: ', not here' }
@@ -156,11 +157,11 @@ export function PutInOrderPage({ page, context }: { page: PageDoc; context: Page
       {closed ? null : <p className="sx-page-said">On an item, the up and down arrow keys move it.</p>}
       <div className="sx-order-bed sx-part" data-holding={lifted ? '' : undefined} data-placing={picked ? '' : undefined}>
         <div className="sx-order-slot" ref={slot} aria-hidden="true" />
-        {/* The places stay put while the tiles change over them. Once judged, a place says how it went. */}
+        {/* The places stay put while the pieces change under them. */}
         <div className="sx-order-places" aria-hidden="true">
           {order.map((id, index) => {
-            const look = evaluation === 'unsubmitted' ? undefined : lookOf(id, index)
-            return <span key={index} data-look={look}>{look === 'right' || look === 'shown' ? <Tick /> : index + 1}</span>
+            const look = lookOf(id, index)
+            return <span key={index} data-look={look}>{index + 1}</span>
           })}
         </div>
         <ol className="sx-order-list" ref={list} data-order={order.join(' ')}>
@@ -170,7 +171,7 @@ export function PutInOrderPage({ page, context }: { page: PageDoc; context: Page
               <li key={id} data-lifted={lifted === id || undefined} data-moved={moved === id || undefined}>
                 <button
                   type="button"
-                  className="sx-order-item sx-key-tile"
+                  className="sx-order-item sx-solid"
                   data-id={id}
                   data-look={look}
                   data-testid={`order-${id}`}
@@ -184,8 +185,9 @@ export function PutInOrderPage({ page, context }: { page: PageDoc; context: Page
                 >
                   <span className="sx-order-label" style={{ '--pushed': lines.get(id)?.spaces } as CSSProperties}><Rich text={lines.get(id)?.text ?? id} /></span>
                   <span className="sx-order-grip" aria-hidden="true">
-                    <svg viewBox="0 0 12 20"><circle cx="3" cy="4" r="1.7" /><circle cx="9" cy="4" r="1.7" /><circle cx="3" cy="10" r="1.7" /><circle cx="9" cy="10" r="1.7" /><circle cx="3" cy="16" r="1.7" /><circle cx="9" cy="16" r="1.7" /></svg>
+                    {look && look !== 'picked' ? null : <svg viewBox="0 0 12 20"><circle cx="3" cy="4" r="1.7" /><circle cx="9" cy="4" r="1.7" /><circle cx="3" cy="10" r="1.7" /><circle cx="9" cy="10" r="1.7" /><circle cx="3" cy="16" r="1.7" /><circle cx="9" cy="16" r="1.7" /></svg>}
                   </span>
+                  {look && look !== 'picked' ? <Sign of={look === 'again' ? 'cross' : 'tick'} /> : null}
                 </button>
               </li>
             )

@@ -1,58 +1,51 @@
-/* A stack of tiles that can be lifted, carried and set down. The number of each place stands on the tile that lies there,
-   and stays where it is while the tiles change under it. */
+/* A stack of solid pieces that can be lifted, carried and set down. The number of each place stands on the piece that lies
+   there, and stays where it is while the pieces change under it. */
 
+/* In the dark the pieces are calmer than the question over them, as in choose one. */
+:root[data-theme='dark'] .sx-order > .sx-order-bed { --rest: #363b48; --under: #20242d; --line: #4b5263; --sx-control-border: #8b93a5; }
 .sx-order-bed { position: relative; isolation: isolate; --number: 56px; }
 .sx-order-list { position: relative; display: grid; grid-auto-rows: 1fr; gap: var(--lesson-near); height: 100%; margin: 0; padding: 0; list-style: none; }
 .sx-order-list > li { position: relative; z-index: 1; display: flex; }
 .sx-lesson-view ~ .sx-order-bed { --lesson-tall: var(--lesson-listed); }
 
-.sx-order-places { position: absolute; z-index: 2; inset: 0 auto 3px 0; width: var(--number); display: grid; grid-auto-rows: 1fr; gap: var(--lesson-near); pointer-events: none; }
-.sx-order-places > span {
-  place-self: center;
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  color: var(--sx-ink-muted);
-  font-size: var(--read);
-  line-height: 1;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.sx-order-places > [data-look='right'] { background: var(--sx-right-face); color: var(--sx-right-ink); }
-.sx-order-places > [data-look='again'] { background: var(--sx-again-fill); color: #2a1e00; }
-.sx-order-places > [data-look='shown'] { background: var(--sx-ink); color: var(--sx-bg); }
+.sx-order-places { position: absolute; z-index: 2; inset: 0 auto 5px 0; width: var(--number); display: grid; grid-auto-rows: 1fr; gap: var(--lesson-near); pointer-events: none; }
+.sx-order-places > span { place-self: center; color: var(--sx-ink-muted); font-size: var(--read); line-height: 1; font-weight: 600; font-variant-numeric: tabular-nums; transition: color 200ms ease; }
+.sx-order-places > :is([data-look='picked'], [data-look='right']) { color: #fff; }
+.sx-order-places > [data-look='again'] { color: var(--no-ink); }
+.sx-order-places > [data-look='shown'] { color: var(--sx-bg); }
 
-.sx-order-item {
+.sx-lesson-page .sx-order-item.sx-solid {
+  --low: 5px; --press: 3px;
   flex: 1;
   display: flex;
   align-items: center;
-  padding: 12px 2px 12px var(--number);
-  font-size: 17px;
+  min-width: 0;
+  min-height: var(--lesson-tall);
+  padding: var(--lesson-room) 0 calc(var(--lesson-room) + var(--low)) var(--number);
+  font: 500 var(--words)/1.36 var(--sx-font-sans);
   text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
-  touch-action: manipulation;
 }
 .sx-order-item:not([aria-disabled='true']) { cursor: grab; }
+.sx-order-item > .sx-order-label { transition: none; }
 /* As wide as the spaces before the line are in the program's own letters, also where the line breaks. */
 .sx-order-label { flex: 1; min-width: 0; padding-left: calc(var(--pushed, 0) * .552em); text-wrap: pretty; }
-.sx-order-grip { flex: none; display: grid; place-items: center; align-self: stretch; width: 40px; margin-block: -12px; color: var(--sx-control-border); touch-action: none; }
+.sx-order-grip { flex: none; display: grid; place-items: center; align-self: stretch; width: 44px; margin-block: calc(var(--lesson-room) * -1); color: var(--sx-control-border); touch-action: none; }
 .sx-order-grip svg { width: 12px; height: 20px; fill: currentColor; }
-.sx-order-item[aria-disabled='true'] > .sx-order-grip { visibility: hidden; }
-.sx-order-list > li[data-moved] > .sx-order-item:not([data-look]) { --tile-line: var(--sx-accent); --tile-side: var(--sx-pick-side); }
-
-/* Out of place is said once, by the number. The tile itself stays calm. */
-.sx-order-item[data-look='again'] { --tile-line: var(--sx-piece-line); --tile-side: var(--sx-piece-side); --tile-face: var(--sx-tile-face); }
+.sx-order-item[data-look] > .sx-order-grip { color: inherit; }
+/* The one that was moved last keeps a trace of it. */
+.sx-order-list > li[data-moved] > .sx-order-item:not([data-look]) { --rim: var(--on); }
 
 /* In the hand: it stands up off the page, and the place it will land is marked under it. */
 .sx-order-bed[data-holding], .sx-order-bed[data-holding] * { cursor: grabbing; }
 .sx-order-bed[data-holding] li { transition: transform 240ms cubic-bezier(0.2, 1.2, 0.36, 1); }
 .sx-order-bed li[data-lifted] { z-index: 3; transition: none; }
-.sx-order-bed li[data-lifted] > .sx-order-item { transform: scale(1.035) rotate(-0.8deg); box-shadow: 0 3px 0 var(--tile-side), 0 18px 32px -6px rgba(17, 19, 24, 0.28); }
-:root[data-theme='dark'] .sx-order-bed li[data-lifted] > .sx-order-item { box-shadow: 0 3px 0 var(--tile-side), 0 18px 32px -4px rgba(0, 0, 0, 0.7); }
+.sx-order-bed li[data-lifted] > .sx-order-item { transform: scale(1.035) rotate(-0.8deg); box-shadow: 0 18px 32px -6px rgba(17, 19, 24, 0.28); }
+:root[data-theme='dark'] .sx-order-bed li[data-lifted] > .sx-order-item { box-shadow: 0 18px 32px -4px rgba(0, 0, 0, 0.7); }
 .sx-order-slot {
   position: absolute;
   z-index: 0;
@@ -64,16 +57,14 @@
 .sx-order-bed[data-holding] > .sx-order-slot { visibility: visible; transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 
 /* One is picked up by a press: every other place can be pressed to put it there. */
-.sx-order-bed[data-placing] .sx-order-item:not([data-look]) { --tile-line: var(--sx-accent); border-top-style: dashed; border-inline-style: dashed; }
+.sx-order-bed[data-placing] .sx-order-item:not([data-look]) { --rim: var(--on); }
 
 @media (min-width: 1600px) and (min-height: 900px) {
   .sx-order-bed { --number: 64px; }
-  .sx-order-places > span { width: 32px; height: 32px; }
-  .sx-order-item { font-size: 18px; }
 }
 @media (max-width: 639px) {
   /* Code keeps to one line where it can still be read. */
-  .sx-lesson-page .sx-order[data-code] .sx-order-item.sx-key-tile { font-size: clamp(15px, calc((100cqw - 104px) / (var(--letters) * 0.6)), var(--words)); }
+  .sx-lesson-page .sx-order[data-code] .sx-order-item.sx-solid { font-size: clamp(15px, calc((100cqw - 104px) / (var(--letters) * 0.6)), var(--words)); }
   .sx-order-bed { --number: 50px; }
 }
 @media (prefers-reduced-motion: reduce) {
