@@ -18,6 +18,7 @@ describe('question parts as page kinds', () => {
       'choose-many',
       'choose-one',
       'choose-points',
+      'drive-rover',
       'fill-gaps',
       'keypad',
       'logic-gates',
@@ -31,6 +32,7 @@ describe('question parts as page kinds', () => {
       'solve-clues',
       'take-hold',
       'text',
+      'workspace',
       'write-code',
     ])
   })

@@ -1,0 +1,63 @@
+/* The lesson's foot as a bar over the page (FootBar.tsx). Its glass is acrylic, thick behind the buttons and thinner away from them. */
+.sx-foot-bar-slot { position: absolute; z-index: 5; container-type: inline-size; pointer-events: none; }
+.sx-foot-bar { position: absolute; inset: auto 0 0; isolation: isolate; box-sizing: border-box; display: flex; align-items: flex-end; padding: 10px 12px 12px; border-radius: 0 0 var(--corner, 0px) var(--corner, 0px); overflow: clip; --glass: var(--sx-tint-1); --shelf: var(--sx-bg); --shelf-ink: var(--sx-ink); --read: 16px; }
+.sx-foot-bar-keys { position: relative; flex: none; display: flex; gap: 8px; margin-left: auto; pointer-events: auto; }
+.sx-foot-bar-keys > .sx-key { flex: none; width: 160px; height: 48px; }
+.sx-foot-bar-keys > .sx-key > .sx-key-face { height: 44px; font-size: 17px; }
+.sx-foot-bar-keys > .sx-lesson-side-key { width: 120px; }
+.sx-foot-bar-word { display: inline-block; }
+
+.sx-foot-bar-glass, .sx-foot-bar-tint { position: absolute; z-index: -1; }
+/* Acrylic (ui/README.md): the code under it turns to soft light in its own colours, more of it the further from the buttons. */
+.sx-foot-bar-glass {
+  inset: auto 0 0; height: var(--rest-high, 70px); --near: calc(var(--keys-wide, 284px) + 20px);
+  background: var(--sx-grain), linear-gradient(to left, color-mix(in srgb, var(--glass) var(--sx-acrylic-thick), transparent) var(--near), color-mix(in srgb, var(--glass) var(--sx-acrylic-thin), transparent));
+  -webkit-backdrop-filter: var(--sx-acrylic-ink); backdrop-filter: var(--sx-acrylic-ink);
+  box-shadow: inset 0 1px 0 rgb(17 19 24 / .13), inset 0 2px 0 rgb(255 255 255 / .9), inset 0 16px 14px -14px rgb(255 255 255 / .9);
+}
+:root[data-theme='dark'] .sx-foot-bar-glass { box-shadow: inset 0 1px 0 rgb(0 0 0 / .55), inset 0 2px 0 rgb(255 255 255 / .14), inset 0 16px 14px -14px rgb(255 255 255 / .14); }
+/* Under it the code is gone before the window's own edge, where a blur has nothing left to work with and a line would show through sharp. */
+.sx-foot-bar::before { content: ''; position: absolute; z-index: -1; inset: auto 0 0; height: 30px; border-radius: inherit; background: linear-gradient(to top, var(--sx-bg) 12px, transparent); }
+.sx-foot-bar-tint { inset: 0; overflow: clip; opacity: 0; }
+.sx-foot-bar-tint > div { box-sizing: border-box; height: 100%; border-top: 2px solid var(--edge, var(--sx-tint-3)); background: var(--shelf); }
+.sx-foot-bar[data-open] > .sx-foot-bar-tint { opacity: 1; }
+/* What came of it needs one key. The other goes on being worked by the keyboard, and is back with the first change. */
+.sx-foot-bar[data-open]:is([data-tone='wrong'], [data-tone='right'], [data-tone='shown']) > .sx-foot-bar-keys > .sx-lesson-side-key { position: absolute; right: calc(100% + 8px); opacity: 0; visibility: hidden; }
+
+.sx-foot-bar-say { position: relative; flex: 1 1 auto; align-self: center; display: flex; align-items: center; gap: 14px; min-width: 0; padding: 4px 20px 2px 10px; }
+.sx-foot-bar:not([data-full]) > .sx-foot-bar-say { position: absolute; width: 0; height: 0; padding: 0; overflow: hidden; }
+.sx-foot-bar[data-open] > .sx-foot-bar-say { pointer-events: auto; }
+.sx-foot-bar .sx-lesson-said { flex: 1; min-width: 0; max-height: min(38svh, 260px); overflow: hidden auto; overscroll-behavior: contain; }
+.sx-foot-bar .sx-lesson-said > p { animation: none; }
+.sx-foot-bar .sx-lesson-said > .sx-lesson-said-title { display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 0; font-size: 18px; line-height: 24px; white-space: nowrap; }
+.sx-foot-bar .sx-lesson-sign { flex: none; width: 24px; height: 24px; margin: 0; }
+.sx-foot-bar .sx-lesson-sign svg { width: 15px; height: 15px; }
+/* Its blocks say that it runs. */
+.sx-foot-bar[data-running] .sx-lesson-sign { display: none; }
+.sx-foot-bar .sx-lesson-said > .sx-lesson-said-body { margin-top: 2px; max-width: 64ch; font-size: 16px; line-height: 23px; text-align: left; text-wrap: pretty; }
+.sx-foot-bar .sx-lesson-link { position: static; flex: none; align-self: flex-end; font-size: 16px; }
+.sx-foot-bar[data-tone='right'] { --shelf: var(--sx-right-tint); --shelf-ink: var(--sx-right-text); --sign: var(--sx-right-face); --sign-ink: var(--sx-right-ink); --edge: color-mix(in srgb, var(--sx-right-face) 45%, var(--sx-right-tint)); }
+.sx-foot-bar[data-tone='wrong'] { --shelf: var(--sx-again-tint); --shelf-ink: var(--sx-again-text); --sign: var(--sx-again-badge); --sign-ink: var(--sx-again-badge-ink); --edge: color-mix(in srgb, var(--sx-again-fill) 60%, var(--sx-again-tint)); }
+.sx-foot-bar:is([data-tone='shown'], [data-tone='quiet']) { --sign: var(--sx-ink); --sign-ink: var(--sx-bg); }
+
+.sx-foot-bar-marks { display: inline-flex; flex: 0 1 auto; gap: 4px; min-width: 0; margin-left: 2px; }
+.sx-foot-bar-marks > i { flex: 0 1 11px; box-sizing: border-box; width: 11px; min-width: 5px; height: 13px; border-radius: 4px; background: var(--sx-tint-3); }
+.sx-foot-bar-marks > [data-mark] { animation: sx-foot-bar-mark 200ms calc(var(--n) * 45ms + 60ms) cubic-bezier(.2, 1.5, .4, 1) backwards; box-shadow: inset 0 -3px 0 rgb(0 0 0 / .22); }
+.sx-foot-bar-marks > [data-mark='pass'] { background: var(--sx-right-face); }
+.sx-foot-bar-marks > [data-mark='not-yet'] { background: var(--sx-again-fill); }
+@keyframes sx-foot-bar-mark { from { opacity: 0; transform: scale(.4); } }
+@media (prefers-reduced-motion: reduce) { .sx-foot-bar-marks > [data-mark] { animation: none; } }
+
+/* The buttons take the whole width, so the glass is even, and what it says stands over them. */
+@container (max-width: 600px) {
+  .sx-foot-bar { flex-direction: column; align-items: stretch; padding: 10px; }
+  .sx-foot-bar-glass { background: var(--sx-grain), color-mix(in srgb, var(--glass) var(--sx-acrylic-thick), transparent); }
+  .sx-foot-bar { overflow: visible; }
+  .sx-foot-bar-say { align-self: stretch; padding: 4px 8px 12px; }
+  .sx-foot-bar .sx-lesson-link { position: absolute; top: -4px; right: 8px; }
+  .sx-foot-bar-say:has(> .sx-lesson-link) .sx-lesson-said-title { padding-right: 104px; }
+  .sx-foot-bar-keys { align-self: stretch; margin: 0; }
+  .sx-foot-bar-keys > .sx-key:not(.sx-lesson-side-key) { flex: 1; width: auto; }
+  .sx-foot-bar[data-open]:is([data-tone='wrong'], [data-tone='right'], [data-tone='shown']) > .sx-foot-bar-keys > .sx-lesson-side-key { right: auto; left: 0; }
+}
+.sx-foot-bar-glass, .sx-foot-bar-tint { border-radius: inherit; }

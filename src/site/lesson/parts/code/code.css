@@ -2,7 +2,9 @@
    about is lit, and the note stands under it on the page's own white. */
 .sx-code-page { display: flex; flex-direction: column; gap: var(--lesson-between); }
 .sx-code-panel,
-.sx-code-edit {
+.sx-code-edit,
+.sx-win-slab,
+.sx-work {
   --code-line: 28px;
   --code-gutter: calc(var(--digits, 2) * 1ch + 30px);
   --code-band: color-mix(in srgb, var(--accent) 7%, transparent);
@@ -14,7 +16,7 @@
   --tok-sign: #5a6170;
   --code-ground: var(--sx-tint-1);
 }
-:root[data-theme='dark'] :is(.sx-code-panel, .sx-code-edit) {
+:root[data-theme='dark'] :is(.sx-code-panel, .sx-code-edit, .sx-win-slab, .sx-work) {
   --tok-word: #c79bff;
   --tok-text: #7fd6a8;
   --tok-number: #f3a970;

@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { LEVELS, type LessonDoc, type Level, type PageDoc } from '../src/index.js'
 import { applyOps } from '../src/ops.js'
 import { courseKinds } from '../src/parts/index.js'
+import { offeredOf } from '../src/offered.js'
 import { workPage } from '../src/work/index.js'
 import { OWN_QUIZ, OWN_SITE, PROGRAM_PAGE, SUBJECT_KEYS, afterLesson, checkPlan, cluesMended, courseOf, flatPage, howToMend, howToPlan, keyOf, laidOutOps, lessonProblems, levelOf, mendPages, orderFor, planGoesOn, planKept, tidyPages, withoutExtras, wayOf, wordsMet, type Plan, type PlanInput } from '../src/plan.js'
 
-const kinds = courseKinds()
+const kinds = offeredOf(courseKinds())
 const lesson = (name: string, more: Partial<NonNullable<PlanInput['lessons']>[number]> = {}) => ({ name, can: 'print a message', asks: 'Why does the text show without its quotes?', teach: 'println shows text', words: [], trap: 'forgetting the quotes', ...more })
 const input = (...lessons: ReturnType<typeof lesson>[]): PlanInput => ({ subject: 'code', topic: 'Java', learner: 'never wrote code', name: 'Make Java Decide', goal: 'Write small programs that decide and repeat.', lessons })
 const codes = (sent: PlanInput) => { const done = checkPlan(sent); return done.ok ? [] : done.problems.map(problem => problem.code) }
@@ -44,6 +45,14 @@ describe('what an AI is told before it plans', () => {
     expect(howToPlan({ subject: 'maths', topic: 'x', request: 'ready' })).not.toContain('## Ask')
     // An older MCP cannot send it, so its AI is told when to ask along with the rest.
     expect(howToPlan({ subject: 'maths', topic: 'x' })).toMatch(/## Ask[\s\S]*## Plan/)
+  })
+
+  it('offers the rover to who asks for one, or for loops, also under a topic as wide as Python', () => {
+    const offers = (learner: string, topic = 'Python') => howToPlan({ subject: 'code', topic, learner, request: 'ready' }).includes('drive-rover (')
+    expect(offers('Wants a rover driving on roads')).toBe(true)
+    expect(offers('New to while loops and if statements')).toBe(true)
+    expect(offers('Knows lists, wants dictionaries')).toBe(false)
+    expect(offers('Wants to know if it suits them')).toBe(false)
   })
 
   it('never hands Claude a question about the level, and hands it to every other app', () => {

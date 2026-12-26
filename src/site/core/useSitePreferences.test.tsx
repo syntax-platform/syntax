@@ -1,8 +1,9 @@
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { CLOUD_SYNC_APPLIED_EVENT, CLOUD_SYNC_DIRTY_EVENT } from './sync/syncState'
+import { localPreferences } from './sync/accountSync'
 import { useSitePreferences } from './useSitePreferences'
-import { writeSoundPreference } from '../settings/settingsModel'
+import { loadSitePrefs, writeSoundPreference } from '../settings/settingsModel'
 
 describe('useSitePreferences', () => {
   beforeEach(() => {
@@ -35,6 +36,16 @@ describe('useSitePreferences', () => {
     expect(result.current.prefs.logoClickTarget).toBe('home')
 
     window.removeEventListener(CLOUD_SYNC_DIRTY_EVENT, onDirty)
+  })
+
+  it('starts with the question on the left, and what is chosen is kept and travels with the account', () => {
+    const { result } = renderHook(() => useSitePreferences(0))
+    expect(result.current.prefs.questionLeft).toBe(true)
+    act(() => {
+      result.current.patchPrefs({ questionLeft: false })
+    })
+    expect(loadSitePrefs().questionLeft).toBe(false)
+    expect(localPreferences().prefs.questionLeft).toBe(false)
   })
 
   it('reloads preferences when cloud sync applies', () => {

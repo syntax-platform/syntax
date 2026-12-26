@@ -1,7 +1,7 @@
 /** In a lesson Enter is the big button. A control that does something when pressed keeps it for itself; an answer picked
  *  or slid does not, and neither does one that says `data-leaves-enter`: after those, Enter checks. */
 const KEEPS = 'a[href], button, [role="switch"], input:not([type="range"]), textarea, [contenteditable="true"]'
-const LEAVES = '[role="radio"], [role="checkbox"], [aria-disabled="true"], [data-leaves-enter], .sx-lesson-shelf > .sx-key'
+const LEAVES = '[role="radio"], [role="checkbox"], [aria-disabled="true"], [data-leaves-enter], :is(.sx-lesson-shelf, .sx-foot-bar-keys) > .sx-key'
 
 export function ownsEnter(target: Element | null): boolean {
   const own = target?.closest(KEEPS)

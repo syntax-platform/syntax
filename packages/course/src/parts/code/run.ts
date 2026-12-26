@@ -18,7 +18,7 @@ export interface CodeTask {
   seed?: number
 }
 
-export interface Stopped { name: string; message: string; line: number | null; atEnd?: boolean }
+export interface Stopped { name: string; message: string; line: number | null; atEnd?: boolean; /** Exactly where in its line, counted from 0, when the language says so. */ at?: number; /** Where the program has several files: the one it is in, without its ending. Left out for the one that runs. */ file?: string }
 
 export interface RawTest {
   ok: boolean
@@ -68,10 +68,11 @@ const tick = (text: string) => (text.includes('`') ? text : `\`${text}\``)
 export function stoppedInWords(stopped: Stopped, source = '', language: RunLanguage = 'javascript'): string {
   const { name, message, line, atEnd } = stopped
   const where = line ? ` on line ${line}` : ''
-  if (name === 'TimeLimit') {
-    const loops = source.split('\n').flatMap((text, i) => (/\b(while|for)\b/.test(text) ? [i + 1] : []))
-    return `The program was still running, so it was stopped. ${loops.length === 1 ? `Does the loop on line ${loops[0]} ever end?` : 'Look for a loop that never ends.'}`
+  if (name === 'TimeLimit' || name === 'PrintLimit') {
+    const loops = line ? [line] : source.split('\n').flatMap((text, i) => (/\b(while|for)\b/.test(text) ? [i + 1] : []))
+    return `${name === 'TimeLimit' ? 'The program was still running, so it was stopped.' : 'The program went on printing, so it was stopped.'} ${loops.length === 1 ? `Does the loop on line ${loops[0]} ever end?` : 'Look for a loop that never ends.'}`
   }
+  if (name === 'Halted') return 'You stopped the program.'
   if (name === 'NoRunner' || name === 'Page') return message
   if (language === 'python') return pythonInWords(stopped, source)
   const missing = /^(?:Can't find variable: (\S+)|'?([\w$]+)'? is not defined)/.exec(message)
@@ -109,16 +110,20 @@ function nearlyRight(test: CodeTest, result: RawTest): string {
 }
 const printedText = (text: string) => text.split('\n').map(line => line.trimEnd()).join('\n').replace(/\n+$/, '')
 
+/** How a language prints, writes a value, and calls what gives one back. */
+export interface Tongue { print: string; written(value: unknown): string; part: string }
+const TONGUE = (language: RunLanguage): Tongue => ({ print: language === 'python' ? 'print()' : 'console.log', written: value => written(value, language), part: 'function' })
+
 /** Why one test did not pass, in one or two sentences. */
-export function testInWords(test: CodeTest, result: RawTest, source = '', language: RunLanguage = 'javascript'): string {
+export function testInWords(test: CodeTest, result: RawTest, source = '', language: RunLanguage = 'javascript', { print, written, part } = TONGUE(language)): string {
   if (result.said) return result.said
   if (result.stopped) return stoppedInWords(result.stopped, source, language)
-  const when = Object.entries(test.when ?? {}).map(([name, value]) => `${tick(name)} is ${tick(written(value, language))}`).concat(test.types?.length ? `${test.types.map(tick).join(', then ')} is typed` : []).join(' and ')
+  const when = Object.entries(test.when ?? {}).map(([name, value]) => `${tick(name)} is ${tick(written(value))}`).concat(test.types?.length ? `${test.types.map(tick).join(', then ')} is typed` : []).join(' and ')
   const what = test.run ? tick(test.run) : when ? 'the program' : 'The program'
   const call = when ? `When ${when}, ${what}` : what
   if (result.wanted !== null && result.got !== null && test.gives !== undefined && !result.ok && (result.printed === null || result.printed === printedText(test.prints ?? ''))) {
     if (result.type === 'undefined') {
-      return `${call} gives nothing back. ${/\breturn\b/.test(source) ? 'Does it reach its `return`?' : 'A function answers with `return`.'}`
+      return `${call} gives nothing back. ${/\breturn\b/.test(source) ? 'Does it reach its `return`?' : `A ${part} answers with \`return\`.`}`
     }
     if (result.type === 'string' && typeof test.gives === 'number' || result.type === 'number' && typeof test.gives === 'string') {
       return `${call} gives ${tick(result.got)}, which is ${result.type === 'string' ? 'text' : 'a number'}. It should be ${typeof test.gives === 'string' ? 'text' : 'a number'}: ${tick(result.wanted)}.`
@@ -126,7 +131,7 @@ export function testInWords(test: CodeTest, result: RawTest, source = '', langua
     return `${call} gives ${tick(result.got)}, and it should give ${tick(result.wanted)}.`
   }
   const heard = result.printed ?? ''
-  if (!heard) return `${call} prints nothing yet. Use \`${language === 'python' ? 'print()' : 'console.log'}\` to print.`
+  if (!heard) return `${call} prints nothing yet. Use \`${print}\` to print.`
   const almost = nearlyRight(test, result)
   if (almost) return almost
   return `${call} prints something else. ${`${heard}${test.prints}`.includes('\n') ? 'Compare the two line by line.' : 'Compare the two.'}`

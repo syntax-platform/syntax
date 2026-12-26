@@ -12,6 +12,9 @@ import { noteFor } from '../lesson/screen/Note'
 import { TurnFoot } from '../lesson/parts/passage/TurnFoot'
 import { buildFromTiles, tileId, type BuildFromTilesInput } from '../lesson/parts/build-from-tiles'
 import { keypadEntry, type KeypadInput } from '../lesson/parts/keypad'
+import { rulesOf } from '@syntax-platform/course/languages'
+import { workspaceSignature, type WorkspaceInput } from '@syntax-platform/course/parts/workspace/declaration'
+import { markOfFiles, solvedFiles } from '@syntax-platform/course/parts/workspace/run'
 import type { WriteCodeInput } from '@syntax-platform/course/parts/write-code/declaration'
 import { Key } from '../ui/key'
 import './devParts.css'
@@ -99,6 +102,9 @@ export function types(): Type[] {
   const miss = Object.keys(tileInput.worked.table).find(key => tileInput.worked.table[key]!.is === 'wrong')!
   const pad = page('keypad')
   const padInput = pad.input as KeypadInput
+  const work = page('workspace')
+  const workInput = work.input as WorkspaceInput
+  const solved = solvedFiles(workInput)
   const write = page('write-code')
   const { solution } = write.input as WriteCodeInput
   const slip = solution.replace('n * 2', 'n + 2')
@@ -110,6 +116,16 @@ export function types(): Type[] {
       points: [{ x: 7, y: 16, label: 'Feb', right: true }, { x: 13, y: 9, label: 'Jan', hint: 'January earned less than it spent.' }, { x: 18, y: 22, label: 'April' }, { x: 26, y: 16, label: 'March' }, { x: 23, y: 27, label: 'May', hint: 'May earned the most. It also spent £23.' }],
       why: 'February earned £9 more than it spent. No other month is that far up for so little across.' } }, answers: { chosen: held(['23,27']), right: right(['7,16']), wrong: wrong(['23,27']) } },
     ...POINTS.map(({ id, name, input, good, bad }) => ({ id, name, page: { id, kind: 'plot', input }, answers: { chosen: held({ ...startValues(input), ...bad }), right: right({ ...startValues(input), ...good }), wrong: wrong({ ...startValues(input), ...bad }) } })),
+    { id: 'rover', name: 'Drive the Rover', page: page('drive-rover'), answers: { chosen: held(['forward()', 'left()', null]), right: right(['forward()', 'left()', 'forward()']), wrong: wrong(['forward()', 'right()', 'forward()']) } },
+    { id: 'rover-loop', name: 'Rover, a Loop', page: { id: 'rover-loop', kind: 'drive-rover', input: {
+      prompt: 'The road is long, and the program is short.\nBring the rover to the ring.', roads: [[[0, 0], [4, 0], [4, 3], [0, 3], [0, 0]], [[2, 0], [2, 3]]], start: { at: [0, 0], faces: 'east' }, goals: [[4, 2]],
+      code: 'while ___:\n    forward()\n___\nwhile not at_goal():\n    forward()', answers: ['road_ahead()', 'left()'], why: '`road_ahead()` is asked again at every corner, so the loop drives as far as the road goes.',
+    } }, answers: { chosen: held(['road_ahead()', null]), right: right(['road_ahead()', 'left()']), wrong: wrong(['road_ahead()', 'right()']) } },
+    { id: 'rover-if', name: 'Rover, a Condition', page: { id: 'rover-if', kind: 'drive-rover', input: {
+      prompt: 'Two roads are closed.\nFinish the program so that the rover finds its way.', roads: [[[0, 0], [4, 0], [4, 3], [0, 3], [0, 0]], [[0, 1], [4, 1]], [[0, 2], [4, 2]], [[1, 0], [1, 3]], [[2, 0], [2, 3]], [[3, 0], [3, 3]]],
+      closed: [[[3, 0], [4, 0]], [[3, 2], [3, 3]]], start: { at: [0, 0], faces: 'east' }, goals: [[1, 2]],
+      code: 'while not at_goal():\n    if ___:\n        forward()\n    else:\n        ___', answers: ['road_ahead()', 'left()'], why: 'It looks before it drives. Where the road is closed it turns left, and looks again.',
+    } }, answers: { chosen: held(['road_ahead()', null]), right: right(['road_ahead()', 'left()']), wrong: wrong(['road_ahead()', 'right()']) } },
     { id: 'move', name: 'Move a Shape', page: page('move-shape'), answers: { chosen: held(['1:90']), right: right(['1:180']), wrong: wrong(['1:90']) } },
     { id: 'move-two', name: 'Two Mirrors', page: { id: 'move-two', kind: 'move-shape', input: {
       prompt: 'Two mirrors can do what half a turn does. Choose the second one.', x: { min: -5, max: 5 }, y: { min: -4, max: 4 }, shape: [[1, 1], [1, 3], [4, 1]],
@@ -149,6 +165,8 @@ export function types(): Type[] {
     { id: 'order', name: 'Put in Order', page: page('put-in-order'), answers: { chosen: held(['rise', 'warm', 'cool', 'fall']), right: right(['warm', 'rise', 'cool', 'fall']), wrong: wrong(['rise', 'warm', 'cool', 'fall']) } },
     { id: 'tiles', name: 'Build From Tiles', page: tile, answers: { chosen: held(tiles(tileInput, tileInput.worked.right[0]!.split('.')[0]!)), right: right(tiles(tileInput, tileInput.worked.right[0]!)), wrong: wrong(tiles(tileInput, miss)) } },
     { id: 'keypad', name: 'Keypad', page: pad, answers: { chosen: held(typed(padInput, ['2', '1'])), right: right(typed(padInput, padInput.worked.shown as string[])), wrong: wrong(typed(padInput, ['3', '0'])) } },
+    { id: 'workspace', name: 'Workspace', page: work, answers: { chosen: held({ files: solved }), right: right({ files: solved, ran: { of: markOfFiles(solved), right: true, note: '' } }), wrong: wrong({ files: solved, ran: { of: markOfFiles(solved), right: false, note: '' } }) } },
+    { id: 'workspace-java', name: 'Workspace in Java', page: { ...work, input: { ...rulesOf('java').example, worked: { ran: workspaceSignature(rulesOf('java').example) } } } },
     { id: 'write', name: 'Write Code', page: write, answers: { chosen: held({ code: solution }), right: right({ code: solution, ran: { code: solution, right: true, note: '' } }), wrong: wrong({ code: slip, ran: { code: slip, right: false, note: '' } }) } },
     { id: 'run', name: 'Read a Program', page: page('run-code'), after: [LOOP_SAID] },
     { id: 'said', name: 'Words That Light a Picture', page: LOOP_SAID },

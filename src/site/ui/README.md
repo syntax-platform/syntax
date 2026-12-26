@@ -4,6 +4,25 @@ Every pop-up on a phone is the shared sheet and closes with a swipe down: `Sheet
 
 Each shared UI part lives in its own folder with its own stylesheet.
 
+## Acrylic
+
+The one see-through material, for small things that lie over a page: a menu, the phone's row of places, a bar over code. It should look almost like plain paper, and only up close show the page's colours, softly, a fine grain and a lit top edge. It is made of tokens (`core/theme/tokens.css`), so there is nothing to import and one place to tune:
+
+```css
+background: var(--sx-grain), color-mix(in srgb, var(--sx-bg) var(--sx-acrylic-thick), transparent);
+-webkit-backdrop-filter: var(--sx-acrylic-soft);
+backdrop-filter: var(--sx-acrylic-soft);
+box-shadow: var(--sx-acrylic-rim), var(--sx-shadow-float);
+```
+
+- The first colour is the surface's own. `--sx-acrylic-thick` keeps words on it readable over anything; `--sx-acrylic-thin` is only for an end of a bar that holds no words.
+- `--sx-acrylic-soft` is for pages and pictures, `--sx-acrylic-ink` for lines of text, which would only turn grey.
+- Someone who asks their device for less transparency, and a browser that cannot blur, get the plain colour by themselves.
+- At the edge of the window or of a box that clips, a blur has nothing left to work with and what is under it shows sharp: let the surface turn solid there (`shell/row/row.css`), or what is under it fade out (`lesson/screen/footBar.css`).
+- Keep it small. A large surface over a page that scrolls is drawn again with every picture, so a sheet's ground may only cover a page that is held still.
+
+## The parts
+
 - `action/`: Shared 14px-radius buttons (`Button`), 44px icon button (`IconButton`), 3:1-outlined boolean `Switch`, and 3:1-edged `TextInput`.
 - `key/`: The raised key (`Key`), the one main button of a lesson and of a course page, and every button on Profile: tones `ink`, `quiet` (the second button), `danger`, `right`, `course` (needs only `--course` around it) and `white` (on a course's colour), widths `set`, `full` and `words`, and `size="small"` (44 tall) for a row of actions. Press down in 70 ms, back up in 220 ms with a little spring; Enter shows the press too. `sx-key-tile` is an answer, `sx-key-tool` a small bar button. No other file draws a raised edge. `PressFace` is a large raised link, a course tile (`feel="ready"`, lifts a hair under the mouse) or a big card (`feel="lean"`, leans toward it); held, either tips toward the finger, and its side never moves. `PressName` is the name on one, which its glint crosses.
 - `card/`: Shared course card wrapping `CourseCover` with 14px corners, hover underline, and 2px focus ring (`CourseCard`).

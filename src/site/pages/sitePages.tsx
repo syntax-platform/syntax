@@ -5,6 +5,8 @@ import { logInfo } from '../core/log'
 import type { useSitePreferences } from '../core/useSitePreferences'
 import type { SiteCourse } from '../courses'
 import { CREATE_ADDRESS } from '../create/createPlace'
+import { lessonToFinishFirst } from '../course/courseReading'
+import { useCodeOfOpen } from '../lesson/parts/code/useCodeAhead'
 import { filesOfPages, type PageFile } from '../frame/routePreload'
 import type { RouteState } from '../frame/routeState'
 import { lazyPage } from '../lazyPage'
@@ -119,11 +121,14 @@ function Settings({ route, channel, isOffline, settings, onNavigate, onNotice, o
 }
 
 function Course({ route, course, inLibrary, coursesComing, settings, onNavigate, onBack, onNotice, onActionNotice }: PageProps) {
+  const { lessonId } = route
+  const plays = !coursesComing && inLibrary && course?.enabled && lessonId && !lessonToFinishFirst(course, lessonId)
+  useCodeOfOpen(plays ? course : null, lessonId)
   // Until the account says what is in its Library, a course neither opens nor is called missing.
   if (coursesComing) return <PageWait />
   // An unknown lesson inside a known course opens the course page's own way back, not the page that says nothing is here.
   if (!route.courseId || !course) return <NotHerePage path={route.cleanPath} onNavigate={onNavigate} />
-  const { soundOn, updateSound, showSema } = settings
+  const { soundOn, updateSound, showSema, prefs, patchPrefs } = settings
   return (
     <CourseRemakePage
       courseId={route.courseId}
@@ -139,6 +144,11 @@ function Course({ route, course, inLibrary, coursesComing, settings, onNavigate,
         updateSound(next)
         logInfo('settings', 'settings.sound_changed', `Sounds turned ${next ? 'on' : 'off'}.`, { soundOn: next, source: 'lesson' })
         onNotice(next ? 'Sounds are on' : 'Sounds are off', () => updateSound(soundOn))
+      }}
+      questionLeft={prefs.questionLeft}
+      onQuestionLeftChange={next => {
+        patchPrefs({ questionLeft: next })
+        logInfo('settings', 'settings.question_left_changed', `Question on the Left turned ${next ? 'on' : 'off'}.`, { questionLeft: next, source: 'lesson' })
       }}
     />
   )

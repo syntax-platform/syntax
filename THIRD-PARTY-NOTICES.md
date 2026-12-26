@@ -177,7 +177,7 @@ This material may be used only in a non-commercial way. Syntax is free. If Synta
 
 Writing, colouring and running code in a lesson uses these installed packages, unchanged. All are under the MIT License, and nothing of theirs is copied into this repository.
 
-- **CodeMirror 6** (`@codemirror/autocomplete`, `commands`, `lang-javascript`, `lang-python`, `language`, `state`, `view`): https://github.com/codemirror. Copyright (C) 2018 by Marijn Haverbeke and others.
+- **CodeMirror 6** (`@codemirror/autocomplete`, `commands`, `lang-javascript`, `lang-python`, `language`, `search`, `state`, `view`): https://github.com/codemirror. Copyright (C) 2018 by Marijn Haverbeke and others.
 - **Lezer** (`@lezer/common`, `css`, `highlight`, `html`, `java`, `javascript`, `json`, `python`): https://github.com/lezer-parser. Copyright (C) 2018 by Marijn Haverbeke and others.
 - **Sucrase**: https://github.com/alangpierce/sucrase. Copyright (c) 2012-2018 various contributors.
 - **quickjs-emscripten** (`quickjs-emscripten-core`, `@jitl/quickjs-wasmfile-release-sync`), which runs an author's solution when a course is made: https://github.com/justjake/quickjs-emscripten. Copyright (c) 2019-2024 Jake Teton-Landis. It holds QuickJS, Copyright (c) 2017-2021 Fabrice Bellard and Charlie Gordon.
@@ -185,6 +185,18 @@ Writing, colouring and running code in a lesson uses these installed packages, u
 ### Python in a lesson
 
 `packages/course/python/python.wasm` is **MicroPython** 1.29.0 (https://github.com/micropython/micropython), under the MIT License, Copyright (c) 2013-2026 Damien P. George and others. Its licence stands beside it in `packages/course/python/LICENSE-MicroPython`. We build it ourselves with `packages/course/python/build.sh`: files, clocks and every way out of a lesson are left out, dictionaries keep their order, a program that never ends can be stopped, and a few messages use Python's own words. Emscripten (MIT) compiles it, and parts of its C library (musl, MIT, Copyright (c) 2005-2020 Rich Felker, et al.) are inside.
+
+### Java in a lesson
+
+A lesson in Java is compiled and run with these, in `packages/course/java/`. They are fetched only when such a lesson opens, and the server uses the same files to run an author's solution.
+
+- **javac** of **OpenJDK 25** (https://github.com/openjdk/jdk25u, revision `6c48f4ed707bf0b15f9b6098de30db8aae6fa40f`), under the GNU General Public License, version 2, with the Classpath Exception, Copyright (c) Oracle and/or its affiliates and others. It is inside `compiler.wasm`, unchanged. Its licence is in `LICENSE-OpenJDK`.
+- **TeaVM 0.17.0** (https://github.com/konsoletyper/teavm) and **teavm-javac** (https://github.com/konsoletyper/teavm-javac, revision `b89345ad7448692ca06fc5e77dfef96eccdbea88`), under the Apache License 2.0, Copyright Alexey Andreev. They are the rest of `compiler.wasm`, and `classes.bin`, `library.bin`, `traces.wasm` and `runtime.js`. Its licence is in `LICENSE-TeaVM`. Its class library includes software developed by The Apache Software Foundation (http://www.apache.org/) and by Joda.org (http://www.joda.org/).
+- **ASM** and **JZlib**, which TeaVM uses, under BSD licences, in `LICENSE-ASM-JZlib`.
+
+We changed two of them: `library.bin` leaves out the packages that lead from Java to JavaScript, and `runtime.js` is wrapped so that a worker can start it. A learner's program that was compiled holds parts of TeaVM's class library.
+
+The sources are at the two revisions above. `packages/course/java/build.sh` fetches them and builds these files again, byte for byte.
 
 ## Pictures on the website
 
@@ -207,13 +219,17 @@ Changes: `scripts/shapes.mjs` leaves some out, trims the rest and makes them 52 
 
 The signs and everyday things that set lacks are made from [Material Design Icons](https://github.com/Templarian/MaterialDesign) by Pictogrammers (Austin Andrews and contributors), taken from the npm package `@iconify-json/mdi` 1.2.3 and licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). They are the ones named in `SIGNS` in `scripts/shapes.mjs`; none is a company's logo. Changes: the same as above.
 
+## Pictures in three dimensions
+
+**three.js** (MIT) draws the rover's planet in a lesson: https://github.com/mrdoob/three.js. Copyright © 2010-2026 three.js authors. It is used as an installed package, unchanged. One picture is made with it and kept here: `src/site/lesson/parts/stage3d/room.webp` is the light of its `RoomEnvironment`, blurred by its `PMREMGenerator`.
+
 ## Tools the website is built with
 
 Astro (MIT) builds the website. It is used as an installed package and is not copied into this repository.
 
 ## The pictures behind Syntax
 
-Pixel art by the artists below, in `src/site/shell/space/art/`, downloaded from OpenGameArt on 2026-12-24. We saved it as WebP, cut single asteroids out of their sheet and cut off parts that are never seen, and we move the artists' layers; the drawings themselves are unchanged. The banners of What's New and of the website's changelog show parts of the same pictures, standing still.
+Pixel art by the artists below, in `src/site/shell/space/art/`, downloaded from OpenGameArt on 2026-12-24. We saved it as WebP, cut single asteroids out of their sheet and cut off parts that are never seen, and we move the artists' layers; the drawings themselves are unchanged. The banners of What's New and of the website's changelog show parts of the same pictures, standing still. Behind the rover's planet in a lesson (`src/site/lesson/parts/stage3d/skies.ts`, and `rover/flatMap.css` beside it) some of them hang one behind the other, made smaller, some repeated to all sides or tinted.
 
 - **Warped Space Shooter** (`star-*`) and **Space Background** (`rings-*`) by Luis Zuno, @ansimuz (https://opengameart.org/content/warped-space-shooter, https://opengameart.org/content/space-background-3), CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/).
 - **Super Dead Space Gunner Merc Redux: Space Junkyard Environment** (`giant-*`, `rock-*`) by Emcee Flesher (https://opengameart.org/content/super-dead-space-gunner-merc-redux-space-junkyard-environment), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Its stars are from art by Daniel Cook (CC BY, https://opengameart.org/content/iron-plague-nebula1bmp), its asteroids from art by Varkalandar, Hansjörg Malthaner (CC BY, https://opengameart.org/content/four-asteroids-in-four-variants), its planet from an image of Jupiter enhanced by Gabriel Fiset (CC BY, https://photojournal.jpl.nasa.gov/catalog/PIA21390) based on images provided courtesy of NASA/JPL-Caltech/SwRI/MSSS.

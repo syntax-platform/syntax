@@ -2,7 +2,7 @@
 // at its real size, while the learner reads the note, so Continue only has to start the movement. The one before is
 // `gone`: it stays as it was and fades.
 import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react'
-import { useFittedPage } from './fit'
+import { useFittedPage, type Sides } from './fit'
 import { pageArrives, pageLeaves, showAnswers, useRestingHeight } from './moves'
 import { ReplyRuler, type NoteWords } from './Note'
 
@@ -20,6 +20,9 @@ export interface LessonStageProps {
   replies?: readonly NoteWords[]
   /** The passage it is about stands open at its left. */
   beside?: boolean
+  /** Question on the Left. */
+  left?: boolean
+  onSides?(sides: Sides): void
   end?: CSSProperties
   onRest(height: number): void
   onGone(): void
@@ -28,12 +31,12 @@ export interface LessonStageProps {
 
 const NONE: readonly NoteWords[] = []
 
-export function LessonStage({ stand, height, arrives, said, replies = NONE, beside, end, onRest, onGone, children }: LessonStageProps) {
+export function LessonStage({ stand, height, arrives, said, replies = NONE, beside, left, onSides, end, onRest, onGone, children }: LessonStageProps) {
   const stage = useRef<HTMLDivElement>(null)
   const column = useRef<HTMLDivElement>(null)
   const here = stand === 'here'
 
-  useFittedPage(stage, column, stand)
+  useFittedPage(stage, column, stand, left, onSides)
 
   // What moves when a page is new waits for the page to be seen.
   const waiting = useRef<Animation[]>([])

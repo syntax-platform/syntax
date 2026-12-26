@@ -176,11 +176,11 @@
 
 /* A plane as tall as it is wide, or taller, stands beside its question, as every picture does (screen/lesson.css). */
 @media (min-width: 1000px) and (min-height: 501px) {
-  .sx-lesson-page .sx-plot-page[data-beside] { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) var(--beside); column-gap: var(--lesson-aside); }
-  .sx-plot-page[data-beside] > .sx-plot { display: contents; }
-  .sx-plot-page[data-beside] > :not(.sx-plot) { grid-area: 1 / 2; align-self: start; }
-  .sx-plot-page[data-beside] .sx-plot-sliders.sx-plot-sliders { grid-area: 2 / 2; align-self: start; grid-template-columns: minmax(0, 1fr); }
-  .sx-lesson .sx-plot-page[data-beside] .sx-plot > .sx-plot-figure.sx-lesson-view { grid-area: 1 / 1 / 3 / 2; max-height: none; }
+  .sx-lesson-page .sx-plot-page:is([data-beside], .sx-lesson-column[data-left][data-beside] *) { display: grid; grid-template: auto minmax(0, 1fr) / var(--sides); column-gap: var(--lesson-aside); }
+  .sx-plot-page:is([data-beside], .sx-lesson-column[data-left][data-beside] *) > .sx-plot { display: contents; }
+  .sx-plot-page:is([data-beside], .sx-lesson-column[data-left][data-beside] *) > :not(.sx-plot) { grid-area: 1 / var(--words-at); align-self: start; }
+  .sx-plot-page:is([data-beside], .sx-lesson-column[data-left][data-beside] *) .sx-plot-sliders.sx-plot-sliders { grid-area: 2 / var(--words-at); align-self: start; grid-template-columns: minmax(0, 1fr); }
+  .sx-lesson .sx-plot-page:is([data-beside], .sx-lesson-column[data-left][data-beside] *) .sx-plot > .sx-plot-figure.sx-lesson-view { grid-area: 1 / var(--picture-at) / 3 / auto; max-height: none; }
 }
 
 @media (max-width: 639px) {

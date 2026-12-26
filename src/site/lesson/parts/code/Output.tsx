@@ -16,7 +16,7 @@ export function difference(got: string, wanted: string): { from: number; got: nu
   return from + back ? { from, got: got.length - back, wanted: wanted.length - back } : null
 }
 
-function Text({ text, from, to, right }: { text: string; from?: number; to?: number; right?: boolean }) {
+export function Text({ text, from, to, right }: { text: string; from?: number; to?: number; right?: boolean }) {
   if (!text) return <p className="sx-code-idle">Nothing</p>
   if (from === undefined || to === undefined || from === to) return <pre>{text}</pre>
   // A line too many is marked from its own first letter, not from the end of the line before.

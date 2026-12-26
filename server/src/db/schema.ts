@@ -276,6 +276,7 @@ export interface StoredLearnerPreferences {
     semaShape?: string
     semaTail?: string
     semaExpression?: string
+    questionLeft?: boolean
   }
   updatedAt?: number | null
 }
@@ -296,6 +297,7 @@ export const userPreferences = pgTable('user_preferences', {
   semaShape: text('sema_shape'),
   semaTail: text('sema_tail'),
   semaExpression: text('sema_expression'),
+  questionLeft: boolean('question_left'),
   firstLessonDay: date('first_lesson_day', { mode: 'string' }),
   prefsUpdatedAt: timestamp('prefs_updated_at', { withTimezone: true, mode: 'date' }),
   progressUpdatedAt: timestamp('progress_updated_at', { withTimezone: true, mode: 'date' }),

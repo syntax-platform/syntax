@@ -34,6 +34,8 @@ export interface CourseRemakePageProps {
   /** The lesson's top row can turn sounds off. Settings cannot be reached from inside a lesson. */
   soundOn?: boolean
   onSoundChange?: (next: boolean) => void
+  questionLeft?: boolean
+  onQuestionLeftChange?: (next: boolean) => void
 }
 
 export function CourseRemakePage({
@@ -46,6 +48,8 @@ export function CourseRemakePage({
   onNotice,
   soundOn = true,
   onSoundChange,
+  questionLeft,
+  onQuestionLeftChange,
 }: CourseRemakePageProps) {
   const matchedLesson = lessonId
     ? course?.lessons.find(item => item.id === lessonId) ?? null
@@ -210,6 +214,8 @@ export function CourseRemakePage({
         lessonName={lessonName ?? courseName}
         soundOn={soundOn}
         onSoundChange={onSoundChange}
+        questionLeft={questionLeft}
+        onQuestionLeftChange={onQuestionLeftChange}
         onNavigate={onNavigate}
         onClose={handleCloseLesson}
         closePath={libraryCoursePath}

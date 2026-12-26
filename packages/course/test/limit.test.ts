@@ -3,7 +3,7 @@ import type { CodeTask } from '../src/parts/code/run.js'
 import { runHere } from '../src/work/engines.js'
 import { runCode, workCourse } from '../src/work/index.js'
 import { limitOf } from '../src/work/limit.js'
-import { workOfPrograms } from '../src/work/program.js'
+import { RUN_MS, spent } from '../src/work/program.js'
 
 const run = (language: 'python' | 'typescript', code: string) => runCode({ language, tests: [{ prints: SUM.prints }] } as unknown as CodeTask, code)
 /** Long enough that it is asked about its time while it runs. */
@@ -21,7 +21,7 @@ describe('how long a program may run', () => {
   it.each(['python', 'javascript'] as const)('never refuses a good program because the computer is busy: %s', language => {
     busy(450)
     // Here and not in its thread, where nobody can change the clock.
-    expect(runHere({ language, source: SUM[language], tests: [{ prints: SUM.prints }] })).toMatchObject({ stopped: null, printed: [SUM.prints] })
+    expect(runHere({ language, source: SUM[language], tests: [{ prints: SUM.prints }], workMs: RUN_MS })).toMatchObject({ stopped: null, printed: [SUM.prints] })
     expect(vi.mocked(Date.now).mock.calls.length).toBeGreaterThan(1)
   })
 
@@ -48,9 +48,9 @@ describe('how long a program may run', () => {
   })
 
   it('counts what the programs of a course have worked, though the one who asks only waits', () => {
-    const before = workOfPrograms()
+    const before = spent.running
     run('typescript', 'while (true) {}')
     // On a busy computer the clock ends it, and then it has worked less than it may.
-    expect(workOfPrograms() - before).toBeGreaterThan(10)
+    expect(spent.running - before).toBeGreaterThan(10)
   })
 })

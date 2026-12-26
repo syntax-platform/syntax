@@ -4,6 +4,8 @@ export interface SwGeneratorOptions {
 }
 
 export const SW_CACHE_PREFIX = 'syntax-shell-'
+/** The languages a lesson runs. They are large and change seldom, so a release does not take them away. */
+export const LANGUAGE_CACHE = 'syntax-languages-v1'
 
 const OFFLINE_HTML = `<!doctype html>
 <html lang="en">
@@ -65,6 +67,7 @@ export function generateServiceWorkerSource({
   return `// Syntax offline app-shell service worker (${safeVersion})
 const CACHE_PREFIX = ${JSON.stringify(SW_CACHE_PREFIX)};
 const CACHE_NAME = ${JSON.stringify(safeVersion)};
+const LANGUAGE_CACHE = ${JSON.stringify(LANGUAGE_CACHE)};
 const PRECACHE_URLS = ${JSON.stringify(uniqueUrls)};
 
 self.addEventListener('install', event => {
@@ -134,6 +137,24 @@ self.addEventListener('fetch', event => {
             }),
           ),
         ),
+    );
+    return;
+  }
+
+  // A language stays from release to release. A newer file takes the place of the one with the same name.
+  const language = /\\/assets\\/(.+)-[\\w-]{8}(\\.(?:wasm|bin))$/.exec(url.pathname);
+  if (language) {
+    event.respondWith(
+      caches.open(LANGUAGE_CACHE).then(cache =>
+        cache.match(request).then(cached => cached || fetch(request).then(response => {
+          if (!response || !response.ok) return response;
+          const copy = response.clone();
+          event.waitUntil(cache.keys().then(kept => Promise.all(kept
+            .filter(old => old.url !== request.url && old.url.replace(/-[\\w-]{8}(\\.\\w+)$/, '$1').endsWith('/assets/' + language[1] + language[2]))
+            .map(old => cache.delete(old)))).then(() => cache.put(request, copy)));
+          return response;
+        })),
+      ),
     );
     return;
   }
