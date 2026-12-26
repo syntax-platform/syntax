@@ -101,6 +101,6 @@ describe('a graph that draws what is typed', () => {
     expect(page({ before: sides(['0.8 * answer', '0.5 * answer']), input: side.input })[0]).toEqual(['With the right answer, 10, the side ends at (8, 5), and there is no corner there.', expect.stringContaining('["0.8 * answer", "0.6 * answer"]')])
     expect(page({ before: lines({ points: [{ name: 'A', x: 2, y: 6, drag: 'none' }] }), input: line.input })[0]![0]).toBe('The line of the right answer, 2x+1, misses the point (2, 6), and a point it misses gets a cross.')
     expect(page({ before: lines({ points: [], y: { min: 40, max: 50 } }), input: line.input })[0]![0]).toBe('The line of the right answer, 2x+1, is off the graph.')
-    expect(page({ before: line.before, input: { ...line.input, sameAs: '2t + 1' } })[0]![0]).toBe('The graph cannot draw the right answer, 2t+1, where "answer" stands.')
+    expect(page({ before: line.before, input: { ...line.input, sameAs: '2t + 1', mistakes: [{ entry: '4t + 1', say: 'It climbs 4 in 2 steps, so how much in one?' }] } })[0]![0]).toBe('The graph cannot draw the right answer, 2t+1, where "answer" stands.')
   })
 })
