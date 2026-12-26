@@ -10,10 +10,10 @@ import './keptPages.css'
 /** Pages the bar and the menu lead to. Once opened they stay, so coming back does not build them again. */
 const KEEP = new Set(['library', 'community', 'maker', 'profile', 'settings', 'add', 'create', 'whats-new'])
 
-/** Pages with much to measure and draw once they run. Pressed for the first time, they run out of sight before they move in. */
+/** Pages with much to measure and draw once they run. They run once out of sight in a quiet moment, or, pressed before that, just before they move in. */
 const RUNS_FIRST = new Set(['community', 'profile'])
 
-/** Whether a lesson nobody has opened yet runs out of sight now: once, from one quiet moment to the next. */
+/** Whether a page nobody has opened yet runs out of sight now: once, from one quiet moment to the next. */
 function useTriedOut(tries: boolean, on: boolean): boolean {
   const [turn, setTurn] = useState<'waits' | 'runs' | 'done'>('waits')
   if (on && turn !== 'done') setTurn('done')
@@ -45,14 +45,14 @@ function comingIn(el: HTMLElement): Animation[] {
  * `behind` the lesson's cover, or pressed and about to move in, runs out of sight too, so that it has measured itself by
  * the time it is shown.
  * What answers a person asks `useBehind` first.
- * A lesson nobody has opened `tries` itself out, and measures itself as it wakes, so it is really laid out while it runs: in
+ * A page nobody has opened `tries` itself out, and measures itself as it wakes, so it is really laid out while it runs: in
  * Chrome, sizes read at that moment under `content-visibility: hidden` are the ones from before.
  */
-function KeptPage({ name, on, behind = false, tries = false, onDrawn, children }: { name: string; on: boolean; behind?: boolean; tries?: boolean; onDrawn: (name: string, el: HTMLElement) => void; children: ReactNode }) {
+function KeptPage({ name, on, behind = false, tries = false, lesson = false, onDrawn, children }: { name: string; on: boolean; behind?: boolean; tries?: boolean; lesson?: boolean; onDrawn: (name: string, el: HTMLElement) => void; children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null)
   const [ahead] = useState(!on)
   /** Only a lesson does anything else until it is seen. Told to every page, React would look through all of it for who asks, in the press that shows it. */
-  const [seen, setSeen] = useState(on || !tries)
+  const [seen, setSeen] = useState(on || !lesson)
   if (on && !seen) setSeen(true)
   const theme = useShownTheme()
   /** It runs in a moment after the one that laid it out, so neither is long. */
@@ -91,7 +91,7 @@ function KeptPage({ name, on, behind = false, tries = false, onDrawn, children }
     added.observe(el, { childList: true })
     // What stands ready inside a page is apart from it, and is laid out by itself.
     const parts = () => [...pages(), ...el.querySelectorAll('.sx-ready[data-away] > *')]
-    const stop = keepLaidOut(el, parts, tries ? 'ahead' : 'then', () => {
+    const stop = keepLaidOut(el, parts, lesson ? 'ahead' : 'then', () => {
       entrance.current = [...(entrance.current ?? []), ...comingIn(el)]
       if (el.firstChild) setLaid(true)
     })
@@ -99,7 +99,7 @@ function KeptPage({ name, on, behind = false, tries = false, onDrawn, children }
       added.disconnect()
       stop()
     }
-  }, [on, unseen, theme, name, tries, onDrawn])
+  }, [on, unseen, theme, name, lesson, onDrawn])
   // Only then can the keyboard reach it, so Tab puts it out of reach. To be inert always is a style of everything in it.
   useLayoutEffect(() => {
     if (!runs) return
@@ -184,10 +184,10 @@ export function KeptPages({ pageKey, showing, ahead, drawAt, children }: {
   return (
     <>
       {[...kept.current].map(([key, page]) => (
-        <KeptPage key={key} name={key} onDrawn={onDrawn} on={showing && key === pageKey} behind={key === asked?.key && RUNS_FIRST.has(key)}>{page}</KeptPage>
+        <KeptPage key={key} name={key} onDrawn={onDrawn} on={showing && key === pageKey} behind={key === asked?.key && RUNS_FIRST.has(key)} tries={RUNS_FIRST.has(key)}>{page}</KeptPage>
       ))}
       {lessons.map(({ id, path, on, coming, opened, onBroken, page }) => (
-        <KeptPage key={`lesson ${id}`} name={`lesson ${id}`} onDrawn={onDrawn} on={on} behind={coming} tries>
+        <KeptPage key={`lesson ${id}`} name={`lesson ${id}`} onDrawn={onDrawn} on={on} behind={coming} tries lesson>
           <Unopened id={id} path={path} opened={opened} onBroken={onBroken}>{on ? children : page}</Unopened>
         </KeptPage>
       ))}

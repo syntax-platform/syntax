@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useMemo, useRef, type CSSProperties, type ReactNode } from 'react'
 import type { CourseCoverHue } from '../library/libraryModel'
+import { useInView } from '../ui/useInView'
 import { orbitLayout } from './orbitGeometry'
 import { PLANET_PX, ProfileOrbitStage, type StudiedCategoryPlanet } from './ProfileOrbit'
 import { useSubjectLight } from './subjectLight'
@@ -61,15 +62,7 @@ export function ProfileHead({
   children,
 }: ProfileHeadProps) {
   const headRef = useRef<HTMLElement | null>(null)
-  const [inView, setInView] = useState(true)
-
-  useEffect(() => {
-    const head = headRef.current
-    if (!head || typeof IntersectionObserver === 'undefined') return
-    const watch = new IntersectionObserver(([entry]) => entry && setInView(entry.isIntersecting))
-    watch.observe(head)
-    return () => watch.disconnect()
-  }, [])
+  const inView = useInView(headRef, '0px')
 
   const { scene, orbit } = useScene(isPhone)
 

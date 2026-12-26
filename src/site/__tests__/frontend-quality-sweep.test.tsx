@@ -1,3 +1,4 @@
+import { Activity } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MotionConfig } from 'framer-motion'
@@ -114,6 +115,23 @@ describe('frontend quality sweep regressions', () => {
       expect(screen.getByText('Calculus Basics')).toBeTruthy()
     })
     expect(spy).toHaveBeenCalledTimes(2)
+  })
+
+  it('keeps the made courses in sight while Profile, shown again, asks for them again', async () => {
+    const answer = { ok: true, value: { maker: { id: 'm1', name: 'Ada', official: false }, courses: [makeCourse('c1', 'Calculus Basics')] } } as never
+    const spy = vi.spyOn(createClient, 'listMakerPublishedCourses').mockResolvedValue(answer)
+    const page = (mode: 'visible' | 'hidden') => (
+      <MotionConfig reducedMotion="user">
+        <Activity mode={mode}><MadeCoursesIsland userId="m1" isOwner={false} makerName="Ada" onNavigate={() => {}} /></Activity>
+      </MotionConfig>
+    )
+    const { rerender } = render(page('visible'))
+    await screen.findByText('Calculus Basics')
+    rerender(page('hidden'))
+    spy.mockReturnValue(new Promise(() => {}))
+    rerender(page('visible'))
+    expect(spy).toHaveBeenCalledTimes(2)
+    expect(screen.getByText('Calculus Basics')).toBeTruthy()
   })
 
   it('ignores stale MadeCoursesIsland responses when userId changes', async () => {
