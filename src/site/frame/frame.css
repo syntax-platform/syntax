@@ -74,7 +74,7 @@ html[data-fits] {
 }
 
 .sx-profile-btn[data-open] {
-  background-color: color-mix(in srgb, var(--sx-acrylic), var(--sx-ink) 9%);
+  background-color: color-mix(in srgb, var(--sx-round), var(--sx-ink) 9%);
 }
 
 .sx-profile-avatar {

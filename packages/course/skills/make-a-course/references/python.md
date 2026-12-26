@@ -6,6 +6,8 @@ One new thing a lesson. A small quiz grows through part 1: each lesson adds the 
 
 End each lesson with a write-code page. There they write or change one to three lines of the quiz, and running it shows what it does. Give the lines from earlier lessons in `code`, so only the new part is theirs to write. Where the program uses `input()`, each test says in `types` what the player types, so the quiz has to work for a right answer and a wrong one. Syntax's Python has `math` and `random`, and no `.title()`, `.ljust()`, `match`, `[::-1]`, files or other imports.
 
+Where a lesson is about a function, or a program of two files, a workspace can be the whole lesson: from part 3 on, plan every second one so.
+
 ## Part 1: First programs
 1. Make It Talk. `print("Hi")`, quotes round text. Trap: forgetting the quotes. (Python Syntax)
 2. Give It a Name. Store text, print it, change it. The first page already prints a name, and they guess what shows. Trap: `name` against `"name"`. (Python Variables)

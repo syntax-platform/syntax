@@ -10,3 +10,9 @@ it('keeps a comma or full stop on the line of the formula or code it closes, and
   expect(held.map(one => one.lastChild!.textContent)).toEqual([',', '.'])
   expect(container.textContent).toMatch(/^Your line makes .*4, and len gives 3\.$/)
 })
+
+it('leaves no room between a code word and what touches it, and keeps it before a space', () => {
+  const { container } = render(<Rich text="Stop in `Main.java`. Call `hit` (or `swing`), then **say `uses`**." />)
+  const touched = Object.fromEntries([...container.querySelectorAll('code')].map(one => [one.textContent, [one.hasAttribute('data-touched-before'), one.hasAttribute('data-touched-after')]]))
+  expect(touched).toEqual({ 'Main.java': [false, true], hit: [false, false], swing: [false, true], uses: [false, true] })
+})

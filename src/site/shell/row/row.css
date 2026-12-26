@@ -139,8 +139,11 @@
     left: 0;
     height: var(--sx-row-room);
     border-radius: 24px 24px 0 0;
-    background: var(--sx-notch);
-    box-shadow: 0 0 0 0.8px color-mix(in srgb, var(--sx-notch-full) 14%, transparent);
+    /* Solid at the screen's own edge, where a blur has nothing left to work with. */
+    background: var(--sx-grain), linear-gradient(to top, var(--sx-notch) 12px, color-mix(in srgb, var(--sx-notch) var(--sx-acrylic-thick), transparent) 44px);
+    -webkit-backdrop-filter: var(--sx-acrylic-soft);
+    backdrop-filter: var(--sx-acrylic-soft);
+    box-shadow: var(--sx-acrylic-rim), 0 0 0 0.8px color-mix(in srgb, var(--sx-notch-full) 14%, transparent);
     transition: transform var(--sx-travel) var(--sx-ease-place);
   }
 

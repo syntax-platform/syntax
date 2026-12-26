@@ -48,7 +48,7 @@ function usage(): string {
   const column = Math.max(...rows.map(([left]) => left.length))
   return [`${ME}: make, check and play Syntax courses.`, '', ...rows.map(([left, does]) => `  ${left.padEnd(column)}  ${does}`), '',
     '  A course is one <id>.syntax file. The order that works: kinds, then kinds <kind> for each kind you use,',
-    '  new, write the lessons, work (for keypad, tiles and write-code pages), check until it has no problems, then play it.',
+    '  new, write the lessons, work (for keypad, tiles and code pages), check until it has no problems, then play it.',
     '  --json prints what the named server action answers, so check --json gives { ok, problems, warnings, notes }.',
     '  Exit 0 means done, 1 means the course has problems or the work failed, 2 means the command was written wrong.',
     '  Nothing asks a question. play reads one line at a time from a pipe, and keeps the place in a save file',

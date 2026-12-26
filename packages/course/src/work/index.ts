@@ -9,18 +9,21 @@ import { checkCode, checkHoles } from './code.js'
 import { checkKeypad } from './keypad.js'
 import { WORKED_KINDS, type WorkedKind } from './kinds.js'
 import { limitOf } from './limit.js'
-import { workOfPrograms } from './program.js'
+import { spent } from './program.js'
 import { checkTiles } from './tiles.js'
+import { checkWorkspace } from './workspace.js'
 
 export { checkCode, runCode, shownCodeProblems } from './code.js'
 export { checkKeypad } from './keypad.js'
 export { checkTiles } from './tiles.js'
+export { checkWorkspace, runWorkspace } from './workspace.js'
 
 const WORKERS: Record<WorkedKind, (raw: unknown) => Checked<unknown>> = {
   keypad: checkKeypad,
   'build-from-tiles': checkTiles,
   'write-code': checkCode,
   'run-code': checkHoles,
+  workspace: checkWorkspace,
 }
 
 export { WORKED_KINDS } from './kinds.js'
@@ -47,20 +50,24 @@ export interface WorkedCourse {
   problems: Problem[]
 }
 
-/** Longest a whole course may spend running code, so one course cannot hold a server up: work, and by the clock (limit.ts). */
+/** The kinds whose proof is a run of a program. */
+const RUNS_CODE = ['write-code', 'run-code', 'workspace']
+/** Longest a whole course may spend running code, so one course cannot hold a server up: the work of its programs and
+ *  of the compiler that makes them, and by the clock (limit.ts). */
 const COURSE_MS = 4000
 const COURSE_CLOCK_MS = 12_000
 
 /** Work out every keypad, tiles and write-code page of a course document, read as plain data. `tell` hears each page as
- *  it is begun. */
-export function workCourse(input: unknown, tell: (at: string) => void = () => undefined): WorkedCourse {
+ *  it is begun, for a host that may have to stop it. Only a host that serves others is in a `hurry`. */
+export function workCourse(input: unknown, tell: (at: string) => void = () => undefined, hurry = false): WorkedCourse {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     return { course: input, worked: 0, problems: [{ at: '(the course)', code: 'shape-invalid-type', fix: 'Send a course object with an id, a name and lessons, each lesson with pages.', message: 'A course is one JSON object.' }] }
   }
   const course = structuredClone(input) as { lessons?: unknown }
   const problems: Problem[] = []
   let worked = 0
-  const late = limitOf(COURSE_MS, COURSE_CLOCK_MS, workOfPrograms)
+  const [before, lateHere] = [{ ...spent }, limitOf(COURSE_MS, COURSE_CLOCK_MS)]
+  const late = () => lateHere() || spent.running + spent.making - before.running - before.making > COURSE_MS
   const lessons = Array.isArray(course.lessons) ? course.lessons : []
   lessons.forEach((lesson, li) => {
     const pages = lesson && typeof lesson === 'object' && Array.isArray((lesson as { pages?: unknown }).pages) ? (lesson as { pages: unknown[] }).pages : []
@@ -68,8 +75,8 @@ export function workCourse(input: unknown, tell: (at: string) => void = () => un
       if (!page || typeof page !== 'object') return
       const { kind, input: pageInput } = page as { kind?: unknown; input?: unknown }
       if (typeof kind !== 'string' || !WORKED_KINDS.includes(kind)) return
-      if ((kind === 'write-code' || kind === 'run-code') && late()) {
-        problems.push({ at: `lessons[${li}].pages[${pi}].input.solution`, code: 'code-solution-fails', fix: 'Make the solutions finish quickly, then send the course again.', message: 'The solutions before this one took too long to run, so it was not tried.' })
+      if (hurry && RUNS_CODE.includes(kind) && late()) {
+        problems.push({ at: `lessons[${li}].pages[${pi}].input.solution`, code: 'code-solution-fails', fix: 'Send the course in smaller parts, a few lessons at a time. If a solution is slow, make it finish sooner.', message: 'The solutions before this one took too long to run, so it was not tried.' })
         return
       }
       tell(`lessons[${li}].pages[${pi}].input`)

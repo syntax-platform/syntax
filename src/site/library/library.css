@@ -15,7 +15,7 @@
 }
 
 /* ---- Search, Filter and Browse ----
-   They lie over the top of the list, a little see-through, and come up clear when they are wanted. At rest their words
+   They lie over the top of the list, of acrylic, and come up clear when they are wanted. At rest their words
    are the muted ink on nine tenths of the page: 5.6 to 1 or more over anything that scrolls under them. */
 .sx-library-tools {
   position: sticky;
@@ -47,7 +47,9 @@
   height: 44px;
   border: 1px solid transparent;
   border-radius: 14px;
-  background: color-mix(in srgb, var(--sx-tint-1) 91%, transparent);
+  background: var(--sx-grain), color-mix(in srgb, var(--sx-tint-1) var(--sx-acrylic-thick), transparent);
+  -webkit-backdrop-filter: var(--sx-acrylic-soft);
+  backdrop-filter: var(--sx-acrylic-soft);
   color: var(--sx-ink-muted);
   font-size: var(--sx-text-typed);
   font-weight: 500;

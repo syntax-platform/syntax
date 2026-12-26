@@ -466,8 +466,10 @@
   padding: var(--sx-space-3) var(--sx-space-4);
   border: 1px solid var(--sx-float-border);
   border-radius: var(--sx-radius-pill);
-  background: var(--sx-float-bg);
-  box-shadow: var(--sx-shadow-float);
+  background: var(--sx-grain), color-mix(in srgb, var(--sx-bg) var(--sx-acrylic-thick), transparent);
+  -webkit-backdrop-filter: var(--sx-acrylic-soft);
+  backdrop-filter: var(--sx-acrylic-soft);
+  box-shadow: var(--sx-acrylic-rim), var(--sx-shadow-float);
   color: var(--sx-ink);
   font-size: var(--sx-text-body);
   font-weight: 400;

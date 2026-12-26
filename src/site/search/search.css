@@ -321,6 +321,11 @@
     --seen: 100dvh;
   }
 
+  /* The bar has a round corner of its own there, which it would cover. */
+  .sx-find:not([data-open]) > .sx-find-ground {
+    transform: translate(calc(var(--wide) - var(--from-wide)), calc(var(--notch-high) - var(--notch-round) - var(--tall)));
+  }
+
   .sx-find[data-open] > :is(.sx-find-ground, .sx-find-window),
   .sx-find[data-open] .sx-find-ear,
   .sx-find[data-open] .sx-find-inside {

@@ -1,8 +1,10 @@
 # Java
 
-W3Schools has a page for each of these under "Java". Leave out `class Main` and `main` until the last lesson of part 1.
+W3Schools has a page for each of these under "Java".
 
-One new thing a lesson. A shop till grows through part 1: each lesson adds the line it teaches.
+Plan each lesson as a workspace: Syntax runs real Java there, and nowhere else. The whole file stands in it from the first lesson, so say there in one sentence that the program starts at `main`, and that the other words are explained later.
+
+One new thing a lesson. A shop till grows through part 1: each lesson adds the line it teaches, and starts from the program the last one ended with. Until methods come, test what the whole program `prints`.
 
 ## Part 1: First programs
 1. Make It Talk. `System.out.println("Hi");`: quotes round text, the semicolon. Trap: forgetting the quotes. (Java Output)
@@ -14,7 +16,7 @@ One new thing a lesson. A shop till grows through part 1: each lesson adds the l
 7. Is It True? `boolean`, `>`, `<`, then `>=`. Trap: exactly equal is not more than. (Java Booleans)
 8. Same or Different. `==` and `!=`, only for numbers. Trap: `=` stores, `==` asks. (Java Operators)
 9. Decide. `if` and `else`. Trap: a semicolon after the `if (...)`. (Java If Else)
-10. The Whole Till. Every line so far, put together by the learner. Then the whole file: what `public class Main` and `main` are for, and that a free online Java editor will run it. (Java Syntax)
+10. The Whole Till. Every line so far, put together by the learner. Then what `public class Main` and `main` are for. (Java Syntax)
 
 ## Part 2: Again and again
 1. Both, Either, Not. `&&`, `||`, `!` inside an `if`. Trap: `&&` where `||` is meant. (Java Operators)

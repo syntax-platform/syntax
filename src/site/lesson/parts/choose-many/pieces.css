@@ -1,11 +1,11 @@
 /* The solid pieces of a lesson: an answer in a box, and a part of a picture that is an answer itself. One set of colours. */
-.sx-one, .sx-rail, .sx-order {
+.sx-one, .sx-rail, .sx-order, .sx-match {
   --rest: #fff; --under: #aebbd3; --line: #c3cde0;
   --on: #2f5bff; --on-side: #1c3bb8;
   --yes: #178442; --yes-side: #0d5429;
   --no: #f0b52e; --no-side: #b98110; --no-ink: #2a1e00;
 }
-:root[data-theme='dark'] :is(.sx-one, .sx-rail, .sx-order) {
+:root[data-theme='dark'] :is(.sx-one, .sx-rail, .sx-order, .sx-match) {
   --rest: #4a5368; --under: #262c3a; --line: #5d6780;
   --on: #3a66ff; --on-side: #203fbd;
   --yes: #1a8246; --yes-side: #0f5a2d;

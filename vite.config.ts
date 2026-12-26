@@ -199,6 +199,7 @@ const courseSrc = path.resolve(root, 'packages/course/src').replace(/\\/g, '/')
 export function coursePackageAlias(): { find: RegExp; replacement: string }[] {
   return [
     { find: /^@syntax-platform\/course\/(python\.wasm.*)$/, replacement: `${courseSrc}/../python/$1` },
+    { find: /^@syntax-platform\/course\/(java\/.*)$/, replacement: `${courseSrc}/../$1` },
     { find: /^@syntax-platform\/course\/(.*)$/, replacement: `${courseSrc}/$1` },
     { find: /^@syntax-platform\/course$/, replacement: `${courseSrc}/index.ts` },
   ]

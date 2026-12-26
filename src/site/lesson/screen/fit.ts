@@ -70,6 +70,8 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
   else column.removeAttribute('data-full')
   column.style.setProperty('--lines', String(lines))
   column.removeAttribute('data-roomy')
+  // A workspace is as tall as its stage, and its own parts scroll.
+  if (column.querySelector('.sx-work')) return null
   const { style } = column
   const phone = matchMedia(PHONE).matches
   stage.style.removeProperty('--kept')

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { readFirstLessonDay, toLocalDayKey, useSiteCourses, type SiteCourse } from '../courses'
 import type { Arrival } from '../core/sync/syncState'
+import { useCodeAhead } from '../lesson/parts/code/useCodeAhead'
 import { readInstalledHomeCourses, type HomeCourseItem } from './homeData'
 import { planHome, type HomePlan } from './homePlan'
 
@@ -29,6 +30,8 @@ export function useHome(signedIn: boolean): HomeView {
   )
 
   const plan = useMemo(() => planHome(installed), [installed])
+  const next = plan.lead?.course
+  useCodeAhead(next && courses.find(course => course.id === next.id), next?.nextLessonId)
 
   return {
     status: plan.state,

@@ -15,6 +15,7 @@ import { Asking } from './Asking'
 import { CodeView } from './CodeView'
 import { asksSomething } from './runnable'
 import { Output } from './Output'
+import { keepsKeyboard, piecesFor } from './pieces'
 import { Tests } from './Tests'
 import { useTitle, WebView } from './WebView'
 
@@ -62,19 +63,6 @@ function BasicEditor({ ref, above, below, code, readOnly, language, labelledBy, 
 /** Typing is written down this long after the last key, not on every one. */
 const SETTLE_MS = 250
 const LATE_MS = 300
-const SYMBOLS = ['(', ')', '{', '}', '=', '+', '-', '*', '/', '"', '[', ']', '<', '>', '.', ',', '!', '&', '|', '%']
-const PYTHON_SYMBOLS = ['(', ')', '"', '=', ':', '+', '-', '*', '/', '{', '}', '<', '>', '[', ']', '.', ',', '!', '%', '_']
-const WORDS = { script: ['return ', 'let ', 'const ', 'if ', 'for ', 'console.log'], python: ['    ', 'print', 'input', 'if ', 'else:', 'int', 'for ', 'in ', 'def ', 'return '] }
-/** For a page: the signs first, then CSS's own once there is some, then the usual names. */
-const webPieces = (code: string) => [...(code.includes('<style') ? ['{', '}', ':', ';', '#', '.'] : []), '<', '>', '</', '"', '=', '/', ...['h1', 'h2', 'p', 'ul', 'li', 'a', 'href', 'img', 'src', 'alt', 'class', 'style']]
-const TAKEN = new Set('return let const var if else for while of in function new class extends true false null undefined console log typeof break continue number string boolean print input int str def elif and or not None True False import from range len pass f'.split(' '))
-
-/** The names a program already uses, so a thumb can press one instead of spelling it. */
-function namesIn(code: string): string[] {
-  const plain = code.replace(/#.*|\/\/.*|\/\*[^]*?\*\/|(["'`])(?:\\.|(?!\1).)*\1/g, ' ')
-  return [...new Set(plain.match(/[A-Za-z_$][\w$]*/g))].filter(name => !TAKEN.has(name)).slice(0, 6)
-}
-const keepsKeyboard = (event: { preventDefault(): void }) => event.preventDefault()
 
 export function WriteCodePage({ page, context }: { page: PageDoc; context: PageContext }) {
   const input = page.input as WriteCodeInput
@@ -199,11 +187,7 @@ export function WriteCodePage({ page, context }: { page: PageDoc; context: PageC
   const source = useMemo(() => wholeCode(input, code), [code, input])
   /** The lines a finished program takes. They have their room before they are written. */
   const lines = useMemo(() => Math.max(...[input.code, input.solution].map(part => wholeCode(input, part).split('\n').length)), [input])
-  const pieces = useMemo(() => {
-    if (input.language === 'html') return webPieces(source)
-    const names = namesIn(source)
-    return input.language === 'python' ? [...names, ...WORDS.python.slice(0, 2), ...PYTHON_SYMBOLS, ...WORDS.python.slice(2)] : [...names, 'return ', ...SYMBOLS, ...WORDS.script.slice(1)]
-  }, [input.language, source])
+  const pieces = useMemo(() => piecesFor(input.language, source), [input.language, source])
   const stale = !!run && run.code !== code
   const shown = live ?? (over && !(run?.right && !stale) ? { printed: [], tests: [] } : run)
   const line = run && !stale && !live ? lineToMark(run) : null
