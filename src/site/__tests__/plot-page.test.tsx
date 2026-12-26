@@ -45,6 +45,25 @@ describe('the plot page', () => {
     expect(screen.getByTestId('lesson-note').textContent).toBeTruthy()
   })
 
+  it('on a phone names the points the page speaks of, and on a computer keeps to their labels', () => {
+    const real = window.matchMedia
+    const names = () => {
+      const course = lesson([{ id: 'p', kind: 'plot', input: {
+        prompt: 'Drag Q until PQ is as short as it can be.', x: { min: -5, max: 7 }, y: { min: -2, max: 8 }, curves: [{ name: 'f', formula: '2*x - 3' }],
+        points: [{ name: 'Q', x: 1, y: -1, on: 'f', drag: 'x', step: 1 }, { name: 'P', x: -3, y: 6, drag: 'none' }, { name: 'Z', x: 4, y: 0, drag: 'none' }],
+      } }])
+      const { unmount } = render(<CourseRemakePage onBack={() => {}} courseId={course.id} lessonId="one" course={course} onNavigate={vi.fn()} />)
+      const said = [...document.querySelectorAll('.sx-plot-labels text')].map(el => el.textContent)
+      unmount()
+      return said
+    }
+    expect(names()).toEqual([])
+    try {
+      window.matchMedia = ((query: string) => ({ media: query, matches: /max-width: 639px\)$/.test(query), addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia
+      expect(names()).toEqual(['Q', 'P'])
+    } finally { window.matchMedia = real }
+  })
+
   it('says what each axis measures, beside the plot and to a screen reader', () => {
     const named = { ...line, x: { min: -5, max: 5, label: 'Time in seconds' }, y: { min: -5, max: 5, label: 'Height in metres' } }
     const course = lesson([{ id: 'p', kind: 'plot', input: named }])

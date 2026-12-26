@@ -11,7 +11,7 @@ import { Question } from '../core/Question'
 import { Slider } from '../core/Slider'
 import { Handles, type Hand } from './Handles'
 import { between, canHold, handlesFor, isStraight, placeOf, stopsOf, valueAt } from './grips'
-import { around, placeLabels, type Blot, type Label, type Spot } from './labels'
+import { around, placeLabels, widthOf, type Blot, type Label, type Spot } from './labels'
 import { Landed, type Drop } from './Landed'
 import { Picks, type PointPick } from './Picks'
 import { beneath, Numbers, Plane } from './Plane'
@@ -25,7 +25,7 @@ import { blotsOf, byHand, sampled } from './curves'
 import { numbersOf, type AxisNumber } from './numbers'
 import { nearestOn, restAt, slantAt } from './ride'
 import { clamp, filledAcross, filledOut, format, isSmall, pathOf, round, ruling, smallFoot, stepsBetween, viewOf, type View } from './view'
-import { useLowPhone } from '../../../ui/useMedia'
+import { useLowPhone, usePhone } from '../../../ui/useMedia'
 import './plot.css'
 
 type Values = Record<string, number>
@@ -170,14 +170,22 @@ const isEven = ({ x, y, shapes }: PlotInput) => (!words(x.label) && !words(y.lab
 /** A plane as tall as it is wide stands beside its question where there is room. */
 export const isBeside = (input: PlotInput) => isEven(input) && (!!input.ratios?.length || !!input.equation || (input.y.max - input.y.min) / (input.x.max - input.x.min) >= 0.84)
 
+/** The points the page speaks of by name, alone ("Drag Q") or in the name of a side or a shape ("PQ"). */
+function namesSaid({ points, prompt, caption, hint, wrong }: PlotInput): Set<string> {
+  const names = new Set(points.map(({ name }) => name))
+  // An "A" that begins a sentence is a word: "A ball falls".
+  const said = [prompt, caption, hint, wrong].join('. ').replace(/(^|[.!?:]\s+)A(?= [a-z])/g, '$1').match(/[A-Za-z][A-Za-z0-9]*/g) ?? []
+  return new Set(said.flatMap(word => (names.has(word) ? [word] : /^[A-Z]+$/.test(word) && [...word].every(letter => names.has(letter)) ? [...word] : [])))
+}
+
 /** What the learner has put into a line of maths, and the colour of its place there. The side of that length takes it. */
 export type Placed = readonly { says: string; color: 'orange' | 'blue' }[]
 
 /** What a handle covers: a disc, or a capsule along the way it goes. */
-function gripBlots({ x, y, way, turn }: Hand): Blot[] {
-  if (way === 'both') return [{ x, y, r: 21, weight: 8 }]
+function gripBlots({ x, y, way, turn }: Hand, quiet: boolean): Blot[] {
+  if (way === 'both') return [{ x, y, r: quiet ? 17 : 21, weight: quiet ? 20 : 8 }]
   const along = ((turn ?? (way === 'y' ? 90 : 0)) * Math.PI) / 180
-  return [-16, 0, 16].map(far => ({ x: x + far * Math.cos(along), y: y + far * Math.sin(along), r: 18, weight: 8 }))
+  return [-16, 0, 16].map(far => (quiet ? 0.75 : 1) * far).map(far => ({ x: x + far * Math.cos(along), y: y + far * Math.sin(along), r: quiet ? 13 : 18, weight: quiet ? 20 : 8 }))
 }
 
 /** `large` is a graph that has a lesson page to itself, and `fills` one that has the place of a picture. */
@@ -220,15 +228,19 @@ export function Plot({ input, context, large, fills, taps, small, landing, place
   const spoken = SLIDERS.test(`${input.prompt} ${input.hint ?? ''} ${input.why ?? ''}`)
   const offered = useMemo(() => (spoken ? [] : handlesFor(input, start, ruling(input.x, 340 / (input.x.max - input.x.min)).lines)), [input, start, spoken])
   const low = useLowPhone() && isFigure(input)
-  const sparse = !!taps
+  /** On a phone a graph with a page to itself is as quiet as one of a problem: few numbers and grey names. */
+  const quiet = usePhone() && !!large && !picks && !isFigure(input)
+  const sparse = !!taps || quiet
+  const counted = quiet && (!!words(input.x.label) || !!words(input.y.label) || input.points.some(point => { const { x, y } = movesOf(point); return point.drag !== 'none' && x && y }))
+  const said = useMemo(() => (quiet ? namesSaid(input) : new Set<string>()), [quiet, input])
   const view = useMemo(() => {
     const starts = [...input.points.filter(point => point.drag !== 'none').map(({ name }) => ({ x: start[`${name}.x`]!, y: start[`${name}.y`]! })), ...offered.map(handle => placeOf(input, start, handle))]
     const on = (axis: 'x' | 'y', at: number) => Math.abs(at - clamp(0, input[axis].min, input[axis].max)) < (input[axis].max - input[axis].min) * 0.06
     const clear = { x: starts.some(({ y }) => on('y', y)), y: starts.some(({ x }) => on('x', x)) }
-    const over = (x: PlotInput['x'], y: PlotInput['y'] = input.y): View => ({ ...viewOf(x, y, sheet, isEven(input), clear, large, low ? input.axes === false ? 6 : 28 : small ? smallFoot(y, sheet) : undefined, large && input.axes === false), figure: isFigure(input), low, small, sparse })
+    const over = (x: PlotInput['x'], y: PlotInput['y'] = input.y): View => ({ ...viewOf(x, y, sheet, isEven(input), clear, large, low ? input.axes === false ? 6 : 28 : small ? smallFoot(y, sheet) : undefined, large && input.axes === false), figure: isFigure(input), low, small, sparse, counted })
     if (large && sheet && isFigure(input)) return input.grid ? filledOut(over(input.x), over) : over(input.x)
     return (large || small) && sheet ? filledAcross(over(input.x), x => over({ ...input.x, ...x })) : over(input.x)
-  }, [input, sheet, start, offered, large, low, small, sparse])
+  }, [input, sheet, start, offered, large, low, small, sparse, counted])
   const { sx, sy } = view
   /** A side of a figure that lies on an axis is seen in its whole thickness. */
   const rim = isFigure(input) ? 3 : 0
@@ -503,6 +515,18 @@ export function Plot({ input, context, large, fills, taps, small, landing, place
     const turn = Math.atan2((run(x + 0.01) - run(x - 0.01)) * view.scale[1], 0.02 * view.scale[0])
     return [38, 44].map((far, i) => ({ x: sx(x) - Math.sin(turn) * far, y: sy(run(x)) - Math.cos(turn) * far, anchor: 'middle' as const, cost: i * 2 - 40 }))
   }
+  /** The name of a handle stands square to the line it goes along, on either side. */
+  const offGrip = ({ x, y, turn }: Hand): Spot[] => {
+    if (turn === undefined) return []
+    const along = (turn * Math.PI) / 180
+    return [26, 32].flatMap((far, i) => [-1, 1].map((side, k): Spot => {
+      const across = -Math.sin(along) * side
+      return { x: x + across * far, y: y + Math.cos(along) * side * far, anchor: Math.abs(across) < 0.4 ? 'middle' : across > 0 ? 'start' : 'end', cost: i * 3 + k - 6 }
+    }))
+  }
+  /** What a point is called on the graph. */
+  const calledOf = ({ name, label }: PlotInput['points'][number]) => label ?? (said.has(name) ? name : undefined)
+  const inHandName = inHandPoint && calledOf(inHandPoint)
   /** On a quiet graph a name stands close to its point, on the side that is away from the rest of the shape. */
   const outward = (x: number, y: number) => {
     const [mx, my] = [fixed.reduce((sum, one) => sum + one.x, 0) / fixed.length, fixed.reduce((sum, one) => sum + one.y, 0) / fixed.length]
@@ -511,7 +535,7 @@ export function Plot({ input, context, large, fills, taps, small, landing, place
   const wanted: Label[] = [
     ...(drop?.tag ?? []),
     ...shapes.filter(still).flatMap(item => item.art.labels),
-    ...(inHand && inHandPoint && (!figure || inHandPoint.label) ? [byHand('in hand', size, worked ? inHandPoint.label ?? inHandPoint.name : `${inHandPoint.label && inHandPoint.label.length <= 8 ? `${inHandPoint.label} ` : ''}(${format(values[`${shown}.x`]!)}, ${format(values[`${shown}.y`]!)})`, inHand, offLine(inHandPoint.name))] : []),
+    ...(inHand && inHandPoint && (!figure || inHandPoint.label) ? [byHand('in hand', size, worked ? inHandPoint.label ?? inHandPoint.name : `${inHandName && inHandName.length <= 8 ? `${inHandName}${quiet && inHandName.length === 1 ? '' : ' '}` : ''}(${format(values[`${shown}.x`]!)}, ${format(values[`${shown}.y`]!)})`, inHand, offLine(inHandPoint.name))] : []),
     // What a handle changes, and how much it is now, is written where the hand is.
     ...handles.map(handle => {
       const place = standing(`on ${handle.slider}`, drawn)
@@ -520,8 +544,8 @@ export function Plot({ input, context, large, fills, taps, small, landing, place
     ...input.points.flatMap((point): Label[] => {
       const grip = grips.find(item => item.id === point.name)
       // A letter the page never mentions comes with the first reply, which speaks of the points by it.
-      if (point.name === shown || (point.label === undefined && (point.drag === 'none' || !checked.length || gripsToStart < 2))) return []
-      return [{ id: `p ${point.name}`, text: point.label ?? point.name, size, ...(sparse ? { of: { x: sx(drawn[`${point.name}.x`]!), y: sy(drawn[`${point.name}.y`]!) } } : {}), spots: [...offLine(point.name), ...(grip ? around(grip.x, grip.y, 38) : sparse ? outward(sx(drawn[`${point.name}.x`]!), sy(drawn[`${point.name}.y`]!)) : around(sx(drawn[`${point.name}.x`]!), sy(drawn[`${point.name}.y`]!), 24))] }]
+      if (point.name === shown || (calledOf(point) === undefined && (point.drag === 'none' || !checked.length || gripsToStart < 2))) return []
+      return [{ id: `p ${point.name}`, text: calledOf(point) ?? point.name, size, ...(sparse ? { of: { x: sx(drawn[`${point.name}.x`]!), y: sy(drawn[`${point.name}.y`]!) } } : {}), spots: [...offLine(point.name), ...(grip ? [...(quiet ? offGrip(grip) : []), ...around(grip.x, grip.y, quiet ? 32 : 38)] : sparse ? outward(sx(drawn[`${point.name}.x`]!), sy(drawn[`${point.name}.y`]!)) : around(sx(drawn[`${point.name}.x`]!), sy(drawn[`${point.name}.y`]!), 24))] }]
     }),
     ...shapes.filter(item => !still(item)).flatMap(item => item.art.labels),
   ]
@@ -539,7 +563,12 @@ export function Plot({ input, context, large, fills, taps, small, landing, place
     rested.current = numbersOf(view, [...tracks, ...(meeting ?? [])], points)
     return rested.current
   }, [input, figure, view, values, held, over, meeting, picking, sx, sy])
-  const numberBlots = numbers.map(({ x, y, anchor }) => ({ x: anchor === 'end' ? x - size * 0.5 : anchor === 'start' ? x + size * 0.5 : x, y: y - size * 0.36, r: size * 0.5, weight: 5 }))
+  const numberBlots = quiet ? numbers.flatMap(({ text, x, y, anchor }): Blot[] => {
+    const wide = widthOf(text, size)
+    const from = anchor === 'end' ? x - wide : anchor === 'start' ? x : x - wide / 2
+    const parts = Math.ceil(wide / size)
+    return Array.from({ length: parts }, (_, i) => ({ x: from + (wide * (i + 0.5)) / parts, y: y - size * 0.36, r: size * 0.5, weight: 20 }))
+  }) : numbers.map(({ x, y, anchor }) => ({ x: anchor === 'end' ? x - size * 0.5 : anchor === 'start' ? x + size * 0.5 : x, y: y - size * 0.36, r: size * 0.5, weight: 5 }))
   const axisBlots = [...blotsAlong([view.left, axisY], [view.right, axisY]), ...blotsAlong([axisX, view.top], [axisX, view.bottom])].map(blot => ({ ...blot, weight: 1.6 }))
   const inTheWay = through.length ? [...samples.flatMap(blotsOf), ...axisBlots, ...numberBlots, ...fixed.map(({ x, y }) => ({ x, y, r: 7 }))] : []
   /** A checked point carries its own small tick or cross where there is most air: off the line, the axes and their numbers. */
@@ -558,7 +587,7 @@ export function Plot({ input, context, large, fills, taps, small, landing, place
   const blots: Blot[] = [
     ...samples.flatMap(blotsOf),
     ...shapes.flatMap(item => item.art.blots.filter(blot => sparse || !blot.quiet)),
-    ...grips.flatMap(gripBlots),
+    ...grips.flatMap(grip => gripBlots(grip, quiet)),
     ...fixed.map(({ x, y }) => ({ x, y, r: sparse ? 4 : 7, weight: sparse ? 20 : 6 })),
     ...(picks ? input.points.map(({ x, y }) => ({ x: sx(x), y: sy(y), r: 13, weight: 10 })) : []),
     ...badges.map(({ x, y }) => ({ x, y, r: 11, weight: 12 })),
@@ -571,7 +600,7 @@ export function Plot({ input, context, large, fills, taps, small, landing, place
   const crowded = new Set<string>()
   const spots = placeLabels(wanted, blots, { x1: 4, x2: view.width - 4, y1: 6, y2: figure ? view.height - 2 : view.bottom - 4 }, kept, crowded)
   /** On a quiet graph the steps up and across are only named where both words stand clear. The working says them too. */
-  const labels = sparse ? wanted.filter(({ id }) => !/ (?:run|rise)$/.test(id) || wanted.every(other => other.id.split(' ')[0] !== id.split(' ')[0] || !crowded.has(other.id))) : wanted
+  const labels = taps ? wanted.filter(({ id }) => !/ (?:run|rise)$/.test(id) || wanted.every(other => other.id.split(' ')[0] !== id.split(' ')[0] || !crowded.has(other.id))) : wanted
   /** A dot under the place in the hand would read as part of it. */
   const told = spots['in hand']
   const wide = (labels.find(({ id }) => id === 'in hand')?.text.length ?? 0) * size * 0.56
@@ -645,7 +674,7 @@ export function Plot({ input, context, large, fills, taps, small, landing, place
   const longest = Math.max(0, ...bars.map(slider => slider.label.length))
 
   return (
-    <div className="sx-plot" data-testid="page-plot" style={figure ? { '--shape': (view.y.max - view.y.min) / (view.x.max - view.x.min) } as CSSProperties : undefined} data-mark={mark} data-judged={judgedAs} data-live={follows ? '' : undefined} data-pale={follows?.pale || undefined} data-figure={figure ? (bare ? 'bare' : 'graph') : undefined} data-met={(worked && [...ratios.flatMap(one => [one.over, one.under, one.result])].some(one => one.met)) || undefined}>
+    <div className="sx-plot" data-testid="page-plot" data-quiet={sparse || undefined} style={figure ? { '--shape': (view.y.max - view.y.min) / (view.x.max - view.x.min) } as CSSProperties : undefined} data-mark={mark} data-judged={judgedAs} data-live={follows ? '' : undefined} data-pale={follows?.pale || undefined} data-figure={figure ? (bare ? 'bare' : 'graph') : undefined} data-met={(worked && [...ratios.flatMap(one => [one.over, one.under, one.result])].some(one => one.met)) || undefined}>
       <div className={large ? 'sx-plot-figure sx-lesson-view' : 'sx-plot-figure'} data-fills={fills || undefined} style={{ '--below': `${Math.ceil(bars.length / 2) * 84}px` } as CSSProperties}>
         {words(input.y.label) ? <p className="sx-plot-axis" data-axis="y">{input.y.label}</p> : null}
         <div ref={sheetRef} className="sx-plot-sheet">

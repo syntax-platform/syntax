@@ -63,4 +63,11 @@ describe('A graph with the height of a page', () => {
       expect(across.step * view.scale[0]).toBeGreaterThanOrEqual(40)
     }
   })
+
+  it('gives a quiet graph that is read off its axes enough to count by', () => {
+    const view = { ...viewOf({ min: 0, max: 8 }, { min: 0, max: 10 }, { width: 374, height: 220, text: 13 }, false, {}, true), sparse: true }
+    const [open, counted] = [rulesOf(view).up, rulesOf({ ...view, counted: true }).up]
+    expect(counted.lines.length).toBeGreaterThan(open.lines.length)
+    expect(counted.step * view.scale[1]).toBeGreaterThanOrEqual(16)
+  })
 })

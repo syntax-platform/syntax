@@ -98,23 +98,11 @@ button.sx-plan-line:focus-visible, .sx-step-plan:focus-visible { outline: 2px so
 
 /* A phone shows one line of the plan at a time, with nothing round it (PhoneStep.tsx). */
 .sx-step { display: grid; gap: 2px; }
-/* The axes are quiet, so that the shape and its names are what is seen. */
 @media (max-width: 639px) {
   /* One size, so that the graph under it starts at one height, with the number keys and without them. */
   .sx-problem-page { --ask: 19px; }
   .sx-problem-page :is(.sx-plan-answer, .sx-pad) .sx-letter { padding: 0; background: none; }
   .sx-step .sx-plan-slot:not([data-now]) .sx-caret { visibility: hidden; }
-  .sx-problem-page .sx-plot { --draw-number: 13px; --draw-grid: 0.75px; }
-  .sx-problem-page .sx-plot-axes path { stroke: var(--sx-ink-subtle); stroke-width: 1px; }
-  .sx-problem-page .sx-plot-axes .sx-plot-arrow { fill: var(--sx-ink-subtle); stroke: none; }
-  .sx-problem-page .sx-plot-numbers text { fill: var(--sx-ink-muted); stroke-width: 3px; font-family: inherit; font-size: 11px; font-weight: 400; }
-  .sx-problem-page .sx-plot-numbers .sx-plot-axis-name { font-size: 13px; font-weight: 600; }
-  .sx-problem-page .sx-plot-labels text { font-family: inherit; font-weight: 600; stroke-width: 3px; }
-  .sx-problem-page .sx-plot-labels text[data-point] { fill: var(--sx-ink-muted); }
-  .sx-problem-page .sx-plot-point .sx-plot-dot { fill: var(--sx-ink-muted); stroke-width: 1.5; }
-  .sx-problem-page .sx-plot-fill { fill-opacity: 0.1; }
-  .sx-problem-page .sx-plot-line[data-shape='polygon'] { stroke-width: 2; }
-  .sx-problem-page .sx-plot-line[data-shape='segment'] { stroke-width: 3; }
 }
 .sx-step-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; }
 .sx-step-head > p { margin: 0; font-size: 18px; line-height: 23px; font-weight: 650; }

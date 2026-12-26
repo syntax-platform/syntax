@@ -8,6 +8,8 @@ export interface View {
   text: number
   /** Few numbers, and a line of the grid only at each of them, where the shape is what is looked at. */
   sparse?: boolean
+  /** Quiet, but an amount is read off it or a point put down on it, so there is enough to count by. */
+  counted?: boolean
   /** From an axis to its numbers: down to where they stand, and out to where they end. */
   under: number
   beside: number
@@ -140,8 +142,8 @@ export const stepsBetween = (min: number, max: number, step: number): number[] =
 }
 
 /** The lines of the grid, and which of them carry a number: as many as can be read without crowding. `room` is how far
- *  apart two numbers stand, for the longest of them. */
-export function ruling(range: Range, scale: number, room: (letters: number) => number = () => 44, halves = true): { step: number; lines: number[]; numbered: number[] } {
+ *  apart two numbers stand, for the longest of them, and `close` how near a line without a number may come to one. */
+export function ruling(range: Range, scale: number, room: (letters: number) => number = () => 44, close = 24): { step: number; lines: number[]; numbered: number[] } {
   const reach = range.max - range.min
   const power = 10 ** Math.floor(Math.log10(reach / 5))
   const steps = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50].map(part => Number((part * power).toPrecision(3)))
@@ -151,7 +153,7 @@ export function ruling(range: Range, scale: number, room: (letters: number) => n
   const named = steps.find(size => size * scale >= room(long(size))) ?? steps.at(-1)!
   const half = Number((named / 2).toPrecision(3))
   // Between two numbers there is one line at most, and only where it falls on a half that can be counted.
-  const step = halves && half * scale >= 24 && (half >= 1 || reach < 3) && /^[125]$/.test(String(half).replace(/[0.]/g, '')) ? half : named
+  const step = half * scale >= close && (half >= 1 || reach < 3) && /^[125]$/.test(String(half).replace(/[0.]/g, '')) ? half : named
   const lines = stepsBetween(range.min, range.max, step)
   return { step, lines, numbered: lines.filter(line => line !== 0 && Math.abs(line / named - Math.round(line / named)) < 1e-6) }
 }
@@ -168,7 +170,8 @@ const APART = 40
 
 /** How each axis of a plane is ruled. */
 export function rulesOf(view: View) {
-  const { x, y, scale, text, figure, small, sparse } = view
+  const { x, y, scale, text, figure, small, sparse, counted } = view
+  const close = counted ? 16 : sparse ? Infinity : 24
   if ((figure || small) && Math.abs(scale[0] - scale[1]) < 0.01) {
     const reach = Math.max(x.max - x.min, y.max - y.min)
     const named = (small ? [1, 2, 4, 10, 20] : [1, 2, 5, 10, 20]).find(size => size >= (reach > 9 ? 2 : 1) && size * scale[0] >= Math.max(letters(x), letters(y)) * countSize(view) * 0.58 + 8) ?? 50
@@ -179,8 +182,8 @@ export function rulesOf(view: View) {
     return { across: ruled(x), up: ruled(y) }
   }
   return {
-    across: ruling(x, scale[0], letters => (sparse ? APART : isFew(x) ? letters * text * 0.58 + 6 : Math.max(44, letters * text * 0.6 + 20)), !sparse),
-    up: ruling(y, scale[1], () => sparse ? APART : text * (isFew(y) ? 1.15 : 1.9), !sparse),
+    across: ruling(x, scale[0], letters => (sparse ? APART : isFew(x) ? letters * text * 0.58 + 6 : Math.max(44, letters * text * 0.6 + 20)), close),
+    up: ruling(y, scale[1], () => counted ? 28 : sparse ? APART : text * (isFew(y) ? 1.15 : 1.9), close),
   }
 }
 

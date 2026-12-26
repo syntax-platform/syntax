@@ -231,6 +231,22 @@
 .sx-plot[data-figure] .sx-plot-canvas[data-held] .sx-plot-grid { opacity: 1; }
 .sx-plot[data-met] .sx-plot-hand { --line: var(--sx-right-line); }
 
+/* On a phone the paper is quiet, so that what is drawn on it, and what moves, is what is seen. */
+.sx-plot:where([data-quiet]) { --draw-number: 13px; --draw-grid: 0.75px; }
+.sx-plot:where([data-quiet]) .sx-plot-axes path { stroke: var(--sx-ink-subtle); stroke-width: 1px; }
+.sx-plot:where([data-quiet]) .sx-plot-axes .sx-plot-arrow { fill: var(--sx-ink-subtle); stroke: none; }
+.sx-plot:where([data-quiet]) .sx-plot-numbers text { fill: var(--sx-ink-muted); stroke-width: 3px; font-family: inherit; font-size: 11px; font-weight: 400; }
+.sx-plot:where([data-quiet]) .sx-plot-numbers .sx-plot-axis-name { font-size: 13px; font-weight: 600; }
+.sx-plot:where([data-quiet]) .sx-plot-labels text { font-family: inherit; font-weight: 600; stroke-width: 3px; }
+.sx-plot:where([data-quiet]) .sx-plot-labels text:where([data-point]) { fill: var(--sx-ink-muted); }
+.sx-plot:where([data-quiet]) .sx-plot-labels text:where([data-hand='now']) { fill: var(--sx-ink); stroke-width: 5px; }
+.sx-plot:where([data-quiet]) .sx-plot-point .sx-plot-dot { fill: var(--sx-ink-muted); stroke-width: 1.5; }
+.sx-plot:where([data-quiet]) .sx-plot-fill { fill-opacity: 0.1; }
+.sx-plot:where([data-quiet]) .sx-plot-line[data-shape='polygon'] { stroke-width: 2; }
+.sx-plot:where([data-quiet]) .sx-plot-line[data-shape='segment'] { stroke-width: 3; }
+.sx-plot:where([data-quiet]) .sx-plot-hand b { width: 38px; height: 38px; box-shadow: 0 0 0 1px rgb(15 20 40 / 6%), 0 2px 8px rgb(15 20 40 / 14%); }
+.sx-plot:where([data-quiet]) .sx-plot-hand:not([data-way='both']) b { width: 48px; height: 26px; }
+
 /* The first line that is typed comes in, and the next ones are the same line turning. */
 .sx-plot-line[data-typed] { animation: sx-plot-in 140ms ease-out; }
 /* What is typed is drawn in blue, over the rest, and once it is checked in the colour of how it stands. */
