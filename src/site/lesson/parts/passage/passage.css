@@ -96,9 +96,11 @@
 .sx-passage-do { color: var(--sx-ink); text-decoration: underline; text-underline-offset: 3px; }
 .sx-passage-quote { display: -webkit-box; overflow: hidden; margin: 12px 14px 4px; font-size: 1rem; line-height: 1.55; -webkit-box-orient: vertical; -webkit-line-clamp: 5; }
 .sx-passage-quote[data-form] .sx-passage-line { padding-left: 1.4em; }
-/* A full page keeps fewer lines of it, and in the end only the button that opens it. */
-.sx-lesson-column[data-full] .sx-passage-quote { -webkit-line-clamp: var(--lines); }
-.sx-lesson-column[data-full='1'] .sx-passage-quote { display: none; }
+/* A full page keeps fewer lines of it, and never less than two. */
+.sx-lesson-column[data-full] .sx-passage-quote { -webkit-line-clamp: 2; }
+.sx-lesson-column[data-full='3'] .sx-passage-quote { -webkit-line-clamp: 3; }
+.sx-lesson-column[data-full] .sx-passage-quote { margin: 8px 14px 0; }
+.sx-lesson-column[data-full] .sx-passage-name { min-height: 36px; }
 @media (hover: hover) { .sx-passage-link:hover { background: var(--sx-tint-1); } }
 
 /* The left page of the book stays where it was, to the pixel, and the question takes the right one. */

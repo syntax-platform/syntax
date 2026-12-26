@@ -33,6 +33,7 @@
   /* Once it is checked the tray is empty, and what was said needs the room. Taking a tile out brings it back. */
   .sx-clues .sx-tiles:not([data-mark='none'], [data-carrying]) .sx-tiles-tray { display: none; }
   .sx-clues .sx-tiles { gap: calc(var(--lesson-room) * 2 - 8px); }
+  .sx-clues-list { line-height: calc(26px - var(--lesson-less) * 0.3); }
 }
 /* The board and its tray are drawn as they are for a line of maths. */
 .sx-clues .sx-tile-face { height: 40px; border-bottom-width: 4px; border-radius: 7px; font-size: 17px; }

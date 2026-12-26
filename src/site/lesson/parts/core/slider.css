@@ -41,5 +41,5 @@
 .sx-slider input:focus-visible ~ .sx-slider-hand i { outline: 2px solid var(--sx-accent); outline-offset: 5px; }
 .sx-slider[data-disabled] { --slide: color-mix(in srgb, var(--plot-blue, var(--sx-accent)) 45%, var(--sx-tint-3)); }
 
-@media (max-width: 639px) { .sx-slider { --hand: 44px; } }
+@media (max-width: 639px) { .sx-slider { --hand: 44px; } .sx-slider-row { margin-block: calc(var(--lesson-less, 0px) * -0.4); } }
 @media (prefers-reduced-motion: reduce) { .sx-slider * { transition: none !important; } }

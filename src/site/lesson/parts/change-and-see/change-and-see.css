@@ -47,8 +47,10 @@
 /* Single ones are told apart. */
 .sx-see-stand[data-ones] .sx-see-body { -webkit-mask: linear-gradient(to top, transparent 0 1.5px, #000 1.5px calc(100% - 1.5px), transparent 0) 0 100% / 100% calc(100% / var(--ones)); mask: linear-gradient(to top, transparent 0 1.5px, #000 1.5px calc(100% - 1.5px), transparent 0) 0 100% / 100% calc(100% / var(--ones)); }
 
-[data-look='coins'] .sx-see-body { width: min(62%, 132px); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='16'%3E%3Crect y='1' width='100%25' height='14' rx='6'/%3E%3C/svg%3E") 0 100% / 100% 16px repeat-y; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='16'%3E%3Crect y='1' width='100%25' height='14' rx='6'/%3E%3C/svg%3E") 0 100% / 100% 16px repeat-y; }
-[data-look='coins'] .sx-see-body i { border-radius: 0; }
+/* The pile rises out of the ground, so the coin on top is always a whole one. */
+[data-look='coins'] .sx-see-body { width: min(62%, 132px); }
+[data-look='coins'] .sx-see-body i { --pile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='16'%3E%3Crect y='1' width='100%25' height='14' rx='6'/%3E%3C/svg%3E"); border-radius: 0; -webkit-mask: var(--pile) 0 0 / 100% 16px repeat-y; mask: var(--pile) 0 0 / 100% 16px repeat-y; }
+[data-look='coins'] .sx-see-down i { -webkit-mask-position: 0 100%; mask-position: 0 100%; }
 
 [data-look='glass'] .sx-see-stand::after, [data-look='whole'] .sx-see-stand::after, [data-look='heat'] .sx-see-stand::after { display: none; }
 [data-look='glass'] .sx-see-body { width: min(72%, 164px); border: 5px solid var(--sx-control-border); border-top: 0; border-radius: 6px 6px 26px 26px; }
@@ -205,7 +207,7 @@
 
 /* A phone: the room that is left goes to what stands. */
 @media (max-width: 639px) {
-  .sx-see { --between: 6px; --see-tall: min(var(--lesson-graph), 380px); --row: calc(var(--lesson-bars) + 20px); }
+  .sx-see { --between: 6px; --see-tall: min(calc(var(--lesson-graph) - var(--lesson-less) * 5), 380px); --row: calc(var(--lesson-bars) + 20px); }
   .sx-see-stage { flex: none; }
   .sx-see-stage:not(:has(.sx-see-thing:not([data-look='meter']))) { grid-template-rows: 150px auto; }
   .sx-see-stage:not(:has(.sx-see-thing:not([data-look='meter']))):not(:has(.sx-see-thing + .sx-see-thing)) { grid-template-rows: 230px auto; grid-auto-columns: minmax(0, 300px); }
@@ -216,6 +218,7 @@
   .sx-see-stage:not([data-crowd]):not(:has(.sx-see-thing:not([data-look='words'], [data-look='lamp']))) { max-height: none; grid-template-rows: min(var(--see-tall), 200px) auto; }
   .sx-see-stage.sx-see-stage:not(:has(.sx-see-thing:not([data-look='words']))) { grid-template-rows: 190px 0; }
   .sx-see-foot { margin-top: 8px; min-height: 60px; }
+  .sx-lesson-column[data-full] .sx-see-stage:not([data-many]) .sx-see-foot { flex-flow: row wrap; align-items: baseline; justify-content: center; gap: 0 8px; min-height: 36px; }
   .sx-see-value { font-size: 30px; line-height: 36px; }
   .sx-see-stage[data-many] .sx-see-value { font-size: 23px; line-height: 30px; }
   .sx-see-controls { gap: calc(var(--lesson-apart) + 2px); }

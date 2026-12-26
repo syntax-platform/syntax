@@ -3,7 +3,7 @@
 // that is left (--high). The page is one group, and what room it leaves goes round it (--over-group).
 import { useLayoutEffect, useRef, type RefObject } from 'react'
 import type { Stand } from './LessonStage'
-import { USED } from './moves'
+import { coverable, USED } from './moves'
 
 const PHONE = '(max-width: 639px)'
 /** A phone on its side has its reply beside the page, where it takes no room from it. */
@@ -18,6 +18,8 @@ const STEPS = 8
 const TIGHT = 10
 /** What a reply is given on a page that is too full for any: its title and a line. The rest of it scrolls. */
 const LEAST_SAID = 62
+const LEAST_LINES = 3
+const CODE_AIR = 10
 /** What the bar, the frame and a reply of one line take from a computer's window, where sizes.css does not say. */
 const TAKEN = 374
 
@@ -42,7 +44,7 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
   const { style } = column
   const phone = matchMedia(PHONE).matches
   stage.style.removeProperty('--kept')
-  for (const name of ['--fit', '--tight', '--taken', '--high', '--over-group']) style.removeProperty(name)
+  for (const name of ['--fit', '--tight', '--taken', '--high', '--over-group', '--code-most']) style.removeProperty(name)
   const reply = measureReply(stage)
 
   const note = stage.hasAttribute('data-said') ? stage.closest('.sx-lesson-frame')?.querySelector<HTMLElement>('.sx-lesson-shelf > .sx-lesson-note') : null
@@ -55,8 +57,8 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
   }
   const view = column.querySelector<HTMLElement>('.sx-lesson-view')
   /** On a phone a picture gets the place of the reply, which lies over the used keys under it. */
-  const used = phone && (view || column.querySelector('.sx-page-read')) ? column.querySelector<HTMLElement>(USED) : null
-  const leftNow = () => Math.min(whole, room + (used?.offsetHeight ?? 0)) - column.offsetHeight
+  const used = phone && (view || column.querySelector('.sx-page-read, .sx-code-edit')) ? column.querySelector<HTMLElement>(USED) : null
+  const leftNow = () => Math.min(whole, room + (used ? coverable(used) : 0)) - column.offsetHeight
   const leftAt = (step: number) => {
     style.setProperty('--fit', String(Math.max(0, step)))
     if (phone) style.setProperty('--tight', String(Math.max(0, -step)))
@@ -77,9 +79,9 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
     }
     left = leftAt(step)
   }
-  // Drawn together and still too tall: what a program prints goes into the bar over it, and a phone's page quotes less of
-  // its passage, with as many lines as there is room for.
-  if (left < 0 && lines !== 1 && column.querySelector(phone ? '.sx-console, .sx-passage-quote' : '.sx-run > .sx-console')) return fitPage(stage, column, false, lines ? lines - 1 : 3)
+  // Drawn together and still too tall: what a program prints goes into the bar over it, a phone's page quotes less of its
+  // passage and then of its long answers, and what stands has its number and its name on one line.
+  if (left < 0 && lines !== 1 && column.querySelector(phone ? '.sx-console, .sx-passage-quote, .sx-see-stage' : '.sx-run > .sx-console')) return fitPage(stage, column, false, lines ? lines - 1 : 3)
   if (left > 0 && view) {
     // As tall as it may be, and then less by what is too much.
     style.setProperty('--high', `${room}px`)
@@ -94,11 +96,19 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
   if (!beside && picture && matchMedia(WIDE).matches && (left < 0 || (picture === view && view.offsetHeight < LEAST_PICTURE))) return fitPage(stage, column, true)
   const free = Math.min((whole - column.offsetHeight) * OVER, room - column.offsetHeight)
   if (free > 0) style.setProperty('--over-group', `${Math.floor(free)}px`)
+  // Code that is written grows as far as the page has room for, and then scrolls in its box.
+  const code = phone ? column.querySelector<HTMLElement>('.sx-code-edit > :first-child') : null
+  if (code) {
+    const line = parseFloat(getComputedStyle(code.querySelector('.cm-scroller, .sx-code-body') ?? code).lineHeight) || 26
+    const rows = Math.max(LEAST_LINES, Math.floor((code.offsetHeight + leftNow() - CODE_AIR) / line))
+    style.setProperty('--code-most', `${rows * line + CODE_AIR}px`)
+  }
   if (!reply) return null
   /** What the page itself leaves free. Less than the reply wants only where the page cannot get smaller. */
   const spare = room - column.offsetHeight
   const said = Math.max(0, reply.more + spare)
-  const over = spare < 0 ? Math.min(-spare, column.querySelector<HTMLElement>(USED)?.offsetHeight ?? 0) : 0
+  const under = column.querySelector<HTMLElement>(USED)
+  const over = spare < 0 && under ? Math.min(-spare, coverable(under)) : 0
   stage.style.setProperty('--kept', `${Math.min(reply.more, said)}px`)
   return Math.max(LEAST_SAID, reply.silent + said + over - reply.padding)
 }

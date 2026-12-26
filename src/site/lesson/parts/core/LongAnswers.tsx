@@ -15,6 +15,8 @@ import { Sign } from './Sign'
 const LINES = { phone: 3, desk: 3 }
 /** Lines of code are short, and two of them say little. */
 const CODE_LINES = 5
+/** And on a phone's fullest page, where `fit.ts` asks for it. */
+const FEWEST = 2
 const DOTS = 1.1
 
 const TITLES: Partial<Record<TileLook, string>> = { right: 'Right Answer', shown: 'The Answer', again: 'Not This One', tried: 'Already Tried' }
@@ -68,7 +70,7 @@ export function useLongAnswers(
   const answers = written.map(answer => softened(codeLines(answer), phone && narrow ? 'narrow' : 'wide'))
   const most = answers.some(answer => /`\n/.test(answer)) ? CODE_LINES : phone ? lines.phone : lines.desk
   const key = `${most}\n${answers.join('\n')}`
-  const [laid, setLaid] = useState<{ key: string; width: number; cut: (number | null)[] } | null>(null)
+  const [laid, setLaid] = useState<{ key: string; width: number; cut: (number | null)[]; short: (number | null)[] } | null>(null)
   const [opened, setOpened] = useState<number | null>(null)
   const [last, setLast] = useState(0)
   const cut = laid?.key === key ? laid.cut : null
@@ -85,7 +87,7 @@ export function useLongAnswers(
     root.dataset.measuring = ''
     const beside = layAll()
     delete root.dataset.measuring
-    setLaid({ key, width: root.offsetWidth, cut: cuts(whole, beside, most) })
+    setLaid({ key, width: root.offsetWidth, cut: cuts(whole, beside, most), short: phone && most === LINES.phone ? cuts(whole, beside, FEWEST) : [] })
   })
   useLayoutEffect(() => {
     const root = group.current
@@ -106,7 +108,10 @@ export function useLongAnswers(
     words(index) {
       const answer = answers[index]!
       const count = cut?.[index]
-      if (count != null) return <Rich text={cutTo(answer, count)} full />
+      const short = laid?.short[index]
+      if (count != null) return short != null && short < count
+        ? <><span className="sx-answer-short"><Rich text={cutTo(answer, short)} full /></span><span className="sx-answer-usual"><Rich text={cutTo(answer, count)} full /></span></>
+        : <Rich text={cutTo(answer, count)} full />
       // Without a measure yet, each word is marked so its line can be read.
       if (!cut) return unitsOf(answer).map((unit, i) => <span key={i} data-unit=""><Rich text={unit} full /></span>)
       return <Rich text={answer} full />
