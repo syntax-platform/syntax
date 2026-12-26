@@ -18,7 +18,7 @@ describe('what was answered, once the reply covers it', () => {
     const { container } = render(<div>{renderPage(page, { answer: { evaluation: 'unsubmitted' }, setAnswer() {} })}</div>)
     const stage = document.createElement('div')
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) { return { bottom: this === stage ? 400 : 500 } as DOMRect })
-    showAnswers(stage, container)
+    showAnswers(stage, container, false)
     expect(stage.scrollTop).toBeGreaterThanOrEqual(100)
   })
 })

@@ -3,7 +3,7 @@
 // `gone`: it stays as it was and fades.
 import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import { useFittedPage } from './fit'
-import { pageArrives, pageLeaves, showAnswers, useHeldPlace } from './moves'
+import { pageArrives, pageLeaves, showAnswers, useRestingHeight } from './moves'
 import { ReplyRuler, type NoteWords } from './Note'
 
 export type Stand = 'ready' | 'here' | 'gone'
@@ -70,9 +70,9 @@ export function LessonStage({ stand, height, arrives, said, replies = NONE, besi
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stand])
 
-  useHeldPlace(column, stand !== 'ready', !said, onRest)
+  useRestingHeight(column, stand !== 'ready' && !said, onRest)
   useLayoutEffect(() => {
-    if (here && said) return showAnswers(stage.current, column.current)
+    if (here && said) return showAnswers(stage.current, column.current, /^(?:right|shown)-/.test(said))
   }, [here, said])
 
   return (
