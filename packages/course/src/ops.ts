@@ -359,7 +359,7 @@ function problemKey(problem: Problem, course: CourseDoc): string {
   return `${at}\u0000${problem.message}`
 }
 
-const COURSE_KEYS = ['schemaVersion', 'kind', 'id', 'name', 'description', 'facts', 'subject', 'level', 'author', 'colour', 'picture', 'levelSize', 'freeOrder', 'lessons']
+const COURSE_KEYS = ['schemaVersion', 'kind', 'id', 'name', 'description', 'facts', 'subject', 'level', 'author', 'colour', 'picture', 'win', 'levelSize', 'freeOrder', 'lessons']
 const LESSON_KEYS = ['id', 'name', 'pages']
 const PAGE_KEYS = ['id', 'before', 'mark', 'kind', 'task', 'input']
 

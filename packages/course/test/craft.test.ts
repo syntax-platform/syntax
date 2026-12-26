@@ -2,8 +2,9 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { checkCourse, craftProblems, craftProblemsAdded, mixChoices, spellOut, upgradeCourse, type CourseDoc, type PageDoc } from '../src/index.js'
 import { courseKinds } from '../src/parts/index.js'
+import { offeredOf } from '../src/offered.js'
 
-const kinds = courseKinds()
+const kinds = offeredOf(courseKinds())
 const read = (id: string, body = 'A loop runs its body again and again.') => ({ id, kind: 'text', input: { body } }) as PageDoc
 const ask = (id: string, input: object = {}) => ({
   id, kind: 'choose-one',

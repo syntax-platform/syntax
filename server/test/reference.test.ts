@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { after, before, it } from 'node:test'
+import { offeredOf } from '@syntax-platform/course'
 import { courseKinds } from '@syntax-platform/course/parts'
 import { sampleCourse, setup } from './helpers.ts'
 
@@ -8,10 +9,10 @@ let t: Awaited<ReturnType<typeof setup>>
 before(async () => (t = await setup()))
 after(() => t.close())
 
-it('lists every installed kind and edit in a line each, short enough to read whole', async () => {
+it('lists every kind on offer and every edit in a line each, short enough to read whole', async () => {
   const { body, status } = await t.call('GET', '/api/reference')
   assert.equal(status, 200)
-  assert.deepEqual(body.kinds.map((k: { kind: string }) => k.kind).sort(), courseKinds().list().map(k => k.kind).sort())
+  assert.deepEqual(body.kinds.map((k: { kind: string }) => k.kind).sort(), offeredOf(courseKinds()).list().map(k => k.kind).sort())
   for (const kind of body.kinds) assert.ok(kind.task && kind.purpose, `${kind.kind} has a purpose and a usual task`)
   assert.ok(body.ops.some((o: { op: string; purpose: string }) => o.op === 'page.add' && o.purpose))
   assert.ok(JSON.stringify(body).length < 6000, `the list is ${JSON.stringify(body).length} characters`)

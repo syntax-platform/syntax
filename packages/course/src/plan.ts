@@ -17,7 +17,8 @@ import { moneySaid } from './money.js'
 import { closedType, OPEN_TYPES } from './course-types.js'
 import { shelfOf, subtypeIn, subtypeOf } from './subjects.js'
 import { lookFor, PICTURE_ASK, pictureFor } from './pictures.js'
-import { ALL_OFFERED, howAnswered, somethingToMake, wordsFor, type Offers } from './offered.js'
+import { ALL_OFFERED, ALONE, howAnswered, somethingToMake, wordsFor, type Offers } from './offered.js'
+import { rulesOf, WORK_LANGUAGES } from './languages/index.js'
 import { valuesIn } from './parts/write-code/declaration.js'
 import type { Problem } from './problems.js'
 import { askedOn, askedTooLong, QUESTION, questionJoined } from './question.js'
@@ -161,7 +162,7 @@ const EXAMPLE = {
 
 /** The pages a lesson of each subject can turn on, for its plan. */
 const LEARNED_BY: Record<Way, readonly (readonly [kind: string, does?: string])[]> = {
-  code: [['logic-gates', 'finish a circuit of gates, then watch the signal run'], ['drive-rover', 'finish a program, then watch a rover drive just as it says'], ['run-code', 'make it do this'], ['keypad', 'what does it print'], ['fill-gaps', 'finish the line'], ['put-in-order', 'build the program'], ['choose-one', 'what does the screen show']],
+  code: [['workspace', 'write a real program, a whole lesson in one page'], ['logic-gates', 'finish a circuit of gates, then watch the signal run'], ['drive-rover', 'finish a program, then watch a rover drive just as it says'], ['run-code', 'make it do this'], ['keypad', 'what does it print'], ['fill-gaps', 'finish the line'], ['put-in-order', 'build the program'], ['choose-one', 'what does the screen show']],
   language: [['fill-gaps', 'say it'], ['match-pairs', 'tell them apart'], ['put-in-order', 'build the talk'], ['choose-one', 'what does it mean here']],
   maths: [['change-and-see', 'set amounts until a result is right; Syntax works it out'], ['take-hold', 'pull, tap or take apart the picture itself'], ['logic-gates', 'finish a circuit of gates, then watch the signal run'], ['keypad'], ['plot', 'move a line or a point'], ['choose-points', 'find the place on a graph'], ['move-shape', 'say how a shape moves, then watch it do so'], ['build-from-tiles'], ['choose-one', 'which is larger, what happens now']],
   puzzles: [['solve-clues', 'work out an order or a match'], ['choose-many', 'every place that is still open'], ['keypad', 'how many are left'], ['choose-one', 'what is sure']],
@@ -175,10 +176,14 @@ const LEARNED_BY: Record<Way, readonly (readonly [kind: string, does?: string])[
 const MOVING = ['change-and-see', 'take-hold', 'plot', 'solve-clues']
 const turnsOn = (way: Way, offers: Offers): string[] =>
   MOVING.filter(kind => offers.get(kind) && (kind !== 'take-hold' || way === 'maths') && (way === 'puzzles' ? kind === 'solve-clues' : (way === 'science' || way === 'maths') && offers.get('change-and-see')))
+/** The language a course is on that a workspace runs, if it is one. */
+const workIn = (topic: string) => WORK_LANGUAGES.find(name => new RegExp(`\\b${name}\\b`, 'i').test(topic))
+/** What only some languages can be written on. */
+const runsHere = (kind: string, way: Way, topic: string) => kind === 'workspace' ? way === 'code' && !!workIn(topic) : kind !== 'run-code' || workIn(topic) !== 'java'
 const byAsking = (way: Way, offers: Offers) => LEARNED_BY[way][0]![0] in { 'change-and-see': 1, 'solve-clues': 1 } && !offers.get(LEARNED_BY[way][0]![0])
 const FOUND_BY_ASKING = 'They find an idea out on two or three small questions about one picture or case, with one thing changed each time: 1 pump, then 2, then 4. Then one text page answers the one thing they ask now.'
 function foundOn(way: Way, topic: string, offers: Offers, rover: boolean): string {
-  const pages = LEARNED_BY[way].filter(([kind]) => offers.get(kind) && !(kind === 'logic-gates' && !LOGIC.test(topic)) && !(kind === 'drive-rover' && !rover) && !(way === 'maths' && DRAWS.includes(kind) && !DRAWN.test(topic)))
+  const pages = LEARNED_BY[way].filter(([kind]) => offers.get(kind) && runsHere(kind, way, topic) && !(kind === 'logic-gates' && !LOGIC.test(topic)) && !(kind === 'drive-rover' && !rover) && !(way === 'maths' && DRAWS.includes(kind) && !DRAWN.test(topic)))
   const turns = turnsOn(way, offers).join(', ').replace(/, ([^,]+)$/, ' or $1')
   return `The pages it can be learned by: ${pages.map(([kind, does]) => (does ? `${kind} (${does})` : kind)).join(', ')}.${turns && ` Half the lessons or more turn on ${turns}.`}${byAsking(way, offers) ? ` ${FOUND_BY_ASKING}` : ''}`
 }
@@ -186,6 +191,9 @@ function foundOn(way: Way, topic: string, offers: Offers, rover: boolean): strin
 const namedBy = (lesson: { by?: string } | undefined) =>
   [...(lesson?.by ?? '').split(':')[0]!.matchAll(/[a-z]+(?:-[a-z]+)*/g)].map(([kind]) => kind).filter(kind => kind in USEFUL && kind !== 'text')
 const learnedBy = (lesson: { by?: string } | undefined, offers: Offers) => namedBy(lesson).filter(kind => offers.get(kind))
+
+/** Its one page is the whole lesson. */
+const standsAlone = (lesson: { by?: string } | undefined, offers: Offers) => learnedBy(lesson, offers).some(kind => ALONE.includes(kind))
 
 const isClaude = (app: string | undefined) => /\bclaude\b/i.test(app ?? '')
 /** In Claude nobody is asked for a level. An AI handed the question asks it, whatever the lines after it say, so Claude
@@ -582,6 +590,7 @@ export const lessonFixes = {
   'lesson-short': `Let them try it two or three times, name it, then have them use it a step harder each time. ${LESSON_PAGES.least} to ${LESSON_PAGES.most} pages.`,
   'ends-telling': 'End on a question: a new case where the usual mistake gives a tempting answer. The last thing said goes in its "why".',
   'telling-long': 'Keep the one thing they ask after those questions, its answer and its name. A second why is another page, with something to do in between. Add nothing.',
+  'workspace-not-alone': 'Send the workspace as the only page of its lesson, with the explaining in its "teach". What the other pages do goes in a lesson before it.',
   'not-explained': 'Add a text page after the first two or three questions, 35 words at most: the one thing they ask then, its answer, and its name if a beginner\'s book has one.',
   'opens-telling': 'Start with the page after it, so they try first. What they need to try it goes in its question or its picture.',
   'many-new-words': 'Keep the word this page is about. Take the others out of it, and give each to the page where it is first used, with its meaning in a short sentence before the question.',
@@ -656,7 +665,7 @@ function around(said: string, word: string): string {
 }
 
 /** The pages where a learner writes some of it. Subjects not named here have other ways to be done by hand. */
-const MAKES: Partial<Record<Teaching, readonly string[]>> = { code: ['fill-gaps', 'run-code', 'write-code'], language: ['fill-gaps'] }
+const MAKES: Partial<Record<Teaching, readonly string[]>> = { code: ['fill-gaps', 'run-code', 'write-code', 'workspace'], language: ['fill-gaps'] }
 const PICTURED = /\b(?:look(?:ing)? at|see|find [^.?!]{1,40} on) (?:the|a|this) (?:map|picture|diagram|photo|chart|drawing)\b/i
 
 const SHOWS = /\b(?:print(?:ln)?|console\.log)\s*\(/
@@ -669,7 +678,7 @@ const STEPS = /\b(?:steps?|moves|method|checklist)\b/i
 const TURNS = /^(?:no|not|never|less|more|much|only|un\w+|half|twice|both|neither|without)$/
 const MEANINGS = /\bmatch (?:each|the|every) (?:words?|terms?|names?|quantit(?:y|ies)|descriptions?|meanings?|definitions?)\b/i
 
-const explains = (page: PageDoc, word = '') => isReading(page) || page.kind === 'read-code' || !!page.before?.some(part => 'text' in part) || askedOn(page).lead.some(said => has(said, word))
+const explains = (page: PageDoc, word = '') => isReading(page) || page.kind === 'read-code' || ALONE.includes(page.kind) || !!page.before?.some(part => 'text' in part) || askedOn(page).lead.some(said => has(said, word))
 
 /** Replies of one lesson that only ask, and that only ask or point, from which they are sent back. */
 const ONLY_ASKING = 2
@@ -685,7 +694,9 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
   const own = plan.lessons[at]
   const { pages } = lesson
 
-  if (pages.length < LESSON_PAGES.least) add(null, 'lesson-short', `This lesson has ${pages.length} pages.`)
+  const alone = pages.some(page => ALONE.includes(page.kind))
+  if (alone && pages.length > 1) add(null, 'workspace-not-alone', `A workspace fills the screen and is a whole lesson, and this lesson has ${pages.length} pages.`)
+  if (!alone && pages.length < LESSON_PAGES.least) add(null, 'lesson-short', `This lesson has ${pages.length} pages.`)
   if (pages.length > LESSON_PAGES.most) add(null, 'lesson-long', `This lesson has ${pages.length} pages.`)
   else {
     const words = pages.reduce((sum, page) => sum + wordCount(saidIn(page)), 0)
@@ -696,7 +707,7 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
   const same = sameWay(course?.lessons ?? [], lesson)
   if (same) add(null, 'one-mould', same)
   const telling = pages.filter(page => page.kind === 'text').map(page => ({ page, words: wordCount(saidIn(page)) }))
-  if (!pages.some(page => isReading(page) || page.kind === 'read-code')) {
+  if (!alone && !pages.some(page => isReading(page) || page.kind === 'read-code')) {
     const wonders = plan.lessons.find(one => one.id === lesson.id)?.asks
     add(null, 'not-explained', wonders ? `No page of this lesson answers what they wonder: "${wonders}"` : 'No page of this lesson explains anything.')
   }
@@ -704,9 +715,9 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
   if (pages.length > 1 && pages[0]!.kind === 'text') add(0, 'opens-telling', 'The lesson opens by telling, before they have tried anything.')
   else if (pages.length >= LESSON_PAGES.least && telling.length > 1 && (pages.length - telling.length) < DOING_FOR_EACH * telling.length) add(pages.indexOf(telling.at(-1)!.page), 'tells-more', `${telling.length} of the ${pages.length} pages are only for reading.`)
   pages.forEach((page, n) => {
-    const asks = isReading(page) || page.kind === 'read-code' ? 0 : wordCount(saidIn(page))
+    const asks = isReading(page) || page.kind === 'read-code' || ALONE.includes(page.kind) ? 0 : wordCount(saidIn(page))
     const asked = askedOn(page)
-    if (page.kind !== 'text' && page.kind !== 'read-code' && page.kind !== 'solve-clues') {
+    if (page.kind !== 'text' && page.kind !== 'read-code' && page.kind !== 'solve-clues' && !ALONE.includes(page.kind)) {
       if (askedTooLong(asked)) add(n, 'question-long', `This question is ${asked.sentences} sentences and ${asked.words} words to read, and ${QUESTION.sentences} sentences and about ${QUESTION.aim} words are the most.`)
       if (asked.late.length) add(n, 'question-not-last', `"${asked.late[0]}" comes after the question.`)
     }
@@ -910,7 +921,8 @@ const USEFUL: Record<string, string> = {
   'fill-gaps': 'to write part of a line of code or a sentence', keypad: 'to work out a number', 'build-from-tiles': 'to build a line of maths from numbers and single letters, with one = sign; never f(a)',
   'change-and-see': `to try out a circuit, a price, a force. Syntax works out the answer. A control with only a name is a switch, {name: 'gas', choices: ['Oxygen', 'Neon']} tested as gas = 'Oxygen'. Names are one_word, labels are read. Formulas: + - * / ^ = != < > and or not if(test, this, that) sqrt min(a, b, c) sin(angle * pi / 180). The goal tests a result, never a control, and the prompt says its number: "Make the bill exactly £60". It may be most(profit) or least(cost). What follows is a result too: customers = 100 - price / 2. No numbers in why`,
   'solve-clues': 'to work out an order or a match of 4 to 6 things. things stand in the right order; Syntax mixes them. Send the one or two true clues this page is about: Syntax adds more until one answer is left, so never solve or test it yourself. Clues say: is not, is 1st or 2nd, before, just before, next to, not next to. Each has other names and clues than the last',
-  plot: 'to move something and see what changes', 'read-code': 'to walk through a program note by note', 'run-code': 'to finish a Python program of 3 to 8 lines, one or two holes, and watch it run. Syntax runs it with every answer: each has to run, and a wrong one has to print something else. say tells what it then did', 'write-code': 'to write and run Python, JavaScript or TypeScript. when runs the same program with another value from above, so every branch is tested. Test a function with {run: "double(4)", gives: 8} instead',
+  plot: 'to move something and see what changes', 'read-code': 'to walk through a program note by note', 'run-code': 'to finish a Python program of 3 to 8 lines, one or two holes, and watch it run. Syntax runs it with every answer: each has to run, and a wrong one has to print something else. say tells what it then did', workspace: 'to write a real program with files and tests. It is a whole lesson: send no other page. teach explains one new thing, its sample is not the answer. Syntax runs the solution before it saves, and one that fails a test is refused with what it gave',
+  'write-code': 'to write and run Python, JavaScript or TypeScript. when runs the same program with another value from above, so every branch is tested. Test a function with {run: "double(4)", gives: 8} instead',
 }
 /** Kinds whose line above says all there is to send. */
 const TOLD = ['choose-many', 'choose-points', 'move-shape', 'logic-gates', 'drive-rover', 'match-pairs']
@@ -993,17 +1005,24 @@ const SITES = /\bhtml|\bcss\b|\bweb ?(?:page|site|dev)/i
 const drawsIn = (way: Way, kinds: KindRegistry) => way === 'maths' && !!kinds.get('take-hold')
 
 const ROUNDED_PAGE = { prompt: 'A 12 m wire runs from the top of a pole to the ground and makes an angle of 35° with the ground. How tall is the pole?', sameAs: '12 \\sin(35^\\circ)', form: 'rounded', to: 1, after: '\\text{m}', whyRight: 'The pole is opposite the angle and the wire is the hypotenuse, so $\\sin(35^\\circ) = \\frac{h}{12}$.' }
+/** Of the languages there are, only the one this course is on. Its example is proved on the real engine. */
+function workRow(line: string, language: (typeof WORK_LANGUAGES)[number]): string {
+  const { main, libraries, advice, sample } = rulesOf(language)
+  return `${line}. ${main} runs, and can bring in only its other files and ${libraries.map(library => library.name).join(', ')}. ${advice.join(' ')}\n  ${shownPage('workspace', sample)}`
+}
+
 /** The kinds of page. The whole lesson beneath shows most of them in use, so only the others bring an example. */
 function kindsText(kinds: KindRegistry, { subject, topic, ...plan }: Plan): string {
   const way = wayOf(subject, topic)
   const shown = new Set(EXAMPLE_LESSONS[way].pages.map(page => page.kind))
-  return kinds.list().filter(({ kind }) => (kind !== 'take-hold' || drawsIn(way, kinds)) && !LEAVE_OUT[way]?.includes(kind) && !(kind === 'solve-clues' && !planInEnglish(plan)) && !(way === 'maths' && DRAWS.includes(kind) && !DRAWN.test(topic)) && !(kind === 'logic-gates' && !LOGIC.test(topic)) && !(kind === 'drive-rover' && !(way === 'code' && isDriven({ topic, ...plan }))) && !(CIRCUITS.test(topic) && NO_CIRCUIT.includes(kind)) && (kind !== 'write-code' || PROGRAMS.test(topic) || SITES.test(topic))).map(({ kind, purpose, example }) => {
+  return kinds.list().filter(({ kind }) => runsHere(kind, way, topic) && (kind !== 'take-hold' || drawsIn(way, kinds)) && !LEAVE_OUT[way]?.includes(kind) && !(kind === 'solve-clues' && !planInEnglish(plan)) && !(way === 'maths' && DRAWS.includes(kind) && !DRAWN.test(topic)) && !(kind === 'logic-gates' && !LOGIC.test(topic)) && !(kind === 'drive-rover' && !(way === 'code' && isDriven({ topic, ...plan }))) && !(CIRCUITS.test(topic) && NO_CIRCUIT.includes(kind)) && (kind !== 'write-code' || PROGRAMS.test(topic) || SITES.test(topic))).map(({ kind, purpose, example }) => {
     const line = `- ${kind}: ${USEFUL[kind] ?? purpose}`
     if (kind === 'change-and-see' && CIRCUITS.test(topic)) return `${line}\n${CIRCUIT_PAGES.map(input => `  ${shownPage(kind, input)}`).join('\n')}`
     if (kind === 'change-and-see' && CHANCES.test(topic)) return `${line}. play tries a chance out 20 times\n  ${shownPage(kind, CHANCE_PAGE)}`
     if (kind === 'write-code' && !PROGRAMS.test(topic)) return `- ${kind}: ${WRITES_SITE}\n  ${shownPage(kind, SITE_PAGE)}`
     if (kind === 'write-code') return `${line}\n  ${shownPage(kind, /python/i.test(topic) ? ASKING_PAGE : PROGRAM_PAGE)}`
     if (kind === 'keypad' && ANGLES.test(topic)) return `${line}. A length or an angle that does not come out whole: write the calculation, in degrees, and Syntax works it out, takes the calculation or the number, and names the usual slips\n  ${shownPage(kind, ROUNDED_PAGE)}`
+    if (kind === 'workspace') return workRow(line, workIn(topic)!)
     if (kind === 'keypad' && way === 'maths' && DRAWN.test(topic)) return `${line} or an expression. Where it must be written one way, form: 'factored', 'expanded' or 'fraction'`
     if (shown.has(kind) || TOLD.includes(kind)) return line
     if (LOOKED_UP[way]?.includes(kind)) return `${line}. Call read_kind before you use it`
@@ -1016,8 +1035,9 @@ function kindsText(kinds: KindRegistry, { subject, topic, ...plan }: Plan): stri
 const byIn = (by: string, offers: Offers) => (namedBy({ by }).every(kind => offers.get(kind)) ? by : by.replace(/^[^:]*:\s*/, '')).replace(/[.]$/, '')
 const briefOf = (plan: Plan, lesson: Plan['lessons'][number], number: number, whole: boolean, offers: Offers) => [
   `Lesson ${number}, "${lesson.name}" (lessonId "${lesson.id}").${whole ? ` After it the learner can ${lesson.can.replace(/[.]$/, '')}.` : ''}`,
-  ...(lesson.asks ? [`After the first tries they wonder: "${lesson.asks}" The text page answers that and nothing else.${whole ? ` The answer: ${lesson.teach.replace(/[.]$/, '')}.` : ''}`] : whole ? [`What the text page says: ${lesson.teach.replace(/[.]$/, '')}.`] : []),
-  ...(lesson.by ? [`They find it out on ${byAsking(wayOf(plan.subject, plan.topic), offers) ? 'the first two or three pages, with one thing changed each time' : 'page 1 or 2'}: ${byIn(lesson.by, offers)}.`] : []),
+  ...(standsAlone(lesson, offers) ? [`It is one page, a workspace, and nothing beside it. ${lesson.asks ? `Its "teach" answers: "${lesson.asks}"` : 'Its "teach" says one thing.'}${whole ? ` The answer: ${lesson.teach.replace(/[.]$/, '')}.` : ''} They then ${byIn(lesson.by!, offers).replace(/^[^:]*:\s*/, '')}.`]
+    : lesson.asks ? [`After the first tries they wonder: "${lesson.asks}" The text page answers that and nothing else.${whole ? ` The answer: ${lesson.teach.replace(/[.]$/, '')}.` : ''}`] : whole ? [`What the text page says: ${lesson.teach.replace(/[.]$/, '')}.`] : []),
+  ...(lesson.by && !standsAlone(lesson, offers) ? [`They find it out on ${byAsking(wayOf(plan.subject, plan.topic), offers) ? 'the first two or three pages, with one thing changed each time' : 'page 1 or 2'}: ${byIn(lesson.by, offers)}.`] : []),
   ...(lesson.words.length ? [`New words: ${lesson.words.map(({ word, means }) => (whole ? `${word} (${means.replace(/[.]$/, '')})` : word)).join('; ')}.`] : []),
   ...(lesson.trap ? [`Catch this mistake: ${lesson.trap.replace(/[.]$/, '')}.`] : []),
   ...(lesson.source ? [`Read ${lesson.source} first, if you can open it, for the facts. Use your own words.`] : []),
@@ -1048,7 +1068,7 @@ function howToWrite(plan: Plan, course: Pick<CourseDoc, 'lessons'> | null, kinds
     `# Explaining at this level: ${LEVEL_NAMES[level]}\n\n${whole ? `${ways}\n\n` : ''}The questions explain, each with its reason after it. Then one text page says what they could not say yet. Here is one.\n\nWhat they had just done: ${did}\n\nThe text page after it:\n\n> ${explanation.replaceAll('\n', '\n> ')}\n\nIt names one new word at most; explain another in a short sentence before the question that first uses it. Speak to the learner as "you"; a scene has a named person only when two have to be told apart.`,
     `# The kinds of page\n\nThis is all you need of them; there is nothing to look up.\n\n${kindsText(kinds, plan)}\n\n"before" is the picture over a question, never words: ${plan.subject === 'code' ? "[{type:'code',language:'java',code:'...'}]" : "[{type:'bars',title:'...',bars:[{label:'...',value:3}]}], each label 12 letters at most"}.\n\nAn answer is best in a few words. Make it long only when the answer itself has to be (a proof, a paragraph to judge, a piece of code), then make all of them on that page alike in length and different from their first words on, so that they can be told apart before they are opened.`,
     `# One whole lesson\n\nThis is how good a lesson should be. Take its shape and its care, not its words.${example.level === level ? '' : ` It is for ${LEVEL_NAMES[example.level]}; yours takes the steps, terms and questions of ${LEVEL_NAMES[level]}.`} It is written short here; send yours as JSON, with the same fields and no more: Syntax gives the ids.\n\n${example.pages.filter(({ kind }) => kinds.get(kind) && (kind !== 'solve-clues' || planInEnglish(plan))).map(({ kind, before, input }) => shownPage(kind, input, before)).join('\n')}`,
-    ...(next ? [`# Write this now\n\n${briefOf(plan, next, (course?.lessons.length ?? 0) + 1, whole, kinds)}${somethingToMake(kinds) ? `\n\nAt most three of its pages pick from a list. On the others the answer is ${howAnswered(kinds)}. Lessons beside each other open and end on different kinds.` : ''}${ownEnding(plan, next, kinds) && `\n\n${ownEnding(plan, next, kinds)}`}`] : []),
+    ...(next ? [`# Write this now\n\n${briefOf(plan, next, (course?.lessons.length ?? 0) + 1, whole, kinds)}${somethingToMake(kinds) && !standsAlone(next, kinds) ? `\n\nAt most three of its pages pick from a list. On the others the answer is ${howAnswered(kinds)}. Lessons beside each other open and end on different kinds.` : ''}${ownEnding(plan, next, kinds) && `\n\n${ownEnding(plan, next, kinds)}`}`] : []),
   ].join('\n\n')
 }
 
@@ -1069,7 +1089,7 @@ export function afterLesson(plan: Plan, courseId: string, course: Pick<CourseDoc
   const made = course.lessons
   if (next) {
     const ending = ownEnding(plan, next, offers)
-    return `${madeOf(plan, course)} lessons made. ${GO_ON}\n\n${briefOf(plan, next, made.length + 1, false, offers)}\n\nThe first page needs what they learned last, and does not tell it again. ${somethingToMake(offers) ? `${otherEnds(made.at(-1))}At most three pages pick. ` : ''}${ending && `\n\n${ending}`}`
+    return `${madeOf(plan, course)} lessons made. ${GO_ON}\n\n${briefOf(plan, next, made.length + 1, false, offers)}\n\nThe first page needs what they learned last, and does not tell it again. ${somethingToMake(offers) && !standsAlone(next, offers) ? `${otherEnds(made.at(-1))}At most three pages pick. ` : ''}${ending && `\n\n${ending}`}`
   }
   return [
     `Every planned lesson is made. The courseId is "${courseId}".`,

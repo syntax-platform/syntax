@@ -1,6 +1,6 @@
 // What the lesson says back, in the shelf under the page. The spoken region is there from the start, so a
 // screen reader hears the title and then the reason.
-import { memo, useLayoutEffect, useRef } from 'react'
+import { memo, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { Eye, Info, Lightbulb, RotateCw, Check } from 'lucide-react'
 import { repliesOf, type LessonReading, type PageDoc } from '@syntax-platform/course'
 import { logWarn } from '../../core/log'
@@ -66,7 +66,7 @@ export function longestReplies(page: PageDoc | undefined): NoteWords[] {
 
 const ICONS = { tick: Check, turn: RotateCw, eye: Eye, lamp: Lightbulb, info: Info }
 
-function Words({ words, seen }: { words: NoteWords; seen: boolean }) {
+export function Words({ words, seen, marks }: { words: NoteWords; seen: boolean; marks?: ReactNode }) {
   const Icon = ICONS[words.icon]
   const later = words.body.endsWith(COMES_BACK)
   return (
@@ -74,6 +74,7 @@ function Words({ words, seen }: { words: NoteWords; seen: boolean }) {
       <p className="sx-lesson-said-title">
         <span className="sx-lesson-sign" aria-hidden="true"><Icon strokeWidth={3} /></span>
         <Rich text={words.title} />
+        {marks}
       </p>
       {seen && words.heard ? <p className="sx-page-said">{words.heard}.</p> : null}
       {words.body ? (

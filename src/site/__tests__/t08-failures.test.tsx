@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import { clearLogEntries, getLogEntries } from '../core/log'
 import { registerOfflineShell } from '../core/offline/registerSw'
-import { generateServiceWorkerSource } from '../core/offline/swGenerator'
+import { generateServiceWorkerSource, LANGUAGE_CACHE } from '../core/offline/swGenerator'
 import { parseSyntaxBackup } from '../core/storage/deviceBackup'
 import { SiteRootErrorBoundary } from '../SiteRootErrorBoundary'
 import { dismissNotice } from '../notice/notify'
@@ -74,6 +74,26 @@ describe('offline shell when a request fails', () => {
     expect(await broken.cacheNames()).toContain(oldName)
   })
 
+  it('keeps a language from release to release, and only its newest file', async () => {
+    const origin = 'http://127.0.0.1:4328'
+    const file = (name: string) => `${origin}/assets/${name}`
+    const worker = await runWorker(generateServiceWorkerSource({ version: 'later', precacheUrls: [] }), {
+      origin,
+      files: Object.fromEntries(['compiler-aaaaaaaa.wasm', 'compiler-bbbbbbbb.wasm', 'classes-aaaaaaaa.bin'].map(name => [file(name), new Response(name)])),
+      caches: ['syntax-shell-old'],
+    })
+    const get = (name: string, online: boolean) => worker.fetch({ url: file(name), mode: 'cors', online })
+    await get('compiler-aaaaaaaa.wasm', true)
+    await get('classes-aaaaaaaa.bin', true)
+    await worker.activate()
+    expect(await worker.cacheNames()).toEqual([LANGUAGE_CACHE])
+    expect(await (await get('compiler-aaaaaaaa.wasm', false)).text()).toBe('compiler-aaaaaaaa.wasm')
+    await get('compiler-bbbbbbbb.wasm', true)
+    expect(await (await get('compiler-bbbbbbbb.wasm', false)).text()).toBe('compiler-bbbbbbbb.wasm')
+    await expect(get('compiler-aaaaaaaa.wasm', false)).rejects.toThrow(/offline/)
+    expect((await get('classes-aaaaaaaa.bin', false)).ok).toBe(true)
+  })
+
   it('logs when the worker cannot register, and does not show a notice', async () => {
     Object.defineProperty(navigator, 'serviceWorker', {
       configurable: true,
@@ -90,6 +110,7 @@ describe('offline shell when a request fails', () => {
 
 interface WorkerHarness {
   install: () => Promise<void>
+  activate: () => Promise<void>
   fetch: (input: { url: string; mode: string; online: boolean }) => Promise<Response>
   cacheNames: () => Promise<string[]>
   skipped: boolean
@@ -128,6 +149,8 @@ function runWorker(
           store.set(key, response.clone())
           return Promise.resolve()
         },
+        keys: () => Promise.resolve([...store.keys()].map(url => ({ url }))),
+        delete: (request: { url: string }) => Promise.resolve(store.delete(request.url)),
       })
     },
     keys() {
@@ -183,20 +206,31 @@ function runWorker(
       })
       return done.then(() => undefined)
     },
-    fetch(input) {
+    activate() {
+      let done: Promise<unknown> = Promise.resolve()
+      listeners.get('activate')?.({ waitUntil(promise: Promise<unknown>) { done = promise } })
+      return done.then(() => undefined)
+    },
+    async fetch(input) {
       const request = { method: 'GET', url: input.url, mode: input.mode }
       const onlineFetch = input.online ? fetchImpl : () => Promise.reject(new Error('offline'))
       const runOffline = new Function('self', 'caches', 'fetch', source)
       runOffline(self, cacheApi, onlineFetch)
       let answered: Promise<Response> | undefined
+      const later: Promise<unknown>[] = []
       listeners.get('fetch')?.({
         request,
         respondWith(promise: Promise<Response>) {
           answered = promise
         },
+        waitUntil(promise: Promise<unknown>) {
+          later.push(promise)
+        },
       })
-      if (!answered) return Promise.reject(new Error('no response'))
-      return answered
+      if (!answered) throw new Error('no response')
+      const response = await answered
+      await Promise.all(later)
+      return response
     },
   })
 }
@@ -204,6 +238,7 @@ function runWorker(
 interface FetchEventLike {
   request: { method: string; url: string; mode: string }
   respondWith: (promise: Promise<Response>) => void
+  waitUntil: (promise: Promise<unknown>) => void
 }
 
 interface InstallEventLike {

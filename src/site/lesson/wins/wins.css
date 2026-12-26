@@ -1,0 +1,2 @@
+/* Over the page and behind the bar at the foot. */
+.sx-lesson-win { position: absolute; z-index: 1; inset: 0; overflow: hidden; pointer-events: none; contain: strict; }

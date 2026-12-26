@@ -4,10 +4,15 @@
  * because the page's sealed worker and the server both run this same text.
  *
  * It is an expression: `(module, job, emit, late) => RawRun`. Each test gets a Python of its own.
+ *
+ * `job.files` are the other files of a program, which it brings in with `import`. This Python knows no files and tells
+ * only the line of a mistake, so each file is given a stretch of lines of its own, and the line says which file it was.
+ *
+ * With `job.each` a program that stops on its way does not hide the tests of the functions it had made by then.
  */
 export const PYTHON_HARNESS = String.raw`(function (module, job, emit, late) {
   'use strict'
-  var MAX_LINES = 200, MAX_TEXT = 2000, SAME = [
+  var MAX_LINES = 200, MAX_TEXT = 2000, ENDLESS = 2000, LOOK_MS = 250, SAME = [
     'def lesson_same(a, b):',
     '    n = (int, float)',
     '    if isinstance(a, bool) != isinstance(b, bool): return False',
@@ -16,6 +21,34 @@ export const PYTHON_HARNESS = String.raw`(function (module, job, emit, late) {
     '    if isinstance(a, dict) and isinstance(b, dict): return len(a) == len(b) and all(k in a and lesson_same(a[k], b[k]) for k in b)',
     '    return a == b',
   ].join('\n')
+
+  // Lines of the main file, then of a test's own call, then of each other file, and last of what brings them in.
+  var CALL = 9000, EACH = 10000, files = job.files || []
+  var BRING = [
+    'import builtins',
+    'made = {}',
+    'own = builtins.__import__',
+    'class File:',
+    '    def __init__(self, names): self.names = names',
+    '    def __getattr__(self, name):',
+    '        if name in self.names: return self.names[name]',
+    '        raise AttributeError("module \'" + self.names["__name__"] + "\' has no attribute \'" + name + "\'")',
+    'def bring(name, g=None, l=None, wanted=None, level=0):',
+    '    if name not in files: return own(name, g, l, wanted, level)',
+    '    if wanted and "*" in wanted: raise ImportError("import the names you need from \'" + name + "\', not *")',
+    '    if name not in made:',
+    '        names = {"__name__": name}',
+    '        made[name] = File(names)',
+    '        start, text = files[name]',
+    '        exec("\\n" * start + text, names)',
+    '    return made[name]',
+    'builtins.__import__ = bring',
+  ].join('\n')
+  function bringing(watched) {
+    return !files.length ? '' : 'exec("\\n" * ' + EACH * (files.length + 1) + ' + ' + JSON.stringify(BRING) + ', {"files": {' + files.map(function (file, i) {
+      return JSON.stringify(file.name) + ': (' + EACH * (i + 1) + ', ' + JSON.stringify(watched ? told(file.code, EACH * (i + 1)) : file.code) + ')'
+    }).join(', ') + '}})'
+  }
 
   function literal(value) {
     if (value === null || value === undefined) return 'None'
@@ -36,17 +69,46 @@ export const PYTHON_HARNESS = String.raw`(function (module, job, emit, late) {
     return lines.join('\n')
   }
 
+  // A program with every loop saying its line each time round, to find the one that never ends.
+  var WATCH = 'import builtins\ndef loop(n): print("\\x01" + str(n) + "\\x02", end="")\ndef each(n, all):\n    for one in all:\n        loop(n)\n        yield one\nbuiltins.lesson_loop = loop\nbuiltins.lesson_each = each'
+  function told(source, from) {
+    return source.split('\n').map(function (line, i) {
+      return line.replace(/^(\s*while)\b(.+):\s*(?:#.*)?$/, function (_, begin, asked) { return begin + ' lesson_loop(' + (from + i + 1) + ') or (' + asked + '):' })
+        .replace(/^(\s*for\s.+?\sin)\b(.+):\s*(?:#.*)?$/, function (_, begin, all) { return begin + ' lesson_each(' + (from + i + 1) + ', (' + all + ')):' })
+    }).join('\n')
+  }
+  function endless(source, call, typed) {
+    var one = python(typed, false, Date.now() + 4 * LOOK_MS)
+    one.run(WATCH)
+    // Its time begins when it does. On a slow computer, starting Python takes much of it.
+    one.until(Date.now() + LOOK_MS)
+    if (!one.run(told(source, 0)) && call) one.run(call)
+    // Of the loops it was in at the end, the outermost that nothing but its own question can end.
+    var last = one.loops.slice(one.loops.length >> 1), kinds = last.map(function (n) {
+      var file = files[Math.floor(n / EACH) - 1], text = (file ? file.code : source).split('\n')[n % EACH - 1] || ''
+      return { line: n, deep: /^\s*/.exec(text)[0].length, asks: /^\s*while\b/.test(text) }
+    })
+    var asking = kinds.filter(function (loop) { return loop.asks })
+    return (asking.length ? asking : kinds).sort(function (a, b) { return a.deep - b.deep })[0] || null
+  }
+
   /** One Python. What a program prints is kept apart from what it asks and what is typed back; both are seen. */
-  function python(typed, live) {
+  function python(typed, live, until) {
     var left = (typed || []).slice(), encode = new TextEncoder(), seen = new TextDecoder(), said = new TextDecoder()
-    var here = { all: '', printed: '', more: false, error: null }, sent = 0, room = 0
+    var here = { all: '', printed: '', more: false, error: null, loops: [] }, sent = 0, room = 0, breaks = 0, rest = ''
     function add(text) {
-      if (room > MAX_LINES * MAX_TEXT) { here.more = true; return }
+      if (until) {
+        text.replace(/\x01(\d+)\x02/g, function (_, line) { here.loops.push(Number(line)) })
+        if (here.loops.length > 4000) here.loops = here.loops.slice(2000)
+        return
+      }
+      if (room > MAX_LINES * MAX_TEXT || breaks > ENDLESS) { here.more = true; return }
       room += text.length
       here.all += text
-      if (!live) return
-      var lines = here.all.split('\n')
-      for (; sent < lines.length - 1 && sent < MAX_LINES; sent++) emit({ line: lines[sent].slice(0, MAX_TEXT) })
+      var lines = (rest + text).split('\n')
+      rest = lines.pop()
+      breaks += lines.length
+      if (live) for (var i = 0; i < lines.length && sent < MAX_LINES; i++, sent++) emit({ line: lines[i].slice(0, MAX_TEXT) })
     }
     function bytes(at, length) { return new Uint8Array(exports.memory.buffer, at, length) }
     var exports = new WebAssembly.Instance(module, { lesson: {
@@ -65,10 +127,11 @@ export const PYTHON_HARNESS = String.raw`(function (module, job, emit, late) {
         return line.length
       },
       seed: function () { return job.seed !== undefined ? job.seed : Math.random() * 4294967296 >>> 0 },
-      late: function () { return late() ? 1 : 0 },
+      late: function () { return (until ? Date.now() > until : here.more || late()) ? 1 : 0 },
     } }).exports
     if (exports._initialize) exports._initialize()
     exports.start()
+    here.until = function (time) { until = time }
     here.asked = function () { return (typed || []).length - left.length }
     here.run = function (source) {
       here.error = null
@@ -76,10 +139,12 @@ export const PYTHON_HARNESS = String.raw`(function (module, job, emit, late) {
       if (text.length > exports.room()) return { name: 'MemoryError', message: '', line: null }
       bytes(exports.source(), text.length).set(text)
       try { exports.run(text.length) } catch (error) {
-        here.error = /call stack|recursion/i.test(String(error && error.message)) ? { name: 'RuntimeError', message: 'maximum recursion depth exceeded', line: null } : { name: 'TimeLimit', message: 'The program ran too long.', line: null }
+        here.error = /call stack|recursion/i.test(String(error && error.message)) ? { name: 'RuntimeError', message: 'maximum recursion depth exceeded', line: null } 
+          : here.more ? { name: 'PrintLimit', message: 'The program printed too much.', line: null } : { name: 'TimeLimit', message: 'The program ran too long.', line: null }
       }
       return here.error
     }
+    if (files.length) here.run(bringing(until))
     return here
   }
   function lines(text) {
@@ -88,27 +153,45 @@ export const PYTHON_HARNESS = String.raw`(function (module, job, emit, late) {
   }
   function tidy(text) { return text.split('\n').map(function (line) { return line.replace(/\s+$/, '') }).join('\n').replace(/\n+$/, '') }
 
-  var count = job.source.replace(/\s+$/, '').split('\n').length
-  function stop(error) {
-    var line = error.line
-    return { name: error.name, message: error.message, line: line ? Math.min(line, count) : null, atEnd: error.name === 'SyntaxError' && line >= count }
+  function last(source) { return source.replace(/\s+$/, '').split('\n').length }
+  /** Where something that could not be brought in is asked for: Python names the line that brings, which is ours. */
+  function asked(message) {
+    var name = /'([^']+)'[^']*$/.exec(message), all = [{ code: job.source }].concat(files)
+    var word = name && name[1].replace(/\W/g, ''), looks = word && new RegExp('^\\s*(from|import)\\b.*\\b' + word + '\\b|\\.' + word + '\\b')
+    for (var i = 0; looks && i < all.length; i++) {
+      var at = all[i].code.split('\n').findIndex(function (line) { return looks.test(line) })
+      if (at >= 0) return { file: all[i].name, line: at + 1, end: last(all[i].code) }
+    }
+    return { line: null }
+  }
+  function stop(error, source, call, typed) {
+    var over = error.name === 'TimeLimit' || error.name === 'PrintLimit', loop = over ? endless(source, call, typed) : null
+    var line = (loop ? loop.line : error.line) || 0, of = Math.floor(line / EACH), file = files[of - 1]
+    var at = of > files.length ? asked(error.message) : of ? { file: file.name, line: line % EACH, end: last(file.code) } : { line: line > CALL ? null : line, end: last(job.source) }
+    var said = { name: error.name, message: error.message, line: at.line ? Math.min(at.line, at.end) : null, atEnd: error.name === 'SyntaxError' && at.line >= at.end }
+    if (at.file) said.file = at.file
+    return said
   }
 
   // What is seen first is the program as its first test runs it, with that test's lines typed in.
-  var first = job.tests[0] || {}, main = python(first.types, true), stopped = main.run(given(job.source, first.when))
-  var out = { printed: lines(main.all), more: main.more || main.all.split('\n').length > MAX_LINES + 1, stopped: stopped ? stop(stopped) : null, tests: [] }
-  if (out.stopped) return out
+  var first = job.tests[0] || {}, main = python(first.types, true), began = given(job.source, first.when), stopped = main.run(began)
+  if (stopped) stopped = stop(stopped, began, '', first.types)
+  var out = { printed: lines(main.all), more: main.more || main.all.split('\n').length > MAX_LINES + 1, stopped: stopped, tests: [] }
+  if (stopped && (!job.each || /^(SyntaxError|IndentationError|TimeLimit|PrintLimit)$/.test(stopped.name))) return out
 
   for (var i = 0; i < job.tests.length; i++) {
     var test = job.tests[i], gives = 'gives' in test && test.gives !== undefined
     var result = { ok: true, got: null, type: null, wanted: null, printed: null, stopped: null }
-    var one = i === 0 && !test.run ? main : python(test.types, false)
-    var error = one === main ? null : one.run(given(job.source, test.when))
-    if (error) error = stop(error)
+    var one = i === 0 && !test.run ? main : python(test.types, false), source = given(job.source, test.when)
+    var error = one === main ? stopped : one.run(source), before = null
+    if (error && one !== main) error = stop(error, source, '', test.types)
+    // It stopped after making its functions, so they can still be asked.
+    if (error && job.each && test.run && !/Limit$/.test(error.name)) { before = error; error = null }
     if (!error && test.run) {
       one.printed = ''
-      error = one.run('lesson_got = (' + test.run + '\n)')
-      if (error) error = { name: error.name, message: error.message, line: error.line > 2 ? Math.min(error.line, count) : null }
+      var call = '\n'.repeat(CALL) + 'lesson_got = (' + test.run + '\n)'
+      error = one.run(call)
+      if (error) error = before && error.name === 'NameError' && error.line > CALL ? before : stop(error, source, call, test.types)
       if (!error) {
         var printed = one.printed
         var ask = function (code) { one.printed = ''; return one.run(code) ? '' : one.printed.replace(/\n$/, '') }
