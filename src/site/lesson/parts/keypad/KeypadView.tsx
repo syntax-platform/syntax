@@ -295,7 +295,7 @@ export function KeypadView({ input: q, state, standing, act }: ViewProps<Q, Keyp
   }
 
   const words = entryWords(state.entry)
-  const faceOf = (key: string) => FACES[key] ?? (key === 'pi' ? <Tex latex="\\pi" /> : key in FN_WORDS ? <span className="sx-pad-key-word">{key.slice(-3)}{key.length > 3 && <sup>−1</sup>}</span> : null) ?? (SIGN_FACES[key] !== undefined ? <span className="sx-pad-key-sign">{SIGN_FACES[key]}</span> : /^[a-zA-Z]$/.test(key) ? <Tex latex={key} /> : key)
+  const faceOf = (key: string) => FACES[key] ?? (key === 'pi' ? <span className="sx-pad-key-sign">π</span> : key in FN_WORDS ? <span className="sx-pad-key-word">{key.slice(-3)}{key.length > 3 && <sup>−1</sup>}</span> : null) ?? (SIGN_FACES[key] !== undefined ? <span className="sx-pad-key-sign">{SIGN_FACES[key]}</span> : /^[a-zA-Z]$/.test(key) ? <Tex latex={key} /> : key)
 
   return (
     <div className="sx-keypad" role="group" aria-label="Type your answer" data-mark={mark} data-pad={q.worked.pad}>
