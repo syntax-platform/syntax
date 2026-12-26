@@ -62,7 +62,7 @@ describe('a rounded answer', () => {
 
   it('says what a calculation comes to, and shows the answer both ways', () => {
     expect(roundedLine(pole, keypadEntry.begin(pole))).toBe('to 1 decimal place')
-    expect(roundedLine(pole, type(pole, '12sin(35)'))).toBe('≈ 6.9')
+    expect(roundedLine(pole, type(pole, '12sin(35)'))).toBe('= 6.8829… ≈ 6.9')
     expect(roundedLine(pole, type(pole, '6.9'))).toBe('to 1 decimal place')
     expect(keypadEntry.answerInWords(pole)).toBe('$12\\sin(35{}^{\\circ}) \\approx 6.9$')
     expect(keypadEntry.judge(pole, keypadEntry.reveal(pole, keypadEntry.begin(pole)))!.outcome).toBe('right')

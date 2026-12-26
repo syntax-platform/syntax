@@ -12,6 +12,7 @@
 .sx-draw text { fill: var(--c, var(--draw-ink)); font-size: var(--draw-number); font-weight: 500; font-variant-numeric: tabular-nums; text-anchor: middle; dominant-baseline: central; paint-order: stroke; stroke: var(--sx-bg); stroke-width: 6px; stroke-linejoin: round; }
 .sx-draw .d-value { font-size: var(--draw-value); font-weight: 700; letter-spacing: -0.02em; }
 .sx-draw .d-in { stroke: none; }
+.sx-draw [data-figure] text { font-weight: 650; }
 .sx-draw .d-name { font-size: var(--draw-name); fill: var(--sx-ink-muted); font-weight: 600; }
 .sx-draw .d-flat { stroke: none; }
 .sx-draw .c-one { --c: var(--draw-one); --soft: var(--draw-one-soft); --side: var(--draw-one-side); --on: var(--draw-one-ink); }

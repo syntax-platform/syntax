@@ -59,10 +59,10 @@ export const PADS: Record<Pad, string[][]> = {
     ['0', '.', 'letter', 'plus', 'left', 'right'],
   ],
   calculator: [
-    ['fraction', 'power', 'root', 'open', 'close'],
-    ['plus', 'minus', 'times', 'divide', '.'],
-    ['1', '2', '3', '4', '5', 'left', 'right'],
-    ['6', '7', '8', '9', '0', 'delete'],
+    ['fraction', 'power', 'root', 'open', 'close', '.'],
+    ['1', '2', '3', '4', '5', 'plus', 'minus'],
+    ['6', '7', '8', '9', '0', 'times', 'divide'],
+    ['left', 'right', 'delete'],
   ],
 }
 
@@ -529,7 +529,12 @@ export function roundedLine(q: Q, s: KeypadState): string | null {
   const { node } = readEntry(s.entry)
   if (q.worked.pad === 'calculator' && node && placesOf(node) === null) {
     const n = decimalOf(valueAt(node, {}))
-    if (Number.isFinite(n)) return `≈ ${toPlaces(n, placesFor(q)).replace('-', '−')}`
+    if (Number.isFinite(n)) {
+      const said = (text: string) => text.replace('-', '−')
+      // The value first and the rounding after it, as it is written on paper.
+      if (Math.abs(n - Number(n.toFixed(placesFor(q)))) < 1e-9) return `= ${said(String(Number(n.toFixed(placesFor(q)))))}`
+      return `= ${said(String(Math.trunc(n * 10 ** 4) / 10 ** 4))}… ≈ ${said(toPlaces(n, placesFor(q)))}`
+    }
   }
   return placesInWords(placesFor(q))
 }

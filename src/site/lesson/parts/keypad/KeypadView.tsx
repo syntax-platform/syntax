@@ -17,7 +17,7 @@ import { isSettled } from '@syntax-platform/course/parts/core/contract'
 import { Cross, Tick } from '../core/Marks'
 import { markLetters, Tex } from '../core/Rich'
 import type { ViewProps } from '../core/view'
-import { KEY_WORDS, entryOf, keysOf, pressKey, roundedLine } from '@syntax-platform/course/parts/keypad/declaration'
+import { KEY_WORDS, entryOf, keysOf, padRows, pressKey, roundedLine } from '@syntax-platform/course/parts/keypad/declaration'
 import type { KeypadInput, KeypadState } from '@syntax-platform/course/parts/keypad/declaration'
 import { FN_WORDS, cursorWords, entryLatex, entryWords, isBox, isFn, placeName, rowAt } from '@syntax-platform/course/parts/keypad/entry'
 import type { Box, Cursor } from '@syntax-platform/course/parts/keypad/entry'
@@ -51,16 +51,21 @@ const SHORT = 3
 
 /** The keys as they lie: the ones that move and delete on top, then the signs, then two rows of five digits. Few other
  *  keys stand at the end of the digits, and many get rows of their own over them. */
-function layOut(keys: string[]): { head: string[]; signs: string[][]; digits: string[][] } {
+function layOut(keys: string[], calculator: boolean): { head: string[]; signs: string[][]; digits: string[][] } {
+  // A calculator has its four signs beside the digits, which keeps it one row lower.
+  if (calculator) {
+    const [extra, boxes, ...digits] = padRows('calculator', [], keys.filter(key => key in FN_WORDS || key === 'pi')).slice(0, -1) as [string[], string[], ...string[][]]
+    const angles = extra.filter(key => key in FN_WORDS)
+    return { head: ['left', 'right', 'delete'], signs: [angles, [...extra.slice(angles.length), ...boxes]].filter(row => row.length), digits }
+  }
   const others = keys.filter(key => (groupOf(key) !== 'digit' && groupOf(key) !== 'move') || key === '.')
-  const angles = others.filter(key => key in FN_WORDS)
   // The fraction is the wide key at the end of the second row.
-  const rest = others.length === 3 ? ['minus', 'fraction', '.'] : others.filter(key => !(key in FN_WORDS))
+  const rest = others.length === 3 ? ['minus', 'fraction', '.'] : others
   const digits = [['1', '2', '3', '4', '5'], ['6', '7', '8', '9', '0']]
   const head = ['left', 'right', 'delete']
   if (rest.length <= 4) return { head, signs: [], digits: digits.map((row, i) => [...row, ...rest.filter((_, k) => k % 2 === i)]) }
   const across = rest.length <= 7 ? rest.length : Math.ceil(rest.length / 2)
-  return { head, signs: [angles, rest.slice(0, across), rest.slice(across)].filter(row => row.length), digits }
+  return { head, signs: [rest.slice(0, across), rest.slice(across)].filter(row => row.length), digits }
 }
 /** How a key is grouped, for its colour: digits, signs and boxes, or the keys that move and delete. */
 const groupOf = (key: string) => (/^[0-9.]$/.test(key) ? 'digit' : key === 'left' || key === 'right' || key === 'delete' ? 'move' : /^[a-zA-Z]$/.test(key) ? 'letter' : 'sign')
@@ -71,7 +76,7 @@ export function KeypadView({ input: q, state, standing, act }: ViewProps<Q, Keyp
   const judged = standing !== 'working'
   const entry = entryOf(state)
   const mark = standing === 'right' ? 'right' : standing === 'wrong-retry' || standing === 'wrong-final' ? 'wrong' : standing === 'shown' ? 'answer' : entry.at === 'tried' ? 'tried' : 'none'
-  const pad = useMemo(() => layOut(keysOf(q)), [q])
+  const pad = useMemo(() => layOut(keysOf(q), q.worked.pad === 'calculator'), [q])
   const about = roundedLine(q, state), aboutId = useId()
   const rows = useMemo(() => [pad.head, ...pad.signs, ...pad.digits], [pad])
 
@@ -107,7 +112,9 @@ export function KeypadView({ input: q, state, standing, act }: ViewProps<Q, Keyp
     if (tall > room) inner.style.transform = `scale(${room / tall})`
     const caret = inner.querySelector<HTMLElement>('.sx-caret')
     const scroller = box.querySelector<HTMLElement>('.sx-keypad-slot-scroll')
-    if (caret && scroller) {
+    // The slot grows with what is in it, so only an entry wider than the page scrolls.
+    if (scroller && inner.offsetWidth <= scroller.clientWidth + 1) scroller.scrollLeft = 0
+    else if (caret && scroller) {
       const c = caret.getBoundingClientRect()
       const s = scroller.getBoundingClientRect()
       if (c.right > s.right - 8) scroller.scrollLeft += c.right - s.right + 24
