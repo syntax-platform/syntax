@@ -81,7 +81,7 @@ export function updateProblems(update, changed) {
   return problems
 }
 
-const openChrome = async () => (await import('playwright-core')).chromium.launch({ channel: 'chrome' })
+const openChrome = async () => (await import('playwright-core')).chromium.launch({ channel: 'chrome', args: ['--disable-audio-output'] })
 
 async function takePictures(id, page, { press, at, phone }) {
   const browser = await openChrome()

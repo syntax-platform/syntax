@@ -83,7 +83,7 @@ if (!at) NodeFS.rmSync(outDir, { recursive: true, force: true });
 NodeFS.mkdirSync(outDir, { recursive: true });
 const browser = await chromium.launch({
   executablePath: findChrome(chromium),
-  args: ["--no-sandbox"],
+  args: ["--no-sandbox", "--disable-audio-output"],
 });
 try {
   const page = await browser.newPage({

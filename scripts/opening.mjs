@@ -20,7 +20,7 @@ const SAME = {
   mark: ['.boot-start > a > svg', '.sx-shell-mark .sx-s'],
   tools: ['.boot-tools > *', '.sx-shell-tools :is(.sx-find-glass, .sx-pancake, .sx-profile-btn)'], back: ['.boot-back > *', '.sx-shell-start[data-at=page] .sx-shell-name'],
 }
-const browser = await chromium.launch({ channel: 'chrome', args: ['--host-resolver-rules=MAP app.syntax1.one 127.0.0.1'] })
+const browser = await chromium.launch({ channel: 'chrome', args: ['--disable-audio-output', '--host-resolver-rules=MAP app.syntax1.one 127.0.0.1'] })
 const rows = []
 await Promise.all([[1440, 900], [390, 844]].flatMap(([width, height]) => ['light', 'dark'].flatMap(colorScheme => options.pages.split(',').map(async address => {
   const page = await (await browser.newContext({ viewport: { width, height }, colorScheme })).newPage()

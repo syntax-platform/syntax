@@ -12,7 +12,7 @@ const REPO = NodePath.resolve(import.meta.dirname, "../../../..");
 
 export async function openStage(url, dir, { width = 1440, height = 720, dark = false } = {}) {
   const { chromium } = NodeModule.createRequire(NodePath.join(REPO, "package.json"))("playwright-core");
-  const browser = await chromium.launch({ executablePath: findChrome(chromium) });
+  const browser = await chromium.launch({ executablePath: findChrome(chromium), args: ["--disable-audio-output"] });
   const context = await browser.newContext({ viewport: { width, height }, colorScheme: dark ? "dark" : "light" });
   const page = await context.newPage();
   await page.goto(url, { waitUntil: "domcontentloaded" });
