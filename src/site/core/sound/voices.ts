@@ -39,7 +39,12 @@ function noiseAt(index: number): number {
   return ((x >>> 0) % 20001) / 10000 - 1
 }
 
+/** The echo is the same for every sound, so it is worked out once for each sample rate. */
+const echoes = new Map<number, AudioBuffer>()
+
 function impulse(ctx: BaseAudioContext): AudioBuffer {
+  const made = echoes.get(ctx.sampleRate)
+  if (made) return made
   const seconds = 0.2
   const length = Math.floor(ctx.sampleRate * seconds)
   const buffer = ctx.createBuffer(2, length, ctx.sampleRate)
@@ -51,6 +56,7 @@ function impulse(ctx: BaseAudioContext): AudioBuffer {
       data[i] = noiseAt(i * 2 + channel * 97) * window * 0.55
     }
   }
+  echoes.set(ctx.sampleRate, buffer)
   return buffer
 }
 
