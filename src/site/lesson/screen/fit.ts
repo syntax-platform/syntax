@@ -1,6 +1,6 @@
 // A page is as large as its room lets it be, and the tallest reply it can give has its place kept free from the start, so
 // nothing moves when one comes. What is pressed and dragged is as large as it can be (--fit), and a picture then takes all
-// that is left (--high).
+// that is left (--high). The page is one group, and what room it leaves goes round it (--over-group).
 import { useLayoutEffect, useRef, type RefObject } from 'react'
 import type { Stand } from './LessonStage'
 import { USED } from './moves'
@@ -11,6 +11,8 @@ const REPLY_BESIDE = '(min-width: 640px) and (max-height: 500px)'
 /** Room for a picture beside the words. */
 const WIDE = '(min-width: 1000px) and (min-height: 501px)'
 const LEAST_PICTURE = 240
+/** The share of the free room that stands over the group: a little less than under it. */
+const OVER = 0.42
 const STEPS = 8
 /** A phone page that is too full at its least size is drawn together this much further (--tight). */
 const TIGHT = 10
@@ -32,13 +34,13 @@ function measureReply(stage: HTMLElement) {
 }
 
 /** Gives what is in the page its size. Returns how tall a reply's words may be, or null when it has none. */
-function fitPage(stage: HTMLElement, column: HTMLElement, beside = false): number | null {
+function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, full = false): number | null {
   column.toggleAttribute('data-beside', beside)
-  column.removeAttribute('data-full')
+  column.toggleAttribute('data-full', full)
   const { style } = column
   const phone = matchMedia(PHONE).matches
   stage.style.removeProperty('--kept')
-  for (const name of ['--fit', '--tight', '--taken', '--high']) style.removeProperty(name)
+  for (const name of ['--fit', '--tight', '--taken', '--high', '--over-group']) style.removeProperty(name)
   const reply = measureReply(stage)
 
   const note = stage.hasAttribute('data-said') ? stage.closest('.sx-lesson-frame')?.querySelector<HTMLElement>('.sx-lesson-shelf > .sx-lesson-note') : null
@@ -51,7 +53,7 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false): numbe
   }
   const view = column.querySelector<HTMLElement>('.sx-lesson-view')
   /** On a phone a picture gets the place of the reply, which lies over the used keys under it. */
-  const used = phone && view ? column.querySelector<HTMLElement>(USED) : null
+  const used = phone && (view || column.querySelector('.sx-page-read')) ? column.querySelector<HTMLElement>(USED) : null
   const leftNow = () => Math.min(whole, room + (used?.offsetHeight ?? 0)) - column.offsetHeight
   const leftAt = (step: number) => {
     style.setProperty('--fit', String(Math.max(0, step)))
@@ -73,6 +75,8 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false): numbe
     }
     left = leftAt(step)
   }
+  // Drawn together and still too tall: what a program prints goes into the bar over it.
+  if (left < 0 && phone && !full && column.querySelector('.sx-console')) return fitPage(stage, column, false, true)
   if (left > 0 && view) {
     // As tall as it may be, and then less by what is too much.
     style.setProperty('--high', `${room}px`)
@@ -85,15 +89,15 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false): numbe
   // One column while its picture is large enough to be the question. Else the picture gets the whole height, beside the words.
   const picture = column.querySelector<HTMLElement>('.sx-one > :is(.sx-lesson-view:not([data-low]), .sx-page-figure), .sx-lesson-group > .sx-page-read')
   if (!beside && picture && matchMedia(WIDE).matches && (left < 0 || (picture === view && view.offsetHeight < LEAST_PICTURE))) return fitPage(stage, column, true)
-  // Not even what is pressed is in sight.
-  column.toggleAttribute('data-full', phone && column.offsetHeight > whole)
+  const free = Math.min((whole - column.offsetHeight) * OVER, room - column.offsetHeight)
+  if (free > 0) style.setProperty('--over-group', `${Math.floor(free)}px`)
   if (!reply) return null
   /** What the page itself leaves free. Less than the reply wants only where the page cannot get smaller. */
   const spare = room - column.offsetHeight
-  const free = Math.max(0, reply.more + spare)
+  const said = Math.max(0, reply.more + spare)
   const over = spare < 0 ? Math.min(-spare, column.querySelector<HTMLElement>(USED)?.offsetHeight ?? 0) : 0
-  stage.style.setProperty('--kept', `${Math.min(reply.more, free)}px`)
-  return Math.max(LEAST_SAID, reply.silent + free + over - reply.padding)
+  stage.style.setProperty('--kept', `${Math.min(reply.more, said)}px`)
+  return Math.max(LEAST_SAID, reply.silent + said + over - reply.padding)
 }
 
 export function useFittedPage(stage: RefObject<HTMLElement | null>, column: RefObject<HTMLElement | null>, stand: Stand): void {

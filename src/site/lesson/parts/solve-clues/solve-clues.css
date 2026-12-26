@@ -1,5 +1,5 @@
 /* Solve the clues. The clues, then a board of places in their order, then the tiles (tiles.css) to put on it. */
-.sx-clues { width: 100%; max-width: var(--lesson-w, 540px); margin: 0 auto; display: flex; flex-direction: column; gap: calc(var(--lesson-between) * 0.75); }
+.sx-clues { width: 100%; max-width: var(--lesson-w, 540px); margin: 0 auto; display: flex; flex-direction: column; gap: var(--lesson-between); }
 
 .sx-clues-list { display: grid; gap: calc(var(--lesson-room) - 8px); margin: 0; padding: 0; list-style: none; font-size: 18px; line-height: 26px; }
 .sx-clues-list li { display: grid; grid-template-columns: 20px minmax(0, 1fr); align-items: start; gap: 8px; margin-inline: -10px; padding: 1px 10px; border-radius: 10px; }

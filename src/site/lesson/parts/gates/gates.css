@@ -1,6 +1,5 @@
 /* Logic gates. The gates and the numbers are solid pieces that lie on the card, and the wires run under them. */
 .sx-gates-page { display: flex; flex-direction: column; gap: var(--lesson-between); }
-.sx-lesson-column.sx-lesson-column:has(.sx-gates-page) { max-width: var(--lesson-wide); }
 .sx-gates {
   --draw-number: 15px;
   --gate-and: #6d4fe0; --gate-or: #d9601a; --gate-not: #12897b; --gate-xor: #c02a8c;

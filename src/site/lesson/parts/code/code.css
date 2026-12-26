@@ -1,6 +1,6 @@
 /* Code: read with its notes inside it, or written and run. One quiet panel holds the program; the part a note is
    about is lit, and the note stands under it on the page's own white. */
-.sx-code-page { display: flex; flex-direction: column; gap: 20px; }
+.sx-code-page { display: flex; flex-direction: column; gap: var(--lesson-between); }
 .sx-code-panel,
 .sx-code-edit {
   --code-line: 28px;

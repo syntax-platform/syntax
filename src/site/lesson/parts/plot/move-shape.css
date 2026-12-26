@@ -45,7 +45,7 @@
 }
 /* With the room for it, the moves stand beside the plane, which is then as tall as the page lets it be. */
 @media (min-width: 1000px) {
-  .sx-move { max-width: var(--lesson-wide); }
+  .sx-lesson .sx-lesson-column:has(.sx-move), .sx-move { max-width: var(--lesson-wide); }
   .sx-move-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
   .sx-move-list { align-content: center; min-width: 330px; padding: 16px 20px; border-top: 0; border-left: 2px solid var(--edge); }
   .sx-move .sx-plot-figure.sx-lesson-view.sx-lesson-view { height: clamp(180px, calc(100dvh - var(--taken, 374px) - 162px), 560px); }

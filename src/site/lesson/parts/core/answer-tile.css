@@ -1,8 +1,7 @@
 .sx-page-choice { user-select: none; -webkit-user-select: none; }
 
-/* A question with answers to press: a sentence, the picture, the answers, all between the same two edges. */
-.sx-lesson .sx-lesson-column:has(.sx-one) { max-width: 640px; }
-.sx-one { --row: var(--lesson-one); --near: 8px; gap: var(--lesson-one-air); }
+/* A question with answers to press: a sentence, the picture, the answers. */
+.sx-one { --row: var(--lesson-one); --near: 8px; }
 .sx-one > .sx-lesson-view { --lesson-view-most: 400px; }
 
 .sx-lesson-page .sx-one .sx-page-choices { grid-template-columns: minmax(0, 1fr); grid-auto-rows: 1fr; gap: var(--near); }

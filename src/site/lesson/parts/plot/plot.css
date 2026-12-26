@@ -2,7 +2,6 @@
 @import '../figures/hand.css';
 
 .sx-plot-page { display: flex; flex-direction: column; gap: var(--lesson-between); }
-.sx-lesson-column.sx-lesson-column:has(.sx-plot-page:not([data-beside])) { max-width: var(--lesson-wide); }
 .sx-plot {
   --plot-one: var(--draw-one);
   --draw-two: #d9601a;
@@ -15,7 +14,7 @@
   --plot-violet: #7a59e4;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--lesson-next);
   font-weight: 400;
 }
 :root[data-theme='dark'] .sx-plot {

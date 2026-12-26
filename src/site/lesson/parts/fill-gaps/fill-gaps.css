@@ -1,7 +1,8 @@
 /* Fill the gaps. The tiles, the spaces and the tray are those of tiles.css; here a gap sits inside running words or
    a line of code, so it is lower, and it says for itself whether it is right. */
 .sx-gaps { max-width: var(--lesson-w, 540px); margin: 0 auto; container-type: inline-size; }
-.sx-gaps > :is(.sx-question, .sx-page-view, .sx-page-read) { margin: 0 0 18px; }
+.sx-gaps > .sx-question { margin-bottom: var(--lesson-between); }
+.sx-gaps > :is(.sx-page-view, .sx-page-read) { margin-bottom: var(--lesson-next); }
 .sx-gaps .sx-tiles { gap: 20px; }
 .sx-gaps .sx-space { vertical-align: middle; margin: 4px 3px; }
 .sx-gaps .sx-space-room { min-width: 0; }

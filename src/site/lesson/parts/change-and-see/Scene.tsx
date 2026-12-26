@@ -102,7 +102,7 @@ function Lines({ scene, input, setting, results, locked, onSet, mark }: Of<'line
   const alone = (i: number) => now.indexOf(now[i]!) === i
   const drawing = <>{paths.map((d, i) => <path key={i} d={d} style={{ stroke: TINTS[i] }} vectorEffect="non-scaling-stroke" />)}</>
   return (
-    <div className="sx-scene sx-lesson-wide" data-scene="lines" data-mark={mark}>
+    <div className="sx-scene" data-scene="lines" data-mark={mark}>
       <div className="sx-sums">{lines.map((line, i) => <Sum key={line.name} input={input} results={results} amount={line} tint={TINTS[i]} tints={{ [by.name]: 'var(--sx-accent)' }} />)}</div>
       <div className="sx-lines">
         <Edge at={marks} top={top} unit={lines[0]!.unit} goals={goals} />
@@ -167,7 +167,7 @@ function Walk({ scene, input, setting, results, locked, onSet, mark }: Of<'walk'
   const says = `${gone > 0 ? '+' : ''}${sayValue(gone, to.unit)}`
   const bits = sumOf(input.results[0]!.formula, results)
   return (
-    <div className="sx-scene sx-lesson-wide" data-scene="walk" data-mark={mark}>
+    <div className="sx-scene" data-scene="walk" data-mark={mark}>
       <p className="sx-walk-sum" data-result={to.name}>
         <span><Rich text={to.label} /></span>
         {bits ? <>{bits.map((bit, i) => (bit.of ? <b key={i}>{bit.text}</b> : bit.text))} = </> : null}<strong>{sayValue(value, to.unit)}</strong>
