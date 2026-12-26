@@ -36,7 +36,8 @@ async function ask(account: string) {
 
 const isMine = (account: string | null) => known !== null && known.account === account
 
-function useAsked(account: string | null, wanted: boolean): void {
+/** Asks once it is `wanted`, and draws nothing again. */
+export function useAsksPower(account: string | null, wanted: boolean): void {
   useEffect(() => {
     if (wanted && account && !(isMine(account) && known!.sure)) void ask(account)
   }, [wanted, account])
@@ -44,14 +45,14 @@ function useAsked(account: string | null, wanted: boolean): void {
 
 /** The account's power once it is known, and undefined until then. It is asked for only when `wanted`. */
 export function useAdminPower(account: string | null, wanted: boolean): Power | null | undefined {
-  useAsked(account, wanted)
+  useAsksPower(account, wanted)
   const power = () => (isMine(account) ? known!.power : undefined)
   return useSyncExternalStore(watch, power, power)
 }
 
 /** The same as a yes or a no, so nothing is drawn again for almost everybody, whose answer is no. */
-export function useRunsSyntax(account: string | null): boolean {
-  useAsked(account, true)
+export function useRunsSyntax(account: string | null, wanted: boolean): boolean {
+  useAsksPower(account, wanted)
   const runs = () => isMine(account) && known!.power !== null
   return useSyncExternalStore(watch, runs, runs)
 }
