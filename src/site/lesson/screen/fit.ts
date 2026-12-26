@@ -12,6 +12,9 @@ const REPLY_BESIDE = '(min-width: 640px) and (max-height: 500px)'
 /** Room for a picture beside the words. */
 const WIDE = '(min-width: 1000px) and (min-height: 501px)'
 const LEAST_PICTURE = 240
+/** A page may scroll once its picture would be lower than this, and then the picture is this tall. */
+const SMALLEST = 160
+const UPRIGHT = 320
 /** On a phone a picture under this height is worth a slightly smaller question, where that saves a line. */
 const SMALL_PICTURE = 260
 const ONE_LINE = 20
@@ -20,8 +23,10 @@ const OVER = 0.42
 const STEPS = 8
 /** A phone page that is too full at its least size is drawn together this much further (--tight). */
 const TIGHT = 10
-/** What a reply is given on a page that is too full for any: its title and a line. The rest of it scrolls. */
-const LEAST_SAID = 62
+/** What a reply is given on a page that is too full for any: its title and two lines. The rest of it scrolls. */
+const LEAST_SAID = 88
+/** A computer's window this low has its picture beside the words, also where the page may scroll. */
+const LOW = 640
 const LEAST_LINES = 3
 const CODE_AIR = 10
 /** What the bar, the frame and a reply of one line take from a computer's window, where sizes.css does not say. */
@@ -119,9 +124,16 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
       left = leftNow()
     }
   }
+  // A page that may scroll (`data-scrolls`) stands upright at its full size, and its reply is whole.
+  const scrolls = !phone && window.innerHeight > LOW && column.querySelector('[data-scrolls]') !== null
+  if (scrolls && (left < 0 || (view && view.offsetHeight < SMALLEST))) {
+    left = leftAt(STEPS)
+    if (view) style.setProperty('--high', `${UPRIGHT}px`)
+    left = leftNow()
+  }
   // One column while its picture is large enough to be the question. Else the picture gets the whole height, beside the words.
   const picture = column.querySelector<HTMLElement>('.sx-one > :is(.sx-lesson-view:not([data-low]), .sx-page-figure), .sx-lesson-group > .sx-page-read')
-  if (!beside && picture && matchMedia(WIDE).matches && (left < 0 || (picture === view && view.offsetHeight < LEAST_PICTURE))) return fitPage(stage, column, true)
+  if (!beside && !scrolls && picture && matchMedia(WIDE).matches && (left < 0 || (picture === view && view.offsetHeight < LEAST_PICTURE))) return fitPage(stage, column, true)
   if (step === STEPS && asked && !column.querySelector('.sx-lesson-view, .sx-page-figure')) {
     column.setAttribute('data-roomy', '')
     if (leftNow() < 0) column.removeAttribute('data-roomy')
@@ -142,6 +154,7 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
   /** Less than a reply wants only where the page cannot get smaller. */
   const words = (wants: number, covers: number) => Math.max(LEAST_SAID, reply.silent + Math.min(wants, spare + covers) - reply.padding)
   stage.style.setProperty('--kept', `${Math.min(Math.max(reply.more, reply.ended), spare)}px`)
+  if (scrolls) return null
   return { more: words(reply.more, over), ended: words(reply.ended, over + (done?.offsetHeight ?? 0)) }
 }
 
