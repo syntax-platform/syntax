@@ -10,7 +10,7 @@ const wideOf = (letter: string) => (/[ijlI.,'’():;|!]/.test(letter) ? 0.3 : /[
 export const widthOf = (text: string, size: number) => [...text].reduce((sum, letter) => sum + wideOf(letter), 0) * size
 
 /** The same for maths, whose digits are all half as wide as they are tall. */
-export const mathsWidth = (text: string, size: number) => [...text].reduce((sum, letter) => sum + (letter === '.' ? 0.28 : /[0-9]/.test(letter) ? 0.5 : letter === '\u2212' ? 0.78 : letter === '°' ? 0.38 : 0.56), 0) * size
+export const mathsWidth = (text: string, size: number) => [...text].reduce((sum, letter) => sum + (/[ .i]/.test(letter) ? 0.28 : /[st]/.test(letter) ? 0.4 : /[0-9]/.test(letter) ? 0.5 : letter === '\u2212' ? 0.78 : letter === '°' ? 0.38 : 0.56), 0) * size
 
 function boxOf(label: Label, spot: Spot, wide: number): Box {
   const x1 = spot.anchor === 'start' ? spot.x : spot.anchor === 'end' ? spot.x - wide : spot.x - wide / 2

@@ -547,7 +547,9 @@ function namedMistake(q: Q, node: Node, text: string, equalToAnswer: boolean): s
 
 const placesFor = (q: Q) => q.to ?? USUAL_PLACES
 
-/** What stands under the slot of a rounded answer: what its calculation comes to, or the places to round to. */
+const SAYS_PLACES = /\bnearest\b|\bdecimal places?\b/i
+
+/** What stands under the slot of a rounded answer: what its calculation comes to, or the places to round to. Empty where the question says those itself. */
 export function roundedLine(q: Q, s: KeypadState): string | null {
   if (q.form !== 'rounded') return null
   const { node } = readEntry(s.entry)
@@ -560,7 +562,7 @@ export function roundedLine(q: Q, s: KeypadState): string | null {
       return `= ${said(String(Math.trunc(n * 10 ** 4) / 10 ** 4))}… ≈ ${said(toPlaces(n, placesFor(q)))}`
     }
   }
-  return placesInWords(placesFor(q))
+  return SAYS_PLACES.test(q.prompt) ? '' : placesInWords(placesFor(q))
 }
 
 const OFF = { above: 'That is more than the answer.', below: 'That is less than the answer.' }

@@ -57,8 +57,8 @@ export const isSquare = (x: Range, y: Range, even: boolean) => {
 /** `even` asks for square units, which keep a circle round and a right angle right. `clear` names the axes that a handle
  *  starts on, whose numbers stand clear of it. `tall` is a graph with the height of a page, where a step across is never
  *  more than two steps up, so a climb looks like the climb it is. `foot` is what a figure on a low screen needs under it,
- *  in place of the room for the numbers of its axes. */
-export function viewOf(x: Range, y: Range, { width, height, text = width >= 560 ? 18 : 16 }: Sheet = UNMEASURED, even = true, clear: { x?: boolean; y?: boolean } = {}, tall = false, foot?: number): View {
+ *  in place of the room for the numbers of its axes, and a drawing without axes is the `whole` picture. */
+export function viewOf(x: Range, y: Range, { width, height, text = width >= 560 ? 18 : 16 }: Sheet = UNMEASURED, even = true, clear: { x?: boolean; y?: boolean } = {}, tall = false, foot?: number, whole = false): View {
   const below = clear.x ? REACH + text * 0.8 : text + 8
   const beside = clear.y ? REACH : 10
   // Numbers stand outside a plane that starts at its axis, so nothing drawn from the corner runs through them.
@@ -69,14 +69,14 @@ export function viewOf(x: Range, y: Range, { width, height, text = width >= 560 
   const after = 16
   const over = foot !== undefined ? 8 : height < SMALL ? 16 : 20
   const under = foot ?? (y.min >= 0 ? below + 8 : 6)
-  const wide = Math.max(80, width - before - after - on.left - past)
-  const high = Math.max(80, height - over - under - on.bottom - past)
+  const wide = Math.max(80, whole ? width : width - before - after - on.left - past)
+  const high = Math.max(foot === undefined ? 80 : 40, height - over - under - on.bottom - past)
   const [reach, rise] = [x.max - x.min, y.max - y.min]
   const unit = Math.min(wide / reach, high / rise)
   const square = isSquare(x, y, even)
   const up = square ? unit : high / rise
   const across = square ? unit : tall && even && rise > reach && rise <= reach * STEEPEST ? Math.min(wide / reach, up * 2) : wide / reach
-  const left = before + on.left + (wide - across * reach) / 2
+  const left = (whole ? 0 : before + on.left) + (wide - across * reach) / 2
   const bottom = over + past + (high + up * rise) / 2
   return {
     width, height, text, under: below, beside, x, y,

@@ -24,6 +24,7 @@ export const FUNCTIONS: Record<string, { arity: number; run: (...args: number[])
   sin: { arity: 1, run: Math.sin },
   cos: { arity: 1, run: Math.cos },
   tan: { arity: 1, run: Math.tan },
+  atan: { arity: 1, run: Math.atan },
   sqrt: { arity: 1, run: Math.sqrt },
   abs: { arity: 1, run: Math.abs },
   exp: { arity: 1, run: Math.exp },

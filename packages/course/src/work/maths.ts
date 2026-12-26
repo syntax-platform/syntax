@@ -108,8 +108,11 @@ function partsToWatch(e: Expr, out: Expr[] = []): Expr[] {
 type Read = { maths: Maths; trouble: null } | { maths: null; trouble: Trouble }
 const kept = new Map<string, Read>()
 
+/** In school \sin^{-1} is the angle with that sine, and never 1 over it. */
+const INVERSE = /\\(sin|cos|tan)\s*\^\s*\{\s*-\s*1\s*\}/g
+
 function read(text: string, keep: boolean): Read {
-  const key = text.trim()
+  const key = text.trim().replace(INVERSE, '\\arc$1')
   const had = kept.get(key)
   if (had) return had
   let result: Read = { maths: null, trouble: key ? 'not-maths' : 'empty' }
