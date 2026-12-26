@@ -11,6 +11,8 @@
 //   --trace library   also saves a Chrome trace of that movement, to open in DevTools
 //   --pictures <dir> also saves how the page looks after each movement
 //   --json            the numbers alone
+// Before each movement the memory that others left is cleared, outside the measured time, so none pays for its neighbour.
+// "clearing" is what Chrome still had to clear during it (a part of "busy"), "MB left to clear" the rubbish it leaves behind.
 // Times are milliseconds. "late" is from the press to the first picture that answers it, "there" to the page that was asked for.
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
@@ -20,6 +22,7 @@ import { parseArgs } from 'node:util'
 import { fileURLToPath } from 'node:url'
 import { brotliCompressSync, constants } from 'node:zlib'
 import { chromium } from 'playwright-core'
+import { CLEARING, clearingIn } from './clearing.mjs'
 
 const { values: options } = parseArgs({
   options: {
@@ -135,7 +138,9 @@ const FIRST = [
   ['you opens', '/library', 'profile-button'],
 ].filter(([, , id]) => !options.phone || id !== 'site-menu-trigger')
 const WATCHED = 1000
-const TRACED = name => ({ path: `trace-${name.replaceAll(' ', '-')}.json`, categories: ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'disabled-by-default-devtools.timeline.invalidationTracking', 'disabled-by-default-v8.cpu_profiler', 'v8.execute', 'blink.user_timing'] })
+/** After its memory was cleared the page has this long to be still again. */
+const CLEARED_MS = 500
+const TRACED = name => ({ path: `trace-${name.replaceAll(' ', '-')}.json`, categories: ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'disabled-by-default-devtools.timeline.invalidationTracking', 'disabled-by-default-v8.cpu_profiler', 'v8.execute', 'blink.user_timing', ...CLEARING] })
 
 const middle = list => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)]
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
@@ -173,6 +178,11 @@ async function run(browser, origin, trace) {
     }
     return { page, cdp, home, bytesAtHome, bytes: () => bytes, blocked: await page.evaluate(() => window.measured.blocked) }
   }
+  const clear = cdp => cdp.send('HeapProfiler.collectGarbage')
+  const held = async cdp => {
+    const { usedSize, embedderHeapUsedSize = 0, backingStorageSize = 0 } = await cdp.send('Runtime.getHeapUsage')
+    return (usedSize + embedderHeapUsedSize + backingStorageSize) / 1e6
+  }
   const spent = async cdp => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map(({ name, value }) => [name, value]))
 
   const first = await open()
@@ -189,6 +199,7 @@ async function run(browser, origin, trace) {
     result['return: blocked'] = blocked
   }
 
+  const afresh = (page, to = null) => page.evaluate(to => { Object.assign(window.measured, { commits: 0, frames: [], late: 0, blocked: 0, to, let: 0, shown: false, there: 0 }) }, to)
   const press = async (what, page, to = null) => {
     if (what === 'Escape') return page.keyboard.press('Escape')
     if (what === 'Back') return page.evaluate(() => history.back())
@@ -203,7 +214,7 @@ async function run(browser, origin, trace) {
     if (!options.phone) await page.mouse.move(...middle)
     // A person points before pressing.
     await wait(150)
-    await page.evaluate(to => { Object.assign(window.measured, { commits: 0, frames: [], late: 0, blocked: 0, to, let: 0, shown: false, there: 0 }) }, to)
+    await afresh(page, to)
     if (options.phone) return page.touchscreen.tap(...middle)
     await page.mouse.down()
     await page.mouse.up()
@@ -214,32 +225,68 @@ async function run(browser, origin, trace) {
     if (to) throw new Error(`"${name}" never arrived at ${to}.`)
     const gaps = frames.slice(1).map((now, i) => now - frames[i])
     if (!commits) throw new Error(`"${name}" changed nothing on the page, so there is nothing to measure.`)
-    result[`${name}: longest frame`] = Math.max(...gaps)
-    result[`${name}: frames missed`] = gaps.reduce((sum, gap) => sum + Math.max(0, Math.round(gap / FRAME) - 1), 0)
-    result[`${name}: late`] = late
-    if (there) result[`${name}: there`] = there
-    result[`${name}: blocked`] = blocked
-    result[`${name}: commits`] = commits
+    return {
+      [`${name}: longest frame`]: Math.max(...gaps),
+      [`${name}: frames missed`]: gaps.reduce((sum, gap) => sum + Math.max(0, Math.round(gap / FRAME) - 1), 0),
+      [`${name}: late`]: late,
+      ...(there && { [`${name}: there`]: there }),
+      [`${name}: blocked`]: blocked,
+      [`${name}: commits`]: commits,
+    }
   }
 
   /** Where the time went, in the main thread's own count: scripts, working out styles, laying out, and all of it. */
   const work = (name, before, after) => Object.fromEntries([['busy', 'TaskDuration'], ['script', 'ScriptDuration'], ['style', 'RecalcStyleDuration'], ['layout', 'LayoutDuration']]
     .map(([word, key]) => [`${name}: ${word}`, (after[key] - before[key]) * 1000]))
 
+  /** Does one thing and says what it cost the page. */
+  const costOf = async (name, page, cdp, act) => {
+    await clear(cdp)
+    await wait(CLEARED_MS)
+    await browser.startTracing(page, trace && name.includes(options.trace) ? TRACED(name) : { categories: CLEARING })
+    let events
+    let cost
+    try {
+      await afresh(page)
+      const before = await spent(cdp)
+      await act()
+      cost = work(name, before, await spent(cdp))
+    } finally {
+      events = JSON.parse(await browser.stopTracing()).traceEvents
+    }
+    cost[`${name}: clearing`] = clearingIn(events)
+    const full = await held(cdp)
+    await clear(cdp)
+    cost[`${name}: MB left to clear`] = full - await held(cdp)
+    return cost
+  }
+
+  /** One press, watched until what it set off is over. */
+  const step = async (name, page, cdp, what, to) => {
+    let seen
+    const cost = await costOf(name, page, cdp, async () => {
+      await press(what, page, to)
+      await wait(WATCHED)
+      seen = await tell(page, name)
+    })
+    return { ...seen, ...cost }
+  }
+
   /** Something that goes on for a while under a finger or a wheel: the frames it missed out of every hundred. */
   const goingOn = async (name, page, cdp, act) => {
-    await page.evaluate(() => { Object.assign(window.measured, { commits: 0, frames: [], blocked: 0, late: 0, to: null }) })
-    const before = await spent(cdp)
-    await act()
-    const after = await spent(cdp)
-    const { frames, commits, blocked } = await page.evaluate(() => window.measured)
+    let seen
+    const cost = await costOf(name, page, cdp, async () => {
+      await act()
+      seen = await page.evaluate(() => window.measured)
+    })
+    const { frames, commits, blocked } = seen
     const gaps = frames.slice(1).map((now, i) => now - frames[i])
     const missed = gaps.reduce((sum, gap) => sum + Math.max(0, Math.round(gap / FRAME) - 1), 0)
     result[`${name}: missed in 100`] = (missed / (missed + gaps.length)) * 100
     result[`${name}: longest frame`] = Math.max(...gaps)
     result[`${name}: blocked`] = blocked
     result[`${name}: commits`] = commits
-    Object.assign(result, work(name, before, after))
+    Object.assign(result, cost)
   }
 
   /** Two builds may not have the same buttons: what one of them cannot do is left out, and named, instead of ending the comparison. */
@@ -277,19 +324,9 @@ async function run(browser, origin, trace) {
         }
       }
       await attempt(name, async () => {
-        const traced = trace && name.includes(options.trace)
-        if (traced) await browser.startTracing(page, TRACED(name))
-        await page.evaluate(() => { Object.assign(window.measured, { commits: 0, frames: [], blocked: 0, late: 0 }) })
-        const before = await spent(cdp)
-        await press(what, page, to)
-        await wait(WATCHED)
-        const after = await spent(cdp)
+        const cost = await step(name, page, cdp, what, to)
         if (options.pictures) await page.screenshot({ path: path.join(options.pictures, `${name.replaceAll(' ', '-')}.png`) })
-        if (traced) await browser.stopTracing()
-        if (parts.includes('movements')) {
-          await tell(page, name)
-          Object.assign(result, work(name, before, after))
-        }
+        if (parts.includes('movements')) Object.assign(result, cost)
       })
       if (parts.includes('rest') && name === 'Home opens') await rest('open Home')
       if (parts.includes('rest') && name === 'Home to Library') await rest('Library')
@@ -300,16 +337,8 @@ async function run(browser, origin, trace) {
     await page.close()
     for (const [name, at, id] of FIRST) {
       const { page, cdp } = await open(at, 2500)
-      const traced = trace && name.includes(options.trace)
-      if (traced) await browser.startTracing(page, TRACED(`first-${name}`))
-      const before = await spent(cdp)
-      await press(shown(id), page)
-      await wait(WATCHED)
-      const after = await spent(cdp)
-      if (traced) await browser.stopTracing()
+      Object.assign(result, await step(`first, ${name}`, page, cdp, shown(id)))
       if (options.pictures) await page.screenshot({ path: path.join(options.pictures, `first-${name.replaceAll(' ', '-')}.png`) })
-      await tell(page, `first, ${name}`)
-      Object.assign(result, work(`first, ${name}`, before, after))
       await page.close()
     }
   }
@@ -319,15 +348,12 @@ async function run(browser, origin, trace) {
       const { page, cdp } = await open(at, 2500)
       await attempt(`scroll ${name}`, async () => {
         if (at === '/') { await press(shown('home-mark'), page); await wait(900) }
-        const traced = trace && `scroll ${name}`.includes(options.trace)
-        if (traced) await browser.startTracing(page, TRACED(`scroll-${name}`))
         const { width, height } = page.viewportSize()
         const swipe = yDistance => cdp.send('Input.synthesizeScrollGesture', { x: width / 2, y: height / 2, yDistance, speed: 1600, gestureSourceType: options.phone ? 'touch' : 'mouse' })
         await goingOn(`scroll ${name}`, page, cdp, async () => {
           await swipe(-900)
           await swipe(900)
         })
-        if (traced) await browser.stopTracing()
       })
       await page.close()
     }
@@ -335,26 +361,16 @@ async function run(browser, origin, trace) {
 
   if (parts.includes('lesson')) {
     const { page, cdp } = await open('/library', 2500)
-    const step = async (name, what, to) => {
-      const traced = trace && name.includes(options.trace)
-      if (traced) await browser.startTracing(page, TRACED(name))
-      const before = await spent(cdp)
-      await press(what, page, to)
-      await wait(WATCHED)
-      const after = await spent(cdp)
-      if (traced) await browser.stopTracing()
-      await tell(page, name)
-      Object.assign(result, work(name, before, after))
-    }
+    const go = async (name, what) => Object.assign(result, await step(name, page, cdp, what))
     await attempt('a lesson', async () => {
       const lesson = page.locator('[data-testid^="open-lesson-"]:not([inert] *, [data-away] *)').first()
       await lesson.scrollIntoViewIfNeeded()
-      await step('lesson opens', '[data-testid^="open-lesson-"]:not([inert] *, [data-away] *)')
+      await go('lesson opens', '[data-testid^="open-lesson-"]:not([inert] *, [data-away] *)')
       // On a slowed computer its colour can still be over it, and a press would go to that.
       await page.locator(shown('lesson-cover')).waitFor({ state: 'detached', timeout: 10_000 })
-      await step('answer chosen', '.sx-page-choice')
-      await step('answer checked', shown('lesson-action'))
-      await step('lesson closes', 'Back')
+      await go('answer chosen', '.sx-page-choice')
+      await go('answer checked', shown('lesson-action'))
+      await go('lesson closes', 'Back')
     })
     await page.close()
 
@@ -370,17 +386,13 @@ async function run(browser, origin, trace) {
       if (await graph.page.locator('[data-testid="lesson-action"][data-label="Continue"]').count() === 0) await go('text=Show Answer')
       await go('[data-label="Continue"]')
       await wait(900)
-      await press('[data-label="Continue"]', graph.page)
-      await wait(900)
-      await tell(graph.page, 'lesson page turns')
+      Object.assign(result, await step('lesson page turns', graph.page, graph.cdp, '[data-label="Continue"]'))
       const grip = await graph.page.locator('[data-grip]').first().boundingBox()
       const x = grip.x + grip.width / 2, y = grip.y + grip.height / 2
       const finger = (type, dx) => options.phone
         ? graph.cdp.send('Input.dispatchTouchEvent', { type: { down: 'touchStart', move: 'touchMove', up: 'touchEnd' }[type], touchPoints: type === 'up' ? [] : [{ x: x + dx, y: y - dx / 2 }] })
         : graph.page.mouse[type](...(type === 'move' ? [x + dx, y - dx / 2] : []))
       if (!options.phone) await graph.page.mouse.move(x, y)
-      const traced = trace && 'graph drags'.includes(options.trace)
-      if (traced) await browser.startTracing(graph.page, TRACED('graph-drags'))
       await goingOn('graph drags', graph.page, graph.cdp, async () => {
         await finger('down', 0)
         for (let i = 1; i <= 60; i += 1) {
@@ -390,7 +402,6 @@ async function run(browser, origin, trace) {
         await finger('up', 0)
         await wait(400)
       })
-      if (traced) await browser.stopTracing()
       if (!result['graph drags: commits']) throw new Error('Dragging in the graph changed nothing.')
     })
     await graph.page.close()
