@@ -255,7 +255,6 @@
   /* A figure is as tall as it is drawn, and what is asked follows right under it. */
   .sx-plot-page .sx-plot[data-figure] > .sx-plot-figure.sx-lesson-view { max-height: calc((100vw - 78px) * var(--shape) + 90px); }
   .sx-lesson-group > .sx-lesson-view:has(> .sx-plot-picture > .sx-plot[data-figure]) { max-height: calc((100vw - 78px) * var(--shape) + 60px); }
-  .sx-lesson-column .sx-question:is(:has(+ .sx-plot[data-figure]), :has(+ .sx-lesson-view > .sx-plot-picture > .sx-plot[data-figure])) { padding-bottom: min(var(--over-group, 0px), 12px); }
   /* The plane goes a little past the page's own sides, so it is as big as the phone allows. */
   .sx-plot-page .sx-plot-figure { width: calc(100% + 16px); height: var(--high, var(--lesson-graph)); margin-inline: -8px; }
   .sx-plot-caption { font-size: var(--words); }

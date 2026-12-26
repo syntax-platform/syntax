@@ -38,9 +38,11 @@ const turn = (i: number, of: number) => ({ '--wait': `${Math.round(of > 1 ? (i /
 const longestOf = (words: readonly string[]) => Math.max(3, ...words.map(word => word.length))
 const wordsOf = (names: readonly string[]) => names.flatMap(name => name.split(/[\s-]+/))
 
-/** How many loose pieces lie in a row, so that all are as wide as one another: at most `four` letters for four, `three` for three. */
-function inRow(things: readonly string[], four: number, three: number) {
+/** How many loose pieces lie in a row, so that all are as wide as one another: at most `four` letters for four, `three` for
+ *  three. Five are one row where they are short enough, and not four with one left over. */
+function inRow(things: readonly string[], five: number, four: number, three: number) {
   const longest = longestOf(things)
+  if (things.length === 5 && longest <= five) return 5
   const most = longest <= four ? 4 : longest <= three ? 3 : 2
   return things.length === 4 && most === 3 ? 2 : Math.min(most, things.length)
 }
@@ -71,7 +73,7 @@ export function SolveCluesPage({ page, context }: { page: PageDoc; context: Page
   const lookOf = (tile: string): TileLook | undefined =>
     !board.includes(tile) ? undefined : mark === 'right' ? 'right' : mark === 'answer' ? 'shown' : doubted.includes(tile) ? 'again' : 'picked'
 
-  const sizes = { '--row': inRow(input.things, 6, 11), '--row-wide': inRow(input.things, 8, 15), '--name-long': longestOf(input.things), '--word': longestOf(wordsOf(input.things)), '--place': `${longestOf(input.places)}ch`, '--place-long': longestOf(input.places), '--place-word': longestOf(wordsOf(input.places)) } as CSSProperties
+  const sizes = { '--row': inRow(input.things, 4, 6, 11), '--row-wide': inRow(input.things, 6, 8, 15), '--name-long': longestOf(input.things), '--word': longestOf(wordsOf(input.things)), '--place': `${longestOf(input.places)}ch`, '--place-long': longestOf(input.places), '--place-word': longestOf(wordsOf(input.places)) } as CSSProperties
 
   /** The piece that came onto the board last, from under it. One that only changes its place is blue already. */
   const [landed, setLanded] = useState('')
