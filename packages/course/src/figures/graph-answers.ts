@@ -2,7 +2,7 @@
 // answered with a place where it leaves the right one.
 import { sayNumber } from '../said-number.js'
 import { curvesAt, type PlotInput } from '../kinds/plot.js'
-import { GraphShown } from './graph.js'
+import { GraphShown, plain } from './graph.js'
 
 interface Range { min: number; max: number }
 export interface GraphChoices {
@@ -81,4 +81,101 @@ export function graphsTrouble(input: GraphChoices): { at?: number; message: stri
     if (twin >= 0) return { at, message: `"${choices[twin]!.graph}" and "${choices[at]!.graph}" look the same on this paper, so nobody can tell them apart.` }
   }
   return null
+}
+
+type Loose = Record<string, any>
+/** The formula of a graph, in the ways an AI writes one: "y = x²", "x**2", { formula }, { curves: [{ formula }] }. */
+function formulaIn(graph: unknown): string | null {
+  const said = graph && typeof graph === 'object' ? (graph as Loose).formula ?? ((graph as Loose).curves?.length === 1 ? (graph as Loose).curves[0]?.formula : undefined) : graph
+  return typeof said === 'string' && said.trim() ? plain(said).replace(/\*\*/g, '^') : null
+}
+const rangeIn = (range: unknown) => (Array.isArray(range) && range.length === 2 ? { min: range[0], max: range[1] } : range)
+
+/** From small to large. The first that shows every curve, with the places where it turns, is the paper. */
+const PAPERS = [[5, 5], [10, 10], [5, 20], [10, 20], [5, 50], [10, 50], [5, 100], [10, 100], [5, 200], [10, 200], [5, 500], [10, 500], [5, 1000], [10, 1000]] as const
+/** A curve that turns more often than this is a wave, and no paper shows all of it. */
+const MOST_TURNS = 2
+
+function turnsOf(graph: PlotInput): (readonly [x: number, y: number])[] {
+  const f = curveOf(graph)
+  const { min, max } = graph.x
+  const at = Array.from({ length: 401 }, (_, i) => min + ((max - min) * i) / 400).map(x => [x, f(x)] as const).filter(([, y], i, all) => !i || Math.abs(y - f(all[i - 1]![0])) > 1e-9)
+  const turns = at.filter(([, y], i) => i > 0 && i < at.length - 1 && (y - at[i - 1]![1]) * (at[i + 1]![1] - y) < 0)
+  return turns.length > MOST_TURNS ? [] : turns
+}
+
+/** What has to be seen of a graph: where it turns, or else where it crosses the middle. */
+function landmarksOf(graph: PlotInput): (readonly [x: number, y: number])[] {
+  const turns = turnsOf(graph)
+  const start = [0, curveOf(graph)(0)] as const
+  return turns.length || !Number.isFinite(start[1]) || graph.x.min > 0 || graph.x.max < 0 ? turns : [start]
+}
+
+function paperFor(input: GraphChoices): GraphChoices['axes'] {
+  const { x: across, y: up } = input.axes ?? {}
+  if (across && up) return input.axes
+  const papers = PAPERS.flatMap(([wide, high]): Required<NonNullable<GraphChoices['axes']>>[] => {
+    const x = across ?? { min: -wide, max: wide }
+    const y = up ?? { min: -high, max: high }
+    return x.min >= 0 && !up ? [{ x, y: { min: 0, max: high } }, { x, y }] : [{ x, y }]
+  }).filter(axes => !graphsTrouble({ ...input, axes }))
+  const landmarks = graphsOf({ ...input, axes: { ...input.axes, x: across ?? { min: -10, max: 10 } } })?.flatMap(landmarksOf) ?? []
+  // Hours, or things sold: the right one is seen to the end of what is asked about.
+  const right = across && across.min >= 0 ? graphsOf(input)?.[input.choices.findIndex((choice: Loose) => choice.right === true || (choice.id !== undefined && choice.id === input.answer))] : undefined
+  const ends = right && across ? [across.min, across.max].map(curveOf(right)).filter(Number.isFinite) : []
+  const inside = (value: number, { min, max }: Range) => value === min && !min || Math.min(value - min, max - value) >= (max - min) * 0.05
+  /** A curve with only its tip on the paper is there, and still cannot be judged. */
+  const wide = (paper: Required<NonNullable<GraphChoices['axes']>>) => graphsOf({ ...input, axes: paper })!.every(graph => {
+    const f = curveOf(graph)
+    const { x, y } = graph
+    return Array.from({ length: 101 }, (_, i) => f(x.min + ((x.max - x.min) * i) / 100)).filter(up => up >= y.min && up <= y.max).length >= 15
+  })
+  const shown = papers.filter(wide)
+  return (shown.length ? shown : papers).find(({ x, y }) => landmarks.every(([at, height]) => inside(at, x) && inside(height, y)) && ends.every(height => inside(height, y))) ?? shown[0] ?? papers[0] ?? input.axes
+}
+
+/** How a graph looks, for whoever has it read aloud: places it goes through, whole ones where there are any, and where
+ *  it turns. */
+function lookOf(graph: PlotInput, most = 4): string {
+  const f = curveOf(graph)
+  const { x, y } = graph
+  const seen = Array.from({ length: Math.min(400, Math.floor(x.max) - Math.ceil(x.min) + 1) }, (_, i) => Math.ceil(x.min) + i)
+    .map(at => [at, f(at)] as const).filter(([, up]) => up >= y.min && up <= y.max)
+  const whole = seen.filter(([, up]) => isWhole(up))
+  const places = whole.length > 1 ? whole : seen
+  const turns = turnsOf(graph).filter(([, up]) => up >= y.min && up <= y.max)
+  const spread = turns.length ? [0, 1] : Array.from({ length: most }, (_, n) => n / (most - 1))
+  const told = [...new Set(spread.map(part => places[Math.round(part * (places.length - 1))]!))].filter(Boolean)
+  const said = (value: number) => sayNumber(Math.round(value * 10) / 10 || 0)
+  const all = [...new Map([...told, ...turns].map(([at, up]) => [said(at), [at, up] as const])).values()].sort((a, b) => a[0] - b[0])
+  return `Goes through ${all.map(([at, up]) => `(${said(at)}, ${said(up)})`).join(', ')}`
+}
+
+/** "Graph B", or words of Syntax's own, which go stale when the graph is changed. */
+const SAYS_NOTHING = /^(?:(?:graph|option|answer|choice)\s+\w|Goes through \(.*\))$/i
+
+/** A page of graphs to choose from as an AI sends it, put as the page keeps it. What it leaves out is filled in: the
+ *  paper, and the words that say how each graph looks. A label that is only a letter or the formula would tell whoever
+ *  hears it nothing, or the answer. */
+export function graphsWritten(sent: Loose): Loose {
+  if (!Array.isArray(sent.choices) || !sent.choices.some((one: Loose) => one?.graph !== undefined || one?.formula !== undefined)) return sent
+  const { x, y, axes: given, ...input } = sent
+  const first = sent.choices.find((one: Loose) => one?.graph && typeof one.graph === 'object')?.graph
+  const axes = { ...given, x: rangeIn(given?.x ?? x ?? first?.x), y: rangeIn(given?.y ?? y ?? first?.y) }
+  // With a label of some kind on each, a refusal is about the graph that cannot be read.
+  const choices = sent.choices.map((one: Loose, i: number) => {
+    if (!one || typeof one !== 'object') return one
+    const { formula, graph = formula, label = `Graph ${i + 1}`, ...rest } = one
+    return { ...rest, label, ...(graph === undefined ? {} : { graph: formulaIn(graph) ?? graph }) }
+  })
+  const kept = Object.fromEntries(Object.entries(axes).filter(([, range]) => range !== undefined))
+  let page = { ...input, choices, ...(Object.keys(kept).length ? { axes: kept } : {}) } as Loose & GraphChoices
+  if (!choices.every((one: Loose) => typeof one?.graph === 'string')) return page
+  const paper = paperFor(page)
+  if (paper) page = { ...page, axes: paper }
+  const graphs = graphsOf(page)
+  if (!graphs) return page
+  const empty = ({ label, graph }: Loose) => typeof label !== 'string' || label.trim().length < 3 || SAYS_NOTHING.test(label.trim()) || plain(label).replace(/\s/g, '') === graph.replace(/\s/g, '')
+  const looks = graphs.map(graph => lookOf(graph))
+  return { ...page, choices: choices.map((one: Loose, i: number) => (empty(one) ? { ...one, label: looks.indexOf(looks[i]!) === looks.lastIndexOf(looks[i]!) ? looks[i] : lookOf(graphs[i]!, 20) } : one)) }
 }

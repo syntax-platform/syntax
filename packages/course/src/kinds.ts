@@ -206,11 +206,11 @@ export const chooseOneKind: KindDeclaration<{
       choices: z
         .array(z.object({ id: z.string().min(1), label: z.string().min(1).max(400, 'A choice is at most 400 characters. A few words is best.'), hint: z.string().min(1).max(200).optional(),
           shows: z.string().trim().min(1).max(80).optional().describe('What this answer claims about the picture above, drawn into it after a check. Over a number line, the name of a place on it. Over a graph with an "answer", what is drawn for it: "y = 2x + 1" or "(2, 3)". Over a bar chart, one bar or a claim: "Wed > Mon + Thu", "Mon < Tue < Wed", "Tue = 2 x Thu". Leave it out where the label says it already.'),
-          graph: z.string().trim().min(1).max(120).optional().describe('This answer is a graph, drawn on the page in place of its label: what stands after "y =", such as "2x^2 - 4". Every answer has one, or none. The label then says in words how the graph looks, for whoever has it read aloud.') }).strict())
+          graph: z.string().trim().min(1).max(120).optional().describe('This answer is a graph, drawn on the page in place of its label: what stands after "y =", such as "2x^2 - 4". Every answer has one, or none. Leave the label out: Syntax says in words how the graph looks, for whoever has it read aloud.') }).strict())
         .min(2, 'Give at least two choices.')
         .max(5, 'Give at most five choices.'),
       answer: z.string().min(1, 'Name the right choice by its id in "answer".'),
-      axes: z.strictObject({ x: Range.optional(), y: Range.optional() }).optional().describe('How far the graphs to choose from go, the same for all: { "x": { "min": -5, "max": 5 }, "y": { "min": -5, "max": 5 } }, which it is when left out.'),
+      axes: z.strictObject({ x: Range.optional(), y: Range.optional() }).optional().describe('How far the graphs to choose from go, the same for all: { "x": { "min": -5, "max": 5 }, "y": { "min": -5, "max": 5 } }. Leave it out, and Syntax finds what shows them all.'),
       why: z.string().max(400).optional(),
       hint: z.string().max(200).optional(),
     })
@@ -245,7 +245,7 @@ export const chooseOneKind: KindDeclaration<{
     'Say why in "why"; the learner sees it after answering.',
     'Give each wrong choice a "hint" about that mistake. The page hint is the fallback.',
     'Under a bar chart, give an answer such as "Yes" or a sentence a "shows" with what it claims, such as "Wed > Mon + Thu". The chart then shows why it is right or wrong.',
-    'To ask which graph fits a rule, give each of two or four choices a "graph", such as "x^2 - 4". Make each wrong one a real mistake: the sign turned round, moved across in place of down. Syntax draws them and shows on a wrong one where it leaves the right one, so it needs no "hint".',
+    'To ask which graph fits a rule, give each of two or four choices only a "graph", such as "x^2 - 4", and no "label". Make each wrong one a real mistake: the sign turned round, moved across in place of down. Syntax draws them and shows on a wrong one where it leaves the right one, so it needs no "hint".',
   ],
 }
 
