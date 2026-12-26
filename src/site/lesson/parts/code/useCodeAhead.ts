@@ -10,7 +10,7 @@ const pagesOf = (course: SiteCourse | null | undefined, lessonId: string | null 
 /** For a page that opens a lesson: when there is code in it, its language is started while that page is still looked at. */
 export function useCodeAhead(course: SiteCourse | null | undefined, lessonId: string | null | undefined): void {
   const pages = pagesOf(course, lessonId)
-  useEffect(() => (pages ? whenIdle(() => void fetchReaders(pages)) : undefined), [pages])
+  useEffect(() => (pages ? whenIdle(() => void fetchReaders(pages), 'first') : undefined), [pages])
   useEffect(() => {
     if (!pages?.some(page => page.kind === 'workspace' || page.kind === 'write-code')) return
     return whenIdle(() => void import('./ahead').then(({ fetchCode }) => fetchCode({ later: pages }), () => undefined))
@@ -22,7 +22,6 @@ export function useCodeAhead(course: SiteCourse | null | undefined, lessonId: st
 export function useCodeOfOpen(course: SiteCourse | null | undefined, lessonId: string | null | undefined): void {
   const pages = pagesOf(course, lessonId)
   useEffect(() => {
-    if (pages) void fetchReaders(pages)
     const work = pages?.find(page => page.kind === 'workspace')
     if (work) void import('./runner').then(({ warmUpWork }) => warmUpWork(work.input as unknown as WorkspaceInput), () => undefined)
   }, [pages])
