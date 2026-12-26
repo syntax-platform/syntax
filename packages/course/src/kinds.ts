@@ -24,7 +24,7 @@ import { takeHoldKind } from './kinds/take-hold.js'
 
 export { judge as judgeChooseMany } from './kinds/choose-many.js'
 export { gapPieces, gapTiles, wrongGaps, type FillGapsAnswer, type FillGapsInput } from './kinds/fill-gaps.js'
-export { judge as judgeMatchPairs } from './kinds/match-pairs.js'
+export { judge as judgeMatchPairs, pairToldOf } from './kinds/match-pairs.js'
 export { dealt, firstWrong, judge as judgePutInOrder, placesRight, pushedIn, shuffled } from './kinds/put-in-order.js'
 export { captionAt, curvesAt, dragEnds, equationAt, everyEquation, everyRatio, judgePlot, missInWords, movesOf, parseFormula, pointsMet, putIn, ratiosAt, settled, shapesAt, solvePlot, startValues, plotInput, type PlacedShape, type PlotInput } from './kinds/plot.js'
 export type { NumberNow, RatioNow } from './kinds/ratios.js'

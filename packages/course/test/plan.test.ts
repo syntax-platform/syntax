@@ -234,10 +234,13 @@ describe('lessonProblems', () => {
     expect(sorts('maths', 'Put these steps in order to find 15%.')).toContain('orders-steps')
     expect(sorts('science', 'How does sea water become rain?')).not.toContain('orders-steps')
     expect(sorts('other', 'Put the steps of baking bread in order.')).not.toContain('orders-steps')
-    const pairs = (...rights: string[]) => found(written('make-it-talk', ...good, { id: 'm', kind: 'match-pairs', input: { prompt: 'What comes of each?', pairs: rights.map((right, n) => ({ id: `${n}`, left: `case ${n}`, right })) } } as PageDoc))
+    const pairs = (...rights: string[]) => found(written('make-it-talk', ...good, { id: 'm', kind: 'match-pairs', input: { prompt: 'What comes of each?', pairs: rights.map((right, n) => ({ id: `${n}`, left: `case ${n}`, right, hint: 'The wire is whole here.' })) } } as PageDoc))
     expect(pairs('Bulb dimmer', 'Bulb dimmer, less current', 'No light')).toEqual(['pages[5] pairs-overlap'])
     expect(pairs('bright', 'not bright', 'much more bright')).toEqual([])
     expect(pairs('1', '1/2', '2')).toEqual([])
+    const silent = (...hints: string[]) => ({ id: 'm', kind: 'match-pairs', input: { prompt: 'What comes of each?', pairs: ['cut', 'whole', 'thin'].map((left, n) => ({ id: left, left, right: `${n}`, ...(hints[n] ? { hint: hints[n] } : {}) })) } }) as PageDoc
+    expect(found(written('make-it-talk', ...good, silent('The wire is open.')))).toEqual(['pages[5] silent-pairs'])
+    expect(found(written('make-it-talk', ...good, silent('The wire is open.', 'The wire is closed.', 'Less gets through.')))).toEqual([])
     expect(found(written('make-it-talk', ...good, { id: 'm', kind: 'match-pairs', input: { prompt: 'Match each word to its meaning.' } } as PageDoc))).toEqual(['pages[5] asks-meanings'])
   })
 
@@ -382,7 +385,7 @@ it('takes the short form an AI writes, and fills in the rest', () => {
   expect(tidy('choose-one', { answer: 'Ho', choices: ['Hi', 'Ho'] })).toMatchObject({ answer: 'ho' })
   expect(tidy('put-in-order', { items: ['Same', 'Other', 'Same'] })).toEqual({ items: [{ id: 'same', label: 'Same' }, { id: 'other', label: 'Other' }, { id: 'same-3', label: 'Same' }] })
   expect(tidy('put-in-order', { items: ['a = 1', 'print(a)', 'print("b")', '# the end'] })).toMatchObject({ items: [{}, {}, { label: 'print("b")' }] })
-  expect(tidy('match-pairs', { pairs: [{ left: 'A', right: 'B' }] })).toEqual({ pairs: [{ id: 'a', left: 'A', right: 'B' }] })
+  expect(tidy('match-pairs', { pairs: [{ left: 'A', right: 'B', hint: '' }] })).toEqual({ pairs: [{ id: 'a', left: 'A', right: 'B' }] })
   expect(tidy('keypad', { sameAs: '\\frac{3}{4}' })).toMatchObject({ form: 'number' })
   expect(tidy('keypad', { sameAs: '3(x + 4)' })).not.toHaveProperty('form')
   expect(tidy('fill-gaps', { answers: ['a'], extra: [], mistakes: [{ put: 'b', say: 'x' }] })).toMatchObject({ extra: ['b'] })

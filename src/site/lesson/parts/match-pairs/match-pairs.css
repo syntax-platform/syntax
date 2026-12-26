@@ -55,12 +55,16 @@
 /* Joined, the two faces are one block, with a thin line where they meet. */
 .sx-match-side { --seam: rgb(255 255 255 / .5); }
 .sx-match-side[data-look='again'] { --seam: rgb(42 30 0 / .35); }
+/* The reply is about one wrong pair. That one is solid, and the other wrong ones are only their line and their sign. */
+.sx-lesson-page .sx-match-side.sx-solid[data-aside] { --face: var(--sx-again-tint); --edge-side: color-mix(in srgb, var(--sx-again-line) 45%, var(--sx-bg)); --rim: var(--edge-side); --shine: transparent; --ink: var(--sx-again-text); --seam: var(--edge-side); }
 .sx-match-side[data-joined] { z-index: 1; }
 .sx-lesson-page [data-side='left'].sx-solid[data-joined] { left: calc(var(--gap) / 2); }
 .sx-lesson-page [data-side='right'].sx-solid[data-joined] { left: calc(var(--gap) / -2 - 1px); z-index: 2; }
 [data-side='left'][data-joined].sx-solid::before, [data-side='left'][data-joined].sx-solid::after { border-radius: var(--bend) 0 0 var(--bend); }
 [data-side='right'][data-joined].sx-solid::before, [data-side='right'][data-joined].sx-solid::after { border-radius: 0 var(--bend) var(--bend) 0; }
 [data-side='right'][data-joined]:not([data-held]).sx-solid::before { box-shadow: inset 2px 0 0 var(--seam), inset 0 2px 0 var(--shine); }
+.sx-lesson-page [data-side='left'].sx-solid[data-aside]::before { box-shadow: inset 2px 0 0 var(--rim), inset 0 2px 0 var(--rim), inset 0 -2px 0 var(--rim); }
+.sx-lesson-page [data-side='right'].sx-solid[data-aside]::before { box-shadow: inset 0 0 0 2px var(--rim); }
 [data-side='right'][data-joined]:not([data-held]) > .sx-match-bit { border-color: var(--seam); box-shadow: none; }
 /* Filled, the socket is not drawn: the knob in it is. */
 [data-side='left'][data-joined]:not([data-apart]) > .sx-match-bit { opacity: 0; }
@@ -96,7 +100,7 @@
   .sx-match-side[data-met] { animation: sx-match-meet 150ms 235ms ease-out; }
   /* Judged: a right pair opens a little and clicks shut, a wrong one strains apart, and the sign lands on the joint. */
   .sx-lesson-page .sx-match-side.sx-solid[data-joined][data-look='right'] { animation: sx-match-click 260ms ease-in-out; }
-  .sx-lesson-page .sx-match-side.sx-solid[data-joined][data-look='again'] { animation: sx-match-strain 380ms ease-out; }
+  .sx-lesson-page .sx-match-side.sx-solid[data-joined][data-look='again']:not([data-aside]) { animation: sx-match-strain 380ms ease-out; }
   .sx-lesson-page .sx-match-side.sx-solid > .sx-key-mark { animation: sx-match-land 260ms var(--wait) cubic-bezier(.5, 0, .7, 1) backwards; }
   .sx-lesson-page .sx-match-side.sx-solid > .sx-key-mark path { animation: none; }
   /* All right: green runs down the pairs. */

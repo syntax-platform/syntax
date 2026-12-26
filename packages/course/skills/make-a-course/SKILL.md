@@ -67,7 +67,7 @@ On every page:
 
 - **A question is one to three short sentences, under 30 words, what is asked last:** "A toaster heats only with its plug in and its lever down. The plug is in and the lever is up. Does it heat?" One fact in each, none inside the question with "if" or "when". Leave out mood, and what the picture shows. A new word's meaning comes first.
 - `why`, after a right answer, in 25 words at most: why it came out so, not what they did. "Both are half, but the cut is half of a bigger number." A sum has a step on each line.
-- A wrong choice is what somebody who half understands would say. Its `hint` says what their answer did, never the right one: "You counted the 5 too. Is 5 less than 5?" Never only a question. Where they type or fill in, `mistakes` does the same.
+- A wrong choice is what somebody who half understands would say. Its `hint` says what their answer did, never the right one: "You counted the 5 too. Is 5 less than 5?" Never only a question. `mistakes` does so for typing and gaps, `hint` for pairs.
 - A rule says when it holds: "when every side is as likely". Before "all", "always", "never" or "nothing", try an odd case.
 
 ## Look back

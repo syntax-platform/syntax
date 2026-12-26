@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { applyOp, builtInKinds, checkCourse, newCourse, taskOf, type CourseDoc } from '../src/index.js'
 import { chooseManyKind, judge as judgeChooseMany } from '../src/kinds/choose-many.js'
 import { fillGapsKind, gapTiles, type FillGapsAnswer, type FillGapsInput } from '../src/kinds/fill-gaps.js'
-import { matchPairsKind, judge as judgeMatchPairs } from '../src/kinds/match-pairs.js'
+import { matchPairsInput, matchPairsKind, judge as judgeMatchPairs, pairToldOf } from '../src/kinds/match-pairs.js'
 import { putInOrderInput, putInOrderKind, dealt, firstWrong, judge as judgePutInOrder, placesRight, pushedIn, shuffled } from '../src/kinds/put-in-order.js'
 import { courseKinds } from '../src/parts/index.js'
 
@@ -222,6 +222,24 @@ describe('choose-many, match-pairs and put-in-order', () => {
     expect(firstWrong(code, ['1', '0', '3', '2'])).toEqual({ note: 'Line 1 is pushed in, so it belongs under a line that ends with a colon.', places: [0] })
     expect(firstWrong(code, ['0', '2', '1', '3'])).toEqual({ note: 'Line 1 ends with a colon, so the line under it has to be pushed in.', places: [0, 1] })
     expect(firstWrong(code, ['2', '1', '0', '3'])).toEqual({ note: '`print("Yes")` comes before `else:`.', places: [0, 1] })
+  })
+
+  it('says of one wrong pair what its hint says, or else which two do not go together', () => {
+    const { judge } = matchPairsKind.question!
+    const pairs = (...hints: (string | undefined)[]) => matchPairsInput.parse({ prompt: 'Match them.', pairs: ['a', 'b', 'c'].map((id, n) => ({ id, left: `Left ${id}`, right: `Right ${id}`, ...(hints[n] ? { hint: hints[n] } : {}) })) })
+    const plain = pairs()
+    expect(judge(plain, { a: 'b', b: 'a', c: 'c' })).toEqual({ outcome: 'wrong', note: '"Left a" does not go with "Right b".' })
+    expect(judge(plain, { a: 'a', b: 'c', c: 'b' })).toEqual({ outcome: 'wrong', note: '"Left b" does not go with "Right c".' })
+    expect(judge(plain, { a: 'a', b: 'b', c: 'c' })).toEqual({ outcome: 'right' })
+    const some = pairs(undefined, 'Look at b.', 'Look at c.')
+    expect(judge(some, { a: 'b', b: 'c', c: 'a' })?.note).toBe('Look at b.')
+    expect(pairToldOf(some, { a: 'b', b: 'c', c: 'a' })).toBe('b')
+    expect(judge(some, { a: 'c', b: 'b', c: 'a' })?.note).toBe('Look at c.')
+    expect(pairToldOf(some, { a: 'a', b: 'b', c: 'c' })).toBeUndefined()
+    const long = matchPairsInput.parse({ ...plain, pairs: [{ id: 'a', left: 'word '.repeat(31).trim(), right: '$x^2$' }, ...plain.pairs.slice(1)] })
+    expect(judge(long, { a: 'b', b: 'a', c: 'c' })?.note!.length).toBeLessThan(100)
+    expect(judge(long, { a: 'c', b: 'a', c: 'b' })?.note).toMatch(/\.\.\." does not go with "Right c"\.$/)
+    expect(judge(long, { a: 'a', b: 'c', c: 'b' })?.note).toBe('"Left b" does not go with "Right c".')
   })
 
   it('shuffles put-in-order without ever showing the right order', () => {

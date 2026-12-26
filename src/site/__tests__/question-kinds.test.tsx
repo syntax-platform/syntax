@@ -177,6 +177,11 @@ describe('the three new questions', () => {
     fireEvent.click(screen.getByTestId('lesson-action'))
     expect(screen.getByTestId('match-left-half').getAttribute('data-look')).toBe('right')
     expect(screen.getByTestId('match-left-one').getAttribute('data-look')).toBe('again')
+    // The reply is about one of the two, and that one stands out.
+    const aside = (id: string) => screen.getByTestId(`match-left-${id}`).closest('[data-side]')!.getAttribute('data-aside')
+    expect(screen.getByTestId('lesson-note').textContent).toMatch(/Rise\s3, run\s3" does not go with "2"/)
+    expect([aside('half'), aside('one'), aside('two')]).toEqual([null, null, 'true'])
+    expect(screen.getByTestId('match-left-one').getAttribute('aria-label')).toContain('the reply is about it')
     fireEvent.click(screen.getByTestId('lesson-action'))
     join('one', 'one')
     join('two', 'two')

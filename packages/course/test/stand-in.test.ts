@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { asShownIn, CANNOT_PLAY, canShow, KindRegistry, LessonEngine, standInFor, textKind, type PageDoc } from '../src/index.js'
 import { fillGapsKind } from '../src/kinds/fill-gaps.js'
+import { matchPairsKind } from '../src/kinds/match-pairs.js'
 import { courseKinds } from '../src/parts/index.js'
 
 const page = (kind: string, input: unknown, more: object = {}) => ({ id: 'p', kind, input, ...more }) as PageDoc
@@ -48,5 +49,14 @@ describe('a page where it cannot be played', () => {
     expect(new LessonEngine([shown], before.kinds).skipped).toEqual([])
     // With no wrong word of its own left there is nothing to choose between, so its words stand there.
     expect(asShownIn(page('fill-gaps', { ...own.input as object, instead: [['fell'], ['Wed']], mistakes: undefined }), before).kind).toBe('text')
+  })
+
+  it('stays a question where a card knows no hints on a pair', () => {
+    const bare = matchPairsKind.example.pairs.map(({ hint: _, ...pair }) => pair)
+    const before = { kinds: new KindRegistry().register(textKind).register({ ...matchPairsKind, example: { ...matchPairsKind.example, pairs: bare }, input: matchPairsKind.input.refine(q => q.pairs.every(pair => !pair.hint)) as unknown as typeof matchPairsKind.input }) }
+    const shown = asShownIn(page('match-pairs', matchPairsKind.example), before)
+    expect(shown).toEqual(page('match-pairs', { ...matchPairsKind.example, pairs: bare }))
+    expect(new LessonEngine([shown], before.kinds).skipped).toEqual([])
+    expect(asShownIn(shown, before)).toBe(shown)
   })
 })

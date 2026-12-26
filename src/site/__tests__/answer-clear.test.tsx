@@ -67,6 +67,18 @@ describe('what an answer led to', () => {
       expect(scrolled(bowl, { '.sx-see-try': [...key], '.sx-see-controls': [200, key[1]] }, from)).toBe(to)
     })
   })
+  describe('the wrong pair that the reply is about', () => {
+    const pairs = '<div class="sx-part"><div class="sx-match-side" data-look="again"></div><div class="sx-match-side" data-look="again" data-aside="true"></div></div>'
+    it.each([
+      ['stays in sight, however much is under it', 0, [50, 120], [50, 900], 42],
+      ['does not hold back a page with room for all of it', 0, [200, 260], [200, 450], 62],
+      ['is brought back when it has gone off the top', 300, [-150, -80], [-150, 380], 142],
+      ['is brought back no further than it has to be', 300, [-150, -80], [-150, 40], 142],
+      ['does not move a page that shows all of it', 300, [100, 160], [100, 300], 300],
+    ] as const)('%s', (_, from, told, all, to) => {
+      expect(scrolled(pairs, { '.sx-match-side:not([data-aside])': [...told], '.sx-match-side': [all[1] - 60, all[1]], '.sx-part': [...all] }, from)).toBe(to)
+    })
+  })
   it('does not move a page that shows all of it', () => {
     expect(scrolled(gaps, { '.sx-space': [100, 130], '.sx-part': [90, 150], '.sx-code-room': [200, 390] })).toBe(0)
   })

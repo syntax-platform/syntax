@@ -51,6 +51,8 @@ export const OVER_WITH = '.sx-plot-sliders'
 const CAME = '.sx-circuit-lamp, .sx-gaps > .sx-code-room'
 /** What the learner has to change to get there. It stays in sight, whatever else would be shown. */
 const CHANGED = '.sx-circuit-switch, .sx-gaps .sx-space'
+/** The one wrong pair that the reply is about. */
+const TOLD = '.sx-match-side[data-look="again"]:not([data-aside])'
 
 /** Scrolls the page until every answer is clear of the shelf, and then what came of it, as far as there is room for both.
  *  Returns a way to stop. */
@@ -73,9 +75,12 @@ export function showAnswers(stage: HTMLElement | null, column: HTMLElement | nul
   const answers = Math.max(...parts.map(lowest)) - bottom
   const more = Math.max(...came.map(one => one.matches('.sx-code-room') ? one.getBoundingClientRect().top + Math.min(one.offsetHeight, OUTPUT_SEEN) : one.getBoundingClientRect().bottom)) - bottom
   const most = Math.min(...[...column.querySelectorAll(CHANGED)].map(one => one.getBoundingClientRect().top)) - top - CLOSE
-  const hidden = Math.max(answers, Math.min(more, most))
+  const told = (column.querySelector(TOLD)?.getBoundingClientRect().top ?? Infinity) - top - CLOSE
+  /** Only a pair that has gone off the top brings the page back up. */
+  const above = told < -CLOSE
+  const hidden = above ? told : Math.min(Math.max(answers, Math.min(more, most)), told)
   // An answer that only stands a little close to the shelf is not worth a movement.
-  if (hidden <= CLOSE && !cut) return
+  if (hidden <= CLOSE && !above && !cut) return
   const from = stage.scrollTop
   if (prefersReducedMotion()) {
     stage.scrollTop = from + hidden
