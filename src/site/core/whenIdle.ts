@@ -1,3 +1,5 @@
+import { startTransition } from 'react'
+
 /** After a press, a scroll or a key, this long without another before anything is taken to be still. */
 const STILL_MS = 500
 /** What nobody may ever ask for waits this long after the last touch, until all that it set off is over. */
@@ -26,12 +28,17 @@ let asked = false
 let timer: number | undefined
 let stillAt = 0
 let wentAheadAt = 0
+/** What is being drawn right now that a hand calls off. */
+const callsOff = new Set<() => void>()
 
 const knowsIdle = () => typeof requestIdleCallback === 'function'
 
 if (typeof window !== 'undefined') {
   if (!knowsIdle()) stillAt = Date.now() + FIRST_MS
-  const busy = () => { stillAt = Date.now() + STILL_MS }
+  const busy = () => {
+    stillAt = Date.now() + STILL_MS
+    for (const callOff of [...callsOff]) callOff()
+  }
   for (const type of ['pointerdown', 'pointerup', 'touchmove', 'wheel', 'scroll', 'keydown', 'popstate']) window.addEventListener(type, busy, { capture: true, passive: true })
 }
 
@@ -90,4 +97,23 @@ export function whenIdle(run: () => void, turn: Turn = 'then'): () => void {
     const at = waiting.indexOf(job)
     if (at >= 0) waiting.splice(at, 1)
   }
+}
+
+/**
+ * Draws something before anyone asked for it, a little at a time. A hand that comes down before it is there calls it off
+ * (`undo` puts back what `draw` set), and it is begun again when all is quiet. Returns the way to call it off for good, and
+ * that is called once it is there too.
+ */
+export function drawAhead(draw: () => void, undo: () => void, turn: 'ahead' | 'settle' = 'ahead'): () => void {
+  let off = whenIdle(() => {
+    const callOff = () => {
+      callsOff.delete(callOff)
+      startTransition(undo)
+      off = drawAhead(draw, undo, turn)
+    }
+    callsOff.add(callOff)
+    off = () => void callsOff.delete(callOff)
+    startTransition(draw)
+  }, turn)
+  return () => off()
 }

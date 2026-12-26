@@ -6,7 +6,7 @@ import { AccoladesSheet } from '../accolades/AccoladesSheet'
 import { AccoladeGlyph } from '../accolades/Glyphs'
 import { useAccount } from '../account'
 import { AdminTab } from '../admin/AdminTab'
-import { useAdminPower } from '../admin/adminPower'
+import { useRunsSyntax } from '../admin/adminPower'
 import { useAuthActions } from '../core/auth/clerkAuth'
 import { finishedLessonCount, useSiteCourses, type SiteCourse } from '../courses'
 import { useLearned } from '../courses/learned'
@@ -61,7 +61,7 @@ export function ProfilePage({ onNavigate, onNotice }: ProfilePageProps) {
   const [editing, setEditing] = useState(false)
   const [accoladesOpen, setAccoladesOpen] = useState(false)
   const accountOpen = profileTabOf(useLocation()[0]) === 'account'
-  const runsSyntax = Boolean(useAdminPower(account?.uid ?? null, true))
+  const runsSyntax = useRunsSyntax(account?.uid ?? null)
   const { tab, from, pick } = useProfileTab(onNavigate, runsSyntax)
 
   // Edit Profile's choices show on the head of the page, so the whole head is brought into view above or beside it.

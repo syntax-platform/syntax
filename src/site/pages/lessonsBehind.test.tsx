@@ -13,12 +13,13 @@ vi.mock('../shell/lessonDoor', () => ({ useLessonDoorRun: () => run }))
 vi.mock('../frame/routePreload', () => ({ pageFiles: () => null }))
 const read: string[] = []
 vi.mock('../course/readAhead', () => ({ readAhead: async (page: { id: string }) => { read.push(page.id) } }))
-vi.mock('../core/whenIdle', () => ({
-  whenIdle: (job: () => void) => {
+vi.mock('../core/whenIdle', () => {
+  const whenIdle = (job: () => void) => {
     quiet.push(job)
     return () => { quiet = quiet.filter(other => other !== job) }
-  },
-}))
+  }
+  return { whenIdle, drawAhead: whenIdle }
+})
 
 const page = (id: string, kind = 'text') => ({ id, kind, input: {} })
 const course = { id: 'c', lessons: [{ id: 'one', pages: [page('a')] }, { id: 'two', pages: [page('b')] }, { id: 'planet', pages: [page('p', 'drive-rover')] }] } as unknown as SiteCourse
@@ -95,7 +96,7 @@ it('makes the one Home leads to only while Home is on screen, and keeps it under
   const seen = renderHook(({ lesson, over }: { lesson: string | null; over: boolean }) => {
     useLessonAhead('c', 'one', 'home')
     useLessonAhead('c', lesson)
-    return useLessonsBehind(over ? pathOf('one') : '/', over, draw)
+    return useLessonsBehind(over ? '/library' : '/', over, draw)
   }, { initialProps: { lesson: null as string | null, over: true } })
   await whenQuiet()
   expect(seen.result.current).toEqual([])

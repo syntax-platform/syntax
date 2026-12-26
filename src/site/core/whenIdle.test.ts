@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
-import { whenIdle } from './whenIdle'
+import { drawAhead, whenIdle } from './whenIdle'
 
 // One clock for them all: what was touched in one test is long ago in the next.
 beforeAll(() => void vi.useFakeTimers())
@@ -117,4 +117,22 @@ it("takes the browser's own Back for a press, which touches nothing on the page"
   expect(run).not.toHaveBeenCalled()
   vi.advanceTimersByTime(200)
   expect(run).toHaveBeenCalledOnce()
+})
+
+it('calls off what is being drawn when a hand comes down, and begins again once all is quiet', () => {
+  const done: string[] = []
+  const there = drawAhead(() => done.push('draw'), () => done.push('undo'))
+  vi.advanceTimersByTime(10)
+  expect(done).toEqual(['draw'])
+  window.dispatchEvent(new Event('pointerdown'))
+  expect(done).toEqual(['draw', 'undo'])
+  window.dispatchEvent(new Event('scroll'))
+  vi.advanceTimersByTime(1400)
+  expect(done).toEqual(['draw', 'undo'])
+  vi.advanceTimersByTime(200)
+  expect(done).toEqual(['draw', 'undo', 'draw'])
+  there()
+  window.dispatchEvent(new Event('pointerdown'))
+  vi.advanceTimersByTime(3000)
+  expect(done).toEqual(['draw', 'undo', 'draw'])
 })

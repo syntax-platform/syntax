@@ -1,6 +1,6 @@
 import { Activity, startTransition, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useShownTheme } from '../core/theme/colorMode'
-import { whenIdle } from '../core/whenIdle'
+import { drawAhead, whenIdle } from '../core/whenIdle'
 import { drawsPages } from '../frame/routePreload'
 import { Behind, Unhurried } from '../shell/behind'
 import { DrawnAhead, keepLaidOut, startAfresh, STAYS_LAID_OUT } from '../ui/ready'
@@ -13,7 +13,8 @@ const KEEP = new Set(['library', 'community', 'maker', 'profile', 'settings', 'a
 /** Pages with much to measure and draw once they run. They run once out of sight first, so a first visit is like a second. */
 const TRIED = new Set(['community', 'profile'])
 
-type Turn = Parameters<typeof whenIdle>[1]
+/** A lesson goes `ahead` of the pages, which `settle`. */
+type Turn = Parameters<typeof drawAhead>[2]
 
 /** Whether a page nobody has opened yet runs out of sight now: once, from one quiet moment to the next. */
 function useTriedOut(tries: Turn | false, on: boolean): boolean {
@@ -21,10 +22,15 @@ function useTriedOut(tries: Turn | false, on: boolean): boolean {
   if (on && turn !== 'done') setTurn('done')
   useEffect(() => {
     if (!tries || turn === 'done' || !STAYS_LAID_OUT) return
-    if (turn === 'waits') return whenIdle(() => startTransition(() => setTurn('runs')), tries)
-    // What learns its size from a picture that was drawn has had one by then, and what takes many quiet moments goes first.
+    if (turn === 'waits') return drawAhead(() => setTurn('runs'), () => setTurn('waits'), tries)
+    // What learns its size from a picture that was drawn has had one by then. A lesson takes many quiet moments more, and a
+    // page goes back to sleep at once, before an answer or a timer draws it under somebody's hand.
     let idle = () => {}
-    const pictures = afterPictures(3, () => { idle = whenIdle(() => startTransition(() => setTurn('done')), tries === 'ahead' ? 'settle' : tries) })
+    const sleep = () => startTransition(() => setTurn('done'))
+    const pictures = afterPictures(3, () => {
+      if (tries === 'ahead') idle = whenIdle(sleep, 'settle')
+      else sleep()
+    })
     return () => {
       pictures()
       idle()
@@ -185,7 +191,7 @@ export function KeptPages({ pageKey, showing, ahead, drawAt, children }: {
   return (
     <>
       {[...kept.current].map(([key, page]) => (
-        <KeptPage key={key} name={key} onDrawn={onDrawn} on={showing && key === pageKey} behind={key === asked?.key && TRIED.has(key)} tries={TRIED.has(key) ? 'last' : undefined}>{page}</KeptPage>
+        <KeptPage key={key} name={key} onDrawn={onDrawn} on={showing && key === pageKey} behind={key === asked?.key && TRIED.has(key)} tries={TRIED.has(key) ? 'settle' : undefined}>{page}</KeptPage>
       ))}
       {lessons.map(({ id, on, coming, opened, onBroken, page }) => (
         <KeptPage key={`lesson ${id}`} name={`lesson ${id}`} onDrawn={onDrawn} on={on} behind={coming} tries="ahead" measures>

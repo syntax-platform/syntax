@@ -34,13 +34,24 @@ async function ask(account: string) {
   for (const watcher of watchers) watcher()
 }
 
+const isMine = (account: string | null) => known !== null && known.account === account
+
+function useAsked(account: string | null, wanted: boolean): void {
+  useEffect(() => {
+    if (wanted && account && !(isMine(account) && known!.sure)) void ask(account)
+  }, [wanted, account])
+}
+
 /** The account's power once it is known, and undefined until then. It is asked for only when `wanted`. */
 export function useAdminPower(account: string | null, wanted: boolean): Power | null | undefined {
-  const now = useSyncExternalStore(watch, () => known, () => known)
-  const mine = now !== null && now.account === account
-  const sure = mine && now.sure
-  useEffect(() => {
-    if (wanted && account && !sure) void ask(account)
-  }, [wanted, account, sure])
-  return mine ? now.power : undefined
+  useAsked(account, wanted)
+  const power = () => (isMine(account) ? known!.power : undefined)
+  return useSyncExternalStore(watch, power, power)
+}
+
+/** The same as a yes or a no, so nothing is drawn again for almost everybody, whose answer is no. */
+export function useRunsSyntax(account: string | null): boolean {
+  useAsked(account, true)
+  const runs = () => isMine(account) && known!.power !== null
+  return useSyncExternalStore(watch, runs, runs)
 }

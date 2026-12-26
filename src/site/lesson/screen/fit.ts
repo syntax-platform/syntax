@@ -332,7 +332,7 @@ export function useFittedPage(stage: RefObject<HTMLElement | null>, column: RefO
         stop = null
         if (heard && most > 1 && fitted.sizes !== before) fitUnhurried(fitted.sizes, most - 1)
       }
-      next()
+      stop = whenIdle(next, 'ahead')
     }
     refit.current = fit
     const check = () => {

@@ -1,7 +1,7 @@
 import { Component, startTransition, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { PageDoc } from '@syntax-platform/course'
 import { logWarn } from '../core/log'
-import { whenIdle } from '../core/whenIdle'
+import { drawAhead, whenIdle } from '../core/whenIdle'
 import { tellLesson, type SiteCourse } from '../courses'
 import { readLessonDraftFromState } from '../courses/courseStateStore'
 import { pageFiles } from '../frame/routePreload'
@@ -125,11 +125,10 @@ export function useLessonsBehind(pageKey: string, showing: boolean, draw: (path:
       if (!lesson?.begun || lesson.begun.pages.some(page => STARTS_MUCH.has(page.kind))) return
       const { pages } = lesson.begun
       const next = (at: number) => {
-        idle = whenIdle(() => {
-          const page = pages[at]
-          if (page) return void readAhead(page).then(() => { if (!left) next(at + 1) })
-          startTransition(() => setHeld(now => [...now.filter(other => other.run !== null), lesson]))
-        }, 'ahead')
+        const page = pages[at]
+        idle = page
+          ? whenIdle(() => void readAhead(page).then(() => { if (!left) next(at + 1) }), 'ahead')
+          : drawAhead(() => setHeld(now => [...now.filter(other => other.run !== null), lesson]), () => setHeld(now => now.filter(other => other !== lesson)))
       }
       next(0)
     }, () => { /* offline: it is made when it is opened */ })
