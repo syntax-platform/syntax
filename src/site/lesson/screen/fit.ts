@@ -140,14 +140,23 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
       if (!fits(() => column.offsetHeight <= Math.min(whole, least + HARDLY))) asks(ASKED)
     }
   }
-  if (left > 0 && view) {
-    // As tall as it may be, and then less by what is too much.
+  /** The picture takes what is left: as tall as it may be, and then less by what is too much. */
+  const grow = (picture: HTMLElement) => {
     style.setProperty('--high', `${roomNow()}px`)
     left = leftNow()
     if (left < 0) {
-      style.setProperty('--high', `${Math.floor(view.offsetHeight + left)}px`)
+      style.setProperty('--high', `${Math.floor(picture.offsetHeight + left)}px`)
       left = leftNow()
     }
+    return picture.offsetHeight
+  }
+  // On a phone the question gets smaller too where its picture would be too low to read, if that gives the picture a line.
+  if (left > 0 && view && grow(view) < SMALLEST && phone && asked) {
+    const now = style.getPropertyValue('--less-asked')
+    const highs = Array.from({ length: ASKED + 1 }, (_, less) => { asks(less); return grow(view) })
+    const most = Math.min(SMALLEST, Math.max(...highs))
+    asks(Math.max(Number(now), highs.findIndex(high => high >= most - HARDLY)))
+    grow(view)
   }
   // A page that may scroll (`data-scrolls`) stands upright as large as it can without it, and its reply is whole.
   const scrolls = !phone && window.innerHeight > LOW && column.querySelector('[data-scrolls]') !== null
