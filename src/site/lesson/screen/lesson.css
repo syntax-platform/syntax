@@ -24,6 +24,11 @@
 .sx-lesson-side { display: flex; align-items: center; gap: 8px; }
 .sx-lesson-side.is-end { justify-content: flex-end; }
 .sx-lesson-word { padding-right: 4px; }
+/* The pieces keep the middle, and never run under a key at either side. */
+@media (min-width: 640px) and (max-width: 1199px) {
+  .sx-lesson-bar { grid-template-columns: 1fr minmax(0, min(620px, calc(100vw - 380px))) 1fr; }
+  .sx-lesson-bar[data-tools='many'] .sx-lesson-word { display: none; }
+}
 .sx-lesson-more { position: relative; }
 .sx-menu-panel.sx-lesson-menu { width: 304px; }
 

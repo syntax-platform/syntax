@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Lightbulb } from 'lucide-react'
+import { Lightbulb, SquareFunction } from 'lucide-react'
 import type { LessonReading } from '@syntax-platform/course'
 import { BackDrawing } from '../../shell/BackArrow'
 import { Steps } from './Steps'
@@ -10,12 +10,14 @@ export interface LessonBarProps {
   onClose: () => void
   /** Null when the page has no hint. The button is then not drawn, and the rest close up. */
   hint: { open: boolean; onToggle: () => void } | null
+  /** Null in a course without problems, and where the bar is too narrow for it: it is a row of the menu there. */
+  formulas: { open: boolean; onOpen: () => void } | null
   menu: ReactNode
 }
 
-export function LessonBar({ reading, closeHref, onClose, hint, menu }: LessonBarProps) {
+export function LessonBar({ reading, closeHref, onClose, hint, formulas, menu }: LessonBarProps) {
   return (
-    <header className="sx-lesson-bar">
+    <header className="sx-lesson-bar" data-tools={formulas ? 'many' : undefined}>
       <div className="sx-lesson-side">
         <a
           href={closeHref}
@@ -36,6 +38,11 @@ export function LessonBar({ reading, closeHref, onClose, hint, menu }: LessonBar
         {hint ? (
           <button type="button" className="sx-key-tool" aria-label="Hint" aria-pressed={hint.open} data-testid="lesson-hint" onClick={hint.onToggle}>
             <span><Lightbulb strokeWidth={2.2} aria-hidden="true" /><span className="sx-lesson-word">Hint</span></span>
+          </button>
+        ) : null}
+        {formulas ? (
+          <button type="button" className="sx-key-tool" aria-label="Formulas" title="Formulas (F)" aria-haspopup="dialog" aria-expanded={formulas.open} data-testid="lesson-formulas" onClick={formulas.onOpen}>
+            <span><SquareFunction strokeWidth={2.2} aria-hidden="true" /><span className="sx-lesson-word">Formulas</span></span>
           </button>
         ) : null}
         {menu}

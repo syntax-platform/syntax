@@ -108,3 +108,25 @@ it('names the stage in the bar, in place of the page number', () => {
   expect(bar.textContent).toBe('Try It Yourself')
   expect(bar.querySelector('[data-named]')?.getAttribute('data-look')).toBe('first')
 })
+
+it('opens the formulas with F, closes them with F, and leaves what was typed', () => {
+  open('guided')
+  type(0, '-1')
+  expect(screen.getByTestId('lesson-formulas')).toBeTruthy()
+  fireEvent.keyDown(boxes()[0]!, { key: 'f' })
+  const sheet = screen.getByTestId('lesson-formulas-sheet')
+  expect(within(sheet).getByText('Midpoint')).toBeTruthy()
+  expect(within(sheet).queryByText('Length')).toBeNull()
+  fireEvent.click(within(sheet).getByText('Plans'))
+  expect(within(sheet).getByText('Find the slope of CM')).toBeTruthy()
+  fireEvent.keyDown(sheet, { key: 'F' })
+  expect(screen.getByTestId('lesson-formulas').getAttribute('aria-expanded')).toBe('false')
+  expect(boxes()[0]!.getAttribute('aria-label')).toContain('minus 1')
+})
+
+it('has no formulas in a lesson without problems, and F does nothing there', () => {
+  show([{ id: 'look', kind: 'text', input: { body: 'Read.' } }])
+  expect(screen.queryByTestId('lesson-formulas')).toBeNull()
+  fireEvent.keyDown(document.body, { key: 'f' })
+  expect(screen.queryByTestId('lesson-formulas-sheet')).toBeNull()
+})
