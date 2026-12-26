@@ -6,6 +6,7 @@ import {
   useEffect,
   useMemo,
   useRef,
+  useState,
   type ReactNode,
 } from 'react'
 import { ClerkProvider, useAuth, useClerk, useUser } from '@clerk/react'
@@ -82,6 +83,12 @@ export function resetSigningOutForTest(): void {
 // A Dev page opens as Dev's own account (core/dev/devHomeScript.ts). A Beta or public build has no Dev home, so it folds
 // this to null and drops devAccount.tsx; scripts/check-build.mjs proves it.
 const DevAccount = import.meta.env.VITE_SYNTAX_DEV_HOME === '1' ? lazy(() => import('./devAccount')) : null
+let devAccountHere: typeof DevAccount | (typeof import('./devAccount'))['default'] = null
+/** Dev's account comes in before anything is drawn. React holds back for a moment what had to wait for it, and no real account has that. */
+export const accountFiles = (): Promise<unknown> | null =>
+  import.meta.env.VITE_SYNTAX_DEV_HOME === '1' && inDevHome()
+    ? import('./devAccount').then(mod => { devAccountHere = mod.default }, () => undefined)
+    : null
 
 const BASE_ALLOWED_REDIRECT_ORIGINS = [
   'https://syntax1.one',
@@ -414,11 +421,12 @@ export interface SyntaxAuthProviderProps {
 }
 
 export function SyntaxAuthProvider({ children, publishableKeyOverride }: SyntaxAuthProviderProps) {
-  if (DevAccount && inDevHome()) {
+  const [Account] = useState(() => devAccountHere ?? DevAccount)
+  if (Account && inDevHome()) {
     setClerkActive(false)
     return (
       <Suspense fallback={null}>
-        <DevAccount context={AuthActionsContext}>{children}</DevAccount>
+        <Account context={AuthActionsContext}>{children}</Account>
       </Suspense>
     )
   }

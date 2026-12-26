@@ -1,5 +1,6 @@
-import { lazy, startTransition, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { lazy, memo, startTransition, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Router, useLocation, useSearch, type BaseLocationHook } from 'wouter'
+import { useAccount } from './account'
 import { useAccountState } from './account/accountState'
 import { COMMUNITY } from './community/communityPath'
 import { useAuthActions } from './core/auth/clerkAuth'
@@ -67,10 +68,11 @@ const pushNotice = (message: string, onUndo?: () => void, actionLabel?: string) 
 // A notice carries at most one action (map section 2): "Undo", "Start" or "See it".
 const pushActionNotice = (message: string, action?: { label: string; onPress: () => void }) => pushNotice(message, action?.onPress, action?.label)
 
-function SiteAppInner({ channelOverride, isOfflineOverride }: Omit<SiteAppProps, 'routerHook'>) {
+/** How far signing in has come is the business of the screen around it. */
+const SiteAppInner = memo(function SiteAppInner({ channelOverride, isOfflineOverride }: Omit<SiteAppProps, 'routerHook'>) {
   const [location, setLocation] = useLocation()
   const search = useSearch()
-  const { account } = useAccountState()
+  const account = useAccount()
   const signedIn = Boolean(account)
   const auth = useAuthActions()
   const { courses, allKnown, state: coursesState } = useCoursesForLesson()
@@ -226,7 +228,7 @@ function SiteAppInner({ channelOverride, isOfflineOverride }: Omit<SiteAppProps,
       <LogViewer channel={channel} />
     </AdminPage>
   )
-}
+})
 
 export function SiteApp({ routerHook, ...rest }: SiteAppProps) {
   const channel = rest.channelOverride ?? getChannel()

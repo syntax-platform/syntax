@@ -5,7 +5,7 @@ import '@fontsource-variable/plus-jakarta-sans'
 import './site/core/theme/tokens.css'
 import { SiteApp } from './site/SiteApp'
 import { SiteRootErrorBoundary } from './site/SiteRootErrorBoundary'
-import { SyntaxAuthProvider } from './site/core/auth/clerkAuth'
+import { accountFiles, SyntaxAuthProvider } from './site/core/auth/clerkAuth'
 import { logWarn } from './site/core/log'
 import { listenForReports } from './site/core/logReport'
 import { pageFiles } from './site/frame/routePreload'
@@ -30,7 +30,7 @@ function warmPrimaryFont(attempt = 0): void {
 warmPrimaryFont()
 
 // Retried once, then logged: an uncaught failure here left every animated element at its start.
-const loadMotionFeatures = () =>
+const motionFeatures = () =>
   import('./site/core/motionFeatures')
     .catch(() => import('./site/core/motionFeatures'))
     .then(
@@ -42,6 +42,16 @@ const loadMotionFeatures = () =>
         return new Promise<never>(() => {})
       },
     )
+
+/**
+ * LazyMotion draws again as soon as these are in, which is often while the first screen is still being drawn. As an
+ * ordinary change it would have React finish that screen in one go; as a transition it stays in short slices.
+ */
+function loadMotionFeatures(): ReturnType<typeof motionFeatures> {
+  const features = motionFeatures()
+  const then = features.then.bind(features) as (done: (value: unknown) => unknown) => Promise<unknown>
+  return Object.assign(features, { then: (done: (value: unknown) => void) => then(value => startTransition(() => void done(value))) })
+}
 
 function SyntaxRoot() {
   return (
@@ -73,6 +83,6 @@ listenForReports()
 // Holds the start-up screen a little longer on the very first open.
 maybePlayIntro()
 // The start-up screen is the wait for the page a visit starts on, however long that takes.
-const page = pageFiles(location.pathname)
-if (page) void page.then(start)
+const files = [pageFiles(location.pathname), accountFiles()].filter(file => file !== null)
+if (files.length) void Promise.all(files).then(start)
 else start()

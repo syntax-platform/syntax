@@ -65,8 +65,19 @@ async function devToken(): Promise<string | null> {
   return null
 }
 
+/** The device is the dev account's from here on, by the same path as a real sign-in. */
+function arrive(uid: string): void {
+  claimDevice(uid)
+  syncClerkUser({ ...DEV_ACCOUNT, uid })
+}
+
 export default function DevAccount({ context: AuthContext, children }: { context: Context<AuthActions>; children: ReactNode }) {
-  const [signedIn, setSignedIn] = useState(readSignedIn)
+  const [signedIn, setSignedIn] = useState(() => {
+    const here = readSignedIn()
+    // Known from the first drawing on, as a real account that is remembered is. Told later, the whole site is drawn again.
+    if (here) arrive(devUid())
+    return here
+  })
   const syncRef = useRef<AccountSync | null>(null)
 
   useLayoutEffect(() => {
@@ -74,14 +85,13 @@ export default function DevAccount({ context: AuthContext, children }: { context
       syncClerkUser(null)
       return
     }
-    // The same path as a real sign-in: the device is the dev account's, and its account is kept the same behind it.
+    // Its account is kept the same behind it.
     const uid = devUid()
-    claimDevice(uid)
+    arrive(uid)
     setSessionTokenGetter(devToken)
     const sync = startAccountSync(uid, () => NO_CLERK_COPY)
     syncRef.current = sync
     void sync.now()
-    syncClerkUser({ ...DEV_ACCOUNT, uid })
     return () => {
       sync.stop()
       syncRef.current = null
