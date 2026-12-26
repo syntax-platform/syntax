@@ -40,24 +40,42 @@ export function useRestingHeight(column: RefObject<HTMLElement | null>, resting:
 export const USED = '.sx-plot-maths, .sx-pad, .sx-tiles-tray, .sx-code-result, .sx-order > .sx-code-room'
 /** The title of an output and its first line stay in sight. */
 const OUTPUT_SEEN = 84
+const PHONE = '(max-width: 639px)'
 const LOW_PHONE = '(max-width: 639px) and (max-height: 600px)'
 export const coverable = (used: HTMLElement) => used.matches('.sx-plot-maths') && !matchMedia(LOW_PHONE).matches ? 0 : Math.max(0, used.offsetHeight - (used.matches('.sx-code-result') ? OUTPUT_SEEN : 0))
 
 /** Sliders whose picture stands over them. Once the page is over the picture shows the answer, and a reply may lie over them. */
 export const OVER_WITH = '.sx-plot-sliders'
 
-/** Scrolls the page until every answer is clear of the shelf. Returns a way to stop. */
+/** What an answer led to: the lamps it lit, and the place of what the program prints, which comes a moment after the reply. */
+const CAME = '.sx-circuit-lamp, .sx-gaps > .sx-code-room'
+/** What the learner has to change to get there. It stays in sight, whatever else would be shown. */
+const CHANGED = '.sx-circuit-switch, .sx-gaps .sx-space'
+
+/** Scrolls the page until every answer is clear of the shelf, and then what came of it, as far as there is room for both.
+ *  Returns a way to stop. */
 export function showAnswers(stage: HTMLElement | null, column: HTMLElement | null, ended: boolean): (() => void) | undefined {
-  const parts = [...column?.querySelectorAll('.sx-page-choices, .sx-part, .sx-see-controls, .sx-many[data-placed] > .sx-page-view') ?? []].filter(part => !ended || !part.matches(OVER_WITH))
-  if (!stage || !parts.length) return
+  if (!stage || !column) return
+  const parts = [...column.querySelectorAll('.sx-page-choices, .sx-part, .sx-see-controls, .sx-many[data-placed] > .sx-page-view')].filter(part => !ended || !part.matches(OVER_WITH))
+  const came = [...column.querySelectorAll<HTMLElement>(CAME)]
+  if (!parts.length && !came.length) return
+  const { top, bottom } = stage.getBoundingClientRect()
+  /** The key that draws from the bowl is not what was answered. On a phone the reply lies over all of it, or over none of it. */
+  const draws = column.querySelector('.sx-see-try')
+  const key = draws && matchMedia(PHONE).matches ? draws.getBoundingClientRect() : null
+  const cut = !!key && key.top < bottom && key.bottom > bottom
   const lowest = (part: Element) => {
+    if (key && part.matches('.sx-see-controls')) return stage.scrollTop + key.top >= bottom ? key.top : key.bottom + CLEAR
     const used = part.querySelector<HTMLElement>(USED)
     // Solve the clues takes its empty tray away, and what stands under it is used up as well.
     return used?.offsetHeight ? used.getBoundingClientRect().bottom - coverable(used) : (used?.previousElementSibling ?? part).getBoundingClientRect().bottom + CLEAR
   }
-  const hidden = Math.max(...parts.map(lowest)) - stage.getBoundingClientRect().bottom
+  const answers = Math.max(...parts.map(lowest)) - bottom
+  const more = Math.max(...came.map(one => one.matches('.sx-code-room') ? one.getBoundingClientRect().top + Math.min(one.offsetHeight, OUTPUT_SEEN) : one.getBoundingClientRect().bottom)) - bottom
+  const most = Math.min(...[...column.querySelectorAll(CHANGED)].map(one => one.getBoundingClientRect().top)) - top - CLOSE
+  const hidden = Math.max(answers, Math.min(more, most))
   // An answer that only stands a little close to the shelf is not worth a movement.
-  if (hidden <= CLOSE) return
+  if (hidden <= CLOSE && !cut) return
   const from = stage.scrollTop
   if (prefersReducedMotion()) {
     stage.scrollTop = from + hidden

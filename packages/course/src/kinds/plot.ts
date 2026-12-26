@@ -618,7 +618,7 @@ export const plotKind: KindDeclaration<PlotInput, Record<string, number>> = {
           const value = a[`${p.name}.${axis}`]!
           if (p.on && axis === 'y') return true
           const [least, most] = boundsOf(q, p, axis)
-          return value === p[axis] || (movesOf(p)[axis] && value >= least && value <= most)
+          return value === p[axis] || (movesOf(p)[axis] && value >= least - 1e-6 && value <= most + 1e-6)
         }))
     },
     canCheck: (q, a) => Object.entries(startValues(q)).some(([key, value]) => a[key] !== value),
