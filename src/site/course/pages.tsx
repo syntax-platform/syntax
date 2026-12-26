@@ -249,7 +249,7 @@ export const DRAWINGS: Record<string, Drawing> = {
   workspace: { draw: (page, context) => <PartTokens><WorkspacePage page={page} context={context} /></PartTokens>, wide: true, fills: true, foot: 'over', win: 'program' },
   'take-hold': { draw: (page, context) => <TakeHoldPage page={page} context={context} />, wide: true },
   keypad: { draw: (page, context) => <PartPage page={page} context={context} part={keypadPart} />, asks: true },
-  problem: { draw: (page, context) => <PartTokens className="sx-page-part"><ProblemPage key={page.id} input={page.input as ProblemInput} context={context} /></PartTokens>, wide: true, lab: 'planProblems' },
+  problem: { draw: (page, context) => <PartTokens className="sx-page-part"><ProblemPage key={page.id} id={page.id} input={page.input as ProblemInput} context={context} /></PartTokens>, wide: true, lab: 'planProblems' },
   'build-from-tiles': { draw: (page, context) => <PartPage page={page} context={context} part={buildFromTilesPart} />, asks: true },
 }
 

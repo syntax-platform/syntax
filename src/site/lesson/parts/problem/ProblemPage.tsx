@@ -1,6 +1,6 @@
 // A problem, its graph and one Plan box. Who fills the box in is all that changes from a worked problem to a guided one and
 // to one that is tried alone. What is right, what is said and every number are the course package's (kinds/problem.ts).
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Check, ChevronDown, ChevronUp } from 'lucide-react'
 import { askedIn, briefWorkingOf, foundIn, graphOf, inksOf, nameLatex, problemKind, reasonsOf, restLatex, resultsOf, usesOf, workedOf, workingOf, wrongBoxes, type Own, type ProblemAnswer, type ProblemInput } from '@syntax-platform/course/parts'
 import { keypadEntry, type KeypadState } from '../keypad'
@@ -19,6 +19,8 @@ import type { PointPick } from '../plot/Picks'
 import { settle, stoodOf, usePull, type Stood } from './keys'
 import { inked, inkedAll, Working } from './Working'
 import { PhoneStep, Uses } from './PhoneStep'
+import { FullProblem } from './full/FullProblem'
+import { FullShown, useFull } from './full/useFull'
 import '../choose-many/choose-many.css'
 import './problem.css'
 
@@ -80,8 +82,9 @@ const Kept = ({ ghosts, children }: { ghosts: ReactNode[]; children: ReactNode }
   </div>
 )
 
-export function ProblemPage({ input, context }: { input: ProblemInput; context: PageContext }) {
+export function ProblemPage({ id: page, input, context }: { id: string; input: ProblemInput; context: PageContext }) {
   const id = useId()
+  const full = useFull({ kind: 'problem', input })
   const worked = workedOf(input)
   const phone = usePhone()
   const own = useMemo(() => {
@@ -91,6 +94,7 @@ export function ProblemPage({ input, context }: { input: ProblemInput; context: 
     const found = worked.solved.flatMap(({ found }) => (found.is === 'point' ? [found.name] : []))
     return inkedAll(Object.fromEntries(Object.entries(inks).filter(([name]) => !(name in points) && !found.includes(name))), name => name in lines)
   }, [input, worked, phone])
+  if (full) return <Asked id={id} input={input} own={own} context={context} paper={page} />
   return (
     <div className="sx-problem-page" data-testid="page-problem" data-stage={input.stage}>
       {input.stage === 'worked'
@@ -222,7 +226,7 @@ function Told({ id, input, own, context }: { id: string; input: ProblemInput; ow
 
 // ---- The learner solves it -------------------------------------------------------------------
 
-function Asked({ id, input, own, context }: { id: string; input: ProblemInput; own: Own; context: PageContext }) {
+function Asked({ id, input, own, context, paper }: { id: string; input: ProblemInput; own: Own; context: PageContext; /** Done on this paper, beside the question. */ paper?: string }) {
   const worked = workedOf(input)
   const a = useMemo(() => (context.answer.value ?? problemKind.question!.begin(input)) as ProblemAnswer, [context.answer.value, input])
   const step = a.todo[0]!
@@ -297,6 +301,13 @@ function Asked({ id, input, own, context }: { id: string; input: ProblemInput; o
   const graph = useMemo(() => graphOf(input, worked, { done: seen, open: alone ? null : step, named: shown }) as Graph, [input, worked, alone, seen, step, shown])
   const shape = proves && Object.keys(input.points).length > 2 && !Object.keys(input.lines ?? {}).length
   const drawn = useMemo(() => (shape ? shapeOf(graph) : graph), [shape, graph])
+  if (paper) return (
+    <FullProblem page={paper} context={context}>
+      <Above value={{ words: '', picture: null }}><Question id={id} text={unbroken(input.prompt)} /></Above>
+      <div className="sx-full-graph"><GraphPicture plot={graph} said={null} look={look} /></div>
+      <Box key={step} full {...{ input, own, context, a, step, over, ended, seen, alone, phone, low, open, typing }} onOpen={() => false} onType={() => {}} onAway={() => {}} />
+    </FullProblem>
+  )
   return (
     <Frame id={id} input={input} graph={drawn} taps={taps(drawn)} look={look} unasked={!open && (proves ? !over && !again : !keyed && !begun)} prompt={shape ? withoutPlaces(input.prompt, input) : undefined}>
       <div ref={part} data-refits={!phone ? undefined : over ? 'over' : hint ? 'hint' : proves && again ? 'over' : context.hint ? 'held' : 'before'}>
@@ -309,13 +320,16 @@ function Asked({ id, input, own, context }: { id: string; input: ProblemInput; o
 
 interface BoxProps {
   input: ProblemInput; own: Own; context: PageContext; a: ProblemAnswer; step: number
+  /** It has the whole screen: the plan stands beside the picture, and a computer's own keyboard is all it needs. */
+  full?: boolean
   over: boolean; ended: boolean; seen: number[]; alone: boolean; phone: boolean; low: boolean; open: boolean; typing: boolean
   /** Opens the plan or closes it. Whether it is open now. */
   onOpen(): boolean; onType(): void; onAway(): void
 }
 
-function Box({ input, own, context, a, step, over, ended, seen, alone, phone, low, open, typing, onOpen, onType, onAway }: BoxProps) {
+function Box({ full, input, own, context, a, step, over, ended, seen, alone, phone, low, open, typing, onOpen, onType, onAway }: BoxProps) {
   const { solved, known, given, boxes: all } = workedOf(input)
+  const { plan } = useContext(FullShown)
   const now = solved[step]!, boxes = all[step]!, two = boxes.length === 2
   /** A long plan, or a low window, leaves the keys less height. */
   const shallow = useMedia('(max-height: 799px)')
@@ -457,6 +471,17 @@ function Box({ input, own, context, a, step, over, ended, seen, alone, phone, lo
       </>
     )
   }
+  if (full) return (
+    <>
+      {plan ? <aside className="sx-full-plan" aria-label="Plan" data-testid="full-plan"><h3>Plan</h3>{rows(step, null, true)}</aside> : null}
+      {found.is === 'picks' ? keys : null}
+      <div className="sx-full-answer">
+        {named ? <span className="sx-plan-does"><Rich text={unbroken(asked(step))} /></span> : null}
+        {answer}
+      </div>
+      {hand.status}
+    </>
+  )
   if (!alone) return (
     <>
       <div className="sx-plan">

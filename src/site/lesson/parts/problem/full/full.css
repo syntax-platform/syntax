@@ -1,0 +1,96 @@
+/* A whole question done by hand. The windows, the gap and the bar are the workspace's (code/workspace/workspace.css). */
+/* The question, its picture and the answer stand in one column with one middle. */
+.sx-full-question { display: grid; grid-template: 'ask' auto 'picture' minmax(150px, 1fr) 'plan' auto 'picks' auto 'answer' auto / minmax(0, 1fr); row-gap: 16px; padding: 26px 28px calc(var(--bar) + 18px); overflow: hidden auto; }
+.sx-full-question > .sx-question, .sx-full-question h2 { grid-area: ask; margin: 0 auto; max-width: 860px; text-align: center; font-size: 25px; line-height: 1.36; font-weight: 600; letter-spacing: -.012em; text-wrap: balance; }
+.sx-full-graph { grid-area: picture; min-height: 0; }
+.sx-full-graph > * { height: 100%; }
+.sx-full-question > .sx-plan-picks { grid-area: picks; margin: 0; }
+.sx-full-answer { grid-area: answer; display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; }
+.sx-full-answer > .sx-plan-answer { justify-content: center; gap: 6px 10px; font-size: 23px; }
+.sx-full-answer > .sx-plan-answer > small { text-align: center; }
+.sx-full-answer .sx-plan-slot .sx-keypad-slot { height: 54px; min-width: 116px; }
+/* Without paper the question has the whole screen, and the plan has a side of it. */
+.sx-full:not([data-paper]) { grid-template-columns: minmax(0, 1fr); }
+.sx-full:not([data-paper]) > .sx-foot-bar-slot { right: 14px; }
+.sx-full[data-plan]:not([data-paper]) > .sx-full-question { grid-template: 'ask plan' auto 'picture plan' minmax(150px, 1fr) 'picks plan' auto 'answer plan' auto / minmax(0, 1fr) 376px; column-gap: 28px; padding-block: 0; padding-right: 0; }
+.sx-full[data-plan]:not([data-paper]) > .sx-full-question > :first-child { padding-top: 26px; }
+.sx-full[data-plan]:not([data-paper]) .sx-full-answer { padding-bottom: calc(var(--bar) + 18px); }
+.sx-full[data-plan]:not([data-paper]) .sx-full-plan { padding: 26px 26px calc(var(--bar) + 18px); border-left: 2px solid var(--sx-tint-3); overflow: hidden auto; }
+
+/* ---- The plan: its steps down one line. ---- */
+.sx-full-plan { grid-area: plan; min-width: 0; min-height: 0; box-sizing: border-box; }
+.sx-full-plan h3 { margin: 0 0 14px; font-size: 20px; line-height: 34px; font-weight: 700; letter-spacing: -.01em; }
+.sx-full-plan .sx-plan-rows { padding: 0; }
+.sx-full-plan .sx-plan-row { position: relative; min-height: 0; padding: 0 0 20px; font-size: 18px; line-height: 26px; }
+.sx-full-plan .sx-plan-row:last-child { padding-bottom: 0; }
+.sx-full-plan .sx-plan-row:not(:last-child)::after { content: ''; position: absolute; left: 14px; top: 34px; bottom: 4px; width: 2px; border-radius: 2px; background: var(--sx-tint-3); }
+.sx-full-plan .sx-plan-line { flex: 1 1 100%; align-items: flex-start; gap: 14px; }
+.sx-full-plan .sx-plan-row[data-look] .sx-plan-does { padding-top: 2px; color: var(--sx-ink); font-weight: 500; text-wrap: pretty; }
+.sx-full-plan .sx-plan-does .katex { white-space: nowrap; }
+.sx-full-plan .sx-plan-n { width: 30px; height: 30px; border-radius: 50%; }
+.sx-full-plan .sx-plan-n[data-look='todo'] { border-color: transparent; background: var(--sx-tint-2); color: var(--sx-ink); }
+.sx-full-plan .sx-plan-right, .sx-full-plan .sx-plan-under { flex: 1 1 100%; margin: 0; padding: 4px 0 0 44px; box-sizing: border-box; font-size: 18px; }
+/* Beside paper there is less room, and the steps stand close under the picture. */
+.sx-full[data-paper] .sx-full-plan h3 { display: none; }
+.sx-full[data-paper] .sx-full-plan { justify-self: center; max-width: 100%; overflow: hidden auto; }
+.sx-full[data-paper] .sx-full-plan .sx-plan-row { padding-bottom: 8px; font-size: 17px; line-height: 24px; }
+.sx-full[data-paper] .sx-full-plan .sx-plan-row::after { display: none; }
+.sx-full[data-paper] .sx-full-plan .sx-plan-line { flex: 1 1 0; gap: 12px; }
+.sx-full[data-paper] .sx-full-plan .sx-plan-n { width: 26px; height: 26px; font-size: 14px; }
+.sx-full[data-paper] .sx-full-plan .sx-plan-right { flex: none; margin-left: auto; padding: 0; }
+/* A low window gives its height to the picture. */
+@media (max-height: 799px) {
+  .sx-full[data-paper] > .sx-full-question { row-gap: 10px; padding-top: 18px; padding-bottom: calc(var(--bar) + 10px); }
+  .sx-full[data-paper] .sx-full-question h2, .sx-full[data-paper] .sx-full-question > .sx-question { font-size: 21px; }
+  .sx-full[data-paper] .sx-full-plan .sx-plan-row { padding-bottom: 3px; font-size: 15px; line-height: 22px; }
+  .sx-full[data-paper] .sx-full-plan .sx-plan-row[data-look] .sx-plan-does { padding-top: 0; }
+  .sx-full[data-paper] .sx-full-plan .sx-plan-line { align-items: center; gap: 9px; }
+  .sx-full[data-paper] .sx-full-plan .sx-plan-n { width: 21px; height: 21px; font-size: 12px; }
+  .sx-full[data-paper] .sx-full-plan .sx-plan-n svg { width: 13px; height: 13px; }
+  .sx-full[data-paper] .sx-full-plan .sx-plan-right { font-size: 15px; }
+  .sx-full[data-paper] .sx-full-answer { gap: 2px; }
+  .sx-full[data-paper] .sx-full-answer .sx-plan-slot .sx-keypad-slot { height: 46px; }
+}
+
+/* ---- The paper ---- */
+.sx-full-paper { display: flex; }
+.sx-paper { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.sx-paper-tools { position: relative; z-index: 4; flex: none; display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 6px 10px; box-sizing: border-box; border-bottom: 2px solid var(--hair); }
+.sx-paper-set { display: flex; align-items: center; gap: 2px; }
+.sx-paper-set + .sx-paper-set:not(.sx-paper-end) { padding-left: 12px; border-left: 2px solid var(--hair); }
+.sx-paper-end { margin-left: auto; }
+.sx-paper-tool, .sx-paper-ink { display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 0; border-radius: 13px; background: none; color: var(--ink-2); cursor: pointer; }
+.sx-paper-tool svg { width: 21px; height: 21px; }
+.sx-paper-tool[data-tool='line'] svg { transform: rotate(-45deg); }
+.sx-paper-tool[aria-checked='true'] { background: var(--sx-ink); color: var(--sx-bg); }
+.sx-paper-tool:disabled { opacity: .35; cursor: default; }
+.sx-paper-ink { width: 36px; }
+.sx-paper-ink i { width: 20px; height: 20px; border-radius: 50%; background: var(--of); transition: box-shadow 120ms ease; }
+.sx-paper-ink[aria-checked='true'] i { box-shadow: 0 0 0 3px var(--sx-bg), 0 0 0 5.500px var(--of); }
+.sx-paper-ink[data-of='black'] { --of: var(--sx-ink); }
+.sx-paper-ink[data-of='blue'] { --of: #4465e9; }
+.sx-paper-ink[data-of='red'] { --of: #e03131; }
+.sx-paper-ink[data-of='green'] { --of: #099268; }
+@media (hover: hover) { .sx-paper-tool:not(:disabled, [aria-checked='true']):hover, .sx-paper-ink:hover { background: var(--step-2); } }
+:is(.sx-paper-tool, .sx-paper-ink):focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.sx-paper-more { position: relative; display: flex; }
+.sx-paper-sheet { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.sx-paper-sheet .tl-container { background: none; }
+/* Only what is being moved shows that it is chosen. */
+.sx-paper:not([data-pen='select']) :is(.tl-shape-indicator, .tl-selection__fg, .tl-selection__bg, .tl-handle) { display: none; }
+.sx-paper-ground { position: absolute; inset: 0; background-color: var(--sx-bg); --rule: color-mix(in srgb, var(--sx-accent) 13%, var(--sx-bg)); }
+.sx-paper[data-ruling='grid'] .sx-paper-ground { background-image: linear-gradient(var(--rule) 1px, transparent 1px), linear-gradient(90deg, var(--rule) 1px, transparent 1px); }
+.sx-paper[data-ruling='lines'] .sx-paper-ground { background-image: linear-gradient(var(--rule) 1px, transparent 1px); }
+
+/* ---- The reference window: WinBox moves and sizes it, and the look is ours. ---- */
+.winbox.sx-reference { border: 2px solid var(--sx-tint-3); border-radius: 22px; background: var(--sx-bg); box-shadow: var(--sx-shadow-float); color: var(--sx-ink); overflow: hidden; font-family: var(--sx-font-sans); }
+.sx-reference .wb-header { background: var(--sx-tint-1); color: var(--sx-ink); border-bottom: 2px solid var(--sx-tint-3); box-sizing: border-box; }
+.sx-reference .wb-title { padding-left: 8px; font: 650 16px/44px var(--sx-font-sans); }
+.sx-reference .wb-drag { cursor: grab; touch-action: none; }
+.sx-reference .wb-drag:active { cursor: grabbing; }
+.sx-reference .wb-control { display: none; }
+.sx-reference .wb-body { top: 48px; margin: 0; background: var(--sx-bg); overscroll-behavior: contain; }
+.sx-reference-shut { position: absolute; z-index: 2; top: 3px; right: 6px; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 13px; background: none; color: var(--sx-ink-muted); cursor: pointer; }
+.sx-reference-shut:focus-visible { outline: 2px solid var(--sx-accent); outline-offset: -2px; }
+@media (hover: hover) { .sx-reference-shut:hover { background: var(--sx-tint-2); } }
+.sx-reference .sx-formulas { padding: 16px 20px 24px; }

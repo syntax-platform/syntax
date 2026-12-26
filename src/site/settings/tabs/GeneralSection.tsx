@@ -7,6 +7,7 @@ import { Button, Switch } from '../../ui/action'
 import { ConfirmDialog } from '../../ui/dialog'
 import { Row, RowList } from '../../ui/page'
 import { Card as Section } from './Card'
+import { LessonsSection } from './LessonsSection'
 import { isAtDefaultSettings } from '../settingsModel'
 import { SemaSettingsSection } from '../../semaSwitch'
 import type { SettingsPageProps } from './SettingsPage'
@@ -102,6 +103,8 @@ export function GeneralSection({
           )}
         </RowList>
       </Section>
+
+      <LessonsSection prefs={prefs} onChange={(patch, what) => saved(onPatchPrefs(patch), what)} />
 
       <SemaSettingsSection prefs={prefs} onChange={(patch, what) => saved(onPatchPrefs(patch), what)} />
 

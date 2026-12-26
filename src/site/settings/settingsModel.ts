@@ -14,7 +14,14 @@ export interface SitePrefs {
   semaExpression: SemaExpressionName
   /** Followed where the page and the screen have room for it. */
   questionSide: QuestionSide
+  /** A Draw button in the lessons that can be worked on paper. Kept on this device. */
+  drawMode: boolean
+  /** The plan beside the questions worked out alone. Kept on this device. */
+  showPlan: boolean
 }
+
+/** What a whole question worked out by hand has beside it. */
+export type FullPrefs = Pick<SitePrefs, 'drawMode' | 'showPlan'>
 
 export const PREFS_STORAGE_KEY = 'syntax.site.prefs.v1'
 export const SOUND_STORAGE_KEY = 'syntax.site.sound.v1'
@@ -37,6 +44,8 @@ export const DEFAULT_SITE_PREFS: SitePrefs = {
   semaTail: DEFAULT_SEMA_TAIL,
   semaExpression: DEFAULT_SEMA_EXPRESSION,
   questionSide: DEFAULT_QUESTION_SIDE,
+  drawMode: false,
+  showPlan: false,
 }
 
 /** A Sema look saved as a name. Which names Sema knows is checked where Sema is drawn (semaDrawn.tsx). */
@@ -76,6 +85,8 @@ function normalizePrefs(raw: unknown): SitePrefs {
     semaTail,
     semaExpression,
     questionSide,
+    drawMode: rec.drawMode === true,
+    showPlan: rec.showPlan === true,
   }
 }
 
@@ -128,7 +139,9 @@ export function isAtDefaultSettings(input: {
     input.prefs.semaShape === DEFAULT_SEMA_SHAPE &&
     input.prefs.semaTail === DEFAULT_SEMA_TAIL &&
     input.prefs.semaExpression === DEFAULT_SEMA_EXPRESSION &&
-    input.prefs.questionSide === DEFAULT_QUESTION_SIDE
+    input.prefs.questionSide === DEFAULT_QUESTION_SIDE &&
+    !input.prefs.drawMode &&
+    !input.prefs.showPlan
   )
 }
 

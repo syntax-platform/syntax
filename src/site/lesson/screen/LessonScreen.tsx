@@ -1,7 +1,7 @@
 // A lesson: the bar, the frame with the page in it, and the shelf at its foot with one button. What the
 // learner has done lives in LessonEngine. This file only shows what it reads and sends what is pressed.
 import { useEscape, usePageEscape } from '../../core/escape'
-import { memo, startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { lazy, memo, startTransition, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { Play, Square } from 'lucide-react'
 import { DESIGNED_GRAPHS, LessonEngine, motionPage, sheetOf, type DesignedGraph, type LessonAction, type LessonReading, type PageDoc } from '@syntax-platform/course'
 import { logInfo, logWarn } from '../../core/log'
@@ -18,14 +18,15 @@ import { LessonEnd } from './LessonEnd'
 import { FootBar } from './FootBar'
 import { ownsEnter, spaceGoesOn } from './ownEnter'
 import { LessonMenu } from './LessonMenu'
-import { FormulaSheet } from './formulas/FormulaSheet'
+import { FormulaCards, FormulaSheet } from './formulas/FormulaSheet'
 import { useMedia } from '../../ui/useMedia'
 import { longestReplies, Note, noteFor, type NoteWords } from './Note'
 import { LessonStage } from './LessonStage'
 import type { Sides } from './fit'
-import type { QuestionSide } from '../../settings/settingsModel'
+import type { FullPrefs, QuestionSide } from '../../settings/settingsModel'
 import { whenIdle } from '../../core/whenIdle'
 import { fetchCode } from '../parts/code/ahead'
+import { FullShown, useCanDraw, useFull } from '../parts/problem/full/useFull'
 import { readyPlanet } from '../parts/rover/DriveRover'
 import type { PageContext, PageMarks, PageSide, PageTurn, PageWork } from '../../course/pageTypes'
 import { useLookBack } from '../parts/passage/LookBack'
@@ -36,6 +37,8 @@ import { playLessonSound } from './sound'
 import { fetchWin, playWin, winMakesSounds, type Playing } from '../wins'
 import './lesson.css'
 
+const Reference = lazy(() => import('../parts/problem/full/Reference'))
+
 export interface LessonScreenProps {
   course: SiteCourse
   lessonId: string
@@ -44,6 +47,8 @@ export interface LessonScreenProps {
   onSoundChange?: (next: boolean) => void
   questionSide?: QuestionSide
   onQuestionSideChange?: (next: QuestionSide) => void
+  fullPrefs?: FullPrefs
+  onFullPrefsChange?: (patch: Partial<FullPrefs>) => void
   onNavigate: (path: string) => void
   onClose: () => void
   /** Where Close leads in a new tab. */
@@ -60,6 +65,7 @@ const OVER = '[role="menu"], [role="dialog"]'
 const WRITES = 'input, textarea, [contenteditable="true"], .cm-editor'
 const APPLE = typeof navigator !== 'undefined' && /Mac|iP(?:hone|ad|od)/.test(navigator.platform)
 const keysFor = (keys: 'Enter' | 'Shift Enter', what: string) => (APPLE ? `${what} (${keys === 'Enter' ? '\u2318' : '\u21e7\u2318'} Return)` : `${what} (Ctrl ${keys})`)
+const NO_FULL_PREFS: FullPrefs = { drawMode: false, showPlan: false }
 const VERDICTS: Record<string, string> = { right: 'right', hint: 'wrong', reveal: 'shown' }
 
 type Host = Pick<PageContext, 'cue' | 'beforeCheck' | 'onTurn' | 'onOwn' | 'onSide' | 'onFoot' | 'onMarks'> & { work: PageWork | null }
@@ -95,7 +101,7 @@ const LessonPage = memo(function LessonPage({ at, live, link, begun, host, send,
 })
 
 export function LessonScreen({
-  course, lessonId, lessonName, soundOn = true, onSoundChange, questionSide = 'top', onQuestionSideChange, onNavigate, onClose, onNotice, closePath,
+  course, lessonId, lessonName, soundOn = true, onSoundChange, questionSide = 'top', onQuestionSideChange, fullPrefs = NO_FULL_PREFS, onFullPrefsChange, onNavigate, onClose, onNotice, closePath,
 }: LessonScreenProps) {
   const [showMedal, setShowMedal] = useState(false)
   const sheet = useMemo(() => (canDrawPage('problem') ? sheetOf(course.lessons, lessonId) : null), [course.lessons, lessonId])
@@ -141,7 +147,12 @@ export function LessonScreen({
   const empty = phase === 'empty'
   /** Code is run by the lesson's own button, and running it is how it is checked. */
   const runs = useCodeButton(page)
-  const floats = footLiesOver(page?.kind)
+  const full = useFull(page)
+  const floats = full || footLiesOver(page?.kind)
+  /** The paper stays open from question to question until it is closed. */
+  const [drawing, setDrawing] = useState(false)
+  const canDraw = useCanDraw()
+  const beside = useMemo(() => ({ paper: fullPrefs.drawMode && drawing ? `${course.id}/${lessonId}` : null, plan: fullPrefs.showPlan }), [fullPrefs.drawMode, fullPrefs.showPlan, drawing, course.id, lessonId])
   const pageKey = keyOf(reading)
   const win = winOf(page?.kind)
   const hintOpen = hintAt !== null
@@ -519,16 +530,18 @@ export function LessonScreen({
         onClose={onClose}
         hint={canHint ? { open: hintOpen, onToggle: () => openHint(hintOpen ? null : lastHint) } : null}
         formulas={sheet && !narrow ? { open: formulas, onOpen: openFormulas } : null}
-        menu={<LessonMenu formulas={menuFormulas} soundOn={soundOn} onSoundChange={onSoundChange} questionSide={questionSide} askSides={ofMenu.askSides} onQuestionSideChange={onQuestionSideChange} fresh={fresh} onStartOver={ofMenu.startOver} />}
+        draw={full && fullPrefs.drawMode ? { open: drawing, onToggle: () => setDrawing(!drawing) } : null}
+        menu={<LessonMenu full={canDraw && onFullPrefsChange ? { prefs: fullPrefs, onChange: onFullPrefsChange } : null} formulas={menuFormulas} soundOn={soundOn} onSoundChange={onSoundChange} questionSide={questionSide} askSides={ofMenu.askSides} onQuestionSideChange={onQuestionSideChange} fresh={fresh} onStartOver={ofMenu.startOver} />}
       />
-      {sheet ? <FormulaSheet sheet={sheet} open={formulas} onClose={closeFormulas} /> : null}
+      {sheet && full ? formulas ? <Suspense fallback={null}><Reference title="Formulas" onClose={closeFormulas}><FormulaCards sheet={sheet} /></Reference></Suspense> : null
+        : sheet ? <FormulaSheet sheet={sheet} open={formulas} onClose={closeFormulas} /> : null}
       <SiteToaster lesson />
       <div ref={frame} className={ended ? 'sx-lesson-frame sx-course-colors' : 'sx-lesson-frame'} style={ended ? colors : undefined}
         data-holds={floats ? 'windows' : page?.kind === 'passage' ? 'passage' : undefined} data-book={lookBack.here.beside ? '' : undefined}>
         {(ended || ready?.reading.phase === 'done') && <div className="sx-lesson-ground" hidden={!ended} />}
         {lookBack.here.beside}
         <div className="sx-lesson-stages">
-          {stages.map(({ key: page, ...stage }) => <LessonStage key={page} {...stage} />)}
+          <FullShown value={beside}>{stages.map(({ key: page, ...stage }) => <LessonStage key={page} {...stage} />)}</FullShown>
         </div>
         {floats ? places[pageKey] && createPortal(
           <FootBar words={words} saying={saying} link={link} marks={tests[pageKey]?.marks ?? null} running={!!tests[pageKey]?.running}>{keys}</FootBar>, places[pageKey]) : (

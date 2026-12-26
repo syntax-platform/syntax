@@ -92,6 +92,12 @@ export const LABS = {
     description: "Do a teacher's own question by hand, with paper beside it to type and draw on. It opens from the menu, and is kept on this device only.",
     rollout: 'opt-in',
   },
+  fullLessons: {
+    id: 'fullLessons',
+    title: 'Full Lessons',
+    description: 'A whole question to work out by hand, with Draw Mode for paper beside it. It needs a computer, and Problems With a Plan turned on.',
+    rollout: 'opt-in',
+  },
 } as const satisfies Record<string, Lab & { readonly id: string }>
 
 type Value = boolean | string
@@ -112,6 +118,8 @@ export const SETTINGS = {
   theme: { title: 'Theme', options: ['system', 'light', 'dark'], start: 'system' },
   sounds: { title: 'Sounds', start: true },
   questionSide: { title: 'Question Side', options: ['left', 'top', 'right'], start: 'left' },
+  drawMode: { title: 'Draw Mode', start: false },
+  showPlan: { title: 'Show Plan', start: false },
   logoClickTarget: { title: 'Logo Opens', options: ['home', 'library'], start: 'home' },
   introOnOpen: { title: 'Intro When Syntax Opens', start: false },
 } as const satisfies Record<'theme' | 'sounds' | 'introOnOpen' | Exclude<keyof SitePrefs, SemaPref>, Setting>

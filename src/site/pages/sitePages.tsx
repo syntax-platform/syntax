@@ -150,6 +150,11 @@ function Course({ route, course, inLibrary, coursesComing, settings, onNavigate,
         logInfo('settings', 'settings.sound_changed', `Sounds turned ${next ? 'on' : 'off'}.`, { soundOn: next, source: 'lesson' })
         onNotice(next ? 'Sounds are on' : 'Sounds are off', () => updateSound(soundOn))
       }}
+      fullPrefs={prefs}
+      onFullPrefsChange={patch => {
+        patchPrefs(patch)
+        logInfo('settings', 'settings.full_lesson_changed', 'What a whole question has beside it was changed.', { ...patch, source: 'lesson' })
+      }}
       questionSide={prefs.questionSide}
       onQuestionSideChange={next => {
         patchPrefs({ questionSide: next })

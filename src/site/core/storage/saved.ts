@@ -63,6 +63,8 @@ export const SAVED: readonly Saved[] = [
   // A database, not a key of localStorage: the questions of assignments and the work on them (assignments/store.ts).
   // Each says whose it is, so Delete Everything takes away that person's (forgetAssignments).
   { key: 'syntax.assignments.v1', group: 'learning' },
+  // Databases, not keys of localStorage: the papers drawn on in lessons (papers.ts, forgetPapers).
+  { key: 'syntax.paper.v1:', group: 'learning', family: true },
   // How much of the window the question has beside the paper, and the tools last used on it (assignments/tools.ts).
   { key: 'syntax.assignments.tools.v1', group: 'settings' },
 
