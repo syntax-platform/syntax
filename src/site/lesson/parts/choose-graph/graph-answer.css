@@ -1,0 +1,21 @@
+/* Two or four graphs to choose from. They are the picture of the page, so together they take its room (--high, fit.ts). */
+.sx-lesson-view.sx-graph-answers { --lesson-view-most: 640px; container-type: size; min-height: 236px; }
+.sx-graph-answers > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: var(--near); height: 100%; }
+/* Two stand over each other where the room is taller than it is wide. */
+@container (max-aspect-ratio: 1) { .sx-graph-answers > [data-of='2'] { grid-template-columns: minmax(0, 1fr); } }
+
+/* The piece is a frame of its colour round the paper, so the graph looks the same whatever is said of it. */
+.sx-solid.sx-graph-answer { --low: 5px; --press: 3px; --frame: 4px; padding: var(--frame) var(--frame) calc(var(--low) + var(--frame)); place-items: stretch; min-width: 0; min-height: 0; }
+.sx-graph-paper { min-width: 0; min-height: 0; padding: 2px; border-radius: calc(var(--bend) - var(--frame)); background: var(--sx-bg); overflow: hidden; pointer-events: none; }
+.sx-graph-paper .sx-plot { --draw-number: 13px; height: 100%; }
+.sx-graph-paper .sx-plot-sheet { min-height: 0; }
+.sx-graph-paper .sx-plot-numbers text { stroke-width: 4px; }
+.sx-graph-paper .sx-plot-miss { stroke-width: 4; }
+.sx-graph-paper .sx-plot-landed circle { r: 7px; }
+@media (min-width: 640px) { .sx-graph-paper .sx-plot { --draw-number: 15px; } }
+/* What is left over steps back, and can still be read. */
+.sx-graph-answer:is([data-look='tried'], [data-look='quiet']) { --face: var(--sx-tint-1); --edge-side: transparent; --rim: transparent; }
+.sx-graph-answer:is([data-look='tried'], [data-look='quiet']) .sx-graph-paper { background: transparent; opacity: .5; }
+
+/* The sign stands in the corner, on the colour of its piece. */
+.sx-solid.sx-solid.sx-graph-answer > .sx-key-mark { top: 0; right: 0; width: 30px; height: 30px; padding: 5px; box-sizing: border-box; border-radius: 0 var(--bend) 0 var(--bend); background: var(--face); color: var(--ink); }

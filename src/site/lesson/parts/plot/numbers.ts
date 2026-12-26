@@ -1,6 +1,6 @@
 // Where the numbers of the axes stand: always at their own tick, in their row or on the axis's other side where a line or
-// a point is in the way. With no clear side a number stays in its row, over the line.
-import { clamp, countSize, format, rulesOf, type View } from './view'
+// a point is in the way. With no clear side a number stays in its row, over the line, and on a low paper it is left out.
+import { clamp, countSize, format, isLow, rulesOf, type View } from './view'
 
 export interface AxisNumber { key: string; text: string; x: number; y: number; anchor: 'start' | 'middle' | 'end' }
 type Track = readonly (readonly [x: number, y: number])[]
@@ -35,14 +35,15 @@ export function numbersOf(view: View, tracks: readonly Track[] = [], points: rea
   const crossed = (box: Box) => tracks.some(track => track.some((place, i) => i > 0 && passes(track[i - 1]!, place, box)))
   const covered = (box: Box) => points.some(({ x, y, r }) => x > box.x1 - r && x < box.x2 + r && y > box.y1 - r && y < box.y2 + r)
   const taken: Box[] = []
-  const stand = (home: AxisNumber, other: Partial<AxisNumber> | null, still: Box[] = []): AxisNumber => {
+  const stand = (home: AxisNumber, other: Partial<AxisNumber> | null, still: Box[] = []): AxisNumber[] => {
     const clear = [home, ...(other ? [{ ...home, ...other }] : [])].filter(one => {
       const box = boxOf(one, size)
       return !crossed(box) && (one === home || (box.x1 > left - 40 && box.x2 < right + 6 && box.y1 > top - 4 && box.y2 < bottom + size + 12 && ![...taken, ...still].some(other => hits(box, other))))
     })
-    const place = clear.find(one => !covered(boxOf(one, size))) ?? clear[0] ?? home
+    const place = clear.find(one => !covered(boxOf(one, size))) ?? clear[0] ?? (isLow(view) ? undefined : home)
+    if (!place) return []
     taken.push(boxOf(place, size))
-    return place
+    return [place]
   }
   const ups = up.numbered.map(y => ({ key: `y${y}`, text: format(y), x: axisX - beside, y: sy(y) + size * 0.35, anchor: 'end' as const }))
   /** Numbers of the two axes that would stand side by side read as one, so the one along the bottom gives way. */
@@ -52,8 +53,8 @@ export function numbersOf(view: View, tracks: readonly Track[] = [], points: rea
   /** In a figure the paper ends where it likes, and a number there would stand against the arrow. */
   const roomy = (one: AxisNumber) => !view.figure || (one.key[0] === 'x' ? one.x < right - 16 : one.y > top + 14)
   return [
-    ...ups.filter(roomy).map(one => stand(one, axisX > left ? { x: axisX + beside, anchor: 'start' } : null, acrosses.map(other => boxOf(other, size)))),
-    ...acrosses.filter(roomy).map(one => stand(one, axisY < bottom ? { y: axisY - 13 } : null)),
+    ...ups.filter(roomy).flatMap(one => stand(one, axisX > left ? { x: axisX + beside, anchor: 'start' } : null, acrosses.map(other => boxOf(other, size)))),
+    ...acrosses.filter(roomy).flatMap(one => stand(one, axisY < bottom ? { y: axisY - 13 } : null)),
     ...zero,
   ]
 }

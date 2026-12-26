@@ -1,7 +1,7 @@
 import { useLab } from '../core/labs'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { type PageDoc, type PageContent, type TextInput, type ChooseOneInput, type ChoosePointsInput, type MoveShapeInput, type DriveRoverInput, type LogicGatesInput, type ReadCodeInput, type PassageInput,
-  type LessonAction, type LessonReading, type Said, type SaidOne, type PartName, knownTo, litPicture, pictureReply } from '@syntax-platform/course'
+  type LessonAction, type LessonReading, type Said, type SaidOne, type PartName, graphsOf, knownTo, litPicture, partingFrom, partingInWords, pictureReply } from '@syntax-platform/course'
 import type { WinName } from '../lesson/wins/win'
 import { Above, Facts, Question, type AboveParts } from '../lesson/parts/core/Question'
 import { Rich } from '../lesson/parts/core/Rich'
@@ -25,6 +25,7 @@ import { ChooseManyPage } from '../lesson/parts/choose-many/ChooseMany'
 import { FillGapsPage } from '../lesson/parts/fill-gaps/FillGaps'
 import { MatchPairsPage } from '../lesson/parts/match-pairs/MatchPairs'
 import { PutInOrderPage } from '../lesson/parts/put-in-order/PutInOrder'
+import { GraphAnswer } from '../lesson/parts/choose-graph/GraphAnswer'
 import { GraphPicture, PlotPage, type Placed, type Writing } from '../lesson/parts/plot/PlotPage'
 import { ChoosePointsPage } from '../lesson/parts/plot/ChoosePoints'
 import { LogicGatesPage } from '../lesson/parts/gates/LogicGates'
@@ -94,12 +95,13 @@ function ChooseOnePage({ page, context }: { page: PageDoc; context: PageContext 
   const says = siteCourseKinds.get('choose-one')!.question!.says!
   const last = context.tried?.at(-1)
   const past = typeof last === 'string' ? says(input, last) : null
-  const reply = past === null ? null : pictureReply(page, past)
+  const reply = past === null ? null : partingInWords(input, last as string) ?? pictureReply(page, past)
   const own = useOwnFirst(context.answer.evaluation, reply !== null)
   const { onOwn } = context
   // Before anything is painted, so that the right answer is never read first.
   useLayoutEffect(() => { onOwn?.(own ? reply : null) }, [onOwn, own, reply])
   const drawn: Drawn = { ...(own ? { said: past, look: 'again' } : drawnAnswer(page, context)), past, may: input.choices.map(choice => says(input, choice.id)) }
+  const graphs = graphsOf(input)
   const id = useId()
   const group = useRef<HTMLDivElement>(null)
   const figures = before.filter(item => !('text' in item))
@@ -109,7 +111,8 @@ function ChooseOnePage({ page, context }: { page: PageDoc; context: PageContext 
   // One stop for Tab: the picked answer, else the first that can still be picked.
   const stop = Math.max(0, looks.includes('picked') ? looks.indexOf('picked') : closed.indexOf(false))
   const seen = figures.some(isSeen)
-  const across = inRow(input.choices, 0, usePhone())
+  const phone = usePhone()
+  const across = graphs ? 2 : inRow(input.choices, 0, phone)
   const glad = useGlad(context.answer.evaluation === 'correct')
   const pick = (index: number) => {
     if (!closed[index]) context.setAnswer({ value: input.choices[index]!.id, evaluation: 'unsubmitted' })
@@ -123,7 +126,7 @@ function ChooseOnePage({ page, context }: { page: PageDoc; context: PageContext 
   })
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const over = across === 2 ? 2 : 1
+    const over = across === 2 && input.choices.length > 2 ? 2 : 1
     const steps: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -over, ArrowDown: over }
     const step = steps[event.key]
     // The button that opens an answer stands beside its tile, and never picks.
@@ -142,10 +145,28 @@ function ChooseOnePage({ page, context }: { page: PageDoc; context: PageContext 
   }
 
   return (
-    <div className="sx-page-choose sx-lesson-group sx-one" data-testid="page-choose-one">
+    <div className="sx-page-choose sx-lesson-group sx-one" data-keeps={graphs && input.prompt.length < 130 ? '' : undefined} data-testid="page-choose-one">
       <Question id={id} text={input.prompt} before={wordsOf(before)} />
       {figures.length ? <div className={seen ? 'sx-page-view sx-lesson-view' : 'sx-page-figure'} data-low={lowOf(figures)} style={{ '--code-letters': lines.length ? Math.max(12, ...lines.map(line => line.length)) : undefined } as CSSProperties}>{figures.map((item, index) => <Content key={index} item={item} drawn={drawn} asked={context} />)}</div> : null}
-      <div ref={group} className="sx-page-choices" data-in={across} style={{ ...glad, '--longest': Math.max(...input.choices.map(choice => lineOf(choice.label))) } as CSSProperties} role="radiogroup" aria-labelledby={id} onKeyDown={onKeyDown}>
+      {graphs ? (
+        <div className="sx-lesson-view sx-graph-answers">
+          <div ref={group} data-of={graphs.length} style={glad} role="radiogroup" aria-labelledby={id} onKeyDown={onKeyDown}>
+            {input.choices.map((choice, index) => (
+              <GraphAnswer
+                key={choice.id}
+                graph={graphs[index]!}
+                label={choice.label}
+                parting={partingFrom(input, choice.id)}
+                look={looks[index]}
+                closed={closed[index]!}
+                tabIndex={index === stop ? 0 : -1}
+                testId={`page-choice-${choice.id}`}
+                onPress={() => pick(index)}
+              />
+            ))}
+          </div>
+        </div>
+      ) : <div ref={group} className="sx-page-choices" data-in={across} style={{ ...glad, '--longest': Math.max(...input.choices.map(choice => lineOf(choice.label))) } as CSSProperties} role="radiogroup" aria-labelledby={id} onKeyDown={onKeyDown}>
         {input.choices.map((choice, index) => {
           const look = looks[index]
           return (
@@ -163,7 +184,7 @@ function ChooseOnePage({ page, context }: { page: PageDoc; context: PageContext 
             />
           )
         })}
-      </div>
+      </div>}
       {long.window}
     </div>
   )
