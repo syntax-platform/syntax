@@ -12,6 +12,7 @@
 .sx-formula path[data-of='other'] { stroke: var(--formula-orange); }
 .sx-formula path[data-of='found'] { stroke: var(--formula-teal); }
 .sx-formula path[data-dotted] { stroke-dasharray: 5 7; }
+.sx-formula circle[data-of='ring'] { fill: none; stroke: var(--sx-accent); stroke-width: 3.4; }
 .sx-formula circle[data-of='other'] { fill: var(--formula-orange); }
 .sx-formula circle[data-of='found'] { fill: var(--formula-teal); }
 

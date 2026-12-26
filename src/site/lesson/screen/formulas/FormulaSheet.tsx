@@ -36,6 +36,10 @@ const FORMULAS: Record<FormulaName, { name: string; latex: string; drawing: Reac
     name: 'Length', latex: 'd = \\sqrt{(x_2 - x_1)^2 + (y_2 - y_1)^2}',
     drawing: <><path data-of="axis" data-dotted="" d="M18 56h60V16" /><path data-of="found" d="M18 56 78 16" /><Dot at={[18, 56]} /><Dot at={[78, 16]} /></>,
   },
+  circle: {
+    name: 'Circle Around the Origin', latex: 'x^2 + y^2 = r^2',
+    drawing: <><path data-of="axis" d="M48 6v60M14 36h68" /><circle cx="48" cy="36" r="22" data-of="ring" /><path data-of="other" d="M48 36 64 21" /><Dot at={[64, 21]} /></>,
+  },
 }
 
 function Formulas({ names, title }: { names: readonly FormulaName[]; title?: string }) {
