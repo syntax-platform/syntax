@@ -3,6 +3,7 @@ import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'reac
 import { beginDoing, isTrue, lightsOn, partsOf, rangesOf, tapsOf, worthOf, type Beside, type Block, type Doing, type Picture, type Placed, type Said, type Thing } from '@syntax-platform/course'
 import type { AnswerLook } from '../../../course/pageTypes'
 import '../figures/hand.css'
+import { oneEach, type Picks } from '../choose-many/pick'
 import './drawing.css'
 import { BlockView, shopWide } from './Blocks'
 import { CALM, clamp, QUICK, useDrawn, useSheet, type Numbers } from './hand'
@@ -59,9 +60,11 @@ export interface DrawingViewProps {
   /** What the sentence being read beside it speaks of. Left out where there are none. */
   lit?: { on: string; nth?: number } | null
   cue?: () => void
+  /** The answers under it. Where its named shapes are those answers one for one, they are marked and pressed as they are. */
+  pick?: Picks
 }
 
-export function DrawingView({ picture, doing, look, said = null, locked, onDo, cue, lit }: DrawingViewProps) {
+export function DrawingView({ picture, doing, look, said = null, locked, onDo, cue, lit, pick }: DrawingViewProps) {
   const [ref, sheet] = useSheet()
   const sections = useMemo(() => sectionsOf(picture.draw), [picture])
   const names = useMemo(() => rangesOf(picture).map(([name]) => name), [picture])
@@ -99,7 +102,10 @@ export function DrawingView({ picture, doing, look, said = null, locked, onDo, c
   const [pulled, setPulled] = useState(false)
   const begun = beginDoing(picture)
   if (!pulled && (!names.length || [...names, ...one].some(name => JSON.stringify(doing[name]) !== JSON.stringify(begun[name])))) setPulled(true)
+  const named = pick ? picture.draw.filter(thing => (thing.type === 'box' || thing.type === 'shape') && !!thing.name && !('hold' in thing && thing.hold)) : []
+  const answers = pick && named.length ? oneEach(pick.says.map(says => { const at = named.findIndex(thing => 'name' in thing && thing.name === says); return at < 0 ? null : at }), named.length) : null
   const part: PartProps = {
+    picks: answers && new Map(named.map((thing, i) => [thing, { look: pick!.looks[answers[i]!], answer: answers[i]!, press: pick!.press && (() => pick!.press!(answers[i]!)) }])),
     lights, waits: !pulled,
     picture, drawn: { ...doing, ...drawn }, doing, look, said, onTap,
     handling: { values: numbers, locked, onDraw: hold, onRelease: release, onTake: () => cue?.(), onChange: next => onDo({ ...doing, ...next }) },
@@ -150,7 +156,7 @@ export function DrawingView({ picture, doing, look, said = null, locked, onDo, c
 }
 
 /** A drawing over another way to answer. What moves in it is there to be tried, and changes no answer. */
-export function DrawingFigure({ picture, said, look, lit }: { picture: Picture; said: Said; look: AnswerLook; lit?: DrawingViewProps['lit'] }) {
+export function DrawingFigure({ picture, said, look, lit, pick }: { picture: Picture; said: Said; look: AnswerLook; lit?: DrawingViewProps['lit']; pick?: Picks }) {
   const [doing, setDoing] = useState(() => beginDoing(picture))
-  return <DrawingView picture={picture} doing={doing} look={look} said={said} locked={false} onDo={setDoing} lit={lit} />
+  return <DrawingView picture={picture} doing={doing} look={look} said={said} locked={false} onDo={setDoing} lit={lit} pick={pick} />
 }

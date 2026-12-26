@@ -19,6 +19,7 @@ import { LOOK_OF, type AnswerLook, type PageAnswer, type PageContext } from './p
 import { siteCourseKinds } from './kinds'
 import { PartPage, PartTokens } from './partPages'
 import { ChooseManyPage } from '../lesson/parts/choose-many/ChooseMany'
+import { pickOf, type Picks } from '../lesson/parts/choose-many/pick'
 import { FillGapsPage } from '../lesson/parts/fill-gaps/FillGaps'
 import { MatchPairsPage } from '../lesson/parts/match-pairs/MatchPairs'
 import { PutInOrderPage } from '../lesson/parts/put-in-order/PutInOrder'
@@ -234,8 +235,9 @@ function drawnAnswer(page: PageDoc, { answer }: PageContext): Drawn {
   return { look, said: question.says(page.input, value), missed: look === 'again' ? question.missed?.(page.input, value) : undefined }
 }
 /** `may` is all that could be answered, so a picture has room for it before it is. `missed` are the
- *  wrong ones among several, and `past` is the last wrong try. `lit` is the part the words beside it speak of. */
-type Drawn = { said: Said; look: AnswerLook; may?: readonly Said[]; missed?: readonly SaidOne[]; past?: Said; lit?: PartName | null }
+ *  wrong ones among several, and `past` is the last wrong try. `lit` is the part the words beside it speak of,
+ *  and `pick` the answers under it, which its parts may be. */
+type Drawn = { said: Said; look: AnswerLook; may?: readonly Said[]; missed?: readonly SaidOne[]; past?: Said; lit?: PartName | null; pick?: Picks }
 const STILL: Drawn = { look: 'asking', said: null }
 
 const OWN_FOR = 1600
@@ -288,7 +290,7 @@ function aboveOf(page: PageDoc, context: PageContext): AboveParts {
   const { figure } = page.input as { figure?: Extract<PageContent, { figure: unknown }>['figure'] }
   const items: PageContent[] = [...page.before ?? [], ...(figure ? [{ figure }] : [])]
   const pictures = items.filter(item => !('text' in item))
-  const all = drawnAnswer(page, context)
+  const all = { ...drawnAnswer(page, context), pick: pickOf(page, context) }
   const drawn = page.kind === 'fill-gaps' ? { ...all, said: knownTo(page, all.said) } : all
   const asked = askedOver(page, context)
   return {

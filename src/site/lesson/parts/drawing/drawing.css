@@ -17,6 +17,22 @@
 .sx-draw .d-flat { stroke: none; }
 .sx-draw .c-one { --c: var(--draw-one); --soft: var(--draw-one-soft); --side: var(--draw-one-side); --on: var(--draw-one-ink); }
 .sx-draw .c-two { --c: var(--draw-two); --soft: var(--draw-two-soft); --side: var(--draw-two-side); --on: var(--draw-two-ink); }
+.sx-draw .c-pick { --c: var(--sx-ink-muted); --soft: var(--sx-tint-3); --sx-pick: #2f5bff; }
+:root[data-theme='dark'] .sx-draw .c-pick { --sx-pick: #6f92ff; }
+.sx-draw .c-pick.is-picked { --c: var(--sx-pick); --soft: color-mix(in srgb, var(--sx-pick) 34%, var(--sx-bg)); }
+.sx-draw .c-pick.is-again { --c: var(--sx-again-line); --soft: color-mix(in srgb, var(--sx-again-fill) 62%, var(--sx-bg)); }
+.sx-draw .c-pick.is-right { --c: var(--sx-right-line); --soft: color-mix(in srgb, var(--sx-right-line) 34%, var(--sx-bg)); }
+.sx-draw .c-pick.is-shown { --c: var(--sx-ink); --soft: color-mix(in srgb, var(--sx-ink) 16%, var(--sx-bg)); }
+.sx-draw .c-pick:is(.is-picked, .is-again, .is-right, .is-shown) .d-line { stroke-width: 4px; }
+.sx-draw .c-pick:is(.is-picked, .is-again, .is-right, .is-shown) text { font-weight: 700; }
+.sx-draw .d-press { fill: transparent; stroke: none; pointer-events: all; cursor: pointer; touch-action: manipulation; }
+.sx-draw .d-press[data-off] { pointer-events: none; }
+.sx-many:has(.sx-answer:nth-child(1) > .sx-page-choice:focus-visible) .d-press[data-answer='1'] > path,
+.sx-many:has(.sx-answer:nth-child(2) > .sx-page-choice:focus-visible) .d-press[data-answer='2'] > path,
+.sx-many:has(.sx-answer:nth-child(3) > .sx-page-choice:focus-visible) .d-press[data-answer='3'] > path,
+.sx-many:has(.sx-answer:nth-child(4) > .sx-page-choice:focus-visible) .d-press[data-answer='4'] > path,
+.sx-many:has(.sx-answer:nth-child(5) > .sx-page-choice:focus-visible) .d-press[data-answer='5'] > path,
+.sx-many:has(.sx-answer:nth-child(6) > .sx-page-choice:focus-visible) .d-press[data-answer='6'] > path { stroke: var(--sx-accent); stroke-width: 9px; stroke-opacity: .45; }
 .sx-draw .c-pale { --c: var(--sx-control-border); --soft: var(--sx-tint-2); --side: var(--sx-tint-3); }
 /* What a check says is said on the answer itself. */
 .sx-draw[data-look='again'] .c-answer { --c: var(--sx-again-line); --soft: var(--sx-again-tint); --side: color-mix(in srgb, var(--sx-again-line), #000 30%); }

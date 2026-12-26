@@ -36,7 +36,7 @@
 .sx-many-box svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; transform: scale(.4); opacity: 0; transition: transform 180ms cubic-bezier(.2, 1.6, .4, 1), opacity 80ms ease; }
 .sx-many-box[data-on] { border-color: transparent; background: #fff; box-shadow: none; }
 .sx-many-box[data-on] svg { transform: none; opacity: 1; }
-[data-look='again'] > .sx-many-box[data-on] { background: var(--no-ink); }
+.sx-many-box[data-on][data-cross] { background: var(--no-ink); }
 :is([data-look='shown'], [data-look='tried']) > .sx-many-box[data-on] { background: var(--sx-ink); color: var(--sx-bg); }
 /* The well says it, so nothing lies over a corner. */
 .sx-lesson-page .sx-many.sx-one .sx-page-choices .sx-key-mark { display: none; }

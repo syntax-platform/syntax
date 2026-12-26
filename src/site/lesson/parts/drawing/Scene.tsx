@@ -32,6 +32,8 @@ export interface PartProps {
   lights?: Spoken
   /** Something is to be moved first, before a part can be tapped. */
   waits?: boolean
+  /** Shapes that are the answers under the drawing. */
+  picks?: ReadonlyMap<object, { look?: string; press?: () => void; answer: number }> | null
 }
 
 const RAD = Math.PI / 180
@@ -58,7 +60,7 @@ function backOf(a: Point, b: Point): string {
   return Array.from({ length: Math.floor(long / 15) }, (_, i) => { const at = 12 + i * 15; return `M${ux * at} ${uy * at}l${-ux * 8 - uy * 11 * side} ${-uy * 8 + ux * 11 * side}` }).join('')
 }
 
-export function Scene({ things, w, h, picture, drawn, doing, look, said, handling, onTap, lights }: PartProps & { things: readonly Placed[]; w: number; h: number }) {
+export function Scene({ picks, things, w, h, picture, drawn, doing, look, said, handling, onTap, lights }: PartProps & { things: readonly Placed[]; w: number; h: number }) {
   const checked = look !== 'asking'
   const held = useMemo(() => [...partsOf(things)].flatMap(thing => ('hold' in thing && thing.hold ? [[thing.hold].flat()] : [])), [things])
   const names = useMemo(() => [...rangesOf(picture).map(([name]) => name), 'answer'], [picture])
@@ -73,7 +75,7 @@ export function Scene({ things, w, h, picture, drawn, doing, look, said, handlin
   const laid = lay(things, worth).filter(({ thing }) => !('when' in thing) || isTrue(thing.when, real))
   const truly = new Map(lay(things, real).map(one => [one.key, one]))
 
-  const grids: ReactNode[] = [], fills: ReactNode[] = [], lines: ReactNode[] = [], objects: ReactNode[] = [], labels: { label: Label; color: string; look?: string; part: object }[] = [], grips: ReactNode[] = [], late: ReactNode[] = []
+  const grids: ReactNode[] = [], fills: ReactNode[] = [], lines: ReactNode[] = [], objects: ReactNode[] = [], labels: { label: Label; color: string; look?: string; part: object }[] = [], grips: ReactNode[] = [], late: ReactNode[] = [], presses: ReactNode[] = []
   const blots: Blot[] = []
   const alongLine = (a: Point, b: Point, r = 3, weight = 3) => {
     const count = Math.max(1, Math.round(Math.hypot(b.x - a.x, b.y - a.y) / 14))
@@ -180,7 +182,8 @@ export function Scene({ things, w, h, picture, drawn, doing, look, said, handlin
     const quiet = partQuiet(lights, thing)
     const mine = truly.get(key)?.thing
     const moved = movesWith(thing, picture, names)
-    const color = colorOf(thing as { color?: keyof typeof COLORS }, moved)
+    const pick = picks?.get(thing)
+    const color = pick ? `c-pick is-${pick.look ?? 'free'}` : colorOf(thing as { color?: keyof typeof COLORS }, moved)
     const fresh = 'when' in thing && !!thing.when && /\bchecked\b/.test(thing.when)
     const push = (list: ReactNode[], node: ReactNode) => (fresh ? late : list).push(lights === undefined ? node : <g key={`${key}part`} {...quiet}>{node}</g>)
     const put = (place: Parameters<typeof onGround>[0]) => at(onGround(place, worth, ground))
@@ -299,11 +302,15 @@ export function Scene({ things, w, h, picture, drawn, doing, look, said, handlin
         const outline = `M${corners.map(({ x, y }) => `${x} ${y}`).join('L')}Z`
         push(fills, <g key={key} className={color}><path className="d-soft" d={outline} /></g>)
         push(lines, <g key={`${key}line`} className={color}><path className="d-line" d={outline} /></g>)
+        if (pick) {
+          const [x, y] = [corners.reduce((sum, p) => sum + p.x, 0) / corners.length, corners.reduce((sum, p) => sum + p.y, 0) / corners.length]
+          presses.push(<g key={`${key}press`} className="d-press" data-answer={pick.answer + 1} data-testid={`shape-${name}`} data-off={pick.press ? undefined : ''} onClick={pick.press}><path d={outline} /><circle cx={x} cy={y} r={22} /></g>)
+        }
         if (name) {
           const middle = { x: corners.reduce((sum, p) => sum + p.x, 0) / corners.length, y: corners.reduce((sum, p) => sum + p.y, 0) / corners.length }
           const wide = Math.max(...corners.map(p => p.x)) - Math.min(...corners.map(p => p.x)), high = Math.max(...corners.map(p => p.y)) - Math.min(...corners.map(p => p.y))
           const fits = name.length * style.number * 0.6 + 12 < wide && style.number * 1.3 < high
-          say(key, name, [...(fits ? [{ ...middle, anchor: 'middle' as const, cost: -4 }] : []), { x: middle.x, y: Math.min(...corners.map(p => p.y)) - style.number * 0.9, anchor: 'middle' }, { x: middle.x, y: Math.max(...corners.map(p => p.y)) + style.number * 0.95, anchor: 'middle', cost: 1 }, { x: Math.max(...corners.map(p => p.x)) + 12, y: middle.y, anchor: 'start', cost: 2 }], color, fits ? wide > 60 && high > 60 && name.length < 4 ? 'd-value d-in' : 'd-in' : undefined)
+          say(key, name, [...(fits ? [{ ...middle, anchor: 'middle' as const, cost: pick ? -400 : -4 }] : []), { x: middle.x, y: Math.min(...corners.map(p => p.y)) - style.number * 0.9, anchor: 'middle' }, { x: middle.x, y: Math.max(...corners.map(p => p.y)) + style.number * 0.95, anchor: 'middle', cost: 1 }, { x: Math.max(...corners.map(p => p.x)) + 12, y: middle.y, anchor: 'start', cost: 2 }], color, fits ? Math.min(wide, high) > (pick ? style.number * 1.9 : 60) && name.length < 4 ? 'd-value d-in' : 'd-in' : undefined)
         }
         break
       }
@@ -373,6 +380,7 @@ export function Scene({ things, w, h, picture, drawn, doing, look, said, handlin
         {late.length ? <g key={look} clipPath={`url(#${clip})`}>{late}</g> : null}
         {objects}
         <g aria-hidden="true">{labels.map(({ label, color, look: looks, part }) => { const spot = spots[label.id]!; return <g key={label.id} className={color} {...partQuiet(lights, part)}><text className={looks} x={spot.x} y={spot.y} style={{ textAnchor: spot.anchor }}>{label.text}</text></g> })}</g>
+        {presses}
       </svg>
       {grips}
     </div>
