@@ -10,8 +10,11 @@ import './keptPages.css'
 /** Pages the bar and the menu lead to. Once opened they stay, so coming back does not build them again. */
 const KEEP = new Set(['library', 'community', 'maker', 'profile', 'settings', 'add', 'create', 'whats-new'])
 
-/** Pages with much to measure and draw once they run. They run once out of sight in a quiet moment, or, pressed before that, just before they move in. */
+/** Pages with much to measure and draw once they run. Pressed for the first time, they run out of sight before they move in. */
 const RUNS_FIRST = new Set(['community', 'profile'])
+
+/** Pages that run once out of sight in a quiet moment, so their first press is like every later one. */
+const TRIED = new Set(['library', ...RUNS_FIRST])
 
 /** Whether a page nobody has opened yet runs out of sight now: once, from one quiet moment to the next. */
 function useTriedOut(tries: boolean, on: boolean): boolean {
@@ -184,7 +187,7 @@ export function KeptPages({ pageKey, showing, ahead, drawAt, children }: {
   return (
     <>
       {[...kept.current].map(([key, page]) => (
-        <KeptPage key={key} name={key} onDrawn={onDrawn} on={showing && key === pageKey} behind={key === asked?.key && RUNS_FIRST.has(key)} tries={RUNS_FIRST.has(key)}>{page}</KeptPage>
+        <KeptPage key={key} name={key} onDrawn={onDrawn} on={showing && key === pageKey} behind={key === asked?.key && RUNS_FIRST.has(key)} tries={TRIED.has(key)}>{page}</KeptPage>
       ))}
       {lessons.map(({ id, path, on, coming, opened, onBroken, page }) => (
         <KeptPage key={`lesson ${id}`} name={`lesson ${id}`} onDrawn={onDrawn} on={on} behind={coming} tries lesson>

@@ -88,7 +88,9 @@ export interface LessonBehind extends Place {
  */
 export function useLessonsBehind(pageKey: string, showing: boolean, draw: (path: string, search: string, opened: boolean) => Place): LessonBehind[] {
   const run = useLessonDoorRun()
-  const [page, home] = [useLessonWanted('page'), useLessonWanted('home')]
+  const [asked, home] = [useLessonWanted('page'), useLessonWanted('home')]
+  /** A page that runs out of sight under Home asks as well, and nobody is on it. */
+  const page = showing ? asked : null
   /** Home's own is made while Home is looked at, and then kept under every other page, so coming back makes nothing again. */
   const wanted = page ?? home
   const makes = page ?? (showing ? null : home)

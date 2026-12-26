@@ -46,11 +46,11 @@ afterEach(() => {
 })
 
 it('runs a page with much to do once out of sight, so the first press finds that done', async () => {
-  const seen = render(site(null, ['/profile', '/library']))
+  const seen = render(site(null, ['/profile', '/settings']))
   expect(did).toEqual([])
   await whenQuiet()
   expect(did).toEqual(['profile runs', 'profile stops'])
-  seen.rerender(site('profile', ['/profile', '/library']))
+  seen.rerender(site('profile', ['/profile', '/settings']))
   expect(did).toEqual(['profile runs', 'profile stops', 'profile runs'])
 })
 
