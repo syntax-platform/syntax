@@ -25,7 +25,13 @@ export interface MadeCoursesIslandProps {
   onNavigate: (path: string) => void
 }
 
-export function MadeCoursesIsland({ userId, isOwner, makerName, onNavigate }: MadeCoursesIslandProps) {
+const alike = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+
+export function MadeCoursesIsland(props: MadeCoursesIslandProps) {
+  return <MadeCourses key={props.userId} {...props} />
+}
+
+function MadeCourses({ userId, isOwner, makerName, onNavigate }: MadeCoursesIslandProps) {
   const [courses, setCourses] = useState<MadeCourse[]>([])
   const [maker, setMaker] = useState<MakerInfo | null>(null)
   const [loaded, setLoaded] = useState(false)
@@ -38,8 +44,9 @@ export function MadeCoursesIsland({ userId, isOwner, makerName, onNavigate }: Ma
     const reply = await listMakerPublishedCourses(userId)
     if (seq !== requestSeq.current) return
     if (reply.ok) {
-      setMaker(reply.value.maker)
-      setCourses(reply.value.courses)
+      const { maker, courses } = reply.value
+      setMaker(was => (alike(was, maker) ? was : maker))
+      setCourses(was => (alike(was, courses) ? was : courses))
       setLoadError(null)
     } else {
       setLoadError(reply.say || 'Could not load published courses right now.')
@@ -47,11 +54,8 @@ export function MadeCoursesIsland({ userId, isOwner, makerName, onNavigate }: Ma
     setLoaded(true)
   }, [userId])
 
+  // Again each time its page is shown again: what is there stays until something else has come.
   useEffect(() => {
-    setCourses([])
-    setMaker(null)
-    setLoaded(false)
-    setLoadError(null)
     void refresh()
     const unsubscribe = subscribeMadeCourses(() => void refresh())
     return () => {
