@@ -1,0 +1,156 @@
+// Writes the working of each line of a plan, as a teacher does on the board: the numbers put in, what they come to, and
+// what was found. It is LaTeX, with `\own{A}{...}` round what came from a point or a line that has a colour on the graph.
+import { ratio, type Ratio } from '../parts/keypad/exact.js'
+import { entryLatex, type Row } from '../parts/keypad/entry.js'
+import { decimalOf } from '../parts/keypad/judge.js'
+import { toPlaces } from '../parts/keypad/rounded.js'
+import { asNumber, foundIn, less, lineRow, minus, nought, pairOf, plus, same, steepness, times, type Found, type Known, type Line, type Place, type Solved } from './find.js'
+import type { ProblemInput } from './given.js'
+
+/** Marks what belongs to something drawn in a colour of its own. */
+export type Own = (name: string, latex: string) => string
+
+/** A decimal that ends soon is written as one, as a mark on a grid is read. */
+function endsSoon(r: Ratio): string | null {
+  if (r.d === 1n) return r.n.toString()
+  for (const places of [1, 2]) if ((r.n * 10n ** BigInt(places)) % r.d === 0n) return asNumber(r).toFixed(places)
+  return null
+}
+const fraction = (r: Ratio) => (r.d === 1n ? r.n.toString() : `${r.n < 0n ? '-' : ''}\\frac{${r.n < 0n ? -r.n : r.n}}{${r.d}}`)
+/** A place on the grid, or a number on the way to another. */
+export const onGrid = (r: Ratio): string => endsSoon(r) ?? fraction(r)
+const held = (r: Ratio, say = onGrid) => (r.n < 0n ? `(${say(r)})` : say(r))
+export const placeLatex = ({ x, y }: Place): string => `(${onGrid(x)}, ${onGrid(y)})`
+/** A place in words a learner reads, with a true minus. */
+export const placeInWords = (place: Place): string => placeLatex(place).replace(/-?\\frac\{(\d+)\}\{(\d+)\}/g, (whole, n: string, d: string) => `${whole.startsWith('-') ? '-' : ''}${n}/${d}`).replace(/-/g, '\u2212')
+
+/** A name as it is written in maths: m, m2 as m₂, and mp as the slope at right angles to m. */
+export const nameLatex = (name: string): string => (/^[a-z]p$/.test(name) ? `${name[0]}_{\\perp}` : /^[a-z]\d+$/.test(name) ? `${name[0]}_{${name.slice(1)}}` : name.length > 1 ? `\\text{${name}}` : name)
+
+export const lineLatex = (line: Line): string => entryLatex(lineRow(line) as Row)
+export const lineName = (line: Line): string => ('at' in line ? 'x' : 'y')
+
+/** The value of a number, rounded where the plan says so. */
+export function numberLatex(found: Found, to?: number): string {
+  if (found.is !== 'number') return '\\text{undefined}'
+  const n = decimalOf(found.value)
+  return to === undefined ? entryLatex(found.row) : toPlaces(n, to)
+}
+
+/** What a line of the plan found, as it stands beside its words once it is done. */
+export const foundLatex = (solved: Solved, own: Own = (_, latex) => latex): string => foundIn(solved).map(found => oneLatex(found, solved.step, own)).join(',\\ \\ ')
+function oneLatex(found: Found, step: Solved['step'], own: Own): string {
+  switch (found.is) {
+    case 'point': return own(found.name, `${found.name}${placeLatex(found.place)}`)
+    case 'line': return own(found.name, `${lineName(found.line)} = ${lineLatex(found.line)}`)
+    case 'upright': return own(found.name, `${nameLatex(found.name)}\\ \\text{undefined}`)
+    case 'picks': return found.picks.filter(pick => pick.true).map(pick => `\\text{${pick.say}}`).join(',\\ ')
+    case 'number': {
+      const whole = decimalOf(found.value), said = numberLatex(found, step.to)
+      return own(found.name, `${nameLatex(found.name)} ${step.to === undefined || Math.abs(whole - Number(said)) < 1e-9 ? '=' : '\\approx'} ${said}`)
+    }
+  }
+}
+
+/** What a line of the plan found on the way to its answer, where the answer itself stands somewhere else. */
+export const restLatex = ({ found }: Solved): string | null => (found.is === 'line' && 'm' in found.line ? `b = ${fraction(found.line.b)}` : null)
+
+const joined = (parts: string[]) => parts.filter((part, i) => part !== parts[i - 1]).join(' = ')
+/** So many x, written as nobody writes 1x. */
+const manyX = (m: Ratio) => (same(m, ratio(1n)) ? 'x' : same(m, ratio(-1n)) ? '-x' : `${onGrid(m)}x`)
+const sideLatex = (line: { m: Ratio; b: Ratio }) => (nought(line.m) ? onGrid(line.b) : `${manyX(line.m)}${nought(line.b) ? '' : line.b.n > 0n ? ` + ${onGrid(line.b)}` : ` - ${onGrid(minus(line.b))}`}`)
+
+/** The point at the right first, so that the bottom of a slope is never negative. */
+export function leftToRight(pair: string, known: Known): [left: string, right: string] {
+  const [a, b] = [pair[0]!, pair[1]!]
+  return less(known.points[b]!.x, known.points[a]!.x).n < 0n ? [b, a] : [a, b]
+}
+
+/** Why each thing that can be picked is so or is not, in words. */
+export const reasonsOf = ({ found }: Solved): string[] => (found.is === 'picks' ? found.picks.filter(pick => pick.true).map(pick => pick.why) : [])
+
+/** The working of one line, a row for each step of it, up to what it finds (foundLatex), which stands beside its words. */
+export const workingOf = (solved: Solved, known: Known, own: Own = (_, latex) => latex): string[] => foundIn(solved).flatMap((found, at) => oneWorking({ ...solved, found, second: undefined }, known, own, at as 0 | 1))
+function oneWorking(solved: Solved, known: Known, own: Own, which: 0 | 1): string[] {
+  const { step, found, finds } = solved
+  const at = (letter: string) => known.points[letter]!
+  const name = nameLatex(found.name)
+  const end = foundLatex(solved, own)
+  switch (finds) {
+    case 'midpoint': {
+      const [a, b] = [step.midpoint![0]!, step.midpoint![1]!]
+      const half = (axis: 'x' | 'y') => `\\frac{${own(a, onGrid(at(a)[axis]))} + ${own(b, held(at(b)[axis]))}}{2}`
+      return [`${found.name} = \\left(${half('x')},\\ ${half('y')}\\right)`]
+    }
+    case 'slope': {
+      const [a, b] = leftToRight(pairOf(step, which)!, known)
+      const [up, across] = [less(at(b).y, at(a).y), less(at(b).x, at(a).x)]
+      const from = (axis: 'x' | 'y') => `${own(b, onGrid(at(b)[axis]))} - ${own(a, held(at(a)[axis]))}`
+      const first = `\\frac{${from('y')}}{${from('x')}}`, then = `\\frac{${onGrid(up)}}{${onGrid(across)}}`
+      if (found.is !== 'number') return [`${name} = ${first} = ${then}`]
+      return [`${name} = ${joined([first, ...(then === numberLatex(found) || (across.d === 1n && across.n === 1n) ? [] : [then])])}`]
+    }
+    case 'perpendicular': {
+      const m = steepness(known, step.perpendicular!)!.m
+      const was = `${step.perpendicular! in known.numbers ? nameLatex(step.perpendicular!) : 'm'}${m === null ? '\\ \\text{undefined}' : ` = ${fraction(m)}`}`
+      return [`${was} \\ \\rightarrow\\ ${end}`]
+    }
+    case 'line': {
+      const { line } = found as Found & { is: 'line' }
+      const { through } = step.line!, p = at(through)
+      if ('at' in line || nought(line.m)) return []
+      const along = times(line.m, p.x)
+      return [
+        `${own(through, onGrid(p.y))} = ${fraction(line.m)}(${own(through, onGrid(p.x))}) + b`,
+        `b = ${joined([...(nought(p.x) || nought(p.y) ? [] : [`${onGrid(p.y)} ${along.n < 0n ? '+' : '-'} ${fraction(along.n < 0n ? minus(along) : along)}`]), fraction(line.b)])}`,
+      ]
+    }
+    case 'meet': {
+      const { place } = found as Found & { is: 'point' }
+      const lines = step.meet!.map(which => ({ which, line: known.lines[which]! }))
+      const upright = lines.find(({ line }) => 'at' in line)
+      const sloped = lines.filter((one): one is { which: string; line: { m: Ratio; b: Ratio } } => 'm' in one.line)
+      const { m, b } = sloped[0]!.line
+      const put = nought(m) ? `y = ${onGrid(place.y)}` : `y = ${joined([`${fraction(m)}(${onGrid(place.x)})${nought(b) ? '' : ` ${b.n > 0n ? '+' : '-'} ${onGrid(b.n > 0n ? b : minus(b))}`}`, onGrid(place.y)])}`
+      if (upright) return [`x = ${onGrid(place.x)}`, put]
+      const [p, q] = sloped as [typeof sloped[number], typeof sloped[number]]
+      const turned = less(p.line.m, q.line.m).n < 0n
+      const [many, rest] = [less(p.line.m, q.line.m), less(q.line.b, p.line.b)].map(r => (turned ? minus(r) : r)) as [Ratio, Ratio]
+      return [
+        `${own(p.which, sideLatex(p.line))} = ${own(q.which, sideLatex(q.line))}`,
+        `${same(many, ratio(1n)) ? '' : `${manyX(many)} = ${onGrid(rest)} \\ \\rightarrow\\ `}x = ${onGrid(place.x)}`, put,
+      ]
+    }
+    case 'length': {
+      const [a, b] = leftToRight(pairOf(step, which)!, known)
+      const [across, up] = [less(at(b).x, at(a).x), less(at(b).y, at(a).y)]
+      const from = (axis: 'x' | 'y') => `(${own(b, onGrid(at(b)[axis]))} - ${own(a, held(at(a)[axis]))})^2`
+      const squared = plus(times(across, across), times(up, up))
+      return [`${name} = \\sqrt{${from('x')} + ${from('y')}}`, `${name} = \\sqrt{${onGrid(times(across, across))} + ${onGrid(times(up, up))}} = \\sqrt{${onGrid(squared)}}`]
+    }
+    case 'isolate': {
+      const said = known.said[step.isolate!]
+      return said ? [said.replace(/(\d+)\s*\/\s*(\d+)/g, '\\frac{$1}{$2}').replace(/\*/g, '')] : []
+    }
+    case 'choose': return []
+    case 'value': {
+      const { sum } = found as Found & { is: 'number' }
+      return sum ? [`${name} = ${entryLatex(sum)}`] : []
+    }
+  }
+}
+
+/** The colour that each thing has on the graph and in the working. What is only given is blue, and needs no mark. */
+export type Ink = 'blue' | 'orange' | 'teal' | 'violet'
+export function inksOf(input: Pick<ProblemInput, 'plan' | 'points' | 'lines'>, solved: readonly Solved[]): Record<string, Ink> {
+  const inks: Record<string, Ink> = {}
+  const about = input.plan.find(step => step.line)?.line?.through
+  if (about && about in input.points) inks[about] = 'orange'
+  const next = { point: ['teal', 'violet', 'orange'], line: ['teal', 'violet'] } as { point: Ink[]; line: Ink[] }
+  for (const { found, second } of solved) {
+    if (second) Object.assign(inks, { [found.name]: 'teal', [second.name]: 'violet' })
+    if (found.is === 'point') inks[found.name] = (solved.some(one => one.found.is === 'line') && !solved.some(one => one.finds === 'midpoint') ? 'violet' : next.point.shift()) ?? 'violet'
+    if (found.is === 'line' && !(found.name in (input.lines ?? {}))) inks[found.name] = next.line.shift() ?? 'teal'
+  }
+  return inks
+}

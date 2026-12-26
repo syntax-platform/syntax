@@ -20,28 +20,20 @@ export type { BuildFromTilesInput, TilesState } from './build-from-tiles/declara
 export { keypadEntry } from './keypad/declaration.js'
 export type { KeypadInput, KeypadState } from './keypad/declaration.js'
 export { WORKED_EXAMPLES } from './worked-examples.js'
+export { askedIn, problemKind, workedOf, wrongBoxes, type ProblemAnswer, type ProblemInput } from '../kinds/problem.js'
+export { graphOf } from '../solving/draw.js'
+export { foundLatex, inksOf, nameLatex, reasonsOf, restLatex, workingOf, type Ink, type Own } from '../solving/write.js'
 export { CODE_LANGUAGES, placeNotes, type CodeLanguage, type CodeNote, type PlacedNote } from './core/code.js'
 export { startingCode, writeCodeKind, type WriteCodeAnswer, type WriteCodeInput } from './write-code/declaration.js'
 import { writeCodeKind } from './write-code/declaration.js'
 export { workspaceKind, type WorkspaceAnswer, type WorkspaceInput } from './workspace/declaration.js'
 import { workspaceKind } from './workspace/declaration.js'
 import { runCodeKind } from '../kinds/run-code.js'
+import { problemKind } from '../kinds/problem.js'
 
-import { FN_WORDS, cursorFits, type FnBox, type Item } from './keypad/entry.js'
+import { item, keypadAnswer } from './keypad/answer.js'
 import { says } from './build-from-tiles/declaration.js'
 
-const item: z.ZodType<Item> = z.lazy(() => z.union([
-  z.string().length(1),
-  z.strictObject({
-    box: z.enum(['fraction', 'power', 'root', ...(Object.keys(FN_WORDS) as FnBox[])]),
-    rows: z.array(z.array(item)),
-  }).refine(b => b.rows.length === (b.box === 'fraction' ? 2 : 1)),
-]))
-const keypadAnswer = z.strictObject({
-  entry: z.array(item),
-  cursor: z.strictObject({ path: z.array(z.int().nonnegative()), at: z.int().nonnegative() }),
-  tried: z.array(z.string()),
-}).refine(a => a.cursor.path.length % 2 === 0 && cursorFits(a.entry, a.cursor))
 const tilesAnswer = z.strictObject({
   spaces: z.array(z.string().nullable()),
   tried: z.array(z.string()),
@@ -112,6 +104,6 @@ export function partKindDeclarations(): KindDeclaration[] {
 export function courseKinds(): KindRegistry {
   const kinds = builtInKinds()
   for (const declaration of partKindDeclarations()) kinds.register(declaration)
-  kinds.register(writeCodeKind).register(runCodeKind).register(workspaceKind)
+  kinds.register(writeCodeKind).register(runCodeKind).register(workspaceKind).register(problemKind)
   return kinds
 }

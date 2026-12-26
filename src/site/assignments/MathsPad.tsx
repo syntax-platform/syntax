@@ -54,12 +54,22 @@ const PAGES: Record<Page, string[][]> = {
 /** Keys that go on while they are held. */
 const HELD = new Set(['delete', 'left', 'right'])
 
-export function MathsPad({ hand, low, onPress, onHide }: { hand: boolean; low: boolean; onPress: (key: string) => void; onHide: () => void }) {
+export function MathsPad({ hand, low, onPress, onTurn, onHide }: {
+  hand: boolean
+  low: boolean
+  onPress: (key: string) => void
+  /** Other keys are up, and they may stand higher. */
+  onTurn: () => void
+  onHide: () => void
+}) {
   const [page, setPage] = useState<Page>('numbers')
   const [capitals, setCapitals] = useState(true)
   const clock = useRef(0)
   const latest = useRef(onPress)
   latest.current = onPress
+  const turned = useRef(onTurn)
+  turned.current = onTurn
+  useEffect(() => { turned.current() }, [page])
   useEffect(() => () => window.clearTimeout(clock.current), [])
   const release = () => window.clearTimeout(clock.current)
 
@@ -71,7 +81,8 @@ export function MathsPad({ hand, low, onPress, onHide }: { hand: boolean; low: b
   }
   // A finger's key answers as it goes down, as a phone's own does.
   const down = (event: PointerEvent, key: string) => {
-    if (event.button) return
+    // A key that turns the page waits for the click: gone from under the finger before that, it takes the keyboard off the line in Safari.
+    if (event.button || key in PAGES) return
     act(key)
     if (!HELD.has(key)) return
     release()
@@ -102,7 +113,7 @@ export function MathsPad({ hand, low, onPress, onHide }: { hand: boolean; low: b
         onPointerCancel={release}
         onPointerLeave={release}
         // From a keyboard or a screen reader there is a click and no press.
-        onClick={event => { if (event.detail === 0) act(key) }}
+        onClick={event => { if (event.detail === 0 || key in PAGES) act(key) }}
       >
         {face}
       </button>

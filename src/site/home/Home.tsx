@@ -13,8 +13,8 @@ import { HomeCourses } from './HomeCourses'
 import { HomeLead } from './HomeLead'
 import { HomeProgress } from './HomeProgress'
 import { useHome } from './useHome'
-import { useLessonAhead } from '../shell/lessonAhead'
 import { useOpenLesson } from './useOpenLesson'
+import { LeadsTo } from './LeadsTo'
 import './home.css'
 
 /** How long Home takes to open or close (home.css, `--sx-travel`). */
@@ -122,13 +122,13 @@ const HomeInside = memo(function HomeInside({ signedIn, onNavigate }: Omit<HomeP
   const { plan, status } = home
   const first = status === 'empty' ? home.lessonsToAdd[0] : undefined
   const lead = plan.lead ?? (first ? { course: siteCourseToHomeItem(first, false) } : null)
-  useLessonAhead(lead?.course.id, lead?.course.disabled ? null : lead?.course.nextLessonId, 'home')
   const others = status === 'empty'
     ? home.lessonsToAdd.slice(1).map(course => siteCourseToHomeItem(course, false))
     : plan.courses.filter(course => course.id !== lead?.course.id)
 
   return (
     <>
+        <LeadsTo courseId={lead?.course.id} lessonId={lead?.course.disabled ? null : lead?.course.nextLessonId} />
         <div className="sx-home-first" data-status={home.state === 'here' ? status : home.state} data-testid="home-first" onClick={(event: MouseEvent) => event.target === event.currentTarget && openHome(false)}>
           <Arrive state={home.state} onTryAgain={home.refresh} label="Loading Your Courses" testId="home-waiting" shape={<div className="sx-home-lead is-waiting" />}>{lead ? (
             <HomeLead lead={lead} eyebrow={first ? 'Start Here' : undefined} onOpen={() => openLesson(lead.course)} />

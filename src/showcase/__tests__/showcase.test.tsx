@@ -1,11 +1,13 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { siteCourseKinds } from '../../site/course/kinds'
+import { setLabEnabled } from '../../site/core/labs'
 import { authored, coursePages, exhibits, fieldsOf, figures, tidyJson } from '../exhibits'
 import { Showcase } from '../Showcase'
 
 describe('the wall', () => {
   it('shows every kind a lesson can play, and nothing made up', async () => {
+    setLabEnabled('planProblems', true)
     render(<Showcase />)
     for (const kind of siteCourseKinds.names()) expect(screen.getByTestId(`showcase-${kind}`)).toBeTruthy()
     expect(document.querySelectorAll('.sx-show-piece')).toHaveLength(siteCourseKinds.names().length + figures().length)

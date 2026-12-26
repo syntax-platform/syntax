@@ -1,0 +1,139 @@
+/* One problem and its Plan box. The box is the same in a worked problem, a guided one and one that is tried alone. */
+.sx-problem-page .sx-page-how { margin: 6px 0 0; color: var(--sx-ink-muted); }
+.sx-inked-orange { color: var(--plan-orange); }
+.sx-inked-teal { color: var(--plan-teal); }
+.sx-inked-violet { color: var(--plan-violet); }
+.sx-problem-page { --plan-orange: #b85607; --plan-teal: #14786c; --plan-violet: #6c49dc; }
+:root[data-theme='dark'] .sx-problem-page { --plan-orange: #ffa552; --plan-teal: #61c4b8; --plan-violet: #a78bfa; }
+
+.sx-plan { box-sizing: border-box; width: 100%; border: 2px solid var(--sx-tint-3); border-radius: 16px; background: var(--sx-tile-face); }
+.sx-plan-title { margin: 0; padding: 12px 18px 4px; font-size: 18px; line-height: 24px; font-weight: 700; }
+.sx-plan-kept { display: grid; }
+.sx-plan-kept > * { grid-area: 1 / 1; min-width: 0; }
+.sx-plan-ghost { visibility: hidden; pointer-events: none; }
+.sx-plan-rows { margin: 0; padding: 0 0 8px; list-style: none; }
+
+.sx-plan-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 12px; min-height: 44px; padding: 3px 16px; font-size: 19px; line-height: 26px; }
+.sx-plan-line { flex: 1 1 0; display: flex; align-items: center; gap: 12px; min-width: 46%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+button.sx-plan-line { min-height: 38px; border-radius: 10px; cursor: pointer; }
+.sx-plan :is(.sx-plan-line, .sx-plan-steps, .sx-plan-folded button):focus-visible { outline: 2px solid var(--sx-accent); outline-offset: 2px; }
+.sx-plan-row[data-look='todo'] .sx-plan-does { color: var(--sx-ink-muted); }
+.sx-plan-row[data-look='now'] .sx-plan-does { font-weight: 650; }
+.sx-plan-n { flex: none; display: grid; place-items: center; box-sizing: border-box; width: 28px; height: 28px; border: 2px solid var(--sx-tile-line); border-radius: 9px; color: var(--sx-ink-muted); font-size: 15px; line-height: 1; font-weight: 750; font-variant-numeric: tabular-nums; }
+.sx-plan-n svg { width: 18px; height: 18px; }
+.sx-plan-n[data-look='now'] { border-color: var(--sx-ink); background: var(--sx-ink); color: var(--sx-bg); }
+.sx-plan-n[data-look='done'] { border-color: var(--sx-right-face); background: var(--sx-right-face); color: var(--sx-right-ink); }
+.sx-plan-right { flex: none; max-width: 100%; margin-left: auto; font-size: 18px; }
+.sx-plan-under { flex: 0 0 100%; box-sizing: border-box; padding: 2px 0 6px 40px; font-size: 19px; }
+.sx-plan-under p { margin: 0; padding: 4px 0; overflow-x: auto; overflow-y: hidden; }
+.sx-plan-under p[data-words] { font-size: 17px; line-height: 24px; }
+.sx-plan-said { font-weight: 600; }
+.sx-plan-row:has(> .sx-plan-right > .sx-plan-said) > .sx-plan-right { flex: 1 1 100%; padding-left: 40px; box-sizing: border-box; }
+.sx-working { white-space: nowrap; }
+.sx-plan-one { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.sx-plan-one + .sx-plan-one { margin-left: 10px; }
+.sx-plan + .sx-plan-picks { margin-top: 12px; }
+
+/* The box for an answer, on the line it belongs to. */
+.sx-plan-answer { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 8px; min-width: 0; font-size: 20px; }
+.sx-plan-answer small { flex: 0 0 100%; color: var(--sx-ink-muted); font-size: 15px; line-height: 20px; text-align: right; }
+.sx-plan-under .sx-plan-answer { justify-content: flex-start; }
+.sx-plan-slot.sx-plan-slot { display: flex; min-width: 0; max-width: 100%; }
+.sx-plan-slot .sx-keypad-slot { height: 46px; min-width: 50px; }
+@media (min-width: 640px) and (min-height: 800px) { .sx-plan-under .sx-plan-slot .sx-keypad-slot, .sx-plan-head .sx-plan-slot .sx-keypad-slot { height: 52px; } }
+.sx-plan-slot .sx-keypad-slot::before { inset: -4px; }
+.sx-plan-slot[data-mark='none']:not([data-now]) .sx-keypad-slot { border-color: var(--sx-tile-line); }
+.sx-plan-slot .sx-keypad-slot-mark { top: -11px; right: -11px; }
+.sx-plan-comma { align-self: flex-end; padding-bottom: 6px; font-size: 24px; line-height: 1; }
+.sx-plan-row:has([data-mark='wrong']), .sx-plan-head[data-wrong] { background: var(--sx-again-tint); }
+
+.sx-plan + .sx-plan-keys { margin-top: 12px; }
+
+/* The one line over the keys: the plan's key, or how far along the plan is, with the answer at its right. */
+.sx-plan-head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 12px; min-height: 76px; padding: 8px 14px; box-sizing: border-box; border-radius: 14px; }
+.sx-plan-head > .sx-plan-answer { justify-content: center; margin-right: 84px; }
+.sx-plan-head > .sx-plan-does { font-size: 18px; line-height: 24px; font-weight: 650; }
+.sx-plan-head[data-named] > .sx-plan-answer { grid-column: 1 / -1; margin-right: 0; }
+.sx-plan-key > span { gap: 5px; padding: 0 12px; }
+.sx-plan-key:disabled { cursor: default; }
+.sx-plan-steps { display: flex; align-items: center; gap: 4px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--sx-ink-muted); cursor: pointer; }
+.sx-plan-steps .sx-plan-n { width: 24px; height: 24px; border-radius: 8px; font-size: 13px; }
+.sx-plan-steps svg { width: 18px; height: 18px; }
+.sx-plan-steps .sx-plan-n svg { width: 15px; height: 15px; }
+
+.sx-plan-folded { display: flex; flex-wrap: wrap; gap: 0 14px; padding: 4px 12px 0; }
+.sx-plan-folded button { display: flex; align-items: center; gap: 7px; min-height: 40px; margin: 0; padding: 0; border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; font-size: 16px; cursor: pointer; }
+.sx-plan-folded .sx-plan-n { width: 24px; height: 24px; border-radius: 8px; }
+
+/* What was just found lands in its place. */
+@media (prefers-reduced-motion: no-preference) {
+  .sx-plan-real .sx-plan-row[data-came] :is(.sx-plan-under, .sx-plan-right), .sx-plan > .sx-plan-rows { animation: sx-plan-came 260ms var(--sx-ease-out) backwards; }
+  .sx-plan-real .sx-plan-row[data-came][data-look='done'] .sx-plan-n { animation: sx-plan-tick 320ms ease-out backwards; }
+  @keyframes sx-plan-came { from { opacity: 0; transform: translateY(6px); } }
+  @keyframes sx-plan-tick { from { transform: scale(0.5); } 60% { transform: scale(1.16); } }
+}
+
+/* The plan and its keys share one column, so both give way (sizes.css) until the tallest reply has its place under them. */
+@media (min-width: 640px) {
+  .sx-problem-page .sx-plan-row { min-height: var(--lesson-plan); }
+  .sx-plan-title { padding: 10px 16px 2px; }
+  .sx-plan-keys .sx-pad { gap: 8px; padding: 9px 14px 13px; }
+  .sx-plan-keys .sx-pad-key { height: var(--lesson-plan-key); }
+  .sx-plan-keys .sx-pad-block > .sx-pad-key { min-height: var(--lesson-plan-key); }
+  .sx-plan-keys .sx-pad-row[data-head] > .sx-pad-key { height: calc(var(--lesson-plan-key) - 6px); }
+  .sx-plan-keys .sx-pad-row:not([data-head]) { gap: 8px; }
+}
+@media (min-width: 640px) and (max-height: 799px) {
+  .sx-plan-title { display: none; }
+  .sx-plan-row { font-size: 17px; line-height: 22px; }
+  .sx-plan-rows { padding: 4px 0; }
+  .sx-plan-slot .sx-keypad-slot { height: 40px; }
+  .sx-plan + :is(.sx-plan-keys, .sx-plan-picks) { margin-top: 10px; }
+}
+
+@media (max-width: 639px) {
+  .sx-plan-title { display: none; }
+  .sx-plan-rows { padding: 4px 0; }
+  .sx-plan-row { min-height: 40px; padding: 2px 12px; column-gap: 10px; font-size: 17px; line-height: 22px; }
+  .sx-plan-line { gap: 10px; }
+  .sx-plan-right { font-size: 17px; }
+  .sx-plan-under { padding: 4px 0 4px 38px; font-size: 17px; }
+  .sx-plan-keys .sx-pad-row { gap: 5px; }
+  .sx-plan-under p { padding: 3px 0; }
+  .sx-plan-head { min-height: 60px; padding: 5px 10px; gap: 2px 8px; }
+  .sx-plan-answer { gap: 4px 5px; }
+  .sx-plan-comma { padding-bottom: 4px; }
+  .sx-plan-answer:has(.sx-plan-comma) .sx-keypad-slot { min-width: 42px; padding-inline: 6px; }
+  .sx-plan-head:not(:has(> .sx-plan-key)) { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .sx-plan-head > .sx-plan-does { font-size: 17px; line-height: 21px; }
+  .sx-plan-head > .sx-plan-answer { margin-right: 0; }
+  .sx-plan-head[data-wide]:not(:has(> .sx-plan-key)) { row-gap: 3px; }
+  .sx-plan-head[data-wide]:not(:has(> .sx-plan-key)) > :is(.sx-plan-does, .sx-plan-answer) { grid-column: 2 / -1; justify-content: flex-start; }
+  .sx-plan-head[data-wide] > .sx-plan-steps { grid-row: 1 / 3; }
+  .sx-plan-head[data-wide] > .sx-plan-does { font-size: 16px; }
+  .sx-plan-under p[data-words] { font-size: 16px; line-height: 21px; }
+  .sx-plan-row:has(> .sx-plan-right > .sx-plan-said) > .sx-plan-right { padding-left: 38px; }
+  .sx-plan-slot .sx-keypad-slot { height: 44px; min-width: 46px; }
+  .sx-plan-keys[data-judged] .sx-pad { opacity: 0; }
+  .sx-problem-page .sx-lesson-group:not([data-unasked]):has(.sx-plan-keys) .sx-page-how { display: none; }
+}
+/* No room beside the words for a point on the narrowest phones. */
+@media (max-width: 359px) { .sx-plan-head:not(:has(> .sx-plan-key)) > .sx-plan-answer { grid-column: 1 / -1; justify-content: center; } }
+/* What a small phone has left between the bars of its browser. */
+@media (max-width: 639px) and (max-height: 600px) {
+  .sx-plan-head { min-height: 52px; padding-block: 3px; }
+  .sx-plan-row { min-height: 34px; }
+  .sx-problem-page .sx-lesson-group .sx-page-how { display: none; }
+  .sx-problem-page :is(.sx-plot-picture, .sx-lesson-view) { min-height: 114px; }
+  .sx-plan-under { font-size: 16px; }
+  .sx-plan-head > .sx-plan-does.sx-plan-does { font-size: 15px; line-height: 19px; }
+  .sx-plan-slot.sx-plan-slot .sx-keypad-slot { height: 38px; }
+  .sx-plan-keys .sx-pad-key { height: 34px; }
+  .sx-plan-keys .sx-pad-block > .sx-pad-key { min-height: 34px; }
+  .sx-plan-under p { padding: 1px 0; }
+  .sx-plan-folded { padding-top: 1px; }
+  .sx-plan-folded button { min-height: 34px; }
+  .sx-plan + :is(.sx-plan-keys, .sx-plan-picks) { margin-top: 6px; }
+  .sx-plan-keys .sx-pad { padding: 6px 8px 7px; gap: 5px; }
+}
+@media (max-width: 639px) and (max-height: 600px) { .sx-lesson-column:has(.sx-problem-page):has(.sx-pad) { --lesson-view: 114px; } }
