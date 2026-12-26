@@ -1,5 +1,5 @@
 // Under the editor: what the program printed, and the tests with what each one called, expected and got.
-import { memo, useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
+import { memo, useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode, type RefObject } from 'react'
 import { Check, ChevronDown, CornerDownLeft, RotateCw } from 'lucide-react'
 import { written, type CodeRun, type RawRun, type RawTest, type Stopped } from '@syntax-platform/course/parts/code/run'
 import { LANGUAGES } from '@syntax-platform/course/languages'
@@ -228,6 +228,18 @@ function passed(test: WorkTest): RawTest {
   return { ok: true, got, wanted: got, type: null, printed: test.prints ?? null, stopped: null }
 }
 
+/** Whether what stands over this element goes on below the window it scrolls in. A closed row may lose its empty edge. */
+function useMore(window: RefObject<HTMLElement | null>, end: RefObject<HTMLElement | null>): boolean {
+  const [more, setMore] = useState(false)
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return
+    const seen = new IntersectionObserver(entries => setMore(!entries.at(-1)!.isIntersecting), { root: window.current, rootMargin: '9999px 0px 10px 0px' })
+    seen.observe(end.current!)
+    return () => seen.disconnect()
+  }, [window, end])
+  return more
+}
+
 export interface ResultsProps {
   task: WorkTask
   tab: ResultTab
@@ -254,9 +266,11 @@ export const Results = memo(function Results({ task, tab, onTab, played, live, c
   const count = task.tests.length
   const passes = allPass ? count : checked?.run.passed
   const shown = useRef<HTMLDivElement>(null)
+  const last = useRef<HTMLDivElement>(null)
+  const more = useMore(shown, last)
   useEffect(() => { shown.current?.scrollTo?.({ top: 0 }) }, [tab])
   return (
-    <section className="sx-work-results sx-work-window" aria-label="Results" data-won={won || undefined}>
+    <section className="sx-work-results sx-work-window" aria-label="Results" data-won={won || undefined} data-more={more || undefined}>
       <header>
         <CapsuleControl size="small" ariaLabel="Results" value={tab} onChange={onTab} testId="work-results" choices={[
           { value: 'output', label: 'Output' },
@@ -267,6 +281,7 @@ export const Results = memo(function Results({ task, tab, onTab, played, live, c
       <div ref={shown} className="sx-work-shown" data-stale={(stale[tab] && !(tab === 'output' && live)) || undefined} tabIndex={0} role="group" aria-label={tab === 'output' ? 'Output' : 'Tests'} data-testid={`work-${tab}`}>
         {tab === 'output' ? <div role="log"><Printed task={task} played={played} live={live} failed={failed === 'output'} inCode={inCode} onType={onType} onGo={onGo} /></div>
           : <Tests task={task} checked={checked} allPass={allPass} waiting={checking} failed={failed === 'tests'} inCode={inCode} onGo={onGo} />}
+        <div ref={last} className="sx-work-last" />
       </div>
     </section>
   )
