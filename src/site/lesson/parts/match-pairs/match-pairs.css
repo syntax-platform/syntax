@@ -68,8 +68,10 @@
 .sx-lesson-page .sx-match-side.sx-solid[data-held] { z-index: 5; box-shadow: 0 20px 34px -8px rgb(17 19 24 / .34); transition: box-shadow 160ms ease; }
 :root[data-theme='dark'] .sx-lesson-page .sx-match-side.sx-solid[data-held] { box-shadow: 0 20px 34px -4px rgb(0 0 0 / .75); }
 
-/* One sign for each pair, in the knob that joins it. */
-.sx-lesson-page .sx-match-side.sx-solid > .sx-key-mark { z-index: 1; left: calc(1px - var(--deep) / 2 - .5em); right: auto; }
+/* One sign for each pair: a rivet over the knob that joins it, in the colour of the words. */
+.sx-lesson-page .sx-match-side.sx-solid > .sx-key-mark { --round: 1.4em; z-index: 1; top: calc(50% - (var(--low) + var(--round)) / 2); left: calc(1px - (var(--deep) + var(--round)) / 2); right: auto; display: grid; place-items: center; width: var(--round); height: var(--round); border-radius: 50%; background: var(--ink); color: var(--face); }
+.sx-lesson-page .sx-match-side.sx-solid > .sx-key-mark svg { width: 66%; height: 66%; stroke-width: 2.8; }
+.sx-lesson-page .sx-match-side.sx-solid:has(> .sx-key-mark) > .sx-match-bit { border-color: transparent; }
 /* In the dark the pieces are calmer than the question over them, as in choose one. */
 :root[data-theme='dark'] .sx-match > .sx-match-grid { --rest: #363b48; --under: #20242d; --line: #4b5263; }
 
