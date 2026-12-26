@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { memo, type ReactNode } from 'react'
 import { BookOpen, Bug, ChevronRight, Layers, Newspaper, NotebookPen, Plus, Settings, Terminal, type LucideIcon } from 'lucide-react'
 import { setDevStatesMenuOpen } from '../core/dev/devStatesMenu'
 import { openLogViewer } from '../core/dev/logViewerControl'
@@ -89,7 +89,7 @@ export function BuilderTools({ menu }: { menu: ShellMenuModel }) {
 }
 
 /** A computer's menu: the places nothing else on the screen leads to, and under them the settings changed most. */
-export function MenuParts({ menu, onNavigate }: { menu: ShellMenuModel; onNavigate: Navigate }) {
+export const MenuParts = memo(function MenuParts({ menu, onNavigate }: { menu: ShellMenuModel; onNavigate: Navigate }) {
   return (
     <>
       <nav className="sx-sm-part" aria-label="Menu">
@@ -102,7 +102,7 @@ export function MenuParts({ menu, onNavigate }: { menu: ShellMenuModel; onNaviga
       <BuilderTools menu={menu} />
     </>
   )
-}
+})
 
 export function MenuButton() {
   const open = useAtEnd('menu')

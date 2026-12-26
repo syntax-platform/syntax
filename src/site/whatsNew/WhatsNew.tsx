@@ -1,5 +1,4 @@
 import { useEffect, useState, type MouseEvent } from 'react'
-import { useLocation } from 'wouter'
 import { getSiteAccount } from '../account'
 import { logInfo } from '../core/log'
 import { Key } from '../ui/key'
@@ -25,10 +24,9 @@ const isClear = () =>
  * What's New: everything since the version someone last saw, in one pop-up that opens by itself, once. It waits for a
  * place where it may (`mayOpenNow`: Home and the Library, so never a lesson or the welcome) and for a quiet moment there.
  */
-export function WhatsNew({ mayOpenNow }: { mayOpenNow: boolean }) {
+export function WhatsNew({ mayOpenNow, onNavigate }: { mayOpenNow: boolean; onNavigate: (path: string) => void }) {
   const [news, setNews] = useState<readonly Change[]>([])
   const [open, setOpen] = useState(false)
-  const [, navigate] = useLocation()
   useSeenOnScreen(open)
 
   useEffect(() => {
@@ -61,7 +59,7 @@ export function WhatsNew({ mayOpenNow }: { mayOpenNow: boolean }) {
   const seeAll = (event: MouseEvent) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     event.preventDefault()
-    navigate('/whats-new')
+    onNavigate('/whats-new')
     close()
   }
 

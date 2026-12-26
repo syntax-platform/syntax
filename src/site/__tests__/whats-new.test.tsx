@@ -77,7 +77,7 @@ describe("the What's New pop-up", () => {
   beforeEach(() => localStorage.setItem(WHATS_NEW_SEEN_KEY, 'v0.2.5'))
 
   it('opens once after an update, with the rest of what was missed under it', () => {
-    const { unmount } = render(<WhatsNew mayOpenNow />)
+    const { unmount } = render(<WhatsNew mayOpenNow onNavigate={() => {}} />)
     expect(shown()).toBeNull()
     wait(OPEN_AFTER_MS)
     const unseen = unseenChanges()
@@ -89,23 +89,24 @@ describe("the What's New pop-up", () => {
     expect(shown()).toBeNull()
     expect(seen()).toBe(NEWEST.id)
     unmount()
-    render(<WhatsNew mayOpenNow />)
+    render(<WhatsNew mayOpenNow onNavigate={() => {}} />)
     wait(OPEN_AFTER_MS * 3)
     expect(shown()).toBeNull()
   })
 
   it('leads to every update, and closes', () => {
-    render(<WhatsNew mayOpenNow />)
+    const onNavigate = vi.fn()
+    render(<WhatsNew mayOpenNow onNavigate={onNavigate} />)
     wait(OPEN_AFTER_MS)
     fireEvent.click(screen.getByTestId('whats-new-all'))
-    expect(window.location.pathname).toBe('/whats-new')
+    expect(onNavigate).toHaveBeenCalledWith('/whats-new')
     expect(shown()).toBeNull()
     expect(seen()).toBe(NEWEST.id)
     window.history.replaceState(null, '', '/')
   })
 
   it('counts as seen once it was on screen, and not before', () => {
-    const { unmount } = render(<WhatsNew mayOpenNow />)
+    const { unmount } = render(<WhatsNew mayOpenNow onNavigate={() => {}} />)
     wait(OPEN_AFTER_MS)
     expect(shown()).toBeTruthy()
     hidden = true
@@ -114,18 +115,18 @@ describe("the What's New pop-up", () => {
     expect(seen()).toBe('v0.2.5')
     unmount()
     hidden = false
-    render(<WhatsNew mayOpenNow />)
+    render(<WhatsNew mayOpenNow onNavigate={() => {}} />)
     wait(OPEN_AFTER_MS)
     wait(SEEN_AFTER_MS)
     expect(seen()).toBe(NEWEST.id)
   })
 
   it('stays away from a lesson, and comes on the way back', () => {
-    const { rerender } = render(<WhatsNew mayOpenNow={false} />)
+    const { rerender } = render(<WhatsNew mayOpenNow={false} onNavigate={() => {}} />)
     wait(OPEN_AFTER_MS * 3)
     expect(shown()).toBeNull()
     expect(seen()).toBe('v0.2.5')
-    rerender(<WhatsNew mayOpenNow />)
+    rerender(<WhatsNew mayOpenNow onNavigate={() => {}} />)
     wait(OPEN_AFTER_MS)
     expect(shown()).toBeTruthy()
   })
@@ -138,7 +139,7 @@ describe("the What's New pop-up", () => {
     const other = document.createElement('div')
     other.innerHTML = html
     document.body.append(other)
-    render(<WhatsNew mayOpenNow />)
+    render(<WhatsNew mayOpenNow onNavigate={() => {}} />)
     wait(OPEN_AFTER_MS * 10)
     expect(shown()).toBeNull()
     other.remove()
@@ -150,7 +151,7 @@ describe("the What's New pop-up", () => {
     const field = document.createElement('input')
     document.body.append(field)
     field.focus()
-    render(<WhatsNew mayOpenNow />)
+    render(<WhatsNew mayOpenNow onNavigate={() => {}} />)
     wait(OPEN_AFTER_MS * 3)
     expect(shown()).toBeNull()
     field.blur()
