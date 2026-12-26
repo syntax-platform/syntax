@@ -3,7 +3,7 @@
 // (kinds/plot.ts); this file turns them into places on the plane and hands into numbers.
 import { memo, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 import { flushSync } from 'react-dom'
-import { GraphShown, captionAt, curvesAt, everyRatio, ratiosAt, graphInWords, landingOnGraphInWords, landsOnGraph, movesOf, plotInput, pointsMet, dragEnds, settled, shapesAt, startValues, type GraphAnswer, type PlotInput, type Said } from '@syntax-platform/course'
+import { drawsAnswer, GraphShown, captionAt, curvesAt, everyRatio, ratiosAt, graphInWords, landingOnGraphInWords, landsOnGraph, withAnswer, movesOf, plotInput, pointsMet, dragEnds, settled, shapesAt, startValues, type GraphAnswer, type PlotInput, type Said } from '@syntax-platform/course'
 import type { AnswerLook, PageAnswer, PageContext } from '../../../course/pageTypes'
 import { useDrag } from '../core/drag'
 import { Question } from '../core/Question'
@@ -90,15 +90,17 @@ export function PlotPage({ raw, context }: { raw: unknown; context: PageContext 
 }
 
 /** A graph over a question. What the learner answered is drawn into it once it is checked, and never before. */
-export function GraphPicture({ plot: raw, answer, said, look, placed }: { plot: unknown; answer?: GraphAnswer; said: Said; look: AnswerLook; placed?: Placed }) {
+export function GraphPicture({ plot: raw, answer, said, soFar = null, look, placed }: { plot: unknown; answer?: GraphAnswer; said: Said; soFar?: Said; look: AnswerLook; placed?: Placed }) {
   const plot = useMemo(() => { const read = GraphShown.safeParse(raw); return read.success ? read.data : null }, [raw])
+  const now = look === 'asking' ? soFar : said
+  const typed = useMemo(() => plot && { live: drawsAnswer(plot), ...withAnswer(plot, now) }, [plot, now])
   const [mine, setMine] = useState<PageAnswer>({ evaluation: 'unsubmitted' })
   const [still] = useState(look !== 'asking')
-  if (!plot) return <p className="sx-page-note" role="status">This graph could not be drawn.</p>
+  if (!plot || !typed) return <p className="sx-page-note" role="status">This graph could not be drawn.</p>
   const landing = look === 'asking' || !answer ? null : { ...answered(plot, answer, said), look, still }
   return (
     <div className="sx-plot-picture" data-testid="page-graph" data-look={look}>
-      <Plot input={plot} context={{ answer: mine, setAnswer: setMine }} landing={landing} placed={placed} fills />
+      <Plot input={typed.plot} context={{ answer: mine, setAnswer: setMine }} landing={landing} placed={placed} follows={typed.live ? { ...typed.follows, look } : undefined} fills />
       <span className="sx-page-said" role="status">{landing && answer ? landingOnGraphInWords(plot, answer, said) : ''}</span>
     </div>
   )
@@ -115,10 +117,12 @@ export const isBeside = (input: PlotInput) => isEven(input) && (!!input.ratios?.
 export type Placed = readonly { says: string; color: 'orange' | 'blue' }[]
 
 /** `large` is a graph that has a lesson page to itself, and `fills` one that has the place of a picture. */
-export function Plot({ input, context, large, fills, landing, placed, picks }: {
+export function Plot({ input, context, large, fills, landing, placed, picks, follows }: {
   input: PlotInput; context: PlotContext; large?: boolean; fills?: boolean
   /** Its points are what is chosen from, in their order. */
   picks?: PointPick[]
+  /** What is drawn from what the learner types under it, and how that answer stands. */
+  follows?: { curves: readonly string[]; shapes: readonly number[]; under: readonly number[]; look: AnswerLook }
   placed?: Placed
   landing?: (ReturnType<typeof answered> & { look: AnswerLook; still: boolean }) | null
 }) {
@@ -386,8 +390,24 @@ export function Plot({ input, context, large, fills, landing, placed, picks }: {
     const [px, py] = [sx(x), sy(y)]
     return [[[px, py], [px, clamp(sy(0), view.top, view.bottom)]], [[px, py], [clamp(sx(0), view.left, view.right), py]]] as [number, number][][]
   }, [input, values, over, view, sx, sy])
+  const axisX = clamp(sx(0), view.left, view.right)
+  const axisY = clamp(sy(0), view.top, view.bottom)
+  /** The typed line has been checked, so each point it should go through says whether it does. */
+  const through = follows && follows.look !== 'asking' ? follows.curves : []
+  const judgedAs = follows && follows.look !== 'asking' ? follows.look : undefined
   /** A checked point carries its own small tick or cross, above it, or under it at the top of the plane. */
-  const badges = evaluation === 'unsubmitted' ? [] : [
+  const badges = through.length ? fixed.map(({ name, x, y, at }) => {
+    const met = through.some(curve => Math.abs(sy(curves[curve]?.(at) ?? NaN) - y) < 3)
+    // Square to neither the line nor the numbers at the axis: the corner where both are far.
+    const free = [[18, -18], [18, 18], [-18, -18], [-18, 18]].map(([dx, dy], i) => {
+      const [bx, by] = [x + dx!, y + dy!]
+      const line = Math.min(...through.map(curve => Math.abs(sy(curves[curve]?.(view.toX(bx)) ?? NaN) - by)))
+      const numbered = (bx < axisX && axisX - bx < 34) || (by > axisY && by - axisY < 28)
+      const outside = bx < view.left || bx > view.right || by < view.top || by > view.bottom
+      return { bx, by, cost: i + (line < 18 ? 10 : 0) + (numbered ? 5 : 0) + (outside ? 20 : 0) }
+    }).sort((a, b) => a.cost - b.cost)[0]!
+    return { name, x: free.bx, y: free.by, look: met ? (judgedAs === 'shown' ? 'shown' as const : 'right' as const) : 'wrong' as const }
+  }) : evaluation === 'unsubmitted' ? [] : [
     ...(picks ?? []).flatMap(({ look }, i) => (look && look !== 'chosen' ? [{ name: `P${i}`, x: sx(input.points[i]!.x), y: sy(input.points[i]!.y), far: 26, look }] : [])),
     ...grips.map(({ id: name, x, y }) => ({ name, x, y, far: 33, look: 'wrong' as const })),
     ...fixed.filter(point => !point.given).map(({ name, x, y }) => ({ name, x, y, far: 22, look: evaluation === 'revealed' ? 'shown' as const : 'right' as const })),
@@ -449,8 +469,6 @@ export function Plot({ input, context, large, fills, landing, placed, picks }: {
     rested.current = numbersOf(view, [...tracks, ...(meeting ?? [])], points)
     return rested.current
   }, [input, figure, view, values, held, over, meeting, picking, sx, sy])
-  const axisX = clamp(sx(0), view.left, view.right)
-  const axisY = clamp(sy(0), view.top, view.bottom)
   const blots: Blot[] = [
     ...samples.flatMap(blotsOf),
     ...shapes.flatMap(item => item.art.blots),
@@ -494,7 +512,7 @@ export function Plot({ input, context, large, fills, landing, placed, picks }: {
   const lines = input.curves.map((curve, i) => {
     const d = samples[i]!.map(pathOf).join('')
     return (
-      <g key={curve.name} className="sx-plot-line" data-color={colors.curves[i]!} data-back={back(`c${i}`, colors.curves[i])} data-after={curve.after || undefined} data-moves={moving[i] || curve.after || undefined} {...hover(`c${i}`, colors.curves[i])}>
+      <g key={curve.name} className="sx-plot-line" data-color={colors.curves[i]!} data-typed={follows?.curves.includes(curve.name) || undefined} data-back={back(`c${i}`, colors.curves[i])} data-after={curve.after || undefined} data-moves={moving[i] || curve.after || undefined} {...hover(`c${i}`, colors.curves[i])}>
         {several ? <path className="sx-plot-near" d={d} /> : null}
         <path className="sx-plot-curve" d={d} />
       </g>
@@ -537,7 +555,7 @@ export function Plot({ input, context, large, fills, landing, placed, picks }: {
   const longest = Math.max(0, ...bars.map(slider => slider.label.length))
 
   return (
-    <div className="sx-plot" data-testid="page-plot" style={figure ? { '--shape': (view.y.max - view.y.min) / (view.x.max - view.x.min) } as CSSProperties : undefined} data-mark={mark} data-figure={figure ? (bare ? 'bare' : 'graph') : undefined} data-met={(worked && [...ratios.flatMap(one => [one.over, one.under, one.result])].some(one => one.met)) || undefined}>
+    <div className="sx-plot" data-testid="page-plot" style={figure ? { '--shape': (view.y.max - view.y.min) / (view.x.max - view.x.min) } as CSSProperties : undefined} data-mark={mark} data-judged={judgedAs} data-live={follows ? '' : undefined} data-figure={figure ? (bare ? 'bare' : 'graph') : undefined} data-met={(worked && [...ratios.flatMap(one => [one.over, one.under, one.result])].some(one => one.met)) || undefined}>
       <div className={large ? 'sx-plot-figure sx-lesson-view' : 'sx-plot-figure'} data-fills={fills || undefined} style={{ '--below': `${Math.ceil(bars.length / 2) * 84}px` } as CSSProperties}>
         {words(input.y.label) ? <p className="sx-plot-axis" data-axis="y">{input.y.label}</p> : null}
         <div ref={sheetRef} className="sx-plot-sheet">
@@ -559,7 +577,7 @@ export function Plot({ input, context, large, fills, landing, placed, picks }: {
           <g clipPath={`url(#${id}clip)`}>
             {figure ? lines : null}
             {shapes.map(({ key, color, art, shape }) => (
-              <g key={key} className="sx-plot-line" data-shape={shape.shape} data-color={color} data-back={back(key, color)} data-dotted={art.dotted || undefined} data-dashed={('dashed' in shape && shape.dashed) || undefined} data-plain={(figure && !art.labels.length) || undefined} data-moves={key === 'step' ? undefined : ''} {...hover(key, color)}>
+              <g key={key} className="sx-plot-line" data-shape={shape.shape} data-color={color} data-typed={(key.startsWith('s') && follows?.shapes.includes(Number(key.slice(1)))) || undefined} data-back={back(key, color)} data-dotted={art.dotted || undefined} data-dashed={('dashed' in shape && shape.dashed) || undefined} data-plain={(figure && !art.labels.length && !follows?.under.includes(Number(key.slice(1)))) || undefined} data-moves={key === 'step' ? undefined : ''} {...hover(key, color)}>
                 {'dashed' in shape && shape.dashed && onAxis(shape) ? <path className="sx-plot-under" d={art.line} /> : null}
                 {art.circle ? <circle cx={art.circle.x} cy={art.circle.y} r={art.circle.r} /> : <path d={art.line} />}
               </g>

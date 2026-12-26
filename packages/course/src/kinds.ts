@@ -63,6 +63,8 @@ export interface Question<I, A> {
   rightWords(input: I): string
   /** What this answer says. A picture above draws it once it is checked, so that a wrong one shows why. */
   says?(input: I, answer: A): Said
+  /** What stands there so far, for a picture above that is drawn as it is typed. */
+  soFar?(input: I, answer: A): Said
   /** Which of several things that were said are wrong, where the page tells the learner so. */
   missed?(input: I, answer: A): readonly SaidOne[]
   /** What a wrong answer could say, or the longest of each sort: a picture above may reply to it, and the page keeps room for that. */

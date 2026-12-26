@@ -7,7 +7,7 @@ import type { Said } from '../kinds.js'
 /** A graph over a question. It asks nothing itself. */
 export const GraphShown = plotInputShape.extend({
   prompt: z.string().max(400).default('').describe('Leave it out. The question of the page says what to do.'),
-}).strict().superRefine(refinePlot).refine(plot => !plot.goal, 'Put the goal on the main plot. A figure cannot ask a second question.')
+}).strict().superRefine((plot, ctx) => refinePlot(plot, ctx, ['answer'])).refine(plot => !plot.goal, 'Put the goal on the main plot. A figure cannot ask a second question.')
 
 const Coordinate = z.union([z.number().finite(), z.string().trim().min(1).max(60)])
 export const GraphAnswer = z.union([
@@ -38,6 +38,52 @@ function pointIn(said: Said): [number, number] | null {
   const pair = typeof said === 'string' ? PAIR.exec(said.replace(/[$`]|\\left|\\right/g, '')) : null
   const [x, y] = pair ? [numberIn(pair[1]!), numberIn(pair[2]!)] : [null, null]
   return x === null || y === null ? null : [x, y]
+}
+
+/** What is typed under a graph stands in its formulas as "answer". */
+const TYPED = /\banswer\b/
+const placesOf = (shape: NonNullable<PlotInput['shapes']>[number]) => shape.of.flat().filter(place => typeof place === 'string')
+
+/** Whether a graph draws what is typed, as it is typed. */
+export const drawsAnswer = (plot: Pick<PlotInput, 'curves' | 'shapes'>): boolean =>
+  plot.curves.some(({ formula }) => TYPED.test(formula)) || !!plot.shapes?.some(shape => placesOf(shape).some(place => TYPED.test(place)))
+
+/** The graph with what is typed drawn into it. While nothing is, or what stands there is not finished, whatever hangs on it is left out. */
+export function withAnswer(plot: PlotInput, said: Said): { plot: PlotInput; follows: { curves: string[]; shapes: number[]; under: number[] } } {
+  const words = said === null || said === '' || typeof said === 'object' ? null : `(${typeof said === 'number' ? said : plain(said)})`
+  const follows = { curves: [] as string[], shapes: [] as number[], under: [] as number[] }
+  const values = startValues(plot)
+  const put = (formula: string) => formula.replace(/\banswer\b/g, words ?? '')
+  const reads = (formula: string, more: readonly string[] = []) => {
+    try { return [...namesIn(parseFormula(formula)).names].every(name => more.includes(name) || Object.hasOwn(values, name) || Object.hasOwn(CONSTANTS, name)) } catch { return false }
+  }
+  const curves = plot.curves.flatMap(curve => {
+    if (!TYPED.test(curve.formula)) return [curve]
+    const formula = put(curve.formula)
+    if (!words || !reads(formula, ['x'])) return []
+    follows.curves.push(curve.name)
+    return [{ ...curve, formula }]
+  })
+  const shapes: NonNullable<PlotInput['shapes']> = []
+  for (const shape of plot.shapes ?? []) {
+    if (!placesOf(shape).some(place => TYPED.test(place))) { shapes.push(shape); continue }
+    const of = shape.of.map(place => (typeof place === 'string' ? place : place.map(value => (typeof value === 'string' ? put(value) : value)) as typeof place))
+    if (!words || !of.flat().every(value => typeof value !== 'string' || values[`${value}.x`] !== undefined || reads(value))) continue
+    follows.shapes.push(shapes.length)
+    shapes.push({ ...shape, of })
+  }
+  // The letter of a side makes room for the length that is typed along it.
+  const run = (shape: (typeof shapes)[number]) => { const [a, b] = shapesAt({ ...plot, curves, shapes: [shape] }, values)[0]?.at ?? []; return a && b ? { a, turn: Math.atan2(b[1] - a[1], b[0] - a[0]) } : null }
+  const typed = follows.shapes.flatMap(i => (shapes[i]!.shape === 'segment' ? [run(shapes[i]!)] : []))
+  const free = shapes.map((shape, i) => {
+    const own = shape.shape === 'segment' && shape.label && !follows.shapes.includes(i) ? run(shape) : null
+    if (own && typed.some(one => one && Math.hypot(one.a[0] - own.a[0], one.a[1] - own.a[1]) < 1e-6 && Math.abs(one.turn - own.turn) < 1e-6)) {
+      follows.under.push(i)
+      return { ...shape, label: undefined }
+    }
+    return shape
+  })
+  return { plot: { ...plot, curves, ...(plot.shapes ? { shapes: free } : {}) }, follows }
 }
 
 /** Where an answer lands on the graph, or null where there is nothing to draw it with. */

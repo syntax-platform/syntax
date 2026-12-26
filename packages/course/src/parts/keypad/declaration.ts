@@ -11,7 +11,7 @@ import { z } from 'zod'
 import type { ActionCall, ActionOffer, Kind, KindReading, Outcome, Verdict } from '../core/contract.js'
 import { Figure } from '../core/figure.js'
 import { markTrouble } from '../core/text.js'
-import { DIVIDE, FN_WORDS, TIMES, allPlaces, cursorLast, backspace, cursorFits, cursorWords, empty, end, entryLatex, entryWords, home, left, makeFn, makeFraction, makePower, makeRoot, placeOf, readTyped, right, size, typeChar, asTyped, betweenRows } from './entry.js'
+import { DIVIDE, FN_WORDS, TIMES, allPlaces, cursorLast, backspace, cursorFits, cursorWords, empty, end, entryLatex, entryWords, home, left, makeFn, makeFraction, makePower, makeRoot, placeOf, readTyped, right, size, typeChar, asTyped, isBox, isLetter, betweenRows } from './entry.js'
 import type { Cursor, FnBox, Row, Typed } from './entry.js'
 import { MOST_LETTERS, TROUBLE_WORDS, aboveOrBelow, decimalOf, formTrouble, lettersOf, readEntry, sameForEveryValue, valueAt, valueLatexOf } from './judge.js'
 import type { Form, Node, Point, Same, Value } from './judge.js'
@@ -461,7 +461,31 @@ export function entryOf(s: KeypadState): Entry {
   return { at: 'ready', node: read.node, text }
 }
 
-export const keysOf = (q: Q): string[] => padRows(q.worked.pad, q.worked.letters, q.worked.extra).flat().filter(Boolean)
+const needed = new WeakMap<Worked, string[]>()
+/** The keys of this question's pad: the digits, and of the rest only what its answer, its sum or a mistake in it is
+ *  written with. A sign is only half a choice, so with a letter there are both + and −. */
+export function keysOf(q: Q): string[] {
+  const { pad, letters, extra, shown, target } = q.worked
+  const all = padRows(pad, letters, extra).flat().filter(Boolean)
+  if (pad === 'calculator') return all
+  let keys = needed.get(q.worked)
+  if (!keys) {
+    const used = new Set([...shown, ...target, ...q.mistakes.flatMap(({ entry }) => { try { return readTyped(entry) } catch { return [] } })].flatMap(function names(item): string[] {
+      return typeof item === 'string' ? [KEY_OF[item] ?? item] : [item.box, ...item.rows.flat().flatMap(names)]
+    }))
+    const parts = used.has('fraction') || used.has('divide')
+    const needs = (key: string) => /^[0-9a-zA-Z]$/.test(key) || MOVES.includes(key) || used.has(key) ||
+      (pad === 'numbers' ? parts && (key === 'fraction' || key === '.') : key === 'plus' || key === 'minus' || (key === 'open' && used.has('close')) || (key === 'close' && used.has('open')))
+    needed.set(q.worked, (keys = all.filter(needs)))
+  }
+  return keys
+}
+/** "xx" is x times x, and not a name of two letters. */
+const spelled = (row: Row): Row => row.flatMap((item, i) => {
+  const one = isBox(item) ? { ...item, rows: item.rows.map(spelled) } : item
+  return isLetter(item) && isLetter(row[i - 1]) ? [TIMES, one] : [one]
+})
+const MOVES = ['left', 'right', 'delete']
 
 // ---- What is said ----------------------------------------------------------------------------
 
@@ -706,7 +730,14 @@ export const keypadEntry: Kind<Q, KeypadState, KeypadValue, KeypadInPlay> = {
     const { node } = readEntry(s.entry)
     if (!node) return null
     const value = decimalOf(valueAt(node, {}))
-    return Number.isFinite(value) ? value : asTyped(s.entry)
+    return Number.isFinite(value) ? value : asTyped(spelled(s.entry))
+  },
+
+  soFar(q, s) {
+    // "2x +" is on its way to something, and "2x" is what it says until then.
+    const row = [...s.entry]
+    while (row.length && !readEntry(row).node && !isBox(row.at(-1))) row.pop()
+    return row.length ? keypadEntry.says!(q, { ...s, entry: spelled(row) }) : null
   },
 
   couldSay: () => [-12.345],

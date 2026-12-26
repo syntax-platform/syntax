@@ -243,13 +243,13 @@ export function pageContext(state: LessonReading, send: (action: LessonAction) =
 function drawnAnswer(page: PageDoc, { answer }: PageContext): Drawn {
   const look = LOOK_OF[answer.evaluation]
   const question = siteCourseKinds.get(page.kind)?.question
-  if (look === 'asking' || !question?.says) return { look, said: null, placed: placedIn(page, answer.value) }
+  if (look === 'asking' || !question?.says) return { look, said: null, soFar: question?.soFar?.(page.input, answer.value ?? question.begin(page.input)) ?? null, placed: placedIn(page, answer.value) }
   const value = look === 'shown' && question.rightAnswer ? question.rightAnswer(page.input) : answer.value
   return { look, said: question.says(page.input, value), placed: placedIn(page, value), missed: look === 'again' ? question.missed?.(page.input, value) : undefined }
 }
 /** `may` is all that could be answered, so a picture has room for it before it is. `missed` are the
  *  wrong ones among several, and `past` is the last wrong try. `lit` is the part the words beside it speak of. */
-type Drawn = { said: Said; look: AnswerLook; may?: readonly Said[]; missed?: readonly SaidOne[]; past?: Said; lit?: PartName | null; placed?: Placed }
+type Drawn = { said: Said; soFar?: Said; look: AnswerLook; may?: readonly Said[]; missed?: readonly SaidOne[]; past?: Said; lit?: PartName | null; placed?: Placed }
 const STILL: Drawn = { look: 'asking', said: null }
 
 const OWN_FOR = 1600

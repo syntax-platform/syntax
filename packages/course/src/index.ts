@@ -8,7 +8,7 @@ export { litPicture, partInWords, partTrouble, saysOf, withoutParts, type PartNa
 export { linesOfPart, type ProgramFigure } from './figures/program.js'
 export * from './check.js'
 export { landingInWords, lands, lineInWords, lineReply, standsOn, walkOn, type NumberLine } from './figures/number-line.js'
-export { GraphShown, graphInWords, landingOnGraphInWords, landsOnGraph, type GraphAnswer, type Landing } from './figures/graph.js'
+export { drawsAnswer, GraphShown, graphInWords, landingOnGraphInWords, landsOnGraph, withAnswer, type GraphAnswer, type Landing } from './figures/graph.js'
 export { barOf, claimInWords, claimOf, linksToDraw, reachOf, type Link as BarLink, type Side as BarSide } from './figures/bar-claim.js'
 export { sumIn, sumInWords, type Walk } from './figures/sum-line.js'
 export { knownTo, pictureReply } from './figures/picture-reply.js'
