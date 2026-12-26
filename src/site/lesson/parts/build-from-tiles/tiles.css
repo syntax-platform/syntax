@@ -121,3 +121,36 @@
   .sx-tiles-maths .sx-tiles-tray { min-height: 80px; padding: 11px 16px; }
   .sx-tiles-maths .sx-tile-face { padding: 0 12px; }
 }
+
+/* What is found stands once, and every equals sign under the first. */
+.sx-tiles-maths .sx-tiles-line[data-finds] { display: grid; grid-template-columns: auto auto; justify-content: center; column-gap: 6px; row-gap: 12px; }
+.sx-tiles-line[data-finds] > .sx-tiles-step { grid-column: 2; justify-content: flex-start; }
+.sx-tiles-finds { grid-area: 1 / 1; align-self: center; }
+.sx-tiles-fraction { display: inline-grid; justify-items: center; row-gap: 7px; }
+.sx-tiles-bar { justify-self: stretch; height: 1.5px; margin-inline: -4px; background: var(--ink); }
+
+/* Beside a figure the line is as quiet as the live maths of one: no card and no tray, all from one left edge. */
+.sx-lesson-group:has(.sx-plot[data-figure]) { --top: #e37415; }
+.sx-lesson-group:has(.sx-plot[data-figure]) .sx-tiles-maths { --sum: 24px; --sum-tile: 21px; --tile: 52px; gap: 28px; }
+.sx-lesson-group:has(.sx-plot[data-figure]) .sx-tiles-line { justify-content: flex-start; justify-self: start; min-height: 0; max-width: 100%; padding: 0; border: 0; background: none; }
+.sx-lesson-group:has(.sx-plot[data-figure]) .sx-tiles-line .sx-tiles-step { margin: 0; gap: 6px; }
+.sx-lesson-group:has(.sx-plot[data-figure]) .sx-tiles-line:not([data-finds]) .sx-tiles-step + .sx-tiles-step { margin-left: 6px; }
+.sx-lesson-group:has(.sx-plot[data-figure]) .sx-tiles-line .sx-tile-face { padding-inline: 8px; }
+.sx-lesson-group:has(.sx-plot[data-figure]) .sx-tiles-tray { display: flex; flex-wrap: wrap; gap: 10px; min-height: 0; padding: 0; background: none; }
+.sx-lesson-group:has(.sx-plot[data-figure]) .sx-tiles-tray > .sx-tile { margin: 0; }
+/* It is said of the whole line, so it stands after it. */
+.sx-lesson-group:has(.sx-plot[data-figure]) .sx-tiles-mark { top: calc(50% - 13px); right: -40px; box-shadow: none; }
+.sx-lesson-group:has(.sx-plot[data-figure]) .sx-letter { background: color-mix(in srgb, var(--top) 15%, transparent); }
+.sx-lesson-group:has(.sx-plot[data-figure]) .sx-tiles-sum { display: none; }
+/* The place in the fraction and the side in the picture have one colour. */
+.sx-lesson-group:has(.sx-plot[data-figure]) .sx-tiles-fraction > .sx-space > .sx-tile-face[data-live] { background: color-mix(in srgb, var(--top) 15%, var(--sx-tile-face)); }
+.sx-lesson-group:has(.sx-plot[data-figure]) .sx-tiles-fraction > .sx-space:last-child > .sx-tile-face[data-live] { background: color-mix(in srgb, var(--sx-accent) 15%, var(--sx-tile-face)); }
+.sx-lesson-group:has(.sx-plot[data-figure]) .sx-tiles-maths:is([data-mark="wrong"], [data-mark="tried"]) .sx-space > .sx-tile-face[data-live] { border-color: var(--wrong); }
+:root[data-theme='dark'] .sx-lesson-group:has(.sx-plot[data-figure]) { --top: #ffa552; }
+@media (min-width: 640px) { .sx-lesson-group:has(.sx-plot[data-figure]) .sx-tiles-maths { --tile: 56px; } }
+/* A small phone with its browser's bars leaves the height to the picture. */
+@media (max-width: 639px) and (max-height: 600px) {
+  .sx-lesson-group:has(.sx-plot[data-figure]) .sx-tiles-maths { --sum: 21px; --sum-tile: 19px; --tile: 44px; gap: 14px; }
+  .sx-lesson-group:has(.sx-plot[data-figure]) .sx-tiles-line[data-finds] { row-gap: 6px; }
+  .sx-lesson-group:has(.sx-plot[data-figure]) .sx-tiles-fraction { row-gap: 5px; }
+}

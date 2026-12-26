@@ -4,6 +4,7 @@
 .sx-plot-page { display: flex; flex-direction: column; gap: var(--lesson-between); }
 .sx-plot {
   --plot-one: var(--draw-one);
+  --plot-disc: rgb(255 255 255 / 92%);
   --draw-two: #d9601a;
   --draw-line: 2.5px;
   --draw-frame: 1.5px;
@@ -18,6 +19,7 @@
   font-weight: 400;
 }
 :root[data-theme='dark'] .sx-plot {
+  --plot-disc: rgb(70 74 86 / 92%);
   --draw-two: #ff9d57;
   --plot-teal: #61c4b8;
   --plot-orange: #ffa552;
@@ -70,7 +72,7 @@
 .sx-plot-labels text { fill: var(--line, var(--sx-ink)); font-family: KaTeX_Main, 'Times New Roman', serif; font-weight: 400; transition: opacity 160ms ease, fill 300ms ease; animation: sx-plot-in 160ms ease-out; }
 .sx-plot-labels text[data-words] { font-family: inherit; font-weight: 600; }
 .sx-plot-labels text[data-hand] { font-weight: 700; }
-.sx-plot-labels text[data-hand='now'] { fill: var(--plot-one); stroke-width: 11px; }
+.sx-plot-labels text[data-hand='now'] { fill: var(--line, var(--plot-one)); stroke-width: 11px; }
 
 .sx-plot :is([data-color='blue']) { --line: var(--plot-one); }
 .sx-plot :is([data-color='teal']) { --line: var(--plot-teal); }
@@ -87,6 +89,7 @@
 .sx-plot-line[data-color='gray'] { stroke-width: 3; }
 .sx-plot-line[data-dashed] { stroke-dasharray: 6 7; }
 .sx-plot-line[data-dotted] { stroke-width: 1.8; stroke-dasharray: 2.5 5.5; }
+.sx-plot-under { stroke: var(--sx-bg); stroke-width: 4; stroke-dasharray: none; }
 .sx-plot-near { stroke: transparent; stroke-width: 20; stroke-dasharray: none; }
 .sx-plot-line[data-back], .sx-plot-labels text[data-back], .sx-plot-key [data-back] { opacity: 0.2; }
 
@@ -99,10 +102,16 @@
 /* The handle has a ring of its own. */
 .sx-plot .sx-plot-hand:focus-visible { outline: none; }
 .sx-plot-hand[data-held] { z-index: 1; cursor: grabbing; }
-.sx-plot-hand::before { content: ''; grid-area: 1 / 1; width: 40px; height: 40px; border-radius: 50%; background: color-mix(in srgb, var(--sx-ink) 24%, transparent); }
-.sx-plot-hand i { grid-area: 1 / 1; width: 30px; height: 30px; border-radius: 50%; background: var(--draw-one); transform: scale(0.36); transition: transform 320ms cubic-bezier(0.3, 1.5, 0.5, 1), background-color 300ms ease; }
-.sx-plot-hand[data-held] i { transform: none; }
-.sx-plot-hand:focus-visible::before { outline: 3px solid var(--draw-one); outline-offset: 2px; }
+.sx-plot-hand b { grid-area: 1 / 1; width: 46px; height: 46px; border-radius: 99px; background: var(--plot-disc); box-shadow: 0 0 0 1px rgb(15 20 40 / 5%), 0 2px 5px rgb(15 20 40 / 12%), 0 6px 18px rgb(15 20 40 / 16%); transition: transform 180ms cubic-bezier(0.3, 1.4, 0.5, 1); }
+/* What only goes one way says so: a capsule along that way, with an arrow at either end. */
+.sx-plot-hand:not([data-way='both']) b { width: 56px; height: 30px; }
+.sx-plot-hand svg { display: block; width: 100%; height: 100%; fill: var(--line, var(--draw-one)); stroke: var(--line, var(--draw-one)); stroke-width: 1.5; stroke-linejoin: round; transition: fill 300ms ease, stroke 300ms ease; }
+.sx-plot-hand[data-held] b { transform: scale(1.06); }
+.sx-plot-hand i { grid-area: 1 / 1; z-index: 1; width: 30px; height: 30px; border-radius: 50%; background: var(--line, var(--draw-one)); transform: scale(0.4); transition: transform 350ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 300ms ease; }
+.sx-plot-hand[data-held] i { transform: scale(1.05); }
+.sx-plot-hand:not([data-way='both']) i { transform: scale(0.34); }
+.sx-plot-hand:not([data-way='both'])[data-held] i { transform: scale(0.52); }
+.sx-plot-hand:focus-visible b { outline: 3px solid var(--draw-one); outline-offset: 2px; }
 
 /* Points to choose from. The button is as wide as a finger, and what is seen of it is small. */
 .sx-plot-pick { position: absolute; display: grid; place-items: center; width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0; border: 0; border-radius: 50%; background: none; pointer-events: auto; cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; --face: var(--plot-one); }
@@ -122,6 +131,7 @@
 /* A place to reach is ink: it does not look like something to hold. */
 .sx-plot-dot { fill: var(--sx-ink); stroke: var(--sx-bg); stroke-width: 2; transition: fill 300ms ease; }
 .sx-plot-point[data-moves] .sx-plot-dot { fill: var(--plot-one); }
+.sx-plot-point[data-color] .sx-plot-dot { fill: var(--line); }
 
 /* An answer given under the graph, drawn into it. */
 .sx-plot-landed { --face: var(--draw-again); pointer-events: none; }
@@ -153,11 +163,11 @@
 .sx-plot-line[data-after] { animation: sx-plot-in var(--draw-move) backwards; }
 
 /* Judged: the drawing itself says it. Right, what the learner moved turns and meets its point. */
-.sx-plot[data-mark='right'] [data-moves] { --line: var(--sx-right-line); }
-.sx-plot[data-mark='wrong'] [data-moves] { --line: var(--draw-again); }
-.sx-plot[data-mark='wrong'] .sx-plot-labels text { fill: var(--sx-ink); }
+.sx-plot[data-mark='right']:not([data-figure]) [data-moves] { --line: var(--sx-right-line); }
+.sx-plot[data-mark='wrong']:not([data-figure]) [data-moves] { --line: var(--draw-again); }
+.sx-plot[data-mark='wrong']:not([data-figure]) .sx-plot-labels text { fill: var(--sx-ink); }
 .sx-plot[data-mark='wrong'] .sx-plot-hand { --draw-one: var(--draw-again); --draw-one-side: var(--draw-again-side); --draw-one-ink: var(--draw-again-ink); }
-.sx-plot[data-mark='shown'] [data-moves] { --line: var(--sx-ink); }
+.sx-plot[data-mark='shown']:not([data-figure]) [data-moves] { --line: var(--sx-ink); }
 .sx-plot[data-mark='right'] .sx-plot-point:is([data-met], [data-moves]) .sx-plot-dot { fill: var(--sx-right-line); animation: sx-plot-land 420ms cubic-bezier(0.2, 1.4, 0.36, 1); }
 .sx-plot[data-mark='shown'] .sx-plot-point[data-moves] .sx-plot-dot { fill: var(--sx-ink); }
 .sx-plot-ring { fill: none; stroke: var(--sx-right-line); stroke-width: 2.5; opacity: 0; }
@@ -165,6 +175,47 @@
 @keyframes sx-plot-in { from { opacity: 0; } }
 @keyframes sx-plot-land { 40% { transform: scale(1.8); } }
 @keyframes sx-plot-ring { from { opacity: 0.9; transform: scale(0.5); } to { opacity: 0; transform: scale(3.4); } }
+
+/* Live maths beside the graph, or under it: a quiet row of ink, where the tint of a number is the colour of its side. */
+.sx-plot-maths { display: flex; flex-wrap: wrap; align-items: center; gap: 20px 10px; font: 400 24px/1 KaTeX_Main, 'Times New Roman', serif; color: var(--sx-ink); white-space: nowrap; }
+.sx-ratio, .sx-ratio-live { display: flex; align-items: center; }
+.sx-ratio-live { gap: 10px; }
+.sx-ratio-fraction { display: inline-grid; justify-items: center; row-gap: 5px; }
+.sx-ratio-bar { justify-self: stretch; height: 1.5px; background: currentColor; }
+.sx-ratio-part { display: inline-flex; align-items: center; gap: 8px; }
+.sx-ratio-part small { font-size: 20px; color: var(--sx-ink-muted); }
+.sx-ratio-ring { font-size: 0.7em; line-height: 0; vertical-align: 0.52em; }
+.sx-plot-maths b { display: inline-block; font-weight: inherit; text-align: center; transition: color 200ms ease, background-color 200ms ease; }
+.sx-ratio-number { box-sizing: content-box; padding: 4px 8px; border-radius: 6px; background: color-mix(in srgb, var(--line, transparent) 14%, transparent); }
+.sx-ratio-part[data-lit] .sx-ratio-number { background: color-mix(in srgb, var(--line, transparent) 30%, transparent); }
+.sx-plot-maths .sx-ratio-result { text-align: left; }
+.sx-plot-maths .sx-ratio-result[data-met] { color: var(--sx-right-line); }
+
+/* What a length measures, where two of them begin at one corner. */
+.sx-plot-measure { fill: none; stroke: var(--sx-ink-muted); stroke-width: 1; pointer-events: none; }
+
+/* In a figure the sides are all that is loud. Their numbers are ink, and what else is drawn is as thin as it can be read.
+   The bottom lies on the axis and only has to be told from it. */
+.sx-plot[data-figure] :is([data-color='teal']) { --line: #6ba69e; }
+:root[data-theme='dark'] .sx-plot[data-figure] :is([data-color='teal']) { --line: #7db5ac; }
+.sx-plot[data-figure] .sx-plot-labels text { stroke: none; font-family: KaTeX_Main, 'Times New Roman', serif; font-weight: 400; font-variant-numeric: normal; fill: var(--sx-ink); }
+.sx-plot[data-figure] .sx-plot-labels text[data-color='gray'] { fill: var(--sx-ink-muted); }
+.sx-plot[data-figure] .sx-plot-labels text:is([data-point], [data-letter]) { font-family: KaTeX_Math, 'Times New Roman', serif; font-style: italic; }
+.sx-plot[data-figure] .sx-plot-numbers text { font-family: KaTeX_Main, 'Times New Roman', serif; font-weight: 400; font-variant-numeric: normal; }
+.sx-plot[data-figure] .sx-plot-line:has(.sx-plot-curve) { --line: color-mix(in srgb, var(--sx-ink) 18%, transparent); stroke-width: 1; }
+.sx-plot[data-figure] .sx-plot-line[data-color='gray'] { stroke-width: 2; }
+.sx-plot[data-figure] .sx-plot-line[data-shape='angle'] { stroke-width: 1.5; }
+.sx-plot[data-figure] .sx-plot-line[data-shape='angle'][data-color='gray'] { --line: var(--sx-ink); }
+@media (min-width: 1000px) { .sx-plot[data-figure] .sx-plot-line:is([data-color='blue'], [data-color='orange'])[data-shape='segment'] { stroke-width: 3; } }
+/* A drawing with nothing beside it to compare has its plain sides in ink. */
+.sx-plot[data-figure='bare'] .sx-plot-line[data-color='gray'][data-shape='segment'] { --line: var(--sx-ink); stroke-width: var(--draw-line); }
+.sx-plot[data-figure='bare'] .sx-plot-line[data-color='gray'][data-shape='segment'][data-plain] { --line: color-mix(in srgb, var(--sx-ink-muted) 60%, var(--sx-bg)); stroke-width: 1.5; }
+.sx-plot[data-figure='bare'] .sx-plot-labels text[data-color='gray'] { fill: var(--sx-ink); }
+/* The sides are drawn by themselves, each in its colour. */
+.sx-plot[data-figure] .sx-plot-line[data-shape='polygon'][data-color='gray'] { display: none; }
+.sx-plot[data-figure] .sx-plot-fill[data-color='gray'] { fill-opacity: 0.1; }
+.sx-plot[data-figure] .sx-plot-canvas[data-held] .sx-plot-grid { opacity: 1; }
+.sx-plot[data-met] .sx-plot-hand { --line: var(--sx-right-line); }
 
 /* The sliders (core/slider.css) carry the same handle as the plane. */
 .sx-plot-sliders { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px 36px; width: 100%; align-self: center; }
@@ -174,6 +225,15 @@
   .sx-plot-page .sx-plot-sliders:has(> :nth-child(2)) { max-width: none; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 48px; }
 }
 
+/* A figure and what is asked of it are one group: the words, a gap and the figure, in the middle of the page both ways. */
+@media (min-width: 1000px) and (min-height: 501px) {
+  .sx-lesson .sx-lesson-column.sx-lesson-column.sx-lesson-column:where(:not([data-side='top'])):has(.sx-plot[data-figure]) { --beside: 400px; --lesson-aside: 64px; max-width: 1064px; }
+  .sx-lesson-page .sx-lesson-group.sx-lesson-group:has(> .sx-lesson-view .sx-plot[data-figure]) { grid-template-rows: minmax(0, 1fr) auto auto minmax(0, 1fr); }
+  .sx-lesson-group:has(> .sx-lesson-view .sx-plot[data-figure]) > .sx-question { grid-row: 2; }
+  .sx-lesson-group:has(> .sx-lesson-view .sx-plot[data-figure]) > .sx-part { grid-row: 3; margin-top: 28px; }
+  .sx-lesson-page .sx-lesson-group.sx-lesson-group:has(.sx-plot[data-figure]) > .sx-lesson-view { grid-row: 1 / 5; }
+}
+
 /* A plane as tall as it is wide, or taller, stands beside its question, as every picture does (screen/lesson.css). */
 @media (min-width: 1000px) and (min-height: 501px) {
   .sx-lesson-page .sx-plot-page:is([data-beside]:not(.sx-lesson-column[data-side='top'] *), .sx-lesson-column[data-side][data-beside] *) { display: grid; grid-template: auto minmax(0, 1fr) / var(--sides); column-gap: var(--lesson-aside); }
@@ -181,9 +241,19 @@
   .sx-plot-page:is([data-beside]:not(.sx-lesson-column[data-side='top'] *), .sx-lesson-column[data-side][data-beside] *) > :not(.sx-plot) { grid-area: 1 / var(--words-at); align-self: start; }
   .sx-plot-page:is([data-beside]:not(.sx-lesson-column[data-side='top'] *), .sx-lesson-column[data-side][data-beside] *) .sx-plot-sliders.sx-plot-sliders { grid-area: 2 / var(--words-at); align-self: start; grid-template-columns: minmax(0, 1fr); }
   .sx-lesson .sx-plot-page:is([data-beside]:not(.sx-lesson-column[data-side='top'] *), .sx-lesson-column[data-side][data-beside] *) .sx-plot > .sx-plot-figure.sx-lesson-view { grid-area: 1 / var(--picture-at) / 3 / auto; max-height: none; }
+  /* Live maths stands under the question, and anything that slides under that. The two are as high up as the picture's middle. */
+  .sx-lesson-page .sx-plot-page:is([data-beside]:not(.sx-lesson-column[data-side='top'] *), .sx-lesson-column[data-side][data-beside] *):has(.sx-plot-maths) { grid-template-rows: minmax(0, 1fr) auto auto auto minmax(0, 1fr); }
+  .sx-plot-page:is([data-beside]:not(.sx-lesson-column[data-side='top'] *), .sx-lesson-column[data-side][data-beside] *):has(.sx-plot-maths) > :not(.sx-plot) { grid-row: 2; }
+  .sx-plot-page:is([data-beside]:not(.sx-lesson-column[data-side='top'] *), .sx-lesson-column[data-side][data-beside] *) .sx-plot-maths { grid-area: 3 / var(--words-at); align-self: start; margin-top: 28px; }
+  .sx-plot-page:is([data-beside]:not(.sx-lesson-column[data-side='top'] *), .sx-lesson-column[data-side][data-beside] *):has(.sx-plot-maths) .sx-plot-sliders.sx-plot-sliders { grid-row: 4; }
+  .sx-lesson .sx-plot-page:is([data-beside]:not(.sx-lesson-column[data-side='top'] *), .sx-lesson-column[data-side][data-beside] *):has(.sx-plot-maths) .sx-plot > .sx-plot-figure.sx-lesson-view { grid-row: 1 / 6; }
 }
 
 @media (max-width: 639px) {
+  /* A figure is as tall as it is drawn, and what is asked follows right under it. */
+  .sx-plot-page .sx-plot[data-figure] > .sx-plot-figure.sx-lesson-view { max-height: calc((100vw - 78px) * var(--shape) + 90px); }
+  .sx-lesson-group > .sx-lesson-view:has(> .sx-plot-picture > .sx-plot[data-figure]) { max-height: calc((100vw - 78px) * var(--shape) + 60px); }
+  .sx-lesson-column .sx-question:is(:has(+ .sx-plot[data-figure]), :has(+ .sx-lesson-view > .sx-plot-picture > .sx-plot[data-figure])) { padding-bottom: min(var(--over-group, 0px), 12px); }
   /* The plane goes a little past the page's own sides, so it is as big as the phone allows. */
   .sx-plot-page .sx-plot-figure { width: calc(100% + 16px); height: var(--high, var(--lesson-graph)); margin-inline: -8px; }
   .sx-plot-caption { font-size: var(--words); }
@@ -209,6 +279,15 @@
   .sx-plot-sliders[data-short] .sx-slider-hand { top: 9px; }
   .sx-plot-sliders[data-short] .sx-slider-hand i { height: 30px; border-radius: 12px; }
   .sx-plot-sliders[data-short] .sx-slider-hand i::before { top: 8px; }
+}
+
+/* A small phone with its browser's bars leaves the height to the picture. */
+@media (max-width: 639px) and (max-height: 600px) {
+  .sx-plot-maths { font-size: 20px; }
+  .sx-ratio-fraction { row-gap: 3px; }
+  .sx-ratio-number { padding-block: 2px; }
+  .sx-ratio-part small { font-size: 17px; }
+  .sx-plot-picture:has(> .sx-plot[data-figure]), .sx-lesson-view:has(> .sx-plot-picture > .sx-plot[data-figure]) { min-height: 120px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

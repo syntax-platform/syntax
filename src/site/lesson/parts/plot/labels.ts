@@ -1,15 +1,20 @@
 // Finds each name a place where it can be read: beside what it names, clear of curves, handles and other names.
 export interface Blot { x: number; y: number; r: number; weight?: number }
 export interface Spot { x: number; y: number; anchor: 'start' | 'middle' | 'end'; cost?: number }
-export interface Label { id: string; text: string; size: number; spots: Spot[] }
+export interface Label { id: string; text: string; size: number; spots: Spot[]; /** Half its height as a share of its size: less for numbers, which have nothing under the line. */ half?: number; /** How wide it is, where it is not set in the names' type. */ wide?: number }
 interface Box { x1: number; y1: number; x2: number; y2: number }
 
 /** How wide a letter of the names' type is, near enough that nothing has to be measured on the page. */
 const wideOf = (letter: string) => (/[ijlI.,'’():;|!]/.test(letter) ? 0.3 : /[ frt\-1]/.test(letter) ? 0.4 : /[mwMW]/.test(letter) ? 0.9 : /[A-Z0-9=+−]/.test(letter) ? 0.68 : 0.6)
 
+export const widthOf = (text: string, size: number) => [...text].reduce((sum, letter) => sum + wideOf(letter), 0) * size
+
+/** The same for maths, whose digits are all half as wide as they are tall. */
+export const mathsWidth = (text: string, size: number) => [...text].reduce((sum, letter) => sum + (letter === '.' ? 0.28 : /[0-9]/.test(letter) ? 0.5 : letter === '\u2212' ? 0.78 : letter === '°' ? 0.38 : 0.56), 0) * size
+
 function boxOf(label: Label, spot: Spot, wide: number): Box {
   const x1 = spot.anchor === 'start' ? spot.x : spot.anchor === 'end' ? spot.x - wide : spot.x - wide / 2
-  return { x1, x2: x1 + wide, y1: spot.y - label.size * 0.52, y2: spot.y + label.size * 0.52 }
+  return { x1, x2: x1 + wide, y1: spot.y - label.size * (label.half ?? 0.52), y2: spot.y + label.size * (label.half ?? 0.52) }
 }
 
 /** The eight places round a point, nearest the top first. */
@@ -30,7 +35,7 @@ export function placeLabels(labels: Label[], blots: Blot[], edge: Box, kept: Map
   const out: Record<string, Spot> = {}
   for (const label of labels) {
     let best = { index: 0, cost: Infinity }
-    const wide = [...label.text].reduce((sum, letter) => sum + wideOf(letter), 0) * label.size
+    const wide = label.wide ?? widthOf(label.text, label.size)
     label.spots.forEach((spot, index) => {
       const box = boxOf(label, spot, wide)
       let cost = (spot.cost ?? 0) - (kept.get(label.id) === index ? 8 : 0)
