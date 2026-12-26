@@ -25,8 +25,8 @@ export interface LessonDoorRun {
   show: () => void
 }
 
-/** A page nobody has opened yet is drawn out of sight before it moves in, but nobody waits longer than this for that. */
-const DRAW_WAIT_MS = 1000
+/** A page nobody has opened yet is drawn out of sight before it moves in, but no page comes later than this for that. */
+const DRAW_WAIT_MS = 100
 
 /** Longer than a door takes to cover the window, on any phone. */
 const DOOR_MS = 5000
