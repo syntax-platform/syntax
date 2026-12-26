@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setLabEnabled } from '../core/labs'
 import { readCourse } from '../courses/courseFile'
 import { siteCourseFromDoc } from '../courses/fromDoc'
@@ -107,4 +107,33 @@ it('names the stage in the bar, in place of the page number', () => {
   // The name stays while the page says Correct.
   expect(bar.textContent).toBe('Try It Yourself')
   expect(bar.querySelector('[data-named]')?.getAttribute('data-look')).toBe('first')
+})
+
+describe('on a phone', () => {
+  const real = window.matchMedia
+  beforeEach(() => { window.matchMedia = ((query: string) => ({ media: query, matches: /max-width: 639px\)$/.test(query), addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia })
+  afterEach(() => { window.matchMedia = real })
+
+  it('shows one step, what it uses and where it is, and the plan when that is pressed', () => {
+    open('guided')
+    expect(screen.getByTestId('plan-open').textContent).toBe('1 of 3')
+    expect(screen.getByText('Midpoint M of AB')).toBeTruthy()
+    expect(document.querySelectorAll('.sx-step-uses .sx-working')).toHaveLength(2)
+    expect(document.querySelector('.sx-plan-row')).toBeNull()
+    fireEvent.click(screen.getByTestId('plan-open'))
+    expect(document.querySelectorAll('.sx-plan-row')).toHaveLength(3)
+    fireEvent.click(screen.getByTestId('plan-open'))
+    expect(document.activeElement).toBe(boxes()[0])
+  })
+
+  it('leaves the graph and the answer when it is right, with the plan one press away', () => {
+    open('try')
+    expect(document.querySelector('.sx-pad')).toBeNull()
+    type(0, '-x+2')
+    fireEvent.click(button())
+    expect(document.querySelector('.sx-pad')).toBeNull()
+    expect(document.querySelector('.sx-plan-row')).toBeNull()
+    fireEvent.click(screen.getByText('See the Plan'))
+    expect(document.querySelectorAll('.sx-plan-row[data-look=done]')).toHaveLength(3)
+  })
 })

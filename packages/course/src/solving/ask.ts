@@ -74,7 +74,7 @@ function slips({ solved: { step, found, second, finds }, known, open }: Told, bo
     case 'midpoint': {
       const axis = box ? 'y' : 'x', [a, b] = [at(step.midpoint![0]!)[axis], at(step.midpoint![1]!)[axis]]
       const half = times(less(b, a), HALF)
-      const apart = `That is half the distance between them. A midpoint adds the two ${axis} numbers, then halves.`
+      const apart = `That is half the distance. Add the two ${axis} numbers, then halve.`
       return [[half, apart], [minus(half), apart], [plus(a, b), `You added the two ${axis} numbers. Now halve that.`]]
     }
     case 'slope': {
@@ -108,14 +108,15 @@ function slips({ solved: { step, found, second, finds }, known, open }: Told, bo
 
 /** The x has slipped into the bottom of a fraction. */
 const sunk = (item: Row[number]): boolean => isBox(item) && item.box === 'fraction' && item.rows[1]!.includes('x')
-const SUNK = 'Your x is under the line of the fraction. Take it out, and put it after the fraction.'
-const ROUNDED = 'That is rounded. Leave it as a fraction, so that the next line is exact.'
+const SUNK = 'Your x is under the fraction line. Write it after the fraction.'
+const ROUNDED = 'That is rounded. Leave it as a fraction.'
 
+const BENT = 'That is not a straight line. It has the form mx + b.'
 function lineSlip({ solved: { step }, known, open }: Told, typed: Line | null, right: Line): string | null {
   const { through } = step.line!, p = known.points[through]!
   const put = `${through}${placeInWords(p)}`
-  if (!typed || 'at' in typed) return null
   if ('at' in right) return null
+  if (!typed || 'at' in typed) return BENT
   if (same(typed.m, right.m)) return `The slope is right. Now b: put ${put} into y = mx + b.`
   if (isOn(typed, p)) return open ? `Your line goes through ${put}, but its slope is not the one you found.` : `Your line goes through ${put}. Check its slope.`
   return `Your line misses ${put}: at $x = ${onGrid(p.x)}$ it is at ${says(heightAt(typed, p.x)!)}.`
@@ -125,7 +126,7 @@ function meetSlip({ solved: { step }, known }: Told, typed: Place): string | nul
   const [a, b] = step.meet!.map(which => known.lines[which]!) as [Line, Line]
   const [first, second] = [isOn(a, typed), isOn(b, typed)]
   if (first !== second) return `${placeInWords(typed)} is on one of the lines, but not on the other.`
-  return `${placeInWords(typed)} is on neither line. Make the two right sides equal, and solve for x.`
+  return `${placeInWords(typed)} is on neither line. Make the right sides equal, and solve for x.`
 }
 
 /** Whether a point named by the author is the one that was typed. */
@@ -196,7 +197,8 @@ const bigger = (node: Node, than: Ratio) => decimalOf(valueAt(node, {})) > decim
 /** Everything that could be said to a wrong answer here, for the page to keep room for the tallest. */
 export function everySlip(told: Told, boxes: readonly KeypadInput[]): string[] {
   const { solved } = told, { found, step } = solved
-  const own = [...boxes.flatMap(box => keypadEntry.everyNote(box)), ...(step.wrong ?? []).map(({ say }) => say)]
+  // What the keypad says of forms that are never asked for here, or of a curve, is never said.
+  const own = [...boxes.flatMap(box => keypadEntry.everyNote(box)).filter(note => !/^One thing to know|^Try \$|factored/.test(note)), ...(step.wrong ?? []).map(({ say }) => say)]
   const usual = boxes.flatMap((_, i) => slips(told, i).map(([, say]) => (found.is === 'point' ? `x is right. ${say}` : solved.second ? `Look at $m_{1}$ first. ${say}` : say)))
   if (found.is === 'point') own.push('Those are the right two numbers, the other way round. x comes first.')
   if (found.is === 'number' && step.to === undefined) own.push(ROUNDED)
@@ -225,13 +227,13 @@ export const everyPick = ({ found }: Solved): string[] => (found.is === 'picks' 
 export function hintFor({ step, finds }: Solved): string {
   if (step.hint) return step.hint
   switch (finds) {
-    case 'midpoint': return `Halfway between ${step.midpoint![0]} and ${step.midpoint![1]}: add the two x numbers and halve, then do the same with y.`
-    case 'slope': return `Rise over run between ${pairOf(step)![0]} and ${pairOf(step)![1]}: the change in y on top, the change in x under it.`
+    case 'midpoint': return 'Add the two x numbers and halve. Then do the same with y.'
+    case 'slope': return `Rise over run: from ${pairOf(step)![0]} to ${pairOf(step)![1]}, the change in y over the change in x.`
     case 'perpendicular': return 'At right angles, the slope is flipped over and its sign is changed.'
-    case 'line': return `Put the slope and ${step.line!.through} into y = mx + b. The only letter left is b.`
-    case 'meet': return 'Where they meet, both lines have the same y. Make the two right sides equal, and solve for x.'
-    case 'length': return `How far across and how far up from ${pairOf(step)![0]} to ${pairOf(step)![1]}? Square both, add them, and take the root.`
-    case 'isolate': return 'Get y alone on one side: move everything else over, then divide by what is in front of y.'
+    case 'line': return `Put the slope and ${step.line!.through} into y = mx + b. Only b is left.`
+    case 'meet': return 'Both lines have the same y there. Make the right sides equal, and solve for x.'
+    case 'length': return 'How far across, and how far up? Square both, add them, and take the root.'
+    case 'isolate': return 'Get y alone: move the rest over, then divide by what is in front of y.'
     case 'choose': return 'Check each one against what you found. More than one can be true.'
     case 'value': return `Put in the numbers you know: ${step.do.replace(/[.]$/, '')}.`
   }

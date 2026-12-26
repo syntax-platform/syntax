@@ -48,7 +48,9 @@ export function graphOf(input: ProblemInput, { solved, given, known }: { solved:
   const window = windowOf(places, Object.values(known.lines))
   const found = solved.filter((_, i) => done.includes(i))
   const points = [...Object.entries(given.points), ...found.flatMap(({ found }) => (found.is === 'point' ? [[found.name, found.place] as const] : []))]
-    .map(([name, place]) => ({ name, label: small ? name : `${name}${placeInWords(place)}`, x: at(place)[0], y: at(place)[1], drag: 'none', color: inks[name] ?? 'blue' }))
+    // Two that are found in one place are one point with both names.
+    .flatMap(([name, place], i, all) => (all.findIndex(([, other]) => same(other.x, place.x) && same(other.y, place.y)) < i ? [] : [[name, place, all.filter(([, other]) => same(other.x, place.x) && same(other.y, place.y)).map(([one]) => one).join(', ')] as const]))
+    .map(([name, place, names]) => ({ name, label: small ? names : `${names}${placeInWords(place)}`, x: at(place)[0], y: at(place)[1], drag: 'none', color: inks[name] ?? 'blue' }))
   /** Two places of a line, both far enough out to cross the window. */
   const through = (line: Line) => ('at' in line
     ? [[near(asNumber(line.at)), window.y.min], [near(asNumber(line.at)), window.y.max]]
@@ -62,7 +64,7 @@ export function graphOf(input: ProblemInput, { solved, given, known }: { solved:
     // The two points that a slope or a length is about are joined as soon as it is their turn.
     ...solved.filter(one => one === now || found.includes(one)).flatMap(one => ([0, 1] as const).flatMap(which => {
       const names = pairOf(one.step, which)
-      return names && (one === now || one.second || !corners.some(shape => sideIn(shape, names))) ? [{ shape: 'segment', of: [...names], color: which ? 'violet' : 'teal' }] : []
+      return names && (one === now || one.second || !corners.some(shape => sideIn(shape, names))) ? [{ shape: 'segment', of: [...names], color: one.second ? inks[one.found.name] : 'teal' }] : []
     })),
     ...found.flatMap(({ found, finds }) => (found.is === 'line' && finds === 'line' ? [{ shape: 'line', of: through(found.line), color: inks[found.name] }] : [])),
     ...found.flatMap(one => squareOf(one, known)),

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { LessonEngine, repliesOf, type PageDoc } from '../src/index.js'
-import { courseKinds, foundLatex, graphOf, workedOf, workingOf, type ProblemAnswer, type ProblemInput } from '../src/parts/index.js'
+import { briefWorkingOf, courseKinds, foundLatex, graphOf, inksOf, usesOf, workedOf, workingOf, type ProblemAnswer, type ProblemInput } from '../src/parts/index.js'
 import { GraphShown } from '../src/figures/graph.js'
 import { factOf } from '../src/solving/facts.js'
 import { num } from '../src/solving/find.js'
@@ -41,6 +41,28 @@ describe('a plan is worked out exactly', () => {
     const { solved, known } = workedOf(read(distance))
     expect(workingOf(solved[1]!, known)).toEqual(['0 = -\\frac{1}{2}(5) + b', 'b = \\frac{5}{2}'])
     expect(workingOf(solved[2]!, known)).toEqual(['2x + 1 = -0.5x + 2.5', '2.5x = 1.5 \\ \\rightarrow\\ x = 0.6', 'y = 2(0.6) + 1 = 2.2'])
+  })
+
+  it('writes a formula of the author with no more brackets than it needs', () => {
+    const sum = (value: string) => { const page = read({ ...rhombus, stage: 'worked', plan: [{ do: 'Work it out', value }] }), { solved, known } = workedOf(page); return [workingOf(solved[0]!, known)[0], foundLatex(solved[0]!)] }
+    expect(sum('(A.x + B.x + C.x) / 3')).toEqual(['n = \\frac{5+0+(-3)}{3}', 'n = \\frac{2}{3}'])
+    expect(sum('2 * (A.y - C.y) - C.x')).toEqual(['n = 2\\times (3-(-1))-(-3)', 'n = 11'])
+    expect(sum('sqrt(C.x ^ 2 + 4 ^ 2)')).toEqual(['n = \\sqrt{(-3)^{2}+4^{2}}', 'n = 5'])
+  })
+
+  it('has a shorter working, which says the result once and last', () => {
+    const { solved, known } = workedOf(read(distance))
+    expect(solved.map(one => briefWorkingOf(one, known).at(-1))).toEqual(['m = 2 \\ \\rightarrow\\ m_{\\perp} = -\\frac{1}{2}', 'y = -\\frac{1}{2}x+\\frac{5}{2}', 'y = 2(0.6) + 1 = 2.2', 'd = \\sqrt{24.2} \\approx 4.9'])
+    expect(solved.map(one => usesOf(one, known).map(({ name }) => name))).toEqual([['l'], ['P', 'mp'], ['l', 'n'], ['P', 'Q']])
+  })
+
+  it('gives two results of one line one colour, and two points in one place one name', () => {
+    const page = read({ ...rhombus, stage: 'worked', plan: [{ do: 'Slopes', slope: ['AB', 'CD'] }, { do: 'Slopes', slope: ['BC', 'AD'], as: ['k1', 'k2'] }, { do: 'Middle', as: 'M', midpoint: 'AC' }, { do: 'Middle', as: 'N', midpoint: 'BD' }] })
+    const worked = workedOf(page), inks = inksOf(page, worked.solved)
+    expect(inks.m1).toBe(inks.m2)
+    expect(inks.k1).toBe(inks.k2)
+    expect(inks.m1).not.toBe(inks.k1)
+    expect((graphOf(page, worked, { done: [2, 3] }).points as { label: string }[]).map(({ label }) => label).at(-1)).toBe('M, N(1, 1)')
   })
 
   it('reads a line however it is written', () => {
