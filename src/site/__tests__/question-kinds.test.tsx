@@ -362,7 +362,7 @@ describe('the three new questions', () => {
     const input = { prompt: 'Make red exactly 50% likely.', controls: [{ name: 'red', min: 1, max: 4, start: 3 }], results: [{ name: 'win', formula: '25 * red', unit: '%' }], play: 'win', goal: 'win = 50' }
     const course = lesson([{ id: 'q', kind: 'change-and-see', input }])
     render(<CourseRemakePage onBack={() => {}} courseId={course.id} lessonId="rise" course={course} onNavigate={vi.fn()} />)
-    const said = () => document.querySelector('.sx-see-came')!.textContent
+    const said = () => document.querySelector('.sx-chance-says')!.textContent
     const luck = vi.spyOn(Math, 'random')
     const go = (number: number) => {
       luck.mockReturnValue(number)
