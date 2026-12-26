@@ -33,9 +33,9 @@ html[data-covered][data-writing] body > #root {
 .sx-pile-ground {
   bottom: -100vh;
   visibility: hidden;
-  background-color: var(--sx-acrylic-tint);
-  -webkit-backdrop-filter: var(--sx-acrylic-soft);
-  backdrop-filter: var(--sx-acrylic-soft);
+  background-color: var(--sx-ground-tint);
+  -webkit-backdrop-filter: var(--sx-ground-blur);
+  backdrop-filter: var(--sx-ground-blur);
   transition: opacity 260ms var(--sx-ease-out), visibility 0s 400ms;
 }
 
