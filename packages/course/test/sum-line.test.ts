@@ -26,3 +26,25 @@ it('a wrong line of numbers says what each side comes to', () => {
   expect(comesTo(q, { spaces: ['t2', 't3'], tried: [] })).toBeNull()
   expect(comesTo(q, { spaces: ['t1', null], tried: [] })).toBeNull()
 })
+
+describe('a wrong line is told how it comes to what it does', () => {
+  const note = (line: string, tiles: string[], ...put: number[]) => {
+    const q = buildFromTiles.input.parse({ prompt: 'Make it true.', line, tiles, mistakes: [] })
+    return buildFromTiles.judge(q, { spaces: put.map(n => `t${n}`), tried: [] })?.note
+  }
+  it.each([
+    ['? + ? \\times ? = 14', ['2', '3', '4', '5'], [2, 3, 4], '$4 \\times 5$ comes first and makes 20. Then 3 more is 23.'],
+    ['? \\times ? - ? = 5', ['2', '3', '4', '1'], [2, 3, 1], '$3 \\times 4$ comes first and makes 12. Then 2 less is 10.'],
+    ['? - ? \\times ? = 2', ['8', '2', '3', '1'], [1, 2, 4], '$2 \\times 1$ comes first and makes 2. Then $8 - 2$ is 6.'],
+    ['7 = ? \\times 2 + ? \\times 3', ['2', '1', '3'], [1, 3], '$2 \\times 2$ and $3 \\times 3$ come first and make 4 and 9. Then $4 + 9$ is 13.'],
+    ['? + ? = 9', ['3', '4', '5'], [1, 2], '3 and 4 come to 7, 2 short of 9.'],
+  ])('%s', (line, tiles, put, says) => expect(note(line, tiles, ...put)).toBe(says))
+  it('says both values where the page does not show them', () => {
+    expect(note('2(x + 3) = ?x + ?', ['2', '3', '6'], 1, 2)).toMatch(/^Try \$x = /)
+    expect(note('? \\div ? = 2', ['3', '2', '4'], 1, 2)).toMatch(/^The left side is/)
+  })
+  it('keeps room for the longest of them', () => {
+    const q = buildFromTiles.input.parse({ prompt: 'Make it true.', line: '? + ? \\times ? = 14', tiles: ['2', '3', '4', '5'], mistakes: [] })
+    expect(buildFromTiles.everyNote(q).join()).toContain('comes first')
+  })
+})

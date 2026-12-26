@@ -6,7 +6,7 @@ import { advice } from '../problems.js'
 import type { KindDeclaration } from '../kinds.js'
 import { inEnglish } from '../said.js'
 import { circuitFor, type Net } from './circuit.js'
-import { bestsIn, evaluate, missBy, namesIn, parseRule, RULE_WORDS, ruleType, shown, withBests, withNear, type Best, type Formula, type RuleType, type Value, type Values } from './formula.js'
+import { bestsIn, evaluate, missBy, namesIn, parseRule, RULE_WORDS, ruleType, shown, signFor, withBests, withNear, type Best, type Formula, type RuleType, type Value, type Values } from './formula.js'
 
 export const changeAndSeeFixes = {
   'change-and-see-control': 'A switch needs only a name. A number needs min and max. A choice needs choices.',
@@ -284,6 +284,9 @@ export function sayValue(value: Value, unit?: string): string {
 /** In a sentence a dollar sign would start a line of maths. */
 const inSentence = (value: Value, unit?: string) => (unit === '$' ? `${sayValue(value)} dollars` : sayValue(value, unit))
 
+/** What it came to, which may have been rounded: "about 28.57%". */
+const asItIs = (value: Value, unit?: string) => (signFor(value) === '≈' ? 'about ' : '') + inSentence(value, unit)
+
 export interface Aim {
   name: string
   /** What the goal asks of it. */
@@ -339,7 +342,7 @@ function whatIsWrong(input: ChangeAndSeeInput, setting: Setting): string {
   const label = (name: string) => labelOf(named(input, name))
   const now = (name: string) => {
     const value = values[name]!
-    return typeof value === 'boolean' ? sayAim(input, { name, op: '=', value }) : inSentence(value, named(input, name).unit)
+    return typeof value === 'boolean' ? sayAim(input, { name, op: '=', value }) : asItIs(value, named(input, name).unit)
   }
   const wrong = partsOf(triedOf(input).goal).filter(part => evaluate(part, values) !== true).map(part => {
     const [aim] = aimsIn(part)
@@ -351,7 +354,7 @@ function whatIsWrong(input: ChangeAndSeeInput, setting: Setting): string {
       const against = names.filter(one => one !== name)
       const value = other && evaluate(other, values)
       if (name && op && typeof value === 'number' && Number.isFinite(value) && against.length && !namesIn(other!).names.has(name)) {
-        return `While ${against.map(one => `${label(one)} is ${now(one)}`).join(' and ')}, ${label(name)} should be ${sayAim(input, { name, op, value }, inSentence)}, and it is ${now(name)}.`
+        return `While ${against.map(one => `${label(one)} is ${now(one)}`).join(' and ')}, ${label(name)} should be ${sayAim(input, { name, op, value }, asItIs)}, and it is ${now(name)}.`
       }
     }
     return `Now ${names.map(name => `${label(name)} is ${now(name)}`).join(' and ')}.`

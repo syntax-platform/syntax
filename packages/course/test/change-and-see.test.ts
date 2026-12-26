@@ -86,7 +86,7 @@ describe('a page the learner tries out', () => {
     const input = read(phone)
     expect(answerTo(input)).toEqual({ screen: 7 })
     expect(q.judge(input, { screen: 7 })?.outcome).toBe('right')
-    expect(q.judge(input, { screen: 8 })?.note).toBe('Life should be about 12 hours, and it is 10.53 hours.')
+    expect(q.judge(input, { screen: 8 })?.note).toBe('Life should be about 12 hours, and it is about 10.53 hours.')
     expect(refusals({ ...phone, prompt: 'Make it last exactly 12 hours.' })).toMatchObject([{ code: 'change-and-see-goal-unreachable', at: 'prompt', says: expect.stringContaining('The nearest is 12.03') }])
   })
 
@@ -144,6 +144,12 @@ describe('a page the learner tries out', () => {
 })
 
 describe('a chance to try out', () => {
+  it('says a number that was rounded is about that, and one that was not is that', () => {
+    const bag = read(CHANCE_PAGE)
+    expect(q.judge(bag, { red: 2, blue: 5 })?.note).toBe('Chance of red should be 25%, and it is about 28.57%.')
+    expect(q.judge(bag, { red: 2, blue: 3 })?.note).toBe('Chance of red should be 25%, and it is 40%.')
+  })
+
   it('is read from the setting, as a part of 1', () => {
     const bag = read(CHANCE_PAGE)
     expect(answerTo(bag)).toEqual({ red: 2, blue: 6 })

@@ -1,13 +1,12 @@
 // A chance as the balls it is drawn from: so many of one colour among all in the bowl. Under it one scale is used twice,
 // for the chance itself and for twenty balls that were really drawn, so that luck is seen beside it.
 import { useState, type CSSProperties } from 'react'
-import { TRIES } from '@syntax-platform/course'
+import { signFor, TRIES } from '@syntax-platform/course'
 import { Rich } from '../core/Rich'
 import type { Balls } from './parts'
 import type { Mark } from './drawn'
 import { pileOf, type Spot } from './pile'
 import { change, pour } from './poured'
-import { signFor } from './sums'
 import { shareOf, type Round } from './Tries'
 import { tintOf } from './Build'
 import './bowl.css'

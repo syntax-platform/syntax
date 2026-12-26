@@ -115,3 +115,12 @@ it('spells out a lesson sent whole as edits every older reader knows', () => {
   const old = { op: 'lesson.add', args: { id: 'l2', name: 'Two', firstPage: read('a') } }
   expect(spellOut([old])).toEqual([old])
 })
+
+it('maths on a tile of a sentence stands between $ signs, and code may hold what it likes', () => {
+  const gaps = (id: string, input: object) => ({ id, kind: 'fill-gaps', input: { prompt: 'Finish it.', text: 'I ate ___ of it.', why: 'One of four.', mistakes: [{ put: 'half', say: 'Half is two of the four.' }], ...input } }) as PageDoc
+  const found = (input: object) => codes(gaps('a', input)).filter(code => code === 'maths-as-text')
+  expect(found({ answers: ['$\\frac{1}{4}$'], extra: ['half', '$\\sqrt{4}$', '$4^{2}$', 'about $5'] })).toEqual([])
+  expect(found({ answers: ['\\frac{1}{4}'], extra: ['half'] })).toEqual(['maths-as-text'])
+  expect(found({ answers: ['$\\frac{1}{4}$'], extra: ['half', '4^{2}'] })).toEqual(['maths-as-text'])
+  expect(found({ language: 'text', text: 'echo ___;', answers: ['$total'], extra: ['half', '\\frac{1}{4}'] })).toEqual([])
+})
