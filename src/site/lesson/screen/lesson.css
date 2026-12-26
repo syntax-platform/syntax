@@ -298,6 +298,7 @@
   .sx-lesson-ruler { padding: 0 var(--side); }
   .sx-lesson-note { min-height: 0; padding: 18px 0 16px; }
   .sx-lesson-note[data-empty] { padding: 0; }
+  .sx-lesson-shelf[data-tone='quiet'] .sx-lesson-said[data-link] .sx-lesson-said-title { padding-inline: 100px; white-space: nowrap; }
   .sx-lesson-end-sema { zoom: 0.8; }
 }
 @media (max-width: 639px) and (max-height: 700px) {

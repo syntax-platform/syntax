@@ -10,7 +10,7 @@ const near = (n: number) => Math.round(n * 1e6) / 1e6
 const at = ({ x, y }: Place): [number, number] => [near(asNumber(x)), near(asNumber(y))]
 
 /** From the first point to the last, with the axes where they are near, and air round it for the names. */
-function windowOf(places: Place[], lines: Line[], circles: { centre: Place; square: Ratio }[]): Pick<PlotInput, 'x' | 'y'> {
+function windowOf(places: Place[], share: number, lines: Line[], circles: { centre: Place; square: Ratio }[]): Pick<PlotInput, 'x' | 'y'> {
   const spots = places.map(at)
   // A line shows where it crosses the axes, or it would have no shape.
   if (spots.length < 3) for (const line of lines) if ('m' in line) spots.push([0, near(asNumber(line.b))])
@@ -26,16 +26,18 @@ function windowOf(places: Place[], lines: Line[], circles: { centre: Place; squa
     const [low, high] = [Math.min(...all), Math.max(...all)]
     const wide = Math.max(4, high - low)
     const [from, to] = [low > 0 && low <= wide ? 0 : low, high < 0 && -high <= wide ? 0 : high]
-    const air = Math.max(1.5, (to - from) * 0.16)
+    const air = Math.max(share < 0.16 ? 1 : 1.5, (to - from) * share)
     return { min: Math.floor(from - air), max: Math.ceil(to + air) }
   }
   const [x, y] = [range(0), range(1)]
-  // Neither a strip nor a tower: the shorter side gets as much more on both ends.
+  // Neither a strip nor a tower: the shorter side gets only as many steps as it needs, shared by both ends. One too many
+  // would make it a tower, which is drawn without equal steps, and then 90° does not look like it. On a phone height is
+  // what there is least of, so it may lie flatter.
   const widen = (side: { min: number; max: number }, least: number) => {
-    const more = Math.ceil((least - (side.max - side.min)) / 2)
-    return more > 0 ? { min: side.min - more, max: side.max + more } : side
+    const more = Math.ceil(least - (side.max - side.min))
+    return more > 0 ? { min: side.min - Math.floor(more / 2), max: side.max + Math.ceil(more / 2) } : side
   }
-  return { x: widen(x, (y.max - y.min) * 0.95), y: widen(y, (x.max - x.min) * 0.85) }
+  return { x: widen(x, (y.max - y.min) * 0.95), y: widen(y, (x.max - x.min) * (share < 0.16 ? 0.5 : 0.85)) }
 }
 
 export interface Shown {
@@ -45,20 +47,19 @@ export interface Shown {
   open?: number | null
   /** The working of that line is shown, with its steps up and across. */
   told?: boolean
-  /** Points that say only their letter: those that were found, where their numbers stand beside the graph, or all of them
-   *  on a graph too small for any. */
-  letters?: 'found' | 'all' | false
+  /** The points that show their numbers. The others say only their letter. Left out, all of them do. */
+  named?: readonly string[]
 }
 
-export function graphOf(input: ProblemInput, { solved, given, known }: { solved: readonly Solved[]; given: Known; known: Known }, { done, open = null, told = false, letters = false }: Shown): Record<string, unknown> {
+export function graphOf(input: ProblemInput, { solved, given, known }: { solved: readonly Solved[]; given: Known; known: Known }, { done, open = null, told = false, named }: Shown): Record<string, unknown> {
   const inks = inksOf(input, solved)
   const places = [...Object.values(given.points), ...solved.flatMap(({ found }) => (found.is === 'point' ? [found.place] : []))]
-  const window = windowOf(places, Object.values(known.lines), solved.flatMap(({ found }) => (found.is === 'circle' ? [found] : [])))
+  const window = windowOf(places, named ? 0.1 : 0.16, Object.values(known.lines), solved.flatMap(({ found }) => (found.is === 'circle' ? [found] : [])))
   const found = solved.filter((_, i) => done.includes(i))
   const points = [...Object.entries(given.points), ...found.flatMap(({ found }) => (found.is === 'point' ? [[found.name, found.place] as const] : []))]
     // Two that are found in one place are one point with both names.
     .flatMap(([name, place], i, all) => (all.findIndex(([, other]) => same(other.x, place.x) && same(other.y, place.y)) < i ? [] : [[name, place, all.filter(([, other]) => same(other.x, place.x) && same(other.y, place.y)).map(([one]) => one).join(' and ')] as const]))
-    .map(([name, place, names]) => ({ name, label: letters === 'all' || (letters === 'found' && !(name in given.points)) ? names : `${names}${placeInWords(place)}`, x: at(place)[0], y: at(place)[1], drag: 'none', color: inks[name] ?? 'blue' }))
+    .map(([name, place, names]) => ({ name, label: named && !names.split(' and ').some(one => named.includes(one)) ? names : `${names}${placeInWords(place)}`, x: at(place)[0], y: at(place)[1], drag: 'none', color: inks[name] ?? 'blue' }))
   /** Two places of a line, both far enough out to cross the window. */
   const through = (line: Line) => ('at' in line
     ? [[near(asNumber(line.at)), window.y.min], [near(asNumber(line.at)), window.y.max]]
@@ -82,7 +83,7 @@ export function graphOf(input: ProblemInput, { solved, given, known }: { solved:
     ...found.flatMap(({ found, finds }) => (found.is === 'line' && finds === 'line' ? [{ shape: 'line', of: through(found.line), color: inks[found.name] }] : [])),
     ...found.flatMap(({ found, step }) => (found.is === 'circle' ? [{ shape: 'circle', of: [step.circle!.centre, step.circle!.through], color: inks[found.name] }] : [])),
     ...found.flatMap(one => squareOf(one, known)),
-    ...(told && letters !== 'all' && pair && now?.found.is !== 'upright' ? [{ shape: 'rise', of: leftToRight(pair, known), color: 'orange', measure: true }] : []),
+    ...(told && pair && now?.found.is !== 'upright' ? [{ shape: 'rise', of: leftToRight(pair, known), color: 'orange', measure: true }] : []),
   ]
   return { ...window, points, shapes }
 }

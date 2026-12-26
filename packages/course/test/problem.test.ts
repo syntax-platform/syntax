@@ -71,6 +71,17 @@ describe('a plan is worked out exactly', () => {
     expect(refused({ prompt: 'Nothing is given here.', stage: 'guided', plan: [{ do: 'Add', value: '1 + 1' }] })).toContain('needs a point or a line')
   })
 
+  it('gives every graph a window that keeps its steps equal, so that 90° looks like it', () => {
+    const plan = [{ do: 'Flip and negate the slope', perpendicular: 'l' }, { do: 'Write the line', as: 'n', line: { through: 'P', slope: 'mp' } }, { do: 'Find where they meet', as: 'Q', meet: ['l', 'n'] }]
+    const shapes = ['3x + y = -2', 'y = x + 2', 'y = 2x - 10', 'y = -3x + 7', 'x + 4y = 9'].flatMap(l => [[3, 1], [0, 0], [5, -2], [-6, 5], [9, 2]].flatMap(P => [[], undefined].map(named => {
+      const page = read({ prompt: 'Find where they meet.', stage: 'guided', points: { P }, lines: { l }, plan })
+      const { x, y } = graphOf(page, workedOf(page), { done: [0, 1, 2], named }) as Record<'x' | 'y', { min: number; max: number }>
+      return (y.max - y.min) / (x.max - x.min)
+    })))
+    expect(Math.max(...shapes)).toBeLessThanOrEqual(1.15)
+    expect(Math.min(...shapes)).toBeGreaterThanOrEqual(0.28)
+  })
+
   it('finds a point from formulas, and refuses one that is not exact', () => {
     const centroid = (x: string) => ({ prompt: 'Find the centroid of the triangle.', stage: 'guided', points: { A: [0, 0], B: [4, 0], C: [4, 3] }, plan: [{ do: 'Average the corners', as: 'G', point: [x, '(A.y + B.y + C.y) / 3'] }] })
     expect(results(centroid('(A.x + B.x + C.x) / 3'))).toEqual(['G(\\frac{8}{3}, 1)'])
@@ -132,9 +143,9 @@ describe('a plan is worked out exactly', () => {
     const page = read({ ...rhombus, stage: 'worked', plan: [{ do: 'Slopes', slope: ['AB', 'CD'] }, { do: 'Slopes', slope: ['BC', 'AD'], as: ['k1', 'k2'] }, { do: 'Middle', as: 'M', midpoint: 'AC' }, { do: 'Middle', as: 'N', midpoint: 'BD' }] })
     const worked = workedOf(page)
     expect((graphOf(page, worked, { done: [2, 3] }).points as { label: string }[]).map(({ label }) => label).at(-1)).toBe('M and N(1,\u00a01)')
-    const labels = (letters: 'found' | 'all') => (graphOf(page, worked, { done: [2, 3], letters }).points as { label: string }[]).map(({ label }) => label)
-    expect(labels('found')).toEqual(['A(5,\u00a03)', 'B(0,\u00a03)', 'C(−3,\u00a0−1)', 'D(2,\u00a0−1)', 'M and N'])
-    expect(labels('all')).toEqual(['A', 'B', 'C', 'D', 'M and N'])
+    const labels = (...named: string[]) => (graphOf(page, worked, { done: [2, 3], named }).points as { label: string }[]).map(({ label }) => label)
+    expect(labels('A', 'N')).toEqual(['A(5,\u00a03)', 'B', 'C', 'D', 'M and N(1,\u00a01)'])
+    expect(labels()).toEqual(['A', 'B', 'C', 'D', 'M and N'])
   })
 
   it('reads a line however it is written', () => {

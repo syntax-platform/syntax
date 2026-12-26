@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import type { Sheet } from './view'
 
 /** The room the page gives the drawing, once it is known. */
@@ -14,7 +15,8 @@ export function useSheet() {
       if (width && height) setSheet(old => (old?.width === width && old.height === height && old.text === text ? old : { width, height, text }))
     }
     read()
-    const watch = new ResizeObserver(read)
+    // Drawn at its new size before the frame is seen, also where that size is moved to.
+    const watch = new ResizeObserver(() => flushSync(read))
     watch.observe(box)
     return () => watch.disconnect()
   }, [])

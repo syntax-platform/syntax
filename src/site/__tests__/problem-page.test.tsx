@@ -10,8 +10,8 @@ vi.stubGlobal('CSS', { escape: (value: string) => value })
 
 const median = siteCourseKinds.get('problem')!.example as object
 const open = (stage: string, input: object = median) => show([{ id: 'p', kind: 'problem', input: { ...input, stage } }])
-const show = (pages: object[]) => {
-  const parsed = readCourse({ schemaVersion: 1, kind: 'course', id: 'unit', name: 'Unit', lessons: [{ id: 'medians', name: 'Medians', pages }] })
+const show = (pages: object[], others: object[] = []) => {
+  const parsed = readCourse({ schemaVersion: 1, kind: 'course', id: 'unit', name: 'Unit', lessons: [{ id: 'medians', name: 'Medians', pages }, ...others] })
   if (!parsed.ok) throw new Error(parsed.errors.join(' '))
   const course = siteCourseFromDoc(parsed.course.doc, { author: '', quietLine: '', addedAt: 1 })
   render(<CourseRemakePage course={course} courseId={course.id} lessonId="medians" onNavigate={() => {}} onBack={() => {}} />)
@@ -140,12 +140,84 @@ describe('on a phone', () => {
     open('guided')
     expect(screen.getByTestId('plan-open').textContent).toBe('1 of 3')
     expect(screen.getByText('Midpoint M of AB')).toBeTruthy()
-    expect(document.querySelectorAll('.sx-step-uses .sx-working')).toHaveLength(2)
+    // The points that this step uses show their numbers, and any other does while it is pressed.
+    const names = () => [...document.querySelectorAll('.sx-plot-labels text[data-point]')].map(text => text.textContent)
+    expect(names()).toEqual(['A(1,\u00a05)', 'B(\u22123,\u00a01)', 'C'])
+    fireEvent.click(screen.getByRole('button', { name: 'C, 3, -1' }))
+    expect(names()).toContain('C(3,\u00a0\u22121)')
+    fireEvent.click(screen.getByRole('button', { name: 'C, 3, -1' }))
+    expect(names()).toContain('C')
     expect(document.querySelector('.sx-plan-row')).toBeNull()
     fireEvent.click(screen.getByTestId('plan-open'))
     expect(document.querySelectorAll('.sx-plan-row')).toHaveLength(3)
     fireEvent.click(screen.getByTestId('plan-open'))
     expect(document.activeElement).toBe(boxes()[0])
+  })
+
+  it('keeps the number keys away until a box is pressed, and puts them away again', () => {
+    open('guided')
+    const keys = () => document.querySelector('.sx-pad')
+    const pressNothing = () => { const nothing = document.querySelector('.sx-question')!; fireEvent.pointerDown(nothing); fireEvent.click(nothing) }
+    expect(keys()).toBeNull()
+    fireEvent.click(boxes()[1]!)
+    expect(keys()).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'C, 3, -1' }))
+    expect(keys()).toBeTruthy()
+    pressNothing()
+    expect(keys()).toBeNull()
+    // What is typed brings them back, and they stay for the next line.
+    type(0, '-1')
+    type(1, '3')
+    expect(keys()).toBeTruthy()
+    fireEvent.click(button())
+    expect(boxes()).toHaveLength(1)
+    expect(keys()).toBeTruthy()
+  })
+
+  it('puts the number keys away for a hint, which lies where they are, and gives them back', () => {
+    open('guided')
+    const keys = () => document.querySelector('.sx-pad'), fits = vi.fn()
+    fireEvent.click(boxes()[0]!)
+    expect(keys()).toBeTruthy()
+    document.querySelector('.sx-lesson-stage')!.addEventListener('sx-refit', fits)
+    fireEvent.click(screen.getByTestId('lesson-hint'))
+    expect(keys()).toBeNull()
+    // The graph makes room, so that the question is not pushed away.
+    expect(fits).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByTestId('lesson-hint'))
+    expect(keys()).toBeTruthy()
+    // What is typed closes the hint, and the keys come for it.
+    fireEvent.click(screen.getByTestId('lesson-hint'))
+    type(0, '1')
+    expect(screen.getByTestId('lesson-note').textContent).toBe('')
+    expect(keys()).toBeTruthy()
+  })
+
+  it('shows a shape as large as it can where it is said what is true: no axes, no numbers of its corners, and under Not Yet no heading', () => {
+    open('try', {
+      prompt: 'What do the diagonals of A(5, 3), B(0, 3), C(-3, -1), D(2, -1) do?', points: { A: [5, 3], B: [0, 3], C: [-3, -1], D: [2, -1] },
+      plan: [{ do: 'Say what is true', choose: [{ say: 'They cross at 90°', if: 'AC perpendicular BD' }, { say: 'They are the same length', if: 'AC equals BD' }] }],
+    })
+    expect(document.querySelector('.sx-question')!.textContent).toContain('What do the diagonals of A, B, C, D do?')
+    expect(document.querySelector('.sx-plot-numbers text')).toBeNull()
+    expect(screen.getByText('Say what is true')).toBeTruthy()
+    fireEvent.click(screen.getByRole('checkbox', { name: /same length/ }))
+    fireEvent.click(button())
+    expect(screen.queryByText('Say what is true')).toBeNull()
+    fireEvent.click(button())
+    expect(screen.getByText('Say what is true')).toBeTruthy()
+  })
+
+  it('shows only what was picked under Not Yet, and every choice again after Try Again', () => {
+    open('try', {
+      prompt: 'What do the diagonals of A(5, 3), B(0, 3), C(-3, -1), D(2, -1) do?', points: { A: [5, 3], B: [0, 3], C: [-3, -1], D: [2, -1] },
+      plan: [{ do: 'Say what is true', choose: [{ say: 'They cross at 90°', if: 'AC perpendicular BD' }, { say: 'They are the same length', if: 'AC equals BD' }] }],
+    })
+    fireEvent.click(screen.getByRole('checkbox', { name: /same length/ }))
+    fireEvent.click(button())
+    expect(screen.getAllByRole('checkbox').map(one => one.textContent)).toEqual([expect.stringContaining('same length')])
+    fireEvent.click(button())
+    expect(screen.getAllByRole('checkbox')).toHaveLength(2)
   })
 
   it('leaves the graph and the answer when it is right, with the plan one press away', () => {
@@ -155,7 +227,7 @@ describe('on a phone', () => {
     fireEvent.click(button())
     expect(document.querySelector('.sx-pad')).toBeNull()
     expect(document.querySelector('.sx-plan-row')).toBeNull()
-    fireEvent.click(screen.getByText('See the Plan'))
+    fireEvent.click(screen.getByTestId('plan-open'))
     expect(document.querySelectorAll('.sx-plan-row[data-look=done]')).toHaveLength(3)
   })
 })

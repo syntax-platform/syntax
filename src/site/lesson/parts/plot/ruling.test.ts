@@ -53,4 +53,21 @@ describe('A graph with the height of a page', () => {
     const [across, up] = viewOf({ min: -1, max: 5 }, { min: -3, max: 8 }, { width: 1000, height: 420 }, true, {}, true).scale
     expect(across).toBeCloseTo(up * 2)
   })
+
+  it('rules a quiet graph only where a number stands, and never closely', () => {
+    for (const reach of [6, 11, 16, 40]) {
+      const view = { ...viewOf({ min: -reach / 2, max: reach / 2 }, { min: -reach / 2, max: reach / 2 }, { width: 374, height: 220, text: 13 }, true, {}, true), sparse: true }
+      const { across, up } = rulesOf(view)
+      expect(across.lines.filter(line => line !== 0)).toEqual(across.numbered)
+      expect(up.lines.filter(line => line !== 0)).toEqual(up.numbered)
+      expect(across.step * view.scale[0]).toBeGreaterThanOrEqual(40)
+    }
+  })
+
+  it('gives a quiet graph that is read off its axes enough to count by', () => {
+    const view = { ...viewOf({ min: 0, max: 8 }, { min: 0, max: 10 }, { width: 374, height: 220, text: 13 }, false, {}, true), sparse: true }
+    const [open, counted] = [rulesOf(view).up, rulesOf({ ...view, counted: true }).up]
+    expect(counted.lines.length).toBeGreaterThan(open.lines.length)
+    expect(counted.step * view.scale[1]).toBeGreaterThanOrEqual(16)
+  })
 })

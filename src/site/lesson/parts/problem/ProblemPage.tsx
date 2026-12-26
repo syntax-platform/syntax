@@ -1,6 +1,6 @@
 // A problem, its graph and one Plan box. Who fills the box in is all that changes from a worked problem to a guided one and
 // to one that is tried alone. What is right, what is said and every number are the course package's (kinds/problem.ts).
-import { useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Check, ChevronDown, ChevronUp } from 'lucide-react'
 import { askedIn, briefWorkingOf, foundIn, graphOf, inksOf, nameLatex, problemKind, reasonsOf, restLatex, resultsOf, usesOf, workedOf, workingOf, wrongBoxes, type Own, type ProblemAnswer, type ProblemInput } from '@syntax-platform/course/parts'
 import { keypadEntry, type KeypadState } from '../keypad'
@@ -15,17 +15,21 @@ import { Rich, Tex } from '../core/Rich'
 import { AnswerTile, type TileLook } from '../core/AnswerTile'
 import { Peg } from '../choose-many/pick'
 import { GraphPicture } from '../plot/PlotPage'
+import type { PointPick } from '../plot/Picks'
+import { settle, stoodOf, usePull, type Stood } from './keys'
 import { inked, inkedAll, Working } from './Working'
 import { PhoneStep, Uses } from './PhoneStep'
 import '../choose-many/choose-many.css'
 import './problem.css'
 
 type Solved = ReturnType<typeof workedOf>['solved'][number]
+type Known = ReturnType<typeof workedOf>['known']
 type RowLook = 'done' | 'now' | 'todo'
 
 /** "Find the slope of CM" is "Slope of CM" where there is one short line for it. */
 const short = (words: string) => words.replace(/^find (?:the )?(.)/i, (_, first: string) => first.toUpperCase())
 
+const NAMED = /([A-Z])\([-\u2212]?[\d./]+,\s*[-\u2212]?[\d./]+\)/g
 const PLACES = /\([-\u2212]?[\d./]+, [-\u2212]?[\d./]+\)/g
 const EQUATION = /\S*[xy](?: [-+\u2212] \S+)* = \S+(?: [-+\u2212] \S+)*/g
 /** A point and an equation stand on one line, with a true minus: a line may break after a hyphen. Maths between dollar signs has spaces of its own. */
@@ -82,7 +86,10 @@ export function ProblemPage({ input, context }: { input: ProblemInput; context: 
   const phone = usePhone()
   const own = useMemo(() => {
     const inks = inksOf(input, worked.solved), { points, lines } = worked.given
-    return phone ? inkedAll(inks, name => name in points || name in lines) : inked(inks)
+    if (!phone) return inked(inks)
+    // On a phone every point is the same quiet grey, so only slopes and lines have a colour in the words as well.
+    const found = worked.solved.flatMap(({ found }) => (found.is === 'point' ? [found.name] : []))
+    return inkedAll(Object.fromEntries(Object.entries(inks).filter(([name]) => !(name in points) && !found.includes(name))), name => name in lines)
   }, [input, worked, phone])
   return (
     <div className="sx-problem-page" data-testid="page-problem" data-stage={input.stage}>
@@ -93,12 +100,44 @@ export function ProblemPage({ input, context }: { input: ProblemInput; context: 
   )
 }
 
-function Frame({ id, input, graph, look, children, unasked }: { id: string; input: ProblemInput; graph: Record<string, unknown>; look: AnswerLook; children: ReactNode; unasked?: boolean }) {
+/** The points whose numbers a step needs in sight. The question says those that are given, so where there are many of them
+ *  only what was found is said again. */
+function pointsOf(one: Solved, known: Known, given: Known): string[] {
+  const names = usesOf(one, known).map(({ name }) => name).filter(name => name in known.points)
+  return names.length > 2 ? names.filter(name => !(name in given.points)) : names
+}
+
+/** On a phone a point shows its numbers where the step uses them, or while it is pressed. On a computer all of them do. */
+function useNamed(input: ProblemInput, step: number | null) {
+  const phone = usePhone(), { solved, known, given } = workedOf(input)
+  const [pressed, setPressed] = useState<{ name: string; step: number | null } | null>(null)
+  const own = pressed?.step === step ? pressed.name : null
+  const named = useMemo(() => (phone ? [...(step === null ? [] : pointsOf(solved[step]!, known, given)), ...(own ? [own] : [])] : undefined), [phone, step, own, solved, known, given])
+  const taps = (graph: Graph): PointPick[] | undefined => (phone ? graph.points.map(({ name, x, y }) => ({
+    says: `${name}, ${x}, ${y}`, look: own === name ? 'chosen' : undefined, onPick: () => setPressed(own === name ? null : { name, step }),
+  })) : undefined)
+  return { named, taps }
+}
+type Graph = Record<string, unknown> & { points: { name: string; label?: string; x: number; y: number }[] }
+
+/** What is said of a shape is seen in the shape: as large as its room, without axes. */
+function shapeOf(graph: Graph): Graph {
+  const range = (all: number[]) => ({ min: Math.min(...all), max: Math.max(...all) })
+  const x = range(graph.points.map(point => point.x)), y = range(graph.points.map(point => point.y))
+  const [wide, high] = [x.max - x.min, y.max - y.min], air = Math.max(wide, high) * 0.03
+  const round = (side: typeof x, more: number) => ({ min: side.min - more, max: side.max + more })
+  const points = graph.points.map(point => ({ ...point, label: point.label?.replace(' and ', ', ') }))
+  return { ...graph, points, axes: false, x: round(x, air + Math.max(0, (high - wide) / 2)), y: round(y, air + Math.max(0, (wide * 0.4 - high) / 2)) }
+}
+/** Its corners say their names there, so the question leaves out their numbers. */
+const withoutPlaces = (prompt: string, input: ProblemInput) => prompt.replace(NAMED, (one, name: string) => (name in input.points ? name : one))
+
+function Frame({ id, input, graph, taps, look, children, unasked, prompt = input.prompt }: { prompt?: string; id: string; input: ProblemInput; graph: Graph; taps?: PointPick[]; look: AnswerLook; children: ReactNode; unasked?: boolean }) {
   const phone = usePhone()
-  const picture = <div className="sx-page-view sx-lesson-view"><GraphPicture plot={graph} said={null} look={look} across={phone} /></div>
+  const picture = <div className="sx-page-view sx-lesson-view"><GraphPicture plot={graph} said={null} look={look} taps={taps} /></div>
   return (
     <section className="sx-problem sx-lesson-group" aria-labelledby={id} data-unasked={unasked || undefined}>
-      <Above value={{ words: '', picture }}><Question id={id} text={unbroken(input.prompt)} how={phone ? undefined : input.source} /></Above>
+      <Above value={{ words: '', picture }}><Question id={id} text={unbroken(prompt)} how={phone ? undefined : input.source} /></Above>
       <div className="sx-part">{children}</div>
     </section>
   )
@@ -130,7 +169,8 @@ function Told({ id, input, own, context }: { id: string; input: ProblemInput; ow
     if (was.current !== whole) fitAgain(box.current)
     was.current = whole
   }, [whole])
-  const graph = useMemo(() => graphOf(input, worked, { done: solved.flatMap((_, i) => (i <= Math.max(at, open) ? [i] : [])), open: open < 0 ? null : open, told: true, letters: low ? 'all' : phone && 'found' }), [input, worked, solved, at, open, low, phone])
+  const { named, taps } = useNamed(input, open < 0 || planned ? null : open)
+  const graph = useMemo(() => graphOf(input, worked, { done: solved.flatMap((_, i) => (i <= Math.max(at, open) ? [i] : [])), open: open < 0 ? null : open, told: !low, named }) as Graph, [input, worked, solved, at, open, low, named])
 
   const list = (now: number, came: number, press?: (i: number) => void) => {
     const row = (one: Solved, i: number) => {
@@ -161,7 +201,7 @@ function Told({ id, input, own, context }: { id: string; input: ProblemInput; ow
     )
     const listed = (came: number, press?: (i: number) => void, onOpen?: () => void) => <PhoneStep place="" open plan={plan(came, press)} onOpen={onOpen}>{null}</PhoneStep>
     return (
-      <Frame id={id} input={input} graph={graph} look="asking">
+      <Frame id={id} input={input} graph={graph} taps={taps(graph)} look="asking">
         <div ref={box}><Kept ghosts={open < 0 || planned ? [] : solved.map((_, i) => step(i))}>
           {open < 0 ? listed(-1) : planned ? listed(at, i => { setBack(i === at ? null : i); setPlanned(false) }, () => setPlanned(false)) : step(open, () => setPlanned(true))}
         </Kept></div>
@@ -170,7 +210,7 @@ function Told({ id, input, own, context }: { id: string; input: ProblemInput; ow
     )
   }
   return (
-    <Frame id={id} input={input} graph={graph} look="asking">
+    <Frame id={id} input={input} graph={graph} taps={taps(graph)} look="asking">
       <div className="sx-plan">
         <h2 className="sx-plan-title">Plan</h2>
         <Kept ghosts={solved.map((_, i) => list(i, i))}>{list(open, at, i => setBack(i === at ? null : i))}</Kept>
@@ -192,30 +232,76 @@ function Asked({ id, input, own, context }: { id: string; input: ProblemInput; o
   const alone = input.stage === 'try'
   const phone = usePhone(), low = useLowPhone()
   const [open, setOpen] = useState(false)
-  /** On a phone the graph has the room of the keys until an answer is begun. */
-  const [typing, setTyping] = useState(!(alone && phone) || a.boxes.some(box => box.entry.length > 0) || !a.boxes.length)
+  /** On a phone the graph has the room of the keys until a box is pressed, and again when they are put away. */
+  const [typing, setTyping] = useState(!phone)
+  /** A hint lies where the keys are, so they are away while it is open. Under Not Yet they are away already. */
+  const again = context.answer.evaluation === 'incorrect-retry'
+  const proves = phone && !a.boxes.length
+  const hint = again && !proves ? undefined : context.hint
+  const [hinted, setHinted] = useState({ hint, keys: false })
+  if (hinted.hint !== hint) {
+    const keys = hint ? hinted.keys || (phone && typing) : false
+    setHinted({ hint, keys })
+    if (keys) setTyping(false)
+    else if (hinted.keys) setTyping(true)
+  }
   const part = useRef<HTMLDivElement>(null)
-  const first = useRef(true)
+  const keyed = typing || !a.boxes.length, begun = a.boxes.some(box => box.entry.length > 0)
+  const from = useRef<Stood | null>(null)
+  const show = (keys: boolean) => {
+    if (phone && keys !== typing) from.current = stoodOf(part.current)
+    setTyping(keys)
+  }
+  const away = useRef(() => {})
+  useLayoutEffect(() => { away.current = () => show(false) })
+  const closes = phone && keyed && a.boxes.length > 0 && !open && !over
+  // A press on nothing puts the keys away.
+  useEffect(() => {
+    const stage = closes ? part.current?.closest<HTMLElement>('.sx-lesson-stage') : null
+    if (!stage) return
+    const isNothing = (event: Event) => !(event.target as Element).closest('button, a, [role=textbox], .sx-plan-slot, .sx-plan-keys')
+    let down = false
+    const begin = (event: Event) => { down = isNothing(event) }
+    const press = (event: Event) => { if (down && isNothing(event)) away.current(); down = false }
+    stage.addEventListener('pointerdown', begin)
+    stage.addEventListener('click', press)
+    return () => {
+      stage.removeEventListener('pointerdown', begin)
+      stage.removeEventListener('click', press)
+    }
+  }, [closes])
+  const first = useRef(true), said = useRef(hint)
   useLayoutEffect(() => {
     if (first.current) first.current = false
-    else fitAgain(part.current)
-  }, [open, typing, over && phone])
-  // The next line, or the whole plan at the end, may need more room than what was there, and is fitted only then.
+    else {
+      // The sizes are still those from before the hint.
+      if (phone && (said.current !== hint || proves)) from.current ??= stoodOf(part.current)
+      fitAgain(part.current)
+      settle(part.current, from.current)
+      from.current = null
+    }
+    said.current = hint
+  }, [open, keyed, over && phone, phone && hint, proves && again])
+  // The next line, or the whole plan at the end, may need more room than what was there, and is fitted only then. A shape takes all there is.
   const line = useRef(`${step} ${ended}`)
   useLayoutEffect(() => {
     if (line.current === `${step} ${ended}`) return
     line.current = `${step} ${ended}`
     const stage = part.current?.closest<HTMLElement>('.sx-lesson-stage')
-    if (stage && stage.scrollHeight > stage.clientHeight + 1) fitAgain(part.current)
-  }, [step, ended])
+    if (stage && (proves || stage.scrollHeight > stage.clientHeight + 1)) fitAgain(part.current)
+  }, [step, ended, proves])
   /** The lines whose results may be seen. Alone, those are only the ones that were answered. */
   const seen = useMemo(() => worked.solved.flatMap((_, i) => (i < step + Number(over) && (!alone || ended || askedIn(input).includes(i)) ? [i] : [])), [worked, input, step, over, alone, ended])
-  const graph = useMemo(() => graphOf(input, worked, { done: seen, open: alone ? null : step, letters: low ? 'all' : phone && 'found' }), [input, worked, alone, seen, step, low, phone])
+  const named = alone && askedIn(input).length === 1
+  const { named: shown, taps } = useNamed(input, over || named || open ? null : step)
+  const graph = useMemo(() => graphOf(input, worked, { done: seen, open: alone ? null : step, named: shown }) as Graph, [input, worked, alone, seen, step, shown])
+  const shape = proves && Object.keys(input.points).length > 2 && !Object.keys(input.lines ?? {}).length
+  const drawn = useMemo(() => (shape ? shapeOf(graph) : graph), [shape, graph])
   return (
-    <Frame id={id} input={input} graph={graph} look={look} unasked={!typing && !open}>
-      <div ref={part} data-refits={!phone ? undefined : over ? 'over' : 'before'}>
-        <Box key={step} {...{ input, own, context, a, step, over, ended, seen, alone, phone, low, open, typing }}
-          onOpen={() => { setOpen(!open); if (open) setTyping(true); return !open }} onType={() => { setOpen(false); setTyping(true) }} />
+    <Frame id={id} input={input} graph={drawn} taps={taps(drawn)} look={look} unasked={!open && (proves ? !over && !again : !keyed && !begun)} prompt={shape ? withoutPlaces(input.prompt, input) : undefined}>
+      <div ref={part} data-refits={!phone ? undefined : over ? 'over' : hint ? 'hint' : proves && again ? 'over' : context.hint ? 'held' : 'before'}>
+        <Box key={step} {...{ input, own, context, a, step, over, ended, seen, alone, phone, low, open, typing: keyed }}
+          onOpen={() => { setOpen(!open); return !open }} onType={() => { setOpen(false); show(true) }} onAway={() => show(false)} />
       </div>
     </Frame>
   )
@@ -225,10 +311,10 @@ interface BoxProps {
   input: ProblemInput; own: Own; context: PageContext; a: ProblemAnswer; step: number
   over: boolean; ended: boolean; seen: number[]; alone: boolean; phone: boolean; low: boolean; open: boolean; typing: boolean
   /** Opens the plan or closes it. Whether it is open now. */
-  onOpen(): boolean; onType(): void
+  onOpen(): boolean; onType(): void; onAway(): void
 }
 
-function Box({ input, own, context, a, step, over, ended, seen, alone, phone, low, open, typing, onOpen, onType }: BoxProps) {
+function Box({ input, own, context, a, step, over, ended, seen, alone, phone, low, open, typing, onOpen, onType, onAway }: BoxProps) {
   const { solved, known, given, boxes: all } = workedOf(input)
   const now = solved[step]!, boxes = all[step]!, two = boxes.length === 2
   /** A long plan, or a low window, leaves the keys less height. */
@@ -246,13 +332,14 @@ function Box({ input, own, context, a, step, over, ended, seen, alone, phone, lo
     : evaluation === 'incorrect-retry' ? (wrong.includes(i) ? 'wrong-retry' : 'right') : 'working')
   const pad = (i: number) => ({
     input: boxes[i] ?? boxes[0] ?? NOTHING, state: a.boxes[i] ?? (keypadEntry.begin(NOTHING) as KeypadState), standing: standing(i), aside: at !== i || !boxes.length, low: phone ? 'digits' as const : (shallow || solved.length > 3) && 'row' as const, shows: phone ? shows : undefined,
-    act: (call: { action: string }) => { if (!typing) onType(); context.act?.(two ? { ...call, box: i ? 'second' : 'first' } : call) },
+    act: (call: { action: string }) => { if (!typing && call.action === 'press') onType(); context.act?.(two ? { ...call, box: i ? 'second' : 'first' } : call) },
     label: `${now.step.do}${!two ? '' : now.second ? (i ? ', the second' : ', the first') : i ? ', y' : ', x'}`,
   })
   /** On a phone only the keys that this line can need. */
   const shows = useMemo(() => [...DIGITS, 'right', 'delete', 'minus', ...(now.step.to === undefined ? ['fraction'] : ['.']), ...(now.found.is === 'line' ? ['plus', 'x'] : ['.']), ...(boxes.some(({ worked }) => worked.target.some(item => typeof item !== 'string' && item.box === 'root')) && now.step.to === undefined ? ['root'] : [])], [now, boxes])
   const [one, other] = [useKeypad(pad(0)), useKeypad(pad(1))]
   const hand = at ? other : one
+  const pull = usePull(phone, onAway)
 
   // The next line has the keyboard as soon as the one before it is right.
   const began = useRef(a.shown.length + step > 0 && evaluation === 'unsubmitted')
@@ -288,7 +375,7 @@ function Box({ input, own, context, a, step, over, ended, seen, alone, phone, lo
 
   const slot = (i: number) => {
     const { box, mark } = i ? other : one
-    return <span className="sx-keypad sx-plan-slot" data-mark={mark} data-now={(at === i && !over) || undefined} onFocus={() => setAt(i)} onPointerDown={() => { if (!typing || open) onType() }}>{box}</span>
+    return <span className="sx-keypad sx-plan-slot" data-mark={mark} data-now={(at === i && !over) || undefined} onFocus={() => setAt(i)} onClick={() => { if (!over && (!typing || open)) onType() }}>{box}</span>
   }
   const { found, second } = now
   /** Where more than one line is asked for, the learner is told which. */
@@ -302,7 +389,7 @@ function Box({ input, own, context, a, step, over, ended, seen, alone, phone, lo
       if (two && event.key === ',' && at === 0) { event.preventDefault(); event.stopPropagation(); setAt(1); other.focus() }
     }}>
       {second ? <>{[0, 1].map(i => <span key={i} className="sx-plan-one"><Tex latex={boxes[i]!.before!} />{slot(i)}</span>)}</> : two ? <><Tex latex={`${found.name} \\big(`} />{slot(0)}<span className="sx-plan-comma">,</span>{slot(1)}<Tex latex="\big)" /></> : <><Tex latex={boxes[0]!.before ?? nameLatex(found.name)} />{slot(0)}</>}
-      {one.about && !told ? <small id={one.aboutId}>{one.about}</small> : null}
+      {one.about && !told && !(phone && over) ? <small id={one.aboutId}>{one.about}</small> : null}
     </span>
   )
   const lookAt = (i: number, now = step): RowLook => (seen.includes(i) || (!alone && i < now) ? 'done' : i === now && (!alone || named) ? 'now' : 'todo')
@@ -341,30 +428,28 @@ function Box({ input, own, context, a, step, over, ended, seen, alone, phone, lo
           const look = lookOf(i)
           // On a phone what was not so has done its work, and the graph has its room.
           if (phone && over && look === 'quiet') return null
+          // Under Not Yet only what was picked is spoken of. Try Again brings the rest back.
+          if (phone && evaluation === 'incorrect-retry' && !look) return null
           return <AnswerTile key={i} role="checkbox" look={look} checked={a.picked!.includes(i)} closed={over} lead={<Peg on={a.picked!.includes(i) || look === 'shown'} cross={look === 'again'} />} testId={`plan-pick-${i + 1}`} onPress={() => context.act?.({ action: 'pick', option: i + 1 })} label={say} />
         })}
       </div>
     </div>
-  ) : <div className="sx-plan-keys" data-judged={(evaluation === 'incorrect-retry') || undefined}>{hand.keys}</div>
+  ) : <div className="sx-plan-keys" data-judged={(evaluation === 'incorrect-retry') || undefined} {...pull}>{hand.keys}</div>
 
   if (phone) {
     const place = alone ? 'Plan' : `${step + 1} of ${solved.length}`
     const may = (name: string) => !alone || name in given.points || name in given.lines || solved.some((each, i) => seen.includes(i) && foundIn(each).some(one => one.name === name))
     const before = solved.flatMap((each, i) => (i < step && seen.includes(i) ? resultsOf(each, own).map((latex, k) => ({ name: `${i} ${k}`, latex, line: i })) : []))
     /** A choice is made from what was found, and from the lines it is about. */
-    const uses = found.is === 'picks' ? [...before, ...usesOf(now, known, own).filter(({ name }) => !solved.some((each, i) => i < step && seen.includes(i) && foundIn(each).some(one => one.name === name)))] : alone && !named ? [] : usesOf(now, known, own).filter(({ name }) => may(name))
+    const uses = found.is === 'picks' ? [...before, ...usesOf(now, known, own).filter(({ name }) => !solved.some((each, i) => i < step && seen.includes(i) && foundIn(each).some(one => one.name === name)))] : alone && !named ? [] : usesOf(now, known, own).filter(({ name }) => may(name) && !(name in known.points))
     // Answered, the page is the graph and the answer. The plan is there for who wants it.
-    if (ended && !open && boxes.length) return (
-      <div className="sx-step">
-        <div className="sx-step-work">{answer}</div>
-        <button type="button" className="sx-step-plan" aria-expanded={false} data-testid="plan-open" onClick={() => onOpen()}>See the Plan<ChevronDown aria-hidden="true" strokeWidth={2.4} /></button>
-      </div>
-    )
+    if (ended && !open && boxes.length) return <PhoneStep place="Plan" open={false} plan={null} onOpen={() => onOpen()}>{answer}</PhoneStep>
+    // Not Yet speaks of what was picked, and the shape has the rest of the room.
+    if (found.is === 'picks' && evaluation === 'incorrect-retry' && !open) return keys
     return (
       <>
         <PhoneStep does={told ? unbroken(short(asked(step))) : undefined} place={place} open={open} plan={rows(step, null, false)} onOpen={() => onOpen()} wrong={evaluation === 'incorrect-retry'}>
-          {/* On a low phone a finished choice has the room of what it was made from. */}
-          {over && low ? null : <Uses all={uses} />}
+          {over && (low || found.is === 'picks') ? null : <Uses all={uses} />}
           {answer}
         </PhoneStep>
         {typing && !open && !(over && boxes.length) ? keys : null}

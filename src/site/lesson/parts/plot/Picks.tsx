@@ -7,7 +7,8 @@ export interface PointPick {
   onPick: () => void
 }
 
-export function Picks({ picks, places, closed }: { picks: PointPick[]; places: { x: number; y: number }[]; closed: boolean }) {
+/** `quiet` ones lie over the points of a graph that is looked at: nothing is drawn until one is pressed. */
+export function Picks({ picks, places, closed, quiet }: { picks: PointPick[]; places: { x: number; y: number }[]; closed: boolean; quiet?: boolean }) {
   // Where the room of two points overlaps, the nearer one is meant. Pressed by a key, there is no place to measure from.
   const press = (own: number) => (event: MouseEvent<HTMLButtonElement>) => {
     const sheet = event.currentTarget.parentElement!.getBoundingClientRect()
@@ -23,6 +24,7 @@ export function Picks({ picks, places, closed }: { picks: PointPick[]; places: {
           type="button"
           className="sx-plot-pick"
           data-look={look}
+          data-quiet={quiet || undefined}
           aria-pressed={!!look && look !== 'shown'}
           data-leaves-enter=""
           aria-label={look === 'right' || look === 'shown' ? `${says}, right` : look === 'wrong' ? `${says}, not right` : says}
