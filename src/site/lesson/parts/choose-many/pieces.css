@@ -37,7 +37,7 @@ button.sx-solid { cursor: pointer; }
 @keyframes sx-sign-comes { from { opacity: 0; scale: .4; } }
 .sx-solid[data-look='again'] { animation: sx-solid-no 360ms ease-out; }
 .sx-solid[data-look='right'] { animation: sx-solid-yes 260ms calc(var(--run, 0) * 260ms) ease-out; }
-@keyframes sx-solid-no { 18% { translate: 5px; } 40% { translate: -4px; } 62% { translate: 3px; } 82% { translate: -1px; } }
+@keyframes sx-solid-no { 18% { translate: calc(5px * var(--shake, 1)); } 40% { translate: calc(-4px * var(--shake, 1)); } 62% { translate: calc(3px * var(--shake, 1)); } 82% { translate: calc(-1px * var(--shake, 1)); } }
 @keyframes sx-solid-yes { 45% { translate: 0 calc(-8px * var(--glad, 1)); } }
 @media (prefers-reduced-motion: reduce) { .sx-solid, .sx-solid::before, .sx-piece-sign, .sx-solid > * { animation: none !important; transition: none; } }
 

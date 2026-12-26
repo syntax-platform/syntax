@@ -1,7 +1,7 @@
 /* A strip of whole numbers whose answers are pressed where they stand. Every cell is as wide as the one beside it. */
 .sx-line:has(> .sx-strip) { container-type: inline-size; }
 .sx-strip {
-  --pad: 5px; --gap: 3px; --round: 12px; --deep: 7px; --most: 22px; --sign: 17px; --foot: 9px; --lift: 8px;
+  --pad: 5px; --gap: 3px; --round: 12px; --deep: 7px; --most: 22px; --sign: 17px; --foot: 9px; --lift: 8px; --shake: .6;
   --ground: #dfe5f7; --ground-side: #c6d0ec; --flat: #5f6a8e; --mark: #20263c; --mark-ink: #fff; --flood: #a9e0b9; --flood-ink: #0c5e29; --pale: #edf0fa; --pale-ink: #6d7797;
   position: relative; isolation: isolate; box-sizing: border-box; height: 104px; margin-inline: -10px; padding: var(--pad);
   display: grid; grid-template-columns: repeat(var(--count), minmax(0, 1fr)); gap: var(--gap);
@@ -15,7 +15,7 @@
   display: grid; grid-template-columns: repeat(var(--count), minmax(0, 1fr)); padding-inline: calc(var(--pad) - var(--gap) / 2);
 }
 /* It comes cell by cell, and each starts when the one before it is full. */
-.sx-strip-ground i { grid-row: 1; background: var(--flood); margin-right: -.5px; transform-origin: 0 50%; animation: sx-strip-floods calc(340ms / var(--count)) calc((var(--run) - 1 / var(--count)) * 340ms) linear backwards; }
+.sx-strip-ground i { grid-row: 1; background: var(--flood); margin-right: -1.5px; transform-origin: 0 50%; animation: sx-strip-floods calc(340ms / var(--count)) calc((var(--run) - 1 / var(--count)) * 340ms) linear backwards; }
 .sx-strip[data-way='down'] .sx-strip-ground i { transform-origin: 100% 50%; }
 .sx-strip-ground i[data-end='low'] { margin-left: calc(var(--gap) / 2 - var(--pad)); }
 .sx-strip-ground i[data-end='high'] { margin-right: calc(var(--gap) / 2 - var(--pad)); }
@@ -43,6 +43,6 @@
 
 .sx-strip[data-still] * { animation: none !important; }
 @media (min-width: 640px) {
-  .sx-strip { --pad: 7px; --gap: 5px; --round: 16px; --deep: 9px; --most: 34px; --sign: 26px; --foot: 13px; --lift: 12px; height: 144px; margin-inline: 0; }
+  .sx-strip { --pad: 7px; --gap: 5px; --round: 16px; --deep: 9px; --most: 34px; --sign: 26px; --foot: 13px; --lift: 12px; --shake: 1; height: 144px; margin-inline: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .sx-strip * { animation: none !important; } }
