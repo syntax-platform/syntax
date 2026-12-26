@@ -26,7 +26,6 @@ const pathOf = (lesson: string) => `/course/c/lesson/${lesson}`
 const draw = (path: string) => ({ key: path, page: path, course, lessonId: path.split('/').at(-1)! })
 
 async function whenQuiet() {
-  await act(async () => { await vi.advanceTimersByTimeAsync(1000) })
   for (let i = 0; quiet.length && i < 20; i++) await act(async () => {
     quiet.shift()!()
     await vi.dynamicImportSettled()
@@ -106,14 +105,6 @@ it('keeps the one Home leads to while the page over it leads to none', async () 
   seen.rerender({ lesson: 'two' })
   await whenQuiet()
   expect(seen.result.current).toMatchObject([{ key: pathOf('two') }])
-})
-
-it('is not begun while the page that leads to it still comes in', async () => {
-  open('one')
-  await act(async () => { await vi.advanceTimersByTimeAsync(900) })
-  expect(quiet).toEqual([])
-  await act(async () => { await vi.advanceTimersByTimeAsync(100) })
-  expect(quiet).toHaveLength(1)
 })
 
 it('is let go once its course is closed, and replaced when the next one is another', async () => {

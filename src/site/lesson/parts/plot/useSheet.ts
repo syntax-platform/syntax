@@ -20,7 +20,7 @@ export function useSheet() {
     let off = () => {}
     const heard = unhurried ? () => {
       off()
-      off = whenIdle(read, 'then')
+      off = whenIdle(read, 'settle')
     } : read
     heard()
     const watch = new ResizeObserver(heard)

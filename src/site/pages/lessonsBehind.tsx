@@ -20,9 +20,6 @@ export interface Place {
 /** These start a language or a planet, which only a lesson somebody opened may ask of a phone. */
 const STARTS_MUCH = new Set(['workspace', 'drive-rover'])
 
-/** The page that leads to a lesson has this long to come in and be still before that lesson is made. */
-const AFTER_MS = 1000
-
 /** What a lesson reads once, when it is made. */
 interface Begun {
   pages: readonly PageDoc[]
@@ -129,14 +126,13 @@ export function useLessonsBehind(pageKey: string, showing: boolean, draw: (path:
           const page = pages[at]
           if (page) return void readAhead(page).then(() => { if (!left) next(at + 1) })
           startTransition(() => setHeld(now => [...now.filter(other => other.run !== null), lesson]))
-        }, 'first')
+        }, 'ahead')
       }
       next(0)
     }, () => { /* offline: it is made when it is opened */ })
-    const timer = window.setTimeout(() => { idle = whenIdle(make, 'first') }, AFTER_MS)
+    idle = whenIdle(make, 'ahead')
     return () => {
       left = true
-      window.clearTimeout(timer)
       idle()
     }
   }, [wants])

@@ -86,3 +86,25 @@ it('goes on after something that failed', () => {
   asked.shift()!()
   expect(run).toHaveBeenCalledOnce()
 })
+
+it('makes nothing ahead before all is quiet, however long that takes, and lets the rest go by', () => {
+  const done: string[] = []
+  whenIdle(() => done.push('lesson'), 'ahead')
+  whenIdle(() => done.push('page'))
+  for (let ms = 0; ms < 20_000; ms += 1000) {
+    window.dispatchEvent(new Event('pointerdown'))
+    vi.advanceTimersByTime(1000)
+  }
+  expect(done).toEqual(['page'])
+  vi.advanceTimersByTime(600)
+  expect(done).toEqual(['page', 'lesson'])
+})
+
+it('does not keep what came later waiting for the quiet that something else needs', () => {
+  const run = vi.fn()
+  window.dispatchEvent(new Event('pointerdown'))
+  whenIdle(() => {}, 'ahead')
+  whenIdle(run)
+  vi.advanceTimersByTime(600)
+  expect(run).toHaveBeenCalledOnce()
+})

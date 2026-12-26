@@ -24,7 +24,7 @@ function useTriedOut(tries: Turn | false, on: boolean): boolean {
     if (turn === 'waits') return whenIdle(() => startTransition(() => setTurn('runs')), tries)
     // What learns its size from a picture that was drawn has had one by then, and what takes many quiet moments goes first.
     let idle = () => {}
-    const pictures = afterPictures(3, () => { idle = whenIdle(() => startTransition(() => setTurn('done')), 'last') })
+    const pictures = afterPictures(3, () => { idle = whenIdle(() => startTransition(() => setTurn('done')), tries === 'ahead' ? 'settle' : tries) })
     return () => {
       pictures()
       idle()
@@ -92,7 +92,7 @@ function KeptPage({ name, on, behind = false, tries, measures = false, onDrawn, 
     added.observe(el, { childList: true })
     // What stands ready inside a page is apart from it, and is laid out by itself.
     const parts = () => [...pages(), ...el.querySelectorAll('.sx-ready[data-away] > *')]
-    const stop = keepLaidOut(el, parts, tries === 'first' ? 'first' : 'then', () => {
+    const stop = keepLaidOut(el, parts, tries === 'ahead' ? 'ahead' : 'then', () => {
       entrance.current = [...(entrance.current ?? []), ...comingIn(el)]
       if (el.firstChild) setLaid(true)
     })
@@ -188,7 +188,7 @@ export function KeptPages({ pageKey, showing, ahead, drawAt, children }: {
         <KeptPage key={key} name={key} onDrawn={onDrawn} on={showing && key === pageKey} behind={key === asked?.key && TRIED.has(key)} tries={TRIED.has(key) ? 'last' : undefined}>{page}</KeptPage>
       ))}
       {lessons.map(({ id, on, coming, opened, onBroken, page }) => (
-        <KeptPage key={`lesson ${id}`} name={`lesson ${id}`} onDrawn={onDrawn} on={on} behind={coming} tries="first" measures>
+        <KeptPage key={`lesson ${id}`} name={`lesson ${id}`} onDrawn={onDrawn} on={on} behind={coming} tries="ahead" measures>
           <Unopened opened={opened} onBroken={onBroken}>{on ? children : page}</Unopened>
         </KeptPage>
       ))}

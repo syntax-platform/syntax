@@ -328,7 +328,7 @@ export function useFittedPage(stage: RefObject<HTMLElement | null>, column: RefO
       heard = false
       const left = tries()
       const next = () => {
-        if (!left.next().done) return void (stop = whenIdle(next, 'first'))
+        if (!left.next().done) return void (stop = whenIdle(next, 'ahead'))
         stop = null
         if (heard && most > 1 && fitted.sizes !== before) fitUnhurried(fitted.sizes, most - 1)
       }

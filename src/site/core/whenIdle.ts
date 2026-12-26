@@ -1,22 +1,29 @@
 /** After a press, a scroll or a key, this long without another before anything is taken to be still. */
 const STILL_MS = 500
+/** What nobody may ever ask for waits this long after the last touch, until all that it set off is over. */
+const QUIET_MS = 1500
 /** A browser with no idle moments to ask for has its first screen to itself this long. */
 const FIRST_MS = 1500
 /** However much is going on, one thing goes ahead after this long, and the next one no sooner than this long after it. */
 const LONGEST_MS = 8000
 
-/** What the first press may ask for goes before the rest, and what no press waits long for comes after it. */
-type Turn = 'first' | 'then' | 'last'
-const TURNS: readonly Turn[] = ['first', 'then', 'last']
+/**
+ * What the first press may ask for goes before the rest, and what no press waits long for comes after it. `ahead` is what is
+ * made before anyone asked, and `settle` what follows once that is done: they wait for real quiet, and let others go by.
+ */
+type Turn = 'first' | 'ahead' | 'settle' | 'then' | 'last'
+const TURNS: readonly Turn[] = ['first', 'ahead', 'settle', 'then', 'last']
+const QUIET: ReadonlySet<Turn> = new Set(['ahead', 'settle'])
 
 interface Job {
   run: () => void
   since: number
-  turn: number
+  turn: Turn
 }
 
 const waiting: Job[] = []
 let asked = false
+let timer: number | undefined
 let stillAt = 0
 let wentAheadAt = 0
 
@@ -31,34 +38,35 @@ if (typeof window !== 'undefined') {
 /** How long until nothing goes on. A page on its way in (`data-travel`) is looked at again shortly. */
 const busyFor = () => Math.max(stillAt - Date.now(), document.documentElement.dataset.travel === undefined ? 0 : 100)
 
-/** How long until the first job may run. */
-function rest(): number {
-  const now = Date.now()
-  return Math.min(busyFor(), Math.max(wentAheadAt, Math.min(...waiting.map(job => job.since))) + LONGEST_MS - now)
+/** How long until this job may run. */
+function restOf({ since, turn }: Job): number {
+  if (QUIET.has(turn)) return Math.max(busyFor(), stillAt - STILL_MS + QUIET_MS - Date.now())
+  return Math.min(busyFor(), Math.max(wentAheadAt, since) + LONGEST_MS - Date.now())
 }
 
 function ask(): void {
   if (asked || !waiting.length) return
   asked = true
-  const wait = rest()
-  if (wait > 0) window.setTimeout(again, wait)
+  const wait = Math.min(...waiting.map(restOf))
+  if (wait > 0) timer = window.setTimeout(again, wait)
   else if (knowsIdle()) requestIdleCallback(next, { timeout: LONGEST_MS })
   else window.setTimeout(next, 50)
 }
 
 function again(): void {
+  timer = undefined
   asked = false
   ask()
 }
 
 function next(): void {
   asked = false
-  if (!waiting.length) return
+  const at = waiting.findIndex(job => restOf(job) <= 0)
   // Something was pressed since this moment was asked for.
-  if (rest() > 0) return ask()
+  if (at < 0) return ask()
   if (busyFor() > 0) wentAheadAt = Date.now()
   try {
-    waiting.shift()!.run()
+    waiting.splice(at, 1)[0]!.run()
   } finally {
     ask()
   }
@@ -70,10 +78,14 @@ function next(): void {
  * way to call it off.
  */
 export function whenIdle(run: () => void, turn: Turn = 'then'): () => void {
-  const job = { run, since: Date.now(), turn: TURNS.indexOf(turn) }
-  const before = waiting.findIndex(other => other.turn > job.turn)
+  const job = { run, since: Date.now(), turn }
+  const before = waiting.findIndex(other => TURNS.indexOf(other.turn) > TURNS.indexOf(turn))
   waiting.splice(before < 0 ? waiting.length : before, 0, job)
-  ask()
+  // What waits for real quiet waits longer than this one has to.
+  if (timer !== undefined) {
+    window.clearTimeout(timer)
+    again()
+  } else ask()
   return () => {
     const at = waiting.indexOf(job)
     if (at >= 0) waiting.splice(at, 1)
