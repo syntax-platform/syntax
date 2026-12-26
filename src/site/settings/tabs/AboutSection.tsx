@@ -1,25 +1,17 @@
 import { memo, useEffect, useRef, useState } from 'react'
-import { ArrowUpRight, Check, ChevronRight, Copy, FlaskConical, ShieldCheck, Wrench } from 'lucide-react'
-import { CapsuleControl } from '../../ui/tabs/CapsuleControl'
+import { ArrowUpRight, Check, ChevronRight, Copy, Flame, FlaskConical, ShieldCheck, Wrench } from 'lucide-react'
+import { Button } from '../../ui/action'
+import { ConfirmDialog } from '../../ui/dialog'
 import { WEBSITE_URL } from '../../core/addresses'
 import { getBuildCommit } from '../../core/buildCommit'
 import { SyntaxWord } from '../../components/SyntaxWord'
 import { type SyntaxChannel } from '../../core/channel'
-import {
-  getVersionLabel,
-  readChannelPreference,
-  switchChannel,
-  type PreferredChannel,
-} from '../../core/channelPreference'
+import { getVersionLabel, leaveAlpha, openAlpha } from '../../core/channelPreference'
 import { copyText } from '../../core/copyText'
+import { logWarn } from '../../core/log'
 import { Row, RowList } from '../../ui/page'
 import { latestChangeForChannel } from '../../whatsNew/changes'
 import { Card as Section } from './Card'
-
-const CHANNEL_CHOICES: readonly { value: PreferredChannel; label: string }[] = [
-  { value: 'stable', label: 'Stable' },
-  { value: 'beta', label: 'Beta' },
-]
 
 const openMark = <ChevronRight size={18} strokeWidth={2} aria-hidden="true" />
 const externalMark = <ArrowUpRight size={17} strokeWidth={2} aria-hidden="true" />
@@ -29,58 +21,51 @@ export interface AboutSectionProps {
   channel: SyntaxChannel
   onNavigate: (path: string) => void
   onNotice?: (message: string) => void
-  /** Override navigation in tests. */
+  /** Where opening or leaving Alpha goes instead of leaving the page; tests use it. */
   onSwitchNavigate?: (url: string) => void
 }
 
-function channelPresentation(channel: SyntaxChannel): {
-  tone: 'stable' | 'beta' | 'dev'
-  badge: string
-  tagline: string
-  channelMeta: string
-  environmentName: string
-} {
-  if (channel === 'beta') {
+interface Look { tone: 'stable' | 'beta' | 'alpha' | 'dev'; badge: string; tagline: string; about: string }
+
+function lookOf(channel: SyntaxChannel): Look {
+  if (channel === 'alpha') {
     return {
-      tone: 'beta',
-      badge: 'Beta',
-      tagline: 'Early builds with the newest changes. Visiting Syntax always brings you here while Beta is selected.',
-      channelMeta: 'You are on Beta. Opening Syntax always redirects here. Switch back to Stable anytime.',
-      environmentName: 'beta.syntax1.one · Shared Syntax account',
+      tone: 'alpha',
+      badge: 'Alpha',
+      tagline: 'Every change, minutes after it is made. Expect it to break.',
+      about: 'You are working on a copy. Your real courses and progress are safe on Beta.',
     }
   }
   if (channel === 'dev' || channel === 'local') {
-    return {
-      tone: 'dev',
-      badge: 'Dev',
-      tagline: 'Local development build running on this device with isolated test data.',
-      channelMeta: 'You are on local Dev. Choosing Stable or Beta opens the hosted site for that channel.',
-      environmentName: 'Local Dev · Isolated test server',
-    }
+    return { tone: 'dev', badge: 'Dev', tagline: 'Syntax on this computer, with test data of its own.', about: 'Only on this computer.' }
+  }
+  if (channel === 'stable') {
+    return { tone: 'stable', badge: 'Stable', tagline: 'Used on Beta first, then released to everybody.', about: 'A new one comes about once a week.' }
   }
   return {
-    tone: 'stable',
-    badge: 'Stable',
-    tagline: 'Tested releases, built for calm, everyday interactive learning.',
-    channelMeta: 'Switch to Beta to test upcoming builds early. Visiting Syntax will redirect to Beta automatically.',
-    environmentName: 'app.syntax1.one · Production server',
+    tone: 'beta',
+    badge: 'Beta',
+    tagline: 'The Syntax everybody uses while we build towards 1.0.',
+    about: 'A new one comes about once a day, after it was tried on Alpha.',
   }
 }
 
 /**
  * Dedicated About screen under Settings -> About: channel showcase banner, copyable version & build chip,
- * release channel switching (Stable / Beta), What's New, and open-source project links.
+ * the way into Alpha and out of it, What's New, and open-source project links.
  */
 export const AboutSection = memo(function AboutSection({ channel, onNavigate, onNotice, onSwitchNavigate }: AboutSectionProps) {
   const [copied, setCopied] = useState(false)
   const copyTimer = useRef<number | null>(null)
-  const presentation = channelPresentation(channel)
+  const [asking, setAsking] = useState(false)
+  const [copying, setCopying] = useState(false)
+  /** Which press of Use Alpha Anyway still counts: staying on Beta meanwhile takes it back. */
+  const press = useRef(0)
+  const presentation = lookOf(channel)
   const version = getVersionLabel()
   // Dev is no build: its code is only where this checkout stood when the server started.
   const commit = presentation.tone === 'dev' ? '' : getBuildCommit()
   const shortCommit = commit ? commit.slice(0, 7) : ''
-  const activeChannelChoice: PreferredChannel =
-    channel === 'beta' ? 'beta' : channel === 'stable' ? 'stable' : readChannelPreference()
   const latestUpdate = latestChangeForChannel(channel)
   const whatsNewMeta = latestUpdate?.version
     ? `Latest: ${latestUpdate.version} and recent improvements`
@@ -107,20 +92,34 @@ export const AboutSection = memo(function AboutSection({ channel, onNavigate, on
     }
   }
 
-  function handleChannelChange(next: PreferredChannel) {
-    if (channel === next) return
-    switchChannel(next, {
-      source: 'settings',
-      navigate: onSwitchNavigate,
-    })
+  function stayHere() {
+    press.current += 1
+    setAsking(false)
+    setCopying(false)
+  }
+
+  async function goToAlpha() {
+    if (copying) return
+    const mine = ++press.current
+    setCopying(true)
+    try {
+      await (await import('../../core/sync/copyToAlpha')).copyToAlpha()
+    } catch (error) {
+      logWarn('channel', 'channel.copy_failed', 'Your courses could not be copied to Alpha. They are safe here.', { reason: error instanceof Error ? error.message : 'unknown' })
+    }
+    if (press.current !== mine) return
+    stayHere()
+    openAlpha(onSwitchNavigate)
   }
 
   const BadgeIcon =
     presentation.tone === 'beta'
       ? FlaskConical
-      : presentation.tone === 'dev'
-        ? Wrench
-        : ShieldCheck
+      : presentation.tone === 'alpha'
+        ? Flame
+        : presentation.tone === 'dev'
+          ? Wrench
+          : ShieldCheck
 
   return (
     <div className="sx-about-stack" data-testid="settings-about-section">
@@ -158,36 +157,29 @@ export const AboutSection = memo(function AboutSection({ channel, onNavigate, on
         </button>
       </div>
 
-      <Section title="Release Channel" testId="settings-about-channel-card">
+      <Section title="Your Version" testId="settings-about-channel-card">
         <RowList>
           <Row
-            title="Channel"
-            meta={presentation.channelMeta}
+            title={`Syntax ${presentation.badge}`}
+            meta={presentation.about}
             testId="settings-channel-row"
-            end={
-              <CapsuleControl
-                choices={CHANNEL_CHOICES}
-                value={activeChannelChoice}
-                onChange={handleChannelChange}
-                ariaLabel="Release Channel"
-                size="small"
-                testId="settings-channel-switch"
-              />
-            }
-          />
-          <Row
-            title="Environment"
-            meta={presentation.environmentName}
-            end={
-              <span className="sx-about-env-mono">
-                {version}
-                {shortCommit ? ` (${shortCommit})` : ''}
-              </span>
-            }
-            testId="settings-about-environment"
+            end={channel === 'alpha'
+              ? <Button variant="outline" size="compact" data-testid="leave-alpha" onClick={() => leaveAlpha(onSwitchNavigate)}>Back to Beta</Button>
+              : <Button variant="quiet" size="compact" data-testid="use-alpha" onClick={() => setAsking(true)}>Use Alpha</Button>}
           />
         </RowList>
       </Section>
+      <ConfirmDialog
+        open={asking}
+        title="Alpha Breaks"
+        body="Nobody has tried these changes yet. Pages will break, and what you do there can be lost. Alpha gets a copy of your courses and progress. The real ones stay safe on Beta."
+        confirmLabel={copying ? 'Copying Your Courses' : 'Use Alpha Anyway'}
+        confirmTone="danger"
+        cancelLabel="Stay on Beta"
+        testId="alpha-warning"
+        onCancel={stayHere}
+        onConfirm={() => void goToAlpha()}
+      />
 
       <Section title="Updates and Project" testId="settings-about-links-card">
         <RowList>

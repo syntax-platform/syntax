@@ -129,7 +129,7 @@ async function callOnce<T>(
 }
 
 /** Calls one action by name. The path's words (`:courseId`) come from the input; the rest is the body, or a GET's query. */
-export function callAction<N extends ActionName>(name: N, input: ActionInput<N>): Promise<ServerReply<ActionAnswer<N>>> {
+export function callAction<N extends ActionName>(name: N, input: ActionInput<N>, options?: CallServerOptions): Promise<ServerReply<ActionAnswer<N>>> {
   const { method, path } = ROUTES[name]
   const rest: Record<string, unknown> = { ...input }
   const filled = path.replace(/:(\w+)/g, (_, word: string) => {
@@ -137,7 +137,7 @@ export function callAction<N extends ActionName>(name: N, input: ActionInput<N>)
     delete rest[word]
     return encodeURIComponent(value)
   })
-  if (method === 'POST') return callServer(method, filled, rest)
+  if (method === 'POST') return callServer(method, filled, rest, options)
   const query = new URLSearchParams(Object.entries(rest).filter(([, value]) => value !== undefined).map(([key, value]) => [key, String(value)]))
-  return callServer(method, query.size ? `${filled}?${query}` : filled)
+  return callServer(method, query.size ? `${filled}?${query}` : filled, undefined, options)
 }

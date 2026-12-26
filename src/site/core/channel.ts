@@ -7,8 +7,9 @@ export function getChannel(): SyntaxChannel {
   return channelOf(import.meta.env.VITE_SYNTAX_CHANNEL ?? '', typeof window === 'undefined' ? '' : window.location.hostname)
 }
 
-export function getChannelLabel(channel: SyntaxChannel): 'Dev' | 'Beta' | null {
+export function getChannelLabel(channel: SyntaxChannel): 'Dev' | 'Alpha' | 'Beta' | null {
   if (channel === 'dev' || channel === 'local') return 'Dev'
+  if (channel === 'alpha') return 'Alpha'
   if (channel === 'beta') return 'Beta'
   return null
 }

@@ -34,7 +34,8 @@ export const LabsSection = memo(function LabsSection({ onNotice }: LabsSectionPr
   const [accepted, setAccepted] = useState(() => hasAcceptedLabsWarning())
   const state = useAllLabs()
   const anyChanged = hasCustomLabs(state)
-  const isBeta = getChannel() === 'beta'
+  const channel = getChannel()
+  const isBeta = channel === 'beta' || channel === 'alpha'
   const hasBetaDefaults = isBeta && LAB_LIST.some(lab => defaultLabEnabled(lab.id, 'beta'))
 
   function handleAccept() {
@@ -64,7 +65,7 @@ export const LabsSection = memo(function LabsSection({ onNotice }: LabsSectionPr
       <Section title="Labs" className="sx-set-card-labs" testId="settings-labs-warning">
         <p className="sx-labs-intro">
           {hasBetaDefaults
-            ? 'Beta starts with the newest features on. Switch any of them off here. Your lessons and progress stay safe.'
+            ? 'The newest features are on. Switch any of them off here. Your lessons and progress stay safe.'
             : 'Early experiments. They may change or go away. Your lessons and progress stay safe.'}
         </p>
         <Button variant="outline" data-testid="settings-labs-accept" onClick={handleAccept}>Show Labs Features</Button>

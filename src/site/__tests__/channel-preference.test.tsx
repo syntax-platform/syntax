@@ -8,6 +8,7 @@ import {
   switchChannel,
   writeChannelPreference,
 } from '../core/channelPreference'
+import { groupOf } from '../core/storage/saved'
 import { ErrorScreen } from '../components/ErrorScreen'
 import { AboutSection } from '../settings/tabs/AboutSection'
 
@@ -23,6 +24,10 @@ afterEach(() => {
 })
 
 describe('channelPreference', () => {
+  it('stays on this device', () => {
+    expect([CHANNEL_PREFERENCE_KEY, 'syntax.channel-redirect-at'].map(groupOf)).toEqual(['device', 'device'])
+  })
+
   it('maps app.<domain> and beta.<domain> with a loop-safe handoff and keeps the page', () => {
     expect(
       channelTargetUrl('beta', { currentHref: 'https://app.syntax1.one/settings/about' }),
@@ -202,82 +207,45 @@ describe('pre-paint channel redirect script', () => {
   })
 })
 
-describe('AboutSection in Settings -> General', () => {
-  it('shows Stable look and switches to Beta when toggled', () => {
-    const onNavigate = vi.fn()
-    const onSwitchNavigate = vi.fn()
-    render(<AboutSection channel="stable" onNavigate={onNavigate} onSwitchNavigate={onSwitchNavigate} />)
+describe('Alpha', () => {
+  const report = (channel: 'stable' | 'beta' | 'alpha' | 'dev', onLeaveAlpha = vi.fn()) => render(
+    <ErrorScreen heading="This screen didn't load" error={new Error('boom')} channel={channel} primaryLabel="Try Again" onPrimary={vi.fn()} onLeaveAlpha={onLeaveAlpha} />)
 
-    expect(screen.getByTestId('about-channel-banner').getAttribute('data-channel')).toBe('stable')
-    expect(screen.getByTestId('about-channel-pill').textContent).toContain('Stable')
-    expect(screen.getByTestId('about-version-chip').textContent).toContain('v')
-
-    fireEvent.click(screen.getByRole('button', { name: 'Beta' }))
-    expect(localStorage.getItem(CHANNEL_PREFERENCE_KEY)).toBe('beta')
-    expect(onSwitchNavigate).toHaveBeenCalledTimes(1)
-    expect(onSwitchNavigate.mock.calls[0]?.[0]).toContain('?channel=beta')
+  it('opens only after its warning, and is never what opens next time', async () => {
+    const go = vi.fn()
+    render(<AboutSection channel="beta" onNavigate={vi.fn()} onSwitchNavigate={go} />)
+    fireEvent.click(screen.getByTestId('use-alpha'))
+    expect(go).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByTestId('alpha-warning-cancel'))
+    expect(go).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByTestId('use-alpha'))
+    fireEvent.click(screen.getByTestId('alpha-warning-confirm'))
+    await vi.waitFor(() => expect(go).toHaveBeenCalledWith('https://syntax-alpha.pages.dev/'), { timeout: 30_000 })
+    expect(localStorage.getItem(CHANNEL_PREFERENCE_KEY)).toBeNull()
   })
 
-  it('shows Beta look and switches back to Stable when toggled', () => {
-    const onNavigate = vi.fn()
-    const onSwitchNavigate = vi.fn()
-    render(<AboutSection channel="beta" onNavigate={onNavigate} onSwitchNavigate={onSwitchNavigate} />)
-
-    expect(screen.getByTestId('about-channel-banner').getAttribute('data-channel')).toBe('beta')
-    expect(screen.getByTestId('about-channel-pill').textContent).toContain('Beta')
-
-    fireEvent.click(screen.getByRole('button', { name: 'Stable' }))
-    expect(localStorage.getItem(CHANNEL_PREFERENCE_KEY)).toBe('stable')
-    expect(onSwitchNavigate).toHaveBeenCalledTimes(1)
-    expect(onSwitchNavigate.mock.calls[0]?.[0]).toContain('?channel=stable')
-  })
-})
-
-describe('ErrorScreen Beta escape to Stable', () => {
-  it('shows Switch to Stable on Beta and navigates to Stable with ?channel=stable', () => {
-    const onSwitchToStable = vi.fn()
-    render(
-      <ErrorScreen
-        heading="This screen didn't load"
-        copy="Try loading this screen again."
-        error={new Error('Beta experiment boom')}
-        channel="beta"
-        primaryLabel="Try Again"
-        onPrimary={vi.fn()}
-        onSwitchToStable={onSwitchToStable}
-      />,
-    )
-
-    const escapeBtn = screen.getByTestId('switch-to-stable-button')
-    expect(escapeBtn.textContent).toContain('Switch to Stable')
-    fireEvent.click(escapeBtn)
-
-    expect(localStorage.getItem(CHANNEL_PREFERENCE_KEY)).toBe('stable')
-    expect(onSwitchToStable).toHaveBeenCalledTimes(1)
-    expect(onSwitchToStable.mock.calls[0]?.[0]).toContain('?channel=stable')
+  it('is left for the address used before', () => {
+    const go = vi.fn()
+    writeChannelPreference('beta')
+    render(<AboutSection channel="alpha" onNavigate={vi.fn()} onSwitchNavigate={go} />)
+    fireEvent.click(screen.getByTestId('leave-alpha'))
+    expect(go.mock.calls[0]?.[0]).toBe('https://beta.syntax1.one/?channel=beta')
   })
 
-  it('does not show Switch to Stable on Stable or Dev', () => {
-    const { rerender } = render(
-      <ErrorScreen
-        heading="This screen didn't load"
-        error={new Error('Stable boom')}
-        channel="stable"
-        primaryLabel="Try Again"
-        onPrimary={vi.fn()}
-      />,
-    )
-    expect(screen.queryByTestId('switch-to-stable-button')).toBeNull()
+  it('has a way out on a broken screen, and no other channel shows it', () => {
+    const go = vi.fn()
+    report('alpha', go)
+    fireEvent.click(screen.getByTestId('leave-alpha-button'))
+    expect(go.mock.calls[0]?.[0]).toBe('https://app.syntax1.one/?channel=stable')
+    cleanup()
+    for (const channel of ['stable', 'beta', 'dev'] as const) {
+      report(channel)
+      expect(screen.queryByTestId('leave-alpha-button')).toBeNull()
+      cleanup()
+    }
+  })
 
-    rerender(
-      <ErrorScreen
-        heading="This screen didn't load"
-        error={new Error('Dev boom')}
-        channel="dev"
-        primaryLabel="Try Again"
-        onPrimary={vi.fn()}
-      />,
-    )
-    expect(screen.queryByTestId('switch-to-stable-button')).toBeNull()
+  it('keeps the domain when it is left from its own address', () => {
+    expect(channelTargetUrl('stable', { currentHref: 'https://syntax-alpha.pages.dev/library', keepPage: false })).toBe('https://app.syntax1.one/?channel=stable')
   })
 })

@@ -22,10 +22,10 @@ Adapted from the official Railway agent skill (`railwayapp/railway-skills`: `use
 
 | Environment | Channel | Railway domain | Custom domain | Git branch |
 |---|---|---|---|---|
-| `beta` | Beta | `https://syntax-server-beta.up.railway.app` | `https://api-beta.syntax1.one` | `beta` |
-| `production` | Stable | `https://syntax-server-production.up.railway.app` | `https://api.syntax1.one` | `main` |
+| `beta` | Alpha | `https://syntax-server-beta.up.railway.app` | `https://api-beta.syntax1.one` | `main` |
+| `production` | Beta and Stable | `https://syntax-server-production.up.railway.app` | `https://api.syntax1.one` | `stable` |
 
-Each environment has its own isolated **Postgres** service and **syntax-server** service. Beta data never mixes with Production data.
+Each environment has its own isolated **Postgres** service and **syntax-server** service. Alpha's data never mixes with Production's.
 
 ## Common Railway CLI operations
 
@@ -57,7 +57,7 @@ railway domain api.syntax1.one --service syntax-server --environment production 
 - `DATABASE_URL`: `${{Postgres.DATABASE_URL}}`
 - `CLERK_JWT_KEY`: Clerk instance JWKS public key in PEM format
 - `SYNTAX_SERVER_URL`: Public server URL for the environment (`https://api-beta.syntax1.one` or `https://api.syntax1.one`)
-- `SYNTAX_SITE_URL`: Public web app URL for the environment (`https://beta.syntax1.one` or `https://app.syntax1.one`)
+- `SYNTAX_SITE_URL`: Public web app URL for the environment (`https://syntax-alpha.pages.dev` or `https://app.syntax1.one`)
 - `SYNTAX_ORIGINS`: Comma-separated allowed browser origins (no trailing slash)
 - `SYNTAX_ADMIN_USER_IDS`: Optional comma-separated Clerk user IDs for Official maker checks
 - `SYNTAX_RATE_LIMIT_MAX`: Optional requests per IP per minute (default `240`, `0` disables)

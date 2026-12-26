@@ -2,7 +2,7 @@
 name: cloudflare-pages
 description: >
   Deploy and troubleshoot Syntax's Cloudflare Pages projects (syntax-web,
-  syntax-app, syntax-beta) and DNS records for syntax1.one using Wrangler.
+  syntax-app, syntax-beta, syntax-alpha) and DNS records for syntax1.one using Wrangler.
   Use when working on Cloudflare Pages deployments, custom domains, GitHub
   Actions deploy workflow (.github/workflows/release.yml), or
   DNS routing for syntax1.one.
@@ -18,8 +18,9 @@ Adapted from the official Cloudflare agent skill (`cloudflare/skills`: `wrangler
 | Pages project | Custom domain | Build output | Workflow |
 |---|---|---|---|
 | `syntax-web` | `https://syntax1.one` | `web-stage` (Astro website + changelog) | `.github/workflows/release.yml` |
-| `syntax-app` | `https://app.syntax1.one` | `dist/app` (Stable Vite SPA) | `.github/workflows/release.yml` |
-| `syntax-beta` | `https://beta.syntax1.one` | `dist/app` (Beta Vite SPA) | `.github/workflows/release.yml` |
+| `syntax-app` | `https://app.syntax1.one` | `dist/app` (Beta until Stable opens, then Stable) | `.github/workflows/release.yml` |
+| `syntax-beta` | `https://beta.syntax1.one` | `dist/app` (Beta) | `.github/workflows/release.yml` |
+| `syntax-alpha` | `https://syntax-alpha.pages.dev` | `dist/app` (Alpha) | `.github/workflows/release.yml` |
 
 DNS for `syntax1.one` also routes Railway API custom domains (`api.syntax1.one` and `api-beta.syntax1.one`) via DNS-only `CNAME` records and `_railway-verify` `TXT` records.
 
