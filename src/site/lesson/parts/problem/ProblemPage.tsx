@@ -399,6 +399,8 @@ function Box({ input, own, context, a, step, over, ended, seen, alone, phone, lo
           const look = lookOf(i)
           // On a phone what was not so has done its work, and the graph has its room.
           if (phone && over && look === 'quiet') return null
+          // Under Not Yet only what was picked is spoken of. Try Again brings the rest back.
+          if (phone && evaluation === 'incorrect-retry' && !look) return null
           return <AnswerTile key={i} role="checkbox" look={look} checked={a.picked!.includes(i)} closed={over} lead={<Peg on={a.picked!.includes(i) || look === 'shown'} cross={look === 'again'} />} testId={`plan-pick-${i + 1}`} onPress={() => context.act?.({ action: 'pick', option: i + 1 })} label={say} />
         })}
       </div>
@@ -421,8 +423,8 @@ function Box({ input, own, context, a, step, over, ended, seen, alone, phone, lo
     return (
       <>
         <PhoneStep does={told ? unbroken(short(asked(step))) : undefined} place={place} open={open} plan={rows(step, null, false)} onOpen={() => onOpen()} wrong={evaluation === 'incorrect-retry'}>
-          {/* On a low phone a finished choice has the room of what it was made from. */}
-          {over && low ? null : <Uses all={uses} />}
+          {/* On a low phone a judged choice has the room of what it was made from. */}
+          {low && (over || (found.is === 'picks' && evaluation === 'incorrect-retry')) ? null : <Uses all={uses} />}
           {answer}
         </PhoneStep>
         {typing && !open && !(over && boxes.length) ? keys : null}
