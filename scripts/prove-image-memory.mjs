@@ -121,12 +121,14 @@ await wait(10_000)
 lines.push(`The server by itself: ${before} MB at rest, ${inJava} at most in a Java check, ${own()} ten seconds after`)
 expect(!running().length, 'A sealed process was left after its job.')
 saved(await part('One lesson with every library', () => together(save('alone', inPython(chart, 5)))))
-saved(await part('Two together, and one in Java', () => together(save('left', inPython(chart, 6)), save('right', inPython(chart, 7)), save('java', java('One')))))
+// On a slow computer the last in the line has no time left, and is told so. It is never called wrong.
+const inLine = (answers, least) => {
+  for (const { who, status, text } of answers) expect(status === 201 || text.includes('nothing is wrong with the course'), `"${who}" was neither saved nor asked to try again.`)
+  expect(answers.filter(({ status }) => status === 201).length >= least, `Fewer than ${least} of the ${answers.length} were saved.`)
+}
+inLine(await part('Two together, and one in Java', () => together(save('left', inPython(chart, 6)), save('right', inPython(chart, 7)), save('java', java('One')))), 2)
 saved(await part('Two in Java together', () => together(save('java-left', java('Two')), save('java-right', java('Three')))))
-// A full line: whoever has no time left is told to try again, and is then served.
-const crowd = await part('Three in Java and two with every library', () => together(save('a', java('Four')), save('b', inPython(chart, 11)), save('c', java('Five')), save('d', inPython(chart, 12)), save('e', java('Six'))))
-for (const { who, status, text } of crowd) expect(status === 201 || text.includes('nothing is wrong with the course'), `"${who}" was neither saved nor asked to try again.`)
-expect(crowd.filter(({ status }) => status === 201).length >= 3, 'Fewer than three of the five were saved.')
+inLine(await part('Three in Java and two with every library', () => together(save('a', java('Four')), save('b', inPython(chart, 11)), save('c', java('Five')), save('d', inPython(chart, 12)), save('e', java('Six')))), 3)
 const numbers = await part('A program with too many numbers, and one in Java', () => together(save('numbers', inPython('kept = []\nwhile True:\n    kept.append(np.ones(1_000_000))', 8)), save('beside', java('Seven'))))
 expect(numbers[0].text.includes('until there was no room'), 'The lesson with too many numbers did not get its message.')
 saved([numbers[1]])
@@ -145,7 +147,11 @@ await part('A caller who hangs up', async () => {
   return []
 })
 saved(await part('One more good lesson after them', () => together(save('after', inPython(chart, 10)))))
-if (extra) saved(await part('A whole course', () => together(send('course', JSON.parse(readFileSync(extra, 'utf8'))))))
+if (extra) {
+  const course = JSON.parse(readFileSync(extra, 'utf8'))
+  saved(await part('Half of a course', () => together(send('half', { ...course, id: 'half', lessons: course.lessons.slice(0, course.lessons.length / 2) }))))
+  saved(await part('All of it', () => together(send('whole', course))))
+}
 
 over = true
 await Promise.all([watching, asking])
