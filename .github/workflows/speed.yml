@@ -16,6 +16,7 @@ on:
       - vite.config.ts
       - scripts/courses.mjs
       - scripts/measure.mjs
+      - scripts/clearing.mjs
       - scripts/speed-report.mjs
       - .github/workflows/speed.yml
 

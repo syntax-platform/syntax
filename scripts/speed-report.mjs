@@ -13,6 +13,8 @@ const WATCHED = {
   there: { says: 'New page there', unit: 'ms', times: 1.5, more: 60 },
   blocked: { says: 'Too busy to answer', unit: 'ms', times: 1.5, more: 100 },
   busy: { says: 'Work done', unit: 'ms', times: 1.5, more: 100 },
+  clearing: { says: 'Of that, clearing memory', unit: 'ms', times: 1.5, more: 100 },
+  'MB left to clear': { says: 'Memory left to clear', unit: 'MB', times: 1.5, more: 5 },
   'missed in 100': { says: 'Frames missed in 100', unit: '', times: 1.5, more: 12 },
 }
 
@@ -44,7 +46,7 @@ export function alone(parts) {
 }
 
 const row = ({ head, rule, before, now, verdict }) => {
-  const number = value => `${rule.unit === 'KB' ? value.toFixed(1) : Math.round(value)}${rule.unit && ` ${rule.unit}`}`
+  const number = value => `${/^[KM]B$/.test(rule.unit) ? value.toFixed(1) : Math.round(value)}${rule.unit && ` ${rule.unit}`}`
   return `| ${head} | ${rule.says} | ${number(before)} | ${number(now)} | ${verdict === 'same' ? '' : `**${verdict}**`} |`
 }
 const table = rows => ['| | | main | this change | |', '|---|---|--:|--:|---|', ...rows.map(row)].join('\n')

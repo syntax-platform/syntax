@@ -15,6 +15,11 @@
   font: 500 var(--story)/1.4 var(--sx-font-sans); font-variant-numeric: normal; text-align: center; text-wrap: balance; white-space: normal;
   transition: color var(--turn, 300ms) ease;
 }
+/* A fraction, a root or a power stands at least 10 clear of the edges, on a full page too. */
+.sx-lesson-page .sx-one .sx-page-choices .sx-page-choice.sx-solid:has(.mfrac, .sqrt, .msupsub) { --air: 14px; }
+/* In a sentence a fraction keeps clear of the line under it too, and what it keeps is a part of that air. */
+.sx-lesson-page .sx-page-choices[data-in='1'] .sx-page-choice .sx-maths:has(.mfrac) { display: inline-block; padding-block: 0.3em; }
+.sx-lesson-page .sx-one .sx-page-choices[data-in='1'] .sx-page-choice.sx-solid:has(.mfrac) { --air: 11px; }
 /* Side by side, letters come down a little before a line is broken to keep the sign's room free. */
 .sx-lesson-page .sx-one .sx-page-choices:not([data-in='1']) .sx-page-choice.sx-solid { font-size: clamp(min(16px, var(--story)), calc((100cqw / var(--across, 2) - 6px) / (var(--longest, 1) * .56 + 3.72)), var(--story)); }
 .sx-lesson-page .sx-one .sx-page-choices[data-in='3'] { --across: 3; }

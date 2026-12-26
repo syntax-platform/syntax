@@ -1,6 +1,6 @@
 // The editor a learner writes in: CodeMirror 6 with the lesson's own colours, its notes in the code, and only
 // the learner's part open to change. It is fetched the first time a page needs it.
-import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react'
 import { createPortal } from 'react-dom'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { closeBrackets, closeBracketsKeymap, insertBracket } from '@codemirror/autocomplete'
@@ -114,7 +114,8 @@ export default function CodeEditor({ ref, language, above = '', below = '', code
   })
   const { view, mine, field, locked, tongue, partOf } = made
 
-  useEffect(() => {
+  // Before the page is painted, or it would be seen without its program.
+  useLayoutEffect(() => {
     root.current!.append(view.dom)
     view.requestMeasure()
     setState(view.state.field(field))

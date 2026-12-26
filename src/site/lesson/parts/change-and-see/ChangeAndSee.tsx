@@ -1,7 +1,7 @@
 // Change something and see what follows: how it is drawn. What follows, whether the goal can be reached and what is
 // still wrong are all worked out in the course package (kinds/change-and-see).
 import { useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
-import { aimsOf, chanceAt, circuitOf, kindOfControl, labelOf, meets, resultsAt, sayAim, sayValue, startSetting, stopsOfControl, TRIES, type ChangeAndSeeControl, type ChangeAndSeeInput, type PageDoc, type Setting } from '@syntax-platform/course'
+import { aimsOf, chanceAt, circuitOf, kindOfControl, labelOf, meets, resultsAt, sayAim, sayValue, signFor, startSetting, stopsOfControl, TRIES, type ChangeAndSeeControl, type ChangeAndSeeInput, type PageDoc, type Setting } from '@syntax-platform/course'
 import type { PageContext } from '../../../course/pageTypes'
 import { Cross, Tick } from '../core/Marks'
 import { Question } from '../core/Question'
@@ -14,7 +14,6 @@ import { drawnOf, isAt, isLevelling, type Drawn, type Mark } from './drawn'
 import { ballsOf, partsOf } from './parts'
 import { SceneView } from './Scene'
 import { sceneOf } from './scenes'
-import { signFor } from './sums'
 import { Thing } from './Thing'
 import { Tries, useTries } from './Tries'
 import './change-and-see.css'

@@ -12,7 +12,7 @@
 //   screen reader      the slot says what it holds in words; each key says what it does; each key
 //                      press and cursor move is said in a status line.
 import katex from 'katex'
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type JSX } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type JSX } from 'react'
 import { isSettled } from '@syntax-platform/course/parts/core/contract'
 import { Cross, Tick } from '../core/Marks'
 import { markLetters, Tex } from '../core/Rich'
@@ -49,23 +49,34 @@ const SIGN_FACES: Record<string, string> = { plus: '+', minus: '−', times: '×
 /** An answer this short is typed over again, not mended in its middle. */
 const SHORT = 3
 
-/** The keys as they lie: the ones that move and delete on top, then the signs, then two rows of five digits. Few other
- *  keys stand at the end of the digits, and many get rows of their own over them. */
-function layOut(keys: string[], calculator: boolean): { head: string[]; signs: string[][]; digits: string[][] } {
+interface Laid { head: string[]; signs: string[][]; digits: string[][]; side: string[] }
+const BOXES = ['fraction', 'power', 'root']
+/** The keys as they lie. Two rows of five digits, and beside them up to four others: one alone is as tall as both rows,
+ *  and of three the last is as wide as two. Where there are boxes to go into and out of, or too many others, the keys that
+ *  move and delete stand on top, and the rest get rows of their own over the digits. */
+function layOut(keys: string[], calculator: boolean): Laid {
+  const head = ['left', 'right', 'delete']
   // A calculator has its four signs beside the digits, which keeps it one row lower.
   if (calculator) {
     const [extra, boxes, ...digits] = padRows('calculator', [], keys.filter(key => key in FN_WORDS || key === 'pi')).slice(0, -1) as [string[], string[], ...string[][]]
     const angles = extra.filter(key => key in FN_WORDS)
-    return { head: ['left', 'right', 'delete'], signs: [angles, [...extra.slice(angles.length), ...boxes]].filter(row => row.length), digits }
+    return { head, signs: [angles, [...extra.slice(angles.length), ...boxes]].filter(row => row.length), digits, side: [] }
   }
-  const others = keys.filter(key => (groupOf(key) !== 'digit' && groupOf(key) !== 'move') || key === '.')
-  // The fraction is the wide key at the end of the second row.
-  const rest = others.length === 3 ? ['minus', 'fraction', '.'] : others
   const digits = [['1', '2', '3', '4', '5'], ['6', '7', '8', '9', '0']]
-  const head = ['left', 'right', 'delete']
-  if (rest.length <= 4) return { head, signs: [], digits: digits.map((row, i) => [...row, ...rest.filter((_, k) => k % 2 === i)]) }
-  const across = rest.length <= 7 ? rest.length : Math.ceil(rest.length / 2)
-  return { head, signs: [rest.slice(0, across), rest.slice(across)].filter(row => row.length), digits }
+  const others = keys.filter(key => !head.includes(key) && !/^[0-9]$/.test(key)).sort((a, b) => placeOf(a) - placeOf(b))
+  const flat = !BOXES.some(box => others.includes(box))
+  if (others.length + Number(flat) <= 4) return { head: flat ? [] : head, signs: [], digits, side: [...others, ...(flat ? ['delete'] : [])] }
+  const across = others.length <= 7 ? others.length : Math.ceil(others.length / 2)
+  return { head, signs: [others.slice(0, across), others.slice(across)].filter(row => row.length), digits, side: [] }
+}
+/** The two signs that every sum has, then a letter, a point and the fraction. Any other sign comes before them. */
+const placeOf = (key: string) => (/^[a-zA-Z]$/.test(key) ? 3 : ['', 'plus', 'minus', '', '.', 'fraction'].indexOf(key))
+/** Where a key beside the digits stands: its row, and what it takes of the block. */
+const besides = (side: readonly string[], i: number): CSSProperties => {
+  const wide = side.length > 2 ? 2 : 1
+  if (side.length === 1) return { gridArea: '1 / 6 / 3 / 7' }
+  if (side.length === 3 && i === 2) return { gridArea: '2 / 6 / 3 / 8' }
+  return { gridArea: `${Math.floor(i / wide) + 1} / ${6 + (i % wide)}` }
 }
 /** How a key is grouped, for its colour: digits, signs and boxes, or the keys that move and delete. */
 const groupOf = (key: string) => (/^[0-9.]$/.test(key) ? 'digit' : key === 'left' || key === 'right' || key === 'delete' ? 'move' : /^[a-zA-Z]$/.test(key) ? 'letter' : 'sign')
@@ -78,7 +89,11 @@ export function KeypadView({ input: q, state, standing, act }: ViewProps<Q, Keyp
   const mark = standing === 'right' ? 'right' : standing === 'wrong-retry' || standing === 'wrong-final' ? 'wrong' : standing === 'shown' ? 'answer' : entry.at === 'tried' ? 'tried' : 'none'
   const pad = useMemo(() => layOut(keysOf(q), q.worked.pad === 'calculator'), [q])
   const about = roundedLine(q, state), aboutId = useId()
-  const rows = useMemo(() => [pad.head, ...pad.signs, ...pad.digits], [pad])
+  /** The rows as the arrow keys go through them. */
+  const rows = useMemo(() => {
+    const wide = pad.side.length > 2 ? 2 : 1
+    return [pad.head, ...pad.signs, ...pad.digits.map((row, i) => [...row, ...pad.side.slice(i * wide, (i + 1) * wide)])].filter(row => row.length)
+  }, [pad])
 
   const [said, setSaid] = useState({ text: '', turn: 0 })
   const say = (text: string) => setSaid(s => ({ text, turn: s.turn + 1 }))
@@ -227,7 +242,7 @@ export function KeypadView({ input: q, state, standing, act }: ViewProps<Q, Keyp
     else if (!onPad && (k === 'ArrowLeft' || k === 'ArrowRight')) key = k === 'ArrowLeft' ? 'left' : 'right'
     if (key) {
       e.preventDefault()
-      if (!rows.flat().includes(key)) {
+      if (!keysOf(q).includes(key)) {
         say(`This keypad has no ${KEY_WORDS[key] ?? key} key.`)
         return
       }
@@ -297,6 +312,28 @@ export function KeypadView({ input: q, state, standing, act }: ViewProps<Q, Keyp
   const words = entryWords(state.entry)
   const faceOf = (key: string) => FACES[key] ?? (key === 'pi' ? <span className="sx-pad-key-sign">π</span> : key in FN_WORDS ? <span className="sx-pad-key-word">{key.slice(-3)}{key.length > 3 && <sup>−1</sup>}</span> : null) ?? (SIGN_FACES[key] !== undefined ? <span className="sx-pad-key-sign">{SIGN_FACES[key]}</span> : /^[a-zA-Z]$/.test(key) ? <Tex latex={key} /> : key)
 
+  const keyOf = (key: string, style?: CSSProperties) => (
+    <button
+      type="button"
+      className="sx-pad-key"
+      key={key}
+      ref={el => { if (el) keyEls.current.set(key, el); else keyEls.current.delete(key) }}
+      data-press={key}
+      style={style}
+      data-sort={groupOf(key)}
+      disabled={locked}
+      tabIndex={key === focusKey ? 0 : -1}
+      aria-label={KEY_WORDS[key] ?? key}
+      // A press with the mouse or a finger leaves the keyboard where it was, so the slot keeps it.
+      onMouseDown={e => e.preventDefault()}
+      onFocus={() => setFocusKey(key)}
+      onClick={() => press(key)}
+      onKeyDown={e => onPadKey(e, key)}
+      >
+      {faceOf(key)}
+    </button>
+  )
+
   return (
     <div className="sx-keypad" role="group" aria-label="Type your answer" data-mark={mark} data-pad={q.worked.pad}>
       <div className="sx-answer-line">
@@ -326,30 +363,11 @@ export function KeypadView({ input: q, state, standing, act }: ViewProps<Q, Keyp
       </div>
 
       <div className="sx-pad" role="group" aria-label="Keypad">
-        {rows.map((row, r) => (
-          <div key={r} className="sx-pad-row" data-head={r === 0 || undefined} data-wide={(r > 0 && row.length < pad.digits[0]!.length && row === pad.digits[1]) || undefined}>
-            {row.map(key => (
-              <button
-                type="button"
-                className="sx-pad-key"
-                key={key}
-                ref={el => { if (el) keyEls.current.set(key, el); else keyEls.current.delete(key) }}
-                data-press={key}
-                data-sort={groupOf(key)}
-                disabled={locked}
-                tabIndex={key === focusKey ? 0 : -1}
-                aria-label={KEY_WORDS[key] ?? key}
-                // A press with the mouse or a finger leaves the keyboard where it was, so the slot keeps it.
-                onMouseDown={e => e.preventDefault()}
-                onFocus={() => setFocusKey(key)}
-                onClick={() => press(key)}
-                onKeyDown={e => onPadKey(e, key)}
-              >
-                {faceOf(key)}
-              </button>
-            ))}
-          </div>
-        ))}
+        {[...(pad.head.length ? [pad.head] : []), ...pad.signs].map((row, r) => <div key={r} className="sx-pad-row" data-head={row === pad.head || undefined}>{row.map(key => keyOf(key))}</div>)}
+        <div className="sx-pad-block" style={{ '--across': Math.max(...pad.digits.map(row => row.length)) + (pad.side.length > 2 ? 2 : pad.side.length ? 1 : 0) } as CSSProperties}>
+          {pad.digits.flat().map(key => keyOf(key))}
+          {pad.side.map((key, i) => keyOf(key, besides(pad.side, i)))}
+        </div>
       </div>
 
       {/* What just happened, said to a screen reader. A turn that repeats the same words is still said. */}

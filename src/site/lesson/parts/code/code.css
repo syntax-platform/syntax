@@ -166,6 +166,8 @@
 /* All the notes on top of each other, unseen: as tall as the longest. */
 .sx-code-sizer { position: absolute; inset: 0 0 auto; display: grid; visibility: hidden; pointer-events: none; }
 .sx-code-sizer > * { grid-area: 1 / 1; animation: none; }
+/* The room a longer note will want. It gives way where the page would scroll for it (fit.ts). */
+.sx-code-spare { height: max(0px, var(--keeps, 0px) - var(--too-much, 0px)); }
 
 /* The steps stay in one place while the program is longer than the page, and the program passes behind them. */
 .sx-code-steps {
@@ -383,6 +385,20 @@
   .sx-code-panel .sx-code-body { font-size: 17.5px; }
   .sx-code-output { min-height: 108px; font-size: 16px; }
 }
+
+/* A short page has room for larger code. */
+@media (min-width: 640px) {
+  .sx-lesson-column[data-roomy] :is(.sx-code-panel, .sx-code-edit) { --code-line: var(--lesson-code-line); }
+  .sx-lesson-column[data-roomy] :is(.sx-code-panel .sx-code-body, .sx-code-edit .cm-scroller) { font-size: var(--lesson-code); }
+}
+
+/* A program that is read gives up its own air on a full page, as every other part does. */
+.sx-lesson-page .sx-code-page:not(.sx-code-write) { --less: var(--lesson-given); }
+.sx-lesson-page .sx-code-page:not(.sx-code-write) .sx-code-panel { --code-line: calc(28px - var(--less) * .45px); }
+@media (max-width: 639px) { .sx-lesson-page .sx-code-page:not(.sx-code-write) .sx-code-body { --code-line: calc(27px - var(--less) * .35px); } }
+.sx-lesson-page .sx-code-page:not(.sx-code-write) .sx-code-note { margin-block: calc(12px - var(--less) * .4px) calc(14px - var(--less) * .75px); padding-block: calc(14px - var(--less) * .6px) calc(16px - var(--less) * .75px); line-height: calc(25px - var(--less) * .25px); }
+.sx-lesson-page .sx-code-page:not(.sx-code-write) .sx-code-steps { padding: calc(8px - var(--less) * .5px) 0 calc(24px - var(--less) * 1px); }
+@media (min-width: 1200px) and (min-height: 800px) { .sx-lesson-page .sx-code-page:not(.sx-code-write) .sx-code-panel { --code-line: calc(29px - var(--less) * .45px); } }
 
 /* What a program put together from pieces does, once it is checked. */
 .sx-code-room { --shown: min(var(--lesson-output), var(--lines) * 26px + 24px); min-height: calc(var(--shown) + 42px - var(--lesson-less, 0px) * 4); margin-top: 20px; }

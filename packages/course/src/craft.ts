@@ -4,8 +4,9 @@
 import { answerOf, askedAgain, askedTwice, certainFaults, onlyPress, pointsBack, TIMES_ASKED, toldAbove } from './certain.js'
 import type { CourseDoc, LessonDoc, PageDoc } from './doc.js'
 import { drawingFaults } from './drawing/check.js'
-import { GraphShown, graphTrouble } from './figures/graph.js'
+import { drawsAnswer, GraphShown, graphTrouble, typedTrouble } from './figures/graph.js'
 import { claimTrouble } from './figures/bar-claim.js'
+import { pieces } from './parts/core/text.js'
 import { assemble, fillOfKey, shapeOf, type BuildFromTilesInput } from './parts/build-from-tiles/declaration.js'
 import { lineTrouble } from './figures/number-line.js'
 import { partTrouble, saysOf, type TextPart } from './figures/parts.js'
@@ -36,6 +37,7 @@ export const craftFixes = {
   'sends-away': 'Keep the learner here: show the code or the thing, and ask about it. They can try it elsewhere afterwards.',
   'silent-mistake': 'Give each wrong choice a "hint", or the page its "mistakes": what the person who gets it wrong is thinking, and what to look at.',
   'hint-gives-answer': 'Point at what to look at. The learner still has to find the answer.',
+  'maths-as-text': 'Put a $ sign before the maths and one after it.',
   'no-reason': 'Add "why": one or two sentences on why the right answer is right.',
   'starts-telling': 'Start with a question. Put the code or the picture of this page in its "before", and ask something that looking at it answers.',
   'only-picks': 'Turn one or two of the questions into fill-gaps, so the learner writes part of it from tiles. For a program, write-code does it too.',
@@ -121,6 +123,17 @@ function falsePicture(page: PageDoc, kinds: KindRegistry): string | null {
   return (line ? lineTrouble(line, right, [...wrong, ...all, ...built]) : null) ?? (graph ? graphTrouble(graph.plot, graph.answer, right, [...wrong, ...all, ...built]) : null)
 }
 
+/** What is wrong with a graph that draws what is typed, on this page. */
+function typedFault({ before, kind, input: raw }: PageDoc, kinds: KindRegistry): { message: string; fix: string } | null {
+  const plot = before?.map(part => ('plot' in part ? GraphShown.parse(part.plot) : null)).find(one => one && drawsAnswer(one))
+  if (!plot) return null
+  const { input, question } = kinds.get(kind) ?? {}
+  const read = input?.safeParse(raw)
+  if (!read?.success) return null
+  const ideal = question?.soFar && (question.rightAnswer?.(read.data) ?? question.reveal?.(read.data, question.begin(read.data)))
+  return typedTrouble(plot, ideal === undefined ? undefined : question!.soFar!(read.data, ideal))
+}
+
 /** What the picture above would show falsely, or cannot show, of what the answers claim. */
 function falseClaim(page: PageDoc): string | null {
   if (page.kind !== 'choose-one') return null
@@ -136,6 +149,9 @@ function falseClaim(page: PageDoc): string | null {
   if (!chart) return 'An answer has "shows", and there is no bar chart, number line or answering graph above to draw it into.'
   return claimTrouble(chart.bars, choices.find(choice => choice.id === answer)?.shows, choices.filter(choice => choice.id !== answer).map(choice => choice.shows))
 }
+
+/** Maths with no $ signs round it, which is shown as it is typed and not drawn. */
+const mathsAsText = (said: string) => pieces(said).some(piece => piece.kind === 'words' && /\\[a-z]{2,}|[\^_]\{/i.test(piece.body))
 
 function pageProblems(page: PageDoc, kinds: KindRegistry): { code: Code; field: string; message: string; fix?: string }[] {
   const input = page.input as Record<string, any>
@@ -163,6 +179,8 @@ function pageProblems(page: PageDoc, kinds: KindRegistry): { code: Code; field: 
   for (const [i, part] of (page.before ?? []).entries()) if ('figure' in part && part.figure.type === 'drawing') for (const { path, message, fix } of drawingFaults(part.figure, undefined, [], [i, 'figure'])) found.push({ code: 'drawing-wrong', field: 'before', message: `${path.slice(2).join('.')}: ${message}`, fix })
   const shown = falsePicture(page, kinds)
   if (shown) found.push({ code: 'picture-false', field: 'before', message: shown })
+  const typed = typedFault(page, kinds)
+  if (typed) found.push({ code: 'picture-false', field: 'before', ...typed })
   const claimed = falseClaim(page)
   if (claimed) found.push({ code: 'picture-claim', field: 'choices', message: claimed })
   if (ABOUT_THE_TEXT.test(prompt)) found.push({ code: 'asks-about-the-text', field: 'prompt', message: 'This asks what the course said, not whether the learner understands.' })
@@ -196,6 +214,8 @@ function pageProblems(page: PageDoc, kinds: KindRegistry): { code: Code; field: 
     }
   }
   if ((page.kind === 'keypad' || page.kind === 'build-from-tiles' || page.kind === 'fill-gaps') && !input.mistakes?.length) found.push({ code: 'silent-mistake', field: 'mistakes', message: 'A learner who gets this wrong is told nothing about their mistake.' })
+  const raw = page.kind === 'fill-gaps' && !input.language ? [...input.answers, ...input.extra ?? [], ...(input.instead ?? []).flat()].find(mathsAsText) : undefined
+  if (raw !== undefined) found.push({ code: 'maths-as-text', field: 'answers', message: `The learner sees "${raw}" on its tile as it is typed, signs and all.` })
   if (kinds.get(page.kind)?.warnWithoutWhy && !String(input.why ?? '').trim()) {
     found.push({ code: 'no-reason', field: 'why', message: 'The learner answers and is never told why it is right.' })
   }
