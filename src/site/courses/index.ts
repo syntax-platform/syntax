@@ -130,63 +130,75 @@ export function getNextLessonForCourse(course: SiteCourse): {
 
 // Every screen reads one snapshot. It is worked out again once for each change, not once for each screen that shows it.
 const CHANGES = [SITE_COURSES_EVENT, 'storage', 'online', 'offline']
-const watchers = new Set<() => void>()
-let current: SiteCourseSourceSnapshot | null = null
-let offAccount = () => {}
 
-/** Set while what was written waits to be told. */
-let held: number | null = null
+/** Who is told of a change. The two only part while a lesson opens: it has to know its course before the pages it covers do. */
+interface Told {
+  current: SiteCourseSourceSnapshot | null
+  watchers: Set<() => void>
+  waits: boolean
+}
+const lesson: Told = { current: null, watchers: new Set(), waits: false }
+const pages: Told = { current: null, watchers: new Set(), waits: false }
+let offAccount = () => {}
+let longest: number | undefined
 
 function look(): void {
-  if (held !== null) return
   const next = getSiteCourses()
-  if (next === current) return
-  current = next
-  for (const watcher of [...watchers]) watcher()
+  for (const told of [lesson, pages]) {
+    if (told.waits || told.current === next) continue
+    told.current = next
+    for (const watcher of [...told.watchers]) watcher()
+  }
 }
 
 /**
- * A lesson that is pressed notes at once that it was opened, and may add its course. The pages behind it hear of that a
- * few pictures later, when its colour is already on its way over them, or the press would first draw all of them again.
+ * A lesson that is pressed notes at once that it was opened, and may add its course. Nothing hears of it yet: the press
+ * would first draw every page again. The lesson hears of it when it is about to be drawn (tellLesson), and the pages once
+ * they are covered (tellPagesNow), or after `ms` when no lesson came.
  */
-export function tellPagesLater(): void {
-  if (held !== null) return
-  const mine = window.setTimeout(tellPagesNow, 200)
-  held = mine
-  const after = (pictures: number) => requestAnimationFrame(() => {
-    if (held !== mine) return
-    if (pictures) after(pictures - 1)
-    else window.setTimeout(() => held === mine && tellPagesNow())
-  })
-  after(3)
+export function tellPagesLater(ms = 200): void {
+  if (!pages.waits) lesson.waits = pages.waits = true
+  window.clearTimeout(longest)
+  longest = window.setTimeout(tellPagesNow, ms)
 }
 
-/** Before a lesson is shown: it reads whether its course is there. */
+export function tellLesson(): void {
+  if (!lesson.waits) return
+  lesson.waits = false
+  look()
+}
+
 export function tellPagesNow(): void {
-  if (held === null) return
-  window.clearTimeout(held)
-  held = null
-  if (watchers.size) look()
+  if (!pages.waits) return
+  window.clearTimeout(longest)
+  lesson.waits = pages.waits = false
+  look()
 }
 
-function watch(watcher: () => void): () => void {
-  if (watchers.size === 0) {
-    current = getSiteCourses()
+const watching = () => lesson.watchers.size + pages.watchers.size
+
+const watchAs = (told: Told) => (watcher: () => void) => {
+  if (watching() === 0) {
+    lesson.current = pages.current = getSiteCourses()
     for (const name of CHANGES) window.addEventListener(name, look)
     // Signing in or out, or sign-in failing to load, changes whether the Library waits.
     offAccount = subscribeAccount(look)
   }
-  watchers.add(watcher)
+  told.watchers.add(watcher)
   return () => {
-    watchers.delete(watcher)
-    if (watchers.size > 0) return
+    told.watchers.delete(watcher)
+    if (watching() > 0) return
     for (const name of CHANGES) window.removeEventListener(name, look)
     offAccount()
-    current = null
+    lesson.current = pages.current = null
   }
 }
 
-const snapshotNow = () => current ?? getSiteCourses()
+const readAs = (told: Told) => () => told.current ?? getSiteCourses()
+const [watchLesson, readLesson, watchPages, readPages] = [watchAs(lesson), readAs(lesson), watchAs(pages), readAs(pages)]
+
+/** For the app itself, which hands a lesson its course. Every page asks `useSiteCourses`. */
+export const useCoursesForLesson = (): SiteCourseSourceSnapshot => useSyncExternalStore(watchLesson, readLesson, readLesson)
 
 const again = () => {
   look()
@@ -195,6 +207,6 @@ const again = () => {
 
 /** `refresh` asks once more for what did not come. */
 export function useSiteCourses(): SiteCourseSourceSnapshot & { refresh: () => void } {
-  const snapshot = useSyncExternalStore(watch, snapshotNow, snapshotNow)
+  const snapshot = useSyncExternalStore(watchPages, readPages, readPages)
   return useMemo(() => ({ ...snapshot, refresh: again }), [snapshot])
 }
