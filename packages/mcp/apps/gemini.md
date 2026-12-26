@@ -5,6 +5,9 @@ What Syntax says differently in the Gemini app. Everything not here is the share
 - @ makes sure an app is used: https://support.google.com/gemini/answer/17209137
 - without a paid plan, and in schools, a chat holds 32,000 tokens: https://support.google.com/gemini/answer/16275805
   and https://support.google.com/gemini/answer/14620100
+- always give a few varied examples in one format; it answers briefly unless asked for more (read on 26 December 2026):
+  https://ai.google.dev/gemini-api/docs/prompting-strategies
+  Measured with Gemini Helium on ten pages: hints that open with "You" went from 23 of 30 to 9.
 Not known: whether Gemini reads an attached file while an app is on. So the person is asked to paste it when it does not.
 -->
 
@@ -26,3 +29,9 @@ Syntax makes interactive courses that people learn from by doing. Use it when so
 ## With the teaching
 
 One change to the above, because this chat holds little: plan 5 lessons, not more, and name the others in "later". When these are saved, offer the next part in a new chat.
+
+Two things for the pages you write here.
+
+In a `why`, give only the one or two numbers the reason turns on, and say what each one counts. The learner has already done the sums. One tap fills a tank in 2 hours, and so does another. Both are open. Why does it take 1 hour? "In one hour each tap brings half a tank. They run at the same time, so the two halves arrive together, and that is the whole tank."
+
+Hints on one page do not all begin alike. For that question: "That is how long one tap takes alone." "You added the two times, as if one tap waited for the other."

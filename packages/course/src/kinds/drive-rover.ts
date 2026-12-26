@@ -35,7 +35,7 @@ const driveRoverShape = z.object({
   goals: z.array(Spot).min(1).max(4),
   code: z.string().min(1).max(500).describe('The right program in Python, with ___ for each hole. A hole is a whole command, or the condition of a while or an if.'),
   answers: z.array(z.string().trim().min(1)).min(1).max(6).describe('What belongs in each hole, in order.'),
-  why: z.string().max(300).optional(),
+  why: z.string().max(400).optional(),
 }).strict()
 export type DriveRoverInput = z.infer<typeof driveRoverShape>
 

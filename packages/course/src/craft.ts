@@ -38,7 +38,7 @@ export const craftFixes = {
   'silent-mistake': 'Give each wrong choice a "hint", or the page its "mistakes": what the person who gets it wrong is thinking, and what to look at.',
   'hint-gives-answer': 'Point at what to look at. The learner still has to find the answer.',
   'maths-as-text': 'Put a $ sign before the maths and one after it.',
-  'no-reason': 'Add "why": one or two sentences on why the right answer is right.',
+  'no-reason': 'Add "why": what makes the right answer come out so, told from something on this page.',
   'starts-telling': 'Start with a question. Put the code or the picture of this page in its "before", and ask something that looking at it answers.',
   'only-picks': 'Turn one or two of the questions into fill-gaps, so the learner writes part of it from tiles. For a program, write-code does it too.',
   'one-mould': 'Build this lesson another way: start with a broken example, a number to work out, or something to put together, and end on another kind.',
