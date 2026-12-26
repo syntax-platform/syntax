@@ -401,6 +401,24 @@ describe('the three new questions', () => {
     expect([...document.querySelectorAll('.sx-clues-list [data-look="again"]')].map(clue => clue.textContent)).toEqual(['Zinc is not 1st, not true yet'])
   })
 
+  it('turns only the pieces a broken clue speaks of, and lets a clue be marked as used without touching the answer', () => {
+    const input = { prompt: 'Who came in where?', things: ['Ana Maria', 'Ben', 'Ana', 'Benedict'], places: ['1st', '2nd', '3rd', '4th'], clues: ['Ana Maria is 1st or 2nd', 'Ben is just before Ana', 'Benedict is not next to Ben', 'Ana is not 4th'] }
+    const course = lesson([{ id: 'q', kind: 'solve-clues', input }])
+    render(<CourseRemakePage onBack={() => {}} courseId={course.id} lessonId="rise" course={course} onNavigate={vi.fn()} />)
+    const clues = () => [...document.querySelectorAll<HTMLButtonElement>('.sx-clue')]
+    expect([...clues()[0]!.querySelectorAll('b')].map(name => name.textContent)).toEqual(['Ana Maria'])
+    expect([...clues()[2]!.querySelectorAll('b')].map(name => name.textContent)).toEqual(['Benedict', 'Ben'])
+    fireEvent.click(clues()[1]!)
+    expect(clues().map(clue => clue.getAttribute('aria-pressed'))).toEqual(['false', 'true', 'false', 'false'])
+    clues()[0]!.focus()
+    fireEvent.keyDown(clues()[0]!, { key: 'ArrowDown' })
+    expect(document.activeElement).toBe(clues()[1])
+    expect(document.querySelectorAll('.sx-space[data-holds]')).toHaveLength(0)
+    for (const name of ['Ben', 'Ana', 'Ana Maria', 'Benedict']) fireEvent.click(document.querySelector(`.sx-tiles-tray [data-tile="${name}"]`)!)
+    fireEvent.click(screen.getByTestId('lesson-action'))
+    expect([...document.querySelectorAll('.sx-space [data-live][data-look="again"]')].map(piece => piece.textContent)).toEqual(['Ana Maria'])
+  })
+
   it('draws every question in every state, beside the graph', () => {
     render(<DevPartsPage />)
     expect(screen.getByTestId('page-dev-parts')).toBeTruthy()

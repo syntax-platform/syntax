@@ -12,14 +12,23 @@ import './solve-clues.css'
 
 const Face = ({ says, live, look }: { says: string; live?: boolean; look?: TileLook }) => <span className="sx-tile-face sx-solid" data-live={live ? '' : undefined} data-look={look}><span>{says}</span></span>
 
-const called = (thing: string) => thing.toLowerCase().replace(/^the | *\([^)]*\)/g, '')
-/** The things a clue speaks of, by the words it uses for them. */
-const named = (clue: string, things: readonly string[]) => things.filter(thing => clue.toLowerCase().includes(called(thing)))
+/** The names in a clue, whole and the longest first, so "Ana" is not found in "Ana Maria" or in "Banana". */
+function namesIn(clue: string, things: readonly string[]): { at: number; words: string; thing: string }[] {
+  const called = things.map(thing => ({ thing, words: thing.toLowerCase().replace(/^the | *\([^)]*\)/g, '').trim() })).filter(one => one.words).sort((a, b) => b.words.length - a.words.length)
+  if (!called.length) return []
+  const list = called.map(one => one.words.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')
+  return [...clue.matchAll(new RegExp(`(^|[^\\p{L}\\p{N}])((?:the )?(${list}))(?![\\p{L}\\p{N}])`, 'giu'))].map(([, before = '', words = '', name = ''], i, all) => (
+    { at: all[i]!.index + before.length, words, thing: called.find(one => one.words === name.toLowerCase())!.thing }
+  ))
+}
 
 /** A clue with its names set apart, so it is found again by who it is about. */
 function Clue({ says, things }: { says: string; things: readonly string[] }) {
-  const names = things.map(called).filter(Boolean).sort((a, b) => b.length - a.length).map(name => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-  return says.split(new RegExp(`(${names.join('|')})`, 'i')).map((part, i) => (i % 2 ? <b key={i}>{part}</b> : part))
+  const names = namesIn(says, things)
+  return <>{names.map(({ at, words }, i) => {
+    const end = names[i - 1] ? names[i - 1]!.at + names[i - 1]!.words.length : 0
+    return <span key={at}>{says.slice(end, at)}<b>{words}</b></span>
+  })}{says.slice(names.length ? names.at(-1)!.at + names.at(-1)!.words.length : 0)}</>
 }
 
 /** From the first piece that turns green to the last, in ms. The clues are ticked off in the same time. */
@@ -58,11 +67,11 @@ export function SolveCluesPage({ page, context }: { page: PageDoc; context: Page
     e.currentTarget.closest('ul')?.querySelectorAll('button')[to]?.focus()
   }
 
-  const doubted = broken.flatMap(i => named(input.clues[i]!, input.things))
+  const doubted = broken.flatMap(i => namesIn(input.clues[i]!, input.things).map(name => name.thing))
   const lookOf = (tile: string): TileLook | undefined =>
     !board.includes(tile) ? undefined : mark === 'right' ? 'right' : mark === 'answer' ? 'shown' : doubted.includes(tile) ? 'again' : 'picked'
 
-  const sizes = { '--row': inRow(input.things, 6, 11), '--row-wide': inRow(input.things, 8, 15), '--name-long': longestOf(input.things), '--word': longestOf(wordsOf(input.things)), '--place': `${longestOf(input.places)}ch`, '--place-word': longestOf(wordsOf(input.places)) } as CSSProperties
+  const sizes = { '--row': inRow(input.things, 6, 11), '--row-wide': inRow(input.things, 8, 15), '--name-long': longestOf(input.things), '--word': longestOf(wordsOf(input.things)), '--place': `${longestOf(input.places)}ch`, '--place-long': longestOf(input.places), '--place-word': longestOf(wordsOf(input.places)) } as CSSProperties
 
   const { root, space, tray, carrying } = useTiles({
     spaces: board, tiles: tiles.map(tile => tile.id), once: true, locked, judged: evaluation !== 'unsubmitted',

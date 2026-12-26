@@ -197,6 +197,8 @@ function fitSides(stage: HTMLElement, column: HTMLElement, left: boolean): { sai
   if (code || !picture || !asked || stage.hasAttribute('data-beside')) return { said, sides: code ? 'code' : 'none' }
   const today = { width: picture.offsetWidth, height: picture.offsetHeight, fit: column.style.getPropertyValue('--fit') }
   const flows = picture.matches(FLOWS)
+  /** Over the board it would have to scroll, so its question stays at the left. */
+  const tooTall = flows && column.offsetHeight > stage.clientHeight - padded(stage)
   const already = picture.getBoundingClientRect().right <= asked.getBoundingClientRect().left
   if (!already && !flows) {
     const sizes = getComputedStyle(column)
@@ -207,7 +209,7 @@ function fitSides(stage: HTMLElement, column: HTMLElement, left: boolean): { sai
   column.setAttribute('data-left', '')
   const now = fitPage(stage, column, !already)
   const keeps = already || ((flows || (picture.offsetWidth >= today.width - 1 && picture.offsetHeight >= today.height - 1)) && Number(column.style.getPropertyValue('--fit')) >= Number(today.fit))
-  if (keeps && left) return { said: now, sides: 'free' }
+  if (keeps && (left || tooTall)) return { said: now, sides: tooTall ? 'already' : 'free' }
   column.removeAttribute('data-left')
   column.style.removeProperty('--today')
   return { said: fitPage(stage, column), sides: keeps ? 'free' : 'narrow' }
