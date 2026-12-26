@@ -8,7 +8,7 @@ import { crossings, endsOf, inside, markAt, moveCorner, nextName, sayAt, snap, t
 import { mathsLatex, mathsWords, pasteMaths, pressMaths, type Typed } from './maths'
 import type { Tools } from './tools'
 import { changed, redone, startHistory, undone } from './usePaper'
-import { newPaper, putAfter, moveBy, newBlock } from './model'
+import { assignmentsOf, inOrder, moveBy, newBlock, newPaper, nextNumber, putAfter, whereToOpen, type Question } from './model'
 
 const empty: Typed = { entry: [], cursor: { path: [], at: 0 } }
 const type = (text: string, low = false) => [...text].reduce((t, c) => pressMaths(t, c === '/' ? 'fraction' : c === '^' ? 'power' : c, low), empty)
@@ -176,5 +176,28 @@ describe('the frame round one question', () => {
   it('goes round with the picture, and four turns bring it back', () => {
     expect(turnedPart(part)).toEqual({ x: 900, y: 100, w: 300, h: 600, wide: 1400, high: 1000 })
     expect(turnedPart(turnedPart(turnedPart(turnedPart(part))))).toEqual(part)
+  })
+})
+
+describe('the questions of an assignment', () => {
+  const question = (id: string, more: Partial<Question> = {}, done = false): Question =>
+    ({ id, who: '', name: 'Handout 4', words: 'Find the slope.', picture: null, paper: { ...newPaper(), ...(done && { blocks: [{ id: 'w', kind: 'words', text: 'It is 2.' }] }) }, madeAt: 1, changedAt: 1, ...more })
+  it('has one from before assignments had several as an assignment by itself', () => {
+    const old = [question('a', { name: 'Handout 4, Question 2', changedAt: 5 }), question('b', { name: 'Tent', changedAt: 9 })]
+    expect(assignmentsOf(old).map(({ id, name, questions }) => [id, name, questions.length])).toEqual([['b', 'Tent', 1], ['a', 'Handout 4, Question 2', 1]])
+  })
+  it('puts them in the order of their numbers, and an old one leads those added to it', () => {
+    const all = [question('d', { assignment: 'a', number: '10' }), question('c', { assignment: 'a', number: '4b' }), question('b', { assignment: 'a', number: '4a' }), question('a')]
+    expect(assignmentsOf(all)[0]!.questions.map(one => one.id)).toEqual(['a', 'b', 'c', 'd'])
+  })
+  it('says what the next one is called', () => {
+    const after = (...numbers: string[]) => nextNumber(numbers.map((number, i) => question(String(i), { number })))
+    expect([after(), after('1'), after('2', '9', '10'), after('4a', '4b'), after('Bonus')]).toEqual(['1', '2', '11', '4c', '2'])
+  })
+  it('opens where the work was left, or at its first', () => {
+    const of = (...all: Question[]) => whereToOpen(inOrder(all))?.id
+    expect(of(question('b', { number: '2', changedAt: 9 }), question('a', { number: '1' }))).toBe('a')
+    expect(of(question('a', { number: '1', changedAt: 3 }, true), question('b', { number: '2', changedAt: 5 }, true), question('c', { number: '3', changedAt: 9 }))).toBe('b')
+    expect(of()).toBeUndefined()
   })
 })

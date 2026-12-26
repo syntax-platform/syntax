@@ -111,7 +111,7 @@ function namedPage(path: string, courseName: (id: string) => string, dev: boolea
 
   const [, first, second, third, fourth, more] = path.split('/')
   // Only while it is switched on in Settings, Labs.
-  if (first === 'assignments' && !third) return isLabEnabled('assignments') ? { pageKey: second ? `assignment:${second}` : 'assignments', screenTitle: 'Assignments' } : null
+  if (first === 'assignments' && !fourth) return isLabEnabled('assignments') ? { pageKey: second ? `assignment:${second}` : 'assignments', screenTitle: 'Assignments' } : null
   if (!second || more !== undefined) return null
   if (first === 'course') {
     const courseId = safeDecode(second)
