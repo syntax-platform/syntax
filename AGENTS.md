@@ -40,7 +40,7 @@ The usual fault here is a change that works only on the path you tried. Walk thi
 - **Pop-ups:** `Sheet`, `MenuPanel`, `Dialog` or `ConfirmDialog` from [ui](src/site/ui/README.md), so a swipe down closes them on a phone. Never a one-off.
 - **Way back:** everything that opens, turns on or is added can be closed, turned off or removed.
 - **Input:** mouse, touch and keyboard. A lesson can be finished with the keyboard alone.
-- **Motion:** only `transform` and `opacity`; nothing loops off screen; no blur over something that scrolls; no layout reads while scrolling or animating. Reduced motion and sound off are honoured.
+- **Motion:** only `transform` and `opacity`; nothing loops off screen; no blur over something that scrolls, but for the small surfaces of acrylic (`src/site/ui/README.md`); no layout reads while scrolling or animating. Reduced motion and sound off are honoured.
 - **States:** offline, signed out, signed in, empty, failed. Each says what happened and what to do next, and is logged.
 - **Unfinished work** sits behind a flag in [labs.ts](src/site/core/labs.ts).
 - **Documents** your change makes untrue are fixed in the same change.

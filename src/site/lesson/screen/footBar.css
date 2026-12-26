@@ -8,21 +8,16 @@
 .sx-foot-bar-word { display: inline-block; }
 
 .sx-foot-bar-glass, .sx-foot-bar-tint { position: absolute; z-index: -1; }
-/* Acrylic: the code under it turns to soft light in its own colours, more of it the further from the buttons. The glass
-   goes on past the bar and is cut there, because a blur is thin at its own edge. */
-.sx-foot-bar-glass { inset: auto 0 0; height: var(--rest-high, 70px); overflow: clip; --near: calc(var(--keys-wide, 284px) + 20px); --glow: blur(10px) brightness(.66) contrast(3.15) saturate(1.7); }
-:root[data-theme='dark'] .sx-foot-bar-glass { --glow: blur(10px) brightness(2.2) saturate(1.9); }
-/* Under the glass the code is gone before the window's own edge, where a blur has nothing left to work with and a line would show through sharp. */
-.sx-foot-bar::before { content: ''; position: absolute; z-index: -1; inset: auto 0 0; height: 30px; border-radius: inherit; background: linear-gradient(to top, var(--sx-bg) 12px, transparent); }
-.sx-foot-bar-glass::before {
-  content: ''; position: absolute; inset: -40px 0;
-  background: var(--sx-grain), linear-gradient(to left, color-mix(in srgb, var(--glass) 86%, transparent) var(--near), color-mix(in srgb, var(--glass) 10%, transparent));
-  -webkit-backdrop-filter: var(--glow); backdrop-filter: var(--glow);
+/* Acrylic (ui/README.md): the code under it turns to soft light in its own colours, more of it the further from the buttons. */
+.sx-foot-bar-glass {
+  inset: auto 0 0; height: var(--rest-high, 70px); --near: calc(var(--keys-wide, 284px) + 20px);
+  background: var(--sx-grain), linear-gradient(to left, color-mix(in srgb, var(--glass) var(--sx-acrylic-thick), transparent) var(--near), color-mix(in srgb, var(--glass) var(--sx-acrylic-thin), transparent));
+  -webkit-backdrop-filter: var(--sx-acrylic-ink); backdrop-filter: var(--sx-acrylic-ink);
+  box-shadow: inset 0 1px 0 rgb(17 19 24 / .13), inset 0 2px 0 rgb(255 255 255 / .9), inset 0 16px 14px -14px rgb(255 255 255 / .9);
 }
-.sx-foot-bar-glass::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 1px 0 rgb(17 19 24 / .13), inset 0 2px 0 rgb(255 255 255 / .9), inset 0 16px 14px -14px rgb(255 255 255 / .9); }
-:root[data-theme='dark'] .sx-foot-bar-glass::after { box-shadow: inset 0 1px 0 rgb(0 0 0 / .55), inset 0 2px 0 rgb(255 255 255 / .14), inset 0 16px 14px -14px rgb(255 255 255 / .14); }
-@media (prefers-reduced-transparency: reduce) { .sx-foot-bar-glass::before { background: var(--glass); -webkit-backdrop-filter: none; backdrop-filter: none; } }
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .sx-foot-bar-glass::before { background: var(--glass); } }
+:root[data-theme='dark'] .sx-foot-bar-glass { box-shadow: inset 0 1px 0 rgb(0 0 0 / .55), inset 0 2px 0 rgb(255 255 255 / .14), inset 0 16px 14px -14px rgb(255 255 255 / .14); }
+/* Under it the code is gone before the window's own edge, where a blur has nothing left to work with and a line would show through sharp. */
+.sx-foot-bar::before { content: ''; position: absolute; z-index: -1; inset: auto 0 0; height: 30px; border-radius: inherit; background: linear-gradient(to top, var(--sx-bg) 12px, transparent); }
 .sx-foot-bar-tint { inset: 0; overflow: clip; opacity: 0; }
 .sx-foot-bar-tint > div { box-sizing: border-box; height: 100%; border-top: 2px solid var(--edge, var(--sx-tint-3)); background: var(--shelf); }
 .sx-foot-bar[data-open] > .sx-foot-bar-tint { opacity: 1; }
@@ -56,7 +51,7 @@
 /* The buttons take the whole width, so the glass is even, and what it says stands over them. */
 @container (max-width: 600px) {
   .sx-foot-bar { flex-direction: column; align-items: stretch; padding: 10px; }
-  .sx-foot-bar-glass::before { background: var(--sx-grain), color-mix(in srgb, var(--glass) 58%, transparent); }
+  .sx-foot-bar-glass { background: var(--sx-grain), color-mix(in srgb, var(--glass) var(--sx-acrylic-thick), transparent); }
   .sx-foot-bar { overflow: visible; }
   .sx-foot-bar-say { align-self: stretch; padding: 4px 8px 12px; }
   .sx-foot-bar .sx-lesson-link { position: absolute; top: -4px; right: 8px; }

@@ -127,7 +127,7 @@ html[data-channel][data-sky-rest] .sx-lesson-bar::after {
    either scheme. An open search field is where one types, so it keeps its own look. */
 html[data-channel] .sx-lesson-bar .sx-key-tool {
   --sx-tint-1: var(--sky-fill);
-  --sx-acrylic: var(--sky-fill);
+  --sx-round: var(--sky-fill);
   --sx-room-light: var(--sky-sheen);
   --sx-border: transparent;
   --sx-glass-line: transparent;
