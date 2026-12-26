@@ -75,8 +75,9 @@ export function startAfresh(parts: readonly HTMLElement[]): void {
 
 /**
  * Keeps something out of sight laid out: now, and again in a quiet moment after anything in it has changed, such as a list
- * that came later. Otherwise the press that shows it would do that work. Each of its `parts` has a quiet moment of its own,
- * so a press that comes in between waits for one of them at most.
+ * that came later, or a font has come in, which has the browser lay out every word on every page once more. Otherwise the
+ * press that shows it would do that work. Each of its `parts` has a quiet moment of its own, so a press that comes in
+ * between waits for one of them at most.
  */
 export function keepLaidOut(root: HTMLElement, parts: () => readonly Element[], turn?: Parameters<typeof whenIdle>[1], laid?: () => void): () => void {
   const lay = (left?: readonly Element[]): (() => void) => whenIdle(() => {
@@ -86,13 +87,16 @@ export function keepLaidOut(root: HTMLElement, parts: () => readonly Element[], 
     else laid?.()
   }, turn)
   let off = lay()
-  const changed = new MutationObserver(() => {
+  const again = () => {
     off()
     off = lay()
-  })
+  }
+  const changed = new MutationObserver(again)
   changed.observe(root, { childList: true, characterData: true, attributes: true, subtree: true })
+  document.fonts?.addEventListener?.('loadingdone', again)
   return () => {
     changed.disconnect()
+    document.fonts?.removeEventListener?.('loadingdone', again)
     off()
   }
 }
