@@ -2,7 +2,7 @@
 // put down is core/useTiles; nothing here decides anything.
 import { memo, useMemo, useRef } from 'react'
 import { isSettled } from '@syntax-platform/course/parts/core/contract'
-import { Cross, Tick } from '../core/Marks'
+import { Piece, type PieceLook } from '../core/Piece'
 import { Tex } from '../core/Rich'
 import { mathsInWords } from '@syntax-platform/course/parts/core/say-maths'
 import { useTiles } from '../core/useTiles'
@@ -18,9 +18,11 @@ type Q = BuildFromTilesInput
 const Fixed = memo(function Fixed({ latex }: { latex: string }) {
   return <span className="sx-tiles-fixed"><Tex latex={latex} /></span>
 })
-const Face = memo(function Face({ latex, live }: { latex: string; live?: boolean }) {
-  return <span className="sx-tile-face" data-live={live ? '' : undefined}><Tex latex={latex} /></span>
+const Face = memo(function Face({ latex, live, look }: { latex: string; live?: boolean; look?: PieceLook }) {
+  return <Piece live={live} look={look}><Tex latex={latex} /></Piece>
 })
+/** The whole line is right or not, so its pieces look alike: which one to change is the learner's to work out. */
+const LOOKS: Record<string, PieceLook> = { none: 'picked', tried: 'tried', wrong: 'again', right: 'right', answer: 'shown' }
 
 const MARK_WORDS: Record<string, string> = { none: '', tried: ', already checked and not right', wrong: ', not right', right: ', right', answer: ', the answer' }
 
@@ -37,7 +39,7 @@ export function TilesView({ input: q, state, standing, act }: ViewProps<Q, Tiles
   const word = (id: string | null) => mathsInWords(says(q, id) ?? '')
   const { root, space, tray, carrying } = useTiles({
     spaces: state.spaces, tiles: q.tiles.map((_, i) => tileId(i)), once: q.copies === 'one', locked, judged: standing !== 'working',
-    word, face: id => <Face latex={says(q, id) ?? ''} live />, act,
+    word, face: (id, at) => <Face latex={says(q, id) ?? ''} live look={at === undefined ? undefined : LOOKS[mark]} />, act,
   })
 
   const lineInWords = shape.fixed
@@ -52,14 +54,13 @@ export function TilesView({ input: q, state, standing, act }: ViewProps<Q, Tiles
     .replace(/,$/, '')
 
   return (
-    <div ref={root} className="sx-tiles sx-tiles-maths" role="group" aria-label="Build the line from the tiles" data-mark={mark} data-carrying={carrying}>
+    <div ref={root} className="sx-tiles sx-tiles-solid sx-tiles-equation" role="group" aria-label="Build the line from the tiles" data-mark={mark} data-carrying={carrying}>
       <p className="sx-sr">
         The line{MARK_WORDS[mark]}: {lineInWords}. {locked ? '' : 'Press a tile to put it in the next empty space. Press a space to choose it, or to take its tile out. On a tile in the line, the arrow keys move it.'}
       </p>
 
+      <div className="sx-tiles-board">
       <div ref={line} className="sx-tiles-line" role="group" aria-label="The line">
-        {/* Right and wrong are never told by colour alone: the line carries a tick or a cross as well. */}
-        {(mark === 'right' || mark === 'answer' || mark === 'wrong') && <span className="sx-tiles-mark" aria-hidden="true">{mark === 'wrong' ? <Cross /> : <Tick />}</span>}
         {/* Each group stays together when the line wraps: the line breaks before a sign, never between a space and what it multiplies. */}
         {groups.map((group, g) => (
           <span className="sx-tiles-step" key={g}>
@@ -78,6 +79,7 @@ export function TilesView({ input: q, state, standing, act }: ViewProps<Q, Tiles
             })}
           </span>
         ))}
+      </div>
         {/* What the learner's own numbers come to. The reply says it in words. */}
         {canComeTo(q) ? <span className="sx-tiles-sum" aria-hidden="true">{sum ? <Tex latex={sum} /> : null}</span> : null}
       </div>

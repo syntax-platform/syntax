@@ -44,8 +44,8 @@ export interface TilesInHand {
   judged: boolean
   /** A tile in words, for a screen reader. */
   word(id: string | null): string
-  /** A tile as it is drawn. */
-  face(id: string): ReactNode
+  /** A tile as it is drawn, with its space when it is in one. */
+  face(id: string, at?: number): ReactNode
   act(call: ActionCall): void
   /** A tile in a space is as wide as the space. Its words stay where they are and the rest of it grows. */
   grows?: boolean
@@ -261,7 +261,7 @@ export function useTiles({ spaces, tiles, onlyFor, once, locked, judged, word, f
     // A tile being carried has left its space for now.
     const id = carry && carry.from === i ? null : held
     return {
-      live: id && face(id),
+      live: id && face(id, i),
       /** The carried tile as it would lie here, if it is let go now. */
       shade: grows && carry && over === i ? <span className="sx-block-shade">{face(carry.id)}</span> : null,
       button: {
