@@ -121,13 +121,13 @@
   --sx-backdrop: rgba(17, 19, 24, 0.38);
   /* Acrylic, the one see-through material (ui/README.md). A surface is its own colour, so thick, over what lies under it, turned to soft
      light: `-soft` for a page and its pictures, `-ink` for lines of text, which would only turn grey. */
-  --sx-acrylic-soft: blur(18px) saturate(180%);
+  --sx-acrylic-soft: blur(4px);
   --sx-acrylic-ink: blur(10px) brightness(.66) contrast(3.15) saturate(1.7);
-  --sx-acrylic-thick: 86%;
+  --sx-acrylic-thick: 93%;
   --sx-acrylic-thin: 10%;
   /* The light its top edge catches. */
   --sx-acrylic-rim: inset 0 1px 0 rgb(255 255 255 / .9), inset 0 14px 12px -12px rgb(255 255 255 / .8);
-  --sx-acrylic-tint: rgba(228, 233, 241, 0.46);
+  --sx-acrylic-tint: rgba(22, 30, 46, 0.1);
   --sx-acrylic-solid: #dfe4ec;
   --sx-acrylic-edge: rgba(255, 255, 255, 0.75);
   /* A very fine grain, so a wide soft colour shows no bands. Its strength is in it. */
@@ -237,10 +237,10 @@
   --sx-control-border-hover: var(--sx-control-border);
   --sx-tab-line: rgba(255, 255, 255, 0.12);
   --sx-backdrop: rgba(0, 0, 0, 0.58);
-  --sx-acrylic-soft: blur(18px) saturate(160%);
+  --sx-acrylic-soft: blur(4px);
   --sx-acrylic-ink: blur(10px) brightness(2.2) saturate(1.9);
   --sx-acrylic-rim: inset 0 1px 0 rgb(255 255 255 / .1), inset 0 14px 12px -12px rgb(255 255 255 / .07);
-  --sx-acrylic-tint: rgba(10, 11, 15, 0.5);
+  --sx-acrylic-tint: rgba(4, 5, 8, 0.36);
   --sx-acrylic-solid: #0b0c0f;
   --sx-acrylic-edge: rgba(255, 255, 255, 0.09);
 

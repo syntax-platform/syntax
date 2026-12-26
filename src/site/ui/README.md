@@ -6,7 +6,7 @@ Each shared UI part lives in its own folder with its own stylesheet.
 
 ## Acrylic
 
-The one see-through material, for small things that lie over a page: a menu, the phone's row of places, a bar over code. It should look almost like plain paper, and only up close show the page's colours, softly, a fine grain and a lit top edge. It is made of tokens (`core/theme/tokens.css`), so there is nothing to import and one place to tune:
+The one see-through material, for small things that lie over a page: a menu, the phone's row of places, a bar over code. It should look almost like plain paper, and only up close show what is under it, a little out of focus, a fine grain and a lit top edge. The ground of a sheet is the same: the page stays itself, slightly out of focus and slightly darker, like depth of field, and is never a smear of colours. It is made of tokens (`core/theme/tokens.css`), so there is nothing to import and one place to tune:
 
 ```css
 background: var(--sx-grain), color-mix(in srgb, var(--sx-bg) var(--sx-acrylic-thick), transparent);
