@@ -25,14 +25,20 @@ describe('What a question compares with', () => {
   })
 })
 
-describe('Answers that have their place on the line', () => {
-  it('shows only the part of the line they need', () => {
-    const on = answersOn(line, [-5, -1, -4, 3], ['−5', '−1', '−4', '3'], [-2])!
-    expect([on.low, on.high]).toEqual([-5, 3])
+describe('Answers that are numbers of the line', () => {
+  const on = (more: object, says: (number | string)[], asked: number[] = []) => answersOn({ ...line, ...more }, says, says.map(one => String(one).replace('-', '−')), asked)
+  it('have a cell each on the stretch that shows them', () => {
+    expect(on({}, [-5, -1, -4, 3], [-2])).toEqual({ low: -5, high: 3, step: 1, places: [-5, -1, -4, 3] })
+    expect(on({ low: 0, high: 6 }, [2, 4])).toMatchObject({ low: 0, high: 6 })
+    expect(on({ low: 0, high: 40 }, [20, 23], [21])).toMatchObject({ low: 18, high: 26 })
   })
-  it('stay under it where one has no place, or two cannot stand side by side on a small phone', () => {
-    expect(answersOn(line, [-5, 9], ['−5', '9'], [])).toBeNull()
-    expect(answersOn({ ...line, low: 0, high: 40 }, [1, 2, 40], ['1', '2', '40'], [])).toBeNull()
+  it('stay under the line where a strip would be squeezed, or where one is no whole number', () => {
+    expect(on({}, [-5, 9])).toBeNull()
+    expect(on({ low: 0, high: 40 }, [1, 2, 40])).toBeNull()
+    expect(on({ low: 0, high: 2, step: 0.5 }, [0.5, 1])).toBeNull()
+    expect(on({ low: 1000, high: 1009 }, [1001, 1008])).toBeNull()
+    expect(on({ marks: [{ at: 3, name: 'Noon' }] }, [1, 3])).toBeNull()
+    expect(on({}, [1, 3], [1.5])).toBeNull()
   })
 })
 

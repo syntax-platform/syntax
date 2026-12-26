@@ -39,6 +39,19 @@ export interface PartProps {
 }
 
 const RAD = Math.PI / 180
+const SIGN = 22, BETWEEN = 7
+interface Inside { at: Point; by: Point; ground: { x: number; y: number; width: number; height: number } }
+const stands = ({ at }: Inside, spot: Point) => spot.x === at.x && spot.y === at.y
+
+/** The name of a shape and its sign, in the middle of it as a pair: beside each other in a wide shape, under each other in a
+ *  tall one. `ground` is what they stand on, where no line runs. */
+function pairOf(middle: Point, wide: number, high: number, signed: boolean, beside: boolean): Omit<Inside, 'at'> & { sign: Point } {
+  const more = signed ? SIGN + (wide ? BETWEEN : 0) : 0
+  const by = beside ? { x: -more / 2, y: 0 } : { x: 0, y: -more / 2 }
+  const off = beside ? { x: (wide + more - SIGN) / 2, y: 0 } : { x: 0, y: (high + more - SIGN) / 2 }
+  const [width, height] = beside ? [wide + more + 14, Math.max(high, signed ? SIGN : 0) + 12] : [Math.max(wide, signed ? SIGN : 0) + 14, high + more + 12]
+  return { by: wide ? by : { x: 0, y: 0 }, sign: wide ? { x: middle.x + off.x, y: middle.y + off.y } : middle, ground: { x: middle.x - width / 2, y: middle.y - height / 2, width, height } }
+}
 const COLORS = { blue: 'c-one', pink: 'c-two', ink: '', gray: 'c-pale' } as const
 
 const NO_AMOUNT = new Set(['type', 'when', 'on', 'draw', 'name', 'says', 'title', 'lines', 'color', 'looks', 'of', 'what', 'hold', 'tap', 'unit', 'more', 'worth'])
@@ -77,14 +90,14 @@ export function Scene({ picks, things, w, h, picture, drawn, doing, look, said, 
   const laid = lay(things, worth).filter(({ thing }) => !('when' in thing) || isTrue(thing.when, real))
   const truly = new Map(lay(things, real).map(one => [one.key, one]))
 
-  const grids: ReactNode[] = [], fills: ReactNode[] = [], lines: ReactNode[] = [], objects: ReactNode[] = [], labels: { label: Label; color: string; look?: string; part: object }[] = [], grips: ReactNode[] = [], late: ReactNode[] = [], presses: ReactNode[] = [], signs: ReactNode[] = []
+  const grids: ReactNode[] = [], fills: ReactNode[] = [], lines: ReactNode[] = [], objects: ReactNode[] = [], labels: { label: Label; color: string; look?: string; part: object; inside?: Inside }[] = [], grips: ReactNode[] = [], late: ReactNode[] = [], presses: ReactNode[] = [], signs: ReactNode[] = []
   const blots: Blot[] = []
   const alongLine = (a: Point, b: Point, r = 3, weight = 3) => {
     const count = Math.max(1, Math.round(Math.hypot(b.x - a.x, b.y - a.y) / 14))
     for (let i = 0; i <= count; i += 1) blots.push({ x: a.x + ((b.x - a.x) * i) / count, y: a.y + ((b.y - a.y) * i) / count, r, weight })
   }
   let now: object = things
-  const say = (id: string, text: string, spots: Spot[], color: string, looks?: string, size = looks?.startsWith('d-value') ? style.number * 1.45 : style.number) => labels.push({ label: { id, text, size, spots }, color, look: looks, part: now })
+  const say = (id: string, text: string, spots: Spot[], color: string, looks?: string, size = looks?.startsWith('d-value') ? style.number * 1.45 : style.number, inside?: Inside) => labels.push({ label: { id, text, size, spots }, color, look: looks, part: now, inside })
   /** Close to a side of a figure, whichever way that side lies: its words clear the line by the same little room. */
   const alongside = (a: Point, b: Point, text: string): Spot[] => {
     const long = Math.hypot(b.x - a.x, b.y - a.y) || 1
@@ -304,20 +317,21 @@ export function Scene({ picks, things, w, h, picture, drawn, doing, look, said, 
         const outline = `M${corners.map(({ x, y }) => `${x} ${y}`).join('L')}Z`
         push(fills, <g key={key} className={color}><path className="d-soft" d={outline} /></g>)
         push(lines, <g key={`${key}line`} className={color}><path className="d-line" d={outline} /></g>)
+        const xs = corners.map(p => p.x), ys = corners.map(p => p.y)
+        const [left, right, top, foot] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
+        const middle = { x: xs.reduce((sum, x) => sum + x, 0) / xs.length, y: ys.reduce((sum, y) => sum + y, 0) / ys.length }
+        const [wide, high] = [right - left, foot - top]
+        const fits = !!name && name.length * style.number * 0.6 + 12 < wide && style.number * 1.3 < high
+        const large = fits && Math.min(wide, high) > (pick ? style.number * 1.9 : 60) && name.length < 4
+        const letter = large ? style.number * 1.45 : style.number
+        const sign = pick && signOf(pick.look)
+        const pair = pairOf(middle, fits ? name.length * letter * 0.68 : 0, letter * 0.72, !!sign, wide > high)
         if (pick) {
-          const [x, y] = [corners.reduce((sum, p) => sum + p.x, 0) / corners.length, corners.reduce((sum, p) => sum + p.y, 0) / corners.length]
-          const high = Math.max(...corners.map(p => p.y)) - Math.min(...corners.map(p => p.y)), under = high > style.number * 2.8 + 30
-          const sign = signOf(pick.look)
-          if (sign) signs.push(<g key={`${key}sign`} className={`d-sign ${color}`} transform={`translate(${under ? x : x + style.number * 1.5} ${under ? y + style.number * 1.4 : y})`}><rect x={-11} y={-11} width={22} height={22} rx={6} /><path d={sign} transform="translate(-8 -8)" /></g>)
+          if (sign) signs.push(<g key={`${key}sign`} className={`d-sign ${color}`} transform={`translate(${pair.sign.x} ${pair.sign.y})`}><rect x={-SIGN / 2} y={-SIGN / 2} width={SIGN} height={SIGN} rx={6} /><path d={sign} transform="translate(-8 -8)" /></g>)
           const { onKeyDown, ...part } = picks!.part(answer!)
-          presses.push(<g key={`${key}press`} {...part} className={`${part.className} d-press`} onKeyDown={onKeyDown}><path d={outline} /><circle cx={x} cy={y} r={22} /></g>)
+          presses.push(<g key={`${key}press`} {...part} className={`${part.className} d-press`} onKeyDown={onKeyDown}><path d={outline} /><circle cx={middle.x} cy={middle.y} r={22} /></g>)
         }
-        if (name) {
-          const middle = { x: corners.reduce((sum, p) => sum + p.x, 0) / corners.length, y: corners.reduce((sum, p) => sum + p.y, 0) / corners.length }
-          const wide = Math.max(...corners.map(p => p.x)) - Math.min(...corners.map(p => p.x)), high = Math.max(...corners.map(p => p.y)) - Math.min(...corners.map(p => p.y))
-          const fits = name.length * style.number * 0.6 + 12 < wide && style.number * 1.3 < high
-          say(key, name, [...(fits ? [{ ...middle, anchor: 'middle' as const, cost: pick ? -400 : -4 }] : []), { x: middle.x, y: Math.min(...corners.map(p => p.y)) - style.number * 0.9, anchor: 'middle' }, { x: middle.x, y: Math.max(...corners.map(p => p.y)) + style.number * 0.95, anchor: 'middle', cost: 1 }, { x: Math.max(...corners.map(p => p.x)) + 12, y: middle.y, anchor: 'start', cost: 2 }], color, fits ? Math.min(wide, high) > (pick ? style.number * 1.9 : 60) && name.length < 4 ? 'd-value d-in' : 'd-in' : undefined)
-        }
+        if (name) say(key, name, [...(fits ? [{ ...middle, anchor: 'middle' as const, cost: pick ? -400 : -4 }] : []), { x: middle.x, y: top - style.number * 0.9, anchor: 'middle' }, { x: middle.x, y: foot + style.number * 0.95, anchor: 'middle', cost: 1 }, { x: right + 12, y: middle.y, anchor: 'start', cost: 2 }], color, fits ? (large ? 'd-value d-in' : 'd-in') : undefined, letter, fits ? { ...pair, at: middle } : undefined)
         break
       }
       case 'curve': {
@@ -377,15 +391,16 @@ export function Scene({ picks, things, w, h, picture, drawn, doing, look, said, 
   }
 
   const spots = placeLabels(labels.map(one => one.label), blots, { x1: 2, y1: 2, x2: w - 2, y2: h - 2 }, kept.current)
+  const inside = labels.filter(one => one.inside && stands(one.inside, spots[one.label.id]!))
   const clip = useId()
   return (
     <div className="d-scene" data-figure={style.most ? '' : undefined} style={{ width: w, height: h, ...(style.most ? { '--draw-number': `${style.number}px` } : {}) } as CSSProperties}>
       <svg width={w} height={h} role="presentation">
         <defs><clipPath id={clip}><rect x={0} y={0} width={w} height={h} /></clipPath></defs>
-        {fills}{grids}{lines}
+        {fills}{grids}{grids.length ? inside.map(({ label, color, part, inside: one }) => <g key={label.id} className={color} {...partQuiet(lights, part)}><rect className="d-soft" {...one!.ground} rx={7} /></g>) : null}{lines}
         {late.length ? <g key={look} clipPath={`url(#${clip})`}>{late}</g> : null}
         {objects}
-        <g aria-hidden="true">{labels.map(({ label, color, look: looks, part }) => { const spot = spots[label.id]!; return <g key={label.id} className={color} {...partQuiet(lights, part)}><text className={looks} x={spot.x} y={spot.y} style={{ textAnchor: spot.anchor }}>{label.text}</text></g> })}</g>
+        <g aria-hidden="true">{labels.map(({ label, color, look: looks, part, inside: one }) => { const spot = spots[label.id]!; return <g key={label.id} className={color} {...partQuiet(lights, part)}><text className={looks} x={spot.x} y={spot.y} style={{ textAnchor: spot.anchor, transform: one && stands(one, spot) ? `translate(${one.by.x}px, ${one.by.y}px)` : undefined }}>{label.text}</text></g> })}</g>
         {signs}{presses}
       </svg>
       {grips}

@@ -3,6 +3,7 @@ import { landingInWords, lands, lineInWords, sayNumber, standsOn, walkOn, type N
 import type { AnswerLook } from '../../../course/pageTypes'
 import type { TileLook } from '../core/AnswerTile'
 import { usePicking } from '../choose-many/pick'
+import { Strip } from './line/Strip'
 import { Line, where, type Block, type Marked } from './line/Line'
 import { blockOf, LEAST } from './line/stand'
 import './number-line.css'
@@ -50,15 +51,11 @@ export function NumberLineView({ line, said, look, missed = [] }: { line: Number
   }
   const long = drawn?.pieces.reduce((all, piece) => all + sizeOf(piece), 0) || 1
   if (picking) {
-    const { on, asked: named, part: right } = picking.placed
-    const looks = on.places.map((_, i) => picking.look(i))
-    const over = looks.includes('right') || looks.includes('shown')
+    const { on, asked: against, part: right } = picking.placed
     return (
-      <figure className="sx-line" data-testid="number-line" data-look={look} data-still={still || undefined}>
+      <figure className="sx-line" data-testid="number-line" data-look={look}>
         <span className="sx-line-words" role="img" aria-label={lineInWords({ ...line, low: on.low, high: on.high })} />
-        <Line low={on.low} high={on.high} step={step} only={numbers} part={over ? right : null}
-          marks={[...marks.filter(({ at }) => !named.includes(at)), ...named.map(at => ({ ...marks.find(mark => mark.at === at), at, bar: true as const }))]}
-          blocks={on.places.map((at, i) => ({ at, says: on.texts[i]!, look: looks[i], answer: picking.part(i) }))} />
+        <Strip on={on} against={against} part={right} picking={picking} still={still} />
       </figure>
     )
   }

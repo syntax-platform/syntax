@@ -62,16 +62,23 @@ describe('A picture above a question', () => {
     press()
     expect(lit()).toEqual([['−3Dawn', 'right']])
   })
-  it('is itself the answers where each has its place, and says which are wrong', () => {
-    open({ ...page, kind: 'choose-many', before: [{ figure: { ...line, hop: undefined } }], input: { prompt: 'When was it below zero?', choices: [{ id: 'c', label: '6', hint: 'Six is above.' }, { id: 'a', label: 'Dawn' }, { id: 'b', label: 'Noon', hint: 'Noon is above.' }], answers: ['a'], why: 'Only dawn is left of zero.' } } as unknown as typeof page)
-    const block = (id: string) => screen.getByTestId(`many-${id}`)
-    expect(picture().contains(block('a'))).toBe(true)
-    // The keys go along the line, whatever order the answers were written in.
-    expect(screen.getAllByRole('checkbox').map(one => one.textContent)).toEqual(['Dawn', 'Noon', '6'])
-    for (const id of ['a', 'b']) fireEvent.click(block(id))
+  it('is a strip of cells where the answers are its numbers, and says which are wrong', () => {
+    open({ ...page, kind: 'choose-many', before: [{ figure: { ...line, marks: [], hop: undefined } }], input: { prompt: 'Which are less than 2?', choices: [{ id: 'c', label: '5', hint: 'Five is more.' }, { id: 'a', label: '−3' }, { id: 'b', label: '4', hint: 'Four is more.' }], answers: ['a'], why: 'Only −3 is left of 2.' } } as unknown as typeof page)
+    const key = (id: string) => screen.getByTestId(`many-${id}`)
+    const flooded = () => [...picture().querySelectorAll('.sx-strip-cell[data-in]')].map(one => one.textContent)
+    // The keys go along the strip, whatever order the answers were written in, and every number is there once.
+    expect(screen.getAllByRole('checkbox').map(one => one.textContent)).toEqual(['−3', '4', '5'])
+    expect([...picture().querySelectorAll('.sx-strip b')].map(one => one.textContent)).toEqual(['−3', '−2', '−1', '0', '1', '2', '3', '4', '5'])
+    expect(picture().querySelector('[data-against]')!.textContent).toBe('2')
+    for (const id of ['a', 'b']) fireEvent.click(key(id))
     press()
-    expect(['a', 'b', 'c'].map(id => block(id).dataset.look)).toEqual(['picked', 'again', undefined])
-    expect(block('b').getAttribute('aria-label')).toMatch(/^Noon, /)
+    expect(['a', 'b', 'c'].map(id => key(id).dataset.look)).toEqual(['picked', 'again', undefined])
+    expect(key('b').getAttribute('aria-label')).toMatch(/^4, /)
+    expect(flooded()).toEqual([])
+    press()
+    fireEvent.click(key('b'))
+    press()
+    expect(flooded()).toEqual(['−2', '−1', '0', '1'])
   })
 
   it('walks an order along the line', () => {

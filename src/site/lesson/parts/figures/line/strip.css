@@ -1,0 +1,48 @@
+/* A strip of whole numbers whose answers are pressed where they stand. Every cell is as wide as the one beside it. */
+.sx-line:has(> .sx-strip) { container-type: inline-size; }
+.sx-strip {
+  --pad: 5px; --gap: 3px; --round: 11px; --most: 20px; --sign: 15px; --foot: 5px; --lift: 4px;
+  --ground: #dfe5f7; --ground-side: #c6d0ec; --flat: #5f6a8e; --mark: #20263c; --mark-ink: #fff; --flood: #a9e0b9; --flood-ink: #0c5e29; --pale: #edf0fa; --pale-ink: #6d7797;
+  position: relative; isolation: isolate; box-sizing: border-box; height: 84px; margin-inline: -10px; padding: var(--pad);
+  display: grid; grid-template-columns: repeat(var(--count), minmax(0, 1fr)); gap: var(--gap);
+  font: 700 clamp(14px, calc(((100cqw + 20px - 2 * var(--pad) + var(--gap)) / var(--count) - var(--gap) - 12px) / var(--widest)), var(--most))/1 var(--sx-font-sans);
+  font-variant-numeric: tabular-nums; letter-spacing: -.02em; user-select: none; -webkit-user-select: none;
+}
+:root[data-theme='dark'] .sx-strip { --ground: #2b3247; --ground-side: #1e2435; --flat: #a4aecb; --mark: #07080d; --mark-ink: #fff; --flood: #184a2e; --flood-ink: #bdf0cd; --pale: #353d54; --pale-ink: #a0aac6; }
+.sx-strip[data-over='shown'] { --flood: var(--ground-side); --flood-ink: var(--sx-ink); }
+.sx-strip-ground {
+  position: absolute; inset: 0; z-index: -3; overflow: hidden; border-radius: calc(var(--round) + var(--pad)); background: var(--ground); box-shadow: inset 0 3px 0 var(--ground-side);
+  display: grid; grid-template-columns: repeat(var(--count), minmax(0, 1fr)); padding-inline: calc(var(--pad) - var(--gap) / 2);
+}
+/* It comes cell by cell, each from the side of the one before it. */
+.sx-strip-ground i { grid-row: 1; background: var(--flood); margin-right: -.5px; transform-origin: 0 50%; animation: sx-strip-floods 90ms calc(var(--run) * 340ms - 30ms) linear backwards; }
+.sx-strip[data-way='down'] .sx-strip-ground i { transform-origin: 100% 50%; }
+.sx-strip-ground i[data-end='low'] { margin-left: calc(var(--gap) / 2 - var(--pad)); }
+.sx-strip-ground i[data-end='high'] { margin-right: calc(var(--gap) / 2 - var(--pad)); }
+@keyframes sx-strip-floods { from { transform: scaleX(0); } }
+
+.sx-strip-cell { display: grid; place-items: center; padding-bottom: calc(7px + var(--lift)); border-radius: var(--round); color: var(--flat); }
+.sx-strip-cell[data-against] { background: var(--mark); color: var(--mark-ink); }
+.sx-strip-cell[data-in] { color: var(--flood-ink); animation: sx-strip-cell 1ms calc(var(--run) * 340ms) step-start backwards; }
+@keyframes sx-strip-cell { from { color: var(--flat); } }
+
+.sx-strip .sx-strip-key { --low: 7px; --bend: var(--round); --letters: 1em; --line: #b9c6ee; --under: #aab9e6; min-width: 0; height: 100%; padding-bottom: calc(var(--low) + var(--lift)); letter-spacing: inherit; }
+:root[data-theme='dark'] .sx-strip .sx-strip-key { --line: #66718f; --under: #141824; --yes-side: #092b16; }
+/* It is pressed as far as half way to the cell beside it, and to the edges of the strip. */
+.sx-strip-reach { position: absolute; inset: calc(var(--pad) * -1) calc(var(--gap) * -.5); }
+.sx-strip-key:focus-visible { z-index: 1; outline-offset: 1px; }
+.sx-strip-key .sx-piece-sign { left: calc(50% - var(--sign) / 2); bottom: calc(var(--low) + var(--foot)); width: var(--sign); height: var(--sign); }
+/* A key is still blue until the green reaches it. */
+.sx-strip-key[data-look='right'] { animation-delay: calc(var(--run) * 340ms); }
+.sx-strip-key[data-look='right']::before { animation: sx-strip-face 1ms calc(var(--run) * 340ms) step-start backwards; }
+.sx-strip-key[data-look='right']::after { animation: sx-strip-side 1ms calc(var(--run) * 340ms) step-start backwards; }
+@keyframes sx-strip-face { from { background: var(--on); } }
+@keyframes sx-strip-side { from { background: var(--on-side); } }
+.sx-strip .sx-strip-key:is([data-look='quiet'], [data-look='tried']) { --face: var(--pale); --edge-side: transparent; --rim: transparent; --ink: var(--pale-ink); }
+.sx-strip .sx-strip-key:is([data-look='quiet'], [data-look='tried'])::before { bottom: 0; }
+
+.sx-strip[data-still] * { animation: none !important; }
+@media (min-width: 640px) {
+  .sx-strip { --pad: 7px; --gap: 5px; --round: 15px; --most: 32px; --sign: 22px; --foot: 8px; --lift: 8px; height: 112px; margin-inline: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .sx-strip * { animation: none !important; } }

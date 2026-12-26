@@ -11,7 +11,7 @@
 .sx-draw .d-paper { fill: var(--sx-bg); }
 .sx-draw text { fill: var(--c, var(--draw-ink)); font-size: var(--draw-number); font-weight: 500; font-variant-numeric: tabular-nums; text-anchor: middle; dominant-baseline: central; paint-order: stroke; stroke: var(--sx-bg); stroke-width: 6px; stroke-linejoin: round; }
 .sx-draw .d-value { font-size: var(--draw-value); font-weight: 700; letter-spacing: -0.02em; }
-.sx-draw .d-in { stroke: none; }
+.sx-draw .d-in { stroke: none; transition: transform 160ms cubic-bezier(.2, .8, .3, 1); }
 .sx-draw [data-figure] text { font-weight: 650; }
 .sx-draw .d-name { font-size: var(--draw-name); fill: var(--sx-ink-muted); font-weight: 600; }
 .sx-draw .d-flat { stroke: none; }
@@ -36,10 +36,10 @@
 /* A row whose pieces are the answers. */
 .d-picks { display: grid; justify-content: center; align-content: center; width: 100%; height: 100%; --letters: calc(var(--cell) * .4); }
 .d-given { display: grid; place-items: center; border-radius: 13px; background: var(--sx-tint-1); font: 650 var(--letters)/1 var(--sx-font-sans); color: var(--sx-ink); }
-.d-given[data-empty] { font-weight: 500; color: var(--sx-ink-muted); background: none; box-shadow: inset 0 0 0 2px var(--sx-tint-3); }
+.d-given[data-empty] { font-weight: 500; color: var(--sx-ink-muted); }
 .d-picks .sx-piece-sign { left: calc(50% - var(--cell) * .14); bottom: calc(var(--low) + var(--cell) * .08); width: calc(var(--cell) * .28); height: calc(var(--cell) * .28); }
 .d-picks .sx-solid { width: 100%; height: 100%; }
-.d-picks .sx-solid:has(.sx-piece-sign) > b { translate: 0 -12%; }
+.d-picks .sx-solid:has(.sx-piece-sign) > b { translate: 0 -20%; }
 .sx-draw .c-pale { --c: var(--sx-control-border); --soft: var(--sx-tint-2); --side: var(--sx-tint-3); }
 /* What a check says is said on the answer itself. */
 .sx-draw[data-look='again'] .c-answer { --c: var(--sx-again-line); --soft: var(--sx-again-tint); --side: color-mix(in srgb, var(--sx-again-line), #000 30%); }

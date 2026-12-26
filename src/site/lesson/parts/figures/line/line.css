@@ -1,5 +1,4 @@
-/* The line with numbers. What stands on it are solid pieces, so nothing hangs over it: the block of an answer, and a bar
-   across it for the value a question compares with. */
+/* The line with numbers. What stands on it are solid pieces, so nothing hangs over it. */
 .sx-rail {
   --thick: 12px; --mid: 56px; --high: 70px; --row: 106px;
   --rail: #ccd5e6; --soft: #626b7d; --dark: #2b3140;
@@ -7,8 +6,8 @@
 }
 :root[data-theme='dark'] .sx-rail { --rail: #343b4b; --soft: #9aa3b5; --dark: #f2f4f8; }
 .sx-rail-line { position: relative; height: calc(var(--row) + 36px); }
-.sx-rail-line:not([data-on='blocks']):not(:has([data-bar])) { --mid: 26px; --row: 46px; }
-.sx-rail-line[data-on='over']:not(:has([data-bar])) { --mid: 20px; --row: 40px; }
+.sx-rail-line:not([data-on='blocks']) { --mid: 26px; --row: 46px; }
+.sx-rail-line[data-on='over'] { --mid: 20px; --row: 40px; }
 .sx-rail-line[data-names='1'] { height: calc(var(--row) + var(--words) * 1.58 + 30px); }
 .sx-rail-line[data-names='2'] { height: calc(var(--row) + var(--words) * 1.58 + 54px); }
 /* What stands on the line, a finger's width of air over it. */
@@ -18,21 +17,9 @@
 .sx-rail-line > * { position: absolute; }
 .sx-rail-dot, .sx-rail-number, .sx-rail-mark, .sx-rail-block { left: calc(var(--edge) + var(--p) * (100% - 2 * var(--edge))); }
 .sx-rail-bar { inset-inline: 14px; top: calc(var(--mid) - var(--thick) / 2); height: var(--thick); background: var(--rail); }
-/* The arrows, one shape for the line and for the part of it that is right. */
-.sx-rail-bar::before, .sx-rail-bar::after, .sx-rail-part::after { content: ''; position: absolute; top: calc(var(--thick) / 2 - 13px); width: 17px; height: 26px; background: var(--rail); }
+.sx-rail-bar::before, .sx-rail-bar::after { content: ''; position: absolute; top: calc(var(--thick) / 2 - 13px); width: 17px; height: 26px; background: var(--rail); }
 .sx-rail-bar::before { left: -14px; clip-path: polygon(100% 0, 100% 100%, 0 50%); }
 .sx-rail-bar::after { right: -14px; clip-path: polygon(0 0, 0 100%, 100% 50%); }
-.sx-rail-part { top: calc(var(--mid) - var(--thick) / 2); height: var(--thick); left: calc(var(--edge) + var(--p) * (100% - 2 * var(--edge))); width: calc(var(--w) * (100% - 2 * var(--edge))); }
-.sx-rail-part[data-open] { width: calc(var(--w) * (100% - 2 * var(--edge)) + var(--edge) - 14px); }
-.sx-rail-part[data-open='low'] { left: 14px; }
-.sx-rail-part::before { content: ''; position: absolute; inset: 0; background: var(--yes); transform-origin: 0 50%; animation: sx-rail-grows 300ms cubic-bezier(.3, .1, .3, 1); }
-.sx-rail-part[data-open='low']::before { transform-origin: 100% 50%; }
-.sx-rail-part::after { display: none; background: var(--yes); animation: sx-rail-comes 80ms 260ms linear backwards; }
-.sx-rail-part[data-open]::after { display: block; }
-.sx-rail-part[data-open='high']::after { right: -14px; clip-path: polygon(0 0, 0 100%, 100% 50%); }
-.sx-rail-part[data-open='low']::after { left: -14px; clip-path: polygon(100% 0, 100% 100%, 0 50%); }
-@keyframes sx-rail-grows { from { transform: scaleX(0); } }
-@keyframes sx-rail-comes { from { opacity: 0; } }
 .sx-rail-dot { top: calc(var(--mid) - 3.5px); width: 7px; height: 7px; margin-left: -3.5px; border-radius: 50%; background: var(--sx-bg); opacity: .85; }
 .sx-rail-number { top: var(--row); transform: translateX(-50%); font-size: var(--words); line-height: 26px; font-weight: 500; color: var(--soft); }
 
@@ -40,7 +27,6 @@
 .sx-rail-mark { top: 0; width: 0; height: 100%; color: var(--sx-ink); }
 .sx-rail-mark > * { position: absolute; left: 0; transform: translateX(-50%); }
 .sx-rail-mark > i { top: calc(var(--mid) - 11px); width: 22px; height: 22px; border-radius: 50%; background: var(--dark); }
-.sx-rail-mark[data-bar] > i { top: calc(var(--mid) - 37px); width: 11px; height: 74px; border-radius: 6px; }
 .sx-rail-mark > b { top: calc(var(--row) - 1px); padding-inline: 6px; border-radius: 8px; font-size: calc(var(--words) * 1.24); line-height: 28px; font-weight: 800; }
 .sx-rail-mark > em { top: calc(var(--row) + var(--words) * 1.58 + var(--row-of, 0) * 24px); font: 600 calc(var(--read) - 1px)/24px var(--sx-font-sans); white-space: nowrap; }
 .sx-rail-mark[data-side='low'] > em { transform: translateX(-16px); }
@@ -59,8 +45,6 @@
   --letters: calc(var(--letter) * 1px);
   position: absolute; z-index: 1; top: calc(var(--mid) - var(--high) / 2); width: calc(var(--wide) * 1px); height: calc(var(--high) + var(--low)); margin-left: calc(var(--wide) * -.5px);
 }
-/* It is pressed from half way to the one beside it, and as far down as the numbers. */
-.sx-rail-reach { position: absolute; inset: -6px calc(var(--wide) * .5px - var(--after) * (100cqw - 2 * var(--edge))) -34px calc(var(--wide) * .5px - var(--before) * (100cqw - 2 * var(--edge))); }
 .sx-rail-block[data-look='asked'] { --face: var(--draw-one-soft); --edge-side: color-mix(in srgb, var(--draw-one) 45%, var(--sx-bg)); --rim: color-mix(in srgb, var(--draw-one) 45%, var(--sx-bg)); --ink: var(--draw-one); }
 .sx-rail-block:not([data-look='asked']):not(button) { z-index: 2; }
 
