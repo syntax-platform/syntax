@@ -191,6 +191,7 @@
 .sx-tiles-equation .sx-tile-face .katex { font-size: 1.1em; }
 /* A fraction has 10 px free over and under it. */
 .sx-tiles-equation[data-tall] .sx-tile-face .katex { font-size: .9em; }
+.sx-tiles-equation[data-tall]:has(.sx-tiles-line[data-close]) .sx-tile-face .katex { font-size: min(.9em, var(--tile) * var(--smaller) * .435); }
 @media (min-width: 640px) {
   .sx-tiles-solid { --tile: calc(var(--lesson-tile) + 4px); --pad: 18px; }
   .sx-tiles-equation { --sum: 38px; --letters: 34px; --tile: calc(var(--lesson-tile) + 20px); --pad: 14px; }
