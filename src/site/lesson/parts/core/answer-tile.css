@@ -8,32 +8,34 @@
 .sx-lesson-page .sx-one .sx-page-choices { grid-template-columns: minmax(0, 1fr); grid-auto-rows: 1fr; gap: var(--near); }
 .sx-lesson-page .sx-one .sx-page-choices[data-in='2'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .sx-lesson-page .sx-one .sx-page-choices[data-in='3'] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.sx-lesson-page .sx-one .sx-page-choices .sx-page-choice.sx-key-tile {
-  display: grid; align-items: center; min-height: var(--row); margin: 0; padding: calc(6px - var(--lesson-less, 0px) * .3) 12px;
-  border: 2px solid var(--tile-line); border-radius: 12px; background: var(--tile-face); box-shadow: none; color: var(--tile-ink);
-  font-size: var(--story); line-height: 1.4; font-weight: 500; text-align: center;
-  transition: background-color var(--turn, 300ms) ease, border-color var(--turn, 300ms) ease, color var(--turn, 300ms) ease, opacity 300ms ease, transform 120ms ease-out;
+/* An answer is a solid piece as high as its row, and its sides are a part of that. */
+.sx-lesson-page .sx-one .sx-page-choices .sx-page-choice.sx-solid {
+  --low: 5px; --bend: 12px; --press: 3px; --air: calc(6px - var(--lesson-less, 0px) * .3); --side: var(--start); --sign: .71em; --room: calc(var(--side) + var(--sign) + .35em);
+  justify-items: stretch; min-height: var(--row); padding: var(--air) var(--room) calc(var(--air) - 1px + var(--low)); overflow-wrap: anywhere;
+  font: 500 var(--story)/1.4 var(--sx-font-sans); font-variant-numeric: normal; text-align: center; text-wrap: balance; white-space: normal;
+  transition: color var(--turn, 300ms) ease;
 }
-.sx-lesson-page .sx-one .sx-page-choices[data-in='1'] .sx-page-choice.sx-key-tile { padding-inline: 18px; text-align: left; }
-.sx-one .sx-page-choice.sx-key-tile:not([data-look]) { --tile-face: transparent; --tile-line: var(--sx-tile-line); }
-:root[data-theme='dark'] .sx-one .sx-page-choice.sx-key-tile:not([data-look]) { --tile-line: color-mix(in srgb, var(--sx-control-border) 78%, var(--sx-bg)); }
-@media (hover: hover) { .sx-one .sx-page-choice.sx-key-tile:not([data-look], [aria-disabled='true']):hover { --tile-line: var(--sx-accent); --turn: 0ms; } }
-.sx-one .sx-page-choice.sx-key-tile:not([aria-disabled='true']):active { transform: translateY(3px); background: var(--sx-pick-tint); }
-.sx-one .sx-page-choice.sx-key-tile[data-look='picked'] { --turn: 0ms; }
-.sx-one .sx-page-choice.sx-key-tile[data-look='again'] { --tile-ink: var(--sx-again-text); --turn: 0ms; animation: none; }
-.sx-one .sx-page-choice.sx-key-tile[data-look='again'] .sx-page-choice-words { animation: sx-one-no 600ms ease-out; }
-.sx-one .sx-page-choice.sx-key-tile[data-look='right'] { animation: sx-one-yes 360ms ease-out; }
-.sx-one .sx-page-choice.sx-key-tile:is([data-look='tried'], [data-look='quiet']) { --tile-face: transparent; --tile-ink: var(--sx-ink); opacity: 0.6; }
-
-/* The mark sits over the corner and takes no room. */
-.sx-lesson-page .sx-one .sx-page-choices .sx-page-choice.sx-key-tile > .sx-key-mark { top: -8px; right: -8px; width: 20px; height: 20px; border-radius: 5px; }
-.sx-one .sx-page-choices .sx-key-mark svg { width: 12px; height: 12px; }
+/* Side by side, letters come down a little before a line is broken to keep the sign's room free. */
+.sx-lesson-page .sx-one .sx-page-choices:not([data-in='1']) .sx-page-choice.sx-solid { font-size: clamp(min(16px, var(--story)), calc((100cqw / var(--across, 2) - 6px) / (var(--longest, 1) * .56 + 3.72)), var(--story)); }
+.sx-lesson-page .sx-one .sx-page-choices[data-in='3'] { --across: 3; }
+/* In the dark the pieces are calmer than the question over them. */
+:root[data-theme='dark'] .sx-one > .sx-page-choices { --rest: #363b48; --under: #20242d; --line: #4b5263; }
+.sx-lesson-page .sx-one .sx-page-choices[data-in='1'] .sx-page-choice.sx-solid { padding-left: var(--start); text-align: left; text-wrap: wrap; }
+.sx-one .sx-page-choice.sx-solid::before { transition: transform 90ms ease-out, background-color var(--turn, 300ms) ease, box-shadow var(--turn, 300ms) ease; }
+.sx-one .sx-page-choice.sx-solid::after { transition: background-color var(--turn, 300ms) ease; }
+.sx-one .sx-page-choice.sx-solid:is([data-look='picked'], [data-look='again']) { --turn: 0ms; }
+.sx-one .sx-page-choice.sx-solid[data-look='again'] { animation: none; }
+.sx-one .sx-page-choice.sx-solid[data-look='again'] .sx-page-choice-words { animation: sx-one-no 600ms ease-out; }
+.sx-one .sx-page-choice.sx-solid[data-look='right'] { animation: sx-one-yes 360ms ease-out; }
+/* What is left over lies flat. */
+.sx-one .sx-page-choice.sx-solid:is([data-look='tried'], [data-look='quiet']) { --face: var(--sx-tint-1); --edge-side: transparent; --rim: transparent; }
+.sx-one .sx-page-choice.sx-solid:is([data-look='tried'], [data-look='quiet'])::before { bottom: 0; }
 
 /* The words say no, and the box stays where it is. */
 @keyframes sx-one-no { 14% { transform: translateX(4px); } 32% { transform: translateX(-3px); } 52% { transform: translateX(2px); } 74% { transform: translateX(-1px); } }
 /* A small hop, quieter each time in a lesson (glad.ts). */
 @keyframes sx-one-yes { 38% { transform: translateY(calc(-4px * var(--glad, 1))); } }
-@media (prefers-reduced-motion: reduce) { .sx-one .sx-page-choice.sx-key-tile, .sx-one .sx-page-choice .sx-page-choice-words { animation: none !important; transition: none; } }
+@media (prefers-reduced-motion: reduce) { .sx-one .sx-page-choice.sx-solid, .sx-one .sx-page-choice.sx-solid::before, .sx-one .sx-page-choice.sx-solid::after, .sx-one .sx-page-choice .sx-page-choice-words { animation: none !important; transition: none; } }
 @media (min-width: 1600px) and (min-height: 900px) { .sx-one > .sx-lesson-view { --lesson-view-most: 480px; } }
 
 .sx-page-view { container-type: size; width: 100%; }
@@ -63,14 +65,16 @@
 /* On the fullest page a long answer that is cut keeps two lines. Its button opens the rest. */
 .sx-answer-short, .sx-lesson-column[data-full='1'] .sx-answer-short + .sx-answer-usual { display: none; }
 .sx-lesson-column[data-full='1'] .sx-answer-short { display: inline; }
+/* There the button that opens it is as high as the piece, and the sign stands before it. */
+.sx-lesson-column[data-full='1'] .sx-lesson-page .sx-one .sx-answer[data-cut] > .sx-page-choice.sx-solid > .sx-key-mark { --start: 46px; }
 /* A tile and, beside it, the button that opens its answer. They are pressed apart and stand as one. */
 .sx-answer { position: relative; display: grid; min-width: 0; }
-.sx-lesson-page .sx-page-choices .sx-answer[data-cut] > .sx-page-choice.sx-key-tile { align-items: flex-start; padding-right: 54px; }
-.sx-lesson-page .sx-page-choices[data-measuring] .sx-answer > .sx-page-choice.sx-key-tile { padding-right: 54px; }
+.sx-lesson-page .sx-one .sx-page-choices .sx-answer[data-cut] > .sx-page-choice.sx-solid { --side: 46px; align-items: flex-start; padding-right: var(--room); }
+.sx-lesson-page .sx-one .sx-page-choices[data-measuring] .sx-answer > .sx-page-choice.sx-solid { --side: 46px; padding-right: var(--room); }
 .sx-answer-open {
   position: absolute;
   right: 4px;
-  bottom: 7px;
+  bottom: 9px;
   display: grid;
   place-items: center;
   width: 44px;
@@ -91,8 +95,10 @@
 .sx-answer-open:active svg { transform: scale(0.9); }
 .sx-answer-open:focus-visible { outline: 2px solid var(--sx-accent); outline-offset: -2px; color: var(--sx-ink); }
 .sx-page-choice:not([aria-disabled='true']):active + .sx-answer-open { transform: translateY(3px); transition-duration: 60ms; }
-.sx-page-choice[data-look='right'] + .sx-answer-open { color: var(--sx-right-text); animation: sx-key-rise 320ms cubic-bezier(0.2, 1.4, 0.4, 1); }
-.sx-page-choice[data-look='again'] + .sx-answer-open { color: var(--sx-again-text); animation: sx-key-shake 420ms linear; }
+.sx-page-choice[data-look='picked'] + .sx-answer-open { color: #fff; }
+.sx-page-choice[data-look='shown'] + .sx-answer-open { color: var(--sx-bg); }
+.sx-page-choice[data-look='right'] + .sx-answer-open { color: #fff; animation: sx-key-rise 320ms cubic-bezier(0.2, 1.4, 0.4, 1); }
+.sx-page-choice[data-look='again'] + .sx-answer-open { color: var(--no-ink); animation: sx-key-shake 420ms linear; }
 
 /* The answer by itself, large and calm. On a computer the window is a canvas, with the words in the middle of its height. */
 .sx-answer-large { display: flex; gap: 16px; width: 100%; margin: auto 0; }

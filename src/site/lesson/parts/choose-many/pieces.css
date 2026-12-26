@@ -1,18 +1,18 @@
 /* The solid pieces of a lesson: an answer in a box, and a part of a picture that is an answer itself. One set of colours. */
-.sx-many, .sx-rail {
+.sx-one, .sx-rail, .sx-order {
   --rest: #fff; --under: #aebbd3; --line: #c3cde0;
   --on: #2f5bff; --on-side: #1c3bb8;
   --yes: #178442; --yes-side: #0d5429;
   --no: #f0b52e; --no-side: #b98110; --no-ink: #2a1e00;
 }
-:root[data-theme='dark'] :is(.sx-many, .sx-rail) {
+:root[data-theme='dark'] :is(.sx-one, .sx-rail, .sx-order) {
   --rest: #4a5368; --under: #262c3a; --line: #5d6780;
   --on: #3a66ff; --on-side: #203fbd;
-  --yes: #1c8a4a; --yes-side: #0f5a2d;
+  --yes: #1a8246; --yes-side: #0f5a2d;
 }
 /* A face on a side that lies inside the piece's own box, so nothing it does moves the page. */
 .sx-solid {
-  --low: 6px; --bend: 13px; --face: var(--rest); --edge-side: var(--under); --rim: var(--line); --ink: var(--sx-ink); --shine: transparent;
+  --low: 6px; --bend: 13px; --start: .8em; --face: var(--rest); --edge-side: var(--under); --rim: var(--line); --ink: var(--sx-ink); --shine: transparent;
   position: relative; isolation: isolate; box-sizing: border-box; margin: 0; padding: 0 0 var(--low); border: 0; border-radius: var(--bend); display: grid; place-items: center; background: none; color: var(--ink);
   font: 700 var(--letters, 21px)/1 var(--sx-font-sans); font-variant-numeric: tabular-nums; white-space: nowrap; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
@@ -29,7 +29,12 @@ button.sx-solid { cursor: pointer; }
 @media (hover: hover) { .sx-solid:not([data-look], [aria-disabled='true']):hover { --rim: var(--on); } }
 /* Held down, its face goes down onto the foot of its side. */
 .sx-solid > * { transition: transform 90ms ease-out; }
-.sx-solid:not([aria-disabled='true']):active :is(b, svg), .sx-solid:not([aria-disabled='true']):active::before { transform: translateY(5px); }
+.sx-solid:not([aria-disabled='true']):active > *, .sx-solid:not([aria-disabled='true']):active::before { transform: translateY(var(--press, 5px)); }
+/* The sign after its words is as tall as a capital, half way up, and as far from the right edge as words are from the left
+   one. A piece keeps that room free from the start, so no word moves when it comes. */
+.sx-solid.sx-solid > .sx-key-mark { top: calc(50% - (var(--low) + 1.1em) / 2); right: calc(var(--start) - .2em); width: 1.1em; height: 1.1em; border-radius: 0; background: none; box-shadow: none; color: inherit; }
+.sx-solid.sx-solid:is([data-look='right'], [data-look='shown']) > .sx-key-mark { right: calc(var(--start) - .13em); }
+.sx-solid.sx-solid > .sx-key-mark svg { width: 100%; height: 100%; stroke-width: 2.2; }
 .sx-solid:focus-visible { outline: 3px solid var(--sx-accent); outline-offset: 3px; }
 /* What it says stays where it is, and its sign comes under that. */
 .sx-piece-sign { position: absolute; left: calc(50% - 9px); bottom: calc(var(--low, 0px) + 5px); width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; animation: sx-sign-comes 180ms cubic-bezier(.2, 1.6, .4, 1); }

@@ -1,10 +1,11 @@
 // One answer a learner presses. Every kind that offers answers to press draws them with this, so a
-// chosen, right, not yet or shown answer looks the same in every question. The material is the
-// raised tile of ui/key (`sx-key-tile`); this file only says which state it is in, in words too.
+// chosen, right, not yet or shown answer looks the same in every question. It is a solid piece
+// (choose-many/pieces.css); this file only says which state it is in, in words too.
 import { useId, type ReactNode } from 'react'
 import { isFraction } from './fractions'
 import { Rich } from './Rich'
 import { Sign } from './Sign'
+import '../choose-many/pieces.css'
 import './answer-tile.css'
 import { OpenAnswer, type LongAnswers } from './LongAnswers'
 import { plain, spoken } from '@syntax-platform/course/parts/core/text'
@@ -35,10 +36,12 @@ export function lineOf(label: string): number {
   return Math.max(1, Math.round(long * 10) / 10)
 }
 /** How many answers stand side by side: two where the longest fits in half the width of a phone, three where there are
- *  three and it fits in a third, and else one under the other. `lead` is the room a sign before the words takes. */
-export function inRow(choices: readonly { label: string }[], lead = 0): 1 | 2 | 3 {
+ *  three and it fits in a third, and else one under the other. `lead` is the room a sign before the words takes. With
+ *  `beside`, a sign comes after words that stand in the middle, and no word may be broken to make room for it. */
+export function inRow(choices: readonly { label: string }[], lead = 0, beside = false): 1 | 2 | 3 {
   const longest = Math.max(...choices.map(choice => lineOf(choice.label))) + lead
-  if (choices.length === 3) return longest <= 7 ? 3 : 1
+  if (choices.length === 3) return longest <= (beside ? 4.2 : 7) ? 3 : 1
+  if (beside && choices.some(choice => (choice.label.includes('$') ? [choice.label] : choice.label.split(/\s+/)).some(word => lineOf(word) > 10))) return 1
   return choices.length % 2 === 0 && longest <= 13 ? 2 : 1
 }
 
@@ -74,7 +77,7 @@ export function AnswerTile({ look, closed, role, checked, tabIndex, said, lead, 
       aria-checked={checked}
       aria-disabled={closed || undefined}
       tabIndex={tabIndex}
-      className="sx-page-choice sx-key-tile"
+      className="sx-page-choice sx-solid"
       data-look={look}
       data-testid={testId}
       onClick={() => { if (!closed) onPress() }}
