@@ -25,12 +25,6 @@
 .sx-one .sx-page-choice.sx-key-tile[data-look='right'] { animation: sx-one-yes 360ms ease-out; }
 .sx-one .sx-page-choice.sx-key-tile:is([data-look='tried'], [data-look='quiet']) { --tile-face: transparent; --tile-ink: var(--sx-ink); opacity: 0.6; }
 
-/* A full page on a computer (fit.ts): the picture at the left, as tall as the room, and the words and the answers beside it. */
-.sx-lesson .sx-lesson-column[data-beside][data-beside]:has(.sx-one) { max-width: var(--lesson-both); }
-.sx-lesson-column[data-beside] .sx-one { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) var(--beside); column-gap: var(--lesson-aside); }
-.sx-lesson-column[data-beside] .sx-one > * { grid-column: 2; align-self: start; }
-.sx-lesson-column[data-beside] .sx-one > :is(.sx-lesson-view, .sx-page-figure) { grid-area: 1 / 1 / 3 / 2; max-width: none; }
-
 /* The mark sits over the corner and takes no room. */
 .sx-lesson-page .sx-one .sx-page-choices .sx-page-choice.sx-key-tile > .sx-key-mark { top: -8px; right: -8px; width: 20px; height: 20px; border-radius: 5px; }
 .sx-one .sx-page-choices .sx-key-mark svg { width: 12px; height: 12px; }
