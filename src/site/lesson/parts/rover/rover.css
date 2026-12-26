@@ -21,7 +21,7 @@
 /* On a computer the planet is a wide picture over its program, and the page may scroll. */
 @media (min-width: 640px) {
   .sx-lesson-column.sx-lesson-column:has(.sx-rover), .sx-rover { max-width: calc(var(--lesson-wide) - 100px); }
-  .sx-rover .sx-tiles { --apart: calc(6px + var(--fit) * 1px); }
+  .sx-rover .sx-tiles { --apart: var(--lesson-apart); }
   .sx-rover .sx-rover-sheet { height: clamp(280px, calc(100dvh - 562px), 520px); }
 }
 /* Only a wide screen with little height has them side by side, the program on the left. */

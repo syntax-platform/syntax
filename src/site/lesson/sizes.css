@@ -53,6 +53,10 @@
   /* A switch that is turned on and off, and between several things to change. */
   --lesson-switch: calc(46px + var(--fit) * 1.5px);
   --lesson-apart: calc(6px + var(--fit) * 1px);
+  /* On a computer: from one lamp of a circuit to the next under it. */
+  --lesson-wires: calc(126px + var(--fit) * 2.5px);
+  /* What a program that is read gives up of its own air, in steps from 0 at full size. */
+  --lesson-given: calc(8 - var(--fit) + var(--tight) * .4);
   /* The bars of a bar chart, with the numbers over them. */
   --lesson-bars: calc(64px + var(--fit) * 6px);
   /* A picture: the least it is, and the most it grows to. Then an answer in a list on a page with one, and one under code. */

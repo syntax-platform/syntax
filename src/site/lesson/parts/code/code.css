@@ -393,7 +393,7 @@
 }
 
 /* A program that is read gives up its own air on a full page, as every other part does. */
-.sx-lesson-page .sx-code-page:not(.sx-code-write) { --less: calc(8 - var(--fit) + var(--tight) * .4); }
+.sx-lesson-page .sx-code-page:not(.sx-code-write) { --less: var(--lesson-given); }
 .sx-lesson-page .sx-code-page:not(.sx-code-write) .sx-code-panel { --code-line: calc(28px - var(--less) * .45px); }
 @media (max-width: 639px) { .sx-lesson-page .sx-code-page:not(.sx-code-write) .sx-code-body { --code-line: calc(27px - var(--less) * .35px); } }
 .sx-lesson-page .sx-code-page:not(.sx-code-write) .sx-code-note { margin-block: calc(12px - var(--less) * .4px) calc(14px - var(--less) * .75px); padding-block: calc(14px - var(--less) * .6px) calc(16px - var(--less) * .75px); line-height: calc(25px - var(--less) * .25px); }
