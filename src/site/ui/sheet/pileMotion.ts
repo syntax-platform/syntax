@@ -296,7 +296,8 @@ function resize(win: Win) {
 }
 const sizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(entries => {
   if (entries.some(entry => entry.target === host)) measure()
-  const changed = [...wins.values()].filter(win => entries.some(entry => entry.target === win.el) && (win.el.offsetWidth !== win.w || win.el.offsetHeight !== win.h))
+  // One that rests has no size of its own, and is measured as it opens.
+  const changed = [...wins.values()].filter(win => win.el.dataset.rests === undefined && entries.some(entry => entry.target === win.el) && (win.el.offsetWidth !== win.w || win.el.offsetHeight !== win.h))
   if (!changed.length) return
   changed.forEach(resize)
   if (!drag) arrange()

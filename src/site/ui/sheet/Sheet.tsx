@@ -2,6 +2,7 @@ import { createContext, startTransition, useContext, useEffect, useId, useLayout
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { whenIdle } from '../../core/whenIdle'
+import { useAsleep } from '../ready'
 import { usePhone } from '../useMedia'
 import { bringToFront, closeCard, forgetCard, holds, openCard, stackOf, usePile } from './pile'
 import { holdPage, openerNow, pileHost } from './pileHost'
@@ -77,6 +78,7 @@ function Window({ id, held, gone, ...props }: SheetProps & { id: string; held: b
   const titleId = useId()
   const [left, setLeft] = useState(!open)
   const away = left && !open
+  useAsleep(el, away && Boolean(kept))
   const opener = useRef<Element | null>(null)
 
   const now = useRef({ onClose, gone, from })

@@ -109,9 +109,17 @@ html[data-covered] .sx-pile-ground {
   display: none;
 }
 
-/* Out of sight with its places worked out. `visibility` is the one way out of reach that costs next to nothing to undo. */
+/* Out of sight and out of reach with its styles worked out. `visibility` is handed down, so everything in it was styled
+   again when it opened; skipped alone, it would still lie over the page. */
 .sx-sheet[data-rests] {
-  visibility: hidden;
+  clip-path: inset(100%);
+  content-visibility: hidden;
+}
+
+@supports not (content-visibility: hidden) {
+  .sx-sheet[data-rests] {
+    visibility: hidden;
+  }
 }
 
 .sx-sheet[data-width='reading'] { width: min(560px, calc(100vw - 48px)); }

@@ -6,6 +6,7 @@ import { useShownTheme } from '../core/theme/colorMode'
 import { prefersReducedMotion } from '../core/theme/reducedMotion'
 import { whenIdle } from '../core/whenIdle'
 import { Arrive } from '../ui/loading'
+import { keepLaidOut } from '../ui/ready'
 import { quietFocus } from '../ui/quietFocus'
 import { siteCourseToHomeItem } from './homeData'
 import { HomeCourses } from './HomeCourses'
@@ -73,6 +74,15 @@ function HomeStage({ active, onNavigate, children }: Pick<HomeProps, 'onNavigate
     was.current = apart
   }, [active, apart])
 
+  // Out of sight a browser leaves it as it was, and would work it all out in the press that shows it.
+  const asleep = !active || !apart
+  const theme = useShownTheme()
+  useEffect(() => {
+    if (!asleep) return
+    const el = scroll.current!
+    return keepLaidOut(el, () => { for (const part of el.children) void (part as HTMLElement).offsetHeight }, 'first')
+  }, [asleep, theme])
+
   const latest = useRef({ apart, active, onNavigate })
   latest.current = { apart, active, onNavigate }
   useEffect(() => {
@@ -115,10 +125,6 @@ function HomeStage({ active, onNavigate, children }: Pick<HomeProps, 'onNavigate
 /** What stands on Home. How open Home is changes nothing in it, so opening, closing and leaving Home never draw it again. */
 const HomeInside = memo(function HomeInside({ signedIn, onNavigate }: Omit<HomeProps, 'open'>) {
   const home = useHome(signedIn)
-  const ground = useRef<HTMLDivElement>(null)
-  useShownTheme()
-  // Out of sight a browser leaves it as it was, and would work it all out in the press that shows it.
-  useEffect(() => whenIdle(() => void ground.current?.offsetHeight, 'first'))
   const openLesson = useOpenLesson(onNavigate)
   const { plan, status } = home
   const first = status === 'empty' ? home.lessonsToAdd[0] : undefined
@@ -139,7 +145,7 @@ const HomeInside = memo(function HomeInside({ signedIn, onNavigate }: Omit<HomeP
             </button>
           )}</Arrive>
         </div>
-        <div ref={ground} className="sx-home-ground">
+        <div className="sx-home-ground">
           <div className="sx-home-ground-in">
             {home.state === 'here' && <HomeCourses courses={others} mine={status !== 'empty'} onOpen={openLesson} onNavigate={onNavigate} />}
             <HomeProgress onOpenProfile={() => onNavigate('/profile')} />

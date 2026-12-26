@@ -66,6 +66,25 @@ function later(jobs: Job[], first = false): () => void {
 /** What each canvas shows. A page that is shown again has all its pictures still on it. */
 const shows = new WeakMap<HTMLCanvasElement, string>()
 
+const askers = new WeakMap<Element, () => void>()
+const laidOut = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(entries => {
+  for (const { target } of entries) {
+    laidOut!.unobserve(target)
+    askers.get(target)?.()
+  }
+})
+
+/** Asks something about an element's place when the browser has just laid the page out by itself, still before it paints. */
+function onceLaidOut(el: Element, ask: () => void): () => void {
+  if (!laidOut) {
+    ask()
+    return () => {}
+  }
+  askers.set(el, ask)
+  laidOut.observe(el)
+  return () => laidOut.unobserve(el)
+}
+
 /** Puts a picture on its canvas: at once where it is seen, and as soon as it is drawn further away. */
 export function putStill(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D, picture: Picture): (() => void) | undefined {
   const key = keyOf(picture)
@@ -75,10 +94,19 @@ export function putStill(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2
     shows.set(canvas, key)
   }
   if (!stills.has(key)) {
-    const { top, bottom } = canvas.getBoundingClientRect()
-    // A page on its way in stands up to a screen away from where it will be.
-    const height = window.innerHeight, away = document.documentElement.dataset.travel === undefined ? 0 : height
-    if (bottom < -away || top > height + away) return later([{ picture, put }], true)
+    const callOff = later([{ picture, put }], true)
+    const stop = onceLaidOut(canvas, () => {
+      const { top, bottom } = canvas.getBoundingClientRect()
+      // A page on its way in stands up to a screen away from where it will be.
+      const height = window.innerHeight, away = document.documentElement.dataset.travel === undefined ? 0 : height
+      if (shows.get(canvas) === key || bottom < -away || top > height + away) return
+      callOff()
+      put()
+    })
+    return () => {
+      callOff()
+      stop()
+    }
   }
   put()
 }

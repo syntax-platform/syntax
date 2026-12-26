@@ -1,4 +1,5 @@
 import { createContext, startTransition, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { useShownTheme } from '../../core/theme/colorMode'
 import { whenIdle } from '../../core/whenIdle'
 import './ready.css'
 
@@ -36,6 +37,45 @@ export function useMadeAhead(near: RefObject<Element | null>, open: boolean, ind
     }
   }, [near, made, wanted])
   return open || (made && MAKES_AHEAD)
+}
+
+/** Forgets how these were styled. Kept in another theme, every colour on them would fade over once they are shown. */
+export function startAfresh(parts: readonly HTMLElement[]): void {
+  for (const part of parts) {
+    part.style.setProperty('display', 'none', 'important')
+    void part.offsetHeight
+    part.style.removeProperty('display')
+  }
+}
+
+/**
+ * Keeps something out of sight laid out: now, and again in a quiet moment after anything in it has changed, such as a list
+ * that came later. Otherwise the press that shows it would do that work.
+ */
+export function keepLaidOut(root: HTMLElement, lay: () => void, turn?: Parameters<typeof whenIdle>[1]): () => void {
+  let off = whenIdle(lay, turn)
+  const changed = new MutationObserver(() => {
+    off()
+    off = whenIdle(lay, turn)
+  })
+  changed.observe(root, { childList: true, characterData: true, attributes: true, subtree: true })
+  return () => {
+    changed.disconnect()
+    off()
+  }
+}
+
+/** For something its own styles take out of sight with `content-visibility`: what is in it is laid out in a quiet moment. */
+export function useAsleep(root: RefObject<HTMLElement | null>, asleep: boolean): void {
+  const theme = useShownTheme()
+  const laidOutIn = useRef<string | null>(null)
+  useLayoutEffect(() => {
+    if (!asleep || !STAYS_LAID_OUT) return void (laidOutIn.current = null)
+    const parts = [...root.current!.children] as HTMLElement[]
+    if (laidOutIn.current && laidOutIn.current !== theme) startAfresh(parts)
+    laidOutIn.current = theme
+    return keepLaidOut(root.current!, () => parts.forEach(part => void part.offsetHeight))
+  }, [root, asleep, theme])
 }
 
 /** Something that opens in place. Shut it takes no room and is out of reach, with its styles and layout kept, so opening it is one step. */

@@ -2,7 +2,7 @@ import { Activity, startTransition, useEffect, useLayoutEffect, useRef, useState
 import { useShownTheme } from '../core/theme/colorMode'
 import { whenIdle } from '../core/whenIdle'
 import { useLessonDoorRun } from '../shell/lessonDoor'
-import { DrawnAhead, STAYS_LAID_OUT } from '../ui/ready'
+import { DrawnAhead, keepLaidOut, startAfresh, STAYS_LAID_OUT } from '../ui/ready'
 import './keptPages.css'
 
 /** Pages the bar and the menu lead to. Once opened they stay, so coming back does not build them again. */
@@ -39,34 +39,26 @@ function KeptPage({ on, children }: { on: boolean; children: ReactNode }) {
       laidOutIn.current = null
       return
     }
-    let idle = () => {}
     const pages = () => [...el.children] as HTMLElement[]
-    const lay = () => {
-      for (const page of pages()) page.style.removeProperty('display')
-      idle()
-      idle = whenIdle(() => {
-        pages().forEach(page => void page.offsetHeight)
-        // What stands ready inside it is apart from it, and is laid out by itself.
-        for (const ready of el.querySelectorAll<HTMLElement>('.sx-ready[data-away] > *')) void ready.offsetHeight
-        entrance.current = [...(entrance.current ?? []), ...comingIn(el)]
-      })
-    }
-    // In the other theme it starts afresh, or every colour on it would fade over once it is shown.
+    const show = () => { for (const page of pages()) page.style.removeProperty('display') }
     if (laidOutIn.current && laidOutIn.current !== theme) {
       entrance.current = null
-      for (const page of pages()) {
-        page.style.setProperty('display', 'none', 'important')
-        void page.offsetHeight
-      }
+      startAfresh(pages())
     }
     laidOutIn.current = theme
-    lay()
+    show()
     // A page nobody has opened yet is put in here later, when React has the time.
-    const added = new MutationObserver(lay)
+    const added = new MutationObserver(show)
     added.observe(el, { childList: true })
+    const stop = keepLaidOut(el, () => {
+      pages().forEach(page => void page.offsetHeight)
+      // What stands ready inside it is apart from it, and is laid out by itself.
+      for (const ready of el.querySelectorAll<HTMLElement>('.sx-ready[data-away] > *')) void ready.offsetHeight
+      entrance.current = [...(entrance.current ?? []), ...comingIn(el)]
+    })
     return () => {
       added.disconnect()
-      idle()
+      stop()
     }
   }, [on, theme])
   return (

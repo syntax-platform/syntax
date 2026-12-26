@@ -81,7 +81,11 @@ function SiteAppInner({ channelOverride, isOfflineOverride }: Omit<SiteAppProps,
   const isOffline = useAppEnvironment(channel, isOfflineOverride)
   const dev = Boolean(import.meta.env.DEV || channel === 'dev')
 
-  useEffect(() => (IN_TEST ? undefined : whenIdle(() => NEXT_PAGES.forEach(page => void page.preload()))), [])
+  useEffect(() => {
+    if (IN_TEST) return
+    const off = NEXT_PAGES.map(page => whenIdle(() => void page.preload()))
+    return () => off.forEach(stop => stop())
+  }, [])
   // Where pop-ups stand is made while nothing is asked of Syntax, so the first one opens like every other.
   useEffect(() => (IN_TEST ? undefined : whenIdle(() => void pileHost())), [])
   useEffect(() => (IN_TEST ? undefined : drawAhead(allKnown.map(({ id, cover }) => ({ id, ...cover })))), [allKnown])
