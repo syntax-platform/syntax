@@ -1,8 +1,8 @@
 // The graph of a problem: what is given, and what the plan has found so far. Its window is the same from the first line
 // to the last, so nothing moves when something is found.
 import type { PlotInput } from '../kinds/plot.js'
-import { asNumber, nought, pairOf, plus, same, times, type Known, type Line, type Place, type Solved } from './find.js'
-import { ratio } from '../parts/keypad/exact.js'
+import { asNumber, foundIn, meeting, nought, pairOf, plus, same, times, type Known, type Line, type Place, type Solved } from './find.js'
+import { ratio, type Ratio } from '../parts/keypad/exact.js'
 import type { ProblemInput } from './given.js'
 import { inksOf, leftToRight, placeInWords } from './write.js'
 
@@ -10,10 +10,17 @@ const near = (n: number) => Math.round(n * 1e6) / 1e6
 const at = ({ x, y }: Place): [number, number] => [near(asNumber(x)), near(asNumber(y))]
 
 /** From the first point to the last, with the axes where they are near, and air round it for the names. */
-function windowOf(places: Place[], lines: Line[]): Pick<PlotInput, 'x' | 'y'> {
+function windowOf(places: Place[], lines: Line[], circles: { centre: Place; square: Ratio }[]): Pick<PlotInput, 'x' | 'y'> {
   const spots = places.map(at)
   // A line shows where it crosses the axes, or it would have no shape.
   if (spots.length < 3) for (const line of lines) if ('m' in line) spots.push([0, near(asNumber(line.b))])
+  // Lines alone show where they cross each other, or where they stand.
+  if (!spots.length) for (const line of lines) if ('at' in line) spots.push([near(asNumber(line.at)), 0])
+  if (!places.length) lines.forEach((line, i) => lines.slice(i + 1).forEach(other => { const place = meeting(line, other); if (place) spots.push(at(place)) }))
+  for (const { centre, square } of circles) {
+    const [x, y] = at(centre), r = Math.sqrt(asNumber(square))
+    spots.push([x - r, y - r], [x + r, y + r])
+  }
   const range = (axis: 0 | 1) => {
     const all = spots.map(spot => spot[axis])
     const [low, high] = [Math.min(...all), Math.max(...all)]
@@ -45,7 +52,7 @@ export interface Shown {
 export function graphOf(input: ProblemInput, { solved, given, known }: { solved: readonly Solved[]; given: Known; known: Known }, { done, open = null, told = false, small = false }: Shown): Record<string, unknown> {
   const inks = inksOf(input, solved)
   const places = [...Object.values(given.points), ...solved.flatMap(({ found }) => (found.is === 'point' ? [found.place] : []))]
-  const window = windowOf(places, Object.values(known.lines))
+  const window = windowOf(places, Object.values(known.lines), solved.flatMap(({ found }) => (found.is === 'circle' ? [found] : [])))
   const found = solved.filter((_, i) => done.includes(i))
   const points = [...Object.entries(given.points), ...found.flatMap(({ found }) => (found.is === 'point' ? [[found.name, found.place] as const] : []))]
     // Two that are found in one place are one point with both names.
@@ -60,13 +67,14 @@ export function graphOf(input: ProblemInput, { solved, given, known }: { solved:
   const pair = now && !now.second ? pairOf(now.step) : undefined
   const shapes = [
     ...corners.map(names => ({ shape: names.length > 2 ? 'polygon' : 'segment', of: [...names], color: 'blue' })),
-    ...Object.values(given.lines).map(line => ({ shape: 'line', of: through(line), color: 'blue' })),
+    ...Object.entries(given.lines).map(([name, line]) => ({ shape: 'line', of: through(line), color: inks[name] ?? 'blue' })),
     // The two points that a slope or a length is about are joined as soon as it is their turn.
-    ...solved.filter(one => one === now || found.includes(one)).flatMap(one => ([0, 1] as const).flatMap(which => {
+    ...solved.filter(one => one === now || found.includes(one)).flatMap(one => [0, 1, 2, 3].flatMap(which => {
       const names = pairOf(one.step, which)
-      return names && (one === now || one.second || !corners.some(shape => sideIn(shape, names))) ? [{ shape: 'segment', of: [...names], color: one.second ? inks[one.found.name] : 'teal' }] : []
+      return names && (one === now || one.second || !corners.some(shape => sideIn(shape, names))) ? [{ shape: 'segment', of: [...names], color: one.second ? inks[foundIn(one)[which]!.name] : 'teal' }] : []
     })),
     ...found.flatMap(({ found, finds }) => (found.is === 'line' && finds === 'line' ? [{ shape: 'line', of: through(found.line), color: inks[found.name] }] : [])),
+    ...found.flatMap(({ found, step }) => (found.is === 'circle' ? [{ shape: 'circle', of: [step.circle!.centre, step.circle!.through], color: inks[found.name] }] : [])),
     ...found.flatMap(one => squareOf(one, known)),
     ...(told && !small && pair && now?.found.is !== 'upright' ? [{ shape: 'rise', of: leftToRight(pair, known), color: 'orange', measure: true }] : []),
   ]

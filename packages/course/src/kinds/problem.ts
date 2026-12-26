@@ -9,7 +9,7 @@ import { GraphShown } from '../figures/graph.js'
 import { boxesOf, everyPick, everySlip, hintFor, isTyped, judgeBoxes, judgePicks, pairIn } from '../solving/ask.js'
 import { graphOf } from '../solving/draw.js'
 import { lettersOf, readEntry, sameForEveryValue, type Node } from '../parts/keypad/judge.js'
-import { lineRow, same, solvePlan, Unsolved, type Known, type Solved } from '../solving/find.js'
+import { lineRow, rowOf, same, solvePlan, Unsolved, type Known, type Solved } from '../solving/find.js'
 import { problemShape, type ProblemInput } from '../solving/given.js'
 import { foundLatex } from '../solving/write.js'
 
@@ -50,7 +50,7 @@ const truePicks = ({ found }: Solved) => (found.is === 'picks' ? found.picks.fla
 
 function isRight(found: Solved['found'], pair: ReturnType<typeof pairIn>, typed: Node | null): boolean {
   if (found.is === 'point') return !!pair && same(pair[0], found.place.x) && same(pair[1], found.place.y)
-  const target = found.is === 'number' ? found.row : found.is === 'line' ? lineRow(found.line) : null
+  const target = found.is === 'circle' ? rowOf(found.square) : found.is === 'number' ? found.row : found.is === 'line' ? lineRow(found.line) : null
   return !!target && !!typed && sameForEveryValue(typed, readEntry(target).node!).outcome === 'same'
 }
 
@@ -63,8 +63,9 @@ const input = problemShape.superRefine((page, ctx) => {
     if (!(error instanceof Unsolved)) throw error
     return say('problem-plan', error.path, error.message, error.fix)
   }
-  if (Object.keys(page.points).length < 1) say('problem-plan', ['points'], 'A problem on a graph needs a point.')
-  for (const i of askedIn(page)) if (worked.solved[i]!.found.is !== 'picks' && !isTyped(worked.solved[i]!)) say('problem-asks', ['plan', i], 'This slope is undefined, because the line stands upright, so there is no number to type.', 'Choose other points, or use the stage "worked" or "try", where this line is not asked.')
+  if (!Object.keys(page.points).length && !Object.keys(page.lines ?? {}).length) say('problem-plan', ['points'], 'A problem on a graph needs a point or a line.')
+  for (const i of askedIn(page)) if (worked.solved[i]!.found.is !== 'picks' && !isTyped(worked.solved[i]!)) worked.solved[i]!.more ? say('problem-asks', ['plan', i], 'Three or four answers are too many to type on one line of the plan.', 'Ask for one or two on a line, or use the stage "worked" or "try", where this line is not asked.')
+    : say('problem-asks', ['plan', i], 'This slope is undefined, because the line stands upright, so there is no number to type.', 'Choose other points, or use the stage "worked" or "try", where this line is not asked.')
   page.draw?.forEach((names, i) => { for (const name of names) if (!(name in page.points)) say('problem-plan', ['draw', i], `There is no given point ${name}.`, 'Name only points from "points".') })
   page.plan.forEach((step, i) => worked.solved[i]!.found.is === 'picks' && step.wrong ? say('problem-wrong', ['plan', i, 'wrong'], 'A choice has no typed answer.', 'Put what is said in "reply", on the choice itself.') : step.wrong?.forEach(({ answer }, j) => {
     const { found } = worked.solved[i]!

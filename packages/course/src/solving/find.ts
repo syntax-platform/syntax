@@ -12,15 +12,17 @@ export interface Place { x: Ratio; y: Ratio }
 export type Line = { m: Ratio; b: Ratio } | { at: Ratio }
 /** A slope that is not there belongs to an upright line. */
 export type Found =
-  | { is: 'point'; name: string; place: Place }
+  | { is: 'point'; name: string; place: Place; /** Its formulas with their numbers put in, where it has them. */ sums?: [Row, Row] }
   | { is: 'number'; name: string; value: Value; row: Row; /** The formula with its numbers put in, where there was one. */ sum?: Row }
   | { is: 'upright'; name: string }
   | { is: 'line'; name: string; line: Line }
+  /** (x - a)^2 + (y - b)^2 = square. */
+  | { is: 'circle'; name: string; centre: Place; square: Ratio }
   /** What can be picked, and whether it is so. */
   | { is: 'picks'; name: string; picks: { say: string; true: boolean; why: string; reply?: string }[] }
 
-/** `second` is there where one line of the plan finds two of a sort. */
-export interface Solved { finds: Finds; step: Step; found: Found; second?: Found }
+/** `second` is there where one line of the plan finds two of a sort, and `more` where it finds three or four. */
+export interface Solved { finds: Finds; step: Step; found: Found; second?: Found; more?: Found[] }
 export interface Known { points: Record<string, Place>; numbers: Record<string, Found & { is: 'number' | 'upright' }>; lines: Record<string, Line>; /** The given lines as they were written. */ said: Record<string, string> }
 
 /** Something the author has to change. */
@@ -44,7 +46,7 @@ export const asNumber = (a: Ratio): number => Number(a.n) / Number(a.d)
 export const HALF = ratio(1n, 2n)
 export const ratioIn = (value: Value): Ratio | null => (value.is === 'exact' ? asRatio(value.v) : null)
 /** All that a line of the plan found. */
-export const foundIn = ({ found, second }: Solved): Found[] => (second ? [found, second] : [found])
+export const foundIn = ({ found, second, more = [] }: Solved): Found[] => (second ? [found, second, ...more] : [found])
 export const slopeOf = (found: Found): Ratio | null => (found.is === 'number' ? ratioIn(found.value) : null)
 
 /** The slope of what has this name, a slope or a line: null in it where that stands upright. */
@@ -139,6 +141,7 @@ export function readLine(text: string): Line {
   return { m: over(minus(sides.x), sides.y), b: over(minus(sides.c), sides.y) }
 }
 
+export const isSameLine = (a: Line, b: Line): boolean => ('at' in a ? 'at' in b && same(a.at, b.at) : 'm' in b && same(a.m, b.m) && same(a.b, b.b))
 export const heightAt = (line: Line, x: Ratio): Ratio | null => ('at' in line ? null : plus(times(line.m, x), line.b))
 export const isOn = (line: Line, { x, y }: Place): boolean => ('at' in line ? same(line.at, x) : same(heightAt(line, x)!, y))
 
@@ -150,8 +153,8 @@ export function meeting(a: Line, b: Line): Place | null {
   return { x, y: heightAt(a, x)! }
 }
 
-const FIRST: Partial<Record<Finds, string>> = { slope: 'm', perpendicular: 'mp', length: 'd', line: 'l', isolate: 'l', value: 'n', choose: 'z' }
-const isPoint = (finds: Finds) => finds === 'midpoint' || finds === 'meet'
+const FIRST: Partial<Record<Finds, string>> = { slope: 'm', perpendicular: 'mp', length: 'd', line: 'l', isolate: 'l', value: 'n', circle: 'c', choose: 'z' }
+const isPoint = (finds: Finds) => finds === 'midpoint' || finds === 'meet' || finds === 'point'
 
 export function givenOf(input: Pick<ProblemInput, 'points' | 'lines'>): Known {
   const known: Known = { points: {}, numbers: {}, lines: {}, said: { ...input.lines } }
@@ -168,14 +171,14 @@ export function givenOf(input: Pick<ProblemInput, 'points' | 'lines'>): Known {
 
 const listed = (names: string[]) => names.join(', ') || 'none'
 
-/** The two points that a slope or a length is about: the first pair, or the second. */
-export const pairOf = (step: Step, at: 0 | 1 = 0): string | undefined => {
+/** The two points that a slope or a length is about: the first pair, or a later one. */
+export const pairOf = (step: Step, at = 0): string | undefined => {
   const pairs = step.slope ?? step.length
   return typeof pairs === 'string' ? (at ? undefined : pairs) : pairs?.[at]
 }
 
 /** What one line of the plan finds. */
-function findOne(step: Step, finds: Finds, name: string, known: Known, at: 0 | 1): Found {
+function findOne(step: Step, finds: Finds, name: string, known: Known, at: number): Found {
   const place = (letter: string, field: string) => {
     const found = known.points[letter]
     if (!found) throw new Unsolved(`There is no point ${letter} yet.`, `Use a point that is given or was found by an earlier line: ${listed(Object.keys(known.points))}.`, [field])
@@ -222,7 +225,7 @@ function findOne(step: Step, finds: Finds, name: string, known: Known, at: 0 | 1
     case 'meet': {
       const [a, b] = step.meet!.map(which => line(which)) as [Line, Line]
       const found = meeting(a, b)
-      if (!found) throw new Unsolved('These two lines never meet: they have the same slope.', 'Name two lines that cross.', ['meet'])
+      if (!found) throw new Unsolved(isSameLine(a, b) ? 'These two are the same line, so they meet everywhere.' : 'These two lines never meet: they have the same slope.', 'Name two lines that cross, or ask how many solutions there are with "choose" and the facts "l meets n", "l parallel n" and "l same n".', ['meet'])
       return { is: 'point', name, place: found }
     }
     case 'length': {
@@ -237,35 +240,50 @@ function findOne(step: Step, finds: Finds, name: string, known: Known, at: 0 | 1
     case 'choose': {
       const picks = step.choose!.map(({ say, if: fact, reply }, i) => {
         try {
-          return { say, reply, ...factOf(fact, known.points) }
+          return { say, reply, ...factOf(fact, known.points, known.lines) }
         } catch (error) {
           throw error instanceof Unsolved ? new Unsolved(error.message, error.fix, ['choose', i, 'if']) : error
         }
       })
-      if (!picks.some(pick => pick.true)) throw new Unsolved(`None of these is true. ${picks.map(pick => pick.why).join(' ')}`, 'Offer at least one that is true, or change the points.', ['choose'])
+      if (!picks.some(pick => pick.true)) throw new Unsolved(`None of these is true. ${picks.map(pick => pick.why).join(' ')}`, 'Offer at least one that is true, or change what is given.', ['choose'])
       if (picks.every(pick => pick.true)) throw new Unsolved('All of these are true, so there is nothing to decide.', 'Offer one that is not true.', ['choose'])
       return { is: 'picks', name, picks }
     }
     case 'value': {
-      let row: Row
-      try {
-        row = readTyped(typed(parseFormula(step.value!), part => {
-          const [letter, axis] = part.split('.') as [string, string | undefined]
-          if (axis) return known.points[letter] ? written(known.points[letter][axis as 'x' | 'y']) : null
-          const found = known.numbers[part]
-          const r = found && slopeOf(found)
-          return r ? written(r) : null
-        }))
-      } catch (error) {
-        throw error instanceof Unsolved ? new Unsolved(error.message, error.fix, ['value']) : new Unsolved(`"${step.value}" does not read as a formula. ${(error as Error).message}`, 'Write it like "(A.x + B.x) / 2".', ['value'])
-      }
-      const { node } = readEntry(row)
-      const value: Value = node ? valueAt(node, {}) : { is: 'none' }
-      if (value.is === 'none') throw new Unsolved('This formula has no value: it divides by zero, or takes the root of a negative number.', 'Change the formula or the points.', ['value'])
-      const whole = ratioIn(value)
+      const { row, value } = worthOf(step.value!, known, ['value']), whole = ratioIn(value)
       return { ...number(value, whole ? rowOf(whole) : row), sum: row } as Found
     }
+    case 'point': {
+      const [x, y] = step.point!.map((formula, i) => {
+        const { row, value } = worthOf(formula, known, ['point', i]), exact = ratioIn(value)
+        if (!exact) throw new Unsolved('This does not come out as a whole number or a fraction, so it cannot be a place.', 'Use + - * / with the numbers of the points.', ['point', i])
+        return { row, exact }
+      }) as [{ row: Row; exact: Ratio }, { row: Row; exact: Ratio }]
+      return { is: 'point', name, place: { x: x.exact, y: y.exact }, sums: [x.row, y.row] }
+    }
+    case 'circle': {
+      const [centre, on] = ends(`${step.circle!.centre}${step.circle!.through}`, 'circle'), [across, up] = [less(on.x, centre.x), less(on.y, centre.y)]
+      return { is: 'circle', name, centre, square: plus(times(across, across), times(up, up)) }
+    }
   }
+}
+
+/** A formula of the author with its numbers put in, and what it comes to. */
+function worthOf(formula: string, known: Known, path: (string | number)[]): { row: Row; value: Value } {
+  let row: Row
+  try {
+    row = readTyped(typed(parseFormula(formula), part => {
+      const [letter, axis] = part.split('.') as [string, string | undefined]
+      if (axis) return known.points[letter] ? written(known.points[letter][axis as 'x' | 'y']) : null
+      const found = known.numbers[part], r = found && slopeOf(found)
+      return r ? written(r) : null
+    }))
+  } catch (error) {
+    throw error instanceof Unsolved ? new Unsolved(error.message, error.fix, path) : new Unsolved(`"${formula}" does not read as a formula. ${(error as Error).message}`, 'Write it like "(A.x + B.x) / 2".', path)
+  }
+  const { node } = readEntry(row), value: Value = node ? valueAt(node, {}) : { is: 'none' }
+  if (value.is === 'none') throw new Unsolved('This formula has no value: it divides by zero, or takes the root of a negative number.', 'Change the formula or the points.', path)
+  return { row, value }
 }
 
 /** Every line of the plan with what it finds, and all that is known at the end. */
@@ -278,21 +296,23 @@ export function solvePlan(input: ProblemInput): { solved: Solved[]; given: Known
       if (said.length !== 1) throw new Unsolved(said.length ? `This line finds ${said.length} things: ${said.join(', ')}.` : 'This line does not say what it finds.', `Give it exactly one of: ${FINDS.join(', ')}.`)
       const finds = findsOf(step)
       const point = isPoint(finds), several = Array.isArray(step.slope ?? step.length)
-      if (Array.isArray(step.as) !== several && step.as !== undefined) throw new Unsolved(several ? 'This line finds two things.' : 'This line finds one thing.', several ? 'Give two names in "as", such as ["m1", "m2"].' : 'Give one name in "as".', ['as'])
-      const names = Array.isArray(step.as) ? step.as : several ? [`${FIRST[finds]}1`, `${FIRST[finds]}2`] : [step.as ?? (finds === 'isolate' ? step.isolate : FIRST[finds])]
+      if (Array.isArray(step.as) !== several && step.as !== undefined) throw new Unsolved(several ? 'This line finds two things or more.' : 'This line finds one thing.', several ? 'Give a name for each in "as", such as ["m1", "m2"].' : 'Give one name in "as".', ['as'])
+      const pairs = step.slope ?? step.length, count = Array.isArray(pairs) ? pairs : []
+      if (Array.isArray(step.as) && step.as.length !== count.length) throw new Unsolved(`This line finds ${count.length} things and has ${step.as.length} names.`, 'Give one name for each in "as", or leave it out.', ['as'])
+      const names = Array.isArray(step.as) ? step.as : several ? count.map((_, i) => `${FIRST[finds]}${i + 1}`) : [step.as ?? (finds === 'isolate' ? step.isolate : FIRST[finds])]
       if (step.to !== undefined && finds !== 'length' && finds !== 'value') throw new Unsolved('Only a length or a value is rounded.', 'Take "to" away. A slope, a point or an equation stays exact.', ['to'])
-      const [found, second] = names.map((name, at) => {
+      const [found, second, ...more] = names.map((name, at) => {
         if (!name) throw new Unsolved('The point it finds has no letter.', 'Add "as", a capital letter such as "M".', ['as'])
         if (!(point ? POINT : NAME).test(name)) throw new Unsolved(`"${name}" cannot be the name of ${point ? 'a point' : 'a number or a line'}.`, point ? 'Use one capital letter, such as "M".' : 'Use a small letter, such as "m" or "m2".', ['as'])
         const taken = name in known.points || name in known.numbers || (name in known.lines && !(finds === 'isolate' && step.isolate === name)) || name === 'x' || name === 'y'
         if (taken && finds !== 'choose') throw new Unsolved(`"${name}" is already the name of something else.`, 'Give this one another name in "as".', ['as'])
-        const made = findOne(step, finds, name, known, at as 0 | 1)
+        const made = findOne(step, finds, name, known, at)
         if (made.is === 'point') known.points[name] = made.place
         else if (made.is === 'line') known.lines[name] = made.line
-        else if (made.is !== 'picks') known.numbers[name] = made
+        else if (made.is === 'number' || made.is === 'upright') known.numbers[name] = made
         return made
       })
-      return { finds, step, found: found!, ...(second ? { second } : {}) }
+      return { finds, step, found: found!, ...(second ? { second } : {}), ...(more.length ? { more } : {}) }
     } catch (error) {
       throw error instanceof Unsolved ? new Unsolved(error.message, error.fix, ['plan', i, ...error.path]) : error
     }

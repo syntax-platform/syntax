@@ -24,3 +24,8 @@ it('is not there without problems, and does not break on one that is not finishe
   expect(sheetOf([{ id: 'a', name: 'A', pages: [{ kind: 'text', input: {} }] }, { id: 'b', name: 'B' }], 'a')).toBeNull()
   expect(sheetOf([{ id: 'a', name: 'A', pages: [{ kind: 'problem', input: {} }] }], 'a')).toBeNull()
 })
+
+it('has the circle, and where lines meet, also from a choice', () => {
+  const asked = problem({ do: 'Write the circle', circle: { centre: 'O', through: 'P' } }, { do: 'How often?', choose: [{ say: 'Once', if: 'l meets n' }] })
+  expect(sheetOf([{ id: 'a', name: 'Circles', pages: [asked] }], 'a')!.here).toEqual(['meet', 'circle'])
+})

@@ -4,7 +4,7 @@ import type { PageDoc } from './doc.js'
 import type { Step } from './solving/given.js'
 
 /** In the order a course book has them. */
-export const FORMULAS = ['midpoint', 'slope', 'line', 'parallel', 'perpendicular', 'meet', 'length'] as const
+export const FORMULAS = ['midpoint', 'slope', 'line', 'parallel', 'perpendicular', 'meet', 'length', 'circle'] as const
 export type FormulaName = (typeof FORMULAS)[number]
 /** The lines of a plan, and the lesson that shows it. */
 export interface SheetPlan { lesson: string; lines: string[]; here: boolean }
@@ -18,7 +18,7 @@ const plansIn = (lesson: SheetLesson): Plan[] => (lesson.pages ?? []).flatMap(({
   return Array.isArray(plan) ? [plan as Plan] : []
 })
 const facts = (step: Partial<Step>) => (step.choose ?? []).map(choice => choice.if).join(' ')
-const uses = (plan: Plan, name: FormulaName) => plan.some(step => step[name as keyof Step] !== undefined || (name === 'parallel' && /\bparallel\b/i.test(facts(step))) || (name === 'perpendicular' && /\bperpendicular\b/i.test(facts(step))))
+const uses = (plan: Plan, name: FormulaName) => plan.some(step => step[name as keyof Step] !== undefined || (name === 'parallel' && /\bparallel\b/i.test(facts(step))) || (name === 'meet' && /\bmeets\b/.test(facts(step))) || (name === 'perpendicular' && /\bperpendicular\b/i.test(facts(step))))
 
 /** The sheet of a course as it is seen from one of its lessons, or null where it has no problems. */
 export function sheetOf(lessons: readonly SheetLesson[], open: string): FormulaSheet | null {
