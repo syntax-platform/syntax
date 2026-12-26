@@ -2,6 +2,7 @@
 import { z } from 'zod'
 import { advice } from '../problems.js'
 import type { KindDeclaration } from '../kinds.js'
+import { named } from './put-in-order.js'
 
 export const matchPairsFixes = {
   'match-pairs-duplicate-id': 'Give each pair a unique id.',
@@ -22,7 +23,11 @@ export const matchPairsInput = z
   .object({
     prompt: z.string().min(1, 'The question cannot be empty.').max(400),
     pairs: z
-      .array(z.object({ id: PairId, left: Label, right: Label }).strict())
+      .array(z.object({
+        id: PairId, left: Label, right: Label,
+        hint: z.string().trim().min(1, 'A hint needs words.').max(200, 'A hint is at most 200 characters.').optional()
+          .describe('Said when this left side is joined to a wrong right side: what to see in the left side, never its partner. "This climbs less than it goes along."'),
+      }).strict())
       .min(3, 'Give at least 3 pairs.')
       .max(5, 'Give at most 5 pairs.'),
     why: z.string().max(400).optional(),
@@ -55,9 +60,21 @@ export function judge(input: MatchPairsInput, answer: Readonly<Record<string, st
   return { right, rightAnswer: listed(input.pairs.map(pair => `${pair.left} matches ${pair.right}`)) }
 }
 
-const howMany = (right: number, of: number) => right
-  ? `${right} of ${of} pairs ${right === 1 ? 'is' : 'are'} right. The others come apart so you can try again.`
-  : 'No pair is right yet. They all come apart so you can try again.'
+/** The one wrong pair that the reply is about, by its left side: the first that the author has a hint for. */
+export function pairToldOf(q: MatchPairsInput, a: Readonly<Record<string, string>>): string | undefined {
+  const wrong = q.pairs.filter(pair => a[pair.id] !== undefined && a[pair.id] !== pair.id)
+  return (wrong.find(pair => pair.hint) ?? wrong[0])?.id
+}
+
+type Pair = MatchPairsInput['pairs'][number]
+const notTogether = (left: Pair, right: Pair) => left.hint ?? `${named(left.left)} does not go with ${named(right.right)}.`
+
+/** The page for a Syntax that has no hints on its pairs. */
+export function withoutPairHints<P extends { kind?: unknown; input?: unknown }>(page: P): P {
+  const pairs = page?.kind === 'match-pairs' ? (page.input as { pairs?: unknown } | null)?.pairs : undefined
+  if (!Array.isArray(pairs) || !pairs.some(pair => pair?.hint !== undefined)) return page
+  return { ...page, input: { ...page.input as object, pairs: pairs.map(({ hint: _, ...pair }) => pair) } }
+}
 
 export const matchPairsKind: KindDeclaration<MatchPairsInput, Record<string, string>> = {
   kind: 'match-pairs',
@@ -78,26 +95,28 @@ export const matchPairsKind: KindDeclaration<MatchPairsInput, Record<string, str
     },
     canCheck: (q, a) => q.pairs.every(pair => Object.hasOwn(a, pair.id)),
     judge(q, a) {
-      const right = q.pairs.filter(pair => a[pair.id] === pair.id).length
-      return judge(q, a).right ? { outcome: 'right' } :
-        { outcome: 'wrong', note: howMany(right, q.pairs.length) }
+      if (judge(q, a).right) return { outcome: 'right' }
+      const left = q.pairs.find(pair => pair.id === pairToldOf(q, a))
+      const right = left && q.pairs.find(pair => pair.id === a[left.id])
+      return { outcome: 'wrong', ...(left && right ? { note: notTogether(left, right) } : {}) }
     },
     retry: (_, a) => Object.fromEntries(Object.entries(a).filter(([l, r]) => l === r)),
     rightWords: q => judge(q, {}).rightAnswer,
     why: q => q.why ?? '',
-    everyNote: q => [howMany(0, q.pairs.length), howMany(q.pairs.length, q.pairs.length)],
+    everyNote: q => q.pairs.flatMap(left => q.pairs.filter(right => right !== left).map(right => notTogether(left, right))),
   },
   example: {
     prompt: 'Match each rise and run with its slope.',
     pairs: [
-      { id: 'half', left: 'Rise 2, run 4', right: '1/2' },
-      { id: 'one', left: 'Rise 3, run 3', right: '1' },
-      { id: 'two', left: 'Rise 6, run 3', right: '2' },
+      { id: 'half', left: 'Rise 2, run 4', right: '1/2', hint: 'This climbs less than it goes along, so its slope is under 1.' },
+      { id: 'one', left: 'Rise 3, run 3', right: '1', hint: 'This climbs just as much as it goes along.' },
+      { id: 'two', left: 'Rise 6, run 3', right: '2', hint: 'This climbs more than it goes along, so its slope is over 1.' },
     ],
     why: 'Slope is rise over run, in lowest terms.',
   },
   advice: [
     'Write 3 to 5 pairs. No two left sides, and no two right sides, say the same thing.',
+    'Give each pair a "hint", said when its left side got a wrong partner. Say what to see in the left side, so that it fits whichever partner they chose, and never name the right one: "This climbs less than it goes along."',
     'Say why in "why"; the learner sees it after answering.',
   ],
 }

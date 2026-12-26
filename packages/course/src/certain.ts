@@ -19,6 +19,7 @@ function toldIn(page: PageDoc): [field: string, said: string][] {
     ...['body', 'why', 'whyRight', 'hint'].map(field => [field, text(input[field])]),
     ...list(input.parts).map((part, n) => [`parts[${n}].say`, text(part.say)]),
     ...list(input.choices).map((choice, n) => [`choices[${n}].hint`, text(choice.hint)]),
+    ...list(input.pairs).map((pair, n) => [`pairs[${n}].hint`, text(pair.hint)]),
     ...list(input.mistakes).map((mistake, n) => [`mistakes[${n}].say`, text(mistake.say)]),
   ] as [string, string][]).filter(([, said]) => said)
 }
@@ -116,7 +117,7 @@ export function onlyPoints(said: string): boolean {
   return sentences.length > 0 && !(sentences.every(asksOnly) && !onlyAsks(said)) && sentences.every(one => asksOnly(one) || (POINTS.test(one) && !SAYS_MORE.test(one)))
 }
 /** The replies to a wrong answer, by field. */
-export const repliesIn = (page: PageDoc) => toldIn(page).filter(([field]) => /^(?:choices|mistakes)\[/.test(field))
+export const repliesIn = (page: PageDoc) => toldIn(page).filter(([field]) => /^(?:choices|pairs|mistakes)\[/.test(field))
 
 /** The sentences of a page's reason that a lesson may say once, by their words. A sum may be needed again, and four words
  *  are hardly a sentence. */

@@ -5,7 +5,7 @@
 //   keyboard           the arrow keys go between tiles, Enter presses, Delete parts, Escape lets go of a choice.
 import { useEscape } from '../../../core/escape'
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
-import { shuffled, type MatchPairsInput, type PageDoc } from '@syntax-platform/course'
+import { pairToldOf, shuffled, type MatchPairsInput, type PageDoc } from '@syntax-platform/course'
 import type { PageContext } from '../../../course/pageTypes'
 import type { TileLook } from '../core/AnswerTile'
 import { canScroll, useDrag } from '../core/drag'
@@ -63,6 +63,8 @@ export function MatchPairsPage({ page, context }: { page: PageDoc; context: Page
   // A pair that was right when it was checked stays joined, so only what is left to find can move.
   const lastTry = tried?.at(-1) as Links | undefined
   const locked = (left: string | undefined) => !!left && links[left] === left && (evaluation === 'incorrect-retry' || lastTry?.[left] === left)
+  /** The reply is about this pair, so it is the one that stands out. */
+  const told = evaluation === 'incorrect-retry' ? pairToldOf(input, links) : undefined
   const kept: Links = evaluation === 'incorrect-retry' ? Object.fromEntries(Object.entries(links).filter(([left, right]) => left === right)) : links
 
   const words = useMemo(() => new Map(input.pairs.map(pair => [pair.id, pair])), [input])
@@ -252,7 +254,7 @@ export function MatchPairsPage({ page, context }: { page: PageDoc; context: Page
     const done = closed || locked(leftOf(end))
     const index = lefts.indexOf(end.id) + (end.side === 'left' ? 0 : lefts.length)
     const cut = long.isCut(index)
-    const verdict = look === 'right' ? ', right' : look === 'shown' ? ', the answer' : look === 'again' ? ', not this one' : ''
+    const verdict = look === 'right' ? ', right' : look === 'shown' ? ', the answer' : look !== 'again' ? '' : leftOf(end) === told ? ', not right, and the reply is about it' : ', not right either'
     return (
       <div
         key={end.id}
@@ -264,6 +266,7 @@ export function MatchPairsPage({ page, context }: { page: PageDoc; context: Page
         data-armed={same(armed, end) || undefined}
         data-held={same(held, end) || undefined}
         data-joined={!!partner || undefined}
+        data-aside={(look === 'again' && leftOf(end) !== told) || undefined}
         data-apart={(partner && same(held, partner)) || undefined}
         data-met={(met !== null && leftOf(end) === met) || undefined}
         data-over={same(over, end) || undefined}
