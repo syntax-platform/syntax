@@ -51,6 +51,8 @@
   .sx-move .sx-plot-figure.sx-lesson-view.sx-lesson-view { height: clamp(180px, calc(100dvh - var(--taken, 374px) - 162px), 560px); }
 }
 @media (max-width: 639px) {
-  .sx-move .sx-plot-figure.sx-plot-figure { height: var(--lesson-plane); }
+  .sx-move .sx-plot-figure.sx-plot-figure { height: min(var(--high, var(--lesson-plane)), 340px); }
+  .sx-move .sx-plot { padding: 4px 8px 6px; }
+  .sx-move-list { padding: 6px 12px; gap: 6px; }
 }
 @media (prefers-reduced-motion: reduce) { .sx-move * { transition: none !important; animation: none !important; } }

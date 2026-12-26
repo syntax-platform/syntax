@@ -33,7 +33,7 @@
 .sx-output { position: relative; }
 .sx-output-again { position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 44px; height: 28px; margin: 0; padding: 0; border: 0; background: none; color: #353b47; cursor: pointer; }
 .sx-output-again svg { width: 16px; height: 16px; stroke-width: 2.6; }
-.sx-output-screen { box-sizing: border-box; height: calc(var(--rows, 5) * 22px + 12px - var(--lesson-less-screen, 0px)); margin: 0; padding: 6px 4px; border-radius: 6px; background: var(--glass); list-style: none; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; line-height: 22px; }
+.sx-output-screen { box-sizing: border-box; height: calc(var(--rows, var(--lesson-lines, 5)) * 22px + 12px - var(--lesson-less, 0px) * 2.2); margin: 0; padding: 6px 4px; border-radius: 6px; background: var(--glass); list-style: none; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; line-height: 22px; }
 .sx-output-screen > li { min-height: 22px; padding: 0 8px; border-radius: 4px; white-space: pre-wrap; }
 .sx-output-screen > li > button { display: block; width: 100%; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; white-space: pre-wrap; cursor: pointer; }
 .sx-output-screen > li > button:focus-visible { outline: 2px solid var(--lit); border-radius: 3px; }
@@ -97,6 +97,9 @@
 .sx-said[data-story] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .sx-said[data-story] .sx-page-text { gap: 14px; font-size: var(--story); line-height: 1.5; }
 .sx-said[data-story] .sx-said-part, .sx-said[data-story] .sx-said-part[aria-pressed='true'] { padding: 0; border-radius: 4px; background: none; }
-@media (max-width: 639px) { .sx-run-asked .sx-console { --row: calc(28px - var(--lesson-less-row, 0px)); } }
+@media (max-width: 639px) { .sx-run-asked .sx-console { --row: calc(28px - var(--lesson-less, 0px) * 0.5); } }
+/* Where not even the keys fit, the screen waits to be printed on before it opens. */
+.sx-lesson-column[data-full] .sx-run-asked .sx-output-screen:empty { display: none; }
+.sx-lesson-column[data-full] .sx-run-asked .sx-output:has(> .sx-output-screen:empty) { padding-bottom: 0; }
 @media (min-width: 640px) { .sx-console { --u: 18px; --row: 34px; --gutter: 44px; } .sx-program-number { width: 32px; font-size: 13px; } .sx-hole { height: 31px; min-width: 29px; } .sx-console-key { min-width: 40px; height: 40px; padding: 0 12px; } .sx-console-tool { width: 40px; padding: 0; } .sx-console-keys { min-height: 64px; } .sx-output-screen { height: calc(var(--rows, 5) * 28px + 12px); line-height: 28px; } }
 @media (prefers-reduced-motion: reduce) { .sx-console-run[data-moving]::before { animation: none; } }

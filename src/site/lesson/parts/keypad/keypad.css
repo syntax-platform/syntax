@@ -5,7 +5,7 @@
 .sx-page-part .sx-problem:has(.sx-pad, .sx-tiles-maths) { gap: 20px; }
 
 /* The card the answer is written in, with any maths either side of it. */
-.sx-answer-line { box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; min-width: 0; min-height: 76px; padding: 10px 14px; border: 2px solid var(--edge); border-radius: 12px; font-size: 20px; line-height: 28px; }
+.sx-answer-line { box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; min-width: 0; min-height: calc(76px - var(--lesson-less, 0px) * 1.4); padding: calc(10px - var(--lesson-less, 0px) * 0.4) 14px; border: 2px solid var(--edge); border-radius: 12px; font-size: 20px; line-height: 28px; }
 .sx-answer-side { flex: none; max-width: 100%; white-space: nowrap; }
 
 /* The slot grows with what is written in it. */
@@ -39,11 +39,11 @@
 .sx-keypad[data-mark="right"] .sx-keypad-slot, .sx-keypad[data-mark="wrong"] .sx-keypad-slot, .sx-keypad[data-mark="answer"] .sx-keypad-slot { cursor: default; }
 
 /* The keypad: one panel, as wide as the card over it. The keys that move and delete stand on top, over a line. */
-.sx-pad { --pad: #141c4d; --pad-key: #333f80; --pad-sign: #3d51b8; display: grid; gap: 8px; box-sizing: border-box; width: 100%; padding: 8px 12px 12px; border-radius: 12px; background: var(--pad); }
+.sx-pad { --pad: #141c4d; --pad-key: #333f80; --pad-sign: #3d51b8; display: grid; gap: calc(8px - var(--lesson-less, 0px) * 0.2); box-sizing: border-box; width: 100%; padding: 8px 12px calc(12px - var(--lesson-less, 0px) * 0.4); border-radius: 12px; background: var(--pad); }
 :root:not([data-theme='dark']) .sx-pad { --pad: #dfe6ff; --pad-key: #ffffff; --pad-sign: #b9c8ff; }
 .sx-pad-row { display: flex; gap: 8px; }
 .sx-pad-row[data-head] { padding-bottom: 8px; border-bottom: 1px solid color-mix(in srgb, var(--pad-sign) 60%, transparent); }
-.sx-pad-key { position: relative; flex: 1 1 0; display: flex; align-items: center; justify-content: center; min-width: 0; height: 42px; margin: 0; padding: 0; border: 0; border-radius: 7px; background: var(--pad-key); box-shadow: 0 2px 0 color-mix(in srgb, var(--pad-key) 62%, #0b1236); color: #fff; font-size: 20px; font-weight: 500; font-variant-numeric: tabular-nums; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.sx-pad-key { position: relative; flex: 1 1 0; display: flex; align-items: center; justify-content: center; min-width: 0; height: calc(42px - var(--lesson-less, 0px) * 0.4); margin: 0; padding: 0; border: 0; border-radius: 7px; background: var(--pad-key); box-shadow: 0 2px 0 color-mix(in srgb, var(--pad-key) 62%, #0b1236); color: #fff; font-size: 20px; font-weight: 500; font-variant-numeric: tabular-nums; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 :root:not([data-theme='dark']) .sx-pad-key { box-shadow: 0 2px 0 #a9b8ee; color: #17225a; }
 .sx-pad-key::after { content: ''; position: absolute; inset: -4px; }
 .sx-pad-key .katex { font-size: 1.1em; }

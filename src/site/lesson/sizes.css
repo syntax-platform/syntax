@@ -70,6 +70,8 @@
   --lesson-leaf: min(100%, 32 * var(--lesson-read));
   --lesson-gutter: 72px;
 }
+/* A program's output opens to five lines, and to three in a short window. The rest scrolls. */
+@media (max-height: 799px) { :root { --lesson-lines: 3; } }
 /* On a computer what is handled is as large as the window lets it be. --lesson-hold is the height between a question of
    two lines and the place of the reply, and a picture has what is under it leaves (--below, its height with the space over
    it). */
@@ -114,9 +116,8 @@
     --lesson-switch: calc(48px + var(--fit) * 2px);
     --lesson-apart: calc(6px + var(--fit) * 1px);
     --story: calc(18px - var(--tight) * 0.15px);
-    /* A line of a program's output, and a little of each line of a program that is only read. */
-    --lesson-less-screen: calc(var(--tight) * 2.2px);
-    --lesson-less-row: calc(var(--tight) * 0.5px);
+    /* What a full page takes from things with a height of their own: the lines of a program, its output, the keys. */
+    --lesson-less: calc(var(--tight) * 1px);
     --lesson-one: calc(52px + var(--fit) * 1px - var(--tight) * 0.8px);
     --lesson-one-air: calc(14px + var(--fit) * 1.25px - var(--tight) * 0.4px);
     /* Not by --fit: a long text is cut to the room, so its words keep one size on every page. */
