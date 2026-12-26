@@ -86,7 +86,11 @@ button.sx-bit:active:not(:disabled) > i { transform: translateY(4px); }
 .sx-gates[data-phase='run'] .sx-bit[data-bit='1'][data-reached] > i[data-turned] { animation-name: sx-bit-turn, sx-bit-reach-one; }
 @keyframes sx-bit-reach-one { from { background: var(--one); color: var(--one-ink); box-shadow: 0 var(--deep) 0 color-mix(in srgb, var(--one), #000 38%); } 35% { transform: translateY(5px); } 70% { transform: translateY(-3px); } }
 
+@media (max-width: 639px) { .sx-gates:not([data-tall]):is([data-columns='2'], [data-columns='3']) { --draw-number: 18px; } }
 @media (min-width: 640px) { .sx-gates { --draw-number: 19px; } .sx-gates-card { padding: 28px 28px 24px; } }
 @media (min-width: 1200px) and (min-height: 760px) { .sx-gates { --draw-number: 25px; } .sx-gates-card { padding: 42px 40px 38px; } }
+/* A short circuit is drawn larger where its question stands beside it. */
+@media (min-width: 1200px) and (min-height: 800px) { .sx-lesson-column[data-side][data-beside] .sx-gates:not([data-tall])[data-columns='4'] { --draw-number: 29px; } .sx-lesson-column[data-side][data-beside] .sx-gates:not([data-tall]):is([data-columns='2'], [data-columns='3']) { --draw-number: 36px; } }
+@media (min-width: 1600px) and (min-height: 900px) { .sx-lesson-column[data-side][data-beside] .sx-gates:not([data-tall]):is([data-columns='2'], [data-columns='3']) { --draw-number: 46px; } }
 @media (min-width: 1200px) and (min-height: 760px) and (max-height: 860px) { .sx-gates[data-tall] { --draw-number: 21px; } .sx-gates[data-tall] .sx-gates-card { padding-block: 30px 26px; } }
 @media (prefers-reduced-motion: reduce) { .sx-gates * { transition: none !important; animation: none !important; } }

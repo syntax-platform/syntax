@@ -22,8 +22,8 @@
   --lesson-aside: 48px;
 }
 :root { --fit: 8; --tight: 0; }
-@media (min-width: 1200px) and (min-height: 800px) { :root, .sx-lesson { --say: 31px; --words: 22px; --read: 21px; --lesson-both: 1240px; --beside: 470px; --lesson-aside: 56px; } }
-@media (min-width: 1600px) and (min-height: 900px) { :root, .sx-lesson { --taken: 390px; --say: 34px; --words: 25px; --lesson-both: 1600px; --beside: 560px; --lesson-aside: 88px; --read: 23px; --lesson-w: 840px; --lesson-wide: 1080px; } }
+@media (min-width: 1200px) and (min-height: 800px) { :root, .sx-lesson { --say: 31px; --words: 22px; --read: 21px; --lesson-both: 1328px; --beside: 470px; --lesson-aside: 56px; } }
+@media (min-width: 1600px) and (min-height: 900px) { :root, .sx-lesson { --say: 34px; --words: 25px; --lesson-both: 1600px; --beside: 560px; --lesson-aside: 88px; --read: 23px; --lesson-w: 840px; --lesson-wide: 1080px; } }
 @media (max-width: 639px) {
   /* On a page that is too full at 0, --tight (0 to 10) takes a little more from the words and from the air. */
   :root, .sx-lesson, .sx-lesson-column {
@@ -64,7 +64,7 @@
   --lesson-bars: calc(64px + var(--fit) * 6px);
   /* A picture: the least it is, and the most it grows to. Then an answer in a list on a page with one, and one under code. */
   --lesson-view: calc(110px + var(--fit) * 7.5px);
-  --lesson-view-most: 640px;
+  --lesson-view-most: 760px;
   --lesson-listed: calc(47px + var(--fit) * 3px);
   /* What stands on a line with numbers. */
   --lesson-over-line: calc(56px + var(--fit) * 10px);
@@ -116,7 +116,7 @@
   :root, .sx-lesson-column { --lesson-leaf: min(44vw - 48px, 31 * var(--lesson-read)); --lesson-gutter: clamp(72px, 6vw, 120px); }
 }
 @media (min-width: 1600px) and (min-height: 900px) {
-  :root, .sx-lesson-column { --lesson-view-most: 820px; --lesson-near: calc(8px + var(--fit) * 1px); --lesson-key: calc(48px + var(--fit) * 1.75px); --lesson-slot: calc(56px + var(--fit) * 3px); --lesson-tile: calc(46px + var(--fit) * 1.25px); }
+  :root, .sx-lesson-column { --lesson-view-most: 1000px; --lesson-near: calc(8px + var(--fit) * 1px); --lesson-key: calc(48px + var(--fit) * 1.75px); --lesson-slot: calc(56px + var(--fit) * 3px); --lesson-tile: calc(46px + var(--fit) * 1.25px); }
   .sx-lesson-column { --lesson-tall: calc(56px + var(--fit) * 4px); --lesson-hold: calc((100dvh - var(--taken, 374px) - 180px) * (0.4 + var(--fit) * 0.075)); }
 }
 @media (max-width: 639px) {
@@ -156,7 +156,7 @@
     /* A drawing beside words that are told. */
     --lesson-told: calc(150px + var(--fit) * 26px);
     --lesson-view: max(128px, calc(108px + var(--fit) * 32px));
-    --lesson-view-most: 400px;
+    --lesson-view-most: 460px;
     --lesson-over-line: calc(48px + var(--fit) * 8px);
     --lesson-listed: calc(40px + var(--fit) * 1.75px);
   }
@@ -168,7 +168,10 @@
 }
 /* What is asked has one size on every page. It is the last to give way: only where the page would scroll with everything
    else at its least is it smaller, by up to four steps (--less-asked, fit.ts). */
-.sx-lesson-column { --ask: calc(25px - var(--less-asked, 4) * 1px); }
+/* One by itself beside its picture (--ask-alone) is as large as its column and a picture of that size ask for. */
+.sx-lesson-column { --ask: calc(25px - var(--less-asked, 4) * 1px); --ask-alone: 30px; }
+@media (min-width: 1200px) and (min-height: 800px) { .sx-lesson-column { --ask: calc(28px - var(--less-asked, 4) * 1.5px); --ask-alone: 38px; } }
+@media (min-width: 1600px) and (min-height: 900px) { .sx-lesson-column { --ask: calc(31px - var(--less-asked, 4) * 2px); --ask-alone: 46px; } }
 @media (max-width: 639px) { .sx-lesson-column { --ask: calc(18px - var(--less-asked, 4) * .375px); } }
 /* A short page with room to spare is set a step larger (fit.ts). */
 .sx-lesson-column[data-roomy] { --story: 18px; --lesson-one: 64px; --lesson-piece: 48px; }

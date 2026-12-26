@@ -233,6 +233,8 @@
 .sx-plot[data-figure] .sx-plot-canvas[data-held] .sx-plot-grid { opacity: 1; }
 .sx-plot[data-met] .sx-plot-hand { --line: var(--sx-right-line); }
 
+/* A plane as large as a computer's page has numbers to match. */
+@media (min-width: 1200px) and (min-height: 800px) { .sx-plot { --draw-number: 21px; } }
 /* On a phone the paper is quiet, so that what is drawn on it, and what moves, is what is seen. */
 .sx-plot:where([data-quiet]) { --draw-number: 13px; --draw-grid: 0.75px; }
 .sx-plot:where([data-quiet]) .sx-plot-axes path { stroke: var(--sx-ink-subtle); stroke-width: 1px; }
@@ -268,10 +270,10 @@
 
 /* A figure and what is asked of it are one group: the words, a gap and the figure, in the middle of the page both ways. */
 @media (min-width: 1000px) and (min-height: 501px) {
-  .sx-lesson .sx-lesson-column.sx-lesson-column.sx-lesson-column:where(:not([data-side='top'])):has(.sx-plot:is([data-figure], [data-live])) { --beside: 400px; --lesson-aside: 64px; max-width: 1064px; }
+  .sx-lesson .sx-lesson-column.sx-lesson-column.sx-lesson-column:where(:not([data-side='top'])):has(.sx-plot:is([data-figure], [data-live])) { --beside: 400px; --lesson-aside: 64px; max-width: var(--lesson-both); }
   .sx-lesson-column:not([data-side='top']) .sx-lesson-group.sx-one:has(> .sx-lesson-view .sx-plot:is([data-figure], [data-live])) { display: grid; grid-template-columns: var(--sides); column-gap: var(--lesson-aside); }
   .sx-lesson-column:not([data-side='top']) .sx-lesson-group.sx-one:has(> .sx-lesson-view .sx-plot:is([data-figure], [data-live])) > * { grid-column: var(--words-at); align-self: start; }
-  .sx-lesson-column:not([data-side='top']) .sx-lesson-group.sx-one:has(.sx-plot:is([data-figure], [data-live])) > .sx-lesson-view { grid-column: var(--picture-at); align-self: stretch; height: auto; min-height: min(var(--high, 100vh), 545px); }
+  .sx-lesson-column:not([data-side='top']) .sx-lesson-group.sx-one:has(.sx-plot:is([data-figure], [data-live])) > .sx-lesson-view { grid-column: var(--picture-at); align-self: stretch; height: auto; min-height: min(var(--high, 100vh), var(--lesson-view-most)); }
   .sx-lesson-column:not([data-side='top']) .sx-lesson-group.sx-one:has(.sx-plot:is([data-figure], [data-live])) > :not(.sx-question, .sx-lesson-view) { grid-row: 3; margin-top: 28px; }
   .sx-lesson-column:not([data-side='top']) .sx-lesson-group.sx-one:has(.sx-plot:is([data-figure], [data-live])) > .sx-page-choices[data-in='3'] { grid-template-columns: minmax(0, 1fr); }
   .sx-lesson-page .sx-lesson-group.sx-lesson-group:has(> .sx-lesson-view .sx-plot:is([data-figure], [data-live])) { grid-template-rows: minmax(0, 1fr) auto auto minmax(0, 1fr); }
@@ -299,10 +301,12 @@
 
 @media (max-width: 639px) {
   /* A figure is as tall as it is drawn, and what is asked follows right under it. */
-  .sx-plot-page .sx-plot:is([data-figure], [data-live]) > .sx-plot-figure.sx-lesson-view { max-height: calc((100vw - 78px) * var(--shape) + 90px); }
-  .sx-lesson-group > .sx-lesson-view:has(> .sx-plot-picture > .sx-plot:is([data-figure], [data-live])) { max-height: calc((100vw - 78px) * var(--shape) + 60px); }
-  /* The plane goes a little past the page's own sides, so it is as big as the phone allows. */
-  .sx-plot-page .sx-plot-figure { width: calc(100% + 16px); height: var(--high, var(--lesson-graph)); margin-inline: -8px; }
+  .sx-plot-page .sx-plot:is([data-figure], [data-live]) > .sx-plot-figure.sx-lesson-view { max-height: calc((100vw - 38px) * var(--shape) + 90px); }
+  .sx-lesson-group > .sx-lesson-view:has(> .sx-plot-picture > .sx-plot:is([data-figure], [data-live])) { max-height: calc((100vw - 38px) * var(--shape) + 60px); }
+  /* A plane goes past the page's own sides to those of the phone, so it is as big as the phone allows. */
+  .sx-plot-page .sx-plot-figure { width: calc(100% + 2 * var(--side)); height: var(--high, var(--lesson-graph)); margin-inline: calc(-1 * var(--side)); }
+  .sx-plot-page .sx-plot-axis { padding-inline: var(--side); }
+  .sx-lesson-group > .sx-lesson-view:has(> .sx-plot, > .sx-plot-picture) { width: calc(100% + 2 * var(--side)); margin-inline: calc(-1 * var(--side)); }
   .sx-plot-caption { font-size: var(--words); }
   /* The names around a plane are quieter than the question, and leave it the height. */
   .sx-plot-axis, .sx-plot-key { font-size: 15px; }
