@@ -4,7 +4,7 @@ import { useLayoutEffect, useMemo, useRef, type CSSProperties, type KeyboardEven
 import { Check, ChevronLeft, ChevronRight, Delete, Play, X } from 'lucide-react'
 import { aroundHoles, holeOptions, type RunCodeInput, type RunCodePut } from '@syntax-platform/course'
 import { prefersReducedMotion } from '../../../core/theme/reducedMotion'
-import { useReader } from './CodeView'
+import { useReader } from './reader'
 import { linesOf, lettersIn } from './lines'
 import type { Held } from './replay'
 import './code.css'

@@ -5,9 +5,9 @@ import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type C
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { placeNotes, type CodeLanguage, type CodeNote } from '@syntax-platform/course/parts/core/code'
 import { useSlide } from '../core/slide'
-import type { ReadCode } from './grammars'
 import { linesOf, marksShown, withChange } from './lines'
 import { NoteCard } from './NoteCard'
+import { useReader } from './reader'
 import './code.css'
 
 const GLIDE = 'cubic-bezier(.22, 1, .36, 1)'
@@ -15,19 +15,6 @@ const GLIDE = 'cubic-bezier(.22, 1, .36, 1)'
 const POINT = 26
 /** The note's margin above and below it (code.css). */
 const AROUND = 26
-
-/** The program's colours, once its grammar is here. Until then it is plain, in the same place. */
-export function useReader(language: CodeLanguage | undefined): ReadCode | null {
-  const [reader, setReader] = useState<{ language: CodeLanguage; read: ReadCode } | null>(null)
-  useEffect(() => {
-    if (!language || language === 'text') return
-    let gone = false
-    // Colour is a help, not the lesson: if it cannot be fetched the code is still there to read.
-    import('./grammars').then(all => all.readerFor(language)).then(read => { if (!gone) setReader({ language, read }) }, () => undefined)
-    return () => { gone = true }
-  }, [language])
-  return reader && reader.language === language ? reader.read : null
-}
 
 export interface CodeViewProps {
   code: string
