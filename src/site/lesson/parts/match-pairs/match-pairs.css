@@ -51,20 +51,20 @@
   border-right: 0;
   border-radius: 99px 0 0 99px;
 }
-[data-side='left']::before { right: -2px; background: var(--sx-bg); }
-[data-side='right']::before { left: calc(-2px - var(--deep)); background: var(--tile-face); box-shadow: 0 2px 0 var(--tile-side); }
+:where(.sx-match-side)[data-side='left']::before { right: -2px; background: var(--sx-bg); }
+:where(.sx-match-side)[data-side='right']::before { left: calc(-2px - var(--deep)); background: var(--tile-face); box-shadow: 0 2px 0 var(--tile-side); }
 
 .sx-match-side[data-joined] { z-index: 1; }
-[data-side='left'][data-joined] { left: calc(var(--gap) / 2 + 1px); border-radius: 14px 0 0 14px; }
-[data-side='right'][data-joined] { left: calc(var(--gap) / -2 - 1px); border-radius: 0 14px 14px 0; z-index: 2; }
+:where(.sx-match-side)[data-side='left'][data-joined] { left: calc(var(--gap) / 2 + 1px); border-radius: 14px 0 0 14px; }
+:where(.sx-match-side)[data-side='right'][data-joined] { left: calc(var(--gap) / -2 - 1px); border-radius: 0 14px 14px 0; z-index: 2; }
 
 /* Filled, the socket is not drawn: the knob in it is. */
-[data-side='left'][data-joined]:not([data-apart])::before { opacity: 0; }
-[data-side='right'][data-joined]:not([data-held])::before { box-shadow: none; }
+:where(.sx-match-side)[data-side='left'][data-joined]:not([data-apart])::before { opacity: 0; }
+:where(.sx-match-side)[data-side='right'][data-joined]:not([data-held])::before { box-shadow: none; }
 
 /* What the piece in the hand, or the chosen one, can go to. */
 .sx-match-side[data-aim]:not([data-look])::before { border-color: var(--sx-accent); }
-[data-side='right'][data-aim]:not([data-look])::before { background: var(--sx-pick-tint); }
+:where(.sx-match-side)[data-side='right'][data-aim]:not([data-look])::before { background: var(--sx-pick-tint); }
 .sx-match-side.sx-key-tile[data-held] { z-index: 5; box-shadow: 0 3px 0 var(--tile-side), 0 20px 34px -8px rgba(17, 19, 24, 0.32); transition: box-shadow 160ms ease; }
 :root[data-theme='dark'] .sx-match-side.sx-key-tile[data-held] { box-shadow: 0 3px 0 var(--tile-side), 0 20px 34px -4px rgba(0, 0, 0, 0.75); }
 
@@ -83,8 +83,8 @@
 
 /* Right: the two halves draw apart a little and click together, one pair after the other. */
 .sx-match-side.sx-key-tile[data-joined][data-look='right'] { animation: sx-match-click 250ms calc(var(--row, 0) * 30ms) ease-in-out; }
-[data-side='left'] { --out: -1; }
-[data-side='right'] { --out: 1; }
+:where(.sx-match-side)[data-side='left'] { --out: -1; }
+:where(.sx-match-side)[data-side='right'] { --out: 1; }
 @keyframes sx-match-click {
   45% { transform: translateX(calc(7px * var(--out) * var(--glad, 1))); animation-timing-function: ease-in; }
   78% { transform: translateX(calc(-1px * var(--out) * var(--glad, 1))); }
