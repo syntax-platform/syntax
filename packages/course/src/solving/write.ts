@@ -42,13 +42,23 @@ export function numberLatex(found: Found, to?: number): string {
 const equals = (found: Found, to?: number) => (found.is !== 'number' || to === undefined || Math.abs(decimalOf(found.value) - Number(numberLatex(found, to))) < 1e-9 ? '=' : '\\approx')
 
 /** What a line of the plan found, as it stands beside its words once it is done. */
-export const resultsOf = (solved: Solved, own: Own = (_, latex) => latex): string[] => foundIn(solved).map(found => oneLatex(found, solved.step, own))
+/** A length or a slope by the two points it belongs to. */
+const ofPair = ({ finds, step }: Solved, at: number) => (finds === 'length' ? pairOf(step, at)! : `m_{${pairOf(step, at)!}}`)
+export function resultsOf(solved: Solved, own: Own = (_, latex) => latex): string[] {
+  const all = foundIn(solved)
+  if (!solved.more) return all.map(found => oneLatex(found, solved.step, own))
+  // Three or four are compared by the sides they belong to: "AB = BC = CD = DA = 5" says that all are one length.
+  const said = all.map((found, i) => ({ name: found.name, pair: ofPair(solved, i), value: numberLatex(found, solved.step.to), equals: equals(found, solved.step.to) }))
+  return said.filter(({ value }, i) => said.findIndex(one => one.value === value) === i)
+    .map(({ name, value, equals }) => own(name, `${said.filter(one => one.value === value).map(({ pair }) => pair).join(' = ')} ${equals} ${value}`))
+}
 export const foundLatex = (solved: Solved): string => resultsOf(solved).join(',\\ \\ ')
 function oneLatex(found: Found, step: Solved['step'], own: Own): string {
   switch (found.is) {
     case 'point': return own(found.name, `${found.name}${placeLatex(found.place)}`)
     case 'line': return own(found.name, `${lineName(found.line)} = ${lineLatex(found.line)}`)
     case 'upright': return own(found.name, `${nameLatex(found.name)}\\ \\text{undefined}`)
+    case 'circle': return own(found.name, circleLatex(found.centre, onGrid(found.square)))
     case 'picks': return found.picks.filter(pick => pick.true).map(pick => `\\text{${pick.say}}`).join(',\\ ')
     case 'number': return own(found.name, `${nameLatex(found.name)} ${equals(found, step.to)} ${numberLatex(found, step.to)}`)
   }
@@ -56,6 +66,12 @@ function oneLatex(found: Found, step: Solved['step'], own: Own): string {
 
 /** What a line of the plan found on the way to its answer, where the answer itself stands somewhere else. */
 export const restLatex = ({ found }: Solved): string | null => (found.is === 'line' && 'm' in found.line ? `b = ${fraction(found.line.b)}` : null)
+
+/** "(x - 1)^2 + y^2 = 25". */
+export function circleLatex({ x, y }: Place, square: string): string {
+  const side = (letter: string, at: Ratio) => (nought(at) ? `${letter}^2` : `(${letter} ${at.n > 0n ? '-' : '+'} ${onGrid(at.n > 0n ? at : minus(at))})^2`)
+  return `${side('x', x)} + ${side('y', y)}${square ? ` = ${square}` : ''}`
+}
 
 const joined = (parts: string[]) => parts.filter((part, i) => part !== parts[i - 1]).join(' = ')
 /** So many x, written as nobody writes 1x. */
@@ -72,8 +88,9 @@ export function leftToRight(pair: string, known: Known): [left: string, right: s
 export const reasonsOf = ({ found }: Solved): string[] => (found.is === 'picks' ? found.picks.filter(pick => pick.true).map(pick => pick.why) : [])
 
 /** The working of one line, a row for each step of it, up to what it finds (foundLatex), which stands beside its words. */
-export const workingOf = (solved: Solved, known: Known, own: Own = (_, latex) => latex): string[] => foundIn(solved).flatMap((found, at) => oneWorking({ ...solved, found, second: undefined }, known, own, at as 0 | 1))
-function oneWorking(solved: Solved, known: Known, own: Own, which: 0 | 1): string[] {
+export const workingOf = (solved: Solved, known: Known, own: Own = (_, latex) => latex): string[] => foundIn(solved).slice(0, solved.more ? 1 : 2).flatMap((found, at) => oneWorking({ ...solved, found, second: undefined, more: undefined }, known, own, at))
+  .map(line => (solved.more ? line.replace(/^[^=]+(?==)/, `${ofPair(solved, 0)} `) : line))
+function oneWorking(solved: Solved, known: Known, own: Own, which: number): string[] {
   const { step, found, finds } = solved
   const at = (letter: string) => known.points[letter]!
   const name = nameLatex(found.name)
@@ -133,6 +150,15 @@ function oneWorking(solved: Solved, known: Known, own: Own, which: 0 | 1): strin
     case 'isolate': {
       return known.said[step.isolate!] ? [writtenLine(known, step.isolate!)] : []
     }
+    case 'point': {
+      const { sums } = found as Found & { is: 'point' }
+      return [`${found.name} = \\left(${entryLatex(sums![0])},\\ ${entryLatex(sums![1])}\\right)`]
+    }
+    case 'circle': {
+      const { centre, through } = step.circle!, { square } = found as Found & { is: 'circle' }
+      const from = (axis: 'x' | 'y') => `(${own(through, onGrid(at(through)[axis]))} - ${own(centre, held(at(centre)[axis]))})^2`
+      return [`r^2 = ${from('x')} + ${from('y')} = ${onGrid(square)}`]
+    }
     case 'choose': return []
     case 'value': {
       const { sum } = found as Found & { is: 'number' }
@@ -143,8 +169,10 @@ function oneWorking(solved: Solved, known: Known, own: Own, which: 0 | 1): strin
 
 /** The working in the two or three lines a phone has room for. The last one is what was found, and nothing is said twice. */
 export function briefWorkingOf(solved: Solved, known: Known, own: Own = (_, latex) => latex): string[] {
+  // One of three or four is worked out, and the rest go the same way.
+  if (solved.more) return [...workingOf(solved, known, own).slice(0, 1), ...resultsOf(solved, own)]
   return foundIn(solved).flatMap((found, at) => {
-    const one: Solved = { ...solved, found, second: undefined }, lines = oneWorking(one, known, own, at as 0 | 1), [end] = resultsOf(one, own)
+    const one: Solved = { ...solved, found, second: undefined }, lines = oneWorking(one, known, own, at), [end] = resultsOf(one, own)
     switch (solved.finds) {
       case 'slope': return found.is === 'number' ? [`${lines[0]} = ${numberLatex(found)}`] : [lines[0]!, end!]
       case 'line': return lines.length ? [lines[0]!, restLatex(one)!, end!] : [end!]
@@ -169,13 +197,15 @@ export function usesOf(solved: Solved, known: Known, own: Own = (_, latex) => la
   }
   switch (finds) {
     case 'midpoint': return [...step.midpoint!].map(point)
-    case 'slope': case 'length': return [...new Set([...pairOf(step)!, ...pairOf(step, 1) ?? ''])].map(point)
+    case 'slope': case 'length': return [...new Set([0, 1, 2, 3].flatMap(at => [...pairOf(step, at) ?? '']))].map(point)
     case 'perpendicular': return [number(step.perpendicular!)]
     case 'line': return [point(step.line!.through), number(step.line!.slope)]
     case 'meet': return step.meet!.map(line)
     case 'isolate': return [{ name: step.isolate!, latex: own(step.isolate!, writtenLine(known, step.isolate!)) }]
-    case 'value': return [...namesIn(parseFormula(step.value!)).names].map(name => name.split('.')[0]!).filter((name, i, all) => all.indexOf(name) === i && (name in known.points || name in known.numbers)).map(name => (name in known.points ? point(name) : number(name)))
-    case 'choose': return []
+    case 'circle': return [step.circle!.centre, step.circle!.through].map(point)
+    case 'value': case 'point': return (step.point ?? [step.value!]).flatMap(formula => [...namesIn(parseFormula(formula)).names]).map(name => name.split('.')[0]!).filter((name, i, all) => all.indexOf(name) === i && (name in known.points || name in known.numbers)).map(name => (name in known.points ? point(name) : number(name)))
+    // A choice about lines is made from those lines.
+    case 'choose': return Object.keys(known.lines).filter(name => step.choose!.some(({ if: fact }) => new RegExp(`(^| )${name}( |$)`).test(fact))).map(line)
   }
 }
 const writtenLine = (known: Known, name: string) => (known.said[name] ?? '').replace(/(\d+)\s*\/\s*(\d+)/g, '\\frac{$1}{$2}').replace(/\*/g, '')
@@ -186,15 +216,28 @@ export function inksOf(input: Pick<ProblemInput, 'plan' | 'points' | 'lines'>, s
   const inks: Record<string, Ink> = {}
   const about = input.plan.find(step => step.line)?.line?.through
   if (about && about in input.points) inks[about] = 'orange'
+  // Of two lines that are given, the second has a colour of its own.
+  const second = Object.keys(input.lines ?? {})[1]
+  if (second && !about) inks[second] = 'orange'
   /** Two that are found on one line of the plan are compared with each other, so they are one colour. */
   const pairs: Ink[] = ['teal', 'orange', 'violet']
   const next = { point: ['teal', 'violet', 'orange'], line: ['teal', 'violet'] } as { point: Ink[]; line: Ink[] }
-  for (const { found, second } of solved) {
-    if (second) {
+  for (const { found, second, more = [] } of solved) {
+    if (second && more.length) {
+      // Among three or four, those that come out the same are one colour.
+      const values: string[] = []
+      for (const one of [found, second, ...more]) {
+        const value = numberLatex(one)
+        if (!values.includes(value)) values.push(value)
+        inks[one.name] = pairs[values.indexOf(value)] ?? 'blue'
+      }
+      pairs.splice(0, values.length)
+    } else if (second) {
       const ink = pairs.shift() ?? 'violet'
       Object.assign(inks, { [found.name]: ink, [second.name]: ink })
     }
     if (found.is === 'point') inks[found.name] = (solved.some(one => one.found.is === 'line') && !solved.some(one => one.finds === 'midpoint') ? 'violet' : next.point.shift()) ?? 'violet'
+    if (found.is === 'circle') inks[found.name] = next.line.shift() ?? 'teal'
     if (found.is === 'line' && !(found.name in (input.lines ?? {}))) inks[found.name] = next.line.shift() ?? 'teal'
   }
   return inks

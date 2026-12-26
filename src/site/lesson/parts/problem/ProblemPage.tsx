@@ -28,8 +28,8 @@ const short = (words: string) => words.replace(/^find (?:the )?(.)/i, (_, first:
 
 const PLACES = /\([-\u2212]?[\d./]+, [-\u2212]?[\d./]+\)/g
 const EQUATION = /\S*[xy](?: [-+\u2212] \S+)* = \S+(?: [-+\u2212] \S+)*/g
-/** A point and an equation stand on one line. Maths between dollar signs has spaces of its own. */
-const unbroken = (words: string) => words.split(/(\$[^$]*\$)/).map(part => (part.startsWith('$') ? part : part.replace(PLACES, one => one.replace(' ', '\u00a0')).replace(EQUATION, one => one.replace(/ /g, '\u00a0')))).join('')
+/** A point and an equation stand on one line, with a true minus: a line may break after a hyphen. Maths between dollar signs has spaces of its own. */
+const unbroken = (words: string) => words.split(/(\$[^$]*\$)/).map(part => (part.startsWith('$') ? part : part.replace(PLACES, one => one.replace(' ', '\u00a0')).replace(EQUATION, one => one.replace(/ - /g, ' \u2212 ').replace(/ /g, '\u00a0')))).join('')
 
 function Chip({ look, n }: { look: RowLook; n: number }) {
   return <b className="sx-plan-n" data-look={look} aria-hidden="true">{look === 'done' ? <Check strokeWidth={3.4} /> : n}</b>
@@ -307,7 +307,7 @@ function Box({ input, own, context, a, step, over, ended, seen, alone, phone, op
   )
   const lookAt = (i: number, now = step): RowLook => (seen.includes(i) || (!alone && i < now) ? 'done' : i === now && (!alone || named) ? 'now' : 'todo')
   /** An answer that is long, or two of them, stands under its words. */
-  const isWide = ({ found, second }: Solved) => found.is === 'line' || !!second
+  const isWide = ({ found, second }: Solved) => found.is === 'line' || found.is === 'circle' || !!second
   /** The rows, with the box in the line that is being done where it has no place of its own over them. */
   const rows = (now: number, box: ReactNode, real: boolean) => (
     <ol className="sx-plan-rows">
@@ -348,7 +348,9 @@ function Box({ input, own, context, a, step, over, ended, seen, alone, phone, op
   if (phone) {
     const place = alone ? 'Plan' : `${step + 1} of ${solved.length}`
     const may = (name: string) => !alone || name in given.points || name in given.lines || solved.some((each, i) => seen.includes(i) && foundIn(each).some(one => one.name === name))
-    const uses = found.is === 'picks' ? solved.flatMap((each, i) => (i < step && seen.includes(i) ? resultsOf(each, own).map((latex, k) => ({ name: `${i} ${k}`, latex })) : [])) : alone && !named ? [] : usesOf(now, known, own).filter(({ name }) => may(name))
+    const before = solved.flatMap((each, i) => (i < step && seen.includes(i) ? resultsOf(each, own).map((latex, k) => ({ name: `${i} ${k}`, latex })) : []))
+    /** A choice is made from what was found, and from the lines it is about. */
+    const uses = found.is === 'picks' ? [...before, ...usesOf(now, known, own).filter(({ name }) => !solved.some((each, i) => i < step && seen.includes(i) && foundIn(each).some(one => one.name === name)))] : alone && !named ? [] : usesOf(now, known, own).filter(({ name }) => may(name))
     // Answered, the page is the graph and the answer. The plan is there for who wants it.
     if (ended && !open && boxes.length) return (
       <div className="sx-step">

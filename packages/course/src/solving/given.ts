@@ -13,22 +13,24 @@ const Wrong = z.strictObject({
   say: z.string().trim().min(1).max(200).describe('One sentence about what went wrong. It never says the answer.'),
 })
 
-const Pairs = z.union([Pair, z.tuple([Pair, Pair])])
+const Pairs = z.union([Pair, z.array(Pair).min(2).max(4)])
 const Choice = z.strictObject({
   say: z.string().trim().min(1).max(60).describe('What the learner reads: "They cross at 90°".'),
-  if: z.string().trim().min(4).max(200).describe('What makes it true, from the points: "AC perpendicular BD", "M halfway AC and M halfway BD". Also parallel, equals, on, "AB : DE = BC : EF", and "not" before any of them. Syntax works out whether it is.'),
+  if: z.string().trim().min(4).max(200).describe('What makes it true, from the points: "AC perpendicular BD", "M halfway AC and M halfway BD". Also parallel, equals, on, "AB : DE = BC : EF", "angle ABC equals angle DEF", and of two lines "l meets n", "l parallel n" (they never meet) or "l same n". Put "not" before any of them for the opposite. Syntax works out whether it is.'),
   reply: z.string().trim().min(1).max(200).optional().describe('Said to somebody who picks it when it is not true. Left out, Syntax says why it is not.'),
 })
 
 export const Step = z.strictObject({
   do: z.string().trim().min(3).max(70).describe('The line of the plan, in a few words, with no numbers worked out: "Find the midpoint M of AB".'),
-  as: z.union([z.string().max(4), z.tuple([z.string().max(4), z.string().max(4)])]).optional().describe('What it finds is called: two names where it finds two things. A point needs a capital letter. Left out, a slope is m and a length is d.'),
+  as: z.union([z.string().max(4), z.array(z.string().max(4)).min(2).max(4)]).optional().describe('What it finds is called: a name for each where it finds several things. A point needs a capital letter. Left out, a slope is m and a length is d.'),
   midpoint: Pair.optional(),
-  slope: Pairs.optional().describe('The slope between two points, "AB", or two slopes on one line of the plan, ["AB", "CD"].'),
+  slope: Pairs.optional().describe('The slope between two points, "AB", or two slopes on one line of the plan, ["AB", "CD"]. Three or four only where nobody types them.'),
   perpendicular: Name.optional().describe('The slope at right angles to this slope, or to this line.'),
   line: z.strictObject({ through: PointName, slope: Name }).optional().describe('The equation of a line, from a point on it and its slope.'),
   meet: z.tuple([Name, Name]).optional().describe('The point where these two lines meet.'),
-  length: Pairs.optional().describe('Like slope: one length, or two.'),
+  length: Pairs.optional().describe('Like slope: one length, or several.'),
+  point: z.tuple([z.string().trim().min(1).max(120), z.string().trim().min(1).max(120)]).optional().describe('A point by formulas for its x and its y: ["(A.x + B.x + C.x) / 3", "(A.y + B.y + C.y) / 3"].'),
+  circle: z.strictObject({ centre: PointName, through: PointName }).optional().describe('The equation of a circle, from its centre and a point on it.'),
   isolate: Name.optional().describe('Writes this given line as y = mx + b.'),
   choose: z.array(Choice).min(2).max(4).optional().describe('The end of a proof: what is true? The learner picks every one that is.'),
   value: z.string().trim().min(1).max(120).optional().describe('Any other number, as a formula of what is known: "(A.x + B.x + C.x) / 3".'),
@@ -40,7 +42,7 @@ export const Step = z.strictObject({
 })
 export type Step = z.infer<typeof Step>
 
-export const FINDS = ['midpoint', 'slope', 'perpendicular', 'line', 'meet', 'length', 'isolate', 'choose', 'value'] as const
+export const FINDS = ['midpoint', 'slope', 'perpendicular', 'line', 'meet', 'length', 'point', 'circle', 'isolate', 'choose', 'value'] as const
 export type Finds = (typeof FINDS)[number]
 export const findsOf = (step: Step): Finds => FINDS.find(name => step[name] !== undefined)!
 
@@ -51,7 +53,7 @@ export const problemShape = z.strictObject({
   prompt: z.string().trim().min(8, 'The question cannot be empty.').max(240).describe('The whole question, with its numbers.'),
   stage: z.enum(STAGES).describe('worked: Syntax solves it, a line at a time. guided: the learner does each line. try: the learner gives only the last answer (and those of lines with "asked"), and the plan is closed until they open it.'),
   source: z.string().trim().min(2).max(60).optional().describe('Where it is from: "Handout 2, question 1a".'),
-  points: z.record(PointName, z.tuple([z.number().min(-1000).max(1000), z.number().min(-1000).max(1000)])).describe('Every point that is given.'),
+  points: z.record(PointName, z.tuple([z.number().min(-1000).max(1000), z.number().min(-1000).max(1000)])).default({}).describe('Every point that is given. It may be left out where two lines are given.'),
   lines: z.record(Name, z.string().trim().min(3).max(40)).optional().describe('Every line that is given: { "l": "y = 2x - 10" }.'),
   draw: z.array(z.string().regex(/^[A-Z]{2,6}$/, 'Name the corners in order, like "ABC", or the two ends, like "AB".')).max(4).optional().describe('The shape to draw. Left out, three or more points make a shape.'),
   plan: z.array(Step).min(1).max(5, 'A plan has at most 5 lines.').describe('The lines in order. A line may use what the lines before it found.'),
