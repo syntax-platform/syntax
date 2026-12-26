@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { LessonMenu } from '../lesson/screen/LessonMenu'
 import type { Sides } from '../lesson/screen/fit'
 
@@ -11,6 +11,8 @@ function openMenu(sides: Sides, questionLeft = true) {
 }
 
 describe('Question on the Left', () => {
+  afterEach(() => { vi.unstubAllGlobals() })
+
   it.each([[true, 'On'], [false, 'Off']])('says what it is and turns to the other', (now, word) => {
     const { row, onQuestionLeftChange } = openMenu('free', now)
     expect(row.textContent).toBe(`Question on the Left${word}`)
@@ -29,5 +31,10 @@ describe('Question on the Left', () => {
     expect(row.textContent).toContain(why)
     fireEvent.click(row)
     expect(onQuestionLeftChange).not.toHaveBeenCalled()
+  })
+
+  it('has a short reason on a phone, so that the row stays on one line', () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(max-width: 639px)', media: query, addEventListener() {}, removeEventListener() {} }))
+    expect(openMenu('narrow').row.textContent).toBe('Question on the LeftWide Screens')
   })
 })

@@ -3,6 +3,7 @@ import { Keyboard, MoreHorizontal, PanelLeft, RotateCcw, Volume2, VolumeX } from
 import { ConfirmDialog } from '../../ui/dialog'
 import { MenuItem, MenuPanel } from '../../ui/menu'
 import { Sheet } from '../../ui/sheet'
+import { usePhone } from '../../ui/useMedia'
 import type { Sides } from './fit'
 
 const KEYS: readonly [string, string][] = [
@@ -39,6 +40,8 @@ export function LessonMenu({ soundOn, onSoundChange, questionLeft, onQuestionLef
   /** What had the focus on the page when the menu was pressed, so that typing goes on there. */
   const from = useRef<HTMLElement | null>(null)
   const id = useId()
+  // On one line beside the name of the row, on the smallest phone too.
+  const whyNot = usePhone() ? 'Wide Screens' : sides === 'free' ? '' : WHY_NOT[sides]
   const desk = typeof matchMedia === 'function' && matchMedia('(min-width: 640px) and (hover: hover)').matches
   const close = (to: HTMLElement | null = null) => {
     setOpen(null)
@@ -90,7 +93,7 @@ export function LessonMenu({ soundOn, onSoundChange, questionLeft, onQuestionLef
         </MenuItem>
         <MenuItem
           icon={<PanelLeft size={16} strokeWidth={2} />}
-          hint={sides !== 'free' ? WHY_NOT[sides] : questionLeft ? 'On' : 'Off'}
+          hint={sides !== 'free' ? whyNot : questionLeft ? 'On' : 'Off'}
           disabled={sides !== 'free'}
           onSelect={() => {
             close(from.current)

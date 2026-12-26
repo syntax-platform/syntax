@@ -175,9 +175,9 @@ export type Sides = 'free' | 'narrow' | 'code' | 'already' | 'none'
 /** A picture, or what is a picture itself: a graph, a circuit, a scene. */
 const PICTURE = '.sx-lesson-view:not([data-low=\'lies\']), .sx-gates, .sx-see-stage, .sx-circuit, .sx-scene'
 /** The owner reads code at the left, so it never changes its side. */
-const CODE = '.sx-page-read, .sx-page-figure, .sx-run, .sx-console, .sx-gaps[data-code], .sx-order[data-code], [data-kind=\'read-code\']'
+const CODE = '.sx-page-read, .sx-page-figure, .sx-run, .sx-console, .sx-gaps[data-code], .sx-order[data-code], [data-kind=\'read-code\'], .sx-prog-page, .sx-work'
 /** Pages that have their question at the left of the work on every wide screen. */
-const HAVE_IT = '.sx-clues, .sx-code-write, .sx-work'
+const HAVE_IT = '.sx-clues, .sx-code-write'
 
 /** Fits the page with its question on the side that is asked for. A page that is one column without it gets a second one
  *  only where its picture and its answers stay as large as they are. */
