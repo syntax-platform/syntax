@@ -56,6 +56,9 @@
 .sx-page-choice-words, .sx-match-words, .sx-answer-large p { white-space: pre-wrap; }
 .sx-page-choice-words .sx-code[data-short], .sx-match-words .sx-code[data-short], .sx-answer-large .sx-code[data-short] { white-space: pre; }
 
+/* On the fullest page a long answer that is cut keeps two lines. Its button opens the rest. */
+.sx-answer-short, .sx-lesson-column[data-full='1'] .sx-answer-short + .sx-answer-usual { display: none; }
+.sx-lesson-column[data-full='1'] .sx-answer-short { display: inline; }
 /* A tile and, beside it, the button that opens its answer. They are pressed apart and stand as one. */
 .sx-answer { position: relative; display: grid; min-width: 0; }
 .sx-lesson-page .sx-page-choices .sx-answer[data-cut] > .sx-page-choice.sx-key-tile { align-items: flex-start; padding-right: 54px; }

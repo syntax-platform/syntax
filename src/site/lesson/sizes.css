@@ -121,6 +121,8 @@
     --story: calc(18px - var(--tight) * 0.15px);
     /* What a full page takes from things with a height of their own: the lines of a program, its output, the keys. */
     --lesson-less: calc(var(--tight) * 1px);
+    /* A reply may lie over the foot of it, so a full page loses nothing by showing it. */
+    --lesson-output: calc(112px + var(--fit) * 14px);
     --lesson-one: calc(52px + var(--fit) * 1px - var(--tight) * 0.8px);
     /* Not by --fit: a long text is cut to the room, so its words keep one size on every page. */
     --lesson-leaf: 100%;

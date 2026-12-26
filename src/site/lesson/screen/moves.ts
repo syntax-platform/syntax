@@ -52,17 +52,20 @@ export function useHeldPlace(column: RefObject<HTMLElement | null>, seen: boolea
   }, [column, seen, resting, onRest])
 }
 
-/** Keys and tiles that are checked have done their work, so a reply may lie over them. */
-export const USED = '.sx-pad, .sx-tiles-tray'
+/** Keys and tiles that are checked have done their work, so a reply may lie over them, and over the foot of what a program printed. */
+export const USED = '.sx-pad, .sx-tiles-tray, .sx-code-result'
+/** The title of an output and its first line stay in sight. */
+const OUTPUT_SEEN = 84
+export const coverable = (used: HTMLElement) => Math.max(0, used.offsetHeight - (used.matches('.sx-code-result') ? OUTPUT_SEEN : 0))
 
 /** Scrolls the page until every answer is clear of the shelf. Returns a way to stop. */
 export function showAnswers(stage: HTMLElement | null, column: HTMLElement | null): (() => void) | undefined {
-  const parts = column?.querySelectorAll('.sx-page-choices, .sx-part') ?? []
+  const parts = column?.querySelectorAll('.sx-page-choices, .sx-part, .sx-see-controls') ?? []
   if (!stage || !parts.length) return
   const lowest = (part: Element) => {
     const used = part.querySelector<HTMLElement>(USED)
     // Solve the clues takes its empty tray away, and what stands under it is used up as well.
-    return used?.offsetHeight ? used.getBoundingClientRect().top : (used?.previousElementSibling ?? part).getBoundingClientRect().bottom + CLEAR
+    return used?.offsetHeight ? used.getBoundingClientRect().bottom - coverable(used) : (used?.previousElementSibling ?? part).getBoundingClientRect().bottom + CLEAR
   }
   const hidden = Math.max(...[...parts].map(lowest)) - stage.getBoundingClientRect().bottom
   // An answer that only stands a little close to the shelf is not worth a movement.
