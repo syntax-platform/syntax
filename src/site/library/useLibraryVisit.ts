@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useLocation, useSearch } from 'wouter'
 import { logDebug, logInfo } from '../core/log'
+import type { NavigateOptions } from '../shell/place'
 import type { LessonOrigin } from './lessonOrigin'
 import type { LibraryStripState } from './libraryModel'
 
@@ -57,31 +57,27 @@ function followAddress(visit: LibraryVisit, search: string): LibraryVisit {
 }
 
 /** What is chosen on the Library, kept for the visit, and the lesson that was just added, if one was. */
-export function useLibraryVisit() {
-  const [location, setLocation] = useLocation()
-  const search = useSearch()
-  const here = location.split('?')[0] === '/library'
-  const [visit, setVisit] = useState<LibraryVisit>(() => followAddress(readVisit(), here ? search : ''))
+export function useLibraryVisit(search: string, onNavigate: (path: string, options?: NavigateOptions) => void) {
+  const [visit, setVisit] = useState<LibraryVisit>(() => followAddress(readVisit(), search))
   const [justAddedId, setJustAddedId] = useState<string | null>(null)
 
   useEffect(() => saveVisit(visit), [visit])
 
   useEffect(() => {
-    if (!here) return
     const words = new URLSearchParams(search)
     if (!ADDRESS_WORDS.some(word => words.has(word))) return
     // Community left the Library for Settings (N89); an old link to it still arrives there.
     if (words.get('view') === 'community') {
       logInfo('library', 'library.old_community_link', 'An old Community link opened Community in Settings.')
-      setLocation('/community', { replace: true })
+      onNavigate('/community', { replace: true, quiet: true })
       return
     }
     setVisit(current => followAddress(current, search))
     setJustAddedId(words.get('added'))
     // The choice now lives on the page. Left in the address, a reload would undo what is chosen next.
     for (const word of ADDRESS_WORDS) words.delete(word)
-    setLocation(`/library?${words.toString()}`, { replace: true })
-  }, [here, search, setLocation])
+    onNavigate(`/library?${words.toString()}`, { replace: true, quiet: true })
+  }, [search, onNavigate])
 
   const choose = useCallback((patch: Partial<LibraryFilters>) => {
     logDebug('library', 'library.filter_changed', 'Changed the Library filters.', { ...patch })

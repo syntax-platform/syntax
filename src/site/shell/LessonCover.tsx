@@ -1,6 +1,6 @@
 import { onEscape } from '../core/escape'
 import { movesFor } from '../core/whenIdle'
-import { useLayoutEffect, useRef } from 'react'
+import { memo, useLayoutEffect, useRef } from 'react'
 import { courseColorVars } from '../home/HomeDecor'
 import { LessonObject } from '../pixelCards/LessonTile'
 import { startSynced } from '../ui/motion/clock'
@@ -19,10 +19,10 @@ const frames = (count: number) =>
   })
 
 /** The colour of a course over the whole window while its lesson opens or closes underneath (lessonDoor.ts). */
-export function LessonCover() {
+export const LessonCover = memo(function LessonCover() {
   const run = useLessonDoorRun()
   return run ? <Cover key={run.id} run={run} /> : null
-}
+})
 
 /** The window's own box, squeezed into the box of what was pressed. */
 function squeezedInto(box: DOMRect | null): string {

@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react'
+import { memo, useEffect, useState } from 'react'
 import { logInfo, logWarn } from '../core/log'
 
 /** The line under the bar that says something is off: no connection. */
-export function SiteStatusStrips() {
+export const SiteStatusStrips = memo(function SiteStatusStrips() {
   const [isOffline, setIsOffline] = useState<boolean>(() =>
     typeof navigator !== 'undefined' ? navigator.onLine === false : false,
   )
@@ -33,4 +33,4 @@ export function SiteStatusStrips() {
       </div>
     </div>
   )
-}
+})

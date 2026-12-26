@@ -1,4 +1,4 @@
-import { memo, useDeferredValue, useEffect, useRef, type ReactNode } from 'react'
+import { memo, useDeferredValue, useEffect, useMemo, useRef, type ReactNode } from 'react'
 import type { SiteAccount } from '../account'
 import { useAccountState } from '../account/accountState'
 import { ProfileButton, ProfileParts, type ProfileMenuModel } from '../frame/ProfileMenu'
@@ -137,6 +137,20 @@ function Tools({ finds, children }: { finds: boolean; children: ReactNode }) {
   return <div className="sx-shell-tools sx-notch" data-search={finds ? (finding ? 'open' : 'shut') : undefined}>{children}</div>
 }
 
+/** Search, the menu and you. What is shut hears of another page once that page is there, and only it is drawn again for that. */
+function Ends({ path, account, hand, menu, profileMenu, doings, onNavigate }: Pick<ShellBarProps, 'menu' | 'profileMenu' | 'doings' | 'onNavigate'> & { account: SiteAccount; hand: boolean; path: string }) {
+  const settled = useDeferredValue(path)
+  const picture = useMemo(() => <YourPicture account={account} />, [account])
+  return (
+    <>
+      <Search path={settled} doings={doings} onNavigate={onNavigate} />
+      {!hand && <MenuButton />}
+      <ProfileButton account={account} ariaLabel={hand ? 'Menu' : 'Profile'} picture={picture} />
+      <BarPanel account={account} hand={hand} menu={menu} profileMenu={profileMenu} path={settled} onNavigate={onNavigate} />
+    </>
+  )
+}
+
 /** At one end the S and the way back, in the middle the row of places, at the other end search, the menu and you. */
 export function ShellBar({
   route,
@@ -149,8 +163,6 @@ export function ShellBar({
 }: ShellBarProps) {
   const hand = useMedia(HAND)
   const { settled } = useAccountState()
-  // What is shut hears of another page once that page is there.
-  const settledPath = useDeferredValue(route.cleanPath)
   // Another page is another place: nothing stays open over it.
   useEffect(() => () => showAtEnd(null), [route.cleanPath])
   return (
@@ -158,12 +170,7 @@ export function ShellBar({
       {hand ? <HandStart route={route} onBack={onBack} /> : <Start route={route} onNavigate={onNavigate} />}
       <Tools finds={Boolean(account)}>
         {account ? (
-          <>
-            <Search path={settledPath} doings={doings} onNavigate={onNavigate} />
-            {!hand && <MenuButton />}
-            <ProfileButton account={account} ariaLabel={hand ? 'Menu' : 'Profile'} picture={<YourPicture account={account} />} />
-            <BarPanel account={account} hand={hand} menu={menu} profileMenu={profileMenu} path={settledPath} onNavigate={onNavigate} />
-          </>
+          <Ends path={route.cleanPath} account={account} hand={hand} menu={menu} profileMenu={profileMenu} doings={doings} onNavigate={onNavigate} />
         ) : (
           settled && (
             <button type="button" className="sx-shell-sign-in" data-line="" data-testid="shell-sign-in" onClick={() => signInFrom(route.cleanPath, onNavigate)}>

@@ -9,13 +9,6 @@ import { deviceProgress } from '../courses/progress'
 import { CreateApp } from '../create/CreateApp'
 import type { Draft, DraftStore } from '../create/contract'
 
-const route = vi.hoisted(() => ({ path: '/create/course/first' }))
-vi.mock('wouter', async load => ({
-  ...(await load<typeof import('wouter')>()),
-  useLocation: () => [route.path, () => {}],
-  useSearch: () => '',
-}))
-
 const course = (word: string): CourseDoc => ({
   schemaVersion: 1, kind: 'course', id: 'new-course', name: 'New Course', levelSize: 4,
   lessons: [{
@@ -38,8 +31,7 @@ const draft = (id: string, doc: CourseDoc, more: Partial<Draft> = {}): Draft => 
   createdAt: 1, changedAt: 1, ...more,
 })
 async function add(store: DraftStore, id: string) {
-  route.path = `/create/course/${id}`
-  render(<CreateApp onNavigate={() => {}} store={store} />)
+  render(<CreateApp onNavigate={() => {}} store={store} location={`/create/course/${id}`} search="" />)
   fireEvent.click(await screen.findByTestId('flow-library'))
   cleanup()
 }

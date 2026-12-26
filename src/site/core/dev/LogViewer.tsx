@@ -1,5 +1,5 @@
 import { useEscape } from '../escape'
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { memo, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { Check, Copy, Terminal, Trash2, X } from 'lucide-react'
 import type { SyntaxChannel } from '../channel'
 import { copyText } from '../copyText'
@@ -30,7 +30,7 @@ export interface LogViewerProps {
   channel: SyntaxChannel
 }
 
-export function LogViewer({ channel }: LogViewerProps) {
+export const LogViewer = memo(function LogViewer({ channel }: LogViewerProps) {
   const [open, setOpen] = useState(false)
   // The drawer opens from the Menu's "Logs" row; nothing floats over the page.
   useEffect(() => subscribeLogViewerOpen(() => setOpen(true)), [])
@@ -40,7 +40,7 @@ export function LogViewer({ channel }: LogViewerProps) {
       {open && <LogDrawer channel={channel} onClose={() => setOpen(false)} />}
     </div>
   )
-}
+})
 
 /** Only while it is open does anything draw again for each line that is logged. */
 function LogDrawer({ channel, onClose }: LogViewerProps & { onClose: () => void }) {
