@@ -125,6 +125,7 @@ it('returns a code and a fix for each broken example', () => {
   plot('on', { points: [{ name: 'A', x: 0, y: 0, on: 'g' }] })
   plot('place', { points: [{ name: 'A', x: 0, y: 0 }], shapes: [{ shape: 'segment', of: ['A', 'B'] }] })
   plot('corners', { points: [{ name: 'A', x: 0, y: 0 }], shapes: [{ shape: 'polygon', of: ['A', [1, 1]] }] })
+  plot('equation-colour', { equation: 'y = {1:pink}x' })
   plot('fixed-goal', { sliders: [], goal: goal(1) })
   plot('goal-met', { goal: goal(0) })
   plot('unreachable-goal', { goal: goal(10) })

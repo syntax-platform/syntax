@@ -446,6 +446,8 @@ export function Plot({ input, context, large, fills, small, landing, placed, ans
     ...(measured ? [{ key: 'step', color: 'ink', shape: measured.at, art: drawShape('step', view, measured.at, measured.real, false) }] : []),
   ]
 
+  /** What stands still, such as the ground a ball lands on, is no part of an answer and keeps its colour. */
+  const fixedShapes = useMemo(() => new Set(['step', ...(input.shapes ?? []).flatMap(({ of }, i) => (of.flat().every(place => typeof place === 'number') ? [`s${i}`] : []))]), [input])
   const shown = held ?? focused
   const inHand = shown ? grips.find(grip => grip.id === shown) : undefined
   const inHandPoint = input.points.find(point => point.name === shown)
@@ -642,7 +644,7 @@ export function Plot({ input, context, large, fills, small, landing, placed, ans
           </defs>
           <g clipPath={`url(#${id}clip)`}>
             {shapes.map(({ key, color, art }) => art.fill || art.circle ? (
-              <g key={key} className="sx-plot-fill" data-color={color} data-soft={art.dotted || art.circle ? '' : undefined} data-moves={key === 'step' ? undefined : ''}>
+              <g key={key} className="sx-plot-fill" data-color={color} data-soft={art.dotted || art.circle ? '' : undefined} data-moves={fixedShapes.has(key) ? undefined : ''}>
                 {art.circle ? <circle cx={art.circle.x} cy={art.circle.y} r={art.circle.r} /> : <path d={art.fill} />}
               </g>
             ) : null)}
@@ -654,7 +656,7 @@ export function Plot({ input, context, large, fills, small, landing, placed, ans
           <g clipPath={`url(#${id}clip)`}>
             {figure ? lines : null}
             {shapes.map(({ key, color, art, shape }) => (
-              <g key={key} className="sx-plot-line" data-shape={shape.shape} data-color={color} data-typed={(key.startsWith('s') && follows?.shapes.includes(Number(key.slice(1)))) || undefined} data-back={back(key, color)} data-dotted={art.dotted || undefined} data-dashed={('dashed' in shape && shape.dashed) || undefined} data-plain={(figure && !art.labels.length) || undefined} data-moves={key === 'step' ? undefined : ''} {...hover(key, color)}>
+              <g key={key} className="sx-plot-line" data-shape={shape.shape} data-color={color} data-typed={(key.startsWith('s') && follows?.shapes.includes(Number(key.slice(1)))) || undefined} data-back={back(key, color)} data-dotted={art.dotted || undefined} data-dashed={('dashed' in shape && shape.dashed) || undefined} data-plain={(figure && !art.labels.length) || undefined} data-moves={fixedShapes.has(key) ? undefined : ''} {...hover(key, color)}>
                 {'dashed' in shape && shape.dashed && onAxis(shape) ? <path className="sx-plot-under" d={art.line} /> : null}
                 {art.circle ? <circle cx={art.circle.x} cy={art.circle.y} r={art.circle.r} /> : <path d={art.line} />}
               </g>
