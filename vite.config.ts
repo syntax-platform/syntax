@@ -110,6 +110,9 @@ function askForAccountEarly(): Plugin {
   }
 }
 
+/** The styles of a full lesson's paper are large and few people open one, so nobody gets them ahead of time. */
+const ONLY_ON_PAPER = /(^|\/)(Paper|Reference)-[^/]*\.css$/
+
 function generateOfflineServiceWorker(): Plugin {
   return {
     name: 'syntax-offline-service-worker',
@@ -129,7 +132,7 @@ function generateOfflineServiceWorker(): Plugin {
               precacheUrls.push(`./${cssFile}`)
             }
           }
-        } else if (item.type === 'asset' && item.fileName.endsWith('.css')) {
+        } else if (item.type === 'asset' && item.fileName.endsWith('.css') && !ONLY_ON_PAPER.test(item.fileName)) {
           precacheUrls.push(`./${item.fileName}`)
         }
       }
@@ -141,6 +144,17 @@ function generateOfflineServiceWorker(): Plugin {
         fileName: 'sw.js',
         source,
       })
+    },
+  }
+}
+
+/** The licenses of the packages in the build ask for a copy of themselves beside it. */
+function shipNotices(): Plugin {
+  return {
+    name: 'syntax-third-party-notices',
+    apply: 'build',
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'third-party-notices.txt', source: readFileSync(path.resolve(root, 'THIRD-PARTY-NOTICES.md'), 'utf8') })
     },
   }
 }
@@ -250,6 +264,7 @@ export default defineConfig(({ command }) => {
       deferEntryStylesheet(),
       askForAccountEarly(),
       generateOfflineServiceWorker(),
+      shipNotices(),
       buildCommitMeta(commit),
       channelSky(),
       ...(withDevHome ? [devHome(serving)] : []),
