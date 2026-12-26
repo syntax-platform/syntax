@@ -74,17 +74,31 @@ export function startAfresh(parts: readonly HTMLElement[]): void {
 }
 
 /**
- * Keeps something out of sight laid out: now, and again in a quiet moment after anything in it has changed, such as a list
- * that came later, or a font has come in, which has the browser lay out every word on every page once more. Otherwise the
- * press that shows it would do that work. Each of its `parts` has a quiet moment of its own, so a press that comes in
- * between waits for one of them at most.
+ * What never ends goes on out of sight too, and has the browser prepare a picture for every frame of whatever is on screen.
+ * It stands still by its speed: paused from here, it would no longer listen to its own styles for when to rest.
+ */
+function standStill(root: HTMLElement): { animation: Animation; speed: number }[] {
+  const loops = (root.getAnimations?.({ subtree: true }) ?? [])
+    .filter(({ playbackRate, effect }) => playbackRate !== 0 && effect?.getComputedTiming().iterations === Infinity)
+    .map(animation => ({ animation, speed: animation.playbackRate }))
+  for (const { animation } of loops) animation.playbackRate = 0
+  return loops
+}
+
+/**
+ * Keeps something out of sight laid out, and what never ends in it still: now, and again in a quiet moment after anything
+ * in it has changed, such as a list that came later, or a font has come in, which has the browser lay out every word on
+ * every page once more. Otherwise the press that shows it would do that work. Each of its `parts` has a quiet moment of its
+ * own, so a press that comes in between waits for one of them at most.
  */
 export function keepLaidOut(root: HTMLElement, parts: () => readonly Element[], turn?: Parameters<typeof whenIdle>[1], laid?: () => void): () => void {
+  const still: ReturnType<typeof standStill> = []
   const lay = (left?: readonly Element[]): (() => void) => whenIdle(() => {
     const [part, ...rest] = left ?? parts()
     void (part as HTMLElement | undefined)?.offsetHeight
-    if (rest.length) off = lay(rest)
-    else laid?.()
+    if (rest.length) return void (off = lay(rest))
+    still.push(...standStill(root))
+    laid?.()
   }, turn)
   let off = lay()
   const again = () => {
@@ -98,6 +112,7 @@ export function keepLaidOut(root: HTMLElement, parts: () => readonly Element[], 
     changed.disconnect()
     document.fonts?.removeEventListener?.('loadingdone', again)
     off()
+    for (const { animation, speed } of still) animation.playbackRate = speed
   }
 }
 
