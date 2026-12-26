@@ -62,7 +62,7 @@
 }
 
 /* The curve where its side meets the top of the window goes along the top only. */
-.sx-find-ground > i {
+.sx-find-ear {
   position: absolute;
   top: 0;
   right: 100%;
@@ -73,7 +73,7 @@
   transition: var(--move);
 }
 
-.sx-find[data-open] > .sx-find-ground > i {
+.sx-find[data-open] .sx-find-ear {
   transform: translateY(calc(var(--tall) - var(--seen)));
 }
 
@@ -288,12 +288,12 @@
   transition: var(--move), opacity 140ms ease-out;
 }
 
-.sx-find-open > svg:last-child {
+.sx-find-open > .sx-find-shut {
   opacity: 0;
   transform: scale(0.6) rotate(-45deg);
 }
 
-.sx-find[data-open] > .sx-find-open > svg:last-child {
+.sx-find[data-open] > .sx-find-open > .sx-find-shut {
   opacity: 1;
   transform: none;
   transition: transform var(--sx-spring-light-dur) var(--sx-spring-light) 70ms, opacity 140ms ease-out 70ms;
@@ -322,7 +322,7 @@
   }
 
   .sx-find[data-open] > :is(.sx-find-ground, .sx-find-window),
-  .sx-find[data-open] > .sx-find-ground > i,
+  .sx-find[data-open] .sx-find-ear,
   .sx-find[data-open] .sx-find-inside {
     transform: translate(0, 0);
   }

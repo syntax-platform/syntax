@@ -57,7 +57,7 @@
 .sx-card-where::after { content: ''; position: absolute; inset: -12px -8px; }
 .sx-card-where span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sx-card-where svg { flex: none; width: 16px; height: 16px; transition: transform 160ms ease-out; }
-.sx-card-where[aria-expanded='true'] svg { transform: rotate(180deg); }
+.sx-card-where[aria-expanded='true'] .sx-card-turn { transform: rotate(180deg); }
 
 /* It stands above the course, in the colour of a warning and never the course's own. */
 .sx-card-warning { display: flex; align-items: center; gap: 16px; padding: 12px 14px 14px 16px; background: #ffd23f; color: #1f1600; }

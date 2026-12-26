@@ -18,26 +18,46 @@ function split(text: string, at: string): string[] {
   return parts.map(part => part.trim()).filter(Boolean)
 }
 
-/** Whether the last piece of a selector says which elements it is about: a class, a tag, an id or an attribute. */
-function isNamed(selector: string): boolean {
+/** Whether the last piece of a selector says which elements it is about, by anything in `by`. */
+function isNamed(selector: string, by: RegExp): boolean {
   const last = split(selector, ' >~+').at(-1)!.replace(/::[\w-]+/g, '')
   const outside = last.replace(/:[\w-]+(\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))?/g, '')
-  if (/[.#[\w]/.test(outside)) return true
+  if (by.test(outside)) return true
   const either = /^:(?:is|where)\((.*)\)/.exec(last)
-  return Boolean(either) && split(either![1]!, ',').every(isNamed)
+  return Boolean(either) && split(either![1]!, ',').every(one => isNamed(one, by))
 }
+
+/** A lesson's own parts are looked after apart. */
+const OTHERS = /^lesson\/parts\//
+
+const rules = files.flatMap(file => {
+  const css = readFileSync(path.join(SITE, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+  return [...css.matchAll(/([^{};]+)\{/g)]
+    .flatMap(([, selectors]) => split(selectors!.trim(), ','))
+    .filter(selector => /[ >]/.test(selector) && !selector.startsWith('@'))
+    .map(selector => ({ file, selector: selector.replace(/\s+/g, ' ') }))
+})
+const list = (found: typeof rules) => found.map(({ file, selector }) => `${file}: ${selector}`).join('\n')
 
 /** What has the whole page inside it. */
 const WHOLE = /^(html|body|:root|#root|\.sx-shell|\.sx-site-root)(?![\w-])[^ ]*[[:]/
 
 it('never has the whole page styled again because something began to move or a window opened', () => {
-  const found = files.flatMap(file => {
-    const css = readFileSync(path.join(SITE, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
-    return [...css.matchAll(/([^{};]+)\{/g)]
-      .flatMap(([, selectors]) => split(selectors!.trim(), ','))
-      .filter(selector => WHOLE.test(selector) && /[ >]/.test(selector) && !isNamed(selector))
-      .map(selector => `${file}: ${selector.replace(/\s+/g, ' ')}`)
-  })
   // Name the elements instead of `*` or `:not(...)`. A change of any attribute in such a rule restyles everything there is.
-  expect(found).toEqual([])
+  expect(list(rules.filter(({ selector }) => WHOLE.test(selector) && !isNamed(selector, /[.#[\w]/)))).toBe('')
+})
+
+/** What changes on something large in the middle of a press. */
+const CHANGES = /\[(data-open|data-unfolded|data-covered|data-travel|data-away|data-place|data-ground|aria-expanded|aria-current)\b/
+const above = (selector: string) => split(selector, ' >~+').slice(0, -1).join(' ')
+
+it('names what it means by a class where something opens, never by its tag', () => {
+  // A browser keeps one list for each attribute: with `[data-open] > span` in any style sheet, whatever opens anywhere has
+  // every `span` inside it styled again.
+  expect(list(rules.filter(({ file, selector }) => CHANGES.test(above(selector)) && !OTHERS.test(file) && !isNamed(selector, /[.#[]/)))).toBe('')
+})
+
+it('keeps what says that anything moves out of the styles', () => {
+  // `data-travel` comes and goes with every movement, for the code that waits. The sheet has `data-sheet-moves`.
+  expect(list(rules.filter(({ selector }) => selector.includes('data-travel')))).toBe('')
 })

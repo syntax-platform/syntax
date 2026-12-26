@@ -43,7 +43,7 @@
 }
 
 /* What a page lies over is not drawn, once it has come to lie there. */
-html:not([data-travel='sheet']) .sx-shell:not([data-place='home'], [data-ground='sky']) .sx-world:not(.sx-world-strip, .sx-world-framed) {
+html:not([data-sheet-moves]) .sx-shell:not([data-place='home'], [data-ground='sky']) .sx-world:not(.sx-world-strip, .sx-world-framed) {
   visibility: hidden;
 }
 
@@ -66,33 +66,33 @@ html:not([data-travel='sheet']) .sx-shell:not([data-place='home'], [data-ground=
 /* ---- On the way ---- */
 /* Every piece is named, never `*`: with one of those in a rule about `<html>`, a browser works out the whole document's
    styles again whenever something begins or ends to move (movingRules.test.ts). */
-html[data-travel='sheet'] .sx-shell :is(.sx-shell-start, .sx-home-scroll, .sx-places, .sx-place, .sx-dock-house, .sx-home-mark, .sx-s-half, .sx-s-piece, .sx-s-ring, .sx-row-line) {
+html[data-sheet-moves] .sx-shell :is(.sx-shell-start, .sx-home-scroll, .sx-places, .sx-place, .sx-dock-house, .sx-home-mark, .sx-s-half, .sx-s-piece, .sx-s-ring, .sx-row-line) {
   transition: none;
 }
 
-html[data-travel='sheet'] .sx-shell .sx-site-main,
-html[data-travel='sheet'] .sx-shell .sx-dock :is(.sx-places, .sx-dock-house) {
+html[data-sheet-moves] .sx-shell .sx-site-main,
+html[data-sheet-moves] .sx-shell .sx-dock :is(.sx-places, .sx-dock-house) {
   visibility: visible;
   transition: transform var(--sheet);
 }
 
-html[data-travel='sheet'] .sx-shell .sx-home,
-html[data-travel='sheet'] .sx-shell .sx-dock[data-home='closed'] .sx-home-mark {
+html[data-sheet-moves] .sx-shell .sx-home,
+html[data-sheet-moves] .sx-shell .sx-dock[data-home='closed'] .sx-home-mark {
   visibility: visible;
   opacity: 1;
   transition: translate var(--sheet);
 }
 
-html[data-travel='sheet'] .sx-shell[data-ground='sky'] .sx-home {
+html[data-sheet-moves] .sx-shell[data-ground='sky'] .sx-home {
   transition: opacity 140ms, translate var(--sheet);
 }
 
-html[data-travel='sheet'] .sx-shell .sx-places .sx-dock-wide {
+html[data-sheet-moves] .sx-shell .sx-places .sx-dock-wide {
   visibility: visible;
   transition: opacity var(--sheet);
 }
 
-html[data-travel='sheet'] .sx-shell .sx-dock[data-home='open'] .sx-home-mark {
+html[data-sheet-moves] .sx-shell .sx-dock[data-home='open'] .sx-home-mark {
   visibility: visible;
   transition: opacity 120ms, translate var(--sheet);
 }
@@ -116,22 +116,22 @@ html[data-travel='sheet'] .sx-shell .sx-dock[data-home='open'] .sx-home-mark {
   opacity: 0;
 }
 
-html[data-travel='sheet'] .sx-shell .sx-shell-start:not([data-at='closed']) {
+html[data-sheet-moves] .sx-shell .sx-shell-start:not([data-at='closed']) {
   visibility: visible;
   transition: transform var(--sheet);
 }
 
 /* What goes is gone before what comes is there. */
-html[data-travel='sheet'] .sx-shell .sx-shell-start > :where(.sx-shell-mark, .sx-shell-name, .sx-shell-word) {
+html[data-sheet-moves] .sx-shell .sx-shell-start > :where(.sx-shell-mark, .sx-shell-name, .sx-shell-word) {
   transition: opacity 110ms;
 }
 
-html[data-travel='sheet'] .sx-shell[data-place='home'] .sx-shell-start[data-at='open'] > :where(.sx-shell-mark, .sx-shell-name, .sx-shell-word),
-html[data-travel='sheet'] .sx-shell:not([data-place='home']) .sx-shell-start:is([data-at='place'], [data-at='page']) > :where(.sx-shell-mark, .sx-shell-name, .sx-shell-word) {
+html[data-sheet-moves] .sx-shell[data-place='home'] .sx-shell-start[data-at='open'] > :where(.sx-shell-mark, .sx-shell-name, .sx-shell-word),
+html[data-sheet-moves] .sx-shell:not([data-place='home']) .sx-shell-start:is([data-at='place'], [data-at='page']) > :where(.sx-shell-mark, .sx-shell-name, .sx-shell-word) {
   transition: opacity 160ms 130ms;
 }
 
-html[data-travel='sheet'] .sx-shell[data-place='home'] .sx-dock[data-home='open'] .sx-home-mark {
+html[data-sheet-moves] .sx-shell[data-place='home'] .sx-dock[data-home='open'] .sx-home-mark {
   transition: opacity 160ms 170ms, translate var(--sheet);
 }
 
@@ -141,16 +141,16 @@ html[data-travel='sheet'] .sx-shell[data-place='home'] .sx-dock[data-home='open'
 }
 
 @starting-style {
-  html[data-travel='sheet'] .sx-shell:not(:has(.sx-dock[data-home='closed'])) .sx-shell-start:is([data-at='place'], [data-at='page']) > :where(.sx-shell-mark, .sx-shell-name) {
+  html[data-sheet-moves] .sx-shell:not(:has(.sx-dock[data-home='closed'])) .sx-shell-start:is([data-at='place'], [data-at='page']) > :where(.sx-shell-mark, .sx-shell-name) {
     opacity: 0;
   }
 
-  html[data-travel='sheet'] .sx-shell:has(.sx-dock[data-home='closed']) .sx-shell-start:is([data-at='place'], [data-at='page']) {
+  html[data-sheet-moves] .sx-shell:has(.sx-dock[data-home='closed']) .sx-shell-start:is([data-at='place'], [data-at='page']) {
     transform: translateX(calc(-100% - var(--notch-ear)));
   }
 }
 
 /* Drawn once, before it moves. */
-html[data-travel='sheet'] .sx-shell :is(.sx-site-main, .sx-home) {
+html[data-sheet-moves] .sx-shell :is(.sx-site-main, .sx-home) {
   will-change: transform, translate;
 }

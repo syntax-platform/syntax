@@ -118,7 +118,7 @@
 }
 
 /* Out of sight, behind a pop-up, or for someone who asked for less motion, it holds still, both copies at one moment. */
-:is(.sx-shell:not([data-place='home']), html[data-covered] .sx-shell) .sx-world-scene > i {
+:is(.sx-shell:not([data-place='home']), html[data-covered] .sx-shell) .sx-world-scene > [data-move] {
   animation-play-state: paused;
 }
 

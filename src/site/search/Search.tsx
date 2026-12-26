@@ -206,7 +206,7 @@ export function Search({ path, doings, onNavigate }: SearchProps) {
   let index = -1
   return (
     <div ref={root} className="sx-find" data-open={open || undefined} data-testid="search">
-      <div className="sx-find-ground" aria-hidden="true"><i /></div>
+      <div className="sx-find-ground" aria-hidden="true"><i className="sx-find-ear" /></div>
       <div className="sx-find-window" onTransitionEnd={event => {
         // What it found stays on it until its ground is back in the bar.
         if (open || event.target !== event.currentTarget) return
@@ -286,7 +286,7 @@ export function Search({ path, doings, onNavigate }: SearchProps) {
         onClick={() => (open ? close() : show())}
       >
         <Glass />
-        <X size={20} strokeWidth={2.4} aria-hidden="true" />
+        <X className="sx-find-shut" size={20} strokeWidth={2.4} aria-hidden="true" />
       </button>
     </div>
   )

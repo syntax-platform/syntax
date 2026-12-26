@@ -77,7 +77,7 @@ export const CourseRow = memo(function CourseRow({ lesson, open, beside, justAdd
         )}
         <span className="sx-crow-words">
           <span className="sx-crow-name">
-            <span>{course.name}</span>
+            <span className="sx-crow-title">{course.name}</span>
             {origin === 'syntax' && <BadgeCheck className="sx-crow-official" strokeWidth={2.2} role="img" aria-label="Official" />}
           </span>
           <span className="sx-crow-line">
