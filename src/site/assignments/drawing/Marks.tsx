@@ -82,7 +82,7 @@ export const MarkView = memo(function MarkView({ mark, wide, high, name, every =
       case 'label': return <text className="sx-sketch-label" x={mark.at[0]} y={mark.at[1]} fontSize={LETTER} textAnchor="middle" dominantBaseline="central">{mark.text}</text>
     }
   }
-  return <g className="sx-sketch-mark" data-mark={mark.t} data-colour={mark.colour} data-look={look}>{inner()}</g>
+  return <g className="sx-sketch-mark" data-mark={mark.t} data-colour={mark.colour} data-look={look}>{look === 'chosen' && <g className="sx-sketch-halo" aria-hidden="true">{inner()}</g>}{inner()}</g>
 }, (was, now) => was.mark === now.mark && was.look === now.look && was.every === now.every && sameName(was.name, now.name)
   // Only axes and lines that go on reach the edges of the paper.
   && ((was.wide === now.wide && was.high === now.high) || !(now.mark.t === 'axes' || (now.mark.t === 'line' && now.mark.whole))))

@@ -149,7 +149,9 @@
 .sx-sketch-mark .sx-sketch-name { font-family: KaTeX_Main, Georgia, serif; font-weight: 400; }
 .sx-sketch-mark[data-mark='axes'] { --c: color-mix(in srgb, var(--draw-ink) 72%, var(--sx-bg)); }
 .sx-sketch-numbers text { font-weight: 500; font-variant-numeric: tabular-nums; }
-.sx-sketch-mark[data-look='chosen'] { filter: drop-shadow(0 0 .1px var(--sx-accent)) drop-shadow(0 0 .14px var(--sx-accent)); }
+/* The same mark again, wider and under it. Not a shadow: Safari draws none this small. */
+.sx-sketch-halo { opacity: .38; }
+.sx-sketch-halo :is(path, circle, text, .is-filled) { stroke: var(--sx-accent); stroke-width: .36px; stroke-dasharray: none; }
 .sx-sketch-mark[data-look='going'] { opacity: .25; }
 .sx-sketch-ring { fill: color-mix(in srgb, var(--sx-accent) 14%, transparent); stroke: var(--sx-accent); stroke-width: 2px; vector-effect: non-scaling-stroke; pointer-events: none; }
 .sx-sketch-spot { fill: none; stroke: var(--sx-accent); stroke-width: 2.5px; stroke-linecap: round; vector-effect: non-scaling-stroke; pointer-events: none; }
