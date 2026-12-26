@@ -8,7 +8,7 @@
 .sx-page-facts,
 .sx-page-how,
 .sx-page-text p { margin: 0; }
-.sx-page-prompt { font-size: var(--ask, var(--story, 18px)); line-height: 1.5; font-weight: 500; text-wrap: pretty; }
+.sx-page-prompt { font-size: var(--ask, var(--story, 18px)); line-height: 1.3; font-weight: 700; letter-spacing: -0.015em; text-wrap: pretty; }
 .sx-page-facts { font-size: var(--ask, var(--story, 18px)); line-height: 1.5; text-wrap: pretty; }
 .sx-page-how { font-size: var(--story, 18px); line-height: 1.5; text-wrap: pretty; }
 .sx-page-how { color: color-mix(in srgb, var(--sx-ink-muted) 65%, var(--sx-ink)); }
@@ -17,10 +17,10 @@
 .sx-page-title + .sx-page-text { margin-top: calc(14px - var(--lesson-between)); }
 .sx-page-facts strong { font-weight: 600; }
 .sx-page-text strong { font-weight: 650; }
-.sx-page-prompt strong { font-weight: 750; }
+.sx-page-prompt strong { font-weight: 800; }
 /* A fraction keeps clear of the line over it. */
 .sx-page-prompt .sx-maths:has(.mfrac) { display: inline-block; padding-block: 0.3em 0.16em; }
-.sx-page-title { margin: 0; font-size: var(--say); line-height: 1.2; font-weight: 600; letter-spacing: -0.018em; text-wrap: balance; }
+.sx-page-title { margin: 0; font-size: calc(var(--say) * 1.1); line-height: 1.2; font-weight: 750; letter-spacing: -0.022em; text-wrap: balance; }
 
 .sx-page-choices { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--lesson-near); }
 .sx-page-choice-words { flex: 1; min-width: 0; text-wrap: pretty; }
