@@ -12,13 +12,13 @@
 .sx-clue:focus-visible { outline: 3px solid var(--sx-accent); outline-offset: 0; }
 /* Marked as used by the learner: quiet, and in no colour of a verdict. */
 .sx-clue[aria-pressed='true'] { color: var(--sx-ink-muted); }
-.sx-clue[aria-pressed='true'] > .sx-key-mark { background: var(--sx-ink-muted); color: var(--sx-bg); }
+.sx-clue[aria-pressed='true'] .sx-key-mark { background: var(--sx-ink-muted); color: var(--sx-bg); }
 @media (hover: hover) { .sx-clue:not(:disabled):hover > i { border-color: var(--on); } }
 .sx-clues-list b { font-weight: 600; }
-.sx-clue > :is(i, .sx-key-mark) { position: static; box-sizing: border-box; display: grid; place-items: center; width: 1.1em; height: 1.1em; margin-block: .15em -.2em; border-radius: 50%; }
-.sx-clue > i { border: 2px solid var(--line); }
-.sx-clue > .sx-key-mark { box-shadow: none; }
-.sx-clue > .sx-key-mark svg { width: 66%; height: 66%; stroke-width: 2.8; }
+.sx-clue > i { position: relative; box-sizing: border-box; width: 1.1em; height: 1.1em; margin-block: .15em -.2em; border: 2px solid var(--line); border-radius: 50%; }
+/* It lies on its ring and covers it. */
+.sx-clue .sx-key-mark { inset: -2px; width: auto; height: auto; display: grid; place-items: center; border-radius: 50%; box-shadow: none; }
+.sx-clue .sx-key-mark svg { width: 66%; height: 66%; stroke-width: 2.8; }
 .sx-clues-list li[data-look='right'] .sx-key-mark { background: var(--yes); color: #fff; }
 .sx-clues-list li[data-look='again'] { background: var(--sx-again-tint); color: var(--sx-again-text); }
 .sx-clues-list li[data-look='again'] .sx-key-mark { background: var(--no); color: var(--no-ink); }
@@ -90,17 +90,18 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .sx-clues .sx-tiles-tray { transition: opacity 160ms ease-out; }
-  /* A piece is white in the hand and turns blue as it lands. */
-  .sx-clues .sx-space > .sx-solid[data-live][data-look='picked'] { animation: sx-clue-ink 200ms ease-out; }
-  .sx-clues .sx-space > .sx-solid[data-live][data-look='picked']::before { animation: sx-clue-face 200ms ease-out; }
-  .sx-clues .sx-space > .sx-solid[data-live][data-look='picked']::after { animation: sx-clue-side 200ms ease-out; }
+  /* From under the board a piece comes white and as wide as it lay there, and lands blue and as wide as its place. */
+  .sx-clues .sx-space > .sx-solid[data-lands][data-look='picked'] { --lay: max(0px, (100% - (var(--wide) - 8px * (var(--in-row) - 1)) / var(--in-row)) / 2); animation: sx-clue-ink 200ms ease-out, sx-clue-widens 200ms cubic-bezier(.45, 0, .55, 1); }
+  .sx-clues .sx-space > .sx-solid[data-lands][data-look='picked']::before { animation: sx-clue-face 200ms ease-out; }
+  .sx-clues .sx-space > .sx-solid[data-lands][data-look='picked']::after { animation: sx-clue-side 200ms ease-out; }
   .sx-clues .sx-tile-carried > .sx-tile-face.sx-solid { animation: sx-clue-lifts 140ms ease-out both; }
   /* Solved: the clues are ticked off and the pieces turn green in turn, from the top. */
   .sx-clues .sx-space > .sx-solid[data-look='right'] { animation: sx-solid-yes 200ms var(--wait) ease-out; transition: color 130ms ease var(--wait); }
   .sx-clues .sx-space > .sx-solid[data-look='right']::before { transition: background-color 130ms ease var(--wait), box-shadow 130ms ease var(--wait); }
   .sx-clues .sx-space > .sx-solid[data-look='right']::after { transition: background-color 130ms ease var(--wait); }
-  .sx-clue > .sx-key-mark { animation: sx-sign-comes 180ms var(--wait) cubic-bezier(.2, 1.6, .4, 1) backwards; }
+  .sx-clue .sx-key-mark { animation: sx-sign-comes 180ms var(--wait) cubic-bezier(.2, 1.6, .4, 1) backwards; }
 }
+@keyframes sx-clue-widens { from { clip-path: inset(0 var(--lay) round 13px); } to { clip-path: inset(0 0 round 13px); } }
 @keyframes sx-clue-ink { from { color: var(--sx-ink); } }
 @keyframes sx-clue-face { from { background-color: var(--rest); } }
 @keyframes sx-clue-side { from { background-color: var(--under); } }

@@ -10,7 +10,7 @@ import { useTiles } from '../core/useTiles'
 import '../choose-many/pieces.css'
 import './solve-clues.css'
 
-const Face = ({ says, live, look }: { says: string; live?: boolean; look?: TileLook }) => <span className="sx-tile-face sx-solid" data-live={live ? '' : undefined} data-look={look}><span>{says}</span></span>
+const Face = ({ says, live, look, lands }: { says: string; live?: boolean; look?: TileLook; lands?: boolean }) => <span className="sx-tile-face sx-solid" data-live={live ? '' : undefined} data-look={look} data-lands={lands ? '' : undefined}><span>{says}</span></span>
 
 /** The names in a clue, whole and the longest first, so "Ana" is not found in "Ana Maria" or in "Banana". */
 function namesIn(clue: string, things: readonly string[]): { at: number; words: string; thing: string }[] {
@@ -73,10 +73,13 @@ export function SolveCluesPage({ page, context }: { page: PageDoc; context: Page
 
   const sizes = { '--row': inRow(input.things, 6, 11), '--row-wide': inRow(input.things, 8, 15), '--name-long': longestOf(input.things), '--word': longestOf(wordsOf(input.things)), '--place': `${longestOf(input.places)}ch`, '--place-long': longestOf(input.places), '--place-word': longestOf(wordsOf(input.places)) } as CSSProperties
 
+  /** The piece that came onto the board last, from under it. One that only changes its place is blue already. */
+  const [landed, setLanded] = useState('')
+
   const { root, space, tray, carrying } = useTiles({
     spaces: board, tiles: tiles.map(tile => tile.id), once: true, locked, judged: evaluation !== 'unsubmitted',
-    word: tile => tile ?? '', face: tile => <Face says={tile} live look={lookOf(tile)} />,
-    act: call => { context.act?.(call); context.cue?.('select') },
+    word: tile => tile ?? '', face: tile => <Face says={tile} live look={lookOf(tile)} lands={tile === landed} />,
+    act: call => { setLanded(call.action === 'place' ? String(call.tile) : ''); context.act?.(call); context.cue?.('select') },
   })
 
   return (
@@ -90,7 +93,7 @@ export function SolveCluesPage({ page, context }: { page: PageDoc; context: Page
               <button type="button" className="sx-clue" disabled={look !== undefined} aria-pressed={look ? undefined : used.includes(i)} tabIndex={i === stop ? 0 : -1}
                 title={look ? undefined : used.includes(i) ? 'Used' : 'Mark as Used'} onFocus={() => setStop(i)} onKeyDown={e => goOn(e, i)}
                 onClick={() => setUsed(now => (now.includes(i) ? now.filter(one => one !== i) : [...now, i]))}>
-                {look || used.includes(i) ? <Sign of={look === 'again' ? 'cross' : 'tick'} /> : <i aria-hidden="true" />}
+                <i aria-hidden="true">{look || used.includes(i) ? <Sign of={look === 'again' ? 'cross' : 'tick'} /> : null}</i>
                 <span><Clue says={clue} things={input.things} />{look ? <span className="sx-page-said">{look === 'again' ? ', not true yet' : ', true'}</span> : null}</span>
               </button>
             </li>
