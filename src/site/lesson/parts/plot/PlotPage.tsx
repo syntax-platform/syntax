@@ -107,7 +107,9 @@ const LANDED = 140
 
 /** A graph over a question. What the learner answered is drawn into it once it is checked, and before that only where the
  *  graph is made to follow what is typed. */
-export function GraphPicture({ plot: raw, answer, said, writing = NO_WRITING, look, placed, context }: {
+export function GraphPicture({ plot: raw, answer, said, writing = NO_WRITING, look, placed, context, across }: {
+  /** Its paper goes on to both sides of the page, as that of a graph with a page to itself. */
+  across?: boolean
   plot: unknown; answer?: GraphAnswer; said: Said; writing?: Writing; look: AnswerLook; placed?: Placed; context?: Pick<PageContext, 'beforeCheck' | 'cue'>
 }) {
   const plot = useMemo(() => { const read = GraphShown.safeParse(raw); return read.success ? read.data : null }, [raw])
@@ -155,7 +157,7 @@ export function GraphPicture({ plot: raw, answer, said, writing = NO_WRITING, lo
   const landing = asking || !answer ? null : { ...answered(plot, answer, said), look, still }
   return (
     <div className="sx-plot-picture" data-testid="page-graph" data-look={look}>
-      <Plot input={typed.plot} context={{ answer: mine, setAnswer: setMine }} landing={landing} placed={placed} answered={look === 'right' || look === 'shown'} follows={live ? { ...typed.follows, look, growth: going, pale: asking && !writing.whole } : undefined} fills />
+      <Plot input={typed.plot} context={{ answer: mine, setAnswer: setMine }} landing={landing} placed={placed} answered={look === 'right' || look === 'shown'} follows={live ? { ...typed.follows, look, growth: going, pale: asking && !writing.whole } : undefined} fills across={across} />
       <span className="sx-page-said" role="status">{landing && answer ? landingOnGraphInWords(plot, answer, said) : ''}</span>
     </div>
   )
@@ -179,8 +181,8 @@ function gripBlots({ x, y, way, turn }: Hand): Blot[] {
 }
 
 /** `large` is a graph that has a lesson page to itself, and `fills` one that has the place of a picture. */
-export function Plot({ input, context, large, fills, small, landing, placed, answered: solved, picks, follows }: {
-  input: PlotInput; context: PlotContext; large?: boolean; fills?: boolean
+export function Plot({ input, context, large, fills, across, small, landing, placed, answered: solved, picks, follows }: {
+  input: PlotInput; context: PlotContext; large?: boolean; fills?: boolean; across?: boolean
   /** One of several to choose from, on a small paper that it fills. */
   small?: boolean
   /** Its points are what is chosen from, in their order. */
@@ -224,8 +226,8 @@ export function Plot({ input, context, large, fills, small, landing, placed, ans
     const clear = { x: starts.some(({ y }) => on('y', y)), y: starts.some(({ x }) => on('x', x)) }
     const over = (x: PlotInput['x'], y: PlotInput['y'] = input.y): View => ({ ...viewOf(x, y, sheet, isEven(input), clear, large, low ? input.axes === false ? 6 : 28 : small ? smallFoot(y, sheet) : undefined, large && input.axes === false), figure: isFigure(input), low, small })
     if (large && sheet && isFigure(input)) return input.grid ? filledOut(over(input.x), over) : over(input.x)
-    return (large || small) && sheet ? filledAcross(over(input.x), x => over({ ...input.x, ...x })) : over(input.x)
-  }, [input, sheet, start, offered, large, low, small])
+    return (large || small || across) && sheet ? filledAcross(over(input.x), x => over({ ...input.x, ...x })) : over(input.x)
+  }, [input, sheet, start, offered, large, low, small, across])
   const { sx, sy } = view
   /** A side of a figure that lies on an axis is seen in its whole thickness. */
   const rim = isFigure(input) ? 3 : 0

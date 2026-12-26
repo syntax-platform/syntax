@@ -2,7 +2,7 @@
 // to one that is tried alone. What is right, what is said and every number are the course package's (kinds/problem.ts).
 import { useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Check, ChevronDown, ChevronUp } from 'lucide-react'
-import { askedIn, foundLatex, graphOf, inksOf, nameLatex, problemKind, reasonsOf, restLatex, workedOf, workingOf, wrongBoxes, type Own, type ProblemAnswer, type ProblemInput } from '@syntax-platform/course/parts'
+import { askedIn, briefWorkingOf, foundIn, graphOf, inksOf, nameLatex, problemKind, reasonsOf, restLatex, resultsOf, usesOf, workedOf, workingOf, wrongBoxes, type Own, type ProblemAnswer, type ProblemInput } from '@syntax-platform/course/parts'
 import { keypadEntry, type KeypadState } from '../keypad'
 import { useKeypad } from '../keypad/KeypadView'
 import type { Standing } from '@syntax-platform/course/parts/core/contract'
@@ -15,7 +15,8 @@ import { Rich, Tex } from '../core/Rich'
 import { AnswerTile, type TileLook } from '../core/AnswerTile'
 import { Peg } from '../choose-many/pick'
 import { GraphPicture } from '../plot/PlotPage'
-import { inked, Working } from './Working'
+import { inked, inkedAll, Working } from './Working'
+import { PhoneStep, Uses } from './PhoneStep'
 import '../choose-many/choose-many.css'
 import './problem.css'
 
@@ -27,8 +28,8 @@ const short = (words: string) => words.replace(/^find (?:the )?(.)/i, (_, first:
 
 const PLACES = /\([-\u2212]?[\d./]+, [-\u2212]?[\d./]+\)/g
 const EQUATION = /\S*[xy](?: [-+\u2212] \S+)* = \S+(?: [-+\u2212] \S+)*/g
-/** A point and an equation stand on one line. */
-const unbroken = (words: string) => words.replace(PLACES, one => one.replace(' ', '\u00a0')).replace(EQUATION, one => one.replace(/ /g, '\u00a0'))
+/** A point and an equation stand on one line. Maths between dollar signs has spaces of its own. */
+const unbroken = (words: string) => words.split(/(\$[^$]*\$)/).map(part => (part.startsWith('$') ? part : part.replace(PLACES, one => one.replace(' ', '\u00a0')).replace(EQUATION, one => one.replace(/ /g, '\u00a0')))).join('')
 
 function Chip({ look, n }: { look: RowLook; n: number }) {
   return <b className="sx-plan-n" data-look={look} aria-hidden="true">{look === 'done' ? <Check strokeWidth={3.4} /> : n}</b>
@@ -51,17 +52,20 @@ function Row({ n, look, words, right, under, onPress, came }: { n: number; look:
 /** What a line found, as it stands beside its words. */
 const Result = ({ of, own }: { of: Solved; own: Own }) => (of.found.is === 'picks'
   ? <span className="sx-plan-said">{of.found.picks.filter(pick => pick.true).map(pick => pick.say).join('. ')}.</span>
-  : <Working latex={foundLatex(of, own)} />)
+  : <span className="sx-plan-found">{resultsOf(of, own).map((latex, i) => <Working key={i} latex={latex} />)}</span>)
 
-/** Lines that are done, side by side with only what they found, so that the one being done has the room. */
-const Folded = ({ lines, own, onPress, still }: { lines: { one: Solved; i: number }[]; own: Own; onPress?(i: number): void; still?: boolean }) => (
+/** What a proof comes to: each reason, then what they show. */
+const Reasons = ({ of }: { of: Solved }) => (
   <>
-    {lines.map(({ one, i }) => (
-      <button key={i} type="button" data-leaves-enter="" disabled={!onPress && !still} tabIndex={onPress ? undefined : -1} onClick={() => onPress?.(i)}>
-        <Chip look="done" n={i + 1} /><span className="sx-sr">{`${i + 1}. ${one.step.do}. `}</span><Result of={one} own={own} />
-      </button>
-    ))}
+    {reasonsOf(of).map((why, k) => <p key={k} data-words=""><Rich text={why} /></p>)}
+    {of.found.is === 'picks' ? <p data-words=""><Result of={of} own={(_, latex) => latex} /></p> : null}
+    {of.step.note ? <p data-words=""><Rich text={of.step.note} /></p> : null}
   </>
+)
+
+/** Lines that are done, side by side with only what they found. */
+const Folded = ({ lines, own }: { lines: { one: Solved; i: number }[]; own: Own }) => (
+  <>{lines.map(({ one, i }) => <span key={i}><Chip look="done" n={i + 1} /><span className="sx-sr">{`${i + 1}. ${one.step.do}. `}</span><Result of={one} own={own} /></span>)}</>
 )
 
 /** Keeps the room of the tallest that the box will be, so that nothing under it moves from line to line. */
@@ -75,7 +79,11 @@ const Kept = ({ ghosts, children }: { ghosts: ReactNode[]; children: ReactNode }
 export function ProblemPage({ input, context }: { input: ProblemInput; context: PageContext }) {
   const id = useId()
   const worked = workedOf(input)
-  const own = useMemo(() => inked(inksOf(input, worked.solved)), [input, worked])
+  const phone = usePhone()
+  const own = useMemo(() => {
+    const inks = inksOf(input, worked.solved), { points, lines } = worked.given
+    return phone ? inkedAll(inks, name => name in points || name in lines) : inked(inks)
+  }, [input, worked, phone])
   return (
     <div className="sx-problem-page" data-testid="page-problem" data-stage={input.stage}>
       {input.stage === 'worked'
@@ -86,10 +94,11 @@ export function ProblemPage({ input, context }: { input: ProblemInput; context: 
 }
 
 function Frame({ id, input, graph, look, children, unasked }: { id: string; input: ProblemInput; graph: Record<string, unknown>; look: AnswerLook; children: ReactNode; unasked?: boolean }) {
-  const picture = <div className="sx-page-view sx-lesson-view"><GraphPicture plot={graph} said={null} look={look} /></div>
+  const phone = usePhone()
+  const picture = <div className="sx-page-view sx-lesson-view"><GraphPicture plot={graph} said={null} look={look} across={phone} /></div>
   return (
     <section className="sx-problem sx-lesson-group" aria-labelledby={id} data-unasked={unasked || undefined}>
-      <Above value={{ words: '', picture }}><Question id={id} text={unbroken(input.prompt)} how={input.source} /></Above>
+      <Above value={{ words: '', picture }}><Question id={id} text={unbroken(input.prompt)} how={phone ? undefined : input.source} /></Above>
       <div className="sx-part">{children}</div>
     </section>
   )
@@ -107,10 +116,20 @@ function Told({ id, input, own, context }: { id: string; input: ProblemInput; ow
   /** One that is looked at again. */
   const [back, setBack] = useState<number | null>(null)
   const open = back ?? at
+  /** On a phone the whole plan stands in place of the step. */
+  const [planned, setPlanned] = useState(false)
   useLayoutEffect(() => {
-    onTurn?.({ word: 'Next Step', place: null, back: null, next: at === last ? null : () => { setBack(null); setAt(at + 1) } })
+    onTurn?.({ word: 'Next Step', place: null, back: null, next: at === last ? null : () => { setBack(null); setPlanned(false); setAt(at + 1) } })
   }, [onTurn, at, last])
   useLayoutEffect(() => () => onTurn?.(null), [onTurn])
+  // The whole plan and a step of it are as tall as they are, and the graph has the rest.
+  const box = useRef<HTMLDivElement>(null)
+  const whole = phone && (open < 0 || planned)
+  const was = useRef(whole)
+  useLayoutEffect(() => {
+    if (was.current !== whole) fitAgain(box.current)
+    was.current = whole
+  }, [whole])
   const graph = useMemo(() => graphOf(input, worked, { done: solved.flatMap((_, i) => (i <= Math.max(at, open) ? [i] : [])), open: open < 0 ? null : open, told: true, small: low }), [input, worked, solved, at, open, low])
 
   const list = (now: number, came: number, press?: (i: number) => void) => {
@@ -121,17 +140,33 @@ function Told({ id, input, own, context }: { id: string; input: ProblemInput; ow
           right={look === 'done' || (look === 'now' && one.finds !== 'perpendicular' && one.found.is !== 'picks') ? <Result of={one} own={own} /> : undefined}
           under={look !== 'now' ? undefined : <>
             {workingOf(one, known, own).map((latex, k) => <p key={k}><Working latex={`\\displaystyle ${latex}`} /></p>)}
-            {reasonsOf(one).map((why, k) => <p key={k} data-words=""><Rich text={why} /></p>)}
-            {one.step.note ? <p data-words=""><Rich text={one.step.note} /></p> : null}
+            <Reasons of={one} />
           </>} />
       )
     }
-    const folded = phone && now >= (low || last > 2 ? 1 : 2) ? now : 0
-    return (
+    return <ol className="sx-plan-rows">{solved.map(row)}</ol>
+  }
+  const heard = <p className="sx-sr" role="status">{at < 0 ? '' : <>{`${at + 1}. ${solved[at]!.step.do}. `}<Result of={solved[at]!} own={own} /></>}</p>
+  if (phone) {
+    const plan = (came: number, press?: (i: number) => void) => (
       <ol className="sx-plan-rows">
-        {folded ? <li className="sx-plan-folded"><Folded lines={solved.slice(0, folded).map((one, i) => ({ one, i }))} own={own} onPress={press} still /></li> : null}
-        {solved.map((one, i) => (i < folded || (low && now >= 0 && i > now) ? null : row(one, i)))}
+        {solved.map((one, i) => <Row key={i} n={i + 1} look={i <= came ? 'done' : 'todo'} words={one.step.do} onPress={press && i <= came ? () => press(i) : undefined} right={i <= came && one.found.is !== 'picks' ? <Result of={one} own={own} /> : undefined} />)}
       </ol>
+    )
+    const step = (i: number, onOpen = () => {}) => (
+      <PhoneStep does={unbroken(short(solved[i]!.step.do))} place={`${i + 1} of ${solved.length}`} open={false} plan={null} onOpen={onOpen}>
+        {briefWorkingOf(solved[i]!, known, own).map((latex, k) => <p key={k}><Working latex={TALL.includes(solved[i]!.finds) ? `\\displaystyle ${latex}` : latex} /></p>)}
+        <Reasons of={solved[i]!} />
+      </PhoneStep>
+    )
+    const listed = (came: number, press?: (i: number) => void, onOpen?: () => void) => <PhoneStep place="" open plan={plan(came, press)} onOpen={onOpen}>{null}</PhoneStep>
+    return (
+      <Frame id={id} input={input} graph={graph} look="asking">
+        <div ref={box}><Kept ghosts={open < 0 || planned ? [] : solved.map((_, i) => step(i))}>
+          {open < 0 ? listed(-1) : planned ? listed(at, i => { setBack(i === at ? null : i); setPlanned(false) }, () => setPlanned(false)) : step(open, () => setPlanned(true))}
+        </Kept></div>
+        {heard}
+      </Frame>
     )
   }
   return (
@@ -139,7 +174,7 @@ function Told({ id, input, own, context }: { id: string; input: ProblemInput; ow
       <div className="sx-plan">
         <h2 className="sx-plan-title">Plan</h2>
         <Kept ghosts={solved.map((_, i) => list(i, i))}>{list(open, at, i => setBack(i === at ? null : i))}</Kept>
-        <p className="sx-sr" role="status">{at < 0 ? '' : <>{`${at + 1}. ${solved[at]!.step.do}. `}<Result of={solved[at]!} own={own} /></>}</p>
+        {heard}
       </div>
     </Frame>
   )
@@ -153,6 +188,7 @@ function Asked({ id, input, own, context }: { id: string; input: ProblemInput; o
   const step = a.todo[0]!
   const look = LOOK_OF[context.answer.evaluation]
   const over = look === 'right' || look === 'shown'
+  const ended = over && a.todo.length === 1
   const alone = input.stage === 'try'
   const phone = usePhone(), low = useLowPhone()
   const [open, setOpen] = useState(false)
@@ -163,22 +199,21 @@ function Asked({ id, input, own, context }: { id: string; input: ProblemInput; o
   useLayoutEffect(() => {
     if (first.current) first.current = false
     else fitAgain(part.current)
-  }, [open, typing])
-  // The next line may need more room than the one before it, and is fitted only then.
-  const line = useRef(step)
+  }, [open, typing, over && phone])
+  // The next line, or the whole plan at the end, may need more room than what was there, and is fitted only then.
+  const line = useRef(`${step} ${ended}`)
   useLayoutEffect(() => {
-    if (line.current === step) return
-    line.current = step
+    if (line.current === `${step} ${ended}`) return
+    line.current = `${step} ${ended}`
     const stage = part.current?.closest<HTMLElement>('.sx-lesson-stage')
     if (stage && stage.scrollHeight > stage.clientHeight + 1) fitAgain(part.current)
-  }, [step])
-  const ended = over && a.todo.length === 1
+  }, [step, ended])
   /** The lines whose results may be seen. Alone, those are only the ones that were answered. */
   const seen = useMemo(() => worked.solved.flatMap((_, i) => (i < step + Number(over) && (!alone || ended || askedIn(input).includes(i)) ? [i] : [])), [worked, input, step, over, alone, ended])
   const graph = useMemo(() => graphOf(input, worked, { done: seen, open: alone ? null : step, small: low }), [input, worked, alone, seen, step, low])
   return (
     <Frame id={id} input={input} graph={graph} look={look} unasked={!typing && !open}>
-      <div ref={part}>
+      <div ref={part} data-refits={(phone && !over) || undefined}>
         <Box key={step} {...{ input, own, context, a, step, over, ended, seen, alone, phone, open, typing }}
           onOpen={() => { setOpen(!open); if (open) setTyping(true); return !open }} onType={() => { setOpen(false); setTyping(true) }} />
       </div>
@@ -194,7 +229,7 @@ interface BoxProps {
 }
 
 function Box({ input, own, context, a, step, over, ended, seen, alone, phone, open, typing, onOpen, onType }: BoxProps) {
-  const { solved, boxes: all } = workedOf(input)
+  const { solved, known, given, boxes: all } = workedOf(input)
   const now = solved[step]!, boxes = all[step]!, two = boxes.length === 2
   /** A long plan, or a low window, leaves the keys less height. */
   const shallow = useMedia('(max-height: 799px)')
@@ -210,17 +245,27 @@ function Box({ input, own, context, a, step, over, ended, seen, alone, phone, op
   const standing = (i: number): Standing => (evaluation === 'correct' ? 'right' : evaluation === 'revealed' ? 'shown'
     : evaluation === 'incorrect-retry' ? (wrong.includes(i) ? 'wrong-retry' : 'right') : 'working')
   const pad = (i: number) => ({
-    input: boxes[i] ?? boxes[0] ?? NOTHING, state: a.boxes[i] ?? (keypadEntry.begin(NOTHING) as KeypadState), standing: standing(i), aside: at !== i || !boxes.length, low: phone || shallow || solved.length > 3,
+    input: boxes[i] ?? boxes[0] ?? NOTHING, state: a.boxes[i] ?? (keypadEntry.begin(NOTHING) as KeypadState), standing: standing(i), aside: at !== i || !boxes.length, low: phone ? 'digits' as const : (shallow || solved.length > 3) && 'row' as const, shows: phone ? shows : undefined,
     act: (call: { action: string }) => { if (!typing) onType(); context.act?.(two ? { ...call, box: i ? 'second' : 'first' } : call) },
     label: `${now.step.do}${!two ? '' : now.second ? (i ? ', the second' : ', the first') : i ? ', y' : ', x'}`,
   })
+  /** On a phone only the keys that this line can need. */
+  const shows = useMemo(() => [...DIGITS, 'right', 'delete', 'minus', ...(now.step.to === undefined ? ['fraction'] : ['.']), ...(now.found.is === 'line' ? ['plus', 'x'] : ['.']), ...(boxes.some(({ worked }) => worked.target.some(item => typeof item !== 'string' && item.box === 'root')) && now.step.to === undefined ? ['root'] : [])], [now, boxes])
   const [one, other] = [useKeypad(pad(0)), useKeypad(pad(1))]
   const hand = at ? other : one
 
   // The next line has the keyboard as soon as the one before it is right.
   const began = useRef(a.shown.length + step > 0 && evaluation === 'unsubmitted')
   const focus = useRef(one.focus)
+  useLayoutEffect(() => { focus.current = hand.focus })
   useLayoutEffect(() => { if (began.current && boxes.length) focus.current() }, [boxes])
+
+  // The plan that is closed again on a phone gives the box back, and the keyboard with it.
+  const opened = useRef(open)
+  useLayoutEffect(() => {
+    if (opened.current && !open && !ended) focus.current()
+    opened.current = open
+  }, [open, ended])
 
   // Enter goes on to the number that is still missing.
   const { beforeCheck } = context
@@ -270,7 +315,7 @@ function Box({ input, own, context, a, step, over, ended, seen, alone, phone, op
         const look = lookAt(i, now), asks = i === now && !!box
         const wide = isWide(each)
         // The answer that stands over the rows is not said twice, but for the b of a line, which is found on the way to it.
-        const b = i === step && over && !box && each.found.is !== 'picks'
+        const b = i === step && over && !box && !phone && each.found.is !== 'picks'
         const known = look !== 'done' || asks || (i === step && !phone && each.found.is === 'picks') ? null : !b ? <Result of={each} own={own} /> : restLatex(each) ? <Working latex={restLatex(each)!} /> : null
         return <Row key={i} n={i + 1} look={look} words={i === now && !ended ? asked(i) : each.step.do} came={real && ((ended && alone) || (i === now - 1 && !over))}
           right={asks && !wide ? box : known ?? undefined} under={asks && wide ? box : undefined} />
@@ -300,49 +345,59 @@ function Box({ input, own, context, a, step, over, ended, seen, alone, phone, op
     </div>
   ) : <div className="sx-plan-keys" data-judged={(evaluation === 'incorrect-retry') || undefined}>{hand.keys}</div>
 
-  // Once it is over on a phone the whole plan has the place of the keys.
-  if (!alone && (!phone || over)) return (
+  if (phone) {
+    const place = alone ? 'Plan' : `${step + 1} of ${solved.length}`
+    const may = (name: string) => !alone || name in given.points || name in given.lines || solved.some((each, i) => seen.includes(i) && foundIn(each).some(one => one.name === name))
+    const uses = found.is === 'picks' ? solved.flatMap((each, i) => (i < step && seen.includes(i) ? resultsOf(each, own).map((latex, k) => ({ name: `${i} ${k}`, latex })) : [])) : alone && !named ? [] : usesOf(now, known, own).filter(({ name }) => may(name))
+    // Answered, the page is the graph and the answer. The plan is there for who wants it.
+    if (ended && !open && boxes.length) return (
+      <div className="sx-step">
+        <div className="sx-step-work">{answer}</div>
+        <button type="button" className="sx-step-plan" aria-expanded={false} data-testid="plan-open" onClick={() => onOpen()}>See the Plan<ChevronDown aria-hidden="true" strokeWidth={2.4} /></button>
+      </div>
+    )
+    return (
+      <>
+        <PhoneStep does={told ? unbroken(short(asked(step))) : undefined} place={place} open={open} plan={rows(step, null, false)} onOpen={() => onOpen()} wrong={evaluation === 'incorrect-retry'}>
+          <Uses all={uses} />
+          {answer}
+        </PhoneStep>
+        {typing && !open && !(over && boxes.length) ? keys : null}
+        {hand.status}
+      </>
+    )
+  }
+  if (!alone) return (
     <>
       <div className="sx-plan">
         <h2 className="sx-plan-title">Plan</h2>
-        <Kept ghosts={phone ? [] : solved.map((_, i) => rows(i, ghost(i), false))}>{rows(step, answer, true)}</Kept>
+        <Kept ghosts={solved.map((_, i) => rows(i, ghost(i), false))}>{rows(step, answer, true)}</Kept>
       </div>
-      {phone ? null : keys}
+      {keys}
       {hand.status}
     </>
   )
-  /** On a phone a plan of four lines, or one that finds points, says only which line this is. */
-  const tight = solved.length > 3 || all.some((boxes, i) => boxes.length === 2 && !solved[i]!.second)
-  const line = (i: number, box: ReactNode) => (
-    <div className="sx-plan-head" data-wide={isWide(solved[i]!) || undefined} data-wrong={(evaluation === 'incorrect-retry') || undefined}>
-      <button type="button" className="sx-plan-steps" aria-expanded={listed} aria-label={`Plan, line ${i + 1} of ${solved.length}`} data-testid="plan-open" disabled={over} onClick={toggle}>
-        {solved.map((_, k) => (tight && k !== i ? null : <Chip key={k} look={lookAt(k, i)} n={k + 1} />))}
-        <Arrow aria-hidden="true" strokeWidth={2.4} />
-      </button>
-      <span className="sx-plan-does"><Rich text={unbroken(short(asked(i)))} /></span>
-      {box}
-    </div>
-  )
   /** What was found stays in sight where the next answer is made from it. */
-  const strip = alone || found.is === 'picks' ? solved.flatMap((one, i) => (i < step && seen.includes(i) ? [{ one, i }] : [])) : []
+  const strip = solved.flatMap((one, i) => (i < step && seen.includes(i) ? [{ one, i }] : []))
   return (
     <>
-      <div className="sx-plan" data-alone={alone || undefined}>
-        {alone ? (
-          <div className="sx-plan-head" data-named={named || undefined} data-wrong={(named && evaluation === 'incorrect-retry') || undefined}>
-            <button type="button" className="sx-key-tool sx-plan-key" aria-expanded={listed} disabled={ended} data-testid="plan-open" onClick={toggle}><span>Plan<Arrow aria-hidden="true" strokeWidth={2.4} /></span></button>
-            {named ? <span className="sx-plan-does"><Rich text={unbroken(asked(step))} /></span> : null}
-            {answer}
-          </div>
-        ) : found.is === 'picks' ? line(step, null) : <Kept ghosts={solved.flatMap((one, i) => (one.found.is === 'picks' ? [] : [line(i, ghost(i))]))}>{line(step, answer)}</Kept>}
-        {strip.length && !listed ? <div className="sx-plan-folded"><Folded lines={strip} own={own} still /></div> : null}
+      <div className="sx-plan" data-alone="">
+        <div className="sx-plan-head" data-named={named || undefined} data-wrong={(named && evaluation === 'incorrect-retry') || undefined}>
+          <button type="button" className="sx-key-tool sx-plan-key" aria-expanded={listed} disabled={ended} data-testid="plan-open" onClick={toggle}><span>Plan<Arrow aria-hidden="true" strokeWidth={2.4} /></span></button>
+          {named ? <span className="sx-plan-does"><Rich text={unbroken(asked(step))} /></span> : null}
+          {answer}
+        </div>
+        {strip.length && !listed ? <div className="sx-plan-folded"><Folded lines={strip} own={own} /></div> : null}
         {listed ? rows(step, null, true) : null}
       </div>
-      {typing && !(over && (phone || found.is !== 'picks')) && !(open && phone) ? keys : null}
+      {over && found.is !== 'picks' ? null : keys}
       {hand.status}
     </>
   )
 }
 
+/** Their working is one tall fraction, and small it could not be read. */
+const TALL: readonly Solved['finds'][] = ['slope', 'midpoint', 'value']
+const DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']
 /** Stands in for the boxes of a line that is answered by a choice, which has none. */
 const NOTHING = { prompt: '', sameAs: '', form: 'number', mistakes: [], worked: { target: ['0'], shown: ['0'], letters: [], pad: 'numbers', keys: [] } } as unknown as Parameters<typeof useKeypad>[0]['input']

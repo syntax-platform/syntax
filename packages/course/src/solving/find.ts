@@ -71,17 +71,25 @@ export function lineRow(line: Line): Row {
 
 /** The formula with every name put in as a number, as it is typed. Null for a name that stands for no number. */
 export function typed(node: Formula, valueOf: (name: string) => string | null): string {
-  const inner = (part: Formula) => typed(part, valueOf)
+  /** Brackets only where they are needed: round a sum in a product, and round a number less than zero that follows a sign. */
+  const inner = (part: Formula, over: number, first = false): string => {
+    const text = typed(part, valueOf), own = part.t === 'bin' ? { '+': 1, '-': 1, '*': 2, '/': 2, '^': 3 }[part.op] : part.t === 'neg' ? 1 : 4
+    return own < over || (!first && text.startsWith('-')) || (over > 2 && /[-/]/.test(text)) ? `(${text})` : text
+  }
   switch (node.t) {
     case 'num': return String(node.v)
     case 'name': {
       const said = node.name === 'pi' ? 'pi' : valueOf(node.name)
       if (said === null) throw new Unsolved(`"${node.name}" is not known here.`, 'Use only the points and the numbers that are given or were found by an earlier line: "A.x", "m".')
-      return `(${said})`
+      return said
     }
-    case 'neg': return `(-${inner(node.a)})`
-    case 'bin': return `(${inner(node.a)}${node.op}(${inner(node.b)}))`
-    case 'call': return `${node.fn}(${node.args.map(inner).join(',')})`
+    case 'neg': return `-${inner(node.a, 2)}`
+    case 'bin': {
+      if (node.op === '/') return `(${typed(node.a, valueOf)})/(${typed(node.b, valueOf)})`
+      const own = { '+': 1, '-': 1, '*': 2, '^': 3 }[node.op]
+      return `${inner(node.a, own, true)}${node.op}${node.op === '^' ? `(${typed(node.b, valueOf)})` : inner(node.b, node.op === '-' ? 2 : own)}`
+    }
+    case 'call': return `${node.fn}(${node.args.map(arg => typed(arg, valueOf)).join(',')})`
     default: throw new Unsolved('A value is worked out with + - * / ^ and sqrt( ).', 'Write a formula, not a test.')
   }
 }

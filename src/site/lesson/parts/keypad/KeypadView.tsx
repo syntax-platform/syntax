@@ -47,8 +47,8 @@ interface Laid { head: string[]; signs: string[][]; digits: string[][]; side: st
 const BOXES = ['fraction', 'power', 'root']
 /** The keys as they lie. Two rows of five digits, and beside them up to four others: one alone is as tall as both rows,
  *  and of three the last is as wide as two. Where there are boxes to go into and out of, or too many others, the keys that
- *  move and delete stand on top, and the rest get rows of their own over the digits. `low` puts all of them in one, but for the key that goes left. */
-function layOut(keys: string[], calculator: boolean, low: boolean): Laid {
+ *  move and delete stand on top, and the rest get rows of their own over the digits. `low` puts them in one, or beside the digits, but for the key that goes left. */
+function layOut(keys: string[], calculator: boolean, low: Work['low']): Laid {
   const head = ['left', 'right', 'delete']
   // A calculator has its four signs beside the digits, which keeps it one row lower.
   if (calculator) {
@@ -58,6 +58,11 @@ function layOut(keys: string[], calculator: boolean, low: boolean): Laid {
   }
   const digits = [['1', '2', '3', '4', '5'], ['6', '7', '8', '9', '0']]
   const others = keys.filter(key => !head.includes(key) && !/^[0-9]$/.test(key)).sort((a, b) => placeOf(a) - placeOf(b))
+  if (low === 'digits' && others.length <= 4) {
+    // Only a box has an inside to go out of.
+    const beside = [...others, ...(BOXES.some(box => others.includes(box)) ? ['right'] : []), 'delete'], half = Math.floor(beside.length / 2)
+    return { head: [], signs: [], digits: [[...digits[0]!, ...beside.slice(0, half)], [...digits[1]!, ...beside.slice(half)]], side: [] }
+  }
   if (low) return { head: [], signs: [[...others, 'right', 'delete']], digits, side: [] }
   const flat = !BOXES.some(box => others.includes(box))
   if (others.length + Number(flat) <= 4) return { head: flat ? [] : head, signs: [], digits, side: [...others, ...(flat ? ['delete'] : [])] }
@@ -81,18 +86,21 @@ type Work = Pick<ViewProps<Q, KeypadState>, 'input' | 'state' | 'standing' | 'ac
   label?: string
   /** The slot is one of several, and what is typed on the page goes into another. */
   aside?: boolean
-  /** Every key but the digits on one row, for a phone whose picture needs the height. A tap in the slot goes back. */
-  low?: boolean
+  /** For a phone whose picture needs the height: every key but the digits on one row, or in the two rows of the digits
+   *  where there are few enough. A tap in the slot goes back. */
+  low?: 'row' | 'digits' | false
+  /** The keys that are shown, where not all that the page takes are of use here. */
+  shows?: readonly string[]
 }
 
 /** The slot and its keys, for a page that puts them in places of its own. */
-export function useKeypad({ input: q, state, standing, act, label = 'Your answer', aside = false, low = false }: Work) {
+export function useKeypad({ input: q, state, standing, act, label = 'Your answer', aside = false, low = false, shows }: Work) {
   const locked = isSettled(standing) || standing === 'checking'
   // Once a verdict is on the page, the player says it. The last key is no longer news.
   const judged = standing !== 'working'
   const entry = entryOf(state)
   const mark = standing === 'right' ? 'right' : standing === 'wrong-retry' || standing === 'wrong-final' ? 'wrong' : standing === 'shown' ? 'answer' : entry.at === 'tried' ? 'tried' : 'none'
-  const pad = useMemo(() => layOut(keysOf(q), q.worked.pad === 'calculator', low), [q, low])
+  const pad = useMemo(() => layOut(keysOf(q).filter(key => !shows || shows.includes(key)), q.worked.pad === 'calculator', low), [q, low, shows])
   const about = roundedLine(q, state), aboutId = useId()
   /** The rows as the arrow keys go through them. */
   const rows = useMemo(() => {
@@ -344,7 +352,7 @@ export function useKeypad({ input: q, state, standing, act, label = 'Your answer
     <div className="sx-pad" role="group" aria-label="Keypad">
       {[...(pad.head.length ? [pad.head] : []), ...pad.signs].map((row, r) => <div key={r} className="sx-pad-row" data-head={row === pad.head || undefined}>{row.map(key => keyOf(key))}</div>)}
       <div className="sx-pad-block" style={{ '--across': Math.max(...pad.digits.map(row => row.length)) + (pad.side.length > 2 ? 2 : pad.side.length ? 1 : 0) } as CSSProperties}>
-        {pad.digits.flat().map(key => keyOf(key))}
+        {pad.digits.flatMap((row, r) => row.map((key, i) => keyOf(key, r === 0 && i === row.length - 1 && row.length < pad.digits[1]!.length ? { gridColumn: 'span 2' } : undefined)))}
         {pad.side.map((key, i) => keyOf(key, besides(pad.side, i)))}
       </div>
     </div>
