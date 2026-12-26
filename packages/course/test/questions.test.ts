@@ -122,7 +122,7 @@ describe('fill-gaps', () => {
     expect(kind.judge(q, at('pepper', 'salt', 'eat'))).toEqual({ outcome: 'right' })
     expect(kind.judge(q, at('pepper', 'salt', 'sleep'))).toEqual({ outcome: 'wrong', note: 'Not yet.' })
     expect(kind.retry!(q, at('pepper', 'salt', 'sleep'))).toEqual(at('pepper', 'salt', null))
-    expect(kind.judge(q, at('sleep', 'eat', 'salt'))).toMatchObject({ note: '"sleep and eat"? That is not so.' })
+    expect(kind.judge(q, at('sleep', 'eat', 'salt'))).toMatchObject({ note: 'Gaps 1, 2 and 3 are not right yet.' })
   })
 
   it('takes both ways round a multiplication, and only that', () => {
@@ -337,6 +337,12 @@ describe('a sentence whose gaps have words of their own', () => {
   })
   it('says the wrong part of the sentence back', () => {
     expect(rules.judge(q, [id('rose', 0), id('Wed', 1), id('rose', 2)])).toMatchObject({ outcome: 'wrong', note: '"then they rose below Monday"? That is not so.' })
+  })
+  it('never calls a true sentence untrue: two words changed at once may say the same the other way round', () => {
+    const cities = fillGapsKind.input.parse({ prompt: 'Which is colder?', text: '___ is ___ than ___.', answers: ['Oslo', 'colder', 'Rome'], instead: [['Rome'], ['warmer'], ['Oslo']] })
+    const put = (...words: string[]) => words.map((says, only) => gapTiles(cities).find(tile => tile.says === says && tile.only === only)!.id)
+    expect(rules.judge(cities, put('Rome', 'warmer', 'Oslo'))).toMatchObject({ outcome: 'wrong', note: 'Gaps 1, 2 and 3 are not right yet.' })
+    expect(rules.judge(cities, put('Oslo', 'warmer', 'Rome'))).toMatchObject({ outcome: 'wrong', note: '"Oslo is warmer than Rome"? That is not so.' })
   })
   it('tells the page beforehand all that it can say back', () => {
     const all = rules.everyNote!(q)

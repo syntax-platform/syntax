@@ -128,21 +128,25 @@ export function wrongGaps(q: FillGapsInput, a: FillGapsAnswer): number[] {
     .reduce((best, next) => (next.length < best.length ? next : best))
 }
 
-/** The part of the sentence round a gap, as the learner made it, for saying it back. Null where it is too long to hear at once. */
-function partSaid(q: FillGapsInput, said: readonly (string | null)[], at: number): string | null {
+/** The part of the sentence round a gap, as the learner made it, for saying it back. Null where it is too long to hear at once,
+ *  and where another word of it is wrong too: with two changed it may well be true, as "Rome is warmer than Oslo" is. */
+function partSaid(q: FillGapsInput, said: readonly (string | null)[], at: number, wrong: readonly number[] = []): string | null {
   const pieces = gapPieces(q.text)
+  const alsoWrong = (gap: number) => gap !== at && wrong.includes(gap)
   let from = ''
   let to = ''
   for (let i = at; i >= 0; i -= 1) {
     const [whole] = /[^,.;:!?\n]*$/.exec(pieces[i]!)!
     from = whole + from
     if (whole !== pieces[i]) break
+    if (i && alsoWrong(i - 1)) return null
     if (i) from = (said[i - 1] ?? '') + from
   }
   for (let i = at + 1; i < pieces.length; i += 1) {
     const [whole] = /^[^,.;:!?\n]*/.exec(pieces[i]!)!
     to += whole
     if (whole !== pieces[i]) break
+    if (alsoWrong(i)) return null
     if (i < said.length) to += said[i] ?? ''
   }
   const part = `${from}${said[at] ?? ''}${to}`.trim()
@@ -190,7 +194,7 @@ export const fillGapsKind: KindDeclaration<FillGapsInput, FillGapsAnswer> = {
       const reply = wrong.flatMap(at => q.mistakes?.find(m => m.put === said[at] && m.gap === at + 1) ?? [])[0]
         ?? wrong.flatMap(at => q.mistakes?.find(m => m.put === said[at] && m.gap === undefined) ?? [])[0]
       if (reply) return { outcome: 'wrong', note: reply.say }
-      const part = q.language ? null : partSaid(q, said, wrong[0]!)
+      const part = q.language ? null : partSaid(q, said, wrong[0]!, wrong)
       return { outcome: 'wrong', general: true, note: part ? notSo(part) : whichAreWrong(q, wrong, said[0]!) }
     },
     // What was right stays where it is; the rest comes back out.
