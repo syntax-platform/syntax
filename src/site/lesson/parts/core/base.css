@@ -23,7 +23,7 @@
 
 /* Words anywhere in a lesson hold code, also where the values of .sx are not set, so it uses the site's own. */
 .sx-code { font-family: var(--sx-font-mono); font-size: .92em; padding: 1px 5px; border-radius: 6px; background: var(--sx-tint-1); }
-.sx-key-tile .sx-code { padding: 0; background: none; font-weight: 600; }
+:is(.sx-key-tile, .sx-solid) .sx-code { padding: 0; background: none; font-weight: 600; }
 .sx-code[data-short] { white-space: nowrap; }
 .sx-maths .katex { font-size: 1.2em; }
 /* A letter in an answer stands on a colour of its own. */

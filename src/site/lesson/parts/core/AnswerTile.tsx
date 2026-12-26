@@ -1,10 +1,11 @@
 // One answer a learner presses. Every kind that offers answers to press draws them with this, so a
-// chosen, right, not yet or shown answer looks the same in every question. The material is the
-// raised tile of ui/key (`sx-key-tile`); this file only says which state it is in, in words too.
+// chosen, right, not yet or shown answer looks the same in every question. It is a solid piece
+// (choose-many/pieces.css); this file only says which state it is in, in words too.
 import { useId, type ReactNode } from 'react'
 import { isFraction } from './fractions'
 import { Rich } from './Rich'
 import { Sign } from './Sign'
+import '../choose-many/pieces.css'
 import './answer-tile.css'
 import { OpenAnswer, type LongAnswers } from './LongAnswers'
 import { plain, spoken } from '@syntax-platform/course/parts/core/text'
@@ -74,7 +75,7 @@ export function AnswerTile({ look, closed, role, checked, tabIndex, said, lead, 
       aria-checked={checked}
       aria-disabled={closed || undefined}
       tabIndex={tabIndex}
-      className="sx-page-choice sx-key-tile"
+      className="sx-page-choice sx-solid"
       data-look={look}
       data-testid={testId}
       onClick={() => { if (!closed) onPress() }}

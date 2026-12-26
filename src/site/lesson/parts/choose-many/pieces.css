@@ -1,11 +1,11 @@
 /* The solid pieces of a lesson: an answer in a box, and a part of a picture that is an answer itself. One set of colours. */
-.sx-many, .sx-rail {
+.sx-one, .sx-rail {
   --rest: #fff; --under: #aebbd3; --line: #c3cde0;
   --on: #2f5bff; --on-side: #1c3bb8;
   --yes: #178442; --yes-side: #0d5429;
   --no: #f0b52e; --no-side: #b98110; --no-ink: #2a1e00;
 }
-:root[data-theme='dark'] :is(.sx-many, .sx-rail) {
+:root[data-theme='dark'] :is(.sx-one, .sx-rail) {
   --rest: #4a5368; --under: #262c3a; --line: #5d6780;
   --on: #3a66ff; --on-side: #203fbd;
   --yes: #1c8a4a; --yes-side: #0f5a2d;
@@ -29,7 +29,7 @@ button.sx-solid { cursor: pointer; }
 @media (hover: hover) { .sx-solid:not([data-look], [aria-disabled='true']):hover { --rim: var(--on); } }
 /* Held down, its face goes down onto the foot of its side. */
 .sx-solid > * { transition: transform 90ms ease-out; }
-.sx-solid:not([aria-disabled='true']):active :is(b, svg), .sx-solid:not([aria-disabled='true']):active::before { transform: translateY(5px); }
+.sx-solid:not([aria-disabled='true']):active > *, .sx-solid:not([aria-disabled='true']):active::before { transform: translateY(var(--press, 5px)); }
 .sx-solid:focus-visible { outline: 3px solid var(--sx-accent); outline-offset: 3px; }
 /* What it says stays where it is, and its sign comes under that. */
 .sx-piece-sign { position: absolute; left: calc(50% - 9px); bottom: calc(var(--low, 0px) + 5px); width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; animation: sx-sign-comes 180ms cubic-bezier(.2, 1.6, .4, 1); }
