@@ -169,9 +169,9 @@
 /* What is asked has one size on every page. It is the last to give way: only where the page would scroll with everything
    else at its least is it smaller, by up to four steps (--less-asked, fit.ts). */
 /* One by itself beside its picture (--ask-alone) is as large as its column and a picture of that size ask for. */
-.sx-lesson-column { --ask: calc(25px - var(--less-asked, 4) * 1px); --ask-alone: 36px; --ask-alone-long: 28px; --beside-alone: 330px; }
-@media (min-width: 1200px) and (min-height: 800px) { .sx-lesson-column { --ask: calc(28px - var(--less-asked, 4) * 1.5px); --ask-alone: 48px; --ask-alone-long: 35px; --beside-alone: 390px; } }
-@media (min-width: 1600px) and (min-height: 900px) { .sx-lesson-column { --ask: calc(31px - var(--less-asked, 4) * 2px); --ask-alone: 58px; --ask-alone-long: 42px; --beside-alone: 480px; } }
+.sx-lesson-column { --ask: calc(25px - var(--less-asked, 4) * 1px); --ask-alone: 34px; --ask-alone-long: 28px; --beside-alone: 330px; }
+@media (min-width: 1200px) and (min-height: 800px) { .sx-lesson-column { --ask: calc(28px - var(--less-asked, 4) * 1.5px); --ask-alone: 44px; --ask-alone-long: 34px; --beside-alone: 390px; } }
+@media (min-width: 1600px) and (min-height: 900px) { .sx-lesson-column { --ask: calc(31px - var(--less-asked, 4) * 2px); --ask-alone: 54px; --ask-alone-long: 40px; --beside-alone: 480px; } }
 @media (max-width: 639px) { .sx-lesson-column { --ask: calc(18px - var(--less-asked, 4) * .375px); } }
 /* A short page with room to spare is set a step larger (fit.ts). */
 .sx-lesson-column[data-roomy] { --story: 18px; --lesson-one: 64px; --lesson-piece: 48px; }

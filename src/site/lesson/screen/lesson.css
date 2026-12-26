@@ -257,16 +257,19 @@
 .sx-lesson-column[data-side][data-beside] :is(.sx-gates-page, .sx-see) > .sx-question { grid-area: 1 / var(--words-at) / -1 / auto; align-self: center; padding-bottom: 0; }
 .sx-lesson-column[data-side][data-beside] :is(.sx-gates-page, .sx-see) > .sx-question + * ~ * { margin-top: var(--lesson-between); }
 
-/* Such a question is all there is on its side, so it is set as a headline, in a column no wider than one, close to its
-   picture, which gets the rest. A long one is set smaller (data-long, Question.tsx). */
+/* Such a question is all there is on its side, so it is set as a headline in the middle of a column of its own, both ways,
+   and the picture gets the rest. A long one is set smaller (data-long, Question.tsx). */
 @media (min-width: 1000px) and (min-height: 501px) {
   .sx-lesson-column:not([data-side='top']):is(
     :has(.sx-lesson-group:not(.sx-one) > .sx-question + .sx-lesson-view:last-child:not([data-low])),
     :has(.sx-plot-page[data-beside] > .sx-question):not(:has(.sx-plot-sliders, .sx-plot-maths)),
     [data-side][data-beside]:is(:has(.sx-lesson-group > .sx-question + .sx-lesson-view:last-child, .sx-gates-page > .sx-question, .sx-see > .sx-question), :has(.sx-plot-page > .sx-question):not(:has(.sx-plot-sliders, .sx-plot-maths)))) {
-    --beside: var(--beside-alone); --ask: var(--ask-alone);
+    --beside: var(--beside-alone); --ask: var(--ask-alone); --over-share: 0.5;
     .sx-question[data-long] { --ask: var(--ask-alone-long); }
-    .sx-page-prompt { line-height: 1.2; font-weight: 680; letter-spacing: -0.022em; text-wrap: balance; }
+    .sx-question { text-align: center; }
+    .sx-page-prompt { line-height: 1.25; font-weight: 600; letter-spacing: -0.015em; text-wrap: balance; }
+    /* A letter of maths is taller than its line, and would push the next one away. */
+    .sx-page-prompt .katex { line-height: 1; }
   }
 }
 

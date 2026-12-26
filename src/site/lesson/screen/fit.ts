@@ -20,7 +20,7 @@ const SMALLEST = 160
 const UPRIGHT = 320
 /** On a phone a picture under this height is worth a smaller question, where that saves a line. */
 const SMALL_PICTURE = 260
-/** The share of the free room that stands over the group: a little less than under it. */
+/** The share of the free room that stands over the group: a little less than under it, unless its style says otherwise (--over-share). */
 const OVER = 0.42
 const STEPS = 8
 /** How many steps smaller a question may be (--less-asked, sizes.css). */
@@ -194,7 +194,7 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
   }
   // Of all the room between the bar and the button, less what the stage keeps over it. Where the tallest reply would reach
   // the group it stands that much higher, so that none has to move it. A thumb's page starts at the top.
-  const free = phone && !stage.classList.contains('sx-lesson-stage-end') ? 0 : Math.min((whole + padded(stage) - column.offsetHeight) * OVER - parseFloat(getComputedStyle(stage).paddingTop), roomNow() - column.offsetHeight)
+  const free = phone && !stage.classList.contains('sx-lesson-stage-end') ? 0 : Math.min((whole + padded(stage) - column.offsetHeight) * (parseFloat(getComputedStyle(column).getPropertyValue('--over-share')) || OVER) - parseFloat(getComputedStyle(stage).paddingTop), roomNow() - column.offsetHeight)
   if (free > 0) style.setProperty('--over-group', `${Math.floor(free)}px`)
   // Code that is written grows as far as the page has room for, and then scrolls in its box.
   const code = phone ? column.querySelector<HTMLElement>('.sx-code-edit > :first-child') : null
