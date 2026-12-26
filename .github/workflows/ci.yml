@@ -149,7 +149,7 @@ jobs:
       # Again on what the released server runs on: only there do two requests really run at once.
       - run: npm test
         env:
-          TEST_POSTGRES: postgres://postgres@127.0.0.1:5432/postgres scripts/first-steps.tmp.json
+          TEST_POSTGRES: postgres://postgres@127.0.0.1:5432/postgres
 
   # The released image with the memory the real server has: what checks lessons must never take the server down.
   image:
