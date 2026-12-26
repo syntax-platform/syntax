@@ -292,7 +292,9 @@
   .sx-lesson-stages { --taken: 260px; }
   .sx-lesson-frame[data-foot='row'] > .sx-lesson-shelf { --foot: 84px; --key: 280px; display: grid; grid-template-columns: minmax(0, 1fr) var(--key); align-items: center; column-gap: 48px; width: 100%; max-width: calc(var(--lesson-both) + 48px); margin-inline: auto; padding: 12px 24px; }
   .sx-lesson-frame[data-foot='row'] > .sx-lesson-shelf > .sx-key:not([data-size='small']) { width: 100%; }
-  .sx-lesson-frame[data-foot='row'] > .sx-lesson-shelf > .sx-lesson-band, .sx-lesson-frame[data-foot='row'] > .sx-lesson-shelf::after { inset-inline: -50vw; }
+  .sx-lesson-frame[data-foot='row'] > .sx-lesson-shelf > .sx-lesson-band { inset-inline: -50vw; }
+  /* With nothing said the foot still has its edge, where the colour of a reply will start, so the button stands on something. */
+  .sx-lesson-frame[data-foot='row'] > .sx-lesson-shelf:not([data-tone])::after { inset: 0 -50vw auto; height: 2px; background: var(--sx-tint-3); }
   .sx-lesson-stages > .sx-lesson-stage:not([data-beside]) > .sx-lesson-ruler { --foot: 84px; justify-items: start; }
   .sx-lesson-stages > .sx-lesson-stage:not([data-beside]) > .sx-lesson-ruler > .sx-lesson-note { max-width: calc(min(100%, var(--lesson-both)) - 328px); }
   :is(.sx-lesson-frame[data-foot='row'] > .sx-lesson-shelf, .sx-lesson-stages > .sx-lesson-stage:not([data-beside]) > .sx-lesson-ruler) > .sx-lesson-note { min-height: var(--foot); padding: 0; text-align: left; }
