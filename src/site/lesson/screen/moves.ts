@@ -5,6 +5,7 @@ import { prefersReducedMotion } from '../../core/theme/reducedMotion'
 const OUT = 'cubic-bezier(.2,.8,.2,1)'
 /** Room between the lowest answer and the shelf after a check. */
 const CLEAR = 12
+const CLOSE = 8
 
 /** The old page fades where it stood, so the new one can be there at once. */
 export function pageLeaves(stage: HTMLElement | null, gone: () => void): (() => void) | undefined {
@@ -64,7 +65,8 @@ export function showAnswers(stage: HTMLElement | null, column: HTMLElement | nul
     return used?.offsetHeight ? used.getBoundingClientRect().top : (used?.previousElementSibling ?? part).getBoundingClientRect().bottom + CLEAR
   }
   const hidden = Math.max(...[...parts].map(lowest)) - stage.getBoundingClientRect().bottom
-  if (hidden <= 0) return
+  // An answer that only stands a little close to the shelf is not worth a movement.
+  if (hidden <= CLOSE) return
   const from = stage.scrollTop
   if (prefersReducedMotion()) {
     stage.scrollTop = from + hidden
