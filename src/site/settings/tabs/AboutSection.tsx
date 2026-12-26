@@ -26,29 +26,25 @@ export interface AboutSectionProps {
 
 type Tone = 'stable' | 'beta' | 'alpha' | 'dev'
 
-const LOOKS: Record<Tone, { badge: string; tagline: string; about: string; Icon: typeof Flame }> = {
+const LOOKS: Record<Tone, { badge: string; tagline: string; Icon: typeof Flame }> = {
   alpha: {
     badge: 'Alpha',
-    tagline: 'Every change, minutes after it is made. Expect it to break.',
-    about: 'Every change, minutes after it is made. It breaks often.',
+    tagline: 'The newest Syntax, on a copy of your courses. Expect it to break.',
     Icon: Flame,
   },
   beta: {
     badge: 'Beta',
     tagline: 'The Syntax everybody uses while we build towards 1.0.',
-    about: 'What everybody uses. A new one comes about once a day.',
     Icon: FlaskConical,
   },
   stable: {
     badge: 'Stable',
     tagline: 'Used on Beta first, then released to everybody.',
-    about: 'What everybody uses. A new one comes about once a week.',
     Icon: ShieldCheck,
   },
   dev: {
     badge: 'Dev',
     tagline: 'Syntax on this computer, with test data of its own.',
-    about: 'Only on this computer.',
     Icon: Wrench,
   },
 }
@@ -111,10 +107,9 @@ export const AboutSection = memo(function AboutSection({ channel, onNavigate, on
   }, [])
 
   // Neither way closes the list first: a sheet that closes takes a step back in history, and that cancels the page being opened.
-  async function choose(next: Tone) {
+  async function goToOther() {
     if (copying) return
-    if (next === tone) return stayHere()
-    if (next !== 'alpha') return leaveAlpha(onSwitchNavigate)
+    if (other !== 'alpha') return leaveAlpha(onSwitchNavigate)
     const mine = ++press.current
     setCopying(true)
     try {
@@ -126,7 +121,9 @@ export const AboutSection = memo(function AboutSection({ channel, onNavigate, on
   }
 
   const BadgeIcon = presentation.Icon
-  const home: Tone = tone === 'alpha' ? 'beta' : tone
+  /** The one version there is to go to from here. */
+  const other = tone === 'alpha' ? 'beta' : 'alpha'
+  const OtherIcon = LOOKS[other].Icon
 
   return (
     <div className="sx-about-stack" data-testid="settings-about-section">
@@ -145,8 +142,8 @@ export const AboutSection = memo(function AboutSection({ channel, onNavigate, on
             ref={info}
             type="button"
             className="sx-about-info-key sx-pressable"
-            aria-label="Beta and Alpha"
-            title="Beta and Alpha"
+            aria-label="Change Version"
+            title="Change Version"
             aria-haspopup="menu"
             aria-expanded={choosing}
             data-testid="about-info"
@@ -154,24 +151,15 @@ export const AboutSection = memo(function AboutSection({ channel, onNavigate, on
           >
             <Info size={20} strokeWidth={2} aria-hidden="true" />
           </button>
-          <MenuPanel open={choosing} onClose={stayHere} anchorRef={info} initialFocus="panel" ariaLabel="Your Version" className="sx-about-versions" testId="about-versions">
-            {([home, 'alpha'] as const).map(each => {
-              const { badge, about, Icon } = LOOKS[each]
-              const moving = copying && each === 'alpha'
-              return (
-                <button key={each} type="button" role="menuitemradio" aria-checked={each === tone} aria-busy={moving || undefined} className="sx-menu-item sx-about-version" data-tone={each} data-testid={`use-${each}`} onClick={() => void choose(each)}>
-                  <span className="sx-about-version-mark" aria-hidden="true"><Icon size={18} strokeWidth={2.2} /></span>
-                  <span className="sx-about-version-words">
-                    <span>{badge}</span>
-                    <span>{moving ? 'Copying your courses, then opening Alpha.' : about}</span>
-                  </span>
-                  {each === tone ? <Check className="sx-about-version-here" size={18} strokeWidth={2.4} aria-hidden="true" /> : null}
-                </button>
-              )
-            })}
-            <p className="sx-about-versions-note">
-              {tone === 'alpha' ? 'You are working on a copy. Your real courses and progress are safe on Beta.' : 'Alpha opens a copy of your courses and progress. The real ones stay safe here.'}
-            </p>
+          <MenuPanel open={choosing} onClose={stayHere} anchorRef={info} initialFocus="panel" ariaLabel="Change Version" className="sx-about-versions" testId="about-versions">
+            <button type="button" role="menuitem" aria-busy={copying || undefined} className="sx-menu-item sx-about-version" data-tone={other} data-testid={`use-${other}`} onClick={() => void goToOther()}>
+              <span className="sx-about-version-mark" aria-hidden="true"><OtherIcon size={18} strokeWidth={2.2} /></span>
+              <span className="sx-about-version-words">
+                <span>{LOOKS[other].badge}</span>
+                <span>{copying ? 'Copying your courses' : other === 'alpha' ? 'Not Recommended' : 'Recommended'}</span>
+              </span>
+              <span className="sx-about-version-go">{openMark}</span>
+            </button>
           </MenuPanel>
         </div>
         <p className="sx-about-tagline">{presentation.tagline}</p>
