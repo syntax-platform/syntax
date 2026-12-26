@@ -18,6 +18,8 @@ taking away a feature, a movement or a look.
 
    `--only` takes `load`, `movements`, `scroll`, `lesson`, `first`, `rest` and `memory`; without `--phone` it is a desk. Run
    nothing else meanwhile. Compare only numbers from one run: other agents' work on this computer can double them.
+   Memory is cleared before each movement, outside its time. `clearing` is what Chrome still cleared during it, a part of
+   `busy`, and `MB left to clear` the rubbish it left: more of that is a cost too, which some later movement pays.
    Commits and kilobytes barely move by chance. Milliseconds do, so trust a change only when it comes back.
 3. **Find the cause.** `--trace "Home to Library"` saves a trace of that movement. See which of `script`, `style` and
    `layout` is large, then which code or rule asked for it. For names you can read, trace a build made with
