@@ -35,6 +35,7 @@ import { ChangeAndSeePage } from '../lesson/parts/change-and-see/ChangeAndSee'
 import { SolveCluesPage } from '../lesson/parts/solve-clues/SolveClues'
 import { RunCodePage } from '../lesson/parts/code/RunCode'
 import { AskedProgram, ProgramView } from '../lesson/parts/code/ProgramView'
+import { Recap } from '../lesson/parts/recap/Recap'
 import { SaidParts } from '../lesson/parts/core/SaidParts'
 import { ReadCodePage } from '../lesson/parts/code/ReadCode'
 import { PassagePage } from '../lesson/parts/passage/PassagePage'
@@ -66,13 +67,28 @@ function TextPage({ page, context }: { page: PageDoc; context: PageContext }) {
       </>
     )
   }
+  const was = before.length ? undefined : context.earlier?.at(-1)
   return (
     <div className="sx-lesson-group" data-testid="page-text">
+      {was ? <><SolvedPicture page={was} /><Recap page={was} /></> : null}
       {title}
       {before.map((item, i) => <Roomy key={i} item={item}><Content item={item} drawn={STILL} /></Roomy>)}
       <div className="sx-page-text"><Paragraphs text={input.body ?? ''} /></div>
     </div>
   )
+}
+
+/** The picture a question was asked about, with the right answer drawn into it. */
+function SolvedPicture({ page }: { page: PageDoc }) {
+  const question = siteCourseKinds.get(page.kind)?.question
+  if (!question) return null
+  const graphs = page.kind === 'choose-one' ? graphsOf(page.input as ChooseOneInput) : null
+  const { choices, answer } = page.input as ChooseOneInput
+  const items: PageContent[] = graphs ? [{ plot: graphs[choices.findIndex(choice => choice.id === answer)]! }] : (page.before ?? []).filter(isSeen)
+  if (!items.length) return null
+  const value = question.rightAnswer?.(page.input) ?? question.reveal?.(page.input, question.begin(page.input))
+  const drawn = graphs ? STILL : drawnAnswer(page, { answer: { value, evaluation: 'correct' } })
+  return <div className="sx-page-view sx-lesson-view" data-low={lowOf(items)} style={drawnShape(items)}>{items.map((item, i) => <Content key={i} item={item} drawn={drawn} />)}</div>
 }
 
 /** A new line in the file starts a new paragraph. */
@@ -269,7 +285,7 @@ function writingOf(page: PageDoc, answer: unknown): Writing | undefined {
 }
 
 /** What the answer of a page says once it is checked, for the picture above it. */
-function drawnAnswer(page: PageDoc, { answer }: PageContext): Drawn {
+function drawnAnswer(page: PageDoc, { answer }: Pick<PageContext, 'answer'>): Drawn {
   const look = LOOK_OF[answer.evaluation]
   const question = siteCourseKinds.get(page.kind)?.question
   if (look === 'asking' || !question?.says) return { look, said: null, writing: writingOf(page, answer.value), placed: placedIn(page, answer.value) }
