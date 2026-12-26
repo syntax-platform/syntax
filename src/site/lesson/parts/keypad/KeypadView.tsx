@@ -44,8 +44,8 @@ interface Laid { head: string[]; signs: string[][]; digits: string[][]; side: st
 const BOXES = ['fraction', 'power', 'root']
 /** The keys as they lie. Two rows of five digits, and beside them up to four others: one alone is as tall as both rows,
  *  and of three the last is as wide as two. Where there are boxes to go into and out of, or too many others, the keys that
- *  move and delete stand on top, and the rest get rows of their own over the digits. */
-function layOut(keys: string[], calculator: boolean): Laid {
+ *  move and delete stand on top, and the rest get rows of their own over the digits. `low` puts all of them in one, but for the key that goes left. */
+function layOut(keys: string[], calculator: boolean, low: boolean): Laid {
   const head = ['left', 'right', 'delete']
   // A calculator has its four signs beside the digits, which keeps it one row lower.
   if (calculator) {
@@ -55,6 +55,7 @@ function layOut(keys: string[], calculator: boolean): Laid {
   }
   const digits = [['1', '2', '3', '4', '5'], ['6', '7', '8', '9', '0']]
   const others = keys.filter(key => !head.includes(key) && !/^[0-9]$/.test(key)).sort((a, b) => placeOf(a) - placeOf(b))
+  if (low) return { head: [], signs: [[...others, 'right', 'delete']], digits, side: [] }
   const flat = !BOXES.some(box => others.includes(box))
   if (others.length + Number(flat) <= 4) return { head: flat ? [] : head, signs: [], digits, side: [...others, ...(flat ? ['delete'] : [])] }
   const across = others.length <= 7 ? others.length : Math.ceil(others.length / 2)
@@ -72,13 +73,23 @@ const besides = (side: readonly string[], i: number): CSSProperties => {
 /** How a key is grouped, for its colour: digits, signs and boxes, or the keys that move and delete. */
 const groupOf = (key: string) => (/^[0-9.]$/.test(key) ? 'digit' : key === 'left' || key === 'right' || key === 'delete' ? 'move' : /^[a-zA-Z]$/.test(key) ? 'letter' : 'sign')
 
-export function KeypadView({ input: q, state, standing, act }: ViewProps<Q, KeypadState>) {
+type Work = Pick<ViewProps<Q, KeypadState>, 'input' | 'state' | 'standing' | 'act'> & {
+  /** What the slot is for, where it is not simply the page's answer: "Find the slope of CM". */
+  label?: string
+  /** The slot is one of several, and what is typed on the page goes into another. */
+  aside?: boolean
+  /** Every key but the digits on one row, for a phone whose picture needs the height. A tap in the slot goes back. */
+  low?: boolean
+}
+
+/** The slot and its keys, for a page that puts them in places of its own. */
+export function useKeypad({ input: q, state, standing, act, label = 'Your answer', aside = false, low = false }: Work) {
   const locked = isSettled(standing) || standing === 'checking'
   // Once a verdict is on the page, the player says it. The last key is no longer news.
   const judged = standing !== 'working'
   const entry = entryOf(state)
   const mark = standing === 'right' ? 'right' : standing === 'wrong-retry' || standing === 'wrong-final' ? 'wrong' : standing === 'shown' ? 'answer' : entry.at === 'tried' ? 'tried' : 'none'
-  const pad = useMemo(() => layOut(keysOf(q), q.worked.pad === 'calculator'), [q])
+  const pad = useMemo(() => layOut(keysOf(q), q.worked.pad === 'calculator', low), [q, low])
   const about = roundedLine(q, state), aboutId = useId()
   /** The rows as the arrow keys go through them. */
   const rows = useMemo(() => {
@@ -239,10 +250,12 @@ export function KeypadView({ input: q, state, standing, act }: ViewProps<Q, Keyp
   // Whatever is typed on the page goes into the slot, also while the keyboard stands on nothing or on the lesson's button.
   const typed = useRef(onType)
   typed.current = onType
+  const off = useRef(aside)
+  off.current = aside
   useEffect(() => {
     const listen = (event: KeyboardEvent) => {
       const at = event.target
-      if (event.defaultPrevented || !/^(?:[^ ]|Backspace|Arrow(?:Left|Right))$/.test(event.key) || slot.current?.closest('[aria-hidden=true], [inert]')) return
+      if (off.current || event.defaultPrevented || !/^(?:[^ ]|Backspace|Arrow(?:Left|Right))$/.test(event.key) || slot.current?.closest('[aria-hidden=true], [inert]')) return
       if (at !== document.body && !(at instanceof Element && at.matches('[data-testid="lesson-action"]'))) return
       typed.current(event, false)
       if (event.defaultPrevented) slot.current?.focus({ preventScroll: true })
@@ -301,44 +314,55 @@ export function KeypadView({ input: q, state, standing, act }: ViewProps<Q, Keyp
     </button>
   )
 
+  /** Typeset maths with a cursor. It is a text box to a screen reader, named by what it holds in words. */
+  const slotBox = (
+    <div
+      ref={slot}
+      className="sx-keypad-slot"
+      data-chosen={chosen || undefined}
+      role="textbox"
+      tabIndex={0}
+      // Its name is what it holds, read in words, so it is heard on arriving and after each change.
+      aria-label={`${label}${MARK_WORDS[mark]}: ${words || 'empty'}.`}
+      aria-describedby={about ? aboutId : undefined}
+      aria-readonly={locked || undefined}
+      onKeyDown={e => onType(e, false)}
+      onPointerDown={onSlotPointer}
+    >
+      <span className="sx-keypad-slot-scroll">
+        <span ref={maths} className="sx-keypad-slot-maths" aria-hidden="true" dangerouslySetInnerHTML={{ __html: html }} />
+      </span>
+      {/* Right and wrong are never told by colour alone. */}
+      {(mark === 'right' || mark === 'answer' || mark === 'wrong') && <span className="sx-keypad-slot-mark" aria-hidden="true">{mark === 'wrong' ? <Cross /> : <Tick />}</span>}
+    </div>
+  )
+  const keys = (
+    <div className="sx-pad" role="group" aria-label="Keypad">
+      {[...(pad.head.length ? [pad.head] : []), ...pad.signs].map((row, r) => <div key={r} className="sx-pad-row" data-head={row === pad.head || undefined}>{row.map(key => keyOf(key))}</div>)}
+      <div className="sx-pad-block" style={{ '--across': Math.max(...pad.digits.map(row => row.length)) + (pad.side.length > 2 ? 2 : pad.side.length ? 1 : 0) } as CSSProperties}>
+        {pad.digits.flat().map(key => keyOf(key))}
+        {pad.side.map((key, i) => keyOf(key, besides(pad.side, i)))}
+      </div>
+    </div>
+  )
+  /** What just happened, said to a screen reader. A turn that repeats the same words is still said. */
+  const status = <p className="sx-sr" role="status" aria-live="polite" aria-atomic="true" data-said="">{judged ? '' : `${said.text}${said.turn % 2 ? '\u00a0' : ''}`}</p>
+  return { box: slotBox, keys, status, mark, about, aboutId, focus: () => slot.current?.focus({ preventScroll: true }) }
+}
+
+export function KeypadView(props: ViewProps<Q, KeypadState>) {
+  const { input: q } = props
+  const { box, keys, status, mark, about, aboutId } = useKeypad(props)
   return (
     <div className="sx-keypad" role="group" aria-label="Type your answer" data-mark={mark} data-pad={q.worked.pad}>
       <div className="sx-answer-line">
         {q.before && <span className="sx-answer-side"><Tex latex={q.before} /></span>}
-        {/* The slot: typeset maths with a cursor. It is a text box to a screen reader, named by what it holds in words. */}
-        <div
-          ref={slot}
-          className="sx-keypad-slot"
-          data-chosen={chosen || undefined}
-          role="textbox"
-          tabIndex={0}
-          // Its name is what it holds, read in words, so it is heard on arriving and after each change.
-          aria-label={`Your answer${MARK_WORDS[mark]}: ${words || 'empty'}.`}
-          aria-describedby={about ? aboutId : undefined}
-          aria-readonly={locked || undefined}
-          onKeyDown={e => onType(e, false)}
-          onPointerDown={onSlotPointer}
-        >
-          <span className="sx-keypad-slot-scroll">
-            <span ref={maths} className="sx-keypad-slot-maths" aria-hidden="true" dangerouslySetInnerHTML={{ __html: html }} />
-          </span>
-          {/* Right and wrong are never told by colour alone. */}
-          {(mark === 'right' || mark === 'answer' || mark === 'wrong') && <span className="sx-keypad-slot-mark" aria-hidden="true">{mark === 'wrong' ? <Cross /> : <Tick />}</span>}
-        </div>
+        {box}
         {q.after && <span className="sx-answer-side"><Tex latex={q.after} /></span>}
         {about !== null && <span className="sx-answer-about" id={aboutId}>{about}</span>}
       </div>
-
-      <div className="sx-pad" role="group" aria-label="Keypad">
-        {[...(pad.head.length ? [pad.head] : []), ...pad.signs].map((row, r) => <div key={r} className="sx-pad-row" data-head={row === pad.head || undefined}>{row.map(key => keyOf(key))}</div>)}
-        <div className="sx-pad-block" style={{ '--across': Math.max(...pad.digits.map(row => row.length)) + (pad.side.length > 2 ? 2 : pad.side.length ? 1 : 0) } as CSSProperties}>
-          {pad.digits.flat().map(key => keyOf(key))}
-          {pad.side.map((key, i) => keyOf(key, besides(pad.side, i)))}
-        </div>
-      </div>
-
-      {/* What just happened, said to a screen reader. A turn that repeats the same words is still said. */}
-      <p className="sx-sr" role="status" aria-live="polite" aria-atomic="true" data-said="">{judged ? '' : `${said.text}${said.turn % 2 ? ' ' : ''}`}</p>
+      {keys}
+      {status}
     </div>
   )
 }
