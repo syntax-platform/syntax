@@ -23,6 +23,7 @@ import { fetchCodeTools } from '../parts/code/WriteCode'
 import type { PageContext, PageTurn, PageWork } from '../../course/pageTypes'
 import { useLookBack } from '../parts/passage/LookBack'
 import { TurnFoot } from '../parts/passage/TurnFoot'
+import { useBehind } from '../../shell/behind'
 import { useKeyboardRoom } from '../../ui/useKeyboardRoom'
 import { SiteToaster } from '../../notice/SiteToaster'
 import { playLessonSound } from './sound'
@@ -52,6 +53,7 @@ const VERDICTS: Record<string, string> = { right: 'right', hint: 'wrong', reveal
 export function LessonScreen({
   course, lessonId, lessonName, soundOn = true, onSoundChange, onNavigate, onClose, onNotice, closePath,
 }: LessonScreenProps) {
+  const behind = useBehind()
   const [showMedal, setShowMedal] = useState(false)
   const lesson = course.lessons.find(item => item.id === lessonId)
   const lessonIndex = course.lessons.findIndex(item => item.id === lessonId)
@@ -64,7 +66,7 @@ export function LessonScreen({
     const progress = deviceProgress(course.id, lessonId, pages, course.lessons.length, onNotice)
     const saved = progress.get(course.id)[lessonId]?.save
     const engine = new LessonEngine(pages, siteCourseKinds, { drawable: canDrawPage, hasNext: !!nextLesson, saved })
-    return { progress, engine, last: JSON.stringify(saved) }
+    return { progress, engine, last: () => JSON.stringify(saved) }
   })
   const { engine, progress: store } = player
   const [reading, setReading] = useState(() => engine.read())
@@ -107,11 +109,20 @@ export function LessonScreen({
     if (at !== null) setLastHint(at)
   }
 
+  const savedNow = () => JSON.stringify(store.get(course.id)[lessonId]?.save)
   const save = (finished = false) => {
-    const saved = store.set(course.id, lessonId, { save: engine.save(), pageId: latest.current.page?.id, finished })
+    const work = engine.save()
+    const saved = store.set(course.id, lessonId, { save: work, pageId: latest.current.page?.id, finished })
     if (finished) setRetryFinish(!saved)
     if (!saved) return
-    player.last = JSON.stringify(store.get(course.id)[lessonId]?.save)
+    // Read back in a quiet moment, because it goes through every answer in the course. Until then it is what was given.
+    const given = () => JSON.stringify(work)
+    player.last = given
+    whenIdle(() => {
+      if (player.last !== given) return
+      const now = savedNow()
+      player.last = () => now
+    })
   }
 
   const send = (action: LessonAction) => {
@@ -131,6 +142,7 @@ export function LessonScreen({
   }
 
   useEffect(() => {
+    if (behind) return
     for (const message of engine.notices) {
       logWarn('lesson', 'lesson.place_carried', message, { courseId: course.id, lessonId })
     }
@@ -150,15 +162,16 @@ export function LessonScreen({
     }
     // Said once for this lesson. A later render must not repeat the notice.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [course.id, lessonId])
+  }, [course.id, lessonId, behind])
 
   useEffect(() => {
+    if (behind) return
     // Leaving only adds the time spent. Another tab, or clearing this device, may have changed the
     // save since, and that newer work wins.
     const onLeave = () => {
       // A failed finish must leave the last answer available on reload.
       if (latest.current.phase === 'done') return
-      if (JSON.stringify(store.get(course.id)[lessonId]?.save) === player.last) save()
+      if (savedNow() === player.last()) save()
     }
     window.addEventListener('pagehide', onLeave)
     return () => {
@@ -166,7 +179,7 @@ export function LessonScreen({
       onLeave()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [engine])
+  }, [engine, behind])
 
   useEffect(() => {
     const code = lesson?.pages?.filter(item => item.kind === 'write-code').map(item => (item.input as WriteCodeInput).language) ?? []
@@ -177,7 +190,7 @@ export function LessonScreen({
   // lesson itself on Continue: only what was measured and laid out is kept.
   const over = phase === 'right' || phase === 'reveal' || (phase === 'read' && !turn?.next)
   useEffect(() => {
-    if (!over) return
+    if (!over || behind) return
     const timer = window.setTimeout(() => {
       const height = restHeight.current
       if (!height) return
@@ -187,7 +200,7 @@ export function LessonScreen({
     return () => window.clearTimeout(timer)
     // The page and where it stands are all that decide what comes after it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pageKey, phase, over])
+  }, [pageKey, phase, over, behind])
 
   const goNext = () => {
     if (!nextLesson) return onClose()
@@ -271,7 +284,7 @@ export function LessonScreen({
       document.querySelector<HTMLElement>('[data-testid="lesson-hint"]')?.focus({ preventScroll: true })
     })
   })
-  usePageEscape(onClose)
+  usePageEscape(behind ? null : onClose)
 
   const onKey = (event: KeyboardEvent) => {
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || document.querySelector(OVER)) return
@@ -296,10 +309,11 @@ export function LessonScreen({
   const onKeyNow = useRef(onKey)
   onKeyNow.current = onKey
   useEffect(() => {
+    if (behind) return
     const listen = (event: KeyboardEvent) => onKeyNow.current(event)
     window.addEventListener('keydown', listen, true)
     return () => window.removeEventListener('keydown', listen, true)
-  }, [])
+  }, [behind])
 
   const startOver = () => {
     setRetryFinish(false)
@@ -378,7 +392,7 @@ export function LessonScreen({
         hint={canHint ? { open: hintOpen, onToggle: () => openHint(hintOpen ? null : lastHint) } : null}
         menu={<LessonMenu soundOn={soundOn} onSoundChange={onSoundChange} fresh={fresh} onStartOver={startOver} />}
       />
-      <SiteToaster lesson />
+      {behind ? null : <SiteToaster lesson />}
       <div className={ended ? 'sx-lesson-frame sx-course-colors' : 'sx-lesson-frame'} style={ended ? colors : undefined}>
         {(ended || ready?.reading.phase === 'done') && <div className="sx-lesson-ground" hidden={!ended} />}
         {lookBack.here.beside}

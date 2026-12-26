@@ -1,4 +1,5 @@
 import { useMemo, useSyncExternalStore } from 'react'
+import { whenIdle } from '../core/whenIdle'
 import { askAccountAgain, deviceCopyOf, isAccountAsked, type Arrival } from '../core/sync/syncState'
 import { SITE_COURSES_EVENT, readUnifiedCourseState } from './courseStateStore'
 import { progressIn, readInstalledOrder, readLeftLibrary, readSavedCourses, savedToSiteCourse } from './saved'
@@ -131,7 +132,7 @@ export function getNextLessonForCourse(course: SiteCourse): {
 // Every screen reads one snapshot. It is worked out again once for each change, not once for each screen that shows it.
 const CHANGES = [SITE_COURSES_EVENT, 'storage', 'online', 'offline']
 
-/** Who is told of a change. The two only part while a lesson opens: it has to know its course before the pages it covers do. */
+/** Who is told of a change. The lesson hears of it first, and the pages it covers when nobody is waiting. */
 interface Told {
   current: SiteCourseSourceSnapshot | null
   watchers: Set<() => void>
@@ -141,13 +142,44 @@ const lesson: Told = { current: null, watchers: new Set(), waits: false }
 const pages: Told = { current: null, watchers: new Set(), waits: false }
 let offAccount = () => {}
 let longest: number | undefined
+/** Pages under a lesson hear of what was done in it once its own movements are over. */
+const UNDER_MS = 1500
+let covered = 0
+let under: (() => void) | null = null
+
+function tell(told: Told): void {
+  const next = getSiteCourses()
+  if (told.waits || told.current === next) return
+  told.current = next
+  for (const watcher of [...told.watchers]) watcher()
+}
 
 function look(): void {
-  const next = getSiteCourses()
-  for (const told of [lesson, pages]) {
-    if (told.waits || told.current === next) continue
-    told.current = next
-    for (const watcher of [...told.watchers]) watcher()
+  tell(lesson)
+  if (!covered) return tell(pages)
+  if (under) return
+  let idle = () => {}
+  const timer = window.setTimeout(() => {
+    idle = whenIdle(() => {
+      under = null
+      tell(pages)
+    }, 'last')
+  }, UNDER_MS)
+  under = () => {
+    window.clearTimeout(timer)
+    idle()
+    under = null
+  }
+}
+
+/** While a lesson is on screen: the pages under it are drawn again in a quiet moment, never in the press that changed them. */
+export function coverPages(): () => void {
+  covered += 1
+  return () => {
+    covered -= 1
+    if (covered || !under) return
+    under()
+    look()
   }
 }
 
@@ -169,10 +201,12 @@ export function tellLesson(): void {
 }
 
 export function tellPagesNow(): void {
-  if (!pages.waits) return
+  if (!pages.waits && !under) return
   window.clearTimeout(longest)
+  under?.()
   lesson.waits = pages.waits = false
-  look()
+  tell(lesson)
+  tell(pages)
 }
 
 const watching = () => lesson.watchers.size + pages.watchers.size

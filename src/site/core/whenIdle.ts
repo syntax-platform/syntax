@@ -2,7 +2,7 @@
 const STILL_MS = 500
 /** A browser with no idle moments to ask for has its first screen to itself this long. */
 const FIRST_MS = 1500
-/** Nothing waits longer than this, however much is going on. */
+/** However much is going on, one thing goes ahead after this long, and the next one no sooner than this long after it. */
 const LONGEST_MS = 8000
 
 /** What the first press may ask for goes before the rest, and what no press waits long for comes after it. */
@@ -18,6 +18,7 @@ interface Job {
 const waiting: Job[] = []
 let asked = false
 let stillAt = 0
+let wentAheadAt = 0
 
 const knowsIdle = () => typeof requestIdleCallback === 'function'
 
@@ -27,11 +28,13 @@ if (typeof window !== 'undefined') {
   for (const type of ['pointerdown', 'pointerup', 'touchmove', 'wheel', 'scroll', 'keydown']) window.addEventListener(type, busy, { capture: true, passive: true })
 }
 
-/** How long until the first job may run. A page on its way in (`data-travel`) is looked at again shortly. */
+/** How long until nothing goes on. A page on its way in (`data-travel`) is looked at again shortly. */
+const busyFor = () => Math.max(stillAt - Date.now(), document.documentElement.dataset.travel === undefined ? 0 : 100)
+
+/** How long until the first job may run. */
 function rest(): number {
   const now = Date.now()
-  const still = Math.max(stillAt - now, document.documentElement.dataset.travel === undefined ? 0 : 100)
-  return Math.min(still, Math.min(...waiting.map(job => job.since)) + LONGEST_MS - now)
+  return Math.min(busyFor(), Math.max(wentAheadAt, Math.min(...waiting.map(job => job.since))) + LONGEST_MS - now)
 }
 
 function ask(): void {
@@ -53,6 +56,7 @@ function next(): void {
   if (!waiting.length) return
   // Something was pressed since this moment was asked for.
   if (rest() > 0) return ask()
+  if (busyFor() > 0) wentAheadAt = Date.now()
   try {
     waiting.shift()!.run()
   } finally {

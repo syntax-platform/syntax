@@ -2,6 +2,7 @@
 // at its real size, while the learner reads the note, so Continue only has to start the movement. The one before is
 // `gone`: it stays as it was and fades.
 import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react'
+import { useBehind } from '../../shell/behind'
 import { useFittedPage } from './fit'
 import { pageArrives, pageLeaves, showAnswers, useRestingHeight } from './moves'
 import { ReplyRuler, type NoteWords } from './Note'
@@ -28,9 +29,11 @@ export interface LessonStageProps {
 
 const NONE: readonly NoteWords[] = []
 
-export function LessonStage({ stand, height, arrives, said, replies = NONE, beside, end, onRest, onGone, children }: LessonStageProps) {
+export function LessonStage({ stand: stands, height, arrives, said, replies = NONE, beside, end, onRest, onGone, children }: LessonStageProps) {
   const stage = useRef<HTMLDivElement>(null)
   const column = useRef<HTMLDivElement>(null)
+  // Behind the cover of its lesson the first page is made ready as every later one is under the page before it.
+  const stand = useBehind() ? 'ready' : stands
   const here = stand === 'here'
 
   useFittedPage(stage, column, stand)
@@ -65,19 +68,22 @@ export function LessonStage({ stand, height, arrives, said, replies = NONE, besi
       ?? page.querySelector<HTMLElement>('.sx-question, .sx-page-prompt, .sx-page-title, .sx-page-text, .sx-leaf[data-open], h1')
       ?? page
     if (!target.hasAttribute('tabindex')) target.tabIndex = -1
-    target.focus({ preventScroll: true })
+    if (!arrives) return target.focus({ preventScroll: true })
+    // To take the focus is to ask for every style, so it is taken where the browser works them out anyway.
+    const asked = requestAnimationFrame(() => target.focus({ preventScroll: true }))
+    return () => cancelAnimationFrame(asked)
     // Each stand is taken once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stand])
 
-  useRestingHeight(column, stand !== 'ready' && !said, onRest)
+  useRestingHeight(column, stands !== 'ready' && !said, onRest)
   useLayoutEffect(() => {
     if (here && said) return showAnswers(stage.current, column.current, /^(?:right|shown)-/.test(said))
   }, [here, said])
 
   return (
-    <div className={end ? 'sx-lesson-stage sx-lesson-stage-end sx-course-colors' : 'sx-lesson-stage'} ref={stage} data-stand={stand} data-beside={beside || undefined} data-said={said ? '' : undefined}
-      style={end || height !== undefined ? { ...end, height } : undefined} aria-hidden={!here || undefined}>
+    <div className={end ? 'sx-lesson-stage sx-lesson-stage-end sx-course-colors' : 'sx-lesson-stage'} ref={stage} data-stand={stands} data-beside={beside || undefined} data-said={said ? '' : undefined}
+      style={end || height !== undefined ? { ...end, height } : undefined} aria-hidden={stands !== 'here' || undefined}>
       <ReplyRuler notes={replies} />
       <div className="sx-lesson-column" ref={column}>{children}</div>
     </div>

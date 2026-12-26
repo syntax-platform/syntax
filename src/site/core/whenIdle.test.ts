@@ -59,6 +59,23 @@ it('is done in the end, also under someone who never stops', () => {
   expect(run).toHaveBeenCalledOnce()
 })
 
+it('lets one thing through at a time under someone who never stops', () => {
+  const done: string[] = []
+  for (const name of ['first', 'second', 'third']) whenIdle(() => done.push(name))
+  const goOn = (ms: number) => {
+    for (let at = 0; at < ms; at += 100) {
+      window.dispatchEvent(new Event('scroll'))
+      vi.advanceTimersByTime(100)
+    }
+  }
+  goOn(8200)
+  expect(done).toEqual(['first'])
+  goOn(8200)
+  expect(done).toEqual(['first', 'second'])
+  vi.advanceTimersByTime(1000)
+  expect(done).toEqual(['first', 'second', 'third'])
+})
+
 it('goes on after something that failed', () => {
   const asked: Array<() => void> = []
   vi.stubGlobal('requestIdleCallback', (run: () => void) => asked.push(run))

@@ -3,6 +3,7 @@ import { useShownTheme } from '../core/theme/colorMode'
 import { whenIdle } from '../core/whenIdle'
 import { tellLesson } from '../courses'
 import { drawsPages } from '../frame/routePreload'
+import { Behind } from '../shell/behind'
 import { useLessonDoorRun } from '../shell/lessonDoor'
 import { DrawnAhead, keepLaidOut, startAfresh, STAYS_LAID_OUT } from '../ui/ready'
 import './keptPages.css'
@@ -20,9 +21,10 @@ function comingIn(el: HTMLElement): Animation[] {
 /**
  * One page, out of sight while another is shown. `Activity` stops everything it runs and also gives it `display: none`,
  * which throws away its styles and layout, and working those out again is most of what a visit costs a phone. That is
- * taken off again here, and keptPages.css keeps the page out of sight, unpainted, with its layout as it was.
+ * taken off again here, and keptPages.css keeps the page out of sight, unpainted, with its layout as it was. A page that is
+ * `behind` the lesson's cover runs out of sight too, so that it has measured itself by the time it is shown.
  */
-function KeptPage({ name, on, onDrawn, children }: { name: string; on: boolean; onDrawn: (name: string, el: HTMLElement) => void; children: ReactNode }) {
+function KeptPage({ name, on, behind = false, onDrawn, children }: { name: string; on: boolean; behind?: boolean; onDrawn: (name: string, el: HTMLElement) => void; children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null)
   const [ahead] = useState(!on)
   const theme = useShownTheme()
@@ -66,7 +68,7 @@ function KeptPage({ name, on, onDrawn, children }: { name: string; on: boolean; 
   }, [on, theme, name, onDrawn])
   return (
     <div ref={root} className="sx-kept-page" data-away={!on || undefined} hidden={!on && !STAYS_LAID_OUT}>
-      <DrawnAhead value={ahead}><Activity mode={on ? 'visible' : 'hidden'}>{children}</Activity></DrawnAhead>
+      <DrawnAhead value={ahead}><Behind value={behind && !on}><Activity mode={on || behind ? 'visible' : 'hidden'}>{children}</Activity></Behind></DrawnAhead>
     </div>
   )
 }
@@ -85,7 +87,7 @@ type Place = { key: string; page: ReactNode }
  * The lesson behind the colour that is growing over the window. It is drawn out of sight meanwhile, a little at a time, and
  * once it is left it is taken apart in a quiet moment. Every opening has its own, so a lesson starts from what was saved.
  */
-function useLessonBehind(pageKey: string, draw: (path: string) => Place): (Place & { run: number }) | null {
+function useLessonBehind(pageKey: string, draw: (path: string) => Place): (Place & { run: number; coming: boolean }) | null {
   const run = useLessonDoorRun()
   const [behind, setBehind] = useState<{ run: number; path: string } | null>(null)
   useEffect(() => {
@@ -96,7 +98,7 @@ function useLessonBehind(pageKey: string, draw: (path: string) => Place): (Place
       startTransition(() => setBehind({ run: run.id, path: run.path }))
     })
   }, [run])
-  const lesson = behind && { run: behind.run, ...draw(behind.path) }
+  const lesson = behind && { run: behind.run, coming: run?.id === behind.run, ...draw(behind.path) }
   const over = lesson !== null && run === null && lesson.key !== pageKey
   useEffect(() => (over ? whenIdle(() => startTransition(() => setBehind(null))) : undefined), [over])
   return lesson
@@ -156,7 +158,7 @@ export function KeptPages({ pageKey, showing, ahead, drawAt, children }: {
       {[...kept.current].map(([key, page]) => (
         <KeptPage key={key} name={key} onDrawn={onDrawn} on={showing && key === pageKey}>{page}</KeptPage>
       ))}
-      {lesson && <KeptPage key={`lesson ${lesson.run}`} name={`lesson ${lesson.run}`} onDrawn={onDrawn} on={inLesson}>{inLesson ? children : lesson.page}</KeptPage>}
+      {lesson && <KeptPage key={`lesson ${lesson.run}`} name={`lesson ${lesson.run}`} onDrawn={onDrawn} on={inLesson} behind={lesson.coming}>{inLesson ? children : lesson.page}</KeptPage>}
       {showing && !inLesson && !KEEP.has(pageKey) ? children : null}
     </>
   )

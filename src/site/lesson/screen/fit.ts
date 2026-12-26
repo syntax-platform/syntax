@@ -175,24 +175,29 @@ export function useFittedPage(stage: RefObject<HTMLElement | null>, column: RefO
     let words: Said | null = null
     /** The shelf is shared, so only the page being read says how tall its words may be. */
     const tell = () => {
-      const shelf = frame.closest<HTMLElement>('.sx-lesson-frame')
+      const shelf = frame.closest('.sx-lesson-frame')?.querySelector<HTMLElement>(':scope > .sx-lesson-shelf')
       if (now.current !== 'here' || !shelf) return
       for (const [name, tall] of [['--said', words?.more], ['--said-ended', words?.ended]] as const) {
         if (tall === undefined) shelf.style.removeProperty(name)
         else shelf.style.setProperty(name, `${tall}px`)
       }
     }
+    const parts = [...page.querySelectorAll<HTMLElement>('.sx-lesson-page > *, .sx-lesson-page > * > *'), ...frame.querySelectorAll<HTMLElement>(':scope > .sx-lesson-ruler > *')]
+    const sizes = () => parts.map(part => `${part.offsetWidth ?? part.clientWidth} ${part.offsetHeight ?? part.clientHeight}`).join()
+    let fitted: string | null = null
     const fit = () => {
       width = window.innerWidth
       height = frame.offsetHeight
       words = fitPage(frame, page)
+      fitted = sizes()
       tell()
     }
-    fit()
+    const check = () => { if (page.isConnected && sizes() !== fitted) fit() }
+    // Before the page is painted, but after its long answers have been cut (LongAnswers), which is another drawing.
+    queueMicrotask(check)
     // Fonts, figures and code arrive late. Once anything is touched, the button too, the page keeps its sizes.
-    const late = new ResizeObserver(fit)
-    for (const part of page.querySelectorAll('.sx-lesson-page > *, .sx-lesson-page > * > *')) late.observe(part)
-    for (const note of frame.querySelectorAll(':scope > .sx-lesson-ruler > *')) late.observe(note)
+    const late = new ResizeObserver(check)
+    for (const part of parts) late.observe(part)
     const settle = () => { if (now.current !== 'ready') late.disconnect() }
     // A keyboard changes only the height, and must not make the page under it smaller.
     const turned = () => { if (window.innerWidth !== width || !document.activeElement?.closest('input, textarea, [contenteditable="true"]')) fit() }
@@ -201,6 +206,7 @@ export function useFittedPage(stage: RefObject<HTMLElement | null>, column: RefO
     window.addEventListener('resize', turned)
     // A page made ready for a window that has changed since is fitted once more.
     again.current = () => {
+      if (fitted === null) return
       if (window.innerWidth !== width || frame.offsetHeight !== height) fit()
       else tell()
     }

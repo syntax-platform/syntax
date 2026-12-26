@@ -50,7 +50,7 @@
 }
 /* The place of the tallest reply this page can give (fit.ts), free until one stands there. */
 .sx-lesson-stage:not([data-said]) { border-bottom: var(--kept, 0px) solid transparent; }
-.sx-lesson-ruler { position: absolute; inset: 0 0 auto; display: grid; justify-items: center; align-items: start; height: 0; padding: 0 24px; overflow: hidden; visibility: hidden; pointer-events: none; --said: none; }
+.sx-lesson-ruler { position: absolute; inset: 0 0 auto; display: grid; justify-items: center; align-items: start; height: 0; padding: 0 24px; overflow: hidden; visibility: hidden; pointer-events: none; }
 .sx-lesson-ruler > * { grid-area: 1 / 1; }
 .sx-lesson-ruler .sx-lesson-said > p { animation: none; }
 /* Each page has a stage of its own, one over the other (LessonStage). */

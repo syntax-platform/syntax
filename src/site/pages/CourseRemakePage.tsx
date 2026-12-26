@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import type { NavigateOptions } from '../shell/place'
-import { recordCourseProgressOpened, type SiteCourse } from '../courses'
+import { coverPages, recordCourseProgressOpened, type SiteCourse } from '../courses'
 import { addCourseToLibrary } from '../courses/installCourse'
 import '../course/coursePage.css'
 import { CoursePage } from '../course/CoursePage'
@@ -8,6 +8,7 @@ import { lessonToFinishFirst } from '../course/courseReading'
 import { LessonScreen } from '../lesson/screen/LessonScreen'
 import { logInfo, logWarn } from '../core/log'
 import { StateBlock } from '../ui/state'
+import { useBehind } from '../shell/behind'
 import { lessonArrived } from '../shell/lessonArrival'
 import { NotHerePage } from './Placeholders'
 
@@ -64,38 +65,40 @@ export function CourseRemakePage({
     if (!bypassCoursePage) return
     onNavigate(`/library?course=${encodeURIComponent(courseId)}`, { replace: true, quiet: true })
   }, [bypassCoursePage, courseId, onNavigate])
+  const behind = useBehind()
   useEffect(() => {
-    if (lessonId) lessonArrived()
-  }, [courseId, lessonId])
+    if (lessonId && !behind) lessonArrived()
+  }, [courseId, lessonId, behind])
+  useEffect(() => (lessonId && !behind ? coverPages() : undefined), [lessonId, behind])
   // A lesson is marked opened once it is on the page, so the Library's list never moves under the press.
   const plays = Boolean(matchedLesson && inLibrary && course?.enabled && !finishFirst)
   useEffect(() => {
-    if (plays && lessonId) recordCourseProgressOpened(courseId, lessonId)
-  }, [plays, courseId, lessonId])
+    if (plays && lessonId && !behind) recordCourseProgressOpened(courseId, lessonId)
+  }, [plays, courseId, lessonId, behind])
   useEffect(() => {
-    if (!isUnknownLesson || !course || !lessonId) return
+    if (behind || !isUnknownLesson || !course || !lessonId) return
     logWarn(
       'navigation',
       'navigation.lesson_not_found',
       `Lesson "${lessonId}" was not found in course "${course.name}".`,
       { courseId: course.id, lessonId },
     )
-  }, [isUnknownLesson, course, lessonId])
+  }, [isUnknownLesson, course, lessonId, behind])
 
   useEffect(() => {
-    if (!lessonId || !course || inLibrary) return
+    if (behind || !lessonId || !course || inLibrary) return
     logInfo('course', 'course.lesson_not_in_library', 'A lesson of a course not in this Library was opened by its address.', { courseId: course.id, lessonId })
-  }, [lessonId, course, inLibrary])
+  }, [lessonId, course, inLibrary, behind])
 
   useEffect(() => {
-    if (!isCourseDisabled || !course || !lessonId) return
+    if (behind || !isCourseDisabled || !course || !lessonId) return
     logInfo('course', 'course.lesson_course_disabled', 'A lesson inside a turned-off course was opened by its address.', { courseId: course.id, lessonId })
-  }, [isCourseDisabled, course, lessonId])
+  }, [isCourseDisabled, course, lessonId, behind])
 
   useEffect(() => {
-    if (lockedBy === null) return
+    if (behind || lockedBy === null) return
     logInfo('course', 'course.lesson_locked', `A lesson that is still locked was opened by its address.`, { courseId, lessonId, opensAfter: lockedBy })
-  }, [courseId, lessonId, lockedBy])
+  }, [courseId, lessonId, lockedBy, behind])
 
   // C51: unknown course URL renders the shared not-found state rather than a fabricated course title.
   if (!course) {
