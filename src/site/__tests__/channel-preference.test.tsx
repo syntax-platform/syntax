@@ -220,7 +220,7 @@ describe('Alpha', () => {
     expect(go).not.toHaveBeenCalled()
     fireEvent.click(screen.getByTestId('use-alpha'))
     fireEvent.click(screen.getByTestId('alpha-warning-confirm'))
-    expect(go).toHaveBeenCalledWith('https://alpha.syntax1.one/')
+    expect(go).toHaveBeenCalledWith('https://syntax-alpha.pages.dev/')
     expect(localStorage.getItem(CHANNEL_PREFERENCE_KEY)).toBeNull()
   })
 
@@ -246,6 +246,6 @@ describe('Alpha', () => {
   })
 
   it('keeps the domain when it is left from its own address', () => {
-    expect(channelTargetUrl('stable', { currentHref: 'https://alpha.syntax1.one/library', keepPage: false })).toBe('https://app.syntax1.one/?channel=stable')
+    expect(channelTargetUrl('stable', { currentHref: 'https://syntax-alpha.pages.dev/library', keepPage: false })).toBe('https://app.syntax1.one/?channel=stable')
   })
 })

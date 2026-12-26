@@ -14,7 +14,7 @@ Railway hosts the two shared environments in project `syntax` (`ebb160a6-8f56-4c
 | `beta` | Alpha's server, with its own database | `https://syntax-server-beta.up.railway.app` | `https://api-beta.syntax1.one` | Railway, on every push to `main` |
 | `production` | Unified account, courses & MCP API (shared by Beta and Stable) | `https://syntax-server-production.up.railway.app` | `https://api.syntax1.one` | Railway, when a Beta or Stable release moves the branch `live` |
 
-**Beta** and **Stable** both use `production`, so an account, its AI connections, courses and progress are the same on both. **Alpha** (`https://alpha.syntax1.one`) uses the environment that is still called `beta`: a server and database change runs there first, and nothing that breaks there reaches real work.
+**Beta** and **Stable** both use `production`, so an account, its AI connections, courses and progress are the same on both. **Alpha** (`https://syntax-alpha.pages.dev`) uses the environment that is still called `beta`: a server and database change runs there first, and nothing that breaks there reaches real work.
 
 ## 1. Create or duplicate an environment
 
@@ -32,7 +32,7 @@ Set these variables per environment on the `syntax-server` service:
 | `DATABASE_URL` | Reference that environment's Postgres service (`${{Postgres.DATABASE_URL}}`) |
 | `CLERK_JWT_KEY` | Clerk instance JWKS public key in PEM format |
 | `SYNTAX_SERVER_URL` | Public server URL for this environment (`https://syntax-server-beta.up.railway.app` or `https://syntax-server-production.up.railway.app`, or the custom domain once bound) |
-| `SYNTAX_SITE_URL` | The app for this environment: `https://alpha.syntax1.one` for `beta`, `https://app.syntax1.one` for `production` |
+| `SYNTAX_SITE_URL` | The app for this environment: `https://syntax-alpha.pages.dev` for `beta`, `https://app.syntax1.one` for `production` |
 | `SYNTAX_ORIGINS` | Comma-separated browser origins the server answers, with no trailing slash, such as `https://app.syntax1.one,https://beta.syntax1.one` |
 | `SYNTAX_ADMIN_USER_IDS` | Comma-separated Clerk user ids of Syntax's owners, who see [the portal](admin.md) |
 | `SYNTAX_ADMIN_URL` | `production` only: where the admin system is on the private network, `http://syntax-admin.railway.internal:8080`. Left out, nobody can run Syntax from inside it |
@@ -56,7 +56,7 @@ The rest is set on the `syntax-server` service itself, the same in both environm
 
 ## 4. Bind custom domains
 
-Custom domains are bound to Railway (`api-beta.syntax1.one` for Alpha, `api.syntax1.one` for Production) with Cloudflare DNS (`CNAME` + `_railway-verify` `TXT`, DNS-only) and Cloudflare Pages hosting `syntax1.one` (`syntax-web`), `app.syntax1.one` (`syntax-app`), `beta.syntax1.one` (`syntax-beta`) and `alpha.syntax1.one` (`syntax-alpha`):
+Custom domains are bound to Railway (`api-beta.syntax1.one` for Alpha, `api.syntax1.one` for Production) with Cloudflare DNS (`CNAME` + `_railway-verify` `TXT`, DNS-only) and Cloudflare Pages hosting `syntax1.one` (`syntax-web`), `app.syntax1.one` (`syntax-app`), `beta.syntax1.one` (`syntax-beta`) and `syntax-alpha.pages.dev` (`syntax-alpha`):
 
 ```bash
 railway domain api-beta.syntax1.one --service syntax-server --environment beta --port 8787

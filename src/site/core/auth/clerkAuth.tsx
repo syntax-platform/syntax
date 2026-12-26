@@ -87,7 +87,7 @@ const BASE_ALLOWED_REDIRECT_ORIGINS = [
   'https://syntax1.one',
   'https://app.syntax1.one',
   'https://beta.syntax1.one',
-  'https://alpha.syntax1.one',
+  'https://syntax-alpha.pages.dev',
   'https://syntax-platform.github.io',
   'https://i-am-drunk.github.io',
   'http://localhost:5189',

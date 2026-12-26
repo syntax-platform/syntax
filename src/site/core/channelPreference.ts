@@ -9,7 +9,7 @@ const CHANNEL_COOKIE_NAME = 'syntax_channel'
 
 const DEFAULT_STABLE_ORIGIN = 'https://app.syntax1.one'
 const DEFAULT_BETA_ORIGIN = 'https://beta.syntax1.one'
-const DEFAULT_ALPHA_ORIGIN = 'https://alpha.syntax1.one'
+const DEFAULT_ALPHA_ORIGIN = 'https://syntax-alpha.pages.dev'
 const COOKIE_MAX_AGE_SECONDS = 31_536_000
 
 function configuredOrigin(envValue: string | undefined, fallback: string): string {

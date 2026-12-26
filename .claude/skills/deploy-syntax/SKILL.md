@@ -1,6 +1,6 @@
 ---
 name: deploy-syntax
-description: Safe deployment and release protocol for Syntax across Dev (local), Alpha (alpha.syntax1.one + Railway beta), Beta (app.syntax1.one + syntax1.one + Railway production) and Stable (closed until 1.0). Always load before deploying, releasing, or promoting a build.
+description: Safe deployment and release protocol for Syntax across Dev (local), Alpha (syntax-alpha.pages.dev + Railway beta), Beta (app.syntax1.one + syntax1.one + Railway production) and Stable (closed until 1.0). Always load before deploying, releasing, or promoting a build.
 ---
 
 # Deploy Syntax
@@ -10,7 +10,7 @@ Every hosted deploy is a release made by `.github/workflows/release.yml`. Read [
 | Channel | Website | Course server (Railway) | How it ships |
 |---|---|---|---|
 | **Dev** | `npm run dev` | Local embedded Postgres (`.syntax-dev/`) | Never hosted. |
-| **Alpha** | `https://alpha.syntax1.one/` (`syntax-alpha`) | `beta` (`https://api-beta.syntax1.one`), with its own database | By itself, from every merge to `main`. |
+| **Alpha** | `https://syntax-alpha.pages.dev/` (`syntax-alpha`) | `beta` (`https://api-beta.syntax1.one`), with its own database | By itself, from every merge to `main`. |
 | **Beta** | `https://app.syntax1.one/` (`syntax-app`), `https://syntax1.one/` (`syntax-web`) and `https://beta.syntax1.one/` (`syntax-beta`) | `production` (`https://api.syntax1.one`), following the branch `live` | By itself once a day, from the newest Alpha that was played and published. |
 | **Stable** | Takes over `app` and `syntax1.one` when it opens | The same as Beta | Closed until 1.0. |
 

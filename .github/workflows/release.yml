@@ -1,7 +1,7 @@
 name: Release
 
 # Every Syntax release: docs/running/releases.md explains it.
-# - Alpha: every merge to main, on alpha.syntax1.one with a server and data of its own. It is live before its tests end,
+# - Alpha: every merge to main, on syntax-alpha.pages.dev with a server and data of its own. It is live before its tests end,
 #   and is published only when they pass and a robot has played it (scripts/play.mjs).
 # - Beta: once a day, or by hand. It ships the commit the newest published Alpha shipped. While Stable is closed it is
 #   also what app.syntax1.one and syntax1.one serve.

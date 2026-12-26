@@ -16,7 +16,7 @@ const account = process.env.PLAY_ACCOUNT
 const only = process.env.PLAY_ONLY
 const PLACES = [['chromium', 1440, 900], ['webkit', 390, 844], ['firefox', 1440, 900]]
 if (!address) {
-  console.error('Say which address to play: node scripts/play.mjs https://alpha.syntax1.one')
+  console.error('Say which address to play: node scripts/play.mjs https://syntax-alpha.pages.dev')
   process.exit(2)
 }
 
@@ -32,6 +32,7 @@ if (first.kind !== 'choose-one') throw new Error(`The robot answers a choose-one
 
 async function signIn(page) {
   await page.goto(`${address}/`, { waitUntil: 'commit' })
+  await page.getByText('Sign In', { exact: true }).click()
   await page.locator('input[name="identifier"]').fill(account)
   await page.keyboard.press('Enter')
   await page.locator('input[autocomplete="one-time-code"]').first().waitFor()
@@ -96,7 +97,7 @@ async function play(engine, width, height) {
     if (account || dev) await playLesson(page)
     else {
       await page.goto(`${address}/`, { waitUntil: 'commit' })
-      await page.locator('input[name="identifier"]').waitFor()
+      await page.locator('input[name="emailAddress"], input[name="identifier"]').first().waitFor()
     }
     if (broken.length) throw new Error('The page threw an error.')
     console.log(`${engine}: ${account || dev ? 'played a lesson, and its place was kept' : 'the front door opens'}.`)

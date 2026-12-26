@@ -20,7 +20,7 @@ Adapted from the official Cloudflare agent skill (`cloudflare/skills`: `wrangler
 | `syntax-web` | `https://syntax1.one` | `web-stage` (Astro website + changelog) | `.github/workflows/release.yml` |
 | `syntax-app` | `https://app.syntax1.one` | `dist/app` (Beta until Stable opens, then Stable) | `.github/workflows/release.yml` |
 | `syntax-beta` | `https://beta.syntax1.one` | `dist/app` (Beta) | `.github/workflows/release.yml` |
-| `syntax-alpha` | `https://alpha.syntax1.one` | `dist/app` (Alpha) | `.github/workflows/release.yml` |
+| `syntax-alpha` | `https://syntax-alpha.pages.dev` | `dist/app` (Alpha) | `.github/workflows/release.yml` |
 
 DNS for `syntax1.one` also routes Railway API custom domains (`api.syntax1.one` and `api-beta.syntax1.one`) via DNS-only `CNAME` records and `_railway-verify` `TXT` records.
 

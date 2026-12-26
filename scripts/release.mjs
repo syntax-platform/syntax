@@ -153,7 +153,7 @@ export function runsRelease({ live, sha, channel, liveIsNewer }) {
 }
 
 const PAGES = {
-  alpha: { project: 'syntax-alpha', from: 'app', url: 'https://alpha.syntax1.one' },
+  alpha: { project: 'syntax-alpha', from: 'app', url: 'https://syntax-alpha.pages.dev' },
   beta: { project: 'syntax-beta', from: 'app', url: 'https://beta.syntax1.one' },
   app: { project: 'syntax-app', from: 'app', url: 'https://app.syntax1.one' },
   website: { project: 'syntax-web', from: 'website', url: 'https://syntax1.one' },

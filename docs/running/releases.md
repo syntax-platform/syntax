@@ -11,7 +11,7 @@ Every change goes to **Alpha** in minutes. Once a day, an Alpha that a robot cou
 | Made | By itself, from every merge to `main` | By itself once a day, or by hand | By hand, only while it is open |
 | Number | `v1.0.0-alpha.20261226.42`: the next Stable's number, the day, the run | `v1.0.0-beta.4` | `v1.0.0` |
 | Ships | The merge | The commit of the newest Alpha that was published | The commit of the newest Beta |
-| Website | `alpha.syntax1.one` | `beta.syntax1.one`, and while Stable is closed also `app.syntax1.one` and `syntax1.one` | `app.syntax1.one` and `syntax1.one` |
+| Website | `syntax-alpha.pages.dev` | `beta.syntax1.one`, and while Stable is closed also `app.syntax1.one` and `syntax1.one` | `app.syntax1.one` and `syntax1.one` |
 | Course server | Railway `beta` (`api-beta.syntax1.one`), which follows `main` | Railway `production` (`api.syntax1.one`), which follows the branch `live` | The same as Beta |
 
 Alpha has a server, a database and courses of its own, so nothing that breaks there can reach real work. Beta and Stable share one server, so an account, its courses, progress and AI connections are the same on both. People open Alpha with the small button in **Settings, About**, after a warning. It is never remembered as the place Syntax opens.
