@@ -10,27 +10,19 @@ import './keptPages.css'
 /** Pages the bar and the menu lead to. Once opened they stay, so coming back does not build them again. */
 const KEEP = new Set(['library', 'community', 'maker', 'profile', 'settings', 'add', 'create', 'whats-new'])
 
-/** Pages with much to measure and draw once they run. They run once out of sight first, so a first visit is like a second. */
-const TRIED = new Set(['community', 'profile'])
+/** Pages with much to measure and draw once they run. Pressed for the first time, they run out of sight before they move in. */
+const RUNS_FIRST = new Set(['community', 'profile'])
 
-/** A lesson goes `ahead` of all else, and the pages after it. */
-type Turn = Parameters<typeof drawAhead>[2]
-
-/** Whether a page nobody has opened yet runs out of sight now: once, from one quiet moment to the next. */
-function useTriedOut(tries: Turn | false, on: boolean): boolean {
+/** Whether a lesson nobody has opened yet runs out of sight now: once, from one quiet moment to the next. */
+function useTriedOut(tries: boolean, on: boolean): boolean {
   const [turn, setTurn] = useState<'waits' | 'runs' | 'done'>('waits')
   if (on && turn !== 'done') setTurn('done')
   useEffect(() => {
     if (!tries || turn === 'done' || !STAYS_LAID_OUT) return
-    if (turn === 'waits') return drawAhead(() => setTurn('runs'), () => setTurn('waits'), tries)
-    // What learns its size from a picture that was drawn has had one by then. A lesson takes many quiet moments more, and a
-    // page goes back to sleep at once, before an answer or a timer draws it under somebody's hand.
+    if (turn === 'waits') return drawAhead(() => setTurn('runs'), () => setTurn('waits'))
+    // What learns its size from a picture that was drawn has had one by then, and what takes many quiet moments goes first.
     let idle = () => {}
-    const sleep = () => startTransition(() => setTurn('done'))
-    const pictures = afterPictures(3, () => {
-      if (tries === 'ahead') idle = whenIdle(sleep, 'settle')
-      else sleep()
-    })
+    const pictures = afterPictures(3, () => { idle = whenIdle(() => startTransition(() => setTurn('done')), 'settle') })
     return () => {
       pictures()
       idle()
@@ -53,10 +45,10 @@ function comingIn(el: HTMLElement): Animation[] {
  * `behind` the lesson's cover, or pressed and about to move in, runs out of sight too, so that it has measured itself by
  * the time it is shown.
  * What answers a person asks `useBehind` first.
- * One that `measures` itself as it wakes is really laid out while it runs: in Chrome, sizes read at that moment under
- * `content-visibility: hidden` are the ones from before.
+ * A lesson nobody has opened `tries` itself out, and measures itself as it wakes, so it is really laid out while it runs: in
+ * Chrome, sizes read at that moment under `content-visibility: hidden` are the ones from before.
  */
-function KeptPage({ name, on, behind = false, tries, measures = false, onDrawn, children }: { name: string; on: boolean; behind?: boolean; tries?: Turn; measures?: boolean; onDrawn: (name: string, el: HTMLElement) => void; children: ReactNode }) {
+function KeptPage({ name, on, behind = false, tries = false, onDrawn, children }: { name: string; on: boolean; behind?: boolean; tries?: boolean; onDrawn: (name: string, el: HTMLElement) => void; children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null)
   const [ahead] = useState(!on)
   const [seen, setSeen] = useState(on)
@@ -65,7 +57,7 @@ function KeptPage({ name, on, behind = false, tries, measures = false, onDrawn, 
   /** It runs in a moment after the one that laid it out, so neither is long. */
   const [laid, setLaid] = useState(false)
   const unseen = useTriedOut(ahead && laid && tries, on) || (behind && !on)
-  const runs = measures && unseen && !on
+  const runs = tries && unseen && !on
   const laidOutIn = useRef<string | null>(null)
   /** Looked for while the page sleeps: to ask for them works out every style on it, which no press should wait for. */
   const entrance = useRef<Animation[] | null>(null)
@@ -98,7 +90,7 @@ function KeptPage({ name, on, behind = false, tries, measures = false, onDrawn, 
     added.observe(el, { childList: true })
     // What stands ready inside a page is apart from it, and is laid out by itself.
     const parts = () => [...pages(), ...el.querySelectorAll('.sx-ready[data-away] > *')]
-    const stop = keepLaidOut(el, parts, tries === 'ahead' ? 'ahead' : 'then', () => {
+    const stop = keepLaidOut(el, parts, tries ? 'ahead' : 'then', () => {
       entrance.current = [...(entrance.current ?? []), ...comingIn(el)]
       if (el.firstChild) setLaid(true)
     })
@@ -148,7 +140,7 @@ function useDrawnFirst(drawAt: (path: string) => Place, isKept: (key: string) =>
       const place = latest.current.drawAt(path)
       // Which of its two pages Create is, it only knows once it has asked.
       if (!KEEP.has(place.key) || place.key === 'create' || drawn.current.has(place.key)) return null
-      const runs = TRIED.has(place.key)
+      const runs = RUNS_FIRST.has(place.key)
       return new Promise(resolve => {
         // It moves in at once now, or something else was pressed meanwhile and it goes to sleep.
         const go = () => {
@@ -191,10 +183,10 @@ export function KeptPages({ pageKey, showing, ahead, drawAt, children }: {
   return (
     <>
       {[...kept.current].map(([key, page]) => (
-        <KeptPage key={key} name={key} onDrawn={onDrawn} on={showing && key === pageKey} behind={key === asked?.key && TRIED.has(key)} tries={TRIED.has(key) ? 'tried' : undefined}>{page}</KeptPage>
+        <KeptPage key={key} name={key} onDrawn={onDrawn} on={showing && key === pageKey} behind={key === asked?.key && RUNS_FIRST.has(key)}>{page}</KeptPage>
       ))}
       {lessons.map(({ id, on, coming, opened, onBroken, page }) => (
-        <KeptPage key={`lesson ${id}`} name={`lesson ${id}`} onDrawn={onDrawn} on={on} behind={coming} tries="ahead" measures>
+        <KeptPage key={`lesson ${id}`} name={`lesson ${id}`} onDrawn={onDrawn} on={on} behind={coming} tries>
           <Unopened opened={opened} onBroken={onBroken}>{on ? children : page}</Unopened>
         </KeptPage>
       ))}
