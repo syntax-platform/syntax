@@ -178,8 +178,10 @@ const turnsOn = (way: Way, offers: Offers): string[] =>
   MOVING.filter(kind => offers.get(kind) && (kind !== 'take-hold' || way === 'maths') && (way === 'puzzles' ? kind === 'solve-clues' : (way === 'science' || way === 'maths') && offers.get('change-and-see')))
 /** The language a course is on that a workspace runs, if it is one. */
 const workIn = (topic: string) => WORK_LANGUAGES.find(name => new RegExp(`\\b${name}\\b`, 'i').test(topic))
+/** Kinds whose programs are always Python. */
+const IN_PYTHON = ['run-code', 'drive-rover']
 /** What only some languages can be written on. */
-const runsHere = (kind: string, way: Way, topic: string) => kind === 'workspace' ? way === 'code' && !!workIn(topic) : kind !== 'run-code' || workIn(topic) !== 'java'
+const runsHere = (kind: string, way: Way, topic: string) => kind === 'workspace' ? way === 'code' && !!workIn(topic) : !IN_PYTHON.includes(kind) || workIn(topic) !== 'java'
 const byAsking = (way: Way, offers: Offers) => LEARNED_BY[way][0]![0] in { 'change-and-see': 1, 'solve-clues': 1 } && !offers.get(LEARNED_BY[way][0]![0])
 const FOUND_BY_ASKING = 'They find an idea out on two or three small questions about one picture or case, with one thing changed each time: 1 pump, then 2, then 4. Then one text page answers the one thing they ask now.'
 function foundOn(way: Way, topic: string, offers: Offers, rover: boolean): string {

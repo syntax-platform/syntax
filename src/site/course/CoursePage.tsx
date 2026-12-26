@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import { logInfo, logWarn } from '../core/log'
-import { recordCourseProgressOpened, type SiteCourse } from '../courses'
+import { recordCourseProgressOpened, tellPagesLater, tellPagesNow, type SiteCourse } from '../courses'
 import { addCourseToLibrary } from '../courses/installCourse'
 import { lessonToFinishFirst, readCourse } from './courseReading'
 import { OpenCourse } from './OpenCourse'
@@ -21,8 +21,10 @@ export function CoursePage({ course, onNavigate, onNotice }: CoursePageProps) {
   const start = (lessonId: string) => {
     const first = lessonToFinishFirst(course, lessonId)
     if (first) return onNotice?.(`Finish Lesson ${first.number} and this one opens`)
+    tellPagesLater()
     const added = addCourseToLibrary(course)
     if (!added.ok) {
+      tellPagesNow()
       logWarn('add', 'add.install_failed', `Could not add ${course.name}.`, { id: course.id, error: added.error, source: 'course-page' })
       return onNotice?.(`${course.name} didn't add. Try again`)
     }

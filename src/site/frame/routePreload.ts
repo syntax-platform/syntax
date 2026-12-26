@@ -22,6 +22,17 @@ export function pageFiles(address: string): Promise<unknown> | null {
   return missing.length ? Promise.all(missing.map(file => file.preload())) : null
 }
 
+let draw: (address: string) => Promise<void> | null = () => null
+
+/** Who can draw a page out of sight, once its files are in (pages/keptPages.tsx). */
+export function drawsPages(next: typeof draw): () => void {
+  draw = next
+  return () => { draw = () => null }
+}
+
+/** Settles when the page at this address stands ready out of sight, or null when nothing has to be waited for. */
+export const pageDrawn = (address: string) => draw(address.split(/[?#]/)[0]!)
+
 function preload(address: string): void {
   if (navigator.onLine !== false) for (const file of missingFor(address)) void file.preload()
 }
