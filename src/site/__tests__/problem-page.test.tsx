@@ -174,6 +174,14 @@ describe('on a phone', () => {
     expect(keys()).toBeTruthy()
   })
 
+  it('has a plain bar over a lesson with problems, and over no other', () => {
+    open('guided')
+    expect(document.querySelector('.sx-lesson')?.hasAttribute('data-calm')).toBe(true)
+    cleanup()
+    show([{ id: 'look', kind: 'text', input: { body: 'Read.' } }])
+    expect(document.querySelector('.sx-lesson')?.hasAttribute('data-calm')).toBe(false)
+  })
+
   it('leaves the graph and the answer when it is right, with the plan one press away', () => {
     open('try')
     expect(document.querySelector('.sx-pad')).toBeNull()

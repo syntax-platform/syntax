@@ -19,7 +19,8 @@ import { FootBar } from './FootBar'
 import { ownsEnter, spaceGoesOn } from './ownEnter'
 import { LessonMenu } from './LessonMenu'
 import { FormulaSheet } from './formulas/FormulaSheet'
-import { useMedia } from '../../ui/useMedia'
+import { useNoBar } from '../../core/theme/colorMode'
+import { useMedia, usePhone } from '../../ui/useMedia'
 import { longestReplies, Note, noteFor, type NoteWords } from './Note'
 import { LessonStage } from './LessonStage'
 import type { Sides } from './fit'
@@ -92,6 +93,12 @@ const LessonPage = memo(function LessonPage({ at, live, link, begun, host, send,
   )
 })
 
+/** The phone's own strip over the page is plain too. */
+function PlainStrip() {
+  useNoBar()
+  return null
+}
+
 export function LessonScreen({
   course, lessonId, lessonName, soundOn = true, onSoundChange, questionSide = 'top', onQuestionSideChange, onNavigate, onClose, onNotice, closePath,
 }: LessonScreenProps) {
@@ -99,6 +106,8 @@ export function LessonScreen({
   const sheet = useMemo(() => (canDrawPage('problem') ? sheetOf(course.lessons, lessonId) : null), [course.lessons, lessonId])
   const [formulas, setFormulas] = useState(false)
   const narrow = useMedia('(max-width: 379px)')
+  /** On a phone the graph of a problem is the loudest thing on the screen, so the bar over it is plain. */
+  const calm = usePhone() && sheet !== null
   /** What was worked on last, so that typing goes on there once the formulas are closed. */
   const atWork = useRef<HTMLElement | null>(null)
   const [openFormulas] = useState(() => () => {
@@ -501,6 +510,7 @@ export function LessonScreen({
     <section
       ref={lessonRoot}
       className="sx-lesson"
+      data-calm={calm || undefined}
       data-testid="page-lesson-remake"
       data-phase={phase}
       data-verdict={verdict}
@@ -511,6 +521,7 @@ export function LessonScreen({
         if (choice && !choice.matches('[disabled], [aria-disabled="true"]')) playLessonSound('select', soundOn)
       }}
     >
+      {calm ? <PlainStrip /> : null}
       <LessonBar
         reading={reading}
         closeHref={closePath ?? coursePath}
