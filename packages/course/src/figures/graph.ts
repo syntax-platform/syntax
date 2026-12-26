@@ -19,7 +19,7 @@ export type GraphAnswer = z.infer<typeof GraphAnswer>
 export type Landing = { point: [x: number, y: number] } | { curve: (x: number) => number; says: string }
 
 /** The right side of an equation as a learner reads it, as a formula: "$y = \frac{1}{2}x + 1$" is ((1)/(2))x + 1. */
-const plain = (said: string): string => said
+export const plain = (said: string): string => said
   .replace(/[$`]|\\left|\\right|\\[,;!: ]/g, '')
   // A tile stands in braces of its own.
   .replace(/\{\s*\{([^{}]*)\}\s*\}/g, '{$1}')

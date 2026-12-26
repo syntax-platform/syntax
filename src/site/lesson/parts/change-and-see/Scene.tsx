@@ -4,6 +4,7 @@ import { useRef, useState, type CSSProperties, type ReactNode, type RefObject } 
 import { labelOf, resultsAt, sayValue, stopsOfControl, type ChangeAndSeeControl, type ChangeAndSeeInput, type Setting } from '@syntax-platform/course'
 import { Rich } from '../core/Rich'
 import { useSway, type Feel } from '../core/useSway'
+import { useSheet } from '../drawing/hand'
 import { Line, type Marked } from '../figures/line/Line'
 import { Ruler } from '../figures/Ruler'
 import { Hold } from './Hold'
@@ -54,9 +55,10 @@ function Sum({ input, results, amount, tint, tints }: { input: ChangeAndSeeInput
   )
 }
 
-/** Numbers up the side. A number the goal names is a place on the same scale. */
-function Edge({ at, top, unit, goals }: { at: readonly number[]; top: number; unit?: string; goals: readonly number[] }) {
-  const clear = at.filter(one => !goals.some(goal => Math.abs(goal - one) < top * 0.07))
+/** Numbers up the side. A number the goal names is a place on the same scale, and one it would touch gives way.
+ *  The first may stand closer than the others, as a scale is read from it. */
+function Edge({ at, top, unit, goals, share }: { at: readonly number[]; top: number; unit?: string; goals: readonly number[]; share(pixels: number, least: number): number }) {
+  const clear = at.filter(one => !goals.some(goal => Math.abs(goal - one) < top * share(one === at[0] ? 13 : 16, 0.07)))
   return (
     <div className="sx-edge" data-side="y" aria-hidden="true">
       {clear.map(one => <span key={one} style={{ '--p': one / top } as CSSProperties}>{sayValue(one, unit)}</span>)}
@@ -74,6 +76,9 @@ function Lines({ scene, input, setting, results, locked, onSet, mark }: Of<'line
   const { high: top, at: marks } = ruler(0, scene.high * 1.04, 5)
   const tables = lines.map(line => of(line.name).map(value => value / top))
   const goals = toldGoals(scene.goals, input.prompt, mark)
+  const [plane, sheet] = useSheet()
+  /** So many pixels as a share of the height, so that numbers stand clear of each other on a low plane too. */
+  const share = (pixels: number, least: number) => Math.max(least, sheet ? pixels / sheet.h : 0)
   const [far, setFar] = useState(at)
   if (at > far) setFar(at)
   const hand = useRef<HTMLDivElement>(null)
@@ -99,21 +104,21 @@ function Lines({ scene, input, setting, results, locked, onSet, mark }: Of<'line
   const now = lines.map(line => results[line.name] as number)
   const order = now.map((_, i) => i).sort((a, b) => now[a]! - now[b]!)
   const spots = now.map(value => value / top)
-  order.forEach((i, n) => { spots[i] = Math.max(spots[i]!, 0.055); if (n) spots[i] = Math.max(spots[i]!, spots[order[n - 1]!]! + 0.09) })
+  order.forEach((i, n) => { spots[i] = Math.max(spots[i]!, share(10, 0.055)); if (n && now[i] !== now[order[n - 1]!]) spots[i] = Math.max(spots[i]!, spots[order[n - 1]!]! + share(20, 0.09)) })
   const alone = (i: number) => now.indexOf(now[i]!) === i
   const drawing = <>{paths.map((d, i) => <path key={i} d={d} style={{ stroke: TINTS[i] }} vectorEffect="non-scaling-stroke" />)}</>
   return (
     <div className="sx-scene" data-scene="lines" data-mark={mark}>
       <div className="sx-sums">{lines.map((line, i) => <Sum key={line.name} input={input} results={results} amount={line} tint={TINTS[i]} tints={{ [by.name]: 'var(--sx-accent)' }} />)}</div>
       <div className="sx-lines">
-        <Edge at={marks} top={top} unit={lines[0]!.unit} goals={goals} />
+        <Edge at={marks} top={top} unit={lines[0]!.unit} goals={goals} share={share} />
         <Ruler low={stops[0]!} high={stops.at(-1)!} step={tickOf(by.step ?? 1, last)} now={stops[at]!} under={(
           <div className="sx-under">
             <Hold way="x" places={stops.map((_, i) => i / last)} at={at} label={labelOf(by)} says={sayValue(stops[at]!, by.unit)} locked={locked} layer={hand} onHold={follow} onMove={stop => onSet(by.name, stops[stop]!)} />
             <p className="sx-under-name"><Rich text={labelOf(by)} />{by.unit ? ` (${by.unit})` : ''}</p>
           </div>
         )}>
-        <div className="sx-plane sx-part">
+        <div className="sx-plane sx-part" ref={plane}>
           {marks.slice(1).map(one => <span key={one} className="sx-rule" style={{ '--p': one / top } as CSSProperties} />)}
           {goals.map(one => <span key={`goal ${one}`} className="sx-rule" data-goal="" style={{ '--p': one / top } as CSSProperties} />)}
           {/* How far it has been taken stays, faintly. What nobody has tried yet is not drawn. */}
