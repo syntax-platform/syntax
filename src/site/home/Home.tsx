@@ -63,25 +63,17 @@ function HomeStage({ active, onNavigate, children }: Pick<HomeProps, 'onNavigate
   const was = useRef(apart)
   const scroll = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
-    if (!apart) {
-      const down = window.setTimeout(() => scroll.current?.setAttribute('data-rests', ''), was.current ? MOVE_MS + 60 : 0)
-      return () => window.clearTimeout(down)
-    }
-    scroll.current?.removeAttribute('data-rests')
-  }, [apart])
-  useLayoutEffect(() => {
     if (active && was.current !== apart && !prefersReducedMotion()) moving(MOVE_MS)
     was.current = apart
   }, [active, apart])
 
-  // Out of sight a browser leaves it as it was, and would work it all out in the press that shows it.
-  const asleep = !active || !apart
+  // Under a page a browser leaves it as it was, and would work it all out in the press that shows it.
   const theme = useShownTheme()
   useEffect(() => {
-    if (!asleep) return
+    if (active) return
     const el = scroll.current!
     return keepLaidOut(el, () => { for (const part of el.children) void (part as HTMLElement).offsetHeight }, 'first')
-  }, [asleep, theme])
+  }, [active, theme])
 
   const latest = useRef({ apart, active, onNavigate })
   latest.current = { apart, active, onNavigate }

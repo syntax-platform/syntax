@@ -30,11 +30,14 @@ let busy = false
 /** Safari has no idle moments to ask for, only pauses. */
 const pause = () => new Promise<void>(resolve => { typeof requestIdleCallback === 'function' ? requestIdleCallback(() => resolve()) : window.setTimeout(resolve, 30) })
 
-async function drawThem(): Promise<void> {
+/** What some canvas waits for is drawn right through. What is only drawn ahead is one picture for each quiet moment. */
+async function drawThem(quiet = false): Promise<void> {
   if (busy) return
   busy = true
-  for (let job = waiting.shift(); job; job = waiting.shift()) {
+  while (waiting.length && (waiting[0]!.put || quiet)) {
+    const job = waiting.shift()!
     const { picture, put } = job
+    if (!put) quiet = false
     called = job
     if (!stills.has(keyOf(picture))) {
       // The shape of a course's own picture is only here, not beside the page.
@@ -48,6 +51,16 @@ async function drawThem(): Promise<void> {
     if (called === job) put?.()
   }
   busy = false
+  if (waiting.length) inQuiet()
+}
+let asked = false
+function inQuiet(): void {
+  if (asked) return
+  asked = true
+  whenIdle(() => {
+    asked = false
+    void drawThem(true)
+  }, 'last')
 }
 /** The one being drawn, until it is called off. */
 let called: Job | null = null
@@ -55,8 +68,8 @@ let called: Job | null = null
 function later(jobs: Job[], first = false): () => void {
   waiting = first ? [...jobs, ...waiting] : [...waiting, ...jobs]
   // What is close to the window cannot wait for the scroll that brings it to end.
-  if (first) void pause().then(drawThem)
-  else whenIdle(() => void drawThem(), 'last')
+  if (first) void pause().then(() => drawThem())
+  else inQuiet()
   return () => {
     waiting = waiting.filter(job => !jobs.includes(job))
     if (called && jobs.includes(called)) called = null

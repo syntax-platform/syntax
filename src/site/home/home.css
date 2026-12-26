@@ -24,20 +24,10 @@
   transition: transform var(--sx-travel) var(--sx-ease-place);
 }
 
-/* Closed, all of it is below the window, and once it is there (`data-rests`) nothing reaches it. */
+/* Closed, all of it is below the window. */
 .sx-home-stage:not([data-apart]) .sx-home-scroll {
   overflow: hidden;
   transform: translateY(100%);
-}
-
-.sx-home-scroll[data-rests] {
-  content-visibility: hidden;
-}
-
-@supports not (content-visibility: hidden) {
-  .sx-home-scroll[data-rests] {
-    visibility: hidden;
-  }
 }
 
 /* ---- The lesson to go on with: it stands on the ground ---- */
