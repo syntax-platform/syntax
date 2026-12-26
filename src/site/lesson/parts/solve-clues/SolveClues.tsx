@@ -12,8 +12,26 @@ import './solve-clues.css'
 
 const Face = ({ says, live, look }: { says: string; live?: boolean; look?: TileLook }) => <span className="sx-tile-face sx-solid" data-live={live ? '' : undefined} data-look={look}><span>{says}</span></span>
 
+const called = (thing: string) => thing.toLowerCase().replace(/^the | *\([^)]*\)/g, '')
 /** The things a clue speaks of, by the words it uses for them. */
-const named = (clue: string, things: readonly string[]) => things.filter(thing => clue.toLowerCase().includes(thing.toLowerCase().replace(/^the | *\([^)]*\)/g, '')))
+const named = (clue: string, things: readonly string[]) => things.filter(thing => clue.toLowerCase().includes(called(thing)))
+
+/** A clue with its names set apart, so it is found again by who it is about. */
+function Clue({ says, things }: { says: string; things: readonly string[] }) {
+  const names = things.map(called).filter(Boolean).sort((a, b) => b.length - a.length).map(name => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+  return says.split(new RegExp(`(${names.join('|')})`, 'i')).map((part, i) => (i % 2 ? <b key={i}>{part}</b> : part))
+}
+
+/** From the first piece that turns green to the last, in ms. The clues are ticked off in the same time. */
+const TURNS = 210
+const turn = (i: number, of: number) => ({ '--wait': `${Math.round(of > 1 ? (i / (of - 1)) * TURNS : 0)}ms` }) as CSSProperties
+
+/** How many loose pieces lie in a row, so that all are as wide as one another. */
+function inRow(things: readonly string[]) {
+  const longest = Math.max(...things.map(thing => thing.length))
+  const most = longest <= 6 ? 4 : longest <= 11 ? 3 : 2
+  return things.length === 4 && most === 3 ? 2 : Math.min(most, things.length)
+}
 
 export function SolveCluesPage({ page, context }: { page: PageDoc; context: PageContext }) {
   const input = page.input as SolveCluesInput
@@ -43,21 +61,21 @@ export function SolveCluesPage({ page, context }: { page: PageDoc; context: Page
         {input.clues.map((clue, i) => {
           const look = mark === 'none' ? undefined : mark === 'answer' ? 'shown' : broken.includes(i) ? 'again' : 'right'
           return (
-            <li key={i} data-look={look}>
+            <li key={i} data-look={look} style={turn(i, input.clues.length)}>
               {look ? <Sign of={look === 'again' ? 'cross' : 'tick'} /> : <i aria-hidden="true" />}
-              <span>{clue}{look ? <span className="sx-page-said">{look === 'again' ? ', not true yet' : ', true'}</span> : null}</span>
+              <span><Clue says={clue} things={input.things} />{look ? <span className="sx-page-said">{look === 'again' ? ', not true yet' : ', true'}</span> : null}</span>
             </li>
           )
         })}
       </ul>
-      <div ref={root} className="sx-tiles sx-part" data-mark={mark} data-carrying={carrying} role="group" aria-labelledby={id}>
+      <div ref={root} className="sx-tiles sx-part" data-mark={mark} data-carrying={carrying} role="group" aria-labelledby={id} style={{ '--row': inRow(input.things) } as CSSProperties}>
         <p className="sx-page-said">Press a tile to put it in the next open place. Press a place to choose it, or to take its tile out.</p>
         <ol className="sx-clues-board" style={{ '--place': `${Math.max(3, ...input.places.map(place => place.length))}ch` } as CSSProperties}>
           {input.places.map((place, i) => {
             const { button, live } = space(i)
             return (
-              <li key={place}>
-                <span className="sx-clues-place" aria-hidden="true" data-look={live && board[i] ? lookOf(board[i]) : undefined}>{place}</span>
+              <li key={place} style={turn(i, input.places.length)}>
+                <span className="sx-clues-place" aria-hidden="true">{place}</span>
                 <button {...button} aria-label={button['aria-label'].replace(/^Space \d+ of \d+/, place)}>
                   <span className="sx-space-room" aria-hidden="true">{tiles.map(tile => <Face key={tile.id} says={tile.says} />)}</span>
                   {live}

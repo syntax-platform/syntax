@@ -81,7 +81,7 @@
 .sx-lesson-stage-end > .sx-lesson-column { margin-top: var(--over-group, 0px); }
 .sx-lesson-column :is(.sx-question, .sx-page-prompt, .sx-page-title, .sx-page-text, h1):focus { outline: none; }
 .sx-lesson-column:focus { outline: none; }
-@media (min-width: 1000px) and (min-height: 501px) { .sx-lesson-column:has(.sx-clues) { max-width: 1040px; } .sx-lesson-column:has(.sx-plot-page[data-beside]) { max-width: var(--lesson-both); } }
+@media (min-width: 1000px) and (min-height: 501px) { .sx-lesson-column:has(.sx-plot-page[data-beside]) { max-width: var(--lesson-both); } }
 /* It grows as it is written, so it stays under its question. */
 .sx-lesson-column:has(.sx-code-write) { max-width: 1080px; }
 .sx-lesson-column:has(.sx-code-write) .sx-question { padding-bottom: 0; }

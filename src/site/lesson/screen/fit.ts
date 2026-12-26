@@ -92,7 +92,7 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
   /** One that takes the height it is given. A line that lies has its own. */
   const view = seen?.dataset.low === 'lies' ? null : seen
   /** On a phone a picture gets the place of the reply, which lies over the used keys under it. */
-  const used = phone && (seen || column.querySelector('.sx-page-read, .sx-code-edit, .sx-order > .sx-code-room')) ? column.querySelector<HTMLElement>(USED) : null
+  const used = phone && (seen || column.querySelector('.sx-page-read, .sx-code-edit, .sx-order > .sx-code-room, .sx-clues')) ? column.querySelector<HTMLElement>(USED) : null
   const leftNow = () => Math.min(whole, roomNow() + (used ? coverable(used) : 0)) - column.offsetHeight
   const leftAt = (step: number) => {
     style.setProperty('--fit', String(Math.max(0, step)))
@@ -175,11 +175,13 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
 export type Sides = 'free' | 'narrow' | 'code' | 'already' | 'none'
 
 /** A picture, or what is a picture itself: a graph, a circuit, a scene. */
-const PICTURE = '.sx-lesson-view:not([data-low=\'lies\']), .sx-gates, .sx-see-stage, .sx-circuit, .sx-scene'
+const PICTURE = '.sx-lesson-view:not([data-low=\'lies\']), .sx-gates, .sx-see-stage, .sx-circuit, .sx-scene, .sx-clues > .sx-tiles'
 /** The owner reads code at the left, so it never changes its side. */
 const CODE = '.sx-page-read, .sx-page-figure, .sx-run, .sx-console, .sx-gaps[data-code], .sx-order[data-code], [data-kind=\'read-code\'], .sx-prog-page, .sx-work'
 /** Pages that have their question at the left of the work on every wide screen. */
-const HAVE_IT = '.sx-clues, .sx-code-write'
+const HAVE_IT = '.sx-code-write'
+/** A board of pieces takes the width it is given, and only its pieces must stay as large as they are. */
+const FLOWS = '.sx-clues > .sx-tiles'
 
 /** Fits the page with its question on the side that is asked for. A page that is one column without it gets a second one
  *  only where its picture and its answers stay as large as they are. */
@@ -194,16 +196,17 @@ function fitSides(stage: HTMLElement, column: HTMLElement, left: boolean): { sai
   if (!wide) return { said, sides: 'narrow' }
   if (code || !picture || !asked || stage.hasAttribute('data-beside')) return { said, sides: code ? 'code' : 'none' }
   const today = { width: picture.offsetWidth, height: picture.offsetHeight, fit: column.style.getPropertyValue('--fit') }
+  const flows = picture.matches(FLOWS)
   const already = picture.getBoundingClientRect().right <= asked.getBoundingClientRect().left
-  if (!already) {
+  if (!already && !flows) {
     const sizes = getComputedStyle(column)
     const needs = today.width + parseFloat(sizes.getPropertyValue('--beside')) + parseFloat(sizes.getPropertyValue('--lesson-aside'))
     if (needs > column.parentElement!.clientWidth - paddedAcross(stage)) return { said, sides: 'narrow' }
     column.style.setProperty('--today', `${today.width}px`)
-  } else if (!left) return { said, sides: 'free' }
+  } else if (already && !left) return { said, sides: 'free' }
   column.setAttribute('data-left', '')
   const now = fitPage(stage, column, !already)
-  const keeps = already || (picture.offsetWidth >= today.width - 1 && picture.offsetHeight >= today.height - 1 && Number(column.style.getPropertyValue('--fit')) >= Number(today.fit))
+  const keeps = already || ((flows || (picture.offsetWidth >= today.width - 1 && picture.offsetHeight >= today.height - 1)) && Number(column.style.getPropertyValue('--fit')) >= Number(today.fit))
   if (keeps && left) return { said: now, sides: 'free' }
   column.removeAttribute('data-left')
   column.style.removeProperty('--today')

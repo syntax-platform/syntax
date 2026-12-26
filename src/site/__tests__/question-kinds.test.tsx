@@ -398,7 +398,7 @@ describe('the three new questions', () => {
     expect(tray).not.toEqual(input.things)
     for (const name of ['Zinc', 'Magnesium', 'Iron', 'Copper']) fireEvent.click(document.querySelector(`.sx-tiles-tray [data-tile="${name}"]`)!)
     fireEvent.click(screen.getByTestId('lesson-action'))
-    expect([...document.querySelectorAll('[data-broken]')].map(clue => clue.textContent)).toEqual(['Zinc is not 1st, not true yet'])
+    expect([...document.querySelectorAll('.sx-clues-list [data-look="again"]')].map(clue => clue.textContent)).toEqual(['Zinc is not 1st, not true yet'])
   })
 
   it('draws every question in every state, beside the graph', () => {
