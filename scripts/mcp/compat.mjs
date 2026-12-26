@@ -59,8 +59,17 @@ const load = async folder => {
 /** Forms an answer takes only for a caller that asked in the new way, so an older one never meets them. */
 const WHEN_ASKED = { read_kind: 'kinds' }
 /** One field of an answer that no older caller trips over: sent only to one whose input says that it knows it, or read
- *  by the AI in the words of the answer (`asSaved`, for a page its card cannot play). */
-const FIELD_APART = { read_course: 'level', read_lesson: 'asSaved' }
+ *  by the AI in the words of the answer (`asSaved`, for a page its card cannot play), or a setting that only the website
+ *  asks for, and an older website drops when it reads its settings (`normalizePrefs`). */
+const FIELD_APART = {
+  read_course: 'level', read_lesson: 'asSaved',
+  read_progress: 'preferences.prefs.questionLeft', sync_progress: 'preferences.prefs.questionLeft',
+}
+
+const without = (schema, path) => {
+  const names = path.split('.'), last = names.pop()
+  delete names.reduce((at, name) => at?.properties?.[name], schema)?.properties?.[last]
+}
 
 export function problemsBetween(older, newer) {
   const shape = (from, name, io) => from.z.toJSONSchema(from.ACTIONS[name][io === 'input' ? 'input' : 'answer'], { io, unrepresentable: 'any' })
@@ -72,7 +81,7 @@ export function problemsBetween(older, newer) {
     problems.push(...misfits(shape(older, name, 'input'), shape(newer, name, 'input'), true, `${name} takes`))
     const answer = shape(newer, name, 'output')
     if (answer.anyOf) answer.anyOf = answer.anyOf.filter(form => !(WHEN_ASKED[name] in (form.properties ?? {})))
-    if (FIELD_APART[name]) delete answer.properties?.[FIELD_APART[name]]
+    if (FIELD_APART[name]) without(answer, FIELD_APART[name])
     problems.push(...misfits(answer, shape(older, name, 'output'), false, `${name} answers`))
   }
   const edits = new Set(newer.listOps().map(edit => edit.op))
