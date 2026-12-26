@@ -28,6 +28,8 @@ const spend = ({ running = 0, making = 0 }: Partial<Spent>) => {
   hear(running + making)
 }
 
+export const spendOn = (what: keyof Spent, ms: number) => spend({ [what]: ms })
+
 /** How long a program may work (limit.ts). */
 export const RUN_MS = 400
 /** How long it has after that to stop by itself, and to say so, before its thread is ended. */
@@ -91,7 +93,7 @@ function threadOf<Job, Result>(file: string, mostMb: number, what: keyof Spent) 
     const answer = ends(one, clockMs, workMs) ? receiveMessageOnPort(one.port)?.message as Answer<Result> | undefined : undefined
     if (!answer) {
       close(one)
-      spend({ [what]: workMs })
+      spendOn(what, workMs)
       return null
     }
     if ('failed' in answer) {

@@ -1008,7 +1008,7 @@ const ROUNDED_PAGE = { prompt: 'A 12 m wire runs from the top of a pole to the g
 /** Of the languages there are, only the one this course is on. Its example is proved on the real engine. */
 function workRow(line: string, language: (typeof WORK_LANGUAGES)[number]): string {
   const { main, libraries, advice, sample } = rulesOf(language)
-  return `${line}. ${main} runs, and can bring in only its other files and ${libraries.map(library => library.name).join(', ')}. ${advice.join(' ')}\n  ${shownPage('workspace', sample)}`
+  return `${line}. ${main} runs, and can bring in only its other files and ${libraries.map(library => library.name).join(', ')}.${libraries.some(library => library.large) ? ` Of these, ${libraries.filter(library => library.large).map(({ name, gives }) => `${name} gives ${gives}`).join('; ')}. Use them only when the lesson is about them: they take a while to arrive.` : ''} ${advice.join(' ')}\n  ${shownPage('workspace', sample)}`
 }
 
 /** The kinds of page. The whole lesson beneath shows most of them in use, so only the others bring an example. */

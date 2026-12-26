@@ -32,9 +32,12 @@ To add one: write its entry, add it to `index.ts`, and give it an engine in two 
 | | What runs | What it can bring in |
 | --- | --- | --- |
 | Python | MicroPython 1.29, a small Python 3, 190 KB | its own files, `math`, `random` |
+| Python with a large library | CPython 3.14 (Pyodide 314), 6 MB to fetch, and 9 to 23 MB with its libraries, kept by the browser after the first time | the same, and `numpy`, `pandas`, `matplotlib` |
 | Java | javac of OpenJDK 25 and TeaVM 0.17, 7.5 MB, kept by the browser after the first time | its own files, `java.util` and the rest TeaVM has of `java.*` |
 
 Java here is real Java with TeaVM's own library under it. Threads take turns, `Thread.sleep` does not wait, and a number with a half may round differently in `String.format`. A program that asks uses a `Scanner` of ours.
+
+A program that brings in a library marked `large` is run by the whole language (`full` in its entry), and every other one by the small one: `engineOf` and `largeLibraries` say which. [python-full/files.json](python-full/files.json) names its files and their SHA-256, and `scripts/python-full.mjs` puts them there. Its author's solution runs in a sealed process of its own ([src/work/sealed.ts](src/work/sealed.ts)).
 
 A saved page says which version it was proved on (`worked.on`). Moving a language to a new version means proving its pages again.
 

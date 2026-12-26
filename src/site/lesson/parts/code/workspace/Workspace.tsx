@@ -16,7 +16,7 @@ import { byThumb, keepsKeyboard, piecesFor } from '../pieces'
 import { Divider } from './Divider'
 import { editingOf, type Editing } from './editing'
 import { keep, readKept } from './kept'
-import { useArrival } from '../engine/language'
+import { isLarge, useArrival, type Asks } from '../engine/language'
 import { isAsking, Results, verdictOf, type Checked, type Played, type ResultTab } from './Results'
 import { LEAST, MOST, USUAL, useSplit } from './split'
 import { Task, Teach, Words } from './Teach'
@@ -36,10 +36,9 @@ function fetchEditor(language: WorkLanguage): Promise<void> {
 }
 
 /** Fetches what a workspace needs before its lesson reaches it. Of a large language only the way to it, until that lesson is open. */
-export function fetchWorkspace(language: WorkLanguage, open = true) {
-  void fetchEditor(language)
-  const large = !open && rulesOf(language).large
-  void import('../runner').then(all => (large ? all.fetchWay(language) : all.warmUp(language)), () => undefined)
+export function fetchWorkspace(task: Asks, open = true) {
+  void fetchEditor(task.language)
+  void import('../runner').then(all => (!open && isLarge(task) ? all.fetchWay(task) : all.warmUpWork(task)), () => undefined)
 }
 
 function useEditor(language: WorkLanguage): Tools | null {
@@ -198,9 +197,9 @@ export function WorkspacePage({ page, context }: { page: PageDoc; context: PageC
   const here = useRef(true)
   useEffect(() => {
     here.current = true
-    fetchWorkspace(task.language)
+    fetchWorkspace(task)
     return () => { here.current = false }
-  }, [task.language])
+  }, [task])
 
   useEffect(() => {
     if (over || !rulesOf(task.language).large) return
@@ -230,7 +229,7 @@ export function WorkspacePage({ page, context }: { page: PageDoc; context: PageC
   /** What is at work, and whether it has been long enough to offer to stop it. */
   const halt = useRef<AbortController | null>(null)
   const [atWork, setAtWork] = useState<'waits' | 'runs' | null>(null)
-  const arrival = useArrival(task.language)
+  const arrival = useArrival(task)
   /** `late` is told when the program itself has run for longer than most do. */
   const beginWork = (late: () => void) => {
     const work = halt.current = new AbortController()
@@ -249,10 +248,11 @@ export function WorkspacePage({ page, context }: { page: PageDoc; context: PageC
     } }
   }
   useEffect(() => () => halt.current?.abort(), [])
+  const come = Math.floor(arrival.part * 100)
   const side = useMemo((): PageSide => ({
-    label: atWork === 'runs' ? 'Stop' : atWork ? (arrival.part < 1 ? 'Loading' : 'Starting') : 'Run',
+    label: atWork === 'runs' ? 'Stop' : atWork ? (come < 100 ? `${come}%` : 'Starting') : 'Run',
     press: () => { if (atWork) halt.current?.abort(); else playNow.current() },
-  }), [arrival.part < 1, atWork])
+  }), [come, atWork])
 
   const shownFiles = mine && answer.mine ? answer.mine : over ? answer.files : files
   const playing = useRef(false)

@@ -7,7 +7,7 @@ import { fileOf, workMessage, workStopped, type WorkFiles, type WorkTask, type W
 import { CapsuleControl } from '../../../../ui/tabs'
 import { Rich } from '../../core/Rich'
 import { difference, Text } from '../Output'
-import { useArrival } from '../engine/language'
+import { calledOf, isLarge, useArrival } from '../engine/language'
 import { byThumb } from '../pieces'
 
 export type ResultTab = 'output' | 'tests'
@@ -66,17 +66,18 @@ function sharedStop({ stopped, tests }: CodeRun): Stopped | null {
 
 /** It could not be run at all. */
 function Failed({ task }: { task: WorkTask }) {
-  const { at } = useArrival(task.language)
+  const { at } = useArrival(task)
   // It came, and broke at work: some versions of a browser do that to a compiler.
   if (at === 'ready') return <p className="sx-code-end">This browser could not run the code, so nothing was checked. Reload the page and try again. If it happens again, update your browser. Your code is kept.</p>
+  if (at === 'not-in-card') return <p className="sx-code-end">Open this lesson in Syntax to run it. {calledOf(task)} cannot run in the chat. Your code is kept.</p>
   return <p className="sx-code-end">{at === 'too-old' ? `This browser is too old for ${LANGUAGES[task.language].name}. Update it, or on an iPhone update to iOS 18.2 or later. Your code is kept.` : 'The code could not be run. Check your connection, then try again.'}</p>
 }
 
 /** Nothing has come yet: the program is at work, or the language is still on its way here. */
 function Waits({ task }: { task: WorkTask }) {
-  const { part, at } = useArrival(task.language)
+  const { part, at } = useArrival(task)
   if (at !== 'coming') return <p className="sx-code-idle sx-code-wait">Running</p>
-  const { name } = LANGUAGES[task.language]
+  const name = calledOf(task)
   return (
     <div className="sx-work-comes" role="progressbar" aria-label={`Getting ${name} ready`} aria-valuenow={Math.round(part * 100)}>
       <p>Getting {name} Ready <span>{Math.round(part * 100)}%</span></p>
@@ -89,6 +90,7 @@ function Printed({ task, played, live, failed, inCode, onType, onGo }: { inCode:
   const field = useRef<HTMLInputElement>(null)
   const end = useRef<HTMLSpanElement>(null)
   const asks = !!played && isAsking(played)
+  const arrival = useArrival(task)
   useEffect(() => {
     if (!played) return
     // Someone who has answered one question goes on to the next. The first is not forced on a phone's keyboard.
@@ -97,7 +99,7 @@ function Printed({ task, played, live, failed, inCode, onType, onGo }: { inCode:
   }, [asks, played])
   if (failed && !live) return <Failed task={task} />
   if (live) return live.length ? <pre>{live.join('\n')}</pre> : <Waits task={task} />
-  if (!played) return <p className="sx-code-idle">Press Run to see what your program prints.</p>
+  if (!played) return isLarge(task) && arrival.at === 'coming' && arrival.part > 0 ? <Waits task={task} /> : <p className="sx-code-idle">Press Run to see what your program prints.</p>
   const { raw } = played
   const said = asks ? raw.printed.slice(0, -1) : raw.printed
   const question = asks ? raw.printed.at(-1) ?? '' : ''
@@ -110,6 +112,7 @@ function Printed({ task, played, live, failed, inCode, onType, onGo }: { inCode:
   return (
     <>
       {said.length ? <pre>{said.join('\n')}</pre> : null}
+      {raw.pictures?.map((picture, n) => <img key={n} className="sx-work-drawn" src={picture} alt={`Chart ${n + 1}, drawn by your program`} />)}
       {raw.more ? <p className="sx-code-idle">The rest is left out.</p> : null}
       {asks ? (
         <form className="sx-code-ask" onSubmit={answer}>
@@ -117,7 +120,7 @@ function Printed({ task, played, live, failed, inCode, onType, onGo }: { inCode:
           <button type="submit" className="sx-code-plain" aria-label="Enter"><CornerDownLeft aria-hidden="true" /></button>
         </form>
       ) : raw.stopped ? <Mistake task={task} files={played.files} stopped={raw.stopped} inCode={inCode} onGo={onGo} />
-        : !said.length ? <p className="sx-code-idle">It ran, and printed nothing.</p> : null}
+        : !said.length && !raw.pictures?.length ? <p className="sx-code-idle">It ran, and printed nothing.</p> : null}
       <span ref={end} className="sx-code-ends" aria-hidden="true" />
     </>
   )
@@ -182,7 +185,7 @@ function Tests({ task, checked, allPass, waiting, failed, inCode, onGo }: { inCo
   const stopped = allPass || !checked ? null : sharedStop(checked.run)
   const at = opened && opened.of === checked ? opened.at : first >= 0 && !stopped ? first : null
   const list = useRef<HTMLOListElement>(null)
-  const arrival = useArrival(task.language)
+  const arrival = useArrival(task)
   useEffect(() => {
     if (first >= 0 && !stopped) list.current?.children[first]?.scrollIntoView?.({ block: 'nearest' })
   }, [checked, first, stopped])
