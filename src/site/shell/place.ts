@@ -191,6 +191,7 @@ export function parentOf(path: string): string {
   if (first === 'maker') return '/community'
   if (first === 'create' && second) return '/create'
   if (first === 'add') return '/settings/courses'
+  if (first === 'assignments' && second) return '/assignments'
   if (first === 'get') return '/library'
   return '/'
 }
