@@ -93,7 +93,6 @@
 .sx-program[data-read] .sx-run-line:not([data-lit]) + .sx-run-line[data-lit]:not(:has(+ [data-lit])), .sx-program[data-read] .sx-run-line[data-lit]:first-child:not(:has(+ [data-lit])) { box-shadow: 0 -2px 0 #6fd3ee, 0 2px 0 #6fd3ee; }
 
 /* What stands over a console is a sentence of the story, not a headline. */
-.sx-run { display: grid; gap: 16px; width: 100%; }
 .sx-said[data-story] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .sx-said[data-story] .sx-page-text { gap: 14px; font-size: var(--story); line-height: 1.5; }
 .sx-said[data-story] .sx-said-part, .sx-said[data-story] .sx-said-part[aria-pressed='true'] { padding: 0; border-radius: 4px; background: none; }
@@ -102,7 +101,6 @@
 /* On a page that is too full (fit.ts) the screen is in the bar, beside its name. */
 .sx-lesson-column[data-full] .sx-console { gap: 4px; }
 .sx-lesson-column[data-full] .sx-output { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px; padding: 0 44px 0 8px; }
-.sx-lesson-column[data-full] .sx-run > .sx-console > .sx-output { padding-right: 8px; }
 .sx-lesson-column[data-full] .sx-output > .sx-output-screen { height: calc(var(--lines) * 22px + 2px); padding: 1px 0; border-radius: 4px; line-height: 22px; }
 @media (min-width: 640px) { .sx-console { --u: 18px; --row: 34px; --gutter: 44px; } .sx-program-number { width: 32px; font-size: 13px; } .sx-hole { height: 31px; } .sx-console-key { min-width: 40px; height: 40px; padding: 0 12px; } .sx-console-tool { width: 40px; padding: 0; } .sx-console-keys { min-height: 64px; } .sx-output-screen { height: calc(var(--rows, var(--lesson-lines, 5)) * 28px + 12px); line-height: 28px; } }
 @media (prefers-reduced-motion: reduce) { .sx-console-run[data-moving]::before { animation: none; } }
@@ -135,57 +133,4 @@
   .sx-run-asked .sx-console { --u: 20px; --row: 36px; --gutter: 54px; }
   .sx-run-asked .sx-program-number { width: 36px; font-size: 15px; }
   .sx-run-asked .sx-output, .sx-lesson-column[data-full] .sx-run-asked .sx-output { padding-inline: 22px; }
-}
-
-/* A program to finish: windows of its own, as in the workspace. On a computer the code is on the left and what it prints
-   on the right; on a phone the code is at the foot, with its answers under it. */
-.sx-run .sx-console {
-  --u: 16px; --row: 32px; --gutter: 40px; --lit: var(--sx-ink); --rim: var(--sx-tint-3);
-  --tok-word: #7a2fc4; --tok-text: #0f6b4a; --tok-number: #a8480b; --tok-name: #1a50d8; --tok-quiet: #646b78; --tok-sign: #5a6170;
-  gap: 10px; font-weight: 500;
-}
-:root[data-theme='dark'] .sx-run .sx-console { --tok-word: #c79bff; --tok-text: #7fd6a8; --tok-number: #f3a970; --tok-name: #8fb1ff; --tok-quiet: #949ba9; --tok-sign: #a5acb9; }
-.sx-run :is(.sx-console-body, .sx-output) { box-sizing: border-box; border: 2px solid var(--rim); border-radius: 20px; background: var(--sx-bg); }
-.sx-run .sx-output { padding: 6px 16px 12px; }
-.sx-run .sx-output-name { height: 32px; padding: 0; color: var(--sx-ink-muted); font: 600 15px/1 var(--sx-font-sans); letter-spacing: 0; text-transform: none; }
-.sx-run .sx-output-name::before { display: none; }
-.sx-run .sx-output-screen { padding: 0; border-radius: 0; background: none; font-size: 17px; line-height: 24px; }
-.sx-run .sx-output-screen > li { min-height: 24px; }
-.sx-run .sx-output-screen > .sx-output-said { padding: 0; color: var(--sx-ink-muted); font: 500 16px/24px var(--sx-font-sans); }
-@media (hover: hover) { .sx-run .sx-output-screen > li:has(> button:hover) { background: var(--sx-tint-1); } }
-.sx-run .sx-output-screen > li[data-off] { background: var(--sx-again-tint); color: var(--sx-again-text); }
-.sx-run .sx-output-screen > li[data-never] { background: var(--sx-again-tint); box-shadow: inset 0 0 0 1.5px var(--sx-again-fill); }
-.sx-run .sx-program { padding: 10px 0; }
-.sx-run .sx-program-number { color: var(--sx-ink-muted); font-size: 14px; }
-.sx-run .sx-program-number[data-look='right'] { color: var(--sx-right-text); }
-.sx-run .sx-program-number[data-look='again'] { color: var(--sx-again-text); }
-.sx-run .sx-run-line[data-lit] { background: #e6edff; }
-:root[data-theme='dark'] .sx-run .sx-run-line[data-lit] { background: #263156; }
-.sx-run .sx-program-held { color: var(--sx-ink); font-weight: 600; font-size: 15px; }
-.sx-run .sx-hole { border-color: #6f8dff; border-radius: 8px; background: #eef2ff; }
-.sx-run .sx-hole[data-open] { border-color: #2f5bff; background: #dfe7ff; }
-.sx-run .sx-hole[data-open]:empty::before { background: #2f5bff; }
-:root[data-theme='dark'] .sx-run .sx-hole { border-color: #5b78e6; background: #1b2340; }
-:root[data-theme='dark'] .sx-run .sx-hole[data-open] { border-color: #9db4ff; background: #263156; }
-:root[data-theme='dark'] .sx-run .sx-hole[data-open]:empty::before { background: #dfe6ff; }
-.sx-run .sx-hole:disabled { border-color: var(--rim); background: none; }
-.sx-run .sx-hole[data-look='right'] { border-color: var(--sx-right-face); background: var(--sx-right-tint); }
-.sx-run .sx-hole[data-look='again'] { border-color: var(--sx-again-fill); background: var(--sx-again-tint); }
-.sx-run .sx-console-keys { padding: 10px 14px 14px; border-top: 2px solid var(--rim); background: var(--sx-tint-1); }
-.sx-run .sx-console-key { min-width: 48px; height: 44px; border: 2px solid var(--sx-tile-line); border-radius: 12px; background: var(--sx-bg); box-shadow: 0 2px 0 var(--sx-tile-line); }
-.sx-run .sx-console-key[aria-checked='true'] { border-color: #2f5bff; background: #2f5bff; box-shadow: 0 2px 0 #1f3fb0; color: #fff; }
-.sx-run .sx-console-tool { padding: 0; }
-.sx-run .sx-console-tool[aria-disabled='true'] { background: none; box-shadow: none; color: var(--sx-ink-muted); opacity: .5; }
-@media (hover: hover) { .sx-run .sx-console-key:hover:not([aria-disabled='true'], [aria-checked='true']) { background: var(--sx-tint-2, var(--sx-tint-1)); } }
-.sx-run .sx-console-run { height: 44px; border-radius: 22px; background: var(--sx-ink); color: var(--sx-bg); }
-.sx-run .sx-console-run[data-moving] { background: var(--rim); color: var(--sx-ink); }
-.sx-run .sx-run-place { color: var(--sx-ink-muted); }
-.sx-run :is(.sx-hole, .sx-console-key, .sx-console-run, .sx-output-screen button):focus-visible { outline-color: #2f5bff; }
-@media (min-width: 900px) {
-  .sx-run .sx-console { --u: 19px; --row: 38px; --gutter: 54px; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: stretch; }
-  .sx-run .sx-output { order: 1; display: flex; flex-direction: column; }
-  .sx-run .sx-output-screen { flex: 1; height: auto; min-height: 168px; }
-  .sx-run .sx-console-body { display: flex; flex-direction: column; }
-  .sx-run .sx-program { flex: 1; }
-  .sx-run .sx-program-number { width: 36px; }
 }

@@ -1,14 +1,16 @@
 // A small program with holes. Check runs what the learner made: the line that runs is lit, a value changes beside the
 // line that sets it, and each thing printed lands on the screen. Then the learner goes through it by hand.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { withHoles, type PageDoc, type RunCodeAnswer, type RunCodeInput } from '@syntax-platform/course'
 import { logWarn } from '../../../core/log'
 import type { PageContext } from '../../../course/pageTypes'
 import { Question } from '../core/Question'
-import { AnswerKeys, apart, Console, Output, Program, RunKeys } from './Console'
+import { AnswerKeys, apart, Output, Program, RunKeys } from './Console'
 import type { Told } from './steps'
 import { isMiddle, replayOf, type Replay } from './replay'
 import { usePlayback } from './usePlayback'
+import './workspace/workspace.css'
+import './finish.css'
 
 interface Ran { code: string; replay: Replay; wanted: string[] }
 
@@ -115,6 +117,8 @@ export function RunCodePage({ page, context }: { page: PageDoc; context: PageCon
   const was = useRef(evaluation)
   useEffect(() => {
     if (evaluation === 'revealed' && was.current !== 'revealed') void runNow.current(right)
+    // Another try begins at the hole that is empty again.
+    if (evaluation === 'unsubmitted' && was.current !== 'unsubmitted') setChosen(null)
     was.current = evaluation
   }, [evaluation, right])
 
@@ -143,13 +147,30 @@ export function RunCodePage({ page, context }: { page: PageDoc; context: PageCon
     return () => window.removeEventListener('keydown', onKey)
   }, [canStep])
 
-  // The first hole is open from the start. Filling one opens the next that is empty, and after the last none is open.
+  // The first hole is open from the start. Filling one opens the next that is empty, and the last stays open, so that its
+  // answers can still be changed.
   const next = put.indexOf(null)
   const hole = chosen ?? (next < 0 ? null : next)
+  const filled = useRef(false)
+  // The answers of the next hole take the place of these, and the focus with them.
+  useEffect(() => {
+    if (filled.current && document.activeElement === document.body) root.current?.querySelector<HTMLElement>('[role=radio][tabindex="0"]')?.focus({ preventScroll: true })
+    filled.current = false
+  }, [put])
   const fill = (at: number, says: string | null) => {
-    context.setAnswer({ value: { put: put.map((one, i) => (i === at ? says : one)) } satisfies RunCodeAnswer, evaluation: 'unsubmitted' })
-    setChosen(says === null ? at : null)
+    filled.current = true
+    const now = put.map((one, i) => (i === at ? says : one))
+    context.setAnswer({ value: { put: now } satisfies RunCodeAnswer, evaluation: 'unsubmitted' })
+    setChosen(says === null || !now.includes(null) ? at : null)
   }
+
+  const most = useRef<HTMLDivElement>(null)
+  const lineNow = frame && !over ? frame.line : null
+  // In a program longer than its window, the line that runs, what was wrong and the hole that is open are always in sight.
+  useEffect(() => {
+    const see = (what: string) => most.current?.querySelector(what)
+    ;(see('[data-here]') ?? see('.sx-hole[data-look=again]') ?? see('.sx-hole[data-open]'))?.closest('.sx-run-line')?.scrollIntoView?.({ block: 'nearest' })
+  }, [hole, judged, lineNow, playing])
 
   const moving = playing || starting
   /** In the runs between the first and the last the light lies still over all that is inside the loop. */
@@ -162,18 +183,27 @@ export function RunCodePage({ page, context }: { page: PageDoc; context: PageCon
 
   const line = starting ? first : frame && !over ? frame.line : null
   return (
-    <div ref={root} className="sx-run sx-part" data-testid="page-run-code" data-judged={judged ? evaluation : undefined}>
-      <Question text={input.prompt} />
-      <Console
-        output={<Output open printed={printed} wanted={over && !playing ? seen!.wanted : null}
-          said={seen || starting ? null : !judged ? 'Press Check to run it' : failed ? 'The program could not run. Check your connection and try again.' : 'Run it to see what it prints'}
-          onLine={canStep && !playing ? line => goTo(frames.findIndex(one => one.printed.length > line)) : undefined} />}
-        keys={judged || moving
-          ? <RunKeys place={place} moving={moving} fresh={!seen} back={!!seen && at > 0} on={!!seen && !over} onGo={go} onRun={again} />
-          : <AnswerKeys holes={input.holes} put={put} hole={hole} onHole={setChosen} onFill={fill} />}>
-        <Program input={input} put={put} hole={judged || moving ? null : hole} mark={judged ? evaluation : null} running={moving}
-          line={line} band={sweep ? seen!.replay.inside : null} held={canStep && !playing && frame && !over ? frame.beside[frame.line] : undefined} onHole={judged || moving ? undefined : setChosen} />
-      </Console>
+    <div ref={root} className="sx-work sx-finish" data-testid="page-run-code" data-judged={judged ? evaluation : undefined}>
+      <div className="sx-work-left">
+        <section className="sx-finish-asked sx-work-window" aria-label="Question"><Question text={input.prompt} /></section>
+        <section className="sx-finish-code sx-work-window" aria-label="Code" style={{ '--count': input.code.trimEnd().split('\n').length } as CSSProperties}>
+          <div ref={most} className="sx-finish-most">
+            <Program input={input} put={put} hole={judged || moving ? null : hole} mark={judged ? evaluation : null} running={moving}
+              line={line} band={sweep ? seen!.replay.inside : null} held={canStep && !playing && frame && !over ? frame.beside[frame.line] : undefined} onHole={judged || moving ? undefined : setChosen} />
+          </div>
+          <div className="sx-console-keys">
+            {judged || moving
+              ? <RunKeys place={place} moving={moving} fresh={!seen} back={!!seen && at > 0} on={!!seen && !over} onGo={go} onRun={again} />
+              : <AnswerKeys holes={input.holes} put={put} hole={hole} onHole={setChosen} onFill={fill} />}
+          </div>
+        </section>
+      </div>
+      <section className="sx-work-window" aria-label="Output">
+        <Output open printed={printed} wanted={over && !playing ? seen!.wanted : null}
+          said={seen || starting ? null : !judged ? 'Press Check to run it.' : failed ? 'The program could not run. Check your connection and try again.' : 'Run it to see what it prints.'}
+          onLine={canStep && !playing ? line => goTo(frames.findIndex(one => one.printed.length > line)) : undefined} />
+      </section>
+      {context.onFoot ? <div className="sx-foot-bar-slot" ref={context.onFoot} /> : null}
       <p className="sx-sr" role="status">{told}</p>
     </div>
   )

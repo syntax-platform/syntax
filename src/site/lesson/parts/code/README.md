@@ -16,6 +16,10 @@ Everything a learner reads, runs or writes as code. The rules for what a course 
 
 Its buttons are in a bar that lies over the foot of the code ([FootBar.tsx](../../screen/FootBar.tsx)): one glass across the whole width, solid behind the buttons and thinner away from them, never gone. On a phone it is solid. The page asks for it with `foot: 'over'` in [course/pages.tsx](../../../course/pages.tsx) and gives it a place through `onFoot`. The bar says how high it is in `--bar`, and whatever scrolls under it leaves that much room at its end.
 
+## A program to finish
+
+[RunCode.tsx](RunCode.tsx) stands in the workspace's windows with the workspace's bar ([finish.css](finish.css) holds only what is its own): the question over the code on the left, what it prints on the right, and on a phone one under the other. The answers stand right under the program and never leave it empty: the last hole stays open. The program is as large as its lines allow.
+
 ## Running a program
 
 [runner.ts](runner.ts) sends a program to its engine in [engine/](engine) and hands back a `RawRun`. Every engine works in a worker inside a sealed frame: no network, no files but the lesson's, no way to the page. The languages are one table, in [packages/course](../../../../../packages/course/README.md#languages).
