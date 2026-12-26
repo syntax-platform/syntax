@@ -151,8 +151,7 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
     const rows = Math.max(LEAST_LINES, Math.floor((code.offsetHeight + leftNow() - CODE_AIR) / line))
     style.setProperty('--code-most', `${rows * line + CODE_AIR}px`)
   }
-  // A page that is meant to scroll on a computer gives the reply all it needs.
-  if (!reply || (!phone && column.querySelector('[data-scrolls]'))) return null
+  if (!reply) return null
   const spare = Math.max(0, whole - column.offsetHeight)
   const under = column.querySelector<HTMLElement>(USED)
   const over = under ? coverable(under) : 0
