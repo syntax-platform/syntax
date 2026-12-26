@@ -39,6 +39,8 @@ button.sx-plan-line:focus-visible, .sx-step-plan:focus-visible { outline: 2px so
 
 /* The box for an answer, on the line it belongs to. */
 .sx-plan-answer { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 8px; min-width: 0; font-size: 20px; }
+/* Only the letters of the axes keep their mark: m with the two points of its side is one name. */
+.sx-plan-answer .sx-letter:not([data-letter='x'], [data-letter='y']) { padding: 0; background: none; }
 .sx-plan-answer small { flex: 0 0 100%; color: var(--sx-ink-muted); font-size: 15px; line-height: 20px; text-align: right; }
 .sx-plan-under .sx-plan-answer { justify-content: flex-start; }
 .sx-plan-slot.sx-plan-slot { display: flex; min-width: 0; max-width: 100%; }
@@ -107,7 +109,9 @@ button.sx-plan-line:focus-visible, .sx-step-plan:focus-visible { outline: 2px so
 .sx-step-work { display: grid; justify-items: center; align-content: start; gap: 6px; }
 .sx-step-work > p { max-width: 100%; margin: 0; padding: 2px 0; font-size: 20px; text-align: center; }
 .sx-step-work > p[data-words] { font-size: 17px; line-height: 23px; text-wrap: balance; }
-.sx-step-work > .sx-step-uses { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 18px; padding: 0; font-size: 19px; }
+.sx-step-work > .sx-step-uses { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px 18px; padding: 0; font-size: 19px; }
+/* Results of one line of the plan stand together. */
+.sx-step-uses > span { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 18px; max-width: 100%; }
 .sx-step .sx-plan-rows { padding: 0 0 4px; }
 
 @media (max-width: 639px) {
@@ -123,7 +127,8 @@ button.sx-plan-line:focus-visible, .sx-step-plan:focus-visible { outline: 2px so
   .sx-plan-keys .sx-pad { gap: 8px; padding: 10px; }
   .sx-plan-keys .sx-pad-block { column-gap: 6px; }
   .sx-plan-keys .sx-pad-block > .sx-pad-key { min-height: 44px; }
-  .sx-plan-keys[data-judged] .sx-pad { opacity: 0; }
+  /* What the reply lies over leaves nothing to scroll to. */
+  .sx-plan-keys[data-judged] { height: 0; overflow: hidden; }
 }
 /* What a small phone has left between the bars of its browser. */
 @media (max-width: 639px) and (max-height: 600px) {
@@ -131,8 +136,11 @@ button.sx-plan-line:focus-visible, .sx-step-plan:focus-visible { outline: 2px so
   .sx-lesson-column:has(.sx-problem-page):has(.sx-pad, .sx-step) { --lesson-view: 114px; }
   .sx-step-head { min-height: 29px; }
   .sx-step-head > .sx-step-plan { margin-block: -8px; }
-  .sx-step-work > .sx-step-uses { gap: 0 12px; font-size: 17px; line-height: 23px; }
-  .sx-step-head > p { font-size: 17px; line-height: 21px; }
+  .sx-step .sx-plan-answer:has(.sx-plan-one) { flex-wrap: nowrap; font-size: 19px; }
+  .sx-step .sx-plan-one { gap: 5px; }
+  .sx-step-work > .sx-step-uses { gap: 4px 12px; font-size: 17px; line-height: 23px; }
+  .sx-step-head { gap: 8px; }
+  .sx-step-head > p { font-size: 16px; line-height: 21px; }
   .sx-step-work { gap: 2px; }
   .sx-step-work > p { padding: 0; font-size: 18px; }
   .sx-step .sx-plan-slot .sx-keypad-slot { height: 40px; min-width: 48px; }

@@ -6,7 +6,7 @@ import { isBox, readTyped, type Row } from '../parts/keypad/entry.js'
 import { decimalOf, readEntry, sameForEveryValue, valueAt, type Node } from '../parts/keypad/judge.js'
 import type { Verdict } from '../parts/core/contract.js'
 import { asNumber, foundIn, heightAt, isOn, less, lineRow, minus, nought, over, pairOf, plus, rowOf, same, slopeOf, steepness, times, HALF, type Found, type Known, type Line, type Place, type Solved } from './find.js'
-import { circleLatex, lineName, nameLatex, numberLatex, onGrid, placeInWords } from './write.js'
+import { calledLatex, circleLatex, lineName, numberLatex, onGrid, placeInWords } from './write.js'
 
 const MOVES = ['left', 'right', 'delete']
 const DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']
@@ -44,7 +44,7 @@ export function boxesOf(solved: Solved, among: readonly Solved[]): KeypadInput[]
   const rounded = step.to !== undefined
   return cellsOf(solved).map(({ found, row, axis }) => ({
     prompt: axis ? `${step.do}: ${axis}` : step.do,
-    before: axis ? undefined : found.is === 'circle' ? `${circleLatex(found.centre, '')} =` : found.is === 'line' ? `${lineName(found.line)} =` : `${nameLatex(found.name)} ${rounded ? '\\approx' : '='}`,
+    before: axis ? undefined : found.is === 'circle' ? `${circleLatex(found.centre, '')} =` : found.is === 'line' ? `${lineName(found.line)} =` : `${calledLatex(found)} ${rounded ? '\\approx' : '='}`,
     sameAs: '', form: rounded ? 'rounded' : found.is === 'line' ? 'expanded' : boxesIn(row).includes('root') ? 'any' : 'number',
     ...(rounded ? { to: step.to } : {}),
     mistakes: axis || solved.second ? [] : (step.wrong ?? []).map(({ answer, say }) => ({ entry: answer, say })),
@@ -188,7 +188,7 @@ export function judgeBoxes(told: Told, boxes: readonly KeypadInput[], states: re
   }
   const at = wrong[0]!, one = cellsOf(solved)[at]!.found
   /** Of two numbers, the one that is right is said to be. */
-  const lead = solved.second && wrong.length === 1 ? `$${nameLatex(foundIn(solved)[1 - at]!.name)}$ is right. ` : solved.second ? `Look at $${nameLatex(one.name)}$ first. ` : ''
+  const lead = solved.second && wrong.length === 1 ? `$${calledLatex(foundIn(solved)[1 - at]!)}$ is right. ` : solved.second ? `Look at $${calledLatex(one)}$ first. ` : ''
   const { note = '', ...rest } = each[at] as Verdict & { general?: true }
   if (!rest.general) return say(lead + note)
   if (found.is === 'line' && states[0]!.entry.some(sunk)) return say(SUNK)

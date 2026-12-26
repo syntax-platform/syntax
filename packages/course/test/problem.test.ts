@@ -40,7 +40,12 @@ describe('a plan is worked out exactly', () => {
   it('writes the working as a teacher does', () => {
     const { solved, known } = workedOf(read(distance))
     expect(workingOf(solved[1]!, known)).toEqual(['0 = -\\frac{1}{2}(5) + b', 'b = \\frac{5}{2}'])
-    expect(workingOf(solved[2]!, known)).toEqual(['2x + 1 = -0.5x + 2.5', '2.5x = 1.5 \\ \\rightarrow\\ x = 0.6', 'y = 2(0.6) + 1 = 2.2'])
+    expect(workingOf(solved[2]!, known)).toEqual(['2x + 1 = -\\frac{1}{2}x + \\frac{5}{2}', '\\frac{5}{2}x = \\frac{3}{2} \\ \\rightarrow\\ x = 0.6', 'y = 2(0.6) + 1 = 2.2'])
+  })
+
+  it('says which side each of two slopes belongs to', () => {
+    const page = read(rhombus), { solved } = workedOf(page)
+    expect(foundLatex(solved[1]!)).toMatch(/^m_\{AC\} = .*m_\{BD\} = /)
   })
 
   it('writes a formula of the author with no more brackets than it needs', () => {
@@ -242,10 +247,18 @@ describe('the learner does it a line at a time', () => {
 })
 
 describe('a proof', () => {
+  it('says once that all sides are one length', () => {
+    const points = { R: [3, 2], S: [0, 4], T: [-2, 1], U: [1, -1] }
+    const places = Object.fromEntries(Object.entries(points).map(([name, [x, y]]) => [name, { x: num(x!), y: num(y!) }]))
+    expect(factOf('RS equals ST and ST equals TU and TU equals UR and RS perpendicular ST', places).why).toBe('$RS = ST = TU = UR = \\sqrt{13}$. RS and ST meet at 90°: the slopes are $-\\frac{2}{3}$ and $\\frac{3}{2}$.')
+    expect(factOf('RS equals ST and ST equals TU and RS perpendicular ST', places).reasons).toHaveLength(2)
+    expect(factOf('RS equals ST', places).why).toBe('RS and ST are the same length: $\\sqrt{13}$.')
+  })
+
   it('asks for more than one result, and then for all that is true', () => {
     const engine = start(rhombus), pick = (...options: number[]) => { options.forEach(option => engine.send({ type: 'act', call: { action: 'pick', option } })); return engine.send({ type: 'check' }) }
     answer(engine, '1; 1')
-    expect(answer(engine, '1/2; 2').note).toMatch(/^\$m_\{1\}\$ is right\. Check the sign/)
+    expect(answer(engine, '1/2; 2').note).toMatch(/^\$m_\{AC\}\$ is right\. Check the sign/)
     expect(answer(engine, '1/2; -2')).toMatchObject({ phase: 'ask', answer: { todo: [2], picked: [] } })
     expect(pick(1).note).toContain('Something else is true')
     engine.send({ type: 'try-again' })

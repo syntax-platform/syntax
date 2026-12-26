@@ -213,8 +213,8 @@ function Asked({ id, input, own, context }: { id: string; input: ProblemInput; o
   const graph = useMemo(() => graphOf(input, worked, { done: seen, open: alone ? null : step, letters: low ? 'all' : phone && 'found' }), [input, worked, alone, seen, step, low, phone])
   return (
     <Frame id={id} input={input} graph={graph} look={look} unasked={!typing && !open}>
-      <div ref={part} data-refits={(phone && !over) || undefined}>
-        <Box key={step} {...{ input, own, context, a, step, over, ended, seen, alone, phone, open, typing }}
+      <div ref={part} data-refits={!phone ? undefined : over ? 'over' : 'before'}>
+        <Box key={step} {...{ input, own, context, a, step, over, ended, seen, alone, phone, low, open, typing }}
           onOpen={() => { setOpen(!open); if (open) setTyping(true); return !open }} onType={() => { setOpen(false); setTyping(true) }} />
       </div>
     </Frame>
@@ -223,12 +223,12 @@ function Asked({ id, input, own, context }: { id: string; input: ProblemInput; o
 
 interface BoxProps {
   input: ProblemInput; own: Own; context: PageContext; a: ProblemAnswer; step: number
-  over: boolean; ended: boolean; seen: number[]; alone: boolean; phone: boolean; open: boolean; typing: boolean
+  over: boolean; ended: boolean; seen: number[]; alone: boolean; phone: boolean; low: boolean; open: boolean; typing: boolean
   /** Opens the plan or closes it. Whether it is open now. */
   onOpen(): boolean; onType(): void
 }
 
-function Box({ input, own, context, a, step, over, ended, seen, alone, phone, open, typing, onOpen, onType }: BoxProps) {
+function Box({ input, own, context, a, step, over, ended, seen, alone, phone, low, open, typing, onOpen, onType }: BoxProps) {
   const { solved, known, given, boxes: all } = workedOf(input)
   const now = solved[step]!, boxes = all[step]!, two = boxes.length === 2
   /** A long plan, or a low window, leaves the keys less height. */
@@ -339,6 +339,8 @@ function Box({ input, own, context, a, step, over, ended, seen, alone, phone, op
       <div className="sx-page-choices" data-in={1}>
         {found.picks.map(({ say }, i) => {
           const look = lookOf(i)
+          // On a phone what was not so has done its work, and the graph has its room.
+          if (phone && over && look === 'quiet') return null
           return <AnswerTile key={i} role="checkbox" look={look} checked={a.picked!.includes(i)} closed={over} lead={<Peg on={a.picked!.includes(i) || look === 'shown'} cross={look === 'again'} />} testId={`plan-pick-${i + 1}`} onPress={() => context.act?.({ action: 'pick', option: i + 1 })} label={say} />
         })}
       </div>
@@ -348,7 +350,7 @@ function Box({ input, own, context, a, step, over, ended, seen, alone, phone, op
   if (phone) {
     const place = alone ? 'Plan' : `${step + 1} of ${solved.length}`
     const may = (name: string) => !alone || name in given.points || name in given.lines || solved.some((each, i) => seen.includes(i) && foundIn(each).some(one => one.name === name))
-    const before = solved.flatMap((each, i) => (i < step && seen.includes(i) ? resultsOf(each, own).map((latex, k) => ({ name: `${i} ${k}`, latex })) : []))
+    const before = solved.flatMap((each, i) => (i < step && seen.includes(i) ? resultsOf(each, own).map((latex, k) => ({ name: `${i} ${k}`, latex, line: i })) : []))
     /** A choice is made from what was found, and from the lines it is about. */
     const uses = found.is === 'picks' ? [...before, ...usesOf(now, known, own).filter(({ name }) => !solved.some((each, i) => i < step && seen.includes(i) && foundIn(each).some(one => one.name === name)))] : alone && !named ? [] : usesOf(now, known, own).filter(({ name }) => may(name))
     // Answered, the page is the graph and the answer. The plan is there for who wants it.
@@ -361,7 +363,8 @@ function Box({ input, own, context, a, step, over, ended, seen, alone, phone, op
     return (
       <>
         <PhoneStep does={told ? unbroken(short(asked(step))) : undefined} place={place} open={open} plan={rows(step, null, false)} onOpen={() => onOpen()} wrong={evaluation === 'incorrect-retry'}>
-          <Uses all={uses} />
+          {/* On a low phone a finished choice has the room of what it was made from. */}
+          {over && low ? null : <Uses all={uses} />}
           {answer}
         </PhoneStep>
         {typing && !open && !(over && boxes.length) ? keys : null}

@@ -5,7 +5,7 @@ import { asNumber, isSameLine, less, meeting, nought, over, plus, same, times, H
 import { lineLatex, lineName, onGrid, placeInWords } from './write.js'
 
 type Points = Readonly<Record<string, Place>>
-export interface Fact { true: boolean; /** Why it is so, or why it is not, as rich text. */ why: string }
+export interface Fact { true: boolean; /** Why it is so, or why it is not, as rich text. */ why: string; /** The same, a line for each, where several things make it so. */ reasons?: string[] }
 
 const HOW = 'Join facts with "and": "AB parallel CD", "AB perpendicular BC", "AB equals CD", "M halfway AC", "P on AB", "AB : DE = BC : EF", "angle ABC equals angle DEF", or of two lines "l meets n", "l parallel n", "l same n", each with "not" before it if you like.'
 const maths = (text: string) => `$${text}$`
@@ -113,5 +113,20 @@ function oneFact(text: string, points: Points, lines: Readonly<Record<string, Li
 export function factOf(text: string, points: Points, lines: Readonly<Record<string, Line>> = {}): Fact {
   const parts = text.trim().split(/\s+and\s+/i).map(part => oneFact(part.trim().replace(/\s+/g, ' '), points, lines))
   const no = parts.find(part => !part.true)
-  return no ?? { true: true, why: parts.map(part => part.why).join(' ') }
+  if (no) return no
+  const reasons = reasonsIn(text, parts, points)
+  return { true: true, why: reasons.join(' '), reasons }
+}
+
+const EQUAL = /^([A-Z]{2}) (?:equals|=) ([A-Z]{2})$/i
+/** Lengths that are all the same are said once, as "AB = BC = CD", in place of a sentence for every two of them. */
+function reasonsIn(text: string, facts: readonly Fact[], points: Points): string[] {
+  const chains: { sides: string[]; at: number }[] = []
+  text.trim().split(/\s+and\s+/i).forEach((part, at) => {
+    const two = EQUAL.exec(part.trim().replace(/\s+/g, ' '))?.slice(1).map(side => side.toUpperCase())
+    const chain = two && chains.find(({ sides }) => two.some(side => sides.includes(side)))
+    if (chain) chain.sides.push(...two!.filter(side => !chain.sides.includes(side)))
+    else chains.push({ sides: two ?? [], at })
+  })
+  return chains.map(({ sides, at }) => (sides.length > 2 ? `$${sides.join(' = ')} = ${long(squared(points, sides[0]!)).slice(1)}.` : facts[at]!.why))
 }

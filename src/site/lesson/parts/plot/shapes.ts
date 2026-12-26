@@ -176,7 +176,12 @@ export function drawShape(id: string, view: View, at: PlacedShape, real: PlacedS
         fill: `${path([a, corner, b])}Z`,
         labels: [
           ...label(run && wide ? `run ${format(run)}` : '', [0.5, 0.62, 0.74].flatMap((part, i) => [1, -1].map(side => ({ x: a[0] + (b[0] - a[0]) * part, y: a[1] + (above ? 19 : -19) * side, anchor: 'middle' as const, cost: i * 2 + (side < 0 ? 6 : 0) }))), ' run'),
-          ...label(rise && tall ? `rise ${format(rise)}` : '', [{ x: b[0] + (outside ? 12 : -12), y: (a[1] + b[1]) / 2, anchor: outside ? 'start' : 'end' }], ' rise'),
+          ...label(rise && tall ? `rise ${format(rise)}` : '', [
+            ...[0.5, 0.3, 0.7, 0.1, 0.9].map((part, i) => ({ x: b[0] + (outside ? 12 : -12), y: a[1] + (b[1] - a[1]) * part, anchor: outside ? 'start' as const : 'end' as const, cost: i })),
+            // Past its corner, and then within the triangle, where a point's name has the place beside it.
+            { x: b[0] + (outside ? 6 : -6), y: a[1] + (above ? 19 : -19), anchor: outside ? 'start' as const : 'end' as const, cost: 6 },
+            { x: b[0] + (outside ? -8 : 8), y: (a[1] + b[1]) / 2, anchor: outside ? 'end' as const : 'start' as const, cost: 12 },
+          ], ' rise'),
         ],
         blots: [...blotsAlong(a, corner), ...blotsAlong(corner, b)],
       }

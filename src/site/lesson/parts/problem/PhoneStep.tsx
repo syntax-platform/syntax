@@ -39,6 +39,15 @@ export function PhoneStep({ does, place, open, plan, onOpen, wrong, children }: 
   )
 }
 
+interface Use { name: string; latex: string; /** Results of one line of the plan stay together. */ line?: number }
 /** What a step is worked out from, side by side in the colours of the graph. */
-export const Uses = ({ all }: { all: readonly { name: string; latex: string }[] }) =>
-  all.length ? <p className="sx-step-uses">{all.map(({ name, latex }) => <Working key={name} latex={latex} />)}</p> : null
+export function Uses({ all }: { all: readonly Use[] }) {
+  if (!all.length) return null
+  const groups = all.reduce<Use[][]>((made, one) => {
+    const last = made.at(-1)
+    if (last && one.line !== undefined && last[0]!.line === one.line) last.push(one)
+    else made.push([one])
+    return made
+  }, [])
+  return <p className="sx-step-uses">{groups.map(group => <span key={group[0]!.name}>{group.map(({ name, latex }) => <Working key={name} latex={latex} />)}</span>)}</p>
+}
