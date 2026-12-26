@@ -82,6 +82,7 @@ const PATTERNS: Record<string, () => string> = {
 }
 
 const cache = new Map<string, string>()
+const read = new Map<string, HTMLImageElement>()
 
 /** The course's pattern as a CSS `url(...)`, or null when it has none. */
 export function coursePatternUrl(courseId: string): string | null {
@@ -94,4 +95,13 @@ export function coursePatternUrl(courseId: string): string | null {
     cache.set(courseId, url)
   }
   return url
+}
+
+/** Has the browser read a pattern before it is shown. It is a drawing of up to 150 parts, and the press that shows it would wait. */
+export function readPatternAhead(courseId: string): void {
+  const url = coursePatternUrl(courseId)
+  if (!url || read.has(courseId)) return
+  const image = new Image()
+  image.src = url.slice('url("'.length, -'")'.length)
+  read.set(courseId, image)
 }

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react'
 import { logInfo } from '../core/log'
 import { prefersReducedMotion } from '../core/theme/reducedMotion'
-import { tellPagesNow, type SiteCourse } from '../courses'
-import { pageFiles } from '../frame/routePreload'
+import { tellPagesLater, tellPagesNow, type SiteCourse } from '../courses'
+import { pageDrawn, pageFiles } from '../frame/routePreload'
 import { PAGE_WAIT_MS, setPageWaitImmediate } from '../ui/loading'
 import { setMover, type Mover, type NavigateOptions } from './place'
 import { travel } from './travel'
@@ -24,6 +24,12 @@ export interface LessonDoorRun {
   /** Puts what the address now says on screen. */
   show: () => void
 }
+
+/** A page nobody has opened yet is drawn out of sight before it moves in, but nobody waits longer than this for that. */
+const DRAW_WAIT_MS = 1000
+
+/** Longer than a door takes to cover the window, on any phone. */
+const DOOR_MS = 5000
 
 let run: LessonDoorRun | null = null
 let runs = 0
@@ -61,7 +67,9 @@ export function useLessonDoorRun(): LessonDoorRun | null {
 }
 
 export function endLessonDoorRun(id: number): void {
-  if (run?.id === id) setRun(null)
+  if (run?.id !== id) return
+  setRun(null)
+  tellPagesNow()
 }
 
 function lessonOfPath(path: string): { courseId: string; lessonId: string } | null {
@@ -81,11 +89,14 @@ export function placeOfCourse(courseId: string): DOMRect | null {
   return null
 }
 
-function waitAndGo(to: string, leave: () => void, withIndicator: boolean): void {
+function waitAndGo(from: string, to: string, leave: () => void, withIndicator: boolean): void {
   clearGoing()
   const press = ++pendingPress
   const files = lessonOfPath(to) ? null : pageFiles(to)
-  if (!files) {
+  // The way in and out of a lesson covers the window, so nothing under it is seen to stand still.
+  const draws = () => (lessonOfPath(to) || lessonOfPath(from) ? null : pageDrawn(to))
+  const drawn = files ? null : draws()
+  if (!files && !drawn) {
     setPageWaitImmediate(false)
     leave()
     return
@@ -96,7 +107,7 @@ function waitAndGo(to: string, leave: () => void, withIndicator: boolean): void 
     goingEl?.setAttribute('data-going', '')
   }
 
-  let fileReady = false
+  let fileReady = !files
   let proceeded = false
   const proceed = (timedOut: boolean) => {
     if (proceeded || press !== pendingPress) return
@@ -107,17 +118,15 @@ function waitAndGo(to: string, leave: () => void, withIndicator: boolean): void 
     leave()
   }
 
-  const timer = window.setTimeout(() => proceed(true), PAGE_WAIT_MS)
-  void Promise.resolve(files).then(
-    () => {
-      fileReady = true
-      proceed(false)
-    },
-    () => {
-      fileReady = true
-      proceed(false)
-    },
-  )
+  let timer = window.setTimeout(() => proceed(true), drawn ? DRAW_WAIT_MS : PAGE_WAIT_MS)
+  const filesIn = () => {
+    if (proceeded || press !== pendingPress) return
+    fileReady = true
+    window.clearTimeout(timer)
+    timer = window.setTimeout(() => proceed(false), DRAW_WAIT_MS)
+    void Promise.resolve(drawn ?? draws()).then(() => proceed(false))
+  }
+  void Promise.resolve(files).then(filesIn, filesIn)
 }
 
 /**
@@ -135,22 +144,24 @@ export function useGo(navigate: (path: string, options?: NavigateOptions) => voi
     // A door that is still moving is overtaken by whatever is pressed next.
     if (run) endLessonDoorRun(run.id)
     if (!about) return travel(path)(to, show, back)
+    // In this order both are one drawing, and the page that is left hears of it out of sight.
     const showNow = () => {
-      tellPagesNow()
       show()
+      tellPagesNow()
     }
     const course = courses.find(item => item.id === about.courseId)
     const lesson = opening && course?.lessons.find(item => item.id === opening.lessonId)
     if (!course || (opening && !lesson) || prefersReducedMotion()) return showNow()
     // Preload the lesson page chunk right away so it downloads behind the growing cover.
     if (opening) void pageFiles(to)
+    if (opening) tellPagesLater(DOOR_MS)
     logInfo('navigation', 'navigation.lesson_door', opening ? 'Opening a lesson.' : 'Leaving a lesson.', { ...about, to })
     setRun({ id: ++runs, way: opening ? 'in' : 'out', course, lessonId: about.lessonId, path: to, from: opening ? placeOfCourse(about.courseId) : null, show: showNow })
   }, [])
 
   // Popstate / browser Back & Forward also wait cleanly for cold lazy chunks instead of sliding in blank sheets.
   const move = useCallback<Mover>((to, show, back) => {
-    waitAndGo(to, () => performMove(to, show, back), false)
+    waitAndGo(latest.current.path, to, () => performMove(to, show, back), false)
   }, [performMove])
 
   useEffect(() => {
@@ -168,6 +179,6 @@ export function useGo(navigate: (path: string, options?: NavigateOptions) => voi
     // The lesson already on screen never arrives again, so its cover would wait for nothing.
     if (!run && to === latest.current.path && lessonOfPath(to)) return
     if (options?.quiet) return latest.current.navigate(to, options)
-    waitAndGo(to, () => performMove(to, () => latest.current.navigate(to, options), false), true)
+    waitAndGo(latest.current.path, to, () => performMove(to, () => latest.current.navigate(to, options), false), true)
   }, [performMove])
 }

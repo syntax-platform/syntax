@@ -72,7 +72,7 @@ function HomeStage({ active, onNavigate, children }: Pick<HomeProps, 'onNavigate
   useEffect(() => {
     if (active) return
     const el = scroll.current!
-    return keepLaidOut(el, () => { for (const part of el.children) void (part as HTMLElement).offsetHeight }, 'first')
+    return keepLaidOut(el, () => [...el.children], 'first')
   }, [active, theme])
 
   const latest = useRef({ apart, active, onNavigate })
