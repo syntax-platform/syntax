@@ -677,7 +677,9 @@
           })
         }
         // A script waits for the styles written before it, so the page is never seen without them.
-        document.write(still.css + '<script>showStill()<\/script>')
+        // They stand apart, so they go with the picture: after an update they are the styles of an older Syntax. The mark on
+        // their addresses keeps the real page from taking them for its own.
+        document.write('<div id="boot-styles">' + still.css.replace(/(\.css)"/g, '$1#still"') + '</div><script>showStill()<\/script>')
       })()
     </script>
     <script type="module" src="/src/main.tsx"></script>
