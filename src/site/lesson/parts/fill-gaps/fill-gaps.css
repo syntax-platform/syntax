@@ -1,10 +1,15 @@
-/* Fill the gaps. The board, the hollows and the pieces are those of tiles.css; here a hollow sits inside running words or
-   a line of code. */
+/* Fill the gaps. The tiles, the spaces and the tray are those of tiles.css; here a gap sits inside running words or
+   a line of code, so it is lower, and it says for itself whether it is right. */
 .sx-gaps { max-width: var(--lesson-w, 540px); margin: 0 auto; container-type: inline-size; }
-.sx-gaps > :is(.sx-question, .sx-page-view, .sx-page-read) { margin-bottom: var(--lesson-between); }
+.sx-gaps > .sx-question { margin-bottom: var(--lesson-between); }
+.sx-gaps > :is(.sx-page-view, .sx-page-read) { margin-bottom: var(--lesson-between); }
+.sx-gaps:where([data-code]) .sx-tiles { gap: 20px; }
 .sx-gaps .sx-space { vertical-align: middle; }
+.sx-gaps:where([data-code]) .sx-space { margin: 4px 3px; }
+.sx-gaps .sx-space-room { min-width: 0; }
+.sx-gaps:where([data-code]) .sx-space .sx-tile-face { min-width: 44px; height: 42px; padding: 0 10px; border-bottom-width: 4px; }
 .sx-gap-held { white-space: nowrap; }
-.sx-gaps .sx-tiles-solid { --least: 44px; }
+.sx-gaps:not([data-code]) .sx-tiles-solid { --least: 44px; }
 
 /* The sentence is what the page is about, so it is as large as its question. A short one stands in the middle. */
 .sx-gaps:not([data-code]) .sx-tiles-solid { --letters: clamp(14px, calc((100cqw - 80px) / (var(--longest, 1) * 0.58)), var(--sentence)); --sentence: 21px; --in-line: min(var(--tile), 42px); }
@@ -24,23 +29,40 @@
 @media (prefers-reduced-motion: reduce) { .sx-tiles-own[data-open] { animation: none; } }
 /* The open gap is marked too when it holds a word. */
 .sx-tiles-solid .sx-space[data-next][data-holds] { outline: 3px solid color-mix(in srgb, var(--on) 40%, transparent); outline-offset: 2px; }
+.sx-space[data-next][data-holds] > .sx-tile-face[data-live] { border-color: var(--ring); }
+/* In code: the program and the keys that fill it are one thing, dark in both themes, as the console is. */
+.sx-gaps[data-code] .sx-tiles { gap: 0; border-radius: 8px; overflow: hidden; --sx-bg: #07090d; --ink: #f2f5fb; --ink-3: #b3bac7; --edge: #3f6bff; --ring: #b9c9ff; --sx-pick-tint: #1c2f78; --step-1: #0c1330; --step-2: #17204a; --sx-tile-face: #0c1330; }
+.sx-gaps[data-code] .sx-code-panel { --code-ground: #07090d; --code-line: 32px; --tok-word: #ff8fd0; --tok-text: #dcf06a; --tok-number: #bd9bff; --tok-name: #ff8fd0; --tok-quiet: #949ba9; --tok-sign: #d5dae4; border-radius: 0; color: #f2f5fb; }
+.sx-gaps[data-code] .sx-code-body { padding: 8px 0; font-weight: 600; font-size: 15px; }
+.sx-gaps[data-code] .sx-tile-face { min-width: 34px; height: 34px; padding: 0 9px; border: 0; border-radius: 5px; background: #2e3440; box-shadow: 0 2px 0 #14181f; color: #f2f5fb; font: 600 15px/1 var(--mono); }
+.sx-gaps[data-code] .sx-tile:active:not(:disabled):not([data-away]) > .sx-tile-face { clip-path: none; box-shadow: none; }
+.sx-gaps[data-code] .sx-tile:disabled:not([data-away]) > .sx-tile-face { background: #3b424f; box-shadow: 0 2px 0 #343a46; color: #a3aab6; }
+.sx-gaps[data-code] .sx-tile[data-away] > .sx-tile-face { border: 0; background: rgb(255 255 255 / .06); box-shadow: none; color: transparent; }
+.sx-gaps[data-code] .sx-tiles-tray { box-sizing: border-box; min-height: 58px; padding: 7px 8px 11px; border-radius: 0; background: #434a58; text-align: left; }
+.sx-gaps[data-code] .sx-tiles-tray > .sx-tile { position: relative; margin: 4px; }
+.sx-gaps[data-code] .sx-tiles-tray > .sx-tile::after { content: ''; position: absolute; inset: -5px -4px; }
+.sx-gaps[data-code] .sx-code-line { text-indent: -2ch; }
+.sx-gaps[data-code] .sx-space { text-indent: 0; margin: 0 2px; top: -1px; }
+.sx-gaps[data-code] .sx-space .sx-tile-face { min-width: 24px; height: 28px; padding: 0 5px; box-shadow: none; }
+.sx-gaps[data-code] .sx-space > .sx-tile-face[data-live] { border: 2px solid var(--edge); background: #0c1330; }
+.sx-gaps[data-code] .sx-space[data-holds]:active:not(:disabled) > .sx-tile-face[data-live] { clip-path: none; }
+.sx-gaps[data-code] .sx-space::before { min-width: 24px; height: 28px; border-style: solid; }
+.sx-gaps[data-code] .sx-space, .sx-gaps[data-code] .sx-space::before { border-radius: 4px; }
+@media (min-width: 640px) { .sx-gaps[data-code] .sx-code-panel { --code-line: 38px; } .sx-gaps[data-code] .sx-code-body { font-size: 18px; } .sx-gaps[data-code] .sx-tile-face { height: 40px; font-size: 18px; padding: 0 12px; } .sx-gaps[data-code] :is(.sx-space .sx-tile-face, .sx-space::before) { height: 32px; } }
 
-/* In code: the program in the look code has everywhere, on the board. */
-.sx-gaps[data-code] .sx-tiles-solid { --piece-font: var(--mono); --letters: 17px; --tile: 46px; --pad: 13px; }
-.sx-gaps[data-code] .sx-code-panel { --code-ground: var(--board); --code-line: 34px; --in-line: 38px; --in-pad: 6px; --letters: clamp(13px, (100cqw - var(--code-gutter) - 16px) / (var(--letters-in, 1) * .602), var(--code, 17px)); border-radius: 20px; }
-.sx-gaps[data-code] .sx-code-body { padding: 14px 0; font-size: var(--letters); font-weight: 500; }
-/* One line needs no number. */
-.sx-gaps[data-code] .sx-code-panel[data-one] { --code-gutter: 16px; }
-.sx-gaps[data-code] .sx-code-panel[data-one] .sx-code-number { display: none; }
-.sx-gaps[data-code] .sx-code-line { padding-right: 12px; }
-/* A line with a gap is taller, and its number stands half way up it. */
-.sx-gaps[data-code] .sx-code-panel:not([data-one]) .sx-code-line:has(.sx-space) > .sx-code-number { top: 0; bottom: 0; display: grid; align-content: center; }
-.sx-gaps[data-code] .sx-space { text-indent: 0; margin: 4px 2px; top: -1px; }
-.sx-gaps[data-code] .sx-space .sx-tile-face.sx-solid { min-width: 30px; height: var(--in-line); padding-inline: var(--in-pad); }
-.sx-gaps[data-code] :is(.sx-space, .sx-space::before, .sx-space > .sx-solid) { --bend: 10px; border-radius: 10px; }
-@media (min-width: 640px) {
-  .sx-gaps[data-code] .sx-tiles-solid { --letters: 21px; --tile: calc(var(--lesson-tile) + 6px); --pad: 18px; }
-  .sx-gaps[data-code] .sx-code-panel { --code: 23px; --code-line: 44px; --in-line: 50px; --in-pad: 12px; }
-  .sx-gaps[data-code] .sx-code-panel[data-one] { --code-gutter: 28px; }
-  .sx-gaps[data-code] .sx-code-body { padding: 24px 6px; }
-}
+/* The tray has gone, and the program closes under its last line. */
+.sx-gaps[data-code] .sx-tiles:is([data-mark='right'], [data-mark='answer']) .sx-code-panel { border-radius: 8px; }
+@media (max-width: 639px) { .sx-gaps[data-code] .sx-tiles[data-mark='wrong'] .sx-code-panel { border-radius: 8px; } }
+/* On a phone the letters are a little smaller before a line folds. */
+@media (max-width: 639px) { .sx-gaps[data-code] :is(.sx-code-body, .sx-space .sx-tile-face) { font-size: clamp(13px, calc((100cqw - 54px) / (var(--letters, 1) * 0.602)), 15px); } }
+
+/* Once checked, each gap is told apart by a sign as well as a colour. */
+.sx-gap-sign { position: absolute; top: -8px; right: -6px; z-index: 1; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 999px; box-shadow: 0 0 0 2px var(--sx-bg); animation: sx-arrive 200ms ease-out both; }
+.sx-gap-sign svg { width: 12px; height: 12px; }
+.sx-space[data-look="right"] .sx-gap-sign { background: var(--good); color: var(--on-good); }
+.sx-space[data-look="again"] .sx-gap-sign { background: var(--wrong); color: var(--on-wrong); }
+.sx-space[data-look="shown"] .sx-gap-sign { background: var(--ink); color: var(--on-ink); }
+.sx-gaps .sx-space[data-look] > .sx-tile-face[data-live] { color: var(--ink); background: var(--sx-tile-face); }
+.sx-gaps .sx-space[data-look="right"] > .sx-tile-face[data-live] { border-color: var(--good); }
+.sx-gaps .sx-space[data-look="again"] > .sx-tile-face[data-live] { border-color: var(--wrong); }
+.sx-gaps .sx-space[data-look="shown"] > .sx-tile-face[data-live] { border-color: var(--ink); }
