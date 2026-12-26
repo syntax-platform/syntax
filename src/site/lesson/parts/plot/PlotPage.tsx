@@ -439,16 +439,16 @@ export function Plot({ input, context, large, fills, landing, placed, picks }: {
   const upName = bare || words(input.y.label) ? '' : input.y.label ?? (figure ? '' : 'y')
   // They step aside for a line that has come to rest, and stay where they are while one is moved over them.
   const rested = useRef<AxisNumber[] | null>(null)
+  const picking = !!picks
   const numbers = useMemo(() => {
     if (input.axes === false || (figure && !input.grid)) return []
     if (held && rested.current) return rested.current
     const now = curvesAt(input, values)
     const tracks = input.curves.filter(curve => !curve.after || over).flatMap(curve => sampled(now[curve.name] ?? (() => NaN), view))
-    const points = input.points.map(({ name }) => ({ x: sx(values[`${name}.x`]!), y: sy(values[`${name}.y`]!) }))
+    const points = input.points.map(({ name, drag }) => ({ x: sx(values[`${name}.x`]!), y: sy(values[`${name}.y`]!), r: drag !== 'none' ? 24 : picking ? 14 : 8 }))
     rested.current = numbersOf(view, [...tracks, ...(meeting ?? [])], points)
     return rested.current
-  }, [input, figure, view, values, held, over, meeting, sx, sy])
-  const [behind, clear] = useMemo(() => [numbers.filter(one => one.behind), numbers.filter(one => !one.behind)], [numbers])
+  }, [input, figure, view, values, held, over, meeting, picking, sx, sy])
   const axisX = clamp(sx(0), view.left, view.right)
   const axisY = clamp(sy(0), view.top, view.bottom)
   const blots: Blot[] = [
@@ -553,7 +553,6 @@ export function Plot({ input, context, large, fills, landing, placed, picks }: {
             ) : null)}
           </g>
           {bare ? null : <Plane view={view} grid={figure ? !!input.grid : input.grid !== false} />}
-          <Numbers view={view} numbers={behind} />
           {onLine ? null : dots}
           {meeting ? <path className="sx-plot-meeting" d={meeting.map(pathOf).join('')} aria-hidden="true" /> : null}
           {/* A steep curve stops at the plane's edge instead of running over the numbers. */}
@@ -570,7 +569,7 @@ export function Plot({ input, context, large, fills, landing, placed, picks }: {
           {shapes.map(({ key, art }) => (art.measure ? <path key={key} className="sx-plot-measure" d={art.measure} aria-hidden="true" /> : null))}
           {onLine ? dots : null}
           {/* A curve that crosses a number passes behind it. */}
-          <Numbers view={view} numbers={clear} across={acrossName} up={upName} />
+          <Numbers view={view} numbers={numbers} across={acrossName} up={upName} />
           {fixed.map(({ name, color, given, done, at, x, y }) => {
             const met = mark && given && input.curves.some(curve => Math.abs(sy(curves[curve.name]?.(at) ?? NaN) - y) < 3)
             return (
