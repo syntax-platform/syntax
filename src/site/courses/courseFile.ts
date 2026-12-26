@@ -36,7 +36,7 @@ export function readCourse(raw: unknown): Read {
 }
 
 /** Kinds of page, and what may stand in one, that the server everyone has does not save yet. */
-const UNSAVED = ['take-hold', 'run-code', 'choose-points', 'move-shape', 'logic-gates']
+const UNSAVED = ['take-hold', 'run-code', 'choose-points', 'move-shape', 'logic-gates', 'drive-rover']
 type Graph = Extract<PageContent, { plot: unknown }>['plot']
 const drawnLater = ({ curves = [] }: Partial<Pick<Graph, 'curves'>>) => curves.some(curve => curve.after)
 const unsaved = ({ kind, before = [], input }: PageDoc) => UNSAVED.includes(kind)

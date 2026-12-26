@@ -41,6 +41,7 @@ You may leave a warning. An AI connected to Syntax may not: its page is refused 
 | `choose-many` | Picks every answer that fits |
 | `choose-points` | Presses the point on a graph that fits, or every one that does |
 | `logic-gates` | Finishes a circuit of gates, and then watches the signal run through it |
+| `drive-rover` | Finishes a small Python program, and then watches a rover drive the roads of a planet just as it says |
 | `move-shape` | Says how a shape slides, turns, folds or grows, and then watches it do so |
 | `match-pairs` | Matches each item with its partner |
 | `fill-gaps` | Fills the gaps in a line of code or a sentence with tiles. Code runs once it is checked |

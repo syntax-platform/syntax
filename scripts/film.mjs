@@ -44,7 +44,7 @@ const WAYS = [
 const WATCHED = 1500
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
 
-const browser = await chromium.launch({ channel: 'chrome' })
+const browser = await chromium.launch({ channel: 'chrome', args: ['--disable-audio-output'] })
 const viewport = options.phone ? { width: 390, height: 844 } : { width: 1440, height: 900 }
 const context = await browser.newContext({ viewport, hasTouch: options.phone, colorScheme: options.dark ? 'dark' : 'light' })
 const page = await context.newPage()

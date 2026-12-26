@@ -34,7 +34,7 @@ const server = NodeHttp.createServer((req, res) => {
 await new Promise((resolve) => server.once("listening", resolve));
 const browser = await chromium.launch({
   executablePath: findChrome(chromium),
-  args: ["--no-sandbox"],
+  args: ["--no-sandbox", "--disable-audio-output"],
 });
 try {
   const [width, height] = (
