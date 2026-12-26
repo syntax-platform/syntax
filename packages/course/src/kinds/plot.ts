@@ -19,7 +19,7 @@ const Name = z
   .string()
   .regex(/^[A-Za-z][A-Za-z0-9_]{0,15}$/, 'A name is a letter, then letters, digits or _ (at most 16): "m", "b", "A".')
 const Short = (most: number) => z.string().trim().min(1).max(most)
-const Range = z
+export const Range = z
   .object({
     min: z.number().finite(),
     max: z.number().finite(),

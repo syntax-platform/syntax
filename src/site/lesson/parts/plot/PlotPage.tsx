@@ -178,8 +178,10 @@ function gripBlots({ x, y, way, turn }: Hand): Blot[] {
 }
 
 /** `large` is a graph that has a lesson page to itself, and `fills` one that has the place of a picture. */
-export function Plot({ input, context, large, fills, landing, placed, answered: solved, picks, follows }: {
+export function Plot({ input, context, large, fills, small, landing, placed, answered: solved, picks, follows }: {
   input: PlotInput; context: PlotContext; large?: boolean; fills?: boolean
+  /** One of several to choose from, on a small paper that it fills. */
+  small?: boolean
   /** Its points are what is chosen from, in their order. */
   picks?: PointPick[]
   /** What is drawn from what the learner types under it, and how that answer stands. */
@@ -217,10 +219,10 @@ export function Plot({ input, context, large, fills, landing, placed, answered: 
     const starts = [...input.points.filter(point => point.drag !== 'none').map(({ name }) => ({ x: start[`${name}.x`]!, y: start[`${name}.y`]! })), ...offered.map(handle => placeOf(input, start, handle))]
     const on = (axis: 'x' | 'y', at: number) => Math.abs(at - clamp(0, input[axis].min, input[axis].max)) < (input[axis].max - input[axis].min) * 0.06
     const clear = { x: starts.some(({ y }) => on('y', y)), y: starts.some(({ x }) => on('x', x)) }
-    const over = (x: PlotInput['x'], y: PlotInput['y'] = input.y): View => ({ ...viewOf(x, y, sheet, isEven(input), clear, large, low ? input.axes === false ? 6 : 28 : undefined, large && input.axes === false), figure: isFigure(input), low })
+    const over = (x: PlotInput['x'], y: PlotInput['y'] = input.y): View => ({ ...viewOf(x, y, sheet, isEven(input), clear, large, low ? input.axes === false ? 6 : 28 : small ? 2 : undefined, large && input.axes === false), figure: isFigure(input), low, small })
     if (large && sheet && isFigure(input)) return input.grid ? filledOut(over(input.x), over) : over(input.x)
-    return large && sheet ? filledAcross(over(input.x), x => over({ ...input.x, ...x })) : over(input.x)
-  }, [input, sheet, start, offered, large, low])
+    return (large || small) && sheet ? filledAcross(over(input.x), x => over({ ...input.x, ...x })) : over(input.x)
+  }, [input, sheet, start, offered, large, low, small])
   const { sx, sy } = view
   /** A side of a figure that lies on an axis is seen in its whole thickness. */
   const rim = isFigure(input) ? 3 : 0
@@ -477,7 +479,8 @@ export function Plot({ input, context, large, fills, landing, placed, answered: 
     const under = input.curves.map(curve => sy(curves[curve.name]?.(x) ?? NaN)).filter(py => py >= view.top && py <= view.bottom).sort((a, b) => Math.abs(a - place.y) - Math.abs(b - place.y))[0]
     return {
       look, at, ...(under !== undefined && !off && Math.abs(under - place.y) > 14 ? { miss: under } : {}),
-      tag: [{ id: 'landed', text: typeof says === 'number' ? format(says) : `(${format(x)}, ${format(y)})`, size: size * 1.15, spots: around(place.x, place.y, 30) }],
+      // The reply to one of several graphs says the numbers, and a name would lie over its curve.
+      tag: small ? [] : [{ id: 'landed', text: typeof says === 'number' ? format(says) : `(${format(x)}, ${format(y)})`, size: size * 1.15, spots: around(place.x, place.y, 30) }],
     }
   })()
   /** What a line that never moves says keeps its place, and the rest goes round it. */
@@ -508,8 +511,8 @@ export function Plot({ input, context, large, fills, landing, placed, answered: 
     }),
     ...shapes.filter(item => !still(item)).flatMap(item => item.art.labels),
   ]
-  const acrossName = bare || words(input.x.label) ? '' : input.x.label ?? (figure ? '' : 'x')
-  const upName = bare || words(input.y.label) ? '' : input.y.label ?? (figure ? '' : 'y')
+  const acrossName = bare || small || words(input.x.label) ? '' : input.x.label ?? (figure ? '' : 'x')
+  const upName = bare || small || words(input.y.label) ? '' : input.y.label ?? (figure ? '' : 'y')
   // They step aside for a line that has come to rest, and stay where they are while one is moved over them.
   const rested = useRef<AxisNumber[] | null>(null)
   const picking = !!picks
