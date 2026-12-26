@@ -83,7 +83,7 @@
 .sx-prog-said[data-yes] { background: #c9f2d9; color: #0b5a31; }
 
 @media (max-width: 639px) {
-  .sx-prog-page { --block: calc(33px + var(--fit) * 2.75px); --line: var(--block); --u: 15px; }
+  .sx-prog-page { --block: var(--lesson-block); --line: var(--block); --u: 15px; }
   .sx-prog-page { --answer: 44px; }
   .sx-given[data-asks] { padding-right: calc(var(--answer) + 8px); }
   .sx-prog-said { right: 6px; border-radius: 6px; font-size: 12.5px; line-height: 21px; }
