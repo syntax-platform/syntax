@@ -75,10 +75,12 @@ export function showAnswers(stage: HTMLElement | null, column: HTMLElement | nul
   const answers = Math.max(...parts.map(lowest)) - bottom
   const more = Math.max(...came.map(one => one.matches('.sx-code-room') ? one.getBoundingClientRect().top + Math.min(one.offsetHeight, OUTPUT_SEEN) : one.getBoundingClientRect().bottom)) - bottom
   const most = Math.min(...[...column.querySelectorAll(CHANGED)].map(one => one.getBoundingClientRect().top)) - top - CLOSE
-  const told = column.querySelector(TOLD)?.getBoundingClientRect().top ?? Infinity
-  const hidden = Math.min(Math.max(answers, Math.min(more, most)), told - top - CLOSE)
+  const told = (column.querySelector(TOLD)?.getBoundingClientRect().top ?? Infinity) - top - CLOSE
+  /** Only a pair that has gone off the top brings the page back up. */
+  const above = told < -CLOSE
+  const hidden = above ? told : Math.min(Math.max(answers, Math.min(more, most)), told)
   // An answer that only stands a little close to the shelf is not worth a movement.
-  if (hidden <= CLOSE && hidden >= 0 && !cut) return
+  if (hidden <= CLOSE && !above && !cut) return
   const from = stage.scrollTop
   if (prefersReducedMotion()) {
     stage.scrollTop = from + hidden
