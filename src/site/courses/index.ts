@@ -1,4 +1,4 @@
-import { useMemo, useSyncExternalStore } from 'react'
+import { createContext, createElement, useContext, useMemo, useSyncExternalStore, type ReactNode } from 'react'
 import { whenIdle } from '../core/whenIdle'
 import { askAccountAgain, deviceCopyOf, isAccountAsked, type Arrival } from '../core/sync/syncState'
 import { SITE_COURSES_EVENT, readUnifiedCourseState } from './courseStateStore'
@@ -200,6 +200,11 @@ export function tellLesson(): void {
   look()
 }
 
+/** The way into a lesson is over. What was done since the pages were covered still waits for its quiet moment. */
+export function tellPagesWaiting(): void {
+  if (pages.waits) tellPagesNow()
+}
+
 export function tellPagesNow(): void {
   if (!pages.waits && !under) return
   window.clearTimeout(longest)
@@ -240,7 +245,22 @@ const again = () => {
 }
 
 /** `refresh` asks once more for what did not come. */
-export function useSiteCourses(): SiteCourseSourceSnapshot & { refresh: () => void } {
-  const snapshot = useSyncExternalStore(watchPages, readPages, readPages)
-  return useMemo(() => ({ ...snapshot, refresh: again }), [snapshot])
+type PageCourses = SiteCourseSourceSnapshot & { refresh: () => void }
+
+const FromAbove = createContext<PageCourses | null>(null)
+const watchNothing = () => () => {}
+const readNothing = () => NOTHING
+
+export function useSiteCourses(): PageCourses {
+  const given = useContext(FromAbove)
+  const own = useSyncExternalStore(given ? watchNothing : watchPages, given ? readNothing : readPages, given ? readNothing : readPages)
+  return useMemo(() => given ?? { ...own, refresh: again }, [given, own])
+}
+
+/**
+ * Listens for every page in it. A page that sleeps listens to nothing, and would be drawn again in the press that shows it.
+ * What it is handed from above reaches it asleep, and React draws it there, out of sight and a little at a time.
+ */
+export function CoursesForPages({ children }: { children: ReactNode }) {
+  return createElement(FromAbove, { value: useSiteCourses() }, children)
 }

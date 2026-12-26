@@ -1,6 +1,7 @@
-import { act, renderHook } from '@testing-library/react'
+import { act, render, renderHook } from '@testing-library/react'
+import { Activity, createElement } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { coverPages, recordCourseProgressOpened, tellLesson, tellPagesLater, tellPagesNow, useCoursesForLesson, useSiteCourses } from './index'
+import { CoursesForPages, coverPages, recordCourseProgressOpened, tellLesson, tellPagesLater, tellPagesNow, useCoursesForLesson, useSiteCourses } from './index'
 import { installOfficialCourseById } from './installCourse'
 import type { SiteCourseSourceSnapshot } from './types'
 
@@ -71,4 +72,17 @@ it('leaves the pages under a lesson alone until a quiet moment, or until it is l
   act(uncover)
   expect(seen.pageDrawn).toHaveBeenCalled()
   vi.unstubAllGlobals()
+})
+
+it('draws a page that sleeps as soon as it is told, not when it is shown', () => {
+  const Page = vi.fn(() => createElement('p', null, String(has(useSiteCourses()))))
+  const page = createElement(Page)
+  const app = (mode: 'visible' | 'hidden') => createElement(CoursesForPages, null, createElement(Activity, { mode, children: page }))
+  const { container, rerender } = render(app('visible'))
+  rerender(app('hidden'))
+  act(() => { installOfficialCourseById(ID) })
+  expect(container.textContent).toBe('true')
+  Page.mockClear()
+  rerender(app('visible'))
+  expect(Page).not.toHaveBeenCalled()
 })

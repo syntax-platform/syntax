@@ -12,7 +12,7 @@ import { useAppEnvironment } from './core/useAppEnvironment'
 import { useSitePreferences } from './core/useSitePreferences'
 import { whenIdle } from './core/whenIdle'
 import { pileHost } from './ui/sheet/pileHost'
-import { useCoursesForLesson } from './courses'
+import { CoursesForPages, useCoursesForLesson } from './courses'
 import { useLearned } from './courses/learned'
 import { OPEN_TO_ALL } from './create/createPlace'
 import { defaultResolveCourseName, inAdmin, movedAddress, NOT_HERE, parseSiteRoute } from './frame/routeState'
@@ -261,7 +261,7 @@ export function SiteApp({ routerHook, ...rest }: SiteAppProps) {
             </>
           }
         >
-          <SiteAppInner {...rest} />
+          <CoursesForPages><SiteAppInner {...rest} /></CoursesForPages>
         </Entrance>
       )}
     </Router>

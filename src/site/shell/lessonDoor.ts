@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react'
 import { logInfo } from '../core/log'
 import { prefersReducedMotion } from '../core/theme/reducedMotion'
-import { tellPagesLater, tellPagesNow, type SiteCourse } from '../courses'
+import { tellPagesLater, tellPagesNow, tellPagesWaiting, type SiteCourse } from '../courses'
 import { pageDrawn, pageFiles } from '../frame/routePreload'
 import { PAGE_WAIT_MS, setPageWaitImmediate } from '../ui/loading'
 import { onceHistoryIsStill } from '../ui/sheet/pileHost'
@@ -67,7 +67,7 @@ export function useLessonDoorRun(): LessonDoorRun | null {
 export function endLessonDoorRun(id: number): void {
   if (run?.id !== id) return
   setRun(null)
-  tellPagesNow()
+  tellPagesWaiting()
 }
 
 function lessonOfPath(path: string): { courseId: string; lessonId: string } | null {
