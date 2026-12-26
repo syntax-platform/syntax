@@ -1,5 +1,5 @@
 import { useEscape } from '../core/escape'
-import { memo, startTransition, useCallback, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { memo, startTransition, useCallback, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
 import { Blocks, House, Library, Palette, Plus, Settings, UserRound, UsersRound, X, Zap, type LucideIcon } from 'lucide-react'
 import { readCommunityCourses } from '../community/community'
@@ -115,9 +115,14 @@ export function Search({ path, doings, onNavigate }: SearchProps) {
     if (!keepFocus) quietFocus(trigger.current)
   }
   useEscape(open, () => close())
-  const latest = useRef({ open, show, close, choose, groups })
+  const latest = useRef({ open, show, close, choose, groups, onKeyDown })
   const chooseNow = useCallback((item: Find) => latest.current.choose(item), [])
-  latest.current = { open, show, close, choose, groups }
+  const keyed = useCallback((event: KeyboardEvent) => latest.current.onKeyDown(event), [])
+  const typed = useCallback((words: string) => {
+    setQuery(words)
+    setActive(0)
+  }, [])
+  latest.current = { open, show, close, choose, groups, onKeyDown }
 
   useEffect(() => {
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
@@ -191,7 +196,7 @@ export function Search({ path, doings, onNavigate }: SearchProps) {
     else onNavigate(item.path)
   }
 
-  const onKeyDown = (event: KeyboardEvent) => {
+  function onKeyDown(event: KeyboardEvent) {
     if (event.key === 'ArrowDown' && finds.length) setActive((at + 1) % finds.length)
     else if (event.key === 'ArrowUp' && finds.length) setActive((at - 1 + finds.length) % finds.length)
     else if (event.key === 'Enter' && finds[at]) choose(finds[at])
@@ -216,29 +221,7 @@ export function Search({ path, doings, onNavigate }: SearchProps) {
         <div className="sx-find-inside">
           {/* A form of its own, or a browser looks through every page kept out of sight for the field after this one, and lays them out. */}
           <form className="sx-find-row" role="search" onSubmit={event => event.preventDefault()}>
-            <input
-              ref={input}
-              type="search"
-              className="sx-find-field"
-              role="combobox"
-              aria-label="Search"
-              aria-expanded={open}
-              aria-controls={`${id}-list`}
-              aria-activedescendant={open && at >= 0 ? optionId(at) : undefined}
-              aria-autocomplete="list"
-              autoComplete="off"
-              autoCorrect="off"
-              spellCheck={false}
-              enterKeyHint="go"
-              placeholder="Search"
-              data-testid="search-field"
-              value={query}
-              onChange={event => {
-                setQuery(event.target.value)
-                setActive(0)
-              }}
-              onKeyDown={onKeyDown}
-            />
+            <Field input={input} open={open} listId={`${id}-list`} activeId={open && at >= 0 ? optionId(at) : undefined} query={query} onQuery={typed} onKeyDown={keyed} />
           </form>
           <div
             ref={list}
@@ -291,6 +274,40 @@ export function Search({ path, doings, onNavigate }: SearchProps) {
     </div>
   )
 }
+
+/** Apart from the rest: React writes a field's name and kind again whenever it is drawn again, and each new page did that. */
+const Field = memo(function Field({ input, open, listId, activeId, query, onQuery, onKeyDown }: {
+  input: RefObject<HTMLInputElement | null>
+  open: boolean
+  listId: string
+  activeId: string | undefined
+  query: string
+  onQuery: (words: string) => void
+  onKeyDown: (event: KeyboardEvent) => void
+}) {
+  return (
+    <input
+      ref={input}
+      type="search"
+      className="sx-find-field"
+      role="combobox"
+      aria-label="Search"
+      aria-expanded={open}
+      aria-controls={listId}
+      aria-activedescendant={activeId}
+      aria-autocomplete="list"
+      autoComplete="off"
+      autoCorrect="off"
+      spellCheck={false}
+      enterKeyHint="go"
+      placeholder="Search"
+      data-testid="search-field"
+      value={query}
+      onChange={event => onQuery(event.target.value)}
+      onKeyDown={onKeyDown}
+    />
+  )
+})
 
 const Row = memo(function Row({ id, index, item, active, onPoint, onChoose }: { id: string; index: number; item: Find; active: boolean; onPoint: (index: number) => void; onChoose: (item: Find) => void }) {
   const Icon = item.kind === 'place' ? (ICONS.get(item.id) ?? Zap) : Zap
