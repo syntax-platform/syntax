@@ -18,12 +18,11 @@ const LEAST_PICTURE = 240
 /** A page may scroll once its picture would be lower than this, and then the picture is this tall. */
 const SMALLEST = 160
 const UPRIGHT = 320
-/** On a phone a picture under this height is worth a slightly smaller question, where that saves a line. */
-const SMALL_PICTURE = 260
-const ONE_LINE = 20
 /** The share of the free room that stands over the group: a little less than under it. */
 const OVER = 0.42
 const STEPS = 8
+/** How many steps smaller a question may be (--less-asked, sizes.css). */
+const ASKED = 4
 /** A phone page that is too full at its least size is drawn together this much further (--tight). */
 const TIGHT = 10
 /** What a reply is given on a page that is too full for any: its title and two lines. The rest of it scrolls. */
@@ -69,7 +68,7 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
   const { style } = column
   const phone = matchMedia(PHONE).matches
   stage.style.removeProperty('--kept')
-  for (const name of ['--fit', '--tight', '--taken', '--high', '--over-group', '--code-most', '--too-much']) style.removeProperty(name)
+  for (const name of ['--fit', '--tight', '--taken', '--high', '--over-group', '--code-most', '--too-much', '--less-asked']) style.removeProperty(name)
   const reply = measureReply(stage)
 
   const note = stage.hasAttribute('data-said') ? stage.closest('.sx-lesson-frame')?.querySelector<HTMLElement>('.sx-lesson-shelf > .sx-lesson-note') : null
@@ -88,14 +87,18 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
   /** On a phone a picture gets the place of the reply, which lies over the used keys under it. */
   const used = phone && (seen || column.querySelector('.sx-page-read, .sx-code-edit, .sx-order > .sx-code-room, .sx-clues')) ? column.querySelector<HTMLElement>(USED) : null
   const leftNow = () => Math.min(whole, roomNow() + (used ? coverable(used) : 0)) - column.offsetHeight
+  const asks = (less: number) => style.setProperty('--less-asked', String(less))
   const leftAt = (step: number) => {
     style.setProperty('--fit', String(Math.max(0, step)))
     if (phone) style.setProperty('--tight', String(Math.max(0, -step)))
     return leftNow()
   }
   let step = STEPS
-  let left = leftAt(STEPS)
-  if (left < 0) {
+  let left = 0
+  const search = () => {
+    step = STEPS
+    left = leftAt(STEPS)
+    if (left >= 0) return
     let lo = phone ? -TIGHT : 0
     let hi = STEPS - 1
     step = lo
@@ -108,6 +111,8 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
     }
     left = leftAt(step)
   }
+  asks(0)
+  search()
   // Drawn together and still too tall: what a program prints goes into the bar over it, a phone's page quotes less of its
   // passage and then of its long answers, and what stands has its number and its name on one line.
   if (left < 0 && lines !== 1 && column.querySelector(phone ? '.sx-console, .sx-passage-quote, .sx-see-stage, .sx-see-one' : '.sx-run > .sx-console')) return fitPage(stage, column, false, lines ? lines - 1 : 3)
@@ -117,14 +122,18 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
     left = leftNow()
   }
   const asked = column.querySelector<HTMLElement>('.sx-question')
-  // A last word alone on a line of the question costs a picture that is small already a whole line of its height.
-  if (phone && view && asked && step >= 0 && view.offsetHeight + left < SMALL_PICTURE) {
-    const lines = asked.offsetHeight
-    let tight = 0
-    do style.setProperty('--tight', String(++tight))
-    while (tight < TIGHT && lines - asked.offsetHeight < ONE_LINE)
-    if (lines - asked.offsetHeight < ONE_LINE) style.setProperty('--tight', '0')
-    left = leftNow()
+  // The question is the last to get smaller: so that the tallest reply has its place, or else so that nothing scrolls. What
+  // that frees goes back to its work.
+  if (left < 0 && asked) {
+    const fits = (enough: () => boolean) => {
+      for (let less = 0; less <= ASKED; less++) {
+        asks(less)
+        if (enough()) return true
+      }
+      return false
+    }
+    if (fits(() => leftNow() >= 0)) search()
+    else fits(() => column.offsetHeight <= whole)
   }
   if (left > 0 && view) {
     // As tall as it may be, and then less by what is too much.
@@ -135,10 +144,13 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
       left = leftNow()
     }
   }
-  // A page that may scroll (`data-scrolls`) stands upright at its full size, and its reply is whole.
+  // A page that may scroll (`data-scrolls`) stands upright as large as it can without it, and its reply is whole.
   const scrolls = !phone && window.innerHeight > LOW && column.querySelector('[data-scrolls]') !== null
   if (scrolls && (left < 0 || (view && view.offsetHeight < SMALLEST))) {
-    left = leftAt(STEPS)
+    asks(0)
+    step = STEPS
+    while (step > 0 && (leftAt(step), column.offsetHeight > whole)) step--
+    leftAt(step)
     if (view) style.setProperty('--high', `${UPRIGHT}px`)
     left = leftNow()
   }

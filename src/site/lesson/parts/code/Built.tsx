@@ -10,6 +10,9 @@ import { runnable } from './runnable'
 import { useTitle, WebView } from './WebView'
 import './code.css'
 
+/** The least lines there is room for. */
+const USUAL = 3
+
 const asks = (run: CodeRun) => run.stopped?.name === 'EOFError'
 const says = (run: CodeRun) => asks(run) || (!run.stopped && run.printed.some(line => line.trim()))
 
@@ -18,7 +21,7 @@ const says = (run: CodeRun) => asks(run) || (!run.stopped && run.printed.some(li
 function Place({ lines = 0, title, label, site, children }: { lines?: number; title: string; label: string; site?: true; children?: ReactNode }) {
   const waits = children === undefined
   return (
-    <div className="sx-code-room" data-site={site} style={{ '--lines': Math.max(3, lines) } as CSSProperties}>
+    <div className="sx-code-room" data-site={site} style={{ '--lines': Math.max(USUAL, lines) } as CSSProperties}>
       {waits ? null : (
         <section className={site ? 'sx sx-code-built sx-code-site' : 'sx sx-code-built'} aria-label={label} data-testid="code-built">
           <header><h3>{title}</h3></header>
@@ -47,20 +50,24 @@ function BuiltPage({ right, code }: { right: string; code: string | null }) {
 function BuiltProgram({ language, right, code, stops }: { language: RunLanguage; right: string; code: string | null; stops: boolean }) {
   const [ran, setRan] = useState<{ code: string; run: CodeRun } | null>(null)
   const good = useRef<Promise<CodeRun> | null>(null)
-  /** How many lines the right answer prints, once it is known that it prints any. */
-  const [lines, setLines] = useState(0)
+  /** How many lines the right answer prints. Its room is there before that is known, so the page does not move for it. */
+  const [lines, setLines] = useState(USUAL)
   useEffect(() => {
     let gone = false
     const go = async (source: string) => (await import('./runner')).runCode({ language, tests: [] }, source)
     good.current ??= go(right)
     // Without a connection there is nothing to add, and the page is as good as it was.
     good.current.then(async first => {
-      if (gone || !says(first)) return
+      if (gone) return
+      if (!says(first)) return setLines(0)
       setLines(first.printed.length + (asks(first) ? 1 : 0))
       if (code === null) return
       const run = code === right ? first : await go(code)
       if (!gone && run.stopped?.name !== 'NoRunner') setRan({ code, run })
-    }).catch(() => { good.current = null })
+    }).catch(() => {
+      good.current = null
+      if (!gone) setLines(0)
+    })
     return () => { gone = true }
   }, [language, right, code])
   if (!lines) return null
