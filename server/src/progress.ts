@@ -49,6 +49,7 @@ function preferencesFromRow(row: typeof userPreferences.$inferSelect | undefined
   if (row.semaShape !== null) prefs.semaShape = row.semaShape
   if (row.semaTail !== null) prefs.semaTail = row.semaTail
   if (row.semaExpression !== null) prefs.semaExpression = row.semaExpression
+  if (row.questionLeft !== null) prefs.questionLeft = row.questionLeft
 
   const out: StoredLearnerPreferences = {}
   if (row.theme !== null) out.theme = row.theme
@@ -447,6 +448,7 @@ export async function syncLearnerProgress(
       semaShape: preferences.prefs?.semaShape ?? null,
       semaTail: preferences.prefs?.semaTail ?? null,
       semaExpression: preferences.prefs?.semaExpression ?? null,
+      questionLeft: preferences.prefs?.questionLeft ?? null,
       firstLessonDay,
       prefsUpdatedAt: fromMsOrNull(preferences.updatedAt),
       progressUpdatedAt: now,

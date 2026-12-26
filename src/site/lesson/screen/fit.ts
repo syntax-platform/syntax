@@ -4,6 +4,7 @@
 // handled (--over-group), and a short page is set a step larger (data-roomy).
 import { useLayoutEffect, useRef, type RefObject } from 'react'
 import type { Stand } from './LessonStage'
+import { prefersReducedMotion } from '../../core/theme/reducedMotion'
 import { coverable, OVER_WITH, USED } from './moves'
 
 const PHONE = '(max-width: 639px)'
@@ -37,6 +38,11 @@ const TAKEN = 374
 const padded = (el: HTMLElement) => {
   const { paddingTop, paddingBottom } = getComputedStyle(el)
   return parseFloat(paddingTop) + parseFloat(paddingBottom)
+}
+
+const paddedAcross = (el: HTMLElement) => {
+  const { paddingLeft, paddingRight } = getComputedStyle(el)
+  return parseFloat(paddingLeft) + parseFloat(paddingRight)
 }
 
 /** The tallest replies, laid out unseen in the page's own stage (ReplyRuler): how much taller each makes the shelf. After
@@ -142,7 +148,8 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
     column.setAttribute('data-roomy', '')
     if (leftNow() < 0) column.removeAttribute('data-roomy')
   }
-  const free = asked && sideBySide(column, asked) ? 0 : Math.min((whole - column.offsetHeight) * (column.querySelector('[data-placed]') ? HALF : OVER), roomNow() - column.offsetHeight)
+  const works = column.hasAttribute('data-left') && column.querySelector('.sx-see, .sx-gates-page')
+  const free = asked && !works && sideBySide(column, asked) ? 0 : Math.min((whole - column.offsetHeight) * (column.querySelector('[data-placed]') ? HALF : OVER), roomNow() - column.offsetHeight)
   if (free > 0) style.setProperty('--over-group', `${Math.floor(free)}px`)
   // Code that is written grows as far as the page has room for, and then scrolls in its box.
   const code = phone ? column.querySelector<HTMLElement>('.sx-code-edit > :first-child') : null
@@ -162,10 +169,55 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
   return { more: words(reply.more, over), ended: words(reply.ended, over + (done?.offsetHeight ?? 0)) }
 }
 
-export function useFittedPage(stage: RefObject<HTMLElement | null>, column: RefObject<HTMLElement | null>, stand: Stand): void {
+/** Whether the page being read can have its question at the left of a picture or of what is worked on, and if not, why. */
+export type Sides = 'free' | 'narrow' | 'code' | 'already' | 'none'
+
+/** A picture, or what is a picture itself: a graph, a circuit, a scene. */
+const PICTURE = '.sx-lesson-view:not([data-low=\'lies\']), .sx-gates, .sx-see-stage, .sx-circuit, .sx-scene'
+/** The owner reads code at the left, so it never changes its side. */
+const CODE = '.sx-page-read, .sx-page-figure, .sx-run, .sx-console, .sx-gaps[data-code], .sx-order[data-code], [data-kind=\'read-code\']'
+/** Pages that have their question at the left of the work on every wide screen. */
+const HAVE_IT = '.sx-clues, .sx-code-write, .sx-work'
+
+/** Fits the page with its question on the side that is asked for. A page that is one column without it gets a second one
+ *  only where its picture and its answers stay as large as they are. */
+function fitSides(stage: HTMLElement, column: HTMLElement, left: boolean): { said: Said | null; sides: Sides } {
+  column.removeAttribute('data-left')
+  column.style.removeProperty('--today')
+  const said = fitPage(stage, column)
+  const wide = matchMedia(WIDE).matches
+  if (column.querySelector(HAVE_IT)) return { said, sides: wide ? 'already' : 'narrow' }
+  const picture = column.querySelector<HTMLElement>(PICTURE), asked = column.querySelector<HTMLElement>('.sx-question')
+  const code = column.querySelector(CODE) !== null
+  if (!wide) return { said, sides: 'narrow' }
+  if (code || !picture || !asked || stage.hasAttribute('data-beside')) return { said, sides: code ? 'code' : 'none' }
+  const today = { width: picture.offsetWidth, height: picture.offsetHeight, fit: column.style.getPropertyValue('--fit') }
+  const already = picture.getBoundingClientRect().right <= asked.getBoundingClientRect().left
+  if (!already) {
+    const sizes = getComputedStyle(column)
+    const needs = today.width + parseFloat(sizes.getPropertyValue('--beside')) + parseFloat(sizes.getPropertyValue('--lesson-aside'))
+    if (needs > column.parentElement!.clientWidth - paddedAcross(stage)) return { said, sides: 'narrow' }
+    column.style.setProperty('--today', `${today.width}px`)
+  } else if (!left) return { said, sides: 'free' }
+  column.setAttribute('data-left', '')
+  const now = fitPage(stage, column, !already)
+  const keeps = already || (picture.offsetWidth >= today.width - 1 && picture.offsetHeight >= today.height - 1 && Number(column.style.getPropertyValue('--fit')) >= Number(today.fit))
+  if (keeps && left) return { said: now, sides: 'free' }
+  column.removeAttribute('data-left')
+  column.style.removeProperty('--today')
+  return { said: fitPage(stage, column), sides: keeps ? 'free' : 'narrow' }
+}
+
+/** Fits a page for as long as it stands. `left` is Question on the Left, and `onSides` hears whether the page being read can
+ *  have it. */
+export function useFittedPage(stage: RefObject<HTMLElement | null>, column: RefObject<HTMLElement | null>, stand: Stand, left = false, onSides?: (sides: Sides) => void): void {
   const now = useRef(stand)
   now.current = stand
   const again = useRef<(() => void) | null>(null)
+  const refit = useRef<(() => void) | null>(null)
+  const wants = useRef(left)
+  const hear = useRef(onSides)
+  hear.current = onSides
   useLayoutEffect(() => {
     const page = column.current
     const frame = stage.current
@@ -173,10 +225,12 @@ export function useFittedPage(stage: RefObject<HTMLElement | null>, column: RefO
     let width = 0
     let height = 0
     let words: Said | null = null
+    let sides: Sides = 'none'
     /** The shelf is shared, so only the page being read says how tall its words may be. */
     const tell = () => {
       const shelf = frame.closest<HTMLElement>('.sx-lesson-frame')
       if (now.current !== 'here' || !shelf) return
+      hear.current?.(sides)
       for (const [name, tall] of [['--said', words?.more], ['--said-ended', words?.ended]] as const) {
         if (tall === undefined) shelf.style.removeProperty(name)
         else shelf.style.setProperty(name, `${tall}px`)
@@ -185,9 +239,10 @@ export function useFittedPage(stage: RefObject<HTMLElement | null>, column: RefO
     const fit = () => {
       width = window.innerWidth
       height = frame.offsetHeight
-      words = fitPage(frame, page)
+      ;({ said: words, sides } = fitSides(frame, page, wants.current))
       tell()
     }
+    refit.current = fit
     fit()
     // Fonts, figures and code arrive late. Once anything is touched, the button too, the page keeps its sizes.
     const late = new ResizeObserver(fit)
@@ -212,4 +267,13 @@ export function useFittedPage(stage: RefObject<HTMLElement | null>, column: RefO
     }
   }, [stage, column])
   useLayoutEffect(() => { if (stand === 'here') again.current?.() }, [stand])
+  // The page stays as it is: only its sides are changed, so what is typed, chosen and focused is still there.
+  useLayoutEffect(() => {
+    if (wants.current === left) return
+    wants.current = left
+    const page = column.current
+    const before = page?.hasAttribute('data-left')
+    refit.current?.()
+    if (page && now.current === 'here' && page.hasAttribute('data-left') !== before && !prefersReducedMotion()) page.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' })
+  }, [left, column])
 }
