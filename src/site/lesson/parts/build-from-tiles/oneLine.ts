@@ -39,11 +39,16 @@ export function useOneLine(line: RefObject<HTMLElement | null>, says: unknown): 
   useLayoutEffect(() => {
     const el = line.current
     if (!el || typeof ResizeObserver === 'undefined') return
-    const keep = () => keepOnOneLine(el)
+    const parts = [...el.querySelectorAll<HTMLElement>('.sx-tiles-fixed')]
+    const widths = () => [el, ...parts].map(part => part.offsetWidth).join()
+    let left = ''
+    const keep = () => { keepOnOneLine(el); left = widths() }
     keep()
-    const watch = new ResizeObserver(keep)
-    watch.observe(el)
-    for (const part of el.querySelectorAll('.sx-tiles-fixed')) watch.observe(part)
-    return () => watch.disconnect()
+    // A late font or another width. Keeping it on one line changes what is watched, so it waits for the next frame and never
+    // answers its own change.
+    let next = 0
+    const watch = new ResizeObserver(() => { next ||= requestAnimationFrame(() => { next = 0; if (widths() !== left) keep() }) })
+    for (const part of [el, ...parts]) watch.observe(part)
+    return () => { watch.disconnect(); cancelAnimationFrame(next) }
   }, [line, says])
 }

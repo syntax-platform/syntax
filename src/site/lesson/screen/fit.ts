@@ -303,6 +303,10 @@ export function useFittedPage(stage: RefObject<HTMLElement | null>, column: RefO
     let width = 0
     let height = 0
     let words: Said | null = null
+    const parts = [...page.querySelectorAll<HTMLElement>('.sx-lesson-page > *, .sx-lesson-page > * > *'), ...frame.querySelectorAll<HTMLElement>(':scope > .sx-lesson-ruler > *')]
+    const sizes = () => parts.map(part => `${part.offsetWidth} ${part.offsetHeight}`).join()
+    /** What the last fitting left. */
+    let left = ''
     const ask = () => {
       const back = keep(frame, page)
       const { sides } = fitSides(frame, page, wants.current, true)
@@ -323,16 +327,19 @@ export function useFittedPage(stage: RefObject<HTMLElement | null>, column: RefO
       width = window.innerWidth
       height = frame.offsetHeight
       words = fitSides(frame, page, wants.current).said
+      left = sizes()
       tell()
     }
     refit.current = fit
     // Before the page is painted, but after its long answers have been cut (LongAnswers), which is another drawing.
     queueMicrotask(() => { if (page.isConnected && !width) fit() })
-    // Fonts, figures and code arrive late. Once anything is touched, the button too, the page keeps its sizes.
-    const late = new ResizeObserver(fit)
-    for (const part of page.querySelectorAll('.sx-lesson-page > *, .sx-lesson-page > * > *')) late.observe(part)
-    for (const note of frame.querySelectorAll(':scope > .sx-lesson-ruler > *')) late.observe(note)
-    const settle = () => { if (now.current !== 'ready') late.disconnect() }
+    // Fonts, figures and code arrive late. Fitting changes the very parts that are watched, so it waits for the next frame
+    // and never answers its own change. Once anything is touched, the button too, the page keeps its sizes.
+    let next = 0
+    const late = new ResizeObserver(() => { next ||= requestAnimationFrame(() => { next = 0; if (sizes() !== left) fit() }) })
+    for (const part of parts) late.observe(part)
+    const still = () => { late.disconnect(); cancelAnimationFrame(next); next = 0 }
+    const settle = () => { if (now.current !== 'ready') still() }
     // A keyboard changes only the height, and must not make the page under it smaller.
     const turned = () => { if (window.innerWidth !== width || !document.activeElement?.closest('input, textarea, [contenteditable="true"]')) fit() }
     window.addEventListener('pointerdown', settle, true)
@@ -345,7 +352,7 @@ export function useFittedPage(stage: RefObject<HTMLElement | null>, column: RefO
       else tell()
     }
     return () => {
-      late.disconnect()
+      still()
       window.removeEventListener('pointerdown', settle, true)
       window.removeEventListener('keydown', settle, true)
       window.removeEventListener('resize', turned)
