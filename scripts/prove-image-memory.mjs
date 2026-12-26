@@ -99,6 +99,23 @@ lines.push(`Node in the image ${docker('exec', NAME, 'node', '-v')}, at rest ${m
 const net = docker('exec', NAME, 'node', '--permission', '-e', `const s = require('net').connect(${PORT}, '127.0.0.1'); s.on('connect', () => { console.log('reached'); process.exit() }); s.on('error', error => console.log(error.code))`)
 expect(net === 'ERR_ACCESS_DENIED', `Node's permissions do not close the network: ${net}`)
 
+// What the server itself holds, without any process it starts.
+const own = () => { const pid = inGroup().find(pid => read(`/proc/${pid}/cmdline`).includes('src/main.ts')); return mb(Number(/RssAnon:\s+(\d+)/.exec(read(`/proc/${pid}/status`))?.[1] ?? 0) * 1024) }
+const highest = async work => {
+  let [top, done] = [own(), false]
+  const looking = (async () => { while (!done) { top = Math.max(top, own()); await wait(20) } })()
+  saved([await work()])
+  done = true
+  await looking
+  return top
+}
+const before = own()
+const inJava = await highest(() => save('first-java', java('Zero')))
+await wait(10_000)
+const afterJava = own()
+const besidePython = await highest(() => save('first-python', inPython(chart, 4)))
+await wait(10_000)
+lines.push(`The server by itself: ${before} MB at rest, ${inJava} at most in one Java check, ${afterJava} ten seconds after, ${besidePython} at most in a Python check, ${own()} ten seconds after that`)
 saved(await part('One lesson with every library', () => together(save('alone', inPython(chart, 5)))))
 saved(await part('Two together, and one in Java', () => together(save('left', inPython(chart, 6)), save('right', inPython(chart, 7)), save('java', java('One')))))
 saved(await part('Two in Java together', () => together(save('java-left', java('Two')), save('java-right', java('Three')))))
