@@ -116,7 +116,7 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
   }
   // Drawn together and still too tall: what a program prints goes into the bar over it, a phone's page quotes less of its
   // passage and then of its long answers, and what stands has its number and its name on one line.
-  if (left < 0 && lines !== 1 && column.querySelector(phone ? '.sx-console, .sx-passage-quote, .sx-see-stage' : '.sx-run > .sx-console')) return fitPage(stage, column, false, lines ? lines - 1 : 3)
+  if (left < 0 && lines !== 1 && column.querySelector(phone ? '.sx-console, .sx-passage-quote, .sx-see-stage, .sx-see-one' : '.sx-run > .sx-console')) return fitPage(stage, column, false, lines ? lines - 1 : 3)
   const asked = column.querySelector<HTMLElement>('.sx-question')
   // A last word alone on a line of the question costs a picture that is small already a whole line of its height.
   if (phone && view && asked && step >= 0 && view.offsetHeight + left < SMALL_PICTURE) {
@@ -175,7 +175,7 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
 export type Sides = 'free' | 'narrow' | 'code' | 'already' | 'none'
 
 /** A picture, or what is a picture itself: a graph, a circuit, a scene. */
-const PICTURE = '.sx-lesson-view:not([data-low=\'lies\']), .sx-gates, .sx-see-stage, .sx-circuit, .sx-scene'
+const PICTURE = '.sx-lesson-view:not([data-low=\'lies\']), .sx-gates, .sx-see-stage, .sx-see-one, .sx-circuit, .sx-scene'
 /** The owner reads code at the left, so it never changes its side. */
 const CODE = '.sx-page-read, .sx-page-figure, .sx-run, .sx-console, .sx-gaps[data-code], .sx-order[data-code], [data-kind=\'read-code\'], .sx-prog-page, .sx-work'
 /** Pages that have their question at the left of the work on every wide screen. */

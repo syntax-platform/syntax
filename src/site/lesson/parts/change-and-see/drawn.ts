@@ -17,6 +17,8 @@ export interface Drawn {
   /** What each thin line across a column is worth, when single ones can be told apart. */
   one?: number
 }
+/** A formula leaves a crumb behind now and then: 60 is there at 60.00000000000001 too. */
+export const isAt = (mark: Mark, value: number) => Math.abs(mark.at - value) <= 1e-9 * Math.max(1, Math.abs(mark.at))
 
 const LIQUID = /^(?:ml|cl|dl|l|litres?|liters?|pints?|gal|gallons?)$/i
 const MONEY = /^(?:£|\$|€|¥|₹|₩|₽|coins?|dollars?|pounds?|euros?)$/i

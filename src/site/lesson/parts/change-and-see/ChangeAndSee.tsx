@@ -1,16 +1,16 @@
 // Change something and see what follows: how it is drawn. What follows, whether the goal can be reached and what is
 // still wrong are all worked out in the course package (kinds/change-and-see).
-import { useId, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
+import { useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { aimsOf, chanceAt, circuitOf, kindOfControl, labelOf, meets, resultsAt, sayAim, sayValue, startSetting, stopsOfControl, TRIES, type ChangeAndSeeControl, type ChangeAndSeeInput, type PageDoc, type Setting } from '@syntax-platform/course'
 import type { PageContext } from '../../../course/pageTypes'
 import { Cross, Tick } from '../core/Marks'
 import { Question } from '../core/Question'
 import { Rich } from '../core/Rich'
-import { Slider } from '../core/Slider'
+import { SEEN, Slider } from '../core/Slider'
 import { Bowl, Chance, colourOf, Fraction } from './Bowl'
 import { Build, tintOf } from './Build'
 import { Circuit } from './Circuit'
-import { drawnOf, isLevelling, type Drawn, type Mark } from './drawn'
+import { drawnOf, isAt, isLevelling, type Drawn, type Mark } from './drawn'
 import { ballsOf, partsOf } from './parts'
 import { SceneView } from './Scene'
 import { sceneOf } from './scenes'
@@ -41,8 +41,11 @@ export function ChangeAndSeePage({ page, context }: { page: PageDoc; context: Pa
     latest.current = { ...latest.current, [name]: next }
     context.setAnswer({ value: latest.current, evaluation: 'unsubmitted' })
   }
+  /** Which hand it follows: a handle that goes from stop to stop, one that runs freely, or a switch. */
+  const [by, setBy] = useState<'stops' | 'free' | 'switch'>('stops')
   const flip = (name: string) => {
     context.cue?.('select')
+    setBy('switch')
     set(name, latest.current[name] !== true)
   }
 
@@ -50,7 +53,20 @@ export function ChangeAndSeePage({ page, context }: { page: PageDoc; context: Pa
   const asked = (name: string): Asked[] => aimsOf(input).flatMap(aim => (aim?.name === name ? [{ says: sayAim(input, aim), met: meets(aim, results[name]!) }] : []))
   const net = circuitOf(input)
   const chance = chanceAt(input, setting)
-  const tries = useTries(chance)
+  const tries = useTries(chance, () => context.cue?.('step'))
+  const whole = useRef<HTMLDivElement>(null)
+  const clicked = useRef(0)
+  const slide = (control: ChangeAndSeeControl, next: number) => {
+    if (locked || latest.current[control.name] === next) return
+    setBy(stopsOfControl(control).length > SEEN ? 'free' : 'stops')
+    set(control.name, next)
+    // A fast hand hears a run of clicks and never a buzz.
+    const now = performance.now()
+    const lands = !covered && onLine(resultsAt(input, latest.current))
+    if (!lands && now - clicked.current < 35) return
+    clicked.current = now
+    context.cue?.(lands ? 'drop' : 'step')
+  }
   const scene = sceneOf(input)
   const things = net || scene ? [] : drawnOf(input, setting)
   const level = isLevelling(input, things)
@@ -69,24 +85,29 @@ export function ChangeAndSeePage({ page, context }: { page: PageDoc; context: Pa
   const others = scene || net ? [] : lined ? input.controls : input.controls.filter(control => kindOfControl(control) !== 'switch')
   /** A control and what it makes have one colour. */
   const tinted = (control: ChangeAndSeeControl) => (balls ? colourOf(labelOf(control), input.controls.indexOf(control)) : { 'data-tint': tintOf(built ? input.controls.indexOf(control) : 0) })
+  /** The one picture stands exactly at the line, where the learner brought it. */
+  const drawnOne = built ?? (balls && played ? played : null)
+  const onLine = (now: Setting) => !!drawnOne?.marks.some(at => !at.asks && isAt(at, Number(now[drawnOne.name])))
+  const atStart = useRef(setting)
+  const there = !covered && setting !== atStart.current && onLine(results)
   const said = input.results.map(result => `${labelOf(result)}: ${typeof results[result.name] === 'boolean' ? (results[result.name] ? 'lit' : 'dark') : sayValue(results[result.name]!, result.unit)}.`).join(' ')
   const rows = (switches.length ? 1.4 : 0) + others.length + (chance === null ? 0 : 1)
 
   return (
-    <div className="sx-see sx-lesson-group" data-testid="page-change-and-see" data-mark={mark} data-beside={rows >= 4 ? '' : undefined} role="group" aria-labelledby={id}>
+    <div ref={whole} className="sx-see sx-lesson-group" data-by={by} data-testid="page-change-and-see" data-mark={mark} data-beside={rows >= 4 ? '' : undefined} role="group" aria-labelledby={id}>
       <Question text={input.prompt} id={id} />
 
       {net ? <Circuit input={input} net={net} setting={setting} locked={locked} mark={mark} covered={covered} asked={asked} onFlip={flip} /> : scene ? (
         <SceneView scene={scene} input={input} setting={setting} results={results} locked={locked} mark={mark} onSet={set} />
       ) : built ? (
         <div className="sx-see-one sx-part" data-result={built.name}>
-          <Build drawn={built} value={Number(results[built.name])} parts={partsOf(input, built.name, setting) ?? [{ of: 0, label: built.label, size: Number(results[built.name]) }]} marks={marked(built)} covered={covered} alone />
+          <Build drawn={built} value={Number(results[built.name])} parts={partsOf(input, built.name, setting) ?? [{ of: 0, label: built.label, size: Number(results[built.name]), most: built.high }]} marks={marked(built)} covered={covered} there={there} />
         </div>
       ) : balls && played ? (
         <div className="sx-see-one sx-draws sx-part" data-result={played.name}>
           <Bowl balls={balls} counts={balls.count(setting)} />
           <Fraction balls={balls} counts={balls.count(setting)} says={sayValue(results[played.name]!, played.unit)} label={played.label} />
-          <Chance chance={chance!} balls={balls} marks={marked(played).map(one => ({ ...one, at: played.unit === '%' ? one.at : one.at * 100 }))} rounds={tries.rounds} />
+          <Chance chance={chance!} balls={balls} marks={marked(played).map(one => ({ ...one, at: played.unit === '%' ? one.at : one.at * 100 }))} rounds={tries.rounds} there={there} />
         </div>
       ) : (
         <div className="sx-see-stage sx-part" data-many={things.length > 2 ? '' : undefined} data-crowd={things.length > 4 ? '' : undefined} style={{ '--count': things.length + (chance === null ? 0 : 1.6) } as CSSProperties}>
@@ -116,8 +137,8 @@ export function ChangeAndSeePage({ page, context }: { page: PageDoc; context: Pa
             ? <Flip key={control.name} control={control} on={setting[control.name] === true} locked={locked} tint={tinted(control)} onFlip={() => flip(control.name)}>{mark ? <Goal asked={asked(control.name)} mark={mark} /> : null}</Flip>
             : kindOfControl(control) === 'choice'
             ? <Choice key={control.name} control={control} value={setting[control.name]!} locked={locked} onPick={next => { context.cue?.('select'); set(control.name, next) }} />
-            : <Amount key={control.name} control={control} value={setting[control.name] as number} locked={locked} tint={tinted(control)} onChange={next => set(control.name, next)} />))}
-          {chance === null ? null : <button type="button" className="sx-key-tile sx-see-try" onClick={() => { context.cue?.('select'); tries.go() }}>Try It {TRIES} Times</button>}
+            : <Amount key={control.name} control={control} value={setting[control.name] as number} locked={locked} tint={tinted(control)} onChange={next => slide(control, next)} />))}
+          {chance === null ? null : <button type="button" className="sx-key-tile sx-see-try" onClick={() => { context.cue?.('select'); tries.go(whole.current) }}>Try It {TRIES} Times</button>}
         </div>
       ) : null}
       <p className="sx-page-said" aria-live="polite">{covered ? 'Press Check to see what follows.' : evaluation === 'unsubmitted' ? said : ''}</p>

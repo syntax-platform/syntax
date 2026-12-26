@@ -370,9 +370,9 @@ describe('the three new questions', () => {
     }
     expect(said()).toBe('')
     go(0.7)
-    expect(said()).toBe('20 of 20')
+    expect(said()).toBe('20 of 20 were red')
     go(0.8)
-    expect(said()).toBe('0 of 2020 of 40 in all, 50%')
+    expect(said()).toBe('0 of 20 were red20 of 40 in all, 50%')
     luck.mockRestore()
     fireEvent.change(screen.getByRole('slider'), { target: { value: '1' } })
     expect(said()).toBe('')

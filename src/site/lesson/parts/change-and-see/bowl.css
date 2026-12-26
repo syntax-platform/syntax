@@ -12,42 +12,74 @@
 .sx-see [data-colour='brown'] { --tint: #a5673a; --tint-side: #6a3e1e; }
 
 .sx-draws { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1.25fr) minmax(0, 1fr); gap: clamp(42px, 5.8dvh, 52px) 24px; width: 100%; }
-.sx-bowl { display: block; width: 100%; height: 100%; min-height: 0; overflow: visible; }
+/* As large as its room allows, in the shape it is drawn in. The balls are measured by it. */
+.sx-bowl-room { display: grid; place-items: center; container-type: size; min-height: 0; }
+.sx-bowl { position: relative; width: min(100cqw, 100cqh * 2.1 / 1.78); aspect-ratio: 2.1 / 1.78; }
+.sx-bowl > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .sx-bowl path { fill: none; stroke-linecap: round; }
 .sx-bowl .sx-bowl-back { fill: color-mix(in srgb, #7fa8d8 13%, var(--sx-bg)); }
 .sx-bowl .sx-bowl-foot { fill: color-mix(in srgb, #6f90bd 62%, var(--sx-bg)); }
-.sx-bowl-glass { stroke: color-mix(in srgb, #6f90bd 62%, var(--sx-bg)); stroke-width: .035; }
-.sx-bowl-lip { stroke: color-mix(in srgb, #56779f 80%, var(--sx-bg)); stroke-width: .055; }
-.sx-bowl-shine { stroke: #fff; stroke-width: .045; opacity: .6; }
+.sx-bowl .sx-bowl-glass { stroke: color-mix(in srgb, #6f90bd 62%, var(--sx-bg)); stroke-width: .035; }
+.sx-bowl .sx-bowl-lip { stroke: color-mix(in srgb, #56779f 80%, var(--sx-bg)); stroke-width: .055; }
+.sx-bowl .sx-bowl-shine { stroke: #fff; stroke-width: .05; opacity: .55; }
+:root[data-theme='dark'] .sx-bowl .sx-bowl-shine { opacity: .14; }
 .sx-ball-side { fill: var(--tint-side); }
 .sx-ball-face { fill: var(--tint); }
 .sx-ball-shine { fill: #fff; opacity: .5; }
+
+/* A ball stands in the middle of the bowl's circle and is moved to its place, in steps of its own size. */
+.sx-ball { position: absolute; left: 50%; top: calc(.6 / 1.78 * 100%); width: calc(var(--ball) * 2 / 2.1 * 100%); aspect-ratio: 1; margin: calc(var(--ball) / 2.1 * -100%); transform: translate(var(--x), var(--y)); transition: transform 260ms cubic-bezier(.3, 1.25, .5, 1); }
+.sx-ball > i, .sx-ball svg { display: block; width: 100%; height: 100%; }
+/* It falls in under the opening, meets the others, and rolls into its place. */
+.sx-ball[data-new] > i { animation: sx-ball-in 380ms calc(var(--turn) * 40ms) backwards; }
+@keyframes sx-ball-in {
+  0% { opacity: 0; transform: translate(var(--roll), var(--fall)); animation-timing-function: cubic-bezier(.5, 0, .9, .6); }
+  14% { opacity: 1; }
+  52% { transform: translate(var(--roll), -14%); animation-timing-function: cubic-bezier(.2, .6, .4, 1); }
+  76% { transform: translate(calc(var(--roll) * .2), -9%); animation-timing-function: ease-in; }
+  100% { transform: none; }
+}
+.sx-ball[data-gone] > i { animation: sx-ball-out 260ms calc(var(--turn) * 30ms) cubic-bezier(.4, 0, .7, .6) both; }
+@keyframes sx-ball-out { 60% { opacity: 1; } to { opacity: 0; transform: translate(var(--roll), var(--fall)); } }
 
 .sx-fraction { align-self: center; justify-self: start; }
 .sx-fraction p { display: flex; align-items: center; gap: 22px; margin: 0; font-variant-numeric: tabular-nums; }
 .sx-fraction-parts { display: grid; justify-items: center; font-size: 58px; line-height: 1; font-weight: 750; letter-spacing: -.02em; }
 .sx-fraction-parts > b { min-width: 1.1em; padding: 4px 8px; font-weight: inherit; text-align: center; }
-.sx-fraction-parts > b:first-child { border-bottom: 5px solid var(--sx-ink); color: color-mix(in srgb, var(--tint), var(--tint-side) 22%); }
-:root[data-theme='dark'] .sx-fraction-parts > b:first-child { color: color-mix(in srgb, var(--tint), #fff 22%); }
-.sx-fraction-same { font-size: 34px; line-height: 1.1; font-weight: 700; letter-spacing: -.02em; }
+.sx-fraction-parts > b:first-child { border-bottom: 5px solid var(--sx-ink); }
+.sx-fraction-same { font-size: 34px; line-height: 1.1; font-weight: 700; letter-spacing: -.02em; white-space: nowrap; }
 .sx-fraction-same::before { content: '= '; font-weight: 500; color: var(--sx-ink-muted); }
 .sx-fraction-name { display: block; margin-top: 10px; font-size: var(--read); line-height: 1.3; font-weight: 550; color: var(--sx-ink-muted); text-wrap: balance; }
 
 .sx-chance { position: relative; grid-column: 1 / -1; --bar: 34px; }
 .sx-chance-bar { position: relative; display: block; height: var(--bar); border-radius: 13px; overflow: hidden; }
 .sx-chance-bar i { position: absolute; inset: 0; background: var(--tint); box-shadow: inset 0 3px 0 rgb(255 255 255 / .3), inset 0 -6px 0 var(--tint-side); }
-.sx-chance-bar i[data-won] { transform: translateX(calc((var(--chance) - 1) * 100%)); border-radius: 0 9px 9px 0; box-shadow: inset 0 3px 0 rgb(255 255 255 / .3), inset 0 -6px 0 var(--tint-side), 3px 0 0 var(--sx-bg); }
+.sx-chance-bar i[data-won] { transform: translateX(calc((var(--chance) - 1) * 100%)); border-radius: 0 9px 9px 0; box-shadow: inset 0 3px 0 rgb(255 255 255 / .3), inset 0 -6px 0 var(--tint-side), 3px 0 0 var(--sx-bg); transition: transform var(--follow); }
 .sx-chance-goal { position: absolute; z-index: 1; top: -4px; height: calc(var(--bar) + 8px); width: 0; }
 .sx-chance-goal::before { content: ''; position: absolute; inset: 0 -2px; border-radius: 2px; background: var(--goal, var(--sx-ink)); box-shadow: 0 0 0 2px var(--sx-bg); }
 .sx-chance-goal > b { position: absolute; bottom: 100%; left: 0; transform: translateX(-50%); padding: 0 11px; border-radius: 15px; background: var(--goal, var(--sx-ink)); color: var(--goal-ink, var(--sx-bg)); font-size: var(--read); line-height: 29px; font-weight: 700; white-space: nowrap; }
 .sx-chance-goal[data-met='true'] { --goal: var(--sx-right-line); --goal-ink: var(--sx-right-ink); }
 .sx-chance-goal[data-met='false'] { --goal: var(--sx-again-line); --goal-ink: var(--sx-again-badge-ink); }
-.sx-chance-row { display: grid; grid-template-columns: repeat(20, 1fr); justify-items: center; margin-top: 12px; }
-.sx-chance-row i { position: relative; width: min(88%, 30px); aspect-ratio: 1; border-radius: 50%; background: var(--sx-tint-2); }
-.sx-chance-row i[data-came] { background: var(--tint); box-shadow: inset 0 -3px 0 var(--tint-side); }
-.sx-chance-row i[data-came]::after { content: ''; position: absolute; left: 22%; top: 16%; width: 28%; height: 16%; border-radius: 50%; background: rgb(255 255 255 / .55); transform: rotate(-28deg); }
-.sx-chance-says { display: flex; justify-content: space-between; gap: 16px; height: 28px; margin: 6px 0 0; font-size: var(--read); line-height: 28px; font-variant-numeric: tabular-nums; color: var(--sx-ink-muted); }
-.sx-chance-says > b { font-weight: 700; color: var(--sx-ink); }
+/* Twenty empty places from the start, so the page keeps its height. */
+.sx-chance-row { position: relative; z-index: 2; display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); margin-top: 12px; }
+.sx-chance-row > span { display: grid; place-items: center; aspect-ratio: 1; max-height: 34px; width: 100%; }
+.sx-chance-row > span::before, .sx-chance-row i { grid-area: 1 / 1; }
+.sx-chance-row > span::before, .sx-chance-row svg { width: min(88%, 30px); aspect-ratio: 1; }
+.sx-chance-row > span::before { content: ''; box-sizing: border-box; border: 2px solid var(--sx-tint-3); border-radius: 50%; }
+/* Each comes out of the bowl to the place of its turn, and when all are out they go to their own colour. */
+.sx-chance-row i { display: grid; place-items: center; width: 100%; height: 100%; animation: sx-drawn 300ms calc(var(--turn) * 44ms) cubic-bezier(.35, .1, .45, 1) both, sx-sorted 420ms 1190ms cubic-bezier(.5, 0, .2, 1) forwards; }
+@keyframes sx-drawn {
+  0% { opacity: 0; transform: translate(calc(var(--from-x) - (var(--place) + .5) * 100%), var(--from-y)); }
+  22% { opacity: 1; transform: translate(calc(var(--from-x) - (var(--place) + .5) * 100%), calc(var(--from-y) - 26px)); }
+  100% { opacity: 1; transform: translate(calc((var(--turn) - var(--place)) * 100%), 0); }
+}
+@keyframes sx-sorted { from { transform: translate(calc((var(--turn) - var(--place)) * 100%), 0); } to { transform: none; } }
+.sx-chance-says { display: flex; justify-content: space-between; gap: 16px; height: 28px; margin: 6px 0 0; font-size: var(--read); line-height: 28px; font-weight: 550; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--sx-ink); }
+.sx-chance-says > * { animation: sx-see-came 200ms ease-out 1420ms backwards; }
+.sx-chance-says > span { overflow: hidden; text-overflow: ellipsis; }
+.sx-chance-says > small { flex: none; font-size: inherit; color: var(--sx-ink-muted); }
+:is(.sx-chance-says b, .sx-fraction-parts > b:first-child) { font-weight: 750; color: color-mix(in srgb, var(--tint), var(--tint-side) 22%); }
+:root[data-theme='dark'] :is(.sx-chance-says b, .sx-fraction-parts > b:first-child) { color: color-mix(in srgb, var(--tint), #fff 22%); }
 
 @media (max-width: 639px) {
   .sx-draws { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 32px 14px; }
@@ -58,4 +90,8 @@
   .sx-fraction-parts > b:first-child { border-bottom-width: 4px; }
   .sx-fraction-same { font-size: 25px; }
   .sx-fraction-name { margin-top: 6px; }
+  .sx-fraction[data-long] p { gap: 6px; }
+  .sx-fraction[data-long] .sx-fraction-parts { font-size: 32px; }
+  .sx-fraction[data-long] .sx-fraction-same { font-size: 19px; }
 }
+@media (min-width: 640px) { .sx-draws { padding-top: 22px; box-sizing: border-box; } }

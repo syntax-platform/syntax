@@ -247,7 +247,7 @@ export function LessonScreen({
   const [hosts] = useState(() => new Map<string, Pick<PageContext, 'cue' | 'beforeCheck' | 'onTurn' | 'onOwn' | 'onSide' | 'onFoot' | 'onMarks'> & { work: PageWork | null }>())
   const hostOf = (key: string) => {
     const host = hosts.get(key) ?? {
-      cue: () => playCue.current(),
+      cue: name => playCue.current(name),
       beforeCheck: work => { host.work = work },
       onTurn: turn => setTurns(now => ({ ...now, [key]: turn })),
       onSide: side => setSides(now => ({ ...now, [key]: side })),
@@ -264,8 +264,8 @@ export function LessonScreen({
     dipKey(key.current)
     pressNow.current()
   }
-  const playCue = useRef(() => {})
-  playCue.current = () => playLessonSound('select', soundOn)
+  const playCue = useRef<NonNullable<PageContext['cue']>>(() => {})
+  playCue.current = name => playLessonSound(name, soundOn)
   const [working, setWorking] = useState(false)
 
   const press = () => {

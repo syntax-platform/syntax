@@ -7,6 +7,8 @@ export interface Part {
   of: number | null
   label: string
   size: number
+  /** The most it can be. */
+  most: number
 }
 
 const SETTINGS = 400
@@ -32,7 +34,7 @@ function* spread(input: ChangeAndSeeInput): Generator<Setting> {
   }
 }
 
-interface Plan { fixed: boolean; shares: { of: number; label: string }[] }
+interface Plan { fixed: number; shares: { of: number; label: string; most: number }[] }
 const plans = new WeakMap<ChangeAndSeeInput, Map<string, Plan | null>>()
 
 /** Which controls have a part of their own in this number, or null when it is no sum of parts: one takes from it, or there is only one. */
@@ -40,14 +42,14 @@ function planOf(input: ChangeAndSeeInput, name: string): Plan | null {
   const known = plans.get(input) ?? new Map<string, Plan | null>()
   plans.set(input, known)
   if (known.has(name)) return known.get(name)!
-  const own = new Set<number>()
-  let fixed = false
+  const own = new Map<number, number>()
+  let fixed = 0
   let sound = true
   for (const setting of spread(input)) {
     const grown = growth(input, name, setting)
     if (grown.some(one => !Number.isFinite(one)) || grown[0]! < 0 || grown.some((one, i) => i && one < grown[i - 1]! - 1e-9)) { sound = false; break }
-    if (grown[0]! > 0) fixed = true
-    grown.forEach((one, i) => { if (i && !same(one, grown[i - 1]!)) own.add(i - 1) })
+    fixed = Math.max(fixed, grown[0]!)
+    grown.forEach((one, i) => { if (i && !same(one, grown[i - 1]!)) own.set(i - 1, Math.max(own.get(i - 1) ?? 0, one - grown[i - 1]!)) })
   }
   // Hours that are worth nothing without a rate belong to the rate's part.
   let waiting: string[] = []
@@ -55,9 +57,9 @@ function planOf(input: ChangeAndSeeInput, name: string): Plan | null {
     if (!own.has(i)) { waiting.push(labelOf(control)); return [] }
     const label = [...waiting, labelOf(control)].join(' × ')
     waiting = []
-    return [{ of: i, label }]
+    return [{ of: i, label, most: own.get(i)! }]
   })
-  const plan = sound && shares.length + Number(fixed) > 1 ? { fixed, shares } : null
+  const plan = sound && shares.length + Number(fixed > 0) > 1 ? { fixed, shares } : null
   known.set(name, plan)
   return plan
 }
@@ -68,8 +70,8 @@ export function partsOf(input: ChangeAndSeeInput, name: string, setting: Setting
   if (!plan) return null
   const grown = growth(input, name, setting)
   return [
-    ...(plan.fixed ? [{ of: null, label: 'Fixed', size: grown[0]! }] : []),
-    ...plan.shares.map(({ of, label }) => ({ of, label, size: grown[of + 1]! - grown[of]! })),
+    ...(plan.fixed ? [{ of: null, label: 'Fixed', size: grown[0]!, most: plan.fixed }] : []),
+    ...plan.shares.map(({ of, label, most }) => ({ of, label, most, size: grown[of + 1]! - grown[of]! })),
   ]
 }
 
@@ -124,7 +126,8 @@ function findBalls(input: ChangeAndSeeInput): Balls | null {
   const all = DRAWN_FROM.find(many => chances.every(one => whole(one * many)))
   if (!all) return null
   const own = input.controls.length === 1 ? 0 : null
-  return { won: { of: own, label: labelOf(played) }, others: [{ of: null, label: 'Others' }], most: all, count: setting => {
+  // Only a slider that counts them says what they are: "were winning tickets", and never "were chance".
+  return { won: { of: own, label: own === 0 && !input.controls[0]!.unit ? labelOf(input.controls[0]!) : '' }, others: [{ of: null, label: 'Others' }], most: all, count: setting => {
     const red = Math.round((Number(resultsAt(input, setting)[played.name]) / per) * all)
     return [red, all - red]
   } }
