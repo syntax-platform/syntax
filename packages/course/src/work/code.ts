@@ -1,9 +1,9 @@
 // Runs a write-code page's solution against its tests, so a course never asks for something its own answer cannot
 // do. The code is a stranger's, so it runs in QuickJS: a JavaScript engine of its own inside WebAssembly, with no
-// files, no network, a memory limit and a deadline.
+// files, no network, a memory limit and a time limit.
 import { readFileSync } from 'node:fs'
 import variant from '@jitl/quickjs-wasmfile-release-sync'
-import { newQuickJSWASMModuleFromVariant, shouldInterruptAfterDeadline } from 'quickjs-emscripten-core'
+import { newQuickJSWASMModuleFromVariant } from 'quickjs-emscripten-core'
 import { checkInput, type Checked } from '../parts/core/check-input.js'
 import type { Kind } from '../parts/core/contract.js'
 import { compile } from '../parts/code/compile.js'
@@ -16,17 +16,19 @@ import { asRun, readRun, TIME_LIMIT, wholeCode, type CodeRun, type CodeTask, typ
 import { codeSignature, RUN_LANGUAGES, writeCodeFixes, writtenCode, type WriteCodeInput } from '../parts/write-code/declaration.js'
 import type { CourseDoc, PageDoc } from '../doc.js'
 import { advice, type Problem } from '../problems.js'
+import { limitOf } from './limit.js'
 
 const quickjs = await newQuickJSWASMModuleFromVariant(variant as unknown as Parameters<typeof newQuickJSWASMModuleFromVariant>[0])
+/** Of the processor's time (limit.ts). */
 const RUN_MS = 400
 
 type Python = (module: WebAssembly.Module, job: object, emit: () => void, late: () => boolean) => unknown
 let python: { module: WebAssembly.Module; run: Python } | null = null
-/** Python can reach nothing here but the clock, so it needs no box of its own. It asks the clock as it goes. */
+/** Python can reach nothing here but its time limit, so it needs no box of its own. It asks for that as it goes. */
 function runPython(source: string, tests: CodeTask['tests']): RawRun {
   python ??= { module: new WebAssembly.Module(readFileSync(new URL('../../python/python.wasm', import.meta.url))), run: (0, eval)(PYTHON_HARNESS) as Python }
-  const until = Date.now() + RUN_MS
-  return asRun(python.run(python.module, { source, tests }, () => undefined, () => Date.now() > until))
+  const late = limitOf(RUN_MS)
+  return asRun(python.run(python.module, { source, tests }, () => undefined, late))
 }
 
 function runRaw(task: CodeTask, code: string): RawRun {
@@ -39,7 +41,7 @@ function runRaw(task: CodeTask, code: string): RawRun {
   try {
     vm.runtime.setMemoryLimit(8 * 1024 * 1024)
     vm.runtime.setMaxStackSize(256 * 1024)
-    vm.runtime.setInterruptHandler(shouldInterruptAfterDeadline(Date.now() + RUN_MS))
+    vm.runtime.setInterruptHandler(limitOf(RUN_MS))
     const job = JSON.stringify(JSON.stringify({ source: built.js, tests: task.tests }))
     const started = vm.evalCode(`${HARNESS}(JSON.parse(${job}), () => {}).then(run => { globalThis.answer = JSON.stringify(run) }); 0`, 'harness.js')
     if (started.error) {
