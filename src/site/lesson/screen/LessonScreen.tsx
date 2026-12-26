@@ -19,8 +19,7 @@ import { FootBar } from './FootBar'
 import { ownsEnter, spaceGoesOn } from './ownEnter'
 import { LessonMenu } from './LessonMenu'
 import { FormulaSheet } from './formulas/FormulaSheet'
-import { useNoBar } from '../../core/theme/colorMode'
-import { useMedia, usePhone } from '../../ui/useMedia'
+import { useMedia } from '../../ui/useMedia'
 import { longestReplies, Note, noteFor, type NoteWords } from './Note'
 import { LessonStage } from './LessonStage'
 import type { Sides } from './fit'
@@ -93,12 +92,6 @@ const LessonPage = memo(function LessonPage({ at, live, link, begun, host, send,
   )
 })
 
-/** The phone's own strip over the page is plain too. */
-function PlainStrip() {
-  useNoBar()
-  return null
-}
-
 export function LessonScreen({
   course, lessonId, lessonName, soundOn = true, onSoundChange, questionSide = 'top', onQuestionSideChange, onNavigate, onClose, onNotice, closePath,
 }: LessonScreenProps) {
@@ -106,7 +99,6 @@ export function LessonScreen({
   const sheet = useMemo(() => (canDrawPage('problem') ? sheetOf(course.lessons, lessonId) : null), [course.lessons, lessonId])
   const [formulas, setFormulas] = useState(false)
   const narrow = useMedia('(max-width: 379px)')
-  const phone = usePhone()
   /** What was worked on last, so that typing goes on there once the formulas are closed. */
   const atWork = useRef<HTMLElement | null>(null)
   const [openFormulas] = useState(() => () => {
@@ -132,8 +124,6 @@ export function LessonScreen({
   })
   // The course may be brought up to date meanwhile. The lesson goes on with the pages it began with.
   const { engine, pages: begun, progress: store } = player
-  /** On a phone the picture of a problem is the loudest thing on the screen, so the bar over its lesson is plain. */
-  const calm = phone && canDrawPage('problem') && begun.some(({ kind }) => kind === 'problem')
   const [reading, setReading] = useState(() => engine.read())
   /** Which of the page's hints is open, or null. */
   const [hintAt, setHintAt] = useState<number | null>(null)
@@ -511,7 +501,6 @@ export function LessonScreen({
     <section
       ref={lessonRoot}
       className="sx-lesson"
-      data-calm={calm || undefined}
       data-testid="page-lesson-remake"
       data-phase={phase}
       data-verdict={verdict}
@@ -522,7 +511,6 @@ export function LessonScreen({
         if (choice && !choice.matches('[disabled], [aria-disabled="true"]')) playLessonSound('select', soundOn)
       }}
     >
-      {calm ? <PlainStrip /> : null}
       <LessonBar
         reading={reading}
         closeHref={closePath ?? coursePath}

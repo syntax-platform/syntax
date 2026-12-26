@@ -300,12 +300,6 @@
   .sx-lesson-note[data-empty] { padding: 0; }
   .sx-lesson-end-sema { zoom: 0.8; }
 }
-/* Problems with a graph on a phone: the bar and the page are one plain sheet. */
-.sx-lesson[data-calm] { --over: clamp(6px, 1.4svh, 12px); }
-.sx-lesson[data-calm] .sx-lesson-frame { border-color: transparent; }
-.sx-lesson[data-calm] .sx-lesson-bar .sx-key-tool { --sx-tile-face: transparent; --sx-tile-side: transparent; --sx-tile-line: transparent; color: var(--sx-ink-muted); }
-.sx-lesson[data-calm] .sx-lesson-bar .sx-key-tool:is(:active, [aria-expanded='true'], [aria-pressed='true']) { --sx-tile-face: var(--sx-tint-2); }
-.sx-lesson[data-calm] .sx-key-piece[data-look='now'] { --piece-line: var(--sx-tile-line); --piece-side: var(--sx-tile-side); }
 @media (max-width: 639px) and (max-height: 700px) {
   .sx-lesson-note:not([data-empty]) { padding: 12px 0 10px; }
   /* On a small phone its line goes to the page. It is still read out. */

@@ -75,8 +75,8 @@ html[data-channel='alpha'][data-theme='dark'] {
 /* The bars. A pseudo-element cannot stand inside :is(), so each rule names them one by one. */
 html[data-channel] .sx-lesson-bar { background: none; box-shadow: none; }
 html[data-channel] .sx-lesson-bar { position: relative; z-index: 1; }
-html[data-channel] .sx-lesson:not([data-calm]) .sx-lesson-bar::before,
-html[data-channel] .sx-lesson:not([data-calm]) .sx-lesson-bar::after {
+html[data-channel] .sx-lesson-bar::before,
+html[data-channel] .sx-lesson-bar::after {
   --melt: 20px; /* how much of its foot softens into the page, all within the bar */
   content: '';
   position: absolute;
@@ -100,7 +100,7 @@ html[data-channel] .sx-lesson:not([data-calm]) .sx-lesson-bar::after {
    light. Only its opacity moves (N41), so it costs no painting. It rests with reduced motion and while the page is
    hidden (channelSky.ts). The course page's own fade under its bar, which used this layer, would grey the page below
    the sky's foot, so it is replaced here (hence the !important). */
-html[data-channel] .sx-lesson:not([data-calm]) .sx-lesson-bar::after {
+html[data-channel] .sx-lesson-bar::after {
   inset: 0 !important;
   height: auto !important;
   max-height: none !important;
@@ -114,18 +114,18 @@ html[data-channel] .sx-lesson:not([data-calm]) .sx-lesson-bar::after {
   62% { opacity: 0.45; }
   100% { opacity: 1; }
 }
-html[data-channel][data-sky-rest] .sx-lesson:not([data-calm]) .sx-lesson-bar::after {
+html[data-channel][data-sky-rest] .sx-lesson-bar::after {
   animation-play-state: paused;
 }
 @media (prefers-reduced-motion: reduce) {
-  html[data-channel] .sx-lesson:not([data-calm]) .sx-lesson-bar::after { animation: none; opacity: 0.5; }
+  html[data-channel] .sx-lesson-bar::after { animation: none; opacity: 0.5; }
 }
 
 /* Words straight on the sky are the sky's ink. Every control is set apart by a soft fill with a little light at its top
    and a little shade under it, never a line, as T3 Code's sit on its art. The colours are changed on the bar's own
    controls, never on the bar, and never inside a menu or a panel that opens from it: those keep their own look in
    either scheme. An open search field is where one types, so it keeps its own look. */
-html[data-channel] .sx-lesson:not([data-calm]) .sx-lesson-bar .sx-key-tool {
+html[data-channel] .sx-lesson-bar .sx-key-tool {
   --sx-tint-1: var(--sky-fill);
   --sx-round: var(--sky-fill);
   --sx-room-light: var(--sky-sheen);
@@ -142,4 +142,4 @@ html[data-channel] .sx-lesson:not([data-calm]) .sx-lesson-bar .sx-key-tool {
   --sx-tile-line: transparent;
 }
 /* A lesson's pages still to come, which are drawn in the page's faint grey. */
-html[data-channel] .sx-lesson:not([data-calm]) .sx-lesson-bar .sx-key-pieces { --sx-tint-3: rgb(255 255 255 / 30%); }
+html[data-channel] .sx-lesson-bar .sx-key-pieces { --sx-tint-3: rgb(255 255 255 / 30%); }
