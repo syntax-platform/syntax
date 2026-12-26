@@ -72,11 +72,12 @@ export function releaseName({ channel, version, sha }) {
  * Plans a release from what GitHub says, or null when a daily Beta would hold nothing new.
  * - alpha: the commit that started the run, every merge to main.
  * - beta: the commit the newest Alpha shipped. An Alpha is published only once it was played, so Beta takes no other.
+ *   `everywhere` ships the newest commit on main beside its Alpha instead of after it, unless it changes the database.
  *   After a Beta was taken back, the next one is cut by hand, by whoever knows it is mended.
  * - stable: the commit the newest Beta shipped. Closed until `stableOpen` (docs/running/releases.md).
  * - preview: the commit that started the run, as a draft that never deploys.
  */
-export function planRelease({ channel, ref, sha, date, run, packageVersion, versionInput, releases, shipped = {}, stableOpen = false, daily = false }) {
+export function planRelease({ channel, ref, sha, date, run, packageVersion, versionInput, releases, shipped = {}, stableOpen = false, daily = false, everywhere = false, changesDatabase = false, alphaIsOlder = false }) {
   if (![...STAGES, 'preview'].includes(channel)) throw new Error(`Unknown channel "${channel}". Use alpha, beta, stable or preview.`)
   if (channel !== 'preview' && ref !== 'refs/heads/main') {
     throw new Error(`A release of ${channel} is cut from main, not ${ref}. Run it from main, or choose preview to test a branch.`)
@@ -94,11 +95,18 @@ export function planRelease({ channel, ref, sha, date, run, packageVersion, vers
     }
     return plan(version, shipped.beta, last.stable, last.beta)
   }
+  if (everywhere && channel !== 'beta') throw new Error('Only a Beta can go everywhere at once.')
   if (channel === 'beta') {
-    if (!last.alpha) throw new Error('There is no Alpha yet. Beta ships the commit the newest Alpha shipped, so an Alpha comes first.')
+    if (everywhere && changesDatabase) throw new Error('This changes the database, so it runs on Alpha first. Cut a usual Beta once its Alpha is published.')
+    if (!everywhere && !last.alpha) throw new Error('There is no Alpha yet. Beta ships the commit the newest Alpha shipped, so an Alpha comes first.')
     if (daily && (shipped.alpha === shipped.beta || isTakenBack(releases, last.beta))) return null
+    // A Beta that went everywhere at once may be ahead of the newest published Alpha.
+    if (!everywhere && alphaIsOlder) {
+      if (daily) return null
+      throw new Error(`${last.beta} is newer than ${last.alpha}, so this would take everybody back. Wait for the next Alpha, or use Go Back.`)
+    }
     const count = releases.map(release => parseTag(release.tag_name)).filter(tag => tag?.channel === 'beta' && !tag.date && formatCore(tag.core) === next).map(tag => tag.run)
-    return plan(`${next}-beta.${Math.max(0, ...count) + 1}`, shipped.alpha, everybodys(releases, false).at(-1), last.alpha)
+    return plan(`${next}-beta.${Math.max(0, ...count) + 1}`, everywhere ? sha : shipped.alpha, everybodys(releases, false).at(-1), everywhere ? '' : last.alpha)
   }
   return plan(`${next}-${channel}.${date}.${run}`, sha, channel === 'alpha' ? last.alpha ?? last.beta ?? last.stable : '')
 }
@@ -215,6 +223,9 @@ function writeOutputs(values) {
   console.log(lines.join('\n'))
 }
 
+/** The state of the database's migrations at a commit. */
+const databaseAt = async (repo, sha) => (await github(`/repos/${repo}/contents/server?ref=${sha}`)).find(entry => entry.name === 'drizzle')?.sha
+
 async function resolve() {
   const env = process.env
   const repo = env.GITHUB_REPOSITORY
@@ -222,6 +233,8 @@ async function resolve() {
   const channel = env.GITHUB_EVENT_NAME === 'push' ? 'alpha' : daily ? 'beta' : env.CHANNEL
   const releases = await listReleases(repo)
   const commit = async stage => { const tag = newest(releases, stage); return tag ? commitOf(repo, tag) : null }
+  const everywhere = env.EVERYWHERE === 'true'
+  const shipped = { alpha: await commit('alpha'), beta: await commit('beta') }
   const plan = planRelease({
     channel,
     ref: env.GITHUB_REF,
@@ -231,12 +244,15 @@ async function resolve() {
     packageVersion: JSON.parse(readFileSync('package.json', 'utf8')).version,
     versionInput: env.VERSION,
     releases,
-    shipped: { alpha: await commit('alpha'), beta: await commit('beta') },
+    shipped,
+    everywhere,
+    changesDatabase: everywhere && (!shipped.beta || await databaseAt(repo, shipped.beta) !== await databaseAt(repo, env.GITHUB_SHA)),
+    alphaIsOlder: channel === 'beta' && shipped.alpha && shipped.beta ? (await github(`/repos/${repo}/compare/${shipped.beta}...${shipped.alpha}`)).status === 'behind' : false,
     stableOpen: env.STABLE_OPEN === 'true',
     daily,
   })
   // Without a tag, every later job of the workflow is skipped.
-  if (!plan) return console.log('Beta already is the newest Alpha that was played. Nothing to release today.')
+  if (!plan) return console.log('Beta already is the newest Alpha that was played, or newer. Nothing to release today.')
   if (await github(`/repos/${repo}/git/ref/tags/${encodeURIComponent(plan.tag)}`, { allow404: true })) {
     throw new Error(`The tag ${plan.tag} already exists. Move an older tag out of the way first (docs/running/releases.md).`)
   }

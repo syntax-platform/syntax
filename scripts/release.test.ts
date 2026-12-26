@@ -66,6 +66,22 @@ it('makes no daily Beta when nothing new was played, and still makes one that is
   expect(planRelease(same)).toMatchObject({ tag: 'v1.0.0-beta.2' })
 })
 
+it('sends the newest commit everywhere at once, tested beside it, but never a change to the database', () => {
+  const now = { ...base, channel: 'beta', packageVersion: '1.0.0', releases: published('v1.0.0-alpha.20261220.7', 'v1.0.0-beta.1'), everywhere: true }
+  const plan = planRelease(now)
+  expect(plan).toMatchObject({ sha: SHA, tag: 'v1.0.0-beta.2', previousTag: 'v1.0.0-beta.1', fromTag: '' })
+  expect(shouldSkipTests(plan)).toBe(false)
+  expect(() => planRelease({ ...now, changesDatabase: true })).toThrow('runs on Alpha first')
+  expect(() => planRelease({ ...now, channel: 'alpha' })).toThrow('Only a Beta')
+})
+
+it('never takes everybody back to an Alpha older than the Beta they have', () => {
+  const older = { ...base, channel: 'beta', packageVersion: '1.0.0', releases: published('v1.0.0-alpha.20261220.7', 'v1.0.0-beta.1'), alphaIsOlder: true }
+  expect(planRelease({ ...older, daily: true })).toBeNull()
+  expect(() => planRelease(older)).toThrow('take everybody back')
+  expect(planRelease({ ...older, everywhere: true })).toMatchObject({ sha: SHA })
+})
+
 it('keeps Stable closed until the owner opens it, and then ships the commit the newest Beta shipped', () => {
   const stable = { ...base, channel: 'stable', releases: published('v0.2.42', 'v1.0.0-beta.9') }
   expect(() => planRelease(stable)).toThrow('Stable is closed for now')

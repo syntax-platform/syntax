@@ -25,7 +25,11 @@ A design that is still being tried is a Lab with a `rollout` stage in `src/site/
 3. **Early each morning the newest published Alpha becomes Beta.** With no published Alpha since the last Beta there is no new one, and Beta stays as it is.
 4. **If Beta does not open after a release, it goes back by itself.** The robot has no account on Beta, because people's real work is there: it sees that the front door opens.
 
-**Push a Beta now:** Actions, Release, Run workflow, `beta`. **Pause:** the repository variables `PAUSE_ALPHA` and `PAUSE_BETA`, set to `true`, stop the ones that come by themselves.
+**Push a Beta now:** Actions, Release, Run workflow, `beta`. It ships the newest published Alpha.
+
+**Everywhere at once:** the same with `everywhere` ticked, straight after a merge. The newest commit on `main` goes to Beta at the same time as to Alpha, so everybody has it in about four minutes instead of nine. Its tests run beside it, and if they or the robot fail, Beta goes back by itself; until then people have the bad one. A change to the database is refused, because it must run on Alpha first.
+
+**Pause:** the repository variables `PAUSE_ALPHA` and `PAUSE_BETA`, set to `true`, stop the ones that come by themselves.
 
 ## Go back one release
 
@@ -68,7 +72,7 @@ A version nobody wrote about shows the lines of its release notes.
 
 ## Every release checks itself
 
-- The site's tests and the server's tests pass on the release's commit first.
+- The site's tests and the server's tests pass on the release's commit before it is published. A usual Beta ships a commit that already passed them.
 - Railway builds the server from GitHub and tells it its commit. The run waits until `/health` reports the release's commit (on Alpha, that commit or a newer one from `main`). `curl https://api.syntax1.one/health` shows what is live; `"commit": null` means the server was uploaded by hand.
 - The websites carry their commit in `<meta name="syntax-build">`. The run waits until each one serves the release's commit. **Settings, About** shows the release.
 - A release is published only after its deploys succeed, so a published release is always live.
