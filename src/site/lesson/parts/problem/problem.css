@@ -139,6 +139,11 @@ button.sx-plan-line:focus-visible, .sx-step-plan:focus-visible { outline: 2px so
   /* What the reply lies over leaves nothing to scroll to. */
   .sx-plan-keys[data-judged] { height: 0; overflow: hidden; }
 }
+/* Over choices the graph gives a hint what it can. */
+@media (max-width: 639px) {
+  .sx-lesson-column:has([data-refits='hint'] .sx-plan-picks) { --lesson-view: 100px; }
+  .sx-problem-page .sx-lesson-group:has([data-refits='hint'] .sx-plan-picks) :is(.sx-plot-picture, .sx-lesson-view) { min-height: 100px; }
+}
 /* What a small phone has left between the bars of its browser. */
 @media (max-width: 639px) and (max-height: 700px) { .sx-problem-page { --ask: 17px; } }
 @media (max-width: 639px) and (max-height: 600px) {

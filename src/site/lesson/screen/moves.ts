@@ -72,7 +72,8 @@ const CHANGED = '.sx-circuit-switch, .sx-gaps .sx-space'
 /** Scrolls the page until every answer is clear of the shelf, and then what came of it, as far as there is room for both.
  *  Returns a way to stop. */
 export function showAnswers(stage: HTMLElement | null, column: HTMLElement | null, ended: boolean): (() => void) | undefined {
-  if (!stage || !column) return
+  // A hint is read together with its question, so that stays, and what has no room can be scrolled to.
+  if (!stage || !column || column.querySelector('[data-refits=hint], [data-refits=held]')) return
   const parts = [...column.querySelectorAll('.sx-page-choices, .sx-part, .sx-see-controls, .sx-many[data-placed] > .sx-page-view')].filter(part => !ended || !part.matches(OVER_WITH))
   const came = [...column.querySelectorAll<HTMLElement>(CAME)]
   if (!parts.length && !came.length) return

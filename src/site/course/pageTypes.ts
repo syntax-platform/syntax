@@ -49,6 +49,8 @@ export interface PageContext {
   onFoot?(place: HTMLElement | null): void
   /** The tests of the last check, for the bar. `running`: they are on their way, and late enough to say so. */
   onMarks?(marks: PageMarks | null, running: boolean): void
+  /** The hint that stands open under a problem. */
+  hint?: string
   /** The lesson's own button. A page that is given it has no button of its own for the same thing. */
   press?(): void
   /** The pages of the lesson before this one, for a page that is not to look like the last of its kind. */

@@ -221,6 +221,15 @@ function Asked({ id, input, own, context }: { id: string; input: ProblemInput; o
   const [open, setOpen] = useState(false)
   /** On a phone the graph has the room of the keys until a box is pressed, and again when they are put away. */
   const [typing, setTyping] = useState(!phone)
+  /** A hint lies where the keys are, so they are away while it is open. Under Not Yet they are away already. */
+  const hint = context.answer.evaluation === 'incorrect-retry' ? undefined : context.hint
+  const [hinted, setHinted] = useState({ hint, keys: false })
+  if (hinted.hint !== hint) {
+    const keys = hint ? hinted.keys || (phone && typing) : false
+    setHinted({ hint, keys })
+    if (keys) setTyping(false)
+    else if (hinted.keys) setTyping(true)
+  }
   const part = useRef<HTMLDivElement>(null)
   const keyed = typing || !a.boxes.length, begun = a.boxes.some(box => box.entry.length > 0)
   const from = useRef<Stood | null>(null)
@@ -246,15 +255,18 @@ function Asked({ id, input, own, context }: { id: string; input: ProblemInput; o
       stage.removeEventListener('click', press)
     }
   }, [closes])
-  const first = useRef(true)
+  const first = useRef(true), said = useRef(hint)
   useLayoutEffect(() => {
     if (first.current) first.current = false
     else {
+      // The sizes are still those from before the hint.
+      if (phone && said.current !== hint) from.current ??= stoodOf(part.current)
       fitAgain(part.current)
       settle(part.current, from.current)
       from.current = null
     }
-  }, [open, keyed, over && phone])
+    said.current = hint
+  }, [open, keyed, over && phone, phone && hint])
   // The next line, or the whole plan at the end, may need more room than what was there, and is fitted only then.
   const line = useRef(`${step} ${ended}`)
   useLayoutEffect(() => {
@@ -270,7 +282,7 @@ function Asked({ id, input, own, context }: { id: string; input: ProblemInput; o
   const graph = useMemo(() => graphOf(input, worked, { done: seen, open: alone ? null : step, named: shown }) as Graph, [input, worked, alone, seen, step, shown])
   return (
     <Frame id={id} input={input} graph={graph} taps={taps(graph)} look={look} unasked={!keyed && !open && !begun}>
-      <div ref={part} data-refits={!phone ? undefined : over ? 'over' : 'before'}>
+      <div ref={part} data-refits={!phone ? undefined : over ? 'over' : hint ? 'hint' : context.hint ? 'held' : 'before'}>
         <Box key={step} {...{ input, own, context, a, step, over, ended, seen, alone, phone, low, open, typing: keyed }}
           onOpen={() => { setOpen(!open); return !open }} onType={() => { setOpen(false); show(true) }} onAway={() => show(false)} />
       </div>

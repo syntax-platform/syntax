@@ -75,14 +75,16 @@ interface LessonPageProps {
   send: RefObject<(from: string, action: LessonAction) => void>
   /** The lesson's own button, for a page that presses it itself. */
   press: (() => void) | undefined
+  /** Only a problem makes room for it, and is drawn again. */
+  hint: string | undefined
 }
 
 /** One page of a lesson. It is drawn again when what it shows has changed, and not for a menu, a reply or the page beside it. */
-const LessonPage = memo(function LessonPage({ at, live, link, begun, host, send, press }: LessonPageProps) {
+const LessonPage = memo(function LessonPage({ at, live, link, begun, host, send, press, hint }: LessonPageProps) {
   const page = at.page!
   const own = keyOf(at)
   const earlier = begun.slice(0, Math.max(0, begun.findIndex(item => item.id === page.id)))
-  const context = pageContext(at, action => send.current(own, action), { ...host, earlier, ...(press ? { press } : {}) })
+  const context = pageContext(at, action => send.current(own, action), { ...host, earlier, hint, ...(press ? { press } : {}) })
   return (
     <>
       {at.repeat ? <p className="sx-sr" data-testid={live ? 'lesson-task' : undefined}>One more go at this</p> : null}
@@ -143,7 +145,7 @@ export function LessonScreen({
   const pageKey = keyOf(reading)
   const win = winOf(page?.kind)
   const hintOpen = hintAt !== null
-  const said = verdict || hintOpen || reading.note ? `${verdict}-${reading.misses}-${hintOpen}-${reading.note}` : ''
+  const said = verdict || hintOpen || reading.note ? `${verdict}-${reading.misses}-${hintAt}-${reading.note}` : ''
   /** What the lesson last said, for a press that comes before the next drawing. */
   const latest = useRef(reading)
   const turned = useRef(false)
@@ -461,7 +463,7 @@ export function LessonScreen({
     if (!at.page) return null
     return (
       <LessonPage at={at} live={live} link={lookBack[live ? 'here' : 'ready'].link} begun={begun} host={hostOf(keyOf(at))} send={sendFrom}
-        press={(live ? runs : readyRuns) || fillsLesson(at.page.kind) ? pressKey : undefined} />
+        press={(live ? runs : readyRuns) || fillsLesson(at.page.kind) ? pressKey : undefined} hint={live && at.page.kind === 'problem' ? hint : undefined} />
     )
   }
   body.current = draw(reading, true)

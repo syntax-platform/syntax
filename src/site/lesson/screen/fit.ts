@@ -77,9 +77,9 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
   const phone = matchMedia(PHONE).matches
   stage.style.removeProperty('--kept')
   for (const name of ['--fit', '--tight', '--taken', '--high', '--over-group', '--code-most', '--too-much', '--less-asked']) style.removeProperty(name)
+  const measured = measureReply(stage)
   // Before anything can be checked there is no reply to keep a place for.
-  const reply = column.querySelector('[data-unasked]') ? null : measureReply(stage)
-
+  const reply = measured && column.querySelector('[data-unasked]') ? { ...measured, more: 0, ended: 0 } : measured
   const note = stage.hasAttribute('data-said') ? stage.closest('.sx-lesson-frame')?.querySelector<HTMLElement>('.sx-lesson-shelf > .sx-lesson-note') : null
   /** The page's room while nothing is said, and what is left of it under the tallest reply. */
   const whole = stage.clientHeight - padded(stage) + (note && reply ? note.offsetHeight - reply.silent : 0)
@@ -89,7 +89,9 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
   const refits = column.querySelector<HTMLElement>('[data-refits]')?.dataset.refits
   /** Over, it has its last reply under it, and needs room for no other. */
   const last = refits === 'over' && note && reply ? note.offsetHeight - reply.silent : null
-  const roomNow = () => whole - (last ?? (reply ? Math.max(reply.more, refits === 'before' ? 0 : reply.ended - (done?.offsetHeight ?? 0)) : 0))
+  // A hint may be taller than any reply. The picture gives it its room, so that the question stays in sight.
+  if (refits === 'hint' && note && reply) reply.more = Math.max(reply.more, note.offsetHeight - reply.silent)
+  const roomNow = () => whole - (last ?? (reply ? Math.max(reply.more, refits ? 0 : reply.ended - (done?.offsetHeight ?? 0)) : 0))
   if (!phone && reply) {
     const usual = parseFloat(getComputedStyle(column).getPropertyValue('--taken')) || TAKEN
     style.setProperty('--taken', `${Math.max(usual, window.innerHeight - roomNow())}px`)
@@ -335,6 +337,11 @@ export function useFittedPage(stage: RefObject<HTMLElement | null>, column: RefO
     const fit = () => {
       width = window.innerWidth
       height = frame.offsetHeight
+      // A hint is measured whole, and not in the place that was kept for a reply.
+      if (words && page.querySelector('[data-refits=hint]')) {
+        words = null
+        tell()
+      }
       words = fitSides(frame, page, wants.current).said
       left = sizes()
       tell()

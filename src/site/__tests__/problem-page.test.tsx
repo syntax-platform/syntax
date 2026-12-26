@@ -174,6 +174,25 @@ describe('on a phone', () => {
     expect(keys()).toBeTruthy()
   })
 
+  it('puts the number keys away for a hint, which lies where they are, and gives them back', () => {
+    open('guided')
+    const keys = () => document.querySelector('.sx-pad'), fits = vi.fn()
+    fireEvent.click(boxes()[0]!)
+    expect(keys()).toBeTruthy()
+    document.querySelector('.sx-lesson-stage')!.addEventListener('sx-refit', fits)
+    fireEvent.click(screen.getByTestId('lesson-hint'))
+    expect(keys()).toBeNull()
+    // The graph makes room, so that the question is not pushed away.
+    expect(fits).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByTestId('lesson-hint'))
+    expect(keys()).toBeTruthy()
+    // What is typed closes the hint, and the keys come for it.
+    fireEvent.click(screen.getByTestId('lesson-hint'))
+    type(0, '1')
+    expect(screen.getByTestId('lesson-note').textContent).toBe('')
+    expect(keys()).toBeTruthy()
+  })
+
   it('shows only what was picked under Not Yet, and every choice again after Try Again', () => {
     open('try', {
       prompt: 'What do the diagonals of A(5, 3), B(0, 3), C(-3, -1), D(2, -1) do?', points: { A: [5, 3], B: [0, 3], C: [-3, -1], D: [2, -1] },
