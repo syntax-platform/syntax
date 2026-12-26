@@ -23,6 +23,8 @@ const OVER = 0.42
 const STEPS = 8
 /** How many steps smaller a question may be (--less-asked, sizes.css). */
 const ASKED = 4
+/** Less than half a line: not worth a smaller question. */
+const HARDLY = 12
 /** A phone page that is too full at its least size is drawn together this much further (--tight). */
 const TIGHT = 10
 /** What a reply is given on a page that is too full for any: its title and two lines. The rest of it scrolls. */
@@ -122,8 +124,7 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
     left = leftNow()
   }
   const asked = column.querySelector<HTMLElement>('.sx-question')
-  // The question is the last to get smaller: so that the tallest reply has its place, or else so that nothing scrolls. What
-  // that frees goes back to its work.
+  // The question is the last to get smaller, so that the tallest reply has its place. What that frees goes back to its work.
   if (left < 0 && asked) {
     const fits = (enough: () => boolean) => {
       for (let less = 0; less <= ASKED; less++) {
@@ -133,7 +134,11 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
       return false
     }
     if (fits(() => leftNow() >= 0)) search()
-    else fits(() => column.offsetHeight <= whole)
+    else {
+      // Nothing makes room for the tallest reply. A shorter one gets all it can, but not for a few pixels of a short question.
+      const least = column.offsetHeight
+      if (!fits(() => column.offsetHeight <= Math.min(whole, least + HARDLY))) asks(ASKED)
+    }
   }
   if (left > 0 && view) {
     // As tall as it may be, and then less by what is too much.
