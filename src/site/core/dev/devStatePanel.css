@@ -110,7 +110,7 @@
 .sx-dev-states-tabs {
   display: grid;
   flex: none;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 2px;
   margin: 2px 12px 10px;
   padding: 4px;

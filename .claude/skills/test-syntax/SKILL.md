@@ -24,7 +24,7 @@ VITE_BASE=/ PORT=<port> node scripts/serve-dist.mjs
 
 ## Reach a state and seed data
 
-Do not click through the app to set up a screen. Open **States** (`Ctrl + .`, or **States** in the menu) to jump directly to any screen with real courses. Every screen state has a preset in `src/site/core/dev/devStates.ts`; if yours does not, add it there.
+Do not click through the app to set up a screen. Open **States** (`Ctrl + .`, or **States** in the menu) to jump directly to any screen with real courses, and to any type of question under **Lessons**. Every screen state has a preset in `src/site/core/dev/devStates.ts`; if yours does not, add it there.
 
 Read [references/dev-fixtures.md](references/dev-fixtures.md) only when seeding custom course libraries, inspecting `.syntax-dev/` server state, or resetting isolated dev data. Stop the dev server before editing `.syntax-dev/` files directly.
 

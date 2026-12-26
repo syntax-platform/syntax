@@ -13,6 +13,7 @@ import { WELCOME_TAB_STORAGE_KEY } from '../../welcome/welcomeTab'
 import { setDevStateOpened } from './devStatesMenu'
 import { keepDevPresses, type DevPress } from './devPresses'
 import { saveCourses, saveJustMadeCourse, saveLongLibrary, THREE_COURSES, type Place } from './savedWork'
+import { saveLessonOf, types } from '../../pages/DevPartsPage'
 import { skipIntroOnNextLoad } from '../../welcome/welcomeIntro'
 
 /**
@@ -35,7 +36,7 @@ interface DevState {
   presses?: readonly DevPress[]
 }
 
-export const DEV_STATE_GROUPS = ['Sign In', 'Welcome', 'Home', 'Library', 'Course', 'Create', 'Community', 'Problems'] as const
+export const DEV_STATE_GROUPS = ['Sign In', 'Welcome', 'Home', 'Library', 'Course', 'Lessons', 'Create', 'Community', 'Problems'] as const
 export type DevStateGroup = (typeof DEV_STATE_GROUPS)[number]
 
 /** Course the course states open: Syntax's own, so it is always there. */
@@ -111,6 +112,8 @@ const part = (id: CreatePart, label: string, open: () => string, presses?: reado
   presses,
 })
 
+const LESSON_TYPES = types()
+
 export const DEV_STATES: readonly DevState[] = [
   { group: 'Sign In', id: 'sign-in', label: 'Sign In', shows: 'sign-in:sign-in', open: () => '/' },
   { group: 'Sign In', id: 'sign-up', label: 'Create Account', shows: 'sign-in:sign-up', open: () => '/' },
@@ -140,6 +143,12 @@ export const DEV_STATES: readonly DevState[] = [
     open: () => (fresh(), saveCourse({ id: 'dev-empty-course', name: 'A Course With No Lessons', doc: newCourse('dev-empty-course', 'A Course With No Lessons'), source: 'device' }), '/course/dev-empty-course'),
   },
   { group: 'Course', id: 'lesson', label: 'In a Lesson', shows: 'course:lesson', open: () => (withCourses(at(1)), `/course/${STATE_COURSE}/lesson/${realCourses().get(STATE_COURSE)!.lessons[1]!.id}`) },
+
+  // Every type of question, each open in a lesson as a learner meets it.
+  ...LESSON_TYPES.map((type): DevState => ({
+    group: 'Lessons', id: `lesson-type-${type.id}`, label: type.name, shows: 'lessons:type',
+    open: () => (fresh(), saveLessonOf(LESSON_TYPES, type) ?? '/library'),
+  })),
 
   part('make', 'First Time', beginning()),
   part('choose-ai', 'Choose Your AI', beginning('/create/connect')),

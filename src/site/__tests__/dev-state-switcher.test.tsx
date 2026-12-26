@@ -227,6 +227,7 @@ const REACHED: Record<string, () => Promise<unknown>> = {
   'course:turned-off': () => attr('open-course', 'data-standing', 'turned-off'),
   'course:no-lessons': () => attr('open-course', 'data-standing', 'no-lessons'),
   'course:lesson': () => findId('page-lesson-remake'),
+  'lessons:type': () => findId('lesson-page'),
   'create:connecting': () => attr('create-space-body', 'data-state', 'connecting'),
   'create:connected-empty': () => attr('create-space-body', 'data-state', 'connected-empty'),
   'create:connected-quiet': () => attr('create-space-body', 'data-state', 'connected-quiet'),

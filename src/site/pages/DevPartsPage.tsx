@@ -90,7 +90,8 @@ const LOOP_SAID: PageDoc = {
   ] },
 }
 
-function types(): Type[] {
+/** Every type of question there is, with the pages States opens (core/dev/devStates.ts). */
+export function types(): Type[] {
   const plot = page('plot')
   const start = startValues(plot.input as PlotInput)
   const tile = page('build-from-tiles')
@@ -229,13 +230,17 @@ const STATES: { id: 'rest' | State; name: string }[] = [
   { id: 'rest', name: 'At Rest' }, { id: 'chosen', name: 'Chosen' }, { id: 'right', name: 'Right' }, { id: 'wrong', name: 'Not Yet' },
 ]
 
-/** Puts every kind in one course, the one asked for first, and opens it as a learner meets it. */
-function openLesson(all: Type[], first: Type, how: 'assign' | 'replace' = 'assign') {
+/** Puts every kind in one course, the one asked for first, and says where it opens as a learner meets it. */
+export function saveLessonOf(all: Type[], first: Type): string | null {
   const lessons = [first, ...all.filter(type => type !== first)].map(type => ({ id: type.id, name: type.name, pages: [type.page, ...type.after ?? []] }))
   const doc = { ...newCourse('every-question', 'Every Question'), lessons }
-  const saved = saveCourse({ id: doc.id, name: doc.name, doc })
-  if (saved.ok) window.location[how](`/course/${doc.id}/lesson/${first.id}`)
-  return saved.ok
+  return saveCourse({ id: doc.id, name: doc.name, doc }).ok ? `/course/${doc.id}/lesson/${first.id}` : null
+}
+
+function openLesson(all: Type[], first: Type, how: 'assign' | 'replace' = 'assign') {
+  const route = saveLessonOf(all, first)
+  if (route) window.location[how](route)
+  return route !== null
 }
 
 /** The lesson that is shown to every AI that writes a course on programs, as a learner meets it. */
