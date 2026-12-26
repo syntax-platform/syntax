@@ -120,7 +120,7 @@ function picture(inner: string): string {
   return `url("data:image/svg+xml,${svg.replaceAll('"', "'").replace(/[#<>%]/g, encodeURIComponent)}")`
 }
 
-export type Channel = 'beta' | 'dev'
+export type Channel = 'beta' | 'alpha' | 'dev'
 export type Scheme = 'light' | 'dark'
 
 /** Each look: what is drawn on its sky; its clouds, their strength far and near, and the colours they breathe into. */
@@ -128,6 +128,11 @@ const LOOKS: Record<Channel, Record<Scheme, { art: string; clouds: readonly stri
   beta: {
     dark: { art: sky('#e9e2ff', 0.75, '#cbbcff', 0.45), clouds: ['#6f7cff', '#a56bf5', '#e07ad0'], far: 0.34, near: 0.6, breath: ['#9a6bff', '#e07ad0', '#ff8fae'] },
     light: { art: sky('#ffffff', 0.75, '#ffffff', 0.5), clouds: ['#f4efff', '#ffffff', '#ffeaf7'], far: 0.4, near: 0.95, breath: ['#ffe6f5', '#ffd6ee', '#ffeedd'] },
+  },
+  // Beta's sky before sunrise: an ember, so nobody takes it for the Syntax their friends use.
+  alpha: {
+    dark: { art: sky('#ffe9d6', 0.75, '#ffb58a', 0.5), clouds: ['#ff7a45', '#f0503c', '#ffb13b'], far: 0.32, near: 0.55, breath: ['#ff9a3d', '#ff6a4d', '#ffd05a'] },
+    light: { art: sky('#ffffff', 0.8, '#ffffff', 0.55), clouds: ['#fff1e4', '#ffffff', '#fff6d8'], far: 0.42, near: 0.95, breath: ['#ffe3c8', '#ffd9d0', '#fff0c2'] },
   },
   dev: {
     dark: { art: blueprint('#9df4ff', { paper: [0.06, 0.12], traces: 0.45, marks: 0.45, ruler: 0.4 }), clouds: ['#1fd1b9', '#35a6ff', '#38e0f0'], far: 0.28, near: 0.5, breath: ['#35a6ff', '#5a8bff', '#2ee6c8'] },

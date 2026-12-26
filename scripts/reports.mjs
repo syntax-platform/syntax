@@ -9,8 +9,8 @@ import { pathToFileURL } from 'node:url'
 const PROJECT = 'ebb160a6-8f56-4c58-b3a7-076bac7f2e05'
 const SERVICE = 'syntax-server'
 const PLACES = {
-  beta: { server: 'https://api-beta.syntax1.one', environment: 'beta' },
-  stable: { server: 'https://api.syntax1.one', environment: 'production' },
+  alpha: { server: 'https://api-beta.syntax1.one', environment: 'beta' },
+  live: { server: 'https://api.syntax1.one', environment: 'production' },
   local: { server: process.env.SYNTAX_SERVER_URL ?? 'http://localhost:8787' },
 }
 
@@ -70,7 +70,7 @@ function serverLines(report, { environment }) {
 async function main(args) {
   const local = args.includes('--local')
   const id = args.find(arg => !arg.startsWith('-'))
-  for (const found of await Promise.all((local ? ['local'] : ['beta', 'stable']).map(read))) {
+  for (const found of await Promise.all((local ? ['local'] : ['alpha', 'live']).map(read))) {
     if (found.say) { console.error(`${found.name}: ${found.say}`); continue }
     if (!id) { console.log(`${found.name}: ${found.reports.length} report${found.reports.length === 1 ? '' : 's'}`); for (const report of found.reports) console.log('  ' + oneLine(report)); continue }
     const report = found.reports.find(item => item.id === id || item.id.startsWith(id))

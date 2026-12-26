@@ -23,7 +23,8 @@ export function channelScript(setting: string): string {
     var search = location.search || ''
     var isAppHost = /^app\\.[^.]+\\./.test(host)
     var isBetaHost = /^beta\\.[^.]+\\./.test(host)
-    var rootDomain = isAppHost ? '.' + host.slice(4) : isBetaHost ? '.' + host.slice(5) : ''
+    var isAlphaHost = /^alpha\\.[^.]+\\./.test(host)
+    var rootDomain = isAppHost ? '.' + host.slice(4) : isBetaHost ? '.' + host.slice(5) : isAlphaHost ? '.' + host.slice(6) : ''
     var secureAttr = location.protocol === 'https:' ? '; Secure' : ''
     var savePref = function (pref) {
       try { localStorage.setItem(${JSON.stringify(CHANNEL_PREFERENCE_KEY)}, pref) } catch (e) {}
@@ -85,7 +86,7 @@ export function channelScript(setting: string): string {
 })()`
 }
 
-const LOOKS: readonly (readonly [Channel, Scheme])[] = [['beta', 'light'], ['beta', 'dark'], ['dev', 'light'], ['dev', 'dark']]
+const LOOKS: readonly (readonly [Channel, Scheme])[] = [['beta', 'light'], ['beta', 'dark'], ['alpha', 'light'], ['alpha', 'dark'], ['dev', 'light'], ['dev', 'dark']]
 
 /** The pictures of each look, as the custom properties sky.css paints with. */
 function pictureRules(): string {

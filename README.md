@@ -32,7 +32,7 @@ It works on a phone, with a mouse or with the keyboard alone.
 
 Open [app.syntax1.one](https://app.syntax1.one/) and pick a lesson. You need no account. Your progress stays in your browser, and signing in brings it to your other devices.
 
-There are eight courses to start with, about circuits, charts, counting, clocks, orbits, sound, sorting, and springs. [Beta](https://beta.syntax1.one/) has the newest changes first.
+There are eight courses to start with, about circuits, charts, counting, clocks, orbits, sound, sorting, and springs. A new Beta comes about once a day.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/readme/library-dark.webp" />

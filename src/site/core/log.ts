@@ -24,7 +24,7 @@ export type LogListener = () => void
 const MAX_BUFFER = 250
 let buffer: LogEntry[] = []
 let snapshot: readonly LogEntry[] = []
-let activeChannelOverride: 'stable' | 'beta' | 'dev' | 'local' | null = null
+let activeChannelOverride: 'stable' | 'beta' | 'alpha' | 'dev' | 'local' | null = null
 let activeRouteOverride: string | null = null
 const listeners = new Set<LogListener>()
 
@@ -40,7 +40,7 @@ export function getLogSessionId(): string {
   return SESSION_ID
 }
 
-export function setLogChannel(channel: 'stable' | 'beta' | 'dev' | 'local' | null): void {
+export function setLogChannel(channel: 'stable' | 'beta' | 'alpha' | 'dev' | 'local' | null): void {
   activeChannelOverride = channel
 }
 

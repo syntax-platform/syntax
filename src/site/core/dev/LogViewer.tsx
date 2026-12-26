@@ -15,7 +15,7 @@ import { subscribeLogViewerOpen } from './logViewerControl'
 import './logViewer.css'
 
 export function shouldShowLogViewer(channel: SyntaxChannel): boolean {
-  return channel === 'dev' || channel === 'beta' || channel === 'local'
+  return channel !== 'stable'
 }
 
 const LEVELS: readonly ('all' | LogLevel)[] = ['all', 'debug', 'info', 'warn', 'error']
