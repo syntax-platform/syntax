@@ -2,7 +2,7 @@
 // to one that is tried alone. What is right, what is said and every number are the course package's (kinds/problem.ts).
 import { useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Check, ChevronDown, ChevronUp } from 'lucide-react'
-import { askedIn, foundLatex, graphOf, inksOf, nameLatex, problemKind, reasonsOf, restLatex, workedOf, workingOf, wrongBoxes, type Own, type ProblemAnswer, type ProblemInput } from '@syntax-platform/course/parts'
+import { askedIn, graphOf, inksOf, nameLatex, problemKind, reasonsOf, restLatex, resultsOf, workedOf, workingOf, wrongBoxes, type Own, type ProblemAnswer, type ProblemInput } from '@syntax-platform/course/parts'
 import { keypadEntry, type KeypadState } from '../keypad'
 import { useKeypad } from '../keypad/KeypadView'
 import type { Standing } from '@syntax-platform/course/parts/core/contract'
@@ -51,7 +51,7 @@ function Row({ n, look, words, right, under, onPress, came }: { n: number; look:
 /** What a line found, as it stands beside its words. */
 const Result = ({ of, own }: { of: Solved; own: Own }) => (of.found.is === 'picks'
   ? <span className="sx-plan-said">{of.found.picks.filter(pick => pick.true).map(pick => pick.say).join('. ')}.</span>
-  : <Working latex={foundLatex(of, own)} />)
+  : <span className="sx-plan-found">{resultsOf(of, own).map((latex, i) => <Working key={i} latex={latex} />)}</span>)
 
 /** Lines that are done, side by side with only what they found, so that the one being done has the room. */
 const Folded = ({ lines, own, onPress, still }: { lines: { one: Solved; i: number }[]; own: Own; onPress?(i: number): void; still?: boolean }) => (
@@ -178,7 +178,7 @@ function Asked({ id, input, own, context }: { id: string; input: ProblemInput; o
   const graph = useMemo(() => graphOf(input, worked, { done: seen, open: alone ? null : step, small: low }), [input, worked, alone, seen, step, low])
   return (
     <Frame id={id} input={input} graph={graph} look={look} unasked={!typing && !open}>
-      <div ref={part}>
+      <div ref={part} className="sx-plan-part">
         <Box key={step} {...{ input, own, context, a, step, over, ended, seen, alone, phone, open, typing }}
           onOpen={() => { setOpen(!open); if (open) setTyping(true); return !open }} onType={() => { setOpen(false); setTyping(true) }} />
       </div>
@@ -198,6 +198,7 @@ function Box({ input, own, context, a, step, over, ended, seen, alone, phone, op
   const now = solved[step]!, boxes = all[step]!, two = boxes.length === 2
   /** A long plan, or a low window, leaves the keys less height. */
   const shallow = useMedia('(max-height: 799px)')
+  const low = useLowPhone()
   const { evaluation } = context.answer
   const wrong = useMemo(() => (evaluation === 'incorrect-retry' ? wrongBoxes(input, a) : []), [evaluation, input, a])
   const [at, setAt] = useState(0)
@@ -210,7 +211,7 @@ function Box({ input, own, context, a, step, over, ended, seen, alone, phone, op
   const standing = (i: number): Standing => (evaluation === 'correct' ? 'right' : evaluation === 'revealed' ? 'shown'
     : evaluation === 'incorrect-retry' ? (wrong.includes(i) ? 'wrong-retry' : 'right') : 'working')
   const pad = (i: number) => ({
-    input: boxes[i] ?? boxes[0] ?? NOTHING, state: a.boxes[i] ?? (keypadEntry.begin(NOTHING) as KeypadState), standing: standing(i), aside: at !== i || !boxes.length, low: phone || shallow || solved.length > 3,
+    input: boxes[i] ?? boxes[0] ?? NOTHING, state: a.boxes[i] ?? (keypadEntry.begin(NOTHING) as KeypadState), standing: standing(i), aside: at !== i || !boxes.length, low: low ? 'digits' as const : (phone || shallow || solved.length > 3) && 'row' as const,
     act: (call: { action: string }) => { if (!typing) onType(); context.act?.(two ? { ...call, box: i ? 'second' : 'first' } : call) },
     label: `${now.step.do}${!two ? '' : now.second ? (i ? ', the second' : ', the first') : i ? ', y' : ', x'}`,
   })
@@ -311,6 +312,10 @@ function Box({ input, own, context, a, step, over, ended, seen, alone, phone, op
       {hand.status}
     </>
   )
+  /** What was found stays in sight where the next answer is made from it. */
+  const strip = alone || found.is === 'picks' ? solved.flatMap((one, i) => (i < step && seen.includes(i) ? [{ one, i }] : [])) : []
+  /** On a small phone they stand beside the plan's key, and only where something is picked from them. */
+  const beside = low && found.is === 'picks' && strip.length && !listed ? <span className="sx-plan-folded"><Folded lines={strip} own={own} still /></span> : null
   /** On a phone a plan of four lines, or one that finds points, says only which line this is. */
   const tight = solved.length > 3 || all.some((boxes, i) => boxes.length === 2 && !solved[i]!.second)
   const line = (i: number, box: ReactNode) => (
@@ -319,23 +324,23 @@ function Box({ input, own, context, a, step, over, ended, seen, alone, phone, op
         {solved.map((_, k) => (tight && k !== i ? null : <Chip key={k} look={lookAt(k, i)} n={k + 1} />))}
         <Arrow aria-hidden="true" strokeWidth={2.4} />
       </button>
+      {beside}
       <span className="sx-plan-does"><Rich text={unbroken(short(asked(i)))} /></span>
       {box}
     </div>
   )
-  /** What was found stays in sight where the next answer is made from it. */
-  const strip = alone || found.is === 'picks' ? solved.flatMap((one, i) => (i < step && seen.includes(i) ? [{ one, i }] : [])) : []
   return (
     <>
       <div className="sx-plan" data-alone={alone || undefined}>
         {alone ? (
           <div className="sx-plan-head" data-named={named || undefined} data-wrong={(named && evaluation === 'incorrect-retry') || undefined}>
             <button type="button" className="sx-key-tool sx-plan-key" aria-expanded={listed} disabled={ended} data-testid="plan-open" onClick={toggle}><span>Plan<Arrow aria-hidden="true" strokeWidth={2.4} /></span></button>
+            {beside}
             {named ? <span className="sx-plan-does"><Rich text={unbroken(asked(step))} /></span> : null}
             {answer}
           </div>
         ) : found.is === 'picks' ? line(step, null) : <Kept ghosts={solved.flatMap((one, i) => (one.found.is === 'picks' ? [] : [line(i, ghost(i))]))}>{line(step, answer)}</Kept>}
-        {strip.length && !listed ? <div className="sx-plan-folded"><Folded lines={strip} own={own} still /></div> : null}
+        {strip.length && !listed && !low ? <div className="sx-plan-folded"><Folded lines={strip} own={own} still /></div> : null}
         {listed ? rows(step, null, true) : null}
       </div>
       {typing && !(over && (phone || found.is !== 'picks')) && !(open && phone) ? keys : null}

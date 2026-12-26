@@ -38,7 +38,8 @@ export function numberLatex(found: Found, to?: number): string {
 }
 
 /** What a line of the plan found, as it stands beside its words once it is done. */
-export const foundLatex = (solved: Solved, own: Own = (_, latex) => latex): string => foundIn(solved).map(found => oneLatex(found, solved.step, own)).join(',\\ \\ ')
+export const resultsOf = (solved: Solved, own: Own = (_, latex) => latex): string[] => foundIn(solved).map(found => oneLatex(found, solved.step, own))
+export const foundLatex = (solved: Solved): string => resultsOf(solved).join(',\\ \\ ')
 function oneLatex(found: Found, step: Solved['step'], own: Own): string {
   switch (found.is) {
     case 'point': return own(found.name, `${found.name}${placeLatex(found.place)}`)
@@ -75,7 +76,7 @@ function oneWorking(solved: Solved, known: Known, own: Own, which: 0 | 1): strin
   const { step, found, finds } = solved
   const at = (letter: string) => known.points[letter]!
   const name = nameLatex(found.name)
-  const end = foundLatex(solved, own)
+  const [end] = resultsOf(solved, own)
   switch (finds) {
     case 'midpoint': {
       const [a, b] = [step.midpoint![0]!, step.midpoint![1]!]
