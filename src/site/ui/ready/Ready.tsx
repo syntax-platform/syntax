@@ -117,5 +117,5 @@ export function Ready({ on, className, children }: { on: boolean; className?: st
     if (on) return
     return whenIdle(() => { for (const child of root.current?.children ?? []) void (child as HTMLElement).offsetHeight })
   }, [on, children])
-  return <div ref={root} className={className ? `sx-ready ${className}` : 'sx-ready'} data-away={!on || undefined}>{children}</div>
+  return <div ref={root} className={className ? `sx-ready ${className}` : 'sx-ready'} data-asleep={!on || undefined}>{children}</div>
 }

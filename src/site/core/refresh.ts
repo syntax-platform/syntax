@@ -40,7 +40,7 @@ export function forgetStill(): void {
 }
 
 /** Pages kept out of sight (pages/keptPages.tsx) are no part of what was on the screen. */
-const AWAY = '[hidden], [data-away]'
+const AWAY = '[hidden], [data-asleep]'
 
 function scrolledLists(root: ParentNode): Depth[] {
   return [...root.querySelectorAll<HTMLElement>('[class]')].flatMap<Depth>(el => {
