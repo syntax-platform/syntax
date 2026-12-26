@@ -1,146 +1,55 @@
 name: Speed
-
-# Builds main and the pull request, has the two take turns on one computer (scripts/measure.mjs), and keeps one comment with
-# the difference. It fails only for a clear slowdown (scripts/speed-report.mjs) and is not a check main requires: a slowdown
-# that is worth it can be merged, with the reason in the pull request.
-
+# Only to look: saves traces from GitHub's own computers. Never merged.
 on:
   pull_request:
     branches: [main]
-    paths:
-      - src/**
-      - public/**
-      - packages/course/**
-      - index.html
-      - package-lock.json
-      - vite.config.ts
-      - scripts/courses.mjs
-      - scripts/measure.mjs
-      - scripts/clearing.mjs
-      - scripts/speed-report.mjs
-      - .github/workflows/speed.yml
-
 permissions:
   contents: read
-
 concurrency:
   group: speed-${{ github.ref }}
   cancel-in-progress: true
-
 jobs:
-  build:
-    name: Build ${{ matrix.which }}
+  look:
+    name: Look ${{ matrix.part }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 25
     strategy:
+      fail-fast: false
       matrix:
-        which: [before, now]
+        part: [scroll, closes]
     steps:
-      # The pull request merged into main. Its first parent is the main it is compared with.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 2
           persist-credentials: false
-      - if: matrix.which == 'before'
-        run: git checkout -q HEAD^1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
           cache: npm
       - run: npm ci
-      # A Dev build is already signed in, so there is a page to measure.
-      - run: npx vite build --outDir built
+      - run: npx vite build --minify ${{ matrix.part == 'scroll' && 'esbuild' || 'false' }} --outDir "$RUNNER_TEMP/now"
         env:
           VITE_SYNTAX_CHANNEL: dev
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: built-${{ matrix.which }}
-          path: built
-          retention-days: 1
-
-  measure:
-    name: Measure ${{ matrix.part }}
-    needs: build
-    runs-on: ubuntu-24.04
-    timeout-minutes: 12
-    strategy:
-      fail-fast: false
-      matrix:
-        part: [load, movements, scroll, lesson]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 26
-          cache: npm
-      - run: npm ci --ignore-scripts
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-      - run: node scripts/measure.mjs --phone --slowed 6 --runs 4 --only ${{ matrix.part }} --dist built-now --against built-before --json > ${{ matrix.part }}.json
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: measured-${{ matrix.part }}
-          path: ${{ matrix.part }}.json
-          retention-days: 30
-
-  compare:
-    name: Compare with main
-    needs: measure
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          pattern: measured-*
-          merge-multiple: true
-          path: measured
-      - id: report
+      - run: |
+          cp scripts/look-scroll.mjs scripts/measure.mjs scripts/clearing.mjs "$RUNNER_TEMP/"
+          git checkout -q HEAD^1
+          npm ci
+          npx vite build --minify ${{ matrix.part == 'scroll' && 'esbuild' || 'false' }} --outDir "$RUNNER_TEMP/before"
+          cp "$RUNNER_TEMP"/*.mjs scripts/
+          mkdir -p found
+        env:
+          VITE_SYNTAX_CHANNEL: dev
+      - if: matrix.part == 'scroll'
+        run: node scripts/look-scroll.mjs before="$RUNNER_TEMP/before" now="$RUNNER_TEMP/now" | tee found/scroll.txt
+      - if: matrix.part == 'closes'
         run: |
-          node scripts/speed-report.mjs measured/{load,movements,scroll,lesson}.json --out report.md
-          cat report.md >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+          for i in 1 2 3 4; do for b in before now; do
+            node scripts/measure.mjs --phone --slowed 6 --runs 1 --only lesson --trace "lesson closes" --dist "$RUNNER_TEMP/$b" --json > "found/$b-$i.json" || true
+            mv trace-lesson-closes.json "found/trace-$b-$i.json" || true
+          done; done
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: report
-          path: report.md
-          retention-days: 1
-      - if: steps.report.outputs.slower == 'true'
-        run: |
-          echo "::error::Clearly slower than main. The numbers are in this run's summary."
-          exit 1
-
-  # The only job that can write, so it runs nothing from the pull request: it posts the text the job above made.
-  comment:
-    name: Comment
-    needs: compare
-    if: ${{ !cancelled() && needs.compare.result != 'skipped' && github.event.pull_request.head.repo.full_name == github.repository }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      pull-requests: write
-    steps:
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          name: report
-      - env:
-          GH_TOKEN: ${{ github.token }}
-          REPOSITORY: ${{ github.repository }}
-          NUMBER: ${{ github.event.pull_request.number }}
-          SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          set -euo pipefail
-          marker='<!-- syntax-speed -->'
-          body="${marker}
-          $(head -c 60000 report.md)
-
-          Measured on ${SHA:0:7}."
-          id=$(gh api --paginate "repos/${REPOSITORY}/issues/${NUMBER}/comments?per_page=100" \
-            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"${marker}\"))) | .id" | head -n 1)
-          if [[ -n "$id" ]]; then
-            gh api -X PATCH "repos/${REPOSITORY}/issues/comments/${id}" -f body="$body" >/dev/null
-          else
-            gh api "repos/${REPOSITORY}/issues/${NUMBER}/comments" -f body="$body" >/dev/null
-          fi
+          name: found-${{ matrix.part }}
+          path: found
+          retention-days: 5
