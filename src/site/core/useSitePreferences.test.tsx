@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { CLOUD_SYNC_APPLIED_EVENT, CLOUD_SYNC_DIRTY_EVENT } from './sync/syncState'
 import { localPreferences } from './sync/accountSync'
 import { useSitePreferences } from './useSitePreferences'
-import { loadSitePrefs, writeSoundPreference } from '../settings/settingsModel'
+import { loadSitePrefs, PREFS_STORAGE_KEY, writeSoundPreference } from '../settings/settingsModel'
 
 describe('useSitePreferences', () => {
   beforeEach(() => {
@@ -40,12 +40,17 @@ describe('useSitePreferences', () => {
 
   it('starts with the question on the left, and what is chosen is kept and travels with the account', () => {
     const { result } = renderHook(() => useSitePreferences(0))
-    expect(result.current.prefs.questionLeft).toBe(true)
+    expect(result.current.prefs.questionSide).toBe('left')
     act(() => {
-      result.current.patchPrefs({ questionLeft: false })
+      result.current.patchPrefs({ questionSide: 'right' })
     })
-    expect(loadSitePrefs().questionLeft).toBe(false)
-    expect(localPreferences().prefs.questionLeft).toBe(false)
+    expect(loadSitePrefs().questionSide).toBe('right')
+    expect(localPreferences().prefs.questionSide).toBe('right')
+  })
+
+  it('reads the switch it was before: off is on top', () => {
+    localStorage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ questionLeft: false }))
+    expect(loadSitePrefs().questionSide).toBe('top')
   })
 
   it('reloads preferences when cloud sync applies', () => {

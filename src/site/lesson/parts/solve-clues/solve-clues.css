@@ -68,17 +68,18 @@
   .sx-lesson-page .sx-clues .sx-tile-face.sx-solid { height: calc(var(--lesson-tile) + 4px + var(--fit) * .5px); }
   .sx-clues-list { gap: calc(2px + var(--fit) * 1px) 28px; font-size: 20px; line-height: 30px; }
   /* Over the board, many clues stand in two columns, so it is seen with them. */
-  .sx-lesson-column:not([data-left]):has(.sx-clues-list > :nth-child(5)) { max-width: var(--lesson-wide, 900px); }
-  .sx-lesson-column:not([data-left]) .sx-clues:has(.sx-clues-list > :nth-child(5)) { max-width: none; }
-  .sx-lesson-column:not([data-left]) .sx-clues-list:has(> :nth-child(5)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sx-lesson-column:not([data-side]):has(.sx-clues-list > :nth-child(5)) { max-width: var(--lesson-wide, 900px); }
+  .sx-lesson-column:not([data-side]) .sx-clues:has(.sx-clues-list > :nth-child(5)) { max-width: none; }
+  .sx-lesson-column:not([data-side]) .sx-clues-list:has(> :nth-child(5)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-/* Question on the Left: what is asked and every clue in one column, the board beside them, and the whole in the middle of
+/* Beside the board: what is asked and every clue in one column at the side that was chosen, and the whole in the middle of
    the room that a reply leaves (--over-group, fit.ts). */
-.sx-lesson-column[data-left] .sx-clues { --wide: min(560px, 100cqw - 500px); display: grid; grid-template: auto minmax(0, 1fr) / minmax(var(--beside), max-content) minmax(0, 560px); justify-content: center; gap: 20px var(--lesson-aside); max-width: none; margin-top: var(--over-group, 0px); }
-.sx-lesson-column[data-left] .sx-clues > * { grid-column: var(--words-at); align-self: start; }
-.sx-lesson-column[data-left] .sx-clues > .sx-question { width: 0; min-width: 100%; padding-bottom: 0; }
-.sx-lesson-column[data-left] .sx-clues > .sx-tiles { grid-area: 1 / var(--picture-at) / 3 / auto; }
-.sx-lesson-column[data-left] .sx-clues-list { max-width: min(560px, 47cqw); }
+.sx-lesson-column[data-side] .sx-clues { --wide: min(560px, 100cqw - 500px); --columns: minmax(var(--beside), max-content) minmax(0, 560px); display: grid; grid-template: auto minmax(0, 1fr) / var(--columns); justify-content: center; gap: 20px var(--lesson-aside); max-width: none; margin-top: var(--over-group, 0px); }
+.sx-lesson-column[data-side='right'] .sx-clues { --columns: minmax(0, 560px) minmax(var(--beside), max-content); }
+.sx-lesson-column[data-side] .sx-clues > * { grid-column: var(--words-at); align-self: start; }
+.sx-lesson-column[data-side] .sx-clues > .sx-question { width: 0; min-width: 100%; padding-bottom: 0; }
+.sx-lesson-column[data-side] .sx-clues > .sx-tiles { grid-area: 1 / var(--picture-at) / 3 / auto; }
+.sx-lesson-column[data-side] .sx-clues-list { max-width: min(560px, 47cqw); }
 @media (max-width: 639px) {
   /* Once it is checked the tray is empty, and what was said needs the room. Taking a piece out brings it back. */
   .sx-clues .sx-tiles:not([data-mark='none'], [data-carrying]) .sx-tiles-tray { display: none; }

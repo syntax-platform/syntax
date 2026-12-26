@@ -63,7 +63,7 @@ const WHEN_ASKED = { read_kind: 'kinds' }
  *  asks for, and an older website drops when it reads its settings (`normalizePrefs`). */
 const FIELD_APART = {
   read_course: 'level', read_lesson: 'asSaved',
-  read_progress: 'preferences.prefs.questionLeft', sync_progress: 'preferences.prefs.questionLeft',
+  read_progress: 'preferences.prefs.questionSide', sync_progress: 'preferences.prefs.questionSide',
 }
 
 const without = (schema, path) => {
