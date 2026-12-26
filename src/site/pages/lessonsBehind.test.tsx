@@ -105,7 +105,7 @@ it('makes the one Home leads to only while Home is on screen, and keeps it under
   expect(home).toMatchObject({ key: pathOf('one') })
   await whenQuiet()
   expect(seen.result.current).toMatchObject([{ id: home!.id }])
-  seen.rerender({ lesson: 'two' })
+  seen.rerender({ lesson: 'two', over: true })
   await whenQuiet()
   expect(seen.result.current).toMatchObject([{ key: pathOf('two') }])
 })
