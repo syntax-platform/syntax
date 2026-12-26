@@ -242,6 +242,21 @@ it('keeps a place when the picture above a question comes, changes or goes, and 
   expect(phase(under(program('print(2)')), answered(under(program('print(1)'))))).toBe('ask')
 })
 
+it('keeps a finished page when its question is reworded, and asks again when its answer is no longer right', () => {
+  const second = { ...choice, id: 'second' }
+  const e = new LessonEngine([choice, text, second], kinds)
+  e.send({ type: 'answer', value: 'half' })
+  e.send({ type: 'check' })
+  e.send({ type: 'continue' })
+  e.send({ type: 'continue' })
+  const saved = e.save()
+  const back = (input: object) => new LessonEngine([{ ...choice, input: { ...choice.input as object, ...input } }, text, second], kinds, { saved })
+  const reworded = back({ prompt: 'How steep is it?' })
+  expect(reworded.notices).toEqual([])
+  expect(reworded.read()).toMatchObject({ page: { id: 'second' }, mastered: ['choose-one'] })
+  expect(back({ answer: 'two' }).read()).toMatchObject({ phase: 'ask', page: { id: 'choose-one' } })
+})
+
 it('keeps a place saved while a line of code lost the spaces before it', () => {
   const lines = (...labels: string[]): PageDoc => ({ id: 'q', kind: 'put-in-order', input: { prompt: 'Order it.', items: labels.map((label, i) => ({ id: `${i}`, label })) } })
   const e = new LessonEngine([lines('for n in x:', 'print(n)', 'print("end")')], kinds)

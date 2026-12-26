@@ -7,22 +7,23 @@ import type { Problem } from '../check.js'
 import type { Checked } from '../parts/core/check-input.js'
 import { checkCode, checkHoles } from './code.js'
 import { checkKeypad } from './keypad.js'
+import { WORKED_KINDS, type WorkedKind } from './kinds.js'
 import { limitOf } from './limit.js'
+import { workOfPrograms } from './program.js'
 import { checkTiles } from './tiles.js'
 
 export { checkCode, runCode, shownCodeProblems } from './code.js'
 export { checkKeypad } from './keypad.js'
 export { checkTiles } from './tiles.js'
 
-const WORKERS: Record<string, (raw: unknown) => Checked<unknown>> = {
+const WORKERS: Record<WorkedKind, (raw: unknown) => Checked<unknown>> = {
   keypad: checkKeypad,
   'build-from-tiles': checkTiles,
   'write-code': checkCode,
   'run-code': checkHoles,
 }
 
-/** The page kinds whose questions are worked out here. */
-export const WORKED_KINDS: readonly string[] = Object.keys(WORKERS)
+export { WORKED_KINDS } from './kinds.js'
 
 export type Worked = Checked<unknown>
 
@@ -31,7 +32,7 @@ export type Worked = Checked<unknown>
  * hand-written or stale "worked" can never get through.
  */
 export function workPage(kind: string, input: unknown): Worked {
-  const check = Object.hasOwn(WORKERS, kind) ? WORKERS[kind] : undefined
+  const check = Object.hasOwn(WORKERS, kind) ? WORKERS[kind as WorkedKind] : undefined
   if (!check) return { ok: true, input }
   const written = input && typeof input === 'object' && !Array.isArray(input) ? { ...(input as Record<string, unknown>) } : input
   if (written && typeof written === 'object') delete (written as Record<string, unknown>).worked
@@ -50,15 +51,16 @@ export interface WorkedCourse {
 const COURSE_MS = 4000
 const COURSE_CLOCK_MS = 12_000
 
-/** Work out every keypad, tiles and write-code page of a course document, read as plain data. */
-export function workCourse(input: unknown): WorkedCourse {
+/** Work out every keypad, tiles and write-code page of a course document, read as plain data. `tell` hears each page as
+ *  it is begun. */
+export function workCourse(input: unknown, tell: (at: string) => void = () => undefined): WorkedCourse {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     return { course: input, worked: 0, problems: [{ at: '(the course)', code: 'shape-invalid-type', fix: 'Send a course object with an id, a name and lessons, each lesson with pages.', message: 'A course is one JSON object.' }] }
   }
   const course = structuredClone(input) as { lessons?: unknown }
   const problems: Problem[] = []
   let worked = 0
-  const late = limitOf(COURSE_MS, COURSE_CLOCK_MS)
+  const late = limitOf(COURSE_MS, COURSE_CLOCK_MS, workOfPrograms)
   const lessons = Array.isArray(course.lessons) ? course.lessons : []
   lessons.forEach((lesson, li) => {
     const pages = lesson && typeof lesson === 'object' && Array.isArray((lesson as { pages?: unknown }).pages) ? (lesson as { pages: unknown[] }).pages : []
@@ -70,6 +72,7 @@ export function workCourse(input: unknown): WorkedCourse {
         problems.push({ at: `lessons[${li}].pages[${pi}].input.solution`, code: 'code-solution-fails', fix: 'Make the solutions finish quickly, then send the course again.', message: 'The solutions before this one took too long to run, so it was not tried.' })
         return
       }
+      tell(`lessons[${li}].pages[${pi}].input`)
       const result = workPage(kind, pageInput)
       if (result.ok) {
         ;(page as { input: unknown }).input = result.input

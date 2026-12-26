@@ -2,7 +2,8 @@
 // reused. A submitted "worked" is never evidence that the question has been checked.
 import { isDeepStrictEqual } from 'node:util'
 import type { CourseDoc, OpCall, Problem } from '@syntax-platform/course'
-import { workPage, WORKED_KINDS } from '@syntax-platform/course/work'
+import { workPageApart } from '@syntax-platform/course/work/apart'
+import { WORKED_KINDS } from '@syntax-platform/course/work/kinds'
 
 type Fields = Record<string, unknown>
 type Refusal = { error: string; problems?: Problem[] }
@@ -16,13 +17,13 @@ function question(input: Fields) {
 }
 
 /** Work on a copy so a refused batch changes neither the course nor the caller's operations. */
-export function workEdits(course: CourseDoc, calls: OpCall[]) {
+export async function workEdits(course: CourseDoc, calls: OpCall[]) {
   const pages = new Map<string, { kind: unknown; input: unknown }>()
   for (const lesson of course.lessons) {
     for (const page of lesson.pages) pages.set(lesson.id + '/' + page.id, page)
   }
 
-  function page(lessonId: unknown, pageId: unknown, fields: unknown): Refusal | undefined {
+  async function page(lessonId: unknown, pageId: unknown, fields: unknown): Promise<Refusal | undefined> {
     if (typeof lessonId !== 'string' || typeof pageId !== 'string' || !object(fields)) return
     const key = lessonId + '/' + pageId
     const previous = pages.get(key)
@@ -33,7 +34,7 @@ export function workEdits(course: CourseDoc, calls: OpCall[]) {
           object(input) && isDeepStrictEqual(question(input), question(previous.input))) {
         fields.input = previous.input
       } else {
-        const result = workPage(kind, input)
+        const result = await workPageApart(kind, input)
         if (!result.ok) return {
           error: `Check ${key}: ${result.fixes.join(' ')}`,
           problems: result.problems.map(p => ({ ...p, at: p.at ? `${key}.input.${p.at}` : `${key}.input` })),
@@ -44,17 +45,17 @@ export function workEdits(course: CourseDoc, calls: OpCall[]) {
     pages.set(key, { kind, input: fields.input })
   }
 
-  function lesson(value: unknown): Refusal | undefined {
+  async function lesson(value: unknown): Promise<Refusal | undefined> {
     if (!object(value) || !Array.isArray(value.pages)) return
     for (const item of value.pages) {
       if (!object(item)) continue
-      const error = page(value.id, item.id, item)
+      const error = await page(value.id, item.id, item)
       if (error) return error
     }
   }
 
   // A page.set may omit kind, including immediately after a page.add in the same batch.
-  function visit(call: unknown): Refusal | undefined {
+  async function visit(call: unknown): Promise<Refusal | undefined> {
     if (!object(call) || !object(call.args)) return
     const { args } = call
     switch (call.op) {
@@ -73,7 +74,7 @@ export function workEdits(course: CourseDoc, calls: OpCall[]) {
       case 'course.replace':
         if (object(args.course) && Array.isArray(args.course.lessons)) {
           for (const item of args.course.lessons) {
-            const error = lesson(item)
+            const error = await lesson(item)
             if (error) return error
           }
         }
@@ -82,7 +83,7 @@ export function workEdits(course: CourseDoc, calls: OpCall[]) {
         if (!Array.isArray(args.calls)) return
         for (const nested of args.calls) {
           if (!object(nested) || typeof nested.op !== 'string') return { error: 'Each step needs an operation name and its arguments.' }
-          const error = visit(nested)
+          const error = await visit(nested)
           if (error) return error
         }
     }
@@ -90,7 +91,7 @@ export function workEdits(course: CourseDoc, calls: OpCall[]) {
 
   const ops = structuredClone(calls)
   for (const call of ops) {
-    const error = visit(call)
+    const error = await visit(call)
     if (error) return { ok: false as const, ...error }
   }
   return { ok: true as const, ops }

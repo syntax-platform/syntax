@@ -1,63 +1,24 @@
 // Runs a write-code page's solution against its tests, so a course never asks for something its own answer cannot
-// do. The code is a stranger's, so it runs in QuickJS: a JavaScript engine of its own inside WebAssembly, with no
-// files, no network, a memory limit and a time limit.
-import { readFileSync } from 'node:fs'
-import variant from '@jitl/quickjs-wasmfile-release-sync'
-import { newQuickJSWASMModuleFromVariant } from 'quickjs-emscripten-core'
+// do. The code is a stranger's, so it runs in a thread of its own (program.ts), in an engine that can reach nothing
+// (engines.ts).
 import { checkInput, type Checked } from '../parts/core/check-input.js'
 import type { Kind } from '../parts/core/contract.js'
 import { compile } from '../parts/code/compile.js'
-import { HARNESS } from '../parts/code/harness.js'
 import { runPage } from '../parts/code/web.js'
-import { PYTHON_HARNESS } from '../parts/code/python-harness.js'
 import { runCodeInput, withHoles, type RunCodeInput } from '../kinds/run-code.js'
 import { gapPieces, rightWays, type FillGapsInput } from '../kinds/fill-gaps.js'
-import { asRun, readRun, TIME_LIMIT, wholeCode, type CodeRun, type CodeTask, type RawRun } from '../parts/code/run.js'
+import { readRun, wholeCode, type CodeRun, type CodeTask, type RawRun } from '../parts/code/run.js'
 import { codeSignature, RUN_LANGUAGES, writeCodeFixes, writtenCode, type WriteCodeInput } from '../parts/write-code/declaration.js'
 import type { CourseDoc, PageDoc } from '../doc.js'
 import { advice, type Problem } from '../problems.js'
-import { limitOf } from './limit.js'
-
-const quickjs = await newQuickJSWASMModuleFromVariant(variant as unknown as Parameters<typeof newQuickJSWASMModuleFromVariant>[0])
-/** Of the processor's time (limit.ts). */
-const RUN_MS = 400
-
-type Python = (module: WebAssembly.Module, job: object, emit: () => void, late: () => boolean) => unknown
-let python: { module: WebAssembly.Module; run: Python } | null = null
-/** Python can reach nothing here but its time limit, so it needs no box of its own. It asks for that as it goes. */
-function runPython(source: string, tests: CodeTask['tests']): RawRun {
-  python ??= { module: new WebAssembly.Module(readFileSync(new URL('../../python/python.wasm', import.meta.url))), run: (0, eval)(PYTHON_HARNESS) as Python }
-  const late = limitOf(RUN_MS)
-  return asRun(python.run(python.module, { source, tests }, () => undefined, late))
-}
+import { runProgram } from './program.js'
 
 function runRaw(task: CodeTask, code: string): RawRun {
-  if (task.language === 'html') return runPage(wholeCode(task, code), task.tests)
-  if (task.language === 'python') return runPython(wholeCode(task, code), task.tests)
-  const nothing = { printed: [], more: false, tests: [] }
-  const built = compile(task.language, wholeCode(task, code))
-  if (!built.ok) return { ...nothing, stopped: built.stopped }
-  const vm = quickjs.newContext()
-  try {
-    vm.runtime.setMemoryLimit(8 * 1024 * 1024)
-    vm.runtime.setMaxStackSize(256 * 1024)
-    vm.runtime.setInterruptHandler(limitOf(RUN_MS))
-    const job = JSON.stringify(JSON.stringify({ source: built.js, tests: task.tests }))
-    const started = vm.evalCode(`${HARNESS}(JSON.parse(${job}), () => {}).then(run => { globalThis.answer = JSON.stringify(run) }); 0`, 'harness.js')
-    if (started.error) {
-      started.error.dispose()
-      return { ...nothing, stopped: TIME_LIMIT }
-    }
-    started.value.dispose()
-    const jobs = vm.runtime.executePendingJobs()
-    if (jobs.error) jobs.error.dispose()
-    const answer = vm.getProp(vm.global, 'answer')
-    const text = vm.typeof(answer) === 'string' ? vm.getString(answer) : null
-    answer.dispose()
-    return text === null ? { ...nothing, stopped: TIME_LIMIT } : asRun(JSON.parse(text))
-  } finally {
-    try { vm.dispose() } catch { /* A program cut off in the middle can leave values behind. Its memory is its own. */ }
-  }
+  const source = wholeCode(task, code), { language, tests } = task
+  if (language === 'html') return runPage(source, tests)
+  if (language === 'python') return runProgram({ language, source, tests })
+  const built = compile(language, source)
+  return built.ok ? runProgram({ language: 'javascript', source: built.js, tests }) : { printed: [], more: false, tests: [], stopped: built.stopped }
 }
 
 /** Run a learner's part against a page's tests, as the page itself would. */
