@@ -201,6 +201,8 @@ jobs:
           VITE_CLERK_PUBLISHABLE_KEY: ${{ vars.VITE_CLERK_PUBLISHABLE_KEY }}
           # Beta and Stable share one account server, so courses and AI connections follow a person across both. Alpha has its own.
           VITE_SYNTAX_SERVER_URL: ${{ needs.resolve.outputs.channel == 'alpha' && vars.SYNTAX_ALPHA_SERVER_URL || vars.SYNTAX_PROD_SERVER_URL }}
+          # Where the site copies a person's courses to when they open Alpha (src/site/core/sync/copyToAlpha.ts).
+          VITE_SYNTAX_ALPHA_SERVER_URL: ${{ vars.SYNTAX_ALPHA_SERVER_URL }}
           VITE_SYNTAX_CONNECT_URL: ${{ needs.resolve.outputs.channel == 'alpha' && vars.SYNTAX_ALPHA_SERVER_URL || vars.SYNTAX_PROD_SERVER_URL }}/mcp
       - run: |
           tar -czf "syntax-site-${{ needs.resolve.outputs.version }}.tar.gz" -C dist .
