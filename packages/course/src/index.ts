@@ -12,7 +12,7 @@ export { GraphShown, graphInWords, landingOnGraphInWords, landsOnGraph, type Gra
 export { barOf, claimInWords, claimOf, linksToDraw, reachOf, type Link as BarLink, type Side as BarSide } from './figures/bar-claim.js'
 export { sumIn, sumInWords, type Walk } from './figures/sum-line.js'
 export { knownTo, pictureReply } from './figures/picture-reply.js'
-export { sayNumber } from './said-number.js'
+export { numberIn, sayNumber } from './said-number.js'
 export { Drawing as DrawingFigure, drawingShape, PIECES, THINGS, type Amount, type BeamThing, type Beside, type Block, type Picture, type Place, type Placed, type Range, type RowThing, type Thing } from './drawing/schema.js'
 export * from './drawing/machine.js'
 export { canLight, hangsOn, lightsOn, type Lights, type Lit } from './drawing/lights.js'
