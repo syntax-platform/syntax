@@ -86,6 +86,7 @@
   .sx-sums { grid-auto-flow: row; gap: 4px; }
   .sx-sum { justify-content: space-between; }
   .sx-lines { grid-template-columns: 48px minmax(0, 1fr); padding-right: 46px; }
-  .sx-dot-says b { position: absolute; left: 0; bottom: 0; margin-left: 12px; }
+  /* No line runs through a number, however low the plane is. */
+  .sx-dot-says b { margin: 0 0 -10px 11px; padding-inline: 2px; border-radius: 4px; background: var(--sx-bg); line-height: 20px; }
   .sx-walk-room { --deep: 5px; height: calc(var(--lesson-bars) * 0.7); }
 }
