@@ -1,0 +1,137 @@
+name: Go Back
+
+# Gives everybody the release before the newest one again, in a few minutes: docs/running/releases.md explains it.
+# It puts back the very files that release was made of, and the server's code of then. The database stays as it is: a
+# change to it only ever adds (server/test/migrations-add.test.ts), so the server before it still runs on it.
+# release.yml starts this by itself when a robot cannot play the Beta it just put live.
+
+on:
+  workflow_dispatch:
+    inputs:
+      to:
+        description: "The release to go back to, such as v1.0.0-beta.4. Leave empty for the one before the newest."
+        required: false
+        type: string
+
+# In the same line as Betas, so the two never put different things live at once.
+concurrency:
+  group: release-beta
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  resolve:
+    name: Decide which release
+    if: github.repository == 'syntax-platform/syntax' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      tag: ${{ steps.plan.outputs.tag }}
+      sha: ${{ steps.plan.outputs.sha }}
+      sites: ${{ steps.plan.outputs.sites }}
+      taken_back: ${{ steps.plan.outputs.taken_back }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TO: ${{ inputs.to }}
+          STABLE_OPEN: ${{ vars.STABLE_OPEN }}
+        run: node scripts/release.mjs back
+
+  server:
+    name: Put its course server back
+    needs: resolve
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: ${{ vars.SYNTAX_PROD_SERVER_URL }}
+    permissions:
+      contents: write
+    env:
+      SHA: ${{ needs.resolve.outputs.sha }}
+      URL: ${{ vars.SYNTAX_PROD_SERVER_URL }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: scripts/release.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      # Only here may the branch live go backwards.
+      - run: git push --force origin "$SHA:refs/heads/live"
+      - run: node scripts/release.mjs server "$URL" "$SHA" stable
+
+  web:
+    name: Put ${{ matrix.site.url }} back
+    needs: [resolve, server]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        site: ${{ fromJSON(needs.resolve.outputs.sites) }}
+    environment:
+      name: production
+      url: ${{ matrix.site.url }}
+    env:
+      TAG: ${{ needs.resolve.outputs.tag }}
+      SHA: ${{ needs.resolve.outputs.sha }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/release.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: Unpack the website it was made of
+        run: |
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern 'syntax-site-*.tar.gz'
+          mkdir website
+          tar -xzf syntax-site-*.tar.gz -C website
+          mv website/app app
+          rm -rf website/mcp-app
+      - name: Deploy
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy ${{ matrix.site.from }} --project-name=${{ matrix.site.project }} --branch=main
+      - run: node scripts/release.mjs web "$URL" "$SHA" stable
+        env:
+          URL: ${{ matrix.site.url }}
+
+  # A release that was taken back says so, and no Beta is cut by itself until somebody has cut one by hand.
+  mark:
+    name: Say what was taken back
+    needs: [resolve, web]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.resolve.outputs.tag }}
+          TAKEN_BACK: ${{ needs.resolve.outputs.taken_back }}
+        run: |
+          for tag in $TAKEN_BACK; do
+            title=$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json name --jq .name)
+            gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --title "$title (Taken Back)"
+          done
+          echo "Everybody has **$TAG** again. Taken back: ${TAKEN_BACK:-nothing that was published}." >> "$GITHUB_STEP_SUMMARY"

@@ -321,13 +321,31 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright-core install --with-deps chromium webkit firefox
+      # Only on Alpha has the robot an account: Beta and Stable hold people's real work.
       - run: node scripts/play.mjs "${{ fromJSON(needs.resolve.outputs.sites)[0].url }}"
+        env:
+          PLAY_ACCOUNT: ${{ needs.resolve.outputs.channel == 'alpha' && vars.PLAY_ACCOUNT || '' }}
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
           name: what-the-robot-saw
           path: play-failed
           retention-days: 7
+
+  # Everybody has it already, and it does not work: give them the release before it again (back.yml).
+  back:
+    name: Go back by itself
+    needs: [resolve, deploy_web, play]
+    if: ${{ !cancelled() && needs.play.result != 'success' && needs.resolve.outputs.previous_tag != '' && contains(fromJSON('["beta", "stable"]'), needs.resolve.outputs.channel) && needs.deploy_web.result != 'skipped' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - run: gh workflow run back.yml --repo "$GITHUB_REPOSITORY" --ref main -f to="$TAG"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.resolve.outputs.previous_tag }}
 
   release:
     name: Publish the GitHub release

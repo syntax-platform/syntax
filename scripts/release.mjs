@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Decides each Syntax release: its channel, commit, number, tag and title (docs/running/releases.md).
-// .github/workflows/release.yml runs its commands: resolve, newest and server.
+// .github/workflows/release.yml runs its commands: resolve, newest, server and web. back.yml runs back, server and web.
 // Everything that decides is a plain function, tested in release.test.ts; GitHub is only read at the edges.
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, readFileSync } from 'node:fs'
@@ -72,6 +72,7 @@ export function releaseName({ channel, version, sha }) {
  * Plans a release from what GitHub says, or null when a daily Beta would hold nothing new.
  * - alpha: the commit that started the run, every merge to main.
  * - beta: the commit the newest Alpha shipped. An Alpha is published only once it was played, so Beta takes no other.
+ *   After a Beta was taken back, the next one is cut by hand, by whoever knows it is mended.
  * - stable: the commit the newest Beta shipped. Closed until `stableOpen` (docs/running/releases.md).
  * - preview: the commit that started the run, as a draft that never deploys.
  */
@@ -95,11 +96,37 @@ export function planRelease({ channel, ref, sha, date, run, packageVersion, vers
   }
   if (channel === 'beta') {
     if (!last.alpha) throw new Error('There is no Alpha yet. Beta ships the commit the newest Alpha shipped, so an Alpha comes first.')
-    if (daily && shipped.alpha === shipped.beta) return null
+    if (daily && (shipped.alpha === shipped.beta || isTakenBack(releases, last.beta))) return null
     const count = releases.map(release => parseTag(release.tag_name)).filter(tag => tag?.channel === 'beta' && !tag.date && formatCore(tag.core) === next).map(tag => tag.run)
-    return plan(`${next}-beta.${Math.max(0, ...count) + 1}`, shipped.alpha, [last.beta, last.stable].filter(Boolean).sort(compareTags).at(-1), last.alpha)
+    return plan(`${next}-beta.${Math.max(0, ...count) + 1}`, shipped.alpha, everybodys(releases, false).at(-1), last.alpha)
   }
   return plan(`${next}-${channel}.${date}.${run}`, sha, channel === 'alpha' ? last.alpha ?? last.beta ?? last.stable : '')
+}
+
+/** What back.yml adds to the title of a release it took away again. */
+export const TAKEN_BACK = '(Taken Back)'
+
+const isTakenBack = (releases, tag) => Boolean(releases.find(release => release.tag_name === tag)?.name?.includes(TAKEN_BACK))
+
+/**
+ * The published releases everybody had, oldest first: every Stable, and while Stable is closed the counted Betas too.
+ * The Betas of before 2026-12-26, named by their day, were only for those who asked.
+ */
+function everybodys(releases, stableOpen) {
+  return releases.filter(release => !release.draft).map(release => release.tag_name).filter(tag => {
+    const parsed = parseTag(tag)
+    return parsed?.channel === 'stable' || (!stableOpen && parsed?.channel === 'beta' && !parsed.date)
+  }).sort(compareTags)
+}
+
+/** Which release everybody goes back to: `to`, or the one before the newest that was not itself taken back. */
+export function planBack({ releases, to = '', stableOpen = false }) {
+  const tags = everybodys(releases, stableOpen)
+  if (to && !tags.includes(to)) throw new Error(`${to} is not a published release everybody had. Those are: ${tags.slice(-5).join(', ')}.`)
+  const left = tags.filter(tag => !isTakenBack(releases, tag))
+  const tag = to || left.at(-2)
+  if (!tag) throw new Error('There is no earlier release to go back to.')
+  return { tag, takenBack: tags.filter(other => compareTags(other, tag) > 0 && !isTakenBack(releases, other)), sites: sitesFor(stableOpen ? 'stable' : 'beta', stableOpen) }
 }
 
 /** Throws when a release newer than `tag` is out on its channel, so a re-run of an old one never deploys over it. */
@@ -148,11 +175,10 @@ export function buildsServer(files) {
   return files.some(file => SERVER_FILES.some(pattern => (pattern.endsWith('/**') ? file.startsWith(pattern.slice(0, -2)) : file === pattern)))
 }
 
-/** Whether the older commit `live` serves the same server as `sha`, so no deploy is coming. */
+/** Whether the commit `live` serves the same server as `sha`, so no deploy is coming. */
 function sameServer(live, sha) {
   const git = (...args) => execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
   try {
-    git('merge-base', '--is-ancestor', live, sha)
     return !buildsServer(git('diff', '--name-only', live, sha).split('\n').filter(Boolean))
   } catch {
     return false
@@ -232,6 +258,12 @@ async function resolve() {
   })
 }
 
+async function back() {
+  const repo = process.env.GITHUB_REPOSITORY
+  const { tag, takenBack, sites } = planBack({ releases: await listReleases(repo), to: process.env.TO?.trim(), stableOpen: process.env.STABLE_OPEN === 'true' })
+  writeOutputs({ tag, sha: await commitOf(repo, tag), taken_back: takenBack.join(' '), sites: JSON.stringify(sites) })
+}
+
 /** The commit a built page says it is from, or null. */
 export function commitOfPage(html) {
   return /<meta name="syntax-build" content="([^"]+)"/.exec(html)?.[1] ?? null
@@ -264,9 +296,10 @@ async function waitUntilLive(kind, url, sha, channel) {
 async function main() {
   const [command, ...args] = process.argv.slice(2)
   if (command === 'resolve') return resolve()
+  if (command === 'back') return back()
   if (command === 'newest' && args[0]) return assertNewest(await listReleases(process.env.GITHUB_REPOSITORY), args[0])
   if (command in READ_COMMIT && args.length === 3) return waitUntilLive(command, ...args)
-  throw new Error('Usage: node scripts/release.mjs resolve | newest <tag> | server|web <url> <commit> <alpha|beta|stable>')
+  throw new Error('Usage: node scripts/release.mjs resolve | back | newest <tag> | server|web <url> <commit> <alpha|beta|stable>')
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

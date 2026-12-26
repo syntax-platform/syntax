@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
-import { assertNewest, buildsServer, commitOfPage, compareTags, newest, nextVersion, parseTag, planRelease, runsRelease, shouldSkipTests, sitesFor } from './release.mjs'
+import { assertNewest, buildsServer, commitOfPage, compareTags, newest, nextVersion, parseTag, planBack, planRelease, runsRelease, shouldSkipTests, sitesFor } from './release.mjs'
 import { summarizeDeterministically } from './generate-release-notes.mjs'
 import { parseReleaseBody, releaseToChange, selectReleasesForWhatsNew } from './sync-whats-new.mjs'
 
@@ -216,4 +216,21 @@ it('skips tests only for a commit that passed them on the channel before', () =>
 it('reads the commit a built page is from', () => {
   expect(commitOfPage(`<head><meta name="syntax-build" content="${SHA}" /></head>`)).toBe(SHA)
   expect(commitOfPage('<head><meta name="description" content="Syntax"></head>')).toBeNull()
+})
+
+it('goes back to the release before the newest, past any that was taken back, and never to an old Beta', () => {
+  const releases = published('v0.2.42', 'v0.2.43-beta.20261225.900', 'v1.0.0-alpha.20261227.3', 'v1.0.0-beta.1', 'v1.0.0-beta.2', 'v1.0.0-beta.3')
+  expect(planBack({ releases })).toMatchObject({ tag: 'v1.0.0-beta.2', takenBack: ['v1.0.0-beta.3'] })
+  const once = releases.map(release => (release.tag_name === 'v1.0.0-beta.3' ? { ...release, name: 'Syntax Beta 3 (1.0.0-beta.3) (Taken Back)' } : release))
+  expect(planBack({ releases: once })).toMatchObject({ tag: 'v1.0.0-beta.1', takenBack: ['v1.0.0-beta.2'] })
+  expect(planBack({ releases: published('v0.2.42', 'v0.2.43-beta.20261225.900', 'v1.0.0-beta.1') }).tag).toBe('v0.2.42')
+  expect(planBack({ releases, to: 'v0.2.42' }).takenBack).toEqual(['v1.0.0-beta.1', 'v1.0.0-beta.2', 'v1.0.0-beta.3'])
+  expect(() => planBack({ releases, to: 'v1.0.0-alpha.20261227.3' })).toThrow('not a published release')
+  expect(() => planBack({ releases: published('v0.2.42') })).toThrow('no earlier release')
+})
+
+it('cuts no daily Beta after one was taken back, until one is cut by hand', () => {
+  const releases = [...published('v0.2.42', 'v1.0.0-alpha.20261227.3'), { tag_name: 'v1.0.0-beta.3', name: 'Syntax Beta 3 (1.0.0-beta.3) (Taken Back)', draft: false }]
+  expect(planRelease({ ...base, channel: 'beta', releases, daily: true })).toBeNull()
+  expect(planRelease({ ...base, packageVersion: '1.0.0', channel: 'beta', releases })?.tag).toBe('v1.0.0-beta.4')
 })

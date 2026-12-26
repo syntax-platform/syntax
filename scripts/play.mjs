@@ -3,39 +3,91 @@
 // gets through (.github/workflows/release.yml), so what a test cannot see does not reach anybody: a page that stays
 // white, a course server that refuses this website, a sign-in that does not come back.
 //
-// In each engine it signs in with Clerk's test address and code, which send no mail, starts an official course, answers
-// a page wrong and right, reloads, and finds its place kept. On a failure it leaves pictures in play-failed/.
-import { mkdirSync } from 'node:fs'
+// With PLAY_ACCOUNT it signs in, answers a page of an official course wrong and then right, sees the server save it,
+// reloads, and finds its place kept. The account is one of Clerk's test addresses, whose code is always the same and
+// sends no mail. Without one it only sees that the front door opens: Beta and Stable hold people's real work, so no
+// robot has an account there. Dev is signed in already. On a failure it leaves pictures in play-failed/.
+import { mkdirSync, readFileSync } from 'node:fs'
 import * as engines from 'playwright-core'
 
 const address = process.argv[2]?.replace(/\/$/, '')
 const account = process.env.PLAY_ACCOUNT
-const PLACES = [['chromium', 1440, 900], ['webkit', 390, 844], ['firefox', 1440, 900]]
 const only = process.env.PLAY_ONLY
-if (!address || !account) {
-  console.error('Say which address to play, and set PLAY_ACCOUNT to a Clerk test address (it holds +clerk_test).')
+const PLACES = [['chromium', 1440, 900], ['webkit', 390, 844], ['firefox', 1440, 900]]
+if (!address) {
+  console.error('Say which address to play: node scripts/play.mjs https://alpha.syntax1.one')
   process.exit(2)
 }
 
+const course = JSON.parse(readFileSync(new URL('../courses/sample-modular-clocks.syntax', import.meta.url), 'utf8'))
+const lesson = course.lessons[0]
+const [first] = lesson.pages
+if (first.kind !== 'choose-one') throw new Error(`The robot answers a choose-one page, and ${course.id} now starts with ${first.kind}.`)
+
 async function signIn(page) {
-  await page.goto(`${address}/`)
-  await page.getByLabel(/email/i).first().fill(account)
+  await page.goto(`${address}/`, { waitUntil: 'commit' })
+  await page.locator('input[name="identifier"]').fill(account)
   await page.keyboard.press('Enter')
-  // Six boxes that take the code as it is typed.
-  await page.locator('input[autocomplete="one-time-code"], [data-input-otp]').first().waitFor()
+  await page.locator('input[autocomplete="one-time-code"]').first().waitFor()
   await page.keyboard.type('424242', { delay: 60 })
+  await page.waitForURL(url => !url.hash.includes('sign-in'))
+}
+
+/** The page of the lesson that is up now, once it can be pressed. */
+const lessonPage = page => page.getByTestId('lesson-page')
+const atPage = (page, number) => page.locator(`[data-testid="lesson-page-bar"][aria-valuetext^="Page ${number} "]`).waitFor()
+
+async function choose(page, id) {
+  const { label } = first.input.choices.find(choice => choice.id === id)
+  await lessonPage(page).getByRole('radio', { name: label, exact: true }).click()
+  await page.getByRole('button', { name: 'Check', exact: true }).click()
+}
+
+/** Pressing a lesson on the course's page also adds the course the first time. Later the robot has played it, so it starts it over. */
+async function openLesson(page) {
+  await page.goto(`${address}/course/${course.id}`, { waitUntil: 'commit' })
+  await page.getByRole('link', { name: lesson.name }).click()
+  await lessonPage(page).waitFor()
+  await page.getByTestId('lesson-menu').click()
+  const again = page.getByTestId('lesson-menu-restart')
+  if (await again.isEnabled()) {
+    await again.click()
+    await page.getByTestId('lesson-restart').getByRole('button', { name: 'Start Over' }).click()
+  } else await page.keyboard.press('Escape')
+  await atPage(page, 1)
+}
+
+async function playLesson(page) {
+  await openLesson(page)
+  const wrong = first.input.choices.find(choice => choice.hint)
+  await choose(page, wrong.id)
+  await page.getByText(wrong.hint).first().waitFor()
+  await page.getByRole('button', { name: 'Try Again' }).click()
+  const saved = page.waitForResponse(answer => answer.url().endsWith('/api/progress') && answer.request().method() === 'POST' && answer.ok())
+  await choose(page, first.input.answer)
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await atPage(page, 2)
+  await saved
+  await page.reload({ waitUntil: 'commit' })
+  await atPage(page, 2)
 }
 
 async function play(engine, width, height) {
   const browser = await engines[engine].launch()
   const page = await browser.newPage({ viewport: { width, height } })
-  page.setDefaultTimeout(30_000)
+  page.setDefaultTimeout(60_000)
   const broken = []
   page.on('pageerror', error => broken.push(String(error)))
+  const signedIn = /^http:/.test(address)
   try {
-    await signIn(page)
-    if (broken.length) throw new Error(`The page threw an error: ${broken[0]}`)
-    console.log(`${engine}: played through.`)
+    if (account) await signIn(page)
+    if (account || signedIn) await playLesson(page)
+    else {
+      await page.goto(`${address}/`, { waitUntil: 'commit' })
+      await page.locator('input[name="identifier"]').waitFor()
+    }
+    if (broken.length) throw new Error('The page threw an error.')
+    console.log(`${engine}: ${account || signedIn ? 'played a lesson, and its place was kept' : 'the front door opens'}.`)
     return true
   } catch (error) {
     mkdirSync('play-failed', { recursive: true })

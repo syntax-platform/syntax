@@ -148,7 +148,7 @@ export const AboutSection = memo(function AboutSection({ channel, onNavigate, on
       <ConfirmDialog
         open={asking}
         title="Alpha Breaks"
-        body="Alpha gets every change minutes after it is made, before anybody has tried it. Pages can be broken, and what you do there can be lost. It is a separate copy, so your real courses and progress stay safe on Beta."
+        body="Nobody has tried these changes yet. Pages will break, and what you do there can be lost. Your real courses and progress stay safe on Beta."
         confirmLabel="Use Alpha Anyway"
         confirmTone="danger"
         cancelLabel="Stay on Beta"
