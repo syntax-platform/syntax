@@ -176,7 +176,7 @@ export function drawShape(id: string, view: View, at: PlacedShape, real: PlacedS
         fill: `${path([a, corner, b])}Z`,
         labels: [
           ...label(run && wide ? `run ${format(run)}` : '', [0.5, 0.62, 0.74].flatMap((part, i) => [1, -1].map(side => ({ x: a[0] + (b[0] - a[0]) * part, y: a[1] + (above ? 19 : -19) * side, anchor: 'middle' as const, cost: i * 2 + (side < 0 ? 6 : 0) }))), ' run'),
-          ...label(rise && tall ? `rise ${format(rise)}` : '', [{ x: b[0] + (outside ? 12 : -12), y: (a[1] + b[1]) / 2, anchor: outside ? 'start' : 'end' }], ' rise'),
+          ...label(rise && tall ? `rise ${format(rise)}` : '', [12, 28].map((far, i) => ({ x: b[0] + (outside ? far : -far), y: (a[1] + b[1]) / 2, anchor: outside ? 'start' as const : 'end' as const, cost: i * 24 })), ' rise'),
         ],
         blots: [...blotsAlong(a, corner), ...blotsAlong(corner, b)],
       }

@@ -30,12 +30,14 @@ export const Plane = memo(function Plane({ view, grid }: { view: View; grid: boo
 /** The name of the axis across stands in the row of its numbers, where they are short enough to leave it room. */
 export const beneath = ({ x }: View) => [x.min, x.max].every(value => format(value).length <= 3)
 
+/** On a small sheet the highest number stands right under the arrow, so a short name goes to the arrow's other side. */
+export const isAside = (view: View, up: string) => isSmall(view) && up.length <= 2
+
 /** The numbers and the names of the axes, over whatever is drawn on the plane. */
 export const Numbers = memo(function Numbers({ view, numbers, across = '', up = '' }: { view: View; numbers: readonly AxisNumber[]; across?: string; up?: string }) {
   const { left, right, top, bottom, sx, sy, under, text } = view
   const size = countSize(view)
-  // On a small sheet the highest number stands right under the arrow, so the name goes to the arrow's other side.
-  const aside = isSmall(view) && up.length <= 2
+  const aside = isAside(view, up)
   return (
     <g className="sx-plot-numbers" fontSize={size} aria-hidden="true">
       {across ? <text className="sx-plot-axis-name" fontSize={text} x={right + 14} y={clamp(sy(0), top, bottom) + (beneath(view) ? under : -13)} textAnchor="end">{across}</text> : null}

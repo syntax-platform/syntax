@@ -1,7 +1,7 @@
 // A curve as it is drawn: its places on the plane, and what a name has to keep clear of.
-import type { Blot, Label, Spot } from './labels'
+import { firstLine, folded, widthOf, type Blot, type Box, type Label, type Spot } from './labels'
 import { blotsAlong } from './shapes'
-import type { View } from './view'
+import { clamp, format, type View } from './view'
 
 /** The last stretch of a curve that stops between two samples (half a circle), out to where it stops, in the order it is drawn. */
 function endOf(drawn: (x: number) => boolean, inside: number, outside: number): number[] {
@@ -43,6 +43,29 @@ export const byHand = (id: string, size: number, text: string, { x, y }: { x: nu
   id, text, size,
   spots: [...first, { x, y: y - 40, anchor: 'middle', cost: -12 }, { x: x + 18, y: y - 38, anchor: 'start', cost: -9 }, { x: x - 18, y: y - 38, anchor: 'end', cost: -8 }, { x: x + 34, y, anchor: 'start', cost: -4 }, { x: x - 34, y, anchor: 'end', cost: -4 }, { x, y: y + 44, anchor: 'middle' }, { x: x + 18, y: y + 42, anchor: 'start' }, { x: x - 18, y: y + 42, anchor: 'end' }],
 })
+
+/** A handle's name and number. Where a line runs through every place beside the hand, it looks further, in two lines if it is
+ *  long, and always inside the sheet. */
+export function handleName(id: string, size: number, { label, min, max }: { label: string; min: number; max: number }, value: number, hand: { x: number; y: number }, edge: Box): Label {
+  const says = (of: number) => ` = ${format(of)}`
+  const near = byHand(id, size, label + says(value), hand)
+  const longest = [says(min), says(max)].reduce((one, other) => (other.length > one.length ? other : one))
+  const more: Label = { ...near, lines: folded(label, says(value), longest, size) }
+  const half = Math.max(...(more.lines ?? [more.text]).map(line => widthOf(line, size))) / 2
+  const grown = -firstLine(more)
+  const middleOf = ({ x, anchor }: Spot) => (anchor === 'start' ? x + half : anchor === 'end' ? x - half : x)
+  const inside = (spot: Spot): Spot => {
+    const middle = middleOf(spot)
+    const x = clamp(middle, edge.x1 + half, edge.x2 - half)
+    const y = clamp(spot.y + Math.sign(spot.y - hand.y) * grown, edge.y1 + grown + size / 2, edge.y2 - grown - size / 2)
+    return x === middle ? { ...spot, y } : { ...spot, x, y, anchor: 'middle' }
+  }
+  const further = [60, 80, 100].flatMap((far, i) => [-1, 1].flatMap(way => [0, 40, -40, 80, -80].map((off, j): Spot => (
+    { x: hand.x + off, y: hand.y + way * far, anchor: 'middle', cost: 4 + i * 6 + j * 2 + (way > 0 ? 3 : 0) }))))
+  /** Pushed in from the edge, a place can come to lie over the hand itself. It stays in the list, or a low sheet has none left. */
+  const offHand = (spot: Spot): Spot => (Math.abs(middleOf(spot) - hand.x) >= half + 26 || Math.abs(spot.y - hand.y) >= grown + size / 2 + 26 ? spot : { ...spot, cost: 200 })
+  return { ...near, more: { ...more, spots: [...near.spots, ...further].map(inside).map(offHand) } }
+}
 
 export const blotsOf = (runs: [number, number][][]): Blot[] =>
   runs.flatMap(run => run.slice(1).flatMap((to, i) => (i % 2 && Math.abs(to[1] - run[i]![1]) < 7 ? [] : blotsAlong(run[i]!, to).slice(1))))
