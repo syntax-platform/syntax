@@ -108,3 +108,13 @@ it('does not keep what came later waiting for the quiet that something else need
   vi.advanceTimersByTime(600)
   expect(run).toHaveBeenCalledOnce()
 })
+
+it("takes the browser's own Back for a press, which touches nothing on the page", () => {
+  const run = vi.fn()
+  window.dispatchEvent(new Event('popstate'))
+  whenIdle(run, 'ahead')
+  vi.advanceTimersByTime(1400)
+  expect(run).not.toHaveBeenCalled()
+  vi.advanceTimersByTime(200)
+  expect(run).toHaveBeenCalledOnce()
+})

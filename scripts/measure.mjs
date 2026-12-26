@@ -292,6 +292,17 @@ async function run(browser, origin, trace) {
           Object.assign(result, work(name, before, after))
         }
       })
+      // What is made for later once a page is still must never be one long wait either, so it is watched where a press ends.
+      if (parts.includes('movements') && name === 'course opens') await attempt('after a course opens', async () => {
+        const traced = trace && 'after a course opens'.includes(options.trace)
+        if (traced) await browser.startTracing(page, TRACED('after-a-course-opens'))
+        await page.evaluate(() => { Object.assign(window.measured, { frames: [], blocked: 0 }) })
+        await wait(MADE_LATER)
+        if (traced) await browser.stopTracing()
+        const { frames, blocked } = await page.evaluate(() => window.measured)
+        result['after a course opens: longest frame'] = Math.max(...frames.slice(1).map((now, i) => now - frames[i]))
+        result['after a course opens: blocked'] = blocked
+      })
       if (parts.includes('rest') && name === 'Home opens') await rest('open Home')
       if (parts.includes('rest') && name === 'Home to Library') await rest('Library')
     }
@@ -358,22 +369,6 @@ async function run(browser, origin, trace) {
       await step('lesson closes', 'Back')
     })
     await page.close()
-
-    // What is made for later once a page is still. It must never be one long wait either, so it is watched where a press ends.
-    const quiet = await open('/library', 2500)
-    await attempt('after a course opens', async () => {
-      await press(`${shown('library-course-row')}:nth(1)`, quiet.page)
-      await wait(WATCHED)
-      const traced = trace && 'after a course opens'.includes(options.trace)
-      if (traced) await browser.startTracing(quiet.page, TRACED('after-a-course-opens'))
-      await quiet.page.evaluate(() => { Object.assign(window.measured, { frames: [], blocked: 0 }) })
-      await wait(MADE_LATER)
-      if (traced) await browser.stopTracing()
-      const { frames, blocked } = await quiet.page.evaluate(() => window.measured)
-      result['after a course opens: longest frame'] = Math.max(...frames.slice(1).map((now, i) => now - frames[i]))
-      result['after a course opens: blocked'] = blocked
-    })
-    await quiet.page.close()
 
     const graph = await open(LESSON, 2000)
     await attempt('graph drags', async () => {

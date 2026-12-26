@@ -32,7 +32,7 @@ const knowsIdle = () => typeof requestIdleCallback === 'function'
 if (typeof window !== 'undefined') {
   if (!knowsIdle()) stillAt = Date.now() + FIRST_MS
   const busy = () => { stillAt = Date.now() + STILL_MS }
-  for (const type of ['pointerdown', 'pointerup', 'touchmove', 'wheel', 'scroll', 'keydown']) window.addEventListener(type, busy, { capture: true, passive: true })
+  for (const type of ['pointerdown', 'pointerup', 'touchmove', 'wheel', 'scroll', 'keydown', 'popstate']) window.addEventListener(type, busy, { capture: true, passive: true })
 }
 
 /** How long until nothing goes on. A page on its way in (`data-travel`) is looked at again shortly. */
