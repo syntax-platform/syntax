@@ -8,8 +8,9 @@
 .sx-page-facts,
 .sx-page-how,
 .sx-page-text p { margin: 0; }
-.sx-page-prompt { font-size: var(--story, 18px); line-height: 1.5; font-weight: 500; text-wrap: pretty; }
-:is(.sx-page-facts, .sx-page-how) { font-size: var(--story, 18px); line-height: 1.5; text-wrap: pretty; }
+.sx-page-prompt { font-size: var(--ask, var(--story, 18px)); line-height: 1.5; font-weight: 500; text-wrap: pretty; }
+.sx-page-facts { font-size: var(--ask, var(--story, 18px)); line-height: 1.5; text-wrap: pretty; }
+.sx-page-how { font-size: var(--story, 18px); line-height: 1.5; text-wrap: pretty; }
 .sx-page-how { color: color-mix(in srgb, var(--sx-ink-muted) 65%, var(--sx-ink)); }
 .sx-page-text { display: flex; flex-direction: column; gap: 12px; margin: 0; font-size: var(--read); line-height: 1.55; text-wrap: pretty; }
 /* A title belongs to the words under it. */

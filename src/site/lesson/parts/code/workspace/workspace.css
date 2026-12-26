@@ -13,8 +13,8 @@
 }
 .sx-lesson-stage:has(.sx-work) { padding: 0; border: 0; overflow: hidden; }
 .sx-lesson-column:has(.sx-work) { display: flex; flex-direction: column; box-sizing: border-box; max-width: none; height: 100%; min-height: 0; margin: 0; padding: 0; }
-.sx-lesson-page[data-kind='workspace'] { flex: 1; min-height: 0; gap: 0; }
-.sx-lesson-page[data-kind='workspace'] > .sx { flex: 1; min-height: 0; }
+.sx-lesson-page:has(> .sx > .sx-work) { flex: 1; min-height: 0; gap: 0; }
+.sx-lesson-page:has(> .sx > .sx-work) > .sx { flex: 1; min-height: 0; }
 .sx-lesson-stage .sx-work { height: 100%; }
 /* Its parts scroll by themselves, so nothing fades at the edges of the page. */
 .sx-lesson-frame:has([data-stand='here'] .sx-work)::before { display: none; }

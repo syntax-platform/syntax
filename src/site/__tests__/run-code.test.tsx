@@ -150,9 +150,8 @@ describe('a program that runs', () => {
     expect(onScreen().length).toBeGreaterThan(8)
     fireEvent.click(action())
     answer('10')
-    // A filled hole shuts, and opens again when it is pressed.
-    expect(screen.queryByRole('radio')).toBeNull()
-    fireEvent.click(screen.getByTestId('run-hole-1'))
+    // The last hole stays open, with what was chosen lit, so that it can be changed.
+    expect(screen.getByRole('radio', { name: '10' }).getAttribute('aria-checked')).toBe('true')
     answer('9')
     expect(onScreen()).toEqual([])
   })
