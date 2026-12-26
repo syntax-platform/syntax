@@ -24,6 +24,11 @@
   .sx-rover .sx-tiles { --apart: var(--lesson-apart); }
   .sx-rover .sx-rover-sheet { height: clamp(280px, calc(100dvh - 562px), 520px); }
 }
+/* In a low window the program gives up its air, so that its blocks are seen under a planet as large as before. */
+@media (min-width: 640px) and (min-height: 641px) and (max-height: 819px) {
+  .sx-rover.sx-prog-page { --block: 40px; --near: 4px; }
+  .sx-rover.sx-prog-page.sx-prog-page .sx-tiles-tray { min-height: 0; padding-block: 8px; }
+}
 /* Only a wide screen with little height has them side by side, the program on the left. */
 @media (min-width: 900px) and (max-height: 640px) {
   .sx-lesson-column.sx-lesson-column:has(.sx-rover), .sx-rover { max-width: min(1180px, 100vw - 64px); }
