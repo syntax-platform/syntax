@@ -5,7 +5,7 @@ import '@fontsource-variable/plus-jakarta-sans'
 import './site/core/theme/tokens.css'
 import { SiteApp } from './site/SiteApp'
 import { SiteRootErrorBoundary } from './site/SiteRootErrorBoundary'
-import { SyntaxAuthProvider } from './site/core/auth/clerkAuth'
+import { accountFiles, SyntaxAuthProvider } from './site/core/auth/clerkAuth'
 import { logWarn } from './site/core/log'
 import { listenForReports } from './site/core/logReport'
 import { pageFiles } from './site/frame/routePreload'
@@ -83,6 +83,6 @@ listenForReports()
 // Holds the start-up screen a little longer on the very first open.
 maybePlayIntro()
 // The start-up screen is the wait for the page a visit starts on, however long that takes.
-const page = pageFiles(location.pathname)
-if (page) void page.then(start)
+const files = [pageFiles(location.pathname), accountFiles()].filter(file => file !== null)
+if (files.length) void Promise.all(files).then(start)
 else start()
