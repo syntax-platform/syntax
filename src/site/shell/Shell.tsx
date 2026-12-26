@@ -127,7 +127,6 @@ export function Shell({
       <main
         id="site-main-content"
         tabIndex={-1}
-        inert={home || undefined}
         className={alone ? 'sx-site-main-fullscreen' : 'sx-site-main'}
       >
         <SitePageErrorBoundary

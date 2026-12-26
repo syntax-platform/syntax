@@ -230,7 +230,7 @@ function arrange({ still = false, releaseMs }: { still?: boolean; releaseMs?: nu
     if (still) return go(win, to, { from: to, layer })
     if (win.move && !kept && same(win.to!, to)) return void (win.el.style.zIndex = String(layer))
     // In a swap the one that was pressed lies on top from the first moment. All stay solid, so no words show through others.
-    go(win, to, { layer, ...(kept ? { ease: pass } : {}), ms: releaseMs ?? (kept ? SWAP_MS : SHEET_MS), ...(comes ? { from: win.to ? poseOf(win) : awayOf(win, to), fresh: true } : {}) })
+    go(win, to, { layer, ...(kept ? { ease: pass } : {}), ms: releaseMs ?? (kept ? SWAP_MS : SHEET_MS), ...(comes ? { from: win.move ? poseOf(win) : awayOf(win, to), fresh: true } : {}) })
   })
   for (const [id, win] of wins) {
     if (pile.some(card => card.id === id) || win.leaving || !win.to) continue
@@ -276,7 +276,10 @@ function measure() {
 /** Reads a window's size again. One already standing eases to it from where it is. */
 function resize(win: Win) {
   const { offsetWidth: w, offsetHeight: h } = win.el
-  if (win.leaving || (w === win.w && h === win.h)) return
+  if (w === win.w && h === win.h) return
+  // Nobody sees one that rests, or one that has yet to come in.
+  if (!win.move && (win.leaving || !win.to)) return void Object.assign(win, { w, h })
+  if (win.leaving) return
   if (win.to && win.w) {
     const now = poseOf(win)
     win.move?.player.cancel()
@@ -291,6 +294,7 @@ function resize(win: Win) {
   }
 }
 const sizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(entries => {
+  if (entries.some(entry => entry.target === host)) measure()
   const changed = [...wins.values()].filter(win => entries.some(entry => entry.target === win.el) && (win.el.offsetWidth !== win.w || win.el.offsetHeight !== win.h))
   if (!changed.length) return
   changed.forEach(resize)
@@ -395,7 +399,8 @@ export function mount(at: HTMLElement): void {
     host!.style.inset = hidden ? `${seen!.offsetTop}px 0 auto` : ''
     host!.style.height = hidden ? `${seen!.height}px` : ''
     document.documentElement.toggleAttribute('data-writing', writing && !host!.hasAttribute('data-aside'))
-    if (!wins.size) return
+    // Those that only rest are measured by themselves (`sizes`).
+    if (!readPile().length && ![...wins.values()].some(win => win.move)) return
     measure()
     for (const win of wins.values()) {
       win.w = win.el.offsetWidth
@@ -408,8 +413,9 @@ export function mount(at: HTMLElement): void {
   window.addEventListener('resize', resized)
   window.visualViewport?.addEventListener('resize', resized)
   window.visualViewport?.addEventListener('scroll', resized)
+  sizes?.observe(at)
   watchPile(() => {
-    if (!shown.length) measure()
+    if (!shown.length && !sizes) measure()
     // With a second window all of them take the pile's size, and one left alone its own again.
     host!.toggleAttribute('data-pile', stackOf(readPile()).length > 1)
     // One that closes keeps its size, and to ask for it would work out the whole page's styles once more.

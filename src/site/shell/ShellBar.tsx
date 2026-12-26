@@ -108,24 +108,23 @@ function signInFrom(path: string, onNavigate: ShellBarProps['onNavigate']) {
   onNavigate('/')
 }
 
-/** The parts come in with the panel. When one menu makes way for the other the panel is there already, and so are they. */
-function Parts({ of, children }: { of: string; children: ReactNode }) {
-  const first = useRef(of)
-  if (first.current !== of) first.current = 'both'
-  return <div className="sx-sm" data-swapped={first.current === 'both' || undefined}>{children}</div>
-}
-
-/** The one panel both buttons open: Menu or Profile, each the same panel with its own parts. In a hand it is a sheet. */
+/**
+ * The one panel both buttons open: Menu or Profile, each the same panel with its own parts. In a hand it is a sheet. Both
+ * are in it from the start. The parts come in with the panel; when one menu makes way for the other they are there already.
+ */
 function BarPanel({ account, hand, menu, profileMenu, route, onNavigate }: Pick<ShellBarProps, 'menu' | 'profileMenu' | 'route' | 'onNavigate'> & { account: SiteAccount; hand: boolean }) {
   const inMenu = useAtEnd('menu')
   const inProfile = useAtEnd('profile')
+  const open = inMenu ? 'menu' : inProfile ? 'profile' : null
+  const last = useRef<{ open: typeof open; swapped: boolean }>({ open, swapped: false })
+  if (last.current.open !== open) last.current = { open, swapped: Boolean(open && last.current.open) }
+  const parts = (of: 'menu' | 'profile', children: ReactNode) => (
+    <div className="sx-sm" data-off={(open ?? 'profile') !== of || undefined} data-swapped={last.current.swapped || undefined}>{children}</div>
+  )
   return (
-    <Sheet open={inMenu || inProfile} onClose={() => showAtEnd(null)} title={inMenu ? 'Menu' : 'Profile'} width="side" testId="bar-panel">
-      <Parts of={inMenu ? 'menu' : 'profile'}>
-        {inMenu
-          ? <MenuParts menu={menu} onNavigate={onNavigate} />
-          : <ProfileParts {...profileMenu} account={account} path={route.cleanPath} picture={<YourPicture account={account} />} hand={hand ? menu : undefined} onNavigate={onNavigate} />}
-      </Parts>
+    <Sheet kept open={inMenu || inProfile} onClose={() => showAtEnd(null)} title={inMenu ? 'Menu' : 'Profile'} width="side" testId="bar-panel">
+      {!hand && parts('menu', <MenuParts menu={menu} onNavigate={onNavigate} />)}
+      {parts('profile', <ProfileParts {...profileMenu} account={account} path={route.cleanPath} asks={inProfile} picture={<YourPicture account={account} />} hand={hand ? menu : undefined} onNavigate={onNavigate} />)}
     </Sheet>
   )
 }

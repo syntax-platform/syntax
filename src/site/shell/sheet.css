@@ -31,8 +31,14 @@
   }
 }
 
-.sx-shell[data-place='home'] .sx-site-main {
+/* What is on its way out takes no press. At rest it cannot be reached at all. */
+.sx-shell[data-place='home'] .sx-site-main,
+.sx-shell:not([data-place='home']) .sx-home {
   visibility: hidden;
+  pointer-events: none;
+}
+
+.sx-shell[data-place='home'] .sx-site-main {
   transform: translateY(var(--away));
 }
 
@@ -58,7 +64,9 @@ html:not([data-travel='sheet']) .sx-shell:not([data-place='home'], [data-ground=
 }
 
 /* ---- On the way ---- */
-html[data-travel='sheet'] .sx-shell :is(.sx-shell-start, .sx-home *, .sx-dock *) {
+/* Every piece is named, never `*`: with one of those in a rule about `<html>`, a browser works out the whole document's
+   styles again whenever something begins or ends to move (movingRules.test.ts). */
+html[data-travel='sheet'] .sx-shell :is(.sx-shell-start, .sx-home-scroll, .sx-places, .sx-place, .sx-dock-house, .sx-home-mark, .sx-s-half, .sx-s-piece, .sx-s-ring, .sx-row-line) {
   transition: none;
 }
 
@@ -94,7 +102,7 @@ html[data-travel='sheet'] .sx-shell .sx-dock[data-home='open'] .sx-home-mark {
   transform: translateX(calc(-100% + var(--s-ground)));
 }
 
-.sx-shell-start[data-at='away'] > *,
+.sx-shell-start[data-at='away'] > :where(.sx-shell-mark, .sx-shell-name, .sx-shell-word),
 .sx-shell[data-place='home'] .sx-shell-start:is([data-at='place'], [data-at='page']):not(:has(+ [data-at='closed'])) > :where(.sx-shell-mark, .sx-shell-name) {
   opacity: 0;
 }
@@ -114,12 +122,12 @@ html[data-travel='sheet'] .sx-shell .sx-shell-start:not([data-at='closed']) {
 }
 
 /* What goes is gone before what comes is there. */
-html[data-travel='sheet'] .sx-shell .sx-shell-start > * {
+html[data-travel='sheet'] .sx-shell .sx-shell-start > :where(.sx-shell-mark, .sx-shell-name, .sx-shell-word) {
   transition: opacity 110ms;
 }
 
-html[data-travel='sheet'] .sx-shell[data-place='home'] .sx-shell-start[data-at='open'] > *,
-html[data-travel='sheet'] .sx-shell:not([data-place='home']) .sx-shell-start:is([data-at='place'], [data-at='page']) > * {
+html[data-travel='sheet'] .sx-shell[data-place='home'] .sx-shell-start[data-at='open'] > :where(.sx-shell-mark, .sx-shell-name, .sx-shell-word),
+html[data-travel='sheet'] .sx-shell:not([data-place='home']) .sx-shell-start:is([data-at='place'], [data-at='page']) > :where(.sx-shell-mark, .sx-shell-name, .sx-shell-word) {
   transition: opacity 160ms 130ms;
 }
 

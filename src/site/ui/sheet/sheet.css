@@ -14,12 +14,8 @@ html[data-covered] {
   overflow: hidden;
 }
 
-html[data-covered] body {
-  padding-right: var(--sx-scroll-bar, 0px);
-}
-
 /* Safari draws nothing fixed past the keyboard's edge, so the page would show there, sharp. Nobody reads it while writing. */
-html[data-covered][data-writing] body > :not(.sx-pile) {
+html[data-covered][data-writing] body > #root {
   visibility: hidden;
 }
 
@@ -112,6 +108,11 @@ html[data-covered] .sx-pile-ground {
 
 .sx-sheet[hidden] {
   display: none;
+}
+
+/* Out of sight with its places worked out. `visibility` is the one way out of reach that costs next to nothing to undo. */
+.sx-sheet[data-rests] {
+  visibility: hidden;
 }
 
 .sx-sheet[data-width='reading'] { width: min(560px, calc(100vw - 48px)); }

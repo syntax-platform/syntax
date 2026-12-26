@@ -74,7 +74,7 @@ export function placeOfCourse(courseId: string): DOMRect | null {
   const id = CSS.escape(courseId)
   const all = document.querySelectorAll<HTMLElement>(`.sx-crow[data-row="${id}"][data-open]:not(.sx-library[data-beside] *), .sx-open[data-course-id="${id}"], .sx-home-lead[data-course-id="${id}"], .sx-lesson-tile[data-course-id="${id}"], .sx-crow[data-row="${id}"]`)
   for (const el of all) {
-    if (el.closest('[inert]')) continue
+    if (el.closest('[inert], .sx-home[data-state="away"]')) continue
     const box = el.getBoundingClientRect()
     if (box.width > 0 && box.bottom > 0 && box.top < window.innerHeight) return box
   }

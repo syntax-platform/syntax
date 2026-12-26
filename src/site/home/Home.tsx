@@ -34,7 +34,6 @@ export function Home({ open, signedIn, onNavigate }: HomeProps) {
     <div
       className="sx-home"
       data-state={open ? 'open' : 'away'}
-      inert={!open || undefined}
       data-testid="page-home"
     >
       <HomeStage active={open} onNavigate={onNavigate}><HomeInside signedIn={signedIn} onNavigate={onNavigate} /></HomeStage>
@@ -92,7 +91,7 @@ function HomeStage({ active, onNavigate, children }: Pick<HomeProps, 'onNavigate
   return (
     <div ref={root} className="sx-home-stage" data-apart={apart || undefined} data-testid="home-stage">
       <h1 className="sx-sr-only">Home</h1>
-      <div className="sx-home-scroll" inert={!apart || undefined}>
+      <div className="sx-home-scroll" aria-hidden={!apart || undefined}>
         {children}
       </div>
     </div>

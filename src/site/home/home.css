@@ -24,10 +24,12 @@
   transition: transform var(--sx-travel) var(--sx-ease-place);
 }
 
-/* Closed, all of it is below the window. */
+/* Closed, all of it is below the window, and once it is there nothing reaches it. */
 .sx-home-stage:not([data-apart]) .sx-home-scroll {
   overflow: hidden;
+  visibility: hidden;
   transform: translateY(100%);
+  transition: transform var(--sx-travel) var(--sx-ease-place), visibility 0s var(--sx-travel);
 }
 
 /* ---- The lesson to go on with: it stands on the ground ---- */
@@ -202,7 +204,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sx-home-scroll {
+  .sx-home-stage .sx-home-scroll.sx-home-scroll {
     transition: none;
   }
 }

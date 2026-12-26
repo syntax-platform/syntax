@@ -1,6 +1,7 @@
 // The one place on the page where pop-ups stand, and what holds for all of them: the page behind is covered and out of
 // reach, Escape, Back and a press outside close the front one, and focus follows.
 import { onEscape } from '../../core/escape'
+import { whenIdle } from '../../core/whenIdle'
 import { quietFocus } from '../quietFocus'
 import { bringToFront, readPile, watchPile, type Pile } from './pile'
 import { listenForDrags } from './pileDrag'
@@ -24,6 +25,7 @@ export function pileHost(): HTMLElement {
   document.body.append(host)
   mount(host)
   listenForDrags(host)
+  measureBar()
 
   host.addEventListener('focusin', event => {
     const at = event.target as HTMLElement
@@ -55,7 +57,7 @@ function onTab(event: KeyboardEvent) {
   const pile = readPile()
   const front = sheetOf(pile.at(-1)!.id)
   if (!host || !front) return
-  const inside = [...front.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(el => !el.closest('[inert]') && el.checkVisibility?.() !== false)
+  const inside = [...front.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(el => !el.closest('[inert]') && el.checkVisibility?.({ visibilityProperty: true }) !== false)
   const edges = !pile.at(-1)!.stacks ? [] : pile.slice(0, -1).reverse().flatMap(card => sheetOf(card.id)?.querySelector<HTMLElement>('.sx-sheet-edge:not(:disabled)') ?? [])
   const stops = [...inside, ...edges]
   const at = stops.indexOf(document.activeElement as HTMLElement)
@@ -79,24 +81,46 @@ export function openerNow(): Element | null {
   return (menu && document.querySelector(`[aria-controls="${CSS.escape(menu.id)}"]`)) ?? at
 }
 
+/** How much room a scroll bar takes here: none on a phone, or where it only shows while scrolling. Known before the press,
+ *  because to ask then would have the whole page laid out first. */
+let bar = 0
+function measureBar() {
+  const box = document.body.appendChild(document.createElement('div'))
+  box.style.cssText = 'position:fixed;top:-99px;width:50px;height:50px;overflow:scroll;visibility:hidden'
+  bar = box.offsetWidth - box.clientWidth
+  box.remove()
+}
+
 /** Stops the page behind from moving and drawing. A window does it before it is first measured. */
 export function holdPage(on: boolean) {
   const root = document.documentElement
   if (on === root.hasAttribute('data-covered')) return
   // A scroll bar that takes room keeps it, so the page does not jump sideways.
-  if (on) root.style.setProperty('--sx-scroll-bar', `${window.innerWidth - root.clientWidth}px`)
+  if (on && bar) document.body.style.paddingRight = `${window.innerWidth - root.clientWidth}px`
   root.toggleAttribute('data-covered', on)
+  if (on) return
+  if (bar) document.body.style.paddingRight = ''
+  whenIdle(measureBar)
 }
 
+/**
+ * The page behind is out of reach: the ground takes every press, Tab stays inside (onTab), and `aria-hidden` keeps a screen
+ * reader out. Not `inert`: that is a style of everything on the page, worked out again in the frame a window opens or closes.
+ */
 let covered: HTMLElement[] = []
 function cover(on: boolean) {
-  if (on === covered.length > 0) return
-  if (on) {
-    covered = [...document.body.children].filter((el): el is HTMLElement => el instanceof HTMLElement && el !== host && !el.hasAttribute('inert') && !el.matches(NOT_COVERED))
-  }
-  for (const el of covered) el.toggleAttribute('inert', on)
-  if (!on) covered = []
   holdPage(on)
+  if (!on) {
+    for (const el of covered) el.removeAttribute('aria-hidden')
+    covered = []
+    return
+  }
+  // Once the window has the focus: a browser refuses to hide what holds it.
+  window.setTimeout(() => {
+    if (covered.length || !readPile().length) return
+    covered = [...document.body.children].filter((el): el is HTMLElement => el instanceof HTMLElement && el !== host && !el.hasAttribute('aria-hidden') && !el.matches(NOT_COVERED))
+    for (const el of covered) el.setAttribute('aria-hidden', 'true')
+  })
 }
 
 /** Each open window is a step in the browser's history, so Back closes the front one. The entry keeps all it held before. */

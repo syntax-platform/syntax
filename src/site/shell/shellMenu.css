@@ -4,6 +4,13 @@
   gap: 10px;
 }
 
+/* The other of the two, ready in the same panel. */
+.sx-sm[data-off] {
+  position: absolute;
+  inset-inline: 24px;
+  visibility: hidden;
+}
+
 .sx-sm-part {
   min-width: 0;
   padding: 8px;
@@ -14,7 +21,7 @@
 
 /* At the side each part follows the panel in from the edge, a beat after the one above it. A sheet comes up as one. */
 @media (min-width: 640px) and (prefers-reduced-motion: no-preference) {
-  .sx-sm:not([data-swapped]) > .sx-sm-part {
+  .sx-sheet:not([data-rests]) .sx-sm:not([data-swapped]) > .sx-sm-part {
     animation: sx-sm-in 340ms var(--sx-ease-out-quint) backwards;
   }
 

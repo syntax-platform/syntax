@@ -130,4 +130,4 @@ export function restoreDepths(): boolean {
 
 /** Something on the page in front is still on its way. */
 export const isWaiting = (): boolean =>
-  [...document.querySelectorAll('#root [aria-busy="true"], #root .is-waiting')].some(el => !el.closest(`${AWAY}, [inert]`))
+  [...document.querySelectorAll('#root [aria-busy="true"], #root .is-waiting')].some(el => !el.closest(`${AWAY}, [inert], .sx-home[data-state="away"]`))
