@@ -57,6 +57,6 @@ export const problemShape = z.strictObject({
   lines: z.record(Name, z.string().trim().min(3).max(40)).optional().describe('Every line that is given: { "l": "y = 2x - 10" }.'),
   draw: z.array(z.string().regex(/^[A-Z]{2,6}$/, 'Name the corners in order, like "ABC", or the two ends, like "AB".')).max(4).optional().describe('The shape to draw. Left out, three or more points make a shape.'),
   plan: z.array(Step).min(1).max(5, 'A plan has at most 5 lines.').describe('The lines in order. A line may use what the lines before it found.'),
-  why: z.string().trim().min(1).max(240).optional().describe('Said when it is right.'),
+  why: z.string().trim().min(1).max(400).optional().describe('Said when it is right.'),
 })
 export type ProblemInput = z.infer<typeof problemShape>
