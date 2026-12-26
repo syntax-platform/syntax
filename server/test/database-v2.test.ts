@@ -36,9 +36,8 @@ async function execMigration(client: PGlite, tag: string) {
   const statements = raw.split('--> statement-breakpoint').map(s => s.trim()).filter(Boolean)
   await client.exec('BEGIN;')
   try {
-    for (const stmt of statements) {
-      await client.exec(stmt)
-    }
+    // As a start runs them: `exec` would take two commands at once, which Postgres refuses there.
+    for (const stmt of statements) await client.query(stmt)
     await client.exec('COMMIT;')
   } catch (err) {
     await client.exec('ROLLBACK;')

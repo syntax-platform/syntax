@@ -86,9 +86,10 @@
 .sx-work-dot { position: relative; z-index: 1; width: 8px; height: 8px; border-radius: 4px; background: var(--sx-again-fill); }
 .sx-work-locked { padding-right: 8px; color: var(--ink-2); font-size: 15px; font-weight: 500; white-space: nowrap; }
 .sx-work header .sx-code-plain { flex: none; white-space: nowrap; font-size: 15px; }
-/* What goes on below fades out, so no line is cut through its middle. Over the bar the code needs none: the bar has a line of its own. */
+/* What goes on below fades out, so no line is cut through its middle, and what is whole does not. Over the bar the code needs none: the bar has a line of its own. */
 .sx-work :is(.sx-work-write, .sx-work-results) { position: relative; }
-.sx-work .sx-work-results::after { content: ''; position: absolute; inset: auto 12px -1px 0; height: 24px; background: linear-gradient(transparent, var(--under) 85%); pointer-events: none; }
+.sx-work-last { height: 1px; margin-top: -1px; }
+.sx-work .sx-work-results[data-more]::after { content: ''; position: absolute; inset: auto 12px -1px 0; height: 24px; background: linear-gradient(transparent, var(--under) 85%); pointer-events: none; }
 .sx-work-results { --under: var(--sx-bg); }
 .sx-work-write { --under: var(--tile); flex: 1; min-height: 0; border-top: 2px solid var(--hair); background: var(--tile); }
 .sx-work-editor, .sx-work-plain { height: 100%; }

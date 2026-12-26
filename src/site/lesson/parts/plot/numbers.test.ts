@@ -12,7 +12,14 @@ describe('the numbers of the axes', () => {
     expect(now.get('x-1')!.y).toBeLessThan(view.sy(0))
     expect(now.get('x-1')!.x).toBe(home.get('x-1')!.x)
     expect(now.get('x2')).toEqual(home.get('x2'))
-    expect([...now.values()].some(one => one.behind)).toBe(false)
+  })
+
+  it('never leave their own tick, also where a line lies over one on both sides of the axis', () => {
+    const [home, flat] = [at([]), at(line(() => 3))]
+    expect(flat.get('y3')).toEqual(home.get('y3'))
+    expect(flat.get('y4')).toEqual(home.get('y4'))
+    for (const one of numbersOf(view, line(x => 2 * x - 2), [{ x: view.sx(1), y: view.sy(0), r: 24 }]))
+      expect(one[one.key[0] as 'x' | 'y']).toBe(home.get(one.key)![one.key[0] as 'x' | 'y'])
   })
 })
 
