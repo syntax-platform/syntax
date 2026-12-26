@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { numbersOf } from './numbers'
-import { viewOf } from './view'
+import { smallFoot, viewOf } from './view'
 
 const view = viewOf({ min: -2, max: 5 }, { min: -2, max: 8 }, { width: 390, height: 436 })
 const at = (tracks: [number, number][][]) => new Map(numbersOf(view, tracks).map(one => [one.key, one]))
@@ -28,4 +28,11 @@ it('writes the last number of each axis, and never two of the two axes side by s
   const keys = numbersOf(phone).map(one => one.key)
   expect(keys).toEqual(expect.arrayContaining(['x5', 'y8', 'y-1']))
   expect(keys).not.toContain('x-1')
+})
+
+it('keeps the numbers under a small paper where a curve has gone on below it', () => {
+  const y = { min: 0, max: 200 }
+  const view = { ...viewOf({ min: 0, max: 5 }, y, { width: 183, height: 144, text: 13 }, true, {}, false, smallFoot(y, { width: 183, height: 144, text: 13 })), small: true }
+  const falling = [[view.sx(0), view.sy(50)], [view.sx(5), view.sy(-50)]] as const
+  expect(numbersOf(view, [falling]).filter(one => one.key.startsWith('x')).map(one => one.text)).toEqual(['1', '2', '3', '4', '5'])
 })

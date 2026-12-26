@@ -32,7 +32,11 @@ export function numbersOf(view: View, tracks: readonly Track[] = [], points: rea
   const { across, up } = rulesOf(view)
   const axisX = clamp(sx(0), left, right)
   const axisY = clamp(sy(0), top, bottom)
-  const crossed = (box: Box) => tracks.some(track => track.some((place, i) => i > 0 && passes(track[i - 1]!, place, box)))
+  /** A curve is seen on its paper only, so past the edge it is in nobody's way. */
+  const crossed = (box: Box) => {
+    const seen = { x1: Math.max(box.x1, left), x2: Math.min(box.x2, right), y1: Math.max(box.y1, top), y2: Math.min(box.y2, bottom) }
+    return seen.x1 < seen.x2 && seen.y1 < seen.y2 && tracks.some(track => track.some((place, i) => i > 0 && passes(track[i - 1]!, place, seen)))
+  }
   const covered = (box: Box) => points.some(({ x, y, r }) => x > box.x1 - r && x < box.x2 + r && y > box.y1 - r && y < box.y2 + r)
   const taken: Box[] = []
   const stand = (home: AxisNumber, other: Partial<AxisNumber> | null, still: Box[] = []): AxisNumber[] => {
