@@ -12,9 +12,8 @@
   --say: 24px;
   --words: 18px;
   --read: 18px;
-  /* Every page of one column is this wide, and a card with two halves is wide. */
+  /* Every page of one column is this wide. */
   --lesson-w: 720px;
-  --lesson-wide: 900px;
   /* A picture beside a long answer. */
   --lesson-both: 1120px;
   --beside: 400px;
@@ -22,7 +21,7 @@
 }
 :root { --fit: 8; --tight: 0; }
 @media (min-width: 1200px) and (min-height: 800px) { :root, .sx-lesson { --say: 31px; --words: 22px; --read: 21px; --lesson-both: 1240px; --beside: 470px; --lesson-aside: 56px; } }
-@media (min-width: 1600px) and (min-height: 900px) { :root, .sx-lesson { --taken: 390px; --say: 34px; --words: 25px; --lesson-both: 1600px; --beside: 560px; --lesson-aside: 88px; --read: 23px; --lesson-w: 840px; --lesson-wide: 1080px; } }
+@media (min-width: 1600px) and (min-height: 900px) { :root, .sx-lesson { --taken: 390px; --say: 34px; --words: 25px; --lesson-both: 1600px; --beside: 560px; --lesson-aside: 88px; --read: 23px; --lesson-w: 840px; } }
 @media (max-width: 639px) {
   /* On a page that is too full at 0, --tight (0 to 10) takes a little more from the words and from the air. */
   :root, .sx-lesson, .sx-lesson-column {
@@ -33,8 +32,11 @@
 }
 :root,
 .sx-lesson-column {
-  /* Between the sentence, the picture, what is answered and its tray: the same everywhere. */
+  /* Between the picture, what is answered and its tray: the same everywhere. Then under the question, and between a picture
+     and its answers. */
   --lesson-between: 16px;
+  --lesson-under: calc(16px + var(--fit) * 1px);
+  --lesson-after: calc(16px + var(--fit) * 1.5px);
   /* A tile of a line of maths. */
   --lesson-piece: 48px;
   /* Between one answer and the next. */
@@ -113,6 +115,8 @@
   :root,
   .sx-lesson-column {
     --lesson-between: calc(16px - var(--tight) * 0.5px);
+    --lesson-under: calc(var(--lesson-between) + var(--fit) * .5px);
+    --lesson-after: calc(var(--lesson-between) + var(--fit) * 1px);
     --lesson-piece: 40px;
     --lesson-near: calc(8px + var(--fit) * 0.5px - var(--tight) * 0.4px);
     --lesson-tall: calc(46px + var(--fit) * 5.75px - var(--tight) * 0.25px);
@@ -155,6 +159,6 @@
 }
 /* A short page with room to spare is set a step larger (fit.ts). */
 .sx-lesson-column[data-roomy] { --story: 22px; --lesson-one: 64px; --lesson-piece: 48px; }
-@media (min-width: 640px) { .sx-lesson-column[data-roomy] { --story: 25px; --lesson-one: 68px; --lesson-piece: 56px; } }
+@media (min-width: 640px) { .sx-lesson-column[data-roomy] { --story: 25px; --lesson-one: 68px; --lesson-piece: 60px; --lesson-code: 20px; --lesson-code-line: 34px; --lesson-gap-tile: 52px; } }
 /* In a chat or in Create a lesson is as wide as it is given, whatever the window is. */
 .sx-player .sx-lesson-column { --lesson-leaf: min(100%, 32 * var(--lesson-read)); --lesson-read-line: 1.54; }

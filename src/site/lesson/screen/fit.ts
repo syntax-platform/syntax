@@ -1,7 +1,8 @@
 // A page is as large as its room lets it be, and the tallest reply it can give has its place kept free from the start, so
 // nothing moves when one comes. What is pressed and dragged is as large as it can be (--fit), and a picture then takes all
-// that is left (--high). The question stands at the same height on every page: what room is left goes under it, round what is
-// handled (--over-group), and a short page is set a step larger (data-roomy).
+// that is left (--high). The question and what is under it are one group. On a computer it stands a little above the middle
+// of the room (--over-group), worked out here and never again while the learner works, and a short page is set a step
+// larger (data-roomy).
 import { useLayoutEffect, useRef, type RefObject } from 'react'
 import type { Stand } from './LessonStage'
 import type { QuestionSide } from '../../settings/settingsModel'
@@ -20,10 +21,8 @@ const UPRIGHT = 320
 /** On a phone a picture under this height is worth a slightly smaller question, where that saves a line. */
 const SMALL_PICTURE = 260
 const ONE_LINE = 20
-/** The share of the free room that stands over what is handled: a little less than under it. */
+/** The share of the free room that stands over the group: a little less than under it. */
 const OVER = 0.42
-/** A picture that is what is pressed stands in the middle. */
-const HALF = 0.5
 const STEPS = 8
 /** A phone page that is too full at its least size is drawn together this much further (--tight). */
 const TIGHT = 10
@@ -53,12 +52,6 @@ function measureReply(stage: HTMLElement) {
   if (!silent || !notes.length || matchMedia(REPLY_BESIDE).matches) return null
   const tallest = (ends: boolean) => Math.max(0, ...notes.filter(note => (note.dataset.tone !== 'wrong') === ends).map(note => note.offsetHeight - silent.offsetHeight))
   return { silent: silent.offsetHeight, more: tallest(false), ended: tallest(true), padding: padded(notes[0]!) }
-}
-
-/** Whether something large stands at the side of the question and not under it. */
-function sideBySide(column: HTMLElement, asked: HTMLElement): boolean {
-  const foot = asked.getBoundingClientRect().bottom - 1
-  return [...column.querySelectorAll<HTMLElement>('.sx-question ~ *, .sx-question ~ * > *')].some(one => one.offsetHeight > 20 && one.getBoundingClientRect().top < foot)
 }
 
 /** How tall a reply's words may be while the learner goes on, and once the page is over. */
@@ -151,8 +144,9 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
     column.setAttribute('data-roomy', '')
     if (leftNow() < 0) column.removeAttribute('data-roomy')
   }
-  const works = beside && column.hasAttribute('data-side') && column.querySelector('.sx-see, .sx-gates-page, .sx-clues')
-  const free = asked && !works && sideBySide(column, asked) ? 0 : Math.min((whole - column.offsetHeight) * (column.querySelector('[data-placed], .sx-clues') ? HALF : OVER), roomNow() - column.offsetHeight)
+  // Of all the room between the bar and the button, less what the stage keeps over it. Where the tallest reply would reach
+  // the group it stands that much higher, so that none has to move it. A thumb's page starts at the top.
+  const free = phone && !stage.classList.contains('sx-lesson-stage-end') ? 0 : Math.min((whole + padded(stage) - column.offsetHeight) * OVER - parseFloat(getComputedStyle(stage).paddingTop), roomNow() - column.offsetHeight)
   if (free > 0) style.setProperty('--over-group', `${Math.floor(free)}px`)
   // Code that is written grows as far as the page has room for, and then scrolls in its box.
   const code = phone ? column.querySelector<HTMLElement>('.sx-code-edit > :first-child') : null

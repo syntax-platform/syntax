@@ -73,12 +73,12 @@
   pointer-events: none;
 }
 /* ---- One composition for every page ----
-   What is asked, the picture and what is handled share one left and one right edge. The question starts at the same
-   height on every page, and what room is left goes round what is handled, a little less over it than under it
-   (--over-group, fit.ts). It never follows the shelf, so nothing moves when that says something. */
-.sx-lesson-column { width: 100%; max-width: var(--lesson-w); margin: 0 auto; align-self: flex-start; }
-.sx-lesson-column .sx-question { padding-bottom: var(--over-group, 0px); }
-.sx-lesson-stage-end > .sx-lesson-column { margin-top: var(--over-group, 0px); }
+   What is asked, the picture and what is handled are one group with one left and one right edge, and no part of a lesson
+   has a width or a place of its own. On a computer the group stands a little above the middle of the room (--over-group,
+   fit.ts). It never follows the shelf, so nothing moves when that says something. */
+.sx-lesson-column { width: 100%; max-width: var(--lesson-w); margin: var(--over-group, 0px) auto 0; align-self: flex-start; }
+.sx-lesson-column .sx-question { padding-bottom: calc(var(--lesson-under) - var(--lesson-between)); }
+.sx-lesson-group > :is(.sx-lesson-view, .sx-page-figure, .sx-page-read) + * { margin-top: calc(var(--lesson-after) - var(--lesson-between)); }
 .sx-lesson-column :is(.sx-question, .sx-page-prompt, .sx-page-title, .sx-page-text, h1):focus { outline: none; }
 .sx-lesson-column:focus { outline: none; }
 @media (min-width: 1000px) and (min-height: 501px) { .sx-lesson-column:where(:not([data-side='top'])):has(.sx-plot-page[data-beside]) { max-width: var(--lesson-both); } }
@@ -233,11 +233,12 @@
 .sx-lesson-column[data-side][data-beside] .sx-gaps { max-width: none; }
 .sx-lesson-column[data-side][data-beside] .sx-gaps > * { grid-column: var(--words-at); align-self: start; }
 .sx-lesson-column[data-side][data-beside] .sx-gaps > .sx-lesson-view { grid-area: 1 / var(--picture-at) / 3 / auto; margin: 0; }
-/* What is worked on is the picture itself, and it stands in the middle of the room as it does under a question. */
+/* A question by itself is level with the middle of its picture. */
+.sx-lesson-column[data-side][data-beside] .sx-lesson-group > .sx-question:has(+ .sx-lesson-view:last-child) { grid-row: 1 / 3; align-self: center; padding-bottom: 0; }
+/* What is worked on is the picture itself. */
 .sx-lesson-column[data-side][data-beside] :is(.sx-gates-page, .sx-see) { grid-template-rows: repeat(3, auto) minmax(0, 1fr); row-gap: 0; }
 .sx-lesson-column[data-side][data-beside] :is(.sx-gates-page, .sx-see) > * { grid-area: auto / var(--picture-at); }
-.sx-lesson-column[data-side][data-beside] :is(.sx-gates-page, .sx-see) > .sx-question { grid-area: 1 / var(--words-at) / -1 / auto; align-self: start; padding-bottom: 0; }
-.sx-lesson-column[data-side][data-beside] :is(.sx-gates-page, .sx-see) > .sx-question + * { margin-top: var(--over-group, 0px); }
+.sx-lesson-column[data-side][data-beside] :is(.sx-gates-page, .sx-see) > .sx-question { grid-area: 1 / var(--words-at) / -1 / auto; align-self: center; padding-bottom: 0; }
 .sx-lesson-column[data-side][data-beside] :is(.sx-gates-page, .sx-see) > .sx-question + * ~ * { margin-top: var(--lesson-between); }
 
 /* Roomier desktops scale the stage up so lessons keep presence without stretching line lengths. */

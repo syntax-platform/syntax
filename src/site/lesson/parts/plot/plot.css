@@ -221,7 +221,7 @@
 .sx-plot-sliders { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px 36px; width: 100%; align-self: center; }
 
 @media (min-width: 640px) {
-  .sx-plot-page .sx-plot-sliders { max-width: var(--lesson-w); }
+  .sx-plot-page .sx-plot-sliders { max-width: var(--lesson-w); margin-top: calc(var(--lesson-after) - var(--lesson-between)); }
   .sx-plot-page .sx-plot-sliders:has(> :nth-child(2)) { max-width: none; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 48px; }
 }
 
@@ -239,7 +239,9 @@
   .sx-lesson-page .sx-plot-page:is([data-beside]:not(.sx-lesson-column[data-side='top'] *), .sx-lesson-column[data-side][data-beside] *) { display: grid; grid-template: auto minmax(0, 1fr) / var(--sides); column-gap: var(--lesson-aside); }
   .sx-plot-page:is([data-beside]:not(.sx-lesson-column[data-side='top'] *), .sx-lesson-column[data-side][data-beside] *) > .sx-plot { display: contents; }
   .sx-plot-page:is([data-beside]:not(.sx-lesson-column[data-side='top'] *), .sx-lesson-column[data-side][data-beside] *) > :not(.sx-plot) { grid-area: 1 / var(--words-at); align-self: start; }
-  .sx-plot-page:is([data-beside]:not(.sx-lesson-column[data-side='top'] *), .sx-lesson-column[data-side][data-beside] *) .sx-plot-sliders.sx-plot-sliders { grid-area: 2 / var(--words-at); align-self: start; grid-template-columns: minmax(0, 1fr); }
+  /* A question by itself is level with the middle of its picture. */
+  .sx-plot-page:is([data-beside]:not(.sx-lesson-column[data-side='top'] *), .sx-lesson-column[data-side][data-beside] *):not(:has(.sx-plot-sliders)) > .sx-question { grid-row: 1 / 3; align-self: center; padding-bottom: 0; }
+  .sx-plot-page:is([data-beside]:not(.sx-lesson-column[data-side='top'] *), .sx-lesson-column[data-side][data-beside] *) .sx-plot-sliders.sx-plot-sliders { grid-area: 2 / var(--words-at); align-self: start; margin-top: 0; grid-template-columns: minmax(0, 1fr); }
   .sx-lesson .sx-plot-page:is([data-beside]:not(.sx-lesson-column[data-side='top'] *), .sx-lesson-column[data-side][data-beside] *) .sx-plot > .sx-plot-figure.sx-lesson-view { grid-area: 1 / var(--picture-at) / 3 / auto; max-height: none; }
   /* Live maths stands under the question, and anything that slides under that. The two are as high up as the picture's middle. */
   .sx-lesson-page .sx-plot-page:is([data-beside]:not(.sx-lesson-column[data-side='top'] *), .sx-lesson-column[data-side][data-beside] *):has(.sx-plot-maths) { grid-template-rows: minmax(0, 1fr) auto auto auto minmax(0, 1fr); }

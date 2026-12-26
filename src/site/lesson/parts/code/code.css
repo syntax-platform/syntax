@@ -384,6 +384,12 @@
   .sx-code-output { min-height: 108px; font-size: 16px; }
 }
 
+/* A short page has room for larger code. */
+@media (min-width: 640px) {
+  .sx-lesson-column[data-roomy] :is(.sx-code-panel, .sx-code-edit) { --code-line: var(--lesson-code-line); }
+  .sx-lesson-column[data-roomy] :is(.sx-code-panel .sx-code-body, .sx-code-edit .cm-scroller) { font-size: var(--lesson-code); }
+}
+
 /* What a program put together from pieces does, once it is checked. */
 .sx-code-room { --shown: min(var(--lesson-output), var(--lines) * 26px + 24px); min-height: calc(var(--shown) + 42px - var(--lesson-less, 0px) * 4); margin-top: 20px; }
 .sx-code-room[data-site] { min-height: 220px; }

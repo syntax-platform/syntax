@@ -136,3 +136,9 @@
   .sx-run-asked .sx-program-number { width: 36px; font-size: 15px; }
   .sx-run-asked .sx-output, .sx-lesson-column[data-full] .sx-run-asked .sx-output { padding-inline: 22px; }
 }
+/* On a short page the program is as large as its longest line lets it be. */
+@media (min-width: 640px) {
+  .sx-lesson-column[data-roomy] .sx-console { --row: 38px; }
+  .sx-lesson-column[data-roomy] .sx-program { font-size: clamp(var(--u), calc((100cqw - var(--gutter) - 24px) / (var(--letters, 1) * 0.602)), var(--lesson-code)); }
+  .sx-lesson-column[data-roomy] .sx-hole { height: 35px; }
+}
