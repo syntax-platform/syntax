@@ -68,7 +68,13 @@ function cutBeforeSigns(piece: string, opensLine: boolean): string[] {
 }
 
 /** One thing drawn in the line: a piece of fixed maths, or a space by its index. */
-export type LineItem = { kind: 'maths'; latex: string } | { kind: 'space'; index: number }
+export type LineItem = { kind: 'maths'; latex: string } | { kind: 'space'; index: number } | { kind: 'fraction'; over: number; under: number }
+
+const OPENS = /\\frac\s*\{$/
+/** Whether the spaces `i` and `i + 1` are the top and the bottom of one fraction. */
+export const isOver = (fixed: readonly string[], i: number) => OPENS.test(fixed[i] ?? '') && /^\}\s*\{$/.test(fixed[i + 1] ?? '')
+/** A fixed piece without the braces of the fractions on either side of it. */
+export const bare = (fixed: readonly string[], i: number) => (isOver(fixed, i - 1) ? '' : (isOver(fixed, i - 2) ? fixed[i]!.replace(/^\}/, '') : fixed[i]!).replace(isOver(fixed, i) ? OPENS : /$^/, '').trim())
 
 /**
  * The whole line as groups that are kept together when the line wraps. A group begins at each
@@ -77,8 +83,8 @@ export type LineItem = { kind: 'maths'; latex: string } | { kind: 'space'; index
 export function wrapGroups(fixed: readonly string[]): LineItem[][] {
   const groups: LineItem[][] = [[]]
   const spaces = fixed.length - 1
-  fixed.forEach((piece, i) => {
-    const chunks = cutBeforeSigns(piece, i === 0)
+  fixed.forEach((_, i) => {
+    const chunks = cutBeforeSigns(bare(fixed, i), i === 0)
     chunks.forEach((chunk, k) => {
       if (leadsWithSign(chunk) && groups.at(-1)!.length) groups.push([])
       // Empty braces keep a sign at the edge of a piece spaced as a sign between two things.
@@ -86,7 +92,8 @@ export function wrapGroups(fixed: readonly string[]): LineItem[][] {
       const last = i === spaces && k === chunks.length - 1
       groups.at(-1)!.push({ kind: 'maths', latex: `${first ? '' : '{}'}${chunk}${last ? '' : '{}'}` })
     })
-    if (i < spaces) groups.at(-1)!.push({ kind: 'space', index: i })
+    if (isOver(fixed, i)) groups.at(-1)!.push({ kind: 'fraction', over: i, under: i + 1 })
+    else if (i < spaces && !isOver(fixed, i - 1)) groups.at(-1)!.push({ kind: 'space', index: i })
   })
   return groups.filter(group => group.length)
 }

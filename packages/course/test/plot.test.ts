@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { builtInKinds, checkCourse, judgePlot, missInWords, pointsMet, putIn, newCourse, parseFormula, plotInput, solvePlot, startValues, curvesAt, type PlotInput } from '../src/index.js'
+import { builtInKinds, checkCourse, judgePlot, missInWords, pointsMet, putIn, dragEnds, newCourse, parseFormula, plotInput, ratiosAt, solvePlot, startValues, curvesAt, type PlotInput } from '../src/index.js'
 
 const kinds = builtInKinds()
 const example = kinds.get('plot')!.example as PlotInput
@@ -141,4 +141,29 @@ describe('what the graph shows of a wrong point', () => {
     expect(kinds.get('plot')!.question!.everyNote!(meet)).toEqual(['Your point is on neither line.', 'Your point is on the blue line, and not on the orange line.', 'Your point is on the orange line, and not on the blue line.'])
   })
   it.each([['2x - 1', 2, '2 × 2 − 1'], ['(x-3)^2+1', 1, '(1 − 3)² + 1'], ['x^2', -3, '(−3)²'], ['-x + 4', 2, '−2 + 4'], ['3*x', -1, '3 × (−1)'], ['x', 2, null], ['sin(x)', 2, null], ['x^5', 2, null], ['4', 2, null]])('%s at %i', (formula, x, said) => expect(putIn(formula, x)).toBe(said))
+})
+
+describe('the live maths of a graph', () => {
+  const page = (extra: object = {}) => ({ prompt: 'Drag P.', x: { min: 0, max: 10 }, y: { min: 0, max: 10 }, curves: [{ formula: '0.75 * x' }], points: [{ name: 'P', x: 4, y: 3, on: 'f', step: 1, min: 1.5, max: 8.5 }], goal: { say: 's', all: [{ value: 'P.x', equals: 8 }] }, ...extra })
+  const ratios = [{ label: 'tan A', over: { value: 'P.y', name: 'opposite', color: 'orange', equals: 6 }, under: { value: 'P.x', name: 'adjacent' } }, { over: { value: 'P.x' }, under: { value: '3' }, equals: 2 }]
+  const at = (x: number) => ratiosAt(plotInput.parse(page({ ratios })), { 'P.x': x, 'P.y': 3 })
+  it('works out each ratio where the point is, and says when it is the one asked for', () => {
+    expect(at(8).map(({ words }) => words)).toEqual(['tan A = opposite 6 over adjacent 8 = 0.75', '8 over 3 ≈ 2.67'])
+    expect(at(8)[0]).toMatchObject({ sign: '=', over: { text: '6', color: 'orange', met: true }, under: { text: '8', met: false }, result: { text: '0.75' } })
+    expect([4, 6].map(x => at(x)[1]!.result.met)).toEqual([false, true])
+  })
+  it('refuses a formula that cannot be read, in a ratio and in a wrong answer', () => {
+    expect(problems(page({ ratios: [{ over: { value: 'Q.x' }, under: { value: '3' } }] }))[0]).toMatch(/^ratios\.0\.over\.value: /)
+    expect(problems(page({ wrong: 'It is {Q.x}.' }))[0]).toMatch(/^wrong: /)
+  })
+  it('keeps a point between its ends, on its own grid', () => {
+    const input = plotInput.parse(page())
+    expect(dragEnds(input, input.points[0]!, 'x')).toEqual({ min: 2, max: 8 })
+    expect(problems(page({ goal: { say: 's', all: [{ value: 'P.x', equals: 9 }] } }))).not.toEqual([])
+    const { valid } = kinds.get('plot')!.question!
+    expect([1, 2, 8, 9].map(x => valid(input, { 'P.x': x, 'P.y': 3 }))).toEqual([false, true, true, false])
+  })
+  it('says what a wrong answer is and what it should be', () => {
+    expect(kinds.get('plot')!.question!.judge(plotInput.parse(page({ wrong: 'Opposite is {P.y}, and it should be 6.' })), { 'P.x': 6, 'P.y': 3 })).toEqual({ outcome: 'wrong', note: 'Opposite is 4.5, and it should be 6.' })
+  })
 })

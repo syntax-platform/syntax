@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { pathOf } from './view'
+import { pathOf, viewOf } from './view'
 
 const points = (path: string) => [...path.matchAll(/[ML](\S+) ([^ML]+)/g)].map(([, x, y]) => [Number(x), Number(y)] as const)
 const sampled = (at: (x: number) => number, to = 220) => Array.from({ length: to + 1 }, (_, i) => [i, at(i)] as [number, number])
@@ -27,5 +27,12 @@ describe('A curve as a path', () => {
   it('keeps a corner and a step straight up', () => {
     expect(points(pathOf([[0, 0], [1, 1], [2, 2], [3, 1], [4, 0]]))).toEqual([[0, 0], [2, 2], [4, 0]])
     expect(points(pathOf([[0, 0], [1, 0], [1, 5], [2, 5]]))).toEqual([[0, 0], [1, 0], [1, 5], [2, 5]])
+  })
+
+  it('gives a figure on a low screen the room that its axes leave free', () => {
+    const [x, y, sheet] = [{ min: 0, max: 15 }, { min: 0, max: 11 }, { width: 351, height: 176 }]
+    const [usual, low] = [viewOf(x, y, sheet), viewOf(x, y, sheet, true, {}, true, 28)]
+    expect(low.scale[0]).toBeGreaterThan(usual.scale[0] * 1.05)
+    expect(sheet.height - low.bottom).toBeGreaterThanOrEqual(28)
   })
 })

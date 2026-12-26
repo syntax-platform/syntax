@@ -14,6 +14,10 @@ export interface View {
   right: number
   top: number
   bottom: number
+  /** Something is measured on it, so both axes count alike and every square is one. */
+  figure?: boolean
+  /** On a very low screen a figure is drawn a step closer: smaller numbers, nearer to their sides. */
+  low?: boolean
   /** Drawing units for one step across and one up. The same, unless the two axes measure very different things. */
   scale: [number, number]
   x: Range
@@ -52,8 +56,9 @@ export const isSquare = (x: Range, y: Range, even: boolean) => {
 
 /** `even` asks for square units, which keep a circle round and a right angle right. `clear` names the axes that a handle
  *  starts on, whose numbers stand clear of it. `tall` is a graph with the height of a page, where a step across is never
- *  more than two steps up, so a climb looks like the climb it is. */
-export function viewOf(x: Range, y: Range, { width, height, text = width >= 560 ? 18 : 16 }: Sheet = UNMEASURED, even = true, clear: { x?: boolean; y?: boolean } = {}, tall = false): View {
+ *  more than two steps up, so a climb looks like the climb it is. `foot` is what a figure on a low screen needs under it,
+ *  in place of the room for the numbers of its axes. */
+export function viewOf(x: Range, y: Range, { width, height, text = width >= 560 ? 18 : 16 }: Sheet = UNMEASURED, even = true, clear: { x?: boolean; y?: boolean } = {}, tall = false, foot?: number): View {
   const below = clear.x ? REACH + text * 0.8 : text + 8
   const beside = clear.y ? REACH : 10
   // Numbers stand outside a plane that starts at its axis, so nothing drawn from the corner runs through them.
@@ -62,8 +67,8 @@ export function viewOf(x: Range, y: Range, { width, height, text = width >= 560 
   // An axis that starts at the edge has nothing before it to go on to.
   const on = { left: x.min < 0 ? past : 0, bottom: y.min < 0 ? past : 0 }
   const after = 16
-  const over = height < SMALL ? 16 : 20
-  const under = y.min >= 0 ? below + 8 : 6
+  const over = foot !== undefined ? 8 : height < SMALL ? 16 : 20
+  const under = foot ?? (y.min >= 0 ? below + 8 : 6)
   const wide = Math.max(80, width - before - after - on.left - past)
   const high = Math.max(80, height - over - under - on.bottom - past)
   const [reach, rise] = [x.max - x.min, y.max - y.min]
@@ -98,6 +103,17 @@ export function filledAcross(view: View, again: (x: Range) => View): View {
   const more = Math.floor((width - (right - left) - 2 * EDGE) / (across * step * sides)) * step
   if (more <= 0) return view
   const wider = again({ min: x.min < 0 ? x.min - more : x.min, max: x.max > 0 ? x.max + more : x.max })
+  return Math.abs(wider.scale[0] - across) < 0.01 && Math.abs(wider.scale[1] - up) < 0.01 ? wider : view
+}
+
+/** The paper of a figure goes on to the right and up as far as there is room, with its steps as long as they were. */
+export function filledOut(view: View, again: (x: Range, y: Range) => View): View {
+  const { x, y, scale: [across, up], width, height, left, right, top, bottom } = view
+  if (Math.abs(across - up) > 0.01) return view
+  const spare = (free: number, unit: number) => Math.max(0, Math.floor(free / unit))
+  const more = [spare(width - 40 - (right - left) - 18, across), spare(height - 26 - (bottom - top) - 18, up)] as const
+  if (!more[0] && !more[1]) return view
+  const wider = again({ ...x, max: x.max + more[0] }, { ...y, max: y.max + more[1] })
   return Math.abs(wider.scale[0] - across) < 0.01 && Math.abs(wider.scale[1] - up) < 0.01 ? wider : view
 }
 
@@ -136,11 +152,24 @@ export function ruling(range: Range, scale: number, room: (letters: number) => n
 const FEW = 12
 const isFew = ({ min, max }: Range) => max - min >= 3 && max - min <= FEW
 
+/** The size of the numbers on the axes. Beside lengths, which are the point of a figure, they are quiet. */
+export const countSize = ({ figure, text }: View) => (figure ? text - 2 : text)
+
 /** How each axis of a plane is ruled. */
-export const rulesOf = ({ x, y, scale, text }: View) => ({
-  across: ruling(x, scale[0], letters => (isFew(x) ? letters * text * 0.58 + 6 : Math.max(44, letters * text * 0.6 + 20))),
-  up: ruling(y, scale[1], () => text * (isFew(y) ? 1.15 : 1.9)),
-})
+export function rulesOf(view: View) {
+  const { x, y, scale, text, figure } = view
+  if (figure && Math.abs(scale[0] - scale[1]) < 0.01) {
+    const reach = Math.max(x.max - x.min, y.max - y.min)
+    const step = scale[0] >= 10 ? 1 : 2
+    const named = [1, 2, 5, 10, 20].find(size => size >= (reach > 9 ? 2 : 1) && size * scale[0] >= Math.max(letters(x), letters(y)) * countSize(view) * 0.58 + 8) ?? 50
+    const ruled = (range: Range) => ({ step, lines: stepsBetween(range.min, range.max, step), numbered: stepsBetween(range.min, range.max, named).filter(line => line !== 0) })
+    return { across: ruled(x), up: ruled(y) }
+  }
+  return {
+    across: ruling(x, scale[0], letters => (isFew(x) ? letters * text * 0.58 + 6 : Math.max(44, letters * text * 0.6 + 20))),
+    up: ruling(y, scale[1], () => text * (isFew(y) ? 1.15 : 1.9)),
+  }
+}
 
 /** How far, in the plane's own units, a drawn line may pass from a point it leaves out: less than an eye can see. */
 const UNSEEN = 0.03

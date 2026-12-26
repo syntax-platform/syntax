@@ -123,6 +123,7 @@ type Raw = {
   line: string
   equalTo?: string
   tiles: string[]
+  finds?: string
   copies: 'one' | 'any'
   mistakes: { tiles: string[]; say: string }[]
   whyRight?: string
@@ -130,10 +131,13 @@ type Raw = {
 
 const count = (text: string, mark: string) => text.split(mark).length - 1
 
-/** Whether a space stands inside braces: inside a fraction, a power or a root. */
+/** A fraction made of two spaces, one over the other. */
+const FRACTION = /\\frac\s*\{\s*\?\s*\}\s*\{\s*\?\s*\}/g
+
+/** Whether a space stands inside braces: inside a power or a root, or in a fraction beside something else. */
 function spaceInBraces(line: string): boolean {
   let depth = 0
-  for (const ch of line) {
+  for (const ch of line.replace(FRACTION, '')) {
     if (ch === '{') depth++
     else if (ch === '}') depth--
     else if (ch === SPACE_MARK && depth > 0) return true
@@ -202,7 +206,7 @@ function crossRules(q: Raw, ctx: z.RefinementCtx) {
   if (spaces < 1) say('tiles-no-space', ['line'], 'The line has no space to fill. Mark each space with a "?", as in "2(x + 3) = ? x + ?".')
   if (spaces > MOST_SPACES) say('tiles-spaces', ['line'], `The line has ${spaces} spaces, and it can have at most ${MOST_SPACES}. Split the question in two.`)
   if (/[\^_]\s*\?/.test(q.line)) say('tiles-power', ['line'], 'A space cannot be a power or a small lowered number. Offer the whole piece as a tile, such as "x^2".')
-  if (spaceInBraces(q.line)) say('tiles-braces', ['line'], 'A space stands inside braces (a fraction, a power or a root). For now a space can only stand in the open line: write "? \\div ?" in place of "\\frac{?}{?}".')
+  if (spaceInBraces(q.line)) say('tiles-braces', ['line'], 'A space stands inside braces. It can stand in the open line, or be the whole top and the whole bottom of a fraction, as in "\\frac{?}{?}".')
   if (/\\left|\\right/.test(q.line)) say('tiles-brackets', ['line'], 'The line uses "\\left" or "\\right". Write plain brackets, "(" and ")": the line is cut at its spaces, and those two must stay together.')
   if (q.equalTo === undefined) {
     if (equals === 0) say('tiles-missing-equals', ['line'], 'The line has no "=" sign, so there is nothing for it to equal. Write both sides, as in "? + ? = 10", or say what the built line must equal in "equalTo".')
@@ -288,7 +292,8 @@ export const BuildFromTilesInput = z
       .string()
       .min(1, 'The line cannot be empty.')
       .max(200, 'The line can be at most 200 characters.')
-      .describe(`The line of maths the learner completes, written as LaTeX with a "?" for each space: "2(x + 3) = ? x + ?". 1 to ${MOST_SPACES} spaces, and exactly one "=" unless "equalTo" is given. A space cannot stand inside braces (a fraction, a power or a root).`),
+      .describe(`The line of maths the learner completes, written as LaTeX with a "?" for each space: "2(x + 3) = ? x + ?". 1 to ${MOST_SPACES} spaces, and exactly one "=" unless "equalTo" is given. A space stands in the open line, or is the whole top or bottom of a fraction, "\\\\frac{?}{?}", and never in a power or a root.`),
+    finds: z.string().min(1).max(20).optional().describe('What the line works out, as LaTeX: "h". It stands in front with an equals sign of its own, and the = of the line comes under that one, as a worked answer is written: with the line "? \\\\times ? = ?" the learner builds h = 6 × 4 and under it = 24. It is not marked. Optional.'),
     equalTo: z
       .string()
       .min(1)
