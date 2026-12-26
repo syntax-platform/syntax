@@ -213,7 +213,7 @@
     color: var(--sx-notch-rest);
   }
 
-  .sx-dock[data-at='open'] .sx-places:not(:has([data-lit])) > .sx-place,
+  .sx-dock[data-at='open'] .sx-places:not([data-here]) > .sx-place,
   .sx-dock .sx-places > [data-lit] {
     color: var(--sx-notch-full);
   }

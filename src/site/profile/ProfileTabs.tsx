@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { useLocation } from 'wouter'
 import { CapsuleControl } from '../ui/tabs'
+import { useHeld } from '../ui/useHeld'
 import { PROFILE_TABS, profilePath, profileTabOf, type ProfileTab } from '../frame/routeState'
 import './profileTabs.css'
 
@@ -36,23 +37,13 @@ export function useProfileTab(onNavigate: (path: string) => void, admin: boolean
  */
 export function ProfileBar({ tab, admin, onPick, keys }: { tab: ProfileTab; admin: boolean; onPick: (next: ProfileTab) => void; keys: ReactNode }) {
   const edge = useRef<HTMLSpanElement>(null)
-  const [stuck, setStuck] = useState(false)
-  useEffect(() => {
-    const marker = edge.current
-    if (!marker || typeof IntersectionObserver === 'undefined') return
-    const bar = parseFloat(getComputedStyle(marker).scrollMarginTop) || 0
-    const watch = new IntersectionObserver(
-      ([entry]) => setStuck(!entry.isIntersecting && entry.boundingClientRect.top < bar + 1),
-      { rootMargin: `-${bar + 1}px 0px 0px 0px` },
-    )
-    watch.observe(marker)
-    return () => watch.disconnect()
-  }, [])
+  const bar = useRef<HTMLDivElement>(null)
+  useHeld(edge, bar, 1)
 
   return (
     <>
       <span ref={edge} className="sx-pt-edge" aria-hidden="true" />
-      <div className="sx-pt-bar" data-stuck={stuck || undefined}>
+      <div ref={bar} className="sx-pt-bar">
         <CapsuleControl
           className="sx-pt-switch"
           choices={switchTabs(admin).map(value => ({ value, label: LABEL[value] }))}
@@ -60,7 +51,7 @@ export function ProfileBar({ tab, admin, onPick, keys }: { tab: ProfileTab; admi
           onChange={next => {
             onPick(next)
             // With the row held under the bar, the new tab starts at its own top. Otherwise nothing moves.
-            if (stuck) edge.current?.scrollIntoView()
+            if (bar.current?.hasAttribute('data-stuck')) edge.current?.scrollIntoView()
           }}
           ariaLabel="Profile"
           testId="profile-tabs"

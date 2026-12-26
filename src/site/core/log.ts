@@ -103,18 +103,27 @@ function isVerboseConsoleChannel(): boolean {
   return (activeChannelOverride ?? channelOf(import.meta.env?.VITE_SYNTAX_CHANNEL ?? '', host)) !== 'stable'
 }
 
+/** What is still to be printed. Four lines go to the console for each thing noted, and no press waits for that. */
+const unprinted: LogEntry[] = []
+
+function printAll(): void {
+  for (const entry of unprinted.splice(0)) print(entry)
+}
+
 function dispatchLog(entry: LogEntry): void {
   buffer.push(entry)
   if (buffer.length > MAX_BUFFER) {
     buffer.splice(0, buffer.length - MAX_BUFFER)
   }
   notifyListeners()
+  if (entry.level === 'debug') return
+  unprinted.push(entry)
+  if (entry.level !== 'info' || typeof requestIdleCallback !== 'function') printAll()
+  else if (unprinted.length === 1) requestIdleCallback(printAll, { timeout: 2000 })
+}
 
+function print(entry: LogEntry): void {
   const verbose = isVerboseConsoleChannel()
-  if (entry.level === 'debug') {
-    return
-  }
-
   const line = JSON.stringify(entry)
 
   if (verbose && typeof console.groupCollapsed === 'function') {

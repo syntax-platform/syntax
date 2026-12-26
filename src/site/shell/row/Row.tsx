@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { useLayoutEffect, useRef, type RefObject } from 'react'
 import { routePreloadProps } from '../../frame/routePreload'
 import { useMedia } from '../../ui/useMedia'
 import { HAND } from '../hand'
@@ -7,6 +7,7 @@ import { PLACES } from '../placeList'
 import { TheS } from '../TheS'
 import { useFinger } from './finger'
 import { placeHalves } from './fold'
+import { useHomeAsLeft } from './homeAsLeft'
 import { House } from './House'
 import '../../ui/line/line.css'
 import './row.css'
@@ -58,8 +59,7 @@ function useLine(row: RefObject<HTMLElement | null>, lit: string | undefined, ha
  */
 export function Row({ path, open, onOpen, onNavigate }: RowProps) {
   const at = path !== '/' ? 'page' : open ? 'open' : 'closed'
-  const [home, setHome] = useState(at === 'closed' ? 'closed' : 'open')
-  if (at !== 'page' && home !== at) setHome(at)
+  const home = useHomeAsLeft(at !== 'page', open)
   const hand = useMedia(HAND)
   const root = useRef<HTMLDivElement>(null)
   const row = useRef<HTMLElement>(null)
@@ -104,7 +104,7 @@ export function Row({ path, open, onOpen, onNavigate }: RowProps) {
 
   return (
     <div ref={root} className="sx-dock" data-at={at} data-home={home} data-testid="row">
-      <nav ref={row} className="sx-places" aria-label="Places" inert={at === 'closed' || undefined} {...(hand && follow)}>
+      <nav ref={row} className="sx-places" data-here={lit ? '' : undefined} aria-label="Places" inert={at === 'closed' || undefined} {...(hand && follow)}>
         <a href="/" className="sx-dock-house" data-place="home" data-line={hand ? undefined : ''} data-lit={lit === 'home' || undefined} aria-label="Home" title="Home" data-testid="place-home" draggable={false} inert={at !== 'page' || undefined} onClick={press('home')}>
           <span className="sx-dock-ground sx-notch" aria-hidden="true" />
           <House />

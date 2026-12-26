@@ -3,7 +3,6 @@
 import { prefersReducedMotion } from '../../../core/theme/reducedMotion'
 import { useLayoutEffect, useRef, type RefObject } from 'react'
 
-
 /** A small overshoot, then still: the same curve a key comes back up with. */
 const SETTLE = 'cubic-bezier(.2, 1.25, .36, 1)'
 
@@ -20,9 +19,10 @@ export function useSlide(root: RefObject<HTMLElement | null>, selector: string, 
     carried.current = null
     last.current = new Map()
     // A page that was given another size (fit.ts) has its pieces elsewhere, and none of them moved.
-    const fit = root.current ? getComputedStyle(root.current).getPropertyValue('--fit') : ''
+    const fit = root.current?.closest<HTMLElement>('.sx-lesson-column')?.style.getPropertyValue('--fit') ?? ''
     const resized = size.current !== fit
     size.current = fit
+    const moved: [HTMLElement, number, number][] = []
     for (const piece of pieces()) {
       const now = { x: piece.offsetLeft, y: piece.offsetTop }
       last.current.set(piece, now)
@@ -35,8 +35,13 @@ export function useSlide(root: RefObject<HTMLElement | null>, selector: string, 
       const by = lead?.get(piece) ?? { x: seen?.m41 ?? 0, y: seen?.m42 ?? 0 }
       const dx = was.x + by.x - now.x
       const dy = was.y + by.y - now.y
-      old?.cancel()
-      if (Math.abs(dx) + Math.abs(dy) < 1 || !piece.animate || prefersReducedMotion()) continue
+      moved.push([piece, dx, dy])
+    }
+    if (!moved.length) return
+    const still = prefersReducedMotion()
+    for (const [piece, dx, dy] of moved) {
+      running.current.get(piece)?.cancel()
+      if (Math.abs(dx) + Math.abs(dy) < 1 || !piece.animate || still) continue
       running.current.set(piece, piece.animate(
         [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }],
         { duration: 280, easing },

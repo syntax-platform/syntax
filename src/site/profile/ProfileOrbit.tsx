@@ -833,8 +833,11 @@ export function ProfileOrbitStage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ringsSize, placed, paused, reducedMotion, onScreen, themeRev, grid, hitMin, isPhone])
 
-  // Keep highlights drawn even while paused.
+  // Keep highlights drawn even while paused. Profile shown again has them drawn already.
+  const lit = useRef(highlightedCategoryIds)
   useEffect(() => {
+    if (lit.current === highlightedCategoryIds) return
+    lit.current = highlightedCategoryIds
     frameRef.current()
   }, [highlightedCategoryIds])
 
