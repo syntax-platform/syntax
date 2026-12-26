@@ -7,15 +7,19 @@ import { appendFileSync, readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
 const STABLE_TAG = /^v(\d+)\.(\d+)\.(\d+)$/
-const BETA_TAG = /^v(\d+)\.(\d+)\.(\d+)-beta\.(\d{8})\.(\d+)$/
+// An Alpha is named by its day and run, a Beta by its count. Betas before 2026-12-26 were named as Alphas are now.
+const EARLY_TAG = /^v(\d+)\.(\d+)\.(\d+)-(alpha|beta)\.(\d{8})\.(\d+)$/
+const BETA_TAG = /^v(\d+)\.(\d+)\.(\d+)-beta\.(\d{1,4})$/
 const VERSION = /^(\d+)\.(\d+)\.(\d+)$/
 
 /** A tag of this release system, or null for anything else (old-system tags, previews, typos). */
 export function parseTag(tag) {
   const stable = STABLE_TAG.exec(tag)
   if (stable) return { channel: 'stable', core: stable.slice(1, 4).map(Number) }
+  const early = EARLY_TAG.exec(tag)
+  if (early) return { channel: early[4], core: early.slice(1, 4).map(Number), date: early[5], run: Number(early[6]) }
   const beta = BETA_TAG.exec(tag)
-  if (beta) return { channel: 'beta', core: beta.slice(1, 4).map(Number), date: beta[4], run: Number(beta[5]) }
+  if (beta) return { channel: 'beta', core: beta.slice(1, 4).map(Number), date: '', run: Number(beta[4]) }
   return null
 }
 
@@ -28,14 +32,16 @@ function parseVersion(version) {
 const compareCore = (a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]
 const formatCore = core => core.join('.')
 
-/** Orders two tags of this system: by number, then a Beta before the Stable it leads to, then by date and run. */
+const STAGES = ['alpha', 'beta', 'stable']
+
+/** Orders two tags of this system: by number, then Alpha, Beta and the Stable they lead to, then by date and run. */
 export function compareTags(a, b) {
   const pa = parseTag(a)
   const pb = parseTag(b)
   if (!pa || !pb) throw new Error(`Cannot order ${a} and ${b}: one is not a release tag.`)
   return compareCore(pa.core, pb.core)
-    || (pa.channel === pb.channel ? 0 : pa.channel === 'beta' ? -1 : 1)
-    || (pa.channel === 'beta' ? pa.date.localeCompare(pb.date) || pa.run - pb.run : 0)
+    || STAGES.indexOf(pa.channel) - STAGES.indexOf(pb.channel)
+    || (pa.channel === 'stable' ? 0 : pa.date.localeCompare(pb.date) || pa.run - pb.run)
 }
 
 /** The newest published release of a channel, or null. Drafts and tags of other systems are ignored. */
@@ -57,60 +63,81 @@ export function nextVersion({ latestStable, packageVersion }) {
 /** The tag and title of one release. A prerelease names the commit, as T3 Code's nightlies do. */
 export function releaseName({ channel, version, sha }) {
   if (channel === 'stable') return { tag: `v${version}`, name: `Syntax v${version}` }
-  const label = channel === 'beta' ? 'Beta' : 'Preview (a test of the release, never deployed)'
+  if (channel === 'beta') return { tag: `v${version}`, name: `Syntax Beta ${version.split('-beta.')[1]} (${version})` }
+  const label = channel === 'alpha' ? 'Alpha' : 'Preview (a test of the release, never deployed)'
   return { tag: `v${version}`, name: `Syntax ${label} ${version} (${sha.slice(0, 12)})` }
 }
 
 /**
- * Plans a release from what GitHub says.
- * - beta: the commit that started the run, every merge to main.
- * - stable: the commit the newest Beta shipped, so Stable only ever ships what Beta already ran.
+ * Plans a release from what GitHub says, or null when a daily Beta would hold nothing new.
+ * - alpha: the commit that started the run, every merge to main.
+ * - beta: the commit the newest Alpha shipped. An Alpha is published only once it was played, so Beta takes no other.
+ * - stable: the commit the newest Beta shipped. Closed until `stableOpen` (docs/running/releases.md).
  * - preview: the commit that started the run, as a draft that never deploys.
  */
-export function planRelease({ channel, ref, sha, date, run, packageVersion, versionInput, releases, newestBetaSha }) {
-  if (!['beta', 'stable', 'preview'].includes(channel)) throw new Error(`Unknown channel "${channel}". Use beta, stable or preview.`)
+export function planRelease({ channel, ref, sha, date, run, packageVersion, versionInput, releases, shipped = {}, stableOpen = false, daily = false }) {
+  if (![...STAGES, 'preview'].includes(channel)) throw new Error(`Unknown channel "${channel}". Use alpha, beta, stable or preview.`)
   if (channel !== 'preview' && ref !== 'refs/heads/main') {
-    throw new Error(`A ${channel} release is cut from main, not ${ref}. Run it from main, or choose preview to test a branch.`)
+    throw new Error(`A release of ${channel} is cut from main, not ${ref}. Run it from main, or choose preview to test a branch.`)
   }
-  const latestStable = newest(releases, 'stable')
-  const latestBeta = newest(releases, 'beta')
-  const next = nextVersion({ latestStable, packageVersion })
+  const last = Object.fromEntries(STAGES.map(stage => [stage, newest(releases, stage)]))
+  const next = nextVersion({ latestStable: last.stable, packageVersion })
+  const plan = (version, from, previousTag, fromTag = '') => ({ channel, sha: from, version, previousTag: previousTag ?? '', fromTag, ...releaseName({ channel, version, sha: from }) })
 
   if (channel === 'stable') {
-    if (!latestBeta) throw new Error('There is no Beta yet. Stable ships the commit the newest Beta shipped, so cut a Beta first.')
-    const version = versionInput?.trim() ? formatCore(parseVersion(versionInput)) : formatCore(parseTag(latestBeta).core)
-    if (latestStable && compareCore(parseVersion(version), parseTag(latestStable).core) <= 0) {
-      throw new Error(`Stable ${version} is not newer than ${latestStable}. Choose a bigger version.`)
+    if (!stableOpen) throw new Error('Stable is closed for now. The owner opens it by setting the repository variable STABLE_OPEN to true.')
+    if (!last.beta) throw new Error('There is no Beta yet. Stable ships the commit the newest Beta shipped, so cut a Beta first.')
+    const version = versionInput?.trim() ? formatCore(parseVersion(versionInput)) : formatCore(parseTag(last.beta).core)
+    if (last.stable && compareCore(parseVersion(version), parseTag(last.stable).core) <= 0) {
+      throw new Error(`Stable ${version} is not newer than ${last.stable}. Choose a bigger version.`)
     }
-    return { channel, sha: newestBetaSha, version, previousTag: latestStable ?? '', fromBeta: latestBeta, ...releaseName({ channel, version, sha: newestBetaSha }) }
+    return plan(version, shipped.beta, last.stable, last.beta)
   }
-
-  const version = `${next}-${channel}.${date}.${run}`
-  const previousTag = channel === 'beta' ? [latestBeta, latestStable].filter(Boolean).sort(compareTags).at(-1) ?? '' : ''
-  return { channel, sha, version, previousTag, ...releaseName({ channel, version, sha }) }
+  if (channel === 'beta') {
+    if (!last.alpha) throw new Error('There is no Alpha yet. Beta ships the commit the newest Alpha shipped, so an Alpha comes first.')
+    if (daily && shipped.alpha === shipped.beta) return null
+    const count = releases.map(release => parseTag(release.tag_name)).filter(tag => tag?.channel === 'beta' && !tag.date && formatCore(tag.core) === next).map(tag => tag.run)
+    return plan(`${next}-beta.${Math.max(0, ...count) + 1}`, shipped.alpha, [last.beta, last.stable].filter(Boolean).sort(compareTags).at(-1), last.alpha)
+  }
+  return plan(`${next}-${channel}.${date}.${run}`, sha, channel === 'alpha' ? last.alpha ?? last.beta ?? last.stable : '')
 }
 
-/** Throws when a Beta newer than `tag` is out, so a re-run of an old Beta never deploys over a newer one. */
-export function assertNewestBeta(releases, tag) {
-  const latest = newest(releases, 'beta')
+/** Throws when a release newer than `tag` is out on its channel, so a re-run of an old one never deploys over it. */
+export function assertNewest(releases, tag) {
+  const latest = newest(releases, parseTag(tag).channel)
   if (latest && compareTags(latest, tag) > 0) {
     throw new Error(`${latest} is already out and is newer than ${tag}, so this run will not deploy over it.`)
   }
 }
 
-/** Whether tests can be skipped because this Stable promotes a published Beta commit that already passed them. */
+/** Whether tests can be skipped because this release ships a commit that already passed them on the channel before. */
 export function shouldSkipTests(plan) {
-  return plan.channel === 'stable' && Boolean(plan.fromBeta)
+  return Boolean(plan.fromTag)
 }
 
 /**
- * Whether a server or a website is running a release: its own commit, or for Beta a newer commit on main
- * (Railway `beta` follows main, so a later merge may already have replaced this one).
+ * Whether a server or a website is running a release: its own commit, or for Alpha a newer commit on main
+ * (its server follows main, so a later merge may already have replaced this one).
  * `liveIsNewer` is GitHub's answer to whether the live commit is ahead of the release's.
  */
 export function runsRelease({ live, sha, channel, liveIsNewer }) {
   if (live === sha) return true
-  return channel === 'beta' && Boolean(live) && liveIsNewer
+  return channel === 'alpha' && Boolean(live) && liveIsNewer
+}
+
+const PAGES = {
+  alpha: { project: 'syntax-alpha', from: 'app', url: 'https://alpha.syntax1.one' },
+  beta: { project: 'syntax-beta', from: 'app', url: 'https://beta.syntax1.one' },
+  app: { project: 'syntax-app', from: 'app', url: 'https://app.syntax1.one' },
+  website: { project: 'syntax-web', from: 'website', url: 'https://syntax1.one' },
+}
+
+/** The websites a release goes to. While Stable is closed, Beta is what everybody has, so the main addresses serve it. */
+export function sitesFor(channel, stableOpen) {
+  if (channel === 'alpha') return [PAGES.alpha]
+  if (channel === 'stable') return [PAGES.app, PAGES.website]
+  if (channel === 'beta') return stableOpen ? [PAGES.beta] : [PAGES.beta, PAGES.app, PAGES.website]
+  return []
 }
 
 /** What the server is built from: the Watch Paths of `syntax-server` on Railway, which must say the same (docs/running/railway.md). */
@@ -165,9 +192,10 @@ function writeOutputs(values) {
 async function resolve() {
   const env = process.env
   const repo = env.GITHUB_REPOSITORY
-  const channel = env.GITHUB_EVENT_NAME === 'push' ? 'beta' : env.CHANNEL
+  const daily = env.GITHUB_EVENT_NAME === 'schedule'
+  const channel = env.GITHUB_EVENT_NAME === 'push' ? 'alpha' : daily ? 'beta' : env.CHANNEL
   const releases = await listReleases(repo)
-  const latestBeta = newest(releases, 'beta')
+  const commit = async stage => { const tag = newest(releases, stage); return tag ? commitOf(repo, tag) : null }
   const plan = planRelease({
     channel,
     ref: env.GITHUB_REF,
@@ -177,8 +205,12 @@ async function resolve() {
     packageVersion: JSON.parse(readFileSync('package.json', 'utf8')).version,
     versionInput: env.VERSION,
     releases,
-    newestBetaSha: channel === 'stable' && latestBeta ? await commitOf(repo, latestBeta) : null,
+    shipped: { alpha: await commit('alpha'), beta: await commit('beta') },
+    stableOpen: env.STABLE_OPEN === 'true',
+    daily,
   })
+  // Without a tag, every later job of the workflow is skipped.
+  if (!plan) return console.log('Beta already is the newest Alpha that was played. Nothing to release today.')
   if (await github(`/repos/${repo}/git/ref/tags/${encodeURIComponent(plan.tag)}`, { allow404: true })) {
     throw new Error(`The tag ${plan.tag} already exists. Move an older tag out of the way first (docs/running/releases.md).`)
   }
@@ -186,7 +218,7 @@ async function resolve() {
     const { status } = await github(`/repos/${repo}/compare/${plan.sha}...main`)
     if (status !== 'ahead' && status !== 'identical') throw new Error(`${plan.sha} is not on main (${status}).`)
   }
-  if (plan.fromBeta) console.log(`Stable ${plan.version} ships ${plan.sha}, the commit of ${plan.fromBeta}.`)
+  if (plan.fromTag) console.log(`${plan.name} ships ${plan.sha}, the commit of ${plan.fromTag}.`)
   const skipTests = shouldSkipTests(plan)
   writeOutputs({
     channel: plan.channel,
@@ -196,6 +228,7 @@ async function resolve() {
     name: plan.name,
     previous_tag: plan.previousTag,
     skip_tests: String(skipTests),
+    sites: JSON.stringify(sitesFor(plan.channel, env.STABLE_OPEN === 'true')),
   })
 }
 
@@ -218,7 +251,7 @@ async function waitUntilLive(kind, url, sha, channel) {
   let live = null
   for (let attempt = 0; attempt < 90; attempt++) {
     live = await READ_COMMIT[kind](url).catch(() => null)
-    const liveIsNewer = channel === 'beta' && live && live !== sha
+    const liveIsNewer = channel === 'alpha' && live && live !== sha
       ? (await github(`/repos/${repo}/compare/${sha}...${live}`, { allow404: true }))?.status === 'ahead'
       : false
     if (runsRelease({ live, sha, channel, liveIsNewer })) return console.log(`${url} runs ${live}.`)
@@ -231,9 +264,9 @@ async function waitUntilLive(kind, url, sha, channel) {
 async function main() {
   const [command, ...args] = process.argv.slice(2)
   if (command === 'resolve') return resolve()
-  if (command === 'newest' && args[0]) return assertNewestBeta(await listReleases(process.env.GITHUB_REPOSITORY), args[0])
+  if (command === 'newest' && args[0]) return assertNewest(await listReleases(process.env.GITHUB_REPOSITORY), args[0])
   if (command in READ_COMMIT && args.length === 3) return waitUntilLive(command, ...args)
-  throw new Error('Usage: node scripts/release.mjs resolve | newest <beta tag> | server|web <url> <commit> <beta|stable>')
+  throw new Error('Usage: node scripts/release.mjs resolve | newest <tag> | server|web <url> <commit> <alpha|beta|stable>')
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
