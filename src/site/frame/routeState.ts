@@ -1,4 +1,5 @@
 import { COMMUNITY } from '../community/communityPath'
+import { isLabEnabled } from '../core/labs'
 import { CREATE_ADDRESS } from '../create/createPlace'
 
 type FrameArea = 'main' | 'course' | 'settings' | 'lesson' | 'create'
@@ -109,6 +110,8 @@ function namedPage(path: string, courseName: (id: string) => string, dev: boolea
   if (CREATE_ADDRESS.test(path) && !path.startsWith('/create/course/')) return { area: 'create', pageKey: 'create', screenTitle: 'Create' }
 
   const [, first, second, third, fourth, more] = path.split('/')
+  // Only while it is switched on in Settings, Labs.
+  if (first === 'assignments' && !third) return isLabEnabled('assignments') ? { pageKey: second ? `assignment:${second}` : 'assignments', screenTitle: 'Assignments' } : null
   if (!second || more !== undefined) return null
   if (first === 'course') {
     const courseId = safeDecode(second)
