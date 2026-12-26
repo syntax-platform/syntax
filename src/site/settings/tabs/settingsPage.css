@@ -564,6 +564,19 @@
     grid-column: 1 / -1;
     justify-self: start;
   }
+
+  /* An Alpha's number is long, and stays on one line. */
+  .sx-about-build-chip {
+    font-size: 12px;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 359px) {
+  .sx-about-build-commit {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
