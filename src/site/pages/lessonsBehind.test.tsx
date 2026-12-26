@@ -11,6 +11,8 @@ let quiet: Array<() => void> = []
 vi.mock('../ui/ready', async load => ({ ...await load<object>(), STAYS_LAID_OUT: true, MAKES_AHEAD: true }))
 vi.mock('../shell/lessonDoor', () => ({ useLessonDoorRun: () => run }))
 vi.mock('../frame/routePreload', () => ({ pageFiles: () => null }))
+const read: string[] = []
+vi.mock('../course/readAhead', () => ({ readAhead: async (page: { id: string }) => { read.push(page.id) } }))
 vi.mock('../core/whenIdle', () => ({
   whenIdle: (job: () => void) => {
     quiet.push(job)
@@ -25,7 +27,10 @@ const draw = (path: string) => ({ key: path, page: path, course, lessonId: path.
 
 async function whenQuiet() {
   await act(async () => { await vi.advanceTimersByTimeAsync(1000) })
-  await act(async () => { for (const job of quiet.splice(0)) job() })
+  for (let i = 0; quiet.length && i < 20; i++) await act(async () => {
+    quiet.shift()!()
+    await vi.dynamicImportSettled()
+  })
 }
 
 function open(lesson: string | null, start = '/library') {
@@ -41,6 +46,7 @@ beforeEach(() => { vi.useFakeTimers() })
 afterEach(() => {
   run = null
   quiet = []
+  read.length = 0
   localStorage.clear()
   vi.useRealTimers()
 })
@@ -77,6 +83,29 @@ it('is used by an address that opens it without a door too', async () => {
   const [ahead] = seen.result.current
   seen.rerender({ lesson: null, at: pathOf('one') })
   expect(seen.result.current).toMatchObject([{ id: ahead!.id, on: true }])
+})
+
+it('is read a page at a time, each in a quiet moment of its own, before it is made', async () => {
+  const seen = open('one')
+  await whenQuiet()
+  expect(read).toEqual(['a'])
+  expect(seen.result.current).toHaveLength(1)
+})
+
+it('keeps the one Home leads to while the page over it leads to none', async () => {
+  const seen = renderHook(({ lesson }: { lesson: string | null }) => {
+    useLessonAhead('c', 'one', 'home')
+    useLessonAhead('c', lesson)
+    return useLessonsBehind('/community', true, draw)
+  }, { initialProps: { lesson: null as string | null } })
+  await whenQuiet()
+  const [home] = seen.result.current
+  expect(home).toMatchObject({ key: pathOf('one') })
+  await whenQuiet()
+  expect(seen.result.current).toMatchObject([{ id: home!.id }])
+  seen.rerender({ lesson: 'two' })
+  await whenQuiet()
+  expect(seen.result.current).toMatchObject([{ key: pathOf('two') }])
 })
 
 it('is not begun while the page that leads to it still comes in', async () => {

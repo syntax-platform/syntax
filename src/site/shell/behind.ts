@@ -7,3 +7,7 @@ import { createContext, useContext } from 'react'
  */
 export const Behind = createContext(false)
 export const useBehind = (): boolean => useContext(Behind)
+
+/** Whether it is made before anyone asked for it. What takes many steps then takes them one at a time, each in a quiet moment. */
+export const Unhurried = createContext(false)
+export const useUnhurried = (): boolean => useContext(Unhurried)

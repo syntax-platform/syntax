@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import type { PageDoc } from './doc.js'
-import type { KindRegistry, Question } from './kinds.js'
+import type { KindDeclaration, KindRegistry, Question } from './kinds.js'
 import type { ActionCall, Verdict } from './parts/core/contract.js'
 import { pictureReply } from './figures/picture-reply.js'
 import { inOrder, shortHash } from './parts/core/signature.js'
@@ -163,6 +163,17 @@ function noteOf({ doc, rules }: Page, answer: unknown, verdict: Verdict | null):
   return seen ?? verdict?.note ?? ''
 }
 
+const readPages = new WeakMap<PageDoc, { kind: KindDeclaration; doc: PageDoc }>()
+
+/** A page as its kind reads it. A page is only ever replaced, never changed, so it is read once, and may be read before its lesson opens. */
+export function readPage(raw: PageDoc, kind: KindDeclaration): PageDoc {
+  const before = readPages.get(raw)
+  if (before?.kind === kind) return before.doc
+  const doc = { ...raw, input: kind.input.parse(raw.input) }
+  readPages.set(raw, { kind, doc })
+  return doc
+}
+
 /** The next page is derived from unfinished visits. A reveal goes to the tail with a fresh answer. */
 export class LessonEngine {
   private readonly pages: Page[] = []
@@ -193,7 +204,7 @@ export class LessonEngine {
           skip(raw.id)
           continue
         }
-        const doc = { ...raw, input: kind.input.parse(raw.input) }
+        const doc = readPage(raw, kind)
         const rules = kind.question
         const graded = !!rules && (rules.graded?.(doc.input) ?? true)
         const page = { doc, rules, graded, visit: fresh(doc, rules, graded) }

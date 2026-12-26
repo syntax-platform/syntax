@@ -26,11 +26,13 @@ export function useLessonAhead(courseId: string | undefined, lessonId: string | 
   }, [path, place])
 }
 
-export const useLessonWanted = (place: Place): string | null => useSyncExternalStore(
+/** Home's own is kept under a page that leads to none, so coming back to Home makes nothing again. */
+const wanted = () => wants.page ?? wants.home
+export const useLessonWanted = (): string | null => useSyncExternalStore(
   watch => {
     watchers.add(watch)
     return () => { watchers.delete(watch) }
   },
-  () => wants[place],
+  wanted,
   () => null,
 )

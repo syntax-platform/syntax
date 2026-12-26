@@ -7,6 +7,20 @@ import { pieces } from '@syntax-platform/course/parts/core/text'
  *  the axes of a graph. `html` is what KaTeX drew. */
 export const markLetters = (html: string): string => html.replace(/class="mord mathnormal"([^>]*>)([a-zA-Z])</g, 'class="mord mathnormal sx-letter" data-letter="$2"$1$2<')
 
+const DRAWN_MOST = 400
+const drawn = new Map<string, string>()
+
+/** A formula as KaTeX writes it, with MathML too, so a screen reader is given the maths. It is drawn once: a press draws every tile of its page again. */
+function drawnMaths(latex: string): string {
+  let html = drawn.get(latex)
+  if (html === undefined) {
+    html = katex.renderToString(latex, { throwOnError: false, output: 'htmlAndMathml' })
+    if (drawn.size >= DRAWN_MOST) drawn.clear()
+    drawn.set(latex, html)
+  }
+  return html
+}
+
 /** One piece of maths for the eye only. Whatever holds it must carry its name in words. */
 export function Tex({ latex }: { latex: string }) {
   const html = markLetters(katex.renderToString(latex, { throwOnError: false, output: 'html' }))
@@ -52,8 +66,7 @@ export function Rich({ text, full }: { text: string; full?: boolean }) {
     <>
       {all.map((piece, i) => {
         if (piece.kind === 'maths') {
-          // KaTeX writes both what is seen and MathML, so a screen reader is given the maths too.
-          const html = katex.renderToString(full ? `\\displaystyle ${piece.body}` : piece.body, { throwOnError: false, output: 'htmlAndMathml' })
+          const html = drawnMaths(full ? `\\displaystyle ${piece.body}` : piece.body)
           return held(i, <span key={i} className="sx-maths" dangerouslySetInnerHTML={{ __html: html }} />)
         }
         if (piece.kind === 'bold') return <strong key={i}>{codeIn(piece.body, wordsAt(i - 1), wordsAt(i + 1))}</strong>

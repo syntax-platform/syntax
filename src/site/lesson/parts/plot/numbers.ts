@@ -15,6 +15,7 @@ const hits = (a: Box, b: Box) => a.x1 < b.x2 && a.x2 > b.x1 && a.y1 < b.y2 && a.
 
 /** Whether a stretch between two places passes through a box: what is left of it once each side has cut its part away. */
 function passes([ax, ay]: Track[number], [bx, by]: Track[number], box: Box): boolean {
+  if ((ax < box.x1 && bx < box.x1) || (ax > box.x2 && bx > box.x2) || (ay < box.y1 && by < box.y1) || (ay > box.y2 && by > box.y2)) return false
   let [from, to] = [0, 1]
   for (const [p, q] of [[ax - bx, ax - box.x1], [bx - ax, box.x2 - ax], [ay - by, ay - box.y1], [by - ay, box.y2 - ay]] as const) {
     if (p === 0) { if (q < 0) return false } else if (p < 0) from = Math.max(from, q / p)

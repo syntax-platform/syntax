@@ -2,7 +2,7 @@ import { Activity, startTransition, useCallback, useEffect, useLayoutEffect, use
 import { useShownTheme } from '../core/theme/colorMode'
 import { whenIdle } from '../core/whenIdle'
 import { drawsPages } from '../frame/routePreload'
-import { Behind } from '../shell/behind'
+import { Behind, Unhurried } from '../shell/behind'
 import { DrawnAhead, keepLaidOut, startAfresh, STAYS_LAID_OUT } from '../ui/ready'
 import { afterPictures, Unopened, useLessonsBehind, type Place } from './lessonsBehind'
 import './keptPages.css'
@@ -22,9 +22,9 @@ function useTriedOut(tries: Turn | false, on: boolean): boolean {
   useEffect(() => {
     if (!tries || turn === 'done' || !STAYS_LAID_OUT) return
     if (turn === 'waits') return whenIdle(() => startTransition(() => setTurn('runs')), tries)
-    // What learns its size from a picture that was drawn has had one by then.
+    // What learns its size from a picture that was drawn has had one by then, and what takes many quiet moments goes first.
     let idle = () => {}
-    const pictures = afterPictures(3, () => { idle = whenIdle(() => startTransition(() => setTurn('done')), tries) })
+    const pictures = afterPictures(3, () => { idle = whenIdle(() => startTransition(() => setTurn('done')), 'last') })
     return () => {
       pictures()
       idle()
@@ -114,7 +114,7 @@ function KeptPage({ name, on, behind = false, tries, measures = false, onDrawn, 
   }, [runs])
   return (
     <div ref={root} className="sx-kept-page" data-away={!on || undefined} data-runs={runs || undefined} aria-hidden={runs || undefined} hidden={!on && !STAYS_LAID_OUT}>
-      <DrawnAhead value={ahead}><Behind value={!seen}><Activity mode={on || unseen ? 'visible' : 'hidden'}>{children}</Activity></Behind></DrawnAhead>
+      <DrawnAhead value={ahead}><Behind value={!seen}><Unhurried value={!seen && !behind}><Activity mode={on || unseen ? 'visible' : 'hidden'}>{children}</Activity></Unhurried></Behind></DrawnAhead>
     </div>
   )
 }

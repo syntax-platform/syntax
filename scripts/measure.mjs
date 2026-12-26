@@ -135,6 +135,7 @@ const FIRST = [
   ['you opens', '/library', 'profile-button'],
 ].filter(([, , id]) => !options.phone || id !== 'site-menu-trigger')
 const WATCHED = 1000
+const MADE_LATER = 5000
 const TRACED = name => ({ path: `trace-${name.replaceAll(' ', '-')}.json`, categories: ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'disabled-by-default-devtools.timeline.invalidationTracking', 'disabled-by-default-v8.cpu_profiler', 'v8.execute', 'blink.user_timing'] })
 
 const middle = list => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)]
@@ -357,6 +358,22 @@ async function run(browser, origin, trace) {
       await step('lesson closes', 'Back')
     })
     await page.close()
+
+    // What is made for later once a page is still. It must never be one long wait either, so it is watched where a press ends.
+    const quiet = await open('/library', 2500)
+    await attempt('after a course opens', async () => {
+      await press(`${shown('library-course-row')}:nth(1)`, quiet.page)
+      await wait(WATCHED)
+      const traced = trace && 'after a course opens'.includes(options.trace)
+      if (traced) await browser.startTracing(quiet.page, TRACED('after-a-course-opens'))
+      await quiet.page.evaluate(() => { Object.assign(window.measured, { frames: [], blocked: 0 }) })
+      await wait(MADE_LATER)
+      if (traced) await browser.stopTracing()
+      const { frames, blocked } = await quiet.page.evaluate(() => window.measured)
+      result['after a course opens: longest frame'] = Math.max(...frames.slice(1).map((now, i) => now - frames[i]))
+      result['after a course opens: blocked'] = blocked
+    })
+    await quiet.page.close()
 
     const graph = await open(LESSON, 2000)
     await attempt('graph drags', async () => {

@@ -90,7 +90,7 @@ export interface LessonBehind extends Place {
  */
 export function useLessonsBehind(pageKey: string, showing: boolean, draw: (path: string, search: string, opened: boolean) => Place): LessonBehind[] {
   const run = useLessonDoorRun()
-  const wanted = useLessonWanted(showing ? 'page' : 'home')
+  const wanted = useLessonWanted()
   const [held, setHeld] = useState<readonly Lesson[]>([])
   const [broken, setBroken] = useState<string | null>(null)
   const latest = useRef({ draw, held })
@@ -119,12 +119,20 @@ export function useLessonsBehind(pageKey: string, showing: boolean, draw: (path:
     if (!wants) return
     let left = false
     let idle = () => {}
-    const make = () => void Promise.resolve(pageFiles(wants)).then(() => {
+    const make = () => void Promise.all([import('../course/readAhead'), pageFiles(wants)]).then(([{ readAhead }]) => {
       const place = left ? null : latest.current.draw(wants, '', true)
       const lesson = place && made(wants, place, null)
       if (!lesson?.begun || lesson.begun.pages.some(page => STARTS_MUCH.has(page.kind))) return
-      startTransition(() => setHeld(now => [...now.filter(other => other.run !== null), lesson]))
-    })
+      const { pages } = lesson.begun
+      const next = (at: number) => {
+        idle = whenIdle(() => {
+          const page = pages[at]
+          if (page) return void readAhead(page).then(() => { if (!left) next(at + 1) })
+          startTransition(() => setHeld(now => [...now.filter(other => other.run !== null), lesson]))
+        }, 'first')
+      }
+      next(0)
+    }, () => { /* offline: it is made when it is opened */ })
     const timer = window.setTimeout(() => { idle = whenIdle(make, 'first') }, AFTER_MS)
     return () => {
       left = true
