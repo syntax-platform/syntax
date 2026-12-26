@@ -61,7 +61,7 @@ export function ChooseManyPage({ page, context }: { page: PageDoc; context: Page
               checked={on}
               closed={settled}
               said={look === 'shown' && !on ? ', right answer, missed' : undefined}
-              lead={<span className="sx-many-box" data-on={on || undefined} aria-hidden="true"><svg viewBox="0 0 16 16"><path d={look === 'again' || look === 'tried' ? 'M4.5 4.5 11.5 11.5 M11.5 4.5 4.5 11.5' : 'M3.5 8.5 6.5 11.5 12.5 4.5'} /></svg></span>}
+              lead={<span className="sx-many-box" data-on={on || look === 'shown' || undefined} aria-hidden="true"><svg viewBox="0 0 16 16"><path d={look === 'again' || look === 'tried' ? 'M4.5 4.5 11.5 11.5 M11.5 4.5 4.5 11.5' : 'M3.5 8.5 6.5 11.5 12.5 4.5'} /></svg></span>}
               testId={`many-${choice.id}`}
               onPress={() => toggle(choice.id)}
               long={{ answers: long, index }}
