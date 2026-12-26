@@ -20,6 +20,8 @@ const LEAST_PICTURE = 240
 /** A page may scroll once its picture would be lower than this, and then the picture is this tall. */
 const SMALLEST = 160
 const UPRIGHT = 320
+/** On a phone a picture under this height is worth a smaller question, where that saves a line. */
+const SMALL_PICTURE = 260
 /** The share of the free room that stands over the group: a little less than under it. */
 const OVER = 0.42
 const STEPS = 8
@@ -47,6 +49,10 @@ const paddedAcross = (el: HTMLElement) => {
   const { paddingLeft, paddingRight } = getComputedStyle(el)
   return parseFloat(paddingLeft) + parseFloat(paddingRight)
 }
+
+/** How many lines of words a question has. */
+const linesOf = (asked: HTMLElement) =>
+  [...asked.querySelectorAll<HTMLElement>('.sx-page-prompt')].reduce((lines, words) => lines + Math.round(words.offsetHeight / parseFloat(getComputedStyle(words).lineHeight)), 0)
 
 /** The tallest replies, laid out unseen in the page's own stage (ReplyRuler): how much taller each makes the shelf. After
  *  `more` the learner goes on trying, and after `ended` there is nothing left to change. */
@@ -168,18 +174,21 @@ function* fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines
     return picture.offsetHeight
   }
   yield
-  // On a phone the question gets smaller too where its picture would be too low to read, if that gives the picture a line.
-  if (left > 0 && view && grow(view) < SMALLEST && phone && asked) {
-    const now = style.getPropertyValue('--less-asked')
-    const highs: number[] = []
-    for (let less = 0; less <= ASKED; less++) {
+  // A last word alone on a line of the question costs a phone's small picture a whole line of its height.
+  const high = left > 0 && view ? grow(view) : null
+  if (view && high !== null && high < SMALL_PICTURE && phone && asked) {
+    const now = Number(style.getPropertyValue('--less-asked'))
+    const rows = linesOf(asked)
+    let less = now
+    while (less < ASKED && linesOf(asked) === rows) {
       yield
-      asks(less)
-      highs.push(grow(view))
+      asks(++less)
     }
-    const most = Math.min(SMALLEST, Math.max(...highs))
-    asks(Math.max(Number(now), highs.findIndex(high => high >= most - HARDLY)))
-    grow(view)
+    yield
+    if (linesOf(asked) === rows || grow(view) < high + HARDLY) {
+      asks(now)
+      grow(view)
+    }
   }
   yield
   // A page that may scroll (`data-scrolls`) stands upright as large as it can without it, and its reply is whole.
