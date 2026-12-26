@@ -114,12 +114,21 @@ describe('a plan is worked out exactly', () => {
     expect([asked.AB, asked.BC]).not.toContain(asked.DC)
   })
 
+  it('forgets the colours of the lengths once slopes are compared', () => {
+    const page = read({ prompt: 'Show that RSTU is a square.', stage: 'worked', points: { R: [3, 2], S: [0, 4], T: [-2, 1], U: [1, -1] }, draw: ['RSTU'], plan: [{ do: 'Find the lengths', length: ['RS', 'ST', 'TU', 'UR'] }, { do: 'Find the slopes', slope: ['RS', 'ST'] }] })
+    const sides = (done: number[]) => Object.fromEntries((graphOf(page, workedOf(page), { done }).shapes as { shape: string; of: string[]; color: string }[]).filter(({ shape }) => shape === 'segment').map(({ of, color }) => [of.join(''), color]))
+    expect(new Set(Object.values(sides([0]))).size).toBe(1)
+    const last = sides([0, 1])
+    expect(last.RS).not.toBe(last.ST)
+    expect([last.TU, last.UR]).toEqual(['blue', 'blue'])
+  })
+
   it('gives two points in one place one name', () => {
     const page = read({ ...rhombus, stage: 'worked', plan: [{ do: 'Slopes', slope: ['AB', 'CD'] }, { do: 'Slopes', slope: ['BC', 'AD'], as: ['k1', 'k2'] }, { do: 'Middle', as: 'M', midpoint: 'AC' }, { do: 'Middle', as: 'N', midpoint: 'BD' }] })
     const worked = workedOf(page)
-    expect((graphOf(page, worked, { done: [2, 3] }).points as { label: string }[]).map(({ label }) => label).at(-1)).toBe('M and N(1, 1)')
+    expect((graphOf(page, worked, { done: [2, 3] }).points as { label: string }[]).map(({ label }) => label).at(-1)).toBe('M and N(1,\u00a01)')
     const labels = (letters: 'found' | 'all') => (graphOf(page, worked, { done: [2, 3], letters }).points as { label: string }[]).map(({ label }) => label)
-    expect(labels('found')).toEqual(['A(5, 3)', 'B(0, 3)', 'C(−3, −1)', 'D(2, −1)', 'M and N'])
+    expect(labels('found')).toEqual(['A(5,\u00a03)', 'B(0,\u00a03)', 'C(−3,\u00a0−1)', 'D(2,\u00a0−1)', 'M and N'])
     expect(labels('all')).toEqual(['A', 'B', 'C', 'D', 'M and N'])
   })
 
@@ -173,10 +182,12 @@ describe('the learner does it a line at a time', () => {
     expect(say(median, [], '-2; 6')).toContain('Now halve')
     expect(say(median, ['-1;3'], '1')).toBe('Check the sign. From M to C you go right 4 and down 4, so this line falls.')
     expect(say(median, ['-1;3', '-1'], '-x + 5')).toContain('The slope is right')
-    expect(say(median, ['-1;3', '-1'], '2x - 7')).toContain('goes through C(3, −1)')
-    expect(say(median, ['-1;3', '-1'], '3x')).toContain('misses C(3, −1)')
+    expect(say(median, ['-1;3', '-1'], '2x - 7')).toContain('goes through C(3,\u00a0−1)')
+    expect(say(median, ['-1;3', '-1'], '3x')).toContain('misses C(3,\u00a0−1)')
     expect(say(distance, [], '1/2')).toContain('change its sign')
     expect(say(distance, [], '-2')).toContain('flip it')
+    // 1 turned over is 1, so a learner who only copied it has flipped nothing.
+    expect(say({ ...distance, lines: { l: 'y = x + 1' } }, [], '1')).toBe('Now change its sign.')
     expect(say(distance, ['-1/2', '-0.5x + 2.5'], '1; 3')).toContain('on one of the lines')
     expect(say(distance, ['-1/2', '-0.5x + 2.5', '0.6; 2.2'], '24.2')).toContain('square root')
   })

@@ -69,13 +69,15 @@ export function graphOf(input: ProblemInput, { solved, given, known }: { solved:
   /** Two that are still to be compared have one colour that nothing else has, so that it does not say how they compare. */
   const taken = found.flatMap(one => (one.second ? foundIn(one).map(({ name }) => inks[name]) : []))
   const asking = COMPARED.find(ink => !taken.includes(ink)) ?? 'orange'
+  /** Colours on the sides mean one thing at a time: equal slopes or equal lengths, whichever was compared last. */
+  const latest = now?.second ? now.finds : found.filter(one => one.second).at(-1)?.finds
   const shapes = [
     ...corners.map(names => ({ shape: names.length > 2 ? 'polygon' : 'segment', of: [...names], color: 'blue' })),
     ...Object.entries(given.lines).map(([name, line]) => ({ shape: 'line', of: through(line), color: inks[name] ?? 'blue' })),
     // The two points that a slope or a length is about are joined as soon as it is their turn.
     ...solved.filter(one => one === now || found.includes(one)).flatMap(one => [0, 1, 2, 3].flatMap(which => {
       const names = pairOf(one.step, which)
-      return names && (one === now || one.second || !corners.some(shape => sideIn(shape, names))) ? [{ shape: 'segment', of: [...names], color: !one.second ? 'teal' : one === now && !told && !found.includes(one) ? asking : inks[foundIn(one)[which]!.name] }] : []
+      return names && (one === now || one.second || !corners.some(shape => sideIn(shape, names))) ? [{ shape: 'segment', of: [...names], color: !one.second ? 'teal' : one.finds !== latest ? 'blue' : one === now && !told && !found.includes(one) ? asking : inks[foundIn(one)[which]!.name] }] : []
     })),
     ...found.flatMap(({ found, finds }) => (found.is === 'line' && finds === 'line' ? [{ shape: 'line', of: through(found.line), color: inks[found.name] }] : [])),
     ...found.flatMap(({ found, step }) => (found.is === 'circle' ? [{ shape: 'circle', of: [step.circle!.centre, step.circle!.through], color: inks[found.name] }] : [])),

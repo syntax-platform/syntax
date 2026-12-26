@@ -22,8 +22,8 @@ const fraction = (r: Ratio) => (r.d === 1n ? r.n.toString() : `${r.n < 0n ? '-' 
 export const onGrid = (r: Ratio): string => endsSoon(r) ?? fraction(r)
 const held = (r: Ratio, say = onGrid) => (r.n < 0n ? `(${say(r)})` : say(r))
 export const placeLatex = ({ x, y }: Place): string => `(${onGrid(x)}, ${onGrid(y)})`
-/** A place in words a learner reads, with a true minus. */
-export const placeInWords = (place: Place): string => placeLatex(place).replace(/-?\\frac\{(\d+)\}\{(\d+)\}/g, (whole, n: string, d: string) => `${whole.startsWith('-') ? '-' : ''}${n}/${d}`).replace(/-/g, '\u2212')
+/** A place in words a learner reads, with a true minus, and never broken over two lines. */
+export const placeInWords = (place: Place): string => placeLatex(place).replace(/-?\\frac\{(\d+)\}\{(\d+)\}/g, (whole, n: string, d: string) => `${whole.startsWith('-') ? '-' : ''}${n}/${d}`).replace(/-/g, '\u2212').replace(' ', '\u00a0')
 
 /** A name as it is written in maths: m, m2 as m₂, and mp as the slope at right angles to m. */
 export const nameLatex = (name: string): string => (/^[a-z]p$/.test(name) ? `${name[0]}_{\\perp}` : /^[a-z]\d+$/.test(name) ? `${name[0]}_{${name.slice(1)}}` : name.length > 1 ? `\\text{${name}}` : name)
