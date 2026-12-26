@@ -229,6 +229,11 @@ it('skips tests only for a commit that passed them on the channel before', () =>
   expect(shouldSkipTests({ fromTag: '' })).toBe(false)
 })
 
+it('plays a release with the browsers of the installed playwright-core', () => {
+  const { version } = JSON.parse(readFileSync('package-lock.json', 'utf8')).packages['node_modules/playwright-core']
+  expect(readFileSync('.github/workflows/release.yml', 'utf8')).toContain(`mcr.microsoft.com/playwright:v${version}-`)
+})
+
 it('reads the commit a built page is from', () => {
   expect(commitOfPage(`<head><meta name="syntax-build" content="${SHA}" /></head>`)).toBe(SHA)
   expect(commitOfPage('<head><meta name="description" content="Syntax"></head>')).toBeNull()

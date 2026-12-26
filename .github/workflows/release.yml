@@ -318,8 +318,12 @@ jobs:
     name: A robot plays it
     needs: [resolve, deploy_web]
     runs-on: ubuntu-24.04
-    # Its browsers once took nine minutes to arrive, and a Beta whose robot runs out of time is taken back.
-    timeout-minutes: 25
+    timeout-minutes: 15
+    # Its browsers and all they need are in this image. Installed one by one they once took twelve minutes, and a Beta whose
+    # robot runs out of time is taken back. release.test.ts holds its version to that of playwright-core.
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
+      options: --user 1001
     steps:
       - uses: actions/checkout@v7
         with:
@@ -330,7 +334,6 @@ jobs:
           node-version: 26
           cache: npm
       - run: npm ci
-      - run: npx playwright-core install --with-deps chromium webkit firefox
       # Only on Alpha has the robot an account: Beta and Stable hold people's real work.
       - run: node scripts/play.mjs "${{ fromJSON(needs.resolve.outputs.sites)[0].url }}"
         env:
