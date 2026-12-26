@@ -23,7 +23,7 @@ export interface LessonStageProps {
   beside?: boolean
   /** Where its question is wanted. */
   side?: QuestionSide
-  onSides?(sides: Sides): void
+  onSides?(ask: () => Sides): void
   end?: CSSProperties
   onRest(height: number): void
   onGone(): void

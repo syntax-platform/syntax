@@ -4,7 +4,7 @@ import { aimsOf, labelOf, resultsAt, sayAim, spanOf, type ChangeAndSeeInput, typ
 
 export type Look = 'lamp' | 'words' | 'glow' | 'column' | 'glass' | 'coins' | 'whole' | 'area' | 'heat' | 'meter'
 /** Where the goal asks a number to be. `side` says on which side of the line its words stand, when there are two. */
-export interface Mark { at: number; says: string; side?: 'over' | 'under' }
+export interface Mark { at: number; says: string; side?: 'over' | 'under'; /** It asks for more than this, or for less. Without it, for just this much. */ asks?: '>' | '<' }
 export interface Drawn {
   name: string
   label: string
@@ -17,6 +17,8 @@ export interface Drawn {
   /** What each thin line across a column is worth, when single ones can be told apart. */
   one?: number
 }
+/** A formula leaves a crumb behind now and then: 60 is there at 60.00000000000001 too. */
+export const isAt = (mark: Mark, value: number) => Math.abs(mark.at - value) <= 1e-9 * Math.max(1, Math.abs(mark.at))
 
 const LIQUID = /^(?:ml|cl|dl|l|litres?|liters?|pints?|gal|gallons?)$/i
 const MONEY = /^(?:£|\$|€|¥|₹|₩|₽|coins?|dollars?|pounds?|euros?)$/i
@@ -83,7 +85,10 @@ export function drawnOf(input: ChangeAndSeeInput, setting: Setting): Drawn[] {
     if (typeof now[result.name] !== 'number') return { ...base, look: typeof now[result.name] === 'boolean' ? 'lamp' : 'words', low: 0, high: 1 }
     const span = spanOf(input, result.name) ?? [0, 1]
     const look = lookOf(input, result, span)
-    const [low, high] = endsOf(look, ...span)
+    const [low, tall] = endsOf(look, ...span)
+    // One pile with a line to reach: the line is high in the picture, and there is room for a few words over it.
+    const line = Math.max(0, ...aims.map(aim => (aim?.name === result.name && typeof aim.value === 'number' && !aim.best ? aim.value : 0)))
+    const high = input.results.length === 1 && low === 0 && line && (look === 'coins' || look === 'column') ? Math.max(span[1] * 1.02, line * 1.14) : tall
     return { ...base, look, low, high }
   })
   // One scale for one unit.
@@ -102,7 +107,7 @@ export function drawnOf(input: ChangeAndSeeInput, setting: Setting): Drawn[] {
     if (one.look === 'column' && one.high - one.low <= SINGLE * 1.12) one.one = 1
     if (one.look === 'lamp' || one.look === 'words' || one.look === 'glow') continue
     const marks = aims.flatMap(aim => (aim?.name === one.name && typeof aim.value === 'number' && !aim.best && aim.op !== '!=' && aim.value >= one.low && aim.value <= one.high
-      ? [{ at: aim.value, says: sayAim(input, aim) }] : []))
+      ? [{ at: aim.value, says: sayAim(input, aim), asks: aim.op === '=' ? undefined : (aim.op[0] as '>' | '<') }] : []))
     marks.sort((a, b) => a.at - b.at)
     one.marks = marks.length === 2 ? [{ ...marks[0]!, side: 'under' }, { ...marks[1]!, side: 'over' }] : marks
   }

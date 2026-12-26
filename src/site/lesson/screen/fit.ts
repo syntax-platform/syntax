@@ -117,7 +117,7 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
   }
   // Drawn together and still too tall: what a program prints goes into the bar over it, a phone's page quotes less of its
   // passage and then of its long answers, and what stands has its number and its name on one line.
-  if (left < 0 && lines !== 1 && column.querySelector(phone ? '.sx-console, .sx-passage-quote, .sx-see-stage' : '.sx-run > .sx-console')) return fitPage(stage, column, false, lines ? lines - 1 : 3)
+  if (left < 0 && lines !== 1 && column.querySelector(phone ? '.sx-console, .sx-passage-quote, .sx-see-stage, .sx-see-one' : '.sx-run > .sx-console')) return fitPage(stage, column, false, lines ? lines - 1 : 3)
   const asked = column.querySelector<HTMLElement>('.sx-question')
   // A last word alone on a line of the question costs a picture that is small already a whole line of its height.
   if (phone && view && asked && step >= 0 && view.offsetHeight + left < SMALL_PICTURE) {
@@ -177,7 +177,7 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
 export type Sides = 'all' | 'beside' | 'narrow' | 'code' | 'already' | 'none'
 
 /** A picture, or what is a picture itself: a graph, a circuit, a scene. */
-const PICTURE = '.sx-lesson-view:not([data-low=\'lies\']), .sx-gates, .sx-see-stage, .sx-circuit, .sx-scene, .sx-clues > .sx-tiles'
+const PICTURE = '.sx-lesson-view:not([data-low=\'lies\']), .sx-gates, .sx-see-stage, .sx-see-one, .sx-circuit, .sx-scene, .sx-clues > .sx-tiles'
 /** The owner reads code at the left, so it never changes its side. */
 const CODE = '.sx-page-read, .sx-page-figure, .sx-run, .sx-console, .sx-gaps[data-code], .sx-order[data-code], [data-kind=\'read-code\'], .sx-prog-page, .sx-work'
 /** Pages that have their question at the left of the work on every wide screen. */
@@ -185,10 +185,29 @@ const HAVE_IT = '.sx-code-write'
 /** A board of pieces takes the width it is given, and only its pieces must stay as large as they are. */
 const FLOWS = '.sx-clues > .sx-tiles'
 
+/** What a page looks like now, to go back to without fitting it once more. */
+function keep(stage: HTMLElement, column: HTMLElement): () => void {
+  const style = column.style.cssText
+  const marks = ['data-side', 'data-beside', 'data-full', 'data-roomy'].map(name => [name, column.getAttribute(name)] as const)
+  const kept = stage.style.getPropertyValue('--kept')
+  const at = stage.scrollTop
+  return () => {
+    column.style.cssText = style
+    for (const [name, value] of marks) {
+      if (value === null) column.removeAttribute(name)
+      else column.setAttribute(name, value)
+    }
+    if (kept) stage.style.setProperty('--kept', kept)
+    else stage.style.removeProperty('--kept')
+    stage.scrollTop = at
+  }
+}
+
 /** Fits the page with its question on the side that is asked for. A page that is one column by itself gets a second one only
  *  where its picture and its answers stay as large as they are, and one that is two goes under its question only where all
- *  of it fits with a picture that is still large enough to be the question. */
-function fitSides(stage: HTMLElement, column: HTMLElement, side: QuestionSide): { said: Said | null; sides: Sides } {
+ *  of it fits with a picture that is still large enough to be the question. Every try is one more fitting, so what only the
+ *  menu wants to know (`tries`) is left out while a page opens. */
+function fitSides(stage: HTMLElement, column: HTMLElement, side: QuestionSide, tries = false): { said: Said | null; sides: Sides } {
   const as = (to: QuestionSide | null, beside = false) => {
     if (to) column.setAttribute('data-side', to)
     else column.removeAttribute('data-side')
@@ -204,11 +223,16 @@ function fitSides(stage: HTMLElement, column: HTMLElement, side: QuestionSide): 
   if (code || !picture || !asked || stage.hasAttribute('data-beside')) return { said, sides: code ? 'code' : 'none' }
   const fit = () => Number(column.style.getPropertyValue('--fit'))
   const today = { width: picture.offsetWidth, height: picture.offsetHeight, fit: fit() }
+  const back = keep(stage, column)
   if (picture.getBoundingClientRect().right <= asked.getBoundingClientRect().left) {
-    const over = as('top')
-    const sides = !column.hasAttribute('data-beside') && stage.scrollHeight <= stage.clientHeight && picture.offsetHeight >= LEAST_PICTURE && fit() >= today.fit ? 'all' : 'beside'
-    if (side === 'top' && sides === 'all') return { said: over, sides }
-    return { said: as(side === 'left' ? 'left' : null), sides }
+    let sides: Sides = 'beside'
+    if (side === 'top' || tries) {
+      const over = as('top')
+      if (!column.hasAttribute('data-beside') && stage.scrollHeight <= stage.clientHeight && picture.offsetHeight >= LEAST_PICTURE && fit() >= today.fit) sides = 'all'
+      if (side === 'top' && sides === 'all') return { said: over, sides }
+      back()
+    }
+    return { said: side === 'left' ? as('left') : said, sides }
   }
   const flows = picture.matches(FLOWS)
   /** Over the board it would have to scroll, so its question stays beside it. */
@@ -217,18 +241,19 @@ function fitSides(stage: HTMLElement, column: HTMLElement, side: QuestionSide): 
     const sizes = getComputedStyle(column)
     const needs = today.width + parseFloat(sizes.getPropertyValue('--beside')) + parseFloat(sizes.getPropertyValue('--lesson-aside'))
     if (needs > column.parentElement!.clientWidth - paddedAcross(stage)) return { said, sides: 'narrow' }
-    column.style.setProperty('--today', `${today.width}px`)
   }
+  if (side === 'top' && !tooTall && !tries) return { said, sides: 'all' }
+  if (!flows) column.style.setProperty('--today', `${today.width}px`)
   const beside = as(side === 'right' ? 'right' : 'left', true)
   const keeps = (flows || (picture.offsetWidth >= today.width - 1 && picture.offsetHeight >= today.height - 1)) && fit() >= today.fit
   if (keeps && (side !== 'top' || tooTall)) return { said: beside, sides: tooTall ? 'beside' : 'all' }
-  column.style.removeProperty('--today')
-  return { said: as(null), sides: keeps ? 'all' : 'narrow' }
+  back()
+  return { said, sides: keeps ? 'all' : 'narrow' }
 }
 
-/** Fits a page for as long as it stands. `side` is where its question is wanted, and `onSides` hears what the page being
- *  read can do. */
-export function useFittedPage(stage: RefObject<HTMLElement | null>, column: RefObject<HTMLElement | null>, stand: Stand, side: QuestionSide = 'top', onSides?: (sides: Sides) => void): void {
+/** Fits a page for as long as it stands. `side` is where its question is wanted, and `onSides` is given the way to ask
+ *  what the page being read can do: it is tried out there and then, and the page is as it was. */
+export function useFittedPage(stage: RefObject<HTMLElement | null>, column: RefObject<HTMLElement | null>, stand: Stand, side: QuestionSide = 'top', onSides?: (ask: () => Sides) => void): void {
   const now = useRef(stand)
   now.current = stand
   const again = useRef<(() => void) | null>(null)
@@ -243,12 +268,17 @@ export function useFittedPage(stage: RefObject<HTMLElement | null>, column: RefO
     let width = 0
     let height = 0
     let words: Said | null = null
-    let sides: Sides = 'none'
+    const ask = () => {
+      const back = keep(frame, page)
+      const { sides } = fitSides(frame, page, wants.current, true)
+      back()
+      return sides
+    }
     /** The shelf is shared, so only the page being read says how tall its words may be. */
     const tell = () => {
       const shelf = frame.closest<HTMLElement>('.sx-lesson-frame')
       if (now.current !== 'here' || !shelf) return
-      hear.current?.(sides)
+      hear.current?.(ask)
       for (const [name, tall] of [['--said', words?.more], ['--said-ended', words?.ended]] as const) {
         if (tall === undefined) shelf.style.removeProperty(name)
         else shelf.style.setProperty(name, `${tall}px`)
@@ -257,7 +287,7 @@ export function useFittedPage(stage: RefObject<HTMLElement | null>, column: RefO
     const fit = () => {
       width = window.innerWidth
       height = frame.offsetHeight
-      ;({ said: words, sides } = fitSides(frame, page, wants.current))
+      words = fitSides(frame, page, wants.current).said
       tell()
     }
     refit.current = fit
