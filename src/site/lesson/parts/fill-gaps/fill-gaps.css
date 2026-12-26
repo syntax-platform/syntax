@@ -19,8 +19,6 @@
 /* A fraction or a root has 10 px free over and under it, and every piece of its page is as high. */
 .sx-gaps:not([data-code]) .sx-tiles-solid[data-tall] { --tile: calc(var(--sentence) * 1.5 + 25px); }
 .sx-gaps-text { margin: 0; padding: calc(14px - var(--tight, 0) * .7px) 16px; font-size: var(--sentence); line-height: calc(1.4 - var(--tight, 0) * .012); text-wrap: pretty; white-space: pre-wrap; overflow-wrap: break-word; }
-/* On a phone too small for the whole page, a short question stays in sight while the rest goes by under it. */
-@media (max-width: 639px) { .sx-gaps[data-keeps] > .sx-question { position: sticky; z-index: 2; top: 0; background: var(--sx-bg); } }
 .sx-gaps-text[data-short] { text-align: center; }
 .sx-gaps:not([data-code]) .sx-space { margin: var(--apart) 2px; }
 /* A sign stays off the words of its own piece and of the line over it. */

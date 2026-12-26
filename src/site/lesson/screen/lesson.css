@@ -79,6 +79,11 @@
 .sx-lesson-column { width: 100%; max-width: var(--lesson-w); margin: 0 auto; align-self: flex-start; }
 .sx-lesson-column .sx-question { padding-bottom: var(--over-group, 0px); }
 .sx-lesson-stage-end > .sx-lesson-column { margin-top: var(--over-group, 0px); }
+/* On a phone too small for the whole page, a short question stays in sight, and the rest goes by under it with a soft edge. */
+@media (max-width: 639px) {
+  .sx-lesson-column [data-keeps] > .sx-question { position: sticky; z-index: 2; top: 0; margin-inline: -10px; padding-inline: 10px; background: var(--sx-bg); box-shadow: 0 calc(-1 * var(--over, 20px)) 0 var(--sx-bg); }
+  .sx-lesson-column [data-keeps] > .sx-question::after { content: ''; position: absolute; inset: 100% 0 auto; height: 8px; background: linear-gradient(var(--sx-bg), transparent); pointer-events: none; }
+}
 .sx-lesson-column :is(.sx-question, .sx-page-prompt, .sx-page-title, .sx-page-text, h1):focus { outline: none; }
 .sx-lesson-column:focus { outline: none; }
 @media (min-width: 1000px) and (min-height: 501px) { .sx-lesson-column:where(:not([data-side='top'])):has(.sx-plot-page[data-beside]) { max-width: var(--lesson-both); } }
