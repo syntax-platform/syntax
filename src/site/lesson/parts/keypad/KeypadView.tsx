@@ -30,6 +30,9 @@ const BOX_WORDS: Record<Box['box'], string> = { fraction: 'fraction', power: 'po
 /** Only our two commands may make HTML: a class for the cursor and the empty boxes, and a place on each item. */
 const trust = (context: { command: string }) => context.command === '\\htmlClass' || context.command === '\\htmlData'
 
+/** What does something of its own with a key. */
+const OWN_KEYS = 'a[href], button, input, textarea, select, [contenteditable="true"], [role="textbox"], [role="dialog"], [role="menu"]'
+
 /** Keys on a physical keyboard, by the key a keypad would press. */
 const TYPED_KEY: Record<string, string> = { '+': 'plus', '-': 'minus', '*': 'times', ':': 'divide', '÷': 'divide', '×': 'times', '/': 'fraction', '^': 'power', '(': 'open', ')': 'close', '.': '.', ',': '.' }
 
@@ -256,7 +259,8 @@ export function useKeypad({ input: q, state, standing, act, label = 'Your answer
     const listen = (event: KeyboardEvent) => {
       const at = event.target
       if (off.current || event.defaultPrevented || !/^(?:[^ ]|Backspace|Arrow(?:Left|Right))$/.test(event.key) || slot.current?.closest('[aria-hidden=true], [inert]')) return
-      if (at !== document.body && !(at instanceof Element && at.matches('[data-testid="lesson-action"]'))) return
+      // Safari gives the keyboard to whatever stands behind a button that is clicked.
+      if (at instanceof Element && at.closest(OWN_KEYS) && !at.matches('[data-testid="lesson-action"]')) return
       typed.current(event, false)
       if (event.defaultPrevented) slot.current?.focus({ preventScroll: true })
     }

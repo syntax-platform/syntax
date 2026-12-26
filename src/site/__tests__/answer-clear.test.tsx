@@ -1,9 +1,10 @@
 import { cleanup, render } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PageDoc } from '@syntax-platform/course'
 import { siteCourseKinds } from '../course/kinds'
 import { fillsLesson, renderPage } from '../course/pages'
 import { showAnswers } from '../lesson/screen/moves'
+import { setLabEnabled } from '../core/labs'
 
 vi.mock('../core/theme/reducedMotion', () => ({ prefersReducedMotion: () => true }))
 
@@ -12,6 +13,7 @@ vi.mock('../core/theme/reducedMotion', () => ({ prefersReducedMotion: () => true
 const READ = new Set(['text', 'passage', 'read-code', 'explain-program', 'drive-rover'])
 
 describe('what was answered, once the reply covers it', () => {
+  beforeEach(() => { setLabEnabled('planProblems', true) })
   afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
   it.each(siteCourseKinds.names().filter(kind => !READ.has(kind) && !fillsLesson(kind)))('%s comes clear of the reply', kind => {

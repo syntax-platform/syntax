@@ -2,7 +2,7 @@
 // to one that is tried alone. What is right, what is said and every number are the course package's (kinds/problem.ts).
 import { useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Check, ChevronDown, ChevronUp } from 'lucide-react'
-import { askedIn, foundLatex, graphOf, inksOf, nameLatex, reasonsOf, restLatex, workedOf, workingOf, wrongBoxes, type Own, type ProblemAnswer, type ProblemInput } from '@syntax-platform/course/parts'
+import { askedIn, foundLatex, graphOf, inksOf, nameLatex, problemKind, reasonsOf, restLatex, workedOf, workingOf, wrongBoxes, type Own, type ProblemAnswer, type ProblemInput } from '@syntax-platform/course/parts'
 import { keypadEntry, type KeypadState } from '../keypad'
 import { useKeypad } from '../keypad/KeypadView'
 import type { Standing } from '@syntax-platform/course/parts/core/contract'
@@ -126,7 +126,7 @@ function Told({ id, input, own, context }: { id: string; input: ProblemInput; ow
           </>} />
       )
     }
-    const folded = phone && now >= (low ? 1 : 2) ? now : 0
+    const folded = phone && now >= (low || last > 2 ? 1 : 2) ? now : 0
     return (
       <ol className="sx-plan-rows">
         {folded ? <li className="sx-plan-folded"><Folded lines={solved.slice(0, folded).map((one, i) => ({ one, i }))} own={own} onPress={press} still /></li> : null}
@@ -149,7 +149,7 @@ function Told({ id, input, own, context }: { id: string; input: ProblemInput; ow
 
 function Asked({ id, input, own, context }: { id: string; input: ProblemInput; own: Own; context: PageContext }) {
   const worked = workedOf(input)
-  const a = context.answer.value as ProblemAnswer
+  const a = useMemo(() => (context.answer.value ?? problemKind.question!.begin(input)) as ProblemAnswer, [context.answer.value, input])
   const step = a.todo[0]!
   const look = LOOK_OF[context.answer.evaluation]
   const over = look === 'right' || look === 'shown'

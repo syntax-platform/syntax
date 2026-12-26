@@ -73,14 +73,14 @@ button.sx-plan-line { min-height: 38px; border-radius: 10px; cursor: pointer; }
   @keyframes sx-plan-tick { from { transform: scale(0.5); } 60% { transform: scale(1.16); } }
 }
 
-/* The plan and its keys share one column, so both give way (--fit) until the tallest reply has its place under them. */
+/* The plan and its keys share one column, so both give way (sizes.css) until the tallest reply has its place under them. */
 @media (min-width: 640px) {
-  .sx-problem-page .sx-plan-row { min-height: calc(36px + var(--fit) * 1px); }
-  .sx-plan-title { padding: calc(6px + var(--fit) * .75px) 16px 2px; }
-  .sx-plan-keys .sx-pad { gap: calc(7px + var(--fit) * .375px); padding: calc(8px + var(--fit) * .25px) 14px calc(10px + var(--fit) * .75px); }
-  .sx-plan-keys .sx-pad-key { height: calc(36px + var(--fit) * 1.75px); }
-  .sx-plan-keys .sx-pad-block > .sx-pad-key { min-height: calc(36px + var(--fit) * 1.75px); }
-  .sx-plan-keys .sx-pad-row[data-head] > .sx-pad-key { height: calc(32px + var(--fit) * 1.25px); }
+  .sx-problem-page .sx-plan-row { min-height: var(--lesson-plan); }
+  .sx-plan-title { padding: 10px 16px 2px; }
+  .sx-plan-keys .sx-pad { gap: 8px; padding: 9px 14px 13px; }
+  .sx-plan-keys .sx-pad-key { height: var(--lesson-plan-key); }
+  .sx-plan-keys .sx-pad-block > .sx-pad-key { min-height: var(--lesson-plan-key); }
+  .sx-plan-keys .sx-pad-row[data-head] > .sx-pad-key { height: calc(var(--lesson-plan-key) - 6px); }
   .sx-plan-keys .sx-pad-row:not([data-head]) { gap: 8px; }
 }
 @media (min-width: 640px) and (max-height: 799px) {

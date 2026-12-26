@@ -84,3 +84,10 @@ it('asks what is true, and more than one thing can be', () => {
   fireEvent.click(button())
   expect(screen.getByTestId('lesson-note').textContent).toContain('Correct')
 })
+
+it('takes what is typed wherever the keyboard stands, as Safari leaves it after a click', () => {
+  open('guided')
+  const behind = screen.getByTestId('page-lesson-remake')
+  for (const key of ['-', '1']) fireEvent.keyDown(behind, { key })
+  expect(boxes()[0]!.getAttribute('aria-label')).toContain('minus 1')
+})
