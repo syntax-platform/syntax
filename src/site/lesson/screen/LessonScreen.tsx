@@ -3,7 +3,7 @@
 import { useEscape, usePageEscape } from '../../core/escape'
 import { memo, startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { Play, Square } from 'lucide-react'
-import { DESIGNED_GRAPHS, LessonEngine, motionPage, type DesignedGraph, type LessonAction, type LessonReading, type PageDoc } from '@syntax-platform/course'
+import { DESIGNED_GRAPHS, LessonEngine, motionPage, sheetOf, type DesignedGraph, type LessonAction, type LessonReading, type PageDoc } from '@syntax-platform/course'
 import { logInfo, logWarn } from '../../core/log'
 import { MedalOverlay } from '../../library/medal/MedalOverlay'
 import { siteCourseKinds } from '../../course/kinds'
@@ -18,6 +18,8 @@ import { LessonEnd } from './LessonEnd'
 import { FootBar } from './FootBar'
 import { ownsEnter, spaceGoesOn } from './ownEnter'
 import { LessonMenu } from './LessonMenu'
+import { FormulaSheet } from './formulas/FormulaSheet'
+import { useMedia } from '../../ui/useMedia'
 import { longestReplies, Note, noteFor, type NoteWords } from './Note'
 import { LessonStage } from './LessonStage'
 import type { Sides } from './fit'
@@ -57,6 +59,7 @@ const keyOf = ({ page, phase, visit }: LessonReading) => `${page?.id ?? phase}-$
 
 /** Where Enter belongs to the thing it is on, not to the main button. */
 const OVER = '[role="menu"], [role="dialog"]'
+const WRITES = 'input, textarea, [contenteditable="true"], .cm-editor'
 const APPLE = typeof navigator !== 'undefined' && /Mac|iP(?:hone|ad|od)/.test(navigator.platform)
 const keysFor = (keys: 'Enter' | 'Shift Enter', what: string) => (APPLE ? `${what} (${keys === 'Enter' ? '\u2318' : '\u21e7\u2318'} Return)` : `${what} (Ctrl ${keys})`)
 const VERDICTS: Record<string, string> = { right: 'right', hint: 'wrong', reveal: 'shown' }
@@ -96,6 +99,17 @@ export function LessonScreen({
 }: LessonScreenProps) {
   const behind = useBehind()
   const [showMedal, setShowMedal] = useState(false)
+  const sheet = useMemo(() => (canDrawPage('problem') ? sheetOf(course.lessons, lessonId) : null), [course.lessons, lessonId])
+  const [formulas, setFormulas] = useState(false)
+  const narrow = useMedia('(max-width: 379px)')
+  /** What was worked on last, so that typing goes on there once the formulas are closed. */
+  const atWork = useRef<HTMLElement | null>(null)
+  const [openFormulas] = useState(() => () => {
+    if (atWork.current?.isConnected) atWork.current.focus({ preventScroll: true })
+    setFormulas(true)
+  })
+  const [closeFormulas] = useState(() => () => setFormulas(false))
+  const menuFormulas = useMemo(() => (sheet ? { row: narrow, onOpen: openFormulas } : null), [sheet, narrow, openFormulas])
   const askSides = useRef<() => Sides>(() => 'none')
   const [ofMenu] = useState(() => ({ askSides: () => askSides.current(), startOver: () => startOver.current() }))
   const lesson = course.lessons.find(item => item.id === lessonId)
@@ -388,7 +402,20 @@ export function LessonScreen({
   })
   usePageEscape(behind ? null : onClose)
 
+  /** F opens the formulas and closes them again, but for where it is a letter somebody types. */
+  const isFormulasKey = (event: KeyboardEvent) => {
+    if (!sheet || !/^f$/i.test(event.key) || event.repeat || event.altKey || event.ctrlKey || event.metaKey || (event.target instanceof Element && event.target.closest(WRITES))) return false
+    const letters = (page?.input as { worked?: { letters?: unknown } } | undefined)?.worked?.letters
+    return formulas || (!document.querySelector(OVER) && !(Array.isArray(letters) && letters.includes('f')))
+  }
   const onKey = (event: KeyboardEvent) => {
+    if (isFormulasKey(event)) {
+      event.preventDefault()
+      event.stopPropagation()
+      if (formulas) closeFormulas()
+      else openFormulas()
+      return
+    }
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || document.querySelector(OVER)) return
     const target = event.target instanceof Element ? event.target : null
     if (/^[1-9]$/.test(event.key) && !target?.closest('input, textarea, [contenteditable="true"]')) {
@@ -503,6 +530,7 @@ export function LessonScreen({
       data-phase={phase}
       data-verdict={verdict}
       aria-label={lessonName}
+      onFocus={event => { if (event.target.closest('.sx-lesson-page')) atWork.current = event.target }}
       onClick={event => {
         const choice = (event.target as HTMLElement).closest('.sx-page-choice')
         if (choice && !choice.matches('[disabled], [aria-disabled="true"]')) playLessonSound('select', soundOn)
@@ -513,8 +541,10 @@ export function LessonScreen({
         closeHref={closePath ?? coursePath}
         onClose={onClose}
         hint={canHint ? { open: hintOpen, onToggle: () => openHint(hintOpen ? null : lastHint) } : null}
-        menu={<LessonMenu soundOn={soundOn} onSoundChange={onSoundChange} questionSide={questionSide} askSides={ofMenu.askSides} onQuestionSideChange={onQuestionSideChange} fresh={fresh} onStartOver={ofMenu.startOver} />}
+        formulas={sheet && !narrow ? { open: formulas, onOpen: openFormulas } : null}
+        menu={<LessonMenu formulas={menuFormulas} soundOn={soundOn} onSoundChange={onSoundChange} questionSide={questionSide} askSides={ofMenu.askSides} onQuestionSideChange={onQuestionSideChange} fresh={fresh} onStartOver={ofMenu.startOver} />}
       />
+      {sheet ? <FormulaSheet sheet={sheet} open={formulas} onClose={closeFormulas} /> : null}
       {behind ? null : <SiteToaster lesson />}
       <div ref={frame} className={ended ? 'sx-lesson-frame sx-course-colors' : 'sx-lesson-frame'} style={ended ? colors : undefined}
         data-holds={floats ? 'windows' : page?.kind === 'passage' ? 'passage' : undefined} data-book={lookBack.here.beside ? '' : undefined}>

@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setLabEnabled } from '../core/labs'
 import { readCourse } from '../courses/courseFile'
 import { siteCourseFromDoc } from '../courses/fromDoc'
@@ -57,6 +57,28 @@ it('goes to the next line when one is right, with the keyboard in its box', asyn
   expect(screen.getByTestId('lesson-note').textContent).toContain('this line falls')
 })
 
+it('opens the formulas with F, closes them with F, and leaves what was typed', () => {
+  open('guided')
+  type(0, '-1')
+  expect(screen.getByTestId('lesson-formulas')).toBeTruthy()
+  fireEvent.keyDown(boxes()[0]!, { key: 'f' })
+  const sheet = screen.getByTestId('lesson-formulas-sheet')
+  expect(within(sheet).getByText('Midpoint')).toBeTruthy()
+  expect(within(sheet).queryByText('Length')).toBeNull()
+  fireEvent.click(within(sheet).getByText('Plans'))
+  expect(within(sheet).getByText('Find the slope of CM')).toBeTruthy()
+  fireEvent.keyDown(sheet, { key: 'F' })
+  expect(screen.getByTestId('lesson-formulas').getAttribute('aria-expanded')).toBe('false')
+  expect(boxes()[0]!.getAttribute('aria-label')).toContain('minus 1')
+})
+
+it('has no formulas in a lesson without problems, and F does nothing there', () => {
+  show([{ id: 'look', kind: 'text', input: { body: 'Read.' } }])
+  expect(screen.queryByTestId('lesson-formulas')).toBeNull()
+  fireEvent.keyDown(document.body, { key: 'f' })
+  expect(screen.queryByTestId('lesson-formulas-sheet')).toBeNull()
+})
+
 it('keeps the plan closed when it is tried alone, and fills it in at the end', () => {
   open('try')
   const plan = screen.getByTestId('plan-open')
@@ -107,4 +129,33 @@ it('names the stage in the bar, in place of the page number', () => {
   // The name stays while the page says Correct.
   expect(bar.textContent).toBe('Try It Yourself')
   expect(bar.querySelector('[data-named]')?.getAttribute('data-look')).toBe('first')
+})
+
+describe('on a phone', () => {
+  const real = window.matchMedia
+  beforeEach(() => { window.matchMedia = ((query: string) => ({ media: query, matches: /max-width: 639px\)$/.test(query), addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia })
+  afterEach(() => { window.matchMedia = real })
+
+  it('shows one step, what it uses and where it is, and the plan when that is pressed', () => {
+    open('guided')
+    expect(screen.getByTestId('plan-open').textContent).toBe('1 of 3')
+    expect(screen.getByText('Midpoint M of AB')).toBeTruthy()
+    expect(document.querySelectorAll('.sx-step-uses .sx-working')).toHaveLength(2)
+    expect(document.querySelector('.sx-plan-row')).toBeNull()
+    fireEvent.click(screen.getByTestId('plan-open'))
+    expect(document.querySelectorAll('.sx-plan-row')).toHaveLength(3)
+    fireEvent.click(screen.getByTestId('plan-open'))
+    expect(document.activeElement).toBe(boxes()[0])
+  })
+
+  it('leaves the graph and the answer when it is right, with the plan one press away', () => {
+    open('try')
+    expect(document.querySelector('.sx-pad')).toBeNull()
+    type(0, '-x+2')
+    fireEvent.click(button())
+    expect(document.querySelector('.sx-pad')).toBeNull()
+    expect(document.querySelector('.sx-plan-row')).toBeNull()
+    fireEvent.click(screen.getByText('See the Plan'))
+    expect(document.querySelectorAll('.sx-plan-row[data-look=done]')).toHaveLength(3)
+  })
 })

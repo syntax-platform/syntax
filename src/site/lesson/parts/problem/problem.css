@@ -1,5 +1,6 @@
 /* One problem and its Plan box. The box is the same in a worked problem, a guided one and one that is tried alone. */
 .sx-problem-page .sx-page-how { margin: 6px 0 0; color: var(--sx-ink-muted); }
+.sx-inked-blue { color: var(--sx-accent); }
 .sx-inked-orange { color: var(--plan-orange); }
 .sx-inked-teal { color: var(--plan-teal); }
 .sx-inked-violet { color: var(--plan-violet); }
@@ -16,7 +17,7 @@
 .sx-plan-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 12px; min-height: 44px; padding: 3px 16px; font-size: 19px; line-height: 26px; }
 .sx-plan-line { flex: 1 1 0; display: flex; align-items: center; gap: 12px; min-width: 46%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
 button.sx-plan-line { min-height: 38px; border-radius: 10px; cursor: pointer; }
-.sx-plan :is(.sx-plan-line, .sx-plan-steps, .sx-plan-folded button):focus-visible { outline: 2px solid var(--sx-accent); outline-offset: 2px; }
+button.sx-plan-line:focus-visible, .sx-step-plan:focus-visible { outline: 2px solid var(--sx-accent); outline-offset: 2px; }
 .sx-plan-row[data-look='todo'] .sx-plan-does { color: var(--sx-ink-muted); }
 .sx-plan-row[data-look='now'] .sx-plan-does { font-weight: 650; }
 .sx-plan-n { flex: none; display: grid; place-items: center; box-sizing: border-box; width: 28px; height: 28px; border: 2px solid var(--sx-tile-line); border-radius: 9px; color: var(--sx-ink-muted); font-size: 15px; line-height: 1; font-weight: 750; font-variant-numeric: tabular-nums; }
@@ -28,6 +29,8 @@ button.sx-plan-line { min-height: 38px; border-radius: 10px; cursor: pointer; }
 .sx-plan-under p { margin: 0; padding: 4px 0; overflow-x: auto; overflow-y: hidden; }
 .sx-plan-under p[data-words] { font-size: 17px; line-height: 24px; }
 .sx-plan-said { font-weight: 600; }
+/* Two results of one line go under each other where they have no room side by side. */
+.sx-plan-found { display: inline-flex; flex-wrap: wrap; gap: 0 14px; }
 .sx-plan-row:has(> .sx-plan-right > .sx-plan-said) > .sx-plan-right { flex: 1 1 100%; padding-left: 40px; box-sizing: border-box; }
 .sx-working { white-space: nowrap; }
 .sx-plan-one { display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -45,7 +48,12 @@ button.sx-plan-line { min-height: 38px; border-radius: 10px; cursor: pointer; }
 .sx-plan-slot[data-mark='none']:not([data-now]) .sx-keypad-slot { border-color: var(--sx-tile-line); }
 .sx-plan-slot .sx-keypad-slot-mark { top: -11px; right: -11px; }
 .sx-plan-comma { align-self: flex-end; padding-bottom: 6px; font-size: 24px; line-height: 1; }
-.sx-plan-row:has([data-mark='wrong']), .sx-plan-head[data-wrong] { background: var(--sx-again-tint); }
+/* The line that is not right is tinted a little inside the box, clear of the lines over and under it. */
+.sx-plan-row:has([data-mark='wrong']) { position: relative; isolation: isolate; }
+.sx-plan-row:has([data-mark='wrong'])::before { content: ''; position: absolute; z-index: -1; inset: 1px 6px; border-radius: 12px; background: var(--sx-again-tint); }
+.sx-plan-head[data-wrong] { background: var(--sx-again-tint); }
+/* Under its words the sign stands beside the box, and not over them. */
+.sx-plan-under .sx-plan-slot .sx-keypad-slot-mark { top: calc(50% - 11px); }
 
 .sx-plan + .sx-plan-keys { margin-top: 12px; }
 
@@ -56,13 +64,8 @@ button.sx-plan-line { min-height: 38px; border-radius: 10px; cursor: pointer; }
 .sx-plan-head[data-named] > .sx-plan-answer { grid-column: 1 / -1; margin-right: 0; }
 .sx-plan-key > span { gap: 5px; padding: 0 12px; }
 .sx-plan-key:disabled { cursor: default; }
-.sx-plan-steps { display: flex; align-items: center; gap: 4px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--sx-ink-muted); cursor: pointer; }
-.sx-plan-steps .sx-plan-n { width: 24px; height: 24px; border-radius: 8px; font-size: 13px; }
-.sx-plan-steps svg { width: 18px; height: 18px; }
-.sx-plan-steps .sx-plan-n svg { width: 15px; height: 15px; }
-
 .sx-plan-folded { display: flex; flex-wrap: wrap; gap: 0 14px; padding: 4px 12px 0; }
-.sx-plan-folded button { display: flex; align-items: center; gap: 7px; min-height: 40px; margin: 0; padding: 0; border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; font-size: 16px; cursor: pointer; }
+.sx-plan-folded > span { display: flex; align-items: center; gap: 7px; min-height: 40px; font-size: 16px; }
 .sx-plan-folded .sx-plan-n { width: 24px; height: 24px; border-radius: 8px; }
 
 /* What was just found lands in its place. */
@@ -91,49 +94,53 @@ button.sx-plan-line { min-height: 38px; border-radius: 10px; cursor: pointer; }
   .sx-plan + :is(.sx-plan-keys, .sx-plan-picks) { margin-top: 10px; }
 }
 
+/* A phone shows one line of the plan at a time, with nothing round it (PhoneStep.tsx). */
+.sx-step { display: grid; gap: 2px; }
+.sx-step-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; }
+.sx-step-head > p { margin: 0; font-size: 18px; line-height: 23px; font-weight: 650; }
+.sx-step-plan { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 44px; margin: -2px -6px -2px auto; padding: 0 6px; border: 0; border-radius: 10px; background: none; color: var(--sx-ink-muted); font: inherit; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; }
+.sx-step-plan svg { width: 18px; height: 18px; }
+.sx-step > .sx-step-plan { margin: 0 auto; }
+.sx-step[data-bare] { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; }
+.sx-step[data-bare] > .sx-plan-answer { grid-column: 2; }
+.sx-step[data-bare] > .sx-step-plan { grid-column: 3; margin: 0 -6px 0 auto; }
+.sx-step-work { display: grid; justify-items: center; align-content: start; gap: 6px; }
+.sx-step-work > p { max-width: 100%; margin: 0; padding: 2px 0; font-size: 20px; text-align: center; }
+.sx-step-work > p[data-words] { font-size: 17px; line-height: 23px; text-wrap: balance; }
+.sx-step-work > .sx-step-uses { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 18px; padding: 0; font-size: 19px; }
+.sx-step .sx-plan-rows { padding: 0 0 4px; }
+
 @media (max-width: 639px) {
-  .sx-plan-title { display: none; }
-  .sx-plan-rows { padding: 4px 0; }
-  .sx-plan-row { min-height: 40px; padding: 2px 12px; column-gap: 10px; font-size: 17px; line-height: 22px; }
+  .sx-plan-row { min-height: 40px; padding: 2px 0; column-gap: 10px; font-size: 17px; line-height: 22px; }
   .sx-plan-line { gap: 10px; }
   .sx-plan-right { font-size: 17px; }
-  .sx-plan-under { padding: 4px 0 4px 38px; font-size: 17px; }
-  .sx-plan-keys .sx-pad-row { gap: 5px; }
-  .sx-plan-under p { padding: 3px 0; }
-  .sx-plan-head { min-height: 60px; padding: 5px 10px; gap: 2px 8px; }
-  .sx-plan-answer { gap: 4px 5px; }
-  .sx-plan-comma { padding-bottom: 4px; }
-  .sx-plan-answer:has(.sx-plan-comma) .sx-keypad-slot { min-width: 42px; padding-inline: 6px; }
-  .sx-plan-head:not(:has(> .sx-plan-key)) { grid-template-columns: auto minmax(0, 1fr) auto; }
-  .sx-plan-head > .sx-plan-does { font-size: 17px; line-height: 21px; }
-  .sx-plan-head > .sx-plan-answer { margin-right: 0; }
-  .sx-plan-head[data-wide]:not(:has(> .sx-plan-key)) { row-gap: 3px; }
-  .sx-plan-head[data-wide]:not(:has(> .sx-plan-key)) > :is(.sx-plan-does, .sx-plan-answer) { grid-column: 2 / -1; justify-content: flex-start; }
-  .sx-plan-head[data-wide] > .sx-plan-steps { grid-row: 1 / 3; }
-  .sx-plan-head[data-wide] > .sx-plan-does { font-size: 16px; }
-  .sx-plan-under p[data-words] { font-size: 16px; line-height: 21px; }
   .sx-plan-row:has(> .sx-plan-right > .sx-plan-said) > .sx-plan-right { padding-left: 38px; }
-  .sx-plan-slot .sx-keypad-slot { height: 44px; min-width: 46px; }
+  .sx-step .sx-plan-answer { justify-content: center; gap: 4px 8px; font-size: 24px; }
+  .sx-step .sx-plan-answer small { text-align: center; }
+  .sx-step .sx-plan-slot .sx-keypad-slot { height: 52px; min-width: 56px; }
+  .sx-step .sx-plan-comma { padding-bottom: 8px; }
+  .sx-step + :is(.sx-plan-keys, .sx-plan-picks) { margin-top: 12px; }
+  .sx-plan-keys .sx-pad { gap: 8px; padding: 10px; }
+  .sx-plan-keys .sx-pad-block { column-gap: 6px; }
+  .sx-plan-keys .sx-pad-block > .sx-pad-key { min-height: 44px; }
   .sx-plan-keys[data-judged] .sx-pad { opacity: 0; }
-  .sx-problem-page .sx-lesson-group:not([data-unasked]):has(.sx-plan-keys) .sx-page-how { display: none; }
 }
-/* No room beside the words for a point on the narrowest phones. */
-@media (max-width: 359px) { .sx-plan-head:not(:has(> .sx-plan-key)) > .sx-plan-answer { grid-column: 1 / -1; justify-content: center; } }
 /* What a small phone has left between the bars of its browser. */
 @media (max-width: 639px) and (max-height: 600px) {
-  .sx-plan-head { min-height: 52px; padding-block: 3px; }
-  .sx-plan-row { min-height: 34px; }
-  .sx-problem-page .sx-lesson-group .sx-page-how { display: none; }
   .sx-problem-page :is(.sx-plot-picture, .sx-lesson-view) { min-height: 114px; }
-  .sx-plan-under { font-size: 16px; }
-  .sx-plan-head > .sx-plan-does.sx-plan-does { font-size: 15px; line-height: 19px; }
-  .sx-plan-slot.sx-plan-slot .sx-keypad-slot { height: 38px; }
-  .sx-plan-keys .sx-pad-key { height: 34px; }
-  .sx-plan-keys .sx-pad-block > .sx-pad-key { min-height: 34px; }
-  .sx-plan-under p { padding: 1px 0; }
-  .sx-plan-folded { padding-top: 1px; }
-  .sx-plan-folded button { min-height: 34px; }
-  .sx-plan + :is(.sx-plan-keys, .sx-plan-picks) { margin-top: 6px; }
-  .sx-plan-keys .sx-pad { padding: 6px 8px 7px; gap: 5px; }
+  .sx-lesson-column:has(.sx-problem-page):has(.sx-pad, .sx-step) { --lesson-view: 114px; }
+  .sx-step-head { min-height: 29px; }
+  .sx-step-head > .sx-step-plan { margin-block: -8px; }
+  .sx-step-work > .sx-step-uses { gap: 0 12px; font-size: 17px; line-height: 23px; }
+  .sx-step-head > p { font-size: 17px; line-height: 21px; }
+  .sx-step-work { gap: 2px; }
+  .sx-step-work > p { padding: 0; font-size: 18px; }
+  .sx-step .sx-plan-slot .sx-keypad-slot { height: 40px; min-width: 48px; }
+  .sx-step + :is(.sx-plan-keys, .sx-plan-picks) { margin-top: 6px; }
+  .sx-plan-row { min-height: 34px; }
+  .sx-plan-keys .sx-pad { gap: 6px; padding: 6px 8px 7px; }
+  .sx-plan-keys .sx-pad-block > .sx-pad-key { min-height: 35px; }
+  .sx-lesson-column:has(.sx-problem-page):has(.sx-step + .sx-plan-picks) { --lesson-view: 100px; }
+  .sx-problem-page .sx-lesson-group:has(.sx-plan-picks) :is(.sx-plot-picture, .sx-lesson-view) { min-height: 100px; }
+  .sx-lesson-page .sx-plan-picks.sx-many.sx-one .sx-page-choices .sx-page-choice.sx-solid { --air: 3px; line-height: 1.2; }
 }
-@media (max-width: 639px) and (max-height: 600px) { .sx-lesson-column:has(.sx-problem-page):has(.sx-pad) { --lesson-view: 114px; } }

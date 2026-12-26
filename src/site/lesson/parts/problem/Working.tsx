@@ -10,6 +10,12 @@ const made = new Map<string, string>()
 /** Marks what has a colour of its own on the graph. What is only given is blue there, and stays plain here. */
 export const inked = (inks: Record<string, Ink>): Own => (name, latex) => (inks[name] && inks[name] !== 'blue' ? `\\htmlClass{sx-inked-${inks[name]}}{${latex}}` : latex)
 
+/** The same, with blue for what is given. */
+export const inkedAll = (inks: Record<string, Ink>, given: (name: string) => boolean): Own => (name, latex) => {
+  const ink = inks[name] ?? (given(name) ? 'blue' : null)
+  return ink ? `\\htmlClass{sx-inked-${ink}}{${latex}}` : latex
+}
+
 /** Maths that is also heard. */
 export const Working = memo(function Working({ latex }: { latex: string }) {
   let html = made.get(latex)
