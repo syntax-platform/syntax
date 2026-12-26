@@ -40,8 +40,11 @@ export const AiWindowDevPage = lazyPage('AI Window', () => import('../create/aiW
 const DevPartsPage = lazyPage('Questions', () => import('./DevPartsPage').then(mod => mod.DevPartsPage))
 
 export const SPLIT_PAGES = [ProfilePage, SettingsPage, AddPage, CourseRemakePage, CreateApp, CommunityPage] as const
+/** What a lesson is made of runs whole as soon as it is in, which on a phone is long enough to be felt under a press. So its two heaviest parts come by themselves before it. */
+const beforeALesson = [() => import('@syntax-platform/course/parts/workspace/declaration'), () => import('../course/kinds')]
+  .map(load => ({ preload: () => load().then(() => {}, () => { /* offline: the lesson asks for it, and says so */ }) }))
 /** Fetched once the first page is there, so pressing what leads to them never waits: a lesson, then the bar's and the menu's. */
-export const NEXT_PAGES = [CourseRemakePage, CommunityPage, CreateApp, ProfilePage, SettingsPage, AddPage, WhatsNewPage, MakerProfilePage]
+export const NEXT_PAGES: readonly Pick<PageFile, 'preload'>[] = [...beforeALesson, CourseRemakePage, CommunityPage, CreateApp, ProfilePage, SettingsPage, AddPage, WhatsNewPage, MakerProfilePage]
 
 export interface PageProps {
   /** The address, already put right: what is in it is in `route`. A page that asks the router itself is drawn again whenever another page opens. */

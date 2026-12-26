@@ -116,6 +116,8 @@ export function getSessionStatus(): SessionStatus {
 }
 
 export function syncClerkUser(user: SiteAccount | null): void {
+  // The same person as this device remembered: nothing that shows them is drawn again.
+  if (user && JSON.stringify(user) === JSON.stringify(state.account)) return setSessionStatus('ready')
   if (user) {
     writeCachedAccount(user)
     setState({ account: user, sessionStatus: 'ready' })

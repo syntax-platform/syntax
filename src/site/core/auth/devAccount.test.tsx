@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, render } from '@testing-library/react'
 import { createContext, useContext } from 'react'
-import { getSiteAccount, resetAccountStoreForTest } from '../../account'
+import { getSiteAccount, useAccount, resetAccountStoreForTest } from '../../account'
 import { openDevHome } from '../../__tests__/devHome'
 import type { AuthActions } from './clerkAuth'
 import DevAccount from './devAccount'
@@ -38,6 +38,16 @@ describe("Dev's own account", () => {
     expect(actions.isSignedIn).toBe(true)
     expect(actions.isClerkActive).toBe(false)
     expect(await getSessionToken()).toBe('a.b.c')
+  })
+
+  it('is there from the first drawing, as a remembered account is', () => {
+    const seen: (string | undefined)[] = []
+    const Page = () => {
+      seen.push(useAccount()?.uid)
+      return null
+    }
+    render(<DevAccount context={Auth}><Page /></DevAccount>)
+    expect(seen).toEqual(['dev-account'])
   })
 
   it('stays signed out across a reload until it signs back in', async () => {
