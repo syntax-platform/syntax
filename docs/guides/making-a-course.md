@@ -57,6 +57,8 @@ You may leave a warning. An AI connected to Syntax may not: its page is refused 
 
 A `text` page holds 120 words. When a longer one is sent, Syntax makes it a `passage` and says so. Shorten or split it to keep text pages. A question after a passage can point at words in it with `"mark"`, copied exactly.
 
+How a lesson is built, and how its words may be written, is in [Lesson Structure](./lesson-structure.md). A text page may use markdown, including a fenced program.
+
 `syntax-course types` lists the lesson types, and `syntax-course types plot` shows one whole, with an example and advice. `syntax-course schema` prints the JSON Schema for a whole course.
 
 ## Say Why a Wrong Answer is Wrong

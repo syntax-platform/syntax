@@ -2,6 +2,7 @@
 import { createContext, useContext, type ReactNode } from 'react'
 import { plain } from '@syntax-platform/course/parts/core/text'
 import { askedOf } from './asked'
+import { LessonWords } from './LessonWords'
 import { Rich } from './Rich'
 
 /** Up to this many letters a question is one paragraph. More is a story, and what is asked stands apart at its end. */
@@ -14,7 +15,7 @@ const HEADLINE = 60
 
 /** What a question needs to be told, in the size a text is read in. */
 export function Facts({ text }: { text: string }) {
-  return text.split(/\n+/).filter(line => line.trim()).map((line, index) => <p key={index} className="sx-page-facts"><Rich text={line} /></p>)
+  return <LessonWords text={text} facts />
 }
 
 export interface AboveParts { words: string; picture: ReactNode }

@@ -74,3 +74,4 @@ Don't read the picture out. "The graph shows a line going up" tells them what th
 - Take out what they have just worked out themselves.
 - If there are two ideas, move one to a page after the next questions.
 - Leave an empty line between paragraphs, and give a formula its own line.
+- A short program may sit in a fenced block. A program they should study line by line is a `read-code` page.

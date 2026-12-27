@@ -510,6 +510,13 @@ For alternative licensing, please contact sales@tldraw.com. If you wish to use t
    limitations under the License.
 ````
 
+## Lesson words
+
+Markdown on a lesson page is read by these installed packages, unchanged. Both are under the MIT License, and nothing of theirs is copied into this repository.
+
+- **react-markdown**: https://github.com/remarkjs/react-markdown. Copyright (c) Espen Hovlandsdal and others.
+- **micromark** and **mdast** GFM pieces for tables, strikethrough and task lists: https://github.com/micromark/micromark-extension-gfm and https://github.com/syntax-tree/mdast-util-gfm. Copyright (c) Titus Wormer and others.
+
 ## Tools the website is built with
 
 Astro (MIT) builds the website. It is used as an installed package and is not copied into this repository.
