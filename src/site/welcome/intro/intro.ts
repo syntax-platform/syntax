@@ -150,7 +150,7 @@ export async function playIntro({ layer, sound, audioContext }: IntroOptions): P
     ground.append(dim)
     const apart = words[1]!.offsetWidth * (0.5 + ROOM)
     const fit = Math.min(1, (window.innerWidth * (1 - 2 * SIDE)) / (mark.offsetWidth + 2 * apart))
-    mark.style.setProperty('--fit', String(fit))
+    mark.style.setProperty('--word-fit', String(fit))
     const rise = voice?.riseMs ?? 0
     const moves = play({ mark, dim, words, apart, fit }, { opens: LEAD + rise + OPEN_AT, closes: LEAD + rise + CLOSE_AT })
     voice?.start(LEAD)

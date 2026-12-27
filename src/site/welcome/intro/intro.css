@@ -13,7 +13,7 @@
   font: 800 calc(var(--s) * 0.58) / 1 'Plus Jakarta Sans Variable', system-ui, sans-serif;
   letter-spacing: -0.045em;
   /* As much room under the left half as over the right one, and as far from the slanting w as from the round e. */
-  transform: translate(calc(-50% - 0.035em * var(--fit, 1)), calc(-50% - 0.126em * var(--fit, 1))) scale(var(--fit, 1));
+  transform: translate(calc(-50% - 0.035em * var(--word-fit, 1)), calc(-50% - 0.126em * var(--word-fit, 1))) scale(var(--word-fit, 1));
 }
 
 /* The ground of the word, as the S has its own, under all of its letters. */
