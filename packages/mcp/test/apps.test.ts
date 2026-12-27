@@ -45,6 +45,18 @@ it('knows an app by the whole name it gives, and no command line by its maker', 
   for (const name of ['claude-code', 'gemini-cli-mcp-client', 'codex-mcp-client', 'cursor-vscode', 'x', '', undefined, 7]) assert.equal(appCalled(name), null, String(name))
 })
 
+it('knows Gemini by the name it signed in with, as its web app connects only as "mcp"', () => {
+  assert.equal(appCalled('mcp', 'Google'), 'gemini')
+  assert.equal(appCalled('claude-ai', 'Google'), 'claude')
+  assert.equal(appCalled('claude-code', 'Claude Code'), null)
+})
+
+it('hands Claude and Gemini the examples of each skill, and ChatGPT and every other app only the rules', () => {
+  const bad = (app?: string) => (howToPlan({ ...PLAN, subject: 'maths', topic: 'percentages', level: 'middle-school', request: 'ready' }, app).match(/\*\*Bad\.\*\*/g) ?? []).length
+  assert.ok(bad('Claude') > 5 && bad('Google') === bad('Claude'))
+  for (const app of ['ChatGPT', 'Claude Code', undefined]) assert.equal(bad(app), 0, String(app))
+})
+
 it('keeps the app in the session id, and still reads the ids of older chats', () => {
   for (const app of [...APP_NAMES, null]) assert.equal(readSession(newSession(true, app).id)?.app, app)
   assert.deepEqual(readSession(`syn1-text-${'a'.repeat(32)}`), { id: `syn1-text-${'a'.repeat(32)}`, drawsCards: false, app: null })

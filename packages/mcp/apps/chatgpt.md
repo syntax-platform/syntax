@@ -40,3 +40,7 @@ Only the person publishes: give them the link and tell them to press Publish. On
 ## With the teaching
 
 One change to the above, because this chat holds little: plan 5 lessons, not more, and name the others in "later". When these are saved, offer the next part in a new chat.
+
+## Skills
+
+Only the first part of each skill, because a free chat holds 27,000 tokens with everything in it.

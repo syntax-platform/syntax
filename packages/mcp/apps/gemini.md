@@ -35,3 +35,7 @@ Two things for the pages you write here.
 In a `why`, give only the one or two numbers the reason turns on, and say what each one counts. The learner has already done the sums. One tap fills a tank in 2 hours, and so does another. Both are open. Why does it take 1 hour? "In one hour each tap brings half a tank. They run at the same time, so the two halves arrive together, and that is the whole tank."
 
 Hints on one page do not all begin alike. For that question: "That is how long one tap takes alone." "You added the two times, as if one tap waited for the other."
+
+## Skills
+
+Each skill in an answer brings its Bad and good examples. Gemini kept least to the rules alone: its Java course was 17 lessons of one page each.

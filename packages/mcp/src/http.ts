@@ -84,16 +84,16 @@ export function createMcp(options: McpOptions): (request: Request) => Promise<Re
     const older = await isLegacyRequest(request, body)
     const starting = older ? initializing(body) : null
     const sent = older ? request.headers.get('mcp-session-id') : null
-    const session = starting ? newSession(starting.drawsCards, appCalled(nameOf(starting.client))) : sent ? readSession(sent) : older && callsFromChatGPT(body) ? newSession(true, 'chatgpt') : null
+    const session = starting ? newSession(starting.drawsCards, appCalled(nameOf(starting.client), connection.aiName)) : sent ? readSession(sent) : older && callsFromChatGPT(body) ? newSession(true, 'chatgpt') : null
     if (older && !session) {
       return sent
         ? refuse(404, 'not_found', 'This MCP session has ended. Start a new session with initialize.')
         : refuse(400, 'bad_input', 'Start an MCP session with an initialize POST first.')
     }
     connection.seen('here')
-    if (starting) log('info', 'mcp.session_started', { drawsCards: starting.drawsCards, app: session?.app, client: clientSays(starting.client) })
+    if (starting) log('info', 'mcp.session_started', { drawsCards: starting.drawsCards, app: session?.app, client: clientSays(starting.client), signedInAs: connection.aiName.slice(0, 60) })
 
-    const app = session ? session.app : appCalled(nameOf((body as { params?: { _meta?: Record<string, unknown> } })?.params?._meta?.[CLIENT_INFO_META_KEY]))
+    const app = session ? session.app : appCalled(nameOf((body as { params?: { _meta?: Record<string, unknown> } })?.params?._meta?.[CLIENT_INFO_META_KEY]), connection.aiName)
     const mcp = createMcpHandler(() => toolServer(session, connection, { ...options, app }), {
       onerror: error => log('warn', 'mcp.refused', { why: error.message }),
     })

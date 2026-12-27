@@ -88,7 +88,7 @@ All of it is written in the [Syntax repository](https://github.com/syntax-platfo
 - `src/tools.ts` has one tool for each action a course server offers, listed in the course rules (`actions.ts`), and described in `directions/tools.md`.
 - `src/teach.ts` is what the AI is told while it makes a course, from the words in `skills/` and `directions/`.
 - `src/words.ts` is what the AI reads after a call, and `src/card.ts` is what the course card is sent.
-- `apps/` holds what only ChatGPT, Claude or Gemini is told.
+- `apps/` holds what only ChatGPT, Claude or Gemini is told: its instructions, its tool descriptions, and whether each skill in an answer brings its Bad and good examples. `src/apps.ts` knows the app by the name it gives when it connects, or else the name it signed in with (Gemini's web app connects only as "mcp" and signs in as "Google"). Any other app gets the shared answers, as from any MCP.
 - `src/connection.ts` is all the MCP needs from a course server. `src/remote.ts` supplies it over HTTP. Syntax's own server supplies it directly.
 - `src/own.ts` says which version and channel this copy is.
 - `src/http.ts` answers one request at a time and keeps nothing between them, so any copy can answer any request. It speaks MCP 2026-07-28 and the older revisions, which start with `initialize`.

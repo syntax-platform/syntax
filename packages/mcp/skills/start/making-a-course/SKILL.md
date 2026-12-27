@@ -33,9 +33,11 @@ Call `plan_course` with the subject, the topic and who it is for. The answer giv
 
 1. what they can do at the end: `choosing-the-course-goal`
 2. the lessons that lead there: `structuring-a-course`
-3. the one situation the course happens in: `choosing-a-real-life-example`
-4. the mistake each lesson is built to catch: `predicting-learner-mistakes`
-5. the names and the cover: `writing-lesson-titles`, `choosing-the-cover-picture`
+3. how hard each one is: `setting-the-difficulty-curve`
+4. which ideas to keep apart: `keeping-look-alike-ideas-apart`
+5. the one situation the course happens in: `choosing-a-real-life-example`
+6. the mistake each lesson is built to catch: `predicting-learner-mistakes`
+7. the names and the cover: `writing-lesson-titles`, `choosing-the-cover-picture`
 
 Send the whole plan with a second `plan_course` call.
 
