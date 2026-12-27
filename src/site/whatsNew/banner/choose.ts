@@ -73,14 +73,10 @@ function stepOf({ id, version }: Versioned): number {
   return [...id].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 9973, 5)
 }
 
-/**
- * What sets a version apart, which its banner says large, and what it belongs to: "0.2.28", or "Beta 9" of "1.0.0", since
- * every Beta that leads to 1.0.0 has that number.
- */
-export function labelOf({ version = '' }: Versioned): { label: string; of?: string } {
+/** The version as it is written everywhere: "0.2.28", or "1.0.0 Beta 9", since every Beta that leads to 1.0.0 has its number. */
+export function labelOf({ version = '' }: Versioned): string {
   const [, number = '', early, count] = /^v(\d+(?:\.\d+)*)(?:-(alpha|beta)\.([\d.]+))?$/.exec(version) ?? []
-  if (!early) return { label: number }
-  return { label: early === 'beta' ? `Beta ${count}` : 'Alpha', of: number }
+  return early === 'beta' ? `${number} Beta ${count}` : early ? `${number} Alpha` : number
 }
 
 /** A new minor or major version, but none of the Betas that lead to it, or one marked `big`. */
@@ -92,7 +88,7 @@ export function bannerOf(one: Versioned): Banner {
   const places = PLACES_OF[scene]!
   return {
     place: places[(Math.floor(step / PLACES_OF.length) + scene) % places.length]!,
-    word: labelOf(one).label,
+    word: labelOf(one),
     mood: 'calm',
     ...one.banner,
   }

@@ -14,14 +14,14 @@ export function dayName(date: string): string {
   return (day.getUTCFullYear() === new Date().getFullYear() ? DAY : DAY_AND_YEAR).format(day)
 }
 
-/** "24 December · Beta 9 · 1.0.0" */
+/** "24 December · 1.0.0 Beta 9" */
 export function UpdateMeta({ change, day = false }: { change: Change; day?: boolean }) {
-  const { label, of } = labelOf(change)
+  const label = labelOf(change)
   return (
     <p className="sx-news-meta">
       {day && <time dateTime={change.date}>{dayName(change.date)}</time>}
       {label && <span>{label}</span>}
-      {of ? <span data-testid="whats-new-beta">{of}</span> : isBetaChange(change) && <span data-testid="whats-new-beta">Beta</span>}
+      {isBetaChange(change) && !label.includes('Beta') && <span data-testid="whats-new-beta">Beta</span>}
     </p>
   )
 }

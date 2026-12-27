@@ -222,6 +222,7 @@ it('tells release notes by the part of Syntax they changed, under a short name, 
   })
   // One change is told in a sentence. Someone is named where more than one person made it.
   expect(tellRelease([point('Lesson.', 'Graphs snap again, as before.')])).toEqual({ name: 'Graphs snap again', intro: 'Graphs snap again, as before.', parts: [] })
+  expect(tellRelease([point('Lesson.', 'Graphs snap again, and hints are hidden.')])).toEqual({ name: 'Graphs snap again', intro: 'Hints are hidden.', parts: [] })
   expect(tellRelease([point('Lesson.', 'One.'), point('Course.', 'Two.', 'lin')]).parts[1].points[0].authors).toEqual(['lin'])
   expect(tellRelease([point('Dev.', 'A new command.')])).toMatchObject({ name: 'Behind the Scenes', parts: [] })
 })

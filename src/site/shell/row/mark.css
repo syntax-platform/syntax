@@ -111,7 +111,7 @@
 
 @media (max-width: 899px) {
   .sx-dock {
-    --mark-size: clamp(190px, 54vw, 300px);
+    --mark-size: clamp(150px, min(54vw, 60svh), 300px);
     --mark-at: 46svh;
   }
 

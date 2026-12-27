@@ -37,7 +37,7 @@ function banner(change: Change, latest: boolean) {
                 <article>
                   <Fragment set:html={banner(change, true)} />
                   <div class="sx-deck-more">
-                    <p>{[labelOf(change).label, labelOf(change).of].filter(Boolean).join(' · ')}</p>
+                    <p>{labelOf(change)}</p>
                     <h3>{change.name}</h3>
                     {change.intro && <p>{change.intro}</p>}
                     <div class="points"><Points parts={change.parts} /></div>

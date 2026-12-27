@@ -54,7 +54,7 @@ What's New has one entry for each version, in `src/site/whatsNew/updates.json`, 
 
 A version nobody wrote about is told by its release notes, and so is every Beta. `scripts/sync-whats-new.mjs` puts each line under the part of Syntax it changed, takes the first short one as the name, and leaves out what only builders see. So the words of a commit are what learners read: `fix(lesson): graph handles snap again` becomes "Graph handles snap again", under Lessons.
 
-**The banner.** Every version has one without any work: a place in the pixel worlds behind Syntax, chosen by its number, with the version set large (`0.2.4`, or `Beta 9`). What stands in front of the word, such as a planet, may cover the foot of a letter and never a whole one. The app, the pop-up and the website show the same one. An entry may choose any part of it:
+**The banner.** Every version has one without any work: a place in the pixel worlds behind Syntax, chosen by its number, with the version set large (`0.2.4`, or `1.0.0 Beta 9`). What stands in front of the word, such as a planet, may cover the foot of a letter and never a whole one. The app, the pop-up and the website show the same one. An entry may choose any part of it:
 
 ```json
 "big": true,

@@ -9,13 +9,18 @@ import { prepareSound } from './introSound'
 const OPEN_AT = 240
 const CLOSE_AT = 1560
 /** The halves have met by then; the rest of their movement is under a pixel. */
-const MEET_MS = 440
+const MEET_MS = 500
 const SKY_MS = 700
 const LEAD = 60
 
 const wait = (ms: number) => new Promise<void>(resolve => window.setTimeout(resolve, ms))
 
 const WORD = 'welcome'
+/** How far each half stands off the word, as a share of its width. */
+const ROOM = 0.07
+/** What stays free at each side of the window, as a share of it, and how much nearer it all comes while it is held (index.html). */
+const SIDE = 0.07
+const NEARER = 1.04
 
 function wordOf(edge: boolean): HTMLElement {
   const word = document.createElement('b')
@@ -95,7 +100,9 @@ export async function playIntro({ layer, sound, audioContext }: IntroOptions): P
     if (skipped) return
     // Under the halves, so the S closes over them.
     mark.prepend(...words)
-    mark.style.setProperty('--apart', `${words[1]!.offsetWidth / 2}px`)
+    const apart = words[1]!.offsetWidth * (0.5 + ROOM)
+    mark.style.setProperty('--apart', `${apart}px`)
+    mark.style.setProperty('--fit', String(Math.min(1, (window.innerWidth * (1 - 2 * SIDE)) / ((mark.offsetWidth + 2 * apart) * NEARER))))
     music?.start(LEAD, CLOSE_AT)
     await Promise.race([wait(LEAD + OPEN_AT), skipping])
     if (skipped) return

@@ -18,7 +18,7 @@ export interface WhatsNewPageProps {
 const ROWS = 8
 
 const saysAll = (change: Change, words: readonly string[]) => {
-  const said = [change.name, change.version, labelOf(change).label, change.intro, dayName(change.date), ...change.parts.flatMap(part => [part.title, ...part.points.flatMap(point => [point.lead, point.text])])].join(' ').toLowerCase()
+  const said = [change.name, change.version, labelOf(change), change.intro, dayName(change.date), ...change.parts.flatMap(part => [part.title, ...part.points.flatMap(point => [point.lead, point.text])])].join(' ').toLowerCase()
   return words.every(word => said.includes(word))
 }
 

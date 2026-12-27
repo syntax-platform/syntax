@@ -2,8 +2,8 @@ import { labelOf, type Versioned } from './choose'
 
 /** What is written on a version's banner in the list: which it is, and its name under that. The arrow says that it opens. */
 export function BannerLine({ of, name, beta = false }: { of: Versioned; name: string; beta?: boolean }) {
-  const { label, of: number } = labelOf(of)
-  const mark = beta && !number && <small data-testid="whats-new-beta"> Beta</small>
+  const label = labelOf(of)
+  const mark = beta && !label.includes('Beta') && <small data-testid="whats-new-beta"> Beta</small>
   return (
     <span className="sx-deck-line">
       <span className="sx-deck-words">

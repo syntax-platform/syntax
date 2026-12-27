@@ -167,7 +167,12 @@ export function tellRelease(points) {
   const names = said.map(point => (point.lead ? ending(point.lead) : shortOf(point.text)))
   const name = names.find(name => name.length <= MOST_NAME) ?? names[0]
   // One change is a name and its sentence, not a list of one.
-  if (said.length === 1) return { name, ...(ending(said[0].text) !== name && { intro: said[0].text }), parts: [] }
+  if (said.length === 1) {
+    // What the name already says is not said again under it.
+    const again = `${name}, and `
+    const rest = said[0].text.startsWith(again) ? said[0].text.slice(again.length) : said[0].text
+    return { name, ...(ending(said[0].text) !== name && { intro: rest[0].toUpperCase() + rest.slice(1) }), parts: [] }
+  }
   return { name, parts: [...parts].map(([title, points]) => ({ title, points })) }
 }
 
