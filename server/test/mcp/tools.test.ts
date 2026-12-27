@@ -3,7 +3,7 @@ import { after, before, it } from 'node:test'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { ACTIONS, MCP_APP_MIME_TYPE, MCP_APP_RESOURCE_URI, type CourseJobSnapshot } from '@syntax-platform/course/actions'
-import { kindsFor } from '../../src/tools.ts'
+import { lessonTypesFor } from '../../src/tools.ts'
 import { sampleCourse, setupHttp } from './setup.ts'
 
 let t: Awaited<ReturnType<typeof setupHttp>>
@@ -81,20 +81,20 @@ it('connects a real MCP client, lists ~8 KB of tools, builds a course with every
     assert.equal((htmlRes.contents[0]!._meta as any)?.ui?.csp, undefined)
     assert.match((htmlRes.contents[0] as any).text, /<html/i)
 
-    // 2. Discover every page kind via list_kinds + read_kind and build a course with one page of every kind.
-    const kindsAnswer = parseJson(await mcpAnn.client.callTool({ name: 'list_kinds', arguments: {} }))
-    const allKindNames = kindsFor({ kind: 'ai', tools: 'beta' }).names()
-    assert.deepEqual(kindsAnswer.kinds.map((k: { kind: string }) => k.kind).sort(), [...allKindNames].sort())
+    // 2. Discover every lesson type via list_lesson_types + read_lesson_types and build a course with one page of every kind.
+    const typesAnswer = parseJson(await mcpAnn.client.callTool({ name: 'list_lesson_types', arguments: {} }))
+    const allTypeNames = lessonTypesFor({ kind: 'ai', tools: 'beta' }).names()
+    assert.deepEqual(typesAnswer.lessonTypes.map((k: { kind: string }) => k.kind).sort(), [...allTypeNames].sort())
 
     const pages: any[] = []
-    for (let i = 0; i < allKindNames.length; i++) {
-      const kindName = allKindNames[i]!
-      const kindInfo = parseJson(await mcpAnn.client.callTool({ name: 'read_kind', arguments: { kind: kindName } }))
+    for (let i = 0; i < allTypeNames.length; i++) {
+      const lessonTypeName = allTypeNames[i]!
+      const typeInfo = parseJson(await mcpAnn.client.callTool({ name: 'read_lesson_types', arguments: { types: lessonTypeName } }))
       pages.push({
         id: `p-${i + 1}`,
-        kind: kindName,
-        task: kindInfo.task,
-        input: kindInfo.example,
+        kind: lessonTypeName,
+        task: typeInfo.task,
+        input: typeInfo.example,
       })
     }
 
@@ -131,7 +131,7 @@ it('connects a real MCP client, lists ~8 KB of tools, builds a course with every
     assert.equal(createMeta.active?.pageNumber, 1)
     assert.equal(createMeta.state, 'finished')
     assert.equal(createMeta.version, 1)
-    assert.equal(createMeta.pages?.length, allKindNames.length)
+    assert.equal(createMeta.pages?.length, allTypeNames.length)
     assert.equal(createMeta.outline?.lessons.length, 1)
     assert.match(createMeta.urls?.publish ?? '', new RegExp(`/create\\?publish=${courseId}$`))
     assert.match(createMeta.urls?.create ?? '', new RegExp(`/create\\?course=${courseId}$`))
@@ -162,11 +162,11 @@ it('connects a real MCP client, lists ~8 KB of tools, builds a course with every
     assert.equal(editMeta.active?.pageId, 'p-extra')
     assert.equal(editMeta.version, 2)
     assert.equal(editMeta.state, 'finished')
-    assert.equal(editMeta.pages?.length, allKindNames.length + 1)
+    assert.equal(editMeta.pages?.length, allTypeNames.length + 1)
 
     const lesson = parseJson(await mcpAnn.client.callTool({ name: 'read_lesson', arguments: { courseId, lessonId: 'lesson-all' } }))
     assert.equal(lesson.lesson.name, 'Every Single Kind')
-    assert.equal(lesson.lesson.pages.length, allKindNames.length + 1)
+    assert.equal(lesson.lesson.pages.length, allTypeNames.length + 1)
 
     // 4. Useful refusals: stale baseVersion and unknown lesson.
     const staleRes = await mcpAnn.client.callTool({
@@ -208,7 +208,7 @@ it('connects a real MCP client, lists ~8 KB of tools, builds a course with every
     const afterUndo = await mcpAnn.client.callTool({ name: 'read_course', arguments: { courseId } })
     assert.notEqual(afterUndo.isError, true)
     const asMade = parseJson(afterUndo).course
-    assert.deepEqual([asMade.lessons[0].name, asMade.lessons[0].pages.length], ['Every Kind', allKindNames.length])
+    assert.deepEqual([asMade.lessons[0].name, asMade.lessons[0].pages.length], ['Every Kind', allTypeNames.length])
 
     // 7. Disconnecting Ann's AI immediately invalidates its live MCP session.
     const conns = (await t.call('GET', '/api/connections', ann)).body.connections
@@ -243,10 +243,10 @@ it('gives a small AI actionable refusals on the first try across two independent
       const bullet = badText.split('\n').find(l => l.startsWith('- id:'))!
       assert.equal(bullet.indexOf('lowercase'), bullet.lastIndexOf('lowercase'), `duplicate fix text: ${bullet}`)
 
-      // Discover kind from list_kinds + read_kind, create course, edit, then undo with a wrong runId -> told where the right one is.
-      const kinds = parseJson(await mcp.client.callTool({ name: 'list_kinds', arguments: {} }))
-      const firstKind = kinds.kinds[0].kind as string
-      const kindInfo = parseJson(await mcp.client.callTool({ name: 'read_kind', arguments: { kind: firstKind } }))
+      // Discover kind from list_lesson_types + read_lesson_types, create course, edit, then undo with a wrong runId -> told where the right one is.
+      const listed = parseJson(await mcp.client.callTool({ name: 'list_lesson_types', arguments: {} }))
+      const firstType = listed.lessonTypes[0].kind as string
+      const typeInfo = parseJson(await mcp.client.callTool({ name: 'read_lesson_types', arguments: { types: firstType } }))
       const createdRes = await mcp.client.callTool({
         name: 'create_course',
         arguments: {
@@ -254,7 +254,7 @@ it('gives a small AI actionable refusals on the first try across two independent
             id: `small-ai-walk-${pass}`,
             name: `Small AI Walk ${pass}`,
             subject: 'Math',
-            lessons: [{ id: 'start', name: 'Start', pages: [{ id: 'p1', kind: firstKind, task: kindInfo.task, input: kindInfo.example }] }],
+            lessons: [{ id: 'start', name: 'Start', pages: [{ id: 'p1', kind: firstType, task: typeInfo.task, input: typeInfo.example }] }],
           },
         },
       })

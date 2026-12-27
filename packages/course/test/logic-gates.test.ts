@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { GATES, gateGives, logicGatesInput, logicGatesKind, signalsOf, type LogicGatesInput } from '../src/kinds/logic-gates.js'
+import { GATES, gateGives, logicGatesInput, logicGatesType, signalsOf, type LogicGatesInput } from '../src/lesson-types/logic-gates.js'
 
-const q = logicGatesKind.question!
-const page = (more: object = {}) => logicGatesInput.parse({ ...logicGatesKind.example, ...more }) as LogicGatesInput
+const q = logicGatesType.question!
+const page = (more: object = {}) => logicGatesInput.parse({ ...logicGatesType.example, ...more }) as LogicGatesInput
 const note = (input: LogicGatesInput, answer: string[]) => { const verdict = q.judge(input, answer)!; return verdict.outcome === 'wrong' ? verdict.note : verdict.outcome }
 
 describe('logic gates', () => {

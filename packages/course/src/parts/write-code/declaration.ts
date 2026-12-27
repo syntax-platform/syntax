@@ -1,7 +1,7 @@
 // Write real code and run it. The author gives a start, a solution and tests; `work` runs the solution against
 // the tests before anyone sees the page, so a test that cannot be passed never reaches a learner.
 import { z } from 'zod'
-import type { KindDeclaration } from '../../kinds.js'
+import type { LessonType } from '../../lesson-types.js'
 import { advice } from '../../problems.js'
 import { checkNotes, CodeNotes } from '../core/code.js'
 import { inOrder, shortHash } from '../core/signature.js'
@@ -145,7 +145,7 @@ const example: Written = {
   why: '`return` hands back a value, and `n * 2` is twice `n`.',
 }
 
-export const writeCodeKind: KindDeclaration<WriteCodeInput, WriteCodeAnswer> = {
+export const writeCodeType: LessonType<WriteCodeInput, WriteCodeAnswer> = {
   kind: 'write-code',
   name: 'Write Code',
   does: null,

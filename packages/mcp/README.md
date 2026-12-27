@@ -35,7 +35,7 @@ claude mcp add --transport http syntax https://api.syntax1.one/mcp
 | `list_courses` | Lists your courses and the ones shared with you. |
 | `read_outline` | Reads the lessons and pages of a course, and what could be better. |
 | `read_lesson` | Reads one lesson whole. |
-| `read_kind` | Says what one kind of page takes, with an example. |
+| `read_lesson_types` | Says what one lesson type takes, with an example. |
 | `undo`, `undo_run` | Undo the AI's last change, or a whole run of them: this chat's, or in newer apps the course's changes of that day. |
 | `publish_course` | Publishes the course after you allow it. |
 
@@ -45,7 +45,7 @@ Publishing is your decision. The AI can ask, but you press **Publish** yourself,
 
 ## The skills
 
-Skills are short guides that teach the AI to write good lessons. They are Markdown files, in `packages/course/skills` in Syntax and `course/skills` in syntax-mcp:
+Skills are short guides that teach the AI to write good lessons. They are Markdown files, in `skills/`:
 
 - `make-a-course` is the whole way of working: what to ask the person, how to plan the lessons, how to write a page, and what to say to each wrong answer. The topics asked for most, such as Java, fractions or Python, have a file in its `references` with a good order of lessons.
 - `course-files` works on a course as a file, without a connection.
@@ -91,8 +91,9 @@ Both are at the same address. Syntax gives each person the one for the website t
 
 All of it is written in the [Syntax repository](https://github.com/syntax-platform/syntax), in `packages/mcp`, beside the course rules it uses. Every merge that changes it is tested and then copied to syntax-mcp, a repository of its own, with the rules in `course/` and the built card, so that it runs by itself. Change it in Syntax: the next copy writes over anything changed in syntax-mcp.
 
-- `src/tools.ts` has one tool for each action a course server offers, listed in the course rules (`actions.ts`).
-- `src/words.ts` is what the AI reads, and `src/card.ts` is what the course card is sent.
+- `src/tools.ts` has one tool for each action a course server offers, listed in the course rules (`actions.ts`), and described in `directions/tools.md`.
+- `src/teach.ts` is what the AI is told while it makes a course, from the words in `skills/` and `directions/`.
+- `src/words.ts` is what the AI reads after a call, and `src/card.ts` is what the course card is sent.
 - `apps/` holds what only ChatGPT, Claude or Gemini is told.
 - `src/connection.ts` is all the MCP needs from a course server. `src/remote.ts` supplies it over HTTP. Syntax's own server supplies it directly.
 - `src/own.ts` says which version and channel this copy is.

@@ -3,7 +3,7 @@
 import { isDeepStrictEqual } from 'node:util'
 import type { CourseDoc, OpCall, Problem } from '@syntax-platform/course'
 import { NOT_CHECKED, workPageApart } from '@syntax-platform/course/work/apart'
-import { WORKED_KINDS } from '@syntax-platform/course/work/kinds'
+import { WORKED_KINDS } from '@syntax-platform/course/work/lesson-types'
 
 type Fields = Record<string, unknown>
 type Refusal = { error: string; problems?: Problem[] }

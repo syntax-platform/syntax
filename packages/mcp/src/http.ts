@@ -4,7 +4,7 @@
 import { CLIENT_INFO_META_KEY, createMcpHandler, isLegacyRequest } from '@modelcontextprotocol/server'
 import { appCalled, callsFromChatGPT } from './apps.ts'
 import type { Connection, SignIn } from './connection.ts'
-import type { Skill } from './skills.ts'
+import type { Skill } from './directions.ts'
 import { newSession, readSession } from './session.ts'
 import { drawsCards, toolServer } from './tools.ts'
 

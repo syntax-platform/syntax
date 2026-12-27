@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { GraphShown, withAnswer } from '../src/figures/graph.js'
-import { shapesAt, startValues, curvesAt } from '../src/kinds/plot.js'
+import { shapesAt, startValues, curvesAt } from '../src/lesson-types/plot.js'
 import { keypadEntry, keysOf } from '../src/parts/keypad/declaration.js'
 import type { KeypadInput } from '../src/parts/keypad/declaration.js'
 import type { Row } from '../src/parts/keypad/entry.js'

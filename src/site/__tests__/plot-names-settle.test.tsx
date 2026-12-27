@@ -1,6 +1,6 @@
 import { act, cleanup, render } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { siteCourseKinds } from '../course/kinds'
+import { siteLessonTypes } from '../course/lessonTypes'
 import { PlotPage } from '../lesson/parts/plot/PlotPage'
 
 let size = { width: 0, height: 0 }
@@ -20,7 +20,7 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
 function namesAfter(...sizes: [number, number][]) {
   const [first, ...rest] = sizes.map(([width, height]) => ({ width, height }))
   size = first!
-  const { container, unmount } = render(<PlotPage raw={siteCourseKinds.get('plot')!.example} context={{ answer: { evaluation: 'unsubmitted' }, setAnswer: () => {} }} />)
+  const { container, unmount } = render(<PlotPage raw={siteLessonTypes.get('plot')!.example} context={{ answer: { evaluation: 'unsubmitted' }, setAnswer: () => {} }} />)
   for (const next of rest) act(() => { size = next; resized() })
   const names = [...container.querySelectorAll('.sx-plot-labels text')].map(name => [name.textContent, name.getAttribute('x'), name.getAttribute('y'), name.getAttribute('text-anchor')])
   unmount()

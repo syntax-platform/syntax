@@ -1,7 +1,7 @@
 // How an AI writes a component: the page as it is typed, its fields, and the advice the AI is given.
 import { useId, useState, type ReactNode } from 'react'
 import { Check, ChevronDown, Copy } from 'lucide-react'
-import type { KindDeclaration } from '@syntax-platform/course'
+import type { LessonType } from '@syntax-platform/course'
 import { copyText } from '../site/core/copyText'
 import { CapsuleControl } from '../site/ui/tabs'
 import { fieldsOf, tidyJson } from './exhibits'
@@ -21,7 +21,7 @@ function Json({ text }: { text: string }) {
   return <pre className="sx-show-json" tabIndex={0}><code>{parts}{text.slice(at)}</code></pre>
 }
 
-export function Authoring({ page, declaration, name }: { page: unknown; declaration?: KindDeclaration; name: string }) {
+export function Authoring({ page, declaration, name }: { page: unknown; declaration?: LessonType; name: string }) {
   const id = useId()
   const [open, setOpen] = useState(false)
   const [view, setView] = useState<View>('json')

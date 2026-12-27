@@ -8,7 +8,7 @@ import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/
 import { skillEntry } from '@modelcontextprotocol/server/ext/skills'
 import { StdioServerTransport } from '@modelcontextprotocol/server/stdio'
 import { AjvJsonSchemaValidator } from '@modelcontextprotocol/server/validators/ajv'
-import { REFERENCES, SKILLS } from '@syntax-platform/course/directions'
+import { REFERENCES, SKILLS } from '../src/directions.ts'
 import { createMcp, type Answered, type McpOptions } from '../src/index.ts'
 import { newSession, serveStdio, toolServer } from '../src/local.ts'
 import { answerData, answerText } from '../src/words.ts'
@@ -22,7 +22,7 @@ const ANSWERS: Record<string, Record<string, unknown>> = {
   read_course: { version: 3, course, status: 'draft', publishedVersion: null, maker: null },
   read_outline: { version: 3, id: 'bees', name: 'Bees', lessons: [{ id: 'a', name: 'First', pages: [{ id: 'one', kind: 'text', task: 'Read' }] }], warnings: [] },
   read_lesson: { version: 3, lesson: course.lessons[0] },
-  read_kind: { kinds: [{ kind: 'plot' }] },
+  read_lesson_types: { lessonTypes: [{ kind: 'plot' }] },
   guide: { topics: [{ topic: 'make-a-course', title: 'Make a Syntax course' }], text: 'Go in order.' },
   plan_course: { courseId: null, text: 'Call it again with key "x".' },
   write_lesson: { courseId: 'c1', version: 3, text: 'Now write "Second".' },

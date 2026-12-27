@@ -1,4 +1,4 @@
-// Fill the gaps in code or a sentence: how it is drawn. The rules are in the course package (kinds/fill-gaps), and how
+// Fill the gaps in code or a sentence: how it is drawn. The rules are in the course package (lesson-types/fill-gaps), and how
 // a tile is picked up and put down is core/useTiles.
 import { useId, useMemo, type CSSProperties, type ReactNode } from 'react'
 import { gapPieces, gapTiles, wrongGaps, type FillGapsAnswer, type FillGapsInput, type PageDoc } from '@syntax-platform/course'

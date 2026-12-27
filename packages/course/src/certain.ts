@@ -187,7 +187,7 @@ const ALIKE = 0.7
 /** Whether a page asks what the one before it asked: the same thing in other words, with the same answer. */
 export function askedTwice(before: PageDoc | undefined, page: PageDoc): boolean {
   if (!before || NOT_ASKED.has(before.kind) || NOT_ASKED.has(page.kind)) return false
-  // Picked from a list and then typed is still the same question. Other pairs of kinds ask for other things.
+  // Picked from a list and then typed is still the same question. Other pairs of lesson types ask for other things.
   if (before.kind !== page.kind && !(ONE_ANSWER.has(before.kind) && ONE_ANSWER.has(page.kind))) return false
   // The same scene around another program is another question, however small the change.
   if (codeOf(before) !== codeOf(page)) return false

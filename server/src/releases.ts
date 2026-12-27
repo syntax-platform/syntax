@@ -1,18 +1,18 @@
 // Numbered course releases, publish checks, publishing (by the person, or by an AI they allowed) and unpublishing.
 import { and, desc, eq, gte, isNull } from 'drizzle-orm'
 import { besideCourse, checkCourse, publicCheck } from '@syntax-platform/course'
-import { courseKinds } from '@syntax-platform/course/parts'
+import { courseLessonTypes } from '@syntax-platform/course/parts'
 import type { Db } from './db/index.ts'
 import { courses, releases, users } from './db/schema.ts'
 import { toMs } from './db/time.ts'
 import { events, fail, serialize, type Actor, type Done } from './events.ts'
 import { log } from './log.ts'
-import { PUBLISHING } from '@syntax-platform/course/directions'
+import { PUBLISHING } from '@syntax-platform/mcp/directions'
 import { makerForOwner, makerOf, publicRefusal, setMakerName } from './makers.ts'
 import { addNote } from './notes.ts'
 import { ownerNotBanned } from './users.ts'
 
-const kinds = courseKinds()
+const lessonTypes = courseLessonTypes()
 const courseReleases = (id: string) => and(eq(releases.docType, 'course'), eq(releases.docId, id))
 
 export async function readRelease(db: Db, id: string, number?: number) {
@@ -120,7 +120,7 @@ export function publishCourse(db: Db, courseId: string, userId: string, note?: u
           next: 'Stop publishing and tell the person when the daily limit resets.',
         }
       }
-      const checked = checkCourse(row.document, kinds)
+      const checked = checkCourse(row.document, lessonTypes)
       if (!checked.ok) return publicRefusal(checked.problems)
       const problems = [...publicCheck(checked.course), ...publicCheck({ displayName: user.displayName, note })]
       if (problems.length) return publicRefusal(problems)

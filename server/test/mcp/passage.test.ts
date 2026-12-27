@@ -7,7 +7,8 @@ import { after, before, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
-import { keyOf, levelOf } from '@syntax-platform/course/plan'
+import { levelOf } from '@syntax-platform/course/plan'
+import { keyOf } from '@syntax-platform/mcp/teach'
 import { sampleCourse, setupHttp } from './setup.ts'
 
 let t: Awaited<ReturnType<typeof setupHttp>>
@@ -28,7 +29,7 @@ for (const channel of ['stable', 'beta'] as const) {
     await client.connect(new StreamableHTTPClientTransport(new URL(`${t.base}/mcp`), { requestInit: { headers: { authorization: `Bearer ${token}` } } }))
     const told = async (name: string, input: Record<string, unknown>) => JSON.stringify((await client.callTool({ name, arguments: input })).content)
 
-    assert.equal(/passage/.test(await told('list_kinds', {})), shown, 'list_kinds')
+    assert.equal(/passage/.test(await told('list_lesson_types', {})), shown, 'list_lesson_types')
     // Its type cannot be made new for now, and a course that exists can still be added to.
     const { body: stories } = await t.call('POST', '/api/courses', user, { course: { ...sampleCourse(`stories-${channel}`), subject: 'English' } })
     assert.equal(/- passage:/.test(await told('plan_course', { ...plan, courseId: stories.id })), shown, 'the kinds in a plan')
@@ -50,7 +51,7 @@ for (const channel of ['stable', 'beta'] as const) {
   test(`the card of ${channel} leaves out no page of a course it is sent, and its AI cannot save the words over the page`, async () => {
     const rules = channel === 'beta' ? new URL('./', import.meta.resolve('@syntax-platform/course')) : new URL('../node_modules/@syntax-platform/course/dist/', import.meta.resolve('mcp-stable'))
     const packed = (file: string) => import(new URL(file, rules).href)
-    const [{ LessonEngine }, { courseKinds: packedKinds }] = await Promise.all([packed('index.js'), packed('parts/index.js')])
+    const [{ LessonEngine }, { courseLessonTypes, courseKinds: packedTypes = courseLessonTypes }] = await Promise.all([packed('index.js'), packed('parts/index.js')])
     const user = `keeper-${channel}`
     const course = sampleCourse(`kept-${channel}`)
     course.lessons[0]!.pages.push({ id: 'story', kind: 'passage', input: { title: 'The River', text: LONG } } as never)
@@ -64,7 +65,7 @@ for (const channel of ['stable', 'beta'] as const) {
     const read = JSON.parse((await call('read_lesson', { courseId: made.id, lessonId: 'rise-over-run' })).content[0]!.text)
     for (const pages of [sent, read.lesson.pages]) {
       assert.ok(pages.some((page: { id: string }) => page.id === 'story'))
-      assert.deepEqual(new LessonEngine(pages, packedKinds()).skipped, [])
+      assert.deepEqual(new LessonEngine(pages, packedTypes()).skipped, [])
     }
     const story = read.lesson.pages.find((page: { id: string }) => page.id === 'story')
     if (!shown) {

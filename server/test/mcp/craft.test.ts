@@ -49,9 +49,10 @@ it('refuses a poor course and a poor edit with every line to fix, and saves a go
   assert.deepEqual(changes[0].ops.map((op: { op: string }) => op.op), ['lesson.add', 'page.add', 'page.add'])
 
   // Several kinds in one look-up, and a wrong one named.
-  const kinds = JSON.parse((await call('read_kind', { kind: 'choose-one, read-code' })).text)
-  assert.deepEqual(kinds.kinds.map((k: { kind: string }) => k.kind), ['choose-one', 'read-code'])
-  assert.match((await call('read_kind', { kind: 'choose-one, essay' })).text, /no page kind "essay"/)
+  const several = JSON.parse((await call('read_lesson_types', { types: 'choose-one, read-code' })).text)
+  assert.deepEqual(several.lessonTypes.map((k: { kind: string }) => k.kind), ['choose-one', 'read-code'])
+  // By the name and the field an older chat knows.
+  assert.match((await call('read_kind', { kind: 'choose-one, essay' })).text, /no lesson type "essay"/)
   await client.close()
 })
 

@@ -8,13 +8,13 @@ import { craftProblems } from './craft.js'
 import { playInLines, type Saves } from './cli/play.js'
 import { count, reportInLines } from './cli/report.js'
 import { newCourse, type CourseDoc } from './doc.js'
-import { withPassages } from './kinds/passage.js'
+import { withPassages } from './lesson-types/passage.js'
 import { applyOps, listOps, type OpCall } from './ops.js'
-import { courseKinds } from './parts/index.js'
-import { courseJsonSchema, listKinds, readKind } from './schema.js'
+import { courseLessonTypes } from './parts/index.js'
+import { courseJsonSchema, listLessonTypes, readLessonType } from './schema.js'
 import { upgradeCourse } from './upgrade.js'
 
-const kinds = courseKinds()
+const lessonTypes = courseLessonTypes()
 /** Syntax's own command (syntax-platform/syntax-cli) runs this one under its name, and says so here. */
 const ME = process.env.SYNTAX_COMMAND || 'syntax-course'
 
@@ -26,9 +26,9 @@ const COMMANDS: Record<string, { takes: string; does: string; action?: string; r
   play: { takes: '<file> [lesson-id] [save-file]', does: 'Play a lesson a line at a time, as a learner', run: play },
   work: { takes: '<file>', does: 'Work out every keypad and tiles answer, and run every code solution, into the file', run: work },
   apply: { takes: '<file> <edits.json>', does: 'Make a list of edits, and print how to undo them', action: 'edit_course', run: apply },
-  kinds: { takes: '[kind]', does: 'List the page kinds and edits, or show one kind whole', action: 'list_kinds, read_kind', run: showKinds },
+  types: { takes: '[type]', does: 'List the lesson types and edits, or show one type whole', action: 'list_lesson_types, read_lesson_types', run: showLessonTypes },
   ops: { takes: '', does: "Print every edit's arguments as JSON Schema", run: () => json(listOps()) },
-  schema: { takes: '', does: 'Print the course format as JSON Schema', run: () => json(courseJsonSchema(kinds)) },
+  schema: { takes: '', does: 'Print the course format as JSON Schema', run: () => json(courseJsonSchema(lessonTypes)) },
 }
 
 const asJson = process.argv.includes('--json')
@@ -47,7 +47,7 @@ function usage(): string {
   const rows = Object.entries(COMMANDS).map(([name, { takes, does, action }]) => [`${name} ${takes}`.trim(), action ? `${does} (as ${action})` : does] as const)
   const column = Math.max(...rows.map(([left]) => left.length))
   return [`${ME}: make, check and play Syntax courses.`, '', ...rows.map(([left, does]) => `  ${left.padEnd(column)}  ${does}`), '',
-    '  A course is one <id>.syntax file. The order that works: kinds, then kinds <kind> for each kind you use,',
+    '  A course is one <id>.syntax file. The order that works: types, then types <type> for each one you use,',
     '  new, write the lessons, work (for keypad, tiles and code pages), check until it has no problems, then play it.',
     '  --json prints what the named server action answers, so check --json gives { ok, problems, warnings, notes }.',
     '  Exit 0 means done, 1 means the course has problems or the work failed, 2 means the command was written wrong.',
@@ -91,7 +91,7 @@ function makeNew([id, name]: string[]) {
     ...newCourse(id!, name!),
     lessons: [{ id: 'first-lesson', name: 'First Lesson', pages: [{ id: 'intro', kind: 'text', input: { body: 'Write the first idea here.' } }] }],
   }
-  const checked = checkCourse(course, kinds)
+  const checked = checkCourse(course, lessonTypes)
   if (!checked.ok) fail(checked.problems.map(p => `${p.at}: ${p.message}`).join('\n'))
   const file = `${id}.syntax`
   if (existsSync(file)) fail(`There is already a file called ${file}. Choose another id.`)
@@ -105,8 +105,8 @@ function check(files: string[]) {
   let ok = true
   for (const file of files) {
     const { input, notes } = sentCourse(file)
-    const result = checkCourse(input, kinds)
-    if (result.ok) result.warnings.push(...craftProblems(result.course, kinds))
+    const result = checkCourse(input, lessonTypes)
+    if (result.ok) result.warnings.push(...craftProblems(result.course, lessonTypes))
     ok &&= result.ok
     // The same shape as the server's check_course answer, so an AI reads one shape wherever it checks.
     if (asJson) json({ file, ok: result.ok, problems: result.problems, warnings: result.warnings, notes })
@@ -124,7 +124,7 @@ function sentCourse(file: string): { input: unknown; notes: string[] } {
 
 function openCourse(file: string): CourseDoc {
   const { input } = sentCourse(file)
-  const checked = checkCourse(input, kinds)
+  const checked = checkCourse(input, lessonTypes)
   if (!checked.ok) fail(`${reportInLines({ file, course: input, notes: [], problems: checked.problems, warnings: [] })}Fix these, then play it.`)
   return checked.course
 }
@@ -144,7 +144,7 @@ async function play([given, lessonId, saveFile]: string[]) {
     },
     write: (of, kept) => { if (saveFile) writeFileSync(saveFile, JSON.stringify({ course: course.id, lesson: of.id, save: kept })) },
   }
-  await playInLines(lesson, kinds, saves)
+  await playInLines(lesson, lessonTypes, saves)
 }
 
 async function work([given]: string[]) {
@@ -153,7 +153,7 @@ async function work([given]: string[]) {
   // The maths library and the code runner load only for this command.
   const { workCourse } = await import('./work/index.js')
   const worked = workCourse(input)
-  const checked = worked.problems.length ? null : checkCourse(worked.course, kinds)
+  const checked = worked.problems.length ? null : checkCourse(worked.course, lessonTypes)
   if (checked?.ok) {
     save(file, checked.course)
     if (asJson) return json({ file, worked: worked.worked, ok: true, problems: [], notes })
@@ -169,28 +169,30 @@ function apply([given, editsFile]: string[]) {
   const file = needs('apply', given)
   const calls = readJson(needs('apply', editsFile), 'edits file')
   const { input } = upgradeCourse(readJson(file, 'course file'))
-  const checked = checkCourse(input, kinds)
+  const checked = checkCourse(input, lessonTypes)
   if (!Array.isArray(calls)) fail('The edits file must be a JSON list of { "op", "args" }, such as [{ "op": "course.rename", "args": { "name": "New Name" } }].')
-  const result = applyOps(checked.ok ? checked.course : (input as CourseDoc), calls as OpCall[], kinds)
+  const result = applyOps(checked.ok ? checked.course : (input as CourseDoc), calls as OpCall[], lessonTypes)
   if (!result.ok) fail(`Nothing was changed. ${result.fix}`)
   save(file, result.course)
   if (asJson) return json({ file, applied: result.applied ?? 0, undo: result.undo })
   print(`Made ${count(result.applied ?? 0, 'edit')} in ${file}.\nUndo: ${JSON.stringify(result.undo)}`)
 }
 
-function showKinds([name]: string[]) {
-  if (name) return json(readKind(kinds, name) ?? fail(`There is no page kind "${name}". The kinds are: ${kinds.names().join(', ')}.`, 2))
-  const { kinds: all, ops } = listKinds(kinds)
-  if (asJson) return json({ kinds: all, ops })
+function showLessonTypes([name]: string[]) {
+  if (name) return json(readLessonType(lessonTypes, name) ?? fail(`There is no lesson type "${name}". The types are: ${lessonTypes.names().join(', ')}.`, 2))
+  const { lessonTypes: all, ops } = listLessonTypes(lessonTypes)
+  if (asJson) return json({ lessonTypes: all, ops })
   const list = (title: string, rows: (readonly [string, string])[]) => {
     const column = Math.max(...rows.map(([left]) => left.length))
     return [title, ...rows.map(([left, right]) => `  ${left.padEnd(column)}  ${right}`)]
   }
-  print([...list('Page Kinds', all.map(k => [k.kind, k.purpose])), ...list('Edits', ops.map(o => [o.op, o.purpose])), '',
-    `Next: ${ME} kinds <kind> shows one whole, with an example. ${ME} ops gives every edit's arguments.`].join('\n'))
+  print([...list('Lesson Types', all.map(k => [k.kind, k.purpose])), ...list('Edits', ops.map(o => [o.op, o.purpose])), '',
+    `Next: ${ME} types <type> shows one whole, with an example. ${ME} ops gives every edit's arguments.`].join('\n'))
 }
 
-const [name, ...rest] = process.argv.slice(2).filter(arg => arg !== '--json')
+const [typed, ...rest] = process.argv.slice(2).filter(arg => arg !== '--json')
+/** `kinds` is what it was called until 26 December 2026. */
+const name = typed === 'kinds' ? 'types' : typed
 const unknown = rest.find(arg => arg.startsWith('--') && arg !== '--help')
 if (!name || ['help', '--help', '-h'].includes(name)) print(usage())
 else if (!Object.hasOwn(COMMANDS, name)) {

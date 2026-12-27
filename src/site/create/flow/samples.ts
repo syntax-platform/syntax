@@ -2,7 +2,7 @@
 // flow has to keep calm: a long name, an empty lesson, one page, and a page with no drawing.
 import { motionPage, newCourse, type CourseDoc, type PageDoc } from '@syntax-platform/course'
 import { WORKED_EXAMPLES } from '@syntax-platform/course/parts'
-import { siteCourseKinds } from '../../course/kinds'
+import { siteLessonTypes } from '../../course/lessonTypes'
 import type { Draft } from '../contract'
 
 /** 80 characters, the longest name the course core allows. */
@@ -22,10 +22,10 @@ const choose = (id: string, prompt: string): PageDoc => ({
   },
 })
 
-function everyKindCourse(): CourseDoc {
+function everyTypeCourse(): CourseDoc {
   return {
     ...newCourse('every-kind', LONG_NAME),
-    description: 'A short course that tries every kind of page.',
+    description: 'A short course that tries every lesson type.',
     lessons: [
       {
         id: 'start',
@@ -42,8 +42,8 @@ function everyKindCourse(): CourseDoc {
           motionPage('curve', 'cm-4'),
           { id: 'keys', kind: 'keypad', input: WORKED_EXAMPLES.keypad },
           { id: 'tiles', kind: 'build-from-tiles', input: WORKED_EXAMPLES['build-from-tiles'] },
-          { id: 'code', kind: 'read-code', input: siteCourseKinds.get('read-code')!.example },
-          { id: 'write', kind: 'write-code', input: siteCourseKinds.get('write-code')!.example },
+          { id: 'code', kind: 'read-code', input: siteLessonTypes.get('read-code')!.example },
+          { id: 'write', kind: 'write-code', input: siteLessonTypes.get('write-code')!.example },
         ],
       },
       {
@@ -91,7 +91,7 @@ export type SampleId = 'every' | 'eighty' | 'one'
 function sampleCourse(which: SampleId): CourseDoc {
   if (which === 'eighty') return eightyPageCourse()
   if (which === 'one') return onePageCourse()
-  return everyKindCourse()
+  return everyTypeCourse()
 }
 
 export function sampleDraft(which: SampleId): Draft {

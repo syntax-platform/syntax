@@ -1,10 +1,10 @@
-// One source for page kind names and one-line previews, shared by Create and the chat card.
+// One source for lesson type names and one-line previews, shared by Create and the chat card.
 
 import { saysOf } from '@syntax-platform/course'
-import { siteCourseKinds } from '../course/kinds'
+import { siteLessonTypes } from '../course/lessonTypes'
 
-export function kindName(kind: string): string {
-  return siteCourseKinds.get(kind)?.name ?? kind.replace(/(^|-)(\w)/g, (_, gap: string, letter: string) => (gap ? ' ' : '') + letter.toUpperCase())
+export function lessonTypeName(kind: string): string {
+  return siteLessonTypes.get(kind)?.name ?? kind.replace(/(^|-)(\w)/g, (_, gap: string, letter: string) => (gap ? ' ' : '') + letter.toUpperCase())
 }
 
 export function previewLine(input: Record<string, unknown>, fallback = ''): string {

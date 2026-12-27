@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { applyOps, asPassage, checkCourse, craftProblems, cutPages, findWords, lostMarks, newCourse, passageBefore, passagesInOps, readPassage, sentencesOf, LessonEngine, withPassages, type CourseDoc, type PageDoc, type Passage } from '../src/index.js'
-import { courseKinds } from '../src/parts/index.js'
+import { courseLessonTypes } from '../src/parts/index.js'
 
-const kinds = courseKinds()
+const lessonTypes = courseLessonTypes()
 /** Cuts as if a page held this many letters. */
 const cut = (passage: Passage, room: number) => cutPages(passage, (from, to) => passage.pieces.slice(from, to).reduce((sum, { text }) => sum + text.length, 0) <= room)
 const pagesOf = (passage: Passage, room: number) => {
@@ -112,7 +112,7 @@ describe('words a question points at', () => {
     const story = page('story', 'passage', { text: 'A fox ran.', author: 'Aesop' })
     expect(lostMarks({ pages: [story, ask('q', { mark: 'a fox' }), ask('r', { mark: ['fox', 'a hen'] })] })).toEqual([{ page: 2, message: 'The passage does not say "a hen".' }])
     expect(lostMarks({ pages: [ask('q', { mark: 'fox' })] })).toHaveLength(1)
-    expect(craftProblems(course(story, ask('q', { mark: 'a hen' })), kinds).map(({ code }) => code)).toContain('mark-not-there')
+    expect(craftProblems(course(story, ask('q', { mark: 'a hen' })), lessonTypes).map(({ code }) => code)).toContain('mark-not-there')
   })
 })
 
@@ -123,7 +123,7 @@ describe('a text page that holds too much', () => {
     expect(turned.page).toMatchObject({ id: 'why', kind: 'passage', input: { title: 'Why Rivers Bend', text: body } })
     expect(turned.note).toBe('240 words is too long for a text page, so this is now a passage. Shorten or split it to keep text pages.')
     expect(turned.note.length).toBeLessThanOrEqual(120)
-    expect(kinds.get('passage')!.input.safeParse(turned.page.input).success).toBe(true)
+    expect(lessonTypes.get('passage')!.input.safeParse(turned.page.input).success).toBe(true)
   })
   it('turns at the 121st word', () => {
     expect(asPassage(page('a', 'text', { body: 'word '.repeat(120) }))).toBeNull()
@@ -137,9 +137,9 @@ describe('a text page that holds too much', () => {
   })
   it('takes a course that is sent, longer than a text page can be', () => {
     const sent = course(page('t', 'text', { body: `${body}\n\n${body}` }), ask('q'))
-    expect(checkCourse(sent, kinds).ok).toBe(false)
+    expect(checkCourse(sent, lessonTypes).ok).toBe(false)
     const { course: turned, notes } = withPassages(sent)
-    expect(checkCourse(turned, kinds).ok).toBe(true)
+    expect(checkCourse(turned, lessonTypes).ok).toBe(true)
     expect(notes).toHaveLength(1)
     expect(sent.lessons[0]!.pages[0]!.kind).toBe('text')
     expect(withPassages('nonsense')).toEqual({ course: 'nonsense', notes: [] })
@@ -148,10 +148,10 @@ describe('a text page that holds too much', () => {
     const now = course(page('t', 'text', { body: 'Short.' }), ask('q'))
     const { calls, notes } = passagesInOps(now, [{ op: 'page.set', args: { lessonId: 'l', pageId: 't', input: { body } } }, { op: 'page.set', args: { lessonId: 'l', pageId: 'q', mark: 'mill' } }])
     expect(notes).toHaveLength(1)
-    const done = applyOps(now, calls, kinds)
+    const done = applyOps(now, calls, lessonTypes)
     if (!done.ok) throw new Error(done.fix)
     expect(done.course.lessons[0]!.pages.map(one => [one.kind, one.mark])).toEqual([['passage', undefined], ['choose-one', 'mill']])
-    const back = applyOps(done.course, [done.undo], kinds)
+    const back = applyOps(done.course, [done.undo], lessonTypes)
     expect(back.ok && back.course).toEqual(now)
   })
   it('counts in characters where words have no spaces, and in lines', () => {
@@ -165,11 +165,11 @@ describe('a text page that holds too much', () => {
 describe('reading and going back', () => {
   const pages = [page('intro', 'text', { body: 'Hello.' }), page('story', 'passage', { text: long(40) }), ask('q'), page('second', 'passage', { text: 'Two.' }), ask('r')]
   it('keeps the place through a reload, and is not a question', () => {
-    const engine = new LessonEngine(pages, kinds)
+    const engine = new LessonEngine(pages, lessonTypes)
     engine.send({ type: 'continue' })
     expect(engine.read()).toMatchObject({ button: 'Continue', answer: { at: 0 }, graded: ['q', 'r'] })
     engine.send({ type: 'answer', value: { at: 17 } })
-    const again = new LessonEngine(pages, kinds, { saved: JSON.parse(JSON.stringify(engine.save())) })
+    const again = new LessonEngine(pages, lessonTypes, { saved: JSON.parse(JSON.stringify(engine.save())) })
     expect(again.read()).toMatchObject({ page: { id: 'story' }, answer: { at: 17 } })
     expect(again.notices).toEqual([])
     expect(again.send({ type: 'continue' }).page!.id).toBe('q')

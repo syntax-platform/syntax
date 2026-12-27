@@ -36,15 +36,15 @@ describe('for an AI, a script or CI', () => {
     const checked = run(['check', 'bad.syntax', '--json'])
     expect(checked.status).toBe(1)
     expect(JSON.parse(checked.stdout)).toMatchObject({ file: 'bad.syntax', ok: false, problems: [{ at: 'lessons[0].pages' }], warnings: [], notes: expect.any(Array) })
-    const listed = JSON.parse(run(['kinds', '--json']).stdout)
-    expect(Object.keys(listed)).toEqual(['kinds', 'ops'])
-    expect(listed.kinds.find((k: { kind: string }) => k.kind === 'choose-one')).toBeTruthy()
+    const listed = JSON.parse(run(['types', '--json']).stdout)
+    expect(Object.keys(listed)).toEqual(['lessonTypes', 'ops'])
+    expect(listed.lessonTypes.find((k: { kind: string }) => k.kind === 'choose-one')).toBeTruthy()
     expect(JSON.parse(run(['new', 'jsoned', 'Jsoned', '--json']).stdout)).toEqual({ file: 'jsoned.syntax', id: 'jsoned', name: 'Jsoned' })
     writeFileSync(join(dir, 'rename.json'), '[{"op":"course.rename","args":{"name":"Renamed"}}]')
     expect(JSON.parse(run(['apply', 'jsoned.syntax', 'rename.json', '--json']).stdout)).toMatchObject({ file: 'jsoned.syntax', applied: 1 })
     expect(run(['help']).stdout).toContain('(as check_course)')
-    expect(run(['kinds', 'choose-two', '--json'])).toMatchObject({ status: 2, stderr: '' })
-    expect(JSON.parse(run(['kinds', 'choose-two', '--json']).stdout)).toMatchObject({ code: 'bad_input', error: expect.stringContaining('The kinds are: ') })
+    expect(run(['types', 'choose-two', '--json'])).toMatchObject({ status: 2, stderr: '' })
+    expect(JSON.parse(run(['types', 'choose-two', '--json']).stdout)).toMatchObject({ code: 'bad_input', error: expect.stringContaining('The types are: ') })
   })
 
   it('says what was meant, what is missing and where, and leaves with 2', () => {
@@ -52,8 +52,8 @@ describe('for an AI, a script or CI', () => {
     expect(run(['check'])).toMatchObject({ status: 2, stderr: 'Write: syntax-course check <file...>\n' })
     expect(run(['check', 'x.syntax', '--plain'])).toMatchObject({ status: 2, stderr: 'There is no option "--plain". The one option is --json.\n' })
     expect(run(['check', 'nowhere.syntax']).stderr).toBe('There is no course file at "nowhere.syntax".\n')
-    expect(run(['kinds', 'choose-two']).stderr).toContain('The kinds are: ')
-    expect(JSON.parse(run(['kinds', 'plot']).stdout).example.prompt).toBeTruthy()
+    expect(run(['types', 'choose-two']).stderr).toContain('The types are: ')
+    expect(JSON.parse(run(['types', 'plot']).stdout).example.prompt).toBeTruthy()
   })
 
   it('plays a lesson from lines, saves the place, and gives nothing away', () => {

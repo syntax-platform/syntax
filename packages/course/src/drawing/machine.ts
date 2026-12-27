@@ -1,7 +1,7 @@
 // A drawing at work: what every name is worth for what the learner has done, and which settings are right.
-import { evaluate, missBy, namesIn, parseRule, type Formula, type Value, type Values } from '../kinds/formula.js'
+import { evaluate, missBy, namesIn, parseRule, type Formula, type Value, type Values } from '../lesson-types/formula.js'
 import { sayNumber } from '../said-number.js'
-import type { Said } from '../kinds.js'
+import type { Said } from '../lesson-types.js'
 import type { Amount, BeamThing, Picture, Place, Range, Thing } from './schema.js'
 
 /** What the learner has done: the number of each value they move, and which pieces of each row they have tapped. */

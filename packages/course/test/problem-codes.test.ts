@@ -2,24 +2,24 @@ import { expect, it } from 'vitest'
 import { z } from 'zod'
 import { checkCourse, courseFixes, type Problem } from '../src/check.js'
 import { describeIssue, shapeFixes } from '../src/problems.js'
-import { chooseOneFixes } from '../src/kinds.js'
-import { chooseManyFixes } from '../src/kinds/choose-many.js'
-import { choosePointsFixes } from '../src/kinds/choose-points.js'
-import { fillGapsFixes } from '../src/kinds/fill-gaps.js'
-import { matchPairsFixes } from '../src/kinds/match-pairs.js'
-import { logicGatesFixes } from '../src/kinds/logic-gates.js'
-import { driveRoverFixes } from '../src/kinds/drive-rover.js'
-import { moveShapeFixes } from '../src/kinds/move-shape.js'
-import { putInOrderFixes } from '../src/kinds/put-in-order.js'
-import { plotFixes } from '../src/kinds/plot.js'
-import { changeAndSeeFixes, changeAndSeeKind } from '../src/kinds/change-and-see.js'
-import { problemFixes, problemKind } from '../src/kinds/problem.js'
-import { solveCluesFixes, solveCluesKind } from '../src/kinds/solve-clues.js'
-import { courseKinds, workedFixes } from '../src/parts/index.js'
+import { chooseOneFixes } from '../src/lesson-types.js'
+import { chooseManyFixes } from '../src/lesson-types/choose-many.js'
+import { choosePointsFixes } from '../src/lesson-types/choose-points.js'
+import { fillGapsFixes } from '../src/lesson-types/fill-gaps.js'
+import { matchPairsFixes } from '../src/lesson-types/match-pairs.js'
+import { logicGatesFixes } from '../src/lesson-types/logic-gates.js'
+import { driveRoverFixes } from '../src/lesson-types/drive-rover.js'
+import { moveShapeFixes } from '../src/lesson-types/move-shape.js'
+import { putInOrderFixes } from '../src/lesson-types/put-in-order.js'
+import { plotFixes } from '../src/lesson-types/plot.js'
+import { changeAndSeeFixes, changeAndSeeType } from '../src/lesson-types/change-and-see.js'
+import { problemFixes, problemType } from '../src/lesson-types/problem.js'
+import { solveCluesFixes, solveCluesType } from '../src/lesson-types/solve-clues.js'
+import { courseLessonTypes, workedFixes } from '../src/parts/index.js'
 import { keypadFixes, setWorker } from '../src/parts/keypad/declaration.js'
 import { tilesFixes, setSolver } from '../src/parts/build-from-tiles/declaration.js'
 import { codeNoteFixes } from '../src/parts/core/code.js'
-import { writeCodeFixes, writeCodeKind } from '../src/parts/write-code/declaration.js'
+import { writeCodeFixes, writeCodeType } from '../src/parts/write-code/declaration.js'
 import { workPage } from '../src/work/index.js'
 import { worker } from '../src/work/keypad.js'
 import { solver } from '../src/work/solve.js'
@@ -28,7 +28,7 @@ const tables = [shapeFixes, courseFixes, chooseOneFixes, chooseManyFixes, choose
   putInOrderFixes, plotFixes, changeAndSeeFixes, solveCluesFixes, workedFixes, keypadFixes, tilesFixes,
   codeNoteFixes, writeCodeFixes, problemFixes]
 const codes = tables.flatMap(table => Object.keys(table))
-const kinds = courseKinds()
+const lessonTypes = courseLessonTypes()
 
 it('gives every rule a unique, stable name', () => {
   expect(new Set(codes).size).toBe(codes.length)
@@ -45,14 +45,14 @@ it('returns a code and a fix for each broken example', () => {
   const page = { id: 'q', kind: 'text', input: { body: 'Read.' } }
   const lesson = { id: 'l', name: 'L', pages: [page] }
   const course = { schemaVersion: 1, kind: 'course', id: 'c', name: 'C' }
-  const broken = (lessons: unknown[]) => checkCourse({ ...course, lessons }, kinds).problems
+  const broken = (lessons: unknown[]) => checkCourse({ ...course, lessons }, lessonTypes).problems
   check('empty-course', broken([]))
   check('duplicate-lesson-id', broken([lesson, lesson]))
   check('empty-lesson', broken([{ ...lesson, pages: [] }]))
   check('duplicate-page-id', broken([{ ...lesson, pages: [page, page] }]))
   const one = (kind: string, input: unknown) => checkCourse({ ...course, lessons: [
     { ...lesson, pages: [{ ...page, kind, input }] },
-  ] }, kinds)
+  ] }, lessonTypes)
   check('unknown-kind', one('missing', {}).problems)
   const choices = ['a', 'b', 'c'].map(id => ({ id, label: id }))
   const prompt = 'Pick.'
@@ -136,8 +136,8 @@ it('returns a code and a fix for each broken example', () => {
     formula: 'x+', 'unknown-name': 'q', 'missing-product': 'm(x)', 'unknown-function': 'unknown(x)',
   })) plot(code, { curves: [{ ...curve, formula }] })
 
-  const [meal, tip, delivery] = changeAndSeeKind.example.controls
-  const [bill] = changeAndSeeKind.example.results
+  const [meal, tip, delivery] = changeAndSeeType.example.controls
+  const [bill] = changeAndSeeType.example.results
   for (const [code, patch] of [
     ['control', { controls: [{ ...meal, max: undefined }, tip, delivery] }],
     ['start', { controls: [{ ...meal, start: 35 }, tip, delivery] }],
@@ -155,8 +155,8 @@ it('returns a code and a fix for each broken example', () => {
     ['goal-end', { goal: 'most(bill)' }],
     ['goal-unreachable', { goal: 'bill = 1' }],
     ['play', { play: 'meal' }],
-  ] as const) check('change-and-see-' + code, one('change-and-see', { ...changeAndSeeKind.example, ...patch }).problems)
-  const metals = solveCluesKind.example
+  ] as const) check('change-and-see-' + code, one('change-and-see', { ...changeAndSeeType.example, ...patch }).problems)
+  const metals = solveCluesType.example
   for (const [code, patch] of [
     ['count', { places: metals.places.slice(1) }],
     ['same', { things: ['Iron', 'iron', 'Zinc', 'Copper'] }],
@@ -166,7 +166,7 @@ it('returns a code and a fix for each broken example', () => {
     ['told', { clues: ['Iron is 3rd', 'Zinc is 2nd', 'Copper is 4th'] }],
   ] as const) check('solve-clues-' + code, one('solve-clues', { ...metals, ...patch }).problems)
 
-  const median = problemKind.example
+  const median = problemType.example
   check('problem-plan', one('problem', { ...median, plan: [{ do: 'Find it', slope: 'CM' }] }).problems)
   check('problem-asks', one('problem', { ...median, points: { A: [1, 1], B: [1, 5] }, plan: [{ do: 'Find it', slope: 'AB' }] }).problems)
   check('problem-wrong', one('problem', { ...median, plan: [{ do: 'Find it', slope: 'AB', wrong: [{ answer: '1 and 2', say: 'No.' }] }] }).problems)
@@ -178,7 +178,7 @@ it('returns a code and a fix for each broken example', () => {
   note('repeats', { on: 'let' })
   note('line', { on: 3 })
   note('try', { on: 1, try: { put: 'x', see: 'It changes.' } })
-  const { worked: _, ...written } = writeCodeKind.example
+  const { worked: _, ...written } = writeCodeType.example
   const wrote = (name: string, patch: object) => {
     const result = workPage('write-code', { ...written, ...patch })
     check('code-' + name, result.ok ? [] : result.problems)

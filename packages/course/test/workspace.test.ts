@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { LessonEngine } from '../src/index.js'
-import { courseKinds } from '../src/parts/index.js'
-import { NOT_CHANGED, workspaceKind, type WorkspaceAnswer, type WorkspaceInput } from '../src/parts/workspace/declaration.js'
+import { courseLessonTypes } from '../src/parts/index.js'
+import { NOT_CHANGED, workspaceType, type WorkspaceAnswer, type WorkspaceInput } from '../src/parts/workspace/declaration.js'
 import { markOfFiles, solvedFiles, startFiles, workMessage, type WorkTask } from '../src/parts/workspace/run.js'
 import { readTeach } from '../src/parts/workspace/teach.js'
 import { checkWorkspace, runWorkspace, workPage } from '../src/work/index.js'
 
-const { worked, ...written } = structuredClone(workspaceKind.example)
+const { worked, ...written } = structuredClone(workspaceType.example)
 const main = (code: string) => ({ 'main.py': code })
 const program = (code: string, more: Partial<WorkTask> = {}): WorkTask => ({ language: 'python', files: [{ name: 'main.py', code }], tests: [], ...more })
 const refused = (change: (input: any) => void) => {
@@ -64,8 +64,8 @@ describe('what an author writes', () => {
   })
   it('cannot be marked as proved by hand', () => {
     const made = workPage('workspace', written)
-    expect(made.ok && workspaceKind.input.safeParse(made.input).success).toBe(true)
-    expect(workspaceKind.input.safeParse({ ...written, worked: { ran: 'mine' } }).success).toBe(false)
+    expect(made.ok && workspaceType.input.safeParse(made.input).success).toBe(true)
+    expect(workspaceType.input.safeParse({ ...written, worked: { ran: 'mine' } }).success).toBe(false)
   })
   it('is read as the Markdown it is', () => {
     expect(readTeach('One\nline.\n\n## Then\n- a\n- b\n\n1. c\n```python\nx = 1\n\ny = 2\n```\nEnd.')).toEqual([
@@ -76,12 +76,12 @@ describe('what an author writes', () => {
 })
 
 describe('a learner at work', () => {
-  const input = workspaceKind.example as WorkspaceInput
+  const input = workspaceType.example as WorkspaceInput
   const answerOf = (files: Record<string, string>): WorkspaceAnswer => {
     const run = runWorkspace(input as WorkTask, files)
     return { files, ran: { of: run.code, right: run.right, note: run.note } }
   }
-  const open = (saved?: unknown) => new LessonEngine([{ id: 'w', kind: 'workspace', input }], courseKinds(), { saved })
+  const open = (saved?: unknown) => new LessonEngine([{ id: 'w', kind: 'workspace', input }], courseLessonTypes(), { saved })
   const slip = main('import ores\ndef haul_worth(ore, count):\n    return ores.WORTH[ore] * count\n')
 
   it('is judged on what was run, and only once for the same code', () => {

@@ -1,8 +1,8 @@
 // What the AI reads after a tool call. The card gets the course itself in `_meta`; the AI gets a line or two.
 import { ACTIONS, type ActionName, type CourseJobSnapshot } from '@syntax-platform/course/actions'
-import { asksForNext } from '@syntax-platform/course/plan'
 import { z } from 'zod'
 import type { Refused } from './connection.ts'
+import { asksForNext } from './teach.ts'
 
 const PROBLEMS_SHOWN = 8
 const clip = (text: string, most: number) => (text.length > most ? `${text.slice(0, most - 3)}...` : text)

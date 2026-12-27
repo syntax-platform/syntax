@@ -1,23 +1,23 @@
-// What the Showcase hangs on its wall, read from the registry a lesson plays from. A new kind registered in
+// What the Showcase hangs on its wall, read from the registry a lesson plays from. A new lesson type registered in
 // packages/course with a view in course/pages.tsx appears here by itself.
 import { z } from 'zod'
-import { DESIGNED_GRAPHS, motionPage, type CourseDoc, type DesignedGraph, type KindDeclaration, type PageDoc } from '@syntax-platform/course'
+import { DESIGNED_GRAPHS, motionPage, type CourseDoc, type DesignedGraph, type LessonType, type PageDoc } from '@syntax-platform/course'
 import { canDrawPage } from '../site/course/pages'
-import { siteCourseKinds } from '../site/course/kinds'
+import { siteLessonTypes } from '../site/course/lessonTypes'
 
 export interface Exhibit {
   id: string
   name: string
   purpose: string
   /** Missing for a picture that sits above a page's own component. */
-  declaration?: KindDeclaration
+  declaration?: LessonType
   pages: PageDoc[]
 }
 
 const firstSentence = (text: string) => /^.*?[.!?](?=\s|$)/s.exec(text)?.[0] ?? text
 
-/** Every kind a lesson can play. */
-export function exhibits(kinds: readonly KindDeclaration[] = siteCourseKinds.list(), draws: (kind: string) => boolean = canDrawPage): Exhibit[] {
+/** Every lesson type a lesson can play. */
+export function exhibits(kinds: readonly LessonType[] = siteLessonTypes.list(), draws: (kind: string) => boolean = canDrawPage): Exhibit[] {
   return kinds
     .filter(declaration => draws(declaration.kind))
     .map(declaration => ({
@@ -60,7 +60,7 @@ export function figures(): Exhibit[] {
 
 const FROM_COURSES = 5
 
-/** Pages of each kind out of Syntax's own courses, taken a course at a time so they differ. */
+/** Pages of each lesson type out of Syntax's own courses, taken a course at a time so they differ. */
 export function coursePages(courses: Iterable<CourseDoc>): Map<string, PageDoc[]> {
   const byCourse = [...courses].map(course => course.lessons.flatMap(lesson => lesson.pages))
   const found = new Map<string, PageDoc[]>()
@@ -121,8 +121,8 @@ function sayShape(shape: Shape): string {
   return 'Group'
 }
 
-/** The fields of a kind's input, one flat row each, with the parts of a list item under it. */
-export function fieldsOf(declaration: KindDeclaration): Field[] {
+/** The fields of a lesson type's input, one flat row each, with the parts of a list item under it. */
+export function fieldsOf(declaration: LessonType): Field[] {
   let root: Shape
   try {
     root = z.toJSONSchema(declaration.input, { io: 'input', unrepresentable: 'any' }) as Shape

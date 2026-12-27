@@ -6,7 +6,7 @@ import { Play, Square } from 'lucide-react'
 import { DESIGNED_GRAPHS, LessonEngine, motionPage, sheetOf, type DesignedGraph, type LessonAction, type LessonReading, type PageDoc } from '@syntax-platform/course'
 import { logInfo, logWarn } from '../../core/log'
 import { MedalOverlay } from '../../library/medal/MedalOverlay'
-import { siteCourseKinds } from '../../course/kinds'
+import { siteLessonTypes } from '../../course/lessonTypes'
 import { canDrawPage, fillsLesson, footLiesOver, pageContext, renderPage, useCodeButton, winOf } from '../../course/pages'
 import { courseColorVars } from '../../home/HomeDecor'
 import { recordCourseProgressOpened, type SiteCourse } from '../../courses'
@@ -127,7 +127,7 @@ export function LessonScreen({
       [motionPage(lessonId + '-explore', Object.hasOwn(DESIGNED_GRAPHS, lessonId) ? lessonId as DesignedGraph : 'cm-1')]
     const progress = deviceProgress(course.id, lessonId, pages, course.lessons.length, onNotice)
     const saved = progress.get(course.id)[lessonId]?.save
-    const engine = new LessonEngine(pages, siteCourseKinds, { drawable: canDrawPage, hasNext: !!nextLesson, saved })
+    const engine = new LessonEngine(pages, siteLessonTypes, { drawable: canDrawPage, hasNext: !!nextLesson, saved })
     return { progress, engine, pages, last: JSON.stringify(saved) }
   })
   // The course may be brought up to date meanwhile. The lesson goes on with the pages it began with.
@@ -202,7 +202,7 @@ export function LessonScreen({
     latest.current = next
     setReading(next)
     // Work that goes on, as writing code does, goes on under an open hint. A pick closes it.
-    if (action.type !== 'answer' || !siteCourseKinds.get(next.page?.kind ?? '')?.question?.patient) setHintAt(null)
+    if (action.type !== 'answer' || !siteLessonTypes.get(next.page?.kind ?? '')?.question?.patient) setHintAt(null)
     if (action.type === 'continue' || action.type === 'restart') setLastHint(0)
     save(next.phase === 'done' && action.type === 'continue')
     return next

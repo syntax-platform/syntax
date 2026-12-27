@@ -1,16 +1,16 @@
-// The shape every kind of component shares, and the line between a kind and the player.
+// The shape every kind of component shares, and the line between a lesson type and the player.
 //
-// A kind knows its own answer: what the learner has entered, whether that can be checked, what is
+// A lesson type knows its own answer: what the learner has entered, whether that can be checked, what is
 // still in play, and whether it is right. It does not know how many tries there were, what a wrong
 // answer leads to, or what the screen says about it. The player knows those. One readable object
 // per problem (ProblemReading in problem.ts) holds both halves.
 import type { z } from 'zod'
-import type { Said } from '../../kinds.js'
+import type { Said } from '../../lesson-types.js'
 
-/** Where a problem stands. The player keeps this; a kind is only told it, to draw itself. */
+/** Where a problem stands. The player keeps this; a lesson type is only told it, to draw itself. */
 export type Standing =
   | 'working' //      nothing judged yet, or back at work after a wrong answer
-  | 'checking' //     a check was asked for and no verdict has come back (kinds that judge by running)
+  | 'checking' //     a check was asked for and no verdict has come back (lesson types that judge by running)
   | 'wrong-retry' //  judged wrong, and the learner may go again
   | 'right' //        judged right
   | 'wrong-final' //  judged wrong with no try left
@@ -18,14 +18,14 @@ export type Standing =
 
 export const isSettled = (standing: Standing): boolean => standing === 'right' || standing === 'wrong-final' || standing === 'shown'
 
-/** How the learner can take work back, as the kind sees it. The player adds 'retry' after a wrong answer. */
+/** How the learner can take work back, as the lesson type sees it. The player adds 'retry' after a wrong answer. */
 export type Undo = 'nothing' | 'clear' | 'retry'
 
 export type Verdict =
-  /** One sentence for the learner may come with it, when the kind has one. */
+  /** One sentence for the learner may come with it, when the lesson type has one. */
   | { outcome: 'right' | 'wrong'; note?: string; /** The sentence is the kind's own, for want of one by the author: a picture that shows more may speak instead. */ general?: true }
   /**
-   * The kind could not tell. This is its own outcome: it is never counted as right and never as
+   * The lesson type could not tell. This is its own outcome: it is never counted as right and never as
    * wrong, it costs no try, and the learner is told plainly why. It always carries its sentence.
    */
   | { outcome: 'undecided'; note: string }
@@ -73,8 +73,8 @@ export interface Kind<Input, State, Value = unknown, InPlay = unknown> {
   input: z.ZodType<Input>
   notes: { use: readonly string[]; avoid: readonly string[] }
   /**
-   * Fields an author is likely to reach for that this kind has on purpose not got, each with the
-   * sentence that says why. A kind that works its answer out lists "answer" here.
+   * Fields an author is likely to reach for that this lesson type has on purpose not got, each with the
+   * sentence that says why. A lesson type that works its answer out lists "answer" here.
    */
   noPlaceFor?: Readonly<Record<string, string>>
 

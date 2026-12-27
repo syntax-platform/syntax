@@ -1,5 +1,5 @@
-// Worked out by this package's own checker (src/work), from the kinds' own examples. Regenerate with
-// `node scripts/worked-examples.mjs` after a kind's rules change.
+// Worked out by this package's own checker (src/work), from the lesson types' own examples. Regenerate with
+// `node scripts/worked-examples.mjs` after a lesson type's rules change.
 export const WORKED_EXAMPLES: Record<'keypad' | 'build-from-tiles', unknown> = {
   "keypad": {
     "prompt": "How many pencils are in 12 boxes of 18?",

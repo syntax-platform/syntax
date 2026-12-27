@@ -111,6 +111,7 @@ try {
   }
   const { tools } = await client.listTools()
   assert.match((await use('guide')).content[0].text, /Make a Syntax course/)
+  // By their older names, which Stable's MCP has and every newer one still answers to.
   await use('list_kinds')
   assert.match((await use('read_kind', { kind: 'choose-one, put-in-order' })).content[0].text, /put-in-order/)
   const question = (id, prompt) => ({ id, kind: 'choose-one', input: {

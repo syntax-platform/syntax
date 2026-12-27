@@ -36,9 +36,9 @@ it('sends an edit as the person, in the words an older server knows, and says wh
 it('asks for several kinds one at a time, and passes a refusal on', async () => {
   const sent = serverThat(({ path }) => path.endsWith('/nope') ? [404, { code: 'not_found', error: 'No kind "nope".' }] : [200, { kind: path.split('/').pop() }])
   const { act } = remoteConnection(remote, 'tok')
-  assert.deepEqual(await act('read_kind', { kind: 'plot, text' }, 'ai', 'r'), { ok: true, answer: { kinds: [{ kind: 'plot' }, { kind: 'text' }] } })
+  assert.deepEqual(await act('read_lesson_types', { types: 'plot, text' }, 'ai', 'r'), { ok: true, answer: { lessonTypes: [{ kind: 'plot' }, { kind: 'text' }] } })
   assert.equal(sent.length, 2)
-  const refused = await act('read_kind', { kind: 'plot, nope' }, 'ai', 'r')
+  const refused = await act('read_lesson_types', { types: 'plot, nope' }, 'ai', 'r')
   assert.ok(!refused.ok && refused.status === 404 && refused.error === 'No kind "nope".')
 })
 

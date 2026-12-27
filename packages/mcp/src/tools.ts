@@ -1,13 +1,13 @@
 // The MCP server an AI app talks to: one tool per course action, the skills, and the course card.
 import { CLIENT_CAPABILITIES_META_KEY, ProtocolError, ProtocolErrorCode, Server, type CallToolResult, type ServerContext, type Tool } from '@modelcontextprotocol/server'
-import { ACTIONS, MCP_APP_MIME_TYPE, MCP_APP_OLDER_URIS, MCP_APP_RESOURCE_URI, codeOf, inputJsonSchema, type ActionName } from '@syntax-platform/course/actions'
-import { INSTRUCTIONS } from '@syntax-platform/course/directions'
+import { ACTIONS, MCP_APP_MIME_TYPE, MCP_APP_OLDER_URIS, MCP_APP_RESOURCE_URI, codeOf, inputJsonSchema, asCalledToday, type ActionName } from '@syntax-platform/course/actions'
 import { z } from 'zod'
 import { addedToPlan, APPS, type AppName } from './apps.ts'
 import { cardFor, courseLink, type Read } from './card.ts'
 import type { Answered, Connection } from './connection.ts'
 import type { McpOptions } from './http.ts'
 import { dayRunOf, isDayRun, type Session } from './session.ts'
+import { DOES, INSTRUCTIONS } from './directions.ts'
 import { guide } from './guide.ts'
 import { keep, SKILLS_EXTENSION, skillsWith } from './skills.ts'
 import { cardHtml as ownCard, VERSION } from './own.ts'
@@ -36,7 +36,7 @@ const titleOf = (name: string) => name.split('_').map(word => word[0]!.toUpperCa
 const TOOLS = NAMES.filter(name => FOR_THE_CARD(name) || !('quiet' in ACTIONS[name])).map(name => ({
   name,
   title: titleOf(name),
-  description: ACTIONS[name].does,
+  description: DOES[name],
   annotations: hintsOf(name),
   inputSchema: inputJsonSchema(name) as Tool['inputSchema'],
   ...(DRAWS_CARD.has(name) ? { _meta: { ui: { resourceUri: MCP_APP_RESOURCE_URI }, 'ui/resourceUri': MCP_APP_RESOURCE_URI } } : {}),
@@ -128,7 +128,8 @@ export function toolServer(session: Session | null, connection: Connection, opti
         return says('Something went wrong in Syntax, and it was logged. Look at how things are before you try again.', true)
       }
     }
-    const name = params.name as ActionName
+    const called = asCalledToday(params.name, params.arguments)
+    const name = called.name as ActionName
     if (!NAMES.includes(name)) {
       log('warn', 'mcp.tool_unknown', { tool: params.name.slice(0, 60), runId })
       const publish = /publish/i.test(params.name)
@@ -144,7 +145,7 @@ export function toolServer(session: Session | null, connection: Connection, opti
     const by = appOnly(name) ? 'person' : 'ai'
     if (by === 'ai') connection.seen('called')
 
-    const args: Record<string, any> = { ...params.arguments }
+    const args: Record<string, any> = { ...called.input }
     if (name === 'person_edit') args.summary ||= `Edited in the card in ${connection.aiName}`
 
     if (name === 'undo_run' && !args.runId) {

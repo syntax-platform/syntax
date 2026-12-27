@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEven
 import { motion } from 'framer-motion'
 import { LessonEngine, type LessonAction, type PageDoc } from '@syntax-platform/course'
 import { logInfo } from '../../core/log'
-import { siteCourseKinds } from '../../course/kinds'
+import { siteLessonTypes } from '../../course/lessonTypes'
 import { pageContext, renderPage } from '../../course/pages'
 import { Button } from '../../ui/action'
 import type { Mark, MarkKind } from '../contract'
@@ -38,7 +38,7 @@ export function Stage({
   onWords: (key: WordsKey, value: string) => void
 }) {
   const page = spot.page
-  const engine = useMemo(() => new LessonEngine([page], siteCourseKinds), [page])
+  const engine = useMemo(() => new LessonEngine([page], siteLessonTypes), [page])
   const [, redraw] = useState(0)
   const state = engine.read()
   const send = (action: LessonAction) => {

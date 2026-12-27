@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { LessonEngine, repliesOf, type PageDoc } from '../src/index.js'
-import { briefWorkingOf, courseKinds, foundLatex, graphOf, inksOf, usesOf, workedOf, workingOf, type ProblemAnswer, type ProblemInput } from '../src/parts/index.js'
+import { briefWorkingOf, courseLessonTypes, foundLatex, graphOf, inksOf, usesOf, workedOf, workingOf, type ProblemAnswer, type ProblemInput } from '../src/parts/index.js'
 import { GraphShown } from '../src/figures/graph.js'
 import { factOf } from '../src/solving/facts.js'
 import { num, readLine } from '../src/solving/find.js'
 
-const kinds = courseKinds(), kind = kinds.get('problem')!, q = kind.question!
-const read = (raw: unknown) => kind.input.parse(raw) as ProblemInput
-const refused = (raw: unknown) => kind.input.safeParse(raw).error?.issues.map(issue => issue.message).join(' ') ?? ''
-const median = kind.example as ProblemInput
+const lessonTypes = courseLessonTypes(), lessonType = lessonTypes.get('problem')!, q = lessonType.question!
+const read = (raw: unknown) => lessonType.input.parse(raw) as ProblemInput
+const refused = (raw: unknown) => lessonType.input.safeParse(raw).error?.issues.map(issue => issue.message).join(' ') ?? ''
+const median = lessonType.example as ProblemInput
 const distance = {
   prompt: 'Find the shortest distance from P(5, 0) to y = 2x + 1.', stage: 'guided', points: { P: [5, 0] }, lines: { l: 'y = 2x + 1' },
   plan: [{ do: 'Flip and negate the slope', perpendicular: 'l' }, { do: 'Write the line through P', as: 'n', line: { through: 'P', slope: 'mp' } },
@@ -22,7 +22,7 @@ const rhombus = {
 }
 const results = (raw: unknown) => { const page = read(raw), { solved } = workedOf(page); return solved.map(one => foundLatex(one)) }
 
-const start = (input: unknown) => new LessonEngine([{ id: 'p', kind: 'problem', input } as PageDoc], kinds)
+const start = (input: unknown) => new LessonEngine([{ id: 'p', kind: 'problem', input } as PageDoc], lessonTypes)
 function answer(engine: LessonEngine, text: string) {
   text.split(';').forEach((part, i) => engine.send({ type: 'act', call: { action: 'write', text: part.trim(), box: i ? 'second' : 'first' } }))
   return engine.send({ type: 'check' })
@@ -246,7 +246,7 @@ describe('the learner does it a line at a time', () => {
     const engine = start(median)
     for (const one of ['-1; 3', '9', '-1', '-x + 2']) {
       answer(engine, one)
-      const again = new LessonEngine([{ id: 'p', kind: 'problem', input: median } as PageDoc], kinds, { saved: JSON.parse(JSON.stringify(engine.save())) })
+      const again = new LessonEngine([{ id: 'p', kind: 'problem', input: median } as PageDoc], lessonTypes, { saved: JSON.parse(JSON.stringify(engine.save())) })
       expect(again.notices).toEqual([])
       expect(again.read()).toMatchObject({ phase: engine.read().phase, answer: engine.read().answer, note: engine.read().note })
     }

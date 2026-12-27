@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { checkCourse, craftProblems, graphInWords, landingOnGraphInWords, landsOnGraph, pictureReply, type CourseDoc, type GraphAnswer, type PageDoc, type PlotInput } from '../src/index.js'
-import { courseKinds } from '../src/parts/index.js'
+import { courseLessonTypes } from '../src/parts/index.js'
 import { GraphShown } from '../src/figures/graph.js'
 import { TYPED_PAGES } from '../src/plan.js'
 import { workPage } from '../src/work/index.js'
@@ -49,14 +49,14 @@ describe('an answer on a graph', () => {
   })
 })
 
-const kinds = courseKinds()
+const lessonTypes = courseLessonTypes()
 const course = (part: object, labels: string[]): CourseDoc => {
   const input = { prompt: 'How high is the line at 2?', choices: labels.map((label, i) => ({ id: `c${i}`, label, hint: 'Go up from 2.' })), answer: 'c0', why: 'Two twos and one.' }
-  const checked = checkCourse({ schemaVersion: 1, id: 'c', kind: 'course', name: 'C', lessons: [{ id: 'l', name: 'L', pages: [{ id: 'p', kind: 'choose-one', before: [part], input }] }] }, kinds)
+  const checked = checkCourse({ schemaVersion: 1, id: 'c', kind: 'course', name: 'C', lessons: [{ id: 'l', name: 'L', pages: [{ id: 'p', kind: 'choose-one', before: [part], input }] }] }, lessonTypes)
   if (!checked.ok) throw new Error(JSON.stringify(checked.problems))
   return checked.course
 }
-const fault = (answer: GraphAnswer, labels: string[]) => craftProblems(course({ plot, answer }, labels), kinds).find(problem => problem.code === 'picture-false')?.message
+const fault = (answer: GraphAnswer, labels: string[]) => craftProblems(course({ plot, answer }, labels), lessonTypes).find(problem => problem.code === 'picture-false')?.message
 
 describe('a graph that would show something false', () => {
   it('is refused to a maker, and still opens', () => {
@@ -78,9 +78,9 @@ describe('a graph that draws what is typed', () => {
   const page = ({ before, input }: { before: readonly object[]; input: Record<string, unknown> }, kind = 'keypad') => {
     const worked = kind === 'keypad' ? workPage(kind, input) : null
     if (worked && !worked.ok) throw new Error(JSON.stringify(worked))
-    const checked = checkCourse({ schemaVersion: 1, id: 'c', kind: 'course', name: 'C', lessons: [{ id: 'l', name: 'L', pages: [{ id: 'p', kind, before, input: worked?.ok ? worked.input : input }] }] }, kinds)
+    const checked = checkCourse({ schemaVersion: 1, id: 'c', kind: 'course', name: 'C', lessons: [{ id: 'l', name: 'L', pages: [{ id: 'p', kind, before, input: worked?.ok ? worked.input : input }] }] }, lessonTypes)
     if (!checked.ok) throw new Error(JSON.stringify(checked.problems))
-    return craftProblems(checked.course, kinds).filter(problem => problem.code === 'picture-false').map(({ message, fix }) => [message, fix])
+    return craftProblems(checked.course, lessonTypes).filter(problem => problem.code === 'picture-false').map(({ message, fix }) => [message, fix])
   }
   const { side, line } = TYPED_PAGES
   const lines = (patch: object) => [{ plot: { ...line.before[0]!.plot, ...patch } }]

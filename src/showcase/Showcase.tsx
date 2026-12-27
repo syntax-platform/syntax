@@ -51,7 +51,7 @@ function PieceHead({ id, name, purpose, children }: { id: string; name: string; 
   )
 }
 
-function KindPiece({ exhibit, more }: { exhibit: Exhibit; more: readonly PageDoc[] }) {
+function LessonTypePiece({ exhibit, more }: { exhibit: Exhibit; more: readonly PageDoc[] }) {
   const pages = useMemo(() => [...exhibit.pages, ...more], [exhibit, more])
   const [at, setAt] = useState(0)
   const page = pages[at] ?? pages[0]!
@@ -144,7 +144,7 @@ export function Showcase() {
 
   const { shelves, ids } = useMemo(() => {
     const shelves: Shelf[] = [
-      { name: 'In Lessons', about: 'Every kind of page a lesson can use today.', pieces: exhibits() },
+      { name: 'In Lessons', about: 'Every lesson type a lesson can use today.', pieces: exhibits() },
       { name: 'Above a Page', about: 'What can stand over any of them.', pieces: figures() },
     ]
     return { shelves, ids: shelves.flatMap(shelf => shelf.pieces.map(piece => piece.id)) }
@@ -218,7 +218,7 @@ export function Showcase() {
             {shelves.map(shelf => (
               <section key={shelf.name} className="sx-show-shelf" aria-label={shelf.name}>
                 <div className="sx-show-shelf-head"><h2>{shelf.name}</h2><p>{shelf.about}</p></div>
-                {shelf.pieces.map(exhibit => <KindPiece key={exhibit.id} exhibit={exhibit} more={(exhibit.declaration && more.get(exhibit.id)) || NONE} />)}
+                {shelf.pieces.map(exhibit => <LessonTypePiece key={exhibit.id} exhibit={exhibit} more={(exhibit.declaration && more.get(exhibit.id)) || NONE} />)}
               </section>
             ))}
           </>

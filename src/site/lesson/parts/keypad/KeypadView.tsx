@@ -1,5 +1,5 @@
 // Type an answer on a keypad: how it is drawn. The rules are in declaration.ts; nothing here decides
-// anything. Every way of working ends in one of the kind's four actions.
+// anything. Every way of working ends in one of the lesson type's four actions.
 //
 // Three ways in, all the same underneath:
 //   pointer or finger  press the keys; press the slot to put the cursor nearest the press, or into

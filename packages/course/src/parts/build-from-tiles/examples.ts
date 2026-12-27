@@ -1,4 +1,4 @@
-// The examples that live with the kind. Every question here is our own writing.
+// The examples that live with the lesson type. Every question here is our own writing.
 // No example states an answer: the piece works each one out. The last three are mistakes an author
 // would make, kept so the messages they get can be seen.
 import type { Example } from '../core/example.js'

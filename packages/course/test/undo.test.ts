@@ -1,9 +1,9 @@
 // Every edit returns the call that undoes it, and that undo restores the course exactly:
 // the same JSON text, field order included, for any course the checker has read.
 import { describe, expect, it } from 'vitest'
-import { applyOp, builtInKinds, checkCourse, newCourse, type CourseDoc, type OpCall } from '../src/index.js'
+import { applyOp, builtInLessonTypes, checkCourse, newCourse, type CourseDoc, type OpCall } from '../src/index.js'
 
-const kinds = builtInKinds()
+const lessonTypes = builtInLessonTypes()
 
 const choose = (id: string) => ({
   id,
@@ -65,12 +65,12 @@ describe('undo is exact', () => {
     for (const call of CALLS) {
       it(`${call.op} ${JSON.stringify(call.args).slice(0, 60)} on ${label}`, () => {
         // A stored course has been through the checker, which writes the fields in the format's order.
-        const checked = checkCourse(make(), kinds)
+        const checked = checkCourse(make(), lessonTypes)
         if (!checked.ok) throw new Error(checked.problems[0]!.message)
         const before = checked.course
-        const done = applyOp(before, call, kinds)
+        const done = applyOp(before, call, lessonTypes)
         if (!done.ok) throw new Error(done.fix)
-        const undone = applyOp(done.course, done.undo, kinds)
+        const undone = applyOp(done.course, done.undo, lessonTypes)
         if (!undone.ok) throw new Error(undone.fix)
         expect(JSON.stringify(undone.course)).toBe(JSON.stringify(before))
       })
@@ -85,23 +85,23 @@ describe('problems are known by lesson and page, not position', () => {
     const added = applyOp(
       course,
       { op: 'lesson.add', args: { id: 'flat', name: 'Flat Lines', at: 0, firstPage: { id: 'zero', kind: 'text', input: { body: 'Flat.' } } } },
-      kinds,
+      lessonTypes,
     )
     expect(added.ok).toBe(true)
   })
 
   it('an edit that breaks a page is still refused', () => {
-    const refused = applyOp(bare(), { op: 'page.set', args: { lessonId: 'rise', pageId: 'read', input: { body: '' } } }, kinds)
+    const refused = applyOp(bare(), { op: 'page.set', args: { lessonId: 'rise', pageId: 'read', input: { body: '' } } }, lessonTypes)
     expect(refused.ok).toBe(false)
   })
 })
 
 describe('course.replace', () => {
   it('keeps the course id and is refused when the new version has a problem', () => {
-    const replaced = applyOp(bare(), { op: 'course.replace', args: { course: { ...bare(), id: 'other', name: 'Again' } } }, kinds)
+    const replaced = applyOp(bare(), { op: 'course.replace', args: { course: { ...bare(), id: 'other', name: 'Again' } } }, lessonTypes)
     expect(replaced.ok && replaced.course.id).toBe('slope')
     const broken = bare()
     broken.lessons[0]!.pages[0]!.input = { body: '' }
-    expect(applyOp(bare(), { op: 'course.replace', args: { course: broken } }, kinds).ok).toBe(false)
+    expect(applyOp(bare(), { op: 'course.replace', args: { course: broken } }, lessonTypes).ok).toBe(false)
   })
 })

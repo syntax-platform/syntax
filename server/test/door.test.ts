@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { after, before, it } from 'node:test'
 import { listOps } from '@syntax-platform/course'
 import { ACTIONS, ERROR_CODES, inputJsonSchema, type ActionName } from '@syntax-platform/course/actions'
+import { DOES } from '@syntax-platform/mcp/directions'
 import { z } from 'zod'
 import { sampleCourse, setText, setup } from './helpers.ts'
 
@@ -38,7 +39,7 @@ it('names each action once, in snake_case, with every word of its path in its in
 
 it('shows an AI every tool in about 7 KB, with each edit by its arguments and a page by its fields', () => {
   // Card tools, browser actions and the quiet ones are never shown to a model.
-  const tools = Object.entries(ACTIONS).filter(([, action]) => !('appOnly' in action) && !('httpOnly' in action) && !('quiet' in action)).map(([name, action]) => ({ name, description: action.does, inputSchema: inputJsonSchema(name as ActionName) }))
+  const tools = Object.entries(ACTIONS).filter(([, action]) => !('appOnly' in action) && !('httpOnly' in action) && !('quiet' in action)).map(([name, action]) => ({ name, description: DOES[name as ActionName], inputSchema: inputJsonSchema(name as ActionName) }))
   const size = JSON.stringify(tools).length
   assert.ok(size < 7400, `the tool list is ${size} characters`)
   const edit = inputJsonSchema('edit_course') as any
@@ -49,12 +50,12 @@ it('shows an AI every tool in about 7 KB, with each edit by its arguments and a 
   assert.deepEqual(Object.keys(written.properties), ['at', 'kind', 'before'])
   const page = (inputJsonSchema('create_course') as any).properties.course.properties.lessons.items.properties.pages.items
   assert.deepEqual(Object.keys(page.properties).sort(), ['before', 'id', 'input', 'kind', 'mark', 'task'])
-  assert.match(page.properties.input.description, /read_kind/)
+  assert.match(page.properties.input.description, /read_lesson_types/)
 })
 
 it('answers every action in the shape the list says', async () => {
-  answers('list_kinds', (await t.call('GET', '/api/reference')).body)
-  answers('read_kind', (await t.call('GET', '/api/reference/plot')).body)
+  answers('list_lesson_types', (await t.call('GET', '/api/reference')).body)
+  answers('read_lesson_types', (await t.call('GET', '/api/reference/plot')).body)
   answers('check_course', (await t.call('POST', '/api/check-course', undefined, { course: sampleCourse() })).body)
   const made = await t.call('POST', '/api/courses', ann, { course: sampleCourse() })
   assert.equal(made.status, 201)

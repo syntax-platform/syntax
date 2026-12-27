@@ -7,7 +7,7 @@ This repository has four parts. Each has one job.
 
 | Folder | What it is |
 |---|---|
-| `packages/course` | The course core: what a course is, the checker, the checked edits, the page kinds, the lesson player's rules and the `syntax-course` command. Everything else reads and changes courses through it. |
+| `packages/course` | The course core: what a course is, the checker, the checked edits, the lesson types, the lesson player's rules and the `syntax-course` command. Everything else reads and changes courses through it. |
 | `src/site` | The app: Home, Library, Community, Profile, Settings, the lesson screen and Create. React, built with Vite. |
 | `server` | The course server: keeps each course as one checked document with a log of changes, and lets people and AIs sign in. |
 | `website` | The website: the landing page and the changelog. Astro, with almost no script. |

@@ -2,14 +2,14 @@
 // engine of its own, so jumping to a page, or a page an AI has just changed, never disturbs the work on the others.
 import { canShow, LessonEngine, pageSignature, standInFor, type LessonAction, type LessonReading, type LessonStep, type PageDoc } from '@syntax-platform/course'
 import { canDrawPage } from '../../course/pages'
-import { siteCourseKinds } from '../../course/kinds'
+import { siteLessonTypes } from '../../course/lessonTypes'
 
 interface Place { page: PageDoc; signature: string; engine: LessonEngine; standsIn: boolean }
 
 /** A card lives as long as its chat, and a course goes on changing. A page it cannot play is there in its words. */
 const place = (page: PageDoc, broken = false): Place => {
-  const standsIn = broken || !canDrawPage(page.kind) || !canShow(page, { kinds: siteCourseKinds })
-  return { page, signature: pageSignature(page), engine: new LessonEngine([standsIn ? standInFor(page, true) : page], siteCourseKinds), standsIn }
+  const standsIn = broken || !canDrawPage(page.kind) || !canShow(page, { lessonTypes: siteLessonTypes })
+  return { page, signature: pageSignature(page), engine: new LessonEngine([standsIn ? standInFor(page, true) : page], siteLessonTypes), standsIn }
 }
 const isOpen = ({ engine }: Place) => !['done', 'empty'].includes(engine.read().phase)
 
@@ -70,7 +70,7 @@ export class LessonPlay {
   }
 
   read(hasNext = false): LessonReading {
-    const one = this.places[this.at]?.engine.read() ?? new LessonEngine([], siteCourseKinds).read()
+    const one = this.places[this.at]?.engine.read() ?? new LessonEngine([], siteLessonTypes).read()
     const each = this.places.map(({ engine }) => engine.read())
     const ids = (pick: (reading: LessonReading) => string[]) => each.flatMap(pick)
     const steps = each.map((reading, i): LessonStep => {

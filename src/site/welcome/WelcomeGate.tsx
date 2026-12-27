@@ -114,17 +114,17 @@ function SignInScreen({ signIn }: { signIn: SignInAvailability }) {
     if (user && !isSigningOut(user.id)) enter(Boolean(user.createdAt && Date.now() - user.createdAt.getTime() < FRESH_ACCOUNT_MS))
   }, [user, enter])
 
-  const problemKind: SignInAvailability | null = failed
+  const problemType: SignInAvailability | null = failed
     ? navigator.onLine === false
       ? 'offline'
       : 'unavailable'
     : !shown && (signIn === 'offline' || signIn === 'unavailable')
       ? signIn
       : null
-  const problem = problemKind && signInProblem(problemKind)
+  const problem = problemType && signInProblem(problemType)
   useEffect(() => {
-    if (problemKind) logWarn('welcome', 'welcome.cannot_sign_in', 'The sign-in screen explained why sign-in cannot start.', { kind: problemKind })
-  }, [problemKind])
+    if (problemType) logWarn('welcome', 'welcome.cannot_sign_in', 'The sign-in screen explained why sign-in cannot start.', { kind: problemType })
+  }, [problemType])
 
   if (entering || (user && !isSigningOut(user.id))) {
     return (

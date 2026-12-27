@@ -1,5 +1,5 @@
 // Change something and see what follows: how it is drawn. What follows, whether the goal can be reached and what is
-// still wrong are all worked out in the course package (kinds/change-and-see).
+// still wrong are all worked out in the course package (lesson-types/change-and-see).
 import { useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { aimsOf, chanceAt, circuitOf, kindOfControl, labelOf, meets, resultsAt, sayAim, sayValue, signFor, startSetting, stopsOfControl, TRIES, type ChangeAndSeeControl, type ChangeAndSeeInput, type PageDoc, type Setting } from '@syntax-platform/course'
 import type { PageContext } from '../../../course/pageTypes'

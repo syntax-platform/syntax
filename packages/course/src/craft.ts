@@ -10,8 +10,8 @@ import { pieces } from './parts/core/text.js'
 import { assemble, fillOfKey, shapeOf, type BuildFromTilesInput } from './parts/build-from-tiles/declaration.js'
 import { lineTrouble } from './figures/number-line.js'
 import { partTrouble, saysOf, type TextPart } from './figures/parts.js'
-import type { KindRegistry } from './kinds.js'
-import { lostMarks } from './kinds/passage.js'
+import type { LessonTypes } from './lesson-types.js'
+import { lostMarks } from './lesson-types/passage.js'
 import type { Problem } from './problems.js'
 import { ALL_OFFERED, somethingToMake, wordsFor, type Offers } from './offered.js'
 import { saidIn, TELLING, wordCount } from './said.js'
@@ -27,7 +27,7 @@ export const craftFixes = {
   'reading-list': 'Ask with it instead, one question for what matters most. For names and meanings there is match-pairs; for steps, put-in-order; for what belongs, choose-many.',
   'nothing-to-do': 'Add pages where the learner answers, builds, orders or moves something.',
   'only-choosing': 'Let the learner make the answer on some of them: {makes}.',
-  'one-kind-only': 'Change some to another kind: {makes}.',
+  'one-kind-only': 'Change some to another lesson type: {makes}.',
   'asks-about-the-text': 'Ask about the thing itself, with a case the learner has not seen.',
   'not-on-the-page': 'Put the thing itself, or its number, in the question or its picture. The learner sees one page at a time.',
   'only-press': 'Leave the answer out of the question, and ask for something they have to find out from what they see.',
@@ -41,7 +41,7 @@ export const craftFixes = {
   'no-reason': 'Add "why": what makes the right answer come out so, told from something on this page.',
   'starts-telling': 'Start with a question. Put the code or the picture of this page in its "before", and ask something that looking at it answers.',
   'only-picks': 'Turn one or two of the questions into fill-gaps, so the learner writes part of it from tiles. For a program, write-code does it too.',
-  'one-mould': 'Build this lesson another way: start with a broken example, a number to work out, or something to put together, and end on another kind.',
+  'one-mould': 'Build this lesson another way: start with a broken example, a number to work out, or something to put together, and end on another lesson type.',
   'false-sum': 'Work it out again, then put right every number on this page that came from it.',
   'wrong-reply': 'Say what really gives this answer, or put the answer that mistake gives.',
   'thinking-aloud': 'Work it out again before you send it, and say only what is so.',
@@ -52,7 +52,7 @@ export const craftFixes = {
   'picture-claim': 'Write in "shows" what that answer claims about the bars, so that the right one is true and a wrong one is not, or leave "shows" out.',
   'picture-false': 'Change the numbers of the picture until the right answer lands where the question asks and every wrong one can be seen on it.',
   'answers-unalike': 'Write them all the same way: only the numbers, with the unit in the question, or the unit on every one.',
-  'kind-not-offered': 'Send this page whole as another kind: {asks}.',
+  'kind-not-offered': 'Send this page whole as another lesson type: {asks}.',
   'crowded-name': 'Name what happens in it, one thing: "Stop One Early". If it holds several subjects, make each its own lesson.',
 }
 type Code = keyof typeof craftFixes
@@ -105,15 +105,15 @@ function everyLine({ line, equalTo, tiles, worked }: BuildFromTilesInput): strin
 }
 
 /** What a picture above would show falsely, once the answers of this page are drawn into it. */
-function falsePicture(page: PageDoc, kinds: KindRegistry): string | null {
+function falsePicture(page: PageDoc, lessonTypes: LessonTypes): string | null {
   const line = page.before?.map(part => ('figure' in part && part.figure.type === 'number-line' ? part.figure : null)).find(Boolean)
   const graph = page.before?.map(part => ('plot' in part && part.answer ? { plot: GraphShown.parse(part.plot), answer: part.answer } : null)).find(Boolean)
   if (!line && !graph) return null
-  const kind = kinds.get(page.kind)
-  // Some kinds work out their answers as they are read, and an author's own page does not carry them.
-  const { data: input } = kind?.input.safeParse(page.input) ?? {}
-  if (!kind || input === undefined) return null
-  const { question } = kind
+  const lessonType = lessonTypes.get(page.kind)
+  // Some lesson types work out their answers as they are read, and an author's own page does not carry them.
+  const { data: input } = lessonType?.input.safeParse(page.input) ?? {}
+  if (!lessonType || input === undefined) return null
+  const { question } = lessonType
   const ideal = question?.rightAnswer?.(input) ?? question?.reveal?.(input, question.begin(input))
   const right = question?.says && ideal !== undefined ? question.says(input, ideal) : null
   const { answer, choices } = page.input as { answer?: string; choices?: Choice[] }
@@ -124,10 +124,10 @@ function falsePicture(page: PageDoc, kinds: KindRegistry): string | null {
 }
 
 /** What is wrong with a graph that draws what is typed, on this page. */
-function typedFault({ before, kind, input: raw }: PageDoc, kinds: KindRegistry): { message: string; fix: string } | null {
+function typedFault({ before, kind, input: raw }: PageDoc, lessonTypes: LessonTypes): { message: string; fix: string } | null {
   const plot = before?.map(part => ('plot' in part ? GraphShown.parse(part.plot) : null)).find(one => one && drawsAnswer(one))
   if (!plot) return null
-  const { input, question } = kinds.get(kind) ?? {}
+  const { input, question } = lessonTypes.get(kind) ?? {}
   const read = input?.safeParse(raw)
   if (!read?.success) return null
   const ideal = question?.soFar && (question.rightAnswer?.(read.data) ?? question.reveal?.(read.data, question.begin(read.data)))
@@ -153,7 +153,7 @@ function falseClaim(page: PageDoc): string | null {
 /** Maths with no $ signs round it, which is shown as it is typed and not drawn. */
 const mathsAsText = (said: string) => pieces(said).some(piece => piece.kind === 'words' && /\\[a-z]{2,}|[\^_]\{/i.test(piece.body))
 
-function pageProblems(page: PageDoc, kinds: KindRegistry): { code: Code; field: string; message: string; fix?: string }[] {
+function pageProblems(page: PageDoc, lessonTypes: LessonTypes): { code: Code; field: string; message: string; fix?: string }[] {
   const input = page.input as Record<string, any>
   const found: { code: Code; field: string; message: string; fix?: string }[] = certainFaults(page)
   if (isReading(page)) {
@@ -177,9 +177,9 @@ function pageProblems(page: PageDoc, kinds: KindRegistry): { code: Code; field: 
   }
   const prompt = String(input.prompt ?? '')
   for (const [i, part] of (page.before ?? []).entries()) if ('figure' in part && part.figure.type === 'drawing') for (const { path, message, fix } of drawingFaults(part.figure, undefined, [], [i, 'figure'])) found.push({ code: 'drawing-wrong', field: 'before', message: `${path.slice(2).join('.')}: ${message}`, fix })
-  const shown = falsePicture(page, kinds)
+  const shown = falsePicture(page, lessonTypes)
   if (shown) found.push({ code: 'picture-false', field: 'before', message: shown })
-  const typed = typedFault(page, kinds)
+  const typed = typedFault(page, lessonTypes)
   if (typed) found.push({ code: 'picture-false', field: 'before', ...typed })
   const claimed = falseClaim(page)
   if (claimed) found.push({ code: 'picture-claim', field: 'choices', message: claimed })
@@ -220,7 +220,7 @@ function pageProblems(page: PageDoc, kinds: KindRegistry): { code: Code; field: 
   }
   const raw = page.kind === 'fill-gaps' && !input.language ? [...input.answers, ...input.extra ?? [], ...(input.instead ?? []).flat()].find(mathsAsText) : undefined
   if (raw !== undefined) found.push({ code: 'maths-as-text', field: 'answers', message: `The learner sees "${raw}" on its tile as it is typed, signs and all.` })
-  if (kinds.get(page.kind)?.warnWithoutWhy && !String(input.why ?? '').trim()) {
+  if (lessonTypes.get(page.kind)?.warnWithoutWhy && !String(input.why ?? '').trim()) {
     found.push({ code: 'no-reason', field: 'why', message: 'The learner answers and is never told why it is right.' })
   }
   return found
@@ -235,7 +235,7 @@ const showsCode = (page: PageDoc) => page.kind === 'read-code' || page.kind === 
   || !!page.before?.some(part => 'figure' in part && (part.figure.type === 'code' || part.figure.type === 'program')) || /```/.test(String((page.input as { body?: unknown }).body ?? ''))
 const writesCode = (page: PageDoc) => page.kind === 'fill-gaps' || page.kind === 'run-code' || page.kind === 'write-code' || page.kind === 'workspace'
 
-/** The kinds a learner goes through, each run of one kind counted once. */
+/** The lesson types a learner goes through, each run of one lesson type counted once. */
 const wayOf = (lesson: LessonDoc) => lesson.pages.map(page => page.kind).filter((kind, i, all) => kind !== all[i - 1]).join(', ')
 /** What is wrong when a lesson goes the same way as three before it. */
 export function sameWay(earlier: readonly LessonDoc[], lesson: LessonDoc): string | null {
@@ -279,17 +279,17 @@ function lessonProblems(lesson: LessonDoc, offers: Offers): { code: Code; page?:
 }
 
 /** Every reason this course would be poor to learn from. The course has passed checkCourse. */
-export function craftProblems(course: Pick<CourseDoc, 'lessons'>, kinds: KindRegistry, offers: Offers = ALL_OFFERED): Problem[] {
+export function craftProblems(course: Pick<CourseDoc, 'lessons'>, lessonTypes: LessonTypes, offers: Offers = ALL_OFFERED): Problem[] {
   const problem = (at: string, code: Code, message: string, fix: string = craftFixes[code]): Problem => ({ at, code, message, fix: wordsFor(fix, offers) })
   return course.lessons.flatMap((lesson, li) => [
     ...[...newLessonProblems(lesson, course.lessons.slice(0, li), offers), ...lessonProblems(lesson, offers)].map(({ code, page, message }) => problem(`lessons[${li}]${page === undefined ? '' : `.pages[${page}]`}`, code, message)),
     ...lesson.pages.flatMap((page, pi) => (offers.get(page.kind) ? [] : [problem(`lessons[${li}].pages[${pi}]`, 'kind-not-offered', `New pages are not made as ${page.kind}.`)])),
-    ...lesson.pages.flatMap((page, pi) => pageProblems(page, kinds).map(({ code, field, message, fix }) => problem(`lessons[${li}].pages[${pi}].${field === 'before' ? field : `input.${field}`}`, code, message, fix))),
+    ...lesson.pages.flatMap((page, pi) => pageProblems(page, lessonTypes).map(({ code, field, message, fix }) => problem(`lessons[${li}].pages[${pi}].${field === 'before' ? field : `input.${field}`}`, code, message, fix))),
   ])
 }
 
 /** The new reasons an edit brings, by lesson and page rather than position, so old ones never block an edit. */
-export function craftProblemsAdded(before: CourseDoc, after: CourseDoc, kinds: KindRegistry, offers: Offers = ALL_OFFERED): Problem[] {
+export function craftProblemsAdded(before: CourseDoc, after: CourseDoc, lessonTypes: LessonTypes, offers: Offers = ALL_OFFERED): Problem[] {
   const keyOf = (course: CourseDoc, { at, code }: Problem) => {
     const [, li, pi] = /^lessons\[(\d+)\](?:\.pages\[(\d+)\])?/.exec(at)!
     const lesson = course.lessons[Number(li)]!
@@ -306,8 +306,8 @@ export function craftProblemsAdded(before: CourseDoc, after: CourseDoc, kinds: K
   }
   const had = new Set(before.lessons.map(lesson => lesson.id))
   const ofOld = ({ at, code }: Problem) => NEW_LESSON.has(code) && had.has(after.lessons[Number(/\d+/.exec(at)![0])]!.id)
-  const known = new Set(craftProblems(before, kinds, offers).map(problem => keyOf(before, problem)))
-  return craftProblems(after, kinds, offers).filter(problem => !known.has(keyOf(after, problem)) && !ofOld(problem) && !better(problem))
+  const known = new Set(craftProblems(before, lessonTypes, offers).map(problem => keyOf(before, problem)))
+  return craftProblems(after, lessonTypes, offers).filter(problem => !known.has(keyOf(after, problem)) && !ofOld(problem) && !better(problem))
 }
 
 /**

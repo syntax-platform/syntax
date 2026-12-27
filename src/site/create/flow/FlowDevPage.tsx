@@ -1,4 +1,4 @@
-// Dev-only door onto the flow, with a course for every kind of page and one long enough to scroll.
+// Dev-only door onto the flow, with a course for every lesson type and one long enough to scroll.
 import { useState } from 'react'
 import { logInfo } from '../../core/log'
 import { CourseFlow } from './CourseFlow'

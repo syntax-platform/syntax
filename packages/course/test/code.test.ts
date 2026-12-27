@@ -6,14 +6,14 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { checkCourse } from '../src/check.js'
 import { LessonEngine } from '../src/lesson.js'
-import { courseKinds, placeNotes, startingCode, type WriteCodeAnswer, type WriteCodeInput } from '../src/parts/index.js'
+import { courseLessonTypes, placeNotes, startingCode, type WriteCodeAnswer, type WriteCodeInput } from '../src/parts/index.js'
 import { pythonInWords } from '../src/parts/code/python-words.js'
 import { wholeCode, type CodeTask } from '../src/parts/code/run.js'
 import { ASKING_PAGE, PROGRAM_PAGE } from '../src/plan.js'
 import { runCode, workCourse, workPage } from '../src/work/index.js'
 
-const kinds = courseKinds()
-const example = kinds.get('write-code')!.example as WriteCodeInput
+const lessonTypes = courseLessonTypes()
+const example = lessonTypes.get('write-code')!.example as WriteCodeInput
 const written = () => { const { worked, ...rest } = structuredClone(example); return rest }
 
 describe('a program tried with other values', () => {
@@ -37,7 +37,7 @@ describe('a program tried with other values', () => {
   })
 
   it('needs a plain value above to change', () => {
-    const says = (above: string | undefined) => kinds.get('write-code')!.input.safeParse({ ...PROGRAM_PAGE, above, worked: { ran: '' } }).error?.issues.some(({ message }) => message.includes('gives `age` a plain value'))
+    const says = (above: string | undefined) => lessonTypes.get('write-code')!.input.safeParse({ ...PROGRAM_PAGE, above, worked: { ran: '' } }).error?.issues.some(({ message }) => message.includes('gives `age` a plain value'))
     expect([says('let age = 8'), says('let age = 4 + 4'), says(undefined)]).toEqual([false, true, true])
     expect(workPage('write-code', PROGRAM_PAGE).ok).toBe(true)
   })
@@ -84,8 +84,8 @@ describe('notes inside code', () => {
     const course = { schemaVersion: 1, kind: 'course', id: 'c', name: 'C', lessons: [{ id: 'l', name: 'L', pages: [
       { id: 'p', kind: 'text', before: [{ figure: { type: 'code', code, notes: [{ on: 'total', say: 'x' }] } }], input: { body: 'Read.' } },
     ] }] }
-    expect(checkCourse(course, kinds).problems).toHaveLength(1)
-    const page = (on: string, nth?: number) => kinds.get('read-code')!.input.safeParse({ language: 'python', code, notes: [{ on, nth, say: 'x' }] })
+    expect(checkCourse(course, lessonTypes).problems).toHaveLength(1)
+    const page = (on: string, nth?: number) => lessonTypes.get('read-code')!.input.safeParse({ language: 'python', code, notes: [{ on, nth, say: 'x' }] })
     expect(page('total').error!.issues[0]!.message).toContain('3 times')
     expect(page('total', 2).success).toBe(true)
     expect(page('total', 9).success).toBe(false)
@@ -163,7 +163,7 @@ describe('the write-code page', () => {
   })
 
   it('refuses a page whose tests changed after the solution was run', () => {
-    const input = kinds.get('write-code')!.input
+    const input = lessonTypes.get('write-code')!.input
     expect(input.safeParse(example).success).toBe(true)
     expect(input.safeParse({ ...example, prompt: 'Other words.' }).success).toBe(true)
     expect(input.safeParse({ ...example, tests: [{ run: 'double(1)', gives: 3 }] }).error!.issues[0]!.message).toMatch(/has not been run/)
@@ -178,10 +178,10 @@ describe('the write-code page', () => {
     const course = { schemaVersion: 1, kind: 'course', id: 'c', name: 'C', lessons: [{ id: 'l', name: 'L', pages: [{ id: 'p', kind: 'write-code', input: written() }] }] }
     const worked = workCourse(course)
     expect(worked.problems).toEqual([])
-    expect(checkCourse(worked.course, kinds).ok).toBe(true)
+    expect(checkCourse(worked.course, lessonTypes).ok).toBe(true)
   })
 
-  const engine = () => new LessonEngine([{ id: 'p', kind: 'write-code', input: example }], kinds)
+  const engine = () => new LessonEngine([{ id: 'p', kind: 'write-code', input: example }], lessonTypes)
   const answered = (code: string): WriteCodeAnswer => {
     const run = runCode(example, code)
     return { code, ran: { code, right: run.right, note: run.note } }
@@ -197,7 +197,7 @@ describe('the write-code page', () => {
     expect(player.send({ type: 'check' }).phase).toBe('ask')
     player.send({ type: 'answer', value: answered(example.solution) })
     expect(player.send({ type: 'check' }).phase).toBe('right')
-    const again = new LessonEngine([{ id: 'p', kind: 'write-code', input: example }], kinds, { saved: player.save() })
+    const again = new LessonEngine([{ id: 'p', kind: 'write-code', input: example }], lessonTypes, { saved: player.save() })
     expect(again.read().phase).toBe('right')
   })
 
@@ -210,8 +210,8 @@ describe('the write-code page', () => {
     }
     expect(player.read()).toMatchObject({ misses: 2, canShowAnswer: true, answer: wrong })
     expect(player.read().tried).toHaveLength(1)
-    expect(new LessonEngine([{ id: 'p', kind: 'write-code', input: example }], kinds, { saved: player.save() }).read().phase).toBe('hint')
-    const mended = new LessonEngine([{ id: 'p', kind: 'write-code', input: example }], kinds, { saved: player.save() })
+    expect(new LessonEngine([{ id: 'p', kind: 'write-code', input: example }], lessonTypes, { saved: player.save() }).read().phase).toBe('hint')
+    const mended = new LessonEngine([{ id: 'p', kind: 'write-code', input: example }], lessonTypes, { saved: player.save() })
     mended.send({ type: 'answer', value: answered(example.solution) })
     expect(mended.send({ type: 'check' }), 'a run that does not pass costs nothing').toMatchObject({ phase: 'right', firstRight: ['p'], missedPages: [] })
     const shown = player.send({ type: 'show-answer' })

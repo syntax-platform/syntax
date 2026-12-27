@@ -1,4 +1,4 @@
-// The two small drawings a verdict uses, in one place so every kind and the player draw the same
+// The two small drawings a verdict uses, in one place so every lesson type and the player draw the same
 // ones. They are decoration: the words beside them, or the name of the thing they sit on, say it.
 const stroke = { fill: 'none', stroke: 'currentColor', strokeWidth: 2.6, strokeLinecap: 'round' } as const
 

@@ -2,17 +2,17 @@
 import assert from 'node:assert/strict'
 import { test } from 'vitest'
 import { checkCourse, craftProblems, newCourse, partInWords, withoutParts, type PageDoc, type ProgramFigure } from '../src/index.js'
-import { courseKinds } from '../src/parts/index.js'
+import { courseLessonTypes } from '../src/parts/index.js'
 
 const code = 'height = 0\nfor turn in range(10):\n    height = height + 5\n    print(height)'
 const program: ProgramFigure = { type: 'program', language: 'python', code }
 const said = (parts: unknown, before: unknown[] = [{ figure: program }]) => ({ id: 'said', kind: 'text', before, input: { parts } })
 const course = (page: unknown) => ({ ...newCourse('c', 'C'), lessons: [{ id: 'l', name: 'L', pages: [page] }] })
-const wrong = (page: unknown) => checkCourse(course(page), courseKinds()).problems.map(problem => problem.at)
+const wrong = (page: unknown) => checkCourse(course(page), courseLessonTypes()).problems.map(problem => problem.at)
 const poor = (page: unknown) => {
-  const checked = checkCourse(course(page), courseKinds())
+  const checked = checkCourse(course(page), courseLessonTypes())
   assert.ok(checked.ok, JSON.stringify(checked.problems))
-  return craftProblems(checked.course, courseKinds())
+  return craftProblems(checked.course, courseLessonTypes())
 }
 const good = [
   { say: 'There is one `print`, but ten numbers came out.', on: 'print(height)' },

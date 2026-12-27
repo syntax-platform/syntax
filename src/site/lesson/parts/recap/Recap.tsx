@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react'
 import { gapPieces, graphsOf, type ChooseManyInput, type ChooseOneInput, type FillGapsInput, type MatchPairsInput, type PageDoc, type PutInOrderInput } from '@syntax-platform/course'
 import { plain } from '@syntax-platform/course/parts/core/text'
-import { siteCourseKinds } from '../../../course/kinds'
+import { siteLessonTypes } from '../../../course/lessonTypes'
 import { askedOf } from '../core/asked'
 import { Tick } from '../core/Marks'
 import { Rich } from '../core/Rich'
@@ -40,7 +40,7 @@ function answerOf({ kind, input }: PageDoc): [words: string, drawn: ReactNode] |
     const { text, answers, language } = input as FillGapsInput
     return language ? null : [text + answers.join(''), <p data-line="">{gapPieces(text).map((piece, i) => <span key={i}><Rich text={piece} />{answers[i] === undefined ? null : <b><Rich text={answers[i]} /></b>}</span>)}</p>]
   }
-  const says = kind === 'keypad' && siteCourseKinds.get(kind)?.question?.rightWords(input)
+  const says = kind === 'keypad' && siteLessonTypes.get(kind)?.question?.rightWords(input)
   return says ? [says, <p><Rich text={says} /></p>] : null
 }
 

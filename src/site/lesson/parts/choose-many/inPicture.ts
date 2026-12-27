@@ -1,6 +1,6 @@
 import { amountOf, barOf, beginDoing, worthOf, type ChooseManyInput, type NumberLine, type PageContent, type PageDoc, type Picture, type RowThing, type SaidOne } from '@syntax-platform/course'
 import type { Figure } from '@syntax-platform/course/parts/core/figure'
-import { siteCourseKinds } from '../../../course/kinds'
+import { siteLessonTypes } from '../../../course/lessonTypes'
 import { comparedWith, partOf } from '../figures/line/about'
 import { answersOn, type Answered } from '../figures/line/stand'
 
@@ -53,8 +53,8 @@ function find(page: PageDoc): InPicture | null {
   const [item] = pictures
   if (pictures.length !== 1 || !item || !('figure' in item)) return null
   const input = page.input as ChooseManyInput
-  const kind = siteCourseKinds.get('choose-many')!
-  const says = input.choices.map(({ id }) => (kind.question!.says!(input, [id]) as readonly SaidOne[])[0]!)
+  const lessonType = siteLessonTypes.get('choose-many')!
+  const says = input.choices.map(({ id }) => (lessonType.question!.says!(input, [id]) as readonly SaidOne[])[0]!)
   const { figure } = item
   if (figure.type === 'drawing') return inDrawing(figure, input, says)
   if (figure.type === 'bars') {

@@ -3,9 +3,10 @@
 // (server/mcp/stable.tgz, made by scripts/mcp/stable.mjs). Both answer at the same address. This tells the MCP who is
 // calling, and runs its actions through the same door as everything else (door.ts). Without this file and its line in
 // main.ts, the server runs as before.
-import { createMcp as beta, VERSION as betaVersion } from '@syntax-platform/mcp'
+import { asCalledToday, type ActionName } from '@syntax-platform/course/actions'
+import { createMcp as beta, VERSION as betaVersion, type Connection, type SignIn } from '@syntax-platform/mcp'
 import type { Context, Hono } from 'hono'
-import { createMcp as stable, VERSION as stableVersion, type Connection, type SignIn } from 'mcp-stable'
+import { createMcp as stable, VERSION as stableVersion } from 'mcp-stable'
 import { z } from 'zod'
 import { adminTools, type Admin } from './admin.ts'
 import type { Db } from './db/index.ts'
@@ -19,7 +20,7 @@ import { connectionCalled, connectionLeft, connectionSeen } from './presence.ts'
 import { publishCourse } from './releases.ts'
 import { arrive, bannedWords, isBanned } from './users.ts'
 
-const MCP: Record<McpChannel, typeof stable> = { stable, beta }
+const MCP = { stable, beta } as Record<McpChannel, typeof beta>
 const WRITES = new Set(['create_course', 'write_lesson', 'edit_course', 'undo', 'redo'])
 
 type AiCaller = Extract<Caller, { via: 'connection' }>
@@ -63,7 +64,9 @@ export function mountMcp(app: Pick<Hono<any>, 'all' | 'get'>, db: Db, auth: Auth
         // What the person does in the card is theirs and outside the AI's run, so undo_run never takes it
         // back. Allowing publishing names the connection the permission is for.
         const person: Actor = { kind: 'person', id: userId, ...(action === 'allow_publish' ? { connectionId } : {}) }
-        const done = await runAction(db, caller, by === 'ai' ? ai : person, action, input, urls.site)
+        // Stable's MCP may be older than this server.
+        const now = asCalledToday(action, input)
+        const done = await runAction(db, caller, by === 'ai' ? ai : person, now.name as ActionName, now.input, urls.site)
         // A run is Working only while a write is made: a host never says when its AI stopped.
         if (done.ok && WRITES.has(action)) {
           await setRun(db, ai, runId, { status: 'finished' }).catch(error => log('error', 'mcp.run_not_settled', { runId, error: String(error) }))
@@ -73,7 +76,7 @@ export function mountMcp(app: Pick<Hono<any>, 'all' | 'get'>, db: Db, auth: Auth
     }
   }
 
-  const answer = (c: Context, path: string, channel: McpChannel, signed: SignIn, own: Pick<Parameters<typeof stable>[0], 'name' | 'more'> = {}) =>
+  const answer = (c: Context, path: string, channel: McpChannel, signed: SignIn, own: Pick<Parameters<typeof beta>[0], 'name' | 'more'> = {}) =>
     MCP[channel]({
       ...own,
       site: urls.site,

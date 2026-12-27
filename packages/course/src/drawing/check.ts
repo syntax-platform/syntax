@@ -1,5 +1,5 @@
 // What is wrong with a drawing, found by trying it: every fault says what to write instead.
-import { evaluate, namesIn, ruleType, type RuleType } from '../kinds/formula.js'
+import { evaluate, namesIn, ruleType, type RuleType } from '../lesson-types/formula.js'
 import { sayNumber } from '../said-number.js'
 import type { Amount, BeamThing, Picture, Place, Thing } from './schema.js'
 import { amountOf, beginDoing, bracesIn, doingsIn, doingsOf, isRange, MOST_DOINGS, MOST_PICKED, partsOf, pickedParts, placeOf, rangesOf, ruleOf, solve, stopsOf, tapsOf, valuesOf, worthOf, type Doing } from './machine.js'

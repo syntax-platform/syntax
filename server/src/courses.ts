@@ -8,7 +8,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { and, asc, desc, eq, gt, inArray, isNull, or, sql, TransactionRollbackError } from 'drizzle-orm'
-import { applyOps, checkCourse, closedType, craftProblems, craftProblemsAdded, kindInShort, listKinds, listOps, mixChoices, passagesInOps, readKind, spellOut, taskOf, upgradeCourse, withPassages, type CourseDoc, type OpCall } from '@syntax-platform/course'
+import { applyOps, checkCourse, closedType, craftProblems, craftProblemsAdded, lessonTypeInShort, listLessonTypes, listOps, mixChoices, passagesInOps, readLessonType, spellOut, taskOf, upgradeCourse, withPassages, type CourseDoc, type OpCall } from '@syntax-platform/course'
 import { pictureFor } from '@syntax-platform/course/pictures'
 import { LINK_ACCESS, ROLES, type Role } from '@syntax-platform/course/actions'
 import { NOT_CHECKED, shownCodeProblemsApart, workCourseApart } from '@syntax-platform/course/work/apart'
@@ -21,7 +21,7 @@ import { makersOf } from './makers.ts'
 import { claimRun, connectionActive, connectionRevoked, placeFromOps, wrongRun } from './runs.ts'
 import { log } from './log.ts'
 import { lastRunByCourse } from './notes.ts'
-import { KEEP_PAGE, kinds, kindsFor, OFFERED, sendsStandIn, showsPassages } from './tools.ts'
+import { KEEP_PAGE, lessonTypes, lessonTypesFor, OFFERED, sendsStandIn, showsPassages } from './tools.ts'
 import { ensureUser } from './users.ts'
 
 export { events, type Actor, type Change, type CourseEvent, type Done, type Fail, type RunStatus, type RunSummary } from './events.ts'
@@ -294,9 +294,9 @@ interface Plan {
 function reverse(course: CourseDoc, steps: Row[]) {
   const calls: OpCall[] = []
   for (const step of steps) {
-    const back = applyOps(course, step.inverseOps, kinds)
+    const back = applyOps(course, step.inverseOps, lessonTypes)
     if (!back.ok) return back
-    const replay = applyOps(back.course, step.ops, kinds)
+    const replay = applyOps(back.course, step.ops, lessonTypes)
     if (!replay.ok || !isDeepStrictEqual(replay.course, course))
       return { ok: false as const, fix: 'A later edit changed the same part. Review the course first.' }
     calls.unshift(back.undo)
@@ -330,7 +330,7 @@ async function commit(
     if (repeated) return repeated
     const planned = await plan({ version: row.version, course: row.document })
     if ('ok' in planned) return planned
-    const result = planned.reversing ? reverse(row.document, planned.reversing) : applyOps(row.document, planned.ops, kinds)
+    const result = planned.reversing ? reverse(row.document, planned.reversing) : applyOps(row.document, planned.ops, lessonTypes)
     if (!result.ok) {
       log('warn', 'course.ops_refused', { courseId, kind: planned.kind, fix: result.fix, actor })
       return { ...fail(422, planned.refusal ? `${planned.refusal} ${result.fix}` : result.fix), ...('problems' in result && result.problems ? { problems: result.problems } : {}) }
@@ -438,7 +438,7 @@ export function applyCourseOps(db: Db, courseId: string, actor: Actor, ops: unkn
     return {
       ops: mixNewChoices(prepared.ops), ...plan,
       review(after) {
-        const problems = craftProblemsAdded(current.course, after, kinds, OFFERED)
+        const problems = craftProblemsAdded(current.course, after, lessonTypes, OFFERED)
         if (!problems.length) return null
         log('warn', 'course.craft_refused', { courseId, codes: [...new Set(problems.map(p => p.code))], problems: problems.length })
         return { ...fail(422, 'This would work, but the learner would not learn much from it.'), problems, next: 'Nothing was saved. Fix every line above and send the edit again.' }
@@ -595,7 +595,7 @@ export async function setLinkAccess(db: Db, courseId: string, access: unknown): 
  *  checker's warnings by lesson and page id. No page inputs, so a long course stays short. */
 export function outlineOf(course: CourseDoc, version: number) {
   const { lessons, level: _, ...fields } = course
-  const checked = checkCourse(course, kinds)
+  const checked = checkCourse(course, lessonTypes)
   const warnings = checked.warnings.map(w => {
     const [, li, pi, rest] = /^lessons\[(\d+)\](?:\.pages\[(\d+)\])?\.?(.*)$/.exec(w.at) ?? []
     const lesson = li === undefined ? undefined : lessons[Number(li)]
@@ -611,7 +611,7 @@ export function outlineOf(course: CourseDoc, version: number) {
     version, ...fields,
     lessons: lessons.map(lesson => ({
       id: lesson.id, name: lesson.name,
-      pages: lesson.pages.map(page => ({ id: page.id, kind: page.kind, task: taskOf(page, kinds) })),
+      pages: lesson.pages.map(page => ({ id: page.id, kind: page.kind, task: taskOf(page, lessonTypes) })),
     })),
     warnings,
   }
@@ -643,9 +643,9 @@ async function prepareCourse(input: unknown, actor?: Pick<Actor, 'id' | 'kind' |
     upgraded.notes.push(...notes)
   }
   const worked = await workCourseApart(upgraded.input, actor?.id)
-  const checked = worked.problems.length ? { ok: false as const, problems: worked.problems, warnings: [] } : checkCourse(worked.course, kinds)
+  const checked = worked.problems.length ? { ok: false as const, problems: worked.problems, warnings: [] } : checkCourse(worked.course, lessonTypes)
   if (checked.ok && actor && actor.kind !== 'person') {
-    const problems = [...await shownCodeProblemsApart(checked.course, actor.id), ...craftProblems(checked.course, kinds, OFFERED)]
+    const problems = [...await shownCodeProblemsApart(checked.course, actor.id), ...craftProblems(checked.course, lessonTypes, OFFERED)]
     if (problems.length) return { ok: false as const, problems, warnings: checked.warnings, notes: upgraded.notes }
     checked.course.lessons = checked.course.lessons.map(lesson => ({ ...lesson, pages: lesson.pages.map(mixChoices) }))
   }
@@ -659,27 +659,27 @@ export async function checkWholeCourse(input: unknown, actor?: Pick<Actor, 'id' 
   return { ok: checked.ok, problems: checked.ok ? [] : checked.problems, warnings: checked.warnings, notes: checked.notes }
 }
 
-// What a course may be made of. A short list first, so a small AI reads it whole; each kind in full on asking.
-// `version` changes whenever any kind or edit does.
+// What a course may be made of. A short list first, so a small AI reads it whole; each lesson type in full on asking.
+// `version` changes whenever any lesson type or edit does.
 const referenceVersion = createHash('sha256')
-  .update(JSON.stringify([listOps(), kinds.names().map(name => readKind(kinds, name))]))
+  .update(JSON.stringify([listOps(), lessonTypes.names().map(name => readLessonType(lessonTypes, name))]))
   .digest('hex')
   .slice(0, 12)
 
-/** Every kind and every edit, a line each. */
-export const kindList = (actor?: Actor | null) => ({ version: referenceVersion, ...listKinds(kindsFor(actor)) })
+/** Every lesson type and every edit, a line each. */
+export const lessonTypeList = (actor?: Actor | null) => ({ version: referenceVersion, ...listLessonTypes(lessonTypesFor(actor)) })
 
-/** One kind whole, or several named with commas, each in short. */
-export function kindOf(name: string, actor?: Actor | null): Done<{ version: string }> {
+/** One lesson type whole, or several named with commas, each in short. */
+export function lessonTypesCalled(name: string, actor?: Actor | null): Done<{ version: string }> {
   const names = [...new Set(name.split(',').map(part => part.trim()).filter(Boolean))]
   if (names.length > 1) {
-    const missing = names.find(one => !kindsFor(actor).get(one))
-    if (missing) return kindOf(missing, actor)
-    return { ok: true, version: referenceVersion, kinds: names.map(one => kindInShort(kinds, one)), more: 'Ask for one kind alone to read what each field is for.' } as Done<{ version: string }>
+    const missing = names.find(one => !lessonTypesFor(actor).get(one))
+    if (missing) return lessonTypesCalled(missing, actor)
+    return { ok: true, version: referenceVersion, lessonTypes: names.map(one => lessonTypeInShort(lessonTypes, one)), more: 'Ask for one alone to read what each field is for.' } as Done<{ version: string }>
   }
-  if (kinds.get(name) && !kindsFor(actor).get(name)) return fail(404, `New pages are not made as ${name}. To change one that exists, keep its fields as read_lesson shows them. For a new page: ${kindsFor(actor).names().join(', ')}.`)
-  const kind = readKind(kinds, name)
-  if (!kind) return fail(404, `There is no page kind "${name}". The kinds are: ${kindsFor(actor).names().join(', ')}.`)
+  if (lessonTypes.get(name) && !lessonTypesFor(actor).get(name)) return fail(404, `New pages are not made as ${name}. To change one that exists, keep its fields as read_lesson shows them. For a new page: ${lessonTypesFor(actor).names().join(', ')}.`)
+  const kind = readLessonType(lessonTypes, name)
+  if (!kind) return fail(404, `There is no lesson type "${name}". The lesson types are: ${lessonTypesFor(actor).names().join(', ')}.`)
   return { ok: true, version: referenceVersion, ...kind }
 }
 

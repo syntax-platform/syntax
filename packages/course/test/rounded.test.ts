@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { keypadEntry, roundedLine, type KeypadInput } from '../src/parts/keypad/declaration.js'
 import { asTyped, cursorLast, entryLatex, readTyped } from '../src/parts/keypad/entry.js'
-import { courseKinds } from '../src/parts/index.js'
+import { courseLessonTypes } from '../src/parts/index.js'
 import { tidyPages } from '../src/plan.js'
 import { workPage } from '../src/work/index.js'
 
@@ -85,9 +85,9 @@ describe('a rounded answer', () => {
   })
 
   it('is a page a lesson can hold, with its answer kept', () => {
-    const kind = courseKinds().get('keypad')!
-    expect(kind.input.safeParse(pole).success).toBe(true)
-    expect(kind.question!.answer.safeParse(type(pole, '12sin(35)')).success).toBe(true)
+    const lessonType = courseLessonTypes().get('keypad')!
+    expect(lessonType.input.safeParse(pole).success).toBe(true)
+    expect(lessonType.question!.answer.safeParse(type(pole, '12sin(35)')).success).toBe(true)
   })
 
   it('reads every way a sine is written, and gives it back', () => {

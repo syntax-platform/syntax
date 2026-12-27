@@ -1,8 +1,8 @@
 import { z } from 'zod'
-import { CONSTANTS, FUNCTIONS, namesIn, parseFormula } from '../kinds/formula.js'
-import { curveNames, curvesAt, plotInputShape, refinePlot, runsStraight, shapesAt, startValues, valueOf, type PlotInput } from '../kinds/plot.js'
+import { CONSTANTS, FUNCTIONS, namesIn, parseFormula } from '../lesson-types/formula.js'
+import { curveNames, curvesAt, plotInputShape, refinePlot, runsStraight, shapesAt, startValues, valueOf, type PlotInput } from '../lesson-types/plot.js'
 import { numberIn, sayNumber } from '../said-number.js'
-import type { Said } from '../kinds.js'
+import type { Said } from '../lesson-types.js'
 
 /** A graph over a question. It asks nothing itself. */
 export const GraphShown = plotInputShape.extend({

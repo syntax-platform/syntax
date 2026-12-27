@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { driveRoverKind, roverRun, roverTiles, type DriveRoverInput } from '../src/kinds/drive-rover.js'
+import { driveRoverType, roverRun, roverTiles, type DriveRoverInput } from '../src/lesson-types/drive-rover.js'
 
-const { question, input: schema, example } = driveRoverKind
+const { question, input: schema, example } = driveRoverType
 const loop = (more: Partial<DriveRoverInput> = {}): DriveRoverInput => ({
   prompt: 'Drive the rover to the ring.', roads: [[[0, 0], [3, 0], [3, 2]]], start: { at: [0, 0], faces: 'east' }, goals: [[3, 2]],
   code: 'while not at_goal():\n    if ___:\n        forward()\n    else:\n        left()', answers: ['road_ahead()'], ...more,

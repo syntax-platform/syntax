@@ -14,7 +14,9 @@
   },
   "exports": {
     ".": "./src/index.ts",
-    "./local": "./src/local.ts"
+    "./directions": "./src/directions.ts",
+    "./local": "./src/local.ts",
+    "./teach": "./src/teach.ts"
   },
   "scripts": {
     "start": "node src/main.ts",

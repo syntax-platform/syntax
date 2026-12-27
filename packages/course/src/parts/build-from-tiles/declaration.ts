@@ -1,4 +1,4 @@
-// Build an answer from tiles: the declaration. Everything else about this kind is produced from
+// Build an answer from tiles: the declaration. Everything else about this lesson type is produced from
 // this file: the inputs an author writes (with their rules), the state a program can read, the
 // actions it can take, and how an answer is judged.
 //
@@ -437,9 +437,9 @@ function rightNote(q: Q, mark: Marked & { is: 'right' }): string {
 
 const notesFor = new WeakMap<object, string[]>()
 
-// ---- The kind --------------------------------------------------------------------------------
+// ---- The lesson type --------------------------------------------------------------------------------
 
-/** The usual task line when this kind is a course page. */
+/** The usual task line when this lesson type is a course page. */
 export const tilesTask = 'Build the expression'
 
 export const buildFromTiles: Kind<Q, TilesState, TilesValue, TilesInPlay> = {

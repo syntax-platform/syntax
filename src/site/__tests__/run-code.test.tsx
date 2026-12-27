@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PageDoc } from '@syntax-platform/course'
 import { renderPage } from '../course/pages'
-import { siteCourseKinds } from '../course/kinds'
+import { siteLessonTypes } from '../course/lessonTypes'
 import { siteCourseFromDoc } from '../courses/fromDoc'
 import { readCourse } from '../courses/courseFile'
 import type { Told } from '../lesson/parts/code/steps'
@@ -25,7 +25,7 @@ function told(code: string): Told {
 function open(kind = 'run-code') {
   const parsed = readCourse({
     schemaVersion: 1, kind: 'course', id: 'run', name: 'Run',
-    lessons: [{ id: 'l', name: 'L', pages: [{ id: 'q', kind, input: structuredClone(siteCourseKinds.get(kind)!.example) }] }],
+    lessons: [{ id: 'l', name: 'L', pages: [{ id: 'q', kind, input: structuredClone(siteLessonTypes.get(kind)!.example) }] }],
   })
   if (!parsed.ok) throw new Error(parsed.errors.join(' '))
   render(<CourseRemakePage onBack={() => {}} courseId="run" lessonId="l" course={siteCourseFromDoc(parsed.course.doc, { author: '', quietLine: '', addedAt: 1 })} onNavigate={vi.fn()} />)

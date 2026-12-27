@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { withPicturesLike } from '../src/drawing/like.js'
-import { DrawingFigure, builtInKinds, lightsOn, partInWords, partTrouble, takeHoldKind, withoutParts } from '../src/index.js'
-import { readKind } from '../src/schema.js'
+import { DrawingFigure, builtInLessonTypes, lightsOn, partInWords, partTrouble, takeHoldType, withoutParts } from '../src/index.js'
+import { readLessonType } from '../src/schema.js'
 
 const door = { type: 'card', looks: 'shop', title: 'Hill Gym', lines: ['Each visit: 5'] }
 const first = { kind: 'keypad', before: [{ text: 'A gym.' }, { figure: { type: 'drawing', says: '3 tickets.', draw: [door, { type: 'row', of: 'ticket', count: 3 }] } }], input: { prompt: 'How much?' } }
@@ -20,7 +20,7 @@ test('a picture that is held can be like one that was only shown, and like one t
   const { pages } = withPicturesLike([first, held, then]) as { pages: any[] }
   expect(pages[1].input.picture).toEqual({ says: '3 tickets.', values: { n: { from: 1, to: 12, start: 3 } }, draw: [{ type: 'row', of: 'ticket', count: 'n', hold: 'n' }] })
   expect(pages[2].input.picture.values).toEqual({ n: { from: 1, to: 12, start: 6 } })
-  for (const page of pages.slice(1)) expect(takeHoldKind.input.safeParse(page.input).success).toBe(true)
+  for (const page of pages.slice(1)) expect(takeHoldType.input.safeParse(page.input).success).toBe(true)
 })
 
 test('a picture like none says which page to name', () => {
@@ -28,13 +28,13 @@ test('a picture like none says which page to name', () => {
 })
 
 test('an AI is told of every part of a drawing once, in a few thousand letters', () => {
-  const { input } = readKind(builtInKinds(), 'take-hold') as { input: string }
+  const { input } = readLessonType(builtInLessonTypes(), 'take-hold') as { input: string }
   expect(input.length).toBeLessThan(7900)
   for (const part of ['point', 'line', 'arrow', 'angle', 'circle', 'dial', 'box', 'shape', 'curve', 'grid', 'ruler', 'words', 'thing', 'turn', 'row', 'card', 'bars', 'balance', 'sum', 'table', 'beside']) expect(input.split(`{ type: "${part}"`)).toHaveLength(2)
 })
 
 const said = (picture: object, goal: string) => {
-  const read = takeHoldKind.input.safeParse({ prompt: 'Do it.', goal, wrong: [{ say: 'Look again.' }], why: 'So it is.', picture: { says: 'A picture.', ...picture } })
+  const read = takeHoldType.input.safeParse({ prompt: 'Do it.', goal, wrong: [{ say: 'Look again.' }], why: 'So it is.', picture: { says: 'A picture.', ...picture } })
   return read.success ? '' : read.error.issues.map(issue => `${issue.message} ${(issue as { params?: { fix?: string } }).params?.fix ?? ''}`).join(' ')
 }
 

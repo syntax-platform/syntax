@@ -32,9 +32,9 @@ npm run dev:course                    # what is in, with the links
 npm run dev:course remove my-course
 ```
 
-A course with a problem is not put in, and each problem says where it is and what to write. Run it again after every edit: an open page shows the new version by itself. A link to a lesson opens and plays in any browser, with nothing to add or finish first, and `?page=3` starts it on a page. It is checked against this checkout's own code, so a kind of page you just made counts.
+A course with a problem is not put in, and each problem says where it is and what to write. Run it again after every edit: an open page shows the new version by itself. A link to a lesson opens and plays in any browser, with nothing to add or finish first, and `?page=3` starts it on a page. It is checked against this checkout's own code, so a lesson type you just made counts.
 
-To learn how a course is written: `node packages/course/dist/cli.js kinds`, then `kinds <kind>` for one whole with an example. For the look of one kind alone, open `/dev/parts?lesson=<kind>`.
+To learn how a course is written: `node packages/course/dist/cli.js types`, then `types <type>` for one whole with an example. For the look of one type alone, open `/dev/parts?lesson=<kind>`.
 
 ## Change what Dev shows, and any setting
 

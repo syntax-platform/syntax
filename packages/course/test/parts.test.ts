@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { checkCourse } from '../src/check.js'
-import { courseKinds, NOT_WORKED, WORKED_EXAMPLES } from '../src/parts/index.js'
+import { courseLessonTypes, NOT_WORKED, WORKED_EXAMPLES } from '../src/parts/index.js'
 import { examples as keypadExamples } from '../src/parts/keypad/examples.js'
 import { workCourse, workPage } from '../src/work/index.js'
 
@@ -10,9 +10,9 @@ function courseWith(page: unknown) {
   return { schemaVersion: 1, kind: 'course', id: 'c', name: 'C', lessons: [{ id: 'l', name: 'L', pages: [page] }] }
 }
 
-describe('question parts as page kinds', () => {
+describe('question parts as lesson types', () => {
   it('registers keypad and build-from-tiles beside the core kinds', () => {
-    expect(courseKinds().names()).toEqual([
+    expect(courseLessonTypes().names()).toEqual([
       'build-from-tiles',
       'change-and-see',
       'choose-many',
@@ -44,11 +44,11 @@ describe('question parts as page kinds', () => {
     expect(result.worked).toBe(1)
     const page = (result.course as any).lessons[0].pages[0]
     expect(page.input).toEqual(WORKED_EXAMPLES.keypad)
-    expect(checkCourse(result.course, courseKinds()).ok).toBe(true)
+    expect(checkCourse(result.course, courseLessonTypes()).ok).toBe(true)
   })
 
   it('refuses a page that was never worked out, naming the command', () => {
-    const result = checkCourse(courseWith({ id: 'q', kind: 'keypad', input: pencils }), courseKinds())
+    const result = checkCourse(courseWith({ id: 'q', kind: 'keypad', input: pencils }), courseLessonTypes())
     expect(result.ok).toBe(false)
     if (!result.ok) expect(result.problems.map(p => p.message)).toContain(NOT_WORKED)
   })

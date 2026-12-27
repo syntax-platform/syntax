@@ -1,7 +1,7 @@
 // Graphs to choose from. Every one is drawn on the same axes, so only the curve tells them apart, and a wrong one is
 // answered with a place where it leaves the right one.
 import { sayNumber } from '../said-number.js'
-import { curvesAt, type PlotInput } from '../kinds/plot.js'
+import { curvesAt, type PlotInput } from '../lesson-types/plot.js'
 import { GraphShown, plain } from './graph.js'
 
 interface Range { min: number; max: number }

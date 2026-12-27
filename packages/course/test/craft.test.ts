@@ -1,10 +1,10 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { checkCourse, craftProblems, craftProblemsAdded, mixChoices, spellOut, upgradeCourse, type CourseDoc, type PageDoc } from '../src/index.js'
-import { courseKinds } from '../src/parts/index.js'
+import { courseLessonTypes } from '../src/parts/index.js'
 import { offeredOf } from '../src/offered.js'
 
-const kinds = offeredOf(courseKinds())
+const lessonTypes = offeredOf(courseLessonTypes())
 const read = (id: string, body = 'A loop runs its body again and again.') => ({ id, kind: 'text', input: { body } }) as PageDoc
 const ask = (id: string, input: object = {}) => ({
   id, kind: 'choose-one',
@@ -13,13 +13,13 @@ const ask = (id: string, input: object = {}) => ({
     choices: [{ id: 'a', label: '7' }, { id: 'b', label: '8', hint: 'That rounds up. A cast does not.' }], ...input,
   },
 }) as PageDoc
-const order = (id: string) => ({ id, kind: 'put-in-order', input: kinds.get('put-in-order')!.example }) as PageDoc
+const order = (id: string) => ({ id, kind: 'put-in-order', input: lessonTypes.get('put-in-order')!.example }) as PageDoc
 const course = (...pages: PageDoc[]) => {
-  const checked = checkCourse({ schemaVersion: 1, kind: 'course', id: 'c', name: 'C', lessons: [{ id: 'l', name: 'Loops', pages }] }, kinds)
+  const checked = checkCourse({ schemaVersion: 1, kind: 'course', id: 'c', name: 'C', lessons: [{ id: 'l', name: 'Loops', pages }] }, lessonTypes)
   if (!checked.ok) throw new Error(checked.problems[0]!.message)
   return checked.course
 }
-const codes = (...pages: PageDoc[]) => craftProblems(course(...pages), kinds).map(problem => problem.code)
+const codes = (...pages: PageDoc[]) => craftProblems(course(...pages), lessonTypes).map(problem => problem.code)
 
 describe('craftProblems', () => {
   it('passes a lesson that is mostly doing', () => {
@@ -39,7 +39,7 @@ describe('craftProblems', () => {
     expect(codes(ask('a', { prompt: 'What is the real goal of this course?' }))).toEqual(['about-the-course'])
     expect(codes(ask('a', { prompt: 'What does this program print?' }))).toEqual(['code-not-shown'])
     expect(codes({ ...ask('a'), before: [{ text: 'word '.repeat(96) }] })).toEqual(['page-heavy'])
-    const many = { id: 'm', kind: 'match-pairs', input: kinds.get('match-pairs')!.example } as PageDoc
+    const many = { id: 'm', kind: 'match-pairs', input: lessonTypes.get('match-pairs')!.example } as PageDoc
     expect(codes(ask('a'), many, ask('c'), ask('d'))).toEqual(['only-choosing'])
     expect(codes(read('a', 'Java runs on:\n\n• phones\n• servers\n• games'))).toEqual(['reading-list'])
     expect(codes(ask('a', { prompt: 'Which of these are reasons the tutorial gives for using Java?' }))).toEqual(['asks-about-the-text'])
@@ -60,14 +60,14 @@ describe('craftProblems', () => {
     expect(codes(read('a'), ask('b'), order('c'))).toEqual(['starts-telling'])
     const shown = (id: string) => ({ ...ask(id), before: [{ figure: { type: 'code', language: 'java', code: 'print(1)' } }] }) as PageDoc
     expect(codes(shown('a'), shown('b'), order('c'))).toEqual(['only-picks'])
-    const named = (...names: string[]) => craftProblems({ lessons: names.map((name, i) => ({ id: `l${i}`, name, pages: [ask('a'), read('b'), order('c')] })) }, kinds).map(problem => `${problem.at} ${problem.code}`)
+    const named = (...names: string[]) => craftProblems({ lessons: names.map((name, i) => ({ id: `l${i}`, name, pages: [ask('a'), read('b'), order('c')] })) }, lessonTypes).map(problem => `${problem.at} ${problem.code}`)
     expect(named('Stop One Early', 'Supply and Demand')).toEqual([])
     expect(named('03 · Loops', 'Operators, Strings and Logic')).toEqual(['lessons[0] crowded-name', 'lessons[1] crowded-name'])
     expect(named('One', 'Two', 'Three', 'Four')).toEqual(['lessons[3] one-mould'])
   })
 
   it('asks nothing that the example an AI copies does not do', () => {
-    for (const kind of kinds.list()) expect(codes({ id: 'a', kind: kind.kind, input: kind.example } as PageDoc), kind.kind).toEqual([])
+    for (const lessonType of lessonTypes.list()) expect(codes({ id: 'a', kind: lessonType.kind, input: lessonType.example } as PageDoc), lessonType.kind).toEqual([])
   })
 
   it('leaves ordinary words alone: a lesson may be the subject, and a hint may repeat the question', () => {
@@ -77,7 +77,7 @@ describe('craftProblems', () => {
   })
 
   it('sees a hint on a pair that names its partner', () => {
-    const input = kinds.get('match-pairs')!.example as { prompt: string; pairs: { hint?: string }[] }
+    const input = lessonTypes.get('match-pairs')!.example as { prompt: string; pairs: { hint?: string }[] }
     const hinted = (hint: string) => codes({ id: 'm', kind: 'match-pairs', input: { ...input, pairs: [{ ...input.pairs[0], hint }, ...input.pairs.slice(1)] } } as PageDoc)
     expect(hinted('Its slope is 1/2.')).toEqual(['hint-gives-answer'])
     expect(hinted('It climbs less than it goes along.')).toEqual([])
@@ -88,21 +88,21 @@ describe('craftProblems', () => {
     const files = readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter(name => name.endsWith('.syntax'))
     expect(files.length).toBeGreaterThan(0)
     for (const file of files) {
-      const checked = checkCourse(upgradeCourse(JSON.parse(readFileSync(new URL(file, folder), 'utf8'))).input, kinds)
+      const checked = checkCourse(upgradeCourse(JSON.parse(readFileSync(new URL(file, folder), 'utf8'))).input, lessonTypes)
       if (!checked.ok) throw new Error(file)
-      expect(craftProblems(checked.course, kinds), file).toEqual([])
+      expect(craftProblems(checked.course, lessonTypes), file).toEqual([])
     }
   })
 })
 
 it('blocks an edit only for what the edit made worse', () => {
   const before = course(read('a'), read('b'), ask('c'))
-  expect(craftProblemsAdded(before, { ...before, lessons: [{ ...before.lessons[0]!, pages: [ask('new'), ...before.lessons[0]!.pages] }] }, kinds)).toEqual([])
+  expect(craftProblemsAdded(before, { ...before, lessons: [{ ...before.lessons[0]!, pages: [ask('new'), ...before.lessons[0]!.pages] }] }, lessonTypes)).toEqual([])
   const worse: CourseDoc = { ...before, lessons: [{ ...before.lessons[0]!, pages: [...before.lessons[0]!.pages, ask('d', { why: undefined })] }] }
   // Somebody's own lesson that opens on text may stay so; a new one beside it may not.
   const beside = { ...before, lessons: [...before.lessons, { id: 'n', name: 'New', pages: before.lessons[0]!.pages }] }
-  expect(craftProblemsAdded(before, beside, kinds).map(problem => `${problem.at} ${problem.code}`)).toEqual(['lessons[1].pages[0] starts-telling'])
-  expect(craftProblemsAdded(before, worse, kinds).map(problem => problem.at)).toEqual(['lessons[0].pages[3].input.why'])
+  expect(craftProblemsAdded(before, beside, lessonTypes).map(problem => `${problem.at} ${problem.code}`)).toEqual(['lessons[1].pages[0] starts-telling'])
+  expect(craftProblemsAdded(before, worse, lessonTypes).map(problem => problem.at)).toEqual(['lessons[0].pages[3].input.why'])
 })
 
 it('spreads the right choice over the places, always the same way, and leaves numbers in order', () => {

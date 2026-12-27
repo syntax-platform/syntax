@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { barOf, claimInWords, claimOf, craftProblems, LessonEngine, linksToDraw, pictureReply, reachOf, type CourseDoc } from '../src/index.js'
-import { courseKinds } from '../src/parts/index.js'
+import { courseLessonTypes } from '../src/parts/index.js'
 
 const week = [{ label: 'Mon', value: 12 }, { label: 'Tue', value: 18 }, { label: 'Wed', value: 23 }, { label: 'Thu', value: 9 }]
 
@@ -41,7 +41,7 @@ describe('the checker', () => {
       id: 'p', kind: 'choose-one', ...(figure ? { before: [{ figure }] } : {}),
       input: { prompt: 'Did Wednesday sell more than Monday and Thursday together?', choices: [{ id: 'y', label: 'Yes', shows: right }, { id: 'n', label: 'No', hint: 'Add them.', shows: wrong }], answer: 'y', why: 'It did.' },
     }] }],
-  } as CourseDoc, courseKinds()).filter(problem => problem.code === 'picture-claim').map(problem => problem.message)
+  } as CourseDoc, courseLessonTypes()).filter(problem => problem.code === 'picture-claim').map(problem => problem.message)
 
   it('passes a true right answer and a false wrong one', () => expect(found('Wed > Mon + Thu', 'Wed < Mon + Thu')).toEqual([]))
   it('refuses a claim that the chart belies', () => {
@@ -62,7 +62,7 @@ describe('the reply to a wrong answer', () => {
     const engine = new LessonEngine([{
       id: 'p', kind: 'choose-one', before: [{ figure: { type: 'bars', title: 'Cups', bars: week } }],
       input: { prompt: 'What do the bars say?', choices: [{ id: 'a', label: 'They fall at the end', shows: 'Wed > Thu' }, { id: 'b', label: 'They always grow', shows: 'Mon < Tue < Wed < Thu', hint }, { id: 'c', label: 'Mon' }, { id: 'd', label: 'Nothing' }], answer: 'a', why: 'They fall.' },
-    }], courseKinds())
+    }], courseLessonTypes())
     const said = (value: string) => { engine.send({ type: 'answer', value }); const { note, hint } = engine.send({ type: 'check' }); return note || hint }
     return [said('b'), said('c')]
   }

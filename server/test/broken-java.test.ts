@@ -4,7 +4,7 @@ import { syncBuiltinESMExports } from 'node:module'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { rulesOf } from '@syntax-platform/course/languages'
-import { keyOf } from '@syntax-platform/course/plan'
+import { keyOf } from '@syntax-platform/mcp/teach'
 import { setup } from './helpers.ts'
 
 test('when the compiler itself breaks, an AI is asked to try again, and the lesson is not kept', async t => {

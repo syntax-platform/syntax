@@ -2,36 +2,36 @@
 // installed kind's input in place. This is what an editor, a model or the MCP is given.
 import { z } from 'zod'
 import { Course } from './doc.js'
-import type { KindRegistry } from './kinds.js'
+import type { LessonTypes } from './lesson-types.js'
 import { listOps } from './ops.js'
 
-export function courseJsonSchema(kinds: KindRegistry): Record<string, unknown> {
+export function courseJsonSchema(lessonTypes: LessonTypes): Record<string, unknown> {
   const schema = z.toJSONSchema(Course, { io: 'input', unrepresentable: 'any' }) as Record<string, unknown>
   schema.$defs = Object.fromEntries(
-    kinds.list().map(kind => [
-      `kind:${kind.kind}`,
+    lessonTypes.list().map(lessonType => [
+      `kind:${lessonType.kind}`,
       {
-        description: kind.purpose,
-        ...(z.toJSONSchema(kind.input, { io: 'input', unrepresentable: 'any' }) as object),
-        examples: [kind.example],
-        ...(kind.question ? { 'x-answer': z.toJSONSchema(kind.question.answer, { unrepresentable: 'any' }) } : {}),
+        description: lessonType.purpose,
+        ...(z.toJSONSchema(lessonType.input, { io: 'input', unrepresentable: 'any' }) as object),
+        examples: [lessonType.example],
+        ...(lessonType.question ? { 'x-answer': z.toJSONSchema(lessonType.question.answer, { unrepresentable: 'any' }) } : {}),
       },
     ]),
   )
   schema.description =
-    'A Syntax course. Each page names a kind; its "input" must match that kind in $defs (kind:<name>).'
+    'A Syntax course. Each page names its lesson type in "kind"; its "input" must match that type in $defs (kind:<name>).'
   return schema
 }
 
-/** Every kind and every edit, a line each. What an AI reads first, and `syntax-course kinds`. */
-export function listKinds(kinds: KindRegistry) {
+/** Every lesson type and every edit, a line each. What an AI reads first, and `syntax-course types`. */
+export function listLessonTypes(lessonTypes: LessonTypes) {
   return {
-    kinds: kinds.list().map(({ kind, purpose, task }) => ({ kind, purpose, task })),
+    lessonTypes: lessonTypes.list().map(({ kind, purpose, task }) => ({ kind, purpose, task })),
     ops: listOps().map(({ op, purpose }) => ({ op, purpose })),
   }
 }
 
-/** What a kind takes, without what says nothing to its reader: an AI pays for every word of it. */
+/** What a lesson type takes, without what says nothing to its reader: an AI pays for every word of it. */
 function fieldsOf(input: z.ZodType) {
   const { $schema: _, ...fields } = z.toJSONSchema(input, {
     unrepresentable: 'any', io: 'input',
@@ -54,15 +54,15 @@ function inShort({ properties = {}, required = [] }: Fields): string {
   }).join(', ')
 }
 
-/** One kind among several asked for at once: its fields and an example. All of each came to a quarter of a free chat. */
-export function kindInShort(kinds: KindRegistry, name: string) {
-  const found = kinds.get(name)
+/** One lesson type among several asked for at once: its fields and an example. All of each came to a quarter of a free chat. */
+export function lessonTypeInShort(lessonTypes: LessonTypes, name: string) {
+  const found = lessonTypes.get(name)
   return found && { kind: found.kind, purpose: found.purpose, fields: found.inWords?.() ?? inShort(fieldsOf(found.input) as Fields), example: found.example }
 }
 
-/** One kind whole: its input's schema, its answer, an example that passes the checker, and advice. */
-export function readKind(kinds: KindRegistry, name: string) {
-  const found = kinds.get(name)
+/** One lesson type whole: its input's schema, its answer, an example that passes the checker, and advice. */
+export function readLessonType(lessonTypes: LessonTypes, name: string) {
+  const found = lessonTypes.get(name)
   if (!found) return undefined
   const { kind, purpose, task, input, question, example, advice } = found
   return {

@@ -2,7 +2,7 @@
 // LessonEngine a learner's lesson runs on. Nothing that gives an answer away is shown before it is earned.
 import { createInterface } from 'node:readline'
 import type { CourseDoc } from '../doc.js'
-import { taskOf, thingTiles, type KindRegistry, type SolveCluesInput } from '../kinds.js'
+import { taskOf, thingTiles, type LessonTypes, type SolveCluesInput } from '../lesson-types.js'
 import { LessonEngine } from '../lesson.js'
 import type { WorkspaceAnswer, WorkspaceInput, WriteCodeAnswer, WriteCodeInput } from '../parts/index.js'
 import { taskOfWorkspace } from '../parts/workspace/declaration.js'
@@ -33,8 +33,8 @@ async function runBeforeCheck(engine: LessonEngine) {
 
 const COMMANDS = ['check', 'try-again', 'show-answer', 'continue', 'restart'] as const
 
-export async function playInLines(lesson: Lesson, kinds: KindRegistry, saves: Saves) {
-  const engine = new LessonEngine(lesson.pages, kinds, { saved: saves.read(lesson) })
+export async function playInLines(lesson: Lesson, lessonTypes: LessonTypes, saves: Saves) {
+  const engine = new LessonEngine(lesson.pages, lessonTypes, { saved: saves.read(lesson) })
   const say = (line: string) => process.stdout.write(`${line}\n`)
   say(`Lesson: ${lesson.name} (${count(lesson.pages.length, 'page')})`)
   for (const notice of engine.notices) say(notice)
@@ -62,7 +62,7 @@ export async function playInLines(lesson: Lesson, kinds: KindRegistry, saves: Sa
     if (page.kind === 'put-in-order') question.items = [...question.items as { id: string }[]].sort((a, b) => a.id.localeCompare(b.id))
     if (page.kind === 'solve-clues') question.things = thingTiles(page.input as SolveCluesInput).map(tile => tile.says)
     const shown = JSON.stringify(question, (key, value) => (key === 'hint' || key === 'solution' ? undefined : value?.hidden === true ? { hidden: true } : value))
-    say(`\nPage ${now.index + 1} of ${now.count}: ${page.id} (${page.kind}). ${taskOf(page, kinds)}`)
+    say(`\nPage ${now.index + 1} of ${now.count}: ${page.id} (${page.kind}). ${taskOf(page, lessonTypes)}`)
     if (page.before) say(`Above: ${JSON.stringify(page.before)}`)
     if (now.phase === 'ask' || now.phase === 'read') say(`Question: ${shown}`)
     if (now.phase === 'ask') say(`Your answer now: ${JSON.stringify(now.answer)}`)

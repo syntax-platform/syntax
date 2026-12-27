@@ -1,5 +1,5 @@
 import { sayNumber } from '../said-number.js'
-import type { Said } from '../kinds.js'
+import type { Said } from '../lesson-types.js'
 
 /** A sum as lengths laid end to end from 0: 3 × 4 is three pieces of 4, and what is taken away goes back. */
 export interface Walk { pieces: { from: number; to: number }[]; end: number }

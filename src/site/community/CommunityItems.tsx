@@ -9,7 +9,7 @@ import { COMMUNITY_BUNDLES, missingFrom } from './bundles'
 import { ARRIVED_ON, bundleMaker, countOf, dayOf, type CommunityCourse } from './community'
 import { OfficialMark } from '../components/OfficialMark'
 import { BundleCards, BundlePics, CourseRows, SideCard } from './CommunityCards'
-import { siteCourseKinds } from '../course/kinds'
+import { siteLessonTypes } from '../course/lessonTypes'
 import { useCommunity } from './communityHost'
 import { COMMUNITY } from './communityPath'
 import { CommunityMissing } from './CommunityStates'
@@ -17,9 +17,9 @@ import { ItemPage } from './ItemPage'
 
 const OPEN_WORDS = { 'not-started': 'Start', 'in-progress': 'Continue', finished: 'Open Again' } as const
 
-/** What a learner does on a kind of page, in their own words. */
+/** What a learner does on a lesson type, in their own words. */
 function doesOn(kind: string): string[] {
-  const found = siteCourseKinds.get(kind)
+  const found = siteLessonTypes.get(kind)
   const does = found?.does === undefined ? found?.name : found.does
   return does ? [does] : []
 }

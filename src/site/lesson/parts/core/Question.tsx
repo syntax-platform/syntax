@@ -36,7 +36,7 @@ export function partedQuestion(text: string, before = ''): Parted {
   return { told: [before, setting].filter(Boolean).join('\n'), ask, under: after }
 }
 
-/** Every kind of page says its question with this. `before` is what the page brings apart from its question, and `how` a
+/** Every lesson type says its question with this. `before` is what the page brings apart from its question, and `how` a
  *  few words under it, only where what is handled does not show how to answer. */
 export function Question({ text, before, how, id }: { text: string; before?: string; how?: string; id?: string }) {
   const above = useContext(Above)

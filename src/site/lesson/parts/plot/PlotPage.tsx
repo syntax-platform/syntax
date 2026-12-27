@@ -1,6 +1,6 @@
 // The graph: an open plane the learner changes by taking hold of it. Points, a handle on the curve for each slider,
 // and the sliders themselves for the keyboard and exact steps. The numbers and the goal come from the course core
-// (kinds/plot.ts); this file turns them into places on the plane and hands into numbers.
+// (lesson-types/plot.ts); this file turns them into places on the plane and hands into numbers.
 import { memo, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { drawsAnswer, GraphShown, captionAt, curvesAt, equationAt, everyEquation, everyRatio, ratiosAt, graphInWords, landingOnGraphInWords, landsOnGraph, withAnswer, movesOf, plotInput, pointsMet, dragEnds, settled, shapesAt, startValues, type Follows, type GraphAnswer, type PlotInput, type Said } from '@syntax-platform/course'

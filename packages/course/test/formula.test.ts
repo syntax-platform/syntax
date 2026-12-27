@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { evaluate, parseFormula, parseRule, ruleType, shown, type RuleType, type Values } from '../src/kinds/formula.js'
+import { evaluate, parseFormula, parseRule, ruleType, shown, type RuleType, type Values } from '../src/lesson-types/formula.js'
 
 const values: Values = { a: 3, b: 4, on: true, off: false, gas: 'Oxygen' }
 const names = new Map<string, RuleType>([['a', 'number'], ['b', 'number'], ['on', 'test'], ['off', 'test'], ['gas', ['Oxygen', 'Neon']]])

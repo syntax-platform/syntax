@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { DrawingFigure as Drawing, takeHoldKind, type PageDoc } from '@syntax-platform/course'
+import { DrawingFigure as Drawing, takeHoldType, type PageDoc } from '@syntax-platform/course'
 import { DrawingFigure } from '../../site/lesson/parts/drawing/DrawingView'
 import { loadOf } from '../../site/lesson/parts/drawing/Blocks'
 import { TakeHoldPage } from '../../site/lesson/parts/drawing/TakeHoldPage'
@@ -13,7 +13,7 @@ afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
 const figureOf = (id: string) => Drawing.parse((GYM.pages.find(page => page.id === id)!.before![0] as { figure: unknown }).figure)
 const show = (kindInput: unknown, answer: PageAnswer = { evaluation: 'unsubmitted' }) => {
-  const input = takeHoldKind.input.parse(kindInput)
+  const input = takeHoldType.input.parse(kindInput)
   const setAnswer = vi.fn()
   render(<TakeHoldPage page={{ id: 'p', kind: 'take-hold', input } as PageDoc} context={{ answer, setAnswer } as never} />)
   return setAnswer
@@ -91,8 +91,8 @@ test('the number that changes is not told apart before the row is pulled, and on
 })
 
 test('Check waits for what the goal asks about, not for a row that is only tried', () => {
-  const input = takeHoldKind.input.parse(GYM.pages.find(one => one.id === 'bill')!.input)
-  const { canCheck } = takeHoldKind.question!
+  const input = takeHoldType.input.parse(GYM.pages.find(one => one.id === 'bill')!.input)
+  const { canCheck } = takeHoldType.question!
   expect(canCheck(input, { n: 7, part: [] })).toBe(false)
   expect(canCheck(input, { n: 3, part: [1] })).toBe(true)
 })

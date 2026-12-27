@@ -1,7 +1,7 @@
 // What an answer says about a bar chart, so that the chart can draw it: one bar ("Monday", "18"), or a claim that sets
 // bars against each other ("Wed > Mon + Thu", "Mon < Tue < Wed", "Tue = 2 x Thu").
 import { sayNumber } from '../said-number.js'
-import type { Said } from '../kinds.js'
+import type { Said } from '../lesson-types.js'
 
 export interface Bar { label: string; value: number }
 /** One side of a claim: the bars that are put on each other, by their place in the chart, and what they come to. */

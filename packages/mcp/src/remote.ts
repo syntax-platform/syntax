@@ -76,12 +76,12 @@ export function remoteConnection(remote: Remote, token: string): Connection {
       // Skills are part of the MCP, not of the server, so an older server never answers with older ones.
       if (name === 'guide') return guide(input.topic)
       // The next two are sent in the form every Syntax server knows, so this MCP works with Beta's and Stable's.
-      if (name === 'read_kind') {
-        const names = String(input.kind ?? '').split(',').map(part => part.trim()).filter(Boolean)
+      if (name === 'read_lesson_types') {
+        const names = String(input.types ?? '').split(',').map(part => part.trim()).filter(Boolean)
         if (names.length < 2) return send(name, input, runId)
-        const each = await Promise.all(names.map(kind => send(name, { kind }, runId)))
+        const each = await Promise.all(names.map(types => send(name, { types }, runId)))
         const refused = each.find(done => !done.ok)
-        return refused ?? { ok: true, answer: { kinds: each.map(done => (done as { answer: unknown }).answer) } }
+        return refused ?? { ok: true, answer: { lessonTypes: each.map(done => (done as { answer: unknown }).answer) } }
       }
       const done = await send(name, name === 'edit_course' && Array.isArray(input.ops) ? { ...input, ops: spellOut(input.ops as OpCall[]) } : input, runId)
       // A run is Working only while a write is made: no AI app says when its AI has stopped.

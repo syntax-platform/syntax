@@ -35,7 +35,7 @@ export function readCourse(raw: unknown): Read {
   }
 }
 
-/** Kinds of page, and what may stand in one, that the server everyone has does not save yet. */
+/** Lesson types, and what may stand in one, that the server everyone has does not save yet. */
 const UNSAVED = ['take-hold', 'run-code', 'choose-points', 'move-shape', 'logic-gates', 'drive-rover', 'workspace', 'problem']
 type Graph = Extract<PageContent, { plot: unknown }>['plot']
 const drawnLater = ({ curves = [] }: Partial<Pick<Graph, 'curves'>>) => curves.some(curve => curve.after)

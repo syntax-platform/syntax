@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { builtInKinds, checkCourse, judgePlot, missInWords, pointsMet, putIn, dragEnds, newCourse, parseFormula, plotInput, ratiosAt, solvePlot, startValues, curvesAt, type PlotInput } from '../src/index.js'
+import { builtInLessonTypes, checkCourse, judgePlot, missInWords, pointsMet, putIn, dragEnds, newCourse, parseFormula, plotInput, ratiosAt, solvePlot, startValues, curvesAt, type PlotInput } from '../src/index.js'
 
-const kinds = builtInKinds()
-const example = kinds.get('plot')!.example as PlotInput
+const lessonTypes = builtInLessonTypes()
+const example = lessonTypes.get('plot')!.example as PlotInput
 
 function problems(input: unknown): string[] {
   const parsed = plotInput.safeParse(input)
@@ -82,7 +82,7 @@ describe('the plot page', () => {
 
   it('a course with a plot page passes the course checker', () => {
     const course = { ...newCourse('lines', 'Lines'), lessons: [{ id: 'one', name: 'One', pages: [{ id: 'p', kind: 'plot', input: example }] }] }
-    expect(checkCourse(course, kinds).ok).toBe(true)
+    expect(checkCourse(course, lessonTypes).ok).toBe(true)
   })
 })
 
@@ -130,15 +130,15 @@ describe('what the graph shows of a wrong point', () => {
   })
   it('calls points by their letters, and says how a line runs between two', () => {
     const line = place({ y: { min: -2, max: 8 }, curves: [{ formula: 'A.y + (B.y - A.y) / 2 * x' }], points: [{ name: 'A', x: 0, y: 3, drag: 'y', step: 1 }, { name: 'B', x: 2, y: 3, drag: 'y', step: 1 }], goal: { say: 's', all: [{ value: 'A.y', equals: 1 }, { value: 'B.y', equals: 5 }] } })
-    const says = (a: number, b: number) => kinds.get('plot')!.question!.judge(line, { 'A.x': 0, 'A.y': a, 'B.x': 2, 'B.y': b })
+    const says = (a: number, b: number) => lessonTypes.get('plot')!.question!.judge(line, { 'A.x': 0, 'A.y': a, 'B.x': 2, 'B.y': b })
     expect(says(1, 4)).toEqual({ outcome: 'wrong', note: 'A is right. From A to B your line climbs 3 in two steps.' })
     expect(says(3, 3)).toEqual({ outcome: 'wrong', note: 'From A to B your line stays level.' })
     expect(says(2, 6)).toEqual({ outcome: 'wrong', note: '' })
   })
   it('tells the page of its longest replies, so there is room for them', () => {
     const two = place({ y: { min: -2, max: 8 }, curves: [{ formula: '2x - 1', after: true }], points: [{ name: 'A', x: 1, y: 0, drag: 'y', step: 1 }, { name: 'B', x: 2, y: 0, drag: 'y', step: 1 }], goal: { say: 's', all: [{ value: 'A.y', equals: 1 }, { value: 'B.y', equals: 3 }] } })
-    expect(kinds.get('plot')!.question!.everyNote!(two)).toContain('A is right. B is at height 0. When x is 2, the rule gives 2 × 2 − 1.')
-    expect(kinds.get('plot')!.question!.everyNote!(meet)).toEqual(['Your point is on neither line.', 'Your point is on the blue line, and not on the orange line.', 'Your point is on the orange line, and not on the blue line.'])
+    expect(lessonTypes.get('plot')!.question!.everyNote!(two)).toContain('A is right. B is at height 0. When x is 2, the rule gives 2 × 2 − 1.')
+    expect(lessonTypes.get('plot')!.question!.everyNote!(meet)).toEqual(['Your point is on neither line.', 'Your point is on the blue line, and not on the orange line.', 'Your point is on the orange line, and not on the blue line.'])
   })
   it.each([['2x - 1', 2, '2 × 2 − 1'], ['(x-3)^2+1', 1, '(1 − 3)² + 1'], ['x^2', -3, '(−3)²'], ['-x + 4', 2, '−2 + 4'], ['3*x', -1, '3 × (−1)'], ['x', 2, null], ['sin(x)', 2, null], ['x^5', 2, null], ['4', 2, null]])('%s at %i', (formula, x, said) => expect(putIn(formula, x)).toBe(said))
 })
@@ -170,17 +170,17 @@ describe('the live maths of a graph', () => {
     const input = plotInput.parse(page())
     expect(dragEnds(input, input.points[0]!, 'x')).toEqual({ min: 2, max: 8 })
     expect(problems(page({ goal: { say: 's', all: [{ value: 'P.x', equals: 9 }] } }))).not.toEqual([])
-    const { valid } = kinds.get('plot')!.question!
+    const { valid } = lessonTypes.get('plot')!.question!
     expect([1, 2, 8, 9].map(x => valid(input, { 'P.x': x, 'P.y': 3 }))).toEqual([false, true, true, false])
   })
   it('takes an answer at the very end, also where a step has no end to its decimals', () => {
     const step = Math.sqrt(3)
     const input = plotInput.parse(page({ x: { min: 0, max: 13 }, points: [{ name: 'P', x: 4 * step, y: 4, on: 'f', step, min: 3 * step, max: 7 * step }], goal: { say: 's', all: [{ value: 'P.x', equals: 6 * step }] } }))
     const { min, max } = dragEnds(input, input.points[0]!, 'x')
-    const { valid } = kinds.get('plot')!.question!
+    const { valid } = lessonTypes.get('plot')!.question!
     expect([min, max, max + step].map(x => valid(input, { 'P.x': x, 'P.y': 4 }))).toEqual([true, true, false])
   })
   it('says what a wrong answer is and what it should be', () => {
-    expect(kinds.get('plot')!.question!.judge(plotInput.parse(page({ wrong: 'Opposite is {P.y}, and it should be 6.' })), { 'P.x': 6, 'P.y': 3 })).toEqual({ outcome: 'wrong', note: 'Opposite is 4.5, and it should be 6.' })
+    expect(lessonTypes.get('plot')!.question!.judge(plotInput.parse(page({ wrong: 'Opposite is {P.y}, and it should be 6.' })), { 'P.x': 6, 'P.y': 3 })).toEqual({ outcome: 'wrong', note: 'Opposite is 4.5, and it should be 6.' })
   })
 })

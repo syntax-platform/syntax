@@ -2,17 +2,17 @@ import { expect, test } from 'vitest'
 import { drawingFaults } from '../../../packages/course/src/drawing/check'
 import { beginDoing, meetsGoal, solve, worthOf, amountOf, fillWords, partsOf } from '../../../packages/course/src/drawing/machine'
 import { Drawing } from '../../../packages/course/src/drawing/schema'
-import { takeHoldKind } from '../../../packages/course/src/kinds/take-hold'
+import { takeHoldType } from '../../../packages/course/src/lesson-types/take-hold'
 import { checkKeypad } from '../../../packages/course/src/work/keypad'
 import { GYM } from './gym'
 import { WRITTEN } from './written'
 
-const question = takeHoldKind.question as NonNullable<typeof takeHoldKind.question>
-const page = (over: object = {}) => ({ ...takeHoldKind.example as object, ...over })
-const faults = (input: unknown) => { const read = takeHoldKind.input.safeParse(input); return read.success ? [] : read.error.issues.map(issue => `${issue.path.join('.')}: ${issue.message} ${(issue as { params?: { fix?: string } }).params?.fix ?? ''}`) }
+const question = takeHoldType.question as NonNullable<typeof takeHoldType.question>
+const page = (over: object = {}) => ({ ...takeHoldType.example as object, ...over })
+const faults = (input: unknown) => { const read = takeHoldType.input.safeParse(input); return read.success ? [] : read.error.issues.map(issue => `${issue.path.join('.')}: ${issue.message} ${(issue as { params?: { fix?: string } }).params?.fix ?? ''}`) }
 
 test('the example and every drawing of the bench are taken', () => {
-  expect(faults(takeHoldKind.example)).toEqual([])
+  expect(faults(takeHoldType.example)).toEqual([])
   for (const [id, input] of Object.entries(WRITTEN)) expect([id, faults(input)]).toEqual([id, []])
   for (const { id, kind, input, before } of GYM.pages) {
     if (kind === 'take-hold') expect([id, faults(input)]).toEqual([id, []])
@@ -25,8 +25,8 @@ test('every typed page of the gym lesson can be worked out', () => {
 })
 
 test('a page can be brought to its goal, and starts away from it', () => {
-  for (const input of [takeHoldKind.example, ...Object.values(WRITTEN)]) {
-    const read = takeHoldKind.input.parse(input)
+  for (const input of [takeHoldType.example, ...Object.values(WRITTEN)]) {
+    const read = takeHoldType.input.parse(input)
     const right = question.reveal!(read, question.begin(read))!
     expect(question.judge(read, right)?.outcome).toBe('right')
     expect(question.valid!(read, right)).toBe(true)
@@ -35,14 +35,14 @@ test('a page can be brought to its goal, and starts away from it', () => {
 })
 
 test('any answer that meets the goal is right', () => {
-  const read = takeHoldKind.input.parse(WRITTEN['w-panes'])
+  const read = takeHoldType.input.parse(WRITTEN['w-panes'])
   expect(solve(read.picture, 'n = 6').rights).toBe(1)
   expect(question.judge(read, { n: [0, 2, 3, 5, 6, 7] })?.outcome).toBe('right')
   expect(question.judge(read, { n: [0, 2] })).toEqual({ outcome: 'wrong', note: 'You have coloured 2 of 8 panes. A quarter of the window is 2 panes.' })
 })
 
 test('the sum under the scale is true at every moment', () => {
-  const { picture } = takeHoldKind.input.parse(GYM.pages.find(one => one.id === 'scale')!.input)
+  const { picture } = takeHoldType.input.parse(GYM.pages.find(one => one.id === 'scale')!.input)
   const line = picture.draw.flatMap(thing => (thing.type === 'sum' ? [thing] : []))
   for (let a = 0; a <= 10; a += 1) for (let b = 0; b <= 5; b += 1) {
     const worth = worthOf(picture, { a: Array.from({ length: a }, (_, i) => i), b: Array.from({ length: b }, (_, i) => i) }, { checked: false })
@@ -67,14 +67,14 @@ test('a beam is right only where it is level, and its marks are there', () => {
   expect(asked('m = 4')).toBe('')
   expect(asked('m = 5')).toContain('Write "goal": "level"')
   expect(asked('level', {}, { m: { from: 0, to: 8, start: 3 } })).toContain('marks from 0 to 6')
-  const read = takeHoldKind.input.parse(WRITTEN['b-thread'])
+  const read = takeHoldType.input.parse(WRITTEN['b-thread'])
   expect(question.canCheck!(read, question.begin(read))).toBe(true)
   expect(question.judge(read, { m: 3 })?.outcome).toBe('wrong')
   expect(question.judge(read, { m: 4 })?.outcome).toBe('right')
 })
 
 test('a fault says what to write', () => {
-  const picture = (takeHoldKind.example as any).picture
+  const picture = (takeHoldType.example as any).picture
   expect(faults(page({ goal: 'a = 92' })).join()).toMatch(/Nothing the learner can do makes "a = 92" true/)
   expect(faults(page({ goal: 'a = 50' })).join()).toMatch(/starts as the goal asks/)
   expect(faults(page({ goal: 'b = 50' })).join()).toMatch(/b/)

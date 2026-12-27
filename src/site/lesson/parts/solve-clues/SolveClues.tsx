@@ -1,5 +1,5 @@
 // Work out from clues where each thing goes: how it is drawn. The clues are read and solved in the course package
-// (kinds/solve-clues), and how a tile is picked up and put down is core/useTiles.
+// (lesson-types/solve-clues), and how a tile is picked up and put down is core/useTiles.
 import { useId, useMemo, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { brokenClues, thingTiles, type PageDoc, type SolveCluesAnswer, type SolveCluesInput } from '@syntax-platform/course'
 import type { PageContext } from '../../../course/pageTypes'

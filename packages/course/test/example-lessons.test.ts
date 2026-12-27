@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { checkCourse, type CourseDoc, type LessonDoc } from '../src/index.js'
 import { craftProblems } from '../src/craft.js'
 import { EXAMPLE_LESSONS } from '../src/example-lessons.js'
-import { courseKinds } from '../src/parts/index.js'
+import { courseLessonTypes } from '../src/parts/index.js'
 import { workCourse } from '../src/work/index.js'
 import { onlyPoints, repliesIn } from '../src/certain.js'
-import { asSent, checkPlan, lessonProblems, planKept, SUBJECT_KEYS, tidyPages, type Teaching } from '../src/plan.js'
+import { asSent, checkPlan, lessonProblems, SUBJECT_KEYS, tidyPages, type Teaching } from '../src/plan.js'
 
-const kinds = courseKinds()
+const lessonTypes = courseLessonTypes()
 
 describe.each([...SUBJECT_KEYS, 'puzzles'] as const)('the whole lesson shown for %s', way => {
   const { name, pages } = EXAMPLE_LESSONS[way]
@@ -23,10 +23,10 @@ describe.each([...SUBJECT_KEYS, 'puzzles'] as const)('the whole lesson shown for
   const worked = workCourse(course)
 
   it('keeps every rule it is there to show', () => {
-    const checked = checkCourse(worked.course, kinds)
+    const checked = checkCourse(worked.course, lessonTypes)
     expect(worked.problems).toEqual([])
     expect(checked.ok ? [] : checked.problems).toEqual([])
-    expect(craftProblems(course, kinds)).toEqual([])
+    expect(craftProblems(course, lessonTypes)).toEqual([])
     expect(lessonProblems(planned.plan, null, lesson)).toEqual([])
   })
 
@@ -34,7 +34,4 @@ describe.each([...SUBJECT_KEYS, 'puzzles'] as const)('the whole lesson shown for
     expect(lesson.pages.flatMap(repliesIn).filter(([, said]) => onlyPoints(said))).toEqual([])
   })
 
-  it('leaves the answer it stands in short enough to read', () => {
-    expect(planKept(planned.plan, 'c1', null, kinds).length).toBeLessThan(16000)
-  })
 })

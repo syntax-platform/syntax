@@ -1,5 +1,5 @@
 // The contract of a win: what plays when a page is answered right. A new one is a file here with a `win`, its name in
-// WINS, a line in index.ts, and a kind of page that has it (course/pages.tsx). A course never names one.
+// WINS, a line in index.ts, and a lesson type that has it (course/pages.tsx). A course never names one.
 //
 // The lesson is already at "Correct" when it starts: Continue can be pressed, and a win that breaks or is left leaves
 // exactly that behind. So it only ever plays over what stands there. Read every place first, then move things with

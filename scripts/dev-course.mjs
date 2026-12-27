@@ -4,7 +4,7 @@
 //   npm run dev:course                  the courses that are in, with their links
 //   npm run dev:course remove <id>      take one out
 //
-// It is checked against this checkout's own code (packages/course/src), so a kind of page made a minute ago counts. With a
+// It is checked against this checkout's own code (packages/course/src), so a lesson type made a minute ago counts. With a
 // problem nothing is put in, and each is said with where it is and what to write. The file itself is never changed: run it
 // again after every edit, and an open page shows the new one. Not courses/, which holds Syntax's own.
 import { readFileSync } from 'node:fs'
@@ -28,18 +28,18 @@ const footer = at => (at ? 'Add ?page=3 to start on a page. On another device us
 /** The course, brought up to date, worked out and checked, as the server would before it saves one. */
 async function read(file, course) {
   const { upgradeCourse } = await course('upgrade')
-  const { withPassages } = await course('kinds/passage')
+  const { withPassages } = await course('lesson-types/passage')
   const { workCourse } = await course('work/index')
   const { checkCourse } = await course('check')
-  const { courseKinds } = await course('parts/index')
+  const { courseLessonTypes } = await course('parts/index')
   const { craftProblems } = await course('craft')
   const { reportInLines } = await course('cli/report')
   const upgraded = upgradeCourse(JSON.parse(readFileSync(file, 'utf8')))
   const { course: input, notes } = withPassages(upgraded.input)
   const worked = workCourse(input)
-  const kinds = courseKinds()
-  const checked = worked.problems.length ? { ok: false, problems: worked.problems, warnings: [] } : checkCourse(worked.course, kinds)
-  const warnings = checked.ok ? [...checked.warnings, ...craftProblems(checked.course, kinds)] : checked.warnings
+  const lessonTypes = courseLessonTypes()
+  const checked = worked.problems.length ? { ok: false, problems: worked.problems, warnings: [] } : checkCourse(worked.course, lessonTypes)
+  const warnings = checked.ok ? [...checked.warnings, ...craftProblems(checked.course, lessonTypes)] : checked.warnings
   const report = reportInLines({ file, course: input, notes: [...upgraded.notes, ...notes], problems: checked.problems, warnings })
   return { course: checked.ok ? checked.course : null, report }
 }

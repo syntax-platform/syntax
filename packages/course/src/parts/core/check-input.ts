@@ -1,4 +1,4 @@
-// Checks an author's inputs against a kind's declaration, and turns every problem into a sentence
+// Checks an author's inputs against a lesson type's declaration, and turns every problem into a sentence
 // that says how to fix it. A model that gets the sentence back can succeed on its second try.
 import { z } from 'zod'
 import { describeIssue, pathText, type Problem } from '../../problems.js'
@@ -70,7 +70,7 @@ export function checkInput<Input, State>(kind: Kind<Input, State>, raw: unknown)
       const known = Object.keys(((issue.path.length ? undefined : schema.properties) ?? {}))
       const one = issue.keys.length === 1
       const who = issue.path.length ? `${at} has` : 'The inputs have'
-      return `${who} ${one ? 'a field' : 'fields'} this kind does not take: ${keys}. Remove ${one ? 'it' : 'them'}.${known.length ? ` It takes: ${known.join(', ')}.` : ''}`
+      return `${who} ${one ? 'a field' : 'fields'} this lesson type does not take: ${keys}. Remove ${one ? 'it' : 'them'}.${known.length ? ` It takes: ${known.join(', ')}.` : ''}`
     }
     const got = written(raw, issue.path)
     if (issue.code === 'invalid_type' && got === undefined) {

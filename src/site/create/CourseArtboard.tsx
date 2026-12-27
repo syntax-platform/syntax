@@ -3,9 +3,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { Check, Pencil, RotateCcw } from 'lucide-react'
 import type { CourseWindowPage } from '@syntax-platform/course/actions'
 import { EMPTY_ANSWER, renderPage, type PageAnswer, type PageContext } from '../course/pages'
-import { siteCourseKinds } from '../course/kinds'
+import { siteLessonTypes } from '../course/lessonTypes'
 import { PageWordsEditor, type PageInputMap } from './PageWordsEditor'
-import { kindName } from './pagePreview'
+import { lessonTypeName } from './pagePreview'
 import { Key } from '../ui/key'
 
 export const ARTBOARD_W = 460
@@ -50,12 +50,12 @@ export function CourseArtboard({
   // (a plot with no points) draws, and one the kind cannot read shows a message, never a crash.
   const { effectivePage, readable } = useMemo(() => {
     const page = override?.input ? { ...item.page, input: override.input } : item.page
-    const parsed = siteCourseKinds.get(page.kind)?.input.safeParse(page.input)
+    const parsed = siteLessonTypes.get(page.kind)?.input.safeParse(page.input)
     return parsed?.success ? { effectivePage: { ...page, input: parsed.data }, readable: true } : { effectivePage: page, readable: false }
   }, [item.page, override?.input])
   const effectiveLessonName = override?.lessonName ?? item.lessonName
-  const kindDecl = siteCourseKinds.get(effectivePage.kind)
-  const question = readable ? kindDecl?.question : undefined
+  const lessonType = siteLessonTypes.get(effectivePage.kind)
+  const question = readable ? lessonType?.question : undefined
   const isGraded = Boolean(question && (question.graded ? question.graded(effectivePage.input) : true))
 
   const [answer, setAnswer] = useState<PageAnswer>(() =>
@@ -159,7 +159,7 @@ export function CourseArtboard({
         <span className="sx-paper-board-title">
           <span className="sx-paper-board-num">{String(pageNumber).padStart(2, '0')}</span>
           <span>{effectiveLessonName}</span>
-          <span className="sx-paper-board-kind">· {kindName(effectivePage.kind)}</span>
+          <span className="sx-paper-board-kind">· {lessonTypeName(effectivePage.kind)}</span>
           {isSolved && (
             <span className="sx-paper-solved-chip" aria-label="Solved">
               <Check size={10} strokeWidth={3} aria-hidden="true" />

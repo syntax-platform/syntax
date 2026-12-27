@@ -1,8 +1,8 @@
 // A problem, its graph and one Plan box. Who fills the box in is all that changes from a worked problem to a guided one and
-// to one that is tried alone. What is right, what is said and every number are the course package's (kinds/problem.ts).
+// to one that is tried alone. What is right, what is said and every number are the course package's (lesson-types/problem.ts).
 import { useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Check, ChevronDown, ChevronUp } from 'lucide-react'
-import { askedIn, briefWorkingOf, foundIn, graphOf, inksOf, nameLatex, problemKind, reasonsOf, restLatex, resultsOf, usesOf, workedOf, workingOf, wrongBoxes, type Own, type ProblemAnswer, type ProblemInput } from '@syntax-platform/course/parts'
+import { askedIn, briefWorkingOf, foundIn, graphOf, inksOf, nameLatex, problemType, reasonsOf, restLatex, resultsOf, usesOf, workedOf, workingOf, wrongBoxes, type Own, type ProblemAnswer, type ProblemInput } from '@syntax-platform/course/parts'
 import { keypadEntry, type KeypadState } from '../keypad'
 import { useKeypad } from '../keypad/KeypadView'
 import type { Standing } from '@syntax-platform/course/parts/core/contract'
@@ -228,7 +228,7 @@ function Told({ id, input, own, context }: { id: string; input: ProblemInput; ow
 
 function Asked({ id, input, own, context, paper }: { id: string; input: ProblemInput; own: Own; context: PageContext; /** Done on this paper, beside the question. */ paper?: string }) {
   const worked = workedOf(input)
-  const a = useMemo(() => (context.answer.value ?? problemKind.question!.begin(input)) as ProblemAnswer, [context.answer.value, input])
+  const a = useMemo(() => (context.answer.value ?? problemType.question!.begin(input)) as ProblemAnswer, [context.answer.value, input])
   const step = a.todo[0]!
   const look = LOOK_OF[context.answer.evaluation]
   const over = look === 'right' || look === 'shown'

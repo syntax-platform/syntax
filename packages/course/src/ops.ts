@@ -5,8 +5,8 @@
 import { z } from 'zod'
 import { Course, Fact, Id, Page, type CourseDoc, type LessonDoc, type PageDoc } from './doc.js'
 import { checkCourse, type Problem } from './check.js'
-import type { KindRegistry } from './kinds.js'
-import { asPassage } from './kinds/passage.js'
+import type { LessonTypes } from './lesson-types.js'
+import { asPassage } from './lesson-types/passage.js'
 
 export interface OpCall {
   op: string
@@ -19,7 +19,7 @@ interface OpDefinition<Args> {
   op: string
   purpose: string
   args: z.ZodType<Args>
-  apply(course: CourseDoc, args: Args, kinds: KindRegistry): OpResult
+  apply(course: CourseDoc, args: Args, lessonTypes: LessonTypes): OpResult
 }
 
 const refuse = (fix: string): OpResult => ({ ok: false, fix })
@@ -237,7 +237,7 @@ const OPS = [
   }),
   define({
     op: 'page.set',
-    purpose: "Replace a page's input (and, if given, its kind or its task line).",
+    purpose: "Replace a page's input (and, if given, its lesson type or its task line).",
     args: z
       .object({
         lessonId: z.string(),
@@ -393,11 +393,11 @@ function ordered(course: CourseDoc): CourseDoc {
  * did not have before. Problems the course already had do not block unrelated edits, so a half-built
  * course can still be finished one step at a time.
  */
-export function applyOp(course: CourseDoc, call: OpCall, kinds: KindRegistry): OpResult {
+export function applyOp(course: CourseDoc, call: OpCall, lessonTypes: LessonTypes): OpResult {
   if (call.op === 'batch') {
     const calls = (call.args as { calls?: unknown }).calls
     if (!Array.isArray(calls)) return refuse('A batch needs "calls", a list of operations.')
-    return applyOps(course, calls as OpCall[], kinds)
+    return applyOps(course, calls as OpCall[], lessonTypes)
   }
   const definition = BY_NAME.get(call.op)
   if (!definition) return refuse(`There is no operation "${call.op}". Operations are: ${[...BY_NAME.keys()].join(', ')}.`)
@@ -407,12 +407,12 @@ export function applyOp(course: CourseDoc, call: OpCall, kinds: KindRegistry): O
     const where = issue?.path.length ? ` (at ${issue.path.join('.')})` : ''
     return refuse(`The arguments for ${call.op} do not fit${where}: ${issue?.message ?? 'unknown problem'}.`)
   }
-  const applied = definition.apply(course, args.data, kinds)
+  const applied = definition.apply(course, args.data, lessonTypes)
   if (!applied.ok) return applied
   const result = { ...applied, course: ordered(applied.course) }
 
-  const before = checkCourse(course, kinds)
-  const after = checkCourse(result.course, kinds)
+  const before = checkCourse(course, lessonTypes)
+  const after = checkCourse(result.course, lessonTypes)
   if (!after.ok) {
     const known = new Set(before.ok ? [] : before.problems.map(problem => problemKey(problem, course)))
     const added = after.problems.filter(problem => !known.has(problemKey(problem, result.course)))
@@ -458,11 +458,11 @@ export function passagesInOps(course: CourseDoc, calls: readonly OpCall[]): { ca
 }
 
 /** Apply several operations in order. Stops at the first refusal and says which step it was. */
-export function applyOps(course: CourseDoc, calls: readonly OpCall[], kinds: KindRegistry): OpResult & { applied?: number } {
+export function applyOps(course: CourseDoc, calls: readonly OpCall[], lessonTypes: LessonTypes): OpResult & { applied?: number } {
   let current = course
   const undos: OpCall[] = []
   for (const [index, call] of calls.entries()) {
-    const result = applyOp(current, call, kinds)
+    const result = applyOp(current, call, lessonTypes)
     if (!result.ok) return { ok: false, fix: `Step ${index + 1} (${call.op}): ${result.fix}`, ...(result.problems ? { problems: result.problems } : {}), applied: index }
     current = result.course
     undos.unshift(result.undo)

@@ -1,7 +1,7 @@
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PageDoc } from '@syntax-platform/course'
-import { siteCourseKinds } from '../course/kinds'
+import { siteLessonTypes } from '../course/lessonTypes'
 import { fillsLesson, renderPage } from '../course/pages'
 import { showAnswers } from '../lesson/screen/moves'
 import { setLabEnabled } from '../core/labs'
@@ -16,8 +16,8 @@ describe('what was answered, once the reply covers it', () => {
   beforeEach(() => { setLabEnabled('planProblems', true) })
   afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
-  it.each(siteCourseKinds.names().filter(kind => !READ.has(kind) && !fillsLesson(kind)))('%s comes clear of the reply', kind => {
-    const page = { id: 'q', kind, input: structuredClone(siteCourseKinds.get(kind)!.example) } as PageDoc
+  it.each(siteLessonTypes.names().filter(kind => !READ.has(kind) && !fillsLesson(kind)))('%s comes clear of the reply', kind => {
+    const page = { id: 'q', kind, input: structuredClone(siteLessonTypes.get(kind)!.example) } as PageDoc
     const { container } = render(<div>{renderPage(page, { answer: { evaluation: 'unsubmitted' }, setAnswer() {} })}</div>)
     const stage = document.createElement('div')
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) { return (this === stage ? { top: 0, bottom: 400 } : { top: 300, bottom: 500 }) as DOMRect })

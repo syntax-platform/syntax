@@ -3,7 +3,6 @@
 // Inputs check the shape only: the course core checks courses and edits and says where and what to write.
 import { z } from 'zod'
 import { Course, PageContent, type CourseDoc, type LessonDoc, type PageDoc } from './doc.js'
-import { DOES } from './directions.js'
 import { listOps, type OpCall } from './ops.js'
 import { PlanInput, PlannedWord } from './plan.js'
 import { ROUTES } from './routes.js'
@@ -168,7 +167,6 @@ const LearnerProgressSnapshot = z.object({
 export type Gate = 'anyone' | 'signed-in' | Role
 
 interface Action {
-  does: string
   method: 'GET' | 'POST' | 'DELETE'
   /** Words after a colon are input fields. */
   path: string
@@ -185,7 +183,6 @@ interface Action {
 
 export const ACTIONS = {
   list_courses: {
-    does: DOES.list_courses,
     ...ROUTES.list_courses, gate: 'signed-in',
     input: z.object({}),
     answer: z.object({
@@ -203,7 +200,6 @@ export const ACTIONS = {
     }),
   },
   read_course: {
-    does: DOES.read_course,
     ...ROUTES.read_course, gate: 'viewer', quiet: true,
     // A caller from before levels refuses an answer that has one, so it comes only when asked for.
     input: z.object({ courseId: CourseId, knows: z.literal('level').optional() }),
@@ -217,7 +213,6 @@ export const ACTIONS = {
     }),
   },
   read_outline: {
-    does: DOES.read_outline,
     ...ROUTES.read_outline, gate: 'viewer',
     input: z.object({ courseId: CourseId }),
     answer: Course.omit({ lessons: true, level: true }).extend({
@@ -230,23 +225,20 @@ export const ACTIONS = {
     }),
   },
   read_lesson: {
-    does: DOES.read_lesson,
     ...ROUTES.read_lesson, gate: 'viewer',
     input: z.object({ courseId: CourseId, lessonId: z.string().min(1) }),
     answer: z.object({ version: Version, lesson: z.custom<LessonDoc>(), asSaved: z.array(z.unknown()).optional().describe('Pages this chat shows only in words, as they are saved. Change these.') }),
   },
-  list_kinds: {
-    does: DOES.list_kinds,
-    ...ROUTES.list_kinds, gate: 'anyone', quiet: true,
+  list_lesson_types: {
+    ...ROUTES.list_lesson_types, gate: 'anyone', quiet: true,
     input: z.object({}),
     answer: z.object({
       version: z.string(),
-      kinds: z.array(z.object({ kind: z.string(), purpose: z.string(), task: z.string() })),
+      lessonTypes: z.array(z.object({ kind: z.string(), purpose: z.string(), task: z.string() })),
       ops: z.array(z.object({ op: z.string(), purpose: z.string() })),
     }),
   },
   guide: {
-    does: DOES.guide,
     ...ROUTES.guide, gate: 'anyone',
     input: z.object({ topic: z.string().optional().describe('One topic, or several with commas between them.') }),
     answer: z.object({
@@ -254,23 +246,20 @@ export const ACTIONS = {
       text: z.string().optional().describe("The topic's words."),
     }),
   },
-  read_kind: {
-    does: DOES.read_kind,
-    ...ROUTES.read_kind, gate: 'anyone',
-    input: z.object({ kind: z.string().min(1).describe('One, like "read-code". Several, with commas, come in short.') }),
+  read_lesson_types: {
+    ...ROUTES.read_lesson_types, gate: 'anyone',
+    input: z.object({ types: z.string().min(1).describe('One, like "read-code". Several, with commas, come in short.') }),
     answer: z.object({
       version: z.string(), kind: z.string(), purpose: z.string(), task: z.string(),
       input: z.unknown(), answer: z.unknown().optional(), example: z.unknown(), advice: z.unknown(),
-    }).or(z.object({ version: z.string(), kinds: z.array(z.unknown()), more: z.string().optional() })),
+    }).or(z.object({ version: z.string(), lessonTypes: z.array(z.unknown()), more: z.string().optional() })),
   },
   check_course: {
-    does: DOES.check_course,
     ...ROUTES.check_course, gate: 'anyone', quiet: true,
     input: z.object({ course: z.unknown().optional() }),
     answer: Checked,
   },
   plan_course: {
-    does: DOES.plan_course,
     ...ROUTES.plan_course, gate: 'signed-in',
     input: PlanInput.extend({ asked: z.string().max(500).optional().describe('What the person asked for, in one sentence.'), courseId: CourseId.optional().describe('A course to go on with or add to.') }),
     answer: z.object({
@@ -279,7 +268,6 @@ export const ACTIONS = {
     }),
   },
   write_lesson: {
-    does: DOES.write_lesson,
     ...ROUTES.write_lesson, gate: 'signed-in',
     input: z.object({
       courseId: z.string().min(1).max(64).describe('From plan_course.'),
@@ -290,7 +278,6 @@ export const ACTIONS = {
     answer: z.object({ courseId: z.string(), version: Version, text: z.string(), change: Change.optional() }),
   },
   create_course: {
-    does: DOES.create_course,
     // An AI plans first. The website, the CLI and an older MCP still make a course whole.
     ...ROUTES.create_course, gate: 'signed-in', quiet: true,
     input: z.object({
@@ -302,7 +289,6 @@ export const ACTIONS = {
     answer: z.object({ id: z.string(), version: Version }),
   },
   edit_course: {
-    does: DOES.edit_course,
     ...ROUTES.edit_course, gate: 'editor',
     input: z.object({
       courseId: CourseId,
@@ -315,7 +301,6 @@ export const ACTIONS = {
     answer: Changed,
   },
   person_edit: {
-    does: DOES.person_edit,
     // Over HTTP a signed-in person's edit_course is already theirs, so this is the same route.
     ...ROUTES.person_edit, gate: 'editor', appOnly: true,
     input: z.object({
@@ -328,19 +313,16 @@ export const ACTIONS = {
     answer: Changed,
   },
   undo: {
-    does: DOES.undo,
     ...ROUTES.undo, gate: 'editor',
     input: z.object({ courseId: CourseId, version: Version.optional(), requestId: RequestId }),
     answer: Changed,
   },
   redo: {
-    does: DOES.redo,
     ...ROUTES.redo, gate: 'editor', quiet: true,
     input: z.object({ courseId: CourseId, requestId: RequestId }),
     answer: Changed,
   },
   undo_run: {
-    does: DOES.undo_run,
     ...ROUTES.undo_run, gate: 'signed-in',
     input: z.object({ runId: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/, 'A runId is 1 to 64 letters, digits, underscores or hyphens.') }),
     answer: z.object({
@@ -349,13 +331,11 @@ export const ACTIONS = {
     }),
   },
   allow_publish: {
-    does: DOES.allow_publish,
     ...ROUTES.allow_publish, gate: 'owner', appOnly: true,
     input: z.object({ courseId: CourseId }),
     answer: z.object({ courseId: z.string(), until: z.number().describe('When the permission ends.'), guide: z.string() }),
   },
   publish_course: {
-    does: DOES.publish_course,
     ...ROUTES.publish_course, gate: 'editor',
     input: z.object({
       courseId: CourseId,
@@ -368,13 +348,11 @@ export const ACTIONS = {
     }),
   },
   take_back: {
-    does: DOES.take_back,
     ...ROUTES.take_back, gate: 'owner', appOnly: true,
     input: z.object({ courseId: CourseId }),
     answer: z.object({ courseId: z.string() }),
   },
   read_session: {
-    does: DOES.read_session,
     ...ROUTES.read_session, gate: 'editor', quiet: true,
     input: z.object({
       courseId: CourseId,
@@ -395,13 +373,11 @@ export const ACTIONS = {
     }),
   },
   read_progress: {
-    does: DOES.read_progress,
     ...ROUTES.read_progress, gate: 'signed-in', httpOnly: true,
     input: z.object({}),
     answer: LearnerProgressSnapshot,
   },
   sync_progress: {
-    does: DOES.sync_progress,
     ...ROUTES.sync_progress, gate: 'signed-in', httpOnly: true,
     input: z.object({
       progress: z.record(z.string().min(1).max(64), ProgressEntryShape).optional(),
@@ -420,37 +396,31 @@ export const ACTIONS = {
     }),
   },
   clear_progress: {
-    does: DOES.clear_progress,
     ...ROUTES.clear_progress, gate: 'signed-in', httpOnly: true,
     input: z.object({}),
     answer: z.object({ ok: z.literal(true) }),
   },
   delete_account: {
-    does: DOES.delete_account,
     ...ROUTES.delete_account, gate: 'signed-in', httpOnly: true,
     input: z.object({}),
     answer: z.object({ deleted: z.boolean() }),
   },
   publish_course_direct: {
-    does: DOES.publish_course_direct,
     ...ROUTES.publish_course_direct, gate: 'owner', httpOnly: true,
     input: z.object({ courseId: CourseId, note: z.unknown().optional() }),
     answer: z.object({ number: z.int(), publishedVersion: Version }),
   },
   unpublish_course: {
-    does: DOES.unpublish_course,
     ...ROUTES.unpublish_course, gate: 'owner', httpOnly: true,
     input: z.object({ courseId: CourseId }),
     answer: z.object({}),
   },
   remove_course: {
-    does: DOES.remove_course,
     ...ROUTES.remove_course, gate: 'owner', httpOnly: true,
     input: z.object({ courseId: CourseId }),
     answer: z.object({}),
   },
   restore_course: {
-    does: DOES.restore_course,
     ...ROUTES.restore_course, gate: 'signed-in', httpOnly: true,
     input: z.object({ courseId: CourseId }),
     answer: z.object({ id: z.string() }),
@@ -458,6 +428,16 @@ export const ACTIONS = {
 } as const satisfies Record<string, Action>
 
 export type ActionName = keyof typeof ACTIONS
+/** What two actions were called until 26 December 2026. A chat that began before then, and an older MCP, still says so. */
+const RENAMED: Readonly<Record<string, ActionName>> = { list_kinds: 'list_lesson_types', read_kind: 'read_lesson_types' }
+/** An action by the name and the input it has today. A lesson type is taken as "kind" too, as it is called on a page. */
+export function asCalledToday(name: string, input: Record<string, unknown> = {}): { name: string; input: Record<string, unknown> } {
+  const today = RENAMED[name] ?? name
+  if (today !== 'read_lesson_types' || input.types !== undefined || input.kind === undefined) return { name: today, input }
+  const { kind, ...rest } = input
+  return { name: today, input: { ...rest, types: kind } }
+}
+
 export type ActionInput<N extends ActionName> = z.infer<(typeof ACTIONS)[N]['input']>
 export type ActionAnswer<N extends ActionName> = z.infer<(typeof ACTIONS)[N]['answer']>
 
@@ -475,7 +455,7 @@ const FILLED_IN = ['schemaVersion', 'kind', 'author', 'picture', 'levelSize', 'f
 
 const FIGURE = '{ "figure": { "type": "code", "language", "code" } or { "type": "bars", "title", "bars": [{ "label", "value" }] } }'
 const BEFORE = `One thing shown above the question: { "text" }, { "picture", "alt" }, ${FIGURE}, or { "plot" } without a goal.`
-const INPUT = 'What read_kind says this kind takes.'
+const INPUT = 'What read_lesson_types says it takes.'
 
 /** The limits a small AI needs stay; what says nothing (a length of at least 1, the largest whole number) goes. */
 function short({ zodSchema, jsonSchema, path }: { zodSchema: unknown; jsonSchema: Record<string, unknown>; path: (string | number)[] }) {
@@ -494,7 +474,7 @@ function short({ zodSchema, jsonSchema, path }: { zodSchema: unknown; jsonSchema
 
 /**
  * The JSON Schema an AI is shown for an action's input. Every conversation is sent all of them before
- * the AI does anything, so together they are about 6 KB: a page's `input` is left to read_kind, and an
+ * the AI does anything, so together they are about 6 KB: a page's `input` is left to read_lesson_types, and an
  * edit is named with its arguments. The course core still checks everything and says what to write.
  */
 export function inputJsonSchema(name: ActionName): Record<string, unknown> {
@@ -518,7 +498,7 @@ export function inputJsonSchema(name: ActionName): Record<string, unknown> {
   if (name === 'write_lesson') {
     properties.pages = {
       type: 'array', description: 'The pages in order, 7 to 9. After a refusal, only the pages you change.',
-      items: { type: 'object', required: ['kind'], additionalProperties: true, description: 'With the fields its kind takes, as plan_course showed them.', properties: { at: { type: 'integer', description: 'After a refusal only: its number.' }, kind: { type: 'string' }, before: { description: 'Shown above the question: a text, or a list of texts and figures.' } } },
+      items: { type: 'object', required: ['kind'], additionalProperties: true, description: '"kind" is its lesson type, with that type\'s fields.', properties: { at: { type: 'integer', description: 'After a refusal only: its number.' }, kind: { type: 'string' }, before: { description: 'Shown above the question: a text, or a list of texts and figures.' } } },
     }
   }
   if (name === 'create_course') {
