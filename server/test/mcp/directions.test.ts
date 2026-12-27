@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { after, before, it } from 'node:test'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
-import { INSTRUCTIONS, SKILLS } from '@syntax-platform/course/directions'
+import { INSTRUCTIONS, SKILLS } from '@syntax-platform/mcp/directions'
 import { z } from 'zod'
 import { setupHttp } from './setup.ts'
 

@@ -1,14 +1,11 @@
 // The skills, served three ways so any host finds them: the MCP skills extension (SEP-2640), plain
 // resources, and prompts, which some apps list as commands.
 import { createHash } from 'node:crypto'
-import { REFERENCES, SKILLS } from '@syntax-platform/course/directions'
+import { REFERENCES, SKILLS, type Skill } from './directions.ts'
 
 export const SKILLS_EXTENSION = 'io.modelcontextprotocol/skills'
 /** How long a host may keep a list or a file. The course skills are the same for everyone; what a course server adds is not. */
 export const keep = (own: boolean) => ({ ttlMs: 60 * 60_000, cacheScope: own ? 'private' as const : 'public' as const })
-
-/** One skill: `text` is the whole file, `body` is it without the lines at its top. */
-export interface Skill { name: string; description: string; text: string; body: string }
 
 const sizeOf = (uri: string, text: string) => {
   const bytes = Buffer.from(text, 'utf8')

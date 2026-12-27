@@ -1,3 +1,8 @@
+---
+subject: maths
+topics: ^(?!.*quadratic).*(?:linear|algebra|equation|simultaneous|solve for)
+---
+
 # Linear equations
 
 1. The Missing Number. $x + 3 = 7$ as a balance: what is under the cup? Trap: giving 10.

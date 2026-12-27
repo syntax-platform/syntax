@@ -1,3 +1,7 @@
+---
+subject: language
+---
+
 # The first two parts, for any language
 
 ## Part 1: Get by

@@ -2,7 +2,8 @@
 // the command, which shows no card: what an AI app gets depends on its tools (mcp/passage.test.ts).
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { keyOf, levelOf } from '@syntax-platform/course/plan'
+import { levelOf } from '@syntax-platform/course/plan'
+import { keyOf } from '@syntax-platform/mcp/teach'
 import { sampleCourse, setup } from './helpers.ts'
 
 const LONG = Array.from({ length: 20 }, (_, i) => `The river moves stone number ${i + 1} a little further down.`).join(' ')

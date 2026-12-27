@@ -1,3 +1,8 @@
+---
+subject: code
+topics: sql|database
+---
+
 # SQL
 
 W3Schools has a page for each under "SQL". Use one small table all through (four to six rows of `songs`, with a name, an artist, a year and the plays), and put it on every page that asks about it. Work every answer out from those rows.

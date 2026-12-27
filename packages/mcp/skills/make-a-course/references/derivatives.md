@@ -1,3 +1,8 @@
+---
+subject: maths
+topics: derivative|calculus|differentiat
+---
+
 # Derivatives
 
 1. How Fast Right Now? A car's distance and time: average speed first, then over a shorter and shorter time.

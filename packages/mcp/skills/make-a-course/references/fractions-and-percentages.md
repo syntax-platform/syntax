@@ -1,3 +1,8 @@
+---
+subject: maths
+topics: fraction|percent|decimal|ratio
+---
+
 # Fractions, decimals and percentages
 
 1. Part of a Whole. The bottom number is how many equal pieces, the top is how many you have. Trap: pieces that are not equal.

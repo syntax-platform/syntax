@@ -1,3 +1,8 @@
+---
+subject: science
+topics: force|motion|newton|kinematic|velocity|acceleration
+---
+
 # Forces and motion
 
 1. Where and How Fast. Distance, time, speed, with a walk to school.

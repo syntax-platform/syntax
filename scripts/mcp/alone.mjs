@@ -10,8 +10,8 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('../..', import.meta.url))
-const MCP = ['README.md', 'LICENSE', 'THIRD-PARTY-NOTICES.md', 'apps', 'card.html', 'scripts', 'src', 'test', 'tsconfig.json', 'tsconfig.build.json']
-const RULES = ['README.md', 'LICENSE', 'NOTICE', 'directions', 'skills', 'src', 'tsconfig.json']
+const MCP = ['README.md', 'LICENSE', 'THIRD-PARTY-NOTICES.md', 'apps', 'directions', 'skills', 'card.html', 'scripts', 'src', 'test', 'tsconfig.json', 'tsconfig.build.json']
+const RULES = ['README.md', 'LICENSE', 'NOTICE', 'src', 'tsconfig.json']
 const read = file => JSON.parse(readFileSync(path.join(root, file), 'utf8'))
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()
 
@@ -48,7 +48,7 @@ export function writeAlone(out) {
       const built = file.replace('./src/', './dist/').replace(/\.ts$/, '')
       return [name, { types: `${built}.d.ts`, default: `${built}.js` }]
     })),
-    files: ['dist', 'apps', 'card.html', 'THIRD-PARTY-NOTICES.md'],
+    files: ['dist', 'apps', 'directions', 'skills', 'card.html', 'THIRD-PARTY-NOTICES.md'],
     scripts: { ...mcp.scripts, build: 'tsc -p tsconfig.build.json', release: 'node scripts/pack.mjs' },
     workspaces: ['course'],
     // The exact rules it goes with, so npm never fetches an older copy of them in their place.

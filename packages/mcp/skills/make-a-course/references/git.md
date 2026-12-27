@@ -1,3 +1,8 @@
+---
+subject: code
+topics: \bgit\b|github|version control
+---
+
 # Git
 
 Start from the folder copies people already make: `essay-final-2`. Show the command and what git answers.

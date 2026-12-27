@@ -1,8 +1,7 @@
 // The guide tool's answer: one skill, or several, and the names of the rest.
 import { codeOf } from '@syntax-platform/course/actions'
-import { GUIDE_TOPICS } from '@syntax-platform/course/directions'
 import type { Answered } from './connection.ts'
-import type { Skill } from './skills.ts'
+import { GUIDE_TOPICS, type Skill } from './directions.ts'
 
 /** `first`: the skills a course server adds. They come before the course ones, and the first of them is where the AI starts. */
 export function guide(topic: unknown, first: readonly Skill[] = []): Answered {

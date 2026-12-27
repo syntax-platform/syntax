@@ -1,3 +1,8 @@
+---
+subject: code
+topics: java\s*script|typescript|\b[jt]s\b|node
+---
+
 # JavaScript
 
 Syntax runs this one, so the learner runs real code from the first lesson on. W3Schools has a page for each of these under "JavaScript".

@@ -1,3 +1,8 @@
+---
+subject: history
+topics: (?:world war|ww) ?(?:two|2|ii)\b|second world war|hitler|nazi
+---
+
 # The Second World War
 
 Part 1 is how it came, part 2 is how it went, part 3 is what it left. Make one part at a time.

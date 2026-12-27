@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { rulesOf } from '@syntax-platform/course/languages'
-import { keyOf } from '@syntax-platform/course/plan'
+import { keyOf } from '@syntax-platform/mcp/teach'
 import { setup } from './helpers.ts'
 
 test('a workspace with a wrong solution is refused with what it gave, nothing is saved, and the mended one is', async () => {

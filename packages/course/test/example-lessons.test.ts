@@ -5,7 +5,7 @@ import { EXAMPLE_LESSONS } from '../src/example-lessons.js'
 import { courseKinds } from '../src/parts/index.js'
 import { workCourse } from '../src/work/index.js'
 import { onlyPoints, repliesIn } from '../src/certain.js'
-import { asSent, checkPlan, lessonProblems, planKept, SUBJECT_KEYS, tidyPages, type Teaching } from '../src/plan.js'
+import { asSent, checkPlan, lessonProblems, SUBJECT_KEYS, tidyPages, type Teaching } from '../src/plan.js'
 
 const kinds = courseKinds()
 
@@ -34,7 +34,4 @@ describe.each([...SUBJECT_KEYS, 'puzzles'] as const)('the whole lesson shown for
     expect(lesson.pages.flatMap(repliesIn).filter(([, said]) => onlyPoints(said))).toEqual([])
   })
 
-  it('leaves the answer it stands in short enough to read', () => {
-    expect(planKept(planned.plan, 'c1', null, kinds).length).toBeLessThan(16000)
-  })
 })

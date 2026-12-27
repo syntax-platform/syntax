@@ -15,7 +15,7 @@ import { clearLearnerProgress, readLearnerProgress, syncLearnerProgress } from '
 import { allowPublish, publishAllowed, publishCourse, unpublishCourse } from './releases.ts'
 import { courseForCard, lessonForCard } from './tools.ts'
 import { deleteAccount } from './users.ts'
-import { GUIDE_TOPICS } from '@syntax-platform/course/directions'
+import { GUIDE_TOPICS } from '@syntax-platform/mcp/directions'
 import { laidOutOps } from '@syntax-platform/course/plan'
 
 /** What the guide says when it is asked for nothing in particular. */

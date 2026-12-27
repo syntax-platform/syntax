@@ -1,3 +1,8 @@
+---
+subject: code
+topics: python
+---
+
 # Python
 
 Syntax runs this one, so the learner runs real code from the first lesson on. W3Schools has a page for each of these under "Python".

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyOp, besideCourse, checkCourse, LEVELS, newCourse, withLevel, type CourseDoc } from '../src/index.js'
-import { LEVEL_NOTES } from '../src/directions.js'
+import { applyOp, besideCourse, checkCourse, newCourse, withLevel, type CourseDoc } from '../src/index.js'
 import { courseKinds } from '../src/parts/index.js'
 
 const kinds = courseKinds()
@@ -10,7 +9,6 @@ describe('the level of a course', () => {
   it('is part of the course, from a short list', () => {
     expect(checkCourse(course, kinds)).toMatchObject({ ok: true, course: { level: 'high-school' } })
     expect(checkCourse({ ...course, level: 'grade-9' }, kinds).ok).toBe(false)
-    expect(Object.keys(LEVEL_NOTES)).toEqual([...LEVELS])
   })
 
   it('travels beside the course, so a Syntax from before levels still opens it', () => {

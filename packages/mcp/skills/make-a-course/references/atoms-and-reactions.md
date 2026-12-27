@@ -1,3 +1,8 @@
+---
+subject: science
+topics: atom|chemi|periodic table|bonding|reaction
+---
+
 # Atoms and reactions
 
 1. Cut It Smaller. From a gold ring to one atom.

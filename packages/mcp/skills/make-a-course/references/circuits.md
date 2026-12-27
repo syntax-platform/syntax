@@ -1,3 +1,8 @@
+---
+subject: science
+topics: circuit|electric|voltage|\bohm
+---
+
 # Electric circuits
 
 Someone who asks how a circuit works, or why a bulb lights, wants 1 to 7. The sums, 8 to 10, are for school work and for those who ask.

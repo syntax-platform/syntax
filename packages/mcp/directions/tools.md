@@ -1,8 +1,6 @@
 <!--
-What each of Syntax's tools does, as the AI reads it: one section per tool, and the section is the
-tool's description. `npm run directions` writes them into src/directions.ts, where actions.ts reads
-them; a test fails if that file is stale or a tool has no section. Keep each to a line: all of them
-together, with their inputs, must stay under 8 KB.
+What each of Syntax's tools does, as the AI reads it: one section for each tool. Keep each to a line: all of them
+together, with what they take, must stay under 8 KB, because every conversation is sent them before it begins.
 -->
 
 ## list_courses

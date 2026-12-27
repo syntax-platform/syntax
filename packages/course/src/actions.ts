@@ -3,7 +3,6 @@
 // Inputs check the shape only: the course core checks courses and edits and says where and what to write.
 import { z } from 'zod'
 import { Course, PageContent, type CourseDoc, type LessonDoc, type PageDoc } from './doc.js'
-import { DOES } from './directions.js'
 import { listOps, type OpCall } from './ops.js'
 import { PlanInput, PlannedWord } from './plan.js'
 import { ROUTES } from './routes.js'
@@ -168,7 +167,6 @@ const LearnerProgressSnapshot = z.object({
 export type Gate = 'anyone' | 'signed-in' | Role
 
 interface Action {
-  does: string
   method: 'GET' | 'POST' | 'DELETE'
   /** Words after a colon are input fields. */
   path: string
@@ -185,7 +183,6 @@ interface Action {
 
 export const ACTIONS = {
   list_courses: {
-    does: DOES.list_courses,
     ...ROUTES.list_courses, gate: 'signed-in',
     input: z.object({}),
     answer: z.object({
@@ -203,7 +200,6 @@ export const ACTIONS = {
     }),
   },
   read_course: {
-    does: DOES.read_course,
     ...ROUTES.read_course, gate: 'viewer', quiet: true,
     // A caller from before levels refuses an answer that has one, so it comes only when asked for.
     input: z.object({ courseId: CourseId, knows: z.literal('level').optional() }),
@@ -217,7 +213,6 @@ export const ACTIONS = {
     }),
   },
   read_outline: {
-    does: DOES.read_outline,
     ...ROUTES.read_outline, gate: 'viewer',
     input: z.object({ courseId: CourseId }),
     answer: Course.omit({ lessons: true, level: true }).extend({
@@ -230,13 +225,11 @@ export const ACTIONS = {
     }),
   },
   read_lesson: {
-    does: DOES.read_lesson,
     ...ROUTES.read_lesson, gate: 'viewer',
     input: z.object({ courseId: CourseId, lessonId: z.string().min(1) }),
     answer: z.object({ version: Version, lesson: z.custom<LessonDoc>(), asSaved: z.array(z.unknown()).optional().describe('Pages this chat shows only in words, as they are saved. Change these.') }),
   },
   list_kinds: {
-    does: DOES.list_kinds,
     ...ROUTES.list_kinds, gate: 'anyone', quiet: true,
     input: z.object({}),
     answer: z.object({
@@ -246,7 +239,6 @@ export const ACTIONS = {
     }),
   },
   guide: {
-    does: DOES.guide,
     ...ROUTES.guide, gate: 'anyone',
     input: z.object({ topic: z.string().optional().describe('One topic, or several with commas between them.') }),
     answer: z.object({
@@ -255,7 +247,6 @@ export const ACTIONS = {
     }),
   },
   read_kind: {
-    does: DOES.read_kind,
     ...ROUTES.read_kind, gate: 'anyone',
     input: z.object({ kind: z.string().min(1).describe('One, like "read-code". Several, with commas, come in short.') }),
     answer: z.object({
@@ -264,13 +255,11 @@ export const ACTIONS = {
     }).or(z.object({ version: z.string(), kinds: z.array(z.unknown()), more: z.string().optional() })),
   },
   check_course: {
-    does: DOES.check_course,
     ...ROUTES.check_course, gate: 'anyone', quiet: true,
     input: z.object({ course: z.unknown().optional() }),
     answer: Checked,
   },
   plan_course: {
-    does: DOES.plan_course,
     ...ROUTES.plan_course, gate: 'signed-in',
     input: PlanInput.extend({ asked: z.string().max(500).optional().describe('What the person asked for, in one sentence.'), courseId: CourseId.optional().describe('A course to go on with or add to.') }),
     answer: z.object({
@@ -279,7 +268,6 @@ export const ACTIONS = {
     }),
   },
   write_lesson: {
-    does: DOES.write_lesson,
     ...ROUTES.write_lesson, gate: 'signed-in',
     input: z.object({
       courseId: z.string().min(1).max(64).describe('From plan_course.'),
@@ -290,7 +278,6 @@ export const ACTIONS = {
     answer: z.object({ courseId: z.string(), version: Version, text: z.string(), change: Change.optional() }),
   },
   create_course: {
-    does: DOES.create_course,
     // An AI plans first. The website, the CLI and an older MCP still make a course whole.
     ...ROUTES.create_course, gate: 'signed-in', quiet: true,
     input: z.object({
@@ -302,7 +289,6 @@ export const ACTIONS = {
     answer: z.object({ id: z.string(), version: Version }),
   },
   edit_course: {
-    does: DOES.edit_course,
     ...ROUTES.edit_course, gate: 'editor',
     input: z.object({
       courseId: CourseId,
@@ -315,7 +301,6 @@ export const ACTIONS = {
     answer: Changed,
   },
   person_edit: {
-    does: DOES.person_edit,
     // Over HTTP a signed-in person's edit_course is already theirs, so this is the same route.
     ...ROUTES.person_edit, gate: 'editor', appOnly: true,
     input: z.object({
@@ -328,19 +313,16 @@ export const ACTIONS = {
     answer: Changed,
   },
   undo: {
-    does: DOES.undo,
     ...ROUTES.undo, gate: 'editor',
     input: z.object({ courseId: CourseId, version: Version.optional(), requestId: RequestId }),
     answer: Changed,
   },
   redo: {
-    does: DOES.redo,
     ...ROUTES.redo, gate: 'editor', quiet: true,
     input: z.object({ courseId: CourseId, requestId: RequestId }),
     answer: Changed,
   },
   undo_run: {
-    does: DOES.undo_run,
     ...ROUTES.undo_run, gate: 'signed-in',
     input: z.object({ runId: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/, 'A runId is 1 to 64 letters, digits, underscores or hyphens.') }),
     answer: z.object({
@@ -349,13 +331,11 @@ export const ACTIONS = {
     }),
   },
   allow_publish: {
-    does: DOES.allow_publish,
     ...ROUTES.allow_publish, gate: 'owner', appOnly: true,
     input: z.object({ courseId: CourseId }),
     answer: z.object({ courseId: z.string(), until: z.number().describe('When the permission ends.'), guide: z.string() }),
   },
   publish_course: {
-    does: DOES.publish_course,
     ...ROUTES.publish_course, gate: 'editor',
     input: z.object({
       courseId: CourseId,
@@ -368,13 +348,11 @@ export const ACTIONS = {
     }),
   },
   take_back: {
-    does: DOES.take_back,
     ...ROUTES.take_back, gate: 'owner', appOnly: true,
     input: z.object({ courseId: CourseId }),
     answer: z.object({ courseId: z.string() }),
   },
   read_session: {
-    does: DOES.read_session,
     ...ROUTES.read_session, gate: 'editor', quiet: true,
     input: z.object({
       courseId: CourseId,
@@ -395,13 +373,11 @@ export const ACTIONS = {
     }),
   },
   read_progress: {
-    does: DOES.read_progress,
     ...ROUTES.read_progress, gate: 'signed-in', httpOnly: true,
     input: z.object({}),
     answer: LearnerProgressSnapshot,
   },
   sync_progress: {
-    does: DOES.sync_progress,
     ...ROUTES.sync_progress, gate: 'signed-in', httpOnly: true,
     input: z.object({
       progress: z.record(z.string().min(1).max(64), ProgressEntryShape).optional(),
@@ -420,37 +396,31 @@ export const ACTIONS = {
     }),
   },
   clear_progress: {
-    does: DOES.clear_progress,
     ...ROUTES.clear_progress, gate: 'signed-in', httpOnly: true,
     input: z.object({}),
     answer: z.object({ ok: z.literal(true) }),
   },
   delete_account: {
-    does: DOES.delete_account,
     ...ROUTES.delete_account, gate: 'signed-in', httpOnly: true,
     input: z.object({}),
     answer: z.object({ deleted: z.boolean() }),
   },
   publish_course_direct: {
-    does: DOES.publish_course_direct,
     ...ROUTES.publish_course_direct, gate: 'owner', httpOnly: true,
     input: z.object({ courseId: CourseId, note: z.unknown().optional() }),
     answer: z.object({ number: z.int(), publishedVersion: Version }),
   },
   unpublish_course: {
-    does: DOES.unpublish_course,
     ...ROUTES.unpublish_course, gate: 'owner', httpOnly: true,
     input: z.object({ courseId: CourseId }),
     answer: z.object({}),
   },
   remove_course: {
-    does: DOES.remove_course,
     ...ROUTES.remove_course, gate: 'owner', httpOnly: true,
     input: z.object({ courseId: CourseId }),
     answer: z.object({}),
   },
   restore_course: {
-    does: DOES.restore_course,
     ...ROUTES.restore_course, gate: 'signed-in', httpOnly: true,
     input: z.object({ courseId: CourseId }),
     answer: z.object({ id: z.string() }),

@@ -8,7 +8,7 @@ import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/
 import { skillEntry } from '@modelcontextprotocol/server/ext/skills'
 import { StdioServerTransport } from '@modelcontextprotocol/server/stdio'
 import { AjvJsonSchemaValidator } from '@modelcontextprotocol/server/validators/ajv'
-import { REFERENCES, SKILLS } from '@syntax-platform/course/directions'
+import { REFERENCES, SKILLS } from '../src/directions.ts'
 import { createMcp, type Answered, type McpOptions } from '../src/index.ts'
 import { newSession, serveStdio, toolServer } from '../src/local.ts'
 import { answerData, answerText } from '../src/words.ts'

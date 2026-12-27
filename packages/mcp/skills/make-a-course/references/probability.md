@@ -1,3 +1,8 @@
+---
+subject: maths
+topics: probabilit|chance|\bodds\b|\bdice\b
+---
+
 # Probability
 
 1. From Never to Always. A line from 0 to 1, with things to put on it. Trap: "it happens or not, so it is 1/2".

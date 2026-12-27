@@ -7,7 +7,8 @@ import { after, before, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
-import { keyOf, levelOf } from '@syntax-platform/course/plan'
+import { levelOf } from '@syntax-platform/course/plan'
+import { keyOf } from '@syntax-platform/mcp/teach'
 import { sampleCourse, setupHttp } from './setup.ts'
 
 let t: Awaited<ReturnType<typeof setupHttp>>

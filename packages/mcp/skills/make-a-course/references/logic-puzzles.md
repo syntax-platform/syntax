@@ -1,3 +1,8 @@
+---
+subject: maths
+topics: puzzle|riddle|deduction|logic grid
+---
+
 # Logic puzzles
 
 1. The Sure One. The clue that leaves one place comes first, wherever it stands in the list.

@@ -1,3 +1,8 @@
+---
+subject: maths
+topics: trig|\bsine?\b|cosine|triangle
+---
+
 # Trigonometry
 
 1. The Same Shape, Bigger. In triangles with the same angles, side over side never changes. Everything rests on this.

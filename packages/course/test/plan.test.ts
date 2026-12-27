@@ -4,7 +4,7 @@ import { applyOps } from '../src/ops.js'
 import { courseKinds } from '../src/parts/index.js'
 import { offeredOf } from '../src/offered.js'
 import { workPage } from '../src/work/index.js'
-import { OWN_QUIZ, OWN_SITE, PROGRAM_PAGE, SUBJECT_KEYS, afterLesson, checkPlan, cluesMended, courseOf, flatPage, howToMend, howToPlan, keyOf, laidOutOps, lessonProblems, levelOf, mendPages, orderFor, planGoesOn, planKept, tidyPages, withoutExtras, wayOf, wordsMet, type Plan, type PlanInput } from '../src/plan.js'
+import { OWN_QUIZ, OWN_SITE, PROGRAM_PAGE, SUBJECT_KEYS, checkPlan, cluesMended, courseOf, flatPage, howToMend, laidOutOps, lessonProblems, levelOf, mendPages, tidyPages, withoutExtras, wayOf, wordsMet, type Plan, type PlanInput } from '../src/plan.js'
 
 const kinds = offeredOf(courseKinds())
 const lesson = (name: string, more: Partial<NonNullable<PlanInput['lessons']>[number]> = {}) => ({ name, can: 'print a message', asks: 'Why does the text show without its quotes?', teach: 'println shows text', words: [], trap: 'forgetting the quotes', ...more })
@@ -23,63 +23,6 @@ const ask = (prompt = 'What does `"Hi"` show?') => ({ id: 'a', kind: 'choose-one
 const order = { id: 'o', kind: 'put-in-order', input: kinds.get('put-in-order')!.example } as PageDoc
 const written = (id: string, ...pages: PageDoc[]): LessonDoc => ({ id, name: id, pages })
 const found = (one: LessonDoc, course: LessonDoc[] = [], extra = [] as { word: string; means: string }[]) => lessonProblems(plan(), { lessons: course }, one, extra).map(problem => `${problem.at} ${problem.code}`)
-
-describe('what an AI is told before it plans', () => {
-  it('gives each subject its own way of teaching, and a key that shows it was read', () => {
-    const keys = SUBJECT_KEYS.map(subject => keyOf(subject, 'beginner'))
-    expect(new Set(keys).size).toBe(keys.length)
-    for (const subject of SUBJECT_KEYS) {
-      const text = howToPlan({ subject, topic: 'x', level: 'beginner' })
-      expect(text).toContain(keyOf(subject, 'beginner'))
-      // One answer an AI reads whole. A tool's answer is cut off at 25,000 tokens in some apps, and skimmed long before.
-      expect(text.length, subject).toBeLessThan(9000)
-    }
-  })
-
-  it('has the person asked first when the request leaves too much open, and never twice', () => {
-    for (const request of ['open', 'school'] as const) {
-      const text = howToPlan({ subject: 'maths', topic: 'x', request })
-      expect(text).toMatch(/just start[\s\S]*task sheet[\s\S]*request "ready"/)
-      expect(text).not.toContain(keyOf('maths', 'high-school'))
-    }
-    expect(howToPlan({ subject: 'maths', topic: 'x', request: 'ready' })).not.toContain('## Ask')
-    // An older MCP cannot send it, so its AI is told when to ask along with the rest.
-    expect(howToPlan({ subject: 'maths', topic: 'x' })).toMatch(/## Ask[\s\S]*## Plan/)
-  })
-
-  it('offers the rover to who asks for one, or for loops, also under a topic as wide as Python', () => {
-    const offers = (learner: string, topic = 'Python') => howToPlan({ subject: 'code', topic, learner, request: 'ready' }).includes('drive-rover (')
-    expect(offers('Wants a rover driving on roads')).toBe(true)
-    expect(offers('New to while loops and if statements')).toBe(true)
-    expect(offers('Knows lists, wants dictionaries')).toBe(false)
-    expect(offers('Wants to know if it suits them')).toBe(false)
-  })
-
-  it('never hands Claude a question about the level, and hands it to every other app', () => {
-    for (const request of ['open', 'school', undefined] as const) {
-      const asked = (app?: string) => howToPlan({ subject: 'other', topic: 'guitar', request }, app).split('## Plan')[0]!
-      for (const app of ['Claude', 'Claude Code', 'claude.ai']) {
-        expect(asked(app)).not.toMatch(/\*\*Level|beginner, intermediate|elementary, middle/)
-        expect(asked(app)).toMatch(/Never ask for a level, grade, year or age[\s\S]*they can change it/)
-        expect(asked(app)).toMatch(/just start[\s\S]*task sheet/)
-      }
-      for (const app of ['ChatGPT', 'Gemini', undefined]) expect(asked(app)).toContain('**Level:**')
-    }
-  })
-
-  it('knows the order of lessons for the topics asked for most', () => {
-    const first = (subject: Parameters<typeof orderFor>[0], topic: string) => orderFor(subject, topic)?.split('\n')[0]
-    expect(first('code', 'Java for beginners')).toBe('# Java')
-    expect(first('code', 'JavaScript')).toBe('# JavaScript')
-    expect(first('code', 'Python 3')).toBe('# Python')
-    expect(first('code', 'HTML & CSS')).toBe('# HTML and CSS')
-    expect(first('code', 'Rust')).toBeUndefined()
-    expect(first('language', 'Korean')).toBe('# The first two parts, for any language')
-    expect(first('maths', 'solving quadratic equations')).toBe('# Quadratics')
-    expect(first('maths', 'linear equations')).toBe('# Linear equations')
-    expect(first('maths', 'topology')).toBeUndefined()
-  })
-})
 
 describe('checkPlan', () => {
   it('keeps a good plan, with an id for every lesson', () => {
@@ -108,7 +51,7 @@ describe('checkPlan', () => {
     expect(science(undefined, undefined)).toEqual([])
   })
 
-  it('wants the question a learner would ask, and hands it to the one who writes the lesson', () => {
+  it('wants the question a learner would ask', () => {
     const { asks: _, ...unasked } = lesson('Loops')
     expect(codes(input(unasked as ReturnType<typeof lesson>))).toEqual(['plan-no-question'])
     expect(codes(input(lesson('Loops', { asks: 'Show that a loop repeats.' })))).toEqual(['plan-no-question'])
@@ -116,7 +59,6 @@ describe('checkPlan', () => {
     const done = checkPlan(input({ ...unasked, teach: 'Why does 9.2 stay on the screen? `print` ran before the change.' } as ReturnType<typeof lesson>))
     if (!done.ok) throw new Error(done.problems[0]!.message)
     expect(done.plan.lessons[0]).toMatchObject({ asks: 'Why does 9.2 stay on the screen?', teach: '`print` ran before the change.' })
-    expect(afterLesson(done.plan, 'c', { lessons: [] })).toContain('they wonder: "Why does 9.2 stay on the screen?"')
   })
 
   it('gives a new lesson an id no other lesson has', () => {
@@ -168,9 +110,6 @@ describe('lessonProblems', () => {
     const codesOf = (from: Plan) => lessonProblems(from, null, written('make-it-talk', ...good, puzzle)).map(({ code }) => code)
     expect(codesOf(spanish)).toEqual(['clues-in-english'])
     expect(codesOf(plan())).toEqual([])
-    const logic = { ...spanish, subject: 'maths' as const, topic: 'logic puzzles' }
-    expect(planKept(logic, 'c1', null, courseKinds())).not.toContain('solve-clues')
-    expect(planKept({ ...logic, goal: 'Solve any puzzle of this kind alone.' }, 'c1', null, courseKinds())).toContain('solve-clues')
   })
 
   it('holds a lesson to the page its plan says it is learned by, until one was tried', () => {
@@ -414,19 +353,9 @@ it('takes the short form an AI writes, and fills in the rest', () => {
   expect('pages' in newer && (tidyPages(newer.pages) as PageDoc[])[0]!.input).toMatchObject({ sameAs: '4', whyRight: 'New.' })
 })
 
-it('teaches a topic with the pages it uses, and a beginner with the first part', () => {
+it('knows a puzzle made of clues from a topic that only has logic in it', () => {
   expect(['Ordering logic puzzles', 'Logic', 'Riddles'].map(topic => wayOf('maths', topic))).toEqual(['puzzles', 'puzzles', 'puzzles'])
   expect([wayOf('maths', 'Logic gates'), wayOf('maths', 'Percentages'), wayOf('code', 'Logic puzzles in Python')]).toEqual(['maths', 'maths', 'code'])
-  const kept = (subject: Plan['subject'], topic: string) => planKept({ ...plan(), subject, topic }, 'c1', null, kinds)
-  expect(kept('maths', 'Logic puzzles')).toContain('solve-clues')
-  expect(kept('maths', 'Logic puzzles')).not.toMatch(/build-from-tiles|plot|change-and-see/)
-  expect(kept('maths', 'Percentages')).not.toMatch(/build-from-tiles|- plot/)
-  expect(kept('maths', 'Quadratic equations')).toMatch(/- build-from-tiles[\s\S]*- plot/)
-  expect(howToPlan({ subject: 'maths', topic: 'Logic puzzles', request: 'ready' })).toMatch(/They solve, on every page[\s\S]*# Logic puzzles/)
-  expect(kept('science', 'Electric circuits')).not.toMatch(/- plot|- solve-clues/)
-  const python = (learner: string) => orderFor('code', 'Python', learner)!
-  expect(python('A beginner')).toMatch(/Part 1: [\s\S]*Later parts: Many things; Your own tools\.$/)
-  expect(python('Knows lists and loops well')).toContain('Go Through Them')
 })
 
 it('mends a refused lesson from its changed pages alone', () => {
@@ -461,48 +390,18 @@ it('leaves out a field that does not exist, unless something is missing that it 
   expect(withoutExtras([{ kind: 'write-code', input: code }], kinds)).toEqual([{ kind: 'write-code', input: OWN_QUIZ }])
 })
 
-it('hands out the next lesson each time, and the last look at the end', () => {
-  const one = plan()
-  const first = planKept(one, 'c1', null, kinds)
-  expect(first).toContain('lessonId "make-it-talk"')
-  // The longest thing an AI reads, so it stays short, and quotes that travel as two signs stay out of it. Maths has one page more, with a picture to take hold of.
-  for (const subject of SUBJECT_KEYS) for (const level of LEVELS) expect(JSON.stringify(planKept({ ...one, subject, level }, 'c1', null, kinds)).length, subject).toBeLessThan(13_500)
-  expect(planKept({ ...one, subject: 'science', topic: 'Electric circuits' }, 'c1', null, kinds)).toContain('circuit:true')
-  expect(planGoesOn(one, 'c1', { lessons: [written('make-it-talk', order)] }, kinds)).toContain('variable (a name for a value the program keeps)')
-  // Two lessons never open and end alike, because the next one is told how this one did.
-  expect(afterLesson(one, 'c1', { lessons: [written('make-it-talk', order, ask())] })).toContain('Last time it opened on put-in-order and ended on choose-one: this one opens and ends on others.')
-  expect(afterLesson(one, 'c1', { lessons: [written('make-it-talk', order)] })).toMatch(/1 of 3 lessons made[\s\S]*lessonId "give-it-a-name"[\s\S]*New words: variable\./)
-  // The last lesson of a course that makes something ends on one of the learner's own, and only the last.
-  const upTo = (n: number, topic: string) => afterLesson({ ...one, subject: 'code', topic }, 'c1', { lessons: one.lessons.slice(0, n).map(({ id }) => written(id, order)) })
-  expect(upTo(2, 'Python')).toContain("one of the learner's own")
-  expect(upTo(2, 'HTML and CSS')).toContain('Save Page')
-  expect(upTo(1, 'Python') + upTo(2, 'Java')).not.toContain("one of the learner's own")
+it('shows pages of the learner\'s own that pass', () => {
   for (const own of [OWN_QUIZ, OWN_SITE]) expect(workPage('write-code', own)).toMatchObject({ ok: true })
-  expect(afterLesson(one, 'c1', { lessons: one.lessons.map(({ id }) => written(id, order)) })).toContain('Every planned lesson is made')
 })
 
 describe('the level of a course', () => {
-  it('hands out the ways of the level that was chosen, and of no other', () => {
-    const told = howToPlan({ subject: 'maths', topic: 'Derivatives', level: 'elementary', request: 'ready' })
-    expect(told).toMatch(/## This level: Elementary[\s\S]*No letters for numbers/)
-    expect(told).not.toContain('Definitions are exact')
-    expect(told).not.toContain('apples')
-    const kept = planKept({ ...plan(), subject: 'maths', level: 'university' }, 'c1', null, kinds)
-    expect(kept).toContain('telescoping')
-    expect(kept).toContain('It is for Middle School; yours takes the steps, terms and questions of University.')
-    // A new chat has not read what the plan was made with.
-    expect(planGoesOn({ ...plan(), level: 'university' }, 'c1', { lessons: [] }, kinds)).toContain('Definitions are exact')
-  })
-
   it('is taken from the key or from what is said of the learner, when an older MCP cannot send it', () => {
-    expect(levelOf({ subject: 'maths', key: keyOf('maths', 'middle-school') })).toBe('middle-school')
+    expect(levelOf({ subject: 'maths', key: 'maths-middle-school-ab12' })).toBe('middle-school')
     expect(levelOf({ subject: 'maths', key: 'maths-ab12', learner: 'A first-year university student' })).toBe('university')
     expect(levelOf({ subject: 'science', learner: 'Somebody in 7th grade' })).toBe('middle-school')
     expect(levelOf({ subject: 'science', learner: 'a 12 year old' })).toBe('middle-school')
     expect(levelOf({ subject: 'history', learner: 'Curious' })).toBe('high-school')
     expect(levelOf({ subject: 'code', learner: 'Never wrote a line' })).toBe('beginner')
-    expect(howToPlan({ subject: 'maths', topic: 'x' })).toContain('You did not say a level')
-    expect(howToPlan({ subject: 'maths', topic: 'x', level: 'university' })).not.toContain('You did not say a level')
   })
 
   it('stays on the course', () => {

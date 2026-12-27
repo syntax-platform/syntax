@@ -1,3 +1,8 @@
+---
+subject: maths
+topics: quadratic|parabola|factoris|factoring
+---
+
 # Quadratics
 
 One move a lesson. Say each time what it looks like on the graph.

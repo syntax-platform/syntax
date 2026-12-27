@@ -1,3 +1,8 @@
+---
+subject: writing
+topics: essay|thesis statement|persuasive|argument
+---
+
 # Essays
 
 Use one essay question all through, and let the learner's essay grow a piece a lesson.

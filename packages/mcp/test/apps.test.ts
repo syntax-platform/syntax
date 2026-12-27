@@ -3,8 +3,9 @@ import assert from 'node:assert/strict'
 import { it } from 'node:test'
 import { ACTIONS } from '@syntax-platform/course/actions'
 import { OPEN_NAMES } from '@syntax-platform/course'
-import { INSTRUCTIONS } from '@syntax-platform/course/directions'
-import { howToPlan, PLAN_LESSONS } from '@syntax-platform/course/plan'
+import { DOES, INSTRUCTIONS } from '../src/directions.ts'
+import { PLAN_LESSONS } from '@syntax-platform/course/plan'
+import { howToPlan } from '../src/teach.ts'
 import { APP_NAMES, appCalled, APPS } from '../src/apps.ts'
 import { createMcp, type Answered } from '../src/index.ts'
 import { newSession, readSession } from '../src/session.ts'
@@ -55,7 +56,7 @@ for (const now of [false, true]) {
   it(`gives each app its own words over the same tools, and an app it does not know the core, ${way}`, async () => {
     const core = await plan('some-app', {}, { now })
     assert.equal(core.instructions, INSTRUCTIONS)
-    for (const tool of core.tools) assert.equal(tool.description, ACTIONS[tool.name as keyof typeof ACTIONS].does)
+    for (const tool of core.tools) assert.equal(tool.description, DOES[tool.name as keyof typeof DOES])
     for (const [client, app] of [['openai-mcp', 'chatgpt'], ['Gemini', 'gemini'], ['claude-ai', 'claude']] as const) {
       const { instructions, tools } = await plan(client, {}, { now })
       assert.equal(instructions, APPS[app].instructions ?? INSTRUCTIONS, app)

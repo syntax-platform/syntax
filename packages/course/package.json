@@ -66,10 +66,6 @@
       "types": "./dist/parts/*.d.ts",
       "import": "./dist/parts/*.js"
     },
-    "./directions": {
-      "types": "./dist/directions.d.ts",
-      "import": "./dist/directions.js"
-    },
     "./plan": {
       "types": "./dist/plan.d.ts",
       "import": "./dist/plan.js"
@@ -96,8 +92,6 @@
     "python-full/*.json",
     "scripts/python-full.mjs",
     "java",
-    "directions",
-    "skills",
     "README.md",
     "NOTICE"
   ],
@@ -105,8 +99,7 @@
     "build": "node scripts/python-full.mjs && tsc -p tsconfig.json",
     "test": "npm run build && vitest run",
     "check": "npm test",
-    "prepare": "tsc -p tsconfig.json",
-    "directions": "node scripts/directions.mjs"
+    "prepare": "tsc -p tsconfig.json"
   },
   "dependencies": {
     "@cortex-js/compute-engine": "0.212.0",

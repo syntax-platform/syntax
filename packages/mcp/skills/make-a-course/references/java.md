@@ -1,3 +1,8 @@
+---
+subject: code
+topics: \bjava\b(?!\s*script)
+---
+
 # Java
 
 W3Schools has a page for each of these under "Java".

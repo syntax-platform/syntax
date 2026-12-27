@@ -21,8 +21,8 @@ rmSync(path.join(root, 'dist'), { recursive: true, force: true })
 run(path.join(root, 'course'), 'run', '-s', 'build')
 run(root, 'run', '-s', 'build')
 mkdirSync(rules, { recursive: true })
-for (const name of ['dist', 'apps', 'card.html', 'README.md', 'LICENSE', 'THIRD-PARTY-NOTICES.md']) cpSync(path.join(root, name), path.join(stage, name), { recursive: true })
-for (const name of ['dist', 'directions', 'skills', 'LICENSE', 'NOTICE']) cpSync(path.join(root, 'course', name), path.join(rules, name), { recursive: true })
+for (const name of ['dist', 'apps', 'directions', 'skills', 'card.html', 'README.md', 'LICENSE', 'THIRD-PARTY-NOTICES.md']) cpSync(path.join(root, name), path.join(stage, name), { recursive: true })
+for (const name of ['dist', 'LICENSE', 'NOTICE']) cpSync(path.join(root, 'course', name), path.join(rules, name), { recursive: true })
 const [mcp, course] = [read('package.json'), read('course/package.json')]
 manifest(rules, course)
 // The rules' own needs become the package's, so that npm installs them beside it.

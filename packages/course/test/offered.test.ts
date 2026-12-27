@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { applyOps, craftFixes, craftProblems, craftProblemsAdded, OFFERED, offeredOf, wordsFor, type CourseDoc, type LessonDoc, type PageDoc } from '../src/index.js'
 import { courseKinds } from '../src/parts/index.js'
-import { afterLesson, checkPlan, howToPlan, lessonFixes, lessonProblems, planFixes, planGoesOn, planKept, SUBJECT_KEYS, type Plan } from '../src/plan.js'
+import { checkPlan, lessonFixes, lessonProblems, planFixes, SUBJECT_KEYS, type Plan } from '../src/plan.js'
 
 const kinds = courseKinds()
 /** What may be offered one day: the few, those with tap and type alone, and one kind only. */
@@ -10,7 +10,6 @@ const LISTS = {
   tapAndType: ['text', 'choose-one', 'keypad'],
   one: ['text', 'choose-one'],
 }
-const TOPICS = ['x', 'Python', 'HTML', 'Circuits', 'Probability', 'Quadratic equations', 'Logic puzzles', 'World War Two', 'Spanish']
 const NAME = /\b(?:change-and-see|solve-clues|match-pairs|put-in-order|fill-gaps|build-from-tiles|choose-one|choose-many|read-code|write-code|keypad)\b|\bplot(?= \(|:|,)|'plot'/g
 const namedIn = (text: string) => new Set(text.match(NAME)?.map(kind => kind.replaceAll("'", '')) ?? [])
 const page = (id: string, kind: string, input: unknown = kinds.get(kind)!.example) => ({ id, kind, input }) as PageDoc
@@ -23,22 +22,6 @@ describe('the kinds an AI is offered', () => {
   it('names only kinds there are', () => {
     expect(OFFERED.filter(kind => !kinds.get(kind))).toEqual([])
     expect(new Set(OFFERED).size).toBe(OFFERED.length)
-  })
-
-  for (const [list, names] of Object.entries(LISTS)) it(`says nothing of any other kind, on any subject: ${list}`, () => {
-    const offers = offeredOf(kinds, names)
-    for (const subject of SUBJECT_KEYS) for (const topic of TOPICS) {
-      const plan = planFor(subject, topic, 'change-and-see: add bulbs until it is dim')
-      const course = { lessons: [{ id: 'one', name: 'one', pages: [page('a', 'choose-one')] }] }
-      const said = [
-        howToPlan({ subject, topic, level: 'beginner', request: 'ready' }, undefined, offers), planKept(plan, 'c', null, offers), planGoesOn(plan, 'c', course, offers), afterLesson(plan, 'c', course, offers),
-      ]
-      for (const text of said) {
-        expect([...namedIn(text)].filter(kind => !names.includes(kind)), `${subject}, ${topic}: ${text.slice(0, 60)}`).toEqual([])
-        expect(text).not.toMatch(/\{makes\}|\{asks\}|\bundefined\b| \(\)[ .]| ,|: *[.,]/)
-      }
-      expect(said[0]).toMatch(/The pages it can be learned by: [a-z]/)
-    }
   })
 
   it('never leaves a fix empty, or naming a kind that cannot be made', () => {
