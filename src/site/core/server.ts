@@ -3,8 +3,9 @@
 // words the person can act on; an answer for someone who has since signed out is nobody's.
 import type { ActionAnswer, ActionInput, ActionName, ErrorCode } from '@syntax-platform/course/actions'
 import { ROUTES } from '@syntax-platform/course/routes'
+import { getSiteAccount } from '../account'
 import { inDevHome } from './dev/devHome'
-import { getSessionToken, sessionGeneration } from './auth/sessionToken'
+import { getSessionToken, sessionGeneration, signInKnown } from './auth/sessionToken'
 import { logDebug, logWarn } from './log'
 
 const TIMEOUT_MS = 10_000
@@ -28,6 +29,12 @@ export type ServerReply<T> =
 const refused = (why: Unreached, say: string, status = 0, code?: ErrorCode): ServerReply<never> => ({
   ok: false, why, say, status, ...(code ? { code } : {}),
 })
+
+/** Only someone who really is signed out is told to sign in. For anyone else a missing pass is ours to put right. */
+const noPass = (status = 0): ServerReply<never> =>
+  getSiteAccount()
+    ? refused('failed', 'Syntax could not check your account just now. Try again.', status)
+    : refused('signed-out', 'Sign in, then try again.', status)
 
 export interface CallServerOptions {
   /** Use `none` for public server routes that work when signed out. */
@@ -85,7 +92,7 @@ export function callServer<T>(
 
 /**
  * One call to the course server. Signed-in routes use the default `auth: 'required'`, retrying once on 401
- * with a force-refreshed token before treating the person as signed out.
+ * with a force-refreshed token.
  */
 async function callOnce<T>(
   method: 'GET' | 'POST' | 'PUT' | 'DELETE',
@@ -97,9 +104,10 @@ async function callOnce<T>(
   if (!base) return refused('not-set-up', 'This copy of Syntax has no course server yet.')
   if (navigator.onLine === false) return refused('offline', "You're offline. Reconnect, then try again.")
   const needsAuth = options?.auth !== 'none'
+  if (needsAuth) await signInKnown()
   const generation = sessionGeneration()
   const token = needsAuth ? await getSessionToken() : null
-  if (needsAuth && (!token || generation !== sessionGeneration())) return refused('signed-out', 'Sign in, then try again.')
+  if (needsAuth && (!token || generation !== sessionGeneration())) return noPass()
   const requestId = newRequestId()
   const started = performance.now()
   const said = { method, path: path.split('?')[0], requestId }
@@ -113,13 +121,13 @@ async function callOnce<T>(
       }
     }
     const answer = await response.json().catch(() => null)
-    if (needsAuth && generation !== sessionGeneration()) return refused('signed-out', 'Sign in, then try again.')
+    if (needsAuth && generation !== sessionGeneration()) return noPass()
     if (response.ok && answer) {
       logDebug('server', 'server.answered', 'The course server answered.', { ...said, ms: took() })
       return { ok: true, value: answer as T }
     }
     logWarn('server', 'server.refused', typeof answer?.error === 'string' ? answer.error : 'The course server gave no reason.', { ...said, ms: took(), status: response.status, code: answer?.code })
-    if (needsAuth && response.status === 401) return refused('signed-out', 'Your sign-in ran out. Sign in again.', 401)
+    if (needsAuth && response.status === 401) return noPass(401)
     const say = typeof answer?.error === 'string' ? answer.error : 'Syntax could not answer. Try again.'
     return refused('failed', say, response.status, answer?.code)
   } catch (error) {

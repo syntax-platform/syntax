@@ -224,7 +224,6 @@ export async function readMadeCourseById(courseId: string): Promise<Result<MadeC
   }
 
   if (!serverUrl()) return { ok: false, why: 'not-set-up', say: 'This copy of Syntax has no course server yet.' }
-  if (!getSiteAccount()) return { ok: false, why: 'signed-out', say: 'Sign in to open or publish this course.' }
 
   const reply = await callAction('read_course', { courseId, knows: 'level' })
   if (!reply.ok) return { ok: false, why: reply.why, say: reply.say }
@@ -337,9 +336,7 @@ export async function saveCourseWords(course: MadeCourse, nextDoc: CourseDoc): P
 export async function publishMadeCourse(course: MadeCourse): Promise<Result<PublishOutcome>> {
   if (devBridge?.active()) return devBridge.publish(course)
 
-  const account = getSiteAccount()
-  if (!account) return { ok: false, why: 'signed-out', say: 'Sign in to publish a course.' }
-  const makerName = account.displayName || 'Your Profile'
+  const makerName = getSiteAccount()?.displayName || 'Your Profile'
   if (!course.serverId) {
     return { ok: false, why: 'failed', say: 'Save this course to your account before publishing.' }
   }

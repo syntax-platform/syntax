@@ -11,6 +11,7 @@ import { logInfo } from './core/log'
 import { useAppEnvironment } from './core/useAppEnvironment'
 import { useSitePreferences } from './core/useSitePreferences'
 import { whenIdle } from './core/whenIdle'
+import { PageWait } from './ui/loading'
 import { pileHost } from './ui/sheet/pileHost'
 import { useCoursesForLesson } from './courses'
 import { useLearned } from './courses/learned'
@@ -236,41 +237,50 @@ export function SiteApp({ routerHook, ...rest }: SiteAppProps) {
     const entered = applyEntryAfterLoad()
     if (entered) logInfo('welcome', 'welcome.entered_after_load', 'Entered the site after sign-in.', { target: entered })
   })
-  // The first screen is drawn, under the start-up screen, which now goes.
-  useEffect(() => void leaveBoot(), [])
   const { account, signIn } = useAccountState()
   const { isClerkActive } = useAuthActions()
   const held = useWelcomeHold()
   return (
     <Router hook={routerHook ?? useSitePlace}>
-      {(held || !account) && refusedConnect() ? (
-        // A refused AI sign-in needs no account to read: never make someone sign up to be told to go back.
-        <main style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center' }}>
-          <ConnectPage />
-        </main>
-      ) : (
-        <Entrance
-          open={!held && Boolean(account)}
-          gate={
+      <Entrance
+        open={!held && Boolean(account)}
+        unknown={!account && signIn === 'loading'}
+        gate={
+          refusedConnect() ? (
+            // A refused AI sign-in needs no account to read: never make someone sign up to be told to go back.
+            <main style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center' }}>
+              <ConnectPage />
+            </main>
+          ) : (
             <>
               <WelcomeGate signIn={signIn} isClerkActive={isClerkActive} />
               <States />
               <LogViewer channel={channel} />
             </>
-          }
-        >
-          <SiteAppInner {...rest} />
-        </Entrance>
-      )}
+          )
+        }
+      >
+        <SiteAppInner {...rest} />
+      </Entrance>
     </Router>
   )
 }
 
-/** Syntax with an account. Without one, Community, which anyone can look around in, and what Create is and how it is connected. */
-function Entrance({ open, gate, children }: { open: boolean; gate: ReactNode; children: ReactNode }) {
+/**
+ * Syntax with an account. Without one, Community, which anyone can look around in, and what Create is and how it is
+ * connected. While it is `unknown` who is here nobody is asked to sign in: the start-up screen stays until it is known.
+ */
+function Entrance({ open, unknown, gate, children }: { open: boolean; unknown: boolean; gate: ReactNode; children: ReactNode }) {
   const [location] = useLocation()
   const search = useSearch()
-  return open || COMMUNITY.parse(location) || (OPEN_TO_ALL.test(location) && !/(course|publish)=/.test(search)) ? children : gate
+  const inside = open || Boolean(COMMUNITY.parse(location)) || (OPEN_TO_ALL.test(location) && !/(course|publish)=/.test(search))
+  const waits = !inside && unknown
+  // The first screen is drawn, under the start-up screen, which now goes.
+  useEffect(() => {
+    if (!waits) void leaveBoot()
+  }, [waits])
+  if (waits) return <PageWait label="Opening Syntax" />
+  return inside ? children : gate
 }
 
 /** The connect screen was opened to say the AI app's request was refused (server/src/oauth.ts). */

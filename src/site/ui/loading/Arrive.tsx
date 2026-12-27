@@ -9,10 +9,10 @@ const QUIET_MS = 150
 const LEAST_MS = 450
 /** How long a shape takes to go (loading.css). */
 const LEAVE_MS = 120
-/** From here on the wait says in words that it is one. */
-const SLOW_MS = 4000
+/** From here on the wait says in words that it is one. index.html's start-up screen says it as late. */
+const SLOW_MS = 10_000
 /** And from here on it can be begun again. */
-const STUCK_MS = 12_000
+const STUCK_MS = 20_000
 
 /** How long the page you were on stays before a page that is not ready is shown waiting (lessonDoor.ts). */
 export const PAGE_WAIT_MS = 300
@@ -139,7 +139,7 @@ export function Arrive({ state, shape, problem, children, ...wait }: ArriveProps
 }
 
 /** True once `on` has lasted: for a word such as "Saving" that would only blink. */
-export function useLasting(on: boolean, ms = SLOW_MS): boolean {
+export function useLasting(on: boolean, ms = 4000): boolean {
   const [lasting, setLasting] = useState(false)
   if (!on && lasting) setLasting(false)
   useEffect(() => {

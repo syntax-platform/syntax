@@ -238,7 +238,20 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(timer)
   }, [isLoaded])
 
-  // 1. Sync Clerk identity into Syntax account store
+  // 1. Their pass to the course server is there before anyone hears that they are signed in: a screen that hears it asks
+  // the server at once, and without a pass it was told to have them sign in (2026-12-26).
+  const uid = isLoaded ? user?.id : undefined
+  useEffect(() => {
+    if (!uid) return
+    setSessionTokenGetter(options => getTokenRef.current(options?.skipCache ? { skipCache: true } : undefined))
+    setLinkSigner(url => clerk.buildUrlWithAuth(url))
+    return () => {
+      setSessionTokenGetter(null)
+      setLinkSigner(null)
+    }
+  }, [uid, clerk])
+
+  // 2. Sync Clerk identity into Syntax account store
   useEffect(() => {
     window.clearTimeout(signOutTimerRef.current)
 
@@ -302,15 +315,10 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(signOutTimerRef.current)
   }, [user, isLoaded, isSignedIn, clerk])
 
-  // 2. For as long as this person is signed in: what is on this device is theirs, calls to the course server carry their
-  // token, and their account is kept the same in the background.
-  const uid = isLoaded ? user?.id : undefined
+  // 3. For as long as this person is signed in, what is on this device is theirs and their account is kept the same.
   useEffect(() => {
     const user = userRef.current
     if (!uid || !user) return
-    setSessionTokenGetter(options => getTokenRef.current(options?.skipCache ? { skipCache: true } : undefined))
-    setLinkSigner(url => clerk.buildUrlWithAuth(url))
-
     // The age answer lives on the account; this device learns it at sign in.
     const age = (user.unsafeMetadata as Record<string, unknown> | undefined)?.[AGE_METADATA_KEY]
     if (isAgeAnswer(age) && readAgeAnswer(uid) !== age) rememberAgeAnswer(uid, age, 'account')
@@ -339,10 +347,8 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
       window.removeEventListener('storage', onOwner)
       sync.stop()
       syncRef.current = null
-      setSessionTokenGetter(null)
-      setLinkSigner(null)
     }
-  }, [uid, clerk])
+  }, [uid])
 
   const actions = useMemo<AuthActions>(
     () => ({

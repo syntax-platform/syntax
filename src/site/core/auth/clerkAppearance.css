@@ -77,9 +77,9 @@
 
 /* --- Other ways in: the outlined capsule ---------------------------------- */
 
-/* Side by side on a phone too, where Clerk stacks them: then Continue is in sight over Safari's bar. */
+/* One over the other at every width, so neither is squeezed and their words are never cut. */
 .sx-ck-social {
-  grid-template-columns: 1fr 1fr !important;
+  grid-template-columns: minmax(0, 1fr) !important;
   gap: 10px;
 }
 
