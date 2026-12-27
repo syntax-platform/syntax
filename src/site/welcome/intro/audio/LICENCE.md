@@ -14,8 +14,16 @@ The osu! and ppy names are trademarks of ppy Pty Ltd and are not covered by this
 - `osu.Game.Resources/Samples/Intro/Welcome/welcome.mp3` (the spoken welcome)
 - `osu.Game.Resources/Samples/Intro/Welcome/welcome_piano.mp3` (the piano)
 
+Two more, both in the public domain (CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/):
+
+- "Cinematic Riser #3 subtle" by BeaconStudio (https://freesound.org/s/859482/)
+- "Reverse Swell 2.5s" by Qvantor (https://freesound.org/s/877966/)
+
 ## Changes made
 
 - `welcome.m4a`: only the spoken "welcome" is kept, up to 0.98 seconds. Its closing hum is stretched to hold until
   2.75 seconds, with a little added room sound, and mixed with `welcome_piano.mp3`.
+- From 1.74 seconds its hold is carried on from its own sound and fades away until 3.8 seconds.
+- A build-up of 3.5 seconds stands before all of it, made of that same fade turned round and of the two sounds below,
+  slowed down and made to rise evenly. The struck note it begins with is Syntax's own.
 - It is limited to avoid clipping and encoded as AAC at 96 kbit/s.

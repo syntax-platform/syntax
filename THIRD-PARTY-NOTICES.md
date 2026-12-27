@@ -71,7 +71,7 @@ The original files are not kept here: each converted file names the ones it came
 
 One file in Syntax is still converted from them, `src/site/library/medal/MedalOverlay.tsx` (with `medalOverlay.css`), rewritten in TypeScript and CSS and naming its sources in its first lines. It is the finished-course celebration, from `osu.Game/Overlays/MedalOverlay.cs`, `MedalAnimation.cs` and `MedalSplash/DrawableMedal.cs`; it shows Syntax's own card instead of a medal. Earlier versions of the Labs view "New Library" converted much more of song select; that code is gone (DECISIONS N178, N181).
 
-Nothing else was taken: no osu! textures, fonts, words, names or logos. The intro's two sounds come from osu-resources (CC BY-NC 4.0) and are listed in "osu!resources" below. Its Torus and Venera fonts need a commercial licence, so they are not used.
+Nothing else was taken: no osu! textures, fonts, words, names or logos. The intro's voice comes from osu-resources (CC BY-NC 4.0) and is listed in "osu!resources" below. Its Torus and Venera fonts need a commercial licence, so they are not used.
 
 ## Excalidraw MCP
 
@@ -139,7 +139,7 @@ Source: https://github.com/cloudflare/skills, commit `632f781b4a1f889050af7dbf70
 
 Source: https://github.com/ppy/osu, commit `ffe52fc875102cbc92e6780de9e6081c26d204bc`, and https://github.com/ppy/osu-framework, commit `25ba9ae63adbaeca622dcb18f002337e08b088d8`. Licensed under the MIT Licence. Copyright (c) ppy Pty Ltd.
 
-The first version of Syntax's opening intro was converted from osu!'s welcome and triangles intros. That code is gone: the intro in `src/site/welcome/intro/` is Syntax's own, and only its sounds come from osu!resources (below). osu!'s name and logo are trademarks of ppy Pty Ltd and are not used. The notice is kept for the code named in "osu! and osu!framework" above.
+The first version of Syntax's opening intro was converted from osu!'s welcome and triangles intros. That code is gone: the intro in `src/site/welcome/intro/` is Syntax's own, and only its voice comes from osu!resources (below). osu!'s name and logo are trademarks of ppy Pty Ltd and are not used. The notice is kept for the code named in "osu! and osu!framework" above.
 
 ```
 Copyright (c) 2025 ppy Pty Ltd <contact@ppy.sh>.
@@ -169,7 +169,7 @@ Source: https://github.com/ppy/osu-resources, commit `9451417dbd49db32a0583355c2
 
 Used in the intro:
 
-- `src/site/welcome/intro/audio/welcome.m4a`, made from `Samples/Intro/Welcome/welcome.mp3` and `Samples/Intro/Welcome/welcome_piano.mp3`. Only the spoken "welcome" is kept, stretched to hold. What changed is listed in `src/site/welcome/intro/audio/LICENCE.md`.
+- `src/site/welcome/intro/audio/welcome.m4a`, made from `Samples/Intro/Welcome/welcome.mp3` and `Samples/Intro/Welcome/welcome_piano.mp3`. Only the spoken "welcome" is kept, stretched to hold and fade. The build-up before it also uses "Cinematic Riser #3 subtle" by BeaconStudio and "Reverse Swell 2.5s" by Qvantor, both CC0 1.0 from freesound.org. What changed is listed in `src/site/welcome/intro/audio/LICENCE.md`.
 
 This material may be used only in a non-commercial way. Syntax is free. If Syntax is ever offered commercially, this sound must be replaced first.
 

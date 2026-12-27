@@ -4,61 +4,41 @@ import './theS.css'
 const HALVES = ['left', 'right'] as const
 type Side = (typeof HALVES)[number]
 
-/** The left half of SYNTAX_S, a hook, cut again where its curve stands upright, so its arm can stand further off its base.
- *  Each runs 1 past that cut inside the other, which keeps them one shape while they part. */
-const HOOK = {
-  arm: 'M46 13.25H25.25A11.5 11.5 0 0 0 13.75 24.75L13.79 25.75H22.25V24.75A3 3 0 0 1 25.25 21.75H46z',
-  base: 'M32.15 36.25H25.25A11.5 11.5 0 0 1 13.75 24.75L13.79 23.75H22.25V24.75A3 3 0 0 0 25.25 27.75H32.15z',
-} as const
-const PARTS = ['base', 'arm'] as const
-type Part = (typeof PARTS)[number]
+/** The S cut through its middle, as index.html draws it too: two hooks, each the other one turned half round. Its curves are a
+ *  little more open than the small logo's (SyntaxLogo.tsx), so that its widest ground still leaves a space in them. */
+const HOOK = 'M46 11.65H25.25a12.3 12.3 0 0 0 0 24.6H32.15V27.75H25.25a3.8 3.8 0 0 1 0-7.6H46z'
 
 /** How far the S's own ground stands off it, in the S's units: its box is 38 of them. */
 const EDGE = 1.5
 /** The line round the S when the keyboard is on it, past all the ground it can have. */
 const RING = 4.6
-
 /** Ground that can grow is wider and wider outlines of the same shape, which come one after another (mark.css). */
-const WIDER = [2.1, 2.7, 3.3] as const
-/** The round end of the space left in a curve when the ground is widest and the arm is up (mark.css). */
-const ROUND = 'M25.4 23.5H26a.475 .475 0 0 0 0 .95H25.4z'
+const WIDER = [1.95, 2.4, 2.85, 3.3] as const
 
-/** One half, or a part of one, with ground reaching this far round it. The right half is the left one turned half round. */
-function Piece({ side, parts, reach = 0, nth }: { side: Side; parts: readonly Part[]; reach?: number; nth?: number }) {
+/** One half, with ground reaching this far round it. */
+function Half({ side, reach = 0, nth }: { side: Side; reach?: number; nth?: number }) {
   return (
     <svg className={nth ? 'sx-s-piece sx-s-wider' : 'sx-s-piece'} viewBox="13 13 38 38" focusable="false" style={nth ? ({ '--nth': nth } as CSSProperties) : undefined}>
-      <g transform={side === 'right' ? 'rotate(180 32 32)' : undefined} fill="currentColor">
-        {parts.map(part => <path key={part} d={HOOK[part]} stroke={reach ? 'currentColor' : undefined} strokeWidth={reach * 2} strokeLinejoin="round" />)}
-        {nth === WIDER.length && parts.includes('base') && <path d={ROUND} />}
-      </g>
+      <path d={HOOK} transform={side === 'right' ? 'rotate(180 32 32)' : undefined} fill="currentColor" stroke={reach ? 'currentColor' : undefined} strokeWidth={reach * 2} strokeLinejoin="round" />
     </svg>
   )
-}
-
-/** A half whose arm and base move on their own. */
-function Parts({ side, reaches }: { side: Side; reaches: readonly number[] }) {
-  return PARTS.map(part => (
-    <span key={part} className="sx-s-part" data-side={side} data-part={part}>
-      {reaches.map((reach, i) => <Piece key={reach} side={side} parts={[part]} reach={reach} nth={i} />)}
-    </span>
-  ))
 }
 
 const drawn = (grows: boolean) => (
   <>
     {grows && (
       <span className="sx-s-ring">
-        {HALVES.map(side => <Parts key={side} side={side} reaches={[RING]} />)}
+        {HALVES.map(side => <Half key={side} side={side} reach={RING} />)}
       </span>
     )}
     {HALVES.map(side => (
       <span key={side} className="sx-s-half sx-s-edge" data-half={side}>
-        {grows ? <Parts side={side} reaches={[EDGE, ...WIDER]} /> : <Piece side={side} parts={PARTS} reach={EDGE} />}
+        {(grows ? [EDGE, ...WIDER] : [EDGE]).map((reach, i) => <Half key={reach} side={side} reach={reach} nth={i} />)}
       </span>
     ))}
     {HALVES.map(side => (
       <span key={side} className="sx-s-half" data-half={side}>
-        {grows ? <Parts side={side} reaches={[0]} /> : <Piece side={side} parts={PARTS} />}
+        <Half side={side} />
       </span>
     ))}
   </>

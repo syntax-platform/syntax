@@ -106,7 +106,7 @@ export async function playIntroNow(): Promise<void> {
     audioContext = new AudioContext()
     void audioContext.resume().catch(() => {})
   }
-  const layer = await raiseBoot()
+  const layer = raiseBoot()
   if (!layer) return
   await play(layer, audioContext)
   await leaveBoot()

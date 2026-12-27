@@ -5,8 +5,8 @@
 
 /** The S in its own box of 38 by 38 (TheS): the middle of each hook and how tall a hook is. */
 const BOX = 38
-const HOOK = 23
-const MIDDLE = { left: { x: 16.875, y: 11.75 }, right: { x: 21.125, y: 26.25 } }
+const HOOK = 24.6
+const MIDDLE = { left: { x: 16.475, y: 10.95 }, right: { x: 21.525, y: 27.05 } }
 
 /** What has to be told again, which is nothing as long as the row is laid out as it was. */
 export function placeOfHalves(root: HTMLElement): (readonly [name: string, place: string])[] {

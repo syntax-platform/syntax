@@ -5,13 +5,13 @@ import { sceneArrived } from '../../shell/space/scenes'
 import { OpenSky } from '../../shell/World'
 import { prepareSound } from './introSound'
 
-/** In ms, on audio/welcome.m4a: the S opens as the word is spoken, and closes when its voice lets go. */
+/** In ms, from where the voice begins in audio/welcome.m4a: the S opens as the word is spoken, and closes when its voice lets go. */
 const OPEN_AT = 240
 const CLOSE_AT = 1560
 /** The halves have met by then; the rest of their movement is under a pixel. */
 const MEET_MS = 500
 const SKY_MS = 700
-const LEAD = 60
+const LEAD = 20
 
 const wait = (ms: number) => new Promise<void>(resolve => window.setTimeout(resolve, ms))
 
@@ -57,6 +57,40 @@ function openSky(layer: HTMLElement): () => void {
   }
 }
 
+/** A browser lets a page make sound only once somebody has pressed something, so the S asks for that and waits. False when they would rather go on without. */
+function pressed(layer: HTMLElement, onPress: () => void): Promise<boolean> {
+  const ask = document.createElement('button')
+  ask.className = 'boot-ask'
+  ask.textContent = window.matchMedia?.('(pointer: coarse)').matches ? 'Tap Anywhere' : 'Press Anywhere'
+  layer.append(ask)
+  ask.focus({ preventScroll: true })
+  return new Promise<boolean>(resolve => {
+    const end = (go: boolean) => {
+      window.removeEventListener('keydown', onKey, true)
+      layer.removeEventListener('click', onClick)
+      ask.remove()
+      if (go) onPress()
+      resolve(go)
+    }
+    const onClick = () => end(true)
+    const onKey = (event: KeyboardEvent) => {
+      if (event.repeat || event.metaKey || event.ctrlKey || event.altKey || ['Shift', 'Meta', 'Control', 'Alt', 'CapsLock'].includes(event.key)) return
+      event.preventDefault()
+      event.stopPropagation()
+      end(event.key !== 'Escape')
+    }
+    window.addEventListener('keydown', onKey, true)
+    layer.addEventListener('click', onClick)
+  })
+}
+
+/** The two halves close from wherever their breath has them. */
+function gather(mark: HTMLElement) {
+  for (const half of mark.querySelectorAll<HTMLElement>('[data-half]')) {
+    half.animate?.([{ transform: getComputedStyle(half).transform }, { transform: 'none' }], { duration: 900, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' })
+  }
+}
+
 export interface IntroOptions {
   /** The start-up screen (index.html), with the S standing in the middle of it. */
   layer: HTMLElement
@@ -66,8 +100,9 @@ export interface IntroOptions {
 }
 
 /**
- * The S says welcome: the sky comes up behind it, it opens the way it does on Home, the letters come out of it and stand
- * between its halves for as long as the voice holds them, and it closes over them. Any key or press closes it at once, from wherever it is.
+ * The S says welcome: the sky comes up behind it, it draws itself together while the sound builds up, it opens the way it does on Home, the letters come out of it and stand
+ * between its halves for as long as the voice holds them, and it closes over them while the voice fades into Syntax. Any key
+ * or press closes it at once, from wherever it is.
  */
 export async function playIntro({ layer, sound, audioContext }: IntroOptions): Promise<void> {
   const mark = layer.querySelector<HTMLElement>('.boot-s')
@@ -85,14 +120,20 @@ export async function playIntro({ layer, sound, audioContext }: IntroOptions): P
     }
     skip()
   }
-  window.addEventListener('keydown', onKey, true)
-  layer.addEventListener('pointerdown', skip)
   const words = [wordOf(true), wordOf(false)]
   const closeSky = openSky(layer)
   const soundReady = sound ? prepareSound(audioContext) : undefined
   let skipped = false
   void skipping.then(() => { skipped = true })
   try {
+    const heard = await soundReady
+    if (heard?.held) {
+      let allowed: Promise<unknown> | undefined
+      if (!(await pressed(layer, () => { allowed = heard.allow() }))) return heard.stop()
+      await allowed
+    }
+    window.addEventListener('keydown', onKey, true)
+    layer.addEventListener('pointerdown', skip)
     const [voice] = await Promise.race([
       Promise.all([soundReady, Promise.race([document.fonts?.load('800 1em "Plus Jakarta Sans Variable"').catch(() => []), wait(400)])]),
       skipping.then(() => [undefined] as const),
@@ -104,7 +145,14 @@ export async function playIntro({ layer, sound, audioContext }: IntroOptions): P
     mark.style.setProperty('--apart', `${apart}px`)
     mark.style.setProperty('--fit', String(Math.min(1, (window.innerWidth * (1 - 2 * SIDE)) / ((mark.offsetWidth + 2 * apart) * NEARER))))
     voice?.start(LEAD)
-    await Promise.race([wait(LEAD + OPEN_AT), skipping])
+    const rise = voice?.riseMs ?? 0
+    if (rise) {
+      gather(mark)
+      mark.style.setProperty('--rise', `${LEAD + rise + OPEN_AT}ms`)
+      mark.dataset.rising = ''
+    }
+    await Promise.race([wait(LEAD + rise + OPEN_AT), skipping])
+    delete mark.dataset.rising
     if (skipped) return
     mark.dataset.open = ''
     await Promise.race([wait(CLOSE_AT - OPEN_AT), skipping])
