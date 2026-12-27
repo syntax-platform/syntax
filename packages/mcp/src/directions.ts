@@ -37,7 +37,7 @@ export type Moment = (typeof MOMENTS)[number]
  *  have only the first four. */
 export interface Skill {
   name: string; description: string; text: string; body: string
-  title?: string; first?: string; given?: Moment; metadata?: Record<string, string>; levels?: readonly Level[]; subjects?: readonly string[]
+  title?: string; first?: string; examples?: string; given?: Moment; metadata?: Record<string, string>; levels?: readonly Level[]; subjects?: readonly string[]
   /** The other files of its folder, by their path in it. */
   files?: readonly { path: string; text: string }[]
 }
@@ -55,8 +55,9 @@ const ALL: Skill[] = GROUPS.flatMap(group => inside(`skills/${group}`).map(folde
   const levelList = listOf(levels)
   if (levelList?.some(level => !LEVELS.includes(level as Level))) throw new Error(`${path}/SKILL.md: a level it names is not one of ${LEVELS.join(', ')}.`)
   const [, title = name, first = ''] = /^# (.+)\n+([\s\S]*?)(?=\n## |$(?![\s\S]))/.exec(body) ?? []
+  const examples = /^## Bad and good\n+([\s\S]*?)(?=\n## |$(?![\s\S]))/m.exec(body)?.[1]?.trim()
   const files = filesIn(path).filter(file => file !== 'SKILL.md').map(file => ({ path: file, text: `${read(`${path}/${file}`)}\n` }))
-  return { name, description, text, body, title, first: first.trim(), ...(Object.keys(metadata).length ? { metadata } : {}), ...(given ? { given: given as Moment } : {}), ...(levelList ? { levels: levelList as Level[] } : {}), ...(subjects ? { subjects: listOf(subjects)! } : {}), files }
+  return { name, description, text, body, title, first: first.trim(), ...(examples ? { examples } : {}), ...(Object.keys(metadata).length ? { metadata } : {}), ...(given ? { given: given as Moment } : {}), ...(levelList ? { levels: levelList as Level[] } : {}), ...(subjects ? { subjects: listOf(subjects)! } : {}), files }
 }))
 /** In the order the first skill names them, which is the order of the work. */
 const named = ALL.find(skill => skill.name === FIRST)!.body
@@ -64,9 +65,9 @@ const rank = (skill: Skill) => (skill.name === FIRST ? -1 : named.indexOf(`\`${s
 export const SKILLS: readonly Skill[] = ALL.sort((a, b) => rank(a) - rank(b))
 
 /** The first parts of the skills handed out at this moment, for this course, each under its title. */
-export function givenAt(moment: Moment, { level, subject }: { level?: Level; subject?: string } = {}): string {
+export function givenAt(moment: Moment, { level, subject, examples }: { level?: Level; subject?: string; examples?: boolean } = {}): string {
   return SKILLS.filter(skill => skill.given === moment && (!skill.levels || (level && skill.levels.includes(level))) && (!skill.subjects || (subject && skill.subjects.includes(subject))))
-    .map(skill => `### ${skill.title}\n\n${skill.first}`).join('\n\n')
+    .map(skill => `### ${skill.title}\n\n${skill.first}${examples && skill.examples ? `\n\n${skill.examples}` : ''}`).join('\n\n')
 }
 
 /** A good order of lessons for the topics asked for most. `when` is the pattern of the topics it is for; without one it is

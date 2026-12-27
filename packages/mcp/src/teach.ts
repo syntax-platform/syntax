@@ -6,10 +6,15 @@
 import { ALL_OFFERED, howAnswered, LEVEL_NAMES, LEVELS, somethingToMake, wordsFor, type CourseDoc, type LessonTypes, type LessonDoc, type Level, type Offers } from '@syntax-platform/course'
 import { rulesOf, type WORK_LANGUAGES } from '@syntax-platform/course/languages'
 import { ANGLES, ASKING_PAGE, asSent, byAsking, CHANCE_PAGE, CIRCUIT_PAGES, EXAMPLE_LESSONS, flatPage, LEARNED_BY, levelOf, namedBy, nextLesson, OWN_QUIZ, OWN_SITE, PICTURE_ASK, planInEnglish, PROGRAM_PAGE, ROUNDED_PAGE, runsHere, SENTENCE, SITE_PAGE, standsAlone, subjectWords, turnsOn, TYPED_PAGES, wayOf, workIn, type Plan, type PlanInput, type Teaching, type Way } from '@syntax-platform/course/plan'
+import { appCalled, APPS } from './apps.ts'
 import { ASKING, givenAt, LEVEL_NOTES, REFERENCES, SUBJECT_NOTES } from './directions.ts'
 
-/** A part of what Syntax hands out, under its heading: the first parts of the skills for this moment. */
-const told = (heading: string, ...parts: Parameters<typeof givenAt>) => `## ${heading}\n\n${givenAt(...parts)}`
+/** A part of what Syntax hands out, under its heading: the first parts of the skills for this moment, and their examples
+ *  in an app whose file in apps/ asks for them. `app` is any name the app gave. */
+const told = (heading: string, moment: Parameters<typeof givenAt>[0], app: string | undefined, course: { level?: Level; subject?: string } = {}) => {
+  const tuned = appCalled(app)
+  return `## ${heading}\n\n${givenAt(moment, { ...course, examples: tuned ? APPS[tuned].examples : false })}`
+}
 
 const BEGINS = /\b(?:beginn\w*|never|new to|no (?:experience|background|knowledge)|from (?:scratch|zero|nothing|the start)|first time|knows? nothing|not (?:yet )?(?:written|coded))\b/i
 /** The lessons of a topic in a good order, for the topics asked for most. A beginner's plan is about the first part, so
@@ -71,7 +76,7 @@ export function howToPlan({ subject, topic, request, learner, ...sent }: Pick<Pl
   return [
     `Nothing is saved yet. Read this, then call plan_course again with the same subject, topic and learner, key "${keyOf(subject, level)}", level "${level}", name, picture, goal and lessons. Look nothing else up: that answer shows every lesson type and a whole lesson.`,
     ...(request ? [] : [askPart(app)]),
-    wordsFor(told('Plan', 'plan'), offers),
+    wordsFor(told('Plan', 'plan', app), offers),
     `## This level: ${LEVEL_NAMES[level]}\n\n${sent.level ? '' : `You did not say a level, so Syntax took this one. If it is another (${LEVELS.join(', ')}), call plan_course again with it and no lessons.\n\n`}The first lesson starts here. Nothing from the years before it, unless they asked for the basics.\n\n${levelNotes(level).ways}`,
     `## This subject\n\n${wordsFor(SUBJECT_NOTES[way]!, offers)}`,
     ...(order ? [`${wordsFor(order, offers)}\n\nPlan the first 5 that this learner needs, in this order, and name the rest in "later".`] : []),
@@ -197,21 +202,21 @@ const LAST_WORD = 'Then tell them in two sentences what they can now do and at w
 const KEEP_GOING = 'Write the lessons one at a time with write_lesson, starting now. Draft nothing first: work each answer out in its `why`, and Syntax checks the lesson and says what to mend. Do not stop, ask or report until the last is made; each one shows in Syntax as it is saved.'
 
 /** The answer to a plan that was kept: how a page is written, and the first lesson. */
-export const planKept = (plan: Plan, courseId: string, course: Pick<CourseDoc, 'lessons'> | null, lessonTypes: LessonTypes): string =>
-  howToWrite(plan, course, lessonTypes, `The plan is saved: "${plan.name}"${plan.level ? `, level ${LEVEL_NAMES[plan.level]}` : ''}, ${plan.lessons.length} lessons, courseId "${courseId}". ${KEEP_GOING}`, false)
+export const planKept = (plan: Plan, courseId: string, course: Pick<CourseDoc, 'lessons'> | null, lessonTypes: LessonTypes, app?: string): string =>
+  howToWrite(plan, course, lessonTypes, app, `The plan is saved: "${plan.name}"${plan.level ? `, level ${LEVEL_NAMES[plan.level]}` : ''}, ${plan.lessons.length} lessons, courseId "${courseId}". ${KEEP_GOING}`, false)
 
 /** The answer in a new chat about a course whose plan is not finished: all it takes to write the next lesson. */
-export const planGoesOn = (plan: Plan, courseId: string, course: Pick<CourseDoc, 'lessons'> | null, lessonTypes: LessonTypes): string =>
-  howToWrite(plan, course, lessonTypes, `This course has a plan: "${plan.name}", courseId "${courseId}", ${madeOf(plan, course)} lessons made. Go on with it now; there is nothing to read or plan again. ${KEEP_GOING} Only if the person wants other lessons than the ones left, call plan_course with this courseId, key "${keyOf(plan.subject, levelOf(plan))}", level, name, goal and the new lessons.`, true)
+export const planGoesOn = (plan: Plan, courseId: string, course: Pick<CourseDoc, 'lessons'> | null, lessonTypes: LessonTypes, app?: string): string =>
+  howToWrite(plan, course, lessonTypes, app, `This course has a plan: "${plan.name}", courseId "${courseId}", ${madeOf(plan, course)} lessons made. Go on with it now; there is nothing to read or plan again. ${KEEP_GOING} Only if the person wants other lessons than the ones left, call plan_course with this courseId, key "${keyOf(plan.subject, levelOf(plan))}", level, name, goal and the new lessons.`, true)
 
-function howToWrite(plan: Plan, course: Pick<CourseDoc, 'lessons'> | null, lessonTypes: LessonTypes, start: string, whole: boolean): string {
+function howToWrite(plan: Plan, course: Pick<CourseDoc, 'lessons'> | null, lessonTypes: LessonTypes, app: string | undefined, start: string, whole: boolean): string {
   const next = nextLesson(plan, course)
   const way = wayOf(plan.subject, plan.topic), example = EXAMPLE_LESSONS[way]
   const level = levelOf(plan)
   const { ways, did, explanation } = levelNotes(level)
   return [
     start,
-    wordsFor(told('Write', 'write', { level, subject: way }), lessonTypes),
+    wordsFor(told('Write', 'write', app, { level, subject: way }), lessonTypes),
     `# Explaining at this level: ${LEVEL_NAMES[level]}\n\n${whole ? `${ways}\n\n` : ''}The questions explain, each with its reason after it. Then one text page says what they could not say yet. Here is one.\n\nWhat they had just done: ${did}\n\nThe text page after it:\n\n> ${explanation.replaceAll('\n', '\n> ')}\n\nIt names one new word at most; explain another in a short sentence before the question that first uses it. Speak to the learner as "you"; a scene has a named person only when two have to be told apart.`,
     `# The lesson types\n\nThis is all you need of them; there is nothing to look up.\n\n${lessonTypesText(lessonTypes, plan)}\n\n"before" is the picture over a question, never words: ${plan.subject === 'code' ? "[{type:'code',language:'java',code:'...'}]" : "[{type:'bars',title:'...',bars:[{label:'...',value:3}]}], each label 12 letters at most"}.\n\nAn answer is best in a few words. Make it long only when the answer itself has to be (a proof, a paragraph to judge, a piece of code), then make all of them on that page alike in length and different from their first words on, so that they can be told apart before they are opened.`,
     `# One whole lesson\n\nThis is how good a lesson should be. Take its shape and its care, not its words.${example.level === level ? '' : ` It is for ${LEVEL_NAMES[example.level]}; yours takes the steps, terms and questions of ${LEVEL_NAMES[level]}.`} It is written short here; send yours as JSON, with the same fields and no more: Syntax gives the ids.\n\n${example.pages.filter(({ kind }) => lessonTypes.get(kind) && (kind !== 'solve-clues' || planInEnglish(plan))).map(({ kind, before, input }) => shownPage(kind, input, before)).join('\n')}`,
@@ -231,7 +236,7 @@ const GO_ON = 'Write the next one now, without stopping, with write_lesson.'
 export const asksForNext = (text: unknown): boolean => String(text).includes(GO_ON)
 
 /** What to do after a lesson is saved: the next one, or the last look. */
-export function afterLesson(plan: Plan, courseId: string, course: Pick<CourseDoc, 'lessons'>, offers: Offers = ALL_OFFERED): string {
+export function afterLesson(plan: Plan, courseId: string, course: Pick<CourseDoc, 'lessons'>, offers: Offers = ALL_OFFERED, app?: string): string {
   const next = nextLesson(plan, course)
   const made = course.lessons
   if (next) {
@@ -240,7 +245,7 @@ export function afterLesson(plan: Plan, courseId: string, course: Pick<CourseDoc
   }
   return [
     `Every planned lesson is made. The courseId is "${courseId}".`,
-    wordsFor(`${told('Look back', 'look-back')}\n\n${LAST_WORD}`, offers),
+    wordsFor(`${told('Look back', 'look-back', app)}\n\n${LAST_WORD}`, offers),
     ...(plan.later.length ? [`The next parts are: ${plan.later.join('; ')}. If they want one, call plan_course with this courseId.`] : []),
   ].join('\n\n')
 }

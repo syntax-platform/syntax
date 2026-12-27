@@ -4,13 +4,15 @@ import { readFileSync } from 'node:fs'
 
 export const APP_NAMES = ['chatgpt', 'claude', 'gemini'] as const
 export type AppName = (typeof APP_NAMES)[number]
-/** The names the apps give themselves when they connect, whole, so a command line of the same maker is not taken for its app. */
+/** The names the apps give themselves, whole, so a command line of the same maker is not taken for its app. Each gives
+ *  one when it connects and one when it signs in (Claude, ChatGPT, Google): Gemini's web app connects as "mcp". */
 const CALLED: Record<AppName, RegExp> = {
   chatgpt: /^(?:chatgpt|openai-mcp)\b/i,
   claude: /^(?:claude|claude-ai|claudeai|anthropic\/claudeai)$/i,
-  gemini: /^gemini$/i,
+  gemini: /^(?:gemini|google)$/i,
 }
-export const appCalled = (name: unknown): AppName | null => (typeof name === 'string' && APP_NAMES.find(app => CALLED[app].test(name.trim()))) || null
+export const appCalled = (...names: unknown[]): AppName | null =>
+  names.map(name => typeof name === 'string' && APP_NAMES.find(app => CALLED[app].test(name.trim()))).find(Boolean) || null
 
 export interface AppWords {
   instructions?: string
@@ -20,6 +22,8 @@ export interface AppWords {
   readsBoth: boolean
   /** Added to the answer of plan_course that says how the subject is taught. */
   withTeaching?: string
+  /** Each skill handed out in an answer brings its Bad and good examples, not only its first part. */
+  examples: boolean
 }
 
 function wordsFor(app: AppName): AppWords {
@@ -31,6 +35,7 @@ function wordsFor(app: AppName): AppWords {
     // https://developers.openai.com/apps-sdk/reference, read on 24 December 2026.
     readsBoth: app === 'chatgpt',
     withTeaching: under('With the teaching'),
+    examples: /bad and good/i.test(under('Skills') ?? ''),
   }
 }
 export const APPS = Object.fromEntries(APP_NAMES.map(app => [app, wordsFor(app)])) as Record<AppName, AppWords>

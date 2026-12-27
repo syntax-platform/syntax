@@ -29,6 +29,8 @@ const changePlan = (db: Db, courseId: string, change: (plan: Plan) => Plan) => d
   if (row) await tx.update(coursePlans).set({ plan: change(row.plan), updatedAt: new Date() }).where(eq(coursePlans.courseId, courseId))
 })
 
+/** The name an AI app signed in with, which says which app it is and so how it is taught. */
+const appOf = (actor: Actor) => (actor.kind === 'ai' ? actor.aiName : undefined)
 const planOf = async (db: Db, courseId: string) => (await db.select().from(coursePlans).where(eq(coursePlans.courseId, courseId)))[0]
 
 export async function planCourse(db: Db, actor: Actor, { courseId, asked, ...input }: PlanInput & { courseId?: string; asked?: string }): Promise<Done<{ courseId: string | null; text: string }>> {
@@ -38,7 +40,7 @@ export async function planCourse(db: Db, actor: Actor, { courseId, asked, ...inp
     if (!now.ok) return now
     const old = await planOf(db, courseId)
     input.level ??= now.course?.level ?? old?.plan.level
-    if (old && (now.course || old.ownerId === actor.id) && nextLesson(old.plan, now.course)) return { ok: true, courseId, text: planGoesOn(old.plan, courseId, now.course, lessonTypesFor(actor)) }
+    if (old && (now.course || old.ownerId === actor.id) && nextLesson(old.plan, now.course)) return { ok: true, courseId, text: planGoesOn(old.plan, courseId, now.course, lessonTypesFor(actor), appOf(actor)) }
   }
   // A course that exists can be finished and added to, whatever its type.
   const closed = !(courseId && await readCourse(db, courseId)) && closedPlan(input)
@@ -51,7 +53,7 @@ export async function planCourse(db: Db, actor: Actor, { courseId, asked, ...inp
     log('info', 'plan.asked', { subject: input.subject, topic: input.topic, level: input.level, early: !!input.lessons?.length })
     // Whoever sends lessons, or adds to a course that exists, is past the asking.
     const request = input.lessons?.length || courseId ? 'ready' : input.request
-    return { ok: true, courseId: null, text: howToPlan({ ...input, request }, actor.kind === 'ai' ? actor.aiName : undefined, lessonTypesFor(actor)) }
+    return { ok: true, courseId: null, text: howToPlan({ ...input, request }, appOf(actor), lessonTypesFor(actor)) }
   }
   let course: CourseDoc | null = null
   if (courseId) {
@@ -75,7 +77,7 @@ export async function planCourse(db: Db, actor: Actor, { courseId, asked, ...inp
   await db.insert(coursePlans).values({ courseId: id, ownerId: actor.id, plan, asked: asked ?? null, createdAt: now, updatedAt: now })
     .onConflictDoUpdate({ target: coursePlans.courseId, set: { plan, asked: asked ?? null, updatedAt: now } })
   log('info', 'plan.kept', { courseId: id, subject: plan.subject, topic: plan.topic, lessons: plan.lessons.length, actor })
-  return { ok: true, courseId: id, text: planKept(plan, id, course, lessonTypesFor(actor)) }
+  return { ok: true, courseId: id, text: planKept(plan, id, course, lessonTypesFor(actor), appOf(actor)) }
 }
 
 /** What the outline of a course says when its plan is not finished, so any chat can go on with it. A warning, because
@@ -167,5 +169,5 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
   })
   await noteAsked(db, courseId, actor, saved.version, kept.asked)
   const after = (await readCourse(db, courseId))!.document
-  return { ok: true, courseId, version: saved.version, text: [...(mended ? [mended] : []), ...long, afterLesson(plan, courseId, after, lessonTypesFor(actor))].join('\n\n'), ...('change' in saved ? { change: saved.change } : {}) }
+  return { ok: true, courseId, version: saved.version, text: [...(mended ? [mended] : []), ...long, afterLesson(plan, courseId, after, lessonTypesFor(actor), appOf(actor))].join('\n\n'), ...('change' in saved ? { change: saved.change } : {}) }
 }

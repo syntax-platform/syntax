@@ -107,7 +107,7 @@ it('serves the older hosts as before, and a session from before a deploy goes on
   for (const version of ['2025-06-18', '2025-11-25']) {
     const { post, acts } = setUp()
     const started = await post({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: version, capabilities: {}, clientInfo: { name: 'x', version: '1' } } })
-    assert.match(started.headers.get('mcp-session-id')!, /^syn1-text-[0-9a-f]{32}$/)
+    assert.match(started.headers.get('mcp-session-id')!, /^syn1-text-claude-[0-9a-f]{32}$/, 'the name it signed in with says it is Claude')
     const { result } = await read(started)
     assert.equal(result.protocolVersion, version)
     assert.ok(result.capabilities.extensions['io.modelcontextprotocol/skills'])
