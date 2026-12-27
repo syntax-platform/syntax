@@ -32,20 +32,20 @@ Change one from each lesson to the next. When they get stuck, you know which one
 
 | Lesson | Starts with | Climbs to | Help |
 | --- | --- | --- | --- |
-| 1 | a case they can do by looking | the easiest whole version of the goal | one done first |
-| 2 | the top of lesson 1 | one new step | a start given |
-| 3 | the top of lesson 2 | one more step | less of a start |
+| 1 | what the subject is and what the course teaches | one small try | opening pages |
+| 2 | that first try | the easiest whole version of the goal | one done first |
+| 3 | the top of lesson 2 | one new step | a start given |
 | 4 | the top of lesson 3 | the biggest jump | a hint after a wrong try |
-| 5 | a warm-up from lesson 1 | the goal | none |
+| 5 | a warm-up from lesson 2 | the goal | none |
 
 ## Progress they can feel
 
 - Name the goal in lesson 1, so every top is a step towards something they know.
-- End each lesson with what they can do now, in the words of the goal: "You can check a receipt with one discount now. Next, any percentage." (`ending-a-lesson`)
+- End each lesson on the hardest question for its step, with no help and no talk about the next lesson. (`ending-a-lesson`)
 - A lesson with no new top is only review. Put that review inside the next lesson instead (`bringing-back-earlier-lessons`).
 
 ## Check it
 
-- Could somebody who knows only what `learner` says answer lesson 1's first question in a minute?
+- Could somebody who knows only what `learner` says finish lesson 1's first try in a minute?
 - Write down what changes between each pair of lessons. If it is more than one thing, split the lesson or change the order.
 - Is the last lesson harder than every other one, and made only of steps from before?

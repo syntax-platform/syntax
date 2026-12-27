@@ -20,7 +20,7 @@ For a young learner or a complete beginner, show one problem solved first, with 
 
 The method is solving a two-step equation. The same kind of problem comes three times, with new numbers each time.
 
-**1. All of it done.** A text page, each step with its reason:
+**1. All of it done.** Put it in Lesson 1's opening pages. On a later lesson, open on a try first (`starting-a-lesson`), and put this worked example on the lesson's one text page after the first tries. Each step gets its reason:
 
 ```json
 {
@@ -75,7 +75,7 @@ The method is solving a two-step equation. The same kind of problem comes three 
 }
 ```
 
-Then the lesson goes on as usual: a text page that names the method, and harder questions (`making-questions-harder`).
+Then the lesson goes on to harder questions (`making-questions-harder`). Don't add a second text page.
 
 ## In code
 

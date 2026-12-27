@@ -12,7 +12,7 @@ One move a lesson. Say each time what it looks like on the graph.
 3. Multiplying Two Brackets. $(x + 2)(x + 3)$ as an area of four parts, every part written out. Common mistake: only multiplying first and last.
 4. Factoring x² + bx + c. Factor $x^2 + bx + c$: two numbers that multiply to c and add to b. Common mistake: the signs.
 5. Taking Out a Common Factor. $x^2 - 4x = x(x - 4)$. Common mistake: dividing by x and losing the answer 0.
-6. Solving by Factoring. If two things multiply to 0, one of them is 0. Solve by factoring. Common mistake: $x - 3 = 0$ gives 3, not -3.
+6. Solving by Factoring. If two things multiply to 0, one of them is 0. Solve by factoring. Common mistake: reading $x - 3 = 0$ as -3, not 3.
 7. Factoring ax² + bx + c. $2x^2 + 7x + 3$: split the middle, then share twice, one step a page. Then one with a minus.
 8. Solving With Square Roots. $x^2 = 25$ has two answers, $(x - 3)^2 = 16$ too, and $x^2 = 7$ stays a root; then $x^2 - 25 = (x - 5)(x + 5)$. Common mistake: forgetting -5.
 9. Using the Quadratic Formula. Say what a, b and c are in three equations, then put them in. Common mistake: the sign of b.

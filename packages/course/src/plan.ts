@@ -146,6 +146,7 @@ export const turnsOn = (way: Way, offers: Offers): string[] =>
     if (kind === 'take-hold') return way === 'maths'
     if (kind === 'change-and-see') return way === 'science'
     if (way === 'puzzles') return kind === 'solve-clues'
+    if (kind === 'solve-clues') return way === 'science'
     return way === 'science' || way === 'maths'
   })
 /** The language a course is on that a workspace runs, if it is one. */

@@ -11,7 +11,7 @@ topics: probabilit|chance|\bodds\b|\bdice\b
 4. The Chance It Doesn't Happen. The chance that it does not happen is 1 less the chance that it does.
 5. One Event or Another. Add the chances of two things that cannot happen together. Common mistake: "even or above 3" counts 4 and 6 twice.
 6. How Many to Expect. The chance times the tries is about how many to expect, and not a promise. Ask how many they expect in 10 tries, then show what came out in 10, 100 and 1000, and ask again.
-7. Why a Coin Has No Memory. A coin does not owe you a head. Play this one too. Common mistake: "it is due".
+7. Why a Coin Has No Memory. A coin does not owe you a head. Common mistake: "it is due".
 8. One Event After Another. Multiply when the first does not change the second. Common mistake: adding.
 9. Drawing Without Replacement. The second draw has one less in the bag.
 10. Is a Game Worth Playing. What a game pays on average, against what it costs.

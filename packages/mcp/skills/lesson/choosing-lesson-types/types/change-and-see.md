@@ -1,6 +1,6 @@
 # change-and-see
 
-The learner changes amounts and switches to reach a goal. Use it for prices, chances, forces and circuits.
+The learner changes amounts and switches to reach a goal. Use it for forces, circuits and science. Maths courses do not use it for now.
 
 ```json
 {

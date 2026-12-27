@@ -1,6 +1,6 @@
 # logic-gates
 
-The learner finishes a circuit of logic gates and watches the signal. Use it for AND, OR and NOT.
+The learner finishes a circuit of logic gates and watches the signal. Use it for AND, OR and NOT in logic and binary courses. Maths courses do not use it for now.
 
 ```json
 {

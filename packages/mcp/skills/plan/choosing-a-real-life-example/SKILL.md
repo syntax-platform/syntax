@@ -34,10 +34,11 @@ A quiz program is a good example for a first Python course, because in each less
 | Lesson | The quiz can now | So they learn |
 | --- | --- | --- |
 | 1 | say hello | `print` |
-| 2 | call the player by name | `input` and variables |
-| 3 | tell right from wrong | `if` and `else` |
-| 4 | keep score | changing a variable |
-| 5 | ask ten questions | loops |
+| 2 | remember a name | variables |
+| 3 | ask the player's name | `input` |
+| 4 | tell right from wrong | `if` and `else` |
+| 5 | keep score | changing a variable |
+| 6 | ask ten questions | loops |
 
 ## From the story to the numbers
 

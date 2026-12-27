@@ -25,12 +25,12 @@ Work back from the goal until you reach what they can already do. Keep **5 lesso
 
 Lessons 2 and 3 could swap places, so neither prepares for the next. Lesson 4 teaches three things. They use a percentage for something real only near the end, and lesson 5 has no goal of its own.
 
-**Good.** Five lessons towards a quiz in Python. Lesson 1 is already a quiz: it asks one question and prints the answer they type. Then checking the answer, then keeping score, then many questions, then a whole quiz of their own, alone. Take one lesson out and the next one breaks.
+**Good.** Six lessons towards a quiz in Python. Lesson 1 opens the course with what Python is and a first print. Lesson 2 stores a word and prints it. Then asking the player, checking the answer, keeping score, and a whole quiz of their own, alone. Take one lesson out and the next one breaks.
 
 ## What makes the order good
 
 1. **Start from the end.** Write what they do alone in the last lesson first, then ask what they need just before it. Anything the goal doesn't need goes in `later`, because each extra lesson is time spent on something the goal never uses.
-2. **The whole thing, made small, comes first.** Lesson 1 does a tiny but real version of the goal: a receipt with one easy discount, a program of three lines that asks and answers. They see from the start what it is all for, and every lesson practises the whole task, not a piece they can't yet place.
+2. **The whole thing, made small, comes straight after the opening.** Lesson 2 does a tiny but real version of the goal: a receipt with one easy discount, a program of three lines that asks and answers. They see from the start what it is all for, and every lesson practises the whole task, not a piece they can't yet place.
 3. **One step at a time.** Each lesson is one step past what they can already do. Not something they can do already, because that bores them, and not two new things, because then they can't tell which one went wrong.
 4. **Each lesson stands on the one before.** A later lesson uses the earlier skills as parts, so they get practised without a review lesson. If two lessons could swap places, one isn't building on the other.
 5. **Help falls away.** In lesson 1 they see one done before they try (`showing-a-worked-example`). In the middle lessons they get a start and finish it. The last lesson gives only the task. If the last lesson helps as much as the first, they never learn to do it alone.
