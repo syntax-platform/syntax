@@ -7,6 +7,7 @@ import type { ProblemInput } from '@syntax-platform/course/parts'
 import type { WinName } from '../lesson/wins/win'
 import { Above, Facts, Question, type AboveParts } from '../lesson/parts/core/Question'
 import { Rich } from '../lesson/parts/core/Rich'
+import { LessonWords } from '../lesson/parts/core/LessonWords'
 import { plain } from '@syntax-platform/course/parts/core/text'
 import { AnswerTile, inRow, lineOf, type TileLook } from '../lesson/parts/core/AnswerTile'
 import { usePhone } from '../ui/useMedia'
@@ -61,7 +62,7 @@ function TextPage({ page, context }: { page: PageDoc; context: PageContext }) {
   const title = (
     <>
       {input.title ? <h2 className="sx-page-title"><Rich text={input.title} /></h2> : null}
-      <Paragraphs text={wordsOf(page.before)} />
+      <LessonWords text={wordsOf(page.before)} />
     </>
   )
   if (input.parts) {
@@ -83,7 +84,7 @@ function TextPage({ page, context }: { page: PageDoc; context: PageContext }) {
       {was ? <><SolvedPicture page={was} /><Recap page={was} /></> : null}
       {title}
       {before.map((item, i) => <Roomy key={i} item={item}><Content item={item} drawn={STILL} /></Roomy>)}
-      <div className="sx-page-text"><Paragraphs text={body} /></div>
+      <div className="sx-page-text"><LessonWords text={body} /></div>
     </div>
   )
 }
@@ -99,11 +100,6 @@ function SolvedPicture({ page }: { page: PageDoc }) {
   const value = question.rightAnswer?.(page.input) ?? question.reveal?.(page.input, question.begin(page.input))
   const drawn = graphs ? STILL : drawnAnswer(page, { answer: { value, evaluation: 'correct' } })
   return <div className="sx-page-view sx-lesson-view" data-low={lowOf(items)} style={drawnShape(items)}>{items.map((item, i) => <Content key={i} item={item} drawn={drawn} />)}</div>
-}
-
-/** A new line in the file starts a new paragraph. */
-function Paragraphs({ text }: { text: string }) {
-  return <>{text.split(/\n+/).filter(line => line.trim()).map((line, index) => <p key={index}><Rich text={line} /></p>)}</>
 }
 
 function choiceLook(id: string, input: ChooseOneInput, { answer, tried }: PageContext): TileLook | undefined {

@@ -13,6 +13,7 @@ These pages are for three kinds of reader. A **learner** takes courses. An **aut
 
 - [Learning With Syntax](./guides/learning.md): lessons, answers, the keyboard and your progress.
 - [Making a Course](./guides/making-a-course.md): one course file, checked before anyone sees it.
+- [Lesson Structure](./guides/lesson-structure.md): how a lesson is built, and how its words are written.
 
 ### How It Works
 

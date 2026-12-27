@@ -1,0 +1,65 @@
+import { cleanup, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it } from 'vitest'
+import { LessonWords } from '../lesson/parts/core/LessonWords'
+import { holdMarks, lessonSource } from '../lesson/parts/core/lessonMarkdown'
+
+afterEach(cleanup)
+
+const FABRIC = `What Is a Fabric Mod?
+Java is the programming language Minecraft Java Edition is built with. When you write a mod, you write Java instructions that run alongside the game.
+
+Fabric is a lightweight mod loader that connects your Java code to Minecraft 1.21.1. Plain files like textures only change how things look, while Java code lets your mod actually do things.
+
+Here is the smallest Java program you will run:
+
+\`\`\`java
+public class Main {
+    public static void main(String[] args) {
+        System.out.println("Loaded ruby_mod");
+    }
+}
+\`\`\`
+
+When Java runs this file, it shows Loaded ruby_mod on screen.`
+
+describe('lesson markdown', () => {
+  it('keeps an older page as one paragraph for each line', () => {
+    expect(lessonSource('Slope is rise over run.\nThe run is how far it goes across.')).toBe('Slope is rise over run.\n\nThe run is how far it goes across.')
+  })
+
+  it('leaves a list, a table and a fence as they were written', () => {
+    const list = '- one\n- two'
+    const table = '| a | b |\n| --- | --- |\n| 1 | 2 |'
+    const fence = 'See this:\n```java\nint n = 1;\n```'
+    expect(lessonSource(list)).toBe(list)
+    expect(lessonSource(table)).toBe(table)
+    expect(lessonSource(fence)).toBe('See this:\n\n```java\nint n = 1;\n```')
+  })
+
+  it('holds maths and a named term so markdown cannot break them', () => {
+    const held = holdMarks('The slope of $x_1$ is a [[variable|a name for a value]].')
+    expect(held.marks).toEqual(['$x_1$', '[[variable|a name for a value]]'])
+    expect(held.text).not.toContain('$x_1$')
+  })
+
+  it('draws the Fabric page as words and a Java program, with no fence marks left', () => {
+    render(<LessonWords text={FABRIC} />)
+    expect(screen.getByText(/What Is a Fabric Mod/)).toBeTruthy()
+    expect(screen.getByRole('group', { name: 'Program code' })).toBeTruthy()
+    expect(screen.getAllByText(/Loaded ruby_mod/).length).toBeGreaterThan(0)
+    expect(document.body.textContent).not.toContain('```')
+    expect(document.querySelectorAll('.sx-lesson-words > p').length).toBeGreaterThan(3)
+  })
+
+  it('draws a table', () => {
+    render(<LessonWords text={'| a | b |\n| --- | --- |\n| 1 | 2 |'} />)
+    expect(screen.getByRole('table')).toBeTruthy()
+    expect(screen.getByText('1')).toBeTruthy()
+  })
+
+  it('still draws maths and a named term', () => {
+    render(<LessonWords text={'The slope of $x_1$ is a [[variable|a name for a value]].'} />)
+    expect(document.querySelector('.sx-maths')).toBeTruthy()
+    expect(screen.getByTitle('a name for a value')).toBeTruthy()
+  })
+})

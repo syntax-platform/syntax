@@ -1,6 +1,7 @@
 import type { ReadCodeInput } from '@syntax-platform/course'
 import { useContext } from 'react'
 import { Above, Facts } from '../core/Question'
+import { LessonWords } from '../core/LessonWords'
 import { Rich } from '../core/Rich'
 import { CodeView } from './CodeView'
 
@@ -11,7 +12,7 @@ export function ReadCodePage({ input }: { input: ReadCodeInput }) {
       {input.title || input.body || words ? (
         <div className="sx-page-text">
           {input.title ? <h2 className="sx-page-title"><Rich text={input.title} /></h2> : null}
-          {input.body ? <p><Rich text={input.body} /></p> : null}
+          {input.body ? <LessonWords text={input.body} /> : null}
           <Facts text={words} />
         </div>
       ) : null}
