@@ -8,13 +8,13 @@ metadata:
 
 # Teaching code
 
-- The learner reads, mends and builds real lines from the first page. Every question about code has the code in `before`.
-- One sentence says what it is, beside the smallest program; they predict what it prints, then run it. Then change one value, fill a gap, mend a line, build the lines, write it all. Never two steps at once. Something broken to mend by lesson 2.
-- One program grows through the course. fill-gaps leaves out what this lesson taught; put-in-order builds lines; write-code runs Python, JavaScript and TypeScript and shows a web page as it is written, and in those a lesson ends with one.
-- Catch the mistakes beginners make: `=` read as "equal for ever", counting from 1, `range(1, 5)` taken to include 5, `"2" + "3"` read as 5, a print taken for a returned value.
-- Leave out a line the language demands but you cannot explain yet, and say so once. The last lesson shows the whole file.
-- Read the reference page its topic file names for each lesson, then explain as plainly, in your own words.
-- Run each program in your head, line by line, before you say what it prints. Never send the learner to a terminal or an editor.
+- Lesson 1 opens the course: what this language is, what this course will teach, then one small program. After that they read, mend and build real lines. Every code question has the code in `before`.
+- One sentence says what it is, beside the smallest program; they predict what it prints, then run it. Then change one value, fill a gap, mend a line, write it. Never two steps at once.
+- One program grows through the course. fill-gaps leaves out what this lesson taught; write-code runs Python, JavaScript and TypeScript, and those lessons end with one.
+- Catch beginner mistakes: `=` read as "equal for ever", counting from 1, `range(1, 5)` taken to include 5, `"2" + "3"` read as 5, a print taken for a returned value.
+- Leave out a line you cannot explain yet, and say so once. The last lesson shows the whole file.
+- Read the reference page its topic file names, then explain as plainly, in your own words.
+- Run each program in your head, line by line, before you say what it prints. Never send them to a terminal.
 
 ## Bad and good
 

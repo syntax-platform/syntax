@@ -13,7 +13,7 @@ Only these can be made now: maths and computer science. For any other subject, c
 
 **Bad.** From a Java course Claude made in Syntax: 27 lessons that follow a tutorial page by page, 229 pages, almost all of them a text page or a pick from a list. The learner reads Java for hours and never runs a line.
 
-**Good.** Five lessons towards one thing they make, a quiz that keeps score. Every lesson starts with something to try, and ends with them writing part of the quiz themselves.
+**Good.** The first lesson says what the subject is and what this course will teach, then they try one small thing. After that, five lessons towards one thing they make, a quiz that keeps score.
 
 ## 1. Ask, only if you must
 

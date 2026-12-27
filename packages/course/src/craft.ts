@@ -39,7 +39,6 @@ export const craftFixes = {
   'hint-gives-answer': 'Point at what to look at. The learner still has to find the answer.',
   'maths-as-text': 'Put a $ sign before the maths and one after it.',
   'no-reason': 'Add "why": what makes the right answer come out so, told from something on this page.',
-  'starts-telling': 'Start with a question. Put the code or the picture of this page in its "before", and ask something that looking at it answers.',
   'only-picks': 'Turn one or two of the questions into fill-gaps, so the learner writes part of it from tiles. For a program, write-code does it too.',
   'one-mould': 'Build this lesson another way: start with a broken example, a number to work out, or something to put together, and end on another lesson type.',
   'false-sum': 'Work it out again, then put right every number on this page that came from it.',
@@ -153,7 +152,7 @@ function falseClaim(page: PageDoc): string | null {
 /** Maths with no $ signs round it, which is shown as it is typed and not drawn. */
 const mathsAsText = (said: string) => pieces(said).some(piece => piece.kind === 'words' && /\\[a-z]{2,}|[\^_]\{/i.test(piece.body))
 
-function pageProblems(page: PageDoc, lessonTypes: LessonTypes): { code: Code; field: string; message: string; fix?: string }[] {
+function pageProblems(page: PageDoc, lessonTypes: LessonTypes, opening = false): { code: Code; field: string; message: string; fix?: string }[] {
   const input = page.input as Record<string, any>
   const found: { code: Code; field: string; message: string; fix?: string }[] = certainFaults(page)
   if (isReading(page)) {
@@ -170,8 +169,8 @@ function pageProblems(page: PageDoc, lessonTypes: LessonTypes): { code: Code; fi
     if (items >= 3 && (page.kind === 'text' || items > body.split('\n').filter(line => line.trim()).length / 2)) found.push({ code: 'reading-list', field, message: `This is a list of ${items} things to read. Nobody learns from a list they only look at.` })
     const long = wordCount(body)
     if (parts && long > PARTS_WORDS) found.push({ code: 'parts-long', field, message: `These parts are ${long} words, and ${PARTS_WORDS} is the most.` })
-    if (page.kind === 'text' && !parts && long > TELLING.everMost) found.push({ code: 'reading-long', field: 'body', message: `This is ${long} words to read, and ${TELLING.everMost} is the most.` })
-    if (ABOUT_THE_COURSE.test(body)) found.push({ code: 'about-the-course', field, message: 'This talks about the course instead of the subject.' })
+    if (page.kind === 'text' && !parts && long > (opening ? TELLING.opening : TELLING.everMost)) found.push({ code: 'reading-long', field: 'body', message: `This is ${long} words to read, and ${opening ? TELLING.opening : TELLING.everMost} is the most.` })
+    if (!opening && ABOUT_THE_COURSE.test(body)) found.push({ code: 'about-the-course', field, message: 'This talks about the course instead of the subject.' })
     if (SENDS_AWAY.test(body)) found.push({ code: 'sends-away', field, message: 'This sends the learner out of the lesson to work somewhere else.' })
     return found
   }
@@ -185,7 +184,7 @@ function pageProblems(page: PageDoc, lessonTypes: LessonTypes): { code: Code; fi
   if (claimed) found.push({ code: 'picture-claim', field: 'choices', message: claimed })
   if (ABOUT_THE_TEXT.test(prompt)) found.push({ code: 'asks-about-the-text', field: 'prompt', message: 'This asks what the course said, not whether the learner understands.' })
 
-  else if (ABOUT_THE_COURSE.test(prompt)) found.push({ code: 'about-the-course', field: 'prompt', message: 'This is about the course, not the subject.' })
+  else if (!opening && ABOUT_THE_COURSE.test(prompt)) found.push({ code: 'about-the-course', field: 'prompt', message: 'This is about the course, not the subject.' })
   if (page.kind !== 'read-code' && page.kind !== 'write-code' && !page.before?.length && !input.language && ASKS_ABOUT_CODE.test(prompt) && !SHOWS_CODE.test(prompt)) found.push({ code: 'code-not-shown', field: 'prompt', message: 'This asks about code that is not on the page.' })
   const heavy = page.kind === 'read-code' ? 0 : wordCount(saidIn(page))
   if (heavy > ASKING_WORDS) found.push({ code: 'page-heavy', field: 'prompt', message: `This page is ${heavy} words to read before answering, and ${ASKING_WORDS} is the most.` })
@@ -202,7 +201,7 @@ function pageProblems(page: PageDoc, lessonTypes: LessonTypes): { code: Code; fi
     const silent = choices.filter(choice => !right.has(choice.id) && !choice.hint?.trim() && !choice.graph)
     // The page's own hint answers for every wrong choice without one.
     if (silent.length && !String(input.hint ?? '').trim()) found.push({ code: 'silent-mistake', field: 'choices', message: `${silent.map(c => `"${c.label}"`).join(', ')} ${silent.length === 1 ? 'is' : 'are'} wrong, and nothing tells the learner why.` })
-    const ends = choices.map(choice => /^\W*\d[\d.,/]*(.*)$/.exec(choice.label.trim())?.[1]!.trim())
+    const ends = choices.map(choice => /^\W*\d[\d.,/]*(.*)$/.exec(String(choice.label ?? '').trim())?.[1]!.trim())
     if (ends.every(end => end !== undefined) && ends.some(end => !end) && ends.some(Boolean)) found.push({ code: 'answers-unalike', field: 'choices', message: 'Some answers are only a number and others have a word after it, so one stands out before it is thought about.' })
     if (page.kind === 'choose-one') {
       const answer = choices.find(choice => right.has(choice.id))!.label
@@ -245,19 +244,18 @@ export function sameWay(earlier: readonly LessonDoc[], lesson: LessonDoc): strin
 }
 
 /** What only a new lesson is held to, so a small change to somebody's own lesson is never refused for it. */
-const NEW_LESSON = new Set<string>(['starts-telling', 'only-picks', 'one-mould', 'crowded-name'])
+const NEW_LESSON = new Set<string>(['only-picks', 'one-mould', 'crowded-name'])
 function newLessonProblems(lesson: LessonDoc, earlier: readonly LessonDoc[], offers: Offers): { code: Code; page?: number; message: string }[] {
   const { pages, name } = lesson
   const found: { code: Code; page?: number; message: string }[] = []
   if (isCrowdedName(name) || NUMBERED.test(name)) found.push({ code: 'crowded-name', message: `"${name}" is a ${NUMBERED.test(name) ? 'numbered heading' : 'list of subjects'}, not a lesson.` })
-  if (pages.length >= 3 && pages[0]!.kind === 'text') found.push({ code: 'starts-telling', page: 0, message: 'The lesson starts by telling, and the learner has not tried anything yet.' })
   if (pages.filter(showsCode).length >= 2 && !pages.some(writesCode) && (offers.get('fill-gaps') || offers.get('run-code') || offers.get('write-code'))) found.push({ code: 'only-picks', message: 'The learner looks at code in this lesson, and never writes any.' })
   const same = sameWay(earlier, lesson)
   if (same) found.push({ code: 'one-mould', message: same })
   return found
 }
 
-function lessonProblems(lesson: LessonDoc, offers: Offers): { code: Code; page?: number; message: string }[] {
+function lessonProblems(lesson: LessonDoc, offers: Offers, opening = false): { code: Code; page?: number; message: string }[] {
   const { pages } = lesson
   const found: { code: Code; page?: number; message: string }[] = []
   const reading = pages.filter(isReading).length
@@ -271,7 +269,7 @@ function lessonProblems(lesson: LessonDoc, offers: Offers): { code: Code; page?:
     else if (askedAgain(pages.slice(0, i), page)) found.push({ code: 'asked-twice', page: i, message: `This asks the same a ${TIMES_ASKED + 1}th time, with other numbers.` })
   })
   if (pages.length >= 3 && !doing.length) found.push({ code: 'nothing-to-do', message: `"${lesson.name}" has ${pages.length} pages and nothing for the learner to do.` })
-  else if (pages.length >= 4 && reading / pages.length > READING_SHARE) found.push({ code: 'reading-most', message: `${reading} of the ${pages.length} pages of "${lesson.name}" are only for reading.` })
+  else if (!opening && pages.length >= 4 && reading / pages.length > READING_SHARE) found.push({ code: 'reading-most', message: `${reading} of the ${pages.length} pages of "${lesson.name}" are only for reading.` })
   if (!somethingToMake(offers)) return found
   if (doing.length >= 4 && doing.every(page => page.kind === 'choose-one')) found.push({ code: 'one-kind-only', message: `All ${doing.length} questions in "${lesson.name}" are choose-one.` })
   else if (doing.length >= 4 && doing.every(page => ONLY_CHOOSING.has(page.kind))) found.push({ code: 'only-choosing', message: `The learner only picks answers in "${lesson.name}".` })
@@ -282,9 +280,9 @@ function lessonProblems(lesson: LessonDoc, offers: Offers): { code: Code; page?:
 export function craftProblems(course: Pick<CourseDoc, 'lessons'>, lessonTypes: LessonTypes, offers: Offers = ALL_OFFERED): Problem[] {
   const problem = (at: string, code: Code, message: string, fix: string = craftFixes[code]): Problem => ({ at, code, message, fix: wordsFor(fix, offers) })
   return course.lessons.flatMap((lesson, li) => [
-    ...[...newLessonProblems(lesson, course.lessons.slice(0, li), offers), ...lessonProblems(lesson, offers)].map(({ code, page, message }) => problem(`lessons[${li}]${page === undefined ? '' : `.pages[${page}]`}`, code, message)),
+    ...[...newLessonProblems(lesson, course.lessons.slice(0, li), offers), ...lessonProblems(lesson, offers, li === 0)].map(({ code, page, message }) => problem(`lessons[${li}]${page === undefined ? '' : `.pages[${page}]`}`, code, message)),
     ...lesson.pages.flatMap((page, pi) => (offers.get(page.kind) ? [] : [problem(`lessons[${li}].pages[${pi}]`, 'kind-not-offered', `New pages are not made as ${page.kind}.`)])),
-    ...lesson.pages.flatMap((page, pi) => pageProblems(page, lessonTypes).map(({ code, field, message, fix }) => problem(`lessons[${li}].pages[${pi}].${field === 'before' ? field : `input.${field}`}`, code, message, fix))),
+    ...lesson.pages.flatMap((page, pi) => pageProblems(page, lessonTypes, li === 0).map(({ code, field, message, fix }) => problem(`lessons[${li}].pages[${pi}].${field === 'before' ? field : `input.${field}`}`, code, message, fix))),
   ])
 }
 

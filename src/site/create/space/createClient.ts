@@ -225,6 +225,7 @@ export async function readMadeCourseById(courseId: string): Promise<Result<MadeC
 
   if (!serverUrl()) return { ok: false, why: 'not-set-up', say: 'This copy of Syntax has no course server yet.' }
 
+  if (courseId.length > 64) return { ok: false, why: 'failed', say: 'This link does not name a course. Open it from Your Courses.' }
   const reply = await callAction('read_course', { courseId, knows: 'level' })
   if (!reply.ok) return { ok: false, why: reply.why, say: reply.say }
   const doc = withLevel(reply.value.course as unknown as CourseDoc, reply.value.level)

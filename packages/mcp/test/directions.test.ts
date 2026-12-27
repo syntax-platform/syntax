@@ -4,7 +4,7 @@ import { it } from 'node:test'
 import { LEVELS, OPEN_NAMES } from '@syntax-platform/course'
 import { ACTIONS } from '@syntax-platform/course/actions'
 import { SUBJECT_KEYS } from '@syntax-platform/course/plan'
-import { DOES, INSTRUCTIONS, LEVEL_NOTES, REFERENCES, SKILLS, SUBJECT_NOTES } from '../src/directions.ts'
+import { DOES, GUIDE_NOTES, GUIDE_TOPICS, INSTRUCTIONS, LEVEL_NOTES, REFERENCES, SKILLS, SUBJECT_NOTES } from '../src/directions.ts'
 
 it('describes every tool, level and subject, and nothing that is not one', () => {
   assert.deepEqual(Object.keys(DOES).sort(), Object.keys(ACTIONS).sort())
@@ -25,6 +25,16 @@ it('ships the skills in the Agent Skills format', () => {
   }
   // Every pattern that chooses an order of lessons can be read.
   for (const { path, when } of REFERENCES) assert.doesNotThrow(() => new RegExp(when, 'i'), path)
+})
+
+it('hands a browser AI the subject notes through guide, including the topic file', () => {
+  const code = GUIDE_TOPICS.find(one => one.topic === 'teaching-code')!
+  const java = GUIDE_NOTES.find(one => one.topic === 'java')!
+  const maths = GUIDE_TOPICS.find(one => one.topic === 'teaching-maths')!
+  assert.match(code.text, /Until methods come, test what the whole program/)
+  assert.match(java.text, /Lesson 1 is the opening: what Java is/)
+  assert.match(maths.text, /fractions|percent/i)
+  assert.ok(GUIDE_NOTES.find(one => one.topic === 'quadratics'))
 })
 
 it('says which types of course can be made as the list of open types has them', () => {

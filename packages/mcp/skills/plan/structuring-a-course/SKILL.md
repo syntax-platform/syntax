@@ -7,7 +7,7 @@ metadata:
 
 # Structuring a course
 
-Work back from the goal: what must they do just before it, and before that, until you reach what they can already do. Keep only what the goal needs: **5 lessons** unless they asked for another number. Lesson 1 already does a small, easy version of the goal. Each lesson after it adds one new thing that makes it harder, and needs the one before. Help falls away as they go, so in the last lesson they reach the goal alone.
+Work back from the goal until you reach what they can already do. Keep **5 lessons** unless they asked for another number. Lesson 1 opens the course: what the subject is, what this course will teach, then a first try. Lesson 2 already does a small version of the goal. Each later lesson adds one new thing. Help falls away, so the last lesson is the goal alone.
 
 ## Bad and good
 
@@ -40,7 +40,7 @@ Lessons 2 and 3 could swap places, so neither prepares for the next. Lesson 4 te
 
 ## A whole plan
 
-[example-plan.md](example-plan.md) is a whole plan for a percentages course. Lesson 1 already checks a receipt, with one easy discount. Each lesson after it makes the receipt harder by one thing: any percentage, paying what is left, a second discount. Lesson 5 is the goal, alone. Finding the original price is in `later`, because checking a receipt never needs it.
+[example-plan.md](example-plan.md) is a whole plan for a percentages course. After the opening, lesson 1 of that plan already checks a receipt, with one easy discount. Each lesson after it makes the receipt harder by one thing: any percentage, paying what is left, a second discount. Lesson 5 is the goal, alone. Finding the original price is in `later`, because checking a receipt never needs it.
 
 ## What each field is for
 
@@ -60,7 +60,7 @@ Split the course into parts of four to six lessons, each with a goal of its own.
 
 - Take out one lesson. If the next one still works, the lesson isn't needed or is in the wrong place.
 - Look at what is new in each lesson. If there are two things, make two lessons.
-- Does lesson 1 already do a small version of the goal? If the goal first appears in lesson 4, start it in lesson 1.
+- Does lesson 2 already do a small version of the goal? If the goal first appears in lesson 4, start it in lesson 2.
 - Does the help get less from lesson to lesson?
 - What the person asked about comes in lesson 1 or 2, not at the end.
 - In maths, at least half the lessons have a main page where something moves: `take-hold`, `plot`, `change-and-see` or `solve-clues`. Syntax refuses the plan otherwise.

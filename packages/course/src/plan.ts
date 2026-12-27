@@ -4,9 +4,9 @@ import { z } from 'zod'
 import { onlyAsks, onlyPoints, repliesIn, saidAgain } from './certain.js'
 import { craftFixes, isCrowdedName, isReading, NUMBERED, sameWay } from './craft.js'
 import type { CourseDoc, LessonDoc, PageDoc } from './doc.js'
-import { EXAMPLE_LESSONS } from './example-lessons.js'
+import { EXAMPLE_LESSONS, OPENING_LESSONS, openingLesson } from './example-lessons.js'
 import { graphsWritten } from './figures/graph-answers.js'
-import { goalSaid, poorToTry, slidesTo, widened } from './lesson-types/change-and-see.js'
+import { goalSaid, poorToTry, resultGoal, slidesTo, widened } from './lesson-types/change-and-see.js'
 import { mendedPuzzle, withoutClues } from './lesson-types/solve-clues.js'
 import type { LessonTypes } from './lesson-types.js'
 import { isLevel, LEVELS, type Level } from './level.js'
@@ -20,9 +20,9 @@ import { WORK_LANGUAGES } from './languages/index.js'
 import { valuesIn } from './parts/write-code/declaration.js'
 import type { Problem } from './problems.js'
 import { askedOn, askedTooLong, QUESTION, questionJoined } from './question.js'
-import { DOING_FOR_EACH, inEnglish, proseOf, saidIn, TELLING, wordCount } from './said.js'
+import { inEnglish, proseOf, saidIn, TELLING, wordCount } from './said.js'
 
-export { EXAMPLE_LESSONS }
+export { EXAMPLE_LESSONS, OPENING_LESSONS, openingLesson }
 export * from './example-pages.js'
 export { subjectWords } from './names.js'
 export { PICTURE_ASK } from './pictures.js'
@@ -36,7 +36,9 @@ const SUBJECT_NAMES: Record<Teaching, string> = {
 
 /** The most lessons in one plan. A bigger subject is made a part at a time, so each part is good. */
 export const PLAN_LESSONS = 8
-export const LESSON_PAGES = { least: 5, most: 12 } as const
+export const LESSON_PAGES = { least: 3, most: 12 } as const
+/** The first lesson of a new course: what the subject is, what this course teaches, then a first try. */
+export const OPENING_PAGES = { least: 3, most: 6 } as const
 const WORDS_A_LESSON = 5
 const LESSON_WORDS = 750
 /** The most words on a page that asks, choices included. */
@@ -47,10 +49,11 @@ export type PlannedWord = z.infer<typeof PlannedWord>
 export const PlannedLesson = z.object({
   name: z.string().trim().min(1).max(80),
   can: z.string().trim().min(1).max(200).describe('What they can do after it.'),
-  asks: z.string().trim().max(200).optional().describe('Required. What they wonder after the tries: "Why 30 lines?"'),
+  asks: z.string().trim().max(200).optional().describe('What they wonder: "Why 30 lines?"'),
   teach: z.string().trim().min(1).max(600).describe('Its answer.'),
-  by: z.string().trim().max(300).optional().describe('Required. The page they find it out on, its lesson type first: "keypad: how long one pump takes, then two".'),
-  words: z.array(PlannedWord).max(12).default([]).describe('Its name in a beginner\'s book, if any, and new words, with meanings.'),
+  by: z.string().trim().max(300).optional().describe('Lesson type first, then what they do.'),
+  harder: z.string().trim().max(200).optional().describe('What this lesson adds, and how much help is left.'),
+  words: z.array(PlannedWord).max(12).default([]).describe('New words, with meanings.'),
   trap: z.string().trim().max(240).optional().describe('Required. The usual mistake, and the answer it gives.'),
   source: z.string().trim().max(300).optional().describe('The page you read for it.'),
 })
@@ -171,6 +174,7 @@ export const planFixes = {
   'plan-no-trap': 'Send "trap": what people usually get wrong here, and the answer it gives them.',
   'plan-no-question': 'Send "asks", or begin "teach" with it: what a learner wonders after the first tries, as a question, and "teach" is its answer. For a lesson on ice: "Why does ice float when a stone sinks?"',
   'plan-no-page': 'Send "by": the lesson type they find it out on, and what they do there.',
+  'plan-no-climb': 'Send "harder" on every lesson: what this one adds, and how much help is left.',
   'plan-other-page': 'Start "by" with one of these, and what they do there: {asks}.',
   'plan-nothing-moves': 'Give more lessons a "by" where they set something up and see what comes of it: "change-and-see: ...", with what they set and what they are after. In a course on puzzles that page is "solve-clues: ...".',
   'plan-crowded-name': 'Say what it teaches, one thing: "Counting With range". If it holds several subjects, make each its own lesson.',
@@ -217,6 +221,8 @@ export function checkPlan(input: PlanInput, taken: readonly { id: string; name: 
     if (!question) add(`${at}.asks`, 'plan-no-question', `"${lesson.name}" does not say what the learner wonders.`)
     // An MCP from before cannot send it, and then no lesson has one.
     if (!lesson.by && lessons.some(one => one.by)) add(`${at}.by`, 'plan-no-page', `"${lesson.name}" does not say which page it is learned by.`)
+    // An MCP from before cannot send it, and then no lesson has one.
+    if (!lesson.harder && lessons.some(one => one.harder)) add(`${at}.harder`, 'plan-no-climb', `"${lesson.name}" does not say what is harder than the lesson before.`)
     const others = namedBy(lesson)
     if (others.length && !learnedBy(lesson, offers).length) add(`${at}.by`, 'plan-other-page', `New pages are not made as ${others[0]}.`)
     if (waits && lesson.words.length > WORDS_A_LESSON) add(`${at}.words`, 'plan-crowded', `"${lesson.name}" needs ${lesson.words.length} new words.`)
@@ -270,7 +276,10 @@ const NOTE = /^`?(?:#\s|\/\/)/
 function named(list: unknown[], words: 'label' | 'left'): unknown[] {
   const used = new Set(list.map(one => (one as Loose)?.id).filter(id => typeof id === 'string'))
   return list.map((sent, n) => {
-    const one: any = typeof sent === 'string' ? { [words]: sent } : sent
+    const raw: any = typeof sent === 'string' ? { [words]: sent } : sent
+    // A small AI writes "text" where the page wants "label".
+    const one: any = raw && typeof raw === 'object' && raw[words] === undefined && typeof raw.text === 'string' ? { ...raw, [words]: raw.text, text: undefined } : raw
+    if (one && typeof one === 'object' && one.text === undefined) delete one.text
     if (!one || typeof one !== 'object' || typeof one.id === 'string') return one
     let id = slug(String(one[words] ?? '')).slice(0, 24).replace(/-+$/, '') || `${n + 1}`
     while (used.has(id)) id += `-${n + 1}`
@@ -288,15 +297,23 @@ function filledIn(kind: unknown, input: Loose): Loose {
   }
   const key = kind === 'choose-one' ? 'answer' : kind === 'choose-many' ? 'answers' : undefined
   if (!key || !Array.isArray(input.choices)) return input
+  if (kind === 'choose-one' && input.language !== undefined) { const { language: _, ...rest } = input; input = rest }
   const choices = named(input.choices, 'label') as Loose[]
   // An answer may also be told by the words of its choice.
   const idOf = (answer: unknown) => (choices.some(one => one?.id === answer) ? answer : choices.find(one => one?.label === answer)?.id ?? answer)
-  const right = choices.filter(one => one?.right === true).map(one => one.id)
-  const answer = input[key] ?? (key === 'answers' ? (right.length ? right : undefined) : right.length === 1 ? right[0] : undefined)
+  const right = choices.filter(one => one?.right === true || one?.correct === true).map(one => one.id)
+  const said = key === 'answer' && Array.isArray(input.answers) ? (input.answers[0]?.text ?? input.answers[0]?.label ?? input.answers[0]) : input[key]
+  const answer = said ?? (key === 'answers' ? (right.length ? right : undefined) : right.length === 1 ? right[0] : undefined)
   if (answer === undefined) return { ...input, choices }
+  const { answers: _answers, language: _language, mistakes, ...kept } = input
   return {
-    ...input, [key]: Array.isArray(answer) ? answer.map(idOf) : idOf(answer),
-    choices: choices.map(one => { if (!one || typeof one !== 'object') return one; const { right: _, ...rest } = one; return rest }),
+    ...(key === 'answer' ? kept : input), [key]: Array.isArray(answer) ? answer.map(idOf) : idOf(answer),
+    choices: choices.map((one, n) => {
+      if (!one || typeof one !== 'object') return one
+      const { right: _, correct: __, ...rest } = one
+      const hint = rest.hint ?? (Array.isArray(mistakes) ? mistakes.find((m: Loose) => m?.put === n || m?.put === rest.label)?.say : undefined)
+      return hint ? { ...rest, hint } : rest
+    }),
   }
 }
 
@@ -372,7 +389,7 @@ export function tidyPages(sent: unknown, topic = ''): unknown {
     if (tidy.input && typeof tidy.input === 'object') tidy.input = filledIn(tidy.kind, tidy.input)
     if (tidy.kind === 'change-and-see' && covered(tidy.input)) tidy.input = { ...tidy.input, cover: true }
     if (tidy.kind === 'change-and-see' && tidy.input?.circuit === true) tidy.input = withoutNots(tidy.input)
-    if (tidy.kind === 'change-and-see') tidy.input = goalSaid(widened(tidy.input, JSON.stringify(tidy.before ?? '')))
+    if (tidy.kind === 'change-and-see') tidy.input = goalSaid(resultGoal(widened(tidy.input, JSON.stringify(tidy.before ?? ''))))
     if (tidy.kind === 'keypad' && tidy.input) {
       const { form, sameAs } = tidy.input
       if ((form === undefined || form === 'number' || form === 'decimal' || form === 'any') && (NEEDS_ROUNDING.test(String(sameAs)) || Number.isInteger(tidy.input.to))) tidy.input = { ...tidy.input, form: 'rounded' }
@@ -407,10 +424,13 @@ export function tidyPages(sent: unknown, topic = ''): unknown {
       else delete tidy.before
     }
     // A tile that is also an answer is there already, and one that has a reply and no place was forgotten.
-    if (tidy.kind === 'fill-gaps' && Array.isArray(tidy.input?.answers) && Array.isArray(tidy.input.extra) && !tidy.input.instead) {
-      const extra = tidy.input.extra.filter((tile: unknown) => !tidy.input.answers.includes(tile))
+    if (tidy.kind === 'fill-gaps' && Array.isArray(tidy.input?.answers) && !tidy.input.instead) {
+      const extra = (Array.isArray(tidy.input.extra) ? tidy.input.extra : []).filter((tile: unknown) => !tidy.input.answers.includes(tile))
       const replied = (Array.isArray(tidy.input.mistakes) ? tidy.input.mistakes : []).map((mistake: Loose) => mistake?.put).filter((tile: unknown) => typeof tile === 'string' && !tidy.input.answers.includes(tile))
-      tidy.input = { ...tidy.input, extra: extra.length ? extra : [...new Set(replied)] }
+      const forgotten = [...new Set(replied.filter((tile: string) => !extra.includes(tile)))]
+      const tiles = extra.length ? [...extra, ...forgotten].slice(0, 5) : forgotten
+      const kept = Array.isArray(tidy.input.mistakes) ? tidy.input.mistakes.filter((mistake: Loose) => typeof mistake?.put !== 'string' || tidy.input.answers.includes(mistake.put) || tiles.includes(mistake.put)) : tidy.input.mistakes
+      tidy.input = { ...tidy.input, extra: tiles, ...(Array.isArray(kept) && kept.length ? { mistakes: kept } : {}) }
     }
     if (typeof tidy.id !== 'string') {
       let id = `${slug(String(tidy.kind ?? 'page'))}-${n + 1}`
@@ -499,14 +519,14 @@ export function howToMend(problems: readonly { at: string }[]): string {
 }
 
 export const lessonFixes = {
-  'lesson-short': `Let them try it two or three times, name it, then have them use it a step harder each time. ${LESSON_PAGES.least} to ${LESSON_PAGES.most} pages.`,
+  'lesson-short': `Let them try it, then have them use it again. ${LESSON_PAGES.least} to ${LESSON_PAGES.most} pages. The first lesson of a course may open with what the subject is and what this course teaches, then a first try.`,
+  'opening-pages': 'Page 1 is a text page: what the subject is. Page 2 is a text page: what this course will teach. Then they try.',
   'ends-telling': 'End on a question: a new case where the usual mistake gives a tempting answer. The last thing said goes in its "why".',
   'telling-long': 'Keep the one thing they ask after those questions, its answer and its name. A second why is another page, with something to do in between. Add nothing.',
   'workspace-not-alone': 'Send the workspace as the only page of its lesson, with the explaining in its "teach". What the other pages do goes in a lesson before it.',
   'not-explained': 'Add a text page after the first two or three questions, 35 words at most: the one thing they ask then, its answer, and its name if a beginner\'s book has one.',
-  'opens-telling': 'Start with the page after it, so they try first. What they need to try it goes in its question or its picture.',
   'many-new-words': 'Keep the word this page is about. Take the others out of it, and give each to the page where it is first used, with its meaning in a short sentence before the question.',
-  'tells-more': `Leave a text page out, or make it a page to do: ${DOING_FOR_EACH} pages to do for each page to read.`,
+  'tells-more': 'Leave a text page out, or make it a page to do. A lesson needs at least as many pages to do as pages to read.',
   'lesson-long': 'Cut what the next lesson does not need, or plan a second lesson for the rest with plan_course.',
   'word-unexplained': 'Say it in everyday words, or explain it on this page and send it in "words" with its meaning.',
   'word-asked-first': 'Ask it without that word, and name it on the text page after. Or say what it means in a short sentence before the question.',
@@ -606,10 +626,13 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
   const at = plan.lessons.findIndex(one => one.id === lesson.id)
   const own = plan.lessons[at]
   const { pages } = lesson
+  const opening = at === 0 && !(course?.lessons ?? []).some(one => one.id !== lesson.id)
+  const tellingMost = opening ? TELLING.opening : TELLING.most
 
   const alone = pages.some(page => ALONE.includes(page.kind))
   if (alone && pages.length > 1) add(null, 'workspace-not-alone', `A workspace fills the screen and is a whole lesson, and this lesson has ${pages.length} pages.`)
-  if (!alone && pages.length < LESSON_PAGES.least) add(null, 'lesson-short', `This lesson has ${pages.length} pages.`)
+  if (!alone && pages.length < (opening ? OPENING_PAGES.least : LESSON_PAGES.least)) add(null, 'lesson-short', `This lesson has ${pages.length} pages.`)
+  if (opening && !alone && (pages[0]?.kind !== 'text' || pages[1]?.kind !== 'text')) add(pages[0]?.kind !== 'text' ? 0 : 1, 'opening-pages', 'The first lesson opens on two text pages: what the subject is, then what this course will teach.')
   if (pages.length > LESSON_PAGES.most) add(null, 'lesson-long', `This lesson has ${pages.length} pages.`)
   else {
     const words = pages.reduce((sum, page) => sum + wordCount(saidIn(page)), 0)
@@ -620,13 +643,12 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
   const same = sameWay(course?.lessons ?? [], lesson)
   if (same) add(null, 'one-mould', same)
   const telling = pages.filter(page => page.kind === 'text').map(page => ({ page, words: wordCount(saidIn(page)) }))
-  if (!alone && !pages.some(page => isReading(page) || page.kind === 'read-code')) {
+  if (!alone && !opening && !pages.some(page => isReading(page) || page.kind === 'read-code')) {
     const wonders = plan.lessons.find(one => one.id === lesson.id)?.asks
     add(null, 'not-explained', wonders ? `No page of this lesson answers what they wonder: "${wonders}"` : 'No page of this lesson explains anything.')
   }
-  for (const { page, words } of telling) if (words > TELLING.most) add(pages.indexOf(page), 'telling-long', `This page tells ${words} words, and ${TELLING.most} is the most.`)
-  if (pages.length > 1 && pages[0]!.kind === 'text') add(0, 'opens-telling', 'The lesson opens by telling, before they have tried anything.')
-  else if (pages.length >= LESSON_PAGES.least && telling.length > 1 && (pages.length - telling.length) < DOING_FOR_EACH * telling.length) add(pages.indexOf(telling.at(-1)!.page), 'tells-more', `${telling.length} of the ${pages.length} pages are only for reading.`)
+  for (const { page, words } of telling) if (words > tellingMost) add(pages.indexOf(page), 'telling-long', `This page tells ${words} words, and ${tellingMost} is the most.`)
+  if (!opening && pages.length >= LESSON_PAGES.least && telling.length > 1 && telling.length >= pages.length - telling.length) add(pages.indexOf(telling.at(-1)!.page), 'tells-more', `${telling.length} of the ${pages.length} pages are only for reading.`)
   pages.forEach((page, n) => {
     const asks = isReading(page) || page.kind === 'read-code' || ALONE.includes(page.kind) ? 0 : wordCount(saidIn(page))
     const asked = askedOn(page)
@@ -648,7 +670,7 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
   // One that was sent and could not be put right may be given up, so nobody is held at a page they cannot make.
   const by = learnedBy(own, offers)
   const used = (kind: string) => pages.some(page => page.kind === kind) || plan.drafts?.[lesson.id]?.pages.some(page => page.kind === kind)
-  if (by.length && !by.some(used)) add(null, 'not-learned-by', `The plan says this is learned by "${own!.by}", and no page is ${by.join(' or ')}.`)
+  if (!opening && by.length && !by.some(used)) add(null, 'not-learned-by', `The plan says this is learned by "${own!.by}", and no page is ${by.join(' or ')}.`)
   if (plan.subject !== 'language') pages.forEach((page, n) => {
     if (page.kind === 'match-pairs' && MEANINGS.test(String((page.input as { prompt?: string }).prompt))) add(n, 'asks-meanings', 'This asks which words go with which meaning, and nobody has to think about the thing itself.')
   })

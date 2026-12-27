@@ -2,7 +2,7 @@ import type { NavigateOptions } from '../shell/place'
 import { saveCourseOnServer } from '../courses/account'
 import { useEffect, useMemo, useState } from 'react'
 import { LayoutGroup } from 'framer-motion'
-import { newCourseId, sharesLesson } from '../courses/courseIds'
+import { courseIdFromLink, newCourseId, sharesLesson } from '../courses/courseIds'
 import { saveCourse, readSavedCourses } from '../courses/saved'
 import { logInfo, logWarn } from '../core/log'
 import { notify } from '../notice/notify'
@@ -44,8 +44,10 @@ export function CreateApp({
   const [libraryProblem, setLibraryProblem] = useState<string | null>(null)
   const screen = parseCreateLocation(location)
   const params = new URLSearchParams(search)
-  const publishId = params.get('publish')?.trim() || null
-  const courseId = publishId || params.get('course')?.trim() || null
+  const rawPublish = params.get('publish')?.trim() || null
+  const rawCourse = params.get('course')?.trim() || null
+  const publishId = courseIdFromLink(rawPublish)
+  const courseId = publishId || courseIdFromLink(rawCourse)
   const known = useMakes()
   const makes = courseId ? true : known
   const connecting = screen.kind === 'connect' ? screen.ai : null
@@ -53,6 +55,14 @@ export function CreateApp({
   useWaitForAi(connecting !== null, () => onNavigate('/create', { replace: true }))
 
   useEffect(() => store.subscribe(() => setVersion(value => value + 1)), [store])
+  useEffect(() => {
+    const dirty = (rawPublish && publishId && rawPublish !== publishId) || (!rawPublish && rawCourse && courseId && rawCourse !== courseId)
+    if (!dirty) return
+    const next = new URLSearchParams(search)
+    if (publishId) next.set('publish', publishId)
+    if (!publishId && courseId) next.set('course', courseId)
+    onNavigate(`${location}${next.size ? `?${next}` : ''}`, { replace: true, quiet: true })
+  }, [courseId, location, onNavigate, publishId, rawCourse, rawPublish, search])
 
   const drafts = useMemo(() => store.list(), [store, version])
 

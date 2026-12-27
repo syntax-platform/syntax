@@ -98,5 +98,16 @@ export const SUBJECT_NOTES = {
 } as Record<Teaching | 'puzzles', string>
 /** What each level means for the teaching. */
 export const LEVEL_NOTES = sections<Level>(read('directions/levels.md'))
-/** The guide's topics, for an AI app without skills: the skills themselves, the first one first. */
-export const GUIDE_TOPICS = SKILLS.map(({ name, description, body }) => ({ topic: name, title: description.split('. ')[0]!, text: body }))
+/** The words of a skill file after its --- fields, for an AI that cannot open the file. */
+const shown = (text: string) => (/^---\n[\s\S]*?\n---\n+([\s\S]*)$/.exec(text)?.[1] ?? text).trim()
+const topicName = (path: string) => path.replace(/^topics\//, '').replace(/\.md$/, '')
+/** The guide's topics, for an AI app without skills: the skills themselves, the first one first. A subject's topic files
+ *  ride with that skill, and can also be asked for by name, such as java. */
+export const GUIDE_TOPICS = SKILLS.map(({ name, description, body, files }) => ({
+  topic: name, title: description.split('. ')[0]!,
+  text: [body, ...(files ?? []).map(file => shown(file.text))].filter(Boolean).join('\n\n'),
+}))
+/** A topic file by its short name, for a call such as guide java. */
+export const GUIDE_NOTES = SKILLS.flatMap(skill => (skill.files ?? []).filter(file => file.path.startsWith('topics/')).map(file => ({
+  topic: topicName(file.path), title: shown(file.text).split('\n')[0]!.replace(/^# /, ''), text: shown(file.text),
+})))

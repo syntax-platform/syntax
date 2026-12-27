@@ -39,7 +39,7 @@ claude mcp add --transport http syntax https://api.syntax1.one/mcp
 | `undo`, `undo_run` | Undo the AI's last change, or a whole run of them: this chat's, or in newer apps the course's changes of that day. |
 | `publish_course` | Publishes the course after you allow it. |
 
-For now an AI makes new courses in maths and computer science only. A course is planned before it is written, and written a lesson at a time. Syntax refuses a lesson that would teach little, such as one that is mostly reading or uses a word nobody explained, and tells the AI what to fix.
+For now an AI makes new courses in maths and computer science only. A course is planned before it is written, and written a lesson at a time. The first lesson opens the course: what the subject is, what this course will teach, then a first try. Syntax refuses a lesson that would teach little, such as one that is mostly reading after that opening, or uses a word nobody explained, and tells the AI what to fix.
 
 Publishing is your decision. The AI can ask, but you press **Publish** yourself, in the course card or in Syntax.
 

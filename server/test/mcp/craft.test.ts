@@ -82,11 +82,11 @@ it('takes an AI from its request to a finished course, telling it each next step
   const courseId = /courseId "([^"]+)"/.exec(kept.text)![1]
   const shed = (id: string, prompt?: string, scene = 'Orange rust grows on a bike in a wet shed.') => ({ ...ask(id, 'You looked at the iron alone. Where is the water?', prompt), before: [{ text: scene }] })
   const steps = { id: 'steps', kind: 'put-in-order', input: { prompt: 'How does it happen?', items: ['Rain falls', 'Iron stays wet', 'Rust grows'].map((label, n) => ({ id: `s${n}`, label })), why: 'Water comes first.' } }
-  const first = await call('write_lesson', { courseId, lessonId: 'the-orange-bike', pages: [shed('a'), steps, shed('b', 'Which nail stays grey longest?', 'Two nails lie in a dry box and two rust in a bucket.'), read('c'), { ...steps, id: 'd' }] })
+  const first = await call('write_lesson', { courseId, lessonId: 'the-orange-bike', pages: [read('open'), read('next'), shed('a'), steps, shed('b', 'Which nail stays grey longest?', 'Two nails lie in a dry box and two rust in a bucket.')] })
   assert.equal(first.refused, false, first.text)
   assert.match(first.next!, /lessonId "keep-it-out"/)
   assert.ok(first.text.includes(first.next!))
-  assert.deepEqual([first.card.active.lessonId, first.card.active.pageId], ['the-orange-bike', 'a'])
+  assert.deepEqual([first.card.active.lessonId, first.card.active.pageId], ['the-orange-bike', 'open'])
 
   // A new chat knows the course and nothing else, and is told how to write the lesson that is left.
   const later = await call('plan_course', { ...about, courseId })

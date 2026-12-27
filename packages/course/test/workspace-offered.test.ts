@@ -14,7 +14,7 @@ const planOf = (topic: string, by = 'workspace: finish a method that adds up a s
 
 describe('a workspace is checked', () => {
   const page = (id: string, kind: string, input: unknown = all.get(kind)!.example) => ({ id, kind, input }) as PageDoc
-  const codes = (...pages: PageDoc[]) => lessonProblems(planOf('Java'), null, { id: 'one', name: 'One Sale', pages } as LessonDoc, [], offers).map(({ code }) => code)
+  const codes = (...pages: PageDoc[]) => lessonProblems(planOf('Java'), { lessons: [{ id: 'before', name: 'Before', pages: [] }] }, { id: 'one', name: 'One Sale', pages } as LessonDoc, [], offers).map(({ code }) => code)
   it('as a lesson of one page', () => {
     expect(codes(page('a', 'workspace'))).toEqual([])
     expect(codes(page('a', 'workspace'), page('b', 'keypad'))).toContain('workspace-not-alone')

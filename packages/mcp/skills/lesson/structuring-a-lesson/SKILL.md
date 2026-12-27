@@ -7,13 +7,13 @@ metadata:
 
 # Structuring a lesson
 
-A lesson has 7 to 9 pages about one new thing:
+Lesson 1 opens a new course in 3 to 6 pages: what the subject is, what this course will teach, then a first try. Later lessons have 7 to 9 pages about one new thing:
 
-1. **Meet it.** One sentence says what it is, beside the smallest example and something to do (`starting-a-lesson`).
-2. **Try it.** Two quick questions on the same example, changing one thing each time.
+1. **Meet it.** Say what it is, beside the smallest example (`starting-a-lesson`).
+2. **Try it.** Two quick questions, one thing changed each time.
 3. **Say why.** One text page that explains what they saw.
-4. **Use it.** Three or four questions, each harder in a new way.
-5. **Prove it.** A last question, alone, where the lesson's mistake looks right.
+4. **Use it.** Three or four harder questions.
+5. **Prove it.** A last question where the usual mistake looks right.
 
 ## Bad and good
 

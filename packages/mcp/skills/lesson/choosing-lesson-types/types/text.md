@@ -1,6 +1,6 @@
 # text
 
-The learner reads a short explanation. Use it after the first questions, to answer what they wonder.
+The learner reads an explanation. On the first lesson of a course, a full page may say what the subject is, or what this course will teach. Later, use it after the first questions, to answer what they wonder.
 
 ```json
 {
@@ -9,8 +9,8 @@ The learner reads a short explanation. Use it after the first questions, to answ
 }
 ```
 
-- About 35 words, not counting sums. Leave an empty line between paragraphs.
-- Never first or last in a lesson.
+- About 35 words on a later lesson, not counting sums. The opening pages of a course may be a full page, up to 120 words. Leave an empty line between paragraphs.
+- Never last in a lesson.
 - Explain one thing. A second thing gets a page of its own, with a question in between.
 
 `writing-explanations` shows how to write it.
