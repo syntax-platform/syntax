@@ -13,7 +13,7 @@ Write the text page the way W3Schools explains, in your own words: short sentenc
 
 **Bad.** From a Java course ChatGPT made in Syntax: "A `for` loop is convenient when you know the counter pattern. Its header has three parts: initialization runs once; the condition is checked before each iteration; and the update runs after each iteration." 80 words in all, in words they don't know yet, with no example beside them.
 
-**Good.** W3Schools explains its first for loop (java_for_loop.asp) by saying "The example below will print the numbers 0 to 4:", showing it, and then naming each part with its job:
+**The page to study.** W3Schools explains its first for loop (java_for_loop.asp) by saying "The example below will print the numbers 0 to 4:", showing it, and then naming each part with its job:
 
 > Statement 1 sets a variable before the loop starts: int i = 0
 >
@@ -31,7 +31,7 @@ Each line points at one piece of the code they are looking at.
 
 **Bad.** From a Java course ChatGPT made in Syntax: "`break` exits the nearest loop or switch immediately. `continue` skips the rest of the current iteration and moves to the next check/update." Two ideas on one page, with no loop to watch either of them in.
 
-**Good.** W3Schools on arrays (java_arrays.asp): "Note: Array indexes start with 0: [0] is the first element. [1] is the second element, etc." The trap gets one line of its own, after the example.
+**The page to study.** W3Schools on arrays (java_arrays.asp): "Note: Array indexes start with 0: [0] is the first element. [1] is the second element, etc." The trap gets one line of its own, after the example.
 
 Write your own sentences in this shape. Never copy W3Schools' sentences into a course.
 

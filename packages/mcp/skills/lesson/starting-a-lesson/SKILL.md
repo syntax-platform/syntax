@@ -11,7 +11,7 @@ Start the way W3Schools starts a page, in your own words. Ask the question the l
 
 ## Bad and good
 
-**Good.** The start of W3Schools' Java tutorial (w3schools.com/java/java_intro.asp):
+**The page to study.** The start of W3Schools' Java tutorial (w3schools.com/java/java_intro.asp):
 
 > **What is Java?**
 >
@@ -19,9 +19,20 @@ Start the way W3Schools starts a page, in your own words. Ask the question the l
 >
 > It is owned by Oracle, and more than 3 billion devices run Java.
 
-Then: "Java is often used in everyday programming tasks, like saying hello to a user:" and a five-line program. Take the question, the one-sentence answer, and the program they can try. Leave "popular and powerful", and any list of why to learn it.
+Then: "Java is often used in everyday programming tasks, like saying hello to a user:" and a five-line program. Take the question, the one-sentence answer, and the program they can try. Leave "popular and powerful", the history, and any list of why to learn it.
 
-**Good.** W3Schools' while loop (java_while_loop.asp): "The while loop repeats a block of code as long as the specified condition is true:", then the general shape, then "In the example below, the code in the loop will run again and again, as long as a variable (i) is less than 5:", then the example. Each sentence says what comes next, so the eye knows what to look for.
+**Good, in a Syntax lesson, in our own words.** The same first page, written for Syntax:
+
+> Java is a language for writing programs. This one says hello to John.
+>
+> ```
+> String name = "John";
+> System.out.println("Hello " + name);
+> ```
+>
+> What does it print?
+
+**The page to study.** W3Schools' while loop (java_while_loop.asp): "The while loop repeats a block of code as long as the specified condition is true:", then the general shape, then "In the example below, the code in the loop will run again and again, as long as a variable (i) is less than 5:", then the example. Each sentence says what comes next, so the eye knows what to look for.
 
 **Good, in a Syntax lesson, in our own words.** The first page of a loops lesson:
 
@@ -53,9 +64,10 @@ Then: "Java is often used in everyday programming tasks, like saying hello to a 
 | something that does a job | "A method is a block of code which only runs when it is called." | A `for` loop runs the same lines a set number of times. |
 | one of two ways | "When you know exactly how many times you want to loop through a block of code, use the for loop instead of a while loop" | When lines should run until something changes, use a `while` loop. |
 | a maths idea | | A percentage is a number out of every 100. |
+| a rule | | In every triangle, the three angles add up to 180°. |
 
 - Write your own sentence in this shape. Never copy W3Schools' sentences into a course.
-- About a dozen words. One idea, and the name of it.
+- About a dozen words. One idea, and the name of it. If their sentence is longer, keep ours short.
 - It has to be true and usable. "A variable is an important part of programming" is true and says nothing they can use.
 - It uses only words they know. If it needs a new one, it is the wrong sentence (`explaining-new-words`).
 

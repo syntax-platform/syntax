@@ -20,9 +20,11 @@ Read every line as a learner who only wants to know what happens. Delete selling
 **Bad.** From a Java course ChatGPT made in Syntax: every reading page says "Understand the idea", and every question "Choose the best answer".
 **Good.** "What does this loop print?" The task names this page.
 
-**Good.** W3Schools, on the while loop (java_while_loop.asp): "Note: Do not forget to increase the variable used in the condition (i++), otherwise the loop will never end!" One line names the mistake and what happens if you make it.
+**The page to study.** W3Schools, on the while loop (java_while_loop.asp): "Note: Do not forget to increase the variable used in the condition (i++), otherwise the loop will never end!" One line names the mistake and what happens if you make it.
+**Good, in our own words.** "Note: if `left` never goes down, the loop never stops."
 
-**Good.** W3Schools, on if and else (java_conditions.asp): "Think of it like real life: If it rains, take an umbrella. Otherwise, do nothing." One everyday case, in eleven words.
+**The page to study.** W3Schools, on if and else (java_conditions.asp): "Think of it like real life: If it rains, take an umbrella. Otherwise, do nothing." One everyday case, in eleven words.
+**Good, in our own words.** "If the number is even, print it. Otherwise, skip it."
 
 ## Delete
 
