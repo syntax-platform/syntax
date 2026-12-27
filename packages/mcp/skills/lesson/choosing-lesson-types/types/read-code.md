@@ -20,4 +20,4 @@ The learner reads a program with a note on each part. Use it when a program has 
 
 - Copy the code in `on` exactly.
 - Put the notes in the order the program runs.
-- Give one note a `try`: a small change they can switch on to see what that part does.
+- Give one note a `try`: a small change they can switch on to see what that part does. `put` replaces the same piece as `on`.

@@ -65,15 +65,7 @@ Six ideas, instructions they can't follow yet, and no loop. After:
 
 > A `while` loop runs the same lines again and again, as long as a test is true. This one counts down from 3.
 >
-> ```
-> left = 3
-> while left > 0:
->     print(left)
->     left = left - 1
-> print("Go")
-> ```
->
-> What does it print?
+> The countdown stands above the question. What does it print?
 >
 > Note: if the test never becomes false, the loop never stops.
 

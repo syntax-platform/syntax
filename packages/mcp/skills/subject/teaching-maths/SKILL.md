@@ -10,9 +10,9 @@ metadata:
 
 - The first lesson opens the course: what this maths is, what this course will teach, then one small case to try.
 - Use the letters, terms and method of the learner's school year, and the kinds of question its tests ask.
-- Start with a case they can do by looking, then the same with harder numbers, then the rule. For a young learner or a new method, work one case, a step a line, before they do it alone.
+- Start with a case they can do by looking, then one thing changed, then the rule. On a later lesson, page 1 lets them find the idea out. The rule waits for the text page. For a young learner or a new method, work one case, a step a line, before they do it alone.
 - Move from the thing, to a picture of it, to its symbols, on the same drawing, so they see which symbol is which part.
-- In at least half the lessons the main page moves: take-hold, plot, change-and-see or solve-clues. Syntax refuses the plan otherwise.
+- In at least half the lessons the main page moves: take-hold or plot. Syntax refuses the plan otherwise.
 - keypad for most answers, and once a lesson somebody's work with one slip in it. They do the steps; they never sort them.
 - `mistakes` holds what a slip gives: the sign left behind, the half forgotten, fractions added top and bottom, a longer decimal read as bigger.
 - Work every answer out and put it back into the question. Maths goes in `$...$`.
@@ -43,11 +43,11 @@ Use these for `trap` and for wrong choices. Each one comes from a rule that work
 | = means "the answer comes next" | $8 + 4 = \square + 5$ makes 12 | a balance in `take-hold`, or a gap on the left of = |
 | fractions add top and bottom | $\frac{1}{2} + \frac{1}{3} = \frac{2}{5}$ | two bars to colour and put together |
 | a longer decimal is bigger | 0.25 is more than 0.3 | both on one ruler |
-| multiplying always makes it bigger | $6 \times 0.5$ is more than 6 | `change-and-see` with the multiplier going below 1 |
+| multiplying always makes it bigger | $6 \times 0.5$ is more than 6 | a number line they pull, with the multiplier going below 1 |
 | a letter is a short name for a thing | $3a$ means 3 apples | a letter as the number of apples, which changes |
 | a square of a sum is the sum of squares | $(x + 3)^2 = x^2 + 9$ | the square drawn with its four parts |
 | $x^2 = 9$ has one answer | only 3 | both sides of a parabola in `plot` |
-| two changes in % cancel | £100 down 20% and up 20% is £100 | `change-and-see` with the price |
+| two changes in % cancel | £100 down 20% and up 20% is £100 | `keypad` with the price after each change |
 | two outcomes are always 50-50 | rain tomorrow is a half | outcomes that aren't equally likely, counted |
 | a run of heads makes tails due | after five heads, tails is more likely | many flips in a table |
 | slope is across over up | the slope of up 6, across 2 is $\frac{1}{3}$ | `plot`, moving the line until it fits |

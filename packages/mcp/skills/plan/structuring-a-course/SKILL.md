@@ -45,7 +45,7 @@ Lessons 2 and 3 could swap places, so neither prepares for the next. Lesson 4 te
 ## What each field is for
 
 - `can`: what they do by the end of this lesson, as a verb you could watch.
-- `by`: the lesson type of the main page, then what they do on it. Choose one where the learner makes the idea happen (`choosing-lesson-types`).
+- `by`: the lesson type of the main page, then what they do on it. Choose one where the learner makes the idea happen (`choosing-lesson-types`). On a program, `by` is `read-code` or `run-code`. `write-code` is the last page.
 - `asks`: the question the lesson answers. The learner should be wondering it by page 3.
 - `teach`: the answer to `asks`, as you will say it on the text page.
 - `trap`: the mistake the lesson is built to catch (`predicting-learner-mistakes`).
@@ -63,5 +63,5 @@ Split the course into parts of four to six lessons, each with a goal of its own.
 - Does lesson 2 already do a small version of the goal? If the goal first appears in lesson 4, start it in lesson 2.
 - Does the help get less from lesson to lesson?
 - What the person asked about comes in lesson 1 or 2, not at the end.
-- In maths, at least half the lessons have a main page where something moves: `take-hold`, `plot`, `change-and-see` or `solve-clues`. Syntax refuses the plan otherwise.
+- In maths, at least half the lessons have a main page where something moves: `take-hold` or `plot`. Syntax refuses the plan otherwise.
 - Each lesson after the first brings back something from an earlier one (`bringing-back-earlier-lessons`).

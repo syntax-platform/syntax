@@ -65,15 +65,15 @@ Pages 1 and 2 let them find it out. Page 3 explains it. From page 4 the question
     "why": "The fence goes 3 m out and 3 m back, which uses 6 m. The rest runs along the river, because the river itself closes the last side:\n$20 - 6 = 14$"
   },
   {
-    "kind": "change-and-see",
-    "prompt": "The river is still one side, and you have 20 m of fence. Find the pen with the most room.",
-    "controls": [{ "name": "out", "label": "Metres out from the river", "min": 1, "max": 9, "step": 1, "unit": "m" }],
-    "results": [
-      { "name": "along", "label": "Side along the river", "formula": "20 - 2 * out", "unit": "m" },
-      { "name": "area", "label": "Room inside", "formula": "out * along", "unit": "m²" }
+    "kind": "keypad",
+    "prompt": "The river is still one side, and you have 20 m of fence. The best pen goes 5 m out. How many square metres of grass is that?",
+    "sameAs": "5 \\times 10",
+    "form": "number",
+    "mistakes": [
+      { "entry": "25", "say": "That is a square, 5 m by 5 m. With a river on one side, the side along the river can be longer." },
+      { "entry": "15", "say": "You took 5 m off 20 m once. The fence goes out and comes back, so two sides use 10 m." }
     ],
-    "goal": "most(area)",
-    "why": "Every metre further out is paid for twice, once on each side, so the side along the river gets two metres shorter. That is why the best pen here is twice as long as it is deep."
+    "why": "5 m out and 5 m back use 10 m of fence. The other 10 m runs along the river, so the room is 5 times 10."
   },
   {
     "kind": "choose-one",

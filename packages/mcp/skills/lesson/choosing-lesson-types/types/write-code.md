@@ -5,23 +5,20 @@ The learner writes a short program and runs it. Use it near the end of a lesson,
 ```json
 {
   "kind": "write-code",
-  "prompt": "Print `Sold out` when `seats` is 0, and `Welcome` when there are any left.",
+  "prompt": "Print `Lost property`, then print `Desk 2` under it.",
   "language": "python",
-  "above": "seats = 0",
   "code": "# Write your code here",
-  "solution": "if seats == 0:\n    print(\"Sold out\")\nelse:\n    print(\"Welcome\")",
+  "solution": "print(\"Lost property\")\nprint(\"Desk 2\")",
   "tests": [
-    { "prints": "Sold out" },
-    { "when": { "seats": 40 }, "prints": "Welcome" },
-    { "when": { "seats": 1 }, "prints": "Welcome", "hint": "This was tried with 1 seat left, so one more person can come in." }
+    { "prints": "Lost property\nDesk 2" }
   ],
-  "why": "`if` checks whether `seats` is 0. If it is, Python prints the first message and skips the other. `else` covers every other number, so 1 seat and 40 seats give the same message."
+  "why": "Each print shows the words in its quotes. The second print starts a new line, so Desk 2 shows under Lost property."
 }
 ```
 
 - `above` is code that comes before theirs, and `solution` is their part finished. Syntax runs it before it saves the page.
-- `when` runs the program again with another value. Without the second test, `print("Sold out")` alone would pass.
-- Test every message the program can print, and the number where people slip. That is 1 here.
+- `when` runs the program again with another value. Use it once a lesson has taught `if`, so every branch is tested.
+- Test every message the program can print.
 - Everything a test looks for has to be in the question, spelled the same way.
 - To test a function, write `{ "run": "double(4)", "gives": 8 }`.
 - If the program uses `input()`, put what the player types in `types`: `{ "types": ["Paris"], "prints": "Yes!" }`.

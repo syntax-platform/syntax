@@ -52,6 +52,13 @@ describe('checkPlan', () => {
     expect(science(undefined, undefined)).toEqual([])
   })
 
+  it('keeps a maths plan off the lesson types that are paused', () => {
+    const maths = (...by: string[]) => codes({ ...input(...by.map((one, n) => lesson(`Step ${n}`, { by: one }))), subject: 'maths' })
+    expect(maths('take-hold: pull the corner', 'keypad: work out the area')).toEqual([])
+    expect(maths('change-and-see: set the price', 'take-hold: pull the corner')).toEqual(['plan-other-page'])
+    expect(maths('keypad: work it out', 'keypad: work it out')).toEqual(['plan-nothing-moves'])
+  })
+
   it('wants each lesson to say what is harder, once any lesson does', () => {
     expect(codes(input(lesson('One', { harder: 'opens, then a first print' }), lesson('Two', { harder: 'stores a name, with a start given' })))).toEqual([])
     expect(codes(input(lesson('One', { harder: 'opens, then a first print' }), lesson('Two')))).toEqual(['plan-no-climb'])
