@@ -3,6 +3,7 @@ import { readCommunityCourses } from '../community/community'
 import { OpenCourse } from '../course/OpenCourse'
 import { lessonToFinishFirst, readCourse } from '../course/courseReading'
 import { clearLeftLibrary, markLeftLibrary, setCourseEnabled, useSiteCourses, type SiteCourse } from '../courses'
+import { courseIdFromLink } from '../courses/courseIds'
 import { useKept } from '../core/kept'
 import { logInfo } from '../core/log'
 import { prefersReducedMotion } from '../core/theme/reducedMotion'
@@ -254,7 +255,7 @@ function useAddressedCourse(search: string, onNavigate: LibraryPageProps['onNavi
   act.current = open
   useLayoutEffect(() => {
     const words = new URLSearchParams(search)
-    const id = words.get('course')
+    const id = courseIdFromLink(words.get('course'))
     if (!id) return
     act.current(id)
     words.delete('course')

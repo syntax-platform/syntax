@@ -29,6 +29,14 @@ it('gives each subject its own way of teaching, and a key that shows it was read
     // One answer an AI reads whole. A tool's answer is cut off at 25,000 tokens in some apps, and skimmed long before.
     assert.ok(text.length < 9000, `${subject}: ${text.length}`)
   }
+  holds(howToPlan({ subject: 'code', topic: 'Java', learner: 'never wrote code', request: 'ready', level: 'beginner' }), 'teaching-code', 'or for java', 'does not wait for that call', '## The climb', '"harder"')
+  holds(howToPlan({ subject: 'maths', topic: 'quadratic equations', learner: 'grade 10', request: 'ready', level: 'high-school' }), 'teaching-maths', 'or for quadratics')
+  holds(howToPlan({ subject: 'maths', topic: 'percentages', learner: 'never used percentages', request: 'ready', level: 'elementary' }), 'never the control they set')
+  assert.doesNotMatch(howToPlan({ subject: 'maths', topic: 'Logic puzzles', request: 'ready' }), /change-and-see/)
+  for (const [subject, topic] of [['code', 'Java'], ['code', 'Python'], ['maths', 'quadratic equations']] as const) {
+    const { length } = howToPlan({ subject, topic, learner: 'never wrote code', request: 'ready', level: 'beginner' })
+    assert.ok(length < 11_000, `${topic}: ${length}`)
+  }
 })
 
 it('has the person asked first when the request leaves too much open, and never twice', () => {
@@ -95,7 +103,8 @@ it('leaves puzzles made of clues out of a course that is not in English', () => 
 
 it('hands out the next lesson each time, and the last look at the end', () => {
   const one = plan()
-  holds(planKept(one, 'c1', null, lessonTypes), 'lessonId "make-it-talk"')
+  holds(planKept(one, 'c1', null, lessonTypes), 'lessonId "make-it-talk"', 'What is Java?')
+  lacks(planKept(one, 'c1', null, lessonTypes), 'Free delivery')
   // The longest thing an AI reads, so it stays short, and quotes that travel as two signs stay out of it.
   for (const subject of SUBJECT_KEYS) for (const level of LEVELS) {
     const { length } = JSON.stringify(planKept({ ...one, subject, level }, 'c1', null, lessonTypes))
@@ -122,7 +131,8 @@ it('hands out the ways of the level that was chosen, and of no other', () => {
   const told = howToPlan({ subject: 'maths', topic: 'Derivatives', level: 'elementary', request: 'ready' })
   assert.match(told, /## This level: Elementary[\s\S]*No letters for numbers/)
   lacks(told, 'Definitions are exact', 'apples')
-  holds(planKept({ ...plan(), subject: 'maths', level: 'university' }, 'c1', null, lessonTypes), 'telescoping', 'It is for Middle School; yours takes the steps, terms and questions of University.')
+  holds(planKept({ ...plan(), subject: 'maths', level: 'university' }, 'c1', null, lessonTypes), 'What is a percentage?', 'It is for Beginner; yours takes the steps, terms and questions of University.')
+  holds(planGoesOn({ ...plan(), subject: 'maths', level: 'university' }, 'c1', { lessons: [written('make-it-talk', order)] }, lessonTypes), 'telescoping', 'It is for Middle School; yours takes the steps, terms and questions of University.')
   // A new chat has not read what the plan was made with.
   holds(planGoesOn({ ...plan(), level: 'university' }, 'c1', { lessons: [] }, lessonTypes), 'Definitions are exact')
   assert.equal(levelOf({ subject: 'maths', key: keyOf('maths', 'middle-school') }), 'middle-school')
@@ -175,7 +185,7 @@ it('offers a workspace on a language it runs, with that language alone and its p
   const row = (topic: string) => kept(topic).split('\n').find(line => line.startsWith('- workspace:'))
   holds(row('Java')!, 'Main.java runs')
   holds(kept('Java'), 'static int price', 'It is one page, a workspace, and nothing beside it.')
-  lacks(kept('Java'), 'main.py', '- run-code:', 'At most three of its pages pick')
+  lacks(kept('Java'), 'main.py', '- run-code:', 'At most half the questions pick from a list')
   holds(row('Python')!, 'main.py runs')
   lacks(kept('Python'), 'Main.java')
   for (const topic of ['JavaScript', 'HTML', 'Git']) assert.equal(row(topic), undefined, topic)

@@ -8,6 +8,7 @@ metadata:
 
 # Teaching maths
 
+- The first lesson opens the course: what this maths is, what this course will teach, then one small case to try.
 - Use the letters, terms and method of the learner's school year, and the kinds of question its tests ask.
 - Start with a case they can do by looking, then the same with harder numbers, then the rule. For a young learner or a new method, work one case, a step a line, before they do it alone.
 - Move from the thing, to a picture of it, to its symbols, on the same drawing, so they see which symbol is which part.

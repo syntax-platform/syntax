@@ -1,13 +1,13 @@
 ---
 name: starting-a-lesson
-description: Write the first page of a lesson, with what it is, the smallest example and something to do. Use for every lesson.
+description: Open a course with what the subject is and what it will teach, then start each later lesson with what it is. Use for every lesson.
 metadata:
   given: write
 ---
 
 # Starting a lesson
 
-Start the way W3Schools starts a page, in your own words. Ask the question the lesson answers, "What is a `while` loop?", and answer it in one plain sentence. Then say in one line what the example does, show the smallest example, and have them do something with it at once: say what it prints, change one number, or press a line to see its job. No welcome, and no list of what is coming.
+Lesson 1 of a new course is the opening. Page 1: what this subject is, like "What is Java?", in your own words. Page 2: what this course will teach, in sentences, not a list. Then one small try. Later lessons open on a try, then one text page says the new idea. No welcome, and no selling.
 
 ## Bad and good
 
@@ -19,9 +19,24 @@ Start the way W3Schools starts a page, in your own words. Ask the question the l
 >
 > It is owned by Oracle, and more than 3 billion devices run Java.
 
-Then: "Java is often used in everyday programming tasks, like saying hello to a user:" and a five-line program. Take the question, the one-sentence answer, and the program they can try. Leave "popular and powerful", the history, and any list of why to learn it.
+Then: "Java is often used in everyday programming tasks, like saying hello to a user:" and a five-line program. On the opening lesson, take the question and a full page in your own words. Leave "popular and powerful", the history, and any list of why to learn it.
 
-**Good, in a Syntax lesson, in our own words.** The same first page, written for Syntax:
+**Good, as the opening of a Syntax course, in our own words.**
+
+> **What is Java?**
+>
+> Java is a language for writing programs. A program is a list of instructions the computer follows, one line at a time. Java is used for apps, tools, and games, and a Minecraft mod is a Java program too.
+>
+> This one says hello to John.
+>
+> ```
+> String name = "John";
+> System.out.println("Hello " + name);
+> ```
+>
+> What does it print?
+
+**Good, in a later Syntax lesson, in our own words.** The same first page, written for Syntax:
 
 > Java is a language for writing programs. This one says hello to John.
 >

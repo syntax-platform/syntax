@@ -60,7 +60,7 @@ describe('the lesson types an AI is offered', () => {
     expect(codes('keypad: how long two pumps take', LISTS.few)).not.toContain('plan-nothing-moves')
     expect(codes('change-and-see: add pumps', LISTS.few)).toContain('plan-other-page')
     const picks = ['a', 'b', 'c', 'd', 'e'].map(id => page(id, 'choose-one'))
-    const found = (names: readonly string[]) => lessonProblems(planFor('science', 'x'), null, { id: 'one', name: 'one', pages: picks }, [], offeredOf(lessonTypes, names)).filter(({ code }) => code === 'mostly-picks')
+    const found = (names: readonly string[]) => lessonProblems(planFor('science', 'x'), { lessons: [{ id: 'before', name: 'Before', pages: [] }] }, { id: 'one', name: 'one', pages: picks }, [], offeredOf(lessonTypes, names)).filter(({ code }) => code === 'mostly-picks')
     expect(found(LISTS.one)).toEqual([])
     expect(found(LISTS.tapAndType)[0]!.fix).toMatch(/keypad for a number to work out\.$/)
   })

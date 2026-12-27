@@ -32,11 +32,21 @@ describe('craftProblems', () => {
 
   it('names each thing that made the first AI courses poor', () => {
     expect(codes(ask('a'), read('b'), read('c'), read('d'), order('e'), ask('f'))).toEqual(['reading-run'])
-    expect(codes(ask('a'), read('b'), read('c'), order('d'), read('e'), read('f'))).toEqual(['reading-most'])
+    expect(craftProblems({ lessons: [
+      { id: 'open', name: 'What Is a Loop', pages: [ask('a'), read('b'), order('c')] },
+      { id: 'later', name: 'Loops', pages: [ask('a'), read('b'), read('c'), order('d'), read('e'), read('f')] },
+    ] }, lessonTypes).map(problem => problem.code)).toEqual(['reading-most'])
     expect(codes(read('a', 'word '.repeat(121)))).toEqual(['reading-long'])
-    expect(codes(read('a', 'In this lesson you will learn what a loop is.'))).toEqual(['about-the-course'])
+    expect(codes(read('a', 'In this lesson you will learn what a loop is.'))).toEqual([])
     expect(codes(read('a', 'Build: open your IDE and make a new file.'))).toEqual(['sends-away'])
-    expect(codes(ask('a', { prompt: 'What is the real goal of this course?' }))).toEqual(['about-the-course'])
+    expect(craftProblems({ lessons: [
+      { id: 'open', name: 'What Is a Loop', pages: [ask('a'), read('b'), order('c')] },
+      { id: 'later', name: 'Loops', pages: [read('d', 'In this lesson you will learn what a loop is.'), ask('e'), order('f')] },
+    ] }, lessonTypes).map(problem => problem.code)).toContain('about-the-course')
+    expect(craftProblems({ lessons: [
+      { id: 'open', name: 'What Is a Loop', pages: [ask('a'), read('b'), order('c')] },
+      { id: 'later', name: 'Loops', pages: [ask('d', { prompt: 'What is the real goal of this course?' }), read('e'), order('f')] },
+    ] }, lessonTypes).map(problem => problem.code)).toContain('about-the-course')
     expect(codes(ask('a', { prompt: 'What does this program print?' }))).toEqual(['code-not-shown'])
     expect(codes({ ...ask('a'), before: [{ text: 'word '.repeat(96) }] })).toEqual(['page-heavy'])
     const many = { id: 'm', kind: 'match-pairs', input: lessonTypes.get('match-pairs')!.example } as PageDoc
@@ -56,8 +66,8 @@ describe('craftProblems', () => {
     expect(codes(ask('a'), ask('b'), ask('c'), ask('d'))).toEqual(['one-kind-only'])
   })
 
-  it('holds a new lesson to more: it opens by trying, has code to write, one subject, and a way of its own', () => {
-    expect(codes(read('a'), ask('b'), order('c'))).toEqual(['starts-telling'])
+  it('holds a new lesson to more: it has code to write, one subject, and a way of its own', () => {
+    expect(codes(read('a'), ask('b'), order('c'))).toEqual([])
     const shown = (id: string) => ({ ...ask(id), before: [{ figure: { type: 'code', language: 'java', code: 'print(1)' } }] }) as PageDoc
     expect(codes(shown('a'), shown('b'), order('c'))).toEqual(['only-picks'])
     const named = (...names: string[]) => craftProblems({ lessons: names.map((name, i) => ({ id: `l${i}`, name, pages: [ask('a'), read('b'), order('c')] })) }, lessonTypes).map(problem => `${problem.at} ${problem.code}`)
@@ -99,9 +109,8 @@ it('blocks an edit only for what the edit made worse', () => {
   const before = course(read('a'), read('b'), ask('c'))
   expect(craftProblemsAdded(before, { ...before, lessons: [{ ...before.lessons[0]!, pages: [ask('new'), ...before.lessons[0]!.pages] }] }, lessonTypes)).toEqual([])
   const worse: CourseDoc = { ...before, lessons: [{ ...before.lessons[0]!, pages: [...before.lessons[0]!.pages, ask('d', { why: undefined })] }] }
-  // Somebody's own lesson that opens on text may stay so; a new one beside it may not.
   const beside = { ...before, lessons: [...before.lessons, { id: 'n', name: 'New', pages: before.lessons[0]!.pages }] }
-  expect(craftProblemsAdded(before, beside, lessonTypes).map(problem => `${problem.at} ${problem.code}`)).toEqual(['lessons[1].pages[0] starts-telling'])
+  expect(craftProblemsAdded(before, beside, lessonTypes).map(problem => `${problem.at} ${problem.code}`)).toEqual([])
   expect(craftProblemsAdded(before, worse, lessonTypes).map(problem => problem.at)).toEqual(['lessons[0].pages[3].input.why'])
 })
 

@@ -147,7 +147,16 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
   })
   // Everything at once: what is wrong inside a page, and what is wrong with it as a lesson, so one more try is enough.
   const readable = lesson.pages.every(page => page?.input && typeof page.input === 'object')
-  const poor = [...(readable ? lessonProblems(plan, course, lesson, words, OFFERED) : []), ...(await checkWholeCourse(courseOf(plan, [lesson]), actor)).problems]
+  // Check this lesson as it will sit in the course, so a later lesson is not treated as the opening.
+  const earlier = course?.lessons ?? []
+  const grown = course ? { ...course, lessons: [...earlier, lesson] } : courseOf(plan, [lesson])
+  const checked = await checkWholeCourse(grown, actor)
+  const atNew = earlier.length
+  const ofThis = (checked.problems ?? []).filter(problem => {
+    const found = /^lessons\[(\d+)\]/.exec(String((problem as { at?: string }).at ?? ''))
+    return !found || Number(found[1]) === atNew
+  })
+  const poor = [...(readable ? lessonProblems(plan, course, lesson, words, OFFERED) : []), ...ofThis]
   const here = (at: string) => at.replace(/^lessons\[\d+\]\.?/, '').replace(/^(pages\[\d+\])\.input\b/, '$1') || 'pages'
   const saved = poor.length
     ? { ...fail(422, 'This lesson is not ready for its learner.'), problems: onceEach(poor.map(problem => ({ ...problem, at: here(problem.at) }))) }

@@ -272,3 +272,58 @@ const history: ExampleLesson = { name: 'The Street Cut in Two', level: 'middle-s
 ] }
 
 export const EXAMPLE_LESSONS: Record<Way, ExampleLesson> = { code, language, maths, puzzles, science, history, writing: history, other: science }
+
+/** The first lesson of a new course: what the subject is, what this course will teach, then a first try.
+ *  A small AI copies the lesson it is shown, so the opening cannot be the later-lesson example. */
+const opening = (name: string, pages: ExampleLesson['pages']): ExampleLesson => ({ name, level: 'beginner', pages })
+export const OPENING_LESSONS: Record<Way, ExampleLesson> = {
+  code: opening('What Python Is', [
+    { kind: 'text', before: program('print("Hello")'), input: { body: 'What is Python?\n\nPython is a language for writing programs. A program is a list of instructions the computer follows, one line at a time. This one says hello.' } },
+    text('This course starts with printing, then names that keep a value, then a program that decides. Each lesson adds one new thing, and you try it before the next.'),
+    { kind: 'fill-gaps', input: { prompt: 'Make the screen say Hello.', language: 'python', text: '___("Hello")', answers: ['print'], extra: ['say'], mistakes: [{ put: 'say', say: 'Python has no `say`. The word that shows text is `print`.' }], why: '`print` shows what is between the quotes.' } },
+  ]),
+  maths: opening('What a Percent Is', [
+    text('What is a percentage?\n\nA percentage is a number out of every 100. 10% means 10 out of every 100, which is one tenth.'),
+    text('This course starts with 10% of a price, then any percentage, then what is left to pay. Each lesson adds one new thing, and you try it before the next.'),
+    { kind: 'keypad', input: { prompt: 'A shop takes 10% off a £50 coat. How much comes off, in pounds?', sameAs: '5', form: 'number', mistakes: [{ entry: '10', say: 'That takes £10 off for 10%, whatever the price. 10% of £50 is one tenth of 50.' }, { entry: '45', say: 'That is what is left to pay. The question asks how much comes off.' }], whyRight: '10% is one tenth, and one tenth of £50 is £5.' } },
+  ]),
+  puzzles: opening('What a Clue Puzzle Is', [
+    text('What is a clue puzzle?\n\nA clue puzzle gives facts that are each too weak alone. Together they leave one order.'),
+    text('This course starts with a small puzzle, then more people, then clues that rule a place out. Each lesson adds one new thing, and you try it before the next.'),
+    { kind: 'choose-one', input: { prompt: 'Ana is not last. Ben is last. Who is first, if the three are Ana, Ben and Cat?', answer: 'cat', choices: [{ id: 'cat', label: 'Cat' }, { id: 'ana', label: 'Ana', hint: 'Ana is not last, but that does not put her first. Who is left when Ben is last?' }, { id: 'ben', label: 'Ben', hint: 'Ben is last, so he cannot be first.' }], why: 'Ben is last, and Ana is not last, so Cat is first.' } },
+  ]),
+  language: opening('What This Language Is', [
+    text('What is a first phrase?\n\nA first phrase is a whole sentence you can say, not a list of words. You meet it, then you use it.'),
+    text('This course starts with a greeting, then a price, then a short reply. Each lesson adds one new thing, and you try it before the next.'),
+    { kind: 'fill-gaps', input: { prompt: 'Someone says hello. Write the greeting back.', text: '___', answers: ['Hello'], extra: ['Goodbye', 'Please'], mistakes: [{ put: 'Goodbye', say: 'That ends a meeting. They have just arrived.' }, { put: 'Please', say: 'That asks for something. They only said hello.' }], why: 'A greeting is answered with a greeting.' } },
+  ]),
+  science: opening('What a Force Is', [
+    text('What is a force?\n\nA force is a push or a pull. A heavier push changes how something moves more than a light one.'),
+    text('This course starts with a push you can see, then two forces, then what happens when they balance. Each lesson adds one new thing, and you try it before the next.'),
+    { kind: 'choose-one', input: { prompt: 'A book sits still on a table. What is true of the forces on it?', answer: 'balance', choices: [{ id: 'balance', label: 'They balance' }, { id: 'none', label: 'There are none', hint: 'The table pushes up, and the Earth pulls down.' }, { id: 'down', label: 'Only a downward force', hint: 'If only the pull down acted, the book would fall.' }], why: 'The book stays still, so the upward push and the downward pull balance.' } },
+  ]),
+  history: opening('What This History Is', [
+    text('What is a cause?\n\nA cause is something that helps make a later event happen. One event can have more than one cause.'),
+    text('This course starts with one event, then the causes that led to it, then which cause mattered most. Each lesson adds one new thing, and you try it before the next.'),
+    { kind: 'choose-one', input: { prompt: 'A city runs short of bread, and riots follow. Which is a cause of the riots?', answer: 'bread', choices: [{ id: 'bread', label: 'The shortage of bread' }, { id: 'riot', label: 'The riots themselves', hint: 'The riots are what happened. What came before them?' }, { id: 'later', label: 'A law passed the next year', hint: 'That came after. A cause comes first.' }], why: 'The shortage came first, and the riots followed it.' } },
+  ]),
+  writing: opening('What This Writing Is', [
+    text('What is a clear sentence?\n\nA clear sentence says one thing, in words the reader already knows. The next sentence can add the next thing.'),
+    text('This course starts with one clear sentence, then two that follow, then a short paragraph. Each lesson adds one new thing, and you try it before the next.'),
+    { kind: 'choose-one', input: { prompt: 'Which sentence is clearer?', answer: 'short', choices: [{ id: 'short', label: 'The dog barked.' }, { id: 'long', label: 'The canine vocalised loudly.', hint: 'Those words are longer. Do they say more?' }, { id: 'vague', label: 'Something happened.', hint: 'That could be anything. Who did what?' }], why: 'The short sentence names who did what, in everyday words.' } },
+  ]),
+  other: opening('What This Subject Is', [
+    text('What is this subject?\n\nIt is a set of ideas you can try, not a list to memorise. You see one small case, then you do it.'),
+    text('This course starts with that first case, then a change to it, then a case of your own. Each lesson adds one new thing, and you try it before the next.'),
+    { kind: 'choose-one', input: { prompt: 'You have just been shown one small case. What should you do next?', answer: 'try', choices: [{ id: 'try', label: 'Try the same kind of case' }, { id: 'skip', label: 'Skip to the hardest case', hint: 'The hardest case uses things you have not tried yet.' }, { id: 'list', label: 'Memorise a list of terms', hint: 'A list does not show whether you can do the thing.' }], why: 'Trying the same kind of case shows whether the first one made sense.' } },
+  ]),
+}
+
+export const openingLesson = (way: Way, topic: string): ExampleLesson =>
+  way === 'code' && /\bjava\b(?!\s*script)/i.test(topic)
+    ? opening('What Java Is', [
+      { kind: 'text', before: [{ figure: { type: 'code', language: 'java', code: 'System.out.println("Hello");' } }], input: { body: 'What is Java?\n\nJava is a language for writing programs. A program is a list of instructions the computer follows, one line at a time. This one uses `println` to print hello.' } },
+      text('This course starts with printing, then names that keep a value, then a program that decides. Each lesson adds one new thing, and you try it before the next.'),
+      { kind: 'fill-gaps', input: { prompt: 'Make the screen say Hello.', language: 'java', text: 'System.out.___("Hello");', answers: ['println'], extra: ['print'], mistakes: [{ put: 'print', say: 'Java\'s word that also moves to the next line is `println`.' }], why: '`println` shows the text, then moves to the next line.' } },
+    ])
+    : OPENING_LESSONS[way]

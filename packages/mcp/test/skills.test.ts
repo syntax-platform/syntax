@@ -67,7 +67,7 @@ async function proves(at: string, json: string, n: number): Promise<string[]> {
   if (!made.ok) return [`${at}: the test plan ${JSON.stringify(made.problems)}`]
   const { readFileSync } = await import('node:fs')
   const lesson = { ...JSON.parse(readFileSync(path, 'utf8')).lessons[0], id: made.plan.lessons[0]!.id }
-  return lessonProblems(made.plan, null, lesson, [], kinds).map(problem => `${at}: the whole lesson ${JSON.stringify(problem)}`)
+  return lessonProblems(made.plan, { lessons: [{ id: 'before', name: 'Before', pages: [] }] }, lesson, [], kinds).map(problem => `${at}: the whole lesson ${JSON.stringify(problem)}`)
 }
 
 it('has examples that Syntax takes as they are: every page, plan and lesson', async () => {

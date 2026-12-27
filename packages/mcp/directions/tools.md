@@ -25,7 +25,7 @@ The lesson types there are, a line each.
 
 ## guide
 
-How to change a course. A new one needs only plan_course.
+How a subject is taught. A new course needs only plan_course.
 
 ## read_lesson_types
 

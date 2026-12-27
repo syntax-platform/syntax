@@ -585,6 +585,43 @@ export function widened(sent: unknown, above = ''): unknown {
   } catch { return sent }
 }
 
+const aimSaid = (aim: { name: string; op: string; value: unknown }) =>
+  typeof aim.value === 'boolean' ? (aim.value ? aim.name : `not ${aim.name}`) : `${aim.name} ${aim.op} ${typeof aim.value === 'number' ? shown(aim.value) : JSON.stringify(aim.value)}`
+
+/** A small AI often writes the control as the goal. Keep any result it already asked for, or ask for what follows from that setting. */
+export function resultGoal(sent: unknown): unknown {
+  const parsed = shape.safeParse(sent)
+  if (!parsed.success || !parsed.data.results.length) return sent
+  const input = parsed.data as ChangeAndSeeInput
+  try {
+    const rule = parseRule(input.goal)
+    const controls = new Set(input.controls.map(control => control.name))
+    const results = new Set(input.results.map(result => result.name))
+    const aims = aimsIn(rule)
+    if (!aims.length || aims.some(aim => !aim || aim.best)) return sent
+    const told = aims.filter(aim => controls.has(aim!.name) && aim!.op === '=' && typeof aim!.value !== 'boolean')
+    if (!told.length) return sent
+    const kept = aims.filter(aim => results.has(aim!.name) && aim!.op === '=')
+    if (kept.length) {
+      const next = { ...(sent as object), goal: kept.map(aim => aimSaid(aim!)).join(' and ') }
+      return changeAndSeeInput.safeParse(next).success ? next : sent
+    }
+    if (aims.some(aim => aim!.op !== '=' || !controls.has(aim!.name) || typeof aim!.value === 'boolean')) return sent
+    const matching = [...settingsOf(input)].filter(setting => told.every(aim => setting[aim!.name] === aim!.value))
+    if (!matching.length) return sent
+    const parts = input.results.map(result => {
+      const values = new Set(matching.map(setting => resultsAt(input, setting)[result.name]))
+      if (values.size !== 1) return null
+      const value = [...values][0]
+      if (typeof value !== 'number' && typeof value !== 'boolean') return null
+      return typeof value === 'boolean' ? (value ? result.name : `not ${result.name}`) : `${result.name} = ${shown(value)}`
+    })
+    if (parts.some(part => !part)) return sent
+    const next = { ...(sent as object), goal: parts.join(' and ') }
+    return changeAndSeeInput.safeParse(next).success ? next : sent
+  } catch { return sent }
+}
+
 /** The goal in the question's own words, where the author forgot to say it: Stop when "Current" shows 2 A. */
 export function goalSaid(sent: unknown): unknown {
   if (!poorToTry(sent).some(({ code }) => code === 'goal-unsaid')) return sent

@@ -6,6 +6,21 @@ import { readAllCourseProgress } from './courseStateStore'
 import { realCourses } from './realCourses'
 
 const MAX = 64
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i
+const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*/
+
+/** The course id inside a link, even when a chat glued markdown or a second address onto it. */
+export function courseIdFromLink(raw: string | null | undefined): string | null {
+  if (!raw) return null
+  let value = raw.trim()
+  if (!value) return null
+  try {
+    const nested = new URL(value, 'https://syntax.invalid').searchParams
+    value = nested.get('course')?.trim() || nested.get('publish')?.trim() || value
+  } catch { /* The value is an id, not an address. */ }
+  const found = UUID.exec(value)?.[0] ?? SLUG.exec(value)?.[0]
+  return found ? found.slice(0, MAX) : null
+}
 
 /** The id itself, or the same id with the first free number after it. */
 function firstFree(id: string, taken: (id: string) => boolean): string {

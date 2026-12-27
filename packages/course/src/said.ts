@@ -23,9 +23,7 @@ export const proseOf = (text: string) => text.replace(/```[\s\S]*?```/g, ' ').re
  *  sentence into a Spanish course. */
 const ENGLISH = /\b(?:the|and|until|with|your?|what|how|which|this|that|when|makes?|find|set|turn|get)\b/i
 export const inEnglish = (text: string) => ENGLISH.test(text)
-/** The one rule for how much a page tells. The questions explain; a text page says once what is true of every case, and
- *  because of what: one or two sentences, and never more than `most` words. A text past `everMost` is one to read. */
-export const TELLING = { most: 60, everMost: 120 } as const
-/** Pages to do for each page to read. */
-export const DOING_FOR_EACH = 3
+/** The one rule for how much a page tells. A text past `most` is a page to read, not a short explanation.
+ *  The first lesson of a course may tell a whole page: what the subject is, and what this course will teach. */
+export const TELLING = { most: 120, everMost: 120, opening: 120 } as const
 export const wordCount = (text: string) => text.replace(/```[\s\S]*?```/g, ' ').match(/\S*[\p{L}\p{N}]\S*/gu)?.length ?? 0
