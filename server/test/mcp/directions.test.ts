@@ -18,8 +18,8 @@ it('serves the directions every way a host can read them', async () => {
   const client = new Client({ name: 'directions-test', version: '0.1.0' })
   await client.connect(transport)
   try {
-    const skill = SKILLS.find(s => s.name === 'make-a-course')!
-    const uri = 'skill://make-a-course/SKILL.md'
+    const skill = SKILLS.find(s => s.name === 'making-a-course')!
+    const uri = 'skill://making-a-course/SKILL.md'
     // 1. The instructions, when the AI connects.
     assert.equal(client.getInstructions(), INSTRUCTIONS)
     // ChatGPT is sure to see only the first 512 characters, so the way of working is whole by then.
@@ -35,8 +35,8 @@ it('serves the directions every way a host can read them', async () => {
     assert.deepEqual((client.getServerCapabilities() as any).extensions, { 'io.modelcontextprotocol/skills': {} })
     const listed = await client.request({ method: 'skills/list', params: {} }, z.object({ skills: z.array(z.any()), ttlMs: z.number(), cacheScope: z.string() }).passthrough())
     assert.deepEqual(listed.skills.map(s => s.frontmatter.name), SKILLS.map(s => s.name))
-    assert.equal(listed.skills[0].frontmatter.name, 'make-a-course')
-    assert.deepEqual(listed.skills[0].frontmatter, { name: 'make-a-course', description: skill.description })
+    assert.equal(listed.skills[0].frontmatter.name, 'making-a-course')
+    assert.deepEqual(listed.skills[0].frontmatter, { name: 'making-a-course', description: skill.description })
     const digest = 'sha256:' + createHash('sha256').update(skill.text).digest('hex')
     assert.deepEqual(listed.skills[0].resources[0], { uri, digest, size: Buffer.byteLength(skill.text) })
     const got = await client.request({ method: 'skills/get', params: { uri } }, z.object({ skill: z.any() }).passthrough())
@@ -44,20 +44,21 @@ it('serves the directions every way a host can read them', async () => {
     await assert.rejects(() => client.request({ method: 'skills/get', params: { uri: 'skill://nothing/SKILL.md' } }, z.any()), /No skill at/)
     // 5. As prompts, which some apps list as commands.
     assert.deepEqual((await client.listPrompts()).prompts.map(p => p.name), SKILLS.map(s => s.name))
-    assert.match(((await client.getPrompt({ name: 'make-a-course' })).messages[0]!.content as { text: string }).text, /^# Make a Syntax course/)
+    assert.match(((await client.getPrompt({ name: 'making-a-course' })).messages[0]!.content as { text: string }).text, /^# Making a course/)
     // 6. The guide tool, for hosts with none of these: how to change a course and the topics to open, then each topic.
     const guide = async (args: Record<string, unknown>) => (await client.callTool({ name: 'guide', arguments: args }) as any).content[0].text as string
     const start = await guide({})
-    assert.match(start, /^# Syntax courses[\s\S]*call plan_course[\s\S]*## Change[\s\S]*edit_course/)
-    assert.ok(start.length < 1500, 'plan_course hands out the rest, so it is not read twice')
+    assert.match(start, /^# Syntax courses[\s\S]*call plan_course[\s\S]*## Changing a course[\s\S]*edit_course/)
+    // One line for each of the 30 skills, and nothing of what plan_course hands out, so it is not read twice.
+    assert.ok(start.length < 3500, `${start.length}`)
     for (const { name, body } of SKILLS) {
       assert.match(start, new RegExp(`^- ${name}: `, 'm'))
       assert.ok((await guide({ topic: name })).startsWith(body))
     }
-    const two = await guide({ topic: 'make-a-course, course-files' })
-    assert.ok(two.includes('# Make a Syntax course') && two.includes('# Courses as files'))
+    const two = await guide({ topic: 'making-a-course, working-with-course-files' })
+    assert.ok(two.includes('# Making a course') && two.includes('# Working with course files'))
     const wrong = await client.callTool({ name: 'guide', arguments: { topic: 'nothing' } }) as any
-    assert.match(wrong.content[0].text, /No guide topic "nothing"\. The topics are: make-a-course, /)
+    assert.match(wrong.content[0].text, /No guide topic "nothing"\. The topics are: making-a-course, /)
   } finally {
     await transport.terminateSession().catch(() => undefined)
     await client.close()

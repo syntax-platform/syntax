@@ -450,6 +450,8 @@ export function passagesInOps(course: CourseDoc, calls: readonly OpCall[]): { ca
       if (call.op === 'lesson.add' && args.firstPage) return { op: call.op, args: { ...args, firstPage: turned(args.firstPage) } }
       if (call.op !== 'page.set' || !args.input) return call
       const now = kindOf(args.lessonId, args.pageId)
+      const had = (now?.input as { mistakes?: unknown[] } | undefined)?.mistakes?.length
+      if (had && typeof args.input === 'object' && !('mistakes' in args.input)) notes.push(`Page ${args.pageId} lost its mistake replies, because a new input replaces the whole page. Send them again if they still fit.`)
       const page = turned({ id: args.pageId, kind: args.kind ?? now?.kind, before: args.before === undefined ? now?.before : args.before, input: args.input })
       return page.input === args.input ? call : { op: call.op, args: { ...args, kind: page.kind, input: page.input } }
     }),

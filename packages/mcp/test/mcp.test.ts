@@ -112,12 +112,12 @@ it('puts a server\'s own skills first, in every place an AI app looks for them',
   const guide = (args: object) => ({ method: 'tools/call', params: { name: 'guide', arguments: args } })
   const [prompts, prompt, file, first, both, wrong] = await talk(mcp, [
     { method: 'prompts/list' }, { method: 'prompts/get', params: { name: 'run-syntax' } }, { method: 'resources/read', params: { uri: 'skill://run-syntax/SKILL.md' } },
-    guide({}), guide({ topic: 'run-syntax, course-files' }), guide({ topic: 'nothing' }),
+    guide({}), guide({ topic: 'run-syntax, working-with-course-files' }), guide({ topic: 'nothing' }),
   ])
-  assert.deepEqual(prompts.result.prompts.slice(0, 2).map((one: { name: string }) => one.name), ['run-syntax', 'make-a-course'])
+  assert.deepEqual(prompts.result.prompts.slice(0, 2).map((one: { name: string }) => one.name), ['run-syntax', 'making-a-course'])
   assert.equal(prompt.result.messages[0].content.text, 'Look first.')
   assert.equal(file.result.contents[0].text, skill.text)
-  assert.match(first.result.content[0].text, /^Look first\.[\s\S]*- run-syntax: Start here\.[\s\S]*- make-a-course/)
+  assert.match(first.result.content[0].text, /^Look first\.[\s\S]*- run-syntax: Start here\.[\s\S]*- making-a-course/)
   assert.match(both.result.content[0].text, /Look first\.[\s\S]+# /)
   assert.equal(wrong.result.isError, true)
 })

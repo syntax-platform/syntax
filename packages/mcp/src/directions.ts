@@ -1,12 +1,16 @@
-// All that Syntax tells an AI, read from the Markdown beside this folder: the skills (skills/), and what the server and
-// each tool say (directions/). Nothing is copied into code, so the files are the one place to change a word.
-import { readdirSync, readFileSync } from 'node:fs'
+// All that Syntax tells an AI, read from the Markdown beside this folder: the skills (skills/<group>/<name>/), and what
+// the server and each tool say (directions/). Nothing is copied into code, so the files are the one place to change a word.
+import { readdirSync, readFileSync, statSync } from 'node:fs'
 import type { ActionName } from '@syntax-platform/course/actions'
-import type { Level } from '@syntax-platform/course'
+import { LEVELS, type Level } from '@syntax-platform/course'
 import type { Teaching } from '@syntax-platform/course/plan'
 
 const at = (path: string) => new URL(`../${path}`, import.meta.url)
 const read = (path: string) => readFileSync(at(path), 'utf8').trim()
+const isFolder = (path: string) => statSync(at(path)).isDirectory()
+const inside = (path: string) => readdirSync(at(path)).filter(name => !name.startsWith('.')).sort()
+/** Every file under a folder, by its path from that folder. */
+const filesIn = (path: string, from = ''): string[] => inside(`${path}/${from}`).flatMap(name => (isFolder(`${path}/${from}${name}`) ? filesIn(path, `${from}${name}/`) : [`${from}${name}`]))
 
 /** The `## name` sections of a file, without the comment before the first. */
 export function sections<Name extends string>(text: string): Record<Name, string> {
@@ -16,33 +20,63 @@ export function sections<Name extends string>(text: string): Record<Name, string
   })) as Record<Name, string>
 }
 
-/** The fields between the --- lines at the top of a file, and the words after them. */
+/** The fields between the --- lines at the top of a file, those under `metadata:` too, and the words after them. */
 function opened(path: string): { about: Record<string, string>; text: string; body: string } {
   const text = read(path)
   const [, top, body] = /^---\n([\s\S]*?)\n---\n+([\s\S]*)$/.exec(text) ?? []
   if (top === undefined) throw new Error(`${path} starts with its fields between --- lines.`)
-  return { about: Object.fromEntries([...top.matchAll(/^([\w-]+): (.+)$/gm)].map(([, name, value]) => [name!, value!.trim()])), text: `${text}\n`, body: body!.trim() }
+  return { about: Object.fromEntries([...top.matchAll(/^ {0,2}([\w-]+): (.+)$/gm)].map(([, name, value]) => [name!, value!.trim()])), text: `${text}\n`, body: body!.trim() }
 }
 
-/** One skill: `text` is the whole file, `body` is it without the lines at its top. */
-export interface Skill { name: string; description: string; text: string; body: string }
+/** When a skill's first part is handed out: with the plan, with how to write a lesson, at the last look, or as the notes on its subject. */
+export const MOMENTS = ['plan', 'write', 'look-back', 'subject'] as const
+export type Moment = (typeof MOMENTS)[number]
 
+/** One skill: `text` is the whole file, `body` is it without the lines at its top, and `first` is its part above the
+ *  first `##`, which Syntax hands out in its answers because many AIs never open a skill. A course server's own skills
+ *  have only the first four. */
+export interface Skill {
+  name: string; description: string; text: string; body: string
+  title?: string; first?: string; given?: Moment; metadata?: Record<string, string>; levels?: readonly Level[]; subjects?: readonly string[]
+  /** The other files of its folder, by their path in it. */
+  files?: readonly { path: string; text: string }[]
+}
+
+const GROUPS = ['start', 'plan', 'lesson', 'page', 'check', 'subject']
 /** The skill the others start from. */
-const FIRST = 'make-a-course'
-export const SKILLS: readonly Skill[] = readdirSync(at('skills')).filter(name => !name.startsWith('.')).sort((a, b) => Number(b === FIRST) - Number(a === FIRST) || a.localeCompare(b)).map(folder => {
-  const { about: { name, description }, text, body } = opened(`skills/${folder}/SKILL.md`)
-  if (name !== folder || !description) throw new Error(`skills/${folder}/SKILL.md needs a description, and the name of its folder.`)
-  return { name, description, text, body }
-})
+const FIRST = 'making-a-course'
+const listOf = (value: string | undefined) => value?.split(',').map(one => one.trim()).filter(Boolean)
+export const SKILLS: readonly Skill[] = GROUPS.flatMap(group => inside(`skills/${group}`).map(folder => {
+  const path = `skills/${group}/${folder}`
+  const { about: { name, description, given, levels, subjects }, text, body } = opened(`${path}/SKILL.md`)
+  const metadata = Object.fromEntries(Object.entries({ given, levels, subjects }).filter(([, value]) => value)) as Record<string, string>
+  if (name !== folder || !description) throw new Error(`${path}/SKILL.md needs a description, and the name of its folder.`)
+  if (given && !MOMENTS.includes(given as Moment)) throw new Error(`${path}/SKILL.md: "given" is one of ${MOMENTS.join(', ')}.`)
+  const levelList = listOf(levels)
+  if (levelList?.some(level => !LEVELS.includes(level as Level))) throw new Error(`${path}/SKILL.md: a level it names is not one of ${LEVELS.join(', ')}.`)
+  const [, title = name, first = ''] = /^# (.+)\n+([\s\S]*?)(?=\n## |$(?![\s\S]))/.exec(body) ?? []
+  const files = filesIn(path).filter(file => file !== 'SKILL.md').map(file => ({ path: file, text: `${read(`${path}/${file}`)}\n` }))
+  return { name, description, text, body, title, first: first.trim(), ...(Object.keys(metadata).length ? { metadata } : {}), ...(given ? { given: given as Moment } : {}), ...(levelList ? { levels: levelList as Level[] } : {}), ...(subjects ? { subjects: listOf(subjects)! } : {}), files }
+})).sort((a, b) => Number(b.name === FIRST) - Number(a.name === FIRST))
 
-/** A good order of lessons for the topics asked for most. `when` is the pattern of the topics it is for; without one it is for every topic of its subject that nothing else fits. */
-export interface Reference { subject: string; skill: string; path: string; when: string; text: string }
-export const REFERENCES: readonly Reference[] = readdirSync(at(`skills/${FIRST}/references`)).sort().map(file => {
-  const path = `references/${file}`
-  const { about: { subject, topics = '' }, body } = opened(`skills/${FIRST}/${path}`)
-  if (!subject) throw new Error(`skills/${FIRST}/${path} does not say its subject.`)
-  return { subject, skill: FIRST, path, when: topics, text: body }
-})
+/** The first parts of the skills handed out at this moment, for this course, each under its title. */
+export function givenAt(moment: Moment, { level, subject }: { level?: Level; subject?: string } = {}): string {
+  return SKILLS.filter(skill => skill.given === moment && (!skill.levels || (level && skill.levels.includes(level))) && (!skill.subjects || (subject && skill.subjects.includes(subject))))
+    .map(skill => `### ${skill.title}\n\n${skill.first}`).join('\n\n')
+}
+
+/** A good order of lessons for the topics asked for most. `when` is the pattern of the topics it is for; without one it is
+ *  for every topic of its subject that nothing else fits. `skill` is the skill it is a file of, if it is one. */
+export interface Reference { subject: string; skill?: string; path: string; when: string; text: string }
+const referenceOf = (path: string, file: string, skill?: string): Reference => {
+  const { about: { subject, topics = '' }, body } = opened(`${path}/${file}`)
+  if (!subject) throw new Error(`${path}/${file} does not say its subject.`)
+  return { subject, ...(skill ? { skill } : {}), path: file, when: topics, text: body }
+}
+export const REFERENCES: readonly Reference[] = [
+  ...SKILLS.filter(skill => skill.given === 'subject').flatMap(skill => skill.files!.filter(file => file.path.startsWith('topics/')).map(file => referenceOf(`skills/subject/${skill.name}`, file.path, skill.name))),
+  ...inside('directions/topics').map(file => referenceOf('directions/topics', file)),
+]
 
 /** What the server says when an AI connects. */
 export const INSTRUCTIONS = read('directions/instructions.md')
@@ -50,8 +84,13 @@ export const INSTRUCTIONS = read('directions/instructions.md')
 export const PUBLISHING = read('directions/publishing.md')
 /** What each tool does. */
 export const DOES = sections<ActionName>(read('directions/tools.md'))
-/** What is different about each subject. */
-export const SUBJECT_NOTES = sections<Teaching | 'puzzles'>(read('directions/subjects.md'))
+/** What is asked before a plan: in Claude, and in every other app. */
+export const ASKING = sections<'claude' | 'other'>(read('directions/asking.md'))
+/** What is different about each subject: maths and code from their skills, the rest from directions/subjects.md. */
+export const SUBJECT_NOTES = {
+  ...sections<Teaching | 'puzzles'>(read('directions/subjects.md')),
+  ...Object.fromEntries(SKILLS.filter(skill => skill.given === 'subject').flatMap(skill => skill.subjects!.map(subject => [subject, skill.first!]))),
+} as Record<Teaching | 'puzzles', string>
 /** What each level means for the teaching. */
 export const LEVEL_NOTES = sections<Level>(read('directions/levels.md'))
 /** The guide's topics, for an AI app without skills: the skills themselves, the first one first. */

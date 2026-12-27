@@ -1,0 +1,52 @@
+---
+name: explaining-new-words
+description: Bring a new word into a lesson. Use whenever a lesson needs a term.
+metadata:
+  given: write
+---
+
+# Explaining new words
+
+Let them use the thing first, then say what it is in words they know, then give its name. Use that one word for it from then on.
+
+## Bad and good
+
+**Bad.** From a Java course Claude made in Syntax: "i is the usual name for a counter (short for index or iterator)." Two new words to explain one, and the learner has not counted with it yet.
+
+**Good.** After they watched `i` go 0, 1, 2: "`i` holds the turn the loop is on. A name that holds a value like this is called a **variable**."
+
+## Do they need it?
+
+Teach a word if they will meet it again: in the course, in a test, or when they look something up. If they won't, describe the thing instead:
+
+| Instead of | Write |
+| --- | --- |
+| the loop body | the line under `for` |
+| the string literal | the text in quotes |
+| evaluate the expression | work it out |
+| the coefficient of $x$ | the number in front of $x$ |
+| increment `score` | add 1 to `score` |
+
+"Coefficient" becomes worth teaching once they have to compare two of them.
+
+## Saying what it means
+
+| Word | Explains nothing | Says it |
+| --- | --- | --- |
+| slope | the gradient of a line | how far a line goes up for each step to the right |
+| function | a reusable block of code | lines of code with a name, so you can run them again by writing the name |
+| denominator | the bottom number | how many equal parts the whole is cut into |
+| median | the middle value | the number in the middle when they stand in order, so half are below it and half above |
+
+The middle column is all true. But it uses another new word, or only says where the thing is, so the learner still can't use it.
+
+## One word for one thing
+
+Don't call it "value", "number" and "variable" on three pages if you mean one thing. A learner who sees a new word thinks it is a new thing, and goes looking for the difference.
+
+## In the lesson
+
+- One new word on a text page, and at most five in a lesson.
+- If a question needs a word before that, explain it in the sentence before: "The slope is how far a line goes up for each step to the right. What is the slope here?"
+- Don't ask them to match words with meanings. Ask something they can only do if they know the word.
+- List each new word and its meaning in the lesson's `words`.

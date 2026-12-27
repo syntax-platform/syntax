@@ -20,7 +20,7 @@ import { laidOutOps } from '@syntax-platform/course/plan'
 /** What the guide says when it is asked for nothing in particular. */
 const STARTS_WITH = [
   '# Syntax courses\n\nFor a new course, or new lessons, call plan_course: its answers hold all the rest, each part when it is needed. There is nothing to read first.',
-  /^## Change\n[\s\S]*?(?=\n## |$(?![\s\S]))/m.exec(GUIDE_TOPICS[0]!.text)![0].trim(),
+  /^## Changing a course\n[\s\S]*?(?=\n## |$(?![\s\S]))/m.exec(GUIDE_TOPICS[0]!.text)![0].trim(),
 ].join('\n\n')
 
 type Answer = Record<string, unknown>

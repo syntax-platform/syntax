@@ -1,7 +1,7 @@
 // The skills, served three ways so any host finds them: the MCP skills extension (SEP-2640), plain
 // resources, and prompts, which some apps list as commands.
 import { createHash } from 'node:crypto'
-import { REFERENCES, SKILLS, type Skill } from './directions.ts'
+import { SKILLS, type Skill } from './directions.ts'
 
 export const SKILLS_EXTENSION = 'io.modelcontextprotocol/skills'
 /** How long a host may keep a list or a file. The course skills are the same for everyone; what a course server adds is not. */
@@ -17,12 +17,12 @@ function serve(skills: readonly Skill[]) {
     const folder = `skill://${skill.name}`
     const uri = `${folder}/SKILL.md`
     // The files beside it, which SKILL.md names by their path in this folder.
-    const beside = SKILLS.includes(skill) ? REFERENCES.filter(file => file.skill === skill.name).map(({ path, text }) => ({ uri: `${folder}/${path}`, name: `${skill.name}/${path}`, text })) : []
+    const beside = (skill.files ?? []).map(({ path, text }) => ({ uri: `${folder}/${path}`, name: `${skill.name}/${path}`, text }))
     return {
       ...skill, uri, beside,
       entry: {
         uri,
-        frontmatter: { name: skill.name, description: skill.description },
+        frontmatter: { name: skill.name, description: skill.description, ...(skill.metadata ? { metadata: skill.metadata } : {}) },
         resources: [{ uri, text: skill.text }, ...beside].map(file => sizeOf(file.uri, file.text)),
       },
     }
