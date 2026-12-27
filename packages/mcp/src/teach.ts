@@ -47,7 +47,7 @@ const EXAMPLE = {
   words: [{ word: 'variable', means: 'a name for a value the program keeps' }], trap: 'thinking the first print changes too, and answering 9 and 9',
 }
 
-const FOUND_BY_ASKING = 'They find an idea out on two or three small questions about one picture or case, with one thing changed each time: 1 pump, then 2, then 4. Then one text page answers the one thing they ask now.'
+const FOUND_BY_ASKING = 'The first page says in one plain sentence what they are learning, beside the smallest example. They find an idea out on two or three small questions about one picture or case, with one thing changed each time: 1 pump, then 2, then 4. Then one text page answers the one thing they ask now.'
 function foundOn(way: Way, topic: string, offers: Offers, rover: boolean): string {
   const pages = LEARNED_BY[way].filter(([kind]) => offers.get(kind) && runsHere(kind, way, topic) && !(kind === 'logic-gates' && !LOGIC.test(topic)) && !(kind === 'drive-rover' && !rover) && !(way === 'maths' && DRAWS.includes(kind) && !DRAWN.test(topic)))
   const turns = turnsOn(way, offers).join(', ').replace(/, ([^,]+)$/, ' or $1')

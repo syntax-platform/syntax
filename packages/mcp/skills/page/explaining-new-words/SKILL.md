@@ -7,13 +7,13 @@ metadata:
 
 # Explaining new words
 
-Let them use the thing first, then say what it is in words they know, then give its name. Use that one word for it from then on.
+Give the word with what it does, in one plain sentence, and use it in an example straight away: "A **variable** keeps a value under a name, so you can use it later." Use that one word for it from then on.
 
 ## Bad and good
 
 **Bad.** From a Java course Claude made in Syntax: "i is the usual name for a counter (short for index or iterator)." Two new words to explain one, and the learner has not counted with it yet.
 
-**Good.** After they watched `i` go 0, 1, 2: "`i` holds the turn the loop is on. A name that holds a value like this is called a **variable**."
+**Good.** "A **variable** keeps a value under a name, so you can use it later. `score = 0` keeps 0 under the name `score`." The word, what it does, and one example, before anything else.
 
 ## Do they need it?
 
