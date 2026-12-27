@@ -36,7 +36,10 @@
 
 .sx-home-mark .sx-s-half {
   --side: -1;
-  transition: transform var(--sx-travel) var(--sx-ease-place);
+  translate: calc(var(--part) * var(--side));
+  transition:
+    transform var(--sx-travel) var(--sx-ease-place),
+    translate 260ms var(--sx-ease-travel);
 }
 
 .sx-home-mark .sx-s-half[data-half='right'] {
@@ -56,28 +59,23 @@
   pointer-events: all;
 }
 
-/* Pointed at or reached with the keyboard, its ground grows out from it, as wide everywhere, and the S itself stays where it
-   is. Held, it starts to come apart: that is what pressing it does. */
-.sx-home-mark .sx-s-half > svg {
-  transform: translateX(calc(var(--part) * var(--side)));
-  transition: transform 200ms var(--sx-ease-travel);
-}
-
-/* The narrowest comes first and goes last. */
+/* Pointed at or reached with the keyboard, its ground grows out from it, as wide everywhere, and it comes apart a little in
+   the middle; held, a little more: that is what pressing it does. Each half goes as one, so nothing in it moves by itself.
+   The narrowest ground comes first and goes last. */
 .sx-home-mark .sx-s-half > .sx-s-wider {
   opacity: var(--wide);
-  transition:
-    transform 200ms var(--sx-ease-travel),
-    opacity 80ms linear calc((var(--wide) * (var(--nth) - 1) + (1 - var(--wide)) * (4 - var(--nth))) * 28ms);
+  transition: opacity 80ms linear calc((var(--wide) * (var(--nth) - 1) + (1 - var(--wide)) * (4 - var(--nth))) * 28ms);
 }
 
 .sx-dock[data-at='closed'] .sx-home-mark:focus-visible:not([data-quiet]) {
   --wide: 1;
+  --part: 1.6%;
 }
 
 @media (hover: hover) {
   .sx-dock[data-at='closed'] .sx-home-mark:hover {
     --wide: 1;
+    --part: 1.6%;
   }
 }
 
@@ -121,7 +119,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sx-dock :is(.sx-home-mark, .sx-s-half, .sx-s-half > svg, .sx-s-half > .sx-s-wider) {
+  .sx-dock :is(.sx-home-mark, .sx-s-half, .sx-s-half > .sx-s-wider) {
     transition: none;
   }
 }
