@@ -8,7 +8,6 @@ import { siteCourseToLibraryCourse } from '../library/libraryData'
 import { LessonTile } from '../pixelCards/LessonTile'
 import { Island, IslandHeader } from '../ui/island'
 import { Lane } from '../ui/lane'
-import { StartHere } from '../welcome/StartHere'
 import { MadeCoursesIsland } from './MadeCoursesIsland'
 import { useSubjectLight } from './subjectLight'
 
@@ -21,26 +20,14 @@ export interface OverviewProps {
 
 /** Profile's first tab: the numbers, how it is going, and what is finished and made. */
 export function Overview({ subjects, userId, name, onNavigate }: OverviewProps) {
-  const { state } = useSiteCourses()
-  const { records, stats } = useLearned()
   return (
     <div className="sx-pt-stack">
-      {/* Before the first lesson every number is nought, so the way to one stands in their place. */}
-      {state === 'here' && stats.lessonsFinished === 0 && records.length === 0 ? (
-        <section className="sx-pt-first" aria-labelledby="profile-first-heading" data-testid="profile-first">
-          <h2 id="profile-first-heading">Pick Your First Lesson</h2>
-          <StartHere onNavigate={onNavigate} />
-        </section>
-      ) : (
-        <>
-          <Figures subjects={subjects} />
-          <div className="sx-pt-overview">
-            <Progress />
-            <ThisWeek />
-          </div>
-          <Finished onNavigate={onNavigate} />
-        </>
-      )}
+      <Figures subjects={subjects} />
+      <div className="sx-pt-overview">
+        <Progress />
+        <ThisWeek />
+      </div>
+      <Finished onNavigate={onNavigate} />
       <MadeCoursesIsland userId={userId} isOwner makerName={name} onNavigate={onNavigate} />
     </div>
   )

@@ -13,7 +13,7 @@ const { parts } = Astro.props
   <section>
     <h4>{part.title}</h4>
     <ul>
-      {part.points.map(point => <li>{point.to ? <a href={`${APP}#${point.to}`}>{point.lead}</a> : <strong>{point.lead}</strong>} {point.text}</li>)}
+      {part.points.map(point => <li>{point.to ? <a href={`${APP}#${point.to}`}>{point.lead}</a> : point.lead && <strong>{point.lead}</strong>} {point.text}</li>)}
     </ul>
   </section>
 ))}

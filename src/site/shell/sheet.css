@@ -45,11 +45,15 @@ html[data-sheet-moves] .sx-shell:not([data-place='home']) .sx-home::after {
 /* Skipped, it would still lie over a lesson and take its presses, so it is cut away to nothing as well. */
 .sx-shell:not([data-place='home']) .sx-home {
   clip-path: inset(100%);
+}
+
+/* What is in it, and not Home itself, so the stage can move against Home from the first picture. */
+.sx-shell:not([data-place='home']) .sx-home-stage {
   content-visibility: hidden;
 }
 
 @supports not (content-visibility: hidden) {
-  .sx-shell:not([data-place='home']) .sx-home {
+  .sx-shell:not([data-place='home']) .sx-home-stage {
     visibility: hidden;
   }
 }
@@ -63,9 +67,18 @@ html:not([data-sheet-moves]) .sx-shell:not([data-place='home'], [data-ground='sk
   visibility: hidden;
 }
 
-/* Over the sky a page covers nothing of Home, so Home fades. */
-.sx-shell[data-place='page'][data-ground='sky'] :is(.sx-home, .sx-dock .sx-home-mark) {
+/* A page with the sky at its top covers nothing of Home, so there Home is a window that closes from its foot as the page
+   comes up, and what is in it stands still: the window goes up by as much as its stage comes down. */
+.sx-shell[data-place='page'][data-ground='sky'] .sx-dock .sx-home-mark {
   opacity: 0;
+}
+
+.sx-shell[data-place='page'][data-ground='sky'] .sx-home {
+  translate: 0 calc(-1 * var(--away));
+}
+
+.sx-shell[data-place='page'][data-ground='sky'] .sx-home-stage {
+  translate: 0 calc(var(--away) + var(--behind));
 }
 
 .sx-shell:not([data-place='home']) .sx-home,
@@ -94,14 +107,23 @@ html[data-sheet-moves] .sx-shell .sx-dock :is(.sx-places, .sx-dock-house) {
 html[data-sheet-moves] .sx-shell .sx-home,
 html[data-sheet-moves] .sx-shell .sx-dock[data-home='closed'] .sx-home-mark {
   clip-path: none;
-  content-visibility: visible;
   visibility: visible;
   opacity: 1;
   transition: translate var(--sheet);
 }
 
+html[data-sheet-moves] .sx-shell .sx-home-stage {
+  content-visibility: visible;
+  visibility: visible;
+}
+
 html[data-sheet-moves] .sx-shell[data-ground='sky'] .sx-home {
-  transition: opacity 140ms, translate var(--sheet);
+  overflow: clip;
+}
+
+html[data-sheet-moves] .sx-shell[data-ground='sky'] .sx-home-stage {
+  will-change: translate;
+  transition: translate var(--sheet);
 }
 
 html[data-sheet-moves] .sx-shell .sx-places .sx-dock-wide {

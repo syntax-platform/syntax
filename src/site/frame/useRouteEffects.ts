@@ -52,7 +52,7 @@ export function useRouteEffects({
   useEffect(() => {
     const channelBadge = getChannelLabel(channel)
     const baseTitle =
-      route.cleanPath === '/' || route.cleanPath === '/welcome'
+      route.cleanPath === '/'
         ? 'Syntax'
         : `${route.screenTitle} · Syntax`
     document.title = channelBadge ? `${baseTitle} (${channelBadge})` : baseTitle

@@ -120,6 +120,57 @@ export function parseReleaseBody(body) {
   return points
 }
 
+/** The scopes of our commits, by the name a learner knows that part by. What only builders see has none. */
+const AREAS = {
+  Lessons: ['lesson', 'lessons', 'sound', 'assignments', 'showcase'],
+  Courses: ['course', 'courses'],
+  Home: ['home', 'start', 'welcome'],
+  Library: ['library'],
+  Community: ['community'],
+  Create: ['create', 'extensions'],
+  Profile: ['profile'],
+  Settings: ['settings', 'channels'],
+  'AI Apps': ['mcp'],
+  Everywhere: ['shell', 'site', 'bar', 'ui', 'app', 'pages', 'motion', 'loading', 'search', 'phone', 'speed', 'travel', 'transitions', 'pictures', 'accounts', 'auth', 'whats new', 'fix', 'update', 'performance', 'security', 'server', 'data', 'sync'],
+}
+const BUILDERS = ['release', 'dev', 'scripts', 'measure', 'admin', 'ci', 'docs', 'test', 'tests', 'build', 'deps', 'skills', 'film', 'website', 'platform']
+const REST = ['and more', 'fixes and polish']
+
+/** A name fits on one line of a banner. */
+const MOST_NAME = 40
+
+const ending = lead => lead.replace(/\.$/, '')
+const wordOf = point => ending(point.lead).toLowerCase()
+
+/** "Graph handles snap again" of "Graph handles snap again, and hints are hidden until asked for." */
+const shortOf = text => ending(text.split(/[,;:]\s/)[0])
+
+/** Release notes as an entry of What's New: a name, and under each part of Syntax what changed in it, in plain sentences. */
+export function tellRelease(points) {
+  const seen = points.filter(point => !BUILDERS.includes(wordOf(point)))
+  const news = seen.filter(point => !REST.includes(wordOf(point)))
+  if (!points.length) return { name: '', parts: [] }
+  if (!news.length) {
+    return seen.length ? { name: 'Fixes and Polish', intro: seen.map(({ text }) => text).join(' '), parts: [] } : { name: 'Behind the Scenes', intro: 'Nothing new to see. This one is about how Syntax is made.', parts: [] }
+  }
+  // Someone is named only where more than one person made it.
+  const shared = new Set(news.flatMap(point => point.authors ?? [])).size > 1
+  const parts = new Map()
+  for (const { lead, text, authors } of news) {
+    const area = Object.keys(AREAS).find(name => AREAS[name].includes(ending(lead).toLowerCase()))
+    const title = area ?? 'Highlights'
+    const labs = /\s*\(Labs\)/.test(text)
+    parts.set(title, [...(parts.get(title) ?? []), { ...(!area && { lead }), text: text.replace(/\s*\(Labs\)/, ''), ...(shared && authors && { authors }), ...(labs && { labs }) }])
+  }
+  for (const { text } of seen.filter(point => REST.includes(wordOf(point)))) parts.set('And More', [{ text: text.replace(/^Plus (\d+) more/, '$1 other') }])
+  const said = [...parts.values()].flat()
+  const names = said.map(point => (point.lead ? ending(point.lead) : shortOf(point.text)))
+  const name = names.find(name => name.length <= MOST_NAME) ?? names[0]
+  // One change is a name and its sentence, not a list of one.
+  if (said.length === 1) return { name, ...(ending(said[0].text) !== name && { intro: said[0].text }), parts: [] }
+  return { name, parts: [...parts].map(([title, points]) => ({ title, points })) }
+}
+
 export function releaseToChange(release) {
   if (!release || release.draft) return null
   const tag = String(release.tag_name || '').trim()
@@ -131,11 +182,12 @@ export function releaseToChange(release) {
   const published = String(release.published_at || release.created_at || '').slice(0, 10)
   if (!/^\d{4}-\d{2}-\d{2}$/.test(published)) return null
   return {
-    id: `release-${tag}`,
+    // An Alpha comes with every merge, so having seen one is having seen them all until the next version.
+    id: `release-${parsed.channel === 'alpha' ? tag.replace(/\.\d+\.\d+$/, '') : tag}`,
     ...(parsed.channel === 'stable' ? {} : { channel: parsed.channel }),
     version: tag,
     date: published,
-    parts: [{ title: 'Highlights', points }],
+    ...tellRelease(points),
   }
 }
 
@@ -174,7 +226,8 @@ export function selectReleasesForWhatsNew(
       const change = rel === currentRelease ? releaseToChange(rel) : null
       if (change) chosen.push(change)
     } else if (parsed.channel === 'beta') {
-      if (latestStable && compareTags(rel.tag_name, latestStable) <= 0) continue
+      // The first Betas had a day instead of a count, and the first counted one said all of theirs again.
+      if (parsed.date || (latestStable && compareTags(rel.tag_name, latestStable) <= 0)) continue
       if (keptBetas >= maxBetas) continue
       const change = releaseToChange(rel)
       if (!change) continue

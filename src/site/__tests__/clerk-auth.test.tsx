@@ -20,6 +20,8 @@ const clerkMock = vi.hoisted(() => ({
   } | null,
   isLoaded: true,
   isSignedIn: false,
+  /** Clerk's form comes from another server than Clerk itself, so it can stay away alone. */
+  formArrives: true,
   providerProps: vi.fn(),
   formProps: vi.fn(),
   openSignIn: vi.fn(),
@@ -38,7 +40,7 @@ vi.mock('@clerk/react', () => ({
   SignIn: (props: Record<string, unknown>) => {
     clerkMock.formProps('sign-in', props)
     // Like Clerk's own: only its fallback until Clerk has loaded.
-    if (!clerkMock.isLoaded) return <>{props.fallback as ReactNode}</>
+    if (!clerkMock.isLoaded || !clerkMock.formArrives) return <>{props.fallback as ReactNode}</>
     return (
       <div className="sx-ck-root" data-testid="clerk-sign-in-form">
         <input name="identifier" aria-label="Email Address or Username" />
@@ -47,7 +49,7 @@ vi.mock('@clerk/react', () => ({
   },
   SignUp: (props: Record<string, unknown>) => {
     clerkMock.formProps('sign-up', props)
-    if (!clerkMock.isLoaded) return <>{props.fallback as ReactNode}</>
+    if (!clerkMock.isLoaded || !clerkMock.formArrives) return <>{props.fallback as ReactNode}</>
     return <div className="sx-ck-root" data-testid="clerk-sign-up-form" />
   },
   useClerk: () => ({
@@ -838,16 +840,39 @@ describe('The sign-in screen never goes blank or leaves Syntax', () => {
 
   it("a form that does not arrive in time turns into a message with Try Again", () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
-    clerkMock.isLoaded = false
+    clerkMock.formArrives = false
     renderSignedOut()
     expect(screen.getByTestId('welcome-form-loading')).toBeTruthy()
     act(() => {
       vi.advanceTimersByTime(FORM_TIMEOUT_MS + 50)
     })
+    clerkMock.formArrives = true
     expect(screen.getByTestId('welcome-problem')).toBeTruthy()
     expect(screen.getByTestId('welcome-retry')).toBeTruthy()
     expect(getLogEntries().some(e => e.event === 'welcome.form_timeout')).toBe(true)
     vi.useRealTimers()
+  })
+})
+
+describe('Nobody signed in is asked to sign in', () => {
+  it('a link opened before it is known who is here waits, then opens with no sign-in screen', () => {
+    clerkMock.isLoaded = false
+    const loc = memoryLocation({ path: '/create', searchPath: 'course=one', record: true })
+    const site = () => (
+      <SyntaxAuthProvider publishableKeyOverride="pk_test_mock_key_value">
+        <SiteApp channelOverride="stable" routerHook={loc.hook} />
+      </SyntaxAuthProvider>
+    )
+    const { rerender } = render(site())
+    expect(screen.queryByTestId('welcome')).toBeNull()
+    expect(screen.getByRole('status', { name: 'Opening Syntax' })).toBeTruthy()
+    clerkMock.isLoaded = true
+    clerkMock.isSignedIn = true
+    clerkMock.user = { id: 'ann', fullName: 'Ann', firstName: 'Ann', username: 'ann', imageUrl: '', unsafeMetadata: {}, update: vi.fn() }
+    rerender(site())
+    expect(screen.queryByTestId('welcome')).toBeNull()
+    expect(screen.getByTestId('shell')).toBeTruthy()
+    expect(loc.history?.at(-1)).toBe('/create?course=one')
   })
 })
 

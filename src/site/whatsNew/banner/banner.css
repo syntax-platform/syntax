@@ -244,8 +244,13 @@
   margin: 3px 0 0;
   font-size: 1.125rem;
   font-weight: 700;
+  display: -webkit-box;
+  overflow: hidden;
   line-height: 1.15;
   letter-spacing: -0.01em;
+  text-wrap: balance;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .sx-deck-line > svg {

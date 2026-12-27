@@ -136,7 +136,7 @@ describe('States', () => {
     expect(screen.getByTestId('dev-states-tab-Home').closest('[hidden]')).toBeNull()
   })
 
-  it.each(['welcome', 'sign-in', 'lesson', 'create-made'])('opens over the %s state too, where there may be no menu', async id => {
+  it.each(['sign-in', 'lesson', 'create-made'])('opens over the %s state too, where there may be no menu', async id => {
     await press(id)
     await act(async () => {})
     fireEvent.keyDown(window, { key: '.', ctrlKey: true })
@@ -178,7 +178,6 @@ describe('States', () => {
  */
 const SCREEN_STATES: Record<string, Record<string, true>> = {
   'sign-in': { 'sign-in': true, 'sign-up': true },
-  welcome: { 'first-lesson': true },
   home: { empty: true, ready: true, finished: true } satisfies Record<HomePlan['state'], true>,
   library: { empty: true, few: true, full: true },
   course: { 'not-added': true, 'not-started': true, 'part-way': true, finished: true, 'turned-off': true, 'no-lessons': true, lesson: true } satisfies Record<CourseStanding | 'lesson', true>,
@@ -212,7 +211,6 @@ const attr = async (id: string, name: string, value: string) => {
 const REACHED: Record<string, () => Promise<unknown>> = {
   'sign-in:sign-in': () => findId('welcome-dev'),
   'sign-in:sign-up': () => findId('welcome-dev'),
-  'welcome:first-lesson': () => findId('first-lesson'),
   'home:empty': () => attr('home-first', 'data-status', 'empty'),
   'home:ready': () => attr('home-first', 'data-status', 'ready'),
   'home:finished': () => attr('home-first', 'data-status', 'finished'),

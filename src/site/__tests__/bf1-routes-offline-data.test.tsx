@@ -181,11 +181,11 @@ describe('BF1 bug batch: routes, offline, and data', () => {
 
   it('B28: a link with a question mark part does not log a spurious navigation.not_found warning', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {})
-    const loc = memoryLocation({ path: '/welcome', searchPath: 'from=settings' })
+    const loc = memoryLocation({ path: '/settings', searchPath: 'from=home' })
     render(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} />)
 
     await waitFor(() => {
-      expect(screen.getByTestId('first-lesson')).toBeTruthy()
+      expect(screen.getByTestId('page-settings')).toBeTruthy()
     })
 
     const notFoundLogs = getLogEntries().filter(entry => entry.event === 'navigation.not_found')

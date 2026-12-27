@@ -20,7 +20,6 @@ import { defaultResolveCourseName, inAdmin, movedAddress, NOT_HERE, parseSiteRou
 import { usePageDepth } from './frame/usePageDepth'
 import { useRouteEffects } from './frame/useRouteEffects'
 import { notify } from './notice/notify'
-import { FirstLesson } from './welcome/FirstLesson'
 import { KeptPages } from './pages/keptPages'
 import { NextPlace } from './pages/NextPlace'
 import { AdminPage, AiWindowDevPage, ConnectPage, NEXT_PAGES, SitePage, type PageProps } from './pages/sitePages'
@@ -188,15 +187,6 @@ function SiteAppInner({ channelOverride, isOfflineOverride }: Omit<SiteAppProps,
   }, [routeOf, dev, signedIn, channel, isOffline, settings, courses, coursesComing, go, back])
   const ahead = useMemo(() => AHEAD.slice(0, readyPlaces).map(path => drawAt(path)), [drawAt, readyPlaces])
 
-  if (route.cleanPath === '/welcome') {
-    // A new account's first screen stands alone: no bar, nothing over it.
-    return (
-      <>
-        <FirstLesson onNavigate={navigate} />
-        <States />
-      </>
-    )
-  }
   if (dev && route.cleanPath === '/dev/ai-window') return <AiWindowDevPage initialTheme={colorMode === 'dark' ? 'dark' : 'light'} onChangeTheme={setColorMode} />
 
   const shell = (

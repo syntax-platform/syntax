@@ -11,10 +11,8 @@ import './homeLead.css'
  * The lead of Home: the one thing to do now, and the one raised thing on Home. The whole tile is the way in, so it has
  * no button on it (owner, 2026-12-13).
  */
-export function HomeLead({ lead, eyebrow, onOpen }: {
+export function HomeLead({ lead, onOpen }: {
   lead: HomeLeadPlan
-  /** Above the lesson's name: Continue or Start, unless something else is said, as "Start Here" for a new account. */
-  eyebrow?: string
   onOpen: () => void
 }) {
   const { course } = lead
@@ -49,7 +47,7 @@ export function HomeLead({ lead, eyebrow, onOpen }: {
 
       <span className="sx-home-lead-words">
         <span className="sx-home-lead-top">
-          <span data-testid="home-lead-verb">{eyebrow ?? verb}</span>
+          <span data-testid="home-lead-verb">{verb}</span>
         </span>
         <span className="sx-home-lead-stage">
           <h2 className="sx-home-lead-title" data-testid="home-lead-title">

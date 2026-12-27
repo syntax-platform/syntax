@@ -17,7 +17,7 @@ import { PLACES } from './placeList'
 export type Way = 'sheet' | 'across'
 
 const pathOf = (address: string) => address.split(/[?#]/)[0]!.replace(/(.)\/$/, '$1') || '/'
-const standsAlone = (path: string) => /^\/create\/edit\/|^\/connect$|^\/welcome$|\/lesson\//.test(path)
+const standsAlone = (path: string) => /^\/create\/edit\/|^\/connect$|\/lesson\//.test(path)
 
 /** Addresses inside one of these are steps of one page, which moves between them itself. */
 const SURFACES = [

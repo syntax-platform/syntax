@@ -70,7 +70,7 @@ export function isClerkStep(route: string): boolean {
 /** Whether this route is worth coming back to after signing up (not Home, not the welcome itself). */
 function isKeepableRoute(route: string): boolean {
   const path = route.split('?')[0] ?? '/'
-  if (path === '/' || path === '' || path.startsWith('/welcome') || /^\/sign-(in|up)$/.test(path)) return false
+  if (path === '/' || path === '' || /^\/sign-(in|up)$/.test(path)) return false
   return !isClerkStep(route)
 }
 

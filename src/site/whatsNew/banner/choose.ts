@@ -28,9 +28,9 @@ export const PLACES = {
   'green-dawn': ['green', [112, 190]],
   'green-storm': ['green', [150, 128]],
   'green-stars': ['green', [104, 50]],
-  'rings-far': ['rings', [80, 76]],
-  'rings-planet': ['rings', [204, 78]],
-  'rings-dust': ['rings', [140, 112]],
+  'rings-far': ['rings', [80, 124]],
+  'rings-planet': ['rings', [204, 126]],
+  'rings-dust': ['rings', [140, 104]],
   'ice-crown': ['ice', [192, 92]],
   'ice-dawn': ['ice', [112, 190]],
   'ice-storm': ['ice', [150, 128]],
@@ -63,21 +63,28 @@ export interface Versioned {
   banner?: Partial<Banner>
 }
 
-/** The numbers of "v0.2.4" and "v0.2.4-beta.20261224.7", and of "v0.1", which had no last one yet. */
-const numbersOf = (version = '') => /^v(\d+)\.(\d+)(?:\.(\d+))?/.exec(version)?.slice(1).map(part => Number(part ?? 0))
+/** The numbers of "v0.2.4", of "v0.1", which had no last one yet, and of "v1.0.0-beta.9", whose fourth is which Beta it is. */
+const numbersOf = (version = '') => /^v(\d+)\.(\d+)(?:\.(\d+))?(?:-beta\.(\d+)$)?/.exec(version)?.slice(1).map(part => Number(part ?? 0))
 
 /** The version's place in the row of all versions. One without a number is told by its name. */
 function stepOf({ id, version }: Versioned): number {
   const numbers = numbersOf(version)
-  if (numbers) return numbers[0]! * 5 + numbers[1]! * 4 + numbers[2]!
+  if (numbers) return numbers[0]! * 5 + numbers[1]! * 4 + numbers[2]! + numbers[3]!
   return [...id].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 9973, 5)
 }
 
-/** The version as it is written on its banner: 0.2.28 for v0.2.28, and for a Beta that leads to it. */
-export const labelOf = ({ version }: Versioned): string => /^v(\d+(?:\.\d+)*)/.exec(version ?? '')?.[1] ?? ''
+/**
+ * What sets a version apart, which its banner says large, and what it belongs to: "0.2.28", or "Beta 9" of "1.0.0", since
+ * every Beta that leads to 1.0.0 has that number.
+ */
+export function labelOf({ version = '' }: Versioned): { label: string; of?: string } {
+  const [, number = '', early, count] = /^v(\d+(?:\.\d+)*)(?:-(alpha|beta)\.([\d.]+))?$/.exec(version) ?? []
+  if (!early) return { label: number }
+  return { label: early === 'beta' ? `Beta ${count}` : 'Alpha', of: number }
+}
 
-/** A new minor or major version, or one marked `big`. */
-export const isBig = (one: Versioned): boolean => one.big === true || numbersOf(one.version)?.[2] === 0
+/** A new minor or major version, but none of the Betas that lead to it, or one marked `big`. */
+export const isBig = (one: Versioned): boolean => one.big === true || /^v\d+\.\d+\.0$/.test(one.version ?? '')
 
 export function bannerOf(one: Versioned): Banner {
   const step = stepOf(one)
@@ -85,7 +92,7 @@ export function bannerOf(one: Versioned): Banner {
   const places = PLACES_OF[scene]!
   return {
     place: places[(Math.floor(step / PLACES_OF.length) + scene) % places.length]!,
-    word: labelOf(one),
+    word: labelOf(one).label,
     mood: 'calm',
     ...one.banner,
   }

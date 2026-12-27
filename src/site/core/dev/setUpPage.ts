@@ -8,7 +8,6 @@ import { syntaxCourse } from '../../courses/realCourses'
 import { removeCourse } from '../../courses/saved'
 import { siteLessonTypes } from '../../course/lessonTypes'
 import { loadSitePrefs, saveSitePrefs, writeSoundPreference, type SitePrefs } from '../../settings/settingsModel'
-import { markWelcomeDone } from '../../welcome/welcomeDone'
 import { skipIntroOnNextLoad, writeIntroOnOpen } from '../../welcome/welcomeIntro'
 import { hasPart } from '../channel'
 import { isLab, isPart, startOf, type ChoiceId, type Chosen, type SettingId } from '../choices'
@@ -84,7 +83,6 @@ async function takeCourses(given: Readonly<Record<string, string>>): Promise<voi
 async function readyLesson(given: Readonly<Record<string, string>>): Promise<void> {
   const [, courseId, lessonId] = window.location.pathname.match(/^\/course\/([^/]+)(?:\/lesson\/([^/]+))?\/?$/)?.map(decodeURIComponent) ?? []
   if (!courseId) return
-  markWelcomeDone()
   skipIntroOnNextLoad()
   // A state starts an account with nothing in it, so a course put in Dev may have to come in again.
   const here = () => getSiteCourses().courses.find(course => course.id === courseId)

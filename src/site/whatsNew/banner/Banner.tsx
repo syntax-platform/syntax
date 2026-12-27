@@ -19,7 +19,7 @@ export interface BannerProps {
 }
 
 /** About how wide a word is, in the size of its letters. */
-const wideOf = (word: string) => [...word].reduce((sum, letter) => sum + (letter === '.' ? 0.26 : /[\p{Lu}mw]/u.test(letter) ? 0.76 : 0.58), 0)
+const wideOf = (word: string) => [...word].reduce((sum, letter) => sum + (letter === '.' || letter === ' ' ? 0.26 : /[\p{Lu}mw]/u.test(letter) ? 0.76 : 0.58), 0)
 
 /**
  * The picture of one version (choose.ts): a place, and on a large one a word that stands in it, asteroids

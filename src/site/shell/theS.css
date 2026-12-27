@@ -32,6 +32,10 @@
   color: var(--sx-notch);
 }
 
+.sx-s-wider {
+  opacity: 0;
+}
+
 .sx-s-ring {
   color: var(--sx-accent);
   opacity: 0;

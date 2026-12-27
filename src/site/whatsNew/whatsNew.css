@@ -51,7 +51,7 @@
   gap: 20px;
 }
 
-.sx-news-intro + .sx-news-parts {
+:is(.sx-news-name, .sx-news-intro) + .sx-news-parts {
   margin-top: 20px;
 }
 

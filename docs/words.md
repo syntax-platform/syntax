@@ -41,7 +41,7 @@ The last column is what it does not mean.
 | **the arch**, "the curve", "the edge" | The round top of the sheet that slides over the landing page. | |
 | **cracking**, "slingshot" | Stone letters on the landing page that broke in three hits. Taken out 24 December. | Something to repair |
 | **banner** | The pixel picture each version has in What's New. [choose.ts](../src/site/whatsNew/banner/choose.ts) | "Picture", a screenshot of the app |
-| **intro** | The S saying welcome, once. [intro.ts](../src/site/welcome/intro/intro.ts) | **Onboarding**, a new account's [first lessons](../src/site/welcome/FirstLesson.tsx) |
+| **intro** | The S saying welcome, once. [intro.ts](../src/site/welcome/intro/intro.ts) | **Onboarding**: there is none, a new account opens on Home |
 | **the card** | A course inside a chat with an AI. [CourseCard.tsx](../src/site/create/aiWindow/CourseCard.tsx) | A course's tile in the Library |
 | **orbit**, "planets" | Your courses going round on Profile. [ProfileOrbit.tsx](../src/site/profile/ProfileOrbit.tsx) | |
 | **Sema** | The semicolon character, [switched off](../src/site/semaSwitch.tsx). | Something to bring back unasked |
