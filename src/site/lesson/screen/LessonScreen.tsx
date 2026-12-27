@@ -7,7 +7,7 @@ import { DESIGNED_GRAPHS, LessonEngine, motionPage, sheetOf, type DesignedGraph,
 import { logInfo, logWarn } from '../../core/log'
 import { MedalOverlay } from '../../library/medal/MedalOverlay'
 import { siteLessonTypes } from '../../course/lessonTypes'
-import { canDrawPage, fillsLesson, footLiesOver, pageContext, renderPage, useCodeButton, winOf } from '../../course/pages'
+import { canDrawPage, fillsLesson, footLiesOver, pageContext, renderPage, useCodeButton, waitsForLab, winOf } from '../../course/pages'
 import { courseColorVars } from '../../home/HomeDecor'
 import { recordCourseProgressOpened, type SiteCourse } from '../../courses'
 import { deviceProgress } from '../../courses/progress'
@@ -464,10 +464,11 @@ export function LessonScreen({
   const canHint = fullPrefs.showHints && hints.length > 0 && (phase === 'ask' || phase === 'hint')
 
   const draw = (at: LessonReading, live: boolean): ReactNode => {
+    const waits = at.phase === 'empty' ? lesson?.pages?.map(page => waitsForLab(page.kind)).find(Boolean) : null
     if (at.phase === 'empty') return (
       <div className="sx-lesson-end" data-testid="lesson-empty">
         <h1>Nothing to Show Here Yet</h1>
-        <p>This lesson needs a newer Syntax.</p>
+        <p>{waits ? `This lesson uses ${waits}. Turn it on in Settings, under Labs.` : 'This lesson needs a newer Syntax.'}</p>
       </div>
     )
     if (at.phase === 'done') return (
@@ -539,8 +540,7 @@ export function LessonScreen({
         : sheet ? <FormulaSheet sheet={sheet} open={formulas} onClose={closeFormulas} /> : null}
       <SiteToaster lesson />
       <div ref={frame} className={ended ? 'sx-lesson-frame sx-course-colors' : 'sx-lesson-frame'} style={ended ? colors : undefined}
-        data-holds={floats ? 'windows' : page?.kind === 'passage' ? 'passage' : undefined} data-book={lookBack.here.beside ? '' : undefined}
-        data-foot={ended || floats || page?.kind === 'passage' || lookBack.here.beside ? undefined : 'row'}>
+        data-holds={floats ? 'windows' : page?.kind === 'passage' ? 'passage' : undefined} data-book={lookBack.here.beside ? '' : undefined}>
         {(ended || ready?.reading.phase === 'done') && <div className="sx-lesson-ground" hidden={!ended} />}
         {lookBack.here.beside}
         <div className="sx-lesson-stages">

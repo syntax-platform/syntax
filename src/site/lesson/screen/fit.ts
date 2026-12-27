@@ -29,8 +29,6 @@ const ASKED = 4
 const HARDLY = 12
 /** A phone page that is too full at its least size is drawn together this much further (--tight). */
 const TIGHT = 10
-/** What a reply is given on a page that is too full for any: its title and two lines. The rest of it scrolls. */
-const LEAST_SAID = 88
 /** A computer's window this low has its picture beside the words, also where the page may scroll. */
 const LOW = 640
 const LEAST_LINES = 3
@@ -58,21 +56,18 @@ function measureReply(stage: HTMLElement) {
   const [silent, ...notes] = stage.querySelectorAll<HTMLElement>(':scope > .sx-lesson-ruler > *')
   if (!silent || !notes.length || matchMedia(REPLY_BESIDE).matches) return null
   const tallest = (ends: boolean) => Math.max(0, ...notes.filter(note => (note.dataset.tone !== 'wrong') === ends).map(note => note.offsetHeight - silent.offsetHeight))
-  return { silent: silent.offsetHeight, more: tallest(false), ended: tallest(true), padding: padded(notes[0]!) }
+  return { silent: silent.offsetHeight, more: tallest(false), ended: tallest(true) }
 }
 
-/** How tall a reply's words may be while the learner goes on, and once the page is over. */
-interface Said { more: number; ended: number }
-
-/** Gives what is in the page its size. Returns the room of its replies, or null when it has none. */
-function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines = 0): Said | null {
+/** Gives what is in the page its size. */
+function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines = 0): void {
   column.toggleAttribute('data-beside', beside)
   if (lines) column.setAttribute('data-full', String(lines))
   else column.removeAttribute('data-full')
   column.style.setProperty('--lines', String(lines))
   column.removeAttribute('data-roomy')
   // A workspace is as tall as its stage, and its own parts scroll.
-  if (column.querySelector('.sx-work')) return null
+  if (column.querySelector('.sx-work')) return
   const { style } = column
   const phone = matchMedia(PHONE).matches
   stage.style.removeProperty('--kept')
@@ -188,7 +183,7 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
   // One column while its picture is large enough to be the question. Else the picture gets the whole height, beside the words.
   const picture = column.querySelector<HTMLElement>('.sx-one > :is(.sx-lesson-view:not([data-low]), .sx-page-figure), .sx-lesson-group > .sx-page-read')
   if (!beside && !scrolls && picture && matchMedia(WIDE).matches && (left < 0 || (picture === view && view.offsetHeight < LEAST_PICTURE))) return fitPage(stage, column, true)
-  if (step === STEPS && asked && !view && !column.querySelector('.sx-page-figure')) {
+  if (step === STEPS && (asked || column.querySelector('[data-brief]')) && !view && !column.querySelector('.sx-page-figure')) {
     column.setAttribute('data-roomy', '')
     if (leftNow() < 0) column.removeAttribute('data-roomy')
   }
@@ -203,15 +198,9 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
     const rows = Math.max(LEAST_LINES, Math.floor((code.offsetHeight + leftNow() - CODE_AIR) / line))
     style.setProperty('--code-most', `${rows * line + CODE_AIR}px`)
   }
-  if (!reply) return null
+  if (!reply) return
   const spare = Math.max(0, whole - column.offsetHeight)
-  const under = column.querySelector<HTMLElement>(USED)
-  const over = under ? coverable(under) : 0
-  /** Less than a reply wants only where the page cannot get smaller. */
-  const words = (wants: number, covers: number) => Math.max(LEAST_SAID, reply.silent + Math.min(wants, spare + covers) - reply.padding)
   stage.style.setProperty('--kept', `${Math.min(Math.max(reply.more, reply.ended), spare)}px`)
-  if (scrolls) return null
-  return { more: words(reply.more, over), ended: words(reply.ended, over + (done?.offsetHeight ?? 0)) }
 }
 
 /** What the page being read can do with its question: stand at every side of its picture, at each but on top of it, or why
@@ -253,32 +242,33 @@ function keep(stage: HTMLElement, column: HTMLElement): () => void {
  *  where its picture and its answers stay as large as they are, and one that is two goes under its question only where all
  *  of it fits with a picture that is still large enough to be the question. Every try is one more fitting, so what only the
  *  menu wants to know (`tries`) is left out while a page opens. */
-function fitSides(stage: HTMLElement, column: HTMLElement, side: QuestionSide, tries = false): { said: Said | null; sides: Sides } {
+function fitSides(stage: HTMLElement, column: HTMLElement, side: QuestionSide, tries = false): Sides {
   const as = (to: QuestionSide | null, beside = false) => {
     if (to) column.setAttribute('data-side', to)
     else column.removeAttribute('data-side')
-    return fitPage(stage, column, beside)
+    fitPage(stage, column, beside)
   }
   column.style.removeProperty('--today')
-  const said = as(null)
+  as(null)
   const wide = matchMedia(WIDE).matches
-  if (column.querySelector(HAVE_IT)) return { said, sides: wide ? 'already' : 'narrow' }
+  if (column.querySelector(HAVE_IT)) return wide ? 'already' : 'narrow'
   const picture = column.querySelector<HTMLElement>(PICTURE), asked = column.querySelector<HTMLElement>('.sx-question')
   const code = column.querySelector(CODE) !== null
-  if (!wide) return { said, sides: 'narrow' }
-  if (code || !picture || !asked || stage.hasAttribute('data-beside')) return { said, sides: code ? 'code' : 'none' }
+  if (!wide) return 'narrow'
+  if (code || !picture || !asked || stage.hasAttribute('data-beside')) return code ? 'code' : 'none'
   const fit = () => Number(column.style.getPropertyValue('--fit'))
   const today = { width: picture.offsetWidth, height: picture.offsetHeight, fit: fit() }
   const back = keep(stage, column)
   if (picture.getBoundingClientRect().right <= asked.getBoundingClientRect().left) {
     let sides: Sides = 'beside'
     if (side === 'top' || tries) {
-      const over = as('top')
+      as('top')
       if (!column.hasAttribute('data-beside') && stage.scrollHeight <= stage.clientHeight && picture.offsetHeight >= LEAST_PICTURE && fit() >= today.fit) sides = 'all'
-      if (side === 'top' && sides === 'all') return { said: over, sides }
+      if (side === 'top' && sides === 'all') return sides
       back()
     }
-    return { said: side === 'left' ? as('left') : said, sides }
+    if (side === 'left') as('left')
+    return sides
   }
   const flows = picture.matches(FLOWS)
   /** Over the board it would have to scroll, so its question stays beside it. */
@@ -286,15 +276,15 @@ function fitSides(stage: HTMLElement, column: HTMLElement, side: QuestionSide, t
   if (!flows) {
     const sizes = getComputedStyle(column)
     const needs = today.width + parseFloat(sizes.getPropertyValue('--beside')) + parseFloat(sizes.getPropertyValue('--lesson-aside'))
-    if (needs > column.parentElement!.clientWidth - paddedAcross(stage)) return { said, sides: 'narrow' }
+    if (needs > column.parentElement!.clientWidth - paddedAcross(stage)) return 'narrow'
   }
-  if (side === 'top' && !tooTall && !tries) return { said, sides: 'all' }
+  if (side === 'top' && !tooTall && !tries) return 'all'
   if (!flows) column.style.setProperty('--today', `${today.width}px`)
-  const beside = as(side === 'right' ? 'right' : 'left', true)
+  as(side === 'right' ? 'right' : 'left', true)
   const keeps = (flows || (picture.offsetWidth >= today.width - 1 && picture.offsetHeight >= today.height - 1)) && fit() >= today.fit
-  if (keeps && (side !== 'top' || tooTall)) return { said: beside, sides: tooTall ? 'beside' : 'all' }
+  if (keeps && (side !== 'top' || tooTall)) return tooTall ? 'beside' : 'all'
   back()
-  return { said, sides: keeps ? 'all' : 'narrow' }
+  return keeps ? 'all' : 'narrow'
 }
 
 /** Fits a page for as long as it stands. `side` is where its question is wanted, and `onSides` is given the way to ask
@@ -313,36 +303,21 @@ export function useFittedPage(stage: RefObject<HTMLElement | null>, column: RefO
     if (!page || !frame || typeof matchMedia !== 'function' || typeof ResizeObserver === 'undefined') return
     let width = 0
     let height = 0
-    let words: Said | null = null
     const parts = [...page.querySelectorAll<HTMLElement>('.sx-lesson-page > *, .sx-lesson-page > * > *'), ...frame.querySelectorAll<HTMLElement>(':scope > .sx-lesson-ruler > *')]
     const sizes = () => parts.map(part => `${part.offsetWidth} ${part.offsetHeight}`).join()
     /** What the last fitting left. */
     let left = ''
     const ask = () => {
       const back = keep(frame, page)
-      const { sides } = fitSides(frame, page, wants.current, true)
+      const sides = fitSides(frame, page, wants.current, true)
       back()
       return sides
     }
-    /** The shelf is shared, so only the page being read says how tall its words may be. */
-    const tell = () => {
-      const shelf = frame.closest('.sx-lesson-frame')?.querySelector<HTMLElement>(':scope > .sx-lesson-shelf')
-      if (now.current !== 'here' || !shelf) return
-      hear.current?.(ask)
-      for (const [name, tall] of [['--said', words?.more], ['--said-ended', words?.ended]] as const) {
-        if (tall === undefined) shelf.style.removeProperty(name)
-        else shelf.style.setProperty(name, `${tall}px`)
-      }
-    }
+    const tell = () => { if (now.current === 'here') hear.current?.(ask) }
     const fit = () => {
       width = window.innerWidth
       height = frame.offsetHeight
-      // A hint is measured whole, and not in the place that was kept for a reply.
-      if (words && page.querySelector('[data-refits=hint]')) {
-        words = null
-        tell()
-      }
-      words = fitSides(frame, page, wants.current).said
+      fitSides(frame, page, wants.current)
       left = sizes()
       tell()
     }

@@ -39,10 +39,6 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  /* Out to the edges of the window, so that its corners follow those of the screen. */
-  margin: 0 8px calc(8px + env(safe-area-inset-bottom, 0px));
-  border: 3px solid var(--sx-tint-3);
-  border-radius: 28px;
   overflow: hidden;
   /* What fades and lies over the page stays in the frame, under a menu that opens from the bar. */
   isolation: isolate;
@@ -106,7 +102,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 0 24px 24px;
+  padding: 0 24px calc(24px + env(safe-area-inset-bottom, 0px));
 }
 .sx-lesson-shelf[data-tone='right'] { --shelf: var(--sx-right-tint); --shelf-ink: var(--sx-right-text); --sign: var(--sx-right-face); --sign-ink: var(--sx-right-ink); }
 .sx-lesson-shelf[data-tone='wrong'] { --shelf: var(--sx-again-tint); --shelf-ink: var(--sx-again-text); --sign: var(--sx-again-badge); --sign-ink: var(--sx-again-badge-ink); }
@@ -133,24 +129,29 @@
   align-content: center;
   width: 100%;
   max-width: var(--lesson-w);
-  min-height: 106px;
-  padding: 22px 0 18px;
+  padding: 16px 0 14px;
   color: var(--sx-ink);
   text-align: center;
 }
 /* With nothing to say it gives its room to the page. */
-.sx-lesson-note[data-empty] { min-height: 0; padding: 20px 0 0; }
+.sx-lesson-note[data-empty] { padding: 16px 0 0; }
 .sx-lesson-said > p { margin: 0; animation: sx-lesson-words 260ms 60ms ease-out backwards; }
 .sx-lesson-sign { display: inline-grid; place-items: center; width: 28px; height: 28px; margin: -4px 10px -4px 0; border-radius: 14px; background: var(--sign); color: var(--sign-ink); vertical-align: middle; }
 .sx-lesson-sign svg { width: 17px; height: 17px; }
 .sx-lesson-say { position: relative; }
-/* Never taller than the place kept for it. */
-.sx-lesson-said { max-height: var(--said, none); }
-.sx-lesson-shelf:is([data-tone='right'], [data-tone='shown']) .sx-lesson-said { max-height: var(--said-ended, none); }
-.sx-lesson-said[data-more] { overflow: hidden auto; overscroll-behavior: contain; padding-bottom: 20px; box-sizing: border-box; mask-image: linear-gradient(#000 calc(100% - 24px), transparent); }
 .sx-lesson-said-title { color: var(--shelf-ink); font-size: calc(var(--read) + 2px); line-height: 1.35; font-weight: 700; letter-spacing: -0.01em; }
 .sx-lesson-said[data-link] .sx-lesson-said-title { padding-inline: 112px; }
-.sx-lesson-said > .sx-lesson-said-body { margin-top: 6px; white-space: pre-line; font-size: var(--read); line-height: 1.42; text-wrap: balance; }
+.sx-lesson-said > .sx-lesson-said-body { margin-top: 4px; white-space: pre-line; font-size: var(--read); line-height: 1.42; text-wrap: balance; }
+/* A reply is a title and two lines over the button. What is longer ends in Expand, which covers the end of its last line, and
+   opened it takes its room from the page above it, where nothing moves. */
+.sx-lesson-note .sx-lesson-said > .sx-lesson-said-body { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines, 2); overflow: hidden; }
+.sx-lesson-note [data-cut] .sx-lesson-said-body { text-wrap: wrap; }
+.sx-lesson-note [data-open] .sx-lesson-said-body { display: block; -webkit-line-clamp: none; text-wrap: pretty; }
+.sx-lesson-note [data-open] > .sx-lesson-said { max-height: 42svh; overflow: hidden auto; overscroll-behavior: contain; }
+.sx-lesson-more-words { position: relative; display: block; margin: 0 auto -8px; padding: 6px 12px; border: 0; background: none; color: var(--shelf-ink); font: inherit; font-size: var(--read); line-height: 1.42; font-weight: 700; cursor: pointer; }
+.sx-lesson-more-words::after { content: ''; position: absolute; inset: 50% 0 auto; height: 44px; transform: translateY(-50%); }
+[data-cut] > .sx-lesson-more-words { position: absolute; right: 0; bottom: 0; margin: 0; padding: 0 0 0 36px; background: linear-gradient(to right, transparent, var(--shelf) 28px); }
+[data-cut] > .sx-lesson-more-words::before { content: '\2026'; margin-right: 8px; color: var(--sx-ink); font-weight: 400; }
 /* Level with the title, 44 tall to press. */
 .sx-lesson-link {
   position: absolute;
@@ -273,6 +274,21 @@
   }
 }
 
+/* On a computer a question stands in the middle of its column, over what is answered, as the button under it does. A story
+   is read from the left edge, and so is what goes with code or with a list of clues. */
+@media (min-width: 1000px) and (min-height: 501px) {
+  .sx-lesson-column .sx-question:where(:not([data-story], .sx-work *, .sx-code-write *, .sx-clues *)) {
+    text-align: center;
+    .sx-page-prompt { text-wrap: balance; }
+  }
+  /* Beside a plane it has only the sliders with it, so it is larger too. */
+  .sx-lesson-column:not([data-side='top']) .sx-plot-page:has(.sx-plot-sliders, .sx-plot-maths) > .sx-question { --ask: var(--ask-alone-long); }
+  /* A few words with nothing to press are the whole page, so they are set as one. */
+  .sx-lesson-group[data-brief] { gap: 20px; text-align: center; }
+  .sx-lesson-group[data-brief] > .sx-page-title { font-size: var(--ask-alone); letter-spacing: -0.03em; }
+  .sx-lesson-group[data-brief] > .sx-page-text { font-size: calc(var(--read) * 1.25); line-height: 1.5; text-wrap: balance; }
+}
+
 /* Roomier desktops scale the stage up so lessons keep presence without stretching line lengths. */
 @media (min-width: 1200px) and (min-height: 800px) {
   .sx-lesson-bar { grid-template-columns: 1fr minmax(0, 680px) 1fr; }
@@ -289,35 +305,14 @@
 @media (min-width: 900px) and (max-height: 799px) {
   .sx-lesson { --over: 20px; }
   .sx-lesson-stage { padding: 20px 32px; }
-  .sx-lesson-shelf { padding-bottom: 16px; }
-  .sx-lesson-note { min-height: 88px; padding: 14px 0 12px; }
-  .sx-lesson-note[data-empty] { min-height: 0; padding: 12px 0 0; }
+  .sx-lesson-shelf { padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+  .sx-lesson-note { padding: 12px 0; }
+  .sx-lesson-note[data-empty] { padding: 12px 0 0; }
 }
 
-/* On a computer what the lesson says stands beside the button, which has the right end of the foot. The foot is tall enough
-   for a title and two lines from the start, so a reply takes no height from the page, and the picture has it. */
-@media (min-width: 1000px) and (min-height: 501px) {
-  /* What the bar, the frame and this foot take from the window. */
-  .sx-lesson-stages { --taken: 260px; }
-  .sx-lesson-frame[data-foot='row'] > .sx-lesson-shelf { --foot: 84px; --key: 280px; display: grid; grid-template-columns: minmax(0, 1fr) var(--key); align-items: center; column-gap: 48px; width: 100%; max-width: calc(var(--lesson-both) + 48px); margin-inline: auto; padding: 12px 24px; }
-  .sx-lesson-frame[data-foot='row'] > .sx-lesson-shelf > .sx-key:not([data-size='small']) { width: 100%; }
-  .sx-lesson-frame[data-foot='row'] > .sx-lesson-shelf > .sx-lesson-band { inset-inline: -50vw; }
-  /* With nothing said the foot still has its edge, where the colour of a reply will start, so the button stands on something. */
-  .sx-lesson-frame[data-foot='row'] > .sx-lesson-shelf:not([data-tone])::after { inset: 0 -50vw auto; height: 2px; background: var(--sx-tint-3); }
-  .sx-lesson-stages > .sx-lesson-stage:not([data-beside]) > .sx-lesson-ruler { --foot: 84px; justify-items: start; }
-  .sx-lesson-stages > .sx-lesson-stage:not([data-beside]) > .sx-lesson-ruler > .sx-lesson-note { max-width: calc(min(100%, var(--lesson-both)) - 328px); }
-  :is(.sx-lesson-frame[data-foot='row'] > .sx-lesson-shelf, .sx-lesson-stages > .sx-lesson-stage:not([data-beside]) > .sx-lesson-ruler) > .sx-lesson-note { min-height: var(--foot); padding: 0; text-align: left; }
-  .sx-lesson-frame[data-foot='row'] > .sx-lesson-shelf > .sx-lesson-note { max-width: none; }
-  :is(.sx-lesson-frame[data-foot='row'] > .sx-lesson-shelf, .sx-lesson-stages > .sx-lesson-stage:not([data-beside]) > .sx-lesson-ruler) .sx-lesson-said > .sx-lesson-said-body { margin-top: 2px; text-wrap: pretty; }
-  .sx-lesson-frame[data-foot='row'] > .sx-lesson-shelf .sx-lesson-said[data-link] { padding-right: 132px; }
-  .sx-lesson-frame[data-foot='row'] > .sx-lesson-shelf .sx-lesson-said[data-link] .sx-lesson-said-title { padding-inline: 0; }
-  .sx-lesson-frame[data-foot='row'] > .sx-lesson-shelf .sx-lesson-link { top: calc(50% - 22px); }
-}
-@media (min-width: 1000px) and (min-height: 501px) and (max-height: 799px) {
-  .sx-lesson-stages { --taken: 228px; }
-  .sx-lesson-frame[data-foot='row'] > .sx-lesson-shelf { --foot: 72px; padding-block: 8px; }
-  .sx-lesson-stages > .sx-lesson-stage:not([data-beside]) > .sx-lesson-ruler { --foot: 72px; }
-}
+/* What the bar and the shelf take from the window at the least. */
+@media (min-width: 1000px) and (min-height: 501px) { .sx-lesson-stages { --taken: 246px; } }
+@media (min-width: 1000px) and (min-height: 501px) and (max-height: 799px) { .sx-lesson-stages { --taken: 214px; } }
 
 /* ---- A phone ----
    One sheet from edge to edge with 20 at its sides. The words have three sizes, taken from the phone and never from the
@@ -331,13 +326,12 @@
   .sx-lesson-bar { grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; height: calc(clamp(52px, 9svh, 64px) + env(safe-area-inset-top, 0px)); padding: env(safe-area-inset-top, 0px) 12px 0; }
   .sx-lesson-side { gap: 2px; }
   .sx-lesson-word { display: none; }
-  .sx-lesson-frame { margin: 0; border-width: 3px 0 0; border-radius: 24px 24px 0 0; }
   .sx-lesson-stage { padding: var(--over) var(--side) clamp(10px, 2.8svh, 20px); }
   .sx-lesson-column { --fit: 3; max-width: none; }
   /* No word-spacing: Safari counts it wrongly when it balances lines, and breaks them early. */
   .sx-lesson-shelf { padding: 0 var(--side) calc(clamp(10px, 2.3svh, 16px) + env(safe-area-inset-bottom, 0px)); }
   .sx-lesson-ruler { padding: 0 var(--side); }
-  .sx-lesson-note { min-height: 0; padding: 18px 0 16px; }
+  .sx-lesson-note { --lines: 3; }
   .sx-lesson-note[data-empty] { padding: 0; }
   .sx-lesson-shelf[data-tone='quiet'] .sx-lesson-said[data-link] .sx-lesson-said-title { padding-inline: 100px; white-space: nowrap; }
   .sx-lesson-end-sema { zoom: 0.8; }
@@ -351,12 +345,12 @@
 @media (min-width: 640px) and (max-height: 500px) {
   .sx-lesson-bar { height: 52px; padding: 0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); }
   .sx-lesson-word { display: none; }
-  .sx-lesson-frame { flex-direction: row; margin: 0; border-width: 3px 0 0; border-radius: 24px 24px 0 0; }
+  .sx-lesson-frame { flex-direction: row; }
   .sx-lesson { --over: 20px; }
   .sx-lesson-stage { padding: 20px 24px 20px max(24px, env(safe-area-inset-left, 0px)); }
   .sx-lesson-shelf { width: 268px; justify-content: flex-end; padding: 16px max(20px, env(safe-area-inset-right, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) 20px; overflow-y: auto; }
   .sx-lesson-shelf:not([data-tone])::after { display: none; }
-  .sx-lesson-note { min-height: 0; margin-block: auto; padding: 0 0 12px; }
+  .sx-lesson-note { --lines: none; margin-block: auto; padding: 0 0 12px; }
   .sx-lesson-said[data-link] .sx-lesson-said-title { padding: 0; }
   .sx-lesson-link { position: static; }
 }
