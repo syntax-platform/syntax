@@ -72,7 +72,7 @@ it('knows the order of lessons for the topics asked for most', () => {
   assert.equal(first('maths', 'topology'), undefined)
   // A beginner is handed the first part, and only the names of the rest.
   assert.match(orderFor('code', 'Python', 'A beginner')!, /Part 1: [\s\S]*Later parts: Many things; Your own tools\.$/)
-  holds(orderFor('code', 'Python', 'Knows lists and loops well')!, 'Go Through Them')
+  holds(orderFor('code', 'Python', 'Knows lists and loops well')!, 'Looping Over a List')
 })
 
 it('teaches a topic with the lesson types it uses', () => {

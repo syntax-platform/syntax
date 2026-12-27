@@ -15,7 +15,7 @@ it('describes every tool, level and subject, and nothing that is not one', () =>
 
 it('ships the skills in the Agent Skills format', () => {
   const names = SKILLS.map(skill => skill.name)
-  assert.equal(names[0], 'make-a-course')
+  assert.equal(names[0], 'making-a-course')
   for (const { name, description, text, body } of SKILLS) {
     assert.ok(text.startsWith(`---\nname: ${name}\n`), name)
     assert.match(description, /Use /, name)

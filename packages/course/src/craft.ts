@@ -53,7 +53,7 @@ export const craftFixes = {
   'picture-false': 'Change the numbers of the picture until the right answer lands where the question asks and every wrong one can be seen on it.',
   'answers-unalike': 'Write them all the same way: only the numbers, with the unit in the question, or the unit on every one.',
   'kind-not-offered': 'Send this page whole as another lesson type: {asks}.',
-  'crowded-name': 'Name what happens in it, one thing: "Stop One Early". If it holds several subjects, make each its own lesson.',
+  'crowded-name': 'Say what it teaches, one thing: "Counting With range". If it holds several subjects, make each its own lesson.',
 }
 type Code = keyof typeof craftFixes
 

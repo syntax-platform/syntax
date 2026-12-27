@@ -6,14 +6,10 @@
 import { ALL_OFFERED, howAnswered, LEVEL_NAMES, LEVELS, somethingToMake, wordsFor, type CourseDoc, type LessonTypes, type LessonDoc, type Level, type Offers } from '@syntax-platform/course'
 import { rulesOf, type WORK_LANGUAGES } from '@syntax-platform/course/languages'
 import { ANGLES, ASKING_PAGE, asSent, byAsking, CHANCE_PAGE, CIRCUIT_PAGES, EXAMPLE_LESSONS, flatPage, LEARNED_BY, levelOf, namedBy, nextLesson, OWN_QUIZ, OWN_SITE, PICTURE_ASK, planInEnglish, PROGRAM_PAGE, ROUNDED_PAGE, runsHere, SENTENCE, SITE_PAGE, standsAlone, subjectWords, turnsOn, TYPED_PAGES, wayOf, workIn, type Plan, type PlanInput, type Teaching, type Way } from '@syntax-platform/course/plan'
-import { LEVEL_NOTES, REFERENCES, SKILLS, SUBJECT_NOTES } from './directions.ts'
+import { ASKING, givenAt, LEVEL_NOTES, REFERENCES, SUBJECT_NOTES } from './directions.ts'
 
-/** One part of the skill, by its heading, so that an AI is given each at the moment it is needed. */
-function part(name: 'Ask' | 'Plan' | 'Write' | 'Look back'): string {
-  const found = SKILLS[0]!.body.split(/^(?=## )/m).find(one => one.startsWith(`## ${name}\n`))
-  if (!found) throw new Error(`The skill has no part called "${name}".`)
-  return found.trim()
-}
+/** A part of what Syntax hands out, under its heading: the first parts of the skills for this moment. */
+const told = (heading: string, ...parts: Parameters<typeof givenAt>) => `## ${heading}\n\n${givenAt(...parts)}`
 
 const BEGINS = /\b(?:beginn\w*|never|new to|no (?:experience|background|knowledge)|from (?:scratch|zero|nothing|the start)|first time|knows? nothing|not (?:yet )?(?:written|coded))\b/i
 /** The lessons of a topic in a good order, for the topics asked for most. A beginner's plan is about the first part, so
@@ -29,7 +25,7 @@ export function orderFor(subject: Teaching, topic: string, learner = ''): string
 /** Shows that the answer with the teaching in it was seen, for this subject at this level. It changes when the teaching does. */
 export function keyOf(subject: Teaching, level: Level): string {
   let hash = 5381
-  for (const char of SUBJECT_NOTES[subject]! + LEVEL_NOTES[level]! + part('Plan')) hash = (Math.imul(hash, 33) ^ char.codePointAt(0)!) >>> 0
+  for (const char of SUBJECT_NOTES[subject]! + LEVEL_NOTES[level]! + givenAt('plan')) hash = (Math.imul(hash, 33) ^ char.codePointAt(0)!) >>> 0
   return `${subject}-${level}-${hash.toString(36).slice(-4)}`
 }
 /** What a level takes as known, how it speaks and what it asks; and one explanation written for it. */
@@ -39,7 +35,7 @@ function levelNotes(level: Level): { ways: string; did: string; explanation: str
 }
 
 const EXAMPLE = {
-  name: 'Change the Price', can: 'change a stored price and say what prints',
+  name: 'Changing a Variable', can: 'change a stored price and say what prints',
   asks: 'Why does the 9 stay on the screen when `price` is 7 now?',
   teach: '`print` shows what `price` holds at that moment, and nothing goes back to change it',
   by: 'keypad: work out what the second print shows',
@@ -53,24 +49,8 @@ function foundOn(way: Way, topic: string, offers: Offers, rover: boolean): strin
   return `The pages it can be learned by: ${pages.map(([kind, does]) => (does ? `${kind} (${does})` : kind)).join(', ')}.${turns && ` Half the lessons or more turn on ${turns}.`}${byAsking(way, offers) ? ` ${FOUND_BY_ASKING}` : ''}`
 }
 const isClaude = (app: string | undefined) => /\bclaude\b/i.test(app ?? '')
-/** In Claude nobody is asked for a level. An AI handed the question asks it, whatever the lines after it say, so Claude
- *  is handed one without it. */
-const ASK_IN_CLAUDE = `## Ask
-
-If what they want is open, ask in one short, friendly message with bullets to pick from. Then call nothing until they reply:
-
-> Happy to! What would you like to do first?
-> - play songs with friends
-> - see why chords fit together
->
-> Or say "just start".
-
-Never ask for a level, grade, year or age. Take the level from what they wrote, and say in one line which it is and that they can change it.
-
-For a test, a class or an assignment, ask for the task sheet; the course teaches them to do it and never writes it.
-
-Ask once, in their language, and nothing they have told you. Choose the rest, and say so in one line.`
-const askPart = (app: string | undefined) => (isClaude(app) ? ASK_IN_CLAUDE : part('Ask'))
+/** In Claude nobody is asked for a level: directions/asking.md says why. */
+const askPart = (app: string | undefined) => `## Ask\n\n${ASKING[isClaude(app) ? 'claude' : 'other']}`
 
 /** The answer when the request leaves open what would change the course. It holds no teaching, so there is nothing to
  *  go on with but the question; "ready" always goes on, so nobody is asked twice or kept from beginning. */
@@ -91,12 +71,12 @@ export function howToPlan({ subject, topic, request, learner, ...sent }: Pick<Pl
   return [
     `Nothing is saved yet. Read this, then call plan_course again with the same subject, topic and learner, key "${keyOf(subject, level)}", level "${level}", name, picture, goal and lessons. Look nothing else up: that answer shows every lesson type and a whole lesson.`,
     ...(request ? [] : [askPart(app)]),
-    wordsFor(part('Plan'), offers),
+    wordsFor(told('Plan', 'plan'), offers),
     `## This level: ${LEVEL_NAMES[level]}\n\n${sent.level ? '' : `You did not say a level, so Syntax took this one. If it is another (${LEVELS.join(', ')}), call plan_course again with it and no lessons.\n\n`}The first lesson starts here. Nothing from the years before it, unless they asked for the basics.\n\n${levelNotes(level).ways}`,
     `## This subject\n\n${wordsFor(SUBJECT_NOTES[way]!, offers)}`,
     ...(order ? [`${wordsFor(order, offers)}\n\nPlan the first 5 that this learner needs, in this order, and name the rest in "later".`] : []),
     foundOn(way, topic, offers, isDriven({ topic, learner, goal: sent.goal })),
-    `The course's "name": 2 to 5 words, at most 32 letters, for a card that says nothing else, so ${withWord(topic)} is in it. The rest makes them want to know: "Percentages at the Till", "Python Talks Back". No colon, no "from Scratch", and nothing that hides the subject, like "Why the Water Leaves".\n"picture": ${PICTURE_ASK}`,
+    `The course's "name": 2 to 5 words, at most 32 letters, for a card that says nothing else, so ${withWord(topic)} is in it. The rest says what they will do or make: "Discounts and Percentages", "Make a Quiz in Python". No colon, no "from Zero", and no riddle that hides the subject, like "Why the Water Leaves".\n"picture": ${PICTURE_ASK}`,
     `One lesson of a plan looks like this:\n${asWritten(offers.get('keypad') ? EXAMPLE : { ...EXAMPLE, by: 'choose-one: say what the second print shows' })}`,
   ].join('\n\n')
 }
@@ -211,6 +191,9 @@ const briefOf = (plan: Plan, lesson: Plan['lessons'][number], number: number, wh
 const madeOf = (plan: Plan, course: Pick<CourseDoc, 'lessons'> | null) =>
   `${plan.lessons.filter(lesson => course?.lessons.some(made => made.id === lesson.id)).length} of ${plan.lessons.length}`
 
+/** What is said to the person at the end. */
+const LAST_WORD = 'Then tell them in two sentences what they can now do and at which level, with the `open` link, and offer the next part. Paste no lessons into the chat. If you remember a mistake, mend it first with edit_course.'
+
 const KEEP_GOING = 'Write the lessons one at a time with write_lesson, starting now. Draft nothing first: work each answer out in its `why`, and Syntax checks the lesson and says what to mend. Do not stop, ask or report until the last is made; each one shows in Syntax as it is saved.'
 
 /** The answer to a plan that was kept: how a page is written, and the first lesson. */
@@ -228,7 +211,7 @@ function howToWrite(plan: Plan, course: Pick<CourseDoc, 'lessons'> | null, lesso
   const { ways, did, explanation } = levelNotes(level)
   return [
     start,
-    wordsFor(part('Write'), lessonTypes),
+    wordsFor(told('Write', 'write', { level, subject: way }), lessonTypes),
     `# Explaining at this level: ${LEVEL_NAMES[level]}\n\n${whole ? `${ways}\n\n` : ''}The questions explain, each with its reason after it. Then one text page says what they could not say yet. Here is one.\n\nWhat they had just done: ${did}\n\nThe text page after it:\n\n> ${explanation.replaceAll('\n', '\n> ')}\n\nIt names one new word at most; explain another in a short sentence before the question that first uses it. Speak to the learner as "you"; a scene has a named person only when two have to be told apart.`,
     `# The lesson types\n\nThis is all you need of them; there is nothing to look up.\n\n${lessonTypesText(lessonTypes, plan)}\n\n"before" is the picture over a question, never words: ${plan.subject === 'code' ? "[{type:'code',language:'java',code:'...'}]" : "[{type:'bars',title:'...',bars:[{label:'...',value:3}]}], each label 12 letters at most"}.\n\nAn answer is best in a few words. Make it long only when the answer itself has to be (a proof, a paragraph to judge, a piece of code), then make all of them on that page alike in length and different from their first words on, so that they can be told apart before they are opened.`,
     `# One whole lesson\n\nThis is how good a lesson should be. Take its shape and its care, not its words.${example.level === level ? '' : ` It is for ${LEVEL_NAMES[example.level]}; yours takes the steps, terms and questions of ${LEVEL_NAMES[level]}.`} It is written short here; send yours as JSON, with the same fields and no more: Syntax gives the ids.\n\n${example.pages.filter(({ kind }) => lessonTypes.get(kind) && (kind !== 'solve-clues' || planInEnglish(plan))).map(({ kind, before, input }) => shownPage(kind, input, before)).join('\n')}`,
@@ -257,7 +240,7 @@ export function afterLesson(plan: Plan, courseId: string, course: Pick<CourseDoc
   }
   return [
     `Every planned lesson is made. The courseId is "${courseId}".`,
-    wordsFor(part('Look back'), offers),
+    wordsFor(`${told('Look back', 'look-back')}\n\n${LAST_WORD}`, offers),
     ...(plan.later.length ? [`The next parts are: ${plan.later.join('; ')}. If they want one, call plan_course with this courseId.`] : []),
   ].join('\n\n')
 }

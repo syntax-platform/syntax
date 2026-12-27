@@ -69,7 +69,7 @@ it('says of every list and file how long it may be kept, and by whom', async () 
   const course = setUp(), admin = setUp({ more: { instructions: '', tools: [], call: async () => ({ text: '' }) } })
   for (const [method, params, scope] of [
     ['server/discover', {}, 'private'], ['tools/list', {}, 'private'], ['prompts/list', {}, 'public'], ['resources/list', {}, 'public'],
-    ['resources/read', { uri: 'skill://make-a-course/SKILL.md' }, 'public'], ['skills/list', {}, 'public'], ['skills/get', { uri: 'skill://make-a-course/SKILL.md' }, 'public'],
+    ['resources/read', { uri: 'skill://making-a-course/SKILL.md' }, 'public'], ['skills/list', {}, 'public'], ['skills/get', { uri: 'skill://making-a-course/SKILL.md' }, 'public'],
   ] as const) {
     const { result } = await course.ask(method, params)
     assert.deepEqual([result.resultType, result.ttlMs, result.cacheScope], ['complete', 3_600_000, scope], method)
@@ -132,7 +132,7 @@ it('works with a client made before 2026-07-28, which checks each answer against
   await client.connect(new StreamableHTTPClientTransport(new URL('https://api.test/mcp'), { fetch: (url, init) => mcp(new Request(url, init)) }) as Parameters<Client['connect']>[0])
   const { tools } = await client.listTools()
   for (const { name } of tools) assert.ok((await client.callTool({ name, arguments: { courseId: 'c1', lessonId: 'a', runId: 'day_x' } })).structuredContent, name)
-  assert.equal((await client.readResource({ uri: 'skill://make-a-course/references/java.md' })).contents.length, 1)
+  assert.equal((await client.readResource({ uri: 'skill://teaching-code/topics/java.md' })).contents.length, 1)
   await client.close()
 })
 
@@ -141,7 +141,7 @@ it('lists each skill with all its files, as the SDK itself would, and serves the
   const { skills } = (await ask('skills/list')).result
   assert.equal(skills.length, SKILLS.length)
   for (const skill of SKILLS) {
-    const files = Object.fromEntries([['SKILL.md', skill.text], ...REFERENCES.filter(file => file.skill === skill.name).map(file => [file.path, file.text])])
+    const files = Object.fromEntries([['SKILL.md', skill.text], ...(skill.files ?? []).map(file => [file.path, file.text])])
     const own = await skillEntry(skill.name, files)
     const listed = skills.find((one: any) => one.uri === own.uri)
     const byUri = (a: any, b: any) => a.uri.localeCompare(b.uri)
@@ -154,7 +154,7 @@ it('lists each skill with all its files, as the SDK itself would, and serves the
   }
   assert.ok(skills.some((skill: any) => skill.resources.length > 1))
   const listed = (await ask('resources/list')).result.resources.map((one: any) => one.uri)
-  assert.ok(REFERENCES.every(file => listed.includes(`skill://${file.skill}/${file.path}`)))
+  assert.ok(REFERENCES.filter(file => file.skill).every(file => listed.includes(`skill://${file.skill}/${file.path}`)))
 })
 
 it('lists the tools in one order, and the card\'s own only to a host that draws cards', async () => {

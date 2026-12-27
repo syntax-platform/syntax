@@ -154,6 +154,12 @@ describe('a text page that holds too much', () => {
     const back = applyOps(done.course, [done.undo], lessonTypes)
     expect(back.ok && back.course).toEqual(now)
   })
+  it('says when an edit drops the mistake replies a page had', () => {
+    const now = course(page('k', 'keypad', { prompt: 'Two and two?', answer: '4', mistakes: [{ entry: '22', say: 'That joins them.' }] }))
+    const set = (input: object) => passagesInOps(now, [{ op: 'page.set', args: { lessonId: 'l', pageId: 'k', input } }]).notes
+    expect(set({ prompt: 'Two and three?', answer: '5' })).toEqual(['Page k lost its mistake replies, because a new input replaces the whole page. Send them again if they still fit.'])
+    expect(set({ prompt: 'Two and three?', answer: '5', mistakes: [] })).toEqual([])
+  })
   it('counts in characters where words have no spaces, and in lines', () => {
     expect(asPassage(page('a', 'text', { body: '吾輩は猫である。'.repeat(80) }))!.note).toMatch(/^640 characters /)
     expect(asPassage(page('a', 'text', { body: '吾輩は猫である。'.repeat(25) }))).toBeNull()

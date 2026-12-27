@@ -1,13 +1,5 @@
 <!-- What is different about each subject, handed out with the plan. One section per subject of plan.ts. -->
 
-## code
-
-- The learner reads, mends and builds real lines from the first page. Every question about code has the code in `before`.
-- The way up, never two steps at once: read it, say what it prints, change one value, fill a gap, mend a broken line, build the lines, write it all. Something broken to mend by lesson 2.
-- One program grows through the course. fill-gaps leaves out what this lesson taught; put-in-order builds whole lines; keypad for a number it prints; write-code runs Python, JavaScript and TypeScript and shows a web page as it is written; in those a lesson ends with one.
-- Leave out a line the language demands but you cannot explain yet, and say so once. The last lesson shows the whole file.
-- Run each program in your head, line by line, before you say what it prints. Never send the learner to a terminal or an editor.
-
 ## language
 
 - Lessons are moments: say hello, order, ask the way. Four to six new words or phrases and one pattern in each, and earlier ones come back.
@@ -15,14 +7,6 @@
 - fill-gaps for what they would really say. Wrong tiles are words they have met. End on a short talk where they answer.
 - Check gender, accents and word order twice. If two answers are natural, ask another way.
 - Nobody can work out a foreign word. Show it with its meaning in `before`, on the page that uses it.
-
-## maths
-
-- Use the letters, terms and method of the learner's school year, and the kinds of question its tests ask.
-- A case small enough to do by eye, then the same with harder numbers, then the rule. Work one case, a step a line, before they do it alone.
-- keypad for most answers, and somebody's work with one slip in it. They do the steps; they never sort them.
-- `mistakes` holds what a slip gives: the sign left behind, the half forgotten. A minus is a case of its own.
-- Work every answer out and put it back into the question. Maths goes in `$...$`.
 
 ## puzzles
 
