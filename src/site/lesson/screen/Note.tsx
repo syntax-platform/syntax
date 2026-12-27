@@ -1,6 +1,6 @@
 // What the lesson says back, in the shelf under the page. The spoken region is there from the start, so a
 // screen reader hears the title and then the reason.
-import { memo, useLayoutEffect, useRef, type ReactNode } from 'react'
+import { memo, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Eye, Info, Lightbulb, RotateCw, Check } from 'lucide-react'
 import { repliesOf, type LessonReading, type PageDoc } from '@syntax-platform/course'
 import { logWarn } from '../../core/log'
@@ -110,30 +110,23 @@ export interface NoteProps {
 
 export const Note = memo(function Note({ words, saying, link }: NoteProps) {
   const said = useRef<HTMLDivElement>(null)
-  // A reply that is taller than its place scrolls in it, by hand or with the arrow keys.
+  const [cut, setCut] = useState(false)
+  /** What was opened: the next thing said is short again. */
+  const [opened, setOpened] = useState('')
+  const open = opened === saying
   useLayoutEffect(() => {
-    const el = said.current
-    if (!el) return
-    // Nothing is said, so there is nothing to measure: the page that comes in now has the frame to itself.
-    if (!words) {
-      el.removeAttribute('data-more')
-      el.removeAttribute('tabindex')
-      return
-    }
-    // By where the last line stands and not by scrollHeight, which counts the way the words still have to come in.
-    const last = el.lastElementChild as HTMLElement | null
-    const more = !!last && last.offsetTop + last.offsetHeight - el.offsetTop > el.clientHeight + 1
-    el.toggleAttribute('data-more', more)
-    if (more) el.tabIndex = 0
-    else el.removeAttribute('tabindex')
-    el.scrollTop = 0
-  }, [saying, words?.body])
+    const body = said.current?.querySelector<HTMLElement>('.sx-lesson-said-body')
+    if (!open) setCut(!!body && body.scrollHeight > body.clientHeight + 2)
+  }, [saying, words?.body, open])
   return (
     <div className="sx-lesson-note" data-empty={words ? undefined : ''}>
-      <div className="sx-lesson-say">
-        <div ref={said} className="sx-lesson-said" role="status" data-testid="lesson-note" data-link={link ? '' : undefined}>
+      <div className="sx-lesson-say" data-open={open || undefined} data-cut={(cut && !open) || undefined}>
+        <div ref={said} className="sx-lesson-said" role="status" data-testid="lesson-note" data-link={link ? '' : undefined} tabIndex={open ? 0 : undefined}>
           {words ? <Words key={saying} words={words} seen /> : null}
         </div>
+        {words && (cut || open) ? (
+          <button type="button" className="sx-lesson-more-words" data-testid="lesson-expand" aria-expanded={open} onClick={() => setOpened(open ? '' : saying)}>{open ? 'Show Less' : 'Expand'}</button>
+        ) : null}
         {link ? (
           <button type="button" className="sx-lesson-link" data-testid={link.label === 'Show Answer' ? 'lesson-show-answer' : 'lesson-next-hint'} onClick={link.press}>{link.label}</button>
         ) : null}

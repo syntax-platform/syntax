@@ -53,7 +53,7 @@
 /* A book takes the whole frame, whatever room other pages leave for a verdict. */
 .sx-lesson:not(.sx-player) .sx-lesson-frame .sx-lesson-column:has(.sx-passage) { align-self: stretch; min-height: 0; }
 .sx-lesson-column:has(.sx-passage) .sx-lesson-page, .sx-passage { flex: 1 1 0; display: flex; flex-direction: column; min-height: 0; }
-.sx-lesson-frame.sx-lesson-frame[data-holds='passage'] .sx-lesson-note[data-empty] { min-height: 0; padding: 0; }
+.sx-lesson-frame.sx-lesson-frame[data-holds='passage'] .sx-lesson-note[data-empty] { padding: 0; }
 /* Made ready under a question, it is cut for the room it will have: that note's too. */
 @media (min-width: 640px) { .sx-lesson-frame.sx-lesson-frame:not([data-holds='passage']) [data-stand='ready'] .sx-lesson-column:has(.sx-passage) { margin-bottom: calc(var(--note-room, 20px) * -1); } }
 /* On a computer a text of one page stands a little over the middle. */

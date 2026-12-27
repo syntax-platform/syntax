@@ -43,7 +43,7 @@ body { margin: 0; }
 
 /* The lesson's own frame, in the flow of a page instead of filling the window. */
 .sx-show-lesson.sx-lesson { height: auto; }
-.sx-show-lesson .sx-lesson-frame { flex: none; margin: 0; }
+.sx-show-lesson .sx-lesson-frame { flex: none; }
 .sx-show-lesson .sx-lesson-stage { min-height: 300px; padding-block: 36px; overflow: visible; }
 
 /* ---- How an AI writes it ---- */

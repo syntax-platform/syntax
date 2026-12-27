@@ -10,7 +10,7 @@ function openMenu(sides: Sides, side: QuestionSide = 'left') {
   render(<LessonMenu soundOn questionSide={side} onQuestionSideChange={onQuestionSideChange} askSides={askSides} fresh onStartOver={() => {}} />)
   expect(askSides).not.toHaveBeenCalled()
   fireEvent.click(screen.getByTestId('lesson-menu'))
-  const [left, top, right] = ['On the Left', 'On Top', 'On the Right'].map(name => screen.getByRole<HTMLButtonElement>('menuitemradio', { name }))
+  const [left, top, right] = ['Left', 'Top', 'Right'].map(name => screen.getByRole<HTMLButtonElement>('menuitemradio', { name }))
   return { left: left!, top: top!, right: right!, onQuestionSideChange, askSides }
 }
 const chosen = () => screen.getAllByRole('menuitemradio').filter(one => one.getAttribute('aria-checked') === 'true').map(one => one.textContent)
@@ -18,7 +18,7 @@ const chosen = () => screen.getAllByRole('menuitemradio').filter(one => one.getA
 describe('where the question stands', () => {
   it('has three places, marks the one it is and turns to another with the menu still open', () => {
     const { left, right, onQuestionSideChange } = openMenu('all')
-    expect(chosen()).toEqual(['On the Left'])
+    expect(chosen()).toEqual(['Left'])
     fireEvent.click(left)
     expect(onQuestionSideChange).not.toHaveBeenCalled()
     fireEvent.click(right)
@@ -28,7 +28,7 @@ describe('where the question stands', () => {
 
   it('marks the right on a page that is never under its question', () => {
     const { left, top, right } = openMenu('beside', 'top')
-    expect(chosen()).toEqual(['On the Right'])
+    expect(chosen()).toEqual(['Right'])
     expect([left, top, right].map(one => one.disabled)).toEqual([false, true, false])
   })
 

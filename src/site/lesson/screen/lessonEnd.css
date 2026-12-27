@@ -17,7 +17,6 @@
 }
 
 .sx-lesson[data-phase='done'] .sx-lesson-frame {
-  border-color: var(--ground-floor);
   color: #fff;
 }
 

@@ -1,4 +1,5 @@
 import { isLabEnabled, useLab, type LabId } from '../core/labs'
+import { LABS } from '../core/choices'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { type PageDoc, type PageContent, type TextInput, type ChooseOneInput, type ChoosePointsInput, type MoveShapeInput, type DriveRoverInput, type LogicGatesInput, type ReadCodeInput, type PassageInput,
   type LessonAction, type LessonReading, type Said, type SaidOne, type PartName, graphsOf, knownTo, litPicture, partingFrom, partingInWords, pictureReply } from '@syntax-platform/course'
@@ -6,6 +7,7 @@ import type { ProblemInput } from '@syntax-platform/course/parts'
 import type { WinName } from '../lesson/wins/win'
 import { Above, Facts, Question, type AboveParts } from '../lesson/parts/core/Question'
 import { Rich } from '../lesson/parts/core/Rich'
+import { plain } from '@syntax-platform/course/parts/core/text'
 import { AnswerTile, inRow, lineOf, type TileLook } from '../lesson/parts/core/AnswerTile'
 import { usePhone } from '../ui/useMedia'
 import { stacked } from '../lesson/parts/core/fractions'
@@ -50,6 +52,9 @@ import './pages.css'
 export { EMPTY_ANSWER } from './pageTypes'
 export type { PageAnswer, PageContext } from './pageTypes'
 
+/** Up to this many letters a page of words is set as a whole screen, not as reading. */
+const BRIEF = 170
+
 function TextPage({ page, context }: { page: PageDoc; context: PageContext }) {
   const input = page.input as TextInput
   const before = (page.before ?? []).filter(item => !('text' in item))
@@ -70,12 +75,15 @@ function TextPage({ page, context }: { page: PageDoc; context: PageContext }) {
     )
   }
   const was = before.length ? undefined : context.earlier?.at(-1)
+  const body = input.body ?? ''
+  /** Up to about three lines, with no picture over them. */
+  const brief = !was && !before.length && !/\n/.test(body.trim()) && plain(body).length <= BRIEF
   return (
-    <div className="sx-lesson-group" data-testid="page-text">
+    <div className="sx-lesson-group" data-testid="page-text" data-brief={brief || undefined}>
       {was ? <><SolvedPicture page={was} /><Recap page={was} /></> : null}
       {title}
       {before.map((item, i) => <Roomy key={i} item={item}><Content item={item} drawn={STILL} /></Roomy>)}
-      <div className="sx-page-text"><Paragraphs text={input.body ?? ''} /></div>
+      <div className="sx-page-text"><Paragraphs text={body} /></div>
     </div>
   )
 }
@@ -254,6 +262,11 @@ export const DRAWINGS: Record<string, Drawing> = {
 }
 
 export const canDrawPage = (kind: string): boolean => Object.hasOwn(DRAWINGS, kind) && (!DRAWINGS[kind]!.lab || isLabEnabled(DRAWINGS[kind]!.lab))
+/** The Lab that has to be on before this page can be drawn, when that is all it waits for. */
+export const waitsForLab = (kind: string): string | null => {
+  const lab = Object.hasOwn(DRAWINGS, kind) ? DRAWINGS[kind]!.lab : undefined
+  return lab && !isLabEnabled(lab) ? LABS[lab].title : null
+}
 export const footLiesOver = (kind: string | undefined): boolean => !!kind && DRAWINGS[kind]?.foot === 'over'
 export const fillsLesson = (kind: string | undefined): boolean => !!kind && !!DRAWINGS[kind]?.fills
 export const winOf = (kind: string | undefined): WinName => (kind && DRAWINGS[kind]?.win) || 'plain'

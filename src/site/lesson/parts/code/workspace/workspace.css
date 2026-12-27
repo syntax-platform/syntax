@@ -26,7 +26,6 @@
 .sx-work-right { display: grid; grid-template-rows: calc(var(--words) - var(--gap) / 2) var(--gap) minmax(0, 1fr); min-width: 0; min-height: 0; }
 .sx-work-right > .sx-work-window:not(.sx-work-results) { display: flex; }
 /* The lesson's own card opens up, so that each window stands by itself, down to the foot of the screen. */
-.sx-lesson-frame.sx-lesson-frame[data-holds='windows'] { margin: 0; border: 0; border-radius: 0; }
 .sx-lesson-stage .sx-work { box-sizing: border-box; padding: 0 12px calc(12px + env(safe-area-inset-bottom, 0px)); }
 /* The bar lies over the foot of the code, inside its window, and whatever scrolls under it ends clear of it. */
 .sx-work { --bar: 70px; --clear: calc(var(--bar) + 20px); }

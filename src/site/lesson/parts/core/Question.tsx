@@ -43,7 +43,7 @@ export function Question({ text, before, how, id }: { text: string; before?: str
   const { told, ask, under } = partedQuestion(text, before ?? above.words)
   return (
     <>
-      <div className="sx-question" id={id} data-long={plain(told + ask + under).length > HEADLINE || undefined}>
+      <div className="sx-question" id={id} data-long={plain(told + ask + under).length > HEADLINE || undefined} data-story={Boolean(told || under) || undefined}>
         <Facts text={told} />
         <p className="sx-page-prompt"><Rich text={ask} full /></p>
         <Facts text={under} />
