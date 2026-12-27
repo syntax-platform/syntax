@@ -8,7 +8,7 @@ import { syntaxCourse } from '../../courses/realCourses'
 import { removeCourse } from '../../courses/saved'
 import { siteLessonTypes } from '../../course/lessonTypes'
 import { loadSitePrefs, saveSitePrefs, writeSoundPreference, type SitePrefs } from '../../settings/settingsModel'
-import { skipIntroOnNextLoad, writeIntroOnOpen } from '../../welcome/welcomeIntro'
+import { skipIntroOnNextLoad } from '../../welcome/welcomeIntro'
 import { hasPart } from '../channel'
 import { isLab, isPart, startOf, type ChoiceId, type Chosen, type SettingId } from '../choices'
 import { setLabEnabled } from '../labs'
@@ -27,7 +27,6 @@ const inPrefs = (id: keyof SitePrefs) => (to: unknown) => saveSitePrefs({ ...loa
 const SAVE: Record<SettingId, (to: unknown) => boolean> = {
   theme: to => writeColorModePreference(to as ColorModePreference),
   sounds: to => writeSoundPreference(to === true),
-  introOnOpen: to => writeIntroOnOpen(to === true),
   questionSide: inPrefs('questionSide'),
   drawMode: inPrefs('drawMode'),
   showPlan: inPrefs('showPlan'),

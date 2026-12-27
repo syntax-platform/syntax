@@ -148,10 +148,10 @@ export async function leaveBoot(): Promise<void> {
 }
 
 /** Puts the S and its colours back over the page, for the intro played from Settings. */
-export async function raiseBoot(): Promise<HTMLElement | null> {
+export function raiseBoot(): HTMLElement | null {
   if (!layer || layer.isConnected) return null
   document.documentElement.dataset.boot = 'middle'
   document.body.append(layer)
-  await layer.animate([{ opacity: 0 }, { opacity: 1 }], { duration: CLEAR_MS, easing: 'ease-out' }).finished.catch(() => undefined)
+  layer.animate([{ opacity: 0 }, { opacity: 1 }], { duration: CLEAR_MS, easing: 'ease-out' })
   return layer
 }

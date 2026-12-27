@@ -1,0 +1,79 @@
+/* The welcome over the start-up screen (index.html), whose S and sizes it uses. moves.ts moves it. */
+.boot-s[data-says],
+.boot-s[data-says] > span,
+.boot-word > i {
+  will-change: transform;
+}
+
+.boot-word {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  font: 800 calc(var(--s) * 0.58) / 1 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+  letter-spacing: -0.045em;
+  /* As much room under the left half as over the right one, and as far from the slanting w as from the round e. */
+  transform: translate(calc(-50% - 0.035em * var(--word-fit, 1)), calc(-50% - 0.126em * var(--word-fit, 1))) scale(var(--word-fit, 1));
+}
+
+/* The ground of the word, as the S has its own, under all of its letters. */
+.boot-word.is-edge {
+  -webkit-text-stroke: 0.13em var(--edge);
+  stroke-linejoin: round;
+}
+
+.boot-word > i {
+  font-style: normal;
+  opacity: 0;
+}
+
+/* The light goes down while the sound builds up. */
+.boot-dim {
+  position: absolute;
+  inset: 0;
+  background: #05050c;
+  opacity: 0;
+}
+
+.boot-ask,
+.boot-skip {
+  position: fixed;
+  padding: 12px 18px;
+  border: 0;
+  border-radius: 24px;
+  background: #fff;
+  color: #111215;
+  font: 700 1rem/1.5 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+  cursor: pointer;
+  animation: boot-in 240ms ease-out both;
+}
+
+/* Seen from its first frame, so that it can take the keyboard at once. */
+@keyframes boot-in {
+  from {
+    opacity: 0;
+  }
+}
+
+html[data-theme='dark'] :is(.boot-ask, .boot-skip) {
+  background: #111215;
+  color: #fff;
+}
+
+.boot-ask {
+  top: min(calc(var(--y) + var(--s) + 42px), calc(100svh - 64px - env(safe-area-inset-bottom, 0px)));
+  left: 50%;
+  outline: none;
+  transform: translateX(-50%);
+}
+
+/* In the corner a thumb reaches, and the S and its word never do. */
+.boot-skip {
+  right: max(20px, env(safe-area-inset-right, 0px));
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+}
+
+.boot-skip:focus-visible {
+  outline: 3px solid var(--sx-accent, #1f5af0);
+  outline-offset: 3px;
+}

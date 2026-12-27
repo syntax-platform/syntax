@@ -1,21 +1,32 @@
 import welcomeAudioUrl from './audio/welcome.m4a?url'
 
 /** How long a skip takes to go quiet. */
-const SKIP_FADE_SEC = 0.2
+const SKIP_FADE_SEC = 0.5
 /** A browser that allows sound answers well within this. */
 const ALLOWED_WAIT_MS = 250
+/** After a press it is allowed, and only the device can still be slow. */
+const PRESSED_WAIT_MS = 1500
 const LOAD_WAIT_MS = 1500
 
 const wait = <T,>(ms: number, value: T) => new Promise<T>(resolve => window.setTimeout(resolve, ms, value))
 
+/** How long audio/welcome.m4a builds up before the voice in it begins. */
+const RISE_MS = 3500
+
 export interface IntroSound {
-  /** Says "welcome" `leadMs` from now. It ends by itself. */
+  /** How long it builds up before it says "welcome". Silence has nothing to wait for. */
+  riseMs: number
+  /** The browser holds sound back until somebody presses something. */
+  held: boolean
+  /** Called inside that press. False when there is still no sound. */
+  allow(): Promise<boolean>
+  /** Begins to build up `leadMs` from now. It ends by itself. */
   start(leadMs: number): void
   /** Skipped: quiet at once. */
   stop(): void
 }
 
-const SILENT: IntroSound = { start() {}, stop() {} }
+const SILENT: IntroSound = { riseMs: 0, held: false, allow: async () => false, start() {}, stop() {} }
 
 async function load(context: AudioContext, url: string): Promise<AudioBuffer> {
   const response = await fetch(url)
@@ -23,10 +34,7 @@ async function load(context: AudioContext, url: string): Promise<AudioBuffer> {
   return context.decodeAudioData(await response.arrayBuffer())
 }
 
-/**
- * Gets the voice ready, or answers with silence: browsers hold sound back until the first press on a page, and the
- * intro neither waits nor asks for one. `context` is made inside a click when the intro starts from Settings.
- */
+/** Gets the voice ready, or answers with silence. `context` is made inside a click when the intro was asked for. */
 export async function prepareSound(context?: AudioContext): Promise<IntroSound> {
   if (typeof AudioContext === 'undefined') return SILENT
   let audio: AudioContext
@@ -38,9 +46,11 @@ export async function prepareSound(context?: AudioContext): Promise<IntroSound> 
   const close = () => {
     if (audio.state !== 'closed') void audio.close().catch(() => {})
   }
-  const ready = load(audio, welcomeAudioUrl).catch(() => null)
-  const allowed = await Promise.race([audio.resume().then(() => true, () => false), wait(ALLOWED_WAIT_MS, false)])
-  const voice = allowed ? await Promise.race([ready, wait(LOAD_WAIT_MS, null)]) : null
+  const resumed = (most: number) => Promise.race([audio.resume().then(() => true, () => false), wait(most, false)])
+  const [allowed, voice] = await Promise.all([
+    resumed(ALLOWED_WAIT_MS),
+    Promise.race([load(audio, welcomeAudioUrl).catch(() => null), wait(LOAD_WAIT_MS, null)]),
+  ])
   if (!voice) {
     close()
     return SILENT
@@ -49,6 +59,9 @@ export async function prepareSound(context?: AudioContext): Promise<IntroSound> 
   gain.connect(audio.destination)
 
   return {
+    riseMs: RISE_MS,
+    held: !allowed,
+    allow: () => resumed(PRESSED_WAIT_MS),
     start(leadMs) {
       const source = audio.createBufferSource()
       source.buffer = voice
