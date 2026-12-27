@@ -1,7 +1,7 @@
 import welcomeAudioUrl from './audio/welcome.m4a?url'
 
 /** How long a skip takes to go quiet. */
-const SKIP_FADE_SEC = 0.2
+const SKIP_FADE_SEC = 0.5
 /** A browser that allows sound answers well within this. */
 const ALLOWED_WAIT_MS = 250
 /** After a press it is allowed, and only the device can still be slow. */
