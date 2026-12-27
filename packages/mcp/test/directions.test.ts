@@ -31,8 +31,12 @@ it('hands a browser AI the subject notes through guide, including the topic file
   const code = GUIDE_TOPICS.find(one => one.topic === 'teaching-code')!
   const java = GUIDE_NOTES.find(one => one.topic === 'java')!
   const maths = GUIDE_TOPICS.find(one => one.topic === 'teaching-maths')!
-  assert.match(code.text, /Until methods come, test what the whole program/)
+  assert.match(code.text, /Until methods come, a workspace tests what the whole program/)
   assert.match(java.text, /Lesson 1 is the opening: what Java is/)
+  assert.match(code.text, /A five-lesson quiz then stores a word/)
+  assert.match(GUIDE_NOTES.find(one => one.topic === 'python')!.text, /Lesson 1 is the opening: what Python is/)
+  assert.match(GUIDE_NOTES.find(one => one.topic === 'sql')!.text, /SQL has no write-code/)
+  assert.match(GUIDE_NOTES.find(one => one.topic === 'git')!.text, /Git has no write-code/)
   assert.match(maths.text, /fractions|percent/i)
   assert.ok(GUIDE_NOTES.find(one => one.topic === 'quadratics'))
 })

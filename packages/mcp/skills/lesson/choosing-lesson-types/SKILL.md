@@ -23,7 +23,7 @@ Use one of these for the main idea of a lesson.
 | --- | --- |
 | [take-hold](types/take-hold.md) | pulls or taps parts of a picture |
 | [plot](types/plot.md) | moves a line, a curve or a point on a graph |
-| [change-and-see](types/change-and-see.md) | changes amounts and switches to reach a goal |
+| [change-and-see](types/change-and-see.md) | changes amounts and switches to reach a goal (not for maths) |
 | [run-code](types/run-code.md) | completes a small program and watches it run |
 | [drive-rover](types/drive-rover.md) | drives a rover with a program |
 | [move-shape](types/move-shape.md) | slides, turns, mirrors or stretches a shape |
@@ -39,7 +39,7 @@ Use these when they should be able to do it without a list to choose from.
 | [fill-gaps](types/fill-gaps.md) | completes a line of code or a sentence |
 | [write-code](types/write-code.md) | writes a short program |
 | [workspace](types/workspace.md) | writes a longer program with files, as the whole lesson |
-| [logic-gates](types/logic-gates.md) | completes a circuit of logic gates |
+| [logic-gates](types/logic-gates.md) | completes a circuit of logic gates (logic and binary only) |
 
 ## Predict, compare or sort
 

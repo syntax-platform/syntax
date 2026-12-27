@@ -9,7 +9,7 @@ W3Schools has a page for each of these under "Java".
 
 Lesson 1 is the opening: what Java is, what this course will teach, then one small try. It is not "Printing Text". After that, one new thing a lesson, starting with printing. Show the Java on the page with `read-code`, `fill-gaps` or `choose-one`. A `workspace` is for a lesson where they write a real program, and then it is the only page. Syntax runs real Java in a workspace, and nowhere else. When a workspace first shows the whole file, say in one sentence that the program starts at `main`, and that the other words are explained later.
 
-A shop till grows through part 1: each lesson adds the line it teaches, and starts from the program the last one ended with. Until methods come, test what the whole program `prints`.
+A shop till grows through part 1: each lesson adds the line it teaches, and starts from the program the last one ended with. Until methods come, a workspace tests what the whole program prints. Java has no write-code.
 
 ## Part 1: First programs
 1. Printing Text. `System.out.println("Hi");`: quotes round text, the semicolon. Common mistake: forgetting the quotes. (Java Output)

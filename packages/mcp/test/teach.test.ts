@@ -31,8 +31,12 @@ it('gives each subject its own way of teaching, and a key that shows it was read
   }
   holds(howToPlan({ subject: 'code', topic: 'Java', learner: 'never wrote code', request: 'ready', level: 'beginner' }), 'teaching-code', 'or for java', 'does not wait for that call', '## The climb', '"harder"')
   holds(howToPlan({ subject: 'maths', topic: 'quadratic equations', learner: 'grade 10', request: 'ready', level: 'high-school' }), 'teaching-maths', 'or for quadratics')
-  holds(howToPlan({ subject: 'maths', topic: 'percentages', learner: 'never used percentages', request: 'ready', level: 'elementary' }), 'take-hold')
-  lacks(howToPlan({ subject: 'maths', topic: 'percentages', learner: 'never used percentages', request: 'ready', level: 'elementary' }), 'change-and-see', 'logic-gates')
+  holds(howToPlan({ subject: 'code', topic: 'Python', learner: 'never wrote code', request: 'ready', level: 'beginner' }), "The first item below is that lesson's try", 'five-lesson quiz', 'Skip any the learner already knows')
+  lacks(howToPlan({ subject: 'code', topic: 'Python', learner: 'never wrote code', request: 'ready', level: 'beginner' }), 'first 4 of these')
+  holds(howToPlan({ subject: 'maths', topic: 'percentages', learner: 'never used percentages', request: 'ready', level: 'elementary' }), 'take-hold', 'Half the lessons or more turn on take-hold.', 'If they already know fractions')
+  lacks(howToPlan({ subject: 'maths', topic: 'percentages', learner: 'never used percentages', request: 'ready', level: 'elementary' }), 'change-and-see', 'logic-gates', 'solve-clues', 'turn on take-hold, plot')
+  holds(howToPlan({ subject: 'maths', topic: 'probability', learner: 'middle school', request: 'ready', level: 'middle-school' }), 'Half the lessons or more turn on take-hold.')
+  lacks(howToPlan({ subject: 'maths', topic: 'probability', learner: 'middle school', request: 'ready', level: 'middle-school' }), 'Play this one too', 'solve-clues', 'turn on take-hold, plot')
   assert.doesNotMatch(howToPlan({ subject: 'maths', topic: 'Logic puzzles', request: 'ready' }), /change-and-see/)
   for (const [subject, topic] of [['code', 'Java'], ['code', 'Python'], ['maths', 'quadratic equations']] as const) {
     const { length } = howToPlan({ subject, topic, learner: 'never wrote code', request: 'ready', level: 'beginner' })
@@ -105,7 +109,9 @@ it('leaves puzzles made of clues out of a course that is not in English', () => 
 it('hands out the next lesson each time, and the last look at the end', () => {
   const one = plan()
   holds(planKept(one, 'c1', null, lessonTypes), 'lessonId "make-it-talk"', 'This is the opening. Write it in your own words.', 'Use 3 to 6 pages.')
-  lacks(planKept(one, 'c1', null, lessonTypes), 'Lost property', 'Free delivery', 'System.out.println("Hello")', '# One whole lesson')
+  lacks(planKept(one, 'c1', null, lessonTypes), 'Lost property', 'Free delivery', 'System.out.println("Hello")', '# One whole lesson', 'Page 1 asks without that new word.')
+  holds(planKept({ ...one, topic: 'Python' }, 'c1', null, lessonTypes), 'Lessons beside each other open on different kinds, and each ends with write-code.')
+  lacks(planKept({ ...one, topic: 'Python' }, 'c1', null, lessonTypes), 'open and end on different kinds')
   lacks(planKept(one, 'c1', null, lessonTypes), 'Capital of France', 'when `seats`')
   // The longest thing an AI reads, so it stays short, and quotes that travel as two signs stay out of it.
   for (const subject of SUBJECT_KEYS) for (const level of LEVELS) {

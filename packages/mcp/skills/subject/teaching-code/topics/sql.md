@@ -5,6 +5,10 @@ topics: sql|database
 
 # SQL
 
+Lesson 1 is the opening: what a table is, what this course will teach, then one SELECT. It is not a lesson named Choosing Columns.
+
+SQL has no write-code. They read which rows a finished query gives, then fill gaps or choose. The last lesson is fill-gaps on the whole query, not a blank page.
+
 W3Schools has a page for each under "SQL". Use one small table all through (four to six rows of `songs`, with a name, an artist, a year and the plays), and put it on every page that asks about it. Work every answer out from those rows.
 
 One new thing a lesson. The learner runs a small radio station, and each lesson answers a question it really has. They read which rows a finished query gives before they write one.

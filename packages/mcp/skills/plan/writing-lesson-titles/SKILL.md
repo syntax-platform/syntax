@@ -56,10 +56,10 @@ The title stands on a card beside other courses. It needs the subject in it and 
 Put all the titles under each other and read them as the learner will:
 
 > **Make a Quiz in Python**
-> 1. Printing Text
-> 2. Asking a Question
-> 3. Checking the Answer
-> 4. Keeping Score
+> 1. What Python Is
+> 2. Storing a Name
+> 3. Asking a Question
+> 4. Checking the Answer
 > 5. Building Your Own Quiz
 
 You can see what is in the course and in what order. If a title needs explaining, change it.

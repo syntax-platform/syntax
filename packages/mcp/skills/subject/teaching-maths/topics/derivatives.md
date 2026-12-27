@@ -5,6 +5,8 @@ topics: derivative|calculus|differentiat
 
 # Derivatives
 
+Lesson 1 is the opening. Speed at One Moment is its try. The Slope of a Curve uses plot.
+
 1. Speed at One Moment. A car's distance and time: average speed first, then over a shorter and shorter time.
 2. The Slope of a Curve. Two points on $y = x^2$ slide together on a plot. Common mistake: the slope is different at every point.
 3. The Derivative of x². From $(x + h)^2$, one line a step, until h goes away.

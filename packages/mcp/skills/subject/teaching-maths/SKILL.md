@@ -12,7 +12,7 @@ metadata:
 - Use the letters, terms and method of the learner's school year, and the kinds of question its tests ask.
 - Start with a case they can do by looking, then one thing changed, then the rule. On a later lesson, page 1 lets them find the idea out. The rule waits for the text page. For a young learner or a new method, work one case, a step a line, before they do it alone.
 - Move from the thing, to a picture of it, to its symbols, on the same drawing, so they see which symbol is which part.
-- In at least half the lessons the main page moves: take-hold or plot. Syntax refuses the plan otherwise.
+- In at least half the lessons the main page moves: take-hold, or plot where the topic is drawn. Syntax refuses the plan otherwise.
 - keypad for most answers, and once a lesson somebody's work with one slip in it. They do the steps; they never sort them.
 - `mistakes` holds what a slip gives: the sign left behind, the half forgotten, fractions added top and bottom, a longer decimal read as bigger.
 - Work every answer out and put it back into the question. Maths goes in `$...$`.
