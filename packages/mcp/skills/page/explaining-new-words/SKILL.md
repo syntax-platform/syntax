@@ -13,9 +13,11 @@ Give the word with what it does, in one plain sentence, and use it in an example
 
 **Bad.** From a Java course Claude made in Syntax: "i is the usual name for a counter (short for index or iterator)." Two new words to explain one, and the learner has not counted with it yet.
 
-**Good.** W3Schools (w3schools.com/java/java_variables.asp): "Variables are containers for storing data values." Then each kind with an example: "String - stores text, such as "Hello"". The word, what it does, and something real it holds, before anything else.
+**Good.** W3Schools (java_variables.asp): "Variables are containers for storing data values." Then each kind with an example: "String - stores text, such as "Hello"". The word, what it does, and something real it holds, before anything else.
 
 **Good, in a Syntax page, in our own words.** "A **variable** keeps a value under a name, so you can use it later. `score = 0` keeps 0 under the name `score`."
+
+**Good, for the counter.** "`i` counts the turns: 0, then 1, then 2."
 
 ## Do they need it?
 

@@ -13,7 +13,7 @@ Write the text page the way W3Schools explains, in your own words: short sentenc
 
 **Bad.** From a Java course ChatGPT made in Syntax: "A `for` loop is convenient when you know the counter pattern. Its header has three parts: initialization runs once; the condition is checked before each iteration; and the update runs after each iteration." 80 words in all, in words they don't know yet, with no example beside them.
 
-**Good.** W3Schools explains its first for loop (w3schools.com/java/java_for_loop.asp) by saying "The example below will print the numbers 0 to 4:", showing it, and then naming each part with its job:
+**Good.** W3Schools explains its first for loop (java_for_loop.asp) by saying "The example below will print the numbers 0 to 4:", showing it, and then naming each part with its job:
 
 > Statement 1 sets a variable before the loop starts: int i = 0
 >
@@ -21,7 +21,13 @@ Write the text page the way W3Schools explains, in your own words: short sentenc
 >
 > Statement 3 increases a value each time the code block has run: i++
 
-Each line points at one piece of the code they are looking at and says what it does. In Syntax that is a `read-code` page with a note on each line, and the text page after it says why: "`i < 5` is checked before every turn, so when `i` is 5 the loop stops before printing it."
+Each line points at one piece of the code they are looking at.
+
+**Good, in a Syntax lesson, in our own words.** They just ran `for i in range(5): print(i)`:
+
+> `range(5)` gives 0, 1, 2, 3 and 4. The loop prints each one, then stops, because 5 is not in that list.
+>
+> Note: the count starts at 0, so `range(5)` never gives 5.
 
 **Bad.** From a Java course ChatGPT made in Syntax: "`break` exits the nearest loop or switch immediately. `continue` skips the rest of the current iteration and moves to the next check/update." Two ideas on one page, with no loop to watch either of them in.
 

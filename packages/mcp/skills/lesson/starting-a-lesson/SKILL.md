@@ -19,11 +19,25 @@ Start the way W3Schools starts a page, in your own words. Ask the question the l
 >
 > It is owned by Oracle, and more than 3 billion devices run Java.
 
-Then it lists what Java is used for, from Android apps to games, and says "Java is often used in everyday programming tasks, like saying hello to a user:" above a five-line program that does it. It asks the question a beginner has, answers it in one sentence of plain words, gives facts they can picture, and shows Java working before the screen ends.
+Then: "Java is often used in everyday programming tasks, like saying hello to a user:" and a five-line program. Take the question, the one-sentence answer, and the program they can try. Leave "popular and powerful", and any list of why to learn it.
 
-**Good.** W3Schools' page on the while loop (java_while_loop.asp): "The while loop repeats a block of code as long as the specified condition is true:", then the general shape, then "In the example below, the code in the loop will run again and again, as long as a variable (i) is less than 5:", then the example. Each sentence says what comes next on the page, so the eye knows what to look for.
+**Good.** W3Schools' while loop (java_while_loop.asp): "The while loop repeats a block of code as long as the specified condition is true:", then the general shape, then "In the example below, the code in the loop will run again and again, as long as a variable (i) is less than 5:", then the example. Each sentence says what comes next, so the eye knows what to look for.
 
-**Bad.** From a Java course Claude made in Syntax: "Loops repeat a block of code. They save time, reduce errors and make code more readable." It is nearly W3Schools' own words, but the wrong ones: it kept the line that sells loops and dropped the example and the line that says what to watch in it. Copying the words does not copy the quality. The order does: the question, one sentence, what to watch, the example, then something to do.
+**Good, in a Syntax lesson, in our own words.** The first page of a loops lesson:
+
+> A `while` loop runs the same lines again and again, as long as a test is true. This one counts down from 3.
+>
+> ```
+> left = 3
+> while left > 0:
+>     print(left)
+>     left = left - 1
+> print("Go")
+> ```
+>
+> What does it print?
+
+**Bad.** From a Java course Claude made in Syntax: "Loops repeat a block of code. They save time, reduce errors and make code more readable." Nearly W3Schools' words, the wrong ones: it kept the selling line and dropped the example. Copying the words does not copy the quality. The order does.
 
 **Bad.** From a Java course ChatGPT made in Syntax, the first page of the loops lesson: "A loop repeats a block of code. Without loops, printing many numbers or checking every item would require repeated statements. A loop needs a stopping condition. Common bugs include..." Six ideas in 75 words, and no loop to look at.
 

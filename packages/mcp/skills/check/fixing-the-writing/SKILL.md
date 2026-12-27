@@ -11,15 +11,18 @@ Read every line as a learner who only wants to know what happens. Delete selling
 
 ## Bad and good
 
-**Bad.** From a Java course Claude made in Syntax: "Loops repeat a block of code. They save time, reduce errors and make code more readable." The second sentence sells, and the learner can check none of it.
+**Bad.** From a Java course Claude made in Syntax: "Loops repeat a block of code. They save time, reduce errors and make code more readable."
+**Good.** "A loop runs the same lines again and again. This one prints 0, then 1, then 2."
 
-**Bad.** The same course: "Loops and if/else work great together." It says nothing they can see.
+**Bad.** The same course: "Loops and if/else work great together."
+**Good.** "A loop can check each number. If it is even, print it."
 
-**Bad.** From a Java course ChatGPT made in Syntax: every reading page has the task line "Understand the idea", and every question "Choose the best answer". A task line that fits every page tells them nothing about this one.
+**Bad.** From a Java course ChatGPT made in Syntax: every reading page says "Understand the idea", and every question "Choose the best answer".
+**Good.** "What does this loop print?" The task names this page.
 
-**Good.** W3Schools, on the while loop (w3schools.com/java/java_while_loop.asp): "Note: Do not forget to increase the variable used in the condition (i++), otherwise the loop will never end!" One line names the mistake and what happens if you make it.
+**Good.** W3Schools, on the while loop (java_while_loop.asp): "Note: Do not forget to increase the variable used in the condition (i++), otherwise the loop will never end!" One line names the mistake and what happens if you make it.
 
-**Good.** W3Schools, on if and else (java_conditions.asp): "Think of it like real life: If it rains, take an umbrella. Otherwise, do nothing." One everyday case, in eleven words, that has the whole idea in it.
+**Good.** W3Schools, on if and else (java_conditions.asp): "Think of it like real life: If it rains, take an umbrella. Otherwise, do nothing." One everyday case, in eleven words.
 
 ## Delete
 
@@ -60,9 +63,19 @@ Six ideas, instructions they can't follow yet, and no loop. After:
 
 > A `while` loop runs the same lines again and again, as long as a test is true. This one counts down from 3.
 >
+> ```
+> left = 3
+> while left > 0:
+>     print(left)
+>     left = left - 1
+> print("Go")
+> ```
+>
+> What does it print?
+>
 > Note: if the test never becomes false, the loop never stops.
 
-The countdown sits beside it, and the other five ideas wait for pages of their own.
+The other five ideas wait for pages of their own.
 
 ## Then read the whole lesson
 
