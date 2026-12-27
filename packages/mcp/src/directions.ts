@@ -46,7 +46,7 @@ const GROUPS = ['start', 'plan', 'lesson', 'page', 'check', 'subject']
 /** The skill the others start from. */
 const FIRST = 'making-a-course'
 const listOf = (value: string | undefined) => value?.split(',').map(one => one.trim()).filter(Boolean)
-export const SKILLS: readonly Skill[] = GROUPS.flatMap(group => inside(`skills/${group}`).map(folder => {
+const ALL: Skill[] = GROUPS.flatMap(group => inside(`skills/${group}`).map(folder => {
   const path = `skills/${group}/${folder}`
   const { about: { name, description, given, levels, subjects }, text, body } = opened(`${path}/SKILL.md`)
   const metadata = Object.fromEntries(Object.entries({ given, levels, subjects }).filter(([, value]) => value)) as Record<string, string>
@@ -57,7 +57,11 @@ export const SKILLS: readonly Skill[] = GROUPS.flatMap(group => inside(`skills/$
   const [, title = name, first = ''] = /^# (.+)\n+([\s\S]*?)(?=\n## |$(?![\s\S]))/.exec(body) ?? []
   const files = filesIn(path).filter(file => file !== 'SKILL.md').map(file => ({ path: file, text: `${read(`${path}/${file}`)}\n` }))
   return { name, description, text, body, title, first: first.trim(), ...(Object.keys(metadata).length ? { metadata } : {}), ...(given ? { given: given as Moment } : {}), ...(levelList ? { levels: levelList as Level[] } : {}), ...(subjects ? { subjects: listOf(subjects)! } : {}), files }
-})).sort((a, b) => Number(b.name === FIRST) - Number(a.name === FIRST))
+}))
+/** In the order the first skill names them, which is the order of the work. */
+const named = ALL.find(skill => skill.name === FIRST)!.body
+const rank = (skill: Skill) => (skill.name === FIRST ? -1 : named.indexOf(`\`${skill.name}\``) >>> 0)
+export const SKILLS: readonly Skill[] = ALL.sort((a, b) => rank(a) - rank(b))
 
 /** The first parts of the skills handed out at this moment, for this course, each under its title. */
 export function givenAt(moment: Moment, { level, subject }: { level?: Level; subject?: string } = {}): string {
