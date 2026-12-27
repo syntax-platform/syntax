@@ -1,14 +1,14 @@
 // One page, played with the lesson's own engine, frame and words.
 import { useState } from 'react'
 import { LessonEngine, type LessonAction, type PageDoc } from '@syntax-platform/course'
-import { siteCourseKinds } from '../site/course/kinds'
+import { siteLessonTypes } from '../site/course/lessonTypes'
 import { canDrawPage, pageContext, renderPage } from '../site/course/pages'
 import { Note, noteFor } from '../site/lesson/screen/Note'
 import { Key } from '../site/ui/key'
 import '../site/lesson/screen/lesson.css'
 
 const VERDICTS: Record<string, string> = { right: 'right', hint: 'wrong', reveal: 'shown' }
-const start = (page: PageDoc) => new LessonEngine([page], siteCourseKinds, { drawable: canDrawPage })
+const start = (page: PageDoc) => new LessonEngine([page], siteLessonTypes, { drawable: canDrawPage })
 
 export function LivePage({ page, name }: { page: PageDoc; name: string }) {
   const [engine, setEngine] = useState(() => start(page))
@@ -23,7 +23,7 @@ export function LivePage({ page, name }: { page: PageDoc; name: string }) {
   }
 
   const words = noteFor(reading)
-  const asks = !!siteCourseKinds.get(page.kind)?.question && reading.button !== 'Continue'
+  const asks = !!siteLessonTypes.get(page.kind)?.question && reading.button !== 'Continue'
   const answered = reading.phase === 'right' || reading.phase === 'reveal'
   const label = reading.button === 'Check' || reading.button === 'Try Again' ? reading.button : 'Start Again'
   const press = () => {

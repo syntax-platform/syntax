@@ -3,7 +3,7 @@
 // tiles that say the same thing can stand in for each other.
 import { z } from 'zod'
 import { advice } from '../problems.js'
-import type { KindDeclaration } from '../kinds.js'
+import type { LessonType } from '../lesson-types.js'
 import { actOnSpaces, eachOnce, offersForSpaces, type Spaces } from '../parts/core/spaces.js'
 import { numberIn } from '../said-number.js'
 import { CodeLanguage } from '../parts/core/code.js'
@@ -171,7 +171,7 @@ function whichAreWrong({ answers }: FillGapsInput, wrong: readonly number[], sai
   return `${which} not right yet.${wrong.length < answers.length ? ' The rest can stay.' : ''}`
 }
 
-export const fillGapsKind: KindDeclaration<FillGapsInput, FillGapsAnswer> = {
+export const fillGapsType: LessonType<FillGapsInput, FillGapsAnswer> = {
   kind: 'fill-gaps',
   name: 'Fill the Gaps',
   purpose: 'The learner fills the gaps in a line of code or a sentence by picking tiles.',

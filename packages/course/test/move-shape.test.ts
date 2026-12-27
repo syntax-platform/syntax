@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { filledMoves, goalOf, holesOf, moveShapeInput, moveShapeKind, moveTiles, stopsOfShape, type MoveShapeInput } from '../src/kinds/move-shape.js'
+import { filledMoves, goalOf, holesOf, moveShapeInput, moveShapeType, moveTiles, stopsOfShape, type MoveShapeInput } from '../src/lesson-types/move-shape.js'
 
-const q = moveShapeKind.question!
+const q = moveShapeType.question!
 const page = (moves: unknown[], more = {}) => moveShapeInput.parse({ prompt: 'Bring it home.', x: { min: -6, max: 6 }, y: { min: -6, max: 6 }, shape: [[1, 1], [1, 3], [4, 1]], moves, ...more }) as MoveShapeInput
 const note = (input: MoveShapeInput, answer: string[]) => { const verdict = q.judge(input, answer)!; return verdict.outcome === 'wrong' ? verdict.note : verdict.outcome }
 
@@ -54,7 +54,7 @@ describe('moving a shape', () => {
     ['moves that change nothing', { moves: [{ turn: 180 }, { turn: 180 }] }, 'back to where it began'],
     ['nothing to fill', { moves: [{ turn: 180, given: true }] }, 'nothing to fill in'],
   ])('refuses %s', (_, more, said) => {
-    const read = moveShapeInput.safeParse({ ...moveShapeKind.example, ...more })
+    const read = moveShapeInput.safeParse({ ...moveShapeType.example, ...more })
     expect(read.error?.issues.map(issue => issue.message).join(' ')).toContain(said)
   })
 })

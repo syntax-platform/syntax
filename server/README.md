@@ -58,8 +58,8 @@ To retry a create, edit (`/ops`), undo or redo safely, send the same `requestId`
 
 | Route | Role | Does |
 |---|---|---|
-| `GET /api/reference` | none | Each page kind and each edit in a line (`list_kinds`), and a `version` hash. |
-| `GET /api/reference/:kind` | none | One kind whole (`read_kind`): its input schema, answer shape, an example that passes the checker, and advice. |
+| `GET /api/reference` | none | Each lesson type and each edit in a line (`list_lesson_types`), and a `version` hash. |
+| `GET /api/reference/:kind` | none | One lesson type whole (`read_lesson_types`): its input schema, answer shape, an example that passes the checker, and advice. |
 | `POST /api/check-course` | none | `{ course }`: upgraded, worked out and checked as a save would be, writing nothing. Returns `{ ok, problems, warnings, notes }`. |
 | `GET /api/published/course/:id` or `GET /api/published/course/:id/:number` | none | The newest or a numbered release, with its course, draft version, release number, note, publication time and maker name. |
 | `GET /api/makers/:makerId` | none | Public maker profile (`{ maker, courses }`): lists only published, unremoved courses from their latest releases. |

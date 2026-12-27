@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { LEVELS, type LessonDoc, type Level, type PageDoc } from '../src/index.js'
 import { applyOps } from '../src/ops.js'
-import { courseKinds } from '../src/parts/index.js'
+import { courseLessonTypes } from '../src/parts/index.js'
 import { offeredOf } from '../src/offered.js'
 import { workPage } from '../src/work/index.js'
 import { OWN_QUIZ, OWN_SITE, PROGRAM_PAGE, SUBJECT_KEYS, checkPlan, cluesMended, courseOf, flatPage, howToMend, laidOutOps, lessonProblems, levelOf, mendPages, tidyPages, withoutExtras, wayOf, wordsMet, type Plan, type PlanInput } from '../src/plan.js'
 
-const kinds = offeredOf(courseKinds())
+const lessonTypes = offeredOf(courseLessonTypes())
 const lesson = (name: string, more: Partial<NonNullable<PlanInput['lessons']>[number]> = {}) => ({ name, can: 'print a message', asks: 'Why does the text show without its quotes?', teach: 'println shows text', words: [], trap: 'forgetting the quotes', ...more })
 const input = (...lessons: ReturnType<typeof lesson>[]): PlanInput => ({ subject: 'code', topic: 'Java', learner: 'never wrote code', name: 'Make Java Decide', goal: 'Write small programs that decide and repeat.', lessons })
 const codes = (sent: PlanInput) => { const done = checkPlan(sent); return done.ok ? [] : done.problems.map(problem => problem.code) }
@@ -20,7 +20,7 @@ const told = (body: string) => ({ id: 'r', kind: 'text', input: { body } }) as P
 /** A page that explains: what the test is about, and a sentence beside it. */
 const read = (body: string) => told(`${body}\n\nThe screen shows one line, then the next, because the computer reads from the top.`)
 const ask = (prompt = 'What does `"Hi"` show?') => ({ id: 'a', kind: 'choose-one', input: { prompt, answer: 'a', choices: [{ id: 'a', label: 'Hi' }, { id: 'b', label: '"Hi"', hint: 'x' }] } }) as PageDoc
-const order = { id: 'o', kind: 'put-in-order', input: kinds.get('put-in-order')!.example } as PageDoc
+const order = { id: 'o', kind: 'put-in-order', input: lessonTypes.get('put-in-order')!.example } as PageDoc
 const written = (id: string, ...pages: PageDoc[]): LessonDoc => ({ id, name: id, pages })
 const found = (one: LessonDoc, course: LessonDoc[] = [], extra = [] as { word: string; means: string }[]) => lessonProblems(plan(), { lessons: course }, one, extra).map(problem => `${problem.at} ${problem.code}`)
 
@@ -243,7 +243,7 @@ it('takes a page written flat, and reads it as it reads the long form', () => {
 it('takes an edit in the form a page was written in, and keeps what an edit does not send', () => {
   const page = { id: 'q', kind: 'text', input: { body: 'Old.' } }
   const course = { schemaVersion: 1, kind: 'course', id: 'c', name: 'C', lessons: [{ id: 'l', name: 'L', pages: [page] }] }
-  const edited = (...ops: object[]) => { const done = applyOps(course as never, laidOutOps(ops) as never, kinds); return done.ok ? done.course.lessons[0]!.pages : done }
+  const edited = (...ops: object[]) => { const done = applyOps(course as never, laidOutOps(ops) as never, lessonTypes); return done.ok ? done.course.lessons[0]!.pages : done }
   expect(edited({ op: 'page.set', args: { lessonId: 'l', pageId: 'q', before: 'A till.' } })).toEqual([{ ...page, before: [{ text: 'A till.' }] }])
   expect(edited({ op: 'page.set', args: { lessonId: 'l', pageId: 'q', body: 'New.' } })).toEqual([{ ...page, input: { body: 'New.' } }])
   expect(edited({ op: 'page.add', args: { lessonId: 'l', page: { id: 'r', kind: 'text', body: 'More.' } } })).toEqual([page, { id: 'r', kind: 'text', input: { body: 'More.' } }])
@@ -268,7 +268,7 @@ it('says a goal the question forgot, and gives a slider room past its answer', (
 it('makes a puzzle work, with every clue the AI wrote if it can, and says so', () => {
   const page = (things: string[], clues: string[]) => ({ id: 'race', kind: 'solve-clues', input: { prompt: 'Who came where?', things, places: ['1st', '2nd', '3rd', '4th'].slice(0, things.length), clues } })
   const tidy = (one: ReturnType<typeof page>, topic = 'Logic puzzles') => (tidyPages([one], topic) as ReturnType<typeof page>[])[0]!
-  const works = (one: ReturnType<typeof page>) => kinds.get('solve-clues')!.input.safeParse(one.input).success
+  const works = (one: ReturnType<typeof page>) => lessonTypes.get('solve-clues')!.input.safeParse(one.input).success
   const four = ['Ava', 'Ben', 'Cleo', 'Dan']
   // Too few clues, one that is not true of the order sent, a chain read out a step at a time, and one clue alone.
   for (const clues of [['Ava is before Ben', 'Cleo is not 2nd'], ['Dan is just before Ava', 'Ben is not 1st'], ['Ava is before Ben', 'Ben is before Cleo', 'Dan is not 2nd'], ['Ava is before Ben']]) {
@@ -334,9 +334,9 @@ it('takes the short form an AI writes, and fills in the rest', () => {
   const long = ask().input
   expect(tidy('choose-one', long as object)).toEqual(long)
   // Every example an AI is shown passes as it is shown.
-  for (const { kind, example } of kinds.list()) {
+  for (const { kind, example } of lessonTypes.list()) {
     const sent = tidyPages([{ id: 'p', ...flatPage(kind, example as Record<string, unknown>) }]) as PageDoc[]
-    expect(workPage(kind, sent[0]!.input).ok || kinds.get(kind)!.input.safeParse(sent[0]!.input).success, kind).toBe(true)
+    expect(workPage(kind, sent[0]!.input).ok || lessonTypes.get(kind)!.input.safeParse(sent[0]!.input).success, kind).toBe(true)
   }
   // Choices sent again with their own right one leave nothing of the old answer.
   // Asked in another way, the scene stays unless a new one comes, or none is wanted.
@@ -382,12 +382,12 @@ it('mends a refused lesson from its changed pages alone', () => {
 })
 
 it('leaves out a field that does not exist, unless something is missing that it may stand for', () => {
-  const page = (input: object) => withoutExtras([{ kind: 'put-in-order', input }], kinds) as { input: object }[]
+  const page = (input: object) => withoutExtras([{ kind: 'put-in-order', input }], lessonTypes) as { input: object }[]
   const good = order.input as { items: object[]; prompt: string }
   expect(page({ ...good, distinct: true })).toEqual([{ kind: 'put-in-order', input: good }])
   expect(page({ prompt: 'Order these.', things: good.items })[0]!.input).toHaveProperty('things')
   const code = { ...OWN_QUIZ, level: 'easy' }
-  expect(withoutExtras([{ kind: 'write-code', input: code }], kinds)).toEqual([{ kind: 'write-code', input: OWN_QUIZ }])
+  expect(withoutExtras([{ kind: 'write-code', input: code }], lessonTypes)).toEqual([{ kind: 'write-code', input: OWN_QUIZ }])
 })
 
 it('shows pages of the learner\'s own that pass', () => {

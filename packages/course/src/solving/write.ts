@@ -4,7 +4,7 @@ import { ratio, type Ratio } from '../parts/keypad/exact.js'
 import { entryLatex, type Row } from '../parts/keypad/entry.js'
 import { decimalOf } from '../parts/keypad/judge.js'
 import { toPlaces } from '../parts/keypad/rounded.js'
-import { namesIn, parseFormula } from '../kinds/formula.js'
+import { namesIn, parseFormula } from '../lesson-types/formula.js'
 import { asNumber, foundIn, less, lineRow, minus, nought, pairOf, plus, same, steepness, times, type Found, type Known, type Line, type Place, type Solved } from './find.js'
 import type { ProblemInput } from './given.js'
 

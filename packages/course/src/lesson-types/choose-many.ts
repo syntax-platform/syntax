@@ -1,7 +1,7 @@
 // Choose every right answer. The learner is told "Choose all that apply".
 import { z } from 'zod'
 import { advice } from '../problems.js'
-import type { KindDeclaration } from '../kinds.js'
+import type { LessonType } from '../lesson-types.js'
 import { numberIn } from '../said-number.js'
 
 export const chooseManyFixes = {
@@ -78,7 +78,7 @@ function whatIsWrong(wrong: ChooseManyInput['choices'], missing: number): string
 
 const said = (choices: ChooseManyInput['choices']) => choices.map(({ label }) => numberIn(label) ?? label)
 
-export const chooseManyKind: KindDeclaration<ChooseManyInput, string[]> = {
+export const chooseManyType: LessonType<ChooseManyInput, string[]> = {
   kind: 'choose-many',
   name: 'Choose Many',
   does: 'Choose Several',

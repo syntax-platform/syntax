@@ -3,16 +3,16 @@
 import type { z } from 'zod'
 import { PageContent, type PageDoc } from './doc.js'
 import { saysOf, withoutParts } from './figures/parts.js'
-import type { KindRegistry } from './kinds.js'
-import { withOneTray } from './kinds/fill-gaps.js'
-import { withoutPairHints } from './kinds/match-pairs.js'
+import type { LessonTypes } from './lesson-types.js'
+import { withOneTray } from './lesson-types/fill-gaps.js'
+import { withoutPairHints } from './lesson-types/match-pairs.js'
 
-/** What a place knows: its kinds, and what it can show above a page. */
-export interface Shows { kinds: Pick<KindRegistry, 'get'>; content?: Pick<z.ZodType, 'safeParse'> }
+/** What a place knows: its lesson types, and what it can show above a page. */
+export interface Shows { lessonTypes: Pick<LessonTypes, 'get'>; content?: Pick<z.ZodType, 'safeParse'> }
 
-/** Whether a place that knows these kinds draws the page whole. */
-export function canShow(page: PageDoc, { kinds, content = PageContent }: Shows): boolean {
-  return !!kinds.get(page.kind)?.input.safeParse(page.input).success && (page.before ?? []).every(item => content.safeParse(item).success)
+/** Whether a place that knows these lesson types draws the page whole. */
+export function canShow(page: PageDoc, { lessonTypes, content = PageContent }: Shows): boolean {
+  return !!lessonTypes.get(page.kind)?.input.safeParse(page.input).success && (page.before ?? []).every(item => content.safeParse(item).success)
 }
 
 export const CANNOT_PLAY = 'This page cannot be played here. Open the course in Syntax to play it.'

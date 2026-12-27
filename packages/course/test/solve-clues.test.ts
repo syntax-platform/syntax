@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { brokenClues, thingTiles, type SolveCluesInput } from '../src/index.js'
-import { readClue, solveCluesInput, solveCluesKind } from '../src/kinds/solve-clues.js'
+import { readClue, solveCluesInput, solveCluesType } from '../src/lesson-types/solve-clues.js'
 import { tidyPages } from '../src/plan.js'
 
-const q = solveCluesKind.question!
+const q = solveCluesType.question!
 const read = (input: unknown) => solveCluesInput.parse(input) as SolveCluesInput
 const refusal = (input: unknown) => {
   const result = solveCluesInput.safeParse(input)
@@ -41,7 +41,7 @@ describe('reading a clue', () => {
 
 describe('solving', () => {
   it('explains the answer from the clues, and never shows the things in their order', () => {
-    const input = read(solveCluesKind.example)
+    const input = read(solveCluesType.example)
     expect(q.judge(input, input.things)?.outcome).toBe('right')
     expect(thingTiles(input).map(tile => tile.says)).toEqual(['Copper', 'Iron', 'Magnesium', 'Zinc'])
     expect(q.why(input)).toBe("**Iron: 3rd.** Not 1st or 2nd: “Iron is 3rd or 4th”. Not 4th: “Iron is before Copper”.\n**Zinc: 2nd.** Not 1st: “Zinc is not 1st”. Not 4th: “Iron is before Copper”.\nNow the clues leave only **Magnesium: 1st** and **Copper: 4th**.")
@@ -59,7 +59,7 @@ describe('solving', () => {
 
   it('says the way in as a teacher would: in one sentence, or less where it takes many clues', () => {
     const after = (things: string[], clues: string[]) => q.after!(q.why(read({ prompt: 'Who came in where?', things, places: ['1st', '2nd', '3rd', '4th'].slice(0, things.length), clues })))
-    expect(q.after!(q.why(read(solveCluesKind.example)))).toBe('Start with **Iron**. Iron is 3rd or 4th, and Iron is before Copper, so only **3rd** is left.')
+    expect(q.after!(q.why(read(solveCluesType.example)))).toBe('Start with **Iron**. Iron is 3rd or 4th, and Iron is before Copper, so only **3rd** is left.')
     expect(after(['Ana', 'Ben', 'Cleo', 'Dev'], ['Ana is before Cleo', 'Ben is just after Ana', 'Dev is not next to Ben', 'Cleo is 2nd or 3rd'])).toBe('Start with **Cleo**. Only **3rd** fits every clue.')
   })
 
@@ -129,7 +129,7 @@ describe('solving', () => {
 
   // Every board of a puzzle, right or wrong, filled or half filled, gets words that are true of it.
   it('is right about every board', () => {
-    const input = read(solveCluesKind.example)
+    const input = read(solveCluesType.example)
     const answer = input.things
     const boards: (string | null)[][] = [[]]
     for (let i = 0; i < 4; i += 1) boards.push(...boards.filter(board => board.length === i).flatMap(board => [null, ...input.things].filter(name => name === null || !board.includes(name)).map(name => [...board, name])))

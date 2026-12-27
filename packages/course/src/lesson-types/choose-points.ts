@@ -1,7 +1,7 @@
 // Points on a graph to choose from: one, or every one that fits. A point is known by where it is, so it needs no name.
 import { z } from 'zod'
 import { advice } from '../problems.js'
-import type { KindDeclaration } from '../kinds.js'
+import type { LessonType } from '../lesson-types.js'
 import { plotInputShape, refinePlot, type PlotInput } from './plot.js'
 
 export const choosePointsFixes = {
@@ -66,7 +66,7 @@ function reply(q: ChoosePointsInput, picked: readonly string[]): string {
   ].filter(Boolean).join(' ')
 }
 
-export const choosePointsKind: KindDeclaration<ChoosePointsInput, string[]> = {
+export const choosePointsType: LessonType<ChoosePointsInput, string[]> = {
   kind: 'choose-points',
   name: 'Choose Points',
   does: 'Choose on a Graph',

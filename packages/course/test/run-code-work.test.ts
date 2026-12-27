@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { runCodeKind } from '../src/index.js'
+import { runCodeType } from '../src/index.js'
 import { workPage } from '../src/work/index.js'
 
 const page = (more: object) => ({
@@ -12,7 +12,7 @@ const codes = (input: unknown) => { const worked = workPage('run-code', input); 
 describe('a program with holes is run before it is kept', () => {
   it('takes one whose every mistake shows something else', () => {
     expect(codes(page({}))).toEqual([])
-    expect(codes(runCodeKind.example)).toEqual([])
+    expect(codes(runCodeType.example)).toEqual([])
   })
   it('refuses a mistake that shows the same as the right answer', () => {
     expect(codes(page({ holes: [{ answer: '12', others: [{ put: '15', say: 'Free delivery came too.' }] }] }))).toEqual(['holes[0].others[0].put mistake-does-the-same'])

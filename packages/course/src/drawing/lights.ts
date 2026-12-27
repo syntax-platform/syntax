@@ -1,6 +1,6 @@
 // What a sentence beside a drawing can speak of: words copied from it, or the name of a value and all that hangs on it.
 import type { PartsOf } from '../figures/parts.js'
-import { namesIn } from '../kinds/formula.js'
+import { namesIn } from '../lesson-types/formula.js'
 import { bracesIn, isRange, partsOf, ruleOf } from './machine.js'
 import type { Picture, Thing } from './schema.js'
 

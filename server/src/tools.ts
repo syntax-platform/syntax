@@ -1,28 +1,29 @@
 // What the tools of a connection can show. Stable's MCP is packed with the course rules its card was built from, so those
 // rules are asked, and nothing is kept by hand when it moves up. Beta's uses the rules of this server. The channel is what a connection
 // says of itself: an older copy of the MCP run on someone's own computer looks like the release of its channel.
-import { asShownIn, CANNOT_PLAY, KindRegistry, offeredOf, PageContent, type CourseDoc, type LessonDoc, type PageDoc, type Shows } from '@syntax-platform/course'
-import { courseKinds } from '@syntax-platform/course/parts'
+import { asShownIn, CANNOT_PLAY, LessonTypes, offeredOf, PageContent, type CourseDoc, type LessonDoc, type PageDoc, type Shows } from '@syntax-platform/course'
+import { courseLessonTypes } from '@syntax-platform/course/parts'
 import type { McpChannel } from './db/schema.ts'
 import type { Actor } from './events.ts'
 
-const packedIn = async (release: string): Promise<Shows & { kinds: KindRegistry }> => {
+const packedIn = async (release: string): Promise<Shows & { lessonTypes: LessonTypes }> => {
   const rules = (file: string) => import(new URL(`../node_modules/@syntax-platform/course/dist/${file}`, import.meta.resolve(release)).href)
   const [parts, doc] = await Promise.all([rules('parts/index.js'), rules('doc.js')])
-  return { kinds: parts.courseKinds(), content: doc.PageContent }
+  // Rules packed before 26 December 2026 call it courseKinds.
+  return { lessonTypes: (parts.courseLessonTypes ?? parts.courseKinds)(), content: doc.PageContent }
 }
 
-export const kinds = courseKinds()
-const PACKED = { stable: await packedIn('mcp-stable'), beta: { kinds, content: PageContent } } satisfies Record<McpChannel, Shows & { kinds: KindRegistry }>
-/** The finished kinds (packages/course/src/offered.ts), and of those, what the tools of each channel know. */
-export const OFFERED = offeredOf(kinds)
-const KNOWN = Object.fromEntries(Object.entries(PACKED).map(([channel, packed]) => [channel, offeredOf(OFFERED, packed.kinds.names())])) as Record<McpChannel, KindRegistry>
+export const lessonTypes = courseLessonTypes()
+const PACKED = { stable: await packedIn('mcp-stable'), beta: { lessonTypes, content: PageContent } } satisfies Record<McpChannel, Shows & { lessonTypes: LessonTypes }>
+/** The finished lesson types (packages/course/src/offered.ts), and of those, what the tools of each channel know. */
+export const OFFERED = offeredOf(lessonTypes)
+const KNOWN = Object.fromEntries(Object.entries(PACKED).map(([channel, packed]) => [channel, offeredOf(OFFERED, packed.lessonTypes.names())])) as Record<McpChannel, LessonTypes>
 
 type Tools = Pick<Actor, 'kind' | 'tools' | 'runId'>
-/** The kinds of page these tools are told of; a person's own page may be of any. A page is refused only when its kind is not
+/** The lesson types these tools are told of; a person's own page may be of any. A page is refused only when its lesson type is not
  *  in OFFERED: one that is finished and that only the tools do not know is kept, and their card shows its words. */
-export const kindsFor = (actor?: Tools | null): KindRegistry => (actor?.kind === 'person' ? kinds : actor?.kind === 'ai' && actor.tools ? KNOWN[actor.tools] : OFFERED)
-export const showsPassages = (actor?: Tools | null): boolean => !!kindsFor(actor).get('passage')
+export const lessonTypesFor = (actor?: Tools | null): LessonTypes => (actor?.kind === 'person' ? lessonTypes : actor?.kind === 'ai' && actor.tools ? KNOWN[actor.tools] : OFFERED)
+export const showsPassages = (actor?: Tools | null): boolean => !!lessonTypesFor(actor).get('passage')
 
 /** The pages as the card of these tools can show them. A released card leaves out a page it does not know, and the
  *  questions after it then ask about something nobody was shown. Only an MCP names a run; a program that reads a course

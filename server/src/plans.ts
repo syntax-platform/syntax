@@ -12,7 +12,7 @@ import { coursePlans } from './db/schema.ts'
 import { fail, type Actor, type Change, type Done } from './events.ts'
 import { log } from './log.ts'
 import { noteAsked } from './notes.ts'
-import { kinds, kindsFor, OFFERED, showsPassages } from './tools.ts'
+import { lessonTypes, lessonTypesFor, OFFERED, showsPassages } from './tools.ts'
 import { ensureUser } from './users.ts'
 
 /** The course as it stands, or null when only its plan exists. */
@@ -38,7 +38,7 @@ export async function planCourse(db: Db, actor: Actor, { courseId, asked, ...inp
     if (!now.ok) return now
     const old = await planOf(db, courseId)
     input.level ??= now.course?.level ?? old?.plan.level
-    if (old && (now.course || old.ownerId === actor.id) && nextLesson(old.plan, now.course)) return { ok: true, courseId, text: planGoesOn(old.plan, courseId, now.course, kindsFor(actor)) }
+    if (old && (now.course || old.ownerId === actor.id) && nextLesson(old.plan, now.course)) return { ok: true, courseId, text: planGoesOn(old.plan, courseId, now.course, lessonTypesFor(actor)) }
   }
   // A course that exists can be finished and added to, whatever its type.
   const closed = !(courseId && await readCourse(db, courseId)) && closedPlan(input)
@@ -51,7 +51,7 @@ export async function planCourse(db: Db, actor: Actor, { courseId, asked, ...inp
     log('info', 'plan.asked', { subject: input.subject, topic: input.topic, level: input.level, early: !!input.lessons?.length })
     // Whoever sends lessons, or adds to a course that exists, is past the asking.
     const request = input.lessons?.length || courseId ? 'ready' : input.request
-    return { ok: true, courseId: null, text: howToPlan({ ...input, request }, actor.kind === 'ai' ? actor.aiName : undefined, kindsFor(actor)) }
+    return { ok: true, courseId: null, text: howToPlan({ ...input, request }, actor.kind === 'ai' ? actor.aiName : undefined, lessonTypesFor(actor)) }
   }
   let course: CourseDoc | null = null
   if (courseId) {
@@ -75,7 +75,7 @@ export async function planCourse(db: Db, actor: Actor, { courseId, asked, ...inp
   await db.insert(coursePlans).values({ courseId: id, ownerId: actor.id, plan, asked: asked ?? null, createdAt: now, updatedAt: now })
     .onConflictDoUpdate({ target: coursePlans.courseId, set: { plan, asked: asked ?? null, updatedAt: now } })
   log('info', 'plan.kept', { courseId: id, subject: plan.subject, topic: plan.topic, lessons: plan.lessons.length, actor })
-  return { ok: true, courseId: id, text: planKept(plan, id, course, kindsFor(actor)) }
+  return { ok: true, courseId: id, text: planKept(plan, id, course, lessonTypesFor(actor)) }
 }
 
 /** What the outline of a course says when its plan is not finished, so any chat can go on with it. A warning, because
@@ -135,7 +135,7 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
   whole.pages = drawn.pages
   const words = whole.mended ? [...draft!.words.filter(old => !sent.some(({ word }) => word === old.word)), ...sent] : sent
 
-  const lesson = { id: lessonId, name: planned.name, pages: withoutExtras(tidyPages(whole.pages, `${plan.topic} ${plan.name}`), kinds) as LessonDoc['pages'] }
+  const lesson = { id: lessonId, name: planned.name, pages: withoutExtras(tidyPages(whole.pages, `${plan.topic} ${plan.name}`), lessonTypes) as LessonDoc['pages'] }
   const mended = cluesMended(whole.pages, lesson.pages)
   const long = lesson.pages.flatMap((page, n) => {
     const passage = showsPassages(actor) ? asPassage(page) : null
@@ -159,7 +159,7 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
     const problems = saved.problems.map(problem => ({ ...problem, at: here(problem.at) }))
     if (problems.every(problem => (problem as { code?: string }).code === NOT_CHECKED)) return { ...saved, error: 'This lesson could not be checked just now. Try again in a minute.', problems, next: 'Nothing was saved. In a minute, send the whole lesson again, as it is.' }
     if (readable) await changePlan(db, courseId, now => ({ ...now, drafts: { ...now.drafts, [lessonId]: { pages: lesson.pages as unknown as Record<string, unknown>[], words, refused: pagesNamed(problems) } } }))
-    return { ...saved, problems, next: readable ? howToMend(problems) : 'Nothing was saved. Every page needs its "kind" and the fields of that kind. Send the whole lesson again.' }
+    return { ...saved, problems, next: readable ? howToMend(problems) : 'Nothing was saved. Every page needs its lesson type in "kind", and the fields of that type. Send the whole lesson again.' }
   }
   await changePlan(db, courseId, ({ drafts, ...now }) => {
     const { [lessonId]: _, ...others } = drafts ?? {}
@@ -167,5 +167,5 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
   })
   await noteAsked(db, courseId, actor, saved.version, kept.asked)
   const after = (await readCourse(db, courseId))!.document
-  return { ok: true, courseId, version: saved.version, text: [...(mended ? [mended] : []), ...long, afterLesson(plan, courseId, after, kindsFor(actor))].join('\n\n'), ...('change' in saved ? { change: saved.change } : {}) }
+  return { ok: true, courseId, version: saved.version, text: [...(mended ? [mended] : []), ...long, afterLesson(plan, courseId, after, lessonTypesFor(actor))].join('\n\n'), ...('change' in saved ? { change: saved.change } : {}) }
 }

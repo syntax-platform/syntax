@@ -3,7 +3,7 @@
 // a learner is told is worked out from the setting in front of them.
 import { z } from 'zod'
 import { advice } from '../problems.js'
-import type { KindDeclaration } from '../kinds.js'
+import type { LessonType } from '../lesson-types.js'
 import { inEnglish } from '../said.js'
 import { circuitFor, type Net } from './circuit.js'
 import { bestsIn, evaluate, missBy, namesIn, parseRule, RULE_WORDS, ruleType, shown, signFor, withBests, withNear, type Best, type Formula, type RuleType, type Value, type Values } from './formula.js'
@@ -617,7 +617,7 @@ export function poorToTry(sent: unknown): { code: 'nothing-to-find' | 'goal-unsa
   return found
 }
 
-export const changeAndSeeKind: KindDeclaration<ChangeAndSeeInput, Setting> = {
+export const changeAndSeeType: LessonType<ChangeAndSeeInput, Setting> = {
   kind: 'change-and-see',
   name: 'Change and See',
   purpose: 'The learner changes switches, numbers or choices, sees what follows at once, and brings about a goal.',

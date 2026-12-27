@@ -2,7 +2,7 @@
 // pages, and the questions after it in the same lesson can open it again.
 import { z } from 'zod'
 import type { LessonDoc, PageDoc } from '../doc.js'
-import type { KindDeclaration } from '../kinds.js'
+import type { LessonType } from '../lesson-types.js'
 import { findWords, isLongText, lengthSaid, readPassage } from './passage-text.js'
 
 export * from './passage-text.js'
@@ -20,7 +20,7 @@ export type PassageInput = z.infer<typeof passageInput>
 /** Where the learner has read to: the first sentence, or line, of the page they are on. It holds on any screen. */
 export interface PassageAnswer { at: number }
 
-export const passageKind: KindDeclaration<PassageInput, PassageAnswer> = {
+export const passageType: LessonType<PassageInput, PassageAnswer> = {
   kind: 'passage',
   name: 'Read a Passage',
   purpose: 'The learner reads a longer text in short pages with Back and Next, and can open it again from every question after it.',

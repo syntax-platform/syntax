@@ -1,7 +1,7 @@
 // Match each left side with its right side. The answer maps a left id to a right id.
 import { z } from 'zod'
 import { advice } from '../problems.js'
-import type { KindDeclaration } from '../kinds.js'
+import type { LessonType } from '../lesson-types.js'
 import { named } from './put-in-order.js'
 
 export const matchPairsFixes = {
@@ -76,7 +76,7 @@ export function withoutPairHints<P extends { kind?: unknown; input?: unknown }>(
   return { ...page, input: { ...page.input as object, pairs: pairs.map(({ hint: _, ...pair }) => pair) } }
 }
 
-export const matchPairsKind: KindDeclaration<MatchPairsInput, Record<string, string>> = {
+export const matchPairsType: LessonType<MatchPairsInput, Record<string, string>> = {
   kind: 'match-pairs',
   name: 'Match Pairs',
   purpose: 'The learner matches each left side with its right side.',

@@ -6,9 +6,9 @@ import { craftFixes, isCrowdedName, isReading, NUMBERED, sameWay } from './craft
 import type { CourseDoc, LessonDoc, PageDoc } from './doc.js'
 import { EXAMPLE_LESSONS } from './example-lessons.js'
 import { graphsWritten } from './figures/graph-answers.js'
-import { goalSaid, poorToTry, slidesTo, widened } from './kinds/change-and-see.js'
-import { mendedPuzzle, withoutClues } from './kinds/solve-clues.js'
-import type { KindRegistry } from './kinds.js'
+import { goalSaid, poorToTry, slidesTo, widened } from './lesson-types/change-and-see.js'
+import { mendedPuzzle, withoutClues } from './lesson-types/solve-clues.js'
+import type { LessonTypes } from './lesson-types.js'
 import { isLevel, LEVELS, type Level } from './level.js'
 import { courseNameProblem } from './names.js'
 import { moneySaid } from './money.js'
@@ -27,7 +27,7 @@ export * from './example-pages.js'
 export { subjectWords } from './names.js'
 export { PICTURE_ASK } from './pictures.js'
 
-/** What a course can be about. Each has its notes in directions/subjects.md and a whole lesson in example-lessons.ts. */
+/** What a course can be about. Each has its notes in packages/mcp/directions/subjects.md and a whole lesson in example-lessons.ts. */
 export const SUBJECT_KEYS = ['code', 'language', 'maths', 'science', 'history', 'writing', 'other'] as const
 export type Teaching = (typeof SUBJECT_KEYS)[number]
 const SUBJECT_NAMES: Record<Teaching, string> = {
@@ -49,7 +49,7 @@ export const PlannedLesson = z.object({
   can: z.string().trim().min(1).max(200).describe('What they can do after it.'),
   asks: z.string().trim().max(200).optional().describe('Required. What they wonder after the tries: "Why 30 lines?"'),
   teach: z.string().trim().min(1).max(600).describe('Its answer.'),
-  by: z.string().trim().max(300).optional().describe('Required. The page they find it out on, its kind first: "keypad: how long one pump takes, then two".'),
+  by: z.string().trim().max(300).optional().describe('Required. The page they find it out on, its lesson type first: "keypad: how long one pump takes, then two".'),
   words: z.array(PlannedWord).max(12).default([]).describe('Its name in a beginner\'s book, if any, and new words, with meanings.'),
   trap: z.string().trim().max(240).optional().describe('Required. The usual mistake, and the answer it gives.'),
   source: z.string().trim().max(300).optional().describe('The page you read for it.'),
@@ -141,12 +141,12 @@ export const turnsOn = (way: Way, offers: Offers): string[] =>
   MOVING.filter(kind => offers.get(kind) && (kind !== 'take-hold' || way === 'maths') && (way === 'puzzles' ? kind === 'solve-clues' : (way === 'science' || way === 'maths') && offers.get('change-and-see')))
 /** The language a course is on that a workspace runs, if it is one. */
 export const workIn = (topic: string) => WORK_LANGUAGES.find(name => new RegExp(`\\b${name}\\b`, 'i').test(topic))
-/** Kinds whose programs are always Python. */
+/** Lesson types whose programs are always Python. */
 const IN_PYTHON = ['run-code', 'drive-rover']
 /** What only some languages can be written on. */
 export const runsHere = (kind: string, way: Way, topic: string) => kind === 'workspace' ? way === 'code' && !!workIn(topic) : !IN_PYTHON.includes(kind) || workIn(topic) !== 'java'
 export const byAsking = (way: Way, offers: Offers) => LEARNED_BY[way][0]![0] in { 'change-and-see': 1, 'solve-clues': 1 } && !offers.get(LEARNED_BY[way][0]![0])
-/** The kinds of page a plan says a lesson is learned by: "plot or change-and-see: ..." names two, and either will do. */
+/** The lesson types a plan says a lesson is learned by: "plot or change-and-see: ..." names two, and either will do. */
 export const namedBy = (lesson: { by?: string } | undefined) =>
   [...(lesson?.by ?? '').split(':')[0]!.matchAll(/[a-z]+(?:-[a-z]+)*/g)].map(([kind]) => kind).filter(kind => ALL_OFFERED.get(kind) && kind !== 'text')
 const learnedBy = (lesson: { by?: string } | undefined, offers: Offers) => namedBy(lesson).filter(kind => offers.get(kind))
@@ -170,7 +170,7 @@ export const planFixes = {
   'plan-crowded': `Split it. A lesson explains one thing and at most ${WORDS_A_LESSON} new words.`,
   'plan-no-trap': 'Send "trap": what people usually get wrong here, and the answer it gives them.',
   'plan-no-question': 'Send "asks", or begin "teach" with it: what a learner wonders after the first tries, as a question, and "teach" is its answer. For a lesson on ice: "Why does ice float when a stone sinks?"',
-  'plan-no-page': 'Send "by": the kind of page they find it out on, and what they do there.',
+  'plan-no-page': 'Send "by": the lesson type they find it out on, and what they do there.',
   'plan-other-page': 'Start "by" with one of these, and what they do there: {asks}.',
   'plan-nothing-moves': 'Give more lessons a "by" where they set something up and see what comes of it: "change-and-see: ...", with what they set and what they are after. In a course on puzzles that page is "solve-clues: ...".',
   'plan-crowded-name': 'Name what happens in it, one thing: "Stop One Early". If it holds several subjects, make each its own lesson.',
@@ -311,7 +311,7 @@ function withoutNots(input: Loose): Loose {
   return { ...input, results: lamps, goal: results.reduce((asked, result) => (off(result) && /^\w+$/.test(String(result.name)) ? asked.replace(new RegExp(`\\b${result.name}\\b`, 'g'), `(not ${off(result)})`) : asked), goal) }
 }
 
-/** What a page has beside the fields of its kind. */
+/** What a page has beside the fields of its lesson type. */
 const PAGE_FIELDS = new Set(['id', 'at', 'kind', 'task', 'before', 'mark', 'drop', 'input'])
 /** The part that works a line of tiles out reads × and −, and not ÷. */
 const divides = (value: unknown): unknown => (typeof value === 'string' ? value.replace(/\s*÷\s*/g, ' \\div ').trim() : Array.isArray(value) ? value.map(divides) : value)
@@ -436,12 +436,12 @@ export function cluesMended(sent: readonly unknown[], pages: readonly PageDoc[])
   return changed.length ? `Syntax made one answer right in each puzzle. ${changed.join('. ')}. Only if another page says otherwise, mend it with edit_course.` : undefined
 }
 
-/** A field the kind of page does not have is left out, not refused: it changes nothing, and asking for it back costs a
+/** A field the lesson type does not have is left out, not refused: it changes nothing, and asking for it back costs a
  *  whole answer. Where something is missing too it may be that thing under another name, so then it is said. */
-export function withoutExtras(pages: unknown, kinds: KindRegistry): unknown {
+export function withoutExtras(pages: unknown, lessonTypes: LessonTypes): unknown {
   if (!Array.isArray(pages)) return pages
   return pages.map(page => {
-    const read = kinds.get(page?.kind)?.input.safeParse(page.input)
+    const read = lessonTypes.get(page?.kind)?.input.safeParse(page.input)
     if (!read || read.success) return page
     const extras = read.error.issues.flatMap(issue => (issue.code === 'unrecognized_keys' && !issue.path.length ? issue.keys : []))
     const lacks = read.error.issues.some(({ path }) => path.length === 1 && path[0] !== 'worked' && page.input[path[0]!] === undefined)
@@ -465,7 +465,7 @@ export function mendPages(draft: Draft | undefined, sent: readonly unknown[]): {
   const refused = draft.refused ?? []
   const names = (by: number) => refused.length > 0 && refused.every(at => changes.some(({ n, said }) => said && n === at + by))
   if (!names(0) && names(1) && changes.every(({ n = 0, said }) => said && n > 0)) for (const change of changes) change.n! -= 1
-  // Just the refused pages again, in their order and of their kinds, with no number or with it in the wrong place.
+  // Just the refused pages again, in their order and of their lesson types, with no number or with it in the wrong place.
   const again = [...refused].sort((a, b) => a - b)
   if (again.length === changes.length && changes.every(({ n, page, said }, i) => !said && n === -1 && (page as Loose | null)?.kind === draft.pages[again[i]!]?.kind)) changes.forEach((change, i) => { change.n = again[i]! })
   if (!changes.every(({ n = -1 }) => n >= 0 && n in draft.pages)) {
@@ -511,7 +511,7 @@ export const lessonFixes = {
   'word-unexplained': 'Say it in everyday words, or explain it on this page and send it in "words" with its meaning.',
   'word-asked-first': 'Ask it without that word, and name it on the text page after. Or say what it means in a short sentence before the question.',
   'only-picks': 'Turn one or two of the questions into fill-gaps, so the learner writes part of it from tiles. For a program, write-code does it too.',
-  'mostly-picks': 'Send this page whole as another kind, on which the learner makes the answer: {makes}.',
+  'mostly-picks': 'Send this page whole as another lesson type, on which the learner makes the answer: {makes}.',
   'not-learned-by': 'Make page 1 or 2 that page, sent whole with its "kind". The learner finds the idea out on it, before the text page names it.',
   'asks-meanings': 'Put a case on the left and what comes of it on the right: "The wire is cut" and "The bulb goes out". The text page has said what the words mean.',
   'nothing-to-find': 'Add a second control, or make this one a number with a range, so there is something to work out.',
@@ -533,7 +533,7 @@ export const lessonFixes = {
   'asking-long': 'Cut the scene to what the question needs, the question to ten words and each choice to a few.',
   'only-asks': 'Say first what they did, then ask or point: "You counted the 5 too. Is 5 less than 5?"',
   'same-reason': 'Say why this answer is right, with what stands on this page.',
-  'clues-in-english': 'Syntax reads and writes clues in English only. Send this page whole as another kind: {asks}.',
+  'clues-in-english': 'Syntax reads and writes clues in English only. Send this page whole as another lesson type: {asks}.',
   'one-mould': craftFixes['one-mould'],
   'nothing-to-see': 'Say in words what it would show. The only figures a page can hold are code and bars.',
 } as const

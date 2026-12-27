@@ -7,7 +7,7 @@ description: Make, check and play a Syntax course as a .syntax file with the syn
 
 Write the course as `make-a-course` says. Only the tools differ. The course is one JSON file, `<id>.syntax`. Run `npx -y @syntax-platform/course <command>`, or `syntax-course <command>` if it is installed. It never asks a question.
 
-1. `syntax-course kinds` lists the page kinds. `syntax-course kinds <kind>` shows one whole.
+1. `syntax-course types` lists the lesson types. `syntax-course types <type>` shows one whole.
 2. `syntax-course new <id> "<Name>"` makes the file with one lesson. Write the lessons into it. A page is `{ "id", "kind", "input" }`, and may have `before`.
 3. `syntax-course work <file>` when it has keypad, build-from-tiles, run-code, write-code or workspace pages. It works out the answers and runs your code solutions against their tests.
 4. `syntax-course check <file>` lists every problem, and what would make it teach better. Fix both.

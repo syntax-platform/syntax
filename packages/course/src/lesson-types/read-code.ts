@@ -1,6 +1,6 @@
 // Read a piece of code one note at a time. Each note opens in the code, under the part it explains.
 import { z } from 'zod'
-import type { KindDeclaration } from '../kinds.js'
+import type { LessonType } from '../lesson-types.js'
 import { checkNotes, CodeLanguage, CodeNotes } from '../parts/core/code.js'
 
 export const readCodeInput = z
@@ -17,7 +17,7 @@ export const readCodeInput = z
 
 export type ReadCodeInput = z.infer<typeof readCodeInput>
 
-export const readCodeKind: KindDeclaration<ReadCodeInput> = {
+export const readCodeType: LessonType<ReadCodeInput> = {
   kind: 'read-code',
   name: 'Read Code',
   does: null,

@@ -6,7 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { RawRun } from '@syntax-platform/course/parts/code/run'
 import { readWork, type WorkFiles, type WorkTask } from '@syntax-platform/course/parts/workspace/run'
 import type { WorkspaceInput } from '@syntax-platform/course/parts/workspace/declaration'
-import { siteCourseKinds } from '../course/kinds'
+import { siteLessonTypes } from '../course/lessonTypes'
 import { readCourse } from '../courses/courseFile'
 import { siteCourseFromDoc } from '../courses/fromDoc'
 import { complete } from '../lesson/parts/code/workspace/completion'
@@ -34,7 +34,7 @@ vi.mock('../lesson/parts/code/runner', () => ({
   runProgram: async (_: WorkTask, files: WorkFiles, typed: readonly string[]) => raw(files['main.py']!, typed),
 }))
 
-const example = () => structuredClone(siteCourseKinds.get('workspace')!.example) as WorkspaceInput
+const example = () => structuredClone(siteLessonTypes.get('workspace')!.example) as WorkspaceInput
 function open(input = example()) {
   const parsed = readCourse({ schemaVersion: 1, kind: 'course', id: 'work', name: 'Work', lessons: [{ id: 'l', name: 'L', pages: [{ id: 'q', kind: 'workspace', input }] }] })
   if (!parsed.ok) throw new Error(parsed.errors.join(' '))

@@ -40,7 +40,7 @@ export function writeAlone(out) {
 
   const rules = read('packages/course/package.json')
   delete rules.devDependencies.vitest
-  json('course/package.json', { ...rules, private: true, scripts: { build: rules.scripts.build, prepare: rules.scripts.prepare } })
+  json('course/package.json', { ...rules, private: true, scripts: { build: rules.scripts.prepare, prepare: rules.scripts.prepare } })
   const { private: _, ...mcp } = read('packages/mcp/package.json')
   json('package.json', {
     ...mcp,

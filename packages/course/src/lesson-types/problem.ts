@@ -1,7 +1,7 @@
 // One problem, solved by a plan, with less and less help: Syntax fills the plan in, then the learner does, and then it
 // stays closed until the answer is given. The rules of the plan and its numbers are in ../solving.
 import { z } from 'zod'
-import type { KindDeclaration } from '../kinds.js'
+import type { LessonType } from '../lesson-types.js'
 import { cursorFits, readTyped } from '../parts/keypad/entry.js'
 import { entryOf, keypadEntry, type KeypadInput, type KeypadState } from '../parts/keypad/declaration.js'
 import { keypadAnswer } from '../parts/keypad/answer.js'
@@ -103,7 +103,7 @@ const changed = (boxes: KeypadInput[], states: readonly KeypadState[]) => {
 const untried = (states: readonly KeypadState[]) => states.map(state => ({ ...state, tried: [] }))
 const isLast = (page: ProblemInput, { todo }: ProblemAnswer) => todo[0] === page.plan.length - 1
 
-export const problemKind: KindDeclaration<ProblemInput, ProblemAnswer> = {
+export const problemType: LessonType<ProblemInput, ProblemAnswer> = {
   kind: 'problem',
   name: 'Solve a Problem',
   purpose: 'A whole problem on a graph with a numbered plan. Syntax solves it a line at a time, or the learner does, or the learner gives only the answer. Every number is worked out by Syntax.',

@@ -4,7 +4,7 @@ import { siteCourseFromDoc } from '../courses/fromDoc'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { taskOf } from '@syntax-platform/course'
-import { siteCourseKinds } from '../course/kinds'
+import { siteLessonTypes } from '../course/lessonTypes'
 import type { SiteCourse } from '../courses'
 import { readCourse } from '../courses/courseFile'
 import { CourseRemakePage } from '../pages/CourseRemakePage'
@@ -64,7 +64,7 @@ describe('the three new questions', () => {
   afterEach(() => { cleanup(); localStorage.clear() })
 
   it('lets the checker accept them, and refuse a pair that repeats a side', () => {
-    expect(siteCourseKinds.names()).toEqual(expect.arrayContaining(['choose-many', 'match-pairs', 'put-in-order']))
+    expect(siteLessonTypes.names()).toEqual(expect.arrayContaining(['choose-many', 'match-pairs', 'put-in-order']))
     const ok = readCourse({
       schemaVersion: 1,
       kind: 'course',
@@ -440,6 +440,6 @@ describe('the three new questions', () => {
     fireEvent.click(live.querySelector('[data-testid="many-four"]')!)
     fireEvent.click(live.querySelector('.sx-key')!)
     expect(live.textContent).toContain('Correct')
-    expect(taskOf({ kind: 'choose-many' }, siteCourseKinds)).toBe('Choose all that apply')
+    expect(taskOf({ kind: 'choose-many' }, siteLessonTypes)).toBe('Choose all that apply')
   }, 20_000)
 })

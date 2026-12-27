@@ -19,17 +19,17 @@ A course outline: lessons, pages (id, kind, task), warnings.
 
 One lesson whole, with every page.
 
-## list_kinds
+## list_lesson_types
 
-The kinds of page there are, a line each.
+The lesson types there are, a line each.
 
 ## guide
 
 How to change a course. A new one needs only plan_course.
 
-## read_kind
+## read_lesson_types
 
-Every field of a kind of page. plan_course shows what a lesson needs.
+Every field of a lesson type. plan_course shows what a lesson needs.
 
 ## check_course
 

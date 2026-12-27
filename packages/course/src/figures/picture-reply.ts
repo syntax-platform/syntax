@@ -1,6 +1,6 @@
 // What the picture of a page shows about an answer, in words. It is the reply to a wrong answer nobody wrote one for.
 import type { PageContent, PageDoc } from '../doc.js'
-import type { Said, SaidOne } from '../kinds.js'
+import type { Said, SaidOne } from '../lesson-types.js'
 import { barOf, claimInWords, claimOf, type Bar } from './bar-claim.js'
 import { GraphShown, landingOnGraphInWords } from './graph.js'
 import { lineReply } from './number-line.js'

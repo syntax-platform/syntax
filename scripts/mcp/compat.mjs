@@ -56,8 +56,10 @@ const load = async folder => {
   return { ...await import(at('dist/actions.js')), ...await import(at('dist/ops.js')), z: (await import(pathToFileURL(createRequire(path.join(course, 'package.json')).resolve('zod')).href)).z }
 }
 
-/** Forms an answer takes only for a caller that asked in the new way, so an older one never meets them. */
-const WHEN_ASKED = { read_kind: 'kinds' }
+/** Answers that only an AI reads, as words, so what a field is called may change. */
+const ONLY_READ = new Set(['list_lesson_types', 'read_lesson_types'])
+/** Where each word of a path is, whatever it is called. */
+const shapeOf = path => path.replace(/:\w+/g, ':')
 /** One field of an answer that no older caller trips over: sent only to one whose input says that it knows it, or read
  *  by the AI in the words of the answer (`asSaved`, for a page its card cannot play), or a setting that only the website
  *  asks for, and an older website drops when it reads its settings (`normalizePrefs`). */
@@ -75,12 +77,13 @@ export function problemsBetween(older, newer) {
   const shape = (from, name, io) => from.z.toJSONSchema(from.ACTIONS[name][io === 'input' ? 'input' : 'answer'], { io, unrepresentable: 'any' })
   const problems = []
   for (const name of Object.keys(older.ACTIONS)) {
-    const [was, is] = [older.ACTIONS[name], newer.ACTIONS[name]]
+    const today = newer.asCalledToday?.(name).name ?? name
+    const [was, is] = [older.ACTIONS[name], newer.ACTIONS[today]]
     if (!is) { problems.push(`${name}: gone`); continue }
-    if (was.method !== is.method || was.path !== is.path) problems.push(`${name}: was ${was.method} ${was.path}, is ${is.method} ${is.path}`)
+    if (was.method !== is.method || shapeOf(was.path) !== shapeOf(is.path)) problems.push(`${name}: was ${was.method} ${was.path}, is ${is.method} ${is.path}`)
+    if (ONLY_READ.has(today)) continue
     problems.push(...misfits(shape(older, name, 'input'), shape(newer, name, 'input'), true, `${name} takes`))
     const answer = shape(newer, name, 'output')
-    if (answer.anyOf) answer.anyOf = answer.anyOf.filter(form => !(WHEN_ASKED[name] in (form.properties ?? {})))
     if (FIELD_APART[name]) without(answer, FIELD_APART[name])
     problems.push(...misfits(answer, shape(older, name, 'output'), false, `${name} answers`))
   }

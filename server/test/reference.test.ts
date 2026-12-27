@@ -2,27 +2,27 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { after, before, it } from 'node:test'
 import { offeredOf } from '@syntax-platform/course'
-import { courseKinds } from '@syntax-platform/course/parts'
+import { courseLessonTypes } from '@syntax-platform/course/parts'
 import { sampleCourse, setup } from './helpers.ts'
 
 let t: Awaited<ReturnType<typeof setup>>
 before(async () => (t = await setup()))
 after(() => t.close())
 
-it('lists every kind on offer and every edit in a line each, short enough to read whole', async () => {
+it('lists every lesson type on offer and every edit in a line each, short enough to read whole', async () => {
   const { body, status } = await t.call('GET', '/api/reference')
   assert.equal(status, 200)
-  assert.deepEqual(body.kinds.map((k: { kind: string }) => k.kind).sort(), offeredOf(courseKinds()).list().map(k => k.kind).sort())
-  for (const kind of body.kinds) assert.ok(kind.task && kind.purpose, `${kind.kind} has a purpose and a usual task`)
+  assert.deepEqual(body.lessonTypes.map((k: { kind: string }) => k.kind).sort(), offeredOf(courseLessonTypes()).list().map(k => k.kind).sort())
+  for (const kind of body.lessonTypes) assert.ok(kind.task && kind.purpose, `${kind.kind} has a purpose and a usual task`)
   assert.ok(body.ops.some((o: { op: string; purpose: string }) => o.op === 'page.add' && o.purpose))
   assert.ok(JSON.stringify(body).length < 6000, `the list is ${JSON.stringify(body).length} characters`)
   assert.match(body.version, /^[0-9a-f]{12}$/)
   assert.equal((await t.call('GET', '/api/reference')).body.version, body.version)
 })
 
-it("gives one kind whole, and passes its own example through the course check", async () => {
+it("gives one lesson type whole, and passes its own example through the course check", async () => {
   const { body } = await t.call('GET', '/api/reference')
-  for (const { kind } of body.kinds) {
+  for (const { kind } of body.lessonTypes) {
     const whole = (await t.call('GET', `/api/reference/${kind}`)).body
     assert.equal(whole.version, body.version)
     assert.ok(whole.input && whole.example, `${kind} has its input schema and an example`)
@@ -30,17 +30,17 @@ it("gives one kind whole, and passes its own example through the course check", 
     const checked = await t.call('POST', '/api/check-course', undefined, { course })
     assert.equal(checked.body.ok, true, `${kind}: ${JSON.stringify(checked.body.problems)}`)
   }
-  assert.ok((await t.call('GET', '/api/reference/choose-one')).body.answer, 'question kinds carry their answer shape')
+  assert.ok((await t.call('GET', '/api/reference/choose-one')).body.answer, 'questions carry their answer shape')
   // Several at once come in short: whole, they filled a quarter of a free chat.
   const several = (await t.call('GET', '/api/reference/keypad,change-and-see')).body
-  assert.deepEqual(several.kinds.map((k: { kind: string }) => k.kind), ['keypad', 'change-and-see'])
-  assert.match(several.kinds[1].fields, /prompt, controls: \[\{name, .*min\?/)
+  assert.deepEqual(several.lessonTypes.map((k: { kind: string }) => k.kind), ['keypad', 'change-and-see'])
+  assert.match(several.lessonTypes[1].fields, /prompt, controls: \[\{name, .*min\?/)
   assert.ok(JSON.stringify(several).length < 3000, `${JSON.stringify(several).length} characters`)
   assert.equal((await t.call('GET', '/api/reference/keypad,choose-two')).status, 404)
   const missing = await t.call('GET', '/api/reference/choose-two')
   assert.equal(missing.status, 404)
   assert.equal(missing.body.code, 'not_found')
-  assert.match(missing.body.error, /The kinds are: .*choose-one/)
+  assert.match(missing.body.error, /The lesson types are: .*choose-one/)
 })
 
 it('checks a whole course without writing it', async () => {

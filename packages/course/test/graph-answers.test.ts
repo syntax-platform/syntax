@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { graphsOf, partingFrom } from '../src/index.js'
-import { chooseOneKind } from '../src/kinds.js'
+import { chooseOneType } from '../src/lesson-types.js'
 import { laidOutOps, tidyPages } from '../src/plan.js'
 
 const page = (graphs: (string | undefined)[], more: object = {}) => ({
@@ -10,9 +10,9 @@ const page = (graphs: (string | undefined)[], more: object = {}) => ({
   ...more,
 })
 const parabolas = ['x^2 - 4', 'x^2 + 4', '(x - 4)^2', '-x^2 + 4']
-const read = (input: object) => chooseOneKind.input.safeParse(input)
+const read = (input: object) => chooseOneType.input.safeParse(input)
 const refusal = (input: object) => read(input).error?.issues.map(issue => issue.message).join(' ')
-const noteTo = (input: object, id: string) => chooseOneKind.question!.judge(read(input).data!, id).note
+const noteTo = (input: object, id: string) => chooseOneType.question!.judge(read(input).data!, id).note
 
 describe('answers that are graphs', () => {
   it('draws each on the same axes', () => {

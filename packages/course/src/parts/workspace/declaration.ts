@@ -2,7 +2,7 @@
 // The learner runs it as often as they like, and Check is what judges it. The author writes the words, the files and the
 // tests, and `work` proves them before a learner sees them (work/workspace.ts).
 import { z } from 'zod'
-import type { KindDeclaration } from '../../kinds.js'
+import type { LessonType } from '../../lesson-types.js'
 import { advice } from '../../problems.js'
 import { inOrder, shortHash } from '../core/signature.js'
 import { testInWords } from '../code/run.js'
@@ -129,7 +129,7 @@ const NOT_RUN_YET = 'The code has not been run as it stands. Check it again.'
 
 const changed = (q: WorkspaceInput, files: WorkFiles) => q.files.some(file => !file.locked && (files[file.name] ?? file.code).trim() !== file.code.trim())
 
-export const workspaceKind: KindDeclaration<WorkspaceInput, WorkspaceAnswer> = {
+export const workspaceType: LessonType<WorkspaceInput, WorkspaceAnswer> = {
   kind: 'workspace',
   name: 'Workspace',
   does: 'Write a Program',

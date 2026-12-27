@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { choosePointsInput, choosePointsKind, type ChoosePointsInput } from '../src/kinds/choose-points.js'
+import { choosePointsInput, choosePointsType, type ChoosePointsInput } from '../src/lesson-types/choose-points.js'
 
-const q = choosePointsKind.question!
-const many = choosePointsInput.parse(choosePointsKind.example) as ChoosePointsInput
+const q = choosePointsType.question!
+const many = choosePointsInput.parse(choosePointsType.example) as ChoosePointsInput
 const one = choosePointsInput.parse({
   prompt: 'Choose the point where the curve turns.', x: { min: -3, max: 3 }, y: { min: -3, max: 5 }, curves: [{ formula: 'x^2 - 2' }],
   points: [{ x: 0, y: -2, right: true }, { x: 1, y: -1 }, { x: 2, y: 2 }],

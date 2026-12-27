@@ -4,7 +4,7 @@
 // end are all worked out from the clues themselves.
 import { z } from 'zod'
 import { advice } from '../problems.js'
-import type { KindDeclaration } from '../kinds.js'
+import type { LessonType } from '../lesson-types.js'
 import { actOnSpaces, eachOnce, offersForSpaces, type Spaces } from '../parts/core/spaces.js'
 
 export const solveCluesFixes = {
@@ -487,7 +487,7 @@ function wayIn(why: string): string {
   return short ? `Start with **${place}**. ${said}, so only **${thing}** can go there.` : `Start with **${place}**. Only **${thing}** fits there.`
 }
 
-export const solveCluesKind: KindDeclaration<SolveCluesInput, SolveCluesAnswer> = {
+export const solveCluesType: LessonType<SolveCluesInput, SolveCluesAnswer> = {
   kind: 'solve-clues',
   name: 'Solve the Clues',
   purpose: 'The learner works out from clues where each thing goes, and puts it there.',

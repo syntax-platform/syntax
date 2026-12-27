@@ -5,7 +5,7 @@ import { Eye, Info, Lightbulb, RotateCw, Check } from 'lucide-react'
 import { repliesOf, type LessonReading, type PageDoc } from '@syntax-platform/course'
 import { logWarn } from '../../core/log'
 import { Rich } from '../parts/core/Rich'
-import { siteCourseKinds } from '../../course/kinds'
+import { siteLessonTypes } from '../../course/lessonTypes'
 import { plain } from '@syntax-platform/course/parts/core/text'
 
 type NoteTone = 'right' | 'wrong' | 'shown' | 'quiet'
@@ -21,7 +21,7 @@ const PHRASE = /^\p{Lu}\S*\s/u
 export function noteFor(reading: Pick<LessonReading, 'phase' | 'note' | 'rightWords' | 'canCheck' | 'hint' | 'page' | 'why'>): NoteWords | null {
   const { phase, note, rightWords, canCheck, hint, page } = reading
   if (!page) return null
-  const asks = siteCourseKinds.get(page.kind)?.question
+  const asks = siteLessonTypes.get(page.kind)?.question
   const why = asks?.after?.(reading.why) ?? reading.why
   const words = rightWords ? plain(rightWords) : ''
   const answer = rightWords && words.length <= SHORT && !PHRASE.test(words) && !(asks?.inParts && /, | and /.test(words)) ? rightWords : ''
@@ -47,7 +47,7 @@ export function longestReplies(page: PageDoc | undefined): NoteWords[] {
   let notes = replies.get(page)
   if (notes) return notes
   notes = []
-  const question = siteCourseKinds.get(page.kind)?.question
+  const question = siteLessonTypes.get(page.kind)?.question
   try {
     if (question && (question.graded?.(page.input) ?? true)) {
       const before = { page, phase: 'hint' as const, note: '', rightWords: '', canCheck: false, hint: null, why: '' }

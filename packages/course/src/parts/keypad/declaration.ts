@@ -1,4 +1,4 @@
-// Type an answer on a keypad: the declaration. Everything else about this kind is produced from this
+// Type an answer on a keypad: the declaration. Everything else about this lesson type is produced from this
 // file: the inputs an author writes (with their rules), the state a program can read, the actions it
 // can take, and how an answer is judged.
 //
@@ -104,7 +104,7 @@ export const MOST_TYPED = 80
 // ---- Working a question out ------------------------------------------------------------------
 
 /**
- * What the maths library does for this kind, handed in where questions are checked (authoring.ts).
+ * What the maths library does for this lesson type, handed in where questions are checked (authoring.ts).
  * A page that only plays checked questions never has it.
  */
 export interface Worker {
@@ -244,7 +244,7 @@ function answerIn(q: Raw, target: Node, letters: string[], pad: Pad): { text: st
   return made ? { text: made } : { why: 'The answer could not be worked out multiplied out.' }
 }
 
-const NOT_EXACT_ENOUGH = 'the maths library and this kind read it differently'
+const NOT_EXACT_ENOUGH = 'the maths library and this page read it differently'
 
 export const keypadFixes = {
   'keypad-worker': 'Run the question through the course work command.',
@@ -307,7 +307,7 @@ function crossRules(q: Raw, ctx: z.RefinementCtx) {
   const inDegrees = hasFnOrPi(target.row) || /°|\\circ|\\degree/.test(q.sameAs)
   const forLibrary = inDegrees ? libraryLatex(target.row) : q.sameAs
 
-  // Our reading of sameAs must agree with the library's, or this kind would judge a different question.
+  // Our reading of sameAs must agree with the library's, or this lesson type would judge a different question.
   for (let k = 0; k < 3; k++) {
     const at = pointOf(letters, k)
     const theirs = worker.valueAt(forLibrary, at)
@@ -588,9 +588,9 @@ function judgedRounded(q: Q, node: Node): Verdict {
 
 const notesFor = new WeakMap<object, string[]>()
 
-// ---- The kind --------------------------------------------------------------------------------
+// ---- The lesson type --------------------------------------------------------------------------------
 
-/** The usual task line when this kind is a course page. */
+/** The usual task line when this lesson type is a course page. */
 export const keypadTask = 'Type the number'
 
 export const keypadEntry: Kind<Q, KeypadState, KeypadValue, KeypadInPlay> = {

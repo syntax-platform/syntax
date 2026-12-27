@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { answerTo, chanceAt, circuitOf, drawCircuit, resultsAt, sayValue, startSetting, stopsOfControl, type ChangeAndSeeInput } from '../src/index.js'
 import { CHANCE_PAGE, CIRCUIT_PAGES } from '../src/plan.js'
-import { changeAndSeeInput, changeAndSeeKind, MOST_SETTINGS } from '../src/kinds/change-and-see.js'
+import { changeAndSeeInput, changeAndSeeType, MOST_SETTINGS } from '../src/lesson-types/change-and-see.js'
 
-const { question, example } = changeAndSeeKind
+const { question, example } = changeAndSeeType
 const q = question!
 type Raw = Record<string, unknown>
 const lights: Raw = {

@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { siteCourseKinds } from '../../site/course/kinds'
+import { siteLessonTypes } from '../../site/course/lessonTypes'
 import { setLabEnabled } from '../../site/core/labs'
 import { authored, coursePages, exhibits, fieldsOf, figures, tidyJson } from '../exhibits'
 import { Showcase } from '../Showcase'
@@ -9,14 +9,14 @@ describe('the wall', () => {
   it('shows every kind a lesson can play, and nothing made up', async () => {
     setLabEnabled('planProblems', true)
     render(<Showcase />)
-    for (const kind of siteCourseKinds.names()) expect(screen.getByTestId(`showcase-${kind}`)).toBeTruthy()
-    expect(document.querySelectorAll('.sx-show-piece')).toHaveLength(siteCourseKinds.names().length + figures().length)
+    for (const kind of siteLessonTypes.names()) expect(screen.getByTestId(`showcase-${kind}`)).toBeTruthy()
+    expect(document.querySelectorAll('.sx-show-piece')).toHaveLength(siteLessonTypes.names().length + figures().length)
     await act(async () => { await import('../../site/courses/realCourses') })
   })
 
   it('hangs a newly registered kind by itself, under its name', () => {
-    const newer = { ...siteCourseKinds.get('choose-one')!, kind: 'code-writer', name: 'Code Writer' }
-    const shown = exhibits([newer, ...siteCourseKinds.list()], () => true)
+    const newer = { ...siteLessonTypes.get('choose-one')!, kind: 'code-writer', name: 'Code Writer' }
+    const shown = exhibits([newer, ...siteLessonTypes.list()], () => true)
     expect(shown[0]).toMatchObject({ id: 'code-writer', name: 'Code Writer' })
   })
 

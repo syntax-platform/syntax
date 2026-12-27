@@ -3,7 +3,7 @@
 // AI can write it. Curves and goals are short formulas worked out by the calculator in formula.ts:
 // nothing in a course is ever run as code.
 import { z } from 'zod'
-import type { KindDeclaration } from '../kinds.js'
+import type { LessonType } from '../lesson-types.js'
 import { CONSTANTS, evaluate as work, FUNCTIONS, namesIn, parseFormula, type Formula } from './formula.js'
 import { equationInWords, equationNow, holesOf, type EquationPiece } from './equation.js'
 import { formulasOf, Ratio, ratioNow, type RatioNow } from './ratios.js'
@@ -617,7 +617,7 @@ function nearlyRight(q: PlotInput): Record<string, number>[] {
   return [start, ...onOne, ...movers.map(keys => settled(q, { ...right, ...Object.fromEntries(keys.map(key => [key, start[key]!])) }))].filter(values => !judgePlot(q, values).right)
 }
 
-export const plotKind: KindDeclaration<PlotInput, Record<string, number>> = {
+export const plotType: LessonType<PlotInput, Record<string, number>> = {
   kind: 'plot',
   name: 'Graph',
   does: 'Move a Graph',

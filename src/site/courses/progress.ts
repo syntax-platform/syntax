@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { LessonEngine, withoutHints, type LessonSave, type PageDoc, type ProgressStore } from '@syntax-platform/course'
-import { siteCourseKinds } from '../course/kinds'
+import { siteLessonTypes } from '../course/lessonTypes'
 import { logWarn } from '../core/log'
 import {
   markCourseLessonFinished,
@@ -32,7 +32,7 @@ function upgradePlace(raw: unknown, pages: readonly PageDoc[]): LessonSave | und
   const prior = legacy.safeParse(raw)
   if (!prior.success) return undefined
   const { state, answers, signatures } = prior.data
-  const save = new LessonEngine(pages, siteCourseKinds).save()
+  const save = new LessonEngine(pages, siteLessonTypes).save()
   const current = state.order[state.index]
   if (state.endedAt) save.spent = Math.max(0, state.endedAt - state.startedAt)
   for (const page of pages) {
@@ -41,7 +41,7 @@ function upgradePlace(raw: unknown, pages: readonly PageDoc[]): LessonSave | und
     const at = state.order.indexOf(id)
     if (!v || at < 0 || (signatures?.[id] && ![page, withoutHints(page)].map(legacySignature).includes(signatures[id]))) continue
     const work = answers[id]
-    const rules = siteCourseKinds.get(page.kind)?.question
+    const rules = siteLessonTypes.get(page.kind)?.question
     const solved = state.mastered.includes(id)
     const value = work?.selected ?? work?.picked ?? work?.links ?? work?.order ?? work?.values
     if (value !== undefined) v.answer = value

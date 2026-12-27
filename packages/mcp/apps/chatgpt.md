@@ -29,7 +29,7 @@ Only the person publishes: give them the link and tell them to press Publish. On
 - read_outline: Use this before changing a course. It gives the lessons and pages with their ids, the warnings, and the version that edit_course needs.
 - read_lesson: Use this to read one whole lesson before you change it. Not for one you wrote in this chat.
 - guide: Use this for a question about making courses that plan_course did not answer. A new course does not need it.
-- read_kind: Use this when you are not sure what a kind of page takes. It shows an example of each. Name several at once, with commas.
+- read_lesson_types: Use this when you are not sure what a lesson type takes. It shows an example of each. Name several at once, with commas.
 - plan_course: Use this first when the person wants to learn or teach maths or computer science, wants more lessons in a course of any type, or wants to go on with one from another chat (send courseId, from list_courses). Call it first with only subject, topic, level, learner and request, and no lessons: the answer is a question for the person, or how that subject is taught and a key. Then call it with the same subject, topic and learner, the key, name, goal and lessons. Not for a new course of another type: offer one of these. Not for changing lessons that exist: use edit_course.
 - write_lesson: Use this after plan_course, once for each planned lesson, with all its pages. The answer gives the next lesson to write.
 - edit_course: Use this to change lessons and pages that exist. All the edits are made, or none. Not for new lessons: use plan_course, then write_lesson.

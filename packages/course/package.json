@@ -58,9 +58,9 @@
       "types": "./dist/languages/*.d.ts",
       "import": "./dist/languages/*.js"
     },
-    "./work/kinds": {
-      "types": "./dist/work/kinds.d.ts",
-      "import": "./dist/work/kinds.js"
+    "./work/lesson-types": {
+      "types": "./dist/work/lesson-types.d.ts",
+      "import": "./dist/work/lesson-types.js"
     },
     "./parts/*": {
       "types": "./dist/parts/*.d.ts",

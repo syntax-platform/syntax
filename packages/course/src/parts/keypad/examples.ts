@@ -1,4 +1,4 @@
-// The examples that live with the kind. Every question here is our own writing.
+// The examples that live with the lesson type. Every question here is our own writing.
 // No example states an answer: each says what the answer must equal, from the question, and in what
 // form, and the piece works the answer out. The last four are mistakes an author would make, kept
 // so the messages they get can be seen.
@@ -140,7 +140,7 @@ export const examples: Example[] = [
   {
     id: 'typed-answer',
     title: 'Author mistake: the answer typed in',
-    shows: 'An author who types the answer is told that this kind takes none, and what to write in its place.',
+    shows: 'An author who types the answer is told that this lesson type takes none, and what to write in its place.',
     input: {
       prompt: 'How many pencils are there in 12 boxes of 18?',
       answer: '216',

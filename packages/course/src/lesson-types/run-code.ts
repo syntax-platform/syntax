@@ -1,7 +1,7 @@
 // A small program with one to four holes. Check runs the learner's own program, the wrong one too, and they watch what
 // it does. So the reply to an answer is the program itself, and the words only say what was seen.
 import { z } from 'zod'
-import type { KindDeclaration } from '../kinds.js'
+import type { LessonType } from '../lesson-types.js'
 
 const HOLE = /_{3,}/
 const Piece = z.string().trim().min(1, 'An answer needs words.').max(24, 'An answer is at most 24 characters. Leave the rest of the line in "code".')
@@ -47,7 +47,7 @@ export const withHoles = (q: Pick<RunCodeInput, 'code'>, put: RunCodePut): strin
 
 const NOT_ASKED = 'That is not what was asked. Watch it run once more.'
 
-export const runCodeKind: KindDeclaration<RunCodeInput, RunCodeAnswer> = {
+export const runCodeType: LessonType<RunCodeInput, RunCodeAnswer> = {
   kind: 'run-code',
   name: 'Read a Program',
   purpose: 'The learner fills the holes in a small program, and watches their own program run line by line.',

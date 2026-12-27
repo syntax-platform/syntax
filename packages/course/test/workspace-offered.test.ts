@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { rulesOf, WORK_LANGUAGES } from '../src/languages/index.js'
 import { OFFERED, offeredOf, type LessonDoc, type PageDoc } from '../src/index.js'
-import { courseKinds } from '../src/parts/index.js'
+import { courseLessonTypes } from '../src/parts/index.js'
 import { lessonProblems, type Plan } from '../src/plan.js'
 import { workPage } from '../src/work/index.js'
 
-const all = courseKinds()
+const all = courseLessonTypes()
 const offers = offeredOf(all)
 const planOf = (topic: string, by = 'workspace: finish a method that adds up a sale') => ({
   subject: 'code', topic, learner: 'new to it', level: 'high-school', name: 'A Course', goal: 'Write a till.', knows: [], later: [],

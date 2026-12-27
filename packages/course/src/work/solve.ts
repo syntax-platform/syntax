@@ -3,7 +3,7 @@
 // comes out is a table: every placing that reads as maths, marked right or wrong, each wrong one
 // with a value at which the two sides differ.
 //
-// This file needs the maths library. The kind's declaration does not: it is handed this solver
+// This file needs the maths library. The lesson type's declaration does not: it is handed this solver
 // where questions are checked (authoring.ts) and reads the finished table everywhere else.
 import { readMaths, troubleWith } from './maths.js'
 import type { Maths, Trouble } from './maths.js'

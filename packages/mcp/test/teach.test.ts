@@ -2,12 +2,12 @@
 import assert from 'node:assert/strict'
 import { it } from 'node:test'
 import { LEVELS, OFFERED, offeredOf, type LessonDoc, type PageDoc } from '@syntax-platform/course'
-import { courseKinds } from '@syntax-platform/course/parts'
+import { courseLessonTypes } from '@syntax-platform/course/parts'
 import { checkPlan, EXAMPLE_LESSONS, levelOf, SUBJECT_KEYS, type Plan, type PlanInput, type Teaching } from '@syntax-platform/course/plan'
 import { afterLesson, howToPlan, keyOf, orderFor, planGoesOn, planKept } from '../src/teach.ts'
 
-const all = courseKinds()
-const kinds = offeredOf(all)
+const all = courseLessonTypes()
+const lessonTypes = offeredOf(all)
 const lesson = (name: string, more: Partial<NonNullable<PlanInput['lessons']>[number]> = {}) => ({ name, can: 'print a message', asks: 'Why does the text show without its quotes?', teach: 'println shows text', words: [], trap: 'forgetting the quotes', ...more })
 const planned = (...lessons: ReturnType<typeof lesson>[]): Plan => {
   const done = checkPlan({ subject: 'code', topic: 'Java', learner: 'never wrote code', name: 'Make Java Decide', goal: 'Write small programs that decide and repeat.', lessons })
@@ -76,7 +76,7 @@ it('knows the order of lessons for the topics asked for most', () => {
 })
 
 it('teaches a topic with the lesson types it uses', () => {
-  const kept = (subject: Teaching, topic: string) => planKept({ ...plan(), subject, topic }, 'c1', null, kinds)
+  const kept = (subject: Teaching, topic: string) => planKept({ ...plan(), subject, topic }, 'c1', null, lessonTypes)
   holds(kept('maths', 'Logic puzzles'), 'solve-clues')
   assert.doesNotMatch(kept('maths', 'Logic puzzles'), /build-from-tiles|plot|change-and-see/)
   assert.doesNotMatch(kept('maths', 'Percentages'), /build-from-tiles|- plot/)
@@ -95,13 +95,13 @@ it('leaves puzzles made of clues out of a course that is not in English', () => 
 
 it('hands out the next lesson each time, and the last look at the end', () => {
   const one = plan()
-  holds(planKept(one, 'c1', null, kinds), 'lessonId "make-it-talk"')
+  holds(planKept(one, 'c1', null, lessonTypes), 'lessonId "make-it-talk"')
   // The longest thing an AI reads, so it stays short, and quotes that travel as two signs stay out of it.
   for (const subject of SUBJECT_KEYS) for (const level of LEVELS) {
-    const { length } = JSON.stringify(planKept({ ...one, subject, level }, 'c1', null, kinds))
+    const { length } = JSON.stringify(planKept({ ...one, subject, level }, 'c1', null, lessonTypes))
     assert.ok(length < 13_500, `${subject}, ${level}: ${length}`)
   }
-  holds(planGoesOn(one, 'c1', { lessons: [written('make-it-talk', order)] }, kinds), 'variable (a name for a value the program keeps)')
+  holds(planGoesOn(one, 'c1', { lessons: [written('make-it-talk', order)] }, lessonTypes), 'variable (a name for a value the program keeps)')
   // Two lessons never open and end alike, because the next one is told how this one did.
   holds(afterLesson(one, 'c1', { lessons: [written('make-it-talk', order, ask)] }), 'Last time it opened on put-in-order and ended on choose-one: this one opens and ends on others.')
   assert.match(afterLesson(one, 'c1', { lessons: [written('make-it-talk', order)] }), /1 of 3 lessons made[\s\S]*lessonId "give-it-a-name"[\s\S]*New words: variable\./)
@@ -122,9 +122,9 @@ it('hands out the ways of the level that was chosen, and of no other', () => {
   const told = howToPlan({ subject: 'maths', topic: 'Derivatives', level: 'elementary', request: 'ready' })
   assert.match(told, /## This level: Elementary[\s\S]*No letters for numbers/)
   lacks(told, 'Definitions are exact', 'apples')
-  holds(planKept({ ...plan(), subject: 'maths', level: 'university' }, 'c1', null, kinds), 'telescoping', 'It is for Middle School; yours takes the steps, terms and questions of University.')
+  holds(planKept({ ...plan(), subject: 'maths', level: 'university' }, 'c1', null, lessonTypes), 'telescoping', 'It is for Middle School; yours takes the steps, terms and questions of University.')
   // A new chat has not read what the plan was made with.
-  holds(planGoesOn({ ...plan(), level: 'university' }, 'c1', { lessons: [] }, kinds), 'Definitions are exact')
+  holds(planGoesOn({ ...plan(), level: 'university' }, 'c1', { lessons: [] }, lessonTypes), 'Definitions are exact')
   assert.equal(levelOf({ subject: 'maths', key: keyOf('maths', 'middle-school') }), 'middle-school')
   holds(howToPlan({ subject: 'maths', topic: 'x' }), 'You did not say a level')
   lacks(howToPlan({ subject: 'maths', topic: 'x', level: 'university' }), 'You did not say a level')
@@ -171,7 +171,7 @@ const workspacePlan = (topic: string, by = 'workspace: finish a method that adds
 }) as unknown as Plan
 
 it('offers a workspace on a language it runs, with that language alone and its proved example', () => {
-  const kept = (topic: string) => planKept(workspacePlan(topic), 'c', null, kinds)
+  const kept = (topic: string) => planKept(workspacePlan(topic), 'c', null, lessonTypes)
   const row = (topic: string) => kept(topic).split('\n').find(line => line.startsWith('- workspace:'))
   holds(row('Java')!, 'Main.java runs')
   holds(kept('Java'), 'static int price', 'It is one page, a workspace, and nothing beside it.')
@@ -179,7 +179,7 @@ it('offers a workspace on a language it runs, with that language alone and its p
   holds(row('Python')!, 'main.py runs')
   lacks(kept('Python'), 'Main.java')
   for (const topic of ['JavaScript', 'HTML', 'Git']) assert.equal(row(topic), undefined, topic)
-  const asked = (topic: string) => howToPlan({ subject: 'code', topic, level: 'beginner', request: 'ready' }, undefined, kinds)
+  const asked = (topic: string) => howToPlan({ subject: 'code', topic, level: 'beginner', request: 'ready' }, undefined, lessonTypes)
   assert.match(asked('Java'), /learned by: workspace \(/)
   // Never beside a page that is written in Python, on a course about Java.
   for (const text of [kept('Java loops'), asked('Java loops')]) assert.doesNotMatch(text, /(?:drive-rover|run-code)(?: \(|:)/)

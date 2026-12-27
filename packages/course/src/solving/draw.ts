@@ -1,6 +1,6 @@
 // The graph of a problem: what is given, and what the plan has found so far. Its window is the same from the first line
 // to the last, so nothing moves when something is found.
-import type { PlotInput } from '../kinds/plot.js'
+import type { PlotInput } from '../lesson-types/plot.js'
 import { asNumber, foundIn, meeting, nought, pairOf, plus, same, times, type Known, type Line, type Place, type Solved } from './find.js'
 import { ratio, type Ratio } from '../parts/keypad/exact.js'
 import type { ProblemInput } from './given.js'

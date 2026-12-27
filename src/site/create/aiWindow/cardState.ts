@@ -2,7 +2,7 @@
 // call is finished), then the course as Syntax saved it (`_meta.syntax` beside the answer).
 import { saysOf, mixChoices, type OpCall, type PageDoc } from '@syntax-platform/course'
 import type { CourseJobSnapshot } from '@syntax-platform/course/actions'
-import { siteCourseKinds } from '../../course/kinds'
+import { siteLessonTypes } from '../../course/lessonTypes'
 
 export interface CardLesson {
   id: string
@@ -42,14 +42,14 @@ const text = (value: unknown) => (typeof value === 'string' && value.trim() ? va
 /** The page with what its kind fills in, or null while it is not whole. */
 export function wholePage(raw: unknown): PageDoc | null {
   if (!isRecord(raw) || !text(raw.id) || !text(raw.kind)) return null
-  const input = siteCourseKinds.get(raw.kind)?.input.safeParse(raw.input)
+  const input = siteLessonTypes.get(raw.kind)?.input.safeParse(raw.input)
   return input?.success ? { ...raw, input: input.data } as unknown as PageDoc : null
 }
 
 /** As the server will save an AI's page, so its choices do not change places when it does. */
 function draftPage(raw: unknown): PageDoc | null {
   // A kind made after this card. The lesson shows its words.
-  if (isRecord(raw) && text(raw.id) && text(raw.kind) && !siteCourseKinds.get(raw.kind)) return raw as unknown as PageDoc
+  if (isRecord(raw) && text(raw.id) && text(raw.kind) && !siteLessonTypes.get(raw.kind)) return raw as unknown as PageDoc
   const page = wholePage(raw)
   return page && mixChoices(page)
 }

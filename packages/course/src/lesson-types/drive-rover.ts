@@ -2,7 +2,7 @@
 // roads, the start, the goals and the right program; the tiles, the drive and the reply are worked out from them.
 import { z } from 'zod'
 import { advice } from '../problems.js'
-import type { KindDeclaration } from '../kinds.js'
+import type { LessonType } from '../lesson-types.js'
 import { actOnSpaces, offersForSpaces, type Spaces } from '../parts/core/spaces.js'
 
 export const driveRoverFixes = {
@@ -301,7 +301,7 @@ export const driveRoverInput = driveRoverShape.superRefine((input, ctx) => {
   if (![...answersTo(input)].some(spaces => roverRun(input, spaces)?.end !== 'home')) say('rover-any-answer', ['code'], 'The rover reaches the goal whatever is put in the holes.')
 })
 
-export const driveRoverKind: KindDeclaration<DriveRoverInput, Spaces> = {
+export const driveRoverType: LessonType<DriveRoverInput, Spaces> = {
   kind: 'drive-rover',
   name: 'Drive the Rover',
   does: 'Drive the Rover',

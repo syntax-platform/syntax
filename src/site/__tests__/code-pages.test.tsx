@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PlacedNote } from '@syntax-platform/course/parts/core/code'
 import type { CodeRun, CodeTask } from '@syntax-platform/course/parts/code/run'
 import { checkCode } from '@syntax-platform/course/work'
-import { siteCourseKinds } from '../course/kinds'
+import { siteLessonTypes } from '../course/lessonTypes'
 import { siteCourseFromDoc } from '../courses/fromDoc'
 import { readCourse } from '../courses/courseFile'
 import { linesOf, marksShown, withChange } from '../lesson/parts/code/lines'
@@ -29,7 +29,7 @@ const result = (code: string, right: boolean): CodeRun => ({
   tests: [{ pass: right, gave: right ? '8' : '6' }, { pass: right, gave: '0' }],
 } as unknown as CodeRun)
 
-function open(kind: string, input: unknown = siteCourseKinds.get(kind)!.example) {
+function open(kind: string, input: unknown = siteLessonTypes.get(kind)!.example) {
   const parsed = readCourse({
     schemaVersion: 1, kind: 'course', id: 'code', name: 'Code',
     lessons: [{ id: 'l', name: 'L', pages: [{ id: 'q', kind, input: structuredClone(input) }] }],
@@ -76,7 +76,7 @@ describe('code pages in a lesson', () => {
 
   it('steps through the notes by button and by key', () => {
     open('read-code')
-    const { notes } = siteCourseKinds.get('read-code')!.example as { notes: unknown[] }
+    const { notes } = siteLessonTypes.get('read-code')!.example as { notes: unknown[] }
     expect(document.body.textContent).toContain(`1 of ${notes.length}`)
     fireEvent.click(screen.getByRole('button', { name: /next/i }))
     expect(document.body.textContent).toContain(`2 of ${notes.length}`)

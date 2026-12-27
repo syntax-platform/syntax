@@ -277,7 +277,7 @@ describe('changes', () => {
     assert.deepEqual(await pageNow(), original)
   })
 
-  it('leaves an unknown page kind for the course checker', async () => {
+  it('leaves an unknown lesson type for the course checker', async () => {
     const course = sampleCourse()
     course.lessons[0]!.pages[0]!.kind = '__proto__'
     const refused = await t.call('POST', '/api/courses', 'user_ann', { course })

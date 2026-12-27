@@ -1,4 +1,4 @@
-// One answer a learner presses. Every kind that offers answers to press draws them with this, so a
+// One answer a learner presses. Every lesson type that offers answers to press draws them with this, so a
 // chosen, right, not yet or shown answer looks the same in every question. It is a solid piece
 // (choose-many/pieces.css); this file only says which state it is in, in words too.
 import { useId, type ReactNode } from 'react'
@@ -52,7 +52,7 @@ export interface AnswerTileProps {
   role: 'radio' | 'checkbox'
   checked: boolean
   tabIndex?: number
-  /** Words that replace the usual ones, where a kind means something more exact. */
+  /** Words that replace the usual ones, where a lesson type means something more exact. */
   said?: string
   /** Drawn before the words, such as the box of a choose-many answer. */
   lead?: ReactNode

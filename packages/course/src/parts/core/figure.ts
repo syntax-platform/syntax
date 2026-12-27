@@ -1,5 +1,5 @@
 // A figure that sits above a control. Today two simple ones exist, both drawn by our own code. The
-// slot is the point: when the graph and the other kinds that only show are rebuilt, they go here.
+// slot is the point: when the graph and the other lesson types that only show are rebuilt, they go here.
 import { z } from 'zod'
 import { checkNotes, CodeLanguage, CodeNotes } from './code.js'
 

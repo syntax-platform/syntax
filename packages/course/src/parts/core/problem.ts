@@ -23,7 +23,7 @@ export interface Problem<State> {
 
 export type LastCheck = 'right' | 'wrong' | 'undecided' | null
 
-/** One readable object per problem: the kind's half and the player's half together. */
+/** One readable object per problem: the lesson type's half and the player's half together. */
 export interface ProblemReading {
   id: string
   kind: string
@@ -41,7 +41,7 @@ export interface ProblemReading {
   canCheck: boolean
   undo: Undo
   inPlay: unknown
-  /** Every action open right now, the kind's and the player's, in one list. */
+  /** Every action open right now, the lesson type's and the player's, in one list. */
   actions: ActionOffer[]
 }
 
@@ -72,7 +72,7 @@ export function playerOffers<I, S>(kind: Kind<I, S>, input: I, p: Problem<S>): A
   return offers
 }
 
-/** The kind's actions that are open in this standing: none once the problem is final. */
+/** The lesson type's actions that are open in this standing: none once the problem is final. */
 export function kindOffers<I, S>(kind: Kind<I, S>, input: I, p: Problem<S>): ActionOffer[] {
   if (p.standing !== 'working' && p.standing !== 'wrong-retry') return []
   const state = p.standing === 'wrong-retry' ? kind.afterWrong(input, p.state) : p.state
@@ -81,7 +81,7 @@ export function kindOffers<I, S>(kind: Kind<I, S>, input: I, p: Problem<S>): Act
 
 const names = (offers: ActionOffer[]) => offers.map(o => o.action).join(', ')
 
-/** Take one action, the kind's or the player's. A refusal says what is open instead. */
+/** Take one action, the lesson type's or the player's. A refusal says what is open instead. */
 export function step<I, S>(kind: Kind<I, S>, input: I, allowed: TriesAllowed, p: Problem<S>, call: ActionCall): Outcome<Problem<S>> {
   const open = [...kindOffers(kind, input, p), ...playerOffers(kind, input, p)]
   const refuse = (why: string): Outcome<Problem<S>> => ({ ok: false, fix: `${why} Open now: ${names(open) || 'nothing'}.` })
@@ -114,7 +114,7 @@ export function step<I, S>(kind: Kind<I, S>, input: I, allowed: TriesAllowed, p:
     }
   }
 
-  // Not the player's: it is the kind's, or it is unknown.
+  // Not the player's: it is the lesson type's, or it is unknown.
   if (isSettled(p.standing)) return refuse(`This problem is finished (standing "${p.standing}"), so its answer can no longer change.`)
   if (p.standing === 'checking') return refuse('A check is running.')
   // Acting on the component after a wrong answer is the same as asking to try again first.

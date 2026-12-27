@@ -232,7 +232,7 @@ export function provedSame(a: Maths, b: Maths): boolean | undefined {
 /**
  * A piece multiplied out and collected, as LaTeX ("3(x + 4)" gives "3x+12"), or null when the
  * library cannot. Used where keypad questions are checked, to work out an answer asked for that
- * way; the result is then proved equal by the kind's own rule, so a wrong one cannot get through.
+ * way; the result is then proved equal by the lesson type's own rule, so a wrong one cannot get through.
  */
 export function expanded(latex: string): string | null {
   try {

@@ -1,4 +1,4 @@
-// The kind and its drawing, as one part a lesson can place. This file does not bring the maths
+// The lesson type and its drawing, as one part a lesson can place. This file does not bring the maths
 // library with it: a page plays questions that were checked, and worked out, in authoring.ts.
 import type { Part } from '../core/view'
 import { keypadEntry } from '@syntax-platform/course/parts/keypad/declaration'

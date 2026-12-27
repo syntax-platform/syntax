@@ -2,7 +2,7 @@
 // write instead. The same code runs in Syntax, in Canvas, in the CLI and behind the MCP.
 import type { z } from 'zod'
 import { Course, type CourseDoc } from './doc.js'
-import type { KindRegistry } from './kinds.js'
+import type { LessonTypes } from './lesson-types.js'
 import { advice, describeIssue, pathText, type Problem } from './problems.js'
 
 export type { Problem } from './problems.js'
@@ -41,7 +41,7 @@ function fromIssues(issues: readonly z.core.$ZodIssue[], prefix: readonly Proper
 }
 
 /** Check a course document. Returns the parsed course (with defaults filled in) or every problem. */
-export function checkCourse(input: unknown, kinds: KindRegistry): CheckResult {
+export function checkCourse(input: unknown, lessonTypes: LessonTypes): CheckResult {
   const parsed = Course.safeParse(input)
   if (!parsed.success) return { ok: false, problems: fromIssues(parsed.error.issues), warnings: [] }
   const course = parsed.data
@@ -66,14 +66,14 @@ export function checkCourse(input: unknown, kinds: KindRegistry): CheckResult {
         problems.push({ ...advice(courseFixes, 'duplicate-page-id'), at: `${at}.id`, message: `The id "${page.id}" is already used by pages[${again}] in this lesson. Give each page its own id.` })
       } else pageIds.set(page.id, pi)
 
-      const kind = kinds.get(page.kind)
-      if (!kind) {
-        problems.push({ ...advice(courseFixes, 'unknown-kind'), at: `${at}.kind`, message: `No kind "${page.kind}" is installed. Use one of: ${kinds.names().join(', ')}.` })
+      const lessonType = lessonTypes.get(page.kind)
+      if (!lessonType) {
+        problems.push({ ...advice(courseFixes, 'unknown-kind'), at: `${at}.kind`, message: `No kind "${page.kind}" is installed. Use one of: ${lessonTypes.names().join(', ')}.` })
         return
       }
-      const input = kind.input.safeParse(page.input)
+      const input = lessonType.input.safeParse(page.input)
       if (!input.success) problems.push(...fromIssues(input.error.issues, ['lessons', li, 'pages', pi, 'input']))
-      else if (kind.warnWithoutWhy && missingWhy(input.data)) {
+      else if (lessonType.warnWithoutWhy && missingWhy(input.data)) {
         warnings.push({ ...advice(courseFixes, 'missing-why'), at: `${at}.input.why`, message: 'Add "why": one sentence the learner reads after answering.' })
       }
     })

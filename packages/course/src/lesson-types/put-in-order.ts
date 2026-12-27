@@ -1,7 +1,7 @@
 // Put items in order. The author lists them in the right order; the player shuffles them.
 import { z } from 'zod'
 import { advice } from '../problems.js'
-import type { KindDeclaration } from '../kinds.js'
+import type { LessonType } from '../lesson-types.js'
 import { numberIn } from '../said-number.js'
 
 export const putInOrderFixes = {
@@ -180,7 +180,7 @@ export function firstWrong(input: PutInOrderInput, given: readonly string[]): Fi
   return null
 }
 
-export const putInOrderKind: KindDeclaration<PutInOrderInput, string[]> = {
+export const putInOrderType: LessonType<PutInOrderInput, string[]> = {
   kind: 'put-in-order',
   name: 'Put in Order',
   purpose: 'The learner puts the items in order. They are stored in the right order and shuffled for play.',

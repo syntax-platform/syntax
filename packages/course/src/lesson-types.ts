@@ -1,39 +1,39 @@
-// The kinds a page can be. Each kind is declared once: its input schema, one example, and its advice
+// The lesson types a page can be. Each lesson type is declared once: its input schema, one example, and its advice
 // to an author. The checker, the JSON Schema, the reference page and the MCP's tool descriptions all
-// come from that one declaration, and so do its name and what is said about it. A new kind is a declaration here and a
-// drawing in the app (src/site/course/pages.tsx). Nothing else in Syntax names a kind to know how it behaves.
+// come from that one declaration, and so do its name and what is said about it. A new lesson type is a declaration here and a
+// drawing in the app (src/site/course/pages.tsx). Nothing else in Syntax names a lesson type to know how it behaves.
 import { TextParts, type TextPart } from './figures/parts.js'
 import { z } from 'zod'
 import { advice } from './problems.js'
 import { numberIn } from './said-number.js'
-import { chooseManyKind } from './kinds/choose-many.js'
-import { choosePointsKind } from './kinds/choose-points.js'
-import { fillGapsKind } from './kinds/fill-gaps.js'
-import { matchPairsKind } from './kinds/match-pairs.js'
-import { putInOrderKind } from './kinds/put-in-order.js'
-import { logicGatesKind } from './kinds/logic-gates.js'
-import { moveShapeKind } from './kinds/move-shape.js'
-import { driveRoverKind } from './kinds/drive-rover.js'
-import { plotKind, Range } from './kinds/plot.js'
+import { chooseManyType } from './lesson-types/choose-many.js'
+import { choosePointsType } from './lesson-types/choose-points.js'
+import { fillGapsType } from './lesson-types/fill-gaps.js'
+import { matchPairsType } from './lesson-types/match-pairs.js'
+import { putInOrderType } from './lesson-types/put-in-order.js'
+import { logicGatesType } from './lesson-types/logic-gates.js'
+import { moveShapeType } from './lesson-types/move-shape.js'
+import { driveRoverType } from './lesson-types/drive-rover.js'
+import { plotType, Range } from './lesson-types/plot.js'
 import { graphsTrouble, partingInWords } from './figures/graph-answers.js'
-import { readCodeKind } from './kinds/read-code.js'
-import { changeAndSeeKind } from './kinds/change-and-see.js'
-import { solveCluesKind } from './kinds/solve-clues.js'
-import { passageKind } from './kinds/passage.js'
-import { takeHoldKind } from './kinds/take-hold.js'
+import { readCodeType } from './lesson-types/read-code.js'
+import { changeAndSeeType } from './lesson-types/change-and-see.js'
+import { solveCluesType } from './lesson-types/solve-clues.js'
+import { passageType } from './lesson-types/passage.js'
+import { takeHoldType } from './lesson-types/take-hold.js'
 
-export { judge as judgeChooseMany } from './kinds/choose-many.js'
-export { gapPieces, gapTiles, wrongGaps, type FillGapsAnswer, type FillGapsInput } from './kinds/fill-gaps.js'
-export { judge as judgeMatchPairs, pairToldOf } from './kinds/match-pairs.js'
-export { dealt, firstWrong, judge as judgePutInOrder, placesRight, pushedIn, shuffled } from './kinds/put-in-order.js'
-export { captionAt, curvesAt, dragEnds, equationAt, everyEquation, everyRatio, judgePlot, missInWords, movesOf, parseFormula, pointsMet, putIn, ratiosAt, settled, shapesAt, solvePlot, startValues, plotInput, type PlacedShape, type PlotInput } from './kinds/plot.js'
-export type { NumberNow, RatioNow } from './kinds/ratios.js'
-export { equationInWords, type EquationPiece } from './kinds/equation.js'
+export { judge as judgeChooseMany } from './lesson-types/choose-many.js'
+export { gapPieces, gapTiles, wrongGaps, type FillGapsAnswer, type FillGapsInput } from './lesson-types/fill-gaps.js'
+export { judge as judgeMatchPairs, pairToldOf } from './lesson-types/match-pairs.js'
+export { dealt, firstWrong, judge as judgePutInOrder, placesRight, pushedIn, shuffled } from './lesson-types/put-in-order.js'
+export { captionAt, curvesAt, dragEnds, equationAt, everyEquation, everyRatio, judgePlot, missInWords, movesOf, parseFormula, pointsMet, putIn, ratiosAt, settled, shapesAt, solvePlot, startValues, plotInput, type PlacedShape, type PlotInput } from './lesson-types/plot.js'
+export type { NumberNow, RatioNow } from './lesson-types/ratios.js'
+export { equationInWords, type EquationPiece } from './lesson-types/equation.js'
 
-export { drawCircuit, FOOT as CIRCUIT_FOOT, type Drawing, type Net } from './kinds/circuit.js'
-export { aimsOf, answerTo, chanceAt, circuitOf, kindOfControl, labelOf, resultsAt, meets, sayAim, sayValue, spanOf, startSetting, stopsOfControl, TRIES, type ChangeAndSeeControl, type ChangeAndSeeInput, type Setting } from './kinds/change-and-see.js'
-export { parseRule, shown, signFor, type Formula } from './kinds/formula.js'
-export { brokenClues, thingTiles, type SolveCluesAnswer, type SolveCluesInput } from './kinds/solve-clues.js'
+export { drawCircuit, FOOT as CIRCUIT_FOOT, type Drawing, type Net } from './lesson-types/circuit.js'
+export { aimsOf, answerTo, chanceAt, circuitOf, kindOfControl, labelOf, resultsAt, meets, sayAim, sayValue, spanOf, startSetting, stopsOfControl, TRIES, type ChangeAndSeeControl, type ChangeAndSeeInput, type Setting } from './lesson-types/change-and-see.js'
+export { parseRule, shown, signFor, type Formula } from './lesson-types/formula.js'
+export { brokenClues, thingTiles, type SolveCluesAnswer, type SolveCluesInput } from './lesson-types/solve-clues.js'
 
 import type { Verdict, ActionCall, ActionOffer, Outcome } from './parts/core/contract.js'
 
@@ -84,7 +84,7 @@ export interface Question<I, A> {
   why(input: I, answer?: A): string
   /** What to say once it is over, where the whole reason is too long for it. Left out, the reason. */
   after?(why: string): string
-  /** Hints worked out from the answer as it stands, for a kind that knows what is true of it. Easiest first. */
+  /** Hints worked out from the answer as it stands, for a lesson type that knows what is true of it. Easiest first. */
   hints?(input: I, answer: A): string[]
   /** Every sentence it could say to an answer, or the longest of each sort where there is no end of them. The page keeps
    *  room for the tallest, so it does not move when one comes. What the author wrote in "hint" and "hints" is known already. */
@@ -93,7 +93,7 @@ export interface Question<I, A> {
   offers?(input: I, answer: A): ActionOffer[]
 }
 
-export interface KindDeclaration<Input = unknown, Answer = unknown> {
+export interface LessonType<Input = unknown, Answer = unknown> {
   question?: Question<Input, Answer>
   /** The name a page uses in its `kind` field. */
   kind: string
@@ -107,42 +107,42 @@ export interface KindDeclaration<Input = unknown, Answer = unknown> {
   task: string
   /** The page's input. */
   input: z.ZodType<Input>
-  /** The input told in words, for a kind whose JSON Schema is too long to send. */
+  /** The input told in words, for a lesson type whose JSON Schema is too long to send. */
   inWords?(): string
   /** A complete, correct input, used in the reference and as the starting point for a new page. */
   example: Input
-  /** Short rules an author (or a small model) follows to use this kind well. */
+  /** Short rules an author (or a small model) follows to use this lesson type well. */
   advice: readonly string[]
   /** An older page with no "why" still opens. The checker warns instead of refusing. */
   warnWithoutWhy?: boolean
 }
 
-export class KindRegistry {
-  private readonly kinds = new Map<string, KindDeclaration>()
+export class LessonTypes {
+  private readonly types = new Map<string, LessonType>()
 
-  register<Input, Answer>(declaration: KindDeclaration<Input, Answer>): this {
-    if (this.kinds.has(declaration.kind)) {
-      throw new Error(`The kind "${declaration.kind}" is already registered. Give the new kind its own name.`)
+  register<Input, Answer>(declaration: LessonType<Input, Answer>): this {
+    if (this.types.has(declaration.kind)) {
+      throw new Error(`The lesson type "${declaration.kind}" is already registered. Give the new one its own name.`)
     }
-    this.kinds.set(declaration.kind, declaration as KindDeclaration)
+    this.types.set(declaration.kind, declaration as LessonType)
     return this
   }
 
-  get(kind: string): KindDeclaration | undefined {
-    return this.kinds.get(kind)
+  get(kind: string): LessonType | undefined {
+    return this.types.get(kind)
   }
 
   names(): string[] {
-    return [...this.kinds.keys()].sort()
+    return [...this.types.keys()].sort()
   }
 
-  list(): KindDeclaration[] {
-    return this.names().map(name => this.kinds.get(name)!)
+  list(): LessonType[] {
+    return this.names().map(name => this.types.get(name)!)
   }
 }
 
 /** Plain reading: a short title and the text. The smallest useful page. */
-export const textKind: KindDeclaration<{ title?: string; body?: string; parts?: TextPart[] }> = {
+export const textType: LessonType<{ title?: string; body?: string; parts?: TextPart[] }> = {
   kind: 'text',
   name: 'Read',
   does: null,
@@ -174,7 +174,7 @@ export const chooseOneFixes = {
 }
 
 /** One question, a few answers, exactly one right. */
-export const chooseOneKind: KindDeclaration<{
+export const chooseOneType: LessonType<{
   prompt: string
   choices: { id: string; label: string; hint?: string; shows?: string; graph?: string }[]
   answer: string
@@ -258,37 +258,37 @@ export const chooseOneKind: KindDeclaration<{
   ],
 }
 
-/** The line the learner is told to do: the page's own task, or the kind's usual one. */
-export function taskOf(page: { kind: string; task?: string }, kinds: KindRegistry): string {
+/** The line the learner is told to do: the page's own task, or the lesson type's usual one. */
+export function taskOf(page: { kind: string; task?: string }, lessonTypes: LessonTypes): string {
   const written = page.task?.trim()
   if (written) return written
-  return kinds.get(page.kind)?.task ?? ''
+  return lessonTypes.get(page.kind)?.task ?? ''
 }
 
-/** The kinds every Syntax install has. */
-export function builtInKinds(): KindRegistry {
-  return new KindRegistry()
-    .register(textKind)
-    .register(chooseOneKind)
-    .register(chooseManyKind)
-    .register(choosePointsKind)
-    .register(matchPairsKind)
-    .register(putInOrderKind)
-    .register(plotKind)
-    .register(moveShapeKind)
-    .register(driveRoverKind)
-    .register(logicGatesKind)
-    .register(readCodeKind)
-    .register(fillGapsKind)
-    .register(changeAndSeeKind)
-    .register(solveCluesKind)
-    .register(passageKind)
-    .register(takeHoldKind)
+/** The lesson types every Syntax install has. */
+export function builtInLessonTypes(): LessonTypes {
+  return new LessonTypes()
+    .register(textType)
+    .register(chooseOneType)
+    .register(chooseManyType)
+    .register(choosePointsType)
+    .register(matchPairsType)
+    .register(putInOrderType)
+    .register(plotType)
+    .register(moveShapeType)
+    .register(driveRoverType)
+    .register(logicGatesType)
+    .register(readCodeType)
+    .register(fillGapsType)
+    .register(changeAndSeeType)
+    .register(solveCluesType)
+    .register(passageType)
+    .register(takeHoldType)
 }
 
-export type { ChooseManyInput } from './kinds/choose-many.js'
-export type { MatchPairsInput } from './kinds/match-pairs.js'
-export type { PutInOrderInput } from './kinds/put-in-order.js'
-export type { ReadCodeInput } from './kinds/read-code.js'
-export type ChooseOneInput = z.infer<typeof chooseOneKind.input>
-export type TextInput = z.infer<typeof textKind.input>
+export type { ChooseManyInput } from './lesson-types/choose-many.js'
+export type { MatchPairsInput } from './lesson-types/match-pairs.js'
+export type { PutInOrderInput } from './lesson-types/put-in-order.js'
+export type { ReadCodeInput } from './lesson-types/read-code.js'
+export type ChooseOneInput = z.infer<typeof chooseOneType.input>
+export type TextInput = z.infer<typeof textType.input>

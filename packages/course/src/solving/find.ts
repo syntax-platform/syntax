@@ -3,7 +3,7 @@
 import { asRatio, exactOf, ratio, ratioOfDecimal, sqrt, type Ratio } from '../parts/keypad/exact.js'
 import { readEntry, valueAt, type Value } from '../parts/keypad/judge.js'
 import { readTyped, type Row } from '../parts/keypad/entry.js'
-import { parseFormula, type Formula } from '../kinds/formula.js'
+import { parseFormula, type Formula } from '../lesson-types/formula.js'
 import { factOf } from './facts.js'
 import { findsOf, FINDS, NAME, POINT, type Finds, type ProblemInput, type Step } from './given.js'
 

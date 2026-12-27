@@ -3,12 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setLabEnabled } from '../core/labs'
 import { readCourse } from '../courses/courseFile'
 import { siteCourseFromDoc } from '../courses/fromDoc'
-import { siteCourseKinds } from '../course/kinds'
+import { siteLessonTypes } from '../course/lessonTypes'
 import { CourseRemakePage } from '../pages/CourseRemakePage'
 
 vi.stubGlobal('CSS', { escape: (value: string) => value })
 
-const median = siteCourseKinds.get('problem')!.example as object
+const median = siteLessonTypes.get('problem')!.example as object
 const open = (stage: string, input: object = median) => show([{ id: 'p', kind: 'problem', input: { ...input, stage } }])
 const show = (pages: object[], others: object[] = []) => {
   const parsed = readCourse({ schemaVersion: 1, kind: 'course', id: 'unit', name: 'Unit', lessons: [{ id: 'medians', name: 'Medians', pages }, ...others] })

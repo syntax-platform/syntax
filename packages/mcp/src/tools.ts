@@ -1,6 +1,6 @@
 // The MCP server an AI app talks to: one tool per course action, the skills, and the course card.
 import { CLIENT_CAPABILITIES_META_KEY, ProtocolError, ProtocolErrorCode, Server, type CallToolResult, type ServerContext, type Tool } from '@modelcontextprotocol/server'
-import { ACTIONS, MCP_APP_MIME_TYPE, MCP_APP_OLDER_URIS, MCP_APP_RESOURCE_URI, codeOf, inputJsonSchema, type ActionName } from '@syntax-platform/course/actions'
+import { ACTIONS, MCP_APP_MIME_TYPE, MCP_APP_OLDER_URIS, MCP_APP_RESOURCE_URI, codeOf, inputJsonSchema, asCalledToday, type ActionName } from '@syntax-platform/course/actions'
 import { z } from 'zod'
 import { addedToPlan, APPS, type AppName } from './apps.ts'
 import { cardFor, courseLink, type Read } from './card.ts'
@@ -128,7 +128,8 @@ export function toolServer(session: Session | null, connection: Connection, opti
         return says('Something went wrong in Syntax, and it was logged. Look at how things are before you try again.', true)
       }
     }
-    const name = params.name as ActionName
+    const called = asCalledToday(params.name, params.arguments)
+    const name = called.name as ActionName
     if (!NAMES.includes(name)) {
       log('warn', 'mcp.tool_unknown', { tool: params.name.slice(0, 60), runId })
       const publish = /publish/i.test(params.name)
@@ -144,7 +145,7 @@ export function toolServer(session: Session | null, connection: Connection, opti
     const by = appOnly(name) ? 'person' : 'ai'
     if (by === 'ai') connection.seen('called')
 
-    const args: Record<string, any> = { ...params.arguments }
+    const args: Record<string, any> = { ...called.input }
     if (name === 'person_edit') args.summary ||= `Edited in the card in ${connection.aiName}`
 
     if (name === 'undo_run' && !args.runId) {

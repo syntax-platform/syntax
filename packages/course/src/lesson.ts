@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import type { PageDoc } from './doc.js'
-import type { KindRegistry, Question } from './kinds.js'
+import type { LessonTypes, Question } from './lesson-types.js'
 import type { ActionCall, Verdict } from './parts/core/contract.js'
 import { stagesOf, type Stage } from './stages.js'
 import { pictureReply } from './figures/picture-reply.js'
@@ -163,7 +163,7 @@ function outcomeOf(page: Page): PageOutcome {
   return v.phase === 'reveal' || v.repeat ? 'shown' : 'none'
 }
 
-/** The author's words come first, then what the picture shows of the answer, then what the kind says of any. */
+/** The author's words come first, then what the picture shows of the answer, then what the lesson type says of any. */
 function noteOf({ doc, rules }: Page, answer: unknown, verdict: Verdict | null): string {
   const seen = verdict?.outcome === 'wrong' && verdict.general ? pictureReply(doc, rules?.says?.(doc.input, answer) ?? null) : null
   return seen ?? verdict?.note ?? ''
@@ -181,7 +181,7 @@ export class LessonEngine {
   readonly skipped: string[] = []
   readonly notices: string[] = []
 
-  constructor(docs: readonly PageDoc[], kinds: KindRegistry, private readonly options: LessonOptions = {}) {
+  constructor(docs: readonly PageDoc[], lessonTypes: LessonTypes, private readonly options: LessonOptions = {}) {
     this.clock = options.now ?? Date.now
     this.since = this.clock()
     let saved: z.infer<typeof Opened> | undefined
@@ -195,13 +195,13 @@ export class LessonEngine {
     }
     for (const raw of docs) {
       try {
-        const kind = kinds.get(raw.kind)
-        if (!kind || options.drawable?.(raw.kind) === false) {
+        const lessonType = lessonTypes.get(raw.kind)
+        if (!lessonType || options.drawable?.(raw.kind) === false) {
           skip(raw.id)
           continue
         }
-        const doc = { ...raw, input: kind.input.parse(raw.input) }
-        const rules = kind.question
+        const doc = { ...raw, input: lessonType.input.parse(raw.input) }
+        const rules = lessonType.question
         const graded = !!rules && (rules.graded?.(doc.input) ?? true)
         const page = { doc, rules, graded, visit: fresh(doc, rules, graded) }
         if (saved && Object.hasOwn(saved.visits, doc.id)) {

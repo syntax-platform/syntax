@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   applyOp,
   applyOps,
-  builtInKinds,
+  builtInLessonTypes,
   checkCourse,
   COURSE_COLOURS,
   courseJsonSchema,
@@ -12,7 +12,7 @@ import {
   type CourseDoc,
 } from '../src/index.js'
 
-const kinds = builtInKinds()
+const lessonTypes = builtInLessonTypes()
 
 function sample(): CourseDoc {
   return {
@@ -36,7 +36,7 @@ function sample(): CourseDoc {
 
 describe('checkCourse', () => {
   it('accepts a good course and fills defaults', () => {
-    const result = checkCourse(sample(), kinds)
+    const result = checkCourse(sample(), lessonTypes)
     expect(result.ok).toBe(true)
     if (result.ok) expect(result.course.levelSize).toBe(4)
   })
@@ -44,7 +44,7 @@ describe('checkCourse', () => {
   it('returns every problem at once, each with where and what to write', () => {
     const bad = sample() as any
     bad.extra = 1
-    const result = checkCourse(bad, kinds)
+    const result = checkCourse(bad, lessonTypes)
     expect(result.ok).toBe(false)
     expect(result.problems[0]).toEqual({
       at: '(the course)', code: 'shape-unrecognized-keys', fix: 'Remove extra.',
@@ -55,7 +55,7 @@ describe('checkCourse', () => {
     worse.lessons.push({ id: 'rise', name: 'Again', pages: [] })
     worse.lessons[0]!.pages[1]!.input = { prompt: 'x', choices: [{ id: 'a', label: '1' }, { id: 'b', label: '2' }], answer: 'c' }
     worse.lessons[0]!.pages[0]!.kind = 'video'
-    const many = checkCourse(worse, kinds)
+    const many = checkCourse(worse, lessonTypes)
     expect(many.ok).toBe(false)
     const text = many.problems.map(p => `${p.at}: ${p.message}`)
     expect(text).toContain('lessons[1].id: The id "rise" is already used by lessons[0]. Give each lesson its own id.')
@@ -65,22 +65,22 @@ describe('checkCourse', () => {
   })
 
   it('takes a colour and a picture, and names the colours when one is wrong', () => {
-    const good = checkCourse({ ...sample(), colour: 'teal', picture: 'gate' }, kinds)
+    const good = checkCourse({ ...sample(), colour: 'teal', picture: 'gate' }, lessonTypes)
     expect(good.ok).toBe(true)
-    const bad = checkCourse({ ...sample(), colour: 'mauve' }, kinds)
+    const bad = checkCourse({ ...sample(), colour: 'mauve' }, lessonTypes)
     expect(bad.ok).toBe(false)
     if (!bad.ok) expect(bad.problems[0]!.message).toMatch(/"colour" is one of: blue, violet/)
   })
 
   it('reads a course with the old lesson "body" as a problem that says what to change', () => {
     const old = { schemaVersion: 1, kind: 'course', id: 'slope', name: 'Slope', lessons: [{ id: 'rise', name: 'Rise', body: 'Text' }] }
-    const result = checkCourse(old, kinds)
+    const result = checkCourse(old, lessonTypes)
     expect(result.ok).toBe(false)
     expect(result.problems.map(p => p.at)).toContain('lessons[0]')
 
     const upgraded = upgradeCourse(old)
     expect(upgraded.notes).toEqual(["lessons[0].body became the lesson's first text page."])
-    const again = checkCourse(upgraded.input, kinds)
+    const again = checkCourse(upgraded.input, lessonTypes)
     expect(again.ok && again.course.lessons[0]!.pages[0]).toEqual({ id: 'text-1', kind: 'text', input: { body: 'Text' } })
   })
 })
@@ -91,14 +91,14 @@ describe('applyOp', () => {
     const added = applyOp(
       course,
       { op: 'lesson.add', args: { id: 'sign', name: 'Positive and negative', firstPage: { id: 'read', kind: 'text', input: { body: 'Up is positive.' } } } },
-      kinds,
+      lessonTypes,
     )
     expect(added.ok).toBe(true)
     if (!added.ok) return
     expect(added.course.lessons.map(l => l.id)).toEqual(['rise', 'sign'])
     expect(course.lessons).toHaveLength(1)
 
-    const undone = applyOp(added.course, added.undo, kinds)
+    const undone = applyOp(added.course, added.undo, lessonTypes)
     expect(undone.ok && undone.course.lessons.map(l => l.id)).toEqual(['rise'])
   })
 
@@ -106,17 +106,17 @@ describe('applyOp', () => {
     const result = applyOp(
       sample(),
       { op: 'page.set', args: { lessonId: 'rise', pageId: 'try', input: { prompt: 'x', choices: [{ id: 'a', label: '1' }], answer: 'a' } } },
-      kinds,
+      lessonTypes,
     )
     expect(result).toMatchObject({ ok: false, fix: 'page.set would leave a problem at lessons[0].pages[1].input.choices: Give at least two choices.' })
   })
 
   it('names the lessons when one is not found, and the ops when an op is unknown', () => {
-    expect(applyOp(sample(), { op: 'lesson.rename', args: { lessonId: 'nope', name: 'X' } }, kinds)).toEqual({
+    expect(applyOp(sample(), { op: 'lesson.rename', args: { lessonId: 'nope', name: 'X' } }, lessonTypes)).toEqual({
       ok: false,
       fix: 'There is no lesson "nope". Lessons are: rise.',
     })
-    const unknown = applyOp(sample(), { op: 'lesson.delete', args: {} }, kinds)
+    const unknown = applyOp(sample(), { op: 'lesson.delete', args: {} }, lessonTypes)
     expect(!unknown.ok && unknown.fix).toMatch(/^There is no operation "lesson.delete". Operations are: course.rename/)
   })
 
@@ -129,32 +129,32 @@ describe('applyOp', () => {
         { op: 'page.add', args: { lessonId: 'rise', page: { id: 'more', kind: 'text', input: { body: 'More.' } } } },
         { op: 'lesson.move', args: { lessonId: 'rise', to: 0 } },
       ],
-      kinds,
+      lessonTypes,
     )
     expect(steps.ok).toBe(true)
     if (!steps.ok) return
-    const back = applyOp(steps.course, steps.undo, kinds)
+    const back = applyOp(steps.course, steps.undo, lessonTypes)
     expect(back.ok && back.course).toEqual(course)
   })
 
   it('changes only the requested course details, leaving a custom level size alone', () => {
     const course = { ...sample(), levelSize: 8, author: 'Jo' }
     const args = { colour: 'rose', subject: 'Geometry', picture: 'hill', author: null }
-    const done = applyOp(course, { op: 'course.set', args }, kinds)
+    const done = applyOp(course, { op: 'course.set', args }, lessonTypes)
     if (!done.ok) throw new Error(done.fix)
     expect(done.course).toEqual({ ...sample(), levelSize: 8, colour: 'rose', subject: 'Geometry', picture: 'hill' })
     expect(done.undo.args).toEqual({ colour: null, subject: null, picture: null, author: 'Jo' })
     expect(course.author).toBe('Jo')
-    const resized = applyOp(done.course, { op: 'course.set', args: { levelSize: 12 } }, kinds)
+    const resized = applyOp(done.course, { op: 'course.set', args: { levelSize: 12 } }, lessonTypes)
     expect(resized).toMatchObject({ ok: true, course: { levelSize: 12, colour: 'rose' } })
   })
 
   it('lists the colours on refusal and enforces the course format', () => {
-    const bad = applyOp(sample(), { op: 'course.set', args: { colour: 'invisible' } }, kinds)
+    const bad = applyOp(sample(), { op: 'course.set', args: { colour: 'invisible' } }, lessonTypes)
     if (bad.ok) throw new Error('Accepted an unknown colour')
     expect(bad.fix).toContain(COURSE_COLOURS.join(', '))
     for (const args of [{}, { name: 'New' }, { levelSize: 13 }, { picture: 'two words' }, { subject: 'a'.repeat(41) }, { author: 'b'.repeat(81) }])
-      expect(applyOp(sample(), { op: 'course.set', args }, kinds).ok).toBe(false)
+      expect(applyOp(sample(), { op: 'course.set', args }, lessonTypes).ok).toBe(false)
   })
 
   it('lists every op with JSON Schema arguments, for the MCP', () => {
@@ -172,30 +172,30 @@ describe('applyOp', () => {
   it('moves a page within its lesson and into another lesson, and undo puts it back', () => {
     const before = sample()
     before.lessons.push({ id: 'sign', name: 'The Sign', pages: [{ id: 'up', kind: 'text', input: { body: 'Up is positive.' } }] })
-    const within = applyOp(before, { op: 'page.move', args: { lessonId: 'rise', pageId: 'try', to: 0 } }, kinds)
+    const within = applyOp(before, { op: 'page.move', args: { lessonId: 'rise', pageId: 'try', to: 0 } }, lessonTypes)
     expect(within.ok).toBe(true)
     if (!within.ok) return
     expect(within.course.lessons[0]!.pages.map(page => page.id)).toEqual(['try', 'read'])
-    const back = applyOp(within.course, within.undo, kinds)
+    const back = applyOp(within.course, within.undo, lessonTypes)
     expect(back.ok && back.course).toEqual(before)
 
-    const across = applyOp(before, { op: 'page.move', args: { lessonId: 'rise', pageId: 'try', toLessonId: 'sign', to: 0 } }, kinds)
+    const across = applyOp(before, { op: 'page.move', args: { lessonId: 'rise', pageId: 'try', toLessonId: 'sign', to: 0 } }, lessonTypes)
     expect(across.ok).toBe(true)
     if (!across.ok) return
     expect(across.course.lessons[0]!.pages.map(page => page.id)).toEqual(['read'])
     expect(across.course.lessons[1]!.pages.map(page => page.id)).toEqual(['try', 'up'])
-    const restored = applyOp(across.course, across.undo, kinds)
+    const restored = applyOp(across.course, across.undo, lessonTypes)
     expect(restored.ok && restored.course).toEqual(before)
   })
 
   it('refuses a move onto a missing page, and a move that would empty a lesson', () => {
     const before = sample()
     before.lessons.push({ id: 'sign', name: 'The Sign', pages: [{ id: 'up', kind: 'text', input: { body: 'Up is positive.' } }] })
-    const missing = applyOp(before, { op: 'page.move', args: { lessonId: 'rise', pageId: 'nope', to: 0 } }, kinds)
+    const missing = applyOp(before, { op: 'page.move', args: { lessonId: 'rise', pageId: 'nope', to: 0 } }, lessonTypes)
     expect(missing.ok).toBe(false)
     if (!missing.ok) expect(missing.fix).toMatch(/has no page "nope"/)
 
-    const emptied = applyOp(before, { op: 'page.move', args: { lessonId: 'sign', pageId: 'up', toLessonId: 'rise', to: 2 } }, kinds)
+    const emptied = applyOp(before, { op: 'page.move', args: { lessonId: 'sign', pageId: 'up', toLessonId: 'rise', to: 2 } }, lessonTypes)
     expect(emptied.ok).toBe(false)
     if (!emptied.ok) expect(emptied.fix).toMatch(/has no pages/)
   })
@@ -212,7 +212,7 @@ describe('older graphs', () => {
 
 describe('schema', () => {
   it('emits JSON Schema with every kind in $defs', () => {
-    const schema = courseJsonSchema(kinds) as any
+    const schema = courseJsonSchema(lessonTypes) as any
     expect(schema.properties.lessons.type).toBe('array')
     expect(Object.keys(schema.$defs)).toEqual([
       'kind:change-and-see',

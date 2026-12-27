@@ -2,7 +2,7 @@
 // a gate or an output. The signal is worked out here, so an answer is right when the circuit does what it shows.
 import { z } from 'zod'
 import { advice } from '../problems.js'
-import type { KindDeclaration } from '../kinds.js'
+import type { LessonType } from '../lesson-types.js'
 import { actOnSpaces, eachOnce, offersForSpaces, type Spaces } from '../parts/core/spaces.js'
 
 export const logicGatesFixes = {
@@ -157,7 +157,7 @@ export const logicGatesInput = logicGatesShape.superRefine((q, ctx) => {
   else if (any) say('logic-gates-any-answer', ['outputs'], 'Whatever the learner puts in is right.')
 })
 
-export const logicGatesKind: KindDeclaration<LogicGatesInput, Spaces> = {
+export const logicGatesType: LessonType<LogicGatesInput, Spaces> = {
   kind: 'logic-gates',
   name: 'Logic Gates',
   does: 'Finish the Circuit',

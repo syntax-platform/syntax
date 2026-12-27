@@ -5,7 +5,7 @@ import { LessonEngine, newCourse, startValues, type PageDoc, type PlotInput } fr
 import { EXAMPLE_LESSONS } from '@syntax-platform/course/plan'
 import { canDrawPage, pageContext, renderPage } from '../course/pages'
 import { EMPTY_ANSWER, type PageAnswer } from '../course/pageTypes'
-import { siteCourseKinds } from '../course/kinds'
+import { siteLessonTypes } from '../course/lessonTypes'
 import type { PageContext, PageTurn, PageWork } from '../course/pageTypes'
 import { saveCourse } from '../courses/saved'
 import { noteFor } from '../lesson/screen/Note'
@@ -23,7 +23,7 @@ type State = 'chosen' | 'right' | 'wrong'
 /** A page with nothing to answer has no states to hold still. */
 interface Type { id: string; name: string; page: PageDoc; answers?: Record<State, PageAnswer>; after?: PageDoc[] }
 
-const example = (kind: string) => structuredClone(siteCourseKinds.get(kind)!.example)
+const example = (kind: string) => structuredClone(siteLessonTypes.get(kind)!.example)
 const page = (kind: string): PageDoc => ({ id: `parts-${kind}`, kind, input: example(kind) })
 const held = (value: unknown): PageAnswer => ({ value, evaluation: 'unsubmitted' })
 const right = (value: unknown): PageAnswer => ({ value, evaluation: 'correct' })
@@ -225,7 +225,7 @@ export function types(): Type[] {
 
 /** The real thing: the lesson's own rules, its Check and Try Again, and what it says back. */
 function Live({ doc }: { doc: PageDoc }) {
-  const [engine, setEngine] = useState(() => new LessonEngine([doc], siteCourseKinds, { drawable: canDrawPage }))
+  const [engine, setEngine] = useState(() => new LessonEngine([doc], siteLessonTypes, { drawable: canDrawPage }))
   const [reading, setReading] = useState(() => engine.read())
   const send = (action: Parameters<LessonEngine['send']>[0]) => setReading(engine.send(action))
   const words = noteFor(reading)
@@ -241,7 +241,7 @@ function Live({ doc }: { doc: PageDoc }) {
     }
     else if (reading.button === 'Try Again') send({ type: 'try-again' })
     else {
-      const fresh = new LessonEngine([doc], siteCourseKinds, { drawable: canDrawPage })
+      const fresh = new LessonEngine([doc], siteLessonTypes, { drawable: canDrawPage })
       setEngine(fresh)
       setReading(fresh.read())
     }

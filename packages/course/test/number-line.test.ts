@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { checkCourse, craftProblems, landingInWords, lineInWords, standsOn, walkOn, type CourseDoc, type NumberLine } from '../src/index.js'
 import { numberIn } from '../src/said-number.js'
-import { courseKinds } from '../src/parts/index.js'
+import { courseLessonTypes } from '../src/parts/index.js'
 import { lineReply, lineTrouble } from '../src/figures/number-line.js'
 
-const kinds = courseKinds()
+const lessonTypes = courseLessonTypes()
 const line: NumberLine = { type: 'number-line', low: -5, high: 6, step: 1, marks: [{ at: -3, name: 'Dawn' }, { at: 4, name: 'Noon' }], hop: { from: -3, to: 4 } }
 
 describe('what an answer says', () => {
@@ -14,14 +14,14 @@ describe('what an answer says', () => {
   ])('%s says %s', (label, value) => expect(numberIn(label)).toBe(value))
 
   it('is the whole line that is built from tiles, once it is full', () => {
-    const tiles = kinds.get('build-from-tiles')!, input = tiles.input.parse(tiles.example)
+    const tiles = lessonTypes.get('build-from-tiles')!, input = tiles.input.parse(tiles.example)
     const built = tiles.question!.reveal!(input, tiles.question!.begin(input))
     expect(tiles.question!.says!(input, tiles.question!.begin(input))).toBe(null)
     expect(tiles.question!.says!(input, built)).toMatch(/=/)
   })
 
   it('is asked of the kind, whichever way the answer was given', () => {
-    const choose = kinds.get('choose-one')!, keypad = kinds.get('keypad')!
+    const choose = lessonTypes.get('choose-one')!, keypad = lessonTypes.get('keypad')!
     expect(choose.question!.says!({ prompt: 'p', choices: [{ id: 'a', label: '4 degrees' }, { id: 'b', label: '7' }], answer: 'b' }, 'a')).toBe(4)
     expect(choose.question!.says!(choose.example, '')).toBe(null)
     expect(choose.question!.says!({ prompt: 'p', choices: [{ id: 'a', label: '$y = 2x$' }, { id: 'b', label: '7' }], answer: 'b' }, 'a')).toBe('$y = 2x$')
@@ -93,11 +93,11 @@ describe('the number line', () => {
 
   const course = (figure: object, labels = ['1 degree', '4 degrees', '7 degrees']): CourseDoc => {
     const input = { prompt: 'How much warmer did it get?', choices: labels.map((label, i) => ({ id: `c${i}`, label, hint: 'Start at dawn.' })), answer: `c${labels.length - 1}`, why: 'Three to zero, then four.' }
-    const checked = checkCourse({ schemaVersion: 1, id: 'c', kind: 'course', name: 'C', lessons: [{ id: 'l', name: 'L', pages: [{ id: 'p', kind: 'choose-one', before: [{ figure }], input }] }] }, kinds)
+    const checked = checkCourse({ schemaVersion: 1, id: 'c', kind: 'course', name: 'C', lessons: [{ id: 'l', name: 'L', pages: [{ id: 'p', kind: 'choose-one', before: [{ figure }], input }] }] }, lessonTypes)
     if (!checked.ok) throw new Error(JSON.stringify(checked.problems))
     return checked.course
   }
-  const faults = (...given: Parameters<typeof course>) => craftProblems(course(...given), kinds).filter(problem => problem.code === 'picture-false')
+  const faults = (...given: Parameters<typeof course>) => craftProblems(course(...given), lessonTypes).filter(problem => problem.code === 'picture-false')
 
   it('is refused to a maker when it would show something false, and still opens', () => {
     expect(faults(line)).toEqual([])
@@ -109,7 +109,7 @@ describe('the number line', () => {
   })
 
   it('has answers that are all written alike', () => {
-    const unalike = (...labels: string[]) => craftProblems(course(line, labels), kinds).some(problem => problem.code === 'answers-unalike')
+    const unalike = (...labels: string[]) => craftProblems(course(line, labels), lessonTypes).some(problem => problem.code === 'answers-unalike')
     expect(unalike('1', '4 degrees', '7 degrees')).toBe(true)
     expect(unalike('1 degree', '4 degrees', '7 degrees')).toBe(false)
     expect(unalike('1', '4', '7')).toBe(false)
@@ -119,7 +119,7 @@ describe('the number line', () => {
 
 it('checks a line over tiles and over a keypad as an author writes them', () => {
   for (const kind of ['build-from-tiles', 'keypad']) {
-    const course = { schemaVersion: 1, levelSize: 5, id: 'c', kind: 'course', name: 'C', lessons: [{ id: 'l', name: 'L', pages: [{ id: 'p', kind, before: [{ figure: line }], input: kinds.get(kind)!.example }] }] } as CourseDoc
-    expect(() => craftProblems(course, kinds)).not.toThrow()
+    const course = { schemaVersion: 1, levelSize: 5, id: 'c', kind: 'course', name: 'C', lessons: [{ id: 'l', name: 'L', pages: [{ id: 'p', kind, before: [{ figure: line }], input: lessonTypes.get(kind)!.example }] }] } as CourseDoc
+    expect(() => craftProblems(course, lessonTypes)).not.toThrow()
   }
 })

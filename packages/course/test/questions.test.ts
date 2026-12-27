@@ -1,13 +1,13 @@
-import { judge as judgeOrder } from '../src/kinds/put-in-order.js'
+import { judge as judgeOrder } from '../src/lesson-types/put-in-order.js'
 import { describe, expect, it } from 'vitest'
-import { applyOp, builtInKinds, checkCourse, newCourse, taskOf, type CourseDoc } from '../src/index.js'
-import { chooseManyKind, judge as judgeChooseMany } from '../src/kinds/choose-many.js'
-import { fillGapsKind, gapTiles, type FillGapsAnswer, type FillGapsInput } from '../src/kinds/fill-gaps.js'
-import { matchPairsInput, matchPairsKind, judge as judgeMatchPairs, pairToldOf } from '../src/kinds/match-pairs.js'
-import { putInOrderInput, putInOrderKind, dealt, firstWrong, judge as judgePutInOrder, placesRight, pushedIn, shuffled } from '../src/kinds/put-in-order.js'
-import { courseKinds } from '../src/parts/index.js'
+import { applyOp, builtInLessonTypes, checkCourse, newCourse, taskOf, type CourseDoc } from '../src/index.js'
+import { chooseManyType, judge as judgeChooseMany } from '../src/lesson-types/choose-many.js'
+import { fillGapsType, gapTiles, type FillGapsAnswer, type FillGapsInput } from '../src/lesson-types/fill-gaps.js'
+import { matchPairsInput, matchPairsType, judge as judgeMatchPairs, pairToldOf } from '../src/lesson-types/match-pairs.js'
+import { putInOrderInput, putInOrderType, dealt, firstWrong, judge as judgePutInOrder, placesRight, pushedIn, shuffled } from '../src/lesson-types/put-in-order.js'
+import { courseLessonTypes } from '../src/parts/index.js'
 
-const kinds = builtInKinds()
+const lessonTypes = builtInLessonTypes()
 
 const slope = 'Slope is how steep a line is.'
 const steeper = 'A steeper line rises more for the same run.'
@@ -48,29 +48,29 @@ function course(): CourseDoc {
 describe('facts on the course card', () => {
   it('sets up to three sentences through course.describe, and undo puts them back', () => {
     const before = course()
-    const edited = applyOp(before, { op: 'course.describe', args: { facts: [slope, steeper] } }, kinds)
+    const edited = applyOp(before, { op: 'course.describe', args: { facts: [slope, steeper] } }, lessonTypes)
     expect(edited.ok).toBe(true)
     if (!edited.ok) return
     expect(edited.course.facts).toEqual([slope, steeper])
     expect(edited.course.description).toBeUndefined()
-    const back = applyOp(edited.course, edited.undo, kinds)
+    const back = applyOp(edited.course, edited.undo, lessonTypes)
     expect(back.ok && back.course).toEqual(before)
   })
 
   it('refuses a fact that is not one plain sentence, and a fourth fact', () => {
-    const short = applyOp(course(), { op: 'course.describe', args: { facts: ['Too short.'] } }, kinds)
+    const short = applyOp(course(), { op: 'course.describe', args: { facts: ['Too short.'] } }, lessonTypes)
     expect(short.ok).toBe(false)
     if (!short.ok) expect(short.fix).toMatch(/plain sentence of 20 to 140 characters/)
 
-    const bare = applyOp(course(), { op: 'course.describe', args: { facts: ['This fact never ends as a sentence at all'] } }, kinds)
+    const bare = applyOp(course(), { op: 'course.describe', args: { facts: ['This fact never ends as a sentence at all'] } }, lessonTypes)
     expect(bare.ok).toBe(false)
     if (!bare.ok) expect(bare.fix).toMatch(/full stop/)
 
-    const many = applyOp(course(), { op: 'course.describe', args: { facts: [slope, steeper, slope, steeper] } }, kinds)
+    const many = applyOp(course(), { op: 'course.describe', args: { facts: [slope, steeper, slope, steeper] } }, lessonTypes)
     expect(many.ok).toBe(false)
     if (!many.ok) expect(many.fix).toMatch(/at most 3 facts/)
 
-    const empty = applyOp(course(), { op: 'course.describe', args: {} }, kinds)
+    const empty = applyOp(course(), { op: 'course.describe', args: {} }, lessonTypes)
     expect(empty.ok).toBe(false)
     if (!empty.ok) expect(empty.fix).toMatch(/description, a list of facts, or both/)
   })
@@ -79,41 +79,41 @@ describe('facts on the course card', () => {
 describe('page.move', () => {
   it('moves a page within its lesson and into another lesson, and undo puts it back exactly', () => {
     const before = course()
-    const within = applyOp(before, { op: 'page.move', args: { lessonId: 'rise', pageId: 'try', to: 0 } }, kinds)
+    const within = applyOp(before, { op: 'page.move', args: { lessonId: 'rise', pageId: 'try', to: 0 } }, lessonTypes)
     expect(within.ok).toBe(true)
     if (!within.ok) return
     expect(within.course.lessons[0]!.pages.map(page => page.id)).toEqual(['try', 'read'])
-    const back = applyOp(within.course, within.undo, kinds)
+    const back = applyOp(within.course, within.undo, lessonTypes)
     expect(back.ok && back.course).toEqual(before)
 
-    const across = applyOp(before, { op: 'page.move', args: { lessonId: 'rise', pageId: 'try', toLessonId: 'sign', to: 0 } }, kinds)
+    const across = applyOp(before, { op: 'page.move', args: { lessonId: 'rise', pageId: 'try', toLessonId: 'sign', to: 0 } }, lessonTypes)
     expect(across.ok).toBe(true)
     if (!across.ok) return
     expect(across.course.lessons[0]!.pages.map(page => page.id)).toEqual(['read'])
     expect(across.course.lessons[1]!.pages.map(page => page.id)).toEqual(['try', 'up'])
-    const restored = applyOp(across.course, across.undo, kinds)
+    const restored = applyOp(across.course, across.undo, lessonTypes)
     expect(restored.ok && restored.course).toEqual(before)
   })
 
   it('refuses an unknown page or lesson, and a move that would empty a lesson', () => {
-    const missingPage = applyOp(course(), { op: 'page.move', args: { lessonId: 'rise', pageId: 'nope', to: 0 } }, kinds)
+    const missingPage = applyOp(course(), { op: 'page.move', args: { lessonId: 'rise', pageId: 'nope', to: 0 } }, lessonTypes)
     expect(missingPage.ok).toBe(false)
     if (!missingPage.ok) expect(missingPage.fix).toMatch(/has no page "nope"/)
 
-    const missingLesson = applyOp(course(), { op: 'page.move', args: { lessonId: 'rise', pageId: 'try', toLessonId: 'gone', to: 0 } }, kinds)
+    const missingLesson = applyOp(course(), { op: 'page.move', args: { lessonId: 'rise', pageId: 'try', toLessonId: 'gone', to: 0 } }, lessonTypes)
     expect(missingLesson.ok).toBe(false)
     if (!missingLesson.ok) expect(missingLesson.fix).toMatch(/no lesson "gone"/)
 
     const only = course()
     only.lessons[1] = { id: 'sign', name: 'Positive and negative', pages: [{ id: 'up', kind: 'text', input: { body: 'Up is positive.' } }] }
-    const emptied = applyOp(only, { op: 'page.move', args: { lessonId: 'sign', pageId: 'up', toLessonId: 'rise', to: 2 } }, kinds)
+    const emptied = applyOp(only, { op: 'page.move', args: { lessonId: 'sign', pageId: 'up', toLessonId: 'rise', to: 2 } }, lessonTypes)
     expect(emptied.ok).toBe(false)
     if (!emptied.ok) expect(emptied.fix).toMatch(/has no pages/)
   })
 })
 
 describe('fill-gaps', () => {
-  const kind = fillGapsKind.question!
+  const kind = fillGapsType.question!
   const at = (...says: (string | null)[]) => says.map(one => gapTiles(q).find(tile => tile.says === one)?.id ?? null)
   const q: FillGapsInput = { prompt: 'Say it.', text: '___ and ___, then ___', answers: ['salt', 'pepper', 'eat'], extra: ['sleep'], also: [['pepper', 'salt', 'eat']], mistakes: [{ put: 'sleep', gap: 3, say: 'Not yet.' }] }
 
@@ -153,20 +153,20 @@ describe('fill-gaps', () => {
 
 describe('choose-many, match-pairs and put-in-order', () => {
   it('judges each kind and says the right answer in words', () => {
-    expect(judgeChooseMany(chooseManyKind.example, new Set(['two', 'four']))).toEqual({ right: true, rightAnswer: '2 and 4' })
-    expect(judgeChooseMany(chooseManyKind.example, new Set(['two'])).right).toBe(false)
+    expect(judgeChooseMany(chooseManyType.example, new Set(['two', 'four']))).toEqual({ right: true, rightAnswer: '2 and 4' })
+    expect(judgeChooseMany(chooseManyType.example, new Set(['two'])).right).toBe(false)
 
-    expect(judgeMatchPairs(matchPairsKind.example, { half: 'half', one: 'one', two: 'two' }).right).toBe(true)
-    expect(judgeMatchPairs(matchPairsKind.example, { half: 'two', one: 'one', two: 'half' })).toMatchObject({
+    expect(judgeMatchPairs(matchPairsType.example, { half: 'half', one: 'one', two: 'two' }).right).toBe(true)
+    expect(judgeMatchPairs(matchPairsType.example, { half: 'two', one: 'one', two: 'half' })).toMatchObject({
       right: false,
       rightAnswer: 'Rise 2, run 4 matches 1/2, Rise 3, run 3 matches 1, and Rise 6, run 3 matches 2',
     })
 
-    expect(judgePutInOrder(putInOrderKind.example, ['warm', 'rise', 'cool', 'fall'])).toEqual({
+    expect(judgePutInOrder(putInOrderType.example, ['warm', 'rise', 'cool', 'fall'])).toEqual({
       right: true,
       rightAnswer: 'The sun warms the sea, Water rises into the air as a gas, High up it cools into tiny drops, and The drops join, grow heavy and fall',
     })
-    expect(judgePutInOrder(putInOrderKind.example, ['rise', 'warm', 'cool', 'fall']).right).toBe(false)
+    expect(judgePutInOrder(putInOrderType.example, ['rise', 'warm', 'cool', 'fall']).right).toBe(false)
   })
 
   it('takes any order of a program that does the same, and no other', () => {
@@ -225,7 +225,7 @@ describe('choose-many, match-pairs and put-in-order', () => {
   })
 
   it('says of one wrong pair what its hint says, or else which two do not go together', () => {
-    const { judge } = matchPairsKind.question!
+    const { judge } = matchPairsType.question!
     const pairs = (...hints: (string | undefined)[]) => matchPairsInput.parse({ prompt: 'Match them.', pairs: ['a', 'b', 'c'].map((id, n) => ({ id, left: `Left ${id}`, right: `Right ${id}`, ...(hints[n] ? { hint: hints[n] } : {}) })) })
     const plain = pairs()
     expect(judge(plain, { a: 'b', b: 'a', c: 'c' })).toEqual({ outcome: 'wrong', note: '"Left a" does not go with "Right b".' })
@@ -243,7 +243,7 @@ describe('choose-many, match-pairs and put-in-order', () => {
   })
 
   it('shuffles put-in-order without ever showing the right order', () => {
-    const order = putInOrderKind.example
+    const order = putInOrderType.example
     const right = order.items.map(item => item.id)
     expect(shuffled(order, 4)).toEqual(shuffled(order, 4))
     for (let seed = -20; seed < 300; seed++) {
@@ -268,7 +268,7 @@ describe('choose-many, match-pairs and put-in-order', () => {
         why: 'Because the sides differ.',
       },
     })
-    const pairs = checkCourse(base, kinds)
+    const pairs = checkCourse(base, lessonTypes)
     expect(pairs.ok).toBe(false)
     if (!pairs.ok) expect(pairs.problems[0]!.message).toMatch(/same words on the left/)
 
@@ -283,7 +283,7 @@ describe('choose-many, match-pairs and put-in-order', () => {
       why: 'Not all of them.',
     }
     base.lessons[0]!.pages[2]!.kind = 'choose-many'
-    const every = checkCourse(base, kinds)
+    const every = checkCourse(base, lessonTypes)
     expect(every.ok).toBe(false)
     if (!every.ok) expect(every.problems.map(problem => problem.message).join(' ')).toMatch(/Leave at least one choice out/)
   })
@@ -292,7 +292,7 @@ describe('choose-many, match-pairs and put-in-order', () => {
     const old = course()
     const input = old.lessons[0]!.pages[1]!.input as { why?: string }
     delete input.why
-    const result = checkCourse(old, kinds)
+    const result = checkCourse(old, lessonTypes)
     expect(result.ok).toBe(true)
     if (!result.ok) return
     expect(result.warnings).toEqual([
@@ -301,16 +301,16 @@ describe('choose-many, match-pairs and put-in-order', () => {
     ])
 
     const fresh = course()
-    expect(checkCourse(fresh, kinds).warnings).toEqual([])
+    expect(checkCourse(fresh, lessonTypes).warnings).toEqual([])
   })
 })
 
 describe('task lines', () => {
   it('uses the page line when it has one, and the kind line otherwise', () => {
     const page = course().lessons[0]!.pages[1]!
-    expect(taskOf(page, kinds)).toBe('Choose the right answer')
-    expect(taskOf({ ...page, task: 'Pick the slope' }, kinds)).toBe('Pick the slope')
-    const all = courseKinds()
+    expect(taskOf(page, lessonTypes)).toBe('Choose the right answer')
+    expect(taskOf({ ...page, task: 'Pick the slope' }, lessonTypes)).toBe('Pick the slope')
+    const all = courseLessonTypes()
     expect(taskOf({ kind: 'match-pairs' }, all)).toBe('Match the pairs')
     expect(taskOf({ kind: 'put-in-order' }, all)).toBe('Put these in order')
     expect(taskOf({ kind: 'choose-many' }, all)).toBe('Choose all that apply')
@@ -323,18 +323,18 @@ describe('task lines', () => {
     const set = applyOp(
       before,
       { op: 'page.set', args: { lessonId: 'rise', pageId: 'read', task: 'Read the idea', input: { body: 'Slope is rise over run.' } } },
-      kinds,
+      lessonTypes,
     )
     expect(set.ok).toBe(true)
     if (!set.ok) return
     expect(set.course.lessons[0]!.pages[0]!.task).toBe('Read the idea')
-    const back = applyOp(set.course, set.undo, kinds)
+    const back = applyOp(set.course, set.undo, lessonTypes)
     expect(back.ok && back.course).toEqual(before)
 
     const tooLong = applyOp(
       before,
       { op: 'page.set', args: { lessonId: 'rise', pageId: 'read', task: 'x'.repeat(61), input: { body: 'Slope is rise over run.' } } },
-      kinds,
+      lessonTypes,
     )
     expect(tooLong.ok).toBe(false)
     if (!tooLong.ok) expect(tooLong.fix).toMatch(/at most 60 characters/)
@@ -353,8 +353,8 @@ it('takes any order of a program that does the same', () => {
 })
 
 describe('a sentence whose gaps have words of their own', () => {
-  const q = fillGapsKind.input.parse({ prompt: 'What does the chart say?', text: 'Sales ___ until ___, then they ___ below Monday.', answers: ['rose', 'Wed', 'fell'], instead: [['fell'], ['Mon'], ['rose']] })
-  const rules = fillGapsKind.question!
+  const q = fillGapsType.input.parse({ prompt: 'What does the chart say?', text: 'Sales ___ until ___, then they ___ below Monday.', answers: ['rose', 'Wed', 'fell'], instead: [['fell'], ['Mon'], ['rose']] })
+  const rules = fillGapsType.question!
   const id = (says: string, only: number) => gapTiles(q).find(tile => tile.says === says && tile.only === only)!.id
   const right = [id('rose', 0), id('Wed', 1), id('fell', 2)]
 
@@ -368,7 +368,7 @@ describe('a sentence whose gaps have words of their own', () => {
     expect(rules.judge(q, [id('rose', 0), id('Wed', 1), id('rose', 2)])).toMatchObject({ outcome: 'wrong', note: '"then they rose below Monday"? That is not so.' })
   })
   it('never calls a true sentence untrue: two words changed at once may say the same the other way round', () => {
-    const cities = fillGapsKind.input.parse({ prompt: 'Which is colder?', text: '___ is ___ than ___.', answers: ['Oslo', 'colder', 'Rome'], instead: [['Rome'], ['warmer'], ['Oslo']] })
+    const cities = fillGapsType.input.parse({ prompt: 'Which is colder?', text: '___ is ___ than ___.', answers: ['Oslo', 'colder', 'Rome'], instead: [['Rome'], ['warmer'], ['Oslo']] })
     const put = (...words: string[]) => words.map((says, only) => gapTiles(cities).find(tile => tile.says === says && tile.only === only)!.id)
     expect(rules.judge(cities, put('Rome', 'warmer', 'Oslo'))).toMatchObject({ outcome: 'wrong', note: 'Gaps 1, 2 and 3 are not right yet.' })
     expect(rules.judge(cities, put('Oslo', 'warmer', 'Rome'))).toMatchObject({ outcome: 'wrong', note: '"Oslo is warmer than Rome"? That is not so.' })
@@ -381,7 +381,7 @@ describe('a sentence whose gaps have words of their own', () => {
     }
   })
   it('needs one list for each gap, and no shared tiles beside them', () => {
-    expect(fillGapsKind.input.safeParse({ ...q, instead: [['fell']] }).success).toBe(false)
-    expect(fillGapsKind.input.safeParse({ ...q, extra: ['stayed'] }).success).toBe(false)
+    expect(fillGapsType.input.safeParse({ ...q, instead: [['fell']] }).success).toBe(false)
+    expect(fillGapsType.input.safeParse({ ...q, extra: ['stayed'] }).success).toBe(false)
   })
 })

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { startSetting, type ChangeAndSeeInput } from '@syntax-platform/course'
-import { siteCourseKinds } from '../../../course/kinds'
+import { siteLessonTypes } from '../../../course/lessonTypes'
 import { drawnOf, isLevelling, partOf, roundUp } from './drawn'
 
 const page = (results: ChangeAndSeeInput['results'], goal: string, control = { name: 'n', min: 0, max: 10 }) =>
-  siteCourseKinds.get('change-and-see')!.input.parse({ prompt: 'Change it.', controls: [control], results, goal }) as ChangeAndSeeInput
+  siteLessonTypes.get('change-and-see')!.input.parse({ prompt: 'Change it.', controls: [control], results, goal }) as ChangeAndSeeInput
 const drawn = (input: ChangeAndSeeInput) => drawnOf(input, startSetting(input))
 const looks = (input: ChangeAndSeeInput) => drawn(input).map(one => one.look)
 

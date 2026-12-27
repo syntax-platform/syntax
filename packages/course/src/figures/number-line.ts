@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { sayNumber } from '../said-number.js'
-import type { Said, SaidInTurn, SaidOne } from '../kinds.js'
+import type { Said, SaidInTurn, SaidOne } from '../lesson-types.js'
 import { sumIn, sumInWords, type Walk } from './sum-line.js'
 
 /** So many places still stand apart on a phone. */

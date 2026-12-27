@@ -1,12 +1,12 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { builtInKinds, taskOf } from '@syntax-platform/course'
-import { siteCourseKinds } from '../course/kinds'
+import { builtInLessonTypes, taskOf } from '@syntax-platform/course'
+import { siteLessonTypes } from '../course/lessonTypes'
 import { readCourse } from '../courses/courseFile'
 import { siteCourseFromDoc } from '../courses/fromDoc'
 import { CourseRemakePage } from '../pages/CourseRemakePage'
 
-const line = builtInKinds().get('plot')!.example as Record<string, unknown>
+const line = builtInLessonTypes().get('plot')!.example as Record<string, unknown>
 
 function lesson(pages: unknown[]) {
   const parsed = readCourse({ schemaVersion: 1, kind: 'course', id: 'lines', name: 'Lines', lessons: [{ id: 'one', name: 'One', pages }] })
@@ -35,7 +35,7 @@ describe('the plot page', () => {
   })
 
   it('checks with Enter once a point is chosen, and does not let go of the point', () => {
-    const course = lesson([{ id: 'p', kind: 'choose-points', input: builtInKinds().get('choose-points')!.example }])
+    const course = lesson([{ id: 'p', kind: 'choose-points', input: builtInLessonTypes().get('choose-points')!.example }])
     render(<CourseRemakePage onBack={() => {}} courseId={course.id} lessonId="one" course={course} onNavigate={vi.fn()} />)
     const point = document.querySelector<HTMLButtonElement>('.sx-plot-pick')!
     fireEvent.click(point)
@@ -141,6 +141,6 @@ describe('the plot page', () => {
     const course = lesson([page])
     render(<CourseRemakePage onBack={() => {}} courseId={course.id} lessonId="one" course={course} onNavigate={vi.fn()} />)
     expect(action().textContent).toBe('Continue')
-    expect(taskOf(course.lessons[0]!.pages![0]! as never, siteCourseKinds)).toBe('Move it until it fits')
+    expect(taskOf(course.lessons[0]!.pages![0]! as never, siteLessonTypes)).toBe('Move it until it fits')
   })
 })

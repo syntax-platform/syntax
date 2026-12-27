@@ -53,6 +53,6 @@ export interface PageContext {
   hint?: string
   /** The lesson's own button. A page that is given it has no button of its own for the same thing. */
   press?(): void
-  /** The pages of the lesson before this one, for a page that is not to look like the last of its kind. */
+  /** The pages of the lesson before this one, for a page that is not to look like the last of its lesson type. */
   earlier?: readonly PageDoc[]
 }

@@ -20,7 +20,7 @@ import { DrawingFigure } from '../lesson/parts/drawing/DrawingView'
 import { TakeHoldPage } from '../lesson/parts/drawing/TakeHoldPage'
 import { DesignedGraph } from '../lesson/DesignedGraph'
 import { LOOK_OF, type AnswerLook, type PageAnswer, type PageContext } from './pageTypes'
-import { siteCourseKinds } from './kinds'
+import { siteLessonTypes } from './lessonTypes'
 import { PartPage, PartTokens } from './partPages'
 import { ChooseManyPage } from '../lesson/parts/choose-many/ChooseMany'
 import { FillGapsPage } from '../lesson/parts/fill-gaps/FillGaps'
@@ -82,7 +82,7 @@ function TextPage({ page, context }: { page: PageDoc; context: PageContext }) {
 
 /** The picture a question was asked about, with the right answer drawn into it. */
 function SolvedPicture({ page }: { page: PageDoc }) {
-  const question = siteCourseKinds.get(page.kind)?.question
+  const question = siteLessonTypes.get(page.kind)?.question
   if (!question) return null
   const graphs = page.kind === 'choose-one' ? graphsOf(page.input as ChooseOneInput) : null
   const { choices, answer } = page.input as ChooseOneInput
@@ -110,7 +110,7 @@ function choiceLook(id: string, input: ChooseOneInput, { answer, tried }: PageCo
 
 function ChooseOnePage({ page, context }: { page: PageDoc; context: PageContext }) {
   const { input, before = [] } = page as { input: ChooseOneInput; before?: PageContent[] }
-  const says = siteCourseKinds.get('choose-one')!.question!.says!
+  const says = siteLessonTypes.get('choose-one')!.question!.says!
   const last = context.tried?.at(-1)
   const past = typeof last === 'string' ? says(input, last) : null
   const reply = past === null ? null : partingInWords(input, last as string) ?? pictureReply(page, past)
@@ -208,7 +208,7 @@ function ChooseOnePage({ page, context }: { page: PageDoc; context: PageContext 
   )
 }
 
-/** How each kind of page is drawn, and the little that the frame must know of the drawing. The rules of a kind, its name
+/** How each lesson type is drawn, and the little that the frame must know of the drawing. The rules of a lesson type, its name
  *  and its words are on its declaration in the course package. */
 interface Drawing {
   draw(page: PageDoc, context: PageContext): ReactNode
@@ -283,7 +283,7 @@ export function pageContext(state: LessonReading, send: (action: LessonAction) =
 
 /** What stands in the box now, for a graph that is drawn as it is typed. */
 function writingOf(page: PageDoc, answer: unknown): Writing | undefined {
-  const question = siteCourseKinds.get(page.kind)?.question
+  const question = siteLessonTypes.get(page.kind)?.question
   if (!question?.soFar) return undefined
   const value = answer ?? question.begin(page.input)
   return { soFar: question.soFar(page.input, value), whole: question.says?.(page.input, value) !== null, fits: () => question.judge(page.input, value)?.outcome === 'right' }
@@ -292,7 +292,7 @@ function writingOf(page: PageDoc, answer: unknown): Writing | undefined {
 /** What the answer of a page says once it is checked, for the picture above it. */
 function drawnAnswer(page: PageDoc, { answer }: Pick<PageContext, 'answer'>): Drawn {
   const look = LOOK_OF[answer.evaluation]
-  const question = siteCourseKinds.get(page.kind)?.question
+  const question = siteLessonTypes.get(page.kind)?.question
   if (look === 'asking' || !question?.says) return { look, said: null, writing: writingOf(page, answer.value), placed: placedIn(page, answer.value) }
   const value = look === 'shown' && question.rightAnswer ? question.rightAnswer(page.input) : answer.value
   return { look, said: question.says(page.input, value), placed: placedIn(page, value), missed: look === 'again' ? question.missed?.(page.input, value) : undefined }
@@ -348,7 +348,7 @@ const lowOf = (items: readonly PageContent[]) => {
 }
 
 /** Where the learner's own code is what Check runs, a program above it only stands there. */
-const askedOver = (page: PageDoc, context: PageContext) => (siteCourseKinds.get(page.kind)?.question && page.kind !== 'run-code' && page.kind !== 'write-code' && !fillsLesson(page.kind) ? context : undefined)
+const askedOver = (page: PageDoc, context: PageContext) => (siteLessonTypes.get(page.kind)?.question && page.kind !== 'run-code' && page.kind !== 'write-code' && !fillsLesson(page.kind) ? context : undefined)
 
 /** How tall a drawing on a graph is for its width, so that a phone gives it no more room than that. */
 const drawnShape = ([item]: PageContent[]) =>
@@ -368,12 +368,12 @@ function aboveOf(page: PageDoc, context: PageContext): AboveParts {
   }
 }
 
-/** Draws a page. A kind with no renderer says so plainly instead of breaking the lesson. */
+/** Draws a page. A lesson type with no renderer says so plainly instead of breaking the lesson. */
 export function renderPage(page: PageDoc, context: PageContext): ReactNode {
   const drawing = canDrawPage(page.kind) ? DRAWINGS[page.kind] : undefined
   if (drawing?.placesBefore) return drawing.draw(page, context)
   if (drawing?.asks) return <Above value={aboveOf(page, context)}>{drawing.draw(page, context)}</Above>
-  // A kind without a question of its own to put them in has its words as they stand.
+  // A lesson type without a question of its own to put them in has its words as they stand.
   const words = drawing && page.kind !== 'passage' ? wordsOf(page.before) : ''
   return (
     <>

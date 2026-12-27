@@ -3,10 +3,10 @@
 import type { CourseDoc, OpCall } from '@syntax-platform/course'
 import type { ActionName, CourseJobSnapshot, CourseWindowPage, JobPlace, Maker } from '@syntax-platform/course/actions'
 import { taskOf } from '@syntax-platform/course'
-import { courseKinds } from '@syntax-platform/course/parts'
+import { courseLessonTypes } from '@syntax-platform/course/parts'
 import type { Connection } from './connection.ts'
 
-const kinds = courseKinds()
+const lessonTypes = courseLessonTypes()
 
 /** Up to this many pages, every answer carries the whole course. */
 const WHOLE_COURSE_PAGES = 12
@@ -102,7 +102,7 @@ export async function cardFor(connection: Connection, call: {
     version: read?.version ?? null, publishedVersion: read?.publishedVersion ?? null, maker: read?.maker ?? null,
     active,
     outline: course
-      ? { lessons: course.lessons.map(l => ({ id: l.id, name: l.name, pages: l.pages.map(p => ({ id: p.id, kind: p.kind, task: taskOf(p, kinds) })) })) }
+      ? { lessons: course.lessons.map(l => ({ id: l.id, name: l.name, pages: l.pages.map(p => ({ id: p.id, kind: p.kind, task: taskOf(p, lessonTypes) })) })) }
       : null,
     ...(course ? { pages, look: { id: course.id, ...(course.colour ? { colour: course.colour } : {}), ...(course.picture ? { picture: course.picture } : {}) } } : {}),
     ...(Object.keys(was).length ? { was } : {}),

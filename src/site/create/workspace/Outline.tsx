@@ -17,7 +17,7 @@ import {
 import type { CourseDoc, OpCall, PageDoc } from '@syntax-platform/course'
 import { notify } from '../../notice/notify'
 import { ConfirmDialog } from '../../ui/dialog'
-import { kindName, previewLine } from '../pagePreview'
+import { lessonTypeName, previewLine } from '../pagePreview'
 
 /** Where a page row stands: its lesson and its place in it. */
 interface Spot {
@@ -354,7 +354,7 @@ function PageRow({
 }) {
   const drag = useDraggable({ id: page.id })
   const drop = useDroppable({ id: page.id })
-  const words = previewLine((page.input ?? {}) as Record<string, unknown>, page.task ?? kindName(page.kind))
+  const words = previewLine((page.input ?? {}) as Record<string, unknown>, page.task ?? lessonTypeName(page.kind))
   return (
     <li
       ref={drop.setNodeRef}
@@ -381,7 +381,7 @@ function PageRow({
       >
         <span className="sx-ws-num">{String(number).padStart(2, '0')}</span>
         <span className="sx-ws-page-words">{words}</span>
-        <span className="sx-ws-page-kind">{kindName(page.kind)}</span>
+        <span className="sx-ws-page-kind">{lessonTypeName(page.kind)}</span>
       </button>
       <button
         type="button"

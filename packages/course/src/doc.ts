@@ -1,6 +1,6 @@
 // The course document: plain JSON that a person, a model, Syntax and Syntax Canvas all read the same way.
 //
-// A course is lessons, a lesson is pages, a page is one component of a declared kind with its own input.
+// A course is lessons, a lesson is pages, a page is one component of a declared lesson type with its own input.
 // Every part has a stable id, so an edit, a progress mark or a comment can point at it. The levels of the course
 // path are not stored: they are the lessons in groups of `levelSize`, so moving a lesson can never leave one empty.
 import { z } from 'zod'
@@ -52,16 +52,16 @@ export const Page = z
     before: z.array(PageContent).optional(),
     /** Words of the passage before this page that it asks about, copied exactly. They are shown marked. */
     mark: z.union([z.string().trim().min(1).max(600), z.array(z.string().trim().min(1).max(600)).min(1).max(4)]).optional(),
-    /** The component kind, as declared in the kind registry: "text", "choose-one", "keypad". */
-    kind: z.string().min(1, 'A page needs a kind.'),
-    /** One line telling the learner what to do. Left out, the kind's usual line is used. */
+    /** The component kind, as declared in the lesson type registry: "text", "choose-one", "keypad". */
+    kind: z.string().min(1, 'A page needs a "kind": the name of its lesson type.'),
+    /** One line telling the learner what to do. Left out, the lesson type's usual line is used. */
     task: z
       .string()
       .trim()
-      .min(1, 'A task line cannot be empty. Leave it out to use the usual line for this kind.')
+      .min(1, 'A task line cannot be empty. Leave it out to use the usual line for this lesson type.')
       .max(60, 'A task line is at most 60 characters.')
       .optional(),
-    /** The kind's own input. Its shape is checked against the kind's declared schema. */
+    /** The lesson type's own input. Its shape is checked against the lesson type's declared schema. */
     input: z.unknown(),
   })
   .strict()

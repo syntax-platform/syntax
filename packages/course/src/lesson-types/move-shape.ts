@@ -2,7 +2,7 @@
 // what they say. The author sends the right moves; the goal, the holes and what may go in each are worked out from them.
 import { z } from 'zod'
 import { advice } from '../problems.js'
-import type { KindDeclaration } from '../kinds.js'
+import type { LessonType } from '../lesson-types.js'
 import { actOnSpaces, eachOnce, offersForSpaces, type Spaces } from '../parts/core/spaces.js'
 import { plotInputShape } from './plot.js'
 
@@ -129,7 +129,7 @@ export const moveShapeInput = moveShapeShape.superRefine((input, ctx) => {
   if (input.moves.every(move => move.given)) say('move-shape-nothing-to-fill', ['moves'], 'Every move is given, so there is nothing to fill in.')
 })
 
-export const moveShapeKind: KindDeclaration<MoveShapeInput, Spaces> = {
+export const moveShapeType: LessonType<MoveShapeInput, Spaces> = {
   kind: 'move-shape',
   name: 'Move a Shape',
   does: 'Move a Shape',

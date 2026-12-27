@@ -25,8 +25,8 @@ it('serves the directions every way a host can read them', async () => {
     // ChatGPT is sure to see only the first 512 characters, so the way of working is whole by then.
     assert.match(INSTRUCTIONS.slice(0, 512), /plan_course.*key.*write_lesson.*edit_course\./s)
     // 2. The tool descriptions come from directions/tools.md.
-    const listKinds = (await client.listTools()).tools.find(tool => tool.name === 'plan_course')!
-    assert.match(listKinds.description ?? '', /Start here for any new course/)
+    const listLessonTypes = (await client.listTools()).tools.find(tool => tool.name === 'plan_course')!
+    assert.match(listLessonTypes.description ?? '', /Start here for any new course/)
     // 3. The skill as a resource.
     assert.ok((await client.listResources()).resources.some(r => r.uri === uri && r.mimeType === 'text/markdown'))
     const read = await client.readResource({ uri })

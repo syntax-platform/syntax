@@ -7,7 +7,7 @@ import type { Problem } from '../check.js'
 import type { Checked } from '../parts/core/check-input.js'
 import { checkCode, checkHoles } from './code.js'
 import { checkKeypad } from './keypad.js'
-import { WORKED_KINDS, type WorkedKind } from './kinds.js'
+import { WORKED_KINDS, type WorkedKind } from './lesson-types.js'
 import { limitOf } from './limit.js'
 import { spent, starting } from './program.js'
 import { checkTiles } from './tiles.js'
@@ -26,7 +26,7 @@ const WORKERS: Record<WorkedKind, (raw: unknown) => Checked<unknown>> = {
   workspace: checkWorkspace,
 }
 
-export { WORKED_KINDS } from './kinds.js'
+export { WORKED_KINDS } from './lesson-types.js'
 
 export type Worked = Checked<unknown>
 
@@ -50,7 +50,7 @@ export interface WorkedCourse {
   problems: Problem[]
 }
 
-/** The kinds whose proof is a run of a program. */
+/** The lesson types whose proof is a run of a program. */
 const RUNS_CODE = ['write-code', 'run-code', 'workspace']
 /** Longest a whole course may spend running code, so one course cannot hold a server up: the work of its programs and
  *  of the compiler that makes them, and by the clock (limit.ts). */

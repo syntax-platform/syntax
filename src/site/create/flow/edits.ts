@@ -1,7 +1,7 @@
 // Checked edits for the flow. Every course change is one core operation. The words here are what a
 // learner reads when a change is refused; the core's own sentence stays in the log.
 import { applyOp, saysOf, type CourseDoc, type OpCall, type PageDoc } from '@syntax-platform/course'
-import { siteCourseKinds } from '../../course/kinds'
+import { siteLessonTypes } from '../../course/lessonTypes'
 import type { MarkKind } from '../contract'
 
 export const MARK_LABEL: Record<MarkKind, string> = {
@@ -196,7 +196,7 @@ export type EditResult =
   | { ok: false; say: string; fix: string }
 
 export function editCourse(course: CourseDoc, call: OpCall): EditResult {
-  const result = applyOp(course, call, siteCourseKinds)
+  const result = applyOp(course, call, siteLessonTypes)
   if (!result.ok) return { ok: false, say: plainRefusal(result.fix), fix: result.fix }
   return { ok: true, course: result.course, undo: result.undo }
 }

@@ -1,7 +1,7 @@
 // A drawing, written as data. A few named values, and a short list of things to draw that may depend on them through the
 // same formulas as change-and-see. It never says a size in pixels: Syntax finds the scale on which everything fits.
 import { z } from 'zod'
-import { RULE_WORDS } from '../kinds/formula.js'
+import { RULE_WORDS } from '../lesson-types/formula.js'
 
 const NAME = /^[A-Za-z][A-Za-z0-9]{0,15}$/
 export const DRAWING_WORDS = new Set(['checked', 'solved', 'answer', 'level'])

@@ -1,5 +1,5 @@
 // Where tiles questions are checked: this is the one door through which the maths library reaches
-// the kind. Import this file wherever an author's question is checked (a build step, a test, a tool
+// the lesson type. Import this file wherever an author's question is checked (a build step, a test, a tool
 // an AI calls). A page that only plays questions that were already checked does not import it, and
 // so does not carry the library.
 import { checkInput } from '../parts/core/check-input.js'

@@ -1,7 +1,7 @@
 // Take hold of a drawing: the learner brings it to a state, and whatever meets the goal is right.
 import { z } from 'zod'
 import { evaluate, namesIn } from './formula.js'
-import type { KindDeclaration } from '../kinds.js'
+import type { LessonType } from '../lesson-types.js'
 import { drawingFaults } from '../drawing/check.js'
 import { beginDoing, fillWords, meetsGoal, rangesOf, ruleOf, solve, stopsOf, tapsOf, worthOf, type Doing, type Found } from '../drawing/machine.js'
 import { hangsOn } from '../drawing/lights.js'
@@ -44,7 +44,7 @@ function askedOf({ picture, goal }: TakeHoldInput, doing: Doing): Doing {
 }
 const said = (page: TakeHoldInput, doing: Doing, text: string) => fillWords(text, worthOf(page.picture, doing, { checked: true }))
 
-export const takeHoldKind: KindDeclaration<TakeHoldInput, Doing> = {
+export const takeHoldType: LessonType<TakeHoldInput, Doing> = {
   kind: 'take-hold',
   name: 'Take Hold',
   does: 'Move the Picture',

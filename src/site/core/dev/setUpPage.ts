@@ -6,7 +6,7 @@ import { getSiteCourses, recordCourseProgressOpened, saveCourse, writeLessonDraf
 import { installOfficialCourseById } from '../../courses/installCourse'
 import { syntaxCourse } from '../../courses/realCourses'
 import { removeCourse } from '../../courses/saved'
-import { siteCourseKinds } from '../../course/kinds'
+import { siteLessonTypes } from '../../course/lessonTypes'
 import { loadSitePrefs, saveSitePrefs, writeSoundPreference, type SitePrefs } from '../../settings/settingsModel'
 import { markWelcomeDone } from '../../welcome/welcomeDone'
 import { skipIntroOnNextLoad, writeIntroOnOpen } from '../../welcome/welcomeIntro'
@@ -97,7 +97,7 @@ async function readyLesson(given: Readonly<Record<string, string>>): Promise<voi
   const page = Number(new URLSearchParams(window.location.search).get('page'))
   if (!Number.isInteger(page) || page < 1 || page > pages.length) return
   // The pages before it are put off, so they come round after the last one.
-  const save = new LessonEngine(pages, siteCourseKinds).save()
+  const save = new LessonEngine(pages, siteLessonTypes).save()
   for (const { id } of pages.slice(0, page - 1)) {
     const visit = save.visits[id]
     if (visit?.phase === 'read') visit.phase = 'passed'

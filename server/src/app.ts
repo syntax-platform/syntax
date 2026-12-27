@@ -117,9 +117,9 @@ export function createApp(
   })
   app.route('/api/reports', reportRoutes(db, auth.origins))
   app.route('/', oauthRoutes(db, urls))
-  app.get('/api/reference', act('list_kinds'))
+  app.get('/api/reference', act('list_lesson_types'))
   app.get('/api/guide', act('guide'))
-  app.get('/api/reference/:kind', act('read_kind'))
+  app.get('/api/reference/:types', act('read_lesson_types'))
   app.post('/api/check-course', act('check_course'))
   app.get('/api/published/course/:id/lessons/:lessonId', async c => {
     const release = await readLatestReleaseWithOwner(db, c.req.param('id'))

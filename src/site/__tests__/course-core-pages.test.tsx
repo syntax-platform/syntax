@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { readCourseProgress, resetSiteExtensionsForTest, type SiteCourse } from '../courses'
 import { readCourse } from '../courses/courseFile'
 import { CourseRemakePage } from '../pages/CourseRemakePage'
-import { siteCourseKinds } from '../course/kinds'
+import { siteLessonTypes } from '../course/lessonTypes'
 import { workedKeypad } from './workedKeypad'
 
 const file = {
@@ -62,9 +62,9 @@ describe('course files read through the course core', () => {
     expect(screen.getByTestId('page-graph').textContent).toContain('The peak is at 4')
   })
 
-  it('offers the keypad and tiles parts as page kinds, from their own declarations', () => {
-    expect(siteCourseKinds.names()).toEqual(expect.arrayContaining(['keypad', 'build-from-tiles', 'text', 'choose-one', 'plot']))
-    expect(siteCourseKinds.get('keypad')!.advice.length).toBeGreaterThan(0)
+  it('offers the keypad and tiles parts as lesson types, from their own declarations', () => {
+    expect(siteLessonTypes.names()).toEqual(expect.arrayContaining(['keypad', 'build-from-tiles', 'text', 'choose-one', 'plot']))
+    expect(siteLessonTypes.get('keypad')!.advice.length).toBeGreaterThan(0)
   })
 
   it('plays a keypad page with the lesson’s one Check button', () => {
