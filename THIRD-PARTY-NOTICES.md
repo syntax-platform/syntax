@@ -135,6 +135,18 @@ Source: https://github.com/cloudflare/skills, commit `632f781b4a1f889050af7dbf70
 |---|---|---|
 | `skills/wrangler/SKILL.md` | `.claude/skills/cloudflare-pages/SKILL.md` | Wrangler CLI inspection and deployment guidance, adapted for Syntax's Cloudflare Pages projects (`syntax-web`, `syntax-app`, `syntax-beta`) |
 
+## W3Schools quotations
+
+Source: the W3Schools Java tutorial, https://www.w3schools.com/java/, © Refsnes Data. Not openly licensed. A few sentences are quoted, each with the page it comes from, as examples of clear teaching, with the owner's approval on 2026-12-27. The skills tell an AI to write its own sentences in the same shape and never to copy them into a course.
+
+| Quoted from | Syntax file |
+|---|---|
+| `java_intro.asp`, `java_while_loop.asp`, `java_variables.asp`, `java_methods.asp`, `java_for_loop.asp` | `packages/mcp/skills/lesson/starting-a-lesson/SKILL.md` |
+| `java_for_loop.asp`, `java_arrays.asp` | `packages/mcp/skills/page/writing-explanations/SKILL.md` |
+| `java_variables.asp` | `packages/mcp/skills/page/explaining-new-words/SKILL.md` |
+| `java_while_loop.asp`, `java_conditions.asp` | `packages/mcp/skills/check/fixing-the-writing/SKILL.md` |
+| page titles | `packages/mcp/skills/plan/writing-lesson-titles/SKILL.md` |
+
 ## osu! and osu-framework
 
 Source: https://github.com/ppy/osu, commit `ffe52fc875102cbc92e6780de9e6081c26d204bc`, and https://github.com/ppy/osu-framework, commit `25ba9ae63adbaeca622dcb18f002337e08b088d8`. Licensed under the MIT Licence. Copyright (c) ppy Pty Ltd.

@@ -11,13 +11,15 @@ Two ideas that look alike get muddled when they arrive together, before either i
 
 ## Bad and good
 
-**Bad.** Lesson 3 is "Area of a Rectangle" and lesson 4 is "Perimeter of a Rectangle". Both multiply or add the same two sides of the same drawing, a day apart. By lesson 5 they add the sides when asked for the area, because both rules are half learned and the drawing doesn't say which one it wants.
+**Bad.** From a Java course ChatGPT made in Syntax: one page, "while versus do-while", teaches both loops at once, and two pages later "Stop or skip with break and continue" teaches both of those. Each pair differs by one small thing, so neither is firm and they swap them for the rest of the course.
 
-**Good.** Area in lesson 2, with grass to cover. Lesson 3 is about something else. Perimeter comes in lesson 4, with a fence round the same garden, and its page 5 asks for each question: "Is this the grass or the fence?"
+**Good.** `while` gets a lesson of its own. `do while` comes two lessons later, and one page asks which of two programs prints once even though its test is false from the start.
 
-**Bad.** One lesson teaches `score = 5` and `score == 5` together. The learner writes `if score = 5:` for the rest of the course.
+**Good.** `break` comes in a lesson about searching: stop when you find it. `continue` comes later, in a lesson about skipping bad values, with one page that shows the same loop with each and asks what each prints.
 
-**Good.** `=` comes in lesson 1, where they keep a value. `==` comes in lesson 3, where they check an answer, and one page asks what each of `score = 5` and `score == 5` does.
+**Bad.** Lesson 3 is "Area of a Rectangle" and lesson 4 is "Perimeter of a Rectangle", a day apart on the same drawing. By lesson 5 they add the sides when asked for the area.
+
+**Good.** Area in lesson 2, with grass to cover. Perimeter in lesson 4, with a fence round the same garden, and a page that asks for each question: "Is this the grass or the fence?"
 
 ## Ideas that look alike
 

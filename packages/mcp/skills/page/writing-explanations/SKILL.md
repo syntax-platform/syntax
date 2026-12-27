@@ -7,19 +7,33 @@ metadata:
 
 # Writing explanations
 
-Write the text page the way a good reference page explains: short sentences of about a dozen words, each saying one thing. Start from the example they just used, say what each part of it did and why, and put a rule or a general shape on a line of its own. If there is a trap, give it one line that starts "Note:". About 35 words, never more than 60.
+Write the text page the way W3Schools explains, in your own words: short sentences of about a dozen words, each saying one thing. Start from the example they just used, say what each part of it did and why, and put a rule or a general shape on a line of its own. If there is a trap, give it one line that starts "Note:". About 35 words, never more than 60.
 
 ## Bad and good
 
 **Bad.** From a Java course ChatGPT made in Syntax: "A `for` loop is convenient when you know the counter pattern. Its header has three parts: initialization runs once; the condition is checked before each iteration; and the update runs after each iteration." 80 words in all, in words they don't know yet, with no example beside them.
 
-**Good.** After they saw one `print` make 30 lines: "`range(30)` hands out 30 numbers, one at a time. The line under `for` runs once for each, so one `print` makes 30 lines."
+**The page to study.** W3Schools explains its first for loop (java_for_loop.asp) by saying "The example below will print the numbers 0 to 4:", showing it, and then naming each part with its job:
 
-**Bad.** "Python lists are versatile and powerful data structures that play a key role in many programs." Every word could be about anything.
+> Statement 1 sets a variable before the loop starts: int i = 0
+>
+> Statement 2 defines the condition for the loop to run: i < 5. If the condition is true, the loop will run again; if it is false, the loop ends.
+>
+> Statement 3 increases a value each time the code block has run: i++
 
-**Good.** "A list keeps many values in one name. `prices[0]` is the first one, because counting starts at 0.
+Each line points at one piece of the code they are looking at.
 
-Note: `prices[3]` is the fourth price, not the third."
+**Good, in a Syntax lesson, in our own words.** They just ran `for i in range(5): print(i)`:
+
+> `range(5)` gives 0, 1, 2, 3 and 4. The loop prints each one, then stops, because 5 is not in that list.
+>
+> Note: the count starts at 0, so `range(5)` never gives 5.
+
+**Bad.** From a Java course ChatGPT made in Syntax: "`break` exits the nearest loop or switch immediately. `continue` skips the rest of the current iteration and moves to the next check/update." Two ideas on one page, with no loop to watch either of them in.
+
+**The page to study.** W3Schools on arrays (java_arrays.asp): "Note: Array indexes start with 0: [0] is the first element. [1] is the second element, etc." The trap gets one line of its own, after the example.
+
+Write your own sentences in this shape. Never copy W3Schools' sentences into a course.
 
 ## What makes it clear
 

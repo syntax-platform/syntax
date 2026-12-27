@@ -7,29 +7,67 @@ metadata:
 
 # Starting a lesson
 
-Start the way a good reference page does. The first sentence says what they are learning and what it does, in about a dozen plain words: "A `for` loop runs the same lines a set number of times." On the same page comes the smallest example and something to do with it at once: say what it prints, change one number, or press a line to see its job. No welcome, and no list of what the lesson covers.
+Start the way W3Schools starts a page, in your own words. Ask the question the lesson answers, "What is a `while` loop?", and answer it in one plain sentence. Then say in one line what the example does, show the smallest example, and have them do something with it at once: say what it prints, change one number, or press a line to see its job. No welcome, and no list of what is coming.
 
 ## Bad and good
 
-**Bad.** From a Java course Claude made in Syntax, the lesson on while loops opens: "Loops repeat a block of code. They save time, reduce errors and make code more readable." The first sentence is the right kind. The second sells three things they can't see, and no example follows, so there is nothing to look at or do.
+**The page to study.** The start of W3Schools' Java tutorial (w3schools.com/java/java_intro.asp):
 
-**Good.** "A `while` loop runs the same lines again and again, as long as a test is true. This one counts down from 3." Beside it, four lines of code. They press each line to see its job, then say how many numbers it prints.
+> **What is Java?**
+>
+> Java is a popular and powerful programming language, created in 1995.
+>
+> It is owned by Oracle, and more than 3 billion devices run Java.
 
-**Bad.** "Welcome! Today we will explore percentages and why they matter." Nothing is said, and nothing is done.
+Then: "Java is often used in everyday programming tasks, like saying hello to a user:" and a five-line program. Take the question, the one-sentence answer, and the program they can try. Leave "popular and powerful", the history, and any list of why to learn it.
 
-**Good.** "A percentage is a number out of every 100. A shop takes 30% off a £100 coat. How much comes off?"
+**Good, in a Syntax lesson, in our own words.** The same first page, written for Syntax:
+
+> Java is a language for writing programs. This one says hello to John.
+>
+> ```
+> String name = "John";
+> System.out.println("Hello " + name);
+> ```
+>
+> What does it print?
+
+**The page to study.** W3Schools' while loop (java_while_loop.asp): "The while loop repeats a block of code as long as the specified condition is true:", then the general shape, then "In the example below, the code in the loop will run again and again, as long as a variable (i) is less than 5:", then the example. Each sentence says what comes next, so the eye knows what to look for.
+
+**Good, in a Syntax lesson, in our own words.** The first page of a loops lesson:
+
+> A `while` loop runs the same lines again and again, as long as a test is true. This one counts down from 3.
+>
+> ```
+> left = 3
+> while left > 0:
+>     print(left)
+>     left = left - 1
+> print("Go")
+> ```
+>
+> What does it print?
+
+**Bad.** From a Java course Claude made in Syntax: "Loops repeat a block of code. They save time, reduce errors and make code more readable." Nearly W3Schools' words, the wrong ones: it kept the selling line and dropped the example. Copying the words does not copy the quality. The order does.
+
+**Bad.** From a Java course ChatGPT made in Syntax, the first page of the loops lesson: "A loop repeats a block of code. Without loops, printing many numbers or checking every item would require repeated statements. A loop needs a stopping condition. Common bugs include..." Six ideas in 75 words, and no loop to look at.
+
+**Bad.** From a Java course Gemini made in Syntax, the first page of a lesson: "Fix `dropRate` so dividing `drops` (`7`) by `tries` (`2`) keeps the `.5`..." A task, and not one word about what dividing does in Java.
+
+**Good, in maths.** The same shape: "A percentage is a number out of every 100. A shop takes 30% off a £100 coat. How much comes off?"
 
 ## The first sentence
 
-| It is | Say | Like |
+| It is | W3Schools says | A sentence of ours in the same shape |
 | --- | --- | --- |
-| something that keeps a value | what it keeps, and why | A variable keeps a value under a name, so you can use it later. |
-| something that does a job | the job | A `for` loop runs the same lines a set number of times. |
-| one of two ways | when to use this one | When lines should run until something changes, use a `while` loop. |
-| a maths idea | what it means | A percentage is a number out of every 100. |
-| a rule | what it is true for | In every triangle, the three angles add up to 180°. |
+| something that keeps a value | "Variables are containers for storing data values." | A list keeps many values under one name. |
+| something that does a job | "A method is a block of code which only runs when it is called." | A `for` loop runs the same lines a set number of times. |
+| one of two ways | "When you know exactly how many times you want to loop through a block of code, use the for loop instead of a while loop" | When lines should run until something changes, use a `while` loop. |
+| a maths idea | | A percentage is a number out of every 100. |
+| a rule | | In every triangle, the three angles add up to 180°. |
 
-- About a dozen words. One idea, and the name of it.
+- Write your own sentence in this shape. Never copy W3Schools' sentences into a course.
+- About a dozen words. One idea, and the name of it. If their sentence is longer, keep ours short.
 - It has to be true and usable. "A variable is an important part of programming" is true and says nothing they can use.
 - It uses only words they know. If it needs a new one, it is the wrong sentence (`explaining-new-words`).
 

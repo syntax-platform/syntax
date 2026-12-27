@@ -19,7 +19,7 @@ A lesson has 7 to 9 pages about one new thing:
 
 **Bad.** From a Java course ChatGPT made in Syntax, the lesson on loops: text, text, text, a pick, text, text, a pick, putting steps in order. Five of eight pages are reading, and the explaining comes before anything is tried.
 
-**Good.** A pick to predict how many lines print, a program they change and run, the number that explains it, then one text page, then three harder questions and a last one where counting from 1 gives the tempting answer.
+**Good.** Page 1: "A `for` loop runs the same lines a set number of times. This one says hello three times." They press each line. Page 2: change 3 to 5 and say what prints. Page 3: one text page, why `range(3)` never gives 3. Then three harder questions, and a last one where counting from 1 gives the tempting answer.
 
 ## One lesson, page by page
 

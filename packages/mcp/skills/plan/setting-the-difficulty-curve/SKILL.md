@@ -13,7 +13,7 @@ Difficulty rises like the teeth of a saw: each lesson starts a little below wher
 
 **Bad.** From a Java course Gemini made in Syntax: 17 lessons, each one page where they write a program alone. The line is flat. Lesson 1 is as hard and gives as little help as lesson 17, so a beginner is stuck on the first day, and nothing gets harder after it.
 
-**Bad.** A fractions course whose first question is $\frac{3}{4} + \frac{5}{6}$. It needs two new things at once, a shared bottom number and the adding, so the first minute is a wall.
+**Bad.** From a Java course ChatGPT made in Syntax: after 17 lessons, lesson 18 is "Advanced Java: wrappers, generics, regex, threads, and lambdas". Five hard ideas in one lesson, each enough for a course of its own, so the curve turns into a wall.
 
 **Good.** The percentages course in `structuring-a-course`. Lesson 1 takes 10% off £50 by cutting a bar into ten, and they get it in a minute. Lesson 2 starts with 10% again and climbs to 30% and 5%. Lesson 3 starts from 30% and climbs to paying what is left. Lesson 4 is the big jump, a second discount. Lesson 5 uses only what lessons 1 to 4 did, with no help.
 

@@ -17,6 +17,8 @@ A title says what you will learn, in the words somebody would use to ask for it:
 
 **Bad.** "One Print, Ten Lines", from Syntax's own example. It is a riddle that only makes sense after the lesson.
 
+**The page to study.** W3Schools names each page for exactly what it teaches: "Java Variables", "Java For Loop", "Java Methods". You know what is on the page before you open it.
+
 **Good.** "Repeating Code", "Make a Quiz in Python", "Two-Step Equations".
 
 ## Lessons

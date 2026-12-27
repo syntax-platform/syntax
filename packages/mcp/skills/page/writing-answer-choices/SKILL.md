@@ -13,7 +13,7 @@ Each wrong choice is the answer a real mistake gives: make the mistake and use w
 
 **Bad.** From a Java course ChatGPT made in Syntax: "Skip one negative value but keep checking later values. Which statement fits?" The right choice is "Skip this iteration and continue the loop", which says the question again in other words.
 
-**Good.** Show the loop with a `___` where `continue` or `break` goes, and ask what it prints with each. The choices are three outputs, and only somebody who knows the difference can pick.
+**Good.** The loop prints 1, 2, 3, 4. Put `continue` when the number is 3. What does it print now? Choices: `1 2 4`, `1 2 3 4`, `1 2`. Only somebody who knows `continue` can pick.
 
 ## An example
 
