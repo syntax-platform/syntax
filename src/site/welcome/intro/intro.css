@@ -61,7 +61,7 @@ html[data-theme='dark'] :is(.boot-ask, .boot-skip) {
 }
 
 .boot-ask {
-  top: calc(var(--y) + var(--s) + 26px);
+  top: min(calc(var(--y) + var(--s) + 42px), calc(100svh - 64px - env(safe-area-inset-bottom, 0px)));
   left: 50%;
   outline: none;
   transform: translateX(-50%);
