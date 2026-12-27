@@ -13,7 +13,6 @@ import { leftToWrite, planCourse, writeLesson } from './plans.ts'
 import { noteAsked, readSession } from './notes.ts'
 import { clearLearnerProgress, readLearnerProgress, syncLearnerProgress } from './progress.ts'
 import { allowPublish, publishAllowed, publishCourse, unpublishCourse } from './releases.ts'
-import { courseForCard, lessonForCard } from './tools.ts'
 import { deleteAccount } from './users.ts'
 import { GUIDE_TOPICS } from '@syntax-platform/mcp/directions'
 import { laidOutOps } from '@syntax-platform/course/plan'
@@ -57,7 +56,7 @@ const WORK: Record<ActionName, Work> = {
     const maker = await courses.makerForOwner(db, row.ownerId)
     const { course, level } = besideCourse(row.document)
     return answer({
-      id: row.id, version: row.version, course: actor ? courseForCard(course, actor) : course, ...(knows && level ? { level } : {}), role, linkAccess: row.linkAccess,
+      id: row.id, version: row.version, course, ...(knows && level ? { level } : {}), role, linkAccess: row.linkAccess,
       status: row.listed ? 'published' : 'draft', listed: row.listed, publishedVersion: row.publishedVersion, maker,
     })
   },
@@ -75,8 +74,7 @@ const WORK: Record<ActionName, Work> = {
       const locked = await checkLessonUnlocked(db, row.id, lessonId, row.document, actor.id, false)
       if (locked) return locked
     }
-    const read = courses.lessonOf(row.document, row.version, lessonId)
-    return settle(read.ok ? { ...read, ...lessonForCard(read.lesson, actor) } : read)
+    return settle(courses.lessonOf(row.document, row.version, lessonId))
   },
   list_lesson_types: (_db, _caller, actor) => answer(courses.lessonTypeList(actor)),
   // The skills, for the AI apps that do not read skills. With no topic: how to change a course, because plan_course hands

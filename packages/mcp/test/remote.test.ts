@@ -20,7 +20,7 @@ function serverThat(answer: (sent: Sent) => [number, unknown]) {
 }
 afterEach(() => mock.restoreAll())
 
-it('sends an edit as the person, in the words an older server knows, and says when the work is done', async () => {
+it('sends an edit as the person, and says when the work is done', async () => {
   const sent = serverThat(() => [200, { version: 2 }])
   const pages = [{ id: 'p1', kind: 'text', input: {} }, { id: 'p2', kind: 'text', input: {} }]
   const done = await remoteConnection(remote, 'tok').act('edit_course', { courseId: 'a b', ops: [{ op: 'lesson.add', args: { id: 'l', name: 'L', pages } }] }, 'ai', 'run1')
@@ -30,16 +30,6 @@ it('sends an edit as the person, in the words an older server knows, and says wh
     ['PUT', '/api/courses/a%20b/runs/run1', null, 'Bearer tok'],
   ])
   assert.ok(!('courseId' in sent[0]!.body))
-  assert.ok(!JSON.stringify(sent[0]!.body).includes('"pages"'), 'Stable 0.2.1 adds a lesson one page at a time')
-})
-
-it('asks for several kinds one at a time, and passes a refusal on', async () => {
-  const sent = serverThat(({ path }) => path.endsWith('/nope') ? [404, { code: 'not_found', error: 'No kind "nope".' }] : [200, { kind: path.split('/').pop() }])
-  const { act } = remoteConnection(remote, 'tok')
-  assert.deepEqual(await act('read_lesson_types', { types: 'plot, text' }, 'ai', 'r'), { ok: true, answer: { lessonTypes: [{ kind: 'plot' }, { kind: 'text' }] } })
-  assert.equal(sent.length, 2)
-  const refused = await act('read_lesson_types', { types: 'plot, nope' }, 'ai', 'r')
-  assert.ok(!refused.ok && refused.status === 404 && refused.error === 'No kind "nope".')
 })
 
 it('never does what only the person may, even for a card, and says where they do it', async () => {

@@ -1,5 +1,5 @@
 // The MCP as a project of its own: its code (packages/mcp), the course rules it uses (packages/course) and the built
-// card, in one folder that installs, tests and packs by itself. stable.mjs packs Stable's from it, and a merge to main
+// card, in one folder that installs, tests and packs by itself. A merge to main
 // puts it in syntax-platform/syntax-mcp, where people read it. Nothing is written there by hand: what only the copy has,
 // the note at its top and its .github, is in scripts/mcp/copy.
 //   node scripts/mcp/alone.mjs <folder>            writes it in an empty folder, or in a clone of syntax-mcp

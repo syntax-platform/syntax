@@ -2,6 +2,7 @@
 // The whole way, from a real AI client to the database, is tested in server/test/mcp.
 import assert from 'node:assert/strict'
 import { it } from 'node:test'
+import { MCP_APP_RESOURCE_URI } from '@syntax-platform/course/actions'
 import { createMcp, type Answered } from '../src/index.ts'
 import { touchedPages } from '../src/card.ts'
 
@@ -51,7 +52,7 @@ it('finds the pages an edit wrote, inside batches and moves too, and ignores non
   ]).map(p => `${p.lessonId}/${p.pageId}`), ['a/1', 'b/2', 'c/3'])
 })
 
-it('serves the card at the address old chats kept, and tells it how a changed page was before', async () => {
+it('serves the card, and tells it how a changed page was before', async () => {
   const page = (prompt: string) => ({ id: 'one', kind: 'text', input: { body: prompt } })
   const read = (body: string, version: number) => ({ version, status: 'draft', publishedVersion: null, maker: null, course: { id: 'bees', name: 'Bees', colour: 'blue', lessons: [{ id: 'a', name: 'First', pages: [page(body), { ...page('Same'), id: 'two' }] }] } })
   let edited = false
@@ -63,11 +64,11 @@ it('serves the card at the address old chats kept, and tells it how a changed pa
     site: 'https://app.test', signInAt: '', origins: [], cardHtml: async () => '<html>card</html>', log() {},
   })
   const cards = { capabilities: { extensions: { 'io.modelcontextprotocol/ui': { mimeTypes: ['text/html;profile=mcp-app'] } } } }
-  const [old, edit] = await talk(mcp, [
-    { method: 'resources/read', params: { uri: 'ui://syntax/course-window-1.html' } },
+  const [card, edit] = await talk(mcp, [
+    { method: 'resources/read', params: { uri: MCP_APP_RESOURCE_URI } },
     { method: 'tools/call', params: { name: 'edit_course', arguments: { courseId: 'x', baseVersion: 1, ops: [{ op: 'page.set', args: { lessonId: 'a', pageId: 'one', input: { body: 'After' } } }] } } },
   ], cards)
-  assert.equal(old.result.contents[0].text, '<html>card</html>')
+  assert.equal(card.result.contents[0].text, '<html>card</html>')
   const { was, look, pages } = edit.result._meta.syntax
   assert.deepEqual(Object.keys(was), ['a/one'])
   assert.equal(was['a/one'].input.body, 'Before')

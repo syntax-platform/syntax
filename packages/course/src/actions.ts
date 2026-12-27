@@ -7,13 +7,6 @@ import { listOps, type OpCall } from './ops.js'
 import { PlanInput, PlannedWord } from './plan.js'
 import { ROUTES } from './routes.js'
 
-/**
- * The contract between a course server and whatever calls it: the website, the MCP. Beta's and Stable's may be of
- * different ages, so an action keeps accepting what it accepted (scripts/mcp/compat.mjs proves it before a merge).
- * One that no longer can raises this number, and `src/remote.ts` in the MCP's repository then has to speak both.
- */
-export const CONTRACT = 1
-
 export const ERROR_CODES = [
   'not_signed_in', 'not_allowed', 'lesson_locked', 'not_found', 'bad_input', 'conflict', 'stale_version', 'id_taken', 'refused', 'too_many', 'server_error',
 ] as const
@@ -37,8 +30,6 @@ export const COURSE_STATUSES = ['draft', 'published'] as const
 export type CourseStatus = (typeof COURSE_STATUSES)[number]
 
 export const MCP_APP_RESOURCE_URI = 'ui://syntax/course-window-3.html'
-/** Chats made before the card last changed ask for it here. They get today's card. */
-export const MCP_APP_OLDER_URIS = ['ui://syntax/course-window-1.html', 'ui://syntax/course-window-2.html']
 export const MCP_APP_MIME_TYPE = 'text/html;profile=mcp-app'
 
 export interface JobPlace {
@@ -227,7 +218,7 @@ export const ACTIONS = {
   read_lesson: {
     ...ROUTES.read_lesson, gate: 'viewer',
     input: z.object({ courseId: CourseId, lessonId: z.string().min(1) }),
-    answer: z.object({ version: Version, lesson: z.custom<LessonDoc>(), asSaved: z.array(z.unknown()).optional().describe('Pages this chat shows only in words, as they are saved. Change these.') }),
+    answer: z.object({ version: Version, lesson: z.custom<LessonDoc>() }),
   },
   list_lesson_types: {
     ...ROUTES.list_lesson_types, gate: 'anyone', quiet: true,
@@ -278,7 +269,7 @@ export const ACTIONS = {
     answer: z.object({ courseId: z.string(), version: Version, text: z.string(), change: Change.optional() }),
   },
   create_course: {
-    // An AI plans first. The website, the CLI and an older MCP still make a course whole.
+    // An AI plans first. The website and the CLI make a course whole.
     ...ROUTES.create_course, gate: 'signed-in', quiet: true,
     input: z.object({
       course: z.unknown().optional(),
@@ -428,15 +419,6 @@ export const ACTIONS = {
 } as const satisfies Record<string, Action>
 
 export type ActionName = keyof typeof ACTIONS
-/** What two actions were called until 26 December 2026. A chat that began before then, and an older MCP, still says so. */
-const RENAMED: Readonly<Record<string, ActionName>> = { list_kinds: 'list_lesson_types', read_kind: 'read_lesson_types' }
-/** An action by the name and the input it has today. A lesson type is taken as "kind" too, as it is called on a page. */
-export function asCalledToday(name: string, input: Record<string, unknown> = {}): { name: string; input: Record<string, unknown> } {
-  const today = RENAMED[name] ?? name
-  if (today !== 'read_lesson_types' || input.types !== undefined || input.kind === undefined) return { name: today, input }
-  const { kind, ...rest } = input
-  return { name: today, input: { ...rest, types: kind } }
-}
 
 export type ActionInput<N extends ActionName> = z.infer<(typeof ACTIONS)[N]['input']>
 export type ActionAnswer<N extends ActionName> = z.infer<(typeof ACTIONS)[N]['answer']>
@@ -508,7 +490,7 @@ export function inputJsonSchema(name: ActionName): Record<string, unknown> {
     delete properties.level
   }
   if (name === 'check_course') properties.course = { type: 'object', description: 'A whole course, as create_course takes it.' }
-  // Optional to the door only: `ops` and `course` so the course core can say what is missing, `request` for older callers.
+  // Optional to the door only: `ops` and `course` so the course core can say what is missing, `request` so that a call without it is told when to ask.
   const required = [...(schema.required ?? []), ...['ops', 'course', 'pages', 'request'].filter(key => key in properties)]
   return { ...schema, properties, required }
 }

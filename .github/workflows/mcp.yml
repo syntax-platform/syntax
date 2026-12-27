@@ -1,8 +1,7 @@
 name: MCP
 
-# The MCP is packages/mcp. The server runs it for Beta's website, and the last proven one for Stable's (server/mcp).
-# - A pull request that touches the server, the rules or the MCP proves that Stable's callers still work, and that both
-#   make a course on this server.
+# The MCP is packages/mcp, and the server runs it.
+# - A pull request that touches the server, the rules or the MCP proves that a real client makes a course through it.
 # - A merge to main also copies it, with the rules and the card, to syntax-platform/syntax-mcp, once it passes its tests
 #   there by itself. It pushes with a deploy key that can write to that one repository.
 on:
@@ -40,24 +39,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: stable
-          path: .stable
-          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
           cache: npm
           cache-dependency-path: '**/package-lock.json'
       - run: npm ci --prefix packages/course && npm ci --prefix packages/mcp && npm ci --prefix server
-      - run: npm ci --prefix .stable/packages/course
-      - name: What Stable's callers send still works
-        run: node scripts/mcp/compat.mjs .stable .
-      - name: A real MCP client makes a course through both versions
-        run: |
-          node scripts/mcp/prove.mjs server/node_modules/mcp-stable server
-          node scripts/mcp/prove.mjs packages/mcp server
+      - name: A real MCP client makes a course through it
+        run: node scripts/mcp/prove.mjs packages/mcp server
 
       - name: Fetch syntax-mcp
         if: github.event_name == 'push'

@@ -12,7 +12,7 @@ import { coursePlans } from './db/schema.ts'
 import { fail, type Actor, type Change, type Done } from './events.ts'
 import { log } from './log.ts'
 import { noteAsked } from './notes.ts'
-import { lessonTypes, lessonTypesFor, OFFERED, showsPassages } from './tools.ts'
+import { lessonTypes, lessonTypesFor, OFFERED } from './tools.ts'
 import { ensureUser } from './users.ts'
 
 /** The course as it stands, or null when only its plan exists. */
@@ -138,7 +138,7 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
   const lesson = { id: lessonId, name: planned.name, pages: withoutExtras(tidyPages(whole.pages, `${plan.topic} ${plan.name}`), lessonTypes) as LessonDoc['pages'] }
   const mended = cluesMended(whole.pages, lesson.pages)
   const long = lesson.pages.flatMap((page, n) => {
-    const passage = showsPassages(actor) ? asPassage(page) : null
+    const passage = asPassage(page)
     if (!passage) return []
     lesson.pages[n] = passage.page
     return [`Page ${n + 1}: ${passage.note}`]

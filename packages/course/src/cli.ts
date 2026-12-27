@@ -190,9 +190,7 @@ function showLessonTypes([name]: string[]) {
     `Next: ${ME} types <type> shows one whole, with an example. ${ME} ops gives every edit's arguments.`].join('\n'))
 }
 
-const [typed, ...rest] = process.argv.slice(2).filter(arg => arg !== '--json')
-/** `kinds` is what it was called until 26 December 2026. */
-const name = typed === 'kinds' ? 'types' : typed
+const [name, ...rest] = process.argv.slice(2).filter(arg => arg !== '--json')
 const unknown = rest.find(arg => arg.startsWith('--') && arg !== '--help')
 if (!name || ['help', '--help', '-h'].includes(name)) print(usage())
 else if (!Object.hasOwn(COMMANDS, name)) {

@@ -79,19 +79,13 @@ A version nobody wrote about shows the lines of its release notes.
 - A run that is started again late never deploys over a newer release of its channel.
 - **Run workflow** with `preview` tests the whole workflow from any branch: it makes a draft release and deploys nothing. Delete the draft afterwards.
 
-## Beta's MCP and Stable's
+## The MCP
 
-The MCP is written in `packages/mcp`, beside the course rules. The course server runs two of them at one address, `/mcp`, and an AI gets the one of the website it was connected from.
-
-- **Beta's** is the code in `packages/mcp`. A merge changes it: there is nothing to pack.
-- **Stable's** is one built file, `server/mcp/stable.tgz`, with the rules and the card it was tested with. When Beta's has proved itself in a real chat, run `node scripts/mcp/stable.mjs` and open a pull request. To go back, revert it.
-- **Which ones run now.** `https://api.syntax1.one/mcp/versions` answers with both.
-
-People get either one when the server is deployed. Beta's website uses Stable's server, so a change reaches the people on Beta with the next Stable release of the server.
+The MCP is written in `packages/mcp`, beside the course rules, and the course server runs it at `/mcp`. It goes live with the server: a merge reaches Alpha's server at once and Beta's with the next Beta. Everybody has the same one.
 
 A merge also copies the MCP, with its rules and card, to [syntax-platform/syntax-mcp](https://github.com/syntax-platform/syntax-mcp), where it stands and runs by itself (`.github/workflows/mcp.yml`). Nothing is changed there by hand: what only the copy has, the note at its top, its test and its issue page, is in `scripts/mcp/copy`. The copy uses a deploy key that can write to that repository only, in the secret `SYNTAX_MCP_DEPLOY_KEY`. To replace it, make a new key pair, put the public half in that repository's deploy keys with write access, and the private half in the secret.
 
-[syntax-platform/syntax-cli](https://github.com/syntax-platform/syntax-cli) is the MCP's tools for an AI with a terminal. It holds a packed MCP and nothing of its own about courses. After Stable's moves up, run `npm run take -- <syntax>/server/mcp/stable.tgz` there, raise its version and push the tag.
+[syntax-platform/syntax-cli](https://github.com/syntax-platform/syntax-cli) is the MCP's tools for an AI with a terminal. It holds a packed MCP and nothing of its own about courses. To give it the newest, run `npm install && npm run release` in syntax-mcp, then `npm run take -- <syntax-mcp>/release/syntax-mcp.tgz` in syntax-cli, raise its version and push the tag.
 
 ## Is the MCP getting better?
 

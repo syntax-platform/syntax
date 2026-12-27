@@ -220,7 +220,7 @@ export const aiConnections = pgTable(
     revokedAt: timestamp('revoked_at', { withTimezone: true, mode: 'date' }),
     /** What the person agreed to: their own courses, or running Syntax as an admin. */
     scope: text('scope').$type<ConnectionScope>().notNull().default('courses'),
-    /** Which MCP answers it: the website it was connected from, Beta or Stable, decides. */
+    /** Unused since v1.0.0-beta.9: there is one MCP. The column goes in a later release, as docs/running/releases.md says. */
     channel: text('channel').$type<McpChannel>().notNull().default('stable'),
   },
   table => [

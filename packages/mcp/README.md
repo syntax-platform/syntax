@@ -81,12 +81,6 @@ Run this way, it cannot publish, take a course back or save an edit you make in 
 
 `npm test` runs the tests, and `npm run typecheck` checks the types.
 
-## Beta and Stable
-
-Both are at the same address. Syntax gives each person the one for the website they connected from: `beta.syntax1.one` gets Beta's, which is this code as it is on Syntax's server, and `app.syntax1.one` gets Stable's, the last one that proved itself. To change, connect again from the other one. [api.syntax1.one/mcp/versions](https://api.syntax1.one/mcp/versions) says which versions run now.
-
-`CONTRACT` in the course rules (`actions.ts`) is the number of the agreement between an MCP and a course server, now 1, so the two may be of different ages.
-
 ## Where the code lives
 
 All of it is written in the [Syntax repository](https://github.com/syntax-platform/syntax), in `packages/mcp`, beside the course rules it uses. Every merge that changes it is tested and then copied to syntax-mcp, a repository of its own, with the rules in `course/` and the built card, so that it runs by itself. Change it in Syntax: the next copy writes over anything changed in syntax-mcp.

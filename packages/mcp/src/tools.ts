@@ -1,6 +1,6 @@
 // The MCP server an AI app talks to: one tool per course action, the skills, and the course card.
 import { CLIENT_CAPABILITIES_META_KEY, ProtocolError, ProtocolErrorCode, Server, type CallToolResult, type ServerContext, type Tool } from '@modelcontextprotocol/server'
-import { ACTIONS, MCP_APP_MIME_TYPE, MCP_APP_OLDER_URIS, MCP_APP_RESOURCE_URI, codeOf, inputJsonSchema, asCalledToday, type ActionName } from '@syntax-platform/course/actions'
+import { ACTIONS, MCP_APP_MIME_TYPE, MCP_APP_RESOURCE_URI, codeOf, inputJsonSchema, type ActionName } from '@syntax-platform/course/actions'
 import { z } from 'zod'
 import { addedToPlan, APPS, type AppName } from './apps.ts'
 import { cardFor, courseLink, type Read } from './card.ts'
@@ -91,7 +91,7 @@ export function toolServer(session: Session | null, connection: Connection, opti
   server.setRequestHandler('resources/read', async ({ params: { uri } }) => {
     const text = skills.read(uri)
     if (text !== undefined) return { contents: [{ uri, mimeType: 'text/markdown', text }] }
-    if (uri !== MCP_APP_RESOURCE_URI && !MCP_APP_OLDER_URIS.includes(uri)) throw notHere(`There is nothing at ${uri}. resources/list gives what there is.`)
+    if (uri !== MCP_APP_RESOURCE_URI) throw notHere(`There is nothing at ${uri}. resources/list gives what there is.`)
     return {
       contents: [{
         uri, mimeType: MCP_APP_MIME_TYPE, text: await cardHtml(),
@@ -128,8 +128,7 @@ export function toolServer(session: Session | null, connection: Connection, opti
         return says('Something went wrong in Syntax, and it was logged. Look at how things are before you try again.', true)
       }
     }
-    const called = asCalledToday(params.name, params.arguments)
-    const name = called.name as ActionName
+    const name = params.name as ActionName
     if (!NAMES.includes(name)) {
       log('warn', 'mcp.tool_unknown', { tool: params.name.slice(0, 60), runId })
       const publish = /publish/i.test(params.name)
@@ -145,7 +144,7 @@ export function toolServer(session: Session | null, connection: Connection, opti
     const by = appOnly(name) ? 'person' : 'ai'
     if (by === 'ai') connection.seen('called')
 
-    const args: Record<string, any> = { ...called.input }
+    const args: Record<string, any> = { ...params.arguments }
     if (name === 'person_edit') args.summary ||= `Edited in the card in ${connection.aiName}`
 
     if (name === 'undo_run' && !args.runId) {
@@ -153,8 +152,7 @@ export function toolServer(session: Session | null, connection: Connection, opti
       return says(`Nothing was taken back. ${WHICH_RUN} A run is all ${connection.aiName} did to one course in one day (UTC), in any chat, and a course made that day goes too.`, true)
     }
 
-    // An app may still hold the edits of an older Syntax, where an AI could send a whole course to change a part of it.
-    // It fills the chat, and what the person changed meanwhile would be lost.
+    // An AI is not told of this edit, and may guess it. A whole course fills the chat, and what the person changed meanwhile would be lost.
     if (name === 'edit_course' && Array.isArray(args.ops) && args.ops.some((edit: { op?: unknown } | null) => edit?.op === 'course.replace')) {
       log('warn', 'mcp.whole_course_refused', { runId })
       return says('Nothing was saved. Do not send a course again that Syntax has: it fills this chat. Send only what changes, with page.set, page.add, page.remove or lesson.rename. For new lessons, call plan_course with this courseId, then write_lesson.', true)

@@ -23,12 +23,11 @@ RUN --mount=type=cache,id=s/24528d73-12fe-4145-8e78-341619dc4712-/root/.npm,targ
 COPY src ./src
 RUN mkdir -p packages/mcp && npm run build:mcp-app
 
-# Stage 3: install the production dependencies of the server and the MCP, with Stable's released MCP (server/mcp).
+# Stage 3: install the production dependencies of the server and the MCP.
 FROM base AS server-deps
 COPY packages/mcp/package.json packages/mcp/package-lock.json ./packages/mcp/
 COPY server/package.json server/package-lock.json ./server/
 COPY packages/course/package.json ./packages/course/package.json
-COPY server/mcp ./server/mcp
 RUN --mount=type=cache,id=s/24528d73-12fe-4145-8e78-341619dc4712-/root/.npm,target=/root/.npm \
   cd server && npm ci --omit=dev --ignore-scripts --no-audit --no-fund \
   && cd ../packages/mcp && npm ci --omit=dev --ignore-scripts --no-audit --no-fund

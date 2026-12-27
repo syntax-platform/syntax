@@ -44,15 +44,14 @@ it('refuses a poor course and a poor edit with every line to fix, and saves a go
   assert.equal(added.refused, false, added.text)
   const saved = (await t.call('GET', `/api/courses/${courseId}`, ann)).body.course
   assert.deepEqual(saved.lessons[1].pages.map((p: { id: string }) => p.id), ['a', 'b', 'c'])
-  // The history holds the edits every older Syntax can read.
+  // The history holds the edits spelled out.
   const { changes } = (await t.call('GET', `/api/courses/${courseId}/changes?after=1`, ann)).body
   assert.deepEqual(changes[0].ops.map((op: { op: string }) => op.op), ['lesson.add', 'page.add', 'page.add'])
 
   // Several kinds in one look-up, and a wrong one named.
   const several = JSON.parse((await call('read_lesson_types', { types: 'choose-one, read-code' })).text)
   assert.deepEqual(several.lessonTypes.map((k: { kind: string }) => k.kind), ['choose-one', 'read-code'])
-  // By the name and the field an older chat knows.
-  assert.match((await call('read_kind', { kind: 'choose-one, essay' })).text, /no lesson type "essay"/)
+  assert.match((await call('read_lesson_types', { types: 'choose-one, essay' })).text, /no lesson type "essay"/)
   await client.close()
 })
 

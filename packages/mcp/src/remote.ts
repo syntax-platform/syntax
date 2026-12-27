@@ -1,6 +1,5 @@
 // A course server reached over HTTP: the same actions its website uses, with the token the person's AI app was
 // given when they signed in. Nothing else is needed, so there is no secret here to keep or to leak.
-import { spellOut, type OpCall } from '@syntax-platform/course'
 import { ACTIONS, codeOf, type ActionName } from '@syntax-platform/course/actions'
 import type { Answered, Connection, Refused, SignIn } from './connection.ts'
 import { guide } from './guide.ts'
@@ -73,17 +72,8 @@ export function remoteConnection(remote: Remote, token: string): Connection {
     async act(name, input, _by, runId) {
       const inSyntax = IN_SYNTAX[name]
       if (inSyntax) return no(403, `Only the person can ${inSyntax}. They do it in Syntax: ${remote.site}/create?course=${encodeURIComponent(String(input.courseId ?? ''))}`)
-      // Skills are part of the MCP, not of the server, so an older server never answers with older ones.
       if (name === 'guide') return guide(input.topic)
-      // The next two are sent in the form every Syntax server knows, so this MCP works with Beta's and Stable's.
-      if (name === 'read_lesson_types') {
-        const names = String(input.types ?? '').split(',').map(part => part.trim()).filter(Boolean)
-        if (names.length < 2) return send(name, input, runId)
-        const each = await Promise.all(names.map(types => send(name, { types }, runId)))
-        const refused = each.find(done => !done.ok)
-        return refused ?? { ok: true, answer: { lessonTypes: each.map(done => (done as { answer: unknown }).answer) } }
-      }
-      const done = await send(name, name === 'edit_course' && Array.isArray(input.ops) ? { ...input, ops: spellOut(input.ops as OpCall[]) } : input, runId)
+      const done = await send(name, input, runId)
       // A run is Working only while a write is made: no AI app says when its AI has stopped.
       const courseId = done.ok && WRITES.has(name) ? input.courseId ?? done.answer.id : undefined
       if (courseId) await call(remote, token, 'PUT', `/api/courses/${encodeURIComponent(String(courseId))}/runs/${runId}`, { status: 'finished' })

@@ -423,7 +423,7 @@ export function applyOp(course: CourseDoc, call: OpCall, lessonTypes: LessonType
 
 /**
  * A lesson sent whole, `lesson.add` with "pages", as the edits every reader knows: the lesson with its first
- * page, then the others. Histories and older apps never meet the longer form.
+ * page, then the others. Histories never hold the longer form.
  */
 export function spellOut(calls: readonly OpCall[]): OpCall[] {
   return calls.flatMap(call => {

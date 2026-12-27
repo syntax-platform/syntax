@@ -66,15 +66,3 @@ export const partInWords = (figure: Figure, part: PartName): string | null =>
 /** All the words of a text page, whichever way it has them. */
 export const saysOf = ({ body, parts }: { body?: unknown; parts?: unknown }): string =>
   typeof body === 'string' ? body : Array.isArray(parts) ? parts.map(part => String(part?.say ?? '')).join('\n') : ''
-
-const asOlder = (figure: Figure): PageContent | null =>
-  figure?.type === 'program' ? { figure: { type: 'code', language: figure.language, code: figure.code } } : figure?.type === 'drawing' ? { text: figure.says } : null
-
-/** A page as a Syntax that knows no parts can show it: the same words as plain text, a program as code, a drawing as what it says. */
-export function withoutParts<P extends { kind?: unknown; before?: unknown; input?: unknown }>(page: P): P {
-  const before = Array.isArray(page?.before) ? page.before.map(item => asOlder(item?.figure) ?? item) : undefined
-  const { parts, ...input } = (page?.input ?? {}) as { parts?: unknown }
-  const said = page?.kind === 'text' && Array.isArray(parts)
-  if (!said && !before?.some((item, i) => item !== (page.before as unknown[])[i])) return page
-  return { ...page, ...(before ? { before } : {}), ...(said ? { input: { ...input, body: saysOf({ parts }) } } : {}) }
-}

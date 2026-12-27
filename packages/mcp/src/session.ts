@@ -26,7 +26,7 @@ export function readSession(id: string): Session | null {
 
 export const hash = (text: string) => createHash('sha256').update(text).digest('hex').slice(0, 32)
 
-/** A call that names no course changes none, except the older create_course: making that course is a run of its own. */
+/** A call that names no course changes none, except create_course: making that course is a run of its own. */
 export function dayRunOf(connectionId: string, courseId: unknown, now = new Date()): string {
   return typeof courseId === 'string' ? `day_${hash(`${connectionId} ${courseId} ${now.toISOString().slice(0, 10)}`)}` : `made_${hash(randomUUID())}`
 }

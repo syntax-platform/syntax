@@ -69,13 +69,6 @@ export function pairToldOf(q: MatchPairsInput, a: Readonly<Record<string, string
 type Pair = MatchPairsInput['pairs'][number]
 const notTogether = (left: Pair, right: Pair) => left.hint ?? `${named(left.left)} does not go with ${named(right.right)}.`
 
-/** The page for a Syntax that has no hints on its pairs. */
-export function withoutPairHints<P extends { kind?: unknown; input?: unknown }>(page: P): P {
-  const pairs = page?.kind === 'match-pairs' ? (page.input as { pairs?: unknown } | null)?.pairs : undefined
-  if (!Array.isArray(pairs) || !pairs.some(pair => pair?.hint !== undefined)) return page
-  return { ...page, input: { ...page.input as object, pairs: pairs.map(({ hint: _, ...pair }) => pair) } }
-}
-
 export const matchPairsType: LessonType<MatchPairsInput, Record<string, string>> = {
   kind: 'match-pairs',
   name: 'Match Pairs',
