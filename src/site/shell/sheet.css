@@ -94,7 +94,7 @@ html:not([data-sheet-moves]) .sx-shell:not([data-place='home'], [data-ground='sk
 /* ---- On the way ---- */
 /* Every piece is named, never `*`: with one of those in a rule about `<html>`, a browser works out the whole document's
    styles again whenever something begins or ends to move (movingRules.test.ts). */
-html[data-sheet-moves] .sx-shell :is(.sx-shell-start, .sx-home-scroll, .sx-places, .sx-place, .sx-dock-house, .sx-home-mark, .sx-s-half, .sx-s-piece, .sx-s-ring, .sx-row-line) {
+html[data-sheet-moves] .sx-shell :is(.sx-shell-start, .sx-home-scroll, .sx-places, .sx-place, .sx-dock-house, .sx-home-mark, .sx-s-half, .sx-s-part, .sx-s-piece, .sx-s-ring, .sx-row-line) {
   transition: none;
 }
 

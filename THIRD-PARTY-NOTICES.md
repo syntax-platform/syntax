@@ -165,13 +165,13 @@ THE SOFTWARE.
 
 ## osu!resources
 
-Source: https://github.com/ppy/osu-resources, commit `9451417dbd49db32a0583355c2f466bc9728a2df`. Licensed under Creative Commons Attribution-NonCommercial 4.0 International (https://creativecommons.org/licenses/by-nc/4.0/). Copyright (c) ppy Pty Ltd. "welcome to osu!" is by nekodex; "triangles" is by cYsmix.
+Source: https://github.com/ppy/osu-resources, commit `9451417dbd49db32a0583355c2f466bc9728a2df`. Licensed under Creative Commons Attribution-NonCommercial 4.0 International (https://creativecommons.org/licenses/by-nc/4.0/). Copyright (c) ppy Pty Ltd. "welcome to osu!" is by nekodex.
 
 Used in the intro:
 
-- `src/site/welcome/intro/audio/welcome.m4a` and `src/site/welcome/intro/audio/triangles.m4a`, made from `Samples/Intro/Welcome/welcome.mp3`, `Samples/Intro/Welcome/welcome_piano.mp3` and `audio.mp3` inside `Tracks/triangles.osz`. Only the spoken "welcome" is kept, stretched to hold. What changed is listed in `src/site/welcome/intro/audio/LICENCE.md`.
+- `src/site/welcome/intro/audio/welcome.m4a`, made from `Samples/Intro/Welcome/welcome.mp3` and `Samples/Intro/Welcome/welcome_piano.mp3`. Only the spoken "welcome" is kept, stretched to hold. What changed is listed in `src/site/welcome/intro/audio/LICENCE.md`.
 
-This material may be used only in a non-commercial way. Syntax is free. If Syntax is ever offered commercially, these sounds must be replaced first.
+This material may be used only in a non-commercial way. Syntax is free. If Syntax is ever offered commercially, this sound must be replaced first.
 
 ## Code pages
 

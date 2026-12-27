@@ -8,6 +8,7 @@
 .sx-home-mark {
   --wide: 0;
   --part: 0%;
+  --lift: 0%;
   position: fixed;
   /* On the land and under a page that comes over it; at the row over the row, until it has left it. */
   z-index: 2;
@@ -35,12 +36,7 @@
 }
 
 .sx-home-mark .sx-s-half {
-  --side: -1;
   transition: transform var(--sx-travel) var(--sx-ease-place);
-}
-
-.sx-home-mark .sx-s-half[data-half='right'] {
-  --side: 1;
 }
 
 .sx-dock[data-home='open'] .sx-home-mark .sx-s-half {
@@ -51,41 +47,51 @@
   transform: var(--half-right);
 }
 
-.sx-dock[data-at='open'] .sx-s-half:not(.sx-s-edge) > svg > path {
+.sx-dock[data-at='open'] .sx-s-half:not(.sx-s-edge) path {
   cursor: pointer;
   pointer-events: all;
 }
 
 /* Pointed at, reached with the keyboard or held, it starts to come apart: that is what pressing it does. Its ground
-   grows out from it, evenly, until it stands on one whole shape. */
-.sx-home-mark .sx-s-half > svg {
+   grows out from it, as wide everywhere, and its arms lift off its middle so that ground never fills its curves. */
+.sx-home-mark .sx-s-part {
+  --side: -1;
   transform: translateX(calc(var(--part) * var(--side)));
   transition: transform 200ms var(--sx-ease-travel);
 }
 
+.sx-home-mark .sx-s-part[data-side='right'] {
+  --side: 1;
+}
+
+.sx-home-mark .sx-s-part[data-part='arm'] {
+  transform: translate(calc(var(--part) * var(--side)), calc(var(--lift) * var(--side)));
+}
+
 /* The narrowest comes first and goes last. */
-.sx-home-mark .sx-s-half > .sx-s-wider {
+.sx-home-mark .sx-s-wider {
   opacity: var(--wide);
-  transition:
-    transform 200ms var(--sx-ease-travel),
-    opacity 90ms linear calc((var(--wide) * (var(--nth) - 1) + (1 - var(--wide)) * (3 - var(--nth))) * 40ms);
+  transition: opacity 90ms linear calc((var(--wide) * (var(--nth) - 1) + (1 - var(--wide)) * (3 - var(--nth))) * 40ms);
 }
 
 .sx-dock[data-at='closed'] .sx-home-mark:focus-visible:not([data-quiet]) {
   --wide: 1;
   --part: 1.6%;
+  --lift: 4.08%;
 }
 
 @media (hover: hover) {
   .sx-dock[data-at='closed'] .sx-home-mark:hover {
     --wide: 1;
     --part: 1.6%;
+    --lift: 4.08%;
   }
 }
 
 .sx-dock[data-at='closed'] .sx-home-mark:active {
   --wide: 1;
   --part: 4%;
+  --lift: 4.08%;
 }
 
 .sx-home-mark:focus-visible {
@@ -123,7 +129,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sx-dock :is(.sx-home-mark, .sx-s-half, .sx-s-half > svg, .sx-s-half > .sx-s-wider) {
+  .sx-dock :is(.sx-home-mark, .sx-s-half, .sx-s-part, .sx-s-wider) {
     transition: none;
   }
 }

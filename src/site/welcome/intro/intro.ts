@@ -67,7 +67,7 @@ export interface IntroOptions {
 
 /**
  * The S says welcome: the sky comes up behind it, it opens the way it does on Home, the letters come out of it and stand
- * between its halves for as long as the voice holds them, and it closes over them. Any key or press closes it at once, from wherever it is. The music goes on into Syntax.
+ * between its halves for as long as the voice holds them, and it closes over them. Any key or press closes it at once, from wherever it is.
  */
 export async function playIntro({ layer, sound, audioContext }: IntroOptions): Promise<void> {
   const mark = layer.querySelector<HTMLElement>('.boot-s')
@@ -89,11 +89,11 @@ export async function playIntro({ layer, sound, audioContext }: IntroOptions): P
   layer.addEventListener('pointerdown', skip)
   const words = [wordOf(true), wordOf(false)]
   const closeSky = openSky(layer)
-  const soundReady = sound ? prepareSound(true, audioContext) : undefined
+  const soundReady = sound ? prepareSound(audioContext) : undefined
   let skipped = false
   void skipping.then(() => { skipped = true })
   try {
-    const [music] = await Promise.race([
+    const [voice] = await Promise.race([
       Promise.all([soundReady, Promise.race([document.fonts?.load('800 1em "Plus Jakarta Sans Variable"').catch(() => []), wait(400)])]),
       skipping.then(() => [undefined] as const),
     ])
@@ -103,16 +103,15 @@ export async function playIntro({ layer, sound, audioContext }: IntroOptions): P
     const apart = words[1]!.offsetWidth * (0.5 + ROOM)
     mark.style.setProperty('--apart', `${apart}px`)
     mark.style.setProperty('--fit', String(Math.min(1, (window.innerWidth * (1 - 2 * SIDE)) / ((mark.offsetWidth + 2 * apart) * NEARER))))
-    music?.start(LEAD, CLOSE_AT)
+    voice?.start(LEAD)
     await Promise.race([wait(LEAD + OPEN_AT), skipping])
     if (skipped) return
     mark.dataset.open = ''
     await Promise.race([wait(CLOSE_AT - OPEN_AT), skipping])
     delete mark.dataset.open
-    if (!skipped) music?.arrive()
     await wait(MEET_MS)
   } finally {
-    void soundReady?.then(music => music.stop())
+    if (skipped) void soundReady?.then(voice => voice.stop())
     for (const word of words) word.remove()
     window.setTimeout(closeSky, SKY_MS)
     window.removeEventListener('keydown', onKey, true)
