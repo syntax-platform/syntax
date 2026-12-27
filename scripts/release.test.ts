@@ -277,3 +277,8 @@ it('cuts no daily Beta after one was taken back, until one is cut by hand', () =
   expect(planRelease({ ...base, channel: 'beta', releases, daily: true })).toBeNull()
   expect(planRelease({ ...base, packageVersion: '1.0.0', channel: 'beta', releases })?.tag).toBe('v1.0.0-beta.4')
 })
+
+it('dates a release by the day it was where Syntax is made', () => {
+  const release = { tag_name: 'v1.0.0-beta.10', draft: false, published_at: '2026-12-27T01:17:23Z', body: '- **Lesson.** Graphs snap again.' }
+  expect(releaseToChange(release)).toMatchObject({ date: '2026-12-26' })
+})

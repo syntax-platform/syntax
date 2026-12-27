@@ -1,20 +1,17 @@
 import { memo, type CSSProperties, type Ref } from 'react'
-import { SYNTAX_S } from '../components/SyntaxLogo'
 import './theS.css'
 
 const HALVES = ['left', 'right'] as const
+type Side = (typeof HALVES)[number]
 
-/** SYNTAX_S cut through its middle: two hooks, each the other one turned half round. */
-const INK = {
-  left: 'M46 17.5H25.25a7.25 7.25 0 0 0 0 14.5H32.15',
-  right: 'M18 46.5H38.75a7.25 7.25 0 0 0 0-14.5H31.85',
+/** The left half of SYNTAX_S, a hook, cut again where its curve stands upright, so its arm can stand further off its base.
+ *  Each runs 1 past that cut inside the other, which keeps them one shape while they part. */
+const HOOK = {
+  arm: 'M46 13.25H25.25A11.5 11.5 0 0 0 13.75 24.75L13.79 25.75H22.25V24.75A3 3 0 0 1 25.25 21.75H46z',
+  base: 'M32.15 36.25H25.25A11.5 11.5 0 0 1 13.75 24.75L13.79 23.75H22.25V24.75A3 3 0 0 0 25.25 27.75H32.15z',
 } as const
-
-/** The same two hooks as shapes, so a line round them stands off the ink by the same amount everywhere. */
-const SHAPE = {
-  left: 'M46 13.25H25.25a11.5 11.5 0 0 0 0 23H32.15V27.75H25.25a3 3 0 0 1 0-6H46z',
-  right: 'M18 50.75H38.75a11.5 11.5 0 0 0 0-23H31.85V36.25H38.75a3 3 0 0 1 0 6H18z',
-} as const
+const PARTS = ['base', 'arm'] as const
+type Part = (typeof PARTS)[number]
 
 /** How far the S's own ground stands off it, in the S's units: its box is 38 of them. */
 const EDGE = 1.5
@@ -23,38 +20,45 @@ const RING = 4.6
 
 /** Ground that can grow is wider and wider outlines of the same shape, which come one after another (mark.css). */
 const WIDER = [2.1, 2.7, 3.3] as const
+/** The round end of the space left in a curve when the ground is widest and the arm is up (mark.css). */
+const ROUND = 'M25.4 23.5H26a.475 .475 0 0 0 0 .95H25.4z'
 
-function Half({ side, reach, nth }: { side: 'left' | 'right'; reach: number; nth?: number }) {
+/** One half, or a part of one, with ground reaching this far round it. The right half is the left one turned half round. */
+function Piece({ side, parts, reach = 0, nth }: { side: Side; parts: readonly Part[]; reach?: number; nth?: number }) {
   return (
     <svg className={nth ? 'sx-s-piece sx-s-wider' : 'sx-s-piece'} viewBox="13 13 38 38" focusable="false" style={nth ? ({ '--nth': nth } as CSSProperties) : undefined}>
-      <path d={SHAPE[side]} fill="currentColor" stroke="currentColor" strokeWidth={reach * 2} strokeLinejoin="round" />
+      <g transform={side === 'right' ? 'rotate(180 32 32)' : undefined} fill="currentColor">
+        {parts.map(part => <path key={part} d={HOOK[part]} stroke={reach ? 'currentColor' : undefined} strokeWidth={reach * 2} strokeLinejoin="round" />)}
+        {nth === WIDER.length && parts.includes('base') && <path d={ROUND} />}
+      </g>
     </svg>
   )
 }
 
-function Ink({ side }: { side: 'left' | 'right' }) {
-  return (
-    <svg className="sx-s-piece" viewBox="13 13 38 38" fill="none" focusable="false">
-      <path d={INK[side]} stroke="currentColor" strokeWidth={SYNTAX_S.stroke} />
-    </svg>
-  )
+/** A half whose arm and base move on their own. */
+function Parts({ side, reaches }: { side: Side; reaches: readonly number[] }) {
+  return PARTS.map(part => (
+    <span key={part} className="sx-s-part" data-side={side} data-part={part}>
+      {reaches.map((reach, i) => <Piece key={reach} side={side} parts={[part]} reach={reach} nth={i} />)}
+    </span>
+  ))
 }
 
 const drawn = (grows: boolean) => (
   <>
     {grows && (
       <span className="sx-s-ring">
-        {HALVES.map(side => <Half key={side} side={side} reach={RING} />)}
+        {HALVES.map(side => <Parts key={side} side={side} reaches={[RING]} />)}
       </span>
     )}
     {HALVES.map(side => (
       <span key={side} className="sx-s-half sx-s-edge" data-half={side}>
-        {(grows ? [EDGE, ...WIDER] : [EDGE]).map((reach, i) => <Half key={reach} side={side} reach={reach} nth={i} />)}
+        {grows ? <Parts side={side} reaches={[EDGE, ...WIDER]} /> : <Piece side={side} parts={PARTS} reach={EDGE} />}
       </span>
     ))}
     {HALVES.map(side => (
       <span key={side} className="sx-s-half" data-half={side}>
-        <Ink side={side} />
+        {grows ? <Parts side={side} reaches={[0]} /> : <Piece side={side} parts={PARTS} />}
       </span>
     ))}
   </>

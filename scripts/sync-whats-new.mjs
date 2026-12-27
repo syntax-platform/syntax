@@ -176,6 +176,12 @@ export function tellRelease(points) {
   return { name, parts: [...parts].map(([title, points]) => ({ title, points })) }
 }
 
+/** The day it was where Syntax is made: an evening's release is not dated tomorrow. */
+function dayOf(at) {
+  const time = new Date(at ?? '')
+  return Number.isNaN(time.getTime()) ? '' : time.toLocaleDateString('en-CA', { timeZone: 'America/New_York' })
+}
+
 export function releaseToChange(release) {
   if (!release || release.draft) return null
   const tag = String(release.tag_name || '').trim()
@@ -184,7 +190,7 @@ export function releaseToChange(release) {
   const points = parseReleaseBody(release.body)
   // A Stable release without notes still says that its version is out, so its written update is not taken for a Beta.
   if (points.length === 0 && parsed.channel !== 'stable') return null
-  const published = String(release.published_at || release.created_at || '').slice(0, 10)
+  const published = dayOf(release.published_at || release.created_at)
   if (!/^\d{4}-\d{2}-\d{2}$/.test(published)) return null
   return {
     // An Alpha comes with every merge, so having seen one is having seen them all until the next version.
@@ -292,14 +298,14 @@ async function main() {
   const outPath = args.out ? path.resolve(args.out) : DEFAULT_OUT
   const currentTag = args['current-tag']?.trim() || ''
   const currentNotesPath = args['current-notes']?.trim() || ''
-  const currentDate = args['current-date']?.trim() || new Date().toISOString().slice(0, 10)
+  const currentDate = args['current-date']?.trim() || dayOf(new Date())
 
   let currentRelease = null
   if (currentTag) {
     currentRelease = {
       tag_name: currentTag,
       draft: false,
-      published_at: `${currentDate}T00:00:00Z`,
+      published_at: `${currentDate}T12:00:00Z`,
       body: currentNotesPath && existsSync(currentNotesPath) ? readFileSync(currentNotesPath, 'utf8') : '',
     }
   }
