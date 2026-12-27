@@ -33,7 +33,8 @@ const AssignmentsPage = lazyPage('Assignments', () => import('../assignments/Ass
 const AssignmentPage = lazyPage('Assignment', () => import('../assignments/AssignmentPage').then(mod => mod.AssignmentPage))
 export const AdminPage = lazyPage('Admin', () => import('../admin/AdminPage').then(mod => mod.AdminPage))
 export const ConnectPage = lazyPage('Connect', () => import('../connect/ConnectPage').then(mod => mod.ConnectPage))
-const UiKitPage = lazyPage('UI kit', () => import('../core/dev/UiKitPage').then(mod => mod.UiKitPage))
+const LogsPage = lazyPage('Logs', () => import('../logs/LogsPage').then(mod => mod.LogsPage))
+const UiKitPage = lazyPage('Controls', () => import('../core/dev/UiKitPage').then(mod => mod.UiKitPage))
 const PopupsPage = lazyPage('Pop-ups', () => import('../core/dev/PopupsPage').then(mod => mod.PopupsPage))
 const FlowDevPage = lazyPage('Every page', () => import('../create/flow/FlowDevPage').then(mod => mod.FlowDevPage))
 export const AiWindowDevPage = lazyPage('AI Window', () => import('../create/aiWindow/AiWindowDevPage').then(mod => mod.AiWindowDevPage))
@@ -76,6 +77,7 @@ const PAGES: readonly Page[] = [
   [/^\/get\/(course|bundle)\/([^/]+)$/, [GetPage], (p, [kind, id]) => <GetPage kind={kind as 'course' | 'bundle'} id={id!} onNavigate={p.onNavigate} />],
   [/^\/assignments$/, [AssignmentsPage], p => <AssignmentsPage onNavigate={p.onNavigate} />],
   [/^\/assignments\/([^/]+)(?:\/([^/]+))?$/, [AssignmentPage], (p, [id, question]) => <AssignmentPage key={id} id={id!} question={question || null} onNavigate={p.onNavigate} onBack={p.onBack} />],
+  [/^\/logs$/, [LogsPage], () => <LogsPage />],
   [/^\/whats-new$/, [WhatsNewPage], p => <WhatsNewPage channel={p.channel} />],
   // Admins never get here: theirs is a place of its own, outside this frame (SiteApp).
   [/^\/admin(\/.*)?$/, [AdminPage], p => <NotHerePage path={p.route.cleanPath} onNavigate={p.onNavigate} />],

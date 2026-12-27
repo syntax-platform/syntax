@@ -1,0 +1,26 @@
+/* One press back to the Dev page, at the edge of whatever was opened there. */
+.dv-tab {
+  position: fixed;
+  z-index: var(--sx-z-dev);
+  top: 50%;
+  left: 0;
+  width: 26px;
+  height: 64px;
+  margin-top: -32px;
+  padding: 0;
+  border: 0;
+  border-radius: 0 12px 12px 0;
+  background: #0b3a46;
+  color: #e3fbff;
+  font: 650 13px/26px var(--sx-font-sans);
+  letter-spacing: 0.01em;
+  writing-mode: vertical-rl;
+  text-align: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.dv-tab:focus-visible { outline: 2px solid #59d6e8; outline-offset: 2px; }
+@media (hover: hover) {
+  .dv-tab:hover { background: #0f4c5b; }
+}

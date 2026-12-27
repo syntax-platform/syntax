@@ -46,7 +46,8 @@ The last column is what it does not mean.
 | **orbit**, "planets" | Your courses going round on Profile. [ProfileOrbit.tsx](../src/site/profile/ProfileOrbit.tsx) | |
 | **Sema** | The semicolon character, [switched off](../src/site/semaSwitch.tsx). | Something to bring back unasked |
 | **course, lesson, page** | The whole thing, one sitting, one step. | Each other |
-| **States** | Dev's list that opens any screen as it can be. [devStates.ts](../src/site/core/dev/devStates.ts) | |
+| **Dev** | The page at `/dev`, only on this computer, with States, Courses, Setup and Logs. [DevPage.tsx](../src/site/core/dev/page/DevPage.tsx) | The admin portal |
+| **States** | The Dev page's list that opens any screen as it can be. [devStates.ts](../src/site/core/dev/devStates.ts) | |
 | **Dev, Alpha, Beta, Stable** | This computer, the newest merge, what everyone uses until 1.0, what everyone uses from 1.0. [Releases](./running/releases.md) | |
 | **a link** | An address that opens on the owner's phone too. | `localhost` |
 

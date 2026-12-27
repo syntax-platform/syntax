@@ -32,7 +32,7 @@ Use the helper from the repository root with the returned executable and target 
   "$agent_device_command" "${agent_device_target_args[@]}"
 ```
 
-Reach the screen you need with **States**: tap your profile picture at the top right, then tap **States** at the bottom of the menu.
+Reach the screen you need at `/dev/states`: tap your profile picture at the top right, then **Dev** at the bottom of the menu. The small **Dev** tab at the left edge goes back.
 
 ## Verify and retain
 

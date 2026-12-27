@@ -46,11 +46,15 @@ npm run dev:set theme dark questionSide top planProblems on
 npm run dev:set reset                 # all of it back; do this when you are done
 ```
 
-Open pages change by themselves, and it holds for every browser that opens this Dev. A person does the same in **States**, **Setup**.
+Open pages change by themselves, and it holds for every browser that opens this Dev. A person does the same at `/dev/setup`.
 
 ## Open a state
 
-`/?state=library-full` opens any screen with real courses, in Dev's own new account. The ids are in `src/site/core/dev/devStates.ts`; if a screen state has none, add it there. A person uses **States** in the menu, or `Ctrl + .`.
+`/?state=library-full` opens any screen with real courses, in Dev's own new account. The ids are in `src/site/core/dev/devStates.ts`; if a screen state has none, add it there. A person uses the Dev page: **Dev** in the menu, or `Ctrl + .`, which goes back again too.
+
+## Read what happened
+
+`/dev/logs` lists what the app noted down since the page loaded, newest first, with each one's details. `/dev` says which branch and commit this is.
 
 Read [references/dev-fixtures.md](references/dev-fixtures.md) only to set a learner's progress, look at the course server's data, or reset it. Stop the dev server before you edit its database.
 

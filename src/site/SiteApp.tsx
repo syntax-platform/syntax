@@ -6,7 +6,7 @@ import { useAuthActions } from './core/auth/clerkAuth'
 import { leaveBoot } from './core/boot'
 import { getChannel, hasPart, type SyntaxChannel } from './core/channel'
 import { hasDevHome } from './core/dev/devHome'
-import { LogViewer } from './core/dev/LogViewer'
+import { devPlace } from './core/dev/page/devPlace'
 import { logInfo } from './core/log'
 import { useAppEnvironment } from './core/useAppEnvironment'
 import { useSitePreferences } from './core/useSitePreferences'
@@ -33,17 +33,23 @@ import { applyEntryAfterLoad, useWelcomeHold } from './welcome/welcomeStore'
 
 export { SPLIT_PAGES } from './pages/sitePages'
 
-// Builders' States, on a Dev page only: a Beta or public build folds this to null and has none of it.
-const DevStatePanel = import.meta.env.VITE_SYNTAX_DEV_HOME === '1' ? lazy(() => import('./core/dev/DevStatePanel')) : null
+// The Dev page and the way to it, on a Dev page only: a Beta or public build folds this to null and has none of it.
+const DevRoom = import.meta.env.VITE_SYNTAX_DEV_HOME === '1' ? lazy(() => import('./core/dev/page/DevRoom')) : null
 if (import.meta.env.VITE_SYNTAX_DEV_HOME === '1') void import('./core/dev/devCreatePresets')
 // A state that shows a pop-up presses through to it once the page is up (devPresses.ts).
 if (import.meta.env.VITE_SYNTAX_DEV_HOME === '1') void import('./core/dev/devPresses').then(mod => mod.runDevPresses())
-const States = () =>
-  DevStatePanel && hasDevHome() ? (
-    <Suspense fallback={null}>
-      <DevStatePanel />
-    </Suspense>
-  ) : null
+
+/** The Dev page stands in the place of all of Syntax, signed in or not. */
+function BesideDev({ children }: { children: ReactNode }) {
+  const [location] = useLocation()
+  if (!DevRoom || !hasDevHome()) return children
+  return (
+    <>
+      {!devPlace(location) && children}
+      <Suspense fallback={null}><DevRoom /></Suspense>
+    </>
+  )
+}
 
 export interface SiteAppProps {
   channelOverride?: SyntaxChannel
@@ -138,7 +144,7 @@ function SiteAppInner({ channelOverride, isOfflineOverride }: Omit<SiteAppProps,
   }, [auth])
   const doings = useDoings({ soundOn, colorMode, resolvedTheme, isSignedIn: signedIn, updateSound, setColorMode, onSignOut: signOut })
   const siteMenu = useMemo(
-    () => ({ colorMode, onColorMode: setColorMode, soundOn, onSound: updateSound, showLogs: hasPart('logs', channel), showStates: hasDevHome() }),
+    () => ({ colorMode, onColorMode: setColorMode, soundOn, onSound: updateSound, showLogs: hasPart('logs', channel), showDev: hasDevHome() }),
     [colorMode, setColorMode, soundOn, updateSound, channel],
   )
   const profileMenu = useMemo(() => ({ stats: { lessons: lessonsFinished }, onSignOut: signOut }), [lessonsFinished, signOut])
@@ -205,21 +211,13 @@ function SiteAppInner({ channelOverride, isOfflineOverride }: Omit<SiteAppProps,
         {showingPage ? (left ? drawAt(left.path, left.search) : drawAt(location, search)).page : null}
       </KeptPages>
       {nextPlace && <NextPlace key={nextPlace} path={nextPlace} onReady={placeReady} />}
-      <States />
-      <LogViewer channel={channel} />
     </Shell>
   )
   if (!inAdmin(route.cleanPath)) return shell
-  return (
-    <AdminPage path={route.cleanPath} onNavigate={goInAdmin} onLeave={leaveAdmin} notHere={shell}>
-      <States />
-      <LogViewer channel={channel} />
-    </AdminPage>
-  )
+  return <AdminPage path={route.cleanPath} onNavigate={goInAdmin} onLeave={leaveAdmin} notHere={shell} />
 }
 
 export function SiteApp({ routerHook, ...rest }: SiteAppProps) {
-  const channel = rest.channelOverride ?? getChannel()
   useState(() => {
     if (routerHook) return
     // After the sign-in screen's fresh load, move to where it was going (welcomeStore).
@@ -231,6 +229,7 @@ export function SiteApp({ routerHook, ...rest }: SiteAppProps) {
   const held = useWelcomeHold()
   return (
     <Router hook={routerHook ?? useSitePlace}>
+      <BesideDev>
       <Entrance
         open={!held && Boolean(account)}
         unknown={!account && signIn === 'loading'}
@@ -241,16 +240,13 @@ export function SiteApp({ routerHook, ...rest }: SiteAppProps) {
               <ConnectPage />
             </main>
           ) : (
-            <>
-              <WelcomeGate signIn={signIn} isClerkActive={isClerkActive} />
-              <States />
-              <LogViewer channel={channel} />
-            </>
+            <WelcomeGate signIn={signIn} isClerkActive={isClerkActive} />
           )
         }
       >
         <SiteAppInner {...rest} />
       </Entrance>
+      </BesideDev>
     </Router>
   )
 }

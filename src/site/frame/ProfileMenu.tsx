@@ -90,7 +90,7 @@ export const ProfileParts = memo(function ProfileParts({ account, inAdmin, pictu
         )}
       </nav>
       {hand && <QuickSettings menu={hand} onNavigate={onNavigate} />}
-      {hand && <BuilderTools menu={hand} />}
+      {hand && <BuilderTools menu={hand} onNavigate={onNavigate} />}
     </>
   )
 })

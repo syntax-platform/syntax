@@ -563,7 +563,7 @@
           var place = /^\/(library|community|create)$|^\/create\/connect/.test(path)
           // In a hand these are first pages, and so are the ones beside them in one place (ShellBar.tsx).
           if (window.innerWidth < 900) place = place || /^\/(community\/(courses|bundles|makers)|create\/(courses|ai)|profile(\/[a-z]+)?)$/.test(path)
-          root.dataset.boot = !open || path === '/' || path === '/welcome' ? 'middle' : /\/lesson\/|^\/create\/edit\/|^\/connect$/.test(path) ? 'alone' : 'bar'
+          root.dataset.boot = !open || path === '/' || path === '/welcome' ? 'middle' : /\/lesson\/|^\/create\/edit\/|^\/connect$|^\/(admin|dev)(\/|$)/.test(path) ? 'alone' : 'bar'
           root.toggleAttribute('data-boot-back', !place)
           root.toggleAttribute('data-boot-out', !account)
         }

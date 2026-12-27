@@ -9,7 +9,8 @@ import { draftStore } from '../../create/drafts'
 import { resetDevCreateMemory, setDevCreatePreset, type DevCreatePreset } from './devCreatePresets'
 import { realCourses } from '../../courses/realCourses'
 import { WELCOME_TAB_STORAGE_KEY } from '../../welcome/welcomeTab'
-import { setDevStateOpened } from './devStatesMenu'
+import { changeDoor } from './page/devDoor'
+import { devPlace } from './page/devPlace'
 import { keepDevPresses, type DevPress } from './devPresses'
 import { saveCourses, saveJustMadeCourse, saveLongLibrary, THREE_COURSES, type Place } from './savedWork'
 import { saveLessonOf, types } from '../../pages/DevPartsPage'
@@ -191,18 +192,14 @@ export const DEV_STATES: readonly DevState[] = [
 
 export type DevStateId = string
 
-let loadPage = (): void => window.location.reload()
+/** `back`: the page it is opened from stays one step behind it. */
+type LoadPage = (route: string, back: boolean) => void
+const loadFresh: LoadPage = (route, back) => window.location[back ? 'assign' : 'replace'](route)
+let loadPage = loadFresh
 
 /** Tests replace the page load, which jsdom cannot do. */
-export function setDevStateReloadForTest(next: (() => void) | null): void {
-  loadPage = next ?? (() => window.location.reload())
-}
-
-function go(route: string): void {
-  window.history.replaceState(null, '', route)
-  skipIntroOnNextLoad()
-  // A fresh page, so no sheet or half-finished screen from the old state is left over.
-  loadPage()
+export function setDevStateReloadForTest(next: LoadPage | null): void {
+  loadPage = next ?? loadFresh
 }
 
 export async function openDevState(id: DevStateId, signOut: () => Promise<boolean>): Promise<void> {
@@ -214,7 +211,7 @@ export async function openDevState(id: DevStateId, signOut: () => Promise<boolea
   if (usingRealAccount()) {
     // Nothing is saved or signed out here: this page still has the real account's storage. The next one has Dev's.
     chooseDevHome(id)
-    return loadPage()
+    return loadPage(window.location.pathname, false)
   }
   if (!inDevHome()) return
   logInfo('dev', 'dev.state_opened', `Opening the ${state.group}: ${state.label} state.`, { id })
@@ -227,6 +224,9 @@ export async function openDevState(id: DevStateId, signOut: () => Promise<boolea
   } else keepSignedIn(true)
   const route = state.open()
   keepDevPresses(state.presses)
-  setDevStateOpened(id)
-  go(route)
+  const fromDev = devPlace(window.location.pathname) !== null
+  changeDoor({ state: { id, name: `${state.group}, ${state.label}` }, away: fromDev })
+  skipIntroOnNextLoad()
+  // A fresh page, so no sheet or half-finished screen from the old state is left over.
+  loadPage(route, fromDev)
 }

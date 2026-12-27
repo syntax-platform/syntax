@@ -9,8 +9,7 @@ import {
   removeCourse,
 } from '../courses'
 import { hasPart } from '../core/channel'
-import { LogViewer } from '../core/dev/LogViewer'
-import { openLogViewer } from '../core/dev/logViewerControl'
+import { LogView } from '../logs/LogView'
 import {
   clearLogEntries,
   getLogEntries,
@@ -185,7 +184,7 @@ describe('F4 item 4: Rebuilt Profile page with reused ProgressDonut and local st
   })
 })
 
-describe('F4 item 5: Structured logging, ring buffer, debounced search, ErrorScreen report, and Dev/Beta LogViewer', () => {
+describe('F4 item 5: Structured logging, ring buffer, debounced search, ErrorScreen report, and the logs', () => {
   it('emits one canonical structured entry shape with sessionId, route, time, area, event, data, and extension', () => {
     setLogRoute('/settings/extensions')
     const entry = logInfo(
@@ -249,36 +248,32 @@ describe('F4 item 5: Structured logging, ring buffer, debounced search, ErrorScr
     expect(String(writeText.mock.calls[0]?.[0])).toContain('Recent logs (30):')
   })
 
-  it('mounts LogViewer only on Dev/Beta/local and supports filtering by level and area and copying', async () => {
-    expect(hasPart('logs', 'stable')).toBe(false)
-    expect(hasPart('logs', 'dev')).toBe(true)
-    expect(hasPart('logs', 'beta')).toBe(true)
-    expect(hasPart('logs', 'local')).toBe(true)
+  it('are a page on Alpha and Beta, a place of the Dev page on Dev, and nowhere on Stable', () => {
+    expect(Object.fromEntries((['stable', 'beta', 'alpha', 'dev'] as const).map(channel => [channel, hasPart('logs', channel)]))).toEqual({ stable: false, beta: true, alpha: true, dev: false })
+  })
 
-    const { container, rerender } = render(<LogViewer channel="stable" />)
-    expect(container.firstChild).toBeNull()
-
+  it('shows the newest first, by level and by words, and copies what is shown', async () => {
     logInfo('navigation', 'navigation.route_changed', 'Went to Library.')
     logWarn('network', 'network.offline', 'Connection lost.')
     logError('course', 'course.lesson_open_failed', 'Lesson failed.')
+    render(<LogView openId={null} onOpen={() => {}} />)
+    const lines = () => screen.queryAllByTestId('logs-line').map(line => line.querySelector('.sx-pane-title')?.textContent)
+    expect(lines()).toEqual(['Lesson failed.', 'Connection lost.', 'Went to Library.'])
 
-    rerender(<LogViewer channel="dev" />)
-    // Nothing floats over the page: the drawer opens from the Menu's Logs row.
-    expect(screen.queryByTestId('log-viewer-toggle')).toBeNull()
-    act(() => openLogViewer())
-    const panel = screen.getByTestId('log-viewer-panel')
-    expect(within(panel).getAllByTestId('log-viewer-row')).toHaveLength(3)
+    fireEvent.click(screen.getByRole('button', { name: /Errors/ }))
+    expect(lines()).toEqual(['Lesson failed.'])
+    fireEvent.click(screen.getByRole('button', { name: /All/ }))
 
-    // Filter by level = error
-    fireEvent.click(panel.querySelector('[data-level-filter="error"]')!)
-    expect(within(panel).getAllByTestId('log-viewer-row')).toHaveLength(1)
-    expect(within(panel).getByTestId('log-viewer-row').textContent).toContain('course.lesson_open_failed')
+    // Held still, it takes nothing new until it goes on.
+    fireEvent.click(screen.getByTestId('logs-pause'))
+    act(() => { logInfo('sync', 'sync.done', 'Saved.') })
+    expect(lines()).toHaveLength(3)
+    expect(screen.getByTestId('logs-pause').textContent).toContain('1 New')
+    fireEvent.click(screen.getByTestId('logs-pause'))
+    expect(lines()).toHaveLength(4)
 
-    // Reset level to all, filter by area = network
-    fireEvent.click(panel.querySelector('[data-level-filter="all"]')!)
-    fireEvent.change(screen.getByTestId('log-viewer-area-select'), { target: { value: 'network' } })
-    expect(within(panel).getAllByTestId('log-viewer-row')).toHaveLength(1)
-    expect(within(panel).getByTestId('log-viewer-row').textContent).toContain('network.offline')
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'network lost' } })
+    expect(lines()).toEqual(['Connection lost.'])
 
     // Copy filtered logs
     const writeText = vi.fn().mockResolvedValue(undefined)
@@ -287,7 +282,7 @@ describe('F4 item 5: Structured logging, ring buffer, debounced search, ErrorScr
       configurable: true,
       value: { writeText },
     })
-    fireEvent.click(screen.getByTestId('log-viewer-copy'))
+    fireEvent.click(screen.getByTestId('logs-copy'))
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1))
     expect(String(writeText.mock.calls[0]?.[0])).toContain('network.offline')
   })

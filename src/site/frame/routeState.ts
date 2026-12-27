@@ -1,4 +1,5 @@
 import { COMMUNITY } from '../community/communityPath'
+import { hasPart } from '../core/channel'
 import { isLabEnabled } from '../core/labs'
 import { CREATE_ADDRESS } from '../create/createPlace'
 
@@ -70,8 +71,8 @@ const PAGES: Record<string, Named> = {
 }
 
 const DEV_PAGES: Record<string, Named> = {
-  '/dev/sema': { pageKey: 'dev-sema', screenTitle: 'Sema sizes' },
-  '/dev/ui': { pageKey: 'dev-ui', screenTitle: 'UI kit' },
+  '/dev/sema': { pageKey: 'dev-sema', screenTitle: 'Sema Sizes' },
+  '/dev/ui': { pageKey: 'dev-ui', screenTitle: 'Controls' },
   '/dev/popups': { pageKey: 'dev-popups', screenTitle: 'Pop-ups' },
   '/dev/parts': { pageKey: 'dev-parts', screenTitle: 'Questions' },
   '/dev/flow': { pageKey: 'dev-flow', screenTitle: 'Every Page' },
@@ -111,6 +112,8 @@ function namedPage(path: string, courseName: (id: string) => string, dev: boolea
   const [, first, second, third, fourth, more] = path.split('/')
   // Only while it is switched on in Settings, Labs.
   if (first === 'assignments' && !fourth) return isLabEnabled('assignments') ? { pageKey: second ? `assignment:${second}` : 'assignments', screenTitle: 'Assignments' } : null
+  // Only on the versions whose menu leads to it.
+  if (path === '/logs') return hasPart('logs') ? { pageKey: 'logs', screenTitle: 'Logs' } : null
   if (!second || more !== undefined) return null
   if (first === 'course') {
     const courseId = safeDecode(second)

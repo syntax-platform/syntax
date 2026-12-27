@@ -1,0 +1,35 @@
+/* The logs, wherever they stand (LogView.tsx). They fill what holds them. */
+.sx-logs { display: flex; flex-direction: column; height: 100%; min-height: 0; color: var(--sx-ink); font-variant-numeric: tabular-nums; }
+.sx-logs-look { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px 16px 8px; }
+.sx-logs-look > .sx-searchbox { flex: 1 1 100%; }
+.sx-logs-look > .sx-capsule { max-width: 100%; }
+.sx-logs-doings { display: flex; gap: 8px; }
+.sx-logs .sx-key-face { white-space: nowrap; }
+
+.sx-logs-mark { flex: none; align-self: flex-start; width: 10px; height: 10px; margin-top: 7px; border: 2px solid var(--sx-ink-subtle); border-radius: 50%; }
+.sx-logs-mark[data-level='debug'] { opacity: 0.45; }
+.sx-logs-mark[data-level='warn'] { border-color: var(--sx-again-line); background: var(--sx-again-line); }
+.sx-logs-mark[data-level='error'] { border-color: var(--sx-danger-line); border-radius: 2px; background: var(--sx-danger-line); }
+.sx-logs .sx-pane-line { content-visibility: auto; contain-intrinsic-height: auto 60px; }
+.sx-logs .sx-pane-line[data-level='error'] .sx-pane-title { color: var(--sx-danger-ink); }
+
+.sx-logs-one { display: flex; flex-direction: column; align-items: flex-start; max-width: 860px; }
+.sx-logs-level { margin: 0 0 8px; color: var(--sx-ink-muted); font-size: var(--sx-text-body); font-weight: 650; }
+.sx-logs-level[data-level='warn'] { color: var(--sx-again-badge); }
+.sx-logs-level[data-level='error'] { color: var(--sx-danger-ink); }
+.sx-logs-one h2 { margin: 0; font-size: var(--sx-text-display); font-weight: 650; line-height: var(--sx-leading-tight); letter-spacing: -0.025em; overflow-wrap: anywhere; }
+.sx-logs-one dl { display: grid; gap: 8px; width: 100%; margin: 24px 0; font-size: var(--sx-text-body); }
+.sx-logs-one dl > div { display: grid; grid-template-columns: 96px minmax(0, 1fr); }
+.sx-logs-one dt { color: var(--sx-ink-muted); }
+.sx-logs-one dd { margin: 0; font-weight: 550; overflow-wrap: anywhere; }
+.sx-logs-one pre { box-sizing: border-box; width: 100%; margin: 0 0 24px; padding: 16px 18px; overflow-x: auto; border-radius: var(--sx-radius-md); background: var(--sx-tint-1); font: 13px/1.65 var(--sx-font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.sx-logs-one pre:focus-visible { outline: 2px solid var(--sx-accent); outline-offset: 2px; }
+
+@media (min-width: 900px) {
+  .sx-logs-look { flex-wrap: nowrap; padding: 14px 16px; border-bottom: 1px solid var(--sx-border); }
+  .sx-logs-look > .sx-searchbox { flex: 1 1 200px; max-width: 420px; }
+  .sx-logs-doings { margin-left: auto; }
+}
+@media (max-width: 899px) {
+  .sx-logs-look .sx-key-face > svg { display: none; }
+}

@@ -7,53 +7,15 @@ import { installOfficialCourseById } from '../../courses/installCourse'
 import { syntaxCourse } from '../../courses/realCourses'
 import { removeCourse } from '../../courses/saved'
 import { siteLessonTypes } from '../../course/lessonTypes'
-import { loadSitePrefs, saveSitePrefs, writeSoundPreference, type SitePrefs } from '../../settings/settingsModel'
 import { skipIntroOnNextLoad } from '../../welcome/welcomeIntro'
 import { hasPart } from '../channel'
-import { isLab, isPart, startOf, type ChoiceId, type Chosen, type SettingId } from '../choices'
-import { setLabEnabled } from '../labs'
 import { logInfo, logWarn } from '../log'
 import { readJson, writeText } from '../storage/device'
-import { storedKeysOf } from '../storage/saved'
-import { markCloudSyncDirty } from '../sync/syncState'
-import { writeColorModePreference, type ColorModePreference } from '../theme/colorMode'
+import { onSetupTold, takeChoices, tellChanged } from './choicesHere'
 import { inDevHome } from './devHome'
-import { TAKEN_CHOICES_KEY, TAKEN_COURSES_KEY } from './devHomeKeys'
+import { TAKEN_COURSES_KEY } from './devHomeKeys'
 import { devSetup } from './devSetup'
-
-const inPrefs = (id: keyof SitePrefs) => (to: unknown) => saveSitePrefs({ ...loadSitePrefs(), [id]: to })
-
-/** Each setting, saved the way its own screen saves it. */
-const SAVE: Record<SettingId, (to: unknown) => boolean> = {
-  theme: to => writeColorModePreference(to as ColorModePreference),
-  sounds: to => writeSoundPreference(to === true),
-  questionSide: inPrefs('questionSide'),
-  drawMode: inPrefs('drawMode'),
-  showPlan: inPrefs('showPlan'),
-  showHints: inPrefs('showHints'),
-  logoClickTarget: inPrefs('logoClickTarget'),
-}
-
-const savedSettings = () => JSON.stringify(storedKeysOf('settings').map(key => [key, localStorage.getItem(key)]))
-
-/**
- * Takes on each choice that changed since this browser last did, so what a person then changes on the page stays theirs.
- * Says whether anything here is different now.
- */
-function takeChoices(chosen: Chosen): boolean {
-  const taken = (readJson(TAKEN_CHOICES_KEY) ?? {}) as Chosen
-  const changed = ([...new Set([...Object.keys(taken), ...Object.keys(chosen)])] as ChoiceId[]).filter(id => taken[id] !== chosen[id])
-  if (!changed.length || !writeText(TAKEN_CHOICES_KEY, JSON.stringify(chosen))) return false
-  const before = savedSettings()
-  for (const id of changed) {
-    const to = chosen[id] ?? startOf(id)
-    if (isLab(id)) setLabEnabled(id, to === true)
-    else if (!isPart(id)) SAVE[id]?.(to)
-  }
-  if (savedSettings() === before) return false
-  markCloudSyncDirty()
-  return true
-}
+import { devPlace } from './page/devPlace'
 
 async function bringCourse(id: string): Promise<boolean> {
   try {
@@ -105,7 +67,17 @@ async function readyLesson(given: Readonly<Record<string, string>>): Promise<voi
 
 export async function setUpPage(): Promise<void> {
   const setup = devSetup()
-  if (!setup || !inDevHome()) return
+  if (!setup) return
+  onSetupTold(async told => {
+    if (!devPlace(window.location.pathname)) return window.location.reload()
+    window.syntaxDevSetup = told
+    if (inDevHome()) {
+      takeChoices(told.chosen)
+      await takeCourses(told.courses)
+    }
+    tellChanged()
+  })
+  if (!inDevHome()) return
   if (takeChoices(setup.chosen)) {
     logInfo('dev', 'dev.choices_taken', 'This page starts again with what was chosen for this checkout.', { ...setup.chosen })
     window.location.reload()

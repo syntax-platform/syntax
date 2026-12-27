@@ -82,10 +82,10 @@
   --sx-z-bar: 200;
   --sx-z-popover: 260;
   --sx-z-sheet: 300; /*      every pop-up, in one place (ui/sheet) */
-  --sx-z-dev-log: 300; /*    Dev's log viewer, beside the sheets */
   --sx-z-skip: 320;
   --sx-z-cover: 350; /*      what covers the whole screen: a medal, a lesson arriving */
   --sx-z-notice: 400; /*     notices, over pop-ups too */
+  --sx-z-dev: 410; /*        the way back to Dev, over everything a state opens */
 
   /* Light theme palette (default) */
   --sx-bg: #ffffff;

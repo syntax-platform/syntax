@@ -2,22 +2,26 @@
 // it is one checkout's own, outlasts every state and account, and is never committed.
 //
 // `npm run dev` prints it as it starts and hands it to each page, which takes it on before it draws (core/dev/setUpPage.ts).
-// A change opens every page of a running Dev again. What can be chosen is the list in src/site/core/choices.ts.
+// A change is told to every page of a running Dev, which opens again with it. What can be chosen is the list in src/site/core/choices.ts.
 //
 //   npm run dev:set                       everything that can be chosen, and how it is now
 //   npm run dev:set theme dark            one of them
 //   npm run dev:set versionSwitch on theme dark
 //   npm run dev:set reset                 all of it back to how it starts
 //   npm run dev:course my.syntax          put a course in (scripts/dev-course.mjs)
+import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, watch, writeFileSync } from 'node:fs'
+import { networkInterfaces } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { promisify } from 'node:util'
 import { fromWords, inWords, isChoice, LABS, optionsOf, PARTS, SETTINGS, startOf } from '../src/site/core/choices.ts'
 import { devHomeDir } from './dev-home.mjs'
 
 const SETUP_PATH = '/__syntax-dev/setup'
 const COURSES_PATH = '/__syntax-dev/courses/'
+const ABOUT_PATH = '/__syntax-dev/about'
 
 const shownDir = root => path.join(devHomeDir(root), 'shown')
 const choicesFile = root => path.join(shownDir(root), 'choices.json')
@@ -45,6 +49,8 @@ export function choose(root, id, words) {
   mkdirSync(shownDir(root), { recursive: true })
   writeFileSync(choicesFile(root), `${JSON.stringify(chosen, null, 2)}\n`)
 }
+
+const chooseNothing = root => rmSync(choicesFile(root), { force: true })
 
 export function putCourse(root, course) {
   mkdirSync(coursesDir(root), { recursive: true })
@@ -96,6 +102,30 @@ export async function runningAt(root) {
   }
 }
 
+/** Only a page of this Dev may change it, not another site that is open in the same browser. */
+const isOwnPage = req => URL.canParse(req.headers.origin ?? '') && new URL(req.headers.origin).host === req.headers.host
+
+const run = promisify(execFile)
+const git = async (root, ...words) => (await run('git', ['-C', root, ...words], { timeout: 4000 })).stdout.trim()
+
+/** Which copy of Syntax this is, for the Dev page. Without git it says nothing of the branch, and never a guess. */
+async function aboutCopy(root, server) {
+  const at = server?.address()
+  const { address = '', port = null } = at && typeof at === 'object' ? at : {}
+  const open = address === '::' || address === '0.0.0.0'
+  const own = Object.values(networkInterfaces()).flat().filter(net => net && net.family === 'IPv4' && !net.internal).map(net => net.address)
+  // 100.64.0.0/10 is Tailscale's. A home network comes first.
+  const away = ip => /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(ip)
+  const addresses = open ? own.sort((a, b) => away(a) - away(b)).map(ip => ({ name: away(ip) ? 'Tailscale' : 'Home Network', url: `http://${ip}:${port}` })) : []
+  try {
+    const [branch, last, changed] = await Promise.all([git(root, 'branch', '--show-current'), git(root, 'log', '-1', '--format=%h%n%ct%n%s'), git(root, 'status', '--porcelain')])
+    const [commit, seconds, ...words] = last.split('\n')
+    return { port, addresses, git: { branch, commit, at: Number(seconds) * 1000, says: words.join(' '), changed: changed ? changed.split('\n').length : 0 } }
+  } catch {
+    return { port, addresses, git: null }
+  }
+}
+
 export function devSetup({ root }) {
   return {
     name: 'syntax-dev-setup',
@@ -105,17 +135,30 @@ export function devSetup({ root }) {
       mkdirSync(coursesDir(root), { recursive: true })
       vite.middlewares.use(COURSES_PATH, (req, res) => {
         const id = decodeURIComponent((req.url ?? '/').slice(1).split('?')[0])
+        if (req.method === 'DELETE') {
+          res.statusCode = !isOwnPage(req) ? 403 : takeCourseOut(root, id) ? 204 : 404
+          return res.end()
+        }
         const there = isCourseId(id) && existsSync(courseFile(root, id))
         res.statusCode = there ? 200 : 404
         res.setHeader('content-type', 'application/json')
         res.setHeader('cache-control', 'no-store')
         res.end(there ? readFileSync(courseFile(root, id)) : '{}')
       })
+      vite.middlewares.use(ABOUT_PATH, async (_req, res) => {
+        res.setHeader('content-type', 'application/json')
+        res.setHeader('cache-control', 'no-store')
+        res.end(JSON.stringify(await aboutCopy(root, vite.httpServer)))
+      })
       vite.middlewares.use(SETUP_PATH, (req, res) => {
         const answer = (status, text = '') => { res.statusCode = status; res.end(text) }
         if (req.method === 'GET') return answer(200, root)
-        // Only a page of this Dev may change it, not another site that is open in the same browser.
-        if (req.method !== 'POST' || !URL.canParse(req.headers.origin ?? '') || new URL(req.headers.origin).host !== req.headers.host) return answer(403)
+        if (!isOwnPage(req)) return answer(403)
+        if (req.method === 'DELETE') {
+          chooseNothing(root)
+          return answer(204)
+        }
+        if (req.method !== 'POST') return answer(405)
         let text = ''
         req.on('data', part => { text = (text + part).slice(0, 500) })
         req.on('end', () => {
@@ -129,12 +172,12 @@ export function devSetup({ root }) {
           }
         })
       })
-      // Whoever changes it, a page or a command, every page of this Dev opens again with it.
+      // Whoever changes it, a page or a command, every page of this Dev is told (core/dev/choicesHere.ts).
       let soon
       const watcher = watch(shownDir(root), { recursive: true }, (_event, name) => {
         if (name === path.basename(addressFile(root))) return
         clearTimeout(soon)
-        soon = setTimeout(() => vite.ws.send({ type: 'full-reload', path: '*' }), 80)
+        soon = setTimeout(() => vite.ws.send({ type: 'custom', event: 'syntax-dev:setup', data: forPage(root) }), 80)
       })
       vite.httpServer?.once('close', () => watcher.close())
       vite.httpServer?.once('listening', () => {
@@ -143,9 +186,10 @@ export function devSetup({ root }) {
         const courses = Object.keys(readCourses(root))
         vite.config.logger.info([
           '', '  What this Dev shows', ...choicesInLines(root), '',
-          '  Change it        npm run dev:set <name> <value>, or States, Setup in the browser',
+          '  Change it        npm run dev:set <name> <value>, or /dev/setup in the browser',
           `  Put a course in  npm run dev:course <file.syntax>${courses.length ? `  (in now: ${courses.join(', ')})` : ''}`,
-          '  Open a state     /?state=library-full, or any id in src/site/core/dev/devStates.ts', '',
+          '  Open a state     /?state=library-full, or any id in src/site/core/dev/devStates.ts',
+          '  The Dev page     /dev, or Ctrl and the full stop from anywhere', '',
         ].join('\n'))
       })
     },
@@ -157,7 +201,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const words = process.argv.slice(2)
   const pairs = words.flatMap((id, i) => (i % 2 ? [] : [[id, words[i + 1]]]))
   const wrong = words[0] === 'reset' ? undefined : pairs.find(([id, to]) => !isChoice(id) || fromWords(id, to) === undefined)
-  if (words[0] === 'reset') rmSync(choicesFile(root), { force: true })
+  if (words[0] === 'reset') chooseNothing(root)
   else if (wrong) {
     const [id] = wrong
     console.error(isChoice(id) ? `${id} can be: ${optionsOf(id).join(', ')}. Nothing was changed.` : `There is no "${id}" in the list. Nothing was changed.`)

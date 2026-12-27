@@ -17,14 +17,14 @@ npm ci
 
 | Command | What opens |
 |---|---|
-| `npm run dev` | The app, on port 5189 (a git worktree gets a port of its own), already signed in as Dev's own account, with the course server beside it. States, in the menu (or Ctrl and the full stop), opens any state a screen can be in, with real courses. |
+| `npm run dev` | The app, on port 5189 (a git worktree gets a port of its own), already signed in as Dev's own account, with the course server beside it. Dev, in the menu (or Ctrl and the full stop from anywhere, a lesson and the sign-in screen too), is a page of its own at `/dev`: which copy this is, any state a screen can be in, the courses put in, everything that can be chosen, and the logs. The same press goes back to where you were. |
 | `npm run dev:set` | Nothing: it lists all that can be chosen in Dev, which is the parts only some versions have, Labs and every setting. `npm run dev:set theme dark` changes one, and open pages follow. |
 | `npm run dev:course my.syntax` | Nothing: it checks a course you wrote, puts it in Dev and prints a link to every lesson. |
 | `npm run dev:website` | The landing page and the changelog, on port 5194. |
 
 Dev has an account and saved data of its own, in the browser and on its course server, apart from any real account: no Clerk, no Postgres. That is true of a build you make on your own computer too. The course server keeps its data in `.syntax-dev/`; delete that folder to start again. The first run installs the server's packages (`npm ci --prefix server`). Signing out stays signed out until you press Sign In as the Dev Account.
 
-To test signing in, press Use a Real Account in States. It lasts for that tab, and needs `VITE_CLERK_PUBLISHABLE_KEY`. Pressing any state goes back to Dev's own account and leaves the real one as it is.
+To test signing in, press Use a Real Account on the Dev page. It lasts for that tab, and needs `VITE_CLERK_PUBLISHABLE_KEY`. Pressing any state goes back to Dev's own account and leaves the real one as it is.
 
 None of this is in a Beta or public build, which `npm run build` checks as it ends (`scripts/check-build.mjs`). A build made for a site must say its channel, below.
 

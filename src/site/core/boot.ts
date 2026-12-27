@@ -147,7 +147,7 @@ export async function leaveBoot(): Promise<void> {
   }
 }
 
-/** Puts the S and its colours back over the page, for the intro played from Settings. */
+/** Puts the S and its colours back over the page, for the intro played from the Dev page. */
 export function raiseBoot(): HTMLElement | null {
   if (!layer || layer.isConnected) return null
   document.documentElement.dataset.boot = 'middle'

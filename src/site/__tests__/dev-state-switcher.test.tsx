@@ -1,19 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { LazyMotion, MotionConfig, domAnimation } from 'framer-motion'
-import { memoryLocation } from 'wouter/memory-location'
 import { resetAccountStoreForTest } from '../account'
 import { SyntaxAuthProvider } from '../core/auth/clerkAuth'
-import DevStatePanel from '../core/dev/DevStatePanel'
-import { CREATE_PARTS, DEV_STATE_GROUPS, DEV_STATES, setDevStateReloadForTest, type CreatePart } from '../core/dev/devStates'
+import { freshPage, resetDevDoorForTest } from '../core/dev/page/devDoor'
+import { CREATE_PARTS, DEV_STATES, setDevStateReloadForTest, type CreatePart } from '../core/dev/devStates'
 import { runDevPresses } from '../core/dev/devPresses'
 import { SIGNED_OUT_KEY } from '../core/dev/devHomeKeys'
 import type { HomePlan } from '../home/homePlan'
 import type { CourseStanding } from '../course/courseReading'
 import { parseCreateLocation } from '../create/createPlace'
 import type { DevCreatePreset } from '../core/dev/devCreatePresets'
-import { isDevStatesMenuOpen, resetDevStatesMenuForTest, setDevStatesMenuOpen } from '../core/dev/devStatesMenu'
 import { resetWelcomeHoldForTest } from '../welcome/welcomeStore'
+import { loadSitePrefs } from '../settings/settingsModel'
 import { SiteApp } from './site-app-warm'
 import { openDevHome } from './devHome'
 
@@ -24,38 +23,40 @@ const wrap = (node: React.ReactNode) => (
 )
 
 /** The whole app as a Dev page has it: its own account, signed in by itself. */
-const openSite = (path: string) =>
-  render(wrap(<SyntaxAuthProvider><SiteApp channelOverride="dev" routerHook={memoryLocation({ path }).hook} /></SyntaxAuthProvider>))
-
-const openPanel = () => {
-  act(() => setDevStatesMenuOpen(true))
-  render(wrap(<SyntaxAuthProvider><DevStatePanel /></SyntaxAuthProvider>))
-  return screen.findByTestId('dev-states-panel')
+const openSite = (path: string) => {
+  window.history.replaceState(null, '', path)
+  return render(wrap(<SyntaxAuthProvider><SiteApp channelOverride="dev" /></SyntaxAuthProvider>))
 }
+const findId = (id: string) => screen.findByTestId(id, {}, { timeout: 10_000 })
+const address = () => window.location.pathname + window.location.search
+const toggleDev = () => fireEvent.keyDown(window, { key: '.', ctrlKey: true })
 
-/** Presses a state, then opens the site fresh where the page load would land. */
-async function press(id: string): Promise<string> {
-  await openPanel()
-  await act(async () => {
-    fireEvent.click(screen.getByTestId(`dev-state-${id}`))
-  })
-  const route = `${window.location.pathname}${window.location.search}`
+/** What a page load does: what was in memory is gone, and the tab's own storage is what is left. */
+function load(path: string) {
   cleanup()
-  act(() => setDevStatesMenuOpen(false))
-  // What a fresh Dev page does first.
   close()
   close = openDevHome()
+  resetDevDoorForTest()
   resetAccountStoreForTest()
-  openSite(route)
-  return route
+  openSite(path)
+}
+
+/** Presses a state on the Dev page, then opens the site fresh where the page load lands. */
+async function press(id: string): Promise<void> {
+  openSite('/dev/states')
+  const state = await findId(`dev-state-${id}`)
+  await act(async () => { fireEvent.click(state) })
+  await waitFor(() => expect(opened).not.toBeNull())
+  load(opened!)
 }
 
 let reloads = 0
+let opened: string | null = null
 let close: () => void = () => {}
 function resetAll() {
   localStorage.clear()
   sessionStorage.clear()
-  resetDevStatesMenuForTest()
+  resetDevDoorForTest()
   resetAccountStoreForTest()
   resetWelcomeHoldForTest()
   window.history.replaceState(null, '', '/')
@@ -65,8 +66,10 @@ beforeEach(() => {
   resetAll()
   close = openDevHome()
   reloads = 0
-  setDevStateReloadForTest(() => {
+  opened = null
+  setDevStateReloadForTest(route => {
     reloads += 1
+    opened = route
   })
   window.scrollTo = vi.fn()
 })
@@ -78,76 +81,89 @@ afterEach(() => {
   resetAll()
 })
 
-describe('States', () => {
-  it('is on a Dev page only', async () => {
+describe('The Dev page', () => {
+  it('is on Dev only', async () => {
     close()
-    act(() => setDevStatesMenuOpen(true))
     openSite('/')
     await act(async () => {})
-    expect(screen.queryByTestId('dev-states-panel')).toBeNull()
+    toggleDev()
+    await act(async () => {})
+    expect(address()).toBe('/')
+    expect(screen.queryByTestId('page-dev')).toBeNull()
   })
 
-  it("opens from the menu's States row, and with Ctrl and the full stop where there is no menu", async () => {
-    openSite('/')
-    fireEvent.click(await screen.findByTestId('site-menu-trigger'))
-    fireEvent.click(screen.getAllByTestId('site-menu-states')[0]!)
-    expect(await screen.findByTestId('dev-states-panel')).toBeTruthy()
-    fireEvent.keyDown(window, { key: '.', ctrlKey: true })
-    expect(screen.queryByTestId('dev-states-panel')).toBeNull()
-    fireEvent.keyDown(window, { key: '.', ctrlKey: true })
-    expect(isDevStatesMenuOpen()).toBe(true)
+  it('is the one entry for builders in the menu, and Leave goes back to where you were', async () => {
+    openSite('/library')
+    fireEvent.click(await findId('site-menu-trigger'))
+    expect(screen.queryByTestId('site-menu-logs')).toBeNull()
+    fireEvent.click(screen.getAllByTestId('site-menu-dev')[0]!)
+    await findId('dev-copy')
+    expect(address()).toBe('/dev')
+    fireEvent.click(screen.getByTestId('dev-leave'))
+    await waitFor(() => expect(address()).toBe('/library'))
+    expect(screen.queryByTestId('dev-back')).toBeNull()
   })
 
-  it('stays open on the state it opened, until its X is pressed', async () => {
-    await openPanel()
-    await act(async () => {
-      fireEvent.click(screen.getByTestId('dev-state-library-full'))
-    })
-    expect(reloads).toBe(1)
-    const route = `${window.location.pathname}${window.location.search}`
-    // The page load: what was in memory is gone, and the tab's own storage is what is left.
-    cleanup()
-    close()
-    close = openDevHome()
-    resetDevStatesMenuForTest()
-    resetAccountStoreForTest()
-    openSite(route)
-    await screen.findByTestId('dev-states-panel')
-    expect(screen.getByTestId('dev-states-now').textContent).toBe('Library · Full')
-    expect(screen.getByTestId('dev-state-library-full').getAttribute('aria-current')).toBe('true')
-    expect(screen.getByTestId('dev-states-group-Library').hidden).toBe(false)
-    expect(screen.getByTestId('dev-states-group-Home').hidden).toBe(true)
-
-    fireEvent.keyDown(window, { key: 'Escape' })
-    fireEvent.pointerDown(document.body)
-    expect(screen.getByTestId('dev-states-panel')).toBeTruthy()
-    fireEvent.click(screen.getByTestId('dev-states-close'))
-    expect(screen.queryByTestId('dev-states-panel')).toBeNull()
-    // And it stays shut on the next page.
-    resetDevStatesMenuForTest()
-    expect(isDevStatesMenuOpen()).toBe(false)
-  })
-
-  it('folds to its name and opens out again', async () => {
-    await openPanel()
-    fireEvent.click(screen.getByTestId('dev-states-fold'))
-    expect(screen.getByTestId('dev-states-tab-Home').closest('[hidden]')).toBeTruthy()
-    fireEvent.click(screen.getByTestId('dev-states-fold'))
-    expect(screen.getByTestId('dev-states-tab-Home').closest('[hidden]')).toBeNull()
+  it('opens again at the place used last, with Ctrl and the full stop', async () => {
+    openSite('/library')
+    await findId('site-menu-trigger')
+    toggleDev()
+    fireEvent.click(await findId('dev-place-logs'))
+    await waitFor(() => expect(address()).toBe('/dev/logs'))
+    toggleDev()
+    await waitFor(() => expect(address()).toBe('/library'))
+    toggleDev()
+    await waitFor(() => expect(address()).toBe('/dev/logs'))
   })
 
   it.each(['sign-in', 'lesson', 'create-made'])('opens over the %s state too, where there may be no menu', async id => {
     await press(id)
     await act(async () => {})
-    fireEvent.keyDown(window, { key: '.', ctrlKey: true })
-    expect(await screen.findByTestId('dev-states-panel')).toBeTruthy()
+    toggleDev()
+    expect(await findId('page-dev')).toBeTruthy()
+  })
+})
+
+describe('Setup', () => {
+  afterEach(() => { delete window.syntaxDevSetup })
+
+  it('changes something at once, says how it starts, and opens the app fresh with it', async () => {
+    const asked = vi.fn(async (_path: string, _init?: RequestInit) => new Response('{}'))
+    vi.stubGlobal('fetch', asked)
+    const fresh = vi.spyOn(freshPage, 'open').mockImplementation(() => {})
+    window.syntaxDevSetup = { chosen: {}, courses: {} }
+    openSite('/dev/setup')
+    const row = await findId('dev-setup-showHints')
+    fireEvent.click(within(row).getByRole('switch'))
+    await waitFor(() => expect(row.textContent).toContain('Starts as Off'))
+    expect(asked.mock.calls.filter(([path]) => path === '/__syntax-dev/setup').map(([, init]) => init?.body)).toEqual(['{"id":"showHints","to":"on"}'])
+    expect(loadSitePrefs().showHints).toBe(true)
+    fireEvent.click(screen.getByTestId('dev-setup-reset'))
+    await waitFor(() => expect(row.textContent).not.toContain('Starts as'))
+    expect(loadSitePrefs().showHints).toBe(false)
+    fireEvent.click(screen.getByTestId('dev-leave'))
+    expect(fresh).toHaveBeenCalledWith('/')
+    vi.unstubAllGlobals()
+    fresh.mockRestore()
+  })
+})
+
+describe('States', () => {
+  it('has one press back from the state it opened, and says which that is', async () => {
+    await press('library-full')
+    fireEvent.click(await findId('dev-back'))
+    expect((await findId('dev-states-now')).textContent).toContain('Library, Full')
+    expect(address()).toBe('/dev/states')
+    expect(screen.getByTestId('dev-state-library-full').getAttribute('aria-current')).toBe('true')
   })
 
-  it('refuses nothing, signed out too, in its groups', async () => {
-    localStorage.setItem(SIGNED_OUT_KEY, '1')
-    await openPanel()
-    expect(DEV_STATES.filter(state => (screen.getByTestId(`dev-state-${state.id}`) as HTMLButtonElement).disabled)).toEqual([])
-    for (const group of DEV_STATE_GROUPS) expect(screen.getByTestId(`dev-states-group-${group}`)).toBeTruthy()
+  it('finds a state by its words, and shows one group by its address', async () => {
+    openSite('/dev/states/home')
+    expect(await findId('dev-states-home')).toBeTruthy()
+    expect(screen.queryByTestId('dev-states-library')).toBeNull()
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'library empty' } })
+    expect(screen.getByTestId('dev-state-library-empty')).toBeTruthy()
+    expect(screen.queryByTestId('dev-states-home')).toBeNull()
   })
 
   it('opened signed out, a state signs the dev account back in', async () => {
@@ -201,7 +217,6 @@ const SCREEN_STATES: Record<string, Record<string, true>> = {
   problems: { offline: true, 'page-missing': true, 'course-missing': true },
 }
 
-const findId = (id: string) => screen.findByTestId(id, {}, { timeout: 10_000 })
 const attr = async (id: string, name: string, value: string) => {
   await findId(id)
   // A screen that lists courses says so once they are read.
