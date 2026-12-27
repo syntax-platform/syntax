@@ -4,8 +4,6 @@ import { logInfo, logWarn } from '../core/log'
 import { prefersReducedMotion } from '../core/theme/reducedMotion'
 import { readSoundPreference } from '../settings/settingsModel'
 
-/** "Play Intro Every Time" in Settings, General: on when this holds '1'. */
-export const INTRO_ON_OPEN_KEY = 'syntax.intro.on-open.v1'
 /** Set to '1' once the first open has said "welcome". Someone who comes back is let straight in. */
 export const INTRO_WELCOME_SEEN_KEY = 'syntax.intro.welcome-seen.v1'
 /** Set in sessionStorage once the intro plays in this tab, so refreshes never replay it while reopening a closed tab does. */
@@ -15,8 +13,6 @@ export const INTRO_SKIP_ONCE_KEY = 'syntax.dev.skip-intro-once.v1'
 
 export interface IntroChoice {
   lab: boolean
-  /** Asked for every time in Settings. */
-  onOpen: boolean
   seen: boolean
   /** A browser driven by a test or script, or a Dev States load. */
   automated: boolean
@@ -29,31 +25,12 @@ export interface IntroChoice {
 /** Whether the intro plays when Syntax opens. */
 export function shouldPlayIntro({
   lab,
-  onOpen,
   seen,
   automated,
   reload = false,
   playedThisSession = false,
 }: IntroChoice): boolean {
-  return lab && (onOpen || !seen) && !automated && !reload && !playedThisSession
-}
-
-export function readIntroOnOpen(): boolean {
-  try {
-    return localStorage.getItem(INTRO_ON_OPEN_KEY) === '1'
-  } catch {
-    return false
-  }
-}
-
-export function writeIntroOnOpen(next: boolean): boolean {
-  try {
-    if (next) localStorage.setItem(INTRO_ON_OPEN_KEY, '1')
-    else localStorage.removeItem(INTRO_ON_OPEN_KEY)
-    return true
-  } catch {
-    return false
-  }
+  return lab && !seen && !automated && !reload && !playedThisSession
 }
 
 export function hasSeenWelcomeIntro(): boolean {
@@ -159,13 +136,12 @@ function markPlayedThisSession(): void {
   }
 }
 
-/** Called once as Syntax starts: the very first open says "welcome", and so does every one if Settings asks for it. */
+/** Called once as Syntax starts: the very first open says "welcome". */
 export function maybePlayIntro(): void {
   const layer = bootLayer()
   const automated = (typeof navigator !== 'undefined' && navigator.webdriver) || takeSkipOnce()
   const plays = shouldPlayIntro({
     lab: isLabEnabled('welcomeIntro'),
-    onOpen: readIntroOnOpen(),
     seen: hasSeenWelcomeIntro(),
     automated,
     reload: isPageReload(),

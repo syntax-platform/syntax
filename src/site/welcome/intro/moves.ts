@@ -3,6 +3,7 @@ import { startSynced } from '../../ui/motion/clock'
 /**
  * Every movement of the welcome, made once before it begins and then left to the browser's compositor, so that nothing the
  * page does meanwhile can be seen in it. The halves and the letters share one course: how far the S is open, from 0 to 1.
+ * Sizes are `--word-apart`, `--word-fit` and em, so a window that changes meanwhile changes them too.
  */
 export interface Course {
   /** When the word is spoken, after the build-up: the S opens. */
@@ -28,9 +29,6 @@ export interface Parts {
   mark: HTMLElement
   dim: HTMLElement
   words: readonly HTMLElement[]
-  /** How far a half goes from the middle, before the whole is made to fit. */
-  apart: number
-  fit: number
 }
 
 export interface Moves {
@@ -40,7 +38,7 @@ export interface Moves {
   skip(): Promise<void>
 }
 
-export function play({ mark, dim, words, apart, fit }: Parts, { opens, closes }: Course): Moves {
+export function play({ mark, dim, words }: Parts, { opens, closes }: Course): Moves {
   const all = closes + CLOSE_MS
   const at = (ms: number) => Math.min(1, ms / all)
   const gathered = Math.min(GATHER_MS, opens * 0.6)
@@ -60,21 +58,21 @@ export function play({ mark, dim, words, apart, fit }: Parts, { opens, closes }:
   const breaths = halves.map(half => getComputedStyle(half).transform)
   const letters = words.flatMap(word => [...word.children].map(el => {
     const letter = el as HTMLElement
-    return { letter, x: letter.offsetLeft + letter.offsetWidth / 2 - word.offsetWidth / 2 }
+    return { letter, x: (letter.offsetLeft + letter.offsetWidth / 2 - word.offsetWidth / 2) / parseFloat(getComputedStyle(word).fontSize) }
   }))
 
   mark.dataset.says = ''
   const moves: Animation[] = halves.map((half, i) => {
     const side = half.dataset.half === 'left' ? -1 : 1
-    return half.animate(course(open => `translateX(${side * apart * fit * open}px) scale(${1 + (fit - 1) * Math.min(1, open)})`, breaths[i] === 'none' ? undefined : breaths[i]), timing)
+    return half.animate(course(open => `translateX(calc(var(--word-apart) * ${side * open})) scale(calc(1 + (var(--word-fit) - 1) * ${Math.min(1, open)}))`, breaths[i] === 'none' ? undefined : breaths[i]), timing)
   })
-  const widest = Math.max(1, ...letters.map(({ x }) => Math.abs(x)))
+  const widest = Math.max(...letters.map(({ x }) => Math.abs(x)))
   for (const { letter, x } of letters) {
     // Each one is there once its half has gone past it, moving a little way with it, and gone before that half is back.
     const out = Math.abs(x) / widest
-    const comes = opens + 50 + 170 * out ** 1.6
-    const goes = closes + CLOSE_MS * (0.46 - 0.2 * out)
-    moves.push(letter.animate(course(open => `translateX(${x * FOLLOW * (open - 1)}px)`), timing))
+    const comes = opens + 28 + 192 * out ** 1.6
+    const goes = closes + CLOSE_MS * (0.515 - 0.255 * out)
+    moves.push(letter.animate(course(open => `translateX(${x * FOLLOW * (open - 1)}em)`), timing))
     moves.push(letter.animate([
       { offset: 0, opacity: 0 },
       { offset: at(comes), opacity: 0 },

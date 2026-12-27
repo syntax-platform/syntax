@@ -19,15 +19,14 @@ beforeEach(async () => {
 const plays = () => document.getElementById('root')!.hasAttribute('inert')
 
 describe('when the intro plays', () => {
-  const first = { lab: true, onOpen: false, seen: false, automated: false }
+  const first = { lab: true, seen: false, automated: false }
 
-  it('plays once, the first time ever, and every time only for someone who asked for that', () => {
+  it('plays once, the first time ever', () => {
     const { shouldPlayIntro } = intro
     expect(shouldPlayIntro(first)).toBe(true)
     expect(shouldPlayIntro({ ...first, seen: true })).toBe(false)
-    expect(shouldPlayIntro({ ...first, seen: true, onOpen: true })).toBe(true)
-    expect(shouldPlayIntro({ ...first, onOpen: true, reload: true })).toBe(false)
-    expect(shouldPlayIntro({ ...first, onOpen: true, playedThisSession: true })).toBe(false)
+    expect(shouldPlayIntro({ ...first, reload: true })).toBe(false)
+    expect(shouldPlayIntro({ ...first, playedThisSession: true })).toBe(false)
   })
 
   it('never plays while its Labs flag is off, or in a test or a Dev States load', () => {
@@ -37,16 +36,7 @@ describe('when the intro plays', () => {
 })
 
 describe('the intro on this device', () => {
-  it('does not play every time by default, and saves being turned on and off again', () => {
-    expect(intro.readIntroOnOpen()).toBe(false)
-    intro.writeIntroOnOpen(true)
-    expect(intro.readIntroOnOpen()).toBe(true)
-    intro.writeIntroOnOpen(false)
-    expect(localStorage.getItem(intro.INTRO_ON_OPEN_KEY)).toBeNull()
-  })
-
   it('names its keys in the saved list', () => {
-    expect(groupOf(intro.INTRO_ON_OPEN_KEY)).toBe('settings')
     for (const key of [intro.INTRO_WELCOME_SEEN_KEY, intro.INTRO_PLAYED_SESSION_KEY, intro.INTRO_SKIP_ONCE_KEY]) expect(groupOf(key)).toBe('device')
   })
 

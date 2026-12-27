@@ -18,15 +18,15 @@ export interface IntroSound {
   riseMs: number
   /** The browser holds sound back until somebody presses something. */
   held: boolean
-  /** Called inside that press. */
-  allow(): Promise<unknown>
+  /** Called inside that press. False when there is still no sound. */
+  allow(): Promise<boolean>
   /** Begins to build up `leadMs` from now. It ends by itself. */
   start(leadMs: number): void
   /** Skipped: quiet at once. */
   stop(): void
 }
 
-const SILENT: IntroSound = { riseMs: 0, held: false, allow: async () => {}, start() {}, stop() {} }
+const SILENT: IntroSound = { riseMs: 0, held: false, allow: async () => false, start() {}, stop() {} }
 
 async function load(context: AudioContext, url: string): Promise<AudioBuffer> {
   const response = await fetch(url)
@@ -34,7 +34,7 @@ async function load(context: AudioContext, url: string): Promise<AudioBuffer> {
   return context.decodeAudioData(await response.arrayBuffer())
 }
 
-/** Gets the voice ready, or answers with silence. `context` is made inside a click when the intro starts from Settings. */
+/** Gets the voice ready, or answers with silence. `context` is made inside a click when the intro was asked for. */
 export async function prepareSound(context?: AudioContext): Promise<IntroSound> {
   if (typeof AudioContext === 'undefined') return SILENT
   let audio: AudioContext

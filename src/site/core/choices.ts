@@ -65,7 +65,7 @@ export const LABS = {
     id: 'welcomeIntro',
     title: 'Welcome Intro',
     description:
-      'The first time Syntax opens, the S opens and says welcome. Settings, General can play it now, or every time.',
+      'The first time Syntax opens, the S opens and says welcome.',
     rollout: 'beta',
   },
   oneRunButton: {
@@ -122,8 +122,7 @@ export const SETTINGS = {
   showPlan: { title: 'Show Plan', start: false },
   showHints: { title: 'Show Hints', start: false },
   logoClickTarget: { title: 'Logo Opens', options: ['home', 'library'], start: 'home' },
-  introOnOpen: { title: 'Intro When Syntax Opens', start: false },
-} as const satisfies Record<'theme' | 'sounds' | 'introOnOpen' | Exclude<keyof SitePrefs, SemaPref>, Setting>
+} as const satisfies Record<'theme' | 'sounds' | Exclude<keyof SitePrefs, SemaPref>, Setting>
 
 export type PartId = keyof typeof PARTS
 export type LabId = keyof typeof LABS

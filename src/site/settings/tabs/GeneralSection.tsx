@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { ChevronRight } from 'lucide-react'
-import { useLab } from '../../core/labs'
 import { logInfo, logWarn } from '../../core/log'
 import { ThemeChoice } from '../../core/theme/ThemeChoice'
 import { Button, Switch } from '../../ui/action'
@@ -11,7 +10,6 @@ import { LessonsSection } from './LessonsSection'
 import { isAtDefaultSettings } from '../settingsModel'
 import { SemaSettingsSection } from '../../semaSwitch'
 import type { SettingsPageProps } from './SettingsPage'
-import { playIntroNow, readIntroOnOpen, writeIntroOnOpen } from '../../welcome/welcomeIntro'
 
 const openMark = <ChevronRight size={18} strokeWidth={2} aria-hidden="true" />
 
@@ -28,9 +26,7 @@ export function GeneralSection({
   onNavigate,
 }: SettingsPageProps) {
   const [askReset, setAskReset] = useState(false)
-  const introLab = useLab('welcomeIntro')
-  const [introOnOpen, setIntroOnOpen] = useState(readIntroOnOpen)
-  const atDefaults = isAtDefaultSettings({ colorMode, soundOn, prefs }) && !introOnOpen
+  const atDefaults = isAtDefaultSettings({ colorMode, soundOn, prefs })
 
   /** The control shows that a change was saved, so only a failure needs words. */
   const saved = (ok: boolean | void, what: string): boolean => {
@@ -70,37 +66,6 @@ export function GeneralSection({
               />
             }
           />
-          {introLab && (
-            <>
-              <Row
-                title="Play Intro Every Time"
-                end={
-                  <Switch
-                    ariaLabel="Play Intro Every Time"
-                    checked={introOnOpen}
-                    data-testid="settings-intro-on-open"
-                    onCheckedChange={next => {
-                      if (saved(writeIntroOnOpen(next), 'whether the intro plays when Syntax opens')) setIntroOnOpen(next)
-                    }}
-                  />
-                }
-              />
-              <Row
-                title="Intro"
-                meta="Watch it now"
-                end={
-                  <Button
-                    variant="outline"
-                    size="compact"
-                    data-testid="settings-intro-play"
-                    onClick={() => void playIntroNow()}
-                  >
-                    Play
-                  </Button>
-                }
-              />
-            </>
-          )}
         </RowList>
       </Section>
 
@@ -151,10 +116,7 @@ export function GeneralSection({
         onCancel={() => setAskReset(false)}
         onConfirm={() => {
           setAskReset(false)
-          if (saved(onResetAllSettings(), 'every setting back to the start')) {
-            setIntroOnOpen(readIntroOnOpen())
-            onNotice?.('Settings reset')
-          }
+          if (saved(onResetAllSettings(), 'every setting back to the start')) onNotice?.('Settings reset')
         }}
       />
     </>

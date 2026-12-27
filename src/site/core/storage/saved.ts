@@ -55,7 +55,6 @@ export const SAVED: readonly Saved[] = [
   { key: 'syntax.home.layout.v1', group: 'settings' },
   { key: 'syntax.prefs.updated-at.v1', group: 'settings' },
   { key: 'syntax.labs.v1', group: 'settings' },
-  { key: 'syntax.intro.on-open.v1', group: 'settings' },
   // Where the two lines of a workspace were left (workspace/split.ts).
   { key: 'syntax.workspace.split.v1', group: 'settings' },
   // The file, the cursor and the last result in the workspaces used last (workspace/kept.ts).

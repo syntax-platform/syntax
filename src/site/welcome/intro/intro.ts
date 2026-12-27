@@ -135,24 +135,35 @@ export async function playIntro({ layer, sound, audioContext }: IntroOptions): P
   const words = [wordOf(true), wordOf(false)]
   const dim = document.createElement('div')
   dim.className = 'boot-dim'
+  /** How far the halves go, and how much smaller all of it is where the window is too narrow for that. */
+  const size = () => {
+    const apart = words[1]!.offsetWidth * (0.5 + ROOM)
+    const fit = Math.min(1, (window.innerWidth * (1 - 2 * SIDE)) / (mark.offsetWidth + 2 * apart))
+    mark.style.setProperty('--word-fit', String(fit))
+    mark.style.setProperty('--word-apart', `${apart * fit}px`)
+  }
   const closeSky = openSky(layer)
   let offer: ReturnType<typeof offerSkip> | undefined
   try {
-    const voice = sound ? await prepareSound(audioContext) : undefined
+    let voice = sound ? await prepareSound(audioContext) : undefined
     if (voice?.held) {
-      let allowed: Promise<unknown> | undefined
-      if (!(await pressed(layer, () => { allowed = voice.allow() }))) return voice.stop()
-      await allowed
+      const { allow, stop } = voice
+      let allowed: Promise<boolean> | undefined
+      if (!(await pressed(layer, () => { allowed = allow() }))) return stop()
+      // The device has no sound to give: it is not waited for, and it does not speak when all is over.
+      if (!(await allowed)) {
+        stop()
+        voice = undefined
+      }
     }
     await Promise.race([document.fonts?.load('800 1em "Plus Jakarta Sans Variable"').catch(() => []), wait(400)])
     // Under the halves, so the S closes over them.
     mark.prepend(...words)
     ground.append(dim)
-    const apart = words[1]!.offsetWidth * (0.5 + ROOM)
-    const fit = Math.min(1, (window.innerWidth * (1 - 2 * SIDE)) / (mark.offsetWidth + 2 * apart))
-    mark.style.setProperty('--word-fit', String(fit))
+    size()
+    window.addEventListener('resize', size)
     const rise = voice?.riseMs ?? 0
-    const moves = play({ mark, dim, words, apart, fit }, { opens: LEAD + rise + OPEN_AT, closes: LEAD + rise + CLOSE_AT })
+    const moves = play({ mark, dim, words }, { opens: LEAD + rise + OPEN_AT, closes: LEAD + rise + CLOSE_AT })
     voice?.start(LEAD)
     offer = offerSkip(layer)
     const skipped = await Promise.race([moves.done.then(() => false), offer.skipped.then(() => true)])
@@ -162,6 +173,7 @@ export async function playIntro({ layer, sound, audioContext }: IntroOptions): P
     }
   } finally {
     offer?.end()
+    window.removeEventListener('resize', size)
     for (const el of [...words, dim]) el.remove()
     window.setTimeout(closeSky, SKY_MS)
   }
