@@ -142,7 +142,7 @@ async function sync(generation: number): Promise<boolean> {
   // Only a course saved before the list was asked for can be missing from it: one saved meanwhile is not on it yet.
   const savedBefore = new Set(readSavedCourses().map(record => record.serverId))
   const listed = await callAction('list_courses', {})
-  if (quiet(listed)) return true
+  if (stopped() || quiet(listed)) return true
   if (!listed.ok || !Array.isArray(listed.value.courses)) {
     logWarn('courses', 'courses.server_list_failed', 'Your courses could not be loaded. Syntax tries again.', { status: listed.ok ? 200 : listed.status })
     return false

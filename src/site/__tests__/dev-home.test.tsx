@@ -1,20 +1,27 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { LazyMotion, domAnimation } from 'framer-motion'
 import { resetAccountStoreForTest, setClerkActive, syncClerkUser } from '../account'
 import { SyntaxAuthProvider } from '../core/auth/clerkAuth'
 import { SIGNED_OUT_KEY } from '../core/dev/devHomeKeys'
 import { startNewDevAccount } from '../core/auth/devAccount'
 import { serverUrl } from '../core/server'
 import { chooseDevHome, chooseRealAccount, hasDevHome, inDevHome, takeOpenState, usingRealAccount } from '../core/dev/devHome'
-import DevStatePanel from '../core/dev/DevStatePanel'
+import DevRoom from '../core/dev/page/DevRoom'
+import { resetDevDoorForTest } from '../core/dev/page/devDoor'
 import { DEV_STATES, setDevStateReloadForTest } from '../core/dev/devStates'
-import { resetDevStatesMenuForTest, setDevStatesMenuOpen } from '../core/dev/devStatesMenu'
 import { saveCourses } from './testCourses'
 import { openDevHome } from './devHome'
 
 let close: (() => void) | null = null
 let reloads = 0
 const open = (options?: Parameters<typeof openDevHome>[0]) => (close = openDevHome(options))
+/** The Dev page at its States. */
+async function openStates() {
+  window.history.replaceState(null, '', '/dev/states')
+  render(<LazyMotion features={domAnimation}><SyntaxAuthProvider><DevRoom /></SyntaxAuthProvider></LazyMotion>)
+  await screen.findByTestId('dev-states-search', {}, { timeout: 10_000 })
+}
 /** Everything in the browser's own storage, exactly, apart from what Dev keeps. */
 const real = localStorage
 const realKeys = () => Object.fromEntries(Array.from({ length: real.length }, (_, i) => real.key(i)!).filter(key => !key.startsWith('syntax-dev/')).map(key => [key, real.getItem(key)]))
@@ -33,7 +40,7 @@ afterEach(() => {
   close = null
   setClerkActive(false)
   resetAccountStoreForTest()
-  resetDevStatesMenuForTest()
+  resetDevDoorForTest()
   setDevStateReloadForTest(null)
   vi.unstubAllEnvs()
   localStorage.clear()
@@ -107,18 +114,14 @@ describe('States on a Dev build, signed in with a real account', () => {
   })
 
   it('refuses nothing', async () => {
-    act(() => setDevStatesMenuOpen(true))
-    render(<DevStatePanel />)
-    await screen.findByTestId('dev-states-panel')
-    const refused = DEV_STATES.filter(state => (screen.getByTestId(`dev-state-${state.id}`) as HTMLButtonElement).disabled)
+    await openStates()
+    const refused = DEV_STATES.filter(state => screen.getByTestId(`dev-state-${state.id}`).tagName !== 'A')
     expect(refused.map(state => state.id)).toEqual([])
   })
 
   it.each(DEV_STATES.map(state => state.id))("%s goes to Dev's own account first, and the real one's data does not change by a byte", async id => {
     const before = realKeys()
-    act(() => setDevStatesMenuOpen(true))
-    render(<DevStatePanel />)
-    await screen.findByTestId('dev-states-panel')
+    await openStates()
     await act(async () => {
       fireEvent.click(screen.getByTestId(`dev-state-${id}`))
     })
@@ -130,7 +133,7 @@ describe('States on a Dev build, signed in with a real account', () => {
     open()
     resetAccountStoreForTest()
     expect(inDevHome()).toBe(true)
-    render(<SyntaxAuthProvider><DevStatePanel /></SyntaxAuthProvider>)
+    render(<SyntaxAuthProvider><DevRoom /></SyntaxAuthProvider>)
     await waitFor(() => expect(reloads).toBe(2))
     // Signing in shows only to someone signed out; every other state is the dev account's.
     expect(localStorage.getItem(SIGNED_OUT_KEY)).toBe(id.startsWith('sign-') ? '1' : null)

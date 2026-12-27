@@ -1,8 +1,7 @@
 import { memo, type ReactNode } from 'react'
-import { BookOpen, Bug, ChevronRight, Layers, Newspaper, NotebookPen, Plus, Settings, Terminal, type LucideIcon } from 'lucide-react'
+import { BookOpen, Bug, ChevronRight, Newspaper, NotebookPen, Plus, ScrollText, Settings, Wrench, type LucideIcon } from 'lucide-react'
 import { hasPart } from '../core/channel'
-import { setDevStatesMenuOpen } from '../core/dev/devStatesMenu'
-import { openLogViewer } from '../core/dev/logViewerControl'
+import { openReport } from '../core/logReport'
 import { useLab } from '../core/labs'
 import { routePreloadProps } from '../frame/routePreload'
 import type { ColorModePreference } from '../core/theme/colorMode'
@@ -16,10 +15,10 @@ export interface ShellMenuModel {
   onColorMode: (mode: ColorModePreference) => void
   soundOn: boolean
   onSound: (on: boolean) => void
-  /** Dev and Beta: the log drawer. */
+  /** Alpha and Beta: the logs. */
   showLogs?: boolean
-  /** Dev: the States panel. */
-  showStates?: boolean
+  /** Dev: its own page. */
+  showDev?: boolean
 }
 
 /** Closes the panel, then does it. */
@@ -72,8 +71,8 @@ export function QuickSettings({ menu, onNavigate }: { menu: ShellMenuModel; onNa
 }
 
 /** What only a builder sees, at the foot. */
-export function BuilderTools({ menu }: { menu: ShellMenuModel }) {
-  if (!menu.showStates && !menu.showLogs) return null
+export function BuilderTools({ menu, onNavigate }: { menu: ShellMenuModel; onNavigate: Navigate }) {
+  if (!menu.showDev && !menu.showLogs) return null
   const tool = (label: string, Icon: LucideIcon, act: () => void, testId?: string) => (
     <button type="button" data-testid={testId} onClick={andClose(act)}>
       <Icon size={16} strokeWidth={1.9} aria-hidden="true" />
@@ -82,9 +81,9 @@ export function BuilderTools({ menu }: { menu: ShellMenuModel }) {
   )
   return (
     <div className="sx-sm-part sx-sm-tools">
-      {hasPart('reportButton') && tool('Report', Bug, () => window.dispatchEvent(new Event('syntax-report')))}
-      {menu.showStates && tool('States', Layers, () => setDevStatesMenuOpen(true), 'site-menu-states')}
-      {menu.showLogs && tool('Logs', Terminal, openLogViewer, 'site-menu-logs')}
+      {hasPart('reportButton') && tool('Report', Bug, openReport)}
+      {menu.showDev && tool('Dev', Wrench, () => window.dispatchEvent(new Event('syntax-dev')), 'site-menu-dev')}
+      {menu.showLogs && tool('Logs', ScrollText, () => onNavigate('/logs'), 'site-menu-logs')}
     </div>
   )
 }
@@ -100,7 +99,7 @@ export const MenuParts = memo(function MenuParts({ menu, onNavigate }: { menu: S
         <MenuPlace path="/add" icon={Plus} testId="shell-menu-add" onNavigate={onNavigate}>Add a Course</MenuPlace>
       </nav>
       <QuickSettings menu={menu} onNavigate={onNavigate} />
-      <BuilderTools menu={menu} />
+      <BuilderTools menu={menu} onNavigate={onNavigate} />
     </>
   )
 })

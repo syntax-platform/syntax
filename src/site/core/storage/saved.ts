@@ -109,7 +109,7 @@ export const SAVED: readonly Saved[] = [
   { key: 'syntax.dev.offline.v1', group: 'device' },
   { key: 'syntax.dev.real-account.v1', group: 'device' },
   { key: 'syntax.dev.open-state.v1', group: 'device' },
-  { key: 'syntax.dev.states-panel.v1', group: 'device' },
+  { key: 'syntax.dev.page.v1', group: 'device' },
   { key: 'syntax.dev.create.preset.v1', group: 'device' },
   { key: 'syntax.dev.create.courses.v1', group: 'device' },
   { key: 'syntax.dev.open-presses.v1', group: 'device' },

@@ -1,0 +1,5 @@
+.sx-logs-page { padding-bottom: 24px; }
+.sx-logs-page > .sx-key { margin: 16px 20px 0; }
+@media (min-width: 900px) {
+  .sx-logs-page { height: calc(100dvh - var(--sx-bar-height)); padding: 0; }
+}

@@ -22,8 +22,6 @@ interface AdminPageProps {
   onLeave: (to?: string) => void
   /** What everyone else finds at this address. */
   notHere: ReactNode
-  /** The builder's own windows. */
-  children?: ReactNode
 }
 
 export function AdminPage({ notHere, ...props }: AdminPageProps) {
@@ -38,7 +36,7 @@ export function AdminPage({ notHere, ...props }: AdminPageProps) {
 
 const Full = ({ children }: { children: ReactNode }) => <main style={{ display: 'grid', placeItems: 'center', width: '100%', minHeight: '100dvh' }}>{children}</main>
 
-function Window({ path, onNavigate, onLeave, power, name, children }: Omit<AdminPageProps, 'notHere'> & { power: PortalHost['power']; name: string }) {
+function Window({ path, onNavigate, onLeave, power, name }: Omit<AdminPageProps, 'notHere'> & { power: PortalHost['power']; name: string }) {
   const { account } = useAccountState()
   const picture = useShownPicture(account)
   const place = useRef<HTMLDivElement>(null)
@@ -93,7 +91,6 @@ function Window({ path, onNavigate, onLeave, power, name, children }: Omit<Admin
         </Full>
       )}
       <div ref={place} />
-      {children}
     </>
   )
 }

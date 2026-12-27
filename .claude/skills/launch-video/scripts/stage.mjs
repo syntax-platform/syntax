@@ -29,17 +29,9 @@ export async function openStage(url, dir, { width = 1440, height = 720, dark = f
 
 /** Opens one of States' presets by id (src/site/core/dev/devStates.ts) and waits for the new page. */
 export async function openState(page, id, selector) {
-  const panel = page.locator('[data-testid="dev-states-panel"]');
-  while (!(await panel.count())) {
-    await page.keyboard.press("Control+.");
-    await page.waitForTimeout(400);
-  }
-  await page.evaluate(() => { window.beforeState = true; });
-  // Its group may not be the one on show, so the button is pressed where it is.
-  await page.evaluate((state) => document.querySelector(`button[data-testid="dev-state-${state}"]`).click(), id);
-  while (await page.evaluate(() => window.beforeState === true).catch(() => true)) await page.waitForTimeout(100);
+  await page.goto(new URL(`/?state=${id}`, page.url()).href, { waitUntil: "domcontentloaded" });
+  // That page starts the state and opens another one with it.
+  await page.waitForURL((url) => !url.searchParams.has("state"));
   await page.waitForSelector(selector);
-  // The panel stays open until its X is pressed, and it is never in the picture.
-  await page.click('[data-testid="dev-states-close"]');
   await page.waitForTimeout(900);
 }

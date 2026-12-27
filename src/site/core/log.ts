@@ -8,6 +8,8 @@ export interface LogExtensionContext {
 }
 
 export interface LogEntry {
+  /** Its own name, for the address of one entry. */
+  id: string
   time: string
   level: LogLevel
   area: string
@@ -35,6 +37,7 @@ function createSessionId(): string {
 }
 
 const SESSION_ID = createSessionId()
+let noted = 0
 
 export function getLogSessionId(): string {
   return SESSION_ID
@@ -171,6 +174,7 @@ export function log(
       : undefined
 
   const entry: LogEntry = {
+    id: `${SESSION_ID.slice(3)}-${++noted}`,
     time: new Date().toISOString(),
     level,
     area,

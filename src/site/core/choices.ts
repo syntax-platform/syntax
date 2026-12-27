@@ -31,12 +31,12 @@ export const PARTS = {
   },
   logs: {
     title: 'Logs',
-    description: 'What Syntax noted down while it ran, at the foot of the menu.',
-    on: ['dev', 'alpha', 'beta'],
+    description: 'What Syntax noted down while it ran, at the foot of the menu. Dev always has it on its own page.',
+    on: ['alpha', 'beta'],
   },
   reportButton: {
     title: 'Report Button',
-    description: 'Report, beside Logs in the menu.',
+    description: 'Report, at the foot of the menu.',
     on: ['dev'],
   },
   errorDetails: {
@@ -100,7 +100,7 @@ export const LABS = {
   },
 } as const satisfies Record<string, Lab & { readonly id: string }>
 
-type Value = boolean | string
+export type Value = boolean | string
 
 interface Setting {
   readonly title: string
