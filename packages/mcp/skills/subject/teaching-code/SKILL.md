@@ -9,10 +9,11 @@ metadata:
 # Teaching code
 
 - The learner reads, mends and builds real lines from the first page. Every question about code has the code in `before`.
-- Predict, then run: they say what a program prints before they see it. Then change one value, fill a gap, mend a broken line, build the lines, write it all. Never two steps at once. Something broken to mend by lesson 2.
-- One program grows through the course. fill-gaps leaves out what this lesson taught; put-in-order builds whole lines; keypad for a number it prints; write-code runs Python, JavaScript and TypeScript and shows a web page as it is written; in those a lesson ends with one.
+- One sentence says what it is, beside the smallest program; they predict what it prints, then run it. Then change one value, fill a gap, mend a line, build the lines, write it all. Never two steps at once. Something broken to mend by lesson 2.
+- One program grows through the course. fill-gaps leaves out what this lesson taught; put-in-order builds lines; write-code runs Python, JavaScript and TypeScript and shows a web page as it is written, and in those a lesson ends with one.
 - Catch the mistakes beginners make: `=` read as "equal for ever", counting from 1, `range(1, 5)` taken to include 5, `"2" + "3"` read as 5, a print taken for a returned value.
 - Leave out a line the language demands but you cannot explain yet, and say so once. The last lesson shows the whole file.
+- Read the reference page its topic file names for each lesson, then explain as plainly, in your own words.
 - Run each program in your head, line by line, before you say what it prints. Never send the learner to a terminal or an editor.
 
 ## Bad and good
@@ -25,12 +26,13 @@ metadata:
 
 For a `while` loop:
 
-1. **Predict.** They work out what a finished program prints. (`keypad`)
-2. **Run.** They change one number and watch it run. (`run-code`)
-3. **Explain.** The text page says what `while` does.
-4. **Look closer.** A countdown never stops. They find out why. (`choose-one`)
-5. **Change.** They put in the missing part of a line. (`fill-gaps`)
-6. **Make.** They write a countdown themselves. (`write-code`)
+1. **Meet it.** One sentence says what `while` does, beside a four-line countdown. They press each line to see its job. (`read-code`)
+2. **Predict.** They work out what a finished program prints. (`keypad`)
+3. **Run.** They change one number and watch it run. (`run-code`)
+4. **Explain.** The text page says why it stopped where it did.
+5. **Look closer.** A countdown never stops. They find out why. (`choose-one`)
+6. **Change.** They put in the missing part of a line. (`fill-gaps`)
+7. **Make.** They write a countdown themselves. (`write-code`)
 
 `put-in-order` fits between reading and writing for a beginner. Putting the lines of a program in order took students less time than writing it, and they did as well on the test after.
 

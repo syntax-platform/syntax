@@ -9,10 +9,11 @@ metadata:
 
 A lesson has 7 to 9 pages about one new thing:
 
-1. **Try it.** Two or three quick questions on one picture or program, where they find the idea by doing it.
-2. **Say it.** One text page that explains what they saw.
-3. **Use it.** Three or four questions, each harder in a new way.
-4. **Prove it.** A last question, alone, where the lesson's mistake gives an answer that looks right.
+1. **Meet it.** One sentence says what it is, beside the smallest example and something to do (`starting-a-lesson`).
+2. **Try it.** Two quick questions on the same example, changing one thing each time.
+3. **Say why.** One text page that explains what they saw.
+4. **Use it.** Three or four questions, each harder in a new way.
+5. **Prove it.** A last question, alone, where the lesson's mistake looks right.
 
 ## Bad and good
 
@@ -26,7 +27,7 @@ A lesson has 7 to 9 pages about one new thing:
 
 | Page | Lesson type | What happens |
 | --- | --- | --- |
-| 1 | `choose-one` | £100 goes down 20%, then up 20%. Is it £100 again? Most say yes. |
+| 1 | `choose-one` | "When a price changes twice, the second change is worked out from the new price." £100 goes down 20%, then up 20%. Is it £100 again? Most still say yes. |
 | 2 | `change-and-see` | They change the rise and watch the price. 20% gives only £96. They look for the rise that brings back £100, and it is 25%. |
 | 3 | `keypad` | The price is £80. How much is 20% of it? |
 | 4 | `text` | The rise is taken from £80, the price now, so it is smaller than the fall. |
@@ -35,13 +36,13 @@ A lesson has 7 to 9 pages about one new thing:
 | 7 | `choose-one` | Somebody says that up first and then down is better for the buyer. What went wrong? |
 | 8 | `keypad` | £200 goes down 30%, then up 30%. What is it now? |
 
-Page 1 makes them commit to an answer, and page 2 shows them it was wrong. Page 3 gives them the number that explains it, so page 4 can be short. Pages 5 to 7 each change one thing: the order, the direction, somebody else's thinking. On page 8, £200 is the tempting answer and £182 is right.
+Page 1 says what the lesson is about and makes them commit to an answer, and page 2 shows them what the sentence meant. Page 3 gives them the number that explains it, so page 4 can be short. Pages 5 to 7 each change one thing: the order, the direction, somebody else's thinking. On page 8, £200 is the tempting answer and £182 is right.
 
 `starting-a-lesson`, `making-questions-harder` and `ending-a-lesson` go through the parts one at a time.
 
 ## When to show first
 
-For `elementary` and `beginner` learners, and for a method with several steps, part 1 changes: show the whole thing done once, then let them do the last step, then all of it (`showing-a-worked-example`). The other parts stay the same.
+For `elementary` and `beginner` learners, and for a method with several steps, part 2 changes: show the whole thing done once, then let them do the last step, then all of it (`showing-a-worked-example`). The other parts stay the same.
 
 ## Lessons after the first
 

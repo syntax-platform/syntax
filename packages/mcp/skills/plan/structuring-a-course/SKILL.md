@@ -11,7 +11,7 @@ Work back from the goal: what must they do just before it, and before that, unti
 
 ## Bad and good
 
-**Bad.** From a Java course Claude made in Syntax: "follows the W3Schools Java tutorial page by page", 27 lessons from "Getting Started with Java" to "Exceptions". It is a contents page. No lesson needs the one before it, and nothing is built.
+**Bad.** From a Java course Claude made in Syntax: 27 lessons and 229 pages, from "Getting Started with Java" to "Exceptions". It covers the whole language and has no goal, so nothing is built and no lesson is aimed at anything.
 
 **Bad.** From a Java course Gemini made in Syntax: 17 lessons, and every one is a single page where they write a program. Nothing is shown before they try, and lesson 17 gives as much help as lesson 1.
 
