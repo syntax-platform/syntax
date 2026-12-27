@@ -103,16 +103,16 @@ it('leaves puzzles made of clues out of a course that is not in English', () => 
 
 it('hands out the next lesson each time, and the last look at the end', () => {
   const one = plan()
-  holds(planKept(one, 'c1', null, lessonTypes), 'lessonId "make-it-talk"', 'What is Java?')
-  lacks(planKept(one, 'c1', null, lessonTypes), 'Free delivery')
+  holds(planKept(one, 'c1', null, lessonTypes), 'lessonId "make-it-talk"', 'This is the opening. Write it in your own words.')
+  lacks(planKept(one, 'c1', null, lessonTypes), 'Free delivery', 'System.out.println("Hello")', '# One whole lesson')
   // The longest thing an AI reads, so it stays short, and quotes that travel as two signs stay out of it.
   for (const subject of SUBJECT_KEYS) for (const level of LEVELS) {
     const { length } = JSON.stringify(planKept({ ...one, subject, level }, 'c1', null, lessonTypes))
     assert.ok(length < 13_500, `${subject}, ${level}: ${length}`)
   }
-  holds(planGoesOn(one, 'c1', { lessons: [written('make-it-talk', order)] }, lessonTypes), 'variable (a name for a value the program keeps)')
+  holds(planGoesOn(one, 'c1', { lessons: [written('make-it-talk', order)] }, lessonTypes), 'variable (a name for a value the program keeps)', 'Free delivery')
   // Two lessons never open and end alike, because the next one is told how this one did.
-  holds(afterLesson(one, 'c1', { lessons: [written('make-it-talk', order, ask)] }), 'Last time it opened on put-in-order and ended on choose-one: this one opens and ends on others.')
+  holds(afterLesson(one, 'c1', { lessons: [written('make-it-talk', order, ask)] }), 'Last time it opened on put-in-order and ended on choose-one: this one opens and ends on others.', 'Free delivery')
   assert.match(afterLesson(one, 'c1', { lessons: [written('make-it-talk', order)] }), /1 of 3 lessons made[\s\S]*lessonId "give-it-a-name"[\s\S]*New words: variable\./)
   holds(afterLesson(one, 'c1', { lessons: one.lessons.map(({ id }) => written(id, order)) }), 'Every planned lesson is made')
   // What the learner would ask goes to the one who writes the lesson.
@@ -131,7 +131,7 @@ it('hands out the ways of the level that was chosen, and of no other', () => {
   const told = howToPlan({ subject: 'maths', topic: 'Derivatives', level: 'elementary', request: 'ready' })
   assert.match(told, /## This level: Elementary[\s\S]*No letters for numbers/)
   lacks(told, 'Definitions are exact', 'apples')
-  holds(planKept({ ...plan(), subject: 'maths', level: 'university' }, 'c1', null, lessonTypes), 'What is a percentage?', 'It is for Beginner; yours takes the steps, terms and questions of University.')
+  lacks(planKept({ ...plan(), subject: 'maths', level: 'university' }, 'c1', null, lessonTypes), '# One whole lesson')
   holds(planGoesOn({ ...plan(), subject: 'maths', level: 'university' }, 'c1', { lessons: [written('make-it-talk', order)] }, lessonTypes), 'telescoping', 'It is for Middle School; yours takes the steps, terms and questions of University.')
   // A new chat has not read what the plan was made with.
   holds(planGoesOn({ ...plan(), level: 'university' }, 'c1', { lessons: [] }, lessonTypes), 'Definitions are exact')
@@ -144,8 +144,10 @@ it('shows a whole lesson of each subject in an answer short enough to read', () 
   for (const way of [...SUBJECT_KEYS, 'puzzles'] as const) {
     const topic = way === 'puzzles' ? 'logic puzzles' : way
     const words = EXAMPLE_LESSONS[way].pages.flatMap(({ kind, input }) => kind === 'text' ? [...String(input.body).matchAll(/\*\*(.+?)\*\*/g)].map(([, word]) => ({ word: word!, means: 'it' })) : [])
-    const { length } = planKept({ ...planned(lesson('One', { words })), subject: way === 'puzzles' ? 'maths' : way, topic }, 'c1', null, all)
+    const made = { ...planned(lesson('One', { words })), subject: way === 'puzzles' ? 'maths' : way, topic }
+    const { length } = planGoesOn(made, 'c1', { lessons: [written(made.lessons[0]!.id, order)] }, all)
     assert.ok(length < 16_000, `${way}: ${length}`)
+    assert.ok(planGoesOn(made, 'c1', { lessons: [written(made.lessons[0]!.id, order)] }, all).includes('# One whole lesson'))
   }
 })
 

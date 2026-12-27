@@ -7,7 +7,7 @@ metadata:
 
 # Starting a lesson
 
-Lesson 1 of a new course is the opening. Page 1: what this subject is, like "What is Java?", in your own words. Page 2: what this course will teach, in sentences, not a list. Then one small try. Later lessons open on a try, then one text page says the new idea. No welcome, and no selling.
+Lesson 1 of a new course is the opening. Page 1: what this subject is, in your own words, beside the smallest example. Page 2: what this course will teach, in sentences, not a list. Then one small try. Later lessons open on a try, then one text page says the new idea. No welcome, and no selling. Write the opening for this subject. Do not copy a finished first lesson.
 
 ## Bad and good
 
@@ -21,22 +21,9 @@ Lesson 1 of a new course is the opening. Page 1: what this subject is, like "Wha
 
 Then: "Java is often used in everyday programming tasks, like saying hello to a user:" and a five-line program. On the opening lesson, take the question and a full page in your own words. Leave "popular and powerful", the history, and any list of why to learn it.
 
-**Good, as the opening of a Syntax course, in our own words.**
+**Good, as the opening of a Syntax course.** Page 1 asks what this subject is and answers in a full page, with the smallest example. Page 2 says what this course will teach, in sentences. Then they try. Write those pages for the subject in front of you.
 
-> **What is Java?**
->
-> Java is a language for writing programs. A program is a list of instructions the computer follows, one line at a time. Java is used for apps, tools, and games, and a Minecraft mod is a Java program too.
->
-> This one says hello to John.
->
-> ```
-> String name = "John";
-> System.out.println("Hello " + name);
-> ```
->
-> What does it print?
-
-**Good, in a later Syntax lesson, in our own words.** The same first page, written for Syntax:
+**Good, in a later Syntax lesson, in our own words.** The first page of a later lesson:
 
 > Java is a language for writing programs. This one says hello to John.
 >

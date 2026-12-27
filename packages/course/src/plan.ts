@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { onlyAsks, onlyPoints, repliesIn, saidAgain } from './certain.js'
 import { craftFixes, isCrowdedName, isReading, NUMBERED, sameWay } from './craft.js'
 import type { CourseDoc, LessonDoc, PageDoc } from './doc.js'
-import { EXAMPLE_LESSONS, OPENING_LESSONS, openingLesson } from './example-lessons.js'
+import { EXAMPLE_LESSONS } from './example-lessons.js'
 import { graphsWritten } from './figures/graph-answers.js'
 import { goalSaid, poorToTry, resultGoal, slidesTo, widened } from './lesson-types/change-and-see.js'
 import { mendedPuzzle, withoutClues } from './lesson-types/solve-clues.js'
@@ -22,7 +22,7 @@ import type { Problem } from './problems.js'
 import { askedOn, askedTooLong, QUESTION, questionJoined } from './question.js'
 import { inEnglish, proseOf, saidIn, TELLING, wordCount } from './said.js'
 
-export { EXAMPLE_LESSONS, OPENING_LESSONS, openingLesson }
+export { EXAMPLE_LESSONS }
 export * from './example-pages.js'
 export { subjectWords } from './names.js'
 export { PICTURE_ASK } from './pictures.js'
