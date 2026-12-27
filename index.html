@@ -33,7 +33,7 @@
         --sky: linear-gradient(#0a0818, #06071f 24%, #0e396b 46%, #06112d 72%, #000417);
       }
       html[data-day='2'] #boot {
-        --sky: radial-gradient(circle max(41vw, 49vh) at 50% calc(50vh + max(26vw, 20vh)), #1c0b2e, #23604f 58%, #a8cf3f 95%, #17050f 99%);
+        --lit: #3b0352 calc(21 * var(--art-px)), #42428d calc(55 * var(--art-px)), #2f806d calc(76 * var(--art-px)), #72be4d calc(97 * var(--art-px)), #c6e262 calc(116 * var(--art-px)), #edf29c calc(138 * var(--art-px));
       }
       html[data-day='3'] #boot {
         --sky: linear-gradient(#23111c, #4a2b2d 25%, #24111b 51%, #22111c);
@@ -42,10 +42,31 @@
         --sky: linear-gradient(#0a0508, #18060d 16%, #4d1228 29%, #73272b 50%, #a13931 62%, #cb4022 84%, #eea131 88%, #cd6c2d);
       }
       html[data-day='5'] #boot {
-        --sky: radial-gradient(circle max(41vw, 49vh) at 50% calc(50vh + max(26vw, 20vh)), #2a1040, #8a3f5c 58%, #f0ab5e 95%, #140a10 99%);
+        --lit: #3b0352 calc(21 * var(--art-px)), #683986 calc(55 * var(--art-px)), #c75d63 calc(76 * var(--art-px)), #f2a155 calc(97 * var(--art-px)), #fed56a calc(116 * var(--art-px)), #ffeea1 calc(138 * var(--art-px));
       }
       html[data-day='6'] #boot {
-        --sky: radial-gradient(circle max(41vw, 49vh) at 50% calc(50vh + max(26vw, 20vh)), #1c0f38, #2a6a6e 58%, #a5dcb4 95%, #100b14 99%);
+        --lit: #3b0352 calc(21 * var(--art-px)), #42428d calc(55 * var(--art-px)), #2d8070 calc(76 * var(--art-px)), #5dbe7e calc(97 * var(--art-px)), #9fe3bb calc(116 * var(--art-px)), #cff3e2 calc(138 * var(--art-px));
+      }
+      /* The planet of these days stands where the picture that follows has it, in art pixels as there (shell/world.css, giant in
+         shell/space/scenes.ts), so that it does not jump when that one comes. */
+      html:is([data-day='2'], [data-day='5'], [data-day='6']) #boot {
+        --art-whole: 1px;
+        --art-middle: 124;
+        --art-px: calc(round(up, max(100000vw / 384, 100000lvh / 320), 1000 * var(--art-whole)) / 1000);
+        --art-top: clamp(100lvh - 320 * var(--art-px), 50lvh - var(--art-middle) * var(--art-px), 0px);
+        --sky:
+          linear-gradient(#0000 calc(var(--art-top) + 196 * var(--art-px)), #000 calc(var(--art-top) + 219 * var(--art-px))),
+          radial-gradient(circle at calc(50% - 0.5 * var(--art-px)) calc(var(--art-top) + 211.3 * var(--art-px)), var(--lit), #000 calc(139.5 * var(--art-px)));
+      }
+      @media (min-resolution: 2dppx) {
+        html:is([data-day='2'], [data-day='5'], [data-day='6']) #boot {
+          --art-whole: 0.5px;
+        }
+      }
+      @media (max-width: 639px) {
+        html:is([data-day='2'], [data-day='5'], [data-day='6']) #boot {
+          --art-middle: 160;
+        }
       }
       html:is([data-boot='alone'], [data-boot='bar']) #boot {
         --rest-first: 150ms;
