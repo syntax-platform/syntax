@@ -5,7 +5,7 @@
 // are the course's own, in packages/course/src/plan.ts.
 import { ALL_OFFERED, howAnswered, LEVEL_NAMES, LEVELS, somethingToMake, wordsFor, type CourseDoc, type LessonTypes, type LessonDoc, type Level, type Offers } from '@syntax-platform/course'
 import { rulesOf, type WORK_LANGUAGES } from '@syntax-platform/course/languages'
-import { ANGLES, ASKING_PAGE, asSent, byAsking, CHANCE_PAGE, CIRCUIT_PAGES, EXAMPLE_LESSONS, flatPage, LEARNED_BY, levelOf, namedBy, nextLesson, openingLesson, OWN_QUIZ, OWN_SITE, PICTURE_ASK, planInEnglish, PROGRAM_PAGE, ROUNDED_PAGE, runsHere, SENTENCE, SITE_PAGE, standsAlone, subjectWords, turnsOn, TYPED_PAGES, wayOf, workIn, type Plan, type PlanInput, type Teaching, type Way } from '@syntax-platform/course/plan'
+import { ANGLES, ASKING_PAGE, asSent, byAsking, CHANCE_PAGE, CIRCUIT_PAGES, EXAMPLE_LESSONS, flatPage, LEARNED_BY, levelOf, namedBy, nextLesson, OWN_QUIZ, OWN_SITE, PICTURE_ASK, planInEnglish, PROGRAM_PAGE, ROUNDED_PAGE, runsHere, SENTENCE, SITE_PAGE, standsAlone, subjectWords, turnsOn, TYPED_PAGES, wayOf, workIn, type Plan, type PlanInput, type Teaching, type Way } from '@syntax-platform/course/plan'
 import { appCalled, APPS } from './apps.ts'
 import { ASKING, givenAt, LEVEL_NOTES, REFERENCES, SUBJECT_NOTES } from './directions.ts'
 
@@ -199,7 +199,7 @@ function lessonTypesText(lessonTypes: LessonTypes, { subject, topic, ...plan }: 
 const byIn = (by: string, offers: Offers) => (namedBy({ by }).every(kind => offers.get(kind)) ? by : by.replace(/^[^:]*:\s*/, '')).replace(/[.]$/, '')
 const briefOf = (plan: Plan, lesson: Plan['lessons'][number], number: number, whole: boolean, offers: Offers) => [
   `Lesson ${number}, "${lesson.name}" (lessonId "${lesson.id}").${whole ? ` After it the learner can ${lesson.can.replace(/[.]$/, '')}.` : ''}${lesson.harder ? ` Harder than the last: ${lesson.harder.replace(/[.]$/, '')}.` : ''}`,
-  ...(number === 1 ? ['This is the opening. Page 1 says what the subject is. Page 2 says what this course will teach. Then they try one small thing.'] : []),
+  ...(number === 1 ? ['This is the opening. Write it in your own words. Page 1 is a text page: what this subject is, beside the smallest example. Page 2 is a text page: what this course will teach, in sentences, not a list. Then they try one small thing.'] : []),
   ...(standsAlone(lesson, offers) ? [`It is one page, a workspace, and nothing beside it. ${lesson.asks ? `Its "teach" answers: "${lesson.asks}"` : 'Its "teach" says one thing.'}${whole ? ` The answer: ${lesson.teach.replace(/[.]$/, '')}.` : ''} ${theyDo(lesson.by!, offers)} The sample in "teach" uses other names and values than the answer. Until they have learned methods, a test is what the program prints: {"prints": "15"}, with no "run".`]
     : lesson.asks ? [`${number === 1 ? 'The opening pages say what it is. Then they try. After that they wonder' : 'After the first tries they wonder'}: "${lesson.asks}" The text page answers that and nothing else. Page 1 asks without that new word.${whole ? ` The answer: ${lesson.teach.replace(/[.]$/, '')}.` : ''}`] : whole ? [`What the text page says: ${lesson.teach.replace(/[.]$/, '')}.`] : []),
   ...(lesson.by && !standsAlone(lesson, offers) ? [`They find it out on ${number === 1 ? 'a page after the opening' : byAsking(wayOf(plan.subject, plan.topic), offers) ? 'the first two or three pages, with one thing changed each time' : 'page 1 or 2'}: ${byIn(lesson.by, offers)}.${/^change-and-see\b/.test(lesson.by) && offers.get('change-and-see') ? ' The question asks for the result, never what to set: "Make the new price £24", not "Set the discount to 20%". The goal tests that result, never a control.' : ''}`] : []),
@@ -226,11 +226,18 @@ export const planKept = (plan: Plan, courseId: string, course: Pick<CourseDoc, '
 export const planGoesOn = (plan: Plan, courseId: string, course: Pick<CourseDoc, 'lessons'> | null, lessonTypes: LessonTypes, app?: string): string =>
   howToWrite(plan, course, lessonTypes, app, `This course has a plan: "${plan.name}", courseId "${courseId}", ${madeOf(plan, course)} lessons made. Go on with it now; there is nothing to read or plan again. ${KEEP_GOING} Lessons already written stay. To change a lesson not yet written, or to add lessons, call plan_course with this courseId, key "${keyOf(plan.subject, levelOf(plan))}", level, name, goal and the lessons still to write.`, true)
 
+/** A later lesson's shape, about something few people ask for. Lesson 1 is not shown one: a small AI copies the lesson it sees. */
+function wholeLesson(plan: Plan, lessonTypes: Offers): string {
+  const way = wayOf(plan.subject, plan.topic)
+  const example = EXAMPLE_LESSONS[way]
+  const level = levelOf(plan)
+  return `# One whole lesson\n\nThis is how good a lesson should be. Take its shape and its care, not its words.${example.level === level ? '' : ` It is for ${LEVEL_NAMES[example.level]}; yours takes the steps, terms and questions of ${LEVEL_NAMES[level]}.`} It is written short here; send yours as JSON, with the same fields and no more: Syntax gives the ids.\n\n${example.pages.filter(({ kind }) => lessonTypes.get(kind) && (kind !== 'solve-clues' || planInEnglish(plan))).map(({ kind, before, input }) => shownPage(kind, input, before)).join('\n')}`
+}
+
 function howToWrite(plan: Plan, course: Pick<CourseDoc, 'lessons'> | null, lessonTypes: LessonTypes, app: string | undefined, start: string, whole: boolean): string {
   const next = nextLesson(plan, course)
   const way = wayOf(plan.subject, plan.topic)
   const opening = next && !(course?.lessons.length) && plan.lessons[0]?.id === next.id
-  const example = opening ? openingLesson(way, plan.topic) : EXAMPLE_LESSONS[way]
   const level = levelOf(plan)
   const { ways, did, explanation } = levelNotes(level)
   return [
@@ -238,7 +245,7 @@ function howToWrite(plan: Plan, course: Pick<CourseDoc, 'lessons'> | null, lesso
     wordsFor(told('Write', 'write', app, { level, subject: way }), lessonTypes),
     `# Explaining at this level: ${LEVEL_NAMES[level]}\n\n${whole ? `${ways}\n\n` : ''}The questions explain, each with its reason after it. Then one text page says what they could not say yet. Here is one.\n\nWhat they had just done: ${did}\n\nThe text page after it:\n\n> ${explanation.replaceAll('\n', '\n> ')}\n\nIt names one new word at most; explain another in a short sentence before the question that first uses it. Speak to the learner as "you"; a scene has a named person only when two have to be told apart.`,
     `# The lesson types\n\nThis is all you need of them; there is nothing to look up.\n\n${lessonTypesText(lessonTypes, plan)}\n\n"before" is the picture over a question, never words: ${plan.subject === 'code' ? "[{type:'code',language:'java',code:'...'}]" : "[{type:'bars',title:'...',bars:[{label:'...',value:3}]}], each label 12 letters at most"}.\n\nAn answer is best in a few words. Make it long only when the answer itself has to be (a proof, a paragraph to judge, a piece of code), then make all of them on that page alike in length and different from their first words on, so that they can be told apart before they are opened. A hint never names the right answer.${lessonTypes.get('fill-gaps') ? ' A fill-gaps mistake names a tile that is on the page, copied from answers or extra.' : ''}`,
-    `# One whole lesson\n\nThis is how good a lesson should be. Take its shape and its care, not its words.${example.level === level ? '' : ` It is for ${LEVEL_NAMES[example.level]}; yours takes the steps, terms and questions of ${LEVEL_NAMES[level]}.`} It is written short here; send yours as JSON, with the same fields and no more: Syntax gives the ids.\n\n${example.pages.filter(({ kind }) => lessonTypes.get(kind) && (kind !== 'solve-clues' || planInEnglish(plan))).map(({ kind, before, input }) => shownPage(kind, input, before)).join('\n')}`,
+    ...(opening ? [] : [wholeLesson(plan, lessonTypes)]),
     ...(next ? [`# Write this now\n\n${briefOf(plan, next, (course?.lessons.length ?? 0) + 1, whole, lessonTypes)}${somethingToMake(lessonTypes) && !standsAlone(next, lessonTypes) ? `\n\nAt most half the questions pick from a list. A question is one to three short sentences. On the others the answer is ${howAnswered(lessonTypes)}. Lessons beside each other open and end on different kinds.` : ''}${ownEnding(plan, next, lessonTypes) && `\n\n${ownEnding(plan, next, lessonTypes)}`}`] : []),
   ].join('\n\n')
 }
@@ -260,7 +267,7 @@ export function afterLesson(plan: Plan, courseId: string, course: Pick<CourseDoc
   const made = course.lessons
   if (next) {
     const ending = ownEnding(plan, next, offers)
-    return `${madeOf(plan, course)} lessons made. ${GO_ON}\n\n${briefOf(plan, next, made.length + 1, false, offers)}\n\nPage 1 is a try, not text. It uses what they already know. It does not talk about the last lesson or the course. One text page, after the first tries. A question is one to three short sentences: the facts first, the question last. A hint never names the right answer. ${offers.get('workspace') && !standsAlone(next, offers) ? 'A workspace is a whole lesson of its own. This lesson is not one. ' : ''}${somethingToMake(offers) && !standsAlone(next, offers) ? `${otherEnds(made.at(-1))}At most half the questions pick from a list.${offers.get('fill-gaps') ? ' A fill-gaps mistake names a tile that is on the page.' : ''} Choices that are prices or numbers all look alike. ` : ''}${ending && `\n\n${ending}`}`
+    return `${madeOf(plan, course)} lessons made. ${GO_ON}\n\n${made.length === 1 ? `${wholeLesson(plan, offers)}\n\n` : ''}${briefOf(plan, next, made.length + 1, false, offers)}\n\nPage 1 is a try, not text. It uses what they already know. It does not talk about the last lesson or the course. One text page, after the first tries. A question is one to three short sentences: the facts first, the question last. A hint never names the right answer. ${offers.get('workspace') && !standsAlone(next, offers) ? 'A workspace is a whole lesson of its own. This lesson is not one. ' : ''}${somethingToMake(offers) && !standsAlone(next, offers) ? `${otherEnds(made.at(-1))}At most half the questions pick from a list.${offers.get('fill-gaps') ? ' A fill-gaps mistake names a tile that is on the page.' : ''} Choices that are prices or numbers all look alike. ` : ''}${ending && `\n\n${ending}`}`
   }
   return [
     `Every planned lesson is made. The courseId is "${courseId}".`,
