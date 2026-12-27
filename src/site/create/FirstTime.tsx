@@ -65,7 +65,7 @@ export function FirstTime({ connecting, ai, onNavigate, children }: {
 
 function Trouble() {
   const { connections } = useAi()
-  if (connections.status !== 'problem' || connections.why === 'signed-out') return null
+  if (connections.status !== 'problem') return null
   return (
     <p className="sx-create-trouble" role="status" data-testid="create-trouble">
       <span>{connections.why === 'offline' ? "You're offline. Your AI can be connected once you're back." : 'Syntax cannot see your AI just now.'}</span>

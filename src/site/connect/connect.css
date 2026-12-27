@@ -288,11 +288,20 @@
   word-break: break-all;
 }
 
-/* As high as the question that takes its place. */
-.sx-connect-wait.is-page {
-  width: 100%;
-  min-height: 400px;
-  color: var(--sx-world-ink);
+/* Until it is known who asks, the words already have their room and are not seen in it. */
+.sx-connect-title,
+.sx-connect-scope,
+.sx-connect-caption {
+  transition: opacity 200ms ease-out;
+}
+
+.sx-connect-card[aria-busy='true'] .sx-connect-copy > *,
+.sx-connect-card[aria-busy='true'] .sx-connect-caption[aria-hidden] {
+  opacity: 0;
+}
+
+.sx-connect-card[aria-busy='true'] .sx-connect-switch {
+  visibility: hidden;
 }
 
 /* Phone */

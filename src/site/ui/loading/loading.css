@@ -34,7 +34,7 @@
 }
 
 /* A page with the window to itself: in the middle of it, and what the page already has can be pressed through it. */
-.sx-shell[data-place='alone'] .sx-wait.is-page:not(.sx-connect-wait) {
+.sx-shell[data-place='alone'] .sx-wait.is-page {
   position: fixed;
   inset: 0;
   min-height: 0;

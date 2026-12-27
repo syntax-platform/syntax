@@ -3,8 +3,6 @@ import { ArrowLeft, Check, ChevronRight, Copy, ExternalLink } from 'lucide-react
 import { copyText } from '../../core/copyText'
 import { usePageEscape } from '../../core/escape'
 import { logInfo, logWarn } from '../../core/log'
-import { useAccountState } from '../../account/accountState'
-import { keepArrivalRoute } from '../../welcome/returnPath'
 import { CONNECT_AIS, connectPath, type ConnectAi } from '../createPlace'
 import { goBack, type NavigateOptions } from '../../shell/place'
 import { StepSwap } from '../../ui/motion/StepSwap'
@@ -109,17 +107,16 @@ export function ConnectPanel({ ai, back = false, notice, onNavigate }: {
             })}
           </ul>
         ) : (
-          <Route ai={ai} onNavigate={onNavigate} />
+          <Route ai={ai} />
         )}
       </StepSwap>
     </div>
   )
 }
 
-function Route({ ai, onNavigate }: { ai: ConnectAi; onNavigate: (path: string) => void }) {
+function Route({ ai }: { ai: ConnectAi }) {
   const route = CONNECT_ROUTES[ai]
   const { label } = route
-  const { account, settled } = useAccountState()
   const isTerminal = ai === 'claude-code'
   const link = isTerminal ? claudeCodeCommand(mcpAddress()) : mcpAddress()
   const [copied, setCopied] = useState(false)
@@ -140,22 +137,7 @@ function Route({ ai, onNavigate }: { ai: ConnectAi; onNavigate: (path: string) =
   const openHref = isClaude ? claudeConnectHref(link) : route.openHref
 
   const rules = <p className="sx-connect-rules">{route.rules}</p>
-  const wait = settled && !account ? (
-    <span className="sx-connect-wait">
-      Sign in here too, and this page goes on by itself.
-      <button
-        type="button"
-        className="sx-connect-sign-in"
-        data-testid="create-sign-in"
-        onClick={() => {
-          keepArrivalRoute(connectPath(ai))
-          onNavigate('/')
-        }}
-      >
-        Sign In
-      </button>
-    </span>
-  ) : (
+  const wait = (
     <span className="sx-connect-wait" data-testid="create-waiting-for-ai">
       <i className="sx-connect-pulse" aria-hidden="true" />
       Then this page goes on by itself.

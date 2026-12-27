@@ -52,9 +52,9 @@ What's New has one entry for each version, in `src/site/whatsNew/updates.json`, 
 3. `npm run whats-new -- check v0.2.4` says what is missing. A Stable release runs the same check.
 4. `npm run whats-new -- banner v0.2.4` takes its banner as it will look, on a phone and a computer, by day and by night, and says where the four pictures are.
 
-A version nobody wrote about shows the lines of its release notes.
+A version nobody wrote about is told by its release notes, and so is every Beta. `scripts/sync-whats-new.mjs` puts each line under the part of Syntax it changed, takes the first short one as the name, and leaves out what only builders see. So the words of a commit are what learners read: `fix(lesson): graph handles snap again` becomes "Graph handles snap again", under Lessons.
 
-**The banner.** Every version has one without any work: a place in the pixel worlds behind Syntax, chosen by its number, with the whole version set large. The app, the pop-up and the website show the same one. An entry may choose any part of it:
+**The banner.** Every version has one without any work: a place in the pixel worlds behind Syntax, chosen by its number, with the version set large (`0.2.4`, or `Beta 9`). What stands in front of the word, such as a planet, may cover the foot of a letter and never a whole one. The app, the pop-up and the website show the same one. An entry may choose any part of it:
 
 ```json
 "big": true,
@@ -64,7 +64,7 @@ A version nobody wrote about shows the lines of its release notes.
 - `place`: where in the pixel worlds. `sea-` with `moon`, `shore`, `clouds` or `storm`; `desert-` with `arch`, `planet`, `sun` or `ring`; `gold-`, `green-` or `ice-` with `crown`, `dawn`, `storm` or `stars`; `star-` with `light`, `edge` or `clouds`; `rings-` with `far`, `planet` or `dust`.
 - `word`: one word of up to 9 letters, or the version, such as `0.3.0`.
 - `mood`: `calm`, or `rocks` for asteroids before it.
-- `"big": true` gives it a large banner, as a picture does. A new minor or major version (`v0.3.0`) is always big. A big version must choose its place and word.
+- `"big": true` gives it a large banner, as a picture does. A new minor or major version (`v0.3.0`) is always big, and the Betas that lead to it are not. A big version must choose its place and word.
 
 **When a picture is required.** For every big version, and whenever the screens changed a lot since the last Stable: 100 new lines of styles and components in one part of `src/site`, or 150 in all. The check measures that from git, so it needs the tags (`git fetch --tags`). If there is truly nothing to see, the entry says why, in 5 words or more, and the release log shows it: `"noPicture": "Only how fast pages open changed."`
 

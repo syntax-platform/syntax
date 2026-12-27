@@ -15,7 +15,6 @@ import { PageWait } from './ui/loading'
 import { pileHost } from './ui/sheet/pileHost'
 import { useCoursesForLesson } from './courses'
 import { useLearned } from './courses/learned'
-import { OPEN_TO_ALL } from './create/createPlace'
 import { defaultResolveCourseName, inAdmin, movedAddress, NOT_HERE, parseSiteRoute } from './frame/routeState'
 import { usePageDepth } from './frame/usePageDepth'
 import { useRouteEffects } from './frame/useRouteEffects'
@@ -257,13 +256,13 @@ export function SiteApp({ routerHook, ...rest }: SiteAppProps) {
 }
 
 /**
- * Syntax with an account. Without one, Community, which anyone can look around in, and what Create is and how it is
- * connected. While it is `unknown` who is here nobody is asked to sign in: the start-up screen stays until it is known.
+ * Syntax with an account. Without one, Community, which anyone can look around in, and for everything else the sign-in
+ * screen, the only place that ever asks anyone to sign in (N232). While it is `unknown` who is here nobody is asked to sign in: the start-up screen stays until it is known.
  */
 function Entrance({ open, unknown, gate, children }: { open: boolean; unknown: boolean; gate: ReactNode; children: ReactNode }) {
   const [location] = useLocation()
   const search = useSearch()
-  const inside = open || Boolean(COMMUNITY.parse(location)) || (OPEN_TO_ALL.test(location) && !/(course|publish)=/.test(search))
+  const inside = open || Boolean(COMMUNITY.parse(location))
   const waits = !inside && unknown
   // The first screen is drawn, under the start-up screen, which now goes.
   useEffect(() => {

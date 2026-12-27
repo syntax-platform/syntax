@@ -35,7 +35,7 @@ interface DevState {
   presses?: readonly DevPress[]
 }
 
-export const DEV_STATE_GROUPS = ['Sign In', 'Welcome', 'Home', 'Library', 'Course', 'Lessons', 'Create', 'Community', 'Problems'] as const
+export const DEV_STATE_GROUPS = ['Sign In', 'Home', 'Library', 'Course', 'Lessons', 'Create', 'Community', 'Problems'] as const
 export type DevStateGroup = (typeof DEV_STATE_GROUPS)[number]
 
 /** Course the course states open: Syntax's own, so it is always there. */
@@ -170,7 +170,6 @@ export const DEV_STATES: readonly DevState[] = [
   { group: 'Create', id: 'create-connected-quiet', label: 'Connected and Quiet', shows: 'create:connected-quiet', open: () => createSpacePreset('connected-quiet') },
   { group: 'Create', id: 'create-offline', label: 'Create Offline', shows: 'create:offline', open: () => createSpacePreset('offline') },
   { group: 'Create', id: 'create-disconnected', label: 'AI Disconnected', shows: 'create:disconnected', open: () => createSpacePreset('disconnected') },
-  { group: 'Create', id: 'create-signed-out', label: 'Create Signed Out', shows: 'create:signed-out', open: () => createSpacePreset('signed-out') },
   { group: 'Create', id: 'create-two-ais', label: 'Two AIs Connected', shows: 'create:two-ais', open: () => createSpacePreset('two-ais') },
   { group: 'Create', id: 'create-idle', label: 'AI Idle (After 10 Seconds)', shows: 'create:idle', open: () => createSpacePreset('idle') },
   { group: 'Create', id: 'create-many-courses', label: '40 Courses', shows: 'create:many-courses', open: () => createSpacePreset('many-courses') },

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { byDay, CHANGES, changesForChannel, changesSince, nameOf, oneForEachVersion, type Change } from '../whatsNew/changes'
+import { byDay, CHANGES, changesForChannel, changesSince, oneForEachVersion, type Change } from '../whatsNew/changes'
 import { OPEN_AFTER_MS, WhatsNew } from '../whatsNew/WhatsNew'
 import { UpdateParts } from '../whatsNew/Update'
 import { WhatsNewPage } from '../whatsNew/WhatsNewPage'
@@ -10,7 +10,7 @@ const NEWEST = CHANGES[0]!
 const seen = () => localStorage.getItem(WHATS_NEW_SEEN_KEY)
 const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms))
 const shown = () => screen.queryByTestId('whats-new')
-const release = (version: string, lead: string, channel?: 'beta'): Change => ({ id: `release-${version}`, version, date: '2026-12-24', ...(channel && { channel }), parts: [{ title: 'Highlights', points: [{ lead, text: '.' }] }] })
+const release = (version: string, lead: string, channel?: 'beta'): Change => ({ id: `release-${version}`, version, name: lead, date: '2026-12-24', ...(channel && { channel }), parts: [{ title: 'Highlights', points: [{ lead, text: '.' }] }] })
 const written = (version: string, date = '2026-12-24'): Change => ({ id: version, version, date, name: `About ${version}`, parts: [] })
 
 let hidden = false
@@ -81,7 +81,7 @@ describe("the What's New pop-up", () => {
     expect(shown()).toBeNull()
     wait(OPEN_AFTER_MS)
     const unseen = unseenChanges()
-    expect(screen.getByTestId('whats-new-headline').textContent).toContain(nameOf(unseen.find(change => change.picture) ?? NEWEST))
+    expect(screen.getByTestId('whats-new-headline').textContent).toContain((unseen.find(change => change.picture) ?? NEWEST).name)
     expect(shown()!.textContent).toContain(`${unseen.length - 1} More`)
     expect(screen.getAllByTestId('whats-new-update').length).toBeLessThan(6)
     expect(screen.getByTestId('whats-new-all').getAttribute('href')).toBe('/whats-new')
@@ -166,7 +166,7 @@ describe("the What's New page", () => {
     render(<WhatsNewPage channel="stable" onTryBeta={onTryBeta} />)
     const newest = changesForChannel('stable')[0]!
     const others = CHANGES.filter(change => change !== newest)
-    expect(screen.getByTestId('whats-new-latest').textContent).toContain(nameOf(newest))
+    expect(screen.getByTestId('whats-new-latest').textContent).toContain(newest.name)
     expect(screen.getAllByTestId('whats-new-day')).toHaveLength(byDay(others).length)
     for (const more of screen.getAllByTestId('whats-new-day-all')) fireEvent.click(more)
     expect(screen.getAllByTestId('whats-new-update')).toHaveLength(others.length)
@@ -190,11 +190,9 @@ describe("the What's New page", () => {
 
 describe('the list of updates', () => {
   it('has one entry for each version: the written one, or what its release notes said', () => {
-    const betas = [release('v0.4.0-beta.20261224.3', 'Second.', 'beta'), release('v0.4.0-beta.20261224.2', 'First.', 'beta'), release('v0.3.0-beta.20261224.1', 'Told already.', 'beta'), release('v0.2.9', 'Older.')]
     const update = written('v0.3.0', '2026-12-25')
-    const list = oneForEachVersion(betas, [update])
-    expect(list.map(change => [change.version, change.channel])).toEqual([['v0.3.0', 'beta'], ['v0.4.0', 'beta'], ['v0.2.9', undefined]])
-    expect(list[1]!.parts[0]!.points.map(point => point.lead)).toEqual(['Second.', 'First.'])
+    const list = oneForEachVersion([release('v0.4.0-beta.2', 'Second', 'beta'), release('v0.4.0-beta.1', 'First', 'beta'), release('v0.2.9', 'Older')], [update])
+    expect(list.map(change => [change.version, change.channel, change.name])).toEqual([['v0.3.0', 'beta', 'About v0.3.0'], ['v0.4.0-beta.2', 'beta', 'Second'], ['v0.4.0-beta.1', 'beta', 'First'], ['v0.2.9', undefined, 'Older']])
     // Once the version is on Stable, its written entry is there for everybody.
     expect(oneForEachVersion([release('v0.3.0', 'Notes.')], [update])).toEqual([update])
   })
@@ -209,7 +207,7 @@ describe('the list of updates', () => {
   })
 
   it('keeps a version on Stable when its notes, or a whole release, are missing', () => {
-    const silent: Change = { ...release('v0.3.1', ''), parts: [{ title: 'Highlights', points: [] }] }
+    const silent: Change = { ...release('v0.3.1', ''), parts: [] }
     const list = oneForEachVersion([silent], [written('v0.3.2'), written('v0.3.1'), written('v0.3.0')])
     expect(list.map(change => [change.version, change.channel])).toEqual([['v0.3.2', 'beta'], ['v0.3.1', undefined], ['v0.3.0', undefined]])
     // Nothing was written or said about it, so there is nothing to show.
@@ -219,7 +217,7 @@ describe('the list of updates', () => {
   it('credits a change to its authors in plain words, each linking to GitHub', () => {
     render(
       <UpdateParts
-        change={{ id: 'x', date: '2026-12-21', parts: [{ title: 'Library', points: [{ lead: 'Shelves.', text: 'Sort by subject.', authors: ['ada', 'lin'] }] }] }}
+        change={{ id: 'x', name: 'x', date: '2026-12-21', parts: [{ title: 'Library', points: [{ lead: 'Shelves.', text: 'Sort by subject.', authors: ['ada', 'lin'] }] }] }}
       />,
     )
     const line = screen.getByText('Shelves.').closest('li')!

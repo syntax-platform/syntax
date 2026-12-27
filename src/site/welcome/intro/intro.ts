@@ -1,12 +1,56 @@
+import { createElement } from 'react'
+import { flushSync } from 'react-dom'
+import { createRoot } from 'react-dom/client'
+import { sceneArrived } from '../../shell/space/scenes'
+import { OpenSky } from '../../shell/World'
 import { prepareSound } from './introSound'
 
 /** In ms, on audio/welcome.m4a: the S opens as the word is spoken, and closes when its voice lets go. */
 const OPEN_AT = 240
 const CLOSE_AT = 1560
-const MOVE_MS = 560
+/** The halves have met by then; the rest of their movement is under a pixel. */
+const MEET_MS = 440
+const SKY_MS = 700
 const LEAD = 60
 
 const wait = (ms: number) => new Promise<void>(resolve => window.setTimeout(resolve, ms))
+
+const WORD = 'welcome'
+
+function wordOf(edge: boolean): HTMLElement {
+  const word = document.createElement('b')
+  word.className = edge ? 'boot-word is-edge' : 'boot-word'
+  for (const [i, letter] of [...WORD].entries()) {
+    const el = document.createElement('i')
+    el.textContent = letter
+    el.style.setProperty('--from-middle', String(Math.abs(i - (WORD.length - 1) / 2)))
+    word.append(el)
+  }
+  return word
+}
+
+/** The colours of the start-up screen turn into today's picture, in the place where Home has it. */
+function openSky(layer: HTMLElement): () => void {
+  const ground = layer.querySelector('.boot-ground')
+  if (!ground) return () => {}
+  const box = document.createElement('div')
+  ground.append(box)
+  const root = createRoot(box)
+  void sceneArrived().then(() => {
+    if (!box.isConnected) return
+    flushSync(() => root.render(createElement(OpenSky)))
+    // What moves in it is where it is in the picture behind, so nothing jumps when the page takes over.
+    const [mine, behind] = [box, document.querySelector('.sx-shell > .sx-world')].map(el => [...(el?.querySelectorAll('[data-move]') ?? [])].map(part => part.getAnimations?.()[0]))
+    mine!.forEach((animation, i) => {
+      if (animation && behind![i]) animation.currentTime = behind![i].currentTime
+    })
+    box.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: SKY_MS, easing: 'ease-out' })
+  })
+  return () => {
+    root.unmount()
+    box.remove()
+  }
+}
 
 export interface IntroOptions {
   /** The start-up screen (index.html), with the S standing in the middle of it. */
@@ -17,8 +61,8 @@ export interface IntroOptions {
 }
 
 /**
- * The S says welcome: it opens the way it does on Home, the word stands between its halves for as long as the voice holds
- * it, and it closes. Any key or press closes it at once, from wherever it is. The music goes on into Syntax.
+ * The S says welcome: the sky comes up behind it, it opens the way it does on Home, the letters come out of it and stand
+ * between its halves for as long as the voice holds them, and it closes over them. Any key or press closes it at once, from wherever it is. The music goes on into Syntax.
  */
 export async function playIntro({ layer, sound, audioContext }: IntroOptions): Promise<void> {
   const mark = layer.querySelector<HTMLElement>('.boot-s')
@@ -38,9 +82,8 @@ export async function playIntro({ layer, sound, audioContext }: IntroOptions): P
   }
   window.addEventListener('keydown', onKey, true)
   layer.addEventListener('pointerdown', skip)
-  const word = document.createElement('b')
-  word.className = 'boot-word'
-  word.textContent = 'welcome'
+  const words = [wordOf(true), wordOf(false)]
+  const closeSky = openSky(layer)
   const soundReady = sound ? prepareSound(true, audioContext) : undefined
   let skipped = false
   void skipping.then(() => { skipped = true })
@@ -50,8 +93,9 @@ export async function playIntro({ layer, sound, audioContext }: IntroOptions): P
       skipping.then(() => [undefined] as const),
     ])
     if (skipped) return
-    mark.append(word)
-    mark.style.setProperty('--apart', `${word.offsetWidth / 2}px`)
+    // Under the halves, so the S closes over them.
+    mark.prepend(...words)
+    mark.style.setProperty('--apart', `${words[1]!.offsetWidth / 2}px`)
     music?.start(LEAD, CLOSE_AT)
     await Promise.race([wait(LEAD + OPEN_AT), skipping])
     if (skipped) return
@@ -59,10 +103,11 @@ export async function playIntro({ layer, sound, audioContext }: IntroOptions): P
     await Promise.race([wait(CLOSE_AT - OPEN_AT), skipping])
     delete mark.dataset.open
     if (!skipped) music?.arrive()
-    await wait(MOVE_MS)
+    await wait(MEET_MS)
   } finally {
     void soundReady?.then(music => music.stop())
-    word.remove()
+    for (const word of words) word.remove()
+    window.setTimeout(closeSky, SKY_MS)
     window.removeEventListener('keydown', onKey, true)
     layer.removeEventListener('pointerdown', skip)
   }

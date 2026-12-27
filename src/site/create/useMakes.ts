@@ -11,7 +11,7 @@ import { keepMakes, keptMakes } from './makesKept'
  * page was left, never takes away the one that is shown.
  */
 export function useMakes(): boolean | null {
-  const { account, settled } = useAccountState()
+  const { account } = useAccountState()
   const { connections } = useAi()
   const preset = readDevCreatePreset()
   const connected = connections.status === 'ready' && connections.list.length > 0
@@ -40,7 +40,6 @@ export function useMakes(): boolean | null {
   const shown = useRef<{ uid?: string; makes: boolean } | null>(null)
   const uid = account?.uid
   if (preset !== null) return preset !== 'none'
-  if (known === null && settled && !account) return false
   const before = shown.current && shown.current.uid === uid ? shown.current.makes : null
   const makes = known ?? keptMakes() ?? (connections.status === 'problem' ? false : before)
   if (makes !== null) shown.current = { uid, makes }
