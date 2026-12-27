@@ -31,7 +31,7 @@ Bring back the lesson's mistake, the `trap` in the plan. Somebody who added the 
 
 In each lesson after the first, say in `by` or `teach` which earlier idea comes back, so you remember to write it:
 
-> by: "change-and-see: take 20% off £100 and find the rise that brings it back (uses the discount from lesson 2)"
+> by: "keypad: take 20% off £100 and find the rise that brings it back (uses the discount from lesson 2)"
 
 ## What not to do
 

@@ -7,7 +7,7 @@ metadata:
 
 # Writing explanations
 
-Write the text page the way W3Schools explains, in your own words: short sentences of about a dozen words, each saying one thing. Start from the example they just used, say what each part of it did and why, and put a rule or a general shape on a line of its own. If there is a trap, give it one line that starts "Note:". About 35 words, never more than 60.
+Write the text page the way W3Schools explains, in your own words: short sentences of about a dozen words, each saying one thing. Start from the example they just used, say what each part of it did and why, and put a rule or a general shape on a line of its own. If there is a trap, give it one line that starts "Note:". About 35 words, never more than 120. The opening pages of a course may use that whole page.
 
 ## Bad and good
 

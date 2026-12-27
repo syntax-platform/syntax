@@ -9,7 +9,7 @@ metadata:
 # Teaching code
 
 - Lesson 1 opens the course: what this language is, what this course will teach, then one small program. After that they read, mend and build real lines. Every code question has the code in `before`.
-- One sentence says what it is, beside the smallest program; they predict what it prints, then run it. Then change one value, fill a gap, mend a line, write it. Never two steps at once.
+- One sentence says what it is, beside the smallest program. On a later lesson they press each line of that program, then predict what it prints. Then change one value, fill a gap, mend a line, write it. A gap leaves out the new part, never a name they have not seen. Never two steps at once.
 - One program grows through the course. fill-gaps leaves out what this lesson taught; write-code runs Python, JavaScript and TypeScript, and those lessons end with one.
 - Catch beginner mistakes: `=` read as "equal for ever", counting from 1, `range(1, 5)` taken to include 5, `"2" + "3"` read as 5, a print taken for a returned value.
 - Leave out a line you cannot explain yet, and say so once. The last lesson shows the whole file.

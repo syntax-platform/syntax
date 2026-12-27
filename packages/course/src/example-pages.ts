@@ -50,6 +50,19 @@ export const ASKING_PAGE = {
   tests: [{ types: ['Paris'], prints: 'Yes!' }, { types: ['Rome'], prints: 'No' }, { types: ['paris'], prints: 'No', hint: 'A small p is another letter to Python. Compare with "Paris".' }],
   why: '`==` compares what was typed with "Paris", and only one of the two blocks runs.',
 }
+/** What an AI is shown for write-code before a later lesson: print, with no `if` to copy. */
+export const PRINT_PAGE = {
+  prompt: 'Print `Lost property`, then print `Desk 2` under it.', language: 'python', code: '# Write your code here',
+  solution: 'print("Lost property")\nprint("Desk 2")',
+  tests: [{ prints: 'Lost property\nDesk 2' }],
+  why: 'Each print shows the words in its quotes. The second print starts a new line, so Desk 2 shows under Lost property.',
+}
+export const PRINT_JS = {
+  prompt: 'Print `Lost property`, then print `Desk 2` under it.', language: 'javascript', code: '// Write your code here',
+  solution: 'console.log("Lost property")\nconsole.log("Desk 2")',
+  tests: [{ prints: 'Lost property\nDesk 2' }],
+  why: 'Each line shows the words in its quotes. The second line starts a new line, so Desk 2 shows under Lost property.',
+}
 /** And a web page, which is looked at instead of run. */
 export const SITE_PAGE = {
   prompt: 'Add a link that says `Our menu` and leads to `menu.html`.', language: 'html', above: '<h1>Daily Bread</h1>\n<p>Baked at 6 every morning.</p>', code: '<!-- Write the link here -->',

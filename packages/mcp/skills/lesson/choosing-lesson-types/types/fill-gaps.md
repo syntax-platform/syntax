@@ -18,7 +18,7 @@ The learner fills the gaps in a line of code or a sentence. Use it before they c
 }
 ```
 
-- Leave out the part this lesson teaches.
+- Leave out the part this lesson teaches. Never leave out a name they have not seen.
 - `instead` holds the wrong tiles for each gap, in the same order as the gaps. Give each tile a reply in `mistakes`.
 - Use one to three gaps.
 - If another order of tiles is also right, list it in `also`.

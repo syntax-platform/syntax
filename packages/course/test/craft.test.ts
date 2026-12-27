@@ -48,6 +48,7 @@ describe('craftProblems', () => {
       { id: 'later', name: 'Loops', pages: [ask('d', { prompt: 'What is the real goal of this course?' }), read('e'), order('f')] },
     ] }, lessonTypes).map(problem => problem.code)).toContain('about-the-course')
     expect(codes(ask('a', { prompt: 'What does this program print?' }))).toEqual(['code-not-shown'])
+    expect(codes(ask('a', { prompt: 'What does this print?\n\n```java\nSystem.out.println("Hi");\n```' }))).toEqual(['fence-in-question'])
     expect(codes({ ...ask('a'), before: [{ text: 'word '.repeat(96) }] })).toEqual(['page-heavy'])
     const many = { id: 'm', kind: 'match-pairs', input: lessonTypes.get('match-pairs')!.example } as PageDoc
     expect(codes(ask('a'), many, ask('c'), ask('d'))).toEqual(['only-choosing'])

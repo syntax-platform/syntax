@@ -32,7 +32,7 @@ The goal is to find the mistake on a receipt with two discounts.
     {
       "name": "Paying What Is Left",
       "can": "find a sale price in one step from the percentage left",
-      "by": "change-and-see: change the discount until a £50 shirt costs £40",
+      "by": "take-hold: colour the part of a £50 bar that is left after 20% off",
       "asks": "Why does 20% off leave 80% of the price?",
       "teach": "The whole price is 100%. If 20% of it goes, 80% is left, and that is what you pay.",
       "trap": "stops at the discount, and answers £10 in place of £40",
@@ -41,7 +41,7 @@ The goal is to find the mistake on a receipt with two discounts.
     {
       "name": "A Discount on a Sale Price",
       "can": "take a second discount off a price that is already lower",
-      "by": "change-and-see: take half off £80, then half off again, and watch what is left",
+      "by": "keypad: take half off £80, then half off again, and say what is left",
       "asks": "Why doesn't half off and then half off again make it free?",
       "teach": "The second half is half of £40, because £40 is the price now. So £20 is left.",
       "trap": "adds the two discounts to 100%, and answers £0 in place of £20",

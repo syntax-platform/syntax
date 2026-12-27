@@ -1,13 +1,13 @@
 ---
 name: starting-a-lesson
-description: Open a course with what the subject is and what it will teach, then start each later lesson with what it is. Use for every lesson.
+description: Open a course with what the subject is and what it will teach, then start each later lesson with a try. Use for every lesson.
 metadata:
   given: write
 ---
 
 # Starting a lesson
 
-Lesson 1 of a new course is the opening. Page 1: what this subject is, in your own words, beside the smallest example. Page 2: what this course will teach, in sentences, not a list. Then one small try. Later lessons open on a try, then one text page says the new idea. No welcome, and no selling. Write the opening for this subject. Do not copy a finished first lesson.
+Lesson 1 is the opening. Page 1: what this subject is, beside the smallest example. Page 2: what this course will teach, in sentences, not a list. Then one small try. A later lesson opens on a try, not a text page. On code they may press each line first. Page 1 does not use a new word. A program the question asks about goes above it. The question never holds a fence. No welcome, and no selling. Do not copy a finished first lesson.
 
 ## Bad and good
 
@@ -23,32 +23,25 @@ Then: "Java is often used in everyday programming tasks, like saying hello to a 
 
 **Good, as the opening of a Syntax course.** Page 1 asks what this subject is and answers in a full page, with the smallest example. Page 2 says what this course will teach, in sentences. Then they try. Write those pages for the subject in front of you.
 
-**Good, in a later Syntax lesson, in our own words.** The first page of a later lesson:
+**Good, in a later Syntax lesson, in our own words.** The first page of a later lesson is a try. The program stands above the question:
 
-> Java is a language for writing programs. This one says hello to John.
->
-> ```
-> String name = "John";
-> System.out.println("Hello " + name);
-> ```
->
-> What does it print?
+```json
+{
+  "kind": "choose-one",
+  "before": [{ "type": "code", "language": "java", "code": "String name = \"John\";\nSystem.out.println(\"Hello \" + name);" }],
+  "prompt": "Java is a language for writing programs. This one says hello to John. What does it print?",
+  "why": "The name holds John. The print joins Hello, a space, and that name, so it prints Hello John.",
+  "choices": [
+    { "label": "Hello John", "right": true },
+    { "label": "Hello name", "hint": "name is where John is kept. The print uses what is kept there, not the word name." },
+    { "label": "John", "hint": "The print starts with Hello, then a space, then the name." }
+  ]
+}
+```
 
-**The page to study.** W3Schools' while loop (java_while_loop.asp): "The while loop repeats a block of code as long as the specified condition is true:", then the general shape, then "In the example below, the code in the loop will run again and again, as long as a variable (i) is less than 5:", then the example. Each sentence says what comes next, so the eye knows what to look for.
+**The page to study.** W3Schools' while loop says what the loop does, then shows the example. Each sentence says what comes next.
 
-**Good, in a Syntax lesson, in our own words.** The first page of a loops lesson:
-
-> A `while` loop runs the same lines again and again, as long as a test is true. This one counts down from 3.
->
-> ```
-> left = 3
-> while left > 0:
->     print(left)
->     left = left - 1
-> print("Go")
-> ```
->
-> What does it print?
+**Good, in a Syntax lesson, in our own words.** The first page of a loops lesson is a try. It says "A `while` loop runs the same lines again and again, as long as a test is true. This one counts down from 3." The countdown stands above the question, and the question asks what it prints.
 
 **Bad.** From a Java course Claude made in Syntax: "Loops repeat a block of code. They save time, reduce errors and make code more readable." Nearly W3Schools' words, the wrong ones: it kept the selling line and dropped the example. Copying the words does not copy the quality. The order does.
 
@@ -77,6 +70,7 @@ Then: "Java is often used in everyday programming tasks, like saying hello to a 
 
 - The smallest one that shows the whole idea: three or four lines of code, or one shop, one price, one discount.
 - Say in a few words what this example does before they look: "This one counts down from 3." They know what to watch for.
+- Put the program above the question, as a code figure. A fence in the question is drawn as the marks themselves.
 - Then something to do with it straight away. Reading it is not enough.
 
 For code, the first page is often a `read-code`: the sentence and what the example does in `body`, a note on each line, and one `try` that changes a line so they see what it does.
@@ -113,7 +107,7 @@ For maths, the sentence leads the first question:
 
 ## The second and third page
 
-Stay with the same example and change one thing each time: five turns in place of three, or 30% of £50 in place of £100. Each page says in its first words what changed. Then the text page explains why it came out that way (`writing-explanations`).
+Stay with the same example and change one thing each time: five turns in place of three, or 30% of £50 in place of £100. Each page says in its first words what changed. Then the text page explains why it came out that way (`writing-explanations`). A later lesson does not open on a text page.
 
 ## For a young child, or a method with several steps
 

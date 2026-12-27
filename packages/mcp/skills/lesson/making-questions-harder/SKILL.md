@@ -7,7 +7,7 @@ metadata:
 
 # Making questions harder
 
-After the text page, each question uses the idea in a way they haven't tried: add a step, ask it backwards, compare, repair somebody's work, or move it somewhere new. New numbers alone are the same question again.
+From page 2 on, each question uses the idea in a way they haven't tried: add a step, ask it backwards, compare, repair somebody's work, or move it somewhere new. New numbers alone are the same question again. The last question does not name the mistake.
 
 ## Bad and good
 

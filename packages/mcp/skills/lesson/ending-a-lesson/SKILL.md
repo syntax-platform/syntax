@@ -7,7 +7,7 @@ metadata:
 
 # Ending a lesson
 
-End on the hardest question, never a text page: a new situation, no word on the method, and a wrong answer that looks right to somebody who still makes the lesson's mistake.
+End on the hardest question, never a text page: a new situation, no word on the method, and a wrong answer that looks right to somebody who still makes the lesson's mistake. The question does not name the mistake.
 
 ## Bad and good
 

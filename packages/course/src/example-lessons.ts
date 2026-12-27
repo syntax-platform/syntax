@@ -12,54 +12,53 @@ const python = (code: string, said?: string) => [...(said ? [{ text: said }] : [
 const program = (code: string) => [{ figure: { type: 'program', language: 'python', code } }]
 const scene = (said: string) => [{ text: said }]
 
-const code: ExampleLesson = { name: 'Free Delivery', level: 'beginner', pages: [
-  { kind: 'choose-one', before: program('total = 25\nif total > 20:\n    print("Free delivery")\nprint("Thank you")'), input: {
-    prompt: 'What does this shop\'s screen show?', answer: 'both',
+const code: ExampleLesson = { name: 'Lost Property Desk', level: 'beginner', pages: [
+  { kind: 'choose-one', before: program('print("Lost property")\nprint("Desk 2")\nprint("Thank you")'), input: {
+    prompt: 'What does this desk\'s screen show?', answer: 'all',
     choices: [
-      { id: 'both', label: 'Free delivery, then Thank you' },
-      { id: 'thanks', label: 'Only Thank you', hint: 'You skipped the line under `if`. Is 25 more than 20?' },
-      { id: 'free', label: 'Only Free delivery', hint: 'You stopped after the `if`. The last line is not pushed in under it.' },
+      { id: 'all', label: 'Lost property, Desk 2, then Thank you' },
+      { id: 'two', label: 'Lost property, then Desk 2', hint: 'You stopped after the second print. The last line still runs.' },
+      { id: 'one', label: 'Only Lost property', hint: 'Each print shows its own line. The next two still run.' },
     ],
-    why: '25 is more than 20, so Free delivery shows. The last line runs too.' } },
+    why: 'Each print shows its words and starts a new line, so all three lines show.' } },
   { kind: 'run-code', input: {
-    prompt: 'Make the screen say only Thank you.', language: 'python', code: 'total = ___\nif total > 20:\n    print("Free delivery")\nprint("Thank you")',
-    holes: [{ answer: '12', others: [{ put: '21', say: '21 is more than 20 too, so Free delivery came.' }, { put: '25', say: 'That is the 25 from before, so Free delivery came again.' }] }],
-    why: '12 is not more than 20, so Python skips the line under `if` and goes on to the last one.' } },
-  { kind: 'text', before: program('total = 12\nif total > 20:\n    print("Free delivery")\nprint("Thank you")'), input: { parts: [
-    { say: 'Why does Thank you show every time?', on: 'print("Thank you")' },
-    { say: 'An **`if`** asks: is `total` more than 20? The line pushed in under it waits for a yes.', on: 'print("Free delivery")' },
-    { say: 'This one is not pushed in, so it never waits.', on: 'print("Thank you")' },
+    prompt: 'Make the screen say Desk 4 on the second line.', language: 'python', code: 'print("Lost property")\nprint("___")\nprint("Thank you")',
+    holes: [{ answer: 'Desk 4', others: [{ put: 'Desk 2', say: 'That is the desk from before. The question asks for Desk 4.' }, { put: 'Thank you', say: 'That prints Thank you on the second line. Desk 4 belongs there.' }] }],
+    why: 'The quotes hold Desk 4, so that is the second line that shows.' } },
+  { kind: 'text', before: program('print("Lost property")\nprint("Desk 4")\nprint("Thank you")'), input: { parts: [
+    { say: 'Why does Thank you show under Desk 4?', on: 'print("Thank you")' },
+    { say: 'A **print** shows the words inside the quotes. The quotes stay off the screen.', on: 'print("Desk 4")' },
+    { say: 'Each print starts a new line, so this one shows under the line before.', on: 'print("Thank you")' },
   ] } },
-  { kind: 'keypad', before: program('total = 18\nif total > 20:\n    fee = 0\nelse:\n    fee = 4\nprint(total + fee)'), input: {
-    prompt: '`else` is for every other time. What number does this print?', sameAs: '22', form: 'number',
-    mistakes: [{ entry: '18', say: 'You added no fee. Is 18 more than 20?' }, { entry: '4', say: 'That is the fee alone. What does `print` add to it?' }],
-    whyRight: '18 is not more than 20, so the fee is 4, and 18 + 4 is 22.' } },
+  { kind: 'keypad', before: program('print(3 + 4)'), input: {
+    prompt: 'What number does this print?', sameAs: '7', form: 'number',
+    mistakes: [{ entry: '34', say: 'You put the digits side by side. The plus adds the two numbers.' }, { entry: '3', say: 'That is only the first number. The print adds 4 to it.' }],
+    whyRight: '3 + 4 is 7, so the print shows 7.' } },
   { kind: 'run-code', input: {
-    prompt: 'Make everybody over 12 pay 9, and everybody else 5.', language: 'python', code: 'age = 12\nif age > ___:\n    price = 9\nelse:\n    price = ___\nprint(price)',
+    prompt: 'Make the first line say Found, and the last line say Come back.', language: 'python', code: 'print("___")\nprint("Desk 2")\nprint("___")',
     holes: [
-      { answer: '12', others: [{ put: '11', say: 'Somebody of 12 paid 9, because 12 is more than 11.' }] },
-      { answer: '5', others: [{ put: '9', say: 'Somebody of 12 paid 9. That is the price for people over 12.' }] },
+      { answer: 'Found', others: [{ put: 'Lost property', say: 'That is the first line from before. The question asks for Found.' }] },
+      { answer: 'Come back', others: [{ put: 'Thank you', say: 'That is the last line from before. The question asks for Come back.' }] },
     ],
-    why: '12 is not more than 12, so Python takes the line under `else`.' } },
-  { kind: 'choose-one', before: program('total = 20\nif total > 20:\n    print("Free delivery")\nelse:\n    print("Delivery: 4")'), input: {
-    prompt: 'The shop\'s sign says free delivery from 20. What do you see if you spend exactly 20?', answer: 'pays',
+    why: 'The first print shows Found. The last print shows Come back under Desk 2.' } },
+  { kind: 'choose-one', before: program('print(Lost property)'), input: {
+    prompt: 'What does Python do with this line?', answer: 'stops',
     choices: [
-      { id: 'free', label: 'Free delivery', hint: 'That is what the sign says. The program asks whether 20 is more than 20.' },
-      { id: 'pays', label: 'Delivery: 4' },
-      { id: 'none', label: 'Nothing, 20 is neither', hint: 'You left 20 out of both. `else` takes every time the `if` says no.' },
+      { id: 'prints', label: 'It prints Lost property', hint: 'Without quotes, Python does not read Lost property as text to print.' },
+      { id: 'stops', label: 'It stops, and prints nothing' },
+      { id: 'name', label: 'It prints the word print', hint: 'print is still the instruction. Lost property is the part Python cannot read as text.' },
     ],
-    why: '20 is not more than 20, so the program asks for 4. The sign promised free delivery, so the program has a bug.' } },
+    why: 'Without quotes, Lost property is not text. Python stops, and nothing is printed.' } },
   { kind: 'run-code', input: {
-    prompt: '`>=` means that much or more. How do you make 20 free, as the sign says?', language: 'python', code: 'total = 20\nif total ___ 20:\n    print("Free delivery")\nelse:\n    print("Delivery: 4")',
-    holes: [{ answer: '>=', others: [{ put: '>', say: 'It still asked for 4. 20 is not more than 20.' }, { put: '<', say: 'It still asked for 4. 20 is not less than 20.' }] }],
-    why: 'With `>=`, 20 counts too.' } },
-  { kind: 'put-in-order', input: {
-    prompt: 'Build a game that shows gold from 50 points.',
-    items: [
-      { id: 'points', label: '`points = 50`' }, { id: 'if', label: '`if points >= 50:`' }, { id: 'gold', label: '`    print("Gold!")`' },
-      { id: 'else', label: '`else:`' }, { id: 'on', label: '`    print("Keep going")`' },
-    ],
-    why: '`points` needs a value before `if` can ask about it. Each message stands under its own case.' } },
+    prompt: 'Put the quotes in, so the program prints Desk 2.', language: 'python', code: 'print(___)',
+    holes: [{ answer: '"Desk 2"', others: [{ put: '"Desk 4"', say: 'That prints Desk 4. The question asks for Desk 2.' }, { put: '"Thank you"', say: 'That prints Thank you. The question asks for Desk 2.' }] }],
+    why: 'The quotes mark Desk 2 as text, so the print can show it.' } },
+  { kind: 'write-code', input: {
+    prompt: 'Print `Lost property`, then print `Desk 2` under it.', language: 'python',
+    code: '# Write your code here',
+    solution: 'print("Lost property")\nprint("Desk 2")',
+    tests: [{ prints: 'Lost property\nDesk 2' }],
+    why: 'Each print shows the words in its quotes. The second print starts a new line, so Desk 2 shows under Lost property.' } },
 ] }
 
 const language: ExampleLesson = { name: 'Is That Too Much?', level: 'beginner', pages: [
@@ -109,11 +108,11 @@ const maths: ExampleLesson = { name: 'Which Gym Is Cheaper?', level: 'middle-sch
     mistakes: [{ entry: '15', say: 'That pays for the 3 visits and leaves out joining.' }, { entry: '75', say: 'That pays the 20 at every visit. You join once.' }],
     whyRight: 'You pay 5 again at every visit, but 20 only once.\n$5 \\times 3 + 20 = 35$' } },
   { kind: 'keypad', input: {
-    prompt: 'The gym still asks 20 to join and 5 a visit. What do 10 visits cost?', sameAs: '70', form: 'number',
-    mistakes: [{ entry: '50', say: 'That pays for the 10 visits and leaves out joining.' }, { entry: '250', say: 'That pays the 20 at every visit. You join once.' }],
-    whyRight: '7 visits more cost $7 \\times 5 = 35$ more. The 20 for joining is paid already.\n$5 \\times 10 + 20 = 70$' } },
+    prompt: '3 visits cost 35. Each visit is 5. How much is joining, in dollars?', sameAs: '20', form: 'number',
+    mistakes: [{ entry: '35', say: 'That is the whole cost. The 3 visits are in it, and joining is what is left.' }, { entry: '15', say: 'That is what the 3 visits cost. Joining is the rest of the 35.' }],
+    whyRight: 'The 3 visits cost $5 \\times 3 = 15$. The rest of the 35 is joining:\n$35 - 15 = 20$' } },
   text(
-    'You did the same sum twice, and only the number of visits changed. So let a letter stand for it, a **variable**, and one line does for any number:',
+    'Joining is paid once, and each visit adds 5. Let a letter stand for the number of visits, a **variable**, and one line does for any number:',
     '$5x + 20$',
   ),
   { kind: 'keypad', input: {

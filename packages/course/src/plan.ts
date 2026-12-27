@@ -128,9 +128,9 @@ export function levelOf({ subject, level, key = '', learner = '' }: Pick<PlanInp
 
 /** The pages a lesson of each subject can turn on, for its plan. */
 export const LEARNED_BY: Record<Way, readonly (readonly [kind: string, does?: string])[]> = {
-  code: [['workspace', 'write a real program, a whole lesson in one page'], ['logic-gates', 'finish a circuit of gates, then watch the signal run'], ['drive-rover', 'finish a program, then watch a rover drive just as it says'], ['run-code', 'make it do this'], ['keypad', 'what does it print'], ['fill-gaps', 'finish the line'], ['put-in-order', 'build the program'], ['choose-one', 'what does the screen show']],
+  code: [['workspace', 'write a real program, a whole lesson in one page'], ['read-code', 'press each line of a program and see what it does'], ['logic-gates', 'finish a circuit of gates, then watch the signal run'], ['drive-rover', 'finish a program, then watch a rover drive just as it says'], ['run-code', 'make it do this'], ['keypad', 'what does it print'], ['fill-gaps', 'finish the line'], ['put-in-order', 'build the program'], ['choose-one', 'what does the screen show']],
   language: [['fill-gaps', 'say it'], ['match-pairs', 'tell them apart'], ['put-in-order', 'build the talk'], ['choose-one', 'what does it mean here']],
-  maths: [['change-and-see', 'set amounts until a result is right; Syntax works it out'], ['take-hold', 'pull, tap or take apart the picture itself'], ['logic-gates', 'finish a circuit of gates, then watch the signal run'], ['keypad'], ['plot', 'move a line or a point'], ['choose-points', 'find the place on a graph'], ['move-shape', 'say how a shape moves, then watch it do so'], ['build-from-tiles'], ['choose-one', 'which graph fits a rule, which is larger']],
+  maths: [['take-hold', 'pull, tap or take apart the picture itself'], ['keypad'], ['plot', 'move a line or a point'], ['choose-points', 'find the place on a graph'], ['move-shape', 'say how a shape moves, then watch it do so'], ['build-from-tiles'], ['choose-one', 'which graph fits a rule, which is larger']],
   puzzles: [['solve-clues', 'work out an order or a match'], ['choose-many', 'every place that is still open'], ['keypad', 'how many are left'], ['choose-one', 'what is sure']],
   science: [['change-and-see', 'set things up and watch what happens; Syntax works it out from your formula, and draws circuits'], ['solve-clues', 'work an order out from evidence'], ['plot'], ['keypad'], ['put-in-order'], ['choose-one', 'what happens now']],
   history: [['put-in-order', 'what led to what'], ['solve-clues', 'work it out from evidence'], ['choose-one', 'decide as they had to'], ['fill-gaps']],
@@ -141,7 +141,13 @@ export const LEARNED_BY: Record<Way, readonly (readonly [kind: string, does?: st
  *  turn on one. Without change-and-see that is too much to ask, and small questions about one thing find the idea out. */
 const MOVING = ['change-and-see', 'take-hold', 'plot', 'solve-clues']
 export const turnsOn = (way: Way, offers: Offers): string[] =>
-  MOVING.filter(kind => offers.get(kind) && (kind !== 'take-hold' || way === 'maths') && (way === 'puzzles' ? kind === 'solve-clues' : (way === 'science' || way === 'maths') && offers.get('change-and-see')))
+  MOVING.filter(kind => {
+    if (!offers.get(kind)) return false
+    if (kind === 'take-hold') return way === 'maths'
+    if (kind === 'change-and-see') return way === 'science'
+    if (way === 'puzzles') return kind === 'solve-clues'
+    return way === 'science' || way === 'maths'
+  })
 /** The language a course is on that a workspace runs, if it is one. */
 export const workIn = (topic: string) => WORK_LANGUAGES.find(name => new RegExp(`\\b${name}\\b`, 'i').test(topic))
 /** Lesson types whose programs are always Python. */
@@ -176,7 +182,7 @@ export const planFixes = {
   'plan-no-page': 'Send "by": the lesson type they find it out on, and what they do there.',
   'plan-no-climb': 'Send "harder" on every lesson: what this one adds, and how much help is left.',
   'plan-other-page': 'Start "by" with one of these, and what they do there: {asks}.',
-  'plan-nothing-moves': 'Give more lessons a "by" where they set something up and see what comes of it: "change-and-see: ...", with what they set and what they are after. In a course on puzzles that page is "solve-clues: ...".',
+  'plan-nothing-moves': 'Give more lessons a "by" where they set something up and see what comes of it: "change-and-see: ...", with what they set and what they are after. In maths that page is "take-hold: ...", where they pull the picture. In a course on puzzles that page is "solve-clues: ...".',
   'plan-crowded-name': 'Say what it teaches, one thing: "Counting With range". If it holds several subjects, make each its own lesson.',
   'plan-same-name': 'Give each lesson a name of its own.',
 } as const
@@ -225,6 +231,7 @@ export function checkPlan(input: PlanInput, taken: readonly { id: string; name: 
     if (!lesson.harder && lessons.some(one => one.harder)) add(`${at}.harder`, 'plan-no-climb', `"${lesson.name}" does not say what is harder than the lesson before.`)
     const others = namedBy(lesson)
     if (others.length && !learnedBy(lesson, offers).length) add(`${at}.by`, 'plan-other-page', `New pages are not made as ${others[0]}.`)
+    if (input.subject === 'maths' && others.some(kind => kind === 'change-and-see' || kind === 'logic-gates')) add(`${at}.by`, 'plan-other-page', `A maths lesson is not learned by ${others.find(kind => kind === 'change-and-see' || kind === 'logic-gates')}.`)
     if (waits && lesson.words.length > WORDS_A_LESSON) add(`${at}.words`, 'plan-crowded', `"${lesson.name}" needs ${lesson.words.length} new words.`)
     let id = slug(lesson.name) || `lesson-${taken.length + n + 1}`
     for (let twin = 2; ids.has(id); twin++) id = `${slug(lesson.name).slice(0, 52)}-${twin}`
@@ -232,7 +239,8 @@ export function checkPlan(input: PlanInput, taken: readonly { id: string; name: 
     return { ...lesson, id }
   })
   const moving = lessons.filter(lesson => learnedBy(lesson, offers).some(kind => MOVING.includes(kind))).length
-  if ((input.subject === 'science' || input.subject === 'maths') && offers.get('change-and-see') && lessons.some(one => one.by) && moving < Math.floor(lessons.length / 2)) add('lessons', 'plan-nothing-moves', `In ${moving} of ${lessons.length} lessons the learner sets something up and sees what happens, and half is the least.`)
+  if (input.subject === 'science' && offers.get('change-and-see') && lessons.some(one => one.by) && moving < Math.floor(lessons.length / 2)) add('lessons', 'plan-nothing-moves', `In ${moving} of ${lessons.length} lessons the learner sets something up and sees what happens, and half is the least.`)
+  if (input.subject === 'maths' && lessons.some(one => one.by) && moving < Math.floor(lessons.length / 2)) add('lessons', 'plan-nothing-moves', `In ${moving} of ${lessons.length} lessons the learner moves the picture itself, and half is the least.`)
   if (problems.length) return { ok: false, problems }
   return {
     ok: true,
@@ -533,6 +541,7 @@ export const lessonFixes = {
   'only-picks': 'Turn one or two of the questions into fill-gaps, so the learner writes part of it from tiles. For a program, write-code does it too.',
   'mostly-picks': 'Send this page whole as another lesson type, on which the learner makes the answer: {makes}.',
   'not-learned-by': 'Make page 1 or 2 that page, sent whole with its "kind". The learner finds the idea out on it, before the text page names it.',
+  'maths-aside': 'Write this page as take-hold, plot, keypad or choose-one. A maths course does not use this lesson type for now.',
   'asks-meanings': 'Put a case on the left and what comes of it on the right: "The wire is cut" and "The bulb goes out". The text page has said what the words mean.',
   'nothing-to-find': 'Add a second control, or make this one a number with a range, so there is something to work out.',
   'goal-unsaid': 'Ask for what the goal tests, with its number: "Make the bill exactly £60."',
@@ -671,6 +680,9 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
   const by = learnedBy(own, offers)
   const used = (kind: string) => pages.some(page => page.kind === kind) || plan.drafts?.[lesson.id]?.pages.some(page => page.kind === kind)
   if (!opening && by.length && !by.some(used)) add(null, 'not-learned-by', `The plan says this is learned by "${own!.by}", and no page is ${by.join(' or ')}.`)
+  if (plan.subject === 'maths') pages.forEach((page, n) => {
+    if (page.kind === 'change-and-see' || page.kind === 'logic-gates') add(n, 'maths-aside', `A maths lesson does not use ${page.kind} for now.`)
+  })
   if (plan.subject !== 'language') pages.forEach((page, n) => {
     if (page.kind === 'match-pairs' && MEANINGS.test(String((page.input as { prompt?: string }).prompt))) add(n, 'asks-meanings', 'This asks which words go with which meaning, and nobody has to think about the thing itself.')
   })

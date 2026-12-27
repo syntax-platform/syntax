@@ -7,11 +7,13 @@ metadata:
 
 # Explaining the answer
 
-The `why` says what makes the answer right, so even a lucky guess teaches: start with the thing in the question, say what happens to it, and join the steps with "because" or "so". Most take 20 to 45 words.
+The `why` says what makes the answer right, so even a lucky guess teaches: start with the thing in the question, say what happens to it, and join the steps with "because" or "so". Most take 20 to 45 words. A why that only repeats the answer teaches nothing.
 
 ## Bad and good
 
 **Bad.** From a Java course ChatGPT made in Syntax: "The counter starts at 0 and stops when it reaches 4, before printing it." It says what happens, not why it stops before printing.
+
+**Bad.** From a Java lesson written from these skills: "The print shows Hi, and the quotes stay off the screen." That is the answer again. Say why the quotes stay off.
 
 **Good.** "Java checks `i < 4` before every turn. When `i` becomes 4 the test is false, so the loop stops before printing it. It started at 0, so it printed 0, 1, 2 and 3."
 

@@ -5,7 +5,7 @@
 // are the course's own, in packages/course/src/plan.ts.
 import { ALL_OFFERED, howAnswered, LEVEL_NAMES, LEVELS, somethingToMake, wordsFor, type CourseDoc, type LessonTypes, type LessonDoc, type Level, type Offers } from '@syntax-platform/course'
 import { rulesOf, type WORK_LANGUAGES } from '@syntax-platform/course/languages'
-import { ANGLES, ASKING_PAGE, asSent, byAsking, CHANCE_PAGE, CIRCUIT_PAGES, EXAMPLE_LESSONS, flatPage, LEARNED_BY, levelOf, namedBy, nextLesson, OWN_QUIZ, OWN_SITE, PICTURE_ASK, planInEnglish, PROGRAM_PAGE, ROUNDED_PAGE, runsHere, SENTENCE, SITE_PAGE, standsAlone, subjectWords, turnsOn, TYPED_PAGES, wayOf, workIn, type Plan, type PlanInput, type Teaching, type Way } from '@syntax-platform/course/plan'
+import { ANGLES, asSent, byAsking, CHANCE_PAGE, CIRCUIT_PAGES, EXAMPLE_LESSONS, flatPage, LEARNED_BY, levelOf, namedBy, nextLesson, OWN_QUIZ, OWN_SITE, PICTURE_ASK, planInEnglish, PRINT_JS, PRINT_PAGE, ROUNDED_PAGE, runsHere, SENTENCE, SITE_PAGE, standsAlone, subjectWords, turnsOn, TYPED_PAGES, wayOf, workIn, type Plan, type PlanInput, type Teaching, type Way } from '@syntax-platform/course/plan'
 import { appCalled, APPS } from './apps.ts'
 import { ASKING, givenAt, LEVEL_NOTES, REFERENCES, SUBJECT_NOTES } from './directions.ts'
 
@@ -118,17 +118,19 @@ const USEFUL: Record<string, string> = {
   passage: 'for a text over 120 words, such as a story, poem or source, with about four questions after it: {title, author, source, text}. A question on some of its words copies them in mark, beside kind',
   'choose-one': 'to predict or judge. To find the graph that fits a rule, send four choices with only {graph: "x^2 - 4"}, no label', 'choose-many': 'to find everything that fits: a choose-one with right: true on more than one', 'choose-points': 'to choose on a graph itself, one point or every one that fits: where it turns, where it falls, which month. {prompt, x: {min, max}, y: {min, max}, curves: [{formula}], points: [{x, y, right: true}, {x, y, hint}]}', 'move-shape': 'to slide, turn, mirror or stretch a shape: the learner fills in the move, and on Check the shape does it. {prompt, x: {min, max}, y: {min, max}, shape: [[1, 1], [1, 3], [4, 1]], moves: [{slide: [3, -2]}] or {turn: 90} or {mirror: ["x", 0]} or {stretch: 2}}', 'logic-gates': 'to finish a circuit of logic gates: "?" on outputs asks what comes out, on inputs or gates what is missing, and on Check the signal runs. {prompt, inputs: [{name: "A", is: 1}, {name: "B", is: 0}], gates: [{name: "g", is: "AND", of: ["A", "B"]}], outputs: [{from: "g", is: "?"}]}', 'drive-rover': 'to finish a short Python program and watch a rover drive a map just as it says: first commands in a row, then a while, then an if, then both. Commands: forward() drives one step, so a road from [0, 0] to [2, 0] takes two; left() and right() turn on the spot. Conditions: at_goal(), road_ahead(), road_left(), road_right(), with not. ___ is a whole command or a whole condition. Any program that gets there is right. {prompt: "Drive the rover to the star.", roads: [[[0, 0], [2, 0], [2, 2]]], start: {at: [0, 0], faces: "east"}, goals: [[2, 2]], code: "while ___:\\n    forward()\\n___\\nforward()\\nforward()", answers: ["road_ahead()", "left()"], why}. x goes east, y north, both from 0 up; the learner sees no numbers, so say "the star", never "[2, 2]". closed: [[[1, 0], [1, 1]]] shuts a road', 'match-pairs': `to tell 3 to 5 lookalikes apart: {prompt, why, pairs: [{left: '7 % 2', right: '1', hint: '% gives what is left.'}]}. hint fits any wrong one`,
   'put-in-order': 'for 3 to 6 lines of code or causes, as texts in the right order, each needing the one before. A line may come twice. Never a ranking or steps that work in another order too',
-  'fill-gaps': 'to write part of a line of code or a sentence', keypad: 'to work out a number', 'build-from-tiles': 'to build a line of maths from numbers and single letters, with one = sign; never f(a)',
+  'fill-gaps': 'to write part of a line of code or a sentence. Leave out the part this lesson teaches, never a name they have not seen', keypad: 'to work out a number', 'build-from-tiles': 'to build a line of maths from numbers and single letters, with one = sign; never f(a)',
   'change-and-see': `to try out a circuit, a price, a force. Syntax works out the answer. A control with only a name is a switch, {name: 'gas', choices: ['Oxygen', 'Neon']} tested as gas = 'Oxygen'. Names are one_word, labels are read. Formulas: + - * / ^ = != < > and or not if(test, this, that) sqrt min(a, b, c) sin(angle * pi / 180). The goal tests a result, never a control, and the prompt says its number: "Make the bill exactly £60". It may be most(profit) or least(cost). What follows is a result too: customers = 100 - price / 2. No numbers in why`,
   'solve-clues': 'to work out an order or a match of 4 to 6 things. things stand in the right order; Syntax mixes them. Send the one or two true clues this page is about: Syntax adds more until one answer is left, so never solve or test it yourself. Clues say: is not, is 1st or 2nd, before, just before, next to, not next to. Each has other names and clues than the last',
   plot: 'to move something and see what changes', 'read-code': 'to walk through a program note by note', 'run-code': 'to finish a Python program of 3 to 8 lines, one or two holes, and watch it run. Syntax runs it with every answer: each has to run, and a wrong one has to print something else. say tells what it then did', workspace: 'to write a real program with files and tests. It is a whole lesson: send no other page. teach explains one new thing, its sample is not the answer. Syntax runs the solution before it saves, and one that fails a test is refused with what it gave',
   'write-code': 'to write and run Python, JavaScript or TypeScript. when runs the same program with another value from above, so every branch is tested. Test a function with {run: "double(4)", gives: 8} instead',
 }
+const READ_JAVA = { title: 'Printing a Line', body: 'This line prints Hi.', language: 'java', code: 'System.out.println("Hi");', notes: [{ on: 'System.out.println("Hi");', say: 'This line prints Hi.', try: { put: 'System.out.println("Go");', see: 'Now the line prints Go.' } }, { on: '"Hi"', say: 'The quotes mark Hi as text. They stay off the screen.' }, { on: ';', say: 'The semicolon ends the line.' }] }
+const READ_PYTHON = { title: 'Printing a Line', body: 'This line prints Hi.', language: 'python', code: 'print("Hi")', notes: [{ on: 'print("Hi")', say: 'This line prints Hi.', try: { put: 'print("Go")', see: 'Now the line prints Go.' } }, { on: '"Hi"', say: 'The quotes mark Hi as text. They stay off the screen.' }] }
 /** Lesson types whose line above says all there is to send. */
 const TOLD = ['choose-many', 'choose-points', 'move-shape', 'logic-gates', 'drive-rover', 'match-pairs']
 /** Lesson types that would be the wrong tool for a subject, or that no course on it ever used. */
 const LEAVE_OUT: Partial<Record<Way, string[]>> = {
-  code: ['passage', 'plot', 'choose-points', 'move-shape', 'build-from-tiles', 'solve-clues', 'change-and-see', 'read-code'], maths: ['passage', 'read-code', 'run-code', 'write-code', 'put-in-order', 'solve-clues'], science: ['read-code', 'run-code', 'write-code', 'build-from-tiles'],
+  code: ['passage', 'plot', 'choose-points', 'move-shape', 'build-from-tiles', 'solve-clues', 'change-and-see'], maths: ['passage', 'read-code', 'run-code', 'write-code', 'put-in-order', 'solve-clues', 'change-and-see', 'logic-gates'], science: ['read-code', 'run-code', 'write-code', 'build-from-tiles'],
   language: ['plot', 'choose-points', 'move-shape', 'build-from-tiles', 'read-code', 'run-code', 'write-code', 'change-and-see', 'solve-clues'], history: ['plot', 'choose-points', 'move-shape', 'build-from-tiles', 'read-code', 'run-code', 'write-code'],
   writing: ['plot', 'choose-points', 'move-shape', 'build-from-tiles', 'read-code', 'run-code', 'write-code', 'keypad', 'change-and-see', 'solve-clues'], other: ['build-from-tiles', 'read-code', 'run-code', 'write-code'],
   puzzles: ['passage', 'plot', 'choose-points', 'move-shape', 'build-from-tiles', 'read-code', 'run-code', 'write-code', 'put-in-order', 'change-and-see'],
@@ -150,9 +152,16 @@ const isDriven = ({ topic, learner = '', goal = '' }: { topic: string; learner?:
 const NO_CIRCUIT = ['plot', 'solve-clues']
 /** Luck has to be seen to be believed, and "play" is easy to miss in a list of options. */
 const CHANCES = /probabilit|chance|\bodds\b|\bdice\b/i
+const saidBy = (plan: Plan, next: Plan['lessons'][number]) =>
+  plan.lessons.slice(0, plan.lessons.findIndex(one => one.id === next.id) + 1)
+    .flatMap(one => [one.name, one.can, one.asks, one.teach, one.by, ...one.words.map(({ word }) => word)])
+    .join(' ')
 const ownEnding = (plan: Plan, next: Plan['lessons'][number], offers: Offers): string => {
   if (next !== plan.lessons.at(-1) || !offers.get('write-code')) return ''
-  const [own, needs] = plan.subject !== 'code' ? [] : /python/i.test(plan.topic) ? [OWN_QUIZ, '`input()` and `if`'] : /\bhtml|web ?(?:page|site)/i.test(plan.topic) ? [OWN_SITE, 'those tags'] : []
+  const said = saidBy(plan, next)
+  const python = /python/i.test(plan.topic)
+  if (python && !(/\binput\b/i.test(said) && /\bif\b/i.test(said))) return ''
+  const [own, needs] = plan.subject !== 'code' ? [] : python ? [OWN_QUIZ, '`input()` and `if`'] : /\bhtml|web ?(?:page|site)/i.test(plan.topic) ? [OWN_SITE, 'those tags'] : []
   return own ? `This is the last lesson, so its last page is one of the learner's own. If they have met ${needs}, send this page ${planInEnglish(plan) ? 'as it stands' : 'in the language of the course'}, after they have mended or built the whole thing once:\n${shownPage('write-code', own)}` : ''
 }
 const WRITES_SITE = 'to write a web page, HTML with its CSS in a <style>. The learner sees the page as they type. A test looks at it: find with text, has, count: 3, or style: {color: "brown"}. Every value a test wants stands in the prompt'
@@ -181,8 +190,9 @@ function lessonTypesText(lessonTypes: LessonTypes, { subject, topic, ...plan }: 
     if (kind === 'change-and-see' && CIRCUITS.test(topic)) return `${line}\n${CIRCUIT_PAGES.map(input => `  ${shownPage(kind, input)}`).join('\n')}`
     if (kind === 'change-and-see' && CHANCES.test(topic)) return `${line}. play tries a chance out 20 times\n  ${shownPage(kind, CHANCE_PAGE)}`
     if (kind === 'write-code' && !PROGRAMS.test(topic)) return `- ${kind}: ${WRITES_SITE}\n  ${shownPage(kind, SITE_PAGE)}`
-    if (kind === 'write-code') return `${line}\n  ${shownPage(kind, /python/i.test(topic) ? ASKING_PAGE : PROGRAM_PAGE)}`
+    if (kind === 'write-code') return `${line}. Example for the shape only; yours uses the new line this lesson teaches\n  ${shownPage(kind, /python/i.test(topic) ? PRINT_PAGE : PRINT_JS)}`
     if (kind === 'keypad' && ANGLES.test(topic)) return `${line}. A length or an angle that does not come out whole: write the calculation, in degrees, and Syntax works it out, takes the calculation or the number, and names the usual slips\n  ${shownPage(kind, ROUNDED_PAGE)}${SIDES.test(topic) ? `\n  ${FOLLOWS}\n  ${shownPage(kind, TYPED_PAGES.side.input, TYPED_PAGES.side.before)}` : ''}`
+    if (kind === 'read-code') return `${line}\n  ${shownPage(kind, /\bjava\b(?!\s*script)/i.test(topic) ? READ_JAVA : READ_PYTHON)}`
     if (kind === 'workspace') return workRow(line, workIn(topic)!)
     if (kind === 'keypad' && way === 'maths' && DRAWN.test(topic)) {
       const typed = SIDES.test(topic) ? TYPED_PAGES.side : LINES.test(topic) ? TYPED_PAGES.line : null
@@ -199,13 +209,15 @@ function lessonTypesText(lessonTypes: LessonTypes, { subject, topic, ...plan }: 
 const byIn = (by: string, offers: Offers) => (namedBy({ by }).every(kind => offers.get(kind)) ? by : by.replace(/^[^:]*:\s*/, '')).replace(/[.]$/, '')
 const briefOf = (plan: Plan, lesson: Plan['lessons'][number], number: number, whole: boolean, offers: Offers) => [
   `Lesson ${number}, "${lesson.name}" (lessonId "${lesson.id}").${whole ? ` After it the learner can ${lesson.can.replace(/[.]$/, '')}.` : ''}${lesson.harder ? ` Harder than the last: ${lesson.harder.replace(/[.]$/, '')}.` : ''}`,
-  ...(number === 1 ? ['This is the opening. Write it in your own words. Page 1 is a text page: what this subject is, beside the smallest example. Page 2 is a text page: what this course will teach, in sentences, not a list. Then they try one small thing.'] : []),
+  ...(number === 1 ? ['This is the opening. Write it in your own words. Use 3 to 6 pages. Page 1 is a text page: what this subject is, beside the smallest example. Page 2 is a text page: what this course will teach, in sentences, not a list. Then they try one small thing.'] : standsAlone(lesson, offers) ? [] : [`Write 7 to 9 pages about this one thing: ${wayOf(plan.subject, plan.topic) === 'code' && offers.get('read-code') ? 'a read-code or two quick tries' : 'two quick tries'}, one text page, harder questions, and a last one where the usual mistake looks right. From page 2 on, change what they do, not only the numbers. The last question does not say the mistake.`]),
   ...(standsAlone(lesson, offers) ? [`It is one page, a workspace, and nothing beside it. ${lesson.asks ? `Its "teach" answers: "${lesson.asks}"` : 'Its "teach" says one thing.'}${whole ? ` The answer: ${lesson.teach.replace(/[.]$/, '')}.` : ''} ${theyDo(lesson.by!, offers)} The sample in "teach" uses other names and values than the answer. Until they have learned methods, a test is what the program prints: {"prints": "15"}, with no "run".`]
     : lesson.asks ? [`${number === 1 ? 'The opening pages say what it is. Then they try. After that they wonder' : 'After the first tries they wonder'}: "${lesson.asks}" The text page answers that and nothing else. Page 1 asks without that new word.${whole ? ` The answer: ${lesson.teach.replace(/[.]$/, '')}.` : ''}`] : whole ? [`What the text page says: ${lesson.teach.replace(/[.]$/, '')}.`] : []),
-  ...(lesson.by && !standsAlone(lesson, offers) ? [`They find it out on ${number === 1 ? 'a page after the opening' : byAsking(wayOf(plan.subject, plan.topic), offers) ? 'the first two or three pages, with one thing changed each time' : 'page 1 or 2'}: ${byIn(lesson.by, offers)}.${/^change-and-see\b/.test(lesson.by) && offers.get('change-and-see') ? ' The question asks for the result, never what to set: "Make the new price £24", not "Set the discount to 20%". The goal tests that result, never a control.' : ''}`] : []),
+  ...(lesson.by && !standsAlone(lesson, offers) ? [namedBy(lesson).includes('write-code') && number > 1 ? 'They first see a finished program on page 1. They write the new line on the last page.' : `They find it out on ${number === 1 ? 'a page after the opening' : byAsking(wayOf(plan.subject, plan.topic), offers) ? 'the first two or three pages, with one thing changed each time' : 'page 1 or 2'}: ${byIn(lesson.by, offers)}.${/^change-and-see\b/.test(lesson.by) && offers.get('change-and-see') ? ' The question asks for the result, never what to set: "Make the new price £24", not "Set the discount to 20%". The goal tests that result, never a control.' : ''}`] : []),
   ...(lesson.words.length ? [`New words: ${lesson.words.map(({ word, means }) => (whole ? `${word} (${means.replace(/[.]$/, '')})` : word)).join('; ')}. Say what a new word means before a question uses it.`] : []),
-  ...(lesson.trap ? [`Catch this mistake: ${lesson.trap.replace(/[.]$/, '')}.`] : []),
-  ...(wayOf(plan.subject, plan.topic) === 'maths' ? ['Each percentage is of that thing\'s own price, never of a total made of different things. A question gives every price the learner needs.'] : []),
+  ...(lesson.trap ? [`Catch this mistake: ${lesson.trap.replace(/[.]$/, '')}. The last question does not say the mistake.`] : []),
+  ...(wayOf(plan.subject, plan.topic) === 'maths' ? ['Each percentage is of that thing\'s own price, never of a total made of different things. A question gives every price the learner needs.', ...(number === 1 ? [] : ['Page 1 lets them find the idea out. The rule waits for the text page.'])] : []),
+  ...(wayOf(plan.subject, plan.topic) === 'code' ? ['Use only lines this lesson and earlier lessons taught. This lesson uses the new line it teaches.'] : []),
+  ...(offers.get('write-code') && PROGRAMS.test(plan.topic) && !standsAlone(lesson, offers) ? ['This lesson ends with a write-code page. They write the new line, and running it shows what it does.'] : []),
   ...(lesson.source ? [`Read ${lesson.source} first, if you can open it, for the facts. Use your own words.`] : []),
 ].join('\n')
 
@@ -251,9 +263,11 @@ function howToWrite(plan: Plan, course: Pick<CourseDoc, 'lessons'> | null, lesso
 }
 
 /** So that lessons do not all open and end alike. Said beforehand: said afterwards, it cost a page sent again. */
-const otherEnds = (last: LessonDoc | undefined) => {
+const otherEnds = (last: LessonDoc | undefined, endsWriting: boolean) => {
   const [first, end] = [last?.pages[0]?.kind, last?.pages.at(-1)?.kind]
-  return first && end ? `Last time it opened on ${first} and ended on ${end}: this one ${first === end ? 'does neither' : 'opens and ends on others'}. ` : ''
+  if (!first || !end) return ''
+  if (endsWriting) return `Last time it opened on ${first} and ended on ${end}: this one opens on another. It still ends with write-code. `
+  return `Last time it opened on ${first} and ended on ${end}: this one ${first === end ? 'does neither' : 'opens and ends on others'}. `
 }
 
 /** In the answer to every planned lesson but the last. */
@@ -267,7 +281,7 @@ export function afterLesson(plan: Plan, courseId: string, course: Pick<CourseDoc
   const made = course.lessons
   if (next) {
     const ending = ownEnding(plan, next, offers)
-    return `${madeOf(plan, course)} lessons made. ${GO_ON}\n\n${made.length === 1 ? `${wholeLesson(plan, offers)}\n\n` : ''}${briefOf(plan, next, made.length + 1, false, offers)}\n\nPage 1 is a try, not text. It uses what they already know. It does not talk about the last lesson or the course. One text page, after the first tries. A question is one to three short sentences: the facts first, the question last. A hint never names the right answer. ${offers.get('workspace') && !standsAlone(next, offers) ? 'A workspace is a whole lesson of its own. This lesson is not one. ' : ''}${somethingToMake(offers) && !standsAlone(next, offers) ? `${otherEnds(made.at(-1))}At most half the questions pick from a list.${offers.get('fill-gaps') ? ' A fill-gaps mistake names a tile that is on the page.' : ''} Choices that are prices or numbers all look alike. ` : ''}${ending && `\n\n${ending}`}`
+    return `${madeOf(plan, course)} lessons made. ${GO_ON}\n\n${made.length === 1 ? `${wholeLesson(plan, offers)}\n\n` : ''}${briefOf(plan, next, made.length + 1, false, offers)}\n\n${standsAlone(next, offers) ? 'This lesson is one workspace page. ' : `Write 7 to 9 pages. Page 1 is ${wayOf(plan.subject, plan.topic) === 'code' && offers.get('read-code') ? 'a read-code or a try' : 'a try, not text'}. It uses what they already know. It does not talk about the last lesson or the course. One text page, after the first tries. From page 2 on, change what they do, not only the numbers. The last question does not say the mistake. `} A question is one to three short sentences: the facts first, the question last. A hint never names the right answer. ${offers.get('workspace') && !standsAlone(next, offers) ? 'A workspace is a whole lesson of its own. This lesson is not one. ' : ''}${somethingToMake(offers) && !standsAlone(next, offers) ? `${otherEnds(made.at(-1), !!(offers.get('write-code') && PROGRAMS.test(plan.topic)))}At most half the questions pick from a list.${offers.get('fill-gaps') ? ' A fill-gaps mistake names a tile that is on the page.' : ''} Choices that are prices or numbers all look alike. ` : ''}${ending && `\n\n${ending}`}`
   }
   return [
     `Every planned lesson is made. The courseId is "${courseId}".`,

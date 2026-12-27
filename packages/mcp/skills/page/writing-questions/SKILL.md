@@ -7,7 +7,7 @@ metadata:
 
 # Writing questions
 
-Facts first, the question last, in at most three short sentences and under 35 words. Ask what needs the idea: a prediction, something to make, a reason or a judgement, never what they can recall or read off the page.
+Facts first, the question last, in at most three short sentences and under 35 words. A program the question asks about goes above it, never as a fence in the question. Syntax refuses a fence there. Ask what needs the idea: a prediction, something to make, a reason or a judgement, never what they can recall or read off the page. A gap leaves out the part this lesson teaches, never a name they have not seen.
 
 ## Bad and good
 
