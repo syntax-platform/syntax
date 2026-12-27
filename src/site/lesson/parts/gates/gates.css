@@ -26,19 +26,17 @@
 .sx-wire-dot-lit { fill: color-mix(in srgb, var(--sx-ink) 62%, var(--sx-bg)); }
 [data-bit='1'] > .sx-wire-dot-lit { fill: var(--one); }
 
-/* A gate: its side is seen below its face. */
+/* A gate: a clean wire outline on the card surface, so the schematic reads like real wires. */
 .sx-gates-gate { position: absolute; transform: translate(-50%, -50%); }
-.sx-gate { display: block; overflow: visible; stroke-linejoin: round; stroke-width: 6px; }
+.sx-gate { display: block; overflow: visible; stroke-linejoin: round; stroke-linecap: round; stroke-width: 2.75px; }
 .sx-gate[data-gate='AND'], .sx-gate[data-gate='NAND'] { --face: var(--gate-and); }
 .sx-gate[data-gate='OR'], .sx-gate[data-gate='NOR'] { --face: var(--gate-or); }
 .sx-gate[data-gate='NOT'] { --face: var(--gate-not); }
 .sx-gate[data-gate='XOR'] { --face: var(--gate-xor); }
-.sx-gate-side { --face-now: color-mix(in srgb, var(--face), #000 38%); }
-.sx-gate-face { --face-now: var(--face); }
-.sx-gate :is(path, circle) { fill: var(--face-now); stroke: var(--face-now); }
-.sx-gate circle { stroke-width: 0; }
-.sx-gate .sx-gate-bow { fill: none; stroke-width: 5px; stroke-linecap: round; }
-.sx-gate text { fill: #fff; font-family: var(--sx-font-sans); font-weight: 700; text-anchor: middle; dominant-baseline: central; letter-spacing: 0.02em; }
+.sx-gate-body, .sx-gate-ring { fill: var(--sx-bg); stroke: color-mix(in srgb, var(--sx-ink) 74%, var(--sx-bg)); }
+.sx-gate-body { fill: color-mix(in srgb, var(--face) 6%, var(--sx-bg)); }
+.sx-gate-bow { fill: none; stroke: color-mix(in srgb, var(--sx-ink) 74%, var(--sx-bg)); }
+.sx-gate text { fill: var(--sx-ink); font-family: var(--sx-font-sans); font-weight: 700; text-anchor: middle; dominant-baseline: central; letter-spacing: 0.02em; stroke: none; }
 
 /* A 0 or a 1, as a key. */
 .sx-bit { position: absolute; padding: 0; border: 0; background: none; transform: translate(-50%, -50%); font-family: var(--sx-font-sans); font-size: calc(var(--draw-number) * 1.3); font-weight: 700; line-height: 1; }
@@ -68,17 +66,18 @@ button.sx-bit:active:not(:disabled) > i { transform: translateY(4px); }
 .sx-gates .sx-tile[data-away] .sx-gate { opacity: 0.16; filter: grayscale(1); }
 .sx-gates .sx-tile { margin: 5px 8px; }
 .sx-gates.sx-gates.sx-gates :is(.sx-tile, .sx-space[data-holds]):active > .sx-tile-face { transform: none; clip-path: none; }
-.sx-gates :is(.sx-tile, .sx-space[data-holds]):active:not(:disabled, [data-away]) .sx-gate-top { transform: translateY(4px); }
-.sx-gate-top { transition: transform 90ms ease-out; }
-.sx-gates .sx-tile-carried .sx-gate { filter: drop-shadow(0 12px 10px rgb(0 0 0 / 0.3)); }
+.sx-gates :is(.sx-tile, .sx-space[data-holds]):active:not(:disabled, [data-away]) .sx-gate-top { opacity: 0.72; }
+.sx-gate-top { transition: opacity 90ms ease-out; }
+.sx-gates .sx-tile-carried .sx-gate { filter: drop-shadow(0 8px 10px rgb(0 0 0 / 0.18)); }
+.sx-gates .sx-tile-carried .sx-gate :is(.sx-gate-body, .sx-gate-ring, .sx-gate-bow) { stroke: var(--one); }
 
 /* The signal runs. */
 .sx-gates[data-phase='run'] .sx-wire-lit { animation: sx-wire-run 400ms var(--wait) linear both; }
 @keyframes sx-wire-run { from { stroke-dashoffset: 1; opacity: 1; } to { stroke-dashoffset: 0; } }
 .sx-gates[data-phase='run'] .sx-wire-dot-lit { animation: sx-wire-dot 90ms calc(var(--wait) + 90ms) linear both; }
 @keyframes sx-wire-dot { from { opacity: 0; } }
-.sx-gates[data-phase='run'] .sx-gates-gate .sx-gate-top { animation: sx-gate-press 300ms var(--wait) cubic-bezier(0.3, 0, 0.3, 1); }
-@keyframes sx-gate-press { 35% { transform: translateY(5px); } 75% { transform: translateY(-2px); } }
+.sx-gates[data-phase='run'] .sx-gates-gate .sx-gate-body { animation: sx-gate-pulse 300ms var(--wait) ease-out; }
+@keyframes sx-gate-pulse { 35% { stroke: var(--one); fill: color-mix(in srgb, var(--one) 16%, var(--sx-bg)); } }
 .sx-gates[data-phase='run'] .sx-bit[data-reached] > i { animation: sx-bit-reach 340ms var(--wait) cubic-bezier(0.3, 0, 0.3, 1) backwards; }
 .sx-gates[data-phase='run'] .sx-bit[data-reached] > i[data-turned] { animation: var(--turn), sx-bit-reach 340ms var(--wait) cubic-bezier(0.3, 0, 0.3, 1) backwards; }
 @keyframes sx-bit-reach { from { background: var(--nought); color: var(--nought-ink); box-shadow: 0 var(--deep) 0 var(--nought-side); } 35% { transform: translateY(5px); } 70% { transform: translateY(-3px); } }
