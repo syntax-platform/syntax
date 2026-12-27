@@ -67,7 +67,7 @@ Only when asked. One concern each, with a title like `fix(lesson): keep graph sl
 | Anything a learner sees, handles or reads in a lesson | [lesson-types](.claude/skills/lesson-types/SKILL.md) |
 | Courses: format, checker, lesson types, actions | [packages/course](packages/course/README.md), [actions.ts](packages/course/src/actions.ts) |
 | Server, sign-in for AIs, live updates | [server](server/README.md), [door.ts](server/src/door.ts) |
-| MCP | [packages/mcp](packages/mcp/README.md), mounted by [mcp.ts](server/src/mcp.ts). What AIs are taught is there too: `skills/`, `directions/`, `apps/` and [teach.ts](packages/mcp/src/teach.ts). `server/mcp/` is Stable's packed copy, and syntax-mcp on GitHub is a copy too: never edited |
+| MCP | [packages/mcp](packages/mcp/README.md), mounted by [mcp.ts](server/src/mcp.ts). What AIs are taught is there too: `skills/`, `directions/`, `apps/` and [teach.ts](packages/mcp/src/teach.ts). syntax-mcp on GitHub is a copy: never edited |
 | Admins | [admin.md](docs/running/admin.md), [admin.ts](server/src/admin.ts) |
 | The app's shared controls | [ui](src/site/ui/README.md), live at `/dev/ui` |
 | Lesson components, live | `src/showcase/`, at `/showcase` |
@@ -82,6 +82,7 @@ Only when asked. One concern each, with a title like `fix(lesson): keep graph sl
 
 - **Course** is the whole thing, **lesson** one sitting, **page** one step. Never call a course a lesson. **Learner** takes courses, **author** (a person or an AI) makes them, **builder** changes Syntax. **Dev** is this computer, **Alpha** the newest merge, **Beta** what everyone uses until 1.0, **Stable** what everyone uses after it.
 - One way to do each thing. Course rules live only in `packages/course/`.
+- **No backwards compatibility, unless it is hugely necessary** (N231). Rename or replace something and the old one goes in the same change, everywhere: no second name, no "if it is an older one". Hugely necessary means a person would lose something: progress and courses they saved must still open. If you think a case is, say why where it stands.
 - Infer types; avoid `any`. Effects only talk to something outside React.
 - No comment unless the code cannot show it. No plans or finished-work records here.
 - Plain English everywhere, labels in Title Case, no em dashes.

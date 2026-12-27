@@ -82,7 +82,7 @@ export const askFirst = (app?: string) => [
 
 const withWord = (topic: string) => subjectWords(topic).map(word => `"${word}"`).join(' or ') || 'the word for its subject'
 
-/** How a course is planned, and what to send. An older caller says nothing about the request, so it is told when to ask. */
+/** How a course is planned, and what to send. A call that says nothing about the request is told when to ask. */
 export function howToPlan({ subject, topic, request, learner, ...sent }: Pick<PlanInput, 'subject' | 'topic' | 'request'> & { level?: Level; learner?: string; goal?: string }, app?: string, offers: Offers = ALL_OFFERED): string {
   if (request === 'open' || request === 'school') return askFirst(app)
   const order = orderFor(subject, topic, learner)
@@ -244,7 +244,7 @@ const otherEnds = (last: LessonDoc | undefined) => {
 
 /** In the answer to every planned lesson but the last. */
 const GO_ON = 'Write the next one now, without stopping, with write_lesson.'
-/** Whether that answer asks for another lesson. An older MCP or server never meets a field it does not know. */
+/** Whether that answer asks for another lesson. */
 export const asksForNext = (text: unknown): boolean => String(text).includes(GO_ON)
 
 /** What to do after a lesson is saved: the next one, or the last look. */

@@ -169,7 +169,7 @@ export function createApp(
       if (run !== undefined && !RUN_ID.test(run)) return refuse(c, 400, 'X-Syntax-Run is letters, digits, - and _, at most 64.')
       actor = {
         kind: c.req.header('x-syntax-actor') === 'cli' ? 'cli' : 'ai',
-        id: caller.userId, connectionId: caller.connectionId, aiName: caller.app, tools: caller.channel,
+        id: caller.userId, connectionId: caller.connectionId, aiName: caller.app,
         ...(run ? { runId: run } : {}),
       }
     }
@@ -313,7 +313,7 @@ export function createApp(
       // The screen says it showed what an admin's AI can do. One from before that never agrees to it by accident.
       if (body.shownAsAdmin !== true) return refuse(c, 400, 'Open this again in the newest Syntax to connect an AI as an admin.')
     }
-    const done = await approve(db, userId, body, body.allow === true, { scope: forAdmin ? 'admin' : 'courses', channel: body.channel === 'beta' ? 'beta' : 'stable' })
+    const done = await approve(db, userId, body, body.allow === true, forAdmin ? 'admin' : 'courses')
     return done.ok ? c.json({ redirect: done.redirect }) : refuse(c, done.status, done.description)
   })
   app.get('/api/connections', async c => personOnly(c) ?? c.json({ connections: await listConnections(db, c.get('caller').userId) }))

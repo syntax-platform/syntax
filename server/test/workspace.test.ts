@@ -6,7 +6,7 @@ import { setup } from './helpers.ts'
 
 test('a workspace with a wrong solution is refused with what it gave, nothing is saved, and the mended one is', async () => {
   const t = await setup()
-  const as = (await t.connect('u1', 'Claude', { channel: 'beta' })).tokens.access_token as string
+  const as = (await t.connect('u1', 'Claude')).tokens.access_token as string
   const { sample } = rulesOf('java')
   const { body: kept } = await t.call('POST', '/api/plans', as, {
     subject: 'code', topic: 'Java', learner: 'has never written code', level: 'beginner', key: keyOf('code', 'beginner'), name: 'First Java', goal: 'Write a small till that adds up a sale.',

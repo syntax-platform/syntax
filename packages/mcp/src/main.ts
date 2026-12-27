@@ -1,7 +1,6 @@
 // `npm start`: the MCP by itself at http://localhost:8790/mcp, speaking to a Syntax course server over HTTP.
 import { createServer } from 'node:http'
 import { Readable } from 'node:stream'
-import { CONTRACT } from '@syntax-platform/course/actions'
 import { createMcp } from './http.ts'
 import { signInWith } from './remote.ts'
 import { log, settings } from './settings.ts'
@@ -22,7 +21,7 @@ async function answer(request: Request): Promise<Response> {
   if (pathname === '/mcp') return mcp(request)
   // An AI app reads this to learn that people sign in at Syntax, never here.
   if (pathname === DISCOVERY) return Response.json({ resource: `${self}/mcp`, authorization_servers: [server], bearer_methods_supported: ['header'] })
-  if (pathname === '/health') return Response.json({ ok: true, contract: CONTRACT, server })
+  if (pathname === '/health') return Response.json({ ok: true, server })
   return Response.json({ code: 'not_found', error: 'The MCP is at /mcp.' }, { status: 404 })
 }
 

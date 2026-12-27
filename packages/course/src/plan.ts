@@ -113,7 +113,7 @@ const SAYS_LEVEL: [Level, RegExp][] = [
   ['advanced', /\badvanced\b/i], ['intermediate', /\bintermediate\b/i],
 ]
 /** The level of a course whose AI did not say one: the one its key was given for, what it says of the learner, or the
- *  usual one. An older MCP has no field for it. */
+ *  usual one. */
 export function levelOf({ subject, level, key = '', learner = '' }: Pick<PlanInput, 'subject'> & { level?: Level; key?: string; learner?: string }): Level {
   if (level) return level
   const given = key.slice(subject.length + 1).replace(/-[^-]+$/, '')

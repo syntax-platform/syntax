@@ -111,9 +111,8 @@ try {
   }
   const { tools } = await client.listTools()
   assert.match((await use('guide')).content[0].text, /Make a Syntax course/)
-  // By their older names, which Stable's MCP has and every newer one still answers to.
-  await use('list_kinds')
-  assert.match((await use('read_kind', { kind: 'choose-one, put-in-order' })).content[0].text, /put-in-order/)
+  await use('list_lesson_types')
+  assert.match((await use('read_lesson_types', { types: 'choose-one, put-in-order' })).content[0].text, /put-in-order/)
   const question = (id, prompt) => ({ id, kind: 'choose-one', input: {
     prompt, answer: 'nine', why: 'The cut drops everything after the point.',
     choices: [{ id: 'nine', label: '9' }, { id: 'ten', label: '10', hint: 'That rounds up. A cut never rounds.' }],

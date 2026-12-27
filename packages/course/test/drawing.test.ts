@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { withPicturesLike } from '../src/drawing/like.js'
-import { DrawingFigure, builtInLessonTypes, lightsOn, partInWords, partTrouble, takeHoldType, withoutParts } from '../src/index.js'
+import { DrawingFigure, builtInLessonTypes, lightsOn, partInWords, partTrouble, takeHoldType } from '../src/index.js'
 import { readLessonType } from '../src/schema.js'
 
 const door = { type: 'card', looks: 'shop', title: 'Hill Gym', lines: ['Each visit: 5'] }
@@ -86,10 +86,6 @@ test('what a drawing has not is refused with what it has, and nth counts', () =>
 test('a listener hears what a value lights by its name', () => {
   expect(partInWords(board, { on: 'n' })).toBe('tickets, 5x + 20 =, Hill')
   expect(partInWords(board, { on: 'x' })).toBe('x')
-})
-
-test('a Syntax that knows no drawing is given what it says', () => {
-  expect(withoutParts({ kind: 'keypad', before: [{ figure: board }], input: { prompt: 'How much?' } }).before).toEqual([{ text: board.says }])
 })
 
 test('a picture sent flat above a question can be like another', () => {

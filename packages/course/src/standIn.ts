@@ -1,18 +1,12 @@
-// A page in a place that cannot play it: a chat card is packed with the kinds of its own day, and a course may hold a
-// page made after it. Such a page is never left out, because what follows may ask about it. Its words stand there.
-import type { z } from 'zod'
+// A page in a place that cannot play it: a chat keeps the card it opened with, and a course may get a page
+// that this card has never heard of. Such a page is never left out, because what follows may ask about it. Its words stand there.
 import { PageContent, type PageDoc } from './doc.js'
-import { saysOf, withoutParts } from './figures/parts.js'
+import { saysOf } from './figures/parts.js'
 import type { LessonTypes } from './lesson-types.js'
-import { withOneTray } from './lesson-types/fill-gaps.js'
-import { withoutPairHints } from './lesson-types/match-pairs.js'
-
-/** What a place knows: its lesson types, and what it can show above a page. */
-export interface Shows { lessonTypes: Pick<LessonTypes, 'get'>; content?: Pick<z.ZodType, 'safeParse'> }
 
 /** Whether a place that knows these lesson types draws the page whole. */
-export function canShow(page: PageDoc, { lessonTypes, content = PageContent }: Shows): boolean {
-  return !!lessonTypes.get(page.kind)?.input.safeParse(page.input).success && (page.before ?? []).every(item => content.safeParse(item).success)
+export function canShow(page: PageDoc, lessonTypes: Pick<LessonTypes, 'get'>): boolean {
+  return !!lessonTypes.get(page.kind)?.input.safeParse(page.input).success && (page.before ?? []).every(item => PageContent.safeParse(item).success)
 }
 
 export const CANNOT_PLAY = 'This page cannot be played here. Open the course in Syntax to play it.'
@@ -38,12 +32,4 @@ export function standInFor(page: PageDoc, hasButton = false): PageDoc {
   const title = said(input.title)
   const words = short([...before, said(input.prompt), said(saysOf(input)), said(input.text)].filter(Boolean).join('\n\n'))
   return { id: page.id, kind: 'text', input: { ...(title && title.length <= TITLE ? { title } : {}), body: hasButton && words ? words : [words, CANNOT_PLAY].filter(Boolean).join('\n\n') } }
-}
-
-/** The most of a page that a place can show: the page, the same page without the lights, the own words of a gap or the
- *  hints of a pair that it does not know, or only its words. */
-export function asShownIn(page: PageDoc, shows: Shows): PageDoc {
-  if (canShow(page, shows)) return page
-  const plain = withoutPairHints(withOneTray(withoutParts(page)))
-  return canShow(plain, shows) ? plain : standInFor(page)
 }

@@ -82,16 +82,3 @@ it('puts the admin system\'s tools and skills before the course ones, and publis
   await t.db.execute(sql`update users set role = 'learner' where id = ${helper}`)
   await assert.rejects(use('overview'))
 })
-
-it('answers each connection with the MCP of the website it was made on, at one address', async () => {
-  const versionOf = async (user: string, channel?: string) => {
-    const { client } = await open('/mcp', (await t.connect(user, 'Claude', { channel: channel ?? 'stable' })).tokens.access_token)
-    const { version } = client.getServerVersion()!
-    await client.close()
-    return version
-  }
-  const [stable, beta, other] = [await versionOf('user_stable'), await versionOf('user_beta', 'beta'), await versionOf('user_odd', 'nightly')]
-  assert.doesNotMatch(stable, /-/)
-  assert.notEqual(stable, beta)
-  assert.equal(other, stable)
-})

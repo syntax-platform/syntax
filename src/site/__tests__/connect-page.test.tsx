@@ -265,6 +265,6 @@ describe('an AI that asks to run Syntax', () => {
     expect(serverMock.callServer.mock.calls[0]![1]).toContain('scope=admin')
     await act(async () => { fireEvent.click(screen.getByText('Allow as Admin')) })
     const sent = serverMock.callServer.mock.calls.find(([method]) => method === 'POST')!
-    expect(sent[2]).toMatchObject({ allow: true, shownAsAdmin: true, channel: 'stable', scope: 'admin' })
+    expect(sent[2]).toMatchObject({ allow: true, shownAsAdmin: true, scope: 'admin' })
   })
 })

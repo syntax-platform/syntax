@@ -21,7 +21,7 @@ import { makersOf } from './makers.ts'
 import { claimRun, connectionActive, connectionRevoked, placeFromOps, wrongRun } from './runs.ts'
 import { log } from './log.ts'
 import { lastRunByCourse } from './notes.ts'
-import { KEEP_PAGE, lessonTypes, lessonTypesFor, OFFERED, sendsStandIn, showsPassages } from './tools.ts'
+import { lessonTypes, lessonTypesFor, OFFERED } from './tools.ts'
 import { ensureUser } from './users.ts'
 
 export { events, type Actor, type Change, type CourseEvent, type Done, type Fail, type RunStatus, type RunSummary } from './events.ts'
@@ -402,10 +402,6 @@ export function applyCourseOps(db: Db, courseId: string, actor: Actor, ops: unkn
   return commit(db, courseId, actor, requestId, async current => {
     if (!Array.isArray(ops) || ops.length === 0)
       return fail(422, 'Send "ops": a list of operations, like [{ "op": "course.rename", "args": { "name": "Slopes" } }].')
-    if (actor.kind === 'ai' && sendsStandIn(ops)) {
-      log('warn', 'course.stand_in_refused', { courseId, actor })
-      return fail(422, KEEP_PAGE)
-    }
     // A null or a bare string used to throw inside the course core and come back as a server error.
     if (!ops.every(isOp)) {
       log('warn', 'course.ops_refused', { courseId, fix: 'An operation was not an object with a name.' })
@@ -425,7 +421,7 @@ export function applyCourseOps(db: Db, courseId: string, actor: Actor, ops: unkn
     // Work only new edits. The inverse and replay operations in the log already have answers.
     const edits = spellOut(ops).map(sculpted)
     // A person's edits are on their screen already, as they made them.
-    const { calls, notes } = actor.kind === 'person' || !showsPassages(actor) ? { calls: edits, notes: [] } : passagesInOps(current.course, edits)
+    const { calls, notes } = actor.kind === 'person' ? { calls: edits, notes: [] } : passagesInOps(current.course, edits)
     const prepared = await workEdits(current.course, calls, actor.id)
     if (!prepared.ok) {
       log('warn', 'course.ops_refused', { courseId, fix: prepared.error, actor })
@@ -634,10 +630,10 @@ const mixNewChoices = (ops: OpCall[]): OpCall[] => ops.map(call => {
 })
 
 /** A course as a save reads it: upgraded, worked out, then checked by the core. An AI's course must also teach. */
-async function prepareCourse(input: unknown, actor?: Pick<Actor, 'id' | 'kind' | 'tools'>) {
+async function prepareCourse(input: unknown, actor?: Pick<Actor, 'id' | 'kind'>) {
   const upgraded = upgradeCourse(input)
   // A person's course may have been saved on their device long ago, and stays as it is.
-  if (actor?.kind !== 'person' && showsPassages(actor)) {
+  if (actor?.kind !== 'person') {
     const { course, notes } = withPassages(upgraded.input)
     upgraded.input = course
     upgraded.notes.push(...notes)
@@ -653,7 +649,7 @@ async function prepareCourse(input: unknown, actor?: Pick<Actor, 'id' | 'kind' |
 }
 
 /** The whole course as a save would see it. Writes nothing. */
-export async function checkWholeCourse(input: unknown, actor?: Pick<Actor, 'id' | 'kind' | 'tools'>) {
+export async function checkWholeCourse(input: unknown, actor?: Pick<Actor, 'id' | 'kind'>) {
   const checked = await prepareCourse(input, actor)
   if (!checked.ok) log('info', 'course.check_found_problems', { problems: checked.problems.length, first: checked.problems[0]?.at })
   return { ok: checked.ok, problems: checked.ok ? [] : checked.problems, warnings: checked.warnings, notes: checked.notes }

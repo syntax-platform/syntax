@@ -8,7 +8,7 @@ interface Place { page: PageDoc; signature: string; engine: LessonEngine; stands
 
 /** A card lives as long as its chat, and a course goes on changing. A page it cannot play is there in its words. */
 const place = (page: PageDoc, broken = false): Place => {
-  const standsIn = broken || !canDrawPage(page.kind) || !canShow(page, { lessonTypes: siteLessonTypes })
+  const standsIn = broken || !canDrawPage(page.kind) || !canShow(page, siteLessonTypes)
   return { page, signature: pageSignature(page), engine: new LessonEngine([standsIn ? standInFor(page, true) : page], siteLessonTypes), standsIn }
 }
 const isOpen = ({ engine }: Place) => !['done', 'empty'].includes(engine.read().phase)

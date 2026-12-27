@@ -1,7 +1,7 @@
 // A text page whose words come in parts, each lighting what it speaks of in the picture above.
 import assert from 'node:assert/strict'
 import { test } from 'vitest'
-import { checkCourse, craftProblems, newCourse, partInWords, withoutParts, type PageDoc, type ProgramFigure } from '../src/index.js'
+import { checkCourse, craftProblems, newCourse, partInWords, type PageDoc, type ProgramFigure } from '../src/index.js'
 import { courseLessonTypes } from '../src/parts/index.js'
 
 const code = 'height = 0\nfor turn in range(10):\n    height = height + 5\n    print(height)'
@@ -51,13 +51,4 @@ test('a listener hears which lines are meant', () => {
   assert.equal(partInWords(program, { on: 'range(10)' }), 'Line 2: range(10)')
   assert.equal(partInWords(program, { on: 'height' }), 'Lines 1, 3, 4: height')
   assert.equal(partInWords(program, { on: 'count' }), null)
-})
-
-test('a Syntax that knows no parts gets the same words as plain text, and the program as code', () => {
-  const plain = withoutParts(said(good) as PageDoc)
-  assert.equal((plain.input as { body: string }).body, good.map(part => part.say).join('\n'))
-  assert.deepEqual(plain.before, [{ figure: { type: 'code', language: 'python', code } }])
-  assert.deepEqual(wrong(plain), [])
-  const old = { id: 'p', kind: 'text', input: { body: 'Slope.' } }
-  assert.equal(withoutParts(old), old)
 })

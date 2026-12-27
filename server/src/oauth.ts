@@ -10,7 +10,7 @@ import { cors } from 'hono/cors'
 import { and, desc, eq, isNull, lt } from 'drizzle-orm'
 import type { AuthResult } from './auth.ts'
 import type { Db } from './db/index.ts'
-import { aiConnections, oauthClients, oauthTokens, type ConnectionScope, type McpChannel } from './db/schema.ts'
+import { aiConnections, oauthClients, oauthTokens, type ConnectionScope } from './db/schema.ts'
 import { toMs, toMsOrNull } from './db/time.ts'
 import { events, stopRunsForConnection } from './courses.ts'
 import { serialize } from './events.ts'
@@ -93,12 +93,9 @@ export const ADMIN_MCP = '/mcp/admin'
 export const asksForAdmin = (params: Record<string, unknown>, urls: OAuthUrls) =>
   params.resource === urls.server + ADMIN_MCP || (typeof params.scope === 'string' && params.scope.split(' ').includes('admin'))
 
-/** What a person agreed to on the approval screen. */
-export interface Agreed { scope: ConnectionScope; channel: McpChannel }
-
 /** The person approved (or declined) on the website, signed in with Clerk. Returns where to send
  *  the browser: back to the app with a one-use code, or with access_denied. */
-export async function approve(db: Db, userId: string, params: Record<string, unknown>, allow: boolean, { scope, channel }: Agreed) {
+export async function approve(db: Db, userId: string, params: Record<string, unknown>, allow: boolean, scope: ConnectionScope) {
   const checked = await checkRequest(db, params)
   if (!checked.ok) return checked
   const back = new URL(checked.redirectUri)
@@ -115,10 +112,8 @@ export async function approve(db: Db, userId: string, params: Record<string, unk
     .from(aiConnections)
     .where(and(eq(aiConnections.userId, userId), eq(aiConnections.clientId, checked.client.id), eq(aiConnections.scope, scope), isNull(aiConnections.revokedAt)))
   if (!connection) {
-    ;[connection] = await db.insert(aiConnections).values({ id: randomUUID(), userId, clientId: checked.client.id, scope, channel, createdAt: new Date(now) }).returning()
-    log('info', 'connection.allowed', { userId, clientId: checked.client.id, app: checked.client.name, scope, channel })
-  } else if (connection.channel !== channel) {
-    await db.update(aiConnections).set({ channel }).where(eq(aiConnections.id, connection.id))
+    ;[connection] = await db.insert(aiConnections).values({ id: randomUUID(), userId, clientId: checked.client.id, scope, createdAt: new Date(now) }).returning()
+    log('info', 'connection.allowed', { userId, clientId: checked.client.id, app: checked.client.name, scope })
   }
   const code = secret()
   await db.insert(oauthTokens).values({
@@ -214,7 +209,7 @@ export async function checkAccessToken(db: Db, token: string): Promise<AuthResul
   const used = row.connection.lastUsedAt
   if (!used || Date.now() - used.getTime() > MINUTE)
     await db.update(aiConnections).set({ lastUsedAt: new Date() }).where(eq(aiConnections.id, row.connection.id))
-  return { ok: true, caller: { userId: row.connection.userId, via: 'connection', connectionId: row.connection.id, app: row.app, scope: row.connection.scope, channel: row.connection.channel } }
+  return { ok: true, caller: { userId: row.connection.userId, via: 'connection', connectionId: row.connection.id, app: row.app, scope: row.connection.scope } }
 }
 
 /** The AI apps a person allowed, for Profile. */
@@ -224,7 +219,6 @@ export async function listConnections(db: Db, userId: string) {
       id: aiConnections.id,
       name: oauthClients.name,
       scope: aiConnections.scope,
-      channel: aiConnections.channel,
       allowedAt: aiConnections.createdAt,
       lastUsedAt: aiConnections.lastUsedAt,
       lastAiCallAt: aiConnections.lastAiCallAt,

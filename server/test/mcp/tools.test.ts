@@ -83,7 +83,7 @@ it('connects a real MCP client, lists ~8 KB of tools, builds a course with every
 
     // 2. Discover every lesson type via list_lesson_types + read_lesson_types and build a course with one page of every kind.
     const typesAnswer = parseJson(await mcpAnn.client.callTool({ name: 'list_lesson_types', arguments: {} }))
-    const allTypeNames = lessonTypesFor({ kind: 'ai', tools: 'beta' }).names()
+    const allTypeNames = lessonTypesFor({ kind: 'ai' }).names()
     assert.deepEqual(typesAnswer.lessonTypes.map((k: { kind: string }) => k.kind).sort(), [...allTypeNames].sort())
 
     const pages: any[] = []
