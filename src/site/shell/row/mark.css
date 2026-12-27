@@ -6,7 +6,7 @@
 }
 
 .sx-home-mark {
-  --out: 0%;
+  --wide: 0;
   --part: 0%;
   position: fixed;
   /* On the land and under a page that comes over it; at the row over the row, until it has left it. */
@@ -56,27 +56,35 @@
   pointer-events: all;
 }
 
-/* Pointed at, reached with the keyboard or held, it starts to come apart: that is what pressing it does. Its ground comes
-   out from under it, evenly, until it stands on one whole shape. */
+/* Pointed at, reached with the keyboard or held, it starts to come apart: that is what pressing it does. Its ground
+   grows out from it, evenly, until it stands on one whole shape. */
 .sx-home-mark .sx-s-half > svg {
-  transform: translate(calc(var(--part) * var(--side) + var(--out) * var(--x, 0)), calc(var(--out) * var(--y, 0)));
+  transform: translateX(calc(var(--part) * var(--side)));
   transition: transform 200ms var(--sx-ease-travel);
 }
 
+/* The narrowest comes first and goes last. */
+.sx-home-mark .sx-s-half > .sx-s-wider {
+  opacity: var(--wide);
+  transition:
+    transform 200ms var(--sx-ease-travel),
+    opacity 90ms linear calc((var(--wide) * (var(--nth) - 1) + (1 - var(--wide)) * (3 - var(--nth))) * 40ms);
+}
+
 .sx-dock[data-at='closed'] .sx-home-mark:focus-visible:not([data-quiet]) {
-  --out: 4.8%;
+  --wide: 1;
   --part: 1.6%;
 }
 
 @media (hover: hover) {
   .sx-dock[data-at='closed'] .sx-home-mark:hover {
-    --out: 4.8%;
+    --wide: 1;
     --part: 1.6%;
   }
 }
 
 .sx-dock[data-at='closed'] .sx-home-mark:active {
-  --out: 4.8%;
+  --wide: 1;
   --part: 4%;
 }
 
@@ -103,7 +111,7 @@
 
 @media (max-width: 899px) {
   .sx-dock {
-    --mark-size: clamp(190px, 54vw, 300px);
+    --mark-size: clamp(150px, min(54vw, 60svh), 300px);
     --mark-at: 46svh;
   }
 
@@ -115,7 +123,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sx-dock :is(.sx-home-mark, .sx-s-half, .sx-s-half > svg) {
+  .sx-dock :is(.sx-home-mark, .sx-s-half, .sx-s-half > svg, .sx-s-half > .sx-s-wider) {
     transition: none;
   }
 }

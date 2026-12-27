@@ -15,9 +15,6 @@ export type CreatePlace =
 /** Everything under Create but its workspace, which has the window to itself. */
 export const CREATE_ADDRESS = /^\/create(\/(courses|ai|connect(\/[a-z-]+)?|course\/[^/]+))?$/
 
-/** What someone without an account can see: what Create is for, and how an AI is connected. */
-export const OPEN_TO_ALL = /^\/create(\/connect(\/[a-z-]+)?)?$/
-
 export function parseCreateLocation(path: string): CreatePlace {
   const clean = (path.split('?')[0] || '/').replace(/\/+$/, '')
   const [, , second, third] = clean.split('/')

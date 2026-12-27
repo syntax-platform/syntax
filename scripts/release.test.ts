@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 import { assertNewest, buildsServer, commitOfPage, compareTags, newest, nextVersion, parseTag, planBack, planRelease, runsRelease, shouldSkipTests, sitesFor } from './release.mjs'
 import { summarizeDeterministically } from './generate-release-notes.mjs'
-import { parseReleaseBody, releaseToChange, selectReleasesForWhatsNew } from './sync-whats-new.mjs'
+import { parseReleaseBody, releaseToChange, selectReleasesForWhatsNew, tellRelease } from './sync-whats-new.mjs'
 
 const published = (...tags: string[]) => tags.map(tag_name => ({ tag_name, draft: false }))
 const SHA = 'a'.repeat(40)
@@ -184,14 +184,14 @@ it('selects the in-flight release, all Stable releases, and only Betas newer tha
     rel('old/v0.3.0-nightly.20261130.25', '- **Old.** Should be ignored.'),
     rel('v0.1.0-beta.20261221.68', '- **Old Beta.** Already shipped in v0.1.0.'),
     rel('v0.1.0', '- **Stable 0.1.** First stable release.'),
-    rel('v0.2.0-beta.20261221.72', '- **Scroll.** Better library scroll.'),
+    rel('v0.2.0-beta.1', '- **Scroll.** Better library scroll.'),
   ]
-  const currentRelease = rel('v0.2.0-beta.20261221.74', '- **What\'s New.** Pop-up shows right away.')
+  const currentRelease = rel('v0.2.0-beta.2', '- **What\'s New.** Pop-up shows right away.')
 
   const selected = selectReleasesForWhatsNew(fetched, { currentRelease })
   expect(selected.map(item => ({ id: item.id, channel: item.channel, version: item.version }))).toEqual([
-    { id: 'release-v0.2.0-beta.20261221.74', channel: 'beta', version: 'v0.2.0-beta.20261221.74' },
-    { id: 'release-v0.2.0-beta.20261221.72', channel: 'beta', version: 'v0.2.0-beta.20261221.72' },
+    { id: 'release-v0.2.0-beta.2', channel: 'beta', version: 'v0.2.0-beta.2' },
+    { id: 'release-v0.2.0-beta.1', channel: 'beta', version: 'v0.2.0-beta.1' },
     { id: 'release-v0.1.0', channel: undefined, version: 'v0.1.0' },
   ])
 
@@ -200,9 +200,31 @@ it('selects the in-flight release, all Stable releases, and only Betas newer tha
     currentRelease: rel('v0.2.0', '- **Stable 0.2.** New Home and Library.'),
   })
   expect(promoted.map(item => item.id)).toEqual(['release-v0.2.0', 'release-v0.1.0'])
-  expect(releaseToChange(rel('v0.2.0-beta.20261221.74', ''))).toBeNull()
+  expect(releaseToChange(rel('v0.2.0-beta.2', ''))).toBeNull()
   // Without notes a Stable release still counts as out.
-  expect(releaseToChange(rel('v0.2.0', ''))).toMatchObject({ version: 'v0.2.0', parts: [{ points: [] }] })
+  expect(releaseToChange(rel('v0.2.0', ''))).toMatchObject({ version: 'v0.2.0', parts: [] })
+})
+
+it('tells release notes by the part of Syntax they changed, under a short name, without what only builders see', () => {
+  const point = (lead: string, text: string, author = 'ada') => ({ lead, text, authors: [author] })
+  expect(tellRelease([
+    point('Release.', 'Browsers come ready in one image.'),
+    point('Lesson.', 'A refresh after an update no longer keeps the styles of the old version.'),
+    point('Settings.', 'Full lessons, with paper beside them (Labs).'),
+    { lead: 'And more.', text: 'Plus 4 more bug fixes.' },
+  ])).toEqual({
+    name: 'Full lessons',
+    parts: [
+      { title: 'Lessons', points: [{ text: 'A refresh after an update no longer keeps the styles of the old version.' }] },
+      { title: 'Settings', points: [{ text: 'Full lessons, with paper beside them.', labs: true }] },
+      { title: 'And More', points: [{ text: '4 other bug fixes.' }] },
+    ],
+  })
+  // One change is told in a sentence. Someone is named where more than one person made it.
+  expect(tellRelease([point('Lesson.', 'Graphs snap again, as before.')])).toEqual({ name: 'Graphs snap again', intro: 'Graphs snap again, as before.', parts: [] })
+  expect(tellRelease([point('Lesson.', 'Graphs snap again, and hints are hidden.')])).toEqual({ name: 'Graphs snap again', intro: 'Hints are hidden.', parts: [] })
+  expect(tellRelease([point('Lesson.', 'One.'), point('Course.', 'Two.', 'lin')]).parts[1].points[0].authors).toEqual(['lin'])
+  expect(tellRelease([point('Dev.', 'A new command.')])).toMatchObject({ name: 'Behind the Scenes', parts: [] })
 })
 
 it('leaves Alphas out of What is New, except the one being built', () => {

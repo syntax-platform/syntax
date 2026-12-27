@@ -45,6 +45,11 @@ export const World = memo(function World() {
   )
 })
 
+/** The same picture in the same place, for the welcome that plays over the page (welcome/intro). */
+export function OpenSky() {
+  return <Space scene={useToday()} className="sx-world" />
+}
+
 /** The same picture inside a frame of its own, which it fills. */
 export function FramedWorld() {
   return <Space scene={useToday()} className="sx-world sx-world-framed" />

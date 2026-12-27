@@ -83,12 +83,17 @@ afterEach(() => {
 })
 
 describe('ConnectPage: Mobbin-quality MCP OAuth consent screen', () => {
-  it('shows the signed-out card and preserves the #/connect return URL', () => {
+  it('waits in the shape of the question, and asks the server nothing before somebody is signed in', async () => {
     syncClerkUser(null)
     openConnect()
-    expect(screen.getByTestId('connect-signed-out')).toBeTruthy()
-    expect(screen.getByTestId('connect-sign-in').textContent).toBe('Sign In')
-    expect(readReturnRoute()).toBe(`/connect?${VALID_QUERY}`)
+    const card = screen.getByTestId('connect-waiting')
+    const mark = card.querySelector('.sx-connect-badge .sx-s')
+    expect(serverMock.callServer).not.toHaveBeenCalled()
+    serverMock.callServer.mockResolvedValueOnce({ ok: true, value: { name: 'Claude' } })
+    act(() => syncClerkUser({ uid: 'u-ada', displayName: 'Ada Lovelace', email: 'ada@syntax.org', provider: 'clerk' }))
+    // The same card with the same S, from the wait to the question.
+    expect(await screen.findByTestId('connect-ask')).toBe(card)
+    expect(card.querySelector('.sx-connect-badge .sx-s')).toBe(mark)
   })
 
   it('shows the signed-in account row, Continue above Cancel, and redirect origin footnote', async () => {
@@ -256,12 +261,12 @@ describe('ConnectPage: Mobbin-quality MCP OAuth consent screen', () => {
 
 describe('an AI that asks to run Syntax', () => {
   it('says so, and is agreed to only as shown', async () => {
-    syncClerkUser({ id: 'user_owner', fullName: 'Sam', primaryEmailAddress: { emailAddress: 'sam@example.com' } } as never)
+    syncClerkUser({ uid: 'u-sam', displayName: 'Sam', email: 'sam@example.com', provider: 'clerk' })
     serverMock.callServer.mockImplementation(async (method: string) => method === 'GET'
       ? { ok: true, value: { name: 'Claude', admin: true } }
       : { ok: true, value: { redirect: 'https://claude.ai/done' } })
     openConnect(`${VALID_QUERY}&scope=admin`)
-    expect(await screen.findByText('Let Claude Run Syntax')).toBeTruthy()
+    expect((await screen.findByTestId('connect-ask')).textContent).toContain('Let Claude Run Syntax')
     expect(serverMock.callServer.mock.calls[0]![1]).toContain('scope=admin')
     await act(async () => { fireEvent.click(screen.getByText('Allow as Admin')) })
     const sent = serverMock.callServer.mock.calls.find(([method]) => method === 'POST')!

@@ -9,6 +9,7 @@ import { sceneArrived } from '../shell/space/scenes'
  */
 const CLEAR_MS = 260
 const MOVE_MS = 560
+const PAST_MS = 160
 const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)'
 
 /** Home's S while it is closed (opened, it is two halves in two places), or the sign-in screen's. */
@@ -57,11 +58,18 @@ async function changeOver(boot: HTMLElement) {
   document.getElementById('boot-styles')?.remove()
 }
 
-/** From the S to the page in one step, so it waits for what the page itself waits for, and not for ever. */
-async function clearTo(boot: HTMLElement) {
+/** The page's own S that the start-up S becomes, when it has one in sight. */
+const landing = () => [...document.querySelectorAll<HTMLElement>(LANDS_ON)].find(s => s.getBoundingClientRect().width > 0)
+
+/** What the page itself still waits for, and not for ever. */
+async function pageIsWhole(boot: HTMLElement) {
   const until = performance.now() + WHOLE_MOST_MS
   while (performance.now() < until && isWaiting()) await nextFrame()
   finishArrivals(boot)
+}
+
+/** From the S to a page without one, in one step. */
+async function clearTo(boot: HTMLElement) {
   boot.style.pointerEvents = 'none'
   await boot.animate?.([{ opacity: 1 }, { opacity: 0 }], { duration: prefersReducedMotion() ? 0 : 240, easing: 'ease-out' }).finished.catch(() => undefined)
   boot.remove()
@@ -89,7 +97,10 @@ export async function leaveBoot(): Promise<void> {
   await nextFrame()
   if (!boot.isConnected) return
   if (document.documentElement.dataset.boot === 'still') return changeOver(boot)
-  if (document.documentElement.dataset.boot !== 'middle') return clearTo(boot)
+  if (document.documentElement.dataset.boot !== 'middle') {
+    await pageIsWhole(boot)
+    if (document.documentElement.dataset.boot !== 'alone' || !landing()) return clearTo(boot)
+  }
   const mark = boot.querySelector<HTMLElement>('.boot-s')
   const ground = boot.querySelector<HTMLElement>('.boot-ground')
   if (!mark || !ground || prefersReducedMotion() || document.hidden || typeof mark.animate !== 'function') return boot.remove()
@@ -99,9 +110,13 @@ export async function leaveBoot(): Promise<void> {
   if (ownedTravel) root.dataset.travel = 'boot'
   boot.style.pointerEvents = 'none'
   boot.removeAttribute('role')
-  const own = [...document.querySelectorAll<HTMLElement>(LANDS_ON)].find(s => s.getBoundingClientRect().width > 0)
-  const clear = ground.animate([{ opacity: 1 }, { opacity: 0 }], { duration: CLEAR_MS, easing: 'ease-out', fill: 'both' })
+  const own = landing()
+  // On a page with words where the S begins, they come once it is past them.
+  const delay = root.dataset.boot === 'alone' ? PAST_MS : 0
+  const clear = ground.animate([{ opacity: 1 }, { opacity: 0 }], { duration: CLEAR_MS, delay, easing: 'ease-out', fill: 'both' })
   const moves = [clear]
+  const slow = boot.querySelector<HTMLElement>('.boot-slow')
+  if (slow) moves.push(slow.animate([{ opacity: getComputedStyle(slow).opacity }, { opacity: 0 }], { duration: CLEAR_MS, easing: 'ease-out', fill: 'both' }))
   // The two halves close from wherever their breath has them.
   for (const half of mark.querySelectorAll<HTMLElement>('[data-half]')) {
     const now = getComputedStyle(half).transform

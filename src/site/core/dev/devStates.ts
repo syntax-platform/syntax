@@ -8,7 +8,6 @@ import { installOfficialCourseById, UNIT_CIRCLE_STARTER_DOC } from '../../course
 import { draftStore } from '../../create/drafts'
 import { resetDevCreateMemory, setDevCreatePreset, type DevCreatePreset } from './devCreatePresets'
 import { realCourses } from '../../courses/realCourses'
-import { markWelcomeDone } from '../../welcome/welcomeDone'
 import { WELCOME_TAB_STORAGE_KEY } from '../../welcome/welcomeTab'
 import { setDevStateOpened } from './devStatesMenu'
 import { keepDevPresses, type DevPress } from './devPresses'
@@ -36,16 +35,15 @@ interface DevState {
   presses?: readonly DevPress[]
 }
 
-export const DEV_STATE_GROUPS = ['Sign In', 'Welcome', 'Home', 'Library', 'Course', 'Lessons', 'Create', 'Community', 'Problems'] as const
+export const DEV_STATE_GROUPS = ['Sign In', 'Home', 'Library', 'Course', 'Lessons', 'Create', 'Community', 'Problems'] as const
 export type DevStateGroup = (typeof DEV_STATE_GROUPS)[number]
 
 /** Course the course states open: Syntax's own, so it is always there. */
 const STATE_COURSE = 'sample-modular-clocks'
 
-/** A new dev account with nothing in it, and the welcome seen, as a real new account would be. */
+/** A new dev account with nothing in it. */
 function fresh(): void {
   startNewDevAccount()
-  markWelcomeDone()
 }
 
 function withCourses(places?: Readonly<Record<string, Place>>): void {
@@ -118,8 +116,6 @@ export const DEV_STATES: readonly DevState[] = [
   { group: 'Sign In', id: 'sign-in', label: 'Sign In', shows: 'sign-in:sign-in', open: () => '/' },
   { group: 'Sign In', id: 'sign-up', label: 'Create Account', shows: 'sign-in:sign-up', open: () => '/' },
 
-  { group: 'Welcome', id: 'welcome', label: 'Pick Your First Lesson', shows: 'welcome:first-lesson', open: () => '/welcome' },
-
   { group: 'Home', id: 'home-new', label: 'New Learner', shows: 'home:empty', open: () => (fresh(), '/') },
   { group: 'Home', id: 'home-returning', label: 'Returning Learner', shows: 'home:ready', open: () => (withCourses(), '/') },
   { group: 'Home', id: 'home-finished', label: 'Every Course Finished', shows: 'home:finished', open: () => (withCourses(at('all')), '/') },
@@ -174,7 +170,6 @@ export const DEV_STATES: readonly DevState[] = [
   { group: 'Create', id: 'create-connected-quiet', label: 'Connected and Quiet', shows: 'create:connected-quiet', open: () => createSpacePreset('connected-quiet') },
   { group: 'Create', id: 'create-offline', label: 'Create Offline', shows: 'create:offline', open: () => createSpacePreset('offline') },
   { group: 'Create', id: 'create-disconnected', label: 'AI Disconnected', shows: 'create:disconnected', open: () => createSpacePreset('disconnected') },
-  { group: 'Create', id: 'create-signed-out', label: 'Create Signed Out', shows: 'create:signed-out', open: () => createSpacePreset('signed-out') },
   { group: 'Create', id: 'create-two-ais', label: 'Two AIs Connected', shows: 'create:two-ais', open: () => createSpacePreset('two-ais') },
   { group: 'Create', id: 'create-idle', label: 'AI Idle (After 10 Seconds)', shows: 'create:idle', open: () => createSpacePreset('idle') },
   { group: 'Create', id: 'create-many-courses', label: '40 Courses', shows: 'create:many-courses', open: () => createSpacePreset('many-courses') },

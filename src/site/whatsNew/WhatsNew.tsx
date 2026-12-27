@@ -4,7 +4,7 @@ import { logInfo } from '../core/log'
 import { Key } from '../ui/key'
 import { Sheet } from '../ui/sheet'
 import { readPile } from '../ui/sheet/pile'
-import { nameOf, type Change } from './changes'
+import type { Change } from './changes'
 import { UpdateBanner, UpdateMeta, UpdateParts, UpdateRow } from './Update'
 import { markWhatsNewSeen, unseenChanges, useSeenOnScreen } from './whatsNewState'
 import './whatsNew.css'
@@ -88,9 +88,9 @@ export function WhatsNew({ mayOpenNow, onNavigate }: { mayOpenNow: boolean; onNa
         <div className="sx-whats-new" data-testid="whats-new-list">
           <article data-testid="whats-new-headline">
             <UpdateMeta change={headline} day />
-            <h2 className="sx-news-name">{nameOf(headline)}</h2>
+            <h2 className="sx-news-name">{headline.name}</h2>
             {headline.intro && <p className="sx-news-intro">{headline.intro}</p>}
-            {!others.length && <UpdateParts change={headline} onGo={close} />}
+            <UpdateParts change={headline} onGo={close} />
           </article>
           {others.length > 0 && (
             <section>

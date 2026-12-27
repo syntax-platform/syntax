@@ -1,9 +1,10 @@
 // The approval screen an AI's sign-in opens (OAuth, server/src/oauth.ts sends the person to #/connect with
 // the request in the address). Plan: plan/blueprints/connect-screen.md.
-// Renders as a focused full-viewport card (site nav chrome hidden), showing the Syntax badge, app name,
+// Renders as a focused full-viewport card (site nav chrome hidden), which is the same card with the same S from the first
+// moment to the last: it waits in its own shape, then shows the app name,
 // signed-in account row with Switch, stacked Continue/Cancel keys, and a choreographed confirmation and
 // fade-out handoff back to the AI app.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Check } from 'lucide-react'
 import { useLocation, useSearch } from 'wouter'
 import { useAccountState } from '../account/accountState'
@@ -13,7 +14,7 @@ import { getChannel } from '../core/channel'
 import { callServer } from '../core/server'
 import { Key } from '../ui/key'
 import { TheS } from '../shell/TheS'
-import { PageWait } from '../ui/loading'
+import { useLasting } from '../ui/loading'
 import { StateBlock } from '../ui/state'
 import { usePrefersReducedMotion } from '../ui/useMedia'
 import { keepArrivalRoute } from '../welcome/returnPath'
@@ -21,7 +22,6 @@ import './connect.css'
 
 type Ask =
   | { status: 'reading' }
-  | { status: 'signed-out'; app: string | null }
   /** `admin`: it asks for the admin MCP, which works on all of Syntax. */
   | { status: 'ready'; app: string; admin: boolean }
   /** `retry`: trying again here could work (a dropped connection). Otherwise only the AI app can start again. */
@@ -81,8 +81,8 @@ export function ConnectPage({
   const [, navigate] = useLocation()
   const auth = useAuthActions()
   const reducedMotion = usePrefersReducedMotion()
-  const { settled, account } = useAccountState()
-  const accountId = settled ? (account?.uid ?? null) : undefined
+  const { account } = useAccountState()
+  const accountId = account?.uid
 
   const [ask, setAsk] = useState<Ask>({ status: 'reading' })
   const [phase, setPhase] = useState<ActionPhase>('idle')
@@ -91,8 +91,20 @@ export function ConnectPage({
   const [switching, setSwitching] = useState(false)
 
   const headingRef = useRef<HTMLHeadingElement>(null)
+  const badge = useRef<HTMLDivElement>(null)
+  // The one S breathes while Syntax works, and its halves close from wherever their breath has them.
+  const works = ask.status === 'reading' || phase === 'approving'
+  const [working, setWorking] = useState(works)
+  if (works && !working) setWorking(true)
+  useLayoutEffect(() => {
+    if (works || !working) return
+    for (const half of badge.current?.querySelectorAll<HTMLElement>('.sx-s-half') ?? []) {
+      half.animate?.([{ transform: getComputedStyle(half).transform }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' })
+    }
+    setWorking(false)
+  }, [works, working])
+  const long = useLasting(ask.status === 'reading', 10_000)
   const timersRef = useRef<number[]>([])
-  const hasAccount = Boolean(account)
 
   const clearTimers = () => {
     for (const id of timersRef.current) window.clearTimeout(id)
@@ -111,18 +123,13 @@ export function ConnectPage({
       setAsk({ status: 'failed', say: PROBLEMS[problem] ?? OTHER_PROBLEM, retry: false })
       return
     }
-    if (accountId === undefined) return
+    // Without an account this whole page gives way to the sign-in screen, which comes back here.
+    if (!accountId) return
     if (!clientId) {
       logWarn('connect', 'connect.no_request', 'The connect screen opened without an AI app asking.')
       setAsk({ status: 'failed', say: 'No AI app is asking to connect. Start again from your AI app.', retry: false })
       return
     }
-    if (!hasAccount) {
-      keepArrivalRoute(`/connect${cleanSearch ? `?${cleanSearch}` : ''}`)
-      setAsk({ status: 'signed-out', app: null })
-      return
-    }
-
     setAsk({ status: 'reading' })
     const asked = new URLSearchParams({ client_id: clientId })
     // What it asks to do is in these two; the server says which it is.
@@ -146,7 +153,7 @@ export function ConnectPage({
     return () => {
       alive = false
     }
-  }, [clientId, accountId, hasAccount, problem, attempt, cleanSearch, server])
+  }, [clientId, accountId, problem, attempt, cleanSearch, server])
 
   useEffect(() => {
     if (ask.status === 'ready') {
@@ -244,56 +251,11 @@ export function ConnectPage({
     )
   }
 
-  if (ask.status === 'signed-out') {
-    return (
-      <div className="sx-connect-canvas">
-        <section className="sx-connect-card" aria-label="Sign in to connect" data-testid="connect-signed-out">
-          <div className="sx-connect-head">
-            <div className="sx-connect-badge" data-boot-lands>
-              <TheS />
-            </div>
-            <div className="sx-connect-copy">
-              <h1 className="sx-connect-title">Sign In to Connect</h1>
-              <p className="sx-connect-scope">
-                Sign in to your Syntax account first. You will come right back here to finish connecting.
-              </p>
-            </div>
-          </div>
-          <div className="sx-connect-actions-block">
-            <div className="sx-connect-actions">
-              <Key
-                tone="ink"
-                width="full"
-                data-testid="connect-sign-in"
-                onClick={() => {
-                  keepArrivalRoute(`/connect${cleanSearch ? `?${cleanSearch}` : ''}`)
-                  navigate('/')
-                }}
-              >
-                Sign In
-              </Key>
-              <Key tone="quiet" width="full" data-testid="connect-home" onClick={() => navigate('/')}>
-                Go to Syntax
-              </Key>
-            </div>
-          </div>
-        </section>
-      </div>
-    )
-  }
-
-  if (ask.status !== 'ready') {
-    return (
-      <div className="sx-connect-canvas">
-        <section className="sx-connect-card" aria-label="Reading connection request" data-testid="connect-waiting">
-          <PageWait className="sx-connect-wait" label="Reading the Request" onTryAgain={() => setAttempt(n => n + 1)} />
-        </section>
-      </div>
-    )
-  }
-
-  const appName = ask.app
-  const busy = phase !== 'idle'
+  const waiting = ask.status === 'reading'
+  // Before it is known, the words stand there unseen in the room they will take.
+  const appName = waiting ? 'Your AI' : ask.app
+  const admin = !waiting && ask.admin
+  const busy = waiting || phase !== 'idle'
   const confirmed = phase === 'confirmed' || phase === 'leaving'
   const displayName = account?.displayName || 'Your Account'
   const secondaryIdentity = account?.email || (account?.handle ? `@${account.handle}` : null)
@@ -304,19 +266,20 @@ export function ConnectPage({
       <section
         className="sx-connect-card"
         aria-labelledby="connect-heading"
-        data-testid="connect-ask"
+        aria-busy={waiting || undefined}
+        data-testid={waiting ? 'connect-waiting' : 'connect-ask'}
         data-phase={phase}
       >
         <div className="sx-connect-head">
-          <div className="sx-connect-badge" data-boot-lands>
-            <TheS />
+          <div ref={badge} className="sx-connect-badge" data-boot-lands>
+            <TheS className={working ? 'sx-breathing' : undefined} />
           </div>
-          <div className="sx-connect-copy">
+          <div className="sx-connect-copy" aria-hidden={waiting || undefined}>
             <h1 id="connect-heading" ref={headingRef} tabIndex={-1} className="sx-connect-title">
-              {ask.admin ? `Let ${appName} Run Syntax` : `Connect ${appName} to Syntax`}
+              {admin ? `Let ${appName} Run Syntax` : `Connect ${appName} to Syntax`}
             </h1>
             <p className="sx-connect-scope">
-              {ask.admin ? (
+              {admin ? (
                 <>
                   <strong>{appName}</strong> will act as an admin on everyone's courses and accounts. Long bans, official checks and deletions still wait for you.
                 </>
@@ -369,13 +332,15 @@ export function ConnectPage({
             )}
           </div>
 
-          {inlineError ? (
+          {long ? (
+            <p className="sx-connect-caption" role="status">This is taking longer than usual.</p>
+          ) : inlineError ? (
             <p className="sx-connect-error" role="alert" data-testid="connect-inline-error">
               {inlineError}
             </p>
           ) : (
-            <p className="sx-connect-caption" data-testid="connect-caption">
-              {ask.admin ? 'Everything it does is written down in the record.' : `You can disconnect ${appName} anytime in Create.`}
+            <p className="sx-connect-caption" aria-hidden={waiting || undefined} data-testid="connect-caption">
+              {admin ? 'Everything it does is written down in the record.' : `You can disconnect ${appName} anytime in Create.`}
             </p>
           )}
         </div>
@@ -385,7 +350,7 @@ export function ConnectPage({
             <Key
               tone={confirmed ? 'right' : 'ink'}
               width="full"
-              disabled={phase === 'declining' || phase === 'leaving' || phase === 'leaving-cancel'}
+              disabled={waiting || phase === 'declining' || phase === 'leaving' || phase === 'leaving-cancel'}
               aria-busy={phase === 'approving' || undefined}
               data-testid="connect-allow"
               onClick={() => void answer(true)}
@@ -398,14 +363,14 @@ export function ConnectPage({
                   Connected
                 </>
               ) : (
-                ask.admin ? 'Allow as Admin' : 'Continue'
+                admin ? 'Allow as Admin' : 'Continue'
               )}
             </Key>
 
             <Key
               tone="quiet"
               width="full"
-              disabled={phase === 'approving' || confirmed || phase === 'leaving-cancel'}
+              disabled={waiting || phase === 'approving' || confirmed || phase === 'leaving-cancel'}
               aria-busy={phase === 'declining' || undefined}
               data-testid="connect-decline"
               onClick={() => void answer(false)}

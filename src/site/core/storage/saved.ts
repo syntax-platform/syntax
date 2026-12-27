@@ -81,8 +81,7 @@ export const SAVED: readonly Saved[] = [
   // Work of an account that signed out before it was all sent, by account id (deviceOwner.ts).
   { key: UNSENT_WORK, group: 'device', family: true },
   { key: 'syntax.auth.signed-out.v1', group: 'device' },
-  // Whether the welcome after signing up was seen, as `onboardingDone` (welcomeDone.ts). Its other fields are the
-  // schools and classes of before (DECISIONS N144), kept and never read.
+  // The schools and classes of before (DECISIONS N144), kept and never read.
   { key: 'syntax.v3.student.v1', group: 'device' },
   // This tab only: the page as it was left, for the first frame of a refresh, and what was open on it.
   { key: 'syntax.still.v1', group: 'device' },

@@ -21,12 +21,12 @@ const EDGE = 1.5
 /** The line round the S when the keyboard is on it, past all the ground it can have. */
 const RING = 4.6
 
-/** Ground that can grow is eight of the same shape in one place; moved apart, one each way, they stand off the S evenly. */
-const WAYS = Array.from({ length: 8 }, (_, i) => ({ '--x': Math.cos((i * Math.PI) / 4).toFixed(3), '--y': Math.sin((i * Math.PI) / 4).toFixed(3) }) as CSSProperties)
+/** Ground that can grow is wider and wider outlines of the same shape, which come one after another (mark.css). */
+const WIDER = [2.1, 2.7, 3.3] as const
 
-function Half({ side, reach, way }: { side: 'left' | 'right'; reach: number; way?: CSSProperties }) {
+function Half({ side, reach, nth }: { side: 'left' | 'right'; reach: number; nth?: number }) {
   return (
-    <svg className="sx-s-piece" viewBox="13 13 38 38" focusable="false" style={way}>
+    <svg className={nth ? 'sx-s-piece sx-s-wider' : 'sx-s-piece'} viewBox="13 13 38 38" focusable="false" style={nth ? ({ '--nth': nth } as CSSProperties) : undefined}>
       <path d={SHAPE[side]} fill="currentColor" stroke="currentColor" strokeWidth={reach * 2} strokeLinejoin="round" />
     </svg>
   )
@@ -49,7 +49,7 @@ const drawn = (grows: boolean) => (
     )}
     {HALVES.map(side => (
       <span key={side} className="sx-s-half sx-s-edge" data-half={side}>
-        {grows ? WAYS.map((way, i) => <Half key={i} side={side} reach={EDGE} way={way} />) : <Half side={side} reach={EDGE} />}
+        {(grows ? [EDGE, ...WIDER] : [EDGE]).map((reach, i) => <Half key={reach} side={side} reach={reach} nth={i} />)}
       </span>
     ))}
     {HALVES.map(side => (

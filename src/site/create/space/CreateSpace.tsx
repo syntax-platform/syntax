@@ -11,7 +11,6 @@ import { StepSwap } from '../../ui/motion/StepSwap'
 import { StateBlock } from '../../ui/state'
 import { CapsuleControl } from '../../ui/tabs'
 import type { NavigateOptions } from '../../shell/place'
-import { keepArrivalRoute } from '../../welcome/returnPath'
 import type { ConnectAi } from '../createPlace'
 import {
   ensureCourseOpenable,
@@ -164,7 +163,6 @@ export function CreateSpace({
     (aiState.connections.status === 'problem' && aiState.connections.why === 'offline') ||
     (typeof navigator !== 'undefined' && navigator.onLine === false)
   const isOffline = isNetworkOffline || (!devOverride && !aiState.activity.live)
-  const isSignedOut = aiState.connections.status === 'problem' && aiState.connections.why === 'signed-out'
   const isConnecting = Boolean(devOverride?.connecting) || aiState.connections.status === 'loading'
   const isDisconnected = Boolean(devOverride?.disconnected) || (aiState.connections.status === 'ready' && connectedList.length === 0)
 
@@ -196,11 +194,6 @@ export function CreateSpace({
     void loadCourses()
   }
 
-  const signIn = () => {
-    keepArrivalRoute(window.location.pathname + window.location.search)
-    navigate('/')
-  }
-
   const tabsControl = (
     <CapsuleControl
       className="sx-space-tabs"
@@ -217,28 +210,26 @@ export function CreateSpace({
       className="sx-space-shell"
       data-testid="create-space-body"
       data-state={
-        isSignedOut
-          ? 'signed-out'
-          : isOffline
-            ? 'offline'
-            : isConnecting
-              ? 'connecting'
-              : isDisconnected
-                    ? 'disconnected'
-                    : courses.length > 0
-                      ? 'connected-quiet'
-                      : coursesLoading
-                        ? 'loading'
-                        : 'connected-empty'
+        isOffline
+          ? 'offline'
+          : isConnecting
+            ? 'connecting'
+            : isDisconnected
+              ? 'disconnected'
+              : courses.length > 0
+                ? 'connected-quiet'
+                : coursesLoading
+                  ? 'loading'
+                  : 'connected-empty'
       }
     >
       <StepSwap stepKey={selectedCourse?.id ?? 'tabs'} direction={selectedCourse ? 1 : -1}>
         {!selectedCourse && (
           <header className="sx-space-bar">
             <div className="sx-space-bar-mid">{tabsControl}</div>
-            <div className="sx-space-bar-left">{tab === 'courses' && !isSignedOut && <StatusLine connected={connectedList} isOffline={isOffline} />}</div>
+            <div className="sx-space-bar-left">{tab === 'courses' && <StatusLine connected={connectedList} isOffline={isOffline} />}</div>
             <div className="sx-space-bar-right">
-              {tab === 'courses' && !isSignedOut && !selectedId && <CoursesTools courses={courses} connected={connectedList} query={query} onQuery={setQuery} onConnect={aiState.connections.status === 'ready' && connectedList.length === 0 && !isOffline ? () => pickTab('connect') : undefined} />}
+              {tab === 'courses' && !selectedId && <CoursesTools courses={courses} connected={connectedList} query={query} onQuery={setQuery} onConnect={aiState.connections.status === 'ready' && connectedList.length === 0 && !isOffline ? () => pickTab('connect') : undefined} />}
             </div>
           </header>
         )}
@@ -294,14 +285,12 @@ export function CreateSpace({
                 connected={connectedList}
                 isConnecting={isConnecting}
                 isOffline={isOffline}
-                isSignedOut={isSignedOut}
                 onOpen={openCourse}
                 onGoConnect={() => pickTab('connect')}
                 onRetry={() => {
                   void refreshConnections()
                   void loadCourses()
                 }}
-                onSignIn={signIn}
               />
             )}
 
@@ -329,10 +318,8 @@ export function CreateSpace({
                 connections={connectedList}
                 isConnecting={isConnecting}
                 isOffline={isNetworkOffline}
-                isSignedOut={isSignedOut}
                 onConnect={() => pickTab('connect')}
                 onRetry={() => void refreshConnections()}
-                onSignIn={signIn}
               />
             )}
 

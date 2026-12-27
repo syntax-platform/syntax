@@ -59,11 +59,11 @@ describe('Create is a page', () => {
     expect(movedAddress('/settings/ai')).toBe('/create/ai')
   })
 
-  it('is open without an account, but not what someone made', async () => {
+  it('is the sign-in screen without an account, at every address of it', async () => {
     resetAccountStoreForTest()
     const { hook } = memoryLocation({ path: '/create/connect/claude' })
     render(<SiteApp channelOverride="stable" routerHook={hook} />)
-    expect(await screen.findByTestId('create-sign-in')).toBeTruthy()
+    expect(await screen.findByTestId('welcome')).toBeTruthy()
     cleanup()
     render(<SiteApp channelOverride="stable" routerHook={memoryLocation({ path: '/create/courses' }).hook} />)
     expect(screen.queryByTestId('create-app')).toBeNull()

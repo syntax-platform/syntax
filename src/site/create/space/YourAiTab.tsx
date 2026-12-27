@@ -25,18 +25,14 @@ export function YourAiTab({
   connections,
   isConnecting,
   isOffline,
-  isSignedOut,
   onConnect,
   onRetry,
-  onSignIn,
 }: {
   connections: AiConnection[]
   isConnecting: boolean
   isOffline: boolean
-  isSignedOut: boolean
   onConnect: () => void
   onRetry: () => void
-  onSignIn: () => void
 }) {
   const [leaving, setLeaving] = useState<AiConnection | null>(null)
   const [showAddress, setShowAddress] = useState(false)
@@ -73,18 +69,6 @@ export function YourAiTab({
       logWarn('ai', 'ai.copy_refused', "The browser did not copy Syntax's address.", {})
       notify('The browser did not copy it. Select the address and copy it yourself.', { tone: 'error', source: 'ai' })
     }
-  }
-
-  if (isSignedOut) {
-    return (
-      <div className="sx-space-narrow">
-        <StateBlock
-          title="Sign In to Connect an AI"
-          description="Your AI works inside your own Syntax account."
-          primaryAction={{ label: 'Sign In', onClick: onSignIn }}
-        />
-      </div>
-    )
   }
 
   if (isOffline) {

@@ -39,9 +39,9 @@ function wanted(): string {
   const devPreset = readDevCreatePreset()
   if (devPreset) return `dev-preset:${devPreset}`
   if (!serverUrl()) return 'not-set-up'
-  if (!getSiteAccount()) return 'signed-out'
-  // While sign-in is still answering there is no token to ask with.
-  return getSessionStatus() === 'ready' ? `person:${getSiteAccount()?.uid ?? ''}` : 'waiting'
+  // Nothing is said about signing in until it is known who is here.
+  if (getSessionStatus() === 'hydrating') return 'waiting'
+  return getSiteAccount() ? `person:${getSiteAccount()?.uid ?? ''}` : 'signed-out'
 }
 
 async function restart() {

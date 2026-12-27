@@ -81,7 +81,7 @@ describe.skipIf(!SEMA_ON)('Show Sema setting', () => {
 
     const rafSpy = vi.spyOn(window, 'requestAnimationFrame')
 
-    for (const path of ['/', '/welcome', '/course/sample-boolean-circuits', '/settings']) {
+    for (const path of ['/', '/course/sample-boolean-circuits', '/settings']) {
       rafSpy.mockClear()
       const loc = memoryLocation({ path })
       render(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} />)

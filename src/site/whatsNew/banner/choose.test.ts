@@ -5,10 +5,11 @@ import { bannerOf, bannerProblems, isBig, labelOf, PLACES } from './choose'
 import { pictureOfPlace } from './picture'
 
 const numbered = (patch: number, minor = 2) => ({ id: `v0.${minor}.${patch}`, version: `v0.${minor}.${patch}` })
+const beta = (count: number) => ({ id: `release-v1.0.0-beta.${count}`, version: `v1.0.0-beta.${count}` })
 const sceneOf = (one: { id: string; version?: string }) => PLACES[bannerOf(one).place][0]
 
 it('gives every version a banner, the same one each time, and in another world than its neighbours', () => {
-  const lists = [CHANGES, Array.from({ length: 120 }, (_, i) => numbered(i)), Array.from({ length: 40 }, (_, i) => numbered(i, 9))]
+  const lists = [CHANGES, Array.from({ length: 120 }, (_, i) => numbered(i)), Array.from({ length: 40 }, (_, i) => numbered(i, 9)), Array.from({ length: 40 }, (_, i) => beta(i + 1))]
   for (const list of lists) {
     list.forEach((one, i) => {
       expect(PLACES, one.id).toHaveProperty(bannerOf(one).place)
@@ -32,9 +33,10 @@ it('looks only at spots that are in their picture, each with a ground', () => {
 })
 
 it('writes the whole version, and knows a big one', () => {
-  expect(['v0.2.28', 'v0.3.0', 'v0.1', 'v0.3.0-beta.20261224.7', undefined].map(version => labelOf({ id: 'x', version }))).toEqual(['0.2.28', '0.3.0', '0.1', '0.3.0', ''])
+  expect(['v0.2.28', 'v0.1', 'v1.0.0-beta.9', 'v1.0.0-alpha.20261226.7', undefined].map(version => labelOf({ id: 'x', version }))).toEqual(['0.2.28', '0.1', '1.0.0 Beta 9', '1.0.0 Alpha', ''])
   expect(bannerOf(numbered(28)).word).toBe('0.2.28')
-  expect([numbered(28), numbered(0), { ...numbered(28), big: true }].map(isBig)).toEqual([false, true, true])
+  // A Beta that leads to a big version is not one.
+  expect([numbered(28), numbered(0), beta(3), { ...numbered(28), big: true }].map(isBig)).toEqual([false, true, false, true])
 })
 
 it('takes what the entry chose, and the rest from the version', () => {

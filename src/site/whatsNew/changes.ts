@@ -5,12 +5,12 @@ import writtenUpdates from './updates.json'
 
 /**
  * Syntax's own changelog, newest first, one entry for each version. People write the ones worth a name in updates.json,
- * with a picture of the real app (`npm run whats-new`). A version nobody wrote about shows the lines its release notes
- * had, which scripts/sync-whats-new.mjs brings in when a site is built.
+ * with a picture of the real app (`npm run whats-new`). A version nobody wrote about is told by its release notes, which
+ * scripts/sync-whats-new.mjs names, sorts and brings in when a site is built.
  */
 interface ChangePoint {
-  /** The thing that changed, in a word or three. It reads as the start of the line. */
-  lead: string
+  /** The thing that changed, in a word or three. It reads as the start of the line. A line of the release notes may have none. */
+  lead?: string
   /** One plain sentence on what the learner can do now. */
   text: string
   /** Where to see it. Makes the lead a link. */
@@ -31,7 +31,7 @@ export interface Change {
   /** ISO date, shown as "19 December 2026". */
   date: string
   /** What the update is about, in a few words, and in one sentence. */
-  name?: string
+  name: string
   intro?: string
   /** A version that stands out: it gets a large banner, and chooses it itself. */
   big?: boolean
@@ -54,43 +54,23 @@ function pictureOf(id: string): Change['picture'] {
 /** The last part is which Beta of it, where they are counted. The version itself comes after all of them. */
 type Version = readonly [number, number, number, number]
 
-/** The version in a label or an id: v0.2.4 in "v0.2.4", "release-v0.2.4" and "v0.2.4-beta.20261224.7", and the 12th Beta in "v1.0.0-beta.12". */
+/** The version in a label or an id: v0.2.4 in "v0.2.4" and "release-v0.2.4", and the 12th Beta in "v1.0.0-beta.12". */
 function versionOf(text = ''): Version | undefined {
   const found = /(?:^|-)v(\d+)\.(\d+)(?:\.(\d+)(?:-beta\.(\d+)$)?)?/.exec(text)
   return found ? [Number(found[1]), Number(found[2]), Number(found[3] ?? 0), found[4] ? Number(found[4]) : Infinity] : undefined
 }
 
-const nameOfVersion = ([major, minor, patch, beta]: Version) => `v${major}.${minor}.${patch}${beta === Infinity ? '' : `-beta.${beta}`}`
-
 const compare = (a?: Version, b?: Version) =>
   a && b ? a[0] - b[0] || a[1] - b[1] || a[2] - b[2] || (a[3] === b[3] ? 0 : a[3] - b[3]) : Number(!!a) - Number(!!b)
 
-/** One entry for each version, and for each counted Beta: the written one, or else everything the release notes of that version and its Betas said. */
+/** One entry for each version and each Beta, newest first: the written one, or else what its release notes said. */
 export function oneForEachVersion(releases: readonly Change[], written: readonly Change[]): readonly Change[] {
   // Stable has every version up to its newest, also one whose notes never arrived.
   const stable = releases.filter(release => !release.channel).map(release => versionOf(release.version)).sort(compare).at(-1)
-  const told = new Set(written.map(update => versionOf(update.version)).filter(version => !!version).map(nameOfVersion))
+  const told = new Set(written.map(update => update.version))
   const updates = written.map((update): Change => (/^v\d+\.\d+\.\d+$/.test(update.version ?? '') && compare(versionOf(update.version), stable) > 0 ? { ...update, channel: 'beta' } : update))
-  const others = new Map<string, Change>()
-  for (const release of releases) {
-    const points = release.parts[0]?.points
-    const at = versionOf(release.version)
-    const version = at ? nameOfVersion(at) : String(release.version)
-    if (!points?.length || told.has(version)) continue
-    if (at && at[3] !== Infinity) {
-      others.set(version, release)
-      continue
-    }
-    const was = others.get(version)
-    if (was && !was.channel) continue
-    if (!was || !release.channel) {
-      others.set(version, release.channel ? { ...release, id: `release-${version}-beta`, version } : release)
-      continue
-    }
-    const leads = new Set(was.parts[0]!.points.map(point => point.lead))
-    others.set(version, { ...was, parts: [{ ...was.parts[0]!, points: [...was.parts[0]!.points, ...points.filter(point => !leads.has(point.lead))] }] })
-  }
-  return [...updates, ...others.values()].sort((a, b) => b.date.localeCompare(a.date) || compare(versionOf(b.version), versionOf(a.version)))
+  const others = releases.filter(release => release.name && !told.has(release.version))
+  return [...updates, ...others].sort((a, b) => b.date.localeCompare(a.date) || compare(versionOf(b.version), versionOf(a.version)))
 }
 
 export const CHANGES: readonly Change[] = oneForEachVersion(generatedReleases as readonly Change[], writtenUpdates as readonly Change[])
@@ -121,14 +101,6 @@ export function changesSince(id: string, changes: readonly Change[]): readonly C
   if (at >= 0) return changes.slice(0, at)
   const seen = versionOf(id)
   return seen ? changes.filter(change => change.version && compare(versionOf(change.version), seen) > 0) : changes.slice(0, 1)
-}
-
-/** What an update is called. One nobody named is told by what it touched. */
-export function nameOf(change: Change): string {
-  if (change.name) return change.name
-  const [first] = change.parts
-  const touched = change.parts.length > 1 ? change.parts.map(part => part.title) : (first?.points ?? []).map(point => point.lead.replace(/\.$/, ''))
-  return [...new Set(touched)].slice(0, 3).join(', ')
 }
 
 export interface ChangeDay {

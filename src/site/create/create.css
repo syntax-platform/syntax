@@ -62,16 +62,6 @@
   margin-top: 6px;
 }
 
-.sx-connect-sign-in {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--sx-accent);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
 .sx-connect-pulse {
   flex: none;
   width: 7px;

@@ -149,8 +149,9 @@ The long versions, with every reason: `git show e9a837bc:plan/DECISIONS.md`. Pla
 
 ## Signing in and starting
 
-- **N138, N140. Someone signed out never sees the inside of the app.** The sign-in screen shows at once, with Back to Landing. Rejected: waiting for Clerk before drawing anything.
-- **N201. A new account sees one screen: four lessons, and pressing one opens it.** Nothing about Syntax is explained before a lesson. Back never leads to being welcomed again.
+- **N138, N140. Someone signed out never sees the inside of the app.** The sign-in screen has Back to Landing. When it shows: N232.
+- **N201. A new account sees one screen: four lessons, and pressing one opens it.** Ended by N232.
+- **N232. The sign-in screen is the only place that asks anyone to sign in, and only once it is known that nobody is** (owner, 26 December 2026: "the page said to sign in when I WAS LITERALLY signed in, that should NEVER be possible", "the only place you sign in is the sign in page"). Until it is known who is here, the start-up S stays. No page, tab or card has a signed-out state of its own; Community is open to everybody. When the server does not take a sign-in that this browser has, Syntax says it could not check and offers Try Again, never Sign In. A new account opens on Home: the owner took out the screen of four lessons ("try a lesson stuff should be removed").
 
 ## What's New and the landing page
 

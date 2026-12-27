@@ -5,7 +5,8 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { Banner } from '../../../src/site/whatsNew/banner/Banner'
 import { BannerLine } from '../../../src/site/whatsNew/banner/BannerLine'
-import { isLarge, nameOf, type Change } from '../../../src/site/whatsNew/changes'
+import { labelOf } from '../../../src/site/whatsNew/banner/choose'
+import { isLarge, type Change } from '../../../src/site/whatsNew/changes'
 import Head from '../components/Head.astro'
 import Points from '../components/Points.astro'
 import Layout from '../layouts/Layout.astro'
@@ -36,8 +37,8 @@ function banner(change: Change, latest: boolean) {
                 <article>
                   <Fragment set:html={banner(change, true)} />
                   <div class="sx-deck-more">
-                    <p>{change.version}</p>
-                    <h3>{nameOf(change)}</h3>
+                    <p>{labelOf(change)}</p>
+                    <h3>{change.name}</h3>
                     {change.intro && <p>{change.intro}</p>}
                     <div class="points"><Points parts={change.parts} /></div>
                   </div>
@@ -48,7 +49,7 @@ function banner(change: Change, latest: boolean) {
                 <details>
                   <summary>
                     <Fragment set:html={banner(change, false)} />
-                    <Fragment set:html={renderToStaticMarkup(createElement(BannerLine, { of: change, name: nameOf(change) }))} />
+                    <Fragment set:html={renderToStaticMarkup(createElement(BannerLine, { of: change, name: change.name }))} />
                   </summary>
                   <div class="sx-deck-more">
                     {change.intro && <p>{change.intro}</p>}

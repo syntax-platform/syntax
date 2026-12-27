@@ -27,7 +27,6 @@ export type DevCreatePreset =
   | 'connected-quiet'
   | 'offline'
   | 'disconnected'
-  | 'signed-out'
   | 'two-ais'
   | 'idle'
   | 'many-courses'
@@ -69,7 +68,7 @@ export function resetDevCreateMemory(): void {
 }
 
 function seedDevCourses(preset: DevCreatePreset): MadeCourse[] {
-  if (preset === 'none' || preset === 'connecting' || preset === 'connected-empty' || preset === 'signed-out') {
+  if (preset === 'none' || preset === 'connecting' || preset === 'connected-empty') {
     return []
   }
   const account = getSiteAccount()
@@ -256,12 +255,6 @@ function readDevAiOverride(): {
   if (preset === 'connecting') {
     return { connections: { status: 'loading' }, activity: { jobs: [], people: {}, live: true }, connecting: true }
   }
-  if (preset === 'signed-out') {
-    return {
-      connections: { status: 'problem', why: 'signed-out', say: 'Sign in to connect an AI.' },
-      activity: { jobs: [], people: {}, live: false },
-    }
-  }
   if (preset === 'offline') {
     return {
       connections: { status: 'problem', why: 'offline', say: "You're offline. Reconnect to see your AI." },
@@ -304,8 +297,6 @@ const bridge: CreateDevBridge = {
   active: readDevCreatePreset,
   aiOverride: readDevAiOverride,
   listCourses(): Result<MadeCourse[]> {
-    const preset = readDevCreatePreset()
-    if (preset === 'signed-out') return { ok: false, why: 'signed-out', say: 'Sign in to see your courses.' }
     return { ok: true, value: getDevCourses() }
   },
   readDoc(course: MadeCourse): Result<CourseDoc> {

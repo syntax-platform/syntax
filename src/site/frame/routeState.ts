@@ -33,7 +33,7 @@ export function profilePath(tab: ProfileTab): string {
  */
 export function movedAddress(path: string): string | null {
   const clean = plain(path)
-  if (/^\/(school|join|invite)(\/|$)/.test(clean)) return '/'
+  if (/^\/(school|join|invite|welcome)(\/|$)/.test(clean)) return '/'
   if (clean === '/settings/ai') return '/create/ai'
   if (clean === '/settings/classes') return '/settings'
   if (clean === '/profile/classes') return '/profile'
@@ -57,7 +57,6 @@ type Named = Pick<RouteState, 'pageKey' | 'screenTitle'> & Partial<RouteState>
 
 const PAGES: Record<string, Named> = {
   '/': { pageKey: 'home', screenTitle: 'Home' },
-  '/welcome': { pageKey: 'welcome', screenTitle: 'Welcome' },
   '/library': { pageKey: 'library', screenTitle: 'Library' },
   '/settings': { area: 'settings', pageKey: 'settings', screenTitle: 'Settings', settingsTab: 'general' },
   '/settings/general': { area: 'settings', pageKey: 'settings', screenTitle: 'Settings', settingsTab: 'general' },

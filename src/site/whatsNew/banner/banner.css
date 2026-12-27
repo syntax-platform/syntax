@@ -85,10 +85,10 @@
   border-radius: 34px;
 }
 
-/* Under a word it hides no more than the word's foot. */
+/* Under a word it only touches the word's foot: with any more of it gone an L reads as an I. */
 .sx-banner-place > b ~ img[data-phone],
 .sx-banner-place > b ~ img {
-  top: calc(0.92 * min(230px, 78cqw / var(--wide)));
+  top: calc(1.03 * min(230px, 78cqw / var(--wide)));
 }
 
 .sx-banner[data-large] {
@@ -180,7 +180,7 @@
 }
 
 .sx-deck .sx-banner-place > b ~ img {
-  top: 50%;
+  top: calc(var(--row) - var(--shoulder) + 0.87 * min(170px, 74cqw / var(--wide)));
 }
 
 .sx-deck summary {
@@ -235,6 +235,7 @@
 }
 
 .sx-deck-words small {
+  margin-left: 0.3em;
   font-size: 1rem;
   font-weight: 700;
   letter-spacing: 0;
@@ -244,8 +245,13 @@
   margin: 3px 0 0;
   font-size: 1.125rem;
   font-weight: 700;
+  display: -webkit-box;
+  overflow: hidden;
   line-height: 1.15;
   letter-spacing: -0.01em;
+  text-wrap: balance;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .sx-deck-line > svg {

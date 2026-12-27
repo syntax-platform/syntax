@@ -1278,6 +1278,7 @@
     "id": "2026-12-21-beta-settings-labs",
     "channel": "beta",
     "date": "2026-12-21",
+    "name": "Settings in Three Tabs",
     "parts": [
       {
         "title": "Settings",
@@ -1326,6 +1327,7 @@
     "id": "2026-12-21-v0-1",
     "version": "v0.1",
     "date": "2026-12-21",
+    "name": "Home, the Way You Like It",
     "parts": [
       {
         "title": "Library",
@@ -1382,6 +1384,7 @@
     "id": "2026-12-19-lesson-buttons",
     "version": "v0.0",
     "date": "2026-12-19",
+    "name": "Lessons You Press",
     "parts": [
       {
         "title": "Library",
@@ -1435,6 +1438,7 @@
   {
     "id": "2026-12-19-own-pages",
     "date": "2026-12-19",
+    "name": "Community Gets Its Own Pages",
     "parts": [
       {
         "title": "Community",
@@ -1507,6 +1511,7 @@
   {
     "id": "2026-12-18-unit-circle",
     "date": "2026-12-18",
+    "name": "The Unit Circle",
     "parts": [
       {
         "title": "New Lessons",
@@ -1523,6 +1528,7 @@
   {
     "id": "2026-12-15-charts",
     "date": "2026-12-15",
+    "name": "Charts That Fool You",
     "parts": [
       {
         "title": "New Lessons",
@@ -1539,6 +1545,7 @@
   {
     "id": "2026-12-12-clocks",
     "date": "2026-12-12",
+    "name": "Clocks and Leftovers",
     "parts": [
       {
         "title": "New Lessons",

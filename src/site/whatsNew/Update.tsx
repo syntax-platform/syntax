@@ -2,7 +2,8 @@ import { Link } from 'wouter'
 import { useShownTheme } from '../core/theme/colorMode'
 import { Banner } from './banner/Banner'
 import { BannerLine } from './banner/BannerLine'
-import { isBetaChange, isLarge, nameOf, type Change } from './changes'
+import { labelOf } from './banner/choose'
+import { isBetaChange, isLarge, type Change } from './changes'
 
 const DAY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' })
 const DAY_AND_YEAR = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
@@ -13,13 +14,14 @@ export function dayName(date: string): string {
   return (day.getUTCFullYear() === new Date().getFullYear() ? DAY : DAY_AND_YEAR).format(day)
 }
 
-/** "24 December · v0.2.4 · Beta" */
+/** "24 December · 1.0.0 Beta 9" */
 export function UpdateMeta({ change, day = false }: { change: Change; day?: boolean }) {
+  const label = labelOf(change)
   return (
     <p className="sx-news-meta">
       {day && <time dateTime={change.date}>{dayName(change.date)}</time>}
-      {change.version && <span>{change.version}</span>}
-      {isBetaChange(change) && <span data-testid="whats-new-beta">Beta</span>}
+      {label && <span>{label}</span>}
+      {isBetaChange(change) && !label.includes('Beta') && <span data-testid="whats-new-beta">Beta</span>}
     </p>
   )
 }
@@ -48,7 +50,7 @@ export function UpdateRow({ change, onGo, onTryBeta }: { change: Change; onGo?: 
       <details>
         <summary>
           <UpdateBanner change={change} titled={!change.banner?.word} />
-          <BannerLine of={change} name={nameOf(change)} beta={isBetaChange(change)} />
+          <BannerLine of={change} name={change.name} beta={isBetaChange(change)} />
         </summary>
         <div className="sx-deck-more">
           {change.intro && <p className="sx-news-intro">{change.intro}</p>}
@@ -62,6 +64,7 @@ export function UpdateRow({ change, onGo, onTryBeta }: { change: Change; onGo?: 
 
 /** One update's parts: each part of Syntax that changed, with its points. A lead with a place to go is a link. */
 export function UpdateParts({ change, onGo }: { change: Change; onGo?: () => void }) {
+  if (!change.parts.length) return null
   return (
     <div className="sx-news-parts">
       {change.parts.map(part => (
@@ -76,8 +79,8 @@ export function UpdateParts({ change, onGo }: { change: Change; onGo?: () => voi
                     {point.lead}
                   </Link>
                 ) : (
-                  <strong>{point.lead}</strong>
-                )}{' '}
+                  point.lead && <strong>{point.lead}</strong>
+                )}{point.lead && ' '}
                 {point.text}
                 {point.authors && point.authors.length > 0 && (
                   <span className="sx-news-authors">

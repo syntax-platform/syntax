@@ -3,7 +3,8 @@ import { getChannel, type SyntaxChannel } from '../core/channel'
 import { switchChannel } from '../core/channelPreference'
 import { Key } from '../ui/key'
 import { SearchBox } from '../ui/searchBox'
-import { byDay, CHANGES, isLarge, latestChangeForChannel, nameOf, type Change, type ChangeDay } from './changes'
+import { byDay, CHANGES, isLarge, latestChangeForChannel, type Change, type ChangeDay } from './changes'
+import { labelOf } from './banner/choose'
 import { dayName, UpdateBanner, UpdateMeta, UpdateParts, UpdateRow } from './Update'
 import { useSeenOnScreen } from './whatsNewState'
 import './whatsNew.css'
@@ -17,7 +18,7 @@ export interface WhatsNewPageProps {
 const ROWS = 8
 
 const saysAll = (change: Change, words: readonly string[]) => {
-  const said = [nameOf(change), change.version, change.intro, dayName(change.date), ...change.parts.flatMap(part => [part.title, ...part.points.flatMap(point => [point.lead, point.text])])].join(' ').toLowerCase()
+  const said = [change.name, change.version, labelOf(change), change.intro, dayName(change.date), ...change.parts.flatMap(part => [part.title, ...part.points.flatMap(point => [point.lead, point.text])])].join(' ').toLowerCase()
   return words.every(word => said.includes(word))
 }
 
@@ -46,7 +47,7 @@ export function WhatsNewPage({ channel = getChannel(), onTryBeta }: WhatsNewPage
               <UpdateBanner change={latest} large />
               <div className="sx-news-told">
                 <UpdateMeta change={latest} day />
-                <h3 className="sx-news-name">{nameOf(latest)}</h3>
+                <h3 className="sx-news-name">{latest.name}</h3>
                 {latest.intro && <p className="sx-news-intro">{latest.intro}</p>}
                 <UpdateParts change={latest} />
               </div>

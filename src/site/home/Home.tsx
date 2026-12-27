@@ -129,7 +129,7 @@ const HomeInside = memo(function HomeInside({ signedIn, onNavigate }: Omit<HomeP
     <>
         <div className="sx-home-first" data-status={home.state === 'here' ? status : home.state} data-testid="home-first" onClick={(event: MouseEvent) => event.target === event.currentTarget && openHome(false)}>
           <Arrive state={home.state} onTryAgain={home.refresh} label="Loading Your Courses" testId="home-waiting" shape={<div className="sx-home-lead is-waiting" />}>{lead ? (
-            <HomeLead lead={lead} eyebrow={first ? 'Start Here' : undefined} onOpen={() => openLesson(lead.course)} />
+            <HomeLead lead={lead} onOpen={() => openLesson(lead.course)} />
           ) : (
             <button type="button" className="sx-home-lead is-done" data-testid="home-all-finished" onClick={() => onNavigate('/community')}>
               <strong><span data-line="words">You Finished Everything</span></strong>

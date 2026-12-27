@@ -11,15 +11,14 @@ import { logInfo } from './core/log'
 import { useAppEnvironment } from './core/useAppEnvironment'
 import { useSitePreferences } from './core/useSitePreferences'
 import { whenIdle } from './core/whenIdle'
+import { PageWait } from './ui/loading'
 import { pileHost } from './ui/sheet/pileHost'
 import { useCoursesForLesson } from './courses'
 import { useLearned } from './courses/learned'
-import { OPEN_TO_ALL } from './create/createPlace'
 import { defaultResolveCourseName, inAdmin, movedAddress, NOT_HERE, parseSiteRoute } from './frame/routeState'
 import { usePageDepth } from './frame/usePageDepth'
 import { useRouteEffects } from './frame/useRouteEffects'
 import { notify } from './notice/notify'
-import { FirstLesson } from './welcome/FirstLesson'
 import { KeptPages } from './pages/keptPages'
 import { NextPlace } from './pages/NextPlace'
 import { AdminPage, AiWindowDevPage, ConnectPage, NEXT_PAGES, SitePage, type PageProps } from './pages/sitePages'
@@ -187,15 +186,6 @@ function SiteAppInner({ channelOverride, isOfflineOverride }: Omit<SiteAppProps,
   }, [routeOf, dev, signedIn, channel, isOffline, settings, courses, coursesComing, go, back])
   const ahead = useMemo(() => AHEAD.slice(0, readyPlaces).map(path => drawAt(path)), [drawAt, readyPlaces])
 
-  if (route.cleanPath === '/welcome') {
-    // A new account's first screen stands alone: no bar, nothing over it.
-    return (
-      <>
-        <FirstLesson onNavigate={navigate} />
-        <States />
-      </>
-    )
-  }
   if (dev && route.cleanPath === '/dev/ai-window') return <AiWindowDevPage initialTheme={colorMode === 'dark' ? 'dark' : 'light'} onChangeTheme={setColorMode} />
 
   const shell = (
@@ -236,41 +226,50 @@ export function SiteApp({ routerHook, ...rest }: SiteAppProps) {
     const entered = applyEntryAfterLoad()
     if (entered) logInfo('welcome', 'welcome.entered_after_load', 'Entered the site after sign-in.', { target: entered })
   })
-  // The first screen is drawn, under the start-up screen, which now goes.
-  useEffect(() => void leaveBoot(), [])
   const { account, signIn } = useAccountState()
   const { isClerkActive } = useAuthActions()
   const held = useWelcomeHold()
   return (
     <Router hook={routerHook ?? useSitePlace}>
-      {(held || !account) && refusedConnect() ? (
-        // A refused AI sign-in needs no account to read: never make someone sign up to be told to go back.
-        <main style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center' }}>
-          <ConnectPage />
-        </main>
-      ) : (
-        <Entrance
-          open={!held && Boolean(account)}
-          gate={
+      <Entrance
+        open={!held && Boolean(account)}
+        unknown={!account && signIn === 'loading'}
+        gate={
+          refusedConnect() ? (
+            // A refused AI sign-in needs no account to read: never make someone sign up to be told to go back.
+            <main style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center' }}>
+              <ConnectPage />
+            </main>
+          ) : (
             <>
               <WelcomeGate signIn={signIn} isClerkActive={isClerkActive} />
               <States />
               <LogViewer channel={channel} />
             </>
-          }
-        >
-          <SiteAppInner {...rest} />
-        </Entrance>
-      )}
+          )
+        }
+      >
+        <SiteAppInner {...rest} />
+      </Entrance>
     </Router>
   )
 }
 
-/** Syntax with an account. Without one, Community, which anyone can look around in, and what Create is and how it is connected. */
-function Entrance({ open, gate, children }: { open: boolean; gate: ReactNode; children: ReactNode }) {
+/**
+ * Syntax with an account. Without one, Community, which anyone can look around in, and for everything else the sign-in
+ * screen, the only place that ever asks anyone to sign in (N232). While it is `unknown` who is here nobody is asked to sign in: the start-up screen stays until it is known.
+ */
+function Entrance({ open, unknown, gate, children }: { open: boolean; unknown: boolean; gate: ReactNode; children: ReactNode }) {
   const [location] = useLocation()
   const search = useSearch()
-  return open || COMMUNITY.parse(location) || (OPEN_TO_ALL.test(location) && !/(course|publish)=/.test(search)) ? children : gate
+  const inside = open || Boolean(COMMUNITY.parse(location))
+  const waits = !inside && unknown
+  // The first screen is drawn, under the start-up screen, which now goes.
+  useEffect(() => {
+    if (!waits) void leaveBoot()
+  }, [waits])
+  if (waits) return <PageWait label="Opening Syntax" />
+  return inside ? children : gate
 }
 
 /** The connect screen was opened to say the AI app's request was refused (server/src/oauth.ts). */

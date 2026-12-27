@@ -77,11 +77,9 @@ export function YourCoursesTab({
   connected,
   isConnecting,
   isOffline,
-  isSignedOut,
   onOpen,
   onGoConnect,
   onRetry,
-  onSignIn,
 }: {
   courses: MadeCourse[]
   /** What is typed in the search beside the tabs. */
@@ -92,12 +90,10 @@ export function YourCoursesTab({
   connected: AiConnection[]
   isConnecting: boolean
   isOffline: boolean
-  isSignedOut: boolean
   /** The same function every time, so a card is drawn again only when its own course changes. */
   onOpen: (course: MadeCourse) => void
   onGoConnect: () => void
   onRetry: () => void
-  onSignIn: () => void
 }) {
   const primaryAi = connected[0] ?? null
   const primaryName = primaryAi?.name ?? 'Claude'
@@ -111,18 +107,6 @@ export function YourCoursesTab({
         (item.subject?.toLowerCase().includes(clean) ?? false),
     )
   }, [courses, query])
-
-  if (isSignedOut) {
-    return (
-      <div className="sx-space-center">
-        <StateBlock
-          title="Sign In to Use Create"
-          description="Your AI makes courses inside your own account, so it needs to know they are yours."
-          primaryAction={{ label: 'Sign In', onClick: onSignIn }}
-        />
-      </div>
-    )
-  }
 
   return (
     <div className="sx-space-courses" data-testid="space-your-courses">

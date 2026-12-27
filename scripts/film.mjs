@@ -19,6 +19,7 @@ const place = id => ({ press: `[data-testid="place-${id}"]:not([inert], [inert] 
 const [home, library, community, create] = ['home', 'library', 'community', 'create'].map(place)
 const back = { back: true }
 const openProfile = { press: '[data-testid="profile-button"]', then: '[data-testid="profile-menu-profile"]' }
+const openNews = { press: '[data-testid="site-menu-trigger"]', then: '[data-testid="shell-menu-whats-new"]' }
 const withCreate = process.argv.includes('--with-create')
 /** Each: what it is called, what is pressed, and the address it ends at. */
 const WAYS = [
@@ -40,6 +41,7 @@ const WAYS = [
     ['Library to Home 3', home, '/'],
   ] : []),
   ['Home to Profile', openProfile, '/profile'], ['Profile to Home', back, '/'],
+  ['Home to News', openNews, '/whats-new'], ['News to Home', back, '/'], ['Home to Library 4', library, '/library'], ['Library to News', openNews, '/whats-new'], ['News to Library', back, '/library'],
 ]
 const WATCHED = 1500
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms))

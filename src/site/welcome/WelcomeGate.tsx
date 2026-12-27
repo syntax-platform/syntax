@@ -9,7 +9,6 @@ import { clearReturnRoute, readReturnRoute, routeOfHash } from './returnPath'
 import { setHash, useSignInAddress } from './useSignInAddress'
 import { WelcomeLayout, WelcomeMessage } from './WelcomeLayout'
 import { markWhatsNewSeen } from '../whatsNew/whatsNewState'
-import { isWelcomeDone } from './welcomeDone'
 import { enterAfterLoad, holdWelcome, releaseWelcome } from './welcomeStore'
 
 export interface WelcomeGateProps {
@@ -64,12 +63,6 @@ function NoSignInHere() {
 
 const FRESH_ACCOUNT_MS = 5 * 60 * 1000
 
-/** A link to one thing (a course, a lesson to make or get), not just a tab of the site. It opens before any question. */
-// An AI waiting for its approval (connect) is somewhere to go: the welcome questions can wait until after.
-function leadsSomewhere(route: string): boolean {
-  return /^\/(course|community|create|get|connect)(\/|\?|$)/.test(route)
-}
-
 function SignInScreen({ signIn }: { signIn: SignInAvailability }) {
   const { user } = useUser()
   const { form, choose } = useSignInAddress()
@@ -97,8 +90,7 @@ function SignInScreen({ signIn }: { signIn: SignInAvailability }) {
     // Nothing is new to someone who has just arrived.
     if (isNew) markWhatsNewSeen()
     const kept = readReturnRoute()
-    const asksFirst = isNew && !isWelcomeDone() && !(kept && leadsSomewhere(kept))
-    const target = asksFirst ? '/welcome' : (kept ?? '/')
+    const target = kept ?? '/'
     clearReturnRoute()
     logInfo('welcome', 'welcome.finished', 'Sign-in complete.', { isNew, target, kept: Boolean(kept) })
     if (target !== '/') {
