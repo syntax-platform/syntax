@@ -5,11 +5,13 @@ topics: python
 
 # Python
 
+Lesson 1 is the opening: what Python is, what this course will teach, then one print. It is not a lesson named Printing Text. A five-lesson quiz then stores a word, asks the player, checks with if and else, and ends on a whole quiz. f-strings, booleans on their own, numbers and the rest wait in later, in this order.
+
 Syntax runs this one, so the learner runs real code from the first lesson on. W3Schools has a page for each of these under "Python".
 
-One new thing a lesson. A small quiz grows through part 1: each lesson adds the line it teaches, and a line that is not needed yet waits. After lesson 6 it greets the player, asks, checks and answers.
+One new thing a lesson. A small quiz grows through part 1: each lesson adds the line it teaches, and a line that is not needed yet waits. By If and Else it greets the player, asks, checks and answers.
 
-End each lesson with a write-code page. There they write or change one to three lines of the quiz, and running it shows what it does. Give the lines from earlier lessons in `code`, so only the new part is theirs to write. Where the program uses `input()`, each test says in `types` what the player types, so the quiz has to work for a right answer and a wrong one. Syntax's Python has `math` and `random`, and no `.title()`, `.ljust()`, `match`, `[::-1]`, files or other imports.
+The main page is read-code or run-code. End each lesson with write-code: they write or change one to three lines of the quiz, and running it shows what it does. On the first print, `code` is empty. After that, earlier lines stand in `code`, so only the new part is theirs. A lesson that has not taught `input()` or `if` must not use them. Where the program uses `input()`, each test says in `types` what the player types, so the quiz has to work for a right answer and a wrong one. Syntax's Python has `math` and `random`, and no `.title()`, `.ljust()`, `match`, `[::-1]`, files or other imports.
 
 Where a lesson is about a function, or a program of two files, a workspace can be the whole lesson: from part 3 on, plan every second one so.
 

@@ -61,4 +61,4 @@ The goal is to find the mistake on a receipt with two discounts.
 }
 ```
 
-Lesson 1 already checks a receipt, with one easy discount. Each lesson after it makes the receipt harder by one thing: any percentage, paying what is left, a second discount. Lesson 4 is where the surprise is, and lesson 5 is the goal, alone. Finding the original price is in `later`, because checking a receipt never needs it.
+Lesson 1 is the opening, and its try already checks a receipt with one easy discount. Each lesson after it makes the receipt harder by one thing: any percentage, paying what is left, a second discount. Lesson 4 is where the surprise is, and lesson 5 is the goal, alone. Finding the original price is in `later`, because checking a receipt never needs it.

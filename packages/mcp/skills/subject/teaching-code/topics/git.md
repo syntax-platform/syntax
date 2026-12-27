@@ -5,6 +5,10 @@ topics: \bgit\b|github|version control
 
 # Git
 
+Lesson 1 is the opening: what saving a version is, what this course will teach, then a commit against a copied folder. It is not a lesson named Saving a Version.
+
+Git has no write-code. They read the command and what git answers, then put the commands in order or fill the missing one.
+
 Start from the folder copies people already make: `essay-final-2`. Show the command and what git answers.
 
 1. Saving a Version. What a commit is, against copying a folder.

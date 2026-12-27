@@ -5,7 +5,7 @@ topics: quadratic|parabola|factoris|factoring
 
 # Quadratics
 
-One move a lesson. Say each time what it looks like on the graph.
+Lesson 1 is the opening. The Shape of a Parabola is its try, on a plot. One move a lesson. Say each time what it looks like on the graph.
 
 1. The Shape of a Parabola. Move `a`, then `c`, on a plot of $y = ax^2 + c$. Common mistake: a bigger `a` makes it narrower.
 2. Finding Solutions on a Graph. The answers of $x^2 - 4 = 0$ are where the curve meets the x-axis. This is what solving means from now on.

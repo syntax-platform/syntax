@@ -15,7 +15,7 @@ Difficulty rises like the teeth of a saw: each lesson starts a little below wher
 
 **Bad.** From a Java course ChatGPT made in Syntax: after 17 lessons, lesson 18 is "Advanced Java: wrappers, generics, regex, threads, and lambdas". Five hard ideas in one lesson, each enough for a course of its own, so the curve turns into a wall.
 
-**Good.** The percentages course in `structuring-a-course`. Lesson 1 takes 10% off £50 by cutting a bar into ten, and they get it in a minute. Lesson 2 starts with 10% again and climbs to 30% and 5%. Lesson 3 starts from 30% and climbs to paying what is left. Lesson 4 is the big jump, a second discount. Lesson 5 uses only what lessons 1 to 4 did, with no help.
+**Good.** The percentages course in `structuring-a-course`. Lesson 1 opens with what a percentage is, then they take 10% off £50 by cutting a bar into ten, and they get it in a minute. Lesson 2 starts with 10% again and climbs to 30% and 5%. Lesson 3 starts from 30% and climbs to paying what is left. Lesson 4 is the big jump, a second discount. Lesson 5 uses only what lessons 1 to 4 did, with no help.
 
 ## Four things that make a lesson harder
 

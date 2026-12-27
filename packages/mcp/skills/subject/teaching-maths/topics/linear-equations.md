@@ -5,6 +5,8 @@ topics: ^(?!.*quadratic).*(?:linear|algebra|equation|simultaneous|solve for)
 
 # Linear equations
 
+Lesson 1 is the opening. Finding the Missing Number is its try. Graphing a Line uses plot.
+
 1. Finding the Missing Number. $x + 3 = 7$ as a balance: what is under the cup? Common mistake: giving 10.
 2. Undoing Addition and Subtraction. Undo an add or a take away, one line for each step.
 3. Undoing Multiplication and Division. $4x = 20$ and $x / 3 = 5$. Common mistake: taking 4 away.

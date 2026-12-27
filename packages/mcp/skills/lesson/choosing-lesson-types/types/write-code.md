@@ -17,8 +17,10 @@ The learner writes a short program and runs it. Use it near the end of a lesson,
 ```
 
 - `above` is code that comes before theirs, and `solution` is their part finished. Syntax runs it before it saves the page.
+- On the first print, `code` is empty. After that, earlier lines stand in `code`, and they write only the new line.
+- Don't use `input()` or `if` until this lesson has taught them.
 - `when` runs the program again with another value. Use it once a lesson has taught `if`, so every branch is tested.
 - Test every message the program can print.
 - Everything a test looks for has to be in the question, spelled the same way.
 - To test a function, write `{ "run": "double(4)", "gives": 8 }`.
-- If the program uses `input()`, put what the player types in `types`: `{ "types": ["Paris"], "prints": "Yes!" }`.
+- If the program uses `input()`, put what the player types in `types`: `{ "types": ["Paris"], "prints": "Yes!" }`. Two `types` cases: a right answer and a wrong one.

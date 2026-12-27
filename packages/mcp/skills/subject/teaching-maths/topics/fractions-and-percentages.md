@@ -5,6 +5,8 @@ topics: fraction|percent|decimal|ratio
 
 # Fractions, decimals and percentages
 
+Lesson 1 is the opening. If they already know fractions, start at What a Percentage Means. A five-lesson percentages course is: what a percentage is (the opening's try), any percentage of a price, paying what is left, a second discount, and checking a receipt.
+
 1. What a Fraction Means. The bottom number is how many equal pieces, the top is how many you have. Common mistake: pieces that are not equal.
 2. Equal Fractions. $1/2 = 2/4$; making it simpler. Common mistake: adding the same to top and bottom.
 3. Comparing Fractions. Compare by giving them the same bottom number. Common mistake: 1/8 looks more than 1/5.

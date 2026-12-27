@@ -5,9 +5,11 @@ topics: java\s*script|typescript|\b[jt]s\b|node
 
 # JavaScript
 
+Lesson 1 is the opening: what JavaScript is, what this course will teach, then one print. It is not a lesson named Printing Text. A five-lesson ticket machine then stores a value, calculates a total, checks with if and else, and ends on the whole machine. Templates, comparisons and the rest wait in later, in this order.
+
 Syntax runs this one, so the learner runs real code from the first lesson on. W3Schools has a page for each of these under "JavaScript".
 
-One new thing a lesson. A ticket machine grows through part 1: each lesson adds the line it teaches, and a line that is not needed yet waits. End each lesson with a write-code page. There they write or change one to three lines of the machine, and running it shows what it prints. The values stand in `above`, and a test puts others in with `when`, so the program has to work for all of them. Until lesson 8 its tests use `prints`, because there is no function to call yet.
+One new thing a lesson. A ticket machine grows through part 1: each lesson adds the line it teaches, and a line that is not needed yet waits. The main page is read-code. End each lesson with a write-code page. There they write or change one to three lines of the machine, and running it shows what it prints. On the first print, `code` is empty. After that, earlier lines stand in `code`. The values they do not write stand in `above`, and a test puts others in with `when`, so the program has to work for all of them. Until they write a function, tests use `prints`, because there is no function to call yet. A lesson that has not taught `if` must not use it.
 
 ## Part 1: First programs
 1. Printing Text. `console.log("Welcome!")`, quotes round text. Common mistake: forgetting the quotes. (JS Output)

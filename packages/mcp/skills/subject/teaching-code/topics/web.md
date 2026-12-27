@@ -5,6 +5,8 @@ topics: html|css|web ?(?:page|site)|web design
 
 # HTML and CSS
 
+Lesson 1 is the opening: what a web page is, what this course will teach, then one paragraph. It is not a lesson named HTML Tags. A five-lesson page then does headings, lists, links, and a whole page. Images, forms and CSS wait in later, in this order.
+
 W3Schools has a page for each under "HTML" and "CSS". On a write-code page in `html` the learner sees their page as they type. Everywhere else say in words what the browser shows, and ask about that: what is seen, what is missing, which line does it.
 
 One new thing a lesson. One real page grows all through, such as the page of a small bakery: each lesson adds the lines it teaches. They guess what a finished line shows before they build one.

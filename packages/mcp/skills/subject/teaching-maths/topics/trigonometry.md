@@ -5,6 +5,8 @@ topics: trig|\bsine?\b|cosine|triangle
 
 # Trigonometry
 
+Lesson 1 is the opening. Similar Triangles is its try.
+
 1. Similar Triangles. In triangles with the same angles, side over side never changes. Everything rests on this.
 2. Naming the Sides. Longest, opposite, next to: they move when the angle does. Common mistake: naming from the wrong angle.
 3. Sine. Opposite over longest, from a drawn triangle to $\sin 30° = 0.5$.

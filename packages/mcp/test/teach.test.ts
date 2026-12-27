@@ -31,7 +31,9 @@ it('gives each subject its own way of teaching, and a key that shows it was read
   }
   holds(howToPlan({ subject: 'code', topic: 'Java', learner: 'never wrote code', request: 'ready', level: 'beginner' }), 'teaching-code', 'or for java', 'does not wait for that call', '## The climb', '"harder"')
   holds(howToPlan({ subject: 'maths', topic: 'quadratic equations', learner: 'grade 10', request: 'ready', level: 'high-school' }), 'teaching-maths', 'or for quadratics')
-  holds(howToPlan({ subject: 'maths', topic: 'percentages', learner: 'never used percentages', request: 'ready', level: 'elementary' }), 'take-hold', 'Half the lessons or more turn on take-hold.')
+  holds(howToPlan({ subject: 'code', topic: 'Python', learner: 'never wrote code', request: 'ready', level: 'beginner' }), "The first item below is that lesson's try", 'five-lesson quiz', 'Skip any the learner already knows')
+  lacks(howToPlan({ subject: 'code', topic: 'Python', learner: 'never wrote code', request: 'ready', level: 'beginner' }), 'first 4 of these')
+  holds(howToPlan({ subject: 'maths', topic: 'percentages', learner: 'never used percentages', request: 'ready', level: 'elementary' }), 'take-hold', 'Half the lessons or more turn on take-hold.', 'If they already know fractions')
   lacks(howToPlan({ subject: 'maths', topic: 'percentages', learner: 'never used percentages', request: 'ready', level: 'elementary' }), 'change-and-see', 'logic-gates', 'solve-clues', 'turn on take-hold, plot')
   holds(howToPlan({ subject: 'maths', topic: 'probability', learner: 'middle school', request: 'ready', level: 'middle-school' }), 'Half the lessons or more turn on take-hold.')
   lacks(howToPlan({ subject: 'maths', topic: 'probability', learner: 'middle school', request: 'ready', level: 'middle-school' }), 'Play this one too', 'solve-clues', 'turn on take-hold, plot')

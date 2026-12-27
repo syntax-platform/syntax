@@ -5,6 +5,8 @@ topics: puzzle|riddle|deduction|logic grid
 
 # Logic puzzles
 
+Lesson 1 is the opening. The Sure One is its try. The main page is solve-clues.
+
 1. The Sure One. The clue that leaves one place comes first, wherever it stands in the list.
 2. Who Is Before Whom? "A is before B" says two things: A is not last, B is not first. Trap: reading it as "just before".
 3. Rule It Out. "Not 2nd" crosses out one place. Four places need three crosses before the last is sure.
