@@ -5,13 +5,13 @@
 //   node scripts/mcp/alone.mjs <folder>            writes it in an empty folder, or in a clone of syntax-mcp
 //   node scripts/mcp/alone.mjs <clone> --push      commits what changed, naming the Syntax commit, and pushes main
 import { execFileSync } from 'node:child_process'
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, globSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('../..', import.meta.url))
 const MCP = ['README.md', 'LICENSE', 'THIRD-PARTY-NOTICES.md', 'apps', 'directions', 'skills', 'card.html', 'scripts', 'src', 'test', 'tsconfig.json', 'tsconfig.build.json']
-const RULES = ['README.md', 'LICENSE', 'NOTICE', 'src', 'tsconfig.json']
+const RULES = ['LICENSE', 'src', 'tsconfig.json']
 const read = file => JSON.parse(readFileSync(path.join(root, file), 'utf8'))
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()
 
@@ -28,7 +28,8 @@ export function writeAlone(out) {
   }
   const json = (file, about) => writeFileSync(path.join(out, file), JSON.stringify(about, null, 2) + '\n')
   put('packages/mcp', MCP, out)
-  put('packages/course', RULES, path.join(out, 'course'))
+  const assets = globSync(read('packages/course/package.json').files.filter(file => file !== 'dist'), { cwd: path.join(root, 'packages/course') })
+  put('packages/course', [...RULES, ...assets], path.join(out, 'course'))
   put('scripts/mcp/copy', ['.github'], out)
   const note = (readme, banner) => {
     const words = readFileSync(path.join(root, 'scripts/mcp/copy', banner), 'utf8').replaceAll('COMMIT', git(root, 'rev-parse', '--short=10', 'HEAD'))

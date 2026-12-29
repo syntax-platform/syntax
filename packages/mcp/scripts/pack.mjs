@@ -2,7 +2,7 @@
 // A course server installs it as it is, so two versions can run side by side, each with its own rules.
 //   npm run release            writes release/syntax-mcp.tgz
 import { execFileSync } from 'node:child_process'
-import { cpSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, globSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -22,8 +22,11 @@ run(path.join(root, 'course'), 'run', '-s', 'build')
 run(root, 'run', '-s', 'build')
 mkdirSync(rules, { recursive: true })
 for (const name of ['dist', 'apps', 'directions', 'skills', 'card.html', 'README.md', 'LICENSE', 'THIRD-PARTY-NOTICES.md']) cpSync(path.join(root, name), path.join(stage, name), { recursive: true })
-for (const name of ['dist', 'LICENSE', 'NOTICE']) cpSync(path.join(root, 'course', name), path.join(rules, name), { recursive: true })
 const [mcp, course] = [read('package.json'), read('course/package.json')]
+const courseDir = path.join(root, 'course')
+for (const name of ['LICENSE', ...globSync(course.files, { cwd: courseDir })]) {
+  cpSync(path.join(courseDir, name), path.join(rules, name), { recursive: true })
+}
 manifest(rules, course)
 // The rules' own needs become the package's, so that npm installs them beside it.
 manifest(stage, { ...mcp, dependencies: { ...course.dependencies, ...mcp.dependencies } })
