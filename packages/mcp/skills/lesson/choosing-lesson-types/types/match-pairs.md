@@ -1,6 +1,6 @@
 # match-pairs
 
-The learner matches each thing on the left with one on the right. Use it for things easy to mix up.
+Let them distinguish similar cases by the feature that matters. Avoid matches obvious from repeated words.
 
 ```json
 {

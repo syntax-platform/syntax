@@ -84,6 +84,16 @@ describe('code pages in a lesson', () => {
     expect(document.body.textContent).toContain(`1 of ${notes.length}`)
   })
 
+  it('keeps the worked explanation on screen while the learner edits', async () => {
+    const input = { teach: 'Adding `2 + 3` gives 5.', prompt: 'Print the sum of 3 and 4.', language: 'python', code: 'print(2 + 3)', solution: 'print(3 + 4)', tests: [{ prints: '7' }] }
+    const context = { answer: { value: undefined, evaluation: 'unsubmitted' }, setAnswer: vi.fn() } as unknown as PageContext
+    render(<WriteCodePage page={{ id: 'q', kind: 'write-code', input }} context={context} />)
+    fireEvent.change(await screen.findByTestId('code-input'), { target: { value: 'print(3 + 4)' } })
+    const task = screen.getByTestId('page-write-code')
+    expect(task.textContent).toContain('Adding 2 + 3 gives 5.')
+    expect(task.textContent?.replaceAll('\u00a0', ' ')).toContain(input.prompt)
+  })
+
   it('runs for free, judges only on Check, and says why', async () => {
     ran.mockImplementation((_, code) => result(code, code.includes('n * 2')))
     open('write-code')

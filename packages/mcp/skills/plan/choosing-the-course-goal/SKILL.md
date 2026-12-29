@@ -1,8 +1,6 @@
 ---
 name: choosing-the-course-goal
 description: Decide what the learner can do at the end of a course. Use first when planning one.
-metadata:
-  given: plan
 ---
 
 # Choosing the course goal

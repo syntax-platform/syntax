@@ -17,12 +17,9 @@
 
 ## science
 
-- Ask what will happen before you say why. Then two or three small questions about one picture, with one thing changed each time: less light, twice the mass.
-- Show what the law is about, such as current, force or speed, never a made-up score such as brightness: twice the voltage is twice the current and not twice as bright. Two equal things in the same place behave the same.
-- Cause first, its name second. Numbers to read go in `before` as bars.
-- The belief most people hold is a wrong choice and gets a test that breaks it: plants are made of soil, heavy things fall faster.
-- Use the words and depth of the learner's school year.
-- Look a number up if you can open web pages. If a thing can hurt, say so.
+Use the learner's SNC2D unit, notes and evidence. Keep predictions separate from observations. Ask which observation would distinguish two explanations, then let the learner revise one claim. Supply the data they need. Never invent lab results.
+
+For the full SNC2D course, keep chemistry, biology and optics in the class order. Check the supplied outline for each unit's scope. For a single topic, use only the prerequisites it needs.
 
 ## history
 

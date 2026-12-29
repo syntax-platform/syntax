@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { it } from 'node:test'
 import { LEVELS, OFFERED, offeredOf, type LessonDoc, type PageDoc } from '@syntax-platform/course'
 import { courseLessonTypes } from '@syntax-platform/course/parts'
-import { checkPlan, EXAMPLE_LESSONS, levelOf, SUBJECT_KEYS, type Plan, type PlanInput, type Teaching } from '@syntax-platform/course/plan'
+import { checkPlan, levelOf, SUBJECT_KEYS, type Plan, type PlanInput, type Teaching } from '@syntax-platform/course/plan'
 import { afterLesson, howToPlan, keyOf, orderFor, planGoesOn, planKept } from '../src/teach.ts'
 
 const all = courseLessonTypes()
@@ -29,13 +29,13 @@ it('gives each subject its own way of teaching, and a key that shows it was read
     // One answer an AI reads whole. A tool's answer is cut off at 25,000 tokens in some apps, and skimmed long before.
     assert.ok(text.length < 9000, `${subject}: ${text.length}`)
   }
-  holds(howToPlan({ subject: 'code', topic: 'Java', learner: 'never wrote code', request: 'ready', level: 'beginner' }), 'teaching-code', 'or for java', 'does not wait for that call', '## The climb', '"harder"')
-  holds(howToPlan({ subject: 'maths', topic: 'quadratic equations', learner: 'grade 10', request: 'ready', level: 'high-school' }), 'teaching-maths', 'or for quadratics')
-  holds(howToPlan({ subject: 'code', topic: 'Python', learner: 'never wrote code', request: 'ready', level: 'beginner' }), "The first item below is that lesson's try", 'five-lesson quiz', 'Skip any the learner already knows')
+  holds(howToPlan({ subject: 'code', topic: 'Java', learner: 'never wrote code', request: 'ready', level: 'beginner' }), 'Optional guide topics: teaching-code, java', '## The climb', '"harder"')
+  holds(howToPlan({ subject: 'maths', topic: 'quadratic equations', learner: 'grade 10', request: 'ready', level: 'high-school' }), 'teaching-maths, quadratics')
+  holds(howToPlan({ subject: 'code', topic: 'Python', learner: 'never wrote code', request: 'ready', level: 'beginner' }), 'indentation', 'smallest input')
   lacks(howToPlan({ subject: 'code', topic: 'Python', learner: 'never wrote code', request: 'ready', level: 'beginner' }), 'first 4 of these')
-  holds(howToPlan({ subject: 'maths', topic: 'percentages', learner: 'never used percentages', request: 'ready', level: 'elementary' }), 'take-hold', 'Half the lessons or more turn on take-hold.', 'If they already know fractions')
+  holds(howToPlan({ subject: 'maths', topic: 'percentages', learner: 'never used percentages', request: 'ready', level: 'elementary' }), 'one whole', 'keypad')
   lacks(howToPlan({ subject: 'maths', topic: 'percentages', learner: 'never used percentages', request: 'ready', level: 'elementary' }), 'change-and-see', 'logic-gates', 'solve-clues', 'turn on take-hold, plot')
-  holds(howToPlan({ subject: 'maths', topic: 'probability', learner: 'middle school', request: 'ready', level: 'middle-school' }), 'Half the lessons or more turn on take-hold.')
+  holds(howToPlan({ subject: 'maths', topic: 'probability', learner: 'middle school', request: 'ready', level: 'middle-school' }), 'single outcome')
   lacks(howToPlan({ subject: 'maths', topic: 'probability', learner: 'middle school', request: 'ready', level: 'middle-school' }), 'Play this one too', 'solve-clues', 'turn on take-hold, plot')
   assert.doesNotMatch(howToPlan({ subject: 'maths', topic: 'Logic puzzles', request: 'ready' }), /change-and-see/)
   for (const [subject, topic] of [['code', 'Java'], ['code', 'Python'], ['maths', 'quadratic equations']] as const) {
@@ -83,20 +83,25 @@ it('knows the order of lessons for the topics asked for most', () => {
   assert.equal(first('maths', 'solving quadratic equations'), '# Quadratics')
   assert.equal(first('maths', 'linear equations'), '# Linear equations')
   assert.equal(first('maths', 'topology'), undefined)
-  // A beginner is handed the first part, and only the names of the rest.
-  assert.match(orderFor('code', 'Python', 'A beginner')!, /Part 1: [\s\S]*Later parts: Many things; Your own tools\.$/)
-  holds(orderFor('code', 'Python', 'Knows lists and loops well')!, 'Looping Over a List')
+  assert.match(orderFor('science', 'SNC2D unit 1')!, /coefficient/)
+  assert.match(orderFor('science', 'chemical digestion')!, /tissue/)
+  assert.match(orderFor('science', 'converging lenses')!, /two rays/)
+  assert.equal(orderFor('science', 'circuits'), undefined)
+  assert.match(orderFor('maths', 'MPM2D linear systems')!, /substitution and elimination/)
+  assert.match(orderFor('maths', 'MPM2D unit 2')!, /midpoint/)
+  assert.match(orderFor('maths', 'right triangle trigonometry')!, /reference angle/)
+
 })
 
 it('teaches a topic with the lesson types it uses', () => {
   const kept = (subject: Teaching, topic: string) => planKept({ ...plan(), subject, topic }, 'c1', null, lessonTypes)
-  holds(kept('maths', 'Logic puzzles'), 'solve-clues')
+  lacks(kept('maths', 'Logic puzzles'), 'solve-clues')
   assert.doesNotMatch(kept('maths', 'Logic puzzles'), /build-from-tiles|plot|change-and-see/)
   assert.doesNotMatch(kept('maths', 'Percentages'), /build-from-tiles|- plot/)
   assert.match(kept('maths', 'Quadratic equations'), /- build-from-tiles[\s\S]*- plot/)
   assert.match(howToPlan({ subject: 'maths', topic: 'Logic puzzles', request: 'ready' }), /They solve, on every page[\s\S]*# Logic puzzles/)
   assert.doesNotMatch(kept('science', 'Electric circuits'), /- plot|- solve-clues/)
-  holds(kept('science', 'Electric circuits'), 'circuit:true')
+  lacks(kept('science', 'Electric circuits'), 'change-and-see')
 })
 
 it('leaves puzzles made of clues out of a course that is not in English', () => {
@@ -108,37 +113,38 @@ it('leaves puzzles made of clues out of a course that is not in English', () => 
 
 it('hands out the next lesson each time, and the last look at the end', () => {
   const one = plan()
-  holds(planKept(one, 'c1', null, lessonTypes), 'lessonId "make-it-talk"', 'This is the opening. Write it in your own words.', 'Use 3 to 6 pages.')
+  holds(planKept(one, 'c1', null, lessonTypes), 'lessonId "make-it-talk"', 'A worked example followed by one exercise is enough.', 'Use 2 to 6 pages.')
   lacks(planKept(one, 'c1', null, lessonTypes), 'Lost property', 'Free delivery', 'System.out.println("Hello")', '# One whole lesson', 'Page 1 asks without that new word.')
-  holds(planKept({ ...one, topic: 'Python' }, 'c1', null, lessonTypes), 'Lessons beside each other open on different kinds, and each ends with write-code.')
-  lacks(planKept({ ...one, topic: 'Python' }, 'c1', null, lessonTypes), 'open and end on different kinds')
+  holds(planKept({ ...one, topic: 'Python' }, 'c1', null, lessonTypes), 'Trace the line that explains the result.')
+  lacks(planKept({ ...one, topic: 'Python' }, 'c1', null, lessonTypes), 'each ends with write-code')
   lacks(planKept(one, 'c1', null, lessonTypes), 'Capital of France', 'when `seats`')
   // The longest thing an AI reads, so it stays short, and quotes that travel as two signs stay out of it.
   for (const subject of SUBJECT_KEYS) for (const level of LEVELS) {
     const { length } = JSON.stringify(planKept({ ...one, subject, level }, 'c1', null, lessonTypes))
     assert.ok(length < 13_500, `${subject}, ${level}: ${length}`)
   }
-  holds(planGoesOn(one, 'c1', { lessons: [written('make-it-talk', order)] }, lessonTypes), 'variable (a name for a value the program keeps)', 'Lost property')
+  holds(planGoesOn(one, 'c1', { lessons: [written('make-it-talk', order)] }, lessonTypes), 'variable (a name for a value the program keeps)')
   lacks(planGoesOn(one, 'c1', { lessons: [written('make-it-talk', order)] }, lessonTypes), 'Free delivery', 'if total > 20')
-  // Two lessons never open and end alike, because the next one is told how this one did.
-  holds(afterLesson(one, 'c1', { lessons: [written('make-it-talk', order, ask)] }), 'Last time it opened on put-in-order and ended on choose-one: this one opens and ends on others.', 'Lost property', 'Write 7 to 9 pages.', 'From page 2 on, change what they do, not only the numbers', 'The last question does not say the mistake.', 'Use only lines this lesson and earlier lessons taught.', 'This lesson uses the new line it teaches.')
+  holds(afterLesson(one, 'c1', { lessons: [written('make-it-talk', order, ask)] }), 'Previous lesson: print a message', 'Use 3 to 12 pages.', 'Explain why:')
   const python = { ...one, topic: 'Python', lessons: one.lessons.map((lesson, n) => n === 1 ? { ...lesson, by: 'write-code: store a name and print it' } : lesson) }
-  holds(afterLesson(python, 'c1', { lessons: [written('make-it-talk', page('r', 'read-code'), page('w', 'write-code'))] }), 'They first see a finished program on page 1.', 'They write the new line on the last page.', 'this one opens on another. It still ends with write-code.')
+  holds(afterLesson(python, 'c1', { lessons: [written('make-it-talk', page('r', 'read-code'), page('w', 'write-code'))] }), 'store a name and print it', 'Supply routine setup.')
   lacks(afterLesson(python, 'c1', { lessons: [written('make-it-talk', page('r', 'read-code'), page('w', 'write-code'))] }), 'find it out on page 1 or 2: write-code', 'opens and ends on others')
   lacks(afterLesson(one, 'c1', { lessons: [written('make-it-talk', order, ask)] }), 'Free delivery', 'if total > 20', 'Leave out if')
-  assert.match(afterLesson(one, 'c1', { lessons: [written('make-it-talk', order)] }), /1 of 3 lessons made[\s\S]*lessonId "give-it-a-name"[\s\S]*New words: variable\./)
+  assert.match(afterLesson(one, 'c1', { lessons: [written('make-it-talk', order)] }), /1 of 3 lessons made[\s\S]*lessonId "give-it-a-name"[\s\S]*New words: variable \(a name for a value the program keeps\)\./)
   holds(afterLesson(one, 'c1', { lessons: one.lessons.map(({ id }) => written(id, order)) }), 'Every planned lesson is made')
   // What the learner would ask goes to the one who writes the lesson.
-  holds(afterLesson(planned(lesson('Loops', { asks: 'Why does 9.2 stay on the screen?' })), 'c', { lessons: [] }), 'they wonder: "Why does 9.2 stay on the screen?"')
+  holds(afterLesson(planned(lesson('Loops', { asks: 'Why does 9.2 stay on the screen?' })), 'c', { lessons: [] }), 'Question to resolve: Why does 9.2 stay on the screen?')
 })
 
-it("ends a course that makes something on one of the learner's own, and only there", () => {
-  const one = plan()
-  const quiz = planned(lesson('Make It Talk'), lesson('Ask a Question', { teach: 'input waits and stores what was typed' }), lesson('If and Else', { teach: 'if and else print two messages' }))
-  const upTo = (n: number, topic: string, of = one) => afterLesson({ ...of, topic }, 'c1', { lessons: of.lessons.slice(0, n).map(({ id }) => written(id, order)) })
-  holds(upTo(2, 'Python', quiz), "one of the learner's own")
-  holds(upTo(2, 'HTML and CSS'), 'Save Page')
-  lacks(upTo(1, 'Python') + upTo(2, 'Python') + upTo(2, 'Java'), "one of the learner's own")
+it('ends on the actual goal, even for programs with input and branches', () => {
+  const one = planned(lesson('Make It Talk'), lesson('Ask a Question', { teach: 'input waits and stores what was typed' }), lesson('If and Else', { teach: 'if and else print two messages' }))
+  for (const topic of ['Python', 'HTML and CSS', 'Java']) {
+    const made = { ...one, topic, goal: 'Calculate a delivery time.' }
+    const upTo = (n: number) => afterLesson(made, 'c1', { lessons: made.lessons.slice(0, n).map(({ id }) => written(id, order)) })
+    holds(upTo(2), made.goal, 'independent attempt')
+    lacks(upTo(2), 'send this page', 'Save Page')
+    lacks(upTo(1), 'independent attempt')
+  }
 })
 
 it('hands out the ways of the level that was chosen, and of no other', () => {
@@ -146,7 +152,7 @@ it('hands out the ways of the level that was chosen, and of no other', () => {
   assert.match(told, /## This level: Elementary[\s\S]*No letters for numbers/)
   lacks(told, 'Definitions are exact', 'apples')
   lacks(planKept({ ...plan(), subject: 'maths', level: 'university' }, 'c1', null, lessonTypes), '# One whole lesson')
-  holds(planGoesOn({ ...plan(), subject: 'maths', level: 'university' }, 'c1', { lessons: [written('make-it-talk', order)] }, lessonTypes), 'telescoping', 'It is for Middle School; yours takes the steps, terms and questions of University.')
+  holds(planGoesOn({ ...plan(), subject: 'maths', level: 'university' }, 'c1', { lessons: [written('make-it-talk', order)] }, lessonTypes), 'Definitions are exact')
   // A new chat has not read what the plan was made with.
   holds(planGoesOn({ ...plan(), level: 'university' }, 'c1', { lessons: [] }, lessonTypes), 'Definitions are exact')
   assert.equal(levelOf({ subject: 'maths', key: keyOf('maths', 'middle-school') }), 'middle-school')
@@ -154,14 +160,13 @@ it('hands out the ways of the level that was chosen, and of no other', () => {
   lacks(howToPlan({ subject: 'maths', topic: 'x', level: 'university' }), 'You did not say a level')
 })
 
-it('shows a whole lesson of each subject in an answer short enough to read', () => {
-  for (const way of [...SUBJECT_KEYS, 'puzzles'] as const) {
-    const topic = way === 'puzzles' ? 'logic puzzles' : way
-    const words = EXAMPLE_LESSONS[way].pages.flatMap(({ kind, input }) => kind === 'text' ? [...String(input.body).matchAll(/\*\*(.+?)\*\*/g)].map(([, word]) => ({ word: word!, means: 'it' })) : [])
-    const made = { ...planned(lesson('One', { words })), subject: way === 'puzzles' ? 'maths' : way, topic }
-    const { length } = planGoesOn(made, 'c1', { lessons: [written(made.lessons[0]!.id, order)] }, all)
-    assert.ok(length < 16_000, `${way}: ${length}`)
-    assert.ok(planGoesOn(made, 'c1', { lessons: [written(made.lessons[0]!.id, order)] }, all).includes('# One whole lesson'))
+it('gives every client a teaching decision and a reason without prescribing a sample lesson', () => {
+  for (const subject of ['maths', 'code', 'science'] as const) {
+    const made = { ...plan(), subject }
+    const answer = planGoesOn(made, 'c1', { lessons: [written(made.lessons[0]!.id, order)] }, lessonTypes)
+    holds(answer, 'reasonable first attempt', 'Read it aloud', 'Bad.', 'Good.')
+    lacks(answer, '# One whole lesson', 'Lost property', 'take-hold', 'solve-clues', 'change-and-see')
+    assert.ok(answer.length < 16000)
   }
 })
 
@@ -196,13 +201,13 @@ const workspacePlan = (topic: string, by = 'workspace: finish a method that adds
   lessons: [{ id: 'one', name: 'One Sale', can: 'write a method', asks: 'How does a number come back?', teach: '`return` hands it back', by, trap: 'printing it', words: [] }, { id: 'two', name: 'Two', can: 'x', asks: 'Why?', teach: 'y', by, trap: 'z', words: [] }],
 }) as unknown as Plan
 
-it('offers a workspace on a language it runs, with that language alone and its proved example', () => {
+it('offers a workspace on a language it runs, with that language alone and its required fields', () => {
   const kept = (topic: string) => planKept(workspacePlan(topic), 'c', null, lessonTypes)
   const row = (topic: string) => kept(topic).split('\n').find(line => line.startsWith('- workspace:'))
   holds(row('Java')!, 'Main.java runs')
-  holds(kept('Java'), 'static int price', 'It is one page, a workspace, and nothing beside it.', 'read-code')
-  lacks(kept('Java'), 'Write 7 to 9 pages')
-  lacks(afterLesson(workspacePlan('Java'), 'c', { lessons: [written('one', page('w', 'workspace'))] }, lessonTypes), 'Write 7 to 9 pages')
+  holds(kept('Java'), 'files: [{name, code', 'It is one page, a workspace, and nothing beside it.', 'read-code')
+  lacks(kept('Java'), 'Write 7 to 9 pages', 'static int price', 'Use 2 to 6 pages.')
+  lacks(afterLesson(workspacePlan('Java'), 'c', { lessons: [written('one', page('w', 'workspace'))] }, lessonTypes), 'Write 7 to 9 pages', 'static int price', 'Use 2 to 6 pages.')
   lacks(kept('Java'), 'main.py', '- run-code:', 'At most half the questions pick from a list')
   holds(row('Python')!, 'main.py runs')
   lacks(kept('Python'), 'Main.java')

@@ -34,7 +34,7 @@ it('names only skills, lesson types and levels, links only to files there are, a
 
 it('gives every skill a short first part that tools hand out, and bad and good examples', () => {
   for (const skill of SKILLS) {
-    assert.match(skill.body, /^## Bad and good$/m, skill.name)
+    assert.match(skill.body, /\*\*Bad\.\*\*[^\n]+[\s\S]+\*\*Good\.\*\*[^\n]+/, skill.name)
     const words = skill.first!.split(/\s+/).length
     assert.ok(words <= (skill.given === 'subject' ? 220 : 90), `${skill.name}: ${words} words before its first ##`)
   }
@@ -63,7 +63,7 @@ async function proves(at: string, json: string, n: number): Promise<string[]> {
   const own = [...checked.problems ?? [], ...checked.warnings ?? [], ...checked.notes ?? []].filter((one: any) => typeof one !== 'string' && (whole || /pages\[/.test(one.at ?? '')))
   if (own.length || !whole) return own.length ? [`${at}: ${JSON.stringify(own).slice(0, 600)}`] : []
   const code = at.includes('teaching-code')
-  const made = checkPlan({ subject: code ? 'code' : 'maths', topic: 'Fences', level: 'middle-school', learner: 'x', key: 'x', name: 'Fences and Fields', goal: 'work out the best pen', lessons: [{ name: 'One Page', can: 'work out the best pen', by: code ? 'run-code: change it' : 'take-hold: pull it', asks: 'Why?', teach: 'Because.', trap: 'adds and gets 10', words: code ? [{ word: 'loop', means: 'lines that run again and again' }] : [] }] }, [], [], kinds)
+  const made = checkPlan({ subject: code ? 'code' : 'maths', topic: code ? 'Python' : 'Fences', level: 'middle-school', learner: 'x', key: 'x', name: code ? 'Loops in Python' : 'Fences and Fields', goal: code ? 'Change the stopping condition of a loop.' : 'work out the best pen', lessons: [{ name: 'One Page', can: 'work out the best pen', by: code ? 'run-code: change it' : 'keypad: work out the area', asks: 'Why?', teach: 'Because.', trap: 'adds and gets 10', words: code ? [{ word: 'loop', means: 'lines that run again and again' }] : [] }] }, [], [], kinds)
   if (!made.ok) return [`${at}: the test plan ${JSON.stringify(made.problems)}`]
   const { readFileSync } = await import('node:fs')
   const lesson = { ...JSON.parse(readFileSync(path, 'utf8')).lessons[0], id: made.plan.lessons[0]!.id }

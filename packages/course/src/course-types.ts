@@ -2,11 +2,11 @@
 // it here once its lessons are good enough (plan/DECISIONS.md N220). Courses that exist open and change as before.
 import { OTHER_SUBJECT, shelfOf, subtypesOf, type SubjectShelf } from './subjects.js'
 
-export const OPEN_TYPES = { Math: 'maths', Computing: 'computer science' } as const satisfies Partial<Record<SubjectShelf, string>>
+export const OPEN_TYPES = { Math: 'maths', Computing: 'computer science', Science: 'SNC2D science' } as const satisfies Partial<Record<SubjectShelf, string>>
 
 const isOpen = (shelf: string): shelf is keyof typeof OPEN_TYPES => Object.hasOwn(OPEN_TYPES, shelf)
-/** "maths and computer science", as the skill and plan_course say it; a test holds their words to this. */
-export const OPEN_NAMES = Object.values(OPEN_TYPES).join(' and ')
+/** Used in the tool descriptions and the course guide. */
+export const OPEN_NAMES = new Intl.ListFormat('en-GB').format(Object.values(OPEN_TYPES))
 /** "Math (Algebra, Geometry) or Computing (Python)" */
 export const openSubjects = () => (Object.keys(OPEN_TYPES) as SubjectShelf[]).map(type => `${type} (${subtypesOf(type).join(', ')})`).join(' or ')
 
@@ -24,19 +24,30 @@ const ELSEWHERE = new RegExp(`\\b(?:${[
 const USED_FOR = /\b(?:maths?|mathematics|algebra|geometry|trigonometry|calculus|statistics|probability|vectors|percentages|coding|programming|python|java|javascript|typescript|sql|html|css|algorithms|databases?)\b.*\b(?:for|in|with|of)\b/i
 const MADE_IN = /\b(?:in|with|using) (?:python|java|javascript|typescript|sql|html|css|code)\b/i
 
+const SCIENCE_UNITS = {
+  biology: /\b(?:biology|cells?|mitosis|cancer|osmosis|diffusion|tissues?|organs?|microscopes?|digestive|digestion|respiratory|circulatory|public health|medical imaging|SNC2D unit 2)\b/i,
+  optics: /\b(?:optics|light|reflection|refraction|mirrors?|lenses|lens|magnification|human eye|ray diagrams?|SNC2D unit 3)\b/i,
+  chemistry: /\b(?:chemistry|atoms?|ions?|ionic|covalent|polyatomic|molecular|molecules?|bonding|compounds?|chemical|acids?|oxyacids?|conservation of mass|periodic table|Bohr|Lewis diagrams?|balancing equations|reactions?|SNC2D unit 1)\b/i,
+}
+
+export function scienceUnit(topic: string) {
+  return Object.entries(SCIENCE_UNITS).find(([, matches]) => matches.test(topic))?.[0]
+}
+
 export interface ClosedType { error: string; next: string }
 
 /** Why a new course cannot be made, or null when its type is open. `about` is its topic or its name. */
 export function closedType(subject: string | null | undefined, about: string): ClosedType | null {
   if (!subject?.trim()) return {
     error: 'A course needs its type first.',
-    next: `Nothing was saved. Send "subject": "Math" or "Computing". Only ${OPEN_NAMES} courses can be made for now.`,
+    next: `Nothing was saved. Send "subject": "Math", "Computing" or "Science". Only ${OPEN_NAMES} courses can be made for now.`,
   }
   const type = shelfOf(subject)
   const open = isOpen(type)
-  if (open && (!ELSEWHERE.test(about) || USED_FOR.test(about) || MADE_IN.test(about))) return null
+  if (type === 'Science' && (scienceUnit(about) || /^\s*(?:grade 10 )?SNC2D(?: science)?\s*$/i.test(about))) return null
+  if (open && type !== 'Science' && (!ELSEWHERE.test(about) || USED_FOR.test(about) || MADE_IN.test(about))) return null
   return {
     error: `Syntax only makes ${OPEN_NAMES} courses for now. The other types come back when their lessons are good enough.`,
-    next: `Nothing was saved. Tell the person so in one friendly sentence, and offer a ${Object.values(OPEN_TYPES).join(' or ')} course they may like instead. Never send this one as another type.${open ? ' If it is one of the two, say so in the topic: "statistics for biology".' : type === OTHER_SUBJECT ? ' If it is one of the two, send "subject": "Math" or "Computing".' : ''}`,
+    next: `Nothing was saved. Tell the person so in one friendly sentence, and offer a ${Object.values(OPEN_TYPES).join(' or ')} course they may like instead. Never send this one as another type.${open ? ' If it is an open subject, say so in the topic: "statistics for biology".' : type === OTHER_SUBJECT ? ' If it is an open subject, send "subject": "Math" or "Computing".' : ''}`,
   }
 }

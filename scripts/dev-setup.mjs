@@ -17,7 +17,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { fromWords, inWords, isChoice, LABS, optionsOf, PARTS, SETTINGS, startOf } from '../src/site/core/choices.ts'
-import { devHomeDir } from './dev-home.mjs'
+import { devHomeDir, devOrigin } from './dev-home.mjs'
 
 const SETUP_PATH = '/__syntax-dev/setup'
 const COURSES_PATH = '/__syntax-dev/courses/'
@@ -182,7 +182,7 @@ export function devSetup({ root }) {
       vite.httpServer?.once('close', () => watcher.close())
       vite.httpServer?.once('listening', () => {
         const at = vite.httpServer.address()
-        if (at && typeof at === 'object') writeFileSync(addressFile(root), `http://localhost:${at.port}`)
+        if (at && typeof at === 'object') writeFileSync(addressFile(root), devOrigin(at))
         const courses = Object.keys(readCourses(root))
         vite.config.logger.info([
           '', '  What this Dev shows', ...choicesInLines(root), '',

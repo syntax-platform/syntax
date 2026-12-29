@@ -1,6 +1,6 @@
 # read-code
 
-The learner reads a program with a note on each part. Use it when a program has parts they haven't met.
+Trace a working program. Put a note on the line where the value or control flow changes.
 
 ```json
 {

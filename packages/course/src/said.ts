@@ -7,7 +7,7 @@ const LISTS: Record<string, readonly string[]> = { choices: ['label'], pairs: ['
 /** What stands on a page before it is answered. Replies are left out: the learner meets them only after trying. */
 export function saidIn(page: PageDoc): string {
   const input = (page.input ?? {}) as Record<string, any>
-  const said: unknown[] = [...(page.before ?? []).map(part => ('text' in part ? part.text : '')), input.title, saysOf(input), input.prompt]
+  const said: unknown[] = [...(page.before ?? []).map(part => ('text' in part ? part.text : '')), input.title, page.kind === 'write-code' ? input.teach : undefined, saysOf(input), input.prompt]
   for (const [list, fields] of Object.entries(LISTS)) {
     for (const entry of Array.isArray(input[list]) ? input[list] : []) said.push(...fields.map(field => entry?.[field]))
   }
@@ -24,6 +24,6 @@ export const proseOf = (text: string) => text.replace(/```[\s\S]*?```/g, ' ').re
 const ENGLISH = /\b(?:the|and|until|with|your?|what|how|which|this|that|when|makes?|find|set|turn|get)\b/i
 export const inEnglish = (text: string) => ENGLISH.test(text)
 /** The one rule for how much a page tells. A text past `most` is a page to read, not a short explanation.
- *  The first lesson of a course may tell a whole page: what the subject is, and what this course will teach. */
+ *  The first lesson of a course may tell a whole page: a worked example with its explanation. */
 export const TELLING = { most: 120, everMost: 120, opening: 120 } as const
 export const wordCount = (text: string) => text.replace(/```[\s\S]*?```/g, ' ').match(/\S*[\p{L}\p{N}]\S*/gu)?.length ?? 0

@@ -2,7 +2,7 @@
 // the server and each tool say (directions/). Nothing is copied into code, so the files are the one place to change a word.
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import type { ActionName } from '@syntax-platform/course/actions'
-import { LEVELS, type Level } from '@syntax-platform/course'
+import { ALL_OFFERED, LEVELS, type Level } from '@syntax-platform/course'
 import type { Teaching } from '@syntax-platform/course/plan'
 
 const at = (path: string) => new URL(`../${path}`, import.meta.url)
@@ -37,7 +37,7 @@ export type Moment = (typeof MOMENTS)[number]
  *  have only the first four. */
 export interface Skill {
   name: string; description: string; text: string; body: string
-  title?: string; first?: string; examples?: string; given?: Moment; metadata?: Record<string, string>; levels?: readonly Level[]; subjects?: readonly string[]
+  title?: string; first?: string; given?: Moment; metadata?: Record<string, string>; levels?: readonly Level[]; subjects?: readonly string[]
   /** The other files of its folder, by their path in it. */
   files?: readonly { path: string; text: string }[]
 }
@@ -55,28 +55,26 @@ const ALL: Skill[] = GROUPS.flatMap(group => inside(`skills/${group}`).map(folde
   const levelList = listOf(levels)
   if (levelList?.some(level => !LEVELS.includes(level as Level))) throw new Error(`${path}/SKILL.md: a level it names is not one of ${LEVELS.join(', ')}.`)
   const [, title = name, first = ''] = /^# (.+)\n+([\s\S]*?)(?=\n## |$(?![\s\S]))/.exec(body) ?? []
-  const examples = /^## Bad and good\n+([\s\S]*?)(?=\n## |$(?![\s\S]))/m.exec(body)?.[1]?.trim()
-  const files = filesIn(path).filter(file => file !== 'SKILL.md').map(file => ({ path: file, text: `${read(`${path}/${file}`)}\n` }))
-  return { name, description, text, body, title, first: first.trim(), ...(examples ? { examples } : {}), ...(Object.keys(metadata).length ? { metadata } : {}), ...(given ? { given: given as Moment } : {}), ...(levelList ? { levels: levelList as Level[] } : {}), ...(subjects ? { subjects: listOf(subjects)! } : {}), files }
+  const files = filesIn(path).filter(file => file !== 'SKILL.md' && (!file.startsWith('types/') || ALL_OFFERED.get(file.slice(6, -3)))).map(file => ({ path: file, text: `${read(`${path}/${file}`)}\n` }))
+  return { name, description, text, body, title, first: first.trim(), ...(Object.keys(metadata).length ? { metadata } : {}), ...(given ? { given: given as Moment } : {}), ...(levelList ? { levels: levelList as Level[] } : {}), ...(subjects ? { subjects: listOf(subjects)! } : {}), files }
 }))
 /** In the order the first skill names them, which is the order of the work. */
 const named = ALL.find(skill => skill.name === FIRST)!.body
 const rank = (skill: Skill) => (skill.name === FIRST ? -1 : named.indexOf(`\`${skill.name}\``) >>> 0)
 export const SKILLS: readonly Skill[] = ALL.sort((a, b) => rank(a) - rank(b))
 
-/** The first parts of the skills handed out at this moment, for this course, each under its title. */
-export function givenAt(moment: Moment, { level, subject, examples }: { level?: Level; subject?: string; examples?: boolean } = {}): string {
-  return SKILLS.filter(skill => skill.given === moment && (!skill.levels || (level && skill.levels.includes(level))) && (!skill.subjects || (subject && skill.subjects.includes(subject))))
-    .map(skill => `### ${skill.title}\n\n${skill.first}${examples && skill.examples ? `\n\n${skill.examples}` : ''}`).join('\n\n')
+export function givenAt(moment: Exclude<Moment, 'subject'>): string {
+  return SKILLS.filter(skill => skill.given === moment)
+    .map(skill => moment === 'write' ? skill.body.replace(/^# .*\n+/, '') : skill.first).join('\n\n')
 }
 
-/** A good order of lessons for the topics asked for most. `when` is the pattern of the topics it is for; without one it is
+/** Advice for the topics asked for most. `when` is the pattern of the topics it is for; without one it is
  *  for every topic of its subject that nothing else fits. `skill` is the skill it is a file of, if it is one. */
-export interface Reference { subject: string; skill?: string; path: string; when: string; text: string }
+export interface Reference { subject: string; unit?: string; skill?: string; path: string; when: string; text: string }
 const referenceOf = (path: string, file: string, skill?: string): Reference => {
-  const { about: { subject, topics = '' }, body } = opened(`${path}/${file}`)
+  const { about: { subject, unit, topics = '' }, body } = opened(`${path}/${file}`)
   if (!subject) throw new Error(`${path}/${file} does not say its subject.`)
-  return { subject, ...(skill ? { skill } : {}), path: file, when: topics, text: body }
+  return { subject, unit, ...(skill ? { skill } : {}), path: file, when: topics, text: body }
 }
 export const REFERENCES: readonly Reference[] = [
   ...SKILLS.filter(skill => skill.given === 'subject').flatMap(skill => skill.files!.filter(file => file.path.startsWith('topics/')).map(file => referenceOf(`skills/subject/${skill.name}`, file.path, skill.name))),
@@ -100,14 +98,13 @@ export const SUBJECT_NOTES = {
 export const LEVEL_NOTES = sections<Level>(read('directions/levels.md'))
 /** The words of a skill file after its --- fields, for an AI that cannot open the file. */
 const shown = (text: string) => (/^---\n[\s\S]*?\n---\n+([\s\S]*)$/.exec(text)?.[1] ?? text).trim()
-const topicName = (path: string) => path.replace(/^topics\//, '').replace(/\.md$/, '')
-/** The guide's topics, for an AI app without skills: the skills themselves, the first one first. A subject's topic files
- *  ride with that skill, and can also be asked for by name, such as java. */
-export const GUIDE_TOPICS = SKILLS.map(({ name, description, body, files }) => ({
+const topicName = (path: string) => path.replace(/^(topics|types)\//, '').replace(/\.md$/, '')
+/** The guide's topics, for an AI app without skills: the skills themselves, the first one first. Topic files are requested separately. */
+export const GUIDE_TOPICS = SKILLS.map(({ name, description, body }) => ({
   topic: name, title: description.split('. ')[0]!,
-  text: [body, ...(files ?? []).map(file => shown(file.text))].filter(Boolean).join('\n\n'),
+  text: body,
 }))
 /** A topic file by its short name, for a call such as guide java. */
-export const GUIDE_NOTES = SKILLS.flatMap(skill => (skill.files ?? []).filter(file => file.path.startsWith('topics/')).map(file => ({
+export const GUIDE_NOTES = SKILLS.flatMap(skill => (skill.files ?? []).filter(file => file.path.startsWith('topics/') || file.path.startsWith('types/')).map(file => ({
   topic: topicName(file.path), title: shown(file.text).split('\n')[0]!.replace(/^# /, ''), text: shown(file.text),
 })))

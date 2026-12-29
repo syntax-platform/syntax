@@ -4,7 +4,8 @@
 import { z } from 'zod'
 import { Course, PageContent, type CourseDoc, type LessonDoc, type PageDoc } from './doc.js'
 import { listOps, type OpCall } from './ops.js'
-import { PlanInput, PlannedWord } from './plan.js'
+import { OFFERED } from './offered.js'
+import { LESSON_PAGES, OPENING_PAGES, PlanInput, PlannedWord } from './plan.js'
 import { ROUTES } from './routes.js'
 
 export const ERROR_CODES = [
@@ -252,9 +253,11 @@ export const ACTIONS = {
   },
   plan_course: {
     ...ROUTES.plan_course, gate: 'signed-in',
-    input: PlanInput.extend({ asked: z.string().max(500).optional().describe('What the person asked for, in one sentence.'), courseId: CourseId.optional().describe('A course to go on with or add to.') }),
+    input: PlanInput.partial({ subject: true, topic: true, learner: true }).extend({ asked: z.string().max(500).optional().describe('What the person asked for, in one sentence.'), courseId: CourseId.optional().describe('Send alone to resume.') }),
     answer: z.object({
       courseId: z.string().nullable().describe('What write_lesson takes. Null until a plan is kept.'),
+      key: z.string().optional(),
+      nextLessonId: z.string().nullable().optional(), nextUnit: z.string().optional(),
       text: z.string().describe('How to go on, for an AI to read.'),
     }),
   },
@@ -263,10 +266,10 @@ export const ACTIONS = {
     input: z.object({
       courseId: z.string().min(1).max(64).describe('From plan_course.'),
       lessonId: z.string().min(1).max(64).describe('From the last answer.'),
-      pages: z.unknown().optional().describe('The pages in order.'),
+      pages: z.unknown().optional().describe('Pages in order.'),
       words: z.array(PlannedWord).max(12).optional().describe('New words this lesson explains that the plan did not have.'),
     }),
-    answer: z.object({ courseId: z.string(), version: Version, text: z.string(), change: Change.optional() }),
+    answer: z.object({ courseId: z.string(), version: Version, nextLessonId: z.string().nullable(), nextUnit: z.string().optional(), text: z.string(), change: Change.optional() }),
   },
   create_course: {
     // An AI plans first. The website and the CLI make a course whole.
@@ -479,8 +482,8 @@ export function inputJsonSchema(name: ActionName): Record<string, unknown> {
   }
   if (name === 'write_lesson') {
     properties.pages = {
-      type: 'array', description: 'The pages in order, 7 to 9. After a refusal, only the pages you change.',
-      items: { type: 'object', required: ['kind'], additionalProperties: true, description: '"kind" is its lesson type, with that type\'s fields.', properties: { at: { type: 'integer', description: 'After a refusal only: its number.' }, kind: { type: 'string' }, before: { description: 'Shown above the question: a text, or a list of texts and figures.' } } },
+      type: 'array', description: `Opening ${OPENING_PAGES.least} to ${OPENING_PAGES.most} pages, later ${LESSON_PAGES.least} to ${LESSON_PAGES.most}, workspace or write-code with teach can stand alone. Retry changed pages with zero-based at.`,
+      items: { type: 'object', required: ['kind'], additionalProperties: true, description: '"kind" is its lesson type, with that type\'s fields.', properties: { at: { type: 'integer', minimum: 0 }, kind: { type: 'string', enum: OFFERED }, before: { description: 'Figures above the question.' } } },
     }
   }
   if (name === 'create_course') {
@@ -490,7 +493,7 @@ export function inputJsonSchema(name: ActionName): Record<string, unknown> {
     delete properties.level
   }
   if (name === 'check_course') properties.course = { type: 'object', description: 'A whole course, as create_course takes it.' }
-  // Optional to the door only: `ops` and `course` so the course core can say what is missing, `request` so that a call without it is told when to ask.
-  const required = [...(schema.required ?? []), ...['ops', 'course', 'pages', 'request'].filter(key => key in properties)]
+  // A request can resume a saved plan with the course id alone.
+  const required = [...(schema.required ?? []), ...['ops', 'course', 'pages'].filter(key => key in properties)]
   return { ...schema, properties, required }
 }

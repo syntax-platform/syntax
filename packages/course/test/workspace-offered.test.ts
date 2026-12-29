@@ -16,7 +16,8 @@ describe('a workspace is checked', () => {
   const page = (id: string, kind: string, input: unknown = all.get(kind)!.example) => ({ id, kind, input }) as PageDoc
   const codes = (...pages: PageDoc[]) => lessonProblems(planOf('Java'), { lessons: [{ id: 'before', name: 'Before', pages: [] }] }, { id: 'one', name: 'One Sale', pages } as LessonDoc, [], offers).map(({ code }) => code)
   it('as a lesson of one page', () => {
-    expect(codes(page('a', 'workspace'))).toEqual([])
+    expect(codes(page('a', 'workspace', rulesOf('java').example))).toEqual([])
+    expect(codes(page('a', 'workspace', rulesOf('python').example))).toEqual(['wrong-language'])
     expect(codes(page('a', 'workspace'), page('b', 'keypad'))).toContain('workspace-not-alone')
   })
   it('and refused with what happened when its solution is wrong', () => {

@@ -1,8 +1,6 @@
 ---
 name: writing-questions
 description: Write the question on a page. Use for every page that asks something.
-metadata:
-  given: write
 ---
 
 # Writing questions

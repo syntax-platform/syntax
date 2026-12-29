@@ -13,7 +13,7 @@ after(() => t.close())
 
 it('serves the directions every way a host can read them', async () => {
   const transport = new StreamableHTTPClientTransport(new URL(`${t.base}/mcp`), {
-    requestInit: { headers: { authorization: `Bearer ${(await t.connect('user_directions', 'Claude')).tokens.access_token}` } },
+    requestInit: { headers: { authorization: `Bearer ${(await t.connect('user_directions', 'Editor')).tokens.access_token}` } },
   })
   const client = new Client({ name: 'directions-test', version: '0.1.0' })
   await client.connect(transport)
@@ -53,7 +53,7 @@ it('serves the directions every way a host can read them', async () => {
     assert.ok(start.length < 3500, `${start.length}`)
     for (const { name, body } of SKILLS) {
       assert.match(start, new RegExp(`^- ${name}: `, 'm'))
-      assert.ok((await guide({ topic: name })).startsWith(body))
+      assert.equal(await guide({ topic: name }), body)
     }
     const two = await guide({ topic: 'making-a-course, working-with-course-files' })
     assert.ok(two.includes('# Making a course') && two.includes('# Working with course files'))
@@ -62,5 +62,32 @@ it('serves the directions every way a host can read them', async () => {
   } finally {
     await transport.terminateSession().catch(() => undefined)
     await client.close()
+  }
+})
+
+
+it('gives browser clients a playable card and teaching through tools without exposing the skill catalogue', async () => {
+  for (const name of ['openai-mcp', 'claude-ai', 'Gemini']) {
+    const transport = new StreamableHTTPClientTransport(new URL(`${t.base}/mcp`), {
+      requestInit: { headers: { authorization: `Bearer ${(await t.connect('user_browser_directions', name)).tokens.access_token}` } },
+    })
+    const client = new Client({ name, version: '1' })
+    await client.connect(transport)
+    try {
+      const caps = client.getServerCapabilities()
+      assert.equal(caps?.prompts, undefined)
+      assert.equal(caps?.extensions?.['io.modelcontextprotocol/skills'], undefined)
+      const { resources } = await client.listResources()
+      assert.deepEqual(resources.map(item => item.name), ['Syntax course card'])
+      await assert.rejects(client.readResource({ uri: 'skill://making-a-course/SKILL.md' }), /nothing at/)
+      const help = await client.callTool({ name: 'guide', arguments: {} })
+      assert.match(JSON.stringify(help.content), /plan_course/)
+      assert.doesNotMatch(JSON.stringify(help.content), /Open a topic|SKILL.md/)
+      const plan = await client.callTool({ name: 'plan_course', arguments: { subject: 'code', topic: 'Python', learner: 'A first programming course' } })
+      assert.match(JSON.stringify(plan.content), /Skip the course overview/)
+    } finally {
+      await transport.terminateSession().catch(() => undefined)
+      await client.close()
+    }
   }
 })

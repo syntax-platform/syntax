@@ -107,6 +107,8 @@ export interface LessonType<Input = unknown, Answer = unknown> {
   task: string
   /** The page's input. */
   input: z.ZodType<Input>
+  /** What an author supplies before Syntax runs and verifies a program. */
+  authoring?: { input: z.ZodType; example: unknown }
   /** The input told in words, for a lesson type whose JSON Schema is too long to send. */
   inWords?(): string
   /** A complete, correct input, used in the reference and as the starting point for a new page. */

@@ -1,9 +1,6 @@
 ---
 name: showing-a-worked-example
 description: Show a problem solved, then take the help away step by step. Use for young learners and beginners.
-metadata:
-  given: write
-  levels: elementary, beginner, middle-school
 ---
 
 # Showing a worked example
@@ -20,7 +17,7 @@ For a young learner or a complete beginner, show one problem solved first, with 
 
 The method is solving a two-step equation. The same kind of problem comes three times, with new numbers each time.
 
-**1. All of it done.** Put it in Lesson 1's opening pages. On a later lesson, open on a try first (`starting-a-lesson`), and put this worked example on the lesson's one text page after the first tries. Each step gets its reason:
+**1. All of it done.** Show the reasoning before asking the learner to use an unfamiliar method.
 
 ```json
 {

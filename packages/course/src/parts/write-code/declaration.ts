@@ -58,6 +58,8 @@ export const CodeTest = z.strictObject({
 })
 
 const shape = {
+  teach: z.string().trim().min(1).max(2400).optional()
+    .describe('A short explanation beside the editor. Show how the starter code works and leave a change for the learner.'),
   prompt: z.string().min(1, 'The question cannot be empty.').max(600)
     .describe('What to write, in one to three short sentences. Name the function or variable in backticks.'),
   language: z.enum(RUN_LANGUAGES, { message: 'write-code runs "javascript", "typescript", "python" and "html" (CSS goes in its <style>). For another language use read-code, which shows and explains it.' })
@@ -153,6 +155,7 @@ export const writeCodeType: LessonType<WriteCodeInput, WriteCodeAnswer> = {
   task: 'Write the code',
   warnWithoutWhy: true,
   input: writeCodeInput,
+  authoring: { input: writtenCode, example },
   question: {
     first: 'Write Some Code First',
     answer,
@@ -180,7 +183,7 @@ export const writeCodeType: LessonType<WriteCodeInput, WriteCodeAnswer> = {
   advice: [
     'Leave "worked" out. It is filled in by running "solution" against "tests"; a solution that does not pass is refused, with the reason.',
     '"solution" is "code" finished. Put anything the learner should not change in "above" or "below".',
-    'Ask for one small thing, one to five lines. Show the shape first on a read-code page.',
+    'For guided practice use "teach" to explain the unfamiliar line. Put a working example in "code" and ask for one change in "prompt". For independent practice leave out "teach".',
     'Write 2 to 4 tests: the plain case first, then the one people get wrong, with a "hint" about that mistake.',
     'Test a function with "run" and "gives". Test printed output with "prints".',
     'A program that decides or works something out needs a test for each case: put the values in "above" and change them with "when", such as {"when": {"age": 30}, "prints": "Adult"}. Otherwise a learner can print the answer and pass.',

@@ -40,7 +40,7 @@ export const craftFixes = {
   'hint-gives-answer': 'Point at what to look at. The learner still has to find the answer.',
   'maths-as-text': 'Put a $ sign before the maths and one after it.',
   'no-reason': 'Add "why": what makes the right answer come out so, told from something on this page.',
-  'only-picks': 'Turn one or two of the questions into fill-gaps, so the learner writes part of it from tiles. For a program, write-code does it too.',
+  'only-picks': 'For tracing, show the code above a keypad question and ask for a value. For programming, let the learner complete, repair or write code.',
   'one-mould': 'Build this lesson another way: start with a broken example, a number to work out, or something to put together, and end on another lesson type.',
   'false-sum': 'Work it out again, then put right every number on this page that came from it.',
   'wrong-reply': 'Say what really gives this answer, or put the answer that mistake gives.',
@@ -234,7 +234,9 @@ export const isCrowdedName = (name: string) => LISTS_SUBJECTS.test(name)
 
 const showsCode = (page: PageDoc) => page.kind === 'read-code' || page.kind === 'write-code' || !!(page.input as { language?: unknown }).language
   || !!page.before?.some(part => 'figure' in part && (part.figure.type === 'code' || part.figure.type === 'program')) || /```/.test(String((page.input as { body?: unknown }).body ?? ''))
-const writesCode = (page: PageDoc) => page.kind === 'fill-gaps' || page.kind === 'run-code' || page.kind === 'write-code' || page.kind === 'workspace'
+export const CODE_TASKS = ['fill-gaps', 'run-code', 'write-code', 'workspace', 'drive-rover', 'logic-gates']
+export const worksWithCode = (page: PageDoc) => CODE_TASKS.includes(page.kind) ||
+  (page.kind === 'keypad' && page.before?.some(part => 'figure' in part && (part.figure?.type === 'code' || part.figure?.type === 'program')))
 
 /** The lesson types a learner goes through, each run of one lesson type counted once. */
 const wayOf = (lesson: LessonDoc) => lesson.pages.map(page => page.kind).filter((kind, i, all) => kind !== all[i - 1]).join(', ')
@@ -251,7 +253,7 @@ function newLessonProblems(lesson: LessonDoc, earlier: readonly LessonDoc[], off
   const { pages, name } = lesson
   const found: { code: Code; page?: number; message: string }[] = []
   if (isCrowdedName(name) || NUMBERED.test(name)) found.push({ code: 'crowded-name', message: `"${name}" is a ${NUMBERED.test(name) ? 'numbered heading' : 'list of subjects'}, not a lesson.` })
-  if (pages.filter(showsCode).length >= 2 && !pages.some(writesCode) && (offers.get('fill-gaps') || offers.get('run-code') || offers.get('write-code'))) found.push({ code: 'only-picks', message: 'The learner looks at code in this lesson, and never writes any.' })
+  if (pages.filter(showsCode).length >= 2 && !pages.some(worksWithCode) && (offers.get('fill-gaps') || offers.get('run-code') || offers.get('write-code'))) found.push({ code: 'only-picks', message: 'This lesson shows code but never asks the learner to trace, change or write it.' })
   const same = sameWay(earlier, lesson)
   if (same) found.push({ code: 'one-mould', message: same })
   return found

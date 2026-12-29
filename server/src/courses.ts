@@ -212,7 +212,7 @@ function tooMuchAtOnce(actor: Pick<Actor, 'kind'>, lessons: number, again = fals
 }
 
 /** Make a course from `input`, read as check_course reads it. Version 1 of its log is one `course.create`. */
-export async function createCourse(db: Db, actor: Actor, input: unknown, requestId?: unknown, id: string = randomUUID()): Promise<Done<{ id: string; version: number }>> {
+export async function createCourse(db: Db, actor: Actor, input: unknown, requestId?: unknown, id: string = randomUUID(), plannedTopic?: string): Promise<Done<{ id: string; version: number }>> {
   if (!validRequest(requestId)) return badRequest()
   if (requestId) {
     const previous = await firstCreation(db, actor, requestId)
@@ -223,7 +223,7 @@ export async function createCourse(db: Db, actor: Actor, input: unknown, request
   // What a person adds is their own course, and may have been made long ago.
   if (actor.kind !== 'person') {
     const { subject, name } = (input ?? {}) as { subject?: unknown; name?: unknown }
-    const closed = closedType(typeof subject === 'string' ? subject : null, String(name ?? ''))
+    const closed = closedType(typeof subject === 'string' ? subject : null, plannedTopic ?? String(name ?? ''))
     if (closed) {
       log('info', 'course.type_closed', { subject, name })
       return { ...fail(422, closed.error), next: closed.next }

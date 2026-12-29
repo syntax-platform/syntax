@@ -89,8 +89,8 @@ it('takes an AI from its request to a finished course, telling it each next step
   assert.deepEqual([first.card.active.lessonId, first.card.active.pageId], ['the-orange-bike', 'open'])
 
   // A new chat knows the course and nothing else, and is told how to write the lesson that is left.
-  const later = await call('plan_course', { ...about, courseId })
-  assert.match(later.text, /1 of 2 lessons made\. Go on with it now/)
+  const later = await call('plan_course', { courseId })
+  assert.match(later.text, /1 of 2 lessons made\. Write one lesson at a time/)
   assert.match(later.text, /# Write this now\n\nLesson 2, "Keep It Out" \(lessonId "keep-it-out"\)/)
   assert.ok(later.text.includes(`key "${key}"`), 'and how to plan other lessons in their place')
 
@@ -113,4 +113,116 @@ it('takes an AI from its request to a finished course, telling it each next step
   assert.match((await call('undo_run', { runId: run })).text, /^Undid 1 course\.\nThat was all .+ did to this course that day/)
   assert.equal((await t.call('GET', `/api/courses/${courseId}`, cat)).status, 404)
   await client.close()
+})
+
+it('resumes SNC2D optics in a fresh browser client and finishes only after the required unit', async () => {
+  const owner = 'user_optics'
+  const connect = async (name: string) => {
+    const client = new Client({ name, version: '1' })
+    await client.connect(new StreamableHTTPClientTransport(new URL(`${t.base}/mcp`), {
+      requestInit: { headers: { authorization: `Bearer ${(await t.connect(owner)).tokens.access_token}` } },
+    }))
+    return client
+  }
+  let client = await connect('openai-mcp')
+  async function call(name: string, args: Record<string, unknown>): Promise<Record<string, unknown> & { text: string }> {
+    const result = await client.callTool({ name, arguments: args })
+    const content = result.content as { text: string }[]
+    assert.ok(!result.isError, content[0]?.text)
+    return { ...result.structuredContent as Record<string, unknown>, text: content[0]!.text }
+  }
+  try {
+    const about = { subject: 'science', topic: 'SNC2D optics rays', learner: 'Grade 10, knows right angles', request: 'ready' }
+    const { key } = await call('plan_course', about)
+    assert.equal(typeof key, 'string')
+    const plan = { ...about, key, name: 'Tracing Rays', goal: 'Trace a reflected ray when only the angle to the surface is given.' }
+    const unit = 'Find the reflected angle from the angle to the surface'
+    const kept = await call('plan_course', { ...plan, units: [unit], lessons: [{
+      name: 'The Normal', can: 'measure a ray from the normal', teach: 'The normal is perpendicular to the surface.',
+      asks: 'Which line do I measure from?', trap: 'measuring from the mirror', words: [],
+    }] })
+    const { courseId } = kept
+    assert.equal(typeof courseId, 'string')
+    assert.equal(kept.nextLessonId, 'the-normal')
+    const explain = (body: string) => ({ kind: 'text', body })
+    const angle = (prompt: string, answer: number, slip: number, whyRight: string) => ({
+      kind: 'keypad', prompt, sameAs: String(answer), form: 'number', whyRight,
+      mistakes: [{ entry: String(slip), say: 'That angle is measured from the surface. The surface and normal meet at 90 degrees.' }],
+    })
+    const first = await call('write_lesson', { courseId, lessonId: kept.nextLessonId, pages: [
+      explain('Draw a line at right angles to a mirror where a ray strikes it. This line is the normal. A ray straight along it makes a zero degree angle with the normal.'),
+      explain('To draw the path out, you need the angle in. You will learn to find it even when a diagram labels the angle to the mirror.'),
+      angle('A ray is 20 degrees above the mirror. How many degrees separate it from the normal?', 70, 20, 'The ray splits a right angle. Removing 20 degrees leaves 70 degrees.'),
+    ] })
+    assert.equal(first.nextUnit, unit)
+    assert.doesNotMatch(first.text, /Every planned lesson is made/)
+    await client.close()
+    client = await connect('Claude')
+    const resume = await call('plan_course', { courseId })
+    assert.equal(resume.nextUnit, unit)
+    assert.equal(resume.key, key)
+    const next = await call('plan_course', { courseId, unit, lessons: [{
+      name: 'The Reflected Ray', can: 'find the angle of reflection', asks: 'How far does the ray turn away from the normal?',
+      teach: 'The reflected ray makes the same angle with the normal as the incoming ray.', trap: 'copying the surface angle', words: [],
+    }] })
+    assert.equal(next.nextLessonId, 'the-reflected-ray')
+    const done = await call('write_lesson', { courseId, lessonId: next.nextLessonId, pages: [
+      explain('A ray arrives 15 degrees from the normal. Draw the outgoing ray 15 degrees from the normal on the other side. These two angles always match on a flat mirror.'),
+      angle('A ray arrives 35 degrees from the normal. How many degrees from the normal does it leave?', 35, 55, 'The incoming angle is already measured from the normal. The outgoing angle equals it.'),
+      angle('A beam reaches a flat mirror at 60 degrees to its surface. What is the angle of reflection in degrees?', 30, 60, 'The incoming ray is 30 degrees from the normal. Reflection preserves that angle.'),
+    ] })
+    assert.equal(done.nextLessonId, null)
+    assert.equal(done.nextUnit, undefined)
+    assert.match(done.text, /Every planned lesson is made/)
+    const saved = (await t.call('GET', `/api/courses/${courseId}`, owner)).body.course
+    assert.deepEqual(saved.lessons.map(({ id }: { id: string }) => id), ['the-normal', 'the-reflected-ray'])
+  } finally { await client.close() }
+})
+
+it('rejects a Python-only task in JavaScript and accepts a corrected two-page lesson through browser tools', async () => {
+  const client = new Client({ name: 'openai-mcp', version: '1' })
+  await client.connect(new StreamableHTTPClientTransport(new URL(`${t.base}/mcp`), {
+    requestInit: { headers: { authorization: `Bearer ${(await t.connect('user_js_runtime')).tokens.access_token}` } },
+  }))
+  const call = async (name: string, args: Record<string, unknown>): Promise<Record<string, unknown> & { text: string; failed: boolean }> => {
+    const result = await client.callTool({ name, arguments: args })
+    return { ...result.structuredContent as Record<string, unknown>, failed: !!result.isError, text: (result.content as { text: string }[])[0]!.text }
+  }
+  try {
+    const about = { subject: 'code', topic: 'JavaScript', request: 'ready', learner: 'Knows numbers and addition' }
+    const { key } = await call('plan_course', about)
+    const plan = { ...about, key, name: 'Prices in JavaScript', goal: 'Print the total price including delivery.' }
+    const lesson = { name: 'Add Delivery', can: 'print a sum', asks: 'How do I show the total?', teach: 'console.log prints the result of the addition.', trap: 'printing only the price', words: [] }
+    const send = (by: string) => call('plan_course', { ...plan, lessons: [{ ...lesson, by }] })
+    const wrong = await send('run-code: add the delivery cost')
+    assert.ok(wrong.failed, wrong.text)
+    assert.match(wrong.text, /write-code/)
+    const kept = await send('write-code: add the delivery cost')
+    assert.ok(!kept.failed, kept.text)
+    assert.match(kept.text, /language: javascript, above.*?, why$/m)
+    assert.doesNotMatch(kept.text, /worked:|Start with two text pages/)
+    const task = { courseId: kept.courseId, lessonId: kept.nextLessonId }
+    const draft = await call('write_lesson', { ...task, pages: [
+      { kind: 'text', body: 'In JavaScript, `console.log(8 + 2)` prints 10. JavaScript adds 8 and 2 before it prints the result.' },
+      { kind: 'write-code', language: 'python', prompt: 'Print the total of `price` and 3 for delivery.', above: 'price = 12', code: 'print(price)', solution: 'print(price + 3)', why: 'Delivery adds 3 to the price before the total is printed.', tests: [{ prints: '15' }, { when: { price: 6 }, prints: '9' }] },
+    ] })
+    assert.ok(draft.failed, draft.text)
+    assert.match(draft.text, /in python/)
+    const fixed = await call('write_lesson', { ...task, pages: [
+      { at: 1, language: 'javascript', above: 'let price = 12', code: 'console.log(price)', solution: 'console.log(price + 3)' },
+    ] })
+    assert.ok(!fixed.failed, fixed.text)
+    assert.equal(fixed.nextLessonId, null)
+    const next = await call('plan_course', { ...plan, courseId: kept.courseId, lessons: [
+      { ...lesson, name: 'Discounts', by: 'write-code: apply a discount', can: 'subtract the discount', teach: 'Subtract the discount from the price before printing.' },
+    ] })
+    assert.ok(!next.failed, next.text)
+    const teach = 'The price is 12. A discount of 2 would leave 10 because the customer pays 2 less. The starter code still prints the full price.'
+    const guided = await call('write_lesson', { courseId: kept.courseId, lessonId: next.nextLessonId, pages: [
+      { kind: 'write-code', language: 'javascript', teach, prompt: 'Print the price after a discount of 4.', above: 'let price = 12', code: 'console.log(price)', solution: 'console.log(price - 4)', tests: [{ prints: '8' }, { when: { price: 7 }, prints: '3' }], why: 'The discount reduces the price by 4.' },
+    ] })
+    assert.ok(!guided.failed, guided.text)
+    const saved = (await t.call('GET', `/api/courses/${kept.courseId}`, 'user_js_runtime')).body.course
+    assert.equal(saved.lessons[1].pages[0].input.teach, teach)
+  } finally { await client.close() }
 })

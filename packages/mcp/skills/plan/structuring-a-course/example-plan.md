@@ -14,7 +14,7 @@ The goal is to find the mistake on a receipt with two discounts.
     {
       "name": "Taking 10% Off a Price",
       "can": "check a receipt that takes 10% off a £50 coat",
-      "by": "take-hold: cut a £50 bar into ten equal parts and take one away",
+      "by": "keypad: find one tenth of a price",
       "asks": "Why is 10% of £50 only £5?",
       "teach": "Per cent means out of every hundred. 10 out of every 100 is one part in ten, and one tenth of £50 is £5.",
       "trap": "takes £10 off for 10% whatever the price, and answers £40 in place of £45",
@@ -23,7 +23,7 @@ The goal is to find the mistake on a receipt with two discounts.
     {
       "name": "Any Percentage of a Price",
       "can": "find 30% or 5% of a price from 10% of it",
-      "by": "take-hold: colour parts of a bar of ten until 30% is coloured",
+      "by": "keypad: work out the discount",
       "asks": "How does knowing 10% give you 30%?",
       "teach": "30% is three lots of 10%, so find 10% and multiply by three. 5% is half of 10%.",
       "trap": "reads 30% as £30, and answers £30 for 30% of £50",
@@ -32,7 +32,7 @@ The goal is to find the mistake on a receipt with two discounts.
     {
       "name": "Paying What Is Left",
       "can": "find a sale price in one step from the percentage left",
-      "by": "take-hold: colour the part of a £50 bar that is left after 20% off",
+      "by": "keypad: find the price after the discount",
       "asks": "Why does 20% off leave 80% of the price?",
       "teach": "The whole price is 100%. If 20% of it goes, 80% is left, and that is what you pay.",
       "trap": "stops at the discount, and answers £10 in place of £40",

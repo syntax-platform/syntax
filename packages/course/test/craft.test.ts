@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { checkCourse, craftProblems, craftProblemsAdded, mixChoices, spellOut, upgradeCourse, type CourseDoc, type PageDoc } from '../src/index.js'
 import { courseLessonTypes } from '../src/parts/index.js'
+import { workPage } from '../src/work/index.js'
 import { offeredOf } from '../src/offered.js'
 
 const lessonTypes = offeredOf(courseLessonTypes())
@@ -26,7 +27,7 @@ describe('craftProblems', () => {
     expect(codes(ask('a'), read('b'), order('c'), ask('d'), read('e'), ask('f'))).toEqual([])
     // Explaining, twice in a row even, is how a beginner is taught. It is refused only when it is nearly all there is.
     expect(codes(ask('a'), read('b'), read('c'), ask('d'), read('e'), order('f'))).toEqual([])
-    const shown = { ...ask('a', { prompt: 'What does this program print?' }), before: [{ figure: { type: 'code', language: 'java', code: 'print(1)' } }] } as PageDoc
+    const shown = { ...ask('a', { prompt: 'What does this program print?' }), before: [{ figure: { type: 'code', language: 'java', code: 'System.out.println(1);' } }] } as PageDoc
     expect(codes(shown)).toEqual([])
   })
 
@@ -69,8 +70,11 @@ describe('craftProblems', () => {
 
   it('holds a new lesson to more: it has code to write, one subject, and a way of its own', () => {
     expect(codes(read('a'), ask('b'), order('c'))).toEqual([])
-    const shown = (id: string) => ({ ...ask(id), before: [{ figure: { type: 'code', language: 'java', code: 'print(1)' } }] }) as PageDoc
+    const shown = (id: string) => ({ ...ask(id), before: [{ figure: { type: 'code', language: 'java', code: 'System.out.println(1);' } }] }) as PageDoc
     expect(codes(shown('a'), shown('b'), order('c'))).toEqual(['only-picks'])
+    const trace = workPage('keypad', { prompt: 'What prints?', sameAs: '1', form: 'number', whyRight: 'The argument to println is 1.' })
+    if (!trace.ok) throw new Error(JSON.stringify(trace))
+    expect(codes(shown('a'), { ...shown('b'), kind: 'keypad', input: trace.input }, order('c'))).not.toContain('only-picks')
     const named = (...names: string[]) => craftProblems({ lessons: names.map((name, i) => ({ id: `l${i}`, name, pages: [ask('a'), read('b'), order('c')] })) }, lessonTypes).map(problem => `${problem.at} ${problem.code}`)
     expect(named('Stop One Early', 'Supply and Demand')).toEqual([])
     expect(named('03 · Loops', 'Operators, Strings and Logic')).toEqual(['lessons[0] crowded-name', 'lessons[1] crowded-name'])

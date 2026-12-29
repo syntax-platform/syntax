@@ -1,8 +1,6 @@
 ---
 name: writing-answer-choices
 description: Write the choices and tiles on a page. Use for every page with a list to pick from.
-metadata:
-  given: write
 ---
 
 # Writing answer choices

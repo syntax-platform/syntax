@@ -1,8 +1,6 @@
 ---
 name: replying-to-wrong-answers
 description: Write what the learner reads after a wrong answer. Use for every likely mistake.
-metadata:
-  given: write
 ---
 
 # Replying to wrong answers
@@ -59,13 +57,12 @@ Make the mistake yourself before you write the reply. If you don't get the answe
 
 | Lesson type | Field |
 | --- | --- |
-| `choose-one`, `choose-many`, `choose-points` | `hint`, on the wrong choice or point |
+| `choose-one`, `choose-many` | `hint`, on the wrong choice or point |
 | `match-pairs` | `hint`, on the pair |
 | `keypad` | `mistakes`: the wrong answer in `entry`, the reply in `say` |
 | `fill-gaps` | `mistakes`: the wrong tile in `put`, the reply in `say` |
 | `build-from-tiles` | `mistakes`: the wrong tiles in `tiles`, the reply in `say` |
 | `run-code` | `others`, on the gap: `put` and `say` |
-| `take-hold` | `wrong`: the reply in `say`, and in `if` the answers it is for |
 | `write-code`, `workspace` | `hint`, on the test that finds the mistake |
 
 In `match-pairs` they see the reply whichever wrong partner they chose, so write about the left side of the pair.

@@ -1,6 +1,6 @@
 # fill-gaps
 
-The learner fills the gaps in a line of code or a sentence. Use it before they can write the whole line.
+Leave out the part that carries the meaning. Check that grammar or punctuation alone cannot give it away.
 
 ```json
 {

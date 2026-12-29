@@ -1,8 +1,6 @@
 ---
 name: explaining-the-answer
 description: Write the reason shown after a right answer. Use for every question.
-metadata:
-  given: write
 ---
 
 # Explaining the answer

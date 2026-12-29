@@ -50,6 +50,11 @@ export function resolveGitWorktreePath(cwd) {
 }
 
 /** The checkout's own folder for what Dev keeps on disk. Git ignores it. */
+export function devOrigin({ address, port }) {
+  const host = !address || address === '::' || address === '0.0.0.0' ? 'localhost' : address
+  return `http://${host.includes(':') ? `[${host}]` : host}:${port}`
+}
+
 export const devHomeDir = root => path.join(root, '.syntax-dev')
 
 const BASE_WEB_PORT = 5189

@@ -3,31 +3,23 @@ title: Lesson Structure
 description: How a Syntax lesson is built, and how its words are written.
 ---
 
-A lesson is a short run of pages about one new thing. Most pages ask the learner to do something. A text page explains what they just tried.
+A lesson gives the learner a chance to use one idea. Choose what they should be able to do at the end, then decide how much of the method to show.
 
 ## The opening lesson
 
-The first lesson of a new course opens in this order:
+A worked example and one exercise can be enough. Explain the idea in plain language, show how it produces a result and let the learner change one detail. Skip the course overview.
 
-1. A text page: what this subject is, beside the smallest example.
-2. A text page: what this course will teach, in sentences.
-3. One small try.
-
-Write those pages for this subject, in your own words. Page 2 is sentences, not a list of topics. Later lessons do not open by talking about the course.
+If the learner already knows enough to predict the result, let them predict it first. Give them the evidence to check their prediction. Show the unfamiliar step before asking them to use it.
 
 ## Later lessons
 
-A later lesson has one new idea. A usual shape is:
+Reduce the help as the learner gains experience. In a programming course, they might first edit a condition in working code, then supply a missing part, then write a program for inputs they have never seen. When choosing the method is the skill, leave that choice to them.
 
-1. Meet it, or try it first if they already know enough to try.
-2. Two quick questions, one thing changed each time.
-3. One text page that says why it came out that way.
-4. Harder questions that use the same idea.
-5. A last question where the usual mistake looks right.
+Keep an explanation beside the example it refers to. A text page can hold up to 120 words. End with a task that shows what the learner can do. Explain the reason behind a correct answer and help a learner who misses it see which step to reconsider.
 
-A second text page is fine when questions sit between the two. A lesson that is mostly reading teaches little. At most half the questions pick from a list.
+A guided `write-code` exercise can be the entire lesson. Put the explanation in `teach`, working starter code in `code`, and the change to make in `prompt`. The explanation stays visible while the learner edits.
 
-The first lesson of a course may tell a whole page, up to 120 words. A later text page is shorter: about 35 words, and never more than 120. A longer text is a `passage`.
+For a sequence of pages, the first lesson takes 2 to 6 pages and later lessons take 3 to 12. A workspace is a whole lesson on its own. Its starter files hold the setup and its `teach` field explains the new idea.
 
 ## Words on a page
 
@@ -48,6 +40,8 @@ public class Main {
 ````
 
 - Headings, lists, quotes and tables, when they help the learner see the idea.
+
+Use a fence labelled `output` for printed results. Syntax shows the output without line numbers.
 
 A program they should study line by line belongs on a `read-code` page, with a note on each line. A fence on a text page is for the smallest example beside the sentence that names it.
 

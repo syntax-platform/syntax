@@ -1,8 +1,6 @@
 ---
 name: making-questions-harder
 description: Make each practice question ask for more thinking than the last. Use for the middle of every lesson.
-metadata:
-  given: write
 ---
 
 # Making questions harder

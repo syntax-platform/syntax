@@ -1,6 +1,6 @@
 # workspace
 
-The learner writes a longer program with files and tests, as a whole lesson. Use it when a function or several files are the point.
+Use a whole lesson when the learner needs to plan, run and revise a program. Leave familiar decisions to them.
 
 ```json
 {
@@ -26,6 +26,6 @@ The learner writes a longer program with files and tests, as a whole lesson. Use
 
 - `teach` explains one new thing with a sample. The sample isn't the answer to the task.
 - `solution` stands in the file the learner works in, and is that whole file, finished. Syntax runs it before it saves the page.
-- Ask for 3 to 10 lines. Test the ordinary case, then the one people get wrong, then a hidden one.
+- Test an ordinary case and a boundary that exposes a likely mistake. Hidden tests must follow the stated requirements.
 - Everything the tests need has to be in `prompt`.
 - The next lesson can start from this program. Put its solution into the new file.

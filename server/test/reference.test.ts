@@ -26,15 +26,19 @@ it("gives one lesson type whole, and passes its own example through the course c
     const whole = (await t.call('GET', `/api/reference/${kind}`)).body
     assert.equal(whole.version, body.version)
     assert.ok(whole.input && whole.example, `${kind} has its input schema and an example`)
+    if (kind === 'workspace' || kind === 'write-code') {
+      assert.equal(whole.input.properties.worked, undefined)
+      assert.equal(whole.example.worked, undefined)
+    }
     const course = { id: 'c', name: 'C', lessons: [{ id: 'l', name: 'L', pages: [{ id: 'p', kind, input: whole.example }] }] }
     const checked = await t.call('POST', '/api/check-course', undefined, { course })
     assert.equal(checked.body.ok, true, `${kind}: ${JSON.stringify(checked.body.problems)}`)
   }
   assert.ok((await t.call('GET', '/api/reference/choose-one')).body.answer, 'questions carry their answer shape')
   // Several at once come in short: whole, they filled a quarter of a free chat.
-  const several = (await t.call('GET', '/api/reference/keypad,change-and-see')).body
-  assert.deepEqual(several.lessonTypes.map((k: { kind: string }) => k.kind), ['keypad', 'change-and-see'])
-  assert.match(several.lessonTypes[1].fields, /prompt, controls: \[\{name, .*min\?/)
+  const several = (await t.call('GET', '/api/reference/keypad,plot')).body
+  assert.deepEqual(several.lessonTypes.map((k: { kind: string }) => k.kind), ['keypad', 'plot'])
+  assert.match(several.lessonTypes[1].fields, /prompt, x\?: .*points\?:/)
   assert.ok(JSON.stringify(several).length < 3000, `${JSON.stringify(several).length} characters`)
   assert.equal((await t.call('GET', '/api/reference/keypad,choose-two')).status, 404)
   const missing = await t.call('GET', '/api/reference/choose-two')
