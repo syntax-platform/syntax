@@ -55,7 +55,10 @@ async function proves(at: string, json: string, n: number): Promise<string[]> {
   const pages = withoutExtras(tidyPages(whole ? sent : [sent], 'x'), kinds) as any[]
   const path = `${folder}/${n}.syntax`
   writeFileSync(path, JSON.stringify({ id: 'c', name: 'Check Me', subject: 'Maths', description: 'Checks one page.', lessons: [{ id: 'l', name: 'One Page', pages }] }))
-  await run('work', path)
+  const worked = await run('work', path)
+  try {
+    if (!JSON.parse(worked).ok) return [`${at}: work refused the example: ${worked.slice(0, 500)}`]
+  } catch { return [`${at}: work did not finish: ${worked.slice(0, 500)}`] }
   const said = await run('check', path)
   let checked: any
   try { checked = JSON.parse(said) } catch { return [`${at}: check gave no answer: ${said.slice(0, 300)}`] }
