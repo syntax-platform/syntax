@@ -1,8 +1,6 @@
 ---
 name: choosing-the-cover-picture
 description: Choose the picture on the front of a course. Use when planning a course.
-metadata:
-  given: plan
 ---
 
 # Choosing the cover picture

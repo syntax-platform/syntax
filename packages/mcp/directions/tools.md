@@ -25,11 +25,11 @@ The lesson types there are, a line each.
 
 ## guide
 
-How a subject is taught. A new course needs only plan_course.
+Optional advice by topic or lesson type.
 
 ## read_lesson_types
 
-Every field of a lesson type. plan_course shows what a lesson needs.
+Fields and example for a page type.
 
 ## check_course
 
@@ -37,11 +37,11 @@ Check a whole course without saving.
 
 ## plan_course
 
-Start here for any new course, or to add lessons to one of any type (send courseId). Only maths and computer science can be made now. For a new one of another type do not call this: say so kindly and offer one of these near what they like, never the same course under another type. Call it first with only subject, topic, level, learner and request. The answer says how to teach it, and what to add for the second call.
+Start here for any new course. Resume with courseId alone. Only maths, computer science and SNC2D science can be made now. First send subject, topic, learner, level and request. Wait if asked. Otherwise return the key with the plan.
 
 ## write_lesson
 
-Write one planned lesson with all its pages. The answer gives the next lesson to write.
+Use nextLessonId as lessonId. Repair refused pages. Follow nextUnit with plan_course.
 
 ## create_course
 
@@ -49,7 +49,7 @@ Make a new course from its first lesson. plan_course is the better way: it says 
 
 ## edit_course
 
-Change lessons and pages that exist. All the edits are made, or none. For new lessons use plan_course, then write_lesson.
+Change saved work using ids and baseVersion from read_outline. All edits succeed together. Plan new lessons with plan_course.
 
 ## person_edit
 

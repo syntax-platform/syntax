@@ -1,5 +1,5 @@
 /* Lesson markdown, set as the rest of a lesson is: the same words, quiet structure, and a program in the code panel. */
-.sx-lesson-words { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.sx-lesson-words { --mono: var(--sx-font-mono); display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .sx-lesson-words > :is(p, ul, ol, blockquote, h3, h4, hr) { margin: 0; }
 .sx-lesson-words .sx-lesson-heading { margin: 4px 0 0; font-size: 1.05em; line-height: 1.3; font-weight: 700; letter-spacing: -0.018em; text-wrap: balance; }
 .sx-lesson-words :is(ul, ol) { display: flex; flex-direction: column; gap: 6px; padding: 0 0 0 1.2em; }
@@ -10,6 +10,15 @@
 .sx-lesson-words a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
 .sx-lesson-words hr { border: 0; height: 1px; background: color-mix(in srgb, var(--sx-ink) 12%, transparent); }
 .sx-lesson-words .sx-code-panel { margin: 2px 0; }
+.sx-lesson-output {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--sx-tint-1);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 15px/22px var(--mono);
+}
 .sx-lesson-table { overflow-x: auto; max-width: 100%; }
 .sx-lesson-words table { width: 100%; border-collapse: collapse; font-size: 0.95em; }
 .sx-lesson-words :is(th, td) { padding: 7px 10px; border-bottom: 1px solid color-mix(in srgb, var(--sx-ink) 12%, transparent); text-align: left; vertical-align: top; }

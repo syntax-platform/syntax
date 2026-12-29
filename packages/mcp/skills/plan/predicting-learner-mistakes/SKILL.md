@@ -1,8 +1,6 @@
 ---
 name: predicting-learner-mistakes
 description: Find the mistake each lesson is built to catch. Use when planning every lesson.
-metadata:
-  given: plan
 ---
 
 # Predicting learner mistakes

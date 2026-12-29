@@ -1,8 +1,6 @@
 ---
 name: keeping-look-alike-ideas-apart
 description: Keep two ideas that look alike out of lessons next to each other. Use when ordering a course's lessons.
-metadata:
-  given: plan
 ---
 
 # Keeping look-alike ideas apart

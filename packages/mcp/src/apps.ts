@@ -22,8 +22,6 @@ export interface AppWords {
   readsBoth: boolean
   /** Added to the answer of plan_course that says how the subject is taught. */
   withTeaching?: string
-  /** Each skill handed out in an answer brings its Bad and good examples, not only its first part. */
-  examples: boolean
 }
 
 function wordsFor(app: AppName): AppWords {
@@ -35,7 +33,6 @@ function wordsFor(app: AppName): AppWords {
     // https://developers.openai.com/apps-sdk/reference, read on 24 December 2026.
     readsBoth: app === 'chatgpt',
     withTeaching: under('With the teaching'),
-    examples: /bad and good/i.test(under('Skills') ?? ''),
   }
 }
 export const APPS = Object.fromEntries(APP_NAMES.map(app => [app, wordsFor(app)])) as Record<AppName, AppWords>

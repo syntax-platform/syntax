@@ -1,8 +1,6 @@
 ---
 name: turning-a-worksheet-into-a-course
 description: Make a course from a worksheet, notes or a coming test. Use when somebody shares school work.
-metadata:
-  given: plan
 ---
 
 # Turning a worksheet into a course

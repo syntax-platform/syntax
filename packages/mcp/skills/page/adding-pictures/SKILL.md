@@ -1,8 +1,6 @@
 ---
 name: adding-pictures
 description: Put a picture, graph or program on a page. Use when a page needs something to look at or change.
-metadata:
-  given: write
 ---
 
 # Adding pictures
@@ -39,7 +37,6 @@ For code, use `{ "type": "code", "language": "python", "code": "..." }`.
 
 ## A picture they can change
 
-`take-hold` can draw lines, angles, circles, boxes, curves, a grid, a ruler, a clock face, a balance, a row of blocks, bars and a table. Give each part a place in numbers, and let parts that depend on each other share a value. When the learner pulls one, the others follow.
 
 Let them change only what teaches something. A slider from 1 to 9 in steps of 1 is easier to learn from than one from 0 to 1000. Include the edge cases in the range, such as 0, a negative or two equal sides, because that is often where the idea shows most clearly.
 

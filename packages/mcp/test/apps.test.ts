@@ -4,7 +4,6 @@ import { it } from 'node:test'
 import { ACTIONS } from '@syntax-platform/course/actions'
 import { OPEN_NAMES } from '@syntax-platform/course'
 import { DOES, INSTRUCTIONS } from '../src/directions.ts'
-import { PLAN_LESSONS } from '@syntax-platform/course/plan'
 import { howToPlan } from '../src/teach.ts'
 import { APP_NAMES, appCalled, APPS } from '../src/apps.ts'
 import { createMcp, type Answered } from '../src/index.ts'
@@ -51,10 +50,12 @@ it('knows Gemini by the name it signed in with, as its web app connects only as 
   assert.equal(appCalled('claude-code', 'Claude Code'), null)
 })
 
-it('hands Claude and Gemini the examples of each skill, and ChatGPT and every other app only the rules', () => {
-  const bad = (app?: string) => (howToPlan({ ...PLAN, subject: 'maths', topic: 'percentages', level: 'middle-school', request: 'ready' }, app).match(/\*\*Bad\.\*\*/g) ?? []).length
-  assert.ok(bad('Claude') > 5 && bad('Google') === bad('Claude'))
-  for (const app of ['ChatGPT', 'Claude Code', undefined]) assert.equal(bad(app), 0, String(app))
+it('keeps examples in the writing guide instead of appending every plan example in some clients', () => {
+  for (const app of ['Claude', 'Google', 'ChatGPT', undefined]) {
+    const text = howToPlan({ ...PLAN, subject: 'maths', topic: 'percentages', level: 'middle-school', request: 'ready' }, app)
+    assert.doesNotMatch(text, /\*\*Bad\.\*\*/)
+    assert.ok(text.length < 8500)
+  }
 })
 
 it('keeps the app in the session id, and still reads the ids of older chats', () => {
@@ -107,14 +108,13 @@ it('says what each maker asks for: the tools in order at the start for ChatGPT, 
 })
 
 it('never says less or more than the course rules do: how many lessons, what to send first, and what school work needs', () => {
-  const least = Number(/\*\*(\d)(?: to \d)? lessons/.exec(howToPlan({ subject: 'code', topic: 'Java', request: 'ready' }))![1])
   for (const app of ['chatgpt', 'gemini'] as const) {
     const { instructions, tools, withTeaching } = APPS[app]
-    const lessons = Number(/plan (\d) lessons/.exec(withTeaching!)![1])
-    assert.ok(lessons >= least && lessons <= PLAN_LESSONS, app)
+    assert.match(withTeaching!, /nextUnit.*same course/)
+    assert.doesNotMatch(withTeaching!, /plan .*\d+ lessons/)
     assert.match(tools.plan_course!, /only subject, topic, level, learner and request, and no lessons/, app)
     assert.ok(instructions!.includes(`nly ${OPEN_NAMES} can be made now`), app)
-    assert.ok(tools.plan_course!.includes(OPEN_NAMES.replace(' and ', ' or ')), app)
+    assert.ok(tools.plan_course!.includes(OPEN_NAMES.replaceAll(' and ', ' or ')), app)
     assert.match(instructions!, /the task sheet and the assignment itself, both pasted or attached.*never does it for them/, app)
     assert.match(tools.undo_run!, /day.*every chat.*A course made that day goes too/, app)
   }

@@ -31,7 +31,7 @@ describe('the lesson types an AI is offered', () => {
       const said = wordsFor(fix, offeredOf(lessonTypes, names))
       expect([...namedIn(said)].filter(kind => !names.includes(kind)), `${list} ${code}`).toEqual([])
       // Nobody is told to make an answer where nothing offered can hold one.
-      const silent = code === 'plan-nothing-moves' || list !== 'few' && ['only-picks', 'only-choosing', 'one-kind-only', 'mostly-picks', ...own].includes(code)
+      const silent = list !== 'few' && ['only-picks', 'only-choosing', 'one-kind-only', 'mostly-picks', ...own].includes(code)
       if (!silent) expect(said, `${list} ${code}`).toMatch(/\w{3}.*[.?"]$/s)
     }
   })
@@ -43,7 +43,7 @@ describe('the lesson types an AI is offered', () => {
     const old = course(page('a', 'change-and-see'), page('b', 'choose-one'))
     const refused = (before: CourseDoc, after: CourseDoc) => craftProblemsAdded(before, after, lessonTypes, offers).filter(({ code }) => code === 'kind-not-offered')
     expect(craftProblems(old, lessonTypes, offers).find(({ code }) => code === 'kind-not-offered')).toMatchObject({ at: 'lessons[0].pages[0]', fix: expect.stringMatching(/another lesson type: .*keypad/) })
-    expect(craftProblems(old, lessonTypes).some(({ code }) => code === 'kind-not-offered')).toBe(false)
+    expect(craftProblems(old, lessonTypes).some(({ code }) => code === 'kind-not-offered')).toBe(true)
     const changed = applyOps(old, [{ op: 'page.set', args: { lessonId: 'l', pageId: 'a', task: 'Try it' } }], lessonTypes)
     if (!changed.ok) throw new Error(changed.error)
     expect(refused(old, changed.course)).toEqual([])
@@ -56,8 +56,8 @@ describe('the lesson types an AI is offered', () => {
       const checked = checkPlan(sent(by), [], [], offeredOf(lessonTypes, names))
       return checked.ok ? [] : [...new Set(checked.problems.map(({ code }) => code))]
     }
-    expect(codes('keypad: how long two pumps take', OFFERED)).toContain('plan-nothing-moves')
-    expect(codes('keypad: how long two pumps take', LISTS.few)).not.toContain('plan-nothing-moves')
+    expect(codes('keypad: how long two pumps take', OFFERED)).not.toContain('plan-other-page')
+    expect(codes('keypad: how long two pumps take', LISTS.few)).not.toContain('plan-other-page')
     expect(codes('change-and-see: add pumps', LISTS.few)).toContain('plan-other-page')
     const picks = ['a', 'b', 'c', 'd', 'e'].map(id => page(id, 'choose-one'))
     const found = (names: readonly string[]) => lessonProblems(planFor('science', 'x'), { lessons: [{ id: 'before', name: 'Before', pages: [] }] }, { id: 'one', name: 'one', pages: picks }, [], offeredOf(lessonTypes, names)).filter(({ code }) => code === 'mostly-picks')

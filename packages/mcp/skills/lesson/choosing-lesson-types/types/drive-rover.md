@@ -1,6 +1,6 @@
 # drive-rover
 
-The learner finishes a small Python program that drives a rover. Use it for first programs: steps, loops and `if`.
+Make a Python loop or branch visible through the path the rover takes. Ask for a prediction before running it.
 
 ```json
 {

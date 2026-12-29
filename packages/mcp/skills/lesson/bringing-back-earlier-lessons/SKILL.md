@@ -1,8 +1,6 @@
 ---
 name: bringing-back-earlier-lessons
 description: Bring back questions from earlier lessons so they stay learned. Use for every lesson after the first.
-metadata:
-  given: write
 ---
 
 # Bringing back earlier lessons

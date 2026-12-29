@@ -2,7 +2,7 @@
 // installed kind's input in place. This is what an editor, a model or the MCP is given.
 import { z } from 'zod'
 import { Course } from './doc.js'
-import type { LessonTypes } from './lesson-types.js'
+import type { LessonType, LessonTypes } from './lesson-types.js'
 import { listOps } from './ops.js'
 
 export function courseJsonSchema(lessonTypes: LessonTypes): Record<string, unknown> {
@@ -32,7 +32,8 @@ export function listLessonTypes(lessonTypes: LessonTypes) {
 }
 
 /** What a lesson type takes, without what says nothing to its reader: an AI pays for every word of it. */
-function fieldsOf(input: z.ZodType) {
+function fieldsOf(found: LessonType) {
+  const { input } = found.authoring ?? found
   const { $schema: _, ...fields } = z.toJSONSchema(input, {
     unrepresentable: 'any', io: 'input',
     override: ({ jsonSchema }) => {
@@ -42,6 +43,7 @@ function fieldsOf(input: z.ZodType) {
       if (Math.abs(Number(jsonSchema.minimum)) >= 1e9) delete jsonSchema.minimum
     },
   })
+  if (found.warnWithoutWhy && fields.properties?.why && !fields.required?.includes('why')) fields.required = [...fields.required ?? [], 'why']
   return fields
 }
 
@@ -57,17 +59,20 @@ function inShort({ properties = {}, required = [] }: Fields): string {
 /** One lesson type among several asked for at once: its fields and an example. All of each came to a quarter of a free chat. */
 export function lessonTypeInShort(lessonTypes: LessonTypes, name: string) {
   const found = lessonTypes.get(name)
-  return found && { kind: found.kind, purpose: found.purpose, fields: found.inWords?.() ?? inShort(fieldsOf(found.input) as Fields), example: found.example }
+  if (!found) return undefined
+  const { example } = found.authoring ?? found
+  return { kind: found.kind, purpose: found.purpose, fields: found.inWords?.() ?? inShort(fieldsOf(found) as Fields), example }
 }
 
 /** One lesson type whole: its input's schema, its answer, an example that passes the checker, and advice. */
 export function readLessonType(lessonTypes: LessonTypes, name: string) {
   const found = lessonTypes.get(name)
   if (!found) return undefined
-  const { kind, purpose, task, input, question, example, advice } = found
+  const { kind, purpose, task, question, advice } = found
+  const { example } = found.authoring ?? found
   return {
     kind, purpose, task,
-    input: found.inWords?.() ?? fieldsOf(input),
+    input: found.inWords?.() ?? fieldsOf(found),
     ...(question ? { answer: z.toJSONSchema(question.answer, { unrepresentable: 'any' }) } : {}),
     example, advice,
   }

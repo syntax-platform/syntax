@@ -1,17 +1,10 @@
 ---
 subject: science
-topics: atom|chemi|periodic table|bonding|reaction
+unit: chemistry
 ---
 
-# Atoms and reactions
+# Chemistry
 
-1. Cut It Smaller. From a gold ring to one atom.
-2. Inside. Protons, neutrons, electrons: what each does. Trap: the outside is mostly nothing.
-3. The Number That Names It. Protons decide the element. Reading one square of the table.
-4. Rings of Electrons. 2, then 8, then 8, and why the last ring matters.
-5. Rows and Columns. Neighbours down a column behave alike, because of the last ring.
-6. Give and Take. Sodium and chlorine: ions, and why they stick.
-7. Share. Water and oxygen: two atoms holding the same pair.
-8. What the Small Numbers Say. $H_2O$ against $2H_2O$. Trap: changing the small number.
-9. Nothing Is Lost. Count the atoms on each side of a reaction.
-10. Balance It. Big numbers only, one kind of atom at a time.
+Find the first step in the class material the learner cannot yet justify. For compound names and formulas, connect the name to the ions, their charges and the smallest neutral ratio. Use the class's Bohr or Lewis diagrams when electron transfer or sharing explains that ratio.
+
+Before balancing a reaction, check that the formulas name the intended substances. Count each element on each side. A coefficient changes how many units react. A subscript changes the substance. Have the learner diagnose a proposed balance, then balance a new reaction and check conservation. For acids and bases, give the evidence needed to classify an unknown.

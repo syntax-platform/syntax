@@ -211,7 +211,7 @@ export function WriteCodePage({ page, context }: { page: PageDoc; context: PageC
 
   return (
     <div ref={root} className="sx-code-page sx-code-write sx-part" data-testid="page-write-code" data-one={web ? 'web' : lessonRuns ? '' : undefined} data-typing={(typing && !over) || undefined}>
-      <Question id={id} text={input.prompt} />
+      <Question id={id} teach={input.teach} text={input.prompt} />
       <div className="sx-code-edit" style={{ '--lines': lines } as CSSProperties} data-mark={evaluation === 'incorrect-retry' ? 'again' : evaluation === 'correct' ? 'right' : undefined}>
         {CodeEditor ? (
           <CodeEditor ref={editor} language={input.language} above={input.above} below={input.below} code={code} notes={input.notes ?? NONE}

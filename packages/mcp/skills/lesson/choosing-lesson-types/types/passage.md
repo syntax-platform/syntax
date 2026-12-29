@@ -1,6 +1,6 @@
 # passage
 
-The learner reads a longer text, a screen at a time, then answers questions on it. Use it for texts over about 120 words.
+Keep a source available when several questions require evidence from different parts of it.
 
 ```json
 {

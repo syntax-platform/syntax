@@ -25,16 +25,16 @@ const ANSWERS: Record<string, Record<string, unknown>> = {
   read_lesson_types: { lessonTypes: [{ kind: 'plot' }] },
   guide: { topics: [{ topic: 'make-a-course', title: 'Make a Syntax course' }], text: 'Go in order.' },
   plan_course: { courseId: null, text: 'Call it again with key "x".' },
-  write_lesson: { courseId: 'c1', version: 3, text: 'Now write "Second".' },
+  write_lesson: { courseId: 'c1', version: 1, nextLessonId: 'second', text: 'Now write "Second".' },
   edit_course: { version: 3, change: { ops: [{}] } },
   undo: { version: 3, change: { undoes: 2 } },
   undo_run: { undone: [{ id: 'c1', name: 'Bees' }], kept: [] },
   publish_course: { courseId: 'c1', number: 1, publishedVersion: 3, shownName: 'Ann', url: 'https://app.test/course/c1' },
 }
 
-function setUp(more?: Partial<McpOptions>) {
+function setUp(more?: Partial<McpOptions>, aiName = 'Editor') {
   const acts: { name: string; input: Record<string, unknown>; runId: string }[] = []
-  const connection = { id: 'c1', aiName: 'Claude', seen() {}, act: async (name: string, input: Record<string, unknown>, _by: string, runId: string): Promise<Answered> => {
+  const connection = { id: 'c1', aiName, seen() {}, act: async (name: string, input: Record<string, unknown>, _by: string, runId: string): Promise<Answered> => {
     acts.push({ name, input, runId })
     return { ok: true, answer: ANSWERS[name] ?? {} }
   } }
@@ -68,7 +68,7 @@ it('says what it is and what it can do without a session', async () => {
 it('says of every list and file how long it may be kept, and by whom', async () => {
   const course = setUp(), admin = setUp({ more: { instructions: '', tools: [], call: async () => ({ text: '' }) } })
   for (const [method, params, scope] of [
-    ['server/discover', {}, 'private'], ['tools/list', {}, 'private'], ['prompts/list', {}, 'public'], ['resources/list', {}, 'public'],
+    ['server/discover', {}, 'private'], ['tools/list', {}, 'private'], ['prompts/list', {}, 'public'], ['resources/list', {}, 'private'],
     ['resources/read', { uri: 'skill://making-a-course/SKILL.md' }, 'public'], ['skills/list', {}, 'public'], ['skills/get', { uri: 'skill://making-a-course/SKILL.md' }, 'public'],
   ] as const) {
     const { result } = await course.ask(method, params)
@@ -105,12 +105,12 @@ it('reads a name that the header carries in Base64', async () => {
 
 it('serves the older hosts as before, and a session from before a deploy goes on', async () => {
   for (const version of ['2025-06-18', '2025-11-25']) {
-    const { post, acts } = setUp()
+    const { post, acts } = setUp(undefined, 'Claude')
     const started = await post({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: version, capabilities: {}, clientInfo: { name: 'x', version: '1' } } })
     assert.match(started.headers.get('mcp-session-id')!, /^syn1-text-claude-[0-9a-f]{32}$/, 'the name it signed in with says it is Claude')
     const { result } = await read(started)
     assert.equal(result.protocolVersion, version)
-    assert.ok(result.capabilities.extensions['io.modelcontextprotocol/skills'])
+    assert.deepEqual(result.capabilities, { tools: {}, resources: {} })
     assert.equal(result.resultType, undefined)
     const id = 'syn1-card-0123456789abcdef0123456789abcdef'
     const headers = { 'mcp-session-id': id, 'mcp-protocol-version': version }
@@ -190,13 +190,12 @@ it('gives an app that reads only data what it needs to go on', async () => {
   assert.equal((await call('publish_course', { courseId: 'c1' })).structuredContent.url, 'https://app.test/course/c1')
 })
 
-it('says the ids and the link with the first and the last lesson, and not again with each one between', () => {
+it('uses the next lesson ID even when the wording changes and repeats the link at unit boundaries', () => {
   const said = (answer: object) => JSON.stringify(answerData('write_lesson', { courseId: 'c1' }, answer, undefined, 'day_1'))
-  const saved = { courseId: 'c1', version: 3, text: '2 of 4 lessons made. Write the next one now, without stopping, with write_lesson.' }
-  assert.equal(said(saved), JSON.stringify({ next: saved.text }))
+  const saved = { courseId: 'c1', version: 3, nextLessonId: 'third', text: 'Two done. Continue.' }
+  assert.equal(said(saved), JSON.stringify({ courseId: 'c1', nextLessonId: 'third', next: saved.text }))
   assert.equal(answerText('write_lesson', saved, undefined), `Saved.\n\n${saved.text}`)
-  // The first, the last, and a course server that says it in other words.
-  for (const answer of [{ ...saved, version: 1 }, { ...saved, text: 'Every planned lesson is made.' }]) assert.match(said(answer), /"courseId":"c1".*"runId":"day_1"/)
+  for (const answer of [{ ...saved, version: 1 }, { ...saved, nextLessonId: null }, { ...saved, nextLessonId: null, nextUnit: 'Loops' }]) assert.match(said(answer), /"courseId":"c1".*"runId":"day_1"/)
 })
 
 it('gives a host that draws cards the course beside the answer, and the person their own tools', async () => {
@@ -220,7 +219,7 @@ it('makes one day\'s work on one course a run', () => {
 })
 
 it('never picks a run to take back by itself, and says how much one holds', async () => {
-  const { call, acts } = setUp()
+  const { call, acts } = setUp(undefined, 'Claude')
   const unnamed = await call('undo_run')
   assert.equal(unnamed.isError, true)
   assert.match(unnamed.content[0].text, /Send the runId.*all Claude did to one course in one day.*a course made that day goes too/)

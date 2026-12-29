@@ -1,6 +1,6 @@
 # put-in-order
 
-The learner puts three to six things in order. Use it for lines of code, or causes that lead to each other.
+Use when a later step depends on an earlier result. Check there is only one defensible order.
 
 ```json
 {

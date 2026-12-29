@@ -1,6 +1,6 @@
 # choose-many
 
-The learner picks every answer that fits. Use it when finding all of them matters.
+Use when several claims may hold at once. Make each claim independently testable from the evidence.
 
 ```json
 {

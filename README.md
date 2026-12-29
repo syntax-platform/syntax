@@ -42,7 +42,7 @@ There are eight courses to start with, about circuits, charts, counting, clocks,
 ## Make a Course With Your AI
 
 1. Open [Create](https://app.syntax1.one/create), sign in and choose Claude, ChatGPT, Gemini or Claude Code. It shows the steps for each. Some AI apps allow this only on certain plans.
-2. Tell your AI what you want to learn, such as "Teach me how tides work".
+2. Tell your AI what you want to learn, such as "Teach me to solve a pair of linear equations".
 3. It plans the course and writes it. Syntax checks every page and sends back the ones that need fixing.
 4. Your course appears in Create. Keep it to yourself, or publish it to Community.
 
@@ -67,7 +67,7 @@ You need [Node.js](https://nodejs.org/) 26 and npm.
 ```sh
 git clone https://github.com/syntax-platform/syntax.git
 cd syntax
-npm ci
+npm run setup
 npm run dev
 ```
 
@@ -99,6 +99,7 @@ Everyone goes by the same rules. The app, the server and your AI all use `packag
 | :--- | :--- |
 | [`src/site`](src/site) | The app: Home, Library, Community, Create and the lesson itself |
 | [`server`](server) | Accounts, saved courses, live changes, and the door your AI comes in by |
+| [`packages/mcp`](packages/mcp) | Browser connections, authoring tools and teaching guides |
 | [`packages/course`](packages/course) | What a course is, the checker, and the command above |
 | [`website`](website) | The front page at [syntax1.one](https://syntax1.one/) |
 | [`docs`](docs/index.md) | Guides for learning, making courses and running Syntax |

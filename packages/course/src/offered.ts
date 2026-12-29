@@ -3,9 +3,10 @@
 import { LessonTypes } from './lesson-types.js'
 
 export const OFFERED: readonly string[] = [
-  'text', 'passage', 'choose-one', 'choose-many', 'choose-points', 'move-shape', 'logic-gates', 'drive-rover', 'match-pairs', 'put-in-order', 'fill-gaps', 'build-from-tiles', 'keypad',
-  'plot', 'read-code', 'run-code', 'write-code', 'change-and-see', 'solve-clues', 'take-hold', 'workspace',
+  'text', 'passage', 'choose-one', 'choose-many', 'logic-gates', 'drive-rover', 'match-pairs', 'put-in-order', 'fill-gaps', 'build-from-tiles', 'keypad',
+  'plot', 'read-code', 'run-code', 'write-code', 'workspace',
 ]
+export const PAUSED = ['choose-points', 'move-shape', 'change-and-see', 'solve-clues', 'take-hold'] as const
 /** A page of these is a whole lesson, so it never stands in for one page among others. */
 export const ALONE: readonly string[] = ['workspace']
 

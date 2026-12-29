@@ -14,14 +14,8 @@ import { noteAsked, readSession } from './notes.ts'
 import { clearLearnerProgress, readLearnerProgress, syncLearnerProgress } from './progress.ts'
 import { allowPublish, publishAllowed, publishCourse, unpublishCourse } from './releases.ts'
 import { deleteAccount } from './users.ts'
-import { GUIDE_NOTES, GUIDE_TOPICS } from '@syntax-platform/mcp/directions'
+import { guide } from '@syntax-platform/mcp'
 import { laidOutOps } from '@syntax-platform/course/plan'
-
-/** What the guide says when it is asked for nothing in particular. */
-const STARTS_WITH = [
-  '# Syntax courses\n\nFor a new course, or new lessons, call plan_course: its answers hold all the rest, each part when it is needed. There is nothing to read first. For more on how a subject is taught, call guide with topic teaching-code or teaching-maths, or with the language, such as java.',
-  /^## Changing a course\n[\s\S]*?(?=\n## |$(?![\s\S]))/m.exec(GUIDE_TOPICS[0]!.text)![0].trim(),
-].join('\n\n')
 
 type Answer = Record<string, unknown>
 /** An action's answer is kept apart from `ok`, because a course check's own answer has an `ok` of its own. */
@@ -77,18 +71,7 @@ const WORK: Record<ActionName, Work> = {
     return settle(courses.lessonOf(row.document, row.version, lessonId))
   },
   list_lesson_types: (_db, _caller, actor) => answer(courses.lessonTypeList(actor)),
-  // The skills, for the AI apps that do not read skills. With no topic: how to change a course, because plan_course hands
-  // out the rest a step at a time, and an AI that reads all of it first pays for every word twice.
-  guide: (_db, _caller, _actor, { topic }) => {
-    const topics = GUIDE_TOPICS.map(({ topic, title }) => ({ topic, title }))
-    const notes = GUIDE_NOTES
-    const known = [...GUIDE_TOPICS, ...notes]
-    if (topic === undefined) return answer({ topics, text: STARTS_WITH })
-    const asked = [...new Set(String(topic).split(',').map(part => part.trim()).filter(Boolean))]
-    const unknown = asked.filter(name => !known.some(t => t.topic === name))
-    if (unknown.length || !asked.length) return { ok: false, status: 404, error: `No guide topic "${unknown.join(', ')}". The topics are: ${known.map(t => t.topic).join(', ')}.` }
-    return answer({ topics, text: asked.map(name => known.find(entry => entry.topic === name)!.text).join('\n\n') })
-  },
+  guide: (_db, _caller, _actor, { topic }) => guide(topic),
   read_lesson_types: (_db, _caller, actor, { types }) => settle(courses.lessonTypesCalled(types, actor)),
   check_course: async (_db, _caller, actor, { course }) => answer(await courses.checkWholeCourse(course, actor)),
   plan_course: async (db, _caller, actor, input) => settle(await planCourse(db, actor, input as Parameters<typeof planCourse>[2])),

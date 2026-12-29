@@ -39,24 +39,38 @@ claude mcp add --transport http syntax https://api.syntax1.one/mcp
 | `undo`, `undo_run` | Undo the AI's last change, or a whole run of them: this chat's, or in newer apps the course's changes of that day. |
 | `publish_course` | Publishes the course after you allow it. |
 
-For now an AI makes new courses in maths and computer science only. A course is planned before it is written, and written a lesson at a time. The first lesson opens the course: what the subject is, what this course will teach, then a first try. Syntax refuses a lesson that would teach little, such as one that is mostly reading after that opening, or uses a word nobody explained, and tells the AI what to fix.
+For now an AI makes new courses in maths, computer science and SNC2D science only. A course is planned before it is written, and written a lesson at a time. A worked example and a first exercise can be the entire opening lesson. Syntax refuses a lesson that would teach little, such as one that is mostly reading after that opening, or uses a word nobody explained, and tells the AI what to fix.
 
 Publishing is your decision. The AI can ask, but you press **Publish** yourself, in the course card or in Syntax.
 
-## The skills
+## How a course continues
 
-Skills are short guides that teach the AI to write good lessons. They are Markdown files, in `skills/`:
+The AI calls `plan_course` with the topic, subject and learner. Syntax returns teaching guidance and a key. The AI sends the plan with that key, one unit in detail and the remaining required outcomes in `units`. Optional extensions go in `later`.
 
-- `make-a-course` is the whole way of working: what to ask the person, how to plan the lessons, how to write a page, and what to say to each wrong answer. The topics asked for most, such as Java, fractions or Python, have a file in its `references` with a good order of lessons.
-- `course-files` works on a course as a file, without a connection.
+| What comes back | What the AI does |
+| --- | --- |
+| `nextLessonId` with a lesson ID | Call `write_lesson` with the course ID, lesson ID and pages. |
+| A refusal | Follow the correction. For a retained draft, send the changed fields with the zero-based page number in `at`. |
+| `nextUnit` | Call `plan_course` with `courseId`, the returned name in `unit` and the new `lessons`. |
+| `nextLessonId: null` without a next unit | Review the course against the goal. |
 
-How each subject is taught is in `directions/subjects.md`, beside the skills. `plan_course` hands the AI the part it needs, so nothing has to be read first. The MCP also serves the skills through `guide`, as resources, as prompts, and through the MCP skills extension. Claude loads them by itself from an MCP that speaks revision 2026-07-28, as this one does.
+A new chat can resume with `plan_course` and just `courseId`. The server keeps the plan and draft. Having written a lesson says nothing about whether the learner has completed it.
+
+## Where the teaching advice lives
+
+Tool replies carry the advice needed for the current step. Recognised ChatGPT, Claude and Gemini clients see tools and the playable course card. Standalone clients also get the optional skill files, prompts and skills extension. For more detail call `guide` with a specific topic such as `systems`, `python` or `write-code`.
+
+- [Making a course](skills/start/making-a-course/SKILL.md) covers the workflow.
+- [Structuring a course](skills/plan/structuring-a-course/SKILL.md) explains how to choose the progression.
+- [Structuring a lesson](skills/lesson/structuring-a-lesson/SKILL.md) covers explanations, practice and feedback.
+- [Choosing lesson types](skills/lesson/choosing-lesson-types/SKILL.md) describes what each page lets the learner do.
+- [Working with course files](skills/start/working-with-course-files/SKILL.md) covers offline editing.
 
 ## Run it yourself
 
-Most people never need this. The address above runs this code already.
+The hosted service runs its released version. Use a local server to test changes to course planning and saving.
 
-You need Node 22.18 or later. In a clone of Syntax, first run `npm ci` and `npm run build:mcp-app` at the top, which builds the course card, and go to `packages/mcp`. In syntax-mcp the card is there already. Then:
+You need Node 22.18 or later. In a clone of Syntax, first run `npm run setup` and `npm run build:mcp-app` at the top, which builds the course card, and go to `packages/mcp`. In syntax-mcp the card is there already. Then:
 
 ```sh
 npm ci
@@ -88,7 +102,7 @@ All of it is written in the [Syntax repository](https://github.com/syntax-platfo
 - `src/tools.ts` has one tool for each action a course server offers, listed in the course rules (`actions.ts`), and described in `directions/tools.md`.
 - `src/teach.ts` is what the AI is told while it makes a course, from the words in `skills/` and `directions/`.
 - `src/words.ts` is what the AI reads after a call, and `src/card.ts` is what the course card is sent.
-- `apps/` holds what only ChatGPT, Claude or Gemini is told: its instructions, its tool descriptions, and whether each skill in an answer brings its Bad and good examples. `src/apps.ts` knows the app by the name it gives when it connects, or else the name it signed in with (Gemini's web app connects only as "mcp" and signs in as "Google"). Any other app gets the shared answers, as from any MCP.
+- `apps/` holds what only ChatGPT, Claude or Gemini is told: its instructions, tool descriptions and tips for continuing a plan. `src/apps.ts` knows the app by the name it gives when it connects, or else the name it signed in with (Gemini's web app connects only as "mcp" and signs in as "Google"). Any other app gets the shared answers, as from any MCP.
 - `src/connection.ts` is all the MCP needs from a course server. `src/remote.ts` supplies it over HTTP. Syntax's own server supplies it directly.
 - `src/own.ts` says which version and channel this copy is.
 - `src/http.ts` answers one request at a time and keeps nothing between them, so any copy can answer any request. It speaks MCP 2026-07-28 and the older revisions, which start with `initialize`.

@@ -8,7 +8,7 @@ import type { Answered, Connection } from './connection.ts'
 import type { McpOptions } from './http.ts'
 import { dayRunOf, isDayRun, type Session } from './session.ts'
 import { DOES, INSTRUCTIONS } from './directions.ts'
-import { guide } from './guide.ts'
+import { browserGuide, guide } from './guide.ts'
 import { keep, SKILLS_EXTENSION, skillsWith } from './skills.ts'
 import { cardHtml as ownCard, VERSION } from './own.ts'
 import { answerData, answerSchema, answerText, refusalText, halfway } from './words.ts'
@@ -63,15 +63,15 @@ export function toolServer(session: Session | null, connection: Connection, opti
   const app = options.app ? APPS[options.app] : undefined
   const instructions = app?.instructions ?? INSTRUCTIONS
   const added = new Set(more?.tools.map(tool => tool.name))
-  const skills = skillsWith(more?.skills)
+  const skills = app && !more ? undefined : skillsWith(more?.skills)
   const hint = keep(!!more)
   const mine = { ...hint, cacheScope: 'private' as const }
   const draws = ({ mcpReq: { envelope } }: ServerContext) => (envelope ? drawsCards((envelope as Record<string, unknown>)[CLIENT_CAPABILITIES_META_KEY]) : !!session?.drawsCards)
   const server = new Server({ name: options.name ?? 'syntax', version: VERSION }, {
-    capabilities: { tools: {}, resources: {}, prompts: {}, extensions: { [SKILLS_EXTENSION]: {} } },
+    capabilities: { tools: {}, resources: {}, ...(skills && { prompts: {}, extensions: { [SKILLS_EXTENSION]: {} } }) },
     instructions: more ? `${more.instructions}\n\n${instructions}` : instructions,
     // The words are not the same in every app, nor the tools for a host that draws cards, so no two hosts share a copy.
-    cacheHints: { 'server/discover': mine, 'tools/list': mine, 'prompts/list': hint, 'resources/list': hint, 'resources/read': hint },
+    cacheHints: { 'server/discover': mine, 'tools/list': mine, ...(skills && { 'prompts/list': hint }), 'resources/list': mine, 'resources/read': hint },
   })
 
   // A host that draws no cards could show a card-only tool to the model, so it is not told of them.
@@ -85,11 +85,11 @@ export function toolServer(session: Session | null, connection: Connection, opti
   server.setRequestHandler('resources/list', () => ({
     resources: [
       { uri: MCP_APP_RESOURCE_URI, name: 'Syntax course card', description: 'The course, playable, under your answer.', mimeType: MCP_APP_MIME_TYPE },
-      ...skills.all.flatMap(({ uri, name, description, beside }) => [{ uri, name, description }, ...beside.map(file => ({ uri: file.uri, name: file.name }))]).map(file => ({ ...file, mimeType: 'text/markdown' })),
+      ...skills?.all.flatMap(({ uri, name, description, beside }) => [{ uri, name, description }, ...beside.map(file => ({ uri: file.uri, name: file.name }))]).map(file => ({ ...file, mimeType: 'text/markdown' })) ?? [],
     ],
   }))
   server.setRequestHandler('resources/read', async ({ params: { uri } }) => {
-    const text = skills.read(uri)
+    const text = skills?.read(uri)
     if (text !== undefined) return { contents: [{ uri, mimeType: 'text/markdown', text }] }
     if (uri !== MCP_APP_RESOURCE_URI) throw notHere(`There is nothing at ${uri}. resources/list gives what there is.`)
     return {
@@ -100,18 +100,20 @@ export function toolServer(session: Session | null, connection: Connection, opti
     }
   })
 
-  server.setRequestHandler('skills/list', { params: z.looseObject({}) }, () => ({ skills: skills.all.map(skill => skill.entry), ...hint }))
-  server.setRequestHandler('skills/get', { params: z.looseObject({ uri: z.string() }) }, ({ uri }) => {
-    const skill = skills.at(uri)
-    if (!skill) throw notHere(`No skill at ${uri}. skills/list gives the skills.`)
-    return { skill: skill.entry, ...hint }
-  })
-  server.setRequestHandler('prompts/list', () => ({ prompts: skills.all.map(({ name, description }) => ({ name, description })) }))
-  server.setRequestHandler('prompts/get', ({ params: { name } }) => {
-    const skill = skills.named(name)
-    if (!skill) throw notHere(`No prompt named ${name}. prompts/list gives the prompts.`)
-    return { description: skill.description, messages: [{ role: 'user', content: { type: 'text', text: skill.body } }] }
-  })
+  if (skills) {
+    server.setRequestHandler('skills/list', { params: z.looseObject({}) }, () => ({ skills: skills.all.map(skill => skill.entry), ...hint }))
+    server.setRequestHandler('skills/get', { params: z.looseObject({ uri: z.string() }) }, ({ uri }) => {
+      const skill = skills.at(uri)
+      if (!skill) throw notHere(`No skill at ${uri}. skills/list gives the skills.`)
+      return { skill: skill.entry, ...hint }
+    })
+    server.setRequestHandler('prompts/list', () => ({ prompts: skills.all.map(({ name, description }) => ({ name, description })) }))
+    server.setRequestHandler('prompts/get', ({ params: { name } }) => {
+      const skill = skills.named(name)
+      if (!skill) throw notHere(`No prompt named ${name}. prompts/list gives the prompts.`)
+      return { description: skill.description, messages: [{ role: 'user', content: { type: 'text', text: skill.body } }] }
+    })
+  }
 
   server.setRequestHandler('tools/call', async ({ params }, ctx) => {
     const startedAt = Date.now()
@@ -162,7 +164,9 @@ export function toolServer(session: Session | null, connection: Connection, opti
     let before: Answered | undefined
     try {
       if (name === 'edit_course' && onCards) before = await connection.act('read_course', { courseId: args.courseId }, 'ai', runId)
-      done = name === 'guide' && more?.skills ? guide(args.topic, more.skills) : await connection.act(name, args, by, runId)
+      if (name === 'guide' && !skills) done = browserGuide(args.topic)
+      else if (name === 'guide' && more?.skills) done = guide(args.topic, more.skills)
+      else done = await connection.act(name, args, by, runId)
       // The server does not say whether such a run exists, so neither does this.
       if (name === 'undo_run' && !done.ok && done.status === 403) done = { ...done, error: 'Nothing was taken back: that is not a run of yours.', next: WHICH_RUN }
       const note = name === 'plan_course' && done.ok && addedToPlan(app, args, done.answer)

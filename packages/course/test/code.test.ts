@@ -314,3 +314,16 @@ describe('Python', () => {
     }
   })
 })
+
+it('shows the first difference when a countdown stops early, runs past zero or skips a value', () => {
+  const task: CodeTask = {
+    language: 'python', above: 'start = 3',
+    tests: [{ prints: '3\n2\n1\n0' }, { when: { start: 1 }, prints: '1\n0' }],
+  }
+  const attempt = (condition: string, step = 1) => runCode(task, `n = start\nwhile ${condition}:\n    print(n)\n    n -= ${step}`)
+  expect(attempt('n > 0').note).toBe('The program stops after `1`. The next line should be `0`.')
+  expect(attempt('n >= -1').note).toContain('extra line at 5: `-1`')
+  expect(attempt('n >= 0', 2).note).toContain('prints `1` on line 2. That line should be `2`.')
+  expect(attempt('n >= 0')).toMatchObject({ right: true, passed: 2 })
+  expect(runCode(task, 'print(3)\nprint(2)\nprint(1)\nprint(0)')).toMatchObject({ right: false, passed: 1 })
+})

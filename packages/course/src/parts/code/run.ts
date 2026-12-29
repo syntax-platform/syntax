@@ -134,6 +134,17 @@ export function testInWords(test: CodeTest, result: RawTest, source = '', langua
   if (!heard) return `${call} prints nothing yet. Use \`${print}\` to print.`
   const almost = nearlyRight(test, result)
   if (almost) return almost
+  if (test.prints !== undefined && (heard.includes('\n') || test.prints.includes('\n'))) {
+    const got = printedText(heard).split('\n')
+    const wanted = printedText(test.prints).split('\n')
+    let n = 0
+    while (n < got.length && got[n] === wanted[n]) n++
+    const actual = got[n], expected = wanted[n]
+    const line = (value: string) => value === '' ? 'a blank line' : tick(value.length > 80 ? value.slice(0, 79) + '…' : value)
+    if (actual === undefined && expected !== undefined) return `${call} stops after ${line(got[n - 1]!)}. The next line should be ${line(expected)}.`
+    if (actual !== undefined && expected === undefined) return `${call} prints an extra line at ${n + 1}: ${line(actual)}.`
+    if (actual !== undefined && expected !== undefined) return `${call} prints ${line(actual)} on line ${n + 1}. That line should be ${line(expected)}.`
+  }
   return `${call} prints something else. ${`${heard}${test.prints}`.includes('\n') ? 'Compare the two line by line.' : 'Compare the two.'}`
 }
 

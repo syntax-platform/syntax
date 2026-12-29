@@ -1,8 +1,6 @@
 ---
 name: choosing-a-real-life-example
 description: Choose the one real situation a course happens in. Use when planning a course.
-metadata:
-  given: plan
 ---
 
 # Choosing a real-life example

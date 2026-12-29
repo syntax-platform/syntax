@@ -328,6 +328,7 @@
 .sx-code-cases [data-look='not-yet'] span { border-color: var(--sx-again-fill); background: var(--sx-again-fill); color: #2a1e00; }
 .sx-code-cases [aria-pressed='true'] span { box-shadow: 0 0 0 2px var(--code-ground), 0 0 0 4px var(--ink); }
 .sx-code-shown { box-sizing: border-box; height: min(var(--lesson-output), var(--lines, 2) * var(--shown-line, 26px) + 32px); overflow: auto; overscroll-behavior: contain; padding: 6px 18px 18px; font: 16px/26px var(--mono); transition: opacity 200ms ease; }
+.sx-code-write:not([data-typing]) .sx-code-shown { --lesson-output: min(40svh, 350px); }
 .sx-code-result[data-stale] .sx-code-shown { opacity: .55; }
 .sx-code-shown :is(p, h4, pre) { margin: 0; }
 .sx-code-shown :is(p, h4) { font-family: var(--sx-font-sans); }

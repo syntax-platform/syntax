@@ -1,6 +1,6 @@
 # keypad
 
-The learner types a number or an expression. Use it when they should find the answer themselves.
+Ask for a calculated result. State units and precision. Derive each expected mistake from a specific wrong step.
 
 ## Example
 

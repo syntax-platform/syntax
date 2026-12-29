@@ -1,6 +1,6 @@
 # choose-one
 
-The learner picks one answer. Use it to have them predict something, or judge somebody else's work.
+Contrast plausible explanations. Give each wrong choice a hint about the assumption behind it.
 
 ## Example
 

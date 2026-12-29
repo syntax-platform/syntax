@@ -23,6 +23,12 @@ public class Main {
 When Java runs this file, it shows Loaded ruby_mod on screen.`
 
 describe('lesson markdown', () => {
+  it('keeps program line numbers out of its printed output', () => {
+    const { container } = render(<LessonWords text={'```python\nprint(1)\nprint(2)\n```\n\n**Output**\n\n```\n1\n2\n```\n\n```output\nDone\n```'} />)
+    expect(screen.getAllByRole('group', { name: 'Program code' })).toHaveLength(1)
+    expect(Array.from(container.querySelectorAll('pre'), block => block.textContent)).toEqual(['1\n2', 'Done'])
+  })
+
   it('keeps an older page as one paragraph for each line', () => {
     expect(lessonSource('Slope is rise over run.\nThe run is how far it goes across.')).toBe('Slope is rise over run.\n\nThe run is how far it goes across.')
   })

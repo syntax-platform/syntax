@@ -1,6 +1,6 @@
 # plot
 
-The learner moves a line, a curve or a point on a graph. Use it for slope, curves and where lines meet.
+Ask for a line or point satisfying a condition. Let them decide which way to move it.
 
 ```json
 {

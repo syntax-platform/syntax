@@ -7,7 +7,7 @@ import { createSign, generateKeyPairSync, randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { createServer } from 'node:net'
 import path from 'node:path'
-import { devHomeDir, findDevPort, lockDevHome, resolveGitWorktreePath } from './dev-home.mjs'
+import { devHomeDir, devOrigin, findDevPort, lockDevHome, resolveGitWorktreePath } from './dev-home.mjs'
 
 /** Where the app asks for the dev account's token. */
 export const DEV_TOKEN_PATH = '/__syntax-dev/session-token'
@@ -82,11 +82,9 @@ export function devCourseServer({ root }) {
     vite.httpServer?.once('listening', async () => {
       const address = vite.httpServer.address()
       const listenPort = typeof address === 'object' && address ? address.port : vite.config.server.port
-      const host = typeof address === 'object' && address && address.address && address.address !== '::' && address.address !== '0.0.0.0'
-        ? address.address
-        : 'localhost'
-      origin = `http://${host}:${listenPort}`
-      const origins = host === 'localhost' ? origin : `${origin},http://localhost:${listenPort}`
+      origin = devOrigin({ address: address?.address, port: listenPort })
+      const local = devOrigin({ port: listenPort })
+      const origins = origin === local ? origin : `${origin},${local}`
       for (const [folder, what] of [['packages/mcp', "Syntax's MCP"], ['server', 'the course server']]) {
         if (existsSync(path.join(root, folder, 'node_modules'))) continue
         vite.config.logger.info(`Installing ${what} for the first time (npm ci --prefix ${folder})...`)

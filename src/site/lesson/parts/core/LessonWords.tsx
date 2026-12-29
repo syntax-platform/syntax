@@ -28,6 +28,9 @@ function languageFrom(className: string | undefined): string | undefined {
 function Code({ className, children }: { className?: string; children?: ReactNode }) {
   const text = String(children ?? '').replace(/\n$/, '')
   const tag = languageFrom(className)
+  if (tag === 'output' || tag === 'text' || (!tag && String(children).endsWith('\n'))) {
+    return <pre className="sx-lesson-output">{text}</pre>
+  }
   if (tag || text.includes('\n')) return <CodeView code={text} language={languageOf(tag) as CodeLanguage} />
   return <code className="sx-code" data-short={text.length <= 24 || undefined}>{text}</code>
 }

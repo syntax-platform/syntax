@@ -23,12 +23,15 @@ test('a course is planned, then written a lesson at a time, each answer saying w
   const { send, call, as, close } = await ai()
   const first = await send('/api/plans', base)
   assert.equal(first.body.courseId, null)
+  assert.equal(first.body.key, keyOf('code', 'beginner'))
+  assert.equal((await send('/api/plans', { ...base, request: 'open' })).body.key, undefined)
   assert.match(first.body.text, /## Plan[\s\S]*## This subject[\s\S]*# Python/)
   // Lessons sent before the teaching was read come back with it, and nothing is kept.
   assert.equal((await send('/api/plans', { ...plan, key: undefined })).body.courseId, null)
 
   const { body: kept } = await send('/api/plans', plan)
   assert.match(kept.text, /lessonId "make-it-talk"/)
+  assert.equal(kept.nextLessonId, 'make-it-talk')
   // A plan is not a course yet: nobody sees an empty one.
   assert.deepEqual((await call('GET', '/api/courses', as)).body.courses, [])
 
@@ -36,10 +39,13 @@ test('a course is planned, then written a lesson at a time, each answer saying w
   assert.match((await send(lessons, { lessonId: 'nothing', pages })).body.error, /The next one is "make-it-talk"/)
   const one = await send(lessons, { lessonId: 'make-it-talk', pages: opening })
   assert.equal(one.status, 200, JSON.stringify(one.body))
+  assert.equal(one.body.nextLessonId, 'say-two-things')
+  assert.equal((await send('/api/plans', { ...base, courseId: kept.courseId })).body.nextLessonId, one.body.nextLessonId)
   assert.match(one.body.text, /1 of 2 lessons made[\s\S]*say-two-things/)
   assert.match((await send(lessons, { lessonId: 'make-it-talk', pages: opening })).body.error, /edit_course/)
   const two = await send(lessons, { lessonId: 'say-two-things', pages: [gaps, ...pages] })
   assert.match(two.body.text, /Every planned lesson is made/)
+  assert.equal(two.body.nextLessonId, null)
 
   const { body: read } = await call('GET', `/api/courses/${kept.courseId}`, as)
   assert.deepEqual(read.course.lessons.map((lesson: any) => [lesson.id, lesson.pages.length]), [['make-it-talk', 5], ['say-two-things', 6]])
@@ -109,7 +115,7 @@ test('every problem of a lesson comes at once, and a plan is its owner\'s alone'
   const { body: kept } = await send('/api/plans', plan)
   const lessons = `/api/plans/${kept.courseId}/lessons`
   const { body } = await send(lessons, { lessonId: 'make-it-talk', pages: [text('The JVM runs it.'), { kind: 'choose-one', input: { ...ask('Hi').input, why: undefined } }] })
-  assert.deepEqual(body.problems.map((problem: any) => [problem.at, problem.code]), [['pages', 'lesson-short'], ['pages[1]', 'opening-pages'], ['pages', 'only-picks'], ['pages[0]', 'word-unexplained'], ['pages[1].why', 'no-reason']])
+  assert.deepEqual(body.problems.map((problem: any) => [problem.at, problem.code]), [['pages', 'only-picks'], ['pages[0]', 'word-unexplained'], ['pages[1].why', 'no-reason']])
   const other = (await connect('u2')).tokens.access_token
   assert.equal((await send(lessons, { lessonId: 'make-it-talk', pages: opening }, other)).status, 404)
   assert.equal((await send('/api/plans', { ...plan, courseId: kept.courseId }, other)).status, 404)
@@ -125,7 +131,16 @@ test('a page whose own words cannot be true is refused, with what is wrong, and 
   assert.equal(refused.status, 422)
   assert.deepEqual(refused.body.problems.map(({ at, code, message }: any) => [at, code, message]), [['pages[5].whyRight', 'false-sum', 'This says 3 × 4 = 14, and it is 12.']])
   assert.match(refused.body.next, /"at": 5/)
+  const resume = () => send('/api/plans', { courseId: kept.courseId })
+  const retry = await resume()
+  assert.equal(retry.body.nextLessonId, 'make-it-talk')
+  assert.match(retry.body.text, /"at": 5/)
+  const data = JSON.parse(retry.body.text.split('\n').at(-1))
+  assert.deepEqual(data.problems, refused.body.problems)
+  assert.deepEqual(data.pages.map((page: { at: number }) => page.at), [5])
+  assert.equal(data.pages[0].input.whyRight, sum.input.whyRight)
   assert.equal((await send(lessons, { lessonId: 'make-it-talk', pages: [{ at: 5, kind: 'keypad', input: { whyRight: '3 × 4 = 12.' } }] })).status, 200)
+  assert.equal((await resume()).body.nextLessonId, 'say-two-things')
   await close()
 })
 
@@ -138,4 +153,34 @@ test('Claude is never handed a question about the level, and another app is', as
   assert.doesNotMatch(await asked('Claude'), /\*\*Level/)
   assert.match(await asked('ChatGPT'), /\*\*Level:\*\*/)
   await t.close()
+})
+
+test('a long course resumes across units without losing the goal or consuming a refused unit', async () => {
+  const { send, close } = await ai()
+  try {
+    const units = ['Trace a loop', 'Write a loop']
+    const { body: { courseId } } = await send('/api/plans', { ...plan, units, lessons: plan.lessons.slice(0, 1) })
+    const write = (lessonId: string, content: object[]) => send(`/api/plans/${courseId}/lessons`, { lessonId, pages: content })
+    const first = await write('make-it-talk', opening)
+    assert.equal(first.body.nextUnit, units[0])
+    assert.doesNotMatch(first.body.text, /Every planned lesson is made/)
+    const resume = () => send('/api/plans', { courseId })
+    const next = await resume()
+    assert.equal(next.body.nextUnit, units[0])
+    assert.ok(next.body.text.includes(plan.goal))
+    const start = (unit: string, name: string) => send('/api/plans', { courseId, unit, lessons: [{ ...plan.lessons[1], name }] })
+    assert.equal((await start(units[1]!, 'Skip Ahead')).status, 409)
+    assert.equal((await start(units[0]!, 'Introduction')).status, 422)
+    assert.equal((await resume()).body.nextUnit, units[0])
+    const second = await start(units[0]!, 'Trace a Loop')
+    assert.equal(second.body.nextLessonId, 'trace-a-loop')
+    assert.equal((await resume()).body.nextLessonId, 'trace-a-loop')
+    assert.equal((await write(second.body.nextLessonId, [gaps, ...pages])).body.nextUnit, units[1])
+    const last = await start(units[1]!, 'Write a Loop')
+    const done = await write(last.body.nextLessonId, pages)
+    assert.equal(done.body.nextUnit, undefined)
+    assert.equal(done.body.nextLessonId, null)
+    assert.match(done.body.text, /Every planned lesson is made/)
+    assert.equal((await resume()).body.nextLessonId, null)
+  } finally { await close() }
 })

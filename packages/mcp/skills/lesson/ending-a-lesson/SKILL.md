@@ -1,8 +1,6 @@
 ---
 name: ending-a-lesson
 description: Write the last page of a lesson and the last lesson of a course. Use when finishing either.
-metadata:
-  given: write
 ---
 
 # Ending a lesson

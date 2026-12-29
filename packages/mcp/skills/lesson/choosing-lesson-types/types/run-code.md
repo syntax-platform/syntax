@@ -1,6 +1,6 @@
 # run-code
 
-The learner finishes a short Python program and watches it run. Use it for the main idea of a code lesson.
+Let them change one part of a Python program. Pick alternatives whose effects are visible when it runs.
 
 ```json
 {

@@ -137,6 +137,7 @@ export const workspaceType: LessonType<WorkspaceInput, WorkspaceAnswer> = {
   task: 'Write the program',
   warnWithoutWhy: true,
   input: workspaceInput,
+  authoring: { input: writtenWorkspace, example: rulesOf('python').example },
   question: {
     first: 'Write Some Code First',
     answer,

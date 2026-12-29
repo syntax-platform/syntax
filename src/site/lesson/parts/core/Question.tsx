@@ -39,12 +39,13 @@ export function partedQuestion(text: string, before = ''): Parted {
 
 /** Every lesson type says its question with this. `before` is what the page brings apart from its question, and `how` a
  *  few words under it, only where what is handled does not show how to answer. */
-export function Question({ text, before, how, id }: { text: string; before?: string; how?: string; id?: string }) {
+export function Question({ text, before, how, id, teach }: { text: string; teach?: string; before?: string; how?: string; id?: string }) {
   const above = useContext(Above)
   const { told, ask, under } = partedQuestion(text, before ?? above.words)
   return (
     <>
-      <div className="sx-question" id={id} data-long={plain(told + ask + under).length > HEADLINE || undefined} data-story={Boolean(told || under) || undefined}>
+      <div className="sx-question" id={id} data-long={plain(told + ask + under).length > HEADLINE || undefined} data-story={Boolean(teach || told || under) || undefined}>
+        {teach && <LessonWords text={teach} />}
         <Facts text={told} />
         <p className="sx-page-prompt"><Rich text={ask} full /></p>
         <Facts text={under} />

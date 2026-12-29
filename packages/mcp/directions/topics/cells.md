@@ -1,16 +1,10 @@
 ---
 subject: science
-topics: \bcells?\b(?! phone)
+unit: biology
 ---
 
-# Cells
+# Biology
 
-1. What You Are Made Of. One cell, and how small.
-2. The Wall That Chooses. The membrane lets some things in. Trap: it is not a solid bag.
-3. The Instructions. The nucleus and what DNA is for.
-4. The Power. Mitochondria get the energy out of food. Trap: they do not make energy from nothing.
-5. The Workers. Ribosomes build proteins from the instructions.
-6. Plant or Animal? A wall, chloroplasts, a big store of water, and what each is for.
-7. In and Out. Spreading out, then water through a membrane. Trap: which way the water goes.
-8. Two From One. Why cells divide, and what each new one gets.
-9. From Cell to You. Cells, tissues, organs, and cells with one job.
+Choose the scale the question needs. When studying a microscope image, distinguish what is visible from what the learner infers about function. For diffusion or osmosis, name what can cross the membrane and compare both sides before predicting movement. For the cell cycle, ask what happens when a checkpoint fails.
+
+Connect a specialised cell to its tissue and organ. Trace one substance through the systems involved. Change one step and ask where the effect should appear first. For public health or imaging, give a source and ask which conclusion its evidence supports and what remains uncertain.

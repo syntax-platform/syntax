@@ -18,29 +18,16 @@ Pages 1 and 2 let them find it out. Page 3 explains it. From page 4 the question
     "why": "The grass can be cut into squares of 1 m. Each row across has 2 of them and there are 8 rows, so you count 2 eight times:\n$2 \\times 8 = 16$"
   },
   {
-    "kind": "take-hold",
-    "prompt": "You have 20 m of fence. Pull the corner until the pen has the most room.",
-    "picture": {
-      "says": "A pen seen from above, on squares of 1 m. When it gets wider, it gets less deep.",
-      "values": {
-        "w": { "from": 1, "to": 9, "step": 1, "start": 2, "name": "Width", "unit": "m" },
-        "h": "10 - w"
-      },
-      "draw": [
-        { "type": "grid", "from": [0, 0], "to": [9, 9] },
-        { "type": "box", "at": [0, 0], "wide": "w", "high": "h", "hold": "w" }
-      ]
-    },
-    "goal": "w = 5",
-    "wrong": [
-      { "if": "w < 5", "say": "This pen is {w} m by {h} m and has {w * h} squares. Making it 1 m wider adds more squares than it takes away." },
-      { "say": "This pen is {w} m by {h} m and has {w * h} squares. Making it 1 m narrower adds more squares than it takes away." }
-    ],
-    "why": "While one side is longer, you can move 1 m of fence from it to the shorter side and gain room. That stops helping when the sides are equal, so the best pen is a square."
+    "kind": "keypad",
+    "prompt": "The same 20 m of fence can enclose a pen 5 m wide and 5 m deep. How many square metres are inside now?",
+    "sameAs": "5 * 5",
+    "form": "number",
+    "mistakes": [{ "entry": "20", "say": "You counted the fence. The grass fills five rows of five squares." }],
+    "why": "Each of the five rows has five squares. The fence stayed the same length, but the grass grew from 16 square metres to 25."
   },
   {
     "kind": "text",
-    "body": "The fence was 20 m long every time, but the grass inside went from 9 squares to 25.\n\nThe length around a shape is its **perimeter**, and the room inside is its **area**. One can stay the same while the other changes."
+    "body": "The fence was 20 m long every time, but the grass inside went from 16 squares to 25.\n\nThe length around a shape is its **perimeter**, and the room inside is its **area**. One can stay the same while the other changes."
   },
   {
     "kind": "keypad",

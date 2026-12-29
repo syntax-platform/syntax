@@ -1,6 +1,6 @@
 # build-from-tiles
 
-The learner builds a line of maths from tiles. Use it for algebra they should make, not only recognise.
+Have them construct an expression when choosing the operations matters. Accept equivalent forms unless the form is the goal.
 
 ```json
 {

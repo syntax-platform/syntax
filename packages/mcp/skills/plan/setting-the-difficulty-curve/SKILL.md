@@ -1,8 +1,6 @@
 ---
 name: setting-the-difficulty-curve
 description: Decide how hard each lesson is, so the course climbs in steps to the goal. Use when planning a course.
-metadata:
-  given: plan
 ---
 
 # Setting the difficulty curve
@@ -32,7 +30,7 @@ Change one from each lesson to the next. When they get stuck, you know which one
 
 | Lesson | Starts with | Climbs to | Help |
 | --- | --- | --- | --- |
-| 1 | what the subject is and what the course teaches | one small try | opening pages |
+| 1 | how the first idea works | one small change | worked example |
 | 2 | that first try | the easiest whole version of the goal | one done first |
 | 3 | the top of lesson 2 | one new step | a start given |
 | 4 | the top of lesson 3 | the biggest jump | a hint after a wrong try |
