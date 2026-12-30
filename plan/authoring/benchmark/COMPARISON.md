@@ -128,6 +128,7 @@ These go into the writing guidance and the lesson brief when they are built (see
 5. **Give the why in one sentence beside the rule.**
 6. **Weave earlier lessons back in** where the same idea returns, as `cannot find symbol` does in lesson 7.
 7. **End each lesson with practice that uses only that lesson**, with a full task and the expected output.
+8. **Check every claimed output, not just the exercises.** Writing chapter 4 by hand, two answers were wrong: `"Ares Two".length()` is 8, not 9, and `"Okeke".indexOf("ke")` is 1, not 2. `syntax-course work` would not have caught either, because it proves only workspace solutions. `tools/check_java.py` caught both by running every code sample, question and choice. Syntax should run the code in a question's `before`, in each code-like choice, and in every fence that says "This prints", and compare it with the answer the page gives.
 
 ## Still open
 
