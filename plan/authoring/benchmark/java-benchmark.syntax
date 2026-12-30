@@ -34,7 +34,7 @@
           "kind": "text",
           "input": {
             "title": "What Java Is",
-            "body": "## A Language for Instructions\nJava is a programming language. You write instructions in it, and the computer carries them out one at a time, in the order you wrote them. A set of instructions like this is called a **program**.\n\n## Where Java Is Used\nJava has been in use since 1995, and it still runs a great deal of the software people use every day:\n\n- Android apps on phones and tablets\n- Minecraft: Java Edition\n- the systems behind banks, online shops and airlines\n\n## How You Learn It Here\nEach lesson shows a short piece of Java, what it does when it runs, and why it does that. Then you try it yourself on the same page. Java runs right here, so there is nothing to install."
+            "body": "## A Language for Instructions\nJava is a programming language. You write instructions in it, and the computer carries them out one at a time, in the order you wrote them. A set of instructions like this is called a **program**.\n\n## Where Java Runs\nJava has been in use since 1995. It runs Android apps, Minecraft: Java Edition, and the systems behind banks, online shops and airlines.\n\n## How You Learn It Here\nEach lesson shows a short piece of Java, what it does when it runs, and why. Then you try it yourself on the same page, with nothing to install."
           }
         },
         {

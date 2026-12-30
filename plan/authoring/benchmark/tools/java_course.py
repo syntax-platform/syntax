@@ -70,15 +70,11 @@ meet_java = {"id": "meet-java", "name": "Meet Java", "pages": [
     text("what-java-is", "What Java Is", """## A Language for Instructions
 Java is a programming language. You write instructions in it, and the computer carries them out one at a time, in the order you wrote them. A set of instructions like this is called a **program**.
 
-## Where Java Is Used
-Java has been in use since 1995, and it still runs a great deal of the software people use every day:
-
-- Android apps on phones and tablets
-- Minecraft: Java Edition
-- the systems behind banks, online shops and airlines
+## Where Java Runs
+Java has been in use since 1995. It runs Android apps, Minecraft: Java Edition, and the systems behind banks, online shops and airlines.
 
 ## How You Learn It Here
-Each lesson shows a short piece of Java, what it does when it runs, and why it does that. Then you try it yourself on the same page. Java runs right here, so there is nothing to install."""),
+Each lesson shows a short piece of Java, what it does when it runs, and why. Then you try it yourself on the same page, with nothing to install."""),
 
     read_code("whole-program", "A Whole Java Program",
               "This is a complete Java program. When it runs, it prints one line of text. The notes go through it line by line.",
