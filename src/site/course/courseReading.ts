@@ -82,7 +82,7 @@ export function lessonToFinishFirst(course: SiteCourse, lessonId: string): { num
   if (lastOpenedLessonId) alreadyUnlockedIds.push(lastOpenedLessonId)
   if (savedPage(course.id, lessonId, pageIds) !== null) alreadyUnlockedIds.push(lessonId)
   const prerequisite = lessonPrerequisite(
-    { lessons: course.lessons, freeOrder: course.doc?.freeOrder },
+    { lessons: course.lessons, order: course.doc?.order, freeOrder: course.doc?.freeOrder },
     lessonId,
     completedLessonIds,
     { alreadyUnlockedIds },

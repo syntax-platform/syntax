@@ -4,7 +4,7 @@
 import { randomUUID } from 'node:crypto'
 import { eq } from 'drizzle-orm'
 import { asPassage, refuses, SAID_NOW, withPicturesLike, type CourseDoc, type LessonDoc, type Problem } from '@syntax-platform/course'
-import { askedBeforeTaught, BlueprintInput, chaptersIn, checkBlueprint, currentChapter, docChapters, LessonSent, lessonsIn, placeIn, taughtSoFar } from '@syntax-platform/course/blueprint'
+import { askedBeforeTaught, BlueprintInput, chaptersIn, checkBlueprint, currentChapter, docChapters, LessonSent, lessonsIn, ORDER_LINES, orderOf, placeIn, taughtSoFar } from '@syntax-platform/course/blueprint'
 import { closedPlan, cluesMended, courseOf, lessonProblems, levelOf, mendPages, pagesNamed, slug, tidyPages, wayOf, withoutExtras, wordsMet, type Plan, type PlanChapter } from '@syntax-platform/course/plan'
 import { goesOn, howToBlueprint, keyOf, repairNext, writeNext } from '@syntax-platform/mcp/teach'
 import { NOT_CHECKED } from '@syntax-platform/course/work/apart'
@@ -98,8 +98,14 @@ export async function blueprintCourse(db: Db, actor: Actor, { courseId, asked, .
   await db.insert(coursePlans).values({ courseId: id, ownerId: actor.id, plan, asked: asked ?? old?.asked ?? null, createdAt: now, updatedAt: now })
     .onConflictDoUpdate({ target: coursePlans.courseId, set: { plan, asked: asked ?? old?.asked ?? null, updatedAt: now } })
   log('info', 'plan.kept', { courseId: id, subject: plan.subject, topic: plan.topic, chapters: chaptersIn(plan).length, actor })
-  const saved = `The blueprint is ${old ? 'changed' : 'saved'}: "${plan.name}"${plan.level ? `, level ${plan.level}` : ''}, ${chaptersIn(plan).length} chapters, courseId "${id}". Write one lesson at a time, in order, with write_lesson.`
-  return { ok: true, courseId: id, chapter: chapterNow(plan), text: writeNext(plan, id, course, lessonTypesFor(actor), saved, true, notesOf(plan, course)) }
+  // The person chose how the lessons open; on a course that exists already, that changes the course itself.
+  let made = course
+  if (course && input.order && input.order !== orderOf(plan, course)) {
+    const changed = await applyCourseOps(db, id, actor, [{ op: 'course.set', args: { order: input.order } }], undefined, 'Changed how lessons open')
+    if (changed.ok) made = (await readCourse(db, id))?.document ?? course
+  }
+  const saved = `The blueprint is ${old ? 'changed' : 'saved'}: "${plan.name}"${plan.level ? `, level ${plan.level}` : ''}, ${chaptersIn(plan).length} chapters, courseId "${id}". ${ORDER_LINES[orderOf(plan, made)]} Write one lesson at a time, in order, with write_lesson.`
+  return { ok: true, courseId: id, chapter: chapterNow(plan), text: writeNext(plan, id, made, lessonTypesFor(actor), saved, true, notesOf(plan, made)) }
 }
 
 /** What the outline of a course says when its blueprint is not finished, so any chat can go on with it. A warning, because
@@ -212,7 +218,7 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, pages, ...ab
   })
   const here = (where: string) => where.replace(/^lessons\[\d+\]\.?/, '').replace(/^(pages\[\d+\])\.input\b/, '$1') || 'pages'
   const found = onceEach([
-    ...(readable ? [...lessonProblems(after, { lessons: earlier }, lesson, words, OFFERED), ...askedBeforeTaught({ way: wayOf(plan.subject, plan.topic), topic: plan.topic, level: levelOf(plan), knows: plan.knows, taught: taughtSoFar(plan, { lessons: earlier }).chapters.flatMap(({ lessons }) => lessons.flatMap(one => one.ideas)) }, earlier, lesson)] : []),
+    ...(readable ? [...lessonProblems(after, { lessons: earlier }, lesson, words, OFFERED), ...askedBeforeTaught({ way: wayOf(plan.subject, plan.topic), topic: plan.topic, level: levelOf(plan), order: orderOf(plan, course), knows: plan.knows, taught: taughtSoFar(plan, { lessons: earlier }).chapters.flatMap(({ lessons }) => lessons.flatMap(one => one.ideas)) }, earlier, lesson)] : []),
     ...ofThis,
   ].map(problem => ({ ...problem, at: here(problem.at) })))
   const poor = found.filter(refuses)

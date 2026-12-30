@@ -10,6 +10,7 @@ import { goalSaid, poorToTry, resultGoal, slidesTo, widened } from './lesson-typ
 import { mendedPuzzle, withoutClues } from './lesson-types/solve-clues.js'
 import type { LessonTypes } from './lesson-types.js'
 import { isLevel, LEVELS, type Level } from './level.js'
+import type { LessonOrder } from './progression.js'
 import { courseNameProblem } from './names.js'
 import { moneySaid } from './money.js'
 import { closedType, OPEN_TYPES } from './course-types.js'
@@ -97,6 +98,8 @@ export interface Plan {
   knows: string[]
   /** What the person asked the course to cover. A plan from before outcomes has none. */
   outcomes?: string[]
+  /** How the lessons open, as the person chose (progression.ts). Left out, in order. */
+  order?: LessonOrder
   unit?: string
   units?: string[]
   later: string[]
@@ -295,7 +298,7 @@ function subjectOf({ subject, subtype, topic }: Plan): string {
 /** The course a plan starts, before its first lesson is written. */
 export const courseOf = (plan: Plan, lessons: LessonDoc[]) => ({
   id: slug(plan.name) || 'course', name: plan.name, description: plan.goal, ...lookFor(plan.picture ?? [], plan.name, plan.topic),
-  subject: subjectOf(plan), ...(plan.level ? { level: plan.level } : {}), lessons,
+  subject: subjectOf(plan), ...(plan.level ? { level: plan.level } : {}), ...(plan.order && plan.order !== 'in-order' ? { order: plan.order } : {}), lessons,
 })
 
 /** The first planned lesson the course does not have. */

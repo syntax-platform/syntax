@@ -11,6 +11,7 @@ import { ProgramFigure } from './figures/program.js'
 import { Figure } from './parts/core/figure.js'
 import { GraphAnswer, GraphShown } from './figures/graph.js'
 import { LEVELS } from './level.js'
+import { LESSON_ORDERS } from './progression.js'
 import { openSubjects } from './course-types.js'
 
 export const PageContent = z.union([
@@ -105,7 +106,10 @@ export const Course = z
     picture: Id.optional(),
     /** How many lessons make a level on the course path. The original's path uses four. */
     levelSize: z.number().int().min(1).max(12).default(4),
-    /** When true, learners can open lessons in any order without waiting for earlier lessons. */
+    /** How the lessons open: in order (the default), all open as one path, or all open and each standing alone
+     *  (progression.ts). The person who makes the course chooses it, because it changes what the learner can do. */
+    order: z.enum(LESSON_ORDERS, { message: `"order" is one of: ${LESSON_ORDERS.join(', ')}.` }).optional(),
+    /** Older courses: true opens every lesson, read as `order: "open"`. Kept so their files still read. */
     freeOrder: z.boolean().optional(),
     /** The chapters, in order. Like the level, it travels beside the course (level.ts). */
     chapters: z.array(Chapter).max(40, 'A course has at most 40 chapters.').optional(),

@@ -53,6 +53,22 @@ describe('a question about code nobody explained yet', () => {
     expect(askedBeforeTaught(java, [], lesson('one', readsPrint, typed))[0]!.message).toMatch(/`int`, `\+\+`, `<`|`int`, `\+\+`|`int`/)
   })
 
+  it('in a course whose lessons stand alone, counts only the pages before it in the same lesson', () => {
+    const explains = page('t', 'text', { body: '`int` keeps a whole number: `int total = 5;` keeps 5.' })
+    const alone = { ...java, order: 'standalone' as const }
+    // An earlier lesson explained int, but a learner may open this lesson first.
+    expect(flagged(askedBeforeTaught(alone, [lesson('earlier', readsPrint, explains)], lesson('one', readsPrint, asksInt)))).toEqual(['pages[1] int'])
+    expect(askedBeforeTaught(alone, [lesson('earlier', explains)], lesson('one', readsPrint, asksInt))[0]!.message)
+      .toBe('This page asks about `int`, which no page before it in this lesson explains, and every lesson of this course stands alone.')
+    // The record of earlier lessons does not count either; what the learner knows coming in still does.
+    expect(flagged(askedBeforeTaught({ ...alone, taught: ['int keeps a whole number'] }, [], lesson('one', readsPrint, asksInt)))).toEqual(['pages[1] int'])
+    expect(askedBeforeTaught({ ...alone, knows: ['`int` whole numbers'] }, [], lesson('one', readsPrint, asksInt))).toEqual([])
+    // The same lesson explaining it first is enough.
+    expect(askedBeforeTaught(alone, [], lesson('one', readsPrint, explains, asksInt))).toEqual([])
+    // A course written in order, open or not, still counts every earlier lesson.
+    for (const order of ['in-order', 'open'] as const) expect(askedBeforeTaught({ ...java, order }, [lesson('earlier', explains)], lesson('one', readsPrint, asksInt))).toEqual([])
+  })
+
   it('is warned of once in a course, not on every page after', () => {
     expect(flagged(askedBeforeTaught(java, [], lesson('one', readsPrint, asksInt, { ...asksInt, id: 'again' })))).toEqual(['pages[1] int'])
   })

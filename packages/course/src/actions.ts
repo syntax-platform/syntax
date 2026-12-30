@@ -7,6 +7,7 @@ import { listOps, type OpCall } from './ops.js'
 import { OFFERED } from './offered.js'
 import { BlueprintInput, LessonSent } from './blueprint.js'
 import { ROUTES } from './routes.js'
+import { LESSON_ORDERS } from './progression.js'
 
 export const ERROR_CODES = [
   'not_signed_in', 'not_allowed', 'lesson_locked', 'not_found', 'bad_input', 'conflict', 'stale_version', 'id_taken', 'refused', 'too_many', 'server_error',
@@ -98,6 +99,8 @@ const CourseAnswer = z.custom<CourseDoc>(value => !!value && typeof value === 'o
 const BesideLevel = z.string().optional().describe('Who the course is for, like "high-school".')
 /** The course's chapters, beside it for the same reason. */
 const BesideChapters = z.array(z.object({ id: z.string(), name: z.string(), about: z.string().optional(), lessons: z.array(z.string()) })).optional().describe('The chapters, in order, each with its lesson ids.')
+/** How the course's lessons open, beside it for the same reason. */
+const BesideOrder = z.enum(LESSON_ORDERS).optional().describe('How the lessons open: in-order, open or standalone.')
 const ProblemShape = z.object({ code: z.string(), at: z.string(), message: z.string(), fix: z.string().optional() })
 /** Who made something: the account it belongs to, never words inside the document. Only an admin makes an account official. */
 const MakerShape = z.object({ id: z.string(), name: z.string(), official: z.boolean() })
@@ -196,9 +199,9 @@ export const ACTIONS = {
   read_course: {
     ...ROUTES.read_course, gate: 'viewer', quiet: true,
     // A caller from before levels refuses an answer that has one, so it comes only when asked for.
-    input: z.object({ courseId: CourseId, knows: z.enum(['level', 'level,chapters']).optional() }),
+    input: z.object({ courseId: CourseId, knows: z.enum(['level', 'level,chapters', 'level,chapters,order']).optional() }),
     answer: z.object({
-      id: z.string(), version: Version, course: CourseAnswer, level: BesideLevel, chapters: BesideChapters, role: z.enum(ROLES),
+      id: z.string(), version: Version, course: CourseAnswer, level: BesideLevel, chapters: BesideChapters, order: BesideOrder, role: z.enum(ROLES),
       linkAccess: z.enum(LINK_ACCESS).describe('What anyone with the link may do.'),
       status: z.enum(['draft', 'published']),
       listed: z.boolean().describe('Whether the course is listed in Community.'),
@@ -271,6 +274,7 @@ export const ACTIONS = {
       course: z.unknown().optional(),
       level: BesideLevel,
       chapters: BesideChapters,
+      order: BesideOrder,
       asked: z.string().max(500).optional().describe('The request, in one sentence, with its first change.'),
       requestId: RequestId,
     }),
@@ -430,7 +434,7 @@ const editLine = ({ op, args }: ReturnType<typeof listOps>[number]): string => {
 }
 
 /** What Syntax fills in, or the person decides. An AI is not asked for them. */
-const FILLED_IN = ['schemaVersion', 'kind', 'author', 'picture', 'levelSize', 'freeOrder']
+const FILLED_IN = ['schemaVersion', 'kind', 'author', 'picture', 'levelSize', 'order', 'freeOrder']
 
 const FIGURE = '{ "figure": { "type": "code", "language", "code" } or { "type": "bars", "title", "bars": [{ "label", "value" }] } }'
 const BEFORE = `One thing shown above the question: { "text" }, { "picture", "alt" }, ${FIGURE}, or { "plot" } without a goal.`

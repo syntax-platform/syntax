@@ -117,6 +117,20 @@ it('says in every brief what was taught so far and what was only shown, so the n
   lacks(briefOf(solved, { lessons: ['printing', 'numbers'].map(id => written(id, page('r', 'read-code'))) }), 'Shown, for later')
 })
 
+it('gives a lesson in a course whose lessons stand alone an empty record, whichever says so', () => {
+  const one = after(blueprint(), 'printing', 1, ['println prints the text in its quotes'], ['public', 'static'], true)
+  const lessons = [written('printing', page('r', 'read-code'))]
+  for (const brief of [briefOf({ ...one, order: 'standalone' }, { lessons }), briefOf(one, { lessons, order: 'standalone' })]) {
+    holds(brief, 'Taught so far: nothing. This lesson stands alone', 'Explain everything this lesson uses on its own pages')
+    lacks(brief, 'println prints the text', 'Shown, for later', 'Use again', 'builds on chapter')
+    assert.ok(brief.split('\n').length <= 10, brief)
+  }
+  // An open course is still written in order, so its record stays; the course's own setting wins over the blueprint's.
+  holds(briefOf({ ...one, order: 'open' }, { lessons }), 'Taught so far: println prints the text in its quotes.')
+  holds(briefOf({ ...one, order: 'standalone' }, { lessons, order: 'in-order' }), 'Taught so far: println prints the text in its quotes.')
+  holds(briefOf(one, { lessons, freeOrder: true }), 'Taught so far: println prints the text in its quotes.')
+})
+
 it('ends with the review once every chapter is done, with what Syntax noticed', () => {
   let plan = blueprint()
   plan = { ...plan, chapters: plan.chapters!.map(one => ({ ...one, done: true })) }

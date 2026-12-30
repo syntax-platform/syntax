@@ -1,6 +1,6 @@
 # How a course's lessons open
 
-T'jae asked to open every lesson of a course at once, so the three voices of the first Java lesson can be compared side by side. Then they asked for it to be thought through as part of the schema and the writing guidance, not bolted on. This is that design. Nothing in it is built yet.
+T'jae asked to open every lesson of a course at once, so the three voices of the first Java lesson can be compared side by side. Then they asked for it to be thought through as part of the schema and the writing guidance, not bolted on. This is that design. Steps 1 to 3 are built (see Built so far at the end); the Library row and the intake question are not yet.
 
 ## What is there today
 
@@ -48,7 +48,7 @@ These lines go into the guidance, so the writing follows the setting:
 ## The schema and the code
 
 - `packages/course/src/doc.ts`: `order: z.enum(['in-order', 'open', 'standalone']).optional()` beside `freeOrder`, which stays readable. One helper, `lessonsOpen(course)`, answers "may this lesson open now?", and the five places that read `freeOrder` today use it: `progression.ts`, `server/src/locks.ts`, `src/site/course/courseReading.ts`, `ops.ts` (the list of course keys) and the showcase.
-- `upgradeCourse` reads `freeOrder: true` as `order: "open"` and writes nothing back, so an old file stays as it is.
+- `lessonOrder(course)` reads `freeOrder: true` as `order: "open"` and writes nothing back, so an old file stays as it is. No upgrade step is needed.
 - The asked-before-taught check (`packages/course/src/teaching/`) takes the setting and, for `standalone`, counts only the pages before the question in the same lesson.
 - `server/src/plans.ts` puts the setting's line in the blueprint reply and the empty record in a `standalone` brief.
 - The Library's course menu gets the row. The intake (`INTAKE-AND-UI.md`) gets the one conditional question.
@@ -71,3 +71,28 @@ Question-first, hints and other per-page choices stay on the page, where they ar
 3. The writing rule in `writing.md`.
 4. The Library row, then the intake question.
 5. The voices course moves from `freeOrder: true` to `order: "standalone"`.
+
+## Built so far (30 Dec)
+
+```
+                    file / AI says              Syntax does
+                    ──────────────              ───────────
+course file         "order": "standalone"   ─►  every lesson open (app, server, offline)
+older course file   "freeOrder": true       ─►  read as "open", file unchanged
+blueprint_course    order: "standalone"     ─►  reply: "Every lesson stands alone..."
+                                               each brief: "Taught so far: nothing."
+write_lesson        a question on `int`     ─►  noted unless THIS lesson explained it
+                    explained only in an
+                    earlier lesson
+older Syntax app    reads the course        ─►  never sees "order": it travels beside
+                                               the course, like level and chapters
+```
+
+- Schema and helper: `order` in `doc.ts`; `LESSON_ORDERS`, `lessonOrder()` and `lessonsOpen()` in `progression.ts`, used by the app, the server's locks and the course's own progression.
+- It travels beside the course (`besideCourse` / `withLevel` in `level.ts`), so an app from before it is never handed a course it would refuse. `read_course` returns it only to a caller that asks with `knows=level,chapters,order`. `course.replace` keeps it, as it keeps level and chapters. `course.set` can change it.
+- Checks: `askedBeforeTaught` takes `order`; in `standalone` it counts only what the learner knew coming in and the pages before the question in the same lesson.
+- Briefs and replies: the blueprint reply carries one line for the setting (`ORDER_LINES` in `blueprint.ts`). A `standalone` brief says "Taught so far: nothing. This lesson stands alone" and drops the record, "Shown, for later" and "Use again". `orderOf(plan, course)` prefers the course's own setting, which the person can change, over what the blueprint said.
+- Guidance: `writing.md` has the new rule **Show it before you ask about it**, with a weak and a strong example for code, maths and science. `asking.md` tells the AI to ask when a person wants lessons opened in any order, and to send their answer as `order`. The blueprint text stays under its length budget.
+- Tests: progression (each value, `freeOrder` as open), the warning's scope in each order, the brief in each order, and a server test that writes a standalone course end to end and checks that an older caller never sees `order`.
+
+Still to build: the Library row, the intake question in the app, and moving the voices course to `order: "standalone"`.

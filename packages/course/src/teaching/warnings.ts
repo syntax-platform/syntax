@@ -9,6 +9,7 @@
 import type { LessonDoc, PageDoc } from '../doc.js'
 import type { Level } from '../level.js'
 import type { Problem } from '../problems.js'
+import type { LessonOrder } from '../progression.js'
 import { subjectTeaching, type Notation, type Term } from './subject.js'
 
 /** Kinds that show and explain. A page of these asks nothing. */
@@ -52,18 +53,23 @@ const metIn = (text: string, term: Term) => term.find.test(text) || (term.says !
 /** The term's own name as a word of its own: "int", and not the "int" in "prints". */
 const named = (term: Term) => new RegExp(`(?<![\\p{L}\\p{N}_])${term.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}_])`, 'iu')
 
-export interface Course { way: string; topic: string; level?: Level; knows: readonly string[]; taught: readonly string[] }
+export interface Course {
+  way: string; topic: string; level?: Level; knows: readonly string[]; taught: readonly string[]
+  /** A course whose lessons each stand alone counts only the pages before the question in the same lesson. */
+  order?: LessonOrder
+}
 
 /** The pages of a new lesson that ask about a piece of the subject's notation no page before has explained, for a
  *  learner at this level. Each is a note: the lesson is saved. */
-export function askedBeforeTaught({ way, topic, level = 'beginner', knows, taught }: Course, earlier: readonly LessonDoc[], lesson: LessonDoc): Problem[] {
+export function askedBeforeTaught({ way, topic, level = 'beginner', knows, taught, order }: Course, earlier: readonly LessonDoc[], lesson: LessonDoc): Problem[] {
+  const alone = order === 'standalone'
   const subject = subjectTeaching(way)
   const notation = subject?.notation?.(topic)
   if (!subject || !notation) return []
   const assumed = new Set(subject.assumes?.(level) ?? [])
   const open = notation.terms.filter(term => !assumed.has(term.tier))
   if (!open.length) return []
-  let seen = [...knows, ...taught, ...earlier.flatMap(one => one.pages).map(textOf)].join('\n')
+  let seen = [...knows, ...(alone ? [] : [...taught, ...earlier.flatMap(one => one.pages).map(textOf)])].join('\n')
   return lesson.pages.flatMap((page, n) => {
     const asked = askedOn(page, notation)
     const here = `${seen}\n${explainedOn(page)}`
@@ -74,7 +80,9 @@ export function askedBeforeTaught({ way, topic, level = 'beginner', knows, taugh
     const one = unseen.length === 1
     return [{
       at: `pages[${n}]`, code: 'asked-unseen',
-      message: `This page asks about ${named}, which no page before it explains, and this course starts at ${level}.`,
+      message: alone
+        ? `This page asks about ${named}, which no page before it in this lesson explains, and every lesson of this course stands alone.`
+        : `This page asks about ${named}, which no page before it explains, and this course starts at ${level}.`,
       fix: `If that is what you meant, carry on. If not, explain ${one ? 'it' : 'them'} on a page before this one with edit_course, or ask without ${one ? 'it' : 'them'}.`,
     }]
   })

@@ -47,6 +47,37 @@ test('a course starts from a blueprint: the teaching first, then chapters, and n
   await close()
 })
 
+test('a course whose lessons stand alone: the reply says so, the course opens every lesson, and nothing earlier counts as taught', async () => {
+  const { send, call, as, close } = await ai()
+  const { body: kept } = await send('/api/blueprints', { ...blueprint, order: 'standalone' })
+  assert.match(kept.text, /Every lesson stands alone: a learner may start with any of them/)
+  assert.match(kept.text, /Taught so far: nothing\. This lesson stands alone/)
+  const write = writer(send, kept.courseId)
+  assert.equal((await write(lesson(1, 'Print a Line', opening))).status, 200)
+  // The order travels beside the course, so a Syntax from before it is not handed a course it would refuse.
+  const knows = (await call('GET', `/api/courses/${kept.courseId}?knows=level,chapters,order`, as)).body
+  assert.equal(knows.order, 'standalone')
+  assert.equal(knows.course.order, undefined)
+  const older = (await call('GET', `/api/courses/${kept.courseId}?knows=level,chapters`, as)).body
+  assert.equal(older.order, undefined)
+  assert.equal(older.course.order, undefined)
+  // The second lesson asks about print without a page of its own explaining it, though lesson 1 did: it is noted.
+  const two = await write(lesson(1, 'Print Again', [ask('Bye'), gaps]))
+  assert.equal(two.status, 200, JSON.stringify(two.body))
+  assert.match(two.body.text, /no page before it in this lesson explains, and every lesson of this course stands alone/)
+  // Changing the blueprint's order on a course that exists changes the course.
+  const changed = await send('/api/blueprints', { courseId: kept.courseId, ...blueprint, key: undefined, order: 'in-order' })
+  assert.match(changed.body.text, /Lessons open in order/)
+  await close()
+})
+
+test('a blueprint that says nothing of order opens lessons in order', async () => {
+  const { send, close } = await ai()
+  const { body: kept } = await send('/api/blueprints', blueprint)
+  assert.match(kept.text, /Lessons open in order: each one opens when the one before it is done/)
+  await close()
+})
+
 test('a blueprint covers every outcome the person asked for, each chapter has a name of its own', async () => {
   const { send, close } = await ai()
   const { body } = await send('/api/blueprints', { ...blueprint, chapters: [blueprint.chapters[0], { ...blueprint.chapters[0], outcomes: [3] }] })

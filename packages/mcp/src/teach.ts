@@ -5,7 +5,7 @@
 // model follows the first and last lines best (plan/authoring/DESIGN.md section 6). The rules a blueprint and a lesson
 // are held to are the course's own, in packages/course/src/blueprint.ts and plan.ts.
 import { ALL_OFFERED, scienceUnit, lessonTypeInShort, LEVEL_NAMES, LEVELS, wordsFor, type CourseDoc, type LessonTypes, type Level, type Offers, type Problem } from '@syntax-platform/course'
-import { chaptersIn, currentChapter, lessonsIn, taughtSoFar } from '@syntax-platform/course/blueprint'
+import { chaptersIn, currentChapter, lessonsIn, orderOf, taughtSoFar } from '@syntax-platform/course/blueprint'
 import { rulesOf } from '@syntax-platform/course/languages'
 import { codeTopic, endingOf, writeIn, LEARNED_BY, levelOf, pagesNamed, PICTURE_ASK, planInEnglish, runsHere, subjectWords, wayOf, workIn, type Plan, type PlanInput, type Teaching, type Way } from '@syntax-platform/course/plan'
 import { ASKING, BLUEPRINT, LEVEL_NOTES, REFERENCES, SUBJECT_NOTES, TYPES, WRITING } from './directions.ts'
@@ -112,8 +112,9 @@ function typeNext(made: number, last: boolean, subject: Way): string {
 }
 
 /** How the course or a chapter opens: the introduction the learner reads before any code or method. */
-function openingOf(plan: Plan, at: number, made: number): string {
+function openingOf(plan: Plan, at: number, made: number, alone = false): string {
   if (made) return ''
+  if (alone) return at === 0 ? 'This is the course\'s first lesson, and a learner may start with any lesson. Open it with a short text page on what the course is and what this lesson is for, then show its smallest example working.' : ''
   if (at === 0) return `This is the course's introduction. Open with a text page that says what ${plan.topic.split(/[:,]/)[0]!.trim()} is, what people use it for and why it is worth learning, in a few short paragraphs. Then show the smallest example working, then one easy question about only that example.`
   const before = chaptersIn(plan)[at - 1]!
   return `Open the chapter with a short text page: what this chapter is for, and how it builds on chapter ${at}, where the learner learned to ${before.can.replace(/[.]$/, '')}.`
@@ -122,7 +123,7 @@ function openingOf(plan: Plan, at: number, made: number): string {
 const lineOf = (items: readonly string[], most: number) => (items.length > most ? ['…', ...items.slice(-most)] : items).join('; ')
 
 /** The brief for the next lesson: at most ten lines, from the blueprint and the record of what was taught. */
-export function briefOf(plan: Plan, course: Pick<CourseDoc, 'lessons'> | null): string {
+export function briefOf(plan: Plan, course: Pick<CourseDoc, 'lessons'> & Partial<Pick<CourseDoc, 'order' | 'freeOrder'>> | null): string {
   const chapters = chaptersIn(plan)
   const at = currentChapter(plan)
   const chapter = chapters[at]!
@@ -131,6 +132,18 @@ export function briefOf(plan: Plan, course: Pick<CourseDoc, 'lessons'> | null): 
   const ideas = record.flatMap(({ lessons }) => lessons.flatMap(lesson => lesson.ideas))
   const outcomes = (chapter.outcomes ?? []).map(n => plan.outcomes?.[n - 1]).filter(Boolean)
   const last = at === chapters.length - 1
+  // A course whose lessons each stand alone has no record to build on: a learner may open this lesson first.
+  if (orderOf(plan, course) === 'standalone') {
+    return [
+      `Chapter ${at + 1} of ${chapters.length}: "${chapter.name}". At its end the learner can ${chapter.can.replace(/^(?:the learner |they )?can /i, '').replace(/[.]$/, '')}.`,
+      outcomes.length ? `It covers: ${outcomes.join('; ')}.` : '',
+      `Taught so far: nothing. This lesson stands alone: a learner may open it first. Start from what the learner knows: ${plan.learner.replace(/[.]$/, '')}.`,
+      made.length ? `In this chapter so far: ${made.map(lesson => `"${lesson.name}"`).join(', ')}. This lesson does not lean on them.` : '',
+      openingOf(plan, at, made.length, true),
+      'Explain everything this lesson uses on its own pages, beside an example, before any question uses it. Then ask about what was explained.',
+      `When you send it, say in "taught" what it explained. If it finishes the chapter, send "endsChapter": true.`,
+    ].filter(Boolean).join('\n')
+  }
   return [
     `Chapter ${at + 1} of ${chapters.length}: "${chapter.name}". At its end the learner can ${chapter.can.replace(/^(?:the learner |they )?can /i, '').replace(/[.]$/, '')}.`,
     outcomes.length ? `It covers: ${outcomes.join('; ')}.` : '',

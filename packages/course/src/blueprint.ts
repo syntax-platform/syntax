@@ -8,6 +8,7 @@ import { courseNameProblem } from './names.js'
 import { pictureFor } from './pictures.js'
 import { LESSON_TYPES, levelOf, PlanInput, PlannedWord, slug, type Plan, type PlanChapter, type Taught } from './plan.js'
 import type { Problem } from './problems.js'
+import { LESSON_ORDERS, lessonOrder, type LessonOrder } from './progression.js'
 
 export const BlueprintChapter = z.object({
   name: z.string().trim().min(1).max(80).describe('The bigger idea: "Making Decisions".'),
@@ -20,6 +21,7 @@ export type BlueprintChapter = z.infer<typeof BlueprintChapter>
 export const BlueprintInput = PlanInput.omit({ lessons: true, unit: true, units: true, later: true }).extend({
   outcomes: z.array(z.string().trim().min(1).max(160)).max(20).optional().describe('All the person asked to cover, one each.'),
   chapters: z.array(BlueprintChapter).max(40).optional().describe('In teaching order.'),
+  order: z.enum(LESSON_ORDERS).optional().describe('Only as the person chose: open (every lesson open) or standalone (each lesson complete alone).'),
 })
 export type BlueprintInput = z.infer<typeof BlueprintInput>
 
@@ -103,6 +105,7 @@ export function checkBlueprint(input: BlueprintInput, course: Pick<CourseDoc, 'n
       name: course?.name ?? input.name!, ...(input.picture ? { picture: input.picture } : old?.picture ? { picture: old.picture } : {}), goal: input.goal!,
       knows: [...new Set([...old?.knows ?? [], ...input.knows ?? []])], later: old?.later ?? [],
       ...(outcomes.length ? { outcomes } : {}), chapters: made,
+      ...((input.order ?? old?.order) ? { order: input.order ?? old!.order } : {}),
     },
   }
 }
@@ -163,6 +166,18 @@ export function taughtSoFar(plan: Plan, course: Pick<CourseDoc, 'lessons'> | nul
   const waiting = order.flatMap(one => (earlier.has(one.chapter) ? one.ideas : [])).filter((idea, n, all) => all.indexOf(idea) === n)
     .sort((a, b) => (met.get(a) ?? 0) - (met.get(b) ?? 0))
   return { chapters, later, waiting }
+}
+
+/** How a course's lessons open: the course's own setting once it exists, which the person can change in the app, and
+ *  before that what the blueprint says the person chose. */
+export const orderOf = (plan: Pick<Plan, 'order'>, course?: Partial<Pick<CourseDoc, 'order' | 'freeOrder'>> | null): LessonOrder =>
+  course && (course.order || course.freeOrder) ? lessonOrder(course) : plan.order ?? 'in-order'
+
+/** One line on what the lesson order means for the writing, for the blueprint's reply. */
+export const ORDER_LINES: Record<LessonOrder, string> = {
+  'in-order': 'Lessons open in order: each one opens when the one before it is done, so a lesson may build on every lesson before it.',
+  open: 'Every lesson is open, and the course is still one path written in order. A learner may skip ahead, so open each chapter by saying what it builds on, and where to look first if that is new to them.',
+  standalone: 'Every lesson stands alone: a learner may start with any of them. Each lesson explains everything it uses, on its own pages, and never leans on another lesson.',
 }
 
 // "Nothing is asked before it is taught" is a light warning, judged by each subject's notation and the course's level:

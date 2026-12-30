@@ -52,6 +52,14 @@ Every sentence should help the learner do the next thing. Leave out welcomes, pr
 - Weak: "Awesome! Now our ticket wizard gets to decide on discounts!" Strong: "Now the program decides whether the discount applies."
 - Weak: calling the same line "the normal", then "the perpendicular", then "the 90° line". Strong: "the normal", every time.
 
+## Show it before you ask about it
+
+A learner can only answer from what a page has shown them. A question about a result no page has shown is a guess, and a guess teaches nothing. So a page first shows the thing: the output, the error, the rule, the case. Then a question asks about it.
+
+- code: Weak: "What happens when you run `System.out.println(Ready);`?", when no page has shown what Java does with a word that has no quotes. Strong: a page shows that line, the error `cannot find symbol` and what it means. Then a question asks which of three lines gives that error.
+- maths: Weak: "What is 3 to the power 0?", when no page has shown a power of 0. Strong: a page shows 3³ = 27, 3² = 9 and 3¹ = 3, each one divided by 3, so 3⁰ = 1. Then a question asks for 5⁰.
+- science: Weak: "Which way does the ray bend going into water?", before any page shows refraction. Strong: a diagram shows a ray bending towards the normal as it enters water, and why. Then a question asks about glass.
+
 ## Say what is for later
 
 If a page has to show something you are not teaching yet, say so once, the way a good tutorial does: "For now, you don't need to understand `public`, `static` and `void`. You'll learn them later." Never ask about it until a lesson has explained it.
