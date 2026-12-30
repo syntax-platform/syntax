@@ -1,12 +1,12 @@
 // Where the gaps between the windows of a workspace were left, the same for every lesson.
 import { useState } from 'react'
 
-export const SPLIT_KEY = 'syntax.workspace.split.v2'
+export const SPLIT_KEY = 'syntax.workspace.split.v3'
 /** The code's part of the width, the code's part of the height over what it does, and a question's part beside its paper. */
 export interface Split { code: number; words: number; question: number }
-export const USUAL: Split = { code: 56, words: 58, question: 42 }
-export const LEAST: Split = { code: 36, words: 28, question: 30 }
-export const MOST: Split = { code: 74, words: 80, question: 62 }
+export const USUAL: Split = { code: 56, words: 72, question: 42 }
+export const LEAST: Split = { code: 36, words: 40, question: 30 }
+export const MOST: Split = { code: 74, words: 86, question: 62 }
 
 function read(): Split {
   try {

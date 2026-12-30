@@ -35,11 +35,11 @@
 .sx-work { --bar: 70px; --clear: calc(var(--bar) + 20px); }
 .sx-work > .sx-foot-bar-slot { left: 14px; right: calc((100% - 24px) * (100 - var(--code-share)) / 100 + 12px + var(--gap) / 2 + 2px); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); height: var(--bar); --corner: 20px; }
 .sx-work:has(> .sx-work-asks) > .sx-foot-bar-slot { left: calc((100% - 24px) * (100 - var(--code-share)) / 100 + 12px + var(--gap) / 2 + 2px); right: 14px; }
-/* The bar now lies over the foot of what the code does, beside the output it makes. The output is larger, as it has the
-   window to itself, and ends clear of the bar; the code needs no room for it. */
-.sx-work:not([data-place]) .sx-work-results:not([data-tabs]) .sx-work-shown { padding: 18px 26px var(--clear); font: 18px/30px var(--mono); }
-.sx-work:not([data-place]) .sx-work-results:not([data-tabs]) .sx-work-shown p { font-size: 18px; line-height: 28px; }
-.sx-work:not([data-place]) .sx-work-results:not([data-tabs]) .sx-work-shown p code { font-size: 17px; }
+/* The bar now lies over the foot of what the code does, beside the output it makes. That window starts small, as a console
+   under the code, and its gap can be pulled up when there is more to read. A quiet name says which of the two it shows, as
+   the switch is up beside Reset. What it shows ends clear of the bar; the code needs no room for it. */
+.sx-work-results-name { flex: none; margin: 0; padding: 12px 22px 0; color: var(--ink-2); font: 700 12px/16px var(--sx-font-sans); letter-spacing: .07em; text-transform: uppercase; }
+.sx-work:not([data-place]) .sx-work-results:not([data-tabs]) .sx-work-shown { padding: 6px 22px var(--clear); font: 16px/26px var(--mono); }
 .sx-work:not([data-place]):has(> .sx-work-asks) .cm-content { padding-bottom: 24px; }
 
 /* ---- What to do ---- */

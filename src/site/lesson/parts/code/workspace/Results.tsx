@@ -305,7 +305,7 @@ export const Results = memo(function Results({ task, tabs = true, tab, onTab, pl
           <ResultTabs task={task} tab={tab} onTab={onTab} checked={checked} allPass={allPass} />
           {children}
         </header>
-      ) : null}
+      ) : <p className="sx-work-results-name" aria-hidden="true">{tab === 'output' ? 'Output' : 'Tests'}</p>}
       <div ref={shown} className="sx-work-shown" data-stale={(stale[tab] && !(tab === 'output' && live)) || undefined} tabIndex={0} role="group" aria-label={tab === 'output' ? 'Output' : 'Tests'} data-testid={`work-${tab}`}>
         {tab === 'output' ? <div ref={printedBox} role="log"><Printed task={task} played={played} live={live} failed={failed === 'output'} inCode={inCode} onType={onType} onGo={onGo} /></div>
           : <Tests task={task} checked={checked} allPass={allPass} waiting={checking} failed={failed === 'tests'} inCode={inCode} onGo={onGo} />}
