@@ -70,6 +70,10 @@
       "types": "./dist/plan.d.ts",
       "import": "./dist/plan.js"
     },
+    "./blueprint": {
+      "types": "./dist/blueprint.d.ts",
+      "import": "./dist/blueprint.js"
+    },
     "./java/*": "./java/*",
     "./python.wasm": "./python/python.wasm",
     "./python-full/*": "./python-full/*",

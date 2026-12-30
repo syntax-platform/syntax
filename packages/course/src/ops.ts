@@ -89,7 +89,7 @@ const OPS = [
   }),
   define({
     op: 'course.set',
-    purpose: 'Set course details: "level" is who it is for. Use null to clear the level, colour, picture, subject or author.',
+    purpose: 'Set course details: "level" is who it is for, "chapters" its bigger ideas with their lessons by id. Use null to clear the level, colour, picture, subject, author or chapters.',
     args: z.strictObject({
       colour: Course.shape.colour.nullable(),
       picture: Course.shape.picture.nullable(),
@@ -97,6 +97,7 @@ const OPS = [
       level: Course.shape.level.nullable(),
       author: Course.shape.author.nullable(),
       levelSize: Course.shape.levelSize.removeDefault().optional(),
+      chapters: Course.shape.chapters.nullable(),
     }),
     apply(course, args) {
       const next = { ...course }
@@ -108,7 +109,7 @@ const OPS = [
         if (value === null) delete next[key]
         else Object.assign(next, { [key]: value })
       }
-      if (!Object.keys(undo).length) return refuse('Choose a level, colour, picture, subject, author or level size to change.')
+      if (!Object.keys(undo).length) return refuse('Choose a level, colour, picture, subject, author, level size or chapters to change.')
       return { ok: true, course: next, undo: { op: 'course.set', args: undo } }
     },
   }),

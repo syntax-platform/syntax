@@ -62,6 +62,8 @@ export const PlannedLesson = z.object({
   words: z.array(PlannedWord).max(12).default([]).describe('New words, with meanings.'),
   trap: z.string().trim().max(240).optional().describe('The likely wrong answer and the reasoning that gives it.'),
   source: z.string().trim().max(300).optional().describe('Source used.'),
+  /** The chapter it was written in, by id. A plan from before chapters has none. */
+  chapter: z.string().max(64).optional(),
 })
 export const PlanInput = z.object({
   subject: z.enum(SUBJECT_KEYS).describe(`Its type. A new one: only ${SUBJECT_KEYS.filter(key => Object.hasOwn(OPEN_TYPES, SUBJECT_NAMES[key])).join(' and ')} for now.`),
@@ -101,10 +103,16 @@ export interface Plan {
   later: string[]
   lessons: (z.infer<typeof PlannedLesson> & { id: string })[]
   /** Refused lessons, by id, so that mending one takes only its changed pages. */
-  drafts?: Record<string, { pages: Record<string, unknown>[]; words: PlannedWord[]; /** The pages its refusal named. */ refused?: number[]; problems?: Problem[] }>
+  drafts?: Record<string, { pages: Record<string, unknown>[]; words: PlannedWord[]; /** The pages its refusal named. */ refused?: number[]; problems?: Problem[]; /** What came with its pages, to send again with the mended ones. */ sent?: { chapter: number; name: string } }>
   /** What Syntax noticed but does not refuse, by lesson id, for the look over the course at the end. */
   notes?: Record<string, Problem[]>
+  /** The bigger ideas of a course made from a blueprint, in order (blueprint.ts). A plan from before has none. */
+  chapters?: PlanChapter[]
+  /** What each written lesson taught, and what it showed for later, by lesson id. */
+  taught?: Record<string, Taught>
 }
+export interface PlanChapter { id: string; name: string; can: string; about?: string; outcomes?: number[]; done?: boolean }
+export interface Taught { chapter: string; type?: LessonType; ideas: string[]; later: string[] }
 
 /** Whether a word that a later lesson explains may not be used before it. An everyday word ("battery", "double", "text")
  *  is fair at any time, so only the ones on the subject's own list wait, and names made of capitals, like DNS. */
@@ -411,7 +419,8 @@ export function laidOutOps(sent: unknown, byAnAi = false): unknown {
 export function tidyPages(sent: unknown, topic = ''): unknown {
   if (!Array.isArray(sent)) return sent
   const pages: any[] = sent.map(moneySaid).map(page => {
-    if (!page?.input || typeof page.input !== 'object' || !('before' in page.input)) return laidOut(page)
+    // A keypad's own "before" is the label in front of the box, "C =", and stays where it is.
+    if (!page?.input || typeof page.input !== 'object' || !('before' in page.input) || (page.kind === 'keypad' && typeof page.input.before === 'string' && page.input.before.length <= 24)) return laidOut(page)
     const { before, ...input } = page.input
     return laidOut({ ...page, before: page.before ?? before, input })
   })
@@ -521,11 +530,13 @@ export function mendPages(draft: Draft | undefined, sent: readonly unknown[]): {
     return { page: rest as Record<string, any>, n, said: at !== undefined }
   })
   const whole = { pages: changes.map(({ page }) => page), mended: false }
-  if (!draft || sent.length >= draft.pages.length) return whole
-  // A weak AI told of pages 1 and 4 may send 2 and 5. Taken at its word, it would spoil two good pages and mend none.
+  // A page that says "at" is a change to that page of the draft, whatever else is sent. Without one, as many pages as the
+  // draft had are the whole lesson again.
+  const anyAt = changes.some(({ said }) => said)
+  if (!draft && anyAt) return { fix: 'There is no refused lesson of that name to mend. Send the name it had, or the whole lesson without "at".' }
+  if (!draft || (!anyAt && sent.length >= draft.pages.length)) return whole
+  if (anyAt && !changes.every(({ said }) => said)) return { fix: `Give every page "at", its number from 0 to ${draft.pages.length - 1}, or send the whole lesson with none.` }
   const refused = draft.refused ?? []
-  const names = (by: number) => refused.length > 0 && refused.every(at => changes.some(({ n, said }) => said && n === at + by))
-  if (!names(0) && names(1) && changes.every(({ n = 0, said }) => said && n > 0)) for (const change of changes) change.n! -= 1
   // Just the refused pages again, in their order and of their lesson types, with no number or with it in the wrong place.
   const again = [...refused].sort((a, b) => a - b)
   if (again.length === changes.length && changes.every(({ n, page, said }, i) => !said && n === -1 && (page as Loose | null)?.kind === draft.pages[again[i]!]?.kind)) changes.forEach((change, i) => { change.n = again[i]! })

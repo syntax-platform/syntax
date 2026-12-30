@@ -182,7 +182,8 @@ async function firstCreation(db: Db, actor: Actor, requestId: string) {
 
 // A short id names a course in links and to an AI, so one owner never holds two with the same one.
 // Removed courses keep theirs: putting one back must not make a pair. Older duplicates stay as they are.
-async function shortIdTaken(tx: Pick<Db, 'select' | 'execute'>, ownerId: string, shortId: string) {
+/** Another short id like this one when the owner has this one already, or null when it is free. */
+async function freeShortId(tx: Pick<Db, 'select' | 'execute'>, ownerId: string, shortId: string) {
   // Two creates for one owner at once take turns here, across servers too.
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${'course-short-id:' + ownerId}))`)
   const rows = await tx.select({ shortId: sql<string>`${courses.document} ->> 'id'` }).from(courses)
@@ -196,6 +197,11 @@ async function shortIdTaken(tx: Pick<Db, 'select' | 'execute'>, ownerId: string,
   let free = `${shortId}-${n}`
   while (taken.has(free)) free = `${shortId}-${++n}`
   if (free.length > 64) free = `${shortId.slice(0, 64 - String(n).length - 1)}-${n}`
+  return free
+}
+async function shortIdTaken(tx: Pick<Db, 'select' | 'execute'>, ownerId: string, shortId: string) {
+  const free = await freeShortId(tx, ownerId, shortId)
+  if (!free) return null
   log('warn', 'course.short_id_taken', { ownerId, shortId, free })
   return fail(409, `You already have a course with the id "${shortId}". Use "${free}" instead.`, 'id_taken')
 }
@@ -212,7 +218,8 @@ function tooMuchAtOnce(actor: Pick<Actor, 'kind'>, lessons: number, again = fals
 }
 
 /** Make a course from `input`, read as check_course reads it. Version 1 of its log is one `course.create`. */
-export async function createCourse(db: Db, actor: Actor, input: unknown, requestId?: unknown, id: string = randomUUID(), plannedTopic?: string): Promise<Done<{ id: string; version: number }>> {
+/** `ownId`: the short id is Syntax's own choice, as for a course made from a blueprint, so a taken one is swapped for a free one. */
+export async function createCourse(db: Db, actor: Actor, input: unknown, requestId?: unknown, id: string = randomUUID(), plannedTopic?: string, ownId = false): Promise<Done<{ id: string; version: number }>> {
   if (!validRequest(requestId)) return badRequest()
   if (requestId) {
     const previous = await firstCreation(db, actor, requestId)
@@ -242,6 +249,7 @@ export async function createCourse(db: Db, actor: Actor, input: unknown, request
   const refused = await db.transaction(async tx => {
     await ensureUser(tx, actor.id)
     if (actor.connectionId && !await connectionActive(tx, actor.connectionId)) return connectionRevoked()
+    if (ownId) course.id = await freeShortId(tx, actor.id, course.id) ?? course.id
     const clash = await shortIdTaken(tx, actor.id, course.id)
     if (clash) return clash
     if (actor.runId) {
