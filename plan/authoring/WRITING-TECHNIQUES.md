@@ -169,7 +169,7 @@ That restates the rule and contains no value from the page.
 These lines contradict each other. `writing.md` now says "Show it before you ask about it", while `types.md` still says to predict an untried case. A strong model obeys whichever line it read last. A weak one follows whichever line comes first, as section 5 explains.
 
 
-## 3b. Built: the repertoire in layers (30 December, 18:05)
+## 3b. Built: the repertoire in layers, first pass (30 December, 18:05; superseded by 3c)
 
 T'jae's direction: not hard-coded fixes, but a layered system of corrections the model learns as principles. Each correction is a principle, its reason, and the weak line it came from beside a strong one. It sits at the widest level where it holds, and is handed out only to courses where it applies.
 
@@ -217,6 +217,100 @@ Also fixed: `subjects.md` (explain a line only for what its output shows; predic
 Cost: the answer that hands out the writing comes once per chat and is now about 10,700 characters (was under 9,000). The test budget is 11,000.
 
 Not built yet: mechanical checks for the countable corrections (a choice named by letter, a chapter named by number, a statement's `;` running into a sentence). They should come back as notes on a saved lesson, not refusals, so a small model is not sent round in circles.
+
+
+## 3c. Second pass: mined, measured and pressure-tested (30 December, 18:28 to 19:10)
+
+T'jae: "actually think hard." The first layers were 30 corrections from reading a few lessons. This pass is systematic.
+
+### The corpus
+
+Every AI-written course on the branch: 15 courses, 2,446 lines a learner reads (titles, explanations, prompts, choices, hints, replies, notes). Java, maths (linear systems) and optics, from the baseline, both reruns, the repertoire drafts and the three voices. All of them were written by strong models through Syntax's MCP. No Gemini-written course is saved where I can reach it.
+
+### What breaks, counted
+
+| Fault | Lines | Where |
+|---|---|---|
+| A code name or keyword in plain letters (`if`, `tickets`, `println`) | 159 | every Java course |
+| A whole line of code in plain letters, often a choice | 134 | every Java course; my own benchmark had 8 |
+| A pointer that is not the thing ("this line", "that part") | 107 | all |
+| Money written two ways in one course ("$40", "40 dollars") | 96 | maths |
+| A rule stated wider than shown ("always", "every") | 73 | all; about half are real |
+| A reason with no number, code or step from its page | 64 | all |
+| Talk about the screen ("What appears on the screen?", "the output panel") | 44 | Java |
+| A sentence over 25 words | 41 | mostly maths and optics, describing a diagram in words |
+| Talk about the course ("In chapter 2", "By the end", "You have seen every piece") | 33 + 31 | reruns |
+| A made-up word where a term belongs ("frame", "the check", "box named price") | 22 | Java, optics |
+| Choices named by order ("In c", "the first two") | 17 | all; my benchmark had 5 |
+| A statement's `;` running into a sentence ("int tickets = 2; . What…") | 6 | rerun 2 |
+
+Page shape, which T'jae called the formatting:
+
+| | Explaining pages with a heading | Words before the first code box (median) | Code boxes per page |
+|---|---|---|---|
+| AI courses (reruns) | 0 to 5% | 24 to 59 | 0.2 to 0.5 |
+| Hand-written benchmark | 92% | 20 | 1.4 |
+| W3Schools (Strings page) | every section | about 15 | one per section |
+
+The AI explains in walls of prose and shows code on separate pages. W3Schools puts a heading, a sentence and the code together, every time.
+
+### The same moment in the best material
+
+- **W3Schools** (five pages, section 1): one sentence per code box, the heading names a case, the result is told before it is shown.
+- **Oak National Academy**, solving simultaneous equations by substitution: each lesson names its one common misconception ("not using brackets when one expression is substituted into another") and the fix sits next to it ("always use brackets when substituting"). Keywords are defined as "X means …".
+- **A GCSE physics revision note** on reflection: the rule is said against its mistake: angles are measured "against this line, not the mirror". Terms are bold where first used, with "is called".
+
+The rule-beside-its-mistake move is in all three and in none of the AI lessons. It became a general correction.
+
+### Pressure test
+
+Each correction was asked four things: does it hold in every subject of its layer; is it at the right layer; does it clash with another; can a weak model follow it as worded (one action, its reason, a weak and a strong line)?
+
+| Correction | Holds? | Layer | Clash, and how it was settled |
+|---|---|---|---|
+| Show it before you ask about it | yes, all three | general | none |
+| Tie each fact to an example that shows it | yes | general | none |
+| Give each part a heading, a sentence, then the example | yes; scoped to explaining pages | general | merged with "Say what it is, then show it" |
+| Point with the exact name or text | yes | general | clashed with "leave out what you are not teaching" (naming `public` to defer it). Settled: point exactly at what you teach or ask about; name nothing you defer |
+| Use the field's own word, plain word in brackets | yes | general | none |
+| Explain with the case on the page | yes, explanations and reasons | general | merged "Use the numbers on the screen" and "Put the reason on the line" |
+| Set apart what the learner types or sees | yes | general | now covers choices and hints, where most of the 134 were |
+| Say the rule beside the mistake it prevents | yes | general | new, from Oak and the GCSE note |
+| State a rule only as wide as shown | yes | general | none |
+| Name what each step does | yes | general | none |
+| A wrong-answer reply says what they did | yes | general | none |
+| Leave out what you are not teaching | yes, but W3Schools does say once "you need not understand this yet" | general | now allows one sentence, the first time, naming none of it |
+| Cut what does not teach (now with screen talk) | yes | general | screen talk folded in; "say what it does, not where it shows" |
+| Code in code font everywhere; a whole line in a box | code only | code | the two first-pass code rules merged |
+| Call each symbol by its name | code only | code | your parentheses case is one instance of it |
+| Name what a program does with its own verb | code only | code | new: "print, store, return", not "appears on the screen" |
+| Line of code vs line of output | code only | code | none |
+| Language symbols out of everyday arithmetic | code only | code | my own general example wrote "4 * 3" in prose; fixed |
+| A person or the language acts | code only | code | none |
+| Output under the program, same page | code only | code | none |
+| Error message in a box, general meaning | code only | code | none |
+| General form first; letters with units; one form per quantity; name the operation; put the answer back | maths | maths | none |
+| Diagram on the question's page; measurement with unit and reference; seen apart from why | science | science | none |
+
+Not adopted, and why:
+- "Write a substituted number in brackets", Oak's misconception. The AI lessons already do it, so there is no evidence it fails. It belongs in the linear-equations topic file if a lesson ever shows the need.
+- "Ask with the subject's command words (state, describe, calculate)". The AI's questions are not worse for lacking them.
+- "Never start a sentence with So, Now or Note". 62 lines do, and W3Schools does it too ("Note that…").
+
+### What the checks find now
+
+Seven of the corrections can be counted, so Syntax now checks them on every saved lesson and notes them, without refusing (packages/course/src/wording.ts). Each was run on every AI course and on the hand-written benchmark, and narrowed until what it flagged on the benchmark was a real fault.
+
+| Course | Code in plain letters | Pointing by place | Screen talk | `;` in a sentence | Reason with no case | Unheaded page | Two forms |
+|---|---|---|---|---|---|---|---|
+| Rerun 1, Java (65 pages) | 7 | 13 | 7 | 0 | 13 | 3 | 0 |
+| Rerun 1, maths (81) | 0 | 12 | 0 | 0 | 2 | 8 | 1 |
+| Rerun 2, Java (41) | 14 | 7 | 3 | 6 | 4 | 5 | 0 |
+| Rerun 2, optics (29) | 0 | 2 | 0 | 0 | 0 | 5 | 0 |
+| Benchmark before (120) | 8 | 7 | 0 | 0 | 3 | 0 | 0 |
+| Benchmark after its fixes | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+The benchmark's own faults were real. Its choices showed code in plain letters, because only code in backticks is drawn in code font. Four replies said "the first two" about choices that are shuffled. One page said "as in chapter 4". All are fixed, and the course was proved again: 30 exercises in Syntax's Java, every program through javac.
 
 ## 4. Why teach the parts, not example sentences
 

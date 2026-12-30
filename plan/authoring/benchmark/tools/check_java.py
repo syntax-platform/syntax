@@ -75,7 +75,8 @@ for lesson in course["lessons"]:
                     print(f"{where}: try {n['try']['put']!r}: {repr(out) if out is not None else 'ERROR ' + str(err)} | page says {n['try']['see']!r}")
         if page["kind"] in ("choose-one", "choose-many"):
             for ch in inp["choices"]:
-                if ch["label"].startswith(("System.", "system.", "//")):
-                    out, err = run_java(wrap(ch["label"]))
+                label = ch["label"].strip("`")
+                if label.startswith(("System.", "system.", "//")):
+                    out, err = run_java(wrap(label))
                     print(f"{where}: choice {ch['id']}: {repr(out) if out is not None else 'ERROR ' + str(err)}")
 sys.exit(1 if failed else 0)

@@ -204,15 +204,15 @@
             "items": [
               {
                 "id": "crew",
-                "label": "System.out.println(\"Crew on board\");"
+                "label": "`System.out.println(\"Crew on board\");`"
               },
               {
                 "id": "hatch",
-                "label": "System.out.println(\"Hatch closed\");"
+                "label": "`System.out.println(\"Hatch closed\");`"
               },
               {
                 "id": "lift",
-                "label": "System.out.println(\"Lift off\");"
+                "label": "`System.out.println(\"Lift off\");`"
               }
             ],
             "why": "Java runs the statements in `main` from top to bottom, and each `println` prints one line, so the output follows the order of your code."
@@ -272,7 +272,7 @@
               },
               {
                 "id": "whole",
-                "label": "System.out.println(\"Radio: OK\")",
+                "label": "`System.out.println(\"Radio: OK\")`",
                 "hint": "This is the instruction itself. It prints only the text inside the double quotes."
               }
             ],
@@ -452,24 +452,24 @@
             "choices": [
               {
                 "id": "times",
-                "label": "System.out.println(4 * 5);"
+                "label": "`System.out.println(4 * 5);`"
               },
               {
                 "id": "minus",
-                "label": "System.out.println(25 - 5);"
+                "label": "`System.out.println(25 - 5);`"
               },
               {
                 "id": "text",
-                "label": "System.out.println(\"20\");"
+                "label": "`System.out.println(\"20\");`"
               },
               {
                 "id": "quoted-sum",
-                "label": "System.out.println(\"4 * 5\");",
+                "label": "`System.out.println(\"4 * 5\");`",
                 "hint": "The quotes make 4 * 5 text, so this prints 4 * 5."
               },
               {
                 "id": "plus",
-                "label": "System.out.println(2 + 10);",
+                "label": "`System.out.println(2 + 10);`",
                 "hint": "2 + 10 is 12, so this prints 12."
               }
             ],
@@ -671,24 +671,24 @@
             "choices": [
               {
                 "id": "ok",
-                "label": "System.out.println(\"Launch\");"
+                "label": "`System.out.println(\"Launch\");`"
               },
               {
                 "id": "comment",
-                "label": "// System.out.println(Launch)"
+                "label": "`// System.out.println(Launch)`"
               },
               {
                 "id": "number",
-                "label": "System.out.println(7 * 6);"
+                "label": "`System.out.println(7 * 6);`"
               },
               {
                 "id": "small-s",
-                "label": "system.out.println(\"Launch\");",
+                "label": "`system.out.println(\"Launch\");`",
                 "hint": "System needs an uppercase S."
               },
               {
                 "id": "no-semi",
-                "label": "System.out.println(\"Launch\")",
+                "label": "`System.out.println(\"Launch\")`",
                 "hint": "This statement has no semicolon at the end."
               }
             ],
@@ -697,7 +697,7 @@
               "comment",
               "number"
             ],
-            "why": "Java skips the comment, mistakes and all. The first and third are complete statements, so they run."
+            "why": "Java skips the comment, mistakes and all. `System.out.println(\"Launch\");` and `System.out.println(7 * 6);` are complete statements, so they run."
           }
         },
         {
@@ -1064,24 +1064,24 @@
             "choices": [
               {
                 "id": "double",
-                "label": "double fuel = 72.5;"
+                "label": "`double fuel = 72.5;`"
               },
               {
                 "id": "string",
-                "label": "String name = \"Vega\";"
+                "label": "`String name = \"Vega\";`"
               },
               {
                 "id": "boolean",
-                "label": "boolean ready = false;"
+                "label": "`boolean ready = false;`"
               },
               {
                 "id": "int-decimal",
-                "label": "int seats = 2.5;",
+                "label": "`int seats = 2.5;`",
                 "hint": "An int holds only whole numbers. 2.5 needs a double."
               },
               {
                 "id": "char-double",
-                "label": "char rating = \"B\";",
+                "label": "`char rating = \"B\";`",
                 "hint": "A char takes single quotes: 'B'. Double quotes make a String."
               }
             ],
@@ -1090,7 +1090,7 @@
               "string",
               "boolean"
             ],
-            "why": "Each of the first three values fits its type. `2.5` doesn't fit an `int`, and `\"B\"` is a `String`, not a `char`."
+            "why": "`72.5` fits a `double`, `\"Vega\"` a `String` and `false` a `boolean`. `2.5` doesn't fit an `int`, and `\"B\"` is a `String`, not a `char`."
           }
         },
         {
@@ -1265,16 +1265,16 @@
             "choices": [
               {
                 "id": "double",
-                "label": "double fuel = 64.5;"
+                "label": "`double fuel = 64.5;`"
               },
               {
                 "id": "int",
-                "label": "int fuel = 64.5;",
+                "label": "`int fuel = 64.5;`",
                 "hint": "An int holds only whole numbers, so Java stops with a possible lossy conversion error."
               },
               {
                 "id": "string",
-                "label": "String fuel = 64.5;",
+                "label": "`String fuel = 64.5;`",
                 "hint": "A String holds text in double quotes. 64.5 is a number."
               }
             ],
@@ -1923,16 +1923,16 @@
             "choices": [
               {
                 "id": "cast",
-                "label": "System.out.println((double) 7 / 2);"
+                "label": "`System.out.println((double) 7 / 2);`"
               },
               {
                 "id": "cast-late",
-                "label": "System.out.println((double) (7 / 2));",
+                "label": "`System.out.println((double) (7 / 2));`",
                 "hint": "7 / 2 in parentheses goes first and gives 3, so this prints 3.0."
               },
               {
                 "id": "whole",
-                "label": "System.out.println(7 / 2);",
+                "label": "`System.out.println(7 / 2);`",
                 "hint": "Both numbers are whole numbers, so this prints 3."
               }
             ],
@@ -2214,20 +2214,20 @@
             "choices": [
               {
                 "id": "alone",
-                "label": "System.out.println(\"\\\"\");"
+                "label": "`System.out.println(\"\\\"\");`"
               },
               {
                 "id": "inside",
-                "label": "System.out.println(\"Say \\\"hi\\\"\");"
+                "label": "`System.out.println(\"Say \\\"hi\\\"\");`"
               },
               {
                 "id": "backslash",
-                "label": "System.out.println(\"\\\\\");",
+                "label": "`System.out.println(\"\\\\\");`",
                 "hint": "\\\\ prints one backslash, not a quote."
               },
               {
                 "id": "single",
-                "label": "System.out.println(\"'\");",
+                "label": "`System.out.println(\"'\");`",
                 "hint": "This prints a single quote. Only \\\" puts a double quote in the text."
               }
             ],
@@ -2235,7 +2235,7 @@
               "alone",
               "inside"
             ],
-            "why": "In the first two, `\\\"` puts a double quote in the text. The others print a backslash and a single quote."
+            "why": "`\\\"` puts a double quote in the text, alone or inside other words. `\\\\` prints a backslash, and `'` a single quote."
           }
         },
         {
@@ -2292,20 +2292,20 @@
             "choices": [
               {
                 "id": "same",
-                "label": "\"Mars\".equals(\"Mars\")"
+                "label": "`\"Mars\".equals(\"Mars\")`"
               },
               {
                 "id": "ignore",
-                "label": "\"Mars\".equalsIgnoreCase(\"MARS\")"
+                "label": "`\"Mars\".equalsIgnoreCase(\"MARS\")`"
               },
               {
                 "id": "case",
-                "label": "\"Mars\".equals(\"mars\")",
+                "label": "`\"Mars\".equals(\"mars\")`",
                 "hint": "equals() is case-sensitive, so M and m don't match."
               },
               {
                 "id": "space",
-                "label": "\"Mars\".equals(\"Mars \")",
+                "label": "`\"Mars\".equals(\"Mars \")`",
                 "hint": "The second text ends with a space, so the two aren't the same."
               }
             ],
@@ -2313,7 +2313,7 @@
               "same",
               "ignore"
             ],
-            "why": "Only the first two match: the same characters, or the same letters with the case ignored."
+            "why": "`equals()` matches the same characters, and `equalsIgnoreCase()` the same letters with the case ignored. A different case or an extra space doesn't match."
           }
         },
         {
@@ -2631,7 +2631,7 @@
           "kind": "text",
           "input": {
             "title": "One = or Two",
-            "body": "## = Stores, == Compares\n`=` stores a value, as in `fuel = 50;`. `==` asks whether two values are equal. Writing one `=` where a comparison belongs is a common mistake:\n```java\nSystem.out.println(fuel = 50);\n```\nThis doesn't compare. It stores 50 in `fuel` and prints `50`.\n\n## Text Uses equals()\nTo compare two pieces of text, use `equals()`, as in chapter 4. `==` on text doesn't check the characters, so it can give `false` for the same text."
+            "body": "## = Stores, == Compares\n`=` stores a value, as in `fuel = 50;`. `==` asks whether two values are equal. Writing one `=` where a comparison belongs is a common mistake:\n```java\nSystem.out.println(fuel = 50);\n```\nThis doesn't compare. It stores 50 in `fuel` and prints `50`.\n\n## Text Uses equals()\nTo compare two pieces of text, use `equals()`, which compares the characters. `==` on text doesn't check the characters, so it can give `false` for the same text."
           }
         },
         {
@@ -2902,7 +2902,7 @@
               },
               {
                 "id": "hot",
-                "label": "    System.out.println(\"Hot\");"
+                "label": "`    System.out.println(\"Hot\");`"
               },
               {
                 "id": "else-if",
@@ -2910,7 +2910,7 @@
               },
               {
                 "id": "warm",
-                "label": "    System.out.println(\"Warm\");"
+                "label": "`    System.out.println(\"Warm\");`"
               },
               {
                 "id": "close",

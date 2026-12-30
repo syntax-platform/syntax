@@ -5,7 +5,7 @@ import { it } from 'node:test'
 import { LEVELS, OPEN_NAMES } from '@syntax-platform/course'
 import { ACTIONS } from '@syntax-platform/course/actions'
 import { LESSON_TYPES, SUBJECT_KEYS } from '@syntax-platform/course/plan'
-import { BLUEPRINT, DOES, INSTRUCTIONS, LEVEL_NOTES, REFERENCES, SUBJECT_NOTES, TYPES, WRITING } from '../src/directions.ts'
+import { BLUEPRINT, DOES, INSTRUCTIONS, LEVEL_NOTES, REFERENCES, SUBJECT_NOTES, SUBJECT_WRITING, TYPES, WRITING } from '../src/directions.ts'
 
 it('describes every tool, level, subject and lesson type, and nothing that is not one', () => {
   assert.deepEqual(Object.keys(DOES).sort(), Object.keys(ACTIONS).sort())
@@ -22,8 +22,16 @@ it('gives every writing rule a reason and an example in each of the three subjec
   assert.ok(WRITING.length >= 5)
   for (const { rule, why, examples } of WRITING) {
     assert.ok(why.length > 20, rule)
-    if (rule !== 'Cut what does not teach') for (const subject of ['code', 'maths', 'science']) assert.ok(examples[subject] || rule === 'Say what is for later' || rule === 'Name what each step of a worked example does', `${rule}: ${subject}`)
+    for (const subject of ['code', 'maths', 'science']) assert.ok(examples[subject], `${rule}: ${subject}`)
     assert.doesNotMatch(why, /\u2014/, rule)
+  }
+})
+
+it('gives the subject layer of the writing a reason and a weak and a strong line for every correction', () => {
+  for (const subject of ['code', 'maths', 'science'] as const) {
+    const lines = SUBJECT_WRITING[subject]!.split('\n').filter(line => line.startsWith('- '))
+    assert.ok(lines.length >= 3, subject)
+    for (const line of lines) assert.match(line, /^- \*\*.+\.\*\* .+ Weak: .+ Strong: /, line.slice(0, 80))
   }
 })
 

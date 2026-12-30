@@ -4,6 +4,7 @@ Run: python3 -I java_course.py OUT.syntax
 Every workspace solution and every error claimed in the words is checked separately by check_java.py.
 """
 import json
+import re
 import sys
 
 PROGRAM = """public class Main {{
@@ -439,7 +440,7 @@ chapter_check = {"id": "launch-report", "name": "Chapter Check: Launch Report", 
                  c("small-s", 'system.out.println("Launch");', "System needs an uppercase S."),
                  c("no-semi", 'System.out.println("Launch")', "This statement has no semicolon at the end.")],
                 ["ok", "comment", "number"],
-                "Java skips the comment, mistakes and all. The first and third are complete statements, so they run."),
+                "Java skips the comment, mistakes and all. `System.out.println(\"Launch\");` and `System.out.println(7 * 6);` are complete statements, so they run."),
 
     workspace("write-launch-report", "Write a Launch Report",
               """## What You Can Use
@@ -723,7 +724,7 @@ Write `'A'` for a `char` and `"A"` for a `String`."""),
                  c("int-decimal", "int seats = 2.5;", "An int holds only whole numbers. 2.5 needs a double."),
                  c("char-double", 'char rating = "B";', "A char takes single quotes: 'B'. Double quotes make a String.")],
                 ["double", "string", "boolean"],
-                "Each of the first three values fits its type. `2.5` doesn't fit an `int`, and `\"B\"` is a `String`, not a `char`."),
+                "`72.5` fits a `double`, `\"Vega\"` a `String` and `false` a `boolean`. `2.5` doesn't fit an `int`, and `\"B\"` is a `String`, not a `char`."),
 
     workspace("ship-record", "Write a Ship Record",
               """## One Variable for Each Value
@@ -1417,7 +1418,7 @@ This prints `Fuel` and `Crew` on two lines."""),
                  c("backslash", 'System.out.println("\\\\");', "\\\\ prints one backslash, not a quote."),
                  c("single", 'System.out.println("\'");', "This prints a single quote. Only \\\" puts a double quote in the text.")],
                 ["alone", "inside"],
-                "In the first two, `\\\"` puts a double quote in the text. The others print a backslash and a single quote."),
+                "`\\\"` puts a double quote in the text, alone or inside other words. `\\\\` prints a backslash, and `'` a single quote."),
 
     workspace("radio-log", "Write the Radio Log",
               """## One Statement, Two Lines
@@ -1468,7 +1469,7 @@ This prints `true`."""),
                  c("case", '"Mars".equals("mars")', "equals() is case-sensitive, so M and m don't match."),
                  c("space", '"Mars".equals("Mars ")', "The second text ends with a space, so the two aren't the same.")],
                 ["same", "ignore"],
-                "Only the first two match: the same characters, or the same letters with the case ignored."),
+                "`equals()` matches the same characters, and `equalsIgnoreCase()` the same letters with the case ignored. A different case or an extra space doesn't match."),
 
     workspace("check-the-code", "Check the Launch Code",
               """## Keep the Answer
@@ -1647,7 +1648,7 @@ System.out.println(fuel = 50);
 This doesn't compare. It stores 50 in `fuel` and prints `50`.
 
 ## Text Uses equals()
-To compare two pieces of text, use `equals()`, as in chapter 4. `==` on text doesn't check the characters, so it can give `false` for the same text."""),
+To compare two pieces of text, use `equals()`, which compares the characters. `==` on text doesn't check the characters, so it can give `false` for the same text."""),
 
     workspace("fuel-checks", "Run the Fuel Checks",
               """## A Comparison Joined to Text
@@ -1965,7 +1966,23 @@ COURSE = {
     "author": "Claude, by hand, for PR 741",
 }
 
+CODE_LABEL = re.compile(r'^(?://|[A-Za-z_][\w.]*\(|"[^"]*"\.\w+\(|(?:int|double|String|boolean|char|long|final)\s+\w+\s*=|\w+\s*[-+*/]?=\s*[^=])|;\s*$')
+
+
+def code_font(course):
+    """Code in a choice or an item is drawn in code font only between backticks (the code layer of the writing repertoire)."""
+    for lesson in course["lessons"]:
+        for page in lesson["pages"]:
+            for key in ("choices", "items"):
+                for entry in page["input"].get(key, []):
+                    label = entry.get("label", "")
+                    if "`" not in label and CODE_LABEL.search(label):
+                        entry["label"] = f"`{label}`"
+    return course
+
+
 if __name__ == "__main__":
+    code_font(COURSE)
     with open(sys.argv[1], "w") as out:
         json.dump(COURSE, out, indent=2, ensure_ascii=False)
         out.write("\n")
