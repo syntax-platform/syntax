@@ -58,7 +58,8 @@ export async function blueprintCourse(db: Db, actor: Actor, { courseId, asked, .
   if (current && !current.ok) return current
   const course = current?.course ?? null
   const old = courseId ? await planOf(db, courseId) : undefined
-  if (courseId && !old) return fail(404, course ? 'This course has no blueprint. Send blueprint_course with subject, topic, learner and chapters, and no courseId, to start one.' : 'There is no course with that id. Leave courseId out for a new course.')
+  // A course made another way gets a blueprint of its own when an AI goes on with it.
+  if (courseId && !old && !course) return fail(404, 'There is no course with that id. Leave courseId out for a new course.')
   if (courseId && !course && old?.ownerId !== actor.id) return fail(404, 'There is no course with that id. Leave courseId out for a new course.')
 
   if (old && !sent.chapters?.length) {
@@ -83,7 +84,7 @@ export async function blueprintCourse(db: Db, actor: Actor, { courseId, asked, .
   if (!old && (!input.chapters?.length || input.key !== key)) {
     log('info', 'plan.asked', { subject: input.subject, topic: input.topic, level: input.level, early: !!input.chapters?.length })
     const request = input.chapters?.length ? 'ready' : input.request
-    return { ok: true, courseId: null, key: request === 'open' || request === 'school' ? undefined : key, text: howToBlueprint({ ...input, request }, appOf(actor), lessonTypesFor(actor)) }
+    return { ok: true, courseId: courseId ?? null, key: request === 'open' || request === 'school' ? undefined : key, text: howToBlueprint({ ...input, request: courseId ? 'ready' : request }, appOf(actor), lessonTypesFor(actor)) }
   }
   const checked = checkBlueprint(input, course, old?.plan)
   if (!checked.ok) {
@@ -184,7 +185,7 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, pages, ...ab
     const passage = asPassage(page)
     if (!passage) return []
     lesson.pages[n] = passage.page
-    return [`Page ${n}: ${passage.note}`]
+    return [`pages[${n}]: ${passage.note}`]
   })
   // The blueprint as it will be once this lesson is saved: it is in its chapter, and a chapter it moves past is done.
   const record = { chapter: target.id, ...(type ? { type } : {}), ideas: taught, later, ...(uses.length ? { uses } : {}) }

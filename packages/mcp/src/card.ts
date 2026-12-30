@@ -67,7 +67,7 @@ export async function cardFor(connection: Connection, call: {
   const placeOf = (p: CourseWindowPage): Place => ({ lessonId: p.lessonId, pageId: p.page.id })
   const touched: Place[] = name === 'create_course' ? all.slice(0, 1).map(placeOf)
     // A new lesson opens at its first page, which is the last of these.
-    : name === 'write_lesson' ? all.filter(p => p.lessonId === args.lessonId).slice(0, 1).map(placeOf)
+    : name === 'write_lesson' ? all.filter(p => p.lessonId === (answer?.lessonId ?? args.lessonId)).slice(0, 1).map(placeOf)
     : touchedPages(args.ops)
   const last = touched.at(-1)
   const pages = whole || all.length <= WHOLE_COURSE_PAGES
