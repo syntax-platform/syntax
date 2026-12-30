@@ -868,6 +868,394 @@ Used: 40
               "`fuel` changed from 100 to 60, and the parentheses made Java work out `MAX_FUEL - fuel` before joining it to the label."),
 ]}
 
+# ---------------------------------------------------------------- Chapter 3: Calculate with Operators
+
+divide_numbers = {"id": "divide-numbers", "name": "Divide Whole Numbers", "pages": [
+    text("whole-number-division", "Dividing", """## Whole Numbers Stay Whole
+`/` divides. When both numbers are whole numbers, Java gives a whole-number answer and drops anything after the decimal point:
+```java
+System.out.println(8 / 2);
+System.out.println(7 / 2);
+```
+This prints:
+```text
+4
+3
+```
+`7 / 2` is 3.5 in maths, but both numbers are `int`s, so Java keeps only the whole part, 3. It doesn't round: `9 / 4` gives 2.
+
+## Getting the Decimal
+When at least one of the numbers is a decimal, the answer keeps its decimal part:
+```java
+System.out.println(7.0 / 2);
+```
+This prints `3.5`."""),
+
+    choose_one("predict-division", "What does this statement print?",
+               [c("two", "2"),
+                c("decimal", "2.75", "Both numbers are whole numbers, so Java drops the .75."),
+                c("three", "3", "Java doesn't round. It drops everything after the decimal point.")],
+               "two",
+               "`11 / 4` is 2.75 in maths. Both numbers are `int`s, so Java keeps only the whole part, 2.",
+               before="System.out.println(11 / 4);"),
+
+    text("remainder", "The Remainder", """## What Is Left Over
+`%` gives the **remainder**: what is left over when one whole number is divided by another. 14 crew sit in rows of 4:
+```java
+System.out.println(14 / 4);
+System.out.println(14 % 4);
+```
+This prints:
+```text
+3
+2
+```
+That is 3 full rows, with 2 people left over. Together, `/` and `%` split a number into equal groups and what doesn't fit."""),
+
+    workspace("pack-the-cargo", "Pack the Cargo",
+              """## Groups and What Is Left
+`/` counts the full groups, and `%` counts what is left:
+```java
+int boxes = 10;
+System.out.println(boxes / 3);
+System.out.println(boxes % 3);
+```
+This prints `3`, then `1`.""",
+              """23 boxes go into carts that hold 5 boxes each. Use the two variables to print how many carts are full, then how many boxes are left over:
+
+```text
+Full carts: 4
+Boxes left: 3
+```""",
+              program("int boxes = 23;", "int perCart = 5;", ""),
+              program("int boxes = 23;", "int perCart = 5;",
+                      'System.out.println("Full carts: " + (boxes / perCart));',
+                      'System.out.println("Boxes left: " + (boxes % perCart));'),
+              [{"prints": "Full carts: 4\nBoxes left: 3",
+                "hint": "Is each calculation in parentheses, so Java works it out before joining it to its label?"}],
+              ["Full carts comes from /, and boxes left from %.",
+               'The first line is System.out.println("Full carts: " + (boxes / perCart));'],
+              "`23 / 5` gave the 4 full carts, and `23 % 5` gave the 3 boxes that didn't fill a cart."),
+]}
+
+order_of_operations = {"id": "order-of-operations", "name": "Which Part Comes First", "pages": [
+    text("multiply-first", "The Order of a Calculation", """## Multiply Before Adding
+Java works out a calculation in the same order as maths: `*`, `/` and `%` come before `+` and `-`:
+```java
+System.out.println(2 + 3 * 4);
+```
+This prints `14`, because `3 * 4` is worked out first.
+
+## Parentheses Go First
+Put part of a calculation in parentheses to have Java work it out first:
+```java
+System.out.println((2 + 3) * 4);
+```
+This prints `20`.
+
+## Then Left to Right
+Operators at the same level go from left to right: `20 - 5 - 3` is `15 - 3`, which is 12."""),
+
+    choose_one("predict-order", "What does this statement print?",
+               [c("four", "4"),
+                c("twenty-four", "24", "That works out 10 - 2 first. Java multiplies before it subtracts."),
+                c("eight", "8", "That leaves out the 3. Java works out 2 * 3 first, which is 6.")],
+               "four",
+               "Java works out `2 * 3` first, which is 6, and then `10 - 6`, which is 4.",
+               before="System.out.println(10 - 2 * 3);"),
+
+    choose_many("which-make-sixteen", "Which of these calculations give 16?",
+                [c("brackets", "(4 + 4) * 2"),
+                 c("plus-times", "4 + 6 * 2"),
+                 c("minus-divide", "20 - 8 / 2"),
+                 c("no-brackets", "4 + 4 * 2", "Java multiplies first: 4 * 2 is 8, and 4 + 8 is 12."),
+                 c("divide-brackets", "(20 - 4) / 2", "The parentheses go first: 20 - 4 is 16, and 16 / 2 is 8.")],
+                ["brackets", "plus-times", "minus-divide"],
+                "`(4 + 4) * 2` is 8 * 2. `4 + 6 * 2` is 4 + 12. `20 - 8 / 2` is 20 - 4. Each gives 16."),
+
+    workspace("supply-run", "Count the Water Packs",
+              """## Let the Order Work for You
+A calculation can rely on the order, or use parentheses to change it:
+```java
+int crew = 3;
+System.out.println(crew * 2 + 1);
+System.out.println((crew * 2 + 1) * 2);
+```
+This prints `7`, then `14`.""",
+              """Each crew member takes 3 water packs, and 2 spare packs go on board as well. Use `crew` to print the packs for one trip, then for 2 trips:
+
+```text
+Water packs: 14
+For 2 trips: 28
+```""",
+              program("int crew = 4;", ""),
+              program("int crew = 4;",
+                      'System.out.println("Water packs: " + (crew * 3 + 2));',
+                      'System.out.println("For 2 trips: " + ((crew * 3 + 2) * 2));'),
+              [{"prints": "Water packs: 14\nFor 2 trips: 28",
+                "hint": "For 2 trips, does the whole of crew * 3 + 2 get multiplied by 2?"}],
+              ["One trip is crew * 3 + 2. Java multiplies before it adds, so that needs no parentheses of its own.",
+               "For 2 trips, put crew * 3 + 2 in parentheses and multiply by 2: (crew * 3 + 2) * 2."],
+              "Java multiplied before adding, so `crew * 3 + 2` was 14. The parentheses made the whole 14 double for 2 trips."),
+]}
+
+shorter_changes = {"id": "shorter-changes", "name": "Change a Variable the Short Way", "pages": [
+    text("compound", "Shorter Ways to Change a Value", """## Add to a Variable
+You've written `fuel = fuel + 10;` to add to a variable. `+=` does the same in less space:
+```java
+int fuel = 50;
+fuel += 10;
+System.out.println(fuel);
+```
+This prints `60`. `-=`, `*=` and `/=` work the same way: `fuel -= 5;` means `fuel = fuel - 5;`.
+
+## Add or Take Away One
+`++` adds 1 to a variable, and `--` takes 1 away. Write each one as a statement of its own:
+```java
+int crew = 3;
+crew++;
+crew++;
+crew--;
+System.out.println(crew);
+```
+This prints `4`."""),
+
+    read_code("trace-changes", "Follow the Values",
+              "This program changes two variables the short way. The notes follow each value.",
+              program("int fuel = 100;", "fuel -= 30;", "fuel *= 2;", "int stage = 1;", "stage++;",
+                      'System.out.println("Fuel: " + fuel);', 'System.out.println("Stage: " + stage);'),
+              [{"on": "fuel -= 30;", "say": "The same as `fuel = fuel - 30;`. `fuel` goes from 100 to 70."},
+               {"on": "fuel *= 2;", "say": "The same as `fuel = fuel * 2;`. `fuel` goes from 70 to 140."},
+               {"on": "stage++;", "say": "`stage` goes up by one, from 1 to 2."},
+               {"on": 'System.out.println("Fuel: " + fuel);', "say": "This prints `Fuel: 140`."},
+               {"on": 'System.out.println("Stage: " + stage);', "say": "This prints `Stage: 2`."}]),
+
+    choose_one("predict-short", "What does this code print?",
+               [c("seven", "7"),
+                c("eight", "8", "8 is the value after += 3. The line after it takes 1 away."),
+                c("four", "4", "+= 3 adds 3 to count. It doesn't make count 3.")],
+               "seven",
+               "`count` starts at 5, becomes 8 with `+= 3`, and then 7 with `--`.",
+               before="int count = 5;\ncount += 3;\ncount--;\nSystem.out.println(count);"),
+
+    workspace("boarding", "Count the Boarding",
+              """## Changing by One, or by More
+```java
+int seats = 6;
+seats--;
+seats -= 2;
+```
+Now `seats` holds 3.""",
+              """Three crew members board, one at a time: use `++` on `onBoard` once for each of them. Then the engines warm up and use 25 fuel: take it away with `-=`. Then print:
+
+```text
+On board: 3
+Fuel: 75
+```""",
+              program("int onBoard = 0;", "int fuel = 100;", ""),
+              program("int onBoard = 0;", "int fuel = 100;", "onBoard++;", "onBoard++;", "onBoard++;", "fuel -= 25;",
+                      'System.out.println("On board: " + onBoard);', 'System.out.println("Fuel: " + fuel);'),
+              [{"prints": "On board: 3\nFuel: 75",
+                "hint": "Did all three crew members board, and did the fuel go down by 25?"}],
+              ["Write onBoard++; three times, each on its own line.",
+               "Then write fuel -= 25; and print both variables after their labels."],
+              "Each `onBoard++` added one, so three of them made 3. `fuel -= 25` took 25 from 100."),
+]}
+
+mix_types = {"id": "mix-int-double", "name": "Mix Whole and Decimal Numbers", "pages": [
+    text("double-wins", "Whole and Decimal Together", """## The Answer Is a double
+When a calculation mixes an `int` and a `double`, the answer is a `double`:
+```java
+int crew = 4;
+double ration = 2.5;
+System.out.println(crew * ration);
+```
+This prints `10.0`. The `.0` shows that the answer is a `double`, even though it is a whole number.
+
+## Two int Variables Still Divide as Whole Numbers
+```java
+int total = 7;
+int crew = 2;
+System.out.println(total / crew);
+```
+This prints `3`. Both variables are `int`s, so Java drops the `.5`, as it does with `7 / 2`."""),
+
+    text("casting", "Change the Type", """## Use an int as a double
+Put `(double)` in front of a value to use it as a `double`. Changing a value's type like this is called **casting**:
+```java
+int total = 7;
+int crew = 2;
+System.out.println((double) total / crew);
+```
+This prints `3.5`. Java turns `total` into `7.0` first, so the division keeps its decimal part.
+
+## Use a double as an int
+`(int)` does the opposite. It drops everything after the decimal point, without rounding:
+```java
+double fuel = 72.9;
+System.out.println((int) fuel);
+```
+This prints `72`."""),
+
+    choose_many("which-print-two-point-five", "Each of these goes inside `println`. Which of them print 2.5?",
+                [c("decimal", "5 / 2.0"),
+                 c("cast", "(double) 5 / 2"),
+                 c("whole", "5 / 2", "Both numbers are whole numbers, so this prints 2."),
+                 c("cast-late", "(double) (5 / 2)", "The parentheses go first: 5 / 2 is 2, and casting 2 gives 2.0.")],
+                ["decimal", "cast"],
+                "In `5 / 2.0` and `(double) 5 / 2`, one number is a `double` before the division, so the answer keeps its `.5`."),
+
+    workspace("share-rations", "Share the Rations",
+              """## Decimal or Whole
+```java
+int water = 10;
+int crew = 4;
+System.out.println((double) water / crew);
+System.out.println(water / crew);
+```
+This prints `2.5`, then `2`.""",
+              """Share 9 rations between 4 crew. Print each one's share as a decimal, then the whole rations each one gets:
+
+```text
+Share: 2.25
+Whole rations each: 2
+```""",
+              program("int rations = 9;", "int crew = 4;", ""),
+              program("int rations = 9;", "int crew = 4;",
+                      'System.out.println("Share: " + ((double) rations / crew));',
+                      'System.out.println("Whole rations each: " + (rations / crew));'),
+              [{"prints": "Share: 2.25\nWhole rations each: 2",
+                "hint": "Which line needs (double) so the division keeps its decimal part?"}],
+              ["The share needs (double) in front of rations. The whole rations don't.",
+               'The first line is System.out.println("Share: " + ((double) rations / crew));'],
+              "Casting `rations` to a `double` kept the `.25`. Without it, the two `int`s divided to the whole number 2."),
+]}
+
+math_methods = {"id": "math-methods", "name": "Java's Math Helpers", "pages": [
+    text("max-min", "Larger and Smaller", """## Ready-Made Calculations
+Java comes with ready-made calculations, under the name `Math`. You give one some numbers in parentheses, and it gives back an answer:
+```java
+System.out.println(Math.max(4, 9));
+System.out.println(Math.min(4, 9));
+```
+This prints:
+```text
+9
+4
+```
+`Math.max` gives the larger of two numbers, and `Math.min` gives the smaller one."""),
+
+    choose_one("predict-max", "What does this statement print?",
+               [c("twelve", "12"),
+                c("seven", "7", "7 is the smaller number. Math.max gives the larger one."),
+                c("nineteen", "19", "Math.max doesn't add. It gives the larger of the two numbers.")],
+               "twelve",
+               "`Math.max` gives the larger of its two numbers, and 12 is larger than 7.",
+               before="System.out.println(Math.max(12, 7));"),
+
+    text("roots-rounding", "Roots, Rounding and Distance", """## Three More
+```java
+System.out.println(Math.sqrt(64));
+System.out.println(Math.round(2.6));
+System.out.println(Math.abs(-5));
+```
+This prints:
+```text
+8.0
+3
+5
+```
+`Math.sqrt` gives the square root, always as a `double`. `Math.round` rounds to the nearest whole number, so 2.5 and above round up. `Math.abs` gives the number without its minus sign: how far it is from 0."""),
+
+    workspace("check-readings", "Check the Readings",
+              """## Keep an Answer to Use Again
+An answer from `Math` can go into a variable, like any other value:
+```java
+double highest = Math.max(3.2, 4.8);
+System.out.println(Math.round(highest));
+```
+This prints `5`.""",
+              """Two sensors give the readings in `left` and `right`. Print the higher reading, then the lower reading rounded to a whole number:
+
+```text
+Highest: 9.2
+Lowest, rounded: 8
+```""",
+              program("double left = 7.6;", "double right = 9.2;", ""),
+              program("double left = 7.6;", "double right = 9.2;",
+                      'System.out.println("Highest: " + Math.max(left, right));',
+                      "double lowest = Math.min(left, right);",
+                      'System.out.println("Lowest, rounded: " + Math.round(lowest));'),
+              [{"prints": "Highest: 9.2\nLowest, rounded: 8",
+                "hint": "Did you round the lower reading, and leave the higher one as it is?"}],
+              ["Math.max(left, right) gives the higher reading.",
+               "Keep Math.min(left, right) in a double named lowest, then print Math.round(lowest)."],
+              "`Math.max` picked 9.2. `Math.min` picked 7.6, and `Math.round` rounded it up to 8."),
+]}
+
+fuel_planner = {"id": "fuel-planner", "name": "Chapter Check: Fuel Planner", "pages": [
+    choose_one("check-divide", "What does this statement print?",
+               [c("three", "3"),
+                c("decimal", "3.4", "Both numbers are whole numbers, so Java drops the .4."),
+                c("two", "2", "2 is the remainder. / gives the number of whole 5s in 17.")],
+               "three",
+               "17 holds three whole 5s, and both numbers are `int`s, so Java prints 3.",
+               before="System.out.println(17 / 5);"),
+
+    choose_one("check-remainder", "What does this statement print?",
+               [c("two", "2"),
+                c("three", "3", "3 is how many whole 5s fit in 17. % gives what is left over."),
+                c("decimal", "3.4", "% gives the remainder, a whole number, not the answer of a division.")],
+               "two",
+               "Three 5s make 15, and 17 - 15 leaves 2.",
+               before="System.out.println(17 % 5);"),
+
+    choose_one("check-short", "What does this code print?",
+               [c("twenty-six", "26"),
+                c("twenty-five", "25", "25 is the value after -= 15. The ++ after it adds one more."),
+                c("fifty-six", "56", "-= takes 15 away. It doesn't add it.")],
+               "twenty-six",
+               "`fuel` goes from 40 to 25 with `-= 15`, then to 26 with `++`.",
+               before="int fuel = 40;\nfuel -= 15;\nfuel++;\nSystem.out.println(fuel);"),
+
+    choose_one("check-cast", "Which of these statements prints 3.5?",
+               [c("cast", "System.out.println((double) 7 / 2);"),
+                c("cast-late", "System.out.println((double) (7 / 2));", "7 / 2 in parentheses goes first and gives 3, so this prints 3.0."),
+                c("whole", "System.out.println(7 / 2);", "Both numbers are whole numbers, so this prints 3.")],
+               "cast",
+               "`(double) 7` makes 7.0 before the division, so the answer keeps its decimal part."),
+
+    workspace("plan-the-fuel", "Plan the Fuel",
+              """## What You Can Use
+
+- `/` gives whole groups, and `%` gives what is left over.
+- `*`, `/` and `%` come before `+` and `-`. Parentheses come first of all.
+- `+=`, `-=`, `++` and `--` change a variable the short way.
+- `(double)` keeps the decimal part of a division.""",
+              """The tank holds 250 fuel, and each trip uses 60. Print how many whole trips the fuel covers and how much is left over. Then keep what is left over in a variable, add a refill of 100 to it with `+=`, and print it:
+
+```text
+Trips: 4
+Left over: 10
+After refill: 110
+```""",
+              program("int fuel = 250;", "int perTrip = 60;", ""),
+              program("int fuel = 250;", "int perTrip = 60;",
+                      'System.out.println("Trips: " + (fuel / perTrip));',
+                      "int left = fuel % perTrip;",
+                      'System.out.println("Left over: " + left);',
+                      "left += 100;",
+                      'System.out.println("After refill: " + left);'),
+              [{"prints": "Trips: 4\nLeft over: 10\nAfter refill: 110",
+                "hint": "Check each line: whole trips with /, what is left with %, and the refill added to what was left."}],
+              ["Trips is fuel / perTrip, and what is left over is fuel % perTrip.",
+               "Write int left = fuel % perTrip; then left += 100; before printing the last line."],
+              "`/` counted 4 whole trips, `%` found the 10 left over, and `+=` added the refill to it."),
+]}
+
+CHAPTER3 = [divide_numbers, order_of_operations, shorter_changes, mix_types, math_methods, fuel_planner]
+
+
 CHAPTER2 = [make_a_variable, change_a_variable, join_text, kinds_of_values, names_and_final, chapter2_check]
 
 COURSE = {
@@ -888,8 +1276,11 @@ COURSE = {
         {"id": "variables", "name": "Store Values in Variables",
          "about": "Give a value a name, use it, and change it as the program runs. You'll meet the five kinds of value you'll use most: whole numbers, decimal numbers, text, single characters, and true or false.",
          "lessons": [l["id"] for l in CHAPTER2]},
+        {"id": "operators", "name": "Calculate with Operators",
+         "about": "Divide, find what is left over, and control the order Java works out a calculation in. You'll also change variables the short way, mix whole and decimal numbers, and use Java's ready-made Math calculations.",
+         "lessons": [l["id"] for l in CHAPTER3]},
     ],
-    "lessons": [meet_java, print_text, read_errors, print_numbers, print_and_comments, chapter_check] + CHAPTER2,
+    "lessons": [meet_java, print_text, read_errors, print_numbers, print_and_comments, chapter_check] + CHAPTER2 + CHAPTER3,
     "author": "Claude, by hand, for PR 741",
 }
 
