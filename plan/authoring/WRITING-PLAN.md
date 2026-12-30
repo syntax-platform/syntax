@@ -223,6 +223,29 @@ What the author found confusing in Syntax itself:
 
 These go in step 4 of the order of work. None of them needs a new rule.
 
+### Stiff lines in draft 2, and how a tutor would say them
+
+T'jae: "the writing's still weird". The cause is partly the draft guidance itself, which said "Short sentences, one fact each", so the AI wrote clipped, definition-style lines. The draft now asks for a tutor's voice instead ("Talk to the learner like a tutor beside them"), with these as its kind of example.
+
+| Draft 2 says | A tutor would say |
+| --- | --- |
+| "This is a whole Java program. It is ready to run." | (nothing: the title already says it) |
+| "Press Run. The output panel shows one line:" | "Press Run. The output panel will say:" |
+| "The words the program prints are the ones inside the quotes, "Hello". Change them, press Run again, and the output changes too." | "Change the words in the quotes and press Run again. The output changes with them." |
+| "System.out.println prints a line of output. What it prints goes inside the brackets." | "System.out.println shows a line on the screen. Put what it should show inside the brackets." |
+| "The ; at the end closes the statement. A statement is one instruction. Leave it out and Java will not run the program." | "Each instruction, called a statement, ends with ;. Leave it off and Java won't run your program." |
+| "A number needs no quotes. Output line 2: 3. Each println starts a new line, so the 3 sits under the words." | "Numbers don't need quotes. Each println starts a new line, so 3 shows up under the words." |
+| "With no quotes, Java works out the sum before printing. Output line 3: 6, the price of two tickets." | "Without quotes, Java does the sum first, so this line prints 6." |
+| "A variable is a named place that keeps a value for later lines." | "A variable gives a value a name, so later lines can use it." |
+| "= stores the value on the right in the variable on the left. It is an instruction, not a question." | "= puts the value on the right into the variable on the left. It doesn't ask whether they're equal, the way it does in maths." |
+| "The two lines above print nothing. Output appears only when println runs:" | "Saving a value doesn't show anything. You only see output when println runs:" |
+| "A rule can look right and still be wrong at the edge. Run it for the last order that should not get 2 off and the first one that should." | "A rule can look right and still go wrong at exactly 5. Try 4 tickets, which gets no discount, and 5, which does." |
+| "Nothing new here. Everything this program needs has come before:" | "You've already seen everything this program needs:" |
+
+**Hello World first.** For a beginner programming course, the draft example now suggests opening with a program that prints `Hello, World!`, as most courses do, with the course's own story (tickets) once the basics are in. It is a suggested default, not a rule: a person who asks for another start gets it.
+
+**A gentler first coding page.** T'jae found that opening straight onto the code page feels abrupt. Three mock-ups of showing the question first and the code a click later are in a design canvas (linked from the PR). The pick: the code waits as a narrow strip at the right and slides in, so the question never moves. Not built until T'jae chooses.
+
 ## Appendix: the draft given to the AI in section 6
 
 - `packages/mcp/directions/repertoire/code.md`: the example first lesson, with why each page is there.
