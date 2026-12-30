@@ -1,5 +1,6 @@
-/* A place to work, made of windows with a gap between them. On a computer the code is on the left, always, under what to
-   do, and what it does is on the right, under the explaining. The gaps can be moved. On a phone the same windows lie over
+/* A place to work, made of windows with a gap between them. On a computer the question (the explaining, then what to do)
+   is on the left over what the code does, and the code is on the right, as on every page where code is typed. The gaps
+   can be moved. On a phone the same windows lie over
    each other and one is seen. */
 .sx-work {
   --code-line: 28px;
@@ -21,15 +22,17 @@
 
 /* ---- The windows ---- */
 .sx-work-window { box-sizing: border-box; min-width: 0; min-height: 0; border: 2px solid var(--sx-tint-3); border-radius: 22px; background: var(--sx-bg); overflow: hidden; }
-.sx-work-left { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; min-height: 0; }
-.sx-work-left > .sx-work-code { flex: 1; }
-.sx-work-right { display: grid; grid-template-rows: calc(var(--words) - var(--gap) / 2) var(--gap) minmax(0, 1fr); min-width: 0; min-height: 0; }
-.sx-work-right > .sx-work-window:not(.sx-work-results) { display: flex; }
+.sx-work-left, .sx-work-coding { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; min-height: 0; }
+.sx-work-coding > .sx-work-code { flex: 1; }
+.sx-work:has(> .sx-work-asks) { grid-template-columns: minmax(0, 1fr) var(--gap) calc(var(--code) - var(--gap) / 2); }
+.sx-work-asks { display: grid; grid-template-rows: calc(var(--words) - var(--gap) / 2) var(--gap) minmax(0, 1fr); min-width: 0; min-height: 0; }
+.sx-work-asks > .sx-work-window:not(.sx-work-results) { display: flex; }
 /* The lesson's own card opens up, so that each window stands by itself, down to the foot of the screen. */
 .sx-lesson-stage .sx-work { box-sizing: border-box; padding: 0 12px calc(12px + env(safe-area-inset-bottom, 0px)); }
 /* The bar lies over the foot of the code, inside its window, and whatever scrolls under it ends clear of it. */
 .sx-work { --bar: 70px; --clear: calc(var(--bar) + 20px); }
 .sx-work > .sx-foot-bar-slot { left: 14px; right: calc((100% - 24px) * (100 - var(--code-share)) / 100 + 12px + var(--gap) / 2 + 2px); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); height: var(--bar); --corner: 20px; }
+.sx-work:has(> .sx-work-asks) > .sx-foot-bar-slot { left: calc((100% - 24px) * (100 - var(--code-share)) / 100 + 12px + var(--gap) / 2 + 2px); right: 14px; }
 
 /* ---- What to do ---- */
 .sx-work-teach { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
@@ -50,8 +53,6 @@
 .sx-work-task { position: relative; flex: none; box-sizing: border-box; max-height: 52%; padding: 18px 32px 22px; overflow: hidden auto; overscroll-behavior: contain; font-size: 17px; line-height: 1.5; outline: none; }
 .sx-work-teach > .sx-work-task { border-top: 2px solid var(--hair); background: var(--sx-tint-1); }
 .sx-work-teach > .sx-work-task .sx-code { background: var(--sx-bg); }
-.sx-work-left > .sx-work-task { max-height: 36%; padding: 14px 24px 18px; }
-.sx-work-left > .sx-work-task > * + * { margin-top: 4px; }
 .sx-work-task > * + * { margin-top: 8px; }
 .sx-work-task h3 { margin: 0; font-size: 17px; line-height: 24px; font-weight: 700; letter-spacing: -0.01em; }
 .sx-work-task p { margin-bottom: 0; text-wrap: pretty; overflow-wrap: anywhere; }
@@ -223,7 +224,7 @@ pre + .sx-work-mistake { margin-top: 14px; }
 .sx-work[data-place] .sx-work-shown, .sx-work[data-place] .sx-work-teach > .sx-work-task { padding-bottom: var(--clear); }
 .sx-work[data-place] .sx-work-results::after { display: none; }
 .sx-work[data-place] > .sx-work-places { justify-self: center; margin: 8px 0; }
-.sx-work[data-place] > :is(.sx-work-left, .sx-work-right) { display: contents; }
+.sx-work[data-place] > :is(.sx-work-coding, .sx-work-asks) { display: contents; }
 .sx-work[data-place] .sx-work-window { grid-area: 2 / 1; visibility: hidden; border-radius: 20px; }
 .sx-work[data-place='task'] .sx-work-teach,
 .sx-work[data-place='code'] .sx-work-code,
