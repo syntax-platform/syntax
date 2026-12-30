@@ -185,6 +185,43 @@ The full sample is in `plan/authoring/repertoire-sample/`, next to the course it
 
 Steps 1 to 5 change only what Syntax tells the AI and how it checks, on PR #741. Step 6 changes what learners see, so each part waits for your yes. Nothing is merged or released.
 
+## 9. What the next two samples showed
+
+After the first sample, the example lesson was fixed (branch `authoring-repertoire-draft`, commit 3e23265) and a fresh strong AI wrote the course twice more: chapter 1 alone, then the whole course. The whole course is [repertoire-sample/ticket-prices-in-java-draft-2.md](repertoire-sample/ticket-prices-in-java-draft-2.md), and it plays from a link (see that folder's README).
+
+```
+                        RERUN 1 (today's PR)        DRAFT 2 (draft guidance)
+First thing to do       lesson 3                    page 1: run a program, change what it prints
+Opening page            prose on "a program"        none; "What You Just Did" comes after the run
+Made-up words           "frame"                     none
+Talk about the course   "First piece:"              none
+Lessons refused         1 of 12 (rerun 2)           0 of 11
+```
+
+Two more causes, found while reading:
+- **The course's topic was used as the subject.** The first brief said "what A small Java ticket-price program is", so the opening talked about a kiosk, not Java. The draft names the subject (Java) instead.
+- **"None gives None"** in the first rerun's page-by-page file was the file printer reading a test on printed output. The course itself was right; the printer is fixed.
+
+What is still wrong in draft 2, and the layer of the plan that answers it:
+
+| Fault | Where | Layer |
+| --- | --- | --- |
+| Methods, `return`, parameters and `static` arrive together, only in the panel beside the editor, one lesson before the end | Ch 4, lesson 10 | B (a chapter-opener example) and C (when a workspace may bring in a new idea) |
+| The final project is an exact task, not the learner's own | Ch 4, lesson 11 | B (a project example that leaves names, prices and story to the learner) |
+| "Why Java" sits between questions in lesson 2 | Ch 1, lesson 2 | B (it ends the first lesson after the first success) |
+| Joining words and a number with `+`, and `-`, are taught only beside the editor and used at once | Ch 2, lesson 5 | C |
+| Code typed into a question, and code shown as text instead of a code figure | Ch 1 lesson 3; Ch 2 lesson 6; Ch 3 lessons 8 and 9 | C (each page kind says where its code goes) |
+| A question that works most of the answer for the learner; a question that asks two things | Ch 3, lesson 8 | A (check on a new case; one question, one answer) |
+| Program and output in one fill-gaps box | Ch 2, lesson 4 | C |
+
+What the author found confusing in Syntax itself:
+- Syntax says "N things to look at when the course is finished" after a save, and does not say what they are until the end.
+- "Shown, for later" never shrinks: println stayed "for later" after a lesson taught it.
+- Mending a lesson drops its kind unless it is sent again; the fix for code in a question says "beside input" where it means the page's `before`; fill-gaps counts gaps from 1 while pages count from 0.
+- The workspace guidance asks for a function to test, while the Java notes say to test printed output.
+
+These go in step 4 of the order of work. None of them needs a new rule.
+
 ## Appendix: the draft given to the AI in section 6
 
 - `packages/mcp/directions/repertoire/code.md`: the example first lesson, with why each page is there.
