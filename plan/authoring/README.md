@@ -1,13 +1,15 @@
 # Course authoring rebuild
 
-Working notes for the rebuild of how an AI makes a Syntax course through the browser MCP. This folder holds the research notes and the design. The code changes land in `packages/mcp`, `packages/course` and `server` on the same branch.
+Working notes for the rebuild of how an AI makes a Syntax course through the browser MCP. The code changes land in `packages/mcp`, `packages/course` and `server` on the same branch. Start with [PROGRESS.md](PROGRESS.md).
 
 | Step | State |
 | --- | --- |
-| Read the old plan, pilot, research and the current code | Done |
-| Research: browser hosts, small-model reliability, writing, learning science | Notes 01 to 04 in research/, more coming |
-| Design: lesson types by purpose, writing foundation, tool-reply contract, server guarantees, decisions | Not started |
-| Prove: the three pilot cases through a local MCP, scored | Not started |
-| Build with tests | Not started |
+| Research: hosts, small models, writing, learning science, course structure, chapters, openings and reuse | Done: research/01 to 08 |
+| Design | Done: DESIGN.md, WALKTHROUGH.md |
+| Build with tests | Done; every check on the PR passes |
+| Baseline pilot on today's Syntax | Done: baseline/ (15 of 30 lesson saves refused) |
+| First rerun on this branch, strong model, scored blind | Done: rerun-1/ (10 of 48 refused; maths better, Java and optics worse, causes found) |
+| Fix what the rerun showed, then rerun | Next |
+| Small model | Not proved: none reachable from the build machine |
 
 Nothing here is merged or released. A merge to `main` becomes an Alpha, so this branch waits for the owner's yes.

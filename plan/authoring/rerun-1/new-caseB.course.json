@@ -1,0 +1,2911 @@
+{
+ "outline": {
+  "open": "http://localhost:5189/create?course=227bdee4-de5b-4031-81dd-d0870eedb0dc",
+  "version": 12,
+  "id": "comparing-two-pricing-plans",
+  "kind": "course",
+  "name": "Comparing Two Pricing Plans",
+  "colour": "coral",
+  "picture": "currency-usd-in-blue",
+  "subject": "Algebra",
+  "levelSize": 4,
+  "description": "Given two new pricing plans, write their equations, find where they cost the same by substitution, and decide which plan is cheaper for any amount of use.",
+  "schemaVersion": 1,
+  "lessons": [
+   {
+    "id": "a-pricing-plan-as-an-equation",
+    "name": "A Pricing Plan as an Equation",
+    "pages": [
+     {
+      "id": "text-1",
+      "kind": "passage",
+      "task": "Read the passage"
+     },
+     {
+      "id": "text-2",
+      "kind": "text",
+      "task": "Read this"
+     },
+     {
+      "id": "keypad-3",
+      "kind": "keypad",
+      "task": "Type the number"
+     },
+     {
+      "id": "choose-one-4",
+      "kind": "choose-one",
+      "task": "Choose the right answer"
+     },
+     {
+      "id": "text-5",
+      "kind": "text",
+      "task": "Read this"
+     },
+     {
+      "id": "plot-6",
+      "kind": "plot",
+      "task": "Move it until it fits"
+     },
+     {
+      "id": "keypad-7",
+      "kind": "keypad",
+      "task": "Type the number"
+     }
+    ]
+   },
+   {
+    "id": "compare-two-plans-at-one-amount",
+    "name": "Compare Two Plans at One Amount",
+    "pages": [
+     {
+      "id": "text-1",
+      "kind": "text",
+      "task": "Read this"
+     },
+     {
+      "id": "keypad-2",
+      "kind": "keypad",
+      "task": "Type the number"
+     },
+     {
+      "id": "choose-one-3",
+      "kind": "choose-one",
+      "task": "Choose the right answer"
+     },
+     {
+      "id": "text-4",
+      "kind": "text",
+      "task": "Read this"
+     },
+     {
+      "id": "keypad-5",
+      "kind": "keypad",
+      "task": "Type the number"
+     },
+     {
+      "id": "choose-one-6",
+      "kind": "choose-one",
+      "task": "Choose the right answer"
+     }
+    ]
+   },
+   {
+    "id": "what-the-intersection-means",
+    "name": "What the Intersection Means",
+    "pages": [
+     {
+      "id": "text-1",
+      "kind": "text",
+      "task": "Read this"
+     },
+     {
+      "id": "text-2",
+      "kind": "text",
+      "task": "Read this"
+     },
+     {
+      "id": "plot-3",
+      "kind": "plot",
+      "task": "Move it until it fits"
+     },
+     {
+      "id": "choose-one-4",
+      "kind": "choose-one",
+      "task": "Choose the right answer"
+     },
+     {
+      "id": "choose-one-5",
+      "kind": "choose-one",
+      "task": "Choose the right answer"
+     },
+     {
+      "id": "text-6",
+      "kind": "text",
+      "task": "Read this"
+     },
+     {
+      "id": "keypad-7",
+      "kind": "keypad",
+      "task": "Type the number"
+     },
+     {
+      "id": "choose-one-8",
+      "kind": "choose-one",
+      "task": "Choose the right answer"
+     }
+    ]
+   },
+   {
+    "id": "read-and-check-an-intersection",
+    "name": "Read and Check an Intersection",
+    "pages": [
+     {
+      "id": "text-1",
+      "kind": "text",
+      "task": "Read this"
+     },
+     {
+      "id": "keypad-2",
+      "kind": "keypad",
+      "task": "Type the number"
+     },
+     {
+      "id": "keypad-3",
+      "kind": "keypad",
+      "task": "Type the number"
+     },
+     {
+      "id": "choose-one-4",
+      "kind": "choose-one",
+      "task": "Choose the right answer"
+     },
+     {
+      "id": "plot-5",
+      "kind": "plot",
+      "task": "Move it until it fits"
+     },
+     {
+      "id": "keypad-6",
+      "kind": "keypad",
+      "task": "Type the number"
+     }
+    ]
+   },
+   {
+    "id": "keep-both-sides-equal",
+    "name": "Keep Both Sides Equal",
+    "pages": [
+     {
+      "id": "text-1",
+      "kind": "text",
+      "task": "Read this"
+     },
+     {
+      "id": "text-2",
+      "kind": "text",
+      "task": "Read this"
+     },
+     {
+      "id": "choose-one-3",
+      "kind": "choose-one",
+      "task": "Choose the right answer"
+     },
+     {
+      "id": "keypad-4",
+      "kind": "keypad",
+      "task": "Type the number"
+     },
+     {
+      "id": "keypad-5",
+      "kind": "keypad",
+      "task": "Type the number"
+     },
+     {
+      "id": "choose-one-6",
+      "kind": "choose-one",
+      "task": "Choose the right answer"
+     },
+     {
+      "id": "keypad-7",
+      "kind": "keypad",
+      "task": "Type the number"
+     }
+    ]
+   },
+   {
+    "id": "the-letter-on-both-sides",
+    "name": "The Letter on Both Sides",
+    "pages": [
+     {
+      "id": "text-1",
+      "kind": "text",
+      "task": "Read this"
+     },
+     {
+      "id": "choose-one-2",
+      "kind": "choose-one",
+      "task": "Choose the right answer"
+     },
+     {
+      "id": "keypad-3",
+      "kind": "keypad",
+      "task": "Type the number"
+     },
+     {
+      "id": "keypad-4",
+      "kind": "keypad",
+      "task": "Type the number"
+     },
+     {
+      "id": "text-5",
+      "kind": "text",
+      "task": "Read this"
+     },
+     {
+      "id": "keypad-6",
+      "kind": "keypad",
+      "task": "Type the number"
+     }
+    ]
+   },
+   {
+    "id": "solving-a-system-by-substitution",
+    "name": "Solving a System by Substitution",
+    "pages": [
+     {
+      "id": "text-1",
+      "kind": "text",
+      "task": "Read this"
+     },
+     {
+      "id": "text-2",
+      "kind": "text",
+      "task": "Read this"
+     },
+     {
+      "id": "choose-one-3",
+      "kind": "choose-one",
+      "task": "Choose the right answer"
+     },
+     {
+      "id": "keypad-4",
+      "kind": "keypad",
+      "task": "Type the number"
+     },
+     {
+      "id": "keypad-5",
+      "kind": "keypad",
+      "task": "Type the number"
+     },
+     {
+      "id": "keypad-6",
+      "kind": "keypad",
+      "task": "Type the number"
+     },
+     {
+      "id": "choose-one-7",
+      "kind": "choose-one",
+      "task": "Choose the right answer"
+     }
+    ]
+   },
+   {
+    "id": "find-the-break-even-yourself",
+    "name": "Find the Break-Even Yourself",
+    "pages": [
+     {
+      "id": "text-1",
+      "kind": "text",
+      "task": "Read this"
+     },
+     {
+      "id": "keypad-2",
+      "kind": "keypad",
+      "task": "Type the number"
+     },
+     {
+      "id": "keypad-3",
+      "kind": "keypad",
+      "task": "Type the number"
+     },
+     {
+      "id": "plot-4",
+      "kind": "plot",
+      "task": "Move it until it fits"
+     },
+     {
+      "id": "text-5",
+      "kind": "text",
+      "task": "Read this"
+     },
+     {
+      "id": "keypad-6",
+      "kind": "keypad",
+      "task": "Type the number"
+     },
+     {
+      "id": "keypad-7",
+      "kind": "keypad",
+      "task": "Type the number"
+     }
+    ]
+   },
+   {
+    "id": "mixed-check-plans-and-break-even",
+    "name": "Mixed Check: Plans and Break-Even",
+    "pages": [
+     {
+      "id": "keypad-1",
+      "kind": "keypad",
+      "task": "Type the number"
+     },
+     {
+      "id": "keypad-2",
+      "kind": "keypad",
+      "task": "Type the number"
+     },
+     {
+      "id": "choose-one-3",
+      "kind": "choose-one",
+      "task": "Choose the right answer"
+     },
+     {
+      "id": "keypad-4",
+      "kind": "keypad",
+      "task": "Type the number"
+     },
+     {
+      "id": "keypad-5",
+      "kind": "keypad",
+      "task": "Type the number"
+     },
+     {
+      "id": "choose-one-6",
+      "kind": "choose-one",
+      "task": "Choose the right answer"
+     }
+    ]
+   },
+   {
+    "id": "before-and-after-the-intersection",
+    "name": "Before and After the Intersection",
+    "pages": [
+     {
+      "id": "text-1",
+      "kind": "text",
+      "task": "Read this"
+     },
+     {
+      "id": "text-2",
+      "kind": "text",
+      "task": "Read this"
+     },
+     {
+      "id": "plot-3",
+      "kind": "plot",
+      "task": "Move it until it fits"
+     },
+     {
+      "id": "choose-one-4",
+      "kind": "choose-one",
+      "task": "Choose the right answer"
+     },
+     {
+      "id": "choose-one-5",
+      "kind": "choose-one",
+      "task": "Choose the right answer"
+     },
+     {
+      "id": "keypad-6",
+      "kind": "keypad",
+      "task": "Type the number"
+     }
+    ]
+   },
+   {
+    "id": "decide-with-less-help",
+    "name": "Decide with Less Help",
+    "pages": [
+     {
+      "id": "text-1",
+      "kind": "text",
+      "task": "Read this"
+     },
+     {
+      "id": "choose-one-2",
+      "kind": "choose-one",
+      "task": "Choose the right answer"
+     },
+     {
+      "id": "keypad-3",
+      "kind": "keypad",
+      "task": "Type the number"
+     },
+     {
+      "id": "text-4",
+      "kind": "text",
+      "task": "Read this"
+     },
+     {
+      "id": "choose-one-5",
+      "kind": "choose-one",
+      "task": "Choose the right answer"
+     },
+     {
+      "id": "choose-one-6",
+      "kind": "choose-one",
+      "task": "Choose the right answer"
+     },
+     {
+      "id": "choose-one-7",
+      "kind": "choose-one",
+      "task": "Choose the right answer"
+     }
+    ]
+   },
+   {
+    "id": "a-fresh-comparison-electricity-plans",
+    "name": "A Fresh Comparison: Electricity Plans",
+    "pages": [
+     {
+      "id": "text-1",
+      "kind": "text",
+      "task": "Read this"
+     },
+     {
+      "id": "keypad-2",
+      "kind": "keypad",
+      "task": "Type the number"
+     },
+     {
+      "id": "keypad-3",
+      "kind": "keypad",
+      "task": "Type the number"
+     },
+     {
+      "id": "keypad-4",
+      "kind": "keypad",
+      "task": "Type the number"
+     },
+     {
+      "id": "keypad-5",
+      "kind": "keypad",
+      "task": "Type the number"
+     },
+     {
+      "id": "choose-one-6",
+      "kind": "choose-one",
+      "task": "Choose the right answer"
+     },
+     {
+      "id": "choose-one-7",
+      "kind": "choose-one",
+      "task": "Choose the right answer"
+     },
+     {
+      "id": "choose-one-8",
+      "kind": "choose-one",
+      "task": "Choose the right answer"
+     }
+    ]
+   }
+  ],
+  "warnings": [],
+  "chapters": [
+   {
+    "id": "pricing-plans-as-equations",
+    "name": "Pricing Plans as Equations",
+    "about": "Phone, gym and streaming plans often charge a fixed fee plus a rate for each unit you use. This chapter shows how such a plan becomes an equation like $C = 0.10m + 25$ and a straight line on a graph, and how to compare two plans at one amount by substituting.",
+    "lessons": [
+     "a-pricing-plan-as-an-equation",
+     "compare-two-plans-at-one-amount"
+    ]
+   },
+   {
+    "id": "where-the-plans-cost-the-same",
+    "name": "Where the Plans Cost the Same",
+    "about": "When two plan lines cross, both plans charge the same amount for the same use. This chapter shows what that point means and why it splits the problem into two parts.",
+    "lessons": [
+     "what-the-intersection-means",
+     "read-and-check-an-intersection"
+    ]
+   },
+   {
+    "id": "solve-one-equation-for-a-letter",
+    "name": "Solve One Equation for a Letter",
+    "about": "Substitution ends with one equation in one letter. This chapter practises solving it with moves that keep both sides equal, and checking the answer by substituting it back.",
+    "lessons": [
+     "keep-both-sides-equal",
+     "the-letter-on-both-sides"
+    ]
+   },
+   {
+    "id": "find-the-break-even-by-substitution",
+    "name": "Find the Break-Even by Substitution",
+    "about": "Reading a graph gives an estimate; substitution gives the exact point. You set the two costs equal, solve, and put the answer back into both plans to check.",
+    "lessons": [
+     "solving-a-system-by-substitution",
+     "find-the-break-even-yourself",
+     "mixed-check-plans-and-break-even"
+    ]
+   },
+   {
+    "id": "decide-which-plan-is-cheaper",
+    "name": "Decide Which Plan Is Cheaper",
+    "about": "The intersection splits the amounts of use into two ranges. You follow a worked example, then make the decisions with less help, and finish with a fresh comparison of your own.",
+    "lessons": [
+     "before-and-after-the-intersection",
+     "decide-with-less-help",
+     "a-fresh-comparison-electricity-plans"
+    ]
+   }
+  ]
+ },
+ "lessons": [
+  {
+   "version": 12,
+   "lesson": {
+    "id": "a-pricing-plan-as-an-equation",
+    "name": "A Pricing Plan as an Equation",
+    "pages": [
+     {
+      "id": "text-1",
+      "kind": "passage",
+      "input": {
+       "text": "Phone companies, gyms, car rentals and streaming services often offer two or more plans. One plan has a low monthly fee but charges more for each unit you use. Another has a higher fee but charges less per unit. Which plan is cheaper depends on how much you use.\n\nEach plan can be written as a linear equation: cost equals a rate times the amount used, plus a fixed fee. Its graph is a straight line. With two plans you get two lines, and the place where they cross tells you the amount of use at which both plans cost the same.\n\nThis is how people choose a phone plan, a cell contract or a rental deal without guessing, and it is how businesses set prices. In this course you will write plans as equations, find where two plans cost the same by substitution, and decide which plan is cheaper for any amount of use.",
+       "title": "Comparing pricing plans"
+      }
+     },
+     {
+      "id": "text-2",
+      "kind": "text",
+      "input": {
+       "body": "Plan A costs 25 dollars a month plus 0.10 dollars for each minute of calls. Let $m$ be the number of minutes and $C$ the cost in dollars. Then\n\n$$C = 0.10m + 25$$\n\n- $25$ is the **fixed fee**: you pay 25 dollars even at $m = 0$ minutes.\n- $0.10$ is the **rate**: each extra minute adds 0.10 dollars.\n\nTo find the cost for 100 minutes, substitute $m = 100$:\n\n$C = 0.10(100) + 25$ — the rate times the minutes gives 10 dollars for calls.\n\n$C = 10 + 25 = 35$ — adding the fixed fee gives the month's cost.\n\nSo 100 minutes on Plan A costs 35 dollars.",
+       "title": "One plan as an equation"
+      }
+     },
+     {
+      "id": "keypad-3",
+      "kind": "keypad",
+      "input": {
+       "form": "number",
+       "after": "\\text{ dollars}",
+       "prompt": "Plan A is $C = 0.10m + 25$. What does Plan A cost for 200 minutes?",
+       "sameAs": "0.10 \\times 200 + 25",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "4",
+         "5"
+        ],
+        "target": [
+         "0",
+         ".",
+         "1",
+         "0",
+         "×",
+         "2",
+         "0",
+         "0",
+         "+",
+         "2",
+         "5"
+        ],
+        "letters": []
+       },
+       "mistakes": [
+        {
+         "say": "20 dollars is the cost of the 200 minutes alone. The fixed fee of 25 dollars is added on top.",
+         "entry": "20"
+        },
+        {
+         "say": "That adds 200 and 25. Each minute costs 0.10 dollars, so multiply 200 by $0.10$ first.",
+         "entry": "225"
+        }
+       ],
+       "whyRight": "$0.10(200) = 20$ dollars for the calls, and $20 + 25 = 45$ dollars with the fixed fee."
+      }
+     },
+     {
+      "id": "choose-one-4",
+      "kind": "choose-one",
+      "input": {
+       "why": "At $m = 0$, $C = 0.10(0) + 25 = 25$. The $25$ is the fixed fee; $0.10$ is the rate per minute, and $35$ is the cost at 100 minutes.",
+       "answer": "a",
+       "prompt": "In $C = 0.10m + 25$, which number is what you pay each month even if you make no calls?",
+       "choices": [
+        {
+         "id": "a",
+         "label": "$25$"
+        },
+        {
+         "id": "c",
+         "label": "$35$"
+        },
+        {
+         "id": "b",
+         "label": "$0.10$"
+        }
+       ]
+      }
+     },
+     {
+      "id": "text-5",
+      "kind": "text",
+      "input": {
+       "body": "Put minutes $m$ across and cost $C$ up. Every point on the line $C = 0.10m + 25$ is a number of minutes and that month's cost.\n\n- The line meets the cost axis at $C = 25$: that is the fixed fee, the cost at $m = 0$.\n- The slope is $0.10$: for every 100 minutes to the right, the line rises 10 dollars.\n\nSo the point $(100, 35)$ is on the line: 100 minutes cost 35 dollars, as you found by substituting.",
+       "title": "The plan as a graph"
+      }
+     },
+     {
+      "id": "plot-6",
+      "kind": "plot",
+      "input": {
+       "x": {
+        "max": 400,
+        "min": 0,
+        "label": "Minutes m"
+       },
+       "y": {
+        "max": 70,
+        "min": 0,
+        "label": "Cost C in $"
+       },
+       "why": "At $m = 150$, $C = 0.10(150) + 25 = 15 + 25 = 40$, so the point on the line is $(150, 40)$.",
+       "goal": {
+        "all": [
+         {
+          "value": "P.x",
+          "equals": 150
+         }
+        ],
+        "say": "At 150 minutes the point is at a cost of 40 dollars."
+       },
+       "wrong": "The point is at {P.x} minutes. Move it to 150 minutes.",
+       "curves": [
+        {
+         "name": "f",
+         "color": "blue",
+         "label": "Plan A: C = 0.10m + 25",
+         "formula": "0.10*x + 25"
+        }
+       ],
+       "points": [
+        {
+         "x": 50,
+         "y": 30,
+         "on": "f",
+         "drag": "x",
+         "name": "P",
+         "step": 10,
+         "color": "orange",
+         "label": "Plan A"
+        }
+       ],
+       "prompt": "Drag the point along Plan A's line to 150 minutes and read the cost.",
+       "caption": "At {P.x} minutes Plan A costs ${P.y}"
+      }
+     },
+     {
+      "id": "keypad-7",
+      "kind": "keypad",
+      "input": {
+       "pad": "expressions",
+       "form": "any",
+       "prompt": "Plan B costs 10 dollars a month plus 0.15 dollars for each minute. Write Plan B's equation, with $m$ for minutes.",
+       "sameAs": "0.15m + 10",
+       "worked": {
+        "pad": "expressions",
+        "shown": [
+         "0",
+         ".",
+         "1",
+         "5",
+         "m",
+         "+",
+         "1",
+         "0"
+        ],
+        "target": [
+         "0",
+         ".",
+         "1",
+         "5",
+         "m",
+         "+",
+         "1",
+         "0"
+        ],
+        "letters": [
+         "m"
+        ]
+       },
+       "mistakes": [
+        {
+         "say": "This charges 10 dollars per minute. The rate $0.15$ multiplies $m$, and the fixed fee $10$ is added on its own.",
+         "entry": "10m + 0.15"
+        }
+       ],
+       "whyRight": "The rate $0.15$ multiplies the minutes and the fixed fee $10$ is added: $C = 0.15m + 10$."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "version": 12,
+   "lesson": {
+    "id": "compare-two-plans-at-one-amount",
+    "name": "Compare Two Plans at One Amount",
+    "pages": [
+     {
+      "id": "text-1",
+      "kind": "text",
+      "input": {
+       "body": "To compare two plans, put the **same** number of minutes into both equations and compare the costs.\n\nPlan A: $C = 0.10m + 25$. Plan B: $C = 0.15m + 10$.\n\nAt $m = 100$ minutes:\n\n- Plan A: $C = 0.10(100) + 25 = 10 + 25 = 35$ dollars.\n- Plan B: $C = 0.15(100) + 10 = 15 + 10 = 25$ dollars.\n\nCompare: $25 < 35$, so at 100 minutes Plan B is cheaper, by 10 dollars. Plan B's lower fixed fee matters most when you use only a few minutes.",
+       "title": "Same minutes, both plans"
+      }
+     },
+     {
+      "id": "keypad-2",
+      "kind": "keypad",
+      "input": {
+       "form": "number",
+       "after": "\\text{ dollars}",
+       "prompt": "Now try 400 minutes. Plan A is already worked: $0.10(400) + 25 = 65$ dollars. What does Plan B, $C = 0.15m + 10$, cost for 400 minutes?",
+       "sameAs": "0.15 \\times 400 + 10",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "7",
+         "0"
+        ],
+        "target": [
+         "0",
+         ".",
+         "1",
+         "5",
+         "×",
+         "4",
+         "0",
+         "0",
+         "+",
+         "1",
+         "0"
+        ],
+        "letters": []
+       },
+       "mistakes": [
+        {
+         "say": "60 dollars is the cost of the 400 minutes alone. Plan B also adds its fixed fee of 10 dollars.",
+         "entry": "60"
+        },
+        {
+         "say": "65 dollars is Plan A at 400 minutes. Use Plan B's rate, 0.15, and its fee, 10.",
+         "entry": "65"
+        }
+       ],
+       "whyRight": "$0.15(400) = 60$ dollars for the minutes, plus the 10 dollar fee, is 70 dollars."
+      },
+      "before": [
+       {
+        "text": "C ="
+       }
+      ]
+     },
+     {
+      "id": "choose-one-3",
+      "kind": "choose-one",
+      "input": {
+       "why": "$65 < 70$, so Plan A is cheaper by 5 dollars. Plan B's higher rate of 0.15 dollars a minute adds up over 400 minutes and outweighs its lower fee.",
+       "hint": "Compare the two costs at 400 minutes. The smaller cost is the cheaper plan.",
+       "answer": "a",
+       "prompt": "At 400 minutes Plan A costs 65 dollars and Plan B costs 70 dollars. Which plan is cheaper at 400 minutes?",
+       "choices": [
+        {
+         "id": "c",
+         "label": "They cost the same"
+        },
+        {
+         "id": "a",
+         "label": "Plan A"
+        },
+        {
+         "id": "b",
+         "label": "Plan B"
+        }
+       ]
+      }
+     },
+     {
+      "id": "text-4",
+      "kind": "text",
+      "input": {
+       "body": "At 100 minutes Plan B was cheaper. At 400 minutes Plan A was cheaper. So the answer to \"which plan is cheaper?\" depends on how many minutes you use.\n\nPlan B starts lower (fee 10 against 25) but rises faster (0.15 a minute against 0.10). Each extra minute closes the gap by $0.15 - 0.10 = 0.05$ dollars, until Plan B catches up with Plan A.",
+       "title": "The cheaper plan changed"
+      }
+     },
+     {
+      "id": "keypad-5",
+      "kind": "keypad",
+      "input": {
+       "form": "number",
+       "after": "\\text{ dollars}",
+       "prompt": "Check 300 minutes. Plan A costs $0.10(300) + 25 = 55$ dollars. What does Plan B, $C = 0.15m + 10$, cost for 300 minutes?",
+       "sameAs": "0.15 \\times 300 + 10",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "5",
+         "5"
+        ],
+        "target": [
+         "0",
+         ".",
+         "1",
+         "5",
+         "×",
+         "3",
+         "0",
+         "0",
+         "+",
+         "1",
+         "0"
+        ],
+        "letters": []
+       },
+       "mistakes": [
+        {
+         "say": "45 dollars is the cost of the 300 minutes alone. Add Plan B's fixed fee of 10 dollars.",
+         "entry": "45"
+        }
+       ],
+       "whyRight": "$0.15(300) + 10 = 45 + 10 = 55$ dollars."
+      },
+      "before": [
+       {
+        "text": "C ="
+       }
+      ]
+     },
+     {
+      "id": "choose-one-6",
+      "kind": "choose-one",
+      "input": {
+       "why": "Both costs are 55 dollars, so at 300 minutes neither plan is cheaper. You will see in the next chapter that this is where the two plan lines cross.",
+       "answer": "c",
+       "prompt": "At 300 minutes Plan A costs 55 dollars and Plan B costs 55 dollars. Which is cheaper at 300 minutes?",
+       "choices": [
+        {
+         "id": "a",
+         "label": "Plan A"
+        },
+        {
+         "id": "b",
+         "label": "Plan B"
+        },
+        {
+         "id": "c",
+         "label": "They cost the same"
+        }
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "version": 12,
+   "lesson": {
+    "id": "what-the-intersection-means",
+    "name": "What the Intersection Means",
+    "pages": [
+     {
+      "id": "text-1",
+      "kind": "text",
+      "input": {
+       "body": "In chapter 1 you wrote plans as equations, drew them as lines and found costs by substituting. You saw Plan B cheaper at 100 minutes and Plan A cheaper at 400 minutes, and both at 55 dollars at 300 minutes.\n\nThis chapter is about that last point: the amount of use where two plans cost exactly the same. On the graph it is where the two lines cross. Knowing it is the key to choosing a plan.",
+       "title": "Where the plans cost the same"
+      }
+     },
+     {
+      "id": "text-2",
+      "kind": "text",
+      "input": {
+       "body": "Plan A: $C = 0.10m + 25$. Plan B: $C = 0.15m + 10$.\n\nThe **intersection** is the one point that is on both lines. Here it is $(300, 55)$.\n\n- The first coordinate, $300$, is minutes: the amount of use where the plans tie.\n- The second coordinate, $55$, is dollars: what each plan costs at 300 minutes.\n\nIt is on both lines because it makes both equations true:\n\nPlan A: $0.10(300) + 25 = 30 + 25 = 55$ ✓\n\nPlan B: $0.15(300) + 10 = 45 + 10 = 55$ ✓\n\nThis point is also called the **break-even point**: at 300 minutes neither plan is cheaper.",
+       "title": "The intersection"
+      }
+     },
+     {
+      "id": "plot-3",
+      "kind": "plot",
+      "input": {
+       "x": {
+        "max": 500,
+        "min": 0,
+        "label": "Minutes m"
+       },
+       "y": {
+        "max": 90,
+        "min": 0,
+        "label": "Cost C in dollars"
+       },
+       "why": "At $m = 300$ both equations give $C = 55$, so the point $(300, 55)$ is on both lines.",
+       "goal": {
+        "all": [
+         {
+          "value": "P.x",
+          "equals": 300
+         }
+        ],
+        "say": "At 300 minutes both plans cost 55 dollars: the lines cross at (300, 55)."
+       },
+       "hint": "Watch the two costs under the graph. Stop where they are equal.",
+       "wrong": "At {P.x} minutes the two costs are different. Keep moving until they match.",
+       "curves": [
+        {
+         "name": "f",
+         "color": "blue",
+         "label": "Plan A: C = 0.10m + 25",
+         "formula": "0.10*x + 25"
+        },
+        {
+         "name": "g",
+         "color": "orange",
+         "label": "Plan B: C = 0.15m + 10",
+         "formula": "0.15*x + 10"
+        }
+       ],
+       "points": [
+        {
+         "x": 100,
+         "y": 35,
+         "on": "f",
+         "drag": "x",
+         "name": "P",
+         "step": 10,
+         "color": "violet",
+         "label": "On Plan A"
+        }
+       ],
+       "prompt": "Drag the point along Plan A's line until it is where Plan A and Plan B cost the same.",
+       "caption": "At {P.x} minutes: Plan A {P.y} dollars, Plan B {0.15*P.x + 10} dollars"
+      }
+     },
+     {
+      "id": "choose-one-4",
+      "kind": "choose-one",
+      "input": {
+       "why": "The first coordinate is minutes and the second is the cost in dollars. At $m = 300$ each plan costs $C = 55$. At other amounts the costs differ.",
+       "hint": "Which axis is minutes and which is cost?",
+       "answer": "a",
+       "prompt": "Plan A and Plan B cross at $(300, 55)$. What does this point tell you?",
+       "choices": [
+        {
+         "id": "a",
+         "label": "At 300 minutes, both plans cost 55 dollars."
+        },
+        {
+         "id": "c",
+         "label": "Each plan costs 55 dollars for every 300 minutes, at any amount of use."
+        },
+        {
+         "id": "b",
+         "label": "Plan A costs 300 dollars and Plan B costs 55 dollars."
+        }
+       ]
+      }
+     },
+     {
+      "id": "choose-one-5",
+      "kind": "choose-one",
+      "input": {
+       "why": "The intersection must make both equations true. $(200, 45)$ fits Plan A but not Plan B, so it is on only one line.",
+       "hint": "Check whether the point makes both equations true.",
+       "answer": "a",
+       "prompt": "A classmate says Plan A and Plan B meet at $(200, 45)$. Plan A at 200 minutes is $0.10(200) + 25 = 45$. Plan B at 200 minutes is $0.15(200) + 10 = 40$. Is $(200, 45)$ the intersection?",
+       "choices": [
+        {
+         "id": "c",
+         "label": "Yes, because 45 is between the two fixed fees."
+        },
+        {
+         "id": "a",
+         "label": "No, because Plan B costs 40, not 45, at 200 minutes."
+        },
+        {
+         "id": "b",
+         "label": "Yes, because it is on Plan A's line."
+        }
+       ]
+      }
+     },
+     {
+      "id": "text-6",
+      "kind": "text",
+      "input": {
+       "body": "Gym X charges a 20 dollar monthly fee plus 5 dollars a visit: $C = 5v + 20$, where $v$ is visits.\n\nGym Y has no fee and charges 10 dollars a visit: $C = 10v$.\n\nTheir graphs cross at $(4, 40)$. Check it in Gym X: $5(4) + 20 = 20 + 20 = 40$ ✓",
+       "title": "A new pair of plans"
+      }
+     },
+     {
+      "id": "keypad-7",
+      "kind": "keypad",
+      "input": {
+       "form": "number",
+       "after": "\\text{ dollars}",
+       "prompt": "C =. To be sure $(4, 40)$ is the intersection, check Gym Y too. What does Gym Y, $C = 10v$, cost for 4 visits?",
+       "sameAs": "10 \\times 4",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "4",
+         "0"
+        ],
+        "target": [
+         "1",
+         "0",
+         "×",
+         "4"
+        ],
+        "letters": []
+       },
+       "mistakes": [
+        {
+         "say": "That adds the 20 dollar fee, which belongs to Gym X. Gym Y has no fee.",
+         "entry": "60"
+        }
+       ],
+       "whyRight": "$10(4) = 40$ dollars. Both gyms cost 40 dollars at 4 visits, so $(4, 40)$ is on both lines: it is the intersection."
+      }
+     },
+     {
+      "id": "choose-one-8",
+      "kind": "choose-one",
+      "input": {
+       "why": "The first coordinate is $v$, the number of visits. At 4 visits both gyms cost 40 dollars.",
+       "hint": "What does $v$ stand for in the gym equations?",
+       "answer": "a",
+       "prompt": "Gym X and Gym Y cross at $(4, 40)$. What does the 4 mean?",
+       "choices": [
+        {
+         "id": "b",
+         "label": "4 dollars a visit"
+        },
+        {
+         "id": "a",
+         "label": "4 visits a month, where the gyms cost the same"
+        },
+        {
+         "id": "c",
+         "label": "The gyms cost the same every 4 months"
+        }
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "version": 12,
+   "lesson": {
+    "id": "read-and-check-an-intersection",
+    "name": "Read and Check an Intersection",
+    "pages": [
+     {
+      "id": "text-1",
+      "kind": "text",
+      "input": {
+       "body": "Rental P charges a 40 dollar fee plus 0.30 dollars per kilometre. Rental Q charges a 20 dollar fee plus 0.50 dollars per kilometre. Let $k$ be kilometres driven and $C$ the cost in dollars.\n\n**Write each plan:** rate times $k$, plus the fee.\n\nRental P: $C = 0.30k + 40$\n\nRental Q: $C = 0.50k + 20$\n\n**Read the graph:** the two lines cross at about $(100, 70)$.\n\n**Check in Rental P:** $0.30(100) + 40 = 30 + 40 = 70$ ✓\n\nThe check in Rental Q is left to you.",
+       "title": "Worked example: two car rentals"
+      }
+     },
+     {
+      "id": "keypad-2",
+      "kind": "keypad",
+      "input": {
+       "pad": "expressions",
+       "form": "any",
+       "prompt": "C =. Rental Q charges a 20 dollar fee plus 0.50 dollars per kilometre. Write its equation, with $k$ for kilometres.",
+       "sameAs": "0.50k + 20",
+       "worked": {
+        "pad": "expressions",
+        "shown": [
+         "0",
+         ".",
+         "5",
+         "k",
+         "+",
+         "2",
+         "0"
+        ],
+        "target": [
+         "0",
+         ".",
+         "5",
+         "0",
+         "k",
+         "+",
+         "2",
+         "0"
+        ],
+        "letters": [
+         "k"
+        ]
+       },
+       "mistakes": [
+        {
+         "say": "That charges 20 dollars per kilometre. The rate 0.50 multiplies $k$; the fee 20 is added on its own.",
+         "entry": "20k + 0.50"
+        }
+       ],
+       "whyRight": "Rate times kilometres, plus the fixed fee: $C = 0.50k + 20$."
+      }
+     },
+     {
+      "id": "keypad-3",
+      "kind": "keypad",
+      "input": {
+       "form": "number",
+       "after": "\\text{ dollars}",
+       "prompt": "C =. Check the point $(100, 70)$ in Rental Q, $C = 0.50k + 20$. What does Rental Q cost for 100 kilometres?",
+       "sameAs": "0.50 \\times 100 + 20",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "7",
+         "0"
+        ],
+        "target": [
+         "0",
+         ".",
+         "5",
+         "0",
+         "×",
+         "1",
+         "0",
+         "0",
+         "+",
+         "2",
+         "0"
+        ],
+        "letters": []
+       },
+       "mistakes": [
+        {
+         "say": "50 dollars is the kilometres alone. Add Rental Q's fee of 20 dollars.",
+         "entry": "50"
+        }
+       ],
+       "whyRight": "$0.50(100) + 20 = 50 + 20 = 70$. Both rentals give 70 at 100 kilometres, so $(100, 70)$ is the intersection."
+      }
+     },
+     {
+      "id": "choose-one-4",
+      "kind": "choose-one",
+      "input": {
+       "why": "The first coordinate is $k$, kilometres, and the second is $C$, dollars. At 100 km both rentals cost 70 dollars.",
+       "hint": "The first number goes with the across axis, kilometres.",
+       "answer": "a",
+       "prompt": "The rentals cross at $(100, 70)$. Which sentence says what this means?",
+       "choices": [
+        {
+         "id": "a",
+         "label": "Driving 100 km, each rental costs 70 dollars."
+        },
+        {
+         "id": "c",
+         "label": "Rental P costs 100 dollars and Rental Q costs 70 dollars."
+        },
+        {
+         "id": "b",
+         "label": "Driving 70 km, each rental costs 100 dollars."
+        }
+       ]
+      }
+     },
+     {
+      "id": "plot-5",
+      "kind": "plot",
+      "input": {
+       "x": {
+        "max": 10,
+        "min": 0,
+        "label": "Games h"
+       },
+       "y": {
+        "max": 35,
+        "min": 0,
+        "label": "Cost C in dollars"
+       },
+       "why": "At $h = 4$: Lane One $2(4) + 6 = 14$ and Lane Two $3(4) + 2 = 14$. The point $(4, 14)$ is on both lines.",
+       "goal": {
+        "all": [
+         {
+          "value": "P.x",
+          "equals": 4
+         }
+        ],
+        "say": "At 4 games both alleys cost 14 dollars."
+       },
+       "hint": "Stop where the two costs under the graph are equal.",
+       "wrong": "At {P.x} games the costs are {P.y} and {3*P.x + 2}. Keep going until they match.",
+       "curves": [
+        {
+         "name": "f",
+         "color": "blue",
+         "label": "Lane One: C = 2h + 6",
+         "formula": "2*x + 6"
+        },
+        {
+         "name": "g",
+         "color": "orange",
+         "label": "Lane Two: C = 3h + 2",
+         "formula": "3*x + 2"
+        }
+       ],
+       "points": [
+        {
+         "x": 1,
+         "y": 8,
+         "on": "f",
+         "drag": "x",
+         "name": "P",
+         "step": 1,
+         "color": "violet",
+         "label": "On Lane One"
+        }
+       ],
+       "prompt": "Two bowling alleys: Lane One charges $C = 2h + 6$ and Lane Two charges $C = 3h + 2$, for $h$ games. Drag the point along Lane One's line to where the two alleys cost the same.",
+       "caption": "At {P.x} games: Lane One {P.y} dollars, Lane Two {3*P.x + 2} dollars"
+      }
+     },
+     {
+      "id": "keypad-6",
+      "kind": "keypad",
+      "input": {
+       "form": "number",
+       "after": "\\text{ dollars}",
+       "prompt": "C =. Lane One and Lane Two cross at 4 games. Substitute into Lane One, $C = 2h + 6$: what do 4 games cost at either alley?",
+       "sameAs": "2 \\times 4 + 6",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "1",
+         "4"
+        ],
+        "target": [
+         "2",
+         "×",
+         "4",
+         "+",
+         "6"
+        ],
+        "letters": []
+       },
+       "mistakes": [
+        {
+         "say": "8 dollars is the games alone. Lane One adds a 6 dollar fee.",
+         "entry": "8"
+        }
+       ],
+       "whyRight": "$2(4) + 6 = 14$, and Lane Two gives $3(4) + 2 = 14$ too. The intersection is $(4, 14)$: 4 games cost 14 dollars at either alley."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "version": 12,
+   "lesson": {
+    "id": "keep-both-sides-equal",
+    "name": "Keep Both Sides Equal",
+    "pages": [
+     {
+      "id": "text-1",
+      "kind": "text",
+      "input": {
+       "body": "In chapter 2 you read intersections off graphs and checked them by substituting. A graph only gives an estimate, and a crossing at $m = 287.5$ is hard to read.\n\nTo find the intersection exactly you will need to solve an equation with one letter. This chapter teaches that one step on its own, using plan questions such as \"how many minutes cost 70 dollars?\"",
+       "title": "From a graph to an exact answer"
+      }
+     },
+     {
+      "id": "text-2",
+      "kind": "text",
+      "input": {
+       "body": "Plan B is $C = 0.15m + 10$. How many minutes cost 70 dollars? Put $C = 70$:\n\n$$0.15m + 10 = 70$$\n\n**Undo the fee:** subtract 10 from **both** sides. Both sides were equal, and both lose 10, so they stay equal.\n\n$$0.15m = 60$$\n\n**Undo the rate:** divide **both** sides by 0.15.\n\n$$m = 60 \\div 0.15 = 400$$\n\n**Check:** $0.15(400) + 10 = 60 + 10 = 70$ ✓\n\nIf you subtract 10 from only the left side, you get $0.15m = 70$, which gives $m \\approx 467$. Put that back: $0.15(467) + 10 \\approx 80$, not 70. Changing one side broke the equation.",
+       "title": "Worked example: how many minutes for 70 dollars?"
+      }
+     },
+     {
+      "id": "choose-one-3",
+      "kind": "choose-one",
+      "input": {
+       "why": "Undo the fee first, and do it to both sides so they stay equal: $0.10m = 35$.",
+       "hint": "Which number is added to the minutes term? Do the same to both sides.",
+       "answer": "a",
+       "prompt": "Plan A is $C = 0.10m + 25$. To find how many minutes cost 60 dollars, you solve $0.10m + 25 = 60$. What is the first step?",
+       "choices": [
+        {
+         "id": "c",
+         "label": "Divide the left side by 0.10"
+        },
+        {
+         "id": "a",
+         "label": "Subtract 25 from both sides"
+        },
+        {
+         "id": "b",
+         "label": "Subtract 25 from the left side only"
+        }
+       ]
+      }
+     },
+     {
+      "id": "keypad-4",
+      "kind": "keypad",
+      "input": {
+       "form": "number",
+       "after": "\\text{ minutes}",
+       "prompt": "Solve $0.10m + 25 = 60$. After subtracting 25 from both sides you have $0.10m = 35$. What is $m$?",
+       "sameAs": "35 \\div 0.10",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "3",
+         "5",
+         "0"
+        ],
+        "target": [
+         "3",
+         "5",
+         "÷",
+         "0",
+         ".",
+         "1",
+         "0"
+        ],
+        "letters": []
+       },
+       "mistakes": [
+        {
+         "say": "That multiplies 35 by 0.10. To undo multiplying by 0.10, divide both sides by 0.10.",
+         "entry": "3.5"
+        },
+        {
+         "say": "600 is $60 \\div 0.10$: the 25 dollar fee was not taken off first.",
+         "entry": "600"
+        }
+       ],
+       "whyRight": "$35 \\div 0.10 = 350$ minutes."
+      },
+      "before": [
+       {
+        "text": "m ="
+       }
+      ]
+     },
+     {
+      "id": "keypad-5",
+      "kind": "keypad",
+      "input": {
+       "form": "number",
+       "after": "\\text{ dollars}",
+       "prompt": "C =. Check your answer: put $m = 350$ back into Plan A, $C = 0.10m + 25$. What does Plan A cost?",
+       "sameAs": "0.10 \\times 350 + 25",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "6",
+         "0"
+        ],
+        "target": [
+         "0",
+         ".",
+         "1",
+         "0",
+         "×",
+         "3",
+         "5",
+         "0",
+         "+",
+         "2",
+         "5"
+        ],
+        "letters": []
+       },
+       "mistakes": [],
+       "whyRight": "$0.10(350) + 25 = 35 + 25 = 60$ ✓. It matches the 60 dollars in the question, so $m = 350$ is right."
+      }
+     },
+     {
+      "id": "choose-one-6",
+      "kind": "choose-one",
+      "input": {
+       "why": "Taking 25 off the left only makes the sides unequal. Check: $0.10(600) + 25 = 85$, not 60.",
+       "hint": "Put 600 back into $0.10m + 25$ and see what you get.",
+       "answer": "a",
+       "prompt": "Sam solved $0.10m + 25 = 60$ by writing $0.10m = 60$ and got $m = 600$. What went wrong?",
+       "choices": [
+        {
+         "id": "a",
+         "label": "Sam took 25 off the left side but not the right side."
+        },
+        {
+         "id": "b",
+         "label": "Sam should have divided by 25."
+        },
+        {
+         "id": "c",
+         "label": "Nothing: 600 minutes cost 60 dollars."
+        }
+       ]
+      }
+     },
+     {
+      "id": "keypad-7",
+      "kind": "keypad",
+      "input": {
+       "form": "number",
+       "after": "\\text{ visits}",
+       "prompt": "Gym X is $C = 5v + 20$. How many visits cost 65 dollars? Solve $5v + 20 = 65$.",
+       "sameAs": "(65 - 20) \\div 5",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "9"
+        ],
+        "target": [
+         "(",
+         "6",
+         "5",
+         "-",
+         "2",
+         "0",
+         ")",
+         "÷",
+         "5"
+        ],
+        "letters": []
+       },
+       "mistakes": [
+        {
+         "say": "13 is $65 \\div 5$: the 20 dollar fee was not taken off both sides first.",
+         "entry": "13"
+        }
+       ],
+       "whyRight": "Subtract 20 from both sides: $5v = 45$. Divide both sides by 5: $v = 9$. Check: $5(9) + 20 = 65$ ✓"
+      },
+      "before": [
+       {
+        "text": "v ="
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "version": 12,
+   "lesson": {
+    "id": "the-letter-on-both-sides",
+    "name": "The Letter on Both Sides",
+    "pages": [
+     {
+      "id": "text-1",
+      "kind": "text",
+      "input": {
+       "body": "Solve $5v + 20 = 10v$. There is a $v$ term on each side.\n\n**Gather the letter on one side:** subtract $5v$ from both sides. Both sides lose the same amount, so they stay equal.\n\n$$20 = 5v$$\n\n**Undo the multiplying:** divide both sides by 5.\n\n$$v = 4$$\n\n**Check in the original:** left side $5(4) + 20 = 40$, right side $10(4) = 40$ ✓\n\nThese are Gym X and Gym Y from chapter 2, and $v = 4$ is where their lines crossed. The $5v$ in $20 = 5v$ comes from the slopes: Gym Y's line rises 10 a visit, Gym X's rises 5, so Gym Y closes the 20 dollar gap in fees by 5 dollars each visit.",
+       "title": "Worked example: the letter on both sides"
+      }
+     },
+     {
+      "id": "choose-one-2",
+      "kind": "choose-one",
+      "input": {
+       "why": "Subtracting $0.10m$ from both sides keeps them equal and leaves the letter on one side: $0.05m + 10 = 25$.",
+       "hint": "Gather the $m$ terms on one side, doing the same to both sides.",
+       "answer": "a",
+       "prompt": "Solve $0.15m + 10 = 0.10m + 25$. What is a good first step?",
+       "choices": [
+        {
+         "id": "b",
+         "label": "Subtract $0.10m$ from the right side only"
+        },
+        {
+         "id": "c",
+         "label": "Add 10 and 25"
+        },
+        {
+         "id": "a",
+         "label": "Subtract $0.10m$ from both sides"
+        }
+       ]
+      }
+     },
+     {
+      "id": "keypad-3",
+      "kind": "keypad",
+      "input": {
+       "form": "number",
+       "after": "\\text{ minutes}",
+       "prompt": "m =. After subtracting $0.10m$ from both sides you have $0.05m + 10 = 25$. Solve for $m$.",
+       "sameAs": "(25 - 10) \\div 0.05",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "3",
+         "0",
+         "0"
+        ],
+        "target": [
+         "(",
+         "2",
+         "5",
+         "-",
+         "1",
+         "0",
+         ")",
+         "÷",
+         "0",
+         ".",
+         "0",
+         "5"
+        ],
+        "letters": []
+       },
+       "mistakes": [
+        {
+         "say": "500 is $25 \\div 0.05$: subtract the 10 from both sides first.",
+         "entry": "500"
+        },
+        {
+         "say": "That multiplies 15 by 0.05. Divide both sides by 0.05 to undo the multiplying.",
+         "entry": "0.75"
+        }
+       ],
+       "whyRight": "Subtract 10: $0.05m = 15$. Divide by 0.05: $m = 300$. Check: $0.15(300) + 10 = 55$ and $0.10(300) + 25 = 55$ ✓"
+      }
+     },
+     {
+      "id": "keypad-4",
+      "kind": "keypad",
+      "input": {
+       "form": "number",
+       "prompt": "h =. Solve $3h + 2 = 2h + 6$. Subtract the smaller letter term from both sides first.",
+       "sameAs": "(6 - 2) \\div (3 - 2)",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "4"
+        ],
+        "target": [
+         "(",
+         "6",
+         "-",
+         "2",
+         ")",
+         "÷",
+         "(",
+         "3",
+         "-",
+         "2",
+         ")"
+        ],
+        "letters": []
+       },
+       "mistakes": [
+        {
+         "say": "8 is $6 + 2$. After subtracting $2h$ you have $h + 2 = 6$: take 2 off both sides.",
+         "entry": "8"
+        }
+       ],
+       "whyRight": "Subtract $2h$: $h + 2 = 6$. Subtract 2: $h = 4$. Check: $3(4) + 2 = 14$ and $2(4) + 6 = 14$ ✓"
+      }
+     },
+     {
+      "id": "text-5",
+      "kind": "text",
+      "input": {
+       "body": "Rental P is $C = 0.30k + 40$ and Rental Q is $C = 0.50k + 20$. Their slopes are the rates 0.30 and 0.50; their intercepts are the fees 40 and 20.\n\nSetting $0.50k + 20 = 0.30k + 40$ and subtracting $0.30k$ from both sides gives\n\n$$0.20k + 20 = 40$$\n\nThe $0.20$ is the difference in rates, $0.50 - 0.30$.",
+       "title": "Reading the step from the plans"
+      }
+     },
+     {
+      "id": "keypad-6",
+      "kind": "keypad",
+      "input": {
+       "form": "number",
+       "after": "\\text{ km}",
+       "prompt": "k =. Finish solving $0.20k + 20 = 40$. How many kilometres make the rentals cost the same?",
+       "sameAs": "(40 - 20) \\div 0.20",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "1",
+         "0",
+         "0"
+        ],
+        "target": [
+         "(",
+         "4",
+         "0",
+         "-",
+         "2",
+         "0",
+         ")",
+         "÷",
+         "0",
+         ".",
+         "2",
+         "0"
+        ],
+        "letters": []
+       },
+       "mistakes": [
+        {
+         "say": "200 is $40 \\div 0.20$: subtract 20 from both sides first.",
+         "entry": "200"
+        },
+        {
+         "say": "That multiplies 20 by 0.20. Divide both sides by 0.20 instead.",
+         "entry": "4"
+        }
+       ],
+       "whyRight": "Subtract 20: $0.20k = 20$. Divide by 0.20: $k = 100$, the crossing you read from the graph in chapter 2. Check: $0.30(100) + 40 = 70$ and $0.50(100) + 20 = 70$ ✓"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "version": 12,
+   "lesson": {
+    "id": "solving-a-system-by-substitution",
+    "name": "Solving a System by Substitution",
+    "pages": [
+     {
+      "id": "text-1",
+      "kind": "text",
+      "input": {
+       "body": "In chapter 3 you solved equations with one letter, even with the letter on both sides. Now you will use that to find where two plans cost the same exactly, without reading a graph.\n\nThe method is called **substitution**. It is the algebra version of finding where the two lines cross.",
+       "title": "The exact crossing, every time"
+      }
+     },
+     {
+      "id": "text-2",
+      "kind": "text",
+      "input": {
+       "body": "The two plans form a **system of linear equations**, both true at the intersection:\n\n$$C = 0.10m + 25 \\qquad C = 0.15m + 10$$\n\n**1. Substitute:** both right sides equal the same $C$, so put one in place of $C$ in the other:\n\n$$0.15m + 10 = 0.10m + 25$$\n\n**2. Solve for $m$:** subtract $0.10m$ from both sides, $0.05m + 10 = 25$. Subtract 10, $0.05m = 15$. Divide by 0.05, $m = 300$.\n\n**3. Substitute back** into either plan for $C$: $C = 0.10(300) + 25 = 55$.\n\n**4. Check** in the other plan: $0.15(300) + 10 = 55$ ✓\n\nThe solution is $(300, 55)$: at 300 minutes both plans cost 55 dollars.",
+       "title": "Worked example: Plan A and Plan B"
+      }
+     },
+     {
+      "id": "choose-one-3",
+      "kind": "choose-one",
+      "input": {
+       "why": "Both plans give $C$, so their right sides are equal at the intersection. This equation has only $n$ in it.",
+       "hint": "Both equations start with $C =$. What can you set equal?",
+       "answer": "a",
+       "prompt": "A movie service has two plans for $n$ rentals a month. Basic: $C = 1.50n + 8$. Premium: $C = 0.75n + 20$. After substituting, which equation do you solve?",
+       "choices": [
+        {
+         "id": "c",
+         "label": "$C = 1.50n + 0.75n$"
+        },
+        {
+         "id": "a",
+         "label": "$1.50n + 8 = 0.75n + 20$"
+        },
+        {
+         "id": "b",
+         "label": "$1.50n + 8 = 20$"
+        }
+       ]
+      }
+     },
+     {
+      "id": "keypad-4",
+      "kind": "keypad",
+      "input": {
+       "form": "number",
+       "after": "\\text{ rentals}",
+       "prompt": "n =. Solve $1.50n + 8 = 0.75n + 20$ for $n$, the number of rentals.",
+       "sameAs": "(20 - 8) \\div (1.50 - 0.75)",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "1",
+         "6"
+        ],
+        "target": [
+         "(",
+         "2",
+         "0",
+         "-",
+         "8",
+         ")",
+         "÷",
+         "(",
+         "1",
+         ".",
+         "5",
+         "0",
+         "-",
+         "0",
+         ".",
+         "7",
+         "5",
+         ")"
+        ],
+        "letters": []
+       },
+       "mistakes": [
+        {
+         "say": "8 is $12 \\div 1.50$. Subtract $0.75n$ from both sides first, which leaves $0.75n$, not $1.50n$.",
+         "entry": "8"
+        },
+        {
+         "say": "That uses $28 \\div 0.75$: the 8 was added instead of subtracted. Take 8 off both sides.",
+         "entry": "37.33"
+        }
+       ],
+       "whyRight": "Subtract $0.75n$: $0.75n + 8 = 20$. Subtract 8: $0.75n = 12$. Divide by 0.75: $n = 16$."
+      }
+     },
+     {
+      "id": "keypad-5",
+      "kind": "keypad",
+      "input": {
+       "form": "number",
+       "after": "\\text{ dollars}",
+       "prompt": "C =. Substitute $n = 16$ back into Basic, $C = 1.50n + 8$. What is the shared cost?",
+       "sameAs": "1.50 \\times 16 + 8",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "3",
+         "2"
+        ],
+        "target": [
+         "1",
+         ".",
+         "5",
+         "0",
+         "×",
+         "1",
+         "6",
+         "+",
+         "8"
+        ],
+        "letters": []
+       },
+       "mistakes": [
+        {
+         "say": "24 dollars is the rentals alone. Add Basic's 8 dollar fee.",
+         "entry": "24"
+        }
+       ],
+       "whyRight": "$1.50(16) + 8 = 24 + 8 = 32$ dollars."
+      }
+     },
+     {
+      "id": "keypad-6",
+      "kind": "keypad",
+      "input": {
+       "form": "number",
+       "after": "\\text{ dollars}",
+       "prompt": "C =. Check $(16, 32)$ in Premium, $C = 0.75n + 20$. What does Premium cost for 16 rentals?",
+       "sameAs": "0.75 \\times 16 + 20",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "3",
+         "2"
+        ],
+        "target": [
+         "0",
+         ".",
+         "7",
+         "5",
+         "×",
+         "1",
+         "6",
+         "+",
+         "2",
+         "0"
+        ],
+        "letters": []
+       },
+       "mistakes": [],
+       "whyRight": "$0.75(16) + 20 = 12 + 20 = 32$ ✓. Both plans give 32, so $(16, 32)$ is the solution of the system."
+      }
+     },
+     {
+      "id": "choose-one-7",
+      "kind": "choose-one",
+      "input": {
+       "why": "The first coordinate is $n$, rentals; the second is $C$, dollars. It is the break-even point of the two plans.",
+       "hint": "Which letter is first in the point $(n, C)$?",
+       "answer": "a",
+       "prompt": "The solution of the movie system is $(16, 32)$. What does it mean?",
+       "choices": [
+        {
+         "id": "a",
+         "label": "At 16 rentals a month, Basic and Premium both cost 32 dollars."
+        },
+        {
+         "id": "c",
+         "label": "Each rental costs 32 dollars after 16 rentals."
+        },
+        {
+         "id": "b",
+         "label": "Basic costs 16 dollars and Premium costs 32 dollars."
+        }
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "version": 12,
+   "lesson": {
+    "id": "find-the-break-even-yourself",
+    "name": "Find the Break-Even Yourself",
+    "pages": [
+     {
+      "id": "text-1",
+      "kind": "text",
+      "input": {
+       "body": "Plan Flex costs 15 dollars a month plus 4 dollars per gigabyte. Plan Max costs 27 dollars a month plus 2.50 dollars per gigabyte. Let $g$ be gigabytes and $C$ the cost in dollars.\n\nFlex: $C = 4g + 15$. Max: $C = 2.5g + 27$.\n\n**1. Substitute** (done for you): $4g + 15 = 2.5g + 27$\n\nSteps 2, 3 and 4 are yours: solve for $g$, substitute back for $C$, and check.",
+       "title": "Two data plans"
+      }
+     },
+     {
+      "id": "keypad-2",
+      "kind": "keypad",
+      "input": {
+       "form": "number",
+       "after": "\\text{ GB}",
+       "prompt": "g =. Step 2: solve $4g + 15 = 2.5g + 27$ for $g$.",
+       "sameAs": "(27 - 15) \\div (4 - 2.5)",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "8"
+        ],
+        "target": [
+         "(",
+         "2",
+         "7",
+         "-",
+         "1",
+         "5",
+         ")",
+         "÷",
+         "(",
+         "4",
+         "-",
+         "2",
+         ".",
+         "5",
+         ")"
+        ],
+        "letters": []
+       },
+       "mistakes": [
+        {
+         "say": "3 is $12 \\div 4$. Subtracting $2.5g$ from both sides leaves $1.5g$, not $4g$.",
+         "entry": "3"
+        },
+        {
+         "say": "That adds 15 and 27. Subtract 15 from both sides after gathering the $g$ terms.",
+         "entry": "28"
+        }
+       ],
+       "whyRight": "Subtract $2.5g$: $1.5g + 15 = 27$. Subtract 15: $1.5g = 12$. Divide by 1.5: $g = 8$."
+      }
+     },
+     {
+      "id": "keypad-3",
+      "kind": "keypad",
+      "input": {
+       "form": "number",
+       "after": "\\text{ dollars}",
+       "prompt": "C =. Step 3: substitute $g = 8$ into either plan. What do both plans cost at 8 GB?",
+       "sameAs": "4 \\times 8 + 15",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "4",
+         "7"
+        ],
+        "target": [
+         "4",
+         "×",
+         "8",
+         "+",
+         "1",
+         "5"
+        ],
+        "letters": []
+       },
+       "mistakes": [
+        {
+         "say": "32 dollars is the gigabytes alone on Flex. Add Flex's 15 dollar fee.",
+         "entry": "32"
+        }
+       ],
+       "whyRight": "Flex: $4(8) + 15 = 47$. Check in Max: $2.5(8) + 27 = 20 + 27 = 47$ ✓"
+      }
+     },
+     {
+      "id": "plot-4",
+      "kind": "plot",
+      "input": {
+       "x": {
+        "max": 14,
+        "min": 0,
+        "label": "Data g in GB"
+       },
+       "y": {
+        "max": 75,
+        "min": 0,
+        "label": "Cost C in dollars"
+       },
+       "why": "The graph and the algebra agree: at $g = 8$ both plans cost 47 dollars.",
+       "goal": {
+        "all": [
+         {
+          "value": "P.x",
+          "equals": 8
+         }
+        ],
+        "say": "The lines cross at (8, 47), as substitution found."
+       },
+       "wrong": "At {P.x} GB Flex is {P.y} and Max is {2.5*P.x + 27}. Move to where they match.",
+       "curves": [
+        {
+         "name": "f",
+         "color": "blue",
+         "label": "Flex: C = 4g + 15",
+         "formula": "4*x + 15"
+        },
+        {
+         "name": "h",
+         "color": "orange",
+         "label": "Max: C = 2.5g + 27",
+         "formula": "2.5*x + 27"
+        }
+       ],
+       "points": [
+        {
+         "x": 2,
+         "y": 23,
+         "on": "f",
+         "drag": "x",
+         "name": "P",
+         "step": 1,
+         "color": "violet",
+         "label": "On Flex"
+        }
+       ],
+       "prompt": "Step 4, on the graph: drag the point along Flex's line to where it meets Max, and see that the graph agrees with your answer.",
+       "caption": "At {P.x} GB: Flex {P.y} dollars, Max {2.5*P.x + 27} dollars"
+      }
+     },
+     {
+      "id": "text-5",
+      "kind": "text",
+      "input": {
+       "body": "Taxi R charges 4.20 dollars to start plus 1.80 dollars per kilometre: $C = 1.80d + 4.20$.\n\nTaxi S charges 6.60 dollars to start plus 1.40 dollars per kilometre: $C = 1.40d + 6.60$.\n\nThis time all four steps are yours.",
+       "title": "Two taxi companies"
+      }
+     },
+     {
+      "id": "keypad-6",
+      "kind": "keypad",
+      "input": {
+       "form": "number",
+       "after": "\\text{ km}",
+       "prompt": "d =. Substitute and solve: at how many kilometres $d$ do Taxi R and Taxi S cost the same?",
+       "sameAs": "(6.60 - 4.20) \\div (1.80 - 1.40)",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "6"
+        ],
+        "target": [
+         "(",
+         "6",
+         ".",
+         "6",
+         "0",
+         "-",
+         "4",
+         ".",
+         "2",
+         "0",
+         ")",
+         "÷",
+         "(",
+         "1",
+         ".",
+         "8",
+         "0",
+         "-",
+         "1",
+         ".",
+         "4",
+         "0",
+         ")"
+        ],
+        "letters": []
+       },
+       "mistakes": [
+        {
+         "say": "That divides 2.40 by 1.80. Subtracting $1.40d$ from both sides leaves $0.40d$.",
+         "entry": "1.33"
+        }
+       ],
+       "whyRight": "$1.80d + 4.20 = 1.40d + 6.60$. Subtract $1.40d$: $0.40d + 4.20 = 6.60$. Subtract 4.20: $0.40d = 2.40$. Divide: $d = 6$."
+      }
+     },
+     {
+      "id": "keypad-7",
+      "kind": "keypad",
+      "input": {
+       "form": "number",
+       "after": "\\text{ dollars}",
+       "prompt": "C =. Substitute back: what does a 6 km ride cost with either taxi?",
+       "sameAs": "1.80 \\times 6 + 4.20",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "1",
+         "5"
+        ],
+        "target": [
+         "1",
+         ".",
+         "8",
+         "0",
+         "×",
+         "6",
+         "+",
+         "4",
+         ".",
+         "2",
+         "0"
+        ],
+        "letters": []
+       },
+       "mistakes": [
+        {
+         "say": "10.80 dollars is the kilometres alone. Add the 4.20 dollar start fee.",
+         "entry": "10.8"
+        }
+       ],
+       "whyRight": "Taxi R: $1.80(6) + 4.20 = 15$. Check Taxi S: $1.40(6) + 6.60 = 8.40 + 6.60 = 15$ ✓. The break-even point is $(6, 15)$."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "version": 12,
+   "lesson": {
+    "id": "mixed-check-plans-and-break-even",
+    "name": "Mixed Check: Plans and Break-Even",
+    "pages": [
+     {
+      "id": "keypad-1",
+      "kind": "keypad",
+      "input": {
+       "form": "number",
+       "after": "\\text{ tickets}",
+       "prompt": "Two ticket sites sell the same concert. Site 1 charges $C = 28.50t + 12$ and Site 2 charges $C = 31.25t + 1$ for $t$ tickets. For how many tickets do the sites cost the same?",
+       "sameAs": "(12 - 1) \\div (31.25 - 28.50)",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "4"
+        ],
+        "target": [
+         "(",
+         "1",
+         "2",
+         "-",
+         "1",
+         ")",
+         "÷",
+         "(",
+         "3",
+         "1",
+         ".",
+         "2",
+         "5",
+         "-",
+         "2",
+         "8",
+         ".",
+         "5",
+         "0",
+         ")"
+        ],
+        "letters": []
+       },
+       "mistakes": [
+        {
+         "say": "That divides 11 by 28.50. Gathering the $t$ terms on one side leaves the difference of the rates, $2.75t$.",
+         "entry": "0.39"
+        }
+       ],
+       "whyRight": "$31.25t + 1 = 28.50t + 12$. Subtract $28.50t$: $2.75t + 1 = 12$. Subtract 1: $2.75t = 11$. Divide: $t = 4$."
+      },
+      "before": [
+       {
+        "text": "t ="
+       }
+      ]
+     },
+     {
+      "id": "keypad-2",
+      "kind": "keypad",
+      "input": {
+       "form": "number",
+       "after": "\\text{ dollars}",
+       "prompt": "C =. A group needs 6 tickets. What does Site 2, $C = 31.25t + 1$, charge for 6 tickets?",
+       "sameAs": "31.25 \\times 6 + 1",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "1",
+         "8",
+         "8",
+         ".",
+         "5"
+        ],
+        "target": [
+         "3",
+         "1",
+         ".",
+         "2",
+         "5",
+         "×",
+         "6",
+         "+",
+         "1"
+        ],
+        "letters": []
+       },
+       "mistakes": [
+        {
+         "say": "187.50 dollars is the tickets alone. Site 2 adds a 1 dollar fee.",
+         "entry": "187.5"
+        }
+       ],
+       "whyRight": "$31.25(6) + 1 = 187.50 + 1 = 188.50$ dollars."
+      }
+     },
+     {
+      "id": "choose-one-3",
+      "kind": "choose-one",
+      "input": {
+       "why": "$31.25(10) + 1 = 313.50$. The point fits only Site 1, so it is not on both lines.",
+       "hint": "Substitute $t = 10$ into Site 2 as well.",
+       "answer": "a",
+       "prompt": "Someone says the two ticket sites cross at $(10, 297)$. Site 1 at 10 tickets is $28.50(10) + 12 = 297$. Is $(10, 297)$ the intersection?",
+       "choices": [
+        {
+         "id": "c",
+         "label": "Yes: 297 is between the two costs."
+        },
+        {
+         "id": "a",
+         "label": "No: Site 2 at 10 tickets is 313.50 dollars, not 297."
+        },
+        {
+         "id": "b",
+         "label": "Yes: it makes Site 1's equation true."
+        }
+       ]
+      }
+     },
+     {
+      "id": "keypad-4",
+      "kind": "keypad",
+      "input": {
+       "form": "number",
+       "after": "\\text{ tickets}",
+       "prompt": "t =. On Site 1, $C = 28.50t + 12$, how many tickets can you buy for exactly 183 dollars?",
+       "sameAs": "(183 - 12) \\div 28.50",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "6"
+        ],
+        "target": [
+         "(",
+         "1",
+         "8",
+         "3",
+         "-",
+         "1",
+         "2",
+         ")",
+         "÷",
+         "2",
+         "8",
+         ".",
+         "5",
+         "0"
+        ],
+        "letters": []
+       },
+       "mistakes": [
+        {
+         "say": "That is $195 \\div 28.50$: the 12 dollar fee was added. Subtract it from both sides.",
+         "entry": "6.84"
+        }
+       ],
+       "whyRight": "$28.50t + 12 = 183$. Subtract 12: $28.50t = 171$. Divide by 28.50: $t = 6$. Check: $28.50(6) + 12 = 183$ ✓"
+      }
+     },
+     {
+      "id": "keypad-5",
+      "kind": "keypad",
+      "input": {
+       "form": "number",
+       "after": "\\text{ dollars}",
+       "prompt": "C =. Phone plan K is $C = 0.08m + 30$ and phone plan L is $C = 0.20m + 12$, for $m$ minutes. What cost in dollars do both plans charge at their break-even point?",
+       "sameAs": "0.08 \\times \\frac{30 - 12}{0.20 - 0.08} + 30",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "4",
+         "2"
+        ],
+        "target": [
+         "0",
+         ".",
+         "0",
+         "8",
+         "×",
+         {
+          "box": "fraction",
+          "rows": [
+           [
+            "3",
+            "0",
+            "-",
+            "1",
+            "2"
+           ],
+           [
+            "0",
+            ".",
+            "2",
+            "0",
+            "-",
+            "0",
+            ".",
+            "0",
+            "8"
+           ]
+          ]
+         },
+         "+",
+         "3",
+         "0"
+        ],
+        "letters": []
+       },
+       "mistakes": [
+        {
+         "say": "150 is the minutes at break-even, the first coordinate. Substitute it back into a plan to get the cost.",
+         "entry": "150"
+        }
+       ],
+       "whyRight": "$0.20m + 12 = 0.08m + 30$ gives $0.12m = 18$, so $m = 150$. Then $C = 0.08(150) + 30 = 42$. Check in L: $0.20(150) + 12 = 42$ ✓"
+      }
+     },
+     {
+      "id": "choose-one-6",
+      "kind": "choose-one",
+      "input": {
+       "why": "The first coordinate is minutes $m$, the second is the cost $C$ in dollars.",
+       "hint": "Match each coordinate to its letter in $(m, C)$.",
+       "answer": "a",
+       "prompt": "Plans K and L meet at $(150, 42)$. Which statement is true?",
+       "choices": [
+        {
+         "id": "a",
+         "label": "At 150 minutes, plans K and L each cost 42 dollars."
+        },
+        {
+         "id": "b",
+         "label": "Plan K costs 150 dollars and plan L costs 42 dollars."
+        },
+        {
+         "id": "c",
+         "label": "At 42 minutes, both plans cost 150 dollars."
+        }
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "version": 12,
+   "lesson": {
+    "id": "before-and-after-the-intersection",
+    "name": "Before and After the Intersection",
+    "pages": [
+     {
+      "id": "text-1",
+      "kind": "text",
+      "input": {
+       "body": "In chapter 4 you found the break-even point of two plans exactly, by substitution. That point answers \"when are the plans equal?\" This chapter answers the question people really ask: \"which plan should I choose for the amount I use?\"",
+       "title": "From break-even to a decision"
+      }
+     },
+     {
+      "id": "text-2",
+      "kind": "text",
+      "input": {
+       "body": "Plan A: $C = 0.10m + 25$. Plan B: $C = 0.15m + 10$. By substitution they meet at $(300, 55)$.\n\n**Split at the intersection:** fewer than 300 minutes, or more than 300 minutes.\n\n**Test below, at $m = 100$:** A costs $0.10(100) + 25 = 35$, B costs $0.15(100) + 10 = 25$. B is cheaper.\n\n**Test above, at $m = 400$:** A costs $0.10(400) + 25 = 65$, B costs $0.15(400) + 10 = 70$. A is cheaper.\n\n**Decide:** for $m < 300$ choose Plan B; for $m > 300$ choose Plan A; at exactly 300 they tie.\n\n**Why:** B has the lower fixed fee (10 against 25), so its line starts lower. A has the lower rate (0.10 against 0.15), so its line rises more slowly and is below B after they cross.",
+       "title": "Worked example: Plan A or Plan B?"
+      }
+     },
+     {
+      "id": "plot-3",
+      "kind": "plot",
+      "input": {
+       "x": {
+        "max": 500,
+        "min": 0,
+        "label": "Minutes m"
+       },
+       "y": {
+        "max": 90,
+        "min": 0,
+        "label": "Cost C in dollars"
+       },
+       "why": "Left of 300 minutes the orange Plan B line is lower; right of 300 the blue Plan A line is lower. They swap at the intersection.",
+       "curves": [
+        {
+         "name": "f",
+         "color": "blue",
+         "label": "Plan A: C = 0.10m + 25",
+         "formula": "0.10*x + 25"
+        },
+        {
+         "name": "g",
+         "color": "orange",
+         "label": "Plan B: C = 0.15m + 10",
+         "formula": "0.15*x + 10"
+        }
+       ],
+       "points": [
+        {
+         "x": 50,
+         "y": 30,
+         "on": "f",
+         "drag": "x",
+         "name": "P",
+         "step": 10,
+         "color": "violet",
+         "label": "On Plan A"
+        }
+       ],
+       "prompt": "Drag the point across the minutes. Watch which plan's cost is lower on each side of 300 minutes.",
+       "caption": "At {P.x} minutes: Plan A {P.y}, Plan B {0.15*P.x + 10} dollars"
+      }
+     },
+     {
+      "id": "choose-one-4",
+      "kind": "choose-one",
+      "input": {
+       "why": "250 is below the intersection, where Plan B, with the lower fee, is cheaper. Test: A $0.10(250) + 25 = 50$, B $0.15(250) + 10 = 47.50$.",
+       "hint": "Is 250 below or above 300? Which plan wins on that side?",
+       "answer": "a",
+       "prompt": "Plans A and B meet at 300 minutes. Jordan uses about 250 minutes a month. Which plan is cheaper for Jordan?",
+       "choices": [
+        {
+         "id": "a",
+         "label": "Plan B"
+        },
+        {
+         "id": "c",
+         "label": "They cost the same"
+        },
+        {
+         "id": "b",
+         "label": "Plan A"
+        }
+       ]
+      }
+     },
+     {
+      "id": "choose-one-5",
+      "kind": "choose-one",
+      "input": {
+       "why": "Above the intersection, the plan with the lower rate is cheaper. Gym X adds 5 dollars a visit and Gym Y adds 10.",
+       "hint": "Above the intersection, which matters more: the fee or the rate?",
+       "answer": "a",
+       "prompt": "Gym X is $C = 5v + 20$ and Gym Y is $C = 10v$. They meet at $(4, 40)$. Above 4 visits, which gym is cheaper?",
+       "choices": [
+        {
+         "id": "c",
+         "label": "Neither: they cost the same for every number of visits"
+        },
+        {
+         "id": "a",
+         "label": "Gym X, because its rate per visit is lower"
+        },
+        {
+         "id": "b",
+         "label": "Gym Y, because it has no fee"
+        }
+       ]
+      }
+     },
+     {
+      "id": "keypad-6",
+      "kind": "keypad",
+      "input": {
+       "form": "number",
+       "after": "\\text{ dollars}",
+       "prompt": "Test 8 visits. Gym Y costs $10(8) = 80$ dollars. What does Gym X, $C = 5v + 20$, cost for 8 visits?",
+       "sameAs": "5 \\times 8 + 20",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "6",
+         "0"
+        ],
+        "target": [
+         "5",
+         "×",
+         "8",
+         "+",
+         "2",
+         "0"
+        ],
+        "letters": []
+       },
+       "mistakes": [
+        {
+         "say": "40 dollars is the visits alone. Gym X adds a 20 dollar fee.",
+         "entry": "40"
+        }
+       ],
+       "whyRight": "$5(8) + 20 = 60$, less than Gym Y's 80. Gym X is cheaper above 4 visits, as the rule said."
+      },
+      "before": [
+       {
+        "text": "C ="
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "version": 12,
+   "lesson": {
+    "id": "decide-with-less-help",
+    "name": "Decide with Less Help",
+    "pages": [
+     {
+      "id": "text-1",
+      "kind": "text",
+      "input": {
+       "body": "Rental P: $C = 0.30k + 40$. Rental Q: $C = 0.50k + 20$. They meet at $(100, 70)$.\n\n**Fees:** Q has the lower fee (20 against 40), so Q is cheaper below 100 km.\n\n**Rates:** P has the lower rate (0.30 against 0.50), so P is cheaper above 100 km.\n\n**Recommendation:** Rental Q for trips under 100 km, Rental P for trips over 100 km, either at exactly 100 km.\n\nThe next decision is yours.",
+       "title": "Worked steps: the car rentals"
+      }
+     },
+     {
+      "id": "choose-one-2",
+      "kind": "choose-one",
+      "input": {
+       "why": "60 km is below the 100 km break-even, where Q, with the lower fee, is cheaper.",
+       "hint": "Is 60 below or above 100?",
+       "answer": "a",
+       "prompt": "A trip of 60 km. Which rental is cheaper?",
+       "choices": [
+        {
+         "id": "b",
+         "label": "Rental P"
+        },
+        {
+         "id": "c",
+         "label": "They cost the same"
+        },
+        {
+         "id": "a",
+         "label": "Rental Q"
+        }
+       ]
+      }
+     },
+     {
+      "id": "keypad-3",
+      "kind": "keypad",
+      "input": {
+       "form": "number",
+       "after": "\\text{ dollars}",
+       "prompt": "Test it. Rental P at 60 km is $0.30(60) + 40 = 58$ dollars. What does Rental Q, $C = 0.50k + 20$, cost at 60 km?",
+       "sameAs": "0.50 \\times 60 + 20",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "5",
+         "0"
+        ],
+        "target": [
+         "0",
+         ".",
+         "5",
+         "0",
+         "×",
+         "6",
+         "0",
+         "+",
+         "2",
+         "0"
+        ],
+        "letters": []
+       },
+       "mistakes": [
+        {
+         "say": "30 dollars is the kilometres alone. Rental Q adds a 20 dollar fee.",
+         "entry": "30"
+        }
+       ],
+       "whyRight": "$0.50(60) + 20 = 50$, less than 58. Rental Q is cheaper at 60 km, by 8 dollars."
+      },
+      "before": [
+       {
+        "text": "C ="
+       }
+      ]
+     },
+     {
+      "id": "text-4",
+      "kind": "text",
+      "input": {
+       "body": "Basic: $C = 1.50n + 8$. Premium: $C = 0.75n + 20$, for $n$ rentals a month. In chapter 4 you found they meet at $(16, 32)$.\n\nThis time no plan is named for you.",
+       "title": "Now the movie plans"
+      }
+     },
+     {
+      "id": "choose-one-5",
+      "kind": "choose-one",
+      "input": {
+       "why": "10 is below 16. Below the break-even the lower fee wins, and Basic's fee is 8 against 20. Test: Basic $1.50(10) + 8 = 23$, Premium $0.75(10) + 20 = 27.50$.",
+       "hint": "Compare 10 with the break-even, then compare the fees.",
+       "answer": "a",
+       "prompt": "Riley rents about 10 movies a month. Which plan is cheaper for Riley?",
+       "choices": [
+        {
+         "id": "c",
+         "label": "They cost the same"
+        },
+        {
+         "id": "a",
+         "label": "Basic"
+        },
+        {
+         "id": "b",
+         "label": "Premium"
+        }
+       ]
+      }
+     },
+     {
+      "id": "choose-one-6",
+      "kind": "choose-one",
+      "input": {
+       "why": "25 is above 16, where the lower rate wins: Premium adds 0.75 dollars a rental and Basic adds 1.50. Test: Premium $0.75(25) + 20 = 38.75$, Basic $1.50(25) + 8 = 45.50$.",
+       "hint": "Above the break-even, compare the rates.",
+       "answer": "a",
+       "prompt": "Ali rents about 25 movies a month. Which plan is cheaper for Ali?",
+       "choices": [
+        {
+         "id": "a",
+         "label": "Premium"
+        },
+        {
+         "id": "b",
+         "label": "Basic"
+        },
+        {
+         "id": "c",
+         "label": "They cost the same"
+        }
+       ]
+      }
+     },
+     {
+      "id": "choose-one-7",
+      "kind": "choose-one",
+      "input": {
+       "why": "The break-even at 16 splits the choice. Basic's lower fee wins below it; Premium's lower rate wins above it.",
+       "hint": "Use your answers for Riley and Ali.",
+       "answer": "a",
+       "prompt": "Which recommendation is right for every number of rentals?",
+       "choices": [
+        {
+         "id": "a",
+         "label": "Basic for fewer than 16 rentals, Premium for more than 16, either at 16"
+        },
+        {
+         "id": "c",
+         "label": "Basic always, because its fee is lower"
+        },
+        {
+         "id": "b",
+         "label": "Premium for fewer than 16 rentals, Basic for more than 16"
+        }
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "version": 12,
+   "lesson": {
+    "id": "a-fresh-comparison-electricity-plans",
+    "name": "A Fresh Comparison: Electricity Plans",
+    "pages": [
+     {
+      "id": "text-1",
+      "kind": "text",
+      "input": {
+       "body": "North Power charges 30 dollars a month plus 0.14 dollars per kilowatt-hour (kWh). South Energy charges 42 dollars a month plus 0.11 dollars per kWh. Let $k$ be the kWh used in a month and $C$ the cost in dollars.\n\nCompare the two companies and decide which one a household should choose.",
+       "title": "Two electricity companies"
+      }
+     },
+     {
+      "id": "keypad-2",
+      "kind": "keypad",
+      "input": {
+       "pad": "expressions",
+       "form": "any",
+       "prompt": "C =. Write North Power's equation, with $k$ for kWh.",
+       "sameAs": "0.14k + 30",
+       "worked": {
+        "pad": "expressions",
+        "shown": [
+         "0",
+         ".",
+         "1",
+         "4",
+         "k",
+         "+",
+         "3",
+         "0"
+        ],
+        "target": [
+         "0",
+         ".",
+         "1",
+         "4",
+         "k",
+         "+",
+         "3",
+         "0"
+        ],
+        "letters": [
+         "k"
+        ]
+       },
+       "mistakes": [],
+       "whyRight": "Rate times kWh, plus the fixed fee."
+      }
+     },
+     {
+      "id": "keypad-3",
+      "kind": "keypad",
+      "input": {
+       "pad": "expressions",
+       "form": "any",
+       "prompt": "C =. Write South Energy's equation, with $k$ for kWh.",
+       "sameAs": "0.11k + 42",
+       "worked": {
+        "pad": "expressions",
+        "shown": [
+         "0",
+         ".",
+         "1",
+         "1",
+         "k",
+         "+",
+         "4",
+         "2"
+        ],
+        "target": [
+         "0",
+         ".",
+         "1",
+         "1",
+         "k",
+         "+",
+         "4",
+         "2"
+        ],
+        "letters": [
+         "k"
+        ]
+       },
+       "mistakes": [],
+       "whyRight": "Rate times kWh, plus the fixed fee."
+      }
+     },
+     {
+      "id": "keypad-4",
+      "kind": "keypad",
+      "input": {
+       "form": "number",
+       "after": "\\text{ kWh}",
+       "prompt": "k =. At how many kWh do the two companies cost the same?",
+       "sameAs": "(42 - 30) \\div (0.14 - 0.11)",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "4",
+         "0",
+         "0"
+        ],
+        "target": [
+         "(",
+         "4",
+         "2",
+         "-",
+         "3",
+         "0",
+         ")",
+         "÷",
+         "(",
+         "0",
+         ".",
+         "1",
+         "4",
+         "-",
+         "0",
+         ".",
+         "1",
+         "1",
+         ")"
+        ],
+        "letters": []
+       },
+       "mistakes": [
+        {
+         "say": "That divides 12 by 0.14. Gathering the $k$ terms on one side leaves the difference of the rates.",
+         "entry": "85.71"
+        }
+       ],
+       "whyRight": "$0.14k + 30 = 0.11k + 42$. Subtract $0.11k$: $0.03k + 30 = 42$. Subtract 30: $0.03k = 12$. Divide: $k = 400$."
+      }
+     },
+     {
+      "id": "keypad-5",
+      "kind": "keypad",
+      "input": {
+       "form": "number",
+       "after": "\\text{ dollars}",
+       "prompt": "C =. What does each company charge at the break-even amount?",
+       "sameAs": "0.14 \\times 400 + 30",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "8",
+         "6"
+        ],
+        "target": [
+         "0",
+         ".",
+         "1",
+         "4",
+         "×",
+         "4",
+         "0",
+         "0",
+         "+",
+         "3",
+         "0"
+        ],
+        "letters": []
+       },
+       "mistakes": [
+        {
+         "say": "400 is the kWh, the first coordinate. Substitute it into a plan for the cost.",
+         "entry": "400"
+        }
+       ],
+       "whyRight": "$0.14(400) + 30 = 86$, and $0.11(400) + 42 = 86$ ✓. The break-even point is $(400, 86)$."
+      }
+     },
+     {
+      "id": "choose-one-6",
+      "kind": "choose-one",
+      "input": {
+       "why": "250 is below 400. North: $0.14(250) + 30 = 65$. South: $0.11(250) + 42 = 69.50$. North is cheaper by 4.50 dollars.",
+       "hint": "Compare 250 with the break-even you found.",
+       "answer": "a",
+       "prompt": "A small apartment uses about 250 kWh a month. Which company is cheaper?",
+       "choices": [
+        {
+         "id": "a",
+         "label": "North Power"
+        },
+        {
+         "id": "b",
+         "label": "South Energy"
+        },
+        {
+         "id": "c",
+         "label": "They cost the same"
+        }
+       ]
+      }
+     },
+     {
+      "id": "choose-one-7",
+      "kind": "choose-one",
+      "input": {
+       "why": "650 is above 400. North: $0.14(650) + 30 = 121$. South: $0.11(650) + 42 = 113.50$. South is cheaper by 7.50 dollars.",
+       "hint": "Above the break-even, which rate is lower?",
+       "answer": "a",
+       "prompt": "A large house uses about 650 kWh a month. Which company is cheaper?",
+       "choices": [
+        {
+         "id": "a",
+         "label": "South Energy"
+        },
+        {
+         "id": "c",
+         "label": "They cost the same"
+        },
+        {
+         "id": "b",
+         "label": "North Power"
+        }
+       ]
+      }
+     },
+     {
+      "id": "choose-one-8",
+      "kind": "choose-one",
+      "input": {
+       "why": "North's lower fee wins below the break-even; South's lower rate wins above it; at 400 kWh both cost 86 dollars.",
+       "hint": "Use your answers for the apartment and the house.",
+       "answer": "a",
+       "prompt": "Which recommendation covers every household?",
+       "choices": [
+        {
+         "id": "b",
+         "label": "South Energy below 400 kWh, North Power above 400"
+        },
+        {
+         "id": "a",
+         "label": "North Power below 400 kWh a month, South Energy above 400, either at 400"
+        },
+        {
+         "id": "c",
+         "label": "North Power always, because its fee is lower"
+        }
+       ]
+      }
+     }
+    ]
+   }
+  }
+ ]
+}
