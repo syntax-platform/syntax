@@ -20,7 +20,7 @@ import { keep, readKept } from './kept'
 import { isLarge, useArrival, type Asks } from '../engine/language'
 import { isAsking, Results, verdictOf, type Checked, type Played, type ResultTab } from './Results'
 import { LEAST, MOST, USUAL, useSplit } from './split'
-import { Task, Teach, Words } from './Teach'
+import { Teach } from './Teach'
 import type { Slip, Way, WorkEditorHandle, WorkEditorProps } from './WorkEditor'
 import './workspace.css'
 
@@ -435,8 +435,16 @@ export function WorkspacePage({ page, context }: { page: PageDoc; context: PageC
         <CapsuleControl className="sx-work-places" ariaLabel="Parts of the Lesson" value={place} onChange={goTo} testId="work-places"
           choices={[{ value: 'task', label: 'Task' }, { value: 'code', label: 'Code' }, evaluation === 'correct' ? { value: 'results', label: `${task.tests.length}/${task.tests.length}`, ariaLabel: 'Results, every test passes', picture: <Check aria-hidden="true" /> } : { value: 'results', label: 'Results' }]} />
       ) : null}
-      <div className="sx-work-left">
-        {inPlaces ? null : <Task className="sx-work-window" task={input.prompt} language={task.language} />}
+      {/* The question stands on the left, as on every page where code is typed, and the code on the right. */}
+      <div className="sx-work-asks">
+        <Teach title={input.title} teach={input.teach} task={input.prompt} language={task.language} ref={teach} />
+        {inPlaces ? null : <Divider way="down" label="Between the Explaining and the Results" at={split.words} least={LEAST.words} most={MOST.words} usual={USUAL.words} onMove={(at, done) => setSplit('words', at, done)} />}
+        <Results task={task} tab={tab} onTab={setTab} played={played} live={live ?? (atWork === 'waits' ? NOTHING_YET : null)} checked={checked} checking={checking || atWork === 'waits'} failed={failed} stale={stale} allPass={over} won={evaluation === 'correct'} inCode={!inPlaces && !!tools && tools.Editor !== PlainEditor} onType={handlers.type} onGo={go}>
+          {onSide ? null : run()}
+        </Results>
+      </div>
+      {inPlaces ? null : <Divider way="across" flip label="Between the Code and What It Does" at={split.code} least={LEAST.code} most={MOST.code} usual={USUAL.code} onMove={(at, done) => setSplit('code', at, done)} />}
+      <div className="sx-work-coding">
         <section className="sx-work-code sx-work-window" aria-label="Code">
           <header>
             {task.files.length > 1 ? (
@@ -461,15 +469,6 @@ export function WorkspacePage({ page, context }: { page: PageDoc; context: PageC
             {tools ? <tools.Editor ref={editor} files={editorFiles} open={open} editing={tools.editing} places={kept?.cursors} readOnly={over} slip={slip} onSlipGone={handlers.slipGone} onChange={handlers.change} onRun={handlers.run} onCheck={handlers.check} onFocus={setTyping} /> : null}
           </div>
         </section>
-      </div>
-      {inPlaces ? null : <Divider way="across" label="Between the Code and What It Does" at={split.code} least={LEAST.code} most={MOST.code} usual={USUAL.code} onMove={(at, done) => setSplit('code', at, done)} />}
-      <div className="sx-work-right">
-        {inPlaces ? <Teach title={input.title} teach={input.teach} task={input.prompt} language={task.language} ref={teach} />
-          : <section className="sx-work-window" aria-label="What to Know"><Words title={input.title} teach={input.teach} language={task.language} /></section>}
-        {inPlaces ? null : <Divider way="down" label="Between the Explaining and the Results" at={split.words} least={LEAST.words} most={MOST.words} usual={USUAL.words} onMove={(at, done) => setSplit('words', at, done)} />}
-        <Results task={task} tab={tab} onTab={setTab} played={played} live={live ?? (atWork === 'waits' ? NOTHING_YET : null)} checked={checked} checking={checking || atWork === 'waits'} failed={failed} stale={stale} allPass={over} won={evaluation === 'correct'} inCode={!inPlaces && !!tools && tools.Editor !== PlainEditor} onType={handlers.type} onGo={go}>
-          {onSide ? null : run()}
-        </Results>
       </div>
       {context.onFoot ? <div className="sx-foot-bar-slot" ref={context.onFoot} /> : null}
       {over || !inPlaces ? null : (

@@ -154,8 +154,6 @@ export const LEARNED_BY = new Proxy({} as Record<Way, readonly (readonly [kind: 
 })
 /** How a course of each subject ends: the learner's own project, in the form that subject's pages can check. */
 export const endingOf = (way: Way) => subjectTeaching(way)?.ending
-/** What a learner of each subject does first in a course, before any word is named. */
-export const firstTryOf = (way: Way) => subjectTeaching(way)?.firstTry
 type CourseTopic = Pick<PlanInput, 'subject' | 'topic' | 'unit' | 'subtype'>
 const languages = {
   python: /\bpython(?:3)?\b/i,
