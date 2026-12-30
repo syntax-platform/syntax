@@ -1,6 +1,6 @@
 # Plan: teach the AI to build good courses, instead of boxing it in
 
-30 December 2026. Draft PR #741. This is a plan for T'jae's yes. One small piece of it was tried, so the change can be seen in a real lesson (section 6). Nothing else is built yet.
+30 December 2026. Draft PR #741. **The next plan, in more depth, is [REPERTOIRE-PLAN.md](REPERTOIRE-PLAN.md); it replaces sections 5 to 8 below.** This is a plan for T'jae's yes. One small piece of it was tried, so the change can be seen in a real lesson (section 6). Nothing else is built yet.
 
 ## In one minute
 

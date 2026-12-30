@@ -10,6 +10,7 @@ Working notes for the rebuild of how an AI makes a Syntax course through the bro
 | Baseline pilot on today's Syntax | Done: baseline/ (15 of 30 lesson saves refused) |
 | First rerun on this branch, strong model, scored blind | Done: rerun-1/ (10 of 48 refused; maths better, Java and optics worse, causes found) |
 | Fix what the rerun showed, then rerun | Next |
+| Course-writing repertoire: moves, voice, example lessons per subject | Planned in depth: REPERTOIRE-PLAN.md, research/09 to 11, Draft 2 rewritten. Waits for the owner's yes |
 | Small model | Not proved: none reachable from the build machine |
 
 Nothing here is merged or released. A merge to `main` becomes an Alpha, so this branch waits for the owner's yes.
