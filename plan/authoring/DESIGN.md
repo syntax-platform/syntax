@@ -1,6 +1,6 @@
 # Syntax course authoring design
 
-**An AI in a browser should make a Grade 10 course a learner can follow without help, on its first or second try per lesson, from tool replies alone.** Syntax owns the course: its outcomes, its order, what each lesson is for and the shape of its pages. The AI's job is to teach the one idea in front of it, well.
+**An AI in a browser should make a Grade 10 course a learner can follow without help, on its first or second try per lesson, from tool replies alone.** Syntax owns the course: its outcomes, its progress, and a record of what the learner has been taught. Its one teaching rule is that nothing is asked before it is taught. The AI owns how each idea is explained.
 
 This replaces the Course Authoring Plan as the working design. The research behind it is in [research/](research/). The evidence for each claim about today's system is in the baseline below.
 
@@ -23,39 +23,53 @@ Three silent bugs damaged saved lessons: `\$6` became `\6 dollars` on every page
 
 And the guidance itself is too much and in the wrong order. The reply that saves a plan holds about 50 instructions in 5.8 KB, with the lesson to write at the very end. Small models follow about 10 instructions reliably and drop later ones first ([research/02](research/02-small-models.md)).
 
-## 2. The lesson types, by what they are for
+## 2. The central rule: nothing is asked before it is taught
 
-A lesson type is a teaching purpose. The page kinds (code with notes, keypad, plot, workspace) are the parts a type is built from. These are T'jae's five stages from [How Syntax Should Teach](how-syntax-should-teach.md), made exact.
+This is what T'jae loved about learning Java on W3Schools, and what Syntax courses broke: the Java Foundations course asked which `float` declaration was right before it explained the `f` suffix. W3Schools explains the first program part by part, and what it is not ready to teach it names out loud: "For now, you don't need to understand the keywords" `public`, `static` and `void`, "You will learn about them later" ([research/05](research/05-course-structure.md)).
 
-| Type | The learner | Appears | Built from | Syntax checks |
-| --- | --- | --- | --- | --- |
-| **Understand** | reads a worked example beside its explanation, then uses it once on a nearly identical case | first lesson of each new idea | one explaining page (text with steps, code with notes, a labelled diagram), then 1 or 2 questions | opens with an explaining page; at least one question follows it; at most 5 pages |
-| **Explore** | changes one thing and watches what happens, then says the rule and predicts | after Understand, only when a page can show the effect of a change | code with a "try" note, code that runs, a plot | has a page where a change shows its effect; ends on a prediction question |
-| **Practise** | finishes part of a real problem while the help is still on screen | after Understand or Explore | 2 to 4 questions, each with the worked part shown and one decision left | at least 2 questions; no page longer than 120 words of reading |
-| **Apply** | solves a whole problem alone, in a fresh case, with no method named | after Practise | a workspace for code, multi-step questions for maths and science | no explaining page; the last question's likely mistake has its own reply; code tests cover both sides of any rule |
-| **Master** | meets an unfamiliar problem, chooses the method, and uses an idea from an earlier lesson | last lesson of a course or unit | the same as Apply | no explaining page; it is last |
+Checking for this after the fact is the wrong way round. The baseline showed refusals are what send a model in circles. So the design makes the mistake hard to make in the first place, in three steps, and keeps a check only as a quiet backstop.
 
-The order is a ladder, not a script. A unit starts with Understand and ends with Apply or Master. Explore is optional. A course of two ideas can be Understand, Practise, Understand, Practise, Apply.
+**1. The plan puts the ideas in order, once.** When the AI plans, each lesson lists the new ideas it `teaches`: "the `if` statement", "`>=` compares two numbers", "the normal is at 90° to the mirror". Each lesson adds one or two new ideas on top of what came before. Deciding the order is one decision, made once, where it is cheap to get right, and Syntax keeps it. From the plan, Syntax knows before any page is written what the learner will have been taught at every point in the course. This is the ledger.
 
-### What each looks like in the three curricula
+**2. Every brief says what the learner knows and the one new thing to explain.** The AI never has to remember the course. Each write reply opens with:
 
-**Programming (Java tickets).**
-- Understand: the ticket program with a note on `if (tickets >= 5)`: "At four tickets this is false, so the total stays at 12." Then: "What does it print for 5 tickets?" A reply to 15: "At five, `tickets >= 5` is true, so the program takes 2 off."
-- Explore: the same program with a "try" note that changes `>=` to `>`. The learner sees five tickets lose the discount. Then: predict the total for 5 with `>`.
-- Practise: starter code with the price line written and the `if` line missing. Tests at 4, 5 and 6.
-- Apply: a workspace: write `price(tickets)` from a new rule (4 each, 5 off at ten or more). Tests at 9, 10, 11 and one hidden case, so returning one number fails.
+```
+The learner has been taught: System.out.println, int, *, =.
+This lesson teaches: the if statement, and >= comparing two numbers.
+Shown but not taught yet: public, class, static, void (say they come later).
+```
 
-**Maths (two pricing plans).**
-- Understand: "Plan A costs 6 plus 2 a visit; plan B costs 4 a visit." A table and the two lines meet at (3, 12), with "the 3 counts visits, the 12 is the price". Then: "How much does each plan cost at 3 visits?"
-- Practise: the substitution with the first steps shown and the last left: $6 + 2v = 4v$, so $6 = 2v$, so $v = $ ?
-- Apply: a fresh pair of plans. Which is cheaper at 10 visits, and from how many visits? Reply to the intersection's cost typed as visits: "12 is the price where they meet. The question asks for visits: read the other coordinate."
+**3. The brief lays the lesson out in the order that teaches.** It names the pages in sequence, from the plan's own ideas, the way a W3Schools page does: explain the first new idea beside an example, ask about it; then the next idea, then its question; end with a short check of this lesson's ideas. The AI fills in every page in its own words and examples. Asking before explaining would mean going against the order it was handed.
 
-**Science (SNC2D, flat mirror).**
-- Understand: a diagram with the mirror, the point where the ray hits, and a dashed normal at 90° to the mirror. "Angles are measured from the normal, not the mirror." Then: a ray 40° from the normal: what is the reflected angle?
-- Practise: a ray 25° from the mirror, with the 90° corner marked: what is the angle to the normal? Reply to 25: "The 25° is measured from the mirror. The mirror and the normal make 90°, so 90° − 25° = 65°."
-- Master: a tilted mirror and a ray given to the surface. Find the reflected ray's angle to the surface.
+For a Practise, Apply or Master lesson the "teaches" list is empty, and the brief says so: every question uses only what has been taught, so the brief lists exactly what that is.
 
-## 3. How a lesson is written
+Code that a program needs but the course is not teaching yet (`public static void main`) is listed as **shown, for later**. Syntax knows this boilerplate for each language it runs, so the AI does not have to. The first brief that meets it tells the AI to say so, as W3Schools does: "For now, you don't need to understand these words. You'll learn them later."
+
+**The backstop.** Syntax still reads the saved pages. If a question's own words ask about a piece of code that no earlier page shows at all, it says so in one line with the piece and the page, because that question cannot be answered. Everything softer (a term used a page early, a word it cannot be sure about) becomes a note for the review at the end, never a block. With steps 1 to 3, the backstop should almost never fire.
+
+## 3. The lesson types, as guidance
+
+A lesson type says what a lesson is for, so the AI can plan a course that climbs from explanation to independent work. These are T'jae's five stages from [How Syntax Should Teach](how-syntax-should-teach.md). They go in the plan and in the brief. **Syntax does not enforce a page count or a page order for any of them.** What keeps every lesson explain-then-ask is the brief (section 2), not a rule about page kinds.
+
+| Type | The learner | Usually appears |
+| --- | --- | --- |
+| **Understand** | reads a new idea explained beside an example, then uses it once | the first lesson of each new idea, and as slowly as the idea needs |
+| **Explore** | changes one thing and watches what happens, then says the rule | after Understand, when a page can show the effect of a change |
+| **Practise** | finishes part of a real problem while the help is still on screen | after Understand or Explore |
+| **Apply** | solves a whole problem alone, in a fresh case | after Practise; a workspace for code |
+| **Master** | meets an unfamiliar problem and chooses the method, using earlier ideas too | at the end of a unit or course |
+
+Strong programs share this climb: freeCodeCamp's lessons, workshops, labs and review; boot.dev's lessons then projects; Brilliant's simplest useful case first, with support that drops in practice ([research/05](research/05-course-structure.md)). A lesson is one idea, about ten minutes, and ends with a short check of that idea.
+
+Syntax checks two things about the plan, because both are facts: a course's first lesson is Understand, and its last is Apply or Master. Everything else about the order is the AI's choice, guided by the brief.
+
+The examples below show T'jae what each type means in the three curricula. They are not text Syntax sends; the AI writes its own.
+
+- **Java tickets.** Understand: the ticket program with a note on `if (tickets >= 5)`, then "What does it print for 5 tickets?" Practise: starter code with the `if` line missing, tests at 4, 5 and 6. Apply: a workspace with a new rule, tests on both sides of it.
+- **Two pricing plans.** Understand: a table and two lines meeting at (3, 12), "the 3 counts visits, the 12 is the price", then "what does each plan cost at 3 visits?" Practise: the substitution with the last step left. Apply: a fresh pair of plans and "from how many visits is B cheaper?"
+- **Flat mirror.** Understand: a diagram with the mirror, the point of incidence and the normal, "angles are measured from the normal", then a ray 40° from the normal. Practise: a ray 25° from the mirror with the 90° corner marked. Master: a tilted mirror.
+
+## 4. How a lesson is written
 
 Every reply that asks for a lesson carries the same short writing foundation. Each rule has a weak line, a strong line and the reason, from a subject other than the course's, so the model learns the move and does not copy the example. The full text is [`packages/mcp/directions/writing.md`](../../packages/mcp/directions/writing.md).
 
@@ -66,7 +80,7 @@ Every reply that asks for a lesson carries the same short writing foundation. Ea
 5. **A wrong-answer reply says what the learner did and where to look, without the answer.** Weak: "Remember to apply the law of reflection." Strong: "The 25° is measured from the mirror. Start at the normal instead."
 6. **Cut what does not teach.** No welcome, no story the idea does not need, no praise, no "let's dive in". One name for one thing.
 
-## 4. The reply every tool gives
+## 5. The reply every tool gives
 
 Gemini reads only the text of a reply; ChatGPT reads the text and a structured copy; small models follow the first and last lines best. So every reply has one shape:
 
@@ -90,20 +104,21 @@ The structured copy holds `state`, `courseId`, `lessonId`, `open` and `next: { t
 | Next unit | a unit is finished and required units remain | the unit and the call to plan it on the same course |
 | Review | every outcome has a lesson | the course link, the optional notes Syntax collected, and that the person presses Publish |
 
-A brief has at most ten lines, most important first:
+A brief has at most ten lines, most important first. Its lines come from the AI's own plan and the ledger, never from a fixed template of content. For the Java course, lesson 2 would read:
 
 ```
-Lesson 2 of 4: "Deciding on the Discount" (Practise).
-The learner can now: predict a total from tickets * 3.
-They will: finish the if line so 5 or more tickets take 2 off.
-Example to use: tickets 4, 5 and 6 give 12, 13 and 16.
-Likely mistake: > instead of >=, so 5 tickets cost 15. Give that answer its own reply.
-New words: comparison (a test that is true or false).
-Pages: 2 to 4 questions, each with the worked part shown and one decision left.
-Work out every answer before you send it.
+Lesson 2 of 5: "Deciding on the Discount" (Understand).
+The learner has been taught: System.out.println, int, *, =.
+This lesson teaches: the if statement; >= compares two numbers.
+Shown but not taught yet: public, class, static, void.
+Lay it out in this order:
+  1. Explain the if statement beside your example (4, 5 and 6 tickets give 12, 13 and 16).
+  2. Ask about it, using only what is taught.
+  3. Explain >= beside the same program, then ask about it.
+  4. End with one short check of both. Likely mistake: > instead of >=, so 5 tickets cost 15; give it its own reply.
 ```
 
-## 5. What the server guarantees
+## 6. What the server guarantees
 
 Syntax checks facts and shapes. It does not guess at teaching quality and refuse.
 
@@ -111,7 +126,7 @@ Syntax checks facts and shapes. It does not guess at teaching quality and refuse
 - a field that is not in the page kind's shape, with the allowed forms listed;
 - a wrong answer it can work out (keypad maths, a code test that fails, a ray angle that does not add up);
 - a code exercise about a rule whose tests a constant answer would pass;
-- a lesson that does not have its type's shape (Understand without an explaining page, Apply with one);
+- a question that asks about code no earlier page shows at all (the backstop in section 2);
 - a page kind that is paused, also when it replaces a page at the same id;
 - code fences inside an answer choice, with the inline form to use.
 
@@ -132,29 +147,29 @@ Syntax checks facts and shapes. It does not guess at teaching quality and refuse
 | The card fails and the save loses its link | The link and ids come from the save, never from the card |
 | The schema asks the author for `worked`, which only Syntax writes | Server-made fields are not in any author shape |
 
-## 6. Where the teaching lives
+## 7. Where the teaching lives
 
 The course-authoring skills are removed from the MCP, as T'jae asked. There is no `guide` tool, no skill files, no prompts and no skills extension. What an AI is taught lives in `packages/mcp/directions/`, one short file each:
 
-- `types.md`: the five lesson types (section 2).
-- `writing.md`: the writing foundation (section 3).
+- `types.md`: the five lesson types (section 3).
+- `writing.md`: the writing foundation (section 4).
 - `subjects.md`: one paragraph each for maths, programming and SNC2D science.
 - `instructions.md`, `tools.md` and `apps/`: what the server and each tool say.
 
 `teach.ts` builds every reply from these files and the plan. A later skills product, for clients that read skills, can be made from the same files.
 
-## 7. How it is proved
+## 8. How it is proved
 
-1. **Replays of the bugs.** Each row of section 5 is a server test that fails today and passes after.
+1. **Replays of the bugs.** Each row of section 6 is a server test that fails today and passes after.
 2. **A weak-author replay.** A scripted author makes the mistakes small models make: pages counted from 1, a fence in a choice, a retried save, a lesson sent out of order, a half-patch, a missing field. Each must recover in one more call.
 3. **The pilot.** The three cases from the Course Authoring Pilot, made by fresh AIs that see only tool replies, before and after. Measured: refused writes, calls, kilobytes read. Scored blind by a separate reader with the pilot scorecard (scope, progression, explanation, activity, feedback, independent use).
 
 A small model (Gemini Flash, GPT mini) could not be run from this environment: no model API is reachable here. The test that matters most is T'jae's own Gemini on Alpha, with the same three prompts.
 
-## 8. Decisions
+## 9. Decisions
 
-1. A lesson's type is its teaching purpose: Understand, Explore, Practise, Apply, Master. Every planned lesson names one.
-2. A unit starts with Understand and ends with Apply or Master. Syntax refuses a plan that does not.
+1. Nothing is asked before it is taught, and the system prevents it rather than refusing it: the plan orders the new ideas once, every brief says what the learner knows and what this lesson teaches, and lays the pages out explain-then-ask. A check on saved pages is a backstop that refuses only a question about code shown nowhere before.
+2. A lesson's type (Understand, Explore, Practise, Apply, Master) says what it is for. It guides the plan and the brief; Syntax enforces no page count or page order for it. A course starts with Understand and ends with Apply or Master.
 3. A plan lists the outcomes the person asked for. The course is finished only when each has a written lesson.
 4. Every reply opens with what happened and the next call, and ends with the next call. The text holds everything; the structured copy holds state and ids.
 5. A lesson brief is at most ten lines, most important first.
