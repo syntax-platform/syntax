@@ -213,6 +213,7 @@ What is still wrong in draft 2, and the layer of the plan that answers it:
 | Code typed into a question, and code shown as text instead of a code figure | Ch 1 lesson 3; Ch 2 lesson 6; Ch 3 lessons 8 and 9 | C (each page kind says where its code goes) |
 | A question that works most of the answer for the learner; a question that asks two things | Ch 3, lesson 8 | A (check on a new case; one question, one answer) |
 | Program and output in one fill-gaps box | Ch 2, lesson 4 | C |
+| A first line that only says the title again: "Run Your First Java Program" over "This is a whole Java program. It is ready to run." (T'jae: it keeps coming back) | Ch 1, lesson 1, and often elsewhere | A (writing guidance: the draft now names it as a line to leave out) |
 
 What the author found confusing in Syntax itself:
 - Syntax says "N things to look at when the course is finished" after a save, and does not say what they are until the end.
