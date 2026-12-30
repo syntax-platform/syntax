@@ -1,6 +1,15 @@
 ---
 subject: maths
-topics: analytic geometry|coordinate geometry|midpoint|perpendicular|median of a triangle|distance from a point|length of a line|MPM2D.*unit 2
+topics:
+  - analytic geometry
+  - coordinate geometry
+  - midpoint
+  - midpoints
+  - perpendicular
+  - median of a triangle
+  - distance from a point
+  - length of a line
+  - MPM2D unit 2
 ---
 
 # Analytic geometry

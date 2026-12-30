@@ -8,6 +8,7 @@ import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/
 import { skillEntry } from '@modelcontextprotocol/server/ext/skills'
 import { StdioServerTransport } from '@modelcontextprotocol/server/stdio'
 import { AjvJsonSchemaValidator } from '@modelcontextprotocol/server/validators/ajv'
+import { MCP_APP_RESOURCE_URI } from '@syntax-platform/course/actions'
 import type { Skill } from '../src/directions.ts'
 import { createMcp, type Answered, type McpOptions } from '../src/index.ts'
 import { newSession, serveStdio, toolServer } from '../src/local.ts'
@@ -66,6 +67,16 @@ it('says what it is and what it can do without a session', async () => {
   assert.deepEqual((await setUp(WITH_SKILLS).ask('server/discover')).result.capabilities, { tools: {}, resources: {}, prompts: {}, extensions: { 'io.modelcontextprotocol/skills': {} } })
   assert.match(result.instructions, /^Syntax makes courses/)
   assert.equal(result._meta['io.modelcontextprotocol/serverInfo'].name, 'syntax')
+})
+
+it('keeps the browser course MCP free of skills, prompts, and skill files', async () => {
+  const { ask } = setUp()
+  const resources = (await ask('resources/list')).result.resources
+  assert.deepEqual(resources.map((resource: { uri: string }) => resource.uri), [MCP_APP_RESOURCE_URI])
+  for (const method of ['skills/list', 'prompts/list']) {
+    assert.equal((await ask(method)).error.code, -32601, method)
+  }
+  assert.equal((await ask('resources/read', { uri: 'skill://lesson/SKILL.md' })).error.code, -32602)
 })
 
 it('says of every list and file how long it may be kept, and by whom', async () => {

@@ -1,6 +1,12 @@
 ---
 subject: maths
-topics: derivative|calculus|differentiat
+topics:
+  - derivative
+  - derivatives
+  - calculus
+  - differentiate
+  - differentiation
+  - differentiating
 ---
 
 # Derivatives

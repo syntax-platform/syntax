@@ -1,6 +1,14 @@
 ---
 subject: science
-topics: circuit|electric|voltage|\bohm
+topics:
+  - circuit
+  - circuits
+  - electric
+  - electrical
+  - voltage
+  - voltages
+  - ohm
+  - ohms
 ---
 
 # Electric circuits

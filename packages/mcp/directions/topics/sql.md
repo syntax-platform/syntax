@@ -1,6 +1,8 @@
 ---
 subject: code
-topics: sql|database
+topics:
+  - SQL
+  - database
 ---
 
 # SQL

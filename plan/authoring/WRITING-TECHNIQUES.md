@@ -367,11 +367,10 @@ one prompt, every technique, small model      → drops most of them, mostly the
 - **Use a fixed shape per page kind** (heading, definition, lead-in, code, output, why) so the model fills in blanks rather than inventing structure. Duolingo uses fixed exercise templates the same way.
 - **The realistic ceiling:** a small model with this pipeline can get to correct, consistent and plain: right answers, short sentences, one name per thing, nothing asked before it is shown. Getting the last part, W3's smoothness across a whole course, is still a job for a strong model's final pass or a person. I couldn't test a small model from the build machine, so that ceiling is an estimate from the research above, not our own measurement. Our own evidence is limited to strong models: the intent-first guidance beat the old guidance in blind review (Java 9 against 4, maths 10 against 6; see `trial-intent/`).
 
-## 6. What this asks of Syntax (not built yet)
+## 6. What remains for Syntax
 
-1. **Fix the five guidance lines in section 3** so they stop contradicting each other: the note on every line, predicting an untried case, words used at home, the "you don't need to understand" sentence, and every example set in the ticket world.
-2. **Rewrite `writing.md` around the eight techniques.** Each gets its W3 line and the AI line beside it, from a subject other than the course's, with the reason given once.
-3. **Add checks to the course check**, each pointing at the line to fix:
+1. **Keep the prompt and check aligned.** The MCP now gives the shared writing principles and subject-specific code distinctions. Check changes in one place: when a rule moves, remove its conflicting version instead of layering another instruction over it.
+2. **Add checks to the course check**, each pointing at the line to fix:
    - a note that states something the program's output doesn't show (1)
    - a question whose answer is an output or error no earlier page showed (2)
    - a stand-in word where a glossary term belongs (3)
@@ -379,8 +378,9 @@ one prompt, every technique, small model      → drops most of them, mostly the
    - a story sentence with no matching name in the next box (5)
    - a stated error that is never shown (6)
    - a `why` with no value from its page (7)
-4. **Run every claimed output**, not only the exercises: question code, code-like choices and every "This prints" box.
-5. **Trim the benchmark course's launch framing** (technique 5), so the benchmark shows what it asks for.
+3. **Run every claimed output**, not only the exercises: question code, code-like choices and every "This prints" box.
+4. **Recheck the benchmark's opening and each transition** against the learner's prior knowledge; the course remains the bar, not permission to keep a weak example.
+5. **Run the matched Gemini comparison** on the same briefs, with the real saved Gemini course in the review set. Blind-score the start, middle and finish and record refused saves, retries and stop/resume behavior. No matching Gemini course is currently visible in the connected account, so these results are not claimed here.
 
 ## 7. Gemini only: what Syntax can control today, and what it could
 

@@ -1,6 +1,14 @@
 ---
 subject: maths
-topics: puzzle|riddle|deduction|logic grid
+topics:
+  - puzzle
+  - puzzles
+  - riddle
+  - riddles
+  - deduction
+  - logic grid
+  - logic puzzle
+  - logic puzzles
 ---
 
 # Logic puzzles

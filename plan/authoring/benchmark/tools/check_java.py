@@ -7,11 +7,20 @@ Prints a report; exit code 1 if a workspace check fails.
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
 
 WRAP = "public class Main {\n    public static void main(String[] args) {\n%s\n    }\n}\n"
+
+unavailable = []
+for name in ("javac", "java"):
+    executable = shutil.which(name)
+    if executable is None or subprocess.run([executable, "-version"], capture_output=True).returncode:
+        unavailable.append(name)
+if unavailable:
+    sys.exit(f"Cannot check Java examples: {', '.join(unavailable)} cannot start; install a JDK and JRE or fix PATH.")
 
 
 def run_java(source):

@@ -1,6 +1,6 @@
 ## code
 
-Use the exact code, including the marks the explanation refers to. Distinguish the source, the value computed or passed, and what gets printed, returned or changed. Explain the one distinction this task needs. Set full lines and exact output apart from prose. For an error, show the actual message and the smallest change that makes the program work.
+Use the exact code, including the marks the explanation refers to. Keep the source expression, values and result aligned: show the value it computes or passes, then what is printed, returned or changed when relevant. Separate full code lines from exact output; say which marks are Java syntax and which characters print. For a method, show call and declaration together, trace the argument to its matching parameter and onward to the relevant result, and do not call both simply "input". For an error, show the real message and smallest fix.
 
 ## maths
 

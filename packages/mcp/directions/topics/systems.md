@@ -1,6 +1,16 @@
 ---
 subject: maths
-topics: linear systems?|systems? of (?:linear )?equations|simultaneous|elimination|substitution|MPM2D.*unit 1
+topics:
+  - linear system
+  - linear systems
+  - system of equations
+  - systems of equations
+  - system of linear equations
+  - systems of linear equations
+  - simultaneous
+  - elimination
+  - substitution
+  - MPM2D unit 1
 ---
 
 # Linear systems

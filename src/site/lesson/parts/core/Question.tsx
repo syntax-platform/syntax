@@ -41,10 +41,13 @@ export function partedQuestion(text: string, before = ''): Parted {
  *  few words under it, only where what is handled does not show how to answer. */
 export function Question({ text, before, how, id, teach }: { text: string; teach?: string; before?: string; how?: string; id?: string }) {
   const above = useContext(Above)
-  const { told, ask, under } = partedQuestion(text, before ?? above.words)
+  const source = before ?? above.words
+  const block = /[\r\n]/.test(source) ? source : ''
+  const { told, ask, under } = partedQuestion(text, block ? '' : source)
   return (
     <>
       <div className="sx-question" id={id} data-long={plain(told + ask + under).length > HEADLINE || undefined} data-story={Boolean(teach || told || under) || undefined}>
+        {block && <Facts text={block} />}
         {teach && <LessonWords text={teach} />}
         <Facts text={told} />
         <p className="sx-page-prompt"><Rich text={ask} full /></p>

@@ -1,6 +1,7 @@
 ---
 subject: code
-topics: python
+topics:
+  - Python
 ---
 
 # Python

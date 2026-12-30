@@ -1,6 +1,7 @@
 ---
 subject: code
-topics: \bjava\b(?!\s*script)
+topics:
+  - Java
 ---
 
 # Java

@@ -1,6 +1,12 @@
 ---
 subject: code
-topics: java\s*script|typescript|\b[jt]s\b|node
+topics:
+  - JavaScript
+  - Java Script
+  - TypeScript
+  - TS
+  - JS
+  - Node
 ---
 
 # JavaScript

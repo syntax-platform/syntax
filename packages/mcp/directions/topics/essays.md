@@ -1,6 +1,11 @@
 ---
 subject: writing
-topics: essay|thesis statement|persuasive|argument
+topics:
+  - essay
+  - essays
+  - thesis statement
+  - persuasive
+  - argument
 ---
 
 # Essays

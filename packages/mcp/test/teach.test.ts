@@ -85,7 +85,7 @@ it('knows the order of lessons for the topics asked for most', () => {
 it('hands out the writing, the page kinds and the first brief once the blueprint is kept', () => {
   const plan = blueprint()
   const text = writeNext(plan, 'c1', null, lessonTypes, 'Saved.', true)
-  holds(text, '## How a lesson is written', '## The page kinds', '- workspace:', 'Main.java runs', '## Write this now', 'Chapter 1 of 3: "Make the program talk"', 'Nothing is taught yet', 'Start with an outcome that still needs practice')
+  holds(text, '## How a lesson is written', '## The page kinds', '- workspace:', 'Main.java runs', '## Write this now', 'Chapter 1 of 3: "Make the program talk"', 'Nothing is taught yet', 'Start with an outcome that still needs practice', 'For each page', 'name visible evidence, prior knowledge, one distinction', 'the next action', 'Ask only about visible or taught evidence')
   lacks(text, 'worked?', ', worked', 'Hello, World!')
   assert.match(text.split('\n')[1]!, /^Next: write_lesson \{"courseId":"c1","chapter":1,/)
   assert.match(text.split('\n').at(-1)!, /^Next: write_lesson \{"courseId":"c1","chapter":1,/)
@@ -104,12 +104,12 @@ it('hands out the writing, the page kinds and the first brief once the blueprint
 it('says in every brief what was taught so far and what was only shown, so the next lesson explains first', () => {
   const one = after(blueprint(), 'printing', 1, ['println prints the text in its quotes'], ['public', 'static'], true)
   const brief = briefOf(one, { lessons: [written('printing', page('r', 'read-code'))] })
-  holds(brief, 'Chapter 2 of 3: "Remember numbers"', 'Outcomes: 2. store numbers (practice needed).', 'Taught so far: println prints the text in its quotes.', 'Shown, for later: public; static.', 'Start with an outcome that still needs practice')
+  holds(brief, 'Chapter 2 of 3: "Remember numbers"', 'Outcomes: 2. store numbers (practice needed).', 'Taught so far: println prints the text in its quotes.', 'Shown, for later: public; static.', 'Start with an outcome that still needs practice', 'For each page', 'name visible evidence, prior knowledge, one distinction', 'the next action')
   assert.ok(brief.split('\n').length <= 10, brief)
   // Once a lesson in the chapter is written, the brief points up the climb.
   const two = after(one, 'numbers', 2, ['int keeps a whole number'], [], false)
   const next = briefOf(two, { lessons: [written('printing', page('r', 'read-code')), written('numbers', page('r', 'read-code'))] })
-  holds(next, 'In this chapter so far: "numbers"', 'Keep the worked example nearby', 'int keeps a whole number', 'before any question uses it')
+  holds(next, 'In this chapter so far: "numbers"', 'Keep the worked example nearby', 'int keeps a whole number', 'For each page', 'name visible evidence, prior knowledge, one distinction', 'the next action')
   const task = page('task', 'choose-one')
   const withPractice = { ...two, taught: { ...two.taught, numbers: { ...two.taught!.numbers!, evidence: [{ outcome: 2, pageId: task.id, content: stableJson(task) }] } } }
   const fresh = briefOf(withPractice, { lessons: [written('printing', page('r', 'read-code')), written('numbers', task)] })
@@ -128,7 +128,7 @@ it('gives a lesson in a course whose lessons stand alone an empty record, whiche
   const one = after(blueprint(), 'printing', 1, ['println prints the text in its quotes'], ['public', 'static'], true)
   const lessons = [written('printing', page('r', 'read-code'))]
   for (const brief of [briefOf({ ...one, order: 'standalone' }, { lessons }), briefOf(one, { lessons, order: 'standalone' })]) {
-    holds(brief, 'Taught so far: nothing. This lesson stands alone', 'Explain everything this lesson uses on its own pages')
+    holds(brief, 'Taught so far: nothing. This lesson stands alone', 'For each page', 'name visible evidence, prior knowledge, one distinction', 'the next action')
     lacks(brief, 'println prints the text', 'Shown, for later', 'Use again', 'builds on chapter')
     assert.ok(brief.split('\n').length <= 10, brief)
   }

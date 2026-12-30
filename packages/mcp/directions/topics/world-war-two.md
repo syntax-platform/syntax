@@ -1,6 +1,15 @@
 ---
 subject: history
-topics: (?:world war|ww) ?(?:two|2|ii)\b|second world war|hitler|nazi
+topics:
+  - World War Two
+  - World War 2
+  - World War II
+  - WW2
+  - WWII
+  - Second World War
+  - Hitler
+  - Nazi
+  - Nazis
 ---
 
 # The Second World War

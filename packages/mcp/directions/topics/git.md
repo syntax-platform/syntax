@@ -1,6 +1,9 @@
 ---
 subject: code
-topics: \bgit\b|github|version control
+topics:
+  - Git
+  - GitHub
+  - version control
 ---
 
 # Git

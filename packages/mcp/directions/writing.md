@@ -1,3 +1,7 @@
-- Start from what the learner knows. Put the example, reading or result beside the words that explain it. Name the exact feature they should notice and say what changes because of it.
-- To show what one change does, keep the other inputs the same. Give the learner enough evidence to answer before they try. A new case can use a rule they have seen work. When the decisive rule is new, show the difference it makes first.
-- Choose a page for the action the learner needs to take. Start with enough support to act. Later give a fresh case with less help. Explain a mistake using the choice or step that produced it.
+- Start from what the learner knows. Put the explanation beside the example, result or diagram that proves it; name the exact feature and what changes.
+- Give each section one job: a heading names an idea or case, a sentence makes one point, and an example lets the learner check it. Use a real subject term with its plain meaning; point to exact names, values or lines.
+- Keep representations distinct. Label what is typed, calculated, printed or observed. Source punctuation is not printed text unless it is part of the program's data.
+- Show a rule working before asking the learner to use or predict it. When comparing cases, change one feature at a time. Keep a rule within what the example proves, and put the likely mistake beside its correction.
+- Explain a step with the value or feature on the page. Feedback names the learner's choice and shows what evidence changes the answer.
+- Leave out details that do not teach the current idea. Do not name a term just to defer it. Headings name ideas or cases, not story steps; cut course, app and screen talk.
+- Choose the page for the action the learner needs. Give enough help to start, then a fresh case with less help. If copying would pass, change the case or remove a hint.
