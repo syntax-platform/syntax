@@ -1,0 +1,172 @@
+// A course from a blueprint: chapters, a lesson at a time in order, what was taught handed on, and every promise the
+// server makes about saving (plan/authoring/DESIGN.md, section 7).
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { keyOf } from '@syntax-platform/mcp/teach'
+import { setup } from './helpers.ts'
+
+const text = (body: string) => ({ kind: 'text', input: { body } })
+const ask = (label: string) => ({ kind: 'choose-one', input: { prompt: `What does \`print("${label}")\` show?`, choices: [{ id: 'a', label }, { id: 'b', label: `"${label}"`, hint: 'The quotes only mark where the text starts and stops.' }], answer: 'a', why: `Only what is between the quotes shows: ${label}.` } })
+const gaps = { kind: 'fill-gaps', input: { prompt: 'Print Hi.', language: 'python', text: '___("Hi")', answers: ['print'], extra: ['say'], mistakes: [{ put: 'say', say: 'Python has no `say`. The word that shows text is `print`.' }] } }
+const shows = text('`print("Hi")` shows Hi: `print` shows a line of text, and only what stands between the quotes. Lines run in turn, from the top.')
+const opening = [text('Python is a language for writing programs. A program is a list of instructions the computer follows, one line at a time.'), shows, ask('Hi'), gaps]
+const more = [shows, ask('Bye'), gaps]
+const base = { subject: 'code', topic: 'Python', learner: 'has never written code' }
+const blueprint = {
+  ...base, level: 'beginner', request: 'ready', key: keyOf('code', 'beginner'), name: 'First Python', goal: 'Write a small program that talks back.',
+  outcomes: ['print text', 'keep a value under a name'],
+  chapters: [{ name: 'Meet Python', can: 'print a line of text', outcomes: [1] }, { name: 'Keep a Value', can: 'keep a number under a name', outcomes: [2] }, { name: 'Talk Back', can: 'write a program that answers' }],
+}
+const lesson = (chapter: number, name: string, pages: object[], more: object = {}) => ({ chapter, name, taught: [`${name.toLowerCase()} taught`], pages, ...more })
+
+async function ai() {
+  const t = await setup()
+  const { tokens } = await t.connect('u1')
+  const as = tokens.access_token as string
+  const send = (path: string, body: unknown, who = as) => t.call('POST', path, who, body)
+  return { ...t, as, send }
+}
+/** Writes to a course's lessons. */
+const writer = (send: (path: string, body: unknown, who?: string) => Promise<any>, courseId: string) => (body: object, who?: string) => send(`/api/blueprints/${courseId}/lessons`, body, who)
+
+test('a course starts from a blueprint: the teaching first, then chapters, and no course until a lesson is written', async () => {
+  const { send, call, as, close } = await ai()
+  const first = await send('/api/blueprints', base)
+  assert.equal(first.body.courseId, null)
+  assert.equal(first.body.key, keyOf('code', 'beginner'))
+  assert.match(first.body.text, /^Nothing is saved yet[\s\S]*## The blueprint[\s\S]*## This subject[\s\S]*# Python/)
+  assert.equal((await send('/api/blueprints', { ...base, request: 'open' })).body.key, undefined)
+  // Chapters sent before the teaching was read come back with it, and nothing is kept.
+  assert.equal((await send('/api/blueprints', { ...blueprint, key: undefined })).body.courseId, null)
+
+  const { body: kept } = await send('/api/blueprints', blueprint)
+  assert.equal(kept.chapter, 1)
+  assert.match(kept.text, /^The blueprint is saved: "First Python"[\s\S]*Next: write_lesson \{"courseId":"[^"]+","chapter":1/)
+  assert.match(kept.text, /This is the course's introduction/)
+  assert.deepEqual((await call('GET', '/api/courses', as)).body.courses, [])
+  await close()
+})
+
+test('a blueprint covers every outcome the person asked for, each chapter has a name of its own', async () => {
+  const { send, close } = await ai()
+  const { body } = await send('/api/blueprints', { ...blueprint, chapters: [blueprint.chapters[0], { ...blueprint.chapters[0], outcomes: [3] }] })
+  assert.deepEqual(body.problems.map((problem: any) => problem.code).sort(), ['chapter-same-name', 'outcome-unknown', 'outcome-unplaced'])
+  assert.match(body.next, /Nothing was saved/)
+  await close()
+})
+
+test('lessons are written in order, a chapter at a time, each answer handing on what was taught', async () => {
+  const { send, call, as, close } = await ai()
+  const { body: kept } = await send('/api/blueprints', blueprint)
+  const write = writer(send, kept.courseId)
+  // A later chapter waits until the one before it has a lesson.
+  assert.match((await write(lesson(2, 'Names', more))).body.error, /Chapter 1, "Meet Python", comes first and has no lessons yet/)
+  assert.match((await write(lesson(9, 'Names', more))).body.error, /send "chapter" from 1 to 3/)
+  assert.match((await write({ chapter: 1, pages: opening })).body.error, /"name" and "taught"/)
+
+  const one = await write(lesson(1, 'Print a Line', opening, { later: ['input'] }))
+  assert.equal(one.status, 200, JSON.stringify(one.body))
+  assert.equal(one.body.chapter, 1)
+  assert.match(one.body.text, /Taught so far: print a line taught\.[\s\S]*Shown, for later: input/)
+  // Writing in the next chapter finishes the one before it.
+  const two = await write(lesson(2, 'Keep a Number', more))
+  assert.match(two.body.text, /Chapter 1, "Meet Python", is done/)
+  assert.match(two.body.text, /Chapter 2 of 3: "Keep a Value"/)
+  // A lesson written back in a finished chapter goes at that chapter's end, before the next chapter's lessons.
+  assert.equal((await write(lesson(1, 'Print Two Lines', more))).status, 200)
+  const { body: read } = await call('GET', `/api/courses/${kept.courseId}?knows=level,chapters`, as)
+  assert.deepEqual(read.course.lessons.map((one: any) => one.id), ['print-a-line', 'print-two-lines', 'keep-a-number'])
+  assert.deepEqual(read.chapters.map((one: any) => [one.name, one.lessons]), [['Meet Python', ['print-a-line', 'print-two-lines']], ['Keep a Value', ['keep-a-number']]])
+  assert.equal(read.course.description, blueprint.goal)
+
+  // The last chapter, finished, ends the course with the look over it.
+  const last = await write(lesson(3, 'Answer Back', more, { endsChapter: true }))
+  assert.equal(last.body.chapter, null)
+  assert.match(last.body.text, /Every chapter is done[\s\S]*print text; keep a value under a name[\s\S]*press Publish/)
+  assert.equal((await call('GET', `/api/courses/${kept.courseId}/outline`, as)).body.warnings.some((one: any) => one.code === 'plan-not-finished'), false)
+  await close()
+})
+
+test('the same lesson sent again, as after a lost answer, gives back what was saved and the next step', async () => {
+  const { send, close } = await ai()
+  const { body: kept } = await send('/api/blueprints', blueprint)
+  const write = writer(send, kept.courseId)
+  const saved = await write(lesson(1, 'Print a Line', opening))
+  const again = await write(lesson(1, 'Print a Line', opening))
+  assert.equal(again.status, 200)
+  assert.equal(again.body.version, saved.body.version)
+  assert.match(again.body.text, /"Print a Line" was saved already/)
+  assert.match((await write(lesson(1, 'Print a Line', more))).body.error, /a lesson called "Print a Line" already/)
+  await close()
+})
+
+test('a refused lesson is mended with only the page named, "at" taken exactly as sent', async () => {
+  const { send, close } = await ai()
+  const { body: kept } = await send('/api/blueprints', blueprint)
+  const write = writer(send, kept.courseId)
+  const sum = { kind: 'keypad', input: { prompt: 'Three tickets cost 4 each. What does `print(3 * 4)` show?', sameAs: '12', form: 'number', whyRight: '3 × 4 = 14.' } }
+  const refused = await write(lesson(1, 'Print a Line', [...opening, sum]))
+  assert.equal(refused.status, 422)
+  assert.deepEqual(refused.body.problems.map(({ at, code }: any) => [at, code]), [['pages[4].whyRight', 'false-sum']])
+  assert.match(refused.body.next, /Send only page 4, with "at" as shown[\s\S]*"chapter":1,"name":"Print a Line"/)
+  assert.match((await write(lesson(1, 'Print a Line', [{ at: 9, input: {} }]))).body.error, /from 0 to 4/)
+  // In a new chat, going on gives the refusal and the refused page to mend.
+  const on = await send('/api/blueprints', { courseId: kept.courseId })
+  assert.match(on.body.text, /A lesson was refused: "Print a Line", chapter 1/)
+  assert.deepEqual(JSON.parse(on.body.text.split('\n').at(-1)).pages.map((page: any) => page.at), [4])
+  const mended = await write(lesson(1, 'Print a Line', [{ at: 4, input: { whyRight: '3 × 4 = 12.' } }]))
+  assert.equal(mended.status, 200, JSON.stringify(mended.body))
+  await close()
+})
+
+test('a question about code nobody explained yet is saved, and the answer asks whether it was meant', async () => {
+  const { send, close } = await ai()
+  const { body: kept } = await send('/api/blueprints', blueprint)
+  const unexplained = { kind: 'choose-one', input: { prompt: 'What does `print(len("cat"))` show?', choices: [{ id: 'a', label: '3' }, { id: 'b', label: 'cat' }], answer: 'a', why: 'len counts the letters.' } }
+  const saved = await writer(send, kept.courseId)(lesson(1, 'Print a Line', [...opening, unexplained]))
+  assert.equal(saved.status, 200, JSON.stringify(saved.body))
+  assert.match(saved.body.text, /One thing to check before you go on:\n- pages\[4\]: This page asks about `len`, which no page before it explains, and this course starts at beginner\. If that is what you meant, carry on\./)
+  await close()
+})
+
+test('a course goes on in another chat from its id alone, and is its owner\'s alone', async () => {
+  const { send, call, as, connect, close } = await ai()
+  const { body: kept } = await send('/api/blueprints', blueprint)
+  await writer(send, kept.courseId)(lesson(1, 'Print a Line', opening))
+  const { body: outline } = await call('GET', `/api/courses/${kept.courseId}/outline`, as)
+  assert.match(outline.warnings[0].message, /Chapter 1 of 3, "Meet Python", is not done/)
+  const on = await send('/api/blueprints', { courseId: kept.courseId })
+  assert.equal(on.body.chapter, 1)
+  assert.match(on.body.text, /courseId "[^"]+", 3 chapters, 1 lesson written[\s\S]*## How a lesson is written[\s\S]*Taught so far: print a line taught/)
+  const other = (await connect('u2')).tokens.access_token
+  assert.equal((await writer(send, kept.courseId)(lesson(1, 'Mine', more), other)).status, 404)
+  assert.equal((await send('/api/blueprints', { courseId: kept.courseId }, other)).status, 404)
+  await close()
+})
+
+test('a blueprint changes without losing a chapter that has lessons, and two courses of one name both save', async () => {
+  const { send, call, as, close } = await ai()
+  const { body: kept } = await send('/api/blueprints', blueprint)
+  await writer(send, kept.courseId)(lesson(1, 'Print a Line', opening))
+  const dropped = await send('/api/blueprints', { courseId: kept.courseId, chapters: blueprint.chapters.slice(1) })
+  assert.ok(dropped.body.problems.some((problem: any) => problem.code === 'chapter-has-lessons'), JSON.stringify(dropped.body))
+  const added = await send('/api/blueprints', { courseId: kept.courseId, outcomes: [...blueprint.outcomes, 'ask a question'], chapters: [...blueprint.chapters, { name: 'Ask', can: 'ask a question', outcomes: [3] }] })
+  assert.equal(added.status, 200, JSON.stringify(added.body))
+  assert.match(added.body.text, /The blueprint is changed[\s\S]*4 chapters/)
+  const { body: twin } = await send('/api/blueprints', blueprint)
+  assert.equal((await writer(send, twin.courseId)(lesson(1, 'Print a Line', opening))).status, 200)
+  const ids = (await call('GET', '/api/courses', as)).body.courses.map((course: any) => course.id)
+  assert.equal(new Set(ids).size, 2)
+  await close()
+})
+
+test('Claude is never handed a question about the level, and another app is', async () => {
+  const t = await setup()
+  const asked = async (name: string) => {
+    const { tokens } = await t.connect('u1', name)
+    return (await t.call('POST', '/api/blueprints', tokens.access_token as string, { subject: 'maths', topic: 'fractions', learner: 'not said', request: 'open' })).body.text as string
+  }
+  assert.doesNotMatch(await asked('Claude'), /\*\*Level/)
+  assert.match(await asked('ChatGPT'), /\*\*Level:\*\*/)
+  await t.close()
+})
