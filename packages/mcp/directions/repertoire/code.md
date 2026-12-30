@@ -41,10 +41,10 @@ Why: a question about the example they just read tests memory. A new case tests 
 ```
 Why: after a first success, the learner wants to know where this leads. Real uses answer that; "a program is a list of instructions" does not.
 
-**When the language has no small editor.** Only write-code runs code on a normal page, and today it runs JavaScript, TypeScript, Python and HTML. For Java, make the first lesson a workspace of its own: one file that already runs and prints one line, a "teach" of two or three sentences that only says what to press, and the prompt "Run it. Then change the words in quotes so it prints Tickets on sale. Run it again." with one test on that output. The naming comes in the next lesson, which opens like page 2 above.
+**When the language has no small editor.** Only write-code runs code on a normal page, and today it runs JavaScript, TypeScript, Python and HTML. For Java, make the first lesson a workspace of its own: one file that already runs and prints `Hello, World!`, a "teach" of two or three sentences that only says what to press, and the prompt "Run it. Then change it to print `Hello, Java!` and run it again." with one test on that output (a test checks exact output, so name the words to print). The naming comes in the next lesson, which opens like page 2 above.
 
 **The lines around the code.** In Java, the lines around `main` are shown and not explained yet. Say it once, plainly, on those lines: "Every Java program needs these lines around it. What they mean comes later. Your code goes inside main." Never ask about them until they are taught.
 
 **A change to try.** On a read-code note, a "try" shows a button that reads "Try" and the new line. Say what it will do, "Press Try to print something else", and let "see" say what changed.
 
-**Use the course's subject, not its story.** The first examples are the plainest ones, `Hello` or the learner's name, so nothing distracts from the new idea. The course's own story (tickets, a shop, a game) comes in once the basics are there.
+**Start with Hello World.** A beginner's first program prints `Hello, World!` (or their name), as most courses open, so nothing distracts from the new idea. This is a starting point Syntax suggests, not a rule: use another first line when the person asked for one. The course's own story (tickets, a shop, a game) comes in once the basics are there.

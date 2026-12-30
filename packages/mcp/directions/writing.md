@@ -31,11 +31,19 @@ Never make up a stand-in for a real term, like "frame", "wrapper" or "magic line
 
 ## Plain words only
 
-Leave out plans of the course ("In this course you will", "By the end", "That is the program you will build"), a first line that only says the title again ("Run Your First Java Program" over "This is a whole Java program. It is ready to run."), signposts ("First piece:", "Let's", "Now we"), filler ("precisely", "simply", "powerful"), directions about the screen ("Step through it to see"), and dashes between clauses. Short sentences, one fact each.
+Leave out plans of the course ("In this course you will", "By the end", "That is the program you will build"), a first line that only says the title again ("Run Your First Java Program" over "This is a whole Java program. It is ready to run."), signposts ("First piece:", "Let's", "Now we"), filler ("precisely", "simply", "powerful"), directions about the screen ("Step through it to see"), and dashes between clauses.
 
 - code: Weak: "A program is a list of instructions. Java is one language for writing those instructions precisely. First piece:" Strong: "`println` prints one line."
 - maths: Weak: "In this course you will master linear equations." Strong: "A line's equation tells you its height at every x."
 - science: Weak: "Let's dive into the powerful world of optics." Strong: "Light travels in straight lines until it meets something."
+
+## Talk to the learner like a tutor beside them
+
+Text that reads like a definition list sounds cold and is harder to follow. Say what they do and what they will see, to "you", in everyday verbs (show, put, use, change), the way a good teacher says it out loud.
+
+- code: Weak: "Press Run. The output panel shows one line:" Strong: "Press Run. The output panel will say:"
+- maths: Weak: "A variable is a named quantity whose value can vary." Strong: "x stands for the number of visits, so you can try any number in its place."
+- science: Weak: "The normal is defined as the perpendicular to the surface." Strong: "Draw a line straight out from the mirror, at right angles. That line is the normal."
 
 ## Put the reason on the line that causes the result
 
