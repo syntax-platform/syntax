@@ -72,7 +72,24 @@ Explain anything new on a page, beside an example, before any question uses it.
 
 **The brief asks for the order that teaches.** Explain a new idea beside its example, then ask about it, then the next idea. A question may come first only when what the learner has been taught already lets them answer it, as Illustrative Mathematics does before naming substitution.
 
-**The backstop.** If a question asks about a piece of code that no earlier page shows at all, Syntax says so in one line with the piece and the page, because the question cannot be answered. Everything softer becomes a note for the review at the end, never a block.
+**The light warning.** The lesson is always saved. If a question asks the learner to read or use a piece of the subject's notation that no page before it explained, the answer says so at once, in one line with the page and the piece, and the AI either carries on or mends it with edit_course:
+
+```
+Saved "Printing a Line" in chapter 1.
+One thing to check before you go on:
+- pages[2]: This page asks about `int`, which no page before it explains, and this course starts at beginner.
+  If that is what you meant, carry on. If not, explain it on a page before this one with edit_course, or ask without it.
+```
+
+Three things decide it together, and nothing else:
+
+| | What it is | Where it lives |
+| --- | --- | --- |
+| The notation | the pieces a learner must be shown before using them: `int`, `for (`, `%` in Java; `print`, `len` in Python; $\sin$, $\sqrt{}$, $f(x)$ in maths | each subject's file in `packages/course/src/teaching/`, and each language's `firstSteps` |
+| The level | which tiers of it a learner brings: a beginner none, an intermediate course the basics, university all | the subject's `assumes(level)` |
+| What was explained | any earlier page, the words above this question or beside its editor, the record of what was taught, and what the learner knows | the course and its blueprint |
+
+It looks only where the learner must read or use the piece: the question, its choices, code they trace or type, a figure above it. A text page, a hint, the reason after the answer and the answer key never trip it. A keyword that is also an everyday word ("if", "for") counts as explained only where code shows it in use, so "for people" in a sentence is not an explanation of a for loop. Each piece is warned of once in a course. A subject with no notation defined yet (science today) is not checked rather than checked badly. Everything else Syntax notices becomes a note for the review at the end.
 
 ## 4. The lesson types, as guidance
 
@@ -153,7 +170,6 @@ Syntax checks facts and shapes. It does not guess at teaching quality and refuse
 - a field that is not in the page kind's shape, with the allowed forms listed;
 - a wrong answer it can work out (keypad maths, a code test that fails, a ray angle that does not add up);
 - a code exercise about a rule whose tests a constant answer would pass;
-- a question that asks about code no earlier page shows at all (the backstop in section 3);
 - a page kind that is paused, also when it replaces a page at the same id;
 - code fences inside an answer choice, with the inline form to use.
 
@@ -197,7 +213,7 @@ A small model (Gemini Flash, GPT mini) could not be run from this environment: n
 
 1. A course has chapters: each is one bigger idea with a short introduction, holding lessons, which hold pages. Chapters are in the course document and shown in the app; progress stays per lesson, and courses saved before chapters open as they do today.
 2. The planning tool becomes `blueprint_course`. A blueprint holds the goal, the outcomes asked for, and the chapters with their aims. Lessons are not planned ahead; the AI writes each one when it gets there, and may change the blueprint at any time.
-3. Nothing is asked before it is taught. Syntax prevents it: each saved lesson says what it taught, every brief opens with what has been taught and what was shown for later, and asks for explain-then-ask. A check on saved pages is a backstop that refuses only a question about code shown nowhere before.
+3. Nothing is asked before it is taught. Syntax prevents it: each saved lesson says what it taught, every brief opens with what has been taught and what was shown for later, and asks for explain-then-ask. A check on saved pages is a light warning, never a refusal, judged by the subject's notation and the course's level (section 3).
 4. No fixed numbers: no count of ideas, lessons, pages or words that every lesson must meet.
 5. A lesson's type (Understand, Explore, Practise, Apply, Master) says what it is for. It guides the brief; Syntax enforces no shape for it.
 6. Every outcome belongs to a chapter. The course is finished only when every chapter is done.
@@ -208,3 +224,45 @@ A small model (Gemini Flash, GPT mini) could not be run from this environment: n
 11. The course-authoring skills and the `guide` tool are removed from the MCP. Teaching lives in `directions/`.
 12. A course does not open with a page about what it will teach. Its first lesson opens with the idea and a worked example. This changes N234.
 13. Nothing ships to Alpha or Beta without T'jae's yes.
+
+## 11. How it is built, and where a new subject plugs in
+
+Every subject-specific thing lives in one place per subject. The core (tools, replies, the blueprint, the warning) asks the subject; it never names one.
+
+```
+ AI app (Gemini, ChatGPT, Claude)
+   │  blueprint_course, write_lesson, edit_course ...
+   ▼
+ packages/mcp ── tools.ts (one tool per action) ── words.ts (text + data, same for every subject)
+   │              teach.ts (every reply: next call first and last, the brief)
+   │              directions/*.md ── blueprint.md, types.md, writing.md (any subject)
+   │                               ├─ subjects.md: one "## code", "## maths", "## science" section each
+   │                               └─ topics/*.md: java.md, systems.md, optics.md ... (picked by topic)
+   ▼
+ server/src/plans.ts ── saves the blueprint, places a lesson in its chapter, keeps the record
+   ▼
+ packages/course
+   blueprint.ts ── chapters, order, the record of what was taught, what to bring back
+   teaching/     ── the plug-ins, one file a subject:
+     subject.ts      the shape every subject fills in, and registerSubject
+     code.ts         pages it is learned by; special words by level; notation = the language's own
+     maths.ts        pages; words; notation = what is between $ signs, tiered by level
+     science.ts      pages; words; no notation yet
+     warnings.ts     the light warning, for any subject that has a notation
+   languages/    ── java, python: each lists its firstSteps (int, for, %, ...) and boilerplate
+```
+
+A subject definition holds:
+
+| Field | Java (code) | Maths | Science |
+| --- | --- | --- | --- |
+| `pages` | workspace, read-code, write-code, keypad, fill-gaps ... | keypad, plot, build-from-tiles, choose-one | passage, keypad, put-in-order, match-pairs ... |
+| `special`, `known(level)` | method, variable, loop ...; an intermediate course knows the common ones | denominator, quadratic ...; high school knows the common ones | chlorophyll, molecule ... |
+| `notation(topic)` | the course language's `firstSteps`, without the `public class Main` lines | $\sqrt{}$, ^, $f(x)$ (basic); $\sin$, $\log$, Σ (later) | none yet |
+| `assumes(level)` | beginner to high school: nothing; intermediate: basic; university up: all | elementary, middle: nothing; high school: basic; university: all | none |
+
+**To add a subject:** add a file in `teaching/` that calls `registerSubject` and a line in `teaching/index.ts`, a `## key` section in `directions/subjects.md`, and topic files in `directions/topics/` if it has well-known topics. Nothing in the tools, the replies, the blueprint or the server changes. A test registers a made-up subject (chemistry with "mol" and "⇌") and the warning uses it with no other change (`packages/course/test/asked-before-taught.test.ts`).
+
+**To add a language:** a file beside `languages/python.ts` with its `firstSteps`, as the language file already says for everything else it does.
+
+**Not plug-ins yet:** which subjects may be made new (`course-types.ts`), and the subject list `SUBJECT_KEYS` in `plan.ts`. Both are one line each per subject, and moving them into the definition is the next step of this layout.
