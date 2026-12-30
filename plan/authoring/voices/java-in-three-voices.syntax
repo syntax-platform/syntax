@@ -98,11 +98,7 @@
           },
           "before": [
             {
-              "figure": {
-                "type": "program",
-                "language": "java",
-                "code": "System.out.println(Tickets on sale);"
-              }
+              "text": "```java\nSystem.out.println(Tickets on sale);\n```"
             }
           ]
         },
@@ -260,11 +256,7 @@
           },
           "before": [
             {
-              "figure": {
-                "type": "program",
-                "language": "java",
-                "code": "System.out.println(Tickets on sale);"
-              }
+              "text": "```java\nSystem.out.println(Tickets on sale);\n```"
             }
           ]
         },
@@ -421,11 +413,7 @@
           },
           "before": [
             {
-              "figure": {
-                "type": "program",
-                "language": "java",
-                "code": "System.out.println(Tickets on sale);"
-              }
+              "text": "```java\nSystem.out.println(Tickets on sale);\n```"
             }
           ]
         },
@@ -520,5 +508,5 @@
       ]
     }
   ],
-  "author": "Written by hand by Claude for PR 741, to choose a voice. Not written through the MCP."
+  "author": "Written by hand by Claude, PR 741, to choose a voice"
 }
