@@ -4,3 +4,4 @@ The first chapter of the Java course, before and after one example lesson was ad
 
 - [before-chapter-1.md](before-chapter-1.md): the first rerun, on today's directions.
 - [after-chapter-1.md](after-chapter-1.md): the same request, with the example lesson and the writing directions rewritten as reasons. The draft directions are on the branch `authoring-repertoire-draft`.
+- [after-2-chapter-1.md](after-2-chapter-1.md): the same request again, after fixing what the first sample showed: the Java course now opens on a workspace where the learner runs a program and changes what it prints, the page title is not repeated, the "Why Java" page opens on what people make with it, and the brief names Java rather than the ticket story.
