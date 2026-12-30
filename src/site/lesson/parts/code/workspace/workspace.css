@@ -88,6 +88,9 @@
 .sx-work-words :is(ul, ol) { display: grid; gap: 8px; padding-left: 24px; }
 .sx-work-words li::marker { color: var(--ink-3); }
 .sx-work-words .sx-code-body { font-size: 16px; --code-line: 26px; }
+/* Output and plain text in the words: the same box as a code sample, in plain type, with no colours and no line numbers. */
+:is(.sx-work-words, .sx-work-task) .sx-lesson-output { padding: 12px 18px; font: 16px/26px var(--mono); }
+.sx-work-teach > .sx-work-task .sx-lesson-output { background: var(--sx-bg); }
 /* What to do stands still under the words. Its line is the only thing between them, and they fade before it. */
 .sx-work-task { position: relative; flex: none; box-sizing: border-box; max-height: 52%; padding: 18px 32px 22px; overflow: hidden auto; overscroll-behavior: contain; font-size: 17px; line-height: 1.5; outline: none; }
 .sx-work-teach > .sx-work-task { border-top: 2px solid var(--hair); background: var(--sx-tint-1); }

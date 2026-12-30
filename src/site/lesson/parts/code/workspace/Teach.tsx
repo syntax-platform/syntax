@@ -6,8 +6,12 @@ import type { WorkLanguage } from '@syntax-platform/course/languages'
 import { Rich } from '../../core/Rich'
 import { CodeView } from '../CodeView'
 
+const PLAIN = new Set(['text', 'txt', 'plain', 'plaintext', 'output', 'console', 'shell-output'])
+
 function Block({ block, language }: { block: TeachBlock; language: WorkLanguage }) {
   if (block.type === 'heading') return <h3><Rich text={block.text} /></h3>
+  // Output and plain text are shown as they are, in the panel's own look, and never coloured as code.
+  if (block.type === 'code' && block.tag && PLAIN.has(block.tag)) return <pre className="sx-lesson-output">{block.code}</pre>
   if (block.type === 'code') return <CodeView code={block.code} language={language} />
   if (block.type === 'words') return <p><Rich text={block.text} /></p>
   const List = block.ordered ? 'ol' : 'ul'

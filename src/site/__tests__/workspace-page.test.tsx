@@ -11,6 +11,7 @@ import { readCourse } from '../courses/courseFile'
 import { siteCourseFromDoc } from '../courses/fromDoc'
 import { complete } from '../lesson/parts/code/workspace/completion'
 import { KEPT_KEY, readKept } from '../lesson/parts/code/workspace/kept'
+import { Words } from '../lesson/parts/code/workspace/Teach'
 import { CourseRemakePage } from '../pages/CourseRemakePage'
 
 // The editor cannot be fetched here, so this also proves that a lesson goes on without it. Python cannot start here either:
@@ -203,4 +204,10 @@ it('opens a question-first page on its question again until the learner has run 
   open({ ...example(), questionFirst: true })
   expect(await box()).toBeTruthy()
   expect(screen.queryByTestId('work-open')).toBeNull()
+})
+
+it('shows output in the explaining as plain text, never coloured as code', () => {
+  const { container } = render(<Words title="Print" language="python" teach={'It prints this:\n\n```text\nTickets on sale\n```\n\nAnd this code:\n\n```python\nprint("Tickets on sale")\n```'} />)
+  expect(container.querySelector('pre.sx-lesson-output')?.textContent).toBe('Tickets on sale')
+  expect(container.querySelectorAll('.sx-code-panel')).toHaveLength(1)
 })
