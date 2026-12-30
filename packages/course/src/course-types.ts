@@ -25,13 +25,18 @@ const USED_FOR = /\b(?:maths?|mathematics|algebra|geometry|trigonometry|calculus
 const MADE_IN = /\b(?:in|with|using) (?:python|java|javascript|typescript|sql|html|css|code)\b/i
 
 const SCIENCE_UNITS = {
-  biology: /\b(?:biology|cells?|mitosis|cancer|osmosis|diffusion|tissues?|organs?|microscopes?|digestive|digestion|respiratory|circulatory|public health|medical imaging|SNC2D unit 2)\b/i,
-  optics: /\b(?:optics|light|reflection|refraction|mirrors?|lenses|lens|magnification|human eye|ray diagrams?|SNC2D unit 3)\b/i,
-  chemistry: /\b(?:chemistry|atoms?|ions?|ionic|covalent|polyatomic|molecular|molecules?|bonding|compounds?|chemical|acids?|oxyacids?|conservation of mass|periodic table|Bohr|Lewis diagrams?|balancing equations|reactions?|SNC2D unit 1)\b/i,
+  biology: /\b(?:biology|cells?|mitosis|cancer|osmosis|diffusion|tissues?|organs?|microscopes?|digestive|digestion|respiratory|circulatory|public health|medical imaging)\b/i,
+  optics: /\b(?:optics|light|reflection|refraction|mirrors?|lenses|lens|magnification|human eye|ray diagrams?)\b/i,
+  chemistry: /\b(?:chemistry|atoms?|ions?|ionic|covalent|polyatomic|molecular|molecules?|bonding|compounds?|chemical|acids?|oxyacids?|conservation of mass|periodic table|Bohr|Lewis diagrams?|balancing equations|reactions?)\b/i,
 }
 
+/** Ontario's usual order, used only when a request names a unit by its number and nothing else. A class's own order wins:
+ *  "SNC2D unit 2: optics" is optics, whatever unit 2 is elsewhere. */
+const BY_NUMBER: Record<string, keyof typeof SCIENCE_UNITS> = { 1: 'chemistry', 2: 'biology', 3: 'optics' }
+
 export function scienceUnit(topic: string) {
-  return Object.entries(SCIENCE_UNITS).find(([, matches]) => matches.test(topic))?.[0]
+  const named = Object.entries(SCIENCE_UNITS).find(([, matches]) => matches.test(topic))?.[0]
+  return named ?? BY_NUMBER[/\bSNC2D\b.*?\bunit\s*(\d)\b/i.exec(topic)?.[1] ?? '']
 }
 
 export interface ClosedType { error: string; next: string }

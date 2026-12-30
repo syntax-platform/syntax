@@ -1,0 +1,14 @@
+<!--
+What an AI is told before it sends a blueprint: what a blueprint holds and how to divide a course into chapters.
+Handed out once, with the first answer of blueprint_course (plan/authoring/DESIGN.md section 2).
+-->
+
+A blueprint is the shape of the course, not its lessons. You will write each lesson when you reach it, knowing what the lessons before it taught.
+
+- **goal:** what the learner will do on their own at the end, in one sentence.
+- **outcomes:** everything the person asked the course to cover, in their words, one each. Leave none out.
+- **chapters:** in teaching order. Each chapter is one bigger idea, named by what the learner will be able to do: "Make the program decide", "Where the plans cost the same". For each, send `name`, `can` (what they can do after it, one sentence), `about` (two to four sentences the learner reads before the chapter: what it covers and why it matters) and `outcomes` (the numbers of the outcomes it covers, counting from 1).
+
+Put the chapters in the order a learner needs them. The step a beginner would miss gets a chapter of its own before the chapter that relies on it: solving an equation for one letter before substitution, the normal before the law of reflection. Every outcome belongs to a chapter.
+
+A chapter climbs from explanation to working alone. Its lessons usually start with understand, move through practise and end with apply or master. The course's first lesson is understand.
