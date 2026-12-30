@@ -44,7 +44,7 @@
           "kind": "workspace",
           "input": {
             "title": "Java Output",
-            "prompt": "Press **Run** to see the result:\n\n```\nTickets on sale\n```\n\nThen change the text inside the double quotes so the program prints:\n\n```\nTickets on sale today\n```",
+            "prompt": "Press **Run** to see the result:\n\n```text\nTickets on sale\n```\n\nThen change the text inside the double quotes so the program prints:\n\n```text\nTickets on sale today\n```",
             "teach": "## Print Text\n\nThe `System.out.println()` method prints text on the screen. Put the text inside double quotes, like this:\n\n```java\nSystem.out.println(\"Tickets on sale\");\n```",
             "language": "java",
             "files": [
@@ -164,7 +164,7 @@
           "kind": "workspace",
           "input": {
             "title": "Exercise: Print a Sign",
-            "prompt": "Write a statement inside `main` that prints:\n\n```\nFront row is sold out\n```",
+            "prompt": "Write a statement inside `main` that prints:\n\n```text\nFront row is sold out\n```",
             "teach": "## Syntax\n\n```java\nSystem.out.println(\"your text\");\n```\n\nPut the statement between the curly braces of `main`.",
             "language": "java",
             "files": [
@@ -202,7 +202,7 @@
           "kind": "workspace",
           "input": {
             "title": "Your First Java Program",
-            "prompt": "This program shows the sign at a ticket booth. Press **Run** and see what it says.\n\nNow make the sign say this instead, and run it again:\n\n```\nTickets on sale today\n```",
+            "prompt": "This program shows the sign at a ticket booth. Press **Run** and see what it says.\n\nNow make the sign say this instead, and run it again:\n\n```text\nTickets on sale today\n```",
             "teach": "`System.out.println` puts a line of text on the screen. Here it puts up the sign:\n\n```java\nSystem.out.println(\"Tickets on sale\");\n```\n\nWhatever you write between the quotes is what shows up.",
             "language": "java",
             "files": [
@@ -322,7 +322,7 @@
           "kind": "workspace",
           "input": {
             "title": "Make Your Own Sign",
-            "prompt": "The front row just sold out. Write a line inside `main` so the sign says:\n\n```\nFront row is sold out\n```",
+            "prompt": "The front row just sold out. Write a line inside `main` so the sign says:\n\n```text\nFront row is sold out\n```",
             "teach": "Here's the line you've been using:\n\n```java\nSystem.out.println(\"Tickets on sale\");\n```\n\nSwap in your own words, keep the quotes, and finish with a semicolon (`;`). Every instruction in Java ends that way.",
             "language": "java",
             "files": [
@@ -360,7 +360,7 @@
           "kind": "workspace",
           "input": {
             "title": "Print a Line",
-            "prompt": "Press **Run**.\n\nThen make it say:\n\n```\nTickets on sale today\n```",
+            "prompt": "Press **Run**.\n\nThen make it say:\n\n```text\nTickets on sale today\n```",
             "teach": "```java\nSystem.out.println(\"Tickets on sale\");\n```\n\n`println` prints the words in quotes.",
             "language": "java",
             "files": [
@@ -479,7 +479,7 @@
           "kind": "workspace",
           "input": {
             "title": "Your Turn",
-            "prompt": "Make it say:\n\n```\nFront row is sold out\n```",
+            "prompt": "Make it say:\n\n```text\nFront row is sold out\n```",
             "teach": "```java\nSystem.out.println(\"...\");\n```\n\nEnd the line with `;`.",
             "language": "java",
             "files": [
@@ -508,5 +508,5 @@
       ]
     }
   ],
-  "author": "Written by hand by Claude, PR 741, to choose a voice"
+  "author": "Claude, by hand, for PR 741"
 }
