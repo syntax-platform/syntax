@@ -5,7 +5,7 @@ Working notes for the rebuild of how an AI makes a Syntax course through the bro
 | Step | State |
 | --- | --- |
 | Read the old plan, pilot, research and the current code | Done |
-| Research: browser hosts, small-model reliability, writing, learning science | In progress |
+| Research: browser hosts, small-model reliability, writing, learning science | Notes 01 to 04 in research/, more coming |
 | Design: lesson types by purpose, writing foundation, tool-reply contract, server guarantees, decisions | Not started |
 | Prove: the three pilot cases through a local MCP, scored | Not started |
 | Build with tests | Not started |
