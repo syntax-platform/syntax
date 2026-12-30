@@ -1,5 +1,5 @@
 // A place to work, in windows. The code is always on the left, under what to do. On the right is the explaining, and what
-// the code does: its output and its tests. Run is free and never judged. Check, the lesson's own button, runs the tests.
+// the code does: its output and its tests. In a lesson the one key, Run, shows what the program prints and checks it.
 // On a phone the same windows are places to switch between.
 import { Fragment, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties } from 'react'
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, CodeXml, Lock, Play, RotateCcw, Square, Undo2 } from 'lucide-react'
@@ -116,6 +116,10 @@ export function WorkspacePage({ page, context }: { page: PageDoc; context: PageC
   const answer = (context.answer.value ?? { files: start }) as WorkspaceAnswer
   const { evaluation } = context.answer
   const over = evaluation === 'correct' || evaluation === 'revealed'
+  /** In a lesson there is one key, the lesson's own Run, which runs the program and checks it. */
+  const oneButton = !!context.press && !!context.onSide
+  const oneKey = useRef(oneButton)
+  oneKey.current = oneButton
   const tools = useEditor(task.language)
   const editor = useRef<WorkEditorHandle>(null)
   const teach = useRef<{ showTask(): void }>(null)
@@ -262,6 +266,8 @@ export function WorkspacePage({ page, context }: { page: PageDoc; context: PageC
 
   const shownFiles = mine && answer.mine ? answer.mine : over ? answer.files : files
   const playing = useRef(false)
+  /** The last run, so that a check after it leaves a program that waits for an answer in view. */
+  const heardLast = useRef<Played | null>(null)
   const seed = useRef(0)
   const play = (answers: readonly string[] = [], of: WorkFiles = over ? shownFiles : typed.current) => {
     if (playing.current) return
@@ -282,6 +288,7 @@ export function WorkspacePage({ page, context }: { page: PageDoc; context: PageC
     } })).then(raw => {
       if (!here.current || (raw.stopped?.name === 'Halted' && !wasRun())) return
       const now: Played = { raw, files: of, typed: answers }
+      heardLast.current = now
       setPlayed(now)
       setLastRun('output')
       if (!isAsking(now) && same(of, typed.current)) showSlip(of, raw.stopped)
@@ -319,7 +326,8 @@ export function WorkspacePage({ page, context }: { page: PageDoc; context: PageC
       context.onMarks?.(task.tests.map((_, i) => run.tests[i]?.ok ?? false), false)
       setLastRun('tests')
       // The code comes alive where it is seen, so a phone stays with it when all is right.
-      look('tests', !run.right || !inPlaces)
+      const waits = !!heardLast.current && isAsking(heardLast.current)
+      look(oneKey.current && (run.right || waits) ? 'output' : 'tests', !run.right || !inPlaces)
       if (same(of, typed.current)) showSlip(of, run.right ? null : stopOf(now))
       tell({ of: run.code, right: run.right, note: verdictOf(task, run) })
       return same(of, typed.current)
@@ -345,13 +353,17 @@ export function WorkspacePage({ page, context }: { page: PageDoc; context: PageC
   useEffect(() => {
     beforeCheck?.(() => {
       tell()
-      return Object.keys(start).some(name => typed.current[name]!.trim() !== start[name]!.trim()) ? checkNow.current() : null
+      const changed = Object.keys(start).some(name => typed.current[name]!.trim() !== start[name]!.trim())
+      if (!oneKey.current) return changed ? checkNow.current() : null
+      // One key: Run shows what the program prints, then checks it. The program as it was given is only run.
+      playNow.current()
+      return changed ? checkNow.current() : Promise.resolve(false)
     })
     return () => beforeCheck?.(null)
   }, [beforeCheck, start, tell])
   useEffect(() => {
-    onSide?.(side)
-  }, [onSide, side])
+    onSide?.(oneButton ? null : side)
+  }, [onSide, side, oneButton])
   useEffect(() => () => onSide?.(null), [onSide])
   const pressNow = useRef(press)
   pressNow.current = press
@@ -360,7 +372,7 @@ export function WorkspacePage({ page, context }: { page: PageDoc; context: PageC
   const onKey = (event: React.KeyboardEvent) => {
     if (event.defaultPrevented || event.key !== 'Enter' || !(event.metaKey || event.ctrlKey)) return
     event.preventDefault()
-    if (event.shiftKey) press?.()
+    if (event.shiftKey || oneButton) press?.()
     else play()
   }
 
@@ -423,11 +435,11 @@ export function WorkspacePage({ page, context }: { page: PageDoc; context: PageC
   const onType = useRef((_line: string) => {})
   onType.current = line => play([...played!.typed, line], played!.files)
   const [handlers] = useState(() => ({
-    change: (name: string, code: string) => onChange.current(name, code), run: () => playNow.current(), check: () => pressNow.current?.(), type: (line: string) => onType.current(line), slipGone: () => setSlip(null),
+    change: (name: string, code: string) => onChange.current(name, code), run: () => (oneKey.current ? pressNow.current?.() : playNow.current()), check: () => pressNow.current?.(), type: (line: string) => onType.current(line), slipGone: () => setSlip(null),
   }))
   const stale = useMemo(() => ({ output: !!played && !same(played.files, shownFiles), tests: !!checked && !over && !same(checked.files, shownFiles) }), [checked, over, played, shownFiles])
   const run = () => (
-    <Key size="small" width="words" tone="quiet" data-testid="work-run" aria-keyshortcuts="Meta+Enter Control+Enter" onClick={side.press}><span className="sx-code-run">{side.label === 'Run' ? <Play aria-hidden="true" /> : <Square aria-hidden="true" />}{side.label}</span></Key>
+    <Key size="small" width="words" tone="quiet" data-testid="work-run" aria-keyshortcuts="Meta+Enter Control+Enter" onClick={oneButton && side.label === 'Run' ? () => press?.() : side.press}><span className="sx-code-run">{side.label === 'Run' ? <Play aria-hidden="true" /> : <Square aria-hidden="true" />}{side.label}</span></Key>
   )
 
   const root = useRef<HTMLDivElement>(null)

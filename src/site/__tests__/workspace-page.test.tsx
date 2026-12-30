@@ -76,16 +76,22 @@ it('keeps the values of a hidden test to itself', async () => {
   expect(hidden.textContent).not.toMatch(/105|25/)
 })
 
-it('runs as often as the learner likes and never judges', async () => {
+it('runs the program as it was given without judging it', async () => {
+  open()
+  await box()
+  expect(screen.queryByTestId('lesson-side')).toBeNull()
+  expect(screen.getByTestId('lesson-action').textContent).toContain('Run')
+  press('lesson-action')
+  await screen.findByTestId('work-output')
+  expect(phase()).toBe('ask')
+})
+
+it('shows where Run stopped, beside the code', async () => {
   open()
   await write(slip.replace('ores.WORTH[ore]', 'ores.WORTH[oar]'))
-  press('lesson-side')
+  press('lesson-action')
   const mistake = await screen.findByTestId('work-mistake')
   expect(mistake.textContent).toContain('oar')
-  fireEvent.click(screen.getByTestId('work-said'))
-  expect(mistake.textContent).toContain('NameError')
-  expect(mistake.textContent).toContain('line 5')
-  expect(phase()).toBe('ask')
 })
 
 it('never marks an answer when the browser could not run it', async () => {
@@ -118,21 +124,22 @@ it('says what came of a check in the bar, and goes back to its buttons with the 
   expect(bar().dataset.open).toBe('true')
   expect(within(bar()).getByRole('status').textContent).toMatch(/3 of\s4 tests pass/)
   expect([...bar().querySelectorAll<HTMLElement>('[data-mark]')].map(mark => mark.dataset.mark)).toEqual(['pass', 'pass', 'not-yet', 'pass'])
-  expect(screen.getByTestId('lesson-action').textContent).toContain('Try Again')
+  expect(screen.getByTestId('lesson-action').textContent).toContain('Run')
   await write(solution)
   expect(phase()).toBe('ask')
   expect(bar().dataset.open).toBeUndefined()
-  expect(screen.getByTestId('lesson-action').textContent).toContain('Check')
+  expect(screen.getByTestId('lesson-action').textContent).toContain('Run')
 })
 
-it('takes the verdict away with Try Again, and keeps the code', async () => {
+it('takes the verdict away when the code changes, and keeps the code', async () => {
   open()
   await write(slip)
   press('lesson-action')
   await waitFor(() => expect(phase()).toBe('hint'))
-  press('lesson-action')
+  const changed = slip.replace('+ 5', '+ 6')
+  await write(changed)
   expect(phase()).toBe('ask')
-  expect((await box()).value).toBe(slip)
+  expect((await box()).value).toBe(changed)
 })
 
 it('has the file and the results again when the page is opened again', async () => {
@@ -148,7 +155,7 @@ it('has the file and the results again when the page is opened again', async () 
 it('waits for an answer where the program asks', async () => {
   open()
   await write('name = input("Name? ")\nprint("Hi " + name)\n')
-  press('lesson-side')
+  press('lesson-action')
   const field = await screen.findByTestId('work-ask')
   fireEvent.change(field, { target: { value: 'Ada' } })
   fireEvent.submit(field.closest('form')!)
