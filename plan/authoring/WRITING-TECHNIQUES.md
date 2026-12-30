@@ -169,7 +169,7 @@ That restates the rule and contains no value from the page.
 These lines contradict each other. `writing.md` now says "Show it before you ask about it", while `types.md` still says to predict an untried case. A strong model obeys whichever line it read last. A weak one follows whichever line comes first, as section 5 explains.
 
 
-## 3b. Built: the repertoire in layers (30 December, 18:10)
+## 3b. Built: the repertoire in layers (30 December, 18:05)
 
 T'jae's direction: not hard-coded fixes, but a layered system of corrections the model learns as principles. Each correction is a principle, its reason, and the weak line it came from beside a strong one. It sits at the widest level where it holds, and is handed out only to courses where it applies.
 
