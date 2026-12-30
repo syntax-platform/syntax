@@ -73,27 +73,27 @@ meet_java = {"id": "meet-java", "name": "Meet Java", "pages": [
     text("what-java-is", "What Java Is", """## A Language for Instructions
 Java is a programming language. You write instructions in it, and the computer carries them out one at a time, in the order you wrote them. A set of instructions like this is called a **program**.
 
-## Where Java Runs
-Java has been in use since 1995. It runs Android apps, Minecraft: Java Edition, and the systems behind banks, online shops and airlines.
+## Where Java Is Used
+Java has been in use since 1995. Programmers use it to build Android apps, Minecraft: Java Edition, and the systems behind banks, online shops and airlines.
 
-## How You Learn It Here
-Each lesson shows a short piece of Java, what it does when it runs, and why. Then you try it yourself on the same page, with nothing to install."""),
+## What You Will Do
+Each lesson shows you a few lines of Java and what happens when they run, then explains why. Then you write and run the code yourself, right here, with nothing to install. By the end of this chapter, you'll have written a program that prints a launch report."""),
 
     read_code("whole-program", "A Whole Java Program",
               "This is a complete Java program. When it runs, it prints one line of text. The notes go through it line by line.",
               program('System.out.println("Ready for launch");').rstrip("\n"),
               [
                   {"on": "public class Main {",
-                   "say": "A Java program lives inside a **class**. This class is named `Main`. The curly brace `{` at the end of this line opens the class, and the last `}` in the program closes it."},
+                   "say": "All Java code goes inside a **class**. This class is named `Main`. The curly brace `{` at the end of this line opens the class, and the last `}` in the program closes it."},
                   {"on": "public static void main(String[] args) {",
-                   "say": "This line starts the **main method**, where the program begins. Java runs the lines between this `{` and its matching `}`, from top to bottom. The words `public`, `static`, `void` and `String[] args` are explained in later chapters. For now, your code goes inside `main`."},
+                   "say": "This line starts `main`, the part of the program Java runs first. You type it the same way in every program. `public`, `static`, `void` and `String[] args` each have a job that later chapters explain. For now, your code goes between this `{` and its matching `}`."},
                   {"on": 'System.out.println("Ready for launch");',
-                   "say": "This is the line that prints. `System.out.println()` prints the text inside its brackets, and the text is written inside double quotes. So this program prints `Ready for launch`."},
+                   "say": "`System.out.println()` prints whatever you put between its parentheses, the round brackets `( )`. Text goes inside double quotes, so this program prints `Ready for launch`. The semicolon `;` marks where the instruction ends."},
               ]),
 
     first(workspace("run-first-program", "Run Your First Program",
               """## Run It
-Press **Run** to run the program. What it prints appears under the code, in the **Output** panel.
+Press **Run**. What the program prints appears under the code, in the **Output** panel.
 
 ## Change It
 The program prints the text between the double quotes. Change that text, press **Run** again, and the output changes with it.""",
@@ -107,27 +107,25 @@ Countdown starting
               program('System.out.println("Ready for launch");'),
               program('System.out.println("Countdown starting");'),
               [{"prints": "Countdown starting",
-                "hint": "Change only the words between the double quotes. Keep both quotes, the brackets and the semicolon at the end."}],
+                "hint": "Change only the words between the double quotes. Keep both quotes, the parentheses and the semicolon at the end."}],
               ["The text to change is on the third line, between the double quotes.",
                "Replace Ready for launch with Countdown starting, and keep the double quotes around it."],
-              "`println` prints exactly the text between the double quotes, so new text there gives new output.")),
+              "`println` prints exactly what is between the double quotes, so when you change that text, the output changes too.")),
 
-    choose_one("which-line-prints", "Which line of the program prints the text?",
-               [c("println", 'System.out.println("Countdown starting");'),
-                c("class", "public class Main {",
-                  "This line opens the class that holds the program. It prints nothing."),
-                c("main", "public static void main(String[] args) {",
-                  "This line starts main, where the program begins. The printing happens on a line inside main.")],
-               "println",
-               "`System.out.println()` is the instruction that prints. The other two lines set up the class and the main method around it.",
-               before=program('System.out.println("Countdown starting");').rstrip("\n")),
+    choose_one("which-part-to-change", "To print a different message, which part of this line do you change?",
+               [c("text", "The text between the double quotes"),
+                c("println", "println", "println is the name of the instruction. Java knows println, so a different word there gives an error."),
+                c("system", "System.out", "System.out is where the text goes: the screen. Change it, and Java won't know where to print.")],
+               "text",
+               "`println` prints whatever is between the double quotes, so the text there is the part you choose.",
+               before='System.out.println("Countdown starting");'),
 ]}
 
 # ---------------------------------------------------------------- Lesson 2: Print Text
 
 print_text = {"id": "print-text", "name": "Print Lines of Text", "pages": [
     text("println-text", "Print Lines of Text", """## One Line
-`System.out.println()` prints the text you put between its brackets. The name `println` is short for "print line". The text goes inside double quotes:
+`System.out.println()` prints the text you put between its parentheses. The name `println` is short for "print line". The text goes inside double quotes:
 ```java
 System.out.println("Fuel tanks full");
 ```
@@ -138,7 +136,7 @@ Fuel tanks full
 The double quotes mark where the text starts and ends. They are not printed.
 
 ## More Lines
-Each `println` prints its text and then moves to a new line. Two statements print two lines, in the order they are written:
+An instruction like this, ending in a semicolon, is called a **statement**. Each `println` statement prints its text and then moves to a new line, so two statements print two lines, in the order you wrote them:
 ```java
 System.out.println("Fuel tanks full");
 System.out.println("Engines ready");
@@ -153,17 +151,17 @@ Engines ready
                  [{"id": "crew", "label": 'System.out.println("Crew on board");'},
                   {"id": "hatch", "label": 'System.out.println("Hatch closed");'},
                   {"id": "lift", "label": 'System.out.println("Lift off");'}],
-                 "Java runs the statements in main from top to bottom, and each `println` prints one line, so the lines come out in the order of the statements.",
+                 "Java runs the statements in `main` from top to bottom, and each `println` prints one line, so the output follows the order of your code.",
                  output="Crew on board\nHatch closed\nLift off"),
 
     workspace("print-a-checklist", "Print a Checklist",
               """## Add a Line
 To print another line, write another `println` statement under the first one, inside `main`:
 ```java
-System.out.println("Fuel tanks full");
-System.out.println("Engines ready");
+System.out.println("Hatch closed");
+System.out.println("Seat belts on");
 ```
-End each statement with a semicolon `;`, as the first one does.""",
+End each statement with a semicolon `;`, as the first one does. The semicolon tells Java where one statement ends and the next begins.""",
               """The program prints one line. Add two more `println` statements so it prints:
 
 ```text
@@ -193,10 +191,10 @@ Radio: OK
 
 read_errors = {"id": "read-an-error", "name": "Read an Error", "pages": [
     text("java-checks-first", "When Java Finds a Mistake", """## Checked Before It Runs
-Before Java runs a program, it checks the whole program. If it finds a mistake, it doesn't run the program at all, so nothing is printed, not even the lines above the mistake. Instead, Java gives an **error**: a message that names the problem. Here, Syntax marks the line in yellow and says what to fix, and Java's own message is under **What Java Said**.
+Before Java runs a program, it checks the whole program. If it finds a mistake, it doesn't run any of it. Nothing is printed, not even the lines above the mistake. Instead, Java shows an **error**: a message that says what is wrong and on which line. On this site, the line with the mistake turns yellow with a note on how to fix it, and Java's own message is under **What Java Said**.
 
 ## A Missing Semicolon
-Each instruction in Java is called a **statement**, and every statement ends with a semicolon `;`. This statement has none:
+Each statement inside `main` ends with a semicolon `;`. The lines that open the class and `main` end with `{` instead. This statement has no semicolon:
 ```java
 System.out.println("Engines ready")
 ```
@@ -207,7 +205,7 @@ error: ';' expected
 `';' expected` means Java reached the end of the statement and expected a semicolon there. Add the `;` and the program runs."""),
 
     text("two-more-errors", "Two More Errors", """## Text Without Quotes
-Text must be inside double quotes. Without them, Java reads the word as the name of something in your program:
+Text must be inside double quotes. Without them, Java doesn't see `Ready` as text. It sees a name, like `System` or `println`, and looks for something with that name:
 ```java
 System.out.println(Ready);
 ```
@@ -215,20 +213,20 @@ Nothing in this program is named `Ready`, so Java stops:
 ```text
 error: cannot find symbol
 ```
-A **symbol** is a name in a program. `cannot find symbol` means Java looked for that name and found nothing called that.
+In Java's messages, a **symbol** is a name. `cannot find symbol` means Java looked for something named `Ready` and couldn't find it.
 
-## A Small Letter for a Capital
-Java is **case-sensitive**: to Java, a capital letter and a small letter are different letters. `System` must start with a capital S:
+## Capital Letters Matter
+Java is **case-sensitive**: it treats `S` and `s` as different letters, so `System` and `system` are different names. `System` must start with an uppercase S:
 ```java
 system.out.println("Ready");
 ```
 ```text
 error: package system does not exist
 ```
-Java knows `System`, but nothing called `system` with a small s."""),
+Java knows `System` with an uppercase S, but it knows nothing called `system`. The word *package* in the message is Java's guess at what `system` was meant to be, and you can ignore it."""),
 
     read_code("try-the-errors", "Try Each Mistake",
-              "This program runs without errors. Each note shows one of the three mistakes. Try it to see the error Java gives.",
+              "This program runs without errors. Each note below lets you make one of the three mistakes. Try each one and read the error Java gives.",
               program('System.out.println("Engines ready");', 'System.out.println("Ready");', 'System.out.println("Lift off");').rstrip("\n"),
               [
                   {"on": 'System.out.println("Engines ready");',
@@ -238,14 +236,14 @@ Java knows `System`, but nothing called `system` with a small s."""),
                    "say": "The text `Ready` is inside double quotes. Try it without them.",
                    "try": {"put": "System.out.println(Ready);", "see": "error: cannot find symbol"}},
                   {"on": 'System.out.println("Lift off");',
-                   "say": "`System` starts with a capital S. Try it with a small s.",
+                   "say": "`System` starts with an uppercase S. Try it with a lowercase s.",
                    "try": {"put": 'system.out.println("Lift off");', "see": "error: package system does not exist"}},
               ]),
 
-    choose_one("error-stops-all", "The second statement has no semicolon. What happens when you run this program?",
+    choose_one("error-stops-all", "The second statement has no semicolon. What happens when you run this code?",
                [c("error", "Java shows an error, and nothing is printed"),
                 c("half", "It prints Hatch closed, then shows an error",
-                  "Java checks the whole program before it runs any of it, so one mistake stops it before the first line is printed."),
+                  "Java checks the whole program before it runs any of it, so a missing semicolon stops it before the first line is printed."),
                 c("both", "It prints both lines",
                   "Every statement needs its semicolon. Java won't run the program until the missing one is added.")],
                "error",
@@ -259,8 +257,8 @@ When you press **Run**, Syntax marks the line with the mistake and says what to 
 The three mistakes from this lesson give these messages from Java:
 
 - `error: ';' expected`: a statement is missing its semicolon.
-- `error: cannot find symbol`: text is missing its double quotes.
-- `error: package system does not exist`: `System` was written with a small s.""",
+- `error: cannot find symbol`: Java found a name it doesn't know, here a word that should be text in double quotes.
+- `error: package system does not exist`: `System` was written with a lowercase s.""",
               """This program has three mistakes. Fix them so it prints:
 
 ```text
@@ -273,22 +271,22 @@ Launch
               [{"prints": "Fuel tanks full\nEngines ready\nLaunch",
                 "hint": "Run the program and fix the line each error names. There are three mistakes in all."}],
               ["Press Run and read the first error. Fix that line, then run again.",
-               "The first statement needs a semicolon, the second needs a capital S, and the word in the third needs double quotes."],
-              "Each error named one mistake. With the semicolon, the capital S and the quotes in place, Java could run the program."),
+               "The first statement needs a semicolon, the second needs an uppercase S, and the word in the third needs double quotes."],
+              "Each error named one mistake. With the semicolon, the uppercase S and the quotes in place, Java could run the program."),
 ]}
 
 # ---------------------------------------------------------------- Lesson 4: Print Numbers
 
-print_numbers = {"id": "print-numbers", "name": "Print Numbers and Sums", "pages": [
-    text("numbers-and-sums", "Numbers and Sums", """## Numbers Need No Quotes
+print_numbers = {"id": "print-numbers", "name": "Print Numbers and Calculations", "pages": [
+    text("numbers-and-sums", "Numbers and Calculations", """## Numbers Need No Quotes
 `println` prints numbers too. A number is written without quotes:
 ```java
 System.out.println(42);
 ```
 This prints `42`.
 
-## Java Works Out the Sum
-Without quotes, Java calculates first and prints the result. `+` adds, `-` subtracts and `*` multiplies:
+## Java Works Out the Answer
+When a calculation has no quotes around it, Java works it out and prints the answer. `+` adds, `-` subtracts and `*` multiplies:
 ```java
 System.out.println(30 + 12);
 System.out.println(50 - 8);
@@ -297,7 +295,7 @@ System.out.println(6 * 7);
 Each of these lines prints `42`. Dividing comes in a later chapter, because Java divides whole numbers in a way that can surprise you.
 
 ## Quotes Make It Text
-Inside double quotes, a sum is only text, and Java prints it exactly as written:
+Put the same calculation inside double quotes, and it becomes text, so Java prints it exactly as written:
 ```java
 System.out.println("6 * 7");
 ```
@@ -318,7 +316,7 @@ This prints `6 * 7`."""),
                  c("quoted-sum", 'System.out.println("4 * 5");', "The quotes make 4 * 5 text, so this prints 4 * 5."),
                  c("plus", "System.out.println(2 + 10);", "2 + 10 is 12, so this prints 12.")],
                 ["times", "minus", "text"],
-                "`4 * 5` and `25 - 5` are worked out to 20. `\"20\"` is text, and the text is the characters 2 and 0, so it prints 20 as well."),
+                "Java works out `4 * 5` and `25 - 5`, and both give 20. `\"20\"` is text, not a number, but the text is 20, so it prints 20 too."),
 
     workspace("count-the-seats", "Count the Seats",
               """## Let Java Calculate
@@ -327,7 +325,7 @@ Put a calculation inside `println`, with no quotes, and Java prints the result:
 System.out.println(4 * 9);
 ```
 This prints `36`.""",
-              """A shuttle has 6 rows of seats, with 4 seats in each row. Make the program print how many seats there are. Write the calculation `6 * 4` inside `println`, rather than the answer.
+              """A shuttle has 6 rows of seats, with 4 seats in each row. Make the program print how many seats there are. Let Java do the work: write the calculation `6 * 4` inside `println`.
 
 It should print:
 
@@ -338,14 +336,14 @@ It should print:
               program("System.out.println(6 * 4);"),
               [{"prints": "24", "hint": "Write the calculation without quotes, so Java works it out."}],
               ["Write one println statement inside main.",
-               "Put 6 * 4 between the brackets, with no quotes, and end the line with a semicolon."],
+               "Put 6 * 4 between the parentheses, with no quotes, and end the line with a semicolon."],
               "Without quotes, Java worked out `6 * 4` and printed the result, 24."),
 ]}
 
 # ---------------------------------------------------------------- Lesson 5: print and comments
 
-print_and_comments = {"id": "print-and-comments", "name": "print and Comments", "pages": [
-    text("print-stays", "print Stays on the Line", """## print and println
+print_and_comments = {"id": "print-and-comments", "name": "Print on One Line, and Comments", "pages": [
+    text("print-stays", "Print on One Line", """## print and println
 `System.out.print()` prints its text and stays on the same line, so the next output continues right after it. `println` prints and then moves to a new line:
 ```java
 System.out.print("Fuel: ");
@@ -357,7 +355,7 @@ This prints:
 Fuel: 80
 Done
 ```
-`print` printed `Fuel: ` and stayed on the line, so `80` came straight after it. `println` then ended that line, so `Done` starts a new one.
+`print` prints `Fuel: ` and stays on the line, so `80` comes straight after it. `println` then ends that line, so `Done` starts a new one.
 
 The space inside `"Fuel: "` keeps the colon and the number apart. Java adds no spaces of its own."""),
 
@@ -384,7 +382,7 @@ A comment that starts with `/*` and ends with `*/` can run over several lines:
 ```
 
 ## Switching a Line Off
-Put `//` in front of a statement, and Java skips the whole line. This stops a line from running without deleting it:
+Put `//` in front of a statement, and Java skips the whole line, even if the code in it has mistakes. Turning a line into a comment like this is called **commenting it out**. It stops a line from running without deleting it:
 ```java
 System.out.println("Engines ready");
 // System.out.println("Engines off");
@@ -398,7 +396,7 @@ Java skips any line that starts with `//`:
 System.out.println("Hatch closed");
 // System.out.println("Hatch open");
 ```
-This prints only `Hatch closed`. Turning a line into a comment like this is called **commenting it out**.""",
+This prints only `Hatch closed`.""",
               """One line of this report is wrong. Comment it out with `//` so the program prints:
 
 ```text
@@ -420,7 +418,7 @@ Engines: OK
 chapter_check = {"id": "launch-report", "name": "Chapter Check: Launch Report", "pages": [
     choose_one("name-the-error", "Which error does this statement give?",
                [c("symbol", "error: cannot find symbol"),
-                c("semi", "error: ';' expected", "The statement ends with its semicolon. Look at the word between the brackets."),
+                c("semi", "error: ';' expected", "The statement ends with its semicolon. Look at the word between the parentheses."),
                 c("prints", "No error. It prints Countdown", "Without double quotes, Countdown isn't text. Java reads it as a name it doesn't know.")],
                "symbol",
                "`Countdown` has no double quotes, so Java looks for something named Countdown, finds nothing and stops with `cannot find symbol`.",
@@ -434,14 +432,14 @@ chapter_check = {"id": "launch-report", "name": "Chapter Check: Launch Report", 
                "`print` leaves the line open after `Seats: `, and `println` prints the result of `3 * 8` on the same line.",
                before='System.out.print("Seats: ");\nSystem.out.println(3 * 8);'),
 
-    choose_many("which-run", "Which of these statements run without an error?",
+    choose_many("which-run", "Which of these lines cause no error?",
                 [c("ok", 'System.out.println("Launch");'),
                  c("comment", '// System.out.println(Launch)'),
                  c("number", "System.out.println(7 * 6);"),
                  c("small-s", 'system.out.println("Launch");', "system needs a capital S."),
                  c("no-semi", 'System.out.println("Launch")', "This statement has no semicolon at the end.")],
                 ["ok", "comment", "number"],
-                "The comment never runs, so the mistakes inside it don't matter. The first and third are complete statements."),
+                "Java skips the comment, mistakes and all. The first and third are complete statements, so they run."),
 
     workspace("write-launch-report", "Write a Launch Report",
               """## What You Can Use
@@ -449,8 +447,8 @@ chapter_check = {"id": "launch-report", "name": "Chapter Check: Launch Report", 
 - `System.out.println()` prints and moves to a new line.
 - `System.out.print()` prints and stays on the line.
 - Text goes inside double quotes. Numbers and calculations don't.
-- Every statement ends with a semicolon.""",
-              """Write a program that prints this report. Work out the seats left with the calculation `6 - 4`, not the answer.
+- Every statement inside `main` ends with a semicolon.""",
+              """The shuttle has 6 seats and a crew of 4. Write a program that prints this report. Work out the seats left with the calculation `6 - 4`.
 
 ```text
 Launch report
@@ -476,7 +474,7 @@ A **variable** is a name that holds a value, so the program can use the value la
 ```java
 int fuel = 80;
 ```
-`int` says what kind of value the variable holds: a whole number. `fuel` is its name. The `=` puts the value on its right, `80`, into the variable on its left.
+`int` says what kind of value the variable holds: a whole number. `fuel` is its name. The `=` stores the value on its right, `80`, in the variable on its left. In Java, `=` doesn't mean *equals* as it does in maths. It means *store this value*.
 
 ## Use the Name
 From then on, `fuel` stands for 80. To print the value, put the name in `println` without quotes:
@@ -500,7 +498,7 @@ fuel
 ```
 
 ## A Name Java Doesn't Know
-A variable has to be made before it is used. This program prints a variable that was never made:
+A variable has to be made before it is used. This line tries to print a variable that was never made:
 ```java
 System.out.println(speed);
 ```
@@ -534,15 +532,15 @@ The program should print:
 ```""",
               program(blank=True),
               program("int crew = 6;", "System.out.println(crew);"),
-              [{"prints": "6", "hint": "Make the variable with int crew = 6; and then print crew without quotes."}],
+              [{"prints": "6", "hint": "Did you make the variable before printing it? Did you leave out the quotes around crew?"}],
               ["The first line is int, then the name, then = and the value, then a semicolon.",
                "Write int crew = 6; and then System.out.println(crew);"],
               "`crew` held 6, and `println(crew)` printed the value, not the name."),
 ]}
 
 change_a_variable = {"id": "change-a-variable", "name": "Change a Variable", "pages": [
-    text("new-value", "Give It a New Value", """## Assign Again
-A variable can take a new value later. Write its name, `=` and the new value, without `int`, because the variable already exists:
+    text("new-value", "Give It a New Value", """## Store a New Value
+A variable can take a new value later. Storing a value in a variable is called **assigning** it. Write the name, `=` and the new value, without `int`, because the variable already exists:
 ```java
 int fuel = 80;
 fuel = 65;
@@ -550,8 +548,8 @@ System.out.println(fuel);
 ```
 This prints `65`. The new value replaces the old one.
 
-## Use Its Own Value
-Java works out the right side of `=` first, so a variable can use its own value:
+## Use the Current Value
+Java works out the right side of `=` before it stores anything, so the right side can use the variable's current value:
 ```java
 int fuel = 80;
 fuel = fuel - 15;
@@ -565,10 +563,10 @@ System.out.println(fuel);
               [
                   {"on": "int fuel = 100;", "say": "The variable `fuel` is made, and it holds 100."},
                   {"on": "fuel = fuel - 30;", "say": "The right side is `100 - 30`, which is 70. Now `fuel` holds 70.",
-                   "try": {"put": "int fuel = fuel - 30;", "see": "error: variable fuel is already defined in method main(String[])"}},
+                   "try": {"put": "int fuel = fuel - 30;", "see": "error: variable fuel is already defined in method main(String[]). Writing int again tries to make a second fuel."}},
                   {"on": "System.out.println(fuel);", "nth": 1, "say": "This prints `70`, the value `fuel` holds right now."},
                   {"on": "fuel = fuel + 10;", "say": "`70 + 10` is 80, so `fuel` now holds 80."},
-                  {"on": "System.out.println(fuel);", "nth": 2, "say": "This prints `80`. The same line prints a different value, because `fuel` changed in between."},
+                  {"on": "System.out.println(fuel);", "nth": 2, "say": "This prints `80`. It is the same statement as the first `println`, but `fuel` changed in between, so it prints a different value."},
               ]),
 
     choose_one("count-after", "What does this code print?",
@@ -580,7 +578,7 @@ System.out.println(fuel);
                before="int count = 3;\ncount = count * 2;\ncount = count + 1;\nSystem.out.println(count);"),
 
     workspace("burn-fuel", "Burn Some Fuel",
-              """## Change It in Place
+              """## Change It by an Amount
 To change a variable by an amount, use its own value on the right side of `=`:
 ```java
 int water = 50;
@@ -605,7 +603,7 @@ The program should print:
 
 join_text = {"id": "join-text-and-values", "name": "Join Text and Values", "pages": [
     text("join-with-plus", "Join With +", """## Text + Value
-When one side of `+` is text, Java joins the two into one piece of text instead of adding:
+When one side of `+` is text, Java joins the two into one piece of text instead of adding. Joining text like this is called **concatenation**:
 ```java
 int fuel = 80;
 System.out.println("Fuel: " + fuel);
@@ -623,11 +621,11 @@ This prints:
 Total: 23
 Total: 5
 ```
-In the first line, `"Total: " + 2` is the text `Total: 2`, and `+ 3` joins a 3 to it. In the second, the brackets make Java add `2 + 3` first."""),
+In the first line, `"Total: " + 2` is the text `Total: 2`, and `+ 3` joins a 3 to it. In the second, the parentheses make Java add `2 + 3` first."""),
 
     choose_one("crew-plus-two", "What does this code print?",
                [c("joined", "Crew: 42"),
-                c("added", "Crew: 6", "The text comes first, so every + after it joins. Brackets around crew + 2 would make Java add."),
+                c("added", "Crew: 6", "The text comes first, so every + after it joins. Parentheses around crew + 2 would make Java add."),
                 c("name", "Crew: crew2", "crew has no quotes, so Java uses its value, 4.")],
                "joined",
                "`\"Crew: \" + crew` is the text `Crew: 4`, and `+ 2` joins a 2 to the end of it.",
@@ -640,8 +638,8 @@ Put the label in quotes, then `+` and the variable:
 int water = 40;
 System.out.println("Water: " + water);
 ```
-This prints `Water: 40`. To add first and then join, put the sum in brackets: `"Left: " + (10 - 4)` gives `Left: 6`.""",
-              """Use the two variables to print these three lines. For the last line, work out `6 - crew` in brackets.
+This prints `Water: 40`. To work out a calculation before joining, put it in parentheses: `"Left: " + (10 - 4)` gives `Left: 6`.""",
+              """The shuttle has 6 seats. Use the two variables to print these three lines. For the last line, work out `6 - crew` in parentheses.
 
 ```text
 Fuel: 70
@@ -650,10 +648,10 @@ Seats left: 1
 ```""",
               program("int fuel = 70;", "int crew = 5;", ""),
               program("int fuel = 70;", "int crew = 5;", 'System.out.println("Fuel: " + fuel);', 'System.out.println("Crew: " + crew);', 'System.out.println("Seats left: " + (6 - crew));'),
-              [{"prints": "Fuel: 70\nCrew: 5\nSeats left: 1", "hint": "Each line is a label in quotes, then +, then the value. The last value needs brackets."}],
+              [{"prints": "Fuel: 70\nCrew: 5\nSeats left: 1", "hint": "Each line is a label in quotes, then +, then the value. The last value needs parentheses."}],
               ['The first line is System.out.println("Fuel: " + fuel);',
                'For the last line, write "Seats left: " + (6 - crew) inside println.'],
-              "Each label was text, so `+` joined the value to it. The brackets made Java work out `6 - crew` before joining."),
+              "Each label was text, so `+` joined the value to it. The parentheses made Java work out `6 - crew` before joining."),
 ]}
 
 kinds_of_values = {"id": "kinds-of-values", "name": "Kinds of Values", "pages": [
@@ -684,7 +682,7 @@ error: incompatible types: possible lossy conversion from double to int
 ```
 `4.5` is a `double`. Putting it in an `int` would lose the `.5`, so Java refuses. Use `double` for a number with a decimal point.
 
-## Quotes Belong to the Type
+## Single Quotes or Double Quotes
 A `char` takes single quotes. Double quotes make text, which is a `String`:
 ```java
 char rating = "A";
@@ -705,13 +703,13 @@ Write `'A'` for a `char` and `"A"` for a `String`."""),
 
     workspace("ship-record", "Write a Ship Record",
               """## One Variable for Each Value
-Choose the type by the value:
+Pick each variable's type to match its value:
 ```java
 String planet = "Mars";
 double distance = 1.52;
 boolean landed = false;
 ```
-Then print each one after its label with `+`.""",
+Then print each one with `+`, after its label.""",
               """Make five variables, one of each type, and print them so the program shows:
 
 ```text
@@ -733,20 +731,19 @@ Ready: true
 ]}
 
 names_and_final = {"id": "names-and-final", "name": "Names and Constants", "pages": [
-    text("naming-rules", "Choosing a Name", """## What a Name May Hold
-A variable's name may use letters, digits, `_` and `$`. It can't start with a digit, can't have spaces, and can't be one of Java's own words, such as `int` or `class`. These names all follow the rules:
+    text("naming-rules", "Choosing a Name", """## Rules for Names
+A variable's name can use letters, digits, `_` and `$`. It can't start with a digit, can't contain a space, and can't be a **keyword**: a word Java has already claimed, such as `int`, `class` or `public`. These names all follow the rules:
 ```java
 int fuelLeft = 40;
 int crew_size = 4;
 int stage2 = 1;
 ```
-Java stops with an error at a name that breaks the rules.
 
 ## Capitals Count
-Java is case-sensitive, so `fuel` and `Fuel` are two different names. Using one when you made the other gives `cannot find symbol`.
+Java is case-sensitive, so `fuel` and `Fuel` are two different names. Make `fuel` and then print `Fuel`, and Java gives `cannot find symbol`.
 
 ## Names People Can Read
-By custom, a Java variable name starts with a small letter. When it is several words, each new word starts with a capital: `fuelLeft`, `crewOnBoard`. This is called **camelCase**. A name that says what the value means makes the program easier to read than `x` or `n`."""),
+Java programmers start variable names with a lowercase letter. When a name is several words, each new word starts with an uppercase letter: `fuelLeft`, `crewOnBoard`. This is called **camelCase**. A name like `fuelLeft` tells the reader what the value is, and `x` or `n` doesn't."""),
 
     choose_many("valid-names", "Which of these can be variable names in Java?",
                 [c("camel", "fuelLeft"),
@@ -754,12 +751,12 @@ By custom, a Java variable name starts with a small letter. When it is several w
                  c("digit-end", "stage2"),
                  c("digit-start", "2ndStage", "A name can't start with a digit."),
                  c("space", "fuel left", "A name can't have a space in it."),
-                 c("keyword", "int", "int is one of Java's own words, so it can't be a name.")],
+                 c("keyword", "int", "int is a keyword, a word Java has already claimed, so it can't be a name.")],
                 ["camel", "underscore", "digit-end"],
-                "Names may use letters, digits and `_`, as long as they don't start with a digit, hold a space or use one of Java's own words."),
+                "Names can use letters, digits and `_`, but they can't start with a digit, contain a space or be a keyword like `int`."),
 
     text("final-values", "Values That Never Change", """## final
-Put `final` in front of a variable, and its value can never change. A value like this is called a **constant**:
+Put `final` in front of a variable, and its value can never change. A value like this is called a **constant**, and its name is written in uppercase:
 ```java
 final int SEATS = 6;
 SEATS = 7;
@@ -767,10 +764,10 @@ SEATS = 7;
 ```text
 error: cannot assign a value to final variable SEATS
 ```
-Java refuses the second line, so the value stays 6.
+Java stops at the second line with this error, and the program doesn't run. A `final` value can't be changed.
 
 ## When to Use It
-Use `final` for a value that should stay the same while the program runs, such as the number of seats in a shuttle. By custom, a constant's name is in capitals, with `_` between words: `MAX_CREW`."""),
+Use `final` for a value that should stay the same while the program runs, such as the number of seats in a shuttle. A constant's name is all uppercase, with `_` between words: `MAX_CREW`."""),
 
     workspace("fix-the-constant", "Fix the Constant",
               """## Constant or Variable
@@ -804,7 +801,7 @@ chapter2_check = {"id": "mission-status", "name": "Chapter Check: Mission Status
 
     choose_one("pick-type", "Which line makes a variable for the fuel level 64.5?",
                [c("double", "double fuel = 64.5;"),
-                c("int", "int fuel = 64.5;", "An int holds only whole numbers. Java stops with lossy conversion from double to int."),
+                c("int", "int fuel = 64.5;", "An int holds only whole numbers, so Java stops with a possible lossy conversion error."),
                 c("string", 'String fuel = 64.5;', "A String holds text in double quotes. 64.5 is a number.")],
                "double",
                "64.5 has a decimal point, so it needs a `double`."),
@@ -814,7 +811,7 @@ chapter2_check = {"id": "mission-status", "name": "Chapter Check: Mission Status
                 c("added", "Seats: 6", "The text comes first, so + joins the 2 and then the 4."),
                 c("error", "Java shows an error", "Joining numbers to text is allowed. The code runs.")],
                "joined",
-               "`\"Seats: \" + 2` is the text `Seats: 2`, and `+ 4` joins a 4 to it. Brackets around `2 + 4` would print `Seats: 6`.",
+               "`\"Seats: \" + 2` is the text `Seats: 2`, and `+ 4` joins a 4 to it. Parentheses around `2 + 4` would print `Seats: 6`.",
                before='System.out.println("Seats: " + 2 + 4);'),
 
     workspace("mission-status", "Write a Mission Status",
@@ -822,15 +819,15 @@ chapter2_check = {"id": "mission-status", "name": "Chapter Check: Mission Status
 
 - A variable is made with its type, its name, `=` and a value.
 - `name = name - 5;` changes a variable using its own value.
-- `"Label: " + value` joins a value to text. Brackets work out a sum first.
+- `"Label: " + value` joins a value to text. Put a calculation in parentheses to have Java work it out first.
 - `final` keeps a value from changing.""",
-              """Write a program that makes these, and then prints the report below:
+              """Write a program that creates these, and then prints the report below:
 
 - a constant `MAX_FUEL` that holds `100`
 - a `String` named `ship` that holds `Vega`
 - an `int` named `fuel` that starts at `100` and then drops by `40`
 
-The last line works out `MAX_FUEL - fuel`.
+For the last line, work out `MAX_FUEL - fuel` in parentheses.
 
 ```text
 Ship: Vega
@@ -841,10 +838,10 @@ Used: 40
               program("final int MAX_FUEL = 100;", 'String ship = "Vega";', "int fuel = 100;", "fuel = fuel - 40;",
                       'System.out.println("Ship: " + ship);', 'System.out.println("Fuel: " + fuel);', 'System.out.println("Used: " + (MAX_FUEL - fuel));'),
               [{"prints": "Ship: Vega\nFuel: 60\nUsed: 40",
-                "hint": "Check the order of the lines and the brackets around MAX_FUEL - fuel."}],
+                "hint": "Check the order of the lines and the parentheses around MAX_FUEL - fuel."}],
               ["Make the three variables first, then change fuel, then print.",
                'The last line is System.out.println("Used: " + (MAX_FUEL - fuel));'],
-              "`fuel` changed from 100 to 60, and the brackets made Java work out `MAX_FUEL - fuel` before joining it to the label."),
+              "`fuel` changed from 100 to 60, and the parentheses made Java work out `MAX_FUEL - fuel` before joining it to the label."),
 ]}
 
 CHAPTER2 = [make_a_variable, change_a_variable, join_text, kinds_of_values, names_and_final, chapter2_check]
@@ -862,10 +859,10 @@ COURSE = {
     "schemaVersion": 1,
     "chapters": [
         {"id": "first-program", "name": "Your First Program",
-         "about": "Run a real Java program, learn what each of its lines does, and make it print text and numbers. You also meet the three errors every beginner sees first, and what each one means.",
+         "about": "Run a real Java program, see how it is put together, and make it print text and numbers. You'll also see the three mistakes beginners make most often, and learn to read the message Java gives for each.",
          "lessons": [meet_java["id"], print_text["id"], read_errors["id"], print_numbers["id"], print_and_comments["id"], chapter_check["id"]]},
         {"id": "variables", "name": "Store Values in Variables",
-         "about": "Give a value a name, use it, and change it as the program runs. You meet the five kinds of value a beginner needs: whole numbers, decimal numbers, text, single characters and true or false.",
+         "about": "Give a value a name, use it, and change it as the program runs. You'll meet the five kinds of value you'll use most: whole numbers, decimal numbers, text, single characters, and true or false.",
          "lessons": [l["id"] for l in CHAPTER2]},
     ],
     "lessons": [meet_java, print_text, read_errors, print_numbers, print_and_comments, chapter_check] + CHAPTER2,
