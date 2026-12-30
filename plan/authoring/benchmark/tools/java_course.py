@@ -40,8 +40,11 @@ def choose_many(pid, prompt, choices, answers, why):
     return {"id": pid, "kind": "choose-many", "input": {"prompt": prompt, "choices": choices, "answers": answers, "why": why}}
 
 
-def put_in_order(pid, prompt, items, why):
-    return {"id": pid, "kind": "put-in-order", "input": {"prompt": prompt, "items": items, "why": why}}
+def put_in_order(pid, prompt, items, why, output=None):
+    page = {"id": pid, "kind": "put-in-order", "input": {"prompt": prompt, "items": items, "why": why}}
+    if output:
+        page["before"] = [{"text": "```text\n" + output + "\n```"}]
+    return page
 
 
 def workspace(pid, title, teach, prompt, code, solution, tests, hints, why):
@@ -146,17 +149,12 @@ Fuel tanks full
 Engines ready
 ```"""),
 
-    put_in_order("order-the-lines", """Put the statements in order so the program prints:
-
-```text
-Crew on board
-Hatch closed
-Lift off
-```""",
+    put_in_order("order-the-lines", "Put the statements in order so the program prints these three lines.",
                  [{"id": "crew", "label": 'System.out.println("Crew on board");'},
                   {"id": "hatch", "label": 'System.out.println("Hatch closed");'},
                   {"id": "lift", "label": 'System.out.println("Lift off");'}],
-                 "Java runs the statements in main from top to bottom, and each `println` prints one line, so the lines come out in the order of the statements."),
+                 "Java runs the statements in main from top to bottom, and each `println` prints one line, so the lines come out in the order of the statements.",
+                 output="Crew on board\nHatch closed\nLift off"),
 
     workspace("print-a-checklist", "Print a Checklist",
               """## Add a Line

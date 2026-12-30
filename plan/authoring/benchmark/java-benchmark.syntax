@@ -142,7 +142,7 @@
           "id": "order-the-lines",
           "kind": "put-in-order",
           "input": {
-            "prompt": "Put the statements in order so the program prints:\n\n```text\nCrew on board\nHatch closed\nLift off\n```",
+            "prompt": "Put the statements in order so the program prints these three lines.",
             "items": [
               {
                 "id": "crew",
@@ -158,7 +158,12 @@
               }
             ],
             "why": "Java runs the statements in main from top to bottom, and each `println` prints one line, so the lines come out in the order of the statements."
-          }
+          },
+          "before": [
+            {
+              "text": "```text\nCrew on board\nHatch closed\nLift off\n```"
+            }
+          ]
         },
         {
           "id": "print-a-checklist",
