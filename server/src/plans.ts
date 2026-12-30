@@ -151,7 +151,7 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, pages, ...ab
     const fields = [...new Set(told.error.issues.map(issue => String(issue.path[0] ?? 'the call')))]
     return fail(422, `Nothing was saved. Send ${fields.map(field => `"${field}"`).join(' and ')} with the pages: "chapter" (its number from 1), "name", and "taught" (what the lesson explained, a short line each).`)
   }
-  const { chapter: number, name, type, taught, later = [], words: sent = [], endsChapter } = told.data
+  const { chapter: number, name, type, taught, later = [], uses = [], words: sent = [], endsChapter } = told.data
   const chapters = chaptersIn(plan)
   const target = chapters[number - 1]
   if (!target) return fail(422, `Nothing was saved. This course has ${chapters.length} chapter${chapters.length === 1 ? '' : 's'}: send "chapter" from 1 to ${chapters.length}.`)
@@ -187,7 +187,7 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, pages, ...ab
     return [`Page ${n}: ${passage.note}`]
   })
   // The blueprint as it will be once this lesson is saved: it is in its chapter, and a chapter it moves past is done.
-  const record = { chapter: target.id, ...(type ? { type } : {}), ideas: taught, later }
+  const record = { chapter: target.id, ...(type ? { type } : {}), ideas: taught, later, ...(uses.length ? { uses } : {}) }
   const done = [...(closes ? [closes.id] : []), ...(endsChapter ? [target.id] : [])]
   const after = withLesson(plan, { id: lessonId, name, words }, target, record, done)
   const at = course ? placeIn(after, course, target.id) : 0

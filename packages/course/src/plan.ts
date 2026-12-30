@@ -112,7 +112,7 @@ export interface Plan {
   taught?: Record<string, Taught>
 }
 export interface PlanChapter { id: string; name: string; can: string; about?: string; outcomes?: number[]; done?: boolean }
-export interface Taught { chapter: string; type?: LessonType; ideas: string[]; later: string[] }
+export interface Taught { chapter: string; type?: LessonType; ideas: string[]; later: string[]; /** Earlier ideas it used again. */ uses?: string[] }
 
 /** Whether a word that a later lesson explains may not be used before it. An everyday word ("battery", "double", "text")
  *  is fair at any time, so only the ones on the subject's own list wait, and names made of capitals, like DNS. */

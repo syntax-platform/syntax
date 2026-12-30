@@ -32,6 +32,7 @@ export const LessonSent = z.object({
   type: z.enum(LESSON_TYPES).optional().describe('understand, explore, practise, apply or master.'),
   taught: z.array(z.string().trim().min(1).max(160)).min(1).max(8).describe('What this lesson taught, a short line each, as the lesson says it.'),
   later: z.array(z.string().trim().min(1).max(160)).max(8).optional().describe('What it showed without teaching yet, so a later lesson teaches it.'),
+  uses: z.array(z.string().trim().min(1).max(160)).max(8).optional().describe('Ideas from earlier lessons it used again, as the brief named them.'),
   words: z.array(PlannedWord).max(12).optional().describe('New words it explains, with what they mean.'),
   endsChapter: z.boolean().optional().describe('true when this lesson finishes its chapter.'),
 })
@@ -131,13 +132,23 @@ export const docChapters = (plan: Plan, course: Pick<CourseDoc, 'lessons'>) => c
   return lessons.length ? [{ id: chapter.id, name: chapter.name, about: chapter.about ?? chapter.can, lessons }] : []
 })
 
-/** What the learner has been taught so far, chapter by chapter, and what they were shown for later and not taught since. */
-export function taughtSoFar(plan: Plan, course: Pick<CourseDoc, 'lessons'> | null) {
+/** What the learner has been taught so far, chapter by chapter, and what they were shown for later and not taught since.
+ *  `waiting`: the ideas of chapters before `chapterId`, those met longest ago first, so the next lesson brings back what
+ *  the learner has not used for longest, as a mastery challenge does (research/08). */
+export function taughtSoFar(plan: Plan, course: Pick<CourseDoc, 'lessons'> | null, chapterId?: string) {
   const record = (lesson: LessonDoc): Taught => plan.taught?.[lesson.id] ?? { chapter: chapterOfLesson(plan, lesson.id), ideas: [plan.lessons.find(one => one.id === lesson.id)?.can ?? lesson.name], later: [] }
   const chapters = chaptersIn(plan).map(chapter => ({ chapter, lessons: lessonsIn(plan, course, chapter.id).map(lesson => ({ name: lesson.name, ...record(lesson) })) }))
   const ideas = chapters.flatMap(({ lessons }) => lessons.flatMap(lesson => lesson.ideas)).join('\n').toLowerCase()
   const later = [...new Set(chapters.flatMap(({ lessons }) => lessons.flatMap(lesson => lesson.later)))].filter(item => !ideas.includes(item.toLowerCase()))
-  return { chapters, later }
+  // When each idea was last met: taught, or used again, counted in lessons in course order.
+  const met = new Map<string, number>()
+  const order = (course?.lessons ?? []).map(lesson => record(lesson))
+  order.forEach((one, at) => { for (const idea of [...one.ideas, ...one.uses ?? []]) met.set(idea, at) })
+  const before = chapterId ? chaptersIn(plan).findIndex(chapter => chapter.id === chapterId) : -1
+  const earlier = new Set(chaptersIn(plan).slice(0, Math.max(0, before)).map(chapter => chapter.id))
+  const waiting = order.flatMap(one => (earlier.has(one.chapter) ? one.ideas : [])).filter((idea, n, all) => all.indexOf(idea) === n)
+    .sort((a, b) => (met.get(a) ?? 0) - (met.get(b) ?? 0))
+  return { chapters, later, waiting }
 }
 
 // What no lesson may do, whatever else it does: ask about code that no page before it has shown. The rest of "nothing is

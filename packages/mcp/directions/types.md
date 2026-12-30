@@ -21,4 +21,4 @@ The learner solves a whole problem alone, in a fresh case, with no method named.
 
 ## master
 
-The learner meets a problem that looks unfamiliar, chooses the method, and uses ideas from earlier chapters too. It is the check at the end of a chapter or of the course.
+The learner meets problems that look unfamiliar, chooses the method, and uses ideas from earlier chapters too, in mixed order, so they have to tell which idea each one needs. It is the check at the end of a chapter. At the end of the course it is their own project: what it must do is fixed and checked, and the details are theirs to choose.

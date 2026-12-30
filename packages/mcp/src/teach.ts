@@ -104,7 +104,18 @@ const writingFor = (subject: Teaching) => WRITING.map(({ rule, why, examples }) 
 /** The type a chapter's next lesson might be, from what it has: a guide, never a rule. */
 function typeNext(made: number, last: boolean): string {
   if (!made) return `This is the chapter's first lesson, so it is usually understand: ${TYPES.understand}`
-  return `Usually next: practise, then apply or master to finish the chapter${last ? ' and the course' : ''}. Another understand fits when a new piece is needed first.`
+  if (made === 1) return 'Usually next: practise, with the help still on screen. Another understand fits when a new piece is needed first.'
+  return last
+    ? 'Usually next: apply, then the course ends with the learner\'s own project: say what the program or answer must do as two to four short requirements, each checked, and leave the details (the names, the numbers, the theme) for the learner to choose.'
+    : 'Usually next: apply, then master to finish the chapter: questions on this chapter and on earlier ones, in mixed order.'
+}
+
+/** How the course or a chapter opens: the introduction the learner reads before any code or method. */
+function openingOf(plan: Plan, at: number, made: number): string {
+  if (made) return ''
+  if (at === 0) return `This is the course's introduction. Open with a text page that says what ${plan.topic.split(/[:,]/)[0]!.trim()} is, what people use it for and why it is worth learning, in a few short paragraphs. Then show the smallest example working, then one easy question about only that example.`
+  const before = chaptersIn(plan)[at - 1]!
+  return `Open the chapter with a short text page: what this chapter is for, and how it builds on chapter ${at}, where the learner learned to ${before.can.replace(/[.]$/, '')}.`
 }
 
 const lineOf = (items: readonly string[], most: number) => (items.length > most ? ['…', ...items.slice(-most)] : items).join('; ')
@@ -115,7 +126,7 @@ export function briefOf(plan: Plan, course: Pick<CourseDoc, 'lessons'> | null): 
   const at = currentChapter(plan)
   const chapter = chapters[at]!
   const made = lessonsIn(plan, course, chapter.id)
-  const { chapters: record, later } = taughtSoFar(plan, course)
+  const { chapters: record, later, waiting } = taughtSoFar(plan, course, chapter.id)
   const ideas = record.flatMap(({ lessons }) => lessons.flatMap(lesson => lesson.ideas))
   const outcomes = (chapter.outcomes ?? []).map(n => plan.outcomes?.[n - 1]).filter(Boolean)
   const last = at === chapters.length - 1
@@ -125,7 +136,9 @@ export function briefOf(plan: Plan, course: Pick<CourseDoc, 'lessons'> | null): 
     ideas.length ? `Taught so far: ${lineOf(ideas, 14)}.` : `Nothing is taught yet. Start from what the learner knows: ${plan.learner.replace(/[.]$/, '')}.`,
     later.length ? `Shown, for later: ${lineOf(later, 8)}. Teach one of these before a question needs it.` : '',
     made.length ? `In this chapter so far: ${made.map(lesson => `"${lesson.name}"${plan.taught?.[lesson.id]?.type ? ` (${plan.taught[lesson.id]!.type})` : ''}`).join(', ')}.` : '',
+    openingOf(plan, at, made.length),
     typeNext(made.length, last),
+    made.length && waiting.length ? `Use again, beside this chapter's ideas: ${waiting.slice(0, 2).join('; ')}. Put them in its examples and questions, as a real program would, and send them in "uses".` : '',
     made.length ? 'Explain anything new on a page, beside an example, before any question uses it. Then ask about what was explained.' : '',
     last ? `The course ends with its goal, done alone in a fresh case: ${plan.goal.replace(/[.]$/, '')}.` : '',
     `When you send it, say in "taught" what it explained, and in "later" what it showed without explaining. If it finishes the chapter, send "endsChapter": true.`,
