@@ -52,7 +52,7 @@
               },
               {
                 "on": "public static void main(String[] args) {",
-                "say": "This line starts the **main method**, the part of the program that runs first. Java carries out the lines between this `{` and its matching `}`, from top to bottom. The words `public`, `static`, `void` and `String[] args` are explained in later chapters. For now, your code goes inside `main`."
+                "say": "This line starts the **main method**, where the program begins. Java runs the lines between this `{` and its matching `}`, from top to bottom. The words `public`, `static`, `void` and `String[] args` are explained in later chapters. For now, your code goes inside `main`."
               },
               {
                 "on": "System.out.println(\"Ready for launch\");",

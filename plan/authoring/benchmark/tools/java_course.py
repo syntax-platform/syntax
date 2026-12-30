@@ -81,7 +81,7 @@ Each lesson shows a short piece of Java, what it does when it runs, and why it d
                   {"on": "public class Main {",
                    "say": "A Java program lives inside a **class**. This class is named `Main`. The curly brace `{` at the end of this line opens the class, and the last `}` in the program closes it."},
                   {"on": "public static void main(String[] args) {",
-                   "say": "This line starts the **main method**, the part of the program that runs first. Java carries out the lines between this `{` and its matching `}`, from top to bottom. The words `public`, `static`, `void` and `String[] args` are explained in later chapters. For now, your code goes inside `main`."},
+                   "say": "This line starts the **main method**, where the program begins. Java runs the lines between this `{` and its matching `}`, from top to bottom. The words `public`, `static`, `void` and `String[] args` are explained in later chapters. For now, your code goes inside `main`."},
                   {"on": 'System.out.println("Ready for launch");',
                    "say": "This is the line that prints. `System.out.println()` prints the text inside its brackets, and the text is written inside double quotes. So this program prints `Ready for launch`."},
               ]),
