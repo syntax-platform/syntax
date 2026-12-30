@@ -42,6 +42,13 @@
 .sx-work:not([data-place]) .sx-work-results:not([data-tabs]) .sx-work-shown { padding: 6px 22px var(--clear); font: 16px/26px var(--mono); }
 .sx-work:not([data-place]):has(> .sx-work-asks) .cm-content { padding-bottom: 24px; }
 
+/* When the bar opens with what the answer came to, the window under the code grows, so its results stay in view above the
+   bar, and comes back when the bar closes. Its scrollbar is a thin line. */
+.sx-work:not([data-place]):has(.sx-foot-bar[data-open]) { --clear: 156px; }
+.sx-work:not([data-place]):has(.sx-foot-bar[data-open]) > .sx-work-coding { grid-template-rows: minmax(0, 1fr) var(--gap) max(calc(100% - var(--words) - var(--gap) / 2), 330px); }
+@media (prefers-reduced-motion: no-preference) { .sx-work-coding { transition: grid-template-rows 300ms cubic-bezier(.2, .8, .2, 1); } }
+.sx-work-shown { scrollbar-width: thin; scrollbar-color: var(--sx-tint-3) transparent; }
+
 /* A question-first page: the explaining and the task alone, in the middle, as on a reading page, with one key under them
    that opens the code. The foot bar waits until then. */
 .sx-work[data-shut]:has(> .sx-work-asks) { grid-template-columns: minmax(0, 1fr); justify-items: center; }
