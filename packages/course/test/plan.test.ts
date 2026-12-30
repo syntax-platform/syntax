@@ -97,6 +97,9 @@ describe('lessonProblems', () => {
     const [label] = tidyPages([{ kind: 'keypad', prompt: 'Plan A is $C = 0.10m + 25$. What does it cost for $m = 200$?', before: 'C = \\$', sameAs: '45' }]) as PageDoc[]
     expect(label!.input).toMatchObject({ prompt: 'Plan A is $C = 0.10m + 25$. What does it cost for $m = 200$?', before: 'C = \\$' })
     expect(label!.before).toBeUndefined()
+    // The server lays a lesson out before it tidies it, and the label stays there too.
+    const mended = mendPages(undefined, [{ kind: 'keypad', prompt: 'What does it cost?', before: 'C = \\$', sameAs: '45' }])
+    expect('pages' in mended && (mended.pages[0] as PageDoc).input).toMatchObject({ before: 'C = \\$' })
   })
 
   it('accepts a typed prediction about visible code without requiring a coding exercise', () => {

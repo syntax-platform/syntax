@@ -154,6 +154,8 @@ export const LEARNED_BY = new Proxy({} as Record<Way, readonly (readonly [kind: 
 })
 /** How a course of each subject ends: the learner's own project, in the form that subject's pages can check. */
 export const endingOf = (way: Way) => subjectTeaching(way)?.ending
+/** What a learner of each subject does first in a course, before any word is named. */
+export const firstTryOf = (way: Way) => subjectTeaching(way)?.firstTry
 type CourseTopic = Pick<PlanInput, 'subject' | 'topic' | 'unit' | 'subtype'>
 const languages = {
   python: /\bpython(?:3)?\b/i,
@@ -527,7 +529,7 @@ type Draft = NonNullable<Plan['drafts']>[string]
 /** The whole lesson, when only what changed since its refusal was sent: each page says "at", its number in the refusal,
  *  and brings the fields that differ. `fix` when it is not plain which pages are meant. */
 export function mendPages(draft: Draft | undefined, sent: readonly unknown[]): { pages: unknown[]; mended: boolean } | { fix: string } {
-  const changes = sent.map(laidOut).map(page => {
+  const changes = sent.map(labelKept).map(laidOut).map(page => {
     if (!page || typeof page !== 'object') return { page }
     const { at, ...rest } = page as Record<string, any>
     const n = at === undefined ? draft?.pages.findIndex(one => one.id === rest.id) ?? -1 : Number(at)
