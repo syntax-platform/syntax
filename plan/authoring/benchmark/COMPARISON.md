@@ -50,12 +50,12 @@ These are the faults the study found in W3Schools, and how our course answers ea
 - **Ours** gives a whole lesson to the three errors a beginner meets first: no semicolon, no quotes, a small s in `System`. Each one is shown with Java's exact message and one sentence on what the message means. It also says the fact W3Schools never states: one mistake means nothing runs, not even the lines above it. It also points to where Syntax shows the message (the yellow line and What Java Said). Only then does a question ask what happens, and the lesson ends with fixing a program that has all three.
 - **This answers T'jae's complaint directly.** The Plain voice asked what happens without quotes before any page had shown it. Here the question comes after the page that shows it.
 
-### Lesson 4, Print Numbers and Sums ↔ Output Numbers
+### Lesson 4, Print Numbers and Calculations ↔ Output Numbers
 
 - **W3Schools** has three sentences on the whole page and no output. It doesn't show a number in quotes, which is the question a reader asks next.
 - **Ours** shows a number, three sums that each print 42, and `"6 * 7"` printing as text, each with its output. It names `+`, `-` and `*`, and says why dividing waits for a later chapter. The questions ask which statements print 20, including `"20"`.
 
-### Lesson 5, print and Comments ↔ Output (print), Comments
+### Lesson 5, Print on One Line, and Comments ↔ Output (print), Comments
 
 - **W3Schools** shows `print` with no output box, so the missing line break, the whole point, is never seen. Its Comments page is clear, and we follow its order.
 - **Ours** shows `print` and `println` together with their output and says why the space is inside `"Fuel: "`. Comments end with the practical use, switching a line off, and the practice is exactly that.
@@ -114,3 +114,15 @@ These go into the writing guidance and the lesson brief when they are built (see
 - Written by one author (Claude) and checked by a compiler and in the preview, not yet by a learner or a blind reviewer. A blind score against the W3Schools pages, as was done for the guidance trials, is the next check.
 - Chapters 3 onward (operators, strings, decisions, loops, arrays, methods) follow the same plan.
 - The workspaces were proved with OpenJDK 21 outside Syntax, not with Syntax's own `syntax-course work`, which needs the repo's packages installed. In the preview's own Java, the first exercise and the three error messages were checked by hand; the rest still need the same check.
+
+## First harsh review (30 Dec, 16:20 UTC)
+
+A reviewer read every sentence of chapters 1 and 2 against W3Schools (`reviews/review-1.md`). Verdict: almost, not yet. Commit 0f34b2f51 fixes most of it:
+
+- "parentheses" defined once as the round brackets `( )`, used everywhere after; "lowercase/uppercase" in place of "small letter/capital".
+- **statement** is now defined in lesson 2, before lesson 3 relies on it, and the semicolon rule is narrowed to statements inside `main`.
+- `cannot find symbol` explained as "a name Java doesn't know", not only "missing quotes".
+- The intro gives the chapter's goal, and the weak "which line prints?" question is now "which part would you change to print something else?".
+- "Sum" became "calculation"; `=` is said not to mean *equals*; **assigning**, **concatenation** and **keyword** are named when first used.
+
+Still to do from that review: split the five-kinds-of-value page into numbers and the rest, define `char` before the page asks about it, and run a second blind review.
