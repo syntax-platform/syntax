@@ -1,0 +1,510 @@
+{
+  "id": "voice-trial-java",
+  "kind": "course",
+  "name": "Java in Three Voices",
+  "colour": "violet",
+  "picture": "code-braces-in-white",
+  "subject": "Java",
+  "levelSize": 4,
+  "order": "standalone",
+  "description": "The same first Java lesson, written three ways, to choose how Syntax courses should sound.",
+  "schemaVersion": 1,
+  "chapters": [
+    {
+      "id": "voice-plain",
+      "name": "Voice A: Plain",
+      "about": "The first Java lesson, written plainly: one sentence that says what to do, then the example.",
+      "lessons": [
+        "first-program-plain"
+      ]
+    },
+    {
+      "id": "voice-friendly",
+      "name": "Voice B: Friendly",
+      "about": "The same lesson, talking to you more like freeCodeCamp: a small story, a bit more why, still short.",
+      "lessons": [
+        "first-program-friendly"
+      ]
+    },
+    {
+      "id": "voice-short",
+      "name": "Voice C: Short",
+      "about": "The same lesson, as short as it can be. More is said only when you get something wrong.",
+      "lessons": [
+        "first-program-short"
+      ]
+    }
+  ],
+  "lessons": [
+    {
+      "id": "first-program-plain",
+      "name": "Plain: Your First Java Program",
+      "pages": [
+        {
+          "id": "workspace-1",
+          "kind": "workspace",
+          "input": {
+            "title": "Java Output",
+            "prompt": "Press **Run** to see the result:\n\n```text\nTickets on sale\n```\n\nThen change the text inside the double quotes so the program prints:\n\n```text\nTickets on sale today\n```",
+            "teach": "## Print Text\n\nThe `System.out.println()` method prints text on the screen. Put the text inside double quotes, like this:\n\n```java\nSystem.out.println(\"Tickets on sale\");\n```",
+            "language": "java",
+            "files": [
+              {
+                "name": "Main.java",
+                "code": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"Tickets on sale\");\n    }\n}\n",
+                "solution": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"Tickets on sale today\");\n    }\n}\n"
+              }
+            ],
+            "tests": [
+              {
+                "prints": "Tickets on sale today",
+                "hint": "Change only the text between the double quotes."
+              }
+            ],
+            "hints": [
+              "Find the text inside the double quotes.",
+              "Add a space and the word today before the closing quote."
+            ],
+            "why": "The println() method prints whatever is inside the double quotes, so when you changed the text, the output changed too.",
+            "worked": {
+              "on": "Java 25 (TeaVM 0.17)",
+              "ran": "g6w8e7"
+            }
+          }
+        },
+        {
+          "id": "choose-one-2",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "The double quotes are missing. What happens when you run this line?",
+            "answer": "error",
+            "why": "Text must be inside double quotes. If you leave them out, Java stops with an error.",
+            "choices": [
+              {
+                "id": "prints",
+                "label": "It prints Tickets on sale",
+                "hint": "Text must be inside double quotes. Without them, Java looks for something in your program called Tickets, cannot find it, and stops with an error."
+              },
+              {
+                "id": "nothing",
+                "label": "It prints nothing",
+                "hint": "Java does not skip the line. It stops with an error, and nothing is printed."
+              },
+              {
+                "id": "error",
+                "label": "Java stops with an error"
+              }
+            ]
+          },
+          "before": [
+            {
+              "text": "```java\nSystem.out.println(Tickets on sale);\n```"
+            }
+          ]
+        },
+        {
+          "id": "read-code-3",
+          "kind": "read-code",
+          "input": {
+            "title": "Java Syntax",
+            "language": "java",
+            "code": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"Tickets on sale\");\n    }\n}",
+            "notes": [
+              {
+                "on": "public class Main {",
+                "say": "All Java code sits inside a class. This class is called `Main`."
+              },
+              {
+                "on": "public static void main(String[] args) {",
+                "say": "The program starts at `main`. Java runs the code between its curly braces, from top to bottom."
+              },
+              {
+                "on": "System.out.println(\"Tickets on sale\");",
+                "say": "This statement prints the text inside the quotes, and the semicolon at the end finishes it. Java is case-sensitive, so `System` must start with a capital S.",
+                "try": {
+                  "put": "system.out.println(\"Tickets on sale\");",
+                  "see": "error: package system does not exist"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "choose-one-4",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "Which line prints `Hello`?",
+            "answer": "good",
+            "why": "The line that works has System with a capital S, the text in double quotes, and a semicolon at the end.",
+            "choices": [
+              {
+                "id": "good",
+                "label": "System.out.println(\"Hello\");"
+              },
+              {
+                "id": "noquotes",
+                "label": "System.out.println(Hello);",
+                "hint": "The text needs double quotes around it."
+              },
+              {
+                "id": "lower",
+                "label": "system.out.println(\"Hello\");",
+                "hint": "Java is case-sensitive. System starts with a capital S."
+              },
+              {
+                "id": "nosemi",
+                "label": "System.out.println(\"Hello\")",
+                "hint": "A statement must end with a semicolon."
+              }
+            ]
+          }
+        },
+        {
+          "id": "workspace-5",
+          "kind": "workspace",
+          "input": {
+            "title": "Exercise: Print a Sign",
+            "prompt": "Write a statement inside `main` that prints:\n\n```text\nFront row is sold out\n```",
+            "teach": "## Syntax\n\n```java\nSystem.out.println(\"your text\");\n```\n\nPut the statement between the curly braces of `main`.",
+            "language": "java",
+            "files": [
+              {
+                "name": "Main.java",
+                "code": "public class Main {\n    public static void main(String[] args) {\n\n    }\n}\n",
+                "solution": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"Front row is sold out\");\n    }\n}\n"
+              }
+            ],
+            "tests": [
+              {
+                "prints": "Front row is sold out",
+                "hint": "Check the capital S in System, the double quotes, and the semicolon at the end."
+              }
+            ],
+            "hints": [
+              "Start with System.out.println.",
+              "Put the text in double quotes inside the brackets, and end with a semicolon."
+            ],
+            "why": "Your statement prints the text in double quotes, and it runs because it is inside main.",
+            "worked": {
+              "on": "Java 25 (TeaVM 0.17)",
+              "ran": "17ewszx"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "first-program-friendly",
+      "name": "Friendly: Your First Java Program",
+      "pages": [
+        {
+          "id": "workspace-1",
+          "kind": "workspace",
+          "input": {
+            "title": "Your First Java Program",
+            "prompt": "This program shows the sign at a ticket booth. Press **Run** and see what it says.\n\nNow make the sign say this instead, and run it again:\n\n```text\nTickets on sale today\n```",
+            "teach": "`System.out.println` puts a line of text on the screen. Here it puts up the sign:\n\n```java\nSystem.out.println(\"Tickets on sale\");\n```\n\nWhatever you write between the quotes is what shows up.",
+            "language": "java",
+            "files": [
+              {
+                "name": "Main.java",
+                "code": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"Tickets on sale\");\n    }\n}\n",
+                "solution": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"Tickets on sale today\");\n    }\n}\n"
+              }
+            ],
+            "tests": [
+              {
+                "prints": "Tickets on sale today",
+                "hint": "Add today inside the quotes, with a space before it."
+              }
+            ],
+            "hints": [
+              "The words on the sign are the ones between the quotes.",
+              "Type a space and today just before the second quote mark."
+            ],
+            "why": "println shows exactly what you put between the quotes, so when you changed the words, the sign changed with them.",
+            "worked": {
+              "on": "Java 25 (TeaVM 0.17)",
+              "ran": "c0qh5b"
+            }
+          }
+        },
+        {
+          "id": "choose-one-2",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "Someone typed the sign without the quotes. What do you think happens when they press Run?",
+            "answer": "error",
+            "why": "The quotes tell Java where your message starts and ends. Without them, Java looks for something in your program called Tickets, can't find it, and stops with an error.",
+            "choices": [
+              {
+                "id": "prints",
+                "label": "The sign shows Tickets on sale",
+                "hint": "Good guess, but without quotes Java doesn't treat the words as a message. It looks for something in your program called Tickets, can't find it, and stops with an error."
+              },
+              {
+                "id": "nothing",
+                "label": "Nothing shows up",
+                "hint": "Java won't quietly skip a line it doesn't understand. It stops and tells you what went wrong."
+              },
+              {
+                "id": "error",
+                "label": "Java stops with an error"
+              }
+            ]
+          },
+          "before": [
+            {
+              "text": "```java\nSystem.out.println(Tickets on sale);\n```"
+            }
+          ]
+        },
+        {
+          "id": "read-code-3",
+          "kind": "read-code",
+          "input": {
+            "title": "Where Your Code Goes",
+            "language": "java",
+            "code": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"Tickets on sale\");\n    }\n}",
+            "notes": [
+              {
+                "on": "public class Main {",
+                "say": "Java keeps every program inside a class, and this one is called `Main`. You can leave this line as it is."
+              },
+              {
+                "on": "public static void main(String[] args) {",
+                "say": "Your program starts here. Java runs whatever is between main's curly braces, one line after another, so that's where your code goes."
+              },
+              {
+                "on": "System.out.println(\"Tickets on sale\");",
+                "say": "Spelling matters in Java, and so do capitals. Press Try to see what happens with a small s.",
+                "try": {
+                  "put": "system.out.println(\"Tickets on sale\");",
+                  "see": "error: package system does not exist"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "choose-one-4",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "You want the sign to say `Hello`. Which line will work?",
+            "answer": "good",
+            "why": "It has a capital S, the message in quotes, and a semicolon to finish. Every line you print will follow this pattern.",
+            "choices": [
+              {
+                "id": "good",
+                "label": "System.out.println(\"Hello\");"
+              },
+              {
+                "id": "noquotes",
+                "label": "System.out.println(Hello);",
+                "hint": "Close! Hello needs quotes, so Java knows it's a message."
+              },
+              {
+                "id": "lower",
+                "label": "system.out.println(\"Hello\");",
+                "hint": "Almost. Java reads system and System as different words. It needs the capital S."
+              },
+              {
+                "id": "nosemi",
+                "label": "System.out.println(\"Hello\")",
+                "hint": "So close. Every Java instruction ends with a semicolon, and this one is missing it."
+              }
+            ]
+          }
+        },
+        {
+          "id": "workspace-5",
+          "kind": "workspace",
+          "input": {
+            "title": "Make Your Own Sign",
+            "prompt": "The front row just sold out. Write a line inside `main` so the sign says:\n\n```text\nFront row is sold out\n```",
+            "teach": "Here's the line you've been using:\n\n```java\nSystem.out.println(\"Tickets on sale\");\n```\n\nSwap in your own words, keep the quotes, and finish with a semicolon (`;`). Every instruction in Java ends that way.",
+            "language": "java",
+            "files": [
+              {
+                "name": "Main.java",
+                "code": "public class Main {\n    public static void main(String[] args) {\n\n    }\n}\n",
+                "solution": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"Front row is sold out\");\n    }\n}\n"
+              }
+            ],
+            "tests": [
+              {
+                "prints": "Front row is sold out",
+                "hint": "Compare your line with the one in the panel: capital S, quotes around the words, a semicolon at the end."
+              }
+            ],
+            "hints": [
+              "Copy the pattern from the panel, then change the words.",
+              "Your line goes between main's curly braces."
+            ],
+            "why": "You wrote a whole Java instruction from nothing, and it ran. Every program you write from here builds on that line.",
+            "worked": {
+              "on": "Java 25 (TeaVM 0.17)",
+              "ran": "70wz4p"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "first-program-short",
+      "name": "Short: Your First Java Program",
+      "pages": [
+        {
+          "id": "workspace-1",
+          "kind": "workspace",
+          "input": {
+            "title": "Print a Line",
+            "prompt": "Press **Run**.\n\nThen make it say:\n\n```text\nTickets on sale today\n```",
+            "teach": "```java\nSystem.out.println(\"Tickets on sale\");\n```\n\n`println` prints the words in quotes.",
+            "language": "java",
+            "files": [
+              {
+                "name": "Main.java",
+                "code": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"Tickets on sale\");\n    }\n}\n",
+                "solution": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"Tickets on sale today\");\n    }\n}\n"
+              }
+            ],
+            "tests": [
+              {
+                "prints": "Tickets on sale today",
+                "hint": "Change only the words in quotes."
+              }
+            ],
+            "hints": [
+              "Add today inside the quotes."
+            ],
+            "why": "You changed the words in quotes, so the output changed.",
+            "worked": {
+              "on": "Java 25 (TeaVM 0.17)",
+              "ran": "14feeeh"
+            }
+          }
+        },
+        {
+          "id": "choose-one-2",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "This line has no quotes. What happens when it runs?",
+            "answer": "error",
+            "why": "Words need quotes.",
+            "choices": [
+              {
+                "id": "prints",
+                "label": "It prints Tickets on sale",
+                "hint": "Words need quotes. Without them, Java stops with an error."
+              },
+              {
+                "id": "nothing",
+                "label": "Nothing",
+                "hint": "Java doesn't skip the line. It stops with an error."
+              },
+              {
+                "id": "error",
+                "label": "An error"
+              }
+            ]
+          },
+          "before": [
+            {
+              "text": "```java\nSystem.out.println(Tickets on sale);\n```"
+            }
+          ]
+        },
+        {
+          "id": "read-code-3",
+          "kind": "read-code",
+          "input": {
+            "title": "The Parts",
+            "language": "java",
+            "code": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"Tickets on sale\");\n    }\n}",
+            "notes": [
+              {
+                "on": "public class Main {",
+                "say": "Every Java program has this line. Leave it as it is."
+              },
+              {
+                "on": "public static void main(String[] args) {",
+                "say": "Java starts here. Your code goes inside these curly braces."
+              },
+              {
+                "on": "System.out.println(\"Tickets on sale\");",
+                "say": "System needs a capital S.",
+                "try": {
+                  "put": "system.out.println(\"Tickets on sale\");",
+                  "see": "error: package system does not exist"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "choose-one-4",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "Which one prints `Hello`?",
+            "answer": "good",
+            "why": "It has a capital S, quotes, and ; at the end.",
+            "choices": [
+              {
+                "id": "good",
+                "label": "System.out.println(\"Hello\");"
+              },
+              {
+                "id": "noquotes",
+                "label": "System.out.println(Hello);",
+                "hint": "Hello needs quotes around it."
+              },
+              {
+                "id": "lower",
+                "label": "system.out.println(\"Hello\");",
+                "hint": "System needs a capital S."
+              },
+              {
+                "id": "nosemi",
+                "label": "System.out.println(\"Hello\")",
+                "hint": "The line needs ; at the end."
+              }
+            ]
+          }
+        },
+        {
+          "id": "workspace-5",
+          "kind": "workspace",
+          "input": {
+            "title": "Your Turn",
+            "prompt": "Make it say:\n\n```text\nFront row is sold out\n```",
+            "teach": "```java\nSystem.out.println(\"...\");\n```\n\nEnd the line with `;`.",
+            "language": "java",
+            "files": [
+              {
+                "name": "Main.java",
+                "code": "public class Main {\n    public static void main(String[] args) {\n\n    }\n}\n",
+                "solution": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"Front row is sold out\");\n    }\n}\n"
+              }
+            ],
+            "tests": [
+              {
+                "prints": "Front row is sold out",
+                "hint": "Check for a capital S, quotes, and ; at the end."
+              }
+            ],
+            "hints": [
+              "Type it inside main's curly braces."
+            ],
+            "why": "You wrote your first line of Java.",
+            "worked": {
+              "on": "Java 25 (TeaVM 0.17)",
+              "ran": "azimg4"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "author": "Claude, by hand, for PR 741"
+}

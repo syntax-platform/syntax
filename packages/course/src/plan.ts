@@ -10,10 +10,12 @@ import { goalSaid, poorToTry, resultGoal, slidesTo, widened } from './lesson-typ
 import { mendedPuzzle, withoutClues } from './lesson-types/solve-clues.js'
 import type { LessonTypes } from './lesson-types.js'
 import { isLevel, LEVELS, type Level } from './level.js'
+import type { LessonOrder } from './progression.js'
 import { courseNameProblem } from './names.js'
 import { moneySaid } from './money.js'
 import { closedType, OPEN_TYPES } from './course-types.js'
 import { shelfOf, subtypeIn, subtypeOf } from './subjects.js'
+import { subjectTeaching } from './teaching/index.js'
 import { lookFor, pictureFor } from './pictures.js'
 import { ALL_OFFERED, ALONE, PAUSED, somethingToMake, wordsFor, type Offers } from './offered.js'
 import { WORK_LANGUAGES } from './languages/index.js'
@@ -37,30 +39,35 @@ const SUBJECT_NAMES: Record<Teaching, string> = {
 
 /** The most lessons in one plan. A bigger subject is made a part at a time, so each part is good. */
 export const PLAN_LESSONS = 8
-export const LESSON_PAGES = { least: 3, most: 12 } as const
-/** The first lesson of a new course: a worked example and a first try. */
-export const OPENING_PAGES = { least: 2, most: 6 } as const
+/** Below this many pages, how much of a lesson is reading says nothing. A lesson's length is its writer's to choose. */
+const SHARE_FROM = 3
 const WORDS_A_LESSON = 5
-const LESSON_WORDS = 750
 /** The most words on a page that asks, choices included. */
 const ASKING_WORDS = 90
 
 export const PlannedWord = z.object({ word: z.string().trim().min(1).max(60), means: z.string().trim().min(1).max(240) })
 export type PlannedWord = z.infer<typeof PlannedWord>
+/** What a lesson is for. The page kinds are what it is built from (plan/authoring/DESIGN.md, section 2). */
+export const LESSON_TYPES = ['understand', 'explore', 'practise', 'apply', 'master'] as const
+export type LessonType = (typeof LESSON_TYPES)[number]
 export const PlannedLesson = z.object({
+  type: z.enum(LESSON_TYPES).optional().describe('What the lesson is for: understand, explore, practise, apply or master.'),
   name: z.string().trim().min(1).max(80),
   can: z.string().trim().min(1).max(200).describe('What they can do after it.'),
+  outcome: z.int().min(1).max(12).optional().describe('The number of the outcome it serves, from "outcomes", counted from 1.'),
   asks: z.string().trim().max(200).optional().describe('Question the learner needs answered.'),
-  teach: z.string().trim().min(1).max(600).describe('Why the result follows.'),
-  by: z.string().trim().max(300).optional().describe('Lesson type first, then what they do.'),
+  teach: z.string().trim().min(1).max(600).describe('The worked example or case, with its real numbers, and why the result follows.'),
+  by: z.string().trim().max(300).optional().describe('Page kinds first, then what they do.'),
   harder: z.string().trim().max(200).optional().describe('What this lesson adds, and how much help is left.'),
   words: z.array(PlannedWord).max(12).default([]).describe('New words, with meanings.'),
-  trap: z.string().trim().max(240).optional().describe('Likely error and the result it gives.'),
+  trap: z.string().trim().max(240).optional().describe('The likely wrong answer and the reasoning that gives it.'),
   source: z.string().trim().max(300).optional().describe('Source used.'),
+  /** The chapter it was written in, by id. A plan from before chapters has none. */
+  chapter: z.string().max(64).optional(),
 })
 export const PlanInput = z.object({
   subject: z.enum(SUBJECT_KEYS).describe(`Its type. A new one: only ${SUBJECT_KEYS.filter(key => Object.hasOwn(OPEN_TYPES, SUBJECT_NAMES[key])).join(' and ')} for now.`),
-  topic: z.string().trim().min(1).max(80).describe('Specific topic.'),
+  topic: z.string().trim().min(1).transform(topic => topic.slice(0, 120)).describe('Specific topic, in a few words.'),
   subtype: z.string().max(40).optional().describe('Only when one truly fits, like Algebra or Python.'),
   level: z.enum(LEVELS).optional().describe('Use the learner’s starting point.'),
   learner: z.string().trim().min(1).max(300).describe('Who it is for and what they know.'),
@@ -70,6 +77,7 @@ export const PlanInput = z.object({
   picture: z.array(z.string().trim().min(1).max(60)).max(8).optional(),
   goal: z.string().trim().min(20).max(280).optional().describe('Final independent task.'),
   knows: z.array(z.string().max(60)).max(40).optional().describe('Words they know already.'),
+  outcomes: z.array(z.string().trim().min(1).max(160)).max(12).optional().describe('Everything the person asked the course to cover, in their words, one each.'),
   lessons: z.array(PlannedLesson).optional(),
   unit: z.string().trim().min(1).max(120).optional().describe('Requested nextUnit.'),
   units: z.array(z.string().trim().min(1).max(120)).max(60).optional().describe('Required units after this one.'),
@@ -88,13 +96,26 @@ export interface Plan {
   picture?: string[]
   goal: string
   knows: string[]
+  /** What the person asked the course to cover. A plan from before outcomes has none. */
+  outcomes?: string[]
+  constraints?: string[]
+  /** How the lessons open, as the person chose (progression.ts). Left out, in order. */
+  order?: LessonOrder
   unit?: string
   units?: string[]
   later: string[]
   lessons: (z.infer<typeof PlannedLesson> & { id: string })[]
   /** Refused lessons, by id, so that mending one takes only its changed pages. */
-  drafts?: Record<string, { pages: Record<string, unknown>[]; words: PlannedWord[]; /** The pages its refusal named. */ refused?: number[]; problems?: Problem[] }>
+  drafts?: Record<string, { pages: Record<string, unknown>[]; words: PlannedWord[]; /** The pages its refusal named. */ refused?: number[]; problems?: Problem[]; /** What came with its pages, to send again with the mended ones. */ sent?: { chapter: number; name: string; assesses?: { outcome: number; page: number }[]; endsChapter?: boolean } }>
+  /** What Syntax noticed but does not refuse, by lesson id, for the look over the course at the end. */
+  notes?: Record<string, Problem[]>
+  /** The bigger ideas of a course made from a blueprint, in order (blueprint.ts). A plan from before has none. */
+  chapters?: PlanChapter[]
+  /** What each written lesson taught, and what it showed for later, by lesson id. */
+  taught?: Record<string, Taught>
 }
+export interface PlanChapter { id: string; name: string; can: string; about?: string; outcomes?: number[]; done?: boolean }
+export interface Taught { chapter: string; type?: LessonType; ideas: string[]; later: string[]; /** Earlier ideas it used again. */ uses?: string[]; evidence?: { outcome: number; pageId: string; content: string }[]; submission?: string }
 
 /** Whether a word that a later lesson explains may not be used before it. An everyday word ("battery", "double", "text")
  *  is fair at any time, so only the ones on the subject's own list wait, and names made of capitals, like DNS. */
@@ -131,17 +152,12 @@ export function levelOf({ subject, level, key = '', learner = '' }: Pick<PlanInp
   return SAYS_LEVEL.find(([, said]) => said.test(learner))?.[0] ?? (['maths', 'science', 'history', 'writing'].includes(subject) ? 'high-school' : 'beginner')
 }
 
-/** The pages a lesson of each subject can turn on, for its plan. */
-export const LEARNED_BY: Record<Way, readonly (readonly [kind: string, does?: string])[]> = {
-  code: [['workspace', 'write a real program, a whole lesson in one page'], ['read-code', 'press each line of a program and see what it does'], ['logic-gates', 'finish a circuit of gates, then watch the signal run'], ['drive-rover', 'finish a program, then watch a rover drive just as it says'], ['run-code', 'complete a Python expression and run it'], ['write-code', 'edit and test a short program'], ['keypad', 'what does it print'], ['fill-gaps', 'finish the line'], ['put-in-order', 'build the program'], ['choose-one', 'what does the screen show']],
-  language: [['fill-gaps', 'say it'], ['match-pairs', 'tell them apart'], ['put-in-order', 'build the talk'], ['choose-one', 'what does it mean here']],
-  maths: [['keypad', 'calculate a number or expression'], ['plot', 'move a line or a point'], ['build-from-tiles'], ['choose-one', 'choose a model or spot an error']],
-  puzzles: [['solve-clues', 'work out an order or a match'], ['choose-many', 'every place that is still open'], ['keypad', 'how many are left'], ['choose-one', 'what is sure']],
-  science: [['passage', 'interpret evidence in a source'], ['keypad', 'calculate a measurement'], ['put-in-order', 'trace a process'], ['match-pairs', 'connect evidence to a cause'], ['fill-gaps', 'complete a relationship'], ['choose-one', 'predict an observation']],
-  history: [['put-in-order', 'what led to what'], ['solve-clues', 'work it out from evidence'], ['choose-one', 'decide as they had to'], ['fill-gaps']],
-  writing: [['passage', 'read a source closely'], ['fill-gaps', 'finish the sentence'], ['put-in-order', 'build the paragraph'], ['match-pairs'], ['choose-one', 'which one works']],
-  other: [['change-and-see', 'set things up and watch what happens; Syntax works it out from your formula'], ['solve-clues', 'work out an order or a match'], ['put-in-order'], ['keypad'], ['match-pairs'], ['choose-one', 'what to do now']],
-}
+/** The pages a lesson of each subject can turn on, from each subject's own definition (teaching/). */
+export const LEARNED_BY = new Proxy({} as Record<Way, readonly (readonly [kind: string, does?: string])[]>, {
+  get: (_, key) => subjectTeaching(String(key))?.pages ?? [],
+})
+/** How a course of each subject ends: the learner's own project, in the form that subject's pages can check. */
+export const endingOf = (way: Way) => subjectTeaching(way)?.ending
 type CourseTopic = Pick<PlanInput, 'subject' | 'topic' | 'unit' | 'subtype'>
 const languages = {
   python: /\bpython(?:3)?\b/i,
@@ -283,7 +299,7 @@ function subjectOf({ subject, subtype, topic }: Plan): string {
 /** The course a plan starts, before its first lesson is written. */
 export const courseOf = (plan: Plan, lessons: LessonDoc[]) => ({
   id: slug(plan.name) || 'course', name: plan.name, description: plan.goal, ...lookFor(plan.picture ?? [], plan.name, plan.topic),
-  subject: subjectOf(plan), ...(plan.level ? { level: plan.level } : {}), lessons,
+  subject: subjectOf(plan), ...(plan.level ? { level: plan.level } : {}), ...(plan.order && plan.order !== 'in-order' ? { order: plan.order } : {}), lessons,
 })
 
 /** The first planned lesson the course does not have. */
@@ -397,11 +413,22 @@ export function laidOutOps(sent: unknown, byAnAi = false): unknown {
   })
 }
 
+/** A keypad's own "before": maths just in front of its box, "y =" or "3x + 4 =", and no sentence. */
+const isLabel = (said: string) => said.length <= 60 && (/[=<>≈≤≥:]\s*\$?\s*$/.test(said) || !/\b[a-zA-Z]{3,}\b/.test(said.replace(/\\[a-zA-Z]+/g, '')))
+
+/** A keypad sent flat keeps its label in front of the box: "before": "C =" is not words above the question. */
+const labelKept = (page: any) => {
+  if (page?.kind !== 'keypad' || typeof page.before !== 'string' || !isLabel(page.before)) return page
+  const { before, ...rest } = page
+  return { ...rest, input: { ...(rest.input && typeof rest.input === 'object' ? rest.input : {}), before } }
+}
+
 /** Also names every page, so that one can be mended alone. */
 export function tidyPages(sent: unknown, topic = ''): unknown {
   if (!Array.isArray(sent)) return sent
-  const pages: any[] = sent.map(moneySaid).map(page => {
-    if (!page?.input || typeof page.input !== 'object' || !('before' in page.input)) return laidOut(page)
+  const pages: any[] = sent.map(moneySaid).map(labelKept).map(page => {
+    // A keypad's own "before" is the label in front of the box, "C =", and stays where it is.
+    if (!page?.input || typeof page.input !== 'object' || !('before' in page.input) || (page.kind === 'keypad' && typeof page.input.before === 'string' && isLabel(page.input.before))) return laidOut(page)
     const { before, ...input } = page.input
     return laidOut({ ...page, before: page.before ?? before, input })
   })
@@ -504,18 +531,20 @@ type Draft = NonNullable<Plan['drafts']>[string]
 /** The whole lesson, when only what changed since its refusal was sent: each page says "at", its number in the refusal,
  *  and brings the fields that differ. `fix` when it is not plain which pages are meant. */
 export function mendPages(draft: Draft | undefined, sent: readonly unknown[]): { pages: unknown[]; mended: boolean } | { fix: string } {
-  const changes = sent.map(laidOut).map(page => {
+  const changes = sent.map(labelKept).map(laidOut).map(page => {
     if (!page || typeof page !== 'object') return { page }
     const { at, ...rest } = page as Record<string, any>
     const n = at === undefined ? draft?.pages.findIndex(one => one.id === rest.id) ?? -1 : Number(at)
     return { page: rest as Record<string, any>, n, said: at !== undefined }
   })
   const whole = { pages: changes.map(({ page }) => page), mended: false }
-  if (!draft || sent.length >= draft.pages.length) return whole
-  // A weak AI told of pages 1 and 4 may send 2 and 5. Taken at its word, it would spoil two good pages and mend none.
+  // A page that says "at" is a change to that page of the draft, whatever else is sent. Without one, as many pages as the
+  // draft had are the whole lesson again.
+  const anyAt = changes.some(({ said }) => said)
+  if (!draft && anyAt) return { fix: 'There is no refused lesson of that name to mend. Send the name it had, or the whole lesson without "at".' }
+  if (!draft || (!anyAt && sent.length >= draft.pages.length)) return whole
+  if (anyAt && !changes.every(({ said }) => said)) return { fix: `Give every page "at", its number from 0 to ${draft.pages.length - 1}, or send the whole lesson with none.` }
   const refused = draft.refused ?? []
-  const names = (by: number) => refused.length > 0 && refused.every(at => changes.some(({ n, said }) => said && n === at + by))
-  if (!names(0) && names(1) && changes.every(({ n = 0, said }) => said && n > 0)) for (const change of changes) change.n! -= 1
   // Just the refused pages again, in their order and of their lesson types, with no number or with it in the wrong place.
   const again = [...refused].sort((a, b) => a - b)
   if (again.length === changes.length && changes.every(({ n, page, said }, i) => !said && n === -1 && (page as Loose | null)?.kind === draft.pages[again[i]!]?.kind)) changes.forEach((change, i) => { change.n = again[i]! })
@@ -550,7 +579,6 @@ export function howToMend(problems: readonly { at: string }[]): string {
 }
 
 export const lessonFixes = {
-  'lesson-short': `Show a worked example and let them try it. A write-code exercise with an explanation in "teach" can stand alone. Otherwise the first lesson needs at least ${OPENING_PAGES.least} pages, later lessons at least ${LESSON_PAGES.least}.`,
   'ends-telling': 'End on a question: a new case where the usual mistake gives a tempting answer. The last thing said goes in its "why".',
   'telling-long': 'Keep the worked step and the reason it works. Move the next idea to its own exercise.',
   'code-answer-shown': 'Use a different worked example. Leave the change requested in the prompt for the learner to make.',
@@ -558,7 +586,6 @@ export const lessonFixes = {
   'not-explained': 'Show one worked step and explain why it works. Put it before a question that needs an unfamiliar method, or after a prediction the learner can already make.',
   'many-new-words': 'Keep the word this page is about. Take the others out of it, and give each to the page where it is first used, with its meaning in a short sentence before the question.',
   'tells-more': 'Leave a text page out, or make it a page to do. A lesson needs at least as many pages to do as pages to read.',
-  'lesson-long': 'Cut what the next lesson does not need, or plan a second lesson for the rest with plan_course.',
   'word-unexplained': 'Say it in everyday words, or explain it on this page and send it in "words" with its meaning.',
   'word-asked-first': 'Ask it without that word, and name it on the text page after. Or say what it means in a short sentence before the question.',
   'only-picks': craftFixes['only-picks'],
@@ -591,30 +618,15 @@ export const lessonFixes = {
 } as const
 type LessonCode = keyof typeof lessonFixes
 
-/** Words a subject's writers use without noticing. Only ones that mean little else, so an ordinary sentence never trips. */
-const SPECIAL: Partial<Record<Teaching, string>> = {
-  code: `algorithm, API, argument, array, assignment operator, asynchronous, boolean, bytecode, callback, class, compile, compiler, compiled, concatenate, concatenation, conditional, constructor, data type, debug, declaration, declare, dependency, encapsulation, exception, execute, expression, float, floating-point, framework, function, garbage collection, generic, IDE, immutable, increment, index, inheritance, initialize, initialise, instance, instantiate, integer, interface, iterate, iteration, JDK, JRE, JVM, keyword, literal, loop, method, modifier, mutable, namespace, nested, null, object-oriented, operator, overload, override, package, parameter, parse, pointer, polymorphism, primitive, recursion, reference type, repository, runtime, scope, script, SDK, statement, static, string, terminal, tuple, variable, whitespace`,
-  maths: `asymptote, coefficient, constant term, denominator, derivative, discriminant, domain, factorise, factorize, hypotenuse, integral, integer, inverse, irrational, linear, logarithm, numerator, parabola, perpendicular, polynomial, quadratic, quotient, radian, radical, range, reciprocal, scalar, standard deviation, theorem, trinomial, vector, vertex, vertices, y-intercept, x-intercept`,
-  science: `activation energy, aerobic, anaerobic, ATP, NADPH, NADP, catalyst, chlorophyll, chloroplast, covalent, diffusion, electronegativity, enzyme, equilibrium, glucose, homeostasis, inertia, ion, ionic, isotope, meiosis, mitochondria, mitosis, molecule, momentum, organelle, osmosis, oxidation, photolysis, photon, polymer, reactant, reagent, stomata, stroma, substrate, thylakoid, transpiration, turgor, valence, vector, voltage, xylem, phloem`,
-  history: `annex, annexed, annexation, armistice, autocracy, blockade, bourgeoisie, coalition, colonialism, communism, conscription, coup, diplomacy, embargo, fascism, hegemony, ideology, imperialism, inflation, mandate, militarism, mobilise, mobilize, mobilisation, mobilization, nationalism, nationalist, neutrality, proletariat, propaganda, protectorate, ratify, reparations, secession, socialism, sovereignty, successor state, suffrage, tariff, ultimatum`,
-  language: `accusative, adjective, adverb, article, clause, conjugate, conjugation, conjunction, dative, declension, gerund, imperative, imperfect, infinitive, intransitive, noun, participle, plural, possessive, predicate, preposition, preterite, pronoun, reflexive, singular, subjunctive, tense, transitive`,
-}
-const specialOf = (subject: Teaching) => (SPECIAL[subject] ?? '').split(',').map(word => word.trim()).filter(Boolean)
+/** Words a subject's writers use without noticing, from its own definition (teaching/). */
+const specialOf = (subject: Teaching) => [...subjectTeaching(subject)?.special ?? []]
 /** Special words that a level brings along, so that nobody at university is told what a denominator is. */
-const BROUGHT: Partial<Record<Teaching, string>> = {
-  code: 'argument, array, boolean, class, debug, declare, float, function, increment, index, integer, loop, method, parameter, print, script, statement, string, terminal, variable, whitespace',
-  maths: 'coefficient, denominator, domain, factorise, factorize, hypotenuse, integer, linear, numerator, perpendicular, quadratic, quotient, range, reciprocal, x-intercept, y-intercept',
-  science: 'chlorophyll, glucose, molecule, voltage', history: 'inflation, propaganda', language: 'adjective, adverb, noun, plural, singular, tense, preposition',
-}
-/** Code is new to most people at any school, so only the words of somebody who writes it already count there. */
-function broughtBy({ level, subject }: Pick<Plan, 'level' | 'subject'>): string[] {
-  if (level === 'professional' || level === 'advanced' || (level === 'university' && subject !== 'code')) return specialOf(subject)
-  const some = subject === 'code' ? level === 'intermediate' : level === 'high-school' || level === 'intermediate' || level === 'university'
-  return some && subject in BROUGHT ? BROUGHT[subject]!.split(', ') : []
-}
+const broughtBy = ({ level, subject }: Pick<Plan, 'level' | 'subject'>): string[] => [...(level && subjectTeaching(subject)?.known?.(level)) || []]
 /** The words a page sets in bold, as it does with a new one. A number, a sign, a whole sentence and the unit of what is
  *  explained are not words to learn one by one. */
-const boldIn = (page: PageDoc) => [...saidIn(page).matchAll(/\*\*([^*\n]+)\*\*/g)]
+/** The words a page puts in bold as new words. A bold label that ends in a colon, "**Undo the fee:**", names a step. */
+const boldIn = (page: PageDoc) => [...saidIn(page).matchAll(/\*\*([^*\n]+)\*\*(:?)/g)]
+  .filter(([, said, colon]) => !colon && !/:\s*$/.test(said!))
   .map(([, said]) => said!.replace(/\s*\([^)]*\)/g, '').replace(/^[\s"'“‘]+|[\s"'”’.,:;?!]+$/g, ''))
   .filter(said => /\p{L}{2}/u.test(said) && !/[\d→=]/.test(said) && said.split(/\s+/).length < 5 && !UNIT.test(said))
 const UNIT = /^(?:amp(?:ere)?s?|volts?|ohms?|watts?|joules?|newtons?|pascals?|hertz|kelvins?|coulombs?|moles?|met(?:re|er)s?|grams?|lit(?:re|er)s?|seconds?)$/i
@@ -673,28 +685,26 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
   const own = plan.lessons[at]
   const { pages } = lesson
   const opening = at === 0 && !(course?.lessons ?? []).some(one => one.id !== lesson.id)
+  /** The course's first lesson, which says what the subject is. */
+  const introduces = !(course?.lessons ?? []).some(one => one.id !== lesson.id)
+  /** A check at a chapter's end, or the learner's own project: it asks, and the chapter before it explained. */
+  const checks = plan.taught?.[lesson.id]?.type === 'master'
   const tellingMost = opening ? TELLING.opening : TELLING.most
 
   const alone = pages.some(page => ALONE.includes(page.kind))
   if (alone && pages.length > 1) add(null, 'workspace-not-alone', `A workspace fills the screen and is a whole lesson, and this lesson has ${pages.length} pages.`)
   const guided = pages.some(page => wordCount(codeExplanation(page)) > 0)
-  if (!alone && !guided && pages.length < (opening ? OPENING_PAGES.least : LESSON_PAGES.least)) add(null, 'lesson-short', `This lesson has ${pages.length} pages.`)
-  if (pages.length > (opening ? OPENING_PAGES.most : LESSON_PAGES.most)) add(null, 'lesson-long', `This lesson has ${pages.length} pages.`)
-  else {
-    const words = pages.reduce((sum, page) => sum + wordCount(saidIn(page)), 0)
-    if (words > LESSON_WORDS) add(null, 'lesson-long', `This lesson is ${words} words to read, and ${LESSON_WORDS} is the most.`)
-  }
 
   if (pages.length > 1 && isReading(pages.at(-1)!)) add(pages.length - 1, 'ends-telling', 'The lesson ends by telling, so nobody knows whether the learner can do it.')
   const same = sameWay(course?.lessons ?? [], lesson)
   if (same) add(null, 'one-mould', same)
   const telling = pages.filter(page => page.kind === 'text').map(page => ({ page, words: wordCount(saidIn(page)) }))
-  if (!alone && !guided && !pages.some(page => isReading(page) || page.kind === 'read-code')) {
+  if (!alone && !guided && !checks && !pages.some(page => isReading(page) || page.kind === 'read-code')) {
     const wonders = plan.lessons.find(one => one.id === lesson.id)?.asks
     add(null, 'not-explained', wonders ? `No page of this lesson answers what they wonder: "${wonders}"` : 'No page of this lesson explains anything.')
   }
   for (const { page, words } of telling) if (words > tellingMost) add(pages.indexOf(page), 'telling-long', `This page tells ${words} words, and ${tellingMost} is the most.`)
-  if (!opening && pages.length >= LESSON_PAGES.least && telling.length > 1 && telling.length >= pages.length - telling.length) add(pages.indexOf(telling.at(-1)!.page), 'tells-more', `${telling.length} of the ${pages.length} pages are only for reading.`)
+  if (!opening && pages.length >= SHARE_FROM && telling.length > 1 && telling.length >= pages.length - telling.length) add(pages.indexOf(telling.at(-1)!.page), 'tells-more', `${telling.length} of the ${pages.length} pages are only for reading.`)
   pages.forEach((page, n) => {
     const language = (page.input as { language?: string }).language
     const mismatch = languageProblem(`pages[${n}]`, plan, page.kind, offers, language)
@@ -822,12 +832,13 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
     for (const word of special) if (has(alone, word)) flag(n, word, `"${word}" is used in ${around(said, word)}, and nothing has said what it means.`)
   })
 
-  const old = new Set([...plan.lessons.slice(0, at).flatMap(one => one.words.map(({ word }) => word)), ...plan.knows, ...(course?.lessons ?? []).filter(one => one.id !== lesson.id).flatMap(one => one.pages.flatMap(boldIn))].map(root))
+  // The subject's own name is the first thing a course says, and its introduction names what the subject is made of.
+  const old = new Set([...plan.lessons.slice(0, at).flatMap(one => one.words.map(({ word }) => word)), ...plan.knows, ...plan.topic.split(/[\s,:/()]+/), ...(course?.lessons ?? []).filter(one => one.id !== lesson.id).flatMap(one => one.pages.flatMap(boldIn))].map(root))
   pages.forEach((page, n) => {
     const fresh = [...new Map(boldIn(page).map(word => [root(word), word]))].filter(([key]) => !old.has(key))
     // "Circuit", "open circuit" and "closed circuit" are one word and its forms.
     const words = fresh.map(([, word]) => word).filter(word => !fresh.some(([, other]) => other !== word && has(word, other)))
-    if (page.kind === 'text' && words.length > NEW_ON_A_PAGE) add(n, 'many-new-words', `This page brings ${words.length} new words: ${words.map(word => `"${word}"`).join(', ')}. ${NEW_ON_A_PAGE} is the most.`)
+    if (page.kind === 'text' && words.length > NEW_ON_A_PAGE && !(introduces && n === 0)) add(n, 'many-new-words', `This page brings ${words.length} new words: ${words.map(word => `"${word}"`).join(', ')}. ${NEW_ON_A_PAGE} is the most.`)
     for (const [key] of fresh) old.add(key)
   })
 

@@ -1,0 +1,108 @@
+Course: "Multiplying and Factoring Quadratics", Ontario Grade 10 (MPM2D). Goal: expand and factor simple quadratic expressions and connect them to area.
+
+## How to write this lesson
+
+You're writing for one learner at one moment in this course. Decide what that learner needs before you write any page, and let the pages come from those decisions. Send the decisions in "intent". Syntax keeps them with the lesson and shows them to you before the next one, so each lesson starts from where the last one actually left the learner.
+
+### First, decide the lesson
+
+Answer each of these about this course's learner, in a sentence or two, not about learners in general.
+
+- **Now.** What can they do at this moment, from the lessons before? What will they most likely get wrong when they meet this idea? Name the actual mistake ("will put the number in quotes", "will measure the angle from the mirror"), because the lesson is built around it.
+- **After.** What will they be able to do at the end that they couldn't at the start? Say it as a task with real values, not a topic.
+- **Proof.** Write the question that would show they can. Write it before the pages: everything in the lesson is there to get them to it.
+- **Need.** What will they try, or see go wrong, that makes this idea feel needed? That is where the lesson starts. A learner who has felt the gap pays attention to what fills it.
+- **Leave out.** What is true and nearby but not needed for After? Leave it out and say why. If something on screen has to wait, decide now what the learner should do with it today.
+
+Then plan the pages. For each one, write what the learner does, what they should notice, and why it comes at that point. If two pages have the same reason, cut one. If a page has no "notice", it has no job yet.
+
+### Then write each sentence for a job
+
+Every sentence on a page does one of four jobs:
+
+- **Says what to do:** "Change World to your name and press Run."
+- **Points at something on the screen and says what it is or does:** "`main` is where Java starts. It runs the lines between its `{` and `}`, top to bottom."
+- **Says what will happen:** "The output panel will say:"
+- **Gives the reason the next step needs:** "Without quotes, Java does the sum first, so this prints 6."
+
+A sentence that does none of these comes out, however true it is. The usual ones: a sentence that repeats the title or the code under it, a definition with nothing on the screen to point at, a promise about later that leaves the learner nothing to do now, and anything about the course itself. When something has to wait, name exactly what it is and what to do with it today: "Type the first two lines and the last two exactly as they are. The lesson on classes explains each word." A learner can act on that. "What they mean comes later" gives them nothing to hold.
+
+Say things the way a tutor sitting beside the learner would say them out loud. Exact text the learner types, prints or enters goes in a box of its own, never in the middle of a sentence where a full stop could be taken as part of it.
+
+### Choosing a page for each job
+
+Pick the page by what the learner should do on it, not by what comes first in the list:
+
+- run something and change it: write-code, or a workspace for a whole program
+- predict, then see: choose-one, with the code or diagram above the question
+- notice what one line does: read-code, a note on that line, with a change to try
+- place, aim or draw: plot
+- work out a number: keypad
+- finish or fix part of something: fill-gaps
+- put steps or lines in order: put-in-order
+- read an explanation they now need: text, a heading per idea, each with its example right under it
+
+Code, equations and diagrams sit above the question, never inside its sentence. A reply to a wrong answer says what that answer came from and where to look.
+
+### Before you send it
+
+Read the lesson as the learner you described in Now, and change anything where the answer is no:
+
+- Could they do the first page with only what the earlier lessons gave them?
+- Does the lesson start from the Need, before it names or explains?
+- Does every sentence do one of the four jobs?
+- Is everything the Proof needs taught on a page of its own before the Proof?
+- Does the Proof show a case the lesson never worked through?
+
+### Three decisions, from other subjects
+
+These show how three lessons were decided: not the pages to copy, but the questions that produced them. They start in different places because their learners were in different places. Use the questions, not the order.
+
+<decision subject="Python, first lesson, a learner who has never programmed">
+Now: has never run code. Likely mistake: thinks the computer understands any English, so will type the words without quotes.
+After: makes a program print a line of their own choosing.
+Proof: "Make it print Good morning, Sam" in an empty editor.
+Need: seeing their own words come out of the computer. Nothing else is needed to make printing worth learning.
+Leave out: what a function is, and the word "string". Neither helps them print a line today.
+Pages: run a ready program and change its words (notice: whatever is inside the quotes comes out) → a line that breaks because a quote is missing (notice: the quotes are what Python looks for) → the Proof.
+Rejected: opening with what Python is used for. They have no reason to care yet; it can come after the first success, as one short page.
+</decision>
+
+<decision subject="Grade 10 maths, comparing two plans, after they can work out one plan's cost">
+Now: can find the cost of one plan for a given number of months. Likely mistake: sets the two expressions equal without knowing why that finds anything.
+After: finds the month where two plans cost the same, by substitution.
+Proof: "Plan A is $40 then $5 a month. Plan B is $10 a month. After how many months do they cost the same?"
+Need: trying month by month is slow. A table that takes eight rows to reach the answer makes a quicker way welcome.
+Leave out: elimination, and graphing, which they did last lesson.
+Pages: fill in a table of both costs month by month until they match (notice: the answer is where the two columns are equal) → "both give the cost, so 40 + 5m = 10m", each step named → a second pair of plans with the last step left to them → the Proof.
+Rejected: opening with the word "substitution". It names a move they haven't needed yet.
+</decision>
+
+<decision subject="Grade 10 science, reflection, after they have aimed light at a target">
+Now: has seen that light leaves a mirror at the same slant it arrives. Likely mistake: measures the angle from the mirror's surface.
+After: draws the reflected ray for any incoming ray.
+Proof: a new ray drawn 35° from the mirror's surface; they draw where it goes.
+Need: their own drawing goes wrong. Measured from the surface, a steep ray's reflection misses the target.
+Leave out: curved mirrors, and the formal names for the two angles until a question uses them.
+Pages: predict where a ray goes by measuring from the mirror, then see it miss (notice: measuring from the surface gives the wrong line) → the normal, drawn straight out from the mirror, as the line to measure from → draw two rays from it → the Proof, with its angle given from the surface.
+Rejected: a page that labels every part of a ray diagram first. Labels mean nothing until the learner needs them to fix a mistake.
+</decision>
+
+
+## The page kinds
+
+- keypad: An answer slot and an on-screen keypad. prompt, sameAs, form?, mistakes?: [{entry, say}], whyRight?
+- plot: Move a line or a point on a graph, checked where it lands. prompt, axes, points, shapes, answer
+- build-from-tiles: Build an expression or equation from tiles. prompt, tiles, answer
+- choose-one: The learner picks the one right answer from two to five choices. prompt, choices: [{id, label, hint?}], answer, why
+- fill-gaps: The learner fills the gaps in a sentence or a line of working by picking tiles. prompt, text, answers, extra, mistakes?
+- put-in-order: The learner puts the items in order. prompt, items, why
+- text: The learner reads a short explanation. "body" is markdown: a `## ` heading per idea, `- ` lists, maths in $...$.
+Any page may have "before": figures above the question, such as a graph or an algebra-tile picture.
+
+## Write this now
+
+Chapter 1 of 4: "Multiply Out Brackets". At its end the learner can expand a product of two binomials such as (x + 3)(x + 5).
+It covers: expand binomial products; connect expanding to the area of a rectangle.
+Nothing is taught yet. Start from what the learner knows: An Ontario Grade 10 student (MPM2D) who can collect like terms and use the distributive property on 3(x + 4).
+This is the course's first lesson.

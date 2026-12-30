@@ -37,7 +37,7 @@ describe('craftProblems', () => {
       { id: 'open', name: 'What Is a Loop', pages: [ask('a'), read('b'), order('c')] },
       { id: 'later', name: 'Loops', pages: [ask('a'), read('b'), read('c'), order('d'), read('e'), read('f')] },
     ] }, lessonTypes).map(problem => problem.code)).toEqual(['reading-most'])
-    expect(codes(read('a', 'word '.repeat(121)))).toEqual(['reading-long'])
+    expect(codes(read('a', 'word '.repeat(121)))).toEqual(['reading-long', 'section-unheaded'])
     expect(codes(read('a', 'In this lesson you will learn what a loop is.'))).toEqual([])
     expect(codes(read('a', 'Build: open your IDE and make a new file.'))).toEqual(['sends-away'])
     expect(craftProblems({ lessons: [
@@ -49,7 +49,14 @@ describe('craftProblems', () => {
       { id: 'later', name: 'Loops', pages: [ask('d', { prompt: 'What is the real goal of this course?' }), read('e'), order('f')] },
     ] }, lessonTypes).map(problem => problem.code)).toContain('about-the-course')
     expect(codes(ask('a', { prompt: 'What does this program print?' }))).toEqual(['code-not-shown'])
-    expect(codes(ask('a', { prompt: 'What does this print?\n\n```java\nSystem.out.println("Hi");\n```' }))).toEqual(['fence-in-question'])
+    // Lines of code to put in order are the code on the page.
+    const lines = { id: 'o', kind: 'put-in-order', input: { prompt: 'Put the lines in order so the program prints the right total for 6 tickets: Total: 16.', items: [{ id: 'a', label: 'int tickets = 6;' }, { id: 'b', label: 'int total = tickets * 3;' }, { id: 'c', label: 'System.out.println("Total: " + total);' }], why: 'Store the count, then print.' } } as PageDoc
+    expect(codes(lines)).not.toContain('code-not-shown')
+    // Its reason names nothing from the code, which is a note of its own (wording.ts).
+    expect(codes(ask('a', { prompt: 'What does this print?\n\n```java\nSystem.out.println("Hi");\n```' }))).toEqual(['fence-in-question', 'why-without-case'])
+    // A code task shows its prompt as written, so the output it asks for sits in a box there.
+    const task = { id: 'w', kind: 'workspace', input: { ...lessonTypes.get('workspace')!.example as object, prompt: 'Make it print:\n\n```text\nHi\n```' } } as PageDoc
+    expect(codes(task)).not.toContain('fence-in-question')
     expect(codes({ ...ask('a'), before: [{ text: 'word '.repeat(96) }] })).toEqual(['page-heavy'])
     const many = { id: 'm', kind: 'match-pairs', input: lessonTypes.get('match-pairs')!.example } as PageDoc
     expect(codes(ask('a'), many, ask('c'), ask('d'))).toEqual(['only-choosing'])

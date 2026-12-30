@@ -1,0 +1,1942 @@
+{
+ "outline": {
+  "open": "http://localhost:5189/create?course=1ce8adcd-5c3e-4d09-a4b7-e8a1d0787e1f",
+  "version": 7,
+  "id": "comparing-pricing-plans",
+  "kind": "course",
+  "name": "Comparing Pricing Plans",
+  "colour": "rose",
+  "picture": "equal-in-blue",
+  "subject": "Algebra",
+  "levelSize": 4,
+  "description": "Given two new pricing plans, write each as a linear equation, find where they cost the same by substitution, and decide which plan is cheaper for any amount of use.",
+  "schemaVersion": 1,
+  "lessons": [
+   {
+    "id": "a-pricing-plan-as-an-equation",
+    "name": "A Pricing Plan as an Equation",
+    "pages": [
+     {
+      "id": "text-1",
+      "kind": "text",
+      "task": "Read this"
+     },
+     {
+      "id": "text-2",
+      "kind": "text",
+      "task": "Read this"
+     },
+     {
+      "id": "keypad-3",
+      "kind": "keypad",
+      "task": "Type the number"
+     },
+     {
+      "id": "choose-one-4",
+      "kind": "choose-one",
+      "task": "Choose the right answer"
+     },
+     {
+      "id": "plot-5",
+      "kind": "plot",
+      "task": "Move it until it fits"
+     },
+     {
+      "id": "keypad-6",
+      "kind": "keypad",
+      "task": "Type the number"
+     }
+    ]
+   },
+   {
+    "id": "two-plans-on-one-graph",
+    "name": "Two Plans on One Graph",
+    "pages": [
+     {
+      "id": "text-1",
+      "kind": "text",
+      "task": "Read this"
+     },
+     {
+      "id": "plot-2",
+      "kind": "plot",
+      "task": "Move it until it fits"
+     },
+     {
+      "id": "keypad-3",
+      "kind": "keypad",
+      "task": "Type the number"
+     },
+     {
+      "id": "choose-one-4",
+      "kind": "choose-one",
+      "task": "Choose the right answer"
+     },
+     {
+      "id": "choose-one-5",
+      "kind": "choose-one",
+      "task": "Choose the right answer"
+     }
+    ]
+   },
+   {
+    "id": "solving-by-substitution",
+    "name": "Solving by Substitution",
+    "pages": [
+     {
+      "id": "text-1",
+      "kind": "text",
+      "task": "Read this"
+     },
+     {
+      "id": "text-2",
+      "kind": "passage",
+      "task": "Read the passage"
+     },
+     {
+      "id": "choose-one-3",
+      "kind": "choose-one",
+      "task": "Choose the right answer"
+     },
+     {
+      "id": "keypad-4",
+      "kind": "keypad",
+      "task": "Type the number"
+     },
+     {
+      "id": "choose-one-5",
+      "kind": "choose-one",
+      "task": "Choose the right answer"
+     },
+     {
+      "id": "keypad-6",
+      "kind": "keypad",
+      "task": "Type the number"
+     },
+     {
+      "id": "keypad-7",
+      "kind": "keypad",
+      "task": "Type the number"
+     }
+    ]
+   },
+   {
+    "id": "finding-where-plans-meet",
+    "name": "Finding Where Plans Meet",
+    "pages": [
+     {
+      "id": "text-1",
+      "kind": "text",
+      "task": "Read this"
+     },
+     {
+      "id": "keypad-2",
+      "kind": "keypad",
+      "task": "Type the number"
+     },
+     {
+      "id": "keypad-3",
+      "kind": "keypad",
+      "task": "Type the number"
+     },
+     {
+      "id": "keypad-4",
+      "kind": "keypad",
+      "task": "Type the number"
+     },
+     {
+      "id": "keypad-5",
+      "kind": "keypad",
+      "task": "Type the number"
+     },
+     {
+      "id": "choose-one-6",
+      "kind": "choose-one",
+      "task": "Choose the right answer"
+     },
+     {
+      "id": "keypad-7",
+      "kind": "keypad",
+      "task": "Type the number"
+     },
+     {
+      "id": "plot-8",
+      "kind": "plot",
+      "task": "Move it until it fits"
+     }
+    ]
+   },
+   {
+    "id": "cheaper-before-and-after",
+    "name": "Cheaper Before and After",
+    "pages": [
+     {
+      "id": "text-1",
+      "kind": "text",
+      "task": "Read this"
+     },
+     {
+      "id": "text-2",
+      "kind": "text",
+      "task": "Read this"
+     },
+     {
+      "id": "plot-3",
+      "kind": "plot",
+      "task": "Move it until it fits"
+     },
+     {
+      "id": "choose-one-4",
+      "kind": "choose-one",
+      "task": "Choose the right answer"
+     },
+     {
+      "id": "choose-one-5",
+      "kind": "choose-one",
+      "task": "Choose the right answer"
+     },
+     {
+      "id": "keypad-6",
+      "kind": "keypad",
+      "task": "Type the number"
+     }
+    ]
+   },
+   {
+    "id": "making-the-decision",
+    "name": "Making the Decision",
+    "pages": [
+     {
+      "id": "text-1",
+      "kind": "text",
+      "task": "Read this"
+     },
+     {
+      "id": "choose-one-2",
+      "kind": "choose-one",
+      "task": "Choose the right answer"
+     },
+     {
+      "id": "keypad-3",
+      "kind": "keypad",
+      "task": "Type the number"
+     },
+     {
+      "id": "choose-one-4",
+      "kind": "choose-one",
+      "task": "Choose the right answer"
+     },
+     {
+      "id": "keypad-5",
+      "kind": "keypad",
+      "task": "Type the number"
+     },
+     {
+      "id": "choose-one-6",
+      "kind": "choose-one",
+      "task": "Choose the right answer"
+     },
+     {
+      "id": "choose-one-7",
+      "kind": "choose-one",
+      "task": "Choose the right answer"
+     }
+    ]
+   },
+   {
+    "id": "a-fresh-comparison-car-rentals",
+    "name": "A Fresh Comparison: Car Rentals",
+    "pages": [
+     {
+      "id": "text-1",
+      "kind": "text",
+      "task": "Read this"
+     },
+     {
+      "id": "build-from-tiles-2",
+      "kind": "build-from-tiles",
+      "task": "Build the expression"
+     },
+     {
+      "id": "keypad-3",
+      "kind": "keypad",
+      "task": "Type the number"
+     },
+     {
+      "id": "keypad-4",
+      "kind": "keypad",
+      "task": "Type the number"
+     },
+     {
+      "id": "keypad-5",
+      "kind": "keypad",
+      "task": "Type the number"
+     },
+     {
+      "id": "choose-one-6",
+      "kind": "choose-one",
+      "task": "Choose the right answer"
+     },
+     {
+      "id": "keypad-7",
+      "kind": "keypad",
+      "task": "Type the number"
+     },
+     {
+      "id": "choose-one-8",
+      "kind": "choose-one",
+      "task": "Choose the right answer"
+     }
+    ]
+   }
+  ],
+  "warnings": [],
+  "chapters": [
+   {
+    "id": "plans-as-equations",
+    "name": "Plans as Equations",
+    "about": "Phone plans, gym memberships and taxi fares often charge a fixed fee plus a rate for each unit you use. This chapter turns such a plan into a linear equation, so you can work out what it costs for any amount of use and see it as a line on a graph. That is the first step to comparing two plans fairly.",
+    "lessons": [
+     "a-pricing-plan-as-an-equation",
+     "two-plans-on-one-graph"
+    ]
+   },
+   {
+    "id": "where-the-plans-cost-the-same",
+    "name": "Where the Plans Cost the Same",
+    "about": "Two plan lines usually cross once. At that point both plans charge the same amount for the same use. You will see what the crossing point means, then learn substitution: setting the two costs equal, solving for the amount of use, and putting the answer back in to check it.",
+    "lessons": [
+     "solving-by-substitution",
+     "finding-where-plans-meet"
+    ]
+   },
+   {
+    "id": "which-plan-is-cheaper",
+    "name": "Which Plan Is Cheaper",
+    "about": "Knowing where two plans cost the same tells you where the better choice switches. In this chapter you follow a worked comparison, then make the decisions yourself with less help, and finish by comparing two brand-new plans on your own.",
+    "lessons": [
+     "cheaper-before-and-after",
+     "making-the-decision",
+     "a-fresh-comparison-car-rentals"
+    ]
+   }
+  ]
+ },
+ "lessons": [
+  {
+   "version": 7,
+   "lesson": {
+    "id": "a-pricing-plan-as-an-equation",
+    "name": "A Pricing Plan as an Equation",
+    "pages": [
+     {
+      "id": "text-1",
+      "kind": "text",
+      "input": {
+       "body": "Gyms, phone companies and streaming services often offer two or more plans. One plan may have a big sign-up fee and a low monthly price; another may have no fee but a higher monthly price. Which one is cheaper depends on how long you keep it.\n\nIn this course you write each plan as a linear equation, find the amount of use where the two plans cost exactly the same, and use that point to decide which plan is cheaper for you. The same method is used to compare taxi fares, car rentals, phone data and job offers, and it is the start of solving two equations together.",
+       "title": "Why compare pricing plans?"
+      }
+     },
+     {
+      "id": "text-2",
+      "kind": "text",
+      "input": {
+       "body": "FlexFit gym charges a sign-up fee of $\\$25$ once, then $\\$12$ for each month.\n\nLet $x$ be the number of months and $C$ the total cost in dollars. Then\n\n$$C = 12x + 25$$\n\n- $12$ is the **rate**: each extra month adds $\\$12$. It is the slope $m$.\n- $25$ is the **fixed fee**: it is paid once, even at $x = 0$. It is $b$, where the line meets the cost axis.\n\nTo find the cost of 4 months, substitute $x = 4$: $C = 12(4) + 25 = 48 + 25 = 73$. Four months at FlexFit cost $\\$73$. The $48$ is the four monthly payments; the $25$ is the fee on top.",
+       "title": "A plan written as $C = mx + b$"
+      }
+     },
+     {
+      "id": "keypad-3",
+      "kind": "keypad",
+      "input": {
+       "form": "number",
+       "prompt": "C = \\$. FlexFit costs $C = 12x + 25$ dollars for $x$ months. What is the total cost of 7 months?",
+       "sameAs": "12 \\times 7 + 25",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "1",
+         "0",
+         "9"
+        ],
+        "target": [
+         "1",
+         "2",
+         "×",
+         "7",
+         "+",
+         "2",
+         "5"
+        ],
+        "letters": []
+       },
+       "mistakes": [
+        {
+         "say": "$84$ is the seven monthly payments, $12 \\times 7$. The $\\$25$ sign-up fee is paid on top of them.",
+         "entry": "84"
+        },
+        {
+         "say": "$37$ adds $12$ and $25$, which is one month. Substitute $x = 7$, so the rate is paid 7 times.",
+         "entry": "37"
+        }
+       ],
+       "whyRight": "$C = 12(7) + 25 = 84 + 25 = 109$, so 7 months cost $\\$109$."
+      }
+     },
+     {
+      "id": "choose-one-4",
+      "kind": "choose-one",
+      "input": {
+       "why": "The $12$ is multiplied by $x$, the number of months, so it is added once for every month: it is the rate, the slope of the line.",
+       "answer": "a",
+       "prompt": "In FlexFit's equation $C = 12x + 25$, what does the $12$ tell you?",
+       "choices": [
+        {
+         "id": "a",
+         "label": "Each extra month adds $\\$12$ to the total."
+        },
+        {
+         "id": "c",
+         "hint": "$x$ is the number of months, and it can be any amount. The $12$ is multiplied by $x$.",
+         "label": "The plan lasts 12 months."
+        },
+        {
+         "id": "b",
+         "hint": "The amount paid once is the number on its own, not the one multiplied by $x$.",
+         "label": "You pay $\\$12$ once when you join."
+        }
+       ]
+      }
+     },
+     {
+      "id": "plot-5",
+      "kind": "plot",
+      "input": {
+       "x": {
+        "max": 12,
+        "min": 0,
+        "label": "Months, x"
+       },
+       "y": {
+        "max": 160,
+        "min": 0,
+        "label": "Total cost C ($)"
+       },
+       "why": "At $x = 0$ only the fee is paid, so the line meets the cost axis at $40$. Each month adds $8$, so the line rises $8$ for every step right: $C = 8x + 40$.",
+       "goal": {
+        "all": [
+         {
+          "value": "f(0)",
+          "equals": 40
+         },
+         {
+          "value": "f(1)",
+          "equals": 48
+         }
+        ],
+        "say": "The line starts at 40 dollars on the cost axis and rises 8 dollars each month: C = 8x + 40."
+       },
+       "grid": true,
+       "hint": "Where must the line be at 0 months? How much higher must it be one month later?",
+       "wrong": "Your line is at {f(0)} dollars at 0 months and rises {m} each month. It should start at 40 and rise 8.",
+       "curves": [
+        {
+         "name": "f",
+         "color": "blue",
+         "label": "C = mx + b",
+         "formula": "m*x + b"
+        }
+       ],
+       "prompt": "PowerGym charges a $\\$40$ sign-up fee, then $\\$8$ per month. Set the line so it shows PowerGym's total cost.",
+       "sliders": [
+        {
+         "max": 20,
+         "min": 0,
+         "name": "m",
+         "step": 1,
+         "label": "Rate m ($ per month)",
+         "start": 15
+        },
+        {
+         "max": 60,
+         "min": 0,
+         "name": "b",
+         "step": 5,
+         "label": "Fixed fee b ($)",
+         "start": 10
+        }
+       ],
+       "equation": "C = {m:blue}x + {b:orange}"
+      }
+     },
+     {
+      "id": "keypad-6",
+      "kind": "keypad",
+      "input": {
+       "form": "number",
+       "prompt": "C = \\$. PowerGym costs $C = 8x + 40$ dollars for $x$ months. What is the total cost of 6 months?",
+       "sameAs": "8 \\times 6 + 40",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "8",
+         "8"
+        ],
+        "target": [
+         "8",
+         "×",
+         "6",
+         "+",
+         "4",
+         "0"
+        ],
+        "letters": []
+       },
+       "mistakes": [
+        {
+         "say": "$48$ is the six monthly payments, $8 \\times 6$. The $\\$40$ fee is added once on top.",
+         "entry": "48"
+        }
+       ],
+       "whyRight": "$C = 8(6) + 40 = 48 + 40 = 88$, so 6 months at PowerGym cost $\\$88$."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "version": 7,
+   "lesson": {
+    "id": "two-plans-on-one-graph",
+    "name": "Two Plans on One Graph",
+    "pages": [
+     {
+      "id": "text-1",
+      "kind": "text",
+      "input": {
+       "body": "StreamBox charges a $\\$30$ setup fee and $\\$9$ per month: $C = 9x + 30$.\nFlixNow has no fee and charges $\\$15$ per month: $C = 15x$.\n\nDraw both lines on the same axes, with $x$ in months and $C$ in dollars.\n\n- At $x = 2$: StreamBox costs $9(2) + 30 = 48$, FlixNow costs $15(2) = 30$. The FlixNow line is lower.\n- At $x = 8$: StreamBox costs $9(8) + 30 = 102$, FlixNow costs $15(8) = 120$. Now the StreamBox line is lower.\n\nBetween those months the lines cross. The crossing point is the **intersection**. At the intersection both equations give the same $C$ for the same $x$: it is the amount of use where the two plans cost exactly the same.",
+       "title": "Two plans, one graph"
+      }
+     },
+     {
+      "id": "plot-2",
+      "kind": "plot",
+      "input": {
+       "x": {
+        "max": 10,
+        "min": 0,
+        "label": "Months, x"
+       },
+       "y": {
+        "max": 160,
+        "min": 0,
+        "label": "Total cost C ($)"
+       },
+       "why": "At $x = 5$, StreamBox costs $9(5) + 30 = 75$ and FlixNow costs $15(5) = 75$. The costs match, so this is the intersection, $(5, 75)$.",
+       "goal": {
+        "all": [
+         {
+          "value": "P.x",
+          "equals": 5
+         }
+        ],
+        "say": "At 5 months both plans cost 75 dollars: the lines cross at (5, 75)."
+       },
+       "grid": true,
+       "hint": "Watch the two costs under the graph. Stop where they are the same number.",
+       "wrong": "At {P.x} months the costs are {9*P.x + 30} and {15*P.x}. At the intersection they are equal.",
+       "curves": [
+        {
+         "name": "f",
+         "color": "blue",
+         "label": "StreamBox C = 9x + 30",
+         "formula": "9*x + 30"
+        },
+        {
+         "name": "g",
+         "color": "orange",
+         "label": "FlixNow C = 15x",
+         "formula": "15*x"
+        }
+       ],
+       "points": [
+        {
+         "x": 1,
+         "y": 39,
+         "on": "f",
+         "drag": "x",
+         "name": "P",
+         "step": 1,
+         "color": "violet",
+         "label": "P"
+        }
+       ],
+       "prompt": "The point rides the StreamBox line. Drag it to where the two plans cost the same.",
+       "caption": "At {P.x} months: StreamBox ${9*P.x + 30}, FlixNow ${15*P.x}"
+      }
+     },
+     {
+      "id": "keypad-3",
+      "kind": "keypad",
+      "input": {
+       "form": "number",
+       "prompt": "Check the intersection by substitution. StreamBox at 5 months is already done: $C = 9(5) + 30 = 75$. Now substitute $x = 5$ into FlixNow's equation $C = 15x$.",
+       "sameAs": "15 \\times 5",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "7",
+         "5"
+        ],
+        "target": [
+         "1",
+         "5",
+         "×",
+         "5"
+        ],
+        "letters": []
+       },
+       "mistakes": [
+        {
+         "say": "$20$ adds $15$ and $5$. In $C = 15x$ the $15$ is multiplied by $x$.",
+         "entry": "20"
+        }
+       ],
+       "whyRight": "$15(5) = 75$, the same as StreamBox. Both equations give $C = 75$ at $x = 5$, so $(5, 75)$ is on both lines: it is the intersection."
+      },
+      "before": [
+       {
+        "text": "C = \\$"
+       }
+      ]
+     },
+     {
+      "id": "choose-one-4",
+      "kind": "choose-one",
+      "input": {
+       "why": "The intersection has $x = 5$ months and $C = 75$ dollars, and it lies on both lines, so both plans give a total cost of $\\$75$ for 5 months.",
+       "answer": "a",
+       "prompt": "StreamBox and FlixNow cross at $(5, 75)$. What does this point tell you?",
+       "choices": [
+        {
+         "id": "c",
+         "hint": "$x = 5$ is one amount of use. The plans go on after it; the lines keep going past the crossing.",
+         "label": "Both plans end after 5 months."
+        },
+        {
+         "id": "b",
+         "hint": "$C$ is the total cost so far, not the monthly price. The monthly prices are $9$ and $15$.",
+         "label": "Both plans charge $\\$75$ every month."
+        },
+        {
+         "id": "d",
+         "hint": "Look at $x = 2$: StreamBox costs $48$ and FlixNow $30$. Which is cheaper there?",
+         "label": "StreamBox is cheaper for the first 5 months."
+        },
+        {
+         "id": "a",
+         "label": "At 5 months, both plans cost $\\$75$ in total."
+        }
+       ]
+      }
+     },
+     {
+      "id": "choose-one-5",
+      "kind": "choose-one",
+      "input": {
+       "why": "The point $(3, 54)$ lies on both lines, so both equations give $C = 54$ when $x = 3$: at 3 months both plans cost $\\$54$.",
+       "answer": "a",
+       "prompt": "Two other plans cross at $(3, 54)$, with $x$ in months and $C$ in dollars. What is true at $x = 3$?",
+       "choices": [
+        {
+         "id": "c",
+         "hint": "The intersection lies on both lines, so it fits both equations.",
+         "label": "Only one of the two equations gives $C = 54$ at $x = 3$."
+        },
+        {
+         "id": "a",
+         "label": "Substituting $x = 3$ into either plan's equation gives $C = 54$."
+        },
+        {
+         "id": "b",
+         "hint": "In $(3, 54)$ the first number is $x$, the months, and the second is $C$, the cost.",
+         "label": "Substituting $x = 54$ into either equation gives $C = 3$."
+        }
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "version": 7,
+   "lesson": {
+    "id": "solving-by-substitution",
+    "name": "Solving by Substitution",
+    "pages": [
+     {
+      "id": "text-1",
+      "kind": "text",
+      "input": {
+       "body": "In chapter 1 you wrote plans as $C = mx + b$, found costs by substituting, and saw that the intersection is where two plans cost the same. You found it by dragging along a graph.\n\nA graph is not always exact: two lines can cross at $3.75$ months or $\\$61.50$, which is hard to read. In this chapter you find the intersection with algebra, by **substitution**, and check it on the graph. Two equations that must both be true at once are called a **system of equations**; solving the system means finding that crossing point.",
+       "title": "Finding the crossing exactly"
+      }
+     },
+     {
+      "id": "text-2",
+      "kind": "passage",
+      "input": {
+       "text": "Plan A: $C = 5x + 35$. Plan B: $C = 12x + 7$. Here $x$ is gigabytes (GB) of data and $C$ is the monthly bill in dollars.\n\n**1. Substitute.** At the intersection both plans give the same $C$, so put Plan A's expression in place of $C$ in Plan B:\n$$5x + 35 = 12x + 7$$\n\n**2. Gather the $x$ terms.** Subtract $5x$ from **both** sides, so they stay equal:\n$$35 = 7x + 7$$\n\n**3. Gather the numbers.** Subtract $7$ from both sides:\n$$28 = 7x$$\n\n**4. Find $x$.** Divide both sides by $7$: $x = 4$. The plans cost the same at 4 GB.\n\n**5. Find $C$.** Substitute $x = 4$ into Plan A: $C = 5(4) + 35 = 55$.\n\n**6. Check.** Substitute $x = 4$ into Plan B: $C = 12(4) + 7 = 55$. Both give $\\$55$, so the intersection is $(4, 55)$: at 4 GB both bills are $\\$55$.",
+       "title": "Worked example: two data plans"
+      }
+     },
+     {
+      "id": "choose-one-3",
+      "kind": "choose-one",
+      "input": {
+       "why": "Both equations say $C = \\dots$. At the crossing $C$ is one number, so Plan A's expression and Plan B's expression are equal there: $5x + 35 = 12x + 7$.",
+       "answer": "a",
+       "prompt": "In step 1, why may we write $5x + 35 = 12x + 7$?",
+       "choices": [
+        {
+         "id": "c",
+         "hint": "Sharing a letter is not enough. What do the two expressions both equal at the crossing?",
+         "label": "Because both plans use the letter $x$."
+        },
+        {
+         "id": "a",
+         "label": "At the intersection both expressions equal the same cost $C$, so they equal each other."
+        },
+        {
+         "id": "b",
+         "hint": "At 2 GB, Plan A costs $45$ and Plan B costs $31$. They are equal only at one point.",
+         "label": "Any two plans always cost the same."
+        }
+       ]
+      }
+     },
+     {
+      "id": "keypad-4",
+      "kind": "keypad",
+      "input": {
+       "pad": "expressions",
+       "form": "expanded",
+       "prompt": "Start from $5x + 35 = 12x + 7$ and subtract $5x$ from both sides. The left side becomes $35$. What does the right side become?",
+       "sameAs": "12x + 7 - 5x",
+       "worked": {
+        "pad": "expressions",
+        "shown": [
+         "7",
+         "x",
+         "+",
+         "7"
+        ],
+        "target": [
+         "1",
+         "2",
+         "x",
+         "+",
+         "7",
+         "-",
+         "5",
+         "x"
+        ],
+        "letters": [
+         "x"
+        ]
+       },
+       "mistakes": [
+        {
+         "say": "$17x$ adds $5x$ to $12x$. To keep both sides equal you take $5x$ away from each side.",
+         "entry": "17x + 7"
+        },
+        {
+         "say": "That takes $5$ from the $7$. The $5x$ on the left is $5$ times $x$, so take $5x$ from the $12x$.",
+         "entry": "12x + 2"
+        }
+       ],
+       "whyRight": "$12x - 5x = 7x$, so the right side is $7x + 7$. Taking the same $5x$ from both sides keeps them equal."
+      },
+      "before": [
+       {
+        "text": "35 ="
+       }
+      ]
+     },
+     {
+      "id": "choose-one-5",
+      "kind": "choose-one",
+      "input": {
+       "why": "Taking $5x$ from the left only makes the left side smaller and leaves the right side alone, so they stop being equal. At $x = 4$ the new equation gives $35 \\neq 55$. Subtracting $5x$ from both sides keeps the balance.",
+       "answer": "a",
+       "prompt": "From $5x + 35 = 12x + 7$, a student crosses out the $5x$ on the left only and writes $35 = 12x + 7$. What went wrong?",
+       "choices": [
+        {
+         "id": "c",
+         "hint": "Removing a term from one side has the same problem whichever term it is.",
+         "label": "They should have crossed out the $12x$ instead."
+        },
+        {
+         "id": "a",
+         "label": "Only one side changed, so the two sides are no longer equal."
+        },
+        {
+         "id": "b",
+         "hint": "Try $x = 4$, the answer: $35$ and $12(4) + 7 = 55$ are not equal.",
+         "label": "Nothing: $x$ terms can be removed from one side."
+        }
+       ]
+      }
+     },
+     {
+      "id": "keypad-6",
+      "kind": "keypad",
+      "input": {
+       "form": "number",
+       "after": "\\text{ GB}",
+       "prompt": "The working has reached $28 = 7x$. Divide both sides by $7$. How many GB is the intersection at?",
+       "sameAs": "28 \\div 7",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "4"
+        ],
+        "target": [
+         "2",
+         "8",
+         "÷",
+         "7"
+        ],
+        "letters": []
+       },
+       "mistakes": [
+        {
+         "say": "$21$ subtracts $7$ from $28$. $7x$ means $7$ times $x$, so undo it by dividing both sides by $7$.",
+         "entry": "21"
+        }
+       ],
+       "whyRight": "$28 \\div 7 = 4$, so the plans cost the same at $x = 4$ GB."
+      },
+      "before": [
+       {
+        "text": "x ="
+       }
+      ]
+     },
+     {
+      "id": "keypad-7",
+      "kind": "keypad",
+      "input": {
+       "form": "number",
+       "prompt": "C = \\$. Now find the shared cost. Substitute $x = 4$ into Plan A, $C = 5x + 35$.",
+       "sameAs": "5 \\times 4 + 35",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "5",
+         "5"
+        ],
+        "target": [
+         "5",
+         "×",
+         "4",
+         "+",
+         "3",
+         "5"
+        ],
+        "letters": []
+       },
+       "mistakes": [
+        {
+         "say": "$20$ is $5 \\times 4$ only. Plan A also adds its $\\$35$ fee.",
+         "entry": "20"
+        }
+       ],
+       "whyRight": "$C = 5(4) + 35 = 55$. Check with Plan B: $12(4) + 7 = 55$. Both match, so the intersection is $(4, 55)$."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "version": 7,
+   "lesson": {
+    "id": "finding-where-plans-meet",
+    "name": "Finding Where Plans Meet",
+    "pages": [
+     {
+      "id": "text-1",
+      "kind": "text",
+      "input": {
+       "body": "To find where two plans $C = m_1x + b_1$ and $C = m_2x + b_2$ cost the same:\n\n1. **Substitute:** set the two expressions equal.\n2. **Gather the $x$ terms:** subtract the smaller $x$ term from both sides.\n3. **Gather the numbers:** subtract the number on the $x$ side from both sides.\n4. **Find $x$:** divide both sides by the number in front of $x$.\n5. **Find $C$:** substitute $x$ into one plan.\n6. **Check:** substitute $x$ into the other plan; it must give the same $C$.",
+       "title": "The six steps"
+      }
+     },
+     {
+      "id": "keypad-2",
+      "kind": "keypad",
+      "input": {
+       "pad": "expressions",
+       "form": "expanded",
+       "prompt": "C =. CityBike rents bikes for a $\\$12$ fee plus $\\$3$ per hour. Write CityBike's total cost $C$ for $x$ hours.",
+       "sameAs": "3x + 12",
+       "worked": {
+        "pad": "expressions",
+        "shown": [
+         "3",
+         "x",
+         "+",
+         "1",
+         "2"
+        ],
+        "target": [
+         "3",
+         "x",
+         "+",
+         "1",
+         "2"
+        ],
+        "letters": [
+         "x"
+        ]
+       },
+       "mistakes": [
+        {
+         "say": "That charges $\\$12$ every hour. The $\\$3$ is paid each hour, so it goes with $x$; the $\\$12$ fee is paid once.",
+         "entry": "12x + 3"
+        }
+       ],
+       "whyRight": "The rate $3$ is multiplied by the hours $x$, and the fee $12$ is added once: $C = 3x + 12$."
+      }
+     },
+     {
+      "id": "keypad-3",
+      "kind": "keypad",
+      "input": {
+       "pad": "expressions",
+       "form": "expanded",
+       "prompt": "ParkRide has no fee and charges $\\$7$ per hour: $C = 7x$. Step 1 gives $3x + 12 = 7x$. Step 2: subtract $3x$ from both sides. The left side becomes $12$. What does the right side become?",
+       "sameAs": "7x - 3x",
+       "worked": {
+        "pad": "expressions",
+        "shown": [
+         "4",
+         "x"
+        ],
+        "target": [
+         "7",
+         "x",
+         "-",
+         "3",
+         "x"
+        ],
+        "letters": [
+         "x"
+        ]
+       },
+       "mistakes": [
+        {
+         "say": "$10x$ adds $3x$ to $7x$. Take $3x$ away from both sides to keep them equal.",
+         "entry": "10x"
+        }
+       ],
+       "whyRight": "$7x - 3x = 4x$, so $12 = 4x$."
+      },
+      "before": [
+       {
+        "text": "12 ="
+       }
+      ]
+     },
+     {
+      "id": "keypad-4",
+      "kind": "keypad",
+      "input": {
+       "form": "number",
+       "after": "\\text{ hours}",
+       "prompt": "x =. Step 4: from $12 = 4x$, how many hours make the two bike plans cost the same?",
+       "sameAs": "12 \\div 4",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "3"
+        ],
+        "target": [
+         "1",
+         "2",
+         "÷",
+         "4"
+        ],
+        "letters": []
+       },
+       "mistakes": [
+        {
+         "say": "$8$ subtracts $4$ from $12$. $4x$ means $4$ times $x$, so divide both sides by $4$.",
+         "entry": "8"
+        }
+       ],
+       "whyRight": "$12 \\div 4 = 3$, so the plans cost the same at 3 hours."
+      }
+     },
+     {
+      "id": "keypad-5",
+      "kind": "keypad",
+      "input": {
+       "form": "number",
+       "prompt": "C = \\$. Step 5: substitute $x = 3$ into ParkRide, $C = 7x$. What is the shared cost?",
+       "sameAs": "7 \\times 3",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "2",
+         "1"
+        ],
+        "target": [
+         "7",
+         "×",
+         "3"
+        ],
+        "letters": []
+       },
+       "mistakes": [],
+       "whyRight": "$7(3) = 21$. Step 6: CityBike gives $3(3) + 12 = 21$ too, so the intersection is $(3, 21)$: 3 hours cost $\\$21$ on either plan."
+      }
+     },
+     {
+      "id": "choose-one-6",
+      "kind": "choose-one",
+      "input": {
+       "why": "Both expressions equal the same $C$ at the intersection, so they equal each other: $2x + 6 = 3x + 2$.",
+       "answer": "a",
+       "prompt": "Now with less help. QuickCab charges $C = 2x + 6$ and MetroTaxi charges $C = 3x + 2$, with $x$ in kilometres. Which equation is step 1?",
+       "choices": [
+        {
+         "id": "a",
+         "label": "$2x + 6 = 3x + 2$"
+        },
+        {
+         "id": "b",
+         "hint": "That adds the two plans together. At the crossing the two costs are equal, not added.",
+         "label": "$C = 5x + 8$"
+        },
+        {
+         "id": "c",
+         "hint": "This puts both rates on one side and both fees on the other without changing their signs. Start by setting the two whole expressions equal.",
+         "label": "$2x + 3x = 6 + 2$"
+        }
+       ]
+      }
+     },
+     {
+      "id": "keypad-7",
+      "kind": "keypad",
+      "input": {
+       "form": "number",
+       "after": "\\text{ km}",
+       "prompt": "x =. Solve $2x + 6 = 3x + 2$. At how many kilometres do QuickCab and MetroTaxi cost the same?",
+       "sameAs": "6 - 2",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "4"
+        ],
+        "target": [
+         "6",
+         "-",
+         "2"
+        ],
+        "letters": []
+       },
+       "mistakes": [
+        {
+         "say": "$8$ adds $6$ and $2$. After subtracting $2x$ from both sides you have $6 = x + 2$: take $2$ from both sides.",
+         "entry": "8"
+        },
+        {
+         "say": "Check the sign: put $x = -4$ into $2x + 6$ and $3x + 2$; they do not match. Subtract $2x$ from both sides first, then $2$.",
+         "entry": "-4"
+        }
+       ],
+       "whyRight": "Subtract $2x$: $6 = x + 2$. Subtract $2$: $x = 4$. The taxis cost the same for a 4 km ride."
+      }
+     },
+     {
+      "id": "plot-8",
+      "kind": "plot",
+      "input": {
+       "x": {
+        "max": 8,
+        "min": 0,
+        "label": "Distance x (km)"
+       },
+       "y": {
+        "max": 30,
+        "min": 0,
+        "label": "Fare C ($)"
+       },
+       "why": "At $x = 4$, QuickCab gives $2(4) + 6 = 14$ and MetroTaxi gives $3(4) + 2 = 14$. The graph crosses exactly where the algebra said.",
+       "goal": {
+        "all": [
+         {
+          "value": "P.x",
+          "equals": 4
+         }
+        ],
+        "say": "The lines cross at (4, 14): a 4 km ride costs 14 dollars with either taxi."
+       },
+       "grid": true,
+       "hint": "Your algebra answer was the number of kilometres. Move the point there and compare the two fares.",
+       "wrong": "At {P.x} km the fares are {2*P.x + 6} and {3*P.x + 2}. They should be equal.",
+       "curves": [
+        {
+         "name": "f",
+         "color": "blue",
+         "label": "QuickCab C = 2x + 6",
+         "formula": "2*x + 6"
+        },
+        {
+         "name": "g",
+         "color": "orange",
+         "label": "MetroTaxi C = 3x + 2",
+         "formula": "3*x + 2"
+        }
+       ],
+       "points": [
+        {
+         "x": 1,
+         "y": 8,
+         "on": "f",
+         "drag": "x",
+         "name": "P",
+         "step": 1,
+         "color": "violet",
+         "label": "P"
+        }
+       ],
+       "prompt": "Check on the graph. The point rides the QuickCab line. Drag it to where the taxis cost the same.",
+       "caption": "At {P.x} km: QuickCab ${2*P.x + 6}, MetroTaxi ${3*P.x + 2}"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "version": 7,
+   "lesson": {
+    "id": "cheaper-before-and-after",
+    "name": "Cheaper Before and After",
+    "pages": [
+     {
+      "id": "text-1",
+      "kind": "text",
+      "input": {
+       "body": "In chapter 2 you found where two plans cost the same, by substitution and on the graph. That point answers only one question: when are the plans equal?\n\nMost people want a different answer: which plan should I pick for the amount I will use? The intersection is where the answer changes. In this chapter you use it to decide which plan is cheaper before it and after it, then compare two new plans on your own.",
+       "title": "Using the crossing to decide"
+      }
+     },
+     {
+      "id": "text-2",
+      "kind": "text",
+      "input": {
+       "body": "StreamBox: $C = 9x + 30$. FlixNow: $C = 15x$. They cross at $(5, 75)$.\n\n**Test before:** at $x = 2$, StreamBox $= 48$, FlixNow $= 30$. FlixNow is cheaper.\n**Test after:** at $x = 8$, StreamBox $= 102$, FlixNow $= 120$. StreamBox is cheaper.\n\n**Decide:** under 5 months, FlixNow; at 5 months, either ($\\$75$); over 5 months, StreamBox.\n\n**Why:** FlixNow has no fee, so it starts lower. StreamBox's rate, $\\$9$, is lower than $\\$15$, so its line rises more slowly and stays below after the crossing.",
+       "title": "Worked example: StreamBox or FlixNow?"
+      }
+     },
+     {
+      "id": "plot-3",
+      "kind": "plot",
+      "input": {
+       "x": {
+        "max": 10,
+        "min": 0,
+        "label": "Months, x"
+       },
+       "y": {
+        "max": 160,
+        "min": 0,
+        "label": "Total cost C ($)"
+       },
+       "why": "Left of $x = 5$ the FlixNow line is lower, so FlixNow is cheaper. Right of $x = 5$ the StreamBox line is lower, because it rises only $\\$9$ a month.",
+       "grid": true,
+       "curves": [
+        {
+         "name": "f",
+         "color": "blue",
+         "label": "StreamBox C = 9x + 30",
+         "formula": "9*x + 30"
+        },
+        {
+         "name": "g",
+         "color": "orange",
+         "label": "FlixNow C = 15x",
+         "formula": "15*x"
+        }
+       ],
+       "points": [
+        {
+         "x": 1,
+         "y": 39,
+         "on": "f",
+         "drag": "x",
+         "name": "P",
+         "step": 1,
+         "color": "violet",
+         "label": "P"
+        }
+       ],
+       "prompt": "Drag the point along the months. Notice which line is lower on each side of the crossing at 5 months.",
+       "caption": "At {P.x} months: StreamBox ${9*P.x + 30}, FlixNow ${15*P.x}, difference ${9*P.x + 30 - 15*P.x}"
+      }
+     },
+     {
+      "id": "choose-one-4",
+      "kind": "choose-one",
+      "input": {
+       "why": "$3$ months is before the intersection at $5$. FlixNow: $15(3) = 45$. StreamBox: $9(3) + 30 = 57$. FlixNow is $\\$12$ cheaper.",
+       "answer": "a",
+       "prompt": "You will keep the subscription for 3 months. Which plan is cheaper?",
+       "choices": [
+        {
+         "id": "a",
+         "label": "FlixNow, $C = 15x$"
+        },
+        {
+         "id": "c",
+         "hint": "They cost the same only at the intersection, $x = 5$.",
+         "label": "They cost the same."
+        },
+        {
+         "id": "b",
+         "hint": "Substitute $x = 3$: StreamBox is $9(3) + 30 = 57$. What is FlixNow at $x = 3$?",
+         "label": "StreamBox, $C = 9x + 30$"
+        }
+       ]
+      }
+     },
+     {
+      "id": "choose-one-5",
+      "kind": "choose-one",
+      "input": {
+       "why": "After the crossing, each extra month adds $\\$9$ to StreamBox but $\\$15$ to FlixNow, so the gap grows in StreamBox's favour by $\\$6$ a month.",
+       "answer": "a",
+       "prompt": "Why is StreamBox the cheaper plan for every amount of use after 5 months?",
+       "choices": [
+        {
+         "id": "c",
+         "hint": "At 3 months StreamBox cost $57$ and FlixNow $45$.",
+         "label": "StreamBox is always cheaper."
+        },
+        {
+         "id": "a",
+         "label": "Its rate, $\\$9$ a month, is lower, so its line rises more slowly and stays below FlixNow after they cross."
+        },
+        {
+         "id": "b",
+         "hint": "A higher fee makes a plan dearer at the start. Which part of the equation decides how fast the cost grows?",
+         "label": "Its fee, $\\$30$, is higher."
+        }
+       ]
+      }
+     },
+     {
+      "id": "keypad-6",
+      "kind": "keypad",
+      "input": {
+       "form": "number",
+       "prompt": "\\$. At 10 months, how much less does StreamBox cost than FlixNow?",
+       "sameAs": "15 \\times 10 - (9 \\times 10 + 30)",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "3",
+         "0"
+        ],
+        "target": [
+         "1",
+         "5",
+         "×",
+         "1",
+         "0",
+         "-",
+         "(",
+         "9",
+         "×",
+         "1",
+         "0",
+         "+",
+         "3",
+         "0",
+         ")"
+        ],
+        "letters": []
+       },
+       "mistakes": [
+        {
+         "say": "$60$ is the difference in the monthly payments, $150 - 90$. StreamBox also charged its $\\$30$ fee: use its whole cost, $9(10) + 30$.",
+         "entry": "60"
+        },
+        {
+         "say": "That takes FlixNow from StreamBox. Saving means the dearer cost minus the cheaper cost, so start with FlixNow's $\\$150$.",
+         "entry": "-30"
+        }
+       ],
+       "whyRight": "FlixNow: $15(10) = 150$. StreamBox: $9(10) + 30 = 120$. StreamBox saves $150 - 120 = 30$ dollars."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "version": 7,
+   "lesson": {
+    "id": "making-the-decision",
+    "name": "Making the Decision",
+    "pages": [
+     {
+      "id": "text-1",
+      "kind": "text",
+      "input": {
+       "body": "Plan A: $C = 5x + 35$. Plan B: $C = 12x + 7$, with $x$ in GB. In chapter 2 you found they cross at $(4, 55)$, and checked it in both equations.\n\nTo decide:\n\n1. **Intersection:** $(4, 55)$.\n2. **Before it:** Plan B has the lower fee ($\\$7$), so its line starts lower on the cost axis.\n3. **After it:** Plan A has the lower rate ($\\$5$ per GB), so its line rises more slowly.\n4. **Test one value on each side** to confirm, then state the decision.",
+       "title": "Deciding for the data plans"
+      }
+     },
+     {
+      "id": "choose-one-2",
+      "kind": "choose-one",
+      "input": {
+       "why": "$2$ is before the intersection at $4$, where the lower fee wins. Test: Plan B $12(2) + 7 = 31$, Plan A $5(2) + 35 = 45$. Plan B is cheaper.",
+       "answer": "a",
+       "prompt": "Someone uses 2 GB a month. Which data plan is cheaper for them?",
+       "choices": [
+        {
+         "id": "b",
+         "hint": "$2$ GB is before the crossing at $4$ GB. Which plan has the lower fee?",
+         "label": "Plan A, $C = 5x + 35$"
+        },
+        {
+         "id": "c",
+         "hint": "They tie only at $x = 4$.",
+         "label": "They cost the same."
+        },
+        {
+         "id": "a",
+         "label": "Plan B, $C = 12x + 7$"
+        }
+       ]
+      }
+     },
+     {
+      "id": "keypad-3",
+      "kind": "keypad",
+      "input": {
+       "form": "number",
+       "prompt": "Test a value after the crossing. Plan A at 6 GB is $5(6) + 35 = 65$. What does Plan B cost at 6 GB?",
+       "sameAs": "12 \\times 6 + 7",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "7",
+         "9"
+        ],
+        "target": [
+         "1",
+         "2",
+         "×",
+         "6",
+         "+",
+         "7"
+        ],
+        "letters": []
+       },
+       "mistakes": [
+        {
+         "say": "$72$ is the data charge, $12 \\times 6$. Plan B also adds its $\\$7$ fee.",
+         "entry": "72"
+        }
+       ],
+       "whyRight": "$12(6) + 7 = 79$. That is more than Plan A's $65$, so after 4 GB Plan A is cheaper, as its lower rate predicts."
+      },
+      "before": [
+       {
+        "text": "C = \\$"
+       }
+      ]
+     },
+     {
+      "id": "choose-one-4",
+      "kind": "choose-one",
+      "input": {
+       "why": "Before the intersection the lower fee (Plan B) wins; at $x = 4$ both are $\\$55$; after it the lower rate (Plan A) wins, as the tests at 2 GB and 6 GB showed.",
+       "answer": "a",
+       "prompt": "Which is the complete decision for the two data plans?",
+       "choices": [
+        {
+         "id": "a",
+         "label": "Under 4 GB choose Plan B; at 4 GB they both cost $\\$55$; over 4 GB choose Plan A."
+        },
+        {
+         "id": "c",
+         "hint": "The lower fee wins only before the crossing. At 6 GB, Plan B cost $79$ and Plan A $65$.",
+         "label": "Choose Plan B, because its fee is lower."
+        },
+        {
+         "id": "b",
+         "hint": "Check 2 GB: Plan A was $45$ and Plan B $31$. Which is cheaper before the crossing?",
+         "label": "Under 4 GB choose Plan A; over 4 GB choose Plan B."
+        }
+       ]
+      }
+     },
+     {
+      "id": "keypad-5",
+      "kind": "keypad",
+      "input": {
+       "form": "number",
+       "after": "\\text{ months}",
+       "prompt": "A new pair, with less help. GymOne charges a $\\$60$ fee plus $\\$20$ per month. GymTwo has no fee and charges $\\$32$ per month. After how many months do they cost the same?",
+       "sameAs": "60 \\div (32 - 20)",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "5"
+        ],
+        "target": [
+         "6",
+         "0",
+         "÷",
+         "(",
+         "3",
+         "2",
+         "-",
+         "2",
+         "0",
+         ")"
+        ],
+        "letters": []
+       },
+       "mistakes": [
+        {
+         "say": "$3$ is $60 \\div 20$. Write both plans, $20x + 60 = 32x$, then subtract $20x$ from both sides before dividing.",
+         "entry": "3"
+        },
+        {
+         "say": "$1.875$ is $60 \\div 32$. Write both plans, $20x + 60 = 32x$, and gather the $x$ terms first.",
+         "entry": "1.875"
+        }
+       ],
+       "whyRight": "$20x + 60 = 32x$. Subtract $20x$: $60 = 12x$. Divide by $12$: $x = 5$ months. Check: GymOne $20(5) + 60 = 160$, GymTwo $32(5) = 160$."
+      },
+      "before": [
+       {
+        "text": "x ="
+       }
+      ]
+     },
+     {
+      "id": "choose-one-6",
+      "kind": "choose-one",
+      "input": {
+       "why": "$8$ is after the intersection, where the lower rate wins. GymOne: $20(8) + 60 = 220$. GymTwo: $32(8) = 256$. GymOne is cheaper by $36$ dollars.",
+       "answer": "a",
+       "prompt": "GymOne is $C = 20x + 60$ and GymTwo is $C = 32x$; they tie at 5 months. A student will stay 8 months. Which gym should they pick?",
+       "choices": [
+        {
+         "id": "a",
+         "label": "GymOne"
+        },
+        {
+         "id": "b",
+         "hint": "$8$ months is after the crossing. Which gym has the lower monthly rate?",
+         "label": "GymTwo"
+        },
+        {
+         "id": "c",
+         "hint": "They tie only at 5 months. Substitute $x = 8$ into both.",
+         "label": "Either, they cost the same."
+        }
+       ]
+      }
+     },
+     {
+      "id": "choose-one-7",
+      "kind": "choose-one",
+      "input": {
+       "why": "With no fee, GymTwo's line meets the cost axis at $0$. Its rate, $32$, is the steeper slope, so it catches GymOne at $(5, 160)$ and is above it afterwards.",
+       "answer": "a",
+       "prompt": "Which graph description fits GymTwo, $C = 32x$, beside GymOne, $C = 20x + 60$?",
+       "choices": [
+        {
+         "id": "a",
+         "label": "It starts at $0$ on the cost axis, below GymOne, and rises more steeply, crossing GymOne at 5 months."
+        },
+        {
+         "id": "c",
+         "hint": "The lines cross at 5 months. After that, which one is lower?",
+         "label": "It stays below GymOne for every month."
+        },
+        {
+         "id": "b",
+         "hint": "GymTwo has no fee. Where does a line with no fee meet the cost axis?",
+         "label": "It starts at $60$ on the cost axis and rises less steeply than GymOne."
+        }
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "version": 7,
+   "lesson": {
+    "id": "a-fresh-comparison-car-rentals",
+    "name": "A Fresh Comparison: Car Rentals",
+    "pages": [
+     {
+      "id": "text-1",
+      "kind": "text",
+      "input": {
+       "body": "Your family is renting a car for one trip.\n\n- **ZoomCar:** a $\\$45$ booking fee, then $\\$0.30$ per kilometre.\n- **DriveEasy:** a $\\$15$ booking fee, then $\\$0.50$ per kilometre.\n\nLet $x$ be the distance driven in kilometres and $C$ the total cost in dollars. Work out which company to choose for any trip length.",
+       "title": "Your comparison"
+      }
+     },
+     {
+      "id": "build-from-tiles-2",
+      "kind": "build-from-tiles",
+      "input": {
+       "line": "? x + ?",
+       "finds": "C",
+       "tiles": [
+        "0.3",
+        "0.5",
+        "45",
+        "15",
+        "30"
+       ],
+       "copies": "one",
+       "prompt": "Build ZoomCar's total cost for $x$ kilometres.",
+       "worked": {
+        "right": [
+         "0.2"
+        ],
+        "table": {
+         "0.1": {
+          "at": {
+           "x": "1"
+          },
+          "is": "wrong",
+          "left": "0.8",
+          "right": "45.3"
+         },
+         "0.2": {
+          "is": "right"
+         },
+         "0.3": {
+          "at": {
+           "x": "1"
+          },
+          "is": "wrong",
+          "left": "15.3",
+          "right": "45.3"
+         },
+         "0.4": {
+          "at": {
+           "x": "1"
+          },
+          "is": "wrong",
+          "left": "30.3",
+          "right": "45.3"
+         },
+         "1.0": {
+          "at": {
+           "x": "1"
+          },
+          "is": "wrong",
+          "left": "0.8",
+          "right": "45.3"
+         },
+         "1.2": {
+          "at": {
+           "x": "1"
+          },
+          "is": "wrong",
+          "left": "45.5",
+          "right": "45.3"
+         },
+         "1.3": {
+          "at": {
+           "x": "1"
+          },
+          "is": "wrong",
+          "left": "15.5",
+          "right": "45.3"
+         },
+         "1.4": {
+          "at": {
+           "x": "1"
+          },
+          "is": "wrong",
+          "left": "30.5",
+          "right": "45.3"
+         },
+         "2.0": {
+          "at": {
+           "x": "2"
+          },
+          "is": "wrong",
+          "left": "90.3",
+          "right": "45.6"
+         },
+         "2.1": {
+          "at": {
+           "x": "1"
+          },
+          "is": "wrong",
+          "left": "45.5",
+          "right": "45.3"
+         },
+         "2.3": {
+          "at": {
+           "x": "1"
+          },
+          "is": "wrong",
+          "left": "60",
+          "right": "45.3"
+         },
+         "2.4": {
+          "at": {
+           "x": "1"
+          },
+          "is": "wrong",
+          "left": "75",
+          "right": "45.3"
+         },
+         "3.0": {
+          "at": {
+           "x": "1"
+          },
+          "is": "wrong",
+          "left": "15.3",
+          "right": "45.3"
+         },
+         "3.1": {
+          "at": {
+           "x": "1"
+          },
+          "is": "wrong",
+          "left": "15.5",
+          "right": "45.3"
+         },
+         "3.2": {
+          "at": {
+           "x": "1"
+          },
+          "is": "wrong",
+          "left": "60",
+          "right": "45.3"
+         },
+         "3.4": {
+          "at": {
+           "x": "1"
+          },
+          "is": "wrong",
+          "left": "45",
+          "right": "45.3"
+         },
+         "4.0": {
+          "at": {
+           "x": "1"
+          },
+          "is": "wrong",
+          "left": "30.3",
+          "right": "45.3"
+         },
+         "4.1": {
+          "at": {
+           "x": "1"
+          },
+          "is": "wrong",
+          "left": "30.5",
+          "right": "45.3"
+         },
+         "4.2": {
+          "at": {
+           "x": "1"
+          },
+          "is": "wrong",
+          "left": "75",
+          "right": "45.3"
+         },
+         "4.3": {
+          "at": {
+           "x": "1"
+          },
+          "is": "wrong",
+          "left": "45",
+          "right": "45.3"
+         }
+        }
+       },
+       "equalTo": "0.3x + 45",
+       "mistakes": [
+        {
+         "say": "That charges $\\$45$ for every kilometre. The rate per kilometre goes with $x$; the booking fee is paid once.",
+         "tiles": [
+          "45",
+          "0.3"
+         ]
+        },
+        {
+         "say": "Those are DriveEasy's numbers. ZoomCar has the bigger booking fee.",
+         "tiles": [
+          "0.5",
+          "15"
+         ]
+        }
+       ],
+       "whyRight": "ZoomCar adds $0.30$ dollars per kilometre and a $45$ dollar fee once: $C = 0.3x + 45$."
+      }
+     },
+     {
+      "id": "keypad-3",
+      "kind": "keypad",
+      "input": {
+       "pad": "expressions",
+       "form": "expanded",
+       "prompt": "C =. Write DriveEasy's total cost for $x$ kilometres.",
+       "sameAs": "0.5x + 15",
+       "worked": {
+        "pad": "expressions",
+        "shown": [
+         "0",
+         ".",
+         "5",
+         "x",
+         "+",
+         "1",
+         "5"
+        ],
+        "target": [
+         "0",
+         ".",
+         "5",
+         "x",
+         "+",
+         "1",
+         "5"
+        ],
+        "letters": [
+         "x"
+        ]
+       },
+       "mistakes": [
+        {
+         "say": "That charges $\\$15$ per kilometre. The $0.50$ is paid each kilometre, so it goes with $x$.",
+         "entry": "15x + 0.5"
+        }
+       ],
+       "whyRight": "DriveEasy: $C = 0.5x + 15$."
+      }
+     },
+     {
+      "id": "keypad-4",
+      "kind": "keypad",
+      "input": {
+       "form": "number",
+       "after": "\\text{ km}",
+       "prompt": "x =. At what distance do the two companies cost the same?",
+       "sameAs": "(45 - 15) \\div (0.5 - 0.3)",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "1",
+         "5",
+         "0"
+        ],
+        "target": [
+         "(",
+         "4",
+         "5",
+         "-",
+         "1",
+         "5",
+         ")",
+         "÷",
+         "(",
+         "0",
+         ".",
+         "5",
+         "-",
+         "0",
+         ".",
+         "3",
+         ")"
+        ],
+        "letters": []
+       },
+       "mistakes": [
+        {
+         "say": "$60$ is $30 \\div 0.5$. After subtracting $0.3x$ from both sides of $0.3x + 45 = 0.5x + 15$, the $x$ side is $0.2x$, not $0.5x$.",
+         "entry": "60"
+        },
+        {
+         "say": "$100$ is $30 \\div 0.3$. Gather the $x$ terms on one side first: $0.5x - 0.3x$.",
+         "entry": "100"
+        },
+        {
+         "say": "$37.5$ divides by $0.8$, which adds the rates. Subtracting $0.3x$ from both sides leaves $0.5x - 0.3x$.",
+         "entry": "37.5"
+        }
+       ],
+       "whyRight": "$0.3x + 45 = 0.5x + 15$. Subtract $0.3x$ from both sides: $45 = 0.2x + 15$. Subtract $15$: $30 = 0.2x$. Divide by $0.2$: $x = 150$ km."
+      }
+     },
+     {
+      "id": "keypad-5",
+      "kind": "keypad",
+      "input": {
+       "form": "number",
+       "prompt": "C = \\$. What do both companies charge for a trip of that distance?",
+       "sameAs": "0.3 \\times 150 + 45",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "9",
+         "0"
+        ],
+        "target": [
+         "0",
+         ".",
+         "3",
+         "×",
+         "1",
+         "5",
+         "0",
+         "+",
+         "4",
+         "5"
+        ],
+        "letters": []
+       },
+       "mistakes": [
+        {
+         "say": "$45$ is ZoomCar's distance charge, $0.3 \\times 150$, or its fee alone. Add both parts of $0.3x + 45$.",
+         "entry": "45"
+        },
+        {
+         "say": "$75$ is DriveEasy's distance charge, $0.5 \\times 150$, without its $\\$15$ fee.",
+         "entry": "75"
+        }
+       ],
+       "whyRight": "ZoomCar: $0.3(150) + 45 = 90$. Check in DriveEasy: $0.5(150) + 15 = 90$. Both give $90$ dollars, so the intersection is $(150, 90)$."
+      }
+     },
+     {
+      "id": "choose-one-6",
+      "kind": "choose-one",
+      "input": {
+       "why": "$80$ km is before the intersection, where the lower fee wins. DriveEasy: $0.5(80) + 15 = 55$. ZoomCar: $0.3(80) + 45 = 69$. DriveEasy is cheaper by $14$ dollars.",
+       "answer": "a",
+       "prompt": "Your trip is 80 km. Which company is cheaper?",
+       "choices": [
+        {
+         "id": "a",
+         "label": "DriveEasy"
+        },
+        {
+         "id": "b",
+         "hint": "80 km is before the crossing at 150 km. Substitute $x = 80$ into both plans and compare.",
+         "label": "ZoomCar"
+        },
+        {
+         "id": "c",
+         "hint": "They tie only at 150 km.",
+         "label": "They cost the same."
+        }
+       ]
+      }
+     },
+     {
+      "id": "keypad-7",
+      "kind": "keypad",
+      "input": {
+       "form": "number",
+       "prompt": "\\$. A longer trip is 400 km. How many dollars does the cheaper company save you?",
+       "sameAs": "(0.5 \\times 400 + 15) - (0.3 \\times 400 + 45)",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "5",
+         "0"
+        ],
+        "target": [
+         "(",
+         "0",
+         ".",
+         "5",
+         "×",
+         "4",
+         "0",
+         "0",
+         "+",
+         "1",
+         "5",
+         ")",
+         "-",
+         "(",
+         "0",
+         ".",
+         "3",
+         "×",
+         "4",
+         "0",
+         "0",
+         "+",
+         "4",
+         "5",
+         ")"
+        ],
+        "letters": []
+       },
+       "mistakes": [
+        {
+         "say": "$80$ compares only the distance charges, $200 - 120$. Include each company's booking fee in its total.",
+         "entry": "80"
+        },
+        {
+         "say": "That takes the dearer cost from the cheaper one. A saving is the dearer cost minus the cheaper cost.",
+         "entry": "-50"
+        }
+       ],
+       "whyRight": "DriveEasy: $0.5(400) + 15 = 215$. ZoomCar: $0.3(400) + 45 = 165$. ZoomCar saves $215 - 165 = 50$ dollars, because after 150 km its lower rate wins."
+      }
+     },
+     {
+      "id": "choose-one-8",
+      "kind": "choose-one",
+      "input": {
+       "why": "DriveEasy's lower fee makes it cheaper before the intersection at $(150, 90)$; ZoomCar's lower rate makes it cheaper after it, as the 80 km and 400 km trips showed.",
+       "answer": "a",
+       "prompt": "Which is the full decision for the car rental?",
+       "choices": [
+        {
+         "id": "b",
+         "hint": "At 80 km, DriveEasy was $55$ and ZoomCar $69$. Which wins before the crossing?",
+         "label": "Under 150 km choose ZoomCar; over 150 km choose DriveEasy."
+        },
+        {
+         "id": "a",
+         "label": "Under 150 km choose DriveEasy; at 150 km both cost $90$ dollars; over 150 km choose ZoomCar."
+        },
+        {
+         "id": "c",
+         "hint": "The lower rate wins only after the crossing. Look at the 80 km trip.",
+         "label": "Always choose ZoomCar, because its rate is lower."
+        }
+       ]
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

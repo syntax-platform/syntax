@@ -5,7 +5,8 @@ export type TeachBlock =
   | { type: 'heading'; text: string }
   | { type: 'words'; text: string }
   | { type: 'list'; ordered: boolean; items: string[] }
-  | { type: 'code'; code: string }
+  /** tag: the word after the opening ```, as "java" or "text", when the author gave one. */
+  | { type: 'code'; code: string; tag?: string }
 
 const FENCE = /^```\s*([\w-]*)\s*$/
 const ITEM = /^\s*(?:[-*]|(\d+)[.)])\s+(.*)$/
@@ -17,10 +18,12 @@ export function readTeach(text: string): TeachBlock[] {
   let open: TeachBlock | null = null
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]!
-    if (FENCE.test(line)) {
+    const fence = FENCE.exec(line)
+    if (fence) {
       const code: string[] = []
       for (i++; i < lines.length && !FENCE.test(lines[i]!); i++) code.push(lines[i]!)
-      blocks.push({ type: 'code', code: code.join('\n').replace(/^\n+|\s+$/g, '') })
+      const tag = fence[1]?.toLowerCase()
+      blocks.push({ type: 'code', code: code.join('\n').replace(/^\n+|\s+$/g, ''), ...(tag ? { tag } : {}) })
       open = null
       continue
     }

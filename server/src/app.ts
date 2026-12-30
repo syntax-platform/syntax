@@ -118,7 +118,6 @@ export function createApp(
   app.route('/api/reports', reportRoutes(db, auth.origins))
   app.route('/', oauthRoutes(db, urls))
   app.get('/api/reference', act('list_lesson_types'))
-  app.get('/api/guide', act('guide'))
   app.get('/api/reference/:types', act('read_lesson_types'))
   app.post('/api/check-course', act('check_course'))
   app.get('/api/published/course/:id/lessons/:lessonId', async c => {
@@ -233,8 +232,8 @@ export function createApp(
 
   app.post('/api/courses/:id/restore', act('restore_course'))
 
-  app.post('/api/plans', act('plan_course'))
-  app.post('/api/plans/:id/lessons', act('write_lesson'))
+  app.post('/api/blueprints', act('blueprint_course'))
+  app.post('/api/blueprints/:id/lessons', act('write_lesson'))
   app.post('/api/courses', act('create_course', 201))
 
   app.get('/api/courses/:id', act('read_course'))

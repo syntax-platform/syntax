@@ -8,7 +8,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { and, asc, desc, eq, gt, inArray, isNull, or, sql, TransactionRollbackError } from 'drizzle-orm'
-import { applyOps, checkCourse, closedType, craftProblems, craftProblemsAdded, lessonTypeInShort, listLessonTypes, listOps, mixChoices, passagesInOps, readLessonType, spellOut, taskOf, upgradeCourse, withPassages, type CourseDoc, type OpCall } from '@syntax-platform/course'
+import { applyOps, chaptersOf, checkCourse, closedType, craftProblems, craftProblemsAdded, lessonTypeInShort, listLessonTypes, listOps, mixChoices, passagesInOps, readLessonType, refuses, spellOut, taskOf, upgradeCourse, withPassages, type CourseDoc, type OpCall } from '@syntax-platform/course'
 import { pictureFor } from '@syntax-platform/course/pictures'
 import { LINK_ACCESS, ROLES, type Role } from '@syntax-platform/course/actions'
 import { NOT_CHECKED, shownCodeProblemsApart, workCourseApart } from '@syntax-platform/course/work/apart'
@@ -182,7 +182,8 @@ async function firstCreation(db: Db, actor: Actor, requestId: string) {
 
 // A short id names a course in links and to an AI, so one owner never holds two with the same one.
 // Removed courses keep theirs: putting one back must not make a pair. Older duplicates stay as they are.
-async function shortIdTaken(tx: Pick<Db, 'select' | 'execute'>, ownerId: string, shortId: string) {
+/** Another short id like this one when the owner has this one already, or null when it is free. */
+async function freeShortId(tx: Pick<Db, 'select' | 'execute'>, ownerId: string, shortId: string) {
   // Two creates for one owner at once take turns here, across servers too.
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${'course-short-id:' + ownerId}))`)
   const rows = await tx.select({ shortId: sql<string>`${courses.document} ->> 'id'` }).from(courses)
@@ -196,6 +197,11 @@ async function shortIdTaken(tx: Pick<Db, 'select' | 'execute'>, ownerId: string,
   let free = `${shortId}-${n}`
   while (taken.has(free)) free = `${shortId}-${++n}`
   if (free.length > 64) free = `${shortId.slice(0, 64 - String(n).length - 1)}-${n}`
+  return free
+}
+async function shortIdTaken(tx: Pick<Db, 'select' | 'execute'>, ownerId: string, shortId: string) {
+  const free = await freeShortId(tx, ownerId, shortId)
+  if (!free) return null
   log('warn', 'course.short_id_taken', { ownerId, shortId, free })
   return fail(409, `You already have a course with the id "${shortId}". Use "${free}" instead.`, 'id_taken')
 }
@@ -208,11 +214,12 @@ function tooMuchAtOnce(actor: Pick<Actor, 'kind'>, lessons: number, again = fals
   log('warn', 'course.too_much_at_once', { lessons, again })
   return fail(422, again
     ? 'Do not send the course again: what is in it stays. Send only what changes, with page.set, page.add or lesson.add.'
-    : `These are ${lessons} lessons at once, and ${LESSONS_AT_ONCE} is the most. Nothing was saved. Plan the course with plan_course if you have it, and send one lesson at a time.`)
+    : `These are ${lessons} lessons at once, and ${LESSONS_AT_ONCE} is the most. Nothing was saved. Make a blueprint with blueprint_course if you have it, and send one lesson at a time.`)
 }
 
 /** Make a course from `input`, read as check_course reads it. Version 1 of its log is one `course.create`. */
-export async function createCourse(db: Db, actor: Actor, input: unknown, requestId?: unknown, id: string = randomUUID(), plannedTopic?: string): Promise<Done<{ id: string; version: number }>> {
+/** `ownId`: the short id is Syntax's own choice, as for a course made from a blueprint, so a taken one is swapped for a free one. */
+export async function createCourse(db: Db, actor: Actor, input: unknown, requestId?: unknown, id: string = randomUUID(), plannedTopic?: string, ownId = false): Promise<Done<{ id: string; version: number }>> {
   if (!validRequest(requestId)) return badRequest()
   if (requestId) {
     const previous = await firstCreation(db, actor, requestId)
@@ -242,6 +249,7 @@ export async function createCourse(db: Db, actor: Actor, input: unknown, request
   const refused = await db.transaction(async tx => {
     await ensureUser(tx, actor.id)
     if (actor.connectionId && !await connectionActive(tx, actor.connectionId)) return connectionRevoked()
+    if (ownId) course.id = await freeShortId(tx, actor.id, course.id) ?? course.id
     const clash = await shortIdTaken(tx, actor.id, course.id)
     if (clash) return clash
     if (actor.runId) {
@@ -434,7 +442,7 @@ export function applyCourseOps(db: Db, courseId: string, actor: Actor, ops: unkn
     return {
       ops: mixNewChoices(prepared.ops), ...plan,
       review(after) {
-        const problems = craftProblemsAdded(current.course, after, lessonTypes, OFFERED)
+        const problems = craftProblemsAdded(current.course, after, lessonTypes, OFFERED).filter(refuses)
         if (!problems.length) return null
         log('warn', 'course.craft_refused', { courseId, codes: [...new Set(problems.map(p => p.code))], problems: problems.length })
         return { ...fail(422, 'This would work, but the learner would not learn much from it.'), problems, next: 'Nothing was saved. Fix every line above and send the edit again.' }
@@ -590,7 +598,7 @@ export async function setLinkAccess(db: Db, courseId: string, access: unknown): 
 /** A course to read in pieces: its fields, each lesson and page by id, kind and task, and the
  *  checker's warnings by lesson and page id. No page inputs, so a long course stays short. */
 export function outlineOf(course: CourseDoc, version: number) {
-  const { lessons, level: _, ...fields } = course
+  const { lessons, level: _, chapters, ...fields } = course
   const checked = checkCourse(course, lessonTypes)
   const warnings = checked.warnings.map(w => {
     const [, li, pi, rest] = /^lessons\[(\d+)\](?:\.pages\[(\d+)\])?\.?(.*)$/.exec(w.at) ?? []
@@ -610,6 +618,7 @@ export function outlineOf(course: CourseDoc, version: number) {
       pages: lesson.pages.map(page => ({ id: page.id, kind: page.kind, task: taskOf(page, lessonTypes) })),
     })),
     warnings,
+    ...(chapters?.length ? { chapters: chaptersOf(course) } : {}),
   }
 }
 
@@ -641,8 +650,10 @@ async function prepareCourse(input: unknown, actor?: Pick<Actor, 'id' | 'kind'>)
   const worked = await workCourseApart(upgraded.input, actor?.id)
   const checked = worked.problems.length ? { ok: false as const, problems: worked.problems, warnings: [] } : checkCourse(worked.course, lessonTypes)
   if (checked.ok && actor && actor.kind !== 'person') {
-    const problems = [...await shownCodeProblemsApart(checked.course, actor.id), ...craftProblems(checked.course, lessonTypes, OFFERED)]
+    const found = [...await shownCodeProblemsApart(checked.course, actor.id), ...craftProblems(checked.course, lessonTypes, OFFERED)]
+    const problems = found.filter(refuses)
     if (problems.length) return { ok: false as const, problems, warnings: checked.warnings, notes: upgraded.notes }
+    checked.warnings = [...checked.warnings, ...found.filter(problem => !refuses(problem))]
     checked.course.lessons = checked.course.lessons.map(lesson => ({ ...lesson, pages: lesson.pages.map(mixChoices) }))
   }
   return { ...checked, notes: upgraded.notes }
@@ -658,7 +669,7 @@ export async function checkWholeCourse(input: unknown, actor?: Pick<Actor, 'id' 
 // What a course may be made of. A short list first, so a small AI reads it whole; each lesson type in full on asking.
 // `version` changes whenever any lesson type or edit does.
 const referenceVersion = createHash('sha256')
-  .update(JSON.stringify([listOps(), lessonTypes.names().map(name => readLessonType(lessonTypes, name))]))
+  .update(JSON.stringify([listOps(), OFFERED.names(), lessonTypes.names().map(name => readLessonType(lessonTypes, name))]))
   .digest('hex')
   .slice(0, 12)
 

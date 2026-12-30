@@ -94,7 +94,8 @@ describe('code pages in a lesson', () => {
     expect(task.textContent?.replaceAll('\u00a0', ' ')).toContain(input.prompt)
   })
 
-  it('runs for free, judges only on Check, and says why', async () => {
+  it('runs for free, judges only on Check, and says why, with the New Code Screen turned off', async () => {
+    setLabEnabled('oneRunButton', false)
     ran.mockImplementation((_, code) => result(code, code.includes('n * 2')))
     open('write-code')
     const box = await screen.findByTestId<HTMLTextAreaElement>('code-input')
@@ -109,6 +110,7 @@ describe('code pages in a lesson', () => {
     fireEvent.change(box, { target: { value: 'function double(n) {\n  return n * 2\n}' } })
     await act(async () => { fireEvent.click(screen.getByTestId('lesson-action')) })
     expect(verdict()).toBe('right')
+    setLabEnabled('oneRunButton', true)
   })
 
   it('says which values a test puts in', () => {
@@ -154,7 +156,7 @@ describe('code pages in a lesson', () => {
 
 describe('code with one button', () => {
   beforeEach(() => { localStorage.clear(); setLabEnabled('oneRunButton', true) })
-  afterEach(() => { setLabEnabled('oneRunButton', false) })
+  afterEach(() => { setLabEnabled('oneRunButton', true) })
   const tried = (code: string, got: string): CodeRun => ({
     code, right: got === '8', note: got === '8' ? '' : 'Multiply.', passed: 0, printed: [], more: false, stopped: null,
     tests: [{ ok: got === '8', got, wanted: '8', type: 'number', printed: null, stopped: null }, { ok: true, got: '0', wanted: '0', type: 'number', printed: null, stopped: null }],

@@ -100,6 +100,16 @@ describe('the card', () => {
     return host
   }
 
+  it('shows the planned lesson while its pages are arriving', () => {
+    const host = open('waiting')
+    act(() => host.app.ontoolinputpartial?.({ arguments: {
+      courseId: 'planned', chapter: 1, name: 'First Output',
+      pages: [{ kind: 'choose-one', prompt: 'What prints?', choices: [{ id: 'a', label: '`Ready`' }] }],
+    } }))
+    expect(screen.getByText('What prints?')).toBeTruthy()
+    expect(screen.getByTestId('arriving-choice-0').querySelector('code')?.textContent).toBe('Ready')
+  })
+
   it('is the lesson, with one key', () => {
     open('made')
     expect(screen.getByText('Slope of a Line')).toBeTruthy()

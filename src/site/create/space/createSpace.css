@@ -799,3 +799,43 @@
   .sx-space-play-lessons { border-right: 1px solid var(--sx-border); }
 }
 @media (max-width: 899px) { .sx-space-play-lessons { max-height: 180px; border-bottom: 1px solid var(--sx-border); } }
+
+/* How lessons open: one choice of three, each with what it means */
+
+.sx-space-order-choices {
+  display: grid;
+  gap: 8px;
+}
+
+.sx-space-order-choice {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+  text-align: left;
+  border: 1px solid var(--sx-border);
+  border-radius: var(--sx-radius-md);
+  background: var(--sx-bg);
+  color: var(--sx-ink);
+  cursor: pointer;
+  transition: border-color var(--sx-dur-fast) var(--sx-ease-out);
+}
+
+.sx-space-order-choice[aria-checked='true'] {
+  border-color: var(--sx-accent);
+  box-shadow: inset 0 0 0 1px var(--sx-accent);
+}
+
+.sx-space-order-choice:disabled {
+  cursor: progress;
+}
+
+.sx-space-order-label {
+  font-size: var(--sx-text-item);
+  font-weight: 600;
+}
+
+.sx-space-order-says {
+  font-size: var(--sx-text-meta);
+  color: var(--sx-ink-muted);
+  line-height: 1.4;
+}

@@ -23,10 +23,10 @@ export function refusalText(done: Refused): string {
  *  except in an app whose AI reads both: there every word would be read, and paid for, twice. */
 export function answerData(name: ActionName, args: Record<string, any>, answer: Record<string, any>, card: CourseJobSnapshot | undefined, runId: string, readsBoth = false): Record<string, unknown> | undefined {
   const step = {
-    ...(answer.nextUnit ? { nextUnit: answer.nextUnit, courseId: answer.courseId } : {}),
-    ...(name === 'plan_course' && answer.key ? { key: answer.key } : {}),
-    ...((name === 'plan_course' || name === 'write_lesson') && answer.nextLessonId !== undefined
-      ? { courseId: answer.courseId ?? args.courseId, nextLessonId: answer.nextLessonId } : {}),
+    ...(name === 'blueprint_course' && answer.key ? { key: answer.key } : {}),
+    ...((name === 'blueprint_course' || name === 'write_lesson') && answer.chapter !== undefined
+      ? { courseId: answer.courseId ?? args.courseId, chapter: answer.chapter } : {}),
+    ...(name === 'write_lesson' && answer.lessonId ? { lessonId: answer.lessonId } : {}),
   }
   if (readsBoth && name !== 'read_course') return step
   if (halfway(name, answer)) return { ...step, next: answer.text }
@@ -36,7 +36,8 @@ export function answerData(name: ActionName, args: Record<string, any>, answer: 
     case 'undo_run': return { runId: args.runId, undone: answer.undone, kept: answer.kept }
     case 'create_course': case 'write_lesson': case 'edit_course': case 'publish_course': case 'undo': case 'redo':
     case 'person_edit': case 'allow_publish': case 'take_back': return {
-      courseId: card?.courseId ?? args.courseId ?? answer.id, version: card?.version ?? answer.version, runId, open: card?.urls?.create,
+      // The ids and the link come from the save, so a card that failed to draw loses neither.
+      courseId: answer.courseId ?? args.courseId ?? answer.id ?? card?.courseId, version: answer.version ?? card?.version, runId, open: card?.urls?.create ?? answer.open,
       ...(name === 'write_lesson' ? { ...step, next: answer.text } : {}),
       ...(name === 'publish_course' ? { number: answer.number, shownName: answer.shownName, url: answer.url } : {}),
     }
@@ -46,7 +47,7 @@ export function answerData(name: ActionName, args: Record<string, any>, answer: 
 
 /** A lesson between the first and the last. Its AI has the course's id, link and run from the first, and gets them again
  *  with the last. Every id said once more is read again in every call after it. */
-export const halfway = (name: ActionName, answer: Record<string, any>) => name === 'write_lesson' && answer.version > 1 && typeof answer.nextLessonId === 'string'
+export const halfway = (name: ActionName, answer: Record<string, any>) => name === 'write_lesson' && answer.version > 1 && typeof answer.chapter === 'number'
 
 type Shape = { type?: unknown; description?: string; properties?: Record<string, Shape>; anyOf?: Shape[] }
 /** Names and types only, one level deep: every conversation may be sent all of these before the AI does anything. A host
@@ -67,7 +68,7 @@ export function answerSchema(name: ActionName): { type: 'object' } & Shape {
       type: 'object',
       properties: {
         courseId: { type: 'string' }, version: { type: 'integer' }, runId: RUN, open: OPEN,
-        ...(name === 'write_lesson' ? { nextLessonId: own.nextLessonId!, nextUnit: own.nextUnit!, next: { type: 'string', description: 'What to do now.' } } : {}),
+        ...(name === 'write_lesson' ? { lessonId: own.lessonId!, chapter: own.chapter!, next: { type: 'string', description: 'What to do now.' } } : {}),
         ...(name === 'publish_course' ? { number: own.number!, shownName: own.shownName!, url: { type: 'string', description: 'Where learners find it.' } } : {}),
       },
     }
@@ -77,8 +78,9 @@ export function answerSchema(name: ActionName): { type: 'object' } & Shape {
 
 export function answerText(name: ActionName, answer: Record<string, any>, card: CourseJobSnapshot | undefined): string {
   const title = card?.courseName ? `"${clip(card.courseName, 80)}"` : 'the course'
-  const id = `courseId: ${card?.courseId}`
-  const open = card?.urls?.create ? ` at ${card.urls.create}` : ''
+  const id = `courseId: ${answer.courseId ?? card?.courseId}`
+  const link = card?.urls?.create ?? answer.open
+  const open = link ? ` at ${link}` : ''
   switch (name) {
     case 'create_course': {
       const lessons = card?.outline?.lessons ?? []
@@ -86,7 +88,7 @@ export function answerText(name: ActionName, answer: Record<string, any>, card: 
       return `Created ${title} (${id}, version: ${answer.version}, ${count(lessons.length, 'lesson')}, ${count(pages, 'page')}). The person can play it now${open}.`
     }
     // The server writes these: what to send next depends on the subject and the plan, which it holds.
-    case 'plan_course': return String(answer.text)
+    case 'blueprint_course': return String(answer.text)
     case 'write_lesson': return halfway(name, answer) ? `Saved.\n\n${answer.text}` : `Saved. The person can play it now${open} (${id}).\n\n${answer.text}`
     case 'edit_course': {
       const note = answer.change?.summary ? `: ${clip(answer.change.summary, 120)}` : ''
@@ -104,11 +106,6 @@ export function answerText(name: ActionName, answer: Record<string, any>, card: 
     case 'take_back': return `The person took ${title} back: it is no longer published.`
     case 'publish_course':
       return `Published ${title} as release ${answer.number}, shown under "${answer.shownName}". Learners find it at ${answer.url}. Tell the person it is live; they can take it back in the card or in Syntax Create.`
-    case 'guide': {
-      if (!answer.topics.length) return String(answer.text)
-      const topics = (answer.topics as { topic: string; title: string }[]).map(({ topic, title }) => `- ${topic}: ${title}`)
-      return `${answer.text}\n\nOpen a topic with guide and its name:\n${topics.join('\n')}`
-    }
     default: return JSON.stringify(answer)
   }
 }

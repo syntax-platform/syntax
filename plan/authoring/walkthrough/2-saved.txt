@@ -1,0 +1,41 @@
+The blueprint is saved: "Java Ticket Prices", level high-school, 3 chapters, courseId "COURSE_ID". Write one lesson at a time, in order, with write_lesson.
+Next: write_lesson {"courseId":"COURSE_ID","chapter":1,"name":"…","type":"…","taught":["…"],"pages":["…"]}
+
+## How a lesson is written
+
+- **Say what it is, then show it.** A learner cannot use a plan of the lesson. They can use the idea, once they have seen it work. In maths: Weak: "Today we explore the exciting world of systems of equations!" Strong: "A system is two equations that must both be true for the same values." Then two equations, and the pair that fits both.
+- **Put the reason on the line that causes the result.** The learner needs to know which line, step or label made the answer, so they can do it again on a new case. In maths: Weak: "Use substitution to solve the system." Strong: "Both equations give the cost, so 6 + 2v = 4v. Now there is one equation with one unknown."
+- **Use the numbers on the screen, and say what each one means.** A rule in general words is hard to use. The same rule with the case in front of them is easy. In maths: Weak: "The intersection is where both lines meet." Strong: "At three visits, both plans cost $12. The 3 counts visits. The 12 is the price."
+- **Name what each step of a worked example does.** When a learner knows what a step is for, they can find it in a problem that looks different. In maths: "Set the two costs equal: 6 + 2v = 4v. Get v alone: 6 = 2v, so v = 3. Find the cost: 4 × 3 = 12."
+- **A wrong-answer reply says what the learner did and where to look.** "Try again" tells them nothing. Name the answer they gave, the step that produced it, and where to look, without giving the answer. In maths: Weak: "Check your work." Strong: "12 is the price where the lines meet. The question asks for the visits."
+- **Cut what does not teach.** Every sentence should help the learner do the next thing. Leave out welcomes, praise, stories the idea does not need and "let's dive in". Call one thing by one name all the way through.
+- **Say what is for later.** If a page has to show something you are not teaching yet, say so once, the way a good tutorial does: "For now, you don't need to understand `public`, `static` and `void`. You'll learn them later." Never ask about it until a lesson has explained it.
+
+## The page kinds
+
+Send each page with "kind" and its fields. ? means optional. read_lesson_types gives an example of one.
+
+- choose-one: The learner picks the one right answer from two to five choices.
+  prompt, choices: [{id, label, hint?, shows?, graph?}], answer, axes?: {x?: {min, max, label?}, y?: {min, max, label?}}, why, hint?
+- fill-gaps: The learner fills the gaps in a line of code or a sentence by picking tiles.
+  prompt, language?: javascript | typescript | python | java | html | css | json | text, text, answers: [], extra?: [], instead?: [], mistakes?: [{put, gap?, say}], also?: [], why?
+- keypad: An answer slot and an on-screen keypad.
+  prompt, before?, after?, sameAs, form?: any | number | fraction | decimal | rounded | expanded | factored, to?, pad?: numbers | expressions | calculator, mistakes?: [{entry, say}], whyRight?, figure?
+- put-in-order: The learner puts the items in order.
+  prompt, items: [{id, label}], why
+- read-code: The learner reads code one note at a time.
+  title?, body?, language: javascript | typescript | python | java | html | css | json | text, code, notes: [{on, through?, nth?, say, try?: {put, see}}]
+- text: The learner reads a short piece of explanation.
+  title?, body?, parts?: [{say, on?, nth?}]
+- workspace: The learner reads one new thing and writes a real program that uses it, in an editor with files, output and tests. Main.java runs.
+  title, teach, prompt, language: java, files: [{name, code, solution?, locked?}], tests: [{run?, gives?, prints?, types?: [], hint?, hidden?}], hints?: [], why
+
+## Write this now
+
+Chapter 1 of 3: "Make the program talk". At its end the learner can print lines of text.
+It covers: print text.
+Nothing is taught yet. Start from what the learner knows: A grade 10 student who has never programmed.
+This is the chapter's first lesson, so it is usually understand: The learner meets a new idea, explained beside an example they can follow, then uses it. Go as slowly as the idea needs. Explain each new piece before any question uses it, then ask about that piece.
+When you send it, say in "taught" what it explained, and in "later" what it showed without explaining. If it finishes the chapter, send "endsChapter": true.
+
+Next: write_lesson {"courseId":"COURSE_ID","chapter":1,"name":"…","type":"…","taught":["…"],"pages":["…"]}

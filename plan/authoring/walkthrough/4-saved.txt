@@ -1,0 +1,15 @@
+Saved. The person can play it now at https://syntax.example/create?course=COURSE_ID (courseId: COURSE_ID).
+
+Saved "Printing a Line" in chapter 1. Chapter 1 is done. Syntax noticed 2 things to look at when the course is finished.
+Next: write_lesson {"courseId":"COURSE_ID","chapter":2,"name":"…","type":"…","taught":["…"],"pages":["…"]}
+
+## Write this now
+
+Chapter 2 of 3: "Remember numbers". At its end the learner can store a number and work out a total from it.
+It covers: store numbers in variables and do arithmetic.
+Taught so far: System.out.println prints the text in its quotes, then starts a new line; text in quotes prints exactly as written, without the quotes; two println lines print two lines, in order.
+Shown, for later: public; class; static; void; main. Teach one of these before a question needs it.
+This is the chapter's first lesson, so it is usually understand: The learner meets a new idea, explained beside an example they can follow, then uses it. Go as slowly as the idea needs. Explain each new piece before any question uses it, then ask about that piece.
+When you send it, say in "taught" what it explained, and in "later" what it showed without explaining. If it finishes the chapter, send "endsChapter": true.
+
+Next: write_lesson {"courseId":"COURSE_ID","chapter":2,"name":"…","type":"…","taught":["…"],"pages":["…"]}

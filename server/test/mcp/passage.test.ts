@@ -29,7 +29,7 @@ test('an AI is told of passages, and a long text page is saved as one', async ()
   assert.match(await call('list_lesson_types', {}), /passage/)
   // Its type cannot be made new for now, and a course that exists can still be added to.
   const { body: stories } = await t.call('POST', '/api/courses', user, { course: { ...sampleCourse('stories'), subject: 'English' } })
-  assert.match(await call('plan_course', { ...plan, courseId: stories.id }), /- passage:/)
+  assert.match(await call('blueprint_course', { ...plan, courseId: stories.id }), /Nothing is saved yet[\s\S]*## The blueprint/)
 
   const { body: made } = await t.call('POST', '/api/courses', user, { course: sampleCourse('river') })
   const page = { id: 'long', kind: 'text', input: { title: 'The River', body: LONG } }

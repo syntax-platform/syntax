@@ -49,7 +49,7 @@ it('connects a real MCP client, lists ~8 KB of tools, builds a course with every
   const mcpAnn = await connectMcp(annAi.tokens.access_token)
   const mcpBob = await connectMcp(bobAi.tokens.access_token)
   try {
-    assert.match(mcpAnn.client.getInstructions() ?? '', /plan_course.*write_lesson.*press Publish.*publish_course/s)
+    assert.match(mcpAnn.client.getInstructions() ?? '', /blueprint_course.*write_lesson.*press Publish.*publish_course/s)
     // 1. Tool list: unique names matching ACTIONS, under 8 KB (with _meta.ui), no publishing tools.
     const listed = await mcpAnn.client.listTools()
     const names = listed.tools.map(tool => tool.name)

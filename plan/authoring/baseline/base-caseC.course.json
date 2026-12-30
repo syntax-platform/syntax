@@ -1,0 +1,2241 @@
+{
+ "outline": {
+  "open": "http://localhost:5189/create?course=5bfa633a-75b4-4435-988b-ae16f78b8fe5",
+  "version": 5,
+  "id": "use-the-law-of-reflection",
+  "kind": "course",
+  "name": "Use the Law of Reflection",
+  "colour": "green",
+  "picture": "pencil-ruler-in-white",
+  "subject": "Science",
+  "levelSize": 4,
+  "description": "Given a new flat-mirror ray diagram where the ray is labelled with its angle to the mirror surface, draw the normal, find the angles of incidence and reflection, and find the angle between the incident and reflected rays.",
+  "schemaVersion": 1,
+  "lessons": [
+   {
+    "id": "draw-the-normal",
+    "name": "Draw the Normal",
+    "pages": [
+     {
+      "id": "text-1",
+      "kind": "text",
+      "task": "Read this"
+     },
+     {
+      "id": "text-2",
+      "kind": "text",
+      "task": "Read this"
+     },
+     {
+      "id": "plot-3",
+      "kind": "plot",
+      "task": "Move it until it fits"
+     },
+     {
+      "id": "keypad-4",
+      "kind": "keypad",
+      "task": "Type the number"
+     },
+     {
+      "id": "match-pairs-5",
+      "kind": "match-pairs",
+      "task": "Match the pairs"
+     }
+    ]
+   },
+   {
+    "id": "measure-from-the-normal",
+    "name": "Measure from the Normal",
+    "pages": [
+     {
+      "id": "text-1",
+      "kind": "text",
+      "task": "Read this"
+     },
+     {
+      "id": "plot-2",
+      "kind": "plot",
+      "task": "Move it until it fits"
+     },
+     {
+      "id": "keypad-3",
+      "kind": "keypad",
+      "task": "Type the number"
+     },
+     {
+      "id": "keypad-4",
+      "kind": "keypad",
+      "task": "Type the number"
+     },
+     {
+      "id": "choose-one-5",
+      "kind": "choose-one",
+      "task": "Choose the right answer"
+     },
+     {
+      "id": "keypad-6",
+      "kind": "keypad",
+      "task": "Type the number"
+     }
+    ]
+   },
+   {
+    "id": "apply-the-law-of-reflection",
+    "name": "Apply the Law of Reflection",
+    "pages": [
+     {
+      "id": "text-1",
+      "kind": "text",
+      "task": "Read this"
+     },
+     {
+      "id": "text-2",
+      "kind": "text",
+      "task": "Read this"
+     },
+     {
+      "id": "plot-3",
+      "kind": "plot",
+      "task": "Move it until it fits"
+     },
+     {
+      "id": "fill-gaps-4",
+      "kind": "fill-gaps",
+      "task": "Fill the gaps"
+     },
+     {
+      "id": "keypad-5",
+      "kind": "keypad",
+      "task": "Type the number"
+     },
+     {
+      "id": "keypad-6",
+      "kind": "keypad",
+      "task": "Type the number"
+     },
+     {
+      "id": "choose-one-7",
+      "kind": "choose-one",
+      "task": "Choose the right answer"
+     },
+     {
+      "id": "keypad-8",
+      "kind": "keypad",
+      "task": "Type the number"
+     }
+    ]
+   },
+   {
+    "id": "angles-given-to-the-mirror",
+    "name": "Angles Given to the Mirror",
+    "pages": [
+     {
+      "id": "text-1",
+      "kind": "text",
+      "task": "Read this"
+     },
+     {
+      "id": "fill-gaps-2",
+      "kind": "fill-gaps",
+      "task": "Fill the gaps"
+     },
+     {
+      "id": "keypad-3",
+      "kind": "keypad",
+      "task": "Type the number"
+     },
+     {
+      "id": "keypad-4",
+      "kind": "keypad",
+      "task": "Type the number"
+     },
+     {
+      "id": "keypad-5",
+      "kind": "keypad",
+      "task": "Type the number"
+     },
+     {
+      "id": "keypad-6",
+      "kind": "keypad",
+      "task": "Type the number"
+     }
+    ]
+   },
+   {
+    "id": "solve-a-new-ray-diagram",
+    "name": "Solve a New Ray Diagram",
+    "pages": [
+     {
+      "id": "text-1",
+      "kind": "text",
+      "task": "Read this"
+     },
+     {
+      "id": "choose-one-2",
+      "kind": "choose-one",
+      "task": "Choose the right answer"
+     },
+     {
+      "id": "keypad-3",
+      "kind": "keypad",
+      "task": "Type the number"
+     },
+     {
+      "id": "keypad-4",
+      "kind": "keypad",
+      "task": "Type the number"
+     },
+     {
+      "id": "plot-5",
+      "kind": "plot",
+      "task": "Move it until it fits"
+     },
+     {
+      "id": "keypad-6",
+      "kind": "keypad",
+      "task": "Type the number"
+     },
+     {
+      "id": "keypad-7",
+      "kind": "keypad",
+      "task": "Type the number"
+     }
+    ]
+   }
+  ],
+  "warnings": []
+ },
+ "lessons": [
+  {
+   "version": 5,
+   "lesson": {
+    "id": "draw-the-normal",
+    "name": "Draw the Normal",
+    "pages": [
+     {
+      "id": "text-1",
+      "kind": "text",
+      "input": {
+       "body": "The orange line is the **incident ray**: the light travelling toward the mirror.\n\nIt touches the mirror at one spot, the **point of incidence**, labelled P. Everything you draw next starts at P.",
+       "title": "Where the light hits"
+      },
+      "before": [
+       {
+        "plot": {
+         "x": {
+          "max": 5,
+          "min": -5
+         },
+         "y": {
+          "max": 5,
+          "min": -1
+         },
+         "axes": false,
+         "curves": [],
+         "points": [
+          {
+           "x": 0,
+           "y": 0,
+           "drag": "none",
+           "name": "P",
+           "step": 0.5,
+           "label": "P"
+          },
+          {
+           "x": -2.3,
+           "y": 4,
+           "drag": "none",
+           "name": "S",
+           "step": 0.5
+          }
+         ],
+         "prompt": "",
+         "shapes": [
+          {
+           "of": [
+            [
+             -5,
+             0
+            ],
+            [
+             5,
+             0
+            ]
+           ],
+           "color": "gray",
+           "label": "mirror",
+           "shape": "segment"
+          },
+          {
+           "of": [
+            "S",
+            "P"
+           ],
+           "color": "orange",
+           "label": "incident ray",
+           "shape": "segment"
+          }
+         ],
+         "sliders": []
+        }
+       }
+      ]
+     },
+     {
+      "id": "text-2",
+      "kind": "text",
+      "input": {
+       "body": "At P, draw a dashed line that makes a right angle, 90°, with the mirror. This line is the **normal**.\n\nThe normal is a guide line, not light. Angles in a ray diagram are measured from the normal, because it is fixed by the mirror at P however the mirror is tilted.",
+       "title": "The normal"
+      },
+      "before": [
+       {
+        "plot": {
+         "x": {
+          "max": 5,
+          "min": -5
+         },
+         "y": {
+          "max": 5,
+          "min": -1
+         },
+         "axes": false,
+         "curves": [],
+         "points": [
+          {
+           "x": 0,
+           "y": 0,
+           "drag": "none",
+           "name": "P",
+           "step": 0.5,
+           "label": "P"
+          },
+          {
+           "x": -2.3,
+           "y": 4,
+           "drag": "none",
+           "name": "S",
+           "step": 0.5
+          },
+          {
+           "x": 0,
+           "y": 4,
+           "drag": "none",
+           "name": "N",
+           "step": 0.5
+          },
+          {
+           "x": 4,
+           "y": 0,
+           "drag": "none",
+           "name": "M",
+           "step": 0.5
+          }
+         ],
+         "prompt": "",
+         "shapes": [
+          {
+           "of": [
+            [
+             -5,
+             0
+            ],
+            [
+             5,
+             0
+            ]
+           ],
+           "color": "gray",
+           "label": "mirror",
+           "shape": "segment"
+          },
+          {
+           "of": [
+            "S",
+            "P"
+           ],
+           "color": "orange",
+           "label": "incident ray",
+           "shape": "segment"
+          },
+          {
+           "of": [
+            "P",
+            "N"
+           ],
+           "color": "blue",
+           "label": "normal",
+           "shape": "segment",
+           "dashed": true
+          },
+          {
+           "of": [
+            "M",
+            "P",
+            "N"
+           ],
+           "color": "blue",
+           "shape": "angle",
+           "measure": true
+          }
+         ],
+         "sliders": []
+        }
+       }
+      ]
+     },
+     {
+      "id": "plot-3",
+      "kind": "plot",
+      "input": {
+       "x": {
+        "max": 5,
+        "min": -5
+       },
+       "y": {
+        "max": 5,
+        "min": -3
+       },
+       "why": "The normal is at 90° to the mirror itself, not to the edge of the page. When the mirror tilts, the normal tilts with it.",
+       "axes": false,
+       "goal": {
+        "all": [
+         {
+          "value": "2*N.x + N.y",
+          "equals": 0,
+          "within": 0.01
+         }
+        ],
+        "say": "The dashed line meets the mirror at 90° at P, so it is the normal."
+       },
+       "hint": "Watch the angle at P between the mirror and your dashed line. It must read 90°.",
+       "wrong": "Your dashed line is not at 90° to the mirror yet. Check the angle marked at P.",
+       "points": [
+        {
+         "x": -4,
+         "y": -2,
+         "drag": "none",
+         "name": "A"
+        },
+        {
+         "x": 4,
+         "y": 2,
+         "drag": "none",
+         "name": "B"
+        },
+        {
+         "x": 0,
+         "y": 0,
+         "drag": "none",
+         "name": "P",
+         "label": "P"
+        },
+        {
+         "x": 3,
+         "y": 4.5,
+         "drag": "none",
+         "name": "S"
+        },
+        {
+         "x": -3,
+         "y": 1,
+         "max": -0.5,
+         "min": -4,
+         "name": "N",
+         "step": 0.5,
+         "color": "blue",
+         "label": "N"
+        }
+       ],
+       "prompt": "This mirror is tilted. Drag N so that the dashed line from P is the normal.",
+       "shapes": [
+        {
+         "of": [
+          "A",
+          "B"
+         ],
+         "color": "gray",
+         "label": "mirror",
+         "shape": "segment"
+        },
+        {
+         "of": [
+          "S",
+          "P"
+         ],
+         "color": "orange",
+         "label": "incident ray",
+         "shape": "segment"
+        },
+        {
+         "of": [
+          "P",
+          "N"
+         ],
+         "color": "blue",
+         "label": "your normal",
+         "shape": "segment",
+         "dashed": true
+        },
+        {
+         "of": [
+          "B",
+          "P",
+          "N"
+         ],
+         "color": "blue",
+         "shape": "angle",
+         "measure": true
+        }
+       ]
+      }
+     },
+     {
+      "id": "keypad-4",
+      "kind": "keypad",
+      "input": {
+       "form": "number",
+       "after": "^\\circ",
+       "prompt": "A mirror is tilted so that it makes 25° with the floor. The normal at P makes 90° with the mirror. What acute angle does the normal make with the floor?",
+       "sameAs": "90 - 25",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "6",
+         "5"
+        ],
+        "target": [
+         "9",
+         "0",
+         "-",
+         "2",
+         "5"
+        ],
+        "letters": []
+       },
+       "mistakes": [
+        {
+         "say": "90° is the angle between the normal and the mirror. The question asks about the floor.",
+         "entry": "90"
+        },
+        {
+         "say": "25° is the angle between the mirror and the floor. Turn the mirror line by 90° to get the normal, then compare with the floor.",
+         "entry": "25"
+        },
+        {
+         "say": "That is the angle on the other side of the normal. Give the acute angle, the one under 90°.",
+         "entry": "115"
+        }
+       ],
+       "whyRight": "The normal is 90° from the mirror, and the mirror is 25° from the floor, so the normal is $90^\\circ - 25^\\circ = 65^\\circ$ from the floor. A tilted mirror has a tilted normal."
+      }
+     },
+     {
+      "id": "match-pairs-5",
+      "kind": "match-pairs",
+      "input": {
+       "why": "The mirror and the incident ray are in the problem. You add the point of incidence and the normal, and every angle is then measured from the normal.",
+       "pairs": [
+        {
+         "id": "mirror",
+         "hint": "This is the solid line the light hits.",
+         "left": "mirror",
+         "right": "The flat, shiny surface the light bounces off"
+        },
+        {
+         "id": "ray",
+         "hint": "Incident means arriving: this one has not bounced yet.",
+         "left": "incident ray",
+         "right": "Light on its way toward the surface"
+        },
+        {
+         "id": "point",
+         "hint": "A point, not a line: where the arriving light meets the surface.",
+         "left": "point of incidence",
+         "right": "The single spot where the light touches the surface"
+        },
+        {
+         "id": "normal",
+         "hint": "It is not light at all. It is drawn so angles can be measured from it.",
+         "left": "normal",
+         "right": "A dashed guide line at 90° to the surface, through that spot"
+        }
+       ],
+       "prompt": "Match each part of a ray diagram with what it is."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "version": 5,
+   "lesson": {
+    "id": "measure-from-the-normal",
+    "name": "Measure from the Normal",
+    "pages": [
+     {
+      "id": "text-1",
+      "kind": "text",
+      "input": {
+       "body": "The incident ray makes two angles at P: 30° with the mirror and 60° with the normal.\n\nThe **angle of incidence**, written $i$, is always the angle between the incident ray and the **normal**. Here $i = 60^\\circ$, not 30°.\n\nThe two angles fill the right angle between the mirror and the normal, so they add to 90°: $30^\\circ + 60^\\circ = 90^\\circ$.",
+       "title": "Two angles at P"
+      },
+      "before": [
+       {
+        "plot": {
+         "x": {
+          "max": 5,
+          "min": -5
+         },
+         "y": {
+          "max": 5,
+          "min": -1
+         },
+         "axes": false,
+         "curves": [],
+         "points": [
+          {
+           "x": 0,
+           "y": 0,
+           "drag": "none",
+           "name": "P",
+           "step": 0.5,
+           "label": "P"
+          },
+          {
+           "x": -3.46,
+           "y": 2,
+           "drag": "none",
+           "name": "S",
+           "step": 0.5
+          },
+          {
+           "x": 0,
+           "y": 4,
+           "drag": "none",
+           "name": "N",
+           "step": 0.5
+          },
+          {
+           "x": -4.5,
+           "y": 0,
+           "drag": "none",
+           "name": "M",
+           "step": 0.5
+          }
+         ],
+         "prompt": "",
+         "shapes": [
+          {
+           "of": [
+            [
+             -5,
+             0
+            ],
+            [
+             5,
+             0
+            ]
+           ],
+           "color": "gray",
+           "label": "mirror",
+           "shape": "segment"
+          },
+          {
+           "of": [
+            "S",
+            "P"
+           ],
+           "color": "orange",
+           "label": "incident ray",
+           "shape": "segment"
+          },
+          {
+           "of": [
+            "P",
+            "N"
+           ],
+           "color": "blue",
+           "label": "normal",
+           "shape": "segment",
+           "dashed": true
+          },
+          {
+           "of": [
+            "M",
+            "P",
+            "S"
+           ],
+           "color": "gray",
+           "label": "30°",
+           "shape": "angle"
+          },
+          {
+           "of": [
+            "S",
+            "P",
+            "N"
+           ],
+           "color": "orange",
+           "label": "60°",
+           "shape": "angle"
+          }
+         ],
+         "sliders": []
+        }
+       }
+      ]
+     },
+     {
+      "id": "plot-2",
+      "kind": "plot",
+      "input": {
+       "x": {
+        "max": 5,
+        "min": -5
+       },
+       "y": {
+        "max": 5,
+        "min": -1
+       },
+       "why": "However you tilt the ray, the angle to the mirror and the angle to the normal add to 90°, because the normal is at 90° to the mirror. The angle of incidence is the orange one, measured from the normal.",
+       "axes": false,
+       "points": [
+        {
+         "x": 0,
+         "y": 0,
+         "drag": "none",
+         "name": "P",
+         "label": "P"
+        },
+        {
+         "x": -3,
+         "y": 2,
+         "max": -0.5,
+         "min": -4.5,
+         "name": "S",
+         "step": 0.5,
+         "color": "orange",
+         "label": "S"
+        },
+        {
+         "x": 0,
+         "y": 4,
+         "drag": "none",
+         "name": "N"
+        },
+        {
+         "x": -4.5,
+         "y": 0,
+         "drag": "none",
+         "name": "M"
+        }
+       ],
+       "prompt": "Drag S, the end of the incident ray. Watch the angle to the mirror and the angle to the normal. What happens to one when the other grows?",
+       "shapes": [
+        {
+         "of": [
+          [
+           -5,
+           0
+          ],
+          [
+           5,
+           0
+          ]
+         ],
+         "color": "gray",
+         "label": "mirror",
+         "shape": "segment"
+        },
+        {
+         "of": [
+          "S",
+          "P"
+         ],
+         "color": "orange",
+         "label": "incident ray",
+         "shape": "segment"
+        },
+        {
+         "of": [
+          "P",
+          "N"
+         ],
+         "color": "blue",
+         "label": "normal",
+         "shape": "segment",
+         "dashed": true
+        },
+        {
+         "of": [
+          "M",
+          "P",
+          "S"
+         ],
+         "color": "gray",
+         "shape": "angle",
+         "measure": true
+        },
+        {
+         "of": [
+          "S",
+          "P",
+          "N"
+         ],
+         "color": "orange",
+         "shape": "angle",
+         "measure": true
+        }
+       ]
+      }
+     },
+     {
+      "id": "keypad-3",
+      "kind": "keypad",
+      "input": {
+       "form": "number",
+       "after": "^\\circ",
+       "prompt": "A ray hits a flat mirror. The angle between the ray and the mirror surface is 30°. What is the angle of incidence?",
+       "sameAs": "90 - 30",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "6",
+         "0"
+        ],
+        "target": [
+         "9",
+         "0",
+         "-",
+         "3",
+         "0"
+        ],
+        "letters": []
+       },
+       "mistakes": [
+        {
+         "say": "30° is measured from the mirror surface. The angle of incidence is measured from the normal, which is 90° from the mirror.",
+         "entry": "30"
+        },
+        {
+         "say": "That adds 90°. The ray angle to the mirror and the angle of incidence share the 90° between them, so subtract.",
+         "entry": "120"
+        }
+       ],
+       "whyRight": "The normal is 90° from the mirror, so $i = 90^\\circ - 30^\\circ = 60^\\circ$."
+      }
+     },
+     {
+      "id": "keypad-4",
+      "kind": "keypad",
+      "input": {
+       "form": "number",
+       "after": "^\\circ",
+       "prompt": "Another ray hits the same mirror. This time the diagram marks 35° between the ray and the dashed normal. What is the angle of incidence?",
+       "sameAs": "35",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "3",
+         "5"
+        ],
+        "target": [
+         "3",
+         "5"
+        ],
+        "letters": []
+       },
+       "mistakes": [
+        {
+         "say": "You subtracted from 90°, but this 35° is already measured from the normal. Check which two lines form the marked angle.",
+         "entry": "55"
+        }
+       ],
+       "whyRight": "The marked angle is between the ray and the normal, which is exactly what the angle of incidence is, so $i = 35^\\circ$."
+      }
+     },
+     {
+      "id": "choose-one-5",
+      "kind": "choose-one",
+      "input": {
+       "why": "The ray lies along the normal, so the angle between them is 0°. A ray that hits straight on has $i = 0^\\circ$, even though it is 90° to the mirror.",
+       "answer": "zero",
+       "prompt": "This ray hits the mirror straight on, at 90° to the mirror surface. What is its angle of incidence?",
+       "choices": [
+        {
+         "id": "ninety",
+         "hint": "90° is the angle with the mirror surface. Which line does the angle of incidence use?",
+         "label": "90°"
+        },
+        {
+         "id": "fortyfive",
+         "hint": "The ray is not halfway between the mirror and the normal. Look at where it lies.",
+         "label": "45°"
+        },
+        {
+         "id": "zero",
+         "label": "0°"
+        }
+       ]
+      },
+      "before": [
+       {
+        "plot": {
+         "x": {
+          "max": 5,
+          "min": -5
+         },
+         "y": {
+          "max": 5,
+          "min": -1
+         },
+         "axes": false,
+         "curves": [],
+         "points": [
+          {
+           "x": 0,
+           "y": 0,
+           "drag": "none",
+           "name": "P",
+           "step": 0.5,
+           "label": "P"
+          },
+          {
+           "x": 0,
+           "y": 4.5,
+           "drag": "none",
+           "name": "S",
+           "step": 0.5
+          },
+          {
+           "x": 0,
+           "y": 4,
+           "drag": "none",
+           "name": "N",
+           "step": 0.5
+          }
+         ],
+         "prompt": "",
+         "shapes": [
+          {
+           "of": [
+            [
+             -5,
+             0
+            ],
+            [
+             5,
+             0
+            ]
+           ],
+           "color": "gray",
+           "label": "mirror",
+           "shape": "segment"
+          },
+          {
+           "of": [
+            "S",
+            "P"
+           ],
+           "color": "orange",
+           "label": "incident ray",
+           "shape": "segment"
+          },
+          {
+           "of": [
+            "P",
+            "N"
+           ],
+           "color": "blue",
+           "label": "normal",
+           "shape": "segment",
+           "dashed": true
+          }
+         ],
+         "sliders": []
+        }
+       }
+      ]
+     },
+     {
+      "id": "keypad-6",
+      "kind": "keypad",
+      "input": {
+       "form": "decimal",
+       "after": "^\\circ",
+       "prompt": "A ray strikes a flat mirror, making an angle of 47.5° with the mirror surface. Find the angle of incidence.",
+       "sameAs": "90 - 47.5",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "4",
+         "2",
+         ".",
+         "5"
+        ],
+        "target": [
+         "9",
+         "0",
+         "-",
+         "4",
+         "7",
+         ".",
+         "5"
+        ],
+        "letters": []
+       },
+       "mistakes": [
+        {
+         "say": "47.5° is the angle to the mirror surface. Which reference line does the angle of incidence use?",
+         "entry": "47.5"
+        },
+        {
+         "say": "Adding 90° goes past the normal. The two angles share the right angle, so one is 90° minus the other.",
+         "entry": "137.5"
+        }
+       ],
+       "whyRight": "Draw the normal at P. It is 90° from the mirror, so $i = 90^\\circ - 47.5^\\circ = 42.5^\\circ$."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "version": 5,
+   "lesson": {
+    "id": "apply-the-law-of-reflection",
+    "name": "Apply the Law of Reflection",
+    "pages": [
+     {
+      "id": "text-1",
+      "kind": "text",
+      "input": {
+       "body": "The light that leaves the mirror is the **reflected ray**, in teal.\n\nThe **angle of reflection**, written $r$, is the angle between the reflected ray and the normal. It uses the same reference line as $i$: the normal, never the mirror.\n\nHere the incident ray comes in at $i = 40^\\circ$ on the left of the normal, and the reflected ray leaves at $r = 40^\\circ$ on the right.",
+       "title": "The ray that leaves"
+      },
+      "before": [
+       {
+        "plot": {
+         "x": {
+          "max": 5,
+          "min": -5
+         },
+         "y": {
+          "max": 5,
+          "min": -1
+         },
+         "axes": false,
+         "curves": [],
+         "points": [
+          {
+           "x": 0,
+           "y": 0,
+           "drag": "none",
+           "name": "P",
+           "step": 0.5,
+           "label": "P"
+          },
+          {
+           "x": -2.57,
+           "y": 3.06,
+           "drag": "none",
+           "name": "S",
+           "step": 0.5
+          },
+          {
+           "x": 2.57,
+           "y": 3.06,
+           "drag": "none",
+           "name": "R",
+           "step": 0.5
+          },
+          {
+           "x": 0,
+           "y": 4,
+           "drag": "none",
+           "name": "N",
+           "step": 0.5
+          }
+         ],
+         "prompt": "",
+         "shapes": [
+          {
+           "of": [
+            [
+             -5,
+             0
+            ],
+            [
+             5,
+             0
+            ]
+           ],
+           "color": "gray",
+           "label": "mirror",
+           "shape": "segment"
+          },
+          {
+           "of": [
+            "S",
+            "P"
+           ],
+           "color": "orange",
+           "label": "incident ray",
+           "shape": "segment"
+          },
+          {
+           "of": [
+            "P",
+            "R"
+           ],
+           "color": "teal",
+           "label": "reflected ray",
+           "shape": "segment"
+          },
+          {
+           "of": [
+            "P",
+            "N"
+           ],
+           "color": "blue",
+           "label": "normal",
+           "shape": "segment",
+           "dashed": true
+          },
+          {
+           "of": [
+            "S",
+            "P",
+            "N"
+           ],
+           "color": "orange",
+           "label": "i = 40°",
+           "shape": "angle"
+          },
+          {
+           "of": [
+            "N",
+            "P",
+            "R"
+           ],
+           "color": "teal",
+           "label": "r = 40°",
+           "shape": "angle"
+          }
+         ],
+         "sliders": []
+        }
+       }
+      ]
+     },
+     {
+      "id": "text-2",
+      "kind": "text",
+      "input": {
+       "body": "The **law of reflection** says two things about a flat mirror:\n\n1. The angle of reflection equals the angle of incidence: $r = i$, both measured from the normal.\n2. The incident ray, the reflected ray and the normal lie in the same flat plane, so the reflected ray leaves on the other side of the normal.\n\nSo once you have drawn the normal and found $i$, you know where the reflected ray goes: the same angle from the normal, on the opposite side.",
+       "title": "The law of reflection"
+      }
+     },
+     {
+      "id": "plot-3",
+      "kind": "plot",
+      "input": {
+       "x": {
+        "max": 5,
+        "min": -5
+       },
+       "y": {
+        "max": 5,
+        "min": -1
+       },
+       "why": "Wherever S goes, the teal angle matches the orange one. That is $r = i$, with both angles measured from the normal.",
+       "axes": false,
+       "points": [
+        {
+         "x": 0,
+         "y": 0,
+         "drag": "none",
+         "name": "P",
+         "label": "P"
+        },
+        {
+         "x": -3,
+         "y": 2,
+         "max": -0.5,
+         "min": -4.5,
+         "name": "S",
+         "step": 0.5,
+         "color": "orange",
+         "label": "S"
+        },
+        {
+         "x": 0,
+         "y": 4,
+         "drag": "none",
+         "name": "N"
+        }
+       ],
+       "prompt": "Drag S to change the incident ray. Watch the reflected ray and the two angles measured from the normal.",
+       "shapes": [
+        {
+         "of": [
+          [
+           -5,
+           0
+          ],
+          [
+           5,
+           0
+          ]
+         ],
+         "color": "gray",
+         "label": "mirror",
+         "shape": "segment"
+        },
+        {
+         "of": [
+          "S",
+          "P"
+         ],
+         "color": "orange",
+         "label": "incident ray",
+         "shape": "segment"
+        },
+        {
+         "of": [
+          "P",
+          [
+           "-S.x",
+           "S.y"
+          ]
+         ],
+         "color": "teal",
+         "label": "reflected ray",
+         "shape": "segment"
+        },
+        {
+         "of": [
+          "P",
+          "N"
+         ],
+         "color": "blue",
+         "label": "normal",
+         "shape": "segment",
+         "dashed": true
+        },
+        {
+         "of": [
+          "S",
+          "P",
+          "N"
+         ],
+         "color": "orange",
+         "shape": "angle",
+         "measure": true
+        },
+        {
+         "of": [
+          "N",
+          "P",
+          [
+           "-S.x",
+           "S.y"
+          ]
+         ],
+         "color": "teal",
+         "shape": "angle",
+         "measure": true
+        }
+       ]
+      }
+     },
+     {
+      "id": "fill-gaps-4",
+      "kind": "fill-gaps",
+      "input": {
+       "why": "$r = i$, and both are measured from the normal, the dashed line at 90° to the mirror at P.",
+       "text": "The angle of reflection ___ the angle of incidence, and both angles are measured from the ___.",
+       "prompt": "Complete the law of reflection for a flat mirror.",
+       "answers": [
+        "equals",
+        "normal"
+       ],
+       "instead": [
+        [
+         "is 90° minus",
+         "is double"
+        ],
+        [
+         "mirror surface",
+         "incident ray"
+        ]
+       ],
+       "mistakes": [
+        {
+         "gap": 1,
+         "put": "is 90° minus",
+         "say": "Subtracting from 90° switches between the mirror and the normal. The law compares two angles that already use the same line."
+        },
+        {
+         "gap": 1,
+         "put": "is double",
+         "say": "Double the angle of incidence is the angle between the two rays, not the angle of reflection."
+        },
+        {
+         "gap": 2,
+         "put": "mirror surface",
+         "say": "Angles to the mirror surface are what questions sometimes give you. The law itself uses the line at 90° to the mirror."
+        },
+        {
+         "gap": 2,
+         "put": "incident ray",
+         "say": "The incident ray is one side of the angle. Which dashed line is the other side for both angles?"
+        }
+       ]
+      }
+     },
+     {
+      "id": "keypad-5",
+      "kind": "keypad",
+      "input": {
+       "form": "number",
+       "after": "^\\circ",
+       "prompt": "A ray hits a flat mirror with an angle of incidence of 28°. What is the angle of reflection?",
+       "sameAs": "28",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "2",
+         "8"
+        ],
+        "target": [
+         "2",
+         "8"
+        ],
+        "letters": []
+       },
+       "mistakes": [
+        {
+         "say": "62° is the angle between the reflected ray and the mirror. The angle of reflection is measured from the normal, like the 28°.",
+         "entry": "62"
+        }
+       ],
+       "whyRight": "By the law of reflection, $r = i = 28^\\circ$. Both are measured from the normal."
+      }
+     },
+     {
+      "id": "keypad-6",
+      "kind": "keypad",
+      "input": {
+       "form": "number",
+       "after": "^\\circ",
+       "prompt": "For the same ray, with $i = 28^\\circ$, what is the angle between the incident ray and the reflected ray?",
+       "sameAs": "2 \\times 28",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "5",
+         "6"
+        ],
+        "target": [
+         "2",
+         "×",
+         "2",
+         "8"
+        ],
+        "letters": []
+       },
+       "mistakes": [
+        {
+         "say": "28° takes you from the incident ray only as far as the normal. The reflected ray is another 28° past it, on the other side.",
+         "entry": "28"
+        },
+        {
+         "say": "That is $180^\\circ - 56^\\circ$, the space outside the two rays. Count from the incident ray, across the normal, to the reflected ray.",
+         "entry": "124"
+        }
+       ],
+       "whyRight": "From the incident ray to the normal is $i = 28^\\circ$, and from the normal to the reflected ray is $r = 28^\\circ$. Together: $28^\\circ + 28^\\circ = 56^\\circ$."
+      }
+     },
+     {
+      "id": "choose-one-7",
+      "kind": "choose-one",
+      "input": {
+       "why": "Jo measured $i$ from the normal but the reflected ray from the mirror. With both from the normal, $r = 50^\\circ$, which leaves $90^\\circ - 50^\\circ = 40^\\circ$ between the reflected ray and the mirror.",
+       "answer": "fix",
+       "prompt": "The angle of incidence is 50°. Jo drew the reflected ray so it makes 50° with the mirror. What should Jo change?",
+       "choices": [
+        {
+         "id": "same",
+         "hint": "The law compares two angles measured from the same line. Which line is Jo’s 50° measured from?",
+         "label": "Nothing: 50° in and 50° out follows the law"
+        },
+        {
+         "id": "fix",
+         "label": "Draw it 50° from the normal, so it makes 40° with the mirror"
+        },
+        {
+         "id": "side",
+         "hint": "The reflected ray is already on the correct side. Look at which reference line Jo used for its angle.",
+         "label": "Move it to the same side of the normal as the incident ray"
+        }
+       ]
+      },
+      "before": [
+       {
+        "plot": {
+         "x": {
+          "max": 5,
+          "min": -5
+         },
+         "y": {
+          "max": 5,
+          "min": -1
+         },
+         "axes": false,
+         "curves": [],
+         "points": [
+          {
+           "x": 0,
+           "y": 0,
+           "drag": "none",
+           "name": "P",
+           "step": 0.5,
+           "label": "P"
+          },
+          {
+           "x": -3.06,
+           "y": 2.57,
+           "drag": "none",
+           "name": "S",
+           "step": 0.5
+          },
+          {
+           "x": 2.57,
+           "y": 3.06,
+           "drag": "none",
+           "name": "R",
+           "step": 0.5
+          },
+          {
+           "x": 0,
+           "y": 4,
+           "drag": "none",
+           "name": "N",
+           "step": 0.5
+          },
+          {
+           "x": 4.5,
+           "y": 0,
+           "drag": "none",
+           "name": "M",
+           "step": 0.5
+          }
+         ],
+         "prompt": "",
+         "shapes": [
+          {
+           "of": [
+            [
+             -5,
+             0
+            ],
+            [
+             5,
+             0
+            ]
+           ],
+           "color": "gray",
+           "label": "mirror",
+           "shape": "segment"
+          },
+          {
+           "of": [
+            "S",
+            "P"
+           ],
+           "color": "orange",
+           "label": "incident ray",
+           "shape": "segment"
+          },
+          {
+           "of": [
+            "P",
+            "R"
+           ],
+           "color": "teal",
+           "label": "Jo’s reflected ray",
+           "shape": "segment"
+          },
+          {
+           "of": [
+            "P",
+            "N"
+           ],
+           "color": "blue",
+           "label": "normal",
+           "shape": "segment",
+           "dashed": true
+          },
+          {
+           "of": [
+            "S",
+            "P",
+            "N"
+           ],
+           "color": "orange",
+           "label": "i = 50°",
+           "shape": "angle"
+          },
+          {
+           "of": [
+            "R",
+            "P",
+            "M"
+           ],
+           "color": "teal",
+           "label": "50°",
+           "shape": "angle"
+          }
+         ],
+         "sliders": []
+        }
+       }
+      ]
+     },
+     {
+      "id": "keypad-8",
+      "kind": "keypad",
+      "input": {
+       "form": "decimal",
+       "after": "^\\circ",
+       "prompt": "A ray has an angle of incidence of 36.5° on a flat mirror. Find the angle between the incident ray and the reflected ray.",
+       "sameAs": "2 \\times 36.5",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "7",
+         "3"
+        ],
+        "target": [
+         "2",
+         "×",
+         "3",
+         "6",
+         ".",
+         "5"
+        ],
+        "letters": []
+       },
+       "mistakes": [
+        {
+         "say": "That is the angle of reflection alone, from the normal to the reflected ray. The question starts at the incident ray.",
+         "entry": "36.5"
+        },
+        {
+         "say": "That is $180^\\circ - 73^\\circ$, the space outside the two rays. Go from the incident ray, across the normal, to the reflected ray.",
+         "entry": "107"
+        },
+        {
+         "say": "53.5° is an angle to the mirror. Both angles here are measured from the normal.",
+         "entry": "53.5"
+        }
+       ],
+       "whyRight": "$r = i = 36.5^\\circ$, so the angle between the rays is $36.5^\\circ + 36.5^\\circ = 73^\\circ$."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "version": 5,
+   "lesson": {
+    "id": "angles-given-to-the-mirror",
+    "name": "Angles Given to the Mirror",
+    "pages": [
+     {
+      "id": "text-1",
+      "kind": "text",
+      "input": {
+       "body": "A question says: *a ray strikes a flat mirror at 27° to its surface. Find the angle of reflection.*\n\nThe 27° sits between the ray and the **mirror**, so it is not $i$. Draw the normal at P first. The angle to the mirror and $i$ share the 90° between the mirror and the normal, so $i = 90^\\circ - 27^\\circ = 63^\\circ$. Only now can you use the law of reflection: $r = i = 63^\\circ$.\n\nThe reflected ray then also makes 27° with the mirror, on the other side of the normal.",
+       "title": "When the angle is to the mirror"
+      },
+      "before": [
+       {
+        "plot": {
+         "x": {
+          "max": 5,
+          "min": -5
+         },
+         "y": {
+          "max": 5,
+          "min": -1
+         },
+         "axes": false,
+         "curves": [],
+         "points": [
+          {
+           "x": 0,
+           "y": 0,
+           "drag": "none",
+           "name": "P",
+           "step": 0.5,
+           "label": "P"
+          },
+          {
+           "x": -3.56,
+           "y": 1.82,
+           "drag": "none",
+           "name": "S",
+           "step": 0.5
+          },
+          {
+           "x": 3.56,
+           "y": 1.82,
+           "drag": "none",
+           "name": "R",
+           "step": 0.5
+          },
+          {
+           "x": 0,
+           "y": 4,
+           "drag": "none",
+           "name": "N",
+           "step": 0.5
+          },
+          {
+           "x": -4.5,
+           "y": 0,
+           "drag": "none",
+           "name": "L",
+           "step": 0.5
+          },
+          {
+           "x": 4.5,
+           "y": 0,
+           "drag": "none",
+           "name": "K",
+           "step": 0.5
+          }
+         ],
+         "prompt": "",
+         "shapes": [
+          {
+           "of": [
+            [
+             -5,
+             0
+            ],
+            [
+             5,
+             0
+            ]
+           ],
+           "color": "gray",
+           "label": "mirror",
+           "shape": "segment"
+          },
+          {
+           "of": [
+            "S",
+            "P"
+           ],
+           "color": "orange",
+           "label": "incident ray",
+           "shape": "segment"
+          },
+          {
+           "of": [
+            "P",
+            "R"
+           ],
+           "color": "teal",
+           "label": "reflected ray",
+           "shape": "segment"
+          },
+          {
+           "of": [
+            "P",
+            "N"
+           ],
+           "color": "blue",
+           "label": "normal",
+           "shape": "segment",
+           "dashed": true
+          },
+          {
+           "of": [
+            "L",
+            "P",
+            "S"
+           ],
+           "color": "gray",
+           "label": "27° given",
+           "shape": "angle"
+          },
+          {
+           "of": [
+            "S",
+            "P",
+            "N"
+           ],
+           "color": "orange",
+           "label": "i = 63°",
+           "shape": "angle"
+          },
+          {
+           "of": [
+            "N",
+            "P",
+            "R"
+           ],
+           "color": "teal",
+           "label": "r = 63°",
+           "shape": "angle"
+          },
+          {
+           "of": [
+            "R",
+            "P",
+            "K"
+           ],
+           "color": "gray",
+           "label": "27°",
+           "shape": "angle"
+          }
+         ],
+         "sliders": []
+        }
+       }
+      ]
+     },
+     {
+      "id": "fill-gaps-2",
+      "kind": "fill-gaps",
+      "input": {
+       "why": "The 40° is to the mirror surface, and the mirror and normal meet at 90°, so $i = 90^\\circ - 40^\\circ = 50^\\circ$, and then $r = 50^\\circ$.",
+       "text": "The 40° is measured from the ___, so I subtract it from ___ to get the angle of incidence.",
+       "prompt": "A ray strikes a mirror at 40° to its surface. Complete the first step of finding the angle of reflection.",
+       "answers": [
+        "mirror surface",
+        "90°"
+       ],
+       "instead": [
+        [
+         "normal",
+         "reflected ray"
+        ],
+        [
+         "180°",
+         "the angle of reflection"
+        ]
+       ],
+       "mistakes": [
+        {
+         "gap": 1,
+         "put": "normal",
+         "say": "If the 40° were from the normal it would already be $i$. Read the question again: what is the ray at 40° to?"
+        },
+        {
+         "gap": 1,
+         "put": "reflected ray",
+         "say": "The question gives an angle for the incident ray only. Which line does it compare the ray with?"
+        },
+        {
+         "gap": 2,
+         "put": "180°",
+         "say": "180° is a straight line. The mirror and the normal meet at a right angle, so the two angles share that."
+        },
+        {
+         "gap": 2,
+         "put": "the angle of reflection",
+         "say": "The angle of reflection is what you are finding, so it cannot be used yet. Which fixed angle lies between the mirror and the normal?"
+        }
+       ]
+      }
+     },
+     {
+      "id": "keypad-3",
+      "kind": "keypad",
+      "input": {
+       "form": "number",
+       "after": "^\\circ",
+       "prompt": "A ray strikes a flat mirror at 27° to the mirror surface. What is the angle of reflection?",
+       "sameAs": "90 - 27",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "6",
+         "3"
+        ],
+        "target": [
+         "9",
+         "0",
+         "-",
+         "2",
+         "7"
+        ],
+        "letters": []
+       },
+       "mistakes": [
+        {
+         "say": "27° is measured from the mirror surface. The angle of reflection is measured from the normal, so first find $i$ from the normal.",
+         "entry": "27"
+        },
+        {
+         "say": "Adding 90° goes past the normal. The angle to the mirror and $i$ together make 90°.",
+         "entry": "117"
+        }
+       ],
+       "whyRight": "$i = 90^\\circ - 27^\\circ = 63^\\circ$, and $r = i$, so $r = 63^\\circ$."
+      }
+     },
+     {
+      "id": "keypad-4",
+      "kind": "keypad",
+      "input": {
+       "form": "decimal",
+       "after": "^\\circ",
+       "prompt": "A ray strikes a flat mirror at 58.5° to its surface. Find the angle of reflection.",
+       "sameAs": "90 - 58.5",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "3",
+         "1",
+         ".",
+         "5"
+        ],
+        "target": [
+         "9",
+         "0",
+         "-",
+         "5",
+         "8",
+         ".",
+         "5"
+        ],
+        "letters": []
+       },
+       "mistakes": [
+        {
+         "say": "That is the angle to the mirror surface, copied across. Which line is the angle of reflection measured from?",
+         "entry": "58.5"
+        }
+       ],
+       "whyRight": "$i = 90^\\circ - 58.5^\\circ = 31.5^\\circ$, so $r = 31.5^\\circ$."
+      }
+     },
+     {
+      "id": "keypad-5",
+      "kind": "keypad",
+      "input": {
+       "form": "decimal",
+       "after": "^\\circ",
+       "prompt": "For the same ray, at 58.5° to the mirror surface, what angle does the reflected ray make with the mirror surface?",
+       "sameAs": "90 - (90 - 58.5)",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "5",
+         "8",
+         ".",
+         "5"
+        ],
+        "target": [
+         "9",
+         "0",
+         "-",
+         "(",
+         "9",
+         "0",
+         "-",
+         "5",
+         "8",
+         ".",
+         "5",
+         ")"
+        ],
+        "letters": []
+       },
+       "mistakes": [
+        {
+         "say": "31.5° is the angle of reflection, measured from the normal. The question now asks about the mirror surface.",
+         "entry": "31.5"
+        }
+       ],
+       "whyRight": "$r = 31.5^\\circ$ from the normal, so the reflected ray is $90^\\circ - 31.5^\\circ = 58.5^\\circ$ from the mirror, the same as the incident ray."
+      }
+     },
+     {
+      "id": "keypad-6",
+      "kind": "keypad",
+      "input": {
+       "form": "number",
+       "after": "^\\circ",
+       "prompt": "A ray strikes a flat mirror at 22° to its surface. What is the angle between the incident ray and the reflected ray?",
+       "sameAs": "2 \\times (90 - 22)",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "1",
+         "3",
+         "6"
+        ],
+        "target": [
+         "2",
+         "×",
+         "(",
+         "9",
+         "0",
+         "-",
+         "2",
+         "2",
+         ")"
+        ],
+        "letters": []
+       },
+       "mistakes": [
+        {
+         "say": "That doubles the angle to the mirror. The two angles that add up across the normal are $i$ and $r$, each measured from the normal.",
+         "entry": "44"
+        },
+        {
+         "say": "68° is $i$, from the incident ray to the normal only. The reflected ray is as far again on the other side.",
+         "entry": "68"
+        }
+       ],
+       "whyRight": "$i = 90^\\circ - 22^\\circ = 68^\\circ$ and $r = 68^\\circ$, so the rays are $68^\\circ + 68^\\circ = 136^\\circ$ apart."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "version": 5,
+   "lesson": {
+    "id": "solve-a-new-ray-diagram",
+    "name": "Solve a New Ray Diagram",
+    "pages": [
+     {
+      "id": "text-1",
+      "kind": "text",
+      "input": {
+       "body": "Every flat-mirror question comes down to the same moves. Draw the normal at P, then find the angle between the incident ray and the normal. If the question already gives that angle, it is $i$. If it gives the angle to the mirror surface, subtract it from 90°. Then $r = i$, and the angle between the two rays is $i + r$.\n\nThe only decision is the first one: which two lines form the angle you were given?",
+       "title": "Check the reference line first"
+      }
+     },
+     {
+      "id": "choose-one-2",
+      "kind": "choose-one",
+      "input": {
+       "why": "Only the angle to the surface uses the wrong reference line. It becomes $i = 90^\\circ - 35^\\circ = 55^\\circ$.",
+       "answer": "surface",
+       "prompt": "Which of these questions needs you to subtract from 90° before you can use $r = i$?",
+       "choices": [
+        {
+         "id": "normal",
+         "hint": "An angle to the normal is already the angle of incidence.",
+         "label": "A ray strikes a mirror at 35° to the normal."
+        },
+        {
+         "id": "surface",
+         "label": "A ray strikes a mirror at 35° to its surface."
+        },
+        {
+         "id": "incidence",
+         "hint": "This gives $i$ directly. Nothing needs converting.",
+         "label": "A ray has an angle of incidence of 35°."
+        }
+       ]
+      }
+     },
+     {
+      "id": "keypad-3",
+      "kind": "keypad",
+      "input": {
+       "form": "number",
+       "after": "^\\circ",
+       "prompt": "A ray strikes a flat mirror at 41° to the normal. What is the angle between the incident ray and the reflected ray?",
+       "sameAs": "2 \\times 41",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "8",
+         "2"
+        ],
+        "target": [
+         "2",
+         "×",
+         "4",
+         "1"
+        ],
+        "letters": []
+       },
+       "mistakes": [
+        {
+         "say": "You subtracted from 90° first, but 41° is already measured from the normal. Check which two lines form the given angle.",
+         "entry": "98"
+        },
+        {
+         "say": "41° only reaches from the incident ray to the normal. The reflected ray is the same angle again on the other side.",
+         "entry": "41"
+        }
+       ],
+       "whyRight": "The 41° is to the normal, so $i = 41^\\circ$, $r = 41^\\circ$, and the rays are $82^\\circ$ apart."
+      }
+     },
+     {
+      "id": "keypad-4",
+      "kind": "keypad",
+      "input": {
+       "form": "number",
+       "after": "^\\circ",
+       "prompt": "A ray strikes a flat mirror at 18° to the mirror surface. What is the angle of reflection?",
+       "sameAs": "90 - 18",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "7",
+         "2"
+        ],
+        "target": [
+         "9",
+         "0",
+         "-",
+         "1",
+         "8"
+        ],
+        "letters": []
+       },
+       "mistakes": [
+        {
+         "say": "18° is measured from the mirror surface. The angle of reflection is measured from the normal.",
+         "entry": "18"
+        },
+        {
+         "say": "That doubles the angle to the surface. The question asks for one angle, measured from the normal.",
+         "entry": "36"
+        }
+       ],
+       "whyRight": "$i = 90^\\circ - 18^\\circ = 72^\\circ$, so $r = 72^\\circ$."
+      }
+     },
+     {
+      "id": "plot-5",
+      "kind": "plot",
+      "input": {
+       "x": {
+        "max": 5,
+        "min": -5
+       },
+       "y": {
+        "max": 5,
+        "min": -0.5
+       },
+       "why": "The 34° is to the mirror, so $i = 90^\\circ - 34^\\circ = 56^\\circ$. The reflected ray leaves 56° from the normal on the other side, which puts it 34° above the mirror on the left.",
+       "axes": false,
+       "goal": {
+        "all": [
+         {
+          "value": "N.x",
+          "equals": 0,
+          "within": 0.01
+         },
+         {
+          "value": "R.y + 0.6745*R.x",
+          "equals": 0,
+          "within": 0.1
+         }
+        ],
+        "say": "The normal is at 90° to the mirror, and the reflected ray is 56° from it on the left."
+       },
+       "hint": "Draw the normal first. Then work out $i$ from the 34° before you place R.",
+       "wrong": "Check two things: is your dashed line at 90° to the mirror, and is the teal angle equal to the angle of incidence?",
+       "points": [
+        {
+         "x": 0,
+         "y": 0,
+         "drag": "none",
+         "name": "P",
+         "label": "P"
+        },
+        {
+         "x": 3.32,
+         "y": 2.24,
+         "drag": "none",
+         "name": "S"
+        },
+        {
+         "x": 4.5,
+         "y": 0,
+         "drag": "none",
+         "name": "K"
+        },
+        {
+         "x": 2,
+         "y": 3.5,
+         "name": "N",
+         "step": 0.5,
+         "color": "blue",
+         "label": "N"
+        },
+        {
+         "x": -4,
+         "y": 4,
+         "max": -0.5,
+         "min": -4.5,
+         "name": "R",
+         "step": 0.5,
+         "color": "teal",
+         "label": "R"
+        }
+       ],
+       "prompt": "The ray arrives at 34° to the mirror. Drag N to draw the normal. Then drag R to place the reflected ray.",
+       "shapes": [
+        {
+         "of": [
+          [
+           -5,
+           0
+          ],
+          [
+           5,
+           0
+          ]
+         ],
+         "color": "gray",
+         "label": "mirror",
+         "shape": "segment"
+        },
+        {
+         "of": [
+          "S",
+          "P"
+         ],
+         "color": "orange",
+         "label": "incident ray",
+         "shape": "segment"
+        },
+        {
+         "of": [
+          "S",
+          "P",
+          "K"
+         ],
+         "color": "gray",
+         "label": "34°",
+         "shape": "angle"
+        },
+        {
+         "of": [
+          "P",
+          "N"
+         ],
+         "color": "blue",
+         "label": "normal",
+         "shape": "segment",
+         "dashed": true
+        },
+        {
+         "of": [
+          "P",
+          "R"
+         ],
+         "color": "teal",
+         "label": "reflected ray",
+         "shape": "segment"
+        },
+        {
+         "of": [
+          "N",
+          "P",
+          "R"
+         ],
+         "color": "teal",
+         "shape": "angle",
+         "measure": true
+        }
+       ]
+      }
+     },
+     {
+      "id": "keypad-6",
+      "kind": "keypad",
+      "input": {
+       "form": "number",
+       "after": "^\\circ",
+       "prompt": "In that diagram, the ray arrives at 34° to the mirror surface. What is the angle of incidence?",
+       "sameAs": "90 - 34",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "5",
+         "6"
+        ],
+        "target": [
+         "9",
+         "0",
+         "-",
+         "3",
+         "4"
+        ],
+        "letters": []
+       },
+       "mistakes": [
+        {
+         "say": "34° is printed between the ray and the mirror. The angle of incidence is between the ray and the normal.",
+         "entry": "34"
+        }
+       ],
+       "whyRight": "$i = 90^\\circ - 34^\\circ = 56^\\circ$."
+      }
+     },
+     {
+      "id": "keypad-7",
+      "kind": "keypad",
+      "input": {
+       "form": "number",
+       "after": "^\\circ",
+       "prompt": "For the same diagram, what is the angle between the incident ray and the reflected ray?",
+       "sameAs": "2 \\times (90 - 34)",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "1",
+         "1",
+         "2"
+        ],
+        "target": [
+         "2",
+         "×",
+         "(",
+         "9",
+         "0",
+         "-",
+         "3",
+         "4",
+         ")"
+        ],
+        "letters": []
+       },
+       "mistakes": [
+        {
+         "say": "That doubles the angle to the mirror. The two angles that meet at the normal are $i$ and $r$.",
+         "entry": "68"
+        },
+        {
+         "say": "56° only reaches from one ray to the normal. Add the angle on the other side.",
+         "entry": "56"
+        }
+       ],
+       "whyRight": "$i = 56^\\circ$ and $r = 56^\\circ$, so the rays are $112^\\circ$ apart."
+      }
+     }
+    ]
+   }
+  }
+ ]
+}
