@@ -49,6 +49,19 @@
         "math-methods",
         "fuel-planner"
       ]
+    },
+    {
+      "id": "text",
+      "name": "Work with Text",
+      "about": "Measure text, change its case, find a character by its position, and compare two pieces of text. You'll also put quotes and new lines inside text, and build report lines from it.",
+      "lessons": [
+        "text-methods",
+        "find-in-text",
+        "special-characters",
+        "compare-text",
+        "build-text",
+        "crew-badge"
+      ]
     }
   ],
   "lessons": [
@@ -1942,6 +1955,614 @@
             "why": "`/` counted 4 whole trips, `%` found the 10 left over, and `+=` added the refill to it.",
             "worked": {
               "ran": "1txqgha",
+              "on": "Java 25 (TeaVM 0.17)"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "text-methods",
+      "name": "Measure and Change Text",
+      "pages": [
+        {
+          "id": "length-and-case",
+          "kind": "text",
+          "input": {
+            "title": "Ask Text About Itself",
+            "body": "## Methods\nA `String` comes with actions of its own, called **methods**. To use one, write the variable, a dot, the method's name and parentheses:\n```java\nString ship = \"Orion\";\nSystem.out.println(ship.length());\nSystem.out.println(ship.toUpperCase());\nSystem.out.println(ship.toLowerCase());\n```\nThis prints:\n```text\n5\nORION\norion\n```\n`length()` counts the characters. `toUpperCase()` and `toLowerCase()` give back a copy in uppercase or lowercase. The variable itself doesn't change: `ship` still holds `Orion`."
+          }
+        },
+        {
+          "id": "predict-length",
+          "before": [
+            {
+              "text": "```java\nString call = \"Ares Two\";\nSystem.out.println(call.length());\n```"
+            }
+          ],
+          "kind": "choose-one",
+          "input": {
+            "prompt": "What does this code print?",
+            "choices": [
+              {
+                "id": "eight",
+                "label": "8"
+              },
+              {
+                "id": "seven",
+                "label": "7",
+                "hint": "The space counts as a character too."
+              },
+              {
+                "id": "two",
+                "label": "2",
+                "hint": "length() counts characters, not words."
+              }
+            ],
+            "answer": "eight",
+            "why": "`length()` counts every character, and the space between the words is one of them: 4 + 1 + 3 is 8."
+          }
+        },
+        {
+          "id": "call-sign",
+          "kind": "workspace",
+          "input": {
+            "title": "Print the Call Sign",
+            "teach": "## Use a Method's Answer\nA method's answer can be joined to text like any other value:\n```java\nString planet = \"Mars\";\nSystem.out.println(\"Target: \" + planet.toUpperCase());\n```\nThis prints `Target: MARS`.",
+            "prompt": "Use `name` to print the call sign in uppercase, and then how many characters the name has:\n\n```text\nCall sign: VEGA\nLetters: 4\n```",
+            "language": "java",
+            "files": [
+              {
+                "name": "Main.java",
+                "code": "public class Main {\n    public static void main(String[] args) {\n        String name = \"Vega\";\n        \n    }\n}\n",
+                "solution": "public class Main {\n    public static void main(String[] args) {\n        String name = \"Vega\";\n        System.out.println(\"Call sign: \" + name.toUpperCase());\n        System.out.println(\"Letters: \" + name.length());\n    }\n}\n"
+              }
+            ],
+            "tests": [
+              {
+                "prints": "Call sign: VEGA\nLetters: 4",
+                "hint": "Is each method written after name, with a dot and its parentheses?"
+              }
+            ],
+            "hints": [
+              "toUpperCase() gives the uppercase copy, and length() counts the characters.",
+              "The first line is System.out.println(\"Call sign: \" + name.toUpperCase());"
+            ],
+            "why": "`toUpperCase()` gave back `VEGA`, and `length()` counted its 4 characters.",
+            "worked": {
+              "ran": "zegnv7",
+              "on": "Java 25 (TeaVM 0.17)"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "find-in-text",
+      "name": "Find Characters in Text",
+      "pages": [
+        {
+          "id": "positions",
+          "kind": "text",
+          "input": {
+            "title": "Positions Start at 0",
+            "body": "## Every Character Has a Position\nJava numbers the characters of a `String` from **0**, not from 1:\n```text\nO  r  i  o  n\n0  1  2  3  4\n```\n`charAt()` gives the character at a position, as a `char`. `indexOf()` gives the position where some text first appears:\n```java\nString ship = \"Orion\";\nSystem.out.println(ship.charAt(0));\nSystem.out.println(ship.charAt(4));\nSystem.out.println(ship.indexOf(\"on\"));\n```\nThis prints:\n```text\nO\nn\n3\n```\nThe last position is always one less than the length: `Orion` has 5 characters, so its last one is at 4."
+          }
+        },
+        {
+          "id": "predict-char",
+          "before": [
+            {
+              "text": "```java\nString crew = \"gemma\";\nSystem.out.println(crew.charAt(1));\n```"
+            }
+          ],
+          "kind": "choose-one",
+          "input": {
+            "prompt": "What does this code print?",
+            "choices": [
+              {
+                "id": "e",
+                "label": "e"
+              },
+              {
+                "id": "g",
+                "label": "g",
+                "hint": "That is position 0, the first character. Position 1 is the second."
+              },
+              {
+                "id": "a",
+                "label": "a",
+                "hint": "Count from 0: g is 0, e is 1, m is 2."
+              }
+            ],
+            "answer": "e",
+            "why": "Positions start at 0, so `g` is at 0 and `e` is at 1."
+          }
+        },
+        {
+          "id": "past-the-end",
+          "kind": "text",
+          "input": {
+            "title": "A Position That Isn't There",
+            "body": "## Java Stops the Program\nAsking for a position past the end is a mistake Java finds only when the program runs:\n```java\nString ship = \"Orion\";\nSystem.out.println(ship.charAt(5));\n```\n`Orion` has positions 0 to 4, so Java stops at that line:\n```text\nStringIndexOutOfBoundsException\n```\nThis is an **exception**: an error that happens while the program runs, not before. The lines above it have already run.\n\n## Not Found\n`indexOf()` gives `-1` when the text isn't there at all: `\"Orion\".indexOf(\"x\")` is `-1`."
+          }
+        },
+        {
+          "id": "predict-not-found",
+          "before": [
+            {
+              "text": "```java\nSystem.out.println(\"Orion\".indexOf(\"z\"));\n```"
+            }
+          ],
+          "kind": "choose-one",
+          "input": {
+            "prompt": "What does this statement print?",
+            "choices": [
+              {
+                "id": "minus",
+                "label": "-1"
+              },
+              {
+                "id": "zero",
+                "label": "0",
+                "hint": "0 is the position of the first character, O. indexOf gives -1 when the text isn't there."
+              },
+              {
+                "id": "error",
+                "label": "Java shows an error",
+                "hint": "indexOf doesn't stop the program. It gives -1 when the text isn't there."
+              }
+            ],
+            "answer": "minus",
+            "why": "There is no `z` in `Orion`, so `indexOf()` gives `-1`."
+          }
+        },
+        {
+          "id": "badge-initials",
+          "kind": "workspace",
+          "input": {
+            "title": "Make a Badge",
+            "teach": "## First and Last\n```java\nString word = \"Lift\";\nSystem.out.println(word.charAt(0));\nSystem.out.println(word.charAt(word.length() - 1));\n```\nThis prints `L`, then `t`. `word.length() - 1` is the last position.",
+            "prompt": "Print the first letter of `first`, the first letter of `last`, and the position where `\"ke\"` appears in `last`:\n\n```text\nFirst initial: S\nLast initial: O\nke at: 1\n```",
+            "language": "java",
+            "files": [
+              {
+                "name": "Main.java",
+                "code": "public class Main {\n    public static void main(String[] args) {\n        String first = \"Sam\";\n        String last = \"Okeke\";\n        \n    }\n}\n",
+                "solution": "public class Main {\n    public static void main(String[] args) {\n        String first = \"Sam\";\n        String last = \"Okeke\";\n        System.out.println(\"First initial: \" + first.charAt(0));\n        System.out.println(\"Last initial: \" + last.charAt(0));\n        System.out.println(\"ke at: \" + last.indexOf(\"ke\"));\n    }\n}\n"
+              }
+            ],
+            "tests": [
+              {
+                "prints": "First initial: S\nLast initial: O\nke at: 1",
+                "hint": "Is the first letter at position 0? Is \"ke\" in double quotes inside indexOf?"
+              }
+            ],
+            "hints": [
+              "The first letter of a String is charAt(0).",
+              "For the last line, use last.indexOf(\"ke\")."
+            ],
+            "why": "`charAt(0)` gave each first letter. In `Okeke`, `ke` first appears at position 1, right after the `O` at 0.",
+            "worked": {
+              "ran": "t6um4n",
+              "on": "Java 25 (TeaVM 0.17)"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "special-characters",
+      "name": "Quotes and New Lines in Text",
+      "pages": [
+        {
+          "id": "escapes",
+          "kind": "text",
+          "input": {
+            "title": "Characters That Need a Backslash",
+            "body": "## A Quote Inside Text\nA double quote ends the text, so a quote inside the text needs a backslash `\\` in front of it:\n```java\nSystem.out.println(\"The pilot said \\\"Go\\\".\");\n```\nThis prints `The pilot said \"Go\".` The backslash isn't printed. A backslash and the character after it are called an **escape sequence**.\n\n## A New Line Inside Text\n`\\n` starts a new line, and `\\\\` prints one backslash:\n```java\nSystem.out.println(\"Fuel\\nCrew\");\n```\nThis prints `Fuel` and `Crew` on two lines."
+          }
+        },
+        {
+          "id": "predict-escape",
+          "before": [
+            {
+              "text": "```java\nSystem.out.println(\"Say \\\"yes\\\"\");\n```"
+            }
+          ],
+          "kind": "choose-one",
+          "input": {
+            "prompt": "What does this statement print?",
+            "choices": [
+              {
+                "id": "quoted",
+                "label": "Say \"yes\""
+              },
+              {
+                "id": "slashes",
+                "label": "Say \\\"yes\\\"",
+                "hint": "The backslashes aren't printed. Each one only lets the quote after it in."
+              },
+              {
+                "id": "error",
+                "label": "Java shows an error",
+                "hint": "With the backslashes, the inner quotes don't end the text, so this runs."
+              }
+            ],
+            "answer": "quoted",
+            "why": "`\\\"` puts a double quote in the text, and the backslash itself isn't printed."
+          }
+        },
+        {
+          "id": "which-print-a-quote",
+          "kind": "choose-many",
+          "input": {
+            "prompt": "Which of these statements print a double quote?",
+            "choices": [
+              {
+                "id": "alone",
+                "label": "System.out.println(\"\\\"\");"
+              },
+              {
+                "id": "inside",
+                "label": "System.out.println(\"Say \\\"hi\\\"\");"
+              },
+              {
+                "id": "backslash",
+                "label": "System.out.println(\"\\\\\");",
+                "hint": "\\\\ prints one backslash, not a quote."
+              },
+              {
+                "id": "single",
+                "label": "System.out.println(\"'\");",
+                "hint": "This prints a single quote. Only \\\" puts a double quote in the text."
+              }
+            ],
+            "answers": [
+              "alone",
+              "inside"
+            ],
+            "why": "In the first two, `\\\"` puts a double quote in the text. The others print a backslash and a single quote."
+          }
+        },
+        {
+          "id": "radio-log",
+          "kind": "workspace",
+          "input": {
+            "title": "Write the Radio Log",
+            "teach": "## One Statement, Two Lines\n```java\nSystem.out.println(\"Hatch: \\\"closed\\\"\\nSeats: 4\");\n```\nThis prints `Hatch: \"closed\"` on one line and `Seats: 4` on the next.",
+            "prompt": "Print this log with **one** `println`, using `\\\"` for the quotes and `\\n` between the lines:\n\n```text\nControl: \"Go for launch\"\nCrew: \"Copy\"\n```",
+            "language": "java",
+            "files": [
+              {
+                "name": "Main.java",
+                "code": "public class Main {\n    public static void main(String[] args) {\n        \n    }\n}\n",
+                "solution": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"Control: \\\"Go for launch\\\"\\nCrew: \\\"Copy\\\"\");\n    }\n}\n"
+              }
+            ],
+            "tests": [
+              {
+                "prints": "Control: \"Go for launch\"\nCrew: \"Copy\"",
+                "hint": "Does each quote you want printed have a backslash in front of it, and is there a \\n between the two lines?"
+              }
+            ],
+            "hints": [
+              "Each printed quote is written \\\" inside the text.",
+              "Start with System.out.println(\"Control: \\\"Go for launch\\\"\\n and finish the second line the same way."
+            ],
+            "why": "`\\\"` let each quote into the text, and `\\n` started the second line inside the same `println`.",
+            "worked": {
+              "ran": "14uguh2",
+              "on": "Java 25 (TeaVM 0.17)"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "compare-text",
+      "name": "Compare Text",
+      "pages": [
+        {
+          "id": "equals",
+          "kind": "text",
+          "input": {
+            "title": "Is It the Same Text?",
+            "body": "## equals\nTo check whether two pieces of text are the same, use `equals()`. It gives back `true` or `false`, a `boolean`:\n```java\nString code = \"ORION\";\nSystem.out.println(code.equals(\"ORION\"));\nSystem.out.println(code.equals(\"orion\"));\n```\nThis prints:\n```text\ntrue\nfalse\n```\n`equals()` is case-sensitive, so `ORION` and `orion` are different.\n\n## Ignoring Case\n`equalsIgnoreCase()` treats uppercase and lowercase as the same:\n```java\nSystem.out.println(code.equalsIgnoreCase(\"orion\"));\n```\nThis prints `true`."
+          }
+        },
+        {
+          "id": "which-true",
+          "kind": "choose-many",
+          "input": {
+            "prompt": "Each of these goes inside `println`. Which of them print true?",
+            "choices": [
+              {
+                "id": "same",
+                "label": "\"Mars\".equals(\"Mars\")"
+              },
+              {
+                "id": "ignore",
+                "label": "\"Mars\".equalsIgnoreCase(\"MARS\")"
+              },
+              {
+                "id": "case",
+                "label": "\"Mars\".equals(\"mars\")",
+                "hint": "equals() is case-sensitive, so M and m don't match."
+              },
+              {
+                "id": "space",
+                "label": "\"Mars\".equals(\"Mars \")",
+                "hint": "The second text ends with a space, so the two aren't the same."
+              }
+            ],
+            "answers": [
+              "same",
+              "ignore"
+            ],
+            "why": "Only the first two match: the same characters, or the same letters with the case ignored."
+          }
+        },
+        {
+          "id": "check-the-code",
+          "kind": "workspace",
+          "input": {
+            "title": "Check the Launch Code",
+            "teach": "## Keep the Answer\nThe `true` or `false` from `equals()` can go into a `boolean` variable:\n```java\nString answer = \"yes\";\nboolean agreed = answer.equalsIgnoreCase(\"YES\");\nSystem.out.println(agreed);\n```\nThis prints `true`.",
+            "prompt": "The crew typed `entered`. Print whether it matches `code` exactly, and then whether it matches when case is ignored:\n\n```text\nExact match: false\nMatch, ignoring case: true\n```",
+            "language": "java",
+            "files": [
+              {
+                "name": "Main.java",
+                "code": "public class Main {\n    public static void main(String[] args) {\n        String code = \"Delta7\";\n        String entered = \"delta7\";\n        \n    }\n}\n",
+                "solution": "public class Main {\n    public static void main(String[] args) {\n        String code = \"Delta7\";\n        String entered = \"delta7\";\n        System.out.println(\"Exact match: \" + entered.equals(code));\n        System.out.println(\"Match, ignoring case: \" + entered.equalsIgnoreCase(code));\n    }\n}\n"
+              }
+            ],
+            "tests": [
+              {
+                "prints": "Exact match: false\nMatch, ignoring case: true",
+                "hint": "Which line needs equals, and which needs equalsIgnoreCase?"
+              }
+            ],
+            "hints": [
+              "entered.equals(code) checks the exact text.",
+              "entered.equalsIgnoreCase(code) checks it with the case ignored."
+            ],
+            "why": "`D` and `d` differ, so `equals()` gave `false`. With the case ignored, the rest matched, so it gave `true`.",
+            "worked": {
+              "ran": "g1xnkg",
+              "on": "Java 25 (TeaVM 0.17)"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "build-text",
+      "name": "Build Lines of Text",
+      "pages": [
+        {
+          "id": "repeat-and-join",
+          "kind": "text",
+          "input": {
+            "title": "Repeat and Join",
+            "body": "## Repeat\n`repeat()` gives back the text repeated a number of times. It is handy for lines in a report:\n```java\nSystem.out.println(\"=\".repeat(12));\n```\nThis prints `============`.\n\n## Methods One After Another\nA method's answer is a `String` too, so you can call another method on it, left to right:\n```java\nString ship = \"orion\";\nSystem.out.println(ship.toUpperCase().length());\n```\n`ship.toUpperCase()` gives `ORION`, and `.length()` counts its 5 characters, so this prints `5`."
+          }
+        },
+        {
+          "id": "trace-title",
+          "kind": "read-code",
+          "input": {
+            "title": "Follow a Title",
+            "body": "This program keeps each method's answer in a variable, then uses it. The notes follow the values.",
+            "language": "java",
+            "code": "public class Main {\n    public static void main(String[] args) {\n        String title = \"crew list\";\n        String upper = title.toUpperCase();\n        int size = upper.length();\n        System.out.println(upper);\n        System.out.println(\"-\".repeat(size));\n    }\n}\n",
+            "notes": [
+              {
+                "on": "String upper = title.toUpperCase();",
+                "say": "`upper` holds `CREW LIST`. `title` still holds `crew list`."
+              },
+              {
+                "on": "int size = upper.length();",
+                "say": "`CREW LIST` has 9 characters, space included, so `size` holds 9."
+              },
+              {
+                "on": "System.out.println(upper);",
+                "say": "This prints `CREW LIST`."
+              },
+              {
+                "on": "System.out.println(\"-\".repeat(size));",
+                "say": "This prints 9 dashes, as long as the title above it."
+              }
+            ]
+          }
+        },
+        {
+          "id": "predict-chain",
+          "before": [
+            {
+              "text": "```java\nSystem.out.println(\"-\".repeat(5));\n```"
+            }
+          ],
+          "kind": "choose-one",
+          "input": {
+            "prompt": "What does this statement print?",
+            "choices": [
+              {
+                "id": "dashes",
+                "label": "-----"
+              },
+              {
+                "id": "three",
+                "label": "---",
+                "hint": "repeat(5) repeats the text 5 times."
+              },
+              {
+                "id": "five",
+                "label": "5",
+                "hint": "repeat() gives back text, not a count."
+              }
+            ],
+            "answer": "dashes",
+            "why": "`\"-\".repeat(5)` gives five dashes in a row."
+          }
+        },
+        {
+          "id": "report-header",
+          "kind": "workspace",
+          "input": {
+            "title": "Underline the Title",
+            "teach": "## A Line as Long as the Title\n`length()` can tell `repeat()` how many times to repeat:\n```java\nString title = \"Crew\";\nSystem.out.println(title);\nSystem.out.println(\"-\".repeat(title.length()));\n```\nThis prints `Crew` with `----` under it.",
+            "prompt": "Print the title in uppercase, then a line of `=` exactly as long as the title:\n\n```text\nLAUNCH CHECK\n============\n```",
+            "language": "java",
+            "files": [
+              {
+                "name": "Main.java",
+                "code": "public class Main {\n    public static void main(String[] args) {\n        String title = \"Launch check\";\n        \n    }\n}\n",
+                "solution": "public class Main {\n    public static void main(String[] args) {\n        String title = \"Launch check\";\n        System.out.println(title.toUpperCase());\n        System.out.println(\"=\".repeat(title.length()));\n    }\n}\n"
+              }
+            ],
+            "tests": [
+              {
+                "prints": "LAUNCH CHECK\n============",
+                "hint": "Is the line of = as long as the title, space included?"
+              }
+            ],
+            "hints": [
+              "The title has 12 characters, space included. title.length() counts them for you.",
+              "The second line is System.out.println(\"=\".repeat(title.length()));"
+            ],
+            "why": "`title.length()` gave 12, so `repeat()` made a line of 12 `=` signs, as long as the title.",
+            "worked": {
+              "ran": "qv5icr",
+              "on": "Java 25 (TeaVM 0.17)"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "crew-badge",
+      "name": "Chapter Check: Crew Badge",
+      "pages": [
+        {
+          "id": "check-length",
+          "before": [
+            {
+              "text": "```java\nString word = \"Theta!\";\nSystem.out.println(word.length());\n```"
+            }
+          ],
+          "kind": "choose-one",
+          "input": {
+            "prompt": "What does this code print?",
+            "choices": [
+              {
+                "id": "six",
+                "label": "6"
+              },
+              {
+                "id": "five",
+                "label": "5",
+                "hint": "length() counts every character. Theta has 5, and the ! makes 6."
+              },
+              {
+                "id": "seven",
+                "label": "7",
+                "hint": "Positions go from 0 to 5, but the length is 6."
+              }
+            ],
+            "answer": "six",
+            "why": "`Theta!` has 6 characters, so `length()` gives 6."
+          }
+        },
+        {
+          "id": "check-index",
+          "before": [
+            {
+              "text": "```java\nString name = \"Delta\";\nSystem.out.println(name.indexOf(\"l\"));\n```"
+            }
+          ],
+          "kind": "choose-one",
+          "input": {
+            "prompt": "What does this code print?",
+            "choices": [
+              {
+                "id": "two",
+                "label": "2"
+              },
+              {
+                "id": "three",
+                "label": "3",
+                "hint": "Positions start at 0: d is 0, e is 1, l is 2."
+              },
+              {
+                "id": "minus",
+                "label": "-1",
+                "hint": "\"l\" is in Delta, so indexOf doesn't give -1."
+              }
+            ],
+            "answer": "two",
+            "why": "Counting from 0, `D` is 0, `e` is 1, and `l` is 2."
+          }
+        },
+        {
+          "id": "check-equals",
+          "before": [
+            {
+              "text": "```java\nString a = \"Apollo\";\nSystem.out.println(a.equals(\"apollo\"));\n```"
+            }
+          ],
+          "kind": "choose-one",
+          "input": {
+            "prompt": "What does this code print?",
+            "choices": [
+              {
+                "id": "false",
+                "label": "false"
+              },
+              {
+                "id": "true",
+                "label": "true",
+                "hint": "equals() is case-sensitive, so A and a don't match."
+              },
+              {
+                "id": "error",
+                "label": "Java shows an error",
+                "hint": "Comparing two Strings with equals() is fine. It runs."
+              }
+            ],
+            "answer": "false",
+            "why": "`equals()` is case-sensitive, and `Apollo` and `apollo` differ in their first letter."
+          }
+        },
+        {
+          "id": "crew-badge",
+          "kind": "workspace",
+          "input": {
+            "title": "Print a Crew Badge",
+            "teach": "## What You Can Use\n\n- `length()`, `toUpperCase()` and `toLowerCase()`.\n- `charAt()` and `indexOf()`, counting from 0.\n- `\\\"` and `\\n` inside text.\n- `equals()` and `repeat()`.",
+            "prompt": "Print this badge for `name`. The top and bottom lines are `*` repeated as many times as the name has characters:\n\n```text\n*****\nNOVA\n\"Nova\" has 4 letters\n*****\n```",
+            "language": "java",
+            "files": [
+              {
+                "name": "Main.java",
+                "code": "public class Main {\n    public static void main(String[] args) {\n        String name = \"Nova\";\n        \n    }\n}\n",
+                "solution": "public class Main {\n    public static void main(String[] args) {\n        String name = \"Nova\";\n        String line = \"*\".repeat(name.length() + 1);\n        System.out.println(line);\n        System.out.println(name.toUpperCase());\n        System.out.println(\"\\\"\" + name + \"\\\" has \" + name.length() + \" letters\");\n        System.out.println(line);\n    }\n}\n"
+              }
+            ],
+            "tests": [
+              {
+                "prints": "*****\nNOVA\n\"Nova\" has 4 letters\n*****",
+                "hint": "Check each line against the badge: the stars, the uppercase name, and the quotes around Nova."
+              }
+            ],
+            "hints": [
+              "The badge's lines of * are 5 long, one more than the name.",
+              "The third line joins \\\", name, \\\" and the length: \"\\\"\" + name + \"\\\" has \" + name.length() + \" letters\"."
+            ],
+            "why": "`repeat()` drew the lines, `toUpperCase()` made the name, and `\\\"` put the quotes around it.",
+            "worked": {
+              "ran": "1xgbkvh",
               "on": "Java 25 (TeaVM 0.17)"
             }
           }
