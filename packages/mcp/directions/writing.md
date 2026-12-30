@@ -31,7 +31,7 @@ Never make up a stand-in for a real term, like "frame", "wrapper" or "magic line
 
 ## Plain words only
 
-Leave out plans of the course ("In this course you will", "By the end", "That is the program you will build"), signposts ("First piece:", "Let's", "Now we"), filler ("precisely", "simply", "powerful"), directions about the screen ("Step through it to see"), and dashes between clauses. Short sentences, one fact each.
+Leave out plans of the course ("In this course you will", "By the end", "That is the program you will build"), a first line that only says the title again ("Run Your First Java Program" over "This is a whole Java program. It is ready to run."), signposts ("First piece:", "Let's", "Now we"), filler ("precisely", "simply", "powerful"), directions about the screen ("Step through it to see"), and dashes between clauses. Short sentences, one fact each.
 
 - code: Weak: "A program is a list of instructions. Java is one language for writing those instructions precisely. First piece:" Strong: "`println` prints one line."
 - maths: Weak: "In this course you will master linear equations." Strong: "A line's equation tells you its height at every x."
