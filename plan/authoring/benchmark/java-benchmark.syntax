@@ -1,0 +1,680 @@
+{
+  "id": "java-benchmark",
+  "kind": "course",
+  "name": "Java, Written to Beat W3Schools",
+  "colour": "orange",
+  "picture": "code-braces-in-white",
+  "subject": "Java",
+  "levelSize": 4,
+  "freeOrder": true,
+  "description": "A beginner Java course written by hand, page for page against the W3Schools Java tutorial, to learn what makes a course read well.",
+  "schemaVersion": 1,
+  "chapters": [
+    {
+      "id": "first-program",
+      "name": "Your First Program",
+      "about": "Run a real Java program, learn what each of its lines does, and make it print text and numbers. You also meet the three errors every beginner sees first, and what each one means.",
+      "lessons": [
+        "meet-java",
+        "print-text",
+        "read-an-error",
+        "print-numbers",
+        "print-and-comments",
+        "launch-report"
+      ]
+    }
+  ],
+  "lessons": [
+    {
+      "id": "meet-java",
+      "name": "Meet Java",
+      "pages": [
+        {
+          "id": "what-java-is",
+          "kind": "text",
+          "input": {
+            "title": "What Java Is",
+            "body": "## A Language for Instructions\nJava is a programming language. You write instructions in it, and the computer carries them out one at a time, in the order you wrote them. A set of instructions like this is called a **program**.\n\n## Where Java Is Used\nJava has been in use since 1995, and it still runs a great deal of the software people use every day:\n- Android apps on phones and tablets\n- Minecraft: Java Edition\n- the systems behind banks, online shops and airlines\n\n## How You Learn It Here\nEach lesson shows a short piece of Java, what it does when it runs, and why it does that. Then you try it yourself on the same page. Java runs right here, so there is nothing to install."
+          }
+        },
+        {
+          "id": "whole-program",
+          "kind": "read-code",
+          "input": {
+            "title": "A Whole Java Program",
+            "body": "This is a complete Java program. When it runs, it prints one line of text. The notes go through it line by line.",
+            "language": "java",
+            "code": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"Ready for launch\");\n    }\n}",
+            "notes": [
+              {
+                "on": "public class Main {",
+                "say": "A Java program lives inside a **class**. This class is named `Main`. The curly brace `{` at the end of this line opens the class, and the last `}` in the program closes it."
+              },
+              {
+                "on": "public static void main(String[] args) {",
+                "say": "This line starts the **main method**, the part of the program that runs first. Java carries out the lines between this `{` and its matching `}`, from top to bottom. The words `public`, `static`, `void` and `String[] args` are explained in later chapters. For now, your code goes inside `main`."
+              },
+              {
+                "on": "System.out.println(\"Ready for launch\");",
+                "say": "This is the line that prints. `System.out.println()` prints the text inside its brackets, and the text is written inside double quotes. So this program prints `Ready for launch`."
+              }
+            ]
+          }
+        },
+        {
+          "id": "run-first-program",
+          "kind": "workspace",
+          "input": {
+            "title": "Run Your First Program",
+            "teach": "## Run It\nPress **Run** to run the program. What it prints appears under the code, in the **Output** panel.\n\n## Change It\nThe program prints the text between the double quotes. Change that text, press **Run** again, and the output changes with it.",
+            "prompt": "Run the program and check that it prints `Ready for launch`.\n\nThen change the text between the double quotes so the program prints:\n\n```text\nCountdown starting\n```",
+            "language": "java",
+            "files": [
+              {
+                "name": "Main.java",
+                "code": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"Ready for launch\");\n    }\n}\n",
+                "solution": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"Countdown starting\");\n    }\n}\n"
+              }
+            ],
+            "tests": [
+              {
+                "prints": "Countdown starting",
+                "hint": "Change only the words between the double quotes. Keep both quotes, the brackets and the semicolon at the end."
+              }
+            ],
+            "hints": [
+              "The text to change is on the third line, between the double quotes.",
+              "Replace Ready for launch with Countdown starting, and keep the double quotes around it."
+            ],
+            "why": "`println` prints exactly the text between the double quotes, so new text there gives new output.",
+            "worked": {
+              "on": "OpenJDK 21 (javac), checked outside Syntax",
+              "ran": "5hdv8"
+            }
+          }
+        },
+        {
+          "id": "which-line-prints",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "Which line of the program prints the text?",
+            "choices": [
+              {
+                "id": "println",
+                "label": "System.out.println(\"Countdown starting\");"
+              },
+              {
+                "id": "class",
+                "label": "public class Main {",
+                "hint": "This line opens the class that holds the program. It prints nothing."
+              },
+              {
+                "id": "main",
+                "label": "public static void main(String[] args) {",
+                "hint": "This line starts main, where the program begins. The printing happens on a line inside main."
+              }
+            ],
+            "answer": "println",
+            "why": "`System.out.println()` is the instruction that prints. The other two lines set up the class and the main method around it."
+          },
+          "before": [
+            {
+              "text": "```java\npublic class Main {\n    public static void main(String[] args) {\n        System.out.println(\"Countdown starting\");\n    }\n}\n```"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "print-text",
+      "name": "Print Lines of Text",
+      "pages": [
+        {
+          "id": "println-text",
+          "kind": "text",
+          "input": {
+            "title": "Print Lines of Text",
+            "body": "## One Line\n`System.out.println()` prints the text you put between its brackets. The name `println` is short for \"print line\". The text goes inside double quotes:\n```java\nSystem.out.println(\"Fuel tanks full\");\n```\nThis prints:\n```text\nFuel tanks full\n```\nThe double quotes mark where the text starts and ends. They are not printed.\n\n## More Lines\nEach `println` prints its text and then moves to a new line. Two statements print two lines, in the order they are written:\n```java\nSystem.out.println(\"Fuel tanks full\");\nSystem.out.println(\"Engines ready\");\n```\nThis prints:\n```text\nFuel tanks full\nEngines ready\n```"
+          }
+        },
+        {
+          "id": "order-the-lines",
+          "kind": "put-in-order",
+          "input": {
+            "prompt": "Put the statements in order so the program prints:\n\n```text\nCrew on board\nHatch closed\nLift off\n```",
+            "items": [
+              {
+                "id": "crew",
+                "label": "System.out.println(\"Crew on board\");"
+              },
+              {
+                "id": "hatch",
+                "label": "System.out.println(\"Hatch closed\");"
+              },
+              {
+                "id": "lift",
+                "label": "System.out.println(\"Lift off\");"
+              }
+            ],
+            "why": "Java runs the statements in main from top to bottom, and each `println` prints one line, so the lines come out in the order of the statements."
+          }
+        },
+        {
+          "id": "print-a-checklist",
+          "kind": "workspace",
+          "input": {
+            "title": "Print a Checklist",
+            "teach": "## Add a Line\nTo print another line, write another `println` statement under the first one, inside `main`:\n```java\nSystem.out.println(\"Fuel tanks full\");\nSystem.out.println(\"Engines ready\");\n```\nEnd each statement with a semicolon `;`, as the first one does.",
+            "prompt": "The program prints one line. Add two more `println` statements so it prints:\n\n```text\nOxygen: OK\nPower: OK\nRadio: OK\n```",
+            "language": "java",
+            "files": [
+              {
+                "name": "Main.java",
+                "code": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"Oxygen: OK\");\n    }\n}\n",
+                "solution": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"Oxygen: OK\");\n        System.out.println(\"Power: OK\");\n        System.out.println(\"Radio: OK\");\n    }\n}\n"
+              }
+            ],
+            "tests": [
+              {
+                "prints": "Oxygen: OK\nPower: OK\nRadio: OK",
+                "hint": "Each line of output needs its own println statement, in the same order as the lines."
+              }
+            ],
+            "hints": [
+              "Copy the first println line, then change the text in the copy.",
+              "Put each new statement on its own line inside main, under the first one, and end it with a semicolon."
+            ],
+            "why": "Each `println` printed one line, and Java ran the statements from top to bottom.",
+            "worked": {
+              "on": "OpenJDK 21 (javac), checked outside Syntax",
+              "ran": "1yswb0h"
+            }
+          }
+        },
+        {
+          "id": "what-prints-quotes",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "What does this statement print?",
+            "choices": [
+              {
+                "id": "text",
+                "label": "Radio: OK"
+              },
+              {
+                "id": "quoted",
+                "label": "\"Radio: OK\"",
+                "hint": "The double quotes mark where the text starts and ends. Java doesn't print them."
+              },
+              {
+                "id": "whole",
+                "label": "System.out.println(\"Radio: OK\")",
+                "hint": "This is the instruction itself. It prints only the text inside the double quotes."
+              }
+            ],
+            "answer": "text",
+            "why": "`println` prints the text between the double quotes, without the quotes."
+          },
+          "before": [
+            {
+              "text": "```java\nSystem.out.println(\"Radio: OK\");\n```"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "read-an-error",
+      "name": "Read an Error",
+      "pages": [
+        {
+          "id": "java-checks-first",
+          "kind": "text",
+          "input": {
+            "title": "When Java Finds a Mistake",
+            "body": "## Checked Before It Runs\nBefore Java runs a program, it checks the whole program. If it finds a mistake, it doesn't run the program at all, so nothing is printed, not even the lines above the mistake. Instead, Java shows an **error**: a message that names the problem.\n\n## A Missing Semicolon\nEach instruction in Java is called a **statement**, and every statement ends with a semicolon `;`. This statement has none:\n```java\nSystem.out.println(\"Engines ready\")\n```\nJava stops with this error:\n```text\nerror: ';' expected\n```\n`';' expected` means Java reached the end of the statement and expected a semicolon there. Add the `;` and the program runs."
+          }
+        },
+        {
+          "id": "two-more-errors",
+          "kind": "text",
+          "input": {
+            "title": "Two More Errors",
+            "body": "## Text Without Quotes\nText must be inside double quotes. Without them, Java reads the word as the name of something in your program:\n```java\nSystem.out.println(Ready);\n```\nNothing in this program is named `Ready`, so Java stops:\n```text\nerror: cannot find symbol\n```\nA **symbol** is a name in a program. `cannot find symbol` means Java looked for that name and found nothing called that.\n\n## A Small Letter for a Capital\nJava is **case-sensitive**: to Java, a capital letter and a small letter are different letters. `System` must start with a capital S:\n```java\nsystem.out.println(\"Ready\");\n```\n```text\nerror: package system does not exist\n```\nJava knows `System`, but nothing called `system` with a small s."
+          }
+        },
+        {
+          "id": "try-the-errors",
+          "kind": "read-code",
+          "input": {
+            "title": "Try Each Mistake",
+            "body": "This program runs without errors. Each note shows one of the three mistakes. Try it to see the error Java gives.",
+            "language": "java",
+            "code": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"Engines ready\");\n        System.out.println(\"Ready\");\n        System.out.println(\"Lift off\");\n    }\n}",
+            "notes": [
+              {
+                "on": "System.out.println(\"Engines ready\");",
+                "say": "This statement ends with its semicolon. Try it without one.",
+                "try": {
+                  "put": "System.out.println(\"Engines ready\")",
+                  "see": "error: ';' expected"
+                }
+              },
+              {
+                "on": "System.out.println(\"Ready\");",
+                "say": "The text `Ready` is inside double quotes. Try it without them.",
+                "try": {
+                  "put": "System.out.println(Ready);",
+                  "see": "error: cannot find symbol"
+                }
+              },
+              {
+                "on": "System.out.println(\"Lift off\");",
+                "say": "`System` starts with a capital S. Try it with a small s.",
+                "try": {
+                  "put": "system.out.println(\"Lift off\");",
+                  "see": "error: package system does not exist"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "error-stops-all",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "The second statement has no semicolon. What happens when you run this program?",
+            "choices": [
+              {
+                "id": "error",
+                "label": "Java shows an error, and nothing is printed"
+              },
+              {
+                "id": "half",
+                "label": "It prints Hatch closed, then shows an error",
+                "hint": "Java checks the whole program before it runs any of it, so one mistake stops it before the first line is printed."
+              },
+              {
+                "id": "both",
+                "label": "It prints both lines",
+                "hint": "Every statement needs its semicolon. Java won't run the program until the missing one is added."
+              }
+            ],
+            "answer": "error",
+            "why": "Java checks the whole program first. It finds the missing semicolon, shows `error: ';' expected` and runs nothing."
+          },
+          "before": [
+            {
+              "text": "```java\nSystem.out.println(\"Hatch closed\");\nSystem.out.println(\"Lift off\")\n```"
+            }
+          ]
+        },
+        {
+          "id": "fix-the-program",
+          "kind": "workspace",
+          "input": {
+            "title": "Fix the Program",
+            "teach": "## Read the Error First\nWhen you press **Run**, the error names the problem. Fix the line it points to, run the program again, and read the next error if there is one.\n\nThe three mistakes from this lesson give these errors:\n- `error: ';' expected`: a statement is missing its semicolon.\n- `error: cannot find symbol`: text is missing its double quotes.\n- `error: package system does not exist`: `System` was written with a small s.",
+            "prompt": "This program has three mistakes. Fix them so it prints:\n\n```text\nFuel tanks full\nEngines ready\nLaunch\n```",
+            "language": "java",
+            "files": [
+              {
+                "name": "Main.java",
+                "code": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"Fuel tanks full\")\n        system.out.println(\"Engines ready\");\n        System.out.println(Launch);\n    }\n}\n",
+                "solution": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"Fuel tanks full\");\n        System.out.println(\"Engines ready\");\n        System.out.println(\"Launch\");\n    }\n}\n"
+              }
+            ],
+            "tests": [
+              {
+                "prints": "Fuel tanks full\nEngines ready\nLaunch",
+                "hint": "Run the program and fix the line each error names. There are three mistakes in all."
+              }
+            ],
+            "hints": [
+              "Press Run and read the first error. Fix that line, then run again.",
+              "The first statement needs a semicolon, the second needs a capital S, and the word in the third needs double quotes."
+            ],
+            "why": "Each error named one mistake. With the semicolon, the capital S and the quotes in place, Java could run the program.",
+            "worked": {
+              "on": "OpenJDK 21 (javac), checked outside Syntax",
+              "ran": "1ci9432"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "print-numbers",
+      "name": "Print Numbers and Sums",
+      "pages": [
+        {
+          "id": "numbers-and-sums",
+          "kind": "text",
+          "input": {
+            "title": "Numbers and Sums",
+            "body": "## Numbers Need No Quotes\n`println` prints numbers too. A number is written without quotes:\n```java\nSystem.out.println(42);\n```\nThis prints `42`.\n\n## Java Works Out the Sum\nWithout quotes, Java calculates first and prints the result. `+` adds, `-` subtracts and `*` multiplies:\n```java\nSystem.out.println(30 + 12);\nSystem.out.println(50 - 8);\nSystem.out.println(6 * 7);\n```\nEach of these lines prints `42`. Dividing comes in a later chapter, because Java divides whole numbers in a way that can surprise you.\n\n## Quotes Make It Text\nInside double quotes, a sum is only text, and Java prints it exactly as written:\n```java\nSystem.out.println(\"6 * 7\");\n```\nThis prints `6 * 7`."
+          }
+        },
+        {
+          "id": "quoted-sum",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "What does this statement print?",
+            "choices": [
+              {
+                "id": "text",
+                "label": "3 * 4"
+              },
+              {
+                "id": "twelve",
+                "label": "12",
+                "hint": "The double quotes make 3 * 4 text, so Java prints it as written and calculates nothing."
+              },
+              {
+                "id": "quoted",
+                "label": "\"3 * 4\"",
+                "hint": "The double quotes mark where the text starts and ends. Java doesn't print them."
+              }
+            ],
+            "answer": "text",
+            "why": "Inside double quotes, `3 * 4` is text, so Java prints the characters as they are."
+          },
+          "before": [
+            {
+              "text": "```java\nSystem.out.println(\"3 * 4\");\n```"
+            }
+          ]
+        },
+        {
+          "id": "which-print-twenty",
+          "kind": "choose-many",
+          "input": {
+            "prompt": "Which of these statements print 20?",
+            "choices": [
+              {
+                "id": "times",
+                "label": "System.out.println(4 * 5);"
+              },
+              {
+                "id": "minus",
+                "label": "System.out.println(25 - 5);"
+              },
+              {
+                "id": "text",
+                "label": "System.out.println(\"20\");"
+              },
+              {
+                "id": "quoted-sum",
+                "label": "System.out.println(\"4 * 5\");",
+                "hint": "The quotes make 4 * 5 text, so this prints 4 * 5."
+              },
+              {
+                "id": "plus",
+                "label": "System.out.println(2 + 10);",
+                "hint": "2 + 10 is 12, so this prints 12."
+              }
+            ],
+            "answers": [
+              "times",
+              "minus",
+              "text"
+            ],
+            "why": "`4 * 5` and `25 - 5` are worked out to 20. `\"20\"` is text, and the text is the characters 2 and 0, so it prints 20 as well."
+          }
+        },
+        {
+          "id": "count-the-seats",
+          "kind": "workspace",
+          "input": {
+            "title": "Count the Seats",
+            "teach": "## Let Java Calculate\nPut a calculation inside `println`, with no quotes, and Java prints the result:\n```java\nSystem.out.println(4 * 9);\n```\nThis prints `36`.",
+            "prompt": "A shuttle has 6 rows of seats, with 4 seats in each row. Make the program print how many seats there are. Write the calculation `6 * 4` inside `println`, rather than the answer.\n\nIt should print:\n\n```text\n24\n```",
+            "language": "java",
+            "files": [
+              {
+                "name": "Main.java",
+                "code": "public class Main {\n    public static void main(String[] args) {\n\n    }\n}\n",
+                "solution": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(6 * 4);\n    }\n}\n"
+              }
+            ],
+            "tests": [
+              {
+                "prints": "24",
+                "hint": "Write the calculation without quotes, so Java works it out."
+              }
+            ],
+            "hints": [
+              "Write one println statement inside main.",
+              "Put 6 * 4 between the brackets, with no quotes, and end the line with a semicolon."
+            ],
+            "why": "Without quotes, Java worked out `6 * 4` and printed the result, 24.",
+            "worked": {
+              "on": "OpenJDK 21 (javac), checked outside Syntax",
+              "ran": "d8pamx"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "print-and-comments",
+      "name": "print and Comments",
+      "pages": [
+        {
+          "id": "print-stays",
+          "kind": "text",
+          "input": {
+            "title": "print Stays on the Line",
+            "body": "## print and println\n`System.out.print()` prints its text and stays on the same line, so the next output continues right after it. `println` prints and then moves to a new line:\n```java\nSystem.out.print(\"Fuel: \");\nSystem.out.println(80);\nSystem.out.println(\"Done\");\n```\nThis prints:\n```text\nFuel: 80\nDone\n```\n`print` printed `Fuel: ` and stayed on the line, so `80` came straight after it. `println` then ended that line, so `Done` starts a new one.\n\nThe space inside `\"Fuel: \"` keeps the colon and the number apart. Java adds no spaces of its own."
+          }
+        },
+        {
+          "id": "go-go-go",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "What does this code print?",
+            "choices": [
+              {
+                "id": "joined",
+                "label": "GoGoGo"
+              },
+              {
+                "id": "spaced",
+                "label": "Go Go Go",
+                "hint": "print adds no space. A space is printed only where the text has one."
+              },
+              {
+                "id": "lines",
+                "label": "Go, Go and Go on three lines",
+                "hint": "print stays on the same line. Only println moves to a new line, and it comes last here."
+              }
+            ],
+            "answer": "joined",
+            "why": "Each `print` stays on the line, and none of the texts has a space, so the three Go's are printed side by side."
+          },
+          "before": [
+            {
+              "text": "```java\nSystem.out.print(\"Go\");\nSystem.out.print(\"Go\");\nSystem.out.println(\"Go\");\n```"
+            }
+          ]
+        },
+        {
+          "id": "comments",
+          "kind": "text",
+          "input": {
+            "title": "Comments",
+            "body": "## Notes for People\nA **comment** is a note in the code for people to read. Java skips comments when it runs the program.\n\nA comment that starts with `//` runs to the end of the line:\n```java\n// Print the fuel level\nSystem.out.println(80);\n```\nA comment that starts with `/*` and ends with `*/` can run over several lines:\n```java\n/* This program prints\n   a short launch report. */\n```\n\n## Switching a Line Off\nPut `//` in front of a statement, and Java skips the whole line. This stops a line from running without deleting it:\n```java\nSystem.out.println(\"Engines ready\");\n// System.out.println(\"Engines off\");\n```\nThis prints only `Engines ready`."
+          }
+        },
+        {
+          "id": "switch-a-line-off",
+          "kind": "workspace",
+          "input": {
+            "title": "Switch a Line Off",
+            "teach": "## Comment It Out\nJava skips any line that starts with `//`:\n```java\nSystem.out.println(\"Hatch closed\");\n// System.out.println(\"Hatch open\");\n```\nThis prints only `Hatch closed`. Turning a line into a comment like this is called **commenting it out**.",
+            "prompt": "One line of this report is wrong. Comment it out with `//` so the program prints:\n\n```text\nPre-launch check\nFuel: OK\nEngines: OK\n```",
+            "language": "java",
+            "files": [
+              {
+                "name": "Main.java",
+                "code": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"Pre-launch check\");\n        System.out.println(\"Fuel: OK\");\n        System.out.println(\"Fuel: EMPTY\");\n        System.out.println(\"Engines: OK\");\n    }\n}\n",
+                "solution": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"Pre-launch check\");\n        System.out.println(\"Fuel: OK\");\n        // System.out.println(\"Fuel: EMPTY\");\n        System.out.println(\"Engines: OK\");\n    }\n}\n"
+              }
+            ],
+            "tests": [
+              {
+                "prints": "Pre-launch check\nFuel: OK\nEngines: OK",
+                "hint": "The report should not say Fuel: EMPTY. Put // at the start of that line."
+              }
+            ],
+            "hints": [
+              "Compare the output with the report you want. One line is extra.",
+              "Put // in front of the line that prints Fuel: EMPTY."
+            ],
+            "why": "Java skipped the line that starts with `//`, so the report printed only the three lines you wanted.",
+            "worked": {
+              "on": "OpenJDK 21 (javac), checked outside Syntax",
+              "ran": "v0sw4a"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "launch-report",
+      "name": "Chapter Check: Launch Report",
+      "pages": [
+        {
+          "id": "name-the-error",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "Which error does this statement give?",
+            "choices": [
+              {
+                "id": "symbol",
+                "label": "error: cannot find symbol"
+              },
+              {
+                "id": "semi",
+                "label": "error: ';' expected",
+                "hint": "The statement ends with its semicolon. Look at the word between the brackets."
+              },
+              {
+                "id": "prints",
+                "label": "No error. It prints Countdown",
+                "hint": "Without double quotes, Countdown isn't text. Java reads it as a name it doesn't know."
+              }
+            ],
+            "answer": "symbol",
+            "why": "`Countdown` has no double quotes, so Java looks for something named Countdown, finds nothing and stops with `cannot find symbol`."
+          },
+          "before": [
+            {
+              "text": "```java\nSystem.out.println(Countdown);\n```"
+            }
+          ]
+        },
+        {
+          "id": "seats-line",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "What does this code print?",
+            "choices": [
+              {
+                "id": "one-line",
+                "label": "Seats: 24"
+              },
+              {
+                "id": "text-sum",
+                "label": "Seats: 3 * 8",
+                "hint": "3 * 8 has no quotes, so Java works it out before printing."
+              },
+              {
+                "id": "two-lines",
+                "label": "Seats: on one line and 24 on the next",
+                "hint": "print stays on the line, so the number follows straight after the text."
+              }
+            ],
+            "answer": "one-line",
+            "why": "`print` leaves the line open after `Seats: `, and `println` prints the result of `3 * 8` on the same line."
+          },
+          "before": [
+            {
+              "text": "```java\nSystem.out.print(\"Seats: \");\nSystem.out.println(3 * 8);\n```"
+            }
+          ]
+        },
+        {
+          "id": "which-run",
+          "kind": "choose-many",
+          "input": {
+            "prompt": "Which of these statements run without an error?",
+            "choices": [
+              {
+                "id": "ok",
+                "label": "System.out.println(\"Launch\");"
+              },
+              {
+                "id": "comment",
+                "label": "// System.out.println(Launch)"
+              },
+              {
+                "id": "number",
+                "label": "System.out.println(7 * 6);"
+              },
+              {
+                "id": "small-s",
+                "label": "system.out.println(\"Launch\");",
+                "hint": "system needs a capital S."
+              },
+              {
+                "id": "no-semi",
+                "label": "System.out.println(\"Launch\")",
+                "hint": "This statement has no semicolon at the end."
+              }
+            ],
+            "answers": [
+              "ok",
+              "comment",
+              "number"
+            ],
+            "why": "The comment never runs, so the mistakes inside it don't matter. The first and third are complete statements."
+          }
+        },
+        {
+          "id": "write-launch-report",
+          "kind": "workspace",
+          "input": {
+            "title": "Write a Launch Report",
+            "teach": "## What You Can Use\n- `System.out.println()` prints and moves to a new line.\n- `System.out.print()` prints and stays on the line.\n- Text goes inside double quotes. Numbers and calculations don't.\n- Every statement ends with a semicolon.",
+            "prompt": "Write a program that prints this report. Work out the seats left with the calculation `6 - 4`, not the answer.\n\n```text\nLaunch report\nCrew: 4\nSeats left: 2\nStatus: ready\n```",
+            "language": "java",
+            "files": [
+              {
+                "name": "Main.java",
+                "code": "public class Main {\n    public static void main(String[] args) {\n\n    }\n}\n",
+                "solution": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"Launch report\");\n        System.out.println(\"Crew: 4\");\n        System.out.print(\"Seats left: \");\n        System.out.println(6 - 4);\n        System.out.println(\"Status: ready\");\n    }\n}\n"
+              }
+            ],
+            "tests": [
+              {
+                "prints": "Launch report\nCrew: 4\nSeats left: 2\nStatus: ready",
+                "hint": "Check each line against the report: the words, the spaces after each colon, and the capital letters."
+              }
+            ],
+            "hints": [
+              "Write one statement for each line of the report, in order.",
+              "For the third line, use print for the text Seats left: and then println for 6 - 4."
+            ],
+            "why": "`print` kept the third line open, so the result of `6 - 4` was printed right after its label.",
+            "worked": {
+              "on": "OpenJDK 21 (javac), checked outside Syntax",
+              "ran": "1dbfi8r"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "author": "Claude, by hand, for PR 741"
+}
