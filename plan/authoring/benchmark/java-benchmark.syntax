@@ -1329,7 +1329,7 @@
           "kind": "text",
           "input": {
             "title": "Dividing",
-            "body": "## Whole Numbers Stay Whole\n`/` divides. When both numbers are whole numbers, Java gives a whole-number answer and drops anything after the decimal point:\n```java\nSystem.out.println(8 / 2);\nSystem.out.println(7 / 2);\n```\nThis prints:\n```text\n4\n3\n```\n`7 / 2` is 3.5 in maths, but both numbers are `int`s, so Java keeps only the whole part, 3. It doesn't round: `9 / 4` gives 2.\n\n## Getting the Decimal\nWhen at least one of the numbers is a decimal, the answer keeps its decimal part:\n```java\nSystem.out.println(7.0 / 2);\n```\nThis prints `3.5`."
+            "body": "## Whole Numbers Stay Whole\n`/` divides. When both numbers are whole numbers, Java gives a whole-number answer and drops anything after the decimal point:\n```java\nSystem.out.println(8 / 2);\nSystem.out.println(7 / 2);\n```\nThis prints:\n```text\n4\n3\n```\n`7 / 2` is 3.5 in maths, but both numbers are whole numbers, so Java keeps only the whole part, 3. It doesn't round: `9 / 4` gives 2.\n\n## Getting the Decimal\nWhen at least one of the numbers is a `double`, like `7.0`, the answer keeps its decimal part:\n```java\nSystem.out.println(7.0 / 2);\n```\nThis prints `3.5`."
           }
         },
         {
@@ -1634,7 +1634,7 @@
           "kind": "text",
           "input": {
             "title": "Whole and Decimal Together",
-            "body": "## The Answer Is a double\nWhen a calculation mixes an `int` and a `double`, the answer is a `double`:\n```java\nint crew = 4;\ndouble ration = 2.5;\nSystem.out.println(crew * ration);\n```\nThis prints `10.0`. The `.0` shows that the answer is a `double`, even though it is a whole number.\n\n## Two int Variables Still Divide as Whole Numbers\n```java\nint total = 7;\nint crew = 2;\nSystem.out.println(total / crew);\n```\nThis prints `3`. Both variables are `int`s, so Java drops the `.5`, as it does with `7 / 2`."
+            "body": "## The Answer Is a double\nWhen a calculation mixes an `int` and a `double`, the answer is a `double`:\n```java\nint crew = 4;\ndouble ration = 2.5;\nSystem.out.println(crew * ration);\n```\nThis prints `10.0`. The `.0` shows that the answer is a `double`, even though it is a whole number.\n\n## Two Whole Numbers Still Divide as Whole Numbers\n```java\nint total = 7;\nint crew = 2;\nSystem.out.println(total / crew);\n```\nThis prints `3`. Both variables are `int`s, so Java drops the `.5`, as it does with `7 / 2`."
           }
         },
         {
@@ -1758,7 +1758,7 @@
           "kind": "text",
           "input": {
             "title": "Roots, Rounding and Distance",
-            "body": "## Three More\n```java\nSystem.out.println(Math.sqrt(64));\nSystem.out.println(Math.round(2.6));\nSystem.out.println(Math.abs(-5));\n```\nThis prints:\n```text\n8.0\n3\n5\n```\n`Math.sqrt` gives the square root, always as a `double`. `Math.round` rounds to the nearest whole number, so 2.5 and above round up. `Math.abs` gives the number without its minus sign: how far it is from 0."
+            "body": "## Three More\n```java\nSystem.out.println(Math.sqrt(64));\nSystem.out.println(Math.round(2.6));\nSystem.out.println(Math.abs(-5));\n```\nThis prints:\n```text\n8.0\n3\n5\n```\n`Math.sqrt` gives the square root, always as a `double`. `Math.round` rounds to the nearest whole number, and a number ending in .5 or more rounds up. `Math.abs` gives the number without its minus sign: how far it is from 0."
           }
         },
         {

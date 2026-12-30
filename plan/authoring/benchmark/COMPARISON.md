@@ -97,6 +97,26 @@ These are the faults the study found in W3Schools, and how our course answers ea
 
 Mixed questions on tracking a value, choosing a type and text-then-numbers, then a report written from nothing with a constant, a `String` and a changing `int`.
 
+## Chapter 3, page by page
+
+### Lesson 13, Divide Whole Numbers ↔ Arithmetic Operators (/ and %)
+W3Schools puts whole-number division in a Note box under a table of seven operators, and never says what `%` is for. We open on the surprise itself (`7 / 2` prints 3), show the fix (`7.0 / 2`), then ask about `11 / 4`. `%` comes with a reason to use it: full rows and the people left over.
+
+### Lesson 14, Which Part Comes First ↔ Operator Precedence
+Same order of ideas as W3Schools (multiply first, parentheses, left to right), each with its output. The question asks for `10 - 2 * 3` only after the page has shown the rule.
+
+### Lesson 15, Change a Variable the Short Way ↔ Assignment Operators, Increment and Decrement
+W3Schools shows an 11-row table, five rows of it bitwise operators it never teaches, and no output. We show `+=` beside the long form the learner already knows, then `++` and `--` as statements of their own, which sidesteps the prefix/postfix trap W3Schools never mentions.
+
+### Lesson 16, Mix Whole and Decimal Numbers ↔ Type Casting
+W3Schools hides the real reason to cast (whole-number division) in a code comment. We show the broken result first (`total / crew` prints 3), then the cast that fixes it.
+
+### Lesson 17, Java's Math Helpers ↔ Math
+W3Schools' Math page is mostly bare calls such as `Math.max(5, 10);` that print nothing. Every call here is inside `println`, with its output, and `Math.abs` is glossed as distance from 0 rather than "positive". Left out for now: `pow`, `ceil`, `floor` and `random`.
+
+### Lesson 18, Chapter Check ↔ the Operators and Math Code Challenges
+Four questions on this chapter only, then one task that needs `/`, `%` and `+=` together.
+
 ## What this taught us for Syntax's guidance
 
 These go into the writing guidance and the lesson brief when they are built (see `../LESSON-ORDER.md` for the first of them):

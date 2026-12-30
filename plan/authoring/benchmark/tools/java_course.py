@@ -882,10 +882,10 @@ This prints:
 4
 3
 ```
-`7 / 2` is 3.5 in maths, but both numbers are `int`s, so Java keeps only the whole part, 3. It doesn't round: `9 / 4` gives 2.
+`7 / 2` is 3.5 in maths, but both numbers are whole numbers, so Java keeps only the whole part, 3. It doesn't round: `9 / 4` gives 2.
 
 ## Getting the Decimal
-When at least one of the numbers is a decimal, the answer keeps its decimal part:
+When at least one of the numbers is a `double`, like `7.0`, the answer keeps its decimal part:
 ```java
 System.out.println(7.0 / 2);
 ```
@@ -1072,7 +1072,7 @@ System.out.println(crew * ration);
 ```
 This prints `10.0`. The `.0` shows that the answer is a `double`, even though it is a whole number.
 
-## Two int Variables Still Divide as Whole Numbers
+## Two Whole Numbers Still Divide as Whole Numbers
 ```java
 int total = 7;
 int crew = 2;
@@ -1165,7 +1165,7 @@ This prints:
 3
 5
 ```
-`Math.sqrt` gives the square root, always as a `double`. `Math.round` rounds to the nearest whole number, so 2.5 and above round up. `Math.abs` gives the number without its minus sign: how far it is from 0."""),
+`Math.sqrt` gives the square root, always as a `double`. `Math.round` rounds to the nearest whole number, and a number ending in .5 or more rounds up. `Math.abs` gives the number without its minus sign: how far it is from 0."""),
 
     workspace("check-readings", "Check the Readings",
               """## Keep an Answer to Use Again
