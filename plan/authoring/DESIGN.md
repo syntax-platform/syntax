@@ -59,15 +59,45 @@ A lesson type says what a lesson is for, so the AI can plan a course that climbs
 | **Apply** | solves a whole problem alone, in a fresh case | after Practise; a workspace for code |
 | **Master** | meets an unfamiliar problem and chooses the method, using earlier ideas too | at the end of a unit or course |
 
-Strong programs share this climb: freeCodeCamp's lessons, workshops, labs and review; boot.dev's lessons then projects; Brilliant's simplest useful case first, with support that drops in practice ([research/05](research/05-course-structure.md)). A lesson is one idea, about ten minutes, and ends with a short check of that idea.
+Strong programs share this climb: freeCodeCamp's lessons, workshops, labs and review; boot.dev's lessons then projects; Brilliant's simplest useful case first, with support that drops in practice ([research/05](research/05-course-structure.md)). A lesson is one or two ideas, each in a short section beside its example, about ten minutes, and ends with a short check of those ideas. A question may come before an explanation only when earlier lessons already give the learner everything needed to answer it, as Illustrative Mathematics does before naming substitution.
 
 Syntax checks two things about the plan, because both are facts: a course's first lesson is Understand, and its last is Apply or Master. Everything else about the order is the AI's choice, guided by the brief.
 
-The examples below show T'jae what each type means in the three curricula. They are not text Syntax sends; the AI writes its own.
+### The three pilot courses, outlined the way this design would plan them
 
-- **Java tickets.** Understand: the ticket program with a note on `if (tickets >= 5)`, then "What does it print for 5 tickets?" Practise: starter code with the `if` line missing, tests at 4, 5 and 6. Apply: a workspace with a new rule, tests on both sides of it.
-- **Two pricing plans.** Understand: a table and two lines meeting at (3, 12), "the 3 counts visits, the 12 is the price", then "what does each plan cost at 3 visits?" Practise: the substitution with the last step left. Apply: a fresh pair of plans and "from how many visits is B cheaper?"
-- **Flat mirror.** Understand: a diagram with the mirror, the point of incidence and the normal, "angles are measured from the normal", then a ray 40° from the normal. Practise: a ray 25° from the mirror with the 90° corner marked. Master: a tilted mirror.
+These outlines follow the rules from walking through W3Schools Java, Illustrative Mathematics, Exercism and the Ontario Grade 10 textbook page by page ([research/06](research/06-page-by-page.md)): one or two ideas per lesson, the step a beginner would miss gets its own lesson first, every piece on screen is taught or named for later, and questions use only what is taught. They show T'jae what a good plan looks like. They are not text Syntax sends; the AI makes its own plan, and Syntax keeps its order.
+
+**Java: the ticket-price program**
+
+| # | Type | Teaches (new ideas) | The learner is asked |
+| --- | --- | --- | --- |
+| 1 | Understand | `System.out.println` prints a line; text in quotes prints as written; a sum prints its value. Shown for later: `public class Main`, `static void main`. | What `System.out.println(3 * 4)` prints |
+| 2 | Understand | `int tickets = 4;` stores a number under a name; `tickets * 3` uses it | The total printed when `tickets` is 6 |
+| 3 | Understand | `if (tickets >= 5)` runs the next line only when the comparison is true; `>=` includes 5 | What the program prints for 4, 5 and 6 tickets |
+| 4 | Practise | nothing new | Finish the `if` line in starter code; tests at 4, 5, 6 |
+| 5 | Apply | nothing new | Write the rule for a new order rule in a workspace; tests both sides of it and one hidden case |
+
+**Maths: two pricing plans**
+
+| # | Type | Teaches | The learner is asked |
+| --- | --- | --- | --- |
+| 1 | Understand | Each plan is an equation: cost = 6 + 2v and cost = 4v, where v counts visits | What each plan costs at 2 and 5 visits |
+| 2 | Understand | Where the lines cross, both plans cost the same: (3, 12) means 3 visits, $12; check it in both equations | Which number in (3, 12) is the price, and what both plans cost at 3 visits |
+| 3 | Understand | Substitution: both equal cost, so 6 + 2v = 4v; solve for v, then put it back to get the cost | The last step of a worked solution: v = ? |
+| 4 | Practise | Before the crossing one plan is cheaper, after it the other | Which plan is cheaper at 1 visit and at 10 visits |
+| 5 | Apply | nothing new | A fresh pair of plans: where they cross, and which is cheaper from how many visits |
+
+**Science: rays at a flat mirror**
+
+| # | Type | Teaches | The learner is asked |
+| --- | --- | --- | --- |
+| 1 | Understand | A ray, the mirror, the point of incidence, and the normal: the line at 90° to the mirror at that point | Which line on a diagram is the normal |
+| 2 | Understand | The angle of incidence is measured from the normal, not the mirror | The angle of incidence of a ray drawn 30° from the normal |
+| 3 | Understand | The law of reflection: the reflected ray makes the same angle with the normal, on the other side | The angle of reflection for a ray 40° from the normal |
+| 4 | Practise | When a question gives the angle to the mirror: 90° minus it gives the angle to the normal | A ray 25° from the mirror: its angle of incidence (65°) and reflection |
+| 5 | Master | nothing new | A new diagram with the angle given to the surface; find the reflected ray's angle to the surface |
+
+In each, every question in lesson *n* uses only what lessons 1 to *n* taught. The trap the pilot names (5 tickets, the price read as visits, 25° read as the angle of incidence) is the last question of the lesson that teaches the idea, with its own reply.
 
 ## 4. How a lesson is written
 
