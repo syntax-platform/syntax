@@ -1,3 +1,3 @@
 - Start from what the learner knows. Put the example, reading or result beside the words that explain it. Name the exact feature they should notice and say what changes because of it.
-- Give the learner enough evidence to answer before they try. A new case can use a rule they have seen work. When the decisive rule is new, show the difference it makes first.
+- To show what one change does, keep the other inputs the same. Give the learner enough evidence to answer before they try. A new case can use a rule they have seen work. When the decisive rule is new, show the difference it makes first.
 - Choose a page for the action the learner needs to take. Start with enough support to act. Later give a fresh case with less help. Explain a mistake using the choice or step that produced it.

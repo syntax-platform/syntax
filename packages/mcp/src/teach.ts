@@ -93,14 +93,10 @@ function lessonTypesText(types: LessonTypes, plan: Plan): string {
   }).join('\n')
 }
 
-/** The type a chapter's next lesson might be, from what it has: a guide, never a rule. */
-function typeNext(made: number, last: boolean, subject: Way): string {
-  if (!made) return `This is the chapter's first lesson, so it is usually understand: ${TYPES.understand}`
-  if (made === 1) return 'Usually next: practise, with the help still on screen. Another understand fits when a new piece is needed first.'
-  const ending = endingOf(subject) ?? 'a fresh case of the course goal, done alone, with each answer checked.'
-  return last
-    ? `Usually next: apply, then the course ends with the learner's own project (type master): ${ending}`
-    : 'Usually next: apply, then master to finish the chapter: questions on this chapter and on earlier ones, in mixed order.'
+function practiceNext(pending: readonly number[], hasOutcomes: boolean, goal: string): string {
+  if (pending.length) return `Start with an outcome that still needs practice (${pending.join(', ')}). Keep the worked example nearby and leave one meaningful decision to the learner. If they have already practised that decision, change the case and remove the hint.`
+  if (hasOutcomes) return `Practice is saved for each outcome. Let the learner apply the chapter's idea in a fresh case with less help: ${goal.replace(/[.]$/, '')}.`
+  return 'Choose the next task from what the learner has actually seen and tried. Show a missing prerequisite in use, leave a key decision to them during practice, or give a fresh case once they can make that decision.'
 }
 
 function openingOf(plan: Plan, at: number, made: number, alone = false): string {
@@ -121,7 +117,9 @@ export function briefOf(plan: Plan, course: Pick<CourseDoc, 'lessons'> & Partial
   const { chapters: record, later, waiting } = taughtSoFar(plan, course, chapter.id)
   const ideas = record.flatMap(({ lessons }) => lessons.flatMap(lesson => lesson.ideas))
   const covered = coveredOutcomes(plan, made)
-  const outcomes = (chapter.outcomes ?? []).map(n => `${n}. ${plan.outcomes?.[n - 1]}${covered.has(n) ? ' (practice saved)' : ' (practice needed)'}`)
+  const required = chapter.outcomes ?? []
+  const pending = required.filter(n => !covered.has(n))
+  const outcomes = required.map(n => `${n}. ${plan.outcomes?.[n - 1]}${covered.has(n) ? ' (practice saved)' : ' (practice needed)'}`)
   const scope = plan.constraints?.length ? `Class requirements: ${plan.constraints.join(' / ')}` : ''
   const finish = outcomes.length
     ? 'Use "assesses": [{ "outcome": the outcome number, "page": the practice page index from 0 }]. Set "endsChapter": true once every outcome has practice.'
@@ -148,10 +146,10 @@ export function briefOf(plan: Plan, course: Pick<CourseDoc, 'lessons'> & Partial
     later.length ? `Shown, for later: ${lineOf(later, 8)}. Teach one of these before a question needs it.` : '',
     made.length ? `In this chapter so far: ${made.map(lesson => `"${lesson.name}"${plan.taught?.[lesson.id]?.type ? ` (${plan.taught[lesson.id]!.type})` : ''}`).join(', ')}.` : '',
     openingOf(plan, at, made.length),
-    typeNext(made.length, last, wayOf(plan.subject, plan.topic)),
+    practiceNext(pending, required.length > 0, chapter.can),
     made.length && waiting.length ? `Use again, beside this chapter's ideas: ${waiting.slice(0, 2).join('; ')}. Put them in its examples and questions, as a real program would, and send them in "uses".` : '',
     made.length ? 'Explain anything new on a page, beside an example, before any question uses it. Then ask about what was explained.' : '',
-    last ? `The course ends with its goal, done alone in a fresh case: ${plan.goal.replace(/[.]$/, '')}.` : '',
+    last ? `End with the learner doing the course goal in a fresh case: ${plan.goal.replace(/[.]$/, '')}. ${endingOf(wayOf(plan.subject, plan.topic)) ?? ''}`.trim() : '',
     finish,
   ].filter(Boolean).join('\n')
 }

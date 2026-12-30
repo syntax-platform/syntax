@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { it } from 'node:test'
 import { LEVELS, OFFERED, offeredOf, type LessonDoc, type PageDoc } from '@syntax-platform/course'
-import { checkBlueprint, resumePlan, type BlueprintInput } from '@syntax-platform/course/blueprint'
+import { checkBlueprint, resumePlan, stableJson, type BlueprintInput } from '@syntax-platform/course/blueprint'
 import { courseLessonTypes } from '@syntax-platform/course/parts'
 import { levelOf, SUBJECT_KEYS, type Plan, type Teaching } from '@syntax-platform/course/plan'
 import { briefOf, goesOn, howToBlueprint, keyOf, orderFor, repairNext, writeNext } from '../src/teach.ts'
@@ -85,7 +85,7 @@ it('knows the order of lessons for the topics asked for most', () => {
 it('hands out the writing, the page kinds and the first brief once the blueprint is kept', () => {
   const plan = blueprint()
   const text = writeNext(plan, 'c1', null, lessonTypes, 'Saved.', true)
-  holds(text, '## How a lesson is written', '## The page kinds', '- workspace:', 'Main.java runs', '## Write this now', 'Chapter 1 of 3: "Make the program talk"', 'Nothing is taught yet', 'usually understand')
+  holds(text, '## How a lesson is written', '## The page kinds', '- workspace:', 'Main.java runs', '## Write this now', 'Chapter 1 of 3: "Make the program talk"', 'Nothing is taught yet', 'Start with an outcome that still needs practice')
   lacks(text, 'worked?', ', worked', 'Hello, World!')
   assert.match(text.split('\n')[1]!, /^Next: write_lesson \{"courseId":"c1","chapter":1,/)
   assert.match(text.split('\n').at(-1)!, /^Next: write_lesson \{"courseId":"c1","chapter":1,/)
@@ -104,12 +104,17 @@ it('hands out the writing, the page kinds and the first brief once the blueprint
 it('says in every brief what was taught so far and what was only shown, so the next lesson explains first', () => {
   const one = after(blueprint(), 'printing', 1, ['println prints the text in its quotes'], ['public', 'static'], true)
   const brief = briefOf(one, { lessons: [written('printing', page('r', 'read-code'))] })
-  holds(brief, 'Chapter 2 of 3: "Remember numbers"', 'Outcomes: 2. store numbers (practice needed).', 'Taught so far: println prints the text in its quotes.', 'Shown, for later: public; static.', 'usually understand')
+  holds(brief, 'Chapter 2 of 3: "Remember numbers"', 'Outcomes: 2. store numbers (practice needed).', 'Taught so far: println prints the text in its quotes.', 'Shown, for later: public; static.', 'Start with an outcome that still needs practice')
   assert.ok(brief.split('\n').length <= 10, brief)
   // Once a lesson in the chapter is written, the brief points up the climb.
   const two = after(one, 'numbers', 2, ['int keeps a whole number'], [], false)
   const next = briefOf(two, { lessons: [written('printing', page('r', 'read-code')), written('numbers', page('r', 'read-code'))] })
-  holds(next, 'In this chapter so far: "numbers"', 'Usually next: practise', 'int keeps a whole number', 'before any question uses it')
+  holds(next, 'In this chapter so far: "numbers"', 'Keep the worked example nearby', 'int keeps a whole number', 'before any question uses it')
+  const task = page('task', 'choose-one')
+  const withPractice = { ...two, taught: { ...two.taught, numbers: { ...two.taught!.numbers!, evidence: [{ outcome: 2, pageId: task.id, content: stableJson(task) }] } } }
+  const fresh = briefOf(withPractice, { lessons: [written('printing', page('r', 'read-code')), written('numbers', task)] })
+  holds(fresh, 'store numbers (practice saved)', 'fresh case with less help')
+  lacks(fresh, 'Start with an outcome that still needs practice')
   // What a later lesson taught is no longer for later.
   const taughtLater = after(two, 'public', 2, ['public lets other code use it'])
   lacks(briefOf(taughtLater, { lessons: ['printing', 'numbers', 'public'].map(id => written(id, page('r', 'read-code'))) }), 'Shown, for later: public;')
