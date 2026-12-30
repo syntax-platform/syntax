@@ -1,8 +1,8 @@
 # Draft 2's weak pages, rewritten as they should read
 
-30 December 2026. These are the pages of [Ticket Prices in Java, Draft 2](ticket-prices-in-java-draft-2.md) that T'jae or the review found weak, each shown as Draft 2 wrote it and as a good course would write it. Every rewrite names the move it uses from the repertoire plan ([../REPERTOIRE-PLAN.md](../REPERTOIRE-PLAN.md), section 5), so the same fix can be taught to the AI, not hand-made once.
+30 December 2026. These are the pages of [Ticket Prices in Java, Draft 2](ticket-prices-in-java-draft-2.md) that T'jae or the review found weak, each shown as Draft 2 wrote it and as a good course would write it. 
 
-Nothing here is built. These pages are the target the repertoire's examples will be written to, and the yardstick the next pilot is read against.
+Nothing here is built. The repertoire plan has since been redesigned around the AI's own teaching intent ([../REPERTOIRE-PLAN.md](../REPERTOIRE-PLAN.md)); these rewrites stay as the target the repertoire's examples will be written to, and the yardstick the next pilot is read against.
 
 ```
 DRAFT 2                                        REWRITTEN
@@ -56,11 +56,11 @@ What is wrong: the first line of the panel only says the title again (T'jae: "us
 > ```
 >
 > Panel beside the editor:
-> Your code goes inside `main`. Every Java program needs the lines around it. What they mean comes later.
+> Java starts at `main` and runs the lines between its `{` and `}`, top to bottom. Your code goes there.
 >
 > Test: prints `Hello, Java!`. Hint: change only the words between the quotes, and keep the quotes, the brackets and the `;`.
 
-Why it is better: the task is three short lines and two boxes, and the learner has done something real before they read a single explanation. The panel says the one thing they could wonder about (the lines around `main`) and nothing else. Today the workspace demands a panel, which is why Draft 2 filled it with the title again; the plan makes the panel optional on a first run (section 7, change C3).
+Why it is better: the task is three short lines and two boxes, and the learner has done something real before they read a single explanation. The panel points at one real thing, `main`, says what it does, and tells them where to type. An earlier version of this rewrite said "Every Java program needs the lines around it. What they mean comes later." T'jae rightly called that bad: it points at nothing and gives the learner nothing to do. Today the workspace demands a panel, which is why Draft 2 filled it with the title again; the plan makes the panel optional on a first run (section 7, change C3).
 
 **Right after it** (text, moves: *name it after they've seen it*): the page about Java itself comes here, after the first success, not between questions in the next lesson.
 
