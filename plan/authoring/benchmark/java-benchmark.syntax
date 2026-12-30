@@ -1,14 +1,15 @@
 {
-  "id": "java-benchmark",
+  "schemaVersion": 1,
   "kind": "course",
+  "id": "java-benchmark",
   "name": "Java, Written to Beat W3Schools",
+  "description": "A beginner Java course written by hand, page for page against the W3Schools Java tutorial, to learn what makes a course read well.",
+  "subject": "Java",
+  "author": "Claude, by hand, for PR 741",
   "colour": "orange",
   "picture": "code-braces-in-white",
-  "subject": "Java",
   "levelSize": 4,
-  "freeOrder": true,
-  "description": "A beginner Java course written by hand, page for page against the W3Schools Java tutorial, to learn what makes a course read well.",
-  "schemaVersion": 1,
+  "order": "open",
   "chapters": [
     {
       "id": "first-program",
@@ -102,13 +103,18 @@
             "why": "`println` prints exactly what is between the double quotes, so when you change that text, the output changes too.",
             "questionFirst": true,
             "worked": {
-              "on": "OpenJDK 21 (javac), checked outside Syntax",
-              "ran": "184sfvc"
+              "ran": "184sfvc",
+              "on": "Java 25 (TeaVM 0.17)"
             }
           }
         },
         {
           "id": "which-part-to-change",
+          "before": [
+            {
+              "text": "```java\nSystem.out.println(\"Countdown starting\");\n```"
+            }
+          ],
           "kind": "choose-one",
           "input": {
             "prompt": "To print a different message, which part of this line do you change?",
@@ -130,12 +136,7 @@
             ],
             "answer": "text",
             "why": "`println` prints whatever is between the double quotes, so the text there is the part you choose."
-          },
-          "before": [
-            {
-              "text": "```java\nSystem.out.println(\"Countdown starting\");\n```"
-            }
-          ]
+          }
         }
       ]
     },
@@ -153,6 +154,11 @@
         },
         {
           "id": "order-the-lines",
+          "before": [
+            {
+              "text": "```text\nCrew on board\nHatch closed\nLift off\n```"
+            }
+          ],
           "kind": "put-in-order",
           "input": {
             "prompt": "Put the statements in order so the program prints these three lines.",
@@ -171,12 +177,7 @@
               }
             ],
             "why": "Java runs the statements in `main` from top to bottom, and each `println` prints one line, so the output follows the order of your code."
-          },
-          "before": [
-            {
-              "text": "```text\nCrew on board\nHatch closed\nLift off\n```"
-            }
-          ]
+          }
         },
         {
           "id": "print-a-checklist",
@@ -205,13 +206,18 @@
             ],
             "why": "Each `println` printed one line, and Java ran the statements from top to bottom.",
             "worked": {
-              "on": "OpenJDK 21 (javac), checked outside Syntax",
-              "ran": "9g73pw"
+              "ran": "9g73pw",
+              "on": "Java 25 (TeaVM 0.17)"
             }
           }
         },
         {
           "id": "what-prints-quotes",
+          "before": [
+            {
+              "text": "```java\nSystem.out.println(\"Radio: OK\");\n```"
+            }
+          ],
           "kind": "choose-one",
           "input": {
             "prompt": "What does this statement print?",
@@ -233,12 +239,7 @@
             ],
             "answer": "text",
             "why": "`println` prints the text between the double quotes, without the quotes."
-          },
-          "before": [
-            {
-              "text": "```java\nSystem.out.println(\"Radio: OK\");\n```"
-            }
-          ]
+          }
         }
       ]
     },
@@ -251,7 +252,7 @@
           "kind": "text",
           "input": {
             "title": "When Java Finds a Mistake",
-            "body": "## Checked Before It Runs\nBefore Java runs a program, it checks the whole program. If it finds a mistake, it doesn't run any of it. Nothing is printed, not even the lines above the mistake. Instead, Java shows an **error**: a message that says what is wrong and on which line. On this site, the line with the mistake turns yellow with a note on how to fix it, and Java's own message is under **What Java Said**.\n\n## A Missing Semicolon\nEach statement inside `main` ends with a semicolon `;`. The lines that open the class and `main` end with `{` instead. This statement has no semicolon:\n```java\nSystem.out.println(\"Engines ready\")\n```\nJava's message is:\n```text\nerror: ';' expected\n```\n`';' expected` means Java reached the end of the statement and expected a semicolon there. Add the `;` and the program runs."
+            "body": "## Checked Before It Runs\nBefore Java runs a program, it checks the whole program. If it finds a mistake, it runs none of it, not even the lines above the mistake. Instead, Java shows an **error**: a message that says what is wrong and on which line. Here, the line with the mistake turns yellow, with a note on how to fix it, and Java's own message is under **What Java Said**.\n\n## A Missing Semicolon\nEach statement inside `main` ends with a semicolon `;`. The lines that open the class and `main` end with `{` instead. This statement has no semicolon:\n```java\nSystem.out.println(\"Engines ready\")\n```\nJava's message is:\n```text\nerror: ';' expected\n```\n`';' expected` means Java expected a semicolon at the end of the statement. Add the `;` and the program runs."
           }
         },
         {
@@ -259,7 +260,7 @@
           "kind": "text",
           "input": {
             "title": "Two More Errors",
-            "body": "## Text Without Quotes\nText must be inside double quotes. Without them, Java doesn't see `Ready` as text. It sees a name, like `System` or `println`, and looks for something with that name:\n```java\nSystem.out.println(Ready);\n```\nNothing in this program is named `Ready`, so Java stops:\n```text\nerror: cannot find symbol\n```\nIn Java's messages, a **symbol** is a name. `cannot find symbol` means Java looked for something named `Ready` and couldn't find it.\n\n## Capital Letters Matter\nJava is **case-sensitive**: it treats `S` and `s` as different letters, so `System` and `system` are different names. `System` must start with an uppercase S:\n```java\nsystem.out.println(\"Ready\");\n```\n```text\nerror: package system does not exist\n```\nJava knows `System` with an uppercase S, but it knows nothing called `system`. The word *package* in the message is Java's guess at what `system` was meant to be, and you can ignore it."
+            "body": "## Text Without Quotes\nText must be inside double quotes. Without them, Java reads `Ready` as a name, like `System` or `println`, and looks for something with that name:\n```java\nSystem.out.println(Ready);\n```\nNothing in this program is named `Ready`, so Java stops:\n```text\nerror: cannot find symbol\n```\nIn Java's messages, a **symbol** is a name. `cannot find symbol` means Java looked for something named `Ready` and couldn't find it.\n\n## Capital Letters Matter\nJava is **case-sensitive**: it treats `S` and `s` as different letters, so `System` and `system` are different names. `System` must start with an uppercase S:\n```java\nsystem.out.println(\"Ready\");\n```\n```text\nerror: package system does not exist\n```\nJava knows `System`, but nothing called `system`. The word *package* is Java's guess at what `system` was meant to be, and you can ignore it."
           }
         },
         {
@@ -300,6 +301,11 @@
         },
         {
           "id": "error-stops-all",
+          "before": [
+            {
+              "text": "```java\nSystem.out.println(\"Hatch closed\");\nSystem.out.println(\"Lift off\")\n```"
+            }
+          ],
           "kind": "choose-one",
           "input": {
             "prompt": "The second statement has no semicolon. What happens when you run this code?",
@@ -321,12 +327,7 @@
             ],
             "answer": "error",
             "why": "Java checks the whole program first. It finds the missing semicolon, shows `error: ';' expected` and runs nothing."
-          },
-          "before": [
-            {
-              "text": "```java\nSystem.out.println(\"Hatch closed\");\nSystem.out.println(\"Lift off\")\n```"
-            }
-          ]
+          }
         },
         {
           "id": "fix-the-program",
@@ -355,8 +356,8 @@
             ],
             "why": "Each error named one mistake. With the semicolon, the uppercase S and the quotes in place, Java could run the program.",
             "worked": {
-              "on": "OpenJDK 21 (javac), checked outside Syntax",
-              "ran": "13qcsjl"
+              "ran": "13qcsjl",
+              "on": "Java 25 (TeaVM 0.17)"
             }
           }
         }
@@ -376,6 +377,11 @@
         },
         {
           "id": "quoted-sum",
+          "before": [
+            {
+              "text": "```java\nSystem.out.println(\"3 * 4\");\n```"
+            }
+          ],
           "kind": "choose-one",
           "input": {
             "prompt": "What does this statement print?",
@@ -397,12 +403,7 @@
             ],
             "answer": "text",
             "why": "Inside double quotes, `3 * 4` is text, so Java prints the characters as they are."
-          },
-          "before": [
-            {
-              "text": "```java\nSystem.out.println(\"3 * 4\");\n```"
-            }
-          ]
+          }
         },
         {
           "id": "which-print-twenty",
@@ -468,8 +469,8 @@
             ],
             "why": "Without quotes, Java worked out `6 * 4` and printed the result, 24.",
             "worked": {
-              "on": "OpenJDK 21 (javac), checked outside Syntax",
-              "ran": "d8pamx"
+              "ran": "d8pamx",
+              "on": "Java 25 (TeaVM 0.17)"
             }
           }
         }
@@ -489,6 +490,11 @@
         },
         {
           "id": "go-go-go",
+          "before": [
+            {
+              "text": "```java\nSystem.out.print(\"Go\");\nSystem.out.print(\"Go\");\nSystem.out.println(\"Go\");\n```"
+            }
+          ],
           "kind": "choose-one",
           "input": {
             "prompt": "What does this code print?",
@@ -510,12 +516,7 @@
             ],
             "answer": "joined",
             "why": "Each `print` stays on the line, and none of the texts has a space, so the three Go's are printed side by side."
-          },
-          "before": [
-            {
-              "text": "```java\nSystem.out.print(\"Go\");\nSystem.out.print(\"Go\");\nSystem.out.println(\"Go\");\n```"
-            }
-          ]
+          }
         },
         {
           "id": "comments",
@@ -552,8 +553,8 @@
             ],
             "why": "Java skipped the line that starts with `//`, so the report printed only the three lines you wanted.",
             "worked": {
-              "on": "OpenJDK 21 (javac), checked outside Syntax",
-              "ran": "jizlce"
+              "ran": "jizlce",
+              "on": "Java 25 (TeaVM 0.17)"
             }
           }
         }
@@ -565,6 +566,11 @@
       "pages": [
         {
           "id": "name-the-error",
+          "before": [
+            {
+              "text": "```java\nSystem.out.println(Countdown);\n```"
+            }
+          ],
           "kind": "choose-one",
           "input": {
             "prompt": "Which error does this statement give?",
@@ -586,15 +592,15 @@
             ],
             "answer": "symbol",
             "why": "`Countdown` has no double quotes, so Java looks for something named Countdown, finds nothing and stops with `cannot find symbol`."
-          },
-          "before": [
-            {
-              "text": "```java\nSystem.out.println(Countdown);\n```"
-            }
-          ]
+          }
         },
         {
           "id": "seats-line",
+          "before": [
+            {
+              "text": "```java\nSystem.out.print(\"Seats: \");\nSystem.out.println(3 * 8);\n```"
+            }
+          ],
           "kind": "choose-one",
           "input": {
             "prompt": "What does this code print?",
@@ -616,12 +622,7 @@
             ],
             "answer": "one-line",
             "why": "`print` leaves the line open after `Seats: `, and `println` prints the result of `3 * 8` on the same line."
-          },
-          "before": [
-            {
-              "text": "```java\nSystem.out.print(\"Seats: \");\nSystem.out.println(3 * 8);\n```"
-            }
-          ]
+          }
         },
         {
           "id": "which-run",
@@ -687,8 +688,8 @@
             ],
             "why": "`print` kept the third line open, so the result of `6 - 4` was printed right after its label.",
             "worked": {
-              "on": "OpenJDK 21 (javac), checked outside Syntax",
-              "ran": "6gosrg"
+              "ran": "6gosrg",
+              "on": "Java 25 (TeaVM 0.17)"
             }
           }
         }
@@ -716,6 +717,11 @@
         },
         {
           "id": "crew-in-quotes",
+          "before": [
+            {
+              "text": "```java\nint crew = 4;\nSystem.out.println(\"crew\");\n```"
+            }
+          ],
           "kind": "choose-one",
           "input": {
             "prompt": "What does this code print?",
@@ -737,12 +743,7 @@
             ],
             "answer": "word",
             "why": "`\"crew\"` is in quotes, so it is text. Java prints the word and never looks at the variable."
-          },
-          "before": [
-            {
-              "text": "```java\nint crew = 4;\nSystem.out.println(\"crew\");\n```"
-            }
-          ]
+          }
         },
         {
           "id": "store-the-crew",
@@ -771,8 +772,8 @@
             ],
             "why": "`crew` held 6, and `println(crew)` printed the value, not the name.",
             "worked": {
-              "on": "OpenJDK 21 (javac), checked outside Syntax",
-              "ran": "1u0wjkh"
+              "ran": "1u0wjkh",
+              "on": "Java 25 (TeaVM 0.17)"
             }
           }
         }
@@ -830,6 +831,11 @@
         },
         {
           "id": "count-after",
+          "before": [
+            {
+              "text": "```java\nint count = 3;\ncount = count * 2;\ncount = count + 1;\nSystem.out.println(count);\n```"
+            }
+          ],
           "kind": "choose-one",
           "input": {
             "prompt": "What does this code print?",
@@ -851,12 +857,7 @@
             ],
             "answer": "seven",
             "why": "`count` starts at 3, becomes `3 * 2`, which is 6, and then `6 + 1`, which is 7."
-          },
-          "before": [
-            {
-              "text": "```java\nint count = 3;\ncount = count * 2;\ncount = count + 1;\nSystem.out.println(count);\n```"
-            }
-          ]
+          }
         },
         {
           "id": "burn-fuel",
@@ -885,8 +886,8 @@
             ],
             "why": "`fuel - 25` used the value 90, so `fuel` became 65, and the second `println` printed the new value.",
             "worked": {
-              "on": "OpenJDK 21 (javac), checked outside Syntax",
-              "ran": "76zw60"
+              "ran": "76zw60",
+              "on": "Java 25 (TeaVM 0.17)"
             }
           }
         }
@@ -906,6 +907,11 @@
         },
         {
           "id": "crew-plus-two",
+          "before": [
+            {
+              "text": "```java\nint crew = 4;\nSystem.out.println(\"Crew: \" + crew + 2);\n```"
+            }
+          ],
           "kind": "choose-one",
           "input": {
             "prompt": "What does this code print?",
@@ -927,12 +933,7 @@
             ],
             "answer": "joined",
             "why": "`\"Crew: \" + crew` is the text `Crew: 4`, and `+ 2` joins a 2 to the end of it."
-          },
-          "before": [
-            {
-              "text": "```java\nint crew = 4;\nSystem.out.println(\"Crew: \" + crew + 2);\n```"
-            }
-          ]
+          }
         },
         {
           "id": "status-lines",
@@ -961,8 +962,8 @@
             ],
             "why": "Each label was text, so `+` joined the value to it. The parentheses made Java work out `6 - crew` before joining.",
             "worked": {
-              "on": "OpenJDK 21 (javac), checked outside Syntax",
-              "ran": "1ylirn4"
+              "ran": "1ylirn4",
+              "on": "Java 25 (TeaVM 0.17)"
             }
           }
         }
@@ -981,11 +982,31 @@
           }
         },
         {
+          "id": "count-or-measure",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "A shuttle has a number of seats. Which type fits that number?",
+            "choices": [
+              {
+                "id": "int",
+                "label": "int"
+              },
+              {
+                "id": "double",
+                "label": "double",
+                "hint": "Seats are counted, and you can't have half a seat. A double is for things you measure."
+              }
+            ],
+            "answer": "int",
+            "why": "You count seats in whole numbers, so `int` fits. `double` is for things you measure, like fuel."
+          }
+        },
+        {
           "id": "text-letters-true-false",
           "kind": "text",
           "input": {
             "title": "Text, Characters and True or False",
-            "body": "## Three More Types\nThree more types hold text, a single character, and true or false:\n```java\nString ship = \"Orion\";   // text, in double quotes\nchar rating = 'A';       // one character, in single quotes\nboolean ready = true;    // true or false\n```\n\n- A `String` holds text of any length. `String` starts with an uppercase S, like `System`.\n- A `char` holds exactly one character: one letter, digit or symbol, such as `'A'`, `'7'` or `'?'`.\n- A `boolean` holds only `true` or `false`, with no quotes.\n\nThey all print the same way:\n```java\nSystem.out.println(ship + \" is ready: \" + ready);\n```\nThis prints:\n```text\nOrion is ready: true\n```"
+            "body": "## Three More Types\nThree more types hold text, a single character, and true or false:\n```java\nString ship = \"Orion\";   // text, in double quotes\nchar rating = 'A';       // one character, in single quotes\nboolean ready = true;    // true or false\n```\nA `String` holds text of any length, and it starts with an uppercase S, like `System`. A `char` holds exactly one character: one letter, digit or symbol, such as `'A'`, `'7'` or `'?'`. A `boolean` holds only `true` or `false`, with no quotes.\n\nThey all print the same way:\n```java\nSystem.out.println(ship + \" is ready: \" + ready);\n```\nThis prints:\n```text\nOrion is ready: true\n```"
           }
         },
         {
@@ -1060,8 +1081,8 @@
             ],
             "why": "Each value had a type that fits it, and `+` joined each one to its label.",
             "worked": {
-              "on": "OpenJDK 21 (javac), checked outside Syntax",
-              "ran": "bvrm6h"
+              "ran": "bvrm6h",
+              "on": "Java 25 (TeaVM 0.17)"
             }
           }
         }
@@ -1156,8 +1177,8 @@
             ],
             "why": "`crew` changes, so it had to be an ordinary variable. `SEATS` never changes, so it stays a constant.",
             "worked": {
-              "on": "OpenJDK 21 (javac), checked outside Syntax",
-              "ran": "gwb26h"
+              "ran": "gwb26h",
+              "on": "Java 25 (TeaVM 0.17)"
             }
           }
         }
@@ -1169,6 +1190,11 @@
       "pages": [
         {
           "id": "track-value",
+          "before": [
+            {
+              "text": "```java\nint water = 50;\nwater = water - 15;\nSystem.out.println(\"Water: \" + water);\n```"
+            }
+          ],
           "kind": "choose-one",
           "input": {
             "prompt": "What does this code print?",
@@ -1190,12 +1216,7 @@
             ],
             "answer": "right",
             "why": "`water - 15` is `50 - 15`, which is 35, and that becomes the value that gets printed."
-          },
-          "before": [
-            {
-              "text": "```java\nint water = 50;\nwater = water - 15;\nSystem.out.println(\"Water: \" + water);\n```"
-            }
-          ]
+          }
         },
         {
           "id": "pick-type",
@@ -1224,6 +1245,11 @@
         },
         {
           "id": "sum-or-join",
+          "before": [
+            {
+              "text": "```java\nSystem.out.println(\"Seats: \" + 2 + 4);\n```"
+            }
+          ],
           "kind": "choose-one",
           "input": {
             "prompt": "What does this code print?",
@@ -1245,12 +1271,7 @@
             ],
             "answer": "joined",
             "why": "`\"Seats: \" + 2` is the text `Seats: 2`, and `+ 4` joins a 4 to it. Parentheses around `2 + 4` would print `Seats: 6`."
-          },
-          "before": [
-            {
-              "text": "```java\nSystem.out.println(\"Seats: \" + 2 + 4);\n```"
-            }
-          ]
+          }
         },
         {
           "id": "mission-status",
@@ -1279,13 +1300,12 @@
             ],
             "why": "`fuel` changed from 100 to 60, and the parentheses made Java work out `MAX_FUEL - fuel` before joining it to the label.",
             "worked": {
-              "on": "OpenJDK 21 (javac), checked outside Syntax",
-              "ran": "1wmgulx"
+              "ran": "1wmgulx",
+              "on": "Java 25 (TeaVM 0.17)"
             }
           }
         }
       ]
     }
-  ],
-  "author": "Claude, by hand, for PR 741"
+  ]
 }

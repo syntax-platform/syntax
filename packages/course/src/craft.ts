@@ -189,7 +189,8 @@ function pageProblems(page: PageDoc, lessonTypes: LessonTypes, opening = false):
   // The code may stand in what the learner orders, picks or matches: then it is on the page.
   const onThePage = [prompt, ...[input.items, input.choices, input.pairs].flat().flatMap(one => (one && typeof one === 'object' ? [one.label, one.left, one.right] : [])).filter(text => typeof text === 'string')].join('\n')
   if (page.kind !== 'read-code' && page.kind !== 'write-code' && !page.before?.length && !input.language && ASKS_ABOUT_CODE.test(prompt) && !SHOWS_CODE.test(onThePage)) found.push({ code: 'code-not-shown', field: 'prompt', message: 'This asks about code that is not on the page.' })
-  if (/```/.test(prompt)) found.push({ code: 'fence-in-question', field: 'prompt', message: 'This question holds a fence, and the learner sees the marks instead of the program.' })
+  // A workspace shows its task as written, fences and all: the output to print is in a box (lesson/parts/code).
+  if (page.kind !== 'workspace' && /```/.test(prompt)) found.push({ code: 'fence-in-question', field: 'prompt', message: 'This question holds a fence, and the learner sees the marks instead of the program.' })
   const heavy = page.kind === 'read-code' ? 0 : wordCount(saidIn(page))
   if (heavy > ASKING_WORDS) found.push({ code: 'page-heavy', field: 'prompt', message: `This page is ${heavy} words to read before answering, and ${ASKING_WORDS} is the most.` })
 

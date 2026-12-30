@@ -191,7 +191,7 @@ Radio: OK
 
 read_errors = {"id": "read-an-error", "name": "Read an Error", "pages": [
     text("java-checks-first", "When Java Finds a Mistake", """## Checked Before It Runs
-Before Java runs a program, it checks the whole program. If it finds a mistake, it doesn't run any of it. Nothing is printed, not even the lines above the mistake. Instead, Java shows an **error**: a message that says what is wrong and on which line. On this site, the line with the mistake turns yellow with a note on how to fix it, and Java's own message is under **What Java Said**.
+Before Java runs a program, it checks the whole program. If it finds a mistake, it runs none of it, not even the lines above the mistake. Instead, Java shows an **error**: a message that says what is wrong and on which line. Here, the line with the mistake turns yellow, with a note on how to fix it, and Java's own message is under **What Java Said**.
 
 ## A Missing Semicolon
 Each statement inside `main` ends with a semicolon `;`. The lines that open the class and `main` end with `{` instead. This statement has no semicolon:
@@ -202,10 +202,10 @@ Java's message is:
 ```text
 error: ';' expected
 ```
-`';' expected` means Java reached the end of the statement and expected a semicolon there. Add the `;` and the program runs."""),
+`';' expected` means Java expected a semicolon at the end of the statement. Add the `;` and the program runs."""),
 
     text("two-more-errors", "Two More Errors", """## Text Without Quotes
-Text must be inside double quotes. Without them, Java doesn't see `Ready` as text. It sees a name, like `System` or `println`, and looks for something with that name:
+Text must be inside double quotes. Without them, Java reads `Ready` as a name, like `System` or `println`, and looks for something with that name:
 ```java
 System.out.println(Ready);
 ```
@@ -223,7 +223,7 @@ system.out.println("Ready");
 ```text
 error: package system does not exist
 ```
-Java knows `System` with an uppercase S, but it knows nothing called `system`. The word *package* in the message is Java's guess at what `system` was meant to be, and you can ignore it."""),
+Java knows `System`, but nothing called `system`. The word *package* is Java's guess at what `system` was meant to be, and you can ignore it."""),
 
     read_code("try-the-errors", "Try Each Mistake",
               "This program runs without errors. Each note below lets you make one of the three mistakes. Try each one and read the error Java gives.",
@@ -672,6 +672,12 @@ This prints:
 ## Which One to Pick
 Use `int` for things you count: people, seats, tickets. Use `double` for things you measure: fuel, distance, weight."""),
 
+    choose_one("count-or-measure", "A shuttle has a number of seats. Which type fits that number?",
+               [c("int", "int"),
+                c("double", "double", "Seats are counted, and you can't have half a seat. A double is for things you measure.")],
+               "int",
+               "You count seats in whole numbers, so `int` fits. `double` is for things you measure, like fuel."),
+
     text("text-letters-true-false", "Text, Characters and True or False", """## Three More Types
 Three more types hold text, a single character, and true or false:
 ```java
@@ -679,10 +685,7 @@ String ship = "Orion";   // text, in double quotes
 char rating = 'A';       // one character, in single quotes
 boolean ready = true;    // true or false
 ```
-
-- A `String` holds text of any length. `String` starts with an uppercase S, like `System`.
-- A `char` holds exactly one character: one letter, digit or symbol, such as `'A'`, `'7'` or `'?'`.
-- A `boolean` holds only `true` or `false`, with no quotes.
+A `String` holds text of any length, and it starts with an uppercase S, like `System`. A `char` holds exactly one character: one letter, digit or symbol, such as `'A'`, `'7'` or `'?'`. A `boolean` holds only `true` or `false`, with no quotes.
 
 They all print the same way:
 ```java
@@ -875,7 +878,7 @@ COURSE = {
     "picture": "code-braces-in-white",
     "subject": "Java",
     "levelSize": 4,
-    "freeOrder": True,
+    "order": "open",
     "description": "A beginner Java course written by hand, page for page against the W3Schools Java tutorial, to learn what makes a course read well.",
     "schemaVersion": 1,
     "chapters": [

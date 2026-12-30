@@ -2,9 +2,12 @@
 
 A beginner Java course written by hand, page for page against the W3Schools Java tutorial, so Syntax has something good to measure its own courses against. `COMPARISON.md` sets each lesson beside the W3Schools pages it covers and says what it does better, what W3Schools still does better, and what this means for Syntax's writing guidance.
 
-- `java-benchmark.syntax`: the course. Every lesson is open (`freeOrder`), so any lesson can be opened to compare.
+- `java-benchmark.syntax`: the course. Every lesson is open (`"order": "open"`), so any lesson can be opened to compare.
 - `tools/java_course.py`: the course, written as Python, which builds the file: `python3 -I tools/java_course.py java-benchmark.syntax`.
 - `tools/check_java.py`: compiles and runs every program, solution and starter with the local JDK, and checks each error the pages show.
-- `tools/worked.ts`: writes each workspace's proof stamp after the check passes: `cd tools && node --experimental-strip-types worked.ts ../java-benchmark.syntax "OpenJDK 21 (javac), checked outside Syntax"`. Once the repo's packages are installed, `syntax-course work` should replace this step.
+- `syntax-course work java-benchmark.syntax` (from the repo root: `node packages/course/dist/cli.js work plan/authoring/benchmark/java-benchmark.syntax`): runs every solution in Syntax's own Java, the one the app uses, and writes each proof stamp. Then `node packages/course/dist/cli.js check plan/authoring/benchmark/java-benchmark.syntax` must say "no problems".
+- `tools/worked.ts`: the older stamp, from before the repo's packages were installed. Not needed now.
+
+Build order: `java_course.py`, then `work`, then `check`, then `check_java.py`.
 
 To play it, open the PR 741 preview, then Menu, Add a Course, From a Link, with the raw link to `java-benchmark.syntax` on the `authoring-rebuild` branch.

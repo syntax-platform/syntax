@@ -53,6 +53,9 @@ describe('craftProblems', () => {
     const lines = { id: 'o', kind: 'put-in-order', input: { prompt: 'Put the lines in order so the program prints the right total for 6 tickets: Total: 16.', items: [{ id: 'a', label: 'int tickets = 6;' }, { id: 'b', label: 'int total = tickets * 3;' }, { id: 'c', label: 'System.out.println("Total: " + total);' }], why: 'Store the count, then print.' } } as PageDoc
     expect(codes(lines)).not.toContain('code-not-shown')
     expect(codes(ask('a', { prompt: 'What does this print?\n\n```java\nSystem.out.println("Hi");\n```' }))).toEqual(['fence-in-question'])
+    // A code task shows its prompt as written, so the output it asks for sits in a box there.
+    const task = { id: 'w', kind: 'workspace', input: { ...lessonTypes.get('workspace')!.example as object, prompt: 'Make it print:\n\n```text\nHi\n```' } } as PageDoc
+    expect(codes(task)).not.toContain('fence-in-question')
     expect(codes({ ...ask('a'), before: [{ text: 'word '.repeat(96) }] })).toEqual(['page-heavy'])
     const many = { id: 'm', kind: 'match-pairs', input: lessonTypes.get('match-pairs')!.example } as PageDoc
     expect(codes(ask('a'), many, ask('c'), ask('d'))).toEqual(['only-choosing'])
