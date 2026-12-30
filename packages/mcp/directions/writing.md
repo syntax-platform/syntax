@@ -45,6 +45,14 @@ Text that reads like a definition list sounds cold and is harder to follow. Say 
 - maths: Weak: "A variable is a named quantity whose value can vary." Strong: "x stands for the number of visits, so you can try any number in its place."
 - science: Weak: "The normal is defined as the perpendicular to the surface." Strong: "Draw a line straight out from the mirror, at right angles. That line is the normal."
 
+## Start each section with what to do
+
+A learner can act on "Put the text in double quotes". "Words go inside quotes. Java prints them exactly as written." makes them work out the rule, and repeats what the example already shows. Say what to do, show it, then show what goes wrong without it. Exact text to type or print goes in a code box, never mid-sentence beside a full stop.
+
+- code: Weak: "A statement is one instruction. Leave it out and Java will not run the program." Strong: "End each line of code with a semicolon (;)." then a line without one and the error it gives.
+- maths: Weak: "The coefficient is the number multiplying the variable." Strong: "Multiply the visits by 12 first, then add the 25."
+- science: Weak: "Angles are measured relative to the normal." Strong: "Measure the angle from the normal, not from the mirror."
+
 ## Put the reason on the line that causes the result
 
 The learner needs to know which line, step or label made the answer, so they can do it again on a new case.
