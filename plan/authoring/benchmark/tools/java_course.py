@@ -52,6 +52,11 @@ def workspace(pid, title, teach, prompt, code, solution, tests, hints, why):
     }}
 
 
+def first(page):
+    page["input"]["questionFirst"] = True
+    return page
+
+
 def c(cid, label, hint=None):
     out = {"id": cid, "label": label}
     if hint:
@@ -67,6 +72,7 @@ Java is a programming language. You write instructions in it, and the computer c
 
 ## Where Java Is Used
 Java has been in use since 1995, and it still runs a great deal of the software people use every day:
+
 - Android apps on phones and tablets
 - Minecraft: Java Edition
 - the systems behind banks, online shops and airlines
@@ -86,7 +92,7 @@ Each lesson shows a short piece of Java, what it does when it runs, and why it d
                    "say": "This is the line that prints. `System.out.println()` prints the text inside its brackets, and the text is written inside double quotes. So this program prints `Ready for launch`."},
               ]),
 
-    workspace("run-first-program", "Run Your First Program",
+    first(workspace("run-first-program", "Run Your First Program",
               """## Run It
 Press **Run** to run the program. What it prints appears under the code, in the **Output** panel.
 
@@ -105,7 +111,7 @@ Countdown starting
                 "hint": "Change only the words between the double quotes. Keep both quotes, the brackets and the semicolon at the end."}],
               ["The text to change is on the third line, between the double quotes.",
                "Replace Ready for launch with Countdown starting, and keep the double quotes around it."],
-              "`println` prints exactly the text between the double quotes, so new text there gives new output."),
+              "`println` prints exactly the text between the double quotes, so new text there gives new output.")),
 
     choose_one("which-line-prints", "Which line of the program prints the text?",
                [c("println", 'System.out.println("Countdown starting");'),
@@ -193,14 +199,14 @@ Radio: OK
 
 read_errors = {"id": "read-an-error", "name": "Read an Error", "pages": [
     text("java-checks-first", "When Java Finds a Mistake", """## Checked Before It Runs
-Before Java runs a program, it checks the whole program. If it finds a mistake, it doesn't run the program at all, so nothing is printed, not even the lines above the mistake. Instead, Java shows an **error**: a message that names the problem.
+Before Java runs a program, it checks the whole program. If it finds a mistake, it doesn't run the program at all, so nothing is printed, not even the lines above the mistake. Instead, Java gives an **error**: a message that names the problem. Here, Syntax marks the line in yellow and says what to fix, and Java's own message is under **What Java Said**.
 
 ## A Missing Semicolon
 Each instruction in Java is called a **statement**, and every statement ends with a semicolon `;`. This statement has none:
 ```java
 System.out.println("Engines ready")
 ```
-Java stops with this error:
+Java's message is:
 ```text
 error: ';' expected
 ```
@@ -254,9 +260,10 @@ Java knows `System`, but nothing called `system` with a small s."""),
 
     workspace("fix-the-program", "Fix the Program",
               """## Read the Error First
-When you press **Run**, the error names the problem. Fix the line it points to, run the program again, and read the next error if there is one.
+When you press **Run**, Syntax marks the line with the mistake and says what to fix. Fix that line, run the program again, and read the next error if there is one.
 
-The three mistakes from this lesson give these errors:
+The three mistakes from this lesson give these messages from Java:
+
 - `error: ';' expected`: a statement is missing its semicolon.
 - `error: cannot find symbol`: text is missing its double quotes.
 - `error: package system does not exist`: `System` was written with a small s.""",
@@ -444,6 +451,7 @@ chapter_check = {"id": "launch-report", "name": "Chapter Check: Launch Report", 
 
     workspace("write-launch-report", "Write a Launch Report",
               """## What You Can Use
+
 - `System.out.println()` prints and moves to a new line.
 - `System.out.print()` prints and stays on the line.
 - Text goes inside double quotes. Numbers and calculations don't.

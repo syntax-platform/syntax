@@ -34,7 +34,7 @@
           "kind": "text",
           "input": {
             "title": "What Java Is",
-            "body": "## A Language for Instructions\nJava is a programming language. You write instructions in it, and the computer carries them out one at a time, in the order you wrote them. A set of instructions like this is called a **program**.\n\n## Where Java Is Used\nJava has been in use since 1995, and it still runs a great deal of the software people use every day:\n- Android apps on phones and tablets\n- Minecraft: Java Edition\n- the systems behind banks, online shops and airlines\n\n## How You Learn It Here\nEach lesson shows a short piece of Java, what it does when it runs, and why it does that. Then you try it yourself on the same page. Java runs right here, so there is nothing to install."
+            "body": "## A Language for Instructions\nJava is a programming language. You write instructions in it, and the computer carries them out one at a time, in the order you wrote them. A set of instructions like this is called a **program**.\n\n## Where Java Is Used\nJava has been in use since 1995, and it still runs a great deal of the software people use every day:\n\n- Android apps on phones and tablets\n- Minecraft: Java Edition\n- the systems behind banks, online shops and airlines\n\n## How You Learn It Here\nEach lesson shows a short piece of Java, what it does when it runs, and why it does that. Then you try it yourself on the same page. Java runs right here, so there is nothing to install."
           }
         },
         {
@@ -87,6 +87,7 @@
               "Replace Ready for launch with Countdown starting, and keep the double quotes around it."
             ],
             "why": "`println` prints exactly the text between the double quotes, so new text there gives new output.",
+            "questionFirst": true,
             "worked": {
               "on": "OpenJDK 21 (javac), checked outside Syntax",
               "ran": "5hdv8"
@@ -232,7 +233,7 @@
           "kind": "text",
           "input": {
             "title": "When Java Finds a Mistake",
-            "body": "## Checked Before It Runs\nBefore Java runs a program, it checks the whole program. If it finds a mistake, it doesn't run the program at all, so nothing is printed, not even the lines above the mistake. Instead, Java shows an **error**: a message that names the problem.\n\n## A Missing Semicolon\nEach instruction in Java is called a **statement**, and every statement ends with a semicolon `;`. This statement has none:\n```java\nSystem.out.println(\"Engines ready\")\n```\nJava stops with this error:\n```text\nerror: ';' expected\n```\n`';' expected` means Java reached the end of the statement and expected a semicolon there. Add the `;` and the program runs."
+            "body": "## Checked Before It Runs\nBefore Java runs a program, it checks the whole program. If it finds a mistake, it doesn't run the program at all, so nothing is printed, not even the lines above the mistake. Instead, Java gives an **error**: a message that names the problem. Here, Syntax marks the line in yellow and says what to fix, and Java's own message is under **What Java Said**.\n\n## A Missing Semicolon\nEach instruction in Java is called a **statement**, and every statement ends with a semicolon `;`. This statement has none:\n```java\nSystem.out.println(\"Engines ready\")\n```\nJava's message is:\n```text\nerror: ';' expected\n```\n`';' expected` means Java reached the end of the statement and expected a semicolon there. Add the `;` and the program runs."
           }
         },
         {
@@ -314,7 +315,7 @@
           "kind": "workspace",
           "input": {
             "title": "Fix the Program",
-            "teach": "## Read the Error First\nWhen you press **Run**, the error names the problem. Fix the line it points to, run the program again, and read the next error if there is one.\n\nThe three mistakes from this lesson give these errors:\n- `error: ';' expected`: a statement is missing its semicolon.\n- `error: cannot find symbol`: text is missing its double quotes.\n- `error: package system does not exist`: `System` was written with a small s.",
+            "teach": "## Read the Error First\nWhen you press **Run**, Syntax marks the line with the mistake and says what to fix. Fix that line, run the program again, and read the next error if there is one.\n\nThe three mistakes from this lesson give these messages from Java:\n\n- `error: ';' expected`: a statement is missing its semicolon.\n- `error: cannot find symbol`: text is missing its double quotes.\n- `error: package system does not exist`: `System` was written with a small s.",
             "prompt": "This program has three mistakes. Fix them so it prints:\n\n```text\nFuel tanks full\nEngines ready\nLaunch\n```",
             "language": "java",
             "files": [
@@ -337,7 +338,7 @@
             "why": "Each error named one mistake. With the semicolon, the capital S and the quotes in place, Java could run the program.",
             "worked": {
               "on": "OpenJDK 21 (javac), checked outside Syntax",
-              "ran": "1ci9432"
+              "ran": "gypua3"
             }
           }
         }
@@ -646,7 +647,7 @@
           "kind": "workspace",
           "input": {
             "title": "Write a Launch Report",
-            "teach": "## What You Can Use\n- `System.out.println()` prints and moves to a new line.\n- `System.out.print()` prints and stays on the line.\n- Text goes inside double quotes. Numbers and calculations don't.\n- Every statement ends with a semicolon.",
+            "teach": "## What You Can Use\n\n- `System.out.println()` prints and moves to a new line.\n- `System.out.print()` prints and stays on the line.\n- Text goes inside double quotes. Numbers and calculations don't.\n- Every statement ends with a semicolon.",
             "prompt": "Write a program that prints this report. Work out the seats left with the calculation `6 - 4`, not the answer.\n\n```text\nLaunch report\nCrew: 4\nSeats left: 2\nStatus: ready\n```",
             "language": "java",
             "files": [
@@ -669,7 +670,7 @@
             "why": "`print` kept the third line open, so the result of `6 - 4` was printed right after its label.",
             "worked": {
               "on": "OpenJDK 21 (javac), checked outside Syntax",
-              "ran": "1dbfi8r"
+              "ran": "6wg5d9"
             }
           }
         }
