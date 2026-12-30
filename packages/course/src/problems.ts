@@ -65,6 +65,7 @@ export const NOTE_CODES: ReadonlySet<string> = new Set([
   'word-unexplained', 'word-asked-first', 'mostly-picks', 'not-learned-by', 'asks-meanings', 'copies-number', 'idle-line',
   'question-long', 'question-not-last', 'which-first', 'orders-steps', 'pairs-overlap', 'silent-pairs', 'only-asks',
   'same-reason', 'nothing-to-see', 'asked-unseen', 'code-not-shown',
+  'code-in-words', 'points-by-place', 'screen-talk', 'line-runs-on', 'why-without-case', 'section-unheaded', 'quantity-two-ways',
 ])
 /** Notes said the moment a lesson is saved, while it is fresh: the AI mends one with edit_course, or carries on. */
 export const SAID_NOW: ReadonlySet<string> = new Set(['asked-unseen', 'code-not-shown'])

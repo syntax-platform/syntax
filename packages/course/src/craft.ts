@@ -15,8 +15,10 @@ import { lostMarks } from './lesson-types/passage.js'
 import type { Problem } from './problems.js'
 import { ALL_OFFERED, somethingToMake, wordsFor, type Offers } from './offered.js'
 import { saidIn, TELLING, wordCount } from './said.js'
+import { quantityTwoWays, wordingFixes, wordingProblems } from './wording.js'
 
 export const craftFixes = {
+  ...wordingFixes,
   'reading-run': 'Put a page to do after the first or second of them, so the learner uses each thing as they meet it.',
   'reading-most': 'Add pages where the learner uses what was just explained.',
   'reading-long': 'Say what it is and why, about the case they just did, and stop there. Give the next thing a page to do.',
@@ -173,6 +175,7 @@ function pageProblems(page: PageDoc, lessonTypes: LessonTypes, opening = false):
     if (page.kind === 'text' && !parts && long > (opening ? TELLING.opening : TELLING.everMost)) found.push({ code: 'reading-long', field: 'body', message: `This is ${long} words to read, and ${opening ? TELLING.opening : TELLING.everMost} is the most.` })
     if (!opening && ABOUT_THE_COURSE.test(body)) found.push({ code: 'about-the-course', field, message: 'This talks about the course instead of the subject.' })
     if (SENDS_AWAY.test(body)) found.push({ code: 'sends-away', field, message: 'This sends the learner out of the lesson to work somewhere else.' })
+    for (const worded of wordingProblems(page)) found.push(worded)
     return found
   }
   const prompt = String(input.prompt ?? '')
@@ -227,6 +230,7 @@ function pageProblems(page: PageDoc, lessonTypes: LessonTypes, opening = false):
   if (lessonTypes.get(page.kind)?.warnWithoutWhy && !String(input.why ?? '').trim()) {
     found.push({ code: 'no-reason', field: 'why', message: 'The learner answers and is never told why it is right.' })
   }
+  for (const worded of wordingProblems(page)) found.push(worded)
   return found
 }
 
@@ -290,7 +294,7 @@ export function craftProblems(course: Pick<CourseDoc, 'lessons'>, lessonTypes: L
     ...[...newLessonProblems(lesson, course.lessons.slice(0, li), offers), ...lessonProblems(lesson, offers, li === 0)].map(({ code, page, message }) => problem(`lessons[${li}]${page === undefined ? '' : `.pages[${page}]`}`, code, message)),
     ...lesson.pages.flatMap((page, pi) => (offers.get(page.kind) ? [] : [problem(`lessons[${li}].pages[${pi}]`, 'kind-not-offered', `New pages are not made as ${page.kind}.`)])),
     ...lesson.pages.flatMap((page, pi) => pageProblems(page, lessonTypes, li === 0).map(({ code, field, message, fix }) => problem(`lessons[${li}].pages[${pi}].${field === 'before' ? field : `input.${field}`}`, code, message, fix))),
-  ])
+  ]).concat(quantityTwoWays(course).map(({ at, message }) => problem(at, 'quantity-two-ways', message)))
 }
 
 /** The new reasons an edit brings, by lesson and page rather than position, so old ones never block an edit. */
