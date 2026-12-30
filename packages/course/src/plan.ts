@@ -47,20 +47,25 @@ const ASKING_WORDS = 90
 
 export const PlannedWord = z.object({ word: z.string().trim().min(1).max(60), means: z.string().trim().min(1).max(240) })
 export type PlannedWord = z.infer<typeof PlannedWord>
+/** What a lesson is for. The page kinds are what it is built from (plan/authoring/DESIGN.md, section 2). */
+export const LESSON_TYPES = ['understand', 'explore', 'practise', 'apply', 'master'] as const
+export type LessonType = (typeof LESSON_TYPES)[number]
 export const PlannedLesson = z.object({
+  type: z.enum(LESSON_TYPES).optional().describe('What the lesson is for: understand, explore, practise, apply or master.'),
   name: z.string().trim().min(1).max(80),
   can: z.string().trim().min(1).max(200).describe('What they can do after it.'),
+  outcome: z.int().min(1).max(12).optional().describe('The number of the outcome it serves, from "outcomes", counted from 1.'),
   asks: z.string().trim().max(200).optional().describe('Question the learner needs answered.'),
-  teach: z.string().trim().min(1).max(600).describe('Why the result follows.'),
-  by: z.string().trim().max(300).optional().describe('Lesson type first, then what they do.'),
+  teach: z.string().trim().min(1).max(600).describe('The worked example or case, with its real numbers, and why the result follows.'),
+  by: z.string().trim().max(300).optional().describe('Page kinds first, then what they do.'),
   harder: z.string().trim().max(200).optional().describe('What this lesson adds, and how much help is left.'),
   words: z.array(PlannedWord).max(12).default([]).describe('New words, with meanings.'),
-  trap: z.string().trim().max(240).optional().describe('Likely error and the result it gives.'),
+  trap: z.string().trim().max(240).optional().describe('The likely wrong answer and the reasoning that gives it.'),
   source: z.string().trim().max(300).optional().describe('Source used.'),
 })
 export const PlanInput = z.object({
   subject: z.enum(SUBJECT_KEYS).describe(`Its type. A new one: only ${SUBJECT_KEYS.filter(key => Object.hasOwn(OPEN_TYPES, SUBJECT_NAMES[key])).join(' and ')} for now.`),
-  topic: z.string().trim().min(1).max(80).describe('Specific topic.'),
+  topic: z.string().trim().min(1).transform(topic => topic.slice(0, 120)).describe('Specific topic, in a few words.'),
   subtype: z.string().max(40).optional().describe('Only when one truly fits, like Algebra or Python.'),
   level: z.enum(LEVELS).optional().describe('Use the learner’s starting point.'),
   learner: z.string().trim().min(1).max(300).describe('Who it is for and what they know.'),
@@ -70,6 +75,7 @@ export const PlanInput = z.object({
   picture: z.array(z.string().trim().min(1).max(60)).max(8).optional(),
   goal: z.string().trim().min(20).max(280).optional().describe('Final independent task.'),
   knows: z.array(z.string().max(60)).max(40).optional().describe('Words they know already.'),
+  outcomes: z.array(z.string().trim().min(1).max(160)).max(12).optional().describe('Everything the person asked the course to cover, in their words, one each.'),
   lessons: z.array(PlannedLesson).optional(),
   unit: z.string().trim().min(1).max(120).optional().describe('Requested nextUnit.'),
   units: z.array(z.string().trim().min(1).max(120)).max(60).optional().describe('Required units after this one.'),
@@ -88,12 +94,16 @@ export interface Plan {
   picture?: string[]
   goal: string
   knows: string[]
+  /** What the person asked the course to cover. A plan from before outcomes has none. */
+  outcomes?: string[]
   unit?: string
   units?: string[]
   later: string[]
   lessons: (z.infer<typeof PlannedLesson> & { id: string })[]
   /** Refused lessons, by id, so that mending one takes only its changed pages. */
   drafts?: Record<string, { pages: Record<string, unknown>[]; words: PlannedWord[]; /** The pages its refusal named. */ refused?: number[]; problems?: Problem[] }>
+  /** What Syntax noticed but does not refuse, by lesson id, for the look over the course at the end. */
+  notes?: Record<string, Problem[]>
 }
 
 /** Whether a word that a later lesson explains may not be used before it. An everyday word ("battery", "double", "text")

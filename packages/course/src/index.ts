@@ -38,3 +38,4 @@ export { filledMoves, goalOf, holesOf, moved, moveTiles, moveInParts, reaches, r
 export { COMMANDS, FACES, keyOf, programPieces, programWith, readProgram, roadMapOf, roverHoles, roverRun, roverSaid, roverTiles, type DriveRoverInput, type Place as RoverPlace, type RoadMap, type RoverEnd, type RoverRun, type RoverStep, type RoverTile } from './lesson-types/drive-rover.js'
 export { stagesOf, type Stage } from './stages.js'
 export { FORMULAS, sheetOf, type FormulaName, type FormulaSheet, type SheetPlan } from './formulas.js'
+export * from './problems.js'

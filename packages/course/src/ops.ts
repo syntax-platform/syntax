@@ -118,8 +118,8 @@ const OPS = [
       'Replace the whole course with a new version of it. The id stays. Used when a course is made again elsewhere, such as from a new answer pasted from an AI.',
     args: z.object({ course: z.record(z.string(), z.unknown()) }).strict(),
     apply(course, { course: next }) {
-      // A Syntax from before levels never saw the level, so it cannot mean to take it away.
-      return { ok: true, course: { ...(course.level ? { level: course.level } : {}), ...(next as unknown as CourseDoc), id: course.id }, undo: { op: 'course.replace', args: { course } } }
+      // A Syntax from before levels and chapters never saw them, so it cannot mean to take them away.
+      return { ok: true, course: { ...(course.level ? { level: course.level } : {}), ...(course.chapters ? { chapters: course.chapters } : {}), ...(next as unknown as CourseDoc), id: course.id }, undo: { op: 'course.replace', args: { course } } }
     },
   }),
   define({
@@ -359,7 +359,7 @@ function problemKey(problem: Problem, course: CourseDoc): string {
   return `${at}\u0000${problem.message}`
 }
 
-const COURSE_KEYS = ['schemaVersion', 'kind', 'id', 'name', 'description', 'facts', 'subject', 'level', 'author', 'colour', 'picture', 'win', 'levelSize', 'freeOrder', 'lessons']
+const COURSE_KEYS = ['schemaVersion', 'kind', 'id', 'name', 'description', 'facts', 'subject', 'level', 'author', 'colour', 'picture', 'win', 'levelSize', 'freeOrder', 'chapters', 'lessons']
 const LESSON_KEYS = ['id', 'name', 'pages']
 const PAGE_KEYS = ['id', 'before', 'mark', 'kind', 'task', 'input']
 

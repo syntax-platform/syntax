@@ -8,7 +8,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { and, asc, desc, eq, gt, inArray, isNull, or, sql, TransactionRollbackError } from 'drizzle-orm'
-import { applyOps, checkCourse, closedType, craftProblems, craftProblemsAdded, lessonTypeInShort, listLessonTypes, listOps, mixChoices, passagesInOps, readLessonType, spellOut, taskOf, upgradeCourse, withPassages, type CourseDoc, type OpCall } from '@syntax-platform/course'
+import { applyOps, chaptersOf, checkCourse, closedType, craftProblems, craftProblemsAdded, lessonTypeInShort, listLessonTypes, listOps, mixChoices, passagesInOps, readLessonType, refuses, spellOut, taskOf, upgradeCourse, withPassages, type CourseDoc, type OpCall } from '@syntax-platform/course'
 import { pictureFor } from '@syntax-platform/course/pictures'
 import { LINK_ACCESS, ROLES, type Role } from '@syntax-platform/course/actions'
 import { NOT_CHECKED, shownCodeProblemsApart, workCourseApart } from '@syntax-platform/course/work/apart'
@@ -434,7 +434,7 @@ export function applyCourseOps(db: Db, courseId: string, actor: Actor, ops: unkn
     return {
       ops: mixNewChoices(prepared.ops), ...plan,
       review(after) {
-        const problems = craftProblemsAdded(current.course, after, lessonTypes, OFFERED)
+        const problems = craftProblemsAdded(current.course, after, lessonTypes, OFFERED).filter(refuses)
         if (!problems.length) return null
         log('warn', 'course.craft_refused', { courseId, codes: [...new Set(problems.map(p => p.code))], problems: problems.length })
         return { ...fail(422, 'This would work, but the learner would not learn much from it.'), problems, next: 'Nothing was saved. Fix every line above and send the edit again.' }
@@ -590,7 +590,7 @@ export async function setLinkAccess(db: Db, courseId: string, access: unknown): 
 /** A course to read in pieces: its fields, each lesson and page by id, kind and task, and the
  *  checker's warnings by lesson and page id. No page inputs, so a long course stays short. */
 export function outlineOf(course: CourseDoc, version: number) {
-  const { lessons, level: _, ...fields } = course
+  const { lessons, level: _, chapters, ...fields } = course
   const checked = checkCourse(course, lessonTypes)
   const warnings = checked.warnings.map(w => {
     const [, li, pi, rest] = /^lessons\[(\d+)\](?:\.pages\[(\d+)\])?\.?(.*)$/.exec(w.at) ?? []
@@ -610,6 +610,7 @@ export function outlineOf(course: CourseDoc, version: number) {
       pages: lesson.pages.map(page => ({ id: page.id, kind: page.kind, task: taskOf(page, lessonTypes) })),
     })),
     warnings,
+    ...(chapters?.length ? { chapters: chaptersOf(course) } : {}),
   }
 }
 
@@ -641,8 +642,10 @@ async function prepareCourse(input: unknown, actor?: Pick<Actor, 'id' | 'kind'>)
   const worked = await workCourseApart(upgraded.input, actor?.id)
   const checked = worked.problems.length ? { ok: false as const, problems: worked.problems, warnings: [] } : checkCourse(worked.course, lessonTypes)
   if (checked.ok && actor && actor.kind !== 'person') {
-    const problems = [...await shownCodeProblemsApart(checked.course, actor.id), ...craftProblems(checked.course, lessonTypes, OFFERED)]
+    const found = [...await shownCodeProblemsApart(checked.course, actor.id), ...craftProblems(checked.course, lessonTypes, OFFERED)]
+    const problems = found.filter(refuses)
     if (problems.length) return { ok: false as const, problems, warnings: checked.warnings, notes: upgraded.notes }
+    checked.warnings = [...checked.warnings, ...found.filter(problem => !refuses(problem))]
     checked.course.lessons = checked.course.lessons.map(lesson => ({ ...lesson, pages: lesson.pages.map(mixChoices) }))
   }
   return { ...checked, notes: upgraded.notes }

@@ -49,3 +49,22 @@ export function describeIssue(issue: z.core.$ZodIssue, at: string, message: stri
     : shapeFixes[code] ?? message
   return { at, code, message, fix }
 }
+
+/**
+ * What Syntax can only guess about teaching: how long a page reads, which words a list calls special, how alike two
+ * lessons look. An AI is never refused for these. They are kept as notes and shown when the course is looked over, so
+ * a small AI is not sent round a lesson it cannot see is wrong (plan/authoring/DESIGN.md, decision 7). Everything not
+ * here breaks a page or makes it say something untrue, and is refused with its fix.
+ */
+export const NOTE_CODES: ReadonlySet<string> = new Set([
+  'reading-run', 'reading-most', 'reading-long', 'parts-long', 'page-heavy', 'reading-list', 'nothing-to-do', 'only-choosing',
+  'one-kind-only', 'asks-about-the-text', 'not-on-the-page', 'only-press', 'told-above', 'about-the-course', 'sends-away',
+  'silent-mistake', 'hint-gives-answer', 'no-reason', 'only-picks', 'one-mould', 'thinking-aloud', 'asked-twice',
+  'answers-unalike', 'crowded-name', 'not-code',
+  'lesson-short', 'ends-telling', 'telling-long', 'not-explained', 'many-new-words', 'tells-more', 'lesson-long',
+  'word-unexplained', 'word-asked-first', 'mostly-picks', 'not-learned-by', 'asks-meanings', 'copies-number', 'idle-line',
+  'question-long', 'question-not-last', 'which-first', 'orders-steps', 'pairs-overlap', 'silent-pairs', 'only-asks',
+  'same-reason', 'nothing-to-see',
+])
+/** Whether a problem stops a save, or is only a note. */
+export const refuses = (problem: Pick<Problem, 'code'>) => !NOTE_CODES.has(problem.code)

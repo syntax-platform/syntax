@@ -166,9 +166,9 @@ async function sync(generation: number): Promise<boolean> {
   if (changed.length === 0) return true
   const { checkSiteCourse } = await import('./checkSiteCourse')
   await Promise.all(changed.map(async item => {
-    const read = await callAction('read_course', { courseId: item.id, knows: 'level' })
+    const read = await callAction('read_course', { courseId: item.id, knows: 'level,chapters' })
     if (!read.ok || stopped()) return
-    const checked = checkSiteCourse(read.value.course, read.value.level)
+    const checked = checkSiteCourse(read.value.course, read.value.level, read.value.chapters)
     if (!checked.ok) {
       logWarn('courses', 'courses.server_course_refused', 'This course could not be opened. Try updating Syntax.', { serverId: item.id })
       return

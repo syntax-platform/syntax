@@ -57,20 +57,34 @@ export function OpenCourse({ course, reading, inRow = false, id, line, menu, aft
         </header>
       )}
       <div className="sx-open-floor">
-        {!closed && reading.lessons.length > 0 && (
-          <ol className="sx-open-lessons" aria-label="Lessons">
-            {reading.lessons.map(lesson => (
-              <li key={lesson.id}>
-                <Lesson
-                  lesson={lesson}
-                  word={reading.next?.lessonId === lesson.id ? reading.next.word : null}
-                  href={lessonHref(course.id, lesson.id)}
-                  onOpen={() => onLesson(lesson.id)}
-                />
-              </li>
-            ))}
-          </ol>
-        )}
+        {!closed && reading.lessons.length > 0 && reading.sections.map((section, at) => {
+          const lessons = section.lessonIds.flatMap(lessonId => reading.lessons.filter(lesson => lesson.id === lessonId))
+          const list = (
+            <ol className="sx-open-lessons" aria-label={section.name ? `Lessons of ${section.name}` : 'Lessons'}>
+              {lessons.map(lesson => (
+                <li key={lesson.id}>
+                  <Lesson
+                    lesson={lesson}
+                    word={reading.next?.lessonId === lesson.id ? reading.next.word : null}
+                    href={lessonHref(course.id, lesson.id)}
+                    onOpen={() => onLesson(lesson.id)}
+                  />
+                </li>
+              ))}
+            </ol>
+          )
+          if (!section.name) return <div key="lessons">{list}</div>
+          return (
+            <section key={section.id ?? at} className="sx-open-chapter" aria-labelledby={`chapter-${course.id}-${at}`} data-testid={`open-chapter-${section.id}`}>
+              <header className="sx-open-chapter-head">
+                <p className="sx-open-chapter-number">Chapter {at + 1}</p>
+                <h3 className="sx-open-chapter-name" id={`chapter-${course.id}-${at}`}>{section.name}</h3>
+                {section.about && <p className="sx-open-chapter-about">{section.about}</p>}
+              </header>
+              {list}
+            </section>
+          )
+        })}
         {after && <div className="sx-open-after">{after}</div>}
       </div>
     </div>

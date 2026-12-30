@@ -96,6 +96,8 @@ const Version = z.int().min(1)
 const CourseAnswer = z.custom<CourseDoc>(value => !!value && typeof value === 'object')
 /** The course's level, beside it and not inside (level.ts), because an older Syntax refuses a course with a field it does not know. */
 const BesideLevel = z.string().optional().describe('Who the course is for, like "high-school".')
+/** The course's chapters, beside it for the same reason. */
+const BesideChapters = z.array(z.object({ id: z.string(), name: z.string(), about: z.string().optional(), lessons: z.array(z.string()) })).optional().describe('The chapters, in order, each with its lesson ids.')
 const ProblemShape = z.object({ code: z.string(), at: z.string(), message: z.string(), fix: z.string().optional() })
 /** Who made something: the account it belongs to, never words inside the document. Only an admin makes an account official. */
 const MakerShape = z.object({ id: z.string(), name: z.string(), official: z.boolean() })
@@ -194,9 +196,9 @@ export const ACTIONS = {
   read_course: {
     ...ROUTES.read_course, gate: 'viewer', quiet: true,
     // A caller from before levels refuses an answer that has one, so it comes only when asked for.
-    input: z.object({ courseId: CourseId, knows: z.literal('level').optional() }),
+    input: z.object({ courseId: CourseId, knows: z.enum(['level', 'level,chapters']).optional() }),
     answer: z.object({
-      id: z.string(), version: Version, course: CourseAnswer, level: BesideLevel, role: z.enum(ROLES),
+      id: z.string(), version: Version, course: CourseAnswer, level: BesideLevel, chapters: BesideChapters, role: z.enum(ROLES),
       linkAccess: z.enum(LINK_ACCESS).describe('What anyone with the link may do.'),
       status: z.enum(['draft', 'published']),
       listed: z.boolean().describe('Whether the course is listed in Community.'),
@@ -207,7 +209,8 @@ export const ACTIONS = {
   read_outline: {
     ...ROUTES.read_outline, gate: 'viewer',
     input: z.object({ courseId: CourseId }),
-    answer: Course.omit({ lessons: true, level: true }).extend({
+    answer: Course.omit({ lessons: true, level: true, chapters: true }).extend({
+      chapters: BesideChapters,
       version: Version,
       lessons: z.array(z.object({ id: z.string(), name: z.string(), pages: z.array(z.object({ id: z.string(), kind: z.string(), task: z.string() })) })),
       warnings: z.array(z.object({
@@ -277,6 +280,7 @@ export const ACTIONS = {
     input: z.object({
       course: z.unknown().optional(),
       level: BesideLevel,
+      chapters: BesideChapters,
       asked: z.string().max(500).optional().describe('The request, in one sentence, with its first change.'),
       requestId: RequestId,
     }),
