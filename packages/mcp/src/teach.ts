@@ -14,9 +14,21 @@ function referenceFor(subject: Teaching, topic: string) {
   const own = REFERENCES.filter(one => one.subject === (wayOf(subject, topic) === 'puzzles' ? 'maths' : subject))
   if (subject === 'science') {
     const unit = scienceUnit(topic)
-    return unit ? own.find(one => one.unit === unit) : undefined
+    const named = unit ? own.find(one => one.unit === unit) : undefined
+    if (named) return named
   }
-  return own.find(one => one.when && new RegExp(one.when, 'i').test(topic)) ?? own.find(one => !one.when)
+  const words = topic.toLocaleLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []
+  const specificity = (phrases: string[]) => phrases.reduce((best, value) => {
+    const phrase = value.toLocaleLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []
+    const matches = phrase.length > 0 && ` ${words.join(' ')} `.includes(` ${phrase.join(' ')} `)
+    return matches ? Math.max(best, phrase.length * 1000 + phrase.join(' ').length) : best
+  }, 0)
+  const matched = own.flatMap(one => {
+    if (specificity(one.exclude)) return []
+    const score = specificity(one.topics)
+    return score ? [{ one, score }] : []
+  }).sort((a, b) => b.score - a.score)
+  return matched[0]?.one ?? (subject === 'science' ? undefined : own.find(one => !one.topics.length))
 }
 
 export function orderFor(subject: Teaching, topic: string): string | undefined {
@@ -134,7 +146,7 @@ export function briefOf(plan: Plan, course: Pick<CourseDoc, 'lessons'> & Partial
       `Taught so far: nothing. This lesson stands alone: a learner may open it first. Start from what the learner knows: ${plan.learner.replace(/[.]$/, '')}.`,
       made.length ? `In this chapter so far: ${made.map(lesson => `"${lesson.name}"`).join(', ')}. This lesson does not lean on them.` : '',
       openingOf(plan, at, made.length, true),
-      'Explain everything this lesson uses on its own pages, beside an example, before any question uses it. Then ask about what was explained.',
+      'Page check: visible evidence, prior knowledge, one point to notice, next action.',
       finish,
     ].filter(Boolean).join('\n')
   }
@@ -148,7 +160,7 @@ export function briefOf(plan: Plan, course: Pick<CourseDoc, 'lessons'> & Partial
     openingOf(plan, at, made.length),
     practiceNext(pending, required.length > 0, chapter.can),
     made.length && waiting.length ? `Use again, beside this chapter's ideas: ${waiting.slice(0, 2).join('; ')}. Put them in its examples and questions, as a real program would, and send them in "uses".` : '',
-    made.length ? 'Explain anything new on a page, beside an example, before any question uses it. Then ask about what was explained.' : '',
+    'Page check: visible evidence, prior knowledge, one point to notice, next action.',
     last ? `End with the learner doing the course goal in a fresh case: ${plan.goal.replace(/[.]$/, '')}. ${endingOf(wayOf(plan.subject, plan.topic)) ?? ''}`.trim() : '',
     finish,
   ].filter(Boolean).join('\n')

@@ -1,6 +1,6 @@
-# Progress report: course authoring rebuild
+# Historical progress report: course authoring rebuild
 
-30 December 2026. Branch `authoring-rebuild`, draft PR #741. Nothing is merged or released.
+This is the original pilot report from `authoring-rebuild`; it is not the current status. PR #741 has since merged to Beta. Follow-up work is on a separate branch based on that merge. Current decisions and source study: [README.md](README.md), [SOURCES.md](SOURCES.md), and [research/17-freecodecamp-and-railway.md](research/17-freecodecamp-and-railway.md).
 
 ## In one minute
 
