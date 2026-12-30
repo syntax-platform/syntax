@@ -6,6 +6,7 @@
   "picture": "code-braces-in-white",
   "subject": "Java",
   "levelSize": 4,
+  "freeOrder": true,
   "description": "The same first Java lesson, written three ways, to choose how Syntax courses should sound.",
   "schemaVersion": 1,
   "chapters": [
