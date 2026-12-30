@@ -55,7 +55,7 @@
       "name": "Run Your First Java Program",
       "pages": [
         {
-          "id": "workspace-1",
+          "id": "question-first-1",
           "kind": "workspace",
           "input": {
             "why": "The program prints exactly the words inside the quotes, so changing them changed the output.",
