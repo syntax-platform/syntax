@@ -71,13 +71,13 @@ def c(cid, label, hint=None):
 
 meet_java = {"id": "meet-java", "name": "Meet Java", "pages": [
     text("what-java-is", "What Java Is", """## A Language for Instructions
-Java is a programming language. You write instructions in it, and the computer carries them out one at a time, in the order you wrote them. A set of instructions like this is called a **program**.
+Java is a programming language. You write instructions in it, and the computer carries them out one at a time, in the order you wrote them. Together, these instructions are called a **program**.
 
 ## Where Java Is Used
 Java has been in use since 1995. Programmers use it to build Android apps, Minecraft: Java Edition, and the systems behind banks, online shops and airlines.
 
 ## What You Will Do
-Each lesson shows you a few lines of Java and what happens when they run, then explains why. Then you write and run the code yourself, right here, with nothing to install. By the end of this chapter, you'll have written a program that prints a launch report."""),
+Each lesson shows a few lines of Java, what they do when they run, and why. Then you write and run the code yourself, right here, with nothing to install. By the end of this chapter, you'll have written a program that prints a launch report."""),
 
     read_code("whole-program", "A Whole Java Program",
               "This is a complete Java program. When it runs, it prints one line of text. The notes go through it line by line.",
@@ -655,22 +655,39 @@ Seats left: 1
 ]}
 
 kinds_of_values = {"id": "kinds-of-values", "name": "Kinds of Values", "pages": [
-    text("five-kinds", "Five Kinds of Value", """## The Type Comes First
-Every variable has a **type**: the kind of value it holds. These are the five a beginner uses most:
+    text("two-kinds-of-number", "Whole Numbers and Decimals", """## The Type Comes First
+Every variable has a **type**: the kind of value it holds. You have used `int` for whole numbers. For a number with a decimal point, use `double`:
 ```java
-int crew = 4;           // a whole number
-double fuel = 72.5;     // a number with a decimal point
-String name = "Orion";  // text, in double quotes
-char rating = 'A';      // one character, in single quotes
-boolean ready = true;   // true or false
+int crew = 4;
+double fuel = 72.5;
+System.out.println(crew);
+System.out.println(fuel);
 ```
-`String` starts with a capital S, like `System`. A `char` holds exactly one character, and it uses single quotes. A `boolean` holds only `true` or `false`, with no quotes.
+```text
+4
+72.5
+```
+## Which One to Pick
+Use `int` for things you count: people, seats, tickets. Use `double` for things you measure: fuel, distance, weight."""),
 
-Each of them prints the same way:
+    text("text-letters-true-false", "Text, Characters and True or False", """## Three More Types
 ```java
-System.out.println(name + " is ready: " + ready);
+String ship = "Orion";   // text, in double quotes
+char rating = 'A';       // one character, in single quotes
+boolean ready = true;    // true or false
 ```
-This prints `Orion is ready: true`."""),
+
+- A `String` holds text of any length. `String` starts with an uppercase S, like `System`.
+- A `char` holds exactly one character: one letter, digit or symbol, such as `'A'`, `'7'` or `'?'`.
+- A `boolean` holds only `true` or `false`, with no quotes.
+
+They all print the same way:
+```java
+System.out.println(ship + " is ready: " + ready);
+```
+```text
+Orion is ready: true
+```"""),
 
     text("wrong-kind", "When the Kind Is Wrong", """## Java Checks Every Value
 Before the program runs, Java checks that each value fits its variable's type. An `int` holds only whole numbers, so this stops the program:

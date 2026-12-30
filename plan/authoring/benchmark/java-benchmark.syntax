@@ -47,7 +47,7 @@
           "kind": "text",
           "input": {
             "title": "What Java Is",
-            "body": "## A Language for Instructions\nJava is a programming language. You write instructions in it, and the computer carries them out one at a time, in the order you wrote them. A set of instructions like this is called a **program**.\n\n## Where Java Is Used\nJava has been in use since 1995. Programmers use it to build Android apps, Minecraft: Java Edition, and the systems behind banks, online shops and airlines.\n\n## What You Will Do\nEach lesson shows you a few lines of Java and what happens when they run, then explains why. Then you write and run the code yourself, right here, with nothing to install. By the end of this chapter, you'll have written a program that prints a launch report."
+            "body": "## A Language for Instructions\nJava is a programming language. You write instructions in it, and the computer carries them out one at a time, in the order you wrote them. Together, these instructions are called a **program**.\n\n## Where Java Is Used\nJava has been in use since 1995. Programmers use it to build Android apps, Minecraft: Java Edition, and the systems behind banks, online shops and airlines.\n\n## What You Will Do\nEach lesson shows a few lines of Java, what they do when they run, and why. Then you write and run the code yourself, right here, with nothing to install. By the end of this chapter, you'll have written a program that prints a launch report."
           }
         },
         {
@@ -973,11 +973,19 @@
       "name": "Kinds of Values",
       "pages": [
         {
-          "id": "five-kinds",
+          "id": "two-kinds-of-number",
           "kind": "text",
           "input": {
-            "title": "Five Kinds of Value",
-            "body": "## The Type Comes First\nEvery variable has a **type**: the kind of value it holds. These are the five a beginner uses most:\n```java\nint crew = 4;           // a whole number\ndouble fuel = 72.5;     // a number with a decimal point\nString name = \"Orion\";  // text, in double quotes\nchar rating = 'A';      // one character, in single quotes\nboolean ready = true;   // true or false\n```\n`String` starts with a capital S, like `System`. A `char` holds exactly one character, and it uses single quotes. A `boolean` holds only `true` or `false`, with no quotes.\n\nEach of them prints the same way:\n```java\nSystem.out.println(name + \" is ready: \" + ready);\n```\nThis prints `Orion is ready: true`."
+            "title": "Whole Numbers and Decimals",
+            "body": "## The Type Comes First\nEvery variable has a **type**: the kind of value it holds. You have used `int` for whole numbers. For a number with a decimal point, use `double`:\n```java\nint crew = 4;\ndouble fuel = 72.5;\nSystem.out.println(crew);\nSystem.out.println(fuel);\n```\n```text\n4\n72.5\n```\n## Which One to Pick\nUse `int` for things you count: people, seats, tickets. Use `double` for things you measure: fuel, distance, weight."
+          }
+        },
+        {
+          "id": "text-letters-true-false",
+          "kind": "text",
+          "input": {
+            "title": "Text, Characters and True or False",
+            "body": "## Three More Types\n```java\nString ship = \"Orion\";   // text, in double quotes\nchar rating = 'A';       // one character, in single quotes\nboolean ready = true;    // true or false\n```\n\n- A `String` holds text of any length. `String` starts with an uppercase S, like `System`.\n- A `char` holds exactly one character: one letter, digit or symbol, such as `'A'`, `'7'` or `'?'`.\n- A `boolean` holds only `true` or `false`, with no quotes.\n\nThey all print the same way:\n```java\nSystem.out.println(ship + \" is ready: \" + ready);\n```\n```text\nOrion is ready: true\n```"
           }
         },
         {
