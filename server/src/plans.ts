@@ -4,7 +4,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { eq } from 'drizzle-orm'
 import { asPassage, refuses, SAID_NOW, withPicturesLike, type CourseDoc, type LessonDoc, type Problem } from '@syntax-platform/course'
-import { askedBeforeTaught, BlueprintInput, chaptersIn, checkBlueprint, coveredOutcomes, currentChapter, docChapters, LessonSent, lessonsIn, ORDER_LINES, orderOf, placeIn, resumePlan, taughtSoFar } from '@syntax-platform/course/blueprint'
+import { askedBeforeTaught, BlueprintInput, chaptersIn, checkBlueprint, coveredOutcomes, currentChapter, docChapters, LessonSent, lessonsIn, ORDER_LINES, orderOf, placeIn, resumePlan, stableJson, taughtSoFar } from '@syntax-platform/course/blueprint'
 import { closedPlan, cluesMended, courseOf, lessonProblems, levelOf, mendPages, pagesNamed, slug, tidyPages, wayOf, withoutExtras, wordsMet, type Plan, type PlanChapter } from '@syntax-platform/course/plan'
 import { goesOn, howToBlueprint, keyOf, repairNext, writeNext } from '@syntax-platform/mcp/teach'
 import { NOT_CHECKED } from '@syntax-platform/course/work/apart'
@@ -68,8 +68,9 @@ async function saveBlueprint(db: Db, actor: Actor, { courseId, asked, ...sent }:
   if (courseId && !old && !course) return fail(404, 'There is no course with that id. Leave courseId out for a new course.')
   if (courseId && !course && old?.ownerId !== actor.id) return fail(404, 'There is no course with that id. Leave courseId out for a new course.')
 
-  if (old && !sent.chapters?.length) {
-    return { ok: true, courseId: courseId!, chapter: chapterNow(old.plan), text: goesOn(old.plan, courseId!, course, lessonTypesFor(actor)) }
+  if (courseId && old && !sent.chapters?.length) {
+    const plan = resumePlan(old.plan, course)
+    return { ok: true, courseId, chapter: chapterNow(plan), text: goesOn(plan, courseId, course, lessonTypesFor(actor)) }
   }
   // A change to a blueprint keeps what it does not say again.
   const given = old ? { subject: old.plan.subject, topic: old.plan.topic, learner: old.plan.learner, goal: old.plan.goal, name: old.plan.name, outcomes: old.plan.outcomes, constraints: old.plan.constraints, ...sent } : sent
@@ -139,9 +140,7 @@ function onceEach(problems: Problem[]): Problem[] {
 }
 
 const submissionOf = (about: LessonSent, pages: unknown): string => createHash('sha256')
-  .update(JSON.stringify([about, pages], (_, value: unknown) => value && typeof value === 'object' && !Array.isArray(value)
-    ? Object.fromEntries(Object.entries(value).sort(([left], [right]) => left.localeCompare(right)))
-    : value))
+  .update(stableJson([about, pages]))
   .digest('hex')
 
 /** A blueprint with a lesson in it: where it is, what it taught, and the chapters it finished. */
@@ -212,19 +211,15 @@ async function saveLesson(db: Db, actor: Actor, { courseId, pages, ...about }: W
     lesson.pages[n] = passage.page
     return [`pages[${n}]: ${passage.note}`]
   })
-  const evidence = assesses.flatMap(({ outcome, page }) => {
+  const practice = assesses.flatMap(({ outcome, page }) => {
     const activity = lesson.pages[page]
     const question = activity && lessonTypes.get(activity.kind)?.question
     return activity?.id && question && target.outcomes?.includes(outcome)
-      ? [{ outcome, pageId: activity.id, kind: activity.kind }]
+      ? [{ outcome, pageId: activity.id }]
       : []
   })
-  const record = { chapter: target.id, submission, ...(type ? { type } : {}), ideas: taught, later, ...(uses.length ? { uses } : {}), ...(evidence.length ? { evidence } : {}) }
-  const covered = coveredOutcomes(plan, lessonsIn(plan, course, target.id))
-  for (const { outcome } of evidence) covered.add(outcome)
-  const pending = (target.outcomes ?? []).filter(outcome => !covered.has(outcome))
-  const done = endsChapter && !pending.length ? [target.id] : []
-  const after = withLesson(plan, { id: lessonId, name, words }, target, record, done)
+  const record = { chapter: target.id, submission, ...(type ? { type } : {}), ideas: taught, later, ...(uses.length ? { uses } : {}) }
+  const after = withLesson(plan, { id: lessonId, name, words }, target, record, [])
   const at = course ? placeIn(after, course, target.id) : 0
   // A workspace in the course's first lesson shows the question alone first, and the code once the learner opens it, so a
   // beginner reads before facing an editor. An author who said "questionFirst" either way keeps what it said.
@@ -265,12 +260,22 @@ async function saveLesson(db: Db, actor: Actor, { courseId, pages, ...about }: W
     return { ...saved, problems, next: readable ? repairNext(problems, courseId, { chapter: number, name }) : 'Nothing was saved. Every page needs its lesson type in "kind", and the fields of that type. Send the whole lesson again.' }
   }
   const lessonWords = plan.subject === 'language' ? words : wordsMet(lesson, words)
+  const row = (await readCourse(db, courseId))!
+  const made = row.document
+  const savedLesson = row.version === saved.version ? made.lessons.find(item => item.id === lessonId) : undefined
+  const evidence = practice.flatMap(({ outcome, pageId }) => {
+    const page = savedLesson?.pages.find(item => item.id === pageId)
+    return page ? [{ outcome, pageId, content: stableJson(page) }] : []
+  })
+  const covered = coveredOutcomes(plan, lessonsIn(plan, made, target.id))
+  for (const { outcome } of evidence) covered.add(outcome)
+  const pending = (target.outcomes ?? []).filter(outcome => !covered.has(outcome))
+  const done = endsChapter && !pending.length ? [target.id] : []
   const stored = await changePlan(db, courseId, ({ drafts, ...current }) => {
     const { [lessonId]: _, ...others } = drafts ?? {}
-    return { ...withLesson(resumePlan(current, course), { id: lessonId, name, words: lessonWords }, target, record, done), drafts: others, notes: { ...current.notes, ...(notes.length ? { [lessonId]: notes } : {}) } }
+    return { ...withLesson(resumePlan(current, course), { id: lessonId, name, words: lessonWords }, target, { ...record, evidence }, done), drafts: others, notes: { ...current.notes, ...(notes.length ? { [lessonId]: notes } : {}) } }
   }) ?? after
   await noteAsked(db, courseId, actor, saved.version, kept.asked)
-  const made = (await readCourse(db, courseId))!.document
   // A question about something not explained yet is said now, while the lesson is fresh; the rest waits for the review.
   const check = notes.filter(note => SAID_NOW.has(note.code))
   const waits = notes.length - check.length

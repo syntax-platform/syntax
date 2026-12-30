@@ -206,7 +206,8 @@ export function repairNext(problems: readonly { at: string }[], courseId: string
 export function goesOn(plan: Plan, courseId: string, course: Pick<CourseDoc, 'lessons'> | null, types: LessonTypes): string {
   const made = course?.lessons.length ?? 0
   const start = `This course has a blueprint: "${plan.name}", courseId "${courseId}", ${chaptersIn(plan).length} chapters, ${made} lesson${made === 1 ? '' : 's'} written.`
-  const draft = Object.values(plan.drafts ?? {}).find(one => one.problems?.length && one.sent)
+  const chapter = currentChapter(plan) + 1
+  const draft = Object.values(plan.drafts ?? {}).find(one => one.problems?.length && one.sent?.chapter === chapter)
   if (!draft) return writeNext(plan, courseId, course, types, start, true)
   const { pages, problems = [], refused = [], sent } = draft
   const whole = problems.some(problem => !/^pages\[\d+\]/.test(problem.at))

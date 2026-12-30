@@ -2,6 +2,8 @@
 // server makes about saving (plan/authoring/DESIGN.md, section 7).
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { eq } from 'drizzle-orm'
+import { coursePlans } from '../src/db/schema.ts'
 import { keyOf } from '@syntax-platform/mcp/teach'
 import { setup } from './helpers.ts'
 
@@ -123,6 +125,46 @@ test('lessons are written in order, a chapter at a time, each answer handing on 
   assert.match(last.body.text, /Every chapter has saved lessons and is ready for review[\s\S]*print text; keep a value under a name[\s\S]*press Publish/)
   assert.equal((await call('GET', `/api/courses/${kept.courseId}/outline`, as)).body.warnings.some((one: any) => one.code === 'plan-not-finished'), false)
   await close()
+})
+
+test('resuming reopens a chapter when its practice page changes under the same ID', async () => {
+  const { send, call, as, close } = await ai()
+  const { body: kept } = await send('/api/blueprints', blueprint)
+  const courseId = kept.courseId
+  const write = writer(send, courseId)
+  try {
+    const first = await write(lesson(1, 'Print a Line', opening, { endsChapter: true, assesses: [{ outcome: 1, page: 2 }] }))
+    assert.equal(first.body.chapter, 2)
+    const { body } = await call('GET', `/api/courses/${courseId}`, as)
+    const activity = body.course.lessons[0].pages[2]
+    const edited = await send(`/api/courses/${courseId}/ops`, { ops: [{
+      op: 'page.set', args: { lessonId: 'print-a-line', pageId: activity.id, input: ask('Different output').input },
+    }] }, 'u1')
+    assert.equal(edited.status, 200, JSON.stringify(edited.body))
+
+    const revived = await send('/api/blueprints', { courseId })
+    assert.equal(revived.body.chapter, 1)
+    assert.match(revived.body.text, /print text \(practice needed\)/)
+  } finally { await close() }
+})
+
+test('the resume tool carries queued units forward from a course saved before blueprints', async () => {
+  const { db, send, close } = await ai()
+  try {
+    const { body: kept } = await send('/api/blueprints', blueprint)
+    const courseId = kept.courseId
+    await writer(send, courseId)(lesson(1, 'Print a Line', opening))
+    const where = eq(coursePlans.courseId, courseId)
+    const [row] = await db.select().from(coursePlans).where(where)
+    const { chapters, outcomes, taught, ...old } = row!.plan
+    const lessons = old.lessons.map(({ chapter, ...lesson }) => lesson)
+    await db.update(coursePlans).set({ plan: { ...old, unit: 'First Program', units: ['Values', 'Decisions'], lessons } }).where(where)
+
+    const resumed = await send('/api/blueprints', { courseId })
+    assert.equal(resumed.body.chapter, 2)
+    assert.match(resumed.body.text, /Chapter 2 of 3: "Values"/)
+    assert.match(resumed.body.text, /1 lesson written/)
+  } finally { await close() }
 })
 
 test('the same lesson sent again, as after a lost answer, gives back what was saved and the next step', async () => {

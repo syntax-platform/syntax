@@ -72,9 +72,15 @@ export function resumePlan(plan: Plan, course: Pick<CourseDoc, 'lessons'> | null
   }) }
 }
 
+/** JSONB may return object keys in a different order from the authoring request. */
+export const stableJson = (value: unknown): string => JSON.stringify(value, (_, entry: unknown) => {
+  if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return entry
+  return Object.fromEntries(Object.entries(entry).sort(([left], [right]) => left.localeCompare(right)))
+})
+
 export function coveredOutcomes(plan: Plan, lessons: readonly LessonDoc[]): Set<number> {
-  return new Set(lessons.flatMap(lesson => (plan.taught?.[lesson.id]?.evidence ?? []).filter(({ pageId, kind }) =>
-    lesson.pages.some(page => page.id === pageId && page.kind === kind)).map(({ outcome }) => outcome)))
+  return new Set(lessons.flatMap(lesson => (plan.taught?.[lesson.id]?.evidence ?? []).filter(({ pageId, content }) =>
+    lesson.pages.some(page => page.id === pageId && stableJson(page) === content)).map(({ outcome }) => outcome)))
 }
 
 /** The chapter a written lesson is in, by id. */

@@ -155,6 +155,9 @@ it('goes on in a new chat with the whole brief, or with the refused pages to men
   const mend = goesOn(refused, 'c1', { lessons: [] }, lessonTypes)
   holds(mend, 'A lesson was refused: "Second", chapter 1.', 'Send only page 1', '"kind":"keypad","at":1')
   lacks(mend, '"kind":"text"')
+  const laterDraft = { ...refused.drafts!.second!, sent: { chapter: 2, name: 'Later' } }
+  const reopened = { ...refused, drafts: { later: laterDraft } }
+  lacks(goesOn(reopened, 'c1', { lessons: [] }, lessonTypes), 'A lesson was refused')
 })
 
 it('keeps queued units from a course saved before blueprints', () => {
