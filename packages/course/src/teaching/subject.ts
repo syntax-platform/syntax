@@ -37,6 +37,8 @@ export interface SubjectTeaching {
   notation?: (topic: string) => Notation | undefined
   /** The tiers of its notation that a learner at this level may know already. */
   assumes?: (level: Level) => readonly Tier[]
+  /** How a course in it ends: the learner's own project, as this subject's pages can check it. */
+  ending?: string
 }
 
 const SUBJECTS = new Map<string, SubjectTeaching>()

@@ -28,10 +28,10 @@ export const LessonSent = z.object({
   chapter: z.int().min(1).max(40).describe('Its number, from 1.'),
   name: z.string().trim().min(1).max(80).describe('By what it teaches.'),
   type: z.enum(LESSON_TYPES).optional().describe('Lesson type.'),
-  taught: z.array(z.string().trim().min(1).max(160)).min(1).max(8).describe('What it explained, a line each.'),
-  later: z.array(z.string().trim().min(1).max(160)).max(8).optional().describe('Shown, not yet explained.'),
-  uses: z.array(z.string().trim().min(1).max(160)).max(8).optional().describe('Earlier ideas it used again.'),
-  words: z.array(PlannedWord).max(12).optional().describe('New words, with meanings.'),
+  taught: z.array(z.string().trim().min(1).max(240)).min(1).describe('What it explained, a sentence each.'),
+  later: z.array(z.string().trim().min(1).max(240)).optional().describe('Shown, not yet explained.'),
+  uses: z.array(z.string().trim().min(1).max(240)).optional().describe('Earlier ideas it used again.'),
+  words: z.array(PlannedWord).optional().describe('New words, with meanings.'),
   endsChapter: z.boolean().optional().describe('true if it ends the chapter.'),
 })
 export type LessonSent = z.infer<typeof LessonSent>
@@ -130,18 +130,34 @@ export const docChapters = (plan: Plan, course: Pick<CourseDoc, 'lessons'>) => c
   return lessons.length ? [{ id: chapter.id, name: chapter.name, about: chapter.about ?? chapter.can, lessons }] : []
 })
 
+/** Words that say little about which idea a line is. */
+const SMALL = new Set(['the', 'and', 'for', 'with', 'that', 'this', 'from', 'into', 'what', 'when', 'its', 'are', 'was', 'one', 'how', 'use', 'used', 'using', 'each', 'can', 'not', 'your', 'you', 'they', 'their', 'all', 'any', 'out'])
+const wordsOf = (line: string) => new Set((line.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter(word => word.length > 2 && !SMALL.has(word)).map(word => word.replace(/(?:ing|ed|es|s)$/, '')))
+/** Whether two lines name the same idea in different words: most of the words of the shorter one are in the other. An AI
+ *  says "solve with the letter on both sides" in one lesson and "get the letter alone on one side" in the next. */
+export function sameIdea(a: string, b: string): boolean {
+  const [one, two] = [wordsOf(a), wordsOf(b)]
+  if (!one.size || !two.size) return a.trim().toLowerCase() === b.trim().toLowerCase()
+  const shared = [...one].filter(word => two.has(word)).length
+  return shared / Math.min(one.size, two.size) >= 0.6
+}
+
 /** What the learner has been taught so far, chapter by chapter, and what they were shown for later and not taught since.
  *  `waiting`: the ideas of chapters before `chapterId`, those met longest ago first, so the next lesson brings back what
  *  the learner has not used for longest, as a mastery challenge does (research/08). */
 export function taughtSoFar(plan: Plan, course: Pick<CourseDoc, 'lessons'> | null, chapterId?: string) {
   const record = (lesson: LessonDoc): Taught => plan.taught?.[lesson.id] ?? { chapter: chapterOfLesson(plan, lesson.id), ideas: [plan.lessons.find(one => one.id === lesson.id)?.can ?? lesson.name], later: [] }
   const chapters = chaptersIn(plan).map(chapter => ({ chapter, lessons: lessonsIn(plan, course, chapter.id).map(lesson => ({ name: lesson.name, ...record(lesson) })) }))
-  const ideas = chapters.flatMap(({ lessons }) => lessons.flatMap(lesson => lesson.ideas)).join('\n').toLowerCase()
-  const later = [...new Set(chapters.flatMap(({ lessons }) => lessons.flatMap(lesson => lesson.later)))].filter(item => !ideas.includes(item.toLowerCase()))
-  // When each idea was last met: taught, or used again, counted in lessons in course order.
+  const ideas = chapters.flatMap(({ lessons }) => lessons.flatMap(lesson => lesson.ideas))
+  // Shown for later, until a lesson after it teaches it, in whatever words.
+  const later = [...new Set(chapters.flatMap(({ lessons }) => lessons.flatMap(lesson => lesson.later)))].filter(item => !ideas.some(idea => sameIdea(item, idea)))
+  // When each idea was last met: taught, or used again in other words, counted in lessons in course order.
   const met = new Map<string, number>()
   const order = (course?.lessons ?? []).map(lesson => record(lesson))
-  order.forEach((one, at) => { for (const idea of [...one.ideas, ...one.uses ?? []]) met.set(idea, at) })
+  order.forEach((one, at) => {
+    for (const idea of one.ideas) met.set(idea, at)
+    for (const used of one.uses ?? []) for (const idea of ideas) if (sameIdea(used, idea)) met.set(idea, at)
+  })
   const before = chapterId ? chaptersIn(plan).findIndex(chapter => chapter.id === chapterId) : -1
   const earlier = new Set(chaptersIn(plan).slice(0, Math.max(0, before)).map(chapter => chapter.id))
   const waiting = order.flatMap(one => (earlier.has(one.chapter) ? one.ideas : [])).filter((idea, n, all) => all.indexOf(idea) === n)

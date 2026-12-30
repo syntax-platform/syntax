@@ -38,11 +38,9 @@ const SUBJECT_NAMES: Record<Teaching, string> = {
 
 /** The most lessons in one plan. A bigger subject is made a part at a time, so each part is good. */
 export const PLAN_LESSONS = 8
-export const LESSON_PAGES = { least: 3, most: 12 } as const
-/** The first lesson of a new course: a worked example and a first try. */
-export const OPENING_PAGES = { least: 2, most: 6 } as const
+/** Below this many pages, how much of a lesson is reading says nothing. A lesson's length is its writer's to choose. */
+const SHARE_FROM = 3
 const WORDS_A_LESSON = 5
-const LESSON_WORDS = 750
 /** The most words on a page that asks, choices included. */
 const ASKING_WORDS = 90
 
@@ -154,6 +152,8 @@ export function levelOf({ subject, level, key = '', learner = '' }: Pick<PlanInp
 export const LEARNED_BY = new Proxy({} as Record<Way, readonly (readonly [kind: string, does?: string])[]>, {
   get: (_, key) => subjectTeaching(String(key))?.pages ?? [],
 })
+/** How a course of each subject ends: the learner's own project, in the form that subject's pages can check. */
+export const endingOf = (way: Way) => subjectTeaching(way)?.ending
 type CourseTopic = Pick<PlanInput, 'subject' | 'topic' | 'unit' | 'subtype'>
 const languages = {
   python: /\bpython(?:3)?\b/i,
@@ -412,10 +412,17 @@ export function laidOutOps(sent: unknown, byAnAi = false): unknown {
 /** A keypad's own "before": maths just in front of its box, "y =" or "3x + 4 =", and no sentence. */
 const isLabel = (said: string) => said.length <= 60 && (/[=<>≈≤≥:]\s*\$?\s*$/.test(said) || !/\b[a-zA-Z]{3,}\b/.test(said.replace(/\\[a-zA-Z]+/g, '')))
 
+/** A keypad sent flat keeps its label in front of the box: "before": "C =" is not words above the question. */
+const labelKept = (page: any) => {
+  if (page?.kind !== 'keypad' || typeof page.before !== 'string' || !isLabel(page.before)) return page
+  const { before, ...rest } = page
+  return { ...rest, input: { ...(rest.input && typeof rest.input === 'object' ? rest.input : {}), before } }
+}
+
 /** Also names every page, so that one can be mended alone. */
 export function tidyPages(sent: unknown, topic = ''): unknown {
   if (!Array.isArray(sent)) return sent
-  const pages: any[] = sent.map(moneySaid).map(page => {
+  const pages: any[] = sent.map(moneySaid).map(labelKept).map(page => {
     // A keypad's own "before" is the label in front of the box, "C =", and stays where it is.
     if (!page?.input || typeof page.input !== 'object' || !('before' in page.input) || (page.kind === 'keypad' && typeof page.input.before === 'string' && isLabel(page.input.before))) return laidOut(page)
     const { before, ...input } = page.input
@@ -568,7 +575,6 @@ export function howToMend(problems: readonly { at: string }[]): string {
 }
 
 export const lessonFixes = {
-  'lesson-short': `Show a worked example and let them try it. A write-code exercise with an explanation in "teach" can stand alone. Otherwise the first lesson needs at least ${OPENING_PAGES.least} pages, later lessons at least ${LESSON_PAGES.least}.`,
   'ends-telling': 'End on a question: a new case where the usual mistake gives a tempting answer. The last thing said goes in its "why".',
   'telling-long': 'Keep the worked step and the reason it works. Move the next idea to its own exercise.',
   'code-answer-shown': 'Use a different worked example. Leave the change requested in the prompt for the learner to make.',
@@ -576,7 +582,6 @@ export const lessonFixes = {
   'not-explained': 'Show one worked step and explain why it works. Put it before a question that needs an unfamiliar method, or after a prediction the learner can already make.',
   'many-new-words': 'Keep the word this page is about. Take the others out of it, and give each to the page where it is first used, with its meaning in a short sentence before the question.',
   'tells-more': 'Leave a text page out, or make it a page to do. A lesson needs at least as many pages to do as pages to read.',
-  'lesson-long': 'Cut what the next lesson does not need, or write a second lesson for the rest.',
   'word-unexplained': 'Say it in everyday words, or explain it on this page and send it in "words" with its meaning.',
   'word-asked-first': 'Ask it without that word, and name it on the text page after. Or say what it means in a short sentence before the question.',
   'only-picks': craftFixes['only-picks'],
@@ -615,7 +620,9 @@ const specialOf = (subject: Teaching) => [...subjectTeaching(subject)?.special ?
 const broughtBy = ({ level, subject }: Pick<Plan, 'level' | 'subject'>): string[] => [...(level && subjectTeaching(subject)?.known?.(level)) || []]
 /** The words a page sets in bold, as it does with a new one. A number, a sign, a whole sentence and the unit of what is
  *  explained are not words to learn one by one. */
-const boldIn = (page: PageDoc) => [...saidIn(page).matchAll(/\*\*([^*\n]+)\*\*/g)]
+/** The words a page puts in bold as new words. A bold label that ends in a colon, "**Undo the fee:**", names a step. */
+const boldIn = (page: PageDoc) => [...saidIn(page).matchAll(/\*\*([^*\n]+)\*\*(:?)/g)]
+  .filter(([, said, colon]) => !colon && !/:\s*$/.test(said!))
   .map(([, said]) => said!.replace(/\s*\([^)]*\)/g, '').replace(/^[\s"'“‘]+|[\s"'”’.,:;?!]+$/g, ''))
   .filter(said => /\p{L}{2}/u.test(said) && !/[\d→=]/.test(said) && said.split(/\s+/).length < 5 && !UNIT.test(said))
 const UNIT = /^(?:amp(?:ere)?s?|volts?|ohms?|watts?|joules?|newtons?|pascals?|hertz|kelvins?|coulombs?|moles?|met(?:re|er)s?|grams?|lit(?:re|er)s?|seconds?)$/i
@@ -674,28 +681,26 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
   const own = plan.lessons[at]
   const { pages } = lesson
   const opening = at === 0 && !(course?.lessons ?? []).some(one => one.id !== lesson.id)
+  /** The course's first lesson, which says what the subject is. */
+  const introduces = !(course?.lessons ?? []).some(one => one.id !== lesson.id)
+  /** A check at a chapter's end, or the learner's own project: it asks, and the chapter before it explained. */
+  const checks = plan.taught?.[lesson.id]?.type === 'master'
   const tellingMost = opening ? TELLING.opening : TELLING.most
 
   const alone = pages.some(page => ALONE.includes(page.kind))
   if (alone && pages.length > 1) add(null, 'workspace-not-alone', `A workspace fills the screen and is a whole lesson, and this lesson has ${pages.length} pages.`)
   const guided = pages.some(page => wordCount(codeExplanation(page)) > 0)
-  if (!alone && !guided && pages.length < (opening ? OPENING_PAGES.least : LESSON_PAGES.least)) add(null, 'lesson-short', `This lesson has ${pages.length} pages.`)
-  if (pages.length > (opening ? OPENING_PAGES.most : LESSON_PAGES.most)) add(null, 'lesson-long', `This lesson has ${pages.length} pages.`)
-  else {
-    const words = pages.reduce((sum, page) => sum + wordCount(saidIn(page)), 0)
-    if (words > LESSON_WORDS) add(null, 'lesson-long', `This lesson is ${words} words to read, and ${LESSON_WORDS} is the most.`)
-  }
 
   if (pages.length > 1 && isReading(pages.at(-1)!)) add(pages.length - 1, 'ends-telling', 'The lesson ends by telling, so nobody knows whether the learner can do it.')
   const same = sameWay(course?.lessons ?? [], lesson)
   if (same) add(null, 'one-mould', same)
   const telling = pages.filter(page => page.kind === 'text').map(page => ({ page, words: wordCount(saidIn(page)) }))
-  if (!alone && !guided && !pages.some(page => isReading(page) || page.kind === 'read-code')) {
+  if (!alone && !guided && !checks && !pages.some(page => isReading(page) || page.kind === 'read-code')) {
     const wonders = plan.lessons.find(one => one.id === lesson.id)?.asks
     add(null, 'not-explained', wonders ? `No page of this lesson answers what they wonder: "${wonders}"` : 'No page of this lesson explains anything.')
   }
   for (const { page, words } of telling) if (words > tellingMost) add(pages.indexOf(page), 'telling-long', `This page tells ${words} words, and ${tellingMost} is the most.`)
-  if (!opening && pages.length >= LESSON_PAGES.least && telling.length > 1 && telling.length >= pages.length - telling.length) add(pages.indexOf(telling.at(-1)!.page), 'tells-more', `${telling.length} of the ${pages.length} pages are only for reading.`)
+  if (!opening && pages.length >= SHARE_FROM && telling.length > 1 && telling.length >= pages.length - telling.length) add(pages.indexOf(telling.at(-1)!.page), 'tells-more', `${telling.length} of the ${pages.length} pages are only for reading.`)
   pages.forEach((page, n) => {
     const language = (page.input as { language?: string }).language
     const mismatch = languageProblem(`pages[${n}]`, plan, page.kind, offers, language)
@@ -823,12 +828,13 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
     for (const word of special) if (has(alone, word)) flag(n, word, `"${word}" is used in ${around(said, word)}, and nothing has said what it means.`)
   })
 
-  const old = new Set([...plan.lessons.slice(0, at).flatMap(one => one.words.map(({ word }) => word)), ...plan.knows, ...(course?.lessons ?? []).filter(one => one.id !== lesson.id).flatMap(one => one.pages.flatMap(boldIn))].map(root))
+  // The subject's own name is the first thing a course says, and its introduction names what the subject is made of.
+  const old = new Set([...plan.lessons.slice(0, at).flatMap(one => one.words.map(({ word }) => word)), ...plan.knows, ...plan.topic.split(/[\s,:/()]+/), ...(course?.lessons ?? []).filter(one => one.id !== lesson.id).flatMap(one => one.pages.flatMap(boldIn))].map(root))
   pages.forEach((page, n) => {
     const fresh = [...new Map(boldIn(page).map(word => [root(word), word]))].filter(([key]) => !old.has(key))
     // "Circuit", "open circuit" and "closed circuit" are one word and its forms.
     const words = fresh.map(([, word]) => word).filter(word => !fresh.some(([, other]) => other !== word && has(word, other)))
-    if (page.kind === 'text' && words.length > NEW_ON_A_PAGE) add(n, 'many-new-words', `This page brings ${words.length} new words: ${words.map(word => `"${word}"`).join(', ')}. ${NEW_ON_A_PAGE} is the most.`)
+    if (page.kind === 'text' && words.length > NEW_ON_A_PAGE && !(introduces && n === 0)) add(n, 'many-new-words', `This page brings ${words.length} new words: ${words.map(word => `"${word}"`).join(', ')}. ${NEW_ON_A_PAGE} is the most.`)
     for (const [key] of fresh) old.add(key)
   })
 

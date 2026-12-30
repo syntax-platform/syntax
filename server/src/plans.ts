@@ -3,7 +3,7 @@
 // holds only its chapters, for the course page.
 import { randomUUID } from 'node:crypto'
 import { eq } from 'drizzle-orm'
-import { asPassage, refuses, withPicturesLike, type CourseDoc, type LessonDoc, type Problem } from '@syntax-platform/course'
+import { asPassage, refuses, SAID_NOW, withPicturesLike, type CourseDoc, type LessonDoc, type Problem } from '@syntax-platform/course'
 import { askedBeforeTaught, BlueprintInput, chaptersIn, checkBlueprint, currentChapter, docChapters, LessonSent, lessonsIn, placeIn, taughtSoFar } from '@syntax-platform/course/blueprint'
 import { closedPlan, cluesMended, courseOf, lessonProblems, levelOf, mendPages, pagesNamed, slug, tidyPages, wayOf, withoutExtras, wordsMet, type Plan, type PlanChapter } from '@syntax-platform/course/plan'
 import { goesOn, howToBlueprint, keyOf, repairNext, writeNext } from '@syntax-platform/mcp/teach'
@@ -230,7 +230,7 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, pages, ...ab
   await noteAsked(db, courseId, actor, saved.version, kept.asked)
   const made = (await readCourse(db, courseId))!.document
   // A question about something not explained yet is said now, while the lesson is fresh; the rest waits for the review.
-  const check = notes.filter(note => note.code === 'asked-unseen')
+  const check = notes.filter(note => SAID_NOW.has(note.code))
   const waits = notes.length - check.length
   const said = [
     `Saved "${name}" in chapter ${number}.${closes ? ` Chapter ${open + 1}, "${closes.name}", is done.` : ''}${endsChapter ? ` Chapter ${number} is done.` : ''}`,

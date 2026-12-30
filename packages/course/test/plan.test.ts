@@ -93,6 +93,12 @@ describe('lessonProblems', () => {
     expect(found(written('make-it-talk', ...good))).toEqual([])
   })
 
+  it('keeps a flat keypad\'s label in front of its box, out of the question', () => {
+    const [label] = tidyPages([{ kind: 'keypad', prompt: 'Plan A is $C = 0.10m + 25$. What does it cost for $m = 200$?', before: 'C = \\$', sameAs: '45' }]) as PageDoc[]
+    expect(label!.input).toMatchObject({ prompt: 'Plan A is $C = 0.10m + 25$. What does it cost for $m = 200$?', before: 'C = \\$' })
+    expect(label!.before).toBeUndefined()
+  })
+
   it('accepts a typed prediction about visible code without requiring a coding exercise', () => {
     const predict = tidyPages([{ id: 'n', kind: 'keypad', before: [{ type: 'code', language: 'java', code: 'int n = 3;\nwhile (n > 0) { System.out.println(n); n--; }' }], input: { prompt: 'What number prints last?', sameAs: '1', form: 'number', whyRight: 'The test fails when n reaches zero.' } }])[0] as PageDoc
     const trace = (page: PageDoc) => found(written('make-it-talk', ask(), read('The test runs before each turn.'), page))
@@ -234,9 +240,10 @@ describe('lessonProblems', () => {
     expect(wordsMet(written('give-it-a-name', read('A variable is a name.')), [variable])).toEqual([variable])
   })
 
-  it('wants lessons of a fair length that end on something to try, and not all alike', () => {
-    expect(lessonProblems(plan(), { lessons: [written('make-it-talk', ...good)] }, written('give-it-a-name', read('Each line runs in turn.'), gaps)).map(problem => `${problem.at} ${problem.code}`)).toEqual(['pages lesson-short'])
-    expect(found(written('make-it-talk', ...good, ...good, ...good))).toContain('pages lesson-long')
+  it('leaves the length of a lesson to its writer, and wants it to end on something to try, and not all alike', () => {
+    // No count of pages, short or long, is held against a lesson (plan/authoring/DESIGN.md, rule 2).
+    expect(lessonProblems(plan(), { lessons: [written('make-it-talk', ...good)] }, written('give-it-a-name', read('Each line runs in turn.'), gaps)).map(problem => `${problem.at} ${problem.code}`)).toEqual([])
+    expect(found(written('make-it-talk', ...good, ...good, ...good)).filter(code => /lesson-(?:short|long)/.test(code))).toEqual([])
     expect(found(written('make-it-talk', ask(), ...doing, read('That is all.')))).toEqual(['pages[4] ends-telling'])
     const same = ['a', 'b', 'c'].map(id => written(id, ...good))
     expect(found(written('make-it-talk', ...good), same.slice(2))).toEqual([])
@@ -501,7 +508,7 @@ describe('the level of a course', () => {
     const problems = (...pages: PageDoc[]) => lessonProblems(plan(), null, written('make-it-talk', ...pages)).map(problem => problem.code)
     expect(problems(example, gaps)).toEqual([])
     expect(problems(gaps, example, { ...gaps, id: 'again' })).toEqual([])
-    expect(problems(gaps)).toContain('lesson-short')
+    expect(problems(gaps)).toEqual(['not-explained'])
     expect(problems(gaps, { ...gaps, id: 'again' })).toContain('not-explained')
   })
 })
@@ -548,7 +555,7 @@ it('keeps guided programming explanations with the editable example without expo
   })).map(problem => problem.code)
   expect(problems('An age of 12 is exactly the cutoff. Check whether 12 belongs with the younger children or the adults.')).toEqual([])
   expect(problems()).toContain('not-explained')
-  expect(problems('   ')).toContain('lesson-short')
+  expect(problems('   ')).toEqual(['not-explained'])
   expect(problems('word '.repeat(121))).toEqual(['telling-long'])
   expect(problems('Copy this.\n```javascript\n' + PROGRAM_PAGE.solution + '\n```')).toContain('code-answer-shown')
 })

@@ -32,7 +32,7 @@ export const craftFixes = {
   'not-on-the-page': 'Put the thing itself, or its number, in the question or its picture. The learner sees one page at a time.',
   'only-press': 'Leave the answer out of the question, and ask for something they have to find out from what they see.',
   'told-above': 'Take the answer out of what stands before the question. Leave what they need to find it.',
-  'code-not-shown': 'Put the code above the question: "before": [{ "figure": { "type": "code", "language": "...", "code": "..." } }], beside "input".',
+  'code-not-shown': 'If the learner can see the code, carry on. If not, put it above the question with edit_course: "before": [{ "figure": { "type": "code", "language": "...", "code": "..." } }], beside "input".',
   'fence-in-question': 'Take the fence out of the question. Put the program above it: "before": [{ "figure": { "type": "code", "language": "...", "code": "..." } }], beside "input".',
   'about-the-course': 'Leave the course out of it. Ask about the subject, or start teaching it.',
   'sends-away': 'Keep the learner here: show the code or the thing, and ask about it. They can try it elsewhere afterwards.',
@@ -186,7 +186,9 @@ function pageProblems(page: PageDoc, lessonTypes: LessonTypes, opening = false):
   if (ABOUT_THE_TEXT.test(prompt)) found.push({ code: 'asks-about-the-text', field: 'prompt', message: 'This asks what the course said, not whether the learner understands.' })
 
   else if (!opening && ABOUT_THE_COURSE.test(prompt)) found.push({ code: 'about-the-course', field: 'prompt', message: 'This is about the course, not the subject.' })
-  if (page.kind !== 'read-code' && page.kind !== 'write-code' && !page.before?.length && !input.language && ASKS_ABOUT_CODE.test(prompt) && !SHOWS_CODE.test(prompt)) found.push({ code: 'code-not-shown', field: 'prompt', message: 'This asks about code that is not on the page.' })
+  // The code may stand in what the learner orders, picks or matches: then it is on the page.
+  const onThePage = [prompt, ...[input.items, input.choices, input.pairs].flat().flatMap(one => (one && typeof one === 'object' ? [one.label, one.left, one.right] : [])).filter(text => typeof text === 'string')].join('\n')
+  if (page.kind !== 'read-code' && page.kind !== 'write-code' && !page.before?.length && !input.language && ASKS_ABOUT_CODE.test(prompt) && !SHOWS_CODE.test(onThePage)) found.push({ code: 'code-not-shown', field: 'prompt', message: 'This asks about code that is not on the page.' })
   if (/```/.test(prompt)) found.push({ code: 'fence-in-question', field: 'prompt', message: 'This question holds a fence, and the learner sees the marks instead of the program.' })
   const heavy = page.kind === 'read-code' ? 0 : wordCount(saidIn(page))
   if (heavy > ASKING_WORDS) found.push({ code: 'page-heavy', field: 'prompt', message: `This page is ${heavy} words to read before answering, and ${ASKING_WORDS} is the most.` })

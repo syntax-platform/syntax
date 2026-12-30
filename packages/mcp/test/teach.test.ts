@@ -111,6 +111,10 @@ it('says in every brief what was taught so far and what was only shown, so the n
   // What a later lesson taught is no longer for later.
   const taughtLater = after(two, 'public', 2, ['public lets other code use it'])
   lacks(briefOf(taughtLater, { lessons: ['printing', 'numbers', 'public'].map(id => written(id, page('r', 'read-code'))) }), 'Shown, for later: public;')
+  // A lesson that teaches it in other words takes it off too.
+  const shown = after(blueprint(), 'printing', 1, ['println prints the text in its quotes'], ['Finding the intersection exactly with algebra'], true)
+  const solved = after(shown, 'numbers', 2, ['Find where the two plans cost the same exactly, with algebra: set the costs equal'])
+  lacks(briefOf(solved, { lessons: ['printing', 'numbers'].map(id => written(id, page('r', 'read-code'))) }), 'Shown, for later')
 })
 
 it('ends with the review once every chapter is done, with what Syntax noticed', () => {

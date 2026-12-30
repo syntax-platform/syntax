@@ -7,7 +7,7 @@
 import { ALL_OFFERED, scienceUnit, lessonTypeInShort, LEVEL_NAMES, LEVELS, wordsFor, type CourseDoc, type LessonTypes, type Level, type Offers, type Problem } from '@syntax-platform/course'
 import { chaptersIn, currentChapter, lessonsIn, taughtSoFar } from '@syntax-platform/course/blueprint'
 import { rulesOf } from '@syntax-platform/course/languages'
-import { codeTopic, writeIn, LEARNED_BY, levelOf, pagesNamed, PICTURE_ASK, planInEnglish, runsHere, subjectWords, wayOf, workIn, type Plan, type PlanInput, type Teaching, type Way } from '@syntax-platform/course/plan'
+import { codeTopic, endingOf, writeIn, LEARNED_BY, levelOf, pagesNamed, PICTURE_ASK, planInEnglish, runsHere, subjectWords, wayOf, workIn, type Plan, type PlanInput, type Teaching, type Way } from '@syntax-platform/course/plan'
 import { ASKING, BLUEPRINT, LEVEL_NOTES, REFERENCES, SUBJECT_NOTES, TYPES, WRITING } from './directions.ts'
 
 function referenceFor(subject: Teaching, topic: string) {
@@ -102,11 +102,12 @@ const writingFor = (subject: Teaching) => WRITING.map(({ rule, why, examples }) 
 }).join('\n')
 
 /** The type a chapter's next lesson might be, from what it has: a guide, never a rule. */
-function typeNext(made: number, last: boolean): string {
+function typeNext(made: number, last: boolean, subject: Way): string {
   if (!made) return `This is the chapter's first lesson, so it is usually understand: ${TYPES.understand}`
   if (made === 1) return 'Usually next: practise, with the help still on screen. Another understand fits when a new piece is needed first.'
+  const ending = endingOf(subject) ?? 'a fresh case of the course goal, done alone, with each answer checked.'
   return last
-    ? 'Usually next: apply, then the course ends with the learner\'s own project: say what the program or answer must do as two to four short requirements, each checked, and leave the details (the names, the numbers, the theme) for the learner to choose.'
+    ? `Usually next: apply, then the course ends with the learner's own project (type master): ${ending}`
     : 'Usually next: apply, then master to finish the chapter: questions on this chapter and on earlier ones, in mixed order.'
 }
 
@@ -137,7 +138,7 @@ export function briefOf(plan: Plan, course: Pick<CourseDoc, 'lessons'> | null): 
     later.length ? `Shown, for later: ${lineOf(later, 8)}. Teach one of these before a question needs it.` : '',
     made.length ? `In this chapter so far: ${made.map(lesson => `"${lesson.name}"${plan.taught?.[lesson.id]?.type ? ` (${plan.taught[lesson.id]!.type})` : ''}`).join(', ')}.` : '',
     openingOf(plan, at, made.length),
-    typeNext(made.length, last),
+    typeNext(made.length, last, wayOf(plan.subject, plan.topic)),
     made.length && waiting.length ? `Use again, beside this chapter's ideas: ${waiting.slice(0, 2).join('; ')}. Put them in its examples and questions, as a real program would, and send them in "uses".` : '',
     made.length ? 'Explain anything new on a page, beside an example, before any question uses it. Then ask about what was explained.' : '',
     last ? `The course ends with its goal, done alone in a fresh case: ${plan.goal.replace(/[.]$/, '')}.` : '',

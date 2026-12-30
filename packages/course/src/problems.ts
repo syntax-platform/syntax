@@ -61,10 +61,12 @@ export const NOTE_CODES: ReadonlySet<string> = new Set([
   'one-kind-only', 'asks-about-the-text', 'not-on-the-page', 'only-press', 'told-above', 'about-the-course', 'sends-away',
   'silent-mistake', 'hint-gives-answer', 'no-reason', 'only-picks', 'one-mould', 'thinking-aloud', 'asked-twice',
   'answers-unalike', 'crowded-name', 'not-code',
-  'lesson-short', 'ends-telling', 'telling-long', 'not-explained', 'many-new-words', 'tells-more', 'lesson-long',
+  'ends-telling', 'telling-long', 'not-explained', 'many-new-words', 'tells-more',
   'word-unexplained', 'word-asked-first', 'mostly-picks', 'not-learned-by', 'asks-meanings', 'copies-number', 'idle-line',
   'question-long', 'question-not-last', 'which-first', 'orders-steps', 'pairs-overlap', 'silent-pairs', 'only-asks',
-  'same-reason', 'nothing-to-see', 'asked-unseen',
+  'same-reason', 'nothing-to-see', 'asked-unseen', 'code-not-shown',
 ])
+/** Notes said the moment a lesson is saved, while it is fresh: the AI mends one with edit_course, or carries on. */
+export const SAID_NOW: ReadonlySet<string> = new Set(['asked-unseen', 'code-not-shown'])
 /** Whether a problem stops a save, or is only a note. */
 export const refuses = (problem: Pick<Problem, 'code'>) => !NOTE_CODES.has(problem.code)
