@@ -2,6 +2,8 @@
 
 A beginner Java course written by hand, page for page against the W3Schools Java tutorial, so Syntax has something good to measure its own courses against. `COMPARISON.md` sets each lesson beside the W3Schools pages it covers and says what it does better, what W3Schools still does better, and what this means for Syntax's writing guidance.
 
+For the current authoring work, freeCodeCamp is the course-structure reference: its curriculum data and contributor guidance show how concept, guided work, independent work and review serve different learner jobs. It does not contain a comparable Java course, so this handwritten benchmark remains Syntax's Java quality bar; it is not presented as a freeCodeCamp course. See the [learner-view audit](learner-audit.md) and the [full source study](../research/17-freecodecamp-and-railway.md). W3Schools notes below are historical research, not a source corpus to import into the browser MCP.
+
 - `java-benchmark.syntax`: the course. Every lesson is open (`"order": "open"`), so any lesson can be opened to compare.
 - `tools/java_course.py`: the course, written as Python, which builds the file: `python3 -I tools/java_course.py java-benchmark.syntax`.
 - `tools/check_java.py`: compiles and runs every program, solution and starter with the local JDK, and checks each error the pages show.

@@ -119,6 +119,7 @@ function openingOf(plan: Plan, at: number, made: number, alone = false): string 
 }
 
 const lineOf = (items: readonly string[], most: number) => (items.length > most ? ['…', ...items.slice(-most)] : items).join('; ')
+const PAGE_CHECK = 'For each page: name visible evidence, prior knowledge, one distinction, and the next action. Ask only about visible or taught evidence; otherwise add it or change the ask.'
 
 /** The brief for the next lesson: at most ten lines, from the blueprint and the record of what was taught. */
 export function briefOf(plan: Plan, course: Pick<CourseDoc, 'lessons'> & Partial<Pick<CourseDoc, 'order' | 'freeOrder'>> | null): string {
@@ -146,7 +147,7 @@ export function briefOf(plan: Plan, course: Pick<CourseDoc, 'lessons'> & Partial
       `Taught so far: nothing. This lesson stands alone: a learner may open it first. Start from what the learner knows: ${plan.learner.replace(/[.]$/, '')}.`,
       made.length ? `In this chapter so far: ${made.map(lesson => `"${lesson.name}"`).join(', ')}. This lesson does not lean on them.` : '',
       openingOf(plan, at, made.length, true),
-      'Page check: visible evidence, prior knowledge, one point to notice, next action.',
+      PAGE_CHECK,
       finish,
     ].filter(Boolean).join('\n')
   }
@@ -160,7 +161,7 @@ export function briefOf(plan: Plan, course: Pick<CourseDoc, 'lessons'> & Partial
     openingOf(plan, at, made.length),
     practiceNext(pending, required.length > 0, chapter.can),
     made.length && waiting.length ? `Use again, beside this chapter's ideas: ${waiting.slice(0, 2).join('; ')}. Put them in its examples and questions, as a real program would, and send them in "uses".` : '',
-    'Page check: visible evidence, prior knowledge, one point to notice, next action.',
+    PAGE_CHECK,
     last ? `End with the learner doing the course goal in a fresh case: ${plan.goal.replace(/[.]$/, '')}. ${endingOf(wayOf(plan.subject, plan.topic)) ?? ''}`.trim() : '',
     finish,
   ].filter(Boolean).join('\n')
