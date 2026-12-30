@@ -8,3 +8,4 @@ Four fresh AIs wrote the same lessons. Two had the old guidance (the 12 writing 
 | new-guidance-java.md, new-guidance-maths.md | exactly what the new-guidance authors read |
 | old-lessons-*.md, new-lessons-*.md | what each wrote, unedited |
 | blind-review.md | the blind scores, with the key added afterwards |
+| v2-guidance-*.md, v2-lessons-*.md, v2-blind-review.md | the second trial: guidance version 2, the lessons it produced, and a new blind review against the old-guidance lessons |

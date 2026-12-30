@@ -11,19 +11,22 @@ An AI copies when copying is the only thing it has to work with. Syntax gives it
 The redesign takes the finished lessons away and gives the AI decisions to make instead. Before it writes a page, it says who the learner is right now and what they'll get wrong, what they'll be able to do after, the question that would prove it, what makes the idea feel needed, and what to leave out. The pages come from those answers, and every sentence has to do a job.
 
 ```
-                  OLD GUIDANCE                         NEW GUIDANCE
-                  (one example lesson, 12 rules)       (decide first, sentences with jobs)
-Java, blind score  5 / 12                               7 / 12
-Maths, blind score 5 / 12                               10 / 12
-Copied lines       "What they mean comes later."        one sentence, from the guidance's own
-                   twice; a "Why Java" brochure page;   example (fixed in version 2 below)
-                   the example's section names
-How it opened      the example's order:                 from the learner's mistake:
- maths             definition of a quadratic, then      13 × 15 = 195, then the shortcut
-                   a "why quadratics matter" page       10×10 + 3×5 = 115: "80 short"
+                   OLD GUIDANCE              NEW, VERSION 1            NEW, VERSION 2
+                   (one example lesson,      (decide first, sentence   (version 1 + the fixes
+                    12 rules)                 jobs, worked decisions)   from its trial)
+Java, blind score   5 and 4 / 12             7 / 12                    9 / 12
+Maths, blind score  5 and 6 / 12             10 / 12                   10 / 12
+Copied lines        "What they mean comes    one sentence, from the    none: no run of six
+                    later." twice; a "Why    guidance's own example    words matches the
+                    Java" brochure page                                guidance
+Methods lesson      method, parameter and    the same four ideas in    only calling a method;
+                    return in one page       one note                  writing one is the next
+                                                                       lesson's one new thing
 ```
 
-The new guidance isn't finished: the reviewer found real faults in its lessons too (section 3), and each one has a fix in version 2 (section 4). The next step is to rerun the trial on version 2, then on the three pilots.
+The old guidance was scored twice, once against each new version, and its score moved by one point between the two reviews; read each score as give or take one.
+
+Version 1's lessons still had faults (section 3). Version 2 fixed each one and was tried the same way (section 4). The next step is to build it into Syntax and rerun the three pilots, which waits for your yes.
 
 ## 1. Why the AI copies: the causes, from first principles
 
@@ -177,6 +180,37 @@ Each change answers one row above. None adds a count or a required page.
 3. **Two new questions to decide with:** "What, if anything, must the learner read before they can act on the first page?" and "How many new things does After need? If more than one, which can wait for its own lesson?"
 4. **Two new questions to reread with:** "Is every new word named once, where it's first needed, before a reply or task uses it?" and "Does any check repeat something an earlier page or Try already showed?"
 
+### The second trial, on version 2
+
+The same requests, a fresh AI for each, and a new blind review against the old-guidance lessons ([v2-blind-review.md](trial-intent/v2-blind-review.md)): Java 9 against 4, maths 10 against 6.
+
+What changed in the Java lessons, line by line:
+
+```
+VERSION 1                                         VERSION 2
+──────────────────────────────────────────────    ──────────────────────────────────────────────
+three sections to read before the first Run       one line, then the task: "Whatever sits between
+                                                  the two quote marks comes out, letter for letter."
+"In chapter 4 you write a line like main's        "Type your lines in there, and leave the lines
+ yourself … explained there."                      around them as they are."
+"Keep the first two lines and the last two        no sentence from the guidance at all
+ exactly as they are." (copied)
+methods: name, parameter, return type and         methods: only calling one. Its intent says why:
+ static in one note                               "Writing it is the next lesson's one new thing,
+                                                   and testing it on both sides of five is the one
+                                                   after."
+price(5) asked after a Try had shown 13           every check on a case no page showed
+```
+
+And its Need, in its own words: "Two copies of the same rule drift apart. One copy says >= 5 and the other says > 5, so two orders of 5 tickets get different totals." The first page is that program, and the learner works out the wrong total before anything is named.
+
+Both new maths lessons, written by different AIs that never saw each other, found the same check: 13 × 15 is 195, and the likely guess gives 115, 80 short. Neither guidance mentions it. That is two authors reasoning from the same likely mistake to the same proof, which is the point of deciding first; it is not a template, because neither had one to copy.
+
+What the review still asks of version 2, and what answers it in the build:
+- A reply to a wrong answer that blamed a mistake the learner almost certainly didn't make. The reread question becomes: "Is each reply about an answer a learner would really give?"
+- The maths lesson never used the word "expand", which the Ontario course uses. The subject's folder (section 5) lists the words the learner's class uses, so "Leave out" can't drop one the course needs.
+- Page 1 of a workspace now opens on its question alone ("questionFirst", from the UI work on this branch). The guidance's "First page" question already fits it: what the learner reads first is the task, so the task has to say what to do in its first line.
+
 ## 5. What each subject brings: knowledge, not templates
 
 The old plan gave each subject example lessons. In this one, each subject's folder holds what an expert teacher of that subject knows, written as facts the AI reasons with, so it never has a page to copy:
@@ -207,14 +241,13 @@ Checks that refuse stay only for what is broken or false. The light warning for 
 ## 7. Next, and what needs your yes
 
 ```
-1  guidance version 2 (section 4); rerun the same trial; blind review     ← no yes needed:
-                                                                            nothing in Syntax changes
-2  the three subject folders: mistakes, orders, worked decisions (C2)
-3  Syntax keeps and passes on the intent (C1, C3, C4, C6, C7), panel optional (C5)
-4  rerun the three pilots; blind review; a course you can play
-5  small model, on Alpha after your yes
+✓  guidance version 2, tried and scored blind (section 4)
+1  the three subject folders: mistakes, orders, the class's words, worked decisions (C2)
+2  Syntax keeps and passes on the intent (C1, C3, C4, C6, C7), panel optional (C5)
+3  rerun the three pilots through Syntax; blind review; a course you can play
+4  small model, on Alpha after your yes
 ```
 
-Step 1 is only a trial, like today's, and changes nothing in Syntax. Steps 2 to 4 change what Syntax tells the AI and how it records the lesson, on PR #741. Nothing is merged or released. The playable course comes at step 4, written by an AI through Syntax on the new guidance, once its lessons hold up line by line.
+Steps 1 to 3 change what Syntax tells the AI and how it records a lesson, on PR #741. Nothing is merged or released. The playable course comes at step 3, written by an AI through Syntax on this guidance, and only once its lessons hold up line by line.
 
 [repertoire-sample/draft-2-rewritten.md](repertoire-sample/draft-2-rewritten.md) stays as the yardstick for what Draft 2's weak pages should become.
