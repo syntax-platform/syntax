@@ -127,8 +127,9 @@ export function WorkspacePage({ page, context }: { page: PageDoc; context: PageC
   const id = useMemo(() => `${page.id}-${markOfFiles(start)}`, [page.id, start])
   const [kept] = useState(() => readKept(id))
   // A question-first page shows the question alone the first time, and the code once the learner opens it. Coming back to
-  // a page they have worked on opens straight on the code.
-  const [shut, setShut] = useState(() => !!input.questionFirst && !kept && context.answer.value == null && !over)
+  // a page they have worked on, by running, checking or changing it, opens straight on the code. Being on the page is not work.
+  const worked = !!kept && (!!kept.played || !!kept.checked || kept.lastRun != null)
+  const [shut, setShut] = useState(() => !!input.questionFirst && !worked && same(answer.files, start) && !over)
   const [opened, setOpened] = useState(false)
   const [open, setOpen] = useState(() => (task.files.find(file => file.name === kept?.open) ?? task.files.find(file => file.solution !== undefined) ?? task.files[0]!).name)
   const [place, setPlace] = useState<Place>(kept?.place ?? 'task')
@@ -364,7 +365,8 @@ export function WorkspacePage({ page, context }: { page: PageDoc; context: PageC
   }
 
   const keepNow = useRef(() => {})
-  keepNow.current = () => keep(id, { open, place, tab, cursors: { ...kept?.cursors, ...editor.current?.places() }, played, checked, lastRun })
+  // While the code is still shut there is nothing of the learner's to keep.
+  keepNow.current = () => { if (!shut) keep(id, { open, place, tab, cursors: { ...kept?.cursors, ...editor.current?.places() }, played, checked, lastRun }) }
   useEffect(() => {
     const wait = window.setTimeout(() => keepNow.current(), SETTLE_MS)
     return () => window.clearTimeout(wait)
