@@ -14,6 +14,7 @@ import { courseNameProblem } from './names.js'
 import { moneySaid } from './money.js'
 import { closedType, OPEN_TYPES } from './course-types.js'
 import { shelfOf, subtypeIn, subtypeOf } from './subjects.js'
+import { subjectTeaching } from './teaching/index.js'
 import { lookFor, pictureFor } from './pictures.js'
 import { ALL_OFFERED, ALONE, PAUSED, somethingToMake, wordsFor, type Offers } from './offered.js'
 import { WORK_LANGUAGES } from './languages/index.js'
@@ -149,17 +150,10 @@ export function levelOf({ subject, level, key = '', learner = '' }: Pick<PlanInp
   return SAYS_LEVEL.find(([, said]) => said.test(learner))?.[0] ?? (['maths', 'science', 'history', 'writing'].includes(subject) ? 'high-school' : 'beginner')
 }
 
-/** The pages a lesson of each subject can turn on, for its plan. */
-export const LEARNED_BY: Record<Way, readonly (readonly [kind: string, does?: string])[]> = {
-  code: [['workspace', 'write a real program, a whole lesson in one page'], ['read-code', 'press each line of a program and see what it does'], ['logic-gates', 'finish a circuit of gates, then watch the signal run'], ['drive-rover', 'finish a program, then watch a rover drive just as it says'], ['run-code', 'complete a Python expression and run it'], ['write-code', 'edit and test a short program'], ['keypad', 'what does it print'], ['fill-gaps', 'finish the line'], ['put-in-order', 'build the program'], ['choose-one', 'what does the screen show']],
-  language: [['fill-gaps', 'say it'], ['match-pairs', 'tell them apart'], ['put-in-order', 'build the talk'], ['choose-one', 'what does it mean here']],
-  maths: [['keypad', 'calculate a number or expression'], ['plot', 'move a line or a point'], ['build-from-tiles'], ['choose-one', 'choose a model or spot an error']],
-  puzzles: [['solve-clues', 'work out an order or a match'], ['choose-many', 'every place that is still open'], ['keypad', 'how many are left'], ['choose-one', 'what is sure']],
-  science: [['passage', 'interpret evidence in a source'], ['keypad', 'calculate a measurement'], ['put-in-order', 'trace a process'], ['match-pairs', 'connect evidence to a cause'], ['fill-gaps', 'complete a relationship'], ['choose-one', 'predict an observation']],
-  history: [['put-in-order', 'what led to what'], ['solve-clues', 'work it out from evidence'], ['choose-one', 'decide as they had to'], ['fill-gaps']],
-  writing: [['passage', 'read a source closely'], ['fill-gaps', 'finish the sentence'], ['put-in-order', 'build the paragraph'], ['match-pairs'], ['choose-one', 'which one works']],
-  other: [['change-and-see', 'set things up and watch what happens; Syntax works it out from your formula'], ['solve-clues', 'work out an order or a match'], ['put-in-order'], ['keypad'], ['match-pairs'], ['choose-one', 'what to do now']],
-}
+/** The pages a lesson of each subject can turn on, from each subject's own definition (teaching/). */
+export const LEARNED_BY = new Proxy({} as Record<Way, readonly (readonly [kind: string, does?: string])[]>, {
+  get: (_, key) => subjectTeaching(String(key))?.pages ?? [],
+})
 type CourseTopic = Pick<PlanInput, 'subject' | 'topic' | 'unit' | 'subtype'>
 const languages = {
   python: /\bpython(?:3)?\b/i,
@@ -415,12 +409,15 @@ export function laidOutOps(sent: unknown, byAnAi = false): unknown {
   })
 }
 
+/** A keypad's own "before": maths just in front of its box, "y =" or "3x + 4 =", and no sentence. */
+const isLabel = (said: string) => said.length <= 60 && (/[=<>≈≤≥:]\s*\$?\s*$/.test(said) || !/\b[a-zA-Z]{3,}\b/.test(said.replace(/\\[a-zA-Z]+/g, '')))
+
 /** Also names every page, so that one can be mended alone. */
 export function tidyPages(sent: unknown, topic = ''): unknown {
   if (!Array.isArray(sent)) return sent
   const pages: any[] = sent.map(moneySaid).map(page => {
     // A keypad's own "before" is the label in front of the box, "C =", and stays where it is.
-    if (!page?.input || typeof page.input !== 'object' || !('before' in page.input) || (page.kind === 'keypad' && typeof page.input.before === 'string' && page.input.before.length <= 24)) return laidOut(page)
+    if (!page?.input || typeof page.input !== 'object' || !('before' in page.input) || (page.kind === 'keypad' && typeof page.input.before === 'string' && isLabel(page.input.before))) return laidOut(page)
     const { before, ...input } = page.input
     return laidOut({ ...page, before: page.before ?? before, input })
   })
@@ -612,27 +609,10 @@ export const lessonFixes = {
 } as const
 type LessonCode = keyof typeof lessonFixes
 
-/** Words a subject's writers use without noticing. Only ones that mean little else, so an ordinary sentence never trips. */
-const SPECIAL: Partial<Record<Teaching, string>> = {
-  code: `algorithm, API, argument, array, assignment operator, asynchronous, boolean, bytecode, callback, class, compile, compiler, compiled, concatenate, concatenation, conditional, constructor, data type, debug, declaration, declare, dependency, encapsulation, exception, execute, expression, float, floating-point, framework, function, garbage collection, generic, IDE, immutable, increment, index, inheritance, initialize, initialise, instance, instantiate, integer, interface, iterate, iteration, JDK, JRE, JVM, keyword, literal, loop, method, modifier, mutable, namespace, nested, null, object-oriented, operator, overload, override, package, parameter, parse, pointer, polymorphism, primitive, recursion, reference type, repository, runtime, scope, script, SDK, statement, static, string, terminal, tuple, variable, whitespace`,
-  maths: `asymptote, coefficient, constant term, denominator, derivative, discriminant, domain, factorise, factorize, hypotenuse, integral, integer, inverse, irrational, linear, logarithm, numerator, parabola, perpendicular, polynomial, quadratic, quotient, radian, radical, range, reciprocal, scalar, standard deviation, theorem, trinomial, vector, vertex, vertices, y-intercept, x-intercept`,
-  science: `activation energy, aerobic, anaerobic, ATP, NADPH, NADP, catalyst, chlorophyll, chloroplast, covalent, diffusion, electronegativity, enzyme, equilibrium, glucose, homeostasis, inertia, ion, ionic, isotope, meiosis, mitochondria, mitosis, molecule, momentum, organelle, osmosis, oxidation, photolysis, photon, polymer, reactant, reagent, stomata, stroma, substrate, thylakoid, transpiration, turgor, valence, vector, voltage, xylem, phloem`,
-  history: `annex, annexed, annexation, armistice, autocracy, blockade, bourgeoisie, coalition, colonialism, communism, conscription, coup, diplomacy, embargo, fascism, hegemony, ideology, imperialism, inflation, mandate, militarism, mobilise, mobilize, mobilisation, mobilization, nationalism, nationalist, neutrality, proletariat, propaganda, protectorate, ratify, reparations, secession, socialism, sovereignty, successor state, suffrage, tariff, ultimatum`,
-  language: `accusative, adjective, adverb, article, clause, conjugate, conjugation, conjunction, dative, declension, gerund, imperative, imperfect, infinitive, intransitive, noun, participle, plural, possessive, predicate, preposition, preterite, pronoun, reflexive, singular, subjunctive, tense, transitive`,
-}
-const specialOf = (subject: Teaching) => (SPECIAL[subject] ?? '').split(',').map(word => word.trim()).filter(Boolean)
+/** Words a subject's writers use without noticing, from its own definition (teaching/). */
+const specialOf = (subject: Teaching) => [...subjectTeaching(subject)?.special ?? []]
 /** Special words that a level brings along, so that nobody at university is told what a denominator is. */
-const BROUGHT: Partial<Record<Teaching, string>> = {
-  code: 'argument, array, boolean, class, debug, declare, float, function, increment, index, integer, loop, method, parameter, print, script, statement, string, terminal, variable, whitespace',
-  maths: 'coefficient, denominator, domain, factorise, factorize, hypotenuse, integer, linear, numerator, perpendicular, quadratic, quotient, range, reciprocal, x-intercept, y-intercept',
-  science: 'chlorophyll, glucose, molecule, voltage', history: 'inflation, propaganda', language: 'adjective, adverb, noun, plural, singular, tense, preposition',
-}
-/** Code is new to most people at any school, so only the words of somebody who writes it already count there. */
-function broughtBy({ level, subject }: Pick<Plan, 'level' | 'subject'>): string[] {
-  if (level === 'professional' || level === 'advanced' || (level === 'university' && subject !== 'code')) return specialOf(subject)
-  const some = subject === 'code' ? level === 'intermediate' : level === 'high-school' || level === 'intermediate' || level === 'university'
-  return some && subject in BROUGHT ? BROUGHT[subject]!.split(', ') : []
-}
+const broughtBy = ({ level, subject }: Pick<Plan, 'level' | 'subject'>): string[] => [...(level && subjectTeaching(subject)?.known?.(level)) || []]
 /** The words a page sets in bold, as it does with a new one. A number, a sign, a whole sentence and the unit of what is
  *  explained are not words to learn one by one. */
 const boldIn = (page: PageDoc) => [...saidIn(page).matchAll(/\*\*([^*\n]+)\*\*/g)]

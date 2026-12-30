@@ -3,12 +3,10 @@
 // and says what it taught, so the next one is written knowing what the learner has been shown (plan/authoring/DESIGN.md).
 // The blueprint is kept as the course's plan (plan.ts), the AI's working paper that a learner never sees.
 import { z } from 'zod'
-import { isReading } from './craft.js'
-import type { CourseDoc, LessonDoc, PageDoc } from './doc.js'
+import type { CourseDoc, LessonDoc } from './doc.js'
 import { courseNameProblem } from './names.js'
-import { ALONE } from './offered.js'
 import { pictureFor } from './pictures.js'
-import { codeTopic, LESSON_TYPES, levelOf, PlanInput, PlannedWord, slug, type Plan, type PlanChapter, type Taught } from './plan.js'
+import { LESSON_TYPES, levelOf, PlanInput, PlannedWord, slug, type Plan, type PlanChapter, type Taught } from './plan.js'
 import type { Problem } from './problems.js'
 
 export const BlueprintChapter = z.object({
@@ -151,62 +149,6 @@ export function taughtSoFar(plan: Plan, course: Pick<CourseDoc, 'lessons'> | nul
   return { chapters, later, waiting }
 }
 
-// What no lesson may do, whatever else it does: ask about code that no page before it has shown. The rest of "nothing is
-// asked before it is taught" is the brief's: each one says what was taught, and asks for the explaining first.
-
-/** Words of a language that a beginner has to be shown before they can be asked about. */
-const KEYWORDS: Record<string, readonly string[]> = {
-  java: ['for', 'while', 'do', 'if', 'else', 'switch', 'case', 'break', 'continue', 'return', 'new', 'class', 'public', 'private', 'static', 'void', 'int', 'double', 'boolean', 'char', 'String', 'long', 'final', 'try', 'catch', 'throw', 'this', 'null', 'import', 'extends', 'interface', 'Scanner', 'Math', 'System'],
-  python: ['for', 'while', 'if', 'elif', 'else', 'def', 'return', 'import', 'from', 'class', 'lambda', 'try', 'except', 'with', 'None', 'True', 'False', 'break', 'continue', 'pass', 'range', 'len', 'input', 'print', 'int', 'str', 'float', 'list', 'dict'],
-  javascript: ['for', 'while', 'if', 'else', 'function', 'return', 'let', 'const', 'var', 'new', 'class', 'switch', 'case', 'break', 'continue', 'try', 'catch', 'null', 'undefined', 'console'],
-}
-const LANGUAGE_OF: [string, RegExp][] = [['java', /\bjava\b(?!script)/i], ['python', /\bpython/i], ['javascript', /\b(?:javascript|js|node)\b/i]]
-/** Fields that hold code whole. Elsewhere only what is in backticks is code. */
-const CODE_FIELDS = new Set(['code', 'program', 'solution', 'starter', 'line', 'lines', 'expression'])
-/** Levels whose learners may know code already. */
-const KNOWS_CODE = new Set(['intermediate', 'advanced', 'professional', 'university'])
-/** The pages that show and explain, so they ask nothing. */
-const SHOWS = new Set(['read-code', ...ALONE])
-
-function codeIn(value: unknown, key = '', out: string[] = []): string[] {
-  if (typeof value === 'string') {
-    if (CODE_FIELDS.has(key)) out.push(value)
-    else for (const [, fenced, inline] of value.matchAll(/```[^\n]*\n?([\s\S]*?)```|`([^`\n]+)`/g)) out.push(fenced ?? inline ?? '')
-  } else if (Array.isArray(value)) {
-    for (const one of value) codeIn(one, key === 'items' ? 'line' : key, out)
-  } else if (value && typeof value === 'object') {
-    for (const [name, inner] of Object.entries(value)) codeIn(inner, name, out)
-  }
-  return out
-}
-const textOf = (value: unknown): string => (typeof value === 'string' ? value : Array.isArray(value) ? value.map(textOf).join('\n') : value && typeof value === 'object' ? Object.values(value).map(textOf).join('\n') : '')
-/** The explaining on a page that asks: the words above the question, and a code page's own lesson beside the editor. */
-const explainedOn = (page: PageDoc) => [...(page.before ?? []).filter(part => 'text' in part), (page.input as { teach?: unknown })?.teach].map(textOf).join('\n')
-
-/** Keywords and calls of the language in a page's code that nothing shown before it has. */
-export function askedUnseen(plan: Pick<Plan, 'subject' | 'topic' | 'unit' | 'subtype' | 'level' | 'knows'>, earlier: readonly LessonDoc[], lesson: LessonDoc): Problem[] {
-  const language = LANGUAGE_OF.find(([, said]) => said.test(codeTopic(plan)))?.[0]
-  if (plan.subject !== 'code' || !language || KNOWS_CODE.has(plan.level ?? '')) return []
-  const known = new Set(plan.knows.map(word => word.toLowerCase()))
-  let shown = earlier.flatMap(one => one.pages).map(textOf).join('\n')
-  const seen = (word: string) => new RegExp(`(?<!\\w)${word}(?!\\w)`).test(shown)
-  return lesson.pages.flatMap((page, n) => {
-    const asks = !isReading(page) && !SHOWS.has(page.kind)
-    const before = shown
-    shown += `\n${explainedOn(page)}`
-    const code = asks ? codeIn(page.input).concat(codeIn(page.before)).join('\n') : ''
-    const words = [
-      ...KEYWORDS[language]!.filter(word => new RegExp(`(?<![\\w.])${word}(?!\\w)`).test(code)),
-      ...[...code.matchAll(/\.([a-zA-Z_]\w*)\s*\(/g)].map(([, call]) => call!),
-    ]
-    const unseen = [...new Set(words)].filter(word => !known.has(word.toLowerCase()) && !seen(word)).slice(0, 3)
-    shown = `${before}\n${textOf(page)}`
-    if (!unseen.length) return []
-    const named = unseen.map(word => `\`${word}\``).join(', ')
-    return [{
-      at: `pages[${n}]`, code: 'asked-unseen',
-      message: `This page asks about ${named}, which no page before it shows.`,
-      fix: `Show ${unseen.length === 1 ? 'it' : 'them'} working on a page before this one and say what ${unseen.length === 1 ? 'it does' : 'each does'}, or ask without ${unseen.length === 1 ? 'it' : 'them'}.`,
-    }]
-  })
-}
+// "Nothing is asked before it is taught" is a light warning, judged by each subject's notation and the course's level:
+// teaching/warnings.ts.
+export { askedBeforeTaught } from './teaching/warnings.js'

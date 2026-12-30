@@ -396,13 +396,17 @@ it('mends a refused lesson from its changed pages alone', () => {
   expect(mendPages(draft, [{ at: 0, input: { why: null } }])).toMatchObject({ pages: [{ input: expect.not.objectContaining({ why: null }) }, {}, {}] })
   expect(mendPages(draft, [{ id: 'c', drop: true }])).toEqual({ pages: pages.slice(0, 2), mended: true })
   expect(mendPages(draft, [{ at: 3, kind: 'text', input: {} }])).toEqual({ fix: expect.stringContaining('from 0 to 2') })
-  // Told of page 1, it sent 2: it counts from one. Whoever names the right page, or no number, is taken at its word.
+  // "at" is taken exactly as sent, whichever page the refusal named: Syntax never guesses that it counted from one.
   const why = (at: number) => mendPages({ ...draft, refused: [1] }, [{ at, input: { body: 'short' } }])
-  expect(why(2)).toEqual(why(1))
   expect(why(1)).toEqual({ pages: [pages[0], { ...pages[1], input: { body: 'short' } }, pages[2]], mended: true })
+  expect(why(2)).toEqual({ pages: [pages[0], pages[1], { ...pages[2], input: { body: 'short' } }], mended: true })
   expect(why(0)).toMatchObject({ pages: [{ input: { body: 'short' } }, pages[1], pages[2]] })
-  // A lesson sent whole is that lesson, and so is one nothing was kept of.
-  expect(mendPages(draft, pages.map((page, at) => ({ at, ...page })))).toEqual({ pages, mended: false })
+  // One page with "at" and one without is not plain, so nothing is guessed.
+  expect(mendPages(draft, [{ at: 1, input: { body: 'short' } }, { kind: 'text', input: { body: 'z' } }])).toEqual({ fix: expect.stringContaining('Give every page "at"') })
+  // A page with "at" mends, however many are sent; a lesson sent whole without it is that lesson, and so is one nothing was kept of.
+  expect(mendPages(draft, pages.map((page, at) => ({ at, ...page })))).toEqual({ pages, mended: true })
+  expect(mendPages(draft, pages)).toEqual({ pages, mended: false })
+  expect(mendPages(undefined, [{ at: 0, input: {} }])).toEqual({ fix: expect.stringContaining('no refused lesson') })
   expect(mendPages(undefined, pages.slice(1))).toEqual({ pages: pages.slice(1), mended: false })
   expect(howToMend([{ at: 'pages' }, { at: 'pages[1].input.body' }])).toMatch(/"at": 1 [\s\S]*whole lesson only to add pages/)
   expect(howToMend([{ at: 'pages[1].input.body' }])).toContain('Do not send the other pages again.')
@@ -547,4 +551,11 @@ it('keeps guided programming explanations with the editable example without expo
   expect(problems('   ')).toContain('lesson-short')
   expect(problems('word '.repeat(121))).toEqual(['telling-long'])
   expect(problems('Copy this.\n```javascript\n' + PROGRAM_PAGE.solution + '\n```')).toContain('code-answer-shown')
+})
+
+it('keeps a keypad\'s own label in front of its box, and a dollar sign written so it opens no maths', () => {
+  expect(tidyPages([{ id: 'k', kind: 'keypad', input: { before: 'C =', prompt: 'What does the plan cost?', sameAs: '6 + 2 \\times 3' } }])).toMatchObject([{ input: { before: 'C =', prompt: 'What does the plan cost?' } }])
+  expect(tidyPages([{ id: 'k', kind: 'keypad', input: { before: '3x + 4 =', prompt: 'Finish it.', sameAs: '10' } }])).toMatchObject([{ input: { before: '3x + 4 =' } }])
+  expect(JSON.stringify(tidyPages([{ id: 't', kind: 'text', input: { body: 'Each visit costs \\$6.' } }]))).toContain('\\\\$6')
+  expect(JSON.stringify(tidyPages([{ id: 't', kind: 'text', input: { body: 'Each visit costs \\$6.' } }]))).not.toContain('6 dollars')
 })

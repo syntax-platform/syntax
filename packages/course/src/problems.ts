@@ -64,7 +64,7 @@ export const NOTE_CODES: ReadonlySet<string> = new Set([
   'lesson-short', 'ends-telling', 'telling-long', 'not-explained', 'many-new-words', 'tells-more', 'lesson-long',
   'word-unexplained', 'word-asked-first', 'mostly-picks', 'not-learned-by', 'asks-meanings', 'copies-number', 'idle-line',
   'question-long', 'question-not-last', 'which-first', 'orders-steps', 'pairs-overlap', 'silent-pairs', 'only-asks',
-  'same-reason', 'nothing-to-see',
+  'same-reason', 'nothing-to-see', 'asked-unseen',
 ])
 /** Whether a problem stops a save, or is only a note. */
 export const refuses = (problem: Pick<Problem, 'code'>) => !NOTE_CODES.has(problem.code)
