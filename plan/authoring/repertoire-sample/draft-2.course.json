@@ -1,0 +1,1555 @@
+{
+ "outline": {
+  "open": "http://localhost:5189/create?course=72833c1a-bff2-4e67-bbe3-5d46a1c1203d",
+  "version": 12,
+  "id": "ticket-prices-in-java-2",
+  "kind": "course",
+  "name": "Ticket Prices in Java",
+  "colour": "teal",
+  "picture": "code-braces-in-white",
+  "subject": "Java",
+  "levelSize": 4,
+  "description": "Write the Java rule that prices a new ticket order: 3 per ticket, with 2 off the whole order when it has five or more tickets, and print the total.",
+  "schemaVersion": 1,
+  "lessons": [
+   {
+    "id": "run-your-first-java-program",
+    "name": "Run Your First Java Program",
+    "pages": [
+     {
+      "id": "workspace-1",
+      "kind": "workspace",
+      "task": "Write the program"
+     }
+    ]
+   },
+   {
+    "id": "printing-words-and-numbers",
+    "name": "Printing Words and Numbers",
+    "pages": [
+     {
+      "id": "text-1",
+      "kind": "text",
+      "task": "Read this"
+     },
+     {
+      "id": "read-code-2",
+      "kind": "read-code",
+      "task": "Step through the code"
+     },
+     {
+      "id": "choose-one-3",
+      "kind": "choose-one",
+      "task": "Choose the right answer"
+     },
+     {
+      "id": "choose-one-4",
+      "kind": "choose-one",
+      "task": "Choose the right answer"
+     },
+     {
+      "id": "text-6",
+      "kind": "text",
+      "task": "Read this"
+     },
+     {
+      "id": "fill-gaps-5",
+      "kind": "fill-gaps",
+      "task": "Fill the gaps"
+     }
+    ]
+   },
+   {
+    "id": "read-and-predict-the-output",
+    "name": "Read and Predict the Output",
+    "pages": [
+     {
+      "id": "choose-one-1",
+      "kind": "choose-one",
+      "task": "Choose the right answer"
+     },
+     {
+      "id": "keypad-2",
+      "kind": "keypad",
+      "task": "Type the number"
+     },
+     {
+      "id": "put-in-order-3",
+      "kind": "put-in-order",
+      "task": "Put these in order"
+     },
+     {
+      "id": "fill-gaps-4",
+      "kind": "fill-gaps",
+      "task": "Fill the gaps"
+     },
+     {
+      "id": "choose-one-5",
+      "kind": "choose-one",
+      "task": "Choose the right answer"
+     }
+    ]
+   },
+   {
+    "id": "store-numbers-in-variables",
+    "name": "Store Numbers in Variables",
+    "pages": [
+     {
+      "id": "read-code-1",
+      "kind": "read-code",
+      "task": "Step through the code"
+     },
+     {
+      "id": "text-2",
+      "kind": "text",
+      "task": "Read this"
+     },
+     {
+      "id": "choose-one-3",
+      "kind": "choose-one",
+      "task": "Choose the right answer"
+     },
+     {
+      "id": "choose-one-4",
+      "kind": "fill-gaps",
+      "task": "Fill the gaps"
+     },
+     {
+      "id": "choose-one-5",
+      "kind": "choose-one",
+      "task": "Choose the right answer"
+     },
+     {
+      "id": "fill-gaps-6",
+      "kind": "fill-gaps",
+      "task": "Fill the gaps"
+     }
+    ]
+   },
+   {
+    "id": "print-the-price-of-an-order",
+    "name": "Print the Price of an Order",
+    "pages": [
+     {
+      "id": "workspace-1",
+      "kind": "workspace",
+      "task": "Write the program"
+     }
+    ]
+   },
+   {
+    "id": "check-the-price-calculation",
+    "name": "Check the Price Calculation",
+    "pages": [
+     {
+      "id": "choose-one-1",
+      "kind": "choose-one",
+      "task": "Choose the right answer"
+     },
+     {
+      "id": "keypad-2",
+      "kind": "keypad",
+      "task": "Type the number"
+     },
+     {
+      "id": "choose-one-3",
+      "kind": "choose-one",
+      "task": "Choose the right answer"
+     },
+     {
+      "id": "put-in-order-4",
+      "kind": "put-in-order",
+      "task": "Put these in order"
+     },
+     {
+      "id": "fill-gaps-5",
+      "kind": "fill-gaps",
+      "task": "Fill the gaps"
+     }
+    ]
+   },
+   {
+    "id": "decide-with-if",
+    "name": "Decide With if",
+    "pages": [
+     {
+      "id": "read-code-1",
+      "kind": "read-code",
+      "task": "Step through the code"
+     },
+     {
+      "id": "text-2",
+      "kind": "text",
+      "task": "Read this"
+     },
+     {
+      "id": "choose-one-3",
+      "kind": "choose-one",
+      "task": "Choose the right answer"
+     },
+     {
+      "id": "choose-one-4",
+      "kind": "choose-one",
+      "task": "Choose the right answer"
+     },
+     {
+      "id": "choose-one-5",
+      "kind": "choose-one",
+      "task": "Choose the right answer"
+     },
+     {
+      "id": "fill-gaps-6",
+      "kind": "fill-gaps",
+      "task": "Fill the gaps"
+     }
+    ]
+   },
+   {
+    "id": "test-the-rule-on-both-sides",
+    "name": "Test the Rule on Both Sides",
+    "pages": [
+     {
+      "id": "text-1",
+      "kind": "text",
+      "task": "Read this"
+     },
+     {
+      "id": "keypad-2",
+      "kind": "keypad",
+      "task": "Type the number"
+     },
+     {
+      "id": "choose-one-3",
+      "kind": "choose-one",
+      "task": "Choose the right answer"
+     },
+     {
+      "id": "choose-one-4",
+      "kind": "choose-one",
+      "task": "Choose the right answer"
+     },
+     {
+      "id": "fill-gaps-5",
+      "kind": "fill-gaps",
+      "task": "Fill the gaps"
+     }
+    ]
+   },
+   {
+    "id": "mixed-check-on-deciding",
+    "name": "Mixed Check on Deciding",
+    "pages": [
+     {
+      "id": "choose-one-1",
+      "kind": "choose-one",
+      "task": "Choose the right answer"
+     },
+     {
+      "id": "keypad-2",
+      "kind": "keypad",
+      "task": "Type the number"
+     },
+     {
+      "id": "choose-many-3",
+      "kind": "choose-many",
+      "task": "Choose all that apply"
+     },
+     {
+      "id": "put-in-order-4",
+      "kind": "put-in-order",
+      "task": "Put these in order"
+     },
+     {
+      "id": "choose-one-5",
+      "kind": "choose-one",
+      "task": "Choose the right answer"
+     }
+    ]
+   },
+   {
+    "id": "finish-the-rule-in-a-method",
+    "name": "Finish the Rule in a Method",
+    "pages": [
+     {
+      "id": "workspace-1",
+      "kind": "workspace",
+      "task": "Write the program"
+     }
+    ]
+   },
+   {
+    "id": "price-a-new-order-on-your-own",
+    "name": "Price a New Order on Your Own",
+    "pages": [
+     {
+      "id": "workspace-1",
+      "kind": "workspace",
+      "task": "Write the program"
+     }
+    ]
+   }
+  ],
+  "warnings": [],
+  "chapters": [
+   {
+    "id": "make-java-print",
+    "name": "Make Java Print",
+    "about": "You start by running a real Java program and seeing what it prints. You learn which line makes each piece of output, the difference between printing words and printing a number, and how println puts each result on its own line. Everything later in the course shows its answers this way.",
+    "lessons": [
+     "run-your-first-java-program",
+     "printing-words-and-numbers",
+     "read-and-predict-the-output"
+    ]
+   },
+   {
+    "id": "calculate-the-price",
+    "name": "Calculate the Price",
+    "about": "A program can remember numbers and do arithmetic with them. Here you store how many tickets are in an order, multiply by the price of one ticket, take 2 off, and print the result. You will see the difference between what a line stores and what it prints.",
+    "lessons": [
+     "store-numbers-in-variables",
+     "print-the-price-of-an-order",
+     "check-the-price-calculation"
+    ]
+   },
+   {
+    "id": "make-the-program-decide",
+    "name": "Make the Program Decide",
+    "about": "A real ticket program has to choose: does this order get the discount or not? You learn how Java compares two numbers, how an if statement runs a line only when a comparison is true, and how to test orders of 4 and 5 tickets to check the rule is right on both sides.",
+    "lessons": [
+     "decide-with-if",
+     "test-the-rule-on-both-sides",
+     "mixed-check-on-deciding"
+    ]
+   },
+   {
+    "id": "price-a-new-order",
+    "name": "Price a New Order",
+    "about": "Here you put everything together. You will finish and then write the rule for new orders, calculate and print the total, and check it against orders just below, at and above five tickets. The course ends with your own version of the ticket-price program.",
+    "lessons": [
+     "finish-the-rule-in-a-method",
+     "price-a-new-order-on-your-own"
+    ]
+   }
+  ]
+ },
+ "lessons": [
+  {
+   "version": 12,
+   "lesson": {
+    "id": "run-your-first-java-program",
+    "name": "Run Your First Java Program",
+    "pages": [
+     {
+      "id": "workspace-1",
+      "kind": "workspace",
+      "input": {
+       "why": "The program prints exactly the words inside the quotes, so changing them changed the output.",
+       "files": [
+        {
+         "code": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"Hello\");\n    }\n}\n",
+         "name": "Main.java",
+         "solution": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"Tickets on sale\");\n    }\n}\n"
+        }
+       ],
+       "hints": [
+        "Find `\"Hello\"` in the middle line.",
+        "Replace the word Hello with Tickets on sale, keeping both quote marks."
+       ],
+       "teach": "This is a whole Java program. It is ready to run.\n\n## Run It\n\nPress **Run**. The output panel shows one line:\n\n```\nHello\n```\n\n## Change It\n\nThe words the program prints are the ones inside the quotes, `\"Hello\"`. Change them, press Run again, and the output changes too.\n\nEvery Java program needs the lines around `main`. What they mean comes later. Your code goes inside `main`.",
+       "tests": [
+        {
+         "hint": "Change only the words between the quotes. Keep the quotes, the brackets and the semicolon. Capital T, small letters after.",
+         "prints": "Tickets on sale"
+        }
+       ],
+       "title": "Run Your First Java Program",
+       "prompt": "Run `Main.java`. Then change the words in quotes so it prints `Tickets on sale`. Run it again.",
+       "worked": {
+        "on": "Java 25 (TeaVM 0.17)",
+        "ran": "13rr449"
+       },
+       "language": "java"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "version": 12,
+   "lesson": {
+    "id": "printing-words-and-numbers",
+    "name": "Printing Words and Numbers",
+    "pages": [
+     {
+      "id": "text-1",
+      "kind": "text",
+      "input": {
+       "body": "## Printing\n`System.out.println` prints a line of output. What it prints goes inside the brackets.\n\n    System.out.println(\"Tickets on sale\");\n\nOutput: `Tickets on sale`\n\n## Quotes\nWords go inside quotes. Java prints them exactly as written. The quotes themselves are not printed.\n\n## The Semicolon\nThe `;` at the end closes the statement. A **statement** is one instruction. Leave it out and Java will not run the program.",
+       "title": "What You Just Did"
+      }
+     },
+     {
+      "id": "read-code-2",
+      "kind": "read-code",
+      "input": {
+       "body": "This program has three println statements. It prints three lines.",
+       "code": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"Price of one ticket:\");\n        System.out.println(3);\n        System.out.println(3 + 3);\n    }\n}",
+       "notes": [
+        {
+         "on": "public class Main {",
+         "say": "Every Java program needs these lines around it. What they mean comes later. The code goes inside main."
+        },
+        {
+         "on": "System.out.println(\"Price of one ticket:\");",
+         "say": "Words in quotes are printed as written. Output line 1: `Price of one ticket:`"
+        },
+        {
+         "on": "System.out.println(3);",
+         "say": "A number needs no quotes. Output line 2: `3`. Each println starts a new line, so the 3 sits under the words."
+        },
+        {
+         "on": "System.out.println(3 + 3);",
+         "say": "With no quotes, Java works out the sum before printing. Output line 3: `6`, the price of two tickets.",
+         "try": {
+          "put": "System.out.println(\"3 + 3\");",
+          "see": "With quotes, the sum is only text. Output line 3 is now `3 + 3`."
+         }
+        }
+       ],
+       "title": "Words, Numbers and Sums",
+       "language": "java"
+      }
+     },
+     {
+      "id": "choose-one-3",
+      "kind": "choose-one",
+      "input": {
+       "why": "The quotes make 2 + 5 text, so Java prints it exactly as written.",
+       "answer": "text",
+       "prompt": "What does this statement print?\n\n    System.out.println(\"2 + 5\");",
+       "choices": [
+        {
+         "id": "quoted",
+         "hint": "The quotes mark the text. They are not printed.",
+         "label": "\"2 + 5\""
+        },
+        {
+         "id": "text",
+         "label": "2 + 5"
+        },
+        {
+         "id": "seven",
+         "hint": "Look at the quotes around 2 + 5. Text in quotes is printed as it is written.",
+         "label": "7"
+        }
+       ]
+      }
+     },
+     {
+      "id": "choose-one-4",
+      "kind": "choose-one",
+      "input": {
+       "why": "With no quotes, Java adds 4 and 4 first and prints the result, 8.",
+       "answer": "eight",
+       "prompt": "What does this statement print?\n\n    System.out.println(4 + 4);",
+       "choices": [
+        {
+         "id": "text",
+         "hint": "There are no quotes here, so Java works the sum out before it prints.",
+         "label": "4 + 4"
+        },
+        {
+         "id": "eight",
+         "label": "8"
+        },
+        {
+         "id": "fourfour",
+         "hint": "4 + 4 is ordinary addition. Java adds the two numbers.",
+         "label": "44"
+        }
+       ]
+      }
+     },
+     {
+      "id": "text-6",
+      "kind": "text",
+      "input": {
+       "body": "## What People Make With Java\n- Android phone apps\n- the servers behind banks, shops and booking sites\n- large business systems that run for years\n- games such as Minecraft\n\n## Why Learn It\n- it is one of the most used languages in the world\n- Java checks your program before it runs, so many mistakes are caught early\n- the same program runs on Windows, Mac and Linux",
+       "title": "Why Java"
+      }
+     },
+     {
+      "id": "fill-gaps-5",
+      "kind": "fill-gaps",
+      "input": {
+       "why": "println prints the result of the sum, 15, and the semicolon ends the statement.",
+       "text": "System.out.___(3 + 3 + 3 + 3 + 3)___",
+       "extra": [
+        "\"",
+        ":"
+       ],
+       "prompt": "Make Java print the price of five tickets, 3 + 3 + 3 + 3 + 3, as one number.",
+       "answers": [
+        "println",
+        ";"
+       ],
+       "language": "java",
+       "mistakes": [
+        {
+         "put": "\"",
+         "say": "A quote would make the sum text, and Java would print the plus signs. Leave the sum bare."
+        },
+        {
+         "put": ":",
+         "say": "A colon does not end a statement in Java. Look at how every println line above ends."
+        }
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "version": 12,
+   "lesson": {
+    "id": "read-and-predict-the-output",
+    "name": "Read and Predict the Output",
+    "pages": [
+     {
+      "id": "choose-one-1",
+      "kind": "choose-one",
+      "input": {
+       "why": "Three println statements print three lines, and the bare sum 3 + 3 becomes 6.",
+       "answer": "three",
+       "prompt": "What does this program print?\n\n    System.out.println(\"Tickets:\");\n    System.out.println(2);\n    System.out.println(3 + 3);",
+       "choices": [
+        {
+         "id": "sum",
+         "hint": "The last line has no quotes, so Java works out 3 + 3 before printing.",
+         "label": "Tickets:\n2\n3 + 3"
+        },
+        {
+         "id": "one",
+         "hint": "Each println starts a new line. Count the println statements: there are three.",
+         "label": "Tickets: 2 6"
+        },
+        {
+         "id": "three",
+         "label": "Tickets:\n2\n6"
+        }
+       ]
+      }
+     },
+     {
+      "id": "keypad-2",
+      "kind": "keypad",
+      "input": {
+       "pad": "numbers",
+       "form": "number",
+       "prompt": "System.out.println(3 + 3 + 3 + 3);. What number does this statement print?",
+       "sameAs": "12",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "1",
+         "2"
+        ],
+        "target": [
+         "1",
+         "2"
+        ],
+        "letters": []
+       },
+       "mistakes": [
+        {
+         "say": "4 is how many 3s there are. Java adds the 3s together.",
+         "entry": "4"
+        },
+        {
+         "say": "The plus signs add. Java does not put the digits side by side here.",
+         "entry": "3333"
+        }
+       ],
+       "whyRight": "There are no quotes, so Java adds the four 3s and prints 12."
+      }
+     },
+     {
+      "id": "put-in-order-3",
+      "kind": "put-in-order",
+      "input": {
+       "why": "Java runs the statements from top to bottom, and each println prints the next line of output.",
+       "items": [
+        {
+         "id": "a",
+         "label": "System.out.println(\"Order\");"
+        },
+        {
+         "id": "b",
+         "label": "System.out.println(\"4 tickets\");"
+        },
+        {
+         "id": "c",
+         "label": "System.out.println(3 + 3 + 3 + 3);"
+        }
+       ],
+       "prompt": "Put the statements in order so the program prints:\n\n    Order\n    4 tickets\n    12"
+      }
+     },
+     {
+      "id": "fill-gaps-4",
+      "kind": "fill-gaps",
+      "input": {
+       "why": "Quotes on both sides make 3 + 3 text, so Java prints it as written.",
+       "text": "System.out.println(\"Two tickets cost\");\nSystem.out.println(___3 + 3___);",
+       "extra": [
+        "(",
+        ";"
+       ],
+       "prompt": "Make the second line print the words 3 + 3, not the number 6.",
+       "answers": [
+        "\"",
+        "\""
+       ],
+       "language": "java",
+       "mistakes": [
+        {
+         "put": "(",
+         "say": "Brackets do not turn a sum into text. The mark that does is around \"Two tickets cost\" on the first line."
+        },
+        {
+         "put": ";",
+         "say": "The semicolon is already at the end. The gaps sit on each side of the sum."
+        }
+       ]
+      }
+     },
+     {
+      "id": "choose-one-5",
+      "kind": "choose-one",
+      "input": {
+       "why": "Every statement ends with ;, and this one does not, so Java stops before running it.",
+       "answer": "semi",
+       "prompt": "This program does not run:\n\n    System.out.println(\"Tickets on sale\")\n\nWhat is missing?",
+       "choices": [
+        {
+         "id": "quotes",
+         "hint": "The words already sit inside two quote marks. Look at the very end of the line.",
+         "label": "Quotes around the words"
+        },
+        {
+         "id": "semi",
+         "label": "The semicolon at the end"
+        },
+        {
+         "id": "number",
+         "hint": "println can print words alone, as in your first program. Look at how the line ends.",
+         "label": "A number to print"
+        }
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "version": 12,
+   "lesson": {
+    "id": "store-numbers-in-variables",
+    "name": "Store Numbers in Variables",
+    "pages": [
+     {
+      "id": "read-code-1",
+      "kind": "read-code",
+      "input": {
+       "body": "This program works out the price of an order. Read each note, then press Try on the line that sets the number of tickets.",
+       "code": "public class Main {\n    public static void main(String[] args) {\n        int tickets = 4;\n        int price = tickets * 3;\n        System.out.println(price);\n    }\n}",
+       "notes": [
+        {
+         "on": "int tickets = 4;",
+         "say": "This line stores 4 under the name `tickets`. It prints nothing.",
+         "try": {
+          "put": "int tickets = 6;",
+          "see": "Now `tickets` holds 6, so the output becomes `18`. Only this line changed."
+         }
+        },
+        {
+         "on": "int price = tickets * 3;",
+         "say": "`*` multiplies. Java takes the 4 stored in `tickets`, times 3, the price of one ticket, and stores 12 in `price`. This line prints nothing either."
+        },
+        {
+         "on": "System.out.println(price);",
+         "say": "No quotes, so Java prints what `price` holds. Output: `12`."
+        }
+       ],
+       "title": "An Order of Tickets",
+       "language": "java"
+      }
+     },
+     {
+      "id": "text-2",
+      "kind": "text",
+      "input": {
+       "body": "## A Variable Stores a Value\nA **variable** is a named place that keeps a value for later lines.\n\n    int tickets = 4;\n\n`tickets` now holds 4.\n\n## int\n`int` says the variable holds a whole number. It is written once, when the variable is made.\n\n## The = Sign\n`=` stores the value on the right in the variable on the left. It is an instruction, not a question.\n\n## Multiply With *\n\n    int price = tickets * 3;\n\n4 tickets times 3 each: `price` holds 12.\n\n## Storing Is Not Printing\nThe two lines above print nothing. Output appears only when `println` runs:\n\n    System.out.println(price);\n\nOutput: `12`",
+       "title": "Variables"
+      }
+     },
+     {
+      "id": "choose-one-3",
+      "kind": "choose-one",
+      "input": {
+       "why": "tickets holds 7, so price holds 7 * 3 = 21, and println prints that value.",
+       "answer": "21",
+       "prompt": "What does this program print?\n\n    int tickets = 7;\n    int price = tickets * 3;\n    System.out.println(price);",
+       "choices": [
+        {
+         "id": "word",
+         "hint": "There are no quotes around `price`, so Java prints the value it stores.",
+         "label": "price"
+        },
+        {
+         "id": "21",
+         "label": "21"
+        },
+        {
+         "id": "7",
+         "hint": "7 is what `tickets` holds. The line that prints uses `price`, which is 7 times 3.",
+         "label": "7"
+        }
+       ]
+      }
+     },
+     {
+      "id": "choose-one-4",
+      "kind": "fill-gaps",
+      "input": {
+       "why": "The quotes make it text, so Java prints the word tickets, not the value 5.",
+       "text": "int tickets = 5;\nSystem.out.println(\"tickets\");\n\nOutput: ___",
+       "extra": [
+        "5",
+        "\"tickets\""
+       ],
+       "prompt": "tickets holds 5. Fill in what the second line prints.",
+       "answers": [
+        "tickets"
+       ],
+       "language": "text",
+       "mistakes": [
+        {
+         "put": "5",
+         "say": "Look at the quotes around tickets. Words in quotes are printed as written, even when a variable has the same name."
+        },
+        {
+         "put": "\"tickets\"",
+         "say": "The quotes mark the text. They are not printed."
+        }
+       ]
+      }
+     },
+     {
+      "id": "choose-one-5",
+      "kind": "choose-one",
+      "input": {
+       "why": "Only the println line prints. It prints 6.",
+       "answer": "one",
+       "prompt": "How many lines of output does this program print?\n\n    int tickets = 2;\n    int price = tickets * 3;\n    System.out.println(price);",
+       "choices": [
+        {
+         "id": "three",
+         "hint": "Storing a value prints nothing. Count only the println statements.",
+         "label": "3"
+        },
+        {
+         "id": "one",
+         "label": "1"
+        },
+        {
+         "id": "two",
+         "hint": "The first two lines store values. Only println shows output.",
+         "label": "2"
+        }
+       ]
+      }
+     },
+     {
+      "id": "fill-gaps-6",
+      "kind": "fill-gaps",
+      "input": {
+       "why": "int makes a whole-number variable, and * multiplies tickets by the price of one ticket.",
+       "text": "___ tickets = 9;\nint price = tickets ___ 3;",
+       "extra": [
+        "x",
+        "+"
+       ],
+       "prompt": "Store 9 tickets, then work out their price at 3 each.",
+       "answers": [
+        "int",
+        "*"
+       ],
+       "language": "java",
+       "mistakes": [
+        {
+         "put": "x",
+         "say": "Java does not use the letter x to multiply. Its sign for multiply is the star."
+        },
+        {
+         "put": "+",
+         "say": "+ adds 3 once. The price is 3 for each ticket, so multiply."
+        }
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "version": 12,
+   "lesson": {
+    "id": "print-the-price-of-an-order",
+    "name": "Print the Price of an Order",
+    "pages": [
+     {
+      "id": "workspace-1",
+      "kind": "workspace",
+      "input": {
+       "why": "price holds 6 * 3 = 18, reduced holds 18 - 2 = 16, and + joins each label to its number on one line.",
+       "files": [
+        {
+         "code": "public class Main {\n    public static void main(String[] args) {\n        int tickets = 6;\n        int price = tickets * 3;\n        // Store price minus 2 in reduced\n\n        // Print the two lines\n\n    }\n}\n",
+         "name": "Main.java",
+         "solution": "public class Main {\n    public static void main(String[] args) {\n        int tickets = 6;\n        int price = tickets * 3;\n        int reduced = price - 2;\n        System.out.println(\"Price: \" + price);\n        System.out.println(\"With 2 off: \" + reduced);\n    }\n}\n"
+        }
+       ],
+       "hints": [
+        "`int reduced = price - 2;` stores the smaller number.",
+        "The first print is `System.out.println(\"Price: \" + price);`. Write the second the same way with its own words and `reduced`."
+       ],
+       "teach": "## Words and a Number on One Line\n\nInside `println`, a `+` between words in quotes and a variable joins them into one line.\n\n```\nint tickets = 2;\nSystem.out.println(\"Tickets: \" + tickets);\n```\n\nOutput: `Tickets: 2`\n\nThe space before the closing quote keeps the word and the number apart. Without it the output is `Tickets:2`.\n\n## Taking Away With -\n\n`-` subtracts, as in ordinary arithmetic.\n\n```\nint cost = 10;\nint less = cost - 2;\n```\n\n`less` holds 8.\n\nThe program in `Main.java` already stores 6 tickets and works out their price.",
+       "tests": [
+        {
+         "hint": "Check the spaces after the colons, and that the second line prints reduced, not price. Use two println statements, one for each line.",
+         "prints": "Price: 18\nWith 2 off: 16"
+        }
+       ],
+       "title": "Print the Price of an Order",
+       "prompt": "Finish `Main.java` so the order of 6 tickets prints these two lines:\n\n- `Price: 18`\n- `With 2 off: 16`\n\nWork out the second number in a variable called `reduced`, using `price`. Then press Run.",
+       "worked": {
+        "on": "Java 25 (TeaVM 0.17)",
+        "ran": "idnpq9"
+       },
+       "language": "java"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "version": 12,
+   "lesson": {
+    "id": "check-the-price-calculation",
+    "name": "Check the Price Calculation",
+    "pages": [
+     {
+      "id": "choose-one-1",
+      "kind": "choose-one",
+      "input": {
+       "why": "tickets holds 8 and price holds 8 * 3 = 24; each println joins its words to one of those values.",
+       "answer": "right",
+       "prompt": "What does this program print?\n\n    int tickets = 8;\n    int price = tickets * 3;\n    System.out.println(\"Tickets: \" + tickets);\n    System.out.println(\"Price: \" + price);",
+       "choices": [
+        {
+         "id": "names",
+         "hint": "tickets and price sit outside the quotes, so Java prints what they hold.",
+         "label": "Tickets: tickets\nPrice: price"
+        },
+        {
+         "id": "right",
+         "label": "Tickets: 8\nPrice: 24"
+        },
+        {
+         "id": "swap",
+         "hint": "price is not the number of tickets. Look at the line that stores it: tickets times 3.",
+         "label": "Tickets: 8\nPrice: 8"
+        }
+       ]
+      }
+     },
+     {
+      "id": "keypad-2",
+      "kind": "keypad",
+      "input": {
+       "pad": "numbers",
+       "form": "number",
+       "prompt": "This order has 10 tickets, and 2 is taken off. What number does the last line print?",
+       "sameAs": "28",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "2",
+         "8"
+        ],
+        "target": [
+         "2",
+         "8"
+        ],
+        "letters": []
+       },
+       "mistakes": [
+        {
+         "say": "30 is price, 10 times 3. The line prints reduced, which takes 2 off price.",
+         "entry": "30"
+        },
+        {
+         "say": "8 is 10 minus 2. Java multiplies first on the line above, so reduced is price minus 2.",
+         "entry": "8"
+        }
+       ],
+       "whyRight": "price is 10 * 3 = 30, and reduced is 30 - 2 = 28."
+      },
+      "before": [
+       {
+        "text": "    int tickets = 10;\n    int price = tickets * 3;\n    int reduced = price - 2;\n    System.out.println(reduced);"
+       }
+      ]
+     },
+     {
+      "id": "choose-one-3",
+      "kind": "choose-one",
+      "input": {
+       "why": "The words and the space sit inside the quotes, and total sits outside them, so Java prints its value.",
+       "answer": "right",
+       "prompt": "Which line prints `Total: 15` when total holds 15?",
+       "choices": [
+        {
+         "id": "right",
+         "label": "System.out.println(\"Total: \" + total);"
+        },
+        {
+         "id": "nospace",
+         "hint": "This prints Total:15 with no space. The space belongs inside the quotes, after the colon.",
+         "label": "System.out.println(\"Total:\" + total);"
+        },
+        {
+         "id": "inside",
+         "hint": "Here total is inside the quotes, so it is printed as the word total.",
+         "label": "System.out.println(\"Total: total\");"
+        }
+       ]
+      }
+     },
+     {
+      "id": "put-in-order-4",
+      "kind": "put-in-order",
+      "input": {
+       "why": "A variable has to hold its value before a later line uses it: tickets first, then price from tickets, then the print.",
+       "items": [
+        {
+         "id": "a",
+         "label": "int tickets = 4;"
+        },
+        {
+         "id": "b",
+         "label": "int price = tickets * 3;"
+        },
+        {
+         "id": "c",
+         "label": "System.out.println(\"Price: \" + price);"
+        }
+       ],
+       "prompt": "Put the lines in order so the program prints `Price: 12`."
+      }
+     },
+     {
+      "id": "fill-gaps-5",
+      "kind": "fill-gaps",
+      "input": {
+       "why": "5 * 3 = 15, 15 - 2 = 13, and printing reduced shows 13 after the label.",
+       "text": "int tickets = 5;\nint price = tickets ___ 3;\nint reduced = price ___ 2;\nSystem.out.println(\"With 2 off: \" + ___)___",
+       "extra": [
+        "+",
+        "price",
+        ":"
+       ],
+       "prompt": "Finish the program so it prints `With 2 off: 13` for 5 tickets.",
+       "answers": [
+        "*",
+        "-",
+        "reduced",
+        ";"
+       ],
+       "language": "java",
+       "mistakes": [
+        {
+         "gap": 2,
+         "put": "price",
+         "say": "price is 15, before 2 comes off. The line should print the smaller number."
+        },
+        {
+         "put": "+",
+         "say": "+ here would add. Check which sign each line needs: times for the price, minus for the 2 off."
+        },
+        {
+         "put": ":",
+         "say": "A statement ends with a semicolon, not a colon."
+        }
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "version": 12,
+   "lesson": {
+    "id": "decide-with-if",
+    "name": "Decide With if",
+    "pages": [
+     {
+      "id": "read-code-1",
+      "kind": "read-code",
+      "input": {
+       "body": "This program takes 2 off only for orders of five or more tickets. Read each note, then press Try on the first line.",
+       "code": "public class Main {\n    public static void main(String[] args) {\n        int tickets = 6;\n        int price = tickets * 3;\n        if (tickets >= 5) {\n            price = price - 2;\n        }\n        System.out.println(\"Price: \" + price);\n    }\n}",
+       "notes": [
+        {
+         "on": "int tickets = 6;",
+         "say": "An order of 6 tickets.",
+         "try": {
+          "put": "int tickets = 4;",
+          "see": "4 is not 5 or more, so the line inside the if is skipped. Output: `Price: 12`, with nothing taken off."
+         }
+        },
+        {
+         "on": "int price = tickets * 3;",
+         "say": "6 times 3: price holds 18."
+        },
+        {
+         "on": "if (tickets >= 5) {",
+         "say": "`>=` means greater than or equal to. 6 is at least 5, so this is true and the line inside the curly braces runs."
+        },
+        {
+         "on": "price = price - 2;",
+         "say": "No `int` here, because price already exists. Java works out 18 - 2 with the old value, then stores 16 in price."
+        },
+        {
+         "on": "System.out.println(\"Price: \" + price);",
+         "say": "This line sits after the if, so it runs for every order. Output: `Price: 16`."
+        }
+       ],
+       "title": "An Order That Gets 2 Off",
+       "language": "java"
+      }
+     },
+     {
+      "id": "text-2",
+      "kind": "text",
+      "input": {
+       "body": "## A Comparison Is True or False\n\n    tickets >= 5\n\n`>=` means greater than or equal to.\n- tickets is 6: true\n- tickets is 5: true\n- tickets is 4: false\n\n## if Runs Lines Only When True\n\n    if (tickets >= 5) {\n        price = price - 2;\n    }\n\nThe comparison goes in round brackets. The lines to run go inside the curly braces `{ }`. When the comparison is false, Java skips them and carries on after the closing brace.\n\n## Changing a Stored Value\n\n    price = price - 2;\n\nWith no `int` in front, this changes a variable that already exists. Java works out the right side with the old value, 18 - 2, and stores 16 in price.",
+       "title": "How the Program Decides"
+      }
+     },
+     {
+      "id": "choose-one-3",
+      "kind": "choose-one",
+      "input": {
+       "why": "5 is equal to 5, and >= includes equal, so an order of exactly 5 gets the 2 off.",
+       "answer": "true",
+       "prompt": "tickets holds 5. Is `tickets >= 5` true or false?",
+       "choices": [
+        {
+         "id": "true",
+         "label": "true"
+        },
+        {
+         "id": "false",
+         "hint": ">= is greater than OR equal to. 5 is equal to 5.",
+         "label": "false"
+        }
+       ]
+      }
+     },
+     {
+      "id": "choose-one-4",
+      "kind": "choose-one",
+      "input": {
+       "why": "tickets >= 5 is false for 3, so nothing is taken off and price stays 3 * 3 = 9.",
+       "answer": "9",
+       "prompt": "What does this program print?\n\n    int tickets = 3;\n    int price = tickets * 3;\n    if (tickets >= 5) {\n        price = price - 2;\n    }\n    System.out.println(\"Price: \" + price);",
+       "choices": [
+        {
+         "id": "7",
+         "hint": "3 is not 5 or more, so the comparison is false and the line inside the braces is skipped.",
+         "label": "Price: 7"
+        },
+        {
+         "id": "9",
+         "label": "Price: 9"
+        },
+        {
+         "id": "none",
+         "hint": "Only the line inside the braces is skipped. The println is after the closing brace, so it always runs.",
+         "label": "Nothing is printed"
+        }
+       ]
+      }
+     },
+     {
+      "id": "choose-one-5",
+      "kind": "choose-one",
+      "input": {
+       "why": "Java works out 21 - 2 with the old value, then stores 19 in price.",
+       "answer": "19",
+       "prompt": "After these lines, what does price hold?\n\n    int price = 21;\n    price = price - 2;",
+       "choices": [
+        {
+         "id": "21",
+         "hint": "The second line stores a new value in price: the old 21 minus 2.",
+         "label": "21"
+        },
+        {
+         "id": "19",
+         "label": "19"
+        },
+        {
+         "id": "2",
+         "hint": "Java uses the old value of price on the right side, so it is 21 - 2.",
+         "label": "-2"
+        }
+       ]
+      }
+     },
+     {
+      "id": "fill-gaps-6",
+      "kind": "fill-gaps",
+      "input": {
+       "why": "if runs the line in the braces only when tickets >= 5 is true, which includes exactly 5.",
+       "text": "___ (tickets ___ 5) {\n    price = price - 2;\n}",
+       "extra": [
+        "when",
+        ">"
+       ],
+       "prompt": "Take 2 off only when the order has five or more tickets.",
+       "answers": [
+        "if",
+        ">="
+       ],
+       "language": "java",
+       "mistakes": [
+        {
+         "put": ">",
+         "say": "> is greater than, so an order of exactly 5 would miss the 2 off. Five or more needs the sign that includes equal."
+        },
+        {
+         "put": "when",
+         "say": "Java's word for a decision is if."
+        }
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "version": 12,
+   "lesson": {
+    "id": "test-the-rule-on-both-sides",
+    "name": "Test the Rule on Both Sides",
+    "pages": [
+     {
+      "id": "text-1",
+      "kind": "text",
+      "input": {
+       "body": "## Why Test Both Sides\nA rule can look right and still be wrong at the edge. Run it for the last order that should not get 2 off and the first one that should.\n\n## Order of 4\n- price: 4 * 3 = 12\n- tickets >= 5: false, so the if is skipped\n- Output: `Price: 12`\n\n## Order of 5\n- price: 5 * 3 = 15\n- tickets >= 5: true, so price = 15 - 2\n- Output: `Price: 13`\n\nIf both lines come out like this, the rule is right on both sides of 5.",
+       "title": "Two Orders Either Side of 5"
+      }
+     },
+     {
+      "id": "keypad-2",
+      "kind": "keypad",
+      "input": {
+       "pad": "numbers",
+       "form": "number",
+       "prompt": "Work through an order of 7, the same way. Price before the if: 7 * 3 = 21. Is 7 >= 5? Yes, so the if runs. What does the program print after `Price: `?",
+       "sameAs": "19",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "1",
+         "9"
+        ],
+        "target": [
+         "1",
+         "9"
+        ],
+        "letters": []
+       },
+       "mistakes": [
+        {
+         "say": "21 is the price before the if. The comparison is true for 7, so 2 comes off.",
+         "entry": "21"
+        },
+        {
+         "say": "7 - 2 is 5, but the 2 comes off price, not tickets. Look at the line inside the braces.",
+         "entry": "5"
+        }
+       ],
+       "whyRight": "21 before the if, then 21 - 2 = 19 because 7 is at least 5."
+      },
+      "before": [
+       {
+        "text": "    int tickets = 7;\n    int price = tickets * 3;\n    if (tickets >= 5) {\n        price = price - 2;\n    }\n    System.out.println(\"Price: \" + price);"
+       }
+      ]
+     },
+     {
+      "id": "choose-one-3",
+      "kind": "choose-one",
+      "input": {
+       "why": "5 > 5 is false, so an order of 5 misses its 2 off. The test at 5 catches this mistake; a test at 6 would not.",
+       "answer": "15",
+       "prompt": "Someone wrote the rule with `>`:\n\n    if (tickets > 5) {\n        price = price - 2;\n    }\n\nThe steps for an order of 5: price is 5 * 3 = 15. Is `5 > 5` true? What does the program print?",
+       "choices": [
+        {
+         "id": "15",
+         "label": "Price: 15"
+        },
+        {
+         "id": "13",
+         "hint": "> means strictly greater. 5 is not greater than 5, so the line inside the braces is skipped.",
+         "label": "Price: 13"
+        }
+       ]
+      }
+     },
+     {
+      "id": "choose-one-4",
+      "kind": "choose-one",
+      "input": {
+       "why": "4 is the last order without the 2 off and 5 is the first with it, so a mistake at the edge shows up.",
+       "answer": "edge",
+       "prompt": "Which pair of orders best checks the rule \"five or more tickets get 2 off\"?",
+       "choices": [
+        {
+         "id": "same",
+         "hint": "Both get 2 off under either rule. Test one order that should not get it.",
+         "label": "6 tickets and 7 tickets"
+        },
+        {
+         "id": "edge",
+         "label": "4 tickets and 5 tickets"
+        },
+        {
+         "id": "far",
+         "hint": "Both rules, >= 5 and > 5, give the same answers for 2 and 10. The mistake hides at the edge.",
+         "label": "2 tickets and 10 tickets"
+        }
+       ]
+      }
+     },
+     {
+      "id": "fill-gaps-5",
+      "kind": "fill-gaps",
+      "input": {
+       "why": "5 * 3 = 15, and 5 >= 5 is true, so the program prints 15 - 2 = 13.",
+       "text": "Tickets: 5\nPrice: ___",
+       "extra": [
+        "15",
+        "3"
+       ],
+       "prompt": "This output is for an order of 5. Fill in the price the program prints.",
+       "answers": [
+        "13"
+       ],
+       "language": "text",
+       "mistakes": [
+        {
+         "put": "15",
+         "say": "15 is 5 * 3, before the if. 5 >= 5 is true, so 2 comes off."
+        },
+        {
+         "put": "3",
+         "say": "3 is the price of one ticket. The program prints the whole order."
+        }
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "version": 12,
+   "lesson": {
+    "id": "mixed-check-on-deciding",
+    "name": "Mixed Check on Deciding",
+    "pages": [
+     {
+      "id": "choose-one-1",
+      "kind": "choose-one",
+      "input": {
+       "why": "Without quotes Java works the value out; with quotes it prints the text as written.",
+       "answer": "right",
+       "prompt": "What does this program print?\n\n    int tickets = 2;\n    System.out.println(tickets * 3);\n    System.out.println(\"tickets * 3\");",
+       "choices": [
+        {
+         "id": "both",
+         "hint": "The second line has quotes, so Java prints it as written.",
+         "label": "6\n6"
+        },
+        {
+         "id": "right",
+         "label": "6\ntickets * 3"
+        },
+        {
+         "id": "words",
+         "hint": "The first line has no quotes, so Java works out 2 * 3.",
+         "label": "tickets * 3\ntickets * 3"
+        }
+       ]
+      }
+     },
+     {
+      "id": "keypad-2",
+      "kind": "keypad",
+      "input": {
+       "pad": "numbers",
+       "form": "number",
+       "prompt": "What number does this program print after `Price: `?",
+       "sameAs": "34",
+       "worked": {
+        "pad": "numbers",
+        "shown": [
+         "3",
+         "4"
+        ],
+        "target": [
+         "3",
+         "4"
+        ],
+        "letters": []
+       },
+       "mistakes": [
+        {
+         "say": "36 is 12 * 3, before the if. 12 is at least 5, so 2 comes off.",
+         "entry": "36"
+        },
+        {
+         "say": "The 2 comes off price, not tickets.",
+         "entry": "10"
+        }
+       ],
+       "whyRight": "12 * 3 = 36, and 12 >= 5 is true, so the program prints 36 - 2 = 34."
+      },
+      "before": [
+       {
+        "text": "    int tickets = 12;\n    int price = tickets * 3;\n    if (tickets >= 5) {\n        price = price - 2;\n    }\n    System.out.println(\"Price: \" + price);"
+       }
+      ]
+     },
+     {
+      "id": "choose-many-3",
+      "kind": "choose-many",
+      "input": {
+       "why": "Only orders where tickets >= 5 is true get 2 off: 5 and 9, not 1 or 4.",
+       "prompt": "For which orders does this program print a smaller number than tickets * 3?\n\n    if (tickets >= 5) {\n        price = price - 2;\n    }",
+       "answers": [
+        "t5",
+        "t9"
+       ],
+       "choices": [
+        {
+         "id": "t4",
+         "hint": "4 >= 5 is false, so nothing comes off.",
+         "label": "4 tickets"
+        },
+        {
+         "id": "t1",
+         "hint": "1 >= 5 is false, so nothing comes off.",
+         "label": "1 ticket"
+        },
+        {
+         "id": "t9",
+         "label": "9 tickets"
+        },
+        {
+         "id": "t5",
+         "label": "5 tickets"
+        }
+       ]
+      }
+     },
+     {
+      "id": "put-in-order-4",
+      "kind": "put-in-order",
+      "input": {
+       "why": "The price has to exist before the if changes it, and the print comes last, after the closing brace, so it shows the final price.",
+       "items": [
+        {
+         "id": "a",
+         "label": "int tickets = 6;"
+        },
+        {
+         "id": "b",
+         "label": "int price = tickets * 3;"
+        },
+        {
+         "id": "c",
+         "label": "if (tickets >= 5) {"
+        },
+        {
+         "id": "d",
+         "label": "    price = price - 2;"
+        },
+        {
+         "id": "e",
+         "label": "}"
+        },
+        {
+         "id": "f",
+         "label": "System.out.println(\"Price: \" + price);"
+        }
+       ],
+       "prompt": "Put the lines in order so an order of 6 prints `Price: 16`."
+      }
+     },
+     {
+      "id": "choose-one-5",
+      "kind": "choose-one",
+      "input": {
+       "why": "5 > 5 is false, so the order of 5 is skipped. >= includes 5.",
+       "answer": "gt",
+       "prompt": "This program prints `Price: 15` for an order of 5. What is wrong?\n\n    int price = tickets * 3;\n    if (tickets > 5) {\n        price = price - 2;\n    }",
+       "choices": [
+        {
+         "id": "gt",
+         "label": "> should be >=, so that exactly 5 counts"
+        },
+        {
+         "id": "times",
+         "hint": "Each ticket costs 3, so multiplying is right. The order of 5 is the edge of the rule.",
+         "label": "tickets * 3 should be tickets + 3"
+        },
+        {
+         "id": "minus",
+         "hint": "The 2 is taken off, so minus is right. Look at what happens for exactly 5.",
+         "label": "- should be +"
+        }
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "version": 12,
+   "lesson": {
+    "id": "finish-the-rule-in-a-method",
+    "name": "Finish the Rule in a Method",
+    "pages": [
+     {
+      "id": "workspace-1",
+      "kind": "workspace",
+      "input": {
+       "why": "The if changes price only when tickets >= 5, and return hands back whichever price is left, so each call gets its own answer.",
+       "files": [
+        {
+         "code": "public class Main {\n    static int orderPrice(int tickets) {\n        int price = tickets * 3;\n        // Take 2 off for five or more tickets\n\n        return price;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(\"Total: \" + orderPrice(7));\n    }\n}\n",
+         "name": "Main.java",
+         "solution": "public class Main {\n    static int orderPrice(int tickets) {\n        int price = tickets * 3;\n        if (tickets >= 5) {\n            price = price - 2;\n        }\n        return price;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(\"Total: \" + orderPrice(7));\n    }\n}\n"
+        }
+       ],
+       "hints": [
+        "The rule is the if from the last chapter: `if (tickets >= 5) { ... }`.",
+        "Inside the braces, store `price - 2` back in `price`. The if goes between the price line and `return price;`."
+       ],
+       "teach": "## A Method Works Out the Price for Any Order\n\nA **method** is a named block of code. Each time a line calls it, it runs again with a new number.\n\n```\nstatic int timesThree(int n) {\n    int result = n * 3;\n    return result;\n}\n```\n\n- `int timesThree` names the method and says it gives back a whole number.\n- `int n` in the brackets is its **parameter**: the number it is called with.\n- `return result;` hands the value back.\n\nThe word `static` is needed in front for now. What it means comes later.\n\n## Calling It\n\n```\nSystem.out.println(timesThree(4));\nSystem.out.println(timesThree(7));\n```\n\nOutput:\n\n```\n12\n21\n```\n\n`timesThree(4)` runs the method with `n` holding 4, and becomes 12.\n\n`orderPrice` in `Main.java` already works out 3 per ticket. Syntax will call it with orders on both sides of 5.",
+       "tests": [
+        {
+         "run": "orderPrice(4)",
+         "hint": "4 tickets is not five or more, so nothing comes off: 4 * 3 = 12.",
+         "gives": 12
+        },
+        {
+         "run": "orderPrice(5)",
+         "hint": "Exactly 5 gets 2 off. Check you used >=, not >.",
+         "gives": 13
+        },
+        {
+         "hint": "7 tickets: 21, minus 2. Make sure the if sits before return price;.",
+         "prints": "Total: 19"
+        },
+        {
+         "run": "orderPrice(11)",
+         "gives": 31,
+         "hidden": true
+        }
+       ],
+       "title": "Finish the Rule in a Method",
+       "prompt": "Finish `orderPrice` in `Main.java`. Add the rule so that orders of five or more tickets get 2 off the whole order. Keep `return price;` as the last line of the method.\n\n- `orderPrice(4)` gives 12\n- `orderPrice(5)` gives 13\n\nThen press Run. `main` prints the total for 7 tickets.",
+       "worked": {
+        "on": "Java 25 (TeaVM 0.17)",
+        "ran": "1xftgci"
+       },
+       "language": "java"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "version": 12,
+   "lesson": {
+    "id": "price-a-new-order-on-your-own",
+    "name": "Price a New Order on Your Own",
+    "pages": [
+     {
+      "id": "workspace-1",
+      "kind": "workspace",
+      "input": {
+       "why": "orderPrice works out 3 per ticket, takes 2 off only when tickets >= 5, and returns the total, so any new order is priced right on both sides of 5.",
+       "files": [
+        {
+         "code": "public class Main {\n    static int orderPrice(int tickets) {\n        // Write the rule here\n\n    }\n\n    public static void main(String[] args) {\n        int tickets = 8;\n        // Print the two lines\n\n    }\n}\n",
+         "name": "Main.java",
+         "solution": "public class Main {\n    static int orderPrice(int tickets) {\n        int price = tickets * 3;\n        if (tickets >= 5) {\n            price = price - 2;\n        }\n        return price;\n    }\n\n    public static void main(String[] args) {\n        int tickets = 8;\n        System.out.println(\"Tickets: \" + tickets);\n        System.out.println(\"Total: \" + orderPrice(tickets));\n    }\n}\n"
+        }
+       ],
+       "hints": [
+        "Start like the last lesson: store `tickets * 3` in `price`.",
+        "Under it, an if with `tickets >= 5` takes 2 off price, and the last line of the method is `return price;`.",
+        "In main, the second println joins \"Total: \" and `orderPrice(tickets)`."
+       ],
+       "teach": "## The Whole Program, Your Way\n\nNothing new here. Everything this program needs has come before: a variable for the price, `*` and `-`, an `if` with `>=`, `return`, and `println` with a label in quotes joined by `+`.\n\n## Check Both Sides\n\nBefore you press Run, work out by hand what an order of 4 and an order of 5 should cost. The tests check those two, a larger order, and one hidden order.\n\nThe lines around `main` and the word `static` are the same as in the last lesson.",
+       "tests": [
+        {
+         "run": "orderPrice(4)",
+         "hint": "4 tickets gets nothing off: 4 * 3 = 12.",
+         "gives": 12
+        },
+        {
+         "run": "orderPrice(5)",
+         "hint": "Exactly 5 tickets gets 2 off. >= includes 5; > does not.",
+         "gives": 13
+        },
+        {
+         "hint": "Check the space after each colon, and that the second line prints orderPrice(tickets), not tickets * 3.",
+         "prints": "Tickets: 8\nTotal: 22"
+        },
+        {
+         "run": "orderPrice(30)",
+         "gives": 88,
+         "hidden": true
+        }
+       ],
+       "title": "Price a New Order on Your Own",
+       "prompt": "In `Main.java`, write the body of `orderPrice` from nothing:\n\n- each ticket costs 3\n- an order of five or more tickets gets 2 off the whole order\n- return the total\n\nThen finish `main` so a new order of 8 tickets prints exactly:\n\n- `Tickets: 8`\n- `Total: 22`",
+       "worked": {
+        "on": "Java 25 (TeaVM 0.17)",
+        "ran": "1n6vuwy"
+       },
+       "language": "java"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}
