@@ -1,185 +1,193 @@
-# The writing techniques behind a readable lesson, whether a small model can use them, and how to get Gemini there
+# What W3Schools actually does sentence by sentence, where the AI's lessons break, and how to get Gemini there
 
-T'jae asked for the fundamentals: the English writing techniques that make W3Schools read easily, each one taken apart, with an explanation of why teaching them as parts is different from handing a model example sentences, and an honest answer on whether weak models can write this way. This is that write-up. It comes before any more chapters.
+T'jae's verdict on the first version (17:40): the techniques were generic. They were: "one claim per sentence" and "cut what doesn't teach" are in every style guide, and a model already knows them. This version starts from the pages themselves.
 
-W3Schools lines marked **Q** are quoted in `research/13-w3schools-java-full-pass.md`. Other W3Schools lines are close paraphrase, because www.w3schools.com can't be read word for word from the build machine. Lines from our benchmark course are exact.
+**Method.** I read five W3Schools Java pages (Output, Variables, Strings, If...Else, While Loop) sentence by sentence on 30 December: each sentence's opening words, length, subject, and where the code boxes fall. W3Schools blocks copying its pages word for word, so its lines are quoted only in short pieces. Against them I put AI-written lessons from this branch, quoted exactly:
+
+- `rerun-1/ticket-prices-in-java.md`, written by a strong model through the MCP, guided by Syntax's instructions.
+- `voices/java-in-three-voices.syntax`, the Plain voice T'jae played and called bad.
+- `trial-intent/v2-lessons-java.md`, written with the newest guidance.
+
+No course written by Gemini is saved anywhere I can reach; the Beta course lives only on Beta. A strong model making these mistakes points at our guidance more than at the model, and section 3 shows the guidance lines that cause each one.
 
 ## In short
 
 ```
-A readable lesson is not a style. It is about 15 small, separate decisions,
-each one with a measured reason and each one checkable on its own.
-
-  sentence      ─ who the sentence is about, where the new part goes, one claim
-  link          ─ each sentence starts from something the reader already has
-  example       ─ say what to look at, show the code, show what it prints
-  page          ─ one job per page, cut what doesn't serve it, defer the rest
+W3Schools page                         AI lesson
+──────────────                         ─────────
+heading = one case of the construct    heading = a step in a story
+one sentence: what the next box shows  a paragraph: setting, plan, terms
+box                                    box, then a note on every line
+one sentence: the one new thing        three facts about the same line
+same box, one token changed            a new example with new content
+"If you forget the quotes, an error    "The quotes are missing. What
+ occurs:" then the error               happens?" with nothing shown
+"integers (whole numbers)"             "a frame like this"
+unexplained parts: never mentioned     "you don't need to understand
+                                        public, class, static, void…"
 ```
-
-A model given example sentences copies their surface (topic, rhythm, length) and misses the decisions. A model given the decisions as named parts, one pass at a time, with code checking whatever can be counted, can apply them to any subject. A small model can't hold all 15 at once. It can hold three or four per pass, and code can check most of the rest.
 
 ---
 
-## 1. The techniques
+## 1. The W3Schools Output page, one sentence at a time
 
-### A. Inside one sentence
+The page teaches three things in nine sentences and six code boxes: about 120 words of prose, around 20 words per box. Here is the job each sentence does.
 
-**1. Make the thing being taught the subject.**
-Readers take the grammatical subject as "who this sentence is about" (Gopen and Swan's *topic position*; Williams: put the main *characters* in the subjects). In a programming lesson, the main character is the piece of code.
+| # | Sentence (short quote or paraphrase) | Its job |
+|---|---|---|
+| 1 | "You learned from the previous chapter that you can use…" `println()` to print text | Starts from what the reader already did. Nothing new yet |
+| – | box: the Hello World line | Shows the known thing again |
+| 2 | "You can add as many println() methods as you want." | Widens the rule. Still no new idea |
+| 3 | "Note that it will add a new line for each method:" | The one new fact, and only because the next box makes it visible |
+| – | box: three `println` lines | The fact, made visible |
+| 4 | Heading "Double Quotes". Text must be wrapped in double quotes | Names the rule |
+| 5 | "If you forget the double quotes, an error occurs:" | **Tells** the result before showing it |
+| – | box: the working line, then the same line without quotes | Two versions, one token apart |
+| 6 | Heading "The Print() Method". "There is also a print() method…" similar to `println()` | Defines the new thing by the old one |
+| 7 | "The only difference is that it does not insert a…" new line | Names the single difference |
+| – | box: two `print` lines | Shows it |
+| 8 | "Note that we add an extra space…" | The one trap that box contains |
+| 9 | "In this tutorial, we will only use println()…" | A decision that closes the topic |
 
-> W3 (Q): "main() is the starting point of every Java program."
-> Ours: "`%` gives the **remainder**: what is left over when one whole number is divided by another."
+What the page leaves out is just as deliberate. It never mentions `class`, `public`, `static` or `main`, though every box contains them. It never says why you would want to print, never sets up a story, and never asks a question.
 
-Weak version: "The remainder of a division can be obtained by using the `%` operator." The subject is now "the remainder of a division", an abstraction, and the code only shows up at the end, in a passive verb.
+The other four pages follow the same pattern. On the Strings page, seven methods get about 20 sentences, and each method gets one: "The toUpperCase() method converts a string to upper case letters." Then a box. No reasons, no warnings, no recap.
 
-*Check:* the first noun phrase of a definition sentence is the code element or the term.
+## 2. Eight techniques, each with W3's line, the AI's line, and the cause
 
-**2. Put the subject and verb close together, near the start.**
-Readers hold the subject in mind until the verb arrives. Anything long between them feels like a detour (Gopen and Swan: "Readers expect a grammatical subject to be followed immediately by the verb.").
+### 1. Teach only what this example makes visible
 
-> Ours: "`length()` counts the characters."
-> Weak: "`length()`, which is one of the many methods that every String comes with, counts the characters."
+**W3:** a fact arrives together with the box that shows it. The new line after `println` is mentioned only above the box with three `println` lines. On their own page, the quotes get their own section with their own box.
 
-**3. One claim per sentence.**
-"Every unit of discourse ... should serve a single function or make a single point" (Gopen and Swan). The American Press Institute's newspaper study, as reported, found readers understood almost everything at 8 words or fewer, about 90% at 14, and under 10% at 43. Length isn't the cause. Long sentences usually carry several claims, and the reader has to keep them all in mind.
+**AI** (rerun-1, the note on one line of the first program):
+> "This line prints `Tickets: 2` on the screen. `println` prints what is inside the brackets, then moves to a new line. The text in double quotes is printed exactly as written, without the quotes."
 
-> W3 (Q): "Note that it will add a new line for each method:"
-> Ours, after the first review (worse): "An instruction like this, ending in a semicolon, is called a **statement**. Each `println` statement prints its text and then moves to a new line, so two statements print two lines, in the order you wrote them:"
+That is three facts on one line. The program prints only one line per statement, so the new line after `println` can't be seen yet, and the reader has to take it on trust.
 
-The second sentence makes three claims: prints, moves to a new line, and comes out in order.
+**Why the AI does it:** our guidance tells it to. `subjects.md` says "Explain the line that produces each result, beside that line", and a read-code page asks for a note on every line. The AI empties everything it knows about a line into that line's note.
 
-*Check:* flag sentences over 20 words. The benchmark course now averages about 10 words a sentence, with 4% over 20, and the one over 25 is a task list. Measured with the script described in section 4.
+**Check:** a note may only state what the program's own output shows.
 
-**4. End on the new part.**
-The end of a sentence carries the stress, so the new information goes last and the known part first (Gopen and Swan's *stress position*).
+### 2. Tell the result, then show it, and never ask first
 
-> W3 (paraphrase): "The println() method, short for **print line**, ..."
-> Ours: "`println` is short for "print line"."
-> Ours: "Joining text like this is called **concatenation**."
+**W3:** "If you forget the double quotes, an error occurs:" Then the broken line and its error. "This example counts from 3 to 1, and then prints…" Then the loop. The reader reads the code to confirm what they were told, not to guess.
 
-The new word lands at the end, where the reader's attention is, after a phrase they already understand.
+**AI** (Plain voice, the second page of the course):
+> "The double quotes are missing. What happens when you run this line?"
 
-**5. Use verbs for actions, not nouns.**
-Williams's second principle: express actions as verbs. "Division is performed" hides who does what. "Java divides" doesn't. Pinker calls the noun forms "zombie nouns".
+No page before it had shown a line without quotes. That is the "asked before taught" T'jae flagged when playing it.
 
-> Ours: "`/` divides. When both numbers are whole numbers, Java gives a whole-number answer and drops anything after the decimal point."
-> Weak: "The division operation results in the truncation of the fractional part."
+**Why:** three lines in our guidance send the model there. `types.md` says "End by having them predict a case they have not tried." `subjects.md` says to "let the learner change one line and predict what happens". The v2 intent says "Need: ...seeing Java refuse the same words without quote marks". Each makes predicting the point of the page. W3's teaching pages have no questions at all; its practice lives on separate pages.
 
-**6. Present tense, active, "you".**
-Plain-language guidance asks for short sentences in the active voice. Mayer's *personalization* principle, conversational wording that speaks to the learner, has a median effect size of about 1.0 in his review. W3 is mostly impersonal present tense, with "you" in its lead-ins.
+**Check:** `askedBeforeTaught` already catches terms. It should also catch outcomes: a question whose answer is an output or an error that no earlier page has shown.
 
-> Ours: "Put `(double)` in front of a value to use it as a `double`."
+### 3. Use the real word, with the plain word in brackets
 
-### B. Between sentences
+**W3:** "stores integers (whole numbers)", "the index (the position)", the heading "Declaring (Creating) Variables", "Uppercase letters (If or IF)". The term the reader needs stays, and the gloss comes along in brackets, in the same sentence.
 
-**7. Start from what the reader already has (given before new).**
-Clark and Haviland's *given-new contract*: each sentence should point back to something the listener can find in memory, then add one new thing to it. When readers have to build a bridge themselves, it costs them time. In their experiments, a sentence that needed a bridging inference took about 180 ms longer to understand (1016 ms against 835 ms).
+**AI:**
+> rerun-1: "Every Java program sits inside a frame like this."
+> v2 intent: "Leave out: ... the word "string" ..."
+> v2 lesson title: "Make the booth's sign"
 
-> W3 (paraphrase): "You learned from the previous chapter that you can use the println() method to output values or print text."
-> Ours: "You've written `fuel = fuel + 10;` to add to a variable. `+=` does the same in less space:"
+"Frame" isn't Java. A learner who searches for it, or hears a teacher say "class", has nothing to connect it to.
 
-The known thing comes first. The new operator gets attached to it.
+**Why:** `levels.md` says "words used at home. One new word in a lesson." The model obeys by swapping in stand-in words.
 
-**8. One name for one thing.**
-When a writer uses a new word, readers assume it means a new thing. "brackets", then "parentheses", then "round brackets" read like three things. This is the vocabulary half of the given-new contract: the reader can only find the antecedent if the word matches.
+**Check:** a glossary of real terms. Flag a stand-in word, such as frame, box or sign, used where a term belongs.
 
-> Before (our chapter 1): "between its brackets" in one place and "parentheses" in another.
-> After: "parentheses" everywhere, defined once as "the round brackets `( )`".
+### 4. Leave the parts you aren't teaching unmentioned
 
-*Check:* keep a course glossary. Flag a known synonym of a glossary term, such as *brackets* for *parentheses* or *small letter* for *lowercase*.
+**W3:** the Output page shows `public class Main` and `public static void main` five times and never names them.
 
-**9. Purpose or condition first, then the instruction.**
-Google's developer style guide: state the circumstance before the instruction, because "Mentioning the circumstance first lets the reader skip the instruction if it doesn't apply."
+**AI** (rerun-1):
+> "For now, you don't need to understand `public` and `class`. … You don't need to understand `static`, `void` or `String[] args` yet."
 
-> Ours: "To print another line, write another `println` statement under the first one, inside `main`:"
-> Weak: "Write another `println` statement under the first one if you want to print another line."
+That puts five new terms in front of the reader in order to tell them to ignore all five. Naming something makes it the topic, so the reader now wonders about all five.
 
-### C. Around an example
+**Why:** our own `writing.md` hands the model that exact sentence as the right way: "For now, you don't need to understand `public`, `static` and `void`. You'll learn them later." The model copied it almost word for word.
 
-**10. The lead-in names what to look at and ends with a colon.**
-This is Mayer's *signaling*: cues that point at the key material (median d about 0.70). W3 does it on almost every page.
+**Check:** flag a term that is named and also deferred on the same page. At most one forward pointer, at the end of a page, like W3's "You will learn more about data types in the next section."
 
-> W3 (Q): "It is where the program starts running:"
-> Ours: "This statement has no semicolon:"
+### 5. A comparison is one line long, and its nouns become the code's names
 
-The colon is a promise that the next box shows exactly what the sentence just said.
+**W3** (If...Else): "Think of it like real life: If it rains, take an umbrella. Otherwise, do nothing." That is three short sentences. The next box declares `isRaining`, so the comparison's own words become the variable's name, and the comparison is never mentioned again.
 
-**11. Show what the code prints, right under it.**
-Mayer's *spatial contiguity* (median d about 0.82) says to put the explanation next to the thing it explains. W3's biggest gap is a bare `Math.max(5, 10);` that prints nothing, and a result that sits only in a comment. We always print the output under the code.
+**AI** (rerun-1, the course's first page):
+> "People use Java for phone apps, banking systems, websites and machines like ticket kiosks. A kiosk program takes how many tickets you want, works out the price and shows it. That is the program you will build here: one ticket costs 3, and orders of five or more get 2 off. First piece: making a program show a result."
 
-```
-W3 Math page:  Math.max(5, 10);                 → nothing to see until Try it
-ours:          System.out.println(Math.max(4, 9));
-               This prints:  9
-```
+The story becomes the setting for every page that follows. Our hand-written benchmark does the same with its launch crew, and that is the main reason T'jae found its first lessons wordier than W3's.
 
-**12. Show it broken, then fixed.**
-Contrast is how W3 teaches its clearest point ("If you forget the double quotes, an error occurs:"). The reader sees the exact difference between working and not working, with nothing else changed.
+**Why:** every code example in `writing.md` is about tickets (`tickets >= 5`, "At four tickets…"), and the model carries that world into the course.
 
-> Ours: `7 / 2` prints 3, then `7.0 / 2` prints 3.5. Only one character changed.
+**Check:** a story sentence with no name in the next box that matches it.
 
-**13. Grow the example one move at a time.**
-Mayer's *segmenting* (median d about 0.67): break the lesson into parts the learner can take one at a time. W3's Output page goes from one `println`, to two, to `print`. Each new example is the last one plus one change.
+### 6. Show the broken version next to the working one, one token apart
 
-### D. The page
+**W3:** `println("This sentence will work!")` beside the same line without quotes and its error. In the While Loop section "While Loop With False Condition", the same loop starts at 10 instead of 0 and runs zero times. In If...Else: "Here is the same example with the value false…" The reader sees exactly one change.
 
-**14. Each section opens by defining its one thing.**
-W3 puts the term in the first sentence of each section, using "X is ..." or "X is used to ...". Headings name a task or a question, not an API ("Finding a Character in a String").
+**AI** (rerun-1, about the semicolon):
+> "The semicolon `;` ends each instruction, the way a full stop ends a sentence. … Without `;` Java refuses to run the program."
 
-> Ours: "## What Is Left Over / `%` gives the **remainder**: ..."
+The broken line is described and never shown, and there's a comparison to a full stop where one line without `;` and its error would have done.
 
-**15. Cut what is interesting but doesn't teach.**
-Mayer's *coherence* principle has one of the largest effects in his review (median d about 0.86): learners do better when interesting but unnecessary material is removed. This is where our early drafts were weakest. "What You Will Do" talks about the course. "Here, the line turns yellow" talks about our app. The launch story wraps the content. W3 never talks about itself inside a lesson.
+**Check:** when a page states what goes wrong, it shows the wrong version and its real error.
 
-> Before (ours): "Each lesson shows a few lines of Java, what they do when they run, and why. Then you write and run the code yourself, with nothing to install."
-> W3 instead goes straight to what Java is and what it is used for.
+### 7. Explain the example by repeating its values
 
-**16. Name what is for later, once, and move on.**
-W3 (paraphrase): "Don't worry about the keywords before and after main. You will get to know them bit by bit." Half-explaining a thing costs more than deferring it. Pinker's *curse of knowledge* (writers forget what the reader doesn't know) pulls the other way, toward explaining everything, and that leads to long asides.
+**W3** (If...Else, "Example explained"): "As x is 20, and y is 18, and we know that 20 is greater than 18, we print…" The explanation is the run, with numbers.
 
-**17. Show it before you ask about it.** (Ours, not W3's.)
-A question may only ask about a result a page has already shown. W3 has no questions on its teaching pages, so it never breaks this rule. Our first Plain voice broke it. It is now rule one in `writing.md`.
+**AI** (Plain voice, the `why` on the first page):
+> "The println() method prints whatever is inside the double quotes, so when you changed the text, the output changed too."
 
----
+That restates the rule and contains no value from the page.
 
-## 2. One section, taken apart
+**Check:** a `why` must contain a value or token that appears on its page.
 
-```
-## What Is Left Over                           ← heading names the task (14)
-`%` gives the **remainder**:                   ← code is the subject (1), term at the end (4)
-what is left over when one whole number         ← definition in the first sentence (14)
-is divided by another.
-14 crew sit in rows of 4:                       ← lead-in, colon, says what to look at (10)
-    System.out.println(14 / 4);                 ← the known operator (/) first (7)
-    System.out.println(14 % 4);                 ← then the new one, one change (12, 13)
-This prints:  3  2                              ← output under the code (11)
-That is 3 full rows, with 2 people              ← the why, one claim per sentence (3)
-left over.
-```
+### 8. Each heading names a case of the same construct
 
-Every line in that section is doing one of the jobs above. If you take a line out, a specific technique breaks. If you add a line that does none of them, technique 15 breaks.
+**W3** (While Loop): "Countdown Example", "While Loop With False Condition". (If...Else): "Using Boolean Variables", "If Without Braces", "Potential Problem", "The Safe Way". The page is a tour of the cases of one thing.
 
----
+**AI** (rerun-1 lesson titles): "What a Java Program Is", "Print a Ticket Receipt", "Write Your First Receipt". These are steps in a story.
 
-## 3. Why teach the parts, not example sentences
+**Check:** in the blueprint, each lesson heading names the construct or a case of it.
+
+### What I dropped from the first version
+
+"One claim per sentence", "short sentences", "present tense", "cut what doesn't teach" and "one name per thing" are all true, and none of them is what fails. The AI lessons above already have short sentences. They fail by explaining too much on one line, asking first, inventing words, naming what they skip, and wrapping everything in a story. "The code is the subject" survives only as part of technique 1.
+
+## 3. The fault is mostly in our guidance
+
+| Failure | The guidance line that causes it |
+|---|---|
+| A note explains everything about a line (1) | `subjects.md`: "Explain the line that produces each result, beside that line" |
+| Asks before showing (2) | `types.md`: "End by having them predict a case they have not tried." `subjects.md`: "change one line and predict what happens" |
+| Invented stand-in words (3) | `levels.md`: "words used at home. One new word in a lesson." |
+| Names what it skips (4) | `writing.md` gives "you don't need to understand `public`, `static` and `void`" as the model answer |
+| Story wrapper (5) | every code example in `writing.md` is about tickets |
+
+These lines contradict each other. `writing.md` now says "Show it before you ask about it", while `types.md` still says to predict an untried case. A strong model obeys whichever line it read last. A weak one follows whichever line comes first, as section 5 explains.
+
+## 4. Why teach the parts, not example sentences
 
 ```
 example sentences ──► model copies the surface: topic, rhythm, length, opening words
-                      (the "Tickets" lessons came back about tickets)
+                      (our ticket examples came back as ticket courses; our
+                      "you don't need to understand public" came back word for word)
 
 named techniques  ──► model applies a property to its own content
-  + the reason        ("the code is the subject" works for SQL, maths, chemistry)
+  + the reason        ("real word, plain word in brackets" works for SQL, maths, chemistry)
 
 properties a      ──► code counts them and names the exact line to fix
-  machine can check   (sentence length, one name per thing, output under code)
+  machine can check   (a question about an output no page has shown yet)
 ```
 
 - **What a model learns from examples is mostly the form.** Min et al. (2022) found that replacing the labels in demonstrations with random ones "barely hurts performance". What carries over is the format and the distribution of the text. A sample lesson teaches its surface, not the decisions behind it. That is the copying T'jae saw.
-- **A technique can be named and checked; a whole example sentence can't.** "Make the code the subject" is one property. An example sentence bundles ten properties with a topic, and nothing tells the model which ones matter.
+- **A technique can be named and checked; a whole example sentence can't.** "Tell the result, then show it" is one property. An example sentence bundles ten properties with a topic, and nothing tells the model which ones matter.
 - **The reason makes it generalize.** Anthropic's prompting guidance says that explaining why behind a rule lets the model "generalize from the explanation". Each technique above has its reason next to it for that purpose.
-- **Each part can be checked separately.** A whole page judged as "good or bad" gives a model nothing to fix. "Sentence 3 makes three claims" does.
+- **Each part can be checked separately.** A whole page judged as "good or bad" gives a model nothing to fix. "This note states two things the output doesn't show" does.
 
-## 4. Can a weak model write to this standard?
+## 5. Can a weak model write to this standard?
 
 **Not in one pass from a long guide. Partly, with structure and checks.**
 
@@ -198,7 +206,7 @@ What the research shows:
 What that means for us:
 
 ```
-one prompt, 17 techniques, small model      → drops most of them, mostly the later ones
+one prompt, every technique, small model      → drops most of them, mostly the later ones
 
   1. decide (intent: Now, After, Proof, Need, Leave out)     few rules
   2. draft the content and the code                          few rules
@@ -211,18 +219,26 @@ one prompt, 17 techniques, small model      → drops most of them, mostly the l
 ```
 
 - **Move everything countable into code.** Sentence length, one name per thing, output under every code box, course or app talk, asked-before-taught, and running every program and claimed answer can all be checked by code. In chapter 4, javac caught two wrong answers in my own drafts that a review would likely have missed.
-- **Give each model pass three or four techniques**, the most important first, not seventeen.
+- **Give each model pass three or four techniques**, the most important first, not all eight.
 - **Use a fixed shape per page kind** (heading, definition, lead-in, code, output, why) so the model fills in blanks rather than inventing structure. Duolingo uses fixed exercise templates the same way.
 - **The realistic ceiling:** a small model with this pipeline can get to correct, consistent and plain: right answers, short sentences, one name per thing, nothing asked before it is shown. Getting the last part, W3's smoothness across a whole course, is still a job for a strong model's final pass or a person. I couldn't test a small model from the build machine, so that ceiling is an estimate from the research above, not our own measurement. Our own evidence is limited to strong models: the intent-first guidance beat the old guidance in blind review (Java 9 against 4, maths 10 against 6; see `trial-intent/`).
 
-## 5. What this asks of Syntax (not built yet)
+## 6. What this asks of Syntax (not built yet)
 
-1. A checker for sentence economy: sentences over 20 words, more than one claim (two "and"/"so" clauses), app or course talk.
-2. A course glossary: one name per thing, with a synonym list that flags drift.
-3. Run every claimed output, not only workspace solutions: the code in a question's `before`, code-like choices, and every "This prints" box (finding 8 in `benchmark/COMPARISON.md`).
-4. Rewrite `writing.md` around these techniques: each one named, with its reason and a check, so the AI applies them in short passes.
+1. **Fix the five guidance lines in section 3** so they stop contradicting each other: the note on every line, predicting an untried case, words used at home, the "you don't need to understand" sentence, and every example set in the ticket world.
+2. **Rewrite `writing.md` around the eight techniques.** Each gets its W3 line and the AI line beside it, from a subject other than the course's, with the reason given once.
+3. **Add checks to the course check**, each pointing at the line to fix:
+   - a note that states something the program's output doesn't show (1)
+   - a question whose answer is an output or error no earlier page showed (2)
+   - a stand-in word where a glossary term belongs (3)
+   - a term named and deferred on the same page (4)
+   - a story sentence with no matching name in the next box (5)
+   - a stated error that is never shown (6)
+   - a `why` with no value from its page (7)
+4. **Run every claimed output**, not only the exercises: question code, code-like choices and every "This prints" box.
+5. **Trim the benchmark course's launch framing** (technique 5), so the benchmark shows what it asks for.
 
-## 6. Gemini only: what Syntax can control today, and what it could
+## 7. Gemini only: what Syntax can control today, and what it could
 
 T'jae's direction (30 December, 17:31): Claude and ChatGPT are set aside, and the work goes into getting Gemini to make something good, using everything Gemini offers. I checked Google's current docs on 30 December rather than relying on memory.
 
@@ -283,7 +299,7 @@ Gemini app: asks the person ─▶ Syntax server ─▶ Gemini API, step by step
 
 This costs Syntax money for every course, where today the person's Gemini plan pays. That choice is T'jae's, and nothing here assumes it.
 
-## 7. Every part of a good course, taken one at a time
+## 8. Every part of a good course, taken one at a time
 
 Each part below has the same four answers: what good looks like, the evidence, how Gemini gets it right, and how code checks it. **App** means what works in the Gemini app today. **API** means what Syntax calling Gemini itself would add.
 
@@ -295,7 +311,7 @@ Each part below has the same four answers: what good looks like, the evidence, h
 
 **4. Each page has one job.** Evidence: Mayer's segmenting and coherence principles. App: the intent brief (Now, After, Proof, Need, Leave out). Check: the course check's page-kind and length limits.
 
-**5. The sentences.** The 17 techniques in section 1. App: 3 or 4 per tool answer, most important first. API: one technique group per rewrite pass. Check: sentence length, glossary words, course and app talk, show-before-ask.
+**5. The sentences.** The eight techniques in section 2. App: 3 or 4 per tool answer, most important first. API: one technique group per rewrite pass. Check: sentence length, glossary words, course and app talk, show-before-ask.
 
 **6. The examples.** Correct, short, and printing something you can see. Evidence: worked examples (Sweller and Cooper); Mayer's contiguity. App and API: the model writes them; Syntax runs them. Check: run every program and every "This prints" box. Today only workspaces run.
 
@@ -305,7 +321,7 @@ Each part below has the same four answers: what good looks like, the evidence, h
 
 **9. The exercises.** A clear task, starter code that runs, and a solution Syntax has proved. Check: `syntax-course work`, already built.
 
-**10. One name for each thing.** Section 1, technique 8. App: the brief carries the course glossary so far. Check: the glossary check, not built yet.
+**10. Real terms, one name each.** Section 2, technique 3. App: the brief carries the course glossary so far. Check: the glossary check, not built yet.
 
 **11. Accuracy of facts.** Science and maths claims are true. API: Grounding with Google Search for a stated source. Check: maths worked by code; Java run by Syntax; science facts listed for review.
 
@@ -321,6 +337,7 @@ The pattern across all fifteen: **a part that code can check goes to code. A par
 
 ## Sources
 
+- W3Schools Java pages read sentence by sentence on 30 December 2026: [Output](https://www.w3schools.com/java/java_output.asp), [Variables](https://www.w3schools.com/java/java_variables.asp), [Strings](https://www.w3schools.com/java/java_strings.asp), [If...Else](https://www.w3schools.com/java/java_conditions.asp), [While Loop](https://www.w3schools.com/java/java_while_loop.asp)
 - Gopen and Swan, *The Science of Scientific Writing* (American Scientist, 1990): https://www.win.tue.nl/~wstomv/quotes/science-of-scientific-writing.html
 - Williams and Bizup, *Style: Lessons in Clarity and Grace*: https://www.clc.hcmus.edu.vn/wp-content/uploads/2015/11/Style_-_Joseph_M._Williams_Joseph_Bizup.pdf
 - Clark and Haviland, *Comprehension and the Given-New Contract* (1977): https://web.stanford.edu/~clark/1970s/Clark,%20H.H.%20_%20Haviland,%20S.E.%20_Comprehension%20and%20the%20given-new%20contract_%201977.pdf
