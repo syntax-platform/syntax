@@ -100,7 +100,7 @@ const BesideLevel = z.string().optional().describe('Who the course is for, like 
 /** The course's chapters, beside it for the same reason. */
 const BesideChapters = z.array(z.object({ id: z.string(), name: z.string(), about: z.string().optional(), lessons: z.array(z.string()) })).optional().describe('The chapters, in order, each with its lesson ids.')
 /** How the course's lessons open, beside it for the same reason. */
-const BesideOrder = z.enum(LESSON_ORDERS).optional().describe('How the lessons open: in-order, open or standalone.')
+const BesideOrder = z.enum(LESSON_ORDERS).optional()
 const ProblemShape = z.object({ code: z.string(), at: z.string(), message: z.string(), fix: z.string().optional() })
 /** Who made something: the account it belongs to, never words inside the document. Only an admin makes an account official. */
 const MakerShape = z.object({ id: z.string(), name: z.string(), official: z.boolean() })

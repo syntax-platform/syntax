@@ -8,7 +8,7 @@ import { courseNameProblem } from './names.js'
 import { pictureFor } from './pictures.js'
 import { LESSON_TYPES, levelOf, PlanInput, PlannedWord, slug, type Plan, type PlanChapter, type Taught } from './plan.js'
 import type { Problem } from './problems.js'
-import { LESSON_ORDERS, lessonOrder, type LessonOrder } from './progression.js'
+import { lessonOrder, type LessonOrder } from './progression.js'
 
 export const BlueprintChapter = z.object({
   name: z.string().trim().min(1).max(80).describe('The bigger idea: "Making Decisions".'),
@@ -21,7 +21,7 @@ export type BlueprintChapter = z.infer<typeof BlueprintChapter>
 export const BlueprintInput = PlanInput.omit({ lessons: true, unit: true, units: true, later: true }).extend({
   outcomes: z.array(z.string().trim().min(1).max(160)).max(20).optional().describe('All the person asked to cover, one each.'),
   chapters: z.array(BlueprintChapter).max(40).optional().describe('In teaching order.'),
-  order: z.enum(LESSON_ORDERS).optional().describe('Only as the person chose: open (every lesson open) or standalone (each lesson complete alone).'),
+  order: z.enum(['open', 'standalone']).optional(),
 })
 export type BlueprintInput = z.infer<typeof BlueprintInput>
 

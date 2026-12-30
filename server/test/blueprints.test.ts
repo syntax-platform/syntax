@@ -66,8 +66,9 @@ test('a course whose lessons stand alone: the reply says so, the course opens ev
   assert.equal(two.status, 200, JSON.stringify(two.body))
   assert.match(two.body.text, /no page before it in this lesson explains, and every lesson of this course stands alone/)
   // Changing the blueprint's order on a course that exists changes the course.
-  const changed = await send('/api/blueprints', { courseId: kept.courseId, ...blueprint, key: undefined, order: 'in-order' })
-  assert.match(changed.body.text, /Lessons open in order/)
+  const changed = await send('/api/blueprints', { courseId: kept.courseId, ...blueprint, key: undefined, order: 'open' })
+  assert.match(changed.body.text, /Every lesson is open, and the course is still one path/)
+  assert.equal((await call('GET', `/api/courses/${kept.courseId}?knows=level,chapters,order`, as)).body.order, 'open')
   await close()
 })
 

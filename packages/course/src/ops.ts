@@ -89,7 +89,7 @@ const OPS = [
   }),
   define({
     op: 'course.set',
-    purpose: 'Set course details: "level" is who it is for, "order" how its lessons open, "chapters" its bigger ideas with their lessons by id. Use null to clear the level, order, colour, picture, subject, author or chapters.',
+    purpose: 'Set course details: "level" is who it is for, "chapters" its bigger ideas with their lessons by id. Use null to clear the level, colour, picture, subject, author or chapters.',
     args: z.strictObject({
       colour: Course.shape.colour.nullable(),
       picture: Course.shape.picture.nullable(),
