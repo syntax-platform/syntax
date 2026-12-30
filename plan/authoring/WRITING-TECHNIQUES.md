@@ -162,11 +162,61 @@ That restates the rule and contains no value from the page.
 |---|---|
 | A note explains everything about a line (1) | `subjects.md`: "Explain the line that produces each result, beside that line" |
 | Asks before showing (2) | `types.md`: "End by having them predict a case they have not tried." `subjects.md`: "change one line and predict what happens" |
-| Invented stand-in words (3) | `levels.md`: "words used at home. One new word in a lesson." |
+| Invented stand-in words (3) | Not `levels.md`, as first written here: its "words used at home" is for the elementary level only. The v2 trial guidance's "Leave out ... the word string" did it, and no guidance line asked for the real word |
 | Names what it skips (4) | `writing.md` gives "you don't need to understand `public`, `static` and `void`" as the model answer |
 | Story wrapper (5) | every code example in `writing.md` is about tickets |
 
 These lines contradict each other. `writing.md` now says "Show it before you ask about it", while `types.md` still says to predict an untried case. A strong model obeys whichever line it read last. A weak one follows whichever line comes first, as section 5 explains.
+
+
+## 3b. Built: the repertoire in layers (30 December, 18:10)
+
+T'jae's direction: not hard-coded fixes, but a layered system of corrections the model learns as principles. Each correction is a principle, its reason, and the weak line it came from beside a strong one. It sits at the widest level where it holds, and is handed out only to courses where it applies.
+
+```
+general     packages/mcp/directions/writing.md            every course
+  14 corrections. Each shows its pair from another subject than the course's, so the move is learned, not the words.
+subject     packages/mcp/directions/writing-by-subject.md  only the course's own subject
+  code 8 · maths 5 · science 3. Pairs from more than one language or topic.
+narrower    packages/mcp/directions/topics/<topic>.md      one language or topic
+  only when a lesson shows a need no wider principle covers. None yet.
+```
+
+How a correction is placed. The println case ("prints what is in its brackets") is not stored as itself. It is one instance of a code principle: call each symbol by its name and show it the first time. "In c the angle is wrong", "In chapter 1 you…" and "the words around it" are one general principle: point with the exact name or text.
+
+| Level | Correction | From |
+|---|---|---|
+| general | Give each section one case: a heading, a sentence or two, then the example | W3 headings; AI's setup paragraphs |
+| general | Tie each fact to an example that shows it | technique 1 |
+| general | Show it before you ask about it | technique 2 |
+| general | Use the field's own word, with the plain word in brackets | technique 3; "Gather the x terms"; "flat mirror" |
+| general | Point with the exact name or text | "the words around it"; "In c"; "In chapter 2" |
+| general | Set apart what the learner types or sees | "int tickets = 2; . What"; outputs run into sentences |
+| general | State a rule only as wide as what was shown | "every statement ends with a semicolon"; "Physics always…" |
+| general | Cut what does not teach (now also course and screen talk, one-line comparisons) | technique 5; "You have seen every piece…" |
+| general | Leave out what you are not teaching (replaces "Say what is for later") | technique 4 |
+| code | Call each symbol by its name, and show it the first time | "what is in its brackets" |
+| code | Put keywords and names in code font; never start a sentence with one bare | "if runs the lines…" |
+| code | A person or the language does the work, never the code or the punctuation | "Brackets work out a sum" |
+| code | Keep a whole line of code out of a sentence | "comes from int tickets = 4; and…" |
+| code | Say "line of code" and "line of output", and quote an output line whole | "the line Price:" |
+| code | Keep the language's symbols out of everyday arithmetic | "price = 9 * 3 = 27" |
+| code | Show what a program prints right under it, on the same page | a separate "What You See When It Runs" page |
+| code | Show an error in a box, and say what it means in general | "cannot find symbol = missing quotes" |
+| maths | Show the general form first, then match each letter | "It is the slope m" before $C = mx + b$ |
+| maths | Say what each letter stands for, with its unit | |
+| maths | Write each kind of quantity one way | "$40", "40 dollars", "$\$40$" |
+| maths | Name the operation before the line it makes | |
+| maths | Put the answer back into the question | |
+| science | Show the diagram the question is about | "In the diagram, a ray comes in from the upper left…" with no diagram |
+| science | Give every measurement its unit and reference | "The gray 30° is to the mirror" |
+| science | Keep what was observed apart from what is explained | |
+
+Also fixed: `subjects.md` (explain a line only for what its output shows; predict a case like one seen) and `types.md` (predict a new case of a rule seen working). The example world in `writing.md` is no longer tickets everywhere.
+
+Cost: the answer that hands out the writing comes once per chat and is now about 10,700 characters (was under 9,000). The test budget is 11,000.
+
+Not built yet: mechanical checks for the countable corrections (a choice named by letter, a chapter named by number, a statement's `;` running into a sentence). They should come back as notes on a saved lesson, not refusals, so a small model is not sent round in circles.
 
 ## 4. Why teach the parts, not example sentences
 

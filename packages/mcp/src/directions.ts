@@ -62,6 +62,8 @@ export const LEVEL_NOTES = sections<Level>(read('directions/levels.md'))
 export const BLUEPRINT = commentless(read('directions/blueprint.md'))
 /** What each lesson type is for. */
 export const TYPES = sections<'understand' | 'explore' | 'practise' | 'apply' | 'master'>(read('directions/types.md'))
+/** How a lesson of one subject is written: the corrections that hold for that subject only. */
+export const SUBJECT_WRITING = sections<Teaching>(read('directions/writing-by-subject.md'))
 /** How a lesson is written: each rule, its reason and its examples by subject. */
 export const WRITING = Object.entries(sections<string>(read('directions/writing.md'))).map(([rule, body]) => {
   const lines = body.split('\n').filter(line => line.trim())

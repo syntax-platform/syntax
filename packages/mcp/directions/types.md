@@ -9,7 +9,7 @@ The learner meets a new idea, explained beside an example they can follow, then 
 
 ## explore
 
-The learner changes one thing and watches what happens, then says the rule in their own words. Use a page that shows the effect of each change: code that runs, a "try" note in code, a graph that moves. End by having them predict a case they have not tried.
+The learner changes one thing and watches what happens, then says the rule in their own words. Use a page that shows the effect of each change: code that runs, a "try" note in code, a graph that moves. End by having them predict a new case of the rule they have seen work.
 
 ## practise
 

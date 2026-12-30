@@ -8,7 +8,7 @@ import { ALL_OFFERED, scienceUnit, lessonTypeInShort, LEVEL_NAMES, LEVELS, words
 import { chaptersIn, currentChapter, lessonsIn, orderOf, taughtSoFar } from '@syntax-platform/course/blueprint'
 import { rulesOf } from '@syntax-platform/course/languages'
 import { codeTopic, endingOf, writeIn, LEARNED_BY, levelOf, pagesNamed, PICTURE_ASK, planInEnglish, runsHere, subjectWords, wayOf, workIn, type Plan, type PlanInput, type Teaching, type Way } from '@syntax-platform/course/plan'
-import { ASKING, BLUEPRINT, LEVEL_NOTES, REFERENCES, SUBJECT_NOTES, TYPES, WRITING } from './directions.ts'
+import { ASKING, BLUEPRINT, LEVEL_NOTES, REFERENCES, SUBJECT_NOTES, SUBJECT_WRITING, TYPES, WRITING } from './directions.ts'
 
 function referenceFor(subject: Teaching, topic: string) {
   const own = REFERENCES.filter(one => one.subject === (wayOf(subject, topic) === 'puzzles' ? 'maths' : subject))
@@ -171,6 +171,7 @@ export function writeNext(plan: Plan, courseId: string, course: Pick<CourseDoc, 
     `${saved}\nNext: ${next}`,
     ...(whole ? [
       `## How a lesson is written\n\n${writingFor(plan.subject)}`,
+      ...(SUBJECT_WRITING[plan.subject] ? [`## How a ${plan.subject} lesson is written\n\n${SUBJECT_WRITING[plan.subject]}`] : []),
       `## The page kinds\n\nSend each page with "kind" and its fields. ? means optional. read_lesson_types gives an example of one.\n\n${lessonTypesText(types, plan)}`,
     ] : []),
     `## Write this now\n\n${briefOf(plan, course)}`,

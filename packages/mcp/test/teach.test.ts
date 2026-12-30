@@ -44,7 +44,7 @@ it('gives each subject its own key, and opens and ends on the next call', () => 
   }
   holds(howToBlueprint({ subject: 'code', topic: 'Python', learner: 'never wrote code', level: 'beginner', ...ready }), 'indentation')
   holds(howToBlueprint({ subject: 'maths', topic: 'quadratic equations', learner: 'grade 10', level: 'high-school', ...ready }), '# Quadratics')
-  holds(howToBlueprint({ subject: 'code', topic: 'Java', learner: 'new', ...ready }), 'explained first, or named as for later')
+  holds(howToBlueprint({ subject: 'code', topic: 'Java', learner: 'new', ...ready }), 'asks about is explained first')
 })
 
 it('has the person asked first when the request leaves too much open, and never twice', () => {
@@ -91,7 +91,8 @@ it('hands out the writing, the page kinds and the first brief once the blueprint
   assert.match(text.split('\n').at(-1)!, /^Next: write_lesson \{"courseId":"c1","chapter":1,/)
   for (const subject of SUBJECT_KEYS) for (const level of LEVELS) {
     const { length } = writeNext({ ...plan, subject, level }, 'c1', null, lessonTypes, 'Saved.', true)
-    assert.ok(length < 9000, `${subject}, ${level}: ${length}`)
+    // Handed out once per chat. It holds the writing repertoire: the general layer and the course's own subject layer.
+    assert.ok(length < 11000, `${subject}, ${level}: ${length}`)
   }
   // Each lesson after is the brief alone.
   const short = writeNext(plan, 'c1', null, lessonTypes, 'Saved.', false)

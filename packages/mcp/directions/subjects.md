@@ -23,7 +23,7 @@ For SNC2D, follow the learner's class: their unit names and order come first, wh
 
 ## code
 
-Start from a small program that runs, and show what it prints. Explain the line that produces each result, beside that line. Then let the learner change one line and predict what happens, then finish a part of a program, then write one. Separate what a line stores, what it prints and what it returns. Every piece of code a question shows is explained first, or named as for later. Test a rule on both sides of its boundary, so a program that always gives one answer fails.
+Start from a small program that runs, and show what it prints. Explain a line only for what its output shows; the rest waits for the example that shows it. Then let the learner change one line and see what happens, predict a case like one they have seen, then finish a part of a program, then write one. Separate what a line stores, what it prints and what it returns. Every piece of code a question asks about is explained first. Test a rule on both sides of its boundary, so a program that always gives one answer fails.
 
 ## maths
 
