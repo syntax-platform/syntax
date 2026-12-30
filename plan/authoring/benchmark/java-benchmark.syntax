@@ -62,6 +62,19 @@
         "build-text",
         "crew-badge"
       ]
+    },
+    {
+      "id": "decisions",
+      "name": "Make Decisions",
+      "about": "Compare values, and have the program choose what to do: one block with if, one of two with else, one of several with else if. You'll also combine conditions with and, or and not.",
+      "lessons": [
+        "compare-values",
+        "decide-with-if",
+        "if-else",
+        "else-if",
+        "combine-conditions",
+        "launch-decision"
+      ]
     }
   ],
   "lessons": [
@@ -2563,6 +2576,584 @@
             "why": "`repeat()` drew the lines, `toUpperCase()` made the name, and `\\\"` put the quotes around it.",
             "worked": {
               "ran": "1xgbkvh",
+              "on": "Java 25 (TeaVM 0.17)"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "compare-values",
+      "name": "Compare Two Values",
+      "pages": [
+        {
+          "id": "comparisons",
+          "kind": "text",
+          "input": {
+            "title": "Is It True?",
+            "body": "## Comparison Operators\nA comparison checks two values and gives back `true` or `false`, a `boolean`:\n```java\nint fuel = 40;\nSystem.out.println(fuel > 20);\nSystem.out.println(fuel < 20);\nSystem.out.println(fuel == 40);\n```\nThis prints:\n```text\ntrue\nfalse\ntrue\n```\n`>` means greater than, `<` less than, `>=` greater than or equal to, and `<=` less than or equal to. `==` means equal to, and `!=` means not equal to."
+          }
+        },
+        {
+          "id": "which-are-true",
+          "kind": "choose-many",
+          "input": {
+            "prompt": "`crew` holds 4. Each of these goes inside `println`. Which of them print true?",
+            "choices": [
+              {
+                "id": "ge",
+                "label": "crew >= 4"
+              },
+              {
+                "id": "ne",
+                "label": "crew != 6"
+              },
+              {
+                "id": "lt",
+                "label": "crew < 4",
+                "hint": "4 isn't less than 4. crew <= 4 would be true."
+              },
+              {
+                "id": "eq",
+                "label": "crew == 5",
+                "hint": "crew holds 4, not 5."
+              }
+            ],
+            "answers": [
+              "ge",
+              "ne"
+            ],
+            "why": "`4 >= 4` is true because 4 equals 4, and `4 != 6` is true because 4 and 6 differ."
+          }
+        },
+        {
+          "id": "two-equals",
+          "kind": "text",
+          "input": {
+            "title": "One = or Two",
+            "body": "## = Stores, == Compares\n`=` stores a value, as in `fuel = 50;`. `==` asks whether two values are equal. Writing one `=` where a comparison belongs is a common mistake:\n```java\nSystem.out.println(fuel = 50);\n```\nThis doesn't compare. It stores 50 in `fuel` and prints `50`.\n\n## Text Uses equals()\nTo compare two pieces of text, use `equals()`, as in chapter 4. `==` on text doesn't check the characters, so it can give `false` for the same text."
+          }
+        },
+        {
+          "id": "fuel-checks",
+          "kind": "workspace",
+          "input": {
+            "title": "Run the Fuel Checks",
+            "teach": "## A Comparison Joined to Text\nPut the comparison in parentheses, so Java works it out before joining it to the label:\n```java\nint water = 30;\nSystem.out.println(\"Enough water: \" + (water >= 25));\n```\nThis prints `Enough water: true`.",
+            "prompt": "The launch needs at least 50 fuel and exactly 4 crew. Print each check:\n\n```text\nEnough fuel: false\nFull crew: true\n```",
+            "language": "java",
+            "files": [
+              {
+                "name": "Main.java",
+                "code": "public class Main {\n    public static void main(String[] args) {\n        int fuel = 45;\n        int crew = 4;\n        \n    }\n}\n",
+                "solution": "public class Main {\n    public static void main(String[] args) {\n        int fuel = 45;\n        int crew = 4;\n        System.out.println(\"Enough fuel: \" + (fuel >= 50));\n        System.out.println(\"Full crew: \" + (crew == 4));\n    }\n}\n"
+              }
+            ],
+            "tests": [
+              {
+                "prints": "Enough fuel: false\nFull crew: true",
+                "hint": "\"At least 50\" includes 50 itself. Which operator means greater than or equal to?"
+              }
+            ],
+            "hints": [
+              "At least 50 is fuel >= 50. Exactly 4 is crew == 4, with two equals signs.",
+              "The first line is System.out.println(\"Enough fuel: \" + (fuel >= 50));"
+            ],
+            "why": "45 is less than 50, so the fuel check was `false`. `crew == 4` was `true`.",
+            "worked": {
+              "ran": "1ijmdyp",
+              "on": "Java 25 (TeaVM 0.17)"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "decide-with-if",
+      "name": "Decide with if",
+      "pages": [
+        {
+          "id": "if-statement",
+          "kind": "text",
+          "input": {
+            "title": "Run Code Only When",
+            "body": "## if\nAn `if` statement runs its code only when its condition is `true`. The condition goes in parentheses, and the code to run goes between curly braces:\n```java\nint fuel = 15;\nif (fuel < 20) {\n    System.out.println(\"Refuel now\");\n}\nSystem.out.println(\"Check done\");\n```\nThis prints:\n```text\nRefuel now\nCheck done\n```\nWith `fuel` at 30, the condition is `false`, so Java skips the braces and prints only `Check done`."
+          }
+        },
+        {
+          "id": "trace-if",
+          "kind": "read-code",
+          "input": {
+            "title": "Follow the Decision",
+            "body": "Two `if` statements check the same variable. The notes follow what Java does with each.",
+            "language": "java",
+            "code": "public class Main {\n    public static void main(String[] args) {\n        int crew = 3;\n        if (crew > 2) {\n            System.out.println(\"Enough crew\");\n        }\n        if (crew > 5) {\n            System.out.println(\"Too many crew\");\n        }\n    }\n}\n",
+            "notes": [
+              {
+                "on": "if (crew > 2) {",
+                "say": "`3 > 2` is `true`, so Java runs the line inside these braces."
+              },
+              {
+                "on": "System.out.println(\"Enough crew\");",
+                "say": "This prints `Enough crew`."
+              },
+              {
+                "on": "if (crew > 5) {",
+                "say": "`3 > 5` is `false`, so Java skips everything up to the matching `}`."
+              },
+              {
+                "on": "System.out.println(\"Too many crew\");",
+                "say": "Java never runs this line, so nothing more is printed."
+              }
+            ]
+          }
+        },
+        {
+          "id": "predict-if",
+          "before": [
+            {
+              "text": "```java\nint water = 50;\nif (water < 10) {\n    System.out.println(\"Low\");\n}\nSystem.out.println(\"Done\");\n```"
+            }
+          ],
+          "kind": "choose-one",
+          "input": {
+            "prompt": "What does this code print?",
+            "choices": [
+              {
+                "id": "done-only",
+                "label": "Done"
+              },
+              {
+                "id": "both",
+                "label": "Low, then Done on the next line",
+                "hint": "50 < 10 is false, so Java skips the line inside the braces."
+              },
+              {
+                "id": "nothing",
+                "label": "Nothing",
+                "hint": "Done is outside the braces, so it prints whatever the condition is."
+              }
+            ],
+            "answer": "done-only",
+            "why": "`50 < 10` is `false`, so Java skips the braces. `Done` comes after them, so it always prints."
+          }
+        },
+        {
+          "id": "hatch-alarm",
+          "kind": "workspace",
+          "input": {
+            "title": "Sound the Hatch Alarm",
+            "teach": "## Shape of an if\n```java\nif (speed > 100) {\n    System.out.println(\"Slow down\");\n}\n```\nThe condition is in parentheses, with no semicolon after them. The code to run is between the braces.",
+            "prompt": "When `doorsOpen` is more than 0, print `Close the hatch` before the last line. Add an `if` so it prints:\n\n```text\nClose the hatch\nCheck complete\n```",
+            "language": "java",
+            "files": [
+              {
+                "name": "Main.java",
+                "code": "public class Main {\n    public static void main(String[] args) {\n        int doorsOpen = 1;\n        \n        System.out.println(\"Check complete\");\n    }\n}\n",
+                "solution": "public class Main {\n    public static void main(String[] args) {\n        int doorsOpen = 1;\n        if (doorsOpen > 0) {\n            System.out.println(\"Close the hatch\");\n        }\n        System.out.println(\"Check complete\");\n    }\n}\n"
+              }
+            ],
+            "tests": [
+              {
+                "prints": "Close the hatch\nCheck complete",
+                "hint": "Is your if above the last line, with its condition in parentheses and its println inside braces?"
+              }
+            ],
+            "hints": [
+              "The condition is doorsOpen > 0.",
+              "Write if (doorsOpen > 0) { on one line, the println on the next, and } after it."
+            ],
+            "why": "`1 > 0` was `true`, so Java ran the line inside the braces, then went on to the last line.",
+            "worked": {
+              "ran": "f0058o",
+              "on": "Java 25 (TeaVM 0.17)"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "if-else",
+      "name": "One Way or the Other: else",
+      "pages": [
+        {
+          "id": "else",
+          "kind": "text",
+          "input": {
+            "title": "Otherwise",
+            "body": "## else\n`else` gives the code to run when the condition is `false`. Exactly one of the two blocks runs:\n```java\nint fuel = 15;\nif (fuel >= 20) {\n    System.out.println(\"Ready\");\n} else {\n    System.out.println(\"Refuel first\");\n}\n```\nThis prints `Refuel first`, because `15 >= 20` is `false`. With `fuel` at 20 or more, it prints `Ready` instead."
+          }
+        },
+        {
+          "id": "predict-else",
+          "before": [
+            {
+              "text": "```java\nint crewReady = 20;\nif (crewReady >= 20) {\n    System.out.println(\"Go\");\n} else {\n    System.out.println(\"Hold\");\n}\n```"
+            }
+          ],
+          "kind": "choose-one",
+          "input": {
+            "prompt": "What does this code print?",
+            "choices": [
+              {
+                "id": "go",
+                "label": "Go"
+              },
+              {
+                "id": "hold",
+                "label": "Hold",
+                "hint": "20 >= 20 is true, because >= includes equal."
+              },
+              {
+                "id": "both",
+                "label": "Go, then Hold on the next line",
+                "hint": "Only one of the two blocks ever runs."
+              }
+            ],
+            "answer": "go",
+            "why": "`20 >= 20` is `true`, so the `if` block runs and the `else` block is skipped."
+          }
+        },
+        {
+          "id": "day-or-night",
+          "kind": "workspace",
+          "input": {
+            "title": "Day or Night Landing",
+            "teach": "## Two Blocks, One Runs\n```java\nint windSpeed = 12;\nif (windSpeed <= 30) {\n    System.out.println(\"Wind OK\");\n} else {\n    System.out.println(\"Too windy\");\n}\n```\nThis prints `Wind OK`.",
+            "prompt": "Print `Day landing` when `hour` is less than 18, and `Night landing` otherwise. With `hour` at 20, it prints:\n\n```text\nNight landing\n```",
+            "language": "java",
+            "files": [
+              {
+                "name": "Main.java",
+                "code": "public class Main {\n    public static void main(String[] args) {\n        int hour = 20;\n        \n    }\n}\n",
+                "solution": "public class Main {\n    public static void main(String[] args) {\n        int hour = 20;\n        if (hour < 18) {\n            System.out.println(\"Day landing\");\n        } else {\n            System.out.println(\"Night landing\");\n        }\n    }\n}\n"
+              }
+            ],
+            "tests": [
+              {
+                "prints": "Night landing",
+                "hint": "Does each println sit inside its own block, one after if and one after else?"
+              }
+            ],
+            "hints": [
+              "The condition is hour < 18.",
+              "Day landing goes in the if block, and Night landing in the else block."
+            ],
+            "why": "`20 < 18` was `false`, so Java skipped the `if` block and ran the `else` block.",
+            "worked": {
+              "ran": "ou0nh9",
+              "on": "Java 25 (TeaVM 0.17)"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "else-if",
+      "name": "More Than Two Ways: else if",
+      "pages": [
+        {
+          "id": "else-if-chain",
+          "kind": "text",
+          "input": {
+            "title": "Several Conditions in Turn",
+            "body": "## else if\n`else if` adds another condition. Java checks the conditions from the top and runs the block of the **first** one that is `true`. It skips the rest:\n```java\nint fuel = 60;\nif (fuel >= 80) {\n    System.out.println(\"Full\");\n} else if (fuel >= 40) {\n    System.out.println(\"Half\");\n} else {\n    System.out.println(\"Low\");\n}\n```\nThis prints `Half`. `60 >= 80` is `false`, then `60 >= 40` is `true`, so Java prints `Half` and skips the `else`."
+          }
+        },
+        {
+          "id": "predict-chain-order",
+          "before": [
+            {
+              "text": "```java\nint size = 90;\nif (size > 50) {\n    System.out.println(\"Big\");\n} else if (size > 10) {\n    System.out.println(\"Small\");\n}\n```"
+            }
+          ],
+          "kind": "choose-one",
+          "input": {
+            "prompt": "What does this code print?",
+            "choices": [
+              {
+                "id": "big",
+                "label": "Big"
+              },
+              {
+                "id": "small",
+                "label": "Small",
+                "hint": "Java runs only the first true block. 90 > 50 is true, so it stops there."
+              },
+              {
+                "id": "both",
+                "label": "Big, then Small on the next line",
+                "hint": "In an if and else if chain, only one block runs."
+              }
+            ],
+            "answer": "big",
+            "why": "`90 > 50` is `true`, so Java runs the first block and skips everything after it, though `90 > 10` is true too."
+          }
+        },
+        {
+          "id": "order-the-checks",
+          "kind": "put-in-order",
+          "input": {
+            "prompt": "Put the lines in order so the program prints `Warm` when `temp` is 25.",
+            "items": [
+              {
+                "id": "if-hot",
+                "label": "if (temp > 30) {"
+              },
+              {
+                "id": "hot",
+                "label": "    System.out.println(\"Hot\");"
+              },
+              {
+                "id": "else-if",
+                "label": "} else if (temp > 20) {"
+              },
+              {
+                "id": "warm",
+                "label": "    System.out.println(\"Warm\");"
+              },
+              {
+                "id": "close",
+                "label": "}"
+              }
+            ],
+            "why": "The highest check comes first. 25 isn't above 30, so Java moves to `temp > 20`, which is `true`, and prints `Warm`."
+          }
+        },
+        {
+          "id": "signal-level",
+          "kind": "workspace",
+          "input": {
+            "title": "Rate the Signal",
+            "teach": "## Order Matters\nPut the highest check first. Each `else if` is reached only when every check above it was `false`:\n```java\nif (score >= 90) {\n    System.out.println(\"A\");\n} else if (score >= 75) {\n    System.out.println(\"B\");\n}\n```",
+            "prompt": "Print `Strong` when `signal` is at least 70, `Weak` when it is at least 30, and `Lost` otherwise. With `signal` at 45, it prints:\n\n```text\nWeak\n```",
+            "language": "java",
+            "files": [
+              {
+                "name": "Main.java",
+                "code": "public class Main {\n    public static void main(String[] args) {\n        int signal = 45;\n        \n    }\n}\n",
+                "solution": "public class Main {\n    public static void main(String[] args) {\n        int signal = 45;\n        if (signal >= 70) {\n            System.out.println(\"Strong\");\n        } else if (signal >= 30) {\n            System.out.println(\"Weak\");\n        } else {\n            System.out.println(\"Lost\");\n        }\n    }\n}\n"
+              }
+            ],
+            "tests": [
+              {
+                "prints": "Weak",
+                "hint": "Is the check for 70 first? If 30 comes first, 45 stops there, and 90 would print Weak too."
+              }
+            ],
+            "hints": [
+              "Start with if (signal >= 70), then else if (signal >= 30), then else.",
+              "Each block holds one println: Strong, Weak, then Lost."
+            ],
+            "why": "`45 >= 70` was `false` and `45 >= 30` was `true`, so Java printed `Weak` and skipped the `else`.",
+            "worked": {
+              "ran": "178s1y3",
+              "on": "Java 25 (TeaVM 0.17)"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "combine-conditions",
+      "name": "Combine Conditions",
+      "pages": [
+        {
+          "id": "and-or-not",
+          "kind": "text",
+          "input": {
+            "title": "And, Or, Not",
+            "body": "## Three Logical Operators\n- `&&` means **and**: `true` only when both sides are `true`.\n- `||` means **or**: `true` when at least one side is `true`.\n- `!` means **not**: it turns `true` into `false`, and `false` into `true`.\n```java\nint fuel = 60;\nboolean doorsShut = true;\nSystem.out.println(fuel >= 50 && doorsShut);\nSystem.out.println(fuel < 10 || !doorsShut);\n```\nThis prints:\n```text\ntrue\nfalse\n```\nIn the second line, `60 < 10` is `false` and `!doorsShut` is `false`, so `||` gives `false`."
+          }
+        },
+        {
+          "id": "which-launch",
+          "kind": "choose-many",
+          "input": {
+            "prompt": "`fuel` is 30 and `ready` is `true`. Each of these goes inside `println`. Which of them print true?",
+            "choices": [
+              {
+                "id": "or",
+                "label": "fuel > 50 || ready"
+              },
+              {
+                "id": "not",
+                "label": "!(fuel > 50)"
+              },
+              {
+                "id": "and",
+                "label": "fuel > 50 && ready",
+                "hint": "&& needs both sides true, and 30 > 50 is false."
+              },
+              {
+                "id": "not-ready",
+                "label": "!ready",
+                "hint": "ready is true, so !ready is false."
+              }
+            ],
+            "answers": [
+              "or",
+              "not"
+            ],
+            "why": "`||` needs just one side true, and `ready` is. `30 > 50` is `false`, so `!` turns it to `true`."
+          }
+        },
+        {
+          "id": "go-no-go",
+          "kind": "workspace",
+          "input": {
+            "title": "Go or No Go",
+            "teach": "## A Combined Condition in an if\n```java\nif (wind <= 30 && !raining) {\n    System.out.println(\"Fly\");\n}\n```\nThe block runs only when the wind is low enough **and** it isn't raining.",
+            "prompt": "Print `Go for launch` when `fuel` is at least 80 **and** `crewReady` is `true`. Otherwise print `No go`. With these values, it prints:\n\n```text\nNo go\n```",
+            "language": "java",
+            "files": [
+              {
+                "name": "Main.java",
+                "code": "public class Main {\n    public static void main(String[] args) {\n        int fuel = 85;\n        boolean crewReady = false;\n        \n    }\n}\n",
+                "solution": "public class Main {\n    public static void main(String[] args) {\n        int fuel = 85;\n        boolean crewReady = false;\n        if (fuel >= 80 && crewReady) {\n            System.out.println(\"Go for launch\");\n        } else {\n            System.out.println(\"No go\");\n        }\n    }\n}\n"
+              }
+            ],
+            "tests": [
+              {
+                "prints": "No go",
+                "hint": "Both have to be true for Go. Which operator needs both sides true?"
+              }
+            ],
+            "hints": [
+              "The condition is fuel >= 80 && crewReady.",
+              "Put \"Go for launch\" in the if block and \"No go\" in the else block."
+            ],
+            "why": "The fuel was enough, but `crewReady` was `false`, so `&&` gave `false` and the `else` block ran.",
+            "worked": {
+              "ran": "srovze",
+              "on": "Java 25 (TeaVM 0.17)"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "launch-decision",
+      "name": "Chapter Check: Launch Decision",
+      "pages": [
+        {
+          "id": "check-compare",
+          "before": [
+            {
+              "text": "```java\nSystem.out.println(8 <= 8);\n```"
+            }
+          ],
+          "kind": "choose-one",
+          "input": {
+            "prompt": "What does this statement print?",
+            "choices": [
+              {
+                "id": "true",
+                "label": "true"
+              },
+              {
+                "id": "false",
+                "label": "false",
+                "hint": "<= includes equal, and 8 equals 8."
+              },
+              {
+                "id": "eight",
+                "label": "8",
+                "hint": "A comparison gives true or false, not a number."
+              }
+            ],
+            "answer": "true",
+            "why": "`8 <= 8` is `true`, because `<=` includes equal."
+          }
+        },
+        {
+          "id": "check-chain",
+          "before": [
+            {
+              "text": "```java\nint speed = 100;\nif (speed >= 120) {\n    System.out.println(\"Launch\");\n} else if (speed >= 60) {\n    System.out.println(\"Orbit\");\n} else {\n    System.out.println(\"Wait\");\n}\n```"
+            }
+          ],
+          "kind": "choose-one",
+          "input": {
+            "prompt": "What does this code print?",
+            "choices": [
+              {
+                "id": "orbit",
+                "label": "Orbit"
+              },
+              {
+                "id": "launch",
+                "label": "Launch",
+                "hint": "100 >= 120 is false, so Java skips that block."
+              },
+              {
+                "id": "wait",
+                "label": "Wait",
+                "hint": "100 >= 60 is true, so Java stops at that block."
+              }
+            ],
+            "answer": "orbit",
+            "why": "`100 >= 120` is `false`, then `100 >= 60` is `true`, so Java prints `Orbit` and skips the `else`."
+          }
+        },
+        {
+          "id": "check-logic",
+          "before": [
+            {
+              "text": "```java\nSystem.out.println(5 > 4 && 3 > 4);\n```"
+            }
+          ],
+          "kind": "choose-one",
+          "input": {
+            "prompt": "What does this code print?",
+            "choices": [
+              {
+                "id": "false",
+                "label": "false"
+              },
+              {
+                "id": "true",
+                "label": "true",
+                "hint": "&& needs both sides true, and 3 > 4 is false."
+              },
+              {
+                "id": "error",
+                "label": "Java shows an error",
+                "hint": "Combining two comparisons with && is fine. It runs."
+              }
+            ],
+            "answer": "false",
+            "why": "`5 > 4` is `true`, but `3 > 4` is `false`, and `&&` needs both."
+          }
+        },
+        {
+          "id": "launch-decision",
+          "kind": "workspace",
+          "input": {
+            "title": "Make the Launch Decision",
+            "teach": "## What You Can Use\n\n- `>`, `<`, `>=`, `<=`, `==` and `!=` compare values.\n- `if`, `else if` and `else` run one block, the first whose condition is true.\n- `&&`, `||` and `!` combine conditions.",
+            "prompt": "Print `Launch` when `fuel` is at least 80 and `wind` is at most 25. Otherwise, print `Hold: refuel` when `fuel` is under 80, or `Hold: wind` when it is the wind. With these values, it prints:\n\n```text\nHold: wind\n```",
+            "language": "java",
+            "files": [
+              {
+                "name": "Main.java",
+                "code": "public class Main {\n    public static void main(String[] args) {\n        int fuel = 90;\n        int wind = 40;\n        \n    }\n}\n",
+                "solution": "public class Main {\n    public static void main(String[] args) {\n        int fuel = 90;\n        int wind = 40;\n        if (fuel >= 80 && wind <= 25) {\n            System.out.println(\"Launch\");\n        } else if (fuel < 80) {\n            System.out.println(\"Hold: refuel\");\n        } else {\n            System.out.println(\"Hold: wind\");\n        }\n    }\n}\n"
+              }
+            ],
+            "tests": [
+              {
+                "prints": "Hold: wind",
+                "hint": "Check the launch first. If it fails and the fuel is fine, the wind must be the reason."
+              }
+            ],
+            "hints": [
+              "Start with if (fuel >= 80 && wind <= 25) for Launch.",
+              "Then else if (fuel < 80) for \"Hold: refuel\", and else for \"Hold: wind\"."
+            ],
+            "why": "The wind was over 25, so the launch check was `false`. The fuel was enough, so Java reached the `else` and printed `Hold: wind`.",
+            "worked": {
+              "ran": "50er6u",
               "on": "Java 25 (TeaVM 0.17)"
             }
           }
