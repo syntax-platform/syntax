@@ -213,6 +213,7 @@ What is still wrong in draft 2, and the layer of the plan that answers it:
 | Code typed into a question, and code shown as text instead of a code figure | Ch 1 lesson 3; Ch 2 lesson 6; Ch 3 lessons 8 and 9 | C (each page kind says where its code goes) |
 | A question that works most of the answer for the learner; a question that asks two things | Ch 3, lesson 8 | A (check on a new case; one question, one answer) |
 | Program and output in one fill-gaps box | Ch 2, lesson 4 | C |
+| A first line that only says the title again: "Run Your First Java Program" over "This is a whole Java program. It is ready to run." (T'jae: it keeps coming back) | Ch 1, lesson 1, and often elsewhere | A (writing guidance: the draft now names it as a line to leave out) |
 
 What the author found confusing in Syntax itself:
 - Syntax says "N things to look at when the course is finished" after a save, and does not say what they are until the end.
@@ -221,6 +222,86 @@ What the author found confusing in Syntax itself:
 - The workspace guidance asks for a function to test, while the Java notes say to test printed output.
 
 These go in step 4 of the order of work. None of them needs a new rule.
+
+### Stiff lines in draft 2, and how a tutor would say them
+
+T'jae: "the writing's still weird". The cause is partly the draft guidance itself, which said "Short sentences, one fact each", so the AI wrote clipped, definition-style lines. The draft now asks for a tutor's voice instead ("Talk to the learner like a tutor beside them"), with these as its kind of example.
+
+| Draft 2 says | A tutor would say |
+| --- | --- |
+| "This is a whole Java program. It is ready to run." | (nothing: the title already says it) |
+| "Press Run. The output panel shows one line:" | "Press Run. The output panel will say:" |
+| "The words the program prints are the ones inside the quotes, "Hello". Change them, press Run again, and the output changes too." | "Change the words in the quotes and press Run again. The output changes with them." |
+| "System.out.println prints a line of output. What it prints goes inside the brackets." | "System.out.println shows a line on the screen. Put what it should show inside the brackets." |
+| "The ; at the end closes the statement. A statement is one instruction. Leave it out and Java will not run the program." | "Each instruction, called a statement, ends with ;. Leave it off and Java won't run your program." |
+| "A number needs no quotes. Output line 2: 3. Each println starts a new line, so the 3 sits under the words." | "Numbers don't need quotes. Each println starts a new line, so 3 shows up under the words." |
+| "With no quotes, Java works out the sum before printing. Output line 3: 6, the price of two tickets." | "Without quotes, Java does the sum first, so this line prints 6." |
+| "A variable is a named place that keeps a value for later lines." | "A variable gives a value a name, so later lines can use it." |
+| "= stores the value on the right in the variable on the left. It is an instruction, not a question." | "= puts the value on the right into the variable on the left. It doesn't ask whether they're equal, the way it does in maths." |
+| "The two lines above print nothing. Output appears only when println runs:" | "Saving a value doesn't show anything. You only see output when println runs:" |
+| "A rule can look right and still be wrong at the edge. Run it for the last order that should not get 2 off and the first one that should." | "A rule can look right and still go wrong at exactly 5. Try 4 tickets, which gets no discount, and 5, which does." |
+| "Nothing new here. Everything this program needs has come before:" | "You've already seen everything this program needs:" |
+
+**Hello World first.** For a beginner programming course, the draft example now suggests opening with a program that prints `Hello, World!`, as most courses do, with the course's own story (tickets) once the basics are in. It is a suggested default, not a rule: a person who asks for another start gets it.
+
+**A gentler first coding page.** T'jae found that opening straight onto the code page feels abrupt. Three mock-ups of showing the question first and the code a click later are in a design canvas (linked from the PR). The pick: the code waits as a narrow strip at the right and slides in, so the question never moves. Not built until T'jae chooses.
+
+### Side by side: our "What You Just Did" page and W3Schools
+
+T'jae: "the text is just really, really hard to read". The page below is the one they quoted. W3Schools' Java Output and Java Syntax pages teach the same three ideas.
+
+```
+W3SCHOOLS (Java Output, Java Syntax)             DRAFT 2, "What You Just Did"
+──────────────────────────────────────────────   ──────────────────────────────────────────────
+Print Text                                       What You Just Did      ← a title with no meaning
+  one sentence: use println() to print text        Printing             ← a second title
+  [example box]  [Try it Yourself]                 "System.out.println prints a line of output.
+                                                    What it prints goes inside the brackets."
+                                                                        ← two facts the example shows
+                                                   [example] Output: Tickets on sale
+Double Quotes                                    Quotes
+  one sentence: text goes inside double quotes     "Words go inside quotes. Java prints them
+  one sentence: without them, an error              exactly as written. The quotes themselves
+  [example: a line that works, one that fails]      are not printed."   ← three facts, no example
+Note: each statement ends with a semicolon       The Semicolon
+                                                   "The ; at the end closes the statement.
+                                                    A statement is one instruction. Leave it out
+                                                    and Java will not run the program."
+                                                                        ← a definition nobody needs
+                                                                          yet, and no example
+```
+
+What W3Schools does that we don't:
+1. **Each section opens with what to do,** in one plain sentence ("use…", "wrap… in…"), not a description of how Java behaves.
+2. **The example does the explaining.** The words don't repeat what the box already shows.
+3. **It shows what goes wrong:** a line without quotes, next to one with them. A learner remembers the mistake better than the rule.
+4. **Small facts are asides,** like the semicolon, not sections of their own with a definition.
+5. **Nothing is named before it is needed.** "Statement" never appears on a first page.
+
+The same page, rewritten that way:
+
+```
+## Printing
+Use System.out.println() to show text on the screen:
+
+    System.out.println("Hello, World!");
+
+The output panel will say:
+
+    Hello, World!
+
+## Quotes
+Put the text inside double quotes. Without them, Java stops with an error:
+
+    System.out.println("This works");
+    System.out.println(This does not);
+
+End each line of code with a semicolon (;), as above.
+```
+
+**The highlighted full stop.** In lesson 1 the task said "so it prints `Tickets on sale`." with the full stop right after the code. A learner can't tell whether the full stop is part of what to print, and if they type it, the test marks it as wrong. Syntax draws this correctly. The fault is in the writing, so the guidance now says: exact text to type or print goes in a code box on its own line, never mid-sentence beside a full stop.
+
+These two rules are now in the draft guidance: "Start each section with what to do" (with the semicolon line above as its example), and the code box for exact text.
 
 ## Appendix: the draft given to the AI in section 6
 

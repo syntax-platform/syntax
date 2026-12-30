@@ -18,7 +18,7 @@ import { Divider } from './Divider'
 import { editingOf, type Editing } from './editing'
 import { keep, readKept } from './kept'
 import { isLarge, useArrival, type Asks } from '../engine/language'
-import { isAsking, Results, verdictOf, type Checked, type Played, type ResultTab } from './Results'
+import { isAsking, Results, ResultTabs, verdictOf, type Checked, type Played, type ResultTab } from './Results'
 import { LEAST, MOST, USUAL, useSplit } from './split'
 import { Teach } from './Teach'
 import type { Slip, Way, WorkEditorHandle, WorkEditorProps } from './WorkEditor'
@@ -435,15 +435,12 @@ export function WorkspacePage({ page, context }: { page: PageDoc; context: PageC
         <CapsuleControl className="sx-work-places" ariaLabel="Parts of the Lesson" value={place} onChange={goTo} testId="work-places"
           choices={[{ value: 'task', label: 'Task' }, { value: 'code', label: 'Code' }, evaluation === 'correct' ? { value: 'results', label: `${task.tests.length}/${task.tests.length}`, ariaLabel: 'Results, every test passes', picture: <Check aria-hidden="true" /> } : { value: 'results', label: 'Results' }]} />
       ) : null}
-      {/* The question stands on the left, as on every page where code is typed, and the code on the right. */}
+      {/* The question stands alone on the left, as on every page where code is typed. The code is on the right, with what
+          it does under it and the switch between its output and its tests over it, beside Reset. */}
       <div className="sx-work-asks">
         <Teach title={input.title} teach={input.teach} task={input.prompt} language={task.language} ref={teach} />
-        {inPlaces ? null : <Divider way="down" label="Between the Explaining and the Results" at={split.words} least={LEAST.words} most={MOST.words} usual={USUAL.words} onMove={(at, done) => setSplit('words', at, done)} />}
-        <Results task={task} tab={tab} onTab={setTab} played={played} live={live ?? (atWork === 'waits' ? NOTHING_YET : null)} checked={checked} checking={checking || atWork === 'waits'} failed={failed} stale={stale} allPass={over} won={evaluation === 'correct'} inCode={!inPlaces && !!tools && tools.Editor !== PlainEditor} onType={handlers.type} onGo={go}>
-          {onSide ? null : run()}
-        </Results>
       </div>
-      {inPlaces ? null : <Divider way="across" flip label="Between the Code and What It Does" at={split.code} least={LEAST.code} most={MOST.code} usual={USUAL.code} onMove={(at, done) => setSplit('code', at, done)} />}
+      {inPlaces ? null : <Divider way="across" flip label="Between the Question and the Code" at={split.code} least={LEAST.code} most={MOST.code} usual={USUAL.code} onMove={(at, done) => setSplit('code', at, done)} />}
       <div className="sx-work-coding">
         <section className="sx-work-code sx-work-window" aria-label="Code">
           <header>
@@ -453,6 +450,8 @@ export function WorkspacePage({ page, context }: { page: PageDoc; context: PageC
                 picture: slip?.file === file.name ? <span className="sx-work-dot" /> : file.locked ? <Lock aria-hidden="true" /> : undefined,
               }))} />
             ) : <h3>{open}</h3>}
+            <div className="sx-work-tools">
+            {inPlaces ? null : <ResultTabs task={task} tab={tab} onTab={setTab} checked={checked} allPass={over} />}
             {evaluation === 'revealed' && answer.mine && !same(answer.mine, answer.files) ? (
               <CapsuleControl size="small" ariaLabel="Whose Code" value={mine ? 'mine' : 'answer'} testId="work-whose" choices={[{ value: 'answer', label: 'Answer' }, { value: 'mine', label: 'Your Code' }]} onChange={next => {
                 setMine(next === 'mine')
@@ -463,12 +462,15 @@ export function WorkspacePage({ page, context }: { page: PageDoc; context: PageC
                 {atStart && wasReset ? <><Undo2 aria-hidden="true" />Undo Reset</> : <><RotateCcw aria-hidden="true" />Reset</>}
               </button>
             )}
-            {inPlaces && !onSide ? run() : null}
+            {onSide ? null : run()}
+            </div>
           </header>
           <div className="sx-work-write" data-over={over || undefined}>
             {tools ? <tools.Editor ref={editor} files={editorFiles} open={open} editing={tools.editing} places={kept?.cursors} readOnly={over} slip={slip} onSlipGone={handlers.slipGone} onChange={handlers.change} onRun={handlers.run} onCheck={handlers.check} onFocus={setTyping} /> : null}
           </div>
         </section>
+        {inPlaces ? null : <Divider way="down" label="Between the Code and What It Does" at={split.words} least={LEAST.words} most={MOST.words} usual={USUAL.words} onMove={(at, done) => setSplit('words', at, done)} />}
+        <Results task={task} tabs={inPlaces} tab={tab} onTab={setTab} played={played} live={live ?? (atWork === 'waits' ? NOTHING_YET : null)} checked={checked} checking={checking || atWork === 'waits'} failed={failed} stale={stale} allPass={over} won={evaluation === 'correct'} inCode={!inPlaces && !!tools && tools.Editor !== PlainEditor} onType={handlers.type} onGo={go} />
       </div>
       {context.onFoot ? <div className="sx-foot-bar-slot" ref={context.onFoot} /> : null}
       {over || !inPlaces ? null : (

@@ -56,7 +56,7 @@ export const SAVED: readonly Saved[] = [
   { key: 'syntax.prefs.updated-at.v1', group: 'settings' },
   { key: 'syntax.labs.v1', group: 'settings' },
   // Where the two lines of a workspace were left (workspace/split.ts).
-  { key: 'syntax.workspace.split.v1', group: 'settings' },
+  { key: 'syntax.workspace.split.v2', group: 'settings' },
   // The file, the cursor and the last result in the workspaces used last (workspace/kept.ts).
   { key: 'syntax.workspace.kept.v1', group: 'learning' },
   // A database, not a key of localStorage: the questions of assignments and the work on them (assignments/store.ts).
