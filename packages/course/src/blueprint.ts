@@ -10,29 +10,29 @@ import { LESSON_TYPES, levelOf, PlanInput, PlannedWord, slug, type Plan, type Pl
 import type { Problem } from './problems.js'
 
 export const BlueprintChapter = z.object({
-  name: z.string().trim().min(1).max(80).describe('The bigger idea, in a few words: "Making Decisions".'),
-  can: z.string().trim().min(1).max(240).describe('What the learner can do at its end that they could not before.'),
-  about: z.string().trim().max(600).optional().describe('One or two sentences for the course page.'),
-  outcomes: z.array(z.int().min(1).max(20)).max(20).optional().describe('The outcomes it covers, by their number from 1.'),
+  name: z.string().trim().min(1).max(80).describe('The bigger idea: "Making Decisions".'),
+  can: z.string().trim().min(1).max(240).describe('What they can do at its end.'),
+  about: z.string().trim().max(600).optional().describe('For the course page.'),
+  outcomes: z.array(z.int().min(1).max(20)).max(20).optional().describe('Outcome numbers, from 1.'),
 })
 export type BlueprintChapter = z.infer<typeof BlueprintChapter>
 
-export const BlueprintInput = PlanInput.omit({ lessons: true, unit: true, units: true }).extend({
-  outcomes: z.array(z.string().trim().min(1).max(160)).max(20).optional().describe('Everything the person asked the course to cover, in their words, one each.'),
-  chapters: z.array(BlueprintChapter).max(40).optional().describe('The chapters, in the order they are learned.'),
+export const BlueprintInput = PlanInput.omit({ lessons: true, unit: true, units: true, later: true }).extend({
+  outcomes: z.array(z.string().trim().min(1).max(160)).max(20).optional().describe('All the person asked to cover, one each.'),
+  chapters: z.array(BlueprintChapter).max(40).optional().describe('In teaching order.'),
 })
 export type BlueprintInput = z.infer<typeof BlueprintInput>
 
 /** What write_lesson takes beside the pages. */
 export const LessonSent = z.object({
-  chapter: z.int().min(1).max(40).describe('The number of its chapter, from 1.'),
-  name: z.string().trim().min(1).max(80).describe('The lesson, by what it teaches: "Repeating With for".'),
-  type: z.enum(LESSON_TYPES).optional().describe('understand, explore, practise, apply or master.'),
-  taught: z.array(z.string().trim().min(1).max(160)).min(1).max(8).describe('What this lesson taught, a short line each, as the lesson says it.'),
-  later: z.array(z.string().trim().min(1).max(160)).max(8).optional().describe('What it showed without teaching yet, so a later lesson teaches it.'),
-  uses: z.array(z.string().trim().min(1).max(160)).max(8).optional().describe('Ideas from earlier lessons it used again, as the brief named them.'),
-  words: z.array(PlannedWord).max(12).optional().describe('New words it explains, with what they mean.'),
-  endsChapter: z.boolean().optional().describe('true when this lesson finishes its chapter.'),
+  chapter: z.int().min(1).max(40).describe('Its number, from 1.'),
+  name: z.string().trim().min(1).max(80).describe('By what it teaches.'),
+  type: z.enum(LESSON_TYPES).optional().describe('Lesson type.'),
+  taught: z.array(z.string().trim().min(1).max(160)).min(1).max(8).describe('What it explained, a line each.'),
+  later: z.array(z.string().trim().min(1).max(160)).max(8).optional().describe('Shown, not yet explained.'),
+  uses: z.array(z.string().trim().min(1).max(160)).max(8).optional().describe('Earlier ideas it used again.'),
+  words: z.array(PlannedWord).max(12).optional().describe('New words, with meanings.'),
+  endsChapter: z.boolean().optional().describe('true if it ends the chapter.'),
 })
 export type LessonSent = z.infer<typeof LessonSent>
 
@@ -101,7 +101,7 @@ export function checkBlueprint(input: BlueprintInput, course: Pick<CourseDoc, 'n
       ...(old ?? { lessons: [], later: [], knows: [] }),
       subject: input.subject, topic: input.topic, ...(input.subtype ? { subtype: input.subtype } : {}), level, learner: input.learner,
       name: course?.name ?? input.name!, ...(input.picture ? { picture: input.picture } : old?.picture ? { picture: old.picture } : {}), goal: input.goal!,
-      knows: [...new Set([...old?.knows ?? [], ...input.knows ?? []])], later: input.later ?? old?.later ?? [],
+      knows: [...new Set([...old?.knows ?? [], ...input.knows ?? []])], later: old?.later ?? [],
       ...(outcomes.length ? { outcomes } : {}), chapters: made,
     },
   }
