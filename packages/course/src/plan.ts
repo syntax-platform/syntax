@@ -98,6 +98,7 @@ export interface Plan {
   knows: string[]
   /** What the person asked the course to cover. A plan from before outcomes has none. */
   outcomes?: string[]
+  constraints?: string[]
   /** How the lessons open, as the person chose (progression.ts). Left out, in order. */
   order?: LessonOrder
   unit?: string
@@ -105,7 +106,7 @@ export interface Plan {
   later: string[]
   lessons: (z.infer<typeof PlannedLesson> & { id: string })[]
   /** Refused lessons, by id, so that mending one takes only its changed pages. */
-  drafts?: Record<string, { pages: Record<string, unknown>[]; words: PlannedWord[]; /** The pages its refusal named. */ refused?: number[]; problems?: Problem[]; /** What came with its pages, to send again with the mended ones. */ sent?: { chapter: number; name: string } }>
+  drafts?: Record<string, { pages: Record<string, unknown>[]; words: PlannedWord[]; /** The pages its refusal named. */ refused?: number[]; problems?: Problem[]; /** What came with its pages, to send again with the mended ones. */ sent?: { chapter: number; name: string; assesses?: { outcome: number; page: number }[]; endsChapter?: boolean } }>
   /** What Syntax noticed but does not refuse, by lesson id, for the look over the course at the end. */
   notes?: Record<string, Problem[]>
   /** The bigger ideas of a course made from a blueprint, in order (blueprint.ts). A plan from before has none. */
@@ -114,7 +115,7 @@ export interface Plan {
   taught?: Record<string, Taught>
 }
 export interface PlanChapter { id: string; name: string; can: string; about?: string; outcomes?: number[]; done?: boolean }
-export interface Taught { chapter: string; type?: LessonType; ideas: string[]; later: string[]; /** Earlier ideas it used again. */ uses?: string[] }
+export interface Taught { chapter: string; type?: LessonType; ideas: string[]; later: string[]; /** Earlier ideas it used again. */ uses?: string[]; evidence?: { outcome: number; pageId: string; kind: string }[]; submission?: string }
 
 /** Whether a word that a later lesson explains may not be used before it. An everyday word ("battery", "double", "text")
  *  is fair at any time, so only the ones on the subject's own list wait, and names made of capitals, like DNS. */

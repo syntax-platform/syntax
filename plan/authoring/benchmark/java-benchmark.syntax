@@ -1376,7 +1376,7 @@
               {
                 "id": "decimal",
                 "label": "2.75",
-                "hint": "Both numbers are whole numbers, so Java drops the .75."
+                "hint": "Both values are integers. There are two full groups of 4 in 11, so Java prints `2`."
               },
               {
                 "id": "three",
@@ -1843,7 +1843,7 @@
               {
                 "id": "decimal",
                 "label": "3.4",
-                "hint": "Both numbers are whole numbers, so Java drops the .4."
+                "hint": "Both values are integers. Java computes a whole-number quotient before any conversion."
               },
               {
                 "id": "two",
@@ -3132,7 +3132,7 @@
           "input": {
             "title": "Make the Launch Decision",
             "teach": "## What You Can Use\n\n- `>`, `<`, `>=`, `<=`, `==` and `!=` compare values.\n- `if`, `else if` and `else` run one block, the first whose condition is true.\n- `&&`, `||` and `!` combine conditions.",
-            "prompt": "Print `Launch` when `fuel` is at least 80 and `wind` is at most 25. Otherwise, print `Hold: refuel` when `fuel` is under 80, or `Hold: wind` when it is the wind. With these values, it prints:\n\n```text\nHold: wind\n```",
+            "prompt": "Print `Launch` when `fuel` is at least 80 and `wind` is at most 25. Otherwise, print `Hold: refuel` when `fuel` is under 80, or `Hold: wind` when the fuel is at least 80 and the wind is above 25. With these values, it prints:\n\n```text\nHold: wind\n```",
             "language": "java",
             "files": [
               {

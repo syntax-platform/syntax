@@ -64,9 +64,5 @@ export const BLUEPRINT = commentless(read('directions/blueprint.md'))
 export const TYPES = sections<'understand' | 'explore' | 'practise' | 'apply' | 'master'>(read('directions/types.md'))
 /** How a lesson of one subject is written: the corrections that hold for that subject only. */
 export const SUBJECT_WRITING = sections<Teaching>(read('directions/writing-by-subject.md'))
-/** How a lesson is written: each rule, its reason and its examples by subject. */
-export const WRITING = Object.entries(sections<string>(read('directions/writing.md'))).map(([rule, body]) => {
-  const lines = body.split('\n').filter(line => line.trim())
-  const examples = Object.fromEntries(lines.flatMap(line => { const [, subject, said] = /^- (\w+): (.*)$/.exec(line) ?? []; return subject ? [[subject, said!]] : [] }))
-  return { rule, why: lines.filter(line => !line.startsWith('- ')).join(' '), examples: examples as Record<string, string> }
-})
+/** The writing instructions shared by every subject. */
+export const WRITING = commentless(read('directions/writing.md'))

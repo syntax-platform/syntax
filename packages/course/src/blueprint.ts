@@ -20,6 +20,7 @@ export type BlueprintChapter = z.infer<typeof BlueprintChapter>
 
 export const BlueprintInput = PlanInput.omit({ lessons: true, unit: true, units: true, later: true }).extend({
   outcomes: z.array(z.string().trim().min(1).max(160)).max(20).optional().describe('All the person asked to cover, one each.'),
+  constraints: z.array(z.string().trim().min(1).max(300)).max(20).optional().describe('Required class methods, versions and exclusions.'),
   chapters: z.array(BlueprintChapter).max(40).optional().describe('In teaching order.'),
   order: z.enum(['open', 'standalone']).optional(),
 })
@@ -34,7 +35,8 @@ export const LessonSent = z.object({
   later: z.array(z.string().trim().min(1).max(240)).optional().describe('Shown, not yet explained.'),
   uses: z.array(z.string().trim().min(1).max(240)).optional().describe('Earlier ideas it used again.'),
   words: z.array(PlannedWord).optional().describe('New words, with meanings.'),
-  endsChapter: z.boolean().optional().describe('true if it ends the chapter.'),
+  assesses: z.array(z.object({ outcome: z.int().positive(), page: z.int().nonnegative() })).max(40).optional().describe('Chapter outcome numbers and their practice page indexes, from 0.'),
+  endsChapter: z.boolean().optional().describe('True when all chapter outcomes have practice.'),
 })
 export type LessonSent = z.infer<typeof LessonSent>
 
@@ -43,6 +45,7 @@ export const blueprintFixes = {
   'plan-name': '2 to 5 words, at most 32 letters, no colon: the subject by its own word, and what they will do or make with it, "Discounts and Percentages".',
   'plan-picture': 'Send five others that people link with this subject and that a shop would sell or a book would print: a whole object or a sign, in one or two plain words, "gold anchor", "red kettle".',
   'chapter-same-name': 'Give each chapter a name of its own.',
+  'outcome-changed': 'Keep existing outcomes at their original numbers. Append any new ones.',
   'outcome-unplaced': 'Put its number in "outcomes" of the chapter that covers it. Every outcome needs a chapter.',
   'outcome-unknown': 'Use the number of an outcome in "outcomes", counted from 1.',
   'chapter-has-lessons': 'Keep it in "chapters" with the same name: it has lessons already. Change the chapters after it.',
@@ -51,6 +54,28 @@ type BlueprintCode = keyof typeof blueprintFixes
 
 /** The chapters of a plan. A plan from before chapters is one chapter, the whole course. */
 export const chaptersIn = (plan: Plan): PlanChapter[] => (plan.chapters?.length ? plan.chapters : [{ id: 'course', name: plan.name, can: plan.goal }])
+
+/** Older unfinished courses can keep their saved lessons and their remaining units. */
+export function resumePlan(plan: Plan, course: Pick<CourseDoc, 'lessons'> | null): Plan {
+  if (!plan.chapters?.length && plan.units?.length) {
+    const saved = new Set(course?.lessons.map(lesson => lesson.id))
+    const first = { id: 'course', name: plan.unit ?? plan.name, can: plan.goal, done: !!saved.size && plan.lessons.every(lesson => saved.has(lesson.id)) }
+    return { ...plan, chapters: [first, ...plan.units.map((unit, n) => ({ id: `unit-${n + 2}`, name: unit, can: unit }))] }
+  }
+  if (!plan.chapters?.some(chapter => chapter.done)) return plan
+  return { ...plan, chapters: plan.chapters.map(chapter => {
+    if (!chapter.done) return chapter
+    const lessons = lessonsIn(plan, course, chapter.id)
+    const recorded = Object.values(plan.taught ?? {}).some(entry => entry.chapter === chapter.id && entry.evidence?.length)
+    const covered = coveredOutcomes(plan, lessons)
+    return lessons.length && (!recorded || (chapter.outcomes ?? []).every(outcome => covered.has(outcome))) ? chapter : { ...chapter, done: false }
+  }) }
+}
+
+export function coveredOutcomes(plan: Plan, lessons: readonly LessonDoc[]): Set<number> {
+  return new Set(lessons.flatMap(lesson => (plan.taught?.[lesson.id]?.evidence ?? []).filter(({ pageId, kind }) =>
+    lesson.pages.some(page => page.id === pageId && page.kind === kind)).map(({ outcome }) => outcome)))
+}
 
 /** The chapter a written lesson is in, by id. */
 const chapterOfLesson = (plan: Plan, lessonId: string) => plan.taught?.[lessonId]?.chapter ?? plan.lessons.find(lesson => lesson.id === lessonId)?.chapter ?? chaptersIn(plan)[0]!.id
@@ -79,7 +104,8 @@ export function checkBlueprint(input: BlueprintInput, course: Pick<CourseDoc, 'n
     if (ids.has(id)) add(`chapters[${n}].name`, 'chapter-same-name', `There is another chapter called "${chapter.name}".`)
     while (ids.has(id)) id = `${id}-${n + 1}`
     ids.add(id)
-    const done = kept.get(id)?.done
+    const previous = kept.get(id)
+    const done = previous?.done && (chapter.outcomes ?? []).every(outcome => previous.outcomes?.includes(outcome))
     return { id, name: chapter.name, can: chapter.can, ...(chapter.about ? { about: chapter.about } : {}), ...(chapter.outcomes?.length ? { outcomes: chapter.outcomes } : {}), ...(done ? { done } : {}) }
   })
   if (old?.chapters && course) {
@@ -88,6 +114,7 @@ export function checkBlueprint(input: BlueprintInput, course: Pick<CourseDoc, 'n
     }
   }
   const outcomes = input.outcomes ?? []
+  if (old?.outcomes?.some((outcome, n) => outcome !== outcomes[n])) add('outcomes', 'outcome-changed', 'This would remove or replace an outcome in the saved brief.')
   const placed = new Set(chapters.flatMap(chapter => chapter.outcomes ?? []))
   for (const [n, chapter] of chapters.entries()) {
     const unknown = (chapter.outcomes ?? []).filter(number => number > outcomes.length)
@@ -104,7 +131,7 @@ export function checkBlueprint(input: BlueprintInput, course: Pick<CourseDoc, 'n
       subject: input.subject, topic: input.topic, ...(input.subtype ? { subtype: input.subtype } : {}), level, learner: input.learner,
       name: course?.name ?? input.name!, ...(input.picture ? { picture: input.picture } : old?.picture ? { picture: old.picture } : {}), goal: input.goal!,
       knows: [...new Set([...old?.knows ?? [], ...input.knows ?? []])], later: old?.later ?? [],
-      ...(outcomes.length ? { outcomes } : {}), chapters: made,
+      ...(outcomes.length ? { outcomes } : {}), constraints: [...new Set([...old?.constraints ?? [], ...input.constraints ?? []])], chapters: made,
       ...((input.order ?? old?.order) ? { order: input.order ?? old!.order } : {}),
     },
   }

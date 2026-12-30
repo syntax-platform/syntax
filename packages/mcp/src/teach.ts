@@ -5,7 +5,7 @@
 // model follows the first and last lines best (plan/authoring/DESIGN.md section 6). The rules a blueprint and a lesson
 // are held to are the course's own, in packages/course/src/blueprint.ts and plan.ts.
 import { ALL_OFFERED, scienceUnit, lessonTypeInShort, LEVEL_NAMES, LEVELS, wordsFor, type CourseDoc, type LessonTypes, type Level, type Offers, type Problem } from '@syntax-platform/course'
-import { chaptersIn, currentChapter, lessonsIn, orderOf, taughtSoFar } from '@syntax-platform/course/blueprint'
+import { chaptersIn, coveredOutcomes, currentChapter, lessonsIn, orderOf, taughtSoFar } from '@syntax-platform/course/blueprint'
 import { rulesOf } from '@syntax-platform/course/languages'
 import { codeTopic, endingOf, writeIn, LEARNED_BY, levelOf, pagesNamed, PICTURE_ASK, planInEnglish, runsHere, subjectWords, wayOf, workIn, type Plan, type PlanInput, type Teaching, type Way } from '@syntax-platform/course/plan'
 import { ASKING, BLUEPRINT, LEVEL_NOTES, REFERENCES, SUBJECT_NOTES, SUBJECT_WRITING, TYPES, WRITING } from './directions.ts'
@@ -51,7 +51,7 @@ export function howToBlueprint({ subject, topic, request, learner, ...sent }: Pi
   const way = wayOf(subject, topic)
   const level = levelOf({ subject, learner, ...sent })
   const key = keyOf(subject, level)
-  const next = call('blueprint_course', { subject, topic, learner: learner ?? '…', level, request: 'ready', key, name: '…', picture: ['…'], goal: '…', outcomes: ['…'], chapters: [{ name: '…', can: '…', about: '…', outcomes: [1] }] })
+  const next = call('blueprint_course', { subject, topic, learner: learner ?? '…', level, request: 'ready', key, name: '…', picture: ['…'], goal: '…', outcomes: ['…'], constraints: ['…'], chapters: [{ name: '…', can: '…', about: '…', outcomes: [1] }] })
   return [
     `Nothing is saved yet. Read this, then send the blueprint.\nNext: ${next}`,
     ...(request ? [] : [askPart(app)]),
@@ -60,7 +60,7 @@ export function howToBlueprint({ subject, topic, request, learner, ...sent }: Pi
     `## This level: ${LEVEL_NAMES[level]}\n\n${sent.level ? '' : `You did not say a level, so Syntax took this one. If it is another (${LEVELS.join(', ')}), send it.\n\n`}The first chapter starts here. Nothing from the years before it, unless they asked for the basics.\n\n${LEVEL_NOTES[level].split('\n\n')[0]}`,
     `## This subject\n\n${wordsFor(SUBJECT_NOTES[way]!, offers)}${reference ? `\n\n${wordsFor(reference.text, offers)}` : ''}`,
     `## Name and picture\n\n"name": 2 to 5 words, at most 32 letters, for a card that says nothing else, so ${withWord(topic)} is in it. The rest says what they will do or make: "Discounts and Percentages", "Make a Quiz in Python". No colon, no "from Zero".\n"picture": ${PICTURE_ASK}`,
-    `Use the learner's own material first. For a worksheet, cover each skill it asks for with new problems, in its methods.\nNext: blueprint_course with the same subject, topic and learner, key "${key}", level "${level}", name, picture, goal, outcomes and chapters.`,
+    `Use the learner's own material first. For a worksheet, cover each skill it asks for with new problems, in its methods.\nNext: blueprint_course with the same subject, topic and learner, key "${key}", level "${level}", name, picture, goal, outcomes, class constraints and chapters.`,
   ].join('\n\n')
 }
 
@@ -93,14 +93,6 @@ function lessonTypesText(types: LessonTypes, plan: Plan): string {
   }).join('\n')
 }
 
-/** The subject whose examples teach a rule to this course: another one, so the AI learns the move and writes its own case. */
-const OTHER: Record<string, string> = { code: 'maths', maths: 'code', science: 'maths' }
-const writingFor = (subject: Teaching) => WRITING.map(({ rule, why, examples }) => {
-  const from = OTHER[subject] ?? 'maths'
-  const example = examples[from]
-  return `- **${rule}.** ${why}${example ? ` In ${from}: ${example}` : ''}`
-}).join('\n')
-
 /** The type a chapter's next lesson might be, from what it has: a guide, never a rule. */
 function typeNext(made: number, last: boolean, subject: Way): string {
   if (!made) return `This is the chapter's first lesson, so it is usually understand: ${TYPES.understand}`
@@ -111,13 +103,11 @@ function typeNext(made: number, last: boolean, subject: Way): string {
     : 'Usually next: apply, then master to finish the chapter: questions on this chapter and on earlier ones, in mixed order.'
 }
 
-/** How the course or a chapter opens: the introduction the learner reads before any code or method. */
 function openingOf(plan: Plan, at: number, made: number, alone = false): string {
   if (made) return ''
-  if (alone) return at === 0 ? 'This is the course\'s first lesson, and a learner may start with any lesson. Open it with a short text page on what the course is and what this lesson is for, then show its smallest example working.' : ''
-  if (at === 0) return `This is the course's introduction. Open with a text page that says what ${plan.topic.split(/[:,]/)[0]!.trim()} is, what people use it for and why it is worth learning, in a few short paragraphs. Then show the smallest example working, then one easy question about only that example.`
+  if (at === 0 || alone) return 'Open with a small case the learner can understand from their starting point. Give just enough context to see what matters and show the first result early.'
   const before = chaptersIn(plan)[at - 1]!
-  return `Open the chapter with a short text page: what this chapter is for, and how it builds on chapter ${at}, where the learner learned to ${before.can.replace(/[.]$/, '')}.`
+  return `Open with a case that uses what the previous chapter taught: ${before.can.replace(/[.]$/, '')}. Give a short refresher where someone opening here would need it.`
 }
 
 const lineOf = (items: readonly string[], most: number) => (items.length > most ? ['…', ...items.slice(-most)] : items).join('; ')
@@ -130,23 +120,30 @@ export function briefOf(plan: Plan, course: Pick<CourseDoc, 'lessons'> & Partial
   const made = lessonsIn(plan, course, chapter.id)
   const { chapters: record, later, waiting } = taughtSoFar(plan, course, chapter.id)
   const ideas = record.flatMap(({ lessons }) => lessons.flatMap(lesson => lesson.ideas))
-  const outcomes = (chapter.outcomes ?? []).map(n => plan.outcomes?.[n - 1]).filter(Boolean)
+  const covered = coveredOutcomes(plan, made)
+  const outcomes = (chapter.outcomes ?? []).map(n => `${n}. ${plan.outcomes?.[n - 1]}${covered.has(n) ? ' (practice saved)' : ' (practice needed)'}`)
+  const scope = plan.constraints?.length ? `Class requirements: ${plan.constraints.join(' / ')}` : ''
+  const finish = outcomes.length
+    ? 'Use "assesses": [{ "outcome": the outcome number, "page": the practice page index from 0 }]. Set "endsChapter": true once every outcome has practice.'
+    : 'Set "endsChapter": true once the learner has practised what this chapter set out to teach.'
   const last = at === chapters.length - 1
   // A course whose lessons each stand alone has no record to build on: a learner may open this lesson first.
   if (orderOf(plan, course) === 'standalone') {
     return [
       `Chapter ${at + 1} of ${chapters.length}: "${chapter.name}". At its end the learner can ${chapter.can.replace(/^(?:the learner |they )?can /i, '').replace(/[.]$/, '')}.`,
-      outcomes.length ? `It covers: ${outcomes.join('; ')}.` : '',
+      outcomes.length ? `Outcomes: ${outcomes.join(' / ')}.` : '',
+      scope,
       `Taught so far: nothing. This lesson stands alone: a learner may open it first. Start from what the learner knows: ${plan.learner.replace(/[.]$/, '')}.`,
       made.length ? `In this chapter so far: ${made.map(lesson => `"${lesson.name}"`).join(', ')}. This lesson does not lean on them.` : '',
       openingOf(plan, at, made.length, true),
       'Explain everything this lesson uses on its own pages, beside an example, before any question uses it. Then ask about what was explained.',
-      `When you send it, say in "taught" what it explained. If it finishes the chapter, send "endsChapter": true.`,
+      finish,
     ].filter(Boolean).join('\n')
   }
   return [
     `Chapter ${at + 1} of ${chapters.length}: "${chapter.name}". At its end the learner can ${chapter.can.replace(/^(?:the learner |they )?can /i, '').replace(/[.]$/, '')}.`,
-    outcomes.length ? `It covers: ${outcomes.join('; ')}.` : '',
+    outcomes.length ? `Outcomes: ${outcomes.join(' / ')}.` : '',
+    scope,
     ideas.length ? `Taught so far: ${lineOf(ideas, 14)}.` : `Nothing is taught yet. Start from what the learner knows: ${plan.learner.replace(/[.]$/, '')}.`,
     later.length ? `Shown, for later: ${lineOf(later, 8)}. Teach one of these before a question needs it.` : '',
     made.length ? `In this chapter so far: ${made.map(lesson => `"${lesson.name}"${plan.taught?.[lesson.id]?.type ? ` (${plan.taught[lesson.id]!.type})` : ''}`).join(', ')}.` : '',
@@ -155,7 +152,7 @@ export function briefOf(plan: Plan, course: Pick<CourseDoc, 'lessons'> & Partial
     made.length && waiting.length ? `Use again, beside this chapter's ideas: ${waiting.slice(0, 2).join('; ')}. Put them in its examples and questions, as a real program would, and send them in "uses".` : '',
     made.length ? 'Explain anything new on a page, beside an example, before any question uses it. Then ask about what was explained.' : '',
     last ? `The course ends with its goal, done alone in a fresh case: ${plan.goal.replace(/[.]$/, '')}.` : '',
-    `When you send it, say in "taught" what it explained, and in "later" what it showed without explaining. If it finishes the chapter, send "endsChapter": true.`,
+    finish,
   ].filter(Boolean).join('\n')
 }
 
@@ -169,12 +166,12 @@ export function writeNext(plan: Plan, courseId: string, course: Pick<CourseDoc, 
   const next = nextWrite(plan, courseId)
   return [
     `${saved}\nNext: ${next}`,
+    `## Write this now\n\n${briefOf(plan, course)}`,
+    `## How a lesson is written\n\n${WRITING}`,
+    ...(SUBJECT_WRITING[plan.subject] ? [`## How a ${plan.subject} lesson is written\n\n${SUBJECT_WRITING[plan.subject]}`] : []),
     ...(whole ? [
-      `## How a lesson is written\n\n${writingFor(plan.subject)}`,
-      ...(SUBJECT_WRITING[plan.subject] ? [`## How a ${plan.subject} lesson is written\n\n${SUBJECT_WRITING[plan.subject]}`] : []),
       `## The page kinds\n\nSend each page with "kind" and its fields. ? means optional. read_lesson_types gives an example of one.\n\n${lessonTypesText(types, plan)}`,
     ] : []),
-    `## Write this now\n\n${briefOf(plan, course)}`,
     `Next: ${next}`,
   ].join('\n\n')
 }
@@ -184,7 +181,7 @@ export function reviewText(plan: Plan, courseId: string, saved: string, notes: r
   const outcomes = plan.outcomes?.length ? `\nCheck each outcome the person asked for against the lessons: ${plan.outcomes.join('; ')}.` : ''
   const noted = notes.slice(0, 8).map(({ at, message, fix }) => `- ${at}: ${message} ${fix}`)
   return [
-    `${saved}\nEvery chapter is done. The courseId is "${courseId}".${outcomes}`,
+    `${saved}\nEvery chapter has saved lessons and is ready for review. The courseId is "${courseId}".${outcomes}`,
     ...(noted.length ? [`Syntax noticed these and saved the lessons anyway. Change one with read_lesson and edit_course only if it would confuse a learner:\n${noted.join('\n')}`] : []),
     'Give the person the course link and say what the learner can now do. Tell them to press Publish when they are happy with it. A saved lesson is no evidence of mastery.',
     ...(plan.later.length ? [`Later parts they may want: ${plan.later.join('; ')}. To add one, send blueprint_course with this courseId and the chapters with it added.`] : []),
@@ -193,6 +190,10 @@ export function reviewText(plan: Plan, courseId: string, saved: string, notes: r
 
 /** What to send after a lesson is refused: only the pages named, each with its number as it must be sent. */
 export function repairNext(problems: readonly { at: string }[], courseId: string, sent: { chapter: number; name: string }): string {
+  if (!problems.every(problem => /^pages\[\d+\]/.test(problem.at))) return [
+    'Nothing was saved. Revise the whole lesson to address the review, then resend all its pages in order.',
+    `Next: ${call('write_lesson', { courseId, chapter: sent.chapter, name: sent.name, taught: ['…'], pages: ['…'] })}`,
+  ].join('\n')
   const numbers = pagesNamed(problems)
   const pages = numbers.length ? numbers.map(at => ({ at, '…': 'only the fields that change' })) : [{ at: 0, '…': 'only the fields that change' }]
   return [

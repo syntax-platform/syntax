@@ -42,7 +42,7 @@ test('a course starts from a blueprint: the teaching first, then chapters, and n
   const { body: kept } = await send('/api/blueprints', blueprint)
   assert.equal(kept.chapter, 1)
   assert.match(kept.text, /^The blueprint is saved: "First Python"[\s\S]*Next: write_lesson \{"courseId":"[^"]+","chapter":1/)
-  assert.match(kept.text, /This is the course's introduction/)
+  assert.match(kept.text, /Open with a small case the learner can understand/)
   assert.deepEqual((await call('GET', '/api/courses', as)).body.courses, [])
   await close()
 })
@@ -92,29 +92,35 @@ test('lessons are written in order, a chapter at a time, each answer handing on 
   const { body: kept } = await send('/api/blueprints', blueprint)
   const write = writer(send, kept.courseId)
   // A later chapter waits until the one before it has a lesson.
-  assert.match((await write(lesson(2, 'Names', more))).body.error, /Chapter 1, "Meet Python", comes first and has no lessons yet/)
+  assert.match((await write(lesson(2, 'Names', more))).body.error, /Chapter 1, "Meet Python", comes first/)
   assert.match((await write(lesson(9, 'Names', more))).body.error, /send "chapter" from 1 to 3/)
   assert.match((await write({ chapter: 1, pages: opening })).body.error, /"name" and "taught"/)
 
-  const one = await write(lesson(1, 'Print a Line', opening, { later: ['input'] }))
+  const one = await write(lesson(1, 'Print a Line', opening, { later: ['input'], endsChapter: true, assesses: [{ outcome: 1, page: 0 }] }))
   assert.equal(one.status, 200, JSON.stringify(one.body))
   assert.equal(one.body.chapter, 1)
-  assert.match(one.body.text, /Taught so far: print a line taught\.[\s\S]*Shown, for later: input/)
-  // Writing in the next chapter finishes the one before it.
-  const two = await write(lesson(2, 'Keep a Number', more))
-  assert.match(two.body.text, /Chapter 1, "Meet Python", is done/)
-  assert.match(two.body.text, /Chapter 2 of 3: "Keep a Value"/)
+  assert.match(one.body.text, /still needs practice for outcome 1/)
+  const resumed = await send('/api/blueprints', { courseId: kept.courseId })
+  assert.match(resumed.body.text, /print text \(practice needed\)/)
+  assert.equal((await write(lesson(2, 'Names', more))).status, 422)
+
+  const end = await write(lesson(1, 'Print Another Line', more, { endsChapter: true, assesses: [{ outcome: 1, page: 1 }] }))
+  assert.equal(end.body.chapter, 2)
+  assert.match(end.body.text, /Chapter 1 is ready for review/)
+  assert.match(end.body.text, /Taught so far: print a line taught; print another line taught\.[\s\S]*Shown, for later: input/)
+  const two = await write(lesson(2, 'Keep a Number', more, { endsChapter: true, assesses: [{ outcome: 2, page: 1 }] }))
+  assert.match(two.body.text, /Chapter 3 of 3: "Talk Back"/)
   // A lesson written back in a finished chapter goes at that chapter's end, before the next chapter's lessons.
   assert.equal((await write(lesson(1, 'Print Two Lines', more))).status, 200)
   const { body: read } = await call('GET', `/api/courses/${kept.courseId}?knows=level,chapters`, as)
-  assert.deepEqual(read.course.lessons.map((one: any) => one.id), ['print-a-line', 'print-two-lines', 'keep-a-number'])
-  assert.deepEqual(read.chapters.map((one: any) => [one.name, one.lessons]), [['Meet Python', ['print-a-line', 'print-two-lines']], ['Keep a Value', ['keep-a-number']]])
+  assert.deepEqual(read.course.lessons.map((one: any) => one.id), ['print-a-line', 'print-another-line', 'print-two-lines', 'keep-a-number'])
+  assert.deepEqual(read.chapters.map((one: any) => [one.name, one.lessons]), [['Meet Python', ['print-a-line', 'print-another-line', 'print-two-lines']], ['Keep a Value', ['keep-a-number']]])
   assert.equal(read.course.description, blueprint.goal)
 
   // The last chapter, finished, ends the course with the look over it.
   const last = await write(lesson(3, 'Answer Back', more, { endsChapter: true }))
   assert.equal(last.body.chapter, null)
-  assert.match(last.body.text, /Every chapter is done[\s\S]*print text; keep a value under a name[\s\S]*press Publish/)
+  assert.match(last.body.text, /Every chapter has saved lessons and is ready for review[\s\S]*print text; keep a value under a name[\s\S]*press Publish/)
   assert.equal((await call('GET', `/api/courses/${kept.courseId}/outline`, as)).body.warnings.some((one: any) => one.code === 'plan-not-finished'), false)
   await close()
 })
@@ -128,6 +134,8 @@ test('the same lesson sent again, as after a lost answer, gives back what was sa
   assert.equal(again.status, 200)
   assert.equal(again.body.version, saved.body.version)
   assert.match(again.body.text, /"Print a Line" was saved already/)
+  const replacement = [text('This is a different opening.'), ...opening.slice(1)]
+  assert.equal((await write(lesson(1, 'Print a Line', replacement))).status, 409)
   assert.match((await write(lesson(1, 'Print a Line', more))).body.error, /a lesson called "Print a Line" already/)
   await close()
 })
@@ -169,10 +177,25 @@ test('a course goes on in another chat from its id alone, and is its owner\'s al
   assert.match(outline.warnings[0].message, /Chapter 1 of 3, "Meet Python", is not done/)
   const on = await send('/api/blueprints', { courseId: kept.courseId })
   assert.equal(on.body.chapter, 1)
-  assert.match(on.body.text, /courseId "[^"]+", 3 chapters, 1 lesson written[\s\S]*## How a lesson is written[\s\S]*Taught so far: print a line taught/)
+  assert.match(on.body.text, /courseId "[^"]+", 3 chapters, 1 lesson written[\s\S]*Taught so far: print a line taught[\s\S]*## How a lesson is written/)
   const other = (await connect('u2')).tokens.access_token
   assert.equal((await writer(send, kept.courseId)(lesson(1, 'Mine', more), other)).status, 404)
   assert.equal((await send('/api/blueprints', { courseId: kept.courseId }, other)).status, 404)
+  await close()
+})
+
+test('resume keeps the class constraints and the outcome numbers', async () => {
+  const { send, close } = await ai()
+  const { body: kept } = await send('/api/blueprints', { ...blueprint, constraints: ['Use integer inputs', 'Leave classes for later'] })
+  const resumed = await send('/api/blueprints', { courseId: kept.courseId })
+  assert.match(resumed.body.text, /Use integer inputs.*Leave classes for later/)
+  assert.match(resumed.body.text, /1\. print text \(practice needed\)/)
+  const removed = await send('/api/blueprints', {
+    courseId: kept.courseId, outcomes: ['keep a value under a name'],
+    chapters: [{ name: 'Keep a Value', can: 'keep a number under a name', outcomes: [1] }],
+  })
+  assert.equal(removed.status, 422)
+  assert.ok(removed.body.problems.some((problem: { code: string }) => problem.code === 'outcome-changed'))
   await close()
 })
 

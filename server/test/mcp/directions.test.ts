@@ -42,7 +42,7 @@ it('gives browser clients a playable card and the teaching in the answers to the
       assert.equal(caps?.prompts, undefined)
       assert.equal(caps?.extensions?.['io.modelcontextprotocol/skills'], undefined)
       const blueprint = await client.callTool({ name: 'blueprint_course', arguments: { subject: 'code', topic: 'Python', learner: 'A first programming course', request: 'ready' } })
-      assert.match(JSON.stringify(blueprint.content), /## The blueprint.*first chapter is the introduction/)
+      assert.match(JSON.stringify(blueprint.content), /## The blueprint.*first chapter gives the learner a small success/)
     } finally {
       await transport.terminateSession().catch(() => undefined)
       await client.close()

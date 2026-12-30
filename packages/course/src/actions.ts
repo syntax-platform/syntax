@@ -478,9 +478,21 @@ export function inputJsonSchema(name: ActionName): Record<string, unknown> {
       },
     }
   }
+  if (name === 'blueprint_course') {
+    properties.chapters = { type: 'array', items: { type: 'object', required: ['name', 'can'], properties: {
+      name: { type: 'string' }, can: { type: 'string' }, about: { type: 'string' }, outcomes: { type: 'array', items: { type: 'integer' } },
+    } } }
+    properties.constraints = { type: 'array', items: { type: 'string' } }
+  }
   if (name === 'write_lesson') {
+    properties.assesses = { type: 'array', items: { type: 'object', required: ['outcome', 'page'], properties: {
+      outcome: { type: 'integer' }, page: { type: 'integer' },
+    } } }
+    properties.words = { type: 'array', items: { type: 'object', required: ['word', 'means'], properties: {
+      word: { type: 'string' }, means: { type: 'string' },
+    } } }
     properties.pages = {
-      type: 'array', description: 'Every page in order. To mend a refused lesson, only the pages named, each with "at", its number from 0.',
+      type: 'array', description: 'Pages in order. For a repair use the given zero-based at indexes.',
       items: { type: 'object', required: ['kind'], additionalProperties: true, description: '"kind" is its lesson type, with that type\'s fields.', properties: { at: { type: 'integer', minimum: 0 }, kind: { type: 'string', enum: OFFERED }, before: { description: 'Figures above the question.' } } },
     }
   }

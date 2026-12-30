@@ -18,21 +18,11 @@ it('describes every tool, level, subject and lesson type, and nothing that is no
   for (const { path, when } of REFERENCES) assert.doesNotThrow(() => new RegExp(when, 'i'), path)
 })
 
-it('gives every writing rule a reason and an example in each of the three subjects', () => {
-  assert.ok(WRITING.length >= 5)
-  for (const { rule, why, examples } of WRITING) {
-    assert.ok(why.length > 20, rule)
-    for (const subject of ['code', 'maths', 'science']) assert.ok(examples[subject], `${rule}: ${subject}`)
-    assert.doesNotMatch(why, /\u2014/, rule)
-  }
-})
-
-it('gives the subject layer of the writing a reason and a weak and a strong line for every correction', () => {
-  for (const subject of ['code', 'maths', 'science'] as const) {
-    const lines = SUBJECT_WRITING[subject]!.split('\n').filter(line => line.startsWith('- '))
-    assert.ok(lines.length >= 3, subject)
-    for (const line of lines) assert.match(line, /^- \*\*.+\.\*\* .+ Weak: .+ Strong: /, line.slice(0, 80))
-  }
+it('gives the author one shared brief and subject guidance', () => {
+  assert.match(WRITING, /learner knows[\s\S]*enough evidence[\s\S]*less help/)
+  assert.match(SUBJECT_WRITING.code, /source[\s\S]*what gets printed/)
+  assert.match(SUBJECT_WRITING.maths, /values, units and graph labels/)
+  assert.match(SUBJECT_WRITING.science, /unit and reference line/)
 })
 
 it('says which types of course can be made as the list of open types has them', () => {

@@ -669,7 +669,7 @@ export async function checkWholeCourse(input: unknown, actor?: Pick<Actor, 'id' 
 // What a course may be made of. A short list first, so a small AI reads it whole; each lesson type in full on asking.
 // `version` changes whenever any lesson type or edit does.
 const referenceVersion = createHash('sha256')
-  .update(JSON.stringify([listOps(), lessonTypes.names().map(name => readLessonType(lessonTypes, name))]))
+  .update(JSON.stringify([listOps(), OFFERED.names(), lessonTypes.names().map(name => readLessonType(lessonTypes, name))]))
   .digest('hex')
   .slice(0, 12)
 

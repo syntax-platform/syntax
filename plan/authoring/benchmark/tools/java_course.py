@@ -894,7 +894,7 @@ This prints `3.5`."""),
 
     choose_one("predict-division", "What does this statement print?",
                [c("two", "2"),
-                c("decimal", "2.75", "Both numbers are whole numbers, so Java drops the .75."),
+                c("decimal", "2.75", "Both values are integers. There are two full groups of 4 in 11, so Java prints `2`."),
                 c("three", "3", "Java doesn't round. It drops everything after the decimal point.")],
                "two",
                "`11 / 4` is 2.75 in maths. Both numbers are `int`s, so Java keeps only the whole part, 2.",
@@ -1197,7 +1197,7 @@ Lowest, rounded: 8
 fuel_planner = {"id": "fuel-planner", "name": "Chapter Check: Fuel Planner", "pages": [
     choose_one("check-divide", "What does this statement print?",
                [c("three", "3"),
-                c("decimal", "3.4", "Both numbers are whole numbers, so Java drops the .4."),
+                c("decimal", "3.4", "Both values are integers. Java computes a whole-number quotient before any conversion."),
                 c("two", "2", "2 is the remainder. / gives the number of whole 5s in 17.")],
                "three",
                "17 holds three whole 5s, and both numbers are `int`s, so Java prints 3.",
@@ -1913,7 +1913,7 @@ launch_decision = {"id": "launch-decision", "name": "Chapter Check: Launch Decis
 - `>`, `<`, `>=`, `<=`, `==` and `!=` compare values.
 - `if`, `else if` and `else` run one block, the first whose condition is true.
 - `&&`, `||` and `!` combine conditions.""",
-              """Print `Launch` when `fuel` is at least 80 and `wind` is at most 25. Otherwise, print `Hold: refuel` when `fuel` is under 80, or `Hold: wind` when it is the wind. With these values, it prints:
+              """Print `Launch` when `fuel` is at least 80 and `wind` is at most 25. Otherwise, print `Hold: refuel` when `fuel` is under 80, or `Hold: wind` when the fuel is at least 80 and the wind is above 25. With these values, it prints:
 
 ```text
 Hold: wind

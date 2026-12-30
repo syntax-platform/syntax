@@ -302,7 +302,8 @@ export function craftProblemsAdded(before: CourseDoc, after: CourseDoc, lessonTy
   const keyOf = (course: CourseDoc, { at, code }: Problem) => {
     const [, li, pi] = /^lessons\[(\d+)\](?:\.pages\[(\d+)\])?/.exec(at)!
     const lesson = course.lessons[Number(li)]!
-    return `${lesson.id}/${pi === undefined ? '' : lesson.pages[Number(pi)]!.id} ${code}`
+    const page = pi === undefined ? undefined : lesson.pages[Number(pi)]!
+    return JSON.stringify([lesson.id, page?.id, code, code === 'kind-not-offered' ? page?.kind : undefined])
   }
   const share = (course: CourseDoc, id: string) => {
     const pages = course.lessons.find(lesson => lesson.id === id)?.pages ?? []

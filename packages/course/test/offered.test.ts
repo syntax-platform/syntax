@@ -48,6 +48,7 @@ describe('the lesson types an AI is offered', () => {
     if (!changed.ok) throw new Error(changed.error)
     expect(refused(old, changed.course)).toEqual([])
     expect(refused(old, course(...old.lessons[0]!.pages, page('c', 'solve-clues')))).toHaveLength(1)
+    expect(refused(old, course(page('a', 'solve-clues'), page('b', 'choose-one')))).toHaveLength(1)
   })
 
   it('checks a plan and a lesson only for what can be made', () => {

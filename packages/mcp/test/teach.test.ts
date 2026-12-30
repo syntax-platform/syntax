@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { it } from 'node:test'
 import { LEVELS, OFFERED, offeredOf, type LessonDoc, type PageDoc } from '@syntax-platform/course'
-import { checkBlueprint, type BlueprintInput } from '@syntax-platform/course/blueprint'
+import { checkBlueprint, resumePlan, type BlueprintInput } from '@syntax-platform/course/blueprint'
 import { courseLessonTypes } from '@syntax-platform/course/parts'
 import { levelOf, SUBJECT_KEYS, type Plan, type Teaching } from '@syntax-platform/course/plan'
 import { briefOf, goesOn, howToBlueprint, keyOf, orderFor, repairNext, writeNext } from '../src/teach.ts'
@@ -85,8 +85,8 @@ it('knows the order of lessons for the topics asked for most', () => {
 it('hands out the writing, the page kinds and the first brief once the blueprint is kept', () => {
   const plan = blueprint()
   const text = writeNext(plan, 'c1', null, lessonTypes, 'Saved.', true)
-  holds(text, '## How a lesson is written', 'In maths:', '## The page kinds', '- workspace:', 'Main.java runs', '## Write this now', 'Chapter 1 of 3: "Make the program talk"', 'Nothing is taught yet', 'usually understand')
-  lacks(text, 'worked?', ', worked', 'In code:')
+  holds(text, '## How a lesson is written', '## The page kinds', '- workspace:', 'Main.java runs', '## Write this now', 'Chapter 1 of 3: "Make the program talk"', 'Nothing is taught yet', 'usually understand')
+  lacks(text, 'worked?', ', worked', 'Hello, World!')
   assert.match(text.split('\n')[1]!, /^Next: write_lesson \{"courseId":"c1","chapter":1,/)
   assert.match(text.split('\n').at(-1)!, /^Next: write_lesson \{"courseId":"c1","chapter":1,/)
   for (const subject of SUBJECT_KEYS) for (const level of LEVELS) {
@@ -96,14 +96,15 @@ it('hands out the writing, the page kinds and the first brief once the blueprint
   }
   // Each lesson after is the brief alone.
   const short = writeNext(plan, 'c1', null, lessonTypes, 'Saved.', false)
-  lacks(short, '## How a lesson is written', '## The page kinds')
-  assert.ok(short.length < 1600, `${short.length}`)
+  holds(short, 'Use the exact code', 'practice needed')
+  lacks(short, '## The page kinds')
+  assert.ok(short.length < 3000, `${short.length}`)
 })
 
 it('says in every brief what was taught so far and what was only shown, so the next lesson explains first', () => {
   const one = after(blueprint(), 'printing', 1, ['println prints the text in its quotes'], ['public', 'static'], true)
   const brief = briefOf(one, { lessons: [written('printing', page('r', 'read-code'))] })
-  holds(brief, 'Chapter 2 of 3: "Remember numbers"', 'It covers: store numbers.', 'Taught so far: println prints the text in its quotes.', 'Shown, for later: public; static.', 'usually understand')
+  holds(brief, 'Chapter 2 of 3: "Remember numbers"', 'Outcomes: 2. store numbers (practice needed).', 'Taught so far: println prints the text in its quotes.', 'Shown, for later: public; static.', 'usually understand')
   assert.ok(brief.split('\n').length <= 10, brief)
   // Once a lesson in the chapter is written, the brief points up the climb.
   const two = after(one, 'numbers', 2, ['int keeps a whole number'], [], false)
@@ -136,7 +137,7 @@ it('ends with the review once every chapter is done, with what Syntax noticed', 
   let plan = blueprint()
   plan = { ...plan, chapters: plan.chapters!.map(one => ({ ...one, done: true })) }
   const text = writeNext(plan, 'c1', { lessons: [] }, lessonTypes, 'Saved.', false, [{ at: '"Loops" pages[2]', code: 'question-long', message: 'This question is long.', fix: 'Shorten it.' }])
-  holds(text, 'Every chapter is done', 'print text; store numbers; decide with if', 'press Publish', 'This question is long.')
+  holds(text, 'Every chapter has saved lessons and is ready for review', 'print text; store numbers; decide with if', 'press Publish', 'This question is long.')
   lacks(text, 'write_lesson {')
 })
 
@@ -154,6 +155,14 @@ it('goes on in a new chat with the whole brief, or with the refused pages to men
   const mend = goesOn(refused, 'c1', { lessons: [] }, lessonTypes)
   holds(mend, 'A lesson was refused: "Second", chapter 1.', 'Send only page 1', '"kind":"keypad","at":1')
   lacks(mend, '"kind":"text"')
+})
+
+it('keeps queued units from a course saved before blueprints', () => {
+  const legacy = { ...blueprint(), chapters: undefined, units: ['Methods', 'Fabric Setup'] }
+  const print = written('printing', page('r', 'read-code'))
+  const plan = resumePlan(legacy, { lessons: [print] })
+  assert.deepEqual(plan.chapters?.map(chapter => chapter.name), [legacy.name, 'Methods', 'Fabric Setup'])
+  holds(briefOf(plan, { lessons: [print] }), 'Chapter 2 of 3: "Methods"')
 })
 
 it('takes the level from the key it was given for', () => {

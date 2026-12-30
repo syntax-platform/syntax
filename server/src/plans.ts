@@ -1,17 +1,17 @@
 // An AI's blueprint for a course, and the lessons written in its chapters (packages/course/src/blueprint.ts). A blueprint
 // is kept on the server and not in the course: it is the AI's working paper, and a learner never sees it. The course
 // holds only its chapters, for the course page.
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { eq } from 'drizzle-orm'
 import { asPassage, refuses, SAID_NOW, withPicturesLike, type CourseDoc, type LessonDoc, type Problem } from '@syntax-platform/course'
-import { askedBeforeTaught, BlueprintInput, chaptersIn, checkBlueprint, currentChapter, docChapters, LessonSent, lessonsIn, ORDER_LINES, orderOf, placeIn, taughtSoFar } from '@syntax-platform/course/blueprint'
+import { askedBeforeTaught, BlueprintInput, chaptersIn, checkBlueprint, coveredOutcomes, currentChapter, docChapters, LessonSent, lessonsIn, ORDER_LINES, orderOf, placeIn, resumePlan, taughtSoFar } from '@syntax-platform/course/blueprint'
 import { closedPlan, cluesMended, courseOf, lessonProblems, levelOf, mendPages, pagesNamed, slug, tidyPages, wayOf, withoutExtras, wordsMet, type Plan, type PlanChapter } from '@syntax-platform/course/plan'
 import { goesOn, howToBlueprint, keyOf, repairNext, writeNext } from '@syntax-platform/mcp/teach'
 import { NOT_CHECKED } from '@syntax-platform/course/work/apart'
 import { applyCourseOps, checkWholeCourse, createCourse, readCourse, requireRole } from './courses.ts'
 import type { Db } from './db/index.ts'
 import { coursePlans } from './db/schema.ts'
-import { fail, type Actor, type Change, type Done } from './events.ts'
+import { fail, serialize, type Actor, type Change, type Done } from './events.ts'
 import { log } from './log.ts'
 import { noteAsked } from './notes.ts'
 import { lessonTypes, lessonTypesFor, OFFERED } from './tools.ts'
@@ -53,7 +53,13 @@ interface BlueprintStep {
   text: string
 }
 
-export async function blueprintCourse(db: Db, actor: Actor, { courseId, asked, ...sent }: Partial<BlueprintInput> & { courseId?: string; asked?: string }): Promise<Done<BlueprintStep>> {
+type BlueprintRequest = Partial<BlueprintInput> & { courseId?: string; asked?: string }
+
+export function blueprintCourse(db: Db, actor: Actor, input: BlueprintRequest): Promise<Done<BlueprintStep>> {
+  return input.courseId ? serialize(`blueprint:${input.courseId}`, () => saveBlueprint(db, actor, input)) : saveBlueprint(db, actor, input)
+}
+
+async function saveBlueprint(db: Db, actor: Actor, { courseId, asked, ...sent }: BlueprintRequest): Promise<Done<BlueprintStep>> {
   const current = courseId ? await courseNow(db, courseId, actor.id) : null
   if (current && !current.ok) return current
   const course = current?.course ?? null
@@ -66,7 +72,7 @@ export async function blueprintCourse(db: Db, actor: Actor, { courseId, asked, .
     return { ok: true, courseId: courseId!, chapter: chapterNow(old.plan), text: goesOn(old.plan, courseId!, course, lessonTypesFor(actor)) }
   }
   // A change to a blueprint keeps what it does not say again.
-  const given = old ? { subject: old.plan.subject, topic: old.plan.topic, learner: old.plan.learner, goal: old.plan.goal, name: old.plan.name, outcomes: old.plan.outcomes, ...sent } : sent
+  const given = old ? { subject: old.plan.subject, topic: old.plan.topic, learner: old.plan.learner, goal: old.plan.goal, name: old.plan.name, outcomes: old.plan.outcomes, constraints: old.plan.constraints, ...sent } : sent
   const parsed = BlueprintInput.safeParse(given)
   if (!parsed.success) {
     const fields = [...new Set(parsed.error.issues.map(issue => issue.path.join('.') || 'the call'))].slice(0, 6)
@@ -86,7 +92,7 @@ export async function blueprintCourse(db: Db, actor: Actor, { courseId, asked, .
     const request = input.chapters?.length ? 'ready' : input.request
     return { ok: true, courseId: courseId ?? null, key: request === 'open' || request === 'school' ? undefined : key, text: howToBlueprint({ ...input, request: courseId ? 'ready' : request }, appOf(actor), lessonTypesFor(actor)) }
   }
-  const checked = checkBlueprint(input, course, old?.plan)
+  const checked = checkBlueprint(input, course, old && resumePlan(old.plan, course))
   if (!checked.ok) {
     log('warn', 'plan.refused', { subject: input.subject, topic: input.topic, codes: [...new Set(checked.problems.map(problem => problem.code))] })
     return { ...fail(422, 'This blueprint is not ready yet.'), problems: checked.problems, next: `Nothing was saved. Change every line above and send the whole blueprint again${old ? '' : ', with the same key'}.` }
@@ -110,12 +116,13 @@ export async function blueprintCourse(db: Db, actor: Actor, { courseId, asked, .
 
 /** What the outline of a course says when its blueprint is not finished, so any chat can go on with it. A warning, because
  *  every released MCP passes those on. */
-export async function leftToWrite(db: Db, courseId: string, userId: string, _course: CourseDoc) {
+export async function leftToWrite(db: Db, courseId: string, userId: string, course: CourseDoc) {
   const kept = await planOf(db, courseId)
   if (!kept || kept.ownerId !== userId) return []
-  const at = currentChapter(kept.plan)
+  const plan = resumePlan(kept.plan, course)
+  const at = currentChapter(plan)
   if (at < 0) return []
-  const chapters = chaptersIn(kept.plan)
+  const chapters = chaptersIn(plan)
   return [{
     code: 'plan-not-finished',
     message: `Chapter ${at + 1} of ${chapters.length}, "${chapters[at]!.name}", is not done.`,
@@ -131,8 +138,11 @@ function onceEach(problems: Problem[]): Problem[] {
     .map(problem => (told.has(problem.fix) ? { ...problem, fix: 'Mend it as above.' } : (told.add(problem.fix), problem)))
 }
 
-/** The kinds of a lesson's pages in order, which tell a lesson sent again from another one of the same name. */
-const kindsOf = (pages: readonly unknown[]) => pages.map(page => String((page as { kind?: unknown } | null)?.kind ?? '')).join(' ')
+const submissionOf = (about: LessonSent, pages: unknown): string => createHash('sha256')
+  .update(JSON.stringify([about, pages], (_, value: unknown) => value && typeof value === 'object' && !Array.isArray(value)
+    ? Object.fromEntries(Object.entries(value).sort(([left], [right]) => left.localeCompare(right)))
+    : value))
+  .digest('hex')
 
 /** A blueprint with a lesson in it: where it is, what it taught, and the chapters it finished. */
 function withLesson(plan: Plan, lesson: { id: string; name: string; words: Plan['lessons'][number]['words'] }, target: PlanChapter, record: NonNullable<Plan['taught']>[string], done: readonly string[]): Plan {
@@ -146,40 +156,49 @@ function withLesson(plan: Plan, lesson: { id: string; name: string; words: Plan[
 
 type Written = { courseId: string; pages?: unknown } & Partial<LessonSent>
 
-export async function writeLesson(db: Db, actor: Actor, { courseId, pages, ...about }: Written): Promise<Done<{ courseId: string; version: number; lessonId: string; chapter: number | null; text: string; change?: Change }>> {
+export function writeLesson(db: Db, actor: Actor, input: Written) {
+  return serialize(`blueprint:${input.courseId}`, () => saveLesson(db, actor, input))
+}
+
+async function saveLesson(db: Db, actor: Actor, { courseId, pages, ...about }: Written): Promise<Done<{ courseId: string; version: number; lessonId: string; chapter: number | null; text: string; change?: Change }>> {
   const kept = await planOf(db, courseId)
   const now = await courseNow(db, courseId, actor.id)
   if (!now.ok) return now
   if (!kept || (!now.course && kept.ownerId !== actor.id)) return fail(404, now.course ? 'This course has no blueprint yet. Call blueprint_course with this courseId and its chapters.' : 'There is no blueprint with that courseId. Call blueprint_course first.')
   const { course } = now
-  const { plan } = kept
+  const plan = resumePlan(kept.plan, course)
   const told = LessonSent.safeParse(about)
   if (!told.success) {
     const fields = [...new Set(told.error.issues.map(issue => String(issue.path[0] ?? 'the call')))]
     return fail(422, `Nothing was saved. Send ${fields.map(field => `"${field}"`).join(' and ')} with the pages: "chapter" (its number from 1), "name", and "taught" (what the lesson explained, a short line each).`)
   }
-  const { chapter: number, name, type, taught, later = [], uses = [], words: sent = [], endsChapter } = told.data
+  const { chapter: number, name, type, taught, later = [], uses = [], words: sent = [] } = told.data
   const chapters = chaptersIn(plan)
   const target = chapters[number - 1]
   if (!target) return fail(422, `Nothing was saved. This course has ${chapters.length} chapter${chapters.length === 1 ? '' : 's'}: send "chapter" from 1 to ${chapters.length}.`)
   const open = currentChapter(plan)
-  const closes = open >= 0 && number - 1 > open ? chapters[open]! : null
-  if (closes && (number - 1 > open + 1 || !lessonsIn(plan, course, closes.id).length)) {
-    return fail(422, `Nothing was saved. Chapter ${open + 1}, "${closes.name}", comes first${lessonsIn(plan, course, closes.id).length ? '' : ' and has no lessons yet'}. Write it now with "chapter": ${open + 1}, and send "endsChapter": true with its last lesson.`)
-  }
   const lessonId = slug(name) || 'lesson'
+  const submission = submissionOf(told.data, pages)
   const same = course?.lessons.find(lesson => lesson.id === lessonId)
   if (same && Array.isArray(pages)) {
     // A lesson sent again, as an AI does when it lost the answer: it is saved already, and the answer is the next step.
-    if (plan.taught?.[lessonId]?.chapter === target.id && kindsOf(same.pages) === kindsOf(pages)) {
+    if (plan.taught?.[lessonId]?.chapter === target.id && plan.taught[lessonId]?.submission === submission) {
       return { ok: true, courseId, version: now.version, lessonId, chapter: chapterNow(plan), text: writeNext(plan, courseId, course, lessonTypesFor(actor), `"${name}" was saved already.`, false, notesOf(plan, course)) }
     }
     return fail(409, `Nothing was saved. There is a lesson called "${name}" already. Give this one a name of its own, or change that one with edit_course.`)
+  }
+  if (open < 0 || number - 1 > open) {
+    return fail(422, open < 0
+      ? 'Every planned chapter is ready for review. To add another chapter, update the blueprint.'
+      : `Chapter ${open + 1}, "${chapters[open]!.name}", comes first. Finish its outcomes before starting this chapter.`)
   }
   const draft = plan.drafts?.[lessonId]
   if (!Array.isArray(pages) || !pages.length) return fail(422, 'Nothing was saved. Send "pages": every page of this lesson, in order.')
   const whole = mendPages(draft, pages)
   if ('fix' in whole) return fail(422, `Nothing was saved. ${whole.fix}`)
+  const keptDraft = whole.mended ? draft?.sent : undefined
+  const assesses = told.data.assesses ?? (pages.some(page => page?.drop === true) ? [] : keptDraft?.assesses) ?? []
+  const endsChapter = told.data.endsChapter ?? keptDraft?.endsChapter
   const drawn = withPicturesLike(whole.pages)
   if ('fix' in drawn) return fail(422, `Nothing was saved. ${drawn.fix}`)
   whole.pages = drawn.pages
@@ -193,9 +212,18 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, pages, ...ab
     lesson.pages[n] = passage.page
     return [`pages[${n}]: ${passage.note}`]
   })
-  // The blueprint as it will be once this lesson is saved: it is in its chapter, and a chapter it moves past is done.
-  const record = { chapter: target.id, ...(type ? { type } : {}), ideas: taught, later, ...(uses.length ? { uses } : {}) }
-  const done = [...(closes ? [closes.id] : []), ...(endsChapter ? [target.id] : [])]
+  const evidence = assesses.flatMap(({ outcome, page }) => {
+    const activity = lesson.pages[page]
+    const question = activity && lessonTypes.get(activity.kind)?.question
+    return activity?.id && question && target.outcomes?.includes(outcome)
+      ? [{ outcome, pageId: activity.id, kind: activity.kind }]
+      : []
+  })
+  const record = { chapter: target.id, submission, ...(type ? { type } : {}), ideas: taught, later, ...(uses.length ? { uses } : {}), ...(evidence.length ? { evidence } : {}) }
+  const covered = coveredOutcomes(plan, lessonsIn(plan, course, target.id))
+  for (const { outcome } of evidence) covered.add(outcome)
+  const pending = (target.outcomes ?? []).filter(outcome => !covered.has(outcome))
+  const done = endsChapter && !pending.length ? [target.id] : []
   const after = withLesson(plan, { id: lessonId, name, words }, target, record, done)
   const at = course ? placeIn(after, course, target.id) : 0
   // A workspace in the course's first lesson shows the question alone first, and the code once the learner opens it, so a
@@ -226,20 +254,20 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, pages, ...ab
   const saved = poor.length
     ? { ...fail(422, 'This lesson is not ready for its learner.'), problems: poor }
     : course
-      ? await applyCourseOps(db, courseId, actor, [{ op: 'lesson.add', args: { ...lesson, at } }, { op: 'course.set', args: { chapters: docChapters(after, grown) } }], undefined, `Wrote "${name}"`)
+      ? await applyCourseOps(db, courseId, actor, [{ op: 'lesson.add', args: { ...lesson, at } }, { op: 'course.set', args: { chapters: docChapters(after, grown) } }], now.version, `Wrote "${name}"`)
       : await createCourse(db, actor, grown, undefined, courseId, plan.topic, true)
   if (!saved.ok) {
     log('warn', 'plan.lesson_refused', { courseId, lessonId, codes: [...new Set((saved.problems ?? []).map(problem => (problem as { code?: string }).code))] })
     if (!saved.problems?.length) return saved
     const problems = saved.problems.map(problem => ({ ...problem, at: here(problem.at) }))
     if (problems.every(problem => (problem as { code?: string }).code === NOT_CHECKED)) return { ...saved, error: 'This lesson could not be checked just now. Try again in a minute.', problems, next: 'Nothing was saved. In a minute, send the whole lesson again, as it is.' }
-    if (readable) await changePlan(db, courseId, now => ({ ...now, drafts: { ...now.drafts, [lessonId]: { pages: lesson.pages as unknown as Record<string, unknown>[], words, refused: pagesNamed(problems), problems, sent: { chapter: number, name } } } }))
+    if (readable) await changePlan(db, courseId, now => ({ ...now, drafts: { ...now.drafts, [lessonId]: { pages: lesson.pages as unknown as Record<string, unknown>[], words, refused: pagesNamed(problems), problems, sent: { chapter: number, name, assesses, endsChapter } } } }))
     return { ...saved, problems, next: readable ? repairNext(problems, courseId, { chapter: number, name }) : 'Nothing was saved. Every page needs its lesson type in "kind", and the fields of that type. Send the whole lesson again.' }
   }
   const lessonWords = plan.subject === 'language' ? words : wordsMet(lesson, words)
   const stored = await changePlan(db, courseId, ({ drafts, ...current }) => {
     const { [lessonId]: _, ...others } = drafts ?? {}
-    return { ...withLesson(current, { id: lessonId, name, words: lessonWords }, target, record, done), drafts: others, notes: { ...current.notes, ...(notes.length ? { [lessonId]: notes } : {}) } }
+    return { ...withLesson(resumePlan(current, course), { id: lessonId, name, words: lessonWords }, target, record, done), drafts: others, notes: { ...current.notes, ...(notes.length ? { [lessonId]: notes } : {}) } }
   }) ?? after
   await noteAsked(db, courseId, actor, saved.version, kept.asked)
   const made = (await readCourse(db, courseId))!.document
@@ -247,7 +275,8 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, pages, ...ab
   const check = notes.filter(note => SAID_NOW.has(note.code))
   const waits = notes.length - check.length
   const said = [
-    `Saved "${name}" in chapter ${number}.${closes ? ` Chapter ${open + 1}, "${closes.name}", is done.` : ''}${endsChapter ? ` Chapter ${number} is done.` : ''}`,
+    `Saved "${name}" in chapter ${number}.${done.length ? ` Chapter ${number} is ready for review.` : ''}`,
+    ...(endsChapter && pending.length ? [`Chapter ${number} still needs practice for ${pending.map(n => `outcome ${n}, "${plan.outcomes?.[n - 1]}"`).join(', ')}. Tie each outcome to a practice page with "assesses".`] : []),
     ...(waits ? [`Syntax noticed ${waits} thing${waits === 1 ? '' : 's'} to look at when the course is finished.`] : []),
     ...(mended ? [mended] : []), ...long, ...questionFirst,
   ].join(' ') + (check.length ? `\n${check.length === 1 ? 'One thing' : `${check.length} things`} to check before you go on:\n${check.map(({ at, message, fix }) => `- ${at}: ${message} ${fix}`).join('\n')}` : '')
