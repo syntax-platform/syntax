@@ -89,7 +89,7 @@ function lessonTypesText(types: LessonTypes, plan: Plan): string {
     const format = work.length ? fields.replace('python | java', work.join(' | '))
       : kind === 'write-code' ? fields.replace('javascript | typescript | python | html', writeIn(programming).join(' | ')) : fields
     const entry = language ? ` ${rulesOf(language).main} runs.` : ''
-    return [`- ${kind}: ${purpose.split('. ')[0]}.${entry}\n  ${format.length > 400 ? 'Call read_lesson_types for these fields.' : format}`]
+    return [`- ${kind}: ${purpose.split('. ')[0]!.replace(/[.]$/, '')}.${entry}\n  ${format.length > 400 ? 'Call read_lesson_types for these fields.' : format}`]
   }).join('\n')
 }
 
@@ -126,7 +126,7 @@ export function briefOf(plan: Plan, course: Pick<CourseDoc, 'lessons'> | null): 
     later.length ? `Shown, for later: ${lineOf(later, 8)}. Teach one of these before a question needs it.` : '',
     made.length ? `In this chapter so far: ${made.map(lesson => `"${lesson.name}"${plan.taught?.[lesson.id]?.type ? ` (${plan.taught[lesson.id]!.type})` : ''}`).join(', ')}.` : '',
     typeNext(made.length, last),
-    'Explain anything new on a page, beside an example, before any question uses it. Then ask about what was explained.',
+    made.length ? 'Explain anything new on a page, beside an example, before any question uses it. Then ask about what was explained.' : '',
     last ? `The course ends with its goal, done alone in a fresh case: ${plan.goal.replace(/[.]$/, '')}.` : '',
     `When you send it, say in "taught" what it explained, and in "later" what it showed without explaining. If it finishes the chapter, send "endsChapter": true.`,
   ].filter(Boolean).join('\n')
@@ -168,7 +168,7 @@ export function repairNext(problems: readonly { at: string }[], courseId: string
   const numbers = pagesNamed(problems)
   const pages = numbers.length ? numbers.map(at => ({ at, '…': 'only the fields that change' })) : [{ at: 0, '…': 'only the fields that change' }]
   return [
-    `Nothing was saved, and your pages are kept. Send only ${numbers.length ? `page${numbers.length === 1 ? '' : 's'} ${numbers.join(', ')}` : 'the pages named'}, each with "at" as shown (the first page is 0), and in each only the fields that change. null takes a field out, "drop": true a page.`,
+    `Nothing was saved, and your pages are kept. Send only ${numbers.length === 1 ? `page ${numbers[0]}, with "at" as shown (the first page is 0), and only its fields that change` : `${numbers.length ? `pages ${numbers.join(', ')}` : 'the pages named'}, each with "at" as shown (the first page is 0), and in each only the fields that change`}. null takes a field out, "drop": true a page.`,
     `Next: ${call('write_lesson', { courseId, chapter: sent.chapter, name: sent.name, taught: ['…'], pages })}`,
   ].join('\n')
 }

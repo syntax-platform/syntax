@@ -1,0 +1,53 @@
+Nothing is saved yet. Read this, then send the blueprint.
+Next: blueprint_course {"subject":"code","topic":"Java: printing, variables and if statements","learner":"A grade 10 student who has never programmed","level":"high-school","request":"ready","key":"code-high-school-438b","name":"…","picture":["…"],"goal":"…","outcomes":["…"],"chapters":[{"name":"…","can":"…","about":"…","outcomes":[1]}]}
+
+## The blueprint
+
+A blueprint is the shape of the course, not its lessons. You will write each lesson when you reach it, knowing what the lessons before it taught.
+
+- **goal:** what the learner will do on their own at the end, in one sentence.
+- **outcomes:** everything the person asked the course to cover, in their words, one each. Leave none out.
+- **chapters:** in teaching order. Each chapter is one bigger idea, named by what the learner will be able to do: "Make the program decide", "Where the plans cost the same". For each, send `name`, `can` (what they can do after it, one sentence), `about` (two to four sentences the learner reads before the chapter: what it covers and why it matters) and `outcomes` (the numbers of the outcomes it covers, counting from 1).
+
+Put the chapters in the order a learner needs them. The step a beginner would miss gets a chapter of its own before the chapter that relies on it: solving an equation for one letter before substitution, the normal before the law of reflection. Every outcome belongs to a chapter.
+
+A chapter climbs from explanation to working alone. Its lessons usually start with understand, move through practise and end with apply or master. The course's first lesson is understand.
+
+## Lesson types
+
+Each lesson you write later has one. Syntax does not fix how many of each, or in what order.
+
+- understand: The learner meets a new idea, explained beside an example they can follow, then uses it.
+- explore: The learner changes one thing and watches what happens, then says the rule in their own words.
+- practise: The learner finishes part of a real problem while the help is still on screen: the worked steps are shown and one decision is left to them.
+- apply: The learner solves a whole problem alone, in a fresh case, with no method named.
+- master: The learner meets a problem that looks unfamiliar, chooses the method, and uses ideas from earlier chapters too.
+
+## This level: High School
+
+The first chapter starts here. Nothing from the years before it, unless they asked for the basics.
+
+- They know algebra, functions and their graphs, percentages, and how to read a chart. Start past these.
+- Write as their textbook does: $f(x)$, units, the proper terms, each said exactly once in plain words.
+- The reason is worked out from what they know, first with the numbers in front of them. The same with letters, and where it stops being true, are pages of their own.
+- Two or three steps to an answer, with values that do not come out by eye. The last lesson is like the hard question of a final exam: parts put together, and no word on which method.
+
+## This subject
+
+Start from a small program that runs, and show what it prints. Explain the line that produces each result, beside that line. Then let the learner change one line and predict what happens, then finish a part of a program, then write one. Separate what a line stores, what it prints and what it returns. Every piece of code a question shows is explained first, or named as for later. Test a rule on both sides of its boundary, so a program that always gives one answer fails.
+
+# Java
+
+Ask which operation Java performs before the result reaches the variable. For example, assigning an integer quotient to a double changes its representation after division. Compare two expressions that differ in one operand's type. Ask which change preserves the fraction and why.
+
+When a learner needs a whole file, point out where main starts and explain other declarations as they matter. A workspace runs Java. Test printed output until the task calls for a method, then test its return value. Java has no write-code.
+
+## Name and picture
+
+"name": 2 to 5 words, at most 32 letters, for a card that says nothing else, so "Java" or "printing" or "variables" or "if" or "statements" is in it. The rest says what they will do or make: "Discounts and Percentages", "Make a Quiz in Python". No colon, no "from Zero".
+"picture": five things for its picture, best first, as a list. Somebody who sees only the picture should guess the subject, so begin with the sign it is written with, or what its learners use, hold or make. Each is one whole object or one sign, named as in a shop, its colour and then one or two words: "gold treble clef", "white angle brackets", "red boxing glove". No diagram, cut-through, scene or person, and nothing that first says something else: a padlock is security, not logic. Colours: white, gold, red, green, blue, brown. No book, brain, light bulb, pencil, rocket or star.
+
+Use the learner's own material first. For a worksheet, cover each skill it asks for with new problems, in its methods.
+Next: blueprint_course with the same subject, topic and learner, key "code-high-school-438b", level "high-school", name, picture, goal, outcomes and chapters.
+
+Put every outcome the person asked for in a chapter. If interrupted, go on with the courseId.

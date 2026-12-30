@@ -214,7 +214,7 @@ function tooMuchAtOnce(actor: Pick<Actor, 'kind'>, lessons: number, again = fals
   log('warn', 'course.too_much_at_once', { lessons, again })
   return fail(422, again
     ? 'Do not send the course again: what is in it stays. Send only what changes, with page.set, page.add or lesson.add.'
-    : `These are ${lessons} lessons at once, and ${LESSONS_AT_ONCE} is the most. Nothing was saved. Plan the course with plan_course if you have it, and send one lesson at a time.`)
+    : `These are ${lessons} lessons at once, and ${LESSONS_AT_ONCE} is the most. Nothing was saved. Make a blueprint with blueprint_course if you have it, and send one lesson at a time.`)
 }
 
 /** Make a course from `input`, read as check_course reads it. Version 1 of its log is one `course.create`. */

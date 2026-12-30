@@ -1,14 +1,13 @@
-// The MCP server an AI app talks to: one tool per course action, the skills, and the course card.
+// The MCP server an AI app talks to: one tool per course action, a course server's own skills, and the course card.
 import { CLIENT_CAPABILITIES_META_KEY, ProtocolError, ProtocolErrorCode, Server, type CallToolResult, type ServerContext, type Tool } from '@modelcontextprotocol/server'
 import { ACTIONS, MCP_APP_MIME_TYPE, MCP_APP_RESOURCE_URI, codeOf, inputJsonSchema, type ActionName } from '@syntax-platform/course/actions'
 import { z } from 'zod'
-import { addedToPlan, APPS, type AppName } from './apps.ts'
+import { addedToBlueprint, APPS, type AppName } from './apps.ts'
 import { cardFor, courseLink, type Read } from './card.ts'
 import type { Answered, Connection } from './connection.ts'
 import type { McpOptions } from './http.ts'
 import { dayRunOf, isDayRun, type Session } from './session.ts'
 import { DOES, INSTRUCTIONS } from './directions.ts'
-import { browserGuide, guide } from './guide.ts'
 import { keep, SKILLS_EXTENSION, skillsWith } from './skills.ts'
 import { cardHtml as ownCard, VERSION } from './own.ts'
 import { answerData, answerSchema, answerText, refusalText, halfway } from './words.ts'
@@ -63,7 +62,7 @@ export function toolServer(session: Session | null, connection: Connection, opti
   const app = options.app ? APPS[options.app] : undefined
   const instructions = app?.instructions ?? INSTRUCTIONS
   const added = new Set(more?.tools.map(tool => tool.name))
-  const skills = app && !more ? undefined : skillsWith(more?.skills)
+  const skills = more?.skills?.length ? skillsWith(more.skills) : undefined
   const hint = keep(!!more)
   const mine = { ...hint, cacheScope: 'private' as const }
   const draws = ({ mcpReq: { envelope } }: ServerContext) => (envelope ? drawsCards((envelope as Record<string, unknown>)[CLIENT_CAPABILITIES_META_KEY]) : !!session?.drawsCards)
@@ -157,19 +156,17 @@ export function toolServer(session: Session | null, connection: Connection, opti
     // An AI is not told of this edit, and may guess it. A whole course fills the chat, and what the person changed meanwhile would be lost.
     if (name === 'edit_course' && Array.isArray(args.ops) && args.ops.some((edit: { op?: unknown } | null) => edit?.op === 'course.replace')) {
       log('warn', 'mcp.whole_course_refused', { runId })
-      return says('Nothing was saved. Do not send a course again that Syntax has: it fills this chat. Send only what changes, with page.set, page.add, page.remove or lesson.rename. For new lessons, call plan_course with this courseId, then write_lesson.', true)
+      return says('Nothing was saved. Do not send a course again that Syntax has: it fills this chat. Send only what changes, with page.set, page.add, page.remove or lesson.rename. For new lessons, call blueprint_course with this courseId alone, then write_lesson.', true)
     }
 
     let done: Answered
     let before: Answered | undefined
     try {
       if (name === 'edit_course' && onCards) before = await connection.act('read_course', { courseId: args.courseId }, 'ai', runId)
-      if (name === 'guide' && !skills) done = browserGuide(args.topic)
-      else if (name === 'guide' && more?.skills) done = guide(args.topic, more.skills)
-      else done = await connection.act(name, args, by, runId)
+      done = await connection.act(name, args, by, runId)
       // The server does not say whether such a run exists, so neither does this.
       if (name === 'undo_run' && !done.ok && done.status === 403) done = { ...done, error: 'Nothing was taken back: that is not a run of yours.', next: WHICH_RUN }
-      const note = name === 'plan_course' && done.ok && addedToPlan(app, args, done.answer)
+      const note = name === 'blueprint_course' && done.ok && addedToBlueprint(app, args, done.answer)
       if (note && done.ok) done = { ok: true, answer: { ...done.answer, text: `${done.answer.text}\n\n${note}` } }
     } catch (error) {
       log('error', 'mcp.tool_failed', { tool: name, runId, error: error instanceof Error ? error.stack : String(error) })
@@ -184,7 +181,9 @@ export function toolServer(session: Session | null, connection: Connection, opti
 
     let result: CallToolResult
     if (done.ok) {
-      const answer = name === 'read_outline' ? { open: courseLink(site, args.courseId), ...done.answer } : done.answer
+      // The link comes from the save itself, so a card that fails to draw loses nothing an AI needs.
+      const courseId = args.courseId ?? (done.answer as { courseId?: string }).courseId
+      const answer = (name === 'read_outline' || name === 'write_lesson') && courseId ? { open: courseLink(site, courseId), ...done.answer } : done.answer
       const text = answerText(name, answer, card ?? undefined)
       const data = answerData(name, args, answer, card ?? undefined, runId, app?.readsBoth)
       const run = name === 'undo_run' ? isDayRun(args.runId) && `\nThat was ${dayRunHolds(connection.aiName)}.`

@@ -16,7 +16,7 @@ export interface MoreTools {
   /** Read by the AI before the course instructions. */
   instructions: string
   tools: readonly { name: string; title?: string; description: string; inputSchema: { type: 'object' } & Record<string, unknown>; annotations?: Record<string, boolean> }[]
-  /** Listed before the course skills. `guide` opens the first of them when it is asked for nothing else. */
+  /** A course server's own skills. Syntax has none of its own: what it teaches is in its answers. */
   skills?: readonly Skill[]
   call(name: string, input: Record<string, unknown>, connection: Connection): Promise<{ text: string; refused?: boolean }>
 }

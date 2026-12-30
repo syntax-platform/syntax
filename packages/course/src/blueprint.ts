@@ -178,7 +178,7 @@ export function askedUnseen(plan: Pick<Plan, 'subject' | 'topic' | 'unit' | 'sub
   if (plan.subject !== 'code' || !language || KNOWS_CODE.has(plan.level ?? '')) return []
   const known = new Set(plan.knows.map(word => word.toLowerCase()))
   let shown = earlier.flatMap(one => one.pages).map(textOf).join('\n')
-  const seen = (word: string) => new RegExp(`(?<![\\w.])${word}(?!\\w)`).test(shown)
+  const seen = (word: string) => new RegExp(`(?<!\\w)${word}(?!\\w)`).test(shown)
   return lesson.pages.flatMap((page, n) => {
     const asks = !isReading(page) && !SHOWS.has(page.kind)
     const before = shown

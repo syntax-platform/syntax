@@ -23,10 +23,6 @@ One lesson whole, with every page.
 
 The lesson types there are, a line each.
 
-## guide
-
-Optional advice by topic or lesson type.
-
 ## read_lesson_types
 
 Fields and example for a page type.
@@ -35,21 +31,21 @@ Fields and example for a page type.
 
 Check a whole course without saving.
 
-## plan_course
+## blueprint_course
 
-Start here for any new course. Resume with courseId alone. Only maths, computer science and SNC2D science can be made now. First send subject, topic, learner, level and request. Wait if asked. Otherwise return the key with the plan.
+Start here for any new course. Only maths, computer science and SNC2D science can be made now. First send subject, topic, learner, level and request. Wait if asked. Otherwise send the key with the blueprint: goal, outcomes and chapters. Go on with a course by its courseId alone.
 
 ## write_lesson
 
-Use nextLessonId as lessonId. Repair refused pages. Follow nextUnit with plan_course.
+Write the next lesson in the chapter the last answer named: chapter, name, taught and pages. To mend a refused one, send its chapter and name with only the pages named, each with at.
 
 ## create_course
 
-Make a new course from its first lesson. plan_course is the better way: it says how the subject is taught.
+Make a new course from its first lesson. blueprint_course is the better way: it says how the subject is taught.
 
 ## edit_course
 
-Change saved work using ids and baseVersion from read_outline. All edits succeed together. Plan new lessons with plan_course.
+Change saved work using ids and baseVersion from read_outline. All edits succeed together. New lessons come from blueprint_course and write_lesson.
 
 ## person_edit
 

@@ -579,7 +579,7 @@ export const lessonFixes = {
   'not-explained': 'Show one worked step and explain why it works. Put it before a question that needs an unfamiliar method, or after a prediction the learner can already make.',
   'many-new-words': 'Keep the word this page is about. Take the others out of it, and give each to the page where it is first used, with its meaning in a short sentence before the question.',
   'tells-more': 'Leave a text page out, or make it a page to do. A lesson needs at least as many pages to do as pages to read.',
-  'lesson-long': 'Cut what the next lesson does not need, or plan a second lesson for the rest with plan_course.',
+  'lesson-long': 'Cut what the next lesson does not need, or write a second lesson for the rest.',
   'word-unexplained': 'Say it in everyday words, or explain it on this page and send it in "words" with its meaning.',
   'word-asked-first': 'Ask it without that word, and name it on the text page after. Or say what it means in a short sentence before the question.',
   'only-picks': craftFixes['only-picks'],

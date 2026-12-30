@@ -20,7 +20,7 @@ export interface AppWords {
   tools: Record<string, string>
   /** Its AI reads the words and the data of an answer, so the data does not repeat the words. */
   readsBoth: boolean
-  /** Added to the answer of plan_course that says how the subject is taught. */
+  /** Added to the answer of blueprint_course that says how the subject is taught. */
   withTeaching?: string
 }
 
@@ -42,9 +42,9 @@ export const APPS = Object.fromEntries(APP_NAMES.map(app => [app, wordsFor(app)]
 export const callsFromChatGPT = (body: unknown) =>
   Object.keys((body as { params?: { _meta?: object } } | undefined)?.params?._meta ?? {}).some(key => key.startsWith('openai/'))
 
-/** What this app adds to an answer of plan_course that says how to plan. A question for the person gets nothing, and nor
- *  does a plan that is saved or goes on: those answer with their course. */
-export function addedToPlan(app: AppWords | undefined, args: Record<string, any>, answer: Record<string, any>): string | undefined {
-  const asks = !args.courseId && !args.lessons?.length && (args.request === 'open' || args.request === 'school')
+/** What this app adds to an answer of blueprint_course that says how to make one. A question for the person gets nothing,
+ *  and nor does a blueprint that is saved or goes on: those answer with their course. */
+export function addedToBlueprint(app: AppWords | undefined, args: Record<string, any>, answer: Record<string, any>): string | undefined {
+  const asks = !args.courseId && !args.chapters?.length && (args.request === 'open' || args.request === 'school')
   return asks || answer.courseId ? undefined : app?.withTeaching
 }
