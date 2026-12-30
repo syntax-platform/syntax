@@ -192,6 +192,14 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, pages, ...ab
   const done = [...(closes ? [closes.id] : []), ...(endsChapter ? [target.id] : [])]
   const after = withLesson(plan, { id: lessonId, name, words }, target, record, done)
   const at = course ? placeIn(after, course, target.id) : 0
+  // A workspace in the course's first lesson shows the question alone first, and the code once the learner opens it, so a
+  // beginner reads before facing an editor. An author who said "questionFirst" either way keeps what it said.
+  const questionFirst = at === 0 ? lesson.pages.flatMap((page, n) => {
+    const input = page?.input as Record<string, unknown> | undefined
+    if (page?.kind !== 'workspace' || !input || typeof input !== 'object' || input.questionFirst !== undefined) return []
+    lesson.pages[n] = { ...page, input: { ...input, questionFirst: true } } as typeof page
+    return [`pages[${n}] opens on its question alone: Syntax set "questionFirst": true, as it does for a workspace in a course's first lesson, so the learner reads the explaining and the task first and then presses Open the Code. To open straight on the code instead, call edit_course with page.set on lesson "${lessonId}", page "${page.id}", and its input with "questionFirst": false.`]
+  }) : []
   const earlier = course?.lessons.slice(0, at) ?? []
   const lessons = [...earlier, lesson, ...course?.lessons.slice(at) ?? []]
   const grown = course ? { ...course, lessons } : { ...courseOf(plan, lessons), chapters: docChapters(after, { lessons }) }
@@ -235,7 +243,7 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, pages, ...ab
   const said = [
     `Saved "${name}" in chapter ${number}.${closes ? ` Chapter ${open + 1}, "${closes.name}", is done.` : ''}${endsChapter ? ` Chapter ${number} is done.` : ''}`,
     ...(waits ? [`Syntax noticed ${waits} thing${waits === 1 ? '' : 's'} to look at when the course is finished.`] : []),
-    ...(mended ? [mended] : []), ...long,
+    ...(mended ? [mended] : []), ...long, ...questionFirst,
   ].join(' ') + (check.length ? `\n${check.length === 1 ? 'One thing' : `${check.length} things`} to check before you go on:\n${check.map(({ at, message, fix }) => `- ${at}: ${message} ${fix}`).join('\n')}` : '')
   return { ok: true, courseId, version: saved.version, lessonId, chapter: chapterNow(stored), text: writeNext(stored, courseId, made, lessonTypesFor(actor), said, false, notesOf(stored, made)), ...('change' in saved ? { change: saved.change } : {}) }
 }

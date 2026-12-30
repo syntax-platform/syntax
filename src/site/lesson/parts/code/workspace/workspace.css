@@ -42,6 +42,26 @@
 .sx-work:not([data-place]) .sx-work-results:not([data-tabs]) .sx-work-shown { padding: 6px 22px var(--clear); font: 16px/26px var(--mono); }
 .sx-work:not([data-place]):has(> .sx-work-asks) .cm-content { padding-bottom: 24px; }
 
+/* A question-first page: the explaining and the task alone, in the middle, as on a reading page, with one key under them
+   that opens the code. The foot bar waits until then. */
+.sx-work[data-shut]:has(> .sx-work-asks) { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+.sx-work[data-shut] > .sx-work-asks { width: min(780px, 100%); max-height: 100%; }
+.sx-work[data-shut] > .sx-work-asks > .sx-work-teach { flex: 0 1 auto; }
+.sx-work[data-shut] .sx-work-words { flex: 0 1 auto; }
+.sx-work[data-shut] .sx-work-task { max-height: none; }
+.sx-work[data-shut] > .sx-foot-bar-slot { display: none; }
+.sx-work-open { flex: none; display: flex; justify-content: center; padding: 6px 32px 26px; background: var(--sx-tint-1); }
+.sx-work-open > .sx-key { min-width: 240px; }
+.sx-work-open-label { display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
+.sx-work-open-label > svg { width: 20px; height: 20px; }
+/* Then the code comes in from the side, and the question moves over to make room for it. */
+@media (prefers-reduced-motion: no-preference) {
+  .sx-work[data-opened] > .sx-work-coding { animation: sx-work-code-in 420ms cubic-bezier(.2, .8, .2, 1); }
+  .sx-work[data-opened] > .sx-work-asks { animation: sx-work-asks-in 420ms cubic-bezier(.2, .8, .2, 1); }
+}
+@keyframes sx-work-code-in { from { opacity: 0; transform: translateX(56px); } }
+@keyframes sx-work-asks-in { from { transform: translateX(min(18vw, 240px)); } }
+
 /* ---- What to do ---- */
 .sx-work-teach { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .sx-work-words { position: relative; flex: 1; box-sizing: border-box; min-width: 0; min-height: 0; padding: 22px 26px 32px; overflow: hidden auto; overscroll-behavior: contain; outline: none; font-size: 18px; line-height: 1.58; }

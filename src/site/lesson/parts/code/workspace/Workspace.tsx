@@ -2,7 +2,7 @@
 // the code does: its output and its tests. Run is free and never judged. Check, the lesson's own button, runs the tests.
 // On a phone the same windows are places to switch between.
 import { Fragment, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties } from 'react'
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, Lock, Play, RotateCcw, Square, Undo2 } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, CodeXml, Lock, Play, RotateCcw, Square, Undo2 } from 'lucide-react'
 import type { PageDoc } from '@syntax-platform/course'
 import type { Stopped } from '@syntax-platform/course/parts/code/run'
 import { taskOfWorkspace, type WorkspaceAnswer, type WorkspaceInput } from '@syntax-platform/course/parts/workspace/declaration'
@@ -126,6 +126,10 @@ export function WorkspacePage({ page, context }: { page: PageDoc; context: PageC
   // Where they were, and what the last run said, when the page is opened again.
   const id = useMemo(() => `${page.id}-${markOfFiles(start)}`, [page.id, start])
   const [kept] = useState(() => readKept(id))
+  // A question-first page shows the question alone the first time, and the code once the learner opens it. Coming back to
+  // a page they have worked on opens straight on the code.
+  const [shut, setShut] = useState(() => !!input.questionFirst && !kept && context.answer.value == null && !over)
+  const [opened, setOpened] = useState(false)
   const [open, setOpen] = useState(() => (task.files.find(file => file.name === kept?.open) ?? task.files.find(file => file.solution !== undefined) ?? task.files[0]!).name)
   const [place, setPlace] = useState<Place>(kept?.place ?? 'task')
   const [tab, setTab] = useState<ResultTab>(kept?.tab ?? 'tests')
@@ -427,9 +431,16 @@ export function WorkspacePage({ page, context }: { page: PageDoc; context: PageC
   const root = useRef<HTMLDivElement>(null)
   useLessonTyping(root, 'workspace', inPlaces && typing && !over && !locked)
 
+  const closed = shut && !inPlaces
+  const openCode = () => {
+    setShut(false)
+    setOpened(true)
+    requestAnimationFrame(() => editor.current?.focus())
+  }
+
   return (
     // Keys that work anywhere in the workspace. Each has a button too.
-    <div ref={root} className="sx-work" data-testid="page-workspace" data-place={inPlaces ? place : undefined} data-typing={(typing && !over && !locked) || undefined} data-won={evaluation === 'correct' || undefined} data-files={task.files.length > 1 ? '' : undefined}
+    <div ref={root} className="sx-work" data-testid="page-workspace" data-shut={closed || undefined} data-opened={opened || undefined} data-place={inPlaces ? place : undefined} data-typing={(typing && !over && !locked) || undefined} data-won={evaluation === 'correct' || undefined} data-files={task.files.length > 1 ? '' : undefined}
       style={{ '--code': `${split.code}%`, '--code-share': split.code, '--words': `${split.words}%` } as CSSProperties} onKeyDown={onKey}>
       {inPlaces ? (
         <CapsuleControl className="sx-work-places" ariaLabel="Parts of the Lesson" value={place} onChange={goTo} testId="work-places"
@@ -438,8 +449,10 @@ export function WorkspacePage({ page, context }: { page: PageDoc; context: PageC
       {/* The question stands alone on the left, as on every page where code is typed. The code is on the right, with what
           it does under it and the switch between its output and its tests over it, beside Reset. */}
       <div className="sx-work-asks">
-        <Teach title={input.title} teach={input.teach} task={input.prompt} language={task.language} ref={teach} />
+        <Teach title={input.title} teach={input.teach} task={input.prompt} language={task.language} ref={teach}
+          foot={closed ? <Key size="big" width="words" data-testid="work-open" onClick={openCode}><span className="sx-work-open-label"><CodeXml aria-hidden="true" />Open the Code</span></Key> : null} />
       </div>
+      {closed ? null : <>
       {inPlaces ? null : <Divider way="across" flip label="Between the Question and the Code" at={split.code} least={LEAST.code} most={MOST.code} usual={USUAL.code} onMove={(at, done) => setSplit('code', at, done)} />}
       <div className="sx-work-coding">
         <section className="sx-work-code sx-work-window" aria-label="Code">
@@ -472,6 +485,7 @@ export function WorkspacePage({ page, context }: { page: PageDoc; context: PageC
         {inPlaces ? null : <Divider way="down" label="Between the Code and What It Does" at={split.words} least={LEAST.words} most={MOST.words} usual={USUAL.words} onMove={(at, done) => setSplit('words', at, done)} />}
         <Results task={task} tabs={inPlaces} tab={tab} onTab={setTab} played={played} live={live ?? (atWork === 'waits' ? NOTHING_YET : null)} checked={checked} checking={checking || atWork === 'waits'} failed={failed} stale={stale} allPass={over} won={evaluation === 'correct'} inCode={!inPlaces && !!tools && tools.Editor !== PlainEditor} onType={handlers.type} onGo={go} />
       </div>
+      </>}
       {context.onFoot ? <div className="sx-foot-bar-slot" ref={context.onFoot} /> : null}
       {over || !inPlaces ? null : (
         <div className="sx-work-thumb">
