@@ -47,7 +47,7 @@
           "kind": "text",
           "input": {
             "title": "What Java Is",
-            "body": "## A Language for Instructions\nJava is a programming language. You write instructions in it, and the computer carries them out one at a time, in the order you wrote them. Together, these instructions are called a **program**.\n\n## Where Java Is Used\nJava has been in use since 1995. Programmers use it to build Android apps, Minecraft: Java Edition, and the systems behind banks, online shops and airlines.\n\n## What You Will Do\nEach lesson shows a few lines of Java, what they do when they run, and why. Then you write and run the code yourself, right here, with nothing to install. By the end of this chapter, you'll have written a program that prints a launch report."
+            "body": "## A Language for Instructions\nJava is a programming language. You write instructions in it, and the computer carries them out one at a time, in the order you wrote them. Together, these instructions are called a **program**.\n\n## Where Java Is Used\nJava has been in use since 1995. Programmers use it to build Android apps, Minecraft: Java Edition, and the systems behind banks, online shops and airlines.\n\n## What You Will Do\nEach lesson shows a few lines of Java, what they do when they run, and why. Then you write and run the code yourself, with nothing to install. By the end of this chapter, you'll have written a program that prints a launch report."
           }
         },
         {
@@ -333,7 +333,7 @@
           "kind": "workspace",
           "input": {
             "title": "Fix the Program",
-            "teach": "## Read the Error First\nWhen you press **Run**, Syntax marks the line with the mistake and says what to fix. Fix that line, run the program again, and read the next error if there is one.\n\nThe three mistakes from this lesson give these messages from Java:\n\n- `error: ';' expected`: a statement is missing its semicolon.\n- `error: cannot find symbol`: Java found a name it doesn't know, here a word that should be text in double quotes.\n- `error: package system does not exist`: `System` was written with a lowercase s.",
+            "teach": "## Read the Error First\nWhen you press **Run**, the line with the first mistake turns yellow, with a note on how to fix it. Fix that line, run the program again, and read the next error if there is one.\n\nThe three mistakes from this lesson give these messages from Java:\n\n- `error: ';' expected`: a statement is missing its semicolon.\n- `error: cannot find symbol`: Java found a name it doesn't know, here a word that should be text in double quotes.\n- `error: package system does not exist`: `System` was written with a lowercase s.",
             "prompt": "This program has three mistakes. Fix them so it prints:\n\n```text\nFuel tanks full\nEngines ready\nLaunch\n```",
             "language": "java",
             "files": [
@@ -356,7 +356,7 @@
             "why": "Each error named one mistake. With the semicolon, the uppercase S and the quotes in place, Java could run the program.",
             "worked": {
               "on": "OpenJDK 21 (javac), checked outside Syntax",
-              "ran": "1nv8som"
+              "ran": "13qcsjl"
             }
           }
         }
@@ -644,7 +644,7 @@
               {
                 "id": "small-s",
                 "label": "system.out.println(\"Launch\");",
-                "hint": "system needs a capital S."
+                "hint": "System needs an uppercase S."
               },
               {
                 "id": "no-semi",
@@ -678,7 +678,7 @@
             "tests": [
               {
                 "prints": "Launch report\nCrew: 4\nSeats left: 2\nStatus: ready",
-                "hint": "Check each line against the report: the words, the spaces after each colon, and the capital letters."
+                "hint": "Check each line against the report: the words, the spaces after each colon, and the uppercase letters."
               }
             ],
             "hints": [
@@ -688,7 +688,7 @@
             "why": "`print` kept the third line open, so the result of `6 - 4` was printed right after its label.",
             "worked": {
               "on": "OpenJDK 21 (javac), checked outside Syntax",
-              "ran": "1ifspfw"
+              "ran": "6gosrg"
             }
           }
         }
@@ -977,7 +977,7 @@
           "kind": "text",
           "input": {
             "title": "Whole Numbers and Decimals",
-            "body": "## The Type Comes First\nEvery variable has a **type**: the kind of value it holds. You have used `int` for whole numbers. For a number with a decimal point, use `double`:\n```java\nint crew = 4;\ndouble fuel = 72.5;\nSystem.out.println(crew);\nSystem.out.println(fuel);\n```\n```text\n4\n72.5\n```\n## Which One to Pick\nUse `int` for things you count: people, seats, tickets. Use `double` for things you measure: fuel, distance, weight."
+            "body": "## The Type Comes First\nEvery variable has a **type**: the kind of value it holds. You have used `int` for whole numbers. For a number with a decimal point, use `double`:\n```java\nint crew = 4;\ndouble fuel = 72.5;\nSystem.out.println(crew);\nSystem.out.println(fuel);\n```\nThis prints:\n```text\n4\n72.5\n```\n\n## Which One to Pick\nUse `int` for things you count: people, seats, tickets. Use `double` for things you measure: fuel, distance, weight."
           }
         },
         {
@@ -985,7 +985,7 @@
           "kind": "text",
           "input": {
             "title": "Text, Characters and True or False",
-            "body": "## Three More Types\n```java\nString ship = \"Orion\";   // text, in double quotes\nchar rating = 'A';       // one character, in single quotes\nboolean ready = true;    // true or false\n```\n\n- A `String` holds text of any length. `String` starts with an uppercase S, like `System`.\n- A `char` holds exactly one character: one letter, digit or symbol, such as `'A'`, `'7'` or `'?'`.\n- A `boolean` holds only `true` or `false`, with no quotes.\n\nThey all print the same way:\n```java\nSystem.out.println(ship + \" is ready: \" + ready);\n```\n```text\nOrion is ready: true\n```"
+            "body": "## Three More Types\nThree more types hold text, a single character, and true or false:\n```java\nString ship = \"Orion\";   // text, in double quotes\nchar rating = 'A';       // one character, in single quotes\nboolean ready = true;    // true or false\n```\n\n- A `String` holds text of any length. `String` starts with an uppercase S, like `System`.\n- A `char` holds exactly one character: one letter, digit or symbol, such as `'A'`, `'7'` or `'?'`.\n- A `boolean` holds only `true` or `false`, with no quotes.\n\nThey all print the same way:\n```java\nSystem.out.println(ship + \" is ready: \" + ready);\n```\nThis prints:\n```text\nOrion is ready: true\n```"
           }
         },
         {
@@ -1076,7 +1076,7 @@
           "kind": "text",
           "input": {
             "title": "Choosing a Name",
-            "body": "## Rules for Names\nA variable's name can use letters, digits, `_` and `$`. It can't start with a digit, can't contain a space, and can't be a **keyword**: a word Java has already claimed, such as `int`, `class` or `public`. These names all follow the rules:\n```java\nint fuelLeft = 40;\nint crew_size = 4;\nint stage2 = 1;\n```\n\n## Capitals Count\nJava is case-sensitive, so `fuel` and `Fuel` are two different names. Make `fuel` and then print `Fuel`, and Java gives `cannot find symbol`.\n\n## Names People Can Read\nJava programmers start variable names with a lowercase letter. When a name is several words, each new word starts with an uppercase letter: `fuelLeft`, `crewOnBoard`. This is called **camelCase**. A name like `fuelLeft` tells the reader what the value is, and `x` or `n` doesn't."
+            "body": "## Rules for Names\nA variable's name can use letters, digits, `_` and `$`. It can't start with a digit, can't contain a space, and can't be a **keyword**: a word Java has already claimed, such as `int`, `class` or `public`. These names all follow the rules:\n```java\nint fuelLeft = 40;\nint crew_size = 4;\nint stage2 = 1;\n```\n\n## Case Matters\nJava is case-sensitive, so `fuel` and `Fuel` are two different names. Make `fuel` and then print `Fuel`, and Java gives `cannot find symbol`.\n\n## Names People Can Read\nJava programmers start variable names with a lowercase letter. When a name is several words, each new word starts with an uppercase letter: `fuelLeft`, `crewOnBoard`. This is called **camelCase**. A name like `fuelLeft` tells the reader what the value is, and `x` or `n` doesn't."
           }
         },
         {
@@ -1126,7 +1126,7 @@
           "kind": "text",
           "input": {
             "title": "Values That Never Change",
-            "body": "## final\nPut `final` in front of a variable, and its value can never change. A value like this is called a **constant**, and its name is written in uppercase:\n```java\nfinal int SEATS = 6;\nSEATS = 7;\n```\n```text\nerror: cannot assign a value to final variable SEATS\n```\nJava stops at the second line with this error, and the program doesn't run. A `final` value can't be changed.\n\n## When to Use It\nUse `final` for a value that should stay the same while the program runs, such as the number of seats in a shuttle. A constant's name is all uppercase, with `_` between words: `MAX_CREW`."
+            "body": "## Values That Never Change\nPut `final` in front of a variable, and its value can never change. A value like this is called a **constant**, and its name is written in uppercase:\n```java\nfinal int SEATS = 6;\nSEATS = 7;\n```\n```text\nerror: cannot assign a value to final variable SEATS\n```\nJava stops at the second line with this error, and the program doesn't run. A `final` value can't be changed.\n\n## When to Use It\nUse `final` for a value that should stay the same while the program runs, such as the number of seats in a shuttle. A constant's name is all uppercase, with `_` between words: `MAX_CREW`."
           }
         },
         {

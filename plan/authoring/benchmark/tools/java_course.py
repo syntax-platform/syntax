@@ -77,7 +77,7 @@ Java is a programming language. You write instructions in it, and the computer c
 Java has been in use since 1995. Programmers use it to build Android apps, Minecraft: Java Edition, and the systems behind banks, online shops and airlines.
 
 ## What You Will Do
-Each lesson shows a few lines of Java, what they do when they run, and why. Then you write and run the code yourself, right here, with nothing to install. By the end of this chapter, you'll have written a program that prints a launch report."""),
+Each lesson shows a few lines of Java, what they do when they run, and why. Then you write and run the code yourself, with nothing to install. By the end of this chapter, you'll have written a program that prints a launch report."""),
 
     read_code("whole-program", "A Whole Java Program",
               "This is a complete Java program. When it runs, it prints one line of text. The notes go through it line by line.",
@@ -252,7 +252,7 @@ Java knows `System` with an uppercase S, but it knows nothing called `system`. T
 
     workspace("fix-the-program", "Fix the Program",
               """## Read the Error First
-When you press **Run**, Syntax marks the line with the mistake and says what to fix. Fix that line, run the program again, and read the next error if there is one.
+When you press **Run**, the line with the first mistake turns yellow, with a note on how to fix it. Fix that line, run the program again, and read the next error if there is one.
 
 The three mistakes from this lesson give these messages from Java:
 
@@ -436,7 +436,7 @@ chapter_check = {"id": "launch-report", "name": "Chapter Check: Launch Report", 
                 [c("ok", 'System.out.println("Launch");'),
                  c("comment", '// System.out.println(Launch)'),
                  c("number", "System.out.println(7 * 6);"),
-                 c("small-s", 'system.out.println("Launch");', "system needs a capital S."),
+                 c("small-s", 'system.out.println("Launch");', "System needs an uppercase S."),
                  c("no-semi", 'System.out.println("Launch")', "This statement has no semicolon at the end.")],
                 ["ok", "comment", "number"],
                 "Java skips the comment, mistakes and all. The first and third are complete statements, so they run."),
@@ -459,7 +459,7 @@ Status: ready
               program(blank=True),
               program('System.out.println("Launch report");', 'System.out.println("Crew: 4");', 'System.out.print("Seats left: ");', "System.out.println(6 - 4);", 'System.out.println("Status: ready");'),
               [{"prints": "Launch report\nCrew: 4\nSeats left: 2\nStatus: ready",
-                "hint": "Check each line against the report: the words, the spaces after each colon, and the capital letters."}],
+                "hint": "Check each line against the report: the words, the spaces after each colon, and the uppercase letters."}],
               ["Write one statement for each line of the report, in order.",
                "For the third line, use print for the text Seats left: and then println for 6 - 4."],
               "`print` kept the third line open, so the result of `6 - 4` was printed right after its label."),
@@ -663,14 +663,17 @@ double fuel = 72.5;
 System.out.println(crew);
 System.out.println(fuel);
 ```
+This prints:
 ```text
 4
 72.5
 ```
+
 ## Which One to Pick
 Use `int` for things you count: people, seats, tickets. Use `double` for things you measure: fuel, distance, weight."""),
 
     text("text-letters-true-false", "Text, Characters and True or False", """## Three More Types
+Three more types hold text, a single character, and true or false:
 ```java
 String ship = "Orion";   // text, in double quotes
 char rating = 'A';       // one character, in single quotes
@@ -685,6 +688,7 @@ They all print the same way:
 ```java
 System.out.println(ship + " is ready: " + ready);
 ```
+This prints:
 ```text
 Orion is ready: true
 ```"""),
@@ -756,7 +760,7 @@ int crew_size = 4;
 int stage2 = 1;
 ```
 
-## Capitals Count
+## Case Matters
 Java is case-sensitive, so `fuel` and `Fuel` are two different names. Make `fuel` and then print `Fuel`, and Java gives `cannot find symbol`.
 
 ## Names People Can Read
@@ -772,7 +776,7 @@ Java programmers start variable names with a lowercase letter. When a name is se
                 ["camel", "underscore", "digit-end"],
                 "Names can use letters, digits and `_`, but they can't start with a digit, contain a space or be a keyword like `int`."),
 
-    text("final-values", "Values That Never Change", """## final
+    text("final-values", "Values That Never Change", """## Values That Never Change
 Put `final` in front of a variable, and its value can never change. A value like this is called a **constant**, and its name is written in uppercase:
 ```java
 final int SEATS = 6;
