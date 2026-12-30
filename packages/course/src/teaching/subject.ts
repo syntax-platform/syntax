@@ -39,6 +39,8 @@ export interface SubjectTeaching {
   assumes?: (level: Level) => readonly Tier[]
   /** How a course in it ends: the learner's own project, as this subject's pages can check it. */
   ending?: string
+  /** What a learner does in the first seconds of a course, before any word is named. */
+  firstTry?: string
 }
 
 const SUBJECTS = new Map<string, SubjectTeaching>()

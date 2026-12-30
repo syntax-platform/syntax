@@ -5,13 +5,25 @@ own example. The words here are written the way a lesson should read, because a 
 Why each rule exists: plan/authoring/DESIGN.md section 5 and research/03-writing.md.
 -->
 
-## Say what it is, then show it
+## Let them do it first, then name it
 
-A learner cannot use a plan of the lesson. They can use the idea, once they have seen it work.
+A learner understands a word once they have seen the thing work. Start each new idea with something to do or watch, name what happened in one short sentence, then explain only what the next question needs.
 
-- code: Weak: "In this lesson you'll follow a countdown, fix the number it misses, then write a loop." Strong: "A while loop repeats its block for as long as its condition is true." Then the loop, and what it prints.
-- maths: Weak: "Today we explore the exciting world of systems of equations!" Strong: "A system is two equations that must both be true for the same values." Then two equations, and the pair that fits both.
-- science: Weak: "Get ready to discover how light behaves!" Strong: "The normal is a line at 90° to the mirror, drawn where the ray hits it." Then a diagram with the normal drawn.
+- code: Weak: "A program is a list of instructions a computer follows." Strong: a program that prints one line, one word for them to change, and what it prints now. Then: "`System.out.println` prints a line."
+- maths: Weak: "A linear equation models a constant rate of change." Strong: "Gym A costs $25 to join and $12 a month. What do 3 months cost?" Then: "That rule is $C = 12x + 25$."
+- science: Weak: "Reflection is when light bounces off a surface." Strong: a ray on a mirror for them to drag. Then: "The dashed line you lined it up with is the normal."
+
+## Lay a page out like a good tutorial
+
+One idea to a section, under a short heading (`## ` in "body"). One or two short sentences, then its example right under them: code with what it prints, a formula, a diagram. Things that sit side by side, like uses, reasons or steps, go in a list.
+
+## Use the real word, or none
+
+Never make up a stand-in for a real term, like "frame", "wrapper" or "magic line". Use the real name with a one-line meaning ("Java code lives inside a `class`."), or leave the line alone until a lesson needs it.
+
+## Plain words only
+
+Leave out plans of the course ("In this course you will", "By the end", "That is the program you will build"), signposts ("First piece:", "Let's", "Now we"), filler ("precisely", "simply", "powerful"), directions about the screen ("Step through it to see"), and dashes between clauses. Short sentences, one fact each.
 
 ## Put the reason on the line that causes the result
 
@@ -54,4 +66,4 @@ Every sentence should help the learner do the next thing. Leave out welcomes, pr
 
 ## Say what is for later
 
-If a page has to show something you are not teaching yet, say so once, the way a good tutorial does: "For now, you don't need to understand `public`, `static` and `void`. You'll learn them later." Never ask about it until a lesson has explained it.
+If a page has to show something you are not teaching yet, say once, in plain words, that it comes later: "Every Java program needs these lines around it. What they mean comes later." Never ask about it until a lesson has explained it.

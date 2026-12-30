@@ -7,8 +7,8 @@
 import { ALL_OFFERED, scienceUnit, lessonTypeInShort, LEVEL_NAMES, LEVELS, wordsFor, type CourseDoc, type LessonTypes, type Level, type Offers, type Problem } from '@syntax-platform/course'
 import { chaptersIn, currentChapter, lessonsIn, taughtSoFar } from '@syntax-platform/course/blueprint'
 import { rulesOf } from '@syntax-platform/course/languages'
-import { codeTopic, endingOf, writeIn, LEARNED_BY, levelOf, pagesNamed, PICTURE_ASK, planInEnglish, runsHere, subjectWords, wayOf, workIn, type Plan, type PlanInput, type Teaching, type Way } from '@syntax-platform/course/plan'
-import { ASKING, BLUEPRINT, LEVEL_NOTES, REFERENCES, SUBJECT_NOTES, TYPES, WRITING } from './directions.ts'
+import { codeTopic, endingOf, firstTryOf, writeIn, LEARNED_BY, levelOf, pagesNamed, PICTURE_ASK, planInEnglish, runsHere, subjectWords, wayOf, workIn, type Plan, type PlanInput, type Teaching, type Way } from '@syntax-platform/course/plan'
+import { ASKING, BLUEPRINT, FIRST_LESSONS, LEVEL_NOTES, REFERENCES, SUBJECT_NOTES, TYPES, WRITING } from './directions.ts'
 
 function referenceFor(subject: Teaching, topic: string) {
   const own = REFERENCES.filter(one => one.subject === (wayOf(subject, topic) === 'puzzles' ? 'maths' : subject))
@@ -114,9 +114,13 @@ function typeNext(made: number, last: boolean, subject: Way): string {
 /** How the course or a chapter opens: the introduction the learner reads before any code or method. */
 function openingOf(plan: Plan, at: number, made: number): string {
   if (made) return ''
-  if (at === 0) return `This is the course's introduction. Open with a text page that says what ${plan.topic.split(/[:,]/)[0]!.trim()} is, what people use it for and why it is worth learning, in a few short paragraphs. Then show the smallest example working, then one easy question about only that example.`
+  const way = wayOf(plan.subject, plan.topic)
+  if (at === 0) {
+    const name = plan.subtype || plan.topic.split(/[:,]/)[0]!.trim()
+    return `This is the course's first lesson. In its first seconds the learner does something: ${firstTryOf(way) ?? 'a small task with the real thing'}. Then name what they did in one short sentence. After that first success, one short text page: what ${name} is, what people use it for and why it is worth learning, a heading and a short list each. Say nothing about the plan of the course.`
+  }
   const before = chaptersIn(plan)[at - 1]!
-  return `Open the chapter with a short text page: what this chapter is for, and how it builds on chapter ${at}, where the learner learned to ${before.can.replace(/[.]$/, '')}.`
+  return `Open the chapter with something to do that needs its new idea, using what chapter ${at} taught: ${before.can.replace(/[.]$/, '')}. Name the new idea after they have tried it.`
 }
 
 const lineOf = (items: readonly string[], most: number) => (items.length > most ? ['…', ...items.slice(-most)] : items).join('; ')
@@ -160,6 +164,7 @@ export function writeNext(plan: Plan, courseId: string, course: Pick<CourseDoc, 
       `## How a lesson is written\n\n${writingFor(plan.subject)}`,
       `## The page kinds\n\nSend each page with "kind" and its fields. ? means optional. read_lesson_types gives an example of one.\n\n${lessonTypesText(types, plan)}`,
     ] : []),
+    ...(!course?.lessons.length && FIRST_LESSONS[wayOf(plan.subject, plan.topic)] ? [`## A first lesson that works, and why\n\n${FIRST_LESSONS[wayOf(plan.subject, plan.topic)]}`] : []),
     `## Write this now\n\n${briefOf(plan, course)}`,
     `Next: ${next}`,
   ].join('\n\n')

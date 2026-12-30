@@ -60,6 +60,8 @@ export const SUBJECT_NOTES = sections<Teaching | 'puzzles'>(read('directions/sub
 export const LEVEL_NOTES = sections<Level>(read('directions/levels.md'))
 /** What a blueprint holds, before the first one is sent. */
 export const BLUEPRINT = commentless(read('directions/blueprint.md'))
+/** A first lesson that works, page by page with its reasons, for the subjects that have one (directions/repertoire/). */
+export const FIRST_LESSONS: Partial<Record<string, string>> = Object.fromEntries(['code'].map(way => [way, commentless(read(`directions/repertoire/${way}.md`))]))
 /** What each lesson type is for. */
 export const TYPES = sections<'understand' | 'explore' | 'practise' | 'apply' | 'master'>(read('directions/types.md'))
 /** How a lesson is written: each rule, its reason and its examples by subject. */

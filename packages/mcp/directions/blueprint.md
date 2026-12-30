@@ -9,7 +9,7 @@ A blueprint is the shape of the course, not its lessons. You will write each les
 - **outcomes:** everything the person asked the course to cover, in their words, one each. Leave none out.
 - **chapters:** in teaching order. Each chapter is one bigger idea, named by what the learner will be able to do: "Make the program decide", "Where the plans cost the same". For each, send `name`, `can` (what they can do after it, one sentence), `about` (a few sentences the learner reads before the chapter: what it covers and why it matters) and `outcomes` (the numbers of the outcomes it covers, counting from 1).
 
-The first chapter is the introduction, as W3Schools opens Java with "What is Java?" and "Why use Java?" before any lesson: what the subject is, what people use it for, why it is worth learning, and the learner's first small success with it. For code, what the language is and how a program runs, then a first program. For maths, the problem this topic solves, a case they know, and the words and symbols it uses. For science, what is studied, where they see it every day, and the words and model the course relies on.
+The first chapter is the introduction. Its first lesson starts with the learner doing something small with the subject in the first seconds, as freeCodeCamp's first step has them print a line. After that first success, one short page says what the subject is, what people use it for and why it is worth learning, a heading and a short list each, as W3Schools' introduction does. Say nothing about the plan of the course: the course page shows the chapters.
 
 Keep to what the person asked: a short course stays short, and teaches only what its outcomes need. Syntax sets no number of chapters or lessons.
 

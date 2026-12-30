@@ -148,7 +148,7 @@ export const textType: LessonType<{ title?: string; body?: string; parts?: TextP
   kind: 'text',
   name: 'Read',
   does: null,
-  purpose: 'The learner reads a short piece of explanation.',
+  purpose: 'The learner reads a short explanation. "body" is markdown: a `## ` heading per idea, `- ` lists, and code in ``` with what it prints.',
   task: 'Read this',
   input: z
     .object({
