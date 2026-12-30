@@ -22,6 +22,19 @@
         "print-and-comments",
         "launch-report"
       ]
+    },
+    {
+      "id": "variables",
+      "name": "Store Values in Variables",
+      "about": "Give a value a name, use it, and change it as the program runs. You meet the five kinds of value a beginner needs: whole numbers, decimal numbers, text, single characters and true or false.",
+      "lessons": [
+        "make-a-variable",
+        "change-a-variable",
+        "join-text-and-values",
+        "kinds-of-values",
+        "names-and-final",
+        "mission-status"
+      ]
     }
   ],
   "lessons": [
@@ -676,6 +689,590 @@
             "worked": {
               "on": "OpenJDK 21 (javac), checked outside Syntax",
               "ran": "6wg5d9"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "make-a-variable",
+      "name": "Make a Variable",
+      "pages": [
+        {
+          "id": "name-for-a-value",
+          "kind": "text",
+          "input": {
+            "title": "A Name for a Value",
+            "body": "## Store a Value\nA **variable** is a name that holds a value, so the program can use the value later. This statement makes a variable named `fuel` that holds the whole number `80`:\n```java\nint fuel = 80;\n```\n`int` says what kind of value the variable holds: a whole number. `fuel` is its name. The `=` puts the value on its right, `80`, into the variable on its left.\n\n## Use the Name\nFrom then on, `fuel` stands for 80. To print the value, put the name in `println` without quotes:\n```java\nint fuel = 80;\nSystem.out.println(fuel);\n```\nThis prints `80`."
+          }
+        },
+        {
+          "id": "name-or-text",
+          "kind": "text",
+          "input": {
+            "title": "A Name or a Word",
+            "body": "## Quotes Make the Difference\nWithout quotes, `fuel` is the variable's name, so Java prints its value. With quotes, `\"fuel\"` is text, so Java prints the word:\n```java\nint fuel = 80;\nSystem.out.println(fuel);\nSystem.out.println(\"fuel\");\n```\nThis prints:\n```text\n80\nfuel\n```\n\n## A Name Java Doesn't Know\nA variable has to be made before it is used. This program prints a variable that was never made:\n```java\nSystem.out.println(speed);\n```\nJava's message is the one from text without quotes:\n```text\nerror: cannot find symbol\n```\nIn both cases, Java looked for a variable with that name and found none."
+          }
+        },
+        {
+          "id": "crew-in-quotes",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "What does this code print?",
+            "choices": [
+              {
+                "id": "word",
+                "label": "crew"
+              },
+              {
+                "id": "value",
+                "label": "4",
+                "hint": "The quotes make crew text, so Java prints the word, not the variable's value."
+              },
+              {
+                "id": "error",
+                "label": "Java shows an error",
+                "hint": "The variable crew exists, and the text in quotes is fine. The code runs."
+              }
+            ],
+            "answer": "word",
+            "why": "`\"crew\"` is in quotes, so it is text. Java prints the word and never looks at the variable."
+          },
+          "before": [
+            {
+              "text": "```java\nint crew = 4;\nSystem.out.println(\"crew\");\n```"
+            }
+          ]
+        },
+        {
+          "id": "store-the-crew",
+          "kind": "workspace",
+          "input": {
+            "title": "Store the Crew",
+            "teach": "## Make It, Then Print It\nMake the variable first, then print it by its name, with no quotes:\n```java\nint fuel = 80;\nSystem.out.println(fuel);\n```",
+            "prompt": "Make an `int` variable named `crew` that holds `6`. Then print it by its name.\n\nThe program should print:\n\n```text\n6\n```",
+            "language": "java",
+            "files": [
+              {
+                "name": "Main.java",
+                "code": "public class Main {\n    public static void main(String[] args) {\n\n    }\n}\n",
+                "solution": "public class Main {\n    public static void main(String[] args) {\n        int crew = 6;\n        System.out.println(crew);\n    }\n}\n"
+              }
+            ],
+            "tests": [
+              {
+                "prints": "6",
+                "hint": "Make the variable with int crew = 6; and then print crew without quotes."
+              }
+            ],
+            "hints": [
+              "The first line is int, then the name, then = and the value, then a semicolon.",
+              "Write int crew = 6; and then System.out.println(crew);"
+            ],
+            "why": "`crew` held 6, and `println(crew)` printed the value, not the name.",
+            "worked": {
+              "on": "OpenJDK 21 (javac), checked outside Syntax",
+              "ran": "ve5ffe"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "change-a-variable",
+      "name": "Change a Variable",
+      "pages": [
+        {
+          "id": "new-value",
+          "kind": "text",
+          "input": {
+            "title": "Give It a New Value",
+            "body": "## Assign Again\nA variable can take a new value later. Write its name, `=` and the new value, without `int`, because the variable already exists:\n```java\nint fuel = 80;\nfuel = 65;\nSystem.out.println(fuel);\n```\nThis prints `65`. The new value replaces the old one.\n\n## Use Its Own Value\nJava works out the right side of `=` first, so a variable can use its own value:\n```java\nint fuel = 80;\nfuel = fuel - 15;\nSystem.out.println(fuel);\n```\n`fuel - 15` is `80 - 15`, which is 65, and 65 becomes the new value of `fuel`. This prints `65`."
+          }
+        },
+        {
+          "id": "trace-fuel",
+          "kind": "read-code",
+          "input": {
+            "title": "Follow the Value",
+            "body": "This program changes fuel twice and prints it after each change. The notes follow its value line by line.",
+            "language": "java",
+            "code": "public class Main {\n    public static void main(String[] args) {\n        int fuel = 100;\n        fuel = fuel - 30;\n        System.out.println(fuel);\n        fuel = fuel + 10;\n        System.out.println(fuel);\n    }\n}",
+            "notes": [
+              {
+                "on": "int fuel = 100;",
+                "say": "The variable `fuel` is made, and it holds 100."
+              },
+              {
+                "on": "fuel = fuel - 30;",
+                "say": "The right side is `100 - 30`, which is 70. Now `fuel` holds 70.",
+                "try": {
+                  "put": "int fuel = fuel - 30;",
+                  "see": "error: variable fuel is already defined in method main(String[])"
+                }
+              },
+              {
+                "on": "System.out.println(fuel);",
+                "nth": 1,
+                "say": "This prints `70`, the value `fuel` holds right now."
+              },
+              {
+                "on": "fuel = fuel + 10;",
+                "say": "`70 + 10` is 80, so `fuel` now holds 80."
+              },
+              {
+                "on": "System.out.println(fuel);",
+                "nth": 2,
+                "say": "This prints `80`. The same line prints a different value, because `fuel` changed in between."
+              }
+            ]
+          }
+        },
+        {
+          "id": "count-after",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "What does this code print?",
+            "choices": [
+              {
+                "id": "seven",
+                "label": "7"
+              },
+              {
+                "id": "six",
+                "label": "6",
+                "hint": "6 is the value after the second line. The third line adds 1 to it."
+              },
+              {
+                "id": "three",
+                "label": "3",
+                "hint": "3 is where count starts. Each line after it changes the value."
+              }
+            ],
+            "answer": "seven",
+            "why": "`count` starts at 3, becomes `3 * 2`, which is 6, and then `6 + 1`, which is 7."
+          },
+          "before": [
+            {
+              "text": "```java\nint count = 3;\ncount = count * 2;\ncount = count + 1;\nSystem.out.println(count);\n```"
+            }
+          ]
+        },
+        {
+          "id": "burn-fuel",
+          "kind": "workspace",
+          "input": {
+            "title": "Burn Some Fuel",
+            "teach": "## Change It in Place\nTo change a variable by an amount, use its own value on the right side of `=`:\n```java\nint water = 50;\nwater = water - 10;\n```\nNow `water` holds 40.",
+            "prompt": "The program prints the fuel. After that, the engines use 25 units. Under the first `println`, take 25 from `fuel`, then print `fuel` again.\n\nThe program should print:\n\n```text\n90\n65\n```",
+            "language": "java",
+            "files": [
+              {
+                "name": "Main.java",
+                "code": "public class Main {\n    public static void main(String[] args) {\n        int fuel = 90;\n        System.out.println(fuel);\n    }\n}\n",
+                "solution": "public class Main {\n    public static void main(String[] args) {\n        int fuel = 90;\n        System.out.println(fuel);\n        fuel = fuel - 25;\n        System.out.println(fuel);\n    }\n}\n"
+              }
+            ],
+            "tests": [
+              {
+                "prints": "90\n65",
+                "hint": "Change fuel with fuel = fuel - 25; and then print it a second time."
+              }
+            ],
+            "hints": [
+              "Add two lines under the println: one that changes fuel and one that prints it.",
+              "Write fuel = fuel - 25; and then System.out.println(fuel);"
+            ],
+            "why": "`fuel - 25` used the value 90, so `fuel` became 65, and the second `println` printed the new value.",
+            "worked": {
+              "on": "OpenJDK 21 (javac), checked outside Syntax",
+              "ran": "12sezx0"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "join-text-and-values",
+      "name": "Join Text and Values",
+      "pages": [
+        {
+          "id": "join-with-plus",
+          "kind": "text",
+          "input": {
+            "title": "Join With +",
+            "body": "## Text + Value\nWhen one side of `+` is text, Java joins the two into one piece of text instead of adding:\n```java\nint fuel = 80;\nSystem.out.println(\"Fuel: \" + fuel);\n```\nThis prints `Fuel: 80`. The space inside `\"Fuel: \"` keeps the colon and the number apart.\n\n## Left to Right\nJava works through `+` from left to right. Once the left side is text, every `+` after it joins:\n```java\nSystem.out.println(\"Total: \" + 2 + 3);\nSystem.out.println(\"Total: \" + (2 + 3));\n```\nThis prints:\n```text\nTotal: 23\nTotal: 5\n```\nIn the first line, `\"Total: \" + 2` is the text `Total: 2`, and `+ 3` joins a 3 to it. In the second, the brackets make Java add `2 + 3` first."
+          }
+        },
+        {
+          "id": "crew-plus-two",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "What does this code print?",
+            "choices": [
+              {
+                "id": "joined",
+                "label": "Crew: 42"
+              },
+              {
+                "id": "added",
+                "label": "Crew: 6",
+                "hint": "The text comes first, so every + after it joins. Brackets around crew + 2 would make Java add."
+              },
+              {
+                "id": "name",
+                "label": "Crew: crew2",
+                "hint": "crew has no quotes, so Java uses its value, 4."
+              }
+            ],
+            "answer": "joined",
+            "why": "`\"Crew: \" + crew` is the text `Crew: 4`, and `+ 2` joins a 2 to the end of it."
+          },
+          "before": [
+            {
+              "text": "```java\nint crew = 4;\nSystem.out.println(\"Crew: \" + crew + 2);\n```"
+            }
+          ]
+        },
+        {
+          "id": "status-lines",
+          "kind": "workspace",
+          "input": {
+            "title": "Print Status Lines",
+            "teach": "## Label and Value\nPut the label in quotes, then `+` and the variable:\n```java\nint water = 40;\nSystem.out.println(\"Water: \" + water);\n```\nThis prints `Water: 40`. To add first and then join, put the sum in brackets: `\"Left: \" + (10 - 4)` gives `Left: 6`.",
+            "prompt": "Use the two variables to print these three lines. For the last line, work out `6 - crew` in brackets.\n\n```text\nFuel: 70\nCrew: 5\nSeats left: 1\n```",
+            "language": "java",
+            "files": [
+              {
+                "name": "Main.java",
+                "code": "public class Main {\n    public static void main(String[] args) {\n        int fuel = 70;\n        int crew = 5;\n        \n    }\n}\n",
+                "solution": "public class Main {\n    public static void main(String[] args) {\n        int fuel = 70;\n        int crew = 5;\n        System.out.println(\"Fuel: \" + fuel);\n        System.out.println(\"Crew: \" + crew);\n        System.out.println(\"Seats left: \" + (6 - crew));\n    }\n}\n"
+              }
+            ],
+            "tests": [
+              {
+                "prints": "Fuel: 70\nCrew: 5\nSeats left: 1",
+                "hint": "Each line is a label in quotes, then +, then the value. The last value needs brackets."
+              }
+            ],
+            "hints": [
+              "The first line is System.out.println(\"Fuel: \" + fuel);",
+              "For the last line, write \"Seats left: \" + (6 - crew) inside println."
+            ],
+            "why": "Each label was text, so `+` joined the value to it. The brackets made Java work out `6 - crew` before joining.",
+            "worked": {
+              "on": "OpenJDK 21 (javac), checked outside Syntax",
+              "ran": "1qnci0k"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "kinds-of-values",
+      "name": "Kinds of Values",
+      "pages": [
+        {
+          "id": "five-kinds",
+          "kind": "text",
+          "input": {
+            "title": "Five Kinds of Value",
+            "body": "## The Type Comes First\nEvery variable has a **type**: the kind of value it holds. These are the five a beginner uses most:\n```java\nint crew = 4;           // a whole number\ndouble fuel = 72.5;     // a number with a decimal point\nString name = \"Orion\";  // text, in double quotes\nchar rating = 'A';      // one character, in single quotes\nboolean ready = true;   // true or false\n```\n`String` starts with a capital S, like `System`. A `char` holds exactly one character, and it uses single quotes. A `boolean` holds only `true` or `false`, with no quotes.\n\nEach of them prints the same way:\n```java\nSystem.out.println(name + \" is ready: \" + ready);\n```\nThis prints `Orion is ready: true`."
+          }
+        },
+        {
+          "id": "wrong-kind",
+          "kind": "text",
+          "input": {
+            "title": "When the Kind Is Wrong",
+            "body": "## Java Checks Every Value\nBefore the program runs, Java checks that each value fits its variable's type. An `int` holds only whole numbers, so this stops the program:\n```java\nint crew = 4.5;\n```\n```text\nerror: incompatible types: possible lossy conversion from double to int\n```\n`4.5` is a `double`. Putting it in an `int` would lose the `.5`, so Java refuses. Use `double` for a number with a decimal point.\n\n## Quotes Belong to the Type\nA `char` takes single quotes. Double quotes make text, which is a `String`:\n```java\nchar rating = \"A\";\n```\n```text\nerror: incompatible types: String cannot be converted to char\n```\nWrite `'A'` for a `char` and `\"A\"` for a `String`."
+          }
+        },
+        {
+          "id": "which-declarations-run",
+          "kind": "choose-many",
+          "input": {
+            "prompt": "Which of these lines run without an error?",
+            "choices": [
+              {
+                "id": "double",
+                "label": "double fuel = 72.5;"
+              },
+              {
+                "id": "string",
+                "label": "String name = \"Vega\";"
+              },
+              {
+                "id": "boolean",
+                "label": "boolean ready = false;"
+              },
+              {
+                "id": "int-decimal",
+                "label": "int seats = 2.5;",
+                "hint": "An int holds only whole numbers. 2.5 needs a double."
+              },
+              {
+                "id": "char-double",
+                "label": "char rating = \"B\";",
+                "hint": "A char takes single quotes: 'B'. Double quotes make a String."
+              }
+            ],
+            "answers": [
+              "double",
+              "string",
+              "boolean"
+            ],
+            "why": "Each of the first three values fits its type. `2.5` doesn't fit an `int`, and `\"B\"` is a `String`, not a `char`."
+          }
+        },
+        {
+          "id": "ship-record",
+          "kind": "workspace",
+          "input": {
+            "title": "Write a Ship Record",
+            "teach": "## One Variable for Each Value\nChoose the type by the value:\n```java\nString planet = \"Mars\";\ndouble distance = 1.52;\nboolean landed = false;\n```\nThen print each one after its label with `+`.",
+            "prompt": "Make five variables, one of each type, and print them so the program shows:\n\n```text\nShip: Orion\nCrew: 4\nFuel: 72.5\nRating: A\nReady: true\n```",
+            "language": "java",
+            "files": [
+              {
+                "name": "Main.java",
+                "code": "public class Main {\n    public static void main(String[] args) {\n\n    }\n}\n",
+                "solution": "public class Main {\n    public static void main(String[] args) {\n        String ship = \"Orion\";\n        int crew = 4;\n        double fuel = 72.5;\n        char rating = 'A';\n        boolean ready = true;\n        System.out.println(\"Ship: \" + ship);\n        System.out.println(\"Crew: \" + crew);\n        System.out.println(\"Fuel: \" + fuel);\n        System.out.println(\"Rating: \" + rating);\n        System.out.println(\"Ready: \" + ready);\n    }\n}\n"
+              }
+            ],
+            "tests": [
+              {
+                "prints": "Ship: Orion\nCrew: 4\nFuel: 72.5\nRating: A\nReady: true",
+                "hint": "Check each line: the label, the space after the colon, and the value."
+              }
+            ],
+            "hints": [
+              "Use String for Orion, int for 4, double for 72.5, char for A and boolean for true.",
+              "The A goes in single quotes, 'A', and true has no quotes at all."
+            ],
+            "why": "Each value had a type that fits it, and `+` joined each one to its label.",
+            "worked": {
+              "on": "OpenJDK 21 (javac), checked outside Syntax",
+              "ran": "1ffeotr"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "names-and-final",
+      "name": "Names and Constants",
+      "pages": [
+        {
+          "id": "naming-rules",
+          "kind": "text",
+          "input": {
+            "title": "Choosing a Name",
+            "body": "## What a Name May Hold\nA variable's name may use letters, digits, `_` and `$`. It can't start with a digit, can't have spaces, and can't be one of Java's own words, such as `int` or `class`. These names all follow the rules:\n```java\nint fuelLeft = 40;\nint crew_size = 4;\nint stage2 = 1;\n```\nJava stops with an error at a name that breaks the rules.\n\n## Capitals Count\nJava is case-sensitive, so `fuel` and `Fuel` are two different names. Using one when you made the other gives `cannot find symbol`.\n\n## Names People Can Read\nBy custom, a Java variable name starts with a small letter. When it is several words, each new word starts with a capital: `fuelLeft`, `crewOnBoard`. This is called **camelCase**. A name that says what the value means makes the program easier to read than `x` or `n`."
+          }
+        },
+        {
+          "id": "valid-names",
+          "kind": "choose-many",
+          "input": {
+            "prompt": "Which of these can be variable names in Java?",
+            "choices": [
+              {
+                "id": "camel",
+                "label": "fuelLeft"
+              },
+              {
+                "id": "underscore",
+                "label": "crew_size"
+              },
+              {
+                "id": "digit-end",
+                "label": "stage2"
+              },
+              {
+                "id": "digit-start",
+                "label": "2ndStage",
+                "hint": "A name can't start with a digit."
+              },
+              {
+                "id": "space",
+                "label": "fuel left",
+                "hint": "A name can't have a space in it."
+              },
+              {
+                "id": "keyword",
+                "label": "int",
+                "hint": "int is one of Java's own words, so it can't be a name."
+              }
+            ],
+            "answers": [
+              "camel",
+              "underscore",
+              "digit-end"
+            ],
+            "why": "Names may use letters, digits and `_`, as long as they don't start with a digit, hold a space or use one of Java's own words."
+          }
+        },
+        {
+          "id": "final-values",
+          "kind": "text",
+          "input": {
+            "title": "Values That Never Change",
+            "body": "## final\nPut `final` in front of a variable, and its value can never change. A value like this is called a **constant**:\n```java\nfinal int SEATS = 6;\nSEATS = 7;\n```\n```text\nerror: cannot assign a value to final variable SEATS\n```\nJava refuses the second line, so the value stays 6.\n\n## When to Use It\nUse `final` for a value that should stay the same while the program runs, such as the number of seats in a shuttle. By custom, a constant's name is in capitals, with `_` between words: `MAX_CREW`."
+          }
+        },
+        {
+          "id": "fix-the-constant",
+          "kind": "workspace",
+          "input": {
+            "title": "Fix the Constant",
+            "teach": "## Constant or Variable\nA `final` value can't change. A value the program changes needs to be an ordinary variable, without `final`:\n```java\nfinal int MAX_CREW = 8;\nint crew = 3;\ncrew = crew + 1;\n```",
+            "prompt": "The crew grows by one, but the program stops with an error. Make it run so it prints the line below. Keep `SEATS` as a constant.\n\n```text\nSeats left: 1\n```",
+            "language": "java",
+            "files": [
+              {
+                "name": "Main.java",
+                "code": "public class Main {\n    public static void main(String[] args) {\n        final int SEATS = 6;\n        final int crew = 4;\n        crew = crew + 1;\n        System.out.println(\"Seats left: \" + (SEATS - crew));\n    }\n}\n",
+                "solution": "public class Main {\n    public static void main(String[] args) {\n        final int SEATS = 6;\n        int crew = 4;\n        crew = crew + 1;\n        System.out.println(\"Seats left: \" + (SEATS - crew));\n    }\n}\n"
+              }
+            ],
+            "tests": [
+              {
+                "prints": "Seats left: 1",
+                "hint": "crew changes, so it can't be final. SEATS stays final."
+              }
+            ],
+            "hints": [
+              "Run it and read the error. It names the variable that can't change.",
+              "Take final out of the line that makes crew."
+            ],
+            "why": "`crew` changes, so it had to be an ordinary variable. `SEATS` never changes, so it stays a constant.",
+            "worked": {
+              "on": "OpenJDK 21 (javac), checked outside Syntax",
+              "ran": "gwb26h"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "mission-status",
+      "name": "Chapter Check: Mission Status",
+      "pages": [
+        {
+          "id": "track-value",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "What does this code print?",
+            "choices": [
+              {
+                "id": "right",
+                "label": "Water: 35"
+              },
+              {
+                "id": "start",
+                "label": "Water: 50",
+                "hint": "The second line changes water before it is printed."
+              },
+              {
+                "id": "joined",
+                "label": "Water: 50 - 15",
+                "hint": "There are no quotes around water - 15, so Java works it out."
+              }
+            ],
+            "answer": "right",
+            "why": "`water - 15` is `50 - 15`, which is 35, and that becomes the value that gets printed."
+          },
+          "before": [
+            {
+              "text": "```java\nint water = 50;\nwater = water - 15;\nSystem.out.println(\"Water: \" + water);\n```"
+            }
+          ]
+        },
+        {
+          "id": "pick-type",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "Which line makes a variable for the fuel level 64.5?",
+            "choices": [
+              {
+                "id": "double",
+                "label": "double fuel = 64.5;"
+              },
+              {
+                "id": "int",
+                "label": "int fuel = 64.5;",
+                "hint": "An int holds only whole numbers. Java stops with lossy conversion from double to int."
+              },
+              {
+                "id": "string",
+                "label": "String fuel = 64.5;",
+                "hint": "A String holds text in double quotes. 64.5 is a number."
+              }
+            ],
+            "answer": "double",
+            "why": "64.5 has a decimal point, so it needs a `double`."
+          }
+        },
+        {
+          "id": "sum-or-join",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "What does this code print?",
+            "choices": [
+              {
+                "id": "joined",
+                "label": "Seats: 24"
+              },
+              {
+                "id": "added",
+                "label": "Seats: 6",
+                "hint": "The text comes first, so + joins the 2 and then the 4."
+              },
+              {
+                "id": "error",
+                "label": "Java shows an error",
+                "hint": "Joining numbers to text is allowed. The code runs."
+              }
+            ],
+            "answer": "joined",
+            "why": "`\"Seats: \" + 2` is the text `Seats: 2`, and `+ 4` joins a 4 to it. Brackets around `2 + 4` would print `Seats: 6`."
+          },
+          "before": [
+            {
+              "text": "```java\nSystem.out.println(\"Seats: \" + 2 + 4);\n```"
+            }
+          ]
+        },
+        {
+          "id": "mission-status",
+          "kind": "workspace",
+          "input": {
+            "title": "Write a Mission Status",
+            "teach": "## What You Can Use\n\n- A variable is made with its type, its name, `=` and a value.\n- `name = name - 5;` changes a variable using its own value.\n- `\"Label: \" + value` joins a value to text. Brackets work out a sum first.\n- `final` keeps a value from changing.",
+            "prompt": "Write a program that makes these, and then prints the report below:\n\n- a constant `MAX_FUEL` that holds `100`\n- a `String` named `ship` that holds `Vega`\n- an `int` named `fuel` that starts at `100` and then drops by `40`\n\nThe last line works out `MAX_FUEL - fuel`.\n\n```text\nShip: Vega\nFuel: 60\nUsed: 40\n```",
+            "language": "java",
+            "files": [
+              {
+                "name": "Main.java",
+                "code": "public class Main {\n    public static void main(String[] args) {\n\n    }\n}\n",
+                "solution": "public class Main {\n    public static void main(String[] args) {\n        final int MAX_FUEL = 100;\n        String ship = \"Vega\";\n        int fuel = 100;\n        fuel = fuel - 40;\n        System.out.println(\"Ship: \" + ship);\n        System.out.println(\"Fuel: \" + fuel);\n        System.out.println(\"Used: \" + (MAX_FUEL - fuel));\n    }\n}\n"
+              }
+            ],
+            "tests": [
+              {
+                "prints": "Ship: Vega\nFuel: 60\nUsed: 40",
+                "hint": "Check the order of the lines and the brackets around MAX_FUEL - fuel."
+              }
+            ],
+            "hints": [
+              "Make the three variables first, then change fuel, then print.",
+              "The last line is System.out.println(\"Used: \" + (MAX_FUEL - fuel));"
+            ],
+            "why": "`fuel` changed from 100 to 60, and the brackets made Java work out `MAX_FUEL - fuel` before joining it to the label.",
+            "worked": {
+              "on": "OpenJDK 21 (javac), checked outside Syntax",
+              "ran": "1ae9n3h"
             }
           }
         }
