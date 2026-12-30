@@ -65,7 +65,6 @@
               "Add a space and the word today before the closing quote."
             ],
             "why": "The println() method prints whatever is inside the double quotes, so when you changed the text, the output changed too.",
-            "questionFirst": true,
             "worked": {
               "on": "Java 25 (TeaVM 0.17)",
               "ran": "g6w8e7"
@@ -223,7 +222,6 @@
               "Type a space and today just before the second quote mark."
             ],
             "why": "println shows exactly what you put between the quotes, so when you changed the words, the sign changed with them.",
-            "questionFirst": true,
             "worked": {
               "on": "Java 25 (TeaVM 0.17)",
               "ran": "c0qh5b"
@@ -380,7 +378,6 @@
               "Add today inside the quotes."
             ],
             "why": "You changed the words in quotes, so the output changed.",
-            "questionFirst": true,
             "worked": {
               "on": "Java 25 (TeaVM 0.17)",
               "ran": "14feeeh"
