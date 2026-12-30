@@ -22,17 +22,25 @@
 
 /* ---- The windows ---- */
 .sx-work-window { box-sizing: border-box; min-width: 0; min-height: 0; border: 2px solid var(--sx-tint-3); border-radius: 22px; background: var(--sx-bg); overflow: hidden; }
-.sx-work-left, .sx-work-coding { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; min-height: 0; }
-.sx-work-coding > .sx-work-code { flex: 1; }
+.sx-work-left { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; min-height: 0; }
+/* The question alone on the left, the code on the right over what it does. */
 .sx-work:has(> .sx-work-asks) { grid-template-columns: minmax(0, 1fr) var(--gap) calc(var(--code) - var(--gap) / 2); }
-.sx-work-asks { display: grid; grid-template-rows: calc(var(--words) - var(--gap) / 2) var(--gap) minmax(0, 1fr); min-width: 0; min-height: 0; }
-.sx-work-asks > .sx-work-window:not(.sx-work-results) { display: flex; }
+.sx-work-asks { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.sx-work-asks > .sx-work-teach { flex: 1; }
+.sx-work-coding { display: grid; grid-template-rows: calc(var(--words) - var(--gap) / 2) var(--gap) minmax(0, 1fr); min-width: 0; min-height: 0; }
+.sx-work-tools { display: flex; flex: none; align-items: center; gap: 10px; min-width: 0; }
 /* The lesson's own card opens up, so that each window stands by itself, down to the foot of the screen. */
 .sx-lesson-stage .sx-work { box-sizing: border-box; padding: 0 12px calc(12px + env(safe-area-inset-bottom, 0px)); }
 /* The bar lies over the foot of the code, inside its window, and whatever scrolls under it ends clear of it. */
 .sx-work { --bar: 70px; --clear: calc(var(--bar) + 20px); }
 .sx-work > .sx-foot-bar-slot { left: 14px; right: calc((100% - 24px) * (100 - var(--code-share)) / 100 + 12px + var(--gap) / 2 + 2px); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); height: var(--bar); --corner: 20px; }
 .sx-work:has(> .sx-work-asks) > .sx-foot-bar-slot { left: calc((100% - 24px) * (100 - var(--code-share)) / 100 + 12px + var(--gap) / 2 + 2px); right: 14px; }
+/* The bar now lies over the foot of what the code does, beside the output it makes. The output is larger, as it has the
+   window to itself, and ends clear of the bar; the code needs no room for it. */
+.sx-work:not([data-place]) .sx-work-results:not([data-tabs]) .sx-work-shown { padding: 18px 26px var(--clear); font: 18px/30px var(--mono); }
+.sx-work:not([data-place]) .sx-work-results:not([data-tabs]) .sx-work-shown p { font-size: 18px; line-height: 28px; }
+.sx-work:not([data-place]) .sx-work-results:not([data-tabs]) .sx-work-shown p code { font-size: 17px; }
+.sx-work:not([data-place]):has(> .sx-work-asks) .cm-content { padding-bottom: 24px; }
 
 /* ---- What to do ---- */
 .sx-work-teach { display: flex; flex-direction: column; min-width: 0; min-height: 0; }

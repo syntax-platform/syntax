@@ -245,6 +245,8 @@ function useMore(window: RefObject<HTMLElement | null>, end: RefObject<HTMLEleme
 
 export interface ResultsProps {
   task: WorkTask
+  /** The switch between output and tests stands over these results. On a computer it stands in the code's header instead. */
+  tabs?: boolean
   tab: ResultTab
   onTab(tab: ResultTab): void
   played: Played | null
@@ -278,23 +280,32 @@ function useRanAgain(played: Played | null) {
   return box
 }
 
-export const Results = memo(function Results({ task, tab, onTab, played, live, checked, checking, failed, stale, allPass, won, inCode, onType, onGo, children }: ResultsProps) {
+/** The switch between what the program printed and the tests, with how many tests pass. */
+export function ResultTabs({ task, tab, onTab, checked, allPass }: Pick<ResultsProps, 'task' | 'tab' | 'onTab' | 'checked' | 'allPass'>) {
   const count = task.tests.length
   const passes = allPass ? count : checked?.run.passed
+  return (
+    <CapsuleControl size="small" ariaLabel="Results" value={tab} onChange={onTab} testId="work-results" choices={[
+      { value: 'output', label: 'Output' },
+      { value: 'tests', label: passes === undefined ? 'Tests' : `Tests ${passes}/${count}`, ariaLabel: passes === undefined ? 'Tests' : `Tests, ${passes} of ${count} pass` },
+    ]} />
+  )
+}
+
+export const Results = memo(function Results({ task, tabs = true, tab, onTab, played, live, checked, checking, failed, stale, allPass, won, inCode, onType, onGo, children }: ResultsProps) {
   const shown = useRef<HTMLDivElement>(null)
   const last = useRef<HTMLDivElement>(null)
   const more = useMore(shown, last)
   const printedBox = useRanAgain(played)
   useEffect(() => { shown.current?.scrollTo?.({ top: 0 }) }, [tab])
   return (
-    <section className="sx-work-results sx-work-window" aria-label="Results" data-won={won || undefined} data-more={more || undefined}>
-      <header>
-        <CapsuleControl size="small" ariaLabel="Results" value={tab} onChange={onTab} testId="work-results" choices={[
-          { value: 'output', label: 'Output' },
-          { value: 'tests', label: passes === undefined ? 'Tests' : `Tests ${passes}/${count}`, ariaLabel: passes === undefined ? 'Tests' : `Tests, ${passes} of ${count} pass` },
-        ]} />
-        {children}
-      </header>
+    <section className="sx-work-results sx-work-window" aria-label={tabs ? 'Results' : tab === 'output' ? 'Output' : 'Tests'} data-tabs={tabs || undefined} data-won={won || undefined} data-more={more || undefined}>
+      {tabs ? (
+        <header>
+          <ResultTabs task={task} tab={tab} onTab={onTab} checked={checked} allPass={allPass} />
+          {children}
+        </header>
+      ) : null}
       <div ref={shown} className="sx-work-shown" data-stale={(stale[tab] && !(tab === 'output' && live)) || undefined} tabIndex={0} role="group" aria-label={tab === 'output' ? 'Output' : 'Tests'} data-testid={`work-${tab}`}>
         {tab === 'output' ? <div ref={printedBox} role="log"><Printed task={task} played={played} live={live} failed={failed === 'output'} inCode={inCode} onType={onType} onGo={onGo} /></div>
           : <Tests task={task} checked={checked} allPass={allPass} waiting={checking} failed={failed === 'tests'} inCode={inCode} onGo={onGo} />}
