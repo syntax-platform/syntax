@@ -246,6 +246,63 @@ T'jae: "the writing's still weird". The cause is partly the draft guidance itsel
 
 **A gentler first coding page.** T'jae found that opening straight onto the code page feels abrupt. Three mock-ups of showing the question first and the code a click later are in a design canvas (linked from the PR). The pick: the code waits as a narrow strip at the right and slides in, so the question never moves. Not built until T'jae chooses.
 
+### Side by side: our "What You Just Did" page and W3Schools
+
+T'jae: "the text is just really, really hard to read". The page below is the one they quoted. W3Schools' Java Output and Java Syntax pages teach the same three ideas.
+
+```
+W3SCHOOLS (Java Output, Java Syntax)             DRAFT 2, "What You Just Did"
+──────────────────────────────────────────────   ──────────────────────────────────────────────
+Print Text                                       What You Just Did      ← a title with no meaning
+  one sentence: use println() to print text        Printing             ← a second title
+  [example box]  [Try it Yourself]                 "System.out.println prints a line of output.
+                                                    What it prints goes inside the brackets."
+                                                                        ← two facts the example shows
+                                                   [example] Output: Tickets on sale
+Double Quotes                                    Quotes
+  one sentence: text goes inside double quotes     "Words go inside quotes. Java prints them
+  one sentence: without them, an error              exactly as written. The quotes themselves
+  [example: a line that works, one that fails]      are not printed."   ← three facts, no example
+Note: each statement ends with a semicolon       The Semicolon
+                                                   "The ; at the end closes the statement.
+                                                    A statement is one instruction. Leave it out
+                                                    and Java will not run the program."
+                                                                        ← a definition nobody needs
+                                                                          yet, and no example
+```
+
+What W3Schools does that we don't:
+1. **Each section opens with what to do,** in one plain sentence ("use…", "wrap… in…"), not a description of how Java behaves.
+2. **The example does the explaining.** The words don't repeat what the box already shows.
+3. **It shows what goes wrong:** a line without quotes, next to one with them. A learner remembers the mistake better than the rule.
+4. **Small facts are asides,** like the semicolon, not sections of their own with a definition.
+5. **Nothing is named before it is needed.** "Statement" never appears on a first page.
+
+The same page, rewritten that way:
+
+```
+## Printing
+Use System.out.println() to show text on the screen:
+
+    System.out.println("Hello, World!");
+
+The output panel will say:
+
+    Hello, World!
+
+## Quotes
+Put the text inside double quotes. Without them, Java stops with an error:
+
+    System.out.println("This works");
+    System.out.println(This does not);
+
+End each line of code with a semicolon (;), as above.
+```
+
+**The highlighted full stop.** In lesson 1 the task said "so it prints `Tickets on sale`." with the full stop right after the code. A learner can't tell whether the full stop is part of what to print, and if they type it, the test marks it as wrong. Syntax draws this correctly. The fault is in the writing, so the guidance now says: exact text to type or print goes in a code box on its own line, never mid-sentence beside a full stop.
+
+These two rules are now in the draft guidance: "Start each section with what to do" (with the semicolon line above as its example), and the code box for exact text.
+
 ## Appendix: the draft given to the AI in section 6
 
 - `packages/mcp/directions/repertoire/code.md`: the example first lesson, with why each page is there.
