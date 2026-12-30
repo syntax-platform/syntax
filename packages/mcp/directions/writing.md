@@ -17,13 +17,25 @@ A learner understands a word once they have seen the thing work. Start each new 
 
 One idea to a section, under a short heading (`## ` in "body"). One or two short sentences, then its example right under them: code with what it prints, a formula, a diagram. Things that sit side by side, like uses, reasons or steps, go in a list.
 
+- code: Weak: three paragraphs on printing, quotes and semicolons. Strong: "## Printing", one sentence, `System.out.println("Hi");`, Output: `Hi`; then "## Quotes", the same.
+- maths: Weak: a paragraph that defines slope and intercept together. Strong: "## Slope", one sentence, "y = 3x + 2 rises 3 for each step right"; then "## Intercept".
+- science: Weak: a paragraph on incident ray, normal and angle. Strong: "## The Normal", one sentence, the diagram with it marked; then "## The Angle".
+
 ## Use the real word, or none
 
 Never make up a stand-in for a real term, like "frame", "wrapper" or "magic line". Use the real name with a one-line meaning ("Java code lives inside a `class`."), or leave the line alone until a lesson needs it.
 
+- code: Weak: "Every program sits inside a frame like this." Strong: "Every Java program needs these lines around it. What they mean comes later."
+- maths: Weak: "the magic number in front of x". Strong: "the coefficient, the number in front of x".
+- science: Weak: "the bounce line". Strong: "the normal, a line at right angles to the mirror".
+
 ## Plain words only
 
 Leave out plans of the course ("In this course you will", "By the end", "That is the program you will build"), signposts ("First piece:", "Let's", "Now we"), filler ("precisely", "simply", "powerful"), directions about the screen ("Step through it to see"), and dashes between clauses. Short sentences, one fact each.
+
+- code: Weak: "A program is a list of instructions. Java is one language for writing those instructions precisely. First piece:" Strong: "`println` prints one line."
+- maths: Weak: "In this course you will master linear equations." Strong: "A line's equation tells you its height at every x."
+- science: Weak: "Let's dive into the powerful world of optics." Strong: "Light travels in straight lines until it meets something."
 
 ## Put the reason on the line that causes the result
 

@@ -91,7 +91,8 @@ it('hands out the writing, the page kinds and the first brief once the blueprint
   assert.match(text.split('\n').at(-1)!, /^Next: write_lesson \{"courseId":"c1","chapter":1,/)
   for (const subject of SUBJECT_KEYS) for (const level of LEVELS) {
     const { length } = writeNext({ ...plan, subject, level }, 'c1', null, lessonTypes, 'Saved.', true)
-    assert.ok(length < 9000, `${subject}, ${level}: ${length}`)
+    // The first answer carries one example lesson for its subject, so it is longer than the others.
+    assert.ok(length < 11000, `${subject}, ${level}: ${length}`)
   }
   // Each lesson after is the brief alone.
   const short = writeNext(plan, 'c1', null, lessonTypes, 'Saved.', false)

@@ -289,7 +289,7 @@ export function checkPlan(input: PlanInput, taken: readonly { id: string; name: 
 }
 
 /** A course's subject says its subtype when one fits, else only its type. */
-function subjectOf({ subject, subtype, topic }: Plan): string {
+export function subjectOf({ subject, subtype, topic }: Plan): string {
   const type = shelfOf(SUBJECT_NAMES[subject])
   if (type === 'Other') return topic.slice(0, 40)
   return (shelfOf(subtype) === type && subtypeOf(subtype)) || subtypeIn(type, topic) || type
