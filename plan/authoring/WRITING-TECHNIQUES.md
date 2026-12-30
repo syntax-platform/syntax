@@ -219,7 +219,7 @@ Cost: the answer that hands out the writing comes once per chat and is now about
 Not built yet: mechanical checks for the countable corrections (a choice named by letter, a chapter named by number, a statement's `;` running into a sentence). They should come back as notes on a saved lesson, not refusals, so a small model is not sent round in circles.
 
 
-## 3c. Second pass: mined, measured and pressure-tested (30 December, 18:28 to 19:10)
+## 3c. Second pass: mined, measured and pressure-tested (30 December, 18:28 to 18:52)
 
 T'jae: "actually think hard." The first layers were 30 corrections from reading a few lessons. This pass is systematic.
 
