@@ -1,6 +1,12 @@
 ---
 subject: maths
-topics: probabilit|chance|\bodds\b|\bdice\b
+topics:
+  - probability
+  - probabilities
+  - chance
+  - chances
+  - odds
+  - dice
 ---
 
 # Probability

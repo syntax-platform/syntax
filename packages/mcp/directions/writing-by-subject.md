@@ -1,6 +1,6 @@
 ## code
 
-Use the exact code, including the marks the explanation refers to. Distinguish the source, the value computed or passed, and what gets printed, returned or changed. Explain the one distinction this task needs. Set full lines and exact output apart from prose. For an error, show the actual message and the smallest change that makes the program work.
+Use the exact code, including the marks the explanation refers to. Distinguish source, computed or passed values, and what gets printed, returned or changed. Show full code lines and exact output apart from prose; identify which marks are language syntax and which characters are printed. For a method call, keep its call and declaration visible together. Name the argument expression, its matching parameter and the value passed between them; say separately what the method prints or returns. For an error, show the actual message and the smallest change that makes the program work.
 
 ## maths
 

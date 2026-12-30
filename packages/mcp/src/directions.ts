@@ -36,15 +36,36 @@ export interface Skill {
   files?: readonly { path: string; text: string }[]
 }
 
-/** Advice for the topics asked for most. `when` is the pattern of the topics it is for; without one it is
- *  for every topic of its subject that nothing else fits. */
-export interface Reference { subject: string; unit?: string; path: string; when: string; text: string }
-const referenceOf = (path: string, file: string): Reference => {
-  const { about: { subject, unit, topics = '' }, body } = opened(`${path}/${file}`)
-  if (!subject) throw new Error(`${path}/${file} does not say its subject.`)
-  return { subject, unit, path: file, when: topics, text: body }
+/** Advice for the topics asked for most. Topic names are plain phrases, not matching expressions. */
+export interface Reference { subject: string; unit?: string; path: string; topics: string[]; exclude: string[]; text: string }
+const referenceOf = (file: string): Reference => {
+  const path = `directions/topics/${file}`
+  const [, header, body] = /^---\n([\s\S]*?)\n---\n+([\s\S]*)$/.exec(read(path)) ?? []
+  if (header === undefined) throw new Error(`${path} starts with its fields between --- lines.`)
+  const about: Record<string, string | string[]> = {}
+  let list: string | undefined
+  for (const line of header.split('\n')) {
+    const field = /^([\w-]+):(?: (.*))?$/.exec(line)
+    const item = /^  - (.+)$/.exec(line)
+    if (field) {
+      const [, name, value] = field
+      list = value ? undefined : name
+      about[name!] = value?.trim() ?? []
+    } else if (item && list) {
+      const values = about[list]
+      if (Array.isArray(values)) values.push(item[1]!.trim())
+    } else if (line.trim()) {
+      throw new Error(`${path} has invalid front matter near: ${line}`)
+    }
+  }
+  const { subject, unit, topics, exclude } = about
+  if (typeof subject !== 'string' || !body?.trim()) throw new Error(`${path} needs a subject and teaching notes.`)
+  if (unit !== undefined && typeof unit !== 'string') throw new Error(`${path} unit must be a plain name.`)
+  if (topics !== undefined && !Array.isArray(topics)) throw new Error(`${path} topics must be a list.`)
+  if (exclude !== undefined && !Array.isArray(exclude)) throw new Error(`${path} exclude must be a list.`)
+  return { subject, ...(unit ? { unit } : {}), path: file, topics: (topics as string[] | undefined) ?? [], exclude: (exclude as string[] | undefined) ?? [], text: body.trim() }
 }
-export const REFERENCES: readonly Reference[] = inside('directions/topics').map(file => referenceOf('directions/topics', file))
+export const REFERENCES: readonly Reference[] = inside('directions/topics').map(referenceOf)
 
 /** What the server says when an AI connects. */
 export const INSTRUCTIONS = read('directions/instructions.md')

@@ -303,11 +303,11 @@ System.out.println("6 * 7");
 This prints `6 * 7`."""),
 
     choose_one("quoted-sum", "What does this statement print?",
-               [c("text", "3 * 4"),
-                c("twelve", "12", "The double quotes make 3 * 4 text, so Java prints it as written and calculates nothing."),
-                c("quoted", '"3 * 4"', "The double quotes mark where the text starts and ends. Java doesn't print them.")],
+               [c("text", "The text 3 * 4"),
+                c("twelve", "The number 12", "The double quotes make 3 * 4 text, so Java prints it as written and calculates nothing."),
+                c("quoted", 'The text "3 * 4" with quotes', "The double quotes mark where the text starts and ends. Java doesn't print them.")],
                "text",
-               "Inside double quotes, `3 * 4` is text, so Java prints the characters as they are.",
+               "Inside double quotes, `3 * 4` is text, so Java prints those characters. The quote marks are Java syntax; they don't appear in the output.",
                before='System.out.println("3 * 4");'),
 
     choose_many("which-print-twenty", "Which of these statements print 20?",
@@ -1834,22 +1834,31 @@ Weak
 ]}
 
 combine_conditions = {"id": "combine-conditions", "name": "Combine Conditions", "pages": [
-    text("and-or-not", "And, Or, Not", """## Three Logical Operators
-- `&&` means **and**: `true` only when both sides are `true`.
-- `||` means **or**: `true` when at least one side is `true`.
-- `!` means **not**: it turns `true` into `false`, and `false` into `true`.
+    text("and-or-not", "And, Or, Not", """## Both Sides: `&&`
+`&&` means **and**. The whole condition is `true` only when both sides are `true`:
 ```java
 int fuel = 60;
+boolean crewReady = true;
+System.out.println(fuel >= 50 && crewReady);
+```
+This prints `true`: `60 >= 50` is `true`, and `crewReady` is `true`.
+
+## At Least One Side: `||`
+`||` means **or**. The whole condition is `true` when either side, or both sides, are `true`:
+```java
+int fuel = 60;
+boolean crewReady = true;
+System.out.println(fuel >= 80 || crewReady);
+```
+This prints `true`: `60 >= 80` is `false`, but `crewReady` is `true`.
+
+## The Opposite: `!`
+`!` means **not**. It changes `true` to `false`, and `false` to `true`:
+```java
 boolean doorsShut = true;
-System.out.println(fuel >= 50 && doorsShut);
-System.out.println(fuel < 10 || !doorsShut);
+System.out.println(!doorsShut);
 ```
-This prints:
-```text
-true
-false
-```
-In the second line, `60 < 10` is `false` and `!doorsShut` is `false`, so `||` gives `false`."""),
+This prints `false`, because `doorsShut` is `true`."""),
 
     choose_many("which-launch", "`fuel` is 30 and `ready` is `true`. Each of these goes inside `println`. Which of them print true?",
                 [c("or", "fuel > 50 || ready"),
@@ -1886,7 +1895,7 @@ launch_decision = {"id": "launch-decision", "name": "Chapter Check: Launch Decis
     choose_one("check-compare", "What does this statement print?",
                [c("true", "true"),
                 c("false", "false", "<= includes equal, and 8 equals 8."),
-                c("eight", "8", "A comparison gives true or false, not a number.")],
+                c("eight", "8", "Evaluate `8 <= 8`: the left number is the same as the right number.")],
                "true",
                "`8 <= 8` is `true`, because `<=` includes equal.",
                before="System.out.println(8 <= 8);"),
@@ -1901,7 +1910,7 @@ launch_decision = {"id": "launch-decision", "name": "Chapter Check: Launch Decis
 
     choose_one("check-logic", "What does this code print?",
                [c("false", "false"),
-                c("true", "true", "&& needs both sides true, and 3 > 4 is false."),
+                c("true", "true", "Check each comparison on its own. Does each one give `true`?"),
                 c("error", "Java shows an error", "Combining two comparisons with && is fine. It runs.")],
                "false",
                "`5 > 4` is `true`, but `3 > 4` is `false`, and `&&` needs both.",

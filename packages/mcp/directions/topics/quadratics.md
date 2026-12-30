@@ -1,6 +1,15 @@
 ---
 subject: maths
-topics: quadratic|parabola|factoris|factoring
+topics:
+  - quadratic
+  - quadratics
+  - parabola
+  - parabolas
+  - factorise
+  - factorisation
+  - factorize
+  - factorization
+  - factoring
 ---
 
 # Quadratics

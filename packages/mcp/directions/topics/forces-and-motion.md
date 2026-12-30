@@ -1,6 +1,16 @@
 ---
 subject: science
-topics: force|motion|newton|kinematic|velocity|acceleration
+topics:
+  - force
+  - forces
+  - motion
+  - Newton
+  - kinematic
+  - kinematics
+  - velocity
+  - velocities
+  - acceleration
+  - accelerate
 ---
 
 # Forces and motion

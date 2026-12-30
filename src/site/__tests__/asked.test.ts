@@ -1,6 +1,8 @@
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, it } from 'vitest'
 import { askedOf } from '../lesson/parts/core/asked'
-import { partedQuestion } from '../lesson/parts/core/Question'
+import { partedQuestion, Question } from '../lesson/parts/core/Question'
 
 const parted = (text: string) => Object.values(askedOf(text))
 
@@ -50,4 +52,14 @@ it('keeps lines somebody wrote apart, unless they are few words', () => {
 
 it('keeps what names a figure right over it', () => {
   expect(partedQuestion('Which row is wrong?', 'The table `orders`:')).toEqual({ told: '', ask: 'Which row is wrong?', under: 'The table `orders`:' })
+})
+
+it('keeps multiline code before a question as a formatted block', () => {
+  const html = renderToStaticMarkup(createElement(Question, {
+    text: 'What does this statement print?',
+    before: '```java\nSystem.out.println(8 <= 8);\n```',
+  }))
+  expect(html).toMatch(/System\.out\.println/)
+  expect(html).toContain('What does this statement print?')
+  expect(html).not.toContain('java System.out.println')
 })

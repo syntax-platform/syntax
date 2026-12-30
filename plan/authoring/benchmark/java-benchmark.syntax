@@ -427,21 +427,21 @@
             "choices": [
               {
                 "id": "text",
-                "label": "3 * 4"
+                "label": "The text 3 * 4"
               },
               {
                 "id": "twelve",
-                "label": "12",
+                "label": "The number 12",
                 "hint": "The double quotes make 3 * 4 text, so Java prints it as written and calculates nothing."
               },
               {
                 "id": "quoted",
-                "label": "\"3 * 4\"",
+                "label": "The text \"3 * 4\" with quotes",
                 "hint": "The double quotes mark where the text starts and ends. Java doesn't print them."
               }
             ],
             "answer": "text",
-            "why": "Inside double quotes, `3 * 4` is text, so Java prints the characters as they are."
+            "why": "Inside double quotes, `3 * 4` is text, so Java prints those characters. The quote marks are Java syntax; they don't appear in the output."
           }
         },
         {
@@ -2963,7 +2963,7 @@
           "kind": "text",
           "input": {
             "title": "And, Or, Not",
-            "body": "## Three Logical Operators\n- `&&` means **and**: `true` only when both sides are `true`.\n- `||` means **or**: `true` when at least one side is `true`.\n- `!` means **not**: it turns `true` into `false`, and `false` into `true`.\n```java\nint fuel = 60;\nboolean doorsShut = true;\nSystem.out.println(fuel >= 50 && doorsShut);\nSystem.out.println(fuel < 10 || !doorsShut);\n```\nThis prints:\n```text\ntrue\nfalse\n```\nIn the second line, `60 < 10` is `false` and `!doorsShut` is `false`, so `||` gives `false`."
+            "body": "## Both Sides: `&&`\n`&&` means **and**. The whole condition is `true` only when both sides are `true`:\n```java\nint fuel = 60;\nboolean crewReady = true;\nSystem.out.println(fuel >= 50 && crewReady);\n```\nThis prints `true`: `60 >= 50` is `true`, and `crewReady` is `true`.\n\n## At Least One Side: `||`\n`||` means **or**. The whole condition is `true` when either side, or both sides, are `true`:\n```java\nint fuel = 60;\nboolean crewReady = true;\nSystem.out.println(fuel >= 80 || crewReady);\n```\nThis prints `true`: `60 >= 80` is `false`, but `crewReady` is `true`.\n\n## The Opposite: `!`\n`!` means **not**. It changes `true` to `false`, and `false` to `true`:\n```java\nboolean doorsShut = true;\nSystem.out.println(!doorsShut);\n```\nThis prints `false`, because `doorsShut` is `true`."
           }
         },
         {
@@ -3059,7 +3059,7 @@
               {
                 "id": "eight",
                 "label": "8",
-                "hint": "A comparison gives true or false, not a number."
+                "hint": "Evaluate `8 <= 8`: the left number is the same as the right number."
               }
             ],
             "answer": "true",
@@ -3114,7 +3114,7 @@
               {
                 "id": "true",
                 "label": "true",
-                "hint": "&& needs both sides true, and 3 > 4 is false."
+                "hint": "Check each comparison on its own. Does each one give `true`?"
               },
               {
                 "id": "error",

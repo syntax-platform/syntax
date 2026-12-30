@@ -1,6 +1,13 @@
 ---
 subject: maths
-topics: trig|\bsine?\b|cosine|triangle
+topics:
+  - trigonometry
+  - trig
+  - sin
+  - sine
+  - cosine
+  - triangle
+  - triangles
 ---
 
 # Trigonometry

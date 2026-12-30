@@ -1,6 +1,15 @@
 ---
 subject: code
-topics: html|css|web ?(?:page|site)|web design
+topics:
+  - HTML
+  - CSS
+  - web page
+  - web pages
+  - web site
+  - web sites
+  - website
+  - websites
+  - web design
 ---
 
 # HTML and CSS

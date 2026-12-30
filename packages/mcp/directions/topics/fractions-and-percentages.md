@@ -1,6 +1,15 @@
 ---
 subject: maths
-topics: fraction|percent|decimal|ratio
+topics:
+  - fraction
+  - fractions
+  - percent
+  - percentage
+  - percentages
+  - decimal
+  - decimals
+  - ratio
+  - ratios
 ---
 
 # Fractions, decimals and percentages

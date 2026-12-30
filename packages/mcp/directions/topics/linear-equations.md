@@ -1,6 +1,23 @@
 ---
 subject: maths
-topics: ^(?!.*(?:quadratic|linear systems?|systems? of|simultaneous|elimination|substitution)).*(?:linear|algebra|equation|simultaneous|solve for)
+topics:
+  - linear
+  - algebra
+  - equation
+  - equations
+  - solve for
+exclude:
+  - quadratic
+  - quadratics
+  - linear system
+  - linear systems
+  - system of equations
+  - systems of equations
+  - system of linear equations
+  - systems of linear equations
+  - simultaneous
+  - elimination
+  - substitution
 ---
 
 # Linear equations
