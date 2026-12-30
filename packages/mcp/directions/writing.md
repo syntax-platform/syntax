@@ -17,7 +17,7 @@ A learner understands a word once they have seen the thing work. Start each new 
 
 One idea to a section, under a short heading (`## ` in "body"). One or two short sentences, then its example right under them: code with what it prints, a formula, a diagram. Things that sit side by side, like uses, reasons or steps, go in a list.
 
-- code: Weak: three paragraphs on printing, quotes and semicolons. Strong: "## Printing", one sentence, `System.out.println("Hi");`, Output: `Hi`; then "## Quotes", the same.
+- code: Weak: three paragraphs on printing, quotes and semicolons. Strong: "## Print Text", "Use `System.out.println()` to show text on the screen:", the line of code, then "The output panel will say:" and `Hi` in its own box; then "## Quotes", the same.
 - maths: Weak: a paragraph that defines slope and intercept together. Strong: "## Slope", one sentence, "y = 3x + 2 rises 3 for each step right"; then "## Intercept".
 - science: Weak: a paragraph on incident ray, normal and angle. Strong: "## The Normal", one sentence, the diagram with it marked; then "## The Angle".
 
