@@ -48,6 +48,10 @@
 .sx-work:not([data-place]):has(.sx-foot-bar[data-open]) > .sx-work-coding { grid-template-rows: minmax(0, 1fr) var(--gap) max(calc(100% - var(--words) - var(--gap) / 2), 330px); }
 @media (prefers-reduced-motion: no-preference) { .sx-work-coding { transition: grid-template-rows 300ms cubic-bezier(.2, .8, .2, 1); } }
 .sx-work-shown { scrollbar-width: thin; scrollbar-color: var(--sx-tint-3) transparent; }
+/* Under the code, what the window shows stops above the bar instead of running on under its glass, so no line is half hidden
+   behind Run and Check or the verdict; the fade that says there is more sits on that line too. */
+.sx-work:not([data-place]):has(> .sx-work-asks) .sx-work-results:not([data-tabs]) .sx-work-shown { padding-bottom: 12px; margin-bottom: calc(var(--clear) - 16px); }
+.sx-work:not([data-place]):has(> .sx-work-asks) .sx-work-results[data-more]::after { bottom: calc(var(--clear) - 16px); }
 
 /* A question-first page: the explaining and the task alone, in the middle, as on a reading page, with one key under them
    that opens the code. The foot bar waits until then. */
