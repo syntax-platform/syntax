@@ -25,7 +25,7 @@ export type LinkAnswer =
   | { kind: 'found'; course: FoundCourse }
   | { kind: 'problem'; say: string; offline?: true }
 
-const SYNTAX_HOSTS = /^(([a-z0-9-]+\.)?syntax1\.one|syntax-(app|beta|alpha|web)\.pages\.dev)$/i
+const SYNTAX_HOSTS = /^(([a-z0-9-]+\.)?syntax1\.one|syntax-(app|beta|web)\.pages\.dev)$/i
 
 /** The address inside what was pasted, which may have words or markdown round it. */
 export function addressIn(pasted: string): URL | null {
