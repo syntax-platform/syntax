@@ -82,7 +82,7 @@ describe("the What's New pop-up", () => {
     wait(OPEN_AFTER_MS)
     const unseen = unseenChanges()
     expect(screen.getByTestId('whats-new-headline').textContent).toContain((unseen.find(change => change.picture) ?? NEWEST).name)
-    expect(shown()!.textContent).toContain(`${unseen.length - 1} More`)
+    expect(shown()!.textContent).toContain(`And ${unseen.length - 1 - 4} more`)
     expect(screen.getAllByTestId('whats-new-update').length).toBeLessThan(6)
     expect(screen.getByTestId('whats-new-all').getAttribute('href')).toBe('/whats-new')
     fireEvent.keyDown(window, { key: 'Escape' })

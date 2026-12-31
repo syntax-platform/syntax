@@ -1,16 +1,16 @@
 import { memo, useEffect, useRef, useState } from 'react'
-import { ArrowUpRight, Check, ChevronRight, Copy, Flame, FlaskConical, Info, ShieldCheck, Wrench } from 'lucide-react'
-import { MenuPanel } from '../../ui/menu'
+import { ArrowUpRight, Check, ChevronRight, Copy, Info } from 'lucide-react'
+import { IconButton } from '../../ui/action'
+import { Sheet } from '../../ui/sheet'
 import { WEBSITE_URL } from '../../core/addresses'
 import { getBuildCommit } from '../../core/buildCommit'
-import { SyntaxWord } from '../../components/SyntaxWord'
 import { hasPart, type SyntaxChannel } from '../../core/channel'
-import { getVersionLabel, leaveAlpha, openAlpha } from '../../core/channelPreference'
+import { getVersionLabel, getVersionTag, leaveAlpha, openAlpha } from '../../core/channelPreference'
 import { copyText } from '../../core/copyText'
 import { logWarn } from '../../core/log'
+import { Island } from '../../ui/island'
 import { Row, RowList } from '../../ui/page'
-import { latestChangeForChannel } from '../../whatsNew/changes'
-import { Card as Section } from './Card'
+import { Banner } from '../../whatsNew/banner/Banner'
 
 const openMark = <ChevronRight size={18} strokeWidth={2} aria-hidden="true" />
 const externalMark = <ArrowUpRight size={17} strokeWidth={2} aria-hidden="true" />
@@ -26,51 +26,32 @@ export interface AboutSectionProps {
 
 type Tone = 'stable' | 'beta' | 'alpha' | 'dev'
 
-const LOOKS: Record<Tone, { badge: string; tagline: string; Icon: typeof Flame }> = {
-  alpha: {
-    badge: 'Alpha',
-    tagline: 'The newest Syntax, on a copy of your courses. Expect it to break.',
-    Icon: Flame,
-  },
-  beta: {
-    badge: 'Beta',
-    tagline: 'The Syntax everybody uses while we build towards 1.0.',
-    Icon: FlaskConical,
-  },
-  stable: {
-    badge: 'Stable',
-    tagline: 'Used on Beta first, then released to everybody.',
-    Icon: ShieldCheck,
-  },
-  dev: {
-    badge: 'Dev',
-    tagline: 'Syntax on this computer, with test data of its own.',
-    Icon: Wrench,
-  },
+const VERSIONS: Record<Tone, { name: string; says: string }> = {
+  alpha: { name: 'Alpha', says: 'The newest changes, on a copy of your courses. It will break.' },
+  beta: { name: 'Beta', says: 'The Syntax everybody uses until 1.0.' },
+  stable: { name: 'Stable', says: 'Tried on Beta first, then released to everybody.' },
+  dev: { name: 'Dev', says: 'Syntax on this computer, with test data of its own.' },
 }
 
 /**
- * Dedicated About screen under Settings -> About: channel showcase banner, copyable version & build chip,
- * the way into Alpha and out of it behind its (i), What's New, and open-source project links.
+ * About, the last part of Settings: this version in its own banner (the one What's New gives it), the way into Alpha
+ * and out of it behind the (i), the build to copy, and the way to What's New, the website and the code.
  */
 export const AboutSection = memo(function AboutSection({ channel, onNavigate, onNotice, onSwitchNavigate }: AboutSectionProps) {
   const [copied, setCopied] = useState(false)
   const copyTimer = useRef<number | null>(null)
   const [choosing, setChoosing] = useState(false)
-  const info = useRef<HTMLButtonElement>(null)
   const [copying, setCopying] = useState(false)
   /** Which press of Alpha still counts: closing the list meanwhile takes it back. */
   const press = useRef(0)
   const tone: Tone = channel === 'local' ? 'dev' : channel
-  const presentation = LOOKS[tone]
+  const here = VERSIONS[tone]
   const version = getVersionLabel()
   // Dev is no build: its code is only where this checkout stood when the server started.
   const commit = tone === 'dev' ? '' : getBuildCommit()
-  const shortCommit = commit ? commit.slice(0, 7) : ''
-  const latestUpdate = latestChangeForChannel(channel)
-  const whatsNewMeta = latestUpdate?.version
-    ? `Latest: ${latestUpdate.version} and recent improvements`
-    : 'Recent updates and improvements'
+  const shortCommit = commit.slice(0, 7)
+  /** The one version there is to go to from here. */
+  const other = tone === 'alpha' ? 'beta' : 'alpha'
 
   useEffect(
     () => () => {
@@ -80,9 +61,7 @@ export const AboutSection = memo(function AboutSection({ channel, onNavigate, on
   )
 
   async function handleCopyVersion() {
-    const summary = shortCommit
-      ? `Syntax ${presentation.badge} ${version} (${shortCommit})`
-      : `Syntax ${presentation.badge} ${version}`
+    const summary = shortCommit ? `Syntax ${version} (${shortCommit})` : `Syntax ${here.name} ${version}`
     const result = await copyText(summary, 'about-version')
     if (result === 'copied') {
       setCopied(true)
@@ -120,77 +99,34 @@ export const AboutSection = memo(function AboutSection({ channel, onNavigate, on
     if (press.current === mine) openAlpha(onSwitchNavigate)
   }
 
-  const BadgeIcon = presentation.Icon
-  /** The one version there is to go to from here. */
-  const other = tone === 'alpha' ? 'beta' : 'alpha'
-  const OtherIcon = LOOKS[other].Icon
-
   return (
-    <div className="sx-about-stack" data-testid="settings-about-section">
-      <div className="sx-about-banner sx-about-hero" data-channel={tone} data-testid="about-channel-banner">
-        <div className="sx-about-identity">
-          <span className="sx-about-wordmark" role="img" aria-label="Syntax">
-            <SyntaxWord />
-          </span>
-          <span className="sx-about-pill" data-testid="about-channel-pill">
-            <BadgeIcon size={13} strokeWidth={2.3} aria-hidden="true" />
-            <span>{presentation.badge}</span>
-          </span>
+    <div data-testid="settings-about-section">
+      <Island as="section" className="sx-set-card sx-about" data-channel={tone} aria-labelledby="sx-about-name" data-testid="about-channel-banner">
+        <div className="sx-about-art">
+          <Banner of={{ id: tone, version: getVersionTag(), banner: tone === 'dev' ? { word: 'Dev' } : undefined }} large />
         </div>
-        {hasPart('versionSwitch', channel) ? (
-          <div className="sx-about-info">
-            <button
-              ref={info}
-              type="button"
-              className="sx-about-info-key sx-pressable"
+        <div className="sx-about-head">
+          <div>
+            <h2 id="sx-about-name" data-testid="about-channel-pill">Syntax {here.name}</h2>
+            <p>{here.says}</p>
+          </div>
+          {hasPart('versionSwitch', channel) && (
+            <IconButton
               aria-label="Change Version"
               title="Change Version"
-              aria-haspopup="menu"
+              aria-haspopup="dialog"
               aria-expanded={choosing}
               data-testid="about-info"
-              onClick={() => (choosing ? stayHere() : setChoosing(true))}
+              onClick={() => setChoosing(true)}
             >
-              <Info size={20} strokeWidth={2} aria-hidden="true" />
-            </button>
-            <MenuPanel open={choosing} onClose={stayHere} anchorRef={info} initialFocus="panel" ariaLabel="Change Version" className="sx-about-versions" testId="about-versions">
-              <button type="button" role="menuitem" aria-busy={copying || undefined} className="sx-menu-item sx-about-version" data-tone={other} data-testid={`use-${other}`} onClick={() => void goToOther()}>
-                <span className="sx-about-version-mark" aria-hidden="true"><OtherIcon size={18} strokeWidth={2.2} /></span>
-                <span className="sx-about-version-words">
-                  <span>{LOOKS[other].badge}</span>
-                  <span>{copying ? 'Copying your courses' : other === 'alpha' ? 'Not Recommended' : 'Recommended'}</span>
-                </span>
-                <span className="sx-about-version-go">{openMark}</span>
-              </button>
-            </MenuPanel>
-          </div>
-        ) : null}
-        <p className="sx-about-tagline">{presentation.tagline}</p>
-
-        <button
-          type="button"
-          className="sx-about-build-chip sx-pressable"
-          data-testid="about-version-chip"
-          data-copied={copied || undefined}
-          aria-label={`Copy version ${version}${shortCommit ? ` build ${shortCommit}` : ''}`}
-          onClick={() => void handleCopyVersion()}
-        >
-          <span className="sx-about-build-text">
-            {version}
-            {shortCommit && <span className="sx-about-build-commit"> · {shortCommit}</span>}
-          </span>
-          {copied ? (
-            <Check size={14} strokeWidth={2.5} aria-hidden="true" />
-          ) : (
-            <Copy size={14} strokeWidth={2} aria-hidden="true" />
+              <Info size={22} strokeWidth={2} aria-hidden="true" />
+            </IconButton>
           )}
-        </button>
-      </div>
-
-      <Section title="Updates and Project" testId="settings-about-links-card">
+        </div>
         <RowList>
           <Row
             title="What's New"
-            meta={whatsNewMeta}
+            meta="What changed in each version"
             href="/whats-new"
             onPress={() => onNavigate('/whats-new')}
             end={openMark}
@@ -211,7 +147,41 @@ export const AboutSection = memo(function AboutSection({ channel, onNavigate, on
             testId="settings-about-github"
           />
         </RowList>
-      </Section>
+        <button
+          type="button"
+          className="sx-about-build sx-pressable"
+          data-testid="about-version-chip"
+          data-copied={copied || undefined}
+          aria-label={`Copy version ${version}${shortCommit ? ` build ${shortCommit}` : ''}`}
+          onClick={() => void handleCopyVersion()}
+        >
+          <span>{copied ? 'Copied' : `${version}${shortCommit ? ` · ${shortCommit}` : ''}`}</span>
+          {copied ? <Check size={15} strokeWidth={2.5} aria-hidden="true" /> : <Copy size={15} strokeWidth={2} aria-hidden="true" />}
+        </button>
+      </Island>
+
+      <Sheet open={choosing} onClose={stayHere} title="Change Version" testId="about-versions">
+        <ul className="sx-versions">
+          <li className="sx-version" data-here="">
+            <span className="sx-version-words">
+              <strong>{here.name}</strong>
+              <span className="sx-version-number">{version}</span>
+              <span>{here.says}</span>
+            </span>
+            <span className="sx-version-mark"><Check size={20} strokeWidth={2.5} aria-hidden="true" /><span className="sx-sr-only">You are here</span></span>
+          </li>
+          <li>
+            <button type="button" className="sx-version sx-pressable" aria-busy={copying || undefined} data-testid={`use-${other}`} onClick={() => void goToOther()}>
+              <span className="sx-version-words">
+                <strong>{VERSIONS[other].name}</strong>
+                <span className="sx-version-number">{copying ? 'Copying your courses' : other === 'alpha' ? 'Not Recommended' : 'Recommended'}</span>
+                <span>{VERSIONS[other].says}</span>
+              </span>
+              <span className="sx-version-mark">{openMark}</span>
+            </button>
+          </li>
+        </ul>
+      </Sheet>
     </div>
   )
 })

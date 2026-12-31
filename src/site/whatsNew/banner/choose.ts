@@ -73,10 +73,12 @@ function stepOf({ id, version }: Versioned): number {
   return [...id].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 9973, 5)
 }
 
-/** The version as it is written everywhere: "0.2.28", or "1.0.0 Beta 9", since every Beta that leads to 1.0.0 has its number. */
+/** The version as it is written everywhere: "v0.2.28", or "v1.0.0 Beta 9", since every Beta that leads to 1.0.0 has its number. */
 export function labelOf({ version = '' }: Versioned): string {
-  const [, number = '', early, count] = /^v(\d+(?:\.\d+)*)(?:-(alpha|beta)\.([\d.]+))?$/.exec(version) ?? []
-  return early === 'beta' ? `${number} Beta ${count}` : early ? `${number} Alpha` : number
+  const [, number, early, count = ''] = /^v(\d+(?:\.\d+)*)(?:-(alpha|beta)\.([\d.]+))?$/.exec(version) ?? []
+  if (!number) return ''
+  // An Alpha's count starts with its day, and the last part says which one it is.
+  return early ? `v${number} ${early === 'beta' ? 'Beta' : 'Alpha'} ${count.split('.').at(-1)}` : `v${number}`
 }
 
 /** A new minor or major version, but none of the Betas that lead to it, or one marked `big`. */
@@ -107,7 +109,7 @@ export function bannerProblems(one: Versioned): string[] {
   const problems = Object.keys(others).map(name => `banner.${name}: there is no such thing. A banner has place, word and mood.`)
   if (place === undefined ? isBig(one) : !Object.hasOwn(PLACES, String(place))) problems.push(`banner.place: ${place === undefined ? 'a big version chooses one' : `"${place}" is not a place`}. Choose from ${list(Object.keys(PLACES))}.`)
   if (word === undefined ? isBig(one) : typeof word !== 'string' || !/^[\p{L}\d.!]+$/u.test(word) || word.length > MOST_LETTERS) {
-    problems.push(`banner.word: one word of up to ${MOST_LETTERS} letters, such as "Graphs", or the version, such as "0.3.0".`)
+    problems.push(`banner.word: one word of up to ${MOST_LETTERS} letters, such as "Graphs", or the version, such as "v0.3.0".`)
   }
   if (mood !== undefined && !MOODS.includes(mood as Mood)) problems.push(`banner.mood: "${mood}" is not a mood. Choose from ${list(MOODS)}, or leave it out.`)
   return problems

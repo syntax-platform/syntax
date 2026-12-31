@@ -183,7 +183,8 @@
   top: calc(var(--row) - var(--shoulder) + 0.87 * min(170px, 74cqw / var(--wide)));
 }
 
-.sx-deck summary {
+.sx-deck summary,
+.sx-deck-plain {
   position: relative;
   display: block;
   border-radius: var(--shoulder) var(--shoulder) 0 0;
@@ -193,7 +194,12 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-.sx-deck > li:last-child > details:not([open]) > summary {
+.sx-deck-plain {
+  cursor: auto;
+}
+
+.sx-deck > li:last-child > details:not([open]) > summary,
+.sx-deck > li:last-child > .sx-deck-plain {
   border-radius: var(--shoulder);
 }
 

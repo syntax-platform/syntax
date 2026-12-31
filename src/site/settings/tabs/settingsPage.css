@@ -302,272 +302,155 @@
   text-wrap: balance;
 }
 
-/* About tab: hero card + release channel + project links ------------------ */
+/* About: this version's banner, what it is, and the ways on ----------------- */
 
-.sx-about-stack {
+.sx-about {
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  width: 100%;
-  min-width: 0;
 }
 
-.sx-about-banner.sx-about-hero {
-  margin: 0;
-  padding: 26px 24px;
-  border-radius: 22px;
-  border-width: 2px;
+.sx-about-art {
+  overflow: hidden;
+  border-radius: 14px;
+  background: #0b0c10;
 }
 
-.sx-about-env-mono {
-  font-family: var(--sx-font-mono);
-  font-size: 12.5px;
-  color: var(--sx-ink-muted);
+.sx-about-art .sx-banner[data-large] {
+  --tall: 200px;
 }
 
-/* About card: signature channel banner + build chip ----------------------- */
-
-.sx-about-banner {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 10px var(--sx-space-4);
-  border: 1px solid var(--sx-border);
-  background: var(--sx-tint-1);
-  color: var(--sx-ink);
+/* Here the number is all the picture says, so it stands in the middle and in front of everything. */
+.sx-about-art .sx-banner-place > b {
+  z-index: 1;
+  top: calc(50% - 0.5em);
 }
 
-.sx-about-banner[data-channel='stable'] {
-  background:
-    radial-gradient(240px 120px at 92% 0%, color-mix(in srgb, var(--sx-accent) 14%, transparent), transparent 70%),
-    linear-gradient(135deg, var(--sx-tint-1) 0%, var(--sx-bg) 100%);
-}
-
-.sx-about-banner[data-channel='beta'] {
-  border-color: rgb(139 92 246 / 45%);
-  background:
-    radial-gradient(220px 120px at 85% 0%, rgb(244 114 182 / 42%), transparent 72%),
-    radial-gradient(260px 140px at 12% 100%, rgb(99 102 241 / 46%), transparent 72%),
-    linear-gradient(125deg, #4c1d95 0%, #6d28d9 48%, #4338ca 100%);
-  color: #ffffff;
-}
-
-.sx-about-banner[data-channel='alpha'] {
-  border-color: rgb(251 146 60 / 45%);
-  background:
-    radial-gradient(220px 120px at 85% 0%, rgb(250 204 21 / 34%), transparent 72%),
-    radial-gradient(260px 140px at 12% 100%, rgb(225 29 72 / 40%), transparent 72%),
-    linear-gradient(125deg, #7c1d0f 0%, #b93815 50%, #9a3412 100%);
-  color: #ffffff;
-}
-
-.sx-about-banner[data-channel='dev'] {
-  border-color: rgb(20 184 166 / 45%);
-  background:
-    radial-gradient(220px 120px at 88% 0%, rgb(56 189 248 / 38%), transparent 72%),
-    radial-gradient(240px 140px at 14% 100%, rgb(20 184 166 / 42%), transparent 72%),
-    linear-gradient(125deg, #0c4a6e 0%, #0369a1 50%, #0f766e 100%);
-  color: #ffffff;
-}
-
-.sx-about-identity {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.sx-about-wordmark {
-  --mark-size: 28px;
-  display: flex;
-}
-
-.sx-about-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
-  border-radius: var(--sx-radius-pill);
-  font-size: 12px;
-  font-weight: 650;
-  letter-spacing: 0.01em;
-  background: color-mix(in srgb, var(--sx-ink) 8%, transparent);
-  color: var(--sx-ink);
-}
-
-.sx-about-banner:is([data-channel='beta'], [data-channel='alpha'], [data-channel='dev']) .sx-about-pill {
-  background: rgb(255 255 255 / 18%);
-  color: #ffffff;
-}
-
-.sx-about-tagline {
-  /* Under the name, with or without the (i) beside it. */
-  grid-column: 1;
-  margin: 0;
-  font-size: var(--sx-text-meta);
-  line-height: 1.45;
-  color: var(--sx-ink-muted);
-}
-
-.sx-about-banner:is([data-channel='beta'], [data-channel='alpha'], [data-channel='dev']) .sx-about-tagline {
-  color: rgb(255 255 255 / 86%);
-}
-
-/* The (i) of the banner, and the versions behind it. */
-.sx-about-info {
-  position: relative;
-  justify-self: end;
-}
-
-.sx-about-info-key {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  margin: -8px -10px -8px 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-}
-
-.sx-about-info-key[aria-expanded='true'] {
-  background: color-mix(in srgb, currentColor 18%, transparent);
-}
-
-@media (hover: hover) {
-  .sx-about-info-key:hover {
-    background: color-mix(in srgb, currentColor 18%, transparent);
+@media (max-width: 899px) {
+  .sx-about-art .sx-banner[data-large] {
+    --tall: 164px;
   }
 }
 
-.sx-about-info-key:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: -2px;
-}
-
-.sx-menu-panel.sx-about-versions {
-  /* It lies over the version number, which must not read through it. */
-  --sx-acrylic-thick: 100%;
-  width: 240px;
-  border-radius: 18px;
-}
-
-.sx-about-versions .sx-about-version {
-  min-height: 56px;
-  gap: 12px;
-  padding: 8px 12px 8px 8px;
-  border-radius: 12px;
-}
-
-.sx-about-version-mark {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 11px;
-  background: #6d28d9;
-  color: #ffffff;
-}
-
-.sx-about-version[data-tone='alpha'] .sx-about-version-mark {
-  background: #b93815;
-}
-
-.sx-about-version-words {
-  display: grid;
-  flex: 1;
-  gap: 1px;
-  min-width: 0;
-  font-weight: 650;
-  line-height: 1.3;
-}
-
-.sx-about-version-words > span + span {
-  font-size: var(--sx-text-meta);
-  font-weight: 450;
-  color: var(--sx-ink-muted);
-}
-
-.sx-about-version-go {
+.sx-about-head {
   display: flex;
-  flex: none;
-  color: var(--sx-ink-subtle);
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 18px 0 12px;
 }
 
-.sx-about-build-chip {
-  justify-self: end;
+.sx-about-head h2 {
+  margin: 0;
+  font-size: 1.375rem;
+  font-weight: 750;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.sx-about-head p {
+  margin: 4px 0 0;
+  color: var(--sx-ink-muted);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.sx-about-build {
+  align-self: center;
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 36px;
-  padding: 0 12px;
+  min-height: 44px;
+  margin: 8px 0 -8px;
+  padding: 0 14px;
+  border: 0;
   border-radius: var(--sx-radius-pill);
-  border: 1px solid var(--sx-border);
-  background: var(--sx-bg);
-  color: var(--sx-ink);
-  font-family: var(--sx-font-mono);
-  font-size: 12.5px;
-  font-weight: 600;
+  background: none;
+  color: var(--sx-ink-muted);
+  font: inherit;
+  font-size: var(--sx-text-meta);
+  font-variant-numeric: tabular-nums;
   cursor: pointer;
-  transition: transform var(--sx-dur-fast) var(--sx-ease-out), opacity var(--sx-dur-fast) var(--sx-ease-out);
 }
 
-.sx-about-banner:is([data-channel='beta'], [data-channel='alpha'], [data-channel='dev']) .sx-about-build-chip {
-  border-color: rgb(255 255 255 / 26%);
-  background: rgb(15 10 35 / 32%);
-  color: #ffffff;
+@media (hover: hover) {
+  .sx-about-build:hover {
+    color: var(--sx-ink);
+  }
 }
 
-.sx-about-build-chip[data-copied] {
-  border-color: var(--sx-accent);
-  color: var(--sx-accent);
+.sx-about-build:focus-visible {
+  outline: 2px solid var(--sx-accent);
 }
 
-.sx-about-banner:is([data-channel='beta'], [data-channel='alpha'], [data-channel='dev']) .sx-about-build-chip[data-copied] {
-  border-color: rgb(255 255 255 / 65%);
-  color: #ffffff;
+/* The versions there are, as the pop-up behind the (i) lists them. */
+.sx-versions {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.sx-about-build-commit {
-  opacity: 0.72;
+.sx-version {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 16px 18px;
+  border: 2px solid var(--sx-border);
+  border-radius: 18px;
+  background: none;
+  color: var(--sx-ink);
+  font: inherit;
+  text-align: left;
 }
 
-.sx-about-build-chip:focus-visible {
+button.sx-version {
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  button.sx-version:hover {
+    border-color: var(--sx-border-strong);
+  }
+}
+
+button.sx-version:focus-visible {
   outline: 2px solid var(--sx-accent);
   outline-offset: 2px;
 }
 
-@media (max-width: 639px) {
-  .sx-about-banner.sx-about-hero {
-    padding: 20px 18px;
-  }
-
-  .sx-about-tagline,
-  .sx-about-build-chip {
-    grid-column: 1 / -1;
-    justify-self: start;
-  }
-
-  /* An Alpha's number is long, and stays on one line. */
-  .sx-about-build-chip {
-    font-size: 12px;
-    letter-spacing: -0.01em;
-    white-space: nowrap;
-  }
+.sx-version[data-here] {
+  border-color: var(--sx-ink);
 }
 
-@media (max-width: 359px) {
-  .sx-about-build-commit {
-    display: none;
-  }
+.sx-version-words {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+  line-height: 1.4;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .sx-about-build-chip {
-    transition: none;
-  }
+.sx-version-words > strong {
+  font-size: 1.25rem;
+  font-weight: 750;
+}
+
+.sx-version-words > span {
+  color: var(--sx-ink-muted);
+  font-size: var(--sx-text-meta);
+  text-wrap: pretty;
+}
+
+.sx-version-words > .sx-version-number {
+  color: var(--sx-ink);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.sx-version-mark {
+  display: flex;
+  flex: none;
 }
