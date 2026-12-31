@@ -1,6 +1,6 @@
 // What a person is asked in the chat before a new course is planned: what they know, and how long it should be. Start
 // always works: nobody has to choose anything.
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { answerSaid, EXPERIENCE, EXPERIENCES, LENGTH, QUESTIONS, USUAL_LENGTH, type Experience, type FirstQuestions as Asked, type Length } from '@syntax-platform/course/first-questions'
 import { Key } from '../../../ui/key'
 import { LengthSlider } from './LengthSlider'
@@ -22,6 +22,7 @@ export function FirstQuestions({ questions, answered, send }: {
   const [shorter, setShorter] = useState<Length>(length === 'extreme' ? 'very-long' : length)
   const [sure, setSure] = useState(!asks.includes('length'))
   const [state, setState] = useState<'open' | 'sending' | 'sent' | 'not-sent'>(answered ? 'sent' : 'open')
+  const card = useRef<HTMLElement>(null)
   const knowId = useId()
   const longId = useId()
   const closed = state !== 'open'
@@ -36,8 +37,13 @@ export function FirstQuestions({ questions, answered, send }: {
     setState(await send({ experience, length, said }) ? 'sent' : 'not-sent')
   }
 
+  const goBack = () => {
+    settle(shorter)
+    card.current?.querySelector<HTMLElement>('[role=slider]')?.focus()
+  }
+
   return (
-    <article className="fq" data-state={state}>
+    <article ref={card} className="fq" data-state={state}>
       <div className="fq-in">
         {asks.includes('experience') ? (
           <section>
@@ -67,10 +73,10 @@ export function FirstQuestions({ questions, answered, send }: {
         ) : length === 'extreme' && !sure ? (
           <div className="fq-sure" role="group" aria-label={QUESTIONS.sure}>
             <p role="status"><b>{QUESTIONS.sure}</b> {QUESTIONS.notAdvised}</p>
-            <Key tone="quiet" width="full" onClick={() => settle(shorter)}>Go Back</Key>
+            <Key tone="quiet" width="full" onClick={goBack}>Go Back</Key>
             <Key width="full" className="fq-start" onClick={() => setSure(true)}>I'm Sure</Key>
           </div>
-        ) : <Key width="full" className="fq-start" disabled={state === 'sending'} onClick={() => void start()}>Start</Key>}
+        ) : <Key width="full" className="fq-start" autoFocus={sure && length === 'extreme' && !questions.length} disabled={state === 'sending'} onClick={() => void start()}>Start</Key>}
       </div>
     </article>
   )

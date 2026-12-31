@@ -1,6 +1,6 @@
 // The length of a course, dragged. The bar behind the knob is a night sky that gets deeper, fuller and faster the
 // longer the course is, and stands still a moment after it is let go.
-import { useEffect, useRef, type KeyboardEvent, type PointerEvent } from 'react'
+import { useEffect, useRef, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 import { LENGTH, LENGTHS, type Length } from '@syntax-platform/course/first-questions'
 import { prefersReducedMotion } from '../../../core/theme/reducedMotion'
 import { LengthSky } from './lengthSky'
@@ -93,6 +93,7 @@ export function LengthSlider({ value, labelledBy, disabled, onPass, onSettle }: 
     <div ref={bar} className="fq-bar" role="slider" tabIndex={disabled ? -1 : 0} aria-labelledby={labelledBy} aria-disabled={disabled || undefined}
       aria-valuemin={0} aria-valuemax={LAST} aria-valuenow={LENGTHS.indexOf(value)} aria-valuetext={`${LENGTH[value].name}, ${LENGTH[value].minutes} minutes`}
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onKeyDown={key}>
+      {LENGTHS.map(length => <i key={length} style={{ '--at': at(length) } as CSSProperties} />)}
       <canvas ref={canvas} aria-hidden="true" />
       <span ref={knob} className="fq-knob" aria-hidden="true" />
     </div>

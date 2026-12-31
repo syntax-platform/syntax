@@ -1,6 +1,7 @@
 /* The first questions, in the chat's own greys, corners and type. Syntax's blue is only on what is chosen, the length
    and Start. Every value of the chat has one of ours behind it, for a chat that sends none. */
-html, body { margin: 0; background: transparent; }
+html:root:root { background: transparent; }
+body { min-width: 0; }
 
 .fq {
   --q-ink: var(--color-text-primary, var(--sx-ink));
@@ -59,6 +60,14 @@ html, body { margin: 0; background: transparent; }
 .fq-bar[aria-disabled] { cursor: default; }
 .fq-bar:focus-visible { outline: 2px solid var(--q-accent); outline-offset: 3px; }
 .fq-bar canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fq-bar i {
+  position: absolute;
+  top: calc(50% - 2px);
+  left: calc(24px + (100% - 52px) * var(--at));
+  width: 4px;
+  height: 4px;
+  background: color-mix(in srgb, var(--q-ink) 26%, var(--q-low));
+}
 .fq-knob {
   position: absolute;
   top: 4px;
@@ -75,6 +84,7 @@ html, body { margin: 0; background: transparent; }
 .fq-start.fq-start { --key-face: var(--q-accent); --key-hover: var(--sx-accent-hover); --key-side: color-mix(in srgb, var(--q-accent) 64%, #000); --key-ink: var(--sx-accent-ink); }
 .fq-sure { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 8px; animation: fq-arrive 240ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 .fq-sure p { grid-column: 1 / -1; margin: 0; font-size: 16px; line-height: 24px; }
+.fq-sure b { display: block; font-size: 18px; letter-spacing: -0.01em; }
 .fq-write { margin: 0; font-size: 16px; line-height: 24px; user-select: text; }
 .fq b { font-weight: 600; }
 

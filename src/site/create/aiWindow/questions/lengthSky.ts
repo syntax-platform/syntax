@@ -2,6 +2,8 @@
 const STARS = 64
 /** One square of the picture, in CSS pixels. */
 const DOT = 2
+/** Between the knob and the bar's edge. */
+const EDGE = 4
 const clamp = (value: number) => Math.min(1, Math.max(0, value))
 const mix = (a: readonly number[], b: readonly number[], t: number) => a.map((from, n) => Math.round(from + (b[n]! - from) * t))
 const rgb = (colour: readonly number[], alpha = 1) => `rgb(${colour.join(' ')} / ${alpha})`
@@ -17,11 +19,13 @@ function shade(steps: readonly (readonly number[])[], place: number) {
 
 /** Even and never in rows: each number is as far as it can be from those before it. */
 const spread = (n: number, by: number) => (n * by) % 1
+/** No pattern at all, for how fast each flies: even steps would bring them into columns. */
+const scatter = (n: number) => Math.abs(Math.sin(n * 127.1) * 43758.5453) % 1
 const stars = () => Array.from({ length: STARS }, (_, n) => ({
   x: spread(n + 1, 0.7548776662), y: spread(n + 1, 0.5698402910),
-  near: 0.35 + 0.65 * spread(n + 1, 0.3819660113),
+  near: 0.35 + 0.65 * scatter(n + 1),
   /** How long the course is when it comes out. */
-  from: 0.12 + 0.8 * spread(n + 1, 0.6180339887),
+  from: 0.04 + 0.88 * spread(n + 1, 0.6180339887),
 }))
 interface Spark { x: number; y: number; vx: number; vy: number; left: number; life: number; size: number }
 
@@ -32,6 +36,7 @@ export class LengthSky {
   private width = 0
   private height = 0
   private scale = 1
+  private round = 0
   private speed = 0
   /** 1 while a hand is on it, then down to 0, when it stands still. */
   private life = 0
@@ -49,6 +54,7 @@ export class LengthSky {
     this.scale = Math.min(3, window.devicePixelRatio || 1)
     this.width = width
     this.height = height
+    this.round = parseFloat(getComputedStyle(this.canvas.parentElement!).borderTopLeftRadius) || 0
     this.canvas.width = Math.round(width * this.scale)
     this.canvas.height = Math.round(height * this.scale)
     this.draw()
@@ -117,8 +123,7 @@ export class LengthSky {
 
   private knobAt(place: number) {
     const wide = this.knob.offsetWidth || 44
-    const edge = 4
-    return edge + wide / 2 + clamp(place) * (this.width - wide - edge * 2)
+    return EDGE + wide / 2 + clamp(place) * (this.width - wide - EDGE * 2)
   }
 
   private draw(flow = 0, going = 0) {
@@ -132,20 +137,28 @@ export class LengthSky {
 
     pen.setTransform(scale, 0, 0, scale, 0, 0)
     pen.clearRect(0, 0, width, height)
+    // It ends round, around the knob.
+    const end = x + (this.knob.offsetWidth || 44) / 2 + EDGE
+    pen.beginPath()
+    pen.roundRect(0, 0, end, height, this.round)
+    pen.save()
+    pen.clip()
     const ground = pen.createLinearGradient(0, 0, x, 0)
     const [far, near] = [shade(FAR, place), shade(NEAR, place)]
     ground.addColorStop(0, rgb(far))
     ground.addColorStop(0.62, rgb(mix(far, near, 0.34)))
     ground.addColorStop(1, rgb(near))
     pen.fillStyle = ground
-    pen.fillRect(0, 0, x, height)
+    pen.fillRect(0, 0, end, height)
 
     const square = (at: number, y: number, long: number, tall: number, alpha: number) => {
       const left = Math.round(at / DOT) * DOT
       const wide = Math.max(DOT, Math.round(long / DOT) * DOT)
-      if (left >= x || alpha <= 0) return
-      pen.fillStyle = `rgb(255 255 255 / ${alpha})`
-      pen.fillRect(left, Math.round(y / DOT) * DOT, Math.min(wide, x - left), tall)
+      // Out from under the knob, never cut by its side.
+      const seen = clamp((x - 24 - left - wide) / 8)
+      if (alpha * seen <= 0) return
+      pen.fillStyle = `rgb(255 255 255 / ${alpha * seen})`
+      pen.fillRect(left, Math.round(y / DOT) * DOT, wide, tall)
     }
     for (const star of this.stars) {
       const out = clamp((place - star.from) / 0.1)
@@ -160,5 +173,6 @@ export class LengthSky {
       square(at, y, size, size, alpha)
     }
     for (const spark of this.sparks) square(spark.x, spark.y, spark.size * DOT, spark.size * DOT, spark.left / spark.life)
+    pen.restore()
   }
 }
