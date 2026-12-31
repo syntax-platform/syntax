@@ -5,54 +5,9 @@
   min-width: 0;
 }
 
-.sx-add-part {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sx-space-3);
-}
-
-.sx-add-part + .sx-add-part,
-.sx-add-community {
-  border-top: 1px solid var(--sx-border);
-  padding-top: var(--sx-space-4);
-}
-
-.sx-add-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sx-space-3);
-}
-
-.sx-add-marks {
-  display: inline-flex;
-  gap: var(--sx-space-2);
-}
-
-/* The marks are drawn for white. */
-.sx-add-marks img {
-  box-sizing: content-box;
-  padding: 4px;
-  border-radius: 50%;
-  background: #fff;
-}
-
-.sx-add-title {
-  margin: 0;
-  font-size: var(--sx-text-item);
-  font-weight: 600;
-  color: var(--sx-ink);
-}
-
-.sx-add-words,
-.sx-add-muted,
-.sx-add-name {
+.sx-add-muted {
   margin: 0;
   line-height: var(--sx-leading-body);
-}
-
-.sx-add-words {
-  color: var(--sx-ink);
 }
 
 .sx-add-muted {
@@ -61,21 +16,29 @@
   overflow-wrap: anywhere;
 }
 
-.sx-add-name {
-  font-size: var(--sx-text-item);
-  font-weight: 600;
+.sx-add-link {
+  position: relative;
 }
 
-.sx-add-row {
+.sx-add-looking {
+  position: absolute;
+  inset: 1px 1px 1px auto;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: var(--sx-space-3);
+  padding: 0 var(--sx-space-3);
+  border-radius: var(--sx-radius-md);
+  background-color: var(--sx-bg);
+  font-size: var(--sx-text-meta);
+  color: var(--sx-ink-muted);
+}
+
+.sx-add-looking:empty {
+  display: none;
 }
 
 .sx-add-input {
-  flex: 1 1 0;
-  min-width: 0;
+  box-sizing: border-box;
+  width: 100%;
   height: 44px;
   padding: 0 var(--sx-space-3);
   border-radius: var(--sx-radius-md);
@@ -91,32 +54,6 @@
   background-color: var(--sx-bg);
 }
 
-.sx-add-text {
-  min-height: 44px;
-  padding: 0 var(--sx-space-1);
-  border: 0;
-  background: none;
-  color: var(--sx-ink);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.sx-add > .sx-add-text {
-  align-self: flex-start;
-  padding: 0;
-}
-
-.sx-add-community {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 44px;
-  color: var(--sx-ink);
-  font-weight: 600;
-  text-decoration: none;
-}
-
 .sx-add-problem {
   margin: 0;
   padding: var(--sx-space-2) var(--sx-space-3);
@@ -128,19 +65,118 @@
   color: var(--sx-ink);
 }
 
-.sx-add-found {
-  display: flex;
-  align-items: center;
-  gap: var(--sx-space-3);
-}
-
-.sx-add-cover {
-  width: 64px;
-  flex-shrink: 0;
-}
-
 .sx-add-keys {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--sx-space-3);
+}
+
+.sx-add-picks {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sx-space-3);
+  margin: 0;
+  padding: var(--sx-space-2) 0 0;
+  list-style: none;
+}
+
+/* The course that was found: its colour as a room, its name on the dark side and its picture on the lit one. */
+.sx-add-card {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+  min-height: 216px;
+  border-radius: 20px;
+  color: #fff;
+}
+
+.sx-add-card .sx-course-ground {
+  z-index: -2;
+}
+
+.sx-add-card::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(100deg, rgb(0 0 0 / 0.52) 34%, rgb(0 0 0 / 0.2) 58%, transparent 76%);
+}
+
+.sx-add-card-object.sx-pixels {
+  position: absolute;
+  z-index: -1;
+  right: 12px;
+  bottom: 18px;
+  width: auto;
+  height: 172px;
+  aspect-ratio: 4 / 3;
+}
+
+.sx-add-card-words {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sx-space-2);
+  width: 58%;
+  padding: 20px;
+}
+
+.sx-add-card-name {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+
+.sx-add-card-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--sx-space-3);
+  margin: 0;
+  font-size: var(--sx-text-meta);
+  font-weight: 600;
+}
+
+.sx-add-about {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  color: var(--sx-ink);
+  line-height: var(--sx-leading-body);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+@media (max-width: 639px) {
+  .sx-add-picks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* The picture above, the name under it. */
+  .sx-add-card {
+    min-height: 224px;
+  }
+
+  .sx-add-card::before {
+    background: linear-gradient(to top, rgb(0 0 0 / 0.6) 22%, rgb(0 0 0 / 0.24) 48%, transparent 66%);
+  }
+
+  .sx-add-card-object.sx-pixels {
+    right: 50%;
+    bottom: 78px;
+    height: 136px;
+    translate: 50%;
+  }
+
+  .sx-add-card-words {
+    width: 100%;
+    padding: 16px;
+  }
+
+  .sx-add-card-name {
+    font-size: 1.5rem;
+  }
 }

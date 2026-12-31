@@ -129,7 +129,7 @@ describe('BF1 bug batch: routes, offline, and data', () => {
     expect(screen.getByRole('button', { name: 'Back to Course' })).toBeTruthy()
   })
 
-  it('B12: Add and start opens the first lesson directly after importing a course', async () => {
+  it('B12: an imported course is shown in the Library it was added to', async () => {
     const onNavigate = vi.fn()
     render(
       <AddCourseSheet
@@ -158,10 +158,8 @@ describe('BF1 bug batch: routes, offline, and data', () => {
       fireEvent.change(fileInput, { target: { files: [file] } })
     })
 
-    const addAndStartBtn = await screen.findByRole('button', { name: /add and start/i })
-    fireEvent.click(addAndStartBtn)
-
-    expect(onNavigate).toHaveBeenCalledWith('/course/imported-orbits/lesson/orb-1', { replace: true })
+    fireEvent.click(await screen.findByRole('button', { name: 'Add to Library' }))
+    expect(onNavigate).toHaveBeenCalledWith('/library?added=imported-orbits', { replace: true })
   })
 
   it('B26: fullscreen lesson view exposes a main landmark', async () => {

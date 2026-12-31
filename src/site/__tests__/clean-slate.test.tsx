@@ -118,8 +118,7 @@ describe("A new account shows each screen's empty state", () => {
     const addLoc = memoryLocation({ path: '/add' })
     render(<SiteApp channelOverride="stable" routerHook={addLoc.hook} />)
     expect(await screen.findByTestId('add-course')).toBeTruthy()
-    // Lessons are found on Community; Add says where.
-    expect(screen.getByTestId('add-browse-community')).toBeTruthy()
+    expect(screen.getByTestId('add-link-input')).toBeTruthy()
     cleanup()
 
     // Extensions
