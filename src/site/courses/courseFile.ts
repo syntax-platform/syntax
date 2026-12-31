@@ -1,6 +1,4 @@
-import { gateOf, withPassages, type CourseDoc } from '@syntax-platform/course'
-import { isLabEnabled } from '../core/labs'
-import { siteLessonTypes } from '../course/lessonTypes'
+import { withPassages, type CourseDoc } from '@syntax-platform/course'
 import { checkSiteCourse } from './checkSiteCourse'
 import { makerName } from './maker'
 
@@ -37,34 +35,9 @@ export function readCourse(raw: unknown): Read {
   }
 }
 
-/**
- * Why a course file from outside is not added yet: it uses lesson types that are not finished, and the Lab for those is off.
- * Only what is being brought in is asked this. A course that is already in Syntax opens whatever it uses.
- */
-export function unfinishedIn(doc: CourseDoc): string | null {
-  if (isLabEnabled('unfinishedLessonTypes')) return null
-  const names = new Set(doc.lessons.flatMap(lesson => lesson.pages).flatMap(page => {
-    const gate = gateOf(page)
-    if (!gate) return []
-    const name = siteLessonTypes.get(page.kind)!.name
-    // Where only a part of a lesson type is unfinished, the name alone would say too much.
-    return [gate.what === page.kind ? name : `part of ${name}`]
-  }))
-  return names.size
-    ? `This course uses lesson types that are not finished: ${[...names].join(', ')}. To add it, turn on Unfinished Lesson Types in Settings, under Labs.`
-    : null
-}
-
-/** A file or a linked file a person brings in. `say` is for them, where there is more to say than that it is no course. */
-export function readBroughtCourse(raw: unknown): Read & { say?: string } {
-  const read = readCourse(raw)
-  const say = read.ok ? unfinishedIn(read.course.doc) : null
-  return say ? { ok: false, errors: [say], say } : read
-}
-
-export async function readCourseFile(file: File): Promise<Read & { say?: string }> {
+export async function readCourseFile(file: File): Promise<Read> {
   try {
-    return readBroughtCourse(JSON.parse(await file.text()))
+    return readCourse(JSON.parse(await file.text()))
   } catch {
     return { ok: false, errors: ['File could not be parsed as JSON.'] }
   }

@@ -3,7 +3,7 @@ import type { CourseDoc } from '@syntax-platform/course'
 import { logWarn } from '../core/log'
 import { callAction, callServer, serverUrl } from '../core/server'
 import { courseIdFromLink, courseIdToAdd } from './courseIds'
-import { readBroughtCourse, readCourse, type CourseFromFile } from './courseFile'
+import { readCourse, type CourseFromFile } from './courseFile'
 import { installOfficialCourseById } from './installCourse'
 import { syntaxCourse } from './realCourses'
 import { readSavedCourses, saveCourse, type CourseToSave } from './saved'
@@ -135,9 +135,8 @@ async function fileAddress(url: URL): Promise<LinkAnswer> {
   try {
     const response = await fetch(url, { cache: 'no-cache', signal: AbortSignal.timeout(10_000) })
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
-    const read = readBroughtCourse(await response.json())
+    const read = readCourse(await response.json())
     if (read.ok) return { kind: 'found', course: foundInFile(read.course, 'link') }
-    if (read.say) return { kind: 'problem', say: read.say }
     logWarn('add', 'add.link_invalid_manifest', 'Link JSON failed course validation.', { errors: read.errors })
   } catch (error) {
     logWarn('add', 'add.link_fetch_failed', 'Failed to fetch a course from link.', { reason: error instanceof Error ? error.message : String(error) })
