@@ -66,6 +66,13 @@
   padding: 0 16px;
 }
 
+.sx-library-tools .sx-library-add {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+}
+
 .sx-library-tools .sx-filter-trigger {
   max-width: 180px;
   padding: 0 14px;
@@ -432,6 +439,12 @@ section + section > .sx-library-heading {
 
   .sx-library-tools > :is(.sx-library-search, .sx-library-browse) {
     display: none;
+  }
+
+  .sx-library-tools > .sx-library-add {
+    display: grid;
+    background: none;
+    color: var(--sx-ink-2);
   }
 
   .sx-library-tools :is(.sx-filter-trigger, .sx-filter-menu.has-clear, .sx-filter-menu.has-clear .sx-filter-trigger) {

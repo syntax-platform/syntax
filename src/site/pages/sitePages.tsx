@@ -24,7 +24,7 @@ const WhatsNewPage = lazyPage("What's New", () => import('../whatsNew/WhatsNewPa
 // With its published courses, or they would push along what is already on screen.
 const CommunityPage = lazyPage('Community', () => import('../community/CommunityPage').then(mod => mod.publishedCoursesSoon().then(() => mod.CommunityPage)))
 const GetPage = lazyPage('Adding', () => import('../library/GetPage').then(mod => mod.GetPage))
-const AddPage = lazyPage('Add', () => import('../settings/AddPage').then(mod => mod.AddPage))
+export const AddCourseSheet = lazyPage('Add a Course', () => import('../settings/AddCourseSheet').then(mod => mod.AddCourseSheet))
 const CourseRemakePage = lazyPage('Course', () => import('./CourseRemakePage').then(mod => mod.CourseRemakePage))
 const CreateApp = lazyPage('Create', () => import('../create/CreateApp').then(mod => mod.CreateApp))
 // Syntax Create's workspace is under the AGPL-3.0 and is mounted only here, through its index (DECISIONS N169).
@@ -40,9 +40,9 @@ const FlowDevPage = lazyPage('Every page', () => import('../create/flow/FlowDevP
 export const AiWindowDevPage = lazyPage('AI Window', () => import('../create/aiWindow/AiWindowDevPage').then(mod => mod.AiWindowDevPage))
 const DevPartsPage = lazyPage('Questions', () => import('./DevPartsPage').then(mod => mod.DevPartsPage))
 
-export const SPLIT_PAGES = [ProfilePage, SettingsPage, AddPage, CourseRemakePage, CreateApp, CommunityPage] as const
+export const SPLIT_PAGES = [ProfilePage, SettingsPage, AddCourseSheet, CourseRemakePage, CreateApp, CommunityPage] as const
 /** Fetched once the first page is there, so pressing what leads to them never waits: a lesson, then the bar's and the menu's. */
-export const NEXT_PAGES = [CourseRemakePage, CommunityPage, CreateApp, ProfilePage, SettingsPage, AddPage, WhatsNewPage, MakerProfilePage]
+export const NEXT_PAGES = [CourseRemakePage, CommunityPage, CreateApp, ProfilePage, SettingsPage, AddCourseSheet, WhatsNewPage, MakerProfilePage]
 
 export interface PageProps {
   /** The address, already put right: what is in it is in `route`. A page that asks the router itself is drawn again whenever another page opens. */
@@ -72,7 +72,7 @@ const PAGES: readonly Page[] = [
   [/^\/create\/edit\/([^/]+)$/, [CreateWorkspace], (p, [id]) => <CreateWorkspace key={id} courseId={id!} onNavigate={p.onNavigate} />],
   [/^\/profile(\/(statistics|admin|account))?$/, [ProfilePage], p => <ProfilePage path={p.route.cleanPath} onNavigate={p.onNavigate} onNotice={message => p.onNotice(message)} />],
   [/^\/maker\/([^/]+)$/, [MakerProfilePage], (p, [id]) => <MakerProfilePage key={id} makerId={id!} onNavigate={p.onNavigate} />],
-  [/^\/(settings(\/(general|labs|about|courses|extensions))?|add)$/, [SettingsPage, AddPage], p => <Settings {...p} />],
+  [/^\/(settings(\/(general|labs|about|courses|extensions))?|add)$/, [SettingsPage], p => <Settings {...p} />],
   [/^\/course\/./, [CourseRemakePage], p => <Course {...p} />],
   [/^\/get\/(course|bundle)\/([^/]+)$/, [GetPage], (p, [kind, id]) => <GetPage kind={kind as 'course' | 'bundle'} id={id!} onNavigate={p.onNavigate} />],
   [/^\/assignments$/, [AssignmentsPage], p => <AssignmentsPage onNavigate={p.onNavigate} />],
@@ -106,7 +106,7 @@ export function SitePage({ dev, ...props }: PageProps & { dev: boolean }) {
   return <NotHerePage path={cleanPath} onNavigate={props.onNavigate} />
 }
 
-function Settings({ route, channel, isOffline, settings, onNavigate, onNotice, onActionNotice }: PageProps) {
+function Settings({ route, channel, settings, onNavigate, onNotice }: PageProps) {
   return (
     <SettingsPage
       section={route.settingsTab ?? 'general'}
@@ -120,9 +120,6 @@ function Settings({ route, channel, isOffline, settings, onNavigate, onNotice, o
       onResetAllSettings={settings.resetAllSettings}
       onNotice={onNotice}
       onNavigate={onNavigate}
-      addOpen={route.cleanPath === '/add'}
-      onAddOpen={open => onNavigate(open ? '/add' : '/settings/courses')}
-      addSheet={<AddPage isOffline={isOffline} onNavigate={onNavigate} onNotice={onActionNotice} />}
     />
   )
 }

@@ -21,7 +21,7 @@ import { useRouteEffects } from './frame/useRouteEffects'
 import { notify } from './notice/notify'
 import { KeptPages } from './pages/keptPages'
 import { NextPlace } from './pages/NextPlace'
-import { AdminPage, AiWindowDevPage, ConnectPage, NEXT_PAGES, SitePage, type PageProps } from './pages/sitePages'
+import { AddCourseSheet, AdminPage, AiWindowDevPage, ConnectPage, NEXT_PAGES, SitePage, type PageProps } from './pages/sitePages'
 import { drawAhead } from './pixelCards/stills'
 import { useDoings } from './search/useDoings'
 import { useGo } from './shell/lessonDoor'
@@ -192,6 +192,11 @@ function SiteAppInner({ channelOverride, isOfflineOverride }: Omit<SiteAppProps,
   }, [routeOf, dev, signedIn, channel, isOffline, settings, courses, coursesComing, go, back])
   const ahead = useMemo(() => AHEAD.slice(0, readyPlaces).map(path => drawAt(path)), [drawAt, readyPlaces])
 
+  // Out here and not in a page, which stays when it is left: the pop-up leaves with its address.
+  const adds = route.cleanPath === '/add'
+  const [addAsked, setAddAsked] = useState(adds)
+  if (adds && !addAsked) setAddAsked(true)
+
   if (dev && route.cleanPath === '/dev/ai-window') return <AiWindowDevPage initialTheme={colorMode === 'dark' ? 'dark' : 'light'} onChangeTheme={setColorMode} />
 
   const shell = (
@@ -210,6 +215,9 @@ function SiteAppInner({ channelOverride, isOfflineOverride }: Omit<SiteAppProps,
       <KeptPages pageKey={page.route.pageKey} showing={showingPage} ahead={ahead} drawAt={drawAt}>
         {showingPage ? (left ? drawAt(left.path, left.search) : drawAt(location, search)).page : null}
       </KeptPages>
+      {addAsked && signedIn && (
+        <AddCourseSheet open={adds} isOffline={isOffline} onClose={() => goBack(() => go('/settings/courses', { replace: true }))} onNavigate={go} onNotice={pushActionNotice} />
+      )}
       {nextPlace && <NextPlace key={nextPlace} path={nextPlace} onReady={placeReady} />}
     </Shell>
   )

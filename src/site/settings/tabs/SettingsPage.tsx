@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef } from 'react'
 import { getChannel, type SyntaxChannel } from '../../core/channel'
 import type { ColorModePreference } from '../../core/theme/colorMode'
 import type { SitePrefs } from '../settingsModel'
@@ -22,10 +22,6 @@ export interface SettingsPageProps {
   onResetAllSettings: () => boolean | void
   onNotice?: (message: string) => void
   onNavigate: (path: string) => void
-  /** The Add a Course screen, and whether it is open. */
-  addSheet: ReactNode
-  addOpen: boolean
-  onAddOpen: (open: boolean) => void
 }
 
 /**

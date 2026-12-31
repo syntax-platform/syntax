@@ -10,7 +10,7 @@ import { lazyPage } from '../lazyPage'
 import { clearLogEntries, getLogEntries } from '../core/log'
 import { registerOfflineShell } from '../core/offline/registerSw'
 import { generateServiceWorkerSource, SW_CACHE_PREFIX } from '../core/offline/swGenerator'
-import { AddPage } from '../settings/AddPage'
+import { AddCourseSheet } from '../settings/AddCourseSheet'
 
 describe('BF1 bug batch: routes, offline, and data', () => {
   beforeEach(() => {
@@ -132,13 +132,13 @@ describe('BF1 bug batch: routes, offline, and data', () => {
   it('B12: Add and start opens the first lesson directly after importing a course', async () => {
     const onNavigate = vi.fn()
     render(
-      <AddPage
+      <AddCourseSheet
+        open
         isOffline={false}
+        onClose={() => {}}
         onNavigate={onNavigate}
       />,
     )
-
-    fireEvent.click(screen.getByTestId('add-from-file-trigger'))
 
     const fileInput = screen.getByTestId('add-file-input') as HTMLInputElement
     const payload = JSON.stringify({
@@ -161,7 +161,7 @@ describe('BF1 bug batch: routes, offline, and data', () => {
     const addAndStartBtn = await screen.findByRole('button', { name: /add and start/i })
     fireEvent.click(addAndStartBtn)
 
-    expect(onNavigate).toHaveBeenCalledWith('/course/imported-orbits/lesson/orb-1')
+    expect(onNavigate).toHaveBeenCalledWith('/course/imported-orbits/lesson/orb-1', { replace: true })
   })
 
   it('B26: fullscreen lesson view exposes a main landmark', async () => {

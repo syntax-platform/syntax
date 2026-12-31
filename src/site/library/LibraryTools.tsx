@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { Plus } from 'lucide-react'
 import { SearchBox } from '../ui/searchBox'
 import { FilterMenu, type FilterMenuGroup } from '../ui/menu/FilterMenu'
 import type { ChoiceGroup } from './choices'
@@ -78,6 +79,9 @@ export function LibraryTools({ query, onQuery, onSearchKey, narrowings, onClear,
         groups={groups}
       />
       <button type="button" className="sx-library-browse" data-testid="library-browse-all" onClick={() => onNavigate('/community')}>Browse</button>
+      <button type="button" className="sx-library-browse sx-library-add" aria-label="Add a Course" data-testid="library-add" onClick={() => onNavigate('/add')}>
+        <Plus size={20} strokeWidth={2} aria-hidden="true" />
+      </button>
     </div>
   )
 }

@@ -33,9 +33,13 @@ Home shows the lesson to carry on with and your lessons. Profile shows what you 
 
 Your progress is saved in this browser as you go, so a reload or an update never loses it.
 
-## Adding a Course From a File
+## Adding a Course
 
-Someone may send you a course as a file ending in `.syntax`. Open **Add a Course** from the app's menu and choose **From a File**. Syntax checks the file before it adds it, and says what is wrong if it cannot.
+Open **Add a Course** from the app's menu, or the plus in your Library.
+
+- **Made with Claude, ChatGPT or Gemini:** there is nothing to add. A course your AI made in Syntax shows up in your Library by itself, when the AI is connected to your account.
+- **A link:** paste the link your AI gave you, or the address of a `.syntax` file, and press **Find**.
+- **A file:** press **Choose a File**. Syntax checks a file before it adds it, and says what is wrong if it cannot.
 
 ## Light and Dark
 

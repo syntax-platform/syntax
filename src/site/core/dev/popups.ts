@@ -5,7 +5,7 @@ export const POPUPS: readonly { name: string; from: string; stacks: boolean; fil
   { name: 'What\'s New', from: 'Itself, after an update', stacks: false, files: ['whatsNew/WhatsNew.tsx'] },
   { name: 'Accolades', from: 'Profile', stacks: false, files: ['accolades/AccoladesSheet.tsx'] },
   { name: 'Edit Profile', from: 'Profile', stacks: false, files: ['profile/EditProfile.tsx'] },
-  { name: 'Add from a File or a Link', from: 'Add, in Settings', stacks: false, files: ['settings/AddImportPanel.tsx'] },
+  { name: 'Add a Course', from: 'The menu, search, Your Courses, the Library', stacks: false, files: ['settings/AddCourseSheet.tsx'] },
   { name: 'Publish, and Rename', from: 'A course in Create', stacks: false, files: ['create/space/CourseDetailView.tsx'] },
   { name: 'The workspace\'s side lists, on a phone', from: 'The workspace', stacks: false, files: ['create/workspace/Workspace.tsx'] },
   { name: 'The Passage', from: 'A question about it, in a lesson', stacks: false, files: ['lesson/parts/passage/LookBack.tsx'] },

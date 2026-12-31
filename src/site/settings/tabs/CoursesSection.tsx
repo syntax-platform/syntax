@@ -25,7 +25,7 @@ import { useDragOrder } from './useDragOrder'
 const coursePath = (id: string) => `/course/${encodeURIComponent(id)}`
 
 /** What is on this device: turn a course off, put courses in order, remove one, add more. */
-export function CoursesSection({ onNavigate, onNotice, addSheet, addOpen, onAddOpen }: SettingsPageProps) {
+export function CoursesSection({ onNavigate, onNotice }: SettingsPageProps) {
   const { courses: libraryCourses, saved } = useSiteCourses()
   const account = useAccount()
   const [removing, setRemoving] = useState<InstalledItem | null>(null)
@@ -46,14 +46,6 @@ export function CoursesSection({ onNavigate, onNotice, addSheet, addOpen, onAddO
     moveCourse(ids, ids.indexOf(from), ids.indexOf(to))
     reordered({ fromId: from, toId: to })
   })
-
-  if (addOpen) {
-    return (
-      <div className="sx-set-add" data-testid="settings-add-course-panel">
-        {addSheet}
-      </div>
-    )
-  }
 
   const getStarters = () => {
     const added = installStarterCourses()
@@ -89,14 +81,14 @@ export function CoursesSection({ onNavigate, onNotice, addSheet, addOpen, onAddO
           title="No Courses Yet"
           description="Start with a few that come with Syntax, or find your own."
           primaryAction={{ label: 'Get Starter Courses', onClick: getStarters, testId: 'settings-get-starters' }}
-          secondaryAction={{ label: 'Browse Community', onClick: () => onNavigate('/community'), testId: 'settings-browse-community' }}
+          secondaryAction={{ label: 'Add a Course', onClick: () => onNavigate('/add'), testId: 'settings-add-course' }}
           testId="extensions-state-empty"
         />
       ) : (
         <Section
           title="Courses"
           control={
-            <Key size="small" width="words" tone="quiet" data-testid="settings-add-course" onClick={() => onAddOpen(true)}>
+            <Key size="small" width="words" tone="quiet" data-testid="settings-add-course" onClick={() => onNavigate('/add')}>
               Add a Course
             </Key>
           }
