@@ -15,7 +15,8 @@ import { PageWait } from './ui/loading'
 import { pileHost } from './ui/sheet/pileHost'
 import { useCoursesForLesson } from './courses'
 import { useLearned } from './courses/learned'
-import { defaultResolveCourseName, inAdmin, movedAddress, NOT_HERE, parseSiteRoute } from './frame/routeState'
+import { findSavedCourseByServerId } from './courses/saved'
+import { defaultResolveCourseName, inAdmin, libraryAddress, movedAddress, NOT_HERE, parseSiteRoute } from './frame/routeState'
 import { usePageDepth } from './frame/usePageDepth'
 import { useRouteEffects } from './frame/useRouteEffects'
 import { notify } from './notice/notify'
@@ -113,6 +114,10 @@ function SiteAppInner({ channelOverride, isOfflineOverride }: Omit<SiteAppProps,
     logInfo('app', 'app.address_moved', 'Opened an address of something taken out of Syntax.', { from: location, to: moved })
     setLocation(moved, { replace: true })
   }, [location, setLocation])
+  useLayoutEffect(() => {
+    const own = libraryAddress(location, id => (allKnown.some(course => course.id === id) ? undefined : findSavedCourseByServerId(id)?.id))
+    if (own) setLocation(own, { replace: true })
+  }, [location, setLocation, allKnown])
 
   useRouteEffects({ route, channel, courses })
 
