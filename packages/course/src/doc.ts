@@ -20,7 +20,7 @@ export const PageContent = z.union([
   z.strictObject({ figure: z.discriminatedUnion('type', [Figure, NumberLine, Drawing, ProgramFigure]) }),
   z.strictObject({ plot: GraphShown, answer: GraphAnswer.optional() }),
   z.strictObject({ picture: z.string().url().regex(/^https:/), alt: z.string().trim().min(1) }),
-])
+], { error: 'Send one of { "text" }, { "picture": "https://…", "alt" }, { "figure" } or { "plot" }.' })
 export type PageContent = z.infer<typeof PageContent>
 
 /** Lowercase words joined by hyphens: `rise-over-run`. Ids appear in links, so they stay plain. */

@@ -1,6 +1,7 @@
 // The one place the course server mounts Syntax's MCP (packages/mcp). This tells the MCP who is calling, and runs its
 // actions through the same door as everything else (door.ts). Without this file and its line in main.ts, the server
 // runs as before.
+import { plainly } from '@syntax-platform/course'
 import { createMcp, type Connection, type SignIn } from '@syntax-platform/mcp'
 import type { Context, Hono } from 'hono'
 import { z } from 'zod'
@@ -100,7 +101,7 @@ export function mountMcp(app: Pick<Hono<any>, 'all' | 'get'>, db: Db, auth: Auth
         tools: [...theirs.tools, PUBLISH_TOOL],
         async call(name, input) {
           if (name !== 'publish_course') return theirs.call(name, input)
-          const checked = PUBLISH.safeParse(input)
+          const checked = PUBLISH.safeParse(input, { error: plainly })
           if (!checked.success) return { text: `${checked.error.issues[0]!.path.join('.')}: ${checked.error.issues[0]!.message}`, refused: true }
           const done = await publishCourse(db, checked.data.courseId, caller.userId, checked.data.note)
           return done.ok ? { text: `Published as release ${done.number}. It is in Community now.` } : { text: [done.error, done.next].filter(Boolean).join('\n'), refused: true }

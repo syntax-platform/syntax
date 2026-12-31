@@ -8,7 +8,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { and, asc, desc, eq, gt, inArray, isNull, or, sql, TransactionRollbackError } from 'drizzle-orm'
-import { applyOps, checkCourse, closedType, craftProblems, craftProblemsAdded, gateOf, lessonTypeInShort, listLessonTypes, listOps, mixChoices, passagesInOps, readLessonType, spellOut, taskOf, upgradeCourse, withPassages, type CourseDoc, type OpCall } from '@syntax-platform/course'
+import { applyOps, checkCourse, closedType, craftProblems, craftProblemsAdded, gateOf, lessonTypeInShort, listLessonTypes, listOps, mixChoices, opProblems, passagesInOps, readLessonType, spellOut, taskOf, upgradeCourse, withPassages, type CourseDoc, type OpCall } from '@syntax-platform/course'
 import { pictureFor } from '@syntax-platform/course/pictures'
 import { LINK_ACCESS, ROLES, type Role } from '@syntax-platform/course/actions'
 import { NOT_CHECKED, shownCodeProblemsApart, workCourseApart } from '@syntax-platform/course/work/apart'
@@ -67,7 +67,7 @@ export async function roleOf(db: Db, courseId: string, userId: string): Promise<
 /** Checks access the same way for every door. A course you may not see reads as missing. */
 export async function requireRole(db: Db, courseId: string, userId: string, need: Role): Promise<Done<{ role: Role }>> {
   const role = await roleOf(db, courseId, userId)
-  if (!role) return fail(404, 'There is no course with that id, or it is not shared with you.')
+  if (!role) return fail(404, 'There is no course with that courseId, or it is not shared with you. Send an id from list_courses.')
   if (!atLeast(role, need)) {
     log('warn', 'course.access_refused', { courseId, userId, role, need })
     return fail(403, `This needs the ${need} role on the course; you are ${role === 'owner' ? 'the owner' : `a ${role}`}.`)
@@ -400,26 +400,24 @@ function sculpted(call: OpCall): OpCall {
 /** The one write: the core's ops, refused with a fix when stale (409) or when the core says no (422). */
 export function applyCourseOps(db: Db, courseId: string, actor: Actor, ops: unknown, baseVersion?: number, summary?: string, requestId?: unknown) {
   return commit(db, courseId, actor, requestId, async current => {
-    if (!Array.isArray(ops) || ops.length === 0)
-      return fail(422, 'Send "ops": a list of operations, like [{ "op": "course.rename", "args": { "name": "Slopes" } }].')
-    // A null or a bare string used to throw inside the course core and come back as a server error.
-    if (!ops.every(isOp)) {
-      log('warn', 'course.ops_refused', { courseId, fix: 'An operation was not an object with a name.' })
-      return fail(422, 'Each operation needs "op", its name, and "args".')
+    // Everything after this may trust the shape of the edits.
+    const faults = opProblems(Array.isArray(ops) ? ops.map(op => (isOp(op) ? sculpted(op) : op)) : ops)
+    if (faults.length) {
+      log('warn', 'course.ops_refused', { courseId, fix: `${faults[0]!.at}: ${faults[0]!.message}`, actor })
+      const first = faults[0]!
+      return { ...fail(422, `Nothing was saved. ${first.at}: ${first.message}`), ...(faults.length > 1 ? { problems: faults.slice(1) } : {}) }
     }
+    const sent = ops as OpCall[]
     if (baseVersion !== undefined && baseVersion !== current.version) {
       log('warn', 'course.stale_base', { courseId, baseVersion, version: current.version })
       return fail(409, `The course changed since you read it: it is at version ${current.version}, not ${baseVersion}. Read it again with read_outline, then send your edits with baseVersion ${current.version}.`, 'stale_version')
     }
-    const flat = (calls: OpCall[]): OpCall[] => calls.flatMap(call => {
-      const inner = (call.args as { calls?: unknown } | undefined)?.calls
-      return call.op === 'batch' && Array.isArray(inner) ? flat(inner.filter(isOp)) : [call]
-    })
-    const all = flat(ops)
+    const flat = (calls: OpCall[]): OpCall[] => calls.flatMap(call => (call.op === 'batch' ? flat(call.args.calls as OpCall[]) : [call]))
+    const all = flat(sent)
     const long = tooMuchAtOnce(actor, all.filter(call => call.op === 'lesson.add').length, all.some(call => call.op === 'course.replace'))
     if (long) return long
     // Work only new edits. The inverse and replay operations in the log already have answers.
-    const edits = spellOut(ops).map(sculpted)
+    const edits = spellOut(sent).map(sculpted)
     // A person's edits are on their screen already, as they made them.
     const { calls, notes } = actor.kind === 'person' ? { calls: edits, notes: [] } : passagesInOps(current.course, edits)
     const prepared = await workEdits(current.course, calls, actor.id)

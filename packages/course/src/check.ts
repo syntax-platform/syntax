@@ -3,7 +3,7 @@
 import type { z } from 'zod'
 import { Course, type CourseDoc } from './doc.js'
 import type { LessonTypes } from './lesson-types.js'
-import { advice, describeIssue, pathText, type Problem } from './problems.js'
+import { advice, describeIssue, pathText, plainly, type Problem } from './problems.js'
 
 export type { Problem } from './problems.js'
 export type Warning = Problem
@@ -30,19 +30,13 @@ function missingWhy(input: unknown): boolean {
 function fromIssues(issues: readonly z.core.$ZodIssue[], prefix: readonly PropertyKey[] = []): Problem[] {
   return issues.map(issue => {
     const at = pathText([...prefix, ...issue.path]) || '(the course)'
-    let message = issue.message
-    if (issue.code === 'unrecognized_keys') {
-      message = `Remove ${issue.keys.map(key => `"${key}"`).join(', ')}: the course format has no such field here.`
-    } else if (issue.code === 'invalid_type' && /received undefined/.test(issue.message)) {
-      message = `This field is missing. Expected ${issue.expected}.`
-    }
-    return describeIssue(issue, at, message)
+    return describeIssue(issue, at, issue.message)
   })
 }
 
 /** Check a course document. Returns the parsed course (with defaults filled in) or every problem. */
 export function checkCourse(input: unknown, lessonTypes: LessonTypes): CheckResult {
-  const parsed = Course.safeParse(input)
+  const parsed = Course.safeParse(input, { error: plainly })
   if (!parsed.success) return { ok: false, problems: fromIssues(parsed.error.issues), warnings: [] }
   const course = parsed.data
   const problems: Problem[] = []
@@ -71,7 +65,7 @@ export function checkCourse(input: unknown, lessonTypes: LessonTypes): CheckResu
         problems.push({ ...advice(courseFixes, 'unknown-kind'), at: `${at}.kind`, message: `No kind "${page.kind}" is installed. Use one of: ${lessonTypes.names().join(', ')}.` })
         return
       }
-      const input = lessonType.input.safeParse(page.input)
+      const input = lessonType.input.safeParse(page.input, { error: plainly })
       if (!input.success) problems.push(...fromIssues(input.error.issues, ['lessons', li, 'pages', pi, 'input']))
       else if (lessonType.warnWithoutWhy && missingWhy(input.data)) {
         warnings.push({ ...advice(courseFixes, 'missing-why'), at: `${at}.input.why`, message: 'Add "why": one sentence the learner reads after answering.' })

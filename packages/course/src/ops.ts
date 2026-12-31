@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { Course, Fact, Id, Page, type CourseDoc, type LessonDoc, type PageDoc } from './doc.js'
 import { checkCourse, type Problem } from './check.js'
 import type { LessonTypes } from './lesson-types.js'
+import { pathText, plainly } from './problems.js'
 import { asPassage } from './lesson-types/passage.js'
 
 export interface OpCall {
@@ -28,9 +29,9 @@ function lessonIndex(course: CourseDoc, lessonId: string): number {
   return course.lessons.findIndex(lesson => lesson.id === lessonId)
 }
 
-function noLesson(course: CourseDoc, lessonId: string): OpResult {
+function noLesson(course: CourseDoc, lessonId: string, field = 'lessonId'): OpResult {
   const ids = course.lessons.map(lesson => lesson.id)
-  return refuse(`There is no lesson "${lessonId}". ${ids.length ? `Lessons are: ${ids.join(', ')}.` : 'The course has no lessons yet; add one with lesson.add.'}`)
+  return refuse(`There is no lesson "${lessonId}". ${ids.length ? `Send as ${field} one of: ${ids.join(', ')}.` : 'The course has no lessons yet; add one with lesson.add.'}`)
 }
 
 function withLessons(course: CourseDoc, lessons: LessonDoc[]): CourseDoc {
@@ -42,7 +43,7 @@ function replaceLesson(course: CourseDoc, index: number, lesson: LessonDoc): Cou
 }
 
 function noPage(lesson: LessonDoc, pageId: string): OpResult {
-  return refuse(`"${lesson.name}" has no page "${pageId}". Its pages are: ${lesson.pages.map(page => page.id).join(', ')}.`)
+  return refuse(`"${lesson.name}" has no page "${pageId}". Send as pageId one of: ${lesson.pages.map(page => page.id).join(', ')}.`)
 }
 
 const Position = z.number().int().min(0).optional()
@@ -110,7 +111,7 @@ const OPS = [
         if (value === null) delete next[key]
         else Object.assign(next, { [key]: value })
       }
-      if (!Object.keys(undo).length) return refuse('Choose a level, lesson order, colour, picture, subject, author, level size or chapters to change.')
+      if (!Object.keys(undo).length) return refuse('"args" changes nothing. Send one of level, order, colour, picture, subject, author, levelSize or chapters.')
       return { ok: true, course: next, undo: { op: 'course.set', args: undo } }
     },
   }),
@@ -298,7 +299,7 @@ const OPS = [
       if (pageAt < 0) return noPage(source, pageId)
       const destId = toLessonId ?? lessonId
       const dest = lessonIndex(course, destId)
-      if (dest < 0) return noLesson(course, destId)
+      if (dest < 0) return noLesson(course, destId, 'toLessonId')
       const target = course.lessons[dest]!
       if (dest !== from && target.pages.some(page => page.id === pageId)) {
         return refuse(`"${target.name}" already has a page "${pageId}". Choose another id, or move a different page.`)
@@ -340,6 +341,53 @@ const OPS = [
 ] as const
 
 const BY_NAME = new Map<string, OpDefinition<unknown>>(OPS.map(op => [op.op, op as OpDefinition<unknown>]))
+
+const isFields = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value)
+const SEND_OPS = 'Send a list like [{ "op": "course.rename", "args": { "name": "Slopes" } }].'
+
+/** "{ lessonId, page, at? }" */
+function takes(definition: OpDefinition<unknown>): string {
+  const { properties = {}, required = [] } = z.toJSONSchema(definition.args, { io: 'input', unrepresentable: 'any' }) as { properties?: object; required?: string[] }
+  return `{ ${Object.keys(properties).map(name => (required.includes(name) ? name : `${name}?`)).join(', ')} }`
+}
+
+function argsProblems(definition: OpDefinition<unknown>, args: unknown, at: string): Problem[] {
+  const shape = (message: string, where = at): Problem => ({ at: where, code: 'op-shape', message, fix: message })
+  const usage = `${definition.op} takes ${takes(definition)}.`
+  if (!isFields(args)) return [shape(`${args === undefined ? 'Missing' : 'Not an object'}. ${usage}`)]
+  // A lesson may come whole, with "pages" in place of "firstPage" (spellOut).
+  const whole = definition.op === 'lesson.add' && Array.isArray(args.pages) && args.pages.length ? args.pages : null
+  const { pages: _, ...rest } = args
+  const parsed = definition.args.safeParse(whole ? { ...rest, firstPage: whole[0] } : args, { error: plainly })
+  const later = whole?.slice(1).flatMap((page, i) => {
+    const one = Page.safeParse(page, { error: plainly })
+    return one.success ? [] : one.error.issues.map(issue => shape(issue.message, `${at}.${pathText(['pages', i + 1, ...issue.path])}`))
+  }) ?? []
+  if (parsed.success) return later
+  return [...parsed.error.issues.map(issue => {
+    const path = whole && issue.path[0] === 'firstPage' ? ['pages', 0, ...issue.path.slice(1)] : issue.path
+    const where = path.length ? `${at}.${pathText(path)}` : at
+    // A missing or unknown field is easier mended with the whole list in sight.
+    return shape(path.length < 2 ? `${issue.message} ${usage}` : issue.message, where)
+  }), ...later]
+}
+
+/**
+ * What is wrong with the shape of the edits as sent, at the place to change. Whoever takes edits from
+ * outside asks this first, so nothing after it meets a value of the wrong kind.
+ */
+export function opProblems(calls: unknown, at = 'ops'): Problem[] {
+  const shape = (message: string, where: string): Problem => ({ at: where, code: 'op-shape', message, fix: message })
+  if (!Array.isArray(calls) || !calls.length) return [shape(`${calls === undefined ? 'Missing' : Array.isArray(calls) ? 'Empty' : 'Not a list of edits'}. ${SEND_OPS}`, at)]
+  return calls.flatMap((call, i) => {
+    const here = `${at}[${i}]`
+    if (!isFields(call)) return [shape('Not an edit. Send { "op", "args" }.', here)]
+    if (call.op === 'batch') return opProblems((call.args as { calls?: unknown } | undefined)?.calls, `${here}.args.calls`)
+    const definition = typeof call.op === 'string' ? BY_NAME.get(call.op) : undefined
+    if (!definition) return [shape(`${typeof call.op === 'string' && call.op ? `There is no operation "${call.op}"` : 'Missing'}. Send one of: ${[...BY_NAME.keys()].join(', ')}.`, `${here}.op`)]
+    return argsProblems(definition, call.args, `${here}.args`)
+  })
+}
 
 /** Every operation, with its purpose and its arguments as JSON Schema. This list is the MCP's tool list. */
 export function listOps(): { op: string; purpose: string; args: unknown }[] {
@@ -403,11 +451,10 @@ export function applyOp(course: CourseDoc, call: OpCall, lessonTypes: LessonType
   }
   const definition = BY_NAME.get(call.op)
   if (!definition) return refuse(`There is no operation "${call.op}". Operations are: ${[...BY_NAME.keys()].join(', ')}.`)
-  const args = definition.args.safeParse(call.args ?? {})
+  const args = definition.args.safeParse(call.args ?? {}, { error: plainly })
   if (!args.success) {
-    const issue = args.error.issues[0]
-    const where = issue?.path.length ? ` (at ${issue.path.join('.')})` : ''
-    return refuse(`The arguments for ${call.op} do not fit${where}: ${issue?.message ?? 'unknown problem'}.`)
+    const issue = args.error.issues[0]!
+    return refuse(`The arguments for ${call.op} do not fit. ${['args', ...issue.path].join('.')}: ${issue.message}`)
   }
   const applied = definition.apply(course, args.data, lessonTypes)
   if (!applied.ok) return applied
