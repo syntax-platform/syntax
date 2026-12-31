@@ -134,6 +134,11 @@ try {
   const plans = tools.some(tool => tool.name === 'plan_course')
   if (plans) {
     const about = { subject: 'maths', topic: 'rounding', learner: 'a ten year old' }
+    // Then the person is asked what they know and how long it should be, before anything is taught.
+    if (tools.find(tool => tool.name === 'plan_course').inputSchema.properties.length) {
+      assert.match((await use('plan_course', about)).content[0].text, /How long should it be\?/)
+      Object.assign(about, { experience: 'new', length: 'short' })
+    }
     const [, key] = /key "([^"]+)"/.exec((await use('plan_course', about)).content[0].text)
     const plan = { ...about, key, name: 'Rounding to the Nearest Ten', goal: 'Round any number and say why it went that way.', lessons: ['Up or Down', 'One Decimal Place'].map(name => ({ name, can: 'round a number', teach: 'Why does 27 go to 30? It is nearer to 30 than to 20.', trap: 'always going up', words: [] })) }
     const [, courseId] = /courseId:? "?([\w-]+)/.exec((await use('plan_course', plan)).content[0].text)

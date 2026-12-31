@@ -29,6 +29,7 @@ claude mcp add --transport http syntax https://api.syntax1.one/mcp
 | Tool | What it does |
 | --- | --- |
 | `guide` | Reads the skills below. |
+| `start_course` | Asks what the person knows and how long the course should be, in a card. Only in apps that draw cards. |
 | `plan_course` | Says how a subject is taught well, then keeps the AI's plan: the lessons, what each one teaches, and every new word. |
 | `write_lesson` | Writes one planned lesson, and says what the next one needs. |
 | `edit_course` | Adds or changes lessons and pages. All the edits are made, or none. |
@@ -45,7 +46,19 @@ Publishing is your decision. The AI can ask, but you press **Publish** yourself,
 
 ## How a course continues
 
-The AI calls `plan_course` with the topic, subject and learner. Syntax returns teaching guidance and a key. The AI sends the plan with that key, one unit in detail and the remaining required outcomes in `units`. Optional extensions go in `later`.
+A new course starts with two questions: how well the person knows the topic, and how long the course should be. An app that draws cards calls `start_course` and shows them as one. In any other app `plan_course` answers with them as one short message. What the person already said goes in `experience` and `length` and is not asked again, and "just start" means Medium.
+
+| Length | About | Parts | Lessons in each |
+| --- | --- | --- | --- |
+| Short | 5 minutes | 1 | 1 to 2 |
+| Medium | 15 minutes | 1 | 3 to 5 |
+| Long | 30 minutes | 2 | 3 to 4 |
+| Very Long | 45 minutes | 3 | 3 to 4 |
+| Extreme | 60 minutes | 4 | 4 to 5 |
+
+Extreme asks the person if they are sure. A plan of another size is refused, with what to add or take out. The minutes are an estimate: about four for a lesson.
+
+The AI then calls `plan_course` with the topic, subject, learner and the two answers. Syntax returns teaching guidance and a key. The AI sends the plan with that key, one unit in detail and the remaining required outcomes in `units`. Optional extensions go in `later`.
 
 | What comes back | What the AI does |
 | --- | --- |
@@ -70,7 +83,7 @@ Tool replies carry the advice needed for the current step. Recognised ChatGPT, C
 
 The hosted service runs its released version. Use a local server to test changes to course planning and saving.
 
-You need Node 22.18 or later. In a clone of Syntax, first run `npm run setup` and `npm run build:mcp-app` at the top, which builds the course card, and go to `packages/mcp`. In syntax-mcp the card is there already. Then:
+You need Node 22.18 or later. In a clone of Syntax, first run `npm run setup` and `npm run build:mcp-app` at the top, which builds the two cards, and go to `packages/mcp`. In syntax-mcp they are there already. Then:
 
 ```sh
 npm ci
@@ -97,10 +110,11 @@ Run this way, it cannot publish, take a course back or save an edit you make in 
 
 ## Where the code lives
 
-All of it is written in the [Syntax repository](https://github.com/syntax-platform/syntax), in `packages/mcp`, beside the course rules it uses. Every merge that changes it is tested and then copied to syntax-mcp, a repository of its own, with the rules in `course/` and the built card, so that it runs by itself. Change it in Syntax: the next copy writes over anything changed in syntax-mcp.
+All of it is written in the [Syntax repository](https://github.com/syntax-platform/syntax), in `packages/mcp`, beside the course rules it uses. Every merge that changes it is tested and then copied to syntax-mcp, a repository of its own, with the rules in `course/` and the built cards, so that it runs by itself. Change it in Syntax: the next copy writes over anything changed in syntax-mcp.
 
 - `src/tools.ts` has one tool for each action a course server offers, listed in the course rules (`actions.ts`), and described in `directions/tools.md`.
 - `src/teach.ts` is what the AI is told while it makes a course, from the words in `skills/` and `directions/`.
+- `src/first-questions.ts` is what is asked before a new course, for every app: the card, the message in its place, and what is said about a length. The questions, the lengths and the size of each are in the course rules (`first-questions.ts`).
 - `src/words.ts` is what the AI reads after a call, and `src/card.ts` is what the course card is sent.
 - `apps/` holds what only ChatGPT, Claude or Gemini is told: its instructions, tool descriptions and tips for continuing a plan. `src/apps.ts` knows the app by the name it gives when it connects, or else the name it signed in with (Gemini's web app connects only as "mcp" and signs in as "Google"). Any other app gets the shared answers, as from any MCP.
 - `src/connection.ts` is all the MCP needs from a course server. `src/remote.ts` supplies it over HTTP. Syntax's own server supplies it directly.
