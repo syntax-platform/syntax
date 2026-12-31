@@ -36,20 +36,6 @@ html[data-fits] {
   transform: translateY(0);
 }
 
-@media (max-width: 639px) {
-  /* In the settings area the phone top bar already names the screen (map 5),
-     so the page's own heading stays for screen readers only. */
-  .sx-site-root .sx-set-title {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-}
-
 /* A press used to scale the mark while "Dev" sat on its own layer (the
    rainbow's paint box). The two words moved apart. Dim the whole mark
    instead, so Syntax and Dev stay one word. */

@@ -130,17 +130,11 @@ describe('Settings, General (/settings)', () => {
 })
 
 describe('Settings, Courses (/settings/courses)', () => {
-  it('shows one next step when nothing is added, Browse Community for lessons, and Add a Course opens in place', () => {
+  it('shows one next step when nothing is added, and Add a Course opens over the page', () => {
     const loc = openSettings('/settings/courses')
     expect(screen.getByTestId('extensions-state-empty')).toBeTruthy()
-    fireEvent.click(screen.getByTestId('settings-browse-community'))
-    expect(loc.history?.at(-1)).toBe('/community')
-    cleanup()
-    const add = openSettings('/add')
-    expect(screen.getByTestId('settings-add-course-panel')).toBeTruthy()
-    expect(screen.getByTestId('page-add')).toBeTruthy()
-    fireEvent.keyDown(document.body, { key: 'Escape' })
-    expect(add.history?.at(-1)).toBe('/settings/courses')
+    fireEvent.click(screen.getByTestId('settings-add-course'))
+    expect(loc.history?.at(-1)).toBe('/add')
   })
 
   it('gets the starter courses in one press when there are none, and lists them like the Library', () => {
@@ -255,13 +249,14 @@ describe('Settings, Courses (/settings/courses)', () => {
 })
 
 describe('Add screen (/add)', () => {
-  it('lists no lessons, offers a file or a link, and points to Community for lessons', () => {
+  it('says what to do after making one with an AI, takes a link or a file, and points to Community', async () => {
     const loc = memoryLocation({ path: '/add', record: true })
     render(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} />)
 
-    expect(screen.getByTestId('page-add')).toBeTruthy()
-    expect(screen.getByTestId('add-from-file-trigger')).toBeTruthy()
-    expect(screen.getByTestId('add-from-link-trigger')).toBeTruthy()
+    expect(await screen.findByTestId('add-course')).toBeTruthy()
+    expect(screen.getByTestId('add-check-account')).toBeTruthy()
+    expect(screen.getByTestId('add-link-input')).toBeTruthy()
+    expect(screen.getByTestId('add-choose-file-btn')).toBeTruthy()
     fireEvent.click(screen.getByTestId('add-browse-community'))
     expect(screen.getByTestId('page-community')).toBeTruthy()
   })
@@ -269,8 +264,7 @@ describe('Add screen (/add)', () => {
   it('offers .syntax first and opens a course saved as .syntax (N58)', async () => {
     const loc = memoryLocation({ path: '/add' })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} />)
-    fireEvent.click(screen.getByTestId('add-from-file-trigger'))
-    const input = screen.getByTestId('add-file-input') as HTMLInputElement
+    const input = (await screen.findByTestId('add-file-input')) as HTMLInputElement
     expect(input.accept.split(',')[0]).toBe('.syntax')
     const text = JSON.stringify({
       schemaVersion: 1,
@@ -290,7 +284,6 @@ describe('Add screen (/add)', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     const loc = memoryLocation({ path: '/add' })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} />)
-    fireEvent.click(screen.getByTestId('add-from-file-trigger'))
     const text = JSON.stringify({
       kind: 'plugin',
       id: 'old-course',
@@ -302,7 +295,7 @@ describe('Add screen (/add)', () => {
     })
     const file = new File([text], 'old-course.json', { type: 'application/json' })
     Object.defineProperty(file, 'text', { value: async () => text })
-    fireEvent.change(screen.getByTestId('add-file-input'), { target: { files: [file] } })
+    fireEvent.change(await screen.findByTestId('add-file-input'), { target: { files: [file] } })
     await waitFor(() => {
       expect(screen.getByTestId('add-import-error').textContent).toBe(
         "This file isn't a Syntax course. Choose another file.",
@@ -311,50 +304,41 @@ describe('Add screen (/add)', () => {
     expect(screen.queryByTestId('add-import-preview')).toBeNull()
   })
 
-  it('opens From a file and From a link panels and reports plain errors for invalid input', async () => {
+  it('reports plain words for a file or a link that holds no course', async () => {
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const loc = memoryLocation({ path: '/add' })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} />)
 
-    fireEvent.click(screen.getByTestId('add-from-file-trigger'))
-    expect(screen.getByTestId('add-panel-file')).toBeTruthy()
-
     const badFile = new File(['not json'], 'broken.syntax', { type: 'application/json' })
     Object.defineProperty(badFile, 'text', { value: async () => 'not json' })
-    fireEvent.change(screen.getByTestId('add-file-input'), { target: { files: [badFile] } })
-
+    fireEvent.change(await screen.findByTestId('add-file-input'), { target: { files: [badFile] } })
     await waitFor(() => {
-      expect(screen.getByTestId('add-import-error').textContent).toBe(
-        "This file isn't a Syntax course. Choose another file.",
-      )
+      expect(screen.getByTestId('add-import-error').textContent).toBe("This file isn't a Syntax course. Choose another file.")
     })
 
-    fireEvent.keyDown(window, { key: 'Escape' })
-    expect(screen.queryByTestId('add-panel-file')).toBeNull()
-
-    fireEvent.click(screen.getByTestId('add-from-link-trigger'))
-    expect(screen.getByTestId('add-panel-link')).toBeTruthy()
-    fireEvent.change(screen.getByTestId('add-link-input'), {
-      target: { value: 'http://insecure.example/course.json' },
-    })
+    fireEvent.change(screen.getByTestId('add-link-input'), { target: { value: 'http://insecure.example/course.json' } })
     fireEvent.submit(screen.getByTestId('add-link-input').closest('form')!)
-
     await waitFor(() => {
-      expect(screen.getByTestId('add-import-error').textContent).toBe(
-        "Couldn't read a course from that link. Check the link and try again.",
-      )
+      expect(screen.getByTestId('add-import-error').textContent).toContain('No Syntax course there.')
     })
     expect(warnSpy).toHaveBeenCalled()
   })
 
-  it('offline, a file still adds and a link says what it needs', () => {
+  it('offline, says a file still works', async () => {
     const loc = memoryLocation({ path: '/add' })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} isOfflineOverride={true} />)
-    fireEvent.click(screen.getByTestId('add-from-link-trigger'))
-    expect(screen.getByTestId('add-link-offline-note').textContent).toBe('Needs a connection')
-    fireEvent.keyDown(window, { key: 'Escape' })
-    fireEvent.click(screen.getByTestId('add-from-file-trigger'))
-    expect(screen.getByTestId('add-file-input')).toBeTruthy()
+    expect((await screen.findByTestId('add-link-offline-note')).textContent).toBe("You're offline. A file still works.")
+    expect(screen.getByTestId('add-choose-file-btn')).toBeTruthy()
+  })
+
+  it('opens a course already in the Library from the link an AI gives', async () => {
+    saveCourse({ id: 'mine', name: 'Mine', serverId: '8c1f0f2e-1111-2222-3333-444455556666', source: 'device' })
+    const loc = memoryLocation({ path: '/add', record: true })
+    render(<SiteApp channelOverride="dev" routerHook={loc.hook} />)
+    fireEvent.change(await screen.findByTestId('add-link-input'), { target: { value: '[Open](https://app.syntax1.one/create?course=8c1f0f2e-1111-2222-3333-444455556666)' } })
+    fireEvent.submit(screen.getByTestId('add-link-input').closest('form')!)
+    fireEvent.click(await screen.findByTestId('add-open-course'))
+    expect(loc.history?.at(-1)).toContain('/library')
   })
 
   it('adds a course from a link', async () => {
@@ -366,8 +350,7 @@ describe('Add screen (/add)', () => {
     try {
       const loc = memoryLocation({ path: '/add', record: true })
       render(<SiteApp channelOverride="dev" routerHook={loc.hook} />)
-      fireEvent.click(screen.getByTestId('add-from-link-trigger'))
-      fireEvent.change(screen.getByTestId('add-link-input'), { target: { value: 'https://example.org/course.syntax' } })
+      fireEvent.change(await screen.findByTestId('add-link-input'), { target: { value: 'https://example.org/course.syntax' } })
       fireEvent.submit(screen.getByTestId('add-link-input').closest('form')!)
       fireEvent.click(await screen.findByTestId('add-import-add-only'))
       expect(readSavedCourses().map(record => record.name)).toContain('From a Link')
@@ -391,11 +374,10 @@ describe('Add screen (/add)', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     const loc = memoryLocation({ path: '/add' })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} />)
-    fireEvent.click(screen.getByTestId('add-from-file-trigger'))
     const text = JSON.stringify({ kind: 'tool', id: 'new-tool', name: 'New Tool' })
     const file = new File([text], 'new-tool.json')
     Object.defineProperty(file, 'text', { value: async () => text })
-    fireEvent.change(screen.getByTestId('add-file-input'), { target: { files: [file] } })
+    fireEvent.change(await screen.findByTestId('add-file-input'), { target: { files: [file] } })
     expect((await screen.findByTestId('add-import-error')).textContent).toBe("This file isn't a Syntax course. Choose another file.")
   })
 })

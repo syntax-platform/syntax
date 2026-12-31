@@ -96,7 +96,7 @@ describe("A new account shows each screen's empty state", () => {
     expect(snapshot.saved).toEqual([])
   })
 
-  it("points Add to Community for lessons, and shows designed empty states on Home, Library and Extensions", () => {
+  it("points Add to Community for lessons, and shows designed empty states on Home, Library and Extensions", async () => {
     syncClerkUser({ uid: 'clean-slate-user', displayName: 'Ada', firstName: 'Ada', provider: 'clerk' })
     const homeLoc = memoryLocation({ path: '/' })
     render(<SiteApp channelOverride="stable" routerHook={homeLoc.hook} />)
@@ -117,7 +117,7 @@ describe("A new account shows each screen's empty state", () => {
     // Add
     const addLoc = memoryLocation({ path: '/add' })
     render(<SiteApp channelOverride="stable" routerHook={addLoc.hook} />)
-    expect(screen.getByTestId('page-add')).toBeTruthy()
+    expect(await screen.findByTestId('add-course')).toBeTruthy()
     // Lessons are found on Community; Add says where.
     expect(screen.getByTestId('add-browse-community')).toBeTruthy()
     cleanup()
