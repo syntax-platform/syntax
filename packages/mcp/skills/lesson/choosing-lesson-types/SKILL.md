@@ -31,19 +31,18 @@ Use these when they should be able to do it without a list to choose from.
 | --- | --- |
 | [keypad](types/keypad.md) | types a number or an expression |
 | [build-from-tiles](types/build-from-tiles.md) | builds a line of maths |
-| [fill-gaps](types/fill-gaps.md) | completes a line of code or a sentence |
+| [fill-gaps](types/fill-gaps.md) | completes a sentence |
 | [write-code](types/write-code.md) | writes a short program |
 | [workspace](types/workspace.md) | writes a longer program with files, as the whole lesson |
 | [logic-gates](types/logic-gates.md) | completes a circuit of logic gates (logic and binary only) |
 
 ## Predict, compare or sort
 
-Syntax refuses a lesson where more than half of the questions are `choose-one` or `choose-many`, because a list can be guessed from.
+Syntax refuses a lesson where more than half of the questions are `choose-one`, because a list can be guessed from.
 
 | Type | The learner |
 | --- | --- |
 | [choose-one](types/choose-one.md) | predicts something, or judges somebody's work |
-| [choose-many](types/choose-many.md) | finds everything that fits |
 | [match-pairs](types/match-pairs.md) | tells apart things that are easy to mix up |
 | [put-in-order](types/put-in-order.md) | orders lines of code, or causes |
 
@@ -59,7 +58,7 @@ Syntax refuses a lesson where more than half of the questions are `choose-one` o
 
 | Idea | Weak page | Strong page |
 | --- | --- | --- |
-| slope | drag a slider, then pick "a bigger number is steeper" | `plot`: set the line so it passes through both points |
+| slope | drag a line, then pick "a bigger number is steeper" | `plot`: set the line so it passes through both points |
 | `for` loops | `choose-one`: what is a loop? | `run-code`: fill in how many times the loop runs so the plant reaches 50 cm |
 | percentages | `choose-one` with four prices | `keypad`: type the sale price |
 

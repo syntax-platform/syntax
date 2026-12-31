@@ -57,7 +57,7 @@ Make the mistake yourself before you write the reply. If you don't get the answe
 
 | Lesson type | Field |
 | --- | --- |
-| `choose-one`, `choose-many` | `hint`, on the wrong choice or point |
+| `choose-one` | `hint`, on the wrong choice |
 | `match-pairs` | `hint`, on the pair |
 | `keypad` | `mistakes`: the wrong answer in `entry`, the reply in `say` |
 | `fill-gaps` | `mistakes`: the wrong tile in `put`, the reply in `say` |

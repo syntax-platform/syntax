@@ -15,7 +15,7 @@ import { moneySaid } from './money.js'
 import { closedType, OPEN_TYPES } from './course-types.js'
 import { shelfOf, subtypeIn, subtypeOf } from './subjects.js'
 import { lookFor, pictureFor } from './pictures.js'
-import { ALL_OFFERED, ALONE, PAUSED, somethingToMake, wordsFor, type Offers } from './offered.js'
+import { ALL_OFFERED, ALONE, LESSON_TYPES, somethingToMake, wordsFor, type Offers } from './offered.js'
 import { WORK_LANGUAGES } from './languages/index.js'
 import { readTeach } from './parts/workspace/teach.js'
 import { RUN_LANGUAGES, valuesIn } from './parts/write-code/declaration.js'
@@ -179,7 +179,7 @@ function languageProblem(at: string, plan: CourseTopic, kind: string, offers: Of
 }
 /** The lesson types a plan says a lesson is learned by: "plot or change-and-see: ..." names two, and either will do. */
 export const namedBy = (lesson: { by?: string } | undefined) =>
-  [...(lesson?.by ?? '').split(':')[0]!.matchAll(/[a-z]+(?:-[a-z]+)*/g)].map(([kind]) => kind).filter(kind => (ALL_OFFERED.get(kind) || PAUSED.some(name => name === kind)) && kind !== 'text')
+  [...(lesson?.by ?? '').split(':')[0]!.matchAll(/[a-z]+(?:-[a-z]+)*/g)].map(([kind]) => kind).filter(kind => Object.hasOwn(LESSON_TYPES, kind) && kind !== 'text' && kind !== 'problem')
 const learnedBy = (lesson: { by?: string } | undefined, offers: Offers) => namedBy(lesson).filter(kind => offers.get(kind))
 
 /** Its one page is the whole lesson. */

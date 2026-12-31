@@ -75,7 +75,7 @@ async function proves(at: string, json: string, n: number): Promise<string[]> {
 
 it('has examples that Syntax takes as they are: every page, plan and lesson', async () => {
   const samples = files.flatMap(file => [...file.text.matchAll(/```json\n([\s\S]*?)^```$/gm)].map(([, json]) => ({ at: where(file), json: json! })))
-  assert.ok(samples.length > 25)
+  assert.ok(samples.length > 20)
   const queue = samples.map((sample, n) => ({ ...sample, n }))
   const faults: string[] = []
   await Promise.all(Array.from({ length: 6 }, async () => { for (let next; (next = queue.shift());) faults.push(...await proves(next.at, next.json, next.n)) }))

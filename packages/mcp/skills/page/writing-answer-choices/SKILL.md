@@ -31,7 +31,7 @@ A £50 shirt is 20% off. What do you pay?
 - **It repeats a word from the question.**
 - **The others can't be true.** "Python crashes", "nothing happens" and "it prints 10" leave one to pick.
 - **Two mean the same.** Then neither can be right.
-- **It is "all of the above".** Use `choose-many`.
+- **It is "all of the above".** Ask about one of them at a time.
 
 Cover the question and try to answer from the choices alone. If you can, change them.
 

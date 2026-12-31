@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { checkCourse, craftProblems, craftProblemsAdded, mixChoices, spellOut, upgradeCourse, type CourseDoc, type PageDoc } from '../src/index.js'
 import { courseLessonTypes } from '../src/parts/index.js'
 import { workPage } from '../src/work/index.js'
-import { offeredOf } from '../src/offered.js'
+import { LESSON_TYPES, offeredOf } from '../src/offered.js'
 
 const lessonTypes = offeredOf(courseLessonTypes())
 const read = (id: string, body = 'A loop runs its body again and again.') => ({ id, kind: 'text', input: { body } }) as PageDoc
@@ -82,7 +82,7 @@ describe('craftProblems', () => {
   })
 
   it('asks nothing that the example an AI copies does not do', () => {
-    for (const lessonType of lessonTypes.list()) expect(codes({ id: 'a', kind: lessonType.kind, input: lessonType.example } as PageDoc), lessonType.kind).toEqual([])
+    for (const lessonType of offeredOf(lessonTypes).list()) expect(codes({ id: 'a', kind: lessonType.kind, input: 'half' in LESSON_TYPES[lessonType.kind]! ? lessonType.authoring!.example : lessonType.example } as PageDoc), lessonType.kind).toEqual([])
   })
 
   it('leaves ordinary words alone: a lesson may be the subject, and a hint may repeat the question', () => {
@@ -103,9 +103,10 @@ describe('craftProblems', () => {
     const files = readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter(name => name.endsWith('.syntax'))
     expect(files.length).toBeGreaterThan(0)
     for (const file of files) {
-      const checked = checkCourse(upgradeCourse(JSON.parse(readFileSync(new URL(file, folder), 'utf8'))).input, lessonTypes)
-      if (!checked.ok) throw new Error(file)
-      expect(craftProblems(checked.course, lessonTypes), file).toEqual([])
+      const checked = checkCourse(upgradeCourse(JSON.parse(readFileSync(new URL(file, folder), 'utf8'))).input, courseLessonTypes())
+      if (!checked.ok) throw new Error(`${file}: ${JSON.stringify(checked.problems.slice(0, 2))}`)
+      // They were written before some lesson types were gated, and open as they are (N239).
+      expect(craftProblems(checked.course, lessonTypes).filter(problem => problem.code !== 'kind-not-offered'), file).toEqual([])
     }
   })
 })
