@@ -3,9 +3,6 @@ import { and, desc, eq, isNull } from 'drizzle-orm'
 import {
   getCourseLessonLocks,
   lessonPrerequisite,
-  lessonOrder,
-  lessonsOpen,
-  type LessonOrder,
   type CourseDoc,
   type LessonLockRef,
   type LessonLockState,
@@ -133,7 +130,7 @@ export async function checkLessonUnlocked(
   userId: string | null,
   isAuthor: boolean,
 ): Promise<Fail | null> {
-  if (isAuthor || lessonsOpen(doc)) return null
+  if (isAuthor || doc.freeOrder === true) return null
   const { completedIds, alreadyUnlockedIds } = userId
     ? await readCompletedLessonsForCourse(db, userId, courseId)
     : { completedIds: [], alreadyUnlockedIds: [] }
@@ -149,14 +146,13 @@ export async function readCourseLocks(
   db: Pick<Db, 'select'>,
   userId: string,
   courseId: string,
-): Promise<{ courseId: string; freeOrder: boolean; order: LessonOrder; isAuthor: boolean; lessons: LessonLockState[] } | null> {
+): Promise<{ courseId: string; freeOrder: boolean; isAuthor: boolean; lessons: LessonLockState[] } | null> {
   const resolved = await resolveProgressionCourse(db, courseId, userId)
   if (!resolved) return null
   const { completedIds, alreadyUnlockedIds } = await readCompletedLessonsForCourse(db, userId, courseId)
   return {
     courseId: resolved.courseId,
-    freeOrder: lessonsOpen(resolved.doc),
-    order: lessonOrder(resolved.doc),
+    freeOrder: resolved.doc.freeOrder === true,
     isAuthor: resolved.isAuthor,
     lessons: getCourseLessonLocks(resolved.doc, completedIds, {
       isAuthor: resolved.isAuthor,

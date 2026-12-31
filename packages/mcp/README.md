@@ -28,8 +28,9 @@ claude mcp add --transport http syntax https://api.syntax1.one/mcp
 
 | Tool | What it does |
 | --- | --- |
-| `blueprint_course` | Plans or resumes the course with its goal, required outcomes, class requirements and chapters. |
-| `write_lesson` | Saves a lesson in the current chapter and returns the next writing step. |
+| `guide` | Reads the skills below. |
+| `plan_course` | Says how a subject is taught well, then keeps the AI's plan: the lessons, what each one teaches, and every new word. |
+| `write_lesson` | Writes one planned lesson, and says what the next one needs. |
 | `edit_course` | Adds or changes lessons and pages. All the edits are made, or none. |
 | `list_courses` | Lists your courses and the ones shared with you. |
 | `read_outline` | Reads the lessons and pages of a course, and what could be better. |
@@ -38,26 +39,32 @@ claude mcp add --transport http syntax https://api.syntax1.one/mcp
 | `undo`, `undo_run` | Undo the AI's last change, or a whole run of them: this chat's, or in newer apps the course's changes of that day. |
 | `publish_course` | Publishes the course after you allow it. |
 
-For now an AI makes new courses in maths, computer science and SNC2D science only. A course is planned before it is written, and written a lesson at a time. A worked example and a first exercise can be the entire opening lesson. Syntax refuses pages it cannot play or check. It reports possible teaching and writing problems as notes for review.
+For now an AI makes new courses in maths, computer science and SNC2D science only. A course is planned before it is written, and written a lesson at a time. A worked example and a first exercise can be the entire opening lesson. Syntax refuses a lesson that would teach little, such as one that is mostly reading after that opening, or uses a word nobody explained, and tells the AI what to fix.
 
 Publishing is your decision. The AI can ask, but you press **Publish** yourself, in the course card or in Syntax.
 
 ## How a course continues
 
-The AI calls `blueprint_course` with the topic, subject and learner. Syntax returns teaching guidance and a key. The AI sends a blueprint with that key, the class requirements, numbered outcomes and the chapters that cover them.
+The AI calls `plan_course` with the topic, subject and learner. Syntax returns teaching guidance and a key. The AI sends the plan with that key, one unit in detail and the remaining required outcomes in `units`. Optional extensions go in `later`.
 
 | What comes back | What the AI does |
 | --- | --- |
-| A chapter number | Call `write_lesson` with the course ID, chapter number, lesson name, what it taught and its pages. |
-| A refusal | Follow the correction. For a page repair, send the changed fields with the zero-based page number in `at`. |
-| Practice still needed | Link each remaining outcome to a practice page with `assesses`, then close the chapter with `endsChapter`. |
-| `chapter: null` | Review the saved course against the requested outcomes. |
+| `nextLessonId` with a lesson ID | Call `write_lesson` with the course ID, lesson ID and pages. |
+| A refusal | Follow the correction. For a retained draft, send the changed fields with the zero-based page number in `at`. |
+| `nextUnit` | Call `plan_course` with `courseId`, the returned name in `unit` and the new `lessons`. |
+| `nextLessonId: null` without a next unit | Review the course against the goal. |
 
-A new chat resumes with `blueprint_course` and the `courseId`. The server keeps the blueprint and retained draft. The lesson brief uses the saved class requirements and what earlier lessons taught.
+A new chat can resume with `plan_course` and just `courseId`. The server keeps the plan and draft. Having written a lesson says nothing about whether the learner has completed it.
 
 ## Where the teaching advice lives
 
-The browser MCP delivers teaching advice in tool replies. Use `read_lesson_types` for the fields a page takes. The authoring instructions are in [directions](directions/) and the app-specific instructions are in [apps](apps/).
+Tool replies carry the advice needed for the current step. Recognised ChatGPT, Claude and Gemini clients see tools and the playable course card. Standalone clients also get the optional skill files, prompts and skills extension. For more detail call `guide` with a specific topic such as `systems`, `python` or `write-code`.
+
+- [Making a course](skills/start/making-a-course/SKILL.md) covers the workflow.
+- [Structuring a course](skills/plan/structuring-a-course/SKILL.md) explains how to choose the progression.
+- [Structuring a lesson](skills/lesson/structuring-a-lesson/SKILL.md) covers explanations, practice and feedback.
+- [Choosing lesson types](skills/lesson/choosing-lesson-types/SKILL.md) describes what each page lets the learner do.
+- [Working with course files](skills/start/working-with-course-files/SKILL.md) covers offline editing.
 
 ## Run it yourself
 
@@ -93,7 +100,7 @@ Run this way, it cannot publish, take a course back or save an edit you make in 
 All of it is written in the [Syntax repository](https://github.com/syntax-platform/syntax), in `packages/mcp`, beside the course rules it uses. Every merge that changes it is tested and then copied to syntax-mcp, a repository of its own, with the rules in `course/` and the built card, so that it runs by itself. Change it in Syntax: the next copy writes over anything changed in syntax-mcp.
 
 - `src/tools.ts` has one tool for each action a course server offers, listed in the course rules (`actions.ts`), and described in `directions/tools.md`.
-- `src/teach.ts` is what the AI is told while it makes a course, from the words in `directions/`.
+- `src/teach.ts` is what the AI is told while it makes a course, from the words in `skills/` and `directions/`.
 - `src/words.ts` is what the AI reads after a call, and `src/card.ts` is what the course card is sent.
 - `apps/` holds what only ChatGPT, Claude or Gemini is told: its instructions, tool descriptions and tips for continuing a plan. `src/apps.ts` knows the app by the name it gives when it connects, or else the name it signed in with (Gemini's web app connects only as "mcp" and signs in as "Google"). Any other app gets the shared answers, as from any MCP.
 - `src/connection.ts` is all the MCP needs from a course server. `src/remote.ts` supplies it over HTTP. Syntax's own server supplies it directly.

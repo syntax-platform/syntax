@@ -1,7 +1,7 @@
 // What the course page reads from a course: its facts, each lesson's standing and the one next step.
 // The shape follows plan/design/in-course.md section 6 (CourseReading), worked out from today's
 // course document and progress, so any design of the page can sit on it.
-import { chaptersOf, lessonPrerequisite } from '@syntax-platform/course'
+import { lessonPrerequisite } from '@syntax-platform/course'
 import { isOfficial, type SiteCourse } from '../courses'
 import { readLessonDraftFromState } from '../courses/courseStateStore'
 
@@ -27,9 +27,8 @@ export interface LessonReading {
 export interface CourseReading {
   facts: { lessons: number; pages: number; subject: string | null; author: string | null }
   finished: number
-  /** The course's chapters, each with its introduction and its lessons in order. A course without chapters is one unnamed
-   *  section holding every lesson. */
-  sections: { id: string | null; name: string | null; about: string | null; lessonIds: string[] }[]
+  /** Courses have no named sections yet, so this is one unnamed section holding every lesson. */
+  sections: { name: string | null; lessonIds: string[] }[]
   lessons: LessonReading[]
   standing: CourseStanding
   /** The lesson the button opens, and its word. Null when the button does something else or nothing. */
@@ -82,7 +81,7 @@ export function lessonToFinishFirst(course: SiteCourse, lessonId: string): { num
   if (lastOpenedLessonId) alreadyUnlockedIds.push(lastOpenedLessonId)
   if (savedPage(course.id, lessonId, pageIds) !== null) alreadyUnlockedIds.push(lessonId)
   const prerequisite = lessonPrerequisite(
-    { lessons: course.lessons, order: course.doc?.order, freeOrder: course.doc?.freeOrder },
+    { lessons: course.lessons, freeOrder: course.doc?.freeOrder },
     lessonId,
     completedLessonIds,
     { alreadyUnlockedIds },
@@ -150,20 +149,11 @@ export function readCourse(course: SiteCourse, options: { owned: boolean }): Cou
       author: authorOf(course),
     },
     finished: finishedCount,
-    sections: sectionsOf(course, lessons),
+    sections: [{ name: null, lessonIds: lessons.map(item => item.id) }],
     lessons,
     standing,
     next: nextWord && nextId ? { lessonId: nextId, word: nextWord } : null,
   }
-}
-
-/** The chapters with lessons in them, or one unnamed section holding every lesson. */
-function sectionsOf(course: SiteCourse, lessons: readonly LessonReading[]): CourseReading['sections'] {
-  const known = new Set(lessons.map(item => item.id))
-  const chapters = chaptersOf(course.doc)
-    .map(({ id, name, about, lessons: ids }) => ({ id, name, about: about ?? null, lessonIds: ids.filter(one => known.has(one)) }))
-    .filter(chapter => chapter.lessonIds.length)
-  return chapters.length ? chapters : [{ id: null, name: null, about: null, lessonIds: lessons.map(item => item.id) }]
 }
 
 const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`

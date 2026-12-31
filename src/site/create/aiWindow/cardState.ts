@@ -2,7 +2,6 @@
 // call is finished), then the course as Syntax saved it (`_meta.syntax` beside the answer).
 import { saysOf, mixChoices, type OpCall, type PageDoc } from '@syntax-platform/course'
 import type { CourseJobSnapshot } from '@syntax-platform/course/actions'
-import { laidOut } from '@syntax-platform/course/plan'
 import { siteLessonTypes } from '../../course/lessonTypes'
 
 export interface CardLesson {
@@ -88,21 +87,6 @@ export function draftOfCreate(args: Loose, whole: boolean): Draft | null {
     lessonId: last?.lesson.id ?? null,
     pageAt: Math.max(0, (last?.lesson.pages?.length ?? 0) - 1),
     writing: last?.writing ?? null,
-  }
-}
-
-export function draftOfWrite(args: Loose, whole: boolean): Draft {
-  const name = text(args.name) ?? 'New Lesson'
-  const pages = Array.isArray(args.pages) ? args.pages.map((sent, index) => {
-    const page = laidOut(sent)
-    return isRecord(page) ? { ...page, id: text(page.id) ?? `arriving-${index}` } : page
-  }) : []
-  const { lesson, writing } = lessonFrom({ id: 'arriving', name, pages }, whole)
-  return {
-    course: { name: 'Lesson Being Written', look: { id: String(args.courseId) }, lessons: [lesson] },
-    lessonId: lesson.id,
-    pageAt: Math.max(0, (lesson.pages?.length ?? 0) - 1),
-    writing,
   }
 }
 

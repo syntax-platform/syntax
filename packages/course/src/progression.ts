@@ -1,7 +1,7 @@
 // Single source of truth for lesson progression and locking across packages/course, server, and site.
 // Lesson 1 is always unlocked. Every later lesson opens once the nearest preceding non-empty lesson
-// is completed, unless the course opens every lesson (lessonOrder), the caller is the course author, or the lesson
-// was already completed or historically unlocked.
+// is completed, unless the course is freeOrder, the caller is the course author, or the lesson was
+// already completed or historically unlocked.
 
 export interface ProgressionLesson {
   id: string
@@ -12,27 +12,8 @@ export interface ProgressionLesson {
 
 export interface ProgressionCourse {
   lessons: readonly ProgressionLesson[]
-  /** How the course's lessons open (LESSON_ORDERS). Left out, they open in order. */
-  order?: LessonOrder
-  /** Older courses: true reads as `order: "open"`. */
+  /** When true, learners can open lessons in any order. */
   freeOrder?: boolean
-}
-
-/** How a course's lessons open, chosen by the person who makes it.
- *  - `in-order`: each lesson opens once the one before it is done. The default.
- *  - `open`: every lesson is open, and the course is still one path, written in order.
- *  - `standalone`: every lesson is open, and each one is complete in itself: a learner may start with any of them. */
-export const LESSON_ORDERS = ['in-order', 'open', 'standalone'] as const
-export type LessonOrder = (typeof LESSON_ORDERS)[number]
-
-/** The course's lesson order: its own `order`, or `open` for an older course with `freeOrder: true`. */
-export function lessonOrder(course: Pick<ProgressionCourse, 'order' | 'freeOrder'>): LessonOrder {
-  return course.order ?? (course.freeOrder === true ? 'open' : 'in-order')
-}
-
-/** Whether every lesson of the course is open, whatever the learner has finished. */
-export function lessonsOpen(course: Pick<ProgressionCourse, 'order' | 'freeOrder'>): boolean {
-  return lessonOrder(course) !== 'in-order'
 }
 
 export interface LessonLockRef {
@@ -84,7 +65,7 @@ export function lessonPrerequisite(
 ): LessonLockRef | null {
   const at = course.lessons.findIndex(item => item.id === lessonId)
   if (at < 1) return null
-  if (options.isAuthor || lessonsOpen(course)) return null
+  if (options.isAuthor || course.freeOrder === true) return null
   const completed = toSet(completedLessonIds)
   if (completed.has(lessonId)) return null
   const alreadyUnlocked = toSet(options.alreadyUnlockedIds)
@@ -133,7 +114,7 @@ export function findLockedLessons(
   incomingTouchedIds: Iterable<string> = [],
   options: LessonUnlockOptions = {},
 ): LockedLesson[] {
-  if (options.isAuthor || lessonsOpen(course)) return []
+  if (options.isAuthor || course.freeOrder === true) return []
   const completed = new Set(existingCompletedIds)
   const finishing = toSet(incomingCompletedIds)
   const touched = toSet(incomingTouchedIds)

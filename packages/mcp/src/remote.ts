@@ -2,6 +2,7 @@
 // given when they signed in. Nothing else is needed, so there is no secret here to keep or to leak.
 import { ACTIONS, codeOf, type ActionName } from '@syntax-platform/course/actions'
 import type { Answered, Connection, Refused, SignIn } from './connection.ts'
+import { guide } from './guide.ts'
 import { hash } from './session.ts'
 
 export interface Remote {
@@ -71,6 +72,7 @@ export function remoteConnection(remote: Remote, token: string): Connection {
     async act(name, input, _by, runId) {
       const inSyntax = IN_SYNTAX[name]
       if (inSyntax) return no(403, `Only the person can ${inSyntax}. They do it in Syntax: ${remote.site}/create?course=${encodeURIComponent(String(input.courseId ?? ''))}`)
+      if (name === 'guide') return guide(input.topic)
       const done = await send(name, input, runId)
       // A run is Working only while a write is made: no AI app says when its AI has stopped.
       const courseId = done.ok && WRITES.has(name) ? input.courseId ?? done.answer.id : undefined

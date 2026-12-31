@@ -11,7 +11,6 @@ import { readCourse } from '../courses/courseFile'
 import { siteCourseFromDoc } from '../courses/fromDoc'
 import { complete } from '../lesson/parts/code/workspace/completion'
 import { KEPT_KEY, readKept } from '../lesson/parts/code/workspace/kept'
-import { Words } from '../lesson/parts/code/workspace/Teach'
 import { CourseRemakePage } from '../pages/CourseRemakePage'
 
 // The editor cannot be fetched here, so this also proves that a lesson goes on without it. Python cannot start here either:
@@ -76,22 +75,16 @@ it('keeps the values of a hidden test to itself', async () => {
   expect(hidden.textContent).not.toMatch(/105|25/)
 })
 
-it('runs the program as it was given without judging it', async () => {
-  open()
-  await box()
-  expect(screen.queryByTestId('lesson-side')).toBeNull()
-  expect(screen.getByTestId('lesson-action').textContent).toContain('Run')
-  press('lesson-action')
-  await screen.findByTestId('work-output')
-  expect(phase()).toBe('ask')
-})
-
-it('shows where Run stopped, beside the code', async () => {
+it('runs as often as the learner likes and never judges', async () => {
   open()
   await write(slip.replace('ores.WORTH[ore]', 'ores.WORTH[oar]'))
-  press('lesson-action')
+  press('lesson-side')
   const mistake = await screen.findByTestId('work-mistake')
   expect(mistake.textContent).toContain('oar')
+  fireEvent.click(screen.getByTestId('work-said'))
+  expect(mistake.textContent).toContain('NameError')
+  expect(mistake.textContent).toContain('line 5')
+  expect(phase()).toBe('ask')
 })
 
 it('never marks an answer when the browser could not run it', async () => {
@@ -124,22 +117,21 @@ it('says what came of a check in the bar, and goes back to its buttons with the 
   expect(bar().dataset.open).toBe('true')
   expect(within(bar()).getByRole('status').textContent).toMatch(/3 of\s4 tests pass/)
   expect([...bar().querySelectorAll<HTMLElement>('[data-mark]')].map(mark => mark.dataset.mark)).toEqual(['pass', 'pass', 'not-yet', 'pass'])
-  expect(screen.getByTestId('lesson-action').textContent).toContain('Run')
+  expect(screen.getByTestId('lesson-action').textContent).toContain('Try Again')
   await write(solution)
   expect(phase()).toBe('ask')
   expect(bar().dataset.open).toBeUndefined()
-  expect(screen.getByTestId('lesson-action').textContent).toContain('Run')
+  expect(screen.getByTestId('lesson-action').textContent).toContain('Check')
 })
 
-it('takes the verdict away when the code changes, and keeps the code', async () => {
+it('takes the verdict away with Try Again, and keeps the code', async () => {
   open()
   await write(slip)
   press('lesson-action')
   await waitFor(() => expect(phase()).toBe('hint'))
-  const changed = slip.replace('+ 5', '+ 6')
-  await write(changed)
+  press('lesson-action')
   expect(phase()).toBe('ask')
-  expect((await box()).value).toBe(changed)
+  expect((await box()).value).toBe(slip)
 })
 
 it('has the file and the results again when the page is opened again', async () => {
@@ -155,7 +147,7 @@ it('has the file and the results again when the page is opened again', async () 
 it('waits for an answer where the program asks', async () => {
   open()
   await write('name = input("Name? ")\nprint("Hi " + name)\n')
-  press('lesson-action')
+  press('lesson-side')
   const field = await screen.findByTestId('work-ask')
   fireEvent.change(field, { target: { value: 'Ada' } })
   fireEvent.submit(field.closest('form')!)
@@ -194,27 +186,4 @@ it('offers names that are already there, and never one from the solution', () =>
   expect(names('def haul(count):\n    wo')).not.toContain('worth')
   expect(names('x = "co')).toEqual([])
   expect(names('def ha')).toEqual([])
-})
-
-it('opens a question-first page on its question again until the learner has run or checked it', async () => {
-  const first = open({ ...example(), questionFirst: true })
-  expect(await screen.findByTestId('work-open')).toBeTruthy()
-  expect(screen.queryByTestId('work-input')).toBeNull()
-  await new Promise(done => setTimeout(done, 400))
-  first.unmount()
-  open({ ...example(), questionFirst: true })
-  press('work-open')
-  await write(slip)
-  press('lesson-action')
-  await waitFor(() => expect(phase()).toBe('hint'))
-  cleanup()
-  open({ ...example(), questionFirst: true })
-  expect(await box()).toBeTruthy()
-  expect(screen.queryByTestId('work-open')).toBeNull()
-})
-
-it('shows output in the explaining as plain text, never coloured as code', () => {
-  const { container } = render(<Words title="Print" language="python" teach={'It prints this:\n\n```text\nTickets on sale\n```\n\nAnd this code:\n\n```python\nprint("Tickets on sale")\n```'} />)
-  expect(container.querySelector('pre.sx-lesson-output')?.textContent).toBe('Tickets on sale')
-  expect(container.querySelectorAll('.sx-code-panel')).toHaveLength(1)
 })

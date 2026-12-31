@@ -1,6 +1,6 @@
 // One typed client for Create once connected: listing, reading, renaming, editing words, publishing,
 // unpublishing, removing with undo, and reading a maker's public profile from Syntax's course server.
-import { besideCourse, withLevel, type CourseDoc, type LessonOrder } from '@syntax-platform/course'
+import { besideCourse, withLevel, type CourseDoc } from '@syntax-platform/course'
 import { getSiteAccount } from '../../account'
 import { openAccountLiveRoom, type LiveRoom } from '../../ai/liveRoom'
 import type { Activity, AiConnection, ProblemKind, Result } from '../../ai/types'
@@ -226,9 +226,9 @@ export async function readMadeCourseById(courseId: string): Promise<Result<MadeC
   if (!serverUrl()) return { ok: false, why: 'not-set-up', say: 'This copy of Syntax has no course server yet.' }
 
   if (courseId.length > 64) return { ok: false, why: 'failed', say: 'This link does not name a course. Open it from Your Courses.' }
-  const reply = await callAction('read_course', { courseId, knows: 'level,chapters,order' })
+  const reply = await callAction('read_course', { courseId, knows: 'level' })
   if (!reply.ok) return { ok: false, why: reply.why, say: reply.say }
-  const doc = withLevel(reply.value.course as unknown as CourseDoc, reply.value.level, reply.value.chapters, reply.value.order)
+  const doc = withLevel(reply.value.course as unknown as CourseDoc, reply.value.level)
   const listed = reply.value.status === 'published' || reply.value.listed
   return {
     ok: true,
@@ -256,9 +256,9 @@ export async function readMadeCourseDoc(course: MadeCourse): Promise<Result<Cour
   if (course.doc) return { ok: true, value: course.doc }
   if (devBridge?.active()) return devBridge.readDoc(course)
   if (course.serverId) {
-    const reply = await callAction('read_course', { courseId: course.serverId, knows: 'level,chapters,order' })
+    const reply = await callAction('read_course', { courseId: course.serverId, knows: 'level' })
     if (!reply.ok) return { ok: false, why: reply.why, say: reply.say }
-    return { ok: true, value: withLevel(reply.value.course as unknown as CourseDoc, reply.value.level, reply.value.chapters, reply.value.order) }
+    return { ok: true, value: withLevel(reply.value.course as unknown as CourseDoc, reply.value.level) }
   }
   return { ok: false, why: 'failed', say: 'This course has no pages yet.' }
 }
@@ -302,37 +302,6 @@ export async function renameMadeCourse(course: MadeCourse, nextName: string): Pr
     }
   }
   return { ok: false, why: 'failed', say: 'This course could not be renamed.' }
-}
-
-/** Sets how the course's lessons open (progression.ts), on the server or in the draft, as a rename does. */
-export async function setMadeCourseOrder(course: MadeCourse, order: LessonOrder): Promise<Result<MadeCourse>> {
-  if (devBridge?.active()) {
-    const read = devBridge.readDoc(course)
-    return read.ok ? devBridge.saveWords(course, { ...read.value, order }) : read
-  }
-  if (course.serverId) {
-    const reply = await callAction('edit_course', {
-      courseId: course.serverId,
-      baseVersion: course.version,
-      ops: [{ op: 'course.set', args: { order } }],
-      summary: 'Changed how lessons open',
-    })
-    if (!reply.ok) return { ok: false, why: reply.why, say: reply.say }
-    void syncCoursesWithServer()
-    emit()
-    return { ok: true, value: { ...course, version: reply.value.version, updatedAt: Date.now(), doc: course.doc ? { ...course.doc, order } : undefined } }
-  }
-  if (course.draftId) {
-    const draft = draftStore.get(course.draftId)
-    if (draft?.course) {
-      const nextDoc = { ...draft.course, order }
-      const saved = draftStore.save({ ...draft, course: nextDoc, changedAt: Date.now() })
-      if (!saved.ok) return { ok: false, why: 'failed', say: saved.say }
-      emit()
-      return { ok: true, value: { ...course, updatedAt: Date.now(), doc: nextDoc } }
-    }
-  }
-  return { ok: false, why: 'failed', say: 'This course could not be changed.' }
 }
 
 /** Saves edited page words directly to the course. */

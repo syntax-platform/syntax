@@ -1,4 +1,0 @@
-[error] This lesson is not ready for its learner.
-- pages[2]: This page asks about `int`, which no page before it shows. Show it working on a page before this one and say what it does, or ask without it.
-Nothing was saved, and your pages are kept. Send only page 2, each with "at" as shown (the first page is 0), and in each only the fields that change. null takes a field out, "drop": true a page.
-Next: write_lesson {"courseId":"COURSE_ID","chapter":1,"name":"Printing a Line","taught":["…"],"pages":[{"at":2,"…":"only the fields that change"}]}

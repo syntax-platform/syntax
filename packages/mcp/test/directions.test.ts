@@ -1,31 +1,47 @@
-// The Markdown an AI reads: every tool has its line, every level, subject and lesson type its notes, and every writing
-// rule its examples.
+// The Markdown an AI reads: every tool has its line, every level its notes, and every skill the form other apps know.
 import assert from 'node:assert/strict'
 import { it } from 'node:test'
 import { LEVELS, OPEN_NAMES } from '@syntax-platform/course'
 import { ACTIONS } from '@syntax-platform/course/actions'
-import { LESSON_TYPES, SUBJECT_KEYS } from '@syntax-platform/course/plan'
-import { BLUEPRINT, DOES, INSTRUCTIONS, LEVEL_NOTES, REFERENCES, SUBJECT_NOTES, SUBJECT_WRITING, TYPES, WRITING } from '../src/directions.ts'
+import { SUBJECT_KEYS } from '@syntax-platform/course/plan'
+import { DOES, GUIDE_NOTES, GUIDE_TOPICS, INSTRUCTIONS, LEVEL_NOTES, REFERENCES, SKILLS, SUBJECT_NOTES } from '../src/directions.ts'
 
-it('describes every tool, level, subject and lesson type, and nothing that is not one', () => {
+it('describes every tool, level and subject, and nothing that is not one', () => {
   assert.deepEqual(Object.keys(DOES).sort(), Object.keys(ACTIONS).sort())
   assert.deepEqual(Object.keys(LEVEL_NOTES), [...LEVELS])
   assert.deepEqual(Object.keys(SUBJECT_NOTES).sort(), [...SUBJECT_KEYS, 'puzzles'].sort())
-  assert.deepEqual(Object.keys(TYPES), [...LESSON_TYPES])
-  for (const [name, text] of Object.entries({ ...DOES, ...LEVEL_NOTES, ...SUBJECT_NOTES, ...TYPES })) assert.notEqual(text, '', name)
-  assert.doesNotMatch(BLUEPRINT, /<!--/)
+  for (const [name, text] of Object.entries({ ...DOES, ...LEVEL_NOTES, ...SUBJECT_NOTES })) assert.notEqual(text, '', name)
+})
+
+it('ships the skills in the Agent Skills format', () => {
+  const names = SKILLS.map(skill => skill.name)
+  assert.equal(names[0], 'making-a-course')
+  for (const { name, description, text, body } of SKILLS) {
+    assert.ok(text.startsWith(`---\nname: ${name}\n`), name)
+    assert.match(description, /Use /, name)
+    assert.ok(description.length < 1024, name)
+    assert.ok(body.length < 7000, `${name} is short enough to read in the middle of a job`)
+    assert.doesNotMatch(body, /\u2014/, name)
+  }
   // Every pattern that chooses an order of lessons can be read.
   for (const { path, when } of REFERENCES) assert.doesNotThrow(() => new RegExp(when, 'i'), path)
 })
 
-it('gives the author one shared brief and subject guidance', () => {
-  assert.match(WRITING, /learner knows[\s\S]*enough evidence[\s\S]*less help/)
-  assert.match(SUBJECT_WRITING.code, /source[\s\S]*what gets printed/)
-  assert.match(SUBJECT_WRITING.maths, /values, units and graph labels/)
-  assert.match(SUBJECT_WRITING.science, /unit and reference line/)
+it('hands a browser AI the subject notes through guide, including the topic file', () => {
+  const code = GUIDE_TOPICS.find(one => one.topic === 'teaching-code')!
+  const java = GUIDE_NOTES.find(one => one.topic === 'java')!
+  const maths = GUIDE_TOPICS.find(one => one.topic === 'teaching-maths')!
+  assert.doesNotMatch(code.text, /integer quotient|# Python|# Java|# SQL/)
+  assert.match(java.text, /integer quotient/)
+  assert.match(GUIDE_NOTES.find(one => one.topic === 'python')!.text, /indentation/)
+  assert.match(GUIDE_NOTES.find(one => one.topic === 'sql')!.text, /SQL has no write-code/)
+  assert.match(GUIDE_NOTES.find(one => one.topic === 'git')!.text, /Git has no write-code/)
+  assert.match(maths.text, /fractions|percent/i)
+  assert.ok(GUIDE_NOTES.find(one => one.topic === 'quadratics'))
 })
 
 it('says which types of course can be made as the list of open types has them', () => {
   const says = `${OPEN_NAMES} can be made now`
-  assert.ok(DOES.blueprint_course.includes(says) && INSTRUCTIONS.includes(says))
+  assert.ok(SKILLS[0]!.text.includes(`Only these can be made now: ${OPEN_NAMES}.`))
+  assert.ok(DOES.plan_course.includes(says) && INSTRUCTIONS.includes(says))
 })

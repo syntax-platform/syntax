@@ -1,6 +1,5 @@
-/* A place to work, made of windows with a gap between them. On a computer the question (the explaining, then what to do)
-   is on the left over what the code does, and the code is on the right, as on every page where code is typed. The gaps
-   can be moved. On a phone the same windows lie over
+/* A place to work, made of windows with a gap between them. On a computer the code is on the left, always, under what to
+   do, and what it does is on the right, under the explaining. The gaps can be moved. On a phone the same windows lie over
    each other and one is seen. */
 .sx-work {
   --code-line: 28px;
@@ -23,54 +22,14 @@
 /* ---- The windows ---- */
 .sx-work-window { box-sizing: border-box; min-width: 0; min-height: 0; border: 2px solid var(--sx-tint-3); border-radius: 22px; background: var(--sx-bg); overflow: hidden; }
 .sx-work-left { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; min-height: 0; }
-/* The question alone on the left, the code on the right over what it does. */
-.sx-work:has(> .sx-work-asks) { grid-template-columns: minmax(0, 1fr) var(--gap) calc(var(--code) - var(--gap) / 2); }
-.sx-work-asks { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.sx-work-asks > .sx-work-teach { flex: 1; }
-.sx-work-coding { display: grid; grid-template-rows: calc(var(--words) - var(--gap) / 2) var(--gap) minmax(0, 1fr); min-width: 0; min-height: 0; }
-.sx-work-tools { display: flex; flex: none; align-items: center; gap: 10px; min-width: 0; }
+.sx-work-left > .sx-work-code { flex: 1; }
+.sx-work-right { display: grid; grid-template-rows: calc(var(--words) - var(--gap) / 2) var(--gap) minmax(0, 1fr); min-width: 0; min-height: 0; }
+.sx-work-right > .sx-work-window:not(.sx-work-results) { display: flex; }
 /* The lesson's own card opens up, so that each window stands by itself, down to the foot of the screen. */
 .sx-lesson-stage .sx-work { box-sizing: border-box; padding: 0 12px calc(12px + env(safe-area-inset-bottom, 0px)); }
 /* The bar lies over the foot of the code, inside its window, and whatever scrolls under it ends clear of it. */
 .sx-work { --bar: 70px; --clear: calc(var(--bar) + 20px); }
 .sx-work > .sx-foot-bar-slot { left: 14px; right: calc((100% - 24px) * (100 - var(--code-share)) / 100 + 12px + var(--gap) / 2 + 2px); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); height: var(--bar); --corner: 20px; }
-.sx-work:has(> .sx-work-asks) > .sx-foot-bar-slot { left: calc((100% - 24px) * (100 - var(--code-share)) / 100 + 12px + var(--gap) / 2 + 2px); right: 14px; }
-/* The bar now lies over the foot of what the code does, beside the output it makes. That window starts small, as a console
-   under the code, and its gap can be pulled up when there is more to read. A quiet name says which of the two it shows, as
-   the switch is up beside Reset. What it shows ends clear of the bar; the code needs no room for it. */
-.sx-work-results-name { flex: none; margin: 0; padding: 12px 22px 0; color: var(--ink-2); font: 700 12px/16px var(--sx-font-sans); letter-spacing: .07em; text-transform: uppercase; }
-.sx-work:not([data-place]) .sx-work-results:not([data-tabs]) .sx-work-shown { padding: 6px 22px var(--clear); font: 16px/26px var(--mono); }
-.sx-work:not([data-place]):has(> .sx-work-asks) .cm-content { padding-bottom: 24px; }
-
-/* When the bar opens with what the answer came to, it rises over the window under the code like a card. The windows keep
-   the sizes the learner left them at. Its scrollbar is a thin line. */
-.sx-work:not([data-place]):has(.sx-foot-bar[data-open]) { --clear: 156px; }
-@media (prefers-reduced-motion: no-preference) { .sx-work-coding { transition: grid-template-rows 300ms cubic-bezier(.2, .8, .2, 1); } }
-:is(.sx-work-shown, .sx-work-words, .sx-work-task) { scrollbar-width: thin; scrollbar-color: var(--sx-tint-3) transparent; }
-/* Under the code, what the window shows stops above the bar instead of running on under its glass, so no line is half hidden
-   behind Run and Check or the verdict; the fade that says there is more sits on that line too. */
-.sx-work:not([data-place]):has(> .sx-work-asks) .sx-work-results:not([data-tabs]) .sx-work-shown { padding-bottom: 12px; margin-bottom: calc(var(--clear) - 16px); }
-.sx-work:not([data-place]):has(> .sx-work-asks) .sx-work-results[data-more]::after { bottom: calc(var(--clear) - 16px); }
-
-/* A question-first page: the explaining and the task alone, in the middle, as on a reading page, with one key under them
-   that opens the code. The foot bar waits until then. */
-.sx-work[data-shut]:has(> .sx-work-asks) { grid-template-columns: minmax(0, 1fr); justify-items: center; }
-.sx-work[data-shut] > .sx-work-asks { width: min(780px, 100%); max-height: 100%; }
-.sx-work[data-shut] > .sx-work-asks > .sx-work-teach { flex: 0 1 auto; }
-.sx-work[data-shut] .sx-work-words { flex: 0 1 auto; }
-.sx-work[data-shut] .sx-work-task { max-height: none; }
-.sx-work[data-shut] > .sx-foot-bar-slot { display: none; }
-.sx-work-open { flex: none; display: flex; justify-content: center; padding: 6px 32px 26px; background: var(--sx-tint-1); }
-.sx-work-open > .sx-key { min-width: 240px; }
-.sx-work-open-label { display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
-.sx-work-open-label > svg { width: 20px; height: 20px; }
-/* Then the code comes in from the side, and the question moves over to make room for it. */
-@media (prefers-reduced-motion: no-preference) {
-  .sx-work[data-opened] > .sx-work-coding { animation: sx-work-code-in 420ms cubic-bezier(.2, .8, .2, 1); }
-  .sx-work[data-opened] > .sx-work-asks { animation: sx-work-asks-in 420ms cubic-bezier(.2, .8, .2, 1); }
-}
-@keyframes sx-work-code-in { from { opacity: 0; transform: translateX(56px); } }
-@keyframes sx-work-asks-in { from { transform: translateX(min(18vw, 240px)); } }
 
 /* ---- What to do ---- */
 .sx-work-teach { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
@@ -87,13 +46,12 @@
 .sx-work-words :is(ul, ol) { display: grid; gap: 8px; padding-left: 24px; }
 .sx-work-words li::marker { color: var(--ink-3); }
 .sx-work-words .sx-code-body { font-size: 16px; --code-line: 26px; }
-/* Output and plain text in the words: the same box as a code sample, in plain type, with no colours and no line numbers. */
-:is(.sx-work-words, .sx-work-task) .sx-lesson-output { padding: 12px 18px; font: 16px/26px var(--mono); }
-.sx-work-teach > .sx-work-task .sx-lesson-output { background: var(--sx-bg); }
 /* What to do stands still under the words. Its line is the only thing between them, and they fade before it. */
 .sx-work-task { position: relative; flex: none; box-sizing: border-box; max-height: 52%; padding: 18px 32px 22px; overflow: hidden auto; overscroll-behavior: contain; font-size: 17px; line-height: 1.5; outline: none; }
 .sx-work-teach > .sx-work-task { border-top: 2px solid var(--hair); background: var(--sx-tint-1); }
 .sx-work-teach > .sx-work-task .sx-code { background: var(--sx-bg); }
+.sx-work-left > .sx-work-task { max-height: 36%; padding: 14px 24px 18px; }
+.sx-work-left > .sx-work-task > * + * { margin-top: 4px; }
 .sx-work-task > * + * { margin-top: 8px; }
 .sx-work-task h3 { margin: 0; font-size: 17px; line-height: 24px; font-weight: 700; letter-spacing: -0.01em; }
 .sx-work-task p { margin-bottom: 0; text-wrap: pretty; overflow-wrap: anywhere; }
@@ -265,7 +223,7 @@ pre + .sx-work-mistake { margin-top: 14px; }
 .sx-work[data-place] .sx-work-shown, .sx-work[data-place] .sx-work-teach > .sx-work-task { padding-bottom: var(--clear); }
 .sx-work[data-place] .sx-work-results::after { display: none; }
 .sx-work[data-place] > .sx-work-places { justify-self: center; margin: 8px 0; }
-.sx-work[data-place] > :is(.sx-work-coding, .sx-work-asks) { display: contents; }
+.sx-work[data-place] > :is(.sx-work-left, .sx-work-right) { display: contents; }
 .sx-work[data-place] .sx-work-window { grid-area: 2 / 1; visibility: hidden; border-radius: 20px; }
 .sx-work[data-place='task'] .sx-work-teach,
 .sx-work[data-place='code'] .sx-work-code,

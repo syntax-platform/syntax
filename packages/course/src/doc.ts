@@ -11,7 +11,6 @@ import { ProgramFigure } from './figures/program.js'
 import { Figure } from './parts/core/figure.js'
 import { GraphAnswer, GraphShown } from './figures/graph.js'
 import { LEVELS } from './level.js'
-import { LESSON_ORDERS } from './progression.js'
 import { openSubjects } from './course-types.js'
 
 export const PageContent = z.union([
@@ -75,18 +74,6 @@ export const Lesson = z
   })
   .strict()
 
-/** One bigger idea of a course, holding lessons by id in order. A course from before chapters has none, and every lesson
- *  stands alone, as it always did. Progress is kept per lesson, so moving lessons between chapters loses nothing. */
-export const Chapter = z
-  .object({
-    id: Id,
-    name: Name,
-    /** What the learner can do after it, and what it is about: shown above its lessons, and open again at any time. */
-    about: z.string().trim().max(600, 'A chapter introduction is at most 600 characters.').optional(),
-    lessons: z.array(Id).default([]),
-  })
-  .strict()
-
 export const Course = z
   .object({
     schemaVersion: z.literal(SCHEMA_VERSION, { message: `schemaVersion must be ${SCHEMA_VERSION}.` }),
@@ -106,13 +93,8 @@ export const Course = z
     picture: Id.optional(),
     /** How many lessons make a level on the course path. The original's path uses four. */
     levelSize: z.number().int().min(1).max(12).default(4),
-    /** How the lessons open: in order (the default), all open as one path, or all open and each standing alone
-     *  (progression.ts). The person who makes the course chooses it, because it changes what the learner can do. */
-    order: z.enum(LESSON_ORDERS, { message: `"order" is one of: ${LESSON_ORDERS.join(', ')}.` }).optional(),
-    /** Older courses: true opens every lesson, read as `order: "open"`. Kept so their files still read. */
+    /** When true, learners can open lessons in any order without waiting for earlier lessons. */
     freeOrder: z.boolean().optional(),
-    /** The chapters, in order. Like the level, it travels beside the course (level.ts). */
-    chapters: z.array(Chapter).max(40, 'A course has at most 40 chapters.').optional(),
     lessons: z.array(Lesson),
   })
   .strict()
@@ -120,22 +102,6 @@ export const Course = z
 export type PageDoc = z.infer<typeof Page>
 export type LessonDoc = z.infer<typeof Lesson>
 export type CourseDoc = z.infer<typeof Course>
-export type ChapterDoc = z.infer<typeof Chapter>
-
-/** The chapters as the learner meets them: each with the lessons that still exist, in course order. A lesson no chapter
- *  holds joins the chapter before it, or the first one, so nothing is ever hidden. */
-export function chaptersOf(course: Pick<CourseDoc, 'lessons' | 'chapters'>): { id: string; name: string; about?: string; lessons: string[] }[] {
-  if (!course.chapters?.length) return []
-  const home = new Map<string, number>()
-  course.chapters.forEach((chapter, at) => chapter.lessons.forEach(id => { if (!home.has(id)) home.set(id, at) }))
-  const groups = course.chapters.map(({ id, name, about }) => ({ id, name, ...(about ? { about } : {}), lessons: [] as string[] }))
-  let last = 0
-  for (const lesson of course.lessons) {
-    last = home.get(lesson.id) ?? last
-    groups[last]!.lessons.push(lesson.id)
-  }
-  return groups
-}
 
 /** A new, empty course. */
 export function newCourse(id: string, name: string): CourseDoc {

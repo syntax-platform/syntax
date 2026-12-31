@@ -17,12 +17,6 @@ export function dollarsSaid(text: string): string {
   let out = ''
   for (let at = 0; at < text.length;) {
     const char = text[at]!
-    // "\\$6" is a dollar sign written so that it opens no maths, and shows as one.
-    if (char === '\\' && text[at + 1] === '$') {
-      out += '\\$'
-      at += 2
-      continue
-    }
     const mark = text.startsWith('```', at) ? '```' : char
     const close = char === '`' || char === '$' ? text.indexOf(mark, at + mark.length) : -1
     if (close > 0 && (char === '`' || isMaths(text.slice(at + 1, close), text[close + 1] ?? ''))) {

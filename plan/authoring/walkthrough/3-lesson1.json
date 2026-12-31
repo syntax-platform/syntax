@@ -1,6 +1,0 @@
-{"courseId":"COURSE_ID","chapter":1,"name":"Printing a Line","type":"understand","taught":["System.out.println prints the text in its quotes, then starts a new line","text in quotes prints exactly as written, without the quotes"],"later":["public","class","static","void","main"],
-"pages":[
- {"kind":"read-code","title":"A program that prints","language":"java","code":"public class Main {\n  public static void main(String[] args) {\n    System.out.println(\"Hello\");\n  }\n}","notes":[{"on":"System.out.println(\"Hello\");","say":"System.out.println prints what is between the quotes, then moves to a new line. This line prints Hello."},{"on":"public static void main","say":"For now, you don't need to understand public, static and void. Java starts running here. You'll learn them later."}]},
- {"kind":"choose-one","prompt":"What does `System.out.println(\"Tickets\");` print?","choices":[{"label":"Tickets","right":true},{"label":"\"Tickets\"","hint":"The quotes mark where the text starts and ends. They are not printed."}],"why":"println prints the text between the quotes, and not the quotes."},
- {"kind":"choose-one","prompt":"What does `int total = 5;` keep under the name total?","choices":[{"label":"5","right":true},{"label":"total","hint":"total is the name. Look at what comes after the equals sign."}],"why":"The number after = is kept under the name."}
-]}

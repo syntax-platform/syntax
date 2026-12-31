@@ -60,7 +60,6 @@ const shape = {
   tests: z.array(TestInput).min(1, 'Give at least one test.').max(10, 'Give at most 10 tests.').describe('Easy first. The learner reads what each one calls and expects.'),
   hints: z.array(z.string().trim().min(1).max(240)).max(4, 'Give at most 4 hints.').optional().describe('Given one at a time, from a nudge to nearly the answer.'),
   why: z.string().max(400).optional().describe('One or two sentences for when it is right: what made it work.'),
-  questionFirst: z.boolean().optional().describe('true: the learner first reads the explaining and the task alone, then opens the code with a button. Syntax sets it on a workspace in a course\'s first lesson; send false there to open straight on the code.'),
 }
 
 export type WrittenWorkspace = z.infer<z.ZodObject<typeof shape>>

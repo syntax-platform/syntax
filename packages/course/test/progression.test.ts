@@ -2,9 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   findLockedLessons,
   getCourseLessonLocks,
-  lessonOrder,
   lessonPrerequisite,
-  lessonsOpen,
   type ProgressionCourse,
 } from '../src/progression.js'
 
@@ -70,23 +68,5 @@ describe('shared lesson progression and locking rules', () => {
     // Author and freeOrder courses bypass lock checks.
     expect(findLockedLessons(sampleCourse, [], ['l4'], ['l4'], { isAuthor: true })).toEqual([])
     expect(findLockedLessons({ ...sampleCourse, freeOrder: true }, [], ['l4'], ['l4'])).toEqual([])
-  })
-
-  it('opens lessons by the course order, reading an older freeOrder course as open', () => {
-    expect(lessonOrder(sampleCourse)).toBe('in-order')
-    expect(lessonOrder({ ...sampleCourse, freeOrder: true })).toBe('open')
-    expect(lessonOrder({ ...sampleCourse, freeOrder: true, order: 'standalone' })).toBe('standalone')
-    expect(lessonOrder({ ...sampleCourse, freeOrder: true, order: 'in-order' })).toBe('in-order')
-
-    for (const order of ['open', 'standalone'] as const) {
-      const course: ProgressionCourse = { ...sampleCourse, order }
-      expect(lessonsOpen(course)).toBe(true)
-      expect(lessonPrerequisite(course, 'l4', [])).toBeNull()
-      expect(findLockedLessons(course, [], ['l4'], ['l4'])).toEqual([])
-      expect(getCourseLessonLocks(course, []).every(lock => lock.unlocked)).toBe(true)
-    }
-    const inOrder: ProgressionCourse = { ...sampleCourse, order: 'in-order' }
-    expect(lessonsOpen(inOrder)).toBe(false)
-    expect(lessonPrerequisite(inOrder, 'l2', [])).toEqual({ id: 'l1', name: 'First Steps', number: 1 })
   })
 })

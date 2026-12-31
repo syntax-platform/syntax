@@ -1,8 +1,8 @@
 // Course management screen inside Syntax Create: Hero Island, MenuPanel overflow, Lessons & Pages Island,
 // and Publish / Unpublish / Rename / Remove dialogs.
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, Clock, ExternalLink, Globe, ListOrdered, Lock, MoreHorizontal, Pencil, Play, Trash2 } from 'lucide-react'
-import { lessonOrder, type CourseDoc, type LessonOrder } from '@syntax-platform/course'
+import { ArrowLeft, Clock, ExternalLink, Globe, Lock, MoreHorizontal, Pencil, Play, Trash2 } from 'lucide-react'
+import type { CourseDoc } from '@syntax-platform/course'
 import { useAccount } from '../../account'
 import { CourseCover } from '../../components/CourseCover'
 import { notify } from '../../notice/notify'
@@ -17,20 +17,12 @@ import {
   coverOfMade,
   publishMadeCourse,
   renameMadeCourse,
-  setMadeCourseOrder,
   unpublishMadeCourse,
   type MadeCourse,
   type PublishOutcome,
 } from './createClient'
 import { CourseCanvas } from './CourseCanvas'
 import { courseStatusOf, formatChanged } from './spaceHelpers'
-
-/** The choices for how a course's lessons open, each with what it means for the learner. */
-const ORDER_CHOICES: readonly { value: LessonOrder; label: string; says: string }[] = [
-  { value: 'in-order', label: 'In Order', says: 'Each lesson opens when the one before it is done.' },
-  { value: 'open', label: 'All Open, One Path', says: 'Every lesson is open. The course still reads in order, and learners may skip ahead.' },
-  { value: 'standalone', label: 'All Open, Each on Its Own', says: 'Every lesson is open and complete in itself, like drills or versions to compare.' },
-]
 
 /** A course's lessons and the one being played, before its words are here. */
 const COURSE_SHAPE = <i className="sx-shape sx-space-shape-play" />
@@ -75,9 +67,6 @@ export function CourseDetailView({
   const [renameValue, setRenameValue] = useState(course.name)
   const [renaming, setRenaming] = useState(false)
   const [removeOpen, setRemoveOpen] = useState(false)
-  const [orderOpen, setOrderOpen] = useState(false)
-  const [ordering, setOrdering] = useState(false)
-  const order = lessonOrder(doc ?? {})
   const [moreOpen, setMoreOpen] = useState(false)
   const moreRef = useRef<HTMLButtonElement>(null)
   const moreMenuId = useId()
@@ -120,20 +109,6 @@ export function CourseDetailView({
     }
     onUpdated(reply.value)
     notify(`"${course.name}" is now Only You.`, { tone: 'success', source: 'create' })
-  }
-
-  async function chooseOrder(next: LessonOrder) {
-    if (next === order) return setOrderOpen(false)
-    setOrdering(true)
-    const reply = await setMadeCourseOrder(course, next)
-    setOrdering(false)
-    if (!reply.ok) {
-      notify(reply.say, { tone: 'error', source: 'create' })
-      return
-    }
-    setOrderOpen(false)
-    onUpdated(reply.value)
-    notify(`Lessons now open: ${ORDER_CHOICES.find(choice => choice.value === next)!.label}.`, { tone: 'success', source: 'create' })
   }
 
   async function submitRename() {
@@ -238,18 +213,6 @@ export function CourseDetailView({
                   >
                     Rename Course
                   </MenuItem>
-                  {doc && (
-                    <MenuItem
-                      icon={<ListOrdered size={16} strokeWidth={2} />}
-                      onSelect={() => {
-                        setMoreOpen(false)
-                        setOrderOpen(true)
-                      }}
-                      testId="space-course-order"
-                    >
-                      How Lessons Open
-                    </MenuItem>
-                  )}
                   {course.listed && (
                     <MenuItem
                       icon={<Lock size={16} strokeWidth={2} />}
@@ -413,29 +376,6 @@ export function CourseDetailView({
             </Key>
           </div>
         </form>
-      </Sheet>
-
-      <Sheet open={orderOpen} title="How Lessons Open" onClose={() => setOrderOpen(false)} testId="space-order-dialog">
-        <div className="sx-space-dialog-body">
-          <p className="sx-space-dialog-text">This changes what learners can open, and how Syntax helps an AI write the lessons.</p>
-          <div className="sx-space-order-choices" role="radiogroup" aria-label="How lessons open">
-            {ORDER_CHOICES.map(choice => (
-              <button
-                key={choice.value}
-                type="button"
-                role="radio"
-                aria-checked={choice.value === order}
-                className="sx-space-order-choice"
-                disabled={ordering}
-                onClick={() => void chooseOrder(choice.value)}
-                data-testid={`space-order-${choice.value}`}
-              >
-                <span className="sx-space-order-label">{choice.label}</span>
-                <span className="sx-space-order-says">{choice.says}</span>
-              </button>
-            ))}
-          </div>
-        </div>
       </Sheet>
 
       <ConfirmDialog

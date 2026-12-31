@@ -1,8 +1,8 @@
 // A place to work, in windows. The code is always on the left, under what to do. On the right is the explaining, and what
-// the code does: its output and its tests. In a lesson the one key, Run, shows what the program prints and checks it.
+// the code does: its output and its tests. Run is free and never judged. Check, the lesson's own button, runs the tests.
 // On a phone the same windows are places to switch between.
 import { Fragment, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties } from 'react'
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, CodeXml, Lock, Play, RotateCcw, Square, Undo2 } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, Lock, Play, RotateCcw, Square, Undo2 } from 'lucide-react'
 import type { PageDoc } from '@syntax-platform/course'
 import type { Stopped } from '@syntax-platform/course/parts/code/run'
 import { taskOfWorkspace, type WorkspaceAnswer, type WorkspaceInput } from '@syntax-platform/course/parts/workspace/declaration'
@@ -18,9 +18,9 @@ import { Divider } from './Divider'
 import { editingOf, type Editing } from './editing'
 import { keep, readKept } from './kept'
 import { isLarge, useArrival, type Asks } from '../engine/language'
-import { isAsking, Results, ResultTabs, verdictOf, type Checked, type Played, type ResultTab } from './Results'
+import { isAsking, Results, verdictOf, type Checked, type Played, type ResultTab } from './Results'
 import { LEAST, MOST, USUAL, useSplit } from './split'
-import { Teach } from './Teach'
+import { Task, Teach, Words } from './Teach'
 import type { Slip, Way, WorkEditorHandle, WorkEditorProps } from './WorkEditor'
 import './workspace.css'
 
@@ -116,10 +116,6 @@ export function WorkspacePage({ page, context }: { page: PageDoc; context: PageC
   const answer = (context.answer.value ?? { files: start }) as WorkspaceAnswer
   const { evaluation } = context.answer
   const over = evaluation === 'correct' || evaluation === 'revealed'
-  /** In a lesson there is one key, the lesson's own Run, which runs the program and checks it. */
-  const oneButton = !!context.press && !!context.onSide
-  const oneKey = useRef(oneButton)
-  oneKey.current = oneButton
   const tools = useEditor(task.language)
   const editor = useRef<WorkEditorHandle>(null)
   const teach = useRef<{ showTask(): void }>(null)
@@ -130,11 +126,6 @@ export function WorkspacePage({ page, context }: { page: PageDoc; context: PageC
   // Where they were, and what the last run said, when the page is opened again.
   const id = useMemo(() => `${page.id}-${markOfFiles(start)}`, [page.id, start])
   const [kept] = useState(() => readKept(id))
-  // A question-first page shows the question alone the first time, and the code once the learner opens it. Coming back to
-  // a page they have worked on, by running, checking or changing it, opens straight on the code. Being on the page is not work.
-  const worked = !!kept && (!!kept.played || !!kept.checked || kept.lastRun != null)
-  const [shut, setShut] = useState(() => !!input.questionFirst && !worked && same(answer.files, start) && !over)
-  const [opened, setOpened] = useState(false)
   const [open, setOpen] = useState(() => (task.files.find(file => file.name === kept?.open) ?? task.files.find(file => file.solution !== undefined) ?? task.files[0]!).name)
   const [place, setPlace] = useState<Place>(kept?.place ?? 'task')
   const [tab, setTab] = useState<ResultTab>(kept?.tab ?? 'tests')
@@ -266,8 +257,6 @@ export function WorkspacePage({ page, context }: { page: PageDoc; context: PageC
 
   const shownFiles = mine && answer.mine ? answer.mine : over ? answer.files : files
   const playing = useRef(false)
-  /** The last run, so that a check after it leaves a program that waits for an answer in view. */
-  const heardLast = useRef<Played | null>(null)
   const seed = useRef(0)
   const play = (answers: readonly string[] = [], of: WorkFiles = over ? shownFiles : typed.current) => {
     if (playing.current) return
@@ -288,7 +277,6 @@ export function WorkspacePage({ page, context }: { page: PageDoc; context: PageC
     } })).then(raw => {
       if (!here.current || (raw.stopped?.name === 'Halted' && !wasRun())) return
       const now: Played = { raw, files: of, typed: answers }
-      heardLast.current = now
       setPlayed(now)
       setLastRun('output')
       if (!isAsking(now) && same(of, typed.current)) showSlip(of, raw.stopped)
@@ -326,8 +314,7 @@ export function WorkspacePage({ page, context }: { page: PageDoc; context: PageC
       context.onMarks?.(task.tests.map((_, i) => run.tests[i]?.ok ?? false), false)
       setLastRun('tests')
       // The code comes alive where it is seen, so a phone stays with it when all is right.
-      const waits = !!heardLast.current && isAsking(heardLast.current)
-      look(oneKey.current && (run.right || waits) ? 'output' : 'tests', !run.right || !inPlaces)
+      look('tests', !run.right || !inPlaces)
       if (same(of, typed.current)) showSlip(of, run.right ? null : stopOf(now))
       tell({ of: run.code, right: run.right, note: verdictOf(task, run) })
       return same(of, typed.current)
@@ -353,17 +340,13 @@ export function WorkspacePage({ page, context }: { page: PageDoc; context: PageC
   useEffect(() => {
     beforeCheck?.(() => {
       tell()
-      const changed = Object.keys(start).some(name => typed.current[name]!.trim() !== start[name]!.trim())
-      if (!oneKey.current) return changed ? checkNow.current() : null
-      // One key: Run shows what the program prints, then checks it. The program as it was given is only run.
-      playNow.current()
-      return changed ? checkNow.current() : Promise.resolve(false)
+      return Object.keys(start).some(name => typed.current[name]!.trim() !== start[name]!.trim()) ? checkNow.current() : null
     })
     return () => beforeCheck?.(null)
   }, [beforeCheck, start, tell])
   useEffect(() => {
-    onSide?.(oneButton ? null : side)
-  }, [onSide, side, oneButton])
+    onSide?.(side)
+  }, [onSide, side])
   useEffect(() => () => onSide?.(null), [onSide])
   const pressNow = useRef(press)
   pressNow.current = press
@@ -372,13 +355,12 @@ export function WorkspacePage({ page, context }: { page: PageDoc; context: PageC
   const onKey = (event: React.KeyboardEvent) => {
     if (event.defaultPrevented || event.key !== 'Enter' || !(event.metaKey || event.ctrlKey)) return
     event.preventDefault()
-    if (event.shiftKey || oneButton) press?.()
+    if (event.shiftKey) press?.()
     else play()
   }
 
   const keepNow = useRef(() => {})
-  // While the code is still shut there is nothing of the learner's to keep.
-  keepNow.current = () => { if (!shut) keep(id, { open, place, tab, cursors: { ...kept?.cursors, ...editor.current?.places() }, played, checked, lastRun }) }
+  keepNow.current = () => keep(id, { open, place, tab, cursors: { ...kept?.cursors, ...editor.current?.places() }, played, checked, lastRun })
   useEffect(() => {
     const wait = window.setTimeout(() => keepNow.current(), SETTLE_MS)
     return () => window.clearTimeout(wait)
@@ -435,40 +417,26 @@ export function WorkspacePage({ page, context }: { page: PageDoc; context: PageC
   const onType = useRef((_line: string) => {})
   onType.current = line => play([...played!.typed, line], played!.files)
   const [handlers] = useState(() => ({
-    change: (name: string, code: string) => onChange.current(name, code), run: () => (oneKey.current ? pressNow.current?.() : playNow.current()), check: () => pressNow.current?.(), type: (line: string) => onType.current(line), slipGone: () => setSlip(null),
+    change: (name: string, code: string) => onChange.current(name, code), run: () => playNow.current(), check: () => pressNow.current?.(), type: (line: string) => onType.current(line), slipGone: () => setSlip(null),
   }))
   const stale = useMemo(() => ({ output: !!played && !same(played.files, shownFiles), tests: !!checked && !over && !same(checked.files, shownFiles) }), [checked, over, played, shownFiles])
   const run = () => (
-    <Key size="small" width="words" tone="quiet" data-testid="work-run" aria-keyshortcuts="Meta+Enter Control+Enter" onClick={oneButton && side.label === 'Run' ? () => press?.() : side.press}><span className="sx-code-run">{side.label === 'Run' ? <Play aria-hidden="true" /> : <Square aria-hidden="true" />}{side.label}</span></Key>
+    <Key size="small" width="words" tone="quiet" data-testid="work-run" aria-keyshortcuts="Meta+Enter Control+Enter" onClick={side.press}><span className="sx-code-run">{side.label === 'Run' ? <Play aria-hidden="true" /> : <Square aria-hidden="true" />}{side.label}</span></Key>
   )
 
   const root = useRef<HTMLDivElement>(null)
   useLessonTyping(root, 'workspace', inPlaces && typing && !over && !locked)
 
-  const closed = shut && !inPlaces
-  const openCode = () => {
-    setShut(false)
-    setOpened(true)
-    requestAnimationFrame(() => editor.current?.focus())
-  }
-
   return (
     // Keys that work anywhere in the workspace. Each has a button too.
-    <div ref={root} className="sx-work" data-testid="page-workspace" data-shut={closed || undefined} data-opened={opened || undefined} data-place={inPlaces ? place : undefined} data-typing={(typing && !over && !locked) || undefined} data-won={evaluation === 'correct' || undefined} data-files={task.files.length > 1 ? '' : undefined}
+    <div ref={root} className="sx-work" data-testid="page-workspace" data-place={inPlaces ? place : undefined} data-typing={(typing && !over && !locked) || undefined} data-won={evaluation === 'correct' || undefined} data-files={task.files.length > 1 ? '' : undefined}
       style={{ '--code': `${split.code}%`, '--code-share': split.code, '--words': `${split.words}%` } as CSSProperties} onKeyDown={onKey}>
       {inPlaces ? (
         <CapsuleControl className="sx-work-places" ariaLabel="Parts of the Lesson" value={place} onChange={goTo} testId="work-places"
           choices={[{ value: 'task', label: 'Task' }, { value: 'code', label: 'Code' }, evaluation === 'correct' ? { value: 'results', label: `${task.tests.length}/${task.tests.length}`, ariaLabel: 'Results, every test passes', picture: <Check aria-hidden="true" /> } : { value: 'results', label: 'Results' }]} />
       ) : null}
-      {/* The question stands alone on the left, as on every page where code is typed. The code is on the right, with what
-          it does under it and the switch between its output and its tests over it, beside Reset. */}
-      <div className="sx-work-asks">
-        <Teach title={input.title} teach={input.teach} task={input.prompt} language={task.language} ref={teach}
-          foot={closed ? <Key size="big" width="words" data-testid="work-open" onClick={openCode}><span className="sx-work-open-label"><CodeXml aria-hidden="true" />Open the Code</span></Key> : null} />
-      </div>
-      {closed ? null : <>
-      {inPlaces ? null : <Divider way="across" flip label="Between the Question and the Code" at={split.code} least={LEAST.code} most={MOST.code} usual={USUAL.code} onMove={(at, done) => setSplit('code', at, done)} />}
-      <div className="sx-work-coding">
+      <div className="sx-work-left">
+        {inPlaces ? null : <Task className="sx-work-window" task={input.prompt} language={task.language} />}
         <section className="sx-work-code sx-work-window" aria-label="Code">
           <header>
             {task.files.length > 1 ? (
@@ -477,8 +445,6 @@ export function WorkspacePage({ page, context }: { page: PageDoc; context: PageC
                 picture: slip?.file === file.name ? <span className="sx-work-dot" /> : file.locked ? <Lock aria-hidden="true" /> : undefined,
               }))} />
             ) : <h3>{open}</h3>}
-            <div className="sx-work-tools">
-            {inPlaces ? null : <ResultTabs task={task} tab={tab} onTab={setTab} checked={checked} allPass={over} />}
             {evaluation === 'revealed' && answer.mine && !same(answer.mine, answer.files) ? (
               <CapsuleControl size="small" ariaLabel="Whose Code" value={mine ? 'mine' : 'answer'} testId="work-whose" choices={[{ value: 'answer', label: 'Answer' }, { value: 'mine', label: 'Your Code' }]} onChange={next => {
                 setMine(next === 'mine')
@@ -489,17 +455,22 @@ export function WorkspacePage({ page, context }: { page: PageDoc; context: PageC
                 {atStart && wasReset ? <><Undo2 aria-hidden="true" />Undo Reset</> : <><RotateCcw aria-hidden="true" />Reset</>}
               </button>
             )}
-            {onSide ? null : run()}
-            </div>
+            {inPlaces && !onSide ? run() : null}
           </header>
           <div className="sx-work-write" data-over={over || undefined}>
             {tools ? <tools.Editor ref={editor} files={editorFiles} open={open} editing={tools.editing} places={kept?.cursors} readOnly={over} slip={slip} onSlipGone={handlers.slipGone} onChange={handlers.change} onRun={handlers.run} onCheck={handlers.check} onFocus={setTyping} /> : null}
           </div>
         </section>
-        {inPlaces ? null : <Divider way="down" label="Between the Code and What It Does" at={split.words} least={LEAST.words} most={MOST.words} usual={USUAL.words} onMove={(at, done) => setSplit('words', at, done)} />}
-        <Results task={task} tabs={inPlaces} tab={tab} onTab={setTab} played={played} live={live ?? (atWork === 'waits' ? NOTHING_YET : null)} checked={checked} checking={checking || atWork === 'waits'} failed={failed} stale={stale} allPass={over} won={evaluation === 'correct'} inCode={!inPlaces && !!tools && tools.Editor !== PlainEditor} onType={handlers.type} onGo={go} />
       </div>
-      </>}
+      {inPlaces ? null : <Divider way="across" label="Between the Code and What It Does" at={split.code} least={LEAST.code} most={MOST.code} usual={USUAL.code} onMove={(at, done) => setSplit('code', at, done)} />}
+      <div className="sx-work-right">
+        {inPlaces ? <Teach title={input.title} teach={input.teach} task={input.prompt} language={task.language} ref={teach} />
+          : <section className="sx-work-window" aria-label="What to Know"><Words title={input.title} teach={input.teach} language={task.language} /></section>}
+        {inPlaces ? null : <Divider way="down" label="Between the Explaining and the Results" at={split.words} least={LEAST.words} most={MOST.words} usual={USUAL.words} onMove={(at, done) => setSplit('words', at, done)} />}
+        <Results task={task} tab={tab} onTab={setTab} played={played} live={live ?? (atWork === 'waits' ? NOTHING_YET : null)} checked={checked} checking={checking || atWork === 'waits'} failed={failed} stale={stale} allPass={over} won={evaluation === 'correct'} inCode={!inPlaces && !!tools && tools.Editor !== PlainEditor} onType={handlers.type} onGo={go}>
+          {onSide ? null : run()}
+        </Results>
+      </div>
       {context.onFoot ? <div className="sx-foot-bar-slot" ref={context.onFoot} /> : null}
       {over || !inPlaces ? null : (
         <div className="sx-work-thumb">

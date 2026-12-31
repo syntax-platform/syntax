@@ -9,11 +9,12 @@ import type { Caller } from './auth.ts'
 import type { Db } from './db/index.ts'
 import { checkLessonUnlocked } from './locks.ts'
 import { log } from './log.ts'
-import { blueprintCourse, leftToWrite, writeLesson } from './plans.ts'
+import { leftToWrite, planCourse, writeLesson } from './plans.ts'
 import { noteAsked, readSession } from './notes.ts'
 import { clearLearnerProgress, readLearnerProgress, syncLearnerProgress } from './progress.ts'
 import { allowPublish, publishAllowed, publishCourse, unpublishCourse } from './releases.ts'
 import { deleteAccount } from './users.ts'
+import { guide } from '@syntax-platform/mcp'
 import { laidOutOps } from '@syntax-platform/course/plan'
 
 type Answer = Record<string, unknown>
@@ -47,11 +48,9 @@ const WORK: Record<ActionName, Work> = {
     const row = await live(db, courseId)
     if (!row) return removed()
     const maker = await courses.makerForOwner(db, row.ownerId)
-    const { course, level, chapters, order } = besideCourse(row.document)
-    // Each caller gets only what it said it knows: a Syntax from before one of these refuses an answer that has it.
-    const told = new Set(knows?.split(',') ?? [])
+    const { course, level } = besideCourse(row.document)
     return answer({
-      id: row.id, version: row.version, course, ...(told.has('level') && level ? { level } : {}), ...(told.has('chapters') && chapters ? { chapters } : {}), ...(told.has('order') && order ? { order } : {}), role, linkAccess: row.linkAccess,
+      id: row.id, version: row.version, course, ...(knows && level ? { level } : {}), role, linkAccess: row.linkAccess,
       status: row.listed ? 'published' : 'draft', listed: row.listed, publishedVersion: row.publishedVersion, maker,
     })
   },
@@ -72,12 +71,13 @@ const WORK: Record<ActionName, Work> = {
     return settle(courses.lessonOf(row.document, row.version, lessonId))
   },
   list_lesson_types: (_db, _caller, actor) => answer(courses.lessonTypeList(actor)),
+  guide: (_db, _caller, _actor, { topic }) => guide(topic),
   read_lesson_types: (_db, _caller, actor, { types }) => settle(courses.lessonTypesCalled(types, actor)),
   check_course: async (_db, _caller, actor, { course }) => answer(await courses.checkWholeCourse(course, actor)),
-  blueprint_course: async (db, _caller, actor, input) => settle(await blueprintCourse(db, actor, input as Parameters<typeof blueprintCourse>[2])),
+  plan_course: async (db, _caller, actor, input) => settle(await planCourse(db, actor, input as Parameters<typeof planCourse>[2])),
   write_lesson: async (db, _caller, actor, input) => settle(await writeLesson(db, actor, input as Parameters<typeof writeLesson>[2])),
-  create_course: async (db, _caller, actor, { course, level, chapters, order, asked, requestId }) => {
-    const done = await courses.createCourse(db, actor, withLevel(course, level, chapters, order), requestId)
+  create_course: async (db, _caller, actor, { course, level, asked, requestId }) => {
+    const done = await courses.createCourse(db, actor, withLevel(course, level), requestId)
     if (done.ok) await noteAsked(db, done.id, actor, done.version, asked)
     return settle(done)
   },

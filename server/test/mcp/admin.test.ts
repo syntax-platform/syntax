@@ -55,7 +55,7 @@ it('lets in only an admin who agreed to it on the screen that says so', async ()
   await plain.client.close()
 })
 
-it('puts the admin system\'s tools first and serves its skills, and publishes the admin\'s own courses at once', async () => {
+it('puts the admin system\'s tools and skills before the course ones, and publishes the admin\'s own courses at once', async () => {
   const [maker, helper] = ['user_mcp_maker', 'user_mcp_helper']
   for (const id of [maker, helper]) await t.call('PUT', '/api/maker', id, { displayName: id })
   await t.db.execute(sql`update users set role = 'admin' where id = ${helper}`)
@@ -65,10 +65,10 @@ it('puts the admin system\'s tools first and serves its skills, and publishes th
   assert.match(client.getInstructions()!, /^You help an admin/)
   const names = (await client.listTools()).tools.map(tool => tool.name)
   assert.equal(names[0], 'overview')
-  assert.ok(names.includes('blueprint_course'))
+  assert.ok(names.includes('plan_course'))
   assert.equal(new Set(names).size, names.length)
   assert.equal((await client.listPrompts()).prompts[0]!.name, 'run-syntax')
-  assert.match(((await client.getPrompt({ name: 'run-syntax' })).messages[0]!.content as { text: string }).text, /^Look first/)
+  assert.match((await use('guide')).text, /^Look first/)
   assert.deepEqual(await use('overview', { days: 7 }), { text: 'overview {"days":7} sat_', refused: false })
 
   // Their own courses go straight to Community; somebody else's never.

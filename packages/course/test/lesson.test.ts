@@ -160,8 +160,6 @@ it('opens, round trips and plays every supplied lesson', () => {
 })
 
 it('reads bold words, maths and defined terms out of a line', () => {
-  expect(pieces('```java\n  float rate = 2.5f;\n```')).toEqual([{ kind: 'code', body: '  float rate = 2.5f;' }])
-  expect(pieces('``const line = `Hello ${name}`;``')).toEqual([{ kind: 'code', body: 'const line = `Hello ${name}`;' }])
   expect(pieces('**rise** $x$ [[run|across]]').map(p => p.kind)).toEqual(['bold', 'words', 'maths', 'words', 'term'])
 })
 
