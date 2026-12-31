@@ -5,54 +5,10 @@
   min-width: 0;
 }
 
-.sx-add-part {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sx-space-3);
-}
-
-.sx-add-part + .sx-add-part,
-.sx-add-community {
-  border-top: 1px solid var(--sx-border);
-  padding-top: var(--sx-space-4);
-}
-
-.sx-add-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sx-space-3);
-}
-
-.sx-add-marks {
-  display: inline-flex;
-  gap: var(--sx-space-2);
-}
-
-/* The marks are drawn for white. */
-.sx-add-marks img {
-  box-sizing: content-box;
-  padding: 4px;
-  border-radius: 50%;
-  background: #fff;
-}
-
-.sx-add-title {
-  margin: 0;
-  font-size: var(--sx-text-item);
-  font-weight: 600;
-  color: var(--sx-ink);
-}
-
-.sx-add-words,
 .sx-add-muted,
 .sx-add-name {
   margin: 0;
   line-height: var(--sx-leading-body);
-}
-
-.sx-add-words {
-  color: var(--sx-ink);
 }
 
 .sx-add-muted {
@@ -66,16 +22,29 @@
   font-weight: 600;
 }
 
-.sx-add-row {
+.sx-add-link {
+  position: relative;
+}
+
+.sx-add-looking {
+  position: absolute;
+  inset: 1px 1px 1px auto;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: var(--sx-space-3);
+  padding: 0 var(--sx-space-3);
+  border-radius: var(--sx-radius-md);
+  background-color: var(--sx-bg);
+  font-size: var(--sx-text-meta);
+  color: var(--sx-ink-muted);
+}
+
+.sx-add-looking:empty {
+  display: none;
 }
 
 .sx-add-input {
-  flex: 1 1 0;
-  min-width: 0;
+  box-sizing: border-box;
+  width: 100%;
   height: 44px;
   padding: 0 var(--sx-space-3);
   border-radius: var(--sx-radius-md);
@@ -105,16 +74,6 @@
 .sx-add > .sx-add-text {
   align-self: flex-start;
   padding: 0;
-}
-
-.sx-add-community {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 44px;
-  color: var(--sx-ink);
-  font-weight: 600;
-  text-decoration: none;
 }
 
 .sx-add-problem {

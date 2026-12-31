@@ -1,13 +1,11 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { ChevronRight } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { useAccount } from '../account'
 import { CourseCover } from '../components/CourseCover'
 import { logInfo, logWarn } from '../core/log'
 import { syncCoursesWithServer } from '../courses/account'
 import { readCourseFile } from '../courses/courseFile'
-import { foundInFile, openCourseLink, type FoundCourse } from '../courses/courseLink'
+import { addressIn, foundInFile, openCourseLink, type FoundCourse } from '../courses/courseLink'
 import { readSavedCourses } from '../courses/saved'
-import { AI_CHOICES } from '../create/ai'
 import { connectPath } from '../create/createPlace'
 import type { NavigateOptions } from '../shell/place'
 import { Key } from '../ui/key'
@@ -27,32 +25,57 @@ export interface AddCourseSheetProps {
 /** What was found, waiting for the person to say yes. */
 type Shown = { kind: 'found'; course: FoundCourse; from: 'file' | 'link' } | { kind: 'have'; id: string; name: string }
 
+/** How long typing rests before the link is looked up. A pasted one is looked up at once. */
+const TYPING_RESTS = 600
+
 const coursePath = (id: string) => `/course/${encodeURIComponent(id)}`
 
-/** The one place to add a course: one an AI made, a link, a file, or Community (N91). */
+/** The one place to add a course: a link or a file. One an AI made arrives by itself, so here it only leads to connecting it. */
 export function AddCourseSheet({ open, isOffline, onClose, onNavigate, onNotice }: AddCourseSheetProps) {
   const account = useAccount()
   const fileInput = useRef<HTMLInputElement>(null)
+  const pasted = useRef(false)
+  const resting = useRef<number | undefined>(undefined)
+  /** Counts what was asked, so only the answer to the last question is shown. */
+  const asked = useRef(0)
   const [link, setLink] = useState('')
-  const [busy, setBusy] = useState<'link' | 'account' | null>(null)
+  const [busy, setBusy] = useState(false)
   const [shown, setShown] = useState<Shown | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
-  const [arrived, setArrived] = useState<{ say: string; id?: string } | null>(null)
 
   // Each opening starts clean; while it leaves it keeps what it showed.
   useEffect(() => {
     if (!open) return
     setLink('')
-    setBusy(null)
+    setBusy(false)
     setShown(null)
     setProblem(null)
-    setArrived(null)
+    // A course an AI just made is fetched without anyone asking for it.
+    let here = true
+    const before = new Set(readSavedCourses().map(record => record.id))
+    void syncCoursesWithServer().then(reached => {
+      const added = readSavedCourses().filter(record => !before.has(record.id))
+      logInfo('add', 'add.account_checked', 'Asked the account for new courses.', { reached, added: added.length })
+      if (!added.length) return
+      markHasHadCourse()
+      if (!here) return
+      const [first] = added
+      if (added.length === 1) onNotice?.(`${first!.name} is in your Library`, { label: 'Open', onPress: () => onNavigate(coursePath(first!.id), { replace: true }) })
+      else onNotice?.(`${added.length} new courses are in your Library`)
+    })
+    return () => {
+      here = false
+      asked.current++
+      window.clearTimeout(resting.current)
+    }
   }, [open])
 
   const clear = () => {
+    asked.current++
+    window.clearTimeout(resting.current)
+    setBusy(false)
     setShown(null)
     setProblem(null)
-    setArrived(null)
   }
 
   const chooseFile = async (file: File | null) => {
@@ -67,34 +90,25 @@ export function AddCourseSheet({ open, isOffline, onClose, onNavigate, onNotice 
     setShown({ kind: 'found', course: foundInFile(read.course, 'file'), from: 'file' })
   }
 
-  const checkLink = async (event: FormEvent) => {
-    event.preventDefault()
-    if (busy || !link.trim()) return
+  const look = async (text: string) => {
     clear()
-    setBusy('link')
-    const answer = await openCourseLink(link, account?.email)
-    setBusy(null)
+    if (!text.trim()) return
+    const mine = asked.current
+    setBusy(true)
+    const answer = await openCourseLink(text, account?.email)
+    if (mine !== asked.current) return
+    setBusy(false)
     if (answer.kind === 'problem') setProblem(answer.say)
     else if (answer.kind === 'have') setShown(answer)
     else setShown({ ...answer, from: 'link' })
   }
 
-  const checkAccount = async () => {
+  const changeLink = (text: string) => {
+    setLink(text)
     clear()
-    setBusy('account')
-    const before = new Set(readSavedCourses().map(record => record.id))
-    const reached = await syncCoursesWithServer()
-    const added = readSavedCourses().filter(record => !before.has(record.id))
-    setBusy(null)
-    logInfo('add', 'add.account_checked', 'Asked the account for new courses.', { reached, added: added.length })
-    if (!reached) {
-      setProblem('Syntax could not reach your account. Try again.')
-      return
-    }
-    if (added.length) markHasHadCourse()
-    setArrived(added.length === 1
-      ? { say: `${added[0]!.name} is in your Library.`, id: added[0]!.id }
-      : { say: added.length ? `${added.length} courses are in your Library.` : 'Nothing new yet. Your Library has all that is on this account.' })
+    if (pasted.current) void look(text)
+    else if (addressIn(text)) resting.current = window.setTimeout(() => void look(text), TYPING_RESTS)
+    pasted.current = false
   }
 
   const add = (course: FoundCourse, from: 'file' | 'link', start: boolean) => {
@@ -152,86 +166,52 @@ export function AddCourseSheet({ open, isOffline, onClose, onNavigate, onNotice 
           {found?.course.quietLine && <p className="sx-add-muted">{found.course.quietLine}</p>}
           {found?.course.changed && <p className="sx-add-muted" data-testid="add-import-changed">{found.course.changed}</p>}
           {problem && <p className="sx-add-problem" role="alert" data-testid="add-import-error">{problem}</p>}
-          <button type="button" className="sx-add-text" data-testid="add-back" onClick={clear}>Add Something Else</button>
+          <button type="button" className="sx-add-text" data-testid="add-back" onClick={() => { setLink(''); clear() }}>Add Something Else</button>
         </div>
       ) : (
         <div className="sx-add">
-          <section className="sx-add-part" aria-labelledby="add-ai-title">
-            <div className="sx-add-head">
-              <h3 id="add-ai-title" className="sx-add-title">Made With an AI?</h3>
-              <span className="sx-add-marks" aria-hidden="true">
-                {AI_CHOICES.map(ai => <img key={ai.id} src={ai.mark} alt="" width={18} height={18} />)}
-              </span>
-            </div>
-            <p className="sx-add-words">Nothing to add. A course Claude, ChatGPT or Gemini made in Syntax shows up in your Library by itself.</p>
-            <p className="sx-add-muted">
-              Not there? Your AI has to be connected to {account?.email ?? 'this account'}. Grok can't connect to Syntax yet.
-            </p>
-            <div className="sx-add-row">
-              <Key tone="quiet" size="small" width="words" disabled={isOffline || busy !== null} data-testid="add-check-account" onClick={() => void checkAccount()}>
-                {busy === 'account' ? 'Checking' : 'Check Now'}
-              </Key>
-              <button type="button" className="sx-add-text" data-testid="add-connect-ai" onClick={() => onNavigate(connectPath())}>Connect Your AI</button>
-            </div>
-            {arrived && (
-              <p className="sx-add-words" role="status" data-testid="add-arrived">
-                {arrived.say}{' '}
-                {arrived.id && <button type="button" className="sx-add-text" onClick={() => onNavigate(coursePath(arrived.id!), { replace: true })}>Open It</button>}
-              </p>
-            )}
-          </section>
-
-          <section className="sx-add-part" aria-labelledby="add-link-title">
-            <h3 id="add-link-title" className="sx-add-title">Have a Link or a File?</h3>
-            <form className="sx-add-row" onSubmit={event => void checkLink(event)}>
-              <input
-                type="text"
-                inputMode="url"
-                autoCapitalize="off"
-                autoComplete="off"
-                autoCorrect="off"
-                spellCheck={false}
-                enterKeyHint="go"
-                value={link}
-                onChange={event => setLink(event.target.value)}
-                placeholder="Paste a Course Link"
-                aria-label="Course Link"
-                className="sx-add-input"
-                data-testid="add-link-input"
-              />
-              <Key type="submit" size="small" width="words" disabled={busy !== null || !link.trim()} data-testid="add-check-link-btn">
-                {busy === 'link' ? 'Looking' : 'Find'}
-              </Key>
-            </form>
-            {isOffline && <p className="sx-add-muted" data-testid="add-link-offline-note">You're offline. A file still works.</p>}
-            <input
-              ref={fileInput}
-              type="file"
-              accept=".syntax,.syntaxcourse,.json"
-              hidden
-              data-testid="add-file-input"
-              onChange={event => {
-                void chooseFile(event.target.files?.[0] ?? null)
-                event.target.value = ''
-              }}
-            />
-            <Key tone="quiet" size="small" width="full" data-testid="add-choose-file-btn" onClick={() => fileInput.current?.click()}>Choose a File</Key>
-            {problem && <p className="sx-add-problem" role="alert" data-testid="add-import-error">{problem}</p>}
-          </section>
-
-          <a
-            href="/community"
-            className="sx-add-community"
-            data-testid="add-browse-community"
-            onClick={event => {
-              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+          <form
+            className="sx-add-link"
+            onSubmit={event => {
               event.preventDefault()
-              onNavigate('/community')
+              void look(link)
             }}
           >
-            Browse Community
-            <ChevronRight size={18} strokeWidth={2} aria-hidden="true" />
-          </a>
+            <input
+              type="text"
+              inputMode="url"
+              autoCapitalize="off"
+              autoComplete="off"
+              autoCorrect="off"
+              spellCheck={false}
+              enterKeyHint="go"
+              value={link}
+              onPaste={() => { pasted.current = true }}
+              onChange={event => changeLink(event.target.value)}
+              placeholder="Paste a Course Link"
+              aria-label="Course Link"
+              className="sx-add-input"
+              data-testid="add-link-input"
+            />
+            <span className="sx-add-looking" role="status">{busy ? 'Looking' : ''}</span>
+          </form>
+          {problem && <p className="sx-add-problem" role="alert" data-testid="add-import-error">{problem}</p>}
+          {isOffline && <p className="sx-add-muted" data-testid="add-link-offline-note">You're offline. A file still works.</p>}
+          <input
+            ref={fileInput}
+            type="file"
+            accept=".syntax,.syntaxcourse,.json"
+            hidden
+            data-testid="add-file-input"
+            onChange={event => {
+              void chooseFile(event.target.files?.[0] ?? null)
+              event.target.value = ''
+            }}
+          />
+          <div className="sx-add-keys">
+            <Key tone="quiet" size="small" width="full" data-testid="add-choose-file-btn" onClick={() => fileInput.current?.click()}>Choose a File</Key>
+            <Key tone="quiet" size="small" width="full" data-testid="add-connect-ai" onClick={() => onNavigate(connectPath())}>Connect Your AI</Key>
+          </div>
         </div>
       )}
     </Sheet>

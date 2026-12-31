@@ -249,16 +249,35 @@ describe('Settings, Courses (/settings/courses)', () => {
 })
 
 describe('Add screen (/add)', () => {
-  it('says what to do after making one with an AI, takes a link or a file, and points to Community', async () => {
+  it('takes a link or a file, leads to connecting an AI, and has nothing to press to check', async () => {
     const loc = memoryLocation({ path: '/add', record: true })
     render(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} />)
 
-    expect(await screen.findByTestId('add-course')).toBeTruthy()
-    expect(screen.getByTestId('add-check-account')).toBeTruthy()
+    const sheet = await screen.findByTestId('add-course')
     expect(screen.getByTestId('add-link-input')).toBeTruthy()
     expect(screen.getByTestId('add-choose-file-btn')).toBeTruthy()
-    fireEvent.click(screen.getByTestId('add-browse-community'))
-    expect(screen.getByTestId('page-community')).toBeTruthy()
+    expect(within(sheet).queryByRole('button', { name: /check|find/i })).toBeNull()
+    fireEvent.click(screen.getByTestId('add-connect-ai'))
+    expect(loc.history.at(-1)).toMatch(/^\/create/)
+  })
+
+  it('looks a pasted link up by itself, and says nothing while one is still being typed', async () => {
+    const loc = memoryLocation({ path: '/add' })
+    render(<SiteApp channelOverride="dev" routerHook={loc.hook} />)
+    const input = await screen.findByTestId('add-link-input')
+    fireEvent.change(input, { target: { value: 'app.syn' } })
+    expect(screen.queryByTestId('add-import-error')).toBeNull()
+
+    fireEvent.paste(input)
+    fireEvent.change(input, { target: { value: 'https://app.syntax1.one/get/course/sample-boolean-circuits' } })
+    expect(await screen.findByTestId('add-import-preview')).toBeTruthy()
+
+    fireEvent.click(screen.getByTestId('add-back'))
+    const again = screen.getByTestId<HTMLInputElement>('add-link-input')
+    expect(again.value).toBe('')
+    fireEvent.paste(again)
+    fireEvent.change(again, { target: { value: 'not a link' } })
+    expect((await screen.findByTestId('add-import-error')).textContent).toContain("isn't a link")
   })
 
   it('offers .syntax first and opens a course saved as .syntax (N58)', async () => {

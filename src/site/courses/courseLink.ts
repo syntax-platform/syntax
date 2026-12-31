@@ -141,7 +141,7 @@ async function fileAddress(url: URL): Promise<LinkAnswer> {
 
 export async function openCourseLink(pasted: string, email?: string): Promise<LinkAnswer> {
   const url = addressIn(pasted)
-  if (!url) return { kind: 'problem', say: "That isn't a link. It starts with https://." }
+  if (!url) return { kind: 'problem', say: "That isn't a link." }
   const id = syntaxCourseIn(url)
   return id ? syntaxAddress(id, email) : fileAddress(url)
 }
