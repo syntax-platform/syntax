@@ -80,3 +80,16 @@ it('lays it out again once a font has come in, until it is let go', () => {
   expect(quiet.jobs).toHaveLength(0)
   Reflect.deleteProperty(document, 'fonts')
 })
+
+it('stands what never ends still while it is out of sight, and lets it go on from there', () => {
+  const animation = (iterations: number, playbackRate = 1) => ({ playbackRate, effect: { getComputedTiming: () => ({ iterations }) } })
+  const [loop, slow, once] = [animation(Infinity), animation(Infinity, 0.5), animation(1)]
+  const page = document.createElement('div')
+  page.append(part('page', []))
+  page.getAnimations = () => [loop, slow, once] as unknown as Animation[]
+  const stop = keepLaidOut(page, () => [...page.children])
+  quietMoment()
+  expect([loop, slow, once].map(({ playbackRate }) => playbackRate)).toEqual([0, 0, 1])
+  stop()
+  expect([loop, slow, once].map(({ playbackRate }) => playbackRate)).toEqual([1, 0.5, 1])
+})
