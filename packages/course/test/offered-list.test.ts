@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkCourse, craftProblems, craftProblemsAdded, gateOf, lessonTypeInShort, LESSON_TYPES, OFFERED, offeredOf, readLessonType, type CourseDoc, type PageDoc } from '../src/index.js'
+import { checkCourse, craftProblems, craftProblemsAdded, gateOf, lessonTypeInShort, LESSON_TYPES, OFFERED, offeredOf, readLessonType, typesFor, TYPE_SUBJECTS, type CourseDoc, type PageDoc } from '../src/index.js'
 import { courseLessonTypes } from '../src/parts/index.js'
 
 const all = courseLessonTypes()
@@ -24,6 +24,20 @@ describe('the one list of lesson types', () => {
       const [first] = refused(page('a', kind, all.get(kind)!.example))
       expect(first, kind).toMatchObject({ message: `New pages are not made as ${kind}.`, fix: `Use ${line.instead} instead.` })
     }
+  })
+
+  it('says for each subject only what is finished, each in a few words', () => {
+    for (const subject of TYPE_SUBJECTS) {
+      const types = Object.entries(typesFor(subject))
+      expect(types.length, subject).toBeGreaterThan(5)
+      for (const [kind, what] of types) {
+        expect(OFFERED, `${subject}: ${kind}`).toContain(kind)
+        expect(what.length, `${subject}: ${kind}`).toBeLessThanOrEqual(70)
+      }
+    }
+    expect(Object.keys(typesFor('maths'))).not.toContain('logic-gates')
+    const served = new Set(TYPE_SUBJECTS.flatMap(subject => Object.keys(typesFor(subject))))
+    expect(OFFERED.filter(kind => !served.has(kind))).toEqual([])
   })
 
   it('refuses the unfinished half of a lesson type, and takes the other', () => {

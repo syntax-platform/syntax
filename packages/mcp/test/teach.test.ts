@@ -100,7 +100,8 @@ it('teaches a topic with the lesson types it uses', () => {
   assert.doesNotMatch(kept('maths', 'Percentages'), /build-from-tiles|- plot/)
   assert.match(kept('maths', 'Quadratic equations'), /- build-from-tiles[\s\S]*- plot/)
   assert.match(howToPlan({ subject: 'maths', topic: 'Logic puzzles', request: 'ready' }), /They solve, on every page[\s\S]*# Logic puzzles/)
-  assert.doesNotMatch(kept('science', 'Electric circuits'), /- plot|- solve-clues/)
+  assert.match(kept('science', 'Electric circuits'), /- plot/)
+  lacks(kept('science', 'Electric circuits'), 'solve-clues')
   lacks(kept('science', 'Electric circuits'), 'change-and-see')
 })
 

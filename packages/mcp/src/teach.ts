@@ -3,7 +3,7 @@
 // teaching are handed out in answers, at the moment each is needed: how the subject is taught, before the plan; how a
 // page is written, before the first lesson; what comes next, after each one. The rules a plan and a lesson are held to
 // are the course's own, in packages/course/src/plan.ts.
-import { ALL_OFFERED, scienceUnit, lessonTypeInShort, LEVEL_NAMES, LEVELS, somethingToMake, wordsFor, type CourseDoc, type LessonTypes, type LessonDoc, type Level, type Offers } from '@syntax-platform/course'
+import { ALL_OFFERED, scienceUnit, lessonTypeInShort, LEVEL_NAMES, LEVELS, somethingToMake, typesFor, wordsFor, type CourseDoc, type LessonTypes, type LessonDoc, type Level, type Offers } from '@syntax-platform/course'
 import { rulesOf } from '@syntax-platform/course/languages'
 import { codeTopic, writeIn, howToMend, LEARNED_BY, LESSON_PAGES, OPENING_PAGES, levelOf, namedBy, nextLesson, PICTURE_ASK, planInEnglish, runsHere, standsAlone, subjectWords, wayOf, workIn, type Plan, type PlanInput, type Teaching, type Way } from '@syntax-platform/course/plan'
 import { ASKING, GUIDE_NOTES, givenAt, LEVEL_NOTES, REFERENCES, SUBJECT_NOTES } from './directions.ts'
@@ -29,8 +29,12 @@ export function keyOf(subject: Teaching, level: Level): string {
   for (const char of SUBJECT_NOTES[subject]! + LEVEL_NOTES[level]! + givenAt('plan')) hash = (Math.imul(hash, 33) ^ char.codePointAt(0)!) >>> 0
   return `${subject}-${level}-${hash.toString(36).slice(-4)}`
 }
+/** The lesson types of a subject and what each is for: from the one list, or the plan's own for a subject that is not open. */
+const servedBy = (way: Way): (readonly [kind: string, does?: string])[] =>
+  way === 'maths' || way === 'science' ? Object.entries(typesFor(way)) : way === 'code' ? Object.entries(typesFor('coding')) : [...LEARNED_BY[way]]
+
 function foundOn(way: Way, topic: string, offers: Offers, rover: boolean, language: string): string {
-  const pages = LEARNED_BY[way].filter(([kind]) => offers.get(kind) && runsHere(kind, way, language) && !(kind === 'logic-gates' && !LOGIC.test(topic)) && !(kind === 'drive-rover' && !rover) && !(way === 'maths' && DRAWS.includes(kind) && !DRAWN.test(topic)))
+  const pages = servedBy(way).filter(([kind]) => kind !== 'text' && offers.get(kind) && runsHere(kind, way, language) && !(kind === 'logic-gates' && !LOGIC.test(topic)) && !(kind === 'drive-rover' && !rover) && !(way === 'maths' && DRAWS.includes(kind) && !DRAWN.test(topic)))
   return `The pages it can be learned by: ${pages.map(([kind, does]) => (does ? `${kind} (${does})` : kind)).join(', ')}.`
 }
 const isClaude = (app: string | undefined) => /\bclaude\b/i.test(app ?? '')
@@ -85,7 +89,7 @@ function lessonTypesText(types: LessonTypes, plan: Plan): string {
   const topic = [plan.topic, plan.unit].filter(Boolean).join(' ')
   const way = wayOf(plan.subject, topic)
   const programming = codeTopic(plan)
-  const kinds = new Set(['text', 'choose-many', ...LEARNED_BY[way].map(([kind]) => kind)])
+  const kinds = new Set(['text', ...servedBy(way).map(([kind]) => kind)])
   return types.list().flatMap(({ kind, purpose }) => {
     if (!kinds.has(kind) || !runsHere(kind, way, programming)) return []
     if (kind === 'solve-clues' && !planInEnglish(plan)) return []
