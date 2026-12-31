@@ -2,6 +2,7 @@
 // door (server/src/door.ts), the website calls them by name, and the MCP lists them as its tools.
 // Inputs check the shape only: the course core checks courses and edits and says where and what to write.
 import { z } from 'zod'
+import { LESSON_ORDERS } from './progression.js'
 import { Course, PageContent, type CourseDoc, type LessonDoc, type PageDoc } from './doc.js'
 import { listOps, type OpCall } from './ops.js'
 import { OFFERED } from './offered.js'
@@ -96,6 +97,9 @@ const Version = z.int().min(1)
 const CourseAnswer = z.custom<CourseDoc>(value => !!value && typeof value === 'object')
 /** The course's level, beside it and not inside (level.ts), because an older Syntax refuses a course with a field it does not know. */
 const BesideLevel = z.string().optional().describe('Who the course is for, like "high-school".')
+/** Chapters and the lesson order, beside it for the same reason. No AI writes them now; courses that have them still open. */
+const BesideChapters = z.array(z.object({ id: z.string(), name: z.string(), about: z.string().optional(), lessons: z.array(z.string()) })).optional().describe('The chapters, in order, each with its lesson ids.')
+const BesideOrder = z.enum(LESSON_ORDERS).optional()
 const ProblemShape = z.object({ code: z.string(), at: z.string(), message: z.string(), fix: z.string().optional() })
 /** Who made something: the account it belongs to, never words inside the document. Only an admin makes an account official. */
 const MakerShape = z.object({ id: z.string(), name: z.string(), official: z.boolean() })
@@ -194,9 +198,9 @@ export const ACTIONS = {
   read_course: {
     ...ROUTES.read_course, gate: 'viewer', quiet: true,
     // A caller from before levels refuses an answer that has one, so it comes only when asked for.
-    input: z.object({ courseId: CourseId, knows: z.literal('level').optional() }),
+    input: z.object({ courseId: CourseId, knows: z.enum(['level', 'level,chapters', 'level,chapters,order']).optional() }),
     answer: z.object({
-      id: z.string(), version: Version, course: CourseAnswer, level: BesideLevel, role: z.enum(ROLES),
+      id: z.string(), version: Version, course: CourseAnswer, level: BesideLevel, chapters: BesideChapters, order: BesideOrder, role: z.enum(ROLES),
       linkAccess: z.enum(LINK_ACCESS).describe('What anyone with the link may do.'),
       status: z.enum(['draft', 'published']),
       listed: z.boolean().describe('Whether the course is listed in Community.'),
@@ -277,6 +281,8 @@ export const ACTIONS = {
     input: z.object({
       course: z.unknown().optional(),
       level: BesideLevel,
+      chapters: BesideChapters,
+      order: BesideOrder,
       asked: z.string().max(500).optional().describe('The request, in one sentence, with its first change.'),
       requestId: RequestId,
     }),
@@ -436,7 +442,7 @@ const editLine = ({ op, args }: ReturnType<typeof listOps>[number]): string => {
 }
 
 /** What Syntax fills in, or the person decides. An AI is not asked for them. */
-const FILLED_IN = ['schemaVersion', 'kind', 'author', 'picture', 'levelSize', 'freeOrder']
+const FILLED_IN = ['schemaVersion', 'kind', 'author', 'picture', 'levelSize', 'order', 'freeOrder']
 
 const FIGURE = '{ "figure": { "type": "code", "language", "code" } or { "type": "bars", "title", "bars": [{ "label", "value" }] } }'
 const BEFORE = `One thing shown above the question: { "text" }, { "picture", "alt" }, ${FIGURE}, or { "plot" } without a goal.`

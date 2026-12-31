@@ -226,9 +226,9 @@ export async function readMadeCourseById(courseId: string): Promise<Result<MadeC
   if (!serverUrl()) return { ok: false, why: 'not-set-up', say: 'This copy of Syntax has no course server yet.' }
 
   if (courseId.length > 64) return { ok: false, why: 'failed', say: 'This link does not name a course. Open it from Your Courses.' }
-  const reply = await callAction('read_course', { courseId, knows: 'level' })
+  const reply = await callAction('read_course', { courseId, knows: 'level,chapters,order' })
   if (!reply.ok) return { ok: false, why: reply.why, say: reply.say }
-  const doc = withLevel(reply.value.course as unknown as CourseDoc, reply.value.level)
+  const doc = withLevel(reply.value.course as unknown as CourseDoc, reply.value.level, reply.value.chapters, reply.value.order)
   const listed = reply.value.status === 'published' || reply.value.listed
   return {
     ok: true,
@@ -256,9 +256,9 @@ export async function readMadeCourseDoc(course: MadeCourse): Promise<Result<Cour
   if (course.doc) return { ok: true, value: course.doc }
   if (devBridge?.active()) return devBridge.readDoc(course)
   if (course.serverId) {
-    const reply = await callAction('read_course', { courseId: course.serverId, knows: 'level' })
+    const reply = await callAction('read_course', { courseId: course.serverId, knows: 'level,chapters,order' })
     if (!reply.ok) return { ok: false, why: reply.why, say: reply.say }
-    return { ok: true, value: withLevel(reply.value.course as unknown as CourseDoc, reply.value.level) }
+    return { ok: true, value: withLevel(reply.value.course as unknown as CourseDoc, reply.value.level, reply.value.chapters, reply.value.order) }
   }
   return { ok: false, why: 'failed', say: 'This course has no pages yet.' }
 }
