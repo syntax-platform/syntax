@@ -1,14 +1,19 @@
-import { useEffect, useRef, useState } from 'react'
+import type { CourseDoc } from '@syntax-platform/course'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useAccount } from '../account'
-import { CourseCover } from '../components/CourseCover'
 import { logInfo, logWarn } from '../core/log'
+import { officialCourses } from '../courses'
 import { syncCoursesWithServer } from '../courses/account'
 import { readCourseFile } from '../courses/courseFile'
-import { addressIn, foundInFile, openCourseLink, type FoundCourse } from '../courses/courseLink'
+import { addressIn, foundInFile, foundInSyntax, openCourseLink, type FoundCourse, type LinkAnswer } from '../courses/courseLink'
+import { coverOfDoc } from '../courses/fromDoc'
 import { readSavedCourses } from '../courses/saved'
 import { connectPath } from '../create/createPlace'
+import { CourseGround, courseColorVars } from '../home/HomeDecor'
+import { LessonObject, LessonTile } from '../pixelCards/LessonTile'
 import type { NavigateOptions } from '../shell/place'
 import { Key } from '../ui/key'
+import { pressLink } from '../ui/page'
 import { Sheet } from '../ui/sheet'
 import { markHasHadCourse } from '../welcome/hadCourse'
 import { plainCover } from './tabs/installedItems'
@@ -23,14 +28,15 @@ export interface AddCourseSheetProps {
 }
 
 /** What was found, waiting for the person to say yes. */
-type Shown = { kind: 'found'; course: FoundCourse; from: 'file' | 'link' } | { kind: 'have'; id: string; name: string }
+type Shown = { kind: 'found'; course: FoundCourse; from: 'file' | 'link' | 'syntax' } | Extract<LinkAnswer, { kind: 'have' }>
 
 /** How long typing rests before the link is looked up. A pasted one is looked up at once. */
 const TYPING_RESTS = 600
 
+const lessonsLine = (count: number) => `${count} ${count === 1 ? 'Lesson' : 'Lessons'}`
 const coursePath = (id: string) => `/course/${encodeURIComponent(id)}`
 
-/** The one place to add a course: a link or a file. One an AI made arrives by itself, so here it only leads to connecting it. */
+/** The one place to add a course: a link, a file, or one of Syntax's own. One an AI made arrives by itself. */
 export function AddCourseSheet({ open, isOffline, onClose, onNavigate, onNotice }: AddCourseSheetProps) {
   const account = useAccount()
   const fileInput = useRef<HTMLInputElement>(null)
@@ -111,7 +117,7 @@ export function AddCourseSheet({ open, isOffline, onClose, onNavigate, onNotice 
     pasted.current = false
   }
 
-  const add = (course: FoundCourse, from: 'file' | 'link', start: boolean) => {
+  const add = ({ course, from }: Extract<Shown, { kind: 'found' }>) => {
     const added = course.add()
     if (!added.ok) {
       logWarn('add', 'add.install_failed', `Could not add ${course.name}.`, { id: course.id, error: added.error })
@@ -120,17 +126,28 @@ export function AddCourseSheet({ open, isOffline, onClose, onNavigate, onNotice 
     }
     markHasHadCourse()
     logInfo('add', 'add.item_added', `Added ${course.name}.`, { id: added.id, kind: 'course', source: from })
-    const lesson = `${coursePath(added.id)}/lesson/${encodeURIComponent(added.firstLessonId)}`
-    if (start) {
-      onNotice?.(`${course.name} added`)
-      onNavigate(lesson, { replace: true })
-    } else {
-      onNotice?.(`${course.name} added`, { label: 'Start', onPress: () => onNavigate(lesson) })
-      onNavigate(`/library?added=${encodeURIComponent(added.id)}`, { replace: true })
-    }
+    onNotice?.(`${course.name} added`, { label: 'Start', onPress: () => onNavigate(`${coursePath(added.id)}/lesson/${encodeURIComponent(added.firstLessonId)}`) })
+    onNavigate(`/library?added=${encodeURIComponent(added.id)}`, { replace: true })
+  }
+
+  const startOver = () => {
+    setLink('')
+    clear()
+  }
+
+  const pick = (id: string) => {
+    clear()
+    const course = foundInSyntax(id)
+    if (course) setShown({ kind: 'found', course, from: 'syntax' })
   }
 
   const found = shown?.kind === 'found' ? shown : null
+  // Syntax's own courses that are not in this Library, as it was when the pop-up opened.
+  const picks = useMemo(() => {
+    if (!open) return []
+    const here = new Set(readSavedCourses().map(record => record.id))
+    return officialCourses().filter(course => !here.has(course.id))
+  }, [open])
 
   return (
     <Sheet
@@ -138,35 +155,26 @@ export function AddCourseSheet({ open, isOffline, onClose, onNavigate, onNotice 
       onClose={onClose}
       title="Add a Course"
       testId="add-course"
-      footer={found ? (
+      width="wide"
+      footer={shown ? (
         <div className="sx-add-keys">
-          <Key tone="quiet" size="small" width="full" data-testid="add-import-add-only" onClick={() => add(found.course, found.from, false)}>Add</Key>
-          <Key size="small" width="full" data-testid="add-import-add-start" onClick={() => add(found.course, found.from, true)}>Add and Start</Key>
+          <Key tone="quiet" size="small" width="full" data-testid="add-back" onClick={startOver}>Back</Key>
+          {shown.kind === 'found'
+            ? <Key size="small" width="full" data-testid="add-to-library" onClick={() => add(shown)}>Add to Library</Key>
+            : <Key size="small" width="full" data-testid="add-open-course" onClick={() => onNavigate(coursePath(shown.id), { replace: true })}>Open Course</Key>}
         </div>
-      ) : shown?.kind === 'have' ? (
-        <Key size="small" width="full" data-testid="add-open-course" onClick={() => onNavigate(coursePath(shown.id), { replace: true })}>Open Course</Key>
       ) : undefined}
     >
       {shown ? (
         <div className="sx-add" data-testid="add-import-preview">
-          <div className="sx-add-found">
-            <div className="sx-add-cover">
-              <CourseCover
-                course={plainCover(shown.kind === 'found' ? shown.course : shown)}
-                showProgressLine={false}
-              />
-            </div>
-            <div>
-              <p className="sx-add-name">{shown.kind === 'found' ? shown.course.name : shown.name}</p>
-              <p className="sx-add-muted">
-                {shown.kind === 'have' ? 'Already in your Library.' : shown.course.author ? `By ${shown.course.author}` : 'No maker named'}
-              </p>
-            </div>
-          </div>
-          {found?.course.quietLine && <p className="sx-add-muted">{found.course.quietLine}</p>}
+          <FoundCard
+            name={shown.kind === 'found' ? shown.course.name : shown.name}
+            line={shown.kind === 'have' ? 'In Your Library' : shown.course.author && `By ${shown.course.author}`}
+            doc={shown.kind === 'found' ? shown.course.doc : shown.doc}
+          />
+          {found?.course.quietLine && <p className="sx-add-about">{found.course.quietLine}</p>}
           {found?.course.changed && <p className="sx-add-muted" data-testid="add-import-changed">{found.course.changed}</p>}
           {problem && <p className="sx-add-problem" role="alert" data-testid="add-import-error">{problem}</p>}
-          <button type="button" className="sx-add-text" data-testid="add-back" onClick={() => { setLink(''); clear() }}>Add Something Else</button>
         </div>
       ) : (
         <div className="sx-add">
@@ -212,8 +220,42 @@ export function AddCourseSheet({ open, isOffline, onClose, onNavigate, onNotice 
             <Key tone="quiet" size="small" width="full" data-testid="add-choose-file-btn" onClick={() => fileInput.current?.click()}>Choose a File</Key>
             <Key tone="quiet" size="small" width="full" data-testid="add-connect-ai" onClick={() => onNavigate(connectPath())}>Connect Your AI</Key>
           </div>
+          {picks.length > 0 && (
+            <ul className="sx-add-picks" aria-label="Courses by Syntax">
+              {picks.map(course => (
+                <li key={course.id}>
+                  <LessonTile
+                    lesson={plainCover(course)}
+                    line={lessonsLine(course.lessons.length)}
+                    href={`/get/course/${encodeURIComponent(course.id)}`}
+                    testId={`add-pick-${course.id}`}
+                    onClick={event => pressLink(event, () => pick(course.id))}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
     </Sheet>
+  )
+}
+
+/** The course that was found, in its own colour and picture. */
+function FoundCard({ name, line, doc }: { name: string; line: string; doc: CourseDoc | null }) {
+  const cover = doc ? coverOfDoc(doc) : null
+  const picture = plainCover({ id: doc?.id ?? name, name, cover: cover ?? undefined })
+  return (
+    <div className="sx-add-card sx-course-colors" style={courseColorVars(picture.hue)}>
+      <CourseGround courseId={picture.id} />
+      <LessonObject lesson={picture} className="sx-add-card-object" />
+      <div className="sx-add-card-words">
+        <h3 className="sx-add-card-name">{name}</h3>
+        <p className="sx-add-card-line">
+          {line && <span>{line}</span>}
+          {doc && <span>{lessonsLine(doc.lessons.length)}</span>}
+        </p>
+      </div>
+    </div>
   )
 }

@@ -261,6 +261,17 @@ describe('Add screen (/add)', () => {
     expect(loc.history.at(-1)).toMatch(/^\/create/)
   })
 
+  it('offers the courses by Syntax that are not in the Library, and adds the one picked', async () => {
+    const loc = memoryLocation({ path: '/add', record: true })
+    render(<SiteApp channelOverride="dev" routerHook={loc.hook} />)
+    fireEvent.click(await screen.findByTestId('add-pick-sample-orbits-and-gravity'))
+    expect(screen.getByTestId('add-import-preview').textContent).toContain('Orbits and Gravity')
+    fireEvent.click(screen.getByTestId('add-back'))
+    fireEvent.click(screen.getByTestId('add-pick-sample-orbits-and-gravity'))
+    fireEvent.click(screen.getByTestId('add-to-library'))
+    expect(loc.history.at(-1)).toContain('/library?added=sample-orbits-and-gravity')
+  })
+
   it('looks a pasted link up by itself, and says nothing while one is still being typed', async () => {
     const loc = memoryLocation({ path: '/add' })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} />)
@@ -371,7 +382,7 @@ describe('Add screen (/add)', () => {
       render(<SiteApp channelOverride="dev" routerHook={loc.hook} />)
       fireEvent.change(await screen.findByTestId('add-link-input'), { target: { value: 'https://example.org/course.syntax' } })
       fireEvent.submit(screen.getByTestId('add-link-input').closest('form')!)
-      fireEvent.click(await screen.findByTestId('add-import-add-only'))
+      fireEvent.click(await screen.findByTestId('add-to-library'))
       expect(readSavedCourses().map(record => record.name)).toContain('From a Link')
       expect(loc.history?.some(path => path.startsWith('/library'))).toBe(true)
     } finally {

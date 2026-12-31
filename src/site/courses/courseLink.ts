@@ -1,4 +1,5 @@
 // What a pasted link leads to: a page of Syntax that an AI or a person handed out, or a course file on the web.
+import type { CourseDoc } from '@syntax-platform/course'
 import { logWarn } from '../core/log'
 import { callAction, callServer, serverUrl } from '../core/server'
 import { courseIdFromLink, courseIdToAdd } from './courseIds'
@@ -14,11 +15,13 @@ export interface FoundCourse {
   author: string
   quietLine: string
   changed: string
+  /** What its picture, colour and size are read from. */
+  doc: CourseDoc
   add: () => { ok: true; id: string; firstLessonId: string } | { ok: false; error: string }
 }
 
 export type LinkAnswer =
-  | { kind: 'have'; id: string; name: string }
+  | { kind: 'have'; id: string; name: string; doc: CourseDoc | null }
   | { kind: 'found'; course: FoundCourse }
   | { kind: 'problem'; say: string }
 
@@ -55,6 +58,7 @@ function toAdd(draft: CourseFromFile, record: (id: string) => CourseToSave, id: 
     author: draft.author,
     quietLine: draft.quietLine,
     changed: draft.changed,
+    doc: draft.doc,
     add: () => {
       const saved = saveCourse(record(id()))
       return saved.ok
@@ -69,7 +73,8 @@ export function foundInFile(draft: CourseFromFile, source: 'file' | 'link'): Fou
   return toAdd(draft, id => ({ ...draft, id, source, isSample: false }), () => courseIdToAdd(draft.doc))
 }
 
-function official(id: string): FoundCourse | null {
+/** One of Syntax's own courses. */
+export function foundInSyntax(id: string): FoundCourse | null {
   const doc = syntaxCourse(id)
   if (!doc) return null
   return {
@@ -78,6 +83,7 @@ function official(id: string): FoundCourse | null {
     author: 'Syntax',
     quietLine: doc.description ?? '',
     changed: '',
+    doc,
     add: () => (installOfficialCourseById(id) ? { ok: true, id, firstLessonId: firstLesson(doc.lessons) } : { ok: false, error: FULL }),
   }
 }
@@ -107,8 +113,8 @@ async function published(serverId: string): Promise<FoundCourse | null | 'offlin
 
 async function syntaxAddress(id: string, email: string | undefined): Promise<LinkAnswer> {
   const here = readSavedCourses().find(record => record.serverId === id || record.id === id)
-  if (here) return { kind: 'have', id: here.id, name: here.name }
-  let course: FoundCourse | null | 'offline' = official(id)
+  if (here) return { kind: 'have', id: here.id, name: here.name, doc: here.doc ?? syntaxCourse(here.id) ?? null }
+  let course: FoundCourse | null | 'offline' = foundInSyntax(id)
   if (!course && serverUrl()) {
     course = await onAccount(id)
     if (!course) course = await published(id)
