@@ -1,3 +1,4 @@
+import { labelOf } from '../whatsNew/banner/choose'
 import { signedInLink } from './auth/sessionToken'
 import { logInfo } from './log'
 import { readText, writeText } from './storage/device'
@@ -150,10 +151,13 @@ export function leaveAlpha(navigate: (url: string) => void = url => window.locat
   navigate(destination)
 }
 
-/** Human-readable version label, such as "v0.1.0". */
-export function getVersionLabel(): string {
+/** This build's version tag, such as "v1.0.0-beta.26": what its banner in What's New is made from. */
+export function getVersionTag(): string {
   const raw = (import.meta.env?.VITE_RELEASE_TAG ?? import.meta.env?.VITE_SYNTAX_VERSION ?? '0.1.0')
     .trim()
     .replace(/^v/i, '')
-  return raw ? `v${raw}` : 'v0.1.0'
+  return `v${raw || '0.1.0'}`
 }
+
+/** The version as it is written everywhere, such as "v1.0.0 Beta 26". */
+export const getVersionLabel = (): string => labelOf({ id: '', version: getVersionTag() })

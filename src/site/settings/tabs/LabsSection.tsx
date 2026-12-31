@@ -24,7 +24,7 @@ export interface LabsSectionProps {
 
 function badgeFor(lab: LabDefinition, isBeta: boolean): string {
   if (lab.rollout === 'default') return 'Default'
-  if (lab.rollout === 'beta') return isBeta ? 'On in Beta' : 'In Beta'
+  if (lab.rollout === 'beta') return isBeta ? 'New' : 'In Beta'
   return 'Experimental'
 }
 
@@ -66,8 +66,8 @@ export const LabsSection = memo(function LabsSection({ onNotice }: LabsSectionPr
     <Section title="Experimental Features" className="sx-set-card-labs" testId="settings-labs-section">
       <p className="sx-labs-intro">
         {hasBetaDefaults
-          ? 'Upcoming features start turned on here in Beta while Stable keeps the previous design. Switch anything off or back on anytime.'
-          : 'Early features we are still refining. Everything here is off by default on Stable and can be switched off anytime.'}
+          ? 'New features start turned on here while we try them. Switch anything off or back on anytime.'
+          : 'Early features we are still refining. Switch anything on or off anytime.'}
       </p>
       <RowList>
         {LAB_LIST.map(lab => (
@@ -96,7 +96,7 @@ export const LabsSection = memo(function LabsSection({ onNotice }: LabsSectionPr
         <RowList className="sx-set-last">
           <Row
             title="Reset Labs"
-            meta={hasBetaDefaults ? 'Restore Beta defaults for every feature here' : 'Turn all experimental features back off'}
+            meta={hasBetaDefaults ? 'Put every feature here back as it started' : 'Turn all experimental features back off'}
             testId="settings-labs-reset-row"
             end={
               <Button

@@ -5,7 +5,8 @@ import { Key } from '../ui/key'
 import { Sheet } from '../ui/sheet'
 import { readPile } from '../ui/sheet/pile'
 import type { Change } from './changes'
-import { UpdateBanner, UpdateMeta, UpdateParts, UpdateRow } from './Update'
+import { labelOf } from './banner/choose'
+import { dayName, UpdateBanner, UpdateBrief, UpdateParts } from './Update'
 import { markWhatsNewSeen, unseenChanges, useSeenOnScreen } from './whatsNewState'
 import './whatsNew.css'
 
@@ -87,17 +88,19 @@ export function WhatsNew({ mayOpenNow, onNavigate }: { mayOpenNow: boolean; onNa
       {headline && (
         <div className="sx-whats-new" data-testid="whats-new-list">
           <article data-testid="whats-new-headline">
-            <UpdateMeta change={headline} day />
+            <p className="sx-news-meta"><time dateTime={headline.date}>{dayName(headline.date)}</time></p>
+            {labelOf(headline) && <p className="sx-news-version" data-testid="whats-new-version">{labelOf(headline)}</p>}
             <h2 className="sx-news-name">{headline.name}</h2>
             {headline.intro && <p className="sx-news-intro">{headline.intro}</p>}
             <UpdateParts change={headline} onGo={close} />
           </article>
           {others.length > 0 && (
             <section>
-              <h3 className="sx-news-also">{others.length} More Since Your Last Visit</h3>
-              <ul className="sx-deck">
-                {others.slice(0, ROWS).map(change => <UpdateRow key={change.id} change={change} onGo={close} />)}
+              <h3 className="sx-news-also">Also Since Your Last Visit</h3>
+              <ul className="sx-news-briefs">
+                {others.slice(0, ROWS).map(change => <UpdateBrief key={change.id} change={change} onGo={close} />)}
               </ul>
+              {others.length > ROWS && <p className="sx-news-rest">And {others.length - ROWS} more in all updates.</p>}
             </section>
           )}
         </div>

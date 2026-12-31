@@ -45,6 +45,62 @@
   font-weight: 650;
 }
 
+/* The newest version's number, large in the pop-up. */
+.sx-news-version {
+  margin: 2px 0 0;
+  font-size: 2.25rem;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.sx-news-version + .sx-news-name {
+  font-size: 1.25rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+/* The ones before it, a few lines each with a hairline between. */
+.sx-news-briefs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sx-news-brief {
+  padding: 16px 0;
+  border-top: 1px solid var(--sx-border);
+}
+
+.sx-news-brief .sx-news-meta {
+  font-size: var(--sx-text-meta);
+}
+
+.sx-news-brief-name {
+  margin: 2px 0 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.sx-news-brief > p:not(.sx-news-meta) {
+  margin: 6px 0 0;
+  color: var(--sx-ink-muted);
+  line-height: 1.5;
+}
+
+.sx-news-brief > .sx-news-parts {
+  margin-top: 12px;
+}
+
+.sx-news-rest {
+  margin: 4px 0 0;
+  color: var(--sx-ink-muted);
+  font-size: var(--sx-text-meta);
+}
+
 /* What changed, under the part of Syntax it changed. */
 .sx-news-parts {
   display: grid;
@@ -193,6 +249,17 @@
 
 .sx-sheet[data-testid='whats-new'] .sx-sheet-art img {
   top: 34%;
+}
+
+/* On a short screen the picture gives its room to the words. */
+@media (max-height: 640px) {
+  .sx-sheet[data-testid='whats-new'] .sx-sheet-head {
+    --tall: 116px;
+  }
+
+  .sx-sheet[data-testid='whats-new'] .sx-sheet-title {
+    font-size: 2.25rem;
+  }
 }
 
 /* The newest is told in full, on a sheet over the foot of its banner. */

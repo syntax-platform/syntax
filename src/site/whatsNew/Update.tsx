@@ -1,4 +1,5 @@
 import { Link } from 'wouter'
+import { getChannel } from '../core/channel'
 import { useShownTheme } from '../core/theme/colorMode'
 import { Banner } from './banner/Banner'
 import { BannerLine } from './banner/BannerLine'
@@ -14,14 +15,17 @@ export function dayName(date: string): string {
   return (day.getUTCFullYear() === new Date().getFullYear() ? DAY : DAY_AND_YEAR).format(day)
 }
 
-/** "24 December · 1.0.0 Beta 9" */
+/** Whether to say that a version is only on Beta: only Stable has versions it does not have yet. */
+export const onlyOnBeta = (change: Change, channel = getChannel()) => channel === 'stable' && isBetaChange(change)
+
+/** "24 December · v1.0.0 Beta 9" */
 export function UpdateMeta({ change, day = false }: { change: Change; day?: boolean }) {
   const label = labelOf(change)
   return (
     <p className="sx-news-meta">
       {day && <time dateTime={change.date}>{dayName(change.date)}</time>}
       {label && <span>{label}</span>}
-      {isBetaChange(change) && !label.includes('Beta') && <span data-testid="whats-new-beta">Beta</span>}
+      {onlyOnBeta(change) && !label.includes('Beta') && <span data-testid="whats-new-beta">Beta</span>}
     </p>
   )
 }
@@ -43,21 +47,41 @@ function TryBeta({ change, onTryBeta }: { change: Change; onTryBeta?: () => void
   )
 }
 
-/** One version: its banner, which opens to what changed. */
+/** One version: its banner, which opens to what changed. One whose name says it all does not open. */
 export function UpdateRow({ change, onGo, onTryBeta }: { change: Change; onGo?: () => void; onTryBeta?: () => void }) {
+  const more = Boolean(change.intro || change.parts.length || change.picture || (onTryBeta && isBetaChange(change)))
+  const face = (
+    <>
+      <UpdateBanner change={change} titled={!change.banner?.word} />
+      <BannerLine of={change} name={change.name} beta={onlyOnBeta(change)} opens={more} />
+    </>
+  )
   return (
     <li data-testid="whats-new-update" data-version={change.version}>
-      <details>
-        <summary>
-          <UpdateBanner change={change} titled={!change.banner?.word} />
-          <BannerLine of={change} name={change.name} beta={isBetaChange(change)} />
-        </summary>
-        <div className="sx-deck-more">
-          {change.intro && <p className="sx-news-intro">{change.intro}</p>}
-          <UpdateParts change={change} onGo={onGo} />
-          <TryBeta change={change} onTryBeta={onTryBeta} />
-        </div>
-      </details>
+      {more ? (
+        <details>
+          <summary>{face}</summary>
+          <div className="sx-deck-more">
+            {change.intro && <p className="sx-news-intro">{change.intro}</p>}
+            <UpdateParts change={change} onGo={onGo} />
+            <TryBeta change={change} onTryBeta={onTryBeta} />
+          </div>
+        </details>
+      ) : (
+        <div className="sx-deck-plain">{face}</div>
+      )}
+    </li>
+  )
+}
+
+/** One version as a few quiet lines, for the pop-up: its number and day, its name, and what changed. */
+export function UpdateBrief({ change, onGo }: { change: Change; onGo?: () => void }) {
+  return (
+    <li className="sx-news-brief" data-testid="whats-new-update" data-version={change.version}>
+      <UpdateMeta change={change} day />
+      <h4 className="sx-news-brief-name">{change.name}</h4>
+      {change.intro && <p>{change.intro}</p>}
+      <UpdateParts change={change} onGo={onGo} />
     </li>
   )
 }

@@ -157,7 +157,9 @@ export function tellRelease(points) {
   const shared = new Set(news.flatMap(point => point.authors ?? [])).size > 1
   const parts = new Map()
   for (const { lead, text, authors } of news) {
-    const area = Object.keys(AREAS).find(name => AREAS[name].includes(ending(lead).toLowerCase()))
+    // A commit about two parts, "mcp,course", goes under the first one a learner knows.
+    const scopes = ending(lead).toLowerCase().split(/,\s*/)
+    const area = Object.keys(AREAS).find(name => scopes.some(scope => AREAS[name].includes(scope)))
     const title = area ?? 'Highlights'
     const labs = /\s*\(Labs\)/.test(text)
     parts.set(title, [...(parts.get(title) ?? []), { ...(!area && { lead }), text: text.replace(/\s*\(Labs\)/, ''), ...(shared && authors && { authors }), ...(labs && { labs }) }])
