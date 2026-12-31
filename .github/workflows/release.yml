@@ -1,46 +1,36 @@
 name: Release
 
 # Every Syntax release: docs/running/releases.md explains it.
-# - Alpha: every merge to main, on syntax-alpha.pages.dev with a server and data of its own. It is live before its tests end,
-#   and is published only when they pass and a robot has played it (scripts/play.mjs).
-# - Beta: once a day, or by hand. It ships the commit the newest published Alpha shipped. While Stable is closed it is
-#   also what app.syntax1.one and syntax1.one serve. With `everywhere` it ships the newest commit on main at the same time
-#   as its Alpha, with its tests beside it, and goes back by itself if they or the robot fail.
+# - Beta: once a day, or at once by hand. It ships the newest commit on main, once that passed the tests and a rehearsal
+#   (scripts/rehearse.mjs). While Stable is closed it is also what app.syntax1.one serves, unless that is turned off
+#   (app-site.yml), and syntax1.one.
 # - Stable: by hand, and only while the repository variable STABLE_OPEN is true. It ships what the newest Beta shipped.
 # - Preview: a draft release from any branch that tests this workflow and deploys nothing.
+# A merge to main runs its checks (ci.yml) and releases nothing.
 
 on:
-  push:
-    branches: [main]
   schedule:
     # Early morning in Toronto. Not on the hour, when GitHub is busiest.
     - cron: '17 10 * * *'
   workflow_dispatch:
     inputs:
       channel:
-        description: "beta: ship the newest played Alpha now. alpha: cut an Alpha now. stable: promote the newest Beta. preview: a draft that deploys nothing."
+        description: "beta: ship the newest commit on main now. stable: promote the newest Beta. preview: a draft that deploys nothing."
         required: true
         default: preview
         type: choice
         options:
           - preview
-          - alpha
           - beta
           - stable
       version:
         description: "Stable only: its version, such as 1.0.0. Leave empty for the version the newest Beta previewed."
         required: false
         type: string
-      everywhere:
-        description: "Beta only: ship the newest commit on main now, at the same time as its Alpha. Not for a change to the database."
-        required: false
-        default: false
-        type: boolean
 
-# One release per channel at a time. A running release is never cancelled half way through a deploy;
-# of the merges waiting behind it, only the newest is released.
+# One release per channel at a time. A running release is never cancelled half way through a deploy.
 concurrency:
-  group: release-${{ github.event_name == 'push' && 'alpha' || github.event_name == 'schedule' && 'beta' || inputs.channel }}
+  group: release-${{ github.event_name == 'schedule' && 'beta' || inputs.channel }}
   cancel-in-progress: false
 
 permissions:
@@ -49,10 +39,9 @@ permissions:
 jobs:
   resolve:
     name: Decide the release
-    # PAUSE_ALPHA and PAUSE_BETA set to true stop the ones that come by themselves; by hand they still run.
+    # PAUSE_BETA set to true stops the one that comes by itself; by hand it still runs.
     if: >-
       github.repository == 'syntax-platform/syntax' &&
-      (github.event_name != 'push' || vars.PAUSE_ALPHA != 'true') &&
       (github.event_name != 'schedule' || vars.PAUSE_BETA != 'true')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -82,7 +71,6 @@ jobs:
           CHANNEL: ${{ inputs.channel }}
           VERSION: ${{ inputs.version }}
           STABLE_OPEN: ${{ vars.STABLE_OPEN }}
-          EVERYWHERE: ${{ inputs.everywhere }}
         run: node scripts/release.mjs resolve
       - name: Summary
         if: steps.plan.outputs.tag != ''
@@ -93,10 +81,10 @@ jobs:
         run: |
           echo "Releasing **${NAME}** from \`${SHA}\`." >> "$GITHUB_STEP_SUMMARY"
           if [[ "$SKIP_TESTS" == "true" ]]; then
-            echo "Skipping redundant tests because this exact commit already passed them on the channel before." >> "$GITHUB_STEP_SUMMARY"
+            echo "Skipping redundant tests because this exact commit already passed them on Beta." >> "$GITHUB_STEP_SUMMARY"
           fi
 
-  # Split across three runners like CI. A Beta and a Stable ship a commit that already passed them.
+  # Split across three runners like CI. A Stable ships a commit that already passed them.
   test:
     name: Test the site (${{ matrix.shard }}/3)
     needs: resolve
@@ -206,11 +194,9 @@ jobs:
           VITE_RELEASE_TAG: ${{ needs.resolve.outputs.tag }}
           VITE_SYNTAX_COMMIT: ${{ needs.resolve.outputs.sha }}
           VITE_CLERK_PUBLISHABLE_KEY: ${{ vars.VITE_CLERK_PUBLISHABLE_KEY }}
-          # Beta and Stable share one account server, so courses and AI connections follow a person across both. Alpha has its own.
-          VITE_SYNTAX_SERVER_URL: ${{ needs.resolve.outputs.channel == 'alpha' && vars.SYNTAX_ALPHA_SERVER_URL || vars.SYNTAX_PROD_SERVER_URL }}
-          # Where the site copies a person's courses to when they open Alpha (src/site/core/sync/copyToAlpha.ts).
-          VITE_SYNTAX_ALPHA_SERVER_URL: ${{ vars.SYNTAX_ALPHA_SERVER_URL }}
-          VITE_SYNTAX_CONNECT_URL: ${{ needs.resolve.outputs.channel == 'alpha' && vars.SYNTAX_ALPHA_SERVER_URL || vars.SYNTAX_PROD_SERVER_URL }}/mcp
+          # Beta and Stable share one account server, so courses and AI connections follow a person across both.
+          VITE_SYNTAX_SERVER_URL: ${{ vars.SYNTAX_PROD_SERVER_URL }}
+          VITE_SYNTAX_CONNECT_URL: ${{ vars.SYNTAX_PROD_SERVER_URL }}/mcp
       - run: |
           tar -czf "syntax-site-${{ needs.resolve.outputs.version }}.tar.gz" -C dist .
           touch notes.md
@@ -224,25 +210,92 @@ jobs:
           include-hidden-files: true
           retention-days: 7
 
-  # Alpha does not wait for the tests, so a change can be tried in about two minutes. Its server follows main by itself.
+  # Everything a release does for the first time, it does here first, where nobody's work is: its image is built and
+  # started, its migrations run on a database the release before it filled, and a robot plays the very files that will go
+  # out. Nothing live is touched until this and the tests have passed.
+  rehearse:
+    name: Rehearse it
+    needs: [resolve, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 2s --health-retries 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+          persist-credentials: false
+      - name: Get the release before it
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.resolve.outputs.previous_tag }}
+          path: before
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: site
+      - name: Build its server, and the one before it
+        run: |
+          docker build -q -t syntax-server . & image=$!
+          node before/scripts/install-server.mjs & old=$!
+          wait "$image" && wait "$old"
+      # After the image: installing puts files in folders the image is made from.
+      - run: npm ci
+      - name: Run it on what the release before it saved, and play it
+        env:
+          DATABASE_URL: postgres://postgres@127.0.0.1:5432/postgres
+          VITE_CLERK_PUBLISHABLE_KEY: ${{ vars.VITE_CLERK_PUBLISHABLE_KEY }}
+          # The robot's account. Its work stays in this job: only the sign-in itself is the real one.
+          PLAY_ACCOUNT: ${{ vars.PLAY_ACCOUNT }}
+          SERVER_URL: ${{ vars.SYNTAX_PROD_SERVER_URL }}
+          ADDRESS: ${{ needs.resolve.outputs.channel == 'stable' && 'https://app.syntax1.one' || 'https://beta.syntax1.one' }}
+          # The browsers and all they need are in this image. release.test.ts holds its version to that of playwright-core.
+          BROWSERS: mcr.microsoft.com/playwright:v1.65.2-noble
+        run: |
+          # The shell that runs it fills these in.
+          # shellcheck disable=SC2016
+          node scripts/rehearse.mjs --before before --next image:syntax-server --then \
+            'docker run --rm --network host --ipc host --user "$(id -u):$(id -g)" -e HOME=/tmp -e PLAY_ACCOUNT -v "$PWD:/syntax" -w /syntax "$BROWSERS" node scripts/play.mjs "$ADDRESS" --files site/dist/app --server "$SERVER_URL=http://127.0.0.1:18787"'
+      - name: Turning app.syntax1.one off would lose nothing
+        if: needs.resolve.outputs.channel != 'stable'
+        run: docker run --rm --ipc host --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/syntax" -w /syntax mcr.microsoft.com/playwright:v1.65.2-noble node scripts/carry-check.mjs site/dist/app
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: what-the-robot-saw-before
+          path: play-failed
+          retention-days: 7
+
   deploy_server:
     name: Deploy the course server
-    needs: [resolve, build]
-    if: needs.resolve.outputs.channel != 'preview'
+    needs: [resolve, test, test_server, build, rehearse]
+    if: >-
+      !cancelled() && needs.resolve.outputs.channel != 'preview' && needs.rehearse.result == 'success' &&
+      ((needs.test.result == 'success' && needs.test_server.result == 'success') || needs.resolve.outputs.skip_tests == 'true')
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    # Railway builds from GitHub by itself: Alpha's server follows main, and the one everybody uses follows the branch
-    # `stable`, which only this job and Go Back (back.yml) move.
+    # Railway builds from GitHub by itself: the server follows the branch `stable`, which only this job and Go Back
+    # (back.yml) move.
     environment:
-      name: ${{ needs.resolve.outputs.channel == 'alpha' && 'syntax-alpha' || 'production' }}
-      url: ${{ needs.resolve.outputs.channel == 'alpha' && vars.SYNTAX_ALPHA_SERVER_URL || vars.SYNTAX_PROD_SERVER_URL }}
+      name: production
+      url: ${{ vars.SYNTAX_PROD_SERVER_URL }}
     permissions:
       contents: write
     env:
       CHANNEL: ${{ needs.resolve.outputs.channel }}
       TAG: ${{ needs.resolve.outputs.tag }}
       SHA: ${{ needs.resolve.outputs.sha }}
-      URL: ${{ needs.resolve.outputs.channel == 'alpha' && vars.SYNTAX_ALPHA_SERVER_URL || vars.SYNTAX_PROD_SERVER_URL }}
+      URL: ${{ vars.SYNTAX_PROD_SERVER_URL }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
@@ -258,17 +311,18 @@ jobs:
       - name: Check nothing newer is out
         run: node scripts/release.mjs newest "$TAG"
       - name: Move the branch the server follows to this release
-        if: env.CHANNEL != 'alpha'
         run: git push origin "$SHA:refs/heads/stable"
       - name: Wait until the server runs this release
         run: |
-          node scripts/release.mjs server "$URL" "$SHA" "$CHANNEL"
+          node scripts/release.mjs server "$URL" "$SHA"
           echo "$URL runs the commit of $TAG." >> "$GITHUB_STEP_SUMMARY"
 
   # Every website this release goes to, side by side (sitesFor in scripts/release.mjs).
   deploy_web:
     name: Deploy ${{ matrix.site.url }}
     needs: [resolve, build, deploy_server]
+    # Said out loud, because a Stable skips the tests and what comes after a skipped job is skipped by itself.
+    if: ${{ !cancelled() && needs.deploy_server.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     strategy:
@@ -276,7 +330,7 @@ jobs:
       matrix:
         site: ${{ fromJSON(needs.resolve.outputs.sites) }}
     environment:
-      name: ${{ needs.resolve.outputs.channel == 'alpha' && 'syntax-alpha' || 'production' }}
+      name: production
       url: ${{ matrix.site.url }}
     env:
       TAG: ${{ needs.resolve.outputs.tag }}
@@ -312,11 +366,12 @@ jobs:
       - name: Wait until it serves this release
         env:
           URL: ${{ matrix.site.url }}
-        run: node scripts/release.mjs web "$URL" "$SHA" "$CHANNEL"
+        run: node scripts/release.mjs web "$URL" "$SHA"
 
   play:
-    name: A robot plays it
+    name: A robot opens it live
     needs: [resolve, deploy_web]
+    if: ${{ !cancelled() && needs.deploy_web.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     # Its browsers and all they need are in this image. Installed one by one they once took twelve minutes, and a Beta whose
@@ -334,10 +389,8 @@ jobs:
           node-version: 26
           cache: npm
       - run: npm ci
-      # Only on Alpha has the robot an account: Beta and Stable hold people's real work.
+      # Without an account: people's real work is here. It played with one in the rehearsal.
       - run: node scripts/play.mjs "${{ fromJSON(needs.resolve.outputs.sites)[0].url }}"
-        env:
-          PLAY_ACCOUNT: ${{ needs.resolve.outputs.channel == 'alpha' && vars.PLAY_ACCOUNT || '' }}
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
@@ -345,11 +398,11 @@ jobs:
           path: play-failed
           retention-days: 7
 
-  # Everybody has it already, and it does not work or did not pass its tests: give them the release before it again (back.yml).
+  # Everybody has it already, and it does not open: give them the release before it again (back.yml).
   back:
     name: Go back by itself
-    needs: [resolve, test, test_server, deploy_web, play]
-    if: ${{ !cancelled() && (needs.play.result != 'success' || needs.test.result == 'failure' || needs.test_server.result == 'failure') && needs.resolve.outputs.previous_tag != '' && contains(fromJSON('["beta", "stable"]'), needs.resolve.outputs.channel) && needs.deploy_web.result != 'skipped' }}
+    needs: [resolve, deploy_web, play]
+    if: ${{ !cancelled() && needs.play.result != 'success' && needs.resolve.outputs.previous_tag != '' && contains(fromJSON('["beta", "stable"]'), needs.resolve.outputs.channel) && needs.deploy_web.result != 'skipped' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -362,11 +415,11 @@ jobs:
 
   release:
     name: Publish the GitHub release
-    needs: [resolve, test, test_server, build, play]
-    # A published release is live, passed its tests and was played. Beta takes only a published Alpha.
+    needs: [resolve, test, test_server, rehearse, play]
+    # A published release passed its tests and its rehearsal, is live, and opens.
     if: >-
       !cancelled() &&
-      needs.build.result == 'success' &&
+      needs.rehearse.result == 'success' &&
       ((needs.test.result == 'success' && needs.test_server.result == 'success') || needs.resolve.outputs.skip_tests == 'true') &&
       (needs.play.result == 'success' || needs.resolve.outputs.channel == 'preview')
     runs-on: ubuntu-24.04
@@ -399,7 +452,7 @@ jobs:
           args=(--target "$SHA" --title "$NAME")
           case "$CHANNEL" in
             stable) args+=(--latest) ;;
-            alpha | beta) args+=(--prerelease --latest=false) ;;
+            beta) args+=(--prerelease --latest=false) ;;
             preview) args+=(--prerelease --latest=false --draft) ;;
           esac
           if [[ -s site/notes.md ]]; then

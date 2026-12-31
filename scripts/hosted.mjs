@@ -18,11 +18,14 @@ function fileIn(folder, path) {
   return existsSync(`${file}.html`) ? `${file}.html` : null
 }
 
+/** A blob has the origin of the page that made it, and is no address to answer for. */
+const at = origin => url => url.origin === origin && url.protocol !== 'blob:'
+
 /** `places` is what answers for each origin: a folder, or the address of a server on this computer. */
 export async function hostHere(context, places) {
   for (const [origin, place] of Object.entries(places)) {
     if (/^http:/.test(place)) {
-      await context.route(url => url.origin === origin, async route => {
+      await context.route(at(origin), async route => {
         const url = new URL(route.request().url())
         const response = await route.fetch({ url: place + url.pathname + url.search, maxRedirects: 0 }).catch(() => null)
         // A page that goes away takes its questions with it.
@@ -30,7 +33,7 @@ export async function hostHere(context, places) {
       })
       await context.routeWebSocket(url => url.host === new URL(origin).host, socket => socket.close())
     } else {
-      await context.route(url => url.origin === origin, route => {
+      await context.route(at(origin), route => {
         const path = fileIn(place, new URL(route.request().url()).pathname) ?? join(place, 'index.html')
         return route.fulfill({ path }).catch(() => undefined)
       })

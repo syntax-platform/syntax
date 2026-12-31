@@ -47,7 +47,7 @@ for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => process.e
 async function start(name, from, port) {
   const env = {
     PORT: String(port), DATABASE_URL: database, CLERK_JWT_KEY: jwtKey, CLERK_SECRET_KEY: '', SYNTAX_SERVER_URL: 'https://api.syntax1.one',
-    SYNTAX_SITE_URL: SITE, SYNTAX_ORIGINS: SITE, SYNTAX_ADMIN_USER_IDS: '',
+    SYNTAX_SITE_URL: SITE, SYNTAX_ORIGINS: `${SITE},https://app.syntax1.one`, SYNTAX_ADMIN_USER_IDS: '',
   }
   const image = /^image:(.+)$/.exec(from)?.[1]
   const [command, args, how] = image
