@@ -4,7 +4,7 @@ import { FAULTS, ORDER_FAULTS, RULES, type FaultName, type Judged } from './judg
 import type { Checked } from './solve.ts'
 
 /** One course made for one request. `broken` is the test's own failure, which says nothing about the course. */
-export interface Made { brief: string; run: number; broken?: string; lessons: number; pages: number; asksAgain: boolean; refused: number; judged?: Judged; checked?: Checked }
+export interface Made { brief: string; run: number; broken?: string; lessons: number; pages: number; asksAgain: boolean; refused: number; /** What the AI told the person, kept when it made no course. */ said?: string; judged?: Judged; checked?: Checked }
 export interface Result {
   name: string; date: string; version: string
   /** What the courses were held against: results with another yardstick are not compared. */
@@ -37,7 +37,9 @@ function scatter(results: Result[], measure: Measure, briefs: string[]) {
   let sum = 0
   let freedom = 0
   for (const result of results) {
-    for (const values of byBrief(result, measure, briefs)) {
+    // A request that never got a course did not hold still: there was nothing to move.
+    const made = briefs.filter(brief => result.made.some(one => one.brief === brief && one.judged))
+    for (const values of byBrief(result, measure, made)) {
       const middle = mean(values)
       if (values.length > 1) for (const value of values) sum += (value - middle!) ** 2
       freedom += Math.max(0, values.length - 1)
@@ -89,7 +91,7 @@ function comparison(now: Result, before: Result): string {
     table(['Mark by request', 'Before', 'Now'], each)].filter(Boolean).join('\n\n')
 }
 
-export function report(result: Result, before?: Result): string {
+export function report(result: Result, before?: Result, folder = '<the test folder>'): string {
   const briefs = BRIEFS.map(one => one.id).filter(id => result.made.some(made => made.brief === id))
   const runs = Array.from({ length: result.runs }, (_, n) => n + 1)
   const broken = result.made.filter(made => made.broken)
@@ -112,21 +114,22 @@ export function report(result: Result, before?: Result): string {
   const worst = result.made.filter(made => made.judged).map(made => `**${label(made)}** (courses/${made.brief}-${made.run}.syntax)\n${made.judged!.worst.map(one => `- ${one}`).join('\n')}`).join('\n\n')
   const answers = result.made.flatMap(made => (made.checked?.faults ?? []).map(one => `- ${label(made)}, lesson ${one.id.split('.')[0]} page ${one.id.split('.')[1]} (${one.fault === 'wrong-key' ? 'wrong' : 'unclear'}): ${one.what}`))
   const asked = result.made.filter(made => made.asksAgain).length
+  const none = result.made.filter(made => !made.broken && !made.judged).map(made => `- **${label(made)}**, no course. The AI said: "${made.said?.replace(/\s+/g, ' ').slice(0, 220) ?? 'nothing'}..."`)
   const refused = result.made.reduce((sum, made) => sum + made.refused, 0)
   return [
     `# Course Test: ${result.name}`,
-    `${result.date}. Syntax version ${result.version}. ${briefs.length} ${briefs.length === 1 ? 'request' : 'requests'}, each made ${result.runs === 1 ? 'once' : `${result.runs} times`} by a small AI (${result.writer}) through Syntax's own tools. A second AI answered every question without the key, and a third marked each course alone, without knowing which version made it.`,
+    `${result.date}. Syntax version ${result.version}. ${briefs.length} ${briefs.length === 1 ? 'request' : 'requests'}, each made ${result.runs === 1 ? 'once' : result.runs === 2 ? 'twice' : 'three times'} by a small AI (${result.writer}) through Syntax's own tools. A second AI answered every question without the key, and a third marked each course alone, without knowing which version made it.`,
     broken.length ? `**The test itself failed for ${broken.length} of ${result.made.length} courses, so these numbers are short of them:**\n${broken.map(made => `- ${label(made)}: ${made.broken}`).join('\n')}` : '',
     '## In Short', summary,
     result.runs > 1 ? '"Luck" is how far two tests of the very same version can stand apart. Only a difference bigger than that means something.' : 'Run once, so how much these move by luck is not known.',
     before ? comparison(result, before) : '',
-    '## Each Course', courses,
+    '## Each Course', courses, none.join('\n'),
     `The AI had to be told to carry on for ${asked} of ${result.made.length} courses. Syntax refused ${refused} of its saves or calls.`,
     '## The Nine Rules', rules,
     '## Faults in the Lessons', faults,
     '## Worst Faults in Each Course', worst,
     '## Faulty Answers', answers.length ? answers.join('\n') : 'None found.',
-    '## Open the Courses in Dev', 'From a copy of Syntax, with the path of this folder:\n\n```\nnpm run dev:course <this folder>/courses/*.syntax\n```',
+    '## Open the Courses in Dev', `From a copy of Syntax:\n\n\`\`\`\nnpm run dev:course ${folder}/courses/*.syntax\n\`\`\``,
     '## What It Cost', `${result.calls.writer} AI turns to write and ${result.calls.reader} to solve, check and mark, ${result.minutes} minutes. At list price $${(result.dollars.writer + result.dollars.reader).toFixed(2)} ($${result.dollars.writer.toFixed(2)} writing, $${result.dollars.reader.toFixed(2)} reading). Models: ${result.models.join(', ')}.`,
   ].filter(Boolean).join('\n\n') + '\n'
 }

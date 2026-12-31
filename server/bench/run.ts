@@ -67,7 +67,7 @@ function count(role: keyof typeof calls, asked: Answer[]) {
 const server = source ? undefined : await setupHttp()
 
 /** The course the AI made: the fullest, if it began more than one. */
-async function write(brief: Brief, run: number): Promise<{ course?: CourseDoc; calls: Call[]; asksAgain: boolean }> {
+async function write(brief: Brief, run: number): Promise<{ course?: CourseDoc; calls: Call[]; asksAgain: boolean; said: string }> {
   const user = `user_${brief.id}_${run}`
   const { tokens } = await server!.connect(user, 'Claude', { channel: 'beta' })
   const mcp = { url: `${server!.base}/mcp`, token: tokens.access_token as string }
@@ -84,7 +84,7 @@ async function write(brief: Brief, run: number): Promise<{ course?: CourseDoc; c
   const course = made.sort((a, b) => pages(b) - pages(a)).find(course => pages(course) > 0)
   const failed = turns.find(turn => turn.failed)?.failed
   if (failed) throw new Error(`The writing AI failed: ${failed.slice(0, 300)}`)
-  return { course, calls: turns.flatMap(turn => turn.calls), asksAgain: !!turns[1]?.calls.length }
+  return { course, calls: turns.flatMap(turn => turn.calls), asksAgain: !!turns[1]?.calls.length, said: first.text }
 }
 
 async function one(brief: Brief, run: number): Promise<Made> {
@@ -95,15 +95,16 @@ async function one(brief: Brief, run: number): Promise<Made> {
     if (source) {
       const old = earlier!.made.find(one => one.brief === brief.id && one.run === run)
       if (!old) throw new Error('The earlier test has no course here.')
-      Object.assign(made, { asksAgain: old.asksAgain, refused: old.refused })
+      Object.assign(made, { asksAgain: old.asksAgain, refused: old.refused, said: old.said })
       const saved = path.join(source, 'courses', `${file}.syntax`)
       if (existsSync(saved)) course = read(saved)
     } else {
       const written = await write(brief, run)
       course = written.course
-      Object.assign(made, { asksAgain: written.asksAgain, refused: written.calls.filter(call => call.refused).length })
+      Object.assign(made, { asksAgain: written.asksAgain, refused: written.calls.filter(call => call.refused).length, said: written.said })
     }
     if (!course) return made
+    delete made.said
     save(`courses/${file}.syntax`, course)
     made.lessons = course.lessons.length
     made.pages = course.lessons.reduce((sum, lesson) => sum + lesson.pages.length, 0)
@@ -132,6 +133,6 @@ const result: Result = {
   models: [...models].sort(), runs, made, calls, dollars, minutes: Math.round((Date.now() - started) / 60_000),
 }
 save('result.json', result)
-save('report.md', report(result, before))
+save('report.md', report(result, before, out))
 console.log(`\n${path.join(out, 'report.md')}`)
 process.exit(made.some(one => one.broken) ? 1 : 0)
