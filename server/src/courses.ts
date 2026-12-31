@@ -218,6 +218,7 @@ export async function createCourse(db: Db, actor: Actor, input: unknown, request
     const previous = await firstCreation(db, actor, requestId)
     if (previous) return previous
   }
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return fail(422, `course: ${input === undefined ? 'Missing' : 'Wrong kind of value'}. Send an object with id, name, subject and lessons.`)
   const long = tooMuchAtOnce(actor, (input as { lessons?: unknown[] } | null)?.lessons?.length ?? 0)
   if (long) return long
   // What a person adds is their own course, and may have been made long ago.

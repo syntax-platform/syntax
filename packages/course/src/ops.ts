@@ -6,7 +6,7 @@ import { z } from 'zod'
 import { Course, Fact, Id, Page, type CourseDoc, type LessonDoc, type PageDoc } from './doc.js'
 import { checkCourse, type Problem } from './check.js'
 import type { LessonTypes } from './lesson-types.js'
-import { pathText, plainly } from './problems.js'
+import { onePerPlace, pathText, plainly } from './problems.js'
 import { asPassage } from './lesson-types/passage.js'
 
 export interface OpCall {
@@ -364,7 +364,7 @@ function argsProblems(definition: OpDefinition<unknown>, args: unknown, at: stri
     return one.success ? [] : one.error.issues.map(issue => shape(issue.message, `${at}.${pathText(['pages', i + 1, ...issue.path])}`))
   }) ?? []
   if (parsed.success) return later
-  return [...parsed.error.issues.map(issue => {
+  return [...onePerPlace(parsed.error.issues).map(issue => {
     const path = whole && issue.path[0] === 'firstPage' ? ['pages', 0, ...issue.path.slice(1)] : issue.path
     const where = path.length ? `${at}.${pathText(path)}` : at
     // A missing or unknown field is easier mended with the whole list in sight.

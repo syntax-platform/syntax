@@ -55,6 +55,10 @@ export const plainly: z.core.$ZodErrorMap = issue => {
   }
 }
 
+/** One refusal a place: the first says what is wrong, and a value of the wrong kind fails later checks too. */
+export const onePerPlace = <Issue extends { path: readonly PropertyKey[] }>(issues: readonly Issue[]) =>
+  issues.filter((issue, i) => issues.findIndex(other => String(other.path) === String(issue.path)) === i)
+
 export function pathText(path: readonly PropertyKey[]): string {
   let out = ''
   for (const part of path) {

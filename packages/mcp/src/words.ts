@@ -11,7 +11,7 @@ const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 export function refusalText(done: Refused): string {
   const lines = [done.error]
   for (const { at, message, fix } of done.problems?.slice(0, PROBLEMS_SHOWN) ?? []) {
-    lines.push(`- ${at}: ${message}${fix && fix !== message ? ` ${fix}` : ''}`)
+    lines.push(`- ${at}: ${message}${fix && !message.includes(fix) ? ` ${fix}` : ''}`)
   }
   const more = (done.problems?.length ?? 0) - PROBLEMS_SHOWN
   if (more > 0) lines.push(`- and ${count(more, 'more problem')}.`)
