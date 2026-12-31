@@ -27,7 +27,7 @@ function startsSearch(event: KeyboardEvent): boolean {
   return !document.querySelector('[role="dialog"], [role="menu"]')
 }
 
-/** Search, Filter and Browse over the top of the list: quiet until they are wanted (library.css). */
+/** Search, Filter and Add over the top of the list: quiet until they are wanted (library.css). */
 export function LibraryTools({ query, onQuery, onSearchKey, narrowings, onClear, sort, onNavigate }: LibraryToolsProps) {
   const root = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -78,8 +78,7 @@ export function LibraryTools({ query, onQuery, onSearchKey, narrowings, onClear,
         triggerTestId="library-filter"
         groups={groups}
       />
-      <button type="button" className="sx-library-browse" data-testid="library-browse-all" onClick={() => onNavigate('/community')}>Browse</button>
-      <button type="button" className="sx-library-browse sx-library-add" aria-label="Add a Course" data-testid="library-add" onClick={() => onNavigate('/add')}>
+      <button type="button" className="sx-library-add" aria-label="Add a Course" data-testid="library-add" onClick={() => onNavigate('/add')}>
         <Plus size={20} strokeWidth={2} aria-hidden="true" />
       </button>
     </div>

@@ -26,7 +26,7 @@ const lessonHref = (courseId: string, lessonId: string) => `/course/${encodeURIC
 /**
  * A course, open: its colour, its thing standing on the floor, and on the floor its lessons in order. The next one is the
  * one white key among them, so where you are and what to press are the same place. The Library, a course's own page and a
- * course found on Community all open this.
+ * course from a shared link all open this.
  */
 export function OpenCourse({ course, reading, inRow = false, id, line, menu, after, onLesson }: OpenCourseProps) {
   const closed = reading.standing === 'turned-off'

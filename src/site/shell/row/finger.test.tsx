@@ -7,7 +7,7 @@ const go = vi.fn()
 const row = () => screen.getByRole('navigation', { name: 'Places' })
 const lit = () => row().querySelector<HTMLElement>('[data-place][data-lit]')?.dataset.place
 const settle = () => act(() => new Promise(resolve => setTimeout(resolve, 60)))
-const PLACES = ['home', 'library', 'community', 'create']
+const PLACES = ['home', 'library', 'create']
 
 beforeEach(() => {
   go.mockClear()
@@ -25,7 +25,7 @@ afterEach(() => {
 it('lights a place as it is touched, before its page is asked for', () => {
   expect(lit()).toBe('library')
   fireEvent.pointerDown(row(), { button: 0, clientX: 250, clientY: 740 })
-  expect(lit()).toBe('community')
+  expect(lit()).toBe('create')
   expect(go).not.toHaveBeenCalled()
 })
 

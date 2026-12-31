@@ -118,7 +118,7 @@ self.addEventListener('fetch', event => {
 
   if (request.mode === 'navigate') {
     // The pages beside Syntax keep their own copy, so none of them is ever shown in Syntax's place.
-    const beside = /^(community|showcase)(\\.html)?$/.exec(path);
+    const beside = /^(showcase)(\\.html)?$/.exec(path);
     const page = beside ? './' + beside[1] + '.html' : './index.html';
     event.respondWith(
       fetch(request)

@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { readCommunityCourses } from '../community/community'
 import { OpenCourse } from '../course/OpenCourse'
 import { lessonToFinishFirst, readCourse } from '../course/courseReading'
 import { clearLeftLibrary, markLeftLibrary, setCourseEnabled, useSiteCourses, type SiteCourse } from '../courses'
@@ -55,7 +54,6 @@ export function LibraryPage({ search, onNavigate, onNotice }: LibraryPageProps) 
   const [order, setOrder] = useState<LibraryOrder>(readSavedOrder)
   const [card, setCard] = useState<SiteCourse | null>(null)
   const startLesson = useOpenLesson(onNavigate)
-  const communityCourses = useMemo(readCommunityCourses, [])
 
   const [query, setQuery] = useKept('library.query', '')
 
@@ -185,7 +183,6 @@ export function LibraryPage({ search, onNavigate, onNotice }: LibraryPageProps) 
   now.current = opened
   const ahead = useCallback((lesson: YourLesson) => now.current(lesson), [])
 
-  const elsewhere = searching ? communityCourses.filter(item => courseHas(item.site, query) && !listed.some(shown => shown.course.id === item.course.id) && !isYours(item.course.id)).length : 0
   const clear = () => {
     choose(NO_FILTERS)
     setQuery('')
@@ -209,7 +206,7 @@ export function LibraryPage({ search, onNavigate, onNotice }: LibraryPageProps) 
           <Arrive state={state} label="Loading Your Library" testId="library-waiting" shape={LIST_SHAPE} onTryAgain={refresh}>{!canReadSavedLessons() ? (
             <UnreadableLibrary onTryAgain={refresh} />
           ) : listed.length === 0 ? (
-            <NothingFound query={query} communityMatches={elsewhere} onSeeCommunity={() => onNavigate('/community')} onClear={clear} />
+            <NothingFound query={query} onClear={clear} />
           ) : (
             groups.map(group => (
               <section key={group.state} aria-labelledby={`library-group-${group.state}`} data-testid={`library-group-${group.state}`}>
@@ -233,11 +230,6 @@ export function LibraryPage({ search, onNavigate, onNotice }: LibraryPageProps) 
               </section>
             ))
           )}</Arrive>
-          {listed.length > 0 && elsewhere > 0 && (
-            <button type="button" className="sx-library-elsewhere" data-testid="library-see-community" onClick={() => onNavigate('/community')}>
-              {elsewhere} More on Community
-            </button>
-          )}
         </div>
       </div>
       {beside && <div className="sx-library-beside">{state === 'here' && <Beside listed={listed} openId={openId} ahead={ahead} opened={opened} />}</div>}

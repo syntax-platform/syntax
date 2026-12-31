@@ -1,5 +1,14 @@
-import { describe, expect, it } from 'vitest'
-import { addressIn, syntaxCourseIn } from './courseLink'
+import { describe, expect, it, vi } from 'vitest'
+import { addressIn, findSyntaxCourse, syntaxCourseIn } from './courseLink'
+
+vi.mock('../core/server', () => ({
+  serverUrl: () => 'https://server.invalid',
+  callAction: async () => ({ ok: false, why: 'failed' }),
+  callServer: async () => ({
+    ok: true,
+    value: { course: { schemaVersion: 1, kind: 'course', id: 'tide-tables', name: 'Tide Tables', lessons: [{ id: 'one', name: 'High Water', pages: [{ id: 'a', kind: 'text', input: { body: 'Twice a day.' } }] }] } },
+  }),
+}))
 
 const id = '8c1f0f2e-1111-2222-3333-444455556666'
 const courseIn = (pasted: string) => {
@@ -24,5 +33,14 @@ describe('a pasted link', () => {
     expect(courseIn(`https://example.org/course/${id}`)).toBeNull()
     expect(courseIn('https://app.syntax1.one/library')).toBeNull()
     expect(courseIn('just some words')).toBeNull()
+  })
+})
+
+describe('a published course', () => {
+  it('is added from its link once, and is then known to be there', async () => {
+    const first = await findSyntaxCourse(id)
+    if (first.kind !== 'found') throw new Error(first.kind)
+    expect(first.course.add()).toMatchObject({ ok: true, id: 'tide-tables' })
+    expect(await findSyntaxCourse(id)).toMatchObject({ kind: 'have', id: 'tide-tables', name: 'Tide Tables' })
   })
 })

@@ -25,12 +25,12 @@ export function HomeCourses({ courses, mine, onOpen, onNavigate }: {
   const room = columns === 2 ? 4 : columns
   const shown = courses.slice(0, room)
   const browse = shown.length < room
-  const more = mine ? '/library' : '/community'
+  const more = mine ? '/library' : '/add'
   return (
     <section className="sx-home-courses" aria-labelledby="home-courses-title" data-testid="home-courses">
       <header className="sx-home-head">
         <h2 id="home-courses-title">{mine ? 'Your Courses' : 'Courses to Try'}</h2>
-        <button type="button" data-testid="home-see-all" onClick={() => onNavigate(more)}><span data-line="words">See All</span></button>
+        <button type="button" data-testid="home-see-all" onClick={() => onNavigate(more)}><span data-line="words">{mine ? 'See All' : 'Add a Course'}</span></button>
       </header>
       <ul ref={row} role="list" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
         {shown.map(course => (
@@ -52,8 +52,8 @@ export function HomeCourses({ courses, mine, onOpen, onNavigate }: {
         ))}
         {browse && (
           <li>
-            <button type="button" className="sx-home-browse" data-testid="home-add-course" onClick={() => onNavigate('/community')}>
-              <span data-line="words">Browse All</span>
+            <button type="button" className="sx-home-browse" data-testid="home-add-course" onClick={() => onNavigate('/add')}>
+              <span data-line="words">Add a Course</span>
             </button>
           </li>
         )}

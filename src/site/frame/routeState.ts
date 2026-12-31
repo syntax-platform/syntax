@@ -1,4 +1,3 @@
-import { COMMUNITY } from '../community/communityPath'
 import { hasPart } from '../core/channel'
 import { isLabEnabled } from '../core/labs'
 import { CREATE_ADDRESS } from '../create/createPlace'
@@ -39,6 +38,10 @@ export function movedAddress(path: string): string | null {
   if (clean === '/settings/classes') return '/settings'
   if (clean === '/profile/classes') return '/profile'
   if (clean === '/installed' || clean === '/others') return '/library'
+  // Community was taken out (DECISIONS N240). A shared course or bundle is added as its link would add it.
+  const shared = /^\/community\/(course|bundle)\/([^/]+)$/.exec(clean)
+  if (shared) return `/get/${shared[1]}/${shared[2]}`
+  if (/^\/community(\/|$)/.test(clean)) return '/library'
   return null
 }
 
@@ -110,9 +113,6 @@ function namedPage(path: string, courseName: (id: string) => string, dev: boolea
   if (profileTabOf(path)) return { pageKey: 'profile', screenTitle: 'Profile' }
   // To anyone who does not run Syntax, /admin is a wrong address, bar and all. The portal is AdminPage's work.
   if (inAdmin(path)) return null
-  // Community has a page for each of its places and for every course, bundle and maker on it.
-  if (COMMUNITY.parse(path)) return { pageKey: 'community', screenTitle: 'Community' }
-
   // Create's steps and tabs are one page, so going between them builds nothing again.
   if (CREATE_ADDRESS.test(path) && !path.startsWith('/create/course/')) return { area: 'create', pageKey: 'create', screenTitle: 'Create' }
 
@@ -134,7 +134,7 @@ function namedPage(path: string, courseName: (id: string) => string, dev: boolea
     const screenTitle = { course: 'Your Course', edit: 'Edit Course' }[second]
     return screenTitle ? { area: 'create', pageKey: `create:${path}`, screenTitle } : null
   }
-  // Something from Community, for someone who was signed out, being added to the Library (GetPage.tsx).
+  // A course or bundle from a shared link, being added to the Library (GetPage.tsx).
   if (first === 'get' && third && (second === 'course' || second === 'bundle')) return { pageKey: `get:${path}`, screenTitle: 'Your Library' }
   if (first === 'maker' && !third) return { pageKey: 'maker', screenTitle: 'Maker' }
   return null

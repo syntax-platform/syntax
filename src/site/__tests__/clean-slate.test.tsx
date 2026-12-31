@@ -96,7 +96,7 @@ describe("A new account shows each screen's empty state", () => {
     expect(snapshot.saved).toEqual([])
   })
 
-  it("points Add to Community for lessons, and shows designed empty states on Home, Library and Extensions", async () => {
+  it("shows designed empty states on Home, Library and Extensions", async () => {
     syncClerkUser({ uid: 'clean-slate-user', displayName: 'Ada', firstName: 'Ada', provider: 'clerk' })
     const homeLoc = memoryLocation({ path: '/' })
     render(<SiteApp channelOverride="stable" routerHook={homeLoc.hook} />)

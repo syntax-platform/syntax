@@ -15,7 +15,7 @@ The last column is what it does not mean.
 | **the S**, "syntax icon", "logo" | Syntax's mark, two halves. Alone on a closed Home. Pressed, it opens and the places stand between its halves. On a computer's pages it is in the corner. [TheS.tsx](../src/site/shell/TheS.tsx) | A raised 3D key: the old look |
 | **home page** | Home once open: the S in halves, your next lesson, courses. "Back to the S" means Home closed. [HomePage](../src/site/home) | The landing page |
 | **the bar**, "top nav" | The strip along the top of a computer and the bottom of a phone. [ShellBar.tsx](../src/site/shell/ShellBar.tsx) | One solid strip: the world shows between its pieces |
-| **tab nav**, "bottom tab nav" | Library, Community and Create, with a line under the one you are in. [Row.tsx](../src/site/shell/row/Row.tsx) | Home is never a tab |
+| **tab nav**, "bottom tab nav" | Library and Create, with a line under the one you are in. [Row.tsx](../src/site/shell/row/Row.tsx) | Home is never a tab |
 | **the house**, "home button" | The way Home, on pages only, close beside the places. [House.tsx](../src/site/shell/row/House.tsx) | A fourth name in the row |
 | **notch**, "island", "the background it's on" | One dark piece of the bar with curved corners (`sx-notch`). | `ui/island`, a plain box on a page |
 | **highlighting**, "dim underline" | The faint line under a place you point at. [line.css](../src/site/ui/line/line.css) | On a phone, where the press itself must show |

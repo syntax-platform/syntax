@@ -16,7 +16,7 @@ const { values: options } = parseArgs({
   },
 })
 const place = id => ({ press: `[data-testid="place-${id}"]:not([inert], [inert] *)` })
-const [home, library, community, create] = ['home', 'library', 'community', 'create'].map(place)
+const [home, library, create] = ['home', 'library', 'create'].map(place)
 const back = { back: true }
 const openProfile = { press: '[data-testid="profile-button"]', then: '[data-testid="profile-menu-profile"]' }
 const openNews = { press: '[data-testid="site-menu-trigger"]', then: '[data-testid="shell-menu-whats-new"]' }
@@ -25,9 +25,7 @@ const withCreate = process.argv.includes('--with-create')
 const WAYS = [
   ['S to Home', { press: '[data-testid="home-mark"]' }, '/'],
   ['Home to Library', library, '/library'], ['Library to Home', home, '/'],
-  ['Home to Community', community, '/community'], ['Community to Home', home, '/'],
-  ['Home to Library 2', library, '/library'], ['Library to Community', community, '/community'], ['Community to Library', library, '/library'],
-  ['Library to Community, Back', back, '/community'], ['Community to Home 2', home, '/'],
+  ['Home to Library 2', library, '/library'], ['Library to Home 2', home, '/'],
   ...(withCreate ? [
     ['Home to Create', create, '/create'],
     ['Create Next', { press: '[data-testid="create-next"]' }, '/create/connect'],
@@ -94,7 +92,7 @@ try {
   await wait(300)
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(options.slowed) })
   const ways = options.phone
-    ? WAYS.filter(([name]) => !['Library to Community', 'Community to Library', 'Library to Community, Back', 'Library to Create', 'Create to Library', 'Home to Library 3', 'Library to Home 3'].includes(name))
+    ? WAYS.filter(([name]) => !['Library to Create', 'Create to Library', 'Home to Library 3', 'Library to Home 3'].includes(name))
     : WAYS
   for (const [name, how, ends] of ways) {
     if (how.then) {

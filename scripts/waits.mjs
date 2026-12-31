@@ -14,11 +14,11 @@ const { values: options } = parseArgs({
 const out = path.resolve(options.out)
 mkdirSync(out, { recursive: true })
 const PLACES = [
-  ['community', '/community'], ['settings', '/settings'], ['profile', '/profile'], ['whats-new', '/whats-new'], ['create', '/create'],
+  ['settings', '/settings'], ['profile', '/profile'], ['whats-new', '/whats-new'], ['create', '/create'],
   ['course', '/create?course=none'], ['workspace', '/create/edit/none'], ['connect', '/connect?client_id=none'],
 ].filter(([name]) => !options.only || name === options.only)
 /** The files of single pages, and everything the server is asked. */
-const HELD = /\/api\/|(CommunityPage|SettingsPage|ProfilePage|WhatsNewPage|CreateApp|CreateSpace|Workspace|ConnectPage)[^/]*\.(tsx|js)/
+const HELD = /\/api\/|(SettingsPage|ProfilePage|WhatsNewPage|CreateApp|CreateSpace|Workspace|ConnectPage)[^/]*\.(tsx|js)/
 const SPEEDS = { normal: [0, [900]], slow: [800, [700, 2600]], never: [Infinity, [700, 4900]] }
 
 const browser = await chromium.launch({ channel: 'chrome', args: ['--disable-audio-output'] })

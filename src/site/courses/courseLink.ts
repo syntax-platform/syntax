@@ -23,7 +23,7 @@ export interface FoundCourse {
 export type LinkAnswer =
   | { kind: 'have'; id: string; name: string; doc: CourseDoc | null }
   | { kind: 'found'; course: FoundCourse }
-  | { kind: 'problem'; say: string }
+  | { kind: 'problem'; say: string; offline?: true }
 
 const SYNTAX_HOSTS = /^(([a-z0-9-]+\.)?syntax1\.one|syntax-(app|beta|alpha|web)\.pages\.dev)$/i
 
@@ -104,22 +104,31 @@ async function onAccount(serverId: string): Promise<FoundCourse | null | 'offlin
   return toAdd(draft, id => ({ id, name: doc.name, doc, source: 'device', serverId, serverVersion: read.value.version, maker: item.maker ?? null }), () => courseIdToAdd(doc))
 }
 
-async function published(serverId: string): Promise<FoundCourse | null | 'offline'> {
+/** The record that already holds exactly this course: a published one is kept under its own id, not the address's. */
+function heldAs(doc: CourseDoc): string | null {
+  const record = readSavedCourses().find(item => item.id === courseIdToAdd(doc))
+  return record && JSON.stringify(record.doc) === JSON.stringify(doc) ? record.id : null
+}
+
+async function published(serverId: string): Promise<FoundCourse | LinkAnswer | null | 'offline'> {
   const release = await callServer<{ course: unknown }>('GET', `/api/published/course/${encodeURIComponent(serverId)}`, undefined, { auth: 'none' })
   if (!release.ok) return release.why === 'offline' ? 'offline' : null
   const read = readCourse(release.value.course)
-  return read.ok ? foundInFile(read.course, 'link') : null
+  if (!read.ok) return null
+  const id = heldAs(read.course.doc)
+  return id ? { kind: 'have', id, name: read.course.name, doc: read.course.doc } : foundInFile(read.course, 'link')
 }
 
-async function syntaxAddress(id: string, email: string | undefined): Promise<LinkAnswer> {
+export async function findSyntaxCourse(id: string, email?: string): Promise<LinkAnswer> {
   const here = readSavedCourses().find(record => record.serverId === id || record.id === id)
   if (here) return { kind: 'have', id: here.id, name: here.name, doc: here.doc ?? syntaxCourse(here.id) ?? null }
-  let course: FoundCourse | null | 'offline' = foundInSyntax(id)
+  let course: FoundCourse | LinkAnswer | null | 'offline' = foundInSyntax(id)
   if (!course && serverUrl()) {
     course = await onAccount(id)
     if (!course) course = await published(id)
   }
-  if (course === 'offline') return { kind: 'problem', say: "You're offline. Try this link again when you're back." }
+  if (course && course !== 'offline' && 'kind' in course) return course
+  if (course === 'offline') return { kind: 'problem', say: "You're offline. Try this link again when you're back.", offline: true }
   if (course) return { kind: 'found', course }
   logWarn('add', 'add.link_course_missing', 'A Syntax link named a course this account cannot open.', { id })
   return {
@@ -149,5 +158,5 @@ export async function openCourseLink(pasted: string, email?: string): Promise<Li
   const url = addressIn(pasted)
   if (!url) return { kind: 'problem', say: "That isn't a link." }
   const id = syntaxCourseIn(url)
-  return id ? syntaxAddress(id, email) : fileAddress(url)
+  return id ? findSyntaxCourse(id, email) : fileAddress(url)
 }

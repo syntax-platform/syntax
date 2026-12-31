@@ -90,7 +90,7 @@ function courseFind(course: SiteCourse, added: boolean): Extract<Find, { kind: '
     id: `course:${course.id}`,
     title: course.name,
     line: `${course.lessons.length} ${course.lessons.length === 1 ? 'Lesson' : 'Lessons'}${course.subject ? `, ${course.subject}` : ''}`,
-    path: added ? `/library?course=${id}` : `/community/course/${id}`,
+    path: added ? `/library?course=${id}` : `/get/course/${id}`,
     course,
     added,
   }
@@ -103,20 +103,22 @@ export interface Searchable {
   courses: readonly SiteCourse[]
   /** Not in it, and can be added. */
   available: readonly SiteCourse[]
+  /** Published by someone and not in it. Only their names and what they are about are known. */
+  published?: readonly SiteCourse[]
   /** Places to go and things to do. `also` holds other words for them. */
   others: ReadonlyArray<Extract<Find, { kind: 'place' | 'do' }> & { also?: string }>
 }
 
-export function find(query: string, { courses, available, others }: Searchable): FindGroup[] {
+export function find(query: string, { courses, available, published = [], others }: Searchable): FindGroup[] {
   const words = wordsOf(query)
   if (words.length === 0) return []
   const near: Record<FindGroup['id'], Array<{ off: number; find: Find }>> = { lessons: [], courses: [], 'to-add': [], places: [] }
   const mine = new Set(courses.map(course => course.id))
-  const look = (course: SiteCourse, added: boolean) => {
+  const look = (course: SiteCourse, added: boolean, lessons = true) => {
     const about = () => aboutCourse(course)
     const off = distance(words, course.name, about, about)
     if (off !== null) near[added ? 'courses' : 'to-add'].push({ off, find: courseFind(course, added) })
-    course.lessons.forEach((lesson, index) => {
+    if (lessons) course.lessons.forEach((lesson, index) => {
       const off = distance(words, lesson.name, () => normalizeSearchText(course.name), () => wordsIn(lesson))
       // Your own lessons come before those of a course you would have to add.
       if (off !== null) near.lessons.push({ off: off + (added ? 0 : 2), find: lessonFind(course, index, added) })
@@ -124,6 +126,11 @@ export function find(query: string, { courses, available, others }: Searchable):
   }
   for (const course of courses) look(course, true)
   for (const course of available) if (!mine.has(course.id)) look(course, false)
+  const known = new Set(available.map(course => course.id))
+  // A published course is kept under its own id, not the server's, so one you have is also known by its name and maker.
+  const named = (course: SiteCourse) => `${course.name}\n${course.author}`
+  const owned = new Set(courses.map(named))
+  for (const course of published) if (!mine.has(course.id) && !known.has(course.id) && !owned.has(named(course))) look(course, false, false)
   for (const other of others) {
     const also = () => normalizeSearchText(other.also ?? '')
     const off = distance(words, other.title, also, also)

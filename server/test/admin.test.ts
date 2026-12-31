@@ -83,7 +83,7 @@ it('a ban stops making, AI and what was published, leaves learning, and ends by 
   assert.equal((await t.call('POST', '/api/courses', id, { course: sampleCourse() })).status, 201)
 })
 
-it('keeps a taken down course out of Community, whatever its maker does, and tells them why', async () => {
+it('keeps a taken down course unpublished, whatever its maker does, and tells them why', async () => {
   const id = 'user_maker'
   const courseId = await published(id)
   await t.db.execute(sql`update courses set listed = false, taken_down_at = now(), taken_down_reason = 'Copied from a book.' where id = ${courseId}`)

@@ -44,7 +44,7 @@ describe('What stands round a page', () => {
     rerender(<Around asleep={false} at="/library"><Bar /></Around>)
     expect(move.cancel).not.toHaveBeenCalled()
     rerender(<Around asleep at="/library"><Bar /></Around>)
-    rerender(<Around asleep={false} at="/community"><Bar /></Around>)
+    rerender(<Around asleep={false} at="/create"><Bar /></Around>)
     expect(move.cancel).toHaveBeenCalledOnce()
     rerender(<Around asleep={false} at="/profile"><Bar /></Around>)
     expect(move.cancel).toHaveBeenCalledOnce()

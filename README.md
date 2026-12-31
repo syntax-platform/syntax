@@ -44,7 +44,7 @@ There are eight courses to start with, about circuits, charts, counting, clocks,
 1. Open [Create](https://app.syntax1.one/create), sign in and choose Claude, ChatGPT, Gemini or Claude Code. It shows the steps for each. Some AI apps allow this only on certain plans.
 2. Tell your AI what you want to learn, such as "Teach me to solve a pair of linear equations".
 3. It plans the course and writes it. Syntax checks every page and sends back the ones that need fixing.
-4. Your course appears in Create. Keep it to yourself, or publish it to Community.
+4. Your course appears in Create. Keep it to yourself, or publish it and share it.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/readme/create-dark.webp" />
@@ -97,7 +97,7 @@ Everyone goes by the same rules. The app, the server and your AI all use `packag
 
 | Folder | What is in it |
 | :--- | :--- |
-| [`src/site`](src/site) | The app: Home, Library, Community, Create and the lesson itself |
+| [`src/site`](src/site) | The app: Home, Library, Create and the lesson itself |
 | [`server`](server) | Accounts, saved courses, live changes, and the door your AI comes in by |
 | [`packages/mcp`](packages/mcp) | Browser connections, authoring tools and teaching guides |
 | [`packages/course`](packages/course) | What a course is, the checker, and the command above |

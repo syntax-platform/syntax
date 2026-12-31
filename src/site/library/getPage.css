@@ -1,4 +1,4 @@
-/* Taking something from the Community website (GetPage.tsx): its picture drops into a place in the Library. Only
+/* Taking something from a shared link (GetPage.tsx): its picture drops into a place in the Library. Only
    transform and opacity move, and only once. */
 
 .sx-get {
