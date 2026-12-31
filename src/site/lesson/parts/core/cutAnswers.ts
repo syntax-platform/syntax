@@ -1,25 +1,14 @@
-import { fencedCode } from '@syntax-platform/course/parts/core/text'
-
 // Where a long answer is cut. Everything here is told which line each word stands on, as the screen has it, so an
 // answer that fits is never touched and one is never cut by counting letters.
 
 /** A word, with what belongs to it: a formula, a piece of code or a bold phrase is never cut through. */
-const UNIT = /(?:\$[^$]+\$|``(?:[^`]|`(?!`))+``|`[^`]+`|\*\*[^*]+\*\*|\[\[[^\]]+\]\]|\S)+\s*/gu
+const UNIT = /(?:\$[^$]+\$|`[^`]+`|\*\*[^*]+\*\*|\[\[[^\]]+\]\]|\S)+\s*/gu
 
 export const unitsOf = (text: string): string[] => text.match(UNIT) ?? []
 
 /** Code of several lines as a piece for each line, so it can be cut between two of them. */
-const splitCode = (code: string): string => code.split('\n').map(line => {
-  if (!line.trim()) return ''
-  const marks = line.includes('`') ? '``' : '`'
-  return `${marks}${line}${marks}`
-}).join('\n')
-
-export const codeLines = (text: string): string => {
-  const fenced = fencedCode(text)
-  if (fenced !== undefined) return splitCode(fenced)
-  return text.replace(/``((?:[^`]|`(?!`))+)``|`([^`]+)`/g, (_, longer: string | undefined, code: string) => splitCode(longer ?? code))
-}
+export const codeLines = (text: string): string =>
+  text.replace(/`([^`]+)`/g, (_, code: string) => code.split('\n').map(line => (line.trim() ? `\`${line}\`` : '')).join('\n'))
 
 /** The first words of an answer, ending in dots and not in a comma and dots. */
 export const cutTo = (text: string, count: number): string => `${unitsOf(text).slice(0, count).join('').trimEnd().replace(/[\s,;:.(–-]+$/u, '')}...`

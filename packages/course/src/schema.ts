@@ -32,7 +32,6 @@ export function listLessonTypes(lessonTypes: LessonTypes) {
 }
 
 /** What a lesson type takes, without what says nothing to its reader: an AI pays for every word of it. */
-const SERVER_MADE = ['worked']
 function fieldsOf(found: LessonType) {
   const { input } = found.authoring ?? found
   const { $schema: _, ...fields } = z.toJSONSchema(input, {
@@ -45,11 +44,6 @@ function fieldsOf(found: LessonType) {
     },
   })
   if (found.warnWithoutWhy && fields.properties?.why && !fields.required?.includes('why')) fields.required = [...fields.required ?? [], 'why']
-  // What Syntax works out itself is never the author's to write, so it is not in the shape they are shown.
-  for (const made of SERVER_MADE) {
-    if (fields.properties) delete (fields.properties as Record<string, unknown>)[made]
-    if (fields.required) fields.required = fields.required.filter(name => name !== made)
-  }
   return fields
 }
 

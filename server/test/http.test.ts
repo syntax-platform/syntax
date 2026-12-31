@@ -120,17 +120,17 @@ describe('auth', () => {
 it('makes only the types of course that are open, and leaves the others that exist alone', async () => {
   const ai = (await t.connect('user_ann')).tokens.access_token
   const tides = { subject: 'science', topic: 'Tides', learner: 'a sailor', request: 'open' }
-  const closed = await t.call('POST', '/api/blueprints', ai, tides)
+  const closed = await t.call('POST', '/api/plans', ai, tides)
   assert.equal(closed.status, 422)
   assert.match(closed.body.error, /only makes maths, computer science and SNC2D science/)
   assert.match(closed.body.next, /Tell the person/)
-  assert.equal((await t.call('POST', '/api/blueprints', ai, { ...tides, subject: 'maths', topic: 'Percentages' })).status, 200)
+  assert.equal((await t.call('POST', '/api/plans', ai, { ...tides, subject: 'maths', topic: 'Percentages' })).status, 200)
   assert.equal((await t.call('POST', '/api/courses', ai, { course: { ...sampleCourse(), subject: 'Science' } })).status, 422)
 
   // The person's own science course, made before: they may keep it, and their AI may add to it.
   const own = await t.call('POST', '/api/courses', 'user_ann', { course: { ...sampleCourse(), subject: 'Science' } })
   assert.equal(own.status, 201)
-  assert.equal((await t.call('POST', '/api/blueprints', ai, { ...tides, courseId: own.body.id })).status, 200)
+  assert.equal((await t.call('POST', '/api/plans', ai, { ...tides, courseId: own.body.id })).status, 200)
 })
 
 describe('request ids', () => {

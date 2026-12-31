@@ -72,7 +72,7 @@ export const LABS = {
     id: 'oneRunButton',
     title: 'New Code Screen',
     description: 'Where you write code there is one button, Run, and one place that shows what you got. Code you put together from pieces runs too.',
-    rollout: 'default',
+    rollout: 'beta',
   },
   planProblems: {
     id: 'planProblems',

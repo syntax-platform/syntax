@@ -110,7 +110,7 @@ try {
     return result
   }
   const { tools } = await client.listTools()
-  assert.match(client.getInstructions() ?? '', /blueprint_course/)
+  assert.match((await use('guide')).content[0].text, /plan_course/)
   await use('list_lesson_types')
   assert.match((await use('read_lesson_types', { types: 'choose-one, put-in-order' })).content[0].text, /put-in-order/)
   const question = (id, prompt) => ({ id, kind: 'choose-one', input: {
@@ -130,19 +130,20 @@ try {
   await use('publish_course', { courseId: made.courseId }, true)
   await use('undo', { courseId: made.courseId })
   assert.equal(JSON.parse((await use('read_outline', { courseId: made.courseId })).content[0].text).lessons.length, 1)
-  // A course grows from a blueprint: the key to send one comes only with how the subject is taught.
-  const about = { subject: 'maths', topic: 'rounding', learner: 'a ten year old', level: 'elementary', request: 'ready' }
-  const [, key] = /"key":"([^"]+)"/.exec((await use('blueprint_course', about)).content[0].text)
-  const blueprint = { ...about, key, name: 'Rounding to the Nearest Ten', goal: 'Round any number and say why it went that way.', outcomes: ['round to the nearest ten'],
-    chapters: [{ name: 'Meet Rounding', can: 'say what rounding is for', outcomes: [1] }, { name: 'Up or Down', can: 'round a number to the nearest ten' }] }
-  const [, courseId] = /"courseId":"([\w-]+)"/.exec((await use('blueprint_course', blueprint)).content[0].text)
-  const nearer = { kind: 'text', input: { body: 'Rounding swaps a number for a simpler one close by. 27 rounds to 30, because 27 is nearer to 30 than to 20.' } }
-  assert.match((await use('write_lesson', { courseId, chapter: 1, name: 'Why We Round', taught: ['rounding to the nearer ten'], pages: [nearer] })).content[0].text, /Taught so far/)
+  // Newer MCPs plan first: the key to plan with comes only with how the subject is taught.
+  const plans = tools.some(tool => tool.name === 'plan_course')
+  if (plans) {
+    const about = { subject: 'maths', topic: 'rounding', learner: 'a ten year old' }
+    const [, key] = /key "([^"]+)"/.exec((await use('plan_course', about)).content[0].text)
+    const plan = { ...about, key, name: 'Rounding to the Nearest Ten', goal: 'Round any number and say why it went that way.', lessons: ['Up or Down', 'One Decimal Place'].map(name => ({ name, can: 'round a number', teach: 'Why does 27 go to 30? It is nearer to 30 than to 20.', trap: 'always going up', words: [] })) }
+    const [, courseId] = /courseId:? "?([\w-]+)/.exec((await use('plan_course', plan)).content[0].text)
+    assert.match((await use('write_lesson', { courseId, lessonId: 'up-or-down', pages: [question('one', 'What does `(int) 9.2` give?')] }, true)).content[0].text, /only the pages that change/)
+  }
   await client.close()
   // An MCP from before 1.2 brings the command with it; since then it is syntax-platform/syntax-cli.
   const command = main?.replace('main', 'stdio')
   if (command && existsSync(path.join(mcpDir, command))) await proveCommand(command, made.courseId, base, site, person, post)
-  console.log(`Proven: ${tools.length} tools; a course made, read, changed, refused and undone, and one grown from a blueprint, through ${main ? 'the MCP by itself' : "the course server's own MCP"}.`)
+  console.log(`Proven: ${tools.length} tools; a course made, read, changed, refused and undone${plans ? ', and one planned,' : ''} through ${main ? 'the MCP by itself' : "the course server's own MCP"}.`)
 } catch (error) {
   console.error(serverLog())
   throw error

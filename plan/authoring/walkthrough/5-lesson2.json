@@ -1,6 +1,0 @@
-{"courseId":"COURSE_ID","chapter":2,"name":"Keeping a Number","type":"understand","taught":["int tickets = 4; keeps the whole number 4 under the name tickets","println(tickets) prints the number the name holds, not the word","tickets * 3 works out 4 times 3"],
-"pages":[
- {"kind":"read-code","title":"A number with a name","language":"java","code":"int tickets = 4;\nSystem.out.println(tickets);\nSystem.out.println(tickets * 3);","notes":[{"on":"int tickets = 4;","say":"int means a whole number. This line keeps 4 under the name tickets."},{"on":"System.out.println(tickets);","say":"No quotes, so Java prints what tickets holds: 4."},{"on":"System.out.println(tickets * 3);","say":"* means times. Java works out 4 * 3 and prints 12."}]},
- {"kind":"choose-one","prompt":"After `int tickets = 6;`, what does `System.out.println(tickets);` print?","choices":[{"label":"6","right":true},{"label":"tickets","hint":"There are no quotes, so Java prints what the name holds."}],"why":"Without quotes, println prints the value of tickets, which is 6."},
- {"kind":"keypad","prompt":"After `int tickets = 6;`, what does `System.out.println(tickets * 3);` print?","sameAs":"6 \\times 3","form":"number","mistakes":[{"entry":"18","say":""},{"entry":"63","say":"* means times, not putting the digits side by side."}],"whyRight":"tickets holds 6, and 6 * 3 is 18."}
-]}

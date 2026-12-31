@@ -1,6 +1,0 @@
-{"file":"base-caseA.jsonl","calls":20,"writes":10,"refusedWrites":5,"savedWrites":5,"warnedWrites":0,"otherErrors":1,"kbRead":51.6}
-{"file":"base-caseB.jsonl","calls":26,"writes":7,"refusedWrites":2,"savedWrites":5,"warnedWrites":0,"otherErrors":1,"kbRead":70.8}
-{"file":"base-caseC.jsonl","calls":25,"writes":13,"refusedWrites":8,"savedWrites":5,"warnedWrites":0,"otherErrors":3,"kbRead":55.9}
-{"file":"new-caseA.jsonl","calls":31,"writes":24,"refusedWrites":6,"savedWrites":18,"warnedWrites":0,"otherErrors":0,"kbRead":82.4}
-{"file":"new-caseB.jsonl","calls":18,"writes":14,"refusedWrites":2,"savedWrites":12,"warnedWrites":0,"otherErrors":0,"kbRead":64.2}
-{"file":"new-caseC.jsonl","calls":19,"writes":10,"refusedWrites":2,"savedWrites":8,"warnedWrites":0,"otherErrors":1,"kbRead":54.5}

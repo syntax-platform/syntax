@@ -31,6 +31,4 @@ it('rewords what a learner reads and picks, and never what a program prints', ()
 it('counts no dollar sign that stands in code', () => {
   expect(markTrouble('The line `${name}` puts the name in.')).toBeNull()
   expect(markTrouble('It costs $5.')).toMatch(/odd number/)
-  // A dollar sign written as \\$ is shown, and opens nothing.
-  expect(markTrouble('The fee is $\\$25$ a month.')).toBeNull()
 })

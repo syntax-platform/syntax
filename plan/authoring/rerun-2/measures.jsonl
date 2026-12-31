@@ -1,3 +1,0 @@
-{"file":"r2-caseA.jsonl","calls":18,"writes":12,"refusedWrites":1,"savedWrites":11,"warnedWrites":0,"otherErrors":0,"kbRead":61.3}
-{"file":"r2-caseB.jsonl","calls":14,"writes":9,"refusedWrites":2,"savedWrites":7,"warnedWrites":0,"otherErrors":0,"kbRead":59.3}
-{"file":"r2-caseC.jsonl","calls":23,"writes":12,"refusedWrites":4,"savedWrites":8,"warnedWrites":0,"otherErrors":1,"kbRead":74.2}

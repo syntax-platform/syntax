@@ -103,34 +103,6 @@
   padding: 14px clamp(8px, calc(5cqi - 16px), 56px) 28px;
 }
 
-.sx-open-chapter + .sx-open-chapter {
-  margin-top: 22px;
-}
-
-.sx-open-chapter-head {
-  padding: 0 12px 8px;
-}
-
-.sx-open-chapter-number {
-  margin: 0;
-  color: var(--quiet);
-  font-size: var(--sx-text-meta);
-}
-
-.sx-open-chapter-name {
-  margin: 2px 0 0;
-  font-size: var(--sx-text-item);
-  font-weight: 700;
-}
-
-.sx-open-chapter-about {
-  margin: 6px 0 0;
-  max-width: 60ch;
-  color: var(--quiet);
-  font-size: var(--sx-text-meta);
-  line-height: 1.45;
-}
-
 .sx-open-lessons {
   display: flex;
   flex: 0 1 auto;

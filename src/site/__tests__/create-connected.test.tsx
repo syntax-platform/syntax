@@ -128,28 +128,6 @@ describe('Create once connected', () => {
     await vi.waitFor(() => expect(screen.getByText('Renamed Course Title')).toBeTruthy(), { timeout: 10_000 })
   })
 
-  it('lets the maker choose how lessons open, from the course menu, and keeps the choice', async () => {
-    setDevCreatePreset('connected-quiet')
-    openAt('/create')
-    fireEvent.click((await screen.findAllByTestId(/^space-course-card-/))[1]!)
-    await screen.findByTestId('space-course-detail')
-
-    fireEvent.click(screen.getByTestId('space-course-more'))
-    fireEvent.click(await screen.findByTestId('space-course-order'))
-    const sheet = await screen.findByTestId('space-order-dialog')
-    // A course that says nothing opens its lessons in order.
-    expect(within(sheet).getByTestId('space-order-in-order').getAttribute('aria-checked')).toBe('true')
-    expect(within(sheet).getAllByRole('radio')).toHaveLength(3)
-
-    fireEvent.click(within(sheet).getByTestId('space-order-standalone'))
-    await vi.waitFor(() => expect(screen.queryByTestId('space-order-dialog')).toBeNull(), { timeout: 10_000 })
-    fireEvent.click(screen.getByTestId('space-course-more'))
-    fireEvent.click(await screen.findByTestId('space-course-order'))
-    const again = await screen.findByTestId('space-order-dialog')
-    expect(within(again).getByTestId('space-order-standalone').getAttribute('aria-checked')).toBe('true')
-    expect(within(again).getByTestId('space-order-in-order').getAttribute('aria-checked')).toBe('false')
-  })
-
   it('shows published courses on owner profile and a calm empty message for a visitor', async () => {
     setDevCreatePreset('connected-quiet')
     render(wrap(<MadeCoursesIsland userId="me" isOwner makerName="Test Person" onNavigate={vi.fn()} />))

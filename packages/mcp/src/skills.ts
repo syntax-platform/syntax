@@ -1,7 +1,7 @@
-// A course server's own skills, served three ways so any host finds them: the MCP skills extension (SEP-2640), plain
-// resources, and prompts, which some apps list as commands. Syntax has none of its own.
+// The skills, served three ways so any host finds them: the MCP skills extension (SEP-2640), plain
+// resources, and prompts, which some apps list as commands.
 import { createHash } from 'node:crypto'
-import type { Skill } from './directions.ts'
+import { SKILLS, type Skill } from './directions.ts'
 
 export const SKILLS_EXTENSION = 'io.modelcontextprotocol/skills'
 /** How long a host may keep a list or a file. The course skills are the same for everyone; what a course server adds is not. */
@@ -36,4 +36,6 @@ function serve(skills: readonly Skill[]) {
     read: (uri: string) => files.get(uri),
   }
 }
-export const skillsWith = (skills: readonly Skill[]) => serve(skills)
+const COURSE_SKILLS = serve(SKILLS)
+/** The course skills, after the ones a course server adds. */
+export const skillsWith = (first: readonly Skill[] | undefined) => (first?.length ? serve([...first, ...SKILLS]) : COURSE_SKILLS)

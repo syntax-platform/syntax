@@ -8,7 +8,6 @@ import type { WrittenWorkspace } from '../parts/workspace/declaration.js'
 export interface FileNow { name: string; code: string }
 export interface Library { /** As it is brought in. */ name: string; /** What it gives, in one line. */ gives: string; /** Megabytes of its own, and it needs the full language. */ large?: true }
 export interface Import { name: string; line: number }
-export interface Step { /** As the warning names it. */ name: string; /** Where it stands in code. */ find: RegExp; tier: 'basic' | 'later'; /** false when its name is an everyday word: then only code that uses it explains it. */ says?: false }
 
 export interface LanguageRules {
   /** As it is called on screen, and exactly what runs, for the author. */
@@ -34,11 +33,6 @@ export interface LanguageRules {
   taken: readonly string[]
   /** What a test's "run" may be, and how a value of the language is written as "gives". */
   testForm: string
-  /** What a beginner meets in it, a piece at a time: the words and signs a question may use only once a page before it
-   *  has explained them (teaching/warnings.ts). "basic" is what a course past the very beginning may take as known. */
-  firstSteps: readonly Step[]
-  /** The lines every program has, which a first lesson shows and names for later: they are left out of that check. */
-  boilerplate?: RegExp
   /** What an author must know that is not true of another language. */
   advice: readonly string[]
   /** How long a run and all its tests may take: on a learner's device, and where a solution is proved. */

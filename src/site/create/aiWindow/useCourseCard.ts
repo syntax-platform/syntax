@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { CourseJobSnapshot } from '@syntax-platform/course/actions'
 import type { PageDoc } from '@syntax-platform/course'
-import { courseOf, draftOfCreate, draftOfEdit, draftOfWrite, wholePage, type CardCourse, type Draft } from './cardState'
+import { courseOf, draftOfCreate, draftOfEdit, wholePage, type CardCourse, type Draft } from './cardState'
 import { snapshotFromPayload, textOf, type McpAppBridge, type ToolResultPayload } from './mcpBridge'
 
 export type CardStage =
@@ -52,7 +52,6 @@ export function useCourseCard(app: McpAppBridge) {
       if (settled || !args) return
       setStage('arriving')
       const courseId = typeof args.courseId === 'string' ? args.courseId : null
-      if (courseId && (typeof args.chapter === 'number' || Array.isArray(args.pages))) return setDraft(draftOfWrite(args, whole))
       if (!Array.isArray(args.ops) || !courseId) return setDraft(draftOfCreate(args, whole))
       if (base.current?.course && base.current.courseId === courseId) return setDraft(draftOfEdit(args, whole, base.current.course))
       if (base.current?.courseId === courseId) return

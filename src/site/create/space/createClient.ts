@@ -1,6 +1,6 @@
 // One typed client for Create once connected: listing, reading, renaming, editing words, publishing,
 // unpublishing, removing with undo, and reading a maker's public profile from Syntax's course server.
-import { besideCourse, withLevel, type CourseDoc, type LessonOrder } from '@syntax-platform/course'
+import { besideCourse, withLevel, type CourseDoc } from '@syntax-platform/course'
 import { getSiteAccount } from '../../account'
 import { openAccountLiveRoom, type LiveRoom } from '../../ai/liveRoom'
 import type { Activity, AiConnection, ProblemKind, Result } from '../../ai/types'
@@ -302,37 +302,6 @@ export async function renameMadeCourse(course: MadeCourse, nextName: string): Pr
     }
   }
   return { ok: false, why: 'failed', say: 'This course could not be renamed.' }
-}
-
-/** Sets how the course's lessons open (progression.ts), on the server or in the draft, as a rename does. */
-export async function setMadeCourseOrder(course: MadeCourse, order: LessonOrder): Promise<Result<MadeCourse>> {
-  if (devBridge?.active()) {
-    const read = devBridge.readDoc(course)
-    return read.ok ? devBridge.saveWords(course, { ...read.value, order }) : read
-  }
-  if (course.serverId) {
-    const reply = await callAction('edit_course', {
-      courseId: course.serverId,
-      baseVersion: course.version,
-      ops: [{ op: 'course.set', args: { order } }],
-      summary: 'Changed how lessons open',
-    })
-    if (!reply.ok) return { ok: false, why: reply.why, say: reply.say }
-    void syncCoursesWithServer()
-    emit()
-    return { ok: true, value: { ...course, version: reply.value.version, updatedAt: Date.now(), doc: course.doc ? { ...course.doc, order } : undefined } }
-  }
-  if (course.draftId) {
-    const draft = draftStore.get(course.draftId)
-    if (draft?.course) {
-      const nextDoc = { ...draft.course, order }
-      const saved = draftStore.save({ ...draft, course: nextDoc, changedAt: Date.now() })
-      if (!saved.ok) return { ok: false, why: 'failed', say: saved.say }
-      emit()
-      return { ok: true, value: { ...course, updatedAt: Date.now(), doc: nextDoc } }
-    }
-  }
-  return { ok: false, why: 'failed', say: 'This course could not be changed.' }
 }
 
 /** Saves edited page words directly to the course. */

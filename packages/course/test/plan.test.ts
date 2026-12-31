@@ -93,15 +93,6 @@ describe('lessonProblems', () => {
     expect(found(written('make-it-talk', ...good))).toEqual([])
   })
 
-  it('keeps a flat keypad\'s label in front of its box, out of the question', () => {
-    const [label] = tidyPages([{ kind: 'keypad', prompt: 'Plan A is $C = 0.10m + 25$. What does it cost for $m = 200$?', before: 'C = \\$', sameAs: '45' }]) as PageDoc[]
-    expect(label!.input).toMatchObject({ prompt: 'Plan A is $C = 0.10m + 25$. What does it cost for $m = 200$?', before: 'C = \\$' })
-    expect(label!.before).toBeUndefined()
-    // The server lays a lesson out before it tidies it, and the label stays there too.
-    const mended = mendPages(undefined, [{ kind: 'keypad', prompt: 'What does it cost?', before: 'C = \\$', sameAs: '45' }])
-    expect('pages' in mended && (mended.pages[0] as PageDoc).input).toMatchObject({ before: 'C = \\$' })
-  })
-
   it('accepts a typed prediction about visible code without requiring a coding exercise', () => {
     const predict = tidyPages([{ id: 'n', kind: 'keypad', before: [{ type: 'code', language: 'java', code: 'int n = 3;\nwhile (n > 0) { System.out.println(n); n--; }' }], input: { prompt: 'What number prints last?', sameAs: '1', form: 'number', whyRight: 'The test fails when n reaches zero.' } }])[0] as PageDoc
     const trace = (page: PageDoc) => found(written('make-it-talk', ask(), read('The test runs before each turn.'), page))
@@ -243,10 +234,9 @@ describe('lessonProblems', () => {
     expect(wordsMet(written('give-it-a-name', read('A variable is a name.')), [variable])).toEqual([variable])
   })
 
-  it('leaves the length of a lesson to its writer, and wants it to end on something to try, and not all alike', () => {
-    // No count of pages, short or long, is held against a lesson (plan/authoring/DESIGN.md, rule 2).
-    expect(lessonProblems(plan(), { lessons: [written('make-it-talk', ...good)] }, written('give-it-a-name', read('Each line runs in turn.'), gaps)).map(problem => `${problem.at} ${problem.code}`)).toEqual([])
-    expect(found(written('make-it-talk', ...good, ...good, ...good)).filter(code => /lesson-(?:short|long)/.test(code))).toEqual([])
+  it('wants lessons of a fair length that end on something to try, and not all alike', () => {
+    expect(lessonProblems(plan(), { lessons: [written('make-it-talk', ...good)] }, written('give-it-a-name', read('Each line runs in turn.'), gaps)).map(problem => `${problem.at} ${problem.code}`)).toEqual(['pages lesson-short'])
+    expect(found(written('make-it-talk', ...good, ...good, ...good))).toContain('pages lesson-long')
     expect(found(written('make-it-talk', ask(), ...doing, read('That is all.')))).toEqual(['pages[4] ends-telling'])
     const same = ['a', 'b', 'c'].map(id => written(id, ...good))
     expect(found(written('make-it-talk', ...good), same.slice(2))).toEqual([])
@@ -406,17 +396,13 @@ it('mends a refused lesson from its changed pages alone', () => {
   expect(mendPages(draft, [{ at: 0, input: { why: null } }])).toMatchObject({ pages: [{ input: expect.not.objectContaining({ why: null }) }, {}, {}] })
   expect(mendPages(draft, [{ id: 'c', drop: true }])).toEqual({ pages: pages.slice(0, 2), mended: true })
   expect(mendPages(draft, [{ at: 3, kind: 'text', input: {} }])).toEqual({ fix: expect.stringContaining('from 0 to 2') })
-  // "at" is taken exactly as sent, whichever page the refusal named: Syntax never guesses that it counted from one.
+  // Told of page 1, it sent 2: it counts from one. Whoever names the right page, or no number, is taken at its word.
   const why = (at: number) => mendPages({ ...draft, refused: [1] }, [{ at, input: { body: 'short' } }])
+  expect(why(2)).toEqual(why(1))
   expect(why(1)).toEqual({ pages: [pages[0], { ...pages[1], input: { body: 'short' } }, pages[2]], mended: true })
-  expect(why(2)).toEqual({ pages: [pages[0], pages[1], { ...pages[2], input: { body: 'short' } }], mended: true })
   expect(why(0)).toMatchObject({ pages: [{ input: { body: 'short' } }, pages[1], pages[2]] })
-  // One page with "at" and one without is not plain, so nothing is guessed.
-  expect(mendPages(draft, [{ at: 1, input: { body: 'short' } }, { kind: 'text', input: { body: 'z' } }])).toEqual({ fix: expect.stringContaining('Give every page "at"') })
-  // A page with "at" mends, however many are sent; a lesson sent whole without it is that lesson, and so is one nothing was kept of.
-  expect(mendPages(draft, pages.map((page, at) => ({ at, ...page })))).toEqual({ pages, mended: true })
-  expect(mendPages(draft, pages)).toEqual({ pages, mended: false })
-  expect(mendPages(undefined, [{ at: 0, input: {} }])).toEqual({ fix: expect.stringContaining('no refused lesson') })
+  // A lesson sent whole is that lesson, and so is one nothing was kept of.
+  expect(mendPages(draft, pages.map((page, at) => ({ at, ...page })))).toEqual({ pages, mended: false })
   expect(mendPages(undefined, pages.slice(1))).toEqual({ pages: pages.slice(1), mended: false })
   expect(howToMend([{ at: 'pages' }, { at: 'pages[1].input.body' }])).toMatch(/"at": 1 [\s\S]*whole lesson only to add pages/)
   expect(howToMend([{ at: 'pages[1].input.body' }])).toContain('Do not send the other pages again.')
@@ -511,7 +497,7 @@ describe('the level of a course', () => {
     const problems = (...pages: PageDoc[]) => lessonProblems(plan(), null, written('make-it-talk', ...pages)).map(problem => problem.code)
     expect(problems(example, gaps)).toEqual([])
     expect(problems(gaps, example, { ...gaps, id: 'again' })).toEqual([])
-    expect(problems(gaps)).toEqual(['not-explained'])
+    expect(problems(gaps)).toContain('lesson-short')
     expect(problems(gaps, { ...gaps, id: 'again' })).toContain('not-explained')
   })
 })
@@ -558,14 +544,7 @@ it('keeps guided programming explanations with the editable example without expo
   })).map(problem => problem.code)
   expect(problems('An age of 12 is exactly the cutoff. Check whether 12 belongs with the younger children or the adults.')).toEqual([])
   expect(problems()).toContain('not-explained')
-  expect(problems('   ')).toEqual(['not-explained'])
+  expect(problems('   ')).toContain('lesson-short')
   expect(problems('word '.repeat(121))).toEqual(['telling-long'])
   expect(problems('Copy this.\n```javascript\n' + PROGRAM_PAGE.solution + '\n```')).toContain('code-answer-shown')
-})
-
-it('keeps a keypad\'s own label in front of its box, and a dollar sign written so it opens no maths', () => {
-  expect(tidyPages([{ id: 'k', kind: 'keypad', input: { before: 'C =', prompt: 'What does the plan cost?', sameAs: '6 + 2 \\times 3' } }])).toMatchObject([{ input: { before: 'C =', prompt: 'What does the plan cost?' } }])
-  expect(tidyPages([{ id: 'k', kind: 'keypad', input: { before: '3x + 4 =', prompt: 'Finish it.', sameAs: '10' } }])).toMatchObject([{ input: { before: '3x + 4 =' } }])
-  expect(JSON.stringify(tidyPages([{ id: 't', kind: 'text', input: { body: 'Each visit costs \\$6.' } }]))).toContain('\\\\$6')
-  expect(JSON.stringify(tidyPages([{ id: 't', kind: 'text', input: { body: 'Each visit costs \\$6.' } }]))).not.toContain('6 dollars')
 })

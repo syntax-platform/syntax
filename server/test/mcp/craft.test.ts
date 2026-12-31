@@ -16,7 +16,7 @@ const ask = (id: string, hint?: string, prompt = 'What is printed last?') => ({
 })
 const course = (id: string, pages: object[]) => ({ id, name: 'Loops', subject: 'Computing', lessons: [{ id: 'one', name: 'One', pages }] })
 
-it('saves an AI\'s course that teaches in its own way, and refuses only what is wrong, with every line to fix', async () => {
+it('refuses a poor course and a poor edit with every line to fix, and saves a good one lesson at a time', async () => {
   const ann = 'user_craft_ann'
   const client = new Client({ name: 'small-ai', version: '1' })
   await client.connect(new StreamableHTTPClientTransport(new URL(`${t.base}/mcp`), { requestInit: { headers: { authorization: `Bearer ${(await t.connect(ann)).tokens.access_token}` } } }))
@@ -24,19 +24,28 @@ it('saves an AI\'s course that teaches in its own way, and refuses only what is 
     const result = await client.callTool({ name, arguments: args as any }) as any
     return { refused: !!result.isError, text: result.content[0].text as string, ...result.structuredContent }
   }
-  // Three pages of reading in a row, a wrong choice with no reply: guesses about teaching, which never block a save.
-  const plain = await call('create_course', { course: course('plain', [read('a'), read('b'), read('c'), ask('d'), ask('e', 'Follow it.')]) })
-  assert.equal(plain.refused, false, plain.text)
-  // An answer that is not one of the choices is wrong whatever the teaching, and both pages are named at once.
-  const lost = (id: string) => ({ ...ask(id, 'Look at 5.'), input: { ...ask(id, 'Look at 5.').input, answer: 'six' } })
-  const wrong = await call('edit_course', { courseId: plain.courseId, ops: [{ op: 'lesson.add', args: { id: 'two', name: 'Two', pages: [lost('a'), lost('b')] } }] })
-  assert.equal(wrong.refused, true)
-  assert.match(wrong.text, /pages\[0\]\.input\.answer: "answer" is "six", which is not a choice/)
-  assert.equal((await t.call('GET', `/api/courses/${plain.courseId}`, ann)).body.course.lessons.length, 1)
 
-  const added = await call('edit_course', { courseId: plain.courseId, ops: [{ op: 'lesson.add', args: { id: 'two', name: 'Two', pages: [ask('a', 'Follow it.'), read('b'), ask('c', 'Look at 5.', 'What is the biggest number shown?')] } }] })
+  const poor = await call('create_course', { course: course('poor', [read('a'), read('b'), read('c'), ask('d'), ask('e', 'Follow it.')]) })
+  assert.equal(poor.refused, true)
+  assert.match(poor.text, /page 3 of reading in a row.*Put a page to do after/)
+  assert.match(poor.text, /"The five" is wrong, and nothing tells the learner why.*Give each wrong choice a "hint"/)
+  assert.match(poor.text, /Nothing was saved/)
+  assert.equal((await t.call('GET', '/api/courses', ann)).body.courses.length, 0)
+
+  const good = await call('create_course', { course: course('good', [ask('a', 'Does the body run at 5?'), read('b')]) })
+  assert.equal(good.refused, false, good.text)
+  const { courseId } = good
+
+  const badLesson = await call('edit_course', { courseId, ops: [{ op: 'lesson.add', args: { id: 'two', name: 'Two', pages: [ask('a'), ask('b')] } }] })
+  assert.equal(badLesson.refused, true)
+  assert.equal(badLesson.text.match(/nothing tells the learner why/g)!.length, 2, 'both pages at once, not one a try')
+
+  const added = await call('edit_course', { courseId, ops: [{ op: 'lesson.add', args: { id: 'two', name: 'Two', pages: [ask('a', 'Follow it.'), read('b'), ask('c', 'Look at 5.', 'What is the biggest number shown?')] } }] })
   assert.equal(added.refused, false, added.text)
-  const { changes } = (await t.call('GET', `/api/courses/${plain.courseId}/changes?after=1`, ann)).body
+  const saved = (await t.call('GET', `/api/courses/${courseId}`, ann)).body.course
+  assert.deepEqual(saved.lessons[1].pages.map((p: { id: string }) => p.id), ['a', 'b', 'c'])
+  // The history holds the edits spelled out.
+  const { changes } = (await t.call('GET', `/api/courses/${courseId}/changes?after=1`, ann)).body
   assert.deepEqual(changes[0].ops.map((op: { op: string }) => op.op), ['lesson.add', 'page.add', 'page.add'])
 
   // Several kinds in one look-up, and a wrong one named.
@@ -61,41 +70,40 @@ it('takes an AI from its request to a finished course, telling it each next step
   await client.connect(new StreamableHTTPClientTransport(new URL(`${t.base}/mcp`), { requestInit: { headers: { authorization: `Bearer ${(await t.connect(cat)).tokens.access_token}` } } }))
   const call = async (name: string, args: object) => {
     const result = await client.callTool({ name, arguments: args as any }) as any
-    return { refused: !!result.isError, text: result.content[0].text as string, data: result.structuredContent, card: result._meta?.syntax }
+    return { refused: !!result.isError, text: result.content[0].text as string, next: result.structuredContent?.next as string | undefined, card: result._meta?.syntax }
   }
   const about = { subject: 'maths', topic: 'Counting rusty nails', learner: 'a 12 year old', asked: 'Why does my bike rust?' }
-  const key = /key "([^"]+)"/.exec((await call('blueprint_course', about)).text)![1]
-  const blueprint = { ...about, key, name: 'Rusty Nail Counts', goal: 'Count how many nails rust, and what share of them.', chapters: [
-    { name: 'What Rust Needs', can: 'say which nails will rust' }, { name: 'Share That Rusts', can: 'say what share of nails rust' },
+  const key = /key "([^"]+)"/.exec((await call('plan_course', about)).text)![1]
+  const plan = { ...about, key, name: 'Why Things Rust', goal: 'Say what makes iron rust, and how to stop it.', lessons: [
+    { name: 'The Orange Bike', can: 'say what rust needs', asks: 'Why does only one bike rust?', teach: 'rust needs iron, water and air', trap: 'dry iron rusts too', words: [{ word: 'rust', means: 'the orange crust iron grows when wet' }] },
+    { name: 'Keep It Out', can: 'choose a way to stop it', asks: 'Why does paint stop it?', teach: 'paint and oil keep water off', trap: 'wiping it once is enough', words: [] },
   ] }
-  const kept = await call('blueprint_course', blueprint)
-  assert.equal(kept.refused, false, kept.text)
-  const courseId = kept.data.courseId as string
-  assert.equal(kept.data.chapter, 1)
-  const shed = (id: string, prompt?: string, scene = 'Orange rust grows on nails in a wet shed.') => ({ ...ask(id, 'You looked at the iron alone. Where is the water?', prompt), before: [{ text: scene }] })
+  const kept = await call('plan_course', plan)
+  const courseId = /courseId "([^"]+)"/.exec(kept.text)![1]
+  const shed = (id: string, prompt?: string, scene = 'Orange rust grows on a bike in a wet shed.') => ({ ...ask(id, 'You looked at the iron alone. Where is the water?', prompt), before: [{ text: scene }] })
   const steps = { id: 'steps', kind: 'put-in-order', input: { prompt: 'How does it happen?', items: ['Rain falls', 'Iron stays wet', 'Rust grows'].map((label, n) => ({ id: `s${n}`, label })), why: 'Water comes first.' } }
-  const first = await call('write_lesson', { courseId, chapter: 1, name: 'The Wet Shed', endsChapter: true, taught: ['rust needs iron, water and air'], pages: [read('open'), read('next'), shed('a'), steps, shed('b', 'Which nail stays grey longest?', 'Two nails lie in a dry box and two rust in a bucket.')] })
+  const first = await call('write_lesson', { courseId, lessonId: 'the-orange-bike', pages: [read('open'), read('next'), shed('a'), steps, shed('b', 'Which nail stays grey longest?', 'Two nails lie in a dry box and two rust in a bucket.')] })
   assert.equal(first.refused, false, first.text)
-  assert.deepEqual([first.data.chapter, first.data.lessonId], [2, 'the-wet-shed'])
-  assert.match(first.data.next, /^Saved "The Wet Shed" in chapter 1[\s\S]*Taught so far: rust needs iron, water and air/)
-  assert.deepEqual([first.card.active.lessonId, first.card.active.pageId], ['the-wet-shed', 'open'])
+  assert.match(first.next!, /lessonId "keep-it-out"/)
+  assert.ok(first.text.includes(first.next!))
+  assert.deepEqual([first.card.active.lessonId, first.card.active.pageId], ['the-orange-bike', 'open'])
 
-  // A new chat knows the course and nothing else, and is told how to write the next lesson.
-  const later = await call('blueprint_course', { courseId })
-  assert.match(later.text, /courseId "[^"]+", 2 chapters, 1 lesson written[\s\S]*## Write this now\n\nChapter 2 of 2: "Share That Rusts"/)
+  // A new chat knows the course and nothing else, and is told how to write the lesson that is left.
+  const later = await call('plan_course', { courseId })
+  assert.match(later.text, /1 of 2 lessons made\. Write one lesson at a time/)
+  assert.match(later.text, /# Write this now\n\nLesson 2, "Keep It Out" \(lessonId "keep-it-out"\)/)
+  assert.ok(later.text.includes(`key "${key}"`), 'and how to plan other lessons in their place')
 
-  // Only the page that was refused is sent again, with "at" as it was named.
-  const sum = { id: 'sum', kind: 'keypad', input: { prompt: 'Six nails of 10 rust. How many stay grey?', sameAs: '10 - 6', form: 'number', whyRight: '10 - 6 = 3.' } }
-  const write = (pages: object[]) => call('write_lesson', { courseId, chapter: 2, name: 'How Many Rust', taught: ['what is left is the whole minus the part'], endsChapter: true, pages })
-  const refused = await write([shed('b'), steps, read('a'), sum, { ...steps, id: 'd' }])
-  assert.equal(refused.refused, true)
-  assert.match(refused.text, /- pages\[3\]\.whyRight[\s\S]*Send only page 3, with "at" as shown/)
-  assert.match((await write([{ at: 5, ...sum }])).text, /from 0 to 4/)
-  const done = await write([{ at: 3, input: { whyRight: '10 - 6 = 4.' } }])
-  assert.equal(done.refused, false, done.text)
-  assert.match(done.text, /Every chapter has saved lessons and is ready for review/)
+  // Only the page that was refused is sent again.
+  const silent = ask('c')
+  const write = (pages: object[]) => call('write_lesson', { courseId, lessonId: 'keep-it-out', pages })
+  const refused = await write([shed('b'), steps, read('a'), silent, { ...steps, id: 'd' }])
+  assert.match(refused.text, /- pages\[3\]\.choices.*only the pages that change, each with its number: "at": 3 /s)
+  assert.match((await write([{ ...steps, id: undefined }])).text, /Say which page each of these is/)
+  assert.match((await write([{ at: 5, ...shed('c') }])).text, /from 0 to 4/)
+  assert.match((await write([{ at: 3, ...shed('c') }])).text, /Every planned lesson is made/)
   const { lessons } = (await t.call('GET', `/api/courses/${courseId}`, cat)).body.course
-  assert.deepEqual(lessons[1].pages.map((page: { id: string }) => page.id), ['b', 'steps', 'a', 'sum', 'd'])
+  assert.deepEqual(lessons[1].pages.map((page: { id: string }) => page.id), ['b', 'steps', 'a', 'c', 'd'])
   assert.equal(JSON.stringify(lessons).includes('"at"'), false)
   const { entries } = (await t.call('GET', `/api/courses/${courseId}/session`, cat)).body
   assert.ok(entries.some((entry: { kind: string; text: string }) => entry.kind === 'asked' && entry.text.includes('Why does my bike rust?')))
@@ -125,42 +133,47 @@ it('resumes SNC2D optics in a fresh browser client and finishes only after the r
   }
   try {
     const about = { subject: 'science', topic: 'SNC2D optics rays', learner: 'Grade 10, knows right angles', request: 'ready' }
-    const { key } = await call('blueprint_course', about)
+    const { key } = await call('plan_course', about)
     assert.equal(typeof key, 'string')
-    const blueprint = { ...about, key, name: 'Tracing Rays', goal: 'Trace a reflected ray when only the angle to the surface is given.',
-      constraints: ['Flat mirrors only'], outcomes: ['Measure an angle from the normal', 'Find the reflected angle from the surface angle'], chapters: [
-      { name: 'The Normal', can: 'measure a ray from the normal', outcomes: [1] },
-      { name: 'The Reflected Ray', can: 'find the reflected angle from the angle to the surface', outcomes: [2] },
-    ] }
-    const kept = await call('blueprint_course', blueprint)
+    const plan = { ...about, key, name: 'Tracing Rays', goal: 'Trace a reflected ray when only the angle to the surface is given.' }
+    const unit = 'Find the reflected angle from the angle to the surface'
+    const kept = await call('plan_course', { ...plan, units: [unit], lessons: [{
+      name: 'The Normal', can: 'measure a ray from the normal', teach: 'The normal is perpendicular to the surface.',
+      asks: 'Which line do I measure from?', trap: 'measuring from the mirror', words: [],
+    }] })
     const { courseId } = kept
     assert.equal(typeof courseId, 'string')
-    assert.equal(kept.chapter, 1)
+    assert.equal(kept.nextLessonId, 'the-normal')
     const explain = (body: string) => ({ kind: 'text', body })
     const angle = (prompt: string, answer: number, slip: number, whyRight: string) => ({
       kind: 'keypad', prompt, sameAs: String(answer), form: 'number', whyRight,
       mistakes: [{ entry: String(slip), say: 'That angle is measured from the surface. The surface and normal meet at 90 degrees.' }],
     })
-    const first = await call('write_lesson', { courseId, chapter: 1, name: 'The Normal', endsChapter: true, assesses: [{ outcome: 1, page: 2 }], taught: ['the normal is at right angles to the mirror', 'angles are measured from the normal'], pages: [
+    const first = await call('write_lesson', { courseId, lessonId: kept.nextLessonId, pages: [
       explain('Draw a line at right angles to a mirror where a ray strikes it. This line is the normal. A ray straight along it makes a zero degree angle with the normal.'),
       explain('To draw the path out, you need the angle in. You will learn to find it even when a diagram labels the angle to the mirror.'),
       angle('A ray is 20 degrees above the mirror. How many degrees separate it from the normal?', 70, 20, 'The ray splits a right angle. Removing 20 degrees leaves 70 degrees.'),
     ] })
-    assert.equal(first.chapter, 2)
-    assert.doesNotMatch(first.text, /Every chapter has saved lessons and is ready for review/)
+    assert.equal(first.nextUnit, unit)
+    assert.doesNotMatch(first.text, /Every planned lesson is made/)
     await client.close()
     client = await connect('Claude')
-    const resume = await call('blueprint_course', { courseId })
-    assert.equal(resume.chapter, 2)
-    assert.match(resume.text, /Flat mirrors only/)
-    assert.match(resume.text, /Taught so far: the normal is at right angles to the mirror; angles are measured from the normal/)
-    const done = await call('write_lesson', { courseId, chapter: 2, name: 'The Reflected Ray', taught: ['the reflected ray leaves at the same angle to the normal'], assesses: [{ outcome: 2, page: 2 }], endsChapter: true, pages: [
+    const resume = await call('plan_course', { courseId })
+    assert.equal(resume.nextUnit, unit)
+    assert.equal(resume.key, key)
+    const next = await call('plan_course', { courseId, unit, lessons: [{
+      name: 'The Reflected Ray', can: 'find the angle of reflection', asks: 'How far does the ray turn away from the normal?',
+      teach: 'The reflected ray makes the same angle with the normal as the incoming ray.', trap: 'copying the surface angle', words: [],
+    }] })
+    assert.equal(next.nextLessonId, 'the-reflected-ray')
+    const done = await call('write_lesson', { courseId, lessonId: next.nextLessonId, pages: [
       explain('A ray arrives 15 degrees from the normal. Draw the outgoing ray 15 degrees from the normal on the other side. These two angles always match on a flat mirror.'),
       angle('A ray arrives 35 degrees from the normal. How many degrees from the normal does it leave?', 35, 55, 'The incoming angle is already measured from the normal. The outgoing angle equals it.'),
       angle('A beam reaches a flat mirror at 60 degrees to its surface. What is the angle of reflection in degrees?', 30, 60, 'The incoming ray is 30 degrees from the normal. Reflection preserves that angle.'),
     ] })
-    assert.equal(done.chapter, null)
-    assert.match(done.text, /Chapter 2 is ready for review[\s\S]*Every chapter has saved lessons and is ready for review/)
+    assert.equal(done.nextLessonId, null)
+    assert.equal(done.nextUnit, undefined)
+    assert.match(done.text, /Every planned lesson is made/)
     const saved = (await t.call('GET', `/api/courses/${courseId}`, owner)).body.course
     assert.deepEqual(saved.lessons.map(({ id }: { id: string }) => id), ['the-normal', 'the-reflected-ray'])
   } finally { await client.close() }
@@ -177,12 +190,18 @@ it('rejects a Python-only task in JavaScript and accepts a corrected two-page le
   }
   try {
     const about = { subject: 'code', topic: 'JavaScript', request: 'ready', learner: 'Knows numbers and addition' }
-    const { key } = await call('blueprint_course', about)
-    const kept = await call('blueprint_course', { ...about, key, name: 'Prices in JavaScript', goal: 'Print the total price including delivery.', chapters: [{ name: 'Add Delivery', can: 'print a sum' }, { name: 'Discounts', can: 'subtract a discount' }] })
+    const { key } = await call('plan_course', about)
+    const plan = { ...about, key, name: 'Prices in JavaScript', goal: 'Print the total price including delivery.' }
+    const lesson = { name: 'Add Delivery', can: 'print a sum', asks: 'How do I show the total?', teach: 'console.log prints the result of the addition.', trap: 'printing only the price', words: [] }
+    const send = (by: string) => call('plan_course', { ...plan, lessons: [{ ...lesson, by }] })
+    const wrong = await send('run-code: add the delivery cost')
+    assert.ok(wrong.failed, wrong.text)
+    assert.match(wrong.text, /write-code/)
+    const kept = await send('write-code: add the delivery cost')
     assert.ok(!kept.failed, kept.text)
     assert.match(kept.text, /language: javascript, above.*?, why$/m)
-    assert.doesNotMatch(kept.text, /worked:/)
-    const task = { courseId: kept.courseId, chapter: 1, name: 'Add Delivery', endsChapter: true, taught: ['console.log prints the result of an addition'] }
+    assert.doesNotMatch(kept.text, /worked:|Start with two text pages/)
+    const task = { courseId: kept.courseId, lessonId: kept.nextLessonId }
     const draft = await call('write_lesson', { ...task, pages: [
       { kind: 'text', body: 'In JavaScript, `console.log(8 + 2)` prints 10. JavaScript adds 8 and 2 before it prints the result.' },
       { kind: 'write-code', language: 'python', prompt: 'Print the total of `price` and 3 for delivery.', above: 'price = 12', code: 'print(price)', solution: 'print(price + 3)', why: 'Delivery adds 3 to the price before the total is printed.', tests: [{ prints: '15' }, { when: { price: 6 }, prints: '9' }] },
@@ -193,9 +212,13 @@ it('rejects a Python-only task in JavaScript and accepts a corrected two-page le
       { at: 1, language: 'javascript', above: 'let price = 12', code: 'console.log(price)', solution: 'console.log(price + 3)' },
     ] })
     assert.ok(!fixed.failed, fixed.text)
-    assert.equal(fixed.chapter, 2)
+    assert.equal(fixed.nextLessonId, null)
+    const next = await call('plan_course', { ...plan, courseId: kept.courseId, lessons: [
+      { ...lesson, name: 'Discounts', by: 'write-code: apply a discount', can: 'subtract the discount', teach: 'Subtract the discount from the price before printing.' },
+    ] })
+    assert.ok(!next.failed, next.text)
     const teach = 'The price is 12. A discount of 2 would leave 10 because the customer pays 2 less. The starter code still prints the full price.'
-    const guided = await call('write_lesson', { courseId: kept.courseId, chapter: 2, name: 'Discounts', taught: ['subtract the discount before printing'], pages: [
+    const guided = await call('write_lesson', { courseId: kept.courseId, lessonId: next.nextLessonId, pages: [
       { kind: 'write-code', language: 'javascript', teach, prompt: 'Print the price after a discount of 4.', above: 'let price = 12', code: 'console.log(price)', solution: 'console.log(price - 4)', tests: [{ prints: '8' }, { when: { price: 7 }, prints: '3' }], why: 'The discount reduces the price by 4.' },
     ] })
     assert.ok(!guided.failed, guided.text)

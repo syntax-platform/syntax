@@ -2,12 +2,12 @@
 // door (server/src/door.ts), the website calls them by name, and the MCP lists them as its tools.
 // Inputs check the shape only: the course core checks courses and edits and says where and what to write.
 import { z } from 'zod'
+import { LESSON_ORDERS } from './progression.js'
 import { Course, PageContent, type CourseDoc, type LessonDoc, type PageDoc } from './doc.js'
 import { listOps, type OpCall } from './ops.js'
 import { OFFERED } from './offered.js'
-import { BlueprintInput, LessonSent } from './blueprint.js'
+import { LESSON_PAGES, OPENING_PAGES, PlanInput, PlannedWord } from './plan.js'
 import { ROUTES } from './routes.js'
-import { LESSON_ORDERS } from './progression.js'
 
 export const ERROR_CODES = [
   'not_signed_in', 'not_allowed', 'lesson_locked', 'not_found', 'bad_input', 'conflict', 'stale_version', 'id_taken', 'refused', 'too_many', 'server_error',
@@ -97,9 +97,8 @@ const Version = z.int().min(1)
 const CourseAnswer = z.custom<CourseDoc>(value => !!value && typeof value === 'object')
 /** The course's level, beside it and not inside (level.ts), because an older Syntax refuses a course with a field it does not know. */
 const BesideLevel = z.string().optional().describe('Who the course is for, like "high-school".')
-/** The course's chapters, beside it for the same reason. */
+/** Chapters and the lesson order, beside it for the same reason. No AI writes them now; courses that have them still open. */
 const BesideChapters = z.array(z.object({ id: z.string(), name: z.string(), about: z.string().optional(), lessons: z.array(z.string()) })).optional().describe('The chapters, in order, each with its lesson ids.')
-/** How the course's lessons open, beside it for the same reason. */
 const BesideOrder = z.enum(LESSON_ORDERS).optional()
 const ProblemShape = z.object({ code: z.string(), at: z.string(), message: z.string(), fix: z.string().optional() })
 /** Who made something: the account it belongs to, never words inside the document. Only an admin makes an account official. */
@@ -212,8 +211,7 @@ export const ACTIONS = {
   read_outline: {
     ...ROUTES.read_outline, gate: 'viewer',
     input: z.object({ courseId: CourseId }),
-    answer: Course.omit({ lessons: true, level: true, chapters: true }).extend({
-      chapters: BesideChapters,
+    answer: Course.omit({ lessons: true, level: true }).extend({
       version: Version,
       lessons: z.array(z.object({ id: z.string(), name: z.string(), pages: z.array(z.object({ id: z.string(), kind: z.string(), task: z.string() })) })),
       warnings: z.array(z.object({
@@ -236,6 +234,14 @@ export const ACTIONS = {
       ops: z.array(z.object({ op: z.string(), purpose: z.string() })),
     }),
   },
+  guide: {
+    ...ROUTES.guide, gate: 'anyone',
+    input: z.object({ topic: z.string().optional().describe('One topic, or several with commas between them.') }),
+    answer: z.object({
+      topics: z.array(z.object({ topic: z.string(), title: z.string() })),
+      text: z.string().optional().describe("The topic's words."),
+    }),
+  },
   read_lesson_types: {
     ...ROUTES.read_lesson_types, gate: 'anyone',
     input: z.object({ types: z.string().min(1).describe('One, like "read-code". Several, with commas, come in short.') }),
@@ -249,23 +255,25 @@ export const ACTIONS = {
     input: z.object({ course: z.unknown().optional() }),
     answer: Checked,
   },
-  blueprint_course: {
-    ...ROUTES.blueprint_course, gate: 'signed-in',
-    input: BlueprintInput.partial({ subject: true, topic: true, learner: true }).extend({ asked: z.string().max(500).optional().describe('What the person asked for, in one sentence.'), courseId: CourseId.optional().describe('Send alone to go on with a course. With chapters, it changes the blueprint.') }),
+  plan_course: {
+    ...ROUTES.plan_course, gate: 'signed-in',
+    input: PlanInput.partial({ subject: true, topic: true, learner: true }).extend({ asked: z.string().max(500).optional().describe('What the person asked for, in one sentence.'), courseId: CourseId.optional().describe('Send alone to resume.') }),
     answer: z.object({
-      courseId: z.string().nullable().describe('What write_lesson takes. Null until a blueprint is kept.'),
+      courseId: z.string().nullable().describe('What write_lesson takes. Null until a plan is kept.'),
       key: z.string().optional(),
-      chapter: z.int().nullable().optional().describe('The chapter to write in next, from 1. Null when every chapter is done.'),
+      nextLessonId: z.string().nullable().optional(), nextUnit: z.string().optional(),
       text: z.string().describe('How to go on, for an AI to read.'),
     }),
   },
   write_lesson: {
     ...ROUTES.write_lesson, gate: 'signed-in',
-    input: LessonSent.partial().extend({
-      courseId: z.string().min(1).max(64).describe('From blueprint_course.'),
+    input: z.object({
+      courseId: z.string().min(1).max(64).describe('From plan_course.'),
+      lessonId: z.string().min(1).max(64).describe('From the last answer.'),
       pages: z.unknown().optional().describe('Pages in order.'),
+      words: z.array(PlannedWord).max(12).optional().describe('New words this lesson explains that the plan did not have.'),
     }),
-    answer: z.object({ courseId: z.string(), version: Version, lessonId: z.string(), chapter: z.int().nullable().describe('The chapter to write in next, from 1. Null when every chapter is done.'), text: z.string(), change: Change.optional() }),
+    answer: z.object({ courseId: z.string(), version: Version, nextLessonId: z.string().nullable(), nextUnit: z.string().optional(), text: z.string(), change: Change.optional() }),
   },
   create_course: {
     // An AI plans first. The website and the CLI make a course whole.
@@ -478,21 +486,9 @@ export function inputJsonSchema(name: ActionName): Record<string, unknown> {
       },
     }
   }
-  if (name === 'blueprint_course') {
-    properties.chapters = { type: 'array', items: { type: 'object', required: ['name', 'can'], properties: {
-      name: { type: 'string' }, can: { type: 'string' }, about: { type: 'string' }, outcomes: { type: 'array', items: { type: 'integer' } },
-    } } }
-    properties.constraints = { type: 'array', items: { type: 'string' } }
-  }
   if (name === 'write_lesson') {
-    properties.assesses = { type: 'array', items: { type: 'object', required: ['outcome', 'page'], properties: {
-      outcome: { type: 'integer' }, page: { type: 'integer' },
-    } } }
-    properties.words = { type: 'array', items: { type: 'object', required: ['word', 'means'], properties: {
-      word: { type: 'string' }, means: { type: 'string' },
-    } } }
     properties.pages = {
-      type: 'array', description: 'Pages in order. For a repair use the given zero-based at indexes.',
+      type: 'array', description: `Opening ${OPENING_PAGES.least} to ${OPENING_PAGES.most} pages, later ${LESSON_PAGES.least} to ${LESSON_PAGES.most}, workspace or write-code with teach can stand alone. Retry changed pages with zero-based at.`,
       items: { type: 'object', required: ['kind'], additionalProperties: true, description: '"kind" is its lesson type, with that type\'s fields.', properties: { at: { type: 'integer', minimum: 0 }, kind: { type: 'string', enum: OFFERED }, before: { description: 'Figures above the question.' } } },
     }
   }
@@ -503,7 +499,7 @@ export function inputJsonSchema(name: ActionName): Record<string, unknown> {
     delete properties.level
   }
   if (name === 'check_course') properties.course = { type: 'object', description: 'A whole course, as create_course takes it.' }
-  // A request can go on with a saved blueprint with the course id alone.
+  // A request can resume a saved plan with the course id alone.
   const required = [...(schema.required ?? []), ...['ops', 'course', 'pages'].filter(key => key in properties)]
   return { ...schema, properties, required }
 }
