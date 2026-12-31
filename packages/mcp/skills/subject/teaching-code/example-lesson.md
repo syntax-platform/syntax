@@ -61,15 +61,15 @@ They read a program first, then change one, repair one, and write one on the las
     ]
   },
   {
-    "kind": "fill-gaps",
-    "prompt": "The countdown should end with 1. Fill in the check.",
+    "kind": "run-code",
+    "prompt": "The countdown should end with 1, then say Go. Fill in the check.",
     "language": "python",
-    "text": "left = 3\nwhile left ___ 0:\n    print(left)\n    left = left - 1",
-    "answers": [">"],
-    "instead": [["<", ">="]],
-    "mistakes": [
-      { "put": "<", "say": "3 is not less than 0, so the first check fails and nothing is printed." },
-      { "put": ">=", "say": "0 passes this check too, so the program prints 3, 2, 1 and 0." }
+    "code": "left = 3\nwhile left ___ 0:\n    print(left)\n    left = left - 1\nprint(\"Go\")",
+    "holes": [
+      { "answer": ">", "others": [
+        { "put": "<", "say": "3 is not less than 0, so the first check fails and only Go is printed." },
+        { "put": ">=", "say": "0 passes this check too, so the program prints 3, 2, 1 and 0 before Go." }
+      ] }
     ],
     "why": "The program should print 1 but not 0. With `>`, 1 passes the check because it is more than 0, and 0 fails because it isn't more than itself."
   },
