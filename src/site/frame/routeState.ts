@@ -42,6 +42,13 @@ export function movedAddress(path: string): string | null {
   return null
 }
 
+/** An AI's link names a course by its id on the server, and the Library knows it by one of its own. Null when it is not such a link. */
+export function libraryAddress(path: string, libraryIdOf: (serverId: string) => string | undefined): string | null {
+  const [, serverId, rest = ''] = /^\/course\/([^/?]+)(.*)$/.exec(path) ?? []
+  const id = serverId && libraryIdOf(safeDecode(serverId))
+  return id ? `/course/${encodeURIComponent(id)}${rest}` : null
+}
+
 export interface RouteState {
   cleanPath: string
   area: FrameArea
