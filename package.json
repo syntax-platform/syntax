@@ -19,6 +19,7 @@
     "test:full": "vitest run --mode full",
     "check": "node scripts/check.mjs",
     "test:changed": "node scripts/test-changed.mjs",
+    "test:courses": "node server/bench/run.ts",
     "clip": "node scripts/feature-clip.mjs",
     "whats-new": "node scripts/whats-new.mjs",
     "preview": "node scripts/serve-dist.mjs"

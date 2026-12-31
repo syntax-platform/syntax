@@ -2,7 +2,7 @@
 
 Syntax's first server. It keeps each course as one checked document with an ordered change log, and it is the one way in for every writer: the website's course editor, the CLI, and AIs. Every change goes through the course core in `packages/course`, so it is checked the same way whoever sends it.
 
-AI apps reach Syntax at `/mcp`. That is `packages/mcp`, mounted in one place, `src/mcp.ts`, for every connection. Admins have more tools at `/mcp/admin` from the admin system, a service of its own that `src/admin.ts` hands calls on to (`docs/running/admin.md`); the server runs without it. Each tool calls `runAction` in `src/door.ts` with the same OAuth 2.1 tokens. A session is one run and lives entirely in its id, so a deploy or restart never ends a conversation. `test/mcp/` tests the whole way, from a real AI client to the database, and `bench/` marks the courses a weak AI makes that way (`docs/running/releases.md`). Publishing, unpublishing, removing and restoring stay person-only.
+AI apps reach Syntax at `/mcp`. That is `packages/mcp`, mounted in one place, `src/mcp.ts`, for every connection. Admins have more tools at `/mcp/admin` from the admin system, a service of its own that `src/admin.ts` hands calls on to (`docs/running/admin.md`); the server runs without it. Each tool calls `runAction` in `src/door.ts` with the same OAuth 2.1 tokens. A session is one run and lives entirely in its id, so a deploy or restart never ends a conversation. `test/mcp/` tests the whole way, from a real AI client to the database, and `bench/` (`npm run test:courses`) marks the courses a weak AI makes that way (`docs/running/releases.md`). Publishing, unpublishing, removing and restoring stay person-only.
 
 ## Run it locally
 
