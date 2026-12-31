@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
-import { assertNewest, buildsServer, commitOfPage, compareTags, currentRelease, isAppOffPage, newest, nextVersion, parseTag, planBack, planRelease, shouldSkipTests, sitesFor } from './release.mjs'
+import { assertNewest, buildsServer, commitOfPage, compareTags, currentRelease, newest, nextVersion, parseTag, planBack, planRelease, shouldSkipTests, sitesFor } from './release.mjs'
 import { summarizeDeterministically } from './generate-release-notes.mjs'
 import { parseReleaseBody, releaseToChange, selectReleasesForWhatsNew, tellRelease } from './sync-whats-new.mjs'
 
@@ -89,7 +89,7 @@ it('puts the release everybody has on app.syntax1.one when it is turned on again
 it('cuts releases only from main, while a preview may test any branch', () => {
   const branch = { ...base, ref: 'refs/heads/feat/x', releases: [] }
   for (const channel of ['beta', 'stable']) expect(() => planRelease({ ...branch, channel })).toThrow(`A release of ${channel} is cut from main`)
-  expect(planRelease({ ...branch, channel: 'preview' })).toMatchObject({ tag: 'v0.1.0-preview.20261221.42', previousTag: '' })
+  expect(planRelease({ ...branch, channel: 'preview' })).toMatchObject({ sha: SHA, tag: 'v0.1.0-preview.20261221.42' })
   expect(() => planRelease({ ...base, channel: 'nightly', releases: [] })).toThrow('Unknown channel "nightly"')
 })
 
@@ -220,6 +220,8 @@ it('plays a release with the browsers of the installed playwright-core', () => {
 
 it('reads the commit a built page is from', () => {
   expect(commitOfPage(`<head><meta name="syntax-build" content="${SHA}" /></head>`)).toBe(SHA)
+  // The page that stands in for app.syntax1.one: a Beta that goes out then leaves that address alone.
+  expect(commitOfPage(readFileSync('scripts/app-site/index.html', 'utf8'))).toBe('off')
   expect(commitOfPage('<head><meta name="description" content="Syntax"></head>')).toBeNull()
 })
 

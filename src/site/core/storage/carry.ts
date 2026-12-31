@@ -1,6 +1,7 @@
 // app.syntax1.one can be turned off, and then sends everybody to the same place on beta.syntax1.one. A browser keeps what
 // it saved apart for every address, so the first time it arrives here this brings over what it saved there: scripts/app-site
-// is the page that hands it out, and it answers this address only. Nothing is taken away there.
+// is the page that hands it out, and it answers this address only. Nothing is taken away there. Assignments and papers can be
+// larger than one answer, so they come in slices, and the page goes back and forth until it has the last.
 import { mergedCoursesText, SAVED_COURSES_KEY } from '../../courses/saved'
 import { COURSE_STATE_STORAGE_KEY, mergedStateText } from '../../courses/courseStateStore'
 import { logInfo, logWarn } from '../log'
@@ -18,32 +19,47 @@ interface CarriedStore {
   values: unknown[]
 }
 interface CarriedDatabase { name: string; version: number; stores: CarriedStore[] }
-export interface Carried { kept: Record<string, string>; databases: CarriedDatabase[] }
+/** One slice of the assignments and papers there, as text: where it starts, and how long all of it is. */
+interface Parcel { from: number; whole: number; text: string; failed?: string }
+export interface Carried { kept: Record<string, string>; parcel: string | null }
 
 /** The page over there is one small file. Longer than this it does not come, and Syntax opens without it. */
 const ANSWER_MS = 8_000
 
-/** Brings it over. Never fails: what could not come is still there, and is asked for again at the next visit from there. */
-export async function carryOver(from: string = import.meta.env.VITE_SYNTAX_APP_ORIGIN ?? ''): Promise<void> {
-  if (!from || from === window.location.origin) return
+/**
+ * Brings it over. Never fails: what could not come is still there, and is asked for again at the next visit from there.
+ * Answers false when this page is on its way back there for the next slice, so nothing may open yet.
+ */
+export async function carryOver(from: string = import.meta.env.VITE_SYNTAX_APP_ORIGIN ?? '', leave = (url: string) => window.location.replace(url)): Promise<boolean> {
+  if (!from || from === window.location.origin) return true
   const frame = document.createElement('iframe')
   frame.hidden = true
   frame.src = `${from}/`
   try {
-    const carried = await answerOf(frame, from)
-    takeKept(carried.kept)
-    const mine = ownersMatch(carried.kept[DEVICE_OWNER_KEY] ?? null)
-    for (const database of carried.databases) if (mine || !database.name.startsWith(PAPER_DATABASE)) await takeDatabase(database)
+    const { kept, parcel } = await answerOf(frame, from)
+    const slice = parcel ? JSON.parse(parcel) as Parcel : null
+    if (!slice?.from) takeKept(kept)
+    if (slice) {
+      if (slice.failed) throw new Error(slice.failed)
+      const next = await keepSlice(slice)
+      if (next !== null) {
+        const { pathname, search, hash } = window.location
+        leave(`${from}${pathname}${search}${search ? '&' : '?'}part=${next}${hash}`)
+        return false
+      }
+      await takeDatabases(ownersMatch(kept[DEVICE_OWNER_KEY] ?? null))
+    }
     frame.contentWindow?.postMessage('syntax:carried', from)
     applyColorMode(readColorModePreference())
-    logInfo('app', 'storage.carried_over', 'Brought over what this browser saved at the other address.', { keys: Object.keys(carried.kept).length, databases: carried.databases.length })
+    logInfo('app', 'storage.carried_over', 'Brought over what this browser saved at the other address.', { keys: Object.keys(kept).length, databases: slice?.whole ?? 0 })
     // The word has to arrive before the frame goes.
     await new Promise(resolve => setTimeout(resolve, 50))
   } catch (error) {
-    logWarn('app', 'storage.not_carried_over', 'What this browser saved at the other address could not be brought over. It is still there.', { reason: error instanceof Error ? error.message : String(error) })
+    logWarn('app', 'storage.not_carried_over', 'What this browser saved at the other address could not all be brought over. It is still there.', { reason: error instanceof Error ? error.message : String(error) })
   } finally {
     frame.remove()
   }
+  return true
 }
 
 function answerOf(frame: HTMLIFrameElement, from: string): Promise<Carried> {
@@ -53,11 +69,10 @@ function answerOf(frame: HTMLIFrameElement, from: string): Promise<Carried> {
       window.removeEventListener('message', hear)
       end()
     }
-    const hear = (event: MessageEvent<Partial<Carried> & { failed?: string }>) => {
+    const hear = (event: MessageEvent<Partial<Carried> | null>) => {
       if (event.origin !== from || event.source !== frame.contentWindow) return
-      const { kept, databases, failed } = event.data ?? {}
-      if (kept && Array.isArray(databases)) stop(() => resolve({ kept, databases }))
-      else if (failed) stop(() => reject(new Error(failed)))
+      const { kept, parcel = null } = event.data ?? {}
+      if (kept) stop(() => resolve({ kept, parcel }))
     }
     const timer = window.setTimeout(() => stop(() => reject(new Error('no answer'))), ANSWER_MS)
     window.addEventListener('message', hear)
@@ -114,6 +129,51 @@ function toTake(there: Record<string, string>): [string, string][] {
     else if (key === PAPER_LIST) taken.push([key, JSON.stringify([...new Set([...JSON.parse(here) as string[], ...JSON.parse(text) as string[]])])])
   }
   return taken
+}
+
+const SLICES = 'syntax.carry.v1'
+const settled = <T>(asked: IDBRequest<T>) => new Promise<T>((resolve, reject) => {
+  asked.onsuccess = () => resolve(asked.result)
+  asked.onerror = () => reject(asked.error ?? new Error('the database refused'))
+})
+
+async function slices(): Promise<IDBDatabase> {
+  const asked = indexedDB.open(SLICES, 1)
+  asked.onupgradeneeded = () => asked.result.createObjectStore('slices', { keyPath: 'from' })
+  return settled(asked)
+}
+
+/** Puts a slice with the ones before it. Answers where the next one starts, or null when this was the last. */
+async function keepSlice({ from, whole, text }: Parcel): Promise<number | null> {
+  if (from === 0) await settled(indexedDB.deleteDatabase(SLICES))
+  // An empty one would have it asked for again for ever.
+  if (!text) throw new Error('a slice was empty')
+  const db = await slices()
+  try {
+    await settled(db.transaction('slices', 'readwrite').objectStore('slices').put({ from, whole, text }))
+  } finally {
+    db.close()
+  }
+  return from + text.length < whole ? from + text.length : null
+}
+
+async function takeDatabases(mine: boolean): Promise<void> {
+  const db = await slices()
+  const all = await settled(db.transaction('slices').objectStore('slices').getAll() as IDBRequest<Parcel[]>)
+  db.close()
+  await settled(indexedDB.deleteDatabase(SLICES))
+  const text = all.map(slice => slice.text).join('')
+  if (all.some(slice => slice.whole !== text.length)) throw new Error('some slices are missing')
+  for (const database of JSON.parse(text, bytesBack) as CarriedDatabase[]) if (mine || !database.name.startsWith(PAPER_DATABASE)) await takeDatabase(database)
+}
+
+/** A picture, sent as text, as what it was: bytes, a Blob or a File. */
+function bytesBack(_key: string, value: unknown): unknown {
+  const { $bytes, type, file } = (value ?? {}) as { $bytes?: string; type?: string; file?: string }
+  if (typeof $bytes !== 'string') return value
+  const bytes = Uint8Array.from(atob($bytes), letter => letter.charCodeAt(0))
+  if (type === undefined) return bytes.buffer
+  return file === undefined ? new Blob([bytes], { type }) : new File([bytes], file, { type })
 }
 
 /** Assignments are added one by one. A paper is one drawing, so one that is here already stays as it is. */

@@ -105,8 +105,8 @@ function answers(origin: string, answer: unknown) {
 }
 
 it('asks the other address, takes its answer, and says when everything is safe here', async () => {
-  const said = answers(APP, { kept: older, databases: [] })
-  await carryOver(APP)
+  const said = answers(APP, { kept: older, parcel: null })
+  expect(await carryOver(APP)).toBe(true)
   expect(getSiteCourses().courses.map(course => course.id)).toContain('made-course')
   expect(said.at(-1)).toEqual(['syntax:carried', APP])
   expect(document.querySelector('iframe')).toBeNull()
@@ -115,7 +115,7 @@ it('asks the other address, takes its answer, and says when everything is safe h
 it('takes nothing from any other site, and opens all the same', async () => {
   vi.useFakeTimers()
   try {
-    const said = answers('https://evil.example', { kept: older, databases: [] })
+    const said = answers('https://evil.example', { kept: older, parcel: null })
     const opened = carryOver(APP)
     await vi.advanceTimersByTimeAsync(10_000)
     await opened

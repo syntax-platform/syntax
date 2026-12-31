@@ -97,7 +97,7 @@ export function planRelease({ channel, ref, sha, date, run, packageVersion, vers
     const count = releases.map(release => parseTag(release.tag_name)).filter(tag => tag?.channel === 'beta' && !tag.date && formatCore(tag.core) === next).map(tag => tag.run)
     return plan(`${next}-beta.${Math.max(0, ...count) + 1}`, sha, everybodys(releases, false).at(-1))
   }
-  return plan(`${next}-${channel}.${date}.${run}`, sha, '')
+  return plan(`${next}-${channel}.${date}.${run}`, sha, everybodys(releases, stableOpen).at(-1))
 }
 
 /** What back.yml adds to the title of a release it took away again. */
@@ -211,16 +211,13 @@ function writeOutputs(values) {
   console.log(lines.join('\n'))
 }
 
-/** What app.syntax1.one says it is on every page while it is turned off (scripts/app-site.mjs). */
-export const isAppOffPage = html => html.includes('<meta name="syntax-app-site" content="off"')
-
 /** app.syntax1.one itself is the record of whether it is on, so the two can never disagree. */
 async function appIsOff() {
   for (let attempt = 1; ; attempt++) {
     try {
       const response = await fetch(`${PAGES.app.url}/?check=${Date.now()}`, { signal: AbortSignal.timeout(10_000) })
       if (!response.ok) throw new Error(`it answered ${response.status}`)
-      return isAppOffPage(await response.text())
+      return commitOfPage(await response.text()) === 'off'
     } catch (error) {
       if (attempt === 5) throw new Error(`Could not see whether ${PAGES.app.url} is on or off: ${error.message}.`)
       await new Promise(resolve => setTimeout(resolve, 5_000))
@@ -279,17 +276,22 @@ async function back() {
   writeOutputs({ tag, sha: await commitOf(repo, tag), taken_back: takenBack.join(' '), sites: JSON.stringify(sites) })
 }
 
-/** For app-site.yml: the release app.syntax1.one shows once it is on again. Turning it off belongs to the time Stable is closed. */
+/** For app-site.yml: whether app.syntax1.one may be turned off, or the release it shows once it is on again. */
 async function app(to) {
   const repo = process.env.GITHUB_REPOSITORY
   const stableOpen = process.env.STABLE_OPEN === 'true'
   if (to === 'off' && stableOpen) throw new Error('Stable is open and lives on app.syntax1.one, so it stays on.')
-  if (to === 'off') return
+  if (to === 'off') {
+    // Before this, a Beta did not know how to bring over what a browser saved at app.syntax1.one, and it would seem lost.
+    const tag = currentRelease({ releases: await listReleases(repo) })
+    if (!await github(`/repos/${repo}/contents/src/site/core/storage/carry.ts?ref=${tag}`, { allow404: true })) throw new Error(`${tag} cannot bring over what people saved on app.syntax1.one. Cut a newer Beta first.`)
+    return
+  }
   const tag = currentRelease({ releases: await listReleases(repo), stableOpen })
   writeOutputs({ tag, sha: await commitOf(repo, tag) })
 }
 
-/** The commit a built page says it is from, or null. */
+/** The commit a built page says it is from, or null. The page that stands in for app.syntax1.one says `off` (scripts/app-site). */
 export function commitOfPage(html) {
   return /<meta name="syntax-build" content="([^"]+)"/.exec(html)?.[1] ?? null
 }

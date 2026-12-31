@@ -2,7 +2,7 @@
 // Opens Syntax with its files and answers held back: `node scripts/opening.mjs --at http://localhost:8803 --out <dir>`.
 // Says how far the bar drawn in index.html stands from the real one (0 is the aim), what moved, and leaves one sheet of
 // pictures, by day and night, at both sizes. --held 6000 shows the sentence of a long wait. A build
-// is served by scripts/serve-dist.mjs and is looked at with --at http://app.syntax1.one:<port>, which stays on this machine.
+// is served by scripts/serve-dist.mjs and is looked at with --at http://beta.syntax1.one:<port>, which stays on this machine.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { parseArgs } from 'node:util'
@@ -20,7 +20,7 @@ const SAME = {
   mark: ['.boot-start > a > svg', '.sx-shell-mark .sx-s'],
   tools: ['.boot-tools > *', '.sx-shell-tools :is(.sx-find-glass, .sx-pancake, .sx-profile-btn)'], back: ['.boot-back > *', '.sx-shell-start[data-at=page] .sx-shell-name'],
 }
-const browser = await chromium.launch({ channel: 'chrome', args: ['--disable-audio-output', '--host-resolver-rules=MAP app.syntax1.one 127.0.0.1'] })
+const browser = await chromium.launch({ channel: 'chrome', args: ['--disable-audio-output', '--host-resolver-rules=MAP beta.syntax1.one 127.0.0.1'] })
 const rows = []
 await Promise.all([[1440, 900], [390, 844]].flatMap(([width, height]) => ['light', 'dark'].flatMap(colorScheme => options.pages.split(',').map(async address => {
   const page = await (await browser.newContext({ viewport: { width, height }, colorScheme })).newPage()

@@ -3,37 +3,80 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="syntax-app-site" content="off" />
+    <meta name="syntax-build" content="off" />
     <meta name="robots" content="noindex" />
     <title>Syntax</title>
     <!-- Every address of app.syntax1.one while it is turned off (docs/running/addresses.md). Opened by a person it goes to
-         the same place on Beta's address. Beta also opens it once, unseen, to carry over what this browser saved here.
-         Nothing here is ever deleted, so turning the site on again finds it as it was. -->
+         the same place on Beta's address. Beta also opens it, unseen, to carry over once what this browser saved here.
+         Safari keeps databases from a page that is opened unseen, so before a person is sent on, this puts the assignments
+         and the papers in localStorage as text, which Beta can be handed: a slice at a time, coming back for the next.
+         Nothing saved here is ever deleted, so turning the site on again finds it as it was. -->
     <script>
       ;(function () {
         var BETA = 'https://beta.syntax1.one'
         var SINCE = '__SINCE__'
         var CARRIED = 'syntax.carried.v1'
+        var PARCEL = 'syntax.parcel.v1'
         var ASSIGNMENTS = 'syntax.assignments.v1'
         var PAPER = 'TLDRAW_DOCUMENT_v2syntax.paper.v1:'
         var PAPER_LIST = 'TLDRAW_DB_NAME_INDEX_v2'
+        // In characters. A browser gives localStorage about 5 MB, and counts two bytes for each.
+        var SLICE = 1000000, SMALLEST = 250000, MOST = 60000000
+        // A page that cannot read what is here still sends the person on.
+        var PATIENCE = 15000
 
         function kept() {
           var found = {}
           for (var i = 0; i < localStorage.length; i++) {
             var key = localStorage.key(i)
-            if (key !== CARRIED && (/^syntax[.-]/.test(key) || key === PAPER_LIST)) found[key] = localStorage.getItem(key)
+            if (key !== CARRIED && key !== PARCEL && (/^syntax[.-]/.test(key) || key === PAPER_LIST)) found[key] = localStorage.getItem(key)
           }
           return found
         }
         var toCarry = false
         try { toCarry = localStorage.getItem(CARRIED) !== SINCE && Object.keys(kept()).length > 0 } catch (e) {}
 
-        if (window.top === window) {
-          var search = location.search
-          if (toCarry) search += (search ? '&' : '?') + 'carry=1'
-          location.replace(BETA + location.pathname + search + location.hash)
+        if (window.top !== window) {
+          // Only Beta's own page is ever answered, and only until it has said that it has everything.
+          window.addEventListener('message', function (event) {
+            if (event.origin !== BETA || event.source !== window.parent || !toCarry) return
+            if (event.data === 'syntax:carry') event.source.postMessage({ kept: kept(), parcel: localStorage.getItem(PARCEL) }, BETA)
+            if (event.data === 'syntax:carried') {
+              localStorage.setItem(CARRIED, SINCE)
+              localStorage.removeItem(PARCEL)
+            }
+          })
           return
+        }
+
+        try {
+          var mode = localStorage.getItem('syntax.color-mode.v1')
+          var dark = mode === 'dark' || (mode !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+          document.documentElement.style.background = dark ? '#111215' : '#ffffff'
+        } catch (e) {}
+
+        var asked = /[?&]part=(\d+)$/.exec(location.search)
+        var search = asked ? location.search.slice(0, asked.index) : location.search
+        var gone = false
+        function go() {
+          if (gone) return
+          gone = true
+          location.replace(BETA + location.pathname + search + (toCarry ? (search ? '&' : '?') + 'carry=1' : '') + location.hash)
+        }
+        if (!toCarry) return go()
+        setTimeout(go, PATIENCE)
+        pack(asked ? Number(asked[1]) : 0).catch(function (error) { put({ failed: String(error) }) }).then(go)
+
+        function put(parcel) { localStorage.setItem(PARCEL, JSON.stringify(parcel)) }
+        async function pack(from) {
+          localStorage.removeItem(PARCEL)
+          var found = await databases()
+          if (!found.length) return
+          var whole = JSON.stringify(found)
+          if (whole.length > MOST) throw new Error('too much to carry')
+          for (var size = SLICE; ; size /= 2) {
+            try { return put({ from: from, whole: whole.length, text: whole.slice(from, from + size) }) } catch (error) { if (size / 2 < SMALLEST) throw error }
+          }
         }
 
         function done(request) {
@@ -46,15 +89,15 @@
           var listed = JSON.parse(localStorage.getItem(PAPER_LIST) || '[]')
           var there = indexedDB.databases ? (await indexedDB.databases()).map(function (one) { return one.name }) : listed.concat(ASSIGNMENTS)
           var out = []
-          for (var name of new Set(there)) if (name === ASSIGNMENTS || name.startsWith(PAPER)) out.push(await database(name))
-          return out.filter(Boolean)
+          for (var name of Array.from(new Set(there)).sort()) if (name === ASSIGNMENTS || name.startsWith(PAPER)) out.push(await database(name))
+          return out.filter(function (one) { return one && one.stores.some(function (store) { return store.keys.length }) })
         }
         async function database(name) {
           var made = false
-          var asked = indexedDB.open(name)
-          asked.onupgradeneeded = function () { made = true; asked.transaction.abort() }
+          var opening = indexedDB.open(name)
+          opening.onupgradeneeded = function () { made = true; opening.transaction.abort() }
           var db
-          try { db = await done(asked) } catch (error) { if (made) return null; throw error }
+          try { db = await done(opening) } catch (error) { if (made) return null; throw error }
           var names = Array.from(db.objectStoreNames)
           var turn = names.length ? db.transaction(names, 'readonly') : null
           var stores = await Promise.all(names.map(async function (store) {
@@ -69,18 +112,25 @@
           }))
           var version = db.version
           db.close()
+          for (var one of stores) one.values = await Promise.all(one.values.map(asText))
           return { name: name, version: version, stores: stores }
         }
-
-        // Only Beta's own page is ever answered, and only until it has said that it has everything.
-        window.addEventListener('message', async function (event) {
-          if (event.origin !== BETA || event.source !== window.parent) return
-          if (event.data === 'syntax:carried') return localStorage.setItem(CARRIED, SINCE)
-          if (event.data !== 'syntax:carry') return
-          var answer
-          try { answer = toCarry ? { kept: kept(), databases: await databases() } : { kept: {}, databases: [] } } catch (error) { answer = { failed: String(error) } }
-          event.source.postMessage(answer, BETA)
-        })
+        /** The value with its pictures as text. Everything else Syntax and its paper keep is plain already. */
+        async function asText(value) {
+          if (value instanceof Blob) return { $bytes: base64(await value.arrayBuffer()), type: value.type, file: value.name }
+          if (value instanceof ArrayBuffer) return { $bytes: base64(value) }
+          if (Array.isArray(value)) return Promise.all(value.map(asText))
+          if (!value || typeof value !== 'object') return value
+          if (ArrayBuffer.isView(value) || value instanceof Date || value instanceof Map || value instanceof Set) throw new Error('something here has no way to be carried')
+          var out = {}
+          for (var key of Object.keys(value)) out[key] = await asText(value[key])
+          return out
+        }
+        function base64(buffer) {
+          var bytes = new Uint8Array(buffer), text = ''
+          for (var i = 0; i < bytes.length; i += 32768) text += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768))
+          return btoa(text)
+        }
       })()
     </script>
   </head>

@@ -1,25 +1,34 @@
 #!/usr/bin/env node
-// A robot plays the Syntax that was just put live: node scripts/play.mjs <address>. A release is published only when it
-// gets through (.github/workflows/release.yml), so what a test cannot see does not reach anybody: a page that stays
-// white, a course server that refuses this website, a sign-in that does not come back.
+// A robot plays Syntax: node scripts/play.mjs <address>. It plays every release twice (.github/workflows/release.yml):
+// before anybody has it, and once it is live. So what a test cannot see does not reach anybody: a page that stays white, a
+// course server that refuses this website, a sign-in that does not come back.
+//
+// Before, it plays the very files that will go out, at the address they are built for, with their server on this computer:
+//   node scripts/play.mjs https://beta.syntax1.one --files dist/app --server https://api.syntax1.one=http://127.0.0.1:18787
 //
 // With PLAY_ACCOUNT it signs in, answers a page of an official course wrong and then right, sees the server save it,
 // reloads, and finds its place kept. The account is one of Clerk's test addresses, whose code is always the same and
 // sends no mail, and everything on it is deleted before each play. Dev is signed in already, and is emptied too.
-// Without an account it only sees that the front door opens: Beta and Stable hold people's real work, so no robot has
-// an account there. On a failure it leaves pictures in play-failed/.
+// Without an account it only sees that the front door opens. The real server holds people's real work, so no robot plays
+// there with one. On a failure it leaves pictures in play-failed/.
 import { mkdirSync, readFileSync } from 'node:fs'
-import * as engines from 'playwright-core'
+import { parseArgs } from 'node:util'
+import { hostHere, launch } from './hosted.mjs'
 
-const address = process.argv[2]?.replace(/\/$/, '')
+const { values: here, positionals } = parseArgs({ allowPositionals: true, options: { files: { type: 'string' }, server: { type: 'string' } } })
+const address = positionals[0]?.replace(/\/$/, '')
 const account = process.env.PLAY_ACCOUNT
 const only = process.env.PLAY_ONLY
 const PLACES = [['chromium', 1440, 900], ['webkit', 390, 844], ['firefox', 1440, 900]]
 if (!address) {
-  console.error('Say which address to play: node scripts/play.mjs https://syntax-alpha.pages.dev')
+  console.error('Say which address to play: node scripts/play.mjs https://beta.syntax1.one')
   process.exit(2)
 }
 
+if (account && !here.server && !/^http:/.test(address)) {
+  console.error('PLAY_ACCOUNT is only for a server on this computer: the real one holds people\'s work.')
+  process.exit(2)
+}
 if (account && !account.includes('+clerk_test@')) {
   console.error('PLAY_ACCOUNT must be a test address with +clerk_test in it: the robot deletes everything on it.')
   process.exit(2)
@@ -85,8 +94,10 @@ async function playLesson(page) {
 }
 
 async function play(engine, width, height) {
-  const browser = await engines[engine].launch()
-  const page = await browser.newPage({ viewport: { width, height } })
+  const browser = await launch(engine)
+  const context = await browser.newContext({ viewport: { width, height }, serviceWorkers: here.files ? 'block' : 'allow' })
+  if (here.files) await hostHere(context, { [address]: here.files, ...Object.fromEntries([here.server?.split('=') ?? []].filter(one => one.length)) })
+  const page = await context.newPage()
   page.setDefaultTimeout(60_000)
   const broken = []
   // A browser says this when it puts off a measurement to the next frame. Nothing broke.
