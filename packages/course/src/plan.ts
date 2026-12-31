@@ -15,6 +15,7 @@ import { moneySaid } from './money.js'
 import { closedType, OPEN_TYPES } from './course-types.js'
 import { shelfOf, subtypeIn, subtypeOf } from './subjects.js'
 import { lookFor, pictureFor } from './pictures.js'
+import { EXPERIENCES, lengthProblems, LENGTHS, type Length } from './first-questions.js'
 import { ALL_OFFERED, ALONE, LESSON_TYPES, somethingToMake, wordsFor, type Offers } from './offered.js'
 import { WORK_LANGUAGES } from './languages/index.js'
 import { readTeach } from './parts/workspace/teach.js'
@@ -65,7 +66,9 @@ export const PlanInput = z.object({
   level: z.enum(LEVELS).optional().describe('Use the learner’s starting point.'),
   learner: z.string().trim().min(1).max(300).describe('Who it is for and what they know.'),
   request: z.enum(['ready', 'open', 'school']).optional().describe('ready if enough is known or already asked, open if the goal is unclear, school if the task is missing.'),
-  key: z.string().max(40).optional().describe('From the first answer.'),
+  experience: z.enum([...EXPERIENCES, 'unsaid'] as const).optional().describe('What they said they know.'),
+  length: z.enum(LENGTHS).optional().describe('What they said.'),
+  key: z.string().max(80).optional().describe('From the last answer.'),
   name: z.string().trim().min(1).max(80).optional(),
   picture: z.array(z.string().trim().min(1).max(60)).max(8).optional(),
   goal: z.string().trim().min(20).max(280).optional().describe('Final independent task.'),
@@ -84,6 +87,8 @@ export interface Plan {
   /** A plan from before levels has none. */
   level?: Level
   learner: string
+  /** The one the person chose. A plan for lessons added to a finished course has none. */
+  length?: Length
   name: string
   picture?: string[]
   goal: string
@@ -225,7 +230,8 @@ export function checkPlan(input: PlanInput, taken: readonly { id: string; name: 
   const add = (at: string, code: PlanCode, message: string) => void problems.push({ at, code, message, fix: wordsFor(planFixes[code], offers) })
   const lessons = input.lessons ?? []
   if (!input.name || !input.goal || !lessons.length) add('lessons', 'plan-empty', 'This plan has no name, goal or lessons.')
-  if (lessons.length > PLAN_LESSONS) add('lessons', 'plan-too-long', `This plan has ${lessons.length} lessons.`)
+  if (input.length && lessons.length && (!taken.length || input.unit)) problems.push(...lengthProblems(input.length, lessons.length, input.units, !!input.unit))
+  else if (lessons.length > PLAN_LESSONS) add('lessons', 'plan-too-long', `This plan has ${lessons.length} lessons.`)
 
   const poorName = input.name && !taken.length && courseNameProblem(input.name, input.topic)
   if (poorName) add('name', 'plan-name', poorName)
@@ -268,6 +274,7 @@ export function checkPlan(input: PlanInput, taken: readonly { id: string; name: 
     ok: true,
     plan: {
       subject: input.subject, topic: input.topic, ...(input.subtype ? { subtype: input.subtype } : {}), level: levelOf(input), learner: input.learner, name: input.name!, ...(input.picture ? { picture: input.picture } : {}), goal: input.goal!,
+      ...(input.length ? { length: input.length } : {}),
       ...(input.unit ? { unit: input.unit } : {}), ...(input.units?.length ? { units: input.units } : {}),
       knows: [...new Set([...known, ...input.knows ?? []])], later: input.later ?? [], lessons: planned,
     },

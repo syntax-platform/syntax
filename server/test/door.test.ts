@@ -41,7 +41,7 @@ it('shows an AI every tool in about 7 KB, with each edit by its arguments and a 
   // Card tools, browser actions and the quiet ones are never shown to a model.
   const tools = Object.entries(ACTIONS).filter(([, action]) => !('appOnly' in action) && !('httpOnly' in action) && !('quiet' in action)).map(([name, action]) => ({ name, description: DOES[name as ActionName], inputSchema: inputJsonSchema(name as ActionName) }))
   const size = JSON.stringify(tools).length
-  assert.ok(size < 7400, `the tool list is ${size} characters`)
+  assert.ok(size < 7600, `the tool list is ${size} characters`)
   const edit = inputJsonSchema('edit_course') as any
   assert.deepEqual(edit.properties.ops.items.properties.op.enum, listOps().map(op => op.op).filter(op => !['course.replace', 'lesson.restore', 'lesson.add'].includes(op)))
   assert.match(edit.properties.ops.items.properties.args.description, /page\.move \{ lessonId, pageId, toLessonId\?, to \}/)

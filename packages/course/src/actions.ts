@@ -7,6 +7,7 @@ import { Course, PageContent, type CourseDoc, type LessonDoc, type PageDoc } fro
 import { listOps, type OpCall } from './ops.js'
 import { OFFERED } from './offered.js'
 import { LESSON_PAGES, OPENING_PAGES, PlanInput, PlannedWord } from './plan.js'
+import type { FirstQuestions } from './first-questions.js'
 import { ROUTES } from './routes.js'
 
 export const ERROR_CODES = [
@@ -262,6 +263,7 @@ export const ACTIONS = {
       courseId: z.string().nullable().describe('What write_lesson takes. Null until a plan is kept.'),
       key: z.string().optional(),
       nextLessonId: z.string().nullable().optional(), nextUnit: z.string().optional(),
+      questions: z.custom<FirstQuestions>().optional(),
       text: z.string().describe('How to go on, for an AI to read.'),
     }),
   },

@@ -12,3 +12,7 @@ export const CHANNEL: 'beta' | 'stable' = VERSION.includes('-') ? 'beta' : 'stab
 let card: Promise<string> | undefined
 /** The course card, built from the website by `npm run build:mcp-app`. It never changes while the server runs, so it is read once. */
 export const cardHtml = () => (card ??= readFile(process.env.SYNTAX_CARD || here('../card.html'), 'utf8'))
+
+let questions: Promise<string> | undefined
+/** The card of the first questions, built with the course card and hundreds of times lighter. */
+export const questionsHtml = () => (questions ??= readFile(here('../questions.html'), 'utf8'))

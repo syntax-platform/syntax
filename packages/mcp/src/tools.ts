@@ -1,10 +1,12 @@
 // The MCP server an AI app talks to: one tool per course action, the skills, and the course card.
 import { CLIENT_CAPABILITIES_META_KEY, ProtocolError, ProtocolErrorCode, Server, type CallToolResult, type ServerContext, type Tool } from '@modelcontextprotocol/server'
 import { ACTIONS, MCP_APP_MIME_TYPE, MCP_APP_RESOURCE_URI, codeOf, inputJsonSchema, type ActionName } from '@syntax-platform/course/actions'
+import type { FirstQuestions } from '@syntax-platform/course/first-questions'
 import { z } from 'zod'
 import { addedToPlan, APPS, type AppName } from './apps.ts'
 import { cardFor, courseLink, type Read } from './card.ts'
 import type { Answered, Connection } from './connection.ts'
+import { askFirst, questionsResource, QUESTIONS_URI, readQuestions, START_COURSE, started, withStart } from './first-questions.ts'
 import type { McpOptions } from './http.ts'
 import { dayRunOf, isDayRun, type Session } from './session.ts'
 import { DOES, INSTRUCTIONS } from './directions.ts'
@@ -75,7 +77,7 @@ export function toolServer(session: Session | null, connection: Connection, opti
   })
 
   // A host that draws no cards could show a card-only tool to the model, so it is not told of them.
-  server.setRequestHandler('tools/list', (_request, ctx) => ({
+  server.setRequestHandler('tools/list', (_request, ctx) => withStart(draws(ctx), {
     tools: [
       ...more?.tools.map(tool => ({ title: titleOf(tool.name), ...tool })) ?? [],
       ...TOOLS.filter(tool => !added.has(tool.name) && (draws(ctx) || !FOR_THE_CARD(tool.name))).map(tool => ({ ...tool, description: app?.tools[tool.name] ?? tool.description })),
@@ -84,6 +86,7 @@ export function toolServer(session: Session | null, connection: Connection, opti
 
   server.setRequestHandler('resources/list', () => ({
     resources: [
+      questionsResource,
       { uri: MCP_APP_RESOURCE_URI, name: 'Syntax course card', description: 'The course, playable, under your answer.', mimeType: MCP_APP_MIME_TYPE },
       ...skills?.all.flatMap(({ uri, name, description, beside }) => [{ uri, name, description }, ...beside.map(file => ({ uri: file.uri, name: file.name }))]).map(file => ({ ...file, mimeType: 'text/markdown' })) ?? [],
     ],
@@ -91,6 +94,7 @@ export function toolServer(session: Session | null, connection: Connection, opti
   server.setRequestHandler('resources/read', async ({ params: { uri } }) => {
     const text = skills?.read(uri)
     if (text !== undefined) return { contents: [{ uri, mimeType: 'text/markdown', text }] }
+    if (uri === QUESTIONS_URI) return readQuestions()
     if (uri !== MCP_APP_RESOURCE_URI) throw notHere(`There is nothing at ${uri}. resources/list gives what there is.`)
     return {
       contents: [{
@@ -130,7 +134,8 @@ export function toolServer(session: Session | null, connection: Connection, opti
         return says('Something went wrong in Syntax, and it was logged. Look at how things are before you try again.', true)
       }
     }
-    const name = params.name as ActionName
+    const starts = params.name === START_COURSE
+    const name = (starts ? 'plan_course' : params.name) as ActionName
     if (!NAMES.includes(name)) {
       log('warn', 'mcp.tool_unknown', { tool: params.name.slice(0, 60), runId })
       const publish = /publish/i.test(params.name)
@@ -146,7 +151,7 @@ export function toolServer(session: Session | null, connection: Connection, opti
     const by = appOnly(name) ? 'person' : 'ai'
     if (by === 'ai') connection.seen('called')
 
-    const args: Record<string, any> = { ...params.arguments }
+    const args: Record<string, any> = { ...params.arguments, ...(starts ? { courseId: undefined, lessons: undefined, key: undefined } : {}) }
     if (name === 'person_edit') args.summary ||= `Edited in the card in ${connection.aiName}`
 
     if (name === 'undo_run' && !args.runId) {
@@ -174,6 +179,12 @@ export function toolServer(session: Session | null, connection: Connection, opti
     } catch (error) {
       log('error', 'mcp.tool_failed', { tool: name, runId, error: error instanceof Error ? error.stack : String(error) })
       done = { ok: false, status: 500, error: 'Something went wrong in Syntax, and it was logged. Nothing was changed. Try the same call once more.' }
+    }
+
+    const asked = name === 'plan_course' && done.ok ? done.answer.questions as FirstQuestions | undefined : undefined
+    if (done.ok && (starts || asked)) {
+      log('info', 'mcp.tool', { tool: params.name, by, runId, asks: asked?.asks })
+      return starts ? started(asked, onCards) : askFirst(asked!, onCards)
     }
 
     const tellsCard = TELLS_CARD.has(name) || (name === 'read_course' && onCards)

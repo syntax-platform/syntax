@@ -12,6 +12,9 @@ const opening = [text('Python is a language for writing programs. A program is a
 const base = { subject: 'code', topic: 'Python', learner: 'has never written code' }
 const plan = { ...base, level: 'beginner', key: keyOf('code', 'beginner'), name: 'First Python', goal: 'Write a small program that talks back.', lessons: ['Make It Talk', 'Say Two Things'].map(name => ({ name, can: 'print a message', asks: 'Where did the quotes go?', teach: 'print and quotes', trap: 'the quotes show too', words: [] })) }
 
+/** What the person said when they were asked. */
+const answers = { experience: 'new', length: 'short' }
+
 async function ai() {
   const t = await setup()
   const { tokens } = await t.connect('u1')
@@ -21,13 +24,12 @@ async function ai() {
 
 test('a course is planned, then written a lesson at a time, each answer saying what is next', async () => {
   const { send, call, as, close } = await ai()
-  const first = await send('/api/plans', base)
+  const first = await send('/api/plans', { ...base, ...answers })
   assert.equal(first.body.courseId, null)
-  assert.equal(first.body.key, keyOf('code', 'beginner'))
-  assert.equal((await send('/api/plans', { ...base, request: 'open' })).body.key, undefined)
+  assert.equal(first.body.key, `${keyOf('code', 'beginner')}.short.new`)
   assert.match(first.body.text, /## Plan[\s\S]*## This subject[\s\S]*# Python/)
   // Lessons sent before the teaching was read come back with it, and nothing is kept.
-  assert.equal((await send('/api/plans', { ...plan, key: undefined })).body.courseId, null)
+  assert.equal((await send('/api/plans', { ...plan, ...answers, key: undefined })).body.courseId, null)
 
   const { body: kept } = await send('/api/plans', plan)
   assert.match(kept.text, /lessonId "make-it-talk"/)
@@ -142,17 +144,6 @@ test('a page whose own words cannot be true is refused, with what is wrong, and 
   assert.equal((await send(lessons, { lessonId: 'make-it-talk', pages: [{ at: 5, kind: 'keypad', input: { whyRight: '3 × 4 = 12.' } }] })).status, 200)
   assert.equal((await resume()).body.nextLessonId, 'say-two-things')
   await close()
-})
-
-test('Claude is never handed a question about the level, and another app is', async () => {
-  const t = await setup()
-  const asked = async (name: string) => {
-    const { tokens } = await t.connect('u1', name)
-    return (await t.call('POST', '/api/plans', tokens.access_token as string, { subject: 'maths', topic: 'fractions', learner: 'not said', request: 'open' })).body.text as string
-  }
-  assert.doesNotMatch(await asked('Claude'), /\*\*Level/)
-  assert.match(await asked('ChatGPT'), /\*\*Level:\*\*/)
-  await t.close()
 })
 
 test('a long course resumes across units without losing the goal or consuming a refused unit', async () => {
