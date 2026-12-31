@@ -13,7 +13,7 @@ import { partTrouble, saysOf, type TextPart } from './figures/parts.js'
 import type { LessonTypes } from './lesson-types.js'
 import { lostMarks } from './lesson-types/passage.js'
 import type { Problem } from './problems.js'
-import { ALL_OFFERED, somethingToMake, wordsFor, type Offers } from './offered.js'
+import { ALL_OFFERED, gateOf, somethingToMake, wordsFor, type Offers } from './offered.js'
 import { saidIn, TELLING, wordCount } from './said.js'
 
 export const craftFixes = {
@@ -285,17 +285,23 @@ export function craftProblems(course: Pick<CourseDoc, 'lessons'>, lessonTypes: L
   const problem = (at: string, code: Code, message: string, fix: string = craftFixes[code]): Problem => ({ at, code, message, fix: wordsFor(fix, offers) })
   return course.lessons.flatMap((lesson, li) => [
     ...[...newLessonProblems(lesson, course.lessons.slice(0, li), offers), ...lessonProblems(lesson, offers, li === 0)].map(({ code, page, message }) => problem(`lessons[${li}]${page === undefined ? '' : `.pages[${page}]`}`, code, message)),
-    ...lesson.pages.flatMap((page, pi) => (offers.get(page.kind) ? [] : [problem(`lessons[${li}].pages[${pi}]`, 'kind-not-offered', `New pages are not made as ${page.kind}.`)])),
+    ...lesson.pages.flatMap((page, pi) => {
+      const gate = gateOf(page)
+      if (!gate && offers.get(page.kind)) return []
+      const found = problem(`lessons[${li}].pages[${pi}]`, 'kind-not-offered', `New pages are not made as ${gate?.what ?? page.kind}.`, gate && `Use ${gate.instead} instead.`)
+      return [found.fix ? found : { ...found, fix: wordsFor(craftFixes['kind-not-offered'], offers) }]
+    }),
     ...lesson.pages.flatMap((page, pi) => pageProblems(page, lessonTypes, li === 0).map(({ code, field, message, fix }) => problem(`lessons[${li}].pages[${pi}].${field === 'before' ? field : `input.${field}`}`, code, message, fix))),
   ])
 }
 
 /** The new reasons an edit brings, by lesson and page rather than position, so old ones never block an edit. */
 export function craftProblemsAdded(before: CourseDoc, after: CourseDoc, lessonTypes: LessonTypes, offers: Offers = ALL_OFFERED): Problem[] {
-  const keyOf = (course: CourseDoc, { at, code }: Problem) => {
+  const keyOf = (course: CourseDoc, { at, code, message }: Problem) => {
     const [, li, pi] = /^lessons\[(\d+)\](?:\.pages\[(\d+)\])?/.exec(at)!
     const lesson = course.lessons[Number(li)]!
-    return `${lesson.id}/${pi === undefined ? '' : lesson.pages[Number(pi)]!.id} ${code}`
+    // Turning an old page into another unfinished one is new, so what it would be made as counts too.
+    return `${lesson.id}/${pi === undefined ? '' : lesson.pages[Number(pi)]!.id} ${code}${code === 'kind-not-offered' ? message : ''}`
   }
   const share = (course: CourseDoc, id: string) => {
     const pages = course.lessons.find(lesson => lesson.id === id)?.pages ?? []

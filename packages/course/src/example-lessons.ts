@@ -165,10 +165,10 @@ const puzzles: ExampleLesson = { name: 'Cross It Out', level: 'beginner', pages:
     prompt: 'There are 7 seats in a row. Ida is not in seat 1, 2, 3 or 6. How many seats can she still have?', sameAs: '3', form: 'number',
     mistakes: [{ entry: '4', say: 'You counted the seats that are crossed out.' }],
     whyRight: 'Seats 1, 2, 3 and 6 are out. That leaves 4, 5 and 7, so 3 seats.' } },
-  { kind: 'choose-many', input: {
-    prompt: 'Four people give a talk, one after another. Kai speaks before Lena. Which places can Lena have?', answers: ['b', 'c', 'd'],
-    choices: [{ id: 'a', label: '1st', hint: 'You put Lena first, and Kai speaks before her.' }, { id: 'b', label: '2nd' }, { id: 'c', label: '3rd' }, { id: 'd', label: '4th' }],
-    why: 'Kai speaks before her, so 1st is out. In 2nd, 3rd or 4th there is room for Kai ahead of her.' } },
+  { kind: 'choose-one', input: {
+    prompt: 'Four people give a talk, one after another. Kai speaks before Lena. Which place can Lena not have?', answer: 'a',
+    choices: [{ id: 'a', label: '1st' }, { id: 'b', label: '2nd', hint: 'There is room here for Kai to speak before Lena.' }, { id: 'c', label: '3rd', hint: 'Kai can speak before Lena here too.' }, { id: 'd', label: '4th', hint: 'Everybody else speaks before Lena here, Kai too.' }],
+    why: 'Kai speaks before Lena, and nobody speaks before the 1st.' } },
   { kind: 'put-in-order', input: {
     prompt: 'Tea is on floor 3, with Toys right above it. Books is not on 1 or 5, and Hats is above Shoes. What is the order from floor 1 up?',
     items: [{ id: 'shoes', label: 'Shoes' }, { id: 'books', label: 'Books' }, { id: 'tea', label: 'Tea' }, { id: 'toys', label: 'Toys' }, { id: 'hats', label: 'Hats' }],

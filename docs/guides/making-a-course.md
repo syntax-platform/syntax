@@ -33,6 +33,8 @@ You may leave a warning. An AI connected to Syntax may not: its page is refused 
 
 ## The Lesson Types
 
+Some are not finished: `choose-many`, `choose-points`, `move-shape`, `change-and-see`, `solve-clues`, `take-hold`, `fill-gaps` in code and `plot` with sliders. An AI connected to Syntax does not make them, and adding a course file that uses them takes the Lab Unfinished Lesson Types.
+
 | Kind | The learner |
 |---|---|
 | `text` | Reads a short page |

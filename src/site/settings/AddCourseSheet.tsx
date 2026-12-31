@@ -90,7 +90,7 @@ export function AddCourseSheet({ open, isOffline, onClose, onNavigate, onNotice 
     const read = await readCourseFile(file)
     if (!read.ok) {
       logWarn('add', 'add.file_invalid', 'Selected file is not a valid Syntax course.', { errors: read.errors })
-      setProblem("This file isn't a Syntax course. Choose another file.")
+      setProblem(read.say ?? "This file isn't a Syntax course. Choose another file.")
       return
     }
     setShown({ kind: 'found', course: foundInFile(read.course, 'file'), from: 'file' })

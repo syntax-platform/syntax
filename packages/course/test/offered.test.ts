@@ -42,7 +42,7 @@ describe('the lesson types an AI is offered', () => {
     const course = (...pages: PageDoc[]) => ({ schemaVersion: 2, kind: 'course', id: 'c', name: 'C', lessons: [lesson(...pages)] }) as unknown as CourseDoc
     const old = course(page('a', 'change-and-see'), page('b', 'choose-one'))
     const refused = (before: CourseDoc, after: CourseDoc) => craftProblemsAdded(before, after, lessonTypes, offers).filter(({ code }) => code === 'kind-not-offered')
-    expect(craftProblems(old, lessonTypes, offers).find(({ code }) => code === 'kind-not-offered')).toMatchObject({ at: 'lessons[0].pages[0]', fix: expect.stringMatching(/another lesson type: .*keypad/) })
+    expect(craftProblems(old, lessonTypes, offers).find(({ code }) => code === 'kind-not-offered')).toMatchObject({ at: 'lessons[0].pages[0]', fix: 'Use plot with points to drag instead.' })
     expect(craftProblems(old, lessonTypes).some(({ code }) => code === 'kind-not-offered')).toBe(true)
     const changed = applyOps(old, [{ op: 'page.set', args: { lessonId: 'l', pageId: 'a', task: 'Try it' } }], lessonTypes)
     if (!changed.ok) throw new Error(changed.error)

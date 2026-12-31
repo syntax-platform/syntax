@@ -8,7 +8,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { and, asc, desc, eq, gt, inArray, isNull, or, sql, TransactionRollbackError } from 'drizzle-orm'
-import { applyOps, checkCourse, closedType, craftProblems, craftProblemsAdded, lessonTypeInShort, listLessonTypes, listOps, mixChoices, passagesInOps, readLessonType, spellOut, taskOf, upgradeCourse, withPassages, type CourseDoc, type OpCall } from '@syntax-platform/course'
+import { applyOps, checkCourse, closedType, craftProblems, craftProblemsAdded, gateOf, lessonTypeInShort, listLessonTypes, listOps, mixChoices, passagesInOps, readLessonType, spellOut, taskOf, upgradeCourse, withPassages, type CourseDoc, type OpCall } from '@syntax-platform/course'
 import { pictureFor } from '@syntax-platform/course/pictures'
 import { LINK_ACCESS, ROLES, type Role } from '@syntax-platform/course/actions'
 import { NOT_CHECKED, shownCodeProblemsApart, workCourseApart } from '@syntax-platform/course/work/apart'
@@ -658,7 +658,7 @@ export async function checkWholeCourse(input: unknown, actor?: Pick<Actor, 'id' 
 // What a course may be made of. A short list first, so a small AI reads it whole; each lesson type in full on asking.
 // `version` changes whenever any lesson type or edit does.
 const referenceVersion = createHash('sha256')
-  .update(JSON.stringify([listOps(), lessonTypes.names().map(name => readLessonType(lessonTypes, name))]))
+  .update(JSON.stringify([listOps(), ...[lessonTypes, OFFERED].map(types => types.names().map(name => readLessonType(types, name)))]))
   .digest('hex')
   .slice(0, 12)
 
@@ -667,15 +667,17 @@ export const lessonTypeList = (actor?: Actor | null) => ({ version: referenceVer
 
 /** One lesson type whole, or several named with commas, each in short. */
 export function lessonTypesCalled(name: string, actor?: Actor | null): Done<{ version: string }> {
+  const told = lessonTypesFor(actor)
   const names = [...new Set(name.split(',').map(part => part.trim()).filter(Boolean))]
   if (names.length > 1) {
-    const missing = names.find(one => !lessonTypesFor(actor).get(one))
+    const missing = names.find(one => !told.get(one))
     if (missing) return lessonTypesCalled(missing, actor)
-    return { ok: true, version: referenceVersion, lessonTypes: names.map(one => lessonTypeInShort(lessonTypes, one)), more: 'Ask for one alone to read what each field is for.' } as Done<{ version: string }>
+    return { ok: true, version: referenceVersion, lessonTypes: names.map(one => lessonTypeInShort(told, one)), more: 'Ask for one alone to read what each field is for.' } as Done<{ version: string }>
   }
-  if (lessonTypes.get(name) && !lessonTypesFor(actor).get(name)) return fail(404, `New pages are not made as ${name}. To change one that exists, keep its fields as read_lesson shows them. For a new page: ${lessonTypesFor(actor).names().join(', ')}.`)
-  const kind = readLessonType(lessonTypes, name)
-  if (!kind) return fail(404, `There is no lesson type "${name}". The lesson types are: ${lessonTypesFor(actor).names().join(', ')}.`)
+  const gate = gateOf({ kind: name })
+  if (lessonTypes.get(name) && !told.get(name)) return fail(404, `New pages are not made as ${name}.${gate ? ` Use ${gate.instead} instead.` : ''} To change one that exists, keep its fields as read_lesson shows them. For a new page: ${told.names().join(', ')}.`)
+  const kind = readLessonType(told, name)
+  if (!kind) return fail(404, `There is no lesson type "${name}". The lesson types are: ${told.names().join(', ')}.`)
   return { ok: true, version: referenceVersion, ...kind }
 }
 

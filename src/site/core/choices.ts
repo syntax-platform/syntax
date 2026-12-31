@@ -98,6 +98,12 @@ export const LABS = {
     description: 'A whole question to work out by hand, with Draw Mode for paper beside it. It needs a computer, and Problems With a Plan turned on.',
     rollout: 'opt-in',
   },
+  unfinishedLessonTypes: {
+    id: 'unfinishedLessonTypes',
+    title: 'Unfinished Lesson Types',
+    description: 'Lets you add a course file or link that uses lesson types which are not finished. An AI never makes them.',
+    rollout: 'opt-in',
+  },
 } as const satisfies Record<string, Lab & { readonly id: string }>
 
 export type Value = boolean | string
