@@ -89,7 +89,7 @@ A merge also copies the MCP, with its rules and card, to [syntax-platform/syntax
 
 ## Is the MCP getting better?
 
-`cd server && node bench/run.ts --name <name>` has a weak AI (Sonnet at low effort) make four courses through the real MCP, and a strong one mark them out of 100. Run it before and after a change to the skills, the tools' words or the craft check. `--fresh` uses four topics that nobody tunes for, and `--cli ~/syntax-cli` goes through the command. The marks come from the same family of AI that writes the courses, and one run moves by about three marks on its own, so they show whether a change helped and nothing more: never compare them with courses people made.
+`npm run test:courses -- --name before` sends the same six requests to a small AI (Haiku) through the real MCP, then has one AI answer every question without the key and another mark each course blind against the nine rules of good lessons. Each request is made twice, so the report says how far the marks move by luck. After a change, `npm run test:courses -- --name after --against server/bench/out/before` says beside each number whether the difference is more than luck. The report is `report.md` in the test's folder, with the courses, which `npm run dev:course` opens in Dev. It needs `claude` signed in on this computer, and takes about twelve courses' worth of use. The marks come from the same family of AI that writes the courses, so they show whether a change helped and nothing more: never compare them with courses people made. `--again <folder>` marks an earlier test's courses again, after the marking words change.
 
 ## Main is protected
 

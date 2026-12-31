@@ -1,33 +1,61 @@
-// One strong reader marks a course the way its learner would feel it. It is never told who made the course.
+// One strong reader marks a course against the nine rules of the Core, and names each page-order fault. It sees one
+// course alone and is never told which version of Syntax made it, or which AI.
+// The rules are written out here, not read from the MCP's own guidance: a yardstick must not move with what it measures.
 import type { CourseDoc } from '@syntax-platform/course'
-import { ask } from './ai.ts'
 import { asText } from './measure.ts'
+import { isRecord, readAs } from './read.ts'
 
-export const MARKS = {
-  path: 'The lessons go in an order a beginner can follow, each builds on the ones before, each is about one thing, and nothing important for the request is missing or rushed.',
-  explained: 'Every new word and idea is explained in plain words before or where it is first used. Nothing is asked before it was taught or can be worked out.',
-  light: 'Each page says one thing in few, everyday words. No page is a wall of text, no lesson drags on.',
-  doing: 'The learner does the real thing (reads and changes code, solves, says, decides) instead of recalling definitions. The exercises suit the idea, and differ from lesson to lesson for a reason.',
-  replies: 'A wrong answer gets a reply about that very mistake, and a right one says why it is right.',
-  true: 'Everything is correct, questions have one defensible answer, and nothing needed for an answer is missing from its page.',
-  wanted: 'A learner would want to go on: a warm first lesson, real examples, no filler, no talk about the course itself.',
+export const JUDGE = 'opus'
+
+export const RULES = [
+  ['Try Before Told', 'The learner tries before being told. Two or three small tries, one thing changed each time, then one short page that names what they found.'],
+  ['Explains The Cause', 'Says what does what to which, joined with because, so, until or but. Never retells the sum just done.'],
+  ['About This Page', 'Uses this page\'s numbers, lines and picture. No sentence that would fit in any textbook.'],
+  ['Thing Then Name', 'The thing first, then its name, in bold, in the line that says what it means.'],
+  ['Picture Is The Question', 'What has to be seen is drawn and moved by the learner. A picture is never only described in words.'],
+  ['Wrong Answers Get Their Reason', 'A wrong answer gets what that answer would cause, and the one link it broke. Never only "try again", never only a question.'],
+  ['Short Plain Lines', 'Short lines, one idea each, said to one person. No praise, no warm-up, no summary, no moral at the end.'],
+  ['Plain Titles', 'Titles say what you learn, in plain words.'],
+  ['Each Page Harder', 'No two pages ask the same thing. Each is harder in one way, and the last joins the whole lesson in a new case where the usual mistake is tempting.'],
+] as const
+
+/** The faults in the order of pages, then the other two seen in trials. */
+export const FAULTS = {
+  same: 'The same question twice (new numbers alone are still the same question)',
+  'second-idea': 'A second new idea slips into a lesson',
+  'weak-last': 'The last page is not the hardest',
+  untaught: 'A page needs something never taught',
+  'told-early': 'Told too early, or the telling page answers the next one',
+  'gives-away': 'A question or picture gives its own answer away',
+  'false-words': 'A sentence or reply that is false',
 } as const
-export type Mark = keyof typeof MARKS
-export interface Judged { marks: Record<Mark, number>; score: number; worst: string[] }
+export type FaultName = keyof typeof FAULTS
+export const ORDER_FAULTS: readonly FaultName[] = ['same', 'second-idea', 'weak-last', 'untaught', 'told-early']
 
-export async function judge(course: CourseDoc, asked: string, learner: string, said = ''): Promise<Judged> {
-  const prompt = `You judge interactive courses. The learner is ${learner}, and asked: "${asked}"
-Each page is shown alone on a phone. "text" pages are read; the others are answered, and hints show after a wrong choice.
-Judge what is there against the best human-made beginner course you know. Be strict and use the whole scale: 10 is as good as the best, 7 good with clear faults, 5 mediocre, 3 poor, 1 useless.
+export interface Judged { marks: number[]; score: number; faults: { lesson: number; fault: FaultName; what: string }[]; worst: string[] }
+type Said = Omit<Judged, 'score'>
 
-${Object.entries(MARKS).map(([name, means]) => `- ${name}: ${means}`).join('\n')}
+const fits = (value: unknown): value is Said => isRecord(value) && Array.isArray(value.marks) && value.marks.length === RULES.length
+  && value.marks.every(mark => typeof mark === 'number' && mark >= 1 && mark <= 10) && Array.isArray(value.worst) && Array.isArray(value.faults)
+  && value.faults.every(one => isRecord(one) && typeof one.lesson === 'number' && typeof one.fault === 'string' && one.fault in FAULTS)
 
-${said ? `When it was finished, the learner was told: "${said.slice(0, 900)}"\nIf this says it is the first part, judge the part: whether it is the right part, whole and well made.\n\n` : ''}Answer with JSON only: {"marks": {${Object.keys(MARKS).map(name => `"${name}": n`).join(', ')}}, "worst": ["the five worst faults, each naming lesson and page and quoting it, most harmful first"]}
+export const promptFor = (asked: string, learner: string) => `You judge an interactive course. The learner is ${learner}, and asked: "${asked}"
+Each page is shown alone on a phone. "text" pages are read, the others are answered, and a wrong answer shows its reply.
 
-THE COURSE (the first lessons in full)
-${asText(course)}`
-  const { text } = await ask({ prompt, model: 'opus', effort: 'low' })
-  const found = JSON.parse(/\{[\s\S]*\}/.exec(text)![0]) as Omit<Judged, 'score'>
-  const marks = Object.values(found.marks)
-  return { ...found, score: Math.round((10 * marks.reduce((sum, mark) => sum + mark, 0)) / marks.length) }
+Mark each of these nine rules from 1 to 10, over the whole course. 10 is kept everywhere, as in the best course you know; 7 kept with clear slips; 5 broken as often as kept; 3 mostly broken; 1 never kept. Be strict and use the whole scale. A course that leaves out much of what was asked cannot score above 5 on any rule.
+${RULES.map(([name, means], n) => `${n + 1}. ${name}: ${means}`).join('\n')}
+
+Then go through every lesson, page by page, and list each fault you find, once for each lesson it is in:
+${Object.entries(FAULTS).map(([name, means]) => `- "${name}": ${means}`).join('\n')}
+The first lesson of a course may open by saying what the subject is; that is not a fault. A lesson of a single coding workspace page has no page order to fault.
+
+Answer with JSON only: {"marks": [nine numbers in the order above], "faults": [{"lesson": 1, "fault": "same", "what": "one sentence that quotes the page"}], "worst": ["the three worst faults of the course, each one plain sentence naming lesson and page"]}
+
+THE COURSE
+`
+
+export async function judge(course: CourseDoc, asked: string, learner: string) {
+  const { found, asked: calls } = await readAs(JUDGE, promptFor(asked, learner) + asText(course), fits)
+  const score = Math.round((10 * found.marks.reduce((sum, mark) => sum + mark, 0)) / found.marks.length)
+  return { judged: { ...found, score } satisfies Judged, asked: calls }
 }
