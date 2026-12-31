@@ -5,9 +5,8 @@ import { Sheet } from '../../ui/sheet'
 import { WEBSITE_URL } from '../../core/addresses'
 import { getBuildCommit } from '../../core/buildCommit'
 import { hasPart, type SyntaxChannel } from '../../core/channel'
-import { getVersionLabel, getVersionTag, leaveAlpha, openAlpha } from '../../core/channelPreference'
+import { getVersionLabel, getVersionTag } from '../../core/channelPreference'
 import { copyText } from '../../core/copyText'
-import { logWarn } from '../../core/log'
 import { Island } from '../../ui/island'
 import { Row, RowList } from '../../ui/page'
 import { Banner } from '../../whatsNew/banner/Banner'
@@ -20,38 +19,30 @@ export interface AboutSectionProps {
   channel: SyntaxChannel
   onNavigate: (path: string) => void
   onNotice?: (message: string) => void
-  /** Where opening or leaving Alpha goes instead of leaving the page; tests use it. */
-  onSwitchNavigate?: (url: string) => void
 }
 
-type Tone = 'stable' | 'beta' | 'alpha' | 'dev'
+type Tone = 'stable' | 'beta' | 'dev'
 
 const VERSIONS: Record<Tone, { name: string; says: string }> = {
-  alpha: { name: 'Alpha', says: 'The newest changes, on a copy of your courses. It will break.' },
   beta: { name: 'Beta', says: 'The Syntax everybody uses until 1.0.' },
   stable: { name: 'Stable', says: 'Tried on Beta first, then released to everybody.' },
   dev: { name: 'Dev', says: 'Syntax on this computer, with test data of its own.' },
 }
 
 /**
- * About, the last part of Settings: this version in its own banner (the one What's New gives it), the way into Alpha
- * and out of it behind the (i), the build to copy, and the way to What's New, the website and the code.
+ * About, the last part of Settings: this version in its own banner (the one What's New gives it), which version
+ * it is behind the (i), the build to copy, and the way to What's New, the website and the code.
  */
-export const AboutSection = memo(function AboutSection({ channel, onNavigate, onNotice, onSwitchNavigate }: AboutSectionProps) {
+export const AboutSection = memo(function AboutSection({ channel, onNavigate, onNotice }: AboutSectionProps) {
   const [copied, setCopied] = useState(false)
   const copyTimer = useRef<number | null>(null)
   const [choosing, setChoosing] = useState(false)
-  const [copying, setCopying] = useState(false)
-  /** Which press of Alpha still counts: closing the list meanwhile takes it back. */
-  const press = useRef(0)
   const tone: Tone = channel === 'local' ? 'dev' : channel
   const here = VERSIONS[tone]
   const version = getVersionLabel()
   // Dev is no build: its code is only where this checkout stood when the server started.
   const commit = tone === 'dev' ? '' : getBuildCommit()
   const shortCommit = commit.slice(0, 7)
-  /** The one version there is to go to from here. */
-  const other = tone === 'alpha' ? 'beta' : 'alpha'
 
   useEffect(
     () => () => {
@@ -70,33 +61,6 @@ export const AboutSection = memo(function AboutSection({ channel, onNavigate, on
     } else {
       onNotice?.('Could not copy version info.')
     }
-  }
-
-  function stayHere() {
-    press.current += 1
-    setChoosing(false)
-    setCopying(false)
-  }
-
-  // The browser's Back can bring this page back as it was left, with the list still open.
-  useEffect(() => {
-    const onShow = (event: PageTransitionEvent) => { if (event.persisted) stayHere() }
-    window.addEventListener('pageshow', onShow)
-    return () => window.removeEventListener('pageshow', onShow)
-  }, [])
-
-  // Neither way closes the list first: a sheet that closes takes a step back in history, and that cancels the page being opened.
-  async function goToOther() {
-    if (copying) return
-    if (other !== 'alpha') return leaveAlpha(onSwitchNavigate)
-    const mine = ++press.current
-    setCopying(true)
-    try {
-      await (await import('../../core/sync/copyToAlpha')).copyToAlpha()
-    } catch (error) {
-      logWarn('channel', 'channel.copy_failed', 'Your courses could not be copied to Alpha. They are safe here.', { reason: error instanceof Error ? error.message : 'unknown' })
-    }
-    if (press.current === mine) openAlpha(onSwitchNavigate)
   }
 
   return (
@@ -160,7 +124,7 @@ export const AboutSection = memo(function AboutSection({ channel, onNavigate, on
         </button>
       </Island>
 
-      <Sheet open={choosing} onClose={stayHere} title="Change Version" testId="about-versions">
+      <Sheet open={choosing} onClose={() => setChoosing(false)} title="Change Version" testId="about-versions">
         <ul className="sx-versions">
           <li className="sx-version" data-here="">
             <span className="sx-version-words">
@@ -169,16 +133,6 @@ export const AboutSection = memo(function AboutSection({ channel, onNavigate, on
               <span>{here.says}</span>
             </span>
             <span className="sx-version-mark"><Check size={20} strokeWidth={2.5} aria-hidden="true" /><span className="sx-sr-only">You are here</span></span>
-          </li>
-          <li>
-            <button type="button" className="sx-version sx-pressable" aria-busy={copying || undefined} data-testid={`use-${other}`} onClick={() => void goToOther()}>
-              <span className="sx-version-words">
-                <strong>{VERSIONS[other].name}</strong>
-                <span className="sx-version-number">{copying ? 'Copying your courses' : other === 'alpha' ? 'Not Recommended' : 'Recommended'}</span>
-                <span>{VERSIONS[other].says}</span>
-              </span>
-              <span className="sx-version-mark">{openMark}</span>
-            </button>
           </li>
         </ul>
       </Sheet>

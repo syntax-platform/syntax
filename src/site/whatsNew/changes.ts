@@ -24,8 +24,8 @@ interface ChangePoint {
 export interface Change {
   /** What "seen" is measured by, so it never changes once people have it. */
   id: string
-  /** On Beta or Alpha and not yet on Stable. A written update with a whole version, like v0.2.4, gets this by itself. */
-  channel?: 'beta' | 'alpha'
+  /** On Beta and not yet on Stable. A written update with a whole version, like v0.2.4, gets this by itself. */
+  channel?: 'beta'
   /** Release version label shown beside the date, such as "v0.2.4". */
   version?: string
   /** ISO date, shown as "19 December 2026". */

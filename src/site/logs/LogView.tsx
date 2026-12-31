@@ -1,4 +1,4 @@
-// What Syntax noted down while it ran. Dev has it as a place of its page, and Alpha and Beta at /logs.
+// What Syntax noted down while it ran. Dev has it as a place of its page, and Beta at /logs.
 import { useMemo, useState, useSyncExternalStore } from 'react'
 import { Check, Copy, Pause, Play, Trash2 } from 'lucide-react'
 import { copyText } from '../core/copyText'

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="syntax-app-site" content="off" />
+    <meta name="robots" content="noindex" />
+    <title>Syntax</title>
+    <!-- Every address of app.syntax1.one while it is turned off (docs/running/addresses.md). Opened by a person it goes to
+         the same place on Beta's address. Beta also opens it once, unseen, to carry over what this browser saved here.
+         Nothing here is ever deleted, so turning the site on again finds it as it was. -->
+    <script>
+      ;(function () {
+        var BETA = 'https://beta.syntax1.one'
+        var SINCE = '__SINCE__'
+        var CARRIED = 'syntax.carried.v1'
+        var ASSIGNMENTS = 'syntax.assignments.v1'
+        var PAPER = 'TLDRAW_DOCUMENT_v2syntax.paper.v1:'
+        var PAPER_LIST = 'TLDRAW_DB_NAME_INDEX_v2'
+
+        function kept() {
+          var found = {}
+          for (var i = 0; i < localStorage.length; i++) {
+            var key = localStorage.key(i)
+            if (key !== CARRIED && (/^syntax[.-]/.test(key) || key === PAPER_LIST)) found[key] = localStorage.getItem(key)
+          }
+          return found
+        }
+        var toCarry = false
+        try { toCarry = localStorage.getItem(CARRIED) !== SINCE && Object.keys(kept()).length > 0 } catch (e) {}
+
+        if (window.top === window) {
+          var search = location.search
+          if (toCarry) search += (search ? '&' : '?') + 'carry=1'
+          location.replace(BETA + location.pathname + search + location.hash)
+          return
+        }
+
+        function done(request) {
+          return new Promise(function (resolve, reject) {
+            request.onsuccess = function () { resolve(request.result) }
+            request.onerror = function () { reject(request.error) }
+          })
+        }
+        async function databases() {
+          var listed = JSON.parse(localStorage.getItem(PAPER_LIST) || '[]')
+          var there = indexedDB.databases ? (await indexedDB.databases()).map(function (one) { return one.name }) : listed.concat(ASSIGNMENTS)
+          var out = []
+          for (var name of new Set(there)) if (name === ASSIGNMENTS || name.startsWith(PAPER)) out.push(await database(name))
+          return out.filter(Boolean)
+        }
+        async function database(name) {
+          var made = false
+          var asked = indexedDB.open(name)
+          asked.onupgradeneeded = function () { made = true; asked.transaction.abort() }
+          var db
+          try { db = await done(asked) } catch (error) { if (made) return null; throw error }
+          var names = Array.from(db.objectStoreNames)
+          var turn = names.length ? db.transaction(names, 'readonly') : null
+          var stores = await Promise.all(names.map(async function (store) {
+            var table = turn.objectStore(store)
+            var indexes = Array.from(table.indexNames, function (index) {
+              var one = table.index(index)
+              return { name: index, keyPath: one.keyPath, unique: one.unique, multiEntry: one.multiEntry }
+            })
+            var shape = { name: store, keyPath: table.keyPath, autoIncrement: table.autoIncrement, indexes: indexes }
+            var rows = await Promise.all([done(table.getAllKeys()), done(table.getAll())])
+            return Object.assign(shape, { keys: rows[0], values: rows[1] })
+          }))
+          var version = db.version
+          db.close()
+          return { name: name, version: version, stores: stores }
+        }
+
+        // Only Beta's own page is ever answered, and only until it has said that it has everything.
+        window.addEventListener('message', async function (event) {
+          if (event.origin !== BETA || event.source !== window.parent) return
+          if (event.data === 'syntax:carried') return localStorage.setItem(CARRIED, SINCE)
+          if (event.data !== 'syntax:carry') return
+          var answer
+          try { answer = toCarry ? { kept: kept(), databases: await databases() } : { kept: {}, databases: [] } } catch (error) { answer = { failed: String(error) } }
+          event.source.postMessage(answer, BETA)
+        })
+      })()
+    </script>
+  </head>
+  <body>
+    <noscript><a href="https://beta.syntax1.one/">Open Syntax</a></noscript>
+  </body>
+</html>

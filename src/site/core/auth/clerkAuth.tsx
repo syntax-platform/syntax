@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from 'react'
 import { ClerkProvider, useAuth, useClerk, useUser } from '@clerk/react'
-import { setLinkSigner, setSessionTokenGetter } from './sessionToken'
+import { setSessionTokenGetter } from './sessionToken'
 import { claimDevice, clearAllLocalAccountData } from './deviceOwner'
 import {
   getClerkPublishableKey,
@@ -87,7 +87,6 @@ const BASE_ALLOWED_REDIRECT_ORIGINS = [
   'https://syntax1.one',
   'https://app.syntax1.one',
   'https://beta.syntax1.one',
-  'https://syntax-alpha.pages.dev',
   'https://syntax-platform.github.io',
   'https://i-am-drunk.github.io',
   'http://localhost:5189',
@@ -244,12 +243,8 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!uid) return
     setSessionTokenGetter(options => getTokenRef.current(options?.skipCache ? { skipCache: true } : undefined))
-    setLinkSigner(url => clerk.buildUrlWithAuth(url))
-    return () => {
-      setSessionTokenGetter(null)
-      setLinkSigner(null)
-    }
-  }, [uid, clerk])
+    return () => setSessionTokenGetter(null)
+  }, [uid])
 
   // 2. Sync Clerk identity into Syntax account store
   useEffect(() => {

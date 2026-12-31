@@ -93,6 +93,8 @@ export const SAVED: readonly Saved[] = [
   { key: 'syntax.intro.played-session.v1', group: 'device' },
   { key: CHANNEL_PREFERENCE_KEY, group: 'device' },
   { key: CHANNEL_REDIRECT_AT_KEY, group: 'device' },
+  // Only at app.syntax1.one: which time it was turned off that Beta has carried everything over (scripts/app-site).
+  { key: 'syntax.carried.v1', group: 'device' },
   { key: 'syntax.labs.warning-accepted.v1', group: 'device' },
   { key: 'syntax.reload-for-new-version.v1', group: 'device' },
   { key: 'syntax.create.handoff', group: 'device' },

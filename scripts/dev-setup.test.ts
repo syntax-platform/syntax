@@ -33,7 +33,7 @@ it('starts each setting as the app does', () => {
 })
 
 it('leaves the way between versions out of Dev until it is turned on', () => {
-  expect(PARTS.versionSwitch.on).toEqual(['alpha', 'beta', 'stable'])
+  expect(PARTS.versionSwitch.on).toEqual(['beta', 'stable'])
   expect(startOf('versionSwitch')).toBe(false)
 })
 

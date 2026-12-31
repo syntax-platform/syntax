@@ -19,22 +19,6 @@ export function setSessionTokenGetter(next: TokenGetter | null): void {
   getter = next
 }
 
-type LinkSigner = (url: string) => string | void
-let signer: LinkSigner | null = null
-
-export function setLinkSigner(next: LinkSigner | null): void {
-  signer = next
-}
-
-/** The address of another of Syntax's own sites, opened as the person who is signed in here. Never write it down: it carries the sign-in. */
-export function signedInLink(url: string): string {
-  try {
-    return signer?.(url) || url
-  } catch {
-    return url
-  }
-}
-
 /** Longer than Clerk is given to load (clerkAuth.tsx), so its own answer always comes first. */
 const SETTLE_MOST_MS = 12_000
 

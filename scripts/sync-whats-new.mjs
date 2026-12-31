@@ -196,8 +196,7 @@ export function releaseToChange(release) {
   const published = dayOf(release.published_at || release.created_at)
   if (!/^\d{4}-\d{2}-\d{2}$/.test(published)) return null
   return {
-    // An Alpha comes with every merge, so having seen one is having seen them all until the next version.
-    id: `release-${parsed.channel === 'alpha' ? tag.replace(/\.\d+\.\d+$/, '') : tag}`,
+    id: `release-${tag}`,
     ...(parsed.channel === 'stable' ? {} : { channel: parsed.channel }),
     version: tag,
     date: published,
@@ -208,7 +207,6 @@ export function releaseToChange(release) {
 /**
  * Combines fetched releases with an optional in-flight release currently being built.
  * Keeps every published Stable release plus the newest Beta releases since the latest Stable, ordered newest-first.
- * An Alpha comes with every merge, so only the one being built is kept: the Beta that takes them says it all once.
  */
 export function selectReleasesForWhatsNew(
   releases,
@@ -236,10 +234,7 @@ export function selectReleasesForWhatsNew(
   for (const rel of sorted) {
     const parsed = parseTag(rel.tag_name)
     if (!parsed) continue
-    if (parsed.channel === 'alpha') {
-      const change = rel === currentRelease ? releaseToChange(rel) : null
-      if (change) chosen.push(change)
-    } else if (parsed.channel === 'beta') {
+    if (parsed.channel === 'beta') {
       // The first Betas had a day instead of a count, and the first counted one said all of theirs again.
       if (parsed.date || (latestStable && compareTags(rel.tag_name, latestStable) <= 0)) continue
       if (keptBetas >= maxBetas) continue

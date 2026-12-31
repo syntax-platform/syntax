@@ -50,6 +50,17 @@ function readableCourse(record: SavedCourse): boolean {
   }
 }
 
+/**
+ * The saved courses `here` with those of another browser copy, `there`, added. Writes nothing. A course the account holds
+ * comes from there, so an old copy never brings back one that was deleted since, and neither does one taken out of the Library.
+ */
+export function mergedCoursesText(here: string, there: string): string {
+  const [mine, others] = [here, there].map(text => JSON.parse(text) as Partial<SavedCourse>[])
+  const [ids, left] = [new Set(mine!.map(course => course.id)), readLeftLibrary()]
+  const added = others!.filter(({ id, serverId, pendingSave }) => id && !ids.has(id) && !left.has(id) && (!serverId || pendingSave))
+  return JSON.stringify([...mine!, ...added])
+}
+
 interface Installed {
   records: SavedCourse[]
   /** What this build does not show, a tool from an older Syntax or a record it cannot read, kept as it is. */

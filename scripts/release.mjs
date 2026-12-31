@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 // Decides each Syntax release: its channel, commit, number, tag and title (docs/running/releases.md).
-// .github/workflows/release.yml runs its commands: resolve, newest, server and web. back.yml runs back, server and web.
+// .github/workflows/release.yml runs its commands: resolve, newest, server and web. back.yml runs back, server and web, and app-site.yml app and web.
 // Everything that decides is a plain function, tested in release.test.ts; GitHub is only read at the edges.
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
 const STABLE_TAG = /^v(\d+)\.(\d+)\.(\d+)$/
-// An Alpha is named by its day and run, a Beta by its count. Betas before 2026-12-26 were named as Alphas are now.
-const EARLY_TAG = /^v(\d+)\.(\d+)\.(\d+)-(alpha|beta)\.(\d{8})\.(\d+)$/
+// A Beta is named by its count. Those before 2026-12-26 were named by their day and run.
+const EARLY_TAG = /^v(\d+)\.(\d+)\.(\d+)-beta\.(\d{8})\.(\d+)$/
 const BETA_TAG = /^v(\d+)\.(\d+)\.(\d+)-beta\.(\d{1,4})$/
 const VERSION = /^(\d+)\.(\d+)\.(\d+)$/
 
@@ -17,7 +17,7 @@ export function parseTag(tag) {
   const stable = STABLE_TAG.exec(tag)
   if (stable) return { channel: 'stable', core: stable.slice(1, 4).map(Number) }
   const early = EARLY_TAG.exec(tag)
-  if (early) return { channel: early[4], core: early.slice(1, 4).map(Number), date: early[5], run: Number(early[6]) }
+  if (early) return { channel: 'beta', core: early.slice(1, 4).map(Number), date: early[4], run: Number(early[5]) }
   const beta = BETA_TAG.exec(tag)
   if (beta) return { channel: 'beta', core: beta.slice(1, 4).map(Number), date: '', run: Number(beta[4]) }
   return null
@@ -32,9 +32,9 @@ function parseVersion(version) {
 const compareCore = (a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]
 const formatCore = core => core.join('.')
 
-const STAGES = ['alpha', 'beta', 'stable']
+const STAGES = ['beta', 'stable']
 
-/** Orders two tags of this system: by number, then Alpha, Beta and the Stable they lead to, then by date and run. */
+/** Orders two tags of this system: by number, then the Betas and the Stable they lead to, then by date and run. */
 export function compareTags(a, b) {
   const pa = parseTag(a)
   const pb = parseTag(b)
@@ -60,25 +60,22 @@ export function nextVersion({ latestStable, packageVersion }) {
   return formatCore(compareCore(bumped, floor) >= 0 ? bumped : floor)
 }
 
-/** The tag and title of one release. A prerelease names the commit, as T3 Code's nightlies do. */
+/** The tag and title of one release. */
 export function releaseName({ channel, version, sha }) {
   if (channel === 'stable') return { tag: `v${version}`, name: `Syntax v${version}` }
   if (channel === 'beta') return { tag: `v${version}`, name: `Syntax Beta ${version.split('-beta.')[1]} (${version})` }
-  const label = channel === 'alpha' ? 'Alpha' : 'Preview (a test of the release, never deployed)'
-  return { tag: `v${version}`, name: `Syntax ${label} ${version} (${sha.slice(0, 12)})` }
+  return { tag: `v${version}`, name: `Syntax Preview (a test of the release, never deployed) ${version} (${sha.slice(0, 12)})` }
 }
 
 /**
  * Plans a release from what GitHub says, or null when a daily Beta would hold nothing new.
- * - alpha: the commit that started the run, every merge to main.
- * - beta: the commit the newest Alpha shipped. An Alpha is published only once it was played, so Beta takes no other.
- *   `everywhere` ships the newest commit on main beside its Alpha instead of after it, unless it changes the database.
+ * - beta: the newest commit on main. The workflow tests and rehearses it before anybody has it.
  *   After a Beta was taken back, the next one is cut by hand, by whoever knows it is mended.
  * - stable: the commit the newest Beta shipped. Closed until `stableOpen` (docs/running/releases.md).
  * - preview: the commit that started the run, as a draft that never deploys.
  */
-export function planRelease({ channel, ref, sha, date, run, packageVersion, versionInput, releases, shipped = {}, stableOpen = false, daily = false, everywhere = false, changesDatabase = false, alphaIsOlder = false }) {
-  if (![...STAGES, 'preview'].includes(channel)) throw new Error(`Unknown channel "${channel}". Use alpha, beta, stable or preview.`)
+export function planRelease({ channel, ref, sha, date, run, packageVersion, versionInput, releases, betaSha = null, stableOpen = false, daily = false }) {
+  if (![...STAGES, 'preview'].includes(channel)) throw new Error(`Unknown channel "${channel}". Use beta, stable or preview.`)
   if (channel !== 'preview' && ref !== 'refs/heads/main') {
     throw new Error(`A release of ${channel} is cut from main, not ${ref}. Run it from main, or choose preview to test a branch.`)
   }
@@ -93,22 +90,14 @@ export function planRelease({ channel, ref, sha, date, run, packageVersion, vers
     if (last.stable && compareCore(parseVersion(version), parseTag(last.stable).core) <= 0) {
       throw new Error(`Stable ${version} is not newer than ${last.stable}. Choose a bigger version.`)
     }
-    return plan(version, shipped.beta, last.stable, last.beta)
+    return plan(version, betaSha, last.stable, last.beta)
   }
-  if (everywhere && channel !== 'beta') throw new Error('Only a Beta can go everywhere at once.')
   if (channel === 'beta') {
-    if (everywhere && changesDatabase) throw new Error('This changes the database, so it runs on Alpha first. Cut a usual Beta once its Alpha is published.')
-    if (!everywhere && !last.alpha) throw new Error('There is no Alpha yet. Beta ships the commit the newest Alpha shipped, so an Alpha comes first.')
-    if (daily && (shipped.alpha === shipped.beta || isTakenBack(releases, last.beta))) return null
-    // A Beta that went everywhere at once may be ahead of the newest published Alpha.
-    if (!everywhere && alphaIsOlder) {
-      if (daily) return null
-      throw new Error(`${last.beta} is newer than ${last.alpha}, so this would take everybody back. Wait for the next Alpha, or use Go Back.`)
-    }
+    if (daily && (sha === betaSha || isTakenBack(releases, last.beta))) return null
     const count = releases.map(release => parseTag(release.tag_name)).filter(tag => tag?.channel === 'beta' && !tag.date && formatCore(tag.core) === next).map(tag => tag.run)
-    return plan(`${next}-beta.${Math.max(0, ...count) + 1}`, everywhere ? sha : shipped.alpha, everybodys(releases, false).at(-1), everywhere ? '' : last.alpha)
+    return plan(`${next}-beta.${Math.max(0, ...count) + 1}`, sha, everybodys(releases, false).at(-1))
   }
-  return plan(`${next}-${channel}.${date}.${run}`, sha, channel === 'alpha' ? last.alpha ?? last.beta ?? last.stable : '')
+  return plan(`${next}-${channel}.${date}.${run}`, sha, '')
 }
 
 /** What back.yml adds to the title of a release it took away again. */
@@ -128,13 +117,20 @@ function everybodys(releases, stableOpen) {
 }
 
 /** Which release everybody goes back to: `to`, or the one before the newest that was not itself taken back. */
-export function planBack({ releases, to = '', stableOpen = false }) {
+export function planBack({ releases, to = '', stableOpen = false, appIsOff = false }) {
   const tags = everybodys(releases, stableOpen)
   if (to && !tags.includes(to)) throw new Error(`${to} is not a published release everybody had. Those are: ${tags.slice(-5).join(', ')}.`)
   const left = tags.filter(tag => !isTakenBack(releases, tag))
   const tag = to || left.at(-2)
   if (!tag) throw new Error('There is no earlier release to go back to.')
-  return { tag, takenBack: tags.filter(other => compareTags(other, tag) > 0 && !isTakenBack(releases, other)), sites: sitesFor(stableOpen ? 'stable' : 'beta', stableOpen) }
+  return { tag, takenBack: tags.filter(other => compareTags(other, tag) > 0 && !isTakenBack(releases, other)), sites: sitesFor(stableOpen ? 'stable' : 'beta', { stableOpen, appIsOff }) }
+}
+
+/** The release everybody has now: the newest that was not taken back. app.syntax1.one gets its files when it is turned on again. */
+export function currentRelease({ releases, stableOpen = false }) {
+  const tag = everybodys(releases, stableOpen).filter(tag => !isTakenBack(releases, tag)).at(-1)
+  if (!tag) throw new Error('There is no published release to put on app.syntax1.one.')
+  return tag
 }
 
 /** Throws when a release newer than `tag` is out on its channel, so a re-run of an old one never deploys over it. */
@@ -150,29 +146,21 @@ export function shouldSkipTests(plan) {
   return Boolean(plan.fromTag)
 }
 
-/**
- * Whether a server or a website is running a release: its own commit, or for Alpha a newer commit on main
- * (its server follows main, so a later merge may already have replaced this one).
- * `liveIsNewer` is GitHub's answer to whether the live commit is ahead of the release's.
- */
-export function runsRelease({ live, sha, channel, liveIsNewer }) {
-  if (live === sha) return true
-  return channel === 'alpha' && Boolean(live) && liveIsNewer
-}
-
 const PAGES = {
-  alpha: { project: 'syntax-alpha', from: 'app', url: 'https://syntax-alpha.pages.dev' },
   beta: { project: 'syntax-beta', from: 'app', url: 'https://beta.syntax1.one' },
   app: { project: 'syntax-app', from: 'app', url: 'https://app.syntax1.one' },
   website: { project: 'syntax-web', from: 'website', url: 'https://syntax1.one' },
 }
 
-/** The websites a release goes to. While Stable is closed, Beta is what everybody has, so the main addresses serve it. The robot plays the first. */
-export function sitesFor(channel, stableOpen) {
-  if (channel === 'alpha') return [PAGES.alpha]
+/**
+ * The websites a release goes to. The robot plays the first. While Stable is closed, app.syntax1.one shows Beta too, unless
+ * it is turned off (app-site.yml): then it only sends people to beta.syntax1.one, and a Beta leaves it alone.
+ */
+export function sitesFor(channel, { stableOpen = false, appIsOff = false } = {}) {
   if (channel === 'stable') return [PAGES.app, PAGES.website]
-  if (channel === 'beta') return stableOpen ? [PAGES.beta] : [PAGES.app, PAGES.website, PAGES.beta]
-  return []
+  if (channel !== 'beta') return []
+  if (stableOpen) return [PAGES.beta]
+  return appIsOff ? [PAGES.beta, PAGES.website] : [PAGES.beta, PAGES.app, PAGES.website]
 }
 
 /** What the server is built from: the Watch Paths of `syntax-server` on Railway, which must say the same (docs/running/railway.md). */
@@ -223,18 +211,31 @@ function writeOutputs(values) {
   console.log(lines.join('\n'))
 }
 
-/** The state of the database's migrations at a commit. */
-const databaseAt = async (repo, sha) => (await github(`/repos/${repo}/contents/server?ref=${sha}`)).find(entry => entry.name === 'drizzle')?.sha
+/** What app.syntax1.one says it is on every page while it is turned off (scripts/app-site.mjs). */
+export const isAppOffPage = html => html.includes('<meta name="syntax-app-site" content="off"')
+
+/** app.syntax1.one itself is the record of whether it is on, so the two can never disagree. */
+async function appIsOff() {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const response = await fetch(`${PAGES.app.url}/?check=${Date.now()}`, { signal: AbortSignal.timeout(10_000) })
+      if (!response.ok) throw new Error(`it answered ${response.status}`)
+      return isAppOffPage(await response.text())
+    } catch (error) {
+      if (attempt === 5) throw new Error(`Could not see whether ${PAGES.app.url} is on or off: ${error.message}.`)
+      await new Promise(resolve => setTimeout(resolve, 5_000))
+    }
+  }
+}
 
 async function resolve() {
   const env = process.env
   const repo = env.GITHUB_REPOSITORY
   const daily = env.GITHUB_EVENT_NAME === 'schedule'
-  const channel = env.GITHUB_EVENT_NAME === 'push' ? 'alpha' : daily ? 'beta' : env.CHANNEL
+  const channel = daily ? 'beta' : env.CHANNEL
   const releases = await listReleases(repo)
-  const commit = async stage => { const tag = newest(releases, stage); return tag ? commitOf(repo, tag) : null }
-  const everywhere = env.EVERYWHERE === 'true'
-  const shipped = { alpha: await commit('alpha'), beta: await commit('beta') }
+  const lastBeta = newest(releases, 'beta')
+  const stableOpen = env.STABLE_OPEN === 'true'
   const plan = planRelease({
     channel,
     ref: env.GITHUB_REF,
@@ -244,15 +245,12 @@ async function resolve() {
     packageVersion: JSON.parse(readFileSync('package.json', 'utf8')).version,
     versionInput: env.VERSION,
     releases,
-    shipped,
-    everywhere,
-    changesDatabase: everywhere && (!shipped.beta || await databaseAt(repo, shipped.beta) !== await databaseAt(repo, env.GITHUB_SHA)),
-    alphaIsOlder: channel === 'beta' && shipped.alpha && shipped.beta ? (await github(`/repos/${repo}/compare/${shipped.beta}...${shipped.alpha}`)).status === 'behind' : false,
-    stableOpen: env.STABLE_OPEN === 'true',
+    betaSha: lastBeta ? await commitOf(repo, lastBeta) : null,
+    stableOpen,
     daily,
   })
   // Without a tag, every later job of the workflow is skipped.
-  if (!plan) return console.log('Beta already is the newest Alpha that was played, or newer. Nothing to release today.')
+  if (!plan) return console.log('Beta is already the newest commit on main, or the last one was taken back. Nothing to release today.')
   if (await github(`/repos/${repo}/git/ref/tags/${encodeURIComponent(plan.tag)}`, { allow404: true })) {
     throw new Error(`The tag ${plan.tag} already exists. Move an older tag out of the way first (docs/running/releases.md).`)
   }
@@ -270,14 +268,25 @@ async function resolve() {
     name: plan.name,
     previous_tag: plan.previousTag,
     skip_tests: String(skipTests),
-    sites: JSON.stringify(sitesFor(plan.channel, env.STABLE_OPEN === 'true')),
+    sites: JSON.stringify(sitesFor(plan.channel, { stableOpen, appIsOff: plan.channel === 'beta' && !stableOpen && await appIsOff() })),
   })
 }
 
 async function back() {
   const repo = process.env.GITHUB_REPOSITORY
-  const { tag, takenBack, sites } = planBack({ releases: await listReleases(repo), to: process.env.TO?.trim(), stableOpen: process.env.STABLE_OPEN === 'true' })
+  const stableOpen = process.env.STABLE_OPEN === 'true'
+  const { tag, takenBack, sites } = planBack({ releases: await listReleases(repo), to: process.env.TO?.trim(), stableOpen, appIsOff: !stableOpen && await appIsOff() })
   writeOutputs({ tag, sha: await commitOf(repo, tag), taken_back: takenBack.join(' '), sites: JSON.stringify(sites) })
+}
+
+/** For app-site.yml: the release app.syntax1.one shows once it is on again. Turning it off belongs to the time Stable is closed. */
+async function app(to) {
+  const repo = process.env.GITHUB_REPOSITORY
+  const stableOpen = process.env.STABLE_OPEN === 'true'
+  if (to === 'off' && stableOpen) throw new Error('Stable is open and lives on app.syntax1.one, so it stays on.')
+  if (to === 'off') return
+  const tag = currentRelease({ releases: await listReleases(repo), stableOpen })
+  writeOutputs({ tag, sha: await commitOf(repo, tag) })
 }
 
 /** The commit a built page says it is from, or null. */
@@ -294,15 +303,11 @@ const READ_COMMIT = {
 }
 
 /** Waits until the server or the website at `url` runs the release's commit, for at most 15 minutes. */
-async function waitUntilLive(kind, url, sha, channel) {
-  const repo = process.env.GITHUB_REPOSITORY
+async function waitUntilLive(kind, url, sha) {
   let live = null
   for (let attempt = 0; attempt < 90; attempt++) {
     live = await READ_COMMIT[kind](url).catch(() => null)
-    const liveIsNewer = channel === 'alpha' && live && live !== sha
-      ? (await github(`/repos/${repo}/compare/${sha}...${live}`, { allow404: true }))?.status === 'ahead'
-      : false
-    if (runsRelease({ live, sha, channel, liveIsNewer })) return console.log(`${url} runs ${live}.`)
+    if (live === sha) return console.log(`${url} runs ${live}.`)
     if (kind === 'server' && live && sameServer(live, sha)) return console.log(`${url} runs ${live}, and nothing the server is built from has changed since.`)
     await new Promise(resolve => setTimeout(resolve, 10_000))
   }
@@ -313,9 +318,10 @@ async function main() {
   const [command, ...args] = process.argv.slice(2)
   if (command === 'resolve') return resolve()
   if (command === 'back') return back()
+  if (command === 'app' && ['on', 'off'].includes(args[0])) return app(args[0])
   if (command === 'newest' && args[0]) return assertNewest(await listReleases(process.env.GITHUB_REPOSITORY), args[0])
-  if (command in READ_COMMIT && args.length === 3) return waitUntilLive(command, ...args)
-  throw new Error('Usage: node scripts/release.mjs resolve | back | newest <tag> | server|web <url> <commit> <alpha|beta|stable>')
+  if (command in READ_COMMIT && args.length === 2) return waitUntilLive(command, ...args)
+  throw new Error('Usage: node scripts/release.mjs resolve | back | app on|off | newest <tag> | server|web <url> <commit>')
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
