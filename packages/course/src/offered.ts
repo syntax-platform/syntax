@@ -1,5 +1,8 @@
-// The one list of lesson types: whether each is finished, which subjects it serves, and what it is for in each. What an AI is
-// told and what it may save follow from it. A page of any other lesson type still opens, and can still be changed.
+// The one list of lesson types: which are offered, which subjects each serves, and what it is for in each. What an AI is told
+// and what it may save follow from it. A page of any other lesson type still opens, and can still be changed.
+//
+// A type is here to be offered only when the learner has to work the answer out first, on paper or in their head, and then
+// write it. One that can be passed by dragging, tapping or trying until it is right has ended (N240).
 import { z } from 'zod'
 import { LessonTypes, type LessonType } from './lesson-types.js'
 
@@ -20,12 +23,14 @@ export interface Half {
 export const TYPE_SUBJECTS = ['maths', 'science', 'coding'] as const
 export type TypeSubject = (typeof TYPE_SUBJECTS)[number]
 interface Serves {
-  /** The subjects it serves, and what it is for in each. A subject that is not here does not use it. */
-  for: Partial<Record<TypeSubject, string>>
+  /** The subjects it serves, and what it is for in each. "any" is for every subject, also one that is not named above. */
+  for: Partial<Record<TypeSubject | 'any', string>>
   /** Where the learner makes the answer and does not pick it: what for, and how, as in "the answer is typed". */
   makes?: { what: string; how: string }
 }
-type Line = Serves & ({ offered: true; half?: Half } | { gated: string; instead: string })
+type Line = (Serves & ({ offered: true; half?: Half } | { gated: string; instead: string }))
+  /** Not worked on and never offered again: how it could be passed without working anything out. */
+  | { ended: string; instead: string }
 
 /** In this order an AI is told of them, so the types on which the learner does the most come first. */
 export const LESSON_TYPES: Readonly<Record<string, Line>> = {
@@ -49,110 +54,74 @@ export const LESSON_TYPES: Readonly<Record<string, Line>> = {
     coding: 'finish a circuit of AND, OR and NOT',
   } },
 
-  // Take hold of the thing
-  plot: { offered: true, makes: { what: 'for a line or a point to move', how: 'moved into place' }, for: {
-    maths: 'drag a point, a line or a parabola on a graph with real numbers',
-    science: 'drag a point or a line through measurements on a graph',
-  }, half: {
-    field: 'sliders',
-    what: 'plot with "sliders"',
-    reason: 'A slider moves something somewhere else. Dragging the point or line itself is finished.',
-    instead: 'draggable "points"',
-    purpose: 'The learner drags points and watches the graph change. With a goal, they drag until the goal is met; without one, they explore.',
-    example: {
-      prompt: 'Drag B until the line rises 2 for every 1 across.',
-      x: { min: -5, max: 5, label: 'x' }, y: { min: -5, max: 5, label: 'y' },
-      points: [{ name: 'A', x: 0, y: 0, drag: 'none' }, { name: 'B', x: 1, y: 0, drag: 'y', step: 1 }],
-      shapes: [{ shape: 'line', of: ['A', 'B'] }],
-      goal: { say: 'B is at (1, 2).', all: [{ value: 'B.y', equals: 2 }] },
-      why: 'From A, one step across to B must go 2 up.',
-      wrong: 'B is {B.y} up, and it should be 2.',
-    },
-    drop: /slider/i,
+  // Write
+  keypad: { offered: true, makes: { what: 'for a number to work out', how: 'typed' }, for: {
+    any: 'type a number they worked out on paper',
+    maths: 'work out a length, an angle or a root on paper, and type it',
+    science: 'work out a measured amount on paper, like a speed, and type it',
+    coding: 'type what the program prints',
   } },
-  'take-hold': { gated: 'Not every picture in it has been dragged on a phone yet.', instead: 'plot with points to drag, or choose-one',
-    makes: { what: 'for an idea they can pull, tap or take apart', how: 'done in the picture' }, for: {
-      maths: 'pull a corner, a side or an angle of a figure until it fits',
-      science: 'turn a ray of light, or tap the parts of a model',
-    } },
-  'choose-points': { gated: 'A small graph with small dots to hit.', instead: 'choose-one, or plot with points to drag', for: {
-    maths: 'press the vertex, the zeros or the crossing on a graph',
-    science: 'press the measurements that fit a claim',
-  } },
-  'choose-many': { gated: 'Its flat grey boxes are from an older look.', instead: 'choose-one', for: {
-    maths: 'find every case that fits a rule',
-    science: 'find every sign that a new substance was made',
-    coding: 'find every value that passes a test',
-  } },
-  'move-shape': { gated: 'A box is filled in where the shape should be moved.', instead: 'plot with points to drag', for: {
-    maths: 'slide, turn, flip or stretch a shape on a grid',
-  } },
-  'change-and-see': { gated: 'Its sliders change a picture somewhere else.', instead: 'plot with points to drag',
-    makes: { what: 'for something they set up', how: 'set up' }, for: {
-      science: 'change one thing in a model and watch what follows',
-    } },
-  'solve-clues': { gated: 'It is for puzzles, and puzzles are not a subject yet.', instead: 'match-pairs or put-in-order',
-    makes: { what: 'for an order or a match', how: 'worked out from clues' }, for: {} },
   problem: { gated: 'It is too dense on a phone.', instead: 'keypad', for: {
     maths: 'work a whole word problem from a plan to its answer',
     science: 'work a whole word problem from a plan to its answer',
   } },
-
-  // Type
-  keypad: { offered: true, makes: { what: 'for a number to work out', how: 'typed' }, for: {
-    maths: 'work out a length, an angle, a root or an expression',
-    science: 'work out a measured amount, like a speed or a magnification',
-    coding: 'type what the program prints',
+  plot: { offered: true, makes: { what: 'for a line or a point whose place they work out', how: 'put in its place' }, for: {
+    maths: 'work out where a line, a vertex or a zero goes, and put it there',
+    science: 'work out where a measurement or a line goes, and put it there',
+  }, half: {
+    field: 'sliders',
+    what: 'plot with "sliders"',
+    reason: 'A slider is moved until the picture looks right.',
+    instead: 'draggable "points"',
+    purpose: 'The learner works out where a point or a line goes, and puts it there. The question gives what to work it out from, never "drag until it fits".',
+    example: {
+      prompt: 'A line goes through A(0, 0) and its slope is 2. Work out where it is at x = 3, and put B there.',
+      x: { min: -5, max: 5, label: 'x' }, y: { min: -7, max: 7, label: 'y' },
+      points: [{ name: 'A', x: 0, y: 0, drag: 'none' }, { name: 'B', x: 3, y: 0, drag: 'y', step: 1 }],
+      shapes: [{ shape: 'line', of: ['A', 'B'] }],
+      goal: { say: 'B is at (3, 6).', all: [{ value: 'B.y', equals: 6 }] },
+      why: 'A slope of 2 goes up 2 for each 1 across, so 3 across goes up 6.',
+      wrong: 'B is {B.y} up. Three steps of 2 go somewhere else.',
+    },
+    drop: /slider/i,
   } },
 
-  // Put together
+  // Think it through
   'put-in-order': { offered: true, makes: { what: 'for lines or causes where each needs the one before', how: 'put in order' }, for: {
+    any: 'order causes where each needs the one before',
     maths: 'order the lines of a proof, where each needs the one before',
-    science: 'order the stages of a process, like the phases of mitosis',
+    science: 'order the stages of a process, where each needs the one before',
     coding: 'put the lines of a program in order',
   } },
-  'build-from-tiles': { offered: true, makes: { what: 'for a line of maths', how: 'built' }, for: {
-    maths: 'build an equation or an expression from its pieces',
-  } },
-  'fill-gaps': { offered: true, makes: { what: 'for words', how: 'built' }, for: {
-    maths: 'finish the sentence that says a rule in words',
-    science: 'finish a word equation, or the sentence that says a cause',
-    coding: 'finish the sentence that says what a command does',
-  }, half: {
-    field: 'language',
-    what: 'fill-gaps with a "language"',
-    reason: 'Filling the gaps in code does not look like the other code pages yet.',
-    instead: 'run-code or write-code',
-    purpose: 'The learner fills the gaps in a sentence by picking tiles.',
-    example: {
-      prompt: 'Finish the rule for a slope.', text: 'Slope is the ___ divided by the ___.', answers: ['rise', 'run'], extra: ['area'],
-      mistakes: [{ put: 'area', say: 'Area is the space inside a shape. A slope compares two lengths.' }],
-      why: 'The rise is how far the line goes up, and the run how far it goes across.',
-    },
-    drop: /tile of (?:a sentence|code)/,
-  } },
-
-  // Pick
   'choose-one': { offered: true, for: {
-    maths: 'choose the method, or find the slip in worked steps',
+    any: 'say what will happen before they see it, or find the mistake',
+    maths: 'find the slip in worked steps, or choose the method',
     science: 'predict what will happen before they see it',
     coding: 'say what a program will show',
-  } },
-  'match-pairs': { offered: true, for: {
-    maths: 'match an equation to what it says: its vertex, its slope, its zeros',
-    science: 'match a formula to its name, or an organ to its job',
-    coding: 'match a command to what it does',
   } },
 
   // Read
   text: { offered: true, for: {
-    maths: 'say why the method works, once they have tried it',
+    any: 'say why it is so',
+    maths: 'say why the method works',
     science: 'name the cause of what they just saw',
     coding: 'explain what the program they just ran did',
   } },
   passage: { offered: true, for: {
+    any: 'read a source, and use it to answer',
     science: 'read a report or a table of results, and judge what it proves',
   } },
+
+  // Ended
+  'take-hold': { ended: 'A picture is pulled until it fits.', instead: 'keypad, with a figure in the question' },
+  'move-shape': { ended: 'A shape is moved until it fits.', instead: 'keypad, with a figure in the question' },
+  'change-and-see': { ended: 'Sliders are moved until the goal is met.', instead: 'keypad for the number that meets the goal' },
+  'choose-points': { ended: 'Points are pressed until the right ones are found.', instead: 'keypad for the number at that point' },
+  'choose-many': { ended: 'Boxes are ticked until the right ones are found.', instead: 'keypad or choose-one' },
+  'build-from-tiles': { ended: 'The pieces of the answer are on the screen.', instead: 'keypad, where the whole line is written' },
+  'match-pairs': { ended: 'The last pairs answer themselves.', instead: 'keypad or choose-one' },
+  'fill-gaps': { ended: 'The words of the answer are on the screen.', instead: 'keypad or choose-one, or write-code for code' },
+  'solve-clues': { ended: 'Things are moved until the clues are met.', instead: 'keypad or put-in-order' },
 }
 
 const lines = Object.entries(LESSON_TYPES)
@@ -166,7 +135,7 @@ export interface Unfinished { what: string; reason: string; instead: string }
 export function gateOf({ kind, input }: { kind: string; input?: unknown }): Unfinished | undefined {
   const line = LESSON_TYPES[kind]
   if (!line) return undefined
-  if ('gated' in line) return { what: kind, reason: line.gated, instead: line.instead }
+  if (!('offered' in line)) return { what: kind, reason: 'ended' in line ? line.ended : line.gated, instead: line.instead }
   const used = line.half && (input as Record<string, unknown> | undefined)?.[line.half.field]
   return (Array.isArray(used) ? used.length : used !== undefined) ? line.half : undefined
 }
@@ -190,11 +159,14 @@ function described(lessonType: LessonType): LessonType {
 export const offeredOf = (lessonTypes: LessonTypes, names: readonly string[] = OFFERED): LessonTypes =>
   lessonTypes.list().filter(({ kind }) => names.includes(kind)).reduce((some, lessonType) => some.register(described(lessonType)), new LessonTypes())
 
-/** The finished lesson types of one subject, each with what it is for there. */
-export const typesFor = (subject: TypeSubject): Readonly<Record<string, string>> =>
-  Object.fromEntries(lines.flatMap(([kind, line]) => ('offered' in line && line.for[subject] ? [[kind, line.for[subject]]] : [])))
+/** The lesson types offered in one subject, each with what it is for there. A subject the list does not name gets those that serve any. */
+export const typesFor = (subject: string): Readonly<Record<string, string>> =>
+  Object.fromEntries(lines.flatMap(([kind, line]) => {
+    const use = 'offered' in line && (line.for[subject as TypeSubject] ?? line.for.any)
+    return use ? [[kind, use]] : []
+  }))
 
-const makingIn = (offers: Offers) => lines.flatMap(([kind, { makes }]) => (makes && offers.get(kind) ? [{ kind, ...makes }] : []))
+const makingIn = (offers: Offers) => lines.flatMap(([kind, line]) => ('makes' in line && line.makes && offers.get(kind) ? [{ kind, ...line.makes }] : []))
 export const somethingToMake = (offers: Offers): boolean => makingIn(offers).length > 0
 export const howAnswered = (offers: Offers): string => [...new Set(makingIn(offers).map(({ how }) => how))].join(', ').replace(/, ([^,]+)$/, ' or $1')
 

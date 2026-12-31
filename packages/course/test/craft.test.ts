@@ -5,7 +5,7 @@ import { courseLessonTypes } from '../src/parts/index.js'
 import { workPage } from '../src/work/index.js'
 import { LESSON_TYPES, offeredOf } from '../src/offered.js'
 
-const lessonTypes = offeredOf(courseLessonTypes())
+const lessonTypes = courseLessonTypes()
 const read = (id: string, body = 'A loop runs its body again and again.') => ({ id, kind: 'text', input: { body } }) as PageDoc
 const ask = (id: string, input: object = {}) => ({
   id, kind: 'choose-one',
@@ -20,7 +20,8 @@ const course = (...pages: PageDoc[]) => {
   if (!checked.ok) throw new Error(checked.problems[0]!.message)
   return checked.course
 }
-const codes = (...pages: PageDoc[]) => craftProblems(course(...pages), lessonTypes).map(problem => problem.code)
+/** What a page is told whatever its type: one that is no longer offered is still in saved courses, and is changed there. */
+const codes = (...pages: PageDoc[]) => craftProblems(course(...pages), lessonTypes).map(problem => problem.code).filter(code => code !== 'kind-not-offered')
 
 describe('craftProblems', () => {
   it('passes a lesson that is mostly doing', () => {

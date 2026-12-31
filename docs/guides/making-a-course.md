@@ -33,7 +33,7 @@ You may leave a warning. An AI connected to Syntax may not: its page is refused 
 
 ## The Lesson Types
 
-Some are not finished: `choose-many`, `choose-points`, `move-shape`, `change-and-see`, `solve-clues`, `take-hold`, `fill-gaps` in code and `plot` with sliders. An AI connected to Syntax does not make them. A course file that uses them still opens.
+Choose one where the learner has to work the answer out first, on paper or in their head, and then write it. These can be passed by trying until they turn green, so nobody works on them any more and an AI connected to Syntax does not make them: `choose-many`, `choose-points`, `move-shape`, `match-pairs`, `fill-gaps`, `take-hold`, `change-and-see`, `solve-clues`, `build-from-tiles`, and `plot` with sliders. A course file that uses them still opens.
 
 | Kind | The learner |
 |---|---|
