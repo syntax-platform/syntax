@@ -70,7 +70,7 @@ describe('what an author writes', () => {
   it('is read as the Markdown it is', () => {
     expect(readTeach('One\nline.\n\n## Then\n- a\n- b\n\n1. c\n```python\nx = 1\n\ny = 2\n```\nEnd.')).toEqual([
       { type: 'words', text: 'One line.' }, { type: 'heading', text: 'Then' }, { type: 'list', ordered: false, items: ['a', 'b'] },
-      { type: 'list', ordered: true, items: ['c'] }, { type: 'code', code: 'x = 1\n\ny = 2' }, { type: 'words', text: 'End.' },
+      { type: 'list', ordered: true, items: ['c'] }, { type: 'code', code: 'x = 1\n\ny = 2', tag: 'python' }, { type: 'words', text: 'End.' },
     ])
   })
 })

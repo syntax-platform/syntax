@@ -5,8 +5,10 @@ export interface DividerProps {
   /** The way it moves. */
   way: 'across' | 'down'
   label: string
-  /** How much the part before it has, in hundredths. */
+  /** How much the part before it has, in hundredths, or the part after it when `flip` is set. */
   at: number
+  /** The part that `at` measures stands after the divider. */
+  flip?: boolean
   least: number
   most: number
   usual: number
@@ -15,7 +17,8 @@ export interface DividerProps {
 
 const STEP = 2
 
-export function Divider({ way, label, at, least, most, usual, onMove }: DividerProps) {
+export function Divider({ way, label, at, flip = false, least, most, usual, onMove }: DividerProps) {
+  const sign = flip ? -1 : 1
   const held = useRef<{ from: number; size: number; at: number } | null>(null)
   const last = useRef(at)
   const move = (to: number, done: boolean) => {
@@ -32,7 +35,7 @@ export function Divider({ way, label, at, least, most, usual, onMove }: DividerP
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return
     const [less, more] = way === 'across' ? ['ArrowLeft', 'ArrowRight'] : ['ArrowUp', 'ArrowDown']
-    const to = { [less]: at - STEP, [more]: at + STEP, Home: least, End: most }[event.key]
+    const to = { [less]: at - STEP * sign, [more]: at + STEP * sign, Home: least, End: most }[event.key]
     if (to === undefined) return
     event.preventDefault()
     event.stopPropagation()
@@ -53,7 +56,7 @@ export function Divider({ way, label, at, least, most, usual, onMove }: DividerP
         event.currentTarget.setPointerCapture(event.pointerId)
         event.currentTarget.dataset.held = ''
       }}
-      onPointerMove={event => { if (held.current) move(held.current.at + (pointAt(event) - held.current.from) / held.current.size * 100, false) }}
+      onPointerMove={event => { if (held.current) move(held.current.at + sign * (pointAt(event) - held.current.from) / held.current.size * 100, false) }}
       onPointerUp={drop} onPointerCancel={drop} onLostPointerCapture={drop} />
   )
 }

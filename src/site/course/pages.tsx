@@ -271,6 +271,8 @@ export const isWidePage = (kind: string): boolean => !!DRAWINGS[kind]?.wide
 /** What the lesson's own button says while a page of code is worked on, or null where the page brings a button itself. */
 export function useCodeButton(page: PageDoc | undefined): 'Run' | 'Check' | null {
   const oneButton = useLab('oneRunButton')
+  // A workspace has one key, Run: it runs the program and checks it in the same press.
+  if (page?.kind === 'workspace') return 'Run'
   if (page?.kind !== 'write-code') return null
   return (page.input as { language?: string }).language === 'html' ? 'Check' : oneButton ? 'Run' : null
 }
