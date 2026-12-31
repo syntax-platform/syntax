@@ -1,0 +1,88 @@
+/* The first questions, in the chat's own greys, corners and type. Syntax's blue is only on what is chosen, the length
+   and Start. Every value of the chat has one of ours behind it, for a chat that sends none. */
+html, body { margin: 0; background: transparent; }
+
+.fq {
+  --q-ink: var(--color-text-primary, var(--sx-ink));
+  --q-line: var(--color-border-primary, var(--sx-tile-line));
+  --q-edge: var(--color-border-tertiary, var(--sx-border));
+  --q-ground: var(--color-background-primary, var(--sx-bg));
+  --q-low: var(--color-background-tertiary, var(--sx-tint-2));
+  --q-round: min(var(--border-radius-lg, 14px), 18px);
+  --q-accent: var(--sx-accent);
+  container: questions / inline-size;
+  color: var(--q-ink);
+  font-family: var(--font-sans, system-ui, sans-serif);
+  -webkit-font-smoothing: antialiased;
+}
+.fq-in {
+  --sx-ink: var(--q-ink);
+  --sx-bg: var(--q-ground);
+  --sx-tile-face: var(--q-ground);
+  --sx-tile-line: var(--q-line);
+  --sx-tile-side: var(--q-line);
+  --sx-piece-line: color-mix(in srgb, var(--q-line) 80%, var(--q-ground));
+  --sx-piece-side: var(--q-line);
+  --sx-pick-tint: color-mix(in srgb, var(--q-accent) 13%, var(--q-ground));
+  display: grid;
+  gap: 28px;
+  padding: 20px;
+  border: 1px solid var(--q-edge);
+  border-radius: min(var(--border-radius-xl, 20px), 24px);
+  background: var(--q-ground);
+}
+.fq h2 { margin: 0 0 12px; font-size: 18px; font-weight: 600; line-height: 24px; letter-spacing: -0.01em; text-wrap: balance; overflow-wrap: anywhere; }
+
+.fq-know { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.fq-know .sx-key-tile { --tile-h: 55px; padding: 8px 4px; border-radius: var(--q-round); font-size: 16px; font-weight: 500; overflow-wrap: normal; }
+.fq-know .sx-key-tile[data-look='picked'] { font-weight: 600; }
+
+.fq-length { display: flex; align-items: baseline; justify-content: space-between; margin: 0 0 12px; }
+.fq-length strong { font-size: 34px; font-weight: 700; line-height: 40px; letter-spacing: -0.03em; }
+.fq-length span { font-size: 18px; font-weight: 500; line-height: 24px; font-variant-numeric: tabular-nums; }
+.fq-length > * { animation: fq-arrive 240ms cubic-bezier(0.2, 1.3, 0.4, 1); }
+@keyframes fq-arrive { from { opacity: 0; transform: translateY(8px); } }
+
+.fq-bar {
+  position: relative;
+  height: 60px;
+  overflow: hidden;
+  border-radius: calc(var(--q-round) + 4px);
+  background: var(--q-low);
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.fq-bar[data-held] { cursor: grabbing; }
+.fq-bar[aria-disabled] { cursor: default; }
+.fq-bar:focus-visible { outline: 2px solid var(--q-accent); outline-offset: 3px; }
+.fq-bar canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fq-knob {
+  position: absolute;
+  top: 4px;
+  left: 0;
+  width: 44px;
+  height: 52px;
+  border-radius: var(--q-round);
+  background: #fff;
+  box-shadow: inset 0 -4px 0 #c9cfda, 0 1px 5px rgb(8 10 30 / 0.28);
+  will-change: transform;
+}
+
+.fq .sx-key, .fq .sx-key-face { border-radius: var(--q-round); }
+.fq-start.fq-start { --key-face: var(--q-accent); --key-hover: var(--sx-accent-hover); --key-side: color-mix(in srgb, var(--q-accent) 64%, #000); --key-ink: var(--sx-accent-ink); }
+.fq-sure { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 8px; animation: fq-arrive 240ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.fq-sure p { grid-column: 1 / -1; margin: 0; font-size: 16px; line-height: 24px; }
+.fq-write { margin: 0; font-size: 16px; line-height: 24px; user-select: text; }
+.fq b { font-weight: 600; }
+
+@container questions (max-width: 359px) {
+  .fq-in { gap: 24px; padding: 16px; }
+  .fq-know { gap: 6px; }
+  .fq-know .sx-key-tile { font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fq-length > *, .fq-sure { animation: none; }
+}
