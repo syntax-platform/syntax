@@ -269,7 +269,8 @@ describe('Add screen (/add)', () => {
     fireEvent.click(screen.getByTestId('add-back'))
     fireEvent.click(screen.getByTestId('add-pick-sample-orbits-and-gravity'))
     fireEvent.click(screen.getByTestId('add-to-library'))
-    expect(loc.history.at(-1)).toContain('/library?added=sample-orbits-and-gravity')
+    expect(readSavedCourses().some(record => record.id === 'sample-orbits-and-gravity')).toBe(true)
+    expect(loc.history.at(-1)).toMatch(/^\/library/)
   })
 
   it('looks a pasted link up by itself, and says nothing while one is still being typed', async () => {
