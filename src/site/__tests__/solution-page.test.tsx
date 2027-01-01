@@ -22,7 +22,8 @@ const press = (key: string, more: object = {}) => act(async () => { fireEvent.ke
 const write = async (...all: string[]) => { for (const line of all) { type(line); await press('Enter') } }
 const phase = () => document.querySelector('.sx-lesson')!.getAttribute('data-phase')
 const said = () => document.querySelector('.sx-sol-why')?.textContent ?? null
-const wrong = () => [...document.querySelectorAll('.sx-sol-sheet li')].findIndex(line => line.hasAttribute('data-wrong'))
+const ticked = () => [...document.querySelectorAll('.sx-sol-paper > ol > li')].map(line => !!line.querySelector('.sx-sol-tick'))
+const wrong = () => [...document.querySelectorAll('.sx-sol-paper > ol > li')].findIndex(line => line.hasAttribute('data-wrong'))
 
 afterEach(() => { cleanup(); localStorage.clear() })
 
@@ -47,6 +48,32 @@ describe('a written solution', () => {
     expect(now()).toBe(lines()[1])
     type('0')
     expect(wrong()).toBe(-1)
+  })
+
+  it('ticks a line that is true once it is left, and a bare value only with working over it', async () => {
+    open()
+    act(() => lines()[0]!.focus())
+    type('3x+2(2x-1)=12')
+    expect(ticked()).toEqual([false])
+    await press('Enter')
+    await write('m=5')
+    expect(ticked()).toEqual([true, false, false])
+    cleanup()
+    localStorage.clear()
+    open()
+    act(() => lines()[0]!.focus())
+    await write('x=2')
+    expect(ticked()).toEqual([false, false])
+  })
+
+  it('keeps the line over an empty one while delete is held', async () => {
+    open()
+    act(() => lines()[0]!.focus())
+    await write('7x=14')
+    await press('Backspace', { repeat: true })
+    expect(lines()).toHaveLength(2)
+    await press('Backspace')
+    expect(lines()).toHaveLength(1)
   })
 
   it('goes on past a wrong line when asked twice', async () => {

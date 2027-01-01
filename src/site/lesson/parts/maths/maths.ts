@@ -92,6 +92,17 @@ export function pressMaths(t: Typed, key: string, low = false): Typed {
   return withWords(typeChar(t, key))
 }
 
+/** On to the next empty place: from the top of a fraction to its foot, and then out of it. */
+export function onward(t: Typed): Typed {
+  const { path } = t.cursor
+  if (!path.length) return t
+  const around = path.slice(0, -2), [k, r] = path.slice(-2) as [number, number]
+  const under = [...around, k, r + 1], box = rowAt(t.entry, around)[k]
+  return isBox(box) && r + 1 < box.rows.length
+    ? { entry: t.entry, cursor: { path: under, at: rowAt(t.entry, under).length } }
+    : { entry: t.entry, cursor: { path: around, at: k + 1 } }
+}
+
 /** Words copied from somewhere else, read as maths where they are maths. What cannot be read is left out. */
 export function pasteMaths(t: Typed, text: string): Typed {
   const put = (items: Row) => items.reduce<Typed>((now, item) => {

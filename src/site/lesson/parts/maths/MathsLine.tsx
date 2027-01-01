@@ -3,7 +3,7 @@ import katex from 'katex'
 import { memo, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent, type Ref } from 'react'
 import { asTyped, cursorFits, type Cursor } from '@syntax-platform/course/parts/keypad/entry'
 import { placePressed } from '../keypad/slot'
-import { canHold, mathsLatex, mathsWords, pasteMaths, pressMaths, type Row, type Typed } from './maths'
+import { canHold, mathsLatex, mathsWords, onward, pasteMaths, pressMaths, type Row, type Typed } from './maths'
 import './maths.css'
 
 export interface LineHandle {
@@ -24,6 +24,8 @@ export interface MathsLineProps {
   onChange: (entry: Row) => void
   /** Enter: a new line under this one. */
   onEnter: () => void
+  /** The cursor went into a fraction, a power or a root, or came out of one. */
+  onInside?: (inside: boolean) => void
   /** Delete in an empty line. */
   onEmpty: () => void
   /** The arrow keys, past its top or its foot. */
@@ -40,7 +42,7 @@ export function MathsSet({ row }: { row: Row }) {
 
 const KEYS: Record<string, string> = { '*': '×', '/': 'fraction', '^': 'power', Backspace: 'delete', ArrowLeft: 'left', ArrowRight: 'right', Home: 'home', End: 'end' }
 
-export const MathsLine = memo(function MathsLine({ entry, active, low, setLow, placeholder, handle, onFocus, onChange, onEnter, onEmpty, onLeave }: MathsLineProps) {
+export const MathsLine = memo(function MathsLine({ entry, active, low, setLow, placeholder, handle, onFocus, onChange, onEnter, onInside, onEmpty, onLeave }: MathsLineProps) {
   const el = useRef<HTMLDivElement>(null)
   const maths = useRef<HTMLSpanElement>(null)
   const [cursor, setCursor] = useState<Cursor>({ path: [], at: entry.length })
@@ -54,8 +56,12 @@ export const MathsLine = memo(function MathsLine({ entry, active, low, setLow, p
     setCursor(next.cursor)
     if (next.entry !== entry) onChange(next.entry)
   }
-  const press = (key: string) => {
+  const press = (pressed: string) => {
+    // Delete that is held stops where its own line is empty, and never goes on into the one over it.
+    const held = pressed === 'delete-held', key = held ? 'delete' : pressed
+    if (held && !typed.current.entry.length) return
     if (key === 'enter') return onEnter()
+    if (key === 'next') return typed.current.cursor.path.length ? set(onward(typed.current)) : onEnter()
     if (key === 'low') return setLow(!low)
     if (key === 'delete' && !typed.current.entry.length) return onEmpty()
     const before = typed.current
@@ -68,10 +74,15 @@ export const MathsLine = memo(function MathsLine({ entry, active, low, setLow, p
   useImperativeHandle(handle, () => ({
     press(key) {
       press(key)
-      if (key !== 'enter') el.current?.focus({ preventScroll: true })
+      if (key !== 'enter' && key !== 'next') el.current?.focus({ preventScroll: true })
     },
     focus: () => el.current?.focus({ preventScroll: true }),
   }))
+
+  const inside = at.path.length > 0
+  const tellInside = useRef(onInside)
+  tellInside.current = onInside
+  useEffect(() => { if (active) tellInside.current?.(inside) }, [active, inside])
 
   const html = useMemo(() => draw(mathsLatex(entry, active ? at : null, low) || '\\vphantom{8}'), [entry, active, at.path.join('.'), at.at, low]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -100,7 +111,7 @@ export const MathsLine = memo(function MathsLine({ entry, active, low, setLow, p
     }
     if (!name) return
     event.preventDefault()
-    press(name)
+    press(name === 'delete' && event.repeat ? 'delete-held' : name)
   }
   const onPaste = (event: ClipboardEvent) => {
     event.preventDefault()
@@ -123,6 +134,7 @@ export const MathsLine = memo(function MathsLine({ entry, active, low, setLow, p
       ref={el}
       className="sx-maths-line"
       data-active={active || undefined}
+      data-lined=""
       data-testid="maths-line"
       role="textbox"
       tabIndex={0}

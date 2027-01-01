@@ -4,14 +4,15 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Pointer
 import { createPortal } from 'react-dom'
 import './tip.css'
 
-const REST_MS = 220
+const REST_MS = 60
 /** Within this of the last one the next comes at once. */
 const WARM_MS = 400
-const EDGE = 8
+const EDGE = 6
 
 interface Shown { name: string; types?: string; x: number; top: number; bottom: number }
 
-export function useTip() {
+/** `below`: what is over the buttons is being written, and the name keeps off it. */
+export function useTip({ below = false }: { below?: boolean } = {}) {
   const [shown, setShown] = useState<Shown | null>(null)
   const box = useRef<HTMLDivElement>(null)
   const on = useRef<Element | null>(null)
@@ -37,11 +38,11 @@ export function useTip() {
     if (!el || !shown) return
     const { offsetWidth: wide, offsetHeight: tall } = el
     const left = Math.min(window.innerWidth - wide - EDGE, Math.max(EDGE, shown.x - wide / 2))
-    const under = shown.top - tall - EDGE < EDGE
+    const under = below ? shown.bottom + EDGE + tall < window.innerHeight : shown.top - tall - EDGE < EDGE
     el.style.translate = `${Math.round(left)}px ${Math.round(under ? shown.bottom + EDGE : shown.top - tall - EDGE)}px`
     el.style.setProperty('--beak', `${Math.round(shown.x - left)}px`)
     el.toggleAttribute('data-under', under)
-  }, [shown])
+  }, [shown, below])
 
   const over = (event: PointerEvent<HTMLElement>) => {
     if (event.pointerType !== 'mouse') return

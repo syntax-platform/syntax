@@ -213,6 +213,9 @@
 /* On a computer both rows of the drawing's tools are one. */
 @media (min-width: 1100px) { .sx-tray-drawing { display: flex; gap: 12px; } .sx-tray-drawing > [data-options] { flex: 1; padding-left: 12px; border-left: 2px solid var(--sx-tint-3); } }
 
+.sx-asg-keys { padding: 8px 0 12px; }
+.sx-asg-keys > .sx-tray { padding: 0; }
+
 /* ---- One at a time ---- */
 .sx-asg[data-one] .sx-asg-bar { min-height: 56px; gap: 8px; padding-inline: 10px; }
 .sx-asg[data-one] .sx-asg-bar > div { gap: 2px; }

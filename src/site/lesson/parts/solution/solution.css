@@ -1,73 +1,84 @@
-/* A written solution: the question large, and beside it a sheet of lines as large. The windows are those of the code. */
-.sx-sol { --line: 68px; }
+/* A written solution: one sheet of paper. The question stands at its top, and every line goes on under it with the equals
+   signs in one line. The window and the bar at its foot are those of the code. */
+.sx-work.sx-sol { --line: 64px; --from: 60px; --to: 60px; --under: calc(var(--bar) + 30px); grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+.sx-sol-sheet { position: relative; display: flex; flex-direction: column; justify-self: center; width: min(100%, 780px); }
+.sx-work.sx-sol > .sx-foot-bar-slot { left: max(14px, calc(50% - 388px)); right: max(14px, calc(50% - 388px)); }
+.sx-sol-paper { flex: 1; display: flex; flex-direction: column; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; scroll-padding: calc(var(--asked, 0px) + 12px) 0 var(--under); scrollbar-width: none; mask-image: linear-gradient(transparent, #000 18px); }
+.sx-sol-paper::-webkit-scrollbar { display: none; }
 
-.sx-sol-question { flex: 1; display: flex; flex-direction: column; gap: 34px; padding: 40px 44px; overflow: hidden auto; overscroll-behavior: contain; outline: none; scrollbar-width: thin; scrollbar-color: var(--sx-tint-3) transparent; }
-.sx-sol-question:focus-visible { box-shadow: inset 0 0 0 2px var(--ring); }
-.sx-sol-question .sx-question { text-align: left; }
-.sx-sol-question .sx-page-prompt { font-size: 28px; line-height: 1.34; text-align: left; }
+/* ---- The question ---- */
+.sx-sol-question { flex: none; padding: 40px 56px 0; }
+.sx-sol-question .sx-question { max-width: 640px; margin: 0 auto; text-align: center; }
+.sx-sol-question .sx-page-prompt { font-size: 24px; line-height: 1.36; text-align: center; text-wrap: balance; }
 /* A story is read, and only what it asks is set as the question. */
-.sx-sol-question [data-story] .sx-lesson-words { font-size: 22px; line-height: 1.55; }
-.sx-sol-question [data-story] .sx-page-prompt { font-size: 25px; }
-.sx-sol-given { display: grid; grid-template-columns: auto minmax(0, 1fr); row-gap: 24px; margin: 0; padding: 0; list-style: none; }
-.sx-sol-given { --size: 32px; }
-.sx-sol-given .sx-maths-set { font-size: var(--size); }
-.sx-sol-given > li > span + span { padding-left: calc(var(--size) * .32); }
-.sx-sol-given > li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: baseline; }
-.sx-sol-given > li > span:first-child { text-align: right; }
-.sx-sol-given [data-whole] { grid-column: 1 / -1; text-align: left !important; }
+.sx-sol-question [data-story] { text-align: left; }
+.sx-sol-question [data-story] .sx-lesson-words { font-size: 20px; line-height: 1.55; }
+.sx-sol-question [data-story] .sx-page-prompt { font-size: 22px; text-align: left; }
+/* What is given stays in sight over the lines, however many there are. */
+.sx-sol-given { position: sticky; z-index: 2; top: 0; flex: none; display: grid; gap: 14px; margin: 6px 0 0; padding: 20px 0 24px; background: var(--sx-bg); list-style: none; }
+.sx-sol-given::after, .sx-sol-question:not(:has(+ .sx-sol-given))::after { content: ''; display: block; height: 2px; background: var(--hair); }
+.sx-sol-given::after { position: absolute; bottom: 0; left: 40px; right: 40px; }
+.sx-sol-question:not(:has(+ .sx-sol-given))::after { margin-top: 30px; }
+.sx-sol-given > li { padding-left: var(--in, 0); }
+.sx-sol-given .sx-maths-set.sx-maths-set { font-size: 32px; }
+.sx-sol-paper > ol { flex: none; margin: 0; padding: 16px 0 0; list-style: none; }
 
-.sx-sol-sheet { display: flex; flex-direction: column; }
-.sx-sol-sheet > header { flex: none; display: flex; align-items: center; min-height: 58px; padding: 0 16px; border-bottom: 2px solid var(--hair); background: var(--sx-tint-1); }
-.sx-sol-sheet > header[inert] > .sx-tray { opacity: .4; }
-.sx-sol-sheet > header > .sx-tray { padding: 8px 0; }
-.sx-sol-scroll { flex: 1; display: flex; flex-direction: column; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; scroll-padding: 8px 0 calc(var(--bar) + 24px); scrollbar-width: thin; scrollbar-color: var(--sx-tint-3) transparent; }
-.sx-sol-scroll > ol { flex: none; margin: 0; padding: 0; list-style: none; }
-.sx-sol-scroll > ol > li { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; border-bottom: 1px solid var(--hair); }
-.sx-sol-number { justify-self: end; padding-right: 14px; color: var(--ink-3); font: 500 16px/1 var(--sx-font-sans); }
-.sx-sol [data-active] > .sx-sol-number { color: var(--ink); }
-.sx-sol .sx-maths-line.sx-maths-line { min-height: calc(var(--line) - 1px); padding: 12px 20px 12px 6px; border-radius: 0; background: none; }
-.sx-sol-sheet .sx-maths-set { font-size: 25px; }
-.sx-sol .sx-maths-hint { left: 8px; font-size: 20px; }
-.sx-sol-scroll > ol > [data-active] { background: color-mix(in srgb, var(--accent) 7%, transparent); }
-/* The paper goes on, ruled, under what is written. */
-.sx-sol-blank { flex: 1 0 calc(var(--bar) + 40px); background: repeating-linear-gradient(transparent 0 calc(var(--line) - 1px), var(--hair) calc(var(--line) - 1px) var(--line)); cursor: text; }
+/* ---- The lines ---- */
+.sx-sol-paper > ol > li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; }
+.sx-sol-paper > ol > li > :is(.sx-maths-line, .sx-sol-number, .sx-sol-tick) { grid-area: 1 / 1; }
+.sx-sol .sx-maths-line.sx-maths-line { min-height: var(--line); padding: 8px var(--to) 8px var(--in, 0); border-radius: 0; background: none; }
+.sx-sol-sheet .sx-maths-set { font-size: 29px; }
+.sx-sol .sx-maths-hint { left: calc(var(--in, 0px) + 14px); font-size: 20px; }
+.sx-sol-number { position: relative; width: var(--from); text-align: center; color: var(--ink-3); font: 500 15px/1 var(--sx-font-sans); font-variant-numeric: tabular-nums; pointer-events: none; }
+/* The place that is written in. */
+.sx-sol-paper > ol > li::before { content: ''; position: absolute; inset: 4px 14px; border-radius: 14px; background: color-mix(in srgb, var(--accent) 8%, transparent); opacity: 0; transition: opacity 120ms ease; }
+.sx-sol-paper > ol > [data-active]::before { opacity: 1; }
+.sx-sol-paper > ol > [data-blank]:not([data-active])::before { background: var(--sx-tint-1); opacity: 1; }
+:root[data-theme='dark'] .sx-sol-paper > ol > li:not([data-wrong])[data-active]::before { background: color-mix(in srgb, var(--accent) 17%, transparent); }
+.sx-sol [data-active] > .sx-sol-number { color: var(--accent); font-weight: 700; }
+.sx-sol-blank { flex: 1 0 var(--under); cursor: text; }
+
+/* A true line is ticked, as a teacher would, and a value that was asked for is marked. */
+.sx-sol-tick { position: relative; justify-self: end; margin-right: calc((var(--to) - 26px) / 2); width: 26px; height: 26px; fill: none; stroke: var(--sx-right-fill); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; animation: sx-sol-tick 320ms cubic-bezier(.2, 1.5, .4, 1) backwards; }
+@keyframes sx-sol-tick { from { opacity: 0; transform: scale(.3) rotate(-12deg); } }
+.sx-sol [data-found] .sx-maths-set { color: var(--sx-right-text); }
 
 /* The one line that cannot be true. */
-.sx-sol-scroll > ol > [data-wrong] { background: var(--sx-again-tint); }
+.sx-sol-paper > ol > [data-wrong]::before { background: var(--sx-again-tint); opacity: 1; }
 .sx-sol [data-wrong] > .sx-sol-number { color: var(--sx-again-text); font-weight: 700; }
-.sx-sol-why { grid-column: 2; margin: -4px 0 0; padding: 0 20px 16px 6px; max-width: 54ch; color: var(--sx-again-text); font-size: 17px; line-height: 25px; font-weight: 500; text-wrap: pretty; animation: sx-work-in 180ms ease-out backwards; }
-.sx-sol[data-won] .sx-sol-number { color: var(--sx-right-text); font-weight: 650; }
+.sx-sol-why { position: relative; margin: -6px 0 0; padding: 0 44px 20px var(--from); color: var(--sx-again-text); font-size: 17px; line-height: 25px; font-weight: 500; text-align: center; text-wrap: balance; animation: sx-work-in 180ms ease-out backwards; }
 
-/* ---- The sheet under its question ---- */
-.sx-work.sx-sol[data-place] { --line: 58px; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); gap: 8px; }
-.sx-work.sx-sol[data-place] .sx-work-window { visibility: visible; }
-.sx-work.sx-sol[data-place] .sx-sol-question { grid-area: 1 / 1; gap: 14px; max-height: 38svh; padding: 16px 20px 0; }
-/* Its foot is room under the last line, and a fade over any line there is more under. */
-.sx-sol[data-place] .sx-sol-question::after { content: ''; flex: none; position: sticky; bottom: 0; height: 20px; margin-top: -14px; background: linear-gradient(transparent, var(--sx-bg) 80%); pointer-events: none; }
-/* What it came to needs the room more than the question does. */
-.sx-work.sx-sol[data-place]:has(.sx-foot-bar[data-open]) .sx-sol-question { max-height: 24svh; }
-.sx-work.sx-sol[data-place] .sx-sol-sheet { grid-area: 2 / 1; }
-.sx-sol[data-place] .sx-page-prompt { font-size: 20px; }
-.sx-sol[data-place] [data-story] .sx-lesson-words { font-size: 17px; line-height: 1.5; }
-.sx-sol[data-place] [data-story] .sx-page-prompt { font-size: 18px; }
-.sx-sol[data-place] .sx-sol-given { row-gap: 10px; }
-.sx-sol[data-place] .sx-sol-given { --size: 23px; }
-.sx-sol[data-place] .sx-sol-scroll > ol > li { grid-template-columns: 40px minmax(0, 1fr); }
-.sx-sol[data-place] .sx-sol-number { padding-right: 10px; font-size: 14px; }
-.sx-sol[data-place] .sx-sol-sheet .sx-maths-set { font-size: 21px; }
-.sx-sol[data-place] .sx-maths-hint { font-size: 18px; }
-.sx-sol[data-place] .sx-sol-why { padding-bottom: 12px; font-size: 16px; line-height: 22px; }
+.sx-sol-whose { flex: none; display: flex; justify-content: center; margin-top: 28px; }
 
-/* Writing with a hand: the lesson's key steps aside for the keys of maths, and the question keeps only what is given. */
+/* ---- The keys beside a keyboard, under the line that is written in ---- */
+.sx-sol-keys { position: relative; padding: 0 24px 16px; }
+.sx-sol-keys > .sx-tray { justify-content: center; padding: 0; }
+.sx-sol-paper > ol > li:has(> .sx-sol-keys)::before { opacity: 1; }
+
+/* ---- A phone: the paper is the whole screen, and its keys stand under it ---- */
+@media (max-width: 699px) {
+  .sx-work.sx-sol { --line: 56px; --from: 32px; --to: 40px; padding: 0; }
+  .sx-sol-sheet { border: 0; border-radius: 0; }
+  .sx-work.sx-sol > .sx-foot-bar-slot { left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); --corner: 18px; }
+  .sx-sol-question { padding: 20px 22px 0; }
+  .sx-sol-question .sx-page-prompt { font-size: 20px; }
+  .sx-sol-question [data-long]:not([data-story]) .sx-page-prompt { font-size: 18px; line-height: 1.5; font-weight: 550; text-align: left; text-wrap: pretty; }
+  .sx-sol-question [data-story] .sx-lesson-words { font-size: 18px; line-height: 1.5; }
+  .sx-sol-question [data-story] .sx-page-prompt { font-size: 19px; }
+  .sx-sol-given { gap: 6px; margin-top: 0; padding: 16px 0; }
+  .sx-sol-given::after { left: 22px; right: 22px; }
+  .sx-sol-question:not(:has(+ .sx-sol-given))::after { margin-top: 20px; }
+  .sx-sol-given .sx-maths-set.sx-maths-set { font-size: 24px; }
+  .sx-sol-paper > ol { padding-top: 8px; }
+  .sx-sol-paper > ol > li::before { inset: 2px 8px; }
+  .sx-sol-sheet .sx-maths-line .sx-maths-set { font-size: 22px; }
+  .sx-sol .sx-maths-line.sx-maths-line { padding-top: 10px; padding-bottom: 10px; }
+  .sx-sol .sx-maths-hint { font-size: 19px; }
+  .sx-sol-tick { width: 24px; height: 24px; margin-right: 8px; }
+  .sx-sol-why { padding: 0 24px 16px; font-size: 16px; line-height: 23px; }
+}
+/* Writing with a hand: the lesson's key steps aside, for Check is among the keys. */
+.sx-work.sx-sol[data-typing] { --under: 20px; padding-bottom: 0; }
 .sx-work.sx-sol[data-typing] > .sx-foot-bar-slot { display: none; }
-.sx-sol[data-typing] .sx-sol-scroll { scroll-padding-bottom: 8px; }
-.sx-sol[data-typing] .sx-sol-blank { flex-basis: 24px; }
-.sx-sol-sheet > .sx-tray { flex: none; border-top: 2px solid var(--sx-tint-3); background: var(--sx-tint-1); }
-.sx-sol-sheet > .sx-tray-maths[data-hand] { width: 100%; max-width: none; box-sizing: border-box; }
-.sx-work.sx-sol[data-place][data-typing] .sx-sol-sheet { border-bottom: 0; border-radius: 20px 20px 0 0; }
-.sx-work.sx-sol[data-place][data-typing] .sx-sol-question { max-height: 22svh; padding-top: 12px; }
-.sx-sol[data-place][data-typing] .sx-sol-question:has(.sx-sol-given) > .sx-question { display: none; }
-.sx-sol[data-place][data-typing] .sx-sol-given { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 30px; }
-.sx-sol[data-place][data-typing] .sx-sol-given { --size: 20px; }
-.sx-sol[data-place][data-typing] .sx-sol-given > li { display: flex; }
-@media (prefers-reduced-motion: reduce) { .sx-sol-why { animation: none; } }
+
+@media (prefers-reduced-motion: reduce) { .sx-sol-tick, .sx-sol-why { animation: none; } .sx-sol-paper > ol > li::before { transition: none; } }

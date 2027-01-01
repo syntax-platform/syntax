@@ -5,7 +5,7 @@ import { begin, done, goOn } from './drawing/hand'
 import { linePath, penPath, thin } from './drawing/ink'
 import { holdAt, pulled, turnedPart } from './frame'
 import { crossings, endsOf, inside, markAt, moveCorner, nextName, sayAt, snap, type Circle, type Line, type Mark, type Point, type Pt } from './drawing/shapes'
-import { mathsLatex, mathsWords, pasteMaths, pressMaths, type Typed } from '../lesson/parts/maths/maths'
+import { mathsLatex, mathsWords, onward, pasteMaths, pressMaths, type Typed } from '../lesson/parts/maths/maths'
 import type { Tools } from './tools'
 import { changed, redone, startHistory, undone } from './usePaper'
 import { assignmentsOf, inOrder, moveBy, newBlock, newPaper, nextNumber, putAfter, whereToOpen, type Question } from './model'
@@ -41,6 +41,13 @@ describe('a line of maths', () => {
       }
     }
     expect(mathsWords(t.entry)).toBe('m sub A sub B equals 2')
+  })
+  it('goes on from the top of a fraction to its foot, and then out of it', () => {
+    let t = pressMaths(type('/'), '1')
+    t = pressMaths(onward(t), '2')
+    t = pressMaths(onward(t), '+')
+    expect(asTyped(t.entry)).toBe(asTyped([{ box: 'fraction', rows: [['1'], ['2']] }, '+']))
+    expect(onward(t)).toBe(t)
   })
   it('reads what is pasted, and leaves out what is not maths', () => {
     expect(asTyped(pasteMaths(empty, 'y = 1/2x + 3 @').entry)).toBe('y=1/2x+3')
