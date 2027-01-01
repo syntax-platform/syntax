@@ -156,6 +156,31 @@ function putBack(page: SolutionInput, lines: readonly Row[]): string | null {
   const values = inWords(page.find.map(letter => `$${letter} = ${valueLatexOf(valueAt(truth[letter]!, {}))}$`))
   return `Put ${values} into $${latexOf(given[at]!)}$. The left side is ${`$${a}$`} and the right side is ${`$${b}$`}.`
 }
+const noLetter = (row: Row): boolean => row.every(part => (typeof part === 'string' ? !/[a-zA-Z=≈]/.test(part) : part.rows.every(noLetter)))
+/** Worked out on paper, an answer is a value for each letter and nothing else, so no line is ever spoken of. */
+function onlyValues(page: SolutionInput, lines: readonly Row[]): boolean {
+  const written = lines.filter(one => one.length)
+  return written.length > 0 && written.every(([letter, equals, ...rest]) => typeof letter === 'string' && page.find.includes(letter) && equals === '=' && noLetter(rest))
+}
+const NTH = ['first', 'second', 'third', 'fourth']
+/** Which equation the numbers miss. What its sides come to is left out: with one letter right, a side can be the value of the other. */
+function missedBy(page: SolutionInput, lines: readonly Row[]): string {
+  const { given, truths } = workedSolution(page), said = answerIn(page, lines)
+  const own = lines.filter(one => one.length && toldOfLines([one], truths)[0] === 'wrong').map(one => page.mistakes?.find(mistake => sameLine(readLine(mistake.line), one))).find(Boolean)
+  if (own) return own.say
+  const several = page.find.length > 1
+  const tries: Truth[] = several ? [Object.fromEntries(page.find.map(letter => [letter, said[letter]![0]!.as]))] : said[page.find[0]!]!.map(({ as }) => ({ [page.find[0]!]: as }))
+  for (const truth of tries) {
+    const told = given.map(one => toldOfLines([one], [truth])[0])
+    const nth = (which: Told) => told.flatMap((one, i) => (one === which ? [NTH[i]!] : []))
+    const fits = nth('true'), misses = nth('wrong')
+    if (!misses.length) continue
+    const numbers = inWords(page.find.map(letter => `$${letter} = ${valueLatexOf(valueAt(truth[letter]!, {}))}$`))
+    if (fits.length) return `${numbers} ${several ? 'fit' : 'fits'} the ${inWords(fits)} equation${fits.length > 1 ? 's' : ''}, but not the ${inWords(misses)}.`
+    return `${numbers} ${several ? 'do' : 'does'} not fit ${given.length > 1 ? `the ${misses[0]} equation` : `$${latexOf(given[0]!)}$`}.`
+  }
+  return 'Those numbers do not fit the question. Look through your working once more.'
+}
 function whyWrong(page: SolutionInput, lines: readonly Row[]): string {
   const said = answerIn(page, lines), { values } = workedSolution(page)
   for (const letter of page.find) {
@@ -166,6 +191,7 @@ function whyWrong(page: SolutionInput, lines: readonly Row[]): string {
     const { by, places } = values[near]![0]!, [mine, true_] = [said[near]![0]!.as, by].map(node => decimalOf(valueAt(node, {}))) as [number, number]
     if (Math.abs(mine - true_) <= 0.02 * Math.abs(true_)) return places === null ? `$${near}$ is very close to that. Write it exactly.` : `$${near}$ is very close to that. Keep every digit until the end, and round only then.`
   }
+  if (onlyValues(page, lines)) return missedBy(page, lines)
   const slip = slipIn(page, lines)
   return slip?.say ?? putBack(page, lines) ?? slipIn(page, lines, true)?.say ?? 'Put your numbers back into the question and see whether they fit.'
 }
@@ -203,7 +229,11 @@ export const solutionType: LessonType<SolutionInput, SolutionAnswer> = {
     answer,
     begin: () => ({ lines: [[]] }),
     canCheck: (page, a) => isAnswered(page, a.lines) && keyOf(page, a.lines) !== a.tried,
-    whyNoCheck: (page, a) => (isAnswered(page, a.lines) ? 'You tried that answer already. Find the line that went wrong.' : `Write what ${inWords(page.find.map(letter => `$${letter}$`))} ${page.find.length > 1 ? 'are' : 'is'}, each on a line.`),
+    whyNoCheck(page, a) {
+      const values = onlyValues(page, a.lines)
+      if (isAnswered(page, a.lines)) return `You tried that answer already. ${values ? 'Look through your working once more.' : 'Find the line that went wrong.'}`
+      return `Write what ${inWords(page.find.map(letter => `$${letter}$`))} ${page.find.length > 1 ? 'are' : 'is'}${values ? '' : ', each on a line'}.`
+    },
     judge: (page, a) => (!isAnswered(page, a.lines) ? null : isRight(page, a.lines) ? { outcome: 'right' } : { outcome: 'wrong', note: whyWrong(page, a.lines) }),
     retry: (page, a) => ({ ...a, tried: keyOf(page, a.lines) }),
     reveal: (page, a) => ({ lines: workedSolution(page).lines, ...(a.lines.some(one => one.length) ? { mine: a.lines } : {}) }),

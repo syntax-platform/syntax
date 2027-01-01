@@ -72,7 +72,38 @@ describe('a solution', () => {
     expect(slipIn(system, sheet('7x = 14', 'x = 5').lines)).toMatchObject({ line: 1 })
   })
   it('puts a wrong answer back into the question', () => {
-    expect(judged(system, 'x = 1', 'y = 1')).toEqual({ outcome: 'wrong', note: 'Put $x = 1$ and $y = 1$ into $3x+2y=12$. The left side is $5$ and the right side is $12$.' })
+    expect(judged(system, 'm = 7', 'x = 1', 'y = 1')).toEqual({ outcome: 'wrong', note: 'Put $x = 1$ and $y = 1$ into $3x+2y=12$. The left side is $5$ and the right side is $12$.' })
+  })
+  it('says which equation the numbers miss, and never a line, when there are only final values', () => {
+    const note = (...lines: string[]) => judged(system, ...lines)?.note
+    expect(note('x = 3', 'y = 5')).toBe('$x = 3$ and $y = 5$ fit the first equation, but not the second.')
+    expect(note('x = 4', 'y = 0')).toBe('$x = 4$ and $y = 0$ fit the second equation, but not the first.')
+    expect(note('x = 9', 'y = 9')).toBe('$x = 9$ and $y = 9$ do not fit the first equation.')
+    // One letter is right. Neither that nor the value of the other is told.
+    expect(note('x = 2', 'y = 8')).toBe('$x = 2$ and $y = 8$ do not fit the first equation.')
+  })
+  it('names the only equation there is, the value that misses it, and the mistake the author knows', () => {
+    const roots: SolutionInput = { prompt: 'Solve.', given: ['x^2 - 2x - 3 = 0'], find: ['x'], solution: ['(x - 3)(x + 1) = 0', 'x = 3, x = -1'], mistakes: [{ line: 'x = 1', say: 'Look at the signs in the brackets.' }], why: 'Either bracket can be zero.' }
+    expect(solutionType.input.safeParse(roots).success).toBe(true)
+    expect(judged(roots, 'x = 3', 'x = 5')?.note).toBe('$x = 5$ does not fit $x^{2}-2x-3=0$.')
+    expect(judged(roots, 'x = 3', 'x = 1')?.note).toBe('Look at the signs in the brackets.')
+  })
+  it('only says that they do not fit where no equation is given, as in a story', () => {
+    const story: SolutionInput = { prompt: 'A play sold 10 tickets for 70 dollars, at 9 and 5 dollars. Find a and s.', find: ['a', 's'], solution: ['a + s = 10', '9a + 5s = 70', '4a = 20', 'a = 5', 's = 5'], why: 'Two facts, two equations.' }
+    expect(solutionType.input.safeParse(story).success).toBe(true)
+    expect(judged(story, 'a = 5', 's = 8')).toEqual({ outcome: 'wrong', note: 'Those numbers do not fit the question. Look through your working once more.' })
+  })
+  it('keeps what it says of typed working', () => {
+    expect(judged(system, '3x + 2(2x - 1) = 12', '7x = 12', 'x = 1', 'y = 1')?.note).toBe('Line 1 is right and line 2 is not, so look at the step between them.')
+    expect(judged(system, 'x + y = 50', 'x = 1', 'y = 1')?.note).toBe('Line 1 does not agree with the question. Read it once more.')
+    expect(judged(system, '7x = 14', 'x = 14/7 = 2', 'y = 8')?.note).toBe('Line 2 is right and line 3 is not, so look at the step between them.')
+  })
+  it('asks for the values, or for other ones, in words that fit how it is worked out', () => {
+    const why = (...lines: string[]) => question.whyNoCheck!(system, sheet(...lines))
+    expect(why('x = 2')).toBe('Write what $x$ and $y$ are.')
+    expect(why('7x = 14')).toBe('Write what $x$ and $y$ are, each on a line.')
+    expect(why('x = 1', 'y = 1')).toBe('You tried that answer already. Look through your working once more.')
+    expect(why('7x = 7', 'x = 1', 'y = 1')).toBe('You tried that answer already. Find the line that went wrong.')
   })
   it('wants both roots, and takes another answer that fits all that is given', () => {
     const roots: SolutionInput = { prompt: 'Solve.', given: ['x^2 - 2x - 3 = 0'], find: ['x'], solution: ['(x - 3)(x + 1) = 0', 'x = 3, x = -1'], why: 'Either bracket can be zero.' }
