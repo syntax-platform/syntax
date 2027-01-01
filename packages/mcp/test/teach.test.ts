@@ -11,7 +11,7 @@ const all = courseLessonTypes()
 const lessonTypes = offeredOf(all)
 const lesson = (name: string, more: Partial<NonNullable<PlanInput['lessons']>[number]> = {}) => ({ name, can: 'print a message', asks: 'Why does the text show without its quotes?', teach: 'println shows text', words: [], trap: 'forgetting the quotes', ...more })
 const planned = (...lessons: ReturnType<typeof lesson>[]): Plan => {
-  const done = checkPlan({ subject: 'coding', topic: 'Java', learner: 'never wrote code', name: 'Make Java Decide', goal: 'Write small programs that decide and repeat.', description: 'Work out a new case alone.', lessons })
+  const done = checkPlan({ subject: 'coding', topic: 'Java', learner: 'never wrote code', name: 'Make Java Decide', goal: 'Write small programs that decide and repeat.', description: 'Work out a new case alone.', learn: ['Why it works', 'How to use it'], lessons })
   if (!done.ok) throw new Error(done.problems[0]!.message)
   return done.plan
 }

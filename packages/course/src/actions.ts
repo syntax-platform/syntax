@@ -448,8 +448,8 @@ const INPUT = 'What read_lesson_types says it takes.'
 /** The limits a small AI needs stay; what says nothing (a length of at least 1, the largest whole number) goes. */
 function short({ zodSchema, jsonSchema, path }: { zodSchema: unknown; jsonSchema: Record<string, unknown>; path: (string | number)[] }) {
   if (jsonSchema.minLength === 1) delete jsonSchema.minLength
-  // Ids are copied from an answer, and nobody counts to 40: the refusal says it when it happens.
-  if (Number(jsonSchema.maxLength) <= 80) delete jsonSchema.maxLength
+  // Ids are copied from an answer, and nobody counts letters in a line of a plan: the refusal says it when it happens.
+  if (Number(jsonSchema.maxLength) <= 300) delete jsonSchema.maxLength
   delete jsonSchema.maxItems
   delete jsonSchema.default
   if (jsonSchema.maximum === Number.MAX_SAFE_INTEGER) delete jsonSchema.maximum

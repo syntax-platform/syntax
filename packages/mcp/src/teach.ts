@@ -5,7 +5,7 @@
 import { lessonTypeInShort, LEVEL_NAMES, LEVELS, readingsOf, SIMULATIONS, simulationsAbout, simulationsOfKind, somethingToMake, typesFor, valuesOf, type CourseDoc, type LessonDoc, type LessonTypes, type Level, type Simulation, type WithSimulations } from '@syntax-platform/course'
 import { rulesOf } from '@syntax-platform/course/languages'
 import { answersNext, opensCourse, repliesOn, replyMarks, unshownNext, unclear } from '@syntax-platform/course/second-look'
-import { codeTopic, DESCRIPTION_LETTERS, explanationsIn, howToMend, levelOf, NOT_IN_CHAT, namedBy, nextLesson, OPENING_PAGES, pagesNamed, PICTURE_ASK, runsHere, standsAlone, stumbles, subjectWords, workIn, writeIn, type Plan, type PlanInput } from '@syntax-platform/course/plan'
+import { codeTopic, DESCRIPTION_LETTERS, explanationsIn, ideasOf, howToMend, levelOf, NOT_IN_CHAT, namedBy, nextLesson, OPENING_PAGES, pagesNamed, PICTURE_ASK, runsHere, standsAlone, stumbles, subjectWords, workIn, writeIn, type Plan, type PlanInput } from '@syntax-platform/course/plan'
 import { ASKING, BEFORE_YOU_SEND, CORE, CORE_AGAIN, COURSE_CLIMBS, COURSE_OPENS, HOW_TO_WRITE, LEVEL_NOTES, LITTLE_THINGS, SECOND_LOOK, shown, subjectOf, topicsFor } from './guidance.ts'
 
 type About = Pick<PlanInput, 'subject' | 'topic' | 'unit' | 'subtype'>
@@ -89,11 +89,12 @@ export function howToPlan({ request, learner, ...about }: About & Pick<PlanInput
     thisLevel(level, !!about.level),
     `## Lesson Types\n\n${bullets(typesIn(about, finished).map(([kind, use]) => `${kind}: ${use}.`))}`,
     `## The Plan to Send\n\n${bullets([
-      `"name": 2 to 5 words, at most 32 letters, with ${withWord(about.topic)} in it: what they will learn, with some life. "Repeating Code", "How Atoms Bond". No colon, no riddle.`,
+      `"name": 2 to 5 words, at most 32 letters, with ${withWord(about.topic)} in it: what they will learn, in words they would use, not the name a textbook gives the topic. "Repeating Code", "How Atoms Bond". No colon, no riddle.`,
       `"picture": ${PICTURE_ASK}`,
       '"goal": the last thing they do alone, in a case they have not seen.',
       `"description": one line for the Library, at most ${DESCRIPTION_LETTERS} letters: what they will be able to do, in words somebody new understands. "Graph any quadratic, and find its highest or lowest point."`,
-      '"lessons": for each, "name" (what it teaches), "can" (what you could watch them do), "asks" (the question this raises), "teach" (its answer, the cause), "by" (a lesson type first, then what they do), "trap" (the usual mistake and what it gives), "words" (only a word their teacher or their sheet uses, with what it means: often none, and never one you made up) and "harder" (the one new move, and what help is gone).',
+      '"learn": the bullets of what they will learn, as they agreed to them.',
+      '"lessons": for each, "name" (what it teaches, as they would say it: "Why Bread Rises"), "can" (what you could watch them do), "asks" (what they would ask, in their words), "teach" (a list of 1 to 3 things to tell them, one for each page that explains: each what you would answer in this chat if they asked "asks", from one case with real numbers or a real piece, in 2 or 3 short sentences), "by" (a lesson type first, then what they do), "trap" (what they do wrong and what it gives, in everyday words), "words" (only a word their teacher or their sheet uses, with what it means: often none, and never one you made up) and "harder" (the one new move, and what help is gone).',
       'A long course: plan the first unit, and send every other required unit in "units", in order. Only extras go in "later".',
     ])}`,
   ].join('\n\n')
@@ -126,8 +127,9 @@ function briefOf(plan: Plan, lesson: Plan['lessons'][number], number: number, fi
     lesson.harder && `What is harder: ${lesson.harder}`,
     workspace ? `It is one page, a workspace, and nothing beside it.${number === 1 ? ' Begin "teach" with what the subject is and one thing people do with it.' : ''} Explain the new step in "teach". Give files for the parts outside the task. Test what the prompt asks for.`
       : number === 1 ? `${Math.max(OPENING_PAGES.least, 3)} to ${OPENING_PAGES.most} pages.` : '4 to 6 pages. Stop when the next one would only change the numbers.',
-    lesson.asks && `The question to answer: ${lesson.asks}`,
-    `The cause: ${lesson.teach}`,
+    lesson.asks && `What they would ask: ${lesson.asks}`,
+    `What to tell them, one page each, after the tries that lead to it:\n${bullets(ideasOf(lesson.teach))}`,
+    number === 1 && !workspace && plan.learn?.length && 'Syntax puts the page of what they will learn after your first page, so write none.',
     lesson.by && `They do: ${byIn(lesson.by, finished)}.`,
     lesson.words.length && `New words: ${lesson.words.map(({ word, means }) => `${word} (${means.replace(/[.]$/, '')})`).join('; ')}. Name each once they have tried the thing it names.`,
     lesson.trap && `The usual mistake: ${lesson.trap}`,

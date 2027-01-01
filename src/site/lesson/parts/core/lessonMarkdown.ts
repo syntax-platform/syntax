@@ -2,6 +2,7 @@
 // holds Syntax's own marks so the markdown parser cannot break maths or a named term.
 
 import { stepOf } from '@syntax-platform/course/parts/core/steps'
+import { DOLLAR } from '@syntax-platform/course/parts/core/text'
 
 /** The fence a worked sum is put in, so that markdown leaves its lines alone. */
 export const STEPS = 'sx-steps'
@@ -77,6 +78,12 @@ export function holdMarks(text: string): { text: string; marks: string[] } {
         i = end + 1
         continue
       }
+    }
+    // A price written \$5 opens no maths: it is kept as one, and drawn as $.
+    if (!fence && text[i] === '\\' && text[i + 1] === '$') {
+      out += DOLLAR
+      i += 2
+      continue
     }
     if (!fence && text[i] === '$') {
       const end = text.indexOf('$', i + 1)

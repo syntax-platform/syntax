@@ -140,9 +140,9 @@ const leaning = (text: string) => pagesIn(text).slice(1).filter(part => POINTS_B
 /** The maths and code of a question that carry a number, as they could stand in an explanation. */
 const sumsOf = (text: string) => new Set([...text.matchAll(/\$([^$\n]+)\$|`([^`\n]+)`/g)].map(([, maths, code]) => flat(maths ?? code ?? '')).filter(one => /\d/.test(one) && one.length > 4))
 
-/** What a page that says what the course is about is told. It stays: it is the words that are seldom good. */
+/** What a page that says what the course will do is told. It stays, as the page of what the subject is. */
 export const opensCourse = (text: string): string | null => ANNOUNCES.test(text)
-  ? 'This page tells them what the course is about, so it stays. Write it new, as you would tell them in person, and keep none of its old sentences. Three or four short ones, 45 words at most: what goes wrong for them, in their own words, then what they can do at the end of the course.'
+  ? 'This page tells them what the course will do. It stays, and Syntax puts the page of what they will learn after it, so say that nowhere here. Write it new, as what the subject is, and keep none of its old sentences: show it first, something that happens with real numbers or a small real piece, then give its name. 45 words at most.'
   : null
 
 /** The question an explanation leads to. */

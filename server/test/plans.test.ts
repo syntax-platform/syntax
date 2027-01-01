@@ -12,8 +12,10 @@ const gaps = finish('Hi')
 const pages = [ask('Hi'), ask('Bye'), text('`print` shows a line of text, and only what stands between the quotes, because the quotes just mark where the text starts and stops. Lines run in turn, from the top, so the first `print` in the program is the first line on the screen.'), order, gaps]
 const opening = [text('Python is a language for writing programs. A program is a list of instructions the computer follows, one line at a time.'), text('This course starts with printing, then names that keep a value, then a program that decides.'), ask('Hi'), text('`print` shows a line of text, and only what stands between the quotes, because the quotes just mark where the text starts and stops. Lines run in turn, from the top, so the first `print` in the program is the first line on the screen.'), gaps]
 const base = { subject: 'coding', topic: 'Python', learner: 'has never written code' }
-const plan = { ...base, level: 'beginner', key: keyOf('coding', 'beginner'), name: 'First Python', goal: 'Write a small program that talks back.', description: 'Write programs that talk back to you.', lessons: ['Make It Talk', 'Say Two Things'].map(name => ({ name, can: 'print a message', asks: 'Where did the quotes go?', teach: 'print and quotes', trap: 'the quotes show too', words: [] })) }
+const plan = { ...base, level: 'beginner', key: keyOf('coding', 'beginner'), name: 'First Python', goal: 'Write a small program that talks back.', description: 'Write programs that talk back to you.', learn: ['Why it works', 'How to use it'], lessons: ['Make It Talk', 'Say Two Things'].map(name => ({ name, can: 'print a message', asks: 'Where did the quotes go?', teach: 'print and quotes', trap: 'the quotes show too', words: [] })) }
 
+/** The pages of a new course's first lesson that the AI wrote, without the one Syntax makes of what they will learn. */
+const own = (course: any) => course.lessons[0].pages.filter((page: any) => page.id !== 'what-you-learn')
 /** What the person said when they were asked. */
 const answers = { experience: 'new', length: 'short' }
 
@@ -57,7 +59,9 @@ test('a course is planned, then written a lesson at a time, each answer saying w
   assert.equal(two.body.nextLessonId, null)
 
   const { body: read } = await call('GET', `/api/courses/${kept.courseId}`, as)
-  assert.deepEqual(read.course.lessons.map((lesson: any) => [lesson.id, lesson.pages.length]), [['make-it-talk', 5], ['say-two-things', 6]])
+  assert.deepEqual(read.course.lessons.map((lesson: any) => [lesson.id, lesson.pages.length]), [['make-it-talk', 6], ['say-two-things', 6]])
+  // Syntax makes the page of what they will learn from the plan, after the AI's first page.
+  assert.deepEqual(read.course.lessons[0].pages[1].input, { title: 'What You’ll Learn', body: '- Why it works\n- How to use it' })
   assert.equal(read.course.description, plan.description)
 
   // More lessons for the same course: what is written stays, and its words are known.
@@ -107,8 +111,8 @@ test('a lesson that is right is kept, and saved once its explanations were writt
   const second = await write([{ at, input: { body } }])
   assert.equal(second.status, 200, JSON.stringify(second.body))
   const { course } = (await call('GET', `/api/courses/${kept.courseId}`, as)).body
-  assert.equal(course.lessons[0].pages.length, opening.length)
-  assert.equal(course.lessons[0].pages[at].input.body, body)
+  assert.equal(own(course).length, opening.length)
+  assert.equal(own(course)[at].input.body, body)
   await close()
 })
 
@@ -137,10 +141,10 @@ test('a page a learner could not finish is set aside with what is wrong, and the
   const done = await call('POST', path, as, { lessonId: 'make-it-talk', explained: [{ at: 3, page: '`print` shows the text between the quotes. The quotes only mark where it starts and stops, so they do not show.' }] })
   assert.equal(done.status, 200, JSON.stringify(done.body))
   const { course: saved } = (await call('GET', `/api/courses/${kept.courseId}`, as)).body
-  assert.equal(saved.lessons[0].pages.length, opening.length, JSON.stringify(saved.lessons[0].pages.at(-1)))
+  assert.equal(own(saved).length, opening.length, JSON.stringify(own(saved).at(-1)))
   assert.match(done.body.text, /saved without one page a learner could not finish yet[\s\S]*"op": "page.add"[\s\S]*Page 5 \(run-code\): [\s\S]*Hi/)
   const { course } = (await call('GET', `/api/courses/${kept.courseId}`, as)).body
-  assert.equal(course.lessons[0].pages.length, opening.length)
+  assert.equal(own(course).length, opening.length)
   await close()
 })
 
@@ -171,8 +175,8 @@ test('the second look takes pages said again, goes back once with what is left, 
   const done = await call('POST', path, as, { lessonId: 'make-it-talk', explained: [{ at: 3, page }] })
   assert.equal(done.status, 200, JSON.stringify(done.body))
   const { course } = (await call('GET', `/api/courses/${kept.courseId}`, as)).body
-  assert.equal(course.lessons[0].pages.length, opening.length)
-  assert.equal(course.lessons[0].pages[3].input.body, page)
+  assert.equal(own(course).length, opening.length)
+  assert.equal(own(course)[3].input.body, page)
   await close()
 })
 
@@ -188,7 +192,7 @@ test('the second look reads the replies too, and takes one said again with the e
   const done = await call('POST', path, as, { lessonId: 'make-it-talk', explained: [{ at: 3, page: '`print` shows the text between the quotes. The quotes only mark where it starts and stops, so they do not show.' }, { at, reply: reason.reply, say }] })
   assert.equal(done.status, 200, JSON.stringify(done.body))
   const { course } = (await call('GET', `/api/courses/${kept.courseId}`, as)).body
-  assert.equal(course.lessons[0].pages[at].input[reason.reply], say)
+  assert.equal(own(course)[at].input[reason.reply], say)
   await close()
 })
 

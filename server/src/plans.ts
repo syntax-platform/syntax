@@ -3,7 +3,7 @@
 import { randomUUID } from 'node:crypto'
 import { and, desc, eq, notExists } from 'drizzle-orm'
 import { asPassage, LEVELS, onePerPlace, plainly, subjectKey, withPicturesLike, type CourseDoc, type LessonDoc, type PageDoc, type Problem } from '@syntax-platform/course'
-import { checkPlan, closedPlan, cluesMended, courseOf, explanationsIn, howToMend, NOT_IN_CHAT, lessonProblems, levelOf, mendPages, nextLesson, pagesNamed, tidyPages, withoutExtras, wordsMet, type Plan, PlanInput, type PlannedWord } from '@syntax-platform/course/plan'
+import { checkPlan, closedPlan, cluesMended, courseOf, explanationsIn, howToMend, NOT_IN_CHAT, lessonProblems, levelOf, mendPages, nextLesson, withLearned, pagesNamed, tidyPages, withoutExtras, wordsMet, type Plan, PlanInput, type PlannedWord } from '@syntax-platform/course/plan'
 import { SUBJECTS } from '@syntax-platform/mcp/guidance'
 import { afterLesson, explainAgain, howToPlan, keyOf, planNextUnit, planGoesOn, planKept } from '@syntax-platform/mcp/teach'
 import type { FirstQuestions } from '@syntax-platform/course/first-questions'
@@ -306,7 +306,7 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
     ? { ...fail(422, notReady(lesson.pages.length, poor.map(problem => ({ ...problem, at: here(problem.at) })))), problems: onceEach(poor.map(problem => ({ ...problem, at: here(problem.at) }))) }
     : course
       ? await applyCourseOps(db, courseId, actor, [{ op: 'lesson.add', args: { ...lesson, at: placeOf(plan, course, lessonId) } }], undefined, `Wrote "${planned.name}"`)
-      : await createCourse(db, actor, courseOf(plan, [lesson]), undefined, courseId, plan.topic)
+      : await createCourse(db, actor, await opening(plan, lesson, actor), undefined, courseId, plan.topic)
   if (!saved.ok) {
     log('warn', 'plan.lesson_refused', { courseId, lessonId, codes: [...new Set((saved.problems ?? []).map(problem => (problem as { code?: string }).code))] })
     if (!saved.problems?.length) return saved
@@ -325,6 +325,17 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
   const mends = mendsSaid(lesson.pages, after.lessons.find(one => one.id === lesson.id)?.pages ?? [])
   const nextLessonId = nextLesson(plan, after)?.id ?? null
   return { ok: true, courseId, version: saved.version, nextLessonId, ...(!nextLessonId && plan.units?.length ? { nextUnit: plan.units[0] } : {}), text: [...(mended ? [mended] : []), ...mends, ...long, ...setAside(lessonId, aside), afterLesson(plan, courseId, after, lessonTypesFor(actor))].join('\n\n'), ...('change' in saved ? { change: saved.change } : {}) }
+}
+
+/** A new course, with the page of what it teaches that Syntax makes. If that page is what would hold it back, the course
+ *  is saved without it: what the AI wrote is what was checked. */
+async function opening(plan: Plan, lesson: LessonDoc, actor: Actor) {
+  const learned = courseOf(plan, [withLearned(plan, lesson)])
+  if (learned.lessons[0] === lesson) return learned
+  const checked = await checkWholeCourse(learned, actor)
+  if (checked.ok) return learned
+  log('warn', 'plan.learn_page_left_out', { problems: checked.problems.slice(0, 3).map(problem => `${(problem as Problem).at} ${(problem as Problem).code}: ${(problem as Problem).message}`) })
+  return courseOf(plan, [lesson])
 }
 
 /** Plans of this person with no lesson saved yet, newest first: a chat that stopped halfway can go on from here. */

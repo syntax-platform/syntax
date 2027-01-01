@@ -4,11 +4,13 @@ import { applyOps } from '../src/ops.js'
 import { courseLessonTypes } from '../src/parts/index.js'
 import { offeredOf } from '../src/offered.js'
 import { workPage } from '../src/work/index.js'
-import { OWN_QUIZ, OWN_SITE, PROGRAM_PAGE, checkPlan, linesInWords, saysKnown, cluesMended, courseOf, flatPage, howToMend, laidOutOps, lessonProblems, levelOf, mendPages, tidyPages, withoutExtras, isCluePuzzle, wordsMet, type Plan, type PlanInput } from '../src/plan.js'
+import { OWN_QUIZ, OWN_SITE, PROGRAM_PAGE, checkPlan, linesInWords, saysKnown, cluesMended, courseOf, flatPage, howToMend, laidOutOps, lessonProblems, levelOf, mendPages, tidyPages, withLearned, LEARN_TITLE, withoutExtras, isCluePuzzle, wordsMet, type Plan, type PlanInput } from '../src/plan.js'
+import { DOLLAR } from '../src/parts/core/text.js'
 
 const lessonTypes = offeredOf(courseLessonTypes())
 const lesson = (name: string, more: Partial<NonNullable<PlanInput['lessons']>[number]> = {}) => ({ name, can: 'print a message', asks: 'Why does the text show without its quotes?', teach: 'println shows text', words: [], trap: 'forgetting the quotes', ...more })
-const input = (...lessons: ReturnType<typeof lesson>[]): PlanInput => ({ subject: 'coding', topic: 'Java', learner: 'never wrote code', name: 'Make Java Decide', goal: 'Write small programs that decide and repeat.', description: 'Work out a new case alone.', lessons })
+const LEARN = ['Why it works', 'How to use it']
+const input = (...lessons: ReturnType<typeof lesson>[]): PlanInput => ({ subject: 'coding', topic: 'Java', learner: 'never wrote code', name: 'Make Java Decide', goal: 'Write small programs that decide and repeat.', description: 'Work out a new case alone.', learn: LEARN, lessons })
 const codes = (sent: PlanInput) => { const done = checkPlan(sent); return done.ok ? [] : done.problems.map(problem => problem.code) }
 const variable = { word: 'variable', means: 'a name for a value the program keeps' }
 const plan = (): Plan => {
@@ -72,7 +74,25 @@ describe('checkPlan', () => {
     // An older MCP has no field for it, so the question may open the answer.
     const done = checkPlan(input({ ...unasked, teach: 'Why does 9.2 stay on the screen? `print` ran before the change.' } as ReturnType<typeof lesson>))
     if (!done.ok) throw new Error(done.problems[0]!.message)
-    expect(done.plan.lessons[0]).toMatchObject({ asks: 'Why does 9.2 stay on the screen?', teach: '`print` ran before the change.' })
+    expect(done.plan.lessons[0]).toMatchObject({ asks: 'Why does 9.2 stay on the screen?', teach: ['`print` ran before the change.'] })
+    // What it tells comes as one thing a page.
+    const told = checkPlan(input(lesson('Loops', { teach: ['A loop runs its lines once for each number.', 'The last number is never reached.'] })))
+    expect(told.ok && told.plan.lessons[0]!.teach).toEqual(['A loop runs its lines once for each number.', 'The last number is never reached.'])
+  })
+
+  it('wants what the person agreed they will learn, and puts its page second in the first lesson', () => {
+    const { learn: _, ...none } = input(lesson('Loops'))
+    expect(codes(none)).toEqual(['plan-learn'])
+    expect(checkPlan(none, [{ id: 'old', name: 'Older' }]).ok).toBe(true)
+    const plan = { learn: ['Why the price ends lower', 'How much a \\$50 coat costs after two changes'] }
+    const opening = { id: 'one', name: 'One', pages: [{ id: 'what', kind: 'text', input: { title: 'What Morse Code Is', body: 'Three short beeps.' } }, { id: 'try', kind: 'keypad', input: {} }] } as unknown as LessonDoc
+    const made = withLearned(plan, opening).pages
+    expect(made.map(({ id }) => id)).toEqual(['what', 'what-you-learn', 'try'])
+    expect(made[1]!.input).toEqual({ title: LEARN_TITLE, body: `- Why the price ends lower\n- How much a ${DOLLAR}50 coat costs after two changes` })
+    // A page of it the AI wrote gives way, and a lesson that opens on a try has it first.
+    const own = { ...opening, pages: [opening.pages[1]!, { id: 'x', kind: 'text', input: { title: 'What you\'ll learn', body: 'Lots.' } }] } as LessonDoc
+    expect(withLearned(plan, own).pages.map(({ id }) => id)).toEqual(['what-you-learn', 'try'])
+    expect(withLearned({}, opening)).toBe(opening)
   })
 
   it('gives a new lesson an id no other lesson has', () => {

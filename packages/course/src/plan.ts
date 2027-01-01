@@ -2,7 +2,8 @@
 // what makes a lesson worth taking. What the AI is told while it writes is the MCP's (packages/mcp/src/teach.ts).
 import { z } from 'zod'
 import { onlyAsks, onlyPoints, repliesIn, saidAgain } from './certain.js'
-import { CODE_TASKS, worksWithCode, craftFixes, isCrowdedName, isReading, NUMBERED } from './craft.js'
+import { CODE_TASKS, worksWithCode, craftFixes, isCrowdedName, isReading, LEARN_TITLE, NUMBERED } from './craft.js'
+export { LEARN_TITLE }
 import type { CourseDoc, LessonDoc, PageDoc } from './doc.js'
 import { EXAMPLE_LESSONS } from './example-lessons.js'
 import { graphsWritten } from './figures/graph-answers.js'
@@ -13,7 +14,7 @@ import { mendedPuzzle, withoutClues } from './lesson-types/solve-clues.js'
 import type { LessonTypes } from './lesson-types.js'
 import { isLevel, LEVELS, type Level } from './level.js'
 import { courseNameProblem } from './names.js'
-import { moneySaid } from './money.js'
+import { dollarsSaid, moneySaid } from './money.js'
 import { closedType, type OpenSubject } from './course-types.js'
 import { shelfOf, subtypeIn, subtypeOf } from './subjects.js'
 import { lookFor, pictureFor } from './pictures.js'
@@ -54,7 +55,8 @@ export const PlannedLesson = z.object({
   name: z.string().trim().min(1).max(80),
   can: z.string().trim().min(1).max(200).describe('What they can do after it.'),
   asks: z.string().trim().max(200).optional().describe('Question the learner needs answered.'),
-  teach: z.string().trim().min(1).max(600).describe('Why the result follows.'),
+  // One string is taken as a list of one, as an MCP from before sends it.
+  teach: z.preprocess(sent => (typeof sent === 'string' ? [sent] : sent), z.array(z.string().trim().min(1).max(600)).min(1).max(3)).describe('A list: what to tell them, a page each.'),
   by: z.string().trim().max(300).optional().describe('Lesson type first, then what they do.'),
   harder: z.string().trim().max(200).optional().describe('What this lesson adds, and how much help is left.'),
   words: z.array(PlannedWord).max(12).default([]).describe('New words, with meanings.'),
@@ -75,6 +77,7 @@ export const PlanInput = z.object({
   picture: z.array(z.string().trim().min(1).max(60)).max(8).optional(),
   goal: z.string().trim().min(20).max(280).optional().describe('Final independent task.'),
   description: z.string().trim().optional(),
+  learn: z.array(z.string().trim().min(1).max(100)).max(6).optional().describe('What they will learn, as agreed.'),
   knows: z.array(z.string().max(60)).max(40).optional().describe('Words they know already.'),
   lessons: z.array(PlannedLesson).optional(),
   unit: z.string().trim().min(1).max(120).optional().describe('Requested nextUnit.'),
@@ -97,11 +100,13 @@ export interface Plan {
   goal: string
   /** The line the Library shows. A plan kept before it was asked for has none. */
   description?: string
+  /** What they will learn, as the person agreed to it. Syntax makes the course's page of it. A plan from before has none. */
+  learn?: string[]
   knows: string[]
   unit?: string
   units?: string[]
   later: string[]
-  lessons: (z.infer<typeof PlannedLesson> & { id: string })[]
+  lessons: (Omit<z.infer<typeof PlannedLesson>, 'teach'> & { id: string; /** One idea a told page. A plan from before has one string. */ teach: string | string[] })[]
   /** Refused lessons, by id, so that mending one takes only its changed pages. */
   drafts?: Record<string, { pages: Record<string, unknown>[]; words: PlannedWord[]; /** The pages its refusal named. */ refused?: number[]; problems?: Problem[]; /** Pages a learner could not finish, left out of the lesson, with what is wrong. */ aside?: { at: number; page: Record<string, unknown>; problems: string[] }[]; /** The last pages sent for it, to replay. */ sent?: unknown[]; /** Its explanations are in the second look: the lesson as it was right, the tries so far, and what is left on each page. */ look?: { right: Record<string, unknown>[]; tries: number; left?: Record<string, string[]> } }>
 }
@@ -192,6 +197,7 @@ const CANNOT_WATCH = /^(?:understand|know|learn|be (?:aware|familiar)|appreciate
 export const planFixes = {
   'plan-too-long': `Keep the first ${PLAN_LESSONS} at most, and put the rest in "units" in teaching order. Keep the goal of the whole course.`,
   'plan-empty': 'Add it, as the first answer showed.',
+  'plan-learn': 'Send "learn": the 3 to 5 lines of what they will learn that you showed them, as they agreed to them. If you showed none, the ones you would have shown. Syntax makes the page of them.',
   'plan-description': `One short line, at most ${DESCRIPTION_LETTERS} letters: what they will be able to do, in words somebody who has not learned it yet understands. "Graph any quadratic, and find its highest or lowest point."`,
   'plan-name': '2 to 5 words, at most 32 letters, no colon, with the subject by its own word. Say what they will learn, with some life in it: "Repeating Code", "How Atoms Bond", "Graphs That Curve". Never a riddle.',
   'plan-picture': 'Send five others that people link with this subject and that a shop would sell or a book would print: a whole object or a sign, in one or two plain words, "gold anchor", "red kettle".',
@@ -209,11 +215,14 @@ export const planFixes = {
 type PlanCode = keyof typeof planFixes
 
 /** The question a lesson answers, and its answer. An MCP from before has no field for the question, so it may open the answer. */
-function questionOf({ asks = '', teach }: { asks?: string; teach: string }): { asks: string; teach: string } | null {
-  if (/[?？؟]["'”’»)*_`]*$/.test(asks)) return { asks, teach }
-  const [, opens, rest] = /^((?:[^.!。！]|[.!](?=\S))*?[?？؟]["'”’»)*_`]*)\s*(\S[\s\S]*)$/.exec(teach) ?? []
-  return opens && rest ? { asks: opens, teach: rest } : null
+function questionOf({ asks = '', teach }: { asks?: string; teach: string | string[] }): { asks: string; teach: string[] } | null {
+  const ideas = ideasOf(teach)
+  if (/[?？؟]["'”’»)*_`]*$/.test(asks)) return { asks, teach: ideas }
+  const [, opens, rest] = /^((?:[^.!。！]|[.!](?=\S))*?[?？؟]["'”’»)*_`]*)\s*(\S[\s\S]*)$/.exec(ideas[0]!) ?? []
+  return opens && rest ? { asks: opens, teach: [rest, ...ideas.slice(1)] } : null
 }
+/** What a lesson tells, one idea a told page. */
+export const ideasOf = (teach: string | string[]) => (typeof teach === 'string' ? [teach] : teach)
 
 /** "A parabola, a U-shape", "a parabola is", "parabola (a U-shape)": the word, and what it is right after it. */
 const saysWhat = (text: string, word: string) =>
@@ -234,6 +243,7 @@ export function checkPlan(input: PlanInput, taken: readonly { id: string; name: 
   const poorName = input.name && !taken.length && courseNameProblem(input.name, input.topic)
   if (!taken.length && !input.description?.trim()) add('description', 'plan-description', 'This plan has no "description".')
   else if (!taken.length && input.description!.length > DESCRIPTION_LETTERS) add('description', 'plan-description', `"description" is ${input.description!.length} letters long.`)
+  if (!taken.length && (input.learn?.length ?? 0) < 2) add('learn', 'plan-learn', 'This plan does not say what they will learn.')
   if (input.picture?.length && !pictureFor(input.picture, input.topic)) add('picture', 'plan-picture', `Syntax has none of these: ${input.picture.join(', ')}.`)
 
   const ids = new Set(taken.map(lesson => lesson.id))
@@ -242,7 +252,7 @@ export function checkPlan(input: PlanInput, taken: readonly { id: string; name: 
   const waits = input.subject !== 'language'
   const planned = lessons.map((sent, n) => {
     const question = questionOf(sent)
-    const lesson = { ...sent, ...question, name: sent.name.replace(NUMBERED, '') }
+    const lesson = { ...sent, teach: ideasOf(sent.teach), ...question, name: sent.name.replace(NUMBERED, '') }
     if (isCrowdedName(lesson.name)) add(`lessons[${n}].name`, 'plan-crowded-name', `"${lesson.name}" is a list of subjects, not a lesson.`)
     const at = `lessons[${n}]`
     if (EMPTY_NAME.test(lesson.name)) add(`${at}.name`, 'plan-empty-lesson', `"${lesson.name}" teaches nothing yet.`)
@@ -273,7 +283,7 @@ export function checkPlan(input: PlanInput, taken: readonly { id: string; name: 
     ok: true,
     ...(poorName ? { rename: `${poorName} The plan is kept with it. To rename it once a lesson is saved, call edit_course with [{"op": "course.rename", "args": {"name": "the new name"}}]. ${planFixes['plan-name']}` } : {}),
     plan: {
-      subject: input.subject, topic: input.topic, ...(input.subtype ? { subtype: input.subtype } : {}), level: levelOf(input), learner: input.learner, name: input.name!, ...(input.picture ? { picture: input.picture } : {}), goal: input.goal!, ...(input.description ? { description: input.description } : {}),
+      subject: input.subject, topic: input.topic, ...(input.subtype ? { subtype: input.subtype } : {}), level: levelOf(input), learner: input.learner, name: input.name!, ...(input.picture ? { picture: input.picture } : {}), goal: input.goal!, ...(input.description ? { description: input.description } : {}), ...(input.learn?.length ? { learn: input.learn } : {}),
       ...(input.length ? { length: input.length } : {}),
       ...(input.unit ? { unit: input.unit } : {}), ...(input.units?.length ? { units: input.units } : {}),
       knows: [...new Set([...known, ...input.knows ?? []])], later: input.later ?? [], lessons: planned,
@@ -292,6 +302,21 @@ export const courseOf = (plan: Plan, lessons: LessonDoc[]) => ({
   id: slug(plan.name) || 'course', name: plan.name, description: plan.description, ...lookFor(plan.picture ?? [], plan.name, plan.topic),
   subject: subjectOf(plan), ...(plan.level ? { level: plan.level } : {}), lessons,
 })
+
+const SAYS_LEARN = /^what (?:you(?:'|’)ll|you will) learn/i
+/** The first lesson of a course with the page of what it teaches, made from the lines the person agreed to: after the
+ *  page that says what the subject is, or first. A page the AI wrote of it gives way to this one. A lesson that is one
+ *  workspace has no room for it. */
+export function withLearned(plan: Pick<Plan, 'learn'>, lesson: LessonDoc): LessonDoc {
+  if (!plan.learn?.length || (lesson.pages.length === 1 && lesson.pages[0]!.kind === 'workspace')) return lesson
+  const page = { id: 'what-you-learn', kind: 'text', input: { title: LEARN_TITLE, body: plan.learn.map(line => `- ${dollarsSaid(line.replace(/^[-*•]\s*/, ''))}`).join('\n') } }
+  const own = lesson.pages.findIndex(one => one.kind === 'text' && SAYS_LEARN.test(String((one.input as { title?: unknown })?.title ?? '')))
+  const pages = lesson.pages.filter((_, n) => n !== own)
+  const at = pages[0]?.kind === 'text' ? 1 : 0
+  const ids = new Set(pages.map(one => one.id))
+  if (ids.has(page.id)) page.id = `what-you-learn-${ids.size}`
+  return { ...lesson, pages: [...pages.slice(0, at), page, ...pages.slice(at)] }
+}
 
 /** The first planned lesson the course does not have. */
 export const nextLesson = (plan: Plan, course: Pick<CourseDoc, 'lessons'> | null) =>

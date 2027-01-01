@@ -30,13 +30,11 @@ Every example below is about something else on purpose: bread, gears, tides, bus
 
 Only the first lesson of a new course opens like this, in 3 to 6 pages:
 
-1. **What it is about.** One short page, from what they told you, or a small real piece of it if it is new.
-2. **What they will be able to do** at the end, on the same page if both are short.
+1. **What it is.** One short page, nothing about the course: something that happens, with real numbers, or a small real piece of it and then its name, as in "What something is" below.
+2. **What they will learn.** Syntax makes this page from "learn". Write none.
 3. **The first try**, right after. From there it climbs like any lesson.
 
-Say it as you would in person:
-
-> Your bread comes out flat, even when you follow the recipe. In this course, you'll find out why. By the end, you can look at a bowl of dough and tell if it's ready to bake.
+> **Water That Grows.** A glass is full of water to the rim. You put it in the freezer overnight. In the morning, the ice sticks up above the rim, and nothing was added to it.
 
 ## How a Lesson Climbs
 
@@ -82,15 +80,12 @@ Write for somebody who has never seen this, reads it once on a phone, and then t
 
 **A page says one idea, in about 40 words.** Give the next its own page. Read it from big to small:
 
-1. **The point** first, plainly, and why it's worth knowing.
+1. **A case first**, with easy numbers or a real piece, not the next question's. Then the point it shows, plainly. Never a point alone.
 2. **The steps.** Nothing is used before it's given, and no step is done in your head.
 3. **The flow.** Each sentence picks up from the last. Every "so" and "because" is a real reason.
-4. **The example.** What they would not see if the point were untrue: a real thing, easy numbers, not the next question's.
-5. **Its place.** It follows from the page before, and gives what the next question needs without doing it.
-6. **The sentences.** After each one, somebody new can say what it told them. One name for one thing. Maths and code only when needed, on their own lines, and a new word after the thing it names.
-7. **The truth.** True every time. Try an odd case.
-
-> This graph is a U shape. Its lowest point is called the **vertex**. Here, the vertex is at $(2, 1)$.
+4. **Its place.** It follows from the page before, and gives what the next question needs without doing it.
+5. **The sentences.** After each one, somebody new can say what it told them. One name for one thing. Maths and code only when needed, on their own lines, and a new word after the thing it names.
+6. **The truth.** True every time. Try an odd case.
 
 ### Which Shape Fits
 
@@ -127,14 +122,14 @@ Write for somebody who has never seen this, reads it once on a phone, and then t
 
 ## Replies to an Answer
 
-**After a right answer** (about 20 to 45 words): what made it come out so, starting from the thing in the question.
-- Weak: "Correct! You worked out that the 8:15 bus arrives at 8:52."
-- Better: "The 8:15 takes 37 minutes, so it reaches school at 8:52. The 8:30 would arrive at 9:07, which is too late."
+**After a right answer** (about 15 to 35 words): the one thing that decides it. They just did the sum, so never do it again.
+- Weak: "Correct! 8:15 plus 37 minutes is 8:52."
+- Better: "Every bus takes 37 minutes, so only one that leaves before 8:23 gets there by 9:00."
 
 **After a wrong answer**: what they did, in plain words, then what is true here.
 - "You gave both loaves 30 minutes. But the second one is bigger, so it needs longer."
 - Weak: "Not quite! Think about how gears work."
-- Better: "That is the big gear's speed. Each of its teeth pushes one tooth of the small gear, and the small gear runs out of teeth first, so it spins faster."
+- Better: "You gave the big gear's speed. Each of its teeth pushes one tooth of the small gear, and the small gear runs out of teeth first, so it spins faster."
 
 - **Each wrong choice is a mistake a person really makes**, with its own reply.
 - **Never hand over the answer** while they can still try: not the answer, the next line of working, or a number they have to find. Say what their answer means, and point at one place to look.
@@ -151,13 +146,12 @@ Write for somebody who has never seen this, reads it once on a phone, and then t
 
 Your lesson is right, and its questions stay. Now read each explanation as somebody new would, from big to small. There's no use mending a sentence that should be moved or cut.
 
-1. **The point.** What is this page for? Say that first, plainly, and why it's worth knowing.
+1. **The point.** What is this page for? Show it on a case with easy numbers first, then say it plainly. A point said alone is not shown.
 2. **The steps.** Could somebody new follow it? Nothing is used before it's given, and no step is done in your head.
 3. **The flow.** Each sentence picks up from the one before. Every "so" and "because" is a real reason, and nothing is said twice.
-4. **The example.** It shows what they would not see if the point were not true, with a real thing and easy numbers.
-5. **Its place.** It follows from the page before, and gives what the next question needs without doing it.
-6. **The sentences.** After each one, could somebody new say what it told them? Short, plain and true is not enough: say the point in words. Maths only when needed, on its own line. One name for one thing.
-7. **The truth.** Every sentence is true every time. Try an odd case.
+4. **Its place.** It follows from the page before, and gives what the next question needs without doing it.
+5. **The sentences.** After each one, could somebody new say what it told them? Short, plain and true is not enough: say the point in words. Maths only when needed, on its own line. One name for one thing.
+6. **The truth.** Every sentence is true every time. Try an odd case.
 
 Real pages that failed one of these, what was wrong, and what they became. A / starts a new line, and --- starts a new page.
 

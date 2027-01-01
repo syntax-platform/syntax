@@ -13,7 +13,7 @@ after(() => t.close())
 
 const LONG = Array.from({ length: 20 }, (_, i) => `The river moves stone number ${i + 1} a little further down.`).join(' ')
 const lessons = ['First Look', 'Second Look'].map(name => ({ name, can: 'find a fact in a text', asks: 'Where does it say so?', teach: 'how to look back', trap: 'reading too fast', words: [] }))
-const plan = { subject: 'writing', topic: 'Reading a story', learner: 'reads well', key: keyOf('writing', levelOf({ subject: 'writing', learner: 'reads well' })), name: 'Reading a River Story', goal: 'Read a short text closely and find what it says.', description: 'Work out a new case alone.', lessons }
+const plan = { subject: 'writing', topic: 'Reading a story', learner: 'reads well', key: keyOf('writing', levelOf({ subject: 'writing', learner: 'reads well' })), name: 'Reading a River Story', goal: 'Read a short text closely and find what it says.', description: 'Work out a new case alone.', learn: ['Why it works', 'How to use it'], lessons }
 
 async function reader(user: string) {
   const token = (await t.connect(user, 'Claude')).tokens.access_token as string

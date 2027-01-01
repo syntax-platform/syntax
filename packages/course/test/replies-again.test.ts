@@ -39,10 +39,10 @@ it('puts a reply in its new words, and keeps the old one when the new one is wor
 
 it('keeps the page that says what the course is about, and asks for it in words you would say', () => {
   const opening = 'Prices often change by a percent more than once, like stacked discounts or tax. Here, you will combine percent changes in a row and find the percent that undoes a drop.'
-  expect(opensCourse(opening)).toMatch(/so it stays[\s\S]*in person/)
+  expect(opensCourse(opening)).toMatch(/It stays[\s\S]*what the subject is/)
   expect(opensCourse('A game costs 50 dollars. It goes up 10%, so now it is 55 dollars.')).toBeNull()
   const pages = [text(opening, 'Percent Changes in a Row'), jacket(old)]
-  const plain = 'A price goes up 20%, then down 20%. It looks like it should be back where it started, but it is not. In this course, you\'ll find out why.'
+  const plain = 'A jacket costs 100 dollars. It goes up 20%, then down 20%. It sounds like it is back to 100 dollars, but it costs 96.'
   for (const sent of [[], [{ at: 0, page: '' }], [{ at: 0, page: plain }]]) expect(splitPages(withExplained(pages, lookedNotes(pages, sent).texts)).map(({ kind }) => kind)).toEqual(['text', 'keypad'])
   expect(lookedNotes(pages, [{ at: 0, page: plain }]).notes.size).toBe(0)
 })

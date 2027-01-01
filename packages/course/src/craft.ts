@@ -69,6 +69,10 @@ export const READING_RUN = 2
 const ONLY_CHOOSING = new Set(['choose-one', 'choose-many', 'match-pairs'])
 /** Pages of words with nothing to answer. */
 export const isReading = (page: Pick<PageDoc, 'kind'>) => page.kind === 'text' || page.kind === 'passage'
+/** The title of the page of what a course teaches, which Syntax makes itself from its plan. */
+export const LEARN_TITLE = 'What You’ll Learn'
+/** Syntax's own page of what the course teaches, which the AI did not write, and which counts for no run of reading. */
+const isLearnPage = (page: PageDoc) => page.kind === 'text' && (page.input as { title?: unknown } | undefined)?.title === LEARN_TITLE
 /** Questions about what the course said, which looking back answers and which teach nothing. A text the lesson itself
  *  is about, a poem or a sign, is fair to ask about, so only the course's own names count. */
 const OWN = '(?:the|this|our) (?:tutorial|lesson|course|previous page|last page|page above|reading above)'
@@ -286,11 +290,13 @@ function newLessonProblems(lesson: LessonDoc, earlier: readonly LessonDoc[], off
 function lessonProblems(lesson: LessonDoc, offers: Offers, opening = false): { code: Code; page?: number; message: string }[] {
   const { pages } = lesson
   const found: { code: Code; page?: number; message: string }[] = []
-  const reading = pages.filter(isReading).length
+  const written = pages.filter(page => !isLearnPage(page))
+  const reading = written.filter(isReading).length
   for (const { page, message } of lostMarks(lesson)) found.push({ code: 'mark-not-there', page, message })
   const doing = pages.filter(page => !isReading(page) && page.kind !== 'read-code')
   pages.forEach((page, i) => {
-    if (i >= READING_RUN && pages.slice(i - READING_RUN, i + 1).every(isReading)) found.push({ code: 'reading-run', page: i, message: `This is page ${READING_RUN + 1} of reading in a row.` })
+    const at = written.indexOf(page)
+    if (at >= READING_RUN && written.slice(at - READING_RUN, at + 1).every(isReading)) found.push({ code: 'reading-run', page: i, message: `This is page ${READING_RUN + 1} of reading in a row.` })
     // A page that names the idea often stands between, and the same question after it is still the same question.
     const asked = pages.slice(Math.max(0, i - 2), i).reverse().find(one => askedTwice(one, page))
     if (asked) found.push({ code: 'asked-twice', page: i, message: `This asks what the page ${asked === pages[i - 1] ? '' : 'but one '}before it asked, and the learner has just done that.` })

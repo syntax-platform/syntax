@@ -1,16 +1,26 @@
 import { expect, it } from 'vitest'
 import { dollarsSaid, moneySaid } from '../src/money.js'
-import { markTrouble } from '../src/parts/core/text.js'
+import { DOLLAR, markTrouble, pieces, plain, spoken } from '../src/parts/core/text.js'
 
+const $ = (text: string) => text.replaceAll('£', DOLLAR)
 it.each([
-  ['10% of $40 is $4. 5% is half of that: $4 ÷ 2 = $2.', '10% of 40 dollars is 4 dollars. 5% is half of that: 4 dollars ÷ 2 = 2 dollars.'],
-  ['$60 \\div 10 = 6$, so 10% of $60 is $6.', '$60 \\div 10 = 6$, so 10% of 60 dollars is 6 dollars.'],
-  ['$4 \\times 1.1^3 = 5.324$, which rounds to $5.32.', '$4 \\times 1.1^3 = 5.324$, which rounds to 5.32 dollars.'],
-  ['$80 + $16 = 96$', '80 dollars + $16 = 96$'],
-  ['A $5 coupon, and $1 more.', 'A 5 dollar coupon, and 1 dollar more.'],
-  ['It cost $1,728 or $2 million.', 'It cost 1,728 dollars or 2 million dollars.'],
-  ['Between $5-$10', 'Between 5 dollars-10 dollars'],
-])('says the real dollars of "%s" in words', (sent, said) => expect(dollarsSaid(sent)).toBe(said))
+  ['10% of $40 is $4. 5% is half of that: $4 ÷ 2 = $2.', '10% of £40 is £4. 5% is half of that: £4 ÷ 2 = £2.'],
+  ['$60 \\div 10 = 6$, so 10% of $60 is $6.', '$60 \\div 10 = 6$, so 10% of £60 is £6.'],
+  ['$4 \\times 1.1^3 = 5.324$, which rounds to $5.32.', '$4 \\times 1.1^3 = 5.324$, which rounds to £5.32.'],
+  ['$80 + $16 = 96$', '£80 + $16 = 96$'],
+  ['A $5 coupon, and $1 more.', 'A £5 coupon, and £1 more.'],
+  ['It cost $1,728 or $2 million.', 'It cost £1,728 or £2 million.'],
+  ['Between $5-$10', 'Between £5-£10'],
+  ['It costs \\$5, then \\$6.', 'It costs £5, then £6.'],
+])('keeps the prices of "%s" as prices', (sent, said) => expect(dollarsSaid(sent)).toBe($(said)))
+
+it('draws and reads a kept price as $, however many stand in a text, and its maths as maths', () => {
+  const said = dollarsSaid('The $100 jacket goes up 20%, so it costs $120 and $x = 1.2$.')
+  expect(pieces(said).map(({ kind, body }) => [kind, body])).toEqual([['words', 'The $100 jacket goes up 20%, so it costs $120 and '], ['maths', 'x = 1.2'], ['words', '.']])
+  expect(plain('It costs \\$5, then \\$6.')).toBe('It costs $5, then $6.')
+  expect(spoken(said)).toMatch(/^The \$100 jacket goes up 20%, so it costs \$120 and /)
+  expect(markTrouble(said)).toBeNull()
+})
 
 it.each([
   'The slope of $y = 2x + 1$ is $2$, and $5$ more than $3$ is $8$.',
@@ -23,7 +33,7 @@ it.each([
 
 it('rewords what a learner reads and picks, and never what a program prints', () => {
   const shop = { kind: 'choose-one', before: ['A bag costs $20.'], prompt: 'What is half of $20?', choices: [{ label: '$10' }, { label: '$40', hint: 'That is $20 twice.' }] }
-  expect(moneySaid(shop)).toEqual({ kind: 'choose-one', before: ['A bag costs 20 dollars.'], prompt: 'What is half of 20 dollars?', choices: [{ label: '10 dollars' }, { label: '40 dollars', hint: 'That is 20 dollars twice.' }] })
+  expect(moneySaid(shop)).toEqual({ kind: 'choose-one', before: [$('A bag costs £20.')], prompt: $('What is half of £20?'), choices: [{ label: $('£10') }, { label: $('£40'), hint: $('That is £20 twice.') }] })
   const printed = { kind: 'choose-one', before: [{ type: 'code', code: 'print(f"${total}")' }], prompt: 'What does it show?', choices: [{ label: 'Total: $5' }] }
   expect(moneySaid(printed)).toEqual(printed)
 })

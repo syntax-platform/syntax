@@ -5,8 +5,8 @@ The second look reads each explanation from big to small: the point, the steps, 
 ## Whole Pages
 
 > Before: "Dough often rises in stages, like bulk and final proofs. Here, you will combine rising stages in a row and find the time that offsets a cold kitchen."
-> Wrong: the sentences. Nobody says "combine rising stages" or "offsets a cold kitchen" to a friend.
-> After: "Your bread comes out flat, even when you follow the recipe. In this course, you'll find out why. By the end, you can look at a bowl of dough and tell if it's ready to bake."
+> Wrong: the point. It tells them what the course will do and shows them nothing, in words nobody says to a friend. Syntax makes the page of what they will learn.
+> After: "You shape a loaf and leave it somewhere warm. An hour later it is twice the size, and nothing was added to it."
 
 > Before: "A **running total** is a sum that grows each time the loop runs. You keep it in a variable, which is a named box that holds one value. It starts at 0, and each run adds the current counter to it."
 > Wrong: the point. It opens with a definition, and never says what a running total is for.
