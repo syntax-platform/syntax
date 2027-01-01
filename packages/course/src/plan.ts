@@ -413,6 +413,15 @@ const linesRead = (input: Loose): Loose => (!('line' in input || 'tiles' in inpu
   ...(Array.isArray(input.mistakes) ? { mistakes: input.mistakes.map((one: Loose) => (one?.tiles ? { ...one, tiles: divides(one.tiles) } : one)) } : {}),
 })
 
+/** What stands in front of a keypad's answer, "$" or "c =", and not words above its question. A $ alone opens no maths. */
+function besideSlot(before: unknown): string | undefined {
+  const [only, ...more] = Array.isArray(before) ? before : [before]
+  const said = more.length ? undefined : typeof only === 'string' ? only : only?.text
+  if (typeof said !== 'string' || said.length > 60 || /\p{L}{2,}\s+\p{L}{2,}/u.test(said)) return undefined
+  const bare = said.trim().replace(/^\$(.+)\$$/, '$1').trim()
+  return /^\\?[$＄]$/.test(bare) ? '\\$' : /^[£€¥]$|[=≈<>≤≥]$/.test(bare) ? bare : undefined
+}
+
 /** An AI may write a page flat, with its fields beside "kind" and "before" as plain text: { kind, before: 'A till.',
  *  prompt }. It is less to write on every page, and nothing can land on the wrong side of "input". */
 export function laidOut(sent: unknown): unknown {
@@ -420,6 +429,10 @@ export function laidOut(sent: unknown): unknown {
   const { input, before, ...page } = Object.fromEntries(Object.entries(sent).filter(([name]) => PAGE_FIELDS.has(name))) as Loose
   const flat = Object.entries(sent).filter(([name]) => !PAGE_FIELDS.has(name))
   const shown = (part: Loose | string) => (typeof part === 'string' ? { text: part } : part && typeof part.type === 'string' ? { figure: part } : part)
+  if (page.kind === 'keypad' && (input === undefined || (input && typeof input === 'object'))) {
+    const [above, inside] = [besideSlot(before), besideSlot(input?.before)]
+    if (above || (inside && inside !== input.before)) return laidOut({ ...page, ...(above || before === undefined ? {} : { before }), input: { ...Object.fromEntries(flat), ...input, before: inside ?? input?.before ?? above } })
+  }
   return {
     ...page, ...(before === undefined ? {} : { before: before === null ? null : (Array.isArray(before) ? before : [before]).map(shown) }),
     ...(!flat.length ? (input === undefined ? {} : { input: input && typeof input === 'object' ? linesRead(graphsWritten(input)) : input }) : { input: linesRead(graphsWritten({ ...Object.fromEntries(flat), ...(input && typeof input === 'object' ? input : {}) })) }),
@@ -502,7 +515,7 @@ function withoutSlips(kind: string, sent: Loose, before: unknown): Loose {
 export function tidyPages(sent: unknown, topic = ''): unknown {
   if (!Array.isArray(sent)) return sent
   const pages: any[] = sent.map(moneySaid).map(page => {
-    if (!page?.input || typeof page.input !== 'object' || !('before' in page.input)) return laidOut(page)
+    if (!page?.input || typeof page.input !== 'object' || !('before' in page.input) || (page.kind === 'keypad' && besideSlot(page.input.before))) return laidOut(page)
     const { before, ...input } = page.input
     return laidOut({ ...page, before: page.before ?? before, input })
   }).map(proseLines).map(page => codeShown(page, topic))

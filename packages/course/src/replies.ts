@@ -3,7 +3,7 @@
 import { certainFaults, onlyAsks, onlyPoints, toldIn } from './certain.js'
 import { givenAway } from './craft.js'
 import type { PageDoc } from './doc.js'
-import { dollarsSaid } from './money.js'
+import { dollarsSaid, dollarWords, hasCode } from './money.js'
 import { wordCount } from './said.js'
 
 /** A reply said again: the page, which reply ("mistakes[0]", "whyRight"), and its new words. */
@@ -41,10 +41,16 @@ export function withoutNextStep(said: string): string {
 
 /** "That treats both changes as...", "Adding them assumes...": it speaks of the answer, and nobody says that to a person. */
 const OF_THE_ANSWER = /^(?:that|this (?:answer|choice|option)) (?:treats?|assumes?|ignores?|subtracts|adds|applies|stops|counts|multiplies|divides|takes|skips|forgets|mixes|swaps|uses)\b|^\w+ing\b.{0,60}?\b(?:assumes|ignores|treats)\b/i
+/** "144 raises $120 by another 20%.": the number they typed does it, and not them. "100 is the start" is fair. */
+function opensOnAnswer(said: string, to?: string): boolean {
+  const first = said.replace(/^[$＄`]+/, '')
+  if (!to || !first.startsWith(to)) return false
+  return /^[`$]?\s+(?:only |just |also |both )?(?:treats|raises|cuts|skips|adds|subtracts|multiplies|divides|takes|applies|mixes|leaves|uses|ignores|counts|forgets|stops|assumes|undoes|reverses|swaps|rounds|doubles|halves|works out)\b/.test(first.slice(to.length))
+}
 /** What Syntax is sure nobody would say to the person beside them. */
-export function replyMarks(said: string, reply = ''): string[] {
+export function replyMarks(said: string, reply = '', to?: string): string[] {
   return [
-    ...(!isReason(reply) && OF_THE_ANSWER.test(said) ? ['It speaks about the answer, and never says what they did.'] : []),
+    ...(!isReason(reply) && (OF_THE_ANSWER.test(said) || opensOnAnswer(said, to)) ? ['It speaks about the answer, and never says what they did.'] : []),
     ...(sentencesOf(said).some(one => wordCount(one) > 25) ? ['A sentence in it is too long to follow.'] : []),
   ]
 }
@@ -62,13 +68,14 @@ export function withReplies(pages: readonly PageDoc[], sent: unknown): PageDoc[]
     const reply = nameOf(named)
     const old = page && repliesOn(page).find(one => one.reply === reply)
     if (!page || !old) continue
-    const text = isReason(reply) ? dollarsSaid(say.trim()) : withoutNextStep(dollarsSaid(say.trim()))
+    const priced = hasCode(JSON.stringify(page)) ? dollarsSaid(say.trim()) : dollarWords(dollarsSaid(say.trim()))
+    const text = isReason(reply) ? priced : withoutNextStep(priced)
     const [, list, n] = /^(\w+)\[(\d+)\]$/.exec(reply) ?? []
     const input = structuredClone(page.input) as Record<string, any>
     if (list) input[list][Number(n)][list === 'mistakes' ? 'say' : 'hint'] = text
     else input[reply] = text
     const next = { ...page, input } as PageDoc
-    const worse = wordCount(text) > Math.max(MOST_REPLY, wordCount(old.text)) || replyMarks(text, reply).length > replyMarks(old.text, reply).length
+    const worse = wordCount(text) > Math.max(MOST_REPLY, wordCount(old.text)) || replyMarks(text, reply, old.to).length > replyMarks(old.text, reply, old.to).length
       || (!isReason(reply) && (onlyAsks(text) || onlyPoints(text)))
       || (!!givenAway(next) && !givenAway(page)) || certainFaults(next).length > certainFaults(page).length
     if (!worse) done[Number(at)] = next

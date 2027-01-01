@@ -44,17 +44,24 @@ export function dollarsSaid(text: string): string {
   return out
 }
 
+/** "A 100-dollar jacket", "19.20 dollars": the same price in words, kept the one way a course writes it. Not beside code,
+ *  where it may be what a program prints, and not inside maths. */
+export const dollarWords = (text: string) => text.split(/(`[^`]*`|\$[^$]*\$)/).map((part, n) => (n % 2 ? part : part.replace(/(?<![\p{L}\d.,$＄])(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(?:-| )dollars?\b/gu, `${DOLLAR}$1`))).join('')
+
 const SAID = new Set(['body', 'prompt', 'why', 'whyRight', 'hint', 'say', 'title'])
 /** What a learner picks. Beside code it may be what a program prints, and that is never reworded. */
 const PICKED = new Set(['label', 'left', 'right', 'answer'])
 
+/** A page with code on it, as it is written down. */
+export const hasCode = (written: string) => written.includes('`') || /"(?:code|language)":/.test(written)
+
 /** A page as an AI sent it, with its maths between single $ signs and the prices of its texts kept as prices. */
 export function moneySaid<Page>(page: Page): Page {
   const beside = JSON.stringify(page) ?? ''
-  if (!/\$|\\[[(]/.test(beside)) return page
-  const code = beside.includes('`') || /"(?:code|language)":/.test(beside)
+  if (!/\$|\\[[(]|\d[- ]dollar/.test(beside)) return page
+  const code = hasCode(beside)
   const walk = (value: unknown, name = '', above = ''): unknown => {
-    if (typeof value === 'string') return SAID.has(name) || name === 'before' || (name === 'text' && above === 'before') || (PICKED.has(name) && !code) ? dollarsSaid(mathsSaid(value)) : value
+    if (typeof value === 'string') return SAID.has(name) || name === 'before' || (name === 'text' && above === 'before') || (PICKED.has(name) && !code) ? (code ? dollarsSaid(mathsSaid(value)) : dollarWords(dollarsSaid(mathsSaid(value)))) : value
     if (Array.isArray(value)) return value.map(one => walk(one, name, above))
     if (!value || typeof value !== 'object') return value
     return Object.fromEntries(Object.entries(value).map(([key, one]) => [key, walk(one, key, name)]))

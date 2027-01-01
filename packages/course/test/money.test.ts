@@ -42,3 +42,11 @@ it('counts no dollar sign that stands in code', () => {
   expect(markTrouble('The line `${name}` puts the name in.')).toBeNull()
   expect(markTrouble('It costs $5.')).toMatch(/odd number/)
 })
+
+it('keeps a price written in words as a price, and leaves what a program prints', () => {
+  const said = (prompt: string, more = {}) => (moneySaid({ kind: 'keypad', prompt, ...more }) as { prompt: string }).prompt
+  expect(said('A 100-dollar jacket costs 19.20 dollars less, or 1,200 dollars in all.')).toBe('A ＄100 jacket costs ＄19.20 less, or ＄1,200 in all.')
+  for (const same of ['What is the price in dollars?', 'It costs five dollars.', 'Version 2.10 costs dollars.']) expect(said(same)).toBe(same)
+  expect(said('It shows 100 dollars.', { code: 'print("100 dollars")' })).toBe('It shows 100 dollars.')
+  expect(said('It shows `100 dollars`.')).toBe('It shows `100 dollars`.')
+})

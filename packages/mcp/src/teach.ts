@@ -218,7 +218,7 @@ export function explainAgain(plan: Pick<Plan, 'subject' | 'learner' | 'level'> &
   const found = (at: number, said: string) => left?.get(at) ?? [...problems.filter(problem => pagesNamed([problem]).includes(at)).map(({ message, fix }) => `${message} ${fix}`), ...[answersNext(lesson.pages, at, said) ?? []].flat(), ...[unshownNext(lesson.pages, at) ?? []].flat(), ...[opensCourse(said) ?? []].flat(), ...[at === 0 ? namesFirst(said) ?? [] : []].flat()]
   const planned = plan.lessons?.find(({ id }) => id === lesson.id)
   const replies = lesson.pages.flatMap((page, at) => {
-    const all = repliesOn(page).map(({ reply, to, text }) => ({ reply, ...(to ? { to } : {}), text, ...(replyMarks(text, reply).length ? { marked: replyMarks(text, reply) } : {}) }))
+    const all = repliesOn(page).map(({ reply, to, text }) => ({ reply, ...(to ? { to } : {}), text, ...(replyMarks(text, reply, to).length ? { marked: replyMarks(text, reply, to) } : {}) }))
     const shown = left ? all.filter(({ marked }) => marked) : all
     return shown.length ? [{ at, question: shortly(page), replies: shown }] : []
   })

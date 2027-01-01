@@ -27,8 +27,9 @@ it('reads every reply of a question, with the answer it is for, and marks one th
 it('puts a reply in its new words, and keeps the old one when the new one is worse', () => {
   const said = (say: string, reply = 'mistakes[0]') => (withReplies([jacket(old)], [{ at: 0, reply, say }])[0]!.input as { mistakes: { say: string }[] }).mistakes[0]!.say
   const better = 'You took 20 dollars off. But the price is 120 dollars now, and 20% of 120 is more than 20.'
-  expect(said(better)).toBe(better)
-  expect(said(better, 'mistakes[0].say')).toBe(better)
+  const kept = 'You took ＄20 off. But the price is ＄120 now, and 20% of 120 is more than 20.'
+  expect(said(better)).toBe(kept)
+  expect(said(better, 'mistakes[0].say')).toBe(kept)
   for (const worse of ['It ends at 96 dollars.', 'What is 20% of 120?', 'Look again at the price.']) expect(said(worse)).toBe(old)
   expect(said(better, 'mistakes[4]')).toBe(old)
   // The answer is known when the question holds it as a sum.
@@ -66,3 +67,24 @@ it('marks a first page that names something with nothing to see', () => {
   expect(namesFirst('A jacket costs 100 dollars. The shop puts its price up by 20%.')).toBeNull()
 })
 
+
+it('marks a reply where the number they typed does it, and not them', () => {
+  expect(replyMarks('144 raises $120 by another 20%. The second step cuts 20% off $120.', 'mistakes[1]', '144')).toHaveLength(1)
+  expect(replyMarks('1.00 leaves $50 unchanged.', 'choices[0]', '1.00')).toHaveLength(1)
+  expect(replyMarks('You raised the price again. The second change is a cut.', 'mistakes[1]', '144')).toEqual([])
+  expect(replyMarks('120 is the price after the rise.', 'mistakes[1]', '120')).toEqual([])
+  expect(replyMarks('20% of 120 takes $24 off.', 'mistakes[1]', '20')).toEqual([])
+})
+
+it('keeps what stands in front of the answer there, and puts words above the question into it', () => {
+  const asked = { kind: 'keypad', input: { prompt: 'A $100 jacket rises 20%. What is the price?', sameAs: '120', form: 'number' } }
+  const tidied = (page: object) => (tidyPages([page]) as PageDoc[])[0]!
+  const slot = (page: object) => { const { input, before } = tidied(page); return [(input as { before?: string }).before, (input as { prompt: string }).prompt, before] }
+  const prompt = 'A ＄100 jacket rises 20%. What is the price?'
+  for (const before of ['$', '\\$', '$$$', [{ text: '$' }]]) expect(slot({ ...asked, before })).toEqual(['\\$', prompt, undefined])
+  // Gemini writes a page flat, with its fields beside "kind".
+  expect(slot({ kind: 'keypad', before: '$', ...asked.input })).toEqual(['\\$', prompt, undefined])
+  expect(slot({ ...asked, input: { ...asked.input, before: '$' } })).toEqual(['\\$', prompt, undefined])
+  expect(slot({ ...asked, input: { ...asked.input, before: 'c =' } })).toEqual(['c =', prompt, undefined])
+  expect(slot({ ...asked, before: [{ text: 'A shop puts up its prices.' }] })).toEqual([undefined, `A shop puts up its prices. ${prompt}`, undefined])
+})
