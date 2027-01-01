@@ -21,6 +21,8 @@ Every hosted deploy is a release made by `.github/workflows/release.yml`. Read [
 3. **Never by hand:** `railway up`, `wrangler pages deploy`, a push to `stable`, a pushed `v*` tag, or opening Stable without the owner's yes. A server uploaded by hand answers `"commit": null` on `/health` and nobody can tell what it runs.
 4. **Never ship Dev markers.** `npm run build` with `VITE_SYNTAX_CHANNEL=beta` or `stable` runs `scripts/check-build.mjs`, which proves Dev's account and home are not in the bundle.
 
+5. **Never release without saying what is new.** Write it with the skill [write-an-update](../write-an-update/SKILL.md), in the same pull request as the change. A Beta whose run warns that nobody did is told to everybody in the titles of its commits.
+
 ## The number
 
 Every release until 1.0 aims at `1.0.0`: `1.0.0-alpha.20261226.42` (the day and the run) and `1.0.0-beta.4` (counted). The workflow chooses them. Nobody raises `version` in `package.json` before Stable opens.

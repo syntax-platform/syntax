@@ -1,0 +1,291 @@
+/* A maker's profile (MakerWindow.tsx): who it is in the middle of what they made, then the numbers, then the things. */
+.sx-maker-scene {
+  position: relative;
+  height: 224px;
+  overflow: hidden;
+  background-color: var(--sx-cov-bg, #0b0c10);
+}
+
+/* The rings go on past the edges; whoever it is stands where a sun would. */
+.sx-maker-orbit {
+  --sx-bg: var(--sx-cov-bg);
+  position: absolute;
+  top: calc(50% - 10px);
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+/* No ring goes across the picture: a line over a letter reads as a scratch. */
+.sx-maker-orbit .sx-profile-avatar-slot {
+  z-index: 80;
+}
+
+.sx-maker-picture {
+  display: block;
+  box-sizing: border-box;
+  width: 96px;
+  height: 96px;
+  border: 5px solid var(--sx-bg);
+  border-radius: 50%;
+  background: var(--sx-bg);
+}
+
+.sx-maker-scene > .sx-maker-picture {
+  position: absolute;
+  top: calc(50% - 10px);
+  left: 50%;
+  translate: -50% -50%;
+}
+
+.sx-maker-scene > .sx-banner.sx-banner {
+  --tall: 224px;
+}
+
+.sx-maker-s {
+  --mark-size: 46px;
+  --sx-notch: transparent;
+  display: grid;
+  place-items: center;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--sx-ink);
+  color: var(--sx-maker-s-ink, #fff);
+}
+
+:root[data-theme='dark'] .sx-maker-s {
+  --sx-maker-s-ink: #111318;
+}
+
+/* It comes up over the scene with the round shoulders of every page of Syntax. */
+.sx-maker-words {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 330px;
+  margin-top: -24px;
+  padding: 22px 24px 20px;
+  border-radius: 24px 24px 0 0;
+  background: var(--sx-bg);
+  text-align: center;
+}
+
+.sx-maker-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  max-width: 100%;
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+}
+
+.sx-maker-title > svg {
+  flex: none;
+}
+
+.sx-maker-says {
+  margin: 4px 0 0;
+  color: var(--sx-ink);
+  font-size: var(--sx-text-item);
+  font-weight: 500;
+}
+
+.sx-maker-numbers {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  width: 100%;
+  margin: 20px 0 0;
+}
+
+.sx-maker-numbers > div {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+}
+
+.sx-maker-numbers > div + div {
+  box-shadow: -1px 0 0 var(--sx-border);
+}
+
+.sx-maker-numbers dd {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.sx-maker-numbers dd > i {
+  display: block;
+  width: 28px;
+  height: 20px;
+  margin-block: 4px 5px;
+}
+
+.sx-maker-numbers dt {
+  color: var(--sx-ink);
+  font-size: var(--sx-text-meta);
+  font-weight: 600;
+}
+
+.sx-maker-list,
+.sx-maker-words > .sx-wait {
+  width: 100%;
+  margin-top: 22px;
+  text-align: left;
+}
+
+.sx-maker-wait {
+  display: grid;
+  gap: 14px;
+  width: 100%;
+  padding-top: 39px;
+}
+
+.sx-maker-wait > i {
+  height: 54px;
+  border-radius: 14px;
+}
+
+.sx-maker-list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 28px;
+}
+
+.sx-maker-list h3 {
+  margin: 0;
+  font-size: var(--sx-text-item);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.sx-maker-list ul {
+  margin: 4px -10px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sx-maker-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 68px;
+  padding: 7px 10px;
+  border-radius: 16px;
+  color: var(--sx-ink);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sx-maker-row-picture {
+  flex: none;
+  width: 68px;
+  transition: transform 260ms var(--sx-ease-out-quint);
+}
+
+.sx-maker-row-place {
+  height: 51px;
+  overflow: hidden;
+  border-radius: 11px;
+}
+
+.sx-maker-row-place > .sx-banner.sx-banner {
+  --tall: 51px;
+  --px: 1px;
+  --look: 50cqw;
+}
+
+.sx-maker-row-words {
+  flex: 1;
+  min-width: 0;
+}
+
+.sx-maker-row-words > * {
+  display: block;
+}
+
+.sx-maker-row-words strong {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: var(--sx-text-item);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.sx-maker-row-words span {
+  margin-top: 2px;
+  color: var(--sx-ink);
+  font-size: var(--sx-text-meta);
+  font-weight: 500;
+}
+
+.sx-maker-row > svg {
+  flex: none;
+  color: var(--sx-ink-subtle);
+}
+
+.sx-maker-row:active {
+  background: var(--sx-tint-2);
+}
+
+.sx-maker-more {
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--sx-ink);
+  font: inherit;
+  font-size: var(--sx-text-body);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+:is(.sx-maker-row, .sx-maker-more):focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: -2px;
+}
+
+.sx-maker-none {
+  max-width: 30ch;
+  margin: 34px 0 0;
+  color: var(--sx-ink);
+  font-size: var(--sx-text-item);
+  font-weight: 500;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+
+@media (hover: hover) {
+  .sx-maker-row:hover {
+    background: var(--sx-tint-1);
+  }
+
+  .sx-maker-row:hover .sx-maker-row-picture {
+    transform: scale(1.04);
+  }
+
+  .sx-maker-more:hover {
+    color: var(--sx-ink);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-maker-row-picture {
+    transition: none;
+  }
+}

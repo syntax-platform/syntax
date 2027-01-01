@@ -1,0 +1,42 @@
+---
+// Words that take two lines at most, as in the app (Short in src/site/whatsNew/Update.tsx). Only what is cut off is a button.
+interface Props {
+  text: string
+}
+const { text } = Astro.props
+---
+
+<p class="short" data-short>{text}</p>
+
+<script>
+  const watch = new ResizeObserver(entries => entries.forEach(({ target }) => {
+    const words = target as HTMLElement
+    if (words.dataset.open !== undefined) return
+    const cut = words.scrollHeight > words.clientHeight + 1
+    if (cut === (words.getAttribute('role') === 'button')) return
+    if (!cut) return ['role', 'tabindex', 'aria-expanded'].forEach(name => words.removeAttribute(name))
+    words.setAttribute('role', 'button')
+    words.setAttribute('aria-expanded', 'false')
+    words.tabIndex = 0
+  }))
+  for (const words of document.querySelectorAll<HTMLElement>('[data-short]')) {
+    const turn = () => {
+      if (words.getAttribute('role') !== 'button') return
+      words.setAttribute('aria-expanded', String(words.toggleAttribute('data-open')))
+    }
+    words.dataset.short = 'on'
+    words.addEventListener('click', turn)
+    words.addEventListener('keydown', event => {
+      if (event.key !== 'Enter' && event.key !== ' ') return
+      event.preventDefault()
+      turn()
+    })
+    watch.observe(words)
+  }
+</script>
+
+<style>
+  .short { text-wrap: pretty; }
+  .short[data-short='on']:not([data-open]) { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .short[role='button'] { cursor: pointer; }
+</style>

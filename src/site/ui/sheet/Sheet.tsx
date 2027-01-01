@@ -41,8 +41,8 @@ export interface SheetProps {
   initialFocusRef?: RefObject<HTMLElement | null>
   /** Its keys, the main one last. They stay in view at the foot while what is over them scrolls. */
   footer?: ReactNode
-  /** A picture to stand in the head, with its title large on it (What's New). */
-  art?: ReactNode
+  /** What is in it begins at its very top, with a picture and a name of its own (What's New, a maker). Its title is only read out. */
+  bare?: boolean
   children: ReactNode
 }
 
@@ -64,11 +64,11 @@ export function Sheet(props: SheetProps) {
 }
 
 function Window({ id, held, gone, ...props }: SheetProps & { id: string; held: boolean; gone: () => void }) {
-  const { open, onClose, width = 'normal', aside, stacks = false, question = false, kept, from, testId, describedById, initialFocusRef } = props
+  const { open, onClose, width = 'normal', aside, stacks = false, question = false, bare, kept, from, testId, describedById, initialFocusRef } = props
   // What it last showed stays on it while it leaves.
   const last = useRef(props)
   if (open || held) last.current = props
-  const { title, note, description, footer, art, children } = last.current
+  const { title, note, description, footer, children } = last.current
 
   const parent = useContext(Inside)
   const phone = usePhone()
@@ -121,7 +121,7 @@ function Window({ id, held, gone, ...props }: SheetProps & { id: string; held: b
       data-aside={aside || undefined}
       data-grows={from ? '' : undefined}
       data-behind={(behind && stacks && stackOf(pile).at(-1)?.id !== id) || undefined}
-      data-art={art ? '' : undefined}
+      data-bare={bare || undefined}
       data-sheet-mode={phone ? 'phone' : 'desk'}
       data-testid={testId}
     >
@@ -130,7 +130,6 @@ function Window({ id, held, gone, ...props }: SheetProps & { id: string; held: b
           <div className="sx-sheet-handle" data-testid="sheet-handle" />
           <div className="sx-sheet-part">
             <div className="sx-sheet-head">
-              {art && <div className="sx-sheet-art" aria-hidden="true">{art}</div>}
               <h2 id={titleId} className="sx-sheet-title">{title}{note ? <> <span>{note}</span></> : null}</h2>
               <button type="button" className="sx-icon-btn sx-sheet-close" aria-label="Close" onClick={onClose}>
                 <X size={16} strokeWidth={2} aria-hidden="true" />

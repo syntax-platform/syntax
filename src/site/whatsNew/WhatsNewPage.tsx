@@ -1,11 +1,13 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useSearch } from 'wouter'
 import { getChannel, type SyntaxChannel } from '../core/channel'
 import { switchChannel } from '../core/channelPreference'
 import { Key } from '../ui/key'
 import { SearchBox } from '../ui/searchBox'
 import { byDay, CHANGES, isLarge, latestChangeForChannel, type Change, type ChangeDay } from './changes'
 import { labelOf } from './banner/choose'
-import { dayName, UpdateBanner, UpdateMeta, UpdateParts, UpdateRow } from './Update'
+import { dayName } from './day'
+import { UpdateBanner, UpdateRow, UpdateTold } from './Update'
 import { useSeenOnScreen } from './whatsNewState'
 import './whatsNew.css'
 
@@ -18,7 +20,7 @@ export interface WhatsNewPageProps {
 const ROWS = 8
 
 const saysAll = (change: Change, words: readonly string[]) => {
-  const said = [change.name, change.version, labelOf(change), change.intro, dayName(change.date), ...change.parts.flatMap(part => [part.title, ...part.points.flatMap(point => [point.lead, point.text])])].join(' ').toLowerCase()
+  const said = [change.name, change.version, labelOf(change), change.intro, dayName(change.date), ...(change.by ?? []), ...change.changes.flatMap(point => [point.title, point.text]), ...(change.fixes ?? [])].join(' ').toLowerCase()
   return words.every(word => said.includes(word))
 }
 
@@ -29,6 +31,11 @@ const saysAll = (change: Change, words: readonly string[]) => {
 export function WhatsNewPage({ channel = getChannel(), onTryBeta }: WhatsNewPageProps) {
   const [search, setSearch] = useState('')
   useSeenOnScreen(true, channel)
+  // `?update=v1.0.0-beta.30` leads to one version, opened.
+  const asked = new URLSearchParams(useSearch()).get('update')
+  useEffect(() => {
+    if (asked) document.querySelector(`.sx-news-sheet [data-version="${CSS.escape(asked)}"]`)?.scrollIntoView({ block: 'center' })
+  }, [asked])
   const tryBeta = channel === 'stable' ? () => switchChannel('beta', { source: 'settings', navigate: onTryBeta }) : undefined
 
   const latest = latestChangeForChannel(channel)
@@ -44,25 +51,22 @@ export function WhatsNewPage({ channel = getChannel(), onTryBeta }: WhatsNewPage
           <section className="sx-news-row" data-testid="whats-new-latest" data-version={latest.version}>
             <h2 className="sx-news-day">Latest</h2>
             <article className="sx-news-latest">
-              <UpdateBanner change={latest} large />
+              <UpdateBanner change={latest} large numbered />
               <div className="sx-news-told">
-                <UpdateMeta change={latest} day />
-                <h3 className="sx-news-name">{latest.name}</h3>
-                {latest.intro && <p className="sx-news-intro">{latest.intro}</p>}
-                <UpdateParts change={latest} />
+                <UpdateTold change={latest} />
               </div>
             </article>
           </section>
         )}
         <SearchBox className="sx-news-search" value={search} onChange={setSearch} label="Search Updates" testId="whats-new-search" />
-        {days.map(day => <Day key={day.date} day={day} whole={searching} onTryBeta={tryBeta} />)}
+        {days.map(day => <Day key={day.date} day={day} whole={searching || day.changes.some(change => change.version === asked)} asked={asked} onTryBeta={tryBeta} />)}
         {!days.length && <p className="sx-news-none" role="status">No update says that.</p>}
       </div>
     </div>
   )
 }
 
-function Day({ day, whole, onTryBeta }: { day: ChangeDay; whole: boolean; onTryBeta?: () => void }) {
+function Day({ day, whole, asked, onTryBeta }: { day: ChangeDay; whole: boolean; asked: string | null; onTryBeta?: () => void }) {
   const [all, setAll] = useState(false)
   // The large ones are never the ones left out.
   const more = whole ? 0 : day.changes.slice(ROWS).filter(change => !isLarge(change)).length
@@ -72,7 +76,7 @@ function Day({ day, whole, onTryBeta }: { day: ChangeDay; whole: boolean; onTryB
       <h2 className="sx-news-day"><time dateTime={day.date}>{dayName(day.date)}</time></h2>
       <div>
         <ul className="sx-deck">
-          {shown.map(change => <UpdateRow key={change.id} change={change} onTryBeta={onTryBeta} />)}
+          {shown.map(change => <UpdateRow key={`${change.id}${change.version === asked}`} change={change} open={change.version === asked} onTryBeta={onTryBeta} />)}
         </ul>
         {more > 1 && (
           <Key className="sx-news-all" size="small" width="words" tone="quiet" aria-expanded={all} data-testid="whats-new-day-all" onClick={() => setAll(!all)}>

@@ -2,14 +2,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   coverOfMade,
-  ensureCourseOpenable,
   listMakerPublishedCourses,
   subscribeMadeCourses,
   type MadeCourse,
   type MakerInfo,
 } from '../create/space/createClient'
-import { logInfo } from '../core/log'
-import { notify } from '../notice/notify'
+import { openMadeCourse } from '../maker/openMadeCourse'
 import { LessonTile } from '../pixelCards/LessonTile'
 import { Button } from '../ui/action'
 import { Island, IslandHeader } from '../ui/island'
@@ -67,20 +65,6 @@ function MadeCourses({ userId, isOwner, makerName, onNavigate }: MadeCoursesIsla
   const shownName = maker?.name || makerName
   const official = Boolean(maker?.official)
 
-  async function openCourse(course: MadeCourse) {
-    const ready = await ensureCourseOpenable(course)
-    if (!ready.ok) {
-      notify(ready.say, { tone: 'error', source: 'profile' })
-      return
-    }
-    logInfo('course', 'course.opened', `Opened made course "${course.name}" from Profile.`, {
-      courseId: ready.value,
-      courseName: course.name,
-      source: 'profile-made',
-    })
-    onNavigate(`/course/${encodeURIComponent(ready.value)}`)
-  }
-
   return (
     <Island
       as="section"
@@ -129,7 +113,7 @@ function MadeCourses({ userId, isOwner, makerName, onNavigate }: MadeCoursesIsla
                   onClick={event => {
                     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
                     event.preventDefault()
-                    void openCourse(course)
+                    void openMadeCourse(course, onNavigate)
                   }}
                 />
               </div>

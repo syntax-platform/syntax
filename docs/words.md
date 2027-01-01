@@ -40,6 +40,7 @@ The last column is what it does not mean.
 | **the website** | Often the app. Read what else the message names. | Always the landing page |
 | **the arch**, "the curve", "the edge" | The round top of the sheet that slides over the landing page. | |
 | **cracking**, "slingshot" | Stone letters on the landing page that broke in three hits. Taken out 24 December. | Something to repair |
+| **maker's profile**, "profile pop-up" | The pop-up a maker's name opens. [MakerWindow.tsx](../src/site/maker/MakerWindow.tsx) | Profile, the whole page |
 | **banner** | The pixel picture each version has in What's New. [choose.ts](../src/site/whatsNew/banner/choose.ts) | "Picture", a screenshot of the app |
 | **intro** | The S saying welcome, once. [intro.ts](../src/site/welcome/intro/intro.ts) | **Onboarding**: there is none, a new account opens on Home |
 | **the card** | A course inside a chat with an AI. [CourseCard.tsx](../src/site/create/aiWindow/CourseCard.tsx) | A course's tile in the Library |

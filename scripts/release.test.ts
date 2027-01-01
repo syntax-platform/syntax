@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 import { assertNewest, buildsServer, commitOfPage, compareTags, newest, nextVersion, parseTag, planBack, planRelease, runsRelease, shouldSkipTests, sitesFor } from './release.mjs'
-import { summarizeDeterministically } from './generate-release-notes.mjs'
+import { makersOf, quietMentions, summarizeDeterministically, tellWritten } from './generate-release-notes.mjs'
 import { parseReleaseBody, releaseToChange, selectReleasesForWhatsNew, tellRelease } from './sync-whats-new.mjs'
 
 const published = (...tags: string[]) => tags.map(tag_name => ({ tag_name, draft: false }))
@@ -202,29 +202,41 @@ it('selects the in-flight release, all Stable releases, and only Betas newer tha
   expect(promoted.map(item => item.id)).toEqual(['release-v0.2.0', 'release-v0.1.0'])
   expect(releaseToChange(rel('v0.2.0-beta.2', ''))).toBeNull()
   // Without notes a Stable release still counts as out.
-  expect(releaseToChange(rel('v0.2.0', ''))).toMatchObject({ version: 'v0.2.0', parts: [] })
+  expect(releaseToChange(rel('v0.2.0', ''))).toMatchObject({ version: 'v0.2.0', changes: [] })
 })
 
-it('tells release notes by the part of Syntax they changed, under a short name, without what only builders see', () => {
+it('tells release notes nobody wrote in plain sentences, with who made it and without what only builders see', () => {
   const point = (lead: string, text: string, author = 'ada') => ({ lead, text, authors: [author] })
   expect(tellRelease([
     point('Release.', 'Browsers come ready in one image.'),
     point('Lesson.', 'A refresh after an update no longer keeps the styles of the old version.'),
-    point('Settings.', 'Full lessons, with paper beside them (Labs).'),
+    point('Settings.', 'Full lessons, with paper beside them.', 'lin'),
+    point('Library Scroll.', 'It stays smooth.'),
     { lead: 'And more.', text: 'Plus 4 more bug fixes.' },
   ])).toEqual({
     name: 'Full lessons',
-    parts: [
-      { title: 'Lessons', points: [{ text: 'A refresh after an update no longer keeps the styles of the old version.' }] },
-      { title: 'Settings', points: [{ text: 'Full lessons, with paper beside them.', labs: true }] },
-      { title: 'And More', points: [{ text: '4 other bug fixes.' }] },
+    by: ['ada', 'lin'],
+    changes: [
+      { title: 'A refresh after an update no longer keeps the styles of the old version' },
+      { title: 'Full lessons, with paper beside them' },
+      { title: 'Library Scroll', text: 'It stays smooth.' },
     ],
   })
-  // One change is told in a sentence. Someone is named where more than one person made it.
-  expect(tellRelease([point('Lesson.', 'Graphs snap again, as before.')])).toEqual({ name: 'Graphs snap again', intro: 'Graphs snap again, as before.', parts: [] })
-  expect(tellRelease([point('Lesson.', 'Graphs snap again, and hints are hidden.')])).toEqual({ name: 'Graphs snap again', intro: 'Hints are hidden.', parts: [] })
-  expect(tellRelease([point('Lesson.', 'One.'), point('Course.', 'Two.', 'lin')]).parts[1].points[0].authors).toEqual(['lin'])
-  expect(tellRelease([point('Dev.', 'A new command.')])).toMatchObject({ name: 'Behind the Scenes', parts: [] })
+  // One change is told in a sentence, and its name is not said again under it.
+  expect(tellRelease([point('Lesson.', 'Graphs snap again, as before.')])).toEqual({ name: 'Graphs snap again', by: ['ada'], intro: 'Graphs snap again, as before.', changes: [] })
+  expect(tellRelease([point('Lesson.', 'Graphs snap again, and hints are hidden.')])).toMatchObject({ name: 'Graphs snap again', intro: 'Hints are hidden.' })
+  expect(tellRelease([point('Dev.', 'A new command.')])).toMatchObject({ name: 'Behind the Scenes', changes: [] })
+})
+
+it('tells GitHub the written words, and keeps an @ only for who made the release', () => {
+  const body = tellWritten({ name: 'Clearer Graphs', changes: [{ title: 'Drag a Point', text: 'It snaps.' }, { title: 'Zoom' }], fixes: ['Hints stay hidden.'], by: ['ada', 'lin'] })
+  expect(body).toBe('## Clearer Graphs\n\n- **Drag a Point.** It snaps.\n- **Zoom**\n\n### Small Fixes\n\n- Hints stay hidden.\n\nMade by @ada and @lin')
+
+  const log = '* bump @types/node by @dependabot[bot] in https://github.com/a/b/pull/1\n* mend it for @someone by @lin in https://github.com/a/b/pull/2'
+  const makers = makersOf(new Map([[3, { author: { __typename: 'User', login: 'ada' } }], [4, { author: { __typename: 'Bot', login: 'renovate' } }]]), log)
+  expect(makers).toEqual(['ada', 'lin'])
+  expect(quietMentions(`${log}\nmail a@b.co, \`@kept/as-is\`, @Ada, @ada/tools`, makers)).toBe(
+    '* bump `@types/node` by `@dependabot[bot]` in https://github.com/a/b/pull/1\n* mend it for `@someone` by @lin in https://github.com/a/b/pull/2\nmail a@b.co, `@kept/as-is`, @Ada, `@ada/tools`')
 })
 
 it('leaves Alphas out of What is New, except the one being built', () => {

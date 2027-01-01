@@ -10,11 +10,13 @@ const sceneOf = (one: { id: string; version?: string }) => PLACES[bannerOf(one).
 
 it('gives every version a banner, the same one each time, and in another world than its neighbours', () => {
   const lists = [CHANGES, Array.from({ length: 120 }, (_, i) => numbered(i)), Array.from({ length: 40 }, (_, i) => numbered(i, 9)), Array.from({ length: 40 }, (_, i) => beta(i + 1))]
+  // The Betas nobody wrote about stand between the last Stable and the first written one.
+  const next = (a: { version?: string }, b: { version?: string }) => !!a.version?.includes('beta') === !!b.version?.includes('beta')
   for (const list of lists) {
     list.forEach((one, i) => {
       expect(PLACES, one.id).toHaveProperty(bannerOf(one).place)
       expect(bannerOf({ ...one })).toEqual(bannerOf(one))
-      if (i > 0) expect(sceneOf(one), `${one.id} after ${list[i - 1]!.id}`).not.toBe(sceneOf(list[i - 1]!))
+      if (i > 0 && next(one, list[i - 1]!)) expect(sceneOf(one), `${one.id} after ${list[i - 1]!.id}`).not.toBe(sceneOf(list[i - 1]!))
     })
   }
   // A week of versions is a week of worlds, and a place comes back only after three weeks at the soonest.

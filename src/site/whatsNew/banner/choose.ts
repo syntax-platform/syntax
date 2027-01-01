@@ -81,6 +81,9 @@ export function labelOf({ version = '' }: Versioned): string {
   return early ? `v${number} ${early === 'beta' ? 'Beta' : 'Alpha'} ${count.split('.').at(-1)}` : `v${number}`
 }
 
+/** How people say it: "Beta 30" alone, for every Beta until 1.0 has the same number before it. */
+export const shortLabelOf = (one: Versioned): string => labelOf(one).replace(/^v\S+ (?=Beta|Alpha)/, '')
+
 /** A new minor or major version, but none of the Betas that lead to it, or one marked `big`. */
 export const isBig = (one: Versioned): boolean => one.big === true || /^v\d+\.\d+\.0$/.test(one.version ?? '')
 

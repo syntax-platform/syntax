@@ -1,16 +1,14 @@
-/* What's New, in the pop-up and on its page: type, space and one hairline between the small updates. */
-.sx-whats-new {
-  display: flex;
-  flex-direction: column;
-  gap: 28px;
-}
+/* What's New, in the pop-up and on its page. Nothing stands in a box: a picture, a name in the middle, and one row for
+   each thing that changed. */
 
-/* "24 December · v0.2.4 · Beta" */
+/* "24 December · Made by @jacubDev" */
 .sx-news-meta {
   display: flex;
   flex-wrap: wrap;
   margin: 0;
-  color: var(--sx-ink-muted);
+  color: var(--sx-ink);
+  font-weight: 500;
+  line-height: 1.5;
   font-variant-numeric: tabular-nums;
 }
 
@@ -21,145 +19,283 @@
   color: var(--sx-ink-subtle);
 }
 
+.sx-news-meta .sx-maker-name {
+  color: var(--sx-ink);
+}
+
+/* Who and what it is, in the middle. */
+.sx-news-who {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.sx-news-who > .sx-news-meta {
+  justify-content: center;
+}
+
 .sx-news-name {
-  margin: 6px 0 0;
-  font-size: 1.75rem;
+  max-width: 20ch;
+  margin: 0 0 8px;
+  font-size: 2rem;
   font-weight: 800;
-  line-height: 1.1;
-  letter-spacing: -0.035em;
+  line-height: 1.08;
+  letter-spacing: -0.04em;
   text-wrap: balance;
 }
 
 .sx-news-intro {
-  margin: 8px 0 0;
-  color: var(--sx-ink-muted);
+  margin: 0;
+  color: var(--sx-ink);
   font-size: 1.0625rem;
+  font-weight: 500;
   line-height: 1.5;
   text-wrap: pretty;
 }
 
-.sx-news-also {
-  margin: 0 0 14px;
-  color: var(--sx-ink-muted);
-  font-size: 1rem;
-  font-weight: 650;
+.sx-news-point-words .sx-news-short {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
-/* The newest version's number, large in the pop-up. */
-.sx-news-version {
-  margin: 2px 0 0;
-  font-size: 2.25rem;
-  font-weight: 800;
-  line-height: 1.1;
-  letter-spacing: -0.04em;
-  font-variant-numeric: tabular-nums;
+.sx-news-point-words .sx-news-short[data-open] {
+  display: block;
 }
 
-.sx-news-version + .sx-news-name {
-  font-size: 1.25rem;
-  font-weight: 650;
-  letter-spacing: -0.015em;
+.sx-news-intro .sx-news-short {
+  max-width: none;
+  text-wrap: inherit;
+  margin: 0;
 }
 
-/* The ones before it, a few lines each with a hairline between. */
-.sx-news-briefs {
+/* Only words that were cut off are a button. */
+button:is(.sx-news-intro, .sx-news-point) {
+  display: flex;
+  width: calc(100% + 24px);
+  margin-inline: -12px;
+  padding: 12px;
+  border: 0;
+  border-radius: 20px;
+  background: none;
+  font-family: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sx-news-rest-arrow.sx-news-rest-arrow {
+  flex: none;
+  align-self: center;
+  color: var(--sx-ink);
+  transition: transform 260ms var(--sx-ease-out-quint);
+}
+
+[aria-expanded='true'] > .sx-news-rest-arrow {
+  transform: rotate(180deg);
+}
+
+.sx-news-changes ul {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.sx-news-brief {
-  padding: 16px 0;
-  border-top: 1px solid var(--sx-border);
+.sx-news-who + .sx-news-changes {
+  margin-top: 26px;
 }
 
-.sx-news-brief .sx-news-meta {
-  font-size: var(--sx-text-meta);
-}
-
-.sx-news-brief-name {
-  margin: 2px 0 0;
-  font-size: 1.0625rem;
-  font-weight: 700;
-  line-height: 1.3;
+.sx-news-who + .sx-news-changes > .sx-news-intro {
+  text-align: center;
   text-wrap: balance;
 }
 
-.sx-news-brief > p:not(.sx-news-meta) {
-  margin: 6px 0 0;
-  color: var(--sx-ink-muted);
-  line-height: 1.5;
+.sx-news-intro + ul {
+  margin-top: 18px;
 }
 
-.sx-news-brief > .sx-news-parts {
-  margin-top: 12px;
-}
-
-.sx-news-rest {
-  margin: 4px 0 0;
-  color: var(--sx-ink-muted);
-  font-size: var(--sx-text-meta);
-}
-
-/* What changed, under the part of Syntax it changed. */
-.sx-news-parts {
-  display: grid;
-  gap: 20px;
-}
-
-:is(.sx-news-name, .sx-news-intro) + .sx-news-parts {
-  margin-top: 20px;
-}
-
-.sx-news-parts h4 {
-  margin: 0 0 6px;
-  color: var(--sx-ink-muted);
-  font-size: 0.9375rem;
-  font-weight: 650;
-}
-
-.sx-news-parts ul {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  color: var(--sx-ink-muted);
-  line-height: 1.5;
-  list-style: none;
-}
-
-.sx-news-parts li {
-  max-width: 68ch;
-  text-wrap: pretty;
-}
-
-.sx-news-parts :is(a, strong) {
-  border-radius: 4px;
+/* One thing that changed: what it is about, drawn, and what someone can do now. */
+.sx-news-point {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-inline: -12px;
+  padding: 12px;
+  border-radius: 20px;
   color: var(--sx-ink);
-  font-weight: 600;
-}
-
-.sx-news-parts a,
-.sx-news-link {
-  text-decoration: underline;
-  text-decoration-color: var(--sx-border-strong);
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 3px;
-}
-
-/* Who made a change: quieter than the line it ends. */
-.sx-news-parts .sx-news-authors,
-.sx-news-parts .sx-news-authors a {
-  color: var(--sx-ink-subtle);
-  font-weight: 500;
   text-decoration: none;
 }
 
-.sx-news-labs {
-  margin-right: 8px;
+.sx-news-point-picture {
+  flex: none;
+  align-self: flex-start;
+  width: 104px;
+}
+
+.sx-news-point-picture > .sx-lesson-picture {
+  border-radius: 18px;
+}
+
+.sx-news-point-words {
+  flex: 1;
+  min-width: 0;
+}
+
+.sx-news-point-words > * {
+  display: block;
+}
+
+.sx-news-point-words strong {
+  font-size: 1.125rem;
+  font-weight: 750;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.sx-news-point-words span {
+  max-width: 60ch;
+  margin-top: 4px;
+  color: var(--sx-ink);
+  font-weight: 500;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.sx-news-point > svg {
+  flex: none;
   color: var(--sx-ink-subtle);
+}
+
+button:is(.sx-news-intro, .sx-news-point):active,
+a.sx-news-point:active {
+  background: var(--sx-tint-2);
+}
+
+/* Small fixes, and the versions before it, fold away. */
+.sx-news-changes summary,
+.sx-news-line summary {
+  list-style: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:is(.sx-news-changes, .sx-news-line) summary::-webkit-details-marker {
+  display: none;
+}
+
+:is(.sx-news-changes, .sx-news-line) summary > svg {
+  flex: none;
+  color: var(--sx-ink-subtle);
+  transition: transform 260ms var(--sx-ease-out-quint);
+}
+
+:is(.sx-news-fixes, .sx-news-line)[open] > summary > svg {
+  transform: rotate(180deg);
+}
+
+.sx-news-fixes {
+  margin-top: 10px;
+}
+
+.sx-news-fixes > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  border-radius: 8px;
+  color: var(--sx-ink);
+  font-weight: 650;
+}
+
+.sx-news-changes > .sx-news-fix-list,
+.sx-news-fixes > .sx-news-fix-list {
+  display: grid;
+  gap: 8px;
+  color: var(--sx-ink);
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.sx-news-fix-list > li {
+  max-width: 64ch;
+  text-wrap: pretty;
+}
+
+.sx-news-missed {
+  margin-top: 28px;
+}
+
+.sx-news-missed > h3 {
+  margin: 0 0 6px;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.sx-news-missed > ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sx-news-missed > p {
+  margin: 8px 0 0;
+  color: var(--sx-ink);
   font-size: var(--sx-text-meta);
-  font-weight: 600;
+}
+
+.sx-news-line > summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 68px;
+  margin-inline: -12px;
+  padding: 7px 12px;
+  border-radius: 16px;
+}
+
+.sx-news-line-place {
+  flex: none;
+  width: 68px;
+  height: 51px;
+  overflow: hidden;
+  border-radius: 11px;
+}
+
+/* A banner as small as a stamp: one pixel of the art to one of the screen. */
+.sx-news-line-place > .sx-banner.sx-banner {
+  --tall: 51px;
+  --px: 1px;
+  --look: 50cqw;
+}
+
+.sx-news-line-words {
+  flex: 1;
+  min-width: 0;
+}
+
+.sx-news-line-words > * {
+  display: block;
+}
+
+.sx-news-line-words strong {
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.sx-news-line-words span {
+  margin-top: 2px;
+  color: var(--sx-ink);
+  font-size: var(--sx-text-meta);
+}
+
+.sx-news-line > .sx-news-changes {
+  padding: 8px 0 20px;
 }
 
 .sx-news-link {
@@ -172,17 +308,85 @@
   color: var(--sx-ink);
   font: inherit;
   font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--sx-border-strong);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
   cursor: pointer;
 }
 
+:is(a.sx-news-point, button.sx-news-point, button.sx-news-intro, .sx-news-fixes > summary, .sx-news-line > summary):focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: -2px;
+}
+
 @media (hover: hover) {
-  :is(.sx-news-parts a, .sx-news-link):hover {
-    text-decoration-color: currentColor;
+  :is(a.sx-news-point, button.sx-news-point, button.sx-news-intro, .sx-news-line > summary):hover {
+    background: var(--sx-tint-1);
   }
 
-  .sx-news-parts .sx-news-authors a:hover {
+  .sx-news-fixes > summary:hover {
     color: var(--sx-ink);
-    text-decoration: underline;
+  }
+
+  .sx-news-link:hover {
+    text-decoration-color: currentColor;
+  }
+}
+
+/* The pop-up begins with the place its version stands in, and what it says comes up over that with round shoulders. */
+.sx-whats-new-place {
+  --tall: min(232px, 30dvh);
+  height: var(--tall);
+  background: #0b0c10;
+}
+
+.sx-whats-new-place[data-pictured] {
+  --tall: min(330px, 40dvh);
+}
+
+.sx-whats-new-place > .sx-banner.sx-banner {
+  --tall: inherit;
+}
+
+/* With nothing but the word in it, the word stands in the middle of what is seen of the place. */
+.sx-whats-new-place:not([data-pictured]) .sx-banner-place > b {
+  top: calc(50% - 13px);
+  translate: 0 -50%;
+}
+
+.sx-whats-new > article {
+  position: relative;
+  margin-top: -26px;
+  padding: 26px 36px 28px;
+  border-radius: 26px 26px 0 0;
+  background: var(--sx-bg);
+}
+
+@media (max-width: 639px) {
+  .sx-whats-new > article {
+    padding-inline: 24px;
+  }
+
+  .sx-news-name {
+    font-size: 1.75rem;
+  }
+
+  .sx-news-point {
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  .sx-news-point > svg {
+    align-self: center;
+  }
+
+  .sx-news-point-picture {
+    width: 84px;
+  }
+
+  .sx-news-point-picture > .sx-lesson-picture {
+    border-radius: 15px;
   }
 }
 
@@ -228,38 +432,7 @@
 
 .sx-news-none {
   margin: 0;
-  color: var(--sx-ink-muted);
-}
-
-/* The pop-up stands in the banner of what it tells, and its title takes the place of the word. */
-.sx-sheet[data-testid='whats-new'] .sx-sheet-head {
-  --tall: min(200px, 40dvh);
-  height: var(--tall);
-}
-
-.sx-sheet[data-testid='whats-new'] .sx-sheet-art .sx-banner {
-  --tall: inherit;
-}
-
-.sx-sheet[data-testid='whats-new'] .sx-sheet-head:has(img) {
-  --tall: min(320px, 44dvh);
-  align-items: flex-start;
-  padding-top: 40px;
-}
-
-.sx-sheet[data-testid='whats-new'] .sx-sheet-art img {
-  top: 34%;
-}
-
-/* On a short screen the picture gives its room to the words. */
-@media (max-height: 640px) {
-  .sx-sheet[data-testid='whats-new'] .sx-sheet-head {
-    --tall: 116px;
-  }
-
-  .sx-sheet[data-testid='whats-new'] .sx-sheet-title {
-    font-size: 2.25rem;
-  }
+  color: var(--sx-ink);
 }
 
 /* The newest is told in full, on a sheet over the foot of its banner. */
@@ -275,8 +448,8 @@
   background: var(--sx-bg);
 }
 
-.sx-deck-more > .sx-news-intro {
-  margin-top: 0;
+.sx-deck-more > .sx-news-changes {
+  margin-top: 16px;
 }
 
 .sx-news-all {
@@ -325,13 +498,16 @@
     font-size: 2.5rem;
   }
 
-  .sx-news-told > .sx-news-intro {
-    font-size: 1.1875rem;
-  }
-
   .sx-news-told {
     margin-top: -32px;
     padding: 36px 32px 0;
     border-radius: 32px 32px 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.sx-news-changes, .sx-news-line) summary > svg,
+  .sx-news-rest-arrow.sx-news-rest-arrow {
+    transition: none;
   }
 }

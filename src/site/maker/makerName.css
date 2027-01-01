@@ -1,0 +1,49 @@
+/* A maker's name (MakerName.tsx): in the words around it, a little stronger, and 44 tall to a thumb. */
+.sx-maker-name {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border-radius: 6px;
+  color: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sx-maker-name::before {
+  content: '';
+  position: absolute;
+  inset: 50% -6px auto;
+  height: 44px;
+  transform: translateY(-50%);
+}
+
+.sx-maker-name > span:last-child {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 32%, transparent);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
+
+.sx-maker-name:active {
+  opacity: 0.7;
+}
+
+.sx-maker-name:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 3px;
+}
+
+.sx-maker-name-picture {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+
+@media (hover: hover) {
+  .sx-maker-name:hover > span:last-child {
+    text-decoration-color: currentColor;
+  }
+}

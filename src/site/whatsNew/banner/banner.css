@@ -332,11 +332,11 @@
   }
 }
 
-:is(.sx-news-latest, .sx-sheet-art) .sx-banner-place > :is(b, img) {
+:is(.sx-news-latest, .sx-whats-new-place) .sx-banner-place > :is(b, img) {
   animation: sx-banner-rise 800ms var(--sx-ease-out-quint) backwards;
 }
 
-:is(.sx-news-latest, .sx-sheet-art) .sx-banner-place > b ~ img {
+:is(.sx-news-latest, .sx-whats-new-place) .sx-banner-place > b ~ img {
   animation-delay: 120ms;
 }
 
@@ -352,7 +352,7 @@
     transition: none;
   }
 
-  :is(.sx-news-latest, .sx-sheet-art) .sx-banner-place > :is(b, img) {
+  :is(.sx-news-latest, .sx-whats-new-place) .sx-banner-place > :is(b, img) {
     animation: none;
   }
 }

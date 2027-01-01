@@ -4,11 +4,12 @@
 //   npm run whats-new -- banner v0.2.4 [--at http://localhost:5189]
 //       takes its banner as it will look, on a phone and a computer, by day and by night
 //   npm run whats-new -- check v0.2.4
-//       says what is missing before that version may be a Stable release
+//       says what is missing in what is written about that version. A Stable release is not made without it, and a Beta says so
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { SHAPE_NAMES } from '../packages/course/src/shape-names.ts'
 import { bannerProblems, isBig } from '../src/site/whatsNew/banner/choose.ts'
 import { compareTags, parseTag } from './release.mjs'
 
@@ -16,9 +17,15 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const FOLDER = path.join(ROOT, 'src/site/whatsNew')
 const DEV = 'http://localhost:5189'
 const MOST_KB = 200
+/** One short sentence: more than this is cut off on a phone (Short in src/site/whatsNew/Update.tsx). */
+const MOST_TEXT = 60
+const MOST_FIX = 80
 const TIMES = [['day', 'light'], ['night', 'dark']]
 const pictureFile = (id, time, phone = false) => path.join(FOLDER, 'pictures', `${id}${phone ? '-phone' : ''}-${time}.webp`)
 export const readUpdates = () => JSON.parse(readFileSync(path.join(FOLDER, 'updates.json'), 'utf8'))
+const SHAPES = new Set(SHAPE_NAMES.trim().split('\n'))
+/** Words that only people who build Syntax know. */
+const OURS = /\b(MCPs?|guidance|lesson types?|refactor\w*|deploy\w*|endpoint|UI|PRs?|pull requests?)\b/i
 const words = text => String(text ?? '').trim().split(/\s+/).filter(Boolean).length
 
 /**
@@ -61,10 +68,23 @@ export function updateProblems(update, changed) {
   const need = (ok, say) => { if (!ok) problems.push(say) }
   need(/^\d{4}-\d{2}-\d{2}$/.test(update.date ?? ''), 'date: the day, like 2026-12-24.')
   need(words(update.name) >= 1 && words(update.name) <= 6, 'name: what the update is about, in 1 to 6 words.')
-  need(words(update.intro) >= 5 && words(update.intro) <= 24, 'intro: one plain sentence of 5 to 24 words.')
-  const points = (update.parts ?? []).flatMap(part => part.points)
-  need(points.length >= 1 && points.length <= 8, `parts: 1 to 8 points together, and it has ${points.length}. Keep what a learner or author would notice.`)
-  for (const { lead, text } of points) need(words(text) <= 20, `"${lead}" takes ${words(text)} words. Say it in 20.`)
+  need(update.intro === undefined || (words(update.intro) >= 5 && update.intro.length <= MOST_TEXT), `intro: one plain sentence of ${MOST_TEXT} characters at most, or none.`)
+  const { changes = [], fixes = [] } = update
+  const count = changes.length + fixes.length
+  need(count >= 1 && count <= 9, `changes and fixes: 1 to 9 together, and it has ${count}. Keep what a learner or author would notice.`)
+  for (const { title, text, art } of changes) {
+    need(words(title) >= 1 && words(title) <= 8, `"${title}": a title is 1 to 8 words.`)
+    need((text ?? '').length <= MOST_TEXT, `"${title}" takes ${text?.length} characters. Say it in one sentence of ${MOST_TEXT}.`)
+    need(!art || SHAPES.has(art.shape?.replace(/-in-[a-z]+$/, '')), `"${title}": there is no shape "${art?.shape}". The names are in packages/course/src/shape-names.ts.`)
+  }
+  for (const fix of fixes) need(fix.length <= MOST_FIX, `"${fix}" takes ${fix.length} characters. Say it in ${MOST_FIX}.`)
+  // Updates from before 1.0.0's Betas were not written by these.
+  if (compareTags(update.version, 'v1.0.0-beta.1') >= 0) {
+    need(update.by?.length >= 1, 'by: who made it, by their names on GitHub, like ["jacubDev"].')
+    const ours = OURS.exec([update.name, update.intro, ...changes.flatMap(({ title, text }) => [title, text]), ...fixes].join(' '))?.[0]
+    need(!ours, `"${ours}" is a word only builders know. Say what a learner sees.`)
+  }
+  for (const name of update.by ?? []) need(/^[a-z\d](?:-?[a-z\d])*$/i.test(name), `by: "${name}" is not a name on GitHub. Write it without the @.`)
   need(!/\u2014/.test(JSON.stringify(update)), 'No em dashes.')
   problems.push(...bannerProblems(update))
 
@@ -156,10 +176,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     await takeBanner(version, at)
   } else if (what === 'check' && id) {
     const update = written()
-    const changed = changedSinceStable(version)
-    const problems = [...updateProblems(update, changed), ...(changed.problem ? [changed.problem] : [])]
+    // Only Stable has to have a picture where the screens changed a lot.
+    const changed = parseTag(version)?.channel === 'stable' ? changedSinceStable(version) : undefined
+    const problems = [...updateProblems(update, changed), ...(changed?.problem ? [changed.problem] : [])]
     if (problems.length) stopWith(`What's New is not ready for ${version}:`, problems)
-    console.log(`What's New is ready for ${version}: ${update.name}. Screens: ${changed.lines} new lines since ${changed.since}${update.noPicture ? `, no picture because: ${update.noPicture}` : ''}.`)
+    console.log(`What's New is ready for ${version}: ${update.name}.${changed ? ` Screens: ${changed.lines} new lines since ${changed.since}${update.noPicture ? `, no picture because: ${update.noPicture}` : ''}.` : ''}`)
   } else {
     console.error('Say: picture <version> <page>, banner <version>, or check <version>.')
     process.exit(2)

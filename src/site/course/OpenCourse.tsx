@@ -3,6 +3,8 @@ import { Check, Lock, Play } from 'lucide-react'
 import type { SiteCourse } from '../courses'
 import { CourseGround, courseColorVars, LessonSteps } from '../home/HomeDecor'
 import { LessonObject } from '../pixelCards/LessonTile'
+import { MakerName } from '../maker/MakerName'
+import { makerPerson } from '../maker/person'
 import { useCodeAhead } from '../lesson/parts/code/useCodeAhead'
 import { lessonLine, progressLine, type CourseReading, type LessonReading } from './courseReading'
 import './openCourse.css'
@@ -13,7 +15,7 @@ export interface OpenCourseProps {
   /** Inside the row that was pressed, which already shows its picture and name. Otherwise it stands by itself. */
   inRow?: boolean
   id?: string
-  /** Who made it, or what else there is to say under the name. */
+  /** What there is to say over the name. Who made it comes after it by itself. */
   line: ReactNode
   menu?: ReactNode
   /** What stands under the lessons: a finished course's card, or the way to turn a course on. */
@@ -31,12 +33,16 @@ const lessonHref = (courseId: string, lessonId: string) => `/course/${encodeURIC
 export function OpenCourse({ course, reading, inRow = false, id, line, menu, after, onLesson }: OpenCourseProps) {
   const closed = reading.standing === 'turned-off'
   const about = course.quietLine.trim()
+  const maker = course.maker && <span>By <MakerName person={makerPerson(course.maker)} /></span>
   useCodeAhead(course, reading.next?.lessonId)
   return (
     <div id={id} className="sx-open sx-course-colors" data-in-row={inRow || undefined} data-standing={reading.standing} style={courseColorVars(course.cover.hue)} data-testid="open-course" data-course-id={course.id}>
       {inRow ? (
         <div className="sx-open-about">
-          {about && <p>{about}</p>}
+          <div>
+            {about && <p>{about}</p>}
+            {maker && <p className="sx-open-by">{maker}</p>}
+          </div>
           {menu}
         </div>
       ) : (
@@ -44,7 +50,7 @@ export function OpenCourse({ course, reading, inRow = false, id, line, menu, aft
           <CourseGround courseId={course.id} />
           <LessonObject lesson={{ id: course.id, hue: course.cover.hue, art: course.cover.art }} className="sx-open-object" />
           <div className="sx-open-words">
-            <p className="sx-open-line">{line}</p>
+            <p className="sx-open-line"><span>{line}</span>{maker && <><span aria-hidden="true">·</span>{maker}</>}</p>
             <h2 className="sx-open-name" data-testid="open-course-name">{course.name}</h2>
             {about && <p className="sx-open-blurb">{about}</p>}
             <div className="sx-open-far">

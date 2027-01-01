@@ -45,14 +45,16 @@ Releasing Stable is the owner's decision. Agents never open it, start it, push a
 
 ## Write what is new
 
-What's New has one entry for each version, in `src/site/whatsNew/updates.json`, newest first: the version, a name of up to 6 words, one sentence, and 1 to 8 points of up to 20 words.
+Each version has one entry, in `src/site/whatsNew/updates.json`, newest first. It is the only place the words are written: the pop-up and `/whats-new` in the app, the website's changelog, and the release on GitHub all say the same. The skill [write-an-update](../../.claude/skills/write-an-update/SKILL.md) says how to choose, name and write it.
 
-1. Add the entry for the next version (the number in the newest Beta, such as `v0.2.4`) with the change it is about, and add to it as more comes. Until that version is on Stable, Stable marks it as Beta by itself.
-2. If the change can be seen, take its picture with Dev open: `npm run whats-new -- picture v0.2.4 /library`. Add `--phone` for a change on phones, `--press <selector>` to press something first, and `--at <address>` for a Dev on another port. Look at both: nothing private, nothing half loaded, and the change is what the eye goes to.
-3. `npm run whats-new -- check v0.2.4` says what is missing. A Stable release runs the same check.
+1. Add the entry for the next version with the change it is about, and add to it as more comes. Until that version is on Stable, Stable marks it as Beta by itself.
+2. If the change can be seen, you can add a picture of the app, with Dev open: `npm run whats-new -- picture v0.2.4 /library`. Add `--phone` for a change on phones, `--press <selector>` to press something first, and `--at <address>` for a Dev on another port. Look at both: nothing private, nothing half loaded, and the change is what the eye goes to.
+3. `npm run whats-new -- check v0.2.4` says what is missing. A Stable release is refused without it. A Beta goes out all the same, and its run says plainly, as a warning and in its summary, that nobody wrote what is new.
 4. `npm run whats-new -- banner v0.2.4` takes its banner as it will look, on a phone and a computer, by day and by night, and says where the four pictures are.
 
-A version nobody wrote about is told by its release notes, and so is every Beta. `scripts/sync-whats-new.mjs` puts each line under the part of Syntax it changed, takes the first short one as the name, and leaves out what only builders see. So the words of a commit are what learners read: `fix(lesson): graph handles snap again` becomes "Graph handles snap again", under Lessons.
+A version nobody wrote about is told by its commits: `scripts/generate-release-notes.mjs` picks them for GitHub and `scripts/sync-whats-new.mjs` brings them into the app. It never reads as well.
+
+**Who made it.** `by` has their names on GitHub. The app opens their profile, and on GitHub the @ is a link that also tells them. So `generate-release-notes.mjs` leaves an @ only on the people whose pull requests are in the release, and puts any other, such as `@types/node`, in backticks.
 
 **The banner.** Every version has one without any work: a place in the pixel worlds behind Syntax, chosen by its number, with the version set large (`v0.2.4`, or `v1.0.0 Beta 9`). What stands in front of the word, such as a planet, may cover the foot of a letter and never a whole one. The app, the pop-up and the website show the same one. An entry may choose any part of it:
 

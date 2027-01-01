@@ -182,49 +182,41 @@ html[data-covered] .sx-pile-ground {
 .sx-sheet-title > span { color: var(--sx-again-text); font-size: .76em; font-weight: 600; letter-spacing: 0; white-space: nowrap; }
 @media (max-width: 400px) { .sx-sheet-title > span { font-size: .58em; } }
 
-/* With a picture in the head, what is told comes up over it with round shoulders, as on the page of What's New. */
-.sx-sheet[data-art] .sx-sheet-head {
+/* One with a top of its own: only the way to close it lies over that, and it scrolls away under it. */
+.sx-sheet[data-bare] .sx-sheet-part {
   position: relative;
-  align-items: flex-end;
-  height: 156px;
-  padding: 0 24px 42px;
 }
 
-.sx-sheet-art {
+.sx-sheet[data-bare] .sx-sheet-head {
   position: absolute;
-  inset: 0;
-  overflow: hidden;
-  background: #0b0c10;
-  container-type: size;
+  inset: 0 0 auto;
+  z-index: 2;
+  justify-content: flex-end;
+  padding: 14px 16px 0;
+  pointer-events: none;
 }
 
-.sx-sheet[data-art] .sx-sheet-title {
-  position: relative;
-  color: #fff;
-  -webkit-text-stroke: 0.07em #0b0c10;
-  paint-order: stroke fill;
-  font-size: 3.25rem;
-  font-weight: 800;
-  line-height: 0.92;
-  letter-spacing: -0.06em;
-  text-align: center;
+.sx-sheet[data-bare] .sx-sheet-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
   white-space: nowrap;
 }
 
-.sx-sheet[data-art] .sx-sheet-close {
-  position: absolute;
-  top: 14px;
-  right: 16px;
+.sx-sheet[data-bare] .sx-sheet-close {
   background: var(--sx-bg);
   color: var(--sx-ink);
+  pointer-events: auto;
 }
 
-.sx-sheet[data-art] .sx-sheet-scroll {
-  position: relative;
-  margin-top: -24px;
-  padding-top: 24px;
-  border-radius: 24px 24px 0 0;
-  background: var(--sx-bg);
+.sx-sheet[data-bare] .sx-sheet-scroll {
+  padding: 0;
+}
+
+.sx-sheet[data-bare] .sx-sheet-body {
+  gap: 0;
 }
 
 /* Behind another, its small name on the strip takes the place of its head at once. The rest goes only once it is covered. */
@@ -379,15 +371,16 @@ html[data-covered] .sx-pile-ground {
     touch-action: none;
   }
 
-  /* The picture goes on up under the handle. */
-  .sx-sheet[data-art] .sx-sheet-handle {
+  /* What is in it goes on up under the handle. */
+  .sx-sheet[data-bare] .sx-sheet-handle {
     position: relative;
     z-index: 1;
     margin-bottom: -20px;
   }
 
-  .sx-sheet[data-art] .sx-sheet-handle::before {
-    background-color: rgb(255 255 255 / 80%);
+  .sx-sheet[data-bare] .sx-sheet-handle::before {
+    background-color: rgb(255 255 255 / 85%);
+    box-shadow: 0 0 0 1px rgb(11 12 16 / 30%);
   }
 
   .sx-sheet-scroll {
