@@ -393,6 +393,20 @@ export function laidOutOps(sent: unknown, byAnAi = false): unknown {
   })
 }
 
+const CODE_LINE = /[;{}]\s*(?:\/\/.*)?$|^\s*(?:for|while|if|elif|else|def)\b.*:\s*(?:#.*)?$|\b(?:print(?:ln)?|console\.log)\s*\(.*\)\s*(?:#.*)?$|^\s*\w+\s*[-+*/]?=\s*\S+(?:\s*[-+*/%]\s*\S+)*$/
+const isCode = (text: string) => text.split('\n').filter(line => line.trim()).every(line => CODE_LINE.test(line))
+/** Code put above a question as plain words is shown as code: as words its lines read as sentences, and the page as too long. */
+function codeShown(page: unknown, topic: string): unknown {
+  const before = (page as Loose | null)?.before
+  const language = [...workIn(topic), ...writeIn(topic)][0]
+  if (!language || !Array.isArray(before)) return page
+  return { ...page as Loose, before: before.map(part => {
+    if (typeof part?.text !== 'string') return part
+    const code = part.text.replace(/^\s*```\w*\n|\n?```\s*$/g, '').replace(/^\n+|\s+$/g, '')
+    return code && isCode(code) ? { figure: { type: 'code', language, code } } : part
+  }) }
+}
+
 /** Also names every page, so that one can be mended alone. */
 export function tidyPages(sent: unknown, topic = ''): unknown {
   if (!Array.isArray(sent)) return sent
@@ -400,7 +414,7 @@ export function tidyPages(sent: unknown, topic = ''): unknown {
     if (!page?.input || typeof page.input !== 'object' || !('before' in page.input)) return laidOut(page)
     const { before, ...input } = page.input
     return laidOut({ ...page, before: page.before ?? before, input })
-  })
+  }).map(page => codeShown(page, topic))
   let slid = false
   /** Sliding until the number shows is watching. Once is right; after that the results wait for Check, so it is worked out. */
   const covered = (input: unknown) => {
@@ -508,7 +522,7 @@ export function mendPages(draft: Draft | undefined, sent: readonly unknown[]): {
   })
   const whole = { pages: changes.map(({ page }) => page), mended: false }
   // As many pages as before can still be changes: pages to drop, or fields of a page that is named and not its lesson type.
-  const inPart = changes.some(({ page }) => !!page && (page.drop || !page.kind)) && changes.every(({ n = -1 }) => n >= 0)
+  const inPart = changes.some(({ page }) => !!page && ((page as Loose).drop || !(page as Loose).kind)) && changes.every(({ n = -1 }) => n >= 0)
   if (!draft || (sent.length >= draft.pages.length && !inPart)) return whole
   // A lesson type that is a whole lesson, sent by itself, is the lesson: no kept page can stand beside it.
   const alone = changes.length === 1 && ALONE.includes((changes[0]!.page as Loose | null)?.kind)
@@ -728,7 +742,8 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
   // One that was sent and could not be put right may be given up, so nobody is held at a page they cannot make.
   const by = learnedBy(own, offers).filter(kind => !languageProblem('by', plan, kind, offers))
   const used = (kind: string) => pages.some(page => page.kind === kind) || plan.drafts?.[lesson.id]?.pages.some(page => page.kind === kind)
-  if (!opening && by.length && !by.some(used)) add(null, 'not-learned-by', `The plan says this is learned by "${own!.by}", and no page is ${by.join(' or ')}.`)
+  // A workspace asks for more than any page a plan can name for it.
+  if (!opening && !alone && by.length && !by.some(used)) add(null, 'not-learned-by', `The plan says this is learned by "${own!.by}", and no page is ${by.join(' or ')}.`)
   if (plan.subject === 'maths') pages.forEach((page, n) => {
     if (page.kind === 'logic-gates') add(n, 'maths-aside', `A maths lesson does not use ${page.kind} for now.`)
   })

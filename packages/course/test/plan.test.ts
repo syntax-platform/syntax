@@ -515,6 +515,17 @@ it('knows the refused pages by their kinds when they come back without a number'
   for (const sent of [[{ kind: 'text', why: 'x' }, { kind: 'keypad', why: 'y' }], [{ kind: 'put-in-order', why: 'x' }]]) expect(mendPages(draft as never, sent)).toHaveProperty('fix')
 })
 
+it('shows code above a question as code when it came as plain words', () => {
+  const above = (before: unknown, topic = 'Loops in Java') => (tidyPages([{ kind: 'keypad', prompt: 'What prints last?', before, sameAs: '9' }], topic) as PageDoc[])[0]!.before
+  const loop = 'for (int i = 1; i < 10; i++) {\n    System.out.println(i);\n}'
+  const shown = [{ figure: { type: 'code', language: 'java', code: loop } }]
+  for (const sent of [loop, [loop], [{ text: loop }], `\`\`\`java\n${loop}\n\`\`\``]) expect(above(sent)).toEqual(shown)
+  expect(above('n = 3\nwhile n > 0:\n    print(n)\n    n = n - 1', 'Python')).toMatchObject([{ figure: { language: 'python' } }])
+  // Words stay words, also beside code and in a course about anything else.
+  for (const said of ['The loop runs while i is below 10.', `Read this loop.\n${loop}`]) expect(JSON.stringify(above(said) ?? '')).not.toContain('figure')
+  expect(JSON.stringify(above('x = 4', 'Straight lines') ?? '')).not.toContain('figure')
+})
+
 it('lets an AI be rid of the pages of a refused lesson', () => {
   const page = (kind: string, id: string) => ({ id, kind, input: { body: id } })
   const draft = { pages: [page('text', 'a'), page('read-code', 'b'), page('keypad', 'c')], words: [], refused: [] }
