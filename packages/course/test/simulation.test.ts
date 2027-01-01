@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { courseLessonTypes } from '../src/parts/index.js'
 import { LessonEngine } from '../src/lesson.js'
+import { tidyPages } from '../src/plan.js'
 import { readingsOf } from '../src/lesson-types/core/simulation/define.js'
 import { ALL_SIMULATIONS, simulationAt, simulationsAbout, simulationType, SIMULATIONS, type SimulationInput } from '../src/lesson-types/core/simulation/index.js'
 import { goalInWords, meets, missInWords, tidySum } from '../src/lesson-types/core/simulation/goal.js'
@@ -95,5 +96,10 @@ describe('a simulation is judged by what stands in it', () => {
     const { angle } = ALL_SIMULATIONS['bending-light']!.screens.intro!.set!
     expect([29.2, 30.9, 32].map(now => meets(angle!, 30, now))).toEqual([true, true, false])
     expect(goalInWords(angle!, { from: 30, to: 40 })).toBe('the angle of the laser from the dashed line is from 30° to 40°')
+  })
+  it('puts right what a small AI sends nearly right', () => {
+    const [sent] = tidyPages([{ id: 'a', kind: 'simulation', name: 'bending-light', screen: 'intro', hide: ['materials', 'tools'], set: { above: 'air', below: 'water', laser: true, angle: 30 }, goal: { above: 'air', laser: true, below: 'glass', angle: 60, 'angle-under': { min: 33, max: 38 } } }]) as { input: SimulationInput }[]
+    expect(sent!.input.goal).toEqual({ laser: true, below: 'glass', angle: 60, 'angle-under': { from: 33, to: 38 } })
+    expect(sent!.input.hide).toEqual(['tools'])
   })
 })

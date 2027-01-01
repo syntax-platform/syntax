@@ -7,6 +7,7 @@ import type { CourseDoc, LessonDoc, PageDoc } from './doc.js'
 import { EXAMPLE_LESSONS } from './example-lessons.js'
 import { graphsWritten } from './figures/graph-answers.js'
 import { goalSaid, poorToTry, resultGoal, slidesTo, widened } from './lesson-types/change-and-see.js'
+import { simulationTidied } from './lesson-types/core/simulation/index.js'
 import { mendedPuzzle, withoutClues } from './lesson-types/solve-clues.js'
 import type { LessonTypes } from './lesson-types.js'
 import { isLevel, LEVELS, type Level } from './level.js'
@@ -314,6 +315,7 @@ function named(list: unknown[], words: 'label' | 'left'): unknown[] {
 }
 /** An AI writes the short form: no ids, "right: true" on the choices that are, and lines to put in order as plain text. */
 function filledIn(kind: unknown, input: Loose): Loose {
+  if (kind === 'simulation') return simulationTidied(input)
   if (kind === 'match-pairs' && Array.isArray(input.pairs)) return { ...input, pairs: named(input.pairs, 'left') }
   if (kind === 'put-in-order' && Array.isArray(input.items)) {
     // A line that is only a note could stand anywhere, so it is no line to put in order.
