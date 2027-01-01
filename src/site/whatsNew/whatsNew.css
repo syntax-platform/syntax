@@ -188,29 +188,39 @@ a.sx-news-point-title:active::after,
   background: color-mix(in srgb, var(--sx-ink) 7%, transparent);
 }
 
-/* Small fixes are only words. */
+/* Small fixes are only words, folded away. */
 .sx-news-fixes {
-  margin-top: 12px;
+  margin-top: 4px;
 }
 
-.sx-news-fixes > h4 {
-  margin: 0 0 4px;
-  font-size: inherit;
+.sx-news-fixes > summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  min-height: 44px;
+  margin-inline: -12px;
+  padding-inline: 12px;
+  border-radius: 14px;
   font-weight: 700;
   letter-spacing: -0.01em;
+  transition: background-color 160ms var(--sx-ease-out);
+  list-style: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.sx-news-changes .sx-news-fixes > ul {
+.sx-news-changes .sx-news-fix-list {
   display: grid;
   gap: 4px;
-  padding-left: 18px;
+  padding: 2px 0 8px 18px;
   font-weight: 500;
   line-height: 1.45;
   list-style: disc;
   text-wrap: pretty;
 }
 
-.sx-news-fixes li::marker {
+.sx-news-fix-list > li::marker {
   color: var(--sx-ink-subtle);
 }
 
@@ -229,17 +239,17 @@ a.sx-news-point-title:active::after,
   -webkit-tap-highlight-color: transparent;
 }
 
-.sx-news-line > summary::-webkit-details-marker {
+:is(.sx-news-line, .sx-news-fixes) > summary::-webkit-details-marker {
   display: none;
 }
 
-.sx-news-line > summary > svg {
+:is(.sx-news-line, .sx-news-fixes) > summary > svg {
   flex: none;
   color: var(--sx-ink-subtle);
   transition: transform 260ms var(--sx-ease-out-quint);
 }
 
-.sx-news-line[open] > summary > svg {
+:is(.sx-news-line, .sx-news-fixes)[open] > summary > svg {
   transform: rotate(180deg);
 }
 
@@ -328,18 +338,18 @@ a.sx-news-point-title:focus-visible {
   outline: none;
 }
 
-:is(.sx-news-rest, .sx-news-line > summary):focus-visible,
+:is(.sx-news-rest, .sx-news-line > summary, .sx-news-fixes > summary):focus-visible,
 a.sx-news-point-title:focus-visible::after {
   outline: 2px solid var(--sx-accent);
   outline-offset: -2px;
 }
 
-.sx-news-line > summary:active {
+:is(.sx-news-line, .sx-news-fixes) > summary:active {
   background: var(--sx-tint-2);
 }
 
 @media (hover: hover) {
-  .sx-news-line > summary:hover {
+  :is(.sx-news-line, .sx-news-fixes) > summary:hover {
     background: var(--sx-tint-1);
   }
 
@@ -607,7 +617,7 @@ a.sx-news-point-title:focus-visible::after {
     animation: none;
   }
 
-  .sx-news-line > summary > svg,
+  :is(.sx-news-line, .sx-news-fixes) > summary > svg,
   .sx-news-rest-arrow {
     transition: none;
   }

@@ -53,7 +53,7 @@ Use the words on the screen. A learner does not know MCP, guidance, lesson type,
 ## 3. Name the version, and its fixes
 
 - **Name:** what is in it, in 1 to 5 words. It is what people see in the list of older updates. No moods: "Holding Still" told nobody that the page stops jumping when you press Check.
-- **Fix:** what works now, in one sentence of 60 characters. Fixes are plain words: no icon and no name.
+- **Fix:** what works now, in one sentence of 60 characters. Fixes are plain words, folded under "2 Small Fixes": no icon and no name.
 - **Intro:** leave it out, unless the changes need one sentence in common.
 
 ## 4. Before and after

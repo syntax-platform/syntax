@@ -101,19 +101,20 @@ export function UpdatePicture({ picture, dark }: { picture: NonNullable<Change['
   return <img className="sx-news-picture" data-phone={picture.phone || undefined} src={dark ? picture.night : picture.day} alt="" decoding="async" />
 }
 
-/** What changed: each thing that matters with its sign, or `plain` without, then the small fixes, which are only ever words. */
+/** What changed: each thing that matters with its sign, or `plain` without, then the small fixes, which are only words, folded away under them. */
 export function UpdateChanges({ change, plain = false, onGo }: { change: Change; plain?: boolean; onGo?: () => void }) {
   const { intro, changes, fixes = [], by = [] } = change
+  const list = <ul className="sx-news-fix-list">{fixes.map(fix => <li key={fix}>{fix}</li>)}</ul>
   return (
     <div className="sx-news-changes">
       {intro && <p className="sx-news-intro"><Short of={change.name}>{intro}</Short></p>}
       {changes.length > 0 && <ul>{changes.map(point => <li key={point.title}><Point point={plain ? { ...point, icon: undefined } : point} by={point.by ?? by} onGo={onGo} /></li>)}</ul>}
-      {fixes.length > 0 && (
-        <div className="sx-news-fixes" data-testid="whats-new-fixes">
-          {changes.length > 0 && <h4>Small Fixes</h4>}
-          <ul>{fixes.map(fix => <li key={fix}>{fix}</li>)}</ul>
-        </div>
-      )}
+      {fixes.length > 0 && (changes.length > 0 ? (
+        <details className="sx-news-fixes" data-testid="whats-new-fixes">
+          <summary onClick={fold}>{fixes.length} Small {fixes.length === 1 ? 'Fix' : 'Fixes'}<ChevronDown size={18} strokeWidth={2.2} aria-hidden="true" /></summary>
+          {list}
+        </details>
+      ) : list)}
     </div>
   )
 }
