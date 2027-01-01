@@ -68,6 +68,20 @@ function PlainEditor({ ref, files, open, readOnly, onChange, onFocus }: WorkEdit
     spellCheck={false} autoCapitalize="off" autoCorrect="off" onChange={event => write(event.target.value)} onFocus={() => onFocus(true)} onBlur={() => onFocus(false)} />
 }
 
+/** The code as it stands until the editor is here, in the same place, so nothing is empty and nothing moves. */
+const StillCode = ({ code }: { code: string }) => (
+  <div className="sx-work-still cm-editor" data-testid="work-still">
+    <div className="cm-scroller">
+      <div className="cm-content">
+        {code.split('\n').map((line, n) => {
+          const indent = /^ */.exec(line)![0].length
+          return <div key={n}><span className="cm-gutters cm-lineNumbers"><span className="cm-gutterElement">{n + 1}</span></span><span className="cm-line" style={indent ? { '--indent': indent } as CSSProperties : undefined}>{line || '\u200b'}</span></div>
+        })}
+      </div>
+    </div>
+  </div>
+)
+
 /** Typing is written down this long after the last key, not on every one. */
 const SETTLE_MS = 250
 /** A program that takes long to make is made this long after the last key, before Run is pressed. */
@@ -493,7 +507,7 @@ export function WorkspacePage({ page, context }: { page: PageDoc; context: PageC
             </div>
           </header>
           <div className="sx-work-write" data-over={over || undefined}>
-            {tools ? <tools.Editor ref={editor} files={editorFiles} open={open} editing={tools.editing} places={kept?.cursors} readOnly={over} slip={slip} onSlipGone={handlers.slipGone} onChange={handlers.change} onRun={handlers.run} onCheck={handlers.check} onFocus={setTyping} /> : null}
+            {tools ? <tools.Editor ref={editor} files={editorFiles} open={open} editing={tools.editing} places={kept?.cursors} readOnly={over} slip={slip} onSlipGone={handlers.slipGone} onChange={handlers.change} onRun={handlers.run} onCheck={handlers.check} onFocus={setTyping} /> : <StillCode code={editorFiles.find(file => file.name === open)?.code ?? ''} />}
           </div>
         </section>
         {inPlaces ? null : <Divider way="down" label="Between the Code and What It Does" at={split.words} least={LEAST.words} most={MOST.words} usual={USUAL.words} onMove={(at, done) => setSplit('words', at, done)} />}

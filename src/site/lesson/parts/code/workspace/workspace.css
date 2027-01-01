@@ -127,6 +127,9 @@
 .sx-work .cm-content { padding: 12px 0 var(--clear); caret-color: var(--ink); }
 .sx-work .cm-content:focus-visible { outline: none; }
 .sx-work .cm-editor.cm-focused { outline: none; }
+.sx-work-still .cm-content > div { display: flex; align-items: flex-start; }
+.sx-work-still .cm-gutterElement { display: block; box-sizing: border-box; text-align: right; white-space: nowrap; }
+.sx-work-still .cm-line { flex: 1; min-width: 0; box-sizing: border-box; white-space: break-spaces; }
 .sx-work .cm-cursor { border-left: 2px solid var(--ink); }
 .sx-work .cm-gutters { border: 0; background: none; color: var(--ink-3); }
 .sx-work .cm-lineNumbers .cm-gutterElement { min-width: calc(2ch + 26px); padding: 0 12px 0 10px; font-size: 14px; }

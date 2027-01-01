@@ -11,11 +11,23 @@ import { skipIntroOnNextLoad } from '../../welcome/welcomeIntro'
 import { hasPart } from '../channel'
 import { logInfo, logWarn } from '../log'
 import { readJson, writeText } from '../storage/device'
+import { forgetStill } from '../refresh'
 import { onSetupTold, takeChoices, tellChanged } from './choicesHere'
 import { inDevHome } from './devHome'
 import { TAKEN_COURSES_KEY } from './devHomeKeys'
 import { devSetup } from './devSetup'
 import { devPlace } from './page/devPlace'
+
+/** The page starts a second time, and the S that is on screen stays there through it (index.html). */
+function startAgain(): void {
+  forgetStill()
+  try {
+    sessionStorage.setItem('syntax.boot.again.v1', '1')
+  } catch {
+    // Then the S comes in again.
+  }
+  window.location.reload()
+}
 
 async function bringCourse(id: string): Promise<boolean> {
   try {
@@ -81,7 +93,7 @@ export async function setUpPage(): Promise<void> {
   if (!inDevHome()) return
   if (takeChoices(setup.chosen)) {
     logInfo('dev', 'dev.choices_taken', 'This page starts again with what was chosen for this checkout.', { ...setup.chosen })
-    window.location.reload()
+    startAgain()
     return new Promise(() => {})
   }
   await takeCourses(setup.courses)

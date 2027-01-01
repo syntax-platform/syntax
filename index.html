@@ -113,7 +113,7 @@
       .boot-s .is-edge {
         color: var(--edge);
       }
-      html:is([data-boot='alone'], [data-boot='bar']) .boot-s {
+      html:is([data-boot='alone'], [data-boot='bar']):not([data-boot-again]) .boot-s {
         animation: boot-say 260ms ease-out 150ms both;
       }
 
@@ -561,6 +561,10 @@
           root.toggleAttribute('data-boot-back', !place)
         }
         window.bootFor(path)
+        try {
+          root.toggleAttribute('data-boot-again', !!sessionStorage.getItem('syntax.boot.again.v1'))
+          sessionStorage.removeItem('syntax.boot.again.v1')
+        } catch (e) {}
         // The bar's colour, or the page's own on the sign-in screen, which has no bar (colorMode.ts).
         var strip = theme !== 'dark' ? '#ffffff' : !account && root.dataset.boot === 'middle' ? '#111215' : '#0d0a26'
         var meta = document.querySelector('meta[name="theme-color"]')

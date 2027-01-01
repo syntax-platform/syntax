@@ -8,6 +8,7 @@ import { sceneArrived } from '../shell/space/scenes'
  * when the first page is there it becomes that page's own S, wherever that one stands, and the colours clear.
  */
 const CLEAR_MS = 260
+const S_GOES_MS = 110
 const MOVE_MS = 560
 const PAST_MS = 230
 /** The bar's corner comes down from above Home, where nothing else moves. */
@@ -70,10 +71,13 @@ async function pageIsWhole(boot: HTMLElement) {
   finishArrivals(boot)
 }
 
-/** From the S to a page without one, all of it as one picture: on their own, the S and its ground are seen through. */
+/** From the S to a page without one. The S goes first: over the words of the page it reads as a part of them. */
 async function clearTo(boot: HTMLElement) {
   boot.style.pointerEvents = 'none'
-  await boot.animate?.([{ opacity: 1 }, { opacity: 0 }], { duration: prefersReducedMotion() ? 0 : 240, easing: 'ease-out' }).finished.catch(() => undefined)
+  if (!prefersReducedMotion() && typeof boot.animate === 'function') {
+    for (const said of boot.querySelectorAll('.boot-s, .boot-slow')) said.animate([{ opacity: getComputedStyle(said).opacity }, { opacity: 0 }], { duration: S_GOES_MS, easing: 'ease-in', fill: 'forwards' })
+    await boot.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, delay: S_GOES_MS, easing: 'ease-out', fill: 'both' }).finished.catch(() => undefined)
+  }
   boot.remove()
   boot.style.pointerEvents = ''
 }
