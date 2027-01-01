@@ -86,14 +86,19 @@ test('a lesson that is right is kept, and saved once its explanations were writt
   await close()
 })
 
-test('an explanation that is too long goes to the second look at once, and is refused if it stays so', async () => {
+test('a page that says several things goes back twice to be split, packing it counts, then the second look has it, and it is refused if it stays so', async () => {
   const { send, call, as, close } = await ai()
   const { body: kept } = await send('/api/plans', plan)
   const write = (sent: object[]) => call('POST', `/api/plans/${kept.courseId}/lessons`, as, { lessonId: 'make-it-talk', pages: sent })
   const at = opening.findIndex(page => (page as { kind: string }).kind === 'text')
   const long = { kind: 'text', input: { body: 'Java prints what you ask it to print on the screen. '.repeat(13) } }
   const first = await write(opening.map((page, n) => (n === at ? { ...page, ...long } : page)))
-  assert.match(first.body.next, /## The Second Look[\s\S]*"syntaxFound":\["(?:This page tells|This is) 143 words/)
+  assert.match(JSON.stringify(first.body.problems), /says-several[^}]*143 words|143 words[^}]*says-several/)
+  assert.match(JSON.stringify(first.body.problems), /Give each its own page/)
+  const packed = await write([{ at, input: { body: 'Java prints what you ask, because `println` sends text to the screen, and the quotes mark where the text stops.' } }])
+  assert.match(JSON.stringify(packed.body.problems), /fewer, longer sentences/)
+  const third = await write([{ at, input: { body: long.input.body } }])
+  assert.match(third.body.next, /## The Second Look[\s\S]*It tells 143 words\. This page says several things/)
   const second = await write([{ at, input: { body: long.input.body } }])
   assert.match(second.body.error, /not ready/)
   assert.match(JSON.stringify(second.body.problems), /143 words/)

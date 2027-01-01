@@ -243,7 +243,7 @@ describe('lessonProblems', () => {
     expect(lessonProblems(plan(), { lessons: [written('make-it-talk', ...good)] }, written('give-it-a-name', read('Each line runs in turn.'), gaps)).map(problem => `${problem.at} ${problem.code}`)).toEqual(['pages lesson-short'])
     expect(found(written('make-it-talk', ...good, ...good, ...good))).toContain('pages lesson-long')
     expect(found(written('make-it-talk', ask(), ...doing, read('That is all.')))).toEqual(['pages[4] ends-telling'])
-    expect(lessonProblems(plan(), { lessons: [written('make-it-talk', ...good)] }, written('give-it-a-name', ask(), told('word '.repeat(121)), ...doing)).map(problem => `${problem.at} ${problem.code}`)).toEqual(['pages[1] telling-long'])
+    expect(lessonProblems(plan(), { lessons: [written('make-it-talk', ...good)] }, written('give-it-a-name', ask(), told('word '.repeat(121)), ...doing)).map(problem => `${problem.at} ${problem.code}`)).toEqual(['pages[1] says-several'])
     expect(found(written('go-round-again', ask(), read('A loop runs lines again.'), order, ...good.slice(3)), [written('make-it-talk', ...good)])).toEqual([])
   })
 })
@@ -473,13 +473,13 @@ describe('the level of a course', () => {
   it('lets a page that tells be as short as one sentence, and never an essay', () => {
     const codes = (page: PageDoc, level: Level = 'beginner') => lessonProblems({ ...plan(), level }, { lessons: [written('make-it-talk', ask(), order, read('Each line runs in turn.'), ask(), ask())] }, { id: 'give-it-a-name', name: 'x', pages: [page] } as LessonDoc).map(({ code }) => code).filter(code => /^telling|^not-ex|^says-|^to-the-/.test(code))
     expect(codes(told('It prints.'))).toEqual([])
-    expect(codes(told('word '.repeat(90)))).toEqual([])
-    expect(codes(told('word '.repeat(91)))).toEqual(['telling-long'])
-    expect(codes(told('word '.repeat(91)), 'university')).toEqual(['telling-long'])
+    expect(codes(told('word '.repeat(45)))).toEqual([])
+    expect(codes(told('word '.repeat(46)))).toEqual(['says-several'])
+    expect(codes(told('word '.repeat(91)), 'university')).toEqual(['says-several'])
     expect(codes(told('```python\nscore = 0\nprint(score)\n```'))).toEqual(['says-nothing'])
     expect(codes(told('Pick the one thing they need for the next question: a loop runs lines again.'))).toEqual(['to-the-writer'])
     // A worked sum and a program are shown, not told.
-    expect(codes(told(`${'word '.repeat(80)}\n\n${'$2x + 3 = 11$\n'.repeat(9)}\n\`\`\`python\n${'print(1)\n'.repeat(9)}\`\`\``))).toEqual([])
+    expect(codes(told(`${'word '.repeat(40)}\n\n${'$2x + 3 = 11$\n'.repeat(9)}\n\`\`\`python\n${'print(1)\n'.repeat(9)}\`\`\``))).toEqual([])
     expect(codes({ id: 'a', kind: 'keypad', input: { prompt: 'How many?', sameAs: '3' } } as PageDoc)).toEqual(['not-explained'])
     // The one who mends it no longer has the plan before them.
     expect(lessonProblems(plan(), { lessons: [written('make-it-talk', ask(), order, read('Each line runs in turn.'), ask(), ask())] }, { id: 'give-it-a-name', name: 'x', pages: [ask()] } as LessonDoc).find(({ code }) => code === 'not-explained')!.message).toContain('Why does the text show without its quotes?')
@@ -505,13 +505,16 @@ describe('the level of a course', () => {
     expect(codes(read('A **circuit** with a gap is an **open circuit**, and without one a **closed circuit**. **Voltage** is counted in **volts (V)**, **V** or **12**.'))).toEqual([])
   })
 
-  it('lets a lesson open by saying what it is, and still wants at least as many pages to do as pages they read', () => {
+  it('lets a lesson open by saying what it is, and still wants at least as many pages to do as pages they read, with told pages in a row as one', () => {
     const doing = Array.from({ length: 6 }, () => ask())
     const later = (...pages: PageDoc[]) => lessonProblems(plan(), { lessons: [written('make-it-talk', ask(), order, read('Each line runs in turn.'), ask(), ask())] }, written('give-it-a-name', ...pages)).map(problem => problem.code).filter(code => /^opens|^tells/.test(code))
     expect(later(read('It prints.'), ...doing)).toEqual([])
     expect(later(ask(), read('It prints.'), ...doing)).toEqual([])
     expect(later(ask(), read('It prints.'), ask(), read('It stops.'), ask(), ask())).toEqual([])
-    expect(later(read('It prints.'), read('It stops.'), ask(), ask())).toEqual(['tells-more'])
+    expect(later(read('It prints.'), ask(), read('It stops.'), ask())).toEqual(['tells-more'])
+    expect(later(ask(), read('It prints.'), read('It stops.'), ask(), ask())).toEqual([])
+    expect(later(ask(), read('word '.repeat(45)), read('word '.repeat(46)), ask())).toContain('tells-more')
+    expect(later(ask(), ...['One.', 'Two.', 'Three.', 'Four.'].map(said => read(said)), ...doing)).toEqual(['tells-more'])
     expect(later(ask(), read('It prints.'), ask(), read('It stops.'), ...doing)).toEqual([])
   })
 

@@ -3,23 +3,25 @@
 // it gets back. What is left goes back once; then the best version that is right is kept.
 import type { PageDoc } from './doc.js'
 import { explanationsIn } from './plan.js'
-import { proseOf, saidIn, wordCount } from './said.js'
+import { proseOf, saidIn, TELLING, wordCount } from './said.js'
 
 /** One explanation said again: the whole page, and what was wrong with it. A good page is not sent. */
 export interface Looked { at: number; page: string; wrong?: string }
 
 /** How often an explanation goes back before the best version that is right is kept. */
 export const LOOK_TRIES = 2
-/** Words of prose a page may grow to in its fixes, or as many as it had before, if that was more. Only a warning: a page
- *  is never pushed shorter. */
-const MOST_WORDS = 40
+/** Words of prose a page may grow to in its fixes, or as many as it had before, if that was more. */
+const MOST_WORDS = TELLING.oneIdea
 
 /** A sentence Syntax is sure is not simple and clear, and why. */
 export interface Marked { sentence: string; why: string }
 
 const LIKE_A_PERSON = /\b(?:graph|curve|parabola|bracket|equation|formula|table|loop|condition|program|computer|light|atoms?|molecules?)\s+(?:wants?|decides?|knows?|tries|cares?|turns)\b/i
 const NOBODY_SAYS = /\b(?:utili[sz]e[sd]?|substitut(?:e|ing)|increment(?:s|ed)?|iterat(?:e|es|ing)|execut(?:e|es|ed)|accumulates?|propagates?|undergo(?:es)?|precedence|initiates?|regulates?|thereby|via|respectively|yields?|denotes?|in order to|it is important|note that|notice that|simply|obviously|crucial|powerful|fundamental)\b/i
-const JOINERS = /, which\b|\bbecause\b|, so\b|;|\bso that\b|\btherefore\b|\bthus\b|\bsince\b|, and\b|, (?:making|giving|causing|meaning|leading|creating)\b/gi
+const JOINERS = /, which\b|\bbecause\b|, so\b|;|\bso that\b|\btherefore\b|\bthus\b|\bsince\b|\buntil\b|, and\b|, (?!(?:every|no|some|any)?thing\b|including\b|according\b|during\b|string\b|spring\b|morning\b|evening\b)[a-z]+ing\b/gi
+/** What a page that says several things is told. It asks for pages, never for fewer words: fewer, longer sentences are
+ *  the same page. */
+export const SAY_SEVERAL = 'This page says several things. Give each its own page, in order, with --- on a line of its own between them, and keep the sentences short. A page that says one thing stays one page.'
 /** A bit of maths small enough to sit in a sentence: a letter, a number, a point, or a letter equal to a number. */
 const small = (maths: string) => {
   const flat = maths.replace(/\s|\\[,;! ]/g, '').replace(/\\frac\{\d+\}\{\d+\}/g, 'F')
@@ -86,6 +88,8 @@ function orderOnPage(text: string, earlier: readonly string[]): Marked[] {
 function unclearOnPage(text: string): Marked[] {
   const found: Marked[] = []
   const lines = linesOf(text)
+  const told = wordCount(proseOf(text))
+  if (told > TELLING.oneIdea) found.push({ sentence: sentencesOf(text)[0] ?? text.slice(0, 60), why: `It tells ${told} words. ${SAY_SEVERAL}` })
   if (lines[0]?.maths) found.push({ sentence: lines[0].line, why: "It starts with maths before saying what we're looking at. Say that first." })
   // A run of bullets that are one sentence in pieces, or numbers that never say what they show.
   for (let n = 0; n < lines.length; n++) {
@@ -146,6 +150,13 @@ export function answersNext(pages: readonly PageDoc[], at: number, text: string)
   return done ? `It works out ${done}, which the question after it asks, so that question is answered before it is asked. Take other numbers here.` : null
 }
 
+/** A sentence that joins three claims or more: "It runs until x stops, and the loop ends, saving time." */
+export const packedIn = (text: string) => sentencesOf(text).find(sentence => (proseOf(sentence).match(JOINERS)?.length ?? 0) > 1)
+/** A long page said again as fewer, longer sentences, one of them packed: the same page, not a split. */
+export function packed(old: string, now: string): boolean {
+  return wordCount(proseOf(old)) > TELLING.oneIdea && pagesIn(now).length < 2 && sentencesOf(now).length < sentencesOf(old).length && !!packedIn(now)
+}
+
 /** The words of a sentence that carry its meaning: not its code, maths or short words. */
 const wordsOf = (text: string) => new Set(proseOf(text).toLowerCase().match(/[a-z']{3,}/g) ?? [])
 const stops = (text: string) => (text.match(/[.!?](?=\s|$)/g) ?? []).length
@@ -178,7 +189,8 @@ export function lookedNotes(pages: readonly PageDoc[], sent: unknown): { texts: 
     const found: string[] = []
     if (onlySplit(said, text)) found.push('You split it. Say what it means instead, in plain words, as if the old page was not there.')
     const words = mostWords(text)
-    if (words > Math.max(MOST_WORDS, wordCount(proseOf(said)))) found.push(`A page of it has ${words} words now, not counting maths and code, and about ${MOST_WORDS} is plenty. If it says two things, give the other its own page.`)
+    if (words > Math.max(MOST_WORDS, wordCount(proseOf(said)))) found.push(`A page of it has ${words} words now, not counting maths and code. ${SAY_SEVERAL}`)
+    if (packed(said, text)) found.push(`It says the same things in fewer, longer sentences. ${SAY_SEVERAL}`)
     for (const { sentence, why } of unclear(text, earlier)) found.push(`"${sentence}": ${why}`)
     for (const part of leaning(text)) found.push(`The page after --- begins "${part.slice(0, 40)}". A new page has to make sense on its own: say what it is about.`)
     const lost = lostFrom(pages, at, said, text)

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { PageDoc } from '../src/doc.js'
-import { bestLooked, joinedPages, lookedNotes, onlySplit, splitPages, unclear } from '../src/second-look.js'
+import { bestLooked, joinedPages, lookedNotes, onlySplit, packed, splitPages, unclear } from '../src/second-look.js'
 
 const text = (body: string) => ({ id: 't', kind: 'text', input: { body } }) as PageDoc
 
@@ -11,6 +11,16 @@ describe('the second look', () => {
     expect(marked[1]!.why).toMatch(/Maths is run into it/)
     expect(unclear('This graph is a U shape. Its lowest point is called the **vertex**. Here, the vertex is at $(2, 1)$.')).toEqual([])
     expect(unclear('You can read the vertex from the equation.\n$y = (x - 2)^2 + 1$\nThe 2 tells you how far right it is.')).toEqual([])
+  })
+
+  it('asks a page that says several things for a page each, and knows the same page in fewer, longer sentences', () => {
+    const long = 'Scope is where a variable can be used. A variable exists only inside the braces where it was made. A method has its own variables. A loop variable ends with its loop. A block can stand alone or belong to an if, a while or a for, and its variables end with it too.'
+    expect(unclear(long)[0]!.why).toMatch(/^It tells 5\d words\. This page says several things\. Give each its own page/)
+    expect(unclear('A stretched spring pulls back, and its pull grows in step with its stretch. This is Hooke\'s law.')).toEqual([])
+    expect(unclear('With no air in the way, everything near the ground falls the same way, heavy or light, speeding up as it goes.')).toEqual([])
+    expect(packed(long, 'Scope is where a variable can be used, until its braces close, ending with its loop or method.')).toBe(true)
+    expect(packed(long, 'Scope is where a variable can be used.\n---\nA loop variable ends with its loop.')).toBe(false)
+    expect(lookedNotes([text(long)], [{ at: 0, page: 'Scope is where a variable can be used, until its braces close, ending with its loop or method.' }]).notes.get(0)!.join(' ')).toMatch(/fewer, longer sentences/)
   })
 
   it('marks bullets that are one sentence in pieces, and maths before any words', () => {

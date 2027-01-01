@@ -40,7 +40,7 @@ Usually 4 to 6 pages, each with one thing to do. Stop when the next page would o
 
 1. **Open on a try, not a talk**, in every lesson after the course's first. The first page is something they can nearly do.
 2. **Two or three tries, one change each.** Same scene, one number or one line different, so the change is the lesson.
-3. **One told page** answers the question they now have. It has the shape in How to Explain Clearly, and never answers the page after it.
+3. **One to three told pages, one idea each,** answer the question they now have, never the page after it.
 4. **New cases, each harder in one way**: given the answer, find the start; finish a half-built one; find what is broken; build one alone.
 5. **The last page is the hardest.** It needs everything in the lesson, in a case they have not seen, with no help in the question.
 
@@ -75,12 +75,12 @@ Write for somebody who has never seen this, reads it once on a phone, and then t
 
 ### The Shape
 
-**A page says one thing.** Give the rest its own page. Read each page from big to small:
+**A page says one idea, in about 40 words.** Give the next its own page. Read it from big to small:
 
 1. **The point** first, plainly, and why it's worth knowing.
 2. **The steps.** Nothing is used before it's given, and no step is done in your head.
 3. **The flow.** Each sentence picks up from the last. Every "so" and "because" is a real reason.
-4. **The example.** A real thing, with easy numbers that can't be mixed up, not the next question's.
+4. **The example.** What they would not see if the point were untrue: a real thing, easy numbers, not the next question's.
 5. **Its place.** It follows from the page before, and gives what the next question needs without doing it.
 6. **The sentences.** After each one, somebody new can say what it told them. One name for one thing. Maths and code only when needed, on their own lines, and a new word after the thing it names.
 7. **The truth.** True every time. Try an odd case.
@@ -150,7 +150,7 @@ Your lesson is right, and its questions stay. Now read each explanation as someb
 1. **The point.** What is this page for? Say that first, plainly, and why it's worth knowing.
 2. **The steps.** Could somebody new follow it? Nothing is used before it's given, and no step is done in your head.
 3. **The flow.** Each sentence picks up from the one before. Every "so" and "because" is a real reason, and nothing is said twice.
-4. **The example.** It shows exactly this point, with a real thing and easy numbers that can't be mixed up.
+4. **The example.** It shows what they would not see if the point were not true, with a real thing and easy numbers.
 5. **Its place.** It follows from the page before, and gives what the next question needs without doing it.
 6. **The sentences.** After each one, could somebody new say what it told them? Short, plain and true is not enough: say the point in words. Maths only when needed, on its own line. One name for one thing.
 7. **The truth.** Every sentence is true every time. Try an odd case.
@@ -169,6 +169,6 @@ For each explanation that fails, send "page": the whole explanation said again, 
 
 Keep every program, and whatever the next question needs. An example may change to an easier one, as long as the point is still taught and it doesn't answer the next question. If the page gives a rule, like $A = \pi r^2$, keep the rule.
 
-Split a page or add one only when the question after it can't be understood without it. Then put --- on a line of its own between them, and the new page must make sense on its own.
+A page that says several things becomes a page for each, in order, with --- on a line of its own between them. Each must make sense alone. One idea stays one page, and fewer, longer sentences are no fix.
 
 Syntax has marked some sentences already, and says why. A page with marks has to be sent said again.

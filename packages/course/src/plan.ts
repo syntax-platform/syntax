@@ -101,7 +101,7 @@ export interface Plan {
   later: string[]
   lessons: (z.infer<typeof PlannedLesson> & { id: string })[]
   /** Refused lessons, by id, so that mending one takes only its changed pages. */
-  drafts?: Record<string, { pages: Record<string, unknown>[]; words: PlannedWord[]; /** The pages its refusal named. */ refused?: number[]; problems?: Problem[]; /** Its explanations are in the second look: the lesson as it was right, the tries so far, and what is left on each page. */ look?: { right: Record<string, unknown>[]; tries: number; left?: Record<string, string[]> } }>
+  drafts?: Record<string, { pages: Record<string, unknown>[]; words: PlannedWord[]; /** The pages its refusal named. */ refused?: number[]; problems?: Problem[]; /** How often it went back for a page that says several things. */ splits?: number; /** Its explanations are in the second look: the lesson as it was right, the tries so far, and what is left on each page. */ look?: { right: Record<string, unknown>[]; tries: number; left?: Record<string, string[]> } }>
 }
 
 /** Whether a word that a later lesson explains may not be used before it. An everyday word ("battery", "double", "text")
@@ -621,7 +621,8 @@ export const lessonFixes = {
   'workspace-not-alone': 'Send the workspace as the only page of its lesson, with the explaining in its "teach". What the other pages do goes in a lesson before it.',
   'not-explained': 'Show one worked step and explain why it works. Put it before a question that needs an unfamiliar method, or after a prediction the learner can already make.',
   'many-new-words': 'Keep the word this page is about. Take the others out of it, and give each to the page where it is first used, with its meaning in a short sentence before the question.',
-  'tells-more': 'Leave a text page out, or make it a page to do. A lesson needs at least as many pages to do as pages to read.',
+  'says-several': 'This page says several things. Give each its own page, in order, and keep the sentences short. Two or three told pages may stand in a row.',
+  'tells-more': 'Leave a text page out, or make it a page to do. A lesson needs at least as many pages to do as pages to read, and never more than three told pages in a row.',
   'lesson-long': 'Cut what the next lesson does not need, or plan a second lesson for the rest with plan_course.',
   'word-unexplained': 'Say it in everyday words, or explain it on this page and send it in "words" with its meaning.',
   'word-asked-first': 'Name it on a text page after the first tries, with what it means. Or say what it means in a short sentence before the question.',
@@ -737,6 +738,21 @@ const ONLY_POINTING = 3
 export const planInEnglish = (plan: Pick<Plan, 'goal' | 'lessons'>) => inEnglish([plan.goal, ...plan.lessons.map(({ can }) => can)].join('\n'))
 
 /** Two short ones can stand in a sentence. More, or two long ones, is a calculation told instead of shown. */
+/** The most told pages that stand in a row, one idea each. */
+const TOLD_IN_A_ROW = 3
+/** Told pages in a row, as the explanations they are: a run holds up to three pages and `TELLING.most` words together. */
+function readingRuns(pages: readonly PageDoc[]): PageDoc[][] {
+  const runs: PageDoc[][] = []
+  const words = (run: readonly PageDoc[]) => run.reduce((sum, page) => sum + wordCount(proseOf(saidIn(page))), 0)
+  pages.forEach((page, n) => {
+    if (page.kind !== 'text') return
+    const last = runs.at(-1)
+    if (last && last.at(-1) === pages[n - 1] && last.length < TOLD_IN_A_ROW && words([...last, page]) <= TELLING.most) last.push(page)
+    else runs.push([page])
+  })
+  return runs
+}
+
 const tooManyEquations = (equations: readonly string[]) => equations.length > 2 || equations.filter(one => one.replace(/\s/g, '').length > 5).length > 1
 
 /** What Syntax sees in a new lesson that only the plan can show: words nobody explained, and lessons that all go the same way. */
@@ -752,22 +768,27 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
   if (alone && pages.length > 1) add(null, 'workspace-not-alone', `A workspace fills the screen and is a whole lesson, and this lesson has ${pages.length} pages.`)
   const guided = pages.some(page => wordCount(codeExplanation(page)) > 0)
   if (!alone && !guided && pages.length < (opening ? OPENING_PAGES.least : LESSON_PAGES.least)) add(null, 'lesson-short', `This lesson has ${pages.length} pages.`)
-  if (pages.length > (opening ? OPENING_PAGES.most : LESSON_PAGES.most)) add(null, 'lesson-long', `This lesson has ${pages.length} pages.`)
+  const telling = pages.filter(page => page.kind === 'text').map(page => ({ page, words: wordCount(proseOf(saidIn(page))) }))
+  const reading = readingRuns(pages)
+  // One explanation given a page for each idea is one page to read.
+  const screens = pages.length - telling.length + reading.length
+  if (screens > (opening ? OPENING_PAGES.most : LESSON_PAGES.most)) add(null, 'lesson-long', `This lesson has ${screens} pages.`)
   else {
     const words = pages.reduce((sum, page) => sum + wordCount(saidIn(page)), 0)
     if (words > LESSON_WORDS) add(null, 'lesson-long', `This lesson is ${words} words to read, and ${LESSON_WORDS} is the most.`)
   }
 
   if (pages.length > 1 && isReading(pages.at(-1)!)) add(pages.length - 1, 'ends-telling', 'The lesson ends by telling, so nobody knows whether the learner can do it.')
-  const telling = pages.filter(page => page.kind === 'text').map(page => ({ page, words: wordCount(proseOf(saidIn(page))) }))
   // The goal, done alone at the end, brings nothing new to explain.
   const practice = !!own && own === plan.lessons.at(-1) && at > 0 && !own.words.length
   if (!alone && !guided && !practice && !pages.some(page => isReading(page) || page.kind === 'read-code')) {
     const wonders = plan.lessons.find(one => one.id === lesson.id)?.asks
     add(null, 'not-explained', wonders ? `No page of this lesson answers what they wonder: "${wonders}"` : 'No page of this lesson explains anything.')
   }
-  for (const { page, words } of telling) if (words > TELLING.most) add(pages.indexOf(page), 'telling-long', `This page tells ${words} words, and ${TELLING.most} is the most.`)
-  if (!opening && pages.length >= LESSON_PAGES.least && telling.length > 1 && telling.length >= pages.length - telling.length) add(pages.indexOf(telling.at(-1)!.page), 'tells-more', `${telling.length} of the ${pages.length} pages are only for reading.`)
+  for (const { page, words } of telling) if (words > TELLING.oneIdea) add(pages.indexOf(page), 'says-several', `This page tells ${words} words, and one idea takes about ${TELLING.oneIdea - 5}.`)
+  const doing = pages.length - telling.length
+  if (!opening && pages.length >= LESSON_PAGES.least && reading.length > 1 && reading.length >= doing) add(pages.indexOf(reading.at(-1)!.at(-1)!), 'tells-more', `${reading.length} of the ${screens} pages are only for reading.`)
+  else for (const [n, page] of pages.entries()) if (n >= TOLD_IN_A_ROW && pages.slice(n - TOLD_IN_A_ROW, n + 1).every(one => one.kind === 'text')) { add(n, 'tells-more', `${TOLD_IN_A_ROW + 1} pages in a row are only for reading.`); break }
   for (const { at, field, said } of explanationsIn(pages)) {
     if (field === 'body' && wordCount(proseOf(said)) < 2) add(at, 'says-nothing', 'This page shows an example, and never says what it is.')
     const aside = /\bthe (?:next|following) question\b|\bthe learners?\b|questionAfterIt/i.exec(said)?.[0]
