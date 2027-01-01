@@ -2,7 +2,7 @@
 // so the words of guidance/ are handed out there, each just before it is needed: how a course climbs, before the plan;
 // how a lesson is written, before the first one; The Core again, in short, before each of the others. The rules a plan and a lesson
 // are held to are the course's own, in packages/course/src/plan.ts.
-import { lessonTypeInShort, LEVEL_NAMES, LEVELS, readingsOf, simulationsAbout, simulationType, somethingToMake, typesFor, valuesOf, type CourseDoc, type LessonDoc, type LessonTypes, type Level, type Simulation } from '@syntax-platform/course'
+import { lessonTypeInShort, LEVEL_NAMES, LEVELS, readingsOf, SIMULATIONS, simulationsAbout, simulationsOfKind, somethingToMake, typesFor, valuesOf, type CourseDoc, type LessonDoc, type LessonTypes, type Level, type Simulation, type WithSimulations } from '@syntax-platform/course'
 import { rulesOf } from '@syntax-platform/course/languages'
 import { codeTopic, explanationsIn, howToMend, levelOf, namedBy, nextLesson, OPENING_PAGES, pagesNamed, PICTURE_ASK, runsHere, standsAlone, stumbles, subjectWords, workIn, writeIn, type Plan, type PlanInput } from '@syntax-platform/course/plan'
 import { ASKING, BEFORE_YOU_SEND, CORE, CORE_AGAIN, COURSE_CLIMBS, COURSE_OPENS, EXPLAIN_AGAIN, HOW_TO_WRITE, LEVEL_NOTES, shown, subjectOf, topicsFor } from './guidance.ts'
@@ -29,7 +29,7 @@ const withWord = (topic: string) => subjectWords(topic).map(word => `"${word}"`)
 const bullets = (lines: string[]) => lines.map(line => `- ${line}`).join('\n')
 
 /** The lesson types this course may use and what each is for, from the one list. Only those that can show what it is about: a Java course has no Python pages. */
-const typesIn = (about: About, finished: LessonTypes) => Object.entries(typesFor(about.subject)).filter(([kind]) => finished.get(kind) && runsHere(kind, about.subject, codeTopic(about)) && (kind !== 'simulation' || simulationsAbout(about.subject, topicOf(about)).length))
+const typesIn = (about: About, finished: LessonTypes) => Object.entries(typesFor(about.subject)).filter(([kind]) => finished.get(kind) && runsHere(kind, about.subject, codeTopic(about)) && (!simulationsOfKind(kind) || simulationsAbout(about.subject, topicOf(about)).length))
 
 type Settable = ReturnType<typeof readingsOf>[string]
 /** The screens of a simulation: what stands on each, what can be set and left out, and what can be checked. What an earlier screen has too is only named again. */
@@ -68,7 +68,8 @@ function screensInShort(screens: Simulation['screens']): string {
 function simulationsIn(about: About): string[] {
   const found = simulationsAbout(about.subject, topicOf(about)).slice(0, 2)
   if (!found.length) return []
-  return [`## Simulations\n\nA "simulation" page has one of these. Copy this shape: ${JSON.stringify({ id: 'half', kind: 'simulation', input: simulationType.example })}\n\n${bullets([...simulationType.advice])}\n\nFor this topic:\n\n${bullets(found.map(([key, { shows, screens }]) => `${key}: ${shows}.\n${screensInShort(screens)}`))}`]
+  const { kind, example, advice } = SIMULATIONS[about.subject as WithSimulations].type
+  return [`## Simulations\n\nA "${kind}" page has one of these. Copy this shape: ${JSON.stringify({ id: 'try', kind, input: example })}\n\n${bullets([...advice])}\n\nFor this topic:\n\n${bullets(found.map(([key, { shows, screens }]) => `${key}: ${shows}.\n${screensInShort(screens)}`))}`]
 }
 
 const howItClimbs = (about: About) => [COURSE_CLIMBS, ...(subjectOf(about.subject) ? [shown(subjectOf(about.subject)!.order)] : []), ...topicsFor(subjectOf(about.subject), topicOf(about)).map(shown)]

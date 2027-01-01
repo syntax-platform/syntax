@@ -5,17 +5,14 @@ import { createServer } from 'node:http'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { build } from 'esbuild'
 import { chromium } from 'playwright-core'
+import { simulations } from './simulation-files.mjs'
 
-const OURS = fileURLToPath(new URL('../packages/course/src/lesson-types/core/simulation/', import.meta.url))
 const HERE = fileURLToPath(new URL('../public/simulations/', import.meta.url))
 const AT_ONCE = 5
 const PATIENCE_MS = 30_000
 const [, , pictures, ...only] = process.argv
 
-const { outputFiles } = await build({ stdin: { contents: `export { MATHS_SIMULATIONS as maths } from './maths/index'; export { SCIENCE_SIMULATIONS as science } from './science/index'`, resolveDir: OURS, loader: 'ts' }, bundle: true, write: false, format: 'esm' })
-const subjects = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`)
 /** Something other than what stands there: on, the last word, and a number a third of the way. */
 const other = setting => setting.kind === 'switch' ? true : setting.kind === 'choice' ? setting.of.at(-1) : setting.kind === 'list' ? [2, 3, 3, 4].map(n => Math.min(setting.to, n)).slice(0, setting.most) : Math[setting.whole ? 'round' : 'abs'](setting.from + (setting.to - setting.from) * 0.7)
 
@@ -32,7 +29,7 @@ const readable = screen => Object.entries({ ...screen.set, ...screen.tells }).fi
 const server = createServer((request, response) => {
   try { response.setHeader('content-type', 'text/html').end(readFileSync(join(HERE, new URL(request.url, 'http://x').pathname))) } catch { response.writeHead(404).end() }
 }).listen(0)
-const jobs = Object.values(subjects).flatMap(all => Object.entries(all)).filter(([name]) => !only.length || only.includes(name))
+const jobs = Object.entries(simulations).filter(([name]) => !only.length || only.includes(name))
   .flatMap(([name, { file, screens }]) => Object.entries(screens).map(([key, screen]) => ({ name, key, screen, file: `${name}-${file.version}.html` })))
 if (pictures) mkdirSync(pictures, { recursive: true })
 const browser = await chromium.launch({ channel: 'chrome' })

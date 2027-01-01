@@ -1,20 +1,11 @@
 // A page where the learner changes a PhET simulation until it shows what is asked, and Syntax looks inside it on Check.
+// This is what every one of them shares. Each subject makes a lesson type of its own from it, with its own simulations and
+// example (../../<subject>/simulation), and ../../simulations.ts holds them all.
 import { z } from 'zod'
-import { mentions } from '../../../course-types.js'
 import type { LessonType } from '../../../lesson-types.js'
-import { readingsOf, type Screen, type Simulation, type Simulations, type Thing } from './define.js'
+import { readingsOf, type Screen, type Simulations, type Thing } from './define.js'
 import { cannotWant, factsInWords, goalInWords, meets, missInWords, nameOf } from './goal.js'
 import { typedIn } from './steady.js'
-import { MATHS_SIMULATIONS } from './maths/index.js'
-import { SCIENCE_SIMULATIONS } from './science/index.js'
-
-/** Which simulations each subject has. A subject that is not here has none. */
-export const SIMULATIONS: Readonly<Record<string, Simulations>> = { maths: MATHS_SIMULATIONS, science: SCIENCE_SIMULATIONS }
-export const ALL_SIMULATIONS: Simulations = Object.assign({}, ...Object.values(SIMULATIONS))
-
-/** The simulations of a subject that are about this topic, for the AI that writes the course. */
-export const simulationsAbout = (subject: string, topic: string): [string, Simulation][] =>
-  Object.entries(SIMULATIONS[subject] ?? {}).filter(([, { about }]) => mentions(topic, about))
 
 const named = (names: Iterable<string>) => [...names].map(name => `"${name}"`).join(', ')
 /** What a thing can be, as an author writes it. */
@@ -32,15 +23,14 @@ function fits(thing: Thing, value: unknown): boolean {
 /** As many as are remembered while the hand is on the simulation, each short enough to read in one look. */
 const MOST_STEPS = 4
 const LONGEST_STEP = 110
-/** More than this is more than one thing to find out. */
-/** A chemical equation has four numbers, and is balanced. */
+/** A chemical equation has four numbers, and is balanced. More than that is more than one thing to find out. */
 const MOST_GOALS = 5
 
 const Wanted = z.union([z.number(), z.string(), z.boolean(), z.strictObject({ from: z.number().optional(), to: z.number().optional() })])
 const Reading = z.union([z.number(), z.string(), z.boolean(), z.null()])
 const shape = z.strictObject({
   prompt: z.string().trim().min(1).max(200).describe('What the learner has to make it show, in one sentence they work out first: "Make the slope half as steep."'),
-  name: z.string().describe('The simulation, from the list for this topic, such as "bending-light".'),
+  name: z.string().describe('The simulation, from the list for this topic.'),
   screen: z.string().optional().describe('The screen it opens on, such as "prisms". Left out, its first.'),
   set: z.record(z.string(), z.union([z.boolean(), z.number(), z.string(), z.array(z.number())])).optional().describe('How it stands when it opens, so the learner starts at what matters: { "below": "glass", "laser": true }. Each screen lists its own.'),
   hide: z.array(z.string()).optional().describe('What to leave out because these steps do not use it: ["tools"]. Each screen lists its own.'),
@@ -51,17 +41,17 @@ const shape = z.strictObject({
 })
 export type SimulationInput = z.infer<typeof shape>
 
-export function simulationAt({ name, screen }: Pick<SimulationInput, 'name' | 'screen'>): { title: string; version: string; screen: Screen } | undefined {
-  const known = ALL_SIMULATIONS[name]
-  const at = known && (screen === undefined ? Object.values(known.screens)[0] : known.screens[screen])
-  return at && { title: known.title, version: known.file.version, screen: at }
+/** The screen a page opens on: the one it names, or else the first. */
+export const screenIn = (simulations: Simulations, { name, screen }: { name: string; screen?: string }): Screen | undefined => {
+  const known = simulations[name]
+  return known && (screen === undefined ? Object.values(known.screens)[0] : known.screens[screen])
 }
 
-const SimulationInput = shape.superRefine((input, ctx) => {
+const inputFor = (simulations: Simulations) => shape.superRefine((input, ctx) => {
   const wrong = (path: PropertyKey[], message: string) => ctx.addIssue({ code: 'custom', path, message })
-  const known = ALL_SIMULATIONS[input.name]
-  if (!known) return wrong(['name'], `There is no simulation "${input.name}". Those there are: ${Object.keys(ALL_SIMULATIONS).join(', ')}.`)
-  const screen = input.screen === undefined ? Object.values(known.screens)[0]! : known.screens[input.screen]
+  const known = simulations[input.name]
+  if (!known) return wrong(['name'], `There is no simulation "${input.name}". Those there are: ${Object.keys(simulations).join(', ')}.`)
+  const screen = screenIn(simulations, input)
   if (!screen) return wrong(['screen'], `"${input.name}" has no screen "${input.screen}". It has: ${Object.keys(known.screens).join(', ')}.`)
   const { set = {}, hide = {} } = screen
   for (const [name, value] of Object.entries(input.set ?? {})) {
@@ -90,9 +80,9 @@ const SimulationInput = shape.superRefine((input, ctx) => {
 
 /** What an AI sent, with the slips that have one meaning put right: a span told as "min" and "max", more goals than may
  *  be asked for where some only say what "set" does already, and a part left out that is not there, or that the learner has to use. */
-export function simulationTidied<Sent extends Record<string, unknown>>(sent: Sent): Sent {
+const tidied = (simulations: Simulations) => <Sent extends Record<string, unknown>>(sent: Sent): Sent => {
   const { goal, set, hide } = sent
-  const screen = simulationAt({ name: String(sent.name), screen: sent.screen as string | undefined })?.screen
+  const screen = screenIn(simulations, { name: String(sent.name), screen: sent.screen as string | undefined })
   if (!screen || !goal || typeof goal !== 'object') return sent
   const spans = Object.entries(goal).map(([name, wanted]): [string, unknown] => {
     if (!wanted || typeof wanted !== 'object') return [name, wanted]
@@ -107,57 +97,59 @@ export function simulationTidied<Sent extends Record<string, unknown>>(sent: Sen
 }
 
 /** What can be typed on a page whose question needs a decimal, in the learner's words, or nothing. */
-export function typedOn({ name, screen, goal, hide }: SimulationInput): { label: string; unit: string; from: number; to: number } | undefined {
-  const at = simulationAt({ name, screen })!.screen, thing = at.set?.[typedIn(at, goal, hide) ?? '']
+export function typedIntoScreen(screen: Screen, { goal, hide }: SimulationInput): { label: string; unit: string; from: number; to: number } | undefined {
+  const thing = screen.set?.[typedIn(screen, goal, hide) ?? '']
   return thing?.kind === 'number' ? { label: nameOf(thing).replace(/^the (.)/, (_, letter: string) => letter.toUpperCase()), unit: thing.unit.trim(), from: thing.from, to: thing.to } : undefined
 }
 
-const goalsOf = (input: SimulationInput) => {
-  const readings = readingsOf(simulationAt(input)!.screen)
-  return Object.entries(input.goal).map(([name, wanted]) => ({ name, wanted, thing: readings[name]! }))
-}
 /** `now` is what stood in it at the last look. `touched`: it was changed since it opened, or since it was last wrong. */
 export const SimulationAnswer = z.strictObject({ now: z.record(z.string(), Reading), touched: z.boolean() })
 export type SimulationAnswer = z.infer<typeof SimulationAnswer>
 
-export const simulationType: LessonType<SimulationInput, SimulationAnswer> = {
-  kind: 'simulation',
-  name: 'Simulation',
-  does: 'Change a Simulation',
-  purpose: 'The learner changes a PhET simulation until it shows what is asked, and Syntax looks inside it to check.',
-  task: 'Change the simulation',
-  warnWithoutWhy: true,
-  input: SimulationInput,
-  question: {
-    first: 'Change the Simulation First',
-    answer: SimulationAnswer,
-    begin: () => ({ now: {}, touched: false }),
-    canCheck: (_, { touched }) => touched,
-    judge(input, { now }) {
-      const goals = goalsOf(input)
-      if (!goals.some(({ name }) => name in now)) return { outcome: 'undecided', note: 'The simulation did not answer. Press Check again.' }
-      const missed = goals.find(({ name, wanted, thing }) => !meets(thing, wanted, now[name]))
-      return missed ? { outcome: 'wrong', note: missInWords(missed.thing, missed.wanted, now[missed.name]) } : { outcome: 'right' }
+interface OfSubject {
+  kind: string
+  name: string
+  purpose: string
+  simulations: Simulations
+  example: SimulationInput
+  /** What this subject's pages need besides what all of them do. */
+  advice: string
+}
+/** The lesson type of one subject: these simulations and no others. */
+export function simulationFor({ simulations, advice, ...own }: OfSubject) {
+  const goalsOf = (input: SimulationInput) => {
+    const readings = readingsOf(screenIn(simulations, input)!)
+    return Object.entries(input.goal).map(([name, wanted]) => ({ name, wanted, thing: readings[name]! }))
+  }
+  const type: LessonType<SimulationInput, SimulationAnswer> = {
+    ...own,
+    does: 'Change a Simulation',
+    task: 'Change the simulation',
+    warnWithoutWhy: true,
+    input: inputFor(simulations),
+    question: {
+      first: 'Change the Simulation First',
+      answer: SimulationAnswer,
+      begin: () => ({ now: {}, touched: false }),
+      canCheck: (_, { touched }) => touched,
+      judge(input, { now }) {
+        const goals = goalsOf(input)
+        if (!goals.some(({ name }) => name in now)) return { outcome: 'undecided', note: 'The simulation did not answer. Press Check again.' }
+        const missed = goals.find(({ name, wanted, thing }) => !meets(thing, wanted, now[name]))
+        return missed ? { outcome: 'wrong', note: missInWords(missed.thing, missed.wanted, now[missed.name]) } : { outcome: 'right' }
+      },
+      retry: (_, answer) => ({ ...answer, touched: false }),
+      rightWords: input => factsInWords(goalsOf(input).map(({ thing, wanted }) => goalInWords(thing, wanted))),
+      why: input => input.why ?? '',
+      everyNote: input => goalsOf(input).map(({ thing, wanted }) => missInWords(thing, wanted, thing.kind === 'number' ? thing.from : thing.kind === 'choice' ? [...thing.of].sort((a, b) => b.length - a.length)[0]! : thing.kind === 'sum' ? thing.like : false)),
     },
-    retry: (_, answer) => ({ ...answer, touched: false }),
-    rightWords: input => factsInWords(goalsOf(input).map(({ thing, wanted }) => goalInWords(thing, wanted))),
-    why: input => input.why ?? '',
-    everyNote: input => goalsOf(input).map(({ thing, wanted }) => missInWords(thing, wanted, thing.kind === 'number' ? thing.from : thing.kind === 'choice' ? [...thing.of].sort((a, b) => b.length - a.length)[0]! : thing.kind === 'sum' ? thing.like : false)),
-  },
-  example: {
-    prompt: 'Make the line half as steep. Move only the yellow point.',
-    name: 'graphing-lines',
-    screen: 'slope',
-    set: { x1: 0, y1: 0, x2: 2, y2: 6 },
-    steps: ['Work out the slope now: how far up, divided by how far across.', 'Work out half of that.', 'Drag the yellow point to where the slope is that.'],
-    goal: { x1: 0, y1: 0, slope: 1.5 },
-    hint: 'Up 6 over 2 across is a slope of 3.',
-    why: 'The slope was 6 over 2, which is 3. Half of 3 is 1.5, which is up 3 over 2.',
-  },
-  advice: [
-    'At most one in a lesson. The prompt asks for something they work out before they touch it, never "drag until it fits".',
-    '"goal" holds what the prompt asks for, by the names its screen lists, and what it forbids: for "move only the yellow point", where the other one is. Ask for whole numbers where you can. For "about", give a span: { "from": 33, "to": 38 }.',
-    '"set" does what is only preparation, and never opens at the goal.',
-    '"steps" say how to go about it, name only what is on that screen, and never give the answer.',
-  ],
+    advice: [
+      'At most one in a lesson. The prompt asks for something they work out before they touch it, never "drag until it fits".',
+      '"goal" holds what the prompt asks for, by the names its screen lists. Ask for whole numbers where you can. For "about", give a span: { "from": 33, "to": 38 }.',
+      advice,
+      '"set" does what is only preparation, and never opens at the goal.',
+      '"steps" say how to go about it, name only what is on that screen, and never give the answer.',
+    ],
+  }
+  return { type, simulations, tidied: tidied(simulations) }
 }

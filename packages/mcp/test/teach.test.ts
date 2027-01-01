@@ -102,6 +102,11 @@ it('tells of the simulations a topic has, with what each screen opens on, and of
   holds(about('maths', 'Slope of a line'), 'graphing-lines')
   lacks(about('coding', 'Python loops'), '## Simulations')
   lacks(about('maths', 'Percentages'), '## Simulations')
+  // Each subject has a lesson type of its own, with its own example.
+  holds(about('maths', 'Slope of a line'), 'A "maths-simulation" page', '"kind":"maths-simulation"')
+  lacks(about('maths', 'Slope of a line'), 'science-simulation', 'bending-light')
+  holds(about('science', 'Refraction of light'), 'A "science-simulation" page')
+  lacks(about('science', 'Refraction of light'), 'maths-simulation', 'graphing-lines')
 })
 
 it('keeps every answer to a size that a free chat has room for', () => {

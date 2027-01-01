@@ -1,5 +1,5 @@
 // Brings the simulations of a lesson to this device before their pages are reached. Each is a megabyte or more to send.
-import { simulationAt, type PageDoc, type SimulationInput } from '@syntax-platform/course'
+import { simulationAt, simulationsOfKind, type PageDoc, type SimulationInput } from '@syntax-platform/course'
 import { readSoundPreference } from '../../../settings/settingsModel'
 
 /** What the lesson sets stands after the #, so one file serves every page that opens the same screen. */
@@ -16,7 +16,7 @@ const savesData = () => (navigator as { connection?: { saveData?: boolean } }).c
 /** One after another, each in a frame that may run nothing: a browser keeps what a frame loaded only for another frame,
  *  so `fetch` would load it twice. Returns the way to call off the rest. */
 export function fetchSimulations(pages: readonly PageDoc[]): () => void {
-  const left = savesData() ? [] : [...new Set(pages.filter(page => page.kind === 'simulation').map(page => withoutSetting(addressOf(page.input as SimulationInput))))]
+  const left = savesData() ? [] : [...new Set(pages.filter(page => simulationsOfKind(page.kind)).map(page => withoutSetting(addressOf(page.input as SimulationInput))))]
   let frame: HTMLIFrameElement | undefined
   const next = () => {
     frame?.remove()
