@@ -1,5 +1,5 @@
-/* What's New, in the pop-up and on its page. Nothing stands in a box: a picture, a name in the middle, and one row for
-   each thing that changed. */
+/* What's New, in the pop-up and on its page. Nothing stands in a box: a picture, a title with its day, and one row for
+   each thing that changed, all from one left edge. */
 
 .sx-news-meta {
   display: flex;
@@ -22,23 +22,23 @@
   color: var(--sx-ink);
 }
 
-/* Who and what it is, in the middle. */
+/* A title, and its day at the end of the same line. */
 .sx-news-who {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
 }
 
 .sx-news-who > .sx-news-meta {
-  justify-content: center;
+  flex: none;
 }
 
 .sx-news-name {
-  margin: 0 0 4px;
+  margin: 0;
   font-size: 1.75rem;
   font-weight: 800;
-  line-height: 1.08;
+  line-height: 1.1;
   letter-spacing: -0.04em;
   text-wrap: balance;
 }
@@ -56,7 +56,7 @@
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
 }
 
 .sx-news-short[data-open] {
@@ -98,36 +98,43 @@
   list-style: none;
 }
 
-.sx-news-who > .sx-news-intro {
-  margin-bottom: 4px;
-  text-wrap: balance;
+.sx-news-who + .sx-news-changes > .sx-news-intro {
+  margin-top: 8px;
 }
 
 .sx-news-changes > ul {
   margin-top: 14px;
 }
 
-/* One thing that changed, as a row of any list: its picture, what someone can do now, and who made it. */
+/* One thing that changed: its sign, what it is called, and what someone can do with it, which ends in who made it. */
 .sx-news-point {
   position: relative;
-  display: grid;
-  grid-template: 'picture words by arrow' / auto minmax(0, 1fr) auto auto;
-  align-items: center;
-  min-height: 72px;
+  display: flex;
+  align-items: start;
+  gap: 14px;
   margin-inline: -12px;
-  padding: 8px 12px;
+  padding: 10px 12px;
   border-radius: 16px;
   color: var(--sx-ink);
 }
 
 .sx-news-point-picture {
-  grid-area: picture;
-  width: 76px;
-  margin-right: 14px;
+  flex: none;
+  width: 60px;
+}
+
+.sx-news-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
 }
 
 .sx-news-point-words {
-  grid-area: words;
+  flex: 1;
+  min-width: 0;
 }
 
 .sx-news-point-title {
@@ -149,43 +156,30 @@ a.sx-news-point-title::after {
 
 .sx-news-point-words > .sx-news-short {
   margin-top: 2px;
-  font-size: var(--sx-text-meta);
   font-weight: 500;
-  line-height: 1.4;
+  line-height: 1.45;
+  text-wrap: pretty;
 }
 
-/* A maker is a small picture and a name here, which needs no line under it to look pressable. */
+/* A maker is a link in the sentence, and looks like one. */
 .sx-news-by {
   position: relative;
   z-index: 1;
-  font-size: var(--sx-text-meta);
   white-space: nowrap;
 }
 
 .sx-news-by .sx-maker-name {
-  gap: 5px;
+  color: var(--sx-accent);
   font-weight: 600;
-  vertical-align: middle;
 }
 
-.sx-news-by .sx-maker-name > span:last-child {
-  text-decoration-color: transparent;
-}
-
-.sx-news-by .sx-maker-name-picture {
-  width: 18px;
-  height: 18px;
-  font-size: 10px;
-}
-
-.sx-news-point > .sx-news-by {
-  grid-area: by;
-  margin-left: 16px;
+.sx-news-by .sx-maker-name > span {
+  text-decoration-color: currentColor;
 }
 
 .sx-news-point > svg {
-  grid-area: arrow;
-  margin-left: 10px;
+  flex: none;
+  align-self: center;
   color: var(--sx-ink-subtle);
 }
 
@@ -279,15 +273,15 @@ a.sx-news-point-title:active::after,
 
 .sx-news-line-place {
   flex: none;
-  width: 60px;
-  height: 45px;
+  width: 44px;
+  height: 44px;
   overflow: hidden;
-  border-radius: 10px;
+  border-radius: 12px;
 }
 
 /* A banner as small as a stamp: one pixel of the art to one of the screen. */
 .sx-news-line-place > .sx-banner.sx-banner {
-  --tall: 45px;
+  --tall: 44px;
   --px: 1px;
   --look: 50cqw;
 }
@@ -349,8 +343,8 @@ a.sx-news-point-title:focus-visible::after {
     background: var(--sx-tint-1);
   }
 
-  .sx-news-by .sx-maker-name:hover > span:last-child {
-    text-decoration-color: currentColor;
+  .sx-news-by .sx-maker-name:hover > span {
+    text-decoration-thickness: 2.5px;
   }
 
   a.sx-news-point-title:hover::after,
@@ -386,13 +380,16 @@ a.sx-news-point-title:focus-visible::after {
 :is(.sx-whats-new-place, .sx-news-latest):not([data-pictured]) .sx-banner-place > b {
   top: calc(50% - 10px);
   translate: 0 -50%;
+  box-sizing: border-box;
+  padding-inline: 32px;
   font-size: 72px;
+  text-align: left;
 }
 
 .sx-whats-new > article {
   position: relative;
   margin-top: -24px;
-  padding: 18px 32px 16px;
+  padding: 22px 32px 16px;
   border-radius: 24px 24px 0 0;
   background: var(--sx-bg);
 }
@@ -406,17 +403,8 @@ a.sx-news-point-title:focus-visible::after {
     font-size: 1.5rem;
   }
 
-  .sx-news-point[data-by] {
-    grid-template: 'picture words arrow' auto 'picture by arrow' auto / auto minmax(0, 1fr) auto;
-    align-content: center;
-  }
-
-  .sx-news-point[data-by] > .sx-news-by {
-    margin: 4px 0 0;
-    line-height: 1;
-  }
-
   :is(.sx-whats-new-place, .sx-news-latest):not([data-pictured]) .sx-banner-place > b {
+    padding-inline: 24px;
     font-size: 64px;
   }
 }

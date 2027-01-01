@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { Link } from 'wouter'
 import { getChannel } from '../core/channel'
@@ -12,13 +12,14 @@ import { BannerLine } from './banner/BannerLine'
 import { labelOf, shortLabelOf } from './banner/choose'
 import { isBetaChange, isLarge, type Change, type ChangePoint } from './changes'
 import { dayName } from './day'
+import { updateIcon, type UpdateIconName } from './icons'
 
 /** Whether to say that a version is only on Beta: only Stable has versions it does not have yet. */
 export const onlyOnBeta = (change: Change, channel = getChannel()) => channel === 'stable' && isBetaChange(change)
 
 /** "@jacubDev and @ada", each of them opening a profile. */
 function Makers({ names }: { names: readonly string[] }) {
-  return <span className="sx-news-by" data-testid="whats-new-by">{names.map((name, i) => <span key={name}>{i > 0 && (i === names.length - 1 ? ' and ' : ', ')}<MakerName person={builder(name)} picture /></span>)}</span>
+  return <span className="sx-news-by" data-testid="whats-new-by">{names.map((name, i) => <span key={name}>{i > 0 && (i === names.length - 1 ? ' and ' : ', ')}<MakerName person={builder(name)} /></span>)}</span>
 }
 
 /** Its day. Who made it stands at each change, and here only when there is none. */
@@ -70,16 +71,15 @@ export function UpdateRow({ change, open, onTryBeta }: { change: Change; open?: 
   )
 }
 
-/** One version told in full: its name in the middle, who made it and when, then what changed. */
-export function UpdateTold({ change, onGo }: { change: Change; onGo?: () => void }) {
+/** One version told in full: a title with its day at the end of the same line, then what changed. */
+export function UpdateTold({ change, title = change.name, onGo }: { change: Change; title?: string; onGo?: () => void }) {
   return (
     <>
       <div className="sx-news-who">
-        <h2 className="sx-news-name">{change.name}</h2>
-        {change.intro && <p className="sx-news-intro"><Short of={change.name}>{change.intro}</Short></p>}
+        <h2 className="sx-news-name">{title}</h2>
         <UpdateMeta change={change} />
       </div>
-      <UpdateChanges change={change} told onGo={onGo} />
+      <UpdateChanges change={change} onGo={onGo} />
     </>
   )
 }
@@ -104,12 +104,12 @@ export function UpdateLine({ change, onGo }: { change: Change; onGo?: () => void
 }
 
 /** What changed: a row for each thing that matters, as in every list of Syntax, and the small fixes folded away under them. */
-export function UpdateChanges({ change, told = false, onGo }: { change: Change; /** Its sentence is said already, under its name. */ told?: boolean; onGo?: () => void }) {
+export function UpdateChanges({ change, onGo }: { change: Change; onGo?: () => void }) {
   const { intro, changes, fixes = [], by = [] } = change
   const list = <ul className="sx-news-fix-list">{fixes.map(fix => <li key={fix}>{fix} {by.length > 0 && <Makers names={by} />}</li>)}</ul>
   return (
     <div className="sx-news-changes">
-      {intro && !told && <p className="sx-news-intro"><Short of={change.name}>{intro}</Short></p>}
+      {intro && <p className="sx-news-intro"><Short of={change.name}>{intro}</Short></p>}
       {changes.length > 0 && <ul>{changes.map(point => <li key={point.title}><Point point={point} by={point.by ?? by} onGo={onGo} /></li>)}</ul>}
       {fixes.length > 0 && (changes.length > 0 ? (
         <details className="sx-news-fixes" data-testid="whats-new-fixes">
@@ -121,21 +121,35 @@ export function UpdateChanges({ change, told = false, onGo }: { change: Change; 
   )
 }
 
+/** What part of Syntax it is about, as a sign. */
+function Icon({ name }: { name: UpdateIconName }) {
+  const { width, height, ground, solid, faint } = updateIcon(name)
+  return (
+    <span className="sx-news-icon" style={{ background: ground }} aria-hidden="true">
+      <svg width={width * 2} height={height * 2} viewBox={`0 0 ${width} ${height}`} fill="#fff" shapeRendering="crispEdges">
+        <path d={solid} />
+        <path d={faint} opacity={0.55} />
+      </svg>
+    </span>
+  )
+}
+
 /**
- * Words that take two lines at most. Written updates always fit (npm run whats-new -- check), so this is for those told by
+ * Words that take three lines at most. Written updates always fit (npm run whats-new -- check), so this is for those told by
  * their commits: what is cut off ends in "…", and only then the whole row is a button, which opens the rest.
  */
-function Short({ of, children }: { of: string; children: string }) {
+function Short({ of, children }: { of: string; children: ReactNode }) {
   const words = useRef<HTMLSpanElement>(null)
   const [cut, setCut] = useState(false)
   const [open, setOpen] = useState(false)
   useEffect(() => {
     const el = words.current
     if (!el || open || typeof ResizeObserver === 'undefined') return
-    const watch = new ResizeObserver(() => setCut(el.scrollHeight > el.clientHeight + 1))
+    // A name's 44px to press reaches a little under the last line, which is less than a line that was cut off.
+    const watch = new ResizeObserver(() => setCut(el.scrollHeight > el.clientHeight + 14))
     watch.observe(el)
     return () => watch.disconnect()
-  }, [open, children])
+  }, [open])
   return (
     <>
       <span ref={words} className="sx-news-short" data-open={open || undefined}>{children}</span>
@@ -148,18 +162,16 @@ function Short({ of, children }: { of: string; children: string }) {
   )
 }
 
-function Point({ point: { title, text, to, art, course: id }, by, onGo }: { point: ChangePoint; by: readonly string[]; onGo?: () => void }) {
+function Point({ point: { title, text, to, icon, course: id }, by, onGo }: { point: ChangePoint; by: readonly string[]; onGo?: () => void }) {
   const course = id ? officialCourses().find(one => one.id === id) : undefined
   const href = course ? `/course/${encodeURIComponent(course.id)}` : to
-  const picture = course ? { id: course.id, hue: course.cover.hue, art: course.cover.art } : art && { id: title, hue: art.on, art: `sculpted:${art.shape}` as const }
   return (
-    <div className="sx-news-point" data-by={by.length > 0 || undefined}>
-      {picture && <span className="sx-news-point-picture"><LessonPicture lesson={picture} /></span>}
+    <div className="sx-news-point">
+      {course ? <span className="sx-news-point-picture"><LessonPicture lesson={{ id: course.id, hue: course.cover.hue, art: course.cover.art }} /></span> : icon && <Icon name={icon} />}
       <div className="sx-news-point-words">
         {href ? <Link className="sx-news-point-title" href={href} onClick={onGo}>{title}</Link> : <strong className="sx-news-point-title">{title}</strong>}
-        {text && <Short of={title}>{text}</Short>}
+        {(text || by.length > 0) && <Short of={title}>{text}{by.length > 0 && <> <Makers names={by} /></>}</Short>}
       </div>
-      {by.length > 0 && <Makers names={by} />}
       {href && <ChevronRight size={18} strokeWidth={2.2} aria-hidden="true" />}
     </div>
   )

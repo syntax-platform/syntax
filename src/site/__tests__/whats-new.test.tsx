@@ -82,7 +82,7 @@ describe("the What's New pop-up", () => {
     expect(shown()).toBeNull()
     wait(OPEN_AFTER_MS)
     const unseen = unseenChanges()
-    expect(screen.getByTestId('whats-new-headline').textContent).toContain(NEWEST.name)
+    expect(screen.getByTestId('whats-new-headline').textContent).toContain(NEWEST.changes[0]!.title)
     expect(shown()!.textContent).toContain(`And ${unseen.length - 1 - 4} more`)
     expect(screen.getAllByTestId('whats-new-update').length).toBeLessThan(6)
     expect(screen.getByTestId('whats-new-all').getAttribute('href')).toBe('/whats-new')
@@ -217,10 +217,10 @@ describe('the list of updates', () => {
 
   it('says who made it, folds the small fixes away, and opens what can be seen', () => {
     render(<UpdateTold change={{ id: 'x', name: 'Shelves', date: '2026-12-21', by: ['ada', 'lin'], changes: [{ title: 'Sort by Subject', text: 'Press Sort.', to: '/library' }], fixes: ['Search finds it.'] }} />)
-    expect(screen.getAllByTestId('whats-new-by')[0]!.textContent).toBe('A@ada and L@lin')
+    expect(screen.getAllByTestId('whats-new-by')[0]!.textContent).toBe('@ada and @lin')
     expect(screen.getAllByText('@lin')[0]!.closest('a')!.getAttribute('href')).toBe('https://github.com/lin')
     expect(screen.getByText('Sort by Subject').closest('a')!.getAttribute('href')).toBe('/library')
-    expect(screen.getByTestId('whats-new-fixes').textContent).toBe('1 Small FixSearch finds it. A@ada and L@lin')
+    expect(screen.getByTestId('whats-new-fixes').textContent).toBe('1 Small FixSearch finds it. @ada and @lin')
     expect((screen.getByTestId('whats-new-fixes') as HTMLDetailsElement).open).toBe(false)
   })
 })
@@ -245,7 +245,7 @@ it('makes a button only of words that were cut off, and shows the rest when it i
 
 it('names who made each change at that change, and opens a new course from its row', () => {
   render(<UpdateTold change={{ id: 'x', date: '2026-12-24', name: 'Two', by: ['ada'], changes: [{ title: 'Hers', text: 'One.' }, { title: 'Clocks', course: 'sample-modular-clocks', by: ['lin'] }], fixes: ['Mended.'] }} />)
-  expect(screen.getAllByTestId('whats-new-by').map(by => by.textContent)).toEqual(['A@ada', 'L@lin', 'A@ada'])
+  expect(screen.getAllByTestId('whats-new-by').map(by => by.textContent)).toEqual(['@ada', '@lin', '@ada'])
   expect(screen.getByText('Clocks').getAttribute('href')).toBe('/course/sample-modular-clocks')
 })
 

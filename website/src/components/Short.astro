@@ -1,5 +1,5 @@
 ---
-// Words that take two lines at most, as in the app (Short in src/site/whatsNew/Update.tsx). Only what is cut off is a button.
+// Words that take three lines at most, as in the app (Short in src/site/whatsNew/Update.tsx). Only what is cut off is a button.
 interface Props {
   text: string
 }
@@ -37,6 +37,6 @@ const { text } = Astro.props
 
 <style>
   .short { text-wrap: pretty; }
-  .short[data-short='on']:not([data-open]) { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .short[data-short='on']:not([data-open]) { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
   .short[role='button'] { cursor: pointer; }
 </style>

@@ -9,23 +9,23 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { SHAPE_NAMES } from '../packages/course/src/shape-names.ts'
 import { bannerProblems, isBig } from '../src/site/whatsNew/banner/choose.ts'
+import { UPDATE_ICONS } from '../src/site/whatsNew/icons.ts'
 import { compareTags, parseTag } from './release.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const FOLDER = path.join(ROOT, 'src/site/whatsNew')
 const DEV = 'http://localhost:5189'
 const MOST_KB = 200
-/** One short sentence: more than this is cut off on a phone (Short in src/site/whatsNew/Update.tsx). */
+/** One full sentence, which with who made it takes two or three lines of a phone. More is cut off (Short in src/site/whatsNew/Update.tsx). */
 const MOST_TITLE = 30
-const MOST_TEXT = 38
+const MOST_TEXT = 80
+const LEAST_WORDS = 6
 const MOST_INTRO = 60
 const MOST_FIX = 80
 const TIMES = [['day', 'light'], ['night', 'dark']]
 const pictureFile = (id, time, phone = false) => path.join(FOLDER, 'pictures', `${id}${phone ? '-phone' : ''}-${time}.webp`)
 export const readUpdates = () => JSON.parse(readFileSync(path.join(FOLDER, 'updates.json'), 'utf8'))
-const SHAPES = new Set(SHAPE_NAMES.trim().split('\n'))
 /** Words that only people who build Syntax know. */
 const OURS = /\b(MCPs?|guidance|lesson types?|refactor\w*|deploy\w*|endpoint|UI|PRs?|pull requests?)\b/i
 const words = text => String(text ?? '').trim().split(/\s+/).filter(Boolean).length
@@ -74,10 +74,10 @@ export function updateProblems(update, changed) {
   const { changes = [], fixes = [] } = update
   const count = changes.length + fixes.length
   need(count >= 1 && count <= 9, `changes and fixes: 1 to 9 together, and it has ${count}. Keep what a learner or author would notice.`)
-  for (const { title, text, art } of changes) {
+  for (const { title, text, icon } of changes) {
     need(words(title) >= 1 && words(title) <= 8, `"${title}": a title is 1 to 8 words.`)
-    need((text ?? '').length <= MOST_INTRO, `"${title}" takes ${text?.length} characters. Say it in one sentence.`)
-    need(!art || SHAPES.has(art.shape?.replace(/-in-[a-z]+$/, '')), `"${title}": there is no shape "${art?.shape}". The names are in packages/course/src/shape-names.ts.`)
+    need((text ?? '').length <= MOST_TEXT, `"${title}" takes ${text?.length} characters. Say it in one sentence.`)
+    need(!icon || UPDATE_ICONS.includes(icon), `"${title}": there is no icon "${icon}". There are: ${UPDATE_ICONS.join(', ')}.`)
   }
   for (const fix of fixes) need(fix.length <= MOST_FIX, `"${fix}" takes ${fix.length} characters. Say it in ${MOST_FIX}.`)
   // Updates from before 1.0.0's Betas were not written by these.
@@ -86,9 +86,10 @@ export function updateProblems(update, changed) {
     const ours = OURS.exec([update.name, update.intro, ...changes.flatMap(({ title, text }) => [title, text]), ...fixes].join(' '))?.[0]
     need(!ours, `"${ours}" is a word only builders know. Say what a learner sees.`)
   }
-  for (const { title, text = '' } of compareTags(update.version, 'v1.0.0-beta.1') >= 0 ? changes : []) {
+  for (const { title, text = '', icon, course } of compareTags(update.version, 'v1.0.0-beta.1') >= 0 ? changes : []) {
     need(title.length <= MOST_TITLE, `"${title}" takes ${title.length} characters. A title of ${MOST_TITLE} stays on one line of a phone.`)
-    need(text.length <= MOST_TEXT, `"${title}" says ${text.length} characters. ${MOST_TEXT} stay on one line of a phone.`)
+    need(course || (words(text) >= LEAST_WORDS && /[.!?]$/.test(text)), `"${title}": say in one full sentence what someone can do, and end it with a full stop.`)
+    need(course || icon, `"${title}": choose its icon: ${UPDATE_ICONS.join(', ')}.`)
   }
   for (const name of [update.by ?? [], ...changes.map(({ by = [] }) => by)].flat()) need(/^[a-z\d](?:-?[a-z\d])*$/i.test(name), `by: "${name}" is not a name on GitHub. Write it without the @.`)
   need(!/\u2014/.test(JSON.stringify(update)), 'No em dashes.')

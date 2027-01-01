@@ -1,7 +1,7 @@
 import { getChannel, type SyntaxChannel } from '../core/channel'
-import type { CourseCoverHue } from '../library/libraryModel'
 import { isBig, type Banner } from './banner/choose'
 import generatedReleases from './generatedReleases.json'
+import type { UpdateIconName } from './icons'
 import writtenUpdates from './updates.json'
 
 /**
@@ -10,9 +10,9 @@ import writtenUpdates from './updates.json'
  * all say it. A version nobody wrote about is told by its commits, which scripts/sync-whats-new.mjs brings in as a site is built.
  */
 export interface ChangePoint {
-  /** What someone can do now, in a few words. */
+  /** What the new thing is called, in a few words. */
   title: string
-  /** One or two plain sentences more: how, or what it was like before. */
+  /** One full sentence: what someone can do with it. */
   text?: string
   /** Where to see it. Makes it a link. */
   to?: string
@@ -20,8 +20,8 @@ export interface ChangePoint {
   course?: string
   /** Who made this one, where it is not everybody who made the update. */
   by?: readonly string[]
-  /** Its picture, sculpted as a course's is (packages/course/src/shape-names.ts), on a ground of its own colour. */
-  art?: { shape: string; on: CourseCoverHue }
+  /** The sign of the part of Syntax it is about (icons.ts). */
+  icon?: UpdateIconName
 }
 
 export interface Change {

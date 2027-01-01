@@ -3,26 +3,20 @@
     "id": "v1.0.0-beta.30",
     "version": "v1.0.0-beta.30",
     "date": "2027-01-01",
-    "name": "Simulations and Working Out",
+    "name": "Simulations and Maths",
     "by": [
       "jacubDev"
     ],
     "changes": [
       {
-        "title": "Answer With a Simulation",
-        "text": "In new courses, you set one up.",
-        "art": {
-          "shape": "beaker-in-blue",
-          "on": "amber"
-        }
+        "title": "Simulation Questions",
+        "text": "In new courses, you answer by setting up a simulation.",
+        "icon": "simulation"
       },
       {
-        "title": "Work Out Maths in the Lesson",
-        "text": "In new courses, you write your steps.",
-        "art": {
-          "shape": "pencil-in-gold",
-          "on": "blue"
-        }
+        "title": "Working Space for Maths",
+        "text": "In new courses, write your steps next to the question.",
+        "icon": "working"
       }
     ],
     "fixes": [
@@ -34,18 +28,15 @@
     "id": "v1.0.0-beta.29",
     "version": "v1.0.0-beta.29",
     "date": "2026-12-31",
-    "name": "Examples Before Rules",
+    "name": "Examples Come First",
     "by": [
       "jacubDev"
     ],
     "changes": [
       {
-        "title": "See an Example Before the Rule",
-        "text": "Pages start with something to picture.",
-        "art": {
-          "shape": "light-bulb-in-gold",
-          "on": "violet"
-        }
+        "title": "Examples Come First",
+        "text": "New explanations start with something you can picture, then give the rule.",
+        "icon": "example"
       }
     ],
     "fixes": [
@@ -62,20 +53,14 @@
     ],
     "changes": [
       {
-        "title": "Explanations That Are Checked",
-        "text": "Hard sentences are written again.",
-        "art": {
-          "shape": "open-book-in-red",
-          "on": "teal"
-        }
+        "title": "Checked Explanations",
+        "text": "Sentences that are hard to follow are found and written again.",
+        "icon": "explanation"
       },
       {
-        "title": "See How Long a Course Will Be",
-        "text": "A slider in your AI shows the minutes.",
-        "art": {
-          "shape": "hourglass-in-gold",
-          "on": "indigo"
-        }
+        "title": "Course Length",
+        "text": "When you make a course with your AI, a slider shows how many minutes it takes.",
+        "icon": "time"
       }
     ],
     "fixes": [
