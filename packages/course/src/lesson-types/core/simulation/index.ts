@@ -156,8 +156,8 @@ export const simulationType: LessonType<SimulationInput, SimulationAnswer> = {
   },
   advice: [
     'At most one in a lesson. The prompt asks for something they work out before they touch it, never "drag until it fits".',
-    '"goal" holds what the prompt asks for, by the names its screen lists, and what it forbids: for "move only the yellow point", where the other one is. Ask for whole numbers where you can: a hand clicks from one to the next. For a decimal a box to type in comes by itself. For "about", give a span: { "from": 33, "to": 38 }.',
-    '"set" does all that is only preparation. It never opens at the goal.',
+    '"goal" holds what the prompt asks for, by the names its screen lists, and what it forbids: for "move only the yellow point", where the other one is. Ask for whole numbers where you can. For "about", give a span: { "from": 33, "to": 38 }.',
+    '"set" does what is only preparation, and never opens at the goal.',
     '"steps" say how to go about it, name only what is on that screen, and never give the answer.',
   ],
 }

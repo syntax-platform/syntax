@@ -225,7 +225,7 @@ export const solutionType: LessonType<SolutionInput, SolutionAnswer> = {
   purpose: 'The learner works a whole question out on paper and writes the solution line by line. Syntax looks at each line, shows the first that cannot be true, and ends when every letter has its value.',
   task: 'Work it out',
   input,
-  inWords: () => 'prompt, given?: ["y = 2x - 1", "3x + 2y = 12"], find: ["x", "y"], solution: ["3x + 2(2x - 1) = 12", "7x = 14", "x = 2", "y = 3"], mistakes?: [{ line: "3x + 4x - 1 = 12", say }], hints?: [], why. "given", "solution" and "line" are maths alone, no words. "prompt" says what each letter is. Two answers: "x = 2 or x = 3". Rounded: "h = 5 sin(72) = 4.8"',
+  inWords: () => 'prompt, given?: ["3(x + 2) = 15"], find: ["x"], solution: ["3x + 6 = 15", "3x = 9", "x = 3"], mistakes?: [{ line: "3x + 2 = 15", say }], hints?: [], why. Lines are maths alone. "prompt" says what each letter is. Two answers: "x = 2 or x = 3". Rounded: "h = 5 sin(72) = 4.8"',
   example: {
     prompt: 'Solve the system by substitution.',
     given: ['y = 2x - 1', '3x + 2y = 12'],

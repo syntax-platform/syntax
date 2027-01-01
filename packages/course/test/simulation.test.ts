@@ -99,8 +99,8 @@ describe('a simulation is judged by what stands in it', () => {
     expect(goalInWords(angle!, { from: 30, to: 40 })).toBe('the angle of the laser from the dashed line is from 30° to 40°')
   })
   it('puts right what a small AI sends nearly right', () => {
-    const [sent] = tidyPages([{ id: 'a', kind: 'simulation', name: 'bending-light', screen: 'intro', hide: ['materials', 'tools'], set: { above: 'air', below: 'water', laser: true, angle: 30 }, goal: { above: 'air', laser: true, below: 'glass', angle: 60, 'angle-under': { min: 33, max: 38 } } }]) as { input: SimulationInput }[]
-    expect(sent!.input.goal).toEqual({ laser: true, below: 'glass', angle: 60, 'angle-under': { from: 33, to: 38 } })
+    const [sent] = tidyPages([{ id: 'a', kind: 'simulation', name: 'bending-light', screen: 'intro', hide: ['materials', 'tools', 'wall'], set: { above: 'air', below: 'water', laser: true, angle: 30 }, goal: { above: 'air', laser: true, below: 'glass', angle: 60, 'goes-through': true, 'angle-under': { min: 33, max: 38 } } }]) as { input: SimulationInput }[]
+    expect(sent!.input.goal).toEqual({ laser: true, below: 'glass', angle: 60, 'goes-through': true, 'angle-under': { from: 33, to: 38 } })
     expect(sent!.input.hide).toEqual(['tools'])
   })
 
