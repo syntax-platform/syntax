@@ -309,7 +309,14 @@ const SAYS_LEARN = /^what (?:you(?:'|’)ll|you will) learn/i
  *  workspace has no room for it. */
 /** A line of what they will learn as it stands on the page: its first sentence, which a chat often follows with the
  *  answer, with no bold and no full stop. */
-const learnLine = (line: string) => line.replace(/\*\*/g, '').replace(/^[-*•]\s*/, '').split(/(?<=[.!?])\s+(?=[A-Z])/)[0]!.replace(/[.]$/, '').trim()
+const learnLine = (line: string) => {
+  const said = line.replace(/\*\*/g, '').replace(/^[-*•]\s*/, '').split(/(?<=[.!?])\s+(?=[A-Z])/)[0]!.replace(/[.]$/, '').trim()
+  // A long line says its point first, and then an example or a second point, which may hold an answer.
+  const [point] = said.split(/, (?=(?:and|like|using|so|such as|for example|with)\b)/)
+  return wordCount(said) > LEARN_WORDS && wordCount(point!) > 2 ? point! : said
+}
+/** The most words of a line of what they will learn, before what follows its point is left out. */
+const LEARN_WORDS = 12
 export function withLearned(plan: Pick<Plan, 'learn'>, lesson: LessonDoc): LessonDoc {
   if (!plan.learn?.length || (lesson.pages.length === 1 && lesson.pages[0]!.kind === 'workspace')) return lesson
   const page = { id: 'what-you-learn', kind: 'text', input: { title: LEARN_TITLE, body: plan.learn.map(line => `- ${dollarsSaid(learnLine(line))}`).join('\n') } }

@@ -93,6 +93,8 @@ describe('checkPlan', () => {
     const own = { ...opening, pages: [opening.pages[1]!, { id: 'x', kind: 'text', input: { title: 'What you\'ll learn', body: 'Lots.' } }] } as LessonDoc
     expect(withLearned(plan, own).pages.map(({ id }) => id)).toEqual(['what-you-learn', 'try'])
     expect(withLearned({}, opening)).toBe(opening)
+    const lines = ['Why +20% then -20% does not return a price to its start, using $100 becoming $120 then $96', 'Why range(1, 5) stops at 4, and how to read it as start up to but not including stop', 'How to make choices, like whether the player won or lost']
+    expect((withLearned({ learn: lines }, opening).pages.find(({ id }) => id === 'what-you-learn')!.input as { body: string }).body.split('\n')).toEqual(['- Why +20% then -20% does not return a price to its start', '- Why range(1, 5) stops at 4', '- How to make choices, like whether the player won or lost'])
     const program = { ...opening, pages: [{ id: 'code', kind: 'read-code', input: {} }, opening.pages[1]!] } as LessonDoc
     expect(withLearned(plan, program).pages.map(({ id }) => id)).toEqual(['code', 'what-you-learn', 'try'])
   })

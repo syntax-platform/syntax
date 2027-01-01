@@ -115,6 +115,9 @@ function fieldsOf(about: About, finished: LessonTypes): string {
 /** A plan made before a lesson type was put aside may still name it. What happens on the page is worth keeping. */
 const byIn = (by: string, finished: LessonTypes) => (namedBy({ by }).every(kind => finished.get(kind)) ? by : by.replace(/^[^:]*:\s*/, '')).replace(/[.]$/, '')
 
+/** Said of somebody who has never met the subject. */
+const NEW_TO_IT = /\b(?:never|no experience|(?:brand |completely |totally )?new to|complete beginner|total beginner|from scratch|from zero|first time)\b/i
+
 /** What to write now. In the chat that made the plan it is short; in a new one it is all there is. */
 function briefOf(plan: Plan, lesson: Plan['lessons'][number], number: number, finished: LessonTypes) {
   const workspace = standsAlone(lesson, finished)
@@ -129,7 +132,7 @@ function briefOf(plan: Plan, lesson: Plan['lessons'][number], number: number, fi
       : number === 1 ? `${Math.max(OPENING_PAGES.least, 3)} to ${OPENING_PAGES.most} pages.` : '4 to 6 pages. Stop when the next one would only change the numbers.',
     lesson.asks && `What they would ask: ${lesson.asks}`,
     `What to tell them, one page each, after the tries that lead to it:\n${bullets(ideasOf(lesson.teach))}`,
-    number === 1 && !workspace && plan.learn?.length && 'Syntax puts the page of what they will learn after your first page, so write none.',
+    number === 1 && !workspace && NEW_TO_IT.test(plan.learner) && 'They are new to it: page 1 is "What ... Is", with the name of the subject, what it is in one plain sentence, and one real piece.',
     lesson.by && `They do: ${byIn(lesson.by, finished)}.`,
     lesson.words.length && `New words: ${lesson.words.map(({ word, means }) => `${word} (${means.replace(/[.]$/, '')})`).join('; ')}. Name each once they have tried the thing it names.`,
     lesson.trap && `The usual mistake: ${lesson.trap}`,
