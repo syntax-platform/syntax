@@ -1,7 +1,7 @@
 // Before a new course is planned, the person says what they know and how long it should be. This stands in front of
 // plans.ts: it hands out the questions, and keeps the answers in the key that the AI sends back with its plan.
 import { isLevel, type Level } from '@syntax-platform/course'
-import { EXPERIENCE, EXPERIENCES, LENGTHS, lessonsInPart, type Experience, type Length, type Question } from '@syntax-platform/course/first-questions'
+import { asksTwice, EXPERIENCE, EXPERIENCES, LENGTHS, lessonsInPart, type Experience, type Length, type Question } from '@syntax-platform/course/first-questions'
 import { levelOf, type PlanInput } from '@syntax-platform/course/plan'
 import { askIfSure, askInWords, IS_SURE, planForLength } from '@syntax-platform/mcp/first-questions'
 import { eq } from 'drizzle-orm'
@@ -55,7 +55,7 @@ export async function planNewCourse(db: Db, actor: Actor, sent: Sent): ReturnTyp
     log('info', 'plan.questions', { topic: sent.topic, asks })
     return { ok: true, questions, text: askInWords(questions) }
   }
-  if (length === 'extreme' && held.key !== IS_SURE && held.length !== 'extreme') return { ok: true, text: askIfSure }
+  if (asksTwice(length) && held.key !== IS_SURE && !asksTwice(held.length)) return { ok: true, text: askIfSure }
   // It still waits for the task sheet.
   if (!done.key) return { ...done, text: `${done.text}\n\nSend length "${length}" and experience "${experience}" again.` }
   const whole = sealed(done.key, length, experience)
