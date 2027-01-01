@@ -37,6 +37,7 @@ export const craftFixes = {
   'sends-away': 'Keep the learner here: show the code or the thing, and ask about it. They can try it elsewhere afterwards.',
   'silent-mistake': 'Give each wrong choice a "hint", or the page its "mistakes": what the person who gets it wrong is thinking, and what to look at.',
   'hint-gives-answer': 'Point at what to look at. The learner still has to find the answer.',
+  'reply-gives-answer': 'Say what their answer would mean or do, and point at the one place to look again. Leave out the answer, the next line of working and the numbers they have to find.',
   'maths-as-text': 'Put a $ sign before the maths and one after it.',
   'no-reason': 'Add "why": what makes the right answer come out so, told from something on this page.',
   'only-picks': 'For tracing, ask for a value with keypad and show the code above it: "before": [{"type": "code", "language": "python", "code": "..."}]. For programming, let the learner complete, repair or write code.',
@@ -209,6 +210,8 @@ function pageProblems(page: PageDoc, lessonTypes: LessonTypes, opening = false):
     }
   }
   if ((page.kind === 'keypad' || page.kind === 'build-from-tiles' || page.kind === 'fill-gaps') && !input.mistakes?.length) found.push({ code: 'silent-mistake', field: 'mistakes', message: 'A learner who gets this wrong is told nothing about their mistake.' })
+  const given = givenAway(page)
+  if (given) found.push({ code: 'reply-gives-answer', field: given.field, message: `This is said before they are right, and it holds ${given.value}, a number they have to find.` })
   if (page.kind === 'match-pairs') {
     const told = (input.pairs as { left: string; right: string; hint?: string }[]).filter(({ right, hint }) => right.length >= SHORT_ANSWER && hint && words(hint).includes(words(right)) && !words(prompt).includes(words(right)))
     if (told.length) found.push({ code: 'hint-gives-answer', field: 'pairs', message: `The ${told.length > 1 ? 'hints' : 'hint'} for ${told.map(pair => `"${pair.left}"`).join(' and ')} ${told.length > 1 ? 'name' : 'names'} the right partner.` })
@@ -219,6 +222,41 @@ function pageProblems(page: PageDoc, lessonTypes: LessonTypes, opening = false):
     found.push({ code: 'no-reason', field: 'why', message: 'The learner answers and is never told why it is right.' })
   }
   return found
+}
+
+/** The numbers a page asks them to find. 0 and 1 are in too many sentences to tell. */
+function wanted(page: PageDoc): number[] {
+  const input = page.input as Record<string, any>
+  const numbers: unknown[] = page.kind === 'keypad' ? [Number(String(input.sameAs ?? '').replace('\u2212', '-'))]
+    : page.kind === 'plot' ? (input.goal?.all ?? []).map((condition: { equals?: number }) => condition.equals)
+    : page.kind === 'maths-simulation' ? Object.entries(input.goal ?? {}).filter(([key, value]) => input.set?.[key] !== value).map(([, value]) => value)
+    : []
+  return [...new Set(numbers.filter((n): n is number => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) > 1))]
+}
+/** "3" stands in "(x - 3)" and "= 3", not in "-3", "13" or "3.5". "-4" stands only with its sign on. */
+const holds = (text: string, value: number) => {
+  const digits = String(Math.abs(value)).replace('.', '\\.')
+  return new RegExp(value < 0 ? `(?<![\\d.])[-\u2212]${digits}(?![\\d.])` : `(?<![\\d.\\-\u2212])${digits}(?![\\d.])`).test(text)
+}
+/** A hint, a step or a reply to a mistake that holds a number they have to find, unless the question shows it too. A
+ *  reply may say back the number the learner typed. */
+function givenAway(page: PageDoc): { field: string; value: number } | undefined {
+  const input = page.input as Record<string, any>
+  const numbers = wanted(page)
+  if (!numbers.length) return undefined
+  const asked = `${String(input.prompt ?? '')} ${JSON.stringify(page.before ?? [])}`
+  const early: [field: string, said: unknown, typed?: unknown][] = [
+    ['hint', input.hint],
+    ...(page.kind === 'plot' ? [['wrong', input.wrong] as [string, unknown]] : []),
+    ...(page.kind === 'maths-simulation' ? ((input.steps ?? []) as unknown[]).map((step, n) => [`steps[${n}]`, step] as [string, unknown]) : []),
+    ...(page.kind === 'keypad' ? ((input.mistakes ?? []) as { say?: string; entry?: string }[]).map((mistake, n) => [`mistakes[${n}].say`, mistake.say, mistake.entry] as [string, unknown, unknown]) : []),
+  ]
+  for (const [field, said, typed] of early) {
+    if (typeof said !== 'string') continue
+    const value = numbers.find(n => holds(said, n) && !holds(asked, n) && Number(String(typed ?? '').replace('\u2212', '-')) !== n)
+    if (value !== undefined) return { field, value }
+  }
+  return undefined
 }
 
 const LISTS_SUBJECTS = /\S, .+ (?:and|&) \S/i
