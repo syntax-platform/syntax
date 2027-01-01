@@ -1,0 +1,37 @@
+/* A typed line of maths (MathsLine.tsx) and the keys for it (MathsPad.tsx): the paper of an assignment and of a written solution. */
+.sx-maths-line.sx-maths-line { position: relative; box-sizing: border-box; display: flex; align-items: center; min-height: 58px; padding: 11px 14px; border-radius: 12px; overflow: auto hidden; scrollbar-width: none; outline: none; cursor: text; touch-action: pan-x pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.sx-maths-line::-webkit-scrollbar { display: none; }
+.sx-maths-line:is([data-active], :focus) { background: var(--sx-pick-tint); }
+.sx-maths-set { flex: none; font-size: 21px; white-space: nowrap; }
+.sx-maths-set .katex { font-size: 1.14em; }
+.sx-maths-hint { position: absolute; left: 20px; right: 14px; overflow: hidden; color: var(--sx-ink-subtle); font-size: 18px; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
+/* The cursor has no width, so the maths never shifts round it. */
+.sx-maths-line .sx-caret { position: relative; display: inline-block; width: 0; }
+.sx-maths-line .sx-caret::after { content: ''; position: absolute; left: -1px; top: -.08em; bottom: -.14em; width: 2px; border-radius: 1px; background: var(--sx-accent); }
+.sx-maths-line:focus .sx-caret::after { animation: sx-maths-blink 1.06s steps(1) infinite; }
+@keyframes sx-maths-blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .sx-maths-line:focus .sx-caret::after { animation: none; } }
+.sx-maths-line .sx-hole { display: inline-block; min-width: .62em; border: 1.5px dashed var(--sx-control-border); border-radius: 3px; background: none; }
+
+/* ---- The keys ---- */
+.sx-tray { display: grid; gap: 6px; padding: 8px 12px; user-select: none; -webkit-user-select: none; }
+.sx-tray-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.sx-tray-key { flex: none; display: grid; place-items: center; min-width: 42px; height: 42px; margin: 0; padding: 0 6px; border: 0; border-radius: 11px; background: none; color: var(--sx-ink); font: inherit; font-size: 19px; line-height: 1; font-weight: 500; touch-action: manipulation; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.sx-tray-key[data-words] { font-size: 15px; font-weight: 600; }
+.sx-tray-key:active { background: var(--sx-tint-3); }
+.sx-tray-key[aria-pressed='true'] { background: var(--sx-ink); color: var(--sx-bg); }
+.sx-tray-key:focus-visible { outline: 2px solid var(--sx-accent); outline-offset: 1px; }
+@media (hover: hover) { .sx-tray-key:not([aria-pressed='true']):hover { background: var(--sx-tint-2); } }
+
+/* The keys for a hand, laid out as a phone lays out its own. */
+.sx-tray-maths[data-hand] { gap: 6px; padding: 8px 6px calc(8px + env(safe-area-inset-bottom, 0px)); max-width: 620px; margin: 0 auto; }
+.sx-tray-maths[data-hand] .sx-tray-row { flex-wrap: nowrap; justify-content: center; gap: 5px; }
+.sx-tray-maths[data-hand] .sx-tray-key { flex: 1 1 0; min-width: 0; height: 42px; padding: 0; border-radius: 9px; background: var(--sx-tint-2); font-size: 20px; }
+.sx-tray-maths[data-hand] .sx-tray-key[data-words] { font-size: 15px; }
+.sx-tray-maths[data-hand] .sx-tray-key:is([data-sort='digit'], [data-sort='letter']) { background: var(--sx-tile-face); box-shadow: 0 1px 0 var(--sx-tile-side); font-size: 21px; }
+.sx-tray-maths[data-hand] .sx-tray-key[data-sort='letter'] { font-family: KaTeX_Math, Georgia, serif; font-style: italic; }
+.sx-tray-maths[data-hand] [data-page='letters'] .sx-tray-key[data-sort='letter'] { font-family: inherit; font-style: normal; }
+.sx-tray-maths[data-hand] .sx-tray-key[aria-pressed='true'] { background: var(--sx-ink); color: var(--sx-bg); }
+.sx-tray-maths[data-hand] .sx-tray-key:active { background: var(--sx-tint-3); }
+.sx-tray-maths[data-hand] .sx-tray-key[data-press=' '] { flex-grow: 2.6; }
+.sx-tray-maths[data-hand] [data-page='letters']:nth-child(2) { padding: 0 5%; }

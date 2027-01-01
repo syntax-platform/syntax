@@ -2,8 +2,9 @@
 // the phone's own keyboard never covers the paper.
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { ChevronDown, CornerDownLeft } from 'lucide-react'
-import { Tex } from '../lesson/parts/core/Rich'
-import { FACES } from '../lesson/parts/keypad/slot'
+import { Tex } from '../core/Rich'
+import { FACES } from '../keypad/slot'
+import './maths.css'
 
 const S = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
 const box = (raised: ReactNode) => <svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true"><rect x="4" y="10.5" width="13" height="13" rx="2.5" {...S} />{raised}</svg>
@@ -51,11 +52,18 @@ const PAGES: Record<Page, string[][]> = {
     ['numbers', 'low', ' ', '=', 'enter', 'hide'],
   ],
 }
+/** Keys that may take themselves from under the finger. They wait for the click, or it would land on what comes up in their
+ *  place, and in Safari the line would lose the keyboard. */
+const waits = (key: string) => key in PAGES || key === 'enter' || key === 'hide'
 /** Keys that go on while they are held. */
 const HELD = new Set(['delete', 'left', 'right'])
 
-export function MathsPad({ hand, low, onPress, onTurn, onHide }: {
+export function MathsPad({ hand, signs = DESK, letters = ['x', 'y'], low, onPress, onTurn, onHide }: {
   hand: boolean
+  /** The signs beside a keyboard. */
+  signs?: readonly string[]
+  /** The two letters that stand among the numbers for a hand. */
+  letters?: readonly string[]
   low: boolean
   onPress: (key: string) => void
   /** Other keys are up, and they may stand higher. */
@@ -81,8 +89,7 @@ export function MathsPad({ hand, low, onPress, onTurn, onHide }: {
   }
   // A finger's key answers as it goes down, as a phone's own does.
   const down = (event: PointerEvent, key: string) => {
-    // A key that turns the page waits for the click: gone from under the finger before that, it takes the keyboard off the line in Safari.
-    if (event.button || key in PAGES) return
+    if (event.button || waits(key)) return
     act(key)
     if (!HELD.has(key)) return
     release()
@@ -102,7 +109,7 @@ export function MathsPad({ hand, low, onPress, onTurn, onHide }: {
         key={key}
         className="sx-tray-key"
         data-press={key}
-        data-sort={/^[0-9.]$/.test(key) ? 'digit' : letter || /^[xy]$/.test(key) ? 'letter' : undefined}
+        data-sort={/^[0-9.]$/.test(key) ? 'digit' : letter || /^[a-zA-Z]$/.test(key) ? 'letter' : undefined}
         data-words={typeof face === 'string' && face.length > 2 ? '' : undefined}
         aria-label={name}
         aria-pressed={key === 'low' ? low : key === 'shift' ? capitals : undefined}
@@ -113,7 +120,7 @@ export function MathsPad({ hand, low, onPress, onTurn, onHide }: {
         onPointerCancel={release}
         onPointerLeave={release}
         // From a keyboard or a screen reader there is a click and no press.
-        onClick={event => { if (event.detail === 0 || key in PAGES) act(key) }}
+        onClick={event => { if (event.detail === 0 || waits(key)) act(key) }}
       >
         {face}
       </button>
@@ -122,7 +129,7 @@ export function MathsPad({ hand, low, onPress, onTurn, onHide }: {
   return (
     // The line keeps the keyboard while its keys are pressed.
     <div className="sx-tray sx-tray-maths" data-hand={hand || undefined} role="group" aria-label="Maths keys" onMouseDown={event => event.preventDefault()}>
-      {(hand ? PAGES[page] : [DESK]).map((row, i) => <div key={`${page}${i}`} className="sx-tray-row" data-page={hand ? page : undefined}>{row.map(keyOf)}</div>)}
+      {(hand ? PAGES[page].map(row => row.map(key => (page !== 'numbers' ? key : key === 'x' ? letters[0]! : key === 'y' ? letters[1]! : key))) : [signs]).map((row, i) => <div key={`${page}${i}`} className="sx-tray-row" data-page={hand ? page : undefined}>{row.map(keyOf)}</div>)}
     </div>
   )
 }
