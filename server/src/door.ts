@@ -1,7 +1,7 @@
 // The one door for the course server's actions (packages/course/src/actions.ts). HTTP comes in here,
 // and the MCP does too: the input is checked against the action's schema, the caller's channel and
 // role on the course are checked, then the action's work runs. Nothing else decides who may do what.
-import { besideCourse, withLevel } from '@syntax-platform/course'
+import { besideCourse, onePerPlace, plainly, withLevel } from '@syntax-platform/course'
 import { ACTIONS, ROLES, type ActionName, type Role } from '@syntax-platform/course/actions'
 import * as courses from './courses.ts'
 import type { Actor, Done, Fail } from './courses.ts'
@@ -85,7 +85,9 @@ const WORK: Record<ActionName, Work> = {
     return settle(done)
   },
   edit_course: async (db, _caller, actor, { courseId, ops, baseVersion, summary, asked, requestId }) => {
-    const done = await courses.applyCourseOps(db, courseId, actor, laidOutOps(ops, actor.kind !== 'person'), baseVersion, summary, requestId)
+    // An edit whose arguments are not an object is left as sent, so its refusal names what was sent.
+    const laid = Array.isArray(ops) ? ops.map(call => (call?.args && typeof call.args === 'object' && !Array.isArray(call.args) ? (laidOutOps([call], actor.kind !== 'person') as unknown[])[0] : call)) : ops
+    const done = await courses.applyCourseOps(db, courseId, actor, laid, baseVersion, summary, requestId)
     if (done.ok) await noteAsked(db, courseId, actor, done.version, asked)
     return settle(done)
   },
@@ -96,7 +98,7 @@ const WORK: Record<ActionName, Work> = {
       (call?.op === 'page.set' && call.args?.kind === undefined) || call?.op === 'lesson.rename' || call?.op === 'course.rename'
     if (!Array.isArray(ops) || !ops.every(words)) {
       log('warn', 'door.person_edit_refused', { courseId })
-      return { ok: false, status: 422, error: 'The card saves only page.set (without kind), lesson.rename and course.rename.' }
+      return { ok: false, status: 422, error: 'ops: the card saves only page.set (without kind), lesson.rename and course.rename.' }
     }
     return settle(await courses.applyCourseOps(db, courseId, actor, ops, baseVersion, summary, requestId))
   },
@@ -145,13 +147,18 @@ const PERSON_ONLY: Partial<Record<ActionName, string>> = {
  */
 export async function runAction(db: Db, caller: Caller | null, actor: Actor | null, name: ActionName, input: unknown, site = ''): Promise<Result> {
   const action = ACTIONS[name]
-  const parsed = action.input.safeParse(input ?? {})
+  const parsed = action.input.safeParse(input ?? {}, { error: plainly })
   if (!parsed.success) {
     // Every problem at once, so a small AI fixes them in one try; three is enough to act on.
-    const problems = parsed.error.issues.slice(0, 3).map(issue => `${issue.path.join('.') || 'input'}: ${issue.message}`)
-    const more = parsed.error.issues.length - problems.length
+    const issues = onePerPlace(parsed.error.issues)
+    const problems = issues.slice(0, 3).map(issue => {
+      // What the field is for, where the schema says: "From list_courses."
+      const about = issue.path.length === 1 ? (action.input.shape as Record<string, { description?: string }>)[String(issue.path[0])]?.description : undefined
+      return `${issue.path.join('.') || 'input'}: ${issue.message}${about ? ` ${about}` : ''}`
+    })
+    const more = issues.length - problems.length
     log('warn', 'door.bad_input', { action: name, fields: parsed.error.issues.map(issue => issue.path.join('.') || 'input') })
-    return { ok: false, status: 400, error: problems.join('; ') + (more > 0 ? `; and ${more} more.` : '') }
+    return { ok: false, status: 400, error: problems.join(' ') + (more > 0 ? ` And ${more} more.` : '') }
   }
   const fields = parsed.data as Record<string, unknown>
   if (action.gate !== 'anyone' && (!caller || !actor)) return { ok: false, status: 401, error: 'Sign in to do this.' }

@@ -15,7 +15,7 @@ export const codeNoteFixes = {
 }
 
 export const CodeNote = z.strictObject({
-  on: z.union([z.string().min(1).max(300), z.int().min(1)])
+  on: z.union([z.string().min(1).max(300), z.int().min(1)], { error: 'Send a piece of the code copied exactly, or a line number.' })
     .describe('What the note points at: a piece of the code copied exactly, such as "total += n", or a line number counted from 1. Prefer copied code.'),
   through: z.int().min(1).optional().describe('Only with a line number: the last line the note covers.'),
   nth: z.int().min(1).max(50).optional().describe('Only when the copied code appears more than once: 1 for the first, 2 for the second.'),
@@ -49,6 +49,8 @@ const lineAt = (code: string, at: number) => code.slice(0, at).split('\n').lengt
 /** Every place the quote appears. A name is found as a whole word first, so "n" is not the "n" in "line". Spaces
  *  and line breaks may differ when there is no exact match. */
 export function findAll(code: string, quote: string): { from: number; to: number }[] {
+  // An empty quote would be found forever, and pages are read here before anything has refused them.
+  if (typeof quote !== 'string' || !quote) return []
   const found: { from: number; to: number }[] = []
   for (let at = code.indexOf(quote); at >= 0; at = code.indexOf(quote, at + Math.max(1, quote.length))) found.push({ from: at, to: at + quote.length })
   const whole = found.filter(({ from, to }) => !(WORD.test(quote[0]!) && WORD.test(code[from - 1] ?? '')) && !(WORD.test(quote.at(-1)!) && WORD.test(code[to] ?? '')))

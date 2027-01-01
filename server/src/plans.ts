@@ -2,7 +2,7 @@
 // and not in the course: it is the AI's working paper, and a learner never sees it.
 import { randomUUID } from 'node:crypto'
 import { eq } from 'drizzle-orm'
-import { asPassage, withPicturesLike, type CourseDoc, type LessonDoc, type Problem } from '@syntax-platform/course'
+import { asPassage, onePerPlace, plainly, withPicturesLike, type CourseDoc, type LessonDoc, type Problem } from '@syntax-platform/course'
 import { checkPlan, closedPlan, cluesMended, courseOf, howToMend, lessonProblems, levelOf, mendPages, nextLesson, pagesNamed, tidyPages, withoutExtras, wordsMet, type Plan, PlanInput, type PlannedWord } from '@syntax-platform/course/plan'
 import { afterLesson, howToPlan, keyOf, planNextUnit, planGoesOn, planKept } from '@syntax-platform/mcp/teach'
 import type { FirstQuestions } from '@syntax-platform/course/first-questions'
@@ -72,8 +72,11 @@ export async function planCourse(db: Db, actor: Actor, { courseId, asked, ...sen
       key: keyOf(plan.subject, levelOf(plan)),
     }
   }
-  const parsed = PlanInput.safeParse(sent)
-  if (!parsed.success) return fail(422, 'To start a plan, send subject, topic, learner and request. To resume a plan, send its courseId alone.')
+  const parsed = PlanInput.safeParse(sent, { error: plainly })
+  if (!parsed.success) {
+    const wrong = onePerPlace(parsed.error.issues).map(issue => `${issue.path.join('.')}: ${issue.message}`).join(' ')
+    return fail(422, `${wrong} A new plan needs subject, topic and learner. To resume one, send its courseId alone.`)
+  }
   const input = parsed.data
   input.level ??= course?.level ?? old?.plan.level
   const closed = !course && closedPlan(input)
@@ -181,8 +184,10 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
     const found = /^lessons\[(\d+)\]/.exec(String((problem as { at?: string }).at ?? ''))
     return !found || Number(found[1]) === atNew
   })
-  const poor = [...(readable ? lessonProblems(plan, course, lesson, words, OFFERED) : []), ...ofThis]
-  const here = (at: string) => at.replace(/^lessons\[\d+\]\.?/, '').replace(/^(pages\[\d+\])\.input\b/, '$1') || 'pages'
+  // The teaching checks read a page's fields, so they wait until every value is of the right kind.
+  const misshaped = ofThis.some(problem => (problem as Problem).code === 'shape-invalid-type')
+  const poor = [...(readable && !misshaped ? lessonProblems(plan, course, lesson, words, OFFERED) : []), ...ofThis]
+  const here = (at: string) => at.replace(/^lessons\[\d+\]\.?/, '').replace(/^(pages\[\d+\])\.input(?=\.)/, '$1') || 'pages'
   const saved = poor.length
     ? { ...fail(422, 'This lesson is not ready for its learner.'), problems: onceEach(poor.map(problem => ({ ...problem, at: here(problem.at) }))) }
     : course

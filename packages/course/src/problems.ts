@@ -27,6 +27,38 @@ export const shapeFixes = {
   'shape-custom': 'Use the format described for this field.',
 }
 
+const SENDS: Record<string, string> = {
+  string: 'text', number: 'a number', int: 'a whole number', boolean: 'true or false', array: 'a list', object: 'an object', record: 'an object',
+}
+
+/** A refusal of a value's shape, as what is wrong and what to send. A schema's own message still wins. */
+export const plainly: z.core.$ZodErrorMap = issue => {
+  const counted = (limit: unknown) => `${limit} ${issue.origin === 'string' ? 'character' : 'item'}${limit === 1 ? '' : 's'}`
+  switch (issue.code) {
+    case 'invalid_type': {
+      const send = SENDS[issue.expected] ?? 'a value'
+      return issue.input === undefined ? `Missing. Send ${send}.` : `Wrong kind of value. Send ${send}.`
+    }
+    case 'too_small':
+      if (issue.origin === 'string' || issue.origin === 'array') {
+        return Number(issue.minimum) === 1 ? `Empty. Send at least ${counted(1)}.` : `Too short. Send at least ${counted(issue.minimum)}.`
+      }
+      return `Too low. Send ${issue.minimum} or more.`
+    case 'too_big':
+      return issue.origin === 'string' || issue.origin === 'array' ? `Too long. Send at most ${counted(issue.maximum)}.` : `Too high. Send ${issue.maximum} or less.`
+    case 'invalid_value':
+      return `${issue.input === undefined ? 'Missing. ' : ''}Send one of: ${issue.values.join(', ')}.`
+    case 'unrecognized_keys':
+      return `Remove ${issue.keys.map(key => `"${key}"`).join(', ')}: there is no such field here.`
+    default:
+      return undefined
+  }
+}
+
+/** One refusal a place: the first says what is wrong, and a value of the wrong kind fails later checks too. */
+export const onePerPlace = <Issue extends { path: readonly PropertyKey[] }>(issues: readonly Issue[]) =>
+  issues.filter((issue, i) => issues.findIndex(other => String(other.path) === String(issue.path)) === i)
+
 export function pathText(path: readonly PropertyKey[]): string {
   let out = ''
   for (const part of path) {
@@ -42,10 +74,6 @@ export function describeIssue(issue: z.core.$ZodIssue, at: string, message: stri
     if (typeof code === 'string' && typeof fix === 'string') return { at, code, message, fix }
   }
   const code = `shape-${issue.code.replaceAll('_', '-')}` as keyof typeof shapeFixes
-  const fix = issue.code === 'invalid_type' ? `Use a value of type "${issue.expected}".`
-    : issue.code === 'unrecognized_keys' ? `Remove ${issue.keys.join(', ')}.`
-    : issue.code === 'invalid_value' ? `Choose one of ${issue.values.join(', ')}.`
-    : issue.code === 'custom' || issue.code === 'invalid_format' ? message
-    : shapeFixes[code] ?? message
-  return { at, code, message, fix }
+  // What plainly says already tells what to send, and is not said twice.
+  return { at, code, message, fix: message }
 }

@@ -100,7 +100,7 @@ it('gives every refusal a code from the one list', async () => {
   assert.match(bad.body.error, /^version: /)
   // Every problem is named at once.
   const two = await t.call('POST', url + '/undo', ann, { version: 'last', requestId: 'a b' })
-  assert.match(two.body.error, /version: .*; requestId: |requestId: .*; version: /)
+  assert.match(two.body.error, /version: .*requestId: |requestId: .*version: /)
   // The addresses that are not actions refuse in the same shape.
   const written: [() => Promise<{ status: number; body: any }>, string][] = [
     [() => t.call('GET', url + '/changes?after=soon', ann), 'bad_input'],
