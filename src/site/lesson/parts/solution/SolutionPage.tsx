@@ -104,7 +104,7 @@ export function SolutionPage({ page, context }: { page: PageDoc; context: PageCo
   }, [wanted])
   // The keys come up under the line that is typed in, and what is said of it under it: both stay in sight.
   useEffect(() => {
-    if (active !== null) sheet.current?.children[active]?.scrollIntoView({ block: 'nearest' })
+    if (active !== null) sheet.current?.children[active]?.scrollIntoView?.({ block: 'nearest' })
   }, [active, told, handTyping, answer.lines.length])
 
   const checked = evaluation === 'incorrect-retry' ? slipIn(input, answer.lines, true) : null
@@ -114,7 +114,7 @@ export function SolutionPage({ page, context }: { page: PageDoc; context: PageCo
   useEffect(() => {
     const was = before.current
     before.current = checkedAt
-    if (checkedAt !== null) sheet.current?.children[checkedAt]?.scrollIntoView({ block: 'center' })
+    if (checkedAt !== null) sheet.current?.children[checkedAt]?.scrollIntoView?.({ block: 'center' })
     else if (evaluation === 'revealed') sheet.current?.parentElement?.scrollTo?.({ top: 0 })
     else if (was !== null && evaluation === 'unsubmitted' && !hand && active === null) setWanted(was)
   }, [checkedAt, evaluation, hand, active])
