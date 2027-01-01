@@ -79,7 +79,7 @@ Then the lesson goes on to harder questions (`making-questions-harder`). Don't a
 The same three steps work with programs:
 
 1. `read-code`: a whole program with a note on each line saying why it is there.
-2. `fill-gaps` or `run-code`: a twin program with one line missing, the last one.
+2. `run-code`: a twin program with one line missing, the last one.
 3. `write-code`: they write the new line. Earlier lines stand in `code`, except on the first print.
 
 `put-in-order` fits between 1 and 2 for a beginner: they put the lines of the program in order before they write any of them.

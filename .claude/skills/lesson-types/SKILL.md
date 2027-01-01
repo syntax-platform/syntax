@@ -1,26 +1,27 @@
 ---
 name: lesson-types
-description: Read before you make, change, restyle or judge anything a learner sees or handles in a lesson, or write lesson words, examples or a guide for the AIs that write lessons. Says which ways of answering Syntax has, how a new one is rebuilt cleanly from the best, and when one is good enough to ship.
+description: Read before you make, change, restyle or judge anything a learner sees or handles in a lesson, or write lesson words, examples or a guide for the AIs that write lessons. Says which kind of lesson type Syntax makes and which it has ended, how a new one is made cleanly, and when one is good enough to ship.
 ---
 
-# Lesson types: every one the best have, each perfect before it ships
+# Lesson types: work it out, then write it
 
-The owner: "We are making way too many sloppy lesson types instead of having a few that are perfect", and then: "We need to
-clean-room reimplement all of them, slowly and quickly at the same time, making them all exceptional."
+The owner, on 31 December 2026, asked for the types in two kinds, "more gimmigy" and those that "ctually help you learn", and
+ended the first: "we WILL KILL AND NOT mAKE LESSON tyPES LIEK THOSE Anymroe". A lesson needs "a paper to do it", with the
+philosophy of boot.dev and not of Brilliant, "to actually learn" (N240).
 
-A page is **one picture above and one way to answer under it**, and the picture answers too: a wrong answer is drawn into it,
-so that the learner sees why.
+**The test, before anything is built:** can it be passed by dragging, tapping or trying until it turns green? Then do not make
+it. Must the learner work the answer out first, on paper or in their head, and then write it? Then make it as good as the
+coding workspace, which is the standard.
 
-| Way to answer | What it is | Kinds today |
+| Way to answer | What it is | Types today |
 | --- | --- | --- |
-| Tap | press what is right | `choose-one`, `choose-many`, `choose-points` |
-| Drag | pick it up, put it where it belongs | `build-from-tiles`, `move-shape`, `logic-gates`, `drive-rover`, `fill-gaps`, `put-in-order`, `match-pairs` |
-| Type | a number, a formula, or a side or angle worked out with sine, cosine, tangent and π, large, where it belongs | `keypad` |
-| Take hold | a point, a line or an end of the picture itself | `plot`, `take-hold` |
-| Code | write it, run it, see it | `write-code` |
+| Write a program | write it, run it, see what it does | `workspace`, `write-code`, `run-code`, `drive-rover` |
+| Write the answer | a number, a formula, a side or an angle that was worked out on paper | `keypad` |
+| Put it where it goes | a point or a line whose place was worked out, a circuit, an order in which each needs the one before | `plot`, `logic-gates`, `put-in-order` |
+| Predict or judge | what will happen, or where the mistake is | `choose-one` |
 
-Every other way the best lessons use comes one after the other, the most used first. An AI is offered only those that are done.
-Kinds of ours that the best do without go on opening in saved courses and are not worked on.
+What is offered, to which subject and what for is one list, `packages/course/src/offered.ts`, and nowhere else. Types that have
+ended go on opening in saved courses and are not worked on. A new way to answer is offered only when it is done.
 
 ## Making or remaking a type: two rooms
 
@@ -39,15 +40,17 @@ computer the plan, the pages and the order are in `~/syntax-work/mcp/rooms/READM
 
 ## What makes one good
 
-- The learner takes hold of the thing itself. A slider that makes a picture change somewhere else is not that.
-- One picture with its numbers on it, on a real scale. Not a row of meters with captions.
+- It cannot be guessed. The learner has to stop, think and work, and there is room to do it.
+- The question and the place to answer fill the screen. Small things in a lot of empty space are what the owner called "small bad".
+- A figure in the question is drawn on a real scale with its numbers on it. Not a row of meters with captions.
+- A right answer is never marked wrong. When Syntax cannot tell, it says nothing.
 - It is large, quiet and exact: thin even lines, one accent, nothing drawn only to fill.
-- It answers the hand at once, and the reply is one sentence about what was just done.
-- The doing explains. Words name what happened and because of what; they never retell the sum just done.
+- The reply is one sentence about what was just written, and shows where the reasoning breaks.
+- Words name what happened and because of what; they never retell the sum just done.
 
 ## Good enough to ship
 
-Put it beside the nearest of theirs, on a phone (414x896) and a computer (1440x900), light and dark, still and half dragged. Ship
+Put it beside the nearest of theirs, on a phone (414x896) and a computer (1440x900), light and dark, empty and half answered. Ship
 only when you would let the owner choose between the two without knowing which is ours. "Better than before" is not a reason.
 Then a whole lesson of it by keyboard alone, by touch, in Safari's engine, with reduced motion.
 

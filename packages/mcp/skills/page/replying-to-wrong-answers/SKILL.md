@@ -58,11 +58,6 @@ Make the mistake yourself before you write the reply. If you don't get the answe
 | Lesson type | Field |
 | --- | --- |
 | `choose-one` | `hint`, on the wrong choice |
-| `match-pairs` | `hint`, on the pair |
 | `keypad` | `mistakes`: the wrong answer in `entry`, the reply in `say` |
-| `fill-gaps` | `mistakes`: the wrong tile in `put`, the reply in `say` |
-| `build-from-tiles` | `mistakes`: the wrong tiles in `tiles`, the reply in `say` |
 | `run-code` | `others`, on the gap: `put` and `say` |
 | `write-code`, `workspace` | `hint`, on the test that finds the mistake |
-
-In `match-pairs` they see the reply whichever wrong partner they chose, so write about the left side of the pair.

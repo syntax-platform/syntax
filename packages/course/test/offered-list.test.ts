@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkCourse, craftProblems, craftProblemsAdded, gateOf, lessonTypeInShort, LESSON_TYPES, OFFERED, offeredOf, readLessonType, type CourseDoc, type PageDoc } from '../src/index.js'
+import { checkCourse, craftProblems, craftProblemsAdded, gateOf, lessonTypeInShort, LESSON_TYPES, OFFERED, offeredOf, readLessonType, typesFor, TYPE_SUBJECTS, type CourseDoc, type PageDoc } from '../src/index.js'
 import { courseLessonTypes } from '../src/parts/index.js'
 
 const all = courseLessonTypes()
@@ -8,12 +8,19 @@ const page = (id: string, kind: string, input: unknown = all.get(kind)!.example)
 const course = (...pages: PageDoc[]) => ({ schemaVersion: 1, kind: 'course', id: 'c', name: 'C', lessons: [{ id: 'l', name: 'Bulbs', pages }] }) as unknown as CourseDoc
 const refused = (...pages: PageDoc[]) => craftProblems(course(...pages), all, offers).filter(({ code }) => code === 'kind-not-offered')
 
-const codeGaps = () => page('g', 'fill-gaps')
 const slid = () => page('s', 'plot')
 
 describe('the one list of lesson types', () => {
   it('has a line for every lesson type, and none for one that is not there', () => {
     expect(Object.keys(LESSON_TYPES).sort()).toEqual(all.names().sort())
+  })
+
+  it('never offers a type that is passed by dragging, tapping or trying, and no words for an AI name one', () => {
+    const ended = Object.entries(LESSON_TYPES).flatMap(([kind, line]) => ('ended' in line ? [kind] : []))
+    expect(ended.sort()).toEqual(['build-from-tiles', 'change-and-see', 'choose-many', 'choose-points', 'fill-gaps', 'match-pairs', 'move-shape', 'solve-clues', 'take-hold'])
+    const told = JSON.stringify(offers.list().map(({ kind }) => readLessonType(offers, kind)))
+    expect(ended.filter(kind => told.includes(kind))).toEqual([])
+    for (const kind of ended) expect(checkCourse(course(page('a', kind)), all), kind).toMatchObject({ ok: true })
   })
 
   it('offers only what is finished, and says what to use in place of the rest', () => {
@@ -26,28 +33,37 @@ describe('the one list of lesson types', () => {
     }
   })
 
-  it('refuses the unfinished half of a lesson type, and takes the other', () => {
-    expect(refused(codeGaps())).toMatchObject([{ message: 'New pages are not made as fill-gaps with a "language".', fix: 'Use run-code or write-code instead.' }])
-    expect(refused(slid())).toMatchObject([{ message: 'New pages are not made as plot with "sliders".', fix: 'Use draggable "points" instead.' }])
-    for (const kind of ['fill-gaps', 'plot']) {
-      const told = offers.get(kind)!
-      const made = page('a', kind, told.authoring!.example)
-      expect(gateOf(made), kind).toBeUndefined()
-      expect(checkCourse(course(made), all), kind).toMatchObject({ ok: true })
-      expect(craftProblems(course(made), all, offers), kind).toEqual([])
+  it('says for each subject only what is finished, each in a few words', () => {
+    for (const subject of TYPE_SUBJECTS) {
+      const types = Object.entries(typesFor(subject))
+      expect(types.length, subject).toBeGreaterThan(5)
+      for (const [kind, what] of types) {
+        expect(OFFERED, `${subject}: ${kind}`).toContain(kind)
+        expect(what.length, `${subject}: ${kind}`).toBeLessThanOrEqual(70)
+      }
     }
+    expect(Object.keys(typesFor('maths'))).not.toContain('logic-gates')
+    expect(Object.keys(typesFor('history'))).toEqual(['keypad', 'put-in-order', 'choose-one', 'text', 'passage'])
+    const served = new Set(TYPE_SUBJECTS.flatMap(subject => Object.keys(typesFor(subject))))
+    expect(OFFERED.filter(kind => !served.has(kind))).toEqual([])
+  })
+
+  it('refuses the unfinished half of a lesson type, and takes the other', () => {
+    expect(refused(slid())).toMatchObject([{ message: 'New pages are not made as plot with "sliders".', fix: 'Use draggable "points" instead.' }])
+    const made = page('a', 'plot', offers.get('plot')!.authoring!.example)
+    expect(gateOf(made)).toBeUndefined()
+    expect(checkCourse(course(made), all)).toMatchObject({ ok: true })
+    expect(craftProblems(course(made), all, offers)).toEqual([])
   })
 
   it('never tells an AI of the unfinished half', () => {
-    const told = JSON.stringify([lessonTypeInShort(offers, 'fill-gaps'), readLessonType(offers, 'fill-gaps')])
-    expect(told).not.toMatch(/language|line of code/)
     expect(lessonTypeInShort(offers, 'plot')!.fields).not.toContain('sliders')
     expect(readLessonType(offers, 'plot')!.advice.join(' ')).not.toMatch(/slider/i)
   })
 
   it('leaves an old page alone, and refuses turning it into another unfinished one', () => {
-    const old = course(page('a', 'change-and-see'), codeGaps())
+    const old = course(page('a', 'change-and-see'), slid())
     expect(craftProblemsAdded(old, structuredClone(old), all, offers).filter(({ code }) => code === 'kind-not-offered')).toEqual([])
-    expect(craftProblemsAdded(old, course(page('a', 'solve-clues'), codeGaps()), all, offers).map(({ code }) => code)).toContain('kind-not-offered')
+    expect(craftProblemsAdded(old, course(page('a', 'solve-clues'), slid()), all, offers).map(({ code }) => code)).toContain('kind-not-offered')
   })
 })
