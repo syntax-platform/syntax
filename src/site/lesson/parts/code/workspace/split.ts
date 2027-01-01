@@ -29,14 +29,14 @@ export function useSplit(): [Split, (name: keyof Split, at: number, done: boolea
   }]
 }
 
-/** A question needs this much to stand in, and the paper beside it the room of its tools. */
-const LEAST_ASKS = 320, LEAST_PAPER = 502
+/** A question needs this much to stand in, and the paper beside it the room of its whole bar (paper.css). */
+const LEAST_ASKS = 320, LEAST_PAPER = 552
 const onWidth = (told: () => void) => { window.addEventListener('resize', told); return () => window.removeEventListener('resize', told) }
 const widthNow = () => window.innerWidth
 
 /** How a question and its paper share the window: what the divider between them is given. */
 export function useQuestionSplit() {
   const [split, setSplit] = useSplit(), wide = useSyncExternalStore(onWidth, widthNow)
-  const least = Math.max(LEAST.question, LEAST_ASKS / wide * 100), most = Math.min(MOST.question, 100 - LEAST_PAPER / wide * 100)
+  const most = Math.min(MOST.question, 100 - LEAST_PAPER / wide * 100), least = Math.min(most, Math.max(LEAST.question, LEAST_ASKS / wide * 100))
   return { at: Math.min(most, Math.max(least, split.question)), least, most, usual: USUAL.question, onMove: (at: number, done: boolean) => setSplit('question', at, done) }
 }

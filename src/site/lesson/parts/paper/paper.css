@@ -2,12 +2,14 @@
 .sx-paper { --bar-high: 56px; position: relative; flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; user-select: none; -webkit-user-select: none; }
 
 /* ---- The bar ---- */
-.sx-paper-tools { position: relative; z-index: 4; flex: none; display: flex; align-items: center; gap: 8px; min-height: var(--bar-high); padding: 0 10px; box-sizing: border-box; border-bottom: 2px solid var(--sx-tint-3); container-type: inline-size; user-select: none; -webkit-user-select: none; }
-/* The sheet's own menu keeps the left corner and everything else the right one, so that nothing in the bar moves while the gap beside it is dragged. */
-.sx-paper-start { flex: 1 1 0; display: flex; min-width: 0; }
+.sx-paper-tools { position: relative; z-index: 4; flex: none; display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr); align-items: center; gap: 8px; min-height: var(--bar-high); padding: 0 10px; box-sizing: border-box; border-bottom: 2px solid var(--sx-tint-3); container-type: inline-size; user-select: none; -webkit-user-select: none; }
+/* The sheet's own menu keeps the left corner, Undo to Full Screen the right one, and the tools the true middle. Where the paper is too narrow for that they stand close beside what they reached: one movement, with no step in it. */
+.sx-paper-start { display: flex; min-width: 0; }
+/* The question in a full screen has all that the rest of the bar leaves. */
+.sx-paper-start:has(> .sx-paper-asked) { max-width: calc(100cqi - 460px); }
 .sx-paper-strip, .sx-paper-set { display: flex; align-items: center; gap: 2px; }
 .sx-paper-strip { padding: 3px; border-radius: 15px; background: var(--sx-tint-2); }
-.sx-paper-end { flex: none; }
+.sx-paper-end { justify-self: end; }
 .sx-paper-tool { flex: none; display: grid; place-items: center; width: 40px; height: 40px; margin: 0; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--sx-ink); cursor: pointer; }
 .sx-paper-strip .sx-paper-tool { width: 42px; height: 36px; }
 .sx-paper-tool > svg { width: 21px; height: 21px; stroke-width: 2; }
@@ -22,9 +24,9 @@
 .sx-paper-asked { display: flex; align-items: center; gap: 26px; min-width: 0; padding-left: 10px; overflow: hidden; }
 @media (hover: hover) { .sx-paper-kind:hover, .sx-paper-tool:not(:disabled, [aria-checked='true']):hover { background: var(--sx-tint-2); } .sx-paper-strip .sx-paper-tool:not([aria-checked='true']):hover { background: var(--sx-tint-3); } }
 :is(.sx-paper-tool, .sx-paper-kind, .sx-paper-key, .sx-paper-dip):focus-visible { outline: 2px solid var(--sx-accent); outline-offset: 1px; }
-/* What gives way, each in one step and never the tools: the word, and then Redo. */
-@container (max-width: 560px) { .sx-paper-kind > span { display: none; } }
-@container (max-width: 541px) { .sx-paper-end:has([data-testid='paper-finger']) > [data-testid='paper-redo'] { display: none; } }
+/* What gives way, each in one step and never the tools: Redo where a stylus adds a tool, and the word in a window that has no room for it. */
+@container (max-width: 530px) { .sx-paper-kind > span { display: none; } }
+@container (max-width: 572px) { .sx-paper-end:has([data-testid='paper-finger']) > [data-testid='paper-redo'] { display: none; } }
 
 /* ---- The colour and the width ---- */
 .sx-paper-dot, .sx-paper-nib { --of: var(--sx-ink); display: block; border-radius: 50%; background: var(--of); }
