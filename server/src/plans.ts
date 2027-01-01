@@ -177,8 +177,10 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
 
   const lesson = { id: lessonId, name: planned.name, pages: withoutExtras(tidyPages(whole.pages, `${plan.topic} ${plan.name}`), lessonTypes) as LessonDoc['pages'] }
   const mended = cluesMended(whole.pages, lesson.pages)
+  // Where reading is not the lesson, a long text is an explanation that is too long, and it goes back to be cut.
+  const noReading = ['maths', 'coding', 'science'].includes(plan.subject)
   const long = lesson.pages.flatMap((page, n) => {
-    const passage = asPassage(page)
+    const passage = noReading ? null : asPassage(page)
     if (!passage) return []
     lesson.pages[n] = passage.page
     return [`Page ${n + 1}: ${passage.note}`]

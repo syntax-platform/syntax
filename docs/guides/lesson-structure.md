@@ -15,7 +15,7 @@ If the learner already knows enough to predict the result, let them predict it f
 
 Reduce the help as the learner gains experience. In a programming course, they might first edit a condition in working code, then supply a missing part, then write a program for inputs they have never seen. When choosing the method is the skill, leave that choice to them.
 
-Keep an explanation beside the example it refers to. A text page can hold up to 120 words. End with a task that shows what the learner can do. Explain the reason behind a correct answer and help a learner who misses it see which step to reconsider.
+Keep an explanation beside the example it refers to. Explain one thing in about 40 words: what it is, how it works, and one small example. Put each step of a sum on a line of its own. End with a task that shows what the learner can do. Explain the reason behind a correct answer and help a learner who misses it see which step to reconsider.
 
 A guided `write-code` exercise can be the entire lesson. Put the explanation in `teach`, working starter code in `code`, and the change to make in `prompt`. The explanation stays visible while the learner edits.
 

@@ -57,7 +57,7 @@ Choose one where the learner has to work the answer out first, on paper or in th
 | `read-code` | Steps through code, with each note opening under the part it explains |
 | `write-code` | Writes real Python, JavaScript or TypeScript, or a web page, and passes tests. A Python program that asks can be played once it is right. |
 
-A `text` page holds 120 words. When a longer one is sent, Syntax makes it a `passage` and says so. Shorten or split it to keep text pages. A question after a passage can point at words in it with `"mark"`, copied exactly.
+A `text` page holds 120 words. When a longer one is sent, Syntax makes it a `passage` and says so. Shorten or split it to keep text pages. In a lesson an AI writes, a text page that explains holds 90, outside its maths and code. A question after a passage can point at words in it with `"mark"`, copied exactly.
 
 How a lesson is built, and how its words may be written, is in [Lesson Structure](./lesson-structure.md). A text page may use markdown, including a fenced program.
 
