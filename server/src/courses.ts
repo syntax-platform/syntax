@@ -183,7 +183,8 @@ async function firstCreation(db: Db, actor: Actor, requestId: string) {
 
 // A short id names a course in links and to an AI, so one owner never holds two with the same one.
 // Removed courses keep theirs: putting one back must not make a pair. Older duplicates stay as they are.
-async function shortIdTaken(tx: Pick<Db, 'select' | 'execute'>, ownerId: string, shortId: string) {
+// Answers with `shortId`, or the next one that is free.
+async function freeShortId(tx: Pick<Db, 'select' | 'execute'>, ownerId: string, shortId: string) {
   // Two creates for one owner at once take turns here, across servers too.
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${'course-short-id:' + ownerId}))`)
   const rows = await tx.select({ shortId: sql<string>`${courses.document} ->> 'id'` }).from(courses)
@@ -192,13 +193,12 @@ async function shortIdTaken(tx: Pick<Db, 'select' | 'execute'>, ownerId: string,
       sql`${courses.document} ->> 'id' like ${shortId + '-%'}`,
     )))
   const taken = new Set(rows.map(r => r.shortId))
-  if (!taken.has(shortId)) return null
+  if (!taken.has(shortId)) return shortId
   let n = 2
   let free = `${shortId}-${n}`
   while (taken.has(free)) free = `${shortId}-${++n}`
   if (free.length > 64) free = `${shortId.slice(0, 64 - String(n).length - 1)}-${n}`
-  log('warn', 'course.short_id_taken', { ownerId, shortId, free })
-  return fail(409, `You already have a course with the id "${shortId}". Use "${free}" instead.`, 'id_taken')
+  return free
 }
 
 /** The most lessons an AI sends in one call. ChatGPT once sent the same course whole three times, 226,000 characters, to
@@ -239,13 +239,18 @@ export async function createCourse(db: Db, actor: Actor, input: unknown, request
     return { ...fail(422, `The course has a problem at ${first.at}: ${first.message}`), problems: checked.problems, ...(actor.kind === 'person' ? {} : { next: 'Nothing was saved. Fix every line above and send it again. For a long course, send only its first lesson now and add the others one at a time.' }) }
   }
   const now = new Date()
-  const course = checked.course
+  let course = checked.course
   let runAfter: RunSummary | null = null
   const refused = await db.transaction(async tx => {
     await ensureUser(tx, actor.id)
     if (actor.connectionId && !await connectionActive(tx, actor.connectionId)) return connectionRevoked()
-    const clash = await shortIdTaken(tx, actor.id, course.id)
-    if (clash) return clash
+    const free = await freeShortId(tx, actor.id, course.id)
+    if (free !== course.id) {
+      log('info', 'course.short_id_taken', { ownerId: actor.id, shortId: course.id, free })
+      // The id of a planned course is ours, made from its name. An AI refused for it here gave the whole course up.
+      if (plannedTopic === undefined) return fail(409, `You already have a course with the id "${course.id}". Use "${free}" instead.`, 'id_taken')
+      course = { ...course, id: free }
+    }
     if (actor.runId) {
       const firstLesson = course.lessons[0]
       const claimed = await claimRun(tx, actor, actor.runId, {

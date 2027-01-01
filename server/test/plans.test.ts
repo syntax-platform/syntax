@@ -71,6 +71,17 @@ test('a course is planned, then written a lesson at a time, each answer saying w
   await close()
 })
 
+test('a second course with a name the person already has is saved beside the first', async () => {
+  const { send, call, as, close } = await ai()
+  for (const id of ['first-python', 'first-python-2']) {
+    const { body: kept } = await send('/api/plans', { ...plan, ...answers })
+    const { body: saved } = await send(`/api/plans/${kept.courseId}/lessons`, { lessonId: 'make-it-talk', pages: opening })
+    assert.equal(saved.error, undefined)
+    assert.equal((await call('GET', `/api/courses/${kept.courseId}`, as)).body.course.id, id)
+  }
+  await close()
+})
+
 test('a course takes three calls after the person answers: the plan with their answers, the lesson, and its second look', async () => {
   const { call, as, close } = await ai()
   const calls: string[] = []
