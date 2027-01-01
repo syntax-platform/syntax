@@ -14,12 +14,12 @@ Write it in the same pull request as the change, under the next Beta's number (t
   "id": "v1.0.0-beta.30",
   "version": "v1.0.0-beta.30",
   "date": "2027-01-01",
-  "name": "Simulations and Maths",
+  "name": "PhET and Maths",
   "by": ["jacubDev"],
   "changes": [
-    { "title": "Simulation Questions", "text": "In new courses, you answer by setting up a simulation.", "icon": "simulation" }
+    { "title": "PhET Simulations", "text": "Answer with PhET simulations in new courses.", "icon": "simulation" }
   ],
-  "fixes": ["Lessons with two sides use the whole window, with one line between the sides."]
+  "fixes": ["Lessons with two sides fill the whole window."]
 }
 ```
 
@@ -33,7 +33,7 @@ It is a **change**, with a row of its own, only when it does one of these:
 - something that really stopped people is gone
 - a thing people do often takes clearly fewer steps, or less waiting
 
-Everything else someone could notice is a **fix**: one sentence, folded up. A new setting, a nicer look or one rare case is a fix. A fix is a change only when people lost work or could not finish a lesson.
+Everything else someone could notice is a **fix**: one sentence, in the plain list at the end. A new setting, a nicer look or one rare case is a fix. A fix is a change only when people lost work or could not finish a lesson.
 
 Leave out what nobody outside would notice: tools, tests, documents, how it is built. Put pull requests together only when they give people the same thing. Three changes are plenty and none is fine: stop when there is nothing more that counts. Tell it as it is at the end, not each step on the way.
 
@@ -41,9 +41,9 @@ Leave out what nobody outside would notice: tools, tests, documents, how it is b
 
 It is read in this order: the icon, the title, the sentence, who made it. The title says **what it is**. The sentence says **what you can do with it**.
 
-- **Title:** the name of the thing, in 1 to 4 words and 30 characters, as you would say it to a friend. Use the name it has on the screen. "Simulation Questions", not "Answer With a Simulation". Somebody who reads only the titles should know what came.
-- **Text:** one full sentence that makes sense alone, 6 to 15 words and 80 characters at most, with a full stop. Say what someone does and what happens then. Do not say the title again. Do not cut words until it is a riddle: "In new courses, you set one up" left people asking "one what?".
-- **Who gets it,** when it is not everybody, is the start of the sentence: "In new courses, ...".
+- **Title:** the name of the thing, in 1 to 4 words and 30 characters, as you would say it to a friend. Use the name it has on the screen. "PhET Simulations", not "Answer With a Simulation". Somebody who reads only the titles should know what came.
+- **Text:** one short sentence, 5 to 10 words and **45 characters at most**, which is two lines of a phone with who made it. More is cut off with "…". People glance at this. **Name the real thing** people know, such as PhET, and say one thing about it. Leave the rest to be found. Too long: "New maths and science courses can use PhET simulations. Set one up to show your answer, and Syntax checks it." Too short to understand: "In new courses, you set one up."
+- **Who gets it,** when it is not everybody, stands at the end: "... in new courses.".
 - **Icon:** the part of Syntax it is about, by its name in [icons.ts](../../../src/site/whatsNew/icons.ts). They are signs of our own, never the picture of a course. When none fits, draw one there, in the same way: one colour, about 11 by 11, and clear at 44 pixels.
 - **New course:** `"course": "its-id"` and no icon. It brings its own picture and opens when pressed.
 - **by:** everybody who made the update, by their name on GitHub, without the @. It stands as a link at the end of each sentence. Never anyone who did not, for GitHub tells each of them. When somebody else made one change, give that change a `by` of its own.
@@ -53,16 +53,16 @@ Use the words on the screen. A learner does not know MCP, guidance, lesson type,
 ## 3. Name the version, and its fixes
 
 - **Name:** what is in it, in 1 to 5 words. It is what people see in the list of older updates. No moods: "Holding Still" told nobody that the page stops jumping when you press Check.
-- **Fix:** what works now, in one sentence of 80 characters.
+- **Fix:** what works now, in one sentence of 60 characters. Fixes are plain words: no icon and no name.
 - **Intro:** leave it out, unless the changes need one sentence in common.
 
 ## 4. Before and after
 
 | What the commit said | What we tell people |
 | --- | --- |
-| **Lesson.** Change a PhET simulation and have it checked. | **Simulation Questions.** In new courses, you answer by setting up a simulation. |
-| **Create.** One card for each first question. | **Course Length.** When you make a course with your AI, a slider shows how many minutes it takes. |
-| **Mcp.** Keep the reason when an explanation is told again, and join short lines. | A fix: A shorter explanation still says why something is true. |
+| **Lesson.** Change a PhET simulation and have it checked. | **PhET Simulations.** Answer with PhET simulations in new courses. |
+| **Create.** One card for each first question. | **Choose the Length.** Pick how long a course is with a slider. |
+| **Mcp.** Keep the reason when an explanation is told again, and join short lines. | A fix: Short explanations still say why. |
 | **Course.** Give maths and science a simulation type of their own. | Nothing. It is how the first one is built. |
 
 ## 5. Check it

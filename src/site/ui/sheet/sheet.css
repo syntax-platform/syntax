@@ -106,6 +106,7 @@ html[data-covered] .sx-pile-ground {
   }
 }
 
+.sx-sheet[data-width='square'] { width: min(560px, calc(100vw - 48px)); max-height: min(600px, calc(100% - 48px)); }
 .sx-sheet[data-width='reading'] { width: min(560px, calc(100vw - 48px)); }
 .sx-sheet[data-width='wide'] { width: min(640px, calc(100vw - 48px)); }
 .sx-sheet[data-width='large'] { width: min(800px, calc(100vw - 48px)); max-height: min(86%, 760px); }
@@ -327,6 +328,10 @@ html[data-covered] .sx-pile-ground {
 
   .sx-sheet[data-sheet-id][data-aside] {
     max-height: 62%;
+  }
+
+  .sx-sheet[data-sheet-id][data-width='square'] {
+    max-height: 72%;
   }
 
   /* Its own colour goes on below it, for a pull past its place and while it grows. */

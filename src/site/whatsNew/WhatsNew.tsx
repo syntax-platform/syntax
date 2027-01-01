@@ -90,8 +90,8 @@ export function WhatsNew({ mayOpenNow, onNavigate }: { mayOpenNow: boolean; onNa
       }
     >
       {headline && (
-        <div className="sx-whats-new" data-testid="whats-new-list">
-          <div className="sx-whats-new-place" data-pictured={headline.picture ? '' : undefined}><UpdateBanner change={headline} large numbered /></div>
+        <div className="sx-whats-new" data-testid="whats-new-list" data-folds="">
+          <div className="sx-whats-new-place" data-pictured={headline.picture ? '' : undefined}><UpdateBanner change={headline} /></div>
           <article data-testid="whats-new-headline">
             <UpdateTold change={headline} title="What's New" onGo={close} />
             {others.length > 0 && (

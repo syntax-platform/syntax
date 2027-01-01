@@ -50,7 +50,7 @@ Each version has one entry, in `src/site/whatsNew/updates.json`, newest first. I
 1. Add the entry for the next version with the change it is about, and add to it as more comes. Until that version is on Stable, Stable marks it as Beta by itself.
 2. If the change can be seen, you can add a picture of the app, with Dev open: `npm run whats-new -- picture v0.2.4 /library`. Add `--phone` for a change on phones, `--press <selector>` to press something first, and `--at <address>` for a Dev on another port. Look at both: nothing private, nothing half loaded, and the change is what the eye goes to.
 3. `npm run whats-new -- check v0.2.4` says what is missing. A Stable release is refused without it. A Beta goes out all the same, and its run says plainly, as a warning and in its summary, that nobody wrote what is new.
-4. `npm run whats-new -- banner v0.2.4` takes its banner as it will look, on a phone and a computer, by day and by night, and says where the four pictures are.
+4. `npm run whats-new -- banner v0.2.4` takes it as it will look on the page, on a phone and a computer, by day and by night, and says where the four pictures are.
 
 A version nobody wrote about is told by its commits: `scripts/generate-release-notes.mjs` picks them for GitHub and `scripts/sync-whats-new.mjs` brings them into the app. It never reads as well.
 
@@ -70,7 +70,7 @@ A version nobody wrote about is told by its commits: `scripts/generate-release-n
 
 **When a picture is required.** For every big version, and whenever the screens changed a lot since the last Stable: 100 new lines of styles and components in one part of `src/site`, or 150 in all. The check measures that from git, so it needs the tags (`git fetch --tags`). If there is truly nothing to see, the entry says why, in 5 words or more, and the release log shows it: `"noPicture": "Only how fast pages open changed."`
 
-**Who sees it.** After an update, What's New opens once by itself on Home or in the Library, with everything since the version that person last saw, small ones too, in one pop-up. It waits until nothing else is open, and counts as seen after a second on screen. `/whats-new` has every version, a day at a time.
+**Who sees it.** After an update, What's New opens once by itself on Home or in the Library, with everything since the version that person last saw, small ones too, in one pop-up. It waits until nothing else is open, and counts as seen after a second on screen. `/whats-new` opens in the place of the newest version and has every other one under it, a day at a time.
 
 ## Every release checks itself
 

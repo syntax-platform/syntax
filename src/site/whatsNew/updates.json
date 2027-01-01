@@ -3,44 +3,44 @@
     "id": "v1.0.0-beta.30",
     "version": "v1.0.0-beta.30",
     "date": "2027-01-01",
-    "name": "Simulations and Maths",
+    "name": "PhET and Maths",
     "by": [
       "jacubDev"
     ],
     "changes": [
       {
-        "title": "Simulation Questions",
-        "text": "In new courses, you answer by setting up a simulation.",
+        "title": "PhET Simulations",
+        "text": "Answer with PhET simulations in new courses.",
         "icon": "simulation"
       },
       {
-        "title": "Working Space for Maths",
-        "text": "In new courses, write your steps next to the question.",
+        "title": "Show Your Working",
+        "text": "Solve maths line by line in new courses.",
         "icon": "working"
       }
     ],
     "fixes": [
-      "Lessons with two sides use the whole window, with one line between the sides.",
-      "Pressing the line between the two sides no longer lights up the whole strip."
+      "Lessons with two sides fill the whole window.",
+      "Pressing the line between them no longer lights it up."
     ]
   },
   {
     "id": "v1.0.0-beta.29",
     "version": "v1.0.0-beta.29",
     "date": "2026-12-31",
-    "name": "Examples Come First",
+    "name": "Explanations With Examples",
     "by": [
       "jacubDev"
     ],
     "changes": [
       {
-        "title": "Examples Come First",
-        "text": "New explanations start with something you can picture, then give the rule.",
+        "title": "Examples Before Rules",
+        "text": "New explanations start with an example.",
         "icon": "example"
       }
     ],
     "fixes": [
-      "A shorter explanation still says why something is true."
+      "Short explanations still say why."
     ]
   },
   {
@@ -53,18 +53,18 @@
     ],
     "changes": [
       {
-        "title": "Checked Explanations",
-        "text": "Sentences that are hard to follow are found and written again.",
+        "title": "Clearer Sentences",
+        "text": "Hard sentences are found and written again.",
         "icon": "explanation"
       },
       {
-        "title": "Course Length",
-        "text": "When you make a course with your AI, a slider shows how many minutes it takes.",
+        "title": "Choose the Length",
+        "text": "Pick how long a course is with a slider.",
         "icon": "time"
       }
     ],
     "fixes": [
-      "Your AI gets stuck less often while it makes a course."
+      "Your AI gets stuck less often."
     ]
   },
   {

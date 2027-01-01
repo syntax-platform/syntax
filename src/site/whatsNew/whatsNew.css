@@ -56,7 +56,7 @@
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 2;
 }
 
 .sx-news-short[data-open] {
@@ -188,58 +188,63 @@ a.sx-news-point-title:active::after,
   background: color-mix(in srgb, var(--sx-ink) 7%, transparent);
 }
 
-/* Small fixes, and the versions before it, fold away. */
-.sx-news-changes summary,
-.sx-news-line summary {
+/* Small fixes are only words. */
+.sx-news-fixes {
+  margin-top: 12px;
+}
+
+.sx-news-fixes > h4 {
+  margin: 0 0 4px;
+  font-size: inherit;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.sx-news-changes .sx-news-fixes > ul {
+  display: grid;
+  gap: 4px;
+  padding-left: 18px;
+  font-weight: 500;
+  line-height: 1.45;
+  list-style: disc;
+  text-wrap: pretty;
+}
+
+.sx-news-fixes li::marker {
+  color: var(--sx-ink-subtle);
+}
+
+/* The versions before it are words that open. */
+.sx-news-line > summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 60px;
+  margin-inline: -12px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  transition: background-color 160ms var(--sx-ease-out);
   list-style: none;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
 
-:is(.sx-news-changes, .sx-news-line) summary::-webkit-details-marker {
+.sx-news-line > summary::-webkit-details-marker {
   display: none;
 }
 
-:is(.sx-news-changes, .sx-news-line) summary > svg {
+.sx-news-line > summary > svg {
   flex: none;
   color: var(--sx-ink-subtle);
   transition: transform 260ms var(--sx-ease-out-quint);
 }
 
-:is(.sx-news-fixes, .sx-news-line)[open] > summary > svg {
+.sx-news-line[open] > summary > svg {
   transform: rotate(180deg);
 }
 
-.sx-news-fixes {
-  margin-top: 2px;
-}
-
-.sx-news-fixes > summary {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  border-radius: 8px;
-  color: var(--sx-ink);
-  font-weight: 650;
-}
-
-.sx-news-changes > .sx-news-fix-list,
-.sx-news-fixes > .sx-news-fix-list {
-  display: grid;
-  gap: 8px;
-  color: var(--sx-ink);
-  font-weight: 500;
-  line-height: 1.5;
-}
-
-.sx-news-fix-list > li {
-  max-width: 64ch;
-  text-wrap: pretty;
-}
-
 .sx-news-missed {
-  margin-top: 12px;
+  margin-top: 24px;
 }
 
 .sx-news-missed > h3 {
@@ -259,31 +264,6 @@ a.sx-news-point-title:active::after,
   margin: 8px 0 0;
   color: var(--sx-ink);
   font-size: var(--sx-text-meta);
-}
-
-.sx-news-line > summary {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-height: 58px;
-  margin-inline: -12px;
-  padding: 6px 12px;
-  border-radius: 16px;
-}
-
-.sx-news-line-place {
-  flex: none;
-  width: 44px;
-  height: 44px;
-  overflow: hidden;
-  border-radius: 12px;
-}
-
-/* A banner as small as a stamp: one pixel of the art to one of the screen. */
-.sx-news-line-place > .sx-banner.sx-banner {
-  --tall: 44px;
-  --px: 1px;
-  --look: 50cqw;
 }
 
 .sx-news-line-words {
@@ -307,8 +287,24 @@ a.sx-news-point-title:active::after,
   font-size: var(--sx-text-meta);
 }
 
-.sx-news-line > .sx-news-changes {
-  padding: 8px 0 20px;
+.sx-news-line-more {
+  padding: 0 0 20px;
+}
+
+.sx-news-line-more > .sx-news-changes > ul {
+  margin-top: 0;
+}
+
+.sx-news-picture {
+  display: block;
+  width: 100%;
+  margin: 8px 0 14px;
+  border-radius: 14px;
+  box-shadow: 0 0 0 1px var(--sx-border);
+}
+
+.sx-news-picture[data-phone] {
+  width: 220px;
 }
 
 .sx-news-link {
@@ -332,10 +328,14 @@ a.sx-news-point-title:focus-visible {
   outline: none;
 }
 
-:is(.sx-news-rest, .sx-news-fixes > summary, .sx-news-line > summary):focus-visible,
+:is(.sx-news-rest, .sx-news-line > summary):focus-visible,
 a.sx-news-point-title:focus-visible::after {
   outline: 2px solid var(--sx-accent);
   outline-offset: -2px;
+}
+
+.sx-news-line > summary:active {
+  background: var(--sx-tint-2);
 }
 
 @media (hover: hover) {
@@ -350,10 +350,6 @@ a.sx-news-point-title:focus-visible::after {
   a.sx-news-point-title:hover::after,
   .sx-news-rest:hover {
     background: color-mix(in srgb, var(--sx-ink) 4%, transparent);
-  }
-
-  .sx-news-fixes > summary:hover {
-    color: var(--sx-ink);
   }
 
   .sx-news-link:hover {
@@ -377,7 +373,7 @@ a.sx-news-point-title:focus-visible::after {
 }
 
 /* With nothing but the word in it, the word stands in the middle of what is seen of the place. */
-:is(.sx-whats-new-place, .sx-news-latest):not([data-pictured]) .sx-banner-place > b {
+.sx-whats-new-place:not([data-pictured]) .sx-banner-place > b {
   top: calc(50% - 10px);
   translate: 0 -50%;
   box-sizing: border-box;
@@ -394,6 +390,14 @@ a.sx-news-point-title:focus-visible::after {
   background: var(--sx-bg);
 }
 
+/* In the pop-up each thing comes up after the window. */
+.sx-whats-new > article > * {
+  animation: sx-news-up 560ms var(--sx-ease-out-quint) 120ms backwards;
+}
+
+.sx-whats-new > article > .sx-news-changes { animation-delay: 180ms; }
+.sx-whats-new > article > .sx-news-missed { animation-delay: 240ms; }
+
 @media (max-width: 639px) {
   .sx-whats-new > article {
     padding-inline: 24px;
@@ -403,29 +407,63 @@ a.sx-news-point-title:focus-visible::after {
     font-size: 1.5rem;
   }
 
-  :is(.sx-whats-new-place, .sx-news-latest):not([data-pictured]) .sx-banner-place > b {
+  .sx-whats-new-place:not([data-pictured]) .sx-banner-place > b {
     padding-inline: 24px;
     font-size: 64px;
   }
 }
 
-/* The page: its name stands still in the picture behind everything, and the updates slide up over it on a sheet with
-   round shoulders. */
-.sx-news-page h1 {
+/* The page: the place of the newest version stands still behind everything, and what is new slides up over it on a sheet
+   with round shoulders. */
+.sx-news-page {
+  --hero: 184px;
+  --column: 720px;
+}
+
+.sx-news-hero {
   position: sticky;
-  top: 0;
+  top: var(--sx-bar-room);
+  height: var(--hero);
+  overflow: hidden;
+  background: #0b0c10;
+}
+
+.sx-news-hero > .sx-banner.sx-banner {
+  --tall: var(--hero);
+  /* Whole pixels of the screen, and as many as the picture needs to reach both edges. */
+  --px: max(2px, round(up, 100vw / var(--across), 1px));
+  animation: sx-news-place 1100ms var(--sx-ease-out-quint) backwards;
+}
+
+.sx-news-hero-words {
+  position: absolute;
+  inset: 0 max(var(--sx-shell-pad) + 8px, (100% - var(--column)) / 2) 34px;
   display: flex;
-  align-items: end;
+  flex-direction: column;
   justify-content: center;
-  height: 220px;
-  margin: 0;
-  padding: 0 var(--sx-shell-pad) 36px;
   color: #fff;
-  -webkit-text-stroke: 0.07em #0b0c10;
+  -webkit-text-stroke: 6px #0b0c10;
   paint-order: stroke fill;
-  font-size: min(16.6vw, 170px);
+}
+
+.sx-news-hero-words > * {
+  margin: 0;
+  animation: sx-news-up 800ms var(--sx-ease-out-quint) backwards;
+}
+
+.sx-news-hero h1 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+
+.sx-news-hero p {
+  animation-delay: 60ms;
+  -webkit-text-stroke-width: 0.1em;
+  font-size: min(19vw, 84px);
   font-weight: 800;
-  line-height: 0.92;
+  line-height: 1;
   letter-spacing: -0.06em;
   white-space: nowrap;
 }
@@ -434,103 +472,150 @@ a.sx-news-point-title:focus-visible::after {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 44px;
-  min-height: 60svh;
-  padding: 32px var(--sx-shell-pad) calc(var(--sx-row-room, 0px) + 48px);
-  border-radius: 34px 34px 0 0;
+  gap: 40px;
+  min-height: 80svh;
+  margin-top: -30px;
+  padding: 26px max(var(--sx-shell-pad) + 8px, (100% - var(--column)) / 2) calc(var(--sx-row-room, 0px) + 48px);
+  border-radius: 30px 30px 0 0;
   background: var(--sx-bg);
+}
+
+/* What is on it comes up after the place, one thing after another. */
+.sx-news-latest .sx-news-who,
+.sx-news-latest .sx-news-picture,
+.sx-news-latest .sx-news-changes > ul > li,
+.sx-news-latest .sx-news-fixes,
+.sx-news-older-head,
+.sx-news-day > h3,
+.sx-news-day > ul > li {
+  animation: sx-news-up 620ms var(--sx-ease-out-quint) 80ms backwards;
+}
+
+.sx-news-latest .sx-news-changes > ul > li:nth-child(1) { animation-delay: 140ms; }
+.sx-news-latest .sx-news-changes > ul > li:nth-child(2) { animation-delay: 200ms; }
+.sx-news-latest .sx-news-changes > ul > li:nth-child(n + 3) { animation-delay: 260ms; }
+.sx-news-latest .sx-news-fixes { animation-delay: 300ms; }
+.sx-news-older-head { animation-delay: 300ms; }
+
+/* Also as more are asked for, or found. */
+.sx-news-day > h3,
+.sx-news-day > ul > li {
+  animation-duration: 420ms;
+}
+
+@keyframes sx-news-up {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+}
+
+@keyframes sx-news-place {
+  from {
+    transform: scale(1.08);
+  }
+}
+
+.sx-news-older-head {
+  display: grid;
+  gap: 12px;
+}
+
+.sx-news-older-head > h2 {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
 }
 
 .sx-news-day {
-  margin: 0 0 14px;
-  font-size: 1.25rem;
-  font-weight: 750;
-  line-height: 1.2;
-  letter-spacing: -0.025em;
+  margin-top: 22px;
+}
+
+.sx-news-day > h3 {
+  margin: 0 0 4px;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.sx-news-day > ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sx-news-day li + li {
+  box-shadow: 0 -1px 0 var(--sx-border);
 }
 
 .sx-news-none {
-  margin: 0;
+  margin: 22px 0 0;
   color: var(--sx-ink);
 }
 
-/* The newest is told in full, on a sheet over the foot of its banner. */
-.sx-news-latest {
-  border-radius: 26px;
-}
-
-.sx-news-latest:not([data-pictured]) > .sx-banner.sx-banner {
-  --tall: 156px;
-}
-
-.sx-news-told {
-  position: relative;
-  margin-top: -26px;
-  padding: 24px 4px 0;
-  border-radius: 26px 26px 0 0;
-  background: var(--sx-bg);
-}
-
-.sx-deck-more > .sx-news-changes {
-  margin-top: 16px;
-}
-
 .sx-news-all {
-  margin-top: 14px;
+  margin-top: 18px;
 }
 
 @media (min-width: 900px) {
-  .sx-news-page h1 {
-    height: clamp(220px, 44svh, 420px);
-    padding-bottom: 56px;
+  .sx-news-page {
+    --hero: clamp(220px, 32svh, 300px);
   }
 
-  /* One ground with the bar above it. */
+  .sx-news-hero-words {
+    bottom: 48px;
+  }
+
+  .sx-news-hero h1 {
+    font-size: 1.75rem;
+  }
+
+  .sx-news-hero p {
+    font-size: clamp(88px, 14svh, 128px);
+    line-height: 0.95;
+  }
+
+  /* One ground with the bar above it, and one column to read down. */
   .sx-news-sheet {
-    gap: 88px;
-    padding: 80px max(var(--sx-shell-pad), (100% - 1040px) / 2) 140px;
-    border-radius: 64px 64px 0 0;
+    gap: 64px;
+    margin-top: -56px;
+    padding-top: 48px;
+    padding-bottom: 120px;
+    border-radius: 56px 56px 0 0;
     --sx-bg: var(--sx-notch);
     --sx-tint-1: color-mix(in srgb, var(--sx-notch), var(--sx-notch-full) 6%);
   }
 
-  .sx-news-row {
-    display: grid;
-    grid-template-columns: 220px minmax(0, 1fr);
-    gap: 40px;
-  }
-
-  .sx-news-day {
-    position: sticky;
-    top: calc(var(--sx-bar-room) + 32px);
-    align-self: start;
-    margin: 0;
-    font-size: 1.5rem;
-  }
-
-  .sx-news-search {
-    width: 360px;
-    margin: 0 0 -40px 260px;
-  }
-
-  .sx-news-none {
-    margin-left: 260px;
-  }
-
   .sx-news-page .sx-news-name {
-    font-size: 2.5rem;
+    font-size: 2.25rem;
   }
 
-  .sx-news-told {
-    margin-top: -32px;
-    padding: 36px 32px 0;
-    border-radius: 32px 32px 0 0;
+  .sx-news-older-head {
+    grid-template-columns: 1fr 280px;
+    align-items: center;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :is(.sx-news-changes, .sx-news-line) summary > svg,
+  .sx-whats-new > article > * {
+    animation: none;
+  }
+
+  .sx-news-page :is(.sx-banner, .sx-news-hero h1, .sx-news-hero p, .sx-news-who, .sx-news-picture, .sx-news-changes li, .sx-news-fixes, .sx-news-older-head, .sx-news-day > h3, .sx-news-day li) {
+    animation: none;
+  }
+
+  .sx-news-line > summary > svg,
   .sx-news-rest-arrow {
     transition: none;
+  }
+}
+
+/* The narrowest phones need a third line before anything is cut off. */
+@media (max-width: 360px) {
+  .sx-news-short {
+    -webkit-line-clamp: 3;
   }
 }

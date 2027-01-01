@@ -17,12 +17,13 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const FOLDER = path.join(ROOT, 'src/site/whatsNew')
 const DEV = 'http://localhost:5189'
 const MOST_KB = 200
-/** One full sentence, which with who made it takes two or three lines of a phone. More is cut off (Short in src/site/whatsNew/Update.tsx). */
+/** One short sentence, which with who made it takes two lines of a phone. More is cut off (Short in src/site/whatsNew/Update.tsx). */
 const MOST_TITLE = 30
-const MOST_TEXT = 80
-const LEAST_WORDS = 6
+const MOST_TEXT = 45
+const LEAST_WORDS = 5
 const MOST_INTRO = 60
 const MOST_FIX = 80
+const MOST_FIX_NOW = 60
 const TIMES = [['day', 'light'], ['night', 'dark']]
 const pictureFile = (id, time, phone = false) => path.join(FOLDER, 'pictures', `${id}${phone ? '-phone' : ''}-${time}.webp`)
 export const readUpdates = () => JSON.parse(readFileSync(path.join(FOLDER, 'updates.json'), 'utf8'))
@@ -76,7 +77,7 @@ export function updateProblems(update, changed) {
   need(count >= 1 && count <= 9, `changes and fixes: 1 to 9 together, and it has ${count}. Keep what a learner or author would notice.`)
   for (const { title, text, icon } of changes) {
     need(words(title) >= 1 && words(title) <= 8, `"${title}": a title is 1 to 8 words.`)
-    need((text ?? '').length <= MOST_TEXT, `"${title}" takes ${text?.length} characters. Say it in one sentence.`)
+    need((text ?? '').length <= MOST_INTRO, `"${title}" takes ${text?.length} characters. Say it in one sentence.`)
     need(!icon || UPDATE_ICONS.includes(icon), `"${title}": there is no icon "${icon}". There are: ${UPDATE_ICONS.join(', ')}.`)
   }
   for (const fix of fixes) need(fix.length <= MOST_FIX, `"${fix}" takes ${fix.length} characters. Say it in ${MOST_FIX}.`)
@@ -88,9 +89,11 @@ export function updateProblems(update, changed) {
   }
   for (const { title, text = '', icon, course } of compareTags(update.version, 'v1.0.0-beta.1') >= 0 ? changes : []) {
     need(title.length <= MOST_TITLE, `"${title}" takes ${title.length} characters. A title of ${MOST_TITLE} stays on one line of a phone.`)
+    need(text.length <= MOST_TEXT, `"${title}" says ${text.length} characters. Say it in ${MOST_TEXT}.`)
     need(course || (words(text) >= LEAST_WORDS && /[.!?]$/.test(text)), `"${title}": say in one full sentence what someone can do, and end it with a full stop.`)
     need(course || icon, `"${title}": choose its icon: ${UPDATE_ICONS.join(', ')}.`)
   }
+  if (compareTags(update.version, 'v1.0.0-beta.1') >= 0) for (const fix of fixes) need(fix.length <= MOST_FIX_NOW, `"${fix}" takes ${fix.length} characters. Say it in ${MOST_FIX_NOW}.`)
   for (const name of [update.by ?? [], ...changes.map(({ by = [] }) => by)].flat()) need(/^[a-z\d](?:-?[a-z\d])*$/i.test(name), `by: "${name}" is not a name on GitHub. Write it without the @.`)
   need(!/\u2014/.test(JSON.stringify(update)), 'No em dashes.')
   problems.push(...bannerProblems(update))
@@ -149,15 +152,17 @@ async function takeBanner(version, at) {
       const tab = await browser.newPage({ viewport: { width, height: 3000 }, deviceScaleFactor, colorScheme, reducedMotion: 'reduce' })
       await tab.goto(new URL('/whats-new', at).href, { waitUntil: 'load' })
       await tab.getByTestId('whats-new-search').waitFor()
-      let shown = tab.locator(`[data-testid="whats-new-latest"][data-version="${version}"] article`)
-      if (!await shown.count()) {
-        await tab.getByTestId('whats-new-search').fill(version)
-        shown = tab.locator(`[data-testid="whats-new-update"][data-version="${version}"]`)
-        await shown.locator('summary').click({ timeout: 5000 })
-      }
-      await tab.waitForTimeout(800)
       const file = path.join(folder, `${version}-${screen}-${time}.png`)
-      await shown.screenshot({ path: file })
+      if (await tab.locator(`[data-testid="whats-new-latest"][data-version="${version}"]`).count()) {
+        await tab.waitForTimeout(800)
+        await tab.screenshot({ path: file, clip: { x: 0, y: 0, width, height: 900 } })
+      } else {
+        await tab.getByTestId('whats-new-search').fill(version)
+        const shown = tab.locator(`[data-testid="whats-new-update"][data-version="${version}"]`)
+        await shown.locator('summary').first().click({ timeout: 5000 })
+        await tab.waitForTimeout(800)
+        await shown.screenshot({ path: file })
+      }
       console.log(file)
     })))
   } finally {

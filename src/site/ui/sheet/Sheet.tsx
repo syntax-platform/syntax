@@ -18,10 +18,10 @@ export interface SheetProps {
   description?: string
   testId?: string
   /**
-   * On a desk, while it is open alone: 'reading' for a sheet of words, 'wide' for a whole screen's worth, 'large' for one long answer, 'gallery' for wide
+   * On a desk, while it is open alone: 'square' for one about as tall as it is wide, whose rest scrolls (a maker, and low on a phone too), 'reading' for a sheet of words, 'wide' for a whole screen's worth, 'large' for one long answer, 'gallery' for wide
    * collections like Accolades, and 'side' for one that slides out from the top right. In a pile all are one size.
    */
-  width?: 'normal' | 'reading' | 'wide' | 'large' | 'gallery' | 'side'
+  width?: 'normal' | 'square' | 'reading' | 'wide' | 'large' | 'gallery' | 'side'
   /** For a sheet whose choices show on the page behind it: it stands aside and the page stays bright. */
   aside?: boolean
   /**

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { dayName } from '../whatsNew/day'
-import { byDay, CHANGES, changesForChannel, changesSince, oneForEachVersion, type Change } from '../whatsNew/changes'
+import { CHANGES, changesForChannel, changesSince, oneForEachVersion, type Change } from '../whatsNew/changes'
 import { OPEN_AFTER_MS, WhatsNew } from '../whatsNew/WhatsNew'
 import { UpdateTold } from '../whatsNew/Update'
 import { WhatsNewPage } from '../whatsNew/WhatsNewPage'
@@ -162,14 +162,13 @@ describe("the What's New pop-up", () => {
 })
 
 describe("the What's New page", () => {
-  it('tells the newest in full, then every other version a day at a time', () => {
+  it('tells the newest in full, then one line for every other version', () => {
     const onTryBeta = vi.fn()
     render(<WhatsNewPage channel="stable" onTryBeta={onTryBeta} />)
     const newest = changesForChannel('stable')[0]!
     const others = CHANGES.filter(change => change !== newest)
     expect(screen.getByTestId('whats-new-latest').textContent).toContain(newest.name)
-    expect(screen.getAllByTestId('whats-new-day')).toHaveLength(byDay(others).length)
-    for (const more of screen.getAllByTestId('whats-new-day-all')) fireEvent.click(more)
+    for (let more; (more = screen.queryByTestId('whats-new-show-more')); ) fireEvent.click(more)
     expect(screen.getAllByTestId('whats-new-update')).toHaveLength(others.length)
     fireEvent.click(screen.getAllByTestId('whats-new-try-beta')[0]!)
     expect(onTryBeta.mock.calls[0]?.[0]).toContain('?channel=beta')
@@ -215,13 +214,12 @@ describe('the list of updates', () => {
     expect(oneForEachVersion([silent], [])).toEqual([])
   })
 
-  it('says who made it, folds the small fixes away, and opens what can be seen', () => {
+  it('says who made it, lists the small fixes as plain words, and opens what can be seen', () => {
     render(<UpdateTold change={{ id: 'x', name: 'Shelves', date: '2026-12-21', by: ['ada', 'lin'], changes: [{ title: 'Sort by Subject', text: 'Press Sort.', to: '/library' }], fixes: ['Search finds it.'] }} />)
     expect(screen.getAllByTestId('whats-new-by')[0]!.textContent).toBe('@ada and @lin')
     expect(screen.getAllByText('@lin')[0]!.closest('a')!.getAttribute('href')).toBe('https://github.com/lin')
     expect(screen.getByText('Sort by Subject').closest('a')!.getAttribute('href')).toBe('/library')
-    expect(screen.getByTestId('whats-new-fixes').textContent).toBe('1 Small FixSearch finds it. @ada and @lin')
-    expect((screen.getByTestId('whats-new-fixes') as HTMLDetailsElement).open).toBe(false)
+    expect(screen.getByTestId('whats-new-fixes').textContent).toBe('Small FixesSearch finds it.')
   })
 })
 
@@ -245,7 +243,7 @@ it('makes a button only of words that were cut off, and shows the rest when it i
 
 it('names who made each change at that change, and opens a new course from its row', () => {
   render(<UpdateTold change={{ id: 'x', date: '2026-12-24', name: 'Two', by: ['ada'], changes: [{ title: 'Hers', text: 'One.' }, { title: 'Clocks', course: 'sample-modular-clocks', by: ['lin'] }], fixes: ['Mended.'] }} />)
-  expect(screen.getAllByTestId('whats-new-by').map(by => by.textContent)).toEqual(['@ada', '@lin', '@ada'])
+  expect(screen.getAllByTestId('whats-new-by').map(by => by.textContent)).toEqual(['@ada', '@lin'])
   expect(screen.getByText('Clocks').getAttribute('href')).toBe('/course/sample-modular-clocks')
 })
 

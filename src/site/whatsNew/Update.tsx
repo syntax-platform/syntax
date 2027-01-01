@@ -8,10 +8,10 @@ import { builder } from '../maker/person'
 import { MakerName } from '../maker/MakerName'
 import { LessonPicture } from '../pixelCards/LessonTile'
 import { Banner } from './banner/Banner'
-import { BannerLine } from './banner/BannerLine'
 import { labelOf, shortLabelOf } from './banner/choose'
-import { isBetaChange, isLarge, type Change, type ChangePoint } from './changes'
+import { isBetaChange, type Change, type ChangePoint } from './changes'
 import { dayName } from './day'
+import { fold } from './fold'
 import { updateIcon, type UpdateIconName } from './icons'
 
 /** Whether to say that a version is only on Beta: only Stable has versions it does not have yet. */
@@ -24,22 +24,21 @@ function Makers({ names }: { names: readonly string[] }) {
 
 /** Its day. Who made it stands at each change, and here only when there is none. */
 export function UpdateMeta({ change }: { change: Change }) {
-  const { by = [], changes, fixes = [] } = change
+  const { by = [], changes } = change
   return (
     <p className="sx-news-meta">
       <time dateTime={change.date}>{dayName(change.date)}</time>
       {onlyOnBeta(change) && !labelOf(change).includes('Beta') && <span data-testid="whats-new-beta">Beta</span>}
-      {by.length > 0 && !changes.length && !fixes.length && <Makers names={by} />}
+      {by.length > 0 && !changes.length && <Makers names={by} />}
     </p>
   )
 }
 
-/** Its banner, with the real app in it by day or by night, as the page is. `numbered` sets its version in the place. */
-export function UpdateBanner({ change, large = isLarge(change), titled, numbered }: { change: Change; large?: boolean; titled?: boolean; numbered?: boolean }) {
+/** Its banner, with its version set in the place, and the real app in it by day or by night, as the page is. */
+export function UpdateBanner({ change }: { change: Change }) {
   const dark = useShownTheme() === 'dark'
   const { picture } = change
-  const of = numbered ? { ...change, banner: { ...change.banner, word: shortLabelOf(change) } } : change
-  return <Banner of={of} large={large} titled={titled} screens={picture && [{ src: dark ? picture.night : picture.day, phone: picture.phone }]} />
+  return <Banner of={{ ...change, banner: { ...change.banner, word: shortLabelOf(change) } }} large screens={picture && [{ src: dark ? picture.night : picture.day, phone: picture.phone }]} />
 }
 
 /** From Stable to Beta, for what is only there. */
@@ -52,18 +51,44 @@ function TryBeta({ change, onTryBeta }: { change: Change; onTryBeta?: () => void
   )
 }
 
-/** One version: its banner, which opens to what changed. */
-export function UpdateRow({ change, open, onTryBeta }: { change: Change; open?: boolean; onTryBeta?: () => void }) {
+/** One version told in full: a title with its day at the end of the same line, then what changed. */
+export function UpdateTold({ change, title = change.name, onGo, children }: { change: Change; title?: string; onGo?: () => void; /** What stands between its title and what changed. */ children?: ReactNode }) {
+  return (
+    <>
+      <div className="sx-news-who">
+        <h2 className="sx-news-name">{title}</h2>
+        <UpdateMeta change={change} />
+      </div>
+      {children}
+      <UpdateChanges change={change} onGo={onGo} />
+    </>
+  )
+}
+
+/** How much is in it: "2 Changes", or "1 Fix" where there is nothing more. */
+function amountOf({ changes, fixes = [] }: Change): string {
+  const [count, one, many] = changes.length ? [changes.length, 'Change', 'Changes'] : [fixes.length, 'Fix', 'Fixes']
+  return `${count} ${count === 1 ? one : many}`
+}
+
+/** An earlier one, as plain words that open: its name, and its day or, under a day, how much is in it. */
+export function UpdateLine({ change, open, dated = true, onGo, onTryBeta }: { change: Change; open?: boolean; dated?: boolean; onGo?: () => void; onTryBeta?: () => void }) {
+  const dark = useShownTheme() === 'dark'
+  const { picture } = change
+  const label = shortLabelOf(change)
   return (
     <li data-testid="whats-new-update" data-version={change.version}>
-      <details open={open}>
-        <summary>
-          <UpdateBanner change={change} titled={!change.banner?.word} />
-          <BannerLine of={change} name={change.name} beta={onlyOnBeta(change)} />
+      <details className="sx-news-line" open={open}>
+        <summary onClick={fold}>
+          <span className="sx-news-line-words">
+            <strong>{change.name}</strong>
+            <span>{[label, onlyOnBeta(change) && !label.includes('Beta') && 'Beta', dated ? dayName(change.date) : amountOf(change)].filter(Boolean).join(' · ')}</span>
+          </span>
+          <ChevronDown size={20} strokeWidth={2.2} aria-hidden="true" />
         </summary>
-        <div className="sx-deck-more">
-          <UpdateMeta change={change} />
-          <UpdateChanges change={change} />
+        <div className="sx-news-line-more">
+          {picture && <UpdatePicture picture={picture} dark={dark} />}
+          <UpdateChanges change={change} plain onGo={onGo} />
           <TryBeta change={change} onTryBeta={onTryBeta} />
         </div>
       </details>
@@ -71,52 +96,24 @@ export function UpdateRow({ change, open, onTryBeta }: { change: Change; open?: 
   )
 }
 
-/** One version told in full: a title with its day at the end of the same line, then what changed. */
-export function UpdateTold({ change, title = change.name, onGo }: { change: Change; title?: string; onGo?: () => void }) {
-  return (
-    <>
-      <div className="sx-news-who">
-        <h2 className="sx-news-name">{title}</h2>
-        <UpdateMeta change={change} />
-      </div>
-      <UpdateChanges change={change} onGo={onGo} />
-    </>
-  )
+/** The real app in that version, by day or by night, as the page is. */
+export function UpdatePicture({ picture, dark }: { picture: NonNullable<Change['picture']>; dark: boolean }) {
+  return <img className="sx-news-picture" data-phone={picture.phone || undefined} src={dark ? picture.night : picture.day} alt="" decoding="async" />
 }
 
-/** An earlier one that was missed too, as one line that opens: its place, which it is, and its name. */
-export function UpdateLine({ change, onGo }: { change: Change; onGo?: () => void }) {
-  return (
-    <li data-testid="whats-new-update" data-version={change.version}>
-      <details className="sx-news-line">
-        <summary>
-          <span className="sx-news-line-place"><Banner of={change} /></span>
-          <span className="sx-news-line-words">
-            <strong>{change.name}</strong>
-            <span>{[shortLabelOf(change), dayName(change.date)].filter(Boolean).join(' · ')}</span>
-          </span>
-          <ChevronDown size={20} strokeWidth={2.2} aria-hidden="true" />
-        </summary>
-        <UpdateChanges change={change} onGo={onGo} />
-      </details>
-    </li>
-  )
-}
-
-/** What changed: a row for each thing that matters, as in every list of Syntax, and the small fixes folded away under them. */
-export function UpdateChanges({ change, onGo }: { change: Change; onGo?: () => void }) {
+/** What changed: each thing that matters with its sign, or `plain` without, then the small fixes, which are only ever words. */
+export function UpdateChanges({ change, plain = false, onGo }: { change: Change; plain?: boolean; onGo?: () => void }) {
   const { intro, changes, fixes = [], by = [] } = change
-  const list = <ul className="sx-news-fix-list">{fixes.map(fix => <li key={fix}>{fix} {by.length > 0 && <Makers names={by} />}</li>)}</ul>
   return (
     <div className="sx-news-changes">
       {intro && <p className="sx-news-intro"><Short of={change.name}>{intro}</Short></p>}
-      {changes.length > 0 && <ul>{changes.map(point => <li key={point.title}><Point point={point} by={point.by ?? by} onGo={onGo} /></li>)}</ul>}
-      {fixes.length > 0 && (changes.length > 0 ? (
-        <details className="sx-news-fixes" data-testid="whats-new-fixes">
-          <summary>{fixes.length} Small {fixes.length === 1 ? 'Fix' : 'Fixes'}<ChevronDown size={18} strokeWidth={2.2} aria-hidden="true" /></summary>
-          {list}
-        </details>
-      ) : list)}
+      {changes.length > 0 && <ul>{changes.map(point => <li key={point.title}><Point point={plain ? { ...point, icon: undefined } : point} by={point.by ?? by} onGo={onGo} /></li>)}</ul>}
+      {fixes.length > 0 && (
+        <div className="sx-news-fixes" data-testid="whats-new-fixes">
+          {changes.length > 0 && <h4>Small Fixes</h4>}
+          <ul>{fixes.map(fix => <li key={fix}>{fix}</li>)}</ul>
+        </div>
+      )}
     </div>
   )
 }
@@ -135,7 +132,7 @@ function Icon({ name }: { name: UpdateIconName }) {
 }
 
 /**
- * Words that take three lines at most. Written updates always fit (npm run whats-new -- check), so this is for those told by
+ * Words that take two lines at most. Written updates always fit (npm run whats-new -- check), so this is for those told by
  * their commits: what is cut off ends in "…", and only then the whole row is a button, which opens the rest.
  */
 function Short({ of, children }: { of: string; children: ReactNode }) {
