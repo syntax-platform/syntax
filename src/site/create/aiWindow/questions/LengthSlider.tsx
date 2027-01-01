@@ -6,8 +6,8 @@ import { prefersReducedMotion } from '../../../core/theme/reducedMotion'
 import { LengthSky } from './lengthSky'
 
 const LAST = LENGTHS.length - 1
-/** Far apart where most courses are, and close together at the end that few should reach. */
-const STOPS: Record<Length, number> = { short: 0, medium: 0.36, long: 0.72, 'very-long': 0.86, extreme: 1 }
+/** Each step is shorter than the one before: far apart where most courses are, close together at the end few should reach. */
+const STOPS: Record<Length, number> = { short: 0, medium: 0.32, long: 0.6, 'very-long': 0.81, extreme: 1 }
 const at = (length: Length) => STOPS[length]
 const nearest = (place: number) => LENGTHS.reduce((best, length) => (Math.abs(at(length) - place) < Math.abs(at(best) - place) ? length : best))
 /** The knob follows the finger and leans to the nearest stop. */
@@ -82,19 +82,21 @@ export function LengthSlider({ value, labelledBy, disabled, onPass, onSettle }: 
     sky.current?.glideTo(at(chosen))
     onSettle(chosen)
   }
+  const choose = (length: Length) => {
+    if (disabled || length === value) return
+    onSettle(length)
+    sky.current?.glideTo(at(length))
+    sky.current?.burst()
+  }
   const key = (event: KeyboardEvent) => {
     const now = LENGTHS.indexOf(value)
     const to = { ArrowRight: now + 1, ArrowUp: now + 1, PageUp: now + 1, ArrowLeft: now - 1, ArrowDown: now - 1, PageDown: now - 1, Home: 0, End: LAST }[event.key]
     if (to === undefined || disabled) return
     event.preventDefault()
-    const next = LENGTHS[Math.min(LAST, Math.max(0, to))]!
-    if (next === value) return
-    onSettle(next)
-    sky.current?.glideTo(at(next))
-    sky.current?.burst()
+    choose(LENGTHS[Math.min(LAST, Math.max(0, to))]!)
   }
 
-  return (
+  return (<>
     <div ref={bar} className="fq-bar" role="slider" tabIndex={disabled ? -1 : 0} aria-labelledby={labelledBy} aria-disabled={disabled || undefined}
       aria-valuemin={0} aria-valuemax={LAST} aria-valuenow={LENGTHS.indexOf(value)} aria-valuetext={`${LENGTH[value].name}, ${LENGTH[value].minutes} minutes`}
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onKeyDown={key}>
@@ -102,5 +104,9 @@ export function LengthSlider({ value, labelledBy, disabled, onPass, onSettle }: 
       <canvas ref={canvas} aria-hidden="true" />
       <span ref={knob} className="fq-knob" aria-hidden="true" />
     </div>
-  )
+    {/* The slider says these itself to a screen reader. */}
+    <div className="fq-names" aria-hidden="true">
+      {LENGTHS.map(length => <span key={length} style={{ '--at': at(length) } as CSSProperties} data-on={length === value || undefined} onClick={() => choose(length)}>{LENGTH[length].name}</span>)}
+    </div>
+  </>)
 }

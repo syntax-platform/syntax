@@ -60,11 +60,10 @@ export function FirstQuestions({ questions, answered, send }: {
         ) : null}
         {asks.includes('length') ? (
           <section>
-            <h2 id={longId}>{QUESTIONS.length}</h2>
-            <p className="fq-length" aria-hidden="true">
-              <strong key={length}>{LENGTH[length].name}</strong>
-              <span key={LENGTH[length].minutes}>{LENGTH[length].minutes} min</span>
-            </p>
+            <div className="fq-length">
+              <h2 id={longId}>{QUESTIONS.length}</h2>
+              <span aria-hidden="true"><b key={length}>{LENGTH[length].minutes}</b> min</span>
+            </div>
             <LengthSlider value={length} labelledBy={longId} disabled={closed} onPass={setLength} onSettle={settle} />
           </section>
         ) : null}
