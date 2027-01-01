@@ -1,0 +1,8 @@
+/* The name of a button under the mouse (useTip.tsx): ink on paper turned round, so it stands over anything. */
+.sx-tip { position: fixed; z-index: 1000; top: 0; left: 0; display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 12px; border-radius: 11px; background: var(--sx-ink); color: var(--sx-bg); font: 600 15px/20px var(--sx-font-sans); white-space: nowrap; pointer-events: none; animation: sx-tip-in 130ms ease-out; }
+.sx-tip::after { content: ''; position: absolute; bottom: -4px; left: calc(var(--beak) - 5px); width: 10px; height: 10px; border-radius: 2px; background: inherit; transform: rotate(45deg); }
+.sx-tip[data-under]::after { top: -4px; bottom: auto; }
+.sx-tip-types { display: flex; align-items: center; gap: 6px; font-weight: 500; }
+.sx-tip kbd { display: grid; place-items: center; min-width: 24px; height: 24px; box-sizing: border-box; padding: 0 6px 1px; border-radius: 6px; background: color-mix(in srgb, var(--sx-bg) 22%, transparent); font: 600 14px/1 var(--sx-font-mono, ui-monospace, monospace); }
+@keyframes sx-tip-in { from { opacity: 0; transform: translateY(3px); } }
+@media (prefers-reduced-motion: reduce) { .sx-tip { animation: none; } }

@@ -17,9 +17,9 @@
 .sx-sol-given [data-whole] { grid-column: 1 / -1; text-align: left !important; }
 
 .sx-sol-sheet { display: flex; flex-direction: column; }
-.sx-sol-sheet > header { flex: none; display: flex; align-items: center; min-height: 56px; padding: 0 12px; border-bottom: 2px solid var(--hair); background: var(--sx-tint-1); }
+.sx-sol-sheet > header { flex: none; display: flex; align-items: center; min-height: 58px; padding: 0 16px; border-bottom: 2px solid var(--hair); background: var(--sx-tint-1); }
 .sx-sol-sheet > header[inert] > .sx-tray { opacity: .4; }
-.sx-sol-sheet > header > .sx-tray { padding: 6px 0; }
+.sx-sol-sheet > header > .sx-tray { padding: 8px 0; }
 .sx-sol-scroll { flex: 1; display: flex; flex-direction: column; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; scroll-padding: 8px 0 calc(var(--bar) + 24px); scrollbar-width: thin; scrollbar-color: var(--sx-tint-3) transparent; }
 .sx-sol-scroll > ol { flex: none; margin: 0; padding: 0; list-style: none; }
 .sx-sol-scroll > ol > li { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; border-bottom: 1px solid var(--hair); }
