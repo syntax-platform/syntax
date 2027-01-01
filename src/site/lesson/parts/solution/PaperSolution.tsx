@@ -85,7 +85,7 @@ export function PaperSolution({ page, context, lesson }: { page: PageDoc; contex
   useEffect(() => {
     if (evaluation === 'revealed') paper.current?.scrollTo?.({ top: 0 })
     // What was checked is seen over the bar, once the bar has said how high it stands.
-    else if (evaluation !== 'unsubmitted') requestAnimationFrame(() => paper.current?.querySelector('.sx-sol-finals')?.scrollIntoView?.({ block: 'nearest' }))
+    else if (evaluation !== 'unsubmitted') requestAnimationFrame(() => paper.current?.querySelector(`[data-field="${places.length - 1}"]`)?.scrollIntoView?.({ block: 'nearest' }))
   }, [evaluation])
   // Put down, the paper is where the keyboard goes on.
   const wasWhole = useRef(whole)
@@ -127,7 +127,7 @@ export function PaperSolution({ page, context, lesson }: { page: PageDoc; contex
           )}
         </div>
       ))}
-      {!over && !hand && active !== null && signs[0]!.length ? <div className="sx-sol-keys"><MathsPad hand={false} signs={signs} low={low} onPress={key => fields.current[active]?.press(key)} onHide={rest} /></div> : null}
+      {!hand && signs[0]!.length ? <div className="sx-sol-keys" data-gone={over || active === null || undefined} inert={over || active === null}><MathsPad hand={false} signs={signs} low={low} onPress={key => { if (active !== null) fields.current[active]?.press(key) }} onHide={rest} /></div> : null}
     </div>
   )
   const pad = handTyping ? <MathsPad hand letters={NO_LETTERS} low={low} next={next} onPress={key => fields.current[active]?.press(key)} onHide={rest} /> : null

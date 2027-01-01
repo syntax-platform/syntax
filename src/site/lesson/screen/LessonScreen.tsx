@@ -168,8 +168,9 @@ export function LessonScreen({
     setSolvedBy(way === 'paper' ? 'typed' : 'paper')
     if (way === 'paper' && !penPoor && openedDigitally() && solving.opensOn === 'paper' && onFullPrefsChange) setAskDefault(true)
   }
+  /** What questions open on from now on. The one that is open stays as it is. */
   const openOn = (working: Working) => {
-    setSolvedBy(working)
+    setSolvedBy(way)
     onFullPrefsChange?.({ working })
   }
   const pageKey = keyOf(reading)
@@ -554,7 +555,7 @@ export function LessonScreen({
         formulas={sheet && !narrow ? { open: formulas, onOpen: openFormulas } : null}
         draw={full && fullPrefs.drawMode ? { open: drawing, onToggle: () => setDrawing(!drawing) } : null}
         solve={way ? { way, onTurn: turnSolving } : null}
-        menu={<LessonMenu hints={hintSwitch} working={way && !penPoor && onFullPrefsChange ? { on: fullPrefs.working, onChange: openOn } : null} full={canDraw && onFullPrefsChange ? { prefs: fullPrefs, onChange: onFullPrefsChange } : null} formulas={menuFormulas} soundOn={soundOn} onSoundChange={onSoundChange} questionSide={questionSide} askSides={ofMenu.askSides} onQuestionSideChange={onQuestionSideChange} fresh={fresh} onStartOver={ofMenu.startOver} />}
+        menu={<LessonMenu hints={hintSwitch} working={way && !penPoor && onFullPrefsChange ? { way, always: fullPrefs.working === way, onChange: always => openOn(always === (way === 'paper') ? 'paper' : 'typed') } : null} full={canDraw && onFullPrefsChange ? { prefs: fullPrefs, onChange: onFullPrefsChange } : null} formulas={menuFormulas} soundOn={soundOn} onSoundChange={onSoundChange} questionSide={questionSide} askSides={ofMenu.askSides} onQuestionSideChange={onQuestionSideChange} fresh={fresh} onStartOver={ofMenu.startOver} />}
       />
       {sheet && full ? formulas ? <Suspense fallback={null}><Reference title="Formulas" onClose={closeFormulas}><FormulaCards sheet={sheet} /></Reference></Suspense> : null
         : sheet ? <FormulaSheet sheet={sheet} open={formulas} onClose={closeFormulas} /> : null}

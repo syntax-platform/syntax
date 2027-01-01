@@ -214,4 +214,29 @@ describe('a question worked out by hand', () => {
     await act(async () => { fireEvent.click(screen.getByTestId('make-digital-default-confirm')) })
     expect(chosen).toHaveBeenCalledWith({ working: 'typed' })
   })
+  it('makes the way that is open the default from the menu, and leaves the page as it is', async () => {
+    await paper()
+    const item = async () => { await act(async () => { fireEvent.click(screen.getByTestId('lesson-menu')) }); return screen.getByTestId('lesson-menu-working') }
+    const always = await item()
+    expect([always.textContent, always.getAttribute('aria-checked')]).toEqual(['Always Open on Paper', 'true'])
+    await act(async () => { fireEvent.click(always) })
+    expect(chosen).toHaveBeenLastCalledWith({ working: 'typed' })
+    expect(screen.getByTestId('paper-sheet')).toBeTruthy()
+    await turn()
+    const typed = await item()
+    expect([typed.textContent, typed.getAttribute('aria-checked')]).toEqual(['Always Open Digitally', 'false'])
+    await act(async () => { fireEvent.click(typed) })
+    expect(chosen).toHaveBeenLastCalledWith({ working: 'typed' })
+    expect(screen.getByTestId('solution-sheet')).toBeTruthy()
+  })
+
+  it('keeps the place of the keys under the answer before and after one is written in', async () => {
+    await paper()
+    const keys = () => document.querySelector('.sx-sol-finals > .sx-sol-keys')!
+    expect(keys().hasAttribute('data-gone')).toBe(true)
+    act(() => lines()[0]!.focus())
+    expect(keys().hasAttribute('data-gone')).toBe(false)
+    act(() => lines()[0]!.blur())
+    expect(keys()).toBeTruthy()
+  })
 })

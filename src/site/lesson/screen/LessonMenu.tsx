@@ -21,8 +21,8 @@ export interface LessonMenuProps {
   onQuestionSideChange?: (next: QuestionSide) => void
   /** What the page that is open can do with its question. It is worked out only when the menu opens. */
   askSides: () => Sides
-  /** What a question worked out in full opens on, where the page is one. */
-  working?: { on: Working; onChange: (to: Working) => void } | null
+  /** How a question worked out in full is worked out now, and whether every one opens so. */
+  working?: { way: Working; always: boolean; onChange: (always: boolean) => void } | null
   /** What a whole question has beside it, or null where there is no room for paper. */
   full?: { prefs: FullPrefs; onChange: (patch: Partial<FullPrefs>) => void } | null
   /** The Hint button of the bar, on or off. */
@@ -114,8 +114,8 @@ export const LessonMenu = memo(function LessonMenu({ soundOn, onSoundChange, que
           </MenuItem>
         ) : null}
         {working ? (
-          <MenuItem icon={<SquarePen size={16} strokeWidth={2} />} hint={working.on === 'paper' ? 'On Paper' : 'Digitally'} onSelect={() => { setOpen(null); working.onChange(working.on === 'paper' ? 'typed' : 'paper') }} testId="lesson-menu-working">
-            Solve Questions
+          <MenuItem icon={<SquarePen size={16} strokeWidth={2} />} ticked={working.always} onSelect={() => { close(from.current); working.onChange(!working.always) }} testId="lesson-menu-working">
+            {working.way === 'paper' ? 'Always Open on Paper' : 'Always Open Digitally'}
           </MenuItem>
         ) : null}
         {full ? (

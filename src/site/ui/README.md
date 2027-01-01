@@ -30,7 +30,7 @@ box-shadow: var(--sx-acrylic-rim), var(--sx-shadow-float);
 - `dialog/`: Accessible modal dialog and confirm dialog with focus trap, inert background, Escape close, focus restoration, and iOS-safe scroll lock (`Dialog`, `ConfirmDialog`). `tick` puts one box under a question, such as Don't Show Again, and `note` a few quiet words beside the title.
 - `island/`: Thick tab outline container (`Island`, `IslandHeader`).
 - `lane/`: Sideways-scrolling row of course covers with mandatory x-snapping, gutter-aligned scroll padding, and clipping-safe outline room (`Lane`).
-- `menu/`: Viewport-bounded dropdown menu shell with keyboard navigation, 44px phone rows, and radio/action items (`MenuPanel`, `MenuItem`, `MenuRadioItem`, `MenuGroupLabel`, `MenuSeparator`). With `drops` and the class `sx-bar-panel` it is the bar's own ground coming down (`shell/barPanel.css`), as search does; the bar's menus use that.
+- `menu/`: Viewport-bounded dropdown menu shell with keyboard navigation, 44px phone rows, and radio/action items (`MenuPanel`, `MenuItem`, whose `ticked` makes it a row that is on or off, `MenuRadioItem`, `MenuGroupLabel`, `MenuSeparator`). With `drops` and the class `sx-bar-panel` it is the bar's own ground coming down (`shell/barPanel.css`), as search does; the bar's menus use that.
 - `page/`: `Section` is a heading (a link with a chevron when it has a full list) over its content; `RowList` and `Row` are flat rows with a hairline.
 - `panes/`: A list with what is open beside it on a computer, and one after the other on a phone (`Panes`, `PaneLine`). `useTwoPanes` says which it is. The Dev page's Courses and the logs are made of it.
 - `planet/`: The subjects' registry (`categories.ts`), their pixel palettes and the clock the profile's planets turn by.

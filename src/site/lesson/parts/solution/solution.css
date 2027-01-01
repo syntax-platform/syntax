@@ -62,10 +62,13 @@
 .sx-sol-paper > ol > li:has(> .sx-sol-keys)::before { opacity: 1; }
 
 /* ---- A phone: the paper is the whole screen, and its keys stand under it ---- */
-@media (max-width: 699px) {
-  .sx-work.sx-sol { --line: 56px; --from: 32px; --to: 40px; padding: 0; }
-  .sx-sol-sheet { border: 0; border-radius: 0; }
+@media (max-width: 859px) {
+  .sx-sol-sheet { width: 100%; }
   .sx-work.sx-sol > .sx-foot-bar-slot { left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); --corner: 18px; }
+  .sx-work.sx-sol .sx-foot-bar { padding-bottom: 10px; }
+}
+@media (max-width: 699px) {
+  .sx-work.sx-sol { --line: 56px; --from: 32px; --to: 40px; }
   .sx-sol-question { padding: 20px 20px 0; }
   .sx-sol-question h2 { font-size: 21px; }
   .sx-sol-question:not(:has(+ .sx-sol-given)) { padding-bottom: 20px; }
@@ -90,19 +93,31 @@
 
 @media (prefers-reduced-motion: reduce) { .sx-sol-tick, .sx-sol-why { animation: none; } .sx-sol-paper > ol > li::before { transition: none; } }
 
-/* ---- The question, and beside it the work ---- */
-.sx-work.sx-sol[data-side] { --gap: 12px; --ask: max(100% * var(--part) - var(--gap) / 2, 320px); --under: calc(var(--bar) + 20px); grid-template-columns: var(--ask) var(--gap) minmax(0, 1fr); }
-.sx-work.sx-sol[data-side] > .sx-foot-bar-slot { --ask-now: max((100% - 24px) * var(--part) - var(--gap) / 2, 320px); left: 14px; right: auto; width: calc(var(--ask-now) - 4px); }
-.sx-work.sx-sol[data-side='work'] > .sx-foot-bar-slot { left: calc(var(--ask-now) + var(--gap) + 14px); right: 14px; width: auto; }
+/* ---- The question, and beside it the work: two sides of one screen, out to its edges, with a line between them ---- */
+.sx-work.sx-sol[data-side] { --ask: calc(100% * var(--part) - var(--gap) / 2); --under: calc(var(--bar) + 20px); grid-template-columns: var(--ask) var(--gap) minmax(0, 1fr); }
+.sx-work.sx-sol[data-side] > .sx-foot-bar-slot { left: 0; right: auto; width: var(--ask); }
+.sx-work.sx-sol[data-side='work'] > .sx-foot-bar-slot { left: calc(var(--ask) + var(--gap)); right: 0; width: auto; }
 .sx-sol-asks, .sx-sol-works { position: relative; display: flex; flex-direction: column; }
 .sx-sol-asks { --from: 24px; --to: 24px; container-type: inline-size; }
 /* The question stands in the middle of its side, a little high, as the eye does. */
-.sx-sol-asks { border-color: color-mix(in srgb, var(--sx-accent) 16%, var(--sx-bg)); background: var(--ground); }
+/* The sky over it comes down into its colour. */
+.sx-sol-asks.sx-sol-asks { background: linear-gradient(var(--sx-bg), var(--ground) 56px); }
+:root[data-theme='dark'] .sx-sol-asks.sx-sol-asks { background: linear-gradient(var(--sx-bg), var(--ground) 24px); }
 .sx-sol-asks > .sx-sol-paper { padding: 24px 0; }
 .sx-sol-asks > .sx-sol-paper::before { content: ''; flex: 2 0 0; }
 .sx-sol-asks > .sx-sol-paper::after { content: ''; flex: 3 0 0; }
-[data-side='question'] > .sx-sol-asks > .sx-sol-paper { padding-bottom: var(--under); }
-[data-side='question'] > .sx-foot-bar-slot .sx-foot-bar::before { background: linear-gradient(to top, var(--ground) 12px, transparent); }
+/* The bar rises over room that is kept for it, so the question stays where it is. Only what would be covered goes up. */
+[data-side='question'] > .sx-sol-asks > .sx-sol-paper { padding-bottom: 90px; scroll-padding-bottom: calc(var(--bar) + 10px); }
+[data-side='question'] > .sx-sol-asks > .sx-sol-paper::after { min-height: max(60px, var(--bar) - 70px); }
+/* The bar is the same ground. What scrolls goes out of sight over it. */
+.sx-sol[data-side='question'] .sx-foot-bar { flex-direction: column; align-items: center; overflow: visible; }
+/* The same at every width, so that moving the gap never turns it over. */
+.sx-sol[data-side='question'] .sx-foot-bar-keys { width: min(100%, 576px); margin: 0; }
+.sx-sol[data-side='question'] .sx-foot-bar-keys > .sx-key:not(.sx-lesson-side-key) { flex: 1; width: auto; }
+.sx-sol[data-side='question'] .sx-foot-bar-say { align-self: center; box-sizing: border-box; width: min(100%, 576px); padding: 4px 8px 12px; }
+.sx-sol[data-side='question'] .sx-foot-bar .sx-lesson-said { min-height: 0; }
+.sx-sol[data-side='question'] .sx-foot-bar::before { display: none; }
+.sx-sol[data-side='question'] .sx-foot-bar .sx-foot-bar-glass { height: calc(var(--rest-high, 70px) + 20px); background: linear-gradient(to top, var(--ground) calc(100% - 20px), transparent); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .sx-sol-asks .sx-sol-question { padding: 0 32px; background: none; }
 .sx-sol-asks .sx-sol-question.sx-sol-question { padding-bottom: 0; }
 .sx-sol-asks .sx-sol-question h2 { font-size: 30px; }
@@ -150,7 +165,9 @@
 .sx-sol .sx-sol-final[data-wrong] .sx-maths-line.sx-maths-line { background: var(--sx-again-tint); box-shadow: inset 0 0 0 2px var(--sx-again-text); }
 .sx-sol .sx-sol-final[data-right] { color: var(--sx-right-text); }
 .sx-sol .sx-sol-final[data-right] .sx-maths-line.sx-maths-line { box-shadow: inset 0 0 0 2px var(--sx-right-fill); }
-.sx-sol-finals > .sx-sol-keys { flex: 1 0 100%; padding: 0; }
+/* The keys have their place from the start, and only come into sight. */
+.sx-sol-finals > .sx-sol-keys { flex: 1 0 100%; padding: 0; transition: opacity 140ms ease; }
+.sx-sol-finals > .sx-sol-keys[data-gone] { opacity: 0; }
 
 .sx-sol-no-paper { align-self: center; max-width: 34ch; margin: auto; padding: 20px; color: var(--sx-ink-muted); font-size: 17px; line-height: 25px; text-align: center; text-wrap: balance; }
 
@@ -184,4 +201,4 @@
   .sx-sol-finals { gap: 12px 16px; padding: 16px; }
   .sx-sol .sx-sol-final .sx-maths-line.sx-maths-line { min-width: 92px; min-height: 54px; }
 }
-@media (prefers-reduced-motion: reduce) { .sx-sol-strip > svg { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .sx-sol-strip > svg, .sx-sol-finals > .sx-sol-keys { transition: none; } }
