@@ -55,6 +55,7 @@ async function main() {
       run('mcp-app', process.execPath, [viteBin, 'build', '--config', 'vite.mcp-app.config.ts']).then(() => {
         renameSync(path.join(distDir, 'mcp-app', 'app.html'), path.join(root, 'packages/mcp/card.html'))
       }),
+      run('mcp-questions', process.execPath, [viteBin, 'build', '--config', 'vite.mcp-app.config.ts', '--mode', 'questions']),
     ])
 
     if (existsSync(websiteStage)) {

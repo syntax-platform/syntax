@@ -72,7 +72,7 @@ it('takes an AI from its request to a finished course, telling it each next step
     const result = await client.callTool({ name, arguments: args as any }) as any
     return { refused: !!result.isError, text: result.content[0].text as string, next: result.structuredContent?.next as string | undefined, card: result._meta?.syntax }
   }
-  const about = { subject: 'maths', topic: 'Counting rusty nails', learner: 'a 12 year old', asked: 'Why does my bike rust?' }
+  const about = { subject: 'maths', topic: 'Counting rusty nails', learner: 'a 12 year old', asked: 'Why does my bike rust?', experience: 'unsaid', length: 'short' }
   const key = /key "([^"]+)"/.exec((await call('plan_course', about)).text)![1]
   const plan = { ...about, key, name: 'Why Things Rust', goal: 'Say what makes iron rust, and how to stop it.', lessons: [
     { name: 'The Orange Bike', can: 'say what rust needs', asks: 'Why does only one bike rust?', teach: 'rust needs iron, water and air', trap: 'dry iron rusts too', words: [{ word: 'rust', means: 'the orange crust iron grows when wet' }] },
@@ -92,7 +92,7 @@ it('takes an AI from its request to a finished course, telling it each next step
   const later = await call('plan_course', { courseId })
   assert.match(later.text, /1 of 2 lessons made\. Write one lesson at a time/)
   assert.match(later.text, /# Write this now\n\nLesson 2, "Keep It Out" \(lessonId "keep-it-out"\)/)
-  assert.ok(later.text.includes(`key "${key}"`), 'and how to plan other lessons in their place')
+  assert.ok(later.text.includes(`key "${key!.split('.')[0]}"`), 'and how to plan other lessons in their place')
 
   // Only the page that was refused is sent again.
   const silent = ask('c')
@@ -133,8 +133,9 @@ it('resumes SNC2D optics in a fresh browser client and finishes only after the r
   }
   try {
     const about = { subject: 'science', topic: 'SNC2D optics rays', learner: 'Grade 10, knows right angles', request: 'ready' }
-    const { key } = await call('plan_course', about)
-    assert.equal(typeof key, 'string')
+    // Its parts have a lesson each, to be quick, which no length allows: so its key goes back without the length.
+    const taught = await call('plan_course', { ...about, experience: 'some', length: 'long' })
+    const key = (taught.key as string).split('.')[0]
     const plan = { ...about, key, name: 'Tracing Rays', goal: 'Trace a reflected ray when only the angle to the surface is given.' }
     const unit = 'Find the reflected angle from the angle to the surface'
     const kept = await call('plan_course', { ...plan, units: [unit], lessons: [{
@@ -189,7 +190,7 @@ it('rejects a Python-only task in JavaScript and accepts a corrected two-page le
     return { ...result.structuredContent as Record<string, unknown>, failed: !!result.isError, text: (result.content as { text: string }[])[0]!.text }
   }
   try {
-    const about = { subject: 'code', topic: 'JavaScript', request: 'ready', learner: 'Knows numbers and addition' }
+    const about = { subject: 'code', topic: 'JavaScript', request: 'ready', learner: 'Knows numbers and addition', experience: 'new', length: 'short' }
     const { key } = await call('plan_course', about)
     const plan = { ...about, key, name: 'Prices in JavaScript', goal: 'Print the total price including delivery.' }
     const lesson = { name: 'Add Delivery', can: 'print a sum', asks: 'How do I show the total?', teach: 'console.log prints the result of the addition.', trap: 'printing only the price', words: [] }

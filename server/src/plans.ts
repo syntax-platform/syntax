@@ -5,6 +5,7 @@ import { eq } from 'drizzle-orm'
 import { asPassage, withPicturesLike, type CourseDoc, type LessonDoc, type Problem } from '@syntax-platform/course'
 import { checkPlan, closedPlan, cluesMended, courseOf, howToMend, lessonProblems, levelOf, mendPages, nextLesson, pagesNamed, tidyPages, withoutExtras, wordsMet, type Plan, PlanInput, type PlannedWord } from '@syntax-platform/course/plan'
 import { afterLesson, howToPlan, keyOf, planNextUnit, planGoesOn, planKept } from '@syntax-platform/mcp/teach'
+import type { FirstQuestions } from '@syntax-platform/course/first-questions'
 import { NOT_CHECKED } from '@syntax-platform/course/work/apart'
 import { applyCourseOps, checkWholeCourse, createCourse, readCourse, requireRole } from './courses.ts'
 import type { Db } from './db/index.ts'
@@ -36,6 +37,7 @@ const planOf = async (db: Db, courseId: string) => (await db.select().from(cours
 interface PlanStep {
   courseId: string | null
   key?: string
+  questions?: FirstQuestions
   nextUnit?: string
   nextLessonId?: string | null
   text: string

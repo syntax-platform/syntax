@@ -1,5 +1,5 @@
-// The MCP as a project of its own: its code (packages/mcp), the course rules it uses (packages/course) and the built
-// card, in one folder that installs, tests and packs by itself. A merge to main
+// The MCP as a project of its own: its code (packages/mcp), the course rules it uses (packages/course) and the two
+// built cards, in one folder that installs, tests and packs by itself. A merge to main
 // puts it in syntax-platform/syntax-mcp, where people read it. Nothing is written there by hand: what only the copy has,
 // the note at its top and its .github, is in scripts/mcp/copy.
 //   node scripts/mcp/alone.mjs <folder>            writes it in an empty folder, or in a clone of syntax-mcp
@@ -10,13 +10,13 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('../..', import.meta.url))
-const MCP = ['README.md', 'LICENSE', 'THIRD-PARTY-NOTICES.md', 'apps', 'directions', 'skills', 'card.html', 'scripts', 'src', 'test', 'tsconfig.json', 'tsconfig.build.json']
+const MCP = ['README.md', 'LICENSE', 'THIRD-PARTY-NOTICES.md', 'apps', 'directions', 'skills', 'card.html', 'questions.html', 'scripts', 'src', 'test', 'tsconfig.json', 'tsconfig.build.json']
 const RULES = ['LICENSE', 'src', 'tsconfig.json']
 const read = file => JSON.parse(readFileSync(path.join(root, file), 'utf8'))
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()
 
 export function writeAlone(out) {
-  if (!existsSync(path.join(root, 'packages/mcp/card.html'))) throw new Error('The card is not built. Run npm run build:mcp-app first.')
+  if (!['card.html', 'questions.html'].every(card => existsSync(path.join(root, 'packages/mcp', card)))) throw new Error('The cards are not built. Run npm run build:mcp-app first.')
   mkdirSync(out, { recursive: true })
   if (readdirSync(out).length) {
     if (!existsSync(path.join(out, '.git')) || !/[/:]syntax-platform\/syntax-mcp(\.git)?$/.test(git(out, 'remote', 'get-url', 'origin'))) throw new Error(`${out} is neither empty nor a clone of syntax-mcp.`)
@@ -49,7 +49,7 @@ export function writeAlone(out) {
       const built = file.replace('./src/', './dist/').replace(/\.ts$/, '')
       return [name, { types: `${built}.d.ts`, default: `${built}.js` }]
     })),
-    files: ['dist', 'apps', 'directions', 'skills', 'card.html', 'THIRD-PARTY-NOTICES.md'],
+    files: ['dist', 'apps', 'directions', 'skills', 'card.html', 'questions.html', 'THIRD-PARTY-NOTICES.md'],
     scripts: { ...mcp.scripts, build: 'tsc -p tsconfig.build.json', release: 'node scripts/pack.mjs' },
     workspaces: ['course'],
     // The exact rules it goes with, so npm never fetches an older copy of them in their place.

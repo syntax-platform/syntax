@@ -3,6 +3,7 @@ import { after, before, it } from 'node:test'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { ACTIONS, MCP_APP_MIME_TYPE, MCP_APP_RESOURCE_URI, type CourseJobSnapshot } from '@syntax-platform/course/actions'
+import { QUESTIONS_URI } from '@syntax-platform/mcp/first-questions'
 import { lessonTypesFor } from '../../src/tools.ts'
 import { sampleCourse, setupHttp } from './setup.ts'
 
@@ -60,20 +61,19 @@ it('connects a real MCP client, lists ~8 KB of tools, builds a course with every
     assert.equal(names.some(n => /^(remove|restore|member|link|unpublish)/.test(n)), false)
     // A title and the hints are for the app, and no model reads them.
     const modelSize = JSON.stringify(listed.tools.map(({ name, description, inputSchema }) => ({ name, description, inputSchema }))).length
-    assert.ok(modelSize < 7400, `MCP model-visible tool list is ${modelSize} bytes (must be under 7400)`)
+    assert.ok(modelSize < 7600, `MCP model-visible tool list is ${modelSize} bytes (must be under 7600)`)
     const totalSize = JSON.stringify(listed.tools).length
     // The shapes of the answers are for the app, not for the model to read.
-    assert.ok(totalSize < 11_600, `MCP total tool list with _meta.ui and answer shapes is ${totalSize} bytes`)
+    assert.ok(totalSize < 11_900, `MCP total tool list with _meta.ui and answer shapes is ${totalSize} bytes`)
     const cardTools = listed.tools
       .filter(tool => (tool._meta as any)?.ui?.resourceUri === MCP_APP_RESOURCE_URI)
       .map(tool => tool.name)
       .sort()
     assert.deepEqual(cardTools, ['edit_course', 'publish_course', 'write_lesson'])
 
-    // Resources: the card is listed and readable with MCP App MIME type.
+    // Resources: the first questions and the course are listed, and readable with MCP App MIME type.
     const resources = await mcpAnn.client.listResources()
-    assert.equal(resources.resources.length, 1)
-    assert.equal(resources.resources[0]!.uri, MCP_APP_RESOURCE_URI)
+    assert.deepEqual(resources.resources.map(one => one.uri), [QUESTIONS_URI, MCP_APP_RESOURCE_URI])
     assert.equal(resources.resources[0]!.mimeType, MCP_APP_MIME_TYPE)
     const htmlRes = await mcpAnn.client.readResource({ uri: MCP_APP_RESOURCE_URI })
     assert.equal(htmlRes.contents[0]!.mimeType, MCP_APP_MIME_TYPE)

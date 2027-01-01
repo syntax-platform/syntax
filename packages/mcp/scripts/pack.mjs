@@ -1,4 +1,4 @@
-// Makes the one file a release is: syntax-mcp.tgz, with the MCP, the course rules it was tested with, and the card.
+// Makes the one file a release is: syntax-mcp.tgz, with the MCP, the course rules it was tested with, and its two cards.
 // A course server installs it as it is, so two versions can run side by side, each with its own rules.
 //   npm run release            writes release/syntax-mcp.tgz
 import { execFileSync } from 'node:child_process'
@@ -21,7 +21,7 @@ rmSync(path.join(root, 'dist'), { recursive: true, force: true })
 run(path.join(root, 'course'), 'run', '-s', 'build')
 run(root, 'run', '-s', 'build')
 mkdirSync(rules, { recursive: true })
-for (const name of ['dist', 'apps', 'directions', 'skills', 'card.html', 'README.md', 'LICENSE', 'THIRD-PARTY-NOTICES.md']) cpSync(path.join(root, name), path.join(stage, name), { recursive: true })
+for (const name of ['dist', 'apps', 'directions', 'skills', 'card.html', 'questions.html', 'README.md', 'LICENSE', 'THIRD-PARTY-NOTICES.md']) cpSync(path.join(root, name), path.join(stage, name), { recursive: true })
 const [mcp, course] = [read('package.json'), read('course/package.json')]
 const courseDir = path.join(root, 'course')
 for (const name of ['LICENSE', ...globSync(course.files, { cwd: courseDir })]) {

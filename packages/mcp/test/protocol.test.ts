@@ -163,7 +163,7 @@ it('lists the tools in one order, and the card\'s own only to a host that draws 
   assert.deepEqual(await names(), await names())
   const drawn = await names(CARDS)
   assert.ok(drawn.includes('person_edit') && !(await names()).includes('person_edit'))
-  assert.deepEqual(drawn.filter((name: string) => !['read_course', 'person_edit', 'allow_publish', 'take_back'].includes(name)), await names())
+  assert.deepEqual(drawn.filter((name: string) => !['start_course', 'read_course', 'person_edit', 'allow_publish', 'take_back'].includes(name)), await names())
 })
 
 it('gives every tool a title, true hints, and data that keeps to the shape it promised', async () => {

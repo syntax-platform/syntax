@@ -1,4 +1,5 @@
-// The chat card as one HTML file. `npm run build:mcp-app` puts it in packages/mcp/card.html, where the MCP reads it.
+// The chat's two cards, one HTML file each, which `npm run build:mcp-app` puts in packages/mcp, where the MCP reads them:
+// the course (card.html), and with `--mode questions` the first questions, without the lessons' weight (questions.html).
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
@@ -36,7 +37,13 @@ const noLargeLibraries = {
     : undefined),
 }
 
-export default defineConfig({
+const packagesMcp = path.resolve(rootDir, 'packages/mcp')
+
+export default defineConfig(({ mode }) => (mode === 'questions' ? {
+  root: path.join(appRoot, 'questions'),
+  plugins: [react(), viteSingleFile()],
+  build: { outDir: packagesMcp, emptyOutDir: false, rollupOptions: { input: path.join(appRoot, 'questions/questions.html') } },
+} : {
   root: appRoot,
   plugins: [oneFontFormat, flatPictures, noLargeLibraries, react(), viteSingleFile()],
   build: {
@@ -47,4 +54,4 @@ export default defineConfig({
       input: path.resolve(appRoot, 'app.html'),
     },
   },
-})
+}))

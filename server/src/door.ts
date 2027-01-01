@@ -9,7 +9,8 @@ import type { Caller } from './auth.ts'
 import type { Db } from './db/index.ts'
 import { checkLessonUnlocked } from './locks.ts'
 import { log } from './log.ts'
-import { leftToWrite, planCourse, writeLesson } from './plans.ts'
+import { planNewCourse, withPartSize } from './firstQuestions.ts'
+import { leftToWrite, writeLesson } from './plans.ts'
 import { noteAsked, readSession } from './notes.ts'
 import { clearLearnerProgress, readLearnerProgress, syncLearnerProgress } from './progress.ts'
 import { allowPublish, publishAllowed, publishCourse, unpublishCourse } from './releases.ts'
@@ -76,8 +77,8 @@ const WORK: Record<ActionName, Work> = {
   guide: (_db, _caller, _actor, { topic }) => guide(topic),
   read_lesson_types: (_db, _caller, actor, { types }) => settle(courses.lessonTypesCalled(types, actor)),
   check_course: async (_db, _caller, actor, { course }) => answer(await courses.checkWholeCourse(course, actor)),
-  plan_course: async (db, _caller, actor, input) => settle(await planCourse(db, actor, input as Parameters<typeof planCourse>[2])),
-  write_lesson: async (db, _caller, actor, input) => settle(await writeLesson(db, actor, input as Parameters<typeof writeLesson>[2])),
+  plan_course: async (db, _caller, actor, input) => settle(await planNewCourse(db, actor, input as Parameters<typeof planNewCourse>[2])),
+  write_lesson: async (db, _caller, actor, input) => settle(await withPartSize(db, await writeLesson(db, actor, input as Parameters<typeof writeLesson>[2]))),
   create_course: async (db, _caller, actor, { course, level, chapters, order, asked, requestId }) => {
     const done = await courses.createCourse(db, actor, withLevel(course, level, chapters, order), requestId)
     if (done.ok) await noteAsked(db, done.id, actor, done.version, asked)
