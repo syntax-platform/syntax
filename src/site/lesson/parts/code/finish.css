@@ -3,10 +3,10 @@
    over the foot of the code. */
 .sx-finish {
   --u: 20px; --row: 38px; --gutter: 54px; --lit: var(--ink); --line: 28px;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 10px; height: auto;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: var(--gap); height: auto; background: var(--sx-tint-3);
 }
 .sx-finish-most, .sx-finish .sx-console-keys, .sx-finish .sx-output { font: 500 var(--u)/var(--row) var(--mono); font-variant-ligatures: none; }
-.sx-finish > .sx-foot-bar-slot { right: calc((100% - 34px) * 4 / 9 + 24px); }
+.sx-finish > .sx-foot-bar-slot { right: calc((100% - var(--gap)) * 4 / 9 + var(--gap)); }
 .sx-finish-asked { flex: none; max-height: 40%; padding: 20px 28px 22px; overflow: hidden auto; overscroll-behavior: contain; }
 .sx-finish-asked .sx-page-prompt { margin: 0; font-size: 22px; line-height: 32px; text-wrap: pretty; }
 .sx-finish-code { flex: 1; display: flex; flex-direction: column; }
@@ -64,10 +64,10 @@
 }
 
 @media (max-width: 639px) {
-  .sx-finish { --u: 16px; --row: 32px; --gutter: 38px; --line: 24px; grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr); gap: 8px; }
+  .sx-finish { --u: 16px; --row: 32px; --gutter: 38px; --line: 24px; grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr); }
   .sx-finish > .sx-work-left { display: contents; }
-  .sx-finish > .sx-foot-bar-slot { left: 14px; right: 14px; }
-  .sx-finish-asked { max-height: 30svh; padding: 10px 8px 4px; border: 0; }
+  .sx-finish > .sx-foot-bar-slot { right: 0; }
+  .sx-finish-asked { max-height: 30svh; padding: 12px 18px 12px; }
   .sx-finish-asked .sx-page-prompt { font-size: 18px; line-height: 26px; }
   .sx-finish-code { order: 1; }
   .sx-lesson-stage .sx-finish-code { --row: clamp(30px, calc((100cqh - 236px) / var(--count, 4)), 38px); --u: calc(var(--row) * .5); }

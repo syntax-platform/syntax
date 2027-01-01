@@ -71,16 +71,10 @@
 .sx-asg-saved { margin-right: 8px; color: var(--sx-ink-muted); font-size: 14px; white-space: nowrap; }
 .sx-asg-unsaved { min-height: 40px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--sx-danger-tint); color: var(--sx-danger-ink); font: inherit; font-size: 15px; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .sx-asg-menu { position: relative; }
-.sx-asg-both { flex: 1; box-sizing: border-box; display: grid; grid-template-columns: calc(var(--question) - 5px) 10px minmax(0, 1fr); min-height: 0; padding: 0 12px calc(12px + env(safe-area-inset-bottom, 0px)); }
-.sx-asg-window { box-sizing: border-box; display: flex; flex-direction: column; min-width: 0; min-height: 0; border: 2px solid var(--sx-tint-3); border-radius: 22px; background: var(--sx-bg); overflow: hidden; }
+.sx-asg-both { flex: 1; box-sizing: border-box; display: grid; grid-template-columns: calc(var(--question) - 1px) 2px minmax(0, 1fr); min-height: 0; border-top: 2px solid var(--sx-tint-3); }
+.sx-asg-window { box-sizing: border-box; display: flex; flex-direction: column; min-width: 0; min-height: 0; padding-bottom: env(safe-area-inset-bottom, 0px); background: var(--sx-bg); overflow: hidden; }
 .sx-asg-scroll { flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; outline: none; }
-.sx-asg-scroll:focus-visible { box-shadow: inset 0 0 0 2px var(--sx-accent); border-radius: 20px; }
-/* The gap between them. */
-.sx-asg .sx-work-divider { position: relative; z-index: 3; touch-action: none; outline: none; cursor: col-resize; }
-.sx-asg .sx-work-divider::before { content: ''; position: absolute; inset: 0 -6px; }
-.sx-asg .sx-work-divider::after { content: ''; position: absolute; inset: 0; width: 4px; height: 36px; margin: auto; border-radius: 2px; background: var(--sx-control-border); opacity: .5; }
-.sx-asg .sx-work-divider:is(:hover, [data-held], :focus-visible)::after { opacity: 1; background: var(--sx-accent); }
-
+.sx-asg-scroll:focus-visible { box-shadow: inset 0 0 0 2px var(--sx-accent); }
 /* ---- The question ---- */
 .sx-asg-ways { flex: none; display: flex; align-items: center; min-height: 52px; padding: 0 6px; border-bottom: 2px solid var(--sx-tint-3); }
 .sx-asg-way { display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 44px; height: 44px; margin: 0; padding: 0 8px; border: 0; border-radius: 12px; background: none; color: var(--sx-ink); font: inherit; font-size: 16px; font-weight: 600; white-space: nowrap; cursor: pointer; }
@@ -219,8 +213,8 @@
 /* ---- One at a time ---- */
 .sx-asg[data-one] .sx-asg-bar { min-height: 56px; gap: 8px; padding-inline: 10px; }
 .sx-asg[data-one] .sx-asg-bar > div { gap: 2px; }
-.sx-asg[data-one] .sx-asg-both { display: flex; padding: 0; }
-.sx-asg[data-one] .sx-asg-window { flex: 1; border-width: 2px 0 0; border-radius: 20px 20px 0 0; }
+.sx-asg[data-one] .sx-asg-both { display: flex; }
+.sx-asg[data-one] .sx-asg-window { flex: 1; }
 .sx-asg[data-one][data-seen='paper'] .sx-asg-question, .sx-asg[data-one][data-seen='question'] .sx-asg-question ~ .sx-asg-window { display: none; }
 .sx-asg[data-one] .sx-asg-asked { max-width: none; padding: 22px 20px 32px; }
 .sx-asg[data-one] .sx-asg-sheet { padding: 14px 4px 30vh 12px; }

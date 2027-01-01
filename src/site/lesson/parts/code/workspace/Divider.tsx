@@ -1,5 +1,6 @@
-// The gap between two windows of a workspace. It is dragged, or moved with the arrow keys, and stays where it was put.
+// The line between two sides of a screen. It is dragged, or moved with the arrow keys, and stays where it was put.
 import { useRef, type KeyboardEvent, type PointerEvent } from 'react'
+import './divider.css'
 
 export interface DividerProps {
   /** The way it moves. */
@@ -48,8 +49,8 @@ export function Divider({ way, label, at, flip = false, least, most, usual, onMo
       onKeyDown={onKeyDown} onDoubleClick={() => move(usual, true)}
       onPointerDown={event => {
         if (event.button) return
+        // The keyboard stays where it was: taking it here would show a focus nobody asked for.
         event.preventDefault()
-        event.currentTarget.focus({ preventScroll: true })
         const box = event.currentTarget.parentElement!.getBoundingClientRect()
         held.current = { from: pointAt(event), size: way === 'across' ? box.width : box.height, at }
         last.current = at

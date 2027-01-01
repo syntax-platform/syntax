@@ -455,7 +455,7 @@ export function WorkspacePage({ page, context }: { page: PageDoc; context: PageC
   return (
     // Keys that work anywhere in the workspace. Each has a button too.
     <div ref={root} className="sx-work" data-testid="page-workspace" data-shut={closed || undefined} data-opened={opened || undefined} data-place={inPlaces ? place : undefined} data-typing={(typing && !over && !locked) || undefined} data-won={evaluation === 'correct' || undefined} data-files={task.files.length > 1 ? '' : undefined}
-      style={{ '--code': `${split.code}%`, '--code-share': split.code, '--words': `${split.words}%` } as CSSProperties} onKeyDown={onKey}>
+      style={{ '--code': `${split.code}%`, '--words': `${split.words}%` } as CSSProperties} onKeyDown={onKey}>
       {inPlaces ? (
         <CapsuleControl className="sx-work-places" ariaLabel="Parts of the Lesson" value={place} onChange={goTo} testId="work-places"
           choices={[{ value: 'task', label: 'Task' }, { value: 'code', label: 'Code' }, evaluation === 'correct' ? { value: 'results', label: `${task.tests.length}/${task.tests.length}`, ariaLabel: 'Results, every test passes', picture: <Check aria-hidden="true" /> } : { value: 'results', label: 'Results' }]} />

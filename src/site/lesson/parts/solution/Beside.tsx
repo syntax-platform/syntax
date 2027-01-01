@@ -4,7 +4,7 @@ import type { CSSProperties, HTMLAttributes, ReactNode, Ref } from 'react'
 import type { PageContext } from '../../../course/pageTypes'
 import { useMedia } from '../../../ui/useMedia'
 import { Divider } from '../code/workspace/Divider'
-import { LEAST, MOST, USUAL, useSplit } from '../code/workspace/split'
+import { useQuestionSplit } from '../code/workspace/split'
 
 export const useSide = () => useMedia('(min-width: 860px) and (min-height: 540px)')
 
@@ -20,11 +20,11 @@ export interface BesideProps extends HTMLAttributes<HTMLDivElement> {
 }
 
 export function Beside({ question, work, under, foot, filled, ...rest }: BesideProps) {
-  const [split, setSplit] = useSplit()
+  const split = useQuestionSplit()
   return (
-    <div className="sx-work sx-sol" data-side={under} data-filled={filled || undefined} style={{ '--part': split.question / 100 } as CSSProperties} {...rest}>
+    <div className="sx-work sx-sol" data-side={under} data-filled={filled || undefined} style={{ '--part': split.at / 100 } as CSSProperties} {...rest}>
       <section className="sx-work-window sx-sol-asks" aria-label="The Question">{question}</section>
-      <Divider way="across" label="Between the Question and the Work" at={split.question} least={LEAST.question} most={MOST.question} usual={USUAL.question} onMove={(at, done) => setSplit('question', at, done)} />
+      <Divider way="across" label="Between the Question and the Work" {...split} />
       <section className="sx-work-window sx-sol-works" aria-label="Your Work">{work}</section>
       {foot ? <div className="sx-foot-bar-slot" ref={foot} /> : null}
     </div>

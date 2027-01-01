@@ -1,0 +1,18 @@
+/* The line between two sides of a screen, and the handle on it that moves it (Divider.tsx). Only the handle ever changes:
+   not the line, and nothing down its whole length. */
+.sx-work-divider { position: relative; z-index: 3; background: var(--sx-tint-3); outline: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.sx-work-divider.sx-work-divider:focus-visible { outline: none; }
+/* Wider than it looks, so that it is easy to take. */
+.sx-work-divider::before { content: ''; position: absolute; }
+.sx-work-divider::after { content: ''; position: absolute; top: 50%; left: 50%; border-radius: 3px; background: var(--sx-control-border); transform: translate(-50%, -50%); transition: background-color 120ms ease, transform 160ms ease; }
+.sx-work-divider[data-way='across'] { cursor: col-resize; }
+.sx-work-divider[data-way='across']::before { inset: 0 -7px; }
+.sx-work-divider[data-way='across']::after { width: 6px; height: 44px; }
+.sx-work-divider[data-way='down'] { cursor: row-resize; }
+.sx-work-divider[data-way='down']::before { inset: -7px 0; }
+.sx-work-divider[data-way='down']::after { width: 44px; height: 6px; }
+@media (hover: hover) { .sx-work-divider:hover::after { background: var(--sx-ink); } }
+.sx-work-divider:is([data-held], :focus-visible)::after { background: var(--sx-accent); }
+.sx-work-divider[data-held]::after { transform: translate(-50%, -50%) scale(1.25); }
+.sx-work-divider:focus-visible::after { outline: 2px solid var(--sx-accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .sx-work-divider::after { transition: none; } }

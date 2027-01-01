@@ -11,7 +11,7 @@
 .sx-full-answer .sx-plan-slot .sx-keypad-slot { height: 54px; min-width: 116px; }
 /* Without paper the question has the whole screen, and the plan has a side of it. */
 .sx-full:not([data-paper]) { grid-template-columns: minmax(0, 1fr); }
-.sx-full:not([data-paper]) > .sx-foot-bar-slot { right: 14px; }
+.sx-full:not([data-paper]) > .sx-foot-bar-slot { right: 0; }
 .sx-full[data-plan]:not([data-paper]) > .sx-full-question { grid-template: 'ask plan' auto 'picture plan' minmax(150px, 1fr) 'picks plan' auto 'answer plan' auto / minmax(0, 1fr) 376px; column-gap: 28px; padding-block: 0; padding-right: 0; }
 .sx-full[data-plan]:not([data-paper]) > .sx-full-question > :first-child { padding-top: 26px; }
 .sx-full[data-plan]:not([data-paper]) .sx-full-answer { padding-bottom: calc(var(--bar) + 18px); }
