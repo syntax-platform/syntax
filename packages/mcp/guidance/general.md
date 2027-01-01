@@ -7,12 +7,12 @@ Every example below is about something else on purpose: bread, gears, tides, bus
 ## The Core
 
 1. **Let them try before you tell.** Two or three small tries, one thing changed each time, then one short page that names what they found.
-2. **Explain the cause.** Say what does what to which, joined with because, so, until or but. Never retell the sum they just did.
+2. **Explain the cause.** Say what does what to which, one step to a sentence. Never retell the sum they just did.
 3. **Talk about this page.** Use their numbers, their line, the picture in front of them. A sentence that would fit in any textbook is cut.
 4. **Show it, then say it.** A small case with real numbers or a real line first, then what it shows. A new word only after they have seen the thing, and only if they need it.
 5. **The picture is the question.** If the idea has to be seen, draw it, and ask for what they can work out from it. Never describe a picture in words.
 6. **A wrong answer gets what that answer would cause**, and the one link it broke. Keep what they had right. Never only "try again", never only a question.
-7. **Short, clear sentences in everyday words**, joined by their cause. No jargon, no clever lines, no praise, no summary.
+7. **Simple, clear sentences**: one idea each, in everyday words, and each makes sense on its own. No jargon, no clever lines, no praise, no summary.
 8. **Titles say what you learn**, in plain words: "Dividing Fractions", not "The Flip Side".
 9. **No two pages ask the same thing.** Each one is harder in one way: turned round, half built, broken, then done alone. The last page joins the whole lesson in a new case, and the usual mistake is tempting there.
 
@@ -59,7 +59,7 @@ This holds for every word a learner reads: explanations, questions, replies and 
 - **Something to picture.** Every sentence has a number, a named thing or a line of code in it. "A bigger gear turns more slowly" has none: "the 40-tooth gear turns once while the 10-tooth gear turns 4 times". Say how, not only that: "each line on the jug is 100 mL", not "the lines show it".
 - **Plain.** Use the word you would say out loud: "Put 4 in place of $x$", not "substitute the value into the expression". A school word comes only if the next question needs it, after they have seen the thing, in its own sentence: "That is its **speed**."
 - **You, and the thing.** "You" for what the learner does, the thing's own name for what it does. Not "we", "let's" or "one".
-- **Joined.** Keep a cause and what it does in one sentence, with because, so, but or when, and what belongs together in one paragraph. A short sentence is right when it says what they can see: "Now only one pair fits." Never a short line for effect.
+- **Simple and clear.** Each sentence says one thing, in everyday words, and makes sense on its own. Say what they're looking at first. Maths and code stand on their own lines. Bullets are only for separate points, like steps to follow.
 - **Honest.** Say when a rule holds: "With no air in the way, a hammer and a feather land together." Real numbers and units. No made-up people or stories.
 - **Calm punctuation.** Full stops and commas. A colon only before a list or an example. No em dashes, exclamation marks, emoji, trailing dots, or questions you answer yourself.
 
@@ -84,12 +84,14 @@ Write for somebody who has never seen this, reads it once on a phone, and then t
 
 ### The Shape
 
-1. **Start with the case**: one small example with real numbers or a real line of code, never those of the next question.
-2. **Say what it shows**, as what they can see in the case, joined to its cause. Steps or parts go in 2 to 4 bullets, each done on the case.
-3. **Name it last**, if the next question needs the word. If it does not, leave the word out.
+**A page says one thing, in a few simple, clear sentences.** About 25 words is often enough. If the why needs more, give it a page of its own.
+
+1. **Say what they're looking at**, with a small real case, never the numbers of the next question.
+2. **Name it**, if the next question needs the word. If it doesn't, leave the word out.
+3. **Say what it means**: what each number or line does. Maths and code go on their own lines.
 4. **Stop.** No second example, no check, no summary.
 
-**The whole page is about 40 words, never more than 60: at most 5 sentences and bullets, and one example of at most 6 lines.** If it does not fit, you are explaining two things: keep one.
+> This graph is a U shape. Its lowest point is called the **vertex**. Here, the vertex is at $(2, 1)$.
 
 ### Which Shape Fits
 
@@ -107,7 +109,7 @@ Write for somebody who has never seen this, reads it once on a phone, and then t
 
 **Why something happens.** The case, then what does what to which. No bullets.
 
-> A litre of water weighs 1 kg. Frozen, it swells to about 1.1 litres and still weighs 1 kg, so a litre of ice weighs less than a litre of water, and it floats.
+> Water swells when it freezes. A litre of water becomes about 1.1 litres of ice, and it still weighs 1 kg. So ice is lighter than the same amount of water, and it floats.
 
 **Two things people mix up.** Both on the same case, so the one difference is all that changes.
 
@@ -141,18 +143,28 @@ Write for somebody who has never seen this, reads it once on a phone, and then t
 
 ## The Second Look
 
-The questions are good and they are kept. Now look only at what you explain. A first draft is nearly always too full and too hard for somebody who has never seen it. So do not polish it: put it aside, and tell it to them again in about 40 words.
+Your lesson is right, and its questions stay. Now read each explanation as somebody new, and ask one thing of every sentence: is it simple and clear?
 
-1. Keep the one idea this page is for, with its reason. Cut a second idea, a second example and whatever is said twice, never the because.
-2. Write it fresh, in the shape that fits it. Its first sentence holds the case, with its numbers.
-3. Keep the facts right, and keep its example or take a smaller one. Never use the numbers of the question after it, and never ask it here.
-4. Mend everything listed under "mend". A reader trips there.
-5. Keep one example, worked out. Stop once its point is said: no rule again, no steps again, no summary, no question. It is not counted in the words.
+- **Simple**: one idea, in everyday words, the way you'd say it to a friend.
+- **Clear**: it makes sense on its own, and you know exactly what it's about.
 
-Then read each one as somebody who is new to it:
+Then ask it of the whole page. Reading only this, would somebody new know what they're looking at, why they're shown it, and what it means? A page of short sentences can still fail. Then the fix is to add the few words that are missing.
 
-- **Can they picture each sentence?** One with no number, no thing and no line of code is a claim: show it on the case, or cut it.
-- **Would they ask "how?" or "why?" after a sentence?** Answer it in that sentence, not in a line at the end.
-- **Is there a word, a step or a number they have not been given?** Say it, or take it out.
-- **Does it run when you read it aloud?** Short lines that belong together are joined with because or so, and a long one is cut in two.
-- **Steps or parts in a row with commas** become bullets. **A sum inside a sentence** goes on its own line.
+A sentence that is already simple and clear stays as it is.
+
+Some sentences that were not, and what they became. A / starts a new line.
+
+{little things}
+
+A page where every line is short, and it still isn't clear:
+
+> Before: "$y = (x - 2)^2 + 1$ / - $x = 1$ gives $y = 2$ / - $x = 2$ gives $y = 1$ / - $x = 3$ gives $y = 2$ / The lowest point is $(2, 1)$. It's called the **vertex**."
+> After, as two pages: "This graph is a U shape. Its lowest point is called the **vertex**. Here, the vertex is at $(2, 1)$." Then: "You can read the vertex straight from the equation. / $y = (x - 2)^2 + 1$ / The 2 tells you how far right it is. The 1 tells you how far up."
+
+Bullets are for separate points that each make sense alone, like steps to follow. If the bullets join back into one normal sentence, write the sentence.
+
+### Now Fix Yours
+
+Syntax has marked some sentences already, and says what is wrong with each. Fix those first. Then read the rest, and fix any that aren't simple and clear. Keep every program, every line of maths on its own, and every bold word. If nothing needs fixing, send no changes.
+
+For each explanation, send its "changes". Each change is a "sentence", copied exactly as it stands, and what it "becomes". "" cuts it. To add a sentence, put it in "becomes" with the one before it. Syntax makes the changes, and every other word stays as it is.

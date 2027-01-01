@@ -7,7 +7,7 @@ Plain files. The server reads them when it starts, and hands each part out in th
 | [general.md](general.md), The Core | With the plan, before every lesson, and with a lesson that is read to be changed |
 | general.md, How a Course Climbs | With the plan |
 | general.md, How a Course Opens | Before the first lesson of a new course |
-| general.md, The Second Look, The Voice and How to Explain Clearly | When a lesson is right and its explanations go back once, to be written again before it is saved |
+| general.md, The Second Look, with lines of little-things.md for its subject and any subject | When a lesson is right, before it is saved: each sentence of its explanations is asked whether it is simple and clear, with the ones Syntax is sure about marked, and fixed in place |
 | general.md, everything else | Once, before the first lesson that is written in a chat |
 | [subjects](subjects/), the first part | With the plan |
 | subjects, the second part and any others | Once, before the first lesson |

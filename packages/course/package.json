@@ -70,6 +70,10 @@
       "types": "./dist/plan.d.ts",
       "import": "./dist/plan.js"
     },
+    "./second-look": {
+      "types": "./dist/second-look.d.ts",
+      "import": "./dist/second-look.js"
+    },
     "./first-questions": {
       "types": "./dist/first-questions.d.ts",
       "import": "./dist/first-questions.js"

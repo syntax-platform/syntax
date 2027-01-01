@@ -265,6 +265,7 @@ export const ACTIONS = {
       courseId: z.string().min(1).max(64).describe('From plan_course.'),
       lessonId: z.string().min(1).max(64).describe('From the last answer.'),
       pages: z.unknown().optional().describe('Pages in order.'),
+      explained: z.unknown().optional().describe('Only when asked for a second look: the changes to each explanation.'),
       words: z.array(PlannedWord).max(12).optional().describe('New words this lesson explains that the plan did not have.'),
     }),
     answer: z.object({ courseId: z.string(), version: Version, nextLessonId: z.string().nullable(), nextUnit: z.string().optional(), text: z.string(), change: Change.optional() }),
@@ -494,6 +495,7 @@ export function inputJsonSchema(name: ActionName): Record<string, unknown> {
   }
   if (name === 'check_course') properties.course = { type: 'object', description: 'A whole course, as create_course takes it.' }
   // A request can resume a saved plan with the course id alone.
-  const required = [...(schema.required ?? []), ...['ops', 'course', 'pages'].filter(key => key in properties)]
+  // A second look sends "explained" in place of the pages.
+  const required = [...(schema.required ?? []), ...['ops', 'course', ...(name === 'write_lesson' ? [] : ['pages'])].filter(key => key in properties)]
   return { ...schema, properties, required }
 }

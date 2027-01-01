@@ -105,8 +105,23 @@ export const CORE_AGAIN = `Keep to The Core: ${[...GENERAL['The Core']!.matchAll
 export const COURSE_CLIMBS = general('How a Course Climbs')
 export const COURSE_OPENS = general('How a Course Opens')
 export const BEFORE_YOU_SEND = general('Before You Send')
-/** Sent with the explanations of a lesson, once, before it is saved. */
-export const EXPLAIN_AGAIN = general('The Second Look', 'The Voice', 'How to Explain Clearly')
+/** The little things an explanation gets right, by subject: one line each, under the kind of thing it is. */
+const LITTLE = Object.fromEntries(partsOf(read('little-things.md')).parts.map(({ heading, text }) => [heading, text.split('\n').filter(line => line.startsWith('- '))]))
+/** As many little things as asked for: two of the subject's own to one for any subject, in the order they are written. */
+export function littleThings(subject: string, many: number): string {
+  const own = [...(LITTLE[subjectOf(subject)?.name ?? ''] ?? [])]
+  const any = [...LITTLE['Any Subject']!]
+  const taken: string[] = []
+  while (taken.length < many && (own.length || any.length)) {
+    const line = (taken.length % 3 === 2 ? any.shift() ?? own.shift() : own.shift() ?? any.shift())!
+    taken.push(line)
+  }
+  return taken.join('\n')
+}
+/** Sent with the explanations of a lesson, once, before it is saved, with the little things of its subject. */
+export const SECOND_LOOK = (subject: string, many = LITTLE_THINGS) => general('The Second Look').replace('{little things}', littleThings(subject, many))
+/** How many little things the second look hands over. */
+export const LITTLE_THINGS = 40
 /** The rest, for the first lesson written in a chat. */
 export const HOW_TO_WRITE = general(...Object.keys(GENERAL).filter(heading => !['The Core', 'How a Course Climbs', 'How a Course Opens', 'Before You Send', 'The Second Look'].includes(heading)))
 
