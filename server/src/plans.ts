@@ -163,7 +163,7 @@ const pageOf = (at: string) => { const found = /pages\[(\d+)\]/.exec(at); return
 /** The first line of a refusal: what is kept, then how much is left to change. */
 function notReady(total: number, problems: readonly { at: string }[]) {
   const fine = total - new Set(problems.flatMap(({ at }) => pageOf(at) ?? [])).size
-  return `${fine} of ${total} pages are fine, and they are kept. Here is everything left to change, all at once.`
+  return `${fine} of ${total} pages ${fine === 1 ? 'is fine, and it is' : 'are fine, and they are'} kept. Here is everything left to change, all at once.`
 }
 
 /** What Syntax mended when it ran the code, said so the author knows: a test's value written another way, and a mistake

@@ -411,6 +411,7 @@ it('mends a refused lesson from its changed pages alone', () => {
   expect(howToMend([{ at: 'pages[1].input.body' }])).not.toContain('whole lesson')
   const last = (text: string) => text.split('\n').at(-1)
   expect(last(howToMend([{ at: 'pages[3].input.body' }], { id: 'loops', pages: 6 }))).toBe('Now call write_lesson for lessonId "loops" with page "at": 3 only. The other 5 are kept. Do not write the lesson in the chat: nobody can play it there.')
+  expect(last(howToMend([{ at: 'pages[4].input.body' }, { at: 'pages[2].input' }], { id: 'loops', pages: 3 }))).toMatch(/with pages "at": 2, "at": 4 only\. The other one is kept\./)
   expect(last(howToMend([{ at: 'pages' }, { at: 'pages[1].input.body' }], { id: 'loops', pages: 6 }))).toMatch(/^Now call write_lesson for lessonId "loops" with the pages that change, or the whole lesson to add pages\./)
   expect(tidyPages([{ id: 'g', kind: 'fill-gaps', input: { answers: ['print'], extra: ['print', 'say'] } }])).toEqual([{ id: 'g', kind: 'fill-gaps', input: { answers: ['print'], extra: ['say'] } }])
   expect(tidyPages([{ id: 'q', kind: 'choose-one', input: { choices: [{ id: 'a', label: 'A', hint: '' }], hint: '' } }, { id: 'f', kind: 'fill-gaps', input: { mistakes: [{ put: '', say: 'x' }] } }])).toEqual([{ id: 'q', kind: 'choose-one', input: { choices: [{ id: 'a', label: 'A' }] } }, { id: 'f', kind: 'fill-gaps', input: { mistakes: [] } }])
