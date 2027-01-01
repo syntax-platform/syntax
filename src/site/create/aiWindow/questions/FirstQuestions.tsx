@@ -65,7 +65,7 @@ export function FirstQuestions({ questions, answered, send }: {
           <LengthSlider value={length} labelledBy={longId} disabled={closed} onPass={setLength} onSettle={setLength} ask={asking ? (
             <div className="fq-sure" role="alertdialog" aria-labelledby={`${sureId}-asks`} aria-describedby={sureId} onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); goBack() } }}>
               <h2 id={`${sureId}-asks`}>{QUESTIONS.sure}</h2>
-              <p id={sureId}>{QUESTIONS.experimental}</p>
+              <p id={sureId}>{QUESTIONS.experimental.split('*').map((words, n) => (n % 2 ? <em key={n}>{words}</em> : words))}</p>
               <label><input type="checkbox" checked={never} onChange={event => setNever(event.target.checked)} />Don't Show Again</label>
               <div>
                 <Key tone="quiet" width="full" autoFocus onClick={goBack}>Go Back</Key>

@@ -36,7 +36,8 @@ export const QUESTIONS = {
   length: 'How long should it be?',
   sure: 'Are you sure?',
   notAdvised: 'not recommended',
-  experimental: 'XL and Extreme are experimental, take a long time, and can use up a free account. Use at your own discretion.',
+  /** Between stars is in italics. */
+  experimental: 'XL and Extreme are experimental, take a long time, and often will not finish on *non-paid* accounts. Use at your own discretion.',
 } as const
 export type Question = 'experience' | 'length'
 

@@ -38,7 +38,7 @@ describe('the first questions in the chat', () => {
     fireEvent.keyDown(slider(), { key })
     expect(says()).toBe(said)
     press('Start')
-    expect(screen.getByRole('alertdialog', { name: 'Are you sure?' }).textContent).toMatch(/experimental/)
+    expect(screen.getByRole('alertdialog', { name: 'Are you sure?' }).textContent).toMatch(/will not finish on non-paid accounts\. Use at your own discretion\./)
     press('Go Back')
     expect(screen.queryByRole('alertdialog')).toBeNull()
     expect(says(), 'what they chose stays').toBe(said)
