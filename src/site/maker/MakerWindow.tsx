@@ -15,7 +15,7 @@ import { usePhone } from '../ui/useMedia'
 import { Banner } from '../whatsNew/banner/Banner'
 import { updatesBy } from '../whatsNew/changes'
 import { dayName } from '../whatsNew/day'
-import { shortLabelOf } from '../whatsNew/banner/choose'
+import { VersionSign } from '../whatsNew/banner/VersionSign'
 import { openMadeCourse } from './openMadeCourse'
 import { addressOf, closePerson, colourOf, nameOf, useShownPerson, type Person } from './person'
 import { planetsOf, subjectOf } from './planets'
@@ -246,10 +246,10 @@ function BuilderProfile({ person, go }: { person: Extract<Person, { kind: 'build
             {updates.slice(0, FEW).map(update => (
               <li key={update.id}>
                 <a className="sx-maker-row" href={`/whats-new?update=${update.version}`} data-testid="maker-update" onClick={press(() => go(`/whats-new?update=${update.version}`))}>
-                  <span className="sx-maker-row-picture sx-maker-row-place"><Banner of={update} /></span>
+                  <VersionSign of={update} />
                   <span className="sx-maker-row-words">
                     <strong>{update.name}</strong>
-                    <span>{[shortLabelOf(update), dayName(update.date)].filter(Boolean).join(' · ')}</span>
+                    <span>{dayName(update.date)}</span>
                   </span>
                   <ChevronRight size={18} strokeWidth={2.2} aria-hidden="true" />
                 </a>

@@ -205,20 +205,8 @@
 
 .sx-maker-row-picture {
   flex: none;
-  width: 68px;
+  width: 64px;
   transition: transform 260ms var(--sx-ease-out-quint);
-}
-
-.sx-maker-row-place {
-  height: 51px;
-  overflow: hidden;
-  border-radius: 11px;
-}
-
-.sx-maker-row-place > .sx-banner.sx-banner {
-  --tall: 51px;
-  --px: 1px;
-  --look: 50cqw;
 }
 
 .sx-maker-row-words {
@@ -284,6 +272,13 @@
   font-weight: 500;
   line-height: 1.5;
   text-wrap: balance;
+}
+
+/* As wide as a version's sign, so both lists have one edge. */
+@media (min-width: 900px) {
+  .sx-maker-row-picture {
+    width: 72px;
+  }
 }
 
 @media (hover: hover) {

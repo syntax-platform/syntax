@@ -281,11 +281,17 @@ html[data-covered] .sx-pile-ground {
   inset: 0;
 }
 
+/* Over a picture, one even shade makes its whitest pixel dark enough for white words. */
+.sx-sheet-bar[data-pictured] > div::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 60%);
+}
+
 .sx-sheet-bar[data-pictured] p {
-  padding-inline: 4px;
+  z-index: 1;
   color: #fff;
-  -webkit-text-stroke: 5px #0b0c10;
-  paint-order: stroke fill;
 }
 
 /* Under another, its X is not one to choose: only the front one has one. */

@@ -142,6 +142,57 @@
   }
 }
 
+/* A version in a list (VersionSign.tsx). One art pixel is one pixel, and its number stands on a dark foot, at the same spot
+   in every one. */
+.sx-banner.sx-sign {
+  --px: 1px;
+  --look: 50cqw;
+  --most: 0px;
+  --tall: 48px;
+  flex: none;
+  width: 64px;
+  border-radius: 11px;
+}
+
+.sx-sign > .sx-banner-place::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgb(0 0 0 / 66%) 54%, transparent 88%);
+}
+
+.sx-sign > b {
+  position: absolute;
+  bottom: 5px;
+  left: 7px;
+  color: #fff;
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 0.8;
+  letter-spacing: -0.04em;
+}
+
+.sx-sign > b[data-long] {
+  font-size: 16px;
+}
+
+@media (min-width: 900px) {
+  .sx-banner.sx-sign {
+    --tall: 54px;
+    width: 72px;
+  }
+
+  .sx-sign > b {
+    bottom: 6px;
+    left: 8px;
+    font-size: 27px;
+  }
+
+  .sx-sign > b[data-long] {
+    font-size: 18px;
+  }
+}
+
 /* The versions of one day lie on each other like cards, each with the round shoulders of a page of Syntax. One that is
    opened has its words on a sheet over its own foot. */
 .sx-deck {

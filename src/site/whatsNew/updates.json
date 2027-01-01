@@ -74,7 +74,7 @@
     "name": "Holding Still",
     "intro": "Press Check and the page stays where it is.",
     "banner": {
-      "place": "rings-planet",
+      "place": "green-crown",
       "word": "STILL"
     },
     "changes": [
@@ -164,7 +164,7 @@
     "name": "Every Course Has a Type",
     "intro": "Your AI picks the type of a course first.",
     "banner": {
-      "place": "star-edge",
+      "place": "star-clouds",
       "word": "TYPE"
     },
     "noPicture": "The type is settled in your AI, before the course is made.",
@@ -198,7 +198,7 @@
     "name": "Play Your Program",
     "intro": "Write a program in a lesson, then play it.",
     "banner": {
-      "place": "sea-moon",
+      "place": "sea-shore",
       "word": "PLAY"
     },
     "noPicture": "These lessons show inside courses that are made from now on.",
@@ -440,7 +440,7 @@
     "name": "The Bar Is Back",
     "intro": "The bar is as it was before the last update.",
     "banner": {
-      "place": "desert-arch",
+      "place": "desert-ring",
       "word": "Back"
     },
     "noPicture": "The bar is the one from v0.2.29, not a new screen.",
@@ -527,7 +527,7 @@
     "name": "The S Is Back",
     "intro": "On a phone the bar with the S is back, and bigger.",
     "banner": {
-      "place": "rings-far"
+      "place": "desert-planet"
     },
     "changes": [
       {
@@ -943,7 +943,7 @@
     "name": "Bigger Graphs, Simpler Create",
     "intro": "Graphs get more room, and Create has less clutter.",
     "banner": {
-      "place": "sea-moon",
+      "place": "sea-clouds",
       "word": "Graphs",
       "mood": "rocks"
     },
@@ -1169,6 +1169,9 @@
     "id": "2026-12-18-unit-circle",
     "date": "2026-12-18",
     "name": "The Unit Circle",
+    "banner": {
+      "place": "star-light"
+    },
     "changes": [
       {
         "title": "The Unit Circle",
@@ -1193,6 +1196,9 @@
     "id": "2026-12-12-clocks",
     "date": "2026-12-12",
     "name": "Clocks and Leftovers",
+    "banner": {
+      "place": "gold-stars"
+    },
     "changes": [
       {
         "title": "Clocks and Leftovers",

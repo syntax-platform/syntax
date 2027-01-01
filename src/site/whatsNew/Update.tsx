@@ -9,6 +9,7 @@ import { MakerName } from '../maker/MakerName'
 import { LessonPicture } from '../pixelCards/LessonTile'
 import { Banner } from './banner/Banner'
 import { labelOf, shortLabelOf } from './banner/choose'
+import { VersionSign } from './banner/VersionSign'
 import { isBetaChange, type Change, type ChangePoint } from './changes'
 import { dayName } from './day'
 import { fold } from './fold'
@@ -71,18 +72,18 @@ function amountOf({ changes, fixes = [] }: Change): string {
   return `${count} ${count === 1 ? one : many}`
 }
 
-/** An earlier one, as plain words that open: its name, and its day or, under a day, how much is in it. */
+/** An earlier one, which opens: its sign, its name, and its day or, under a day, how much is in it. */
 export function UpdateLine({ change, open, dated = true, onGo, onTryBeta }: { change: Change; open?: boolean; dated?: boolean; onGo?: () => void; onTryBeta?: () => void }) {
   const dark = useShownTheme() === 'dark'
   const { picture } = change
-  const label = shortLabelOf(change)
   return (
     <li data-testid="whats-new-update" data-version={change.version}>
       <details className="sx-news-line" open={open}>
         <summary onClick={fold}>
+          <VersionSign of={change} />
           <span className="sx-news-line-words">
             <strong>{change.name}</strong>
-            <span>{[label, onlyOnBeta(change) && !label.includes('Beta') && 'Beta', dated ? dayName(change.date) : amountOf(change)].filter(Boolean).join(' · ')}</span>
+            <span>{[onlyOnBeta(change) && !labelOf(change).includes('Beta') && 'Beta', dated ? dayName(change.date) : amountOf(change)].filter(Boolean).join(' · ')}</span>
           </span>
           <ChevronDown size={20} strokeWidth={2.2} aria-hidden="true" />
         </summary>
