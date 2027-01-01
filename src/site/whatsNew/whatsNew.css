@@ -402,6 +402,11 @@ a.sx-news-point-title:focus-visible::after {
   background: var(--sx-bg);
 }
 
+/* What is opened scrolls into view under the bar. */
+.sx-whats-new :is(.sx-news-line, .sx-news-fixes) {
+  scroll-margin-top: 80px;
+}
+
 /* In the pop-up each thing comes up after the window. */
 .sx-whats-new > article > * {
   animation: sx-news-up 560ms var(--sx-ease-out-quint) 120ms backwards;

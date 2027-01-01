@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { Link } from 'wouter'
 import { getChannel } from '../core/channel'
@@ -52,11 +52,11 @@ function TryBeta({ change, onTryBeta }: { change: Change; onTryBeta?: () => void
 }
 
 /** One version told in full: a title with its day at the end of the same line, then what changed. */
-export function UpdateTold({ change, title = change.name, onGo, children }: { change: Change; title?: string; onGo?: () => void; /** What stands between its title and what changed. */ children?: ReactNode }) {
+export function UpdateTold({ change, title = change.name, titleRef, onGo, children }: { change: Change; title?: string; titleRef?: Ref<HTMLHeadingElement>; onGo?: () => void; /** What stands between its title and what changed. */ children?: ReactNode }) {
   return (
     <>
       <div className="sx-news-who">
-        <h2 className="sx-news-name">{title}</h2>
+        <h2 ref={titleRef} className="sx-news-name">{title}</h2>
         <UpdateMeta change={change} />
       </div>
       {children}

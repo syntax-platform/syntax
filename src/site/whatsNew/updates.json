@@ -10,17 +10,17 @@
     "changes": [
       {
         "title": "PhET Simulations",
-        "text": "In new courses, you answer by setting up a PhET simulation.",
+        "text": "Some new questions have you set up a PhET simulation.",
         "icon": "simulation"
       },
       {
         "title": "Show Your Working",
-        "text": "Solve new maths questions with a pen, or type each step.",
+        "text": "Use a pen or type each step in new, longer maths questions.",
         "icon": "working"
       }
     ],
     "fixes": [
-      "Code and maths lessons now fill the whole window.",
+      "Lessons with code or paper now fill the whole window.",
       "Dragging the line between two sides no longer lights it up."
     ]
   },

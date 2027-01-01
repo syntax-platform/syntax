@@ -1,10 +1,11 @@
-import { useEffect, useState, type MouseEvent } from 'react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { getSiteAccount } from '../account'
 import { logInfo } from '../core/log'
 import { Key } from '../ui/key'
-import { Sheet } from '../ui/sheet'
+import { Sheet, SheetBar } from '../ui/sheet'
 import { readPile } from '../ui/sheet/pile'
 import type { Change } from './changes'
+import { Banner } from './banner/Banner'
 import { shortLabelOf } from './banner/choose'
 import { UpdateBanner, UpdateLine, UpdateTold } from './Update'
 import { markWhatsNewSeen, unseenChanges, useSeenOnScreen } from './whatsNewState'
@@ -32,6 +33,7 @@ const headlineOf = (news: readonly Change[]) => news.find(change => change.chang
 export function WhatsNew({ mayOpenNow, onNavigate }: { mayOpenNow: boolean; onNavigate: (path: string) => void }) {
   const [news, setNews] = useState<readonly Change[]>([])
   const [open, setOpen] = useState(false)
+  const title = useRef<HTMLHeadingElement>(null)
   useSeenOnScreen(open)
 
   useEffect(() => {
@@ -91,9 +93,10 @@ export function WhatsNew({ mayOpenNow, onNavigate }: { mayOpenNow: boolean; onNa
     >
       {headline && (
         <div className="sx-whats-new" data-testid="whats-new-list" data-folds="">
+          <SheetBar title={title} ground={<Banner of={headline} />}>{shortLabelOf(headline) || "What's New"}</SheetBar>
           <div className="sx-whats-new-place" data-pictured={headline.picture ? '' : undefined}><UpdateBanner change={headline} /></div>
           <article data-testid="whats-new-headline">
-            <UpdateTold change={headline} title="What's New" onGo={close} />
+            <UpdateTold change={headline} title="What's New" titleRef={title} onGo={close} />
             {others.length > 0 && (
               <section className="sx-news-missed">
                 <h3>You Also Missed</h3>

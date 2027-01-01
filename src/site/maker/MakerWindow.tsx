@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from 'react'
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { ArrowUpRight, ChevronRight } from 'lucide-react'
 import { OfficialMark } from '../components/OfficialMark'
 import { SYNTAX_MAKER } from '../courses/maker'
@@ -10,7 +10,7 @@ import { ProfileOrbitStage } from '../profile/ProfileOrbit'
 import { TheS } from '../shell/TheS'
 import { Key } from '../ui/key'
 import { Arrive } from '../ui/loading'
-import { Sheet } from '../ui/sheet'
+import { Sheet, SheetBar } from '../ui/sheet'
 import { usePhone } from '../ui/useMedia'
 import { Banner } from '../whatsNew/banner/Banner'
 import { updatesBy } from '../whatsNew/changes'
@@ -85,38 +85,14 @@ function MakerWays({ person, go }: { person: Extract<Person, { kind: 'maker' }>;
   return <Key size="small" width="words" href={address} data-testid="maker-whole" onClick={press(() => go(address))}>Open Profile</Key>
 }
 
-/** As tall as the bar in makerWindow.css. */
-const BAR = 72
-
-/** Once the name has gone up, it stands in a bar of their colour, so the top is never bare. */
-function NameBar({ person, place, title }: { person: Person; /** What the bar is filled with, over their colour. */ place?: ReactNode; title: RefObject<HTMLElement | null> }) {
-  const [shown, setShown] = useState(false)
-  useEffect(() => {
-    const name = title.current
-    if (!name || typeof IntersectionObserver === 'undefined') return
-    const watch = new IntersectionObserver(seen => {
-      const { intersectionRatio, boundingClientRect, rootBounds } = seen.at(-1)!
-      setShown(intersectionRatio < 0.5 && boundingClientRect.top < (rootBounds?.top ?? 0))
-    }, { root: name.closest('.sx-sheet-scroll'), rootMargin: `-${BAR}px 0px 0px`, threshold: 0.5 })
-    watch.observe(name)
-    return () => watch.disconnect()
-  }, [title])
-  return (
-    <div className="sx-maker-bar" aria-hidden="true" data-shown={shown || undefined} data-testid="maker-bar">
-      <div className={person.kind === 'maker' ? `sx-lib-hue-${colourOf(person)}` : undefined}>
-        {place}
-        <p>{nameOf(person)}{person.kind === 'maker' && person.official && <OfficialMark size={20} />}</p>
-      </div>
-    </div>
-  )
-}
-
 /** Who it is, in the middle: the picture, the name, what they are here, and the numbers. */
 function Who({ person, scene, place, says, numbers, children }: { person: Person; scene: ReactNode; place?: ReactNode; says: string; numbers: ReadonlyArray<readonly [count: number | null, one: string, many: string]>; children: ReactNode }) {
   const title = useRef<HTMLParagraphElement>(null)
   return (
     <div className="sx-maker" data-testid="maker-profile" data-kind={person.kind}>
-      <NameBar person={person} place={place} title={title} />
+      <SheetBar title={title} ground={place} className={person.kind === 'maker' ? `sx-lib-hue-${colourOf(person)}` : undefined}>
+        {nameOf(person)}{person.kind === 'maker' && person.official && <OfficialMark size={20} />}
+      </SheetBar>
       {scene}
       <div className="sx-maker-words">
         <p ref={title} className="sx-maker-title" aria-hidden="true">

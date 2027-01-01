@@ -17,9 +17,9 @@ Write it in the same pull request as the change, under the next Beta's number (t
   "name": "PhET and Maths",
   "by": ["jacubDev"],
   "changes": [
-    { "title": "PhET Simulations", "text": "In new courses, you answer by setting up a PhET simulation.", "icon": "simulation" }
+    { "title": "PhET Simulations", "text": "Some new questions have you set up a PhET simulation.", "icon": "simulation" }
   ],
-  "fixes": ["Code and maths lessons now fill the whole window."]
+  "fixes": ["Lessons with code or paper now fill the whole window."]
 }
 ```
 
@@ -45,21 +45,22 @@ Do it in this order. Most bad sentences come from starting at the last step, by 
 2. **Finish this, in your head:** "Before, you ... . Now, you ... ." Say what a hand does and what the eye sees: drag, press, type, open, move. If the two halves sound alike, it is a fix or nothing.
 3. **Write the second half** as you would say it to a friend beside you who uses Syntax and has never seen its code.
 4. **Write it three ways,** each beginning with a different word, and keep the one a stranger could draw a picture of.
-5. **Ask the four questions.** One no, and you write it again:
+5. **Ask the five questions.** One no, and you write it again:
    - Could they **picture it**? There is a thing in it (a slider, a pen, PhET) and something done with it.
    - Is it **only true of this**? "Lessons are clearer now" fits any update ever made, so it says nothing.
    - Does it **say more than its title**? Cover the title, then cover the sentence. Each has to tell something.
    - Is it **true for the person reading**? When only new courses have it, or only coding lessons, the sentence says so.
+   - Does it **promise no more than the change does**? Count where it happens. If it is some questions, write "some", and never words that sound like all of them or always.
 
-It is one sentence of 7 to 12 words and **60 characters at most**, which with who made it is two lines of a phone. It has one idea. Too long means a second idea got in: leave it to be found, and never squeeze the words until they stop being how people talk. "Answer with PhET simulations in new courses." is short and nobody knows what they would do. "In new courses, you answer by setting up a PhET simulation." is 15 characters more, and they do.
+It is one sentence of 7 to 12 words and **60 characters at most**, which with who made it is two lines of a phone. It has one idea. Too long means a second idea got in: leave it to be found, and never squeeze the words until they stop being how people talk. "Answer with PhET simulations in new courses." is short and nobody knows what they would do. "Some new questions have you set up a PhET simulation." is hardly longer, and they do.
 
 **Shapes that work.** Take the one that fits, and do not begin every sentence of an update the same way:
 
 | When | Shape | Like |
 | --- | --- | --- |
 | They do something new | Do this to get that | Drag a slider to choose how long your next course will be. |
-| There are two ways to do it | Do it so, or so | Solve new maths questions with a pen, or type each step. |
-| It is only in some places | There, you do this | In new courses, you answer by setting up a PhET simulation. |
+| There are two ways to do it | Do it so, or so | Use a pen or type each step in new, longer maths questions. |
+| It is only in some places | Some of these do this | Some new questions have you set up a PhET simulation. |
 | Something is done for them | Who does what, and when | Your AI rewrites hard sentences before it saves a lesson. |
 | What they read or see is different | It now starts, shows or stays so | New explanations start from real numbers or a line of code. |
 | Something was broken | It no longer does that, or can again | Smaller AIs can finish a coding course again. |
@@ -69,10 +70,11 @@ It is one sentence of 7 to 12 words and **60 characters at most**, which with wh
 | Written | What is wrong | Better |
 | --- | --- | --- |
 | Hard sentences are found and written again. | Nobody does it, and nobody knows when. | Your AI rewrites hard sentences before it saves a lesson. |
-| In new courses, you set one up. | One what? It leans on the title. | In new courses, you answer by setting up a PhET simulation. |
+| In new courses, you set one up. | One what? It leans on the title. | Some new questions have you set up a PhET simulation. |
+| In new courses, you answer by setting up a PhET simulation. | It sounds as if every question is one. | Some new questions have you set up a PhET simulation. |
 | Your AI gets stuck less often. | How often? Stuck at what? | Smaller AIs can finish a coding course again. |
-| Lessons with two sides fill the whole window. | "Two sides" is how it is built. People know code and maths. | Code and maths lessons now fill the whole window. |
-| New maths and science courses can use PhET simulations. Set one up to show your answer, and Syntax checks it. | Three ideas. | In new courses, you answer by setting up a PhET simulation. |
+| Lessons with two sides fill the whole window. | "Two sides" is how it is built. People know code and paper. | Lessons with code or paper now fill the whole window. |
+| New maths and science courses can use PhET simulations. Set one up to show your answer, and Syntax checks it. | Three ideas. | Some new questions have you set up a PhET simulation. |
 
 **Words.** Use the ones on the screen, and name the real thing people know, such as PhET. A learner does not know MCP, guidance, lesson type, refactor or a file's name. Nothing that praises or could be said of anything: improved, better, easier, smoother, powerful, various, experience. No "we", no promises, no numbers of pull requests.
 
@@ -80,7 +82,7 @@ It is one sentence of 7 to 12 words and **60 characters at most**, which with wh
 
 - **Title:** the name of the thing, in 1 to 4 words and 30 characters. "PhET Simulations", not "Answer With a Simulation". Somebody who reads only the titles knows what came.
 - **Name of the version:** what is in it, in 1 to 5 words. It is what people see in the list of older updates. No moods: "Holding Still" told nobody that the page stops jumping when you press Check.
-- **Fix:** what works now, in one sentence of 60 characters, by the same four questions. Each stands by itself, for it is read without the one above it. Fixes are plain words, folded under "2 Small Fixes": no icon and no name.
+- **Fix:** what works now, in one sentence of 60 characters, by the same five questions. Each stands by itself, for it is read without the one above it. Fixes are plain words, folded under "2 Small Fixes": no icon and no name.
 - **Icon:** the part of Syntax it is about, by its name in [icons.ts](../../../src/site/whatsNew/icons.ts). They are signs of our own, never the picture of a course. When none fits, draw one there, in the same way: one colour, about 11 by 11, and clear at 44 pixels.
 - **New course:** `"course": "its-id"` and no icon. It brings its own picture and opens when pressed.
 - **by:** everybody who made the update, by their name on GitHub, without the @. It stands as a link at the end of each sentence. Never anyone who did not, for GitHub tells each of them. When somebody else made one change, give that change a `by` of its own.
