@@ -31,12 +31,6 @@ const small = (maths: string) => {
 }
 /** "Here, you will combine...", "Over four lessons, you will learn...": words about the lesson. */
 const ANNOUNCES = /\b(?:here|in this (?:course|lesson|section)|(?:over|after|in) (?:the next |these )?\w+ lessons|by the end(?: of [^,.]+)?),? you(?:'ll|\u2019ll| will)\b|\byou(?:'ll|\u2019ll| will) (?:also )?(?:learn|see how|find out|discover|practi[sc]e|explore)\b/i
-/** A page with a number, a line of code or maths on it shows something. */
-const SHOWS = /\d|`|\$/
-
-/** The sentence that makes a page one about the lesson, when it shows nothing of its own. */
-const announcedIn = (text: string) => (SHOWS.test(text) ? undefined : sentencesOf(text).find(sentence => ANNOUNCES.test(sentence)))
-
 /** The lines of prose in an explanation, with programs left out: each sentence, bullet and line of maths on its own. */
 function linesOf(text: string) {
   return text.replace(/```[\s\S]*?```/g, '\n').split('\n').map(line => line.trim()).filter(Boolean)
@@ -101,8 +95,6 @@ function unclearOnPage(text: string): Marked[] {
   const told = wordCount(proseOf(text))
   if (told > TELLING.oneIdea) found.push({ sentence: sentencesOf(text)[0] ?? text.slice(0, 60), why: `It tells ${told} words. ${SAY_SEVERAL}` })
   if (lines[0]?.maths) found.push({ sentence: lines[0].line, why: "It starts with maths before saying what we're looking at. Say that first." })
-  const announced = announcedIn(text)
-  if (announced) found.push({ sentence: announced, why: 'It talks about the lesson, and the page shows nothing. If the next page is a question they can try, send "page": "" to leave this page out. If not, show a real case here, with its numbers or its line of code.' })
   // A run of bullets that are one sentence in pieces, or numbers that never say what they show.
   for (let n = 0; n < lines.length; n++) {
     if (!lines[n]!.bullet) continue
@@ -148,6 +140,11 @@ const leaning = (text: string) => pagesIn(text).slice(1).filter(part => POINTS_B
 /** The maths and code of a question that carry a number, as they could stand in an explanation. */
 const sumsOf = (text: string) => new Set([...text.matchAll(/\$([^$\n]+)\$|`([^`\n]+)`/g)].map(([, maths, code]) => flat(maths ?? code ?? '')).filter(one => /\d/.test(one) && one.length > 4))
 
+/** What a page that says what the course is about is told. It stays: it is the words that are seldom good. */
+export const opensCourse = (text: string): string | null => ANNOUNCES.test(text)
+  ? 'This page tells them what the course is about, so it stays. Write it new, as you would tell them in person, and keep none of its old sentences. Three or four short ones, 45 words at most: what goes wrong for them, in their own words, then what they can do at the end of the course.'
+  : null
+
 /** The question an explanation leads to. */
 const questionAfter = (pages: readonly PageDoc[], at: number) => pages.slice(at + 1).find(page => page.kind !== 'text')
 const asked = (page: PageDoc | undefined) => {
@@ -191,11 +188,6 @@ export function lookedNotes(pages: readonly PageDoc[], sent: unknown): { texts: 
   for (const { at, said } of told) {
     const earlier = told.filter(one => one.at < at).map(one => texts.get(one.at) ?? one.said)
     const page = given.get(at)?.page
-    // A page that only talked about the lesson may go, when nothing after it needs a word of it.
-    const spare = pages[at]!.kind === 'text' && !needed(pages, at, said).length
-    if (page === '' && spare) { texts.set(at, ''); continue }
-    // Right before something to try it is not missed, so it goes unless it was said again well.
-    if (spare && pages.length > 3 && pages[at + 1] && pages[at + 1]!.kind !== 'text' && announcedIn(said) && (!page?.trim() || unclear(page.trim(), earlier).length)) { texts.set(at, ''); continue }
     if (typeof page !== 'string' || !page.trim()) {
       const marked = unclear(said, earlier)
       if (marked.length) notes.set(at, ['Syntax marked this page, so send it said again as "page".', ...marked.map(({ sentence, why }) => `"${sentence}": ${why}`)])
@@ -254,7 +246,6 @@ export function splitPages(pages: readonly PageDoc[]): PageDoc[] {
     const field = fields.get(at)
     const said = field && (page.input as Record<string, unknown>)[field]
     const parts = typeof said === 'string' ? pagesIn(said) : []
-    if (page.kind === 'text' && (page.input as { body?: unknown }).body === '') return []
     if (parts.length < 2) return [page]
     const told = parts.map(body => ({ kind: 'text', input: { body } }) as PageDoc)
     const { title } = page.input as { title?: unknown }
@@ -271,7 +262,7 @@ export function splitPages(pages: readonly PageDoc[]): PageDoc[] {
 /** The pages with each new page joined back into the one it came from, for when the lesson has no room for it. */
 export function joinedPages(pages: readonly PageDoc[]): PageDoc[] {
   const fields = new Map(explanationsIn(pages).map(({ at, field }) => [at, field]))
-  return pages.filter(page => page.kind !== 'text' || (page.input as { body?: unknown }).body !== '').map((page, at) => {
+  return pages.map((page, at) => {
     const field = fields.get(at)
     const said = field && (page.input as Record<string, unknown>)[field]
     return typeof said === 'string' && PAGE_BREAK.test(said) ? { ...page, input: { ...(page.input as object), [field!]: pagesIn(said).join('\n\n') } } as PageDoc : page

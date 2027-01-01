@@ -30,9 +30,13 @@ Every example below is about something else on purpose: bread, gears, tides, bus
 
 Only the first lesson of a new course opens like this, in 3 to 6 pages:
 
-- **They told you what goes wrong for them:** page 1 is that very case, as something to do, with its numbers or its line of code. Nothing comes before it.
-- **The subject is new to them:** one short page shows a small real piece of it and says what it is. Then they try.
-- **Never a page about the course.** They have said yes to it already, and "Here, you will..." teaches nothing.
+1. **What it is about.** One short page, from what they told you, or a small real piece of it if it is new.
+2. **What they will be able to do** at the end, on the same page if both are short.
+3. **The first try**, right after. From there it climbs like any lesson.
+
+Say it as you would in person:
+
+> Your bread comes out flat, even when you follow the recipe. In this course, you'll find out why. By the end, you can look at a bowl of dough and tell if it's ready to bake.
 
 ## How a Lesson Climbs
 
@@ -128,12 +132,11 @@ Write for somebody who has never seen this, reads it once on a phone, and then t
 - Better: "The 8:15 takes 37 minutes, so it reaches school at 8:52. The 8:30 would arrive at 9:07, which is too late."
 
 **After a wrong answer**: what they did, in plain words, then what is true here.
-- Weak: "That treats both loaves as the same size."
-- Better: "You gave both loaves 30 minutes. But the second one is bigger, so it needs longer."
+- "You gave both loaves 30 minutes. But the second one is bigger, so it needs longer."
 - Weak: "Not quite! Think about how gears work."
 - Better: "That is the big gear's speed. Each of its teeth pushes one tooth of the small gear, and the small gear runs out of teeth first, so it spins faster."
 
-- **Each wrong choice is a mistake a person really makes**, with its own reply. Never filler choices.
+- **Each wrong choice is a mistake a person really makes**, with its own reply.
 - **Never hand over the answer** while they can still try: not the answer, the next line of working, or a number they have to find. Say what their answer means, and point at one place to look.
   - Weak hint: "Halfway between 2 and 6 is $(2 + 6) \div 2 = 4$." Better: "The lowest point is halfway between the two crossings."
 

@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import type { PageDoc } from '../src/doc.js'
 import { tidyPages } from '../src/plan.js'
 import { repliesOn, replyMarks, withoutNextStep, withReplies } from '../src/replies.js'
-import { lookedNotes, splitPages, unclear, withExplained } from '../src/second-look.js'
+import { lookedNotes, opensCourse, splitPages, withExplained } from '../src/second-look.js'
 
 const jacket = (say: string) => ({ id: 'k', kind: 'keypad', input: { pad: 'numbers', form: 'number', prompt: 'A 100-dollar jacket goes up 20%, then that new price drops 20%. What is the final price in dollars?', sameAs: '96', worked: { pad: 'numbers', shown: ['9', '6'], target: ['9', '6'], letters: [] }, mistakes: [{ entry: '100', say }], whyRight: 'The price goes up to 120 dollars first, so the 20% taken off is 24 dollars.' } }) as PageDoc
 const old = 'That treats both 20% changes as 20% of 100 dollars. The second 20% is taken from 120 dollars, which is larger.'
@@ -37,19 +37,14 @@ it('puts a reply in its new words, and keeps the old one when the new one is wor
   expect(withReplies([sum], [{ at: 0, reply: 'mistakes[0]', say: 'You forgot the second change, which brings it to 96 dollars.' }])).toEqual([sum])
 })
 
-it('marks a page that talks about the lesson and shows nothing, and takes it out when asked', () => {
+it('keeps the page that says what the course is about, and asks for it in words you would say', () => {
   const opening = 'Prices often change by a percent more than once, like stacked discounts or tax. Here, you will combine percent changes in a row and find the percent that undoes a drop.'
-  expect(unclear(opening)[0]!.why).toMatch(/talks about the lesson/)
-  expect(unclear('A game costs 50 dollars. It goes up 10%, so now it is 55 dollars.')).toEqual([])
+  expect(opensCourse(opening)).toMatch(/so it stays[\s\S]*in person/)
+  expect(opensCourse('A game costs 50 dollars. It goes up 10%, so now it is 55 dollars.')).toBeNull()
   const pages = [text(opening, 'Percent Changes in a Row'), jacket(old)]
-  const { texts, notes } = lookedNotes(pages, [{ at: 0, page: '' }])
-  expect(notes.size).toBe(0)
-  expect(splitPages(withExplained(pages, texts)).map(({ kind }) => kind)).toEqual(['keypad'])
-  // Nothing sent for it, or a page that fails again: it goes by itself, when there is something to try right after.
-  const longer = [...pages, jacket(old), jacket(old)]
-  for (const sent of [[], [{ at: 0, page: 'Here, you will see why, over four lessons.' }]]) expect(splitPages(withExplained(longer, lookedNotes(longer, sent).texts)).map(({ kind }) => kind)).toEqual(['keypad', 'keypad', 'keypad'])
-  const needed = lookedNotes([text('Here, you will meet a **multiplier**.'), text('A multiplier of 2 doubles the price.')], [{ at: 0, page: '' }])
-  expect(needed.notes.has(0)).toBe(true)
+  const plain = 'A price goes up 20%, then down 20%. It looks like it should be back where it started, but it is not. In this course, you\'ll find out why.'
+  for (const sent of [[], [{ at: 0, page: '' }], [{ at: 0, page: plain }]]) expect(splitPages(withExplained(pages, lookedNotes(pages, sent).texts)).map(({ kind }) => kind)).toEqual(['text', 'keypad'])
+  expect(lookedNotes(pages, [{ at: 0, page: plain }]).notes.size).toBe(0)
 })
 
 it('keeps a title with the part of a split page that it is about', () => {

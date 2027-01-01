@@ -5,8 +5,8 @@ The second look reads each explanation from big to small: the point, the steps, 
 ## Whole Pages
 
 > Before: "Dough often rises in stages, like bulk and final proofs. Here, you will combine rising stages in a row and find the time that offsets a cold kitchen."
-> Wrong: the point. It talks about the lesson and shows nothing. Nobody says "combine rising stages" or "offsets a cold kitchen" to a friend.
-> After: "In a warm kitchen, this dough doubles in an hour. In a cold one, it takes two. So on a cold day, start your bread an hour earlier."
+> Wrong: the sentences. Nobody says "combine rising stages" or "offsets a cold kitchen" to a friend.
+> After: "Your bread comes out flat, even when you follow the recipe. In this course, you'll find out why. By the end, you can look at a bowl of dough and tell if it's ready to bake."
 
 > Before: "A **running total** is a sum that grows each time the loop runs. You keep it in a variable, which is a named box that holds one value. It starts at 0, and each run adds the current counter to it."
 > Wrong: the point. It opens with a definition, and never says what a running total is for.
