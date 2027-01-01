@@ -23,7 +23,7 @@ export const proseOf = (text: string) => text.replace(/```[\s\S]*?```/g, ' ').re
  *  sentence into a Spanish course. */
 const ENGLISH = /\b(?:the|and|until|with|your?|what|how|which|this|that|when|makes?|find|set|turn|get)\b/i
 export const inEnglish = (text: string) => ENGLISH.test(text)
-/** The one rule for how much a page tells, in words outside its code and maths. A text page explains one thing, in `most`.
- *  `teach` stands beside code the learner is working in, and may be longer. No page is ever over `everMost`. */
-export const TELLING = { most: 90, teach: 120, everMost: 120 } as const
+/** The one rule for how much a page tells, in words outside its code and maths. An explanation is about one thing, in
+ *  `most`, on a text page and beside code. A page of a person's own course may have up to `everMost`. */
+export const TELLING = { most: 90, everMost: 120 } as const
 export const wordCount = (text: string) => text.replace(/```[\s\S]*?```/g, ' ').match(/\S*[\p{L}\p{N}]\S*/gu)?.length ?? 0

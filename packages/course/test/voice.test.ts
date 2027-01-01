@@ -16,10 +16,19 @@ describe('what a reader trips on', () => {
     expect(stumbles('Yeast eats sugar. It makes gas. The gas is trapped. The dough rises.')).toEqual([expect.stringMatching(/^"Yeast eats sugar\. It makes gas\. The gas is trapped\." is chopped up/)])
     expect(stumbles('Yeast needs three things:\n- Sugar.\n- Water.\n- Warmth.')).toEqual([])
   })
+  it('asks for an example where a method has to be seen', () => {
+    const told = 'To expand, multiply every term in one bracket by every term in the other.'
+    expect(stumbles(told, 'maths')).toEqual([expect.stringMatching(/^It shows no example\. Add one small sum/)])
+    expect(stumbles(told)).toEqual([])
+    expect(stumbles(`${told}\n\n$(x + 1)(x + 2) = x^2 + 3x + 2$`, 'maths')).toEqual([])
+    expect(stumbles('By the end you can read a graph and say where it turns.', 'maths')).toEqual([])
+  })
   it('names an example that comes first, a page that is too full, and filler', () => {
     expect(stumbles('$17 - 12 = 5$\n\nSo it is 5 in the evening.')).toEqual([expect.stringMatching(/^It opens with the example/)])
     expect(stumbles('Yeast eats the sugar in the dough and gives off gas. '.repeat(7))).toEqual([expect.stringMatching(/^It has 77 words\. Say it in about 40/)])
     expect(stumbles('A loop has a counter, here $i = 0$.\n\n```java\nint i = 0;\n```')).toEqual([expect.stringMatching(/^Code stands between \$ signs/)])
+    expect(stumbles('A for loop has three parts. The start sets the counter, and the test says when to stop.')).toEqual([expect.stringMatching(/^It tells of three parts in sentences/)])
+    expect(stumbles('A loop repeats.\n\n```\na\n```\n\n```\nb\n```')).toEqual(['It shows 2 examples. Keep the smallest one.'])
     expect(stumbles("Let's see. Yeast is simply a powerful helper!")).toContain('Take out "let\'s", "simply", "powerful", "!".')
   })
 })

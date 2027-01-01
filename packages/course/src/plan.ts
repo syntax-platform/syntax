@@ -691,7 +691,7 @@ const TURNS = /^(?:no|not|never|less|more|much|only|un\w+|half|twice|both|neithe
 const MEANINGS = /\bmatch (?:each|the|every) (?:words?|terms?|names?|quantit(?:y|ies)|descriptions?|meanings?|definitions?)\b/i
 
 function codeExplanation(page: PageDoc): string {
-  if (page.kind !== 'write-code') return ''
+  if (page.kind !== 'write-code' && page.kind !== 'workspace') return ''
   const teach = (page.input as { teach?: unknown })?.teach
   return typeof teach === 'string' ? teach.trim() : ''
 }
@@ -761,9 +761,9 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
     const mismatch = languageProblem(`pages[${n}]`, plan, page.kind, offers, language)
     if (mismatch) problems.push(mismatch)
     const teach = codeExplanation(page)
-    const explanation = wordCount(teach)
+    const explanation = wordCount(teach), told = wordCount(proseOf(teach))
     if (teach && showsSolution(page, teach)) add(n, 'code-answer-shown', 'The complete solution is already visible in the explanation or starter code.')
-    if (explanation > TELLING.teach) add(n, 'telling-long', `The explanation has ${explanation} words. Use at most ${TELLING.teach} in "teach".`)
+    if (told > TELLING.most) add(n, 'telling-long', `The explanation has ${told} words. Use at most ${TELLING.most} in "teach".`)
     const crowded = page.kind === 'text' ? equationsInWords(saidIn(page)).find(tooManyEquations) : undefined
     if (crowded) add(n, 'maths-in-words', `One paragraph has ${crowded.length} equations inside its sentences, from $${crowded[0]}$ to $${crowded.at(-1)}$, so nobody can see the steps.`)
     const asks = isReading(page) || page.kind === 'read-code' || ALONE.includes(page.kind) ? 0 : wordCount(saidIn(page)) - explanation

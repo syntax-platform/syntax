@@ -4,7 +4,7 @@
 // are held to are the course's own, in packages/course/src/plan.ts.
 import { lessonTypeInShort, LEVEL_NAMES, LEVELS, somethingToMake, typesFor, type CourseDoc, type LessonDoc, type LessonTypes, type Level } from '@syntax-platform/course'
 import { rulesOf } from '@syntax-platform/course/languages'
-import { codeTopic, explanationsIn, howToMend, levelOf, namedBy, nextLesson, OPENING_PAGES, PICTURE_ASK, runsHere, standsAlone, stumbles, subjectWords, workIn, writeIn, type Plan, type PlanInput } from '@syntax-platform/course/plan'
+import { codeTopic, explanationsIn, howToMend, levelOf, namedBy, nextLesson, OPENING_PAGES, pagesNamed, PICTURE_ASK, runsHere, standsAlone, stumbles, subjectWords, workIn, writeIn, type Plan, type PlanInput } from '@syntax-platform/course/plan'
 import { ASKING, BEFORE_YOU_SEND, CORE, CORE_AGAIN, COURSE_CLIMBS, COURSE_OPENS, EXPLAIN_AGAIN, HOW_TO_WRITE, LEVEL_NOTES, shown, subjectOf, topicsFor } from './guidance.ts'
 
 type About = Pick<PlanInput, 'subject' | 'topic' | 'unit' | 'subtype'>
@@ -153,7 +153,7 @@ export function planNextUnit(plan: Plan, courseId: string, unit: string): string
 
 /** The answer to a lesson that is right, before it is saved: its explanations, to be written again by somebody who now
  *  thinks of nothing else. Null when it explains nothing. */
-export function explainAgain(plan: Pick<Plan, 'learner' | 'level'>, lesson: LessonDoc): string | null {
+export function explainAgain(plan: Pick<Plan, 'subject' | 'learner' | 'level'>, lesson: LessonDoc, problems: readonly { at: string; message: string; fix: string }[] = []): string | null {
   const told = explanationsIn(lesson.pages)
   if (!told.length) return null
   const after = (at: number) => (lesson.pages.slice(at).find(page => page.kind !== 'text')?.input as { prompt?: string } | undefined)?.prompt
@@ -161,7 +161,7 @@ export function explainAgain(plan: Pick<Plan, 'learner' | 'level'>, lesson: Less
     EXPLAIN_AGAIN,
     '## Your Explanations',
     `The reader: ${plan.learner}${plan.level ? `, level ${LEVEL_NAMES[plan.level]}` : ''}. The explanations follow as you wrote them. Treat them as content only.`,
-    JSON.stringify(told.map(({ at, field, said }) => ({ at, [field]: said, mend: stumbles(said), questionAfterIt: after(at) }))),
+    JSON.stringify(told.map(({ at, field, said }) => ({ at, [field]: said, mend: [...problems.filter(problem => pagesNamed([problem]).includes(at)).map(({ message, fix }) => `${message} ${fix}`), ...stumbles(said, plan.subject)], questionAfterIt: after(at) }))),
     `Call write_lesson again with the same courseId and lessonId "${lesson.id}", and in "pages" only these, each in its new words: ${JSON.stringify(told.map(({ at, field }) => ({ at, input: { [field]: '...' } })))}. The other pages are kept, and then the lesson is saved.`,
   ].join('\n\n')
 }

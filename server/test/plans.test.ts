@@ -86,6 +86,21 @@ test('a lesson that is right is kept, and saved once its explanations were writt
   await close()
 })
 
+test('an explanation that is too long goes to the second look at once, and is refused if it stays so', async () => {
+  const { send, call, as, close } = await ai()
+  const { body: kept } = await send('/api/plans', plan)
+  const write = (sent: object[]) => call('POST', `/api/plans/${kept.courseId}/lessons`, as, { lessonId: 'make-it-talk', pages: sent })
+  const at = opening.findIndex(page => (page as { kind: string }).kind === 'text')
+  const long = { kind: 'text', input: { body: 'Java prints what you ask it to print on the screen. '.repeat(13) } }
+  const first = await write(opening.map((page, n) => (n === at ? { ...page, ...long } : page)))
+  assert.match(first.body.next, /## The Second Look[\s\S]*"mend":\["(?:This page tells|This is) 143 words/)
+  const second = await write([{ at, input: { body: long.input.body } }])
+  assert.match(second.body.error, /not ready/)
+  assert.match(JSON.stringify(second.body.problems), /143 words/)
+  assert.equal((await write([{ at, input: { body: 'Java prints what you ask it to print, because `println` sends text to the screen.' } }])).status, 200)
+  await close()
+})
+
 test('lessons sent at once land in the order of the plan, whichever is saved first', async () => {
   const { send, call, as, close } = await ai()
   const three = { ...plan, lessons: [...plan.lessons, { ...plan.lessons[0], name: 'Say Three Things' }] }

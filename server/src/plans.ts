@@ -153,6 +153,9 @@ function onceEach(problems: Problem[]): Problem[] {
     .map(problem => (told.has(problem.fix) ? { ...problem, fix: '' } : (told.add(problem.fix), problem)))
 }
 
+/** What is wrong with an explanation alone. It is mended in the second look, and not in an answer of its own before it. */
+const EXPLAINS_BADLY = ['telling-long', 'reading-long', 'maths-in-words', 'says-nothing', 'to-the-writer']
+
 interface Written { courseId: string; lessonId: string; pages?: unknown; words?: PlannedWord[] }
 
 export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pages, words: sent = [] }: Written): Promise<Done<{ courseId: string; version: number; nextUnit?: string; nextLessonId: string | null; text: string; change?: Change }>> {
@@ -204,7 +207,8 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
     pages: lesson.pages as unknown as Record<string, unknown>[], words, refused, problems, ...(explained ? { explained } : {}),
   } } }))
   // A first draft of an explanation is seldom clear. A lesson that is right has them written again once, before it is saved.
-  const again = poor.length || draft?.explained ? null : explainAgain(plan, lesson)
+  const onlyWords = poor.every(({ code }) => EXPLAINS_BADLY.includes(code))
+  const again = !onlyWords || draft?.explained ? null : explainAgain(plan, lesson, poor.map(problem => ({ ...problem, at: here(problem.at) })))
   if (again) {
     await keepDraft(explanationsIn(lesson.pages).map(({ at }) => at), [], true)
     return { ...fail(422, 'The questions are right, and they are kept. Before the lesson is saved, write its explanations again.'), courseId, lessonId, next: again }

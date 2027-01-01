@@ -159,6 +159,7 @@ The questions are good and they are kept. Now look only at what you explain. A f
 2. Write it fresh, in the shape that fits it. Its first sentence says what the thing is.
 3. Keep the facts right, and keep its example or take a smaller one. Never use the numbers of the question after it, and never ask it here.
 4. Mend everything listed under "mend". A reader trips there.
+5. Keep one example, worked out. It is not counted in the words.
 
 Then read each one as somebody who is new to it:
 
