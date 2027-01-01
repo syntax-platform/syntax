@@ -192,7 +192,7 @@ export const logicGatesType: LessonType<LogicGatesInput, Spaces> = {
     inputs: [{ name: 'A', is: 1 }, { name: 'B', is: 0 }, { name: 'C', is: 1 }],
     gates: [{ name: 'first', is: 'AND', of: ['A', 'B'] }, { name: 'last', is: 'OR', of: ['first', 'C'] }],
     outputs: [{ from: 'last', is: '?' }],
-    why: 'The AND gate gives 0. The OR gate still gets a 1 from the bottom, and one is enough.',
+    why: 'A is 1 but B is 0, so the AND gate gives 0. The OR gate gets that 0 and the 1 from C, and one 1 is enough for an OR gate.',
   },
   advice: [
     'Put "?" on outputs to ask what comes out. Put it on inputs, or on gates, with every output 0 or 1, to ask for what is missing.',

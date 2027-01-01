@@ -1,9 +1,10 @@
 // Runs inside the frame, at the end of PhET's own file, and sets the simulation the way the lesson asks. It is told by the
-// address, after the #, `{"set":{…},"hide":[…],"goal":{…}}`, and does only what the simulation's own file names, so an address from
+// address, after the #, `{"set":{…},"hide":[…],"goal":{…},"shown":true}`, and does only what the simulation's own file names, so an address from
 // anybody else can do no more than a hand on the screen. After that it says when somebody takes hold of the simulation, and
 // what the things a goal can ask for are, each time Syntax asks. scripts/simulations.mjs puts it there.
 import { readingsOf, type Inside, type Screen, type Simulation, type Thing } from './define.js'
 import { meets, type Reading, type Wanted } from './goal.js'
+import { followsFrom, needsDecimals, placesFor, settle, slides, typedIn } from './steady.js'
 
 declare const phet: any
 type Program = Inside['model']
@@ -42,8 +43,8 @@ function insideOf(model: Program, view: Program): Inside {
   }
 }
 
-/** `goal`: it opens showing this, for somebody who is shown the answer. */
-interface Asked { set?: Record<string, unknown>; hide?: string[]; goal?: Record<string, Wanted> }
+/** `shown`: it opens at the goal, for somebody who is shown the answer. */
+interface Asked { set?: Record<string, unknown>; hide?: string[]; goal: Record<string, Wanted>; shown?: boolean }
 
 function arrange({ set: asked, hide = [] }: Asked, screen: Screen, inside: Inside) {
   const set: Record<string, unknown> = { ...screen.starts, ...asked }
@@ -85,7 +86,7 @@ function reach(goal: Record<string, Wanted>, { set: opened = {}, hide = [] }: As
     return !meets(readings[name]!, wanted, now) ? Infinity : typeof wanted === 'number' ? far + Math.abs(wanted - (now as number)) : far
   }, 0)
   if (off() < Infinity) return
-  const hidden = new Set(hide.flatMap(name => screen.hide![name]!.holds ?? []))
+  const hidden = new Set(hide.flatMap(name => screen.hide![name]!.holds ?? [])), after = followsFrom(screen, goal)
   const first = ({ kind }: Thing) => (kind === 'number' ? 0 : kind === 'list' ? 1 : 2)
   for (const [name, thing] of settings.filter(([name]) => !(name in goal) && !hidden.has(name)).sort(([, a], [, b]) => first(a) - first(b))) {
     const was = thing.look ? thing.look(inside) : opened[name]
@@ -97,16 +98,59 @@ function reach(goal: Record<string, Wanted>, { set: opened = {}, hide = [] }: As
       if (far < best.far) best = { far, value }
     }
     if (best.value !== undefined && best.value !== null) put(thing, best.value)
-    if (best.far < Infinity) return
+    if (best.far < Infinity) {
+      if (after && slides(thing)) settle(inside, thing, after.thing, after.places)
+      return
+    }
   }
 }
 
 /** PhET reads every message as JSON, so this is it. */
 const LOOK = '{"syntax":"look"}'
+/** And how a number that was typed begins. */
+const PUT = '{"syntax":"put"'
 /** Tab only goes past. */
 const PASSES = new Set(['Tab', 'Shift', 'Control', 'Alt', 'Meta'])
 /** The page it stands in can be at any address, and nothing that is said here is a secret. */
 const tell = (said: object) => parent.postMessage(JSON.stringify(said), '*')
+
+/** Drawn just before the next frame is, so nobody sees a number between two that it clicks to. */
+function keepSteady({ goal, hide }: Asked, screen: Screen, inside: Inside, display: Program) {
+  const hands = Object.entries(screen.set ?? {}).flatMap(([name, thing]) => (slides(thing) ? [{ name, thing, stood: thing.look!(inside) }] : []))
+  const after = followsFrom(screen, goal), typed = typedIn(screen, goal, hide), whole = !needsDecimals(goal)
+  let held = false
+  const hold = (is: boolean) => () => { held = is }
+  addEventListener('pointerdown', hold(true), true)
+  // The last move of a hand is drawn after it has let go.
+  for (const gone of ['pointerup', 'pointercancel']) addEventListener(gone, () => setTimeout(hold(false), 50), true)
+  const steady = () => {
+    for (const hand of hands) {
+      const now = hand.thing.look!(inside)
+      if (now === hand.stood) continue
+      if (held && hand.name in goal) settle(inside, hand.thing, hand.thing, placesFor(hand.name, goal))
+      else if (held && hand.thing.whole) settle(inside, hand.thing, after?.thing, after?.places ?? 0)
+      hand.stood = hand.thing.look!(inside)
+      if (hand.name === typed) tell({ syntax: 'at', at: hand.stood })
+    }
+    if (whole) for (const words of screen.numbers?.(inside) ?? []) {
+      const said = words.string ?? words.text, short = String(said).replace(/\d+\.\d+/, number => String(Math.round(Number(number))))
+      if (said !== short) words['string' in words ? 'string' : 'text'] = short
+    }
+  }
+  const draw = display.updateDisplay
+  display.updateDisplay = function (...all: unknown[]) {
+    try { steady() } catch (error) { console.error('Syntax could not steady it.', error) }
+    return draw.apply(this, all)
+  }
+  const box = typed === undefined ? undefined : screen.set![typed]
+  if (box?.kind !== 'number') return
+  tell({ syntax: 'at', at: box.look!(inside) })
+  addEventListener('message', ({ source, data }) => {
+    if (source !== parent || typeof data !== 'string' || !data.startsWith(PUT)) return
+    const { to } = JSON.parse(data)
+    if (typeof to === 'number' && to >= box.from && to <= box.to) { box.put!(inside, to); tell({ syntax: 'touched' }) }
+  })
+}
 
 function answerFor(screen: Screen, inside: Inside) {
   const readings = readingsOf(screen)
@@ -128,7 +172,7 @@ const nameIn = (part: Program): Program => (typeof (part.string ?? part.text) ==
 export function arrangeWhenReady(simulation: Simulation) {
   const asked = new URLSearchParams(location.search)
   const screen = Object.values(simulation.screens).find(({ n }) => String(n) === asked.get('screens'))
-  const wanted = JSON.parse(decodeURIComponent(location.hash.slice(1)) || '{}') as Asked
+  const wanted = { goal: {}, ...JSON.parse(decodeURIComponent(location.hash.slice(1)) || '{}') } as Asked
   if (!screen) return
   const look = setInterval(() => {
     const sim = phet?.joist?.sim
@@ -140,8 +184,9 @@ export function arrangeWhenReady(simulation: Simulation) {
     arrange(wanted, screen, inside)
     // Its name is over it already, and its credit stands in this place.
     nameIn(sim.navigationBar)?.setVisible(false)
-    if (wanted.goal) try { reach(wanted.goal, wanted, screen, inside) } catch (error) { console.error('Syntax could not show the answer.', error) }
+    if (wanted.shown) try { reach(wanted.goal, wanted, screen, inside) } catch (error) { console.error('Syntax could not show the answer.', error) }
     answerFor(screen, inside)
+    keepSteady(wanted, screen, inside, sim.display)
     for (const button of inside.parts(part => 'disposeResetAllButton' in part || 'disposeResetAllButton' in (part.parent ?? {}))) button.addListener?.(() => setTimeout(() => arrange(wanted, screen, inside)))
   }, 10)
   setTimeout(() => clearInterval(look), 60_000)

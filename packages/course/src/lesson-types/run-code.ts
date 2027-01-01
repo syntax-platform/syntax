@@ -79,8 +79,8 @@ export const runCodeType: LessonType<RunCodeInput, RunCodeAnswer> = {
     holes: [{
       answer: '10',
       others: [
-        { put: '9', say: 'It ran 9 times and stopped at 45. Run 10 never came.' },
-        { put: '11', say: 'It ran 11 times and went on to 55. Run 11 was one too many.' },
+        { put: '9', say: 'It ran 9 times and stopped at 45, one run of 5 short of 50.' },
+        { put: '11', say: 'It ran 11 times and went on to 55, one run past 50.' },
       ],
     }],
     why: 'Each run adds 5, and ten fives are 50.',

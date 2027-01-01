@@ -84,7 +84,7 @@ export const LESSON_TYPES: Readonly<Record<string, Line>> = {
       shapes: [{ shape: 'line', of: ['A', 'B'] }],
       goal: { say: 'B is at (3, 6).', all: [{ value: 'B.y', equals: 6 }] },
       why: 'A slope of 2 goes up 2 for each 1 across, so 3 across goes up 6.',
-      wrong: 'B is {B.y} up. Three steps of 2 go somewhere else.',
+      wrong: 'B is {B.y} up. Each step across goes up 2, so 3 steps go up 3 times 2.',
     },
     drop: /slider/i,
   } },

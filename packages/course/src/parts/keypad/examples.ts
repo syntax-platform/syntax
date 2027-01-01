@@ -27,7 +27,7 @@ export const examples: Example[] = [
       sameAs: '12 \\times 18',
       form: 'number',
       mistakes: [{ entry: '30', say: 'That adds the boxes and the pencils. Each of the 12 boxes holds 18.' }],
-      whyRight: '$12 \\times 18 = 216$.',
+      whyRight: 'Each of the 12 boxes holds 18, so there are 12 lots of 18: $12 \\times 18 = 216$.',
     },
   },
   {

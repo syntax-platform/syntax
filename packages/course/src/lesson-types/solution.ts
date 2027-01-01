@@ -68,7 +68,7 @@ export function workedSolution(input: SolutionInput): Worked {
 /** Whether the question, or what is given, has this letter in it. "a" and "I" are words as well. */
 function isNamed(letter: string, { prompt, given = [] }: Pick<SolutionInput, 'prompt' | 'given'>): boolean {
   const maths = [...prompt.match(/\$[^$]+\$/g) ?? [], ...given].join(' ').replace(/\\?[a-z]{2,}/gi, ' ')
-  return maths.includes(letter) || new RegExp(/[ai]/i.test(letter) ? `\\blet ${letter}\\b` : `\\b${letter}\\b`, 'i').test(prompt)
+  return maths.includes(letter) || new RegExp(/[ai]/i.test(letter) ? `\\b(?:let|find|call) ${letter}(?=\\s*(?:and|be|,|\\.|$))` : `\\b${letter}\\b`, 'i').test(prompt)
 }
 const COUNTS: Record<string, number> = { one: 1, two: 2, three: 3 }
 function roundedTo(prompt: string): number | undefined {
@@ -96,7 +96,8 @@ const input = z.strictObject({
   for (const letter of page.find) if (!isNamed(letter, page)) say('solution-letter', ['prompt'], `The question never says what ${letter} is.`)
   const places = roundedTo(page.prompt)
   if (places !== undefined) for (const letter of page.find) for (const value of values[letter]!) {
-    if (value.places !== null && value.places !== places) say('solution-places', ['solution', page.solution.length - 1], `The question asks for ${places} decimal place${places > 1 ? 's' : ''}, and ${letter} has ${value.places}.`)
+    const has = value.places ?? placesOf(value.by)
+    if (has && has !== places) say('solution-places', ['solution', page.solution.length - 1], `The question asks for ${places} decimal place${places > 1 ? 's' : ''}, and ${letter} has ${has}.`)
   }
   toldOfLines(lines, truths).forEach((told, i) => told === 'wrong' && say('solution-wrong', ['solution', i], `"${page.solution[i]}" is not true for ${saidOf(page)}.`))
   given.forEach((row, i) => {

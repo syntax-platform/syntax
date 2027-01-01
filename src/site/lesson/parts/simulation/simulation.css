@@ -24,6 +24,14 @@
 .sx-simulation-steps > li:not(:last-child)::after { content: ''; position: absolute; top: calc(var(--dot) + 5px); bottom: 5px; left: calc(var(--dot) / 2 - 1px); width: 2px; border-radius: 1px; background: var(--sx-tint-2); }
 .sx-simulation-steps > li > * { padding-top: calc((var(--dot) - 1.45em) / 2); }
 .sx-simulation-steps p { margin: 0; }
+/* Under the steps, and only where the question needs a decimal. */
+.sx-simulation-type { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 24px; font-size: 17px; font-weight: 600; }
+.sx-simulation-type > span { display: inline-flex; align-items: center; gap: 2px; box-sizing: border-box; height: 48px; padding: 0 14px; border-radius: 14px; background: var(--sx-tint-1); box-shadow: inset 0 0 0 1.5px var(--sx-tint-3); font-size: 19px; }
+.sx-simulation-type > span:focus-within { box-shadow: inset 0 0 0 2px var(--sx-ink); }
+.sx-simulation-type > span[data-wrong] { box-shadow: inset 0 0 0 2px var(--sx-again, #b7791f); }
+.sx-simulation-type input { width: 5ch; padding: 0; border: 0; outline: 0; background: none; color: inherit; font: inherit; font-variant-numeric: tabular-nums; text-align: right; }
+.sx-simulation-type > span > input:focus-visible { outline: none; box-shadow: none; }
+.sx-simulation-type small { flex-basis: 100%; font-size: 15px; font-weight: 500; }
 .sx-simulation-failed { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px; background: var(--sx-tint-1); text-align: center; }
 .sx-simulation-failed > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .sx-simulation-failed p { max-width: 34ch; margin: 0; font-size: 16px; line-height: 1.45; }
@@ -40,6 +48,9 @@
 .sx-simulation-bar .sx-simulation-steps { grid-area: 2 / 1 / 3 / -1; display: flex; justify-content: center; gap: 44px; margin: 0; font-size: clamp(16px, 1.2vw, 19px); }
 .sx-simulation-bar .sx-simulation-steps > li { flex: 0 1 auto; gap: 12px; max-width: 400px; padding: 0; }
 .sx-simulation-bar .sx-simulation-steps > li::after { content: none; }
+.sx-simulation-bar .sx-simulation-type { grid-area: 3 / 1 / 4 / -1; justify-content: center; margin: 0; }
+.sx-simulation-bar .sx-simulation-type > span { height: 44px; background: rgb(255 255 255 / .1); box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .34); }
+.sx-simulation-bar .sx-simulation-type > span:focus-within { box-shadow: inset 0 0 0 2px #fff; }
 .sx-simulation-check { flex: none; }
 .sx-simulation-check svg { display: none; }
 /* Nothing to check yet: on the dark bar it is an outline, and as easy to read. */
@@ -55,7 +66,7 @@
   .sx-simulation-whole[data-large] { flex-direction: row; }
   .sx-simulation-bar { display: flex; padding: 8px 6px; background: #000; }
   .sx-simulation-acts { flex-direction: column-reverse; align-self: stretch; justify-content: flex-end; }
-  .sx-simulation-asked, .sx-simulation-bar .sx-simulation-steps { display: none; }
+  .sx-simulation-asked, .sx-simulation-bar .sx-simulation-steps, .sx-simulation-bar .sx-simulation-type { display: none; }
   .sx-simulation-check, .sx-simulation-check[data-size][data-size] .sx-key-face { width: 44px; min-width: 0; height: 44px; min-height: 0; padding: 0; border-radius: 50%; }
   .sx-simulation-check svg { display: block; width: 22px; height: 22px; stroke-width: 2.6; }
   .sx-simulation-check-word { display: none; }
@@ -65,7 +76,7 @@
   .sx-simulation-whole[data-large] { inset: 0 auto auto 100vw; flex-direction: row; width: 100dvh; height: 100vw; padding: 0 env(safe-area-inset-bottom) 0 env(safe-area-inset-top); transform: rotate(90deg); transform-origin: 0 0; }
   .sx-simulation-bar { display: flex; padding: 8px 6px; background: #000; }
   .sx-simulation-acts { flex-direction: column-reverse; align-self: stretch; justify-content: flex-end; }
-  .sx-simulation-asked, .sx-simulation-bar .sx-simulation-steps { display: none; }
+  .sx-simulation-asked, .sx-simulation-bar .sx-simulation-steps, .sx-simulation-bar .sx-simulation-type { display: none; }
   .sx-simulation-check, .sx-simulation-check[data-size][data-size] .sx-key-face { width: 44px; min-width: 0; height: 44px; min-height: 0; padding: 0; border-radius: 50%; }
   .sx-simulation-check svg { display: block; width: 22px; height: 22px; stroke-width: 2.6; }
   .sx-simulation-check-word { display: none; }

@@ -20,6 +20,8 @@ const inside = measured(0, 90, 'the angle of the beam under the line', at => {
   return beam ? Math.atan2(Math.abs(beam.tip.x - beam.tail.x), Math.abs(beam.tip.y - beam.tail.y)) * 180 / Math.PI : null
 }, { unit: '°', near: 1 })
 const goesThrough = isSo('light is getting through the line', at => (at.model.laser.onProperty.value ? Boolean(through(at)) : null))
+/** What stands beside each angle that is marked. */
+const numbers = ({ parts }: Inside) => parts(part => /\d\.\d.*°/.test(String(part.string ?? part.text ?? '')))
 const NANOMETRE = 1e-9
 const colour = count(380, 700, 'the wavelength (650 is red, 530 green, 450 blue)', ({ model }, nm) => { model.laser.wavelengthProperty.value = nm * NANOMETRE }, { look: ({ model }) => model.laser.wavelengthProperty.value / NANOMETRE, unit: ' nm', near: 10 })
 
@@ -39,6 +41,7 @@ export const bendingLight: Simulation = {
         laser,
       },
       tells: { 'angle-under': inside, 'goes-through': goesThrough },
+      numbers,
       hide: {
         materials,
         tools: { says: 'the protractor and the light meter', find: ({ view }) => view.toolbox },
@@ -69,12 +72,13 @@ export const bendingLight: Simulation = {
       set: {
         above,
         below,
-        colour,
         angle,
+        colour,
         angles: onOff('the angles are written beside the beam', ({ model }, on) => { model.showAnglesProperty.value = on }),
         laser,
       },
       tells: { 'angle-under': inside, 'goes-through': goesThrough },
+      numbers,
       hide: {
         materials,
         tools: { says: 'the protractor and the meters', find: ({ view }) => view.toolbox },

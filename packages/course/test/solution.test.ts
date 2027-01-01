@@ -113,7 +113,7 @@ describe('a solution', () => {
     expect(judged({ ...roots, solution: ['(x - 3)(x + 1) = 0', 'x = 3'] }, 'x = -1')).toEqual({ outcome: 'right' })
   })
   it('takes a rounded answer, and says when it was rounded too soon', () => {
-    const ladder: SolutionInput = { prompt: 'How high is it, to one decimal place?', find: ['h'], solution: ['sin(72) = h/5', 'h = 5sin(72) = 4.8'], why: 'Sine is the side across over the ladder.' }
+    const ladder: SolutionInput = { prompt: 'What is its height h, to one decimal place?', find: ['h'], solution: ['sin(72) = h/5', 'h = 5sin(72) = 4.8'], why: 'Sine is the side across over the ladder.' }
     expect(solutionType.input.safeParse(ladder).success).toBe(true)
     expect([judged(ladder, 'h = 4.8'), judged(ladder, 'h = 4.755')].map(one => one?.outcome)).toEqual(['right', 'right'])
     expect(judged(ladder, 'h = 4.7')).toMatchObject({ outcome: 'wrong', note: expect.stringContaining('round only then') })
