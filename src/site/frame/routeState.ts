@@ -38,7 +38,7 @@ export function movedAddress(path: string): string | null {
   if (clean === '/settings/classes') return '/settings'
   if (clean === '/profile/classes') return '/profile'
   if (clean === '/installed' || clean === '/others') return '/library'
-  // Community was taken out (DECISIONS N240). A shared course or bundle is added as its link would add it.
+  // Community was taken out (DECISIONS N241). A shared course or bundle is added as its link would add it.
   const shared = /^\/community\/(course|bundle)\/([^/]+)$/.exec(clean)
   if (shared) return `/get/${shared[1]}/${shared[2]}`
   if (/^\/community(\/|$)/.test(clean)) return '/library'
