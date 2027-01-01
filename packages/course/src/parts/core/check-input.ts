@@ -1,7 +1,7 @@
 // Checks an author's inputs against a lesson type's declaration, and turns every problem into a sentence
 // that says how to fix it. A model that gets the sentence back can succeed on its second try.
 import { z } from 'zod'
-import { describeIssue, pathText, type Problem } from '../../problems.js'
+import { describeIssue, pathText, type Problem, plainly } from '../../problems.js'
 import type { Kind } from './contract.js'
 
 export type Checked<Input> = { ok: true; input: Input } | { ok: false; fixes: string[]; problems: Problem[] }
@@ -53,7 +53,7 @@ export function checkInput<Input, State>(kind: Kind<Input, State>, raw: unknown)
     const message = `The inputs must be one object with named fields, and this is ${sort(raw)}. ${kind.input.description ?? ''}`.trim()
     return { ok: false, fixes: [message], problems: [{ at: '', code: 'shape-invalid-type', message, fix: 'Supply one object with named fields.' }] }
   }
-  const result = kind.input.safeParse(raw)
+  const result = kind.input.safeParse(raw, { error: plainly })
   if (result.success) return { ok: true, input: result.data }
   const schema = z.toJSONSchema(kind.input, { io: 'input' }) as Schema
   const fixes = result.error.issues.map(issue => {

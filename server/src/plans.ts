@@ -182,7 +182,9 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
     const found = /^lessons\[(\d+)\]/.exec(String((problem as { at?: string }).at ?? ''))
     return !found || Number(found[1]) === atNew
   })
-  const poor = [...(readable ? lessonProblems(plan, course, lesson, words, OFFERED) : []), ...ofThis]
+  // The teaching checks read a page's fields, so they wait until every value is of the right kind.
+  const misshaped = ofThis.some(problem => (problem as Problem).code === 'shape-invalid-type')
+  const poor = [...(readable && !misshaped ? lessonProblems(plan, course, lesson, words, OFFERED) : []), ...ofThis]
   const here = (at: string) => at.replace(/^lessons\[\d+\]\.?/, '').replace(/^(pages\[\d+\])\.input(?=\.)/, '$1') || 'pages'
   const saved = poor.length
     ? { ...fail(422, 'This lesson is not ready for its learner.'), problems: onceEach(poor.map(problem => ({ ...problem, at: here(problem.at) }))) }

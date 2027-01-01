@@ -47,7 +47,7 @@ export const plainly: z.core.$ZodErrorMap = issue => {
     case 'too_big':
       return issue.origin === 'string' || issue.origin === 'array' ? `Too long. Send at most ${counted(issue.maximum)}.` : `Too high. Send ${issue.maximum} or less.`
     case 'invalid_value':
-      return `Send one of: ${issue.values.join(', ')}.`
+      return `${issue.input === undefined ? 'Missing. ' : ''}Send one of: ${issue.values.join(', ')}.`
     case 'unrecognized_keys':
       return `Remove ${issue.keys.map(key => `"${key}"`).join(', ')}: there is no such field here.`
     default:

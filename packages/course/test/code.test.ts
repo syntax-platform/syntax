@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { checkCourse } from '../src/check.js'
+import { findAll } from '../src/parts/core/code.js'
 import { LessonEngine } from '../src/lesson.js'
 import { courseLessonTypes, placeNotes, startingCode, type WriteCodeAnswer, type WriteCodeInput } from '../src/parts/index.js'
 import { pythonInWords } from '../src/parts/code/python-words.js'
@@ -44,6 +45,10 @@ describe('a program tried with other values', () => {
 })
 
 describe('notes inside code', () => {
+  it('finds nothing for an empty quote, and ends', () => {
+    expect(findAll('total = 0', '')).toEqual([])
+  })
+
   const code = 'let total = 0\nfor (const n of list) {\n  total += n\n}\nreturn total'
 
   it('finds quoted code, a repeated quote by number, and lines', () => {

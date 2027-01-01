@@ -47,8 +47,8 @@ describe('checkCourse', () => {
     const result = checkCourse(bad, lessonTypes)
     expect(result.ok).toBe(false)
     expect(result.problems[0]).toEqual({
-      at: '(the course)', code: 'shape-unrecognized-keys', fix: 'Remove extra.',
-      message: 'Remove "extra": the course format has no such field here.',
+      at: '(the course)', code: 'shape-unrecognized-keys', fix: 'Remove "extra": there is no such field here.',
+      message: 'Remove "extra": there is no such field here.',
     })
 
     const worse = sample()
@@ -114,7 +114,7 @@ describe('applyOp', () => {
   it('names the lessons when one is not found, and the ops when an op is unknown', () => {
     expect(applyOp(sample(), { op: 'lesson.rename', args: { lessonId: 'nope', name: 'X' } }, lessonTypes)).toEqual({
       ok: false,
-      fix: 'There is no lesson "nope". Lessons are: rise.',
+      fix: 'There is no lesson "nope". Send as lessonId one of: rise.',
     })
     const unknown = applyOp(sample(), { op: 'lesson.delete', args: {} }, lessonTypes)
     expect(!unknown.ok && unknown.fix).toMatch(/^There is no operation "lesson.delete". Operations are: course.rename/)
