@@ -507,7 +507,16 @@ export function mendPages(draft: Draft | undefined, sent: readonly unknown[]): {
     return { page: rest as Record<string, any>, n, said: at !== undefined }
   })
   const whole = { pages: changes.map(({ page }) => page), mended: false }
-  if (!draft || sent.length >= draft.pages.length) return whole
+  // As many pages as before can still be changes: pages to drop, or fields of a page that is named and not its lesson type.
+  const inPart = changes.some(({ page }) => !!page && (page.drop || !page.kind)) && changes.every(({ n = -1 }) => n >= 0)
+  if (!draft || (sent.length >= draft.pages.length && !inPart)) return whole
+  // A lesson type that is a whole lesson, sent by itself, is the lesson: no kept page can stand beside it.
+  const alone = changes.length === 1 && ALONE.includes((changes[0]!.page as Loose | null)?.kind)
+  if (alone) {
+    const same = draft.pages.findIndex(({ kind }) => kind === (changes[0]!.page as Loose).kind)
+    if (same < 0) return whole
+    changes[0]!.n = same
+  }
   // A weak AI told of pages 1 and 4 may send 2 and 5. Taken at its word, it would spoil two good pages and mend none.
   const refused = draft.refused ?? []
   const names = (by: number) => refused.length > 0 && refused.every(at => changes.some(({ n, said }) => said && n === at + by))
@@ -522,7 +531,7 @@ export function mendPages(draft: Draft | undefined, sent: readonly unknown[]): {
   const byNumber = new Map(changes.map(({ n, page }) => [n, page as Record<string, any>]))
   const pages = draft.pages.flatMap((page, n) => {
     const change = byNumber.get(n)
-    if (!change) return [page]
+    if (!change) return alone ? [] : [page]
     if (change.drop) return []
     // New choices that say themselves which is right leave nothing of the old answer.
     const { answer: _, answers: __, ...rest } = page.input as Loose

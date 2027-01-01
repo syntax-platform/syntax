@@ -515,6 +515,21 @@ it('knows the refused pages by their kinds when they come back without a number'
   for (const sent of [[{ kind: 'text', why: 'x' }, { kind: 'keypad', why: 'y' }], [{ kind: 'put-in-order', why: 'x' }]]) expect(mendPages(draft as never, sent)).toHaveProperty('fix')
 })
 
+it('lets an AI be rid of the pages of a refused lesson', () => {
+  const page = (kind: string, id: string) => ({ id, kind, input: { body: id } })
+  const draft = { pages: [page('text', 'a'), page('read-code', 'b'), page('keypad', 'c')], words: [], refused: [] }
+  const workspace = { kind: 'workspace', input: { teach: 'All of it.' } }
+  // Told that a workspace is the only page of its lesson, it sends just that, numbered or not.
+  expect(mendPages(draft as never, [workspace])).toEqual({ pages: [workspace], mended: false })
+  expect(mendPages(draft as never, [{ at: 0, ...workspace }])).toEqual({ pages: [workspace], mended: false })
+  expect(mendPages(draft as never, [{ at: 0, ...workspace }, { at: 1, drop: true }, { at: 2, drop: true }])).toEqual({ pages: [workspace], mended: true })
+  // The one it sent before is mended, and stands alone too.
+  const both = { ...draft, pages: [page('text', 'a'), page('workspace', 'w')] }
+  for (const at of [{}, { at: 1 }]) expect(mendPages(both as never, [{ ...at, ...workspace }])).toEqual({ pages: [{ id: 'w', kind: 'workspace', input: { body: 'w', teach: 'All of it.' } }], mended: true })
+  // A lesson of one page is mended by its fields, like any other.
+  expect(mendPages({ ...draft, pages: [page('workspace', 'w')] } as never, [{ at: 0, hints: ['Look.'] }])).toEqual({ pages: [{ id: 'w', kind: 'workspace', input: { body: 'w', hints: ['Look.'] } }], mended: true })
+})
+
 it('keeps a name made of capitals for the lesson that explains it, and reads "or" as the small word', () => {
   const about = (word: string) => ({
     subject: 'code', topic: 'How a website is found', learner: 'new to it', name: 'Finding a Website', goal: 'Say how a name becomes a page.', knows: [], later: [],
