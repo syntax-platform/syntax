@@ -30,21 +30,54 @@ export function runCode(task: CodeTask, code: string): CodeRun {
 export function checkCode(raw: unknown): Checked<WriteCodeInput> {
   const checked = checkInput({ input: writtenCode } as unknown as Kind<ReturnType<typeof writtenCode.parse>, unknown>, raw)
   if (!checked.ok) return checked
-  const { input } = checked
+  let { input } = checked
   const refuse = (at: string, code: keyof typeof writeCodeFixes, message: string): Checked<WriteCodeInput> => {
     const problem: Problem = { at, message, ...advice(writeCodeFixes, code) }
     return { ok: false, fixes: [`${message} ${problem.fix}`], problems: [problem] }
   }
-  const run = runCode({ ...input, tests: input.tests.map(({ hint, ...test }) => test) }, input.solution)
+  const bare = (tests: WriteCodeInput['tests']) => tests.map(({ hint, ...test }) => test)
+  let run = runCode({ ...input, tests: bare(input.tests) }, input.solution)
+  // A value the test writes another way than the solution gives it, "79" for 79, is the solution's own value.
+  if (!run.right && !run.stopped) {
+    const tests = input.tests.map((test, n) => {
+      const result = run.tests[n]
+      const value = result && !result.ok && !result.stopped && test.gives !== undefined ? sameValue(test.gives, result.got, result.type) : undefined
+      return value === undefined ? test : { ...test, gives: value }
+    })
+    const again = tests.some((test, n) => test !== input.tests[n]) ? runCode({ ...input, tests: bare(tests) }, input.solution) : null
+    if (again?.right) { run = again; input = { ...input, tests } }
+  }
   if (!run.right) {
     const at = run.tests.findIndex(test => !test.ok)
+    const test = at >= 0 ? input.tests[at] : undefined
+    const result = at >= 0 ? run.tests[at] : undefined
     return refuse('solution', 'code-solution-fails', run.stopped || at < 0
       ? `The solution does not run. ${run.note}`
-      : `The solution does not pass tests[${at}]. ${run.note.replace(/^\d+ of \d+ tests pass\. /, '')}${run.tests[at]!.printed !== null ? ` It printed ${JSON.stringify(run.tests[at]!.printed)}.` : ''}`)
+      : test?.gives !== undefined && result?.got != null && !result.stopped
+        ? `In tests[${at}], ${test.run ? `\`${test.run}\`` : 'the program'} gives \`${result.got}\`${result.type && result.type !== 'other' ? ` (${result.type === 'string' ? 'text' : result.type})` : ''} with the solution, and the test expects ${JSON.stringify(test.gives)}.`
+        : `The solution does not pass tests[${at}]. ${run.note.replace(/^\d+ of \d+ tests pass\. /, '')}${run.tests[at]!.printed !== null ? ` It printed ${JSON.stringify(run.tests[at]!.printed)}.` : ''}`)
   }
   if (runCode(input, input.code).right) return refuse('code', 'code-already-right', 'The starting code already passes every test, so there is nothing to write.')
   return { ok: true, input: { ...input, worked: { ran: codeSignature(input) } } }
 }
+
+/** The solution's own value, when a test writes that same value another way: 79 as "79", 3 as "\\"3\\"", True as
+ *  "True". Only when the two read exactly alike once one layer of quotes is taken off. Undefined otherwise. */
+export function sameValue(gives: unknown, got: string | null, type: string | null): unknown {
+  if (got === null || !type) return undefined
+  const value = type === 'number' ? Number(got)
+    : /^(?:true|false|True|False)$/.test(got) && (type === 'boolean' || type === 'other') ? /^(?:true|True)$/.test(got)
+      : type === 'string' ? unquoted(got)
+        : undefined
+  if (value === undefined || (typeof value === 'number' && !Number.isFinite(value))) return undefined
+  const plain = typeof value === 'string' ? value : got
+  const said = typeof gives === 'string' ? gives : JSON.stringify(gives)
+  const ways = [said, unquoted(said)]
+  try { const inner = JSON.parse(said); if (typeof inner === 'string') ways.push(inner, unquoted(inner)) } catch { /* not JSON */ }
+  return ways.includes(plain) && JSON.stringify(value) !== JSON.stringify(gives) ? value : undefined
+}
+/** Text with one layer of quotes taken off, if it has one. */
+const unquoted = (text: string) => /^(["'])[\s\S]*\1$/.test(text) && text.length >= 2 ? text.slice(1, -1) : text
 
 export const runCodeFixes = {
   'program-does-not-run': 'Change the program, or that answer, so that it runs to its end.',
@@ -65,11 +98,21 @@ export function checkHoles(raw: unknown): Checked<RunCodeInput> {
     return null
   }
   const wanted = show('code', right)
+  // A mistake that shows just what the right answer shows is not a mistake: it is left out, if the hole keeps another.
+  const same = new Set<string>()
   if (wanted !== null) input.holes.forEach((hole, i) => hole.others.forEach(({ put }, j) => {
-    const at = `holes[${i}].others[${j}].put`
-    if (show(at, right.map((one, k) => (k === i ? put : one))) === wanted) problems.push({ at, message: `With \`${put}\` the program shows ${JSON.stringify(wanted)} too, and the learner is told it is wrong.`, ...advice(runCodeFixes, 'mistake-does-the-same') })
+    if (show(`holes[${i}].others[${j}].put`, right.map((one, k) => (k === i ? put : one))) === wanted) same.add(`${i} ${j}`)
   }))
-  return problems.length ? { ok: false, fixes: problems.map(({ message, fix }) => `${message} ${fix}`), problems } : { ok: true, input }
+  const holes = input.holes.map((hole, i) => {
+    const kept = hole.others.filter((_, j) => !same.has(`${i} ${j}`))
+    return kept.length ? { ...hole, others: kept } : hole
+  })
+  for (const key of same) {
+    const [i, j] = key.split(' ').map(Number) as [number, number]
+    const put = input.holes[i]!.others[j]!.put
+    if (holes[i]!.others.length === input.holes[i]!.others.length) problems.push({ at: `holes[${i}].others[${j}].put`, message: `With \`${put}\` the program shows ${JSON.stringify(wanted)} too, and the learner is told it is wrong.`, ...advice(runCodeFixes, 'mistake-does-the-same') })
+  }
+  return problems.length ? { ok: false, fixes: problems.map(({ message, fix }) => `${message} ${fix}`), problems } : { ok: true, input: { ...input, holes } }
 }
 
 const ASKS_WHAT_IT_PRINTS = /^what (?:does|will|do) (?:this|the|these|it)(?: \w+)? (?:print|show|log|output|display)(?: now| here| on the screen)?\s*\??$/i

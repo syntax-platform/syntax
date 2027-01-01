@@ -166,6 +166,19 @@ function notReady(total: number, problems: readonly { at: string }[]) {
   return `${fine} of ${total} pages are fine, and they are kept. Here is everything left to change, all at once.`
 }
 
+/** What Syntax mended when it ran the code, said so the author knows: a test's value written another way, and a mistake
+ *  that showed just what the right answer shows. */
+function mendsSaid(sent: readonly PageDoc[], saved: readonly PageDoc[]): string[] {
+  const said = sent.flatMap((page, n) => {
+    const [was, now] = [page?.input as { tests?: { gives?: unknown }[]; holes?: { others?: { put: string }[] }[] } | undefined, saved[n]?.input as typeof page.input & { tests?: { gives?: unknown }[]; holes?: { others?: { put: string }[] }[] } | undefined]
+    if (!was || !now || saved[n]?.kind !== page.kind) return []
+    const gives = (was.tests ?? []).flatMap((test, t) => (JSON.stringify(test.gives) !== JSON.stringify(now.tests?.[t]?.gives) ? [`tests[${t}] gives ${JSON.stringify(now.tests?.[t]?.gives)}, the solution's own value, where it said ${typeof test.gives === 'string' ? `\`${test.gives}\`` : JSON.stringify(test.gives)}`] : []))
+    const gone = (was.holes ?? []).flatMap((hole, h) => (hole.others ?? []).filter(one => !(now.holes?.[h]?.others ?? []).some(kept => kept.put === one.put)).map(one => `the mistake \`${one.put}\` is left out, because it shows just what the right answer shows`))
+    return [...gives, ...gone].map(one => `page ${n}: ${one}`)
+  })
+  return said.length ? [`Syntax mended what could mean only one thing: ${said.join('; ')}.`] : []
+}
+
 /** What a saved lesson left out, and how to put it back. */
 const setAside = (lessonId: string, aside: readonly { at: number; page: Record<string, unknown>; problems: string[] }[]) => aside.length
   ? [[`The lesson is saved without ${aside.length === 1 ? 'one page' : `${aside.length} pages`} a learner could not finish yet. Mend ${aside.length === 1 ? 'it' : 'each'} and add it with edit_course: {"op": "page.add", "args": {"lessonId": "${lessonId}", "at": its place, "page": the page}}.`,
@@ -302,6 +315,7 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
   })
   await noteAsked(db, courseId, actor, saved.version, kept.asked)
   const after = (await readCourse(db, courseId))!.document
+  const mends = mendsSaid(lesson.pages, after.lessons.find(one => one.id === lesson.id)?.pages ?? [])
   const nextLessonId = nextLesson(plan, after)?.id ?? null
-  return { ok: true, courseId, version: saved.version, nextLessonId, ...(!nextLessonId && plan.units?.length ? { nextUnit: plan.units[0] } : {}), text: [...(mended ? [mended] : []), ...long, ...setAside(lessonId, aside), afterLesson(plan, courseId, after, lessonTypesFor(actor))].join('\n\n'), ...('change' in saved ? { change: saved.change } : {}) }
+  return { ok: true, courseId, version: saved.version, nextLessonId, ...(!nextLessonId && plan.units?.length ? { nextUnit: plan.units[0] } : {}), text: [...(mended ? [mended] : []), ...mends, ...long, ...setAside(lessonId, aside), afterLesson(plan, courseId, after, lessonTypesFor(actor))].join('\n\n'), ...('change' in saved ? { change: saved.change } : {}) }
 }

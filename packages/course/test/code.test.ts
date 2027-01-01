@@ -164,7 +164,7 @@ describe('running code', () => {
 describe('the write-code page', () => {
   it('refuses a solution that fails its own tests, with the test and the value', () => {
     const result = workPage('write-code', { ...written(), solution: 'function double(n) {\n  return n + 2\n}' })
-    expect(result.ok ? '' : result.fixes[0]).toContain('tests[0]. `double(4)` gives `6`, and it should give `8`.')
+    expect(result.ok ? '' : result.fixes[0]).toContain('In tests[0], `double(4)` gives `6` (number) with the solution, and the test expects 8.')
   })
 
   it('refuses a page whose tests changed after the solution was run', () => {

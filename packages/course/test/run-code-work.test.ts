@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { runCodeType } from '../src/index.js'
 import { workPage } from '../src/work/index.js'
+import { sameValue } from '../src/work/code.js'
 
 const page = (more: object) => ({
   prompt: 'Make the screen say only Thank you.', language: 'python',
@@ -17,8 +18,39 @@ describe('a program with holes is run before it is kept', () => {
   it('refuses a mistake that shows the same as the right answer', () => {
     expect(codes(page({ holes: [{ answer: '12', others: [{ put: '15', say: 'Free delivery came too.' }] }] }))).toEqual(['holes[0].others[0].put mistake-does-the-same'])
   })
+  it('leaves out a mistake that shows the same, when the hole keeps another, and changes nothing else', () => {
+    const sent = page({ holes: [{ answer: '12', others: [{ put: '15', say: 'Same.' }, { put: '25', say: 'Free delivery came too.' }] }] })
+    const worked = workPage('run-code', sent)
+    expect(worked.ok).toBe(true)
+    const input = (worked as { input: typeof sent }).input
+    expect(input.holes).toEqual([{ answer: '12', others: [{ put: '25', say: 'Free delivery came too.' }] }])
+    expect([input.code, input.prompt]).toEqual([sent.code, sent.prompt])
+  })
+
   it('refuses an answer the program stops on, and a program that prints nothing', () => {
     expect(codes(page({ holes: [{ answer: '12', others: [{ put: 'age', say: 'Free delivery came too.' }] }] }))).toEqual(['holes[0].others[0].put program-does-not-run'])
     expect(codes(page({ code: 'total = ___' }))).toEqual(['code program-does-not-run'])
+  })
+})
+
+describe('a test that writes the solution\'s own value another way', () => {
+  const write = (gives: unknown, solution = 'def score():\n    return 79') => ({ prompt: 'Make `score()` give 79.', language: 'python', code: 'def score():\n    return 0', solution, tests: [{ run: 'score()', gives }] })
+  const worked = (gives: unknown, solution?: string) => workPage('write-code', write(gives, solution))
+  it('takes the solution\'s own value and type, and changes nothing else', () => {
+    const one = worked('79')
+    expect(one.ok).toBe(true)
+    const input = (one as { input: ReturnType<typeof write> }).input
+    expect(input.tests).toEqual([{ run: 'score()', gives: 79 }])
+    expect([input.code, input.solution, input.prompt]).toEqual([write(0).code, write(0).solution, write(0).prompt])
+    expect((worked('"\\"3\\""', 'def score():\n    return "3"') as { input: { tests: unknown } }).input.tests).toEqual([{ run: 'score()', gives: '3' }])
+    expect((worked('True', 'def score():\n    return True') as { input: { tests: unknown } }).input.tests).toEqual([{ run: 'score()', gives: true }])
+  })
+  it('never mends a value that is not the same: 3.0 for 3, or another space', () => {
+    expect(worked(79.5).ok).toBe(false)
+    expect(worked('79 ').ok).toBe(false)
+    expect(sameValue(3, '3.0', 'number')).toBeUndefined()
+    expect(sameValue('Hi', 'hi', 'string')).toBeUndefined()
+    const refused = worked(80)
+    expect(refused.ok ? '' : refused.problems[0]!.message).toMatch(/^In tests\[0\], `score\(\)` gives `79` \(number\) with the solution, and the test expects 80\./)
   })
 })
