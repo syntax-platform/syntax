@@ -28,7 +28,8 @@ import { whenIdle } from '../../core/whenIdle'
 import { fetchCode } from '../parts/code/ahead'
 import { FullShown, useCanDraw, useFull } from '../parts/problem/full/useFull'
 import { MakeDefault, openedDigitally } from '../parts/solution/MakeDefault'
-import { Solving, wayOf } from '../parts/solution/solving'
+import { PenOnPhone } from '../parts/solution/PenOnPhone'
+import { Solving, usePenPoor, wayOf } from '../parts/solution/solving'
 import { readyPlanet } from '../parts/rover/DriveRover'
 import type { PageContext, PageMarks, PageSide, PageTurn, PageWork } from '../../course/pageTypes'
 import { useLookBack } from '../parts/passage/LookBack'
@@ -158,11 +159,14 @@ export function LessonScreen({
   /** Drawn or typed: the way a question is solved, once the learner has turned to one in this lesson. */
   const [solvedBy, setSolvedBy] = useState<Working | null>(null)
   const [askDefault, setAskDefault] = useState(false)
-  const solving = useMemo(() => ({ opensOn: fullPrefs.working, turned: solvedBy, lesson: `${course.id}/${lessonId}` }), [fullPrefs.working, solvedBy, course.id, lessonId])
+  const penPoor = usePenPoor()
+  const [askPen, setAskPen] = useState(false)
+  const solving = useMemo(() => ({ opensOn: penPoor ? 'typed' as const : fullPrefs.working, turned: solvedBy, lesson: `${course.id}/${lessonId}` }), [penPoor, fullPrefs.working, solvedBy, course.id, lessonId])
   const way = page?.kind === 'solution' ? wayOf(page, reading.answer, solving) : null
   const turnSolving = () => {
+    if (way === 'typed' && penPoor) return setAskPen(true)
     setSolvedBy(way === 'paper' ? 'typed' : 'paper')
-    if (way === 'paper' && openedDigitally() && solving.opensOn === 'paper' && onFullPrefsChange) setAskDefault(true)
+    if (way === 'paper' && !penPoor && openedDigitally() && solving.opensOn === 'paper' && onFullPrefsChange) setAskDefault(true)
   }
   const openOn = (working: Working) => {
     setSolvedBy(working)
@@ -550,11 +554,12 @@ export function LessonScreen({
         formulas={sheet && !narrow ? { open: formulas, onOpen: openFormulas } : null}
         draw={full && fullPrefs.drawMode ? { open: drawing, onToggle: () => setDrawing(!drawing) } : null}
         solve={way ? { way, onTurn: turnSolving } : null}
-        menu={<LessonMenu hints={hintSwitch} working={way && onFullPrefsChange ? { on: fullPrefs.working, onChange: openOn } : null} full={canDraw && onFullPrefsChange ? { prefs: fullPrefs, onChange: onFullPrefsChange } : null} formulas={menuFormulas} soundOn={soundOn} onSoundChange={onSoundChange} questionSide={questionSide} askSides={ofMenu.askSides} onQuestionSideChange={onQuestionSideChange} fresh={fresh} onStartOver={ofMenu.startOver} />}
+        menu={<LessonMenu hints={hintSwitch} working={way && !penPoor && onFullPrefsChange ? { on: fullPrefs.working, onChange: openOn } : null} full={canDraw && onFullPrefsChange ? { prefs: fullPrefs, onChange: onFullPrefsChange } : null} formulas={menuFormulas} soundOn={soundOn} onSoundChange={onSoundChange} questionSide={questionSide} askSides={ofMenu.askSides} onQuestionSideChange={onQuestionSideChange} fresh={fresh} onStartOver={ofMenu.startOver} />}
       />
       {sheet && full ? formulas ? <Suspense fallback={null}><Reference title="Formulas" onClose={closeFormulas}><FormulaCards sheet={sheet} /></Reference></Suspense> : null
         : sheet ? <FormulaSheet sheet={sheet} open={formulas} onClose={closeFormulas} /> : null}
       <SiteToaster lesson />
+      <PenOnPhone open={askPen} onAnswer={yes => { setAskPen(false); if (yes) setSolvedBy('paper') }} />
       <MakeDefault open={askDefault} onAnswer={yes => { setAskDefault(false); if (yes) openOn('typed') }} />
       <div ref={frame} className={ended ? 'sx-lesson-frame sx-course-colors' : 'sx-lesson-frame'} style={ended ? colors : undefined}
         data-holds={floats ? 'windows' : page?.kind === 'passage' ? 'passage' : undefined} data-book={lookBack.here.beside ? '' : undefined}>

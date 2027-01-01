@@ -179,6 +179,9 @@ html[data-covered] .sx-pile-ground {
   line-height: var(--sx-leading-snug);
 }
 
+.sx-sheet-title > span { color: var(--sx-again-text); font-size: .76em; font-weight: 600; letter-spacing: 0; white-space: nowrap; }
+@media (max-width: 400px) { .sx-sheet-title > span { font-size: .58em; } }
+
 /* With a picture in the head, what is told comes up over it with round shoulders, as on the page of What's New. */
 .sx-sheet[data-art] .sx-sheet-head {
   position: relative;

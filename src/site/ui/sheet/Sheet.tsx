@@ -13,6 +13,8 @@ export interface SheetProps {
   open: boolean
   onClose: () => void
   title: string
+  /** A few words beside the title, quieter than it. */
+  note?: string
   description?: string
   testId?: string
   /**
@@ -66,7 +68,7 @@ function Window({ id, held, gone, ...props }: SheetProps & { id: string; held: b
   // What it last showed stays on it while it leaves.
   const last = useRef(props)
   if (open || held) last.current = props
-  const { title, description, footer, art, children } = last.current
+  const { title, note, description, footer, art, children } = last.current
 
   const parent = useContext(Inside)
   const phone = usePhone()
@@ -129,7 +131,7 @@ function Window({ id, held, gone, ...props }: SheetProps & { id: string; held: b
           <div className="sx-sheet-part">
             <div className="sx-sheet-head">
               {art && <div className="sx-sheet-art" aria-hidden="true">{art}</div>}
-              <h2 id={titleId} className="sx-sheet-title">{title}</h2>
+              <h2 id={titleId} className="sx-sheet-title">{title}{note ? <> <span>{note}</span></> : null}</h2>
               <button type="button" className="sx-icon-btn sx-sheet-close" aria-label="Close" onClick={onClose}>
                 <X size={16} strokeWidth={2} aria-hidden="true" />
               </button>

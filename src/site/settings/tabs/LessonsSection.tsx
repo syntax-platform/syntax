@@ -34,7 +34,7 @@ export function LessonsSection({ prefs, onChange }: { prefs: SitePrefs; onChange
         />
         <Row
           title="Solve Questions"
-          meta="What a question you work out in full opens on"
+          meta="What a question you work out in full opens on. A phone always opens it digitally"
           end={<ChoiceMenu label="Solve Questions" choices={WORKINGS} value={prefs.working} onChoose={next => onChange({ working: next }, 'how you solve questions')} testId="settings-working" />}
         />
         {drawing ? (

@@ -2,7 +2,11 @@ import { createContext } from 'react'
 import type { PageDoc } from '@syntax-platform/course'
 import type { SolutionAnswer, SolutionInput } from '@syntax-platform/course/parts'
 import type { Working } from '../../../settings/settingsModel'
+import { useMedia } from '../../../ui/useMedia'
 import { placeOfLine, placesOf } from './finals'
+
+/** A phone, whichever way it is held: too small to write on by hand with ease, so a question opens typed there. */
+export const usePenPoor = (): boolean => useMedia('(max-width: 639px), (pointer: coarse) and (max-height: 500px)')
 
 interface Ways {
   /** What a question worked out in full opens on. */

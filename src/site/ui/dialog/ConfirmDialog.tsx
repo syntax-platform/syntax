@@ -6,6 +6,8 @@ import './dialog.css'
 export interface ConfirmDialogProps {
   open: boolean
   title: string
+  /** A few words beside the title, quieter than it. */
+  note?: string
   body: string
   confirmLabel: string
   confirmTone?: 'default' | 'danger'
@@ -21,6 +23,7 @@ export interface ConfirmDialogProps {
 export function ConfirmDialog({
   open,
   title,
+  note,
   body,
   confirmLabel,
   confirmTone = 'default',
@@ -38,6 +41,7 @@ export function ConfirmDialog({
       question
       open={open}
       title={title}
+      note={note}
       onClose={onCancel}
       initialFocusRef={cancelBtnRef}
       describedById={descId}

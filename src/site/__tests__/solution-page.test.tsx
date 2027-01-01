@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { readCourse } from '../courses/courseFile'
 import { siteCourseFromDoc } from '../courses/fromDoc'
 import { siteLessonTypes } from '../course/lessonTypes'
@@ -133,6 +133,29 @@ describe('a written solution', () => {
     expect(screen.getAllByTestId('solution-still')).toHaveLength(5)
     fireEvent.click(screen.getByText('Your Lines'))
     expect(screen.getAllByTestId('solution-still').map(line => line.getAttribute('aria-label'))).toEqual(['x equals 5', 'y equals 8'])
+  })
+})
+
+describe('on a phone', () => {
+  const penAsked = () => screen.queryByTestId('pen-on-phone')
+  beforeEach(() => { vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('max-width: 639px'), media: query, addEventListener: () => {}, removeEventListener: () => {} })) })
+  afterEach(() => { vi.stubGlobal('matchMedia', undefined) })
+
+  it('opens typed, and asks before it turns to the pen', async () => {
+    begin()
+    expect(screen.getByTestId('solution-sheet')).toBeTruthy()
+    await turn()
+    expect(penAsked()!.textContent).toContain('Not Recommended')
+    expect(screen.queryByTestId('paper-sheet')).toBeNull()
+    await act(async () => { fireEvent.click(screen.getByTestId('pen-on-phone-cancel')) })
+    expect(screen.queryByTestId('paper-sheet')).toBeNull()
+    await turn()
+    await act(async () => { fireEvent.click(screen.getByTestId('pen-on-phone-confirm')) })
+    await screen.findByTestId('paper-sheet')
+    await turn()
+    expect(screen.getByTestId('solution-sheet')).toBeTruthy()
+    expect(asked()).toBeNull()
+    expect(chosen).not.toHaveBeenCalled()
   })
 })
 
