@@ -21,6 +21,8 @@ export { keypadEntry } from './keypad/declaration.js'
 export type { KeypadInput, KeypadState } from './keypad/declaration.js'
 export { WORKED_EXAMPLES } from './worked-examples.js'
 export { askedIn, problemType, workedOf, wrongBoxes, type ProblemAnswer, type ProblemInput } from '../lesson-types/problem.js'
+export { isAnswered, MOST_LINES, slipIn, solutionType, workedSolution, type Slip, type SolutionAnswer, type SolutionInput } from '../lesson-types/solution.js'
+export { toldOfLines, type Told } from '../lesson-types/solution-lines.js'
 export { graphOf } from '../solving/draw.js'
 export { foundIn } from '../solving/find.js'
 export { briefWorkingOf, foundLatex, inksOf, nameLatex, reasonsOf, restLatex, resultsOf, usesOf, workingOf, type Ink, type Own } from '../solving/write.js'
@@ -31,6 +33,7 @@ export { workspaceType, type WorkspaceAnswer, type WorkspaceInput } from './work
 import { workspaceType } from './workspace/declaration.js'
 import { runCodeType } from '../lesson-types/run-code.js'
 import { problemType } from '../lesson-types/problem.js'
+import { solutionType } from '../lesson-types/solution.js'
 
 import { item, keypadAnswer } from './keypad/answer.js'
 import { says } from './build-from-tiles/declaration.js'
@@ -105,6 +108,6 @@ export function partLessonTypes(): LessonType[] {
 export function courseLessonTypes(): LessonTypes {
   const lessonTypes = builtInLessonTypes()
   for (const declaration of partLessonTypes()) lessonTypes.register(declaration)
-  lessonTypes.register(writeCodeType).register(runCodeType).register(workspaceType).register(problemType)
+  lessonTypes.register(writeCodeType).register(runCodeType).register(workspaceType).register(problemType).register(solutionType)
   return lessonTypes
 }
