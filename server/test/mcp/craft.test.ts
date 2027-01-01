@@ -81,7 +81,7 @@ it('takes an AI from its request to a finished course, telling it each next step
   }
   const about = { subject: 'maths', topic: 'Counting rusty nails', learner: 'a 12 year old', asked: 'Why does my bike rust?', experience: 'unsaid', length: 'short' }
   const key = /key "([^"]+)"/.exec((await call('plan_course', about)).text)![1]
-  const plan = { ...about, key, name: 'Why Things Rust', goal: 'Say what makes iron rust, and how to stop it.', lessons: [
+  const plan = { ...about, key, name: 'Why Things Rust', goal: 'Say what makes iron rust, and how to stop it.', description: 'Work out a new case alone.', lessons: [
     { name: 'The Orange Bike', can: 'say what rust needs', asks: 'Why does only one bike rust?', teach: 'rust needs iron, water and air', trap: 'dry iron rusts too', words: [{ word: 'rust', means: 'the orange crust iron grows when wet' }] },
     { name: 'Keep It Out', can: 'choose a way to stop it', asks: 'Why does paint stop it?', teach: 'paint and oil keep water off', trap: 'wiping it once is enough', words: [] },
   ] }
@@ -143,7 +143,7 @@ it('resumes SNC2D optics in a fresh browser client and finishes only after the r
     // Its parts have a lesson each, to be quick, which no length allows: so its key goes back without the length.
     const taught = await call('plan_course', { ...about, experience: 'some', length: 'long' })
     const key = (taught.key as string).split('.')[0]
-    const plan = { ...about, key, name: 'Tracing Rays', goal: 'Trace a reflected ray when only the angle to the surface is given.' }
+    const plan = { ...about, key, name: 'Tracing Rays', goal: 'Trace a reflected ray when only the angle to the surface is given.', description: 'Work out a new case alone.' }
     const unit = 'Find the reflected angle from the angle to the surface'
     const kept = await call('plan_course', { ...plan, units: [unit], lessons: [{
       name: 'The Normal', can: 'measure a ray from the normal', teach: 'The normal is perpendicular to the surface.',
@@ -199,7 +199,7 @@ it('rejects a Python-only task in JavaScript and accepts a corrected two-page le
   try {
     const about = { subject: 'coding', topic: 'JavaScript', request: 'ready', learner: 'Knows numbers and addition', experience: 'new', length: 'short' }
     const { key } = await call('plan_course', about)
-    const plan = { ...about, key, name: 'Prices in JavaScript', goal: 'Print the total price including delivery.' }
+    const plan = { ...about, key, name: 'Prices in JavaScript', goal: 'Print the total price including delivery.', description: 'Work out a new case alone.' }
     const lesson = { name: 'Add Delivery', can: 'print a sum', asks: 'How do I show the total?', teach: 'console.log prints the result of the addition.', trap: 'printing only the price', words: [] }
     const send = (by: string) => call('plan_course', { ...plan, lessons: [{ ...lesson, by }] })
     const wrong = await send('run-code: add the delivery cost')

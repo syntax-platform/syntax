@@ -8,7 +8,7 @@ import { OWN_QUIZ, OWN_SITE, PROGRAM_PAGE, checkPlan, cluesMended, courseOf, fla
 
 const lessonTypes = offeredOf(courseLessonTypes())
 const lesson = (name: string, more: Partial<NonNullable<PlanInput['lessons']>[number]> = {}) => ({ name, can: 'print a message', asks: 'Why does the text show without its quotes?', teach: 'println shows text', words: [], trap: 'forgetting the quotes', ...more })
-const input = (...lessons: ReturnType<typeof lesson>[]): PlanInput => ({ subject: 'coding', topic: 'Java', learner: 'never wrote code', name: 'Make Java Decide', goal: 'Write small programs that decide and repeat.', lessons })
+const input = (...lessons: ReturnType<typeof lesson>[]): PlanInput => ({ subject: 'coding', topic: 'Java', learner: 'never wrote code', name: 'Make Java Decide', goal: 'Write small programs that decide and repeat.', description: 'Work out a new case alone.', lessons })
 const codes = (sent: PlanInput) => { const done = checkPlan(sent); return done.ok ? [] : done.problems.map(problem => problem.code) }
 const variable = { word: 'variable', means: 'a name for a value the program keeps' }
 const plan = (): Plan => {
@@ -125,7 +125,7 @@ describe('lessonProblems', () => {
   })
 
   it('leaves puzzles made of clues out of a course that is not in English', () => {
-    const spanish = { ...plan(), goal: 'Escribe un programa que saluda.' }
+    const spanish = { ...plan(), goal: 'Escribe un programa que saluda.', description: 'Work out a new case alone.' }
     spanish.lessons = spanish.lessons.map(lesson => ({ ...lesson, can: 'escribir un saludo' }))
     const puzzle: PageDoc = { id: 'c', kind: 'solve-clues', input: { prompt: '¿Quién va primero?', things: ['Ana', 'Leo', 'Eva', 'Sol'], places: ['1', '2', '3', '4'], clues: ['Ana is not next to Eva', 'Leo is 1 or 2'] } }
     const codesOf = (from: Plan) => lessonProblems(from, { lessons: [prior] }, written('make-it-talk', ...good, puzzle)).map(({ code }) => code)
@@ -574,7 +574,7 @@ it('lets an AI be rid of the pages of a refused lesson', () => {
 
 it('keeps a name made of capitals for the lesson that explains it, and reads "or" as the small word', () => {
   const about = (word: string) => ({
-    subject: 'coding', topic: 'How a website is found', learner: 'new to it', name: 'Finding a Website', goal: 'Say how a name becomes a page.', knows: [], later: [],
+    subject: 'coding', topic: 'How a website is found', learner: 'new to it', name: 'Finding a Website', goal: 'Say how a name becomes a page.', description: 'Work out a new case alone.', knows: [], later: [],
     lessons: ['First', 'Second'].map((name, n) => ({ id: name.toLowerCase(), name, can: 'say it', teach: 'x', by: 'keypad: x', trap: 'x', words: n ? [{ word, means: 'x' }] : [] })),
   }) as never
   const lesson = (body: string) => ({ id: 'first', name: 'First', pages: [{ id: 'a', kind: 'text', input: { body } }] }) as never

@@ -5,7 +5,7 @@
 import { lessonTypeInShort, LEVEL_NAMES, LEVELS, readingsOf, SIMULATIONS, simulationsAbout, simulationsOfKind, somethingToMake, typesFor, valuesOf, type CourseDoc, type LessonDoc, type LessonTypes, type Level, type Simulation, type WithSimulations } from '@syntax-platform/course'
 import { rulesOf } from '@syntax-platform/course/languages'
 import { answersNext, unclear } from '@syntax-platform/course/second-look'
-import { codeTopic, explanationsIn, howToMend, levelOf, namedBy, nextLesson, OPENING_PAGES, pagesNamed, PICTURE_ASK, runsHere, standsAlone, stumbles, subjectWords, workIn, writeIn, type Plan, type PlanInput } from '@syntax-platform/course/plan'
+import { codeTopic, DESCRIPTION_LETTERS, explanationsIn, howToMend, levelOf, namedBy, nextLesson, OPENING_PAGES, pagesNamed, PICTURE_ASK, runsHere, standsAlone, stumbles, subjectWords, workIn, writeIn, type Plan, type PlanInput } from '@syntax-platform/course/plan'
 import { ASKING, BEFORE_YOU_SEND, CORE, CORE_AGAIN, COURSE_CLIMBS, COURSE_OPENS, HOW_TO_WRITE, LEVEL_NOTES, LITTLE_THINGS, SECOND_LOOK, shown, subjectOf, topicsFor } from './guidance.ts'
 
 type About = Pick<PlanInput, 'subject' | 'topic' | 'unit' | 'subtype'>
@@ -89,9 +89,10 @@ export function howToPlan({ request, learner, ...about }: About & Pick<PlanInput
     thisLevel(level, !!about.level),
     `## Lesson Types\n\n${bullets(typesIn(about, finished).map(([kind, use]) => `${kind}: ${use}.`))}`,
     `## The Plan to Send\n\n${bullets([
-      `"name": 2 to 5 words, at most 32 letters, with ${withWord(about.topic)} in it and what they will do or make: "Discounts and Percentages". No colon, no riddle.`,
+      `"name": 2 to 5 words, at most 32 letters, with ${withWord(about.topic)} in it: what it is, the way a person would ask for it. "Python Basics", "Quadratic Graphs". No colon, no riddle.`,
       `"picture": ${PICTURE_ASK}`,
       '"goal": the last thing they do alone, in a case they have not seen.',
+      `"description": one line for the Library, at most ${DESCRIPTION_LETTERS} letters: what they will be able to do, in words somebody new understands. "Graph any quadratic, and find its highest or lowest point."`,
       '"lessons": for each, "name" (what it teaches), "can" (what you could watch them do), "asks" (the question this raises), "teach" (its answer, the cause), "by" (a lesson type first, then what they do), "trap" (the usual mistake and what it gives), "words" (each new word with what it means) and "harder" (the one new move, and what help is gone).',
       'A long course: plan the first unit, and send every other required unit in "units", in order. Only extras go in "later".',
     ])}`,

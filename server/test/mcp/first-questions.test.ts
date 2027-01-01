@@ -13,7 +13,7 @@ after(() => t.close())
 
 const about = { subject: 'maths', topic: 'percentages', learner: 'a shop worker', level: 'beginner' }
 const lessons = (count: number, from = 0) => Array.from({ length: count }, (_, n) => ({ name: `Discount ${'ABCDEFGHIJ'[from + n]}`, can: 'work out a discount', asks: 'Why is 10% of 50 only 5?', teach: 'A tenth of 50 is 5.', trap: 'taking 10 away', words: [] }))
-const plan = { name: 'Percentages in a Shop', goal: 'Work out the price of anything in a sale, alone.' }
+const plan = { name: 'Percentages in a Shop', goal: 'Work out the price of anything in a sale, alone.', description: 'Work out a new case alone.' }
 
 async function host(name: string, cards: boolean) {
   const client = new Client({ name, version: '1' }, { capabilities: cards ? { extensions: { 'io.modelcontextprotocol/ui': { mimeTypes: ['text/html;profile=mcp-app'] } } } as object : {} })

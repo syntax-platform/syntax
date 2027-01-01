@@ -3,7 +3,7 @@ import { answerSaid, LENGTH, lengthProblems, LENGTHS } from '../src/first-questi
 import { checkPlan, PLAN_LESSONS, type PlanInput } from '../src/plan.js'
 
 const plan = (length: PlanInput['length'], lessons: number, units?: string[], more: Partial<PlanInput> = {}): PlanInput => ({
-  subject: 'code', topic: 'Java', learner: 'never wrote code', name: 'Make Java Decide', goal: 'Write small programs that decide and repeat.', length, units, ...more,
+  subject: 'code', topic: 'Java', learner: 'never wrote code', name: 'Make Java Decide', goal: 'Write small programs that decide and repeat.', description: 'Work out a new case alone.', length, units, ...more,
   lessons: Array.from({ length: lessons }, (_, n) => ({ name: `Step ${n}`, can: 'print a message', asks: 'Where did the quotes go?', teach: 'println shows text', words: [], trap: 'forgetting the quotes' })),
 })
 const parts = (n: number) => Array.from({ length: n }, (_, one) => `Part ${one + 2}`)

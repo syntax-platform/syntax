@@ -11,7 +11,7 @@ const all = courseLessonTypes()
 const lessonTypes = offeredOf(all)
 const lesson = (name: string, more: Partial<NonNullable<PlanInput['lessons']>[number]> = {}) => ({ name, can: 'print a message', asks: 'Why does the text show without its quotes?', teach: 'println shows text', words: [], trap: 'forgetting the quotes', ...more })
 const planned = (...lessons: ReturnType<typeof lesson>[]): Plan => {
-  const done = checkPlan({ subject: 'coding', topic: 'Java', learner: 'never wrote code', name: 'Make Java Decide', goal: 'Write small programs that decide and repeat.', lessons })
+  const done = checkPlan({ subject: 'coding', topic: 'Java', learner: 'never wrote code', name: 'Make Java Decide', goal: 'Write small programs that decide and repeat.', description: 'Work out a new case alone.', lessons })
   if (!done.ok) throw new Error(done.problems[0]!.message)
   return done.plan
 }
@@ -132,7 +132,7 @@ for (const [list, names] of Object.entries(LISTS)) it(`says nothing of a lesson 
   const offers = offeredOf(all, names)
   for (const { key: subject } of SUBJECTS) for (const topic of ['x', 'Python', 'HTML', 'Optics', 'Quadratic equations']) {
     const one = {
-      subject, topic, learner: 'new to it', level: 'beginner', name: 'A Course', goal: 'Do something with it that they could not do before.', knows: [], later: [],
+      subject, topic, learner: 'new to it', level: 'beginner', name: 'A Course', goal: 'Do something with it that they could not do before.', description: 'Work out a new case alone.', knows: [], later: [],
       lessons: ['one', 'two'].map(id => ({ id, name: id, can: 'do it', asks: 'Why is it so?', teach: 'try it', by: 'change-and-see: add bulbs until it is dim', trap: 'the wrong way', words: [] })),
     } as unknown as Plan
     const course = { lessons: [written('one', ask)] }
@@ -144,7 +144,7 @@ for (const [list, names] of Object.entries(LISTS)) it(`says nothing of a lesson 
 })
 
 const workspacePlan = (topic: string, by = 'workspace: finish a method that adds up a sale') => ({
-  subject: 'coding', topic, learner: 'new to it', level: 'high-school', name: 'A Course', goal: 'Write a till.', knows: [], later: [],
+  subject: 'coding', topic, learner: 'new to it', level: 'high-school', name: 'A Course', goal: 'Write a till.', description: 'Work out a new case alone.', knows: [], later: [],
   lessons: [{ id: 'one', name: 'One Sale', can: 'write a method', asks: 'How does a number come back?', teach: '`return` hands it back', by, trap: 'printing it', words: [] }, { id: 'two', name: 'Two', can: 'x', asks: 'Why?', teach: 'y', by, trap: 'z', words: [] }],
 }) as unknown as Plan
 
