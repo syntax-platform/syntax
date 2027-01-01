@@ -429,12 +429,12 @@ export function quietMentions(text, makers) {
 
 /** What somebody wrote about a version, as GitHub shows it. */
 export function tellWritten({ name, intro, changes, fixes = [], by = [] }) {
+  const madeBy = (names = by) => (names.length ? ` (${names.map(name => `@${name}`).join(', ')})` : '')
   return [
     `## ${name}`,
     intro,
-    changes.map(({ title, text }) => `- **${title}${text ? '.' : ''}**${text ? ` ${text}` : ''}`).join('\n'),
-    fixes.length > 0 && `### Small Fixes\n\n${fixes.map(fix => `- ${fix}`).join('\n')}`,
-    by.length > 0 && `Made by ${new Intl.ListFormat('en').format(by.map(name => `@${name}`))}`,
+    changes.map(point => `- **${point.title}${point.text ? '.' : ''}**${point.text ? ` ${point.text}` : ''}${madeBy(point.by)}`).join('\n'),
+    fixes.length > 0 && `### Small Fixes\n\n${fixes.map(fix => `- ${fix}${madeBy()}`).join('\n')}`,
   ].filter(Boolean).join('\n\n')
 }
 

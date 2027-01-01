@@ -1,12 +1,12 @@
 /* What's New, in the pop-up and on its page. Nothing stands in a box: a picture, a name in the middle, and one row for
    each thing that changed. */
 
-/* "24 December · Made by @jacubDev" */
 .sx-news-meta {
   display: flex;
   flex-wrap: wrap;
   margin: 0;
   color: var(--sx-ink);
+  font-size: var(--sx-text-meta);
   font-weight: 500;
   line-height: 1.5;
   font-variant-numeric: tabular-nums;
@@ -36,9 +36,8 @@
 }
 
 .sx-news-name {
-  max-width: 20ch;
-  margin: 0 0 8px;
-  font-size: 2rem;
+  margin: 0 0 2px;
+  font-size: 1.75rem;
   font-weight: 800;
   line-height: 1.08;
   letter-spacing: -0.04em;
@@ -46,51 +45,47 @@
 }
 
 .sx-news-intro {
+  position: relative;
   margin: 0;
   color: var(--sx-ink);
-  font-size: 1.0625rem;
   font-weight: 500;
-  line-height: 1.5;
+  line-height: 1.45;
   text-wrap: pretty;
 }
 
-.sx-news-point-words .sx-news-short {
+.sx-news-short {
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
 
-.sx-news-point-words .sx-news-short[data-open] {
+.sx-news-short[data-open] {
   display: block;
 }
 
-.sx-news-intro .sx-news-short {
-  max-width: none;
-  text-wrap: inherit;
-  margin: 0;
-}
-
-/* Only words that were cut off are a button. */
-button:is(.sx-news-intro, .sx-news-point) {
+/* Only words that were cut off have this: the whole row, with an arrow at its end. */
+.sx-news-rest {
+  position: absolute;
+  inset: 0;
   display: flex;
-  width: calc(100% + 24px);
-  margin-inline: -12px;
-  padding: 12px;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 10px;
   border: 0;
-  border-radius: 20px;
+  border-radius: 16px;
   background: none;
-  font-family: inherit;
-  letter-spacing: inherit;
-  text-align: left;
+  color: var(--sx-ink);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
 
-.sx-news-rest-arrow.sx-news-rest-arrow {
+.sx-news-short:has(+ .sx-news-rest) {
+  padding-right: 24px;
+}
+
+.sx-news-rest-arrow {
   flex: none;
-  align-self: center;
-  color: var(--sx-ink);
   transition: transform 260ms var(--sx-ease-out-quint);
 }
 
@@ -105,7 +100,7 @@ button:is(.sx-news-intro, .sx-news-point) {
 }
 
 .sx-news-who + .sx-news-changes {
-  margin-top: 26px;
+  margin-top: 8px;
 }
 
 .sx-news-who + .sx-news-changes > .sx-news-intro {
@@ -113,30 +108,26 @@ button:is(.sx-news-intro, .sx-news-point) {
   text-wrap: balance;
 }
 
-.sx-news-intro + ul {
-  margin-top: 18px;
+.sx-news-changes > ul {
+  margin-top: 14px;
 }
 
-/* One thing that changed: what it is about, drawn, and what someone can do now. */
+/* One thing that changed, as a row of any list: its picture, what someone can do now, and who made it. */
 .sx-news-point {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 14px;
+  min-height: 68px;
   margin-inline: -12px;
-  padding: 12px;
-  border-radius: 20px;
+  padding: 7px 12px;
+  border-radius: 16px;
   color: var(--sx-ink);
-  text-decoration: none;
 }
 
 .sx-news-point-picture {
   flex: none;
-  align-self: flex-start;
-  width: 104px;
-}
-
-.sx-news-point-picture > .sx-lesson-picture {
-  border-radius: 18px;
+  width: 68px;
 }
 
 .sx-news-point-words {
@@ -144,25 +135,37 @@ button:is(.sx-news-intro, .sx-news-point) {
   min-width: 0;
 }
 
-.sx-news-point-words > * {
+.sx-news-point-title {
   display: block;
-}
-
-.sx-news-point-words strong {
-  font-size: 1.125rem;
-  font-weight: 750;
+  color: inherit;
+  font-weight: 700;
   line-height: 1.25;
-  letter-spacing: -0.02em;
-  text-wrap: balance;
+  letter-spacing: -0.01em;
+  text-decoration: none;
 }
 
-.sx-news-point-words span {
-  max-width: 60ch;
-  margin-top: 4px;
-  color: var(--sx-ink);
+/* A link is as large as its row, and a maker's name stands on it. */
+a.sx-news-point-title::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+}
+
+.sx-news-said {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  margin-top: 2px;
+  font-size: var(--sx-text-meta);
   font-weight: 500;
-  line-height: 1.5;
-  text-wrap: pretty;
+  line-height: 1.4;
+}
+
+.sx-news-by {
+  position: relative;
+  z-index: 1;
+  white-space: nowrap;
 }
 
 .sx-news-point > svg {
@@ -170,9 +173,9 @@ button:is(.sx-news-intro, .sx-news-point) {
   color: var(--sx-ink-subtle);
 }
 
-button:is(.sx-news-intro, .sx-news-point):active,
-a.sx-news-point:active {
-  background: var(--sx-tint-2);
+a.sx-news-point-title:active::after,
+.sx-news-rest:active {
+  background: color-mix(in srgb, var(--sx-ink) 7%, transparent);
 }
 
 /* Small fixes, and the versions before it, fold away. */
@@ -198,7 +201,7 @@ a.sx-news-point:active {
 }
 
 .sx-news-fixes {
-  margin-top: 10px;
+  margin-top: 2px;
 }
 
 .sx-news-fixes > summary {
@@ -226,7 +229,7 @@ a.sx-news-point:active {
 }
 
 .sx-news-missed {
-  margin-top: 28px;
+  margin-top: 12px;
 }
 
 .sx-news-missed > h3 {
@@ -315,14 +318,24 @@ a.sx-news-point:active {
   cursor: pointer;
 }
 
-:is(a.sx-news-point, button.sx-news-point, button.sx-news-intro, .sx-news-fixes > summary, .sx-news-line > summary):focus-visible {
+a.sx-news-point-title:focus-visible {
+  outline: none;
+}
+
+:is(.sx-news-rest, .sx-news-fixes > summary, .sx-news-line > summary):focus-visible,
+a.sx-news-point-title:focus-visible::after {
   outline: 2px solid var(--sx-accent);
   outline-offset: -2px;
 }
 
 @media (hover: hover) {
-  :is(a.sx-news-point, button.sx-news-point, button.sx-news-intro, .sx-news-line > summary):hover {
+  .sx-news-line > summary:hover {
     background: var(--sx-tint-1);
+  }
+
+  a.sx-news-point-title:hover::after,
+  .sx-news-rest:hover {
+    background: color-mix(in srgb, var(--sx-ink) 4%, transparent);
   }
 
   .sx-news-fixes > summary:hover {
@@ -336,13 +349,13 @@ a.sx-news-point:active {
 
 /* The pop-up begins with the place its version stands in, and what it says comes up over that with round shoulders. */
 .sx-whats-new-place {
-  --tall: min(232px, 30dvh);
+  --tall: 156px;
   height: var(--tall);
   background: #0b0c10;
 }
 
 .sx-whats-new-place[data-pictured] {
-  --tall: min(330px, 40dvh);
+  --tall: min(260px, 32dvh);
 }
 
 .sx-whats-new-place > .sx-banner.sx-banner {
@@ -350,16 +363,17 @@ a.sx-news-point:active {
 }
 
 /* With nothing but the word in it, the word stands in the middle of what is seen of the place. */
-.sx-whats-new-place:not([data-pictured]) .sx-banner-place > b {
-  top: calc(50% - 13px);
+:is(.sx-whats-new-place, .sx-news-latest):not([data-pictured]) .sx-banner-place > b {
+  top: calc(50% - 10px);
   translate: 0 -50%;
+  font-size: 72px;
 }
 
 .sx-whats-new > article {
   position: relative;
-  margin-top: -26px;
-  padding: 26px 36px 28px;
-  border-radius: 26px 26px 0 0;
+  margin-top: -24px;
+  padding: 18px 32px 16px;
+  border-radius: 24px 24px 0 0;
   background: var(--sx-bg);
 }
 
@@ -369,24 +383,16 @@ a.sx-news-point:active {
   }
 
   .sx-news-name {
-    font-size: 1.75rem;
+    font-size: 1.5rem;
   }
 
-  .sx-news-point {
-    align-items: flex-start;
-    gap: 14px;
+  /* Under the words in every row, never beside one and under the next. */
+  .sx-news-said > .sx-news-by {
+    flex-basis: 100%;
   }
 
-  .sx-news-point > svg {
-    align-self: center;
-  }
-
-  .sx-news-point-picture {
-    width: 84px;
-  }
-
-  .sx-news-point-picture > .sx-lesson-picture {
-    border-radius: 15px;
+  :is(.sx-whats-new-place, .sx-news-latest):not([data-pictured]) .sx-banner-place > b {
+    font-size: 64px;
   }
 }
 
@@ -438,6 +444,10 @@ a.sx-news-point:active {
 /* The newest is told in full, on a sheet over the foot of its banner. */
 .sx-news-latest {
   border-radius: 26px;
+}
+
+.sx-news-latest:not([data-pictured]) > .sx-banner.sx-banner {
+  --tall: 156px;
 }
 
 .sx-news-told {
@@ -507,7 +517,7 @@ a.sx-news-point:active {
 
 @media (prefers-reduced-motion: reduce) {
   :is(.sx-news-changes, .sx-news-line) summary > svg,
-  .sx-news-rest-arrow.sx-news-rest-arrow {
+  .sx-news-rest-arrow {
     transition: none;
   }
 }

@@ -28,6 +28,8 @@ export { askAbout } from './profile'
 
 /** So many rows before the rest is asked for. */
 const ROWS = 4
+/** Somebody who makes Syntax has two lists, so each is shorter. */
+const FEW = 3
 const PICTURE = 96
 const RINGS = 300
 const ORBIT = orbitLayout({ ringsSize: RINGS, planetMax: 40, clearance: 4 })
@@ -189,21 +191,21 @@ const Picture = ({ person }: { person: Person }) => (
 )
 
 /** What they published, the newest first. A planet that was pressed leaves only its subject here. */
-function Courses({ courses, subject, onSubject, go }: { courses: readonly MadeCourse[]; subject: string | null; onSubject: (id: string | null) => void; go: Go }) {
+function Courses({ courses, title = 'Courses', most = ROWS, subject = null, onSubject, go }: { courses: readonly MadeCourse[]; title?: string; most?: number; subject?: string | null; onSubject?: (id: string | null) => void; go: Go }) {
   const [all, setAll] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   const tall = useRef(0)
   // Fewer rows never pull the window together under the finger that chose them.
   useEffect(() => { if (!subject) tall.current = box.current?.offsetHeight ?? 0 })
   const found = subject ? courses.filter(course => subjectOf(course).id === subject) : courses
-  const more = found.length - ROWS
-  const rows = all || more < 2 ? found : found.slice(0, ROWS)
+  const more = found.length - most
+  const rows = all || more < 2 ? found : found.slice(0, most)
   const name = subject && subjectOf(found[0] ?? courses[0]!).name
   return (
     <div ref={box} className="sx-maker-list" style={subject ? { minHeight: tall.current } : undefined}>
       <div className="sx-maker-list-head">
-        <h3>{name ? `Courses in ${name}` : 'Courses'}</h3>
-        {subject && <button type="button" className="sx-maker-more" data-testid="maker-all-subjects" onClick={() => onSubject(null)}>Show All</button>}
+        <h3>{name ? `Courses in ${name}` : title}</h3>
+        {subject && <button type="button" className="sx-maker-more" data-testid="maker-all-subjects" onClick={() => onSubject?.(null)}>Show All</button>}
       </div>
       <ul>
         {rows.map(course => {
@@ -233,6 +235,8 @@ function Courses({ courses, subject, onSubject, go }: { courses: readonly MadeCo
 /** Someone who changes Syntax itself: what they made is its updates, and they stand in the place of their newest. */
 function BuilderProfile({ person, go }: { person: Extract<Person, { kind: 'builder' }>; go: Go }) {
   const updates = useMemo(() => updatesBy(person.name), [person.name])
+  // Syntax's own courses come inside the app, so nobody is asked.
+  const { answer } = useMakerProfile(SYNTAX_MAKER.id)
   const changes = updates.reduce((sum, update) => sum + update.changes.length, 0)
   const fixes = updates.reduce((sum, update) => sum + (update.fixes?.length ?? 0), 0)
   const numbers = ([[updates.length, 'Update', 'Updates'], [changes, 'Change', 'Changes'], [fixes, 'Fix', 'Fixes']] as const).filter(([count]) => count > 0)
@@ -252,7 +256,7 @@ function BuilderProfile({ person, go }: { person: Extract<Person, { kind: 'build
         <div className="sx-maker-list">
           <div className="sx-maker-list-head"><h3>Newest Updates</h3></div>
           <ul>
-            {updates.slice(0, ROWS).map(update => (
+            {updates.slice(0, FEW).map(update => (
               <li key={update.id}>
                 <a className="sx-maker-row" href={`/whats-new?update=${update.version}`} data-testid="maker-update" onClick={press(() => go(`/whats-new?update=${update.version}`))}>
                   <span className="sx-maker-row-picture sx-maker-row-place"><Banner of={update} /></span>
@@ -267,6 +271,7 @@ function BuilderProfile({ person, go }: { person: Extract<Person, { kind: 'build
           </ul>
         </div>
       ) : <p className="sx-maker-none">Their updates are on GitHub.</p>}
+      {answer?.ok && answer.value.courses.length > 0 && <Courses courses={answer.value.courses} title="Courses in Syntax" most={FEW} go={go} />}
     </Who>
   )
 }

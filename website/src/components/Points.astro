@@ -2,21 +2,22 @@
 // What changed in one version: what someone can do now, then what only works as it should again.
 import type { Change } from '../../../src/site/whatsNew/changes'
 import Short from './Short.astro'
+import Makers from './Makers.astro'
 import { APP } from '../lib/site'
 
-type Props = Pick<Change, 'changes' | 'fixes'>
-const { changes, fixes } = Astro.props
+type Props = Pick<Change, 'changes' | 'fixes' | 'by'>
+const { changes, fixes, by = [] } = Astro.props
 ---
 
 {changes.length > 0 && (
   <ul>
-    {changes.map(({ title, text, to }) => <li>{to ? <a href={`${APP}#${to}`}>{title}</a> : <strong>{title}</strong>}{text && <Short text={text} />}</li>)}
+    {changes.map(({ title, text, course, to = course && `/course/${course}`, by: own }) => <li>{to ? <a href={`${APP}#${to}`}>{title}</a> : <strong>{title}</strong>}{text && <Short text={text} />}<Makers names={own ?? by} /></li>)}
   </ul>
 )}
 {fixes && (
   <section>
     <h4>Small Fixes</h4>
-    <ul>{fixes.map(fix => <li>{fix}</li>)}</ul>
+    <ul>{fixes.map(fix => <li>{fix} <Makers names={by} /></li>)}</ul>
   </section>
 )}
 

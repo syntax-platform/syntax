@@ -18,7 +18,9 @@ const FOLDER = path.join(ROOT, 'src/site/whatsNew')
 const DEV = 'http://localhost:5189'
 const MOST_KB = 200
 /** One short sentence: more than this is cut off on a phone (Short in src/site/whatsNew/Update.tsx). */
-const MOST_TEXT = 60
+const MOST_TITLE = 30
+const MOST_TEXT = 40
+const MOST_INTRO = 60
 const MOST_FIX = 80
 const TIMES = [['day', 'light'], ['night', 'dark']]
 const pictureFile = (id, time, phone = false) => path.join(FOLDER, 'pictures', `${id}${phone ? '-phone' : ''}-${time}.webp`)
@@ -68,13 +70,13 @@ export function updateProblems(update, changed) {
   const need = (ok, say) => { if (!ok) problems.push(say) }
   need(/^\d{4}-\d{2}-\d{2}$/.test(update.date ?? ''), 'date: the day, like 2026-12-24.')
   need(words(update.name) >= 1 && words(update.name) <= 6, 'name: what the update is about, in 1 to 6 words.')
-  need(update.intro === undefined || (words(update.intro) >= 5 && update.intro.length <= MOST_TEXT), `intro: one plain sentence of ${MOST_TEXT} characters at most, or none.`)
+  need(update.intro === undefined || (words(update.intro) >= 5 && update.intro.length <= MOST_INTRO), `intro: one plain sentence of ${MOST_INTRO} characters at most, or none.`)
   const { changes = [], fixes = [] } = update
   const count = changes.length + fixes.length
   need(count >= 1 && count <= 9, `changes and fixes: 1 to 9 together, and it has ${count}. Keep what a learner or author would notice.`)
   for (const { title, text, art } of changes) {
     need(words(title) >= 1 && words(title) <= 8, `"${title}": a title is 1 to 8 words.`)
-    need((text ?? '').length <= MOST_TEXT, `"${title}" takes ${text?.length} characters. Say it in one sentence of ${MOST_TEXT}.`)
+    need((text ?? '').length <= MOST_INTRO, `"${title}" takes ${text?.length} characters. Say it in one sentence.`)
     need(!art || SHAPES.has(art.shape?.replace(/-in-[a-z]+$/, '')), `"${title}": there is no shape "${art?.shape}". The names are in packages/course/src/shape-names.ts.`)
   }
   for (const fix of fixes) need(fix.length <= MOST_FIX, `"${fix}" takes ${fix.length} characters. Say it in ${MOST_FIX}.`)
@@ -84,7 +86,11 @@ export function updateProblems(update, changed) {
     const ours = OURS.exec([update.name, update.intro, ...changes.flatMap(({ title, text }) => [title, text]), ...fixes].join(' '))?.[0]
     need(!ours, `"${ours}" is a word only builders know. Say what a learner sees.`)
   }
-  for (const name of update.by ?? []) need(/^[a-z\d](?:-?[a-z\d])*$/i.test(name), `by: "${name}" is not a name on GitHub. Write it without the @.`)
+  for (const { title, text = '' } of compareTags(update.version, 'v1.0.0-beta.1') >= 0 ? changes : []) {
+    need(title.length <= MOST_TITLE, `"${title}" takes ${title.length} characters. A title of ${MOST_TITLE} stays on one line of a phone.`)
+    need(text.length <= MOST_TEXT, `"${title}" says ${text.length} characters. ${MOST_TEXT} stay on one line of a phone.`)
+  }
+  for (const name of [update.by ?? [], ...changes.map(({ by = [] }) => by)].flat()) need(/^[a-z\d](?:-?[a-z\d])*$/i.test(name), `by: "${name}" is not a name on GitHub. Write it without the @.`)
   need(!/\u2014/.test(JSON.stringify(update)), 'No em dashes.')
   problems.push(...bannerProblems(update))
 

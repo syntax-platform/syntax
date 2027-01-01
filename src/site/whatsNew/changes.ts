@@ -16,6 +16,10 @@ export interface ChangePoint {
   text?: string
   /** Where to see it. Makes it a link. */
   to?: string
+  /** A new course of Syntax's own, by its id: it brings its picture and where it opens. */
+  course?: string
+  /** Who made this one, where it is not everybody who made the update. */
+  by?: readonly string[]
   /** Its picture, sculpted as a course's is (packages/course/src/shape-names.ts), on a ground of its own colour. */
   art?: { shape: string; on: CourseCoverHue }
 }

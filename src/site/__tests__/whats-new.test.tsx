@@ -216,10 +216,10 @@ describe('the list of updates', () => {
 
   it('says who made it, folds the small fixes away, and opens what can be seen', () => {
     render(<UpdateTold change={{ id: 'x', name: 'Shelves', date: '2026-12-21', by: ['ada', 'lin'], changes: [{ title: 'Sort by Subject', text: 'Press Sort.', to: '/library' }], fixes: ['Search finds it.'] }} />)
-    expect(screen.getByTestId('whats-new-by').textContent).toBe('Made by @ada and @lin')
-    expect(screen.getByText('@lin').closest('a')!.getAttribute('href')).toBe('https://github.com/lin')
+    expect(screen.getAllByTestId('whats-new-by')[0]!.textContent).toBe('@ada and @lin')
+    expect(screen.getAllByText('@lin')[0]!.closest('a')!.getAttribute('href')).toBe('https://github.com/lin')
     expect(screen.getByText('Sort by Subject').closest('a')!.getAttribute('href')).toBe('/library')
-    expect(screen.getByTestId('whats-new-fixes').textContent).toBe('1 Small FixSearch finds it.')
+    expect(screen.getByTestId('whats-new-fixes').textContent).toBe('1 Small FixSearch finds it. @ada and @lin')
     expect((screen.getByTestId('whats-new-fixes') as HTMLDetailsElement).open).toBe(false)
   })
 })
@@ -234,10 +234,16 @@ it('makes a button only of words that were cut off, and shows the rest when it i
   // A browser looks again once the row has become a button, and must find it still cut.
   for (let i = 0; i < 2; i++) act(() => [...looks].forEach(look => look()))
   const rest = screen.getByTestId('whats-new-rest')
-  expect(rest.textContent).toContain('It does not fit.')
+  expect(rest.getAttribute('aria-label')).toBe('All of Long')
   fireEvent.click(rest)
   expect(rest.getAttribute('aria-expanded')).toBe('true')
   fireEvent.click(rest)
   expect(rest.getAttribute('aria-expanded')).toBe('false')
   vi.unstubAllGlobals()
+})
+
+it('names who made each change at that change, and opens a new course from its row', () => {
+  render(<UpdateTold change={{ id: 'x', date: '2026-12-24', name: 'Two', by: ['ada'], changes: [{ title: 'Hers', text: 'One.' }, { title: 'Clocks', course: 'sample-modular-clocks', by: ['lin'] }], fixes: ['Mended.'] }} />)
+  expect(screen.getAllByTestId('whats-new-by').map(by => by.textContent)).toEqual(['@ada', '@lin', '@ada'])
+  expect(screen.getByText('Clocks').getAttribute('href')).toBe('/course/sample-modular-clocks')
 })

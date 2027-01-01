@@ -41,8 +41,7 @@ function banner(change: Change, latest: boolean) {
                     <p>{labelOf(change)}</p>
                     <h3>{change.name}</h3>
                     {change.intro && <Short text={change.intro} />}
-                    {change.by && <p class="by">Made by {change.by.map((name, i) => <>{i > 0 && ', '}<a href={`https://github.com/${name}`}>@{name}</a></>)}</p>}
-                    <div class="points"><Points changes={change.changes} fixes={change.fixes} /></div>
+                    <div class="points"><Points changes={change.changes} fixes={change.fixes} by={change.by} /></div>
                   </div>
                 </article>
               </li>
@@ -55,8 +54,7 @@ function banner(change: Change, latest: boolean) {
                   </summary>
                   <div class="sx-deck-more">
                     {change.intro && <Short text={change.intro} />}
-                    {change.by && <p class="by">Made by {change.by.map((name, i) => <>{i > 0 && ', '}<a href={`https://github.com/${name}`}>@{name}</a></>)}</p>}
-                    <div class="points"><Points changes={change.changes} fixes={change.fixes} /></div>
+                    <div class="points"><Points changes={change.changes} fixes={change.fixes} by={change.by} /></div>
                   </div>
                 </details>
               </li>
@@ -72,9 +70,6 @@ function banner(change: Change, latest: boolean) {
   article { border-radius: var(--shoulder); }
   .sx-deck-more > :global(p) { color: var(--sx-ink); font-size: 18px; line-height: 1.45; text-wrap: pretty; }
   .sx-deck-more h3 { margin: 4px 0 8px; font-size: clamp(28px, 4vw, 40px); font-weight: 800; line-height: 1.06; letter-spacing: -0.04em; }
-  .sx-deck-more > p.by { margin-top: 8px; font-size: 16px; }
-  .by a { color: var(--sx-ink); font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-decoration-color: var(--sx-border-strong); text-underline-offset: 4px; }
-  .by a:hover { text-decoration-color: var(--sx-ink); }
   .points { margin-top: 26px; }
   @media (min-width: 1040px) {
     .sx-deck { margin-top: 0; }

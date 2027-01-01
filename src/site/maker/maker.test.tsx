@@ -64,10 +64,12 @@ it('says so when there is nobody, nothing, or no answer, and asks again', async 
   expect(await screen.findByTestId('maker-course')).toBeTruthy()
 })
 
-it('shows who makes Syntax by their updates, with a link to GitHub, and asks the server nothing', async () => {
+it('shows who makes Syntax by their updates, with a link to GitHub, and by the courses of Syntax', async () => {
+  answer({ ok: true, value: { maker: { id: 'syntax', name: 'Syntax', official: true }, courses: [course('clocks', 'Maths')] } })
   await press(builder('jacubDev'))
   expect(screen.getByTestId('maker-profile').textContent).toContain('@jacubDev')
   expect(screen.getAllByTestId('maker-update').length).toBeGreaterThan(0)
   expect(screen.getByTestId('maker-github').getAttribute('href')).toBe('https://github.com/jacubDev')
-  expect(list).not.toHaveBeenCalled()
+  expect(screen.getAllByTestId('maker-course')).toHaveLength(1)
+  expect(list).toHaveBeenCalledWith('syntax')
 })

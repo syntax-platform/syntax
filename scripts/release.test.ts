@@ -229,8 +229,8 @@ it('tells release notes nobody wrote in plain sentences, with who made it and wi
 })
 
 it('tells GitHub the written words, and keeps an @ only for who made the release', () => {
-  const body = tellWritten({ name: 'Clearer Graphs', changes: [{ title: 'Drag a Point', text: 'It snaps.' }, { title: 'Zoom' }], fixes: ['Hints stay hidden.'], by: ['ada', 'lin'] })
-  expect(body).toBe('## Clearer Graphs\n\n- **Drag a Point.** It snaps.\n- **Zoom**\n\n### Small Fixes\n\n- Hints stay hidden.\n\nMade by @ada and @lin')
+  const body = tellWritten({ name: 'Clearer Graphs', changes: [{ title: 'Drag a Point', text: 'It snaps.' }, { title: 'Zoom', by: ['lin'] }], fixes: ['Hints stay hidden.'], by: ['ada', 'lin'] })
+  expect(body).toBe('## Clearer Graphs\n\n- **Drag a Point.** It snaps. (@ada, @lin)\n- **Zoom** (@lin)\n\n### Small Fixes\n\n- Hints stay hidden. (@ada, @lin)')
 
   const log = '* bump @types/node by @dependabot[bot] in https://github.com/a/b/pull/1\n* mend it for @someone by @lin in https://github.com/a/b/pull/2'
   const makers = makersOf(new Map([[3, { author: { __typename: 'User', login: 'ada' } }], [4, { author: { __typename: 'Bot', login: 'renovate' } }]]), log)

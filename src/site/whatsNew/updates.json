@@ -7,18 +7,18 @@
     "by": [
       "jacubDev"
     ],
-    "intro": "Two new ways to answer, in courses made from now on.",
+    "intro": "Two new ways to answer in new courses.",
     "changes": [
       {
-        "title": "Answer by Changing a Simulation",
-        "text": "Move a simulation until it shows the answer.",
+        "title": "Answer With a Simulation",
+        "text": "Move it until it shows the answer.",
         "art": {
           "shape": "beaker-in-blue",
           "on": "amber"
         }
       },
       {
-        "title": "Work Out Maths Beside the Question",
+        "title": "Work Out Maths in the Lesson",
         "text": "Write or type your steps on the screen.",
         "art": {
           "shape": "pencil-in-gold",
@@ -42,7 +42,7 @@
     "changes": [
       {
         "title": "See an Example Before the Rule",
-        "text": "Your AI starts a page with something you can picture.",
+        "text": "Pages start with something to picture.",
         "art": {
           "shape": "light-bulb-in-gold",
           "on": "violet"
@@ -63,8 +63,8 @@
     ],
     "changes": [
       {
-        "title": "Explanations Are Checked Before You See Them",
-        "text": "Your AI rewrites the sentences that are hard to follow.",
+        "title": "Explanations That Are Checked",
+        "text": "Hard sentences are written again.",
         "art": {
           "shape": "open-book-in-red",
           "on": "teal"
@@ -72,7 +72,7 @@
       },
       {
         "title": "See How Long a Course Will Be",
-        "text": "Your AI asks, and a slider shows the minutes.",
+        "text": "A slider in your AI shows the minutes.",
         "art": {
           "shape": "hourglass-in-gold",
           "on": "indigo"
@@ -1201,7 +1201,7 @@
       {
         "title": "Charts That Fool You",
         "text": "Spot a chart that hides something.",
-        "to": "/community/course/sample-charts-that-tell-truth"
+        "course": "sample-charts-that-tell-truth"
       }
     ]
   },
@@ -1213,7 +1213,7 @@
       {
         "title": "Clocks and Leftovers",
         "text": "Add hours on a clock and name a day weeks from now.",
-        "to": "/community/course/sample-modular-clocks"
+        "course": "sample-modular-clocks"
       }
     ]
   }

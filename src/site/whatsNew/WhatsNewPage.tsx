@@ -50,7 +50,7 @@ export function WhatsNewPage({ channel = getChannel(), onTryBeta }: WhatsNewPage
         {latest && !searching && (
           <section className="sx-news-row" data-testid="whats-new-latest" data-version={latest.version}>
             <h2 className="sx-news-day">Latest</h2>
-            <article className="sx-news-latest">
+            <article className="sx-news-latest" data-pictured={latest.picture ? '' : undefined}>
               <UpdateBanner change={latest} large numbered />
               <div className="sx-news-told">
                 <UpdateTold change={latest} />
