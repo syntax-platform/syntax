@@ -201,6 +201,11 @@ describe('lessonProblems', () => {
     expect(web(written('make-it-talk', ...good, program({ tests: [{ prints: 'Child' }] })))).toEqual(['pages[5] one-case'])
     expect(web(written('make-it-talk', ...good, program({ solution: 'console.log(age)', tests: [{ prints: '8' }] })))).toEqual(['pages[5] one-case'])
     expect(web(written('make-it-talk', ...good, program({ solution: 'age = 9\nconsole.log(age)', tests: [{ prints: '9' }] })))).toEqual([])
+    // A function nobody has shown yet cannot be finished by somebody new.
+    const greet = { id: 'g', kind: 'write-code', input: { prompt: 'Finish `greet(name)`.', language: 'python', code: '# Here\ndef greet(name):\n    pass', solution: 'def greet(name):\n    return name', tests: [{ run: 'greet("Ana")', gives: 'Ana' }, { run: 'greet("Ben")', gives: 'Ben' }] } } as PageDoc
+    const shows: PageDoc = { id: 'f', kind: 'text', input: { body: 'A function keeps lines under one name:\n\n```python\ndef hi():\n    print("Hi")\n```' } }
+    expect(found(written('make-it-talk', ...good, greet))).toContain('pages[5] function-unseen')
+    expect(found(written('make-it-talk', ...good, shows, greet))).not.toContain('pages[6] function-unseen')
     // A value the test wants and the page never says can only be guessed.
     const site = (prompt: string) => web(written('make-it-talk', ...good, program({ prompt, language: 'html', above: undefined, code: '', solution: '<h1>Our menu</h1>', tests: [{ find: 'h1', text: 'Our menu' }] })))
     expect(site('Write a heading.')).toEqual(['pages[5] not-asked-for'])

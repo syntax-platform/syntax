@@ -712,6 +712,7 @@ export const lessonFixes = {
   'lesson-long': 'Cut what the next lesson does not need, or plan a second lesson for the rest with plan_course.',
   'word-unexplained': 'Say it in everyday words, or explain it on this page and send it in "words" with its meaning.',
   'word-asked-first': 'Name it on a text page after the first tries, with what it means. Or say what it means in a short sentence before the question.',
+  'function-unseen': 'Ask for a whole program instead, without `def` or `return`. Put what is given in "above", such as secret = 7, and test what is typed and printed: {"types": ["4", "7"], "prints": "Too low\nCorrect"}. Or show a function working on a page before this one, and say what it does.',
   'only-picks': craftFixes['only-picks'],
   'mostly-picks': 'Send this page whole as another lesson type, on which the learner makes the answer: {makes}.',
   'maths-aside': 'Choose another lesson type for this task: {asks}.',
@@ -739,6 +740,8 @@ export const lessonFixes = {
   'nothing-to-see': 'Say in words what it would show. The only figures a page can hold are code and bars.',
 } as const
 type LessonCode = keyof typeof lessonFixes
+
+const makesFunction = (page: PageDoc) => /\bdef \w+\(|\bfunction \w+\(/.test(JSON.stringify(page.input).replaceAll('\\n', ' '))
 
 /** Words a subject's writers use without noticing. Only ones that mean little else, so an ordinary sentence never trips. */
 const SPECIAL: Partial<Record<string, string>> = {
@@ -997,6 +1000,14 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
   const fine = [...met, ...plan.knows, plan.topic, ...saysKnown(plan.learner), ...broughtBy(plan).filter(word => !taught.has(root(word)))]
   const roots = new Set(fine.flatMap(word => [root(word), ...word.split(/[\s/(),]+/).map(root)]))
   const later = plan.lessons.slice(at + 1).flatMap(one => one.words.map(({ word }) => ({ word, lesson: one.name }))).filter(({ word }) => waitsItsTurn(plan.subject, word))
+  if (plan.subject === 'coding' && plan.level === 'beginner' && !roots.has(root('function'))) {
+    const shown = [...(course?.lessons ?? []).filter(one => one.id !== lesson.id).flatMap(one => one.pages), ...pages]
+    pages.forEach((page, n) => {
+      if (page.kind !== 'write-code' && page.kind !== 'run-code') return
+      const before = shown.slice(0, shown.length - pages.length + n)
+      if (makesFunction(page) && !before.some(makesFunction) && !/\bdef\b|\bfunction\b/.test(codeExplanation(page))) add(n, 'function-unseen', 'They have to finish a function here, and no page before it has shown one.')
+    })
+  }
   const special = specialOf(plan.subject)
   const flagged = new Set<string>()
   const flag = (page: number, word: string, message: string) => {

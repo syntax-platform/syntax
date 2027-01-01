@@ -43,7 +43,8 @@ In Syntax the learner does each of these instead of reading them: predicts the o
   - Weak: "There is a syntax error in your code."
   - Better: "`IndentationError` on line 3: the `print` under `if` needs four spaces in front, or Python cannot tell it belongs to the `if`."
 - **Names in code are words from the job**: `price`, `guests`, `score`. Never `foo`, never jokes.
-- **A random number can't be tested**, because it's different every run. Give the secret number to the function they write, test that function, and show `random` on a page of its own.
+- **A beginner writes whole programs.** They haven't met `def` or `return` until a page has shown a function working, so leave both out. Test the program by what's typed and what it prints: `{"types": ["4", "7"], "prints": "Too low\nCorrect"}`.
+- **A random number can't be tested**, because it's different every run. Put the secret number in "above", as `secret = 7`, and show `random` on a page of its own.
 - **Programs stay short.** Early on, under about 8 lines. A long program hides the one line that matters.
 - **The word every beginner's book uses**: "list", "loop", "function". Not "iterable", "callable" or "invoke" until the level needs them.
 - **Write the mistakes people really make** as the wrong choices and the broken programs: stopping one early, `=` for `==`, a missing indent, a variable set inside the loop instead of before it, counting from 1.

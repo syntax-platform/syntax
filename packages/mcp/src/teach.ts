@@ -132,7 +132,7 @@ function briefOf(plan: Plan, lesson: Plan['lessons'][number], number: number, fi
       : number === 1 ? `${Math.max(OPENING_PAGES.least, 3)} to ${OPENING_PAGES.most} pages.` : '4 to 6 pages. Stop when the next one would only change the numbers.',
     lesson.asks && `What they would ask: ${lesson.asks}`,
     `What to tell them, one page each, before the first question that needs it (the first may follow a try they can do without it):\n${bullets(ideasOf(lesson.teach))}`,
-    number === 1 && !workspace && NEW_TO_IT.test(plan.learner) && 'They are new to it: page 1 is "What ... Is", with the name of the subject, what it is in one plain sentence, and one real piece.',
+    number === 1 && !workspace && NEW_TO_IT.test(plan.learner) && 'They are new to it. Page 1 is called "What ... Is", and its first sentence answers that: the name of the subject, and what it is in plain words. Then one real piece of it.',
     lesson.by && `They do: ${byIn(lesson.by, finished)}.`,
     lesson.words.length && `New words: ${lesson.words.map(({ word, means }) => `${word} (${means.replace(/[.]$/, '')})`).join('; ')}. Name each where it is shown.`,
     lesson.trap && `The usual mistake: ${lesson.trap}`,
