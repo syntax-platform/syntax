@@ -1,0 +1,230 @@
+// A whole question worked out by hand and written down line by line, as on paper. The author writes the question and the
+// whole solution. The true values are read from that solution, and every line of the author's and of the learner's is held
+// against them (solution-lines.ts).
+import { z } from 'zod'
+import type { LessonType } from '../lesson-types.js'
+import { item } from '../parts/keypad/answer.js'
+import { asTyped, entryLatex, type Row } from '../parts/keypad/entry.js'
+import { decimalOf, sameForEveryValue, valueAt, valueLatexOf, type Node } from '../parts/keypad/judge.js'
+import { placesOf } from '../parts/keypad/rounded.js'
+import { equal } from '../parts/keypad/exact.js'
+import { givenIn, isValue, readLine, sidesOf, toldOfLines, type Given, type Told, type Truth } from './solution-lines.js'
+
+export const solutionFixes = {
+  'solution-line': 'Write one line of maths, as in "3x + 2(2x - 1) = 12". Words go in "prompt" or "why".',
+  'solution-wrong': 'Work this line out again. Every line has to be true for the values that your last lines give.',
+  'solution-find': 'End "solution" with a line for each letter in "find", such as "x = 2" and "y = 3".',
+  'solution-mistake': 'Write a line that is wrong, as the learner would write it, or take this mistake out.',
+}
+
+export const MOST_LINES = 40
+const line = z.string().min(1).max(120)
+
+export interface SolutionInput {
+  prompt: string
+  given?: string[]
+  find: string[]
+  solution: string[]
+  mistakes?: { line: string; say: string }[]
+  hints?: string[]
+  why: string
+}
+/** `mine` is what the learner had written when the solution took its place. `tried` is the last answer that was wrong. */
+export interface SolutionAnswer { lines: Row[]; mine?: Row[]; tried?: string }
+
+const rowOf = (text: string): Row | null => {
+  try { return readLine(text) } catch { return null }
+}
+interface Worked {
+  lines: Row[]
+  given: Row[]
+  /** Each letter with every value it has. More than one only where one letter is asked for. */
+  values: Record<string, { by: Node; places: number | null }[]>
+  truths: Truth[]
+}
+const sameNumber = (a: Node, b: Node) => isValue(a, b, null)
+/** The places an answer is rounded to: those of the author's own, where it is not the true value itself. */
+const placesAsked = ({ by, as }: Given) => (sameNumber(as, by) ? null : placesOf(as) ?? 0)
+
+const works = new WeakMap<SolutionInput, Worked>()
+export function workedSolution(input: SolutionInput): Worked {
+  let made = works.get(input)
+  if (!made) {
+    const lines = input.solution.map(text => rowOf(text) ?? []), all = givenIn(lines, input.find)
+    const values = Object.fromEntries(input.find.map(letter => {
+      const its = all.filter(one => one.letter === letter), last = Math.max(...its.map(one => one.line))
+      return [letter, its.filter(one => one.line === last).map(({ given }) => ({ by: given.by, places: placesAsked(given) }))]
+    }))
+    const [only] = input.find
+    const truths: Truth[] = input.find.length === 1 ? values[only!]!.map(({ by }) => ({ [only!]: by }))
+      : input.find.every(letter => values[letter]!.length) ? [Object.fromEntries(input.find.map(letter => [letter, values[letter]![0]!.by]))] : []
+    works.set(input, made = { lines, given: (input.given ?? []).map(text => rowOf(text) ?? []), values, truths })
+  }
+  return made
+}
+
+const input = z.strictObject({
+  prompt: z.string().min(1).max(500),
+  given: z.array(line).min(1).max(4).optional(),
+  find: z.array(z.string().regex(/^[a-zA-Z]$/, 'Name each letter alone, as in "x".')).min(1).max(3),
+  solution: z.array(line).min(2).max(14),
+  mistakes: z.array(z.strictObject({ line, say: z.string().min(1).max(200) })).max(8).optional(),
+  hints: z.array(z.string().min(1).max(200)).max(3).optional(),
+  why: z.string().min(1).max(400),
+}).superRefine((page, ctx) => {
+  const say = (code: keyof typeof solutionFixes, path: (string | number)[], message: string, fix = solutionFixes[code]) => ctx.addIssue({ code: 'custom', path, message, params: { code, fix } })
+  const read = (text: string, path: (string | number)[]) => rowOf(text) ?? (say('solution-line', path, `"${text}" cannot be read as a line of maths.`), null)
+  const rows = [...page.solution.map((text, i) => read(text, ['solution', i])), ...(page.given ?? []).map((text, i) => read(text, ['given', i])), ...(page.mistakes ?? []).map((one, i) => read(one.line, ['mistakes', i, 'line']))]
+  if (rows.includes(null)) return
+  const { lines, given, values, truths } = workedSolution(page)
+  const missing = page.find.filter(letter => !values[letter]!.length)
+  if (missing.length) return say('solution-find', ['solution', page.solution.length - 1], `The solution never says what ${missing.join(' and ')} is.`)
+  if (page.find.length > 1 && page.find.some(letter => values[letter]!.length > 1)) return say('solution-find', ['solution', page.solution.length - 1], 'Two letters can have only one value each here.', 'Ask for one letter, or change the question so that it has one answer.')
+  toldOfLines(lines, truths).forEach((told, i) => told === 'wrong' && say('solution-wrong', ['solution', i], `"${page.solution[i]}" is not true for ${saidOf(page)}.`))
+  given.forEach((row, i) => {
+    const told = truths.map(truth => toldOfLines([row], [truth])[0])
+    if (told.includes('wrong')) say('solution-wrong', ['given', i], `"${page.given![i]}" is not true for ${saidOf(page)}.`, 'Change what is given, or work the solution out again, so that the answer fits it.')
+  })
+  page.mistakes?.forEach(({ line: text }, i) => {
+    if (toldOfLines([rowOf(text)!], truths)[0] !== 'wrong') say('solution-mistake', ['mistakes', i, 'line'], `"${text}" is not wrong: it is true for ${saidOf(page)}, or Syntax cannot tell.`)
+  })
+})
+
+const latexOf = (row: Row) => entryLatex(row)
+const inWords = (letters: readonly string[]) => new Intl.ListFormat('en-GB').format(letters)
+/** "x = 2 and y = 3" */
+function saidOf(page: SolutionInput): string {
+  const { values } = workedSolution(page)
+  return page.find.map(letter => `${letter} = ${values[letter]!.map(({ by }) => numberOf(by)).join(' or ')}`).join(' and ')
+}
+const numberOf = (node: Node): string => {
+  const value = valueAt(node, {})
+  return value.is === 'none' ? '?' : String(Math.round(decimalOf(value) * 1e4) / 1e4)
+}
+
+/** What the learner says each letter is: the last thing said, or everything said of a letter with several values. */
+function answerIn(page: SolutionInput, lines: readonly Row[]): Record<string, Given[]> {
+  const all = givenIn(lines, page.find), { values } = workedSolution(page)
+  return Object.fromEntries(page.find.map(letter => {
+    const its = all.filter(one => one.letter === letter).map(one => one.given)
+    return [letter, values[letter]!.length > 1 ? its.filter((one, i) => its.findIndex(other => sameNumber(other.as, one.as)) === i) : its.slice(-1)]
+  }))
+}
+const keyOf = (page: SolutionInput, lines: readonly Row[]) => Object.entries(answerIn(page, lines)).map(([letter, all]) => `${letter}=${all.map(({ as }) => numberOf(as)).join('|')}`).join(' ')
+/** Every letter has a value on the sheet. */
+export const isAnswered = (page: SolutionInput, lines: readonly Row[]): boolean => Object.values(answerIn(page, lines)).every(all => all.length)
+
+function isRight(page: SolutionInput, lines: readonly Row[]): boolean {
+  const said = answerIn(page, lines), { values, given } = workedSolution(page)
+  if (page.find.every(letter => said[letter]!.length === values[letter]!.length && values[letter]!.every(({ by, places }) => said[letter]!.some(({ as }) => isValue(as, by, places))))) return true
+  // Something else that fits all that is given is right too, though the author never thought of it.
+  if (page.find.some(letter => said[letter]!.length !== 1 || values[letter]!.length !== 1) || given.length < page.find.length) return false
+  return toldOfLines(given, [Object.fromEntries(page.find.map(letter => [letter, said[letter]![0]!.as]))]).every(told => told === 'true')
+}
+
+/** Whether two lines say the same: the same equation, perhaps with its sides or its signs turned round. */
+function sameLine(a: Row, b: Row): boolean {
+  const [one, other] = [sidesOf(a), sidesOf(b)]
+  if (!one || !other) return asTyped(a) === asTyped(b)
+  const apart = ([x, y]: readonly [Node, Node]): Node => ({ t: 'sub', a: x, b: { t: 'group', a: y } })
+  return [other, [other[1], other[0]] as const].some(turned => sameForEveryValue(apart(one), apart(turned)).outcome === 'same')
+}
+
+export interface Slip { line: number; say: string }
+/** The first line that cannot be true, and what is said of it. A value written down with no working over it waits until it is
+ *  checked, or anybody could try one number after another. */
+export function slipIn(page: SolutionInput, lines: readonly Row[], checked = false): Slip | null {
+  const told = toldOfLines(lines, workedSolution(page).truths)
+  const only = new Set(checked ? [] : givenIn(lines, page.find).map(one => one.line))
+  const at = told.findIndex((one, i) => one === 'wrong' && !(only.has(i) && !told.slice(0, i).includes('true')))
+  if (at < 0) return null
+  const own = page.mistakes?.find(one => sameLine(readLine(one.line), lines[at]!))
+  if (own) return { line: at, say: own.say }
+  const last = told.slice(0, at).lastIndexOf('true')
+  return { line: at, say: last < 0 ? 'This does not agree with the question. Read it once more.' : `Line ${last + 1} is right and this is not, so look at the step between them.` }
+}
+
+/** What becomes of the question when the learner's numbers are put into it. */
+function putBack(page: SolutionInput, lines: readonly Row[]): string | null {
+  const said = answerIn(page, lines), { given } = workedSolution(page)
+  const truth = Object.fromEntries(page.find.map(letter => [letter, said[letter]![0]!.as]))
+  const at = toldOfLines(given, [truth]).indexOf('wrong')
+  const sides = at < 0 ? null : sidesOf(given[at]!, truth)
+  if (!sides) return null
+  const [a, b] = sides.map(side => valueLatexOf(valueAt(side, {})))
+  if (!a || !b) return null
+  const values = inWords(page.find.map(letter => `$${letter} = ${valueLatexOf(valueAt(truth[letter]!, {}))}$`))
+  return `Put ${values} into $${latexOf(given[at]!)}$. The left side is ${`$${a}$`} and the right side is ${`$${b}$`}.`
+}
+function whyWrong(page: SolutionInput, lines: readonly Row[]): string {
+  const said = answerIn(page, lines), { values } = workedSolution(page)
+  for (const letter of page.find) {
+    if (values[letter]!.length > said[letter]!.length && said[letter]!.every(({ as }) => values[letter]!.some(({ by, places }) => isValue(as, by, places)))) return `That is right, and $${letter}$ has another value too.`
+  }
+  const near = page.find.find(letter => values[letter]!.length === 1 && !isValue(said[letter]![0]!.as, values[letter]![0]!.by, values[letter]![0]!.places))
+  if (near) {
+    const { by, places } = values[near]![0]!, [mine, true_] = [said[near]![0]!.as, by].map(node => decimalOf(valueAt(node, {}))) as [number, number]
+    if (Math.abs(mine - true_) <= 0.02 * Math.abs(true_)) return places === null ? `$${near}$ is very close to that. Write it exactly.` : `$${near}$ is very close to that. Keep every digit until the end, and round only then.`
+  }
+  const slip = slipIn(page, lines)
+  return slip?.say ?? putBack(page, lines) ?? slipIn(page, lines, true)?.say ?? 'Put your numbers back into the question and see whether they fit.'
+}
+
+const row = z.array(z.union([item, z.string().regex(/^_[0-9a-zA-Z]$/)])).max(200)
+const answer: z.ZodType<SolutionAnswer> = z.strictObject({ lines: z.array(row).min(1).max(MOST_LINES), mine: z.array(row).max(MOST_LINES).optional(), tried: z.string().max(400).optional() })
+
+export const solutionType: LessonType<SolutionInput, SolutionAnswer> = {
+  kind: 'solution',
+  name: 'Write a Solution',
+  does: 'Work It Out on Paper',
+  purpose: 'The learner works a whole question out on paper and writes the solution line by line. Syntax looks at each line, shows the first that cannot be true, and ends when every letter has its value.',
+  task: 'Work it out',
+  input,
+  example: {
+    prompt: 'Solve the system by substitution.',
+    given: ['y = 2x - 1', '3x + 2y = 12'],
+    find: ['x', 'y'],
+    solution: ['3x + 2(2x - 1) = 12', '3x + 4x - 2 = 12', '7x = 14', 'x = 2', 'y = 2(2) - 1 = 3'],
+    mistakes: [{ line: '3x + 4x - 1 = 12', say: 'The 2 multiplies everything in the brackets, the $-1$ too.' }],
+    hints: ['The first equation says what $y$ is. Write that in place of $y$ in the second.'],
+    why: 'One equation gave $y$ in terms of $x$, so the other could be written with $x$ alone.',
+  },
+  advice: [
+    'Ask one question that takes three lines or more on paper. For one short answer use keypad.',
+    'Name every letter in the question: "Let a be the number of adult tickets".',
+    'Write the whole solution, one step on each line, and end with each letter alone: "x = 2".',
+    'For a rounded answer show both, as in "h = 5 sin(72) = 4.8", and say in the question how to round.',
+    'In "mistakes" put the wrong lines people really write, each with what went wrong and not the right line.',
+  ],
+  question: {
+    first: 'Write Your Solution First',
+    inParts: true,
+    patient: true,
+    answer,
+    begin: () => ({ lines: [[]] }),
+    canCheck: (page, a) => isAnswered(page, a.lines) && keyOf(page, a.lines) !== a.tried,
+    whyNoCheck: (page, a) => (isAnswered(page, a.lines) ? 'You tried that answer already. Find the line that went wrong.' : `Write what ${inWords(page.find.map(letter => `$${letter}$`))} ${page.find.length > 1 ? 'are' : 'is'}, each on a line.`),
+    judge: (page, a) => (!isAnswered(page, a.lines) ? null : isRight(page, a.lines) ? { outcome: 'right' } : { outcome: 'wrong', note: whyWrong(page, a.lines) }),
+    retry: (page, a) => ({ ...a, tried: keyOf(page, a.lines) }),
+    reveal: (page, a) => ({ lines: workedSolution(page).lines, ...(a.lines.some(one => one.length) ? { mine: a.lines } : {}) }),
+    rightWords(page) {
+      const { values } = workedSolution(page)
+      return page.find.map(letter => `$${letter} = ${values[letter]!.map(({ by, places }) => (places === null ? valueLatexOf(valueAt(by, {})) : decimalOf(valueAt(by, {})).toFixed(places))).join('$ or $')}$`).join(', ')
+    },
+    why: page => page.why,
+    hints: page => page.hints ?? [],
+    everyNote: page => (page.mistakes ?? []).map(({ say }) => say),
+    act(page, a, call) {
+      const at = Number(call.line) - 1
+      if (call.action !== 'write' || !Number.isInteger(at) || at < 0 || at > a.lines.length || at >= MOST_LINES) return { ok: false, fix: `Use "write" with "line", from 1 to ${a.lines.length + 1}, and "text".` }
+      const written = rowOf(String(call.text ?? ''))
+      if (!written) return { ok: false, fix: solutionFixes['solution-line'] }
+      return { ok: true, value: { ...a, lines: Object.assign([...a.lines], { [at]: written }) } }
+    },
+    offers: (_, a) => [{ action: 'write', purpose: 'Write a line of the solution, or write over one.', args: {
+      line: { purpose: 'Its number.', oneOf: Array.from({ length: Math.min(a.lines.length + 1, MOST_LINES) }, (_, i) => String(i + 1)) },
+      text: { purpose: 'The line, as in "3x + 2(2x - 1) = 12".', oneOf: [], text: true },
+    } }],
+  },
+}
+export type { Told }
