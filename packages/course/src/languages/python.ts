@@ -24,7 +24,7 @@ const example: WrittenWorkspace = {
   title: 'A Function That Answers',
   teach: [
     '```\ndef double(n):\n    return n * 2\n\ntotal = double(4) + 1\nprint(total)\n```',
-    '`double(4)` sends back 8, so `total` is 8 + 1 and this prints 9. Sending a value back is what **`return`** does. With `print(n * 2)` in its place, `double(4)` would only show 8 on the screen, and `total` would have nothing to add 1 to.',
+    '`double(4)` sends back 8, so `total` is 8 + 1 and this prints 9. Sending a value back is what **`return`** does. With `print(n * 2)` instead, `double(4)` would only show 8, and `total` would get nothing.',
     '## Values From Another File',
     '```\nimport ores\n\nprint(ores.WORTH["coal"])\n```',
     'This prints 1, the worth of coal kept in `ores.py`. `import ores` brings in that file, and `ores.` reaches what is inside it.',

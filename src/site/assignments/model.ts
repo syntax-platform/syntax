@@ -108,5 +108,5 @@ export function moveBy(blocks: readonly Block[], id: string, by: 1 | -1): Block[
 export const EXAMPLE = {
   name: 'Try It: A Tent Rope',
   number: '1',
-  words: 'On a plan of a campsite, a rope is tied from peg A(−4, 1) to peg B(2, 5). A lamp has to hang exactly half way along the rope, and a second rope leaves the lamp at a right angle to the first.\n\na) Find where the lamp hangs.\nb) Find the equation of the line the second rope follows.\nc) Draw both ropes on a grid to show your answer makes sense.',
+  words: 'On a map of a campsite, a straight rope runs from peg A(−4, 1) to peg B(2, 5). A lamp is tied to it exactly halfway between A and B. A second straight rope goes out from the lamp at a right angle to the first.\n\na) Find the point where the lamp is.\nb) Find the equation of the line along the second rope.\nc) Draw both ropes on a grid, and check that they meet at a right angle at the lamp.',
 }

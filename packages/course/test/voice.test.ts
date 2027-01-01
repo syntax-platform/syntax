@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { stumbles } from '../src/voice.js'
+import { textType } from '../src/lesson-types.js'
 
 describe('what a reader trips on', () => {
   it('finds nothing in a short, joined explanation', () => {
@@ -40,5 +41,8 @@ describe('what a reader trips on', () => {
     expect(stumbles('A for loop has three parts. The start sets the counter, and the test says when to stop.')).toEqual([expect.stringMatching(/^It tells of three parts in sentences/)])
     expect(stumbles('A loop repeats.\n\n```\na\n```\n\n```\nb\n```')).toEqual(['It shows 2 examples. Keep the smallest one.'])
     expect(stumbles("Let's see. Yeast is simply a powerful helper!")).toContain('Take out "let\'s", "simply", "powerful", "!".')
+  })
+  it('finds nothing in the text page the AIs are shown as an example', () => {
+    expect(stumbles((textType.example as { body: string }).body, 'maths')).toEqual([])
   })
 })

@@ -161,7 +161,7 @@ export const textType: LessonType<{ title?: string; body?: string; parts?: TextP
       if (body === undefined && !parts) ctx.addIssue({ code: 'custom', path: ['body'], message: 'A text page needs its words: a "body", or "parts" that light a picture above.' })
       if (body !== undefined && parts) ctx.addIssue({ code: 'custom', path: ['parts'], message: 'Give "body" or "parts", not both.' })
     }),
-  example: { title: 'What Slope Means', body: 'The line through $(0, 0)$ and $(3, 6)$ goes up 6 while it goes 3 across, so it goes up 2 for every 1 across. That 2 is its **slope**.' },
+  example: { title: 'What Slope Means', body: 'The line through $(0, 0)$ and $(3, 6)$ goes up 6 while it goes 3 across. So it goes up 2 for every 1 across:\n\n$6 \\div 3 = 2$\n\nThat 2 is its **slope**.' },
   advice: [
     'One idea per page. If it needs a second paragraph, it is probably a second page.',
     'Follow a text page with a page where the learner does something.',
