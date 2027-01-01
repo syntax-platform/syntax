@@ -1,0 +1,90 @@
+/* One course over a list, in its own colour and on its middle line (CourseBanner.tsx). */
+.sx-lead-course {
+  --floor: 0%;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow: hidden;
+  padding: 30px 24px 28px;
+  border-radius: 28px;
+  color: #fff;
+  text-align: center;
+}
+
+.sx-lead-course > .sx-course-ground {
+  z-index: -1;
+  background: radial-gradient(70% 62% at 50% 38%, var(--ground-lit), var(--ground));
+}
+
+.sx-lead-course > .sx-course-ground::before {
+  -webkit-mask: none;
+  mask: none;
+  opacity: 0.12;
+}
+
+/* All of it opens the course; only its key starts the lesson. */
+.sx-lead-course-open {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: none;
+}
+
+.sx-lead-course-open:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: -8px;
+}
+
+.sx-lead-course-object.sx-pixels {
+  width: 188px;
+  height: 141px;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.sx-lead-course :is(h2, p) {
+  margin: 0;
+  pointer-events: none;
+}
+
+.sx-lead-course h2 {
+  margin-top: 10px;
+  font-size: 1.875rem;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+  text-wrap: balance;
+  display: -webkit-box;
+  overflow: hidden;
+  padding-bottom: 0.1em;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.sx-lead-course p {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  font-size: var(--sx-text-body);
+  font-weight: 600;
+}
+
+.sx-lead-course .sx-lesson-steps {
+  gap: 3px;
+  width: 84px;
+  height: 6px;
+}
+
+.sx-lead-course .sx-key {
+  position: relative;
+  max-width: 300px;
+  margin-top: 20px;
+}
+
+.sx-lead-course .sx-key svg {
+  width: 15px;
+  height: 15px;
+}

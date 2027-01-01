@@ -66,7 +66,7 @@ export const STRIP_STATE_LABELS: Record<LibraryStripState, string> = {
 }
 
 export const ORDER_OPTIONS: ReadonlyArray<{ id: LibraryOrder; label: string }> = [
-  { id: 'active', label: 'In Progress First' },
+  { id: 'active', label: 'Recent, Then Type' },
   { id: 'recent', label: 'Recently Opened' },
   { id: 'added', label: 'Recently Added' },
   { id: 'name', label: 'Name' },

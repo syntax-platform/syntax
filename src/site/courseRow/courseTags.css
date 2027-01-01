@@ -1,0 +1,49 @@
+/* Small facts under a course's progress (CourseTags.tsx): square-set and low, so they read as words with a ground, not as buttons. */
+.sx-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 5px;
+  height: 22px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.sx-tag {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 6px;
+  background: var(--sx-tint-2);
+  color: color-mix(in srgb, var(--sx-ink) 78%, var(--sx-bg));
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.sx-tag > span {
+  overflow: hidden;
+  padding-block: 2px;
+  text-overflow: ellipsis;
+}
+
+.sx-tag svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
+}
+
+.sx-tag[data-hue] {
+  background: color-mix(in srgb, var(--sx-cov-ln) 13%, var(--sx-bg));
+  color: color-mix(in srgb, var(--sx-cov-ln) 84%, var(--sx-ink));
+}
+
+/* On a course's own colour they are all of its light. */
+.sx-on-course .sx-tag {
+  background: rgb(255 255 255 / 0.17);
+  color: #fff;
+}

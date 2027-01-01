@@ -1,0 +1,268 @@
+/* Selecting courses (SelectBar.tsx, SelectMark.tsx). */
+.sx-select-bar {
+  position: sticky;
+  z-index: 4;
+  bottom: calc(var(--sx-row-room, 0px) + 12px);
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  width: calc(100% - 24px);
+  max-width: 560px;
+  margin: auto auto 12px;
+  padding: 6px;
+  border-radius: 18px;
+  background: var(--sx-grain), color-mix(in srgb, var(--sx-bg), var(--sx-ink) 4%);
+  box-shadow: var(--sx-shadow-float), 0 0 0 1px var(--sx-border-strong);
+  color: var(--sx-ink);
+  animation: sx-select-in 220ms var(--sx-ease-travel);
+}
+
+.sx-select-bar > div {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.sx-select-bar > .sx-select-head {
+  flex: 1;
+  min-width: 0;
+}
+
+@keyframes sx-select-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+.sx-select-count {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--sx-text-body);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sx-select-close,
+.sx-select-do {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--sx-text-body);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.sx-select-close {
+  width: 44px;
+  padding: 0;
+}
+
+.sx-select-do[data-strong] {
+  margin-left: 4px;
+  background: var(--sx-tint-2);
+}
+
+.sx-select-do[data-danger] {
+  background: var(--sx-danger-tint);
+  color: var(--sx-danger-ink);
+}
+
+.sx-select-do:disabled {
+  background: none;
+  color: var(--sx-disabled-ink);
+}
+
+@media (hover: hover) {
+  :is(.sx-select-close, .sx-select-do:not([data-strong], :disabled)):hover {
+    background: var(--sx-tint-2);
+  }
+}
+
+:is(.sx-select-close, .sx-select-do):focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 1px;
+}
+
+/* ---- In a hand: over the top bar, and over the row of places ---- */
+.sx-select-hand > div {
+  position: fixed;
+  z-index: calc(var(--sx-z-bar) + 2);
+  right: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  background: var(--sx-bg);
+  color: var(--sx-ink);
+}
+
+.sx-select-hand > .sx-select-head {
+  top: 0;
+  gap: 4px;
+  height: calc(56px + env(safe-area-inset-top, 0px));
+  padding: env(safe-area-inset-top, 0px) 8px 0 6px;
+  border-radius: 0 0 24px 24px;
+  box-shadow: 0 1px 0 var(--sx-border);
+  animation: sx-select-fade 160ms linear;
+}
+
+.sx-select-hand .sx-select-count {
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.sx-select-hand .sx-select-head > .sx-select-do {
+  color: var(--sx-accent);
+  font-size: 1rem;
+}
+
+.sx-select-hand > .sx-select-foot {
+  bottom: 0;
+  gap: 10px;
+  height: var(--sx-row-room, 70px);
+  padding: 0 16px env(safe-area-inset-bottom, 0px);
+  border-radius: 24px 24px 0 0;
+  box-shadow: 0 -1px 0 var(--sx-border);
+  animation: sx-select-up 260ms var(--sx-ease-travel);
+}
+
+.sx-select-hand .sx-select-foot > .sx-select-do {
+  flex: 1 1 0;
+  height: 48px;
+  margin: 0;
+  padding: 0 8px;
+  border-radius: 16px;
+  font-size: 1rem;
+}
+
+.sx-select-hand .sx-select-foot > .sx-select-do:disabled {
+  background: var(--sx-tint-1);
+}
+
+@keyframes sx-select-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes sx-select-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+/* ---- The round box on a picture ---- */
+.sx-select-mark {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: start;
+  width: 44px;
+  height: 44px;
+  padding: 5px;
+  border: 0;
+  background: none;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sx-select-mark > span {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--sx-bg);
+  box-shadow: inset 0 0 0 2px var(--sx-control-border), 0 0 0 2px var(--sx-bg);
+  color: #fff;
+}
+
+.sx-select-mark svg {
+  width: 15px;
+  height: 15px;
+  opacity: 0;
+  transform: scale(0.4);
+  transition: transform 200ms var(--sx-spring-solid), opacity 90ms linear;
+}
+
+.sx-select-mark[data-picked] > span {
+  background: #1d55ee;
+  box-shadow: 0 0 0 2px var(--sx-bg);
+}
+
+.sx-select-mark[data-picked] svg {
+  opacity: 1;
+  transform: none;
+}
+
+[data-selecting] .sx-select-mark {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@media (hover: hover) {
+  .sx-crow:hover > .sx-select-mark {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .sx-select-mark:hover:not([data-picked]) > span {
+    box-shadow: inset 0 0 0 2px var(--sx-accent), 0 0 0 2px var(--sx-bg);
+  }
+}
+
+.sx-crow[data-picked],
+.sx-crow[data-picked]:not([data-open]) .sx-crow-press:hover {
+  background: color-mix(in srgb, var(--sx-accent) 10%, var(--sx-bg));
+}
+
+/* In a hand it stands at the end of the row, under the thumb, and the picture stays whole. */
+@media (max-width: 899px) {
+  .sx-select-mark {
+    top: 50%;
+    right: 6px;
+    left: auto;
+    place-items: center;
+    margin-top: -22px;
+    padding: 0;
+  }
+
+  .sx-select-mark > span {
+    background: none;
+    box-shadow: inset 0 0 0 2px var(--sx-control-border);
+  }
+
+  .sx-select-mark[data-picked] > span {
+    box-shadow: none;
+  }
+
+  [data-selecting] .sx-crow-words {
+    padding-right: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.sx-select-bar, .sx-select-hand > div) {
+    animation: none;
+  }
+
+  .sx-select-mark svg {
+    transition: none;
+  }
+}

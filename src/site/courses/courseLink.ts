@@ -6,7 +6,7 @@ import { courseIdFromLink, courseIdToAdd } from './courseIds'
 import { readCourse, type CourseFromFile } from './courseFile'
 import { installOfficialCourseById } from './installCourse'
 import { syntaxCourse } from './realCourses'
-import { readSavedCourses, saveCourse, type CourseToSave } from './saved'
+import { clearLeftLibrary, readLeftLibrary, readSavedCourses, saveCourse, type CourseToSave } from './saved'
 
 /** A course found somewhere, ready to be added to the Library. */
 export interface FoundCourse {
@@ -49,6 +49,7 @@ export function syntaxCourseIn(url: URL, ownHost: string = window.location.host)
 }
 
 const firstLesson = (lessons: readonly { id: string }[] | undefined) => lessons?.[0]?.id ?? 'lesson-1'
+const OFFLINE = 'You are offline. Try this link again when you are back.'
 const FULL = "Couldn't add that course on this device. Free some space and try again."
 
 function toAdd(draft: CourseFromFile, record: (id: string) => CourseToSave, id: () => string): FoundCourse {
@@ -119,25 +120,34 @@ async function published(serverId: string): Promise<FoundCourse | LinkAnswer | n
   return id ? { kind: 'have', id, name: read.course.name, doc: read.course.doc } : foundInFile(read.course, 'link')
 }
 
-export async function findSyntaxCourse(id: string, email?: string): Promise<LinkAnswer> {
+export async function findSyntaxCourse(id: string): Promise<LinkAnswer> {
   const here = readSavedCourses().find(record => record.serverId === id || record.id === id)
-  if (here) return { kind: 'have', id: here.id, name: here.name, doc: here.doc ?? syntaxCourse(here.id) ?? null }
+  if (here) {
+    const doc = here.doc ?? syntaxCourse(here.id) ?? null
+    if (!doc || !readLeftLibrary().has(here.id)) return { kind: 'have', id: here.id, name: here.name, doc }
+    // It was taken out of the Library and its copy is still here, so adding it is putting it back.
+    const back = () => {
+      clearLeftLibrary(here.id)
+      return { ok: true as const, id: here.id, firstLessonId: firstLesson(doc.lessons) }
+    }
+    return { kind: 'found', course: { id: here.id, name: here.name, author: here.author, quietLine: here.quietLine, changed: '', doc, add: back } }
+  }
   let course: FoundCourse | LinkAnswer | null | 'offline' = foundInSyntax(id)
   if (!course && serverUrl()) {
     course = await onAccount(id)
     if (!course) course = await published(id)
   }
   if (course && course !== 'offline' && 'kind' in course) return course
-  if (course === 'offline') return { kind: 'problem', say: "You're offline. Try this link again when you're back.", offline: true }
+  if (course === 'offline') return { kind: 'problem', say: OFFLINE, offline: true }
   if (course) return { kind: 'found', course }
   logWarn('add', 'add.link_course_missing', 'A Syntax link named a course this account cannot open.', { id })
   return {
     kind: 'problem',
-    say: `That course isn't on ${email ?? 'this account'} and isn't published. Check that your AI is connected to the same account.`,
+    say: 'This course is private, or on another account. Ask whoever made it to publish it.',
   }
 }
 
-const NO_COURSE = 'No Syntax course there. Paste the link your AI gave you, or the address of a .syntax file.'
+const NO_COURSE = 'There is no course at this link. Check it, or add the file.'
 
 async function fileAddress(url: URL): Promise<LinkAnswer> {
   if (url.protocol !== 'https:') return { kind: 'problem', say: NO_COURSE }
@@ -149,14 +159,14 @@ async function fileAddress(url: URL): Promise<LinkAnswer> {
     logWarn('add', 'add.link_invalid_manifest', 'Link JSON failed course validation.', { errors: read.errors })
   } catch (error) {
     logWarn('add', 'add.link_fetch_failed', 'Failed to fetch a course from link.', { reason: error instanceof Error ? error.message : String(error) })
-    if (!navigator.onLine) return { kind: 'problem', say: "You're offline. Try this link again when you're back." }
+    if (!navigator.onLine) return { kind: 'problem', say: OFFLINE }
   }
   return { kind: 'problem', say: NO_COURSE }
 }
 
-export async function openCourseLink(pasted: string, email?: string): Promise<LinkAnswer> {
+export async function openCourseLink(pasted: string): Promise<LinkAnswer> {
   const url = addressIn(pasted)
-  if (!url) return { kind: 'problem', say: "That isn't a link." }
+  if (!url) return { kind: 'problem', say: 'This is not a link. A course link starts with https://.' }
   const id = syntaxCourseIn(url)
-  return id ? findSyntaxCourse(id, email) : fileAddress(url)
+  return id ? findSyntaxCourse(id) : fileAddress(url)
 }

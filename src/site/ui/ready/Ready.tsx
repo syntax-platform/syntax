@@ -16,30 +16,6 @@ export const DrawnAhead = createContext(false)
 export const FIRST_OF_LIST = 8
 
 /**
- * Whether what opens inside `near` should be there yet: from the first time it is open, or before that once `near` is
- * close to the window and there is nothing else to do. Not while it is not `wanted`. `index` is where it is in its list.
- */
-export function useMadeAhead(near: RefObject<Element | null>, open: boolean, index: number, wanted = true): boolean {
-  const along = useContext(DrawnAhead) && MAKES_AHEAD && wanted && index < FIRST_OF_LIST
-  const [made, setMade] = useState(open || along)
-  if (open && !made) setMade(true)
-  useEffect(() => {
-    if (made || !wanted || !MAKES_AHEAD) return
-    let idle = () => {}
-    const seen = new IntersectionObserver(([entry]) => {
-      idle()
-      if (entry!.isIntersecting) idle = whenIdle(() => startTransition(() => setMade(true)))
-    }, { rootMargin: '50%' })
-    seen.observe(near.current!)
-    return () => {
-      idle()
-      seen.disconnect()
-    }
-  }, [near, made, wanted])
-  return open || (made && MAKES_AHEAD)
-}
-
-/**
  * `Activity` puts what is in it out of sight with `display: none`, which throws its styles and layout away, and does so again
  * every time something in it is drawn anew. Takes that off, now and each time, for what has its own way of being out of sight.
  */

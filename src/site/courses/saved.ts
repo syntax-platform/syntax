@@ -240,18 +240,15 @@ export function readLeftLibrary(): Set<string> {
   return new Set(readIds(SITE_LIBRARY_LEFT_KEY))
 }
 
-export function markLeftLibrary(id: string): void {
-  const next = readLeftLibrary()
-  if (next.has(id)) return
-  next.add(id)
-  writeIds(SITE_LIBRARY_LEFT_KEY, next)
+/** Takes courses out of the Library. Their progress stays, and so do the courses. */
+export function markLeftLibrary(...ids: string[]): void {
+  const left = readLeftLibrary()
+  if (ids.some(id => !left.has(id))) writeIds(SITE_LIBRARY_LEFT_KEY, [...left, ...ids])
 }
 
-export function clearLeftLibrary(id: string): void {
-  const next = readLeftLibrary()
-  if (!next.has(id)) return
-  next.delete(id)
-  writeIds(SITE_LIBRARY_LEFT_KEY, next)
+export function clearLeftLibrary(...ids: string[]): void {
+  const left = readLeftLibrary()
+  if (ids.some(id => left.has(id))) writeIds(SITE_LIBRARY_LEFT_KEY, [...left].filter(id => !ids.includes(id)))
 }
 
 export function readInstalledOrder(): string[] {

@@ -16,7 +16,9 @@ import {
 } from '../../courses'
 import { installOfficialCourseById } from '../../courses/installCourse'
 import { SYNTAX_MAKER } from '../../courses/maker'
+import { docFromLegacy } from '../../courses/fromDoc'
 import { realCourses } from '../../courses/realCourses'
+import { isLevel } from '@syntax-platform/course'
 
 const BASE = 1_765_000_000_000
 const HOUR = 3_600_000
@@ -138,6 +140,51 @@ const LONG_LIBRARY_EXTRAS: readonly { id: string; name: string; subject: string;
   { id: 'long-interest-growth', name: 'How Compounding Accelerates', subject: 'Math', hue: 'amber', art: 'arc', lessons: 3, finished: 3, openedHoursAgo: 200 },
 ]
 
+/** More of somebody's own: name, subject, level, lessons, finished. */
+const MORE: readonly (readonly [string, string, string, number, number])[] = [
+  ['Lines and Their Slopes', 'Algebra', 'high-school', 5, 1], ['Adding Unlike Fractions', 'Fractions', 'middle-school', 4, 4],
+  ['Angles in a Triangle', 'Geometry', 'middle-school', 3, 0], ['The Area Under a Curve', 'Calculus', 'university', 6, 2],
+  ['Cells and What Is in Them', 'Biology', 'high-school', 5, 0], ['Balancing an Equation', 'Chemistry', 'high-school', 4, 1],
+  ['Why Things Fall', 'Physics', 'high-school', 4, 4], ['Repeating Code', 'Python', 'beginner', 5, 2],
+  ['Asking a Database', 'SQL', 'intermediate', 4, 0], ['Boxes on a Web Page', 'CSS', 'beginner', 3, 0],
+  ['How a Poem Moves', 'Literature', 'high-school', 3, 1], ['Commas That Matter', 'Grammar', 'middle-school', 4, 0],
+  ['Writing an Opening', 'Writing', 'high-school', 3, 0], ['The Road to Confederation', 'History', 'high-school', 4, 0],
+  ['How a Bill Becomes Law', 'Civics', 'high-school', 3, 3], ['Ordering Food in French', 'French', 'beginner', 5, 1],
+  ['Past Tense in Spanish', 'Spanish', 'intermediate', 4, 0], ['Why Rivers Bend', 'Geography', 'middle-school', 3, 0],
+  ['Chords You Already Know', 'Music', 'beginner', 4, 0], ['Reading a Pay Slip', 'Finance', 'beginner', 3, 0],
+  ['Supply and Demand', 'Economics', 'high-school', 4, 2], ['Quadratics by Factoring', 'Quadratics', 'high-school', 5, 0],
+  ['Sine and Cosine', 'Trigonometry', 'high-school', 4, 0], ['The Mean and the Median', 'Statistics', 'middle-school', 3, 0],
+  ['Chance With Two Dice', 'Probability', 'middle-school', 3, 3], ['Stars and How They End', 'Astronomy', 'beginner', 4, 0],
+  ['Functions That Call Themselves', 'Recursion', 'advanced', 4, 0], ['Lists and Loops', 'Python', 'beginner', 4, 0],
+  ['Acids and Bases', 'Chemistry', 'high-school', 4, 0], ['Reading a Map', 'Geography', 'middle-school', 3, 0],
+  ['Forces in Balance', 'Physics', 'high-school', 4, 0], ['Vectors in the Plane', 'Vectors', 'university', 5, 0],
+]
+
+const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+
+/** As many of your own courses as asked for, up to 32, with every subject and level, and the first made just now. */
+export function saveOwnCourses(count: number, justMade = true): void {
+  const progress: Record<string, unknown> = { ...readUnifiedCourseState().progress }
+  MORE.slice(0, count).forEach(([name, subject, level, size, finished], index) => {
+    const id = `own-${slug(name)}`
+    const lessons = Array.from({ length: size }, (_, at) => ({ id: `${id}-${at + 1}`, name: `Part ${at + 1}` }))
+    const doc = docFromLegacy({ id, name, subject, lessons, author: 'You', quietLine: `Work out ${name.toLowerCase()} by trying it, and see why it holds.` })
+    saveCourse({ id, name, doc: { ...doc, ...(isLevel(level) ? { level } : {}) }, source: index % 9 === 4 ? 'link' : 'device' })
+    const openedAt = finished > 0 ? Date.now() - (index + 1) * 5 * HOUR : null
+    progress[id] = {
+      completedLessonIds: lessons.slice(0, finished).map(lesson => lesson.id),
+      lastOpenedLessonId: finished > 0 ? (lessons[finished] ?? lessons[0]!).id : null,
+      lastOpenedAt: openedAt,
+      finishedAt: finished >= size ? openedAt : null,
+    }
+  })
+  const records = JSON.parse(localStorage.getItem(SAVED_COURSES_KEY)!) as { id: string; installedAt: number }[]
+  records.filter(record => record.id.startsWith('own-')).forEach((record, index) => { record.installedAt = Date.now() - (index + 9) * DAY })
+  localStorage.setItem(SAVED_COURSES_KEY, JSON.stringify(records))
+  saveProgress(progress)
+  if (justMade) saveJustMadeCourse()
+}
+
 /** A 28-course library (7 official + 1 Just Made + 20 extra) for testing curved carousel scroll at scale. */
 export function saveLongLibrary(): void {
   saveCourses(FULL_LIBRARY)
@@ -166,5 +213,8 @@ export function saveLongLibrary(): void {
       finishedAt: finishedAll ? openedAt : null,
     }
   }
+  const records = JSON.parse(localStorage.getItem(SAVED_COURSES_KEY)!) as { id: string; installedAt: number }[]
+  records.filter(record => record.id.startsWith('long-')).forEach((record, index) => { record.installedAt = Date.now() - (index + 20) * DAY })
+  localStorage.setItem(SAVED_COURSES_KEY, JSON.stringify(records))
   saveProgress(progress)
 }

@@ -1,11 +1,11 @@
 import { useEffect, useRef } from 'react'
-import { Plus } from 'lucide-react'
+import { CircleCheck, Plus } from 'lucide-react'
 import { SearchBox } from '../ui/searchBox'
 import { FilterMenu, type FilterMenuGroup } from '../ui/menu/FilterMenu'
 import type { ChoiceGroup } from './choices'
 
 const ANY = 'any'
-const EVERYTHING: Record<string, string> = { progress: 'Any Progress', subject: 'All Types' }
+const EVERYTHING: Record<string, string> = { progress: 'Any Progress', subject: 'All Types', level: 'Any Level' }
 
 export interface LibraryToolsProps {
   query: string
@@ -15,6 +15,8 @@ export interface LibraryToolsProps {
   narrowings: readonly ChoiceGroup[]
   onClear: () => void
   sort: { value: string; options: ReadonlyArray<{ id: string; label: string }>; onPick: (id: string) => void }
+  /** Not given when there is nothing to select. */
+  onSelect?: () => void
   onNavigate: (path: string) => void
 }
 
@@ -28,7 +30,7 @@ function startsSearch(event: KeyboardEvent): boolean {
 }
 
 /** Search, Filter and Add over the top of the list: quiet until they are wanted (library.css). */
-export function LibraryTools({ query, onQuery, onSearchKey, narrowings, onClear, sort, onNavigate }: LibraryToolsProps) {
+export function LibraryTools({ query, onQuery, onSearchKey, narrowings, onClear, sort, onSelect, onNavigate }: LibraryToolsProps) {
   const root = useRef<HTMLDivElement>(null)
   useEffect(() => {
     // Focused as the key goes down, the field gets the letter itself.
@@ -78,6 +80,11 @@ export function LibraryTools({ query, onQuery, onSearchKey, narrowings, onClear,
         triggerTestId="library-filter"
         groups={groups}
       />
+      {onSelect && (
+        <button type="button" className="sx-library-add" aria-label="Select Courses" data-testid="library-select" onClick={onSelect}>
+          <CircleCheck size={20} strokeWidth={2} aria-hidden="true" />
+        </button>
+      )}
       <button type="button" className="sx-library-add" aria-label="Add a Course" data-testid="library-add" onClick={() => onNavigate('/add')}>
         <Plus size={20} strokeWidth={2} aria-hidden="true" />
       </button>

@@ -85,7 +85,7 @@ function seedDevCourses(preset: DevCreatePreset): MadeCourse[] {
     for (let i = 0; i < 40; i += 1) {
       const base = available[i % available.length]!
       const name =
-        i === 0
+        i === 6
           ? 'An Exceptionally Thorough Introduction to Modular Clocks, Wave Harmonics, and Repeating Patterns in Everyday Science'
           : `${base.name} ${i >= available.length ? `Part ${Math.floor(i / available.length) + 1}` : ''}`.trim()
       const id = `dev-made-${i + 1}`

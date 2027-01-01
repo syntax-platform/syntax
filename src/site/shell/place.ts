@@ -78,7 +78,8 @@ export function scrollToDepth(top: number): void {
 function show(next: Place, back = false) {
   returned = back
   if (next.path !== '/') under = null
-  shown = next
+  // Add a Course stands over the page you are on, so Home stays as it was behind it.
+  shown = next.path === '/add' ? { ...next, open: shown.open } : next
   for (const watch of watchers) watch()
 }
 
@@ -193,8 +194,7 @@ export function parentOf(path: string): string {
   if (first === 'dev') return '/dev'
   if (first === 'maker') return '/library'
   if (first === 'create' && second) return '/create'
-  if (first === 'add') return '/settings/courses'
   if (first === 'assignments' && second) return '/assignments'
-  if (first === 'get') return '/library'
+  if (first === 'add' || first === 'get') return '/library'
   return '/'
 }

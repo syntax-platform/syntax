@@ -15,7 +15,9 @@ function open(path = '/library', searchPath?: string) {
 }
 const rows = () => screen.queryAllByTestId('library-course-row').map(row => row.dataset.courseId!)
 const row = (id: string) => screen.getAllByTestId('library-course-row').find(item => item.dataset.courseId === id)!
-const opened = () => screen.queryByTestId('open-course')?.dataset.courseId ?? null
+const lead = () => screen.queryByTestId('library-banner')?.dataset.courseId ?? null
+const openLead = () => fireEvent.click(screen.getByTestId('library-banner-open'))
+const opened = () => document.querySelector<HTMLElement>('[data-testid="library-open"]:not([inert]) [data-testid="open-course"]')?.dataset.courseId ?? null
 const lessons = () => within(screen.getByRole('list', { name: 'Lessons' })).getAllByTestId(/^open-lesson-/)
 const typed = (words: string) => fireEvent.change(screen.getByTestId('library-search'), { target: { value: words } })
 
@@ -28,22 +30,51 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('The Library', () => {
-  it('opens with the course you were in, and a press on another opens that one, one at a time', () => {
+  it('has the course you were in over the list and not in it as well, and a press opens any course in the tray', () => {
     open()
-    expect(opened()).toBe(PART_WAY)
+    expect(lead()).toBe(PART_WAY)
+    expect(rows()).not.toContain(PART_WAY)
+    expect(opened()).toBeNull()
     fireEvent.click(row(NOT_STARTED))
     expect(opened()).toBe(NOT_STARTED)
-    expect(screen.getAllByTestId('open-course')).toHaveLength(1)
-    // Pressed again in a narrow window it shuts.
+    // The list stays in use: another press on the same one puts it away.
     fireEvent.click(row(NOT_STARTED))
     expect(opened()).toBeNull()
-    // It stays shut for the visit, which the next test is part of.
-    fireEvent.click(row(PART_WAY))
+    openLead()
     expect(opened()).toBe(PART_WAY)
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    expect(opened()).toBeNull()
+    expect(screen.getByTestId('page-library')).toBeTruthy()
+  })
+
+  it('starts the next lesson from the banner in one press', async () => {
+    open()
+    expect(screen.getByTestId('library-banner-start').textContent).toBe('Continue')
+    fireEvent.click(screen.getByTestId('library-banner-start'))
+    expect(await screen.findByTestId('page-lesson-remake')).toBeTruthy()
+  })
+
+  it('selects several, removes them in one go, and puts them all back on Undo', async () => {
+    open()
+    fireEvent.click(screen.getByTestId('library-select'))
+    // While selecting, the banner's course is in the list like the others.
+    expect(lead()).toBeNull()
+    expect(rows()).toContain(PART_WAY)
+    const all = rows()
+    fireEvent.click(row(all[0]!))
+    fireEvent.click(row(all[2]!), { shiftKey: true })
+    expect(screen.getByTestId('select-bar').textContent).toContain('3 Selected')
+    fireEvent.click(screen.getByTestId('select-remove'))
+    await waitFor(() => expect(screen.queryByTestId('select-bar')).toBeNull())
+    expect(getSiteCourses().courses).toHaveLength(all.length - 3)
+    const notice = await screen.findByText(/^3 Courses left your Library/)
+    fireEvent.click(within(notice.closest<HTMLElement>('[data-sonner-toast]')!).getByRole('button', { name: 'Undo' }))
+    await waitFor(() => expect(getSiteCourses().courses).toHaveLength(all.length))
   })
 
   it('leads with the next lesson, which opens on one press, and a locked one says what to finish first', async () => {
     const loc = open()
+    openLead()
     const next = lessons().find(item => item.hasAttribute('data-next'))!
     expect(next.getAttribute('aria-label')).toMatch(/^Continue: Lesson 3, /)
     expect(next.getAttribute('href')).toBe(`/course/${PART_WAY}/lesson/${next.dataset.testid!.replace('open-lesson-', '')}`)
@@ -68,8 +99,8 @@ describe('The Library', () => {
     saveCourses()
     setCourseEnabled(PART_WAY, false)
     open()
-    fireEvent.click(row(PART_WAY))
-    if (opened() !== PART_WAY) fireEvent.click(row(PART_WAY))
+    if (lead() === PART_WAY) openLead()
+    else fireEvent.click(row(PART_WAY))
     expect(screen.queryByRole('list', { name: 'Lessons' })).toBeNull()
     fireEvent.click(screen.getByTestId('open-course-turn-on'))
     expect(lessons().length).toBeGreaterThan(0)
@@ -79,12 +110,14 @@ describe('The Library', () => {
     open()
     const done = readCourseProgress(PART_WAY).completedLessonIds
     expect(done.length).toBeGreaterThan(0)
+    openLead()
     fireEvent.click(screen.getByTestId('course-menu'))
     fireEvent.click(await screen.findByTestId('course-remove'))
-    await waitFor(() => expect(rows()).not.toContain(PART_WAY))
+    await waitFor(() => expect(lead()).not.toBe(PART_WAY))
+    expect(rows()).not.toContain(PART_WAY)
     expect(readCourseProgress(PART_WAY).completedLessonIds).toEqual(done)
     fireEvent.click(within(await screen.findByTestId('site-notice')).getByRole('button', { name: 'Undo' }))
-    await waitFor(() => expect(rows()).toContain(PART_WAY))
+    await waitFor(() => expect(lead()).toBe(PART_WAY))
     expect(getSiteCourses().courses.find(course => course.id === PART_WAY)!.progress.completedLessonIds).toEqual(done)
   })
 
@@ -135,8 +168,8 @@ describe('The Library', () => {
     expect(rows()).toContain(NOT_STARTED)
     expect(rows().length).toBeLessThan(all)
     typed('')
-    fireEvent.click(row(NOT_STARTED))
-    if (opened() !== NOT_STARTED) fireEvent.click(row(NOT_STARTED))
+    if (lead() === NOT_STARTED) openLead()
+    else fireEvent.click(row(NOT_STARTED))
     const first = lessons().find(item => item.hasAttribute('data-next'))!
     expect(first.getAttribute('aria-label')).toContain('Add and Start')
     fireEvent.click(first)

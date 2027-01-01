@@ -1,0 +1,186 @@
+/* A course in a list (CourseFace.tsx). */
+.sx-crow {
+  position: relative;
+  border-radius: 20px;
+  background: var(--sx-bg);
+}
+
+.sx-crow-press {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 14px;
+  width: 100%;
+  min-height: 72px;
+  padding: 8px;
+  border: 0;
+  border-radius: 20px;
+  background: none;
+  color: var(--sx-ink);
+  font: inherit;
+  text-align: left;
+}
+
+.sx-crow-picture {
+  display: block;
+  width: 56px;
+  height: 56px;
+}
+
+.sx-crow-picture .sx-lesson-picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 14px;
+}
+
+.sx-crow-picture .sx-pixels {
+  object-fit: cover;
+}
+
+.sx-crow-words {
+  display: block;
+  min-width: 0;
+}
+
+.sx-crow-title {
+  display: block;
+  overflow: hidden;
+  font-size: 1.0625rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sx-crow-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 3px;
+  color: var(--sx-ink-muted);
+  font-size: var(--sx-text-meta);
+  line-height: 1.35;
+}
+
+.sx-crow-new {
+  color: var(--sx-accent);
+  font-weight: 700;
+}
+
+.sx-crow[data-open] .sx-crow-new {
+  color: inherit;
+}
+
+.sx-crow-line .sx-lesson-steps {
+  flex: none;
+  gap: 3px;
+  width: 76px;
+  height: 6px;
+}
+
+@media (hover: hover) {
+  .sx-crow:not([data-open]) .sx-crow-press:hover {
+    background: var(--sx-tint-1);
+  }
+}
+
+.sx-crow:not([data-open]) .sx-crow-press:active {
+  background: var(--sx-tint-2);
+}
+
+.sx-crow-press:focus-visible {
+  outline: 3px solid var(--sx-accent);
+  outline-offset: -3px;
+}
+
+.sx-crow[data-muted] .sx-crow-picture {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+/* The open one wears its course's colour. */
+.sx-crow[data-open] {
+  z-index: 1;
+  background: var(--ground-floor);
+}
+
+.sx-crow[data-open] .sx-crow-press {
+  color: #fff;
+}
+
+.sx-crow[data-open] .sx-crow-line {
+  color: rgb(255 255 255 / 0.9);
+}
+
+.sx-crow[data-open] .sx-crow-press:focus-visible {
+  outline-color: #fff;
+}
+
+/* Into its next lesson from the list itself: there on the open one, and on any other under the mouse. */
+.sx-crow-play {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-top: -22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--sx-ink);
+  opacity: 0;
+}
+
+.sx-crow-play::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 4px;
+  border-radius: 50%;
+  background: var(--sx-tint-3);
+}
+
+.sx-crow-play svg {
+  width: 15px;
+  height: 15px;
+  margin-left: 2px;
+}
+
+.sx-crow-play {
+  isolation: isolate;
+}
+
+.sx-crow[data-open] > .sx-crow-play {
+  color: color-mix(in srgb, var(--course-l), #000 12%);
+  opacity: 1;
+}
+
+.sx-crow[data-open] > .sx-crow-play::before {
+  background: #fff;
+}
+
+.sx-crow-play:active::before {
+  transform: scale(0.92);
+}
+
+.sx-crow-play:focus-visible {
+  outline: 3px solid var(--sx-accent);
+  opacity: 1;
+}
+
+.sx-crow[data-open] > .sx-crow-play:focus-visible {
+  outline-color: #fff;
+  outline-offset: -2px;
+}
+
+@media (hover: hover) {
+  .sx-crow:hover > .sx-crow-play {
+    opacity: 1;
+  }
+}

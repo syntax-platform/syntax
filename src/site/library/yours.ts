@@ -1,4 +1,4 @@
-import { typeOf } from '@syntax-platform/course'
+import { LEVEL_NAMES, SUBJECT_SHELVES, typeOf } from '@syntax-platform/course'
 import type { SiteCourse, SavedCourse } from '../courses'
 import { isMadeWithAi } from './aiLessons'
 import { courseHas } from '../search/find'
@@ -22,34 +22,78 @@ export interface YourLesson {
   course: LibraryCourse
   origin: LessonOrigin
   madeWithAi: boolean
+  /** Here since today and not opened yet. */
+  fresh: boolean
 }
 
-/** A course an AI made this week and nobody has opened yet stands first. */
-const NEW_FOR_MS = 7 * 86_400_000
+const DAY_MS = 86_400_000
+/** Added this lately and never opened, a course says New. */
+const NEW_FOR_MS = DAY_MS
+/** Added this lately, a course nobody has opened may still stand in Recent. */
+const LATELY_MS = 7 * DAY_MS
 
-/** The Library's sections when nothing is narrowed, in order. The first is drawn large. */
-const GROUPS = [
-  { state: 'in-progress', title: 'Continue' },
-  { state: 'not-started', title: 'Not Started' },
-  { state: 'finished', title: 'Finished' },
-] as const
+/** Up to this many courses are one list that fits the eye. More are put in groups. */
+const ONE_LIST = 8
+const RECENT = 5
+/** Of those, how many may be courses not opened yet, so a day of making many never hides the one you were in. */
+const RECENT_UNOPENED = 3
 
 export function readYourLessons(
   courses: readonly SiteCourse[],
   records: readonly SavedCourse[],
+  now = Date.now(),
 ): YourLesson[] {
   const recordById = new Map(records.map(record => [record.id, record]))
-  return courses.map(site => ({
-    site,
-    course: siteCourseToLibraryCourse(site),
-    origin: originOf(site, recordById.get(site.id)),
-    madeWithAi: site.origin === 'madeWithAi' || isMadeWithAi(site.author),
-  }))
+  return courses.map(site => {
+    const course = siteCourseToLibraryCourse(site)
+    return {
+      site,
+      course,
+      origin: originOf(site, recordById.get(site.id)),
+      madeWithAi: site.origin === 'madeWithAi' || isMadeWithAi(site.author),
+      fresh: !course.hasOpenedLesson && now - course.addedAt < NEW_FOR_MS,
+    }
+  })
+}
+
+/** What you would look for first: what is new, then what you were in, the last one first. Finished courses are not. */
+function recentOf(lessons: readonly YourLesson[], now: number): YourLesson[] {
+  const unopened = lessons
+    .filter(({ course }) => !course.hasOpenedLesson && now - course.addedAt < LATELY_MS)
+    .sort((a, b) => b.course.addedAt - a.course.addedAt)
+    .slice(0, RECENT_UNOPENED)
+  const started = lessons.filter(({ course }) => getCourseState(course) === 'in-progress')
+  const at = ({ course }: YourLesson) => course.lastOpenedAt ?? course.addedAt
+  return [...unopened, ...started].sort((a, b) => Number(b.fresh) - Number(a.fresh) || at(b) - at(a)).slice(0, RECENT)
+}
+
+export interface LibraryGroup {
+  id: string
+  title: string
+  lessons: YourLesson[]
+}
+
+/** The types in the order they always stand in, so one is found where it was. One course is no group: those stand together. */
+function byType(lessons: readonly YourLesson[]): LibraryGroup[] {
+  const types = new Map<string, YourLesson[]>()
+  for (const lesson of lessons) {
+    const type = typeOf(lesson.course.subject) ?? ''
+    types.set(type, [...(types.get(type) ?? []), lesson])
+  }
+  const place = (type: string) => (SUBJECT_SHELVES as readonly string[]).indexOf(type) >>> 0
+  const groups = [...types]
+    .filter(([type, inside]) => type && inside.length > 1)
+    .sort(([a], [b]) => place(a) - place(b) || a.localeCompare(b))
+    .map(([type, inside]) => ({ id: `type-${type.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`, title: type, lessons: inside }))
+  const grouped = new Set(groups.flatMap(group => group.lessons))
+  const rest = lessons.filter(lesson => !grouped.has(lesson))
+  return rest.length > 0 ? [...groups, { id: 'rest', title: groups.length > 0 ? 'More' : 'Your Courses', lessons: rest }] : groups
 }
 
 function passes(lesson: YourLesson, filters: LibraryFilters, bundleIds: readonly string[] | null): boolean {
   if (filters.progress !== 'all' && getCourseState(lesson.course) !== filters.progress) return false
   if (filters.subject && typeOf(lesson.course.subject) !== filters.subject) return false
+  if (filters.level && lesson.site.level !== filters.level) return false
   if (filters.origin && lesson.origin !== filters.origin) return false
   return !bundleIds || bundleIds.includes(lesson.course.id)
 }
@@ -66,6 +110,7 @@ export function arrangeYours(input: {
   const courses = lessons.map(lesson => lesson.course)
   const states = getVisibleStripStates(courses)
   const subjects = getAvailableSubjects(courses)
+  const levels = Object.values(LEVEL_NAMES).filter(level => lessons.some(lesson => lesson.site.level === level))
   const origins = ORIGIN_LABELS.filter(([origin]) => lessons.some(lesson => lesson.origin === origin))
   const bundles = bundlesInLibrary(new Set(courses.map(course => course.id)))
 
@@ -74,18 +119,19 @@ export function arrangeYours(input: {
   const filters: LibraryFilters = {
     progress: states.includes(chosen.progress) ? chosen.progress : 'all',
     subject: chosen.subject && subjects.includes(chosen.subject) ? chosen.subject : null,
+    level: levels.some(level => level === chosen.level) ? chosen.level : null,
     // Kept while such lessons exist, even when they are all there is: Official Only is a switch, and a switch stays where it was put.
     origin: origins.some(([origin]) => origin === chosen.origin) ? chosen.origin : null,
     bundle: bundles.some(bundle => bundle.id === chosen.bundle) ? chosen.bundle : null,
   }
   const bundle = bundles.find(item => item.id === filters.bundle) ?? null
-  const filterCount = [filters.progress !== 'all', filters.subject, filters.origin, filters.bundle].filter(Boolean).length
+  const filterCount = [filters.progress !== 'all', filters.subject, filters.level, filters.origin, filters.bundle].filter(Boolean).length
 
   const found = lessons.filter(lesson => courseHas(lesson.site, query))
   const countWith = (patch: Partial<LibraryFilters>, bundleIds = bundle?.courseIds ?? null) =>
     found.filter(lesson => passes(lesson, { ...filters, ...patch }, bundleIds)).length
 
-  const toggle = <K extends 'subject' | 'origin' | 'bundle'>(key: K, value: LibraryFilters[K]) =>
+  const toggle = <K extends 'subject' | 'level' | 'origin' | 'bundle'>(key: K, value: LibraryFilters[K]) =>
     onChoose({ [key]: filters[key] === value ? null : value })
 
   // How far along is one more question in the Filter menu: the sections below already show it at a glance.
@@ -107,6 +153,15 @@ export function arrangeYours(input: {
       active: filters.subject,
       items: subjects.map(subject => ({ key: subject, label: subject, count: countWith({ subject }) })),
       onPick: key => toggle('subject', key),
+    })
+  }
+  if (levels.length > 1) {
+    narrowings.push({
+      key: 'level',
+      heading: 'Level',
+      active: filters.level,
+      items: levels.map(level => ({ key: level, label: level, count: countWith({ level }) })),
+      onPick: key => toggle('level', key),
     })
   }
   if (origins.length > 1) {
@@ -134,28 +189,15 @@ export function arrangeYours(input: {
   const ids = bundle ? bundle.courseIds : sortLibraryCourses(kept.map(lesson => lesson.course), order).map(course => course.id)
   const shown = ids.flatMap(id => byId.get(id) ?? [])
 
-  // Looking at everything in the usual order, AI-made courses not yet opened sit first in Just Made, then Continue
-  // (large, with Last Played marked), then Not Started and Finished. No course is duplicated across sections.
+  // Everything, in the usual order: a few stand as one list, with what is new first. Many are Recent and then their types.
   const grouped = filterCount === 0 && !query.trim() && order === 'active'
-  // Just Made holds only what has never been opened: the first open, anywhere, moves a course on at once.
-  const isJustMadeAi = (lesson: YourLesson) =>
-    lesson.madeWithAi && !lesson.course.hasOpenedLesson && now - lesson.course.addedAt < NEW_FOR_MS
-
-  const justMade = grouped
-    ? [...shown.filter(isJustMadeAi)].sort((a, b) => b.course.addedAt - a.course.addedAt)
-    : []
-  const justMadeIds = new Set(justMade.map(lesson => lesson.course.id))
-
-  const groups: Array<{ state: 'just-made' | 'in-progress' | 'not-started' | 'finished'; title: string; lessons: YourLesson[] }> = grouped
-    ? [
-        ...(justMade.length > 0 ? [{ state: 'just-made' as const, title: 'Just Made', lessons: justMade }] : []),
-        ...GROUPS.map(({ state, title }) => ({
-          state,
-          title,
-          lessons: shown.filter(lesson => !justMadeIds.has(lesson.course.id) && getCourseState(lesson.course) === state),
-        })).filter(group => group.lessons.length > 0),
-      ]
-    : []
+  const recent = grouped ? recentOf(shown, now) : []
+  const rest = shown.filter(lesson => !recent.includes(lesson))
+  const groups: LibraryGroup[] = !grouped || shown.length === 0
+    ? []
+    : shown.length <= ONE_LIST
+      ? [{ id: 'all', title: 'Your Courses', lessons: [...recent, ...rest] }]
+      : [...(recent.length > 0 ? [{ id: 'recent', title: 'Recent', lessons: recent }] : []), ...byType(rest)]
 
   const activeLessons = grouped
     ? shown.filter(lesson => getCourseState(lesson.course) === 'in-progress')

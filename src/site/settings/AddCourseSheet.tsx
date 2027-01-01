@@ -1,19 +1,18 @@
-import type { CourseDoc } from '@syntax-platform/course'
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { useAccount } from '../account'
+import { levelName, type CourseDoc } from '@syntax-platform/course'
+import { useEffect, useRef, useState } from 'react'
+import { FilePlus2, Link } from 'lucide-react'
 import { logInfo, logWarn } from '../core/log'
-import { officialCourses } from '../courses'
+import { oneLine } from '../course/oneLine'
+import { CourseTags, levelTag, subjectTag, tagsOf } from '../courseRow/CourseTags'
 import { syncCoursesWithServer } from '../courses/account'
 import { readCourseFile } from '../courses/courseFile'
-import { addressIn, foundInFile, foundInSyntax, openCourseLink, type FoundCourse, type LinkAnswer } from '../courses/courseLink'
+import { addressIn, foundInFile, openCourseLink, type FoundCourse, type LinkAnswer } from '../courses/courseLink'
 import { coverOfDoc } from '../courses/fromDoc'
 import { readSavedCourses } from '../courses/saved'
-import { connectPath } from '../create/createPlace'
 import { CourseGround, courseColorVars } from '../home/HomeDecor'
-import { LessonObject, LessonTile } from '../pixelCards/LessonTile'
+import { LessonObject } from '../pixelCards/LessonTile'
 import type { NavigateOptions } from '../shell/place'
 import { Key } from '../ui/key'
-import { pressLink } from '../ui/page'
 import { Sheet } from '../ui/sheet'
 import { markHasHadCourse } from '../welcome/hadCourse'
 import { plainCover } from './tabs/installedItems'
@@ -28,7 +27,7 @@ export interface AddCourseSheetProps {
 }
 
 /** What was found, waiting for the person to say yes. */
-type Shown = { kind: 'found'; course: FoundCourse; from: 'file' | 'link' | 'syntax' } | Extract<LinkAnswer, { kind: 'have' }>
+type Shown = { kind: 'found'; course: FoundCourse; from: 'file' | 'link' } | Extract<LinkAnswer, { kind: 'have' }>
 
 /** How long typing rests before the link is looked up. A pasted one is looked up at once. */
 const TYPING_RESTS = 600
@@ -36,14 +35,15 @@ const TYPING_RESTS = 600
 const lessonsLine = (count: number) => `${count} ${count === 1 ? 'Lesson' : 'Lessons'}`
 const coursePath = (id: string) => `/course/${encodeURIComponent(id)}`
 
-/** The one place to add a course: a link, a file, or one of Syntax's own. One an AI made arrives by itself. */
+/** Adding a course: its file, or else its link. It stands over the page you are on. A course an AI made arrives by itself. */
 export function AddCourseSheet({ open, isOffline, onClose, onNavigate, onNotice }: AddCourseSheetProps) {
-  const account = useAccount()
   const fileInput = useRef<HTMLInputElement>(null)
   const pasted = useRef(false)
   const resting = useRef<number | undefined>(undefined)
   /** Counts what was asked, so only the answer to the last question is shown. */
   const asked = useRef(0)
+  const [linking, setLinking] = useState(false)
+  const [dragged, setDragged] = useState(false)
   const [link, setLink] = useState('')
   const [busy, setBusy] = useState(false)
   const [shown, setShown] = useState<Shown | null>(null)
@@ -52,6 +52,7 @@ export function AddCourseSheet({ open, isOffline, onClose, onNavigate, onNotice 
   // Each opening starts clean; while it leaves it keeps what it showed.
   useEffect(() => {
     if (!open) return
+    setLinking(false)
     setLink('')
     setBusy(false)
     setShown(null)
@@ -90,7 +91,7 @@ export function AddCourseSheet({ open, isOffline, onClose, onNavigate, onNotice 
     const read = await readCourseFile(file)
     if (!read.ok) {
       logWarn('add', 'add.file_invalid', 'Selected file is not a valid Syntax course.', { errors: read.errors })
-      setProblem("This file isn't a Syntax course. Choose another file.")
+      setProblem('This file is not a Syntax course. Choose one that ends in .syntax.')
       return
     }
     setShown({ kind: 'found', course: foundInFile(read.course, 'file'), from: 'file' })
@@ -101,7 +102,7 @@ export function AddCourseSheet({ open, isOffline, onClose, onNavigate, onNotice 
     if (!text.trim()) return
     const mine = asked.current
     setBusy(true)
-    const answer = await openCourseLink(text, account?.email)
+    const answer = await openCourseLink(text)
     if (mine !== asked.current) return
     setBusy(false)
     if (answer.kind === 'problem') setProblem(answer.say)
@@ -135,18 +136,37 @@ export function AddCourseSheet({ open, isOffline, onClose, onNavigate, onNotice 
     clear()
   }
 
-  const pick = (id: string) => {
-    clear()
-    const course = foundInSyntax(id)
-    if (course) setShown({ kind: 'found', course, from: 'syntax' })
-  }
-
   const found = shown?.kind === 'found' ? shown : null
-  // Syntax's own courses that are not in this Library, as it was when the pop-up opened.
-  const picks = useMemo(() => {
-    if (!open) return []
-    const here = new Set(readSavedCourses().map(record => record.id))
-    return officialCourses().filter(course => !here.has(course.id))
+
+  // Anywhere in the window will do: a file let go beside the pop-up would otherwise open in the browser and leave Syntax.
+  const drop = useRef(chooseFile)
+  drop.current = chooseFile
+  useEffect(() => {
+    if (!open) return
+    const holdsFile = (event: DragEvent) => event.dataTransfer?.types.includes('Files') ?? false
+    const over = (event: DragEvent) => {
+      if (!holdsFile(event)) return
+      event.preventDefault()
+      setDragged(true)
+    }
+    const leave = (event: DragEvent) => {
+      if (!event.relatedTarget) setDragged(false)
+    }
+    const dropped = (event: DragEvent) => {
+      if (!holdsFile(event)) return
+      event.preventDefault()
+      setDragged(false)
+      void drop.current(event.dataTransfer?.files[0] ?? null)
+    }
+    window.addEventListener('dragover', over)
+    window.addEventListener('dragleave', leave)
+    window.addEventListener('drop', dropped)
+    return () => {
+      setDragged(false)
+      window.removeEventListener('dragover', over)
+      window.removeEventListener('dragleave', leave)
+      window.removeEventListener('drop', dropped)
+    }
   }, [open])
 
   return (
@@ -155,7 +175,6 @@ export function AddCourseSheet({ open, isOffline, onClose, onNavigate, onNotice 
       onClose={onClose}
       title="Add a Course"
       testId="add-course"
-      width="wide"
       footer={shown ? (
         <div className="sx-add-keys">
           <Key tone="quiet" size="small" width="full" data-testid="add-back" onClick={startOver}>Back</Key>
@@ -172,39 +191,31 @@ export function AddCourseSheet({ open, isOffline, onClose, onNavigate, onNotice 
             line={shown.kind === 'have' ? 'In Your Library' : shown.course.author && `By ${shown.course.author}`}
             doc={shown.kind === 'found' ? shown.course.doc : shown.doc}
           />
-          {found?.course.quietLine && <p className="sx-add-about">{found.course.quietLine}</p>}
+          {found?.course.quietLine && <p className="sx-add-about">{oneLine(found.course.quietLine)}</p>}
           {found?.course.changed && <p className="sx-add-muted" data-testid="add-import-changed">{found.course.changed}</p>}
           {problem && <p className="sx-add-problem" role="alert" data-testid="add-import-error">{problem}</p>}
         </div>
       ) : (
-        <div className="sx-add">
-          <form
-            className="sx-add-link"
-            onSubmit={event => {
-              event.preventDefault()
-              void look(link)
-            }}
-          >
-            <input
-              type="text"
-              inputMode="url"
-              autoCapitalize="off"
-              autoComplete="off"
-              autoCorrect="off"
-              spellCheck={false}
-              enterKeyHint="go"
-              value={link}
-              onPaste={() => { pasted.current = true }}
-              onChange={event => changeLink(event.target.value)}
-              placeholder="Paste a Course Link"
-              aria-label="Course Link"
-              className="sx-add-input"
-              data-testid="add-link-input"
-            />
-            <span className="sx-add-looking" role="status">{busy ? 'Looking' : ''}</span>
-          </form>
-          {problem && <p className="sx-add-problem" role="alert" data-testid="add-import-error">{problem}</p>}
-          {isOffline && <p className="sx-add-muted" data-testid="add-link-offline-note">You're offline. A file still works.</p>}
+        <div className="sx-add" data-dragged={dragged || undefined}>
+          <div className="sx-add-ways">
+            <Key width="full" data-testid="add-choose-file-btn" onClick={() => fileInput.current?.click()}>
+              <FilePlus2 strokeWidth={2.2} aria-hidden="true" />
+              {dragged ? 'Drop It Here' : 'Add File'}
+            </Key>
+            <Key
+              tone="quiet"
+              width="full"
+              aria-label="Add a Link"
+              aria-expanded={linking}
+              data-testid="add-link-btn"
+              onClick={() => {
+                startOver()
+                setLinking(!linking)
+              }}
+            >
+              <Link strokeWidth={2.2} aria-hidden="true" />
+            </Key>
+          </div>
           <input
             ref={fileInput}
             type="file"
@@ -216,25 +227,41 @@ export function AddCourseSheet({ open, isOffline, onClose, onNavigate, onNotice 
               event.target.value = ''
             }}
           />
-          <div className="sx-add-keys">
-            <Key tone="quiet" size="small" width="full" data-testid="add-choose-file-btn" onClick={() => fileInput.current?.click()}>Choose a File</Key>
-            <Key tone="quiet" size="small" width="full" data-testid="add-connect-ai" onClick={() => onNavigate(connectPath())}>Connect Your AI</Key>
-          </div>
-          {picks.length > 0 && (
-            <ul className="sx-add-picks" aria-label="Courses by Syntax">
-              {picks.map(course => (
-                <li key={course.id}>
-                  <LessonTile
-                    lesson={plainCover(course)}
-                    line={lessonsLine(course.lessons.length)}
-                    href={`/get/course/${encodeURIComponent(course.id)}`}
-                    testId={`add-pick-${course.id}`}
-                    onClick={event => pressLink(event, () => pick(course.id))}
-                  />
-                </li>
-              ))}
-            </ul>
+          {linking && (
+            <form
+              className="sx-add-link"
+              onSubmit={event => {
+                event.preventDefault()
+                void look(link)
+              }}
+            >
+              <input
+                type="text"
+                inputMode="url"
+                autoCapitalize="off"
+                autoComplete="off"
+                autoCorrect="off"
+                spellCheck={false}
+                enterKeyHint="go"
+                autoFocus
+                value={link}
+                onPaste={() => { pasted.current = true }}
+                onChange={event => changeLink(event.target.value)}
+                placeholder="Paste a Course Link"
+                aria-label="Course Link"
+                aria-invalid={Boolean(problem) || undefined}
+                aria-describedby={problem ? 'add-problem' : undefined}
+                className="sx-add-input"
+                data-testid="add-link-input"
+              />
+              <span className="sx-add-looking" role="status">{busy ? 'Looking' : ''}</span>
+            </form>
           )}
+          {problem ? (
+            <p id="add-problem" className="sx-add-problem" role="alert" data-testid="add-import-error">{problem}</p>
+          ) : linking && isOffline ? (
+            <p className="sx-add-muted" data-testid="add-link-offline-note">You are offline, so a link cannot be opened. A file still works.</p>
+          ) : null}
         </div>
       )}
     </Sheet>
@@ -255,6 +282,7 @@ function FoundCard({ name, line, doc }: { name: string; line: string; doc: Cours
           {line && <span>{line}</span>}
           {doc && <span>{lessonsLine(doc.lessons.length)}</span>}
         </p>
+        {doc && <div className="sx-on-course"><CourseTags tags={tagsOf(subjectTag(doc.subject), levelTag(levelName(doc)))} /></div>}
       </div>
     </div>
   )
