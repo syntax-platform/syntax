@@ -4,8 +4,8 @@ import { it } from 'node:test'
 import { LEVELS, OFFERED, offeredOf, type LessonDoc, type PageDoc } from '@syntax-platform/course'
 import { courseLessonTypes } from '@syntax-platform/course/parts'
 import { checkPlan, levelOf, type Plan, type PlanInput } from '@syntax-platform/course/plan'
-import { ASKING, BEFORE_YOU_SEND, CORE, CORE_AGAIN, COURSE_CLIMBS, COURSE_OPENS, HOW_TO_WRITE, SUBJECTS } from '../src/guidance.ts'
-import { afterLesson, howToPlan, keyOf, planGoesOn, planKept, planNextUnit } from '../src/teach.ts'
+import { ASKING, BEFORE_YOU_SEND, CORE, CORE_AGAIN, COURSE_CLIMBS, COURSE_OPENS, EXPLAIN_AGAIN, HOW_TO_WRITE, SUBJECTS } from '../src/guidance.ts'
+import { afterLesson, explainAgain, howToPlan, keyOf, planGoesOn, planKept, planNextUnit } from '../src/teach.ts'
 
 const all = courseLessonTypes()
 const lessonTypes = offeredOf(all)
@@ -84,6 +84,14 @@ it('goes on to the next unit in the same course', () => {
   const text = afterLesson({ ...plan(), units: ['Loops'] }, 'c1', made(3), lessonTypes)
   assert.equal(text, planNextUnit({ ...plan(), units: ['Loops'] }, 'c1', 'Loops'))
   holds(text, '{"courseId":"c1","unit":"Loops"}', CORE_AGAIN)
+})
+
+it('hands the explanations of a lesson back once more, with what a reader trips on and the question after each', () => {
+  const told = (body: string) => ({ id: 't', kind: 'text', input: { body } }) as PageDoc
+  const again = explainAgain(plan(), written('one', ask, told('Yeast eats sugar. It makes gas. The gas is trapped.'), ask))!
+  holds(again, EXPLAIN_AGAIN, '## The Voice', 'The reader: never wrote code', '"at":1', 'is chopped up', JSON.stringify((ask.input as { prompt: string }).prompt), '[{"at":1,"input":{"body":"..."}}]')
+  assert.ok(again.length <= 7500, `${again.length} characters`)
+  assert.equal(explainAgain(plan(), written('two', ask, order)), null)
 })
 
 it('keeps every answer to a size that a free chat has room for', () => {

@@ -1,6 +1,7 @@
 // Real dollars. A dollar sign opens maths in every text of a course, so "10% of $40 is $4" shows "40 is " as a formula,
 // and "it costs $5" never closes. An AI writes both all the time, and what it means is clear, so the amount is put in
 // words before the page is checked.
+import { mathsSaid } from './parts/core/steps.js'
 
 const AMOUNT = /^\$(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(k\b|m\b| (?:thousand|million|billion|trillion)\b)?/i
 const WORDS_IN_IT = /\d[,.;:]?\s+[a-z]{2,}|[a-z]{2,}\s+[a-z]{2,}|(?:^|\s)(?:is|of|to|or|and|for|the|from|at|in)(?:\s|$)|\n\s*\n/i
@@ -49,13 +50,13 @@ const SAID = new Set(['body', 'prompt', 'why', 'whyRight', 'hint', 'say', 'title
 /** What a learner picks. Beside code it may be what a program prints, and that is never reworded. */
 const PICKED = new Set(['label', 'left', 'right', 'answer'])
 
-/** A page as an AI sent it, with the real dollars of its texts in words. */
+/** A page as an AI sent it, with its maths between single $ signs and the real dollars of its texts in words. */
 export function moneySaid<Page>(page: Page): Page {
   const beside = JSON.stringify(page) ?? ''
-  if (!beside.includes('$')) return page
+  if (!/\$|\\[[(]/.test(beside)) return page
   const code = beside.includes('`') || /"(?:code|language)":/.test(beside)
   const walk = (value: unknown, name = '', above = ''): unknown => {
-    if (typeof value === 'string') return SAID.has(name) || name === 'before' || (name === 'text' && above === 'before') || (PICKED.has(name) && !code) ? dollarsSaid(value) : value
+    if (typeof value === 'string') return SAID.has(name) || name === 'before' || (name === 'text' && above === 'before') || (PICKED.has(name) && !code) ? dollarsSaid(mathsSaid(value)) : value
     if (Array.isArray(value)) return value.map(one => walk(one, name, above))
     if (!value || typeof value !== 'object') return value
     return Object.fromEntries(Object.entries(value).map(([key, one]) => [key, walk(one, key, name)]))

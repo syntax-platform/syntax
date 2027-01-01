@@ -3,9 +3,9 @@
 import { randomUUID } from 'node:crypto'
 import { eq } from 'drizzle-orm'
 import { asPassage, onePerPlace, plainly, subjectKey, withPicturesLike, type CourseDoc, type LessonDoc, type Problem } from '@syntax-platform/course'
-import { checkPlan, closedPlan, cluesMended, courseOf, howToMend, lessonProblems, levelOf, mendPages, nextLesson, pagesNamed, tidyPages, withoutExtras, wordsMet, type Plan, PlanInput, type PlannedWord } from '@syntax-platform/course/plan'
+import { checkPlan, closedPlan, cluesMended, courseOf, explanationsIn, howToMend, lessonProblems, levelOf, mendPages, nextLesson, pagesNamed, tidyPages, withoutExtras, wordsMet, type Plan, PlanInput, type PlannedWord } from '@syntax-platform/course/plan'
 import { SUBJECTS } from '@syntax-platform/mcp/guidance'
-import { afterLesson, howToPlan, keyOf, planNextUnit, planGoesOn, planKept } from '@syntax-platform/mcp/teach'
+import { afterLesson, explainAgain, howToPlan, keyOf, planNextUnit, planGoesOn, planKept } from '@syntax-platform/mcp/teach'
 import type { FirstQuestions } from '@syntax-platform/course/first-questions'
 import { NOT_CHECKED } from '@syntax-platform/course/work/apart'
 import { applyCourseOps, checkWholeCourse, createCourse, readCourse, requireRole } from './courses.ts'
@@ -198,6 +198,15 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
   const misshaped = ofThis.some(problem => (problem as Problem).code === 'shape-invalid-type')
   const poor = [...(readable && !misshaped ? lessonProblems(plan, course, lesson, words, OFFERED) : []), ...ofThis]
   const here = (at: string) => at.replace(/^lessons\[\d+\]\.?/, '').replace(/^(pages\[\d+\])\.input(?=\.)/, '$1') || 'pages'
+  const keepDraft = (refused: number[], problems: Problem[], explained = draft?.explained) => changePlan(db, courseId, now => ({ ...now, drafts: { ...now.drafts, [lessonId]: {
+    pages: lesson.pages as unknown as Record<string, unknown>[], words, refused, problems, ...(explained ? { explained } : {}),
+  } } }))
+  // A first draft of an explanation is seldom clear. A lesson that is right has them written again once, before it is saved.
+  const again = poor.length || draft?.explained ? null : explainAgain(plan, lesson)
+  if (again) {
+    await keepDraft(explanationsIn(lesson.pages).map(({ at }) => at), [], true)
+    return { ...fail(422, 'The questions are right, and they are kept. Before the lesson is saved, write its explanations again.'), courseId, lessonId, next: again }
+  }
   const saved = poor.length
     ? { ...fail(422, 'The lesson is not ready.'), problems: onceEach(poor.map(problem => ({ ...problem, at: here(problem.at) }))) }
     : course
@@ -209,7 +218,7 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
     // Where a problem is, as the one who wrote the lesson knows it.
     const problems = saved.problems.map(problem => ({ ...problem, at: here(problem.at) }))
     if (problems.every(problem => (problem as { code?: string }).code === NOT_CHECKED)) return { ...saved, error: 'This lesson could not be checked just now. Try again in a minute.', problems, next: 'Nothing was saved. In a minute, send the whole lesson again, as it is.' }
-    if (readable) await changePlan(db, courseId, now => ({ ...now, drafts: { ...now.drafts, [lessonId]: { pages: lesson.pages as unknown as Record<string, unknown>[], words, refused: pagesNamed(problems), problems } } }))
+    if (readable) await keepDraft(pagesNamed(problems), problems)
     return { ...saved, problems, next: readable ? howToMend(problems) : 'Nothing was saved. Every page needs its lesson type in "kind", and the fields of that type. Send the whole lesson again.' }
   }
   await changePlan(db, courseId, ({ drafts, ...now }) => {

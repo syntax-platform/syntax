@@ -26,7 +26,24 @@ export function stepOf(line: string): StepLine | null {
   return { left, right, ...(note ? { note } : {}) }
 }
 
-const EQUATION = /=|<|>|≤|≥|≈|\\(?:leq?|geq?|approx)(?![a-zA-Z])/
+const CODE = /(```[\s\S]*?(?:```|$)|`[^`\n]*`)/
+const BULLET = /^\s*(?:[-*]|\d+[.)])\s/
+/** Maths as an AI often sends it, between $$ signs or in LaTeX brackets, in the one way Syntax reads: $ signs, and a sum
+ *  that stands alone with one step to a line. Code is left as it is. */
+export function mathsSaid(text: string): string {
+  if (!/\$\$|\\[[(]/.test(text)) return text
+  return text.split(CODE).map((part, n) => (n % 2 ? part : part
+    .replace(/\\\((.+?)\\\)/g, (_, latex: string) => `$${latex.trim()}$`)
+    .replace(/\$\$([^$]+)\$\$|\\\[([\s\S]+?)\\\]/g, (_, dollars: string | undefined, brackets: string, at: number, all: string) => {
+      const steps = (dollars ?? brackets).replace(/\\(?:begin|end)\{[a-z]+\*?\}/g, '').split(/\\\\|\n/).map(step => step.replaceAll('&', '').trim()).filter(Boolean).map(step => `$${step}$`)
+      const lead = all.slice(all.lastIndexOf('\n', at - 1) + 1, at)
+      const rest = all.slice(at + _.length).split('\n')[0]!
+      if (/[^\s.,;]/.test(rest) || BULLET.test(lead)) return steps.join(', ')
+      return (lead.trim() ? '\n\n' : '') + steps.join('\n')
+    }))).join('')
+}
+
+const EQUATION =/=|<|>|≤|≥|≈|\\(?:leq?|geq?|approx)(?![a-zA-Z])/
 /** The equations inside the sentences of a text, by paragraph. Steps on lines of their own are not among them. */
 export const equationsInWords = (text: string): string[][] =>
   text.replace(/```[\s\S]*?```/g, '').split('\n').filter(line => !stepOf(line))

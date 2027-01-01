@@ -9,6 +9,13 @@ let t: Awaited<ReturnType<typeof setupHttp>>
 before(async () => (t = await setupHttp()))
 after(() => t.close())
 
+/** A lesson that is right comes back once for its explanations. These tests keep them as they are. */
+const callTool = async (client: Client, name: string, args: object) => {
+  const call = () => client.callTool({ name, arguments: args as Record<string, unknown> }) as Promise<any>
+  const first = await call()
+  return /## The Second Look/.test(first.content[0].text) ? call() : first
+}
+
 const read = (id: string) => ({ id, kind: 'text', input: { body: 'A loop asks its question again after every round, and runs once more while the answer is yes. So something inside has to change each time, because an answer that never changes never lets the loop end.' } })
 const ask = (id: string, hint?: string, prompt = 'What is printed last?') => ({
   id, kind: 'choose-one',
@@ -21,7 +28,7 @@ it('refuses a poor course and a poor edit with every line to fix, and saves a go
   const client = new Client({ name: 'small-ai', version: '1' })
   await client.connect(new StreamableHTTPClientTransport(new URL(`${t.base}/mcp`), { requestInit: { headers: { authorization: `Bearer ${(await t.connect(ann)).tokens.access_token}` } } }))
   const call = async (name: string, args: object) => {
-    const result = await client.callTool({ name, arguments: args as any }) as any
+    const result = await callTool(client, name, args)
     return { refused: !!result.isError, text: result.content[0].text as string, ...result.structuredContent }
   }
 
@@ -69,7 +76,7 @@ it('takes an AI from its request to a finished course, telling it each next step
   const client = new Client({ name: 'small-ai', version: '1' })
   await client.connect(new StreamableHTTPClientTransport(new URL(`${t.base}/mcp`), { requestInit: { headers: { authorization: `Bearer ${(await t.connect(cat)).tokens.access_token}` } } }))
   const call = async (name: string, args: object) => {
-    const result = await client.callTool({ name, arguments: args as any }) as any
+    const result = await callTool(client, name, args)
     return { refused: !!result.isError, text: result.content[0].text as string, next: result.structuredContent?.next as string | undefined, card: result._meta?.syntax }
   }
   const about = { subject: 'maths', topic: 'Counting rusty nails', learner: 'a 12 year old', asked: 'Why does my bike rust?', experience: 'unsaid', length: 'short' }
@@ -126,7 +133,7 @@ it('resumes SNC2D optics in a fresh browser client and finishes only after the r
   }
   let client = await connect('openai-mcp')
   async function call(name: string, args: Record<string, unknown>): Promise<Record<string, unknown> & { text: string }> {
-    const result = await client.callTool({ name, arguments: args })
+    const result = await callTool(client, name, args)
     const content = result.content as { text: string }[]
     assert.ok(!result.isError, content[0]?.text)
     return { ...result.structuredContent as Record<string, unknown>, text: content[0]!.text }
@@ -186,7 +193,7 @@ it('rejects a Python-only task in JavaScript and accepts a corrected two-page le
     requestInit: { headers: { authorization: `Bearer ${(await t.connect('user_js_runtime')).tokens.access_token}` } },
   }))
   const call = async (name: string, args: Record<string, unknown>): Promise<Record<string, unknown> & { text: string; failed: boolean }> => {
-    const result = await client.callTool({ name, arguments: args })
+    const result = await callTool(client, name, args)
     return { ...result.structuredContent as Record<string, unknown>, failed: !!result.isError, text: (result.content as { text: string }[])[0]!.text }
   }
   try {

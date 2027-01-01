@@ -30,6 +30,7 @@ export { EXAMPLE_LESSONS }
 export * from './example-pages.js'
 export { subjectWords } from './names.js'
 export { PICTURE_ASK } from './pictures.js'
+export { stumbles } from './voice.js'
 
 /** The most lessons in one plan. A bigger subject is made a part at a time, so each part is good. */
 export const PLAN_LESSONS = 8
@@ -558,7 +559,7 @@ export function mendPages(draft: Draft | undefined, sent: readonly unknown[]): {
   // A weak AI told of pages 1 and 4 may send 2 and 5. Taken at its word, it would spoil two good pages and mend none.
   const refused = draft.refused ?? []
   const names = (by: number) => refused.length > 0 && refused.every(at => changes.some(({ n, said }) => said && n === at + by))
-  if (!names(0) && names(1) && changes.every(({ n = 0, said }) => said && n > 0)) for (const change of changes) change.n! -= 1
+  if (!names(0) && names(1) && changes.every(({ n = 0, page, said }) => said && n > 0 && [undefined, draft.pages[n - 1]?.kind].includes((page as Loose | null)?.kind))) for (const change of changes) change.n! -= 1
   // Just the refused pages again, in their order and of their lesson types, with no number or with it in the wrong place.
   const again = [...refused].sort((a, b) => a - b)
   if (again.length === changes.length && changes.every(({ n, page, said }, i) => !said && n === -1 && (page as Loose | null)?.kind === draft.pages[again[i]!]?.kind)) changes.forEach((change, i) => { change.n = again[i]! })

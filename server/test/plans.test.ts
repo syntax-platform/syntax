@@ -21,7 +21,12 @@ async function ai() {
   const t = await setup()
   const { tokens } = await t.connect('u1')
   const as = tokens.access_token as string
-  return { ...t, as, send: (path: string, body: unknown, who = as) => t.call('POST', path, who, body) }
+  const send = async (path: string, body: unknown, who = as) => {
+    const first = await t.call('POST', path, who, body)
+    // A lesson that is right comes back once for its explanations. These tests keep them as they are.
+    return /## The Second Look/.test(first.body.next ?? '') ? t.call('POST', path, who, body) : first
+  }
+  return { ...t, as, send }
 }
 
 test('a course is planned, then written a lesson at a time, each answer saying what is next', async () => {
@@ -59,6 +64,25 @@ test('a course is planned, then written a lesson at a time, each answer saying w
   const more = await send('/api/plans', { ...plan, courseId: kept.courseId, lessons: [{ name: 'Ask a Question', can: 'read what somebody types', asks: 'Where does the answer go?', teach: 'input', trap: 'the answer is text', words: [] }] })
   assert.match(more.body.text, /lessonId "ask-a-question"/)
   assert.equal((await send(lessons, { lessonId: 'ask-a-question', pages: [finish('Yes'), ...pages] })).body.version, 3)
+  await close()
+})
+
+test('a lesson that is right is kept, and saved once its explanations were written again', async () => {
+  const { send, call, as, close } = await ai()
+  const { body: kept } = await send('/api/plans', plan)
+  const write = (sent: object[]) => call('POST', `/api/plans/${kept.courseId}/lessons`, as, { lessonId: 'make-it-talk', pages: sent })
+  const first = await write(opening)
+  assert.equal(first.status, 422)
+  assert.match(first.body.error, /The questions are right, and they are kept/)
+  assert.match(first.body.next, /## The Second Look[\s\S]*## The Voice[\s\S]*## Your Explanations/)
+  assert.deepEqual((await call('GET', '/api/courses', as)).body.courses, [])
+  const at = opening.findIndex(page => (page as { kind: string }).kind === 'text')
+  const body = 'Java is a language for telling a computer what to do. People use it to make games and apps.'
+  const second = await write([{ at, input: { body } }])
+  assert.equal(second.status, 200, JSON.stringify(second.body))
+  const { course } = (await call('GET', `/api/courses/${kept.courseId}`, as)).body
+  assert.equal(course.lessons[0].pages.length, opening.length)
+  assert.equal(course.lessons[0].pages[at].input.body, body)
   await close()
 })
 
