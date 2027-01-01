@@ -2,7 +2,7 @@
 // are made from packages/course/src/first-questions.ts, so an app that is added later needs nothing here.
 import type { CallToolResult, Tool } from '@modelcontextprotocol/server'
 import { MCP_APP_MIME_TYPE } from '@syntax-platform/course/actions'
-import { EXPERIENCE, EXPERIENCES, LENGTH, LENGTHS, lessonsInPart, partsOf, QUESTIONS, USUAL_LENGTH, type FirstQuestions, type Length } from '@syntax-platform/course/first-questions'
+import { asksTwice, EXPERIENCE, EXPERIENCES, LENGTH, LENGTHS, lessonsInPart, partsOf, QUESTIONS, USUAL_LENGTH, type FirstQuestions, type Length } from '@syntax-platform/course/first-questions'
 import { questionsHtml } from './own.ts'
 
 const either = (words: readonly string[]) => new Intl.ListFormat('en-GB', { type: 'disjunction' }).format(words)
@@ -12,14 +12,14 @@ const sentence = (words: string) => words[0]!.toUpperCase() + words.slice(1)
 export function inOneMessage({ topic, asks }: FirstQuestions): string {
   return [
     ...(asks.includes('experience') ? [`${QUESTIONS.experience(topic)} ${sentence(either(EXPERIENCES.map(one => EXPERIENCE[one].said)))}?`] : []),
-    ...(asks.includes('length') ? [`${QUESTIONS.length} ${sentence(either(LENGTHS.map((one, n) => `${LENGTH[one].name.toLowerCase()} (${LENGTH[one].minutes}${n ? '' : ' minutes'})`)))}?`] : []),
+    ...(asks.includes('length') ? [`${QUESTIONS.length} ${sentence(either(LENGTHS.map((one, n) => `${LENGTH[one].name.toLowerCase()} (${LENGTH[one].minutes}${n ? '' : ' minutes'}${one === 'extreme' ? `, ${QUESTIONS.notAdvised}` : ''})`)))}?`] : []),
     'Or say "just start".',
   ].join(' ')
 }
 
-/** The key that says the person was asked twice about the longest course. */
+/** The key that says the person was asked twice about one of the longest courses. */
 export const IS_SURE = 'sure'
-const SURE = `"${QUESTIONS.sure} It is about ${LENGTH.extreme.minutes} minutes. ${QUESTIONS.notAdvised}"`
+const SURE = `"${QUESTIONS.sure} ${QUESTIONS.experimental}"`
 
 /** What to send once the person answered. */
 function thenPlan({ asks, experience, length }: FirstQuestions): string {
@@ -29,7 +29,7 @@ function thenPlan({ asks, experience, length }: FirstQuestions): string {
     ...(asks.includes('experience') ? [`- "experience": ${either(EXPERIENCES.map(one => `"${one}" (${EXPERIENCE[one].said})`))}`] : []),
     ...(asks.includes('length') ? [
       `- "length": ${either(LENGTHS.map(one => `"${one}"`))}`,
-      `- For "extreme" also "key": "${IS_SURE}", once they said they are sure. If they did not, ask: ${SURE}`,
+      `- For ${either(LENGTHS.filter(asksTwice).map(one => `"${one}"`))} also "key": "${IS_SURE}", once they said they are sure. If they did not, ask: ${SURE}`,
     ] : []),
     `If they say "just start", or leave it to you: ${[...(asks.includes('experience') ? ['experience "unsaid"'] : []), ...(asks.includes('length') ? [`length "${USUAL_LENGTH}"`] : [])].join(' and ')}. Do not ask twice.`,
   ].join('\n')
@@ -47,7 +47,7 @@ const askInCard = (questions: FirstQuestions) => [
   taskSheet.replace('in the same message ', ''), thenPlan(questions),
 ].join('\n\n')
 
-export const askIfSure = `Nothing is planned yet. If the person has not said they are sure of extreme, ask them: ${SURE} Then call plan_course again with "key": "${IS_SURE}", or with the shorter length they choose. If they already said it, call it now with that key.`
+export const askIfSure = `Nothing is planned yet. If the person has not said they are sure of a course this long, ask them: ${SURE} Then call plan_course again with "key": "${IS_SURE}", or with the shorter length they choose. If they already said it, call it now with that key.`
 
 /** What to plan for the length the person chose. */
 export function planForLength(length: Length): string {

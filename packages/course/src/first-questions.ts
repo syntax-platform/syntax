@@ -7,6 +7,9 @@ export type Experience = (typeof EXPERIENCES)[number]
 export const LENGTHS = ['short', 'medium', 'long', 'very-long', 'extreme'] as const
 export type Length = (typeof LENGTHS)[number]
 
+/** So long that the person is asked once more before they start. */
+export const asksTwice = (length: Length | undefined): boolean => length === 'very-long' || length === 'extreme'
+
 /** Where "just start" begins. */
 export const USUAL_LENGTH: Length = 'medium'
 
@@ -32,7 +35,9 @@ export const QUESTIONS = {
   experience: (topic: string) => `How well do you know ${topic}?`,
   length: 'How long should it be?',
   sure: 'Are you sure?',
-  notAdvised: 'Not recommended for most people.',
+  notAdvised: 'not recommended',
+  /** Between stars is in italics. */
+  experimental: 'XL and Extreme are experimental, take a long time, and often will not finish on *non-paid* accounts. Use at your own discretion.',
 } as const
 export type Question = 'experience' | 'length'
 
@@ -44,7 +49,7 @@ export function answerSaid({ experience, length, topic }: { experience?: Experie
   return [
     !experience ? 'Just start.' : experience === 'new' ? `I am new to ${topic}.` : `I know ${topic} ${EXPERIENCE[experience].said}.`,
     `${LENGTH[length].name}, about ${LENGTH[length].minutes} minutes.`,
-    ...(length === 'extreme' ? ['I am sure.'] : []),
+    ...(asksTwice(length) ? ['I am sure.'] : []),
   ].join(' ')
 }
 

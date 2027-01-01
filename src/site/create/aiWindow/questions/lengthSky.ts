@@ -1,5 +1,5 @@
-// The picture in the length slider: one small canvas and the knob over it. `place` runs from 0, the shortest, to 1.
-const STARS = 64
+// The sky behind the length slider: one canvas as large as the card, and the knob over it. `place` runs from 0, the shortest, to 1.
+const STARS = 96
 /** One square of the picture, in CSS pixels. */
 const DOT = 2
 /** Between the knob and the bar's edge. */
@@ -8,9 +8,9 @@ const clamp = (value: number) => Math.min(1, Math.max(0, value))
 const mix = (a: readonly number[], b: readonly number[], t: number) => a.map((from, n) => Math.round(from + (b[n]! - from) * t))
 const rgb = (colour: readonly number[], alpha = 1) => `rgb(${colour.join(' ')} / ${alpha})`
 
-/** From day to deep night: at the far end of the bar, and beside the knob. */
-const FAR = [[47, 107, 255], [29, 70, 214], [27, 40, 158], [24, 22, 104], [14, 11, 54]] as const
-const NEAR = [[47, 107, 255], [56, 112, 255], [84, 104, 255], [116, 92, 255], [156, 92, 255]] as const
+/** From day to deep night: over the words, and down by the slider. White reads on every one of them. */
+const HIGH = [[37, 99, 235], [30, 72, 205], [30, 42, 150], [24, 20, 92], [10, 8, 40]] as const
+const LOW = [[45, 104, 238], [52, 92, 232], [74, 76, 224], [100, 66, 222], [124, 58, 226]] as const
 function shade(steps: readonly (readonly number[])[], place: number) {
   const along = clamp(place) * (steps.length - 1)
   const from = Math.min(steps.length - 2, Math.floor(along))
@@ -36,7 +36,11 @@ export class LengthSky {
   private width = 0
   private height = 0
   private scale = 1
-  private round = 0
+  /** The bar, inside the card. */
+  private bar = { left: 0, top: 0, wide: 0, tall: 0, round: 0 }
+  /** Where words and the bar are: no star stands on those. */
+  private asked = false
+  private clear: { left: number; top: number; right: number; bottom: number }[] = []
   private speed = 0
   /** 1 while a hand is on it, then down to 0, when it stands still. */
   private life = 0
@@ -45,7 +49,7 @@ export class LengthSky {
   private last = 0
   private goal: number
 
-  constructor(private readonly canvas: HTMLCanvasElement, private readonly knob: HTMLElement, private place: number, private readonly still: boolean) {
+  constructor(private readonly canvas: HTMLCanvasElement, private readonly slider: HTMLElement, private readonly knob: HTMLElement, private place: number, private readonly still: boolean) {
     this.goal = place
     this.pen = canvas.getContext('2d')
   }
@@ -54,10 +58,32 @@ export class LengthSky {
     this.scale = Math.min(3, window.devicePixelRatio || 1)
     this.width = width
     this.height = height
-    this.round = parseFloat(getComputedStyle(this.canvas.parentElement!).borderTopLeftRadius) || 0
+    const { offsetLeft: left, offsetTop: top, offsetWidth: wide, offsetHeight: tall } = this.slider
+    this.bar = { left, top, wide, tall, round: parseFloat(getComputedStyle(this.slider).borderTopLeftRadius) || 0 }
+    this.clearWords()
     this.canvas.width = Math.round(width * this.scale)
     this.canvas.height = Math.round(height * this.scale)
     this.draw()
+  }
+
+  /** What is written over the sky changed. */
+  clearWords() {
+    const sky = this.canvas.getBoundingClientRect(), card = this.canvas.parentElement!
+    const asked = card.querySelector('.fq-sure')
+    this.asked = Boolean(asked)
+    this.clear = (asked ? [asked] : [this.slider, ...card.querySelectorAll('h2, p > *')]).map(el => {
+      const { left, top, width, height } = el.getBoundingClientRect()
+      // A heading is as wide as the card, and its words are not.
+      const words = el.tagName === 'H2' && this.pen ? Math.min(width, this.wordsWide(el)) : width
+      return { left: left - sky.left - 8, top: top - sky.top - 4, right: left - sky.left + words + 8, bottom: top - sky.top + height + 4 }
+    })
+    if (!this.frame) this.draw()
+  }
+
+  private wordsWide(el: Element) {
+    const range = document.createRange()
+    range.selectNodeContents(el)
+    return range.getBoundingClientRect?.().width ?? Infinity
   }
 
   wake() { this.held = true; this.life = 1; this.run() }
@@ -81,10 +107,10 @@ export class LengthSky {
   burst() {
     if (this.still) return
     const { goal } = this
-    const x = this.knobAt(goal)
+    const x = this.bar.left + this.knobAt(goal)
     for (let n = Math.round(3 + 30 * goal ** 1.6); n > 0; n--) {
       const life = 0.35 + Math.random() * (0.25 + 0.5 * goal)
-      this.sparks.push({ x: x - 16, y: this.height * (0.2 + Math.random() * 0.6), vx: -(60 + Math.random() * (120 + 460 * goal)), vy: (Math.random() - 0.5) * 70, left: life, life, size: Math.random() < 0.3 ? 2 : 1 })
+      this.sparks.push({ x: x - 16, y: this.bar.top + this.bar.tall * (0.2 + Math.random() * 0.6), vx: -(60 + Math.random() * (120 + 460 * goal)), vy: (Math.random() - 0.5) * 70, left: life, life, size: Math.random() < 0.3 ? 2 : 1 })
     }
     this.run()
   }
@@ -122,8 +148,8 @@ export class LengthSky {
   }
 
   private knobAt(place: number) {
-    const wide = this.knob.offsetWidth || 44
-    return EDGE + wide / 2 + clamp(place) * (this.width - wide - EDGE * 2)
+    const wide = this.knob.offsetWidth || 48
+    return EDGE + wide / 2 + clamp(place) * (this.bar.wide - wide - EDGE * 2)
   }
 
   private draw(flow = 0, going = 0) {
@@ -136,28 +162,16 @@ export class LengthSky {
     this.knob.style.transform = `translate3d(${x}px, ${shake}px, 0) translateX(-50%) scale(${1 + Math.abs(lean)}, ${1 - Math.abs(lean) * 0.5})`
 
     pen.setTransform(scale, 0, 0, scale, 0, 0)
-    pen.clearRect(0, 0, width, height)
-    // It ends round, around the knob.
-    const end = x + (this.knob.offsetWidth || 44) / 2 + EDGE
-    pen.beginPath()
-    pen.roundRect(0, 0, end, height, this.round)
-    pen.save()
-    pen.clip()
-    const ground = pen.createLinearGradient(0, 0, x, 0)
-    const [far, near] = [shade(FAR, place), shade(NEAR, place)]
-    ground.addColorStop(0, rgb(far))
-    ground.addColorStop(0.62, rgb(mix(far, near, 0.34)))
-    ground.addColorStop(1, rgb(near))
+    const ground = pen.createLinearGradient(0, 0, 0, height)
+    ground.addColorStop(0, rgb(shade(HIGH, place)))
+    ground.addColorStop(1, rgb(shade(LOW, place)))
     pen.fillStyle = ground
-    pen.fillRect(0, 0, end, height)
+    pen.fillRect(0, 0, width, height)
 
     const square = (at: number, y: number, long: number, tall: number, alpha: number) => {
       const left = Math.round(at / DOT) * DOT
       const wide = Math.max(DOT, Math.round(long / DOT) * DOT)
-      // Out from under the knob, never cut by its side.
-      const seen = clamp((x - 24 - left - wide) / 8)
-      if (alpha * seen <= 0) return
-      pen.fillStyle = `rgb(255 255 255 / ${alpha * seen})`
+      pen.fillStyle = `rgb(255 255 255 / ${alpha})`
       pen.fillRect(left, Math.round(y / DOT) * DOT, wide, tall)
     }
     for (const star of this.stars) {
@@ -167,12 +181,19 @@ export class LengthSky {
       const y = 5 + star.y * (height - 12)
       const size = star.near > 0.82 ? DOT * 2 : DOT
       const tail = Math.min(70, flow * star.near * 0.085)
-      const alpha = out * (0.28 + 0.72 * star.near)
+      if (this.clear.some(box => at + size > box.left && at < box.right && y + size > box.top && y < box.bottom)) continue
+      const alpha = out * (0.2 + 0.75 * star.near)
       // Its trail, in three steps, behind it as it flies to the left.
       if (tail > DOT * 2) for (let part = 3; part > 0; part--) square(at + size, y, (tail * part) / 3, size, alpha * 0.17)
       square(at, y, size, size, alpha)
     }
     for (const spark of this.sparks) square(spark.x, spark.y, spark.size * DOT, spark.size * DOT, spark.left / spark.life)
-    pen.restore()
+    if (this.asked) return
+    // The way come so far, round at its end around the knob.
+    const { left, top, tall, round } = this.bar
+    pen.fillStyle = 'rgb(255 255 255 / 0.26)'
+    pen.beginPath()
+    pen.roundRect(left, top, x + (this.knob.offsetWidth || 48) / 2 + EDGE, tall, round)
+    pen.fill()
   }
 }

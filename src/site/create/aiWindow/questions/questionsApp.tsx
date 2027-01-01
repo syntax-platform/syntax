@@ -1,7 +1,7 @@
 // The first questions' page: one small HTML file (packages/mcp/questions.html), served by the MCP as an MCP App.
 import { createRoot } from 'react-dom/client'
 import { App, applyDocumentTheme, applyHostFonts, applyHostStyleVariables, type McpUiHostContext } from '@modelcontextprotocol/ext-apps'
-import type { Experience, Length } from '@syntax-platform/course/first-questions'
+import { asksTwice, type Experience, type Length } from '@syntax-platform/course/first-questions'
 import '../../../core/theme/tokens.css'
 import { FirstQuestions, type Answer } from './FirstQuestions'
 import { questionsIn } from './questionsIn'
@@ -18,7 +18,7 @@ function follow(context: Partial<McpUiHostContext> | undefined) {
 
 /** The answer goes into the chat as the person's own message, and beside it what to call with it, for a small AI. */
 async function send({ experience, length, said }: Answer): Promise<boolean> {
-  const call = `In the card the person chose: experience "${experience ?? 'unsaid'}", length "${length}"${length === 'extreme' ? ', and they are sure, so key "sure"' : ''}. Call plan_course with these now.`
+  const call = `In the card the person chose: experience "${experience ?? 'unsaid'}", length "${length}"${asksTwice(length) ? ', and they are sure, so key "sure"' : ''}. Call plan_course with these now.`
   if (app.getHostCapabilities()?.updateModelContext) await app.updateModelContext({ content: [{ type: 'text', text: call }] }, { timeout: 3000 }).catch(() => undefined)
   const sent = await app.sendMessage({ role: 'user', content: [{ type: 'text', text: said }] }).then(({ isError }) => !isError, () => false)
   const keeps = app.getHostCapabilities()?.viewState

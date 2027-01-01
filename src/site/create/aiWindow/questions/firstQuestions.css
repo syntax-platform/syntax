@@ -6,9 +6,9 @@ body { min-width: 0; }
 .fq {
   --q-ink: var(--color-text-primary, var(--sx-ink));
   --q-line: var(--color-border-primary, var(--sx-tile-line));
-  --q-edge: var(--color-border-tertiary, var(--sx-border));
   --q-ground: var(--color-background-primary, var(--sx-bg));
-  --q-low: var(--color-background-tertiary, var(--sx-tint-2));
+  --q-card: color-mix(in srgb, var(--q-ink) 4%, var(--q-ground));
+  --q-low: color-mix(in srgb, var(--q-ink) 11%, var(--q-ground));
   --q-round: min(var(--border-radius-lg, 14px), 18px);
   --q-accent: var(--sx-accent);
   container: questions / inline-size;
@@ -25,95 +25,73 @@ body { min-width: 0; }
   --sx-piece-line: color-mix(in srgb, var(--q-line) 80%, var(--q-ground));
   --sx-piece-side: var(--q-line);
   --sx-pick-tint: color-mix(in srgb, var(--q-accent) 13%, var(--q-ground));
-  display: grid;
-  gap: 28px;
-  padding: 20px;
-  border: 1px solid var(--q-edge);
-  border-radius: min(var(--border-radius-xl, 20px), 24px);
-  background: var(--q-ground);
 }
-.fq h2 { margin: 0 0 12px; font-size: 18px; font-weight: 600; line-height: 24px; letter-spacing: -0.01em; text-wrap: balance; overflow-wrap: anywhere; }
+.fq-in {
+  display: grid;
+  gap: 12px;
+}
+/* One question, one card. */
+.fq-card {
+  min-width: 0;
+  padding: 18px 20px 20px;
+  border: 1px solid color-mix(in srgb, var(--q-ink) 11%, var(--q-ground));
+  border-radius: min(var(--border-radius-xl, 20px), 24px);
+  background: var(--q-card);
+}
+.fq h2 { margin: 0 0 14px; font-size: 18px; font-weight: 600; line-height: 24px; letter-spacing: -0.01em; text-wrap: balance; overflow-wrap: anywhere; }
 
 .fq-know { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .fq-know .sx-key-tile { --tile-h: 55px; padding: 8px 4px; border-radius: var(--q-round); font-size: 16px; font-weight: 500; overflow-wrap: normal; }
 .fq-know .sx-key-tile[data-look='picked'] { font-weight: 600; }
 
-.fq-length { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.fq-length span { flex: none; font-size: 18px; font-weight: 600; line-height: 24px; font-variant-numeric: tabular-nums; }
-.fq-length b { display: inline-block; font-weight: 600; animation: fq-arrive 240ms cubic-bezier(0.2, 1.3, 0.4, 1); }
+/* What is chosen, said large over the slider. */
+/* How long: the whole card is the sky, and what is chosen is said large in it. White on every colour it can have. */
+.fq-sky { display: grid; position: relative; isolation: isolate; min-width: 0; padding: 18px 20px 20px; overflow: hidden; border-radius: min(var(--border-radius-xl, 20px), 24px); background: #2563eb; color: #fff; }
+.fq-sky > canvas { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; }
+.fq-sky h2 { margin: 0; }
+.fq-length { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 18px 0 14px; font-size: clamp(12.5px, 4.1cqi, 18px); line-height: 40px; white-space: nowrap; }
+.fq-length span { animation: fq-arrive 240ms cubic-bezier(0.2, 1.3, 0.4, 1); }
+.fq.fq .fq-length b { font-size: clamp(22px, 7.8cqi, 36px); font-weight: 750; letter-spacing: -0.03em; }
+.fq-length em { font-size: clamp(17px, 5.7cqi, 24px); font-style: normal; font-weight: 600; letter-spacing: -0.015em; font-variant-numeric: tabular-nums; }
 @keyframes fq-arrive { from { opacity: 0; transform: translateY(8px); } }
 
-.fq-bar {
-  position: relative;
-  height: 52px;
-  overflow: hidden;
-  border-radius: calc(var(--q-round) + 4px);
-  background: var(--q-low);
-  cursor: grab;
-  touch-action: pan-y;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-tap-highlight-color: transparent;
-}
+.fq-bar { position: relative; height: 56px; border-radius: calc(var(--q-round) + 4px); background: rgb(255 255 255 / 0.16); cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 .fq-bar[data-held] { cursor: grabbing; }
 .fq-bar[aria-disabled] { cursor: default; }
-.fq-bar:focus-visible { outline: 2px solid var(--q-accent); outline-offset: 3px; }
-.fq-bar canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.fq-bar i {
-  position: absolute;
-  top: calc(50% - 3px);
-  left: calc(23px + (100% - 52px) * var(--at));
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--q-ink) 22%, var(--q-low));
-}
-.fq-knob {
-  position: absolute;
-  top: 4px;
-  left: 0;
-  width: 44px;
-  height: 44px;
-  border-radius: var(--q-round);
-  background: #fff;
-  box-shadow: inset 0 -4px 0 #c9cfda, 0 1px 5px rgb(8 10 30 / 0.28);
-  will-change: transform;
-}
+.fq-bar:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.fq-bar i { position: absolute; top: calc(50% - 3px); left: calc(25px + (100% - 56px) * var(--at)); width: 6px; height: 6px; border-radius: 50%; background: rgb(255 255 255 / 0.6); }
+.fq-knob { position: absolute; top: 4px; left: 0; width: 48px; height: 48px; border-radius: var(--q-round); background: #fff; box-shadow: inset 0 -4px 0 #c9cfda, 0 1px 5px rgb(8 10 30 / 0.28); will-change: transform; }
 /* Something to take hold of. */
-.fq-knob::before, .fq-knob::after { content: ''; position: absolute; top: 13px; left: 17px; width: 3px; height: 14px; border-radius: 2px; background: #c9cfda; }
-.fq-knob::after { left: 24px; }
-
-/* Each name has its middle under the middle of its stop. */
-.fq-names { position: relative; height: 24px; margin-top: 8px; user-select: none; -webkit-user-select: none; }
-.fq-names span {
-  position: absolute;
-  left: calc(26px + (100% - 52px) * var(--at));
-  padding: 2px 0 10px;
-  color: color-mix(in srgb, var(--q-ink) 62%, var(--q-ground));
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 20px;
-  transform: translateX(-50%);
-  cursor: pointer;
-}
-.fq-names [data-on] { color: var(--q-ink); font-weight: 700; }
-.fq[data-state='sent'] .fq-names span { cursor: default; }
+.fq-knob::before, .fq-knob::after { content: ''; position: absolute; top: 15px; left: 19px; width: 3px; height: 14px; border-radius: 2px; background: #c9cfda; }
+.fq-knob::after { left: 26px; }
 
 .fq .sx-key, .fq .sx-key-face { border-radius: var(--q-round); }
-.fq-start.fq-start { --key-face: var(--q-accent); --key-hover: var(--sx-accent-hover); --key-side: color-mix(in srgb, var(--q-accent) 64%, #000); --key-ink: var(--sx-accent-ink); }
-.fq-sure { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 8px; animation: fq-arrive 240ms cubic-bezier(0.2, 0.8, 0.2, 1); }
-.fq-sure p { grid-column: 1 / -1; margin: 0; font-size: 16px; line-height: 24px; }
-.fq-sure b { display: block; font-size: 18px; letter-spacing: -0.01em; }
+.fq-in > .sx-key { justify-self: end; width: 168px; }
+
+/* Asked once more, in the same sky: the slider steps out and Start with it, and nothing round them moves. */
+.fq-sky > div { grid-area: 1 / 1; min-width: 0; }
+.fq-sky > div[inert] { visibility: hidden; }
+.fq-sure { display: flex; flex-direction: column; animation: fq-arrive 240ms cubic-bezier(0.2, 1.2, 0.4, 1); }
+.fq-sure h2 { font-size: 24px; font-weight: 700; line-height: 30px; letter-spacing: -0.02em; }
+.fq-sure p { margin: 6px 0 0; font-size: 16px; line-height: 24px; text-wrap: pretty; }
+.fq-sure em { white-space: nowrap; }
+.fq-sure label { display: flex; align-items: center; align-self: start; gap: 10px; min-height: 44px; margin: 6px 0 10px; font-size: 16px; line-height: 24px; cursor: pointer; }
+.fq-sure input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: #fff; color-scheme: light; cursor: pointer; }
+.fq-sure input:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.fq-sure > div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: auto; }
+.fq-sure .sx-key-face { padding: 0 8px; }
+.fq-sure .sx-key[data-tone='quiet'] { --key-face: rgb(255 255 255 / 0.16); --key-hover: rgb(255 255 255 / 0.22); --key-line: transparent; --key-side: rgb(0 0 0 / 0.3); --key-ink: #fff; }
+.fq-sure .sx-key.sx-key:focus-visible { outline-color: #fff; }
 .fq-write { margin: 0; font-size: 16px; line-height: 24px; user-select: text; }
 .fq b { font-weight: 600; }
 
+@container questions (max-width: 519px) {
+  .fq-in > .sx-key { justify-self: stretch; width: auto; }
+}
 @container questions (max-width: 359px) {
-  .fq-in { gap: 24px; padding: 16px; }
+  .fq-card, .fq-sky { padding-inline: 16px; }
   .fq-know { gap: 6px; }
-  .fq-know .sx-key-tile { font-size: 15px; }
-  .fq-names span { font-size: 12px; }
-  .fq-length :is(h2, span) { font-size: 17px; letter-spacing: -0.02em; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .fq-length b, .fq-sure { animation: none; }
+  .fq-length span, .fq-sure { animation: none; }
 }

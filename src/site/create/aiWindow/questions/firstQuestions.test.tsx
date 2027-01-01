@@ -4,7 +4,7 @@ import { FirstQuestions, type Answer } from './FirstQuestions'
 import { questionsIn } from './questionsIn'
 
 beforeEach(() => vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} }))
-afterEach(() => { cleanup(); vi.unstubAllGlobals() })
+afterEach(() => { cleanup(); localStorage.clear(); vi.unstubAllGlobals() })
 
 const show = (more: Partial<Parameters<typeof FirstQuestions>[0]> = {}, takes = true) => {
   const send = vi.fn(async (_: Answer) => takes)
@@ -32,21 +32,39 @@ describe('the first questions in the chat', () => {
     await waitFor(() => expect(send).toHaveBeenCalledWith({ experience: 'some', length: 'long', said: expect.stringMatching(/Loops a little.*Long/) }))
   })
 
-  it('asks before Extreme, and goes back to where the person was', () => {
+  it.each([['End', 'extreme', 'Extreme (not recommended), 60 minutes'], ['PageUp', 'very-long', 'XL, 45 minutes']])('asks once more before a very long course, %s', async (key, length, said) => {
     const send = show()
     fireEvent.keyDown(slider(), { key: 'ArrowRight' })
-    fireEvent.keyDown(slider(), { key: 'End' })
-    expect(screen.queryByRole('button', { name: 'Start' })).toBeNull()
+    fireEvent.keyDown(slider(), { key })
+    expect(says()).toBe(said)
+    press('Start')
+    expect(screen.getByRole('alertdialog', { name: 'Are you sure?' }).textContent).toMatch(/will not finish on non-paid accounts\. Use at your own discretion\./)
     press('Go Back')
-    expect(says()).toBe('Long, 30 minutes')
-    expect(document.activeElement).toBe(slider())
-    fireEvent.keyDown(slider(), { key: 'End' })
-    press("I'm Sure")
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Start' }))
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(says(), 'what they chose stays').toBe(said)
+    await waitFor(() => expect(document.activeElement).toBe(slider()))
+    press('Start')
+    fireEvent.keyDown(screen.getByRole('alertdialog'), { key: 'Escape' })
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    press('Start')
     expect(send).not.toHaveBeenCalled()
-    fireEvent.keyDown(slider(), { key: 'Home' })
-    fireEvent.keyDown(slider(), { key: 'End' })
-    expect(screen.queryByRole('button', { name: 'Start' }), 'asked again each time').toBeNull()
+    press("I'm Sure")
+    await waitFor(() => expect(send).toHaveBeenCalledWith(expect.objectContaining({ length })))
+  })
+
+  it('does not ask again once they said so, and only if they went on', async () => {
+    const end = () => fireEvent.keyDown(slider(), { key: 'End' })
+    show()
+    end(); press('Start')
+    fireEvent.click(screen.getByRole('checkbox', { name: "Don't Show Again" }))
+    press('Go Back'); press('Start')
+    expect(screen.getByRole('alertdialog')).toBeTruthy()
+    press("I'm Sure")
+    cleanup()
+    const send = show()
+    end(); press('Start')
+    await waitFor(() => expect(send).toHaveBeenCalledWith(expect.objectContaining({ length: 'extreme' })))
+    expect(screen.queryByRole('alertdialog')).toBeNull()
   })
 
   it('gives the words to write when the chat does not take the answer', async () => {
