@@ -305,7 +305,7 @@ export const courseOf = (plan: Plan, lessons: LessonDoc[]) => ({
 
 const SAYS_LEARN = /^what (?:you(?:'|’)ll|you will) learn/i
 /** The first lesson of a course with the page of what it teaches, made from the lines the person agreed to: after the
- *  page that says what the subject is, or first. A page the AI wrote of it gives way to this one. A lesson that is one
+ *  page that says what the subject is, in words or on a program, or first. A page the AI wrote of it gives way to this one. A lesson that is one
  *  workspace has no room for it. */
 /** A line of what they will learn as it stands on the page: its first sentence, which a chat often follows with the
  *  answer, with no bold and no full stop. */
@@ -315,7 +315,7 @@ export function withLearned(plan: Pick<Plan, 'learn'>, lesson: LessonDoc): Lesso
   const page = { id: 'what-you-learn', kind: 'text', input: { title: LEARN_TITLE, body: plan.learn.map(line => `- ${dollarsSaid(learnLine(line))}`).join('\n') } }
   const own = lesson.pages.findIndex(one => one.kind === 'text' && SAYS_LEARN.test(String((one.input as { title?: unknown })?.title ?? '')))
   const pages = lesson.pages.filter((_, n) => n !== own)
-  const at = pages[0]?.kind === 'text' ? 1 : 0
+  const at = ['text', 'read-code'].includes(pages[0]?.kind ?? '') ? 1 : 0
   const ids = new Set(pages.map(one => one.id))
   if (ids.has(page.id)) page.id = `what-you-learn-${ids.size}`
   return { ...lesson, pages: [...pages.slice(0, at), page, ...pages.slice(at)] }

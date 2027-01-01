@@ -166,7 +166,7 @@ export function answersNext(pages: readonly PageDoc[], at: number, text: string)
   const done = [...sumsOf(text)].find(one => sums.has(one))
   if (done) return `It works out ${done}, which the question after it asks, so that question is answered before it is asked. Take other numbers here.`
   const answer = answerIn(text, question)
-  return answer === undefined ? null : `It already says ${answer}, the answer to the question after it, so that question is answered before it is asked. Stop before the answer, or show it on other numbers.`
+  return answer === undefined ? null : `It already says ${answer}, the answer to the question after it, so that question is answered before it is asked. Stop before the answer.`
 }
 
 /** A sentence that joins three claims or more: "It runs until x stops, and the loop ends, saving time." */

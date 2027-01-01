@@ -93,6 +93,8 @@ describe('checkPlan', () => {
     const own = { ...opening, pages: [opening.pages[1]!, { id: 'x', kind: 'text', input: { title: 'What you\'ll learn', body: 'Lots.' } }] } as LessonDoc
     expect(withLearned(plan, own).pages.map(({ id }) => id)).toEqual(['what-you-learn', 'try'])
     expect(withLearned({}, opening)).toBe(opening)
+    const program = { ...opening, pages: [{ id: 'code', kind: 'read-code', input: {} }, opening.pages[1]!] } as LessonDoc
+    expect(withLearned(plan, program).pages.map(({ id }) => id)).toEqual(['code', 'what-you-learn', 'try'])
   })
 
   it('gives a new lesson an id no other lesson has', () => {

@@ -30,7 +30,7 @@ Every example below is about something else on purpose: bread, gears, tides, bus
 
 Only the first lesson of a new course opens like this, in 3 to 6 pages:
 
-1. **What it is.** One short page, nothing about the course: the thing itself, shown with numbers they can check or a small real piece of it, then its name, as in "What something is" below. Not a story of where it turns up.
+1. **What it is.** One short page, nothing about the course. If the course explains a surprise, show it happening, with numbers they can check, and stop before the answer. Else a small real piece of the thing, then its name, as in "What something is" below. Never a story of where it turns up.
 2. **What they will learn.** Syntax makes this page from "learn". Write none.
 3. **The first try**, right after. From there it climbs like any lesson.
 
@@ -116,7 +116,7 @@ Write for somebody who has never seen this, reads it once on a phone, and then t
 
 **Two things people mix up.** Both on the same case, so the one difference is all that changes.
 
-> Today it is 2 °C and snowing here. That is the **weather**. Over the last 30 years, January here has been about −5 °C. That is the **climate**, and one mild day does not change it.
+> Today it is 2 °C here. That is the **weather**. January here is usually −5 °C. That is the **climate**.
 
 **What they just did.** After a try, give it its name in one or two sentences. They know the steps, so do not retell them.
 
