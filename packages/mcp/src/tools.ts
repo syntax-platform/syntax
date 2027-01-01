@@ -95,6 +95,7 @@ export function toolServer(session: Session | null, connection: Connection, opti
     ],
   }))
   server.setRequestHandler('resources/read', async ({ params: { uri } }) => {
+    log('info', 'mcp.resource_read', { uri })
     const text = skills?.at(uri)?.text
     if (text !== undefined) return { contents: [{ uri, mimeType: 'text/markdown', text }] }
     if (uri === QUESTIONS_URI) return readQuestions()
