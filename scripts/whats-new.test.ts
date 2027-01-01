@@ -60,7 +60,7 @@ it('says what is wrong in the words of an update', () => {
   expect(wrong({ changes: [{ title: 'A Lamp', text: 'You can turn the lamp on.' }] })).toContain('choose its icon')
   expect(wrong({ changes: [{ title: 'A Lamp', text: 'It lights', icon: 'look' }] })).toContain('full sentence')
   expect(wrong({ intro: 'A sentence that goes on and on, long after everybody has stopped reading it.' })).toContain('60 characters')
-  expect(wrong({ changes: [{ title: 'A Lamp', text: 'A sentence that goes on and on, long after everybody has stopped reading what it says, and then goes on a little more than that.' }] })).toContain('Say it in 45')
+  expect(wrong({ changes: [{ title: 'A Lamp', text: 'A sentence that goes on and on, long after everybody has stopped reading what it says, and then goes on a little more than that.' }] })).toContain('Say it in 60')
   expect(wrong({ changes: [{ title: 'A Title That Goes On and On and On' }] })).toContain('A title of 30')
   expect(wrong({ changes: [], fixes: [] })).toContain('1 to 9 together')
 })

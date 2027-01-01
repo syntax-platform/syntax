@@ -10,18 +10,18 @@
     "changes": [
       {
         "title": "PhET Simulations",
-        "text": "Answer with PhET simulations in new courses.",
+        "text": "In new courses, you answer by setting up a PhET simulation.",
         "icon": "simulation"
       },
       {
         "title": "Show Your Working",
-        "text": "Solve maths line by line in new courses.",
+        "text": "Solve new maths questions with a pen, or type each step.",
         "icon": "working"
       }
     ],
     "fixes": [
-      "Lessons with two sides fill the whole window.",
-      "Pressing the line between them no longer lights it up."
+      "Code and maths lessons now fill the whole window.",
+      "Dragging the line between two sides no longer lights it up."
     ]
   },
   {
@@ -35,12 +35,12 @@
     "changes": [
       {
         "title": "Examples Before Rules",
-        "text": "New explanations start with an example.",
+        "text": "New explanations start from real numbers or a line of code.",
         "icon": "example"
       }
     ],
     "fixes": [
-      "Short explanations still say why."
+      "Short explanations no longer leave out the reason."
     ]
   },
   {
@@ -54,17 +54,17 @@
     "changes": [
       {
         "title": "Clearer Sentences",
-        "text": "Hard sentences are found and written again.",
+        "text": "Your AI rewrites hard sentences before it saves a lesson.",
         "icon": "explanation"
       },
       {
         "title": "Choose the Length",
-        "text": "Pick how long a course is with a slider.",
+        "text": "Drag a slider to choose how long your next course will be.",
         "icon": "time"
       }
     ],
     "fixes": [
-      "Your AI gets stuck less often."
+      "Smaller AIs can finish a coding course again."
     ]
   },
   {

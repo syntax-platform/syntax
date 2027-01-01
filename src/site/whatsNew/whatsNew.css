@@ -625,8 +625,8 @@ a.sx-news-point-title:focus-visible::after {
   }
 }
 
-/* The narrowest phones need a third line before anything is cut off. */
-@media (max-width: 360px) {
+/* Smaller phones need a third line before anything is cut off. */
+@media (max-width: 400px) {
   .sx-news-short {
     -webkit-line-clamp: 3;
   }

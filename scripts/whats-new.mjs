@@ -19,14 +19,16 @@ const DEV = 'http://localhost:5189'
 const MOST_KB = 200
 /** One short sentence, which with who made it takes two lines of a phone. More is cut off (Short in src/site/whatsNew/Update.tsx). */
 const MOST_TITLE = 30
-const MOST_TEXT = 45
-const LEAST_WORDS = 5
+const MOST_TEXT = 60
+const LEAST_WORDS = 6
 const MOST_INTRO = 60
 const MOST_FIX = 80
 const MOST_FIX_NOW = 60
 const TIMES = [['day', 'light'], ['night', 'dark']]
 const pictureFile = (id, time, phone = false) => path.join(FOLDER, 'pictures', `${id}${phone ? '-phone' : ''}-${time}.webp`)
 export const readUpdates = () => JSON.parse(readFileSync(path.join(FOLDER, 'updates.json'), 'utf8'))
+/** What can be said of any update, so it tells nobody anything. */
+const EMPTY = /\b(improve\w*|enhance\w*|better|various|several|seamless\w*|powerful|amazing|easier|smoother|more reliable|overall|experience)\b/i
 /** Words that only people who build Syntax know. */
 const OURS = /\b(MCPs?|guidance|lesson types?|refactor\w*|deploy\w*|endpoint|UI|PRs?|pull requests?)\b/i
 const words = text => String(text ?? '').trim().split(/\s+/).filter(Boolean).length
@@ -86,6 +88,8 @@ export function updateProblems(update, changed) {
     need(update.by?.length >= 1, 'by: who made it, by their names on GitHub, like ["jacubDev"].')
     const ours = OURS.exec([update.name, update.intro, ...changes.flatMap(({ title, text }) => [title, text]), ...fixes].join(' '))?.[0]
     need(!ours, `"${ours}" is a word only builders know. Say what a learner sees.`)
+    const empty = EMPTY.exec([...changes.map(({ text }) => text), ...fixes].join(' '))?.[0]
+    need(!empty, `"${empty}" could be said of any update. Say what happens now.`)
   }
   for (const { title, text = '', icon, course } of compareTags(update.version, 'v1.0.0-beta.1') >= 0 ? changes : []) {
     need(title.length <= MOST_TITLE, `"${title}" takes ${title.length} characters. A title of ${MOST_TITLE} stays on one line of a phone.`)

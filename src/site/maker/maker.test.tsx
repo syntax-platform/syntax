@@ -48,7 +48,7 @@ it('says so when there is nobody, nothing, or no answer, and asks again', async 
   answer({ ok: false, missing: true, say: 'No.' })
   await press(ada)
   expect(await screen.findByTestId('maker-missing')).toBeTruthy()
-  expect(screen.queryByTestId('maker-copy')).toBeNull()
+  expect(screen.queryByTestId('maker-whole')).toBeNull()
   act(closePerson); cleanup(); forgetProfilesForTest()
 
   answer({ ok: true, value: { maker: { id: 'ada', name: 'Ada', official: false }, courses: [] } })

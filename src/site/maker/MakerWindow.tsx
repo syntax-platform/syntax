@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
-import { ArrowUpRight, Check, ChevronRight, Link2 } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from 'react'
+import { ArrowUpRight, ChevronRight } from 'lucide-react'
 import { OfficialMark } from '../components/OfficialMark'
-import { copyText } from '../core/copyText'
 import { SYNTAX_MAKER } from '../courses/maker'
 import { coverOfMade, type MadeCourse } from '../create/space/createClient'
 import { LessonPicture } from '../pixelCards/LessonTile'
@@ -81,35 +80,46 @@ function Ways({ person, go }: { person: Person; go: Go }) {
 
 function MakerWays({ person, go }: { person: Extract<Person, { kind: 'maker' }>; go: Go }) {
   const { answer } = useMakerProfile(person.id)
-  const [copied, setCopied] = useState(false)
-  useEffect(() => {
-    if (!copied) return
-    const timer = window.setTimeout(() => setCopied(false), 1800)
-    return () => window.clearTimeout(timer)
-  }, [copied])
   if (answer && !answer.ok && answer.missing) return <Key size="small" width="words" data-testid="maker-close" onClick={closePerson}>Close</Key>
   const address = addressOf(person)
+  return <Key size="small" width="words" href={address} data-testid="maker-whole" onClick={press(() => go(address))}>Open Profile</Key>
+}
+
+/** As tall as the bar in makerWindow.css. */
+const BAR = 72
+
+/** Once the name has gone up, it stands in a bar of their colour, so the top is never bare. */
+function NameBar({ person, place, title }: { person: Person; /** What the bar is filled with, over their colour. */ place?: ReactNode; title: RefObject<HTMLElement | null> }) {
+  const [shown, setShown] = useState(false)
+  useEffect(() => {
+    const name = title.current
+    if (!name || typeof IntersectionObserver === 'undefined') return
+    const watch = new IntersectionObserver(seen => {
+      const { intersectionRatio, boundingClientRect, rootBounds } = seen.at(-1)!
+      setShown(intersectionRatio < 0.5 && boundingClientRect.top < (rootBounds?.top ?? 0))
+    }, { root: name.closest('.sx-sheet-scroll'), rootMargin: `-${BAR}px 0px 0px`, threshold: 0.5 })
+    watch.observe(name)
+    return () => watch.disconnect()
+  }, [title])
   return (
-    <>
-      <Key
-        tone="quiet" size="small" width="words" data-testid="maker-copy"
-        onClick={() => void copyText(new URL(address, window.location.origin).href, 'maker-profile').then(result => setCopied(result === 'copied'))}
-      >
-        {copied ? <Check size={16} strokeWidth={2.6} aria-hidden="true" /> : <Link2 size={16} strokeWidth={2.4} aria-hidden="true" />}
-        <span aria-live="polite">{copied ? 'Link Copied' : 'Copy Link'}</span>
-      </Key>
-      <Key size="small" width="words" href={address} data-testid="maker-whole" onClick={press(() => go(address))}>Open Profile</Key>
-    </>
+    <div className="sx-maker-bar" aria-hidden="true" data-shown={shown || undefined} data-testid="maker-bar">
+      <div className={person.kind === 'maker' ? `sx-lib-hue-${colourOf(person)}` : undefined}>
+        {place}
+        <p>{nameOf(person)}{person.kind === 'maker' && person.official && <OfficialMark size={20} />}</p>
+      </div>
+    </div>
   )
 }
 
 /** Who it is, in the middle: the picture, the name, what they are here, and the numbers. */
-function Who({ person, scene, says, numbers, children }: { person: Person; scene: ReactNode; says: string; numbers: ReadonlyArray<readonly [count: number | null, one: string, many: string]>; children: ReactNode }) {
+function Who({ person, scene, place, says, numbers, children }: { person: Person; scene: ReactNode; place?: ReactNode; says: string; numbers: ReadonlyArray<readonly [count: number | null, one: string, many: string]>; children: ReactNode }) {
+  const title = useRef<HTMLParagraphElement>(null)
   return (
     <div className="sx-maker" data-testid="maker-profile" data-kind={person.kind}>
+      <NameBar person={person} place={place} title={title} />
       {scene}
       <div className="sx-maker-words">
-        <p className="sx-maker-title" aria-hidden="true">
+        <p ref={title} className="sx-maker-title" aria-hidden="true">
           {nameOf(person)}
           {person.kind === 'maker' && person.official && <OfficialMark size={22} />}
         </p>
@@ -245,6 +255,7 @@ function BuilderProfile({ person, go }: { person: Extract<Person, { kind: 'build
       person={person}
       says="Makes Syntax"
       numbers={numbers}
+      place={<Banner of={updates[0] ?? { id: person.name }} />}
       scene={
         <div className="sx-maker-scene">
           <Banner of={updates[0] ?? { id: person.name }} large titled />
