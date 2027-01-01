@@ -32,21 +32,24 @@ describe('the first questions in the chat', () => {
     await waitFor(() => expect(send).toHaveBeenCalledWith({ experience: 'some', length: 'long', said: expect.stringMatching(/Loops a little.*Long/) }))
   })
 
-  it('asks before Extreme, and goes back to where the person was', () => {
+  it('asks once more when Start is pressed at Extreme, and goes back to where the person was', async () => {
     const send = show()
     fireEvent.keyDown(slider(), { key: 'ArrowRight' })
     fireEvent.keyDown(slider(), { key: 'End' })
-    expect(screen.queryByRole('button', { name: 'Start' })).toBeNull()
+    expect(says()).toBe('Extreme (not recommended), 60 minutes')
+    press('Start')
+    expect(screen.getByRole('status').textContent).toBe('Are you sure?')
     press('Go Back')
     expect(says()).toBe('Long, 30 minutes')
     expect(document.activeElement).toBe(slider())
     fireEvent.keyDown(slider(), { key: 'End' })
-    press("I'm Sure")
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Start' }))
-    expect(send).not.toHaveBeenCalled()
+    press('Start')
     fireEvent.keyDown(slider(), { key: 'Home' })
     fireEvent.keyDown(slider(), { key: 'End' })
-    expect(screen.queryByRole('button', { name: 'Start' }), 'asked again each time').toBeNull()
+    press('Start')
+    expect(send, 'asked again each time').not.toHaveBeenCalled()
+    press("I'm Sure")
+    await waitFor(() => expect(send).toHaveBeenCalledWith(expect.objectContaining({ length: 'extreme' })))
   })
 
   it('gives the words to write when the chat does not take the answer', async () => {

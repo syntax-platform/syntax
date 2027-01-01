@@ -20,7 +20,8 @@ export function FirstQuestions({ questions, answered, send }: {
   const [length, setLength] = useState<Length>(answered?.length ?? questions.length ?? USUAL_LENGTH)
   /** Where they were before they went all the way. */
   const [shorter, setShorter] = useState<Length>(length === 'extreme' ? 'very-long' : length)
-  const [sure, setSure] = useState(!asks.includes('length'))
+  /** Start was pressed at Extreme, where it is asked once more. */
+  const [asking, setAsking] = useState(false)
   const [state, setState] = useState<'open' | 'sending' | 'sent' | 'not-sent'>(answered ? 'sent' : 'open')
   const card = useRef<HTMLElement>(null)
   const knowId = useId()
@@ -30,9 +31,11 @@ export function FirstQuestions({ questions, answered, send }: {
 
   const settle = (next: Length) => {
     setLength(next)
-    if (next !== 'extreme') { setShorter(next); setSure(false) }
+    setAsking(false)
+    if (next !== 'extreme') setShorter(next)
   }
   const start = async () => {
+    if (length === 'extreme' && asks.includes('length') && !asking) return setAsking(true)
     setState('sending')
     setState(await send({ experience, length, said }) ? 'sent' : 'not-sent')
   }
@@ -46,7 +49,7 @@ export function FirstQuestions({ questions, answered, send }: {
     <article ref={card} className="fq" data-state={state}>
       <div className="fq-in">
         {asks.includes('experience') ? (
-          <section>
+          <section className="fq-card">
             <h2 id={knowId}>{QUESTIONS.experience(topic)}</h2>
             <div className="fq-know" role="group" aria-labelledby={knowId}>
               {EXPERIENCES.map(one => (
@@ -59,23 +62,25 @@ export function FirstQuestions({ questions, answered, send }: {
           </section>
         ) : null}
         {asks.includes('length') ? (
-          <section>
+          <section className="fq-card">
             <div className="fq-length">
               <h2 id={longId}>{QUESTIONS.length}</h2>
               <span aria-hidden="true"><b key={length}>{LENGTH[length].minutes}</b> min</span>
             </div>
-            <LengthSlider value={length} labelledBy={longId} disabled={closed} onPass={setLength} onSettle={settle} />
+            <LengthSlider value={length} labelledBy={longId} disabled={closed} onPass={length => { setLength(length); setAsking(false) }} onSettle={settle} />
           </section>
         ) : null}
         {state === 'sent' ? null : state === 'not-sent' ? (
-          <p className="fq-write" role="status">Write this in the chat: <b>{said}</b></p>
-        ) : length === 'extreme' && !sure ? (
-          <div className="fq-sure" role="group" aria-label={QUESTIONS.sure}>
-            <p role="status"><b>{QUESTIONS.sure}</b> {QUESTIONS.notAdvised}</p>
-            <Key tone="quiet" width="full" onClick={goBack}>Go Back</Key>
-            <Key width="full" className="fq-start" onClick={() => setSure(true)}>I'm Sure</Key>
+          <p className="fq-card fq-write" role="status">Write this in the chat: <b>{said}</b></p>
+        ) : (
+          <div className="fq-end">
+            {asking ? <>
+              <p role="status">{QUESTIONS.sure}</p>
+              <Key tone="quiet" width="full" onClick={goBack}>Go Back</Key>
+            </> : null}
+            <Key width="full" className="fq-start" disabled={state === 'sending'} onClick={event => { if (event.detail < 2) void start() }}>{asking ? "I'm Sure" : 'Start'}</Key>
           </div>
-        ) : <Key width="full" className="fq-start" autoFocus={sure && length === 'extreme' && !questions.length} disabled={state === 'sending'} onClick={() => void start()}>Start</Key>}
+        )}
       </div>
     </article>
   )

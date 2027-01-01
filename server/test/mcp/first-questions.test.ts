@@ -62,7 +62,7 @@ it('asks twice about the longest', async () => {
   const { client, call } = await host('Gemini', false)
   const answers = { ...about, experience: 'new', length: 'extreme' }
   const unsure = await call('plan_course', answers)
-  assert.match(unsure.text, /Are you sure\? It is about 60 minutes\. Not recommended for most people\./)
+  assert.match(unsure.text, /Are you sure\? It is about 60 minutes, and not recommended for most people\./)
   assert.equal(unsure.data!.key, undefined)
   assert.match((await call('plan_course', { ...answers, key: 'sure' })).text, /4 parts/)
   assert.match((await call('plan_course', { ...answers, length: 'long' })).text, /2 parts/)
