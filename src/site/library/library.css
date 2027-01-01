@@ -180,6 +180,12 @@ section + section > .sx-library-heading {
   border-radius: 0;
 }
 
+@media (max-height: 620px) {
+  .sx-library-side > .sx-lead-course {
+    padding-top: 38px;
+  }
+}
+
 /* ---- The types, over the list ---- */
 .sx-library-types {
   display: flex;
@@ -410,7 +416,7 @@ section + section > .sx-library-heading {
   border-radius: 16px;
 }
 
-.sx-library[data-beside] .sx-crow:not([data-picked], [data-lead], [data-open]),
+.sx-library[data-beside] .sx-crow:not([data-picked], [data-open]),
 .sx-library[data-beside] [data-gliding] .sx-crow[data-open] {
   background: none;
 }
@@ -429,37 +435,6 @@ section + section > .sx-library-heading {
 
 .sx-library[data-beside] .sx-crow-press:active .sx-crow-picture {
   transform: scale(0.94);
-}
-
-/* The course you were in: first, larger, and always one press from going on. */
-.sx-library[data-beside] .sx-crow[data-lead]:not([data-open]) {
-  background: color-mix(in srgb, var(--course-l) 13%, var(--sx-bg));
-}
-
-.sx-library[data-beside] .sx-crow[data-lead] .sx-crow-press {
-  min-height: 80px;
-}
-
-.sx-library[data-beside] .sx-crow[data-lead] .sx-crow-picture {
-  width: 60px;
-  height: 60px;
-}
-
-.sx-library[data-beside] .sx-crow[data-lead] .sx-crow-line {
-  margin-top: 4px;
-}
-
-.sx-library[data-beside] .sx-crow[data-lead] + .sx-crow {
-  margin-top: 4px;
-}
-
-.sx-crow[data-lead]:not([data-open]) > .sx-crow-play {
-  color: #fff;
-  opacity: 1;
-}
-
-.sx-crow[data-lead]:not([data-open]) > .sx-crow-play::before {
-  background: var(--ground);
 }
 
 /* What opens beside the list comes up as the colour arrives. */

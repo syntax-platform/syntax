@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SCHEMA_VERSION, type CourseDoc } from '@syntax-platform/course'
 import { setSessionTokenGetter } from '../core/auth/sessionToken'
-import { markCourseLessonFinished, readCourseProgress } from './courseStateStore'
-import { saveCourse, readSavedCourses, removeCourse, resetSiteExtensionsForTest } from './saved'
-import { saveCourseOnServer, syncCoursesWithServer } from './account'
+import { markCourseLessonFinished, readCourseProgress, recordLessonPlayed } from './courseStateStore'
+import { saveCourse, readSavedCourses, removeCourse, resetSiteExtensionsForTest, savedToSiteCourse } from './saved'
+import { matchAccountLibrary, saveCourseOnServer, syncCoursesWithServer } from './account'
 
 const doc = (id: string, name: string): CourseDoc => ({
   schemaVersion: SCHEMA_VERSION,
@@ -56,6 +56,38 @@ describe('made courses on the course server', () => {
     vi.unstubAllEnvs()
     vi.unstubAllGlobals()
     setSessionTokenGetter(null)
+  })
+
+  it('a course that comes from the account is as old as the account says, and one put back keeps its time', async () => {
+    const server = fakeServer()
+    const made = Date.now() - 40 * 86_400_000
+    server.stored.set('srv-old', doc('old-tides', 'Old Tides'))
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit) => {
+      const reply = await server.fetcher(url, init)
+      if (init.method !== 'GET' || !url.endsWith('/api/courses')) return reply
+      const { courses } = await reply.json() as { courses: { id: string }[] }
+      return new Response(JSON.stringify({ courses: courses.map(item => ({ ...item, updatedAt: made })) }))
+    }))
+    setSessionTokenGetter(async () => 'token')
+    await syncCoursesWithServer()
+    expect(readSavedCourses().find(record => record.id === 'old-tides')!.installedAt).toBe(made)
+
+    matchAccountLibrary(['sample-boolean-circuits'])
+    expect(readSavedCourses().find(record => record.id === 'sample-boolean-circuits')!.installedAt).toBe(0)
+  })
+
+  it('a finished course that got lessons says how many, until it is opened again', () => {
+    const tides = (lessons: number): CourseDoc => ({ ...doc('tides', 'Tides'), lessons: Array.from({ length: lessons }, (_, at) => ({ ...doc('tides', 'Tides').lessons[0]!, id: `part-${at}` })) })
+    const save = (lessons: number) => {
+      const saved = saveCourse({ id: 'tides', name: 'Tides', doc: tides(lessons) })
+      return savedToSiteCourse(saved.ok ? saved.record : (null as never)).newLessons
+    }
+    save(1)
+    markCourseLessonFinished('tides', 'part-0', 1)
+    expect(save(1)).toBe(0)
+    expect(save(3)).toBe(2)
+    recordLessonPlayed('tides', 'part-1', Date.now() + 1000)
+    expect(save(3)).toBe(0)
   })
 
   it('does nothing for someone signed out', async () => {

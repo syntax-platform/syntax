@@ -20,13 +20,14 @@ import { Arrive } from '../ui/loading'
 import { Tray } from '../ui/tray'
 import { useMedia } from '../ui/useMedia'
 import { CourseMenu } from './CourseMenu'
-import { CourseRow, libraryTags, whereIn } from './CourseRow'
+import { CourseRow, libraryTags } from './CourseRow'
 import { canReadSavedLessons } from './libraryData'
 import { ORDER_OPTIONS, readSavedOrder, saveOrder, type LibraryOrder } from './libraryModel'
 import { NothingFound, UnreadableLibrary } from './LibraryStates'
 import { Glide } from './Glide'
 import { LibraryTools, LibraryTypes } from './LibraryTools'
 import { MedalOverlay } from './medal/MedalOverlay'
+import { courseWords, lessonCount } from './sections'
 import { Beside } from './Standing'
 import { NO_FILTERS, useLibraryVisit } from './useLibraryVisit'
 import { WasItRight } from './WasItRight'
@@ -55,10 +56,11 @@ export function LibraryPage({ search, onNavigate, onNotice }: LibraryPageProps) 
 
   const [query, setQuery] = useKept('library.query', '')
 
+  const now = useTimeOfVisit(courses)
   const lessons = useMemo(() => readYourLessons(courses, saved), [courses, saved])
   const yours = useMemo(
-    () => arrangeYours({ lessons, filters, query, order, onChoose: choose }),
-    [lessons, filters, query, order, choose],
+    () => arrangeYours({ lessons, filters, query, order, now, onChoose: choose }),
+    [now, lessons, filters, query, order, choose],
   )
   const firstTime = state === 'here' && lessons.length === 0 && canReadSavedLessons()
   const addable = useMemo(() => readYourLessons(available.filter(course => !lessons.some(mine => mine.course.id === course.id)), []), [available, lessons])
@@ -109,8 +111,6 @@ export function LibraryPage({ search, onNavigate, onNotice }: LibraryPageProps) 
   /** The banner's course is not in the list as well, except while the list is searched, narrowed or selected from. */
   const first = !searching && !selecting.on && yours.filterCount === 0 && order === 'active' && state === 'here' ? last : null
   const banner = beside ? null : first
-  /** Beside the open course the same one is the first row, larger than the others. */
-  const lead = beside && first?.course.id === yours.lastPlayedId ? first : null
   const shown = groups
     .map(group => ({ ...group, lessons: group.lessons.filter(lesson => lesson !== banner) }))
     .filter(group => group.lessons.length > 0)
@@ -195,10 +195,10 @@ export function LibraryPage({ search, onNavigate, onNotice }: LibraryPageProps) 
   }
 
   const next = banner && readCourse(banner.site, { owned: isYours(banner.course.id) }).next
-  const now = useRef({ opened, play })
-  now.current = { opened, play }
-  const ahead = useCallback((lesson: YourLesson) => now.current.opened(lesson), [])
-  const onStart = useCallback((id: string) => now.current.play(id), [])
+  const latest = useRef({ opened, play })
+  latest.current = { opened, play }
+  const ahead = useCallback((lesson: YourLesson) => latest.current.opened(lesson), [])
+  const onStart = useCallback((id: string) => latest.current.play(id), [])
 
   const clear = () => {
     choose(NO_FILTERS)
@@ -212,7 +212,7 @@ export function LibraryPage({ search, onNavigate, onNotice }: LibraryPageProps) 
         {banner && (
           <CourseBanner
             cover={banner.course}
-            line={<>{banner.course.completedLessons > 0 && <LessonSteps total={banner.course.totalLessons} done={banner.course.completedLessons} />}{whereIn(banner)}</>}
+            line={<>{banner.course.completedLessons > 0 && <LessonSteps total={banner.course.totalLessons} done={banner.course.completedLessons} />}{courseWords(banner, now) ?? lessonCount(banner.course.totalLessons)}</>}
             testId="library-banner"
             openTestId="library-banner-open"
             onOpen={() => show(banner.course.id)}
@@ -253,7 +253,7 @@ export function LibraryPage({ search, onNavigate, onNotice }: LibraryPageProps) 
                     <CourseRow
                       key={lesson.course.id}
                       lesson={lesson}
-                      lead={lesson === lead}
+                      words={courseWords(lesson, now, group.id)}
                       open={(beside ? !selecting.on : trayUp) && lesson.course.id === openId}
                       beside={beside}
                       justAdded={lesson.course.id === justAddedId}
@@ -287,6 +287,23 @@ export function LibraryPage({ search, onNavigate, onNotice }: LibraryPageProps) 
 
 /** The Library's own rows, empty, at their real size. */
 const LIST_SHAPE = <ul className="sx-library-shape">{Array.from({ length: 7 }, (_, i) => <li key={i}><i className="sx-shape" /><b className="sx-shape" /><b className="sx-shape" /></li>)}</ul>
+
+/**
+ * The one time the whole list is worked out for: when the page is entered, when the tab is looked at again, and when the
+ * courses change. Never by a timer, so no row moves from under a finger.
+ */
+function useTimeOfVisit(courses: readonly SiteCourse[]): number {
+  const [now, setNow] = useState(() => Date.now())
+  useLayoutEffect(() => {
+    const look = () => {
+      if (!document.hidden) setNow(Date.now())
+    }
+    look()
+    document.addEventListener('visibilitychange', look)
+    return () => document.removeEventListener('visibilitychange', look)
+  }, [courses])
+  return now
+}
 
 /** A link can name the course to open: ?course=id. It is read once, then taken out of the address. */
 function useAddressedCourse(search: string, onNavigate: LibraryPageProps['onNavigate'], open: (courseId: string) => void) {

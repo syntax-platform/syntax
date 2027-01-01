@@ -102,7 +102,7 @@ async function onAccount(serverId: string): Promise<FoundCourse | null | 'offlin
   if (!checked.ok) return null
   const doc = checked.course
   const draft: CourseFromFile = { id: doc.id, name: doc.name, author: item.maker?.name ?? '', quietLine: doc.description ?? '', changed: '', doc }
-  return toAdd(draft, id => ({ id, name: doc.name, doc, source: 'device', serverId, serverVersion: read.value.version, maker: item.maker ?? null }), () => courseIdToAdd(doc))
+  return toAdd(draft, id => ({ id, name: doc.name, doc, source: 'device', serverId, serverVersion: read.value.version, maker: item.maker ?? null, addedAt: item.updatedAt }), () => courseIdToAdd(doc))
 }
 
 /** The record that already holds exactly this course: a published one is kept under its own id, not the address's. */

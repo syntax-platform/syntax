@@ -7,6 +7,7 @@ import {
   finishedLessonRecords,
   formatUtcDayKey,
   saveCourse,
+  setCourseEnabled,
   parseLocalDayKey,
   readUnifiedCourseState,
   siteCourseFromDoc,
@@ -52,12 +53,12 @@ export const THREE_COURSES: Readonly<Record<string, Place>> = {
 export const TODAY = '2026-12-07'
 
 /** Syntax's own courses with someone's place in each, without saving anything. */
-export function placedCourses(places: Readonly<Record<string, Place>> = FULL_LIBRARY): SiteCourse[] {
+export function placedCourses(places: Readonly<Record<string, Place>> = FULL_LIBRARY, now = BASE): SiteCourse[] {
   return Object.entries(places).map(([id, place]) => {
     const doc = realCourses().get(id)
     if (!doc) throw new Error(`There is no course ${id}.`)
     const finished = place.finished === 'all' ? doc.lessons.length : place.finished
-    const lastOpenedAt = place.openedHoursAgo === undefined ? null : BASE - place.openedHoursAgo * HOUR
+    const lastOpenedAt = place.openedHoursAgo === undefined ? null : now - place.openedHoursAgo * HOUR
     return siteCourseFromDoc(doc, {
       progress: {
         completedLessonIds: doc.lessons.slice(0, finished).map(lesson => lesson.id),
@@ -65,7 +66,7 @@ export function placedCourses(places: Readonly<Record<string, Place>> = FULL_LIB
         lastOpenedAt,
         finishedAt: finished >= doc.lessons.length ? lastOpenedAt : null,
       },
-      addedAt: BASE - (place.addedDaysAgo ?? 1) * DAY,
+      addedAt: now - (place.addedDaysAgo ?? 1) * DAY,
       isSample: true,
       maker: SYNTAX_MAKER,
     })
@@ -89,7 +90,7 @@ export function saveProgress(progress: Record<string, unknown>, activity?: Lesso
 
 /** Adds each course and saves its place and its finishes. */
 export function saveCourses(places: Readonly<Record<string, Place>> = FULL_LIBRARY): SiteCourse[] {
-  const courses = placedCourses(places)
+  const courses = placedCourses(places, Date.now())
   for (const course of courses) if (!installOfficialCourseById(course.id)) throw new Error(`${course.id} was not added.`)
   const records = JSON.parse(localStorage.getItem(SAVED_COURSES_KEY)!) as { id: string; installedAt: number }[]
   for (const course of courses) records.find(record => record.id === course.id)!.installedAt = course.addedAt
@@ -185,6 +186,42 @@ export function saveOwnCourses(count: number, justMade = true): void {
   if (justMade) saveJustMadeCourse()
 }
 
+/** One course for every place in the Library and every line a row can have: name, subject, lessons, finished, and when. */
+const STAGES: readonly { name: string; subject: string; lessons: number; finished?: number; added: number; opened?: number; finishedAt?: number; link?: true; off?: true }[] = [
+  { name: 'Reading a Distance Graph', subject: 'Physics', lessons: 4, added: 12 / 60 },
+  { name: 'Lines and Their Slopes', subject: 'Algebra', lessons: 5, finished: 2, added: 9 * 24, opened: 3 },
+  { name: 'Repeating Code', subject: 'Python', lessons: 5, finished: 4, added: 12 * 24, opened: 27 },
+  { name: 'Balancing an Equation', subject: 'Chemistry', lessons: 4, finished: 1, added: 15 * 24, opened: 4 * 24 },
+  { name: 'Chance With Two Dice', subject: 'Probability', lessons: 5, finished: 3, added: 50 * 24, opened: 30 * 24, finishedAt: 30 * 24 },
+  { name: 'Writing an Opening', subject: 'Writing', lessons: 3, added: 2 },
+  { name: 'Sine and Cosine', subject: 'Trigonometry', lessons: 4, added: 25 },
+  { name: 'Why Rivers Bend', subject: 'Geography', lessons: 3, added: 3 * 24, link: true },
+  { name: 'Ordering Food in French', subject: 'French', lessons: 5, finished: 1, added: 40 * 24, opened: 21 * 24 },
+  { name: 'Cells and What Is in Them', subject: 'Biology', lessons: 5, added: 18 * 24 },
+  { name: 'Angles in a Triangle', subject: 'Geometry', lessons: 3, added: 26 * 24 },
+  { name: 'Adding Unlike Fractions', subject: 'Fractions', lessons: 4, finished: 4, added: 8 * 24, opened: 1, finishedAt: 1 },
+  { name: 'How a Bill Becomes Law', subject: 'Civics', lessons: 3, finished: 3, added: 16 * 24, opened: 25, finishedAt: 25 },
+  { name: 'Why Things Fall', subject: 'Physics', lessons: 4, finished: 4, added: 35 * 24, opened: 12 * 24, finishedAt: 12 * 24 },
+  { name: 'Reading a Pay Slip', subject: 'Finance', lessons: 3, finished: 1, added: 30 * 24, opened: 20 * 24, off: true },
+]
+
+/** Every section of the Library at once. Times are in hours before now. */
+export function saveEveryStage(): void {
+  const progress: Record<string, unknown> = { ...readUnifiedCourseState().progress }
+  const ago = (hours: number | undefined) => (hours === undefined ? null : Date.now() - hours * HOUR)
+  for (const { name, subject, lessons: size, finished = 0, added, opened, finishedAt, link, off } of STAGES) {
+    const id = `stage-${slug(name)}`
+    const lessons = Array.from({ length: size }, (_, at) => ({ id: `${id}-${at + 1}`, name: `Part ${at + 1}` }))
+    saveCourse({ id, name, doc: docFromLegacy({ id, name, subject, lessons, author: 'You' }), source: link ? 'link' : 'device', addedAt: ago(added)! })
+    if (opened !== undefined) {
+      progress[id] = { completedLessonIds: lessons.slice(0, finished).map(lesson => lesson.id), lastOpenedLessonId: lessons[Math.min(finished, size - 1)]!.id, lastOpenedAt: ago(opened), lastPlayedAt: ago(opened), finishedAt: ago(finishedAt) }
+    }
+    if (off) setCourseEnabled(id, false)
+  }
+  saveProgress(progress)
+  saveJustMadeCourse()
+}
+
 /** A 28-course library (7 official + 1 Just Made + 20 extra) for testing curved carousel scroll at scale. */
 export function saveLongLibrary(): void {
   saveCourses(FULL_LIBRARY)
@@ -204,7 +241,7 @@ export function saveLongLibrary(): void {
       cover: { hue: item.hue, art: item.art, description: item.name },
       source: 'device',
     })
-    const openedAt = item.openedHoursAgo === undefined ? null : BASE - item.openedHoursAgo * HOUR
+    const openedAt = item.openedHoursAgo === undefined ? null : Date.now() - item.openedHoursAgo * HOUR
     const finishedAll = item.finished >= item.lessons
     progress[item.id] = {
       completedLessonIds: lessons.slice(0, item.finished).map(lesson => lesson.id),

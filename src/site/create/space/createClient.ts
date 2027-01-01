@@ -470,6 +470,7 @@ export async function ensureCourseOpenable(course: MadeCourse): Promise<Result<s
     serverId: course.serverId,
     serverVersion: course.version,
     maker: course.maker,
+    addedAt: course.updatedAt,
   })
   if (!saved.ok) return { ok: false, why: 'failed', say: 'This device is full, so the course could not be opened.' }
   return { ok: true, value: saved.record.id }

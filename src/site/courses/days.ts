@@ -34,3 +34,18 @@ export function formatUtcDayKey(utcMs: number): string {
   const day = String(d.getUTCDate()).padStart(2, '0')
   return `${year}-${month}-${day}`
 }
+
+/** Whole calendar days between then and now on this device's clock. A time ahead of it, from another device, is today. */
+export function daysAgo(at: number, now = Date.now()): number {
+  const day = (time: number) => parseLocalDayKey(toLocalDayKey(new Date(time)))!.utcMs
+  return Math.max(0, Math.round((day(now) - day(at)) / 86_400_000))
+}
+
+/** The day something happened, in a word where there is one: Today, Yesterday, Tuesday, then its date. */
+export function dayInWords(at: number, now = Date.now()): string {
+  const days = daysAgo(at, now)
+  if (days === 0) return 'Today'
+  if (days === 1) return 'Yesterday'
+  if (days < 7) return new Date(at).toLocaleDateString('en', { weekday: 'long' })
+  return new Date(at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: days > 300 ? 'numeric' : undefined })
+}

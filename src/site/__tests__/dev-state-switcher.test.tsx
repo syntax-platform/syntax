@@ -195,7 +195,7 @@ describe('States', () => {
 const SCREEN_STATES: Record<string, Record<string, true>> = {
   'sign-in': { 'sign-in': true, 'sign-up': true },
   home: { empty: true, ready: true, finished: true } satisfies Record<HomePlan['state'], true>,
-  library: { empty: true, one: true, few: true, full: true, twelve: true, sixty: true },
+  library: { empty: true, one: true, few: true, stages: true, full: true, twelve: true, sixty: true },
   course: { 'not-added': true, 'not-started': true, 'part-way': true, finished: true, 'turned-off': true, 'no-lessons': true, lesson: true } satisfies Record<CourseStanding | 'lesson', true>,
   // With an AI connected. The first time, and the parts of Create, are below.
   create: {
@@ -230,6 +230,7 @@ const REACHED: Record<string, () => Promise<unknown>> = {
   'library:empty': () => findId('library-group-offered'),
   'library:one': () => findId('library-banner'),
   'library:few': async () => expect((await screen.findAllByTestId('library-course-row', {}, { timeout: 10_000 }))[0]!.textContent).toContain('New'),
+  'library:stages': async () => expect((await screen.findAllByTestId(/^library-group-/)).map(group => group.dataset.testid!.slice(14))).toEqual(['just-made', 'continue', 'recent', 'earlier', 'not-started', 'finished']),
   // One more stands in the banner.
   'library:twelve': async () => expect((await screen.findAllByTestId('library-course-row', {}, { timeout: 10_000 })).length).toBe(11),
   'library:sixty': async () => expect((await screen.findAllByTestId('library-course-row', {}, { timeout: 10_000 })).length).toBe(59),

@@ -15,6 +15,7 @@ import {
   type LibraryCourse,
   type LibraryOrder,
 } from './libraryModel'
+import { sectionsOf } from './sections'
 import type { LibraryFilters } from './useLibraryVisit'
 
 export interface YourLesson {
@@ -22,20 +23,13 @@ export interface YourLesson {
   course: LibraryCourse
   origin: LessonOrigin
   madeWithAi: boolean
-  /** Here since today and not opened yet. */
-  fresh: boolean
+  /** Lessons it has got since you finished it. */
+  newLessons: number
 }
-
-const DAY_MS = 86_400_000
-/** Added this lately and never opened, a course says New. */
-const NEW_FOR_MS = DAY_MS
-/** How many new courses may stand in Up Next, so a day of making many never hides the ones you were in. */
-const NEW_UP_NEXT = 3
 
 export function readYourLessons(
   courses: readonly SiteCourse[],
   records: readonly SavedCourse[],
-  now = Date.now(),
 ): YourLesson[] {
   const recordById = new Map(records.map(record => [record.id, record]))
   return courses.map(site => {
@@ -45,31 +39,9 @@ export function readYourLessons(
       course,
       origin: originOf(site, recordById.get(site.id)),
       madeWithAi: site.origin === 'madeWithAi' || isMadeWithAi(site.author),
-      fresh: !course.hasOpenedLesson && now - course.addedAt < NEW_FOR_MS,
+      newLessons: site.newLessons ?? 0,
     }
   })
-}
-
-export interface LibraryGroup {
-  id: string
-  title: string
-  lessons: YourLesson[]
-}
-
-/** Where you are with each course is the one way they are put in order: the one you were in, what is new, and the others begun; then the rest. */
-function byProgress(lessons: readonly YourLesson[], lastPlayedId: string | null): LibraryGroup[] {
-  const begun = lessons.filter(({ course }) => getCourseState(course) === 'in-progress')
-  const fresh = lessons.filter(lesson => lesson.fresh).sort((a, b) => b.course.addedAt - a.course.addedAt).slice(0, NEW_UP_NEXT)
-  const isLast = (lesson: YourLesson) => lesson.course.id === lastPlayedId
-  const next = [...begun.filter(isLast), ...fresh, ...begun.filter(lesson => !isLast(lesson))]
-  const rest = lessons.filter(lesson => !next.includes(lesson))
-  const finished = rest.filter(({ course }) => getCourseState(course) === 'finished')
-  const groups = [
-    { id: 'next', title: 'Up Next', lessons: next },
-    { id: 'not-started', title: 'Not Started', lessons: rest.filter(lesson => !finished.includes(lesson)) },
-    { id: 'finished', title: 'Finished', lessons: finished },
-  ].filter(group => group.lessons.length > 0)
-  return groups.length === 1 ? [{ ...groups[0]!, title: 'Your Courses' }] : groups
 }
 
 function passes(lesson: YourLesson, filters: LibraryFilters, bundleIds: readonly string[] | null): boolean {
@@ -85,9 +57,11 @@ export function arrangeYours(input: {
   filters: LibraryFilters
   query: string
   order: LibraryOrder
+  /** The one time the whole list is worked out for. */
+  now: number
   onChoose: (patch: Partial<LibraryFilters>) => void
 }) {
-  const { lessons, query, order, onChoose } = input
+  const { lessons, query, order, now, onChoose } = input
   const courses = lessons.map(lesson => lesson.course)
   const states = getVisibleStripStates(courses)
   const subjects = getAvailableSubjects(courses)
@@ -170,7 +144,7 @@ export function arrangeYours(input: {
     return currentAt > bestAt ? current : best
   }, null)
   const lastPlayedId = lastPlayed?.course.id ?? null
-  const groups = filterCount === 0 && !query.trim() && order === 'active' ? byProgress(shown, lastPlayedId) : []
+  const groups = filterCount === 0 && !query.trim() && order === 'active' ? sectionsOf(shown, now) : []
 
   // In the order they always stand in, so one is found where it was.
   const place = (type: string) => (SUBJECT_SHELVES as readonly string[]).indexOf(type) >>> 0

@@ -88,3 +88,28 @@
   width: 15px;
   height: 15px;
 }
+
+/* On a short phone the first course under it is still in sight. */
+@media (max-height: 620px) {
+  .sx-lead-course {
+    padding-bottom: 20px;
+  }
+
+  .sx-lead-course-object.sx-pixels {
+    width: 112px;
+    height: 84px;
+  }
+
+  .sx-lead-course h2 {
+    margin-top: 6px;
+    font-size: 1.625rem;
+  }
+
+  .sx-lead-course p {
+    margin-top: 6px;
+  }
+
+  .sx-lead-course .sx-key {
+    margin-top: 14px;
+  }
+}

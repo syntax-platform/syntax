@@ -66,7 +66,7 @@ export const STRIP_STATE_LABELS: Record<LibraryStripState, string> = {
 }
 
 export const ORDER_OPTIONS: ReadonlyArray<{ id: LibraryOrder; label: string }> = [
-  { id: 'active', label: 'Up Next First' },
+  { id: 'active', label: 'Continue First' },
   { id: 'recent', label: 'Recently Opened' },
   { id: 'added', label: 'Recently Added' },
   { id: 'name', label: 'Name' },
@@ -214,27 +214,8 @@ export function saveOrder(order: LibraryOrder): void {
   }
 }
 
-function formatLessonProgressLine(completed: number, total: number): string {
-  const unit = total === 1 ? 'lesson' : 'lessons'
-  return `${completed} of ${total} ${unit}`
-}
-
 export function truncateSearchQuote(rawQuery: string, maxChars = 20): string {
   const trimmed = rawQuery.trim()
   if (trimmed.length <= maxChars) return trimmed
   return `${trimmed.slice(0, maxChars)}...`
-}
-
-export function formatCardAriaLabel(course: LibraryCourse): string {
-  if (course.disabled) {
-    return `${course.name}. Turned off.`
-  }
-  const state = getCourseState(course)
-  if (state === 'finished') {
-    return `${course.name}. Finished.`
-  }
-  if (state === 'in-progress') {
-    return `${course.name}. ${formatLessonProgressLine(course.completedLessons, course.totalLessons)} finished.`
-  }
-  return `${course.name}. Not started.`
 }

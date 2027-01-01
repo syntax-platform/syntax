@@ -12,7 +12,7 @@ import { WELCOME_TAB_STORAGE_KEY } from '../../welcome/welcomeTab'
 import { changeDoor } from './page/devDoor'
 import { devPlace } from './page/devPlace'
 import { keepDevPresses, type DevPress } from './devPresses'
-import { saveCourses, saveJustMadeCourse, saveLongLibrary, saveOwnCourses, THREE_COURSES, type Place } from './savedWork'
+import { saveCourses, saveJustMadeCourse, saveEveryStage, saveLongLibrary, saveOwnCourses, THREE_COURSES, type Place } from './savedWork'
 import { saveLessonOf, types } from '../../pages/DevPartsPage'
 import { skipIntroOnNextLoad } from '../../welcome/welcomeIntro'
 
@@ -124,6 +124,7 @@ export const DEV_STATES: readonly DevState[] = [
   { group: 'Library', id: 'library-empty', label: 'Empty', shows: 'library:empty', open: () => (fresh(), '/library') },
   { group: 'Library', id: 'library-one', label: 'One Course', shows: 'library:one', open: () => (fresh(), saveOwnCourses(1, false), '/library') },
   { group: 'Library', id: 'library-few', label: 'A Few, One Just Made', shows: 'library:few', open: () => (withCourses(THREE_COURSES), saveJustMadeCourse(), '/library') },
+  { group: 'Library', id: 'library-stages', label: 'Every Section', shows: 'library:stages', open: () => (fresh(), saveEveryStage(), '/library') },
   { group: 'Library', id: 'library-full', label: 'Full', shows: 'library:full', open: () => (withCourses(), '/library') },
   { group: 'Library', id: 'library-long', label: 'Long (28 Courses)', shows: 'library:long', open: () => (fresh(), saveLongLibrary(), '/library') },
   { group: 'Library', id: 'library-twelve', label: 'Yours (12 Courses)', shows: 'library:twelve', open: () => (fresh(), saveOwnCourses(11), '/library') },

@@ -8,11 +8,12 @@ import type { LibraryCourse } from './libraryModel'
 export function siteCourseToLibraryCourse(course: SiteCourse): LibraryCourse {
   const completedLessons = finishedLessonCount(course)
   const totalLessons = course.lessons.length
-  const lastPlayedAt = course.progress.lastPlayedAt ?? course.progress.lastOpenedAt
+  const { lastPlayedAt, lastOpenedAt, lastOpenedLessonId } = course.progress
+  // Looking at a course is not opening it. Only a place saved before the two were told apart has no lastPlayedAt.
   const hasOpenedLesson =
     completedLessons > 0 ||
-    course.progress.lastOpenedLessonId !== null ||
-    lastPlayedAt !== null
+    lastOpenedLessonId !== null ||
+    (lastPlayedAt === undefined ? lastOpenedAt : lastPlayedAt) !== null
 
   return {
     id: course.id,
@@ -22,7 +23,7 @@ export function siteCourseToLibraryCourse(course: SiteCourse): LibraryCourse {
     completedLessons,
     totalLessons,
     hasOpenedLesson,
-    lastOpenedAt: lastPlayedAt,
+    lastOpenedAt: hasOpenedLesson ? lastPlayedAt ?? lastOpenedAt : null,
     addedAt: course.addedAt,
     finishedAt: course.progress.finishedAt,
     hue: course.cover.hue,

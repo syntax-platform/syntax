@@ -1,5 +1,5 @@
 // Tiny shared helpers for the Syntax Create space tabs.
-import { whenInWords } from '../../ai/names'
+import { dayInWords } from '../../courses/days'
 import { aiChoice } from '../ai'
 import type { AiName } from '../contract'
 
@@ -25,9 +25,9 @@ export function formatSince(at: number): string {
 
 import type { MadeCourse } from './createClient'
 
-/** Held on one line, so a narrow card never ends a line on half of "25 min ago". */
+/** Held on one line, so a narrow card never ends a line on half of "Changed Yesterday". */
 export function formatChanged(at: number): string {
-  return `Changed ${whenInWords(at)}`.replaceAll(' ', '\u00a0')
+  return `Changed ${dayInWords(at)}`.replaceAll(' ', '\u00a0')
 }
 
 export type CourseStatusKind = 'private' | 'changed' | 'published'

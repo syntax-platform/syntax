@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
 import { getSiteCourses, readCourseProgress, resetSiteExtensionsForTest, setCourseEnabled } from '../courses'
+import { saveJustMadeCourse } from '../core/dev/savedWork'
 import { SiteApp } from '../__tests__/site-app-warm'
 import { saveCourses, signInTestPerson, SiteWithCourses } from '../__tests__/testCourses'
 
@@ -45,6 +46,21 @@ describe('The Library', () => {
     fireEvent.keyDown(document.body, { key: 'Escape' })
     expect(opened()).toBeNull()
     expect(screen.getByTestId('page-library')).toBeTruthy()
+  })
+
+  it('a course just made stays so when it is looked at, and is the one to continue once a lesson is opened', async () => {
+    saveCourses()
+    saveJustMadeCourse()
+    const loc = open()
+    const justMade = () => screen.queryByTestId('library-group-just-made')?.textContent ?? ''
+    fireEvent.click(row('just-made-tides'))
+    expect(opened()).toBe('just-made-tides')
+    expect(justMade()).toContain('New')
+    fireEvent.click(lessons()[0]!)
+    expect(await screen.findByTestId('page-lesson-remake')).toBeTruthy()
+    act(() => loc.navigate('/library'))
+    await waitFor(() => expect(lead()).toBe('just-made-tides'))
+    expect(justMade()).toBe('')
   })
 
   it('starts the next lesson from the banner in one press', async () => {
