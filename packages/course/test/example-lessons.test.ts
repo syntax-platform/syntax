@@ -5,13 +5,13 @@ import { EXAMPLE_LESSONS } from '../src/example-lessons.js'
 import { courseLessonTypes } from '../src/parts/index.js'
 import { workCourse } from '../src/work/index.js'
 import { onlyPoints, repliesIn } from '../src/certain.js'
-import { asSent, checkPlan, lessonProblems, SUBJECT_KEYS, tidyPages, type Teaching } from '../src/plan.js'
+import { asSent, checkPlan, lessonProblems, tidyPages } from '../src/plan.js'
 
 const lessonTypes = courseLessonTypes()
 
-describe.each([...SUBJECT_KEYS, 'puzzles'] as const)('the whole lesson shown for %s', way => {
+describe.each(Object.keys(EXAMPLE_LESSONS) as (keyof typeof EXAMPLE_LESSONS)[])('the whole lesson shown for %s', way => {
   const { name, pages } = EXAMPLE_LESSONS[way]
-  const subject: Teaching = way === 'puzzles' ? 'maths' : way
+  const subject = way === 'puzzles' ? 'maths' : way
   const topic = way === 'puzzles' ? 'logic puzzles' : way
   // The name on the text page comes from the plan, in bold.
   const words = pages.flatMap(({ kind, input }) => kind === 'text' ? [...String(input.body).matchAll(/\*\*(.+?)\*\*/g)].map(([, word]) => ({ word: word!, means: 'it' })) : [])

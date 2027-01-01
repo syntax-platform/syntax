@@ -1,23 +1,20 @@
-// What is different in one AI app: its instructions, its tool descriptions and what it adds to an answer, over one core.
+// What is different in one AI app: the bullets for it, with the first answer about a plan. The rest is the same everywhere.
 import assert from 'node:assert/strict'
 import { it } from 'node:test'
-import { ACTIONS } from '@syntax-platform/course/actions'
-import { OPEN_NAMES } from '@syntax-platform/course'
-import { DOES, INSTRUCTIONS } from '../src/directions.ts'
-import { howToPlan } from '../src/teach.ts'
-import { APP_NAMES, appCalled, APPS } from '../src/apps.ts'
+import { DOES, INSTRUCTIONS, PROVIDERS } from '../src/guidance.ts'
+import { APP_NAMES, appCalled } from '../src/apps.ts'
 import { createMcp, type Answered } from '../src/index.ts'
 import { newSession, readSession } from '../src/session.ts'
 
-const PLAN = { subject: 'code', topic: 'Java', learner: 'a beginner' }
-const CORE = 'How Java is taught.'
+const PLAN = { subject: 'coding', topic: 'Java', learner: 'a beginner' }
+const TEACHING = 'How Java is taught.'
 
 interface Listed { name: string; description: string; inputSchema: object }
 
 /** One app connects, by the older way or the newer, lists the tools and calls plan_course with these arguments. */
 async function plan(client: string, args: object, { now = false, refused = false, courseId = null as string | null } = {}) {
   const logged: Record<string, unknown>[] = []
-  const act = async (): Promise<Answered> => refused ? { ok: false, status: 422, error: 'A weak plan.' } : { ok: true, answer: { courseId, text: CORE } }
+  const act = async (): Promise<Answered> => refused ? { ok: false, status: 422, error: 'A weak plan.' } : { ok: true, answer: { courseId, text: TEACHING } }
   const mcp = createMcp({ signIn: async () => ({ ok: true, connection: { id: 'c1', aiName: 'Gem', seen() {}, act } }), site: 'https://app.test', signInAt: '', origins: [], cardHtml: async () => '', log: (_level, _event, fields) => void logged.push(fields) })
   const send = async (method: string, params: object, headers: Record<string, string> = {}) => {
     const response = await mcp(new Request('https://api.test/mcp', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', ...headers }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) }))
@@ -40,7 +37,7 @@ async function plan(client: string, args: object, { now = false, refused = false
 }
 
 it('knows an app by the whole name it gives, and no command line by its maker', () => {
-  for (const [name, app] of [['openai-mcp', 'chatgpt'], ['ChatGPT', 'chatgpt'], ['claude-ai', 'claude'], ['Anthropic/ClaudeAI', 'claude'], ['Gemini', 'gemini']] as const) assert.equal(appCalled(name), app, name)
+  for (const [name, app] of [['openai-mcp', 'chatgpt'], ['ChatGPT', 'chatgpt'], ['claude-ai', 'claude'], ['Anthropic/ClaudeAI', 'claude'], ['Gemini', 'gemini'], ['Grok', 'grok']] as const) assert.equal(appCalled(name), app, name)
   for (const name of ['claude-code', 'gemini-cli-mcp-client', 'codex-mcp-client', 'cursor-vscode', 'x', '', undefined, 7]) assert.equal(appCalled(name), null, String(name))
 })
 
@@ -50,75 +47,43 @@ it('knows Gemini by the name it signed in with, as its web app connects only as 
   assert.equal(appCalled('claude-code', 'Claude Code'), null)
 })
 
-it('keeps examples in the writing guide instead of appending every plan example in some clients', () => {
-  for (const app of ['Claude', 'Google', 'ChatGPT', undefined]) {
-    const text = howToPlan({ ...PLAN, subject: 'maths', topic: 'percentages', level: 'middle-school', request: 'ready' }, app)
-    assert.doesNotMatch(text, /\*\*Bad\.\*\*/)
-    assert.ok(text.length < 8500)
-  }
-})
-
 it('keeps the app in the session id, and still reads the ids of older chats', () => {
   for (const app of [...APP_NAMES, null]) assert.equal(readSession(newSession(true, app).id)?.app, app)
   assert.deepEqual(readSession(`syn1-text-${'a'.repeat(32)}`), { id: `syn1-text-${'a'.repeat(32)}`, drawsCards: false, app: null })
   assert.equal(readSession(`syn1-text-other-${'a'.repeat(32)}`), null)
 })
 
+const CLIENTS = [['openai-mcp', 'chatgpt'], ['claude-ai', 'claude'], ['Gemini', 'gemini'], ['Grok', 'grok']] as const
+
 for (const now of [false, true]) {
   const way = now ? 'without a session' : 'with a session'
-  it(`gives each app its own words over the same tools, and an app it does not know the core, ${way}`, async () => {
-    const core = await plan('some-app', {}, { now })
-    assert.equal(core.instructions, INSTRUCTIONS)
-    for (const tool of core.tools) assert.equal(tool.description, DOES[tool.name as keyof typeof DOES])
-    for (const [client, app] of [['openai-mcp', 'chatgpt'], ['Gemini', 'gemini'], ['claude-ai', 'claude']] as const) {
+  it(`tells every app the same about itself and its tools, ${way}`, async () => {
+    const some = await plan('some-app', {}, { now })
+    assert.equal(some.instructions, INSTRUCTIONS)
+    for (const tool of some.tools) assert.equal(tool.description, DOES[tool.name as keyof typeof DOES])
+    for (const [client] of CLIENTS) {
       const { instructions, tools } = await plan(client, {}, { now })
-      assert.equal(instructions, APPS[app].instructions ?? INSTRUCTIONS, app)
-      assert.deepEqual(tools, core.tools.map(tool => ({ ...tool, description: APPS[app].tools[tool.name] ?? tool.description })), app)
+      assert.deepEqual([instructions, tools], [some.instructions, some.tools], client)
     }
   })
 
-  it(`adds what an app needs to the teaching, and never to a question, a plan that is saved or goes on, or a refusal, ${way}`, async () => {
-    const text = async (client: string, args: object, { refused = false, courseId = null as string | null } = {}) => {
-      const { result } = await plan(client, args, { now, refused, courseId })
-      if (!refused) assert.equal(result.structuredContent.text, client === 'openai-mcp' ? undefined : result.content[0].text, 'the data repeats the words only where the AI may not see them')
+  it(`gives an app its own bullets until a plan is sent, and an app it does not know none, ${way}`, async () => {
+    const text = async (client: string, args: object, more: { refused?: boolean; courseId?: string } = {}) => {
+      const { result } = await plan(client, args, { now, ...more })
+      if (!more.refused) assert.equal(result.structuredContent.text, client === 'openai-mcp' ? undefined : result.content[0].text, 'the data repeats the words only where the AI may not see them')
       return result.content[0].text as string
     }
-    for (const request of ['open', 'school']) assert.equal(await text('Gemini', { request }), CORE)
-    assert.equal(await text('Gemini', { request: 'ready' }), `${CORE}\n\n${APPS.gemini.withTeaching}`)
-    assert.equal(await text('Gemini', { request: 'open', courseId: 'c1' }), `${CORE}\n\n${APPS.gemini.withTeaching}`, 'nobody is asked about a course they have')
-    assert.equal(await text('claude-ai', { request: 'ready' }), CORE)
-    assert.equal(await text('Gemini', { key: 'k', name: 'Java', goal: 'write a small till', lessons: [{ name: 'One' }] }, { courseId: 'c1' }), CORE)
-    assert.equal(await text('Gemini', { key: 'wrong', request: 'open', lessons: [{ name: 'One' }] }), `${CORE}\n\n${APPS.gemini.withTeaching}`, 'lessons sent without the key get the teaching again')
-    assert.equal(await text('Gemini', { courseId: 'c1', request: 'ready' }, { courseId: 'c1' }), CORE, 'a plan that goes on is not planned again')
-    assert.equal(await text('Gemini', { request: 'open' }, { refused: true }), 'A weak plan.')
+    for (const [client, app] of CLIENTS) {
+      const own = `${TEACHING}\n\n## For You\n\n${PROVIDERS[app]}`
+      assert.equal(await text(client, { request: 'open' }), own)
+      assert.equal(await text(client, { request: 'ready' }), own)
+      assert.equal(await text(client, { courseId: 'c1' }, { courseId: 'c1' }), own, 'a new chat has not read them')
+      assert.equal(await text(client, { key: 'k', name: 'Java', goal: 'write a small till', lessons: [{ name: 'One' }] }, { courseId: 'c1' }), TEACHING)
+      assert.equal(await text(client, { request: 'open' }, { refused: true }), 'A weak plan.')
+    }
+    assert.equal(await text('some-app', { request: 'ready' }), TEACHING)
   })
 }
-
-it('names only tools the AI can see, each once', async () => {
-  const seen = (await plan('some-app', {})).tools.map(tool => tool.name)
-  for (const app of APP_NAMES) for (const name of Object.keys(APPS[app].tools)) assert.ok(seen.includes(name), `${app}: ${name}`)
-  assert.deepEqual(Object.keys(APPS.chatgpt.tools).sort(), [...seen].sort())
-})
-
-it('says what each maker asks for: the tools in order at the start for ChatGPT, and no tool named for Gemini', () => {
-  for (const tool of ['plan_course', 'write_lesson', 'edit_course']) assert.ok(APPS.chatgpt.instructions!.slice(0, 512).includes(tool), tool)
-  assert.doesNotMatch(APPS.gemini.instructions!, /[a-z]_[a-z]/)
-  for (const app of ['chatgpt', 'gemini'] as const) assert.match(APPS[app].instructions!, /reply .*@Syntax/, app)
-  for (const app of APP_NAMES) assert.doesNotMatch(JSON.stringify(APPS[app]), /\b(?:MUST|ALWAYS|NEVER|CRITICAL|IMPORTANT)\b|\u2014/, app)
-})
-
-it('never says less or more than the course rules do: how many lessons, what to send first, and what school work needs', () => {
-  for (const app of ['chatgpt', 'gemini'] as const) {
-    const { instructions, tools, withTeaching } = APPS[app]
-    assert.match(withTeaching!, /nextUnit.*same course/)
-    assert.doesNotMatch(withTeaching!, /plan .*\d+ lessons/)
-    assert.match(tools.plan_course!, /only subject, topic, level, learner and request, and no lessons/, app)
-    assert.ok(instructions!.includes(`nly ${OPEN_NAMES} can be made now`), app)
-    assert.ok(tools.plan_course!.includes(OPEN_NAMES.replaceAll(' and ', ' or ')), app)
-    assert.match(instructions!, /the task sheet and the assignment itself, both pasted or attached.*never does it for them/, app)
-    assert.match(tools.undo_run!, /day.*every chat.*A course made that day goes too/, app)
-  }
-})
 
 it('logs what software connected, so the names here can be checked against real ones', async () => {
   const { logged } = await plan('Gemini', {})
@@ -126,7 +91,7 @@ it('logs what software connected, so the names here can be checked against real 
 })
 
 it('answers ChatGPT when it calls without the session it was given, and still refuses others that do', async () => {
-  const mcp = createMcp({ signIn: async () => ({ ok: true, connection: { id: 'c1', aiName: 'GPT', seen() {}, act: async () => ({ ok: true, answer: { courseId: null, text: CORE } }) } }), site: 'https://app.test', signInAt: '', origins: [], cardHtml: async () => '', log() {} })
+  const mcp = createMcp({ signIn: async () => ({ ok: true, connection: { id: 'c1', aiName: 'GPT', seen() {}, act: async () => ({ ok: true, answer: { text: TEACHING } }) } }), site: 'https://app.test', signInAt: '', origins: [], cardHtml: async () => '', log() {} })
   const call = (_meta?: object) => mcp(new Request('https://api.test/mcp', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'plan_course', arguments: PLAN, _meta } }) }))
   const answered = await call({ 'openai/session': 'x' })
   assert.equal(answered.status, 200)

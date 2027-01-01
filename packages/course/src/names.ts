@@ -1,8 +1,8 @@
 // What code can see in the name of a course. Whether it is a good one, only a reader can say.
 
 const EMPTY = /\b(?:introduction|intro|overview|basics|fundamentals|essentials|beginners?|guide|crash course|101|masterclass|getting started|master(?:ing)?|unlock(?:ed|ing)?|demystif(?:ied|ying)|journey|deep dive|made (?:easy|simple)|makes? sense|ultimate)\b|^\S+(?: \S+)? from (?:zero|scratch|the (?:start|beginning|ground up))\b/i
-/** What fits on a phone beside a picture. */
-const LETTERS = 32
+/** AIs are told 32, which fits on a phone beside a picture. A few more are let through, so that no whole plan is sent again for one letter. */
+const LETTERS = 36
 
 /** They say nothing about which subject it is. */
 const ANY_SUBJECT = new Set('a an the of and or for to in on at by with from my your our how what why i me is are be do does it its work works use using make making learn learning understand understanding basic basics beginner beginners new course class lesson unit chapter grade level year exam test assignment homework school study introduction intro first simple easy general history science maths math language'.split(' '))
@@ -31,5 +31,5 @@ export function courseNameProblem(name: string, topic = ''): string | undefined 
   if (name.toLowerCase() === topic.toLowerCase()) return `"${name}" is only the subject.`
   if (!saysSubject(name, topic)) return `Nobody can tell from "${name}" that it teaches "${topic}". Put ${subjectWords(topic).map(word => `"${word}"`).join(' or ')} in it. If the name is in another language, send the topic in that language too.`
   if (/[:;]| [-–\u2014] /.test(name)) return `"${name}" is two names in one.`
-  if ([...name].length > LETTERS) return `"${name}" is ${[...name].length} characters, and a phone shows about 30.`
+  if ([...name].length > LETTERS) return `"${name}" is ${[...name].length} characters, and a phone shows about 32.`
 }

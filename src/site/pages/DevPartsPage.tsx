@@ -278,7 +278,7 @@ function openLesson(all: Type[], first: Type, how: 'assign' | 'replace' = 'assig
 
 /** The lesson that is shown to every AI that writes a course on programs, as a learner meets it. */
 function openExample() {
-  const { name, pages } = EXAMPLE_LESSONS.code
+  const { name, pages } = EXAMPLE_LESSONS.coding
   const doc = { ...newCourse('free-delivery', name), lessons: [{ id: 'free-delivery', name, pages: pages.map((page, i) => ({ ...page, id: `p${i + 1}`, input: page.kind === 'keypad' ? { ...page.input, worked: PRINTS_22 } : page.input }) as PageDoc) }] }
   const saved = saveCourse({ id: doc.id, name: doc.name, doc })
   if (saved.ok) window.location.replace(`/course/${doc.id}/lesson/free-delivery`)

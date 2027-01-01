@@ -4,8 +4,8 @@
 import { CLIENT_INFO_META_KEY, createMcpHandler, isLegacyRequest } from '@modelcontextprotocol/server'
 import { appCalled, callsFromChatGPT } from './apps.ts'
 import type { Connection, SignIn } from './connection.ts'
-import type { Skill } from './directions.ts'
 import { newSession, readSession } from './session.ts'
+import type { Skill } from './skills.ts'
 import { drawsCards, toolServer } from './tools.ts'
 
 /**
@@ -16,7 +16,7 @@ export interface MoreTools {
   /** Read by the AI before the course instructions. */
   instructions: string
   tools: readonly { name: string; title?: string; description: string; inputSchema: { type: 'object' } & Record<string, unknown>; annotations?: Record<string, boolean> }[]
-  /** Listed before the course skills. `guide` opens the first of them when it is asked for nothing else. */
+  /** Its own skills, for hosts that read them. */
   skills?: readonly Skill[]
   call(name: string, input: Record<string, unknown>, connection: Connection): Promise<{ text: string; refused?: boolean }>
 }

@@ -1,17 +1,16 @@
-// The MCP server an AI app talks to: one tool per course action, the skills, and the course card.
+// The MCP server an AI app talks to: one tool per course action, and the course card.
 import { CLIENT_CAPABILITIES_META_KEY, ProtocolError, ProtocolErrorCode, Server, type CallToolResult, type ServerContext, type Tool } from '@modelcontextprotocol/server'
 import { ACTIONS, MCP_APP_MIME_TYPE, MCP_APP_RESOURCE_URI, codeOf, inputJsonSchema, type ActionName } from '@syntax-platform/course/actions'
 import type { FirstQuestions } from '@syntax-platform/course/first-questions'
 import { z } from 'zod'
-import { addedToPlan, APPS, type AppName } from './apps.ts'
+import { bulletsFor, readsBoth, type AppName } from './apps.ts'
 import { cardFor, courseLink, type Read } from './card.ts'
 import type { Answered, Connection } from './connection.ts'
 import { askFirst, questionsResource, QUESTIONS_URI, readQuestions, START_COURSE, started, withStart } from './first-questions.ts'
 import type { McpOptions } from './http.ts'
 import { dayRunOf, isDayRun, type Session } from './session.ts'
-import { DOES, INSTRUCTIONS } from './directions.ts'
-import { browserGuide, guide } from './guide.ts'
-import { keep, SKILLS_EXTENSION, skillsWith } from './skills.ts'
+import { CORE, DOES, INSTRUCTIONS, SUBJECTS } from './guidance.ts'
+import { keep, serve, SKILLS_EXTENSION } from './skills.ts'
 import { cardHtml as ownCard, VERSION } from './own.ts'
 import { answerData, answerSchema, answerText, refusalText, halfway } from './words.ts'
 
@@ -35,12 +34,18 @@ const CHANGES = new Set<string>(['create_course', 'write_lesson', 'edit_course',
 const hintsOf = (name: ActionName) => ({ readOnlyHint: READS.has(name), destructiveHint: REPLACES.has(name), openWorldHint: name === 'publish_course' })
 /** "read_outline" is "Read Outline". */
 const titleOf = (name: string) => name.split('_').map(word => word[0]!.toUpperCase() + word.slice(1)).join(' ')
+/** The tool that starts a course names the subjects that are open. */
+function takes(name: ActionName): Tool['inputSchema'] {
+  const schema = inputJsonSchema(name) as Tool['inputSchema'] & { properties?: Record<string, { description?: string }> }
+  if (name === 'plan_course') schema.properties!.subject!.description = `One of: ${SUBJECTS.map(({ key }) => key).join(', ')}. A course that exists may be of another.`
+  return schema
+}
 const TOOLS = NAMES.filter(name => FOR_THE_CARD(name) || !('quiet' in ACTIONS[name])).map(name => ({
   name,
   title: titleOf(name),
   description: DOES[name],
   annotations: hintsOf(name),
-  inputSchema: inputJsonSchema(name) as Tool['inputSchema'],
+  inputSchema: takes(name),
   ...(DRAWS_CARD.has(name) ? { _meta: { ui: { resourceUri: MCP_APP_RESOURCE_URI }, 'ui/resourceUri': MCP_APP_RESOURCE_URI } } : {}),
   // The host hides a card-only tool from the model.
   ...(FOR_THE_CARD(name) ? { _meta: { ui: { visibility: ['app'] } } } : { outputSchema: answerSchema(name) as Tool['outputSchema'] }),
@@ -62,17 +67,15 @@ const notHere = (message: string) => new ProtocolError(ProtocolErrorCode.Invalid
  */
 export function toolServer(session: Session | null, connection: Connection, options: Pick<McpOptions, 'site' | 'log' | 'cardHtml' | 'name' | 'more'> & { app?: AppName | null }): Server {
   const { site, log, more, cardHtml = ownCard } = options
-  const app = options.app ? APPS[options.app] : undefined
-  const instructions = app?.instructions ?? INSTRUCTIONS
   const added = new Set(more?.tools.map(tool => tool.name))
-  const skills = app && !more ? undefined : skillsWith(more?.skills)
+  const skills = more?.skills?.length ? serve(more.skills) : undefined
   const hint = keep(!!more)
   const mine = { ...hint, cacheScope: 'private' as const }
   const draws = ({ mcpReq: { envelope } }: ServerContext) => (envelope ? drawsCards((envelope as Record<string, unknown>)[CLIENT_CAPABILITIES_META_KEY]) : !!session?.drawsCards)
   const server = new Server({ name: options.name ?? 'syntax', version: VERSION }, {
     capabilities: { tools: {}, resources: {}, ...(skills && { prompts: {}, extensions: { [SKILLS_EXTENSION]: {} } }) },
-    instructions: more ? `${more.instructions}\n\n${instructions}` : instructions,
-    // The words are not the same in every app, nor the tools for a host that draws cards, so no two hosts share a copy.
+    instructions: more ? `${more.instructions}\n\n${INSTRUCTIONS}` : INSTRUCTIONS,
+    // The tools are not the same for a host that draws cards, so no two hosts share a copy.
     cacheHints: { 'server/discover': mine, 'tools/list': mine, ...(skills && { 'prompts/list': hint }), 'resources/list': mine, 'resources/read': hint },
   })
 
@@ -80,7 +83,7 @@ export function toolServer(session: Session | null, connection: Connection, opti
   server.setRequestHandler('tools/list', (_request, ctx) => withStart(draws(ctx), {
     tools: [
       ...more?.tools.map(tool => ({ title: titleOf(tool.name), ...tool })) ?? [],
-      ...TOOLS.filter(tool => !added.has(tool.name) && (draws(ctx) || !FOR_THE_CARD(tool.name))).map(tool => ({ ...tool, description: app?.tools[tool.name] ?? tool.description })),
+      ...TOOLS.filter(tool => !added.has(tool.name) && (draws(ctx) || !FOR_THE_CARD(tool.name))),
     ],
   }))
 
@@ -88,11 +91,11 @@ export function toolServer(session: Session | null, connection: Connection, opti
     resources: [
       questionsResource,
       { uri: MCP_APP_RESOURCE_URI, name: 'Syntax course card', description: 'The course, playable, under your answer.', mimeType: MCP_APP_MIME_TYPE },
-      ...skills?.all.flatMap(({ uri, name, description, beside }) => [{ uri, name, description }, ...beside.map(file => ({ uri: file.uri, name: file.name }))]).map(file => ({ ...file, mimeType: 'text/markdown' })) ?? [],
+      ...skills?.all.map(({ uri, name, description }) => ({ uri, name, description, mimeType: 'text/markdown' })) ?? [],
     ],
   }))
   server.setRequestHandler('resources/read', async ({ params: { uri } }) => {
-    const text = skills?.read(uri)
+    const text = skills?.at(uri)?.text
     if (text !== undefined) return { contents: [{ uri, mimeType: 'text/markdown', text }] }
     if (uri === QUESTIONS_URI) return readQuestions()
     if (uri !== MCP_APP_RESOURCE_URI) throw notHere(`There is nothing at ${uri}. resources/list gives what there is.`)
@@ -169,13 +172,11 @@ export function toolServer(session: Session | null, connection: Connection, opti
     let before: Answered | undefined
     try {
       if (name === 'edit_course' && onCards) before = await connection.act('read_course', { courseId: args.courseId }, 'ai', runId)
-      if (name === 'guide' && !skills) done = browserGuide(args.topic)
-      else if (name === 'guide' && more?.skills) done = guide(args.topic, more.skills)
-      else done = await connection.act(name, args, by, runId)
+      done = await connection.act(name, args, by, runId)
       // The server does not say whether such a run exists, so neither does this.
       if (name === 'undo_run' && !done.ok && done.status === 403) done = { ...done, error: 'Nothing was taken back: that is not a run of yours.', next: WHICH_RUN }
-      const note = name === 'plan_course' && done.ok && addedToPlan(app, args, done.answer)
-      if (note && done.ok) done = { ok: true, answer: { ...done.answer, text: `${done.answer.text}\n\n${note}` } }
+      const bullets = name === 'plan_course' && bulletsFor(options.app, args)
+      if (bullets && done.ok) done = { ok: true, answer: { ...done.answer, text: `${done.answer.text}\n\n${bullets}` } }
     } catch (error) {
       log('error', 'mcp.tool_failed', { tool: name, runId, error: error instanceof Error ? error.stack : String(error) })
       done = { ok: false, status: 500, error: 'Something went wrong in Syntax, and it was logged. Nothing was changed. Try the same call once more.' }
@@ -197,10 +198,12 @@ export function toolServer(session: Session | null, connection: Connection, opti
     if (done.ok) {
       const answer = name === 'read_outline' ? { open: courseLink(site, args.courseId), ...done.answer } : done.answer
       const text = answerText(name, answer, card ?? undefined)
-      const data = answerData(name, args, answer, card ?? undefined, runId, app?.readsBoth)
+      const data = answerData(name, args, answer, card ?? undefined, runId, readsBoth(options.app))
       const run = name === 'undo_run' ? isDayRun(args.runId) && `\nThat was ${dayRunHolds(connection.aiName)}.`
         : CHANGES.has(name) && !halfway(name, answer) && `\nrunId: ${runId} (for undo_run: ${isDayRun(runId) ? dayRunHolds(connection.aiName) : 'only the making of this course'})`
       result = { ...says(text + (run || '')), ...(data ? { structuredContent: data } : {}) }
+      // A lesson is read to be changed, so what a good page is comes with it.
+      if (name === 'read_lesson') result.content.push({ type: 'text', text: CORE })
     } else {
       result = says(refusalText(done), true)
     }

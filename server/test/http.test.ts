@@ -122,7 +122,7 @@ it('makes only the types of course that are open, and leaves the others that exi
   const tides = { subject: 'science', topic: 'Tides', learner: 'a sailor', request: 'open' }
   const closed = await t.call('POST', '/api/plans', ai, tides)
   assert.equal(closed.status, 422)
-  assert.match(closed.body.error, /only makes maths, computer science and SNC2D science/)
+  assert.match(closed.body.error, /These are open: Coding, Maths and Science \(only/)
   assert.match(closed.body.next, /Tell the person/)
   assert.equal((await t.call('POST', '/api/plans', ai, { ...tides, subject: 'maths', topic: 'Percentages' })).status, 200)
   assert.equal((await t.call('POST', '/api/courses', ai, { course: { ...sampleCourse(), subject: 'Science' } })).status, 422)

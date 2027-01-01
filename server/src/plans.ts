@@ -2,9 +2,10 @@
 // and not in the course: it is the AI's working paper, and a learner never sees it.
 import { randomUUID } from 'node:crypto'
 import { eq } from 'drizzle-orm'
-import { asPassage, onePerPlace, plainly, withPicturesLike, type CourseDoc, type LessonDoc, type Problem } from '@syntax-platform/course'
-import { checkPlan, closedPlan, cluesMended, courseOf, howToMend, lessonProblems, levelOf, mendPages, nextLesson, pagesNamed, tidyPages, withoutExtras, wordsMet, type Plan, PlanInput, type PlannedWord } from '@syntax-platform/course/plan'
-import { afterLesson, howToPlan, keyOf, planNextUnit, planGoesOn, planKept } from '@syntax-platform/mcp/teach'
+import { asPassage, onePerPlace, plainly, subjectKey, withPicturesLike, type CourseDoc, type LessonDoc, type Problem } from '@syntax-platform/course'
+import { checkPlan, closedPlan, cluesMended, courseOf, explanationsIn, howToMend, lessonProblems, levelOf, mendPages, nextLesson, pagesNamed, tidyPages, withoutExtras, wordsMet, type Plan, PlanInput, type PlannedWord } from '@syntax-platform/course/plan'
+import { SUBJECTS } from '@syntax-platform/mcp/guidance'
+import { afterLesson, explainAgain, howToPlan, keyOf, planNextUnit, planGoesOn, planKept } from '@syntax-platform/mcp/teach'
 import type { FirstQuestions } from '@syntax-platform/course/first-questions'
 import { NOT_CHECKED } from '@syntax-platform/course/work/apart'
 import { applyCourseOps, checkWholeCourse, createCourse, readCourse, requireRole } from './courses.ts'
@@ -30,12 +31,16 @@ const changePlan = (db: Db, courseId: string, change: (plan: Plan) => Plan) => d
   if (row) await tx.update(coursePlans).set({ plan: change(row.plan), updatedAt: new Date() }).where(eq(coursePlans.courseId, courseId))
 })
 
-/** The name an AI app signed in with, which says which app it is and so how it is taught. */
-const appOf = (actor: Actor) => (actor.kind === 'ai' ? actor.aiName : undefined)
-const planOf = async (db: Db, courseId: string) => (await db.select().from(coursePlans).where(eq(coursePlans.courseId, courseId)))[0]
+/** A plan names its subject as the MCP does now: a file there may have been given another name since it was made. */
+const named = (plan: Plan): Plan => ({ ...plan, subject: subjectKey(plan.subject, SUBJECTS) })
+const planOf = async (db: Db, courseId: string) => {
+  const [row] = await db.select().from(coursePlans).where(eq(coursePlans.courseId, courseId))
+  return row && { ...row, plan: named(row.plan) }
+}
 
 interface PlanStep {
-  courseId: string | null
+  /** None until a plan is kept. */
+  courseId?: string
   key?: string
   questions?: FirstQuestions
   nextUnit?: string
@@ -43,7 +48,12 @@ interface PlanStep {
   text: string
 }
 
+const UUID = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i
+
 export async function planCourse(db: Db, actor: Actor, { courseId, asked, ...sent }: Partial<PlanInput> & { courseId?: string; asked?: string }): Promise<Done<PlanStep>> {
+  // Told of no course yet, an AI may send "null", or the key it was given. It means a new one.
+  if (courseId && !UUID.test(courseId) && !(await planOf(db, courseId)) && !(await readCourse(db, courseId))) courseId = undefined
+  if (!courseId) delete sent.unit
   const current = courseId ? await courseNow(db, courseId, actor.id) : null
   if (current && !current.ok) return current
   const course = current?.course ?? null
@@ -77,9 +87,9 @@ export async function planCourse(db: Db, actor: Actor, { courseId, asked, ...sen
     const wrong = onePerPlace(parsed.error.issues).map(issue => `${issue.path.join('.')}: ${issue.message}`).join(' ')
     return fail(422, `${wrong} A new plan needs subject, topic and learner. To resume one, send its courseId alone.`)
   }
-  const input = parsed.data
+  const input = { ...parsed.data, subject: subjectKey(parsed.data.subject, SUBJECTS) }
   input.level ??= course?.level ?? old?.plan.level
-  const closed = !course && closedPlan(input)
+  const closed = !course && closedPlan(input, SUBJECTS)
   if (closed) {
     log('info', 'plan.type_closed', { subject: input.subject, topic: input.topic })
     return { ...fail(422, closed.error), next: closed.next }
@@ -88,13 +98,13 @@ export async function planCourse(db: Db, actor: Actor, { courseId, asked, ...sen
   if (!input.lessons?.length || input.key !== key) {
     log('info', 'plan.asked', { subject: input.subject, topic: input.topic, level: input.level, early: !!input.lessons?.length })
     const request = input.lessons?.length || courseId ? 'ready' : input.request
-    return { ok: true, courseId: null, key: request === 'open' || request === 'school' ? undefined : key, text: howToPlan({ ...input, request }, appOf(actor), lessonTypesFor(actor)) }
+    return { ok: true, key: request === 'open' || request === 'school' ? undefined : key, text: howToPlan({ ...input, request }, lessonTypesFor(actor)) }
   }
   const written = old?.plan.lessons.filter(lesson => course?.lessons.some(made => made.id === lesson.id)) ?? []
   const checked = checkPlan(input, course?.lessons, [...old?.plan.knows ?? [], ...written.flatMap(lesson => lesson.words.map(({ word }) => word))], OFFERED)
   if (!checked.ok) {
     log('warn', 'plan.refused', { subject: input.subject, topic: input.topic, codes: [...new Set(checked.problems.map(problem => problem.code))] })
-    return { ...fail(422, 'This plan would make a weak course.'), problems: checked.problems, next: sent.unit ? 'The unit is still pending. Correct the lessons and resend courseId, unit and lessons.' : 'Nothing was saved. Change every line above and send the whole plan again, with the same key.' }
+    return { ...fail(422, 'The plan is not ready.'), problems: checked.problems, next: sent.unit ? 'The unit is still pending. Correct the lessons and resend courseId, unit and lessons.' : 'Nothing was saved. Send the whole plan again with these put right, and the same key.' }
   }
   const plan: Plan = { ...checked.plan, ...(course ? { name: course.name } : {}), lessons: [...written, ...checked.plan.lessons] }
   const id = courseId ?? randomUUID()
@@ -140,8 +150,11 @@ function onceEach(problems: Problem[]): Problem[] {
   // Two older checks say the same of a lesson that only picks.
   const picks = problems.some(problem => problem.code === 'mostly-picks')
   return problems.filter(({ at, code }) => !(picks && (code === 'only-choosing' || code === 'one-kind-only')) && !seen.has(`${at} ${code}`) && seen.add(`${at} ${code}`))
-    .map(problem => (told.has(problem.fix) ? { ...problem, fix: 'Mend it as above.' } : (told.add(problem.fix), problem)))
+    .map(problem => (told.has(problem.fix) ? { ...problem, fix: '' } : (told.add(problem.fix), problem)))
 }
+
+/** What is wrong with an explanation alone. It is mended in the second look, and not in an answer of its own before it. */
+const EXPLAINS_BADLY = ['telling-long', 'reading-long', 'maths-in-words', 'says-nothing', 'to-the-writer']
 
 interface Written { courseId: string; lessonId: string; pages?: unknown; words?: PlannedWord[] }
 
@@ -167,8 +180,10 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
 
   const lesson = { id: lessonId, name: planned.name, pages: withoutExtras(tidyPages(whole.pages, `${plan.topic} ${plan.name}`), lessonTypes) as LessonDoc['pages'] }
   const mended = cluesMended(whole.pages, lesson.pages)
+  // Where reading is not the lesson, a long text is an explanation that is too long, and it goes back to be cut.
+  const noReading = ['maths', 'coding', 'science'].includes(plan.subject)
   const long = lesson.pages.flatMap((page, n) => {
-    const passage = asPassage(page)
+    const passage = noReading ? null : asPassage(page)
     if (!passage) return []
     lesson.pages[n] = passage.page
     return [`Page ${n + 1}: ${passage.note}`]
@@ -188,8 +203,18 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
   const misshaped = ofThis.some(problem => (problem as Problem).code === 'shape-invalid-type')
   const poor = [...(readable && !misshaped ? lessonProblems(plan, course, lesson, words, OFFERED) : []), ...ofThis]
   const here = (at: string) => at.replace(/^lessons\[\d+\]\.?/, '').replace(/^(pages\[\d+\])\.input(?=\.)/, '$1') || 'pages'
+  const keepDraft = (refused: number[], problems: Problem[], explained = draft?.explained) => changePlan(db, courseId, now => ({ ...now, drafts: { ...now.drafts, [lessonId]: {
+    pages: lesson.pages as unknown as Record<string, unknown>[], words, refused, problems, ...(explained ? { explained } : {}),
+  } } }))
+  // A first draft of an explanation is seldom clear. A lesson that is right has them written again once, before it is saved.
+  const onlyWords = poor.every(({ code }) => EXPLAINS_BADLY.includes(code))
+  const again = !onlyWords || draft?.explained ? null : explainAgain(plan, lesson, poor.map(problem => ({ ...problem, at: here(problem.at) })))
+  if (again) {
+    await keepDraft(explanationsIn(lesson.pages).map(({ at }) => at), [], true)
+    return { ...fail(422, 'The questions are right, and they are kept. Before the lesson is saved, write its explanations again.'), courseId, lessonId, next: again }
+  }
   const saved = poor.length
-    ? { ...fail(422, 'This lesson is not ready for its learner.'), problems: onceEach(poor.map(problem => ({ ...problem, at: here(problem.at) }))) }
+    ? { ...fail(422, 'The lesson is not ready.'), problems: onceEach(poor.map(problem => ({ ...problem, at: here(problem.at) }))) }
     : course
       ? await applyCourseOps(db, courseId, actor, [{ op: 'lesson.add', args: { ...lesson, at: placeOf(plan, course, lessonId) } }], undefined, `Wrote "${planned.name}"`)
       : await createCourse(db, actor, courseOf(plan, [lesson]), undefined, courseId, plan.topic)
@@ -199,7 +224,7 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
     // Where a problem is, as the one who wrote the lesson knows it.
     const problems = saved.problems.map(problem => ({ ...problem, at: here(problem.at) }))
     if (problems.every(problem => (problem as { code?: string }).code === NOT_CHECKED)) return { ...saved, error: 'This lesson could not be checked just now. Try again in a minute.', problems, next: 'Nothing was saved. In a minute, send the whole lesson again, as it is.' }
-    if (readable) await changePlan(db, courseId, now => ({ ...now, drafts: { ...now.drafts, [lessonId]: { pages: lesson.pages as unknown as Record<string, unknown>[], words, refused: pagesNamed(problems), problems } } }))
+    if (readable) await keepDraft(pagesNamed(problems), problems)
     return { ...saved, problems, next: readable ? howToMend(problems) : 'Nothing was saved. Every page needs its lesson type in "kind", and the fields of that type. Send the whole lesson again.' }
   }
   await changePlan(db, courseId, ({ drafts, ...now }) => {

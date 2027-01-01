@@ -14,8 +14,8 @@
   },
   "exports": {
     ".": "./src/index.ts",
-    "./directions": "./src/directions.ts",
     "./first-questions": "./src/first-questions.ts",
+    "./guidance": "./src/guidance.ts",
     "./local": "./src/local.ts",
     "./teach": "./src/teach.ts"
   },

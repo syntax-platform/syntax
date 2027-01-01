@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { sql } from 'drizzle-orm'
 import { keyOf } from '@syntax-platform/mcp/teach'
 import { setup } from './helpers.ts'
 
@@ -10,8 +11,8 @@ const finish = (word: string) => ({ kind: 'run-code', input: { prompt: `Finish t
 const gaps = finish('Hi')
 const pages = [ask('Hi'), ask('Bye'), text('`print` shows a line of text, and only what stands between the quotes, because the quotes just mark where the text starts and stops. Lines run in turn, from the top, so the first `print` in the program is the first line on the screen.'), order, gaps]
 const opening = [text('Python is a language for writing programs. A program is a list of instructions the computer follows, one line at a time.'), text('This course starts with printing, then names that keep a value, then a program that decides.'), ask('Hi'), text('`print` shows a line of text, and only what stands between the quotes, because the quotes just mark where the text starts and stops. Lines run in turn, from the top, so the first `print` in the program is the first line on the screen.'), gaps]
-const base = { subject: 'code', topic: 'Python', learner: 'has never written code' }
-const plan = { ...base, level: 'beginner', key: keyOf('code', 'beginner'), name: 'First Python', goal: 'Write a small program that talks back.', lessons: ['Make It Talk', 'Say Two Things'].map(name => ({ name, can: 'print a message', asks: 'Where did the quotes go?', teach: 'print and quotes', trap: 'the quotes show too', words: [] })) }
+const base = { subject: 'coding', topic: 'Python', learner: 'has never written code' }
+const plan = { ...base, level: 'beginner', key: keyOf('coding', 'beginner'), name: 'First Python', goal: 'Write a small program that talks back.', lessons: ['Make It Talk', 'Say Two Things'].map(name => ({ name, can: 'print a message', asks: 'Where did the quotes go?', teach: 'print and quotes', trap: 'the quotes show too', words: [] })) }
 
 /** What the person said when they were asked. */
 const answers = { experience: 'new', length: 'short' }
@@ -20,17 +21,22 @@ async function ai() {
   const t = await setup()
   const { tokens } = await t.connect('u1')
   const as = tokens.access_token as string
-  return { ...t, as, send: (path: string, body: unknown, who = as) => t.call('POST', path, who, body) }
+  const send = async (path: string, body: unknown, who = as) => {
+    const first = await t.call('POST', path, who, body)
+    // A lesson that is right comes back once for its explanations. These tests keep them as they are.
+    return /## The Second Look/.test(first.body.next ?? '') ? t.call('POST', path, who, body) : first
+  }
+  return { ...t, as, send }
 }
 
 test('a course is planned, then written a lesson at a time, each answer saying what is next', async () => {
   const { send, call, as, close } = await ai()
   const first = await send('/api/plans', { ...base, ...answers })
-  assert.equal(first.body.courseId, null)
-  assert.equal(first.body.key, `${keyOf('code', 'beginner')}.short.new`)
-  assert.match(first.body.text, /## Plan[\s\S]*## This subject[\s\S]*# Python/)
+  assert.equal(first.body.courseId, undefined)
+  assert.equal(first.body.key, `${keyOf('coding', 'beginner')}.short.new`)
+  assert.match(first.body.text, /## The Core[\s\S]*## The Order a First Course Climbs[\s\S]*## The Plan to Send/)
   // Lessons sent before the teaching was read come back with it, and nothing is kept.
-  assert.equal((await send('/api/plans', { ...plan, ...answers, key: undefined })).body.courseId, null)
+  assert.equal((await send('/api/plans', { ...plan, ...answers, key: undefined })).body.courseId, undefined)
 
   const { body: kept } = await send('/api/plans', plan)
   assert.match(kept.text, /lessonId "make-it-talk"/)
@@ -58,6 +64,40 @@ test('a course is planned, then written a lesson at a time, each answer saying w
   const more = await send('/api/plans', { ...plan, courseId: kept.courseId, lessons: [{ name: 'Ask a Question', can: 'read what somebody types', asks: 'Where does the answer go?', teach: 'input', trap: 'the answer is text', words: [] }] })
   assert.match(more.body.text, /lessonId "ask-a-question"/)
   assert.equal((await send(lessons, { lessonId: 'ask-a-question', pages: [finish('Yes'), ...pages] })).body.version, 3)
+  await close()
+})
+
+test('a lesson that is right is kept, and saved once its explanations were written again', async () => {
+  const { send, call, as, close } = await ai()
+  const { body: kept } = await send('/api/plans', plan)
+  const write = (sent: object[]) => call('POST', `/api/plans/${kept.courseId}/lessons`, as, { lessonId: 'make-it-talk', pages: sent })
+  const first = await write(opening)
+  assert.equal(first.status, 422)
+  assert.match(first.body.error, /The questions are right, and they are kept/)
+  assert.match(first.body.next, /## The Second Look[\s\S]*## The Voice[\s\S]*## Your Explanations/)
+  assert.deepEqual((await call('GET', '/api/courses', as)).body.courses, [])
+  const at = opening.findIndex(page => (page as { kind: string }).kind === 'text')
+  const body = 'Java is a language for telling a computer what to do. People use it to make games and apps.'
+  const second = await write([{ at, input: { body } }])
+  assert.equal(second.status, 200, JSON.stringify(second.body))
+  const { course } = (await call('GET', `/api/courses/${kept.courseId}`, as)).body
+  assert.equal(course.lessons[0].pages.length, opening.length)
+  assert.equal(course.lessons[0].pages[at].input.body, body)
+  await close()
+})
+
+test('an explanation that is too long goes to the second look at once, and is refused if it stays so', async () => {
+  const { send, call, as, close } = await ai()
+  const { body: kept } = await send('/api/plans', plan)
+  const write = (sent: object[]) => call('POST', `/api/plans/${kept.courseId}/lessons`, as, { lessonId: 'make-it-talk', pages: sent })
+  const at = opening.findIndex(page => (page as { kind: string }).kind === 'text')
+  const long = { kind: 'text', input: { body: 'Java prints what you ask it to print on the screen. '.repeat(13) } }
+  const first = await write(opening.map((page, n) => (n === at ? { ...page, ...long } : page)))
+  assert.match(first.body.next, /## The Second Look[\s\S]*"mend":\["(?:This page tells|This is) 143 words/)
+  const second = await write([{ at, input: { body: long.input.body } }])
+  assert.match(second.body.error, /not ready/)
+  assert.match(JSON.stringify(second.body.problems), /143 words/)
+  assert.equal((await write([{ at, input: { body: 'Java prints what you ask it to print, because `println` sends text to the screen.' } }])).status, 200)
   await close()
 })
 
@@ -144,6 +184,16 @@ test('a page whose own words cannot be true is refused, with what is wrong, and 
   assert.equal(data.pages[0].input.whyRight, sum.input.whyRight)
   assert.equal((await send(lessons, { lessonId: 'make-it-talk', pages: [{ at: 5, kind: 'keypad', input: { whyRight: '3 × 4 = 12.' } }] })).status, 200)
   assert.equal((await resume()).body.nextLessonId, 'say-two-things')
+  await close()
+})
+
+test('a plan that was saved under an older name of its subject goes on', async () => {
+  const { send, db, close } = await ai()
+  const { body: { courseId } } = await send('/api/plans', plan)
+  await db.execute(sql`update course_plans set plan = jsonb_set(plan, '{subject}', '"code"') where course_id = ${courseId}`)
+  const again = await send('/api/plans', { courseId })
+  assert.match(again.body.text, /## Rules for Code/)
+  assert.equal((await send(`/api/plans/${courseId}/lessons`, { lessonId: 'make-it-talk', pages: opening })).status, 200)
   await close()
 })
 

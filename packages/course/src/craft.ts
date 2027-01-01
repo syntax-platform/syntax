@@ -24,7 +24,6 @@ export const craftFixes = {
   'part-not-there': 'Copy "on" exactly from the picture in "before". Only the last part may leave it out.',
   'page-heavy': 'Shorten the choices to a few words each, and the question to two or three short sentences. A text to read goes on a page of its own before the questions.',
   'mark-not-there': 'Copy the words of "mark" exactly from the passage page before it, or leave "mark" out.',
-  'reading-list': 'Ask with it instead, one question for what matters most. For causes there is put-in-order.',
   'nothing-to-do': 'Add pages where the learner answers, builds, orders or moves something.',
   'only-choosing': 'Let the learner make the answer on some of them: {makes}.',
   'one-kind-only': 'Change some to another lesson type: {makes}.',
@@ -41,7 +40,6 @@ export const craftFixes = {
   'maths-as-text': 'Put a $ sign before the maths and one after it.',
   'no-reason': 'Add "why": what makes the right answer come out so, told from something on this page.',
   'only-picks': 'For tracing, ask for a value with keypad and show the code above it: "before": [{"type": "code", "language": "python", "code": "..."}]. For programming, let the learner complete, repair or write code.',
-  'one-mould': 'Build this lesson another way: start with a broken example, a number to work out, or something to put together, and end on another lesson type.',
   'false-sum': 'Work it out again, then put right every number on this page that came from it.',
   'wrong-reply': 'Say what really gives this answer, or put the answer that mistake gives.',
   'thinking-aloud': 'Work it out again before you send it, and say only what is so.',
@@ -67,13 +65,9 @@ export const READING_SHARE = 0.6
 /** Pages of reading that may follow each other. */
 export const READING_RUN = 2
 
-/** Lessons that may go the same way. The course that let its owner down used one way 33 times. */
-const SAME_WAY = 3
-
 const ONLY_CHOOSING = new Set(['choose-one', 'choose-many', 'match-pairs'])
 /** Pages of words with nothing to answer. */
 export const isReading = (page: Pick<PageDoc, 'kind'>) => page.kind === 'text' || page.kind === 'passage'
-const LIST_LINE = /^[ \t]*(?:[•*–-]|\d+[.)])[ \t]+\S/gm
 /** Questions about what the course said, which looking back answers and which teach nothing. A text the lesson itself
  *  is about, a poem or a sign, is fair to ask about, so only the course's own names count. */
 const OWN = '(?:the|this|our) (?:tutorial|lesson|course|previous page|last page|page above|reading above)'
@@ -166,11 +160,9 @@ function pageProblems(page: PageDoc, lessonTypes: LessonTypes, opening = false):
       const trouble = on === undefined ? null : partTrouble(page, { on, nth })
       if (trouble) found.push({ code: 'part-not-there', field: `parts[${n}].on`, message: trouble })
     })
-    const items = body.match(LIST_LINE)?.length ?? 0
-    if (items >= 3 && (page.kind === 'text' || items > body.split('\n').filter(line => line.trim()).length / 2)) found.push({ code: 'reading-list', field, message: `This is a list of ${items} things to read. Nobody learns from a list they only look at.` })
     const long = wordCount(body)
     if (parts && long > PARTS_WORDS) found.push({ code: 'parts-long', field, message: `These parts are ${long} words, and ${PARTS_WORDS} is the most.` })
-    if (page.kind === 'text' && !parts && long > (opening ? TELLING.opening : TELLING.everMost)) found.push({ code: 'reading-long', field: 'body', message: `This is ${long} words to read, and ${opening ? TELLING.opening : TELLING.everMost} is the most.` })
+    if (page.kind === 'text' && !parts && long > TELLING.everMost) found.push({ code: 'reading-long', field: 'body', message: `This is ${long} words to read, and ${TELLING.everMost} is the most.` })
     if (!opening && ABOUT_THE_COURSE.test(body)) found.push({ code: 'about-the-course', field, message: 'This talks about the course instead of the subject.' })
     if (SENDS_AWAY.test(body)) found.push({ code: 'sends-away', field, message: 'This sends the learner out of the lesson to work somewhere else.' })
     return found
@@ -204,13 +196,15 @@ function pageProblems(page: PageDoc, lessonTypes: LessonTypes, opening = false):
     // The page's own hint answers for every wrong choice without one.
     if (silent.length && !String(input.hint ?? '').trim()) found.push({ code: 'silent-mistake', field: 'choices', message: `${silent.map(c => `"${c.label}"`).join(', ')} ${silent.length === 1 ? 'is' : 'are'} wrong, and nothing tells the learner why.` })
     const ends = choices.map(choice => /^\W*\d[\d.,/]*(.*)$/.exec(String(choice.label ?? '').trim())?.[1]!.trim())
-    if (ends.every(end => end !== undefined) && ends.some(end => !end) && ends.some(Boolean)) found.push({ code: 'answers-unalike', field: 'choices', message: 'Some answers are only a number and others have a word after it, so one stands out before it is thought about.' })
+    if (ends.every(end => end !== undefined) && ends.some(end => !end) && ends.some(end => /^[\p{L}%°]/u.test(end ?? ''))) found.push({ code: 'answers-unalike', field: 'choices', message: 'Some answers are only a number and others have a word after it, so one stands out before it is thought about.' })
     if (page.kind === 'choose-one') {
       const answer = choices.find(choice => right.has(choice.id))!.label
       // Every page is worked from what stands on it, so a hint may point at a word or number that is there. With two
       // choices the other one is plain anyway.
       const seen = words([prompt, ...(page.before ?? []).map(part => JSON.stringify(part))].join(' '))
-      const told = answer.length < SHORT_ANSWER ? [] : choices.filter(choice => !right.has(choice.id) && choice.hint && words(choice.hint).includes(words(answer)))
+      // "The check gives True or False" names every answer, and so gives none away.
+      const namesAll = (hint: string, own: Choice) => choices.some(other => other !== own && !right.has(other.id) && words(hint).includes(words(other.label)))
+      const told = answer.length < SHORT_ANSWER ? [] : choices.filter(choice => !right.has(choice.id) && choice.hint && words(choice.hint).includes(words(answer)) && !namesAll(choice.hint, choice))
       if (told.length && choices.length > 2 && !seen.includes(words(answer))) found.push({ code: 'hint-gives-answer', field: 'choices', message: `The ${told.length > 1 ? 'hints' : 'hint'} for ${told.map(c => `"${c.label}"`).join(' and ')} ${told.length > 1 ? 'say' : 'says'} the right answer, "${answer}".` })
     }
   }
@@ -238,24 +232,15 @@ export const CODE_TASKS = ['fill-gaps', 'run-code', 'write-code', 'workspace', '
 export const worksWithCode = (page: PageDoc) => CODE_TASKS.includes(page.kind) ||
   (page.kind === 'keypad' && page.before?.some(part => 'figure' in part && (part.figure?.type === 'code' || part.figure?.type === 'program')))
 
-/** The lesson types a learner goes through, each run of one lesson type counted once. */
-const wayOf = (lesson: LessonDoc) => lesson.pages.map(page => page.kind).filter((kind, i, all) => kind !== all[i - 1]).join(', ')
 /** What is wrong when a lesson goes the same way as three before it. */
-export function sameWay(earlier: readonly LessonDoc[], lesson: LessonDoc): string | null {
-  const way = wayOf(lesson)
-  const same = way.includes(', ') ? earlier.filter(one => wayOf(one) === way) : []
-  return same.length < SAME_WAY ? null : `${same.length} lessons already go ${way}, like this one.`
-}
 
 /** What only a new lesson is held to, so a small change to somebody's own lesson is never refused for it. */
-const NEW_LESSON = new Set<string>(['only-picks', 'one-mould', 'crowded-name'])
+const NEW_LESSON = new Set<string>(['only-picks', 'crowded-name'])
 function newLessonProblems(lesson: LessonDoc, earlier: readonly LessonDoc[], offers: Offers): { code: Code; page?: number; message: string }[] {
   const { pages, name } = lesson
   const found: { code: Code; page?: number; message: string }[] = []
   if (isCrowdedName(name) || NUMBERED.test(name)) found.push({ code: 'crowded-name', message: `"${name}" is a ${NUMBERED.test(name) ? 'numbered heading' : 'list of subjects'}, not a lesson.` })
   if (pages.filter(showsCode).length >= 2 && !pages.some(worksWithCode) && (offers.get('fill-gaps') || offers.get('run-code') || offers.get('write-code'))) found.push({ code: 'only-picks', message: 'This lesson shows code but never asks the learner to trace, change or write it.' })
-  const same = sameWay(earlier, lesson)
-  if (same) found.push({ code: 'one-mould', message: same })
   return found
 }
 

@@ -9,7 +9,7 @@ const plain = (text: string) => text
   .replace(/(\d)(?:\{,\}|,)(?=\d{3}(?!\d))/g, '$1')
   .replace(/(?<=\S)\*\*|\*\*(?=\S)/g, '').replace(/[`£€$]/g, '')
   .replace(/(?<=[\d)%]) +(?:times|multiplied by) +(?=[\d(])/gi, ' × ').replace(/(?<=[\d)%]) +plus +(?=[\d(])/gi, ' + ')
-  .replace(/(?<=[\d)%]) +minus +(?=[\d(])/gi, ' - ').replace(/(?<=[\d)%]) +divided by +(?=[\d(])/gi, ' ÷ ')
+  .replace(/(?<=[\d)%]) +minus +(?=[\d(])/gi, ' - ').replace(/(?<=[\d)%]) +divided by +(\d+)\/(\d+)/gi, ' ÷ ($1/$2)').replace(/(?<=[\d)%]) +divided by +(?=[\d(])/gi, ' ÷ ')
   .replace(/(?<=\d%) of (?=\d)/gi, ' × ').replace(/\bhalf of (?=\d)/gi, ' 0.5 × ')
   .replace(/(?<=[\d)%]) +(?:is|equals|gives|makes) +(?=[\d(-])/gi, ' ⩵ ')
 

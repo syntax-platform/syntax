@@ -10,6 +10,7 @@ import { isDeepStrictEqual } from 'node:util'
 import { and, asc, desc, eq, gt, inArray, isNull, or, sql, TransactionRollbackError } from 'drizzle-orm'
 import { applyOps, checkCourse, closedType, craftProblems, craftProblemsAdded, gateOf, lessonTypeInShort, listLessonTypes, listOps, mixChoices, opProblems, passagesInOps, readLessonType, spellOut, taskOf, upgradeCourse, withPassages, type CourseDoc, type OpCall } from '@syntax-platform/course'
 import { pictureFor } from '@syntax-platform/course/pictures'
+import { SUBJECTS } from '@syntax-platform/mcp/guidance'
 import { LINK_ACCESS, ROLES, type Role } from '@syntax-platform/course/actions'
 import { NOT_CHECKED, shownCodeProblemsApart, workCourseApart } from '@syntax-platform/course/work/apart'
 import { workEdits } from './workEdits.ts'
@@ -224,7 +225,7 @@ export async function createCourse(db: Db, actor: Actor, input: unknown, request
   // What a person adds is their own course, and may have been made long ago.
   if (actor.kind !== 'person') {
     const { subject, name } = (input ?? {}) as { subject?: unknown; name?: unknown }
-    const closed = closedType(typeof subject === 'string' ? subject : null, plannedTopic ?? String(name ?? ''))
+    const closed = closedType(typeof subject === 'string' ? subject : null, plannedTopic ?? String(name ?? ''), SUBJECTS)
     if (closed) {
       log('info', 'course.type_closed', { subject, name })
       return { ...fail(422, closed.error), next: closed.next }

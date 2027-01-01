@@ -36,7 +36,7 @@ type Line = (Serves & ({ offered: true; half?: Half } | { gated: string; instead
 export const LESSON_TYPES: Readonly<Record<string, Line>> = {
   // Code
   workspace: { offered: true, for: {
-    coding: 'write a whole program of their own',
+    coding: 'write a whole program of their own; the page is the whole lesson',
   } },
   'read-code': { offered: true, for: {
     coding: 'step through a program and see what each line does',
@@ -51,7 +51,7 @@ export const LESSON_TYPES: Readonly<Record<string, Line>> = {
     coding: 'drive a rover with a first program, an if or a loop',
   } },
   'logic-gates': { offered: true, for: {
-    coding: 'finish a circuit of AND, OR and NOT',
+    coding: 'finish a circuit of AND, OR and NOT, for logic and binary only',
   } },
 
   // Write

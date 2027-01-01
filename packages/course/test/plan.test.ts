@@ -4,11 +4,11 @@ import { applyOps } from '../src/ops.js'
 import { courseLessonTypes } from '../src/parts/index.js'
 import { offeredOf } from '../src/offered.js'
 import { workPage } from '../src/work/index.js'
-import { OWN_QUIZ, OWN_SITE, PROGRAM_PAGE, SUBJECT_KEYS, checkPlan, cluesMended, courseOf, flatPage, howToMend, laidOutOps, lessonProblems, levelOf, mendPages, tidyPages, withoutExtras, wayOf, wordsMet, type Plan, type PlanInput } from '../src/plan.js'
+import { OWN_QUIZ, OWN_SITE, PROGRAM_PAGE, checkPlan, cluesMended, courseOf, flatPage, howToMend, laidOutOps, lessonProblems, levelOf, mendPages, tidyPages, withoutExtras, isCluePuzzle, wordsMet, type Plan, type PlanInput } from '../src/plan.js'
 
 const lessonTypes = offeredOf(courseLessonTypes())
 const lesson = (name: string, more: Partial<NonNullable<PlanInput['lessons']>[number]> = {}) => ({ name, can: 'print a message', asks: 'Why does the text show without its quotes?', teach: 'println shows text', words: [], trap: 'forgetting the quotes', ...more })
-const input = (...lessons: ReturnType<typeof lesson>[]): PlanInput => ({ subject: 'code', topic: 'Java', learner: 'never wrote code', name: 'Make Java Decide', goal: 'Write small programs that decide and repeat.', lessons })
+const input = (...lessons: ReturnType<typeof lesson>[]): PlanInput => ({ subject: 'coding', topic: 'Java', learner: 'never wrote code', name: 'Make Java Decide', goal: 'Write small programs that decide and repeat.', lessons })
 const codes = (sent: PlanInput) => { const done = checkPlan(sent); return done.ok ? [] : done.problems.map(problem => problem.code) }
 const variable = { word: 'variable', means: 'a name for a value the program keeps' }
 const plan = (): Plan => {
@@ -31,7 +31,7 @@ describe('checkPlan', () => {
   })
 
   it('names what makes a weak one', () => {
-    expect(codes({ ...input(), name: undefined })).toEqual(['plan-empty'])
+    expect(checkPlan({ ...input(lesson('One')), name: undefined })).toMatchObject({ problems: [{ at: 'name', code: 'plan-empty', message: 'This plan has no "name".' }] })
     expect(codes(input(lesson('Introduction to Java')))).toEqual(['plan-empty-lesson'])
     expect(codes(input(lesson('Loops', { can: 'understand loops' })))).toEqual(['plan-cannot-watch'])
     expect(codes(input(lesson('Loops', { trap: undefined })))).toEqual(['plan-no-trap'])
@@ -133,18 +133,22 @@ describe('lessonProblems', () => {
     expect(codesOf(plan())).toEqual([])
   })
 
-  it('holds a lesson to the page its plan says it is learned by, until one was tried', () => {
+  it('lets a lesson be learned on another page than its plan named', () => {
     const planned = plan()
     planned.lessons[1]!.by = 'plot: set the price'
-    const later = [written('make-it-talk', ...good)]
-    const codesOf = () => lessonProblems(planned, { lessons: later }, written('give-it-a-name', ...good)).map(problem => problem.code)
-    expect(codesOf()).toEqual(['not-learned-by'])
-    // Two kinds named: either will do.
-    planned.lessons[1]!.by = 'keypad or put-in-order: change-and-see would do as well'
-    expect(codesOf()).toEqual([])
-    planned.lessons[1]!.by = 'plot: set the price'
-    planned.drafts = { 'give-it-a-name': { pages: [{ kind: 'plot' }], words: [] } }
-    expect(codesOf()).toEqual([])
+    expect(lessonProblems(planned, { lessons: [written('make-it-talk', ...good)] }, written('give-it-a-name', ...good))).toEqual([])
+  })
+
+  it('lets the last lesson of a course be practice alone, and no lesson that brings a word', () => {
+    const last = (words: object[]) => { const planned = plan(); planned.lessons.at(-1)!.words = words as never; return lessonProblems(planned, { lessons: planned.lessons.slice(0, -1).map(one => written(one.id, ...good)) }, written(planned.lessons.at(-1)!.id, ask(), order, ask(), gaps)).map(({ code }) => code) }
+    expect(last([])).not.toContain('not-explained')
+    expect(last([{ word: 'loop', means: 'lines that run again' }])).toContain('not-explained')
+  })
+
+  it('lets the last line inside a loop change something', () => {
+    const lines = (...labels: string[]) => found(written('make-it-talk', ...good, { id: 'l', kind: 'put-in-order', input: { prompt: 'Put these lines in order to count down from 3.', items: labels.map((label, n) => ({ id: `${n}`, label })), why: 'x' } } as PageDoc)).filter(one => one.includes('idle-line'))
+    expect(lines('n = 3', 'while n > 0:', '    print(n)', '    n = n - 1')).toEqual([])
+    expect(lines('n = 3', 'print(n)', 'n = n - 1')).toHaveLength(1)
   })
 
   it('wants something to find on a page to try out, and a question that says when it is done', () => {
@@ -226,21 +230,19 @@ describe('lessonProblems', () => {
     expect(found(written('make-it-talk', ask(), read('Leave `class` and `static` for later.'), ...doing))).toEqual([])
   })
 
-  it('wants a new word explained before it is asked about', () => {
-    expect(found(written('give-it-a-name', ask('Which one is a variable?'), read('A variable is a name for a value.'), ...doing))).toEqual(['pages[0] word-asked-first'])
+  it('lets them try before a new word is named, and wants it named', () => {
+    expect(found(written('give-it-a-name', ask('Which one is a variable?'), read('A variable is a name for a value.'), ...doing))).toEqual([])
+    expect(found(written('give-it-a-name', ask('Which one is a variable?'), read('Each line runs in turn.'), ...doing))).toEqual(['pages[0] word-asked-first'])
     // A planned word that never comes is still new to the learner in the next lesson.
     expect(found(written('give-it-a-name', ...good))).toEqual([])
     expect(wordsMet(written('give-it-a-name', ...good), [variable])).toEqual([])
     expect(wordsMet(written('give-it-a-name', read('A variable is a name.')), [variable])).toEqual([variable])
   })
 
-  it('wants lessons of a fair length that end on something to try, and not all alike', () => {
+  it('wants lessons of a fair length that end on something to try', () => {
     expect(lessonProblems(plan(), { lessons: [written('make-it-talk', ...good)] }, written('give-it-a-name', read('Each line runs in turn.'), gaps)).map(problem => `${problem.at} ${problem.code}`)).toEqual(['pages lesson-short'])
     expect(found(written('make-it-talk', ...good, ...good, ...good))).toContain('pages lesson-long')
     expect(found(written('make-it-talk', ask(), ...doing, read('That is all.')))).toEqual(['pages[4] ends-telling'])
-    const same = ['a', 'b', 'c'].map(id => written(id, ...good))
-    expect(found(written('make-it-talk', ...good), same.slice(2))).toEqual([])
-    expect(found(written('make-it-talk', ...good), same)).toEqual(['pages one-mould'])
     expect(lessonProblems(plan(), { lessons: [written('make-it-talk', ...good)] }, written('give-it-a-name', ask(), told('word '.repeat(121)), ...doing)).map(problem => `${problem.at} ${problem.code}`)).toEqual(['pages[1] telling-long'])
     expect(found(written('go-round-again', ask(), read('A loop runs lines again.'), order, ...good.slice(3)), [written('make-it-talk', ...good)])).toEqual([])
   })
@@ -353,8 +355,6 @@ it('takes the short form an AI writes, and fills in the rest', () => {
   expect(tidy('match-pairs', { pairs: [{ left: 'A', right: 'B', hint: '' }] })).toEqual({ pairs: [{ id: 'a', left: 'A', right: 'B' }] })
   expect(tidy('keypad', { sameAs: '\\frac{3}{4}' })).toMatchObject({ form: 'number' })
   expect(tidy('keypad', { sameAs: '3(x + 4)' })).not.toHaveProperty('form')
-  expect(tidy('fill-gaps', { answers: ['a'], extra: [], mistakes: [{ put: 'b', say: 'x' }] })).toMatchObject({ extra: ['b'] })
-  expect(tidy('fill-gaps', { answers: ['a'], extra: ['b'], mistakes: [{ put: 'b', say: 'x' }, { put: 'c', say: 'y' }] })).toMatchObject({ extra: ['b', 'c'], mistakes: [{ put: 'b', say: 'x' }, { put: 'c', say: 'y' }] })
   expect(tidy('change-and-see', { prompt: 'Make the price £40.', controls: [{ name: 'percent', min: 0, max: 100, step: 5, unit: '%' }], results: [{ name: 'price', formula: '80 - 80 * percent / 100', unit: '£' }], goal: 'percent = 50' })).toMatchObject({ goal: 'price = 40' })
   expect(tidy('change-and-see', { prompt: 'Set the discount to 20% and see the new price appear.', controls: [{ name: 'percent', min: 0, max: 100, step: 10, unit: '%' }], results: [{ name: 'discount', formula: '30 * percent / 100', unit: '£' }, { name: 'price', formula: '30 - discount', unit: '£' }], goal: 'percent = 20' })).toMatchObject({ goal: 'discount = 6 and price = 24' })
   expect(tidy('change-and-see', { prompt: 'Set the discount to 20% and see what the new price is.', controls: [{ name: 'discount', min: 0, max: 50, step: 5, unit: '%' }], results: [{ name: 'new_price', formula: '30 - 30 * discount / 100', unit: '£' }], goal: 'new_price = 24 and discount = 20' })).toMatchObject({ goal: 'new_price = 24' })
@@ -384,8 +384,8 @@ it('takes the short form an AI writes, and fills in the rest', () => {
 })
 
 it('knows a puzzle made of clues from a topic that only has logic in it', () => {
-  expect(['Ordering logic puzzles', 'Logic', 'Riddles'].map(topic => wayOf('maths', topic))).toEqual(['puzzles', 'puzzles', 'puzzles'])
-  expect([wayOf('maths', 'Logic gates'), wayOf('maths', 'Percentages'), wayOf('code', 'Logic puzzles in Python')]).toEqual(['maths', 'maths', 'code'])
+  expect(['Ordering logic puzzles', 'Logic', 'Riddles'].map(topic => isCluePuzzle('maths', topic))).toEqual([true, true, true])
+  expect([isCluePuzzle('maths', 'Logic gates'), isCluePuzzle('maths', 'Percentages'), isCluePuzzle('coding', 'Logic puzzles in Python')]).toEqual([false, false, false])
 })
 
 it('mends a refused lesson from its changed pages alone', () => {
@@ -403,12 +403,31 @@ it('mends a refused lesson from its changed pages alone', () => {
   expect(why(0)).toMatchObject({ pages: [{ input: { body: 'short' } }, pages[1], pages[2]] })
   // A lesson sent whole is that lesson, and so is one nothing was kept of.
   expect(mendPages(draft, pages.map((page, at) => ({ at, ...page })))).toEqual({ pages, mended: false })
+  // A lesson of one page is changed like any other, and pages may only be taken out.
+  expect(mendPages({ pages: [pages[0]!], words: [] }, [{ at: 0, kind: 'choose-one', input: { why: 'New.' } }])).toEqual({ pages: [{ ...pages[0], input: { prompt: 'One?', why: 'New.' } }], mended: true })
+  expect(mendPages(draft, [{ at: 0, drop: true }, { at: 1, drop: true }, { at: 2, input: { body: 'z' } }])).toEqual({ pages: [{ ...pages[2], input: { body: 'z' } }], mended: true })
   expect(mendPages(undefined, pages.slice(1))).toEqual({ pages: pages.slice(1), mended: false })
-  expect(howToMend([{ at: 'pages' }, { at: 'pages[1].input.body' }])).toMatch(/"at": 1 [\s\S]*whole lesson only to add pages/)
-  expect(howToMend([{ at: 'pages[1].input.body' }])).toContain('Do not send the other pages again.')
+  expect(howToMend([{ at: 'pages' }, { at: 'pages[1].input.body' }])).toMatch(/"at": 1 [\s\S]*To add pages, send the whole lesson/)
+  expect(howToMend([{ at: 'pages[1].input.body' }])).not.toContain('whole lesson')
   expect(tidyPages([{ id: 'g', kind: 'fill-gaps', input: { answers: ['print'], extra: ['print', 'say'] } }])).toEqual([{ id: 'g', kind: 'fill-gaps', input: { answers: ['print'], extra: ['say'] } }])
   expect(tidyPages([{ id: 'q', kind: 'choose-one', input: { choices: [{ id: 'a', label: 'A', hint: '' }], hint: '' } }, { id: 'f', kind: 'fill-gaps', input: { mistakes: [{ put: '', say: 'x' }] } }])).toEqual([{ id: 'q', kind: 'choose-one', input: { choices: [{ id: 'a', label: 'A' }] } }, { id: 'f', kind: 'fill-gaps', input: { mistakes: [] } }])
   expect(tidyPages([{ id: 'k', kind: 'keypad', input: { form: 'number', mistakes: [{ put: '7', say: 'x' }, { entry: '4*3', say: 'y' }] } }])).toEqual([{ id: 'k', kind: 'keypad', input: { form: 'number', mistakes: [{ entry: '7', say: 'x' }] } }])
+})
+
+it('shows a program that was sent as words, and reads none of it as a sentence', () => {
+  const java = 'int total = 0;\nfor (int i = 1; i <= 3; i++) {\n    total += i;\n}'
+  const figure = (language: string, code: string) => ({ figure: { type: 'code', language, code } })
+  expect(tidyPages([{ id: 'k', kind: 'keypad', before: java, prompt: 'What does total hold at the end?', sameAs: '6' }], 'Loops in Java')).toMatchObject([{ before: [figure('java', java)], input: { prompt: 'What does total hold at the end?' } }])
+  expect(tidyPages([{ id: 'k', kind: 'keypad', prompt: 'def double(n):\n    return n * 2\n\nprint(double(4))\n\nWhat does it show?', sameAs: '8' }], 'Python functions')).toMatchObject([{ before: [figure('python', 'def double(n):\n    return n * 2\nprint(double(4))')], input: { prompt: 'What does it show?' } }])
+  // Words are left as words, and so is everything in a course that is about no language.
+  for (const [text, topic] of [['A till shows 4.', 'Python'], ['x = 3', 'Solving equations']] as const) expect(JSON.stringify(tidyPages([{ id: 'k', kind: 'keypad', before: text, prompt: 'What now?', sameAs: '4' }], topic))).not.toContain('figure')
+})
+
+it('puts small slips right that change nothing a learner sees', () => {
+  const tidy = (kind: string, input: object) => (tidyPages([{ id: 'p', kind, input }], 'Python') as { input: object }[])[0]!.input
+  expect(tidy('write-code', { code: '# Here', tests: [{ run: '', has: 'print(', prints: 'Hi' }], notes: [{ on: 'print', say: 'x' }, { on: '# Here', say: 'y' }] })).toMatchObject({ tests: [{ prints: 'Hi' }], notes: [{ on: '# Here', say: 'y' }] })
+  expect(tidy('keypad', { form: 'number', pad: 'calculator' })).toEqual({ form: 'number' })
+  expect(tidy('choose-one', { choices: [{ id: 'a', label: 'A', shows: 'x' }] })).toEqual({ choices: [{ id: 'a', label: 'A' }] })
 })
 
 it('leaves out a field that does not exist, unless something is missing that it may stand for', () => {
@@ -431,7 +450,7 @@ describe('the level of a course', () => {
     expect(levelOf({ subject: 'science', learner: 'Somebody in 7th grade' })).toBe('middle-school')
     expect(levelOf({ subject: 'science', learner: 'a 12 year old' })).toBe('middle-school')
     expect(levelOf({ subject: 'history', learner: 'Curious' })).toBe('high-school')
-    expect(levelOf({ subject: 'code', learner: 'Never wrote a line' })).toBe('beginner')
+    expect(levelOf({ subject: 'coding', learner: 'Never wrote a line' })).toBe('beginner')
   })
 
   it('stays on the course', () => {
@@ -452,11 +471,15 @@ describe('the level of a course', () => {
   })
 
   it('lets a page that tells be as short as one sentence, and never an essay', () => {
-    const codes = (page: PageDoc, level: Level = 'beginner') => lessonProblems({ ...plan(), level }, { lessons: [written('make-it-talk', ask(), order, read('Each line runs in turn.'), ask(), ask())] }, { id: 'give-it-a-name', name: 'x', pages: [page] } as LessonDoc).map(({ code }) => code).filter(code => /^telling|^not-ex/.test(code))
+    const codes = (page: PageDoc, level: Level = 'beginner') => lessonProblems({ ...plan(), level }, { lessons: [written('make-it-talk', ask(), order, read('Each line runs in turn.'), ask(), ask())] }, { id: 'give-it-a-name', name: 'x', pages: [page] } as LessonDoc).map(({ code }) => code).filter(code => /^telling|^not-ex|^says-|^to-the-/.test(code))
     expect(codes(told('It prints.'))).toEqual([])
-    expect(codes(told('word '.repeat(120)))).toEqual([])
-    expect(codes(told('word '.repeat(121)))).toEqual(['telling-long'])
-    expect(codes(told('word '.repeat(121)), 'university')).toEqual(['telling-long'])
+    expect(codes(told('word '.repeat(90)))).toEqual([])
+    expect(codes(told('word '.repeat(91)))).toEqual(['telling-long'])
+    expect(codes(told('word '.repeat(91)), 'university')).toEqual(['telling-long'])
+    expect(codes(told('```python\nscore = 0\nprint(score)\n```'))).toEqual(['says-nothing'])
+    expect(codes(told('Pick the one thing they need for the next question: a loop runs lines again.'))).toEqual(['to-the-writer'])
+    // A worked sum and a program are shown, not told.
+    expect(codes(told(`${'word '.repeat(80)}\n\n${'$2x + 3 = 11$\n'.repeat(9)}\n\`\`\`python\n${'print(1)\n'.repeat(9)}\`\`\``))).toEqual([])
     expect(codes({ id: 'a', kind: 'keypad', input: { prompt: 'How many?', sameAs: '3' } } as PageDoc)).toEqual(['not-explained'])
     // The one who mends it no longer has the plan before them.
     expect(lessonProblems(plan(), { lessons: [written('make-it-talk', ask(), order, read('Each line runs in turn.'), ask(), ask())] }, { id: 'give-it-a-name', name: 'x', pages: [ask()] } as LessonDoc).find(({ code }) => code === 'not-explained')!.message).toContain('Why does the text show without its quotes?')
@@ -464,7 +487,8 @@ describe('the level of a course', () => {
 
   it('sends back a question with a story before it or a fact after it, and lets a short sentence say what a word means', () => {
     const codes = (prompt: string, ...before: string[]) => found(written('make-it-talk', { ...ask(prompt), before: before.map(text => ({ text })) } as PageDoc)).filter(one => /question-(?:long|not-last)|asked-first/.test(one))
-    expect(codes('What does it show?', 'A shop opens. Mia buys tea. She pays.')).toEqual(['pages[0] question-long'])
+    expect(codes('What does it show?', `A shop opens. Mia buys tea. She pays ${'and waits '.repeat(16)}.`)).toEqual(['pages[0] question-long'])
+    expect(codes('What does it show?', 'A shop opens. Mia buys tea. She pays.')).toEqual([])
     expect(codes('What does it show? The shop is open.')).toEqual(['pages[0] question-not-last'])
     expect(codes('A **variable** is a name for a value. Which line has a variable?')).toEqual([])
   })
@@ -515,6 +539,13 @@ it('knows the refused pages by their kinds when they come back without a number'
   for (const sent of [[{ kind: 'text', why: 'x' }, { kind: 'keypad', why: 'y' }], [{ kind: 'put-in-order', why: 'x' }]]) expect(mendPages(draft as never, sent)).toHaveProperty('fix')
 })
 
+it('puts a program in an explanation in its marks when they were forgotten', () => {
+  const body = (said: string, topic = 'Java loops') => (tidyPages([{ kind: 'text', body: said }], topic) as any)[0].input.body
+  expect(body('A while loop checks first:\n\nint n = 1;\nwhile (n < 3) {\n  n++;\n}\n\nIt stops at 3.')).toBe('A while loop checks first:\n\n```java\nint n = 1;\nwhile (n < 3) {\n  n++;\n}\n```\n\nIt stops at 3.')
+  for (const said of ['A loop repeats.\nIt stops when the test is false.', '- Start: `i = 0`\n- Step: `i++`', 'Look:\n\n```java\nint n = 1;\n```']) expect(body(said)).toBe(said)
+  expect(body('x = 2\ny = 3', 'Quadratics')).toBe('x = 2\ny = 3')
+})
+
 it('shows code above a question as code when it came as plain words', () => {
   const above = (before: unknown, topic = 'Loops in Java') => (tidyPages([{ kind: 'keypad', prompt: 'What prints last?', before, sameAs: '9' }], topic) as PageDoc[])[0]!.before
   const loop = 'for (int i = 1; i < 10; i++) {\n    System.out.println(i);\n}'
@@ -543,7 +574,7 @@ it('lets an AI be rid of the pages of a refused lesson', () => {
 
 it('keeps a name made of capitals for the lesson that explains it, and reads "or" as the small word', () => {
   const about = (word: string) => ({
-    subject: 'code', topic: 'How a website is found', learner: 'new to it', name: 'Finding a Website', goal: 'Say how a name becomes a page.', knows: [], later: [],
+    subject: 'coding', topic: 'How a website is found', learner: 'new to it', name: 'Finding a Website', goal: 'Say how a name becomes a page.', knows: [], later: [],
     lessons: ['First', 'Second'].map((name, n) => ({ id: name.toLowerCase(), name, can: 'say it', teach: 'x', by: 'keypad: x', trap: 'x', words: n ? [{ word, means: 'x' }] : [] })),
   }) as never
   const lesson = (body: string) => ({ id: 'first', name: 'First', pages: [{ id: 'a', kind: 'text', input: { body } }] }) as never

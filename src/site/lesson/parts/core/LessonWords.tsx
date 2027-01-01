@@ -5,7 +5,8 @@ import remarkLessonGfm from './remarkLessonGfm'
 import type { CodeLanguage } from '@syntax-platform/course/parts/core/code'
 import { CodeView } from '../code/CodeView'
 import { Rich } from './Rich'
-import { heldParts, holdMarks, languageOf, lessonSource } from './lessonMarkdown'
+import { Steps } from './Steps'
+import { heldParts, holdMarks, languageOf, lessonSource, STEPS } from './lessonMarkdown'
 import './lesson-words.css'
 
 const Marks = createContext<readonly string[]>([])
@@ -28,6 +29,7 @@ function languageFrom(className: string | undefined): string | undefined {
 function Code({ className, children }: { className?: string; children?: ReactNode }) {
   const text = String(children ?? '').replace(/\n$/, '')
   const tag = languageFrom(className)
+  if (tag === STEPS) return <Steps text={text} />
   if (tag === 'output' || tag === 'text' || (!tag && String(children).endsWith('\n'))) {
     return <pre className="sx-lesson-output">{text}</pre>
   }

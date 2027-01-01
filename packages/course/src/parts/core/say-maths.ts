@@ -15,7 +15,7 @@ const SIGN_WORDS: Record<string, string> = {
 export function mathsInWords(latex: string): string {
   const sign = SIGN_WORDS[latex.trim()]
   if (sign) return sign
-  let s = latex
+  let s = latex.replace(/\\mark(?![a-zA-Z])/g, '')
   // Inner shapes first, a few times over, so a fraction inside a root is reached.
   for (let i = 0; i < 4; i++) {
     s = s

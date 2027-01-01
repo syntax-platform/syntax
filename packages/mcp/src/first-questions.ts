@@ -92,7 +92,7 @@ export function started(questions: FirstQuestions | undefined, shows: boolean): 
 /** The answer of plan_course when it was called too early. */
 export function askFirst(questions: FirstQuestions, shows: boolean): CallToolResult {
   const text = shows ? `Nothing is planned yet. Call ${START_COURSE} now with the same subject and topic: it shows the person two short questions.` : askInWords(questions)
-  return { content: [{ type: 'text', text }], structuredContent: { courseId: null, text } }
+  return { content: [{ type: 'text', text }], structuredContent: { text } }
 }
 
 export const questionsResource = { uri: QUESTIONS_URI, name: 'Syntax first questions', description: 'What the person knows, and how long the course should be.', mimeType: MCP_APP_MIME_TYPE }
