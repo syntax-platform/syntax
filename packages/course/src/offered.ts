@@ -61,9 +61,8 @@ export const LESSON_TYPES: Readonly<Record<string, Line>> = {
     science: 'work out a measured amount on paper, like a speed, and type it',
     coding: 'type what the program prints',
   } },
-  solution: { gated: 'It is being tried out.', instead: 'keypad', for: {
-    maths: 'work a whole question out on paper, and write each line of it',
-    science: 'work a whole calculation out on paper, and write each line of it',
+  solution: { offered: true, makes: { what: 'for a question worked out line by line', how: 'worked out line by line' }, for: {
+    maths: 'solve an equation or a word problem line by line, as on paper',
   } },
   problem: { gated: 'It is too dense on a phone.', instead: 'keypad', for: {
     maths: 'work a whole word problem from a plan to its answer',

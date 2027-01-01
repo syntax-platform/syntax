@@ -14,6 +14,8 @@ export const solutionFixes = {
   'solution-line': 'Write one line of maths, as in "3x + 2(2x - 1) = 12". Words go in "prompt" or "why".',
   'solution-wrong': 'Work this line out again. Every line has to be true for the values that your last lines give.',
   'solution-find': 'End "solution" with a line for each letter in "find", such as "x = 2" and "y = 3".',
+  'solution-letter': 'Say in "prompt" what the letter stands for: "Let $h$ be the height in metres."',
+  'solution-places': 'End "solution" with the answer rounded as the question asks.',
   'solution-mistake': 'Write a line that is wrong, as the learner would write it, or take this mistake out.',
 }
 
@@ -63,6 +65,17 @@ export function workedSolution(input: SolutionInput): Worked {
   return made
 }
 
+/** Whether the question, or what is given, has this letter in it. "a" and "I" are words as well. */
+function isNamed(letter: string, { prompt, given = [] }: Pick<SolutionInput, 'prompt' | 'given'>): boolean {
+  const maths = [...prompt.match(/\$[^$]+\$/g) ?? [], ...given].join(' ').replace(/\\?[a-z]{2,}/gi, ' ')
+  return maths.includes(letter) || new RegExp(/[ai]/i.test(letter) ? `\\blet ${letter}\\b` : `\\b${letter}\\b`, 'i').test(prompt)
+}
+const COUNTS: Record<string, number> = { one: 1, two: 2, three: 3 }
+function roundedTo(prompt: string): number | undefined {
+  const asked = /\b(one|two|three|[1-3]) decimal places?\b/i.exec(prompt)?.[1]?.toLowerCase()
+  return asked === undefined ? undefined : COUNTS[asked] ?? Number(asked)
+}
+
 const input = z.strictObject({
   prompt: z.string().min(1).max(500),
   given: z.array(line).min(1).max(4).optional(),
@@ -80,6 +93,11 @@ const input = z.strictObject({
   const missing = page.find.filter(letter => !values[letter]!.length)
   if (missing.length) return say('solution-find', ['solution', page.solution.length - 1], `The solution never says what ${missing.join(' and ')} is.`)
   if (page.find.length > 1 && page.find.some(letter => values[letter]!.length > 1)) return say('solution-find', ['solution', page.solution.length - 1], 'Two letters can have only one value each here.', 'Ask for one letter, or change the question so that it has one answer.')
+  for (const letter of page.find) if (!isNamed(letter, page)) say('solution-letter', ['prompt'], `The question never says what ${letter} is.`)
+  const places = roundedTo(page.prompt)
+  if (places !== undefined) for (const letter of page.find) for (const value of values[letter]!) {
+    if (value.places !== null && value.places !== places) say('solution-places', ['solution', page.solution.length - 1], `The question asks for ${places} decimal place${places > 1 ? 's' : ''}, and ${letter} has ${value.places}.`)
+  }
   toldOfLines(lines, truths).forEach((told, i) => told === 'wrong' && say('solution-wrong', ['solution', i], `"${page.solution[i]}" is not true for ${saidOf(page)}.`))
   given.forEach((row, i) => {
     const told = truths.map(truth => toldOfLines([row], [truth])[0])
@@ -206,6 +224,7 @@ export const solutionType: LessonType<SolutionInput, SolutionAnswer> = {
   purpose: 'The learner works a whole question out on paper and writes the solution line by line. Syntax looks at each line, shows the first that cannot be true, and ends when every letter has its value.',
   task: 'Work it out',
   input,
+  inWords: () => 'prompt, given?: ["y = 2x - 1", "3x + 2y = 12"], find: ["x", "y"], solution: ["3x + 2(2x - 1) = 12", "7x = 14", "x = 2", "y = 3"], mistakes?: [{ line: "3x + 4x - 1 = 12", say }], hints?: [], why. "given", "solution" and "line" are maths alone, no words. "prompt" says what each letter is. Two answers: "x = 2 or x = 3". Rounded: "h = 5 sin(72) = 4.8"',
   example: {
     prompt: 'Solve the system by substitution.',
     given: ['y = 2x - 1', '3x + 2y = 12'],
