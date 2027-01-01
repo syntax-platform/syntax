@@ -42,7 +42,6 @@ describe('Create is a page', () => {
 
   it.each([
     ['Library', '/library', 'create'],
-    ['Community', '/community', 'create'],
     ['Settings', '/settings', 'create'],
   ])('is one press from %s, with no Home and no pop-up in between', async (_, from) => {
     const loc = open(from)

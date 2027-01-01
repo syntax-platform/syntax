@@ -136,17 +136,6 @@ export function levelOf({ subject, level, key = '', learner = '' }: Pick<PlanInp
   return SAYS_LEVEL.find(([, said]) => said.test(learner))?.[0] ?? (['maths', 'science', 'history', 'writing'].includes(subject) ? 'high-school' : 'beginner')
 }
 
-/** The pages a lesson of each subject can turn on, for its plan. */
-export const LEARNED_BY: Record<Way, readonly (readonly [kind: string, does?: string])[]> = {
-  code: [['workspace', 'write a real program, a whole lesson in one page'], ['read-code', 'press each line of a program and see what it does'], ['logic-gates', 'finish a circuit of gates, then watch the signal run'], ['drive-rover', 'finish a program, then watch a rover drive just as it says'], ['run-code', 'complete a Python expression and run it'], ['write-code', 'edit and test a short program'], ['keypad', 'what does it print'], ['fill-gaps', 'finish the line'], ['put-in-order', 'build the program'], ['choose-one', 'what does the screen show']],
-  language: [['fill-gaps', 'say it'], ['match-pairs', 'tell them apart'], ['put-in-order', 'build the talk'], ['choose-one', 'what does it mean here']],
-  maths: [['keypad', 'calculate a number or expression'], ['plot', 'move a line or a point'], ['build-from-tiles'], ['choose-one', 'choose a model or spot an error']],
-  puzzles: [['solve-clues', 'work out an order or a match'], ['choose-many', 'every place that is still open'], ['keypad', 'how many are left'], ['choose-one', 'what is sure']],
-  science: [['passage', 'interpret evidence in a source'], ['keypad', 'calculate a measurement'], ['put-in-order', 'trace a process'], ['match-pairs', 'connect evidence to a cause'], ['fill-gaps', 'complete a relationship'], ['choose-one', 'predict an observation']],
-  history: [['put-in-order', 'what led to what'], ['solve-clues', 'work it out from evidence'], ['choose-one', 'decide as they had to'], ['fill-gaps']],
-  writing: [['passage', 'read a source closely'], ['fill-gaps', 'finish the sentence'], ['put-in-order', 'build the paragraph'], ['match-pairs'], ['choose-one', 'which one works']],
-  other: [['change-and-see', 'set things up and watch what happens; Syntax works it out from your formula'], ['solve-clues', 'work out an order or a match'], ['put-in-order'], ['keypad'], ['match-pairs'], ['choose-one', 'what to do now']],
-}
 type CourseTopic = Pick<PlanInput, 'subject' | 'topic' | 'unit' | 'subtype'>
 const languages = {
   python: /\bpython(?:3)?\b/i,
@@ -579,13 +568,13 @@ export const lessonFixes = {
   'copies-number': 'Keep one such page. Make this one a number to work out: ask for the total, for what is left, or for what it is after something changes.',
   'not-asked-for': 'Put the exact words or value in the prompt, in backticks. Or take them out of the test.',
   'one-case': 'Put the values in "above", one line each, such as let age = 8, or age = 8 in Python. Give one test for each case: {"prints": "Child"} and {"when": {"age": 30}, "prints": "Adult"}. A Python program that asks gets a test for each thing typed: {"types": ["Paris"], "prints": "Yes!"}.',
-  'yes-or-no': 'Give the formula of something real that changes: a price, a current, a time. A lamp that is on or off is a test by itself: key and wire. For clues, an order or a match use solve-clues.',
+  'yes-or-no': 'Give the formula of something real that changes: a price, a current, a time. A lamp that is on or off is a test by itself: key and wire.',
   'told-not-held': 'Take that control out and write its number in the formula. Or leave its number out of the question, so the learner finds it.',
   'idle-line': 'Take that line out: every line has to matter, and only one order may be right.',
   'question-long': `Say it in one to three short sentences, about ${QUESTION.aim} words together: one fact in each, and the question last. "A toaster heats only with its plug in and its lever down. The plug is in and the lever is up. Does it heat?" What a picture shows, the words leave out.`,
   'question-not-last': 'Put that fact in a short sentence before the question, and end on what is asked.',
-  'which-first': 'Show in "before" exactly what the screen shows, line by line. Or take out the line nobody asked for; for two lines use fill-gaps.',
-  'orders-steps': 'Have them do it instead: give a case and ask for the answer of one step (keypad, fill-gaps), or for the whole thing. put-in-order is for what makes the next thing happen.',
+  'which-first': 'Show in "before" exactly what the screen shows, line by line. Or take out the line nobody asked for.',
+  'orders-steps': 'Have them do it instead: give a case and ask for the answer of one step (keypad), or for the whole thing. put-in-order is for what makes the next thing happen.',
   'pairs-overlap': 'Make each right side true of its own left side only, or change one of the cases.',
   'silent-pairs': 'Give each of these pairs a "hint", as in {"left": "Up 2, along 4", "right": "1/2", "hint": "It climbs less than it goes along."}. It says what to see in the left side, whichever wrong partner that got, and never names the right one.',
   'few-clues': 'Use 4 things or more, and clues that settle nothing alone: "is not next to", "is 2nd or 3rd".',
@@ -637,7 +626,7 @@ function around(said: string, word: string): string {
 }
 
 /** The pages where a learner writes some of it. Subjects not named here have other ways to be done by hand. */
-const MAKES: Partial<Record<Teaching, readonly string[]>> = { code: CODE_TASKS, language: ['fill-gaps'] }
+const MAKES: Partial<Record<Teaching, readonly string[]>> = { code: CODE_TASKS }
 const PICTURED = /\b(?:look(?:ing)? at|see|find [^.?!]{1,40} on) (?:the|a|this) (?:map|picture|diagram|photo|chart|drawing)\b/i
 
 const SHOWS = /\b(?:print(?:ln)?|console\.log)\s*\(/

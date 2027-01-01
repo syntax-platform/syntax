@@ -70,7 +70,7 @@ export const courses = pgTable(
     removedAt: timestamp('removed_at', { withTimezone: true, mode: 'date' }),
     listed: boolean('listed').notNull().default(false),
     publishedVersion: integer('published_version'),
-    /** An admin took it out of Community. Its owner still has it, and cannot publish it until an admin puts it back. */
+    /** An admin unpublished it. Its owner still has it, and cannot publish it until an admin puts it back. */
     takenDownAt: timestamp('taken_down_at', { withTimezone: true, mode: 'date' }),
     takenDownReason: text('taken_down_reason'),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull(),

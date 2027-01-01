@@ -17,7 +17,7 @@ A `.syntax` file is one course written as JSON. Plan and write it as `making-a-c
 
 1. `types` lists the lesson types, and `types <type>` shows one whole, with a page you can start from.
 2. `new <id> "<Name>"` makes `<id>.syntax` with one lesson. Write the lessons into it. A page is `{ "id", "kind", "input" }`, and may have `before`, the picture above the question.
-3. `work <file>` works out the answers to `keypad`, `build-from-tiles`, `run-code`, `write-code` and `workspace` pages, and runs your code against its tests.
+3. `work <file>` works out the answers to `keypad`, `run-code`, `write-code` and `workspace` pages, and runs your code against its tests.
 4. `check <file>` lists every problem, and what would make it teach better. Fix both.
 5. `play <file> <lesson-id> <save-file>` plays a lesson. Send one line at a time: a choice is its id as JSON (`"five"`), then `check`, then `continue`. Other lesson types list their actions as lines you can copy. Answer each question wrong once and read the reply.
 6. `apply <file> <edits.json>` makes a list of edits, all or none, and prints how to undo them. `ops` gives their arguments.

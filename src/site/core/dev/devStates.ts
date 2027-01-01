@@ -36,7 +36,7 @@ interface DevState {
   presses?: readonly DevPress[]
 }
 
-export const DEV_STATE_GROUPS = ['Sign In', 'Home', 'Library', 'Course', 'Lessons', 'Create', 'Community', 'Problems'] as const
+export const DEV_STATE_GROUPS = ['Sign In', 'Home', 'Library', 'Course', 'Lessons', 'Create', 'Problems'] as const
 export type DevStateGroup = (typeof DEV_STATE_GROUPS)[number]
 
 /** Course the course states open: Syntax's own, so it is always there. */
@@ -178,12 +178,6 @@ export const DEV_STATES: readonly DevState[] = [
   { group: 'Create', id: 'create-made', label: 'Course Made', shows: 'create:course', open: () => (setDevCreatePreset('none'), `/create/course/${draft(true)}`) },
   { group: 'Create', id: 'create-no-answer', label: 'Empty Draft', shows: 'create:course-no-answer', open: () => (setDevCreatePreset('none'), `/create/course/${draft(false)}`) },
   { group: 'Create', id: 'create-missing', label: 'Course Not on This Device', shows: 'create:missing', open: () => (fresh(), setDevCreatePreset('none'), '/create/course/no-such-course') },
-
-  { group: 'Community', id: 'community-nothing', label: 'Nothing Added', shows: 'community:nothing-added', open: () => (fresh(), '/community') },
-  {
-    group: 'Community', id: 'community-everything', label: 'Everything Added', shows: 'community:everything-added',
-    open: () => (withCourses(Object.fromEntries([...realCourses().keys()].map(id => [id, { finished: 0 }]))), installOfficialCourseById(UNIT_CIRCLE_STARTER_DOC.id), '/community'),
-  },
 
   { group: 'Problems', id: 'offline', label: 'Offline', shows: 'problems:offline', open: () => (withCourses(), sessionStorage.setItem(OFFLINE_KEY, '1'), '/') },
   { group: 'Problems', id: 'page-missing', label: 'Page Not Found', shows: 'problems:page-missing', open: () => '/no-such-page' },

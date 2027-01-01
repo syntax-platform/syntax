@@ -25,7 +25,7 @@ const PUBLISH = z.object({
 })
 const PUBLISH_TOOL = {
   name: 'publish_course', title: 'Publish Course', inputSchema: z.toJSONSchema(PUBLISH, { io: 'input' }) as { type: 'object' },
-  description: 'Publish one of the admin\'s own courses, or its newest version, to Community at once. Only when the admin asked for it.',
+  description: 'Publish one of the admin\'s own courses, or its newest version, at once. Anyone can then find it in Search and add it. Only when the admin asked for it.',
   annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
 }
 
@@ -103,7 +103,7 @@ export function mountMcp(app: Pick<Hono<any>, 'all' | 'get'>, db: Db, auth: Auth
           const checked = PUBLISH.safeParse(input)
           if (!checked.success) return { text: `${checked.error.issues[0]!.path.join('.')}: ${checked.error.issues[0]!.message}`, refused: true }
           const done = await publishCourse(db, checked.data.courseId, caller.userId, checked.data.note)
-          return done.ok ? { text: `Published as release ${done.number}. It is in Community now.` } : { text: [done.error, done.next].filter(Boolean).join('\n'), refused: true }
+          return done.ok ? { text: `Published as release ${done.number}. Anyone can find it in Search now.` } : { text: [done.error, done.next].filter(Boolean).join('\n'), refused: true }
         },
       },
     })

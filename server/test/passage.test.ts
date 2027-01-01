@@ -36,11 +36,11 @@ test('a planned lesson with a long text page is kept, with the page named', asyn
   const as = (await t.connect('u1')).tokens.access_token as string
   const ask = (label: string, mark?: string) => ({ kind: 'choose-one', ...(mark ? { mark } : {}), input: { prompt: `What does the river do with stone ${label}?`, choices: [{ id: 'a', label: 'Moves it down' }, { id: 'b', label: 'Leaves it', hint: 'Read what it does to each stone.' }], answer: 'a', why: `The text says where stone ${label} goes.` } })
   const order = { kind: 'put-in-order', input: { prompt: 'Which stone comes first, second and third?', items: ['One', 'Two', 'Three'].map(label => ({ id: label.toLowerCase(), label })), why: 'They are named in turn.' } }
-  const pairs = { kind: 'match-pairs', input: { prompt: 'Match each stone to the one moved just after it.', pairs: [['a', 'Stone 1', 'Stone 2'], ['b', 'Stone 6', 'Stone 7'], ['c', 'Stone 12', 'Stone 13']].map(([id, left, right]) => ({ id, left, right, hint: 'The next stone has the next number.' })), why: 'The text names them in turn.' } }
+  const count = { kind: 'keypad', input: { prompt: 'The river moves stone 6. What is the number of the stone it moves next?', sameAs: '7', form: 'number', whyRight: 'The text names the stones in turn.', mistakes: [{ entry: '5', say: 'That stone was moved before it.' }] } }
   const plan = { courseId: made.id, subject: 'writing', topic: 'Reading a story', learner: 'reads well', key: keyOf('writing', levelOf({ subject: 'writing', learner: 'reads well' })), name: 'Reading a River Story', goal: 'Read a short text closely and find what it says.', lessons: ['First Look', 'Second Look'].map(name => ({ name, can: 'find a fact in a text', asks: 'Where does it say so?', teach: 'how to look back', trap: 'reading too fast', words: [] })) }
   const { body: kept } = await t.call('POST', '/api/plans', as, plan, COMMAND)
   assert.ok(kept.courseId, kept.text ?? JSON.stringify(kept))
-  const lesson = await t.call('POST', `/api/plans/${kept.courseId}/lessons`, as, { lessonId: 'first-look', pages: [ask('4'), { kind: 'text', input: { body: LONG } }, ask('5', 'stone number 5'), order, pairs] }, COMMAND)
+  const lesson = await t.call('POST', `/api/plans/${kept.courseId}/lessons`, as, { lessonId: 'first-look', pages: [ask('4'), { kind: 'text', input: { body: LONG } }, ask('5', 'stone number 5'), order, count] }, COMMAND)
   assert.equal(lesson.status, 200, JSON.stringify(lesson.body))
   assert.match(lesson.body.text, /Page 2: 200 words is too long for a text page/)
   await t.close()

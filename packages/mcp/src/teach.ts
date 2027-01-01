@@ -3,9 +3,9 @@
 // teaching are handed out in answers, at the moment each is needed: how the subject is taught, before the plan; how a
 // page is written, before the first lesson; what comes next, after each one. The rules a plan and a lesson are held to
 // are the course's own, in packages/course/src/plan.ts.
-import { ALL_OFFERED, scienceUnit, lessonTypeInShort, LEVEL_NAMES, LEVELS, somethingToMake, wordsFor, type CourseDoc, type LessonTypes, type LessonDoc, type Level, type Offers } from '@syntax-platform/course'
+import { ALL_OFFERED, scienceUnit, lessonTypeInShort, LEVEL_NAMES, LEVELS, somethingToMake, typesFor, wordsFor, type CourseDoc, type LessonTypes, type LessonDoc, type Level, type Offers } from '@syntax-platform/course'
 import { rulesOf } from '@syntax-platform/course/languages'
-import { codeTopic, writeIn, howToMend, LEARNED_BY, LESSON_PAGES, OPENING_PAGES, levelOf, namedBy, nextLesson, PICTURE_ASK, planInEnglish, runsHere, standsAlone, subjectWords, wayOf, workIn, type Plan, type PlanInput, type Teaching, type Way } from '@syntax-platform/course/plan'
+import { codeTopic, writeIn, howToMend, LESSON_PAGES, OPENING_PAGES, levelOf, namedBy, nextLesson, PICTURE_ASK, runsHere, standsAlone, subjectWords, wayOf, workIn, type Plan, type PlanInput, type Teaching, type Way } from '@syntax-platform/course/plan'
 import { ASKING, GUIDE_NOTES, givenAt, LEVEL_NOTES, REFERENCES, SUBJECT_NOTES } from './directions.ts'
 
 const told = (heading: string, moment: Parameters<typeof givenAt>[0]) => `## ${heading}\n\n${givenAt(moment)}`
@@ -29,9 +29,12 @@ export function keyOf(subject: Teaching, level: Level): string {
   for (const char of SUBJECT_NOTES[subject]! + LEVEL_NOTES[level]! + givenAt('plan')) hash = (Math.imul(hash, 33) ^ char.codePointAt(0)!) >>> 0
   return `${subject}-${level}-${hash.toString(36).slice(-4)}`
 }
+/** The lesson types of a subject and what each is for, from the one list. */
+const servedBy = (way: Way) => Object.entries(typesFor(way === 'code' ? 'coding' : way))
+
 function foundOn(way: Way, topic: string, offers: Offers, rover: boolean, language: string): string {
-  const pages = LEARNED_BY[way].filter(([kind]) => offers.get(kind) && runsHere(kind, way, language) && !(kind === 'logic-gates' && !LOGIC.test(topic)) && !(kind === 'drive-rover' && !rover) && !(way === 'maths' && DRAWS.includes(kind) && !DRAWN.test(topic)))
-  return `The pages it can be learned by: ${pages.map(([kind, does]) => (does ? `${kind} (${does})` : kind)).join(', ')}.`
+  const pages = servedBy(way).filter(([kind]) => kind !== 'text' && offers.get(kind) && runsHere(kind, way, language) && !(kind === 'logic-gates' && !LOGIC.test(topic)) && !(kind === 'drive-rover' && !rover) && !(way === 'maths' && DRAWS.includes(kind) && !DRAWN.test(topic)))
+  return `The pages it can be learned by: ${pages.map(([kind, does]) => `${kind} (${does})`).join(', ')}.`
 }
 const isClaude = (app: string | undefined) => /\bclaude\b/i.test(app ?? '')
 /** In Claude nobody is asked for a level: directions/asking.md says why. */
@@ -73,7 +76,7 @@ export function howToPlan({ subject, topic, request, learner, ...sent }: Pick<Pl
   ].join('\n\n')
 }
 const DRAWN = /linear systems?|analytic geometry|mpm2d|algebra|pythag|hypotenuse|equation|function|graph|slope|\blines?\b|quadratic|parabola|polynomial|factor|bracket|expand|calculus|derivative|integral|trig|\bsine|cosine|triangle|geometr|vector|\bangle|transformation|rotat|reflect/i
-const DRAWS = ['plot', 'choose-points', 'move-shape', 'build-from-tiles']
+const DRAWS = ['plot']
 const LOGIC = /\blogic(?:al)?\b|boolean|\bgates?\b|truth table|\bbinary\b|digital circuit|\badders?\b|how (?:a )?computers? work/i
 const DRIVEN = /\bloops?\b|\bwhile\b|condition|\bif\b|\belse\b|control flow|sequence|algorithm|\brobots?\b|\brover|(?:start|begin|intro|basic|first|learn|think)\w*\b.*(?:program|cod(?:e|ing)|python)|(?:program|cod(?:e|ing)|python)\w*\b.*(?:start|begin|intro|basic|first)/i
 const ASKS_FOR_IT = /\bwhile[ -]loops?\b|\bif[ -]statements?\b|\brobots?\b|\brovers?\b/i
@@ -85,10 +88,9 @@ function lessonTypesText(types: LessonTypes, plan: Plan): string {
   const topic = [plan.topic, plan.unit].filter(Boolean).join(' ')
   const way = wayOf(plan.subject, topic)
   const programming = codeTopic(plan)
-  const kinds = new Set(['text', 'choose-many', ...LEARNED_BY[way].map(([kind]) => kind)])
+  const kinds = new Set(['text', ...servedBy(way).map(([kind]) => kind)])
   return types.list().flatMap(({ kind, purpose }) => {
     if (!kinds.has(kind) || !runsHere(kind, way, programming)) return []
-    if (kind === 'solve-clues' && !planInEnglish(plan)) return []
     if (kind === 'logic-gates' && !LOGIC.test(topic)) return []
     if (kind === 'drive-rover' && !isDriven({ ...plan, topic })) return []
     if (way === 'maths' && DRAWS.includes(kind) && !DRAWN.test(topic)) return []

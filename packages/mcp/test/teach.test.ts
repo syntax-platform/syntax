@@ -98,17 +98,11 @@ it('teaches a topic with the lesson types it uses', () => {
   lacks(kept('maths', 'Logic puzzles'), 'solve-clues')
   assert.doesNotMatch(kept('maths', 'Logic puzzles'), /build-from-tiles|plot|change-and-see/)
   assert.doesNotMatch(kept('maths', 'Percentages'), /build-from-tiles|- plot/)
-  assert.match(kept('maths', 'Quadratic equations'), /- build-from-tiles[\s\S]*- plot/)
+  assert.match(kept('maths', 'Quadratic equations'), /- keypad[\s\S]*- plot/)
   assert.match(howToPlan({ subject: 'maths', topic: 'Logic puzzles', request: 'ready' }), /They solve, on every page[\s\S]*# Logic puzzles/)
-  assert.doesNotMatch(kept('science', 'Electric circuits'), /- plot|- solve-clues/)
+  assert.match(kept('science', 'Electric circuits'), /- plot/)
+  lacks(kept('science', 'Electric circuits'), 'solve-clues')
   lacks(kept('science', 'Electric circuits'), 'change-and-see')
-})
-
-it('leaves puzzles made of clues out of a course that is not in English', () => {
-  const one = plan()
-  const spanish: Plan = { ...one, subject: 'maths', topic: 'logic puzzles', goal: 'Escribe un programa que saluda.', lessons: one.lessons.map(each => ({ ...each, can: 'escribir un saludo' })) }
-  lacks(planKept(spanish, 'c1', null, all), 'solve-clues')
-  holds(planKept({ ...spanish, goal: 'Solve any puzzle of this kind alone.' }, 'c1', null, all), 'solve-clues')
 })
 
 it('hands out the next lesson each time, and the last look at the end', () => {
@@ -172,7 +166,7 @@ it('gives every client a teaching decision and a reason without prescribing a sa
 
 /** What may be offered one day: the few, those with tap and type alone, and one only. */
 const LISTS = {
-  few: ['text', 'passage', 'choose-one', 'choose-many', 'build-from-tiles', 'fill-gaps', 'put-in-order', 'match-pairs', 'keypad', 'plot', 'write-code'],
+  few: ['text', 'passage', 'choose-one', 'put-in-order', 'keypad', 'plot', 'write-code'],
   tapAndType: ['text', 'choose-one', 'keypad'],
   one: ['text', 'choose-one'],
 }

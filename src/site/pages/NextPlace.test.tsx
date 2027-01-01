@@ -19,7 +19,7 @@ afterEach(cleanup)
 
 it('says a place is ready in a quiet moment, not when its files happen to arrive', async () => {
   const onReady = vi.fn()
-  render(<NextPlace path="/community" onReady={onReady} />)
+  render(<NextPlace path="/profile" onReady={onReady} />)
   await quietMoment()
   await act(async () => answer())
   expect(onReady).not.toHaveBeenCalled()
@@ -29,7 +29,7 @@ it('says a place is ready in a quiet moment, not when its files happen to arrive
 
 it('says nothing about a place once it is about another', async () => {
   const onReady = vi.fn()
-  const { rerender } = render(<NextPlace path="/community" onReady={onReady} />)
+  const { rerender } = render(<NextPlace path="/profile" onReady={onReady} />)
   await quietMoment()
   await act(async () => answer())
   rerender(<NextPlace path="/settings" onReady={onReady} />)

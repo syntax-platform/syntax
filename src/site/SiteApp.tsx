@@ -1,7 +1,6 @@
 import { lazy, startTransition, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Router, useLocation, useSearch, type BaseLocationHook } from 'wouter'
 import { useAccountState } from './account/accountState'
-import { COMMUNITY } from './community/communityPath'
 import { useAuthActions } from './core/auth/clerkAuth'
 import { leaveBoot } from './core/boot'
 import { getChannel, hasPart, type SyntaxChannel } from './core/channel'
@@ -132,7 +131,7 @@ function SiteAppInner({ channelOverride, isOfflineOverride }: Omit<SiteAppProps,
     setLocation(target, options)
   }, [setLocation])
   const travelling = useGo(navigate, route.cleanPath, allKnown)
-  // Signed out only Community is here; everywhere else is the sign-in screen, which nothing moves into.
+  // The sign-in screen is not moved into.
   const go = account ? travelling : navigate
   const back = useCallback(() => goBack(() => go(parentOf(locationRef.current), { replace: true })), [go])
 
@@ -265,20 +264,16 @@ export function SiteApp({ routerHook, ...rest }: SiteAppProps) {
 }
 
 /**
- * Syntax with an account. Without one, Community, which anyone can look around in, and for everything else the sign-in
- * screen, the only place that ever asks anyone to sign in (N232). While it is `unknown` who is here nobody is asked to sign in: the start-up screen stays until it is known.
+ * Syntax with an account, and without one the sign-in screen, the only place that ever asks anyone to sign in (N232). While it is `unknown` who is here nobody is asked to sign in: the start-up screen stays until it is known.
  */
 function Entrance({ open, unknown, gate, children }: { open: boolean; unknown: boolean; gate: ReactNode; children: ReactNode }) {
-  const [location] = useLocation()
-  const search = useSearch()
-  const inside = open || Boolean(COMMUNITY.parse(location))
-  const waits = !inside && unknown
+  const waits = !open && unknown
   // The first screen is drawn, under the start-up screen, which now goes.
   useEffect(() => {
     if (!waits) void leaveBoot()
   }, [waits])
   if (waits) return <PageWait label="Opening Syntax" />
-  return inside ? children : gate
+  return open ? children : gate
 }
 
 /** The connect screen was opened to say the AI app's request was refused (server/src/oauth.ts). */

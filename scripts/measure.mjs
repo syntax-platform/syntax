@@ -94,8 +94,7 @@ const ON_A_DESK = [
   ['Home opens', shown('home-mark')],
   ['Home to Library', PLACE('library'), '/library'],
   ['course opens', `${shown('library-course-row')}:nth(3)`],
-  ['Library to Community', PLACE('community'), '/community'],
-  ['Community to Create', PLACE('create'), '/create'],
+  ['Library to Create', PLACE('create'), '/create'],
   ['Create to Home', PLACE('home'), '/'],
   ['you opens', shown('profile-button')],
   ['Home to Profile', MENU('profile'), '/profile'],
@@ -108,8 +107,7 @@ const IN_A_HAND = [
   ['Home opens', shown('home-mark')],
   ['Home to Library', PLACE('library'), '/library'],
   ['course opens', `${shown('library-course-row')}:nth(1)`],
-  ['Library to Community', PLACE('community'), '/community'],
-  ['Community to Create', PLACE('create'), '/create'],
+  ['Library to Create', PLACE('create'), '/create'],
   ['Create to Home', PLACE('home'), '/'],
   ['menu opens', shown('profile-button')],
   ['Home to Profile', MENU('profile'), '/profile'],
@@ -121,7 +119,7 @@ const IN_A_HAND = [
 ]
 const MOVEMENTS = options.phone ? IN_A_HAND : ON_A_DESK
 /** Pages long enough to scroll, and what of them scrolls. */
-const SCROLLS = [['Home', '/', '.sx-home-scroll'], ['Library', '/library', null], ['Community', '/community', null], ['Settings', '/settings', null]]
+const SCROLLS = [['Home', '/', '.sx-home-scroll'], ['Library', '/library', null], ['Settings', '/settings', null]]
 /** A lesson whose third page is a graph with a handle to drag. */
 const LESSON = '/course/sample-springs-and-pendulums/lesson/how-far-does-it-stretch'
 
@@ -129,9 +127,9 @@ const LESSON = '/course/sample-springs-and-pendulums/lesson/how-far-does-it-stre
 const FIRST = [
   ['Home opens', '/', 'home-mark'],
   ['Library to Home', '/library', 'place-home'],
-  ['Library to Community', '/library', 'place-community'],
-  ['Community to Library', '/community', 'place-library'],
-  ['Community to Home', '/community', 'place-home'],
+  ['Library to Create', '/library', 'place-create'],
+  ['Create to Library', '/create', 'place-library'],
+  ['Create to Home', '/create', 'place-home'],
   ['Settings to Home', '/settings', 'place-home'],
   ['menu opens', '/library', 'site-menu-trigger'],
   ['search opens', '/library', 'search-open'],
@@ -420,7 +418,7 @@ async function run(browser, origin, trace) {
     await wait(800)
     const changes = async count => {
       for (let i = 0; i < count; i += 1) {
-        await go(['place-library', 'place-community', 'place-home', 'profile-button', 'place-home'][i % 5])
+        await go(['place-library', 'place-create', 'place-home', 'profile-button', 'place-home'][i % 5])
         await wait(120)
       }
       await wait(1000)

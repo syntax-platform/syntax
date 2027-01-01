@@ -7,10 +7,6 @@ import { readCourse } from './courseFile'
 import { installOfficialCourseById } from './installCourse'
 import { realCourses } from './realCourses'
 import { originOf } from '../library/lessonOrigin'
-import { CommunityHostProvider, type CommunityHost } from '../community/communityHost'
-import { CourseRows } from '../community/CommunityCards'
-import { readMakers } from '../community/community'
-import { siteCourseToLibraryCourse } from '../library/libraryData'
 
 beforeEach(() => {
   localStorage.clear()
@@ -36,20 +32,11 @@ describe('The official check', () => {
     expect(originOf(course, { source: 'file' })).toBe('community')
   })
 
-  it('is drawn on a tile by the account that made the course, not by the name on it', () => {
-    const shown = (site: ReturnType<typeof siteCourseFromDoc>) => {
-      const item = { site, course: siteCourseToLibraryCourse(site) }
-      const host = { inLibrary: new Set(), go: vi.fn() } as unknown as CommunityHost
-      const { container } = render(<CommunityHostProvider value={host}><CourseRows courses={[item]} /></CommunityHostProvider>)
-      const check = container.querySelector('.sx-official-check') !== null
-      cleanup()
-      // The maker who holds this course; Syntax's own bundles are always listed too, under Syntax.
-      return { check, maker: readMakers([item]).some(maker => maker.official && maker.courses.includes(item)) }
-    }
+  it('is given by the account that made the course, not by the name on it', () => {
     const doc = { ...claiming('Syntax').doc! }
-    expect(shown(siteCourseFromDoc(doc))).toEqual({ check: false, maker: false })
-    expect(shown(siteCourseFromDoc(doc, { maker: { id: 'a', name: 'Syntax Fan', official: false } }))).toEqual({ check: false, maker: false })
-    expect(shown(siteCourseFromDoc(doc, { maker: { id: 'b', name: 'Riverside School', official: true } }))).toEqual({ check: true, maker: true })
+    expect(isOfficial(siteCourseFromDoc(doc))).toBe(false)
+    expect(isOfficial(siteCourseFromDoc(doc, { maker: { id: 'a', name: 'Syntax Fan', official: false } }))).toBe(false)
+    expect(isOfficial(siteCourseFromDoc(doc, { maker: { id: 'b', name: 'Riverside School', official: true } }))).toBe(true)
   })
 
   it("is on Syntax's own courses, whatever an older record on this device says", () => {

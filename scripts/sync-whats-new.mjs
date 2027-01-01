@@ -126,6 +126,7 @@ const AREAS = {
   Courses: ['course', 'courses'],
   Home: ['home', 'start', 'welcome'],
   Library: ['library'],
+  // Only releases from before Community was taken out name it; theirs stay as they were told.
   Community: ['community'],
   Create: ['create', 'extensions'],
   Profile: ['profile'],

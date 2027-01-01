@@ -6,7 +6,7 @@ import { checkPlan, lessonFixes, lessonProblems, planFixes, SUBJECT_KEYS, type P
 const lessonTypes = courseLessonTypes()
 /** What may be offered one day: the few, those with tap and type alone, and one kind only. */
 const LISTS = {
-  few: ['text', 'passage', 'choose-one', 'choose-many', 'build-from-tiles', 'fill-gaps', 'put-in-order', 'match-pairs', 'keypad', 'plot', 'write-code'],
+  few: ['text', 'passage', 'choose-one', 'put-in-order', 'keypad', 'plot', 'write-code'],
   tapAndType: ['text', 'choose-one', 'keypad'],
   one: ['text', 'choose-one'],
 }
@@ -42,7 +42,7 @@ describe('the lesson types an AI is offered', () => {
     const course = (...pages: PageDoc[]) => ({ schemaVersion: 2, kind: 'course', id: 'c', name: 'C', lessons: [lesson(...pages)] }) as unknown as CourseDoc
     const old = course(page('a', 'change-and-see'), page('b', 'choose-one'))
     const refused = (before: CourseDoc, after: CourseDoc) => craftProblemsAdded(before, after, lessonTypes, offers).filter(({ code }) => code === 'kind-not-offered')
-    expect(craftProblems(old, lessonTypes, offers).find(({ code }) => code === 'kind-not-offered')).toMatchObject({ at: 'lessons[0].pages[0]', fix: 'Use plot with points to drag instead.' })
+    expect(craftProblems(old, lessonTypes, offers).find(({ code }) => code === 'kind-not-offered')).toMatchObject({ at: 'lessons[0].pages[0]', fix: 'Use keypad for the number that meets the goal instead.' })
     expect(craftProblems(old, lessonTypes).some(({ code }) => code === 'kind-not-offered')).toBe(true)
     const changed = applyOps(old, [{ op: 'page.set', args: { lessonId: 'l', pageId: 'a', task: 'Try it' } }], lessonTypes)
     if (!changed.ok) throw new Error(changed.error)

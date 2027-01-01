@@ -37,6 +37,7 @@ export const SAVED: readonly Saved[] = [
   { key: 'syntax.installed.order.v1', group: 'learning' },
   { key: 'syntax.create.drafts.v1', group: 'learning' },
   { key: 'syntax.library.order.v1', group: 'learning' },
+  // Nothing reads this one now. A learning key is never removed.
   { key: 'syntax.library.community-order.v1', group: 'learning' },
   { key: 'syntax.library.last-count.v1', group: 'learning' },
   { key: 'syntax.search.recent.v1', group: 'learning' },

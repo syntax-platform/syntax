@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { logDebug, logInfo } from '../core/log'
+import { logDebug } from '../core/log'
 import type { NavigateOptions } from '../shell/place'
 import type { LessonOrigin } from './lessonOrigin'
 import type { LibraryStripState } from './libraryModel'
@@ -19,7 +19,7 @@ export const NO_FILTERS: LibraryFilters = { progress: 'all', subject: null, orig
 
 /** Filters last as long as the browser tab does: a new visit starts with everything showing. */
 const VISIT_KEY = 'syntax.library.visit.v1'
-const ADDRESS_WORDS = ['view', 'show', 'subject', 'bundle', 'added'] as const
+const ADDRESS_WORDS = ['show', 'subject', 'bundle', 'added'] as const
 
 function readVisit(): LibraryVisit {
   try {
@@ -66,12 +66,6 @@ export function useLibraryVisit(search: string, onNavigate: (path: string, optio
   useEffect(() => {
     const words = new URLSearchParams(search)
     if (!ADDRESS_WORDS.some(word => words.has(word))) return
-    // Community left the Library for Settings (N89); an old link to it still arrives there.
-    if (words.get('view') === 'community') {
-      logInfo('library', 'library.old_community_link', 'An old Community link opened Community in Settings.')
-      onNavigate('/community', { replace: true, quiet: true })
-      return
-    }
     setVisit(current => followAddress(current, search))
     setJustAddedId(words.get('added'))
     // The choice now lives on the page. Left in the address, a reload would undo what is chosen next.

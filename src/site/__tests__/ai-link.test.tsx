@@ -47,5 +47,5 @@ it('opens it once it reaches this device', async () => {
 it('keeps the lesson the link leads to, and leaves every other address alone', () => {
   const find = (id: string) => (id === SERVER_ID ? 'mine' : undefined)
   expect(libraryAddress(`/course/${SERVER_ID}/lesson/one`, find)).toBe('/course/mine/lesson/one')
-  for (const path of ['/course/mine', '/course/', '/library', `/community/course/${SERVER_ID}`]) expect(libraryAddress(path, find), path).toBeNull()
+  for (const path of ['/course/mine', '/course/', '/library', `/get/course/${SERVER_ID}`]) expect(libraryAddress(path, find), path).toBeNull()
 })

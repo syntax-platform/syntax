@@ -24,7 +24,7 @@ export const craftFixes = {
   'part-not-there': 'Copy "on" exactly from the picture in "before". Only the last part may leave it out.',
   'page-heavy': 'Shorten the choices to a few words each, and the question to two or three short sentences. A text to read goes on a page of its own before the questions.',
   'mark-not-there': 'Copy the words of "mark" exactly from the passage page before it, or leave "mark" out.',
-  'reading-list': 'Ask with it instead, one question for what matters most. For names and meanings there is match-pairs; for steps, put-in-order; for what belongs, choose-many.',
+  'reading-list': 'Ask with it instead, one question for what matters most. For causes there is put-in-order.',
   'nothing-to-do': 'Add pages where the learner answers, builds, orders or moves something.',
   'only-choosing': 'Let the learner make the answer on some of them: {makes}.',
   'one-kind-only': 'Change some to another lesson type: {makes}.',

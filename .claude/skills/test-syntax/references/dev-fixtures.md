@@ -8,7 +8,7 @@ Every Dev page runs `src/site/core/dev/devHomeScript.ts` before the app boots. I
 
 ## Built-in States presets
 
-`src/site/core/dev/devStates.ts` defines real, repeatable presets for Sign In, Welcome, Home, Library, Course, Create, Community, and Problems. Each preset starts a fresh dev account, writes real Syntax courses (`courses/`), and opens the target route.
+`src/site/core/dev/devStates.ts` defines real, repeatable presets for Sign In, Welcome, Home, Library, Course, Create, and Problems. Each preset starts a fresh dev account, writes real Syntax courses (`courses/`), and opens the target route.
 
 Open one at `/?state=<id>`, or press it at `/dev/states`. If a screen state you need is missing, add a preset in `src/site/core/dev/devStates.ts` (`dev-state-switcher.test.tsx` verifies coverage).
 

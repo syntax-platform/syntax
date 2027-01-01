@@ -22,7 +22,6 @@ const standsAlone = (path: string) => /^\/create\/edit\/|^\/connect$|\/lesson\//
 /** Addresses inside one of these are steps of one page, which moves between them itself. */
 const SURFACES = [
   /^\/create(\/(courses|ai|connect(\/[a-z-]+)?))?$/,
-  /^\/community(\/|$)/,
   /^\/profile(\/|$)/,
   /^\/settings(\/(general|labs|about))?$/,
   /^\/(settings\/(courses|extensions)|add)$/,

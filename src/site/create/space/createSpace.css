@@ -13,7 +13,7 @@
   white-space: normal;
 }
 
-/* One row, as Community's: how things stand, the tabs, and what there is to do. */
+/* One row: how things stand, the tabs, and what there is to do. */
 .sx-space-bar {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
@@ -99,7 +99,7 @@
   }
 }
 
-/* As Community's: all of them across a phone. */
+/* All of them across a phone. */
 @media (max-width: 639px) {
   .sx-space-bar-mid {
     justify-self: stretch;

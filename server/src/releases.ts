@@ -108,7 +108,7 @@ export function publishCourse(db: Db, courseId: string, userId: string, note?: u
       const [row] = await tx.select().from(courses)
         .where(and(eq(courses.id, courseId), eq(courses.ownerId, userId), isNull(courses.removedAt))).for('update')
       if (!row) return fail(404, 'This course is unavailable. Check your courses in Removed.')
-      if (row.takenDownAt) return fail(403, `Syntax took this course out of Community${row.takenDownReason ? `: ${row.takenDownReason}` : '.'} It is still yours. Ask for it back with Report a Problem.`)
+      if (row.takenDownAt) return fail(403, `Syntax unpublished this course${row.takenDownReason ? `: ${row.takenDownReason}` : '.'} It is still yours. Ask for it back with Report a Problem.`)
       const now = new Date()
       const dayMs = new Date(now.getTime()).setUTCHours(0, 0, 0, 0)
       const total = await tx.$count(releases, and(eq(releases.publishedBy, userId), gte(releases.publishedAt, new Date(dayMs))))

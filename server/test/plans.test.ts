@@ -6,7 +6,8 @@ import { setup } from './helpers.ts'
 const text = (body: string) => ({ kind: 'text', input: { body } })
 const ask = (label: string) => ({ kind: 'choose-one', input: { prompt: `What does \`print("${label}")\` show?`, choices: [{ id: 'a', label }, { id: 'b', label: `"${label}"`, hint: 'The quotes only mark where the text starts and stops.' }], answer: 'a', why: `Only what is between the quotes shows: ${label}.` } })
 const order = { kind: 'put-in-order', input: { prompt: 'Print them from A to C.', items: ['Ana', 'Ben', 'Cat'].map(name => ({ id: name.toLowerCase(), label: `print("${name}")` })), why: 'Lines run from top to bottom.' } }
-const gaps = { kind: 'fill-gaps', input: { prompt: 'Which word shows text in Python?', text: '___ shows a line of text.', answers: ['print'], extra: ['say'], mistakes: [{ put: 'say', say: 'Python has no `say`. The word that shows text is `print`.' }] } }
+const finish = (word: string) => ({ kind: 'run-code', input: { prompt: `Finish the program, so that it shows \`${word}\`.`, language: 'python', code: 'print("___")', holes: [{ answer: word, others: [{ put: 'Bye', say: 'It showed `Bye`: what stands between the quotes is what comes out.' }] }], why: `\`print\` shows what stands between the quotes, and that is ${word}.` } })
+const gaps = finish('Hi')
 const pages = [ask('Hi'), ask('Bye'), text('`print` shows a line of text, and only what stands between the quotes, because the quotes just mark where the text starts and stops. Lines run in turn, from the top, so the first `print` in the program is the first line on the screen.'), order, gaps]
 const opening = [text('Python is a language for writing programs. A program is a list of instructions the computer follows, one line at a time.'), text('This course starts with printing, then names that keep a value, then a program that decides.'), ask('Hi'), text('`print` shows a line of text, and only what stands between the quotes, because the quotes just mark where the text starts and stops. Lines run in turn, from the top, so the first `print` in the program is the first line on the screen.'), gaps]
 const base = { subject: 'code', topic: 'Python', learner: 'has never written code' }
@@ -45,7 +46,7 @@ test('a course is planned, then written a lesson at a time, each answer saying w
   assert.equal((await send('/api/plans', { ...base, courseId: kept.courseId })).body.nextLessonId, one.body.nextLessonId)
   assert.match(one.body.text, /1 of 2 lessons made[\s\S]*say-two-things/)
   assert.match((await send(lessons, { lessonId: 'make-it-talk', pages: opening })).body.error, /edit_course/)
-  const two = await send(lessons, { lessonId: 'say-two-things', pages: [gaps, ...pages] })
+  const two = await send(lessons, { lessonId: 'say-two-things', pages: [finish('Yes'), ...pages] })
   assert.match(two.body.text, /Every planned lesson is made/)
   assert.equal(two.body.nextLessonId, null)
 
@@ -56,7 +57,7 @@ test('a course is planned, then written a lesson at a time, each answer saying w
   // More lessons for the same course: what is written stays, and its words are known.
   const more = await send('/api/plans', { ...plan, courseId: kept.courseId, lessons: [{ name: 'Ask a Question', can: 'read what somebody types', asks: 'Where does the answer go?', teach: 'input', trap: 'the answer is text', words: [] }] })
   assert.match(more.body.text, /lessonId "ask-a-question"/)
-  assert.equal((await send(lessons, { lessonId: 'ask-a-question', pages: [gaps, ...pages] })).body.version, 3)
+  assert.equal((await send(lessons, { lessonId: 'ask-a-question', pages: [finish('Yes'), ...pages] })).body.version, 3)
   await close()
 })
 
@@ -65,7 +66,7 @@ test('lessons sent at once land in the order of the plan, whichever is saved fir
   const three = { ...plan, lessons: [...plan.lessons, { ...plan.lessons[0], name: 'Say Three Things' }] }
   const { body: kept } = await send('/api/plans', three)
   const lessons = `/api/plans/${kept.courseId}/lessons`
-  for (const [lessonId, extra] of [['make-it-talk', []], ['say-three-things', []], ['say-two-things', [gaps]]] as const) {
+  for (const [lessonId, extra] of [['make-it-talk', []], ['say-three-things', []], ['say-two-things', [finish('Yes')]]] as const) {
     assert.equal((await send(lessons, { lessonId, pages: lessonId === 'make-it-talk' ? opening : [...extra, ...pages] })).status, 200)
   }
   const { body } = await call('GET', `/api/courses/${kept.courseId}`, as)
@@ -166,7 +167,7 @@ test('a long course resumes across units without losing the goal or consuming a 
     const second = await start(units[0]!, 'Trace a Loop')
     assert.equal(second.body.nextLessonId, 'trace-a-loop')
     assert.equal((await resume()).body.nextLessonId, 'trace-a-loop')
-    assert.equal((await write(second.body.nextLessonId, [gaps, ...pages])).body.nextUnit, units[1])
+    assert.equal((await write(second.body.nextLessonId, [finish('Yes'), ...pages])).body.nextUnit, units[1])
     const last = await start(units[1]!, 'Write a Loop')
     const done = await write(last.body.nextLessonId, pages)
     assert.equal(done.body.nextUnit, undefined)

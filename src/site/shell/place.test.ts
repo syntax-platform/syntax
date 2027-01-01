@@ -10,11 +10,11 @@ describe('The way back', () => {
 
   it('leads to the page you were on before, and nowhere else', async () => {
     const place = here()
-    act(() => place.current.go('/community'))
+    act(() => place.current.go('/create'))
     act(() => place.current.go('/settings'))
     const otherwise = vi.fn()
     act(() => goBack(otherwise))
-    await waitFor(() => expect(place.current.path).toBe('/community'))
+    await waitFor(() => expect(place.current.path).toBe('/create'))
     act(() => goBack(otherwise))
     await waitFor(() => expect(place.current.path).toBe('/library'))
     expect(otherwise).not.toHaveBeenCalled()
@@ -51,7 +51,7 @@ describe('The way back', () => {
   it('from an open Home to a page and back finds Home open', async () => {
     const place = here()
     act(() => place.current.go('/'))
-    act(() => place.current.go('/community'))
+    act(() => place.current.go('/create'))
     expect(place.current.open).toBe(false)
     act(() => goBack(vi.fn()))
     await waitFor(() => expect(place.current).toMatchObject({ path: '/', open: true }))
@@ -60,8 +60,7 @@ describe('The way back', () => {
   it('for someone who came straight to a page is the page above it', () => {
     expect(parentOf('/course/a')).toBe('/library')
     expect(parentOf('/course/a/lesson/1')).toBe('/library?course=a')
-    expect(parentOf('/community/course/a')).toBe('/community')
-    expect(parentOf('/community')).toBe('/')
+    expect(parentOf('/maker/a')).toBe('/library')
     expect(parentOf('/library')).toBe('/')
   })
 })
@@ -70,7 +69,7 @@ describe('Which way a move goes', () => {
   it('rises out of Home, sinks into it and turns between pages', () => {
     expect(wayBetween('/', '/library')).toBe('sheet')
     expect(wayBetween('/library?course=a', '/')).toBe('sheet')
-    expect(wayBetween('/library', '/community')).toBe('across')
+    expect(wayBetween('/library', '/create')).toBe('across')
   })
 
   it('stands still on the same page and beside a page that has the window to itself', () => {

@@ -104,7 +104,7 @@ describe('The Library', () => {
     const narrowed = rows()
     expect(chosen()).toBe('Filter: Science')
     expect(narrowed.length).toBeGreaterThan(0)
-    act(() => loc.navigate('/community'))
+    act(() => loc.navigate('/create'))
     act(() => loc.navigate('/library'))
     expect(rows()).toEqual(narrowed)
     cleanup()

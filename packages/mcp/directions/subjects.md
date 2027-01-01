@@ -4,7 +4,7 @@
 
 - Lessons are moments: say hello, order, ask the way. Four to six new words or phrases and one pattern in each, and earlier ones come back.
 - Let the scene show what a phrase means, then have them say it. Give the sound in plain English: **merci** (mehr-SEE).
-- fill-gaps for what they would really say. Wrong tiles are words they have met. End on a short talk where they answer.
+- End on a short talk where they answer.
 - Check gender, accents and word order twice. If two answers are natural, ask another way.
 - Nobody can work out a foreign word. Show it with its meaning in `before`, on the page that uses it.
 
@@ -24,7 +24,7 @@ For the full SNC2D course, keep chemistry, biology and optics in the class order
 ## history
 
 - Put the learner in one place on one day, with what people there knew. What would you do? Then what they did.
-- Ask why and what followed, never a date alone. put-in-order for a chain of causes, fill-gaps for the sentence that says why.
+- Ask why and what followed, never a date alone. put-in-order for a chain of causes.
 - End on weighing: which fact speaks against this claim? One choice is clearly best on what the page shows.
 - Say who a person is each time they matter. A source to read says who wrote it and when. Quote only what you are sure of. Be fair to all sides and plain about cruelty.
 - Look up every date, number and quote if you can open web pages, and put the page in `source`. If not, use only what you are sure of.

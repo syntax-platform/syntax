@@ -32,11 +32,11 @@ const PULL_REQUEST_BODY_LIMIT = 300
 
 const SUMMARY_INSTRUCTIONS = `Write up to 7 bullet points for the Syntax release notes.
 
-Give a feature a bullet only when it lets learners or course authors do something they could not do before, removes a real limitation they hit in normal use, or meaningfully improves Home, Library, Community, Create, Canvas Workspace, Lesson Player, Sema, Extensions, or MCP Connect. Judge the real user outcome, regardless of commit prefix.
+Give a feature a bullet only when it lets learners or course authors do something they could not do before, removes a real limitation they hit in normal use, or meaningfully improves Home, Library, Create, Canvas Workspace, Lesson Player, Sema, Extensions, or MCP Connect. Judge the real user outcome, regardless of commit prefix.
 
 Lead with new capabilities. Give a bug fix its own bullet only when it prevented data loss, fixed a security hole, or fixed a core workflow learners could not complete. Leave routine fixes, small polish, and isolated edge cases in the remaining bug-fix count. Skip internal CI work, refactors, docs-only edits, tests, and dependency bumps. Group related commits into one bullet when they deliver the same user outcome. Seven is a ceiling; stop when qualifying changes run out, even if that leaves zero bullets.
 
-Each bullet has a short feature name and one sentence of at most 20 words describing what now works. Use product names learners see in Syntax (Home, Library, Community, Create, Canvas Workspace, Lesson Player, Sema, Extensions, MCP Connect) and omit internal implementation details. Never say "Plugins" (say "Extensions"). No title, headings, introduction, PR numbers, hype, or em dashes.
+Each bullet has a short feature name and one sentence of at most 20 words describing what now works. Use product names learners see in Syntax (Home, Library, Create, Canvas Workspace, Lesson Player, Sema, Extensions, MCP Connect) and omit internal implementation details. Never say "Plugins" (say "Extensions"). No title, headings, introduction, PR numbers, hype, or em dashes.
 
 Return valid JSON only with a "highlights" array. Each item must have:
 - "label": plain text feature name without trailing period
@@ -47,7 +47,7 @@ const BETA_SUMMARY_INSTRUCTIONS = `Write 1 to 5 bullet points for a Syntax Beta 
 
 This is a Beta build with a small set of recent changes. Cover the user-visible features, fixes, and speedups in these commits so Beta testers know what changed and what to try. Group related commits into one bullet when they deliver the same user outcome. Skip internal CI-only or test-only edits unless nothing else changed.
 
-Each bullet has a short feature name and one sentence of at most 20 words describing what now works. Use product names learners see in Syntax (Home, Library, Community, Create, Canvas Workspace, Lesson Player, Sema, Extensions, MCP Connect, What's New) and omit internal implementation details. Never say "Plugins" (say "Extensions"). No title, headings, introduction, PR numbers, hype, or em dashes.
+Each bullet has a short feature name and one sentence of at most 20 words describing what now works. Use product names learners see in Syntax (Home, Library, Create, Canvas Workspace, Lesson Player, Sema, Extensions, MCP Connect, What's New) and omit internal implementation details. Never say "Plugins" (say "Extensions"). No title, headings, introduction, PR numbers, hype, or em dashes.
 
 Return valid JSON only with a "highlights" array. Each item must have:
 - "label": plain text feature name without trailing period

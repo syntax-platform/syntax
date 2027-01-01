@@ -8,7 +8,7 @@ export interface StepSwapProps {
   stepKey: string
   /** +1 moves forward (from right to left), -1 moves back (from left to right), 0 stays centered. */
   direction: 1 | -1 | 0
-  /** 'slide' for horizontal steps and tabs; 'lift' for vertical screen reveals (Community). */
+  /** 'slide' for horizontal steps and tabs; 'lift' for vertical screen reveals (a page changing). */
   variant?: 'slide' | 'lift'
   /** Skip the transition for this change (for example when a carried hero element animates in). */
   skip?: boolean

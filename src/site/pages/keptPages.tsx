@@ -8,7 +8,7 @@ import { DrawnAhead, keepLaidOut, keepShown, startAfresh, STAYS_LAID_OUT } from 
 import './keptPages.css'
 
 /** Pages the bar and the menu lead to. Once opened they stay, so coming back does not build them again. */
-const KEEP = new Set(['library', 'community', 'maker', 'profile', 'settings', 'add', 'create', 'whats-new'])
+const KEEP = new Set(['library', 'maker', 'profile', 'settings', 'add', 'create', 'whats-new'])
 
 /** What a page does as it comes in, taken back to its start. */
 function comingIn(el: HTMLElement): Animation[] {
@@ -127,7 +127,7 @@ function useDrawnFirst(drawAt: (path: string) => Place, isKept: (key: string) =>
 }
 
 /**
- * The pages already opened, each in its own place, so a swap from Community to the Library is a change of which one is
+ * The pages already opened, each in its own place, so a swap from Create to the Library is a change of which one is
  * shown. A page out of sight keeps what is on it, and `Activity` stops everything it runs: its keys, timers and asks.
  */
 export function KeptPages({ pageKey, showing, ahead, drawAt, children }: {
