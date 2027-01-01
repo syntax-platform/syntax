@@ -5,6 +5,8 @@ import { siteCourseFromDoc } from '../courses/fromDoc'
 import { siteLessonTypes } from '../course/lessonTypes'
 import { CourseRemakePage } from '../pages/CourseRemakePage'
 
+// The ink is tldraw's, and jsdom has nothing to draw it on.
+vi.mock('../lesson/parts/paper/Paper', () => ({ default: () => <div data-testid="paper-sheet" /> }))
 vi.stubGlobal('CSS', { escape: (value: string) => value })
 
 const begin = (working: 'paper' | 'typed' = 'paper') => {
@@ -135,7 +137,7 @@ describe('a written solution', () => {
 })
 
 describe('a question worked out by hand', () => {
-  const paper = async () => { begin(); await screen.findByTestId('drawing') }
+  const paper = async () => { begin(); await screen.findByTestId('paper-sheet') }
 
   it('opens on paper, and only its final answer is typed and checked', async () => {
     await paper()
@@ -161,7 +163,7 @@ describe('a question worked out by hand', () => {
     await write('7x=14')
     type('x=2')
     await turn()
-    await screen.findByTestId('drawing')
+    await screen.findByTestId('paper-sheet')
     expect(lines()[0]!.getAttribute('aria-label')).toBe('Maths: 2')
     act(() => lines()[1]!.focus())
     type('3')

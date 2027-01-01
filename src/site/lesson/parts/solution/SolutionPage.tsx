@@ -1,7 +1,7 @@
 // A whole question worked out and written down line by line: the question on the left, a sheet to write on on the right, and
-// on a phone the sheet under the question. A line is looked at when it is left. One that cannot be true says so where it
+// on a small screen both on one sheet. A line is looked at when it is left. One that cannot be true says so where it
 // stands, and of a line nobody can judge nothing is said.
-import { lazy, Suspense, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import type { PageDoc } from '@syntax-platform/course'
 import { MOST_LINES, slipIn, solutionType, toldOfLines, workedSolution, type Slip, type SolutionAnswer, type SolutionInput } from '@syntax-platform/course/parts'
 import type { PageContext } from '../../../course/pageTypes'
@@ -13,8 +13,10 @@ import { MathsLine, MathsSet, type LineHandle } from '../maths/MathsLine'
 import { MathsPad } from '../maths/MathsPad'
 import { mathsWords, type Row } from '../maths/maths'
 import { Asked } from './Asked'
+import { Beside, useSide } from './Beside'
 import { isValue } from './finals'
 import { keysOf } from './keys'
+import { PaperSolution } from './PaperSolution'
 import { useLineUp } from './lineUp'
 import { Solving, wayOf } from './solving'
 import '../code/workspace/workspace.css'
@@ -41,13 +43,11 @@ function trueIn(input: SolutionInput, lines: readonly Row[], all: boolean): Set<
   return new Set(lines.filter((row, i) => told[i] === 'true' && row.length && (all || !isFound(row, input.find) || told.slice(0, i).includes('true'))).map(asWritten))
 }
 
-const PaperSolution = lazy(() => import('./PaperSolution'))
-
 /** Worked out by hand on paper, or typed line by line. The button for the other way is in the lesson's bar. */
 export function SolutionPage({ page, context }: { page: PageDoc; context: PageContext }) {
   const solving = useContext(Solving)
   return wayOf(page, context.answer.value, solving) === 'typed' ? <TypedSolution page={page} context={context} />
-    : <Suspense fallback={<div className="sx-work sx-sol" />}><PaperSolution page={page} context={context} lesson={solving.lesson} /></Suspense>
+    : <PaperSolution page={page} context={context} lesson={solving.lesson} />
 }
 
 function TypedSolution({ page, context }: { page: PageDoc; context: PageContext }) {
@@ -55,7 +55,7 @@ function TypedSolution({ page, context }: { page: PageDoc; context: PageContext 
   const { evaluation } = context.answer
   const answer = (context.answer.value ?? solutionType.question!.begin(input)) as SolutionAnswer
   const over = evaluation === 'correct' || evaluation === 'revealed'
-  const hand = useMedia('(pointer: coarse)')
+  const hand = useMedia('(pointer: coarse)'), side = useSide()
   const [active, setActive] = useState<number | null>(null)
   const [low, setLow] = useState(false)
   const [wanted, setWanted] = useState<number | null>(null)
@@ -66,6 +66,7 @@ function TypedSolution({ page, context }: { page: PageDoc; context: PageContext 
   const [inside, setInside] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   const paper = useRef<HTMLDivElement>(null)
+  const asks = useRef<HTMLDivElement>(null)
   const sheet = useRef<HTMLOListElement>(null)
   const handles = useRef(new Map<number, LineHandle>())
   const latest = useRef(answer.lines)
@@ -193,40 +194,47 @@ function TypedSolution({ page, context }: { page: PageDoc; context: PageContext 
   const ticked = useMemo(() => (over ? trueIn(input, shown, true) : good), [over, input, shown, good])
   const last = active !== null && answer.lines.slice(active + 1).every(nothing)
   const next = inside ? 'on' : last && solutionType.question!.canCheck(input, answer) ? 'check' : 'line'
-  useLineUp(paper, shown, active, over)
+  useLineUp(paper, shown, active, over, side)
+  useLineUp(asks, side)
 
+  const question = <Asked input={input} {...(handTyping ? { onPress: rest } : {})} />
+  const sheetOf = (top: ReactNode) => (
+    <>
+      <div ref={paper} className="sx-sol-paper" data-testid="solution-sheet" onBlur={event => {
+        // To another line is a look as well, and that line says so itself.
+        if (!over && !event.currentTarget.contains(event.relatedTarget) && document.hasFocus()) { setActive(null); setLow(false); look() }
+      }}>
+        {top}
+        {over && answer.mine ? <div className="sx-sol-whose"><CapsuleControl ariaLabel="Whose Solution" value={mine ? 'mine' : 'answer'} testId="solution-whose" choices={[{ value: 'answer', label: 'Answer' }, { value: 'mine', label: 'Your Lines' }]} onChange={next => setMine(next === 'mine')} /></div> : null}
+        <ol ref={sheet}>
+          {shown.map((row, i) => (
+            <li key={over ? `over-${mine}-${i}` : ids.current[i]} data-active={(i === active && !over) || undefined} data-blank={(!over && nothing(row)) || undefined} data-wrong={i === wrong || undefined} data-found={(ticked.has(asWritten(row)) && isFound(row, input.find)) || undefined} style={{ '--n': i } as CSSProperties}>
+              <span className="sx-sol-number" aria-hidden="true">{i + 1}</span>
+              {over ? <div className="sx-maths-line" data-lined="" data-testid="solution-still" aria-label={mathsWords(row)} role="img"><MathsSet row={row} /></div> : (
+                <MathsLine entry={row} active={i === active} low={i === active && low} setLow={setLow} placeholder={i === 0 && answer.lines.length === 1 ? 'Start here' : ''}
+                  handle={it => { const id = ids.current[i]!; if (it) handles.current.set(id, it); else handles.current.delete(id) }}
+                  onFocus={() => begin(i)} onInside={setInside}
+                  onChange={entry => write(latest.current.map((was, at) => (at === i ? entry : was)), i)}
+                  onEnter={() => enter(i)} onEmpty={() => giveUp(i)}
+                  onLeave={way => { if (latest.current[i + way]) setWanted(i + way) }} />
+              )}
+              {ticked.has(asWritten(row)) && i !== wrong ? <svg className="sx-sol-tick" viewBox="0 0 24 24" role="img" aria-label="Right"><path d="M5 12.8 9.8 17.5 19.2 7" /></svg> : null}
+              {!checked && i === wrong && told ? <p className="sx-sol-why" role="status"><Rich text={told.say} /></p> : null}
+              {!over && !hand && i === (active ?? answer.lines.length - 1) ? <div className="sx-sol-keys"><MathsPad hand={false} signs={keys.signs} low={low} onPress={pressKey} onHide={rest} /></div> : null}
+            </li>
+          ))}
+        </ol>
+        {/* The rest of the paper: a press there goes on writing. */}
+        <div className="sx-sol-blank" aria-hidden="true" onMouseDown={event => { if (over) return; event.preventDefault(); writeOn() }} />
+      </div>
+      {handTyping ? <MathsPad hand letters={keys.letters} own={keys.own} low={low} next={next} onPress={pressKey} onHide={rest} /> : null}
+    </>
+  )
+  const about = { 'data-testid': 'page-solution', 'data-way': 'typed', 'data-typing': handTyping || undefined, 'data-over': over || undefined, onKeyDown }
+  if (side) return <Beside ref={root} {...about} foot={context.onFoot} under="work" question={<div ref={asks} className="sx-sol-paper">{question}</div>} work={sheetOf(null)} />
   return (
-    <div ref={root} className="sx-work sx-sol" data-testid="page-solution" data-typing={handTyping || undefined} data-over={over || undefined} onKeyDown={onKeyDown}>
-      <section className="sx-sol-sheet sx-work-window" aria-label="Your Solution">
-        <div ref={paper} className="sx-sol-paper" data-testid="solution-sheet" onBlur={event => {
-          // To another line is a look as well, and that line says so itself.
-          if (!over && !event.currentTarget.contains(event.relatedTarget) && document.hasFocus()) { setActive(null); setLow(false); look() }
-        }}>
-          <Asked input={input} {...(handTyping ? { onPress: rest } : {})} />
-          {over && answer.mine ? <div className="sx-sol-whose"><CapsuleControl ariaLabel="Whose Solution" value={mine ? 'mine' : 'answer'} testId="solution-whose" choices={[{ value: 'answer', label: 'Answer' }, { value: 'mine', label: 'Your Lines' }]} onChange={next => setMine(next === 'mine')} /></div> : null}
-          <ol ref={sheet}>
-            {shown.map((row, i) => (
-              <li key={over ? `over-${mine}-${i}` : ids.current[i]} data-active={(i === active && !over) || undefined} data-blank={(!over && nothing(row)) || undefined} data-wrong={i === wrong || undefined} data-found={(ticked.has(asWritten(row)) && isFound(row, input.find)) || undefined} style={{ '--n': i } as CSSProperties}>
-                <span className="sx-sol-number" aria-hidden="true">{i + 1}</span>
-                {over ? <div className="sx-maths-line" data-lined="" data-testid="solution-still" aria-label={mathsWords(row)} role="img"><MathsSet row={row} /></div> : (
-                  <MathsLine entry={row} active={i === active} low={i === active && low} setLow={setLow} placeholder={i === 0 && answer.lines.length === 1 ? 'Start here' : ''}
-                    handle={it => { const id = ids.current[i]!; if (it) handles.current.set(id, it); else handles.current.delete(id) }}
-                    onFocus={() => begin(i)} onInside={setInside}
-                    onChange={entry => write(latest.current.map((was, at) => (at === i ? entry : was)), i)}
-                    onEnter={() => enter(i)} onEmpty={() => giveUp(i)}
-                    onLeave={way => { if (latest.current[i + way]) setWanted(i + way) }} />
-                )}
-                {ticked.has(asWritten(row)) && i !== wrong ? <svg className="sx-sol-tick" viewBox="0 0 24 24" role="img" aria-label="Right"><path d="M5 12.8 9.8 17.5 19.2 7" /></svg> : null}
-                {!checked && i === wrong && told ? <p className="sx-sol-why" role="status"><Rich text={told.say} /></p> : null}
-                {!over && !hand && i === (active ?? answer.lines.length - 1) ? <div className="sx-sol-keys"><MathsPad hand={false} signs={keys.signs} low={low} onPress={pressKey} onHide={rest} /></div> : null}
-              </li>
-            ))}
-          </ol>
-          {/* The rest of the paper: a press there goes on writing. */}
-          <div className="sx-sol-blank" aria-hidden="true" onMouseDown={event => { if (over) return; event.preventDefault(); writeOn() }} />
-        </div>
-        {handTyping ? <MathsPad hand letters={keys.letters} own={keys.own} low={low} next={next} onPress={pressKey} onHide={rest} /> : null}
-      </section>
+    <div ref={root} className="sx-work sx-sol" {...about}>
+      <section className="sx-sol-sheet sx-work-window" aria-label="Your Solution">{sheetOf(question)}</section>
       {context.onFoot ? <div className="sx-foot-bar-slot" ref={context.onFoot} /> : null}
     </div>
   )

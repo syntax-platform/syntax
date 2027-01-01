@@ -9,14 +9,13 @@ import { DrawingTools } from './DrawingTools'
 import { begin, done, framed, goOn, holdOf, type Doing } from './hand'
 import { addTo, linePath, penPath, thin, WIDTH } from './ink'
 import { MarksView } from './Marks'
-import './sketch.css'
 import { COLOURS, depthOf, far, markAt, sayAt, snap, type Colour, type Ink, type Mark, type Pt } from './shapes'
 
 export interface DrawingProps {
   block: DrawingBlock
   open: boolean
-  /** Open, it fills the paper: a phone, or a tablet held upright. `always`: it fills its place shut as well, and a touch draws at once. */
-  full: boolean | 'always'
+  /** Open, it fills the paper: a phone, or a tablet held upright. */
+  full: boolean
   tools: Tools
   setTools: SetTools
   /** Where its tools go while it is open. */
@@ -44,7 +43,7 @@ const NOBODY: ReadonlySet<string> = new Set()
 interface Writing { id: string | null; at: Pt; text: string }
 
 export function Drawing({ block, open, full: mayFill, tools, setTools, dock, scroller, label, onOpen, onClose, onChange }: DrawingProps) {
-  const always = mayFill === 'always', full = always || (open && mayFill)
+  const full = open && mayFill
   const { marks, wide } = block
   const box = useRef<HTMLDivElement>(null)
   const svg = useRef<SVGSVGElement>(null)
@@ -76,7 +75,7 @@ export function Drawing({ block, open, full: mayFill, tools, setTools, dock, scr
   }, [full])
 
   // ---- What part of the paper is seen ----
-  const base = size.w ? (always ? size.w / wide : full ? Math.min(size.w / wide, SQUARE * 1.3) : Math.min(size.w / wide, size.h / block.high)) : 1
+  const base = size.w ? (full ? Math.min(size.w / wide, SQUARE * 1.3) : size.w / wide) : 1
   const scale = base * view.z
   const seen: Pt = size.w ? [size.w / scale, size.h / scale] : [wide, block.high]
   // Open on a phone the paper goes on under what is drawn, so there is always room for more.
@@ -111,7 +110,7 @@ export function Drawing({ block, open, full: mayFill, tools, setTools, dock, scr
   zoomNow.current = zoomAt
   useEffect(() => {
     const el = svg.current
-    if (!el || !(open || always)) return
+    if (!el || !open) return
     const onWheel = (event: WheelEvent) => {
       const { at, full } = now.current
       if (event.ctrlKey || event.metaKey) {
@@ -125,7 +124,7 @@ export function Drawing({ block, open, full: mayFill, tools, setTools, dock, scr
     }
     el.addEventListener('wheel', onWheel, { passive: false })
     return () => el.removeEventListener('wheel', onWheel)
-  }, [open, always])
+  }, [open])
 
   // ---- Changing the drawing ----
   const put = (next: Mark[], tag?: string) => {
@@ -156,7 +155,7 @@ export function Drawing({ block, open, full: mayFill, tools, setTools, dock, scr
   }
   useEffect(() => (open ? onEscape(() => leave.current()) : undefined), [open])
   useEffect(() => {
-    if (!always) setView(HOME)
+    setView(HOME)
     if (!open) {
       setChosen(NOBODY)
       setFirst(null)
@@ -164,7 +163,7 @@ export function Drawing({ block, open, full: mayFill, tools, setTools, dock, scr
       setSpot(null)
       setWriting(null)
     }
-  }, [open, always])
+  }, [open])
   useEffect(() => { setFirst(null); setHover(null) }, [tools.tool])
 
   // ---- Handwriting goes straight onto the page: nothing else is drawn again while the hand moves ----
@@ -268,11 +267,11 @@ export function Drawing({ block, open, full: mayFill, tools, setTools, dock, scr
   // Safari would otherwise answer a held or a double press with its magnifier.
   useEffect(() => {
     const el = svg.current
-    if (!el || !(open || always)) return
+    if (!el || !open) return
     const onTouch = (event: TouchEvent) => event.preventDefault()
     el.addEventListener('touchstart', onTouch, { passive: false })
     return () => el.removeEventListener('touchstart', onTouch)
-  }, [open, always])
+  }, [open])
   const still = useRef<Doing | null>(null)
   still.current = doing
 
@@ -280,10 +279,10 @@ export function Drawing({ block, open, full: mayFill, tools, setTools, dock, scr
     const { pointerType: type, pointerId: id } = event
     if (!open) {
       // A finger may only be scrolling past: its tap opens the drawing (onClick).
-      if ((type === 'touch' && !always) || event.button) return
+      if (type === 'touch' || event.button) return
       onOpen()
       // It is about to fill the paper, so what is under the hand now will not be.
-      if (mayFill && !always) return
+      if (mayFill) return
     }
     if (writing) written()
     const spot: Pt = [event.clientX, event.clientY]
@@ -475,11 +474,10 @@ export function Drawing({ block, open, full: mayFill, tools, setTools, dock, scr
   const every = scale < 20 || (marks.find(mark => mark.t === 'axes')?.step ?? 1) >= 10 ? 2 : 1
   const ring = holdOf(doing) ?? hover ?? (doing ? null : first)
   const lines = useMemo(() => {
-    // Shut, it may stand in a place of another shape, which its squares then fill.
-    const out = full ? 0 : Math.max(0, Math.ceil((seen[0] - wide) / 2)), [w, h] = [wide + out, Math.ceil(full ? high : Math.max(high, seen[1] - 0.1))]
-    const across = Array.from({ length: h + 1 }, (_, i) => `M${-out} ${i}H${w}`), down = Array.from({ length: w + out + 1 }, (_, i) => `M${i - out} 0V${h}`)
+    const [w, h] = [wide, Math.ceil(high)]
+    const across = Array.from({ length: h + 1 }, (_, i) => `M0 ${i}H${w}`), down = Array.from({ length: w + 1 }, (_, i) => `M${i} 0V${h}`)
     return block.ground === 'plain' ? '' : block.ground === 'lines' ? across.filter((_, i) => i % 2 === 0).join('') : [...across, ...down].join('')
-  }, [wide, high, block.ground, full, seen[0], seen[1]]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [wide, high, block.ground])
   const screen = (p: Pt) => ({ left: (p[0] - at.x) * scale, top: (p[1] - at.y) * scale })
 
   const surface = (

@@ -8,7 +8,7 @@ import '../../code/workspace/workspace.css'
 import { FullShown } from './useFull'
 import './full.css'
 
-const Paper = lazy(() => import('./Paper'))
+const Paper = lazy(() => import('../../paper/Paper'))
 
 export function FullProblem({ page, context, children }: { page: string; context: PageContext; children: ReactNode }) {
   const [split, setSplit] = useSplit()

@@ -29,7 +29,7 @@ function shortened(before: string): boolean {
   return /^\p{Lu}[b-df-hj-np-tv-z]{1,2}$/u.test(word)
 }
 
-function sentences(paragraph: string): { words: string; asks: boolean }[] {
+export function sentences(paragraph: string): { words: string; asks: boolean }[] {
   const quiet = hushed(paragraph)
   const out: { words: string; asks: boolean }[] = []
   let from = 0

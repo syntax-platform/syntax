@@ -1,26 +1,30 @@
 /* A written solution: one sheet of paper. The question stands at its top, and every line goes on under it with the equals
    signs in one line. The window and the bar at its foot are those of the code. */
-.sx-work.sx-sol { --line: 64px; --from: 60px; --to: 60px; --under: calc(var(--bar) + 30px); grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+.sx-work.sx-sol { --line: 64px; --from: 60px; --to: 60px; --under: calc(var(--bar) + 30px); --ground: color-mix(in srgb, var(--sx-accent) 9%, var(--sx-bg)); grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+:root[data-theme='dark'] .sx-work.sx-sol { --ground: color-mix(in srgb, var(--sx-accent) 15%, var(--sx-bg)); }
 .sx-sol-sheet { position: relative; display: flex; flex-direction: column; justify-self: center; width: min(100%, 780px); }
 .sx-work.sx-sol > .sx-foot-bar-slot { left: max(14px, calc(50% - 388px)); right: max(14px, calc(50% - 388px)); }
-.sx-sol-paper { flex: 1; display: flex; flex-direction: column; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; scroll-padding: calc(var(--asked, 0px) + 12px) 0 var(--under); scrollbar-width: none; mask-image: linear-gradient(transparent, #000 18px); }
+.sx-sol-paper { flex: 1; display: flex; flex-direction: column; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; scroll-padding: calc(var(--asked, 0px) + 12px) 0 var(--under); scrollbar-width: none; }
 .sx-sol-paper::-webkit-scrollbar { display: none; }
 
-/* ---- The question ---- */
-.sx-sol-question { flex: none; padding: 40px 56px 0; }
-.sx-sol-question .sx-question { max-width: 640px; margin: 0 auto; text-align: center; }
-.sx-sol-question .sx-page-prompt { font-size: 24px; line-height: 1.36; text-align: center; text-wrap: balance; }
-/* A story is read, and only what it asks is set as the question. */
-.sx-sol-question [data-story] { text-align: left; }
-.sx-sol-question [data-story] .sx-lesson-words { font-size: 20px; line-height: 1.55; }
-.sx-sol-question [data-story] .sx-page-prompt { font-size: 22px; text-align: left; }
+/* ---- The question: a ground of its own colour, and what is given large on it ---- */
+.sx-sol-question { flex: none; padding: 40px 48px 0; background: var(--ground); text-align: center; }
+.sx-sol-question h2 { max-width: 640px; margin: 0 auto; font-size: 26px; line-height: 1.34; font-weight: 700; letter-spacing: -.014em; text-wrap: balance; }
+.sx-sol-question:not(:has(+ .sx-sol-given)) { padding-bottom: 34px; }
+/* A story is read one fact at a time. */
+.sx-sol-story { max-width: 600px; margin: 0 auto 26px; text-align: left; }
+.sx-sol-story > p { margin: 0; padding: 14px 0; font-size: 20px; line-height: 1.5; font-weight: 450; text-wrap: pretty; }
+.sx-sol-story > p + p { border-top: 2px solid color-mix(in srgb, var(--sx-accent) 14%, transparent); }
+.sx-sol-story strong { color: var(--sx-accent); font-size: 1.1em; font-weight: 750; font-variant-numeric: tabular-nums; }
+.sx-sol-story > .sx-sol-letter { display: flex; align-items: baseline; gap: 10px; }
+.sx-sol-story > .sx-sol-letter + .sx-sol-letter { border-top: 0; padding-top: 0; }
+.sx-sol-letter .katex { font-size: 1.4em; }
+.sx-sol-is { color: var(--sx-ink-muted); }
+.sx-sol-after { max-width: 600px; margin: 10px auto 0; color: var(--sx-ink-muted); font-size: 18px; line-height: 1.45; font-weight: 500; }
 /* What is given stays in sight over the lines, however many there are. */
-.sx-sol-given { position: sticky; z-index: 2; top: 0; flex: none; display: grid; gap: 14px; margin: 6px 0 0; padding: 20px 0 24px; background: var(--sx-bg); list-style: none; }
-.sx-sol-given::after, .sx-sol-question:not(:has(+ .sx-sol-given))::after { content: ''; display: block; height: 2px; background: var(--hair); }
-.sx-sol-given::after { position: absolute; bottom: 0; left: 40px; right: 40px; }
-.sx-sol-question:not(:has(+ .sx-sol-given))::after { margin-top: 30px; }
+.sx-sol-given { position: sticky; z-index: 2; top: 0; flex: none; display: grid; gap: 14px; margin: 0; padding: 22px 0 28px; background: var(--ground); list-style: none; }
 .sx-sol-given > li { padding-left: var(--in, 0); }
-.sx-sol-given .sx-maths-set.sx-maths-set { font-size: 32px; }
+.sx-sol-given .sx-maths-set.sx-maths-set { font-size: 34px; }
 .sx-sol-paper > ol { flex: none; margin: 0; padding: 16px 0 0; list-style: none; }
 
 /* ---- The lines ---- */
@@ -62,15 +66,14 @@
   .sx-work.sx-sol { --line: 56px; --from: 32px; --to: 40px; padding: 0; }
   .sx-sol-sheet { border: 0; border-radius: 0; }
   .sx-work.sx-sol > .sx-foot-bar-slot { left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); --corner: 18px; }
-  .sx-sol-question { padding: 20px 22px 0; }
-  .sx-sol-question .sx-page-prompt { font-size: 20px; }
-  .sx-sol-question [data-long]:not([data-story]) .sx-page-prompt { font-size: 18px; line-height: 1.5; font-weight: 550; text-align: left; text-wrap: pretty; }
-  .sx-sol-question [data-story] .sx-lesson-words { font-size: 18px; line-height: 1.5; }
-  .sx-sol-question [data-story] .sx-page-prompt { font-size: 19px; }
-  .sx-sol-given { gap: 6px; margin-top: 0; padding: 16px 0; }
-  .sx-sol-given::after { left: 22px; right: 22px; }
-  .sx-sol-question:not(:has(+ .sx-sol-given))::after { margin-top: 20px; }
-  .sx-sol-given .sx-maths-set.sx-maths-set { font-size: 24px; }
+  .sx-sol-question { padding: 20px 20px 0; }
+  .sx-sol-question h2 { font-size: 21px; }
+  .sx-sol-question:not(:has(+ .sx-sol-given)) { padding-bottom: 20px; }
+  .sx-sol-story { margin-bottom: 16px; }
+  .sx-sol-story > p { padding: 10px 0; font-size: 18px; line-height: 1.45; }
+  .sx-sol-after { margin-top: 6px; font-size: 17px; }
+  .sx-sol-given { gap: 6px; padding: 12px 0 18px; }
+  .sx-sol-given .sx-maths-set.sx-maths-set { font-size: 26px; }
   .sx-sol-paper > ol { padding-top: 8px; }
   .sx-sol-paper > ol > li::before { inset: 2px 8px; }
   .sx-sol-sheet .sx-maths-line .sx-maths-set { font-size: 22px; }
@@ -80,81 +83,105 @@
   .sx-sol-why { padding: 0 24px 16px; font-size: 16px; line-height: 23px; }
 }
 /* Nothing is seen round the bar, which on a phone stands a little in from the edges. */
-@media (max-width: 699px) { .sx-sol:not([data-typing], [data-drawing]) .sx-sol-paper { mask-image: linear-gradient(transparent, #000 18px, #000 calc(100% - var(--bar) - 14px), transparent calc(100% - var(--bar) - 10px)); } }
+@media (max-width: 699px) { .sx-sol:not([data-typing], [data-drawing], [data-side]) .sx-sol-paper { mask-image: linear-gradient(#000 calc(100% - var(--bar) - 14px), transparent calc(100% - var(--bar) - 10px)); } }
 /* Writing with a hand: the lesson's key steps aside, for Check is among the keys. */
 .sx-work.sx-sol[data-typing] { --under: 20px; padding-bottom: 0; }
 .sx-work.sx-sol[data-typing] > .sx-foot-bar-slot { display: none; }
 
 @media (prefers-reduced-motion: reduce) { .sx-sol-tick, .sx-sol-why { animation: none; } .sx-sol-paper > ol > li::before { transition: none; } }
 
-/* ---- Worked out by hand ---- */
-.sx-work.sx-sol[data-side] { --gap: 12px; --ask: max(36%, 340px); grid-template-columns: var(--ask) minmax(0, 1fr); gap: var(--gap); }
-.sx-work.sx-sol[data-side] .sx-sol-sheet { width: 100%; }
-.sx-work.sx-sol[data-side] > .sx-foot-bar-slot { left: 14px; right: auto; width: calc(max((100% - 24px) * .36, 340px) - 4px); }
-.sx-sol[data-side] .sx-sketch-edge { display: none; }
-.sx-sol.sx-sol[data-side] { --under: 20px; --from: 24px; --to: 24px; }
-.sx-sol[data-side] .sx-sol-question { padding: 32px 28px 0; }
-.sx-sol[data-side] .sx-sol-question .sx-page-prompt { font-size: 22px; }
-.sx-sol[data-side] .sx-sol-question [data-story] .sx-lesson-words { font-size: 18px; }
-.sx-sol[data-side] .sx-sol-question [data-story] .sx-page-prompt { font-size: 20px; }
-.sx-sol[data-side] .sx-maths-set.sx-maths-set { font-size: 25px; }
-.sx-sol[data-side] .sx-sol-given::after { left: 28px; right: 28px; }
+/* ---- The question, and beside it the work ---- */
+.sx-work.sx-sol[data-side] { --gap: 12px; --ask: max(100% * var(--part) - var(--gap) / 2, 320px); --under: calc(var(--bar) + 20px); grid-template-columns: var(--ask) var(--gap) minmax(0, 1fr); }
+.sx-work.sx-sol[data-side] > .sx-foot-bar-slot { --ask-now: max((100% - 24px) * var(--part) - var(--gap) / 2, 320px); left: 14px; right: auto; width: calc(var(--ask-now) - 4px); }
+.sx-work.sx-sol[data-side='work'] > .sx-foot-bar-slot { left: calc(var(--ask-now) + var(--gap) + 14px); right: 14px; width: auto; }
+.sx-sol-asks, .sx-sol-works { position: relative; display: flex; flex-direction: column; }
+.sx-sol-asks { --from: 24px; --to: 24px; container-type: inline-size; }
+/* The question stands in the middle of its side, a little high, as the eye does. */
+.sx-sol-asks { border-color: color-mix(in srgb, var(--sx-accent) 16%, var(--sx-bg)); background: var(--ground); }
+.sx-sol-asks > .sx-sol-paper { padding: 24px 0; }
+.sx-sol-asks > .sx-sol-paper::before { content: ''; flex: 2 0 0; }
+.sx-sol-asks > .sx-sol-paper::after { content: ''; flex: 3 0 0; }
+[data-side='question'] > .sx-sol-asks > .sx-sol-paper { padding-bottom: var(--under); }
+[data-side='question'] > .sx-foot-bar-slot .sx-foot-bar::before { background: linear-gradient(to top, var(--ground) 12px, transparent); }
+.sx-sol-asks .sx-sol-question { padding: 0 32px; background: none; }
+.sx-sol-asks .sx-sol-question.sx-sol-question { padding-bottom: 0; }
+.sx-sol-asks .sx-sol-question h2 { font-size: 30px; }
+.sx-sol-asks .sx-sol-story { margin-bottom: 30px; padding: 14px 28px; border-radius: 22px; background: var(--sx-bg); }
+.sx-sol-asks .sx-sol-story > p { font-size: 21px; }
+.sx-sol-asks .sx-sol-given { position: static; gap: 20px; margin: 30px 32px 0; padding: 38px 0 42px; border-radius: 22px; background: var(--sx-bg); }
+.sx-sol-asks .sx-sol-given .sx-maths-set.sx-maths-set { font-size: 42px; }
+@container (max-width: 480px) {
+  .sx-sol-asks .sx-sol-question { padding-inline: 18px; }
+  .sx-sol-asks .sx-sol-question h2 { font-size: 24px; }
+  .sx-sol-asks .sx-sol-story { margin-bottom: 20px; padding: 8px 20px; }
+  .sx-sol-asks .sx-sol-story > p { padding: 10px 0; font-size: 18px; line-height: 1.45; }
+  .sx-sol-asks .sx-sol-given { gap: 14px; margin: 20px 18px 0; padding: 26px 0 30px; }
+  .sx-sol-asks .sx-sol-given .sx-maths-set.sx-maths-set { font-size: 29px; }
+}
+/* The work has the whole window, and the question stands in its bar. */
+.sx-work.sx-sol[data-filled] { grid-template-columns: minmax(0, 1fr); }
+.sx-work.sx-sol[data-filled] > :not(.sx-sol-works) { display: none; }
+.sx-sol .sx-paper-asked .sx-maths-set.sx-maths-set { font-size: 22px; }
 
-.sx-sol-draws { position: relative; display: flex; min-width: 0; min-height: 0; }
-.sx-sol-room { position: relative; flex: 1; min-width: 0; min-height: 0; }
-.sx-sol[data-side] .sx-sol-room { border-left: 2px solid var(--sx-tint-3); }
-.sx-sol-room > .sx-sketch.sx-sketch { position: absolute; inset: 0; aspect-ratio: auto !important; max-width: none !important; }
-.sx-sol-here { position: absolute; z-index: 3; left: 50%; top: 50%; padding: 8px 16px; transform: translate(-50%, -50%); border-radius: 14px; background: var(--sx-bg); color: var(--sx-ink-muted); font-size: 18px; line-height: 26px; font-weight: 600; white-space: nowrap; pointer-events: none; }
-.sx-sol-failed { position: absolute; z-index: 3; left: 12px; right: 12px; bottom: 12px; margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--sx-again-tint); color: var(--sx-again-text); font-size: 16px; line-height: 22px; text-align: center; }
+/* Typed lines go down squared paper, two squares to a line. */
+.sx-work.sx-sol[data-side='work'] { --line: 64px; --from: 64px; --to: 64px; }
+.sx-sol-works > .sx-sol-paper { --rule: color-mix(in srgb, var(--sx-accent) 9%, var(--sx-bg)); background: linear-gradient(var(--rule) 1px, transparent 1px) 50% 0 / 32px 32px local, linear-gradient(90deg, var(--rule) 1px, transparent 1px) 50% 0 / 32px 32px local; mask-image: none; }
+.sx-sol-works > .sx-sol-paper > ol { padding-top: 32px; }
+.sx-sol-works .sx-maths-line .sx-maths-set { font-size: 32px; }
+.sx-sol-works > .sx-sol-paper > ol > [data-active]::before, :root[data-theme='dark'] .sx-sol-works > .sx-sol-paper > ol > li:not([data-wrong])[data-active]::before { inset: 2px 16px; border-radius: 18px; background: var(--sx-bg); box-shadow: inset 0 0 0 2px var(--accent); }
+.sx-sol-works > .sx-sol-paper > ol .sx-sol-keys .sx-tray-key:not(:hover, :active) { --face: var(--sx-tint-2); }
+.sx-sol-works > .sx-sol-paper > ol > [data-blank]:not([data-active])::before { inset: 2px 16px; border-radius: 18px; background: var(--sx-bg); box-shadow: inset 0 0 0 2px var(--sx-tint-3); }
+.sx-sol-works > .sx-sol-paper.sx-sol-paper.sx-sol-paper > ol > li[data-wrong]::before { inset: 2px 16px; border-radius: 18px; background: var(--sx-again-tint); box-shadow: inset 0 0 0 2px var(--sx-again-text); }
+.sx-sol-works > .sx-sol-paper > ol > [data-wrong] .sx-sol-keys .sx-tray-key:not(:hover, :active) { --face: var(--sx-bg); }
 
-/* The tools: a picture and its word. */
-.sx-sheet-tools { display: grid; gap: 4px; user-select: none; -webkit-user-select: none; }
-.sx-sheet-tools > span { display: contents; }
-.sx-sheet-key { display: grid; justify-items: center; align-content: center; gap: 4px; width: 66px; height: 60px; margin: 0; padding: 0; border: 0; border-radius: 14px; background: none; color: var(--sx-ink); font: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-.sx-sheet-key > svg { width: 24px; height: 24px; }
-.sx-sheet-key > span { font-size: 14px; line-height: 17px; font-weight: 600; }
-.sx-sheet-key[aria-pressed='true'] { background: var(--sx-pick-tint); color: var(--sx-accent); }
-.sx-sheet-key[aria-disabled] { color: var(--sx-ink-subtle); cursor: default; }
-.sx-sheet-key:focus-visible { outline: 2px solid var(--sx-accent); outline-offset: -2px; }
-@media (hover: hover) { .sx-sheet-key:not([aria-pressed='true'], [aria-disabled]):hover { background: var(--sx-tint-1); } }
-.sx-sol-rail { flex: none; margin: 10px 6px; }
-.sx-sol-rail > div { transition: transform 260ms cubic-bezier(.2, .8, .2, 1); }
-
-/* The final answer. */
-.sx-sol-finals { flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 22px; padding: 28px 24px; }
+/* ---- The final answer of what is worked out by hand ---- */
+.sx-sol-finals { flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 26px; padding: 28px 24px; }
+.sx-sol-asks .sx-sol-finals { padding: 32px 24px 0; }
 .sx-sol-final { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.sx-sol .sx-sol-final .sx-maths-line.sx-maths-line { min-width: 110px; max-width: 220px; min-height: 58px; justify-content: center; padding: 8px 14px; border-radius: 14px; background: var(--sx-bg); box-shadow: inset 0 0 0 2px var(--sx-control-border); }
+.sx-sol-asks .sx-sol-final .sx-maths-set { font-size: 30px; }
+.sx-sol .sx-sol-final .sx-maths-line.sx-maths-line { min-width: 110px; max-width: 220px; min-height: 60px; justify-content: center; padding: 8px 14px; border-radius: 14px; background: var(--sx-bg); box-shadow: inset 0 0 0 2px var(--sx-control-border); }
+@container (max-width: 480px) {
+  .sx-sol-asks .sx-sol-finals { gap: 12px 14px; padding: 22px 14px 0; }
+  .sx-sol-asks .sx-sol-final { gap: 6px; }
+  .sx-sol-asks .sx-sol-final .sx-maths-set.sx-maths-set { font-size: 25px; }
+  .sx-sol-asks .sx-sol-final .sx-maths-line.sx-maths-line { min-width: 84px; min-height: 54px; padding: 8px 10px; }
+}
 .sx-sol .sx-sol-final[data-active] .sx-maths-line.sx-maths-line { box-shadow: inset 0 0 0 3px var(--accent); }
 .sx-sol .sx-sol-final[data-wrong] .sx-maths-line.sx-maths-line { background: var(--sx-again-tint); box-shadow: inset 0 0 0 2px var(--sx-again-text); }
 .sx-sol .sx-sol-final[data-right] { color: var(--sx-right-text); }
 .sx-sol .sx-sol-final[data-right] .sx-maths-line.sx-maths-line { box-shadow: inset 0 0 0 2px var(--sx-right-fill); }
 .sx-sol-finals > .sx-sol-keys { flex: 1 0 100%; padding: 0; }
 
+.sx-sol-no-paper { align-self: center; max-width: 34ch; margin: auto; padding: 20px; color: var(--sx-ink-muted); font-size: 17px; line-height: 25px; text-align: center; text-wrap: balance; }
+
 /* ---- By hand on a phone: the paper between the question and the answer, and then the whole screen ---- */
-.sx-sol[data-way='paper'] .sx-sol-paper { padding-bottom: calc(var(--bar) + 22px); scroll-padding-bottom: calc(var(--bar) + 22px); }
-.sx-sol[data-way='paper'][data-typing] .sx-sol-paper.sx-sol-paper { padding-bottom: 0; scroll-padding-bottom: 12px; }
-.sx-sol[data-way='paper']:not([data-side]) .sx-sol-paper > .sx-sol-draws { flex: 1 0 190px; margin: 14px 18px 0; }
-.sx-sol[data-way='paper']:not([data-side]) .sx-sol-paper > .sx-sol-draws[data-blank] { flex-basis: 100px; }
-.sx-sol[data-way='paper']:not([data-side]) .sx-sol-question:not(:has(+ .sx-sol-given))::after { display: none; }
-.sx-sol[data-way='paper']:not([data-side]) .sx-sol-given::after { display: none; }
+.sx-sol-draws { position: relative; display: flex; min-width: 0; min-height: 0; }
+.sx-sol[data-way='paper']:not([data-side]) .sx-sol-paper { padding-bottom: calc(var(--bar) + 22px); scroll-padding-bottom: calc(var(--bar) + 22px); }
+.sx-sol[data-way='paper'][data-typing]:not([data-side]) .sx-sol-paper { padding-bottom: 0; scroll-padding-bottom: 12px; }
+.sx-sol:not([data-drawing]) .sx-sol-paper > .sx-sol-draws { flex: 1 0 190px; margin: 14px 18px 0; border: 2px solid var(--sx-tint-3); border-radius: 14px; overflow: hidden; }
+.sx-sol:not([data-drawing]) .sx-sol-paper > .sx-sol-draws[data-blank] { flex-basis: 100px; }
+.sx-sol-draws[data-after] { order: 1; }
+.sx-sol:not([data-drawing]) .sx-sol-paper > .sx-sol-draws[data-after][data-blank] { display: none; }
+.sx-sol[data-way='paper']:not([data-side], [data-drawing]) .sx-sol-sheet { background: var(--ground); }
+.sx-sol[data-way='paper']:not([data-side]) .sx-sol-question.sx-sol-question { padding-bottom: 0; }
 .sx-sol[data-way='paper']:not([data-side]) .sx-sol-given { padding-bottom: 4px; }
-.sx-sol[data-drawing] .sx-sol-sheet > .sx-sol-draws { flex: 1; flex-direction: column; border-top: 2px solid var(--sx-tint-3); }
 .sx-work.sx-sol[data-drawing] { padding-bottom: 0; }
 .sx-work.sx-sol[data-drawing] > .sx-foot-bar-slot { display: none; }
-.sx-sol[data-drawing] .sx-sol-paper { flex: 0 1 auto; max-height: 50%; padding-bottom: 20px !important; }
-.sx-sol[data-drawing] .sx-sol-finals { display: none; }
-.sx-sol-paper[hidden] { display: none; }
+/* The paper stays the same one, so nothing of it is drawn again: only what is round it goes. */
+.sx-sol[data-drawing] .sx-sol-paper { display: contents; }
+.sx-sol[data-drawing] .sx-sol-asked { flex: 0 1 auto; max-height: 50%; padding-bottom: 20px; overflow: hidden auto; }
+.sx-sol[data-drawing] .sx-sol-asked .sx-sol-given { position: static; }
+.sx-sol-asked[hidden] { display: none; }
+.sx-sol[data-drawing] .sx-sol-draws { flex: 1; border-top: 2px solid var(--sx-tint-3); }
+.sx-sol[data-drawing] .sx-sol-paper > :is(.sx-sol-finals, ol) { display: none; }
 .sx-sol-strip { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 52px; margin: 0; padding: 6px 18px; border: 0; background: var(--sx-bg); color: var(--sx-ink); font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .sx-sol-strip > b { font-size: 18px; font-weight: 650; }
 .sx-sol-strip > span { display: flex; flex-wrap: wrap; gap: 2px 26px; }
 .sx-sol .sx-sol-strip .sx-maths-set.sx-maths-set { font-size: 21px; }
 .sx-sol-strip > svg { flex: none; color: var(--sx-ink-muted); transition: transform 180ms ease; }
 .sx-sol-strip[aria-expanded='true'] > svg { transform: rotate(180deg); }
-.sx-sol[data-drawing] .sx-sheet-tools { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); border-top: 2px solid var(--sx-tint-3); background: var(--sx-tint-1); }
-.sx-sol[data-drawing] .sx-sheet-key { width: 100%; }
-.sx-sheet-done > .sx-sheet-key { color: var(--sx-accent); }
 @media (max-width: 699px) {
   .sx-sol-finals { gap: 12px 16px; padding: 16px; }
   .sx-sol .sx-sol-final .sx-maths-line.sx-maths-line { min-width: 92px; min-height: 54px; }
 }
-@media (prefers-reduced-motion: reduce) { .sx-sol-rail > div, .sx-sol-strip > svg { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .sx-sol-strip > svg { transition: none; } }

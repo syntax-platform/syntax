@@ -1,15 +1,27 @@
+import { useMemo } from 'react'
 import type { SolutionInput } from '@syntax-platform/course/parts'
 import { workedSolution } from '@syntax-platform/course/parts'
-import { Question } from '../core/Question'
+import { Rich } from '../core/Rich'
 import { MathsSet } from '../maths/MathsLine'
 import { mathsWords } from '../maths/maths'
+import { storyOf } from './facts'
 
-/** The question and what is given, at the top of the sheet. */
+/** The question and what is given, on a ground of their own. */
 export function Asked({ input, onPress }: { input: SolutionInput; onPress?: () => void }) {
   const { given } = workedSolution(input)
+  const story = useMemo(() => storyOf(input.prompt), [input.prompt])
   return (
     <>
-      <div className="sx-sol-question" onClick={onPress}><Question text={input.prompt} /></div>
+      <div className="sx-sol-question" data-story={story ? '' : undefined} onClick={onPress}>
+        {story ? (
+          <div className="sx-sol-story" data-testid="solution-story">
+            {story.facts.map((fact, i) => 'say' in fact ? <p key={i}><Rich text={fact.say} /></p>
+              : <p key={i} className="sx-sol-letter"><Rich text={`$${fact.letter}$`} /><span className="sx-sol-is">=</span><span>{fact.means}</span></p>)}
+          </div>
+        ) : null}
+        <h2><Rich text={story ? story.ask : input.prompt} full /></h2>
+        {story?.after ? <p className="sx-sol-after"><Rich text={story.after} /></p> : null}
+      </div>
       {given.length ? <ul className="sx-sol-given" data-testid="solution-given" onClick={onPress}>{given.map((row, i) => <li key={i} data-lined="asked" aria-label={mathsWords(row)}><MathsSet row={row} /></li>)}</ul> : null}
     </>
   )
