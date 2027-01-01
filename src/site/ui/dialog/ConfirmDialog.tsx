@@ -10,6 +10,8 @@ export interface ConfirmDialogProps {
   confirmLabel: string
   confirmTone?: 'default' | 'danger'
   cancelLabel?: string
+  /** A box to tick under the question, such as one that stops it from being asked again. */
+  tick?: { label: string; on: boolean; onChange: (on: boolean) => void }
   onConfirm: () => void
   onCancel: () => void
   testId?: string
@@ -23,6 +25,7 @@ export function ConfirmDialog({
   confirmLabel,
   confirmTone = 'default',
   cancelLabel = 'Cancel',
+  tick,
   onConfirm,
   onCancel,
   testId = 'settings-confirm-dialog',
@@ -43,6 +46,12 @@ export function ConfirmDialog({
       <p id={descId} className="sx-dialog-body">
         {body}
       </p>
+      {tick ? (
+        <label className="sx-dialog-tick">
+          <input type="checkbox" checked={tick.on} data-testid={`${testId}-tick`} onChange={event => tick.onChange(event.target.checked)} />
+          {tick.label}
+        </label>
+      ) : null}
       <div className="sx-dialog-actions">
         <Button
           ref={cancelBtnRef}

@@ -30,7 +30,7 @@ export function keysOf(input: SolutionInput): Keys {
   const turn = angles ? ['sin', 'cos', 'tan', ...(has('θ', 'theta') ? ['θ'] : []), '°'] : []
   return {
     signs: [
-      ['fraction', 'squared', ...(has('^3', '^4', '^(', '^x') ? ['power'] : []), 'root'],
+      ['fraction', ...(has('^2', '²') ? ['squared'] : []), ...(has('^3', '^4', '^(', '^x') ? ['power'] : []), ...(has('sqrt', '√') ? ['root'] : [])],
       ['×', ...(has('±', 'sqrt', '√') ? ['±'] : []), ...(has('π', 'pi') ? ['π'] : [])],
       ...(turn.length ? [turn] : []),
     ],

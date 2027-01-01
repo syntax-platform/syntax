@@ -18,6 +18,7 @@ const TOOL_LIST: [Tool, string, string, ReactNode][] = [
   ['label', 'Label', 'T', icon(<path d="M5.5 7V5h13v2M12 5v14M9.5 19h5" />)],
   ['eraser', 'Eraser', 'E', icon(<path d="M8.6 19.5 3.9 14.8a1.6 1.6 0 0 1 0-2.3l7.6-7.6a1.6 1.6 0 0 1 2.3 0l5.3 5.3a1.6 1.6 0 0 1 0 2.3l-7 7zM8.2 8.2l7.6 7.6M8.6 19.5H20" />)],
 ]
+export const TOOL_PICTURES = Object.fromEntries(TOOL_LIST.map(([id, , , picture]) => [id, picture])) as Record<Tool, ReactNode>
 const COLOUR_WORDS: Record<Colour, string> = { ink: 'Black', blue: 'Blue', red: 'Red', green: 'Green' }
 
 export interface DrawingToolsProps {
@@ -54,7 +55,7 @@ export function DrawingTools({ tools, setTools, colours, onColour, picked, zoome
       {tip}
       <div className="sx-tray-row">
         {TOOL_LIST.map(([id, name, key, picture]) => (
-          <button type="button" key={id} className="sx-tray-key" data-testid={`tool-${id}`} aria-pressed={tool === id} aria-label={name} data-types={key} onClick={() => setTools({ tool: id })}>{picture}</button>
+          <button type="button" key={id} className="sx-tray-key" data-testid={`tool-${id}`} aria-pressed={tool === id} aria-label={name} data-types={key} onClick={() => setTools({ tool: id })}>{picture}<span className="sx-tray-name" aria-hidden="true">{name}</span></button>
         ))}
       </div>
       <div className="sx-tray-row" data-options="">

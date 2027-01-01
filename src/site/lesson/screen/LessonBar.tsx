@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
-import { Lightbulb, PencilLine, SquareFunction } from 'lucide-react'
+import { Keyboard, Lightbulb, PencilLine, PenLine, SquareFunction } from 'lucide-react'
 import type { LessonReading } from '@syntax-platform/course'
+import { useTip } from '../../ui/tip/useTip'
+import type { Working } from '../../settings/settingsModel'
 import { BackDrawing } from '../../shell/BackArrow'
 import { Steps } from './Steps'
 
@@ -14,10 +16,13 @@ export interface LessonBarProps {
   formulas: { open: boolean; onOpen: () => void } | null
   /** Opens the paper and closes it. Null where nothing is worked on paper, and until Draw Mode is on. */
   draw?: { open: boolean; onToggle: () => void } | null
+  /** A question worked out in full: how it is worked out now. The button shows the other way, and turns to it. */
+  solve?: { way: Working; onTurn: () => void } | null
   menu: ReactNode
 }
 
-export function LessonBar({ reading, closeHref, onClose, hint, formulas, draw, menu }: LessonBarProps) {
+export function LessonBar({ reading, closeHref, onClose, hint, formulas, draw, solve, menu }: LessonBarProps) {
+  const { onTip, tip } = useTip({ below: true })
   return (
     <header className="sx-lesson-bar" data-tools={formulas || draw ? 'many' : undefined}>
       <div className="sx-lesson-side">
@@ -51,6 +56,14 @@ export function LessonBar({ reading, closeHref, onClose, hint, formulas, draw, m
           <button type="button" className="sx-key-tool" aria-label="Draw" aria-pressed={draw.open} data-testid="lesson-draw" onClick={draw.onToggle}>
             <span><PencilLine strokeWidth={2.2} aria-hidden="true" /><span className="sx-lesson-word">Draw</span></span>
           </button>
+        ) : null}
+        {solve ? (
+          <span className="sx-lesson-solve" {...onTip}>
+            <button type="button" className="sx-key-tool" aria-label={solve.way === 'paper' ? 'Solve Digitally' : 'Solve on Paper'} data-testid="solution-switch" onClick={solve.onTurn}>
+              <span>{solve.way === 'paper' ? <Keyboard strokeWidth={2.2} aria-hidden="true" /> : <PenLine strokeWidth={2.2} aria-hidden="true" />}</span>
+            </button>
+            {tip}
+          </span>
         ) : null}
         {menu}
       </div>

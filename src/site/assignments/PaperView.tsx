@@ -36,6 +36,8 @@ export function PaperView({ work: { paper, change }, tools, setTools, phone }: {
   const [menu, setMenu] = useState<string | null>(null)
   const [wanted, setWanted] = useState<string | null>(null)
   const [dock, setDock] = useState<HTMLDivElement | null>(null)
+  /** Beside a keyboard the tools of a drawing stand at the drawing. */
+  const [beside, setBeside] = useState<HTMLDivElement | null>(null)
   const scroller = useRef<HTMLDivElement>(null)
   const lines = useRef(new Map<string, LineHandle | WordsHandle>())
   const now = blocks.find(block => block.id === active) ?? null
@@ -120,8 +122,11 @@ export function PaperView({ work: { paper, change }, tools, setTools, phone }: {
           }} />
       )
       case 'drawing': return (
-        <Drawing block={block} open={here} full={phone} tools={tools} setTools={setTools} dock={dock} scroller={scroller} label={name}
-          onOpen={() => setActive(block.id)} onClose={rest} onChange={(next, tag) => setBlock(block.id, next, tag)} />
+        <>
+          <Drawing block={block} open={here} full={phone} tools={tools} setTools={setTools} dock={byHand ? dock : beside} scroller={scroller} label={name}
+            onOpen={() => setActive(block.id)} onClose={rest} onChange={(next, tag) => setBlock(block.id, next, tag)} />
+          {here && !byHand ? <div ref={setBeside} className="sx-asg-tools" /> : null}
+        </>
       )
     }
   }
@@ -166,7 +171,7 @@ export function PaperView({ work: { paper, change }, tools, setTools, phone }: {
         </div>
       </div>
       </div>
-      <div ref={setDock} className="sx-asg-dock" data-up={(now?.kind === 'maths' && byHand) || now?.kind === 'drawing' || undefined}>
+      <div ref={setDock} className="sx-asg-dock" data-up={(byHand && (now?.kind === 'maths' || now?.kind === 'drawing')) || undefined}>
         {now?.kind === 'maths' && byHand && <MathsPad hand low={low} next={inside ? 'on' : 'line'} onPress={pressOf(now.id)} onTurn={showActive} onHide={rest} />}
       </div>
     </div>

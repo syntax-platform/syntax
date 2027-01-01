@@ -53,6 +53,8 @@
 /* ---- The keys beside a keyboard, under the line that is written in ---- */
 .sx-sol-keys { position: relative; padding: 0 24px 16px; }
 .sx-sol-keys > .sx-tray { justify-content: center; padding: 0; }
+/* On the tint of the line that is written in they are paper. */
+.sx-sol-paper > ol .sx-sol-keys .sx-tray-key:not(:hover, :active) { --face: var(--sx-bg); }
 .sx-sol-paper > ol > li:has(> .sx-sol-keys)::before { opacity: 1; }
 
 /* ---- A phone: the paper is the whole screen, and its keys stand under it ---- */
@@ -77,8 +79,82 @@
   .sx-sol-tick { width: 24px; height: 24px; margin-right: 8px; }
   .sx-sol-why { padding: 0 24px 16px; font-size: 16px; line-height: 23px; }
 }
+/* Nothing is seen round the bar, which on a phone stands a little in from the edges. */
+@media (max-width: 699px) { .sx-sol:not([data-typing], [data-drawing]) .sx-sol-paper { mask-image: linear-gradient(transparent, #000 18px, #000 calc(100% - var(--bar) - 14px), transparent calc(100% - var(--bar) - 10px)); } }
 /* Writing with a hand: the lesson's key steps aside, for Check is among the keys. */
 .sx-work.sx-sol[data-typing] { --under: 20px; padding-bottom: 0; }
 .sx-work.sx-sol[data-typing] > .sx-foot-bar-slot { display: none; }
 
 @media (prefers-reduced-motion: reduce) { .sx-sol-tick, .sx-sol-why { animation: none; } .sx-sol-paper > ol > li::before { transition: none; } }
+
+/* ---- Worked out by hand ---- */
+.sx-work.sx-sol[data-side] { --gap: 12px; --ask: max(36%, 340px); grid-template-columns: var(--ask) minmax(0, 1fr); gap: var(--gap); }
+.sx-work.sx-sol[data-side] .sx-sol-sheet { width: 100%; }
+.sx-work.sx-sol[data-side] > .sx-foot-bar-slot { left: 14px; right: auto; width: calc(max((100% - 24px) * .36, 340px) - 4px); }
+.sx-sol[data-side] .sx-sketch-edge { display: none; }
+.sx-sol.sx-sol[data-side] { --under: 20px; --from: 24px; --to: 24px; }
+.sx-sol[data-side] .sx-sol-question { padding: 32px 28px 0; }
+.sx-sol[data-side] .sx-sol-question .sx-page-prompt { font-size: 22px; }
+.sx-sol[data-side] .sx-sol-question [data-story] .sx-lesson-words { font-size: 18px; }
+.sx-sol[data-side] .sx-sol-question [data-story] .sx-page-prompt { font-size: 20px; }
+.sx-sol[data-side] .sx-maths-set.sx-maths-set { font-size: 25px; }
+.sx-sol[data-side] .sx-sol-given::after { left: 28px; right: 28px; }
+
+.sx-sol-draws { position: relative; display: flex; min-width: 0; min-height: 0; }
+.sx-sol-room { position: relative; flex: 1; min-width: 0; min-height: 0; }
+.sx-sol[data-side] .sx-sol-room { border-left: 2px solid var(--sx-tint-3); }
+.sx-sol-room > .sx-sketch.sx-sketch { position: absolute; inset: 0; aspect-ratio: auto !important; max-width: none !important; }
+.sx-sol-here { position: absolute; z-index: 3; left: 50%; top: 50%; padding: 8px 16px; transform: translate(-50%, -50%); border-radius: 14px; background: var(--sx-bg); color: var(--sx-ink-muted); font-size: 18px; line-height: 26px; font-weight: 600; white-space: nowrap; pointer-events: none; }
+.sx-sol-failed { position: absolute; z-index: 3; left: 12px; right: 12px; bottom: 12px; margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--sx-again-tint); color: var(--sx-again-text); font-size: 16px; line-height: 22px; text-align: center; }
+
+/* The tools: a picture and its word. */
+.sx-sheet-tools { display: grid; gap: 4px; user-select: none; -webkit-user-select: none; }
+.sx-sheet-tools > span { display: contents; }
+.sx-sheet-key { display: grid; justify-items: center; align-content: center; gap: 4px; width: 66px; height: 60px; margin: 0; padding: 0; border: 0; border-radius: 14px; background: none; color: var(--sx-ink); font: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.sx-sheet-key > svg { width: 24px; height: 24px; }
+.sx-sheet-key > span { font-size: 14px; line-height: 17px; font-weight: 600; }
+.sx-sheet-key[aria-pressed='true'] { background: var(--sx-pick-tint); color: var(--sx-accent); }
+.sx-sheet-key[aria-disabled] { color: var(--sx-ink-subtle); cursor: default; }
+.sx-sheet-key:focus-visible { outline: 2px solid var(--sx-accent); outline-offset: -2px; }
+@media (hover: hover) { .sx-sheet-key:not([aria-pressed='true'], [aria-disabled]):hover { background: var(--sx-tint-1); } }
+.sx-sol-rail { flex: none; margin: 10px 6px; }
+.sx-sol-rail > div { transition: transform 260ms cubic-bezier(.2, .8, .2, 1); }
+
+/* The final answer. */
+.sx-sol-finals { flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 22px; padding: 28px 24px; }
+.sx-sol-final { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.sx-sol .sx-sol-final .sx-maths-line.sx-maths-line { min-width: 110px; max-width: 220px; min-height: 58px; justify-content: center; padding: 8px 14px; border-radius: 14px; background: var(--sx-bg); box-shadow: inset 0 0 0 2px var(--sx-control-border); }
+.sx-sol .sx-sol-final[data-active] .sx-maths-line.sx-maths-line { box-shadow: inset 0 0 0 3px var(--accent); }
+.sx-sol .sx-sol-final[data-wrong] .sx-maths-line.sx-maths-line { background: var(--sx-again-tint); box-shadow: inset 0 0 0 2px var(--sx-again-text); }
+.sx-sol .sx-sol-final[data-right] { color: var(--sx-right-text); }
+.sx-sol .sx-sol-final[data-right] .sx-maths-line.sx-maths-line { box-shadow: inset 0 0 0 2px var(--sx-right-fill); }
+.sx-sol-finals > .sx-sol-keys { flex: 1 0 100%; padding: 0; }
+
+/* ---- By hand on a phone: the paper between the question and the answer, and then the whole screen ---- */
+.sx-sol[data-way='paper'] .sx-sol-paper { padding-bottom: calc(var(--bar) + 22px); scroll-padding-bottom: calc(var(--bar) + 22px); }
+.sx-sol[data-way='paper'][data-typing] .sx-sol-paper.sx-sol-paper { padding-bottom: 0; scroll-padding-bottom: 12px; }
+.sx-sol[data-way='paper']:not([data-side]) .sx-sol-paper > .sx-sol-draws { flex: 1 0 190px; margin: 14px 18px 0; }
+.sx-sol[data-way='paper']:not([data-side]) .sx-sol-paper > .sx-sol-draws[data-blank] { flex-basis: 100px; }
+.sx-sol[data-way='paper']:not([data-side]) .sx-sol-question:not(:has(+ .sx-sol-given))::after { display: none; }
+.sx-sol[data-way='paper']:not([data-side]) .sx-sol-given::after { display: none; }
+.sx-sol[data-way='paper']:not([data-side]) .sx-sol-given { padding-bottom: 4px; }
+.sx-sol[data-drawing] .sx-sol-sheet > .sx-sol-draws { flex: 1; flex-direction: column; border-top: 2px solid var(--sx-tint-3); }
+.sx-work.sx-sol[data-drawing] { padding-bottom: 0; }
+.sx-work.sx-sol[data-drawing] > .sx-foot-bar-slot { display: none; }
+.sx-sol[data-drawing] .sx-sol-paper { flex: 0 1 auto; max-height: 50%; padding-bottom: 20px !important; }
+.sx-sol[data-drawing] .sx-sol-finals { display: none; }
+.sx-sol-paper[hidden] { display: none; }
+.sx-sol-strip { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 52px; margin: 0; padding: 6px 18px; border: 0; background: var(--sx-bg); color: var(--sx-ink); font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.sx-sol-strip > b { font-size: 18px; font-weight: 650; }
+.sx-sol-strip > span { display: flex; flex-wrap: wrap; gap: 2px 26px; }
+.sx-sol .sx-sol-strip .sx-maths-set.sx-maths-set { font-size: 21px; }
+.sx-sol-strip > svg { flex: none; color: var(--sx-ink-muted); transition: transform 180ms ease; }
+.sx-sol-strip[aria-expanded='true'] > svg { transform: rotate(180deg); }
+.sx-sol[data-drawing] .sx-sheet-tools { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); border-top: 2px solid var(--sx-tint-3); background: var(--sx-tint-1); }
+.sx-sol[data-drawing] .sx-sheet-key { width: 100%; }
+.sx-sheet-done > .sx-sheet-key { color: var(--sx-accent); }
+@media (max-width: 699px) {
+  .sx-sol-finals { gap: 12px 16px; padding: 16px; }
+  .sx-sol .sx-sol-final .sx-maths-line.sx-maths-line { min-width: 92px; min-height: 54px; }
+}
+@media (prefers-reduced-motion: reduce) { .sx-sol-rail > div, .sx-sol-strip > svg { transition: none; } }

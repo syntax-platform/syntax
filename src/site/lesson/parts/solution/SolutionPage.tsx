@@ -1,20 +1,22 @@
 // A whole question worked out and written down line by line: the question on the left, a sheet to write on on the right, and
 // on a phone the sheet under the question. A line is looked at when it is left. One that cannot be true says so where it
 // stands, and of a line nobody can judge nothing is said.
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
+import { lazy, Suspense, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import type { PageDoc } from '@syntax-platform/course'
 import { MOST_LINES, slipIn, solutionType, toldOfLines, workedSolution, type Slip, type SolutionAnswer, type SolutionInput } from '@syntax-platform/course/parts'
 import type { PageContext } from '../../../course/pageTypes'
 import { CapsuleControl } from '../../../ui/tabs'
 import { useMedia } from '../../../ui/useMedia'
 import { useLessonTyping } from '../code/useLessonTyping'
-import { Question } from '../core/Question'
 import { Rich } from '../core/Rich'
 import { MathsLine, MathsSet, type LineHandle } from '../maths/MathsLine'
 import { MathsPad } from '../maths/MathsPad'
 import { mathsWords, type Row } from '../maths/maths'
+import { Asked } from './Asked'
+import { isValue } from './finals'
 import { keysOf } from './keys'
 import { useLineUp } from './lineUp'
+import { Solving, wayOf } from './solving'
 import '../code/workspace/workspace.css'
 import './solution.css'
 
@@ -31,8 +33,7 @@ const toldOf = (slip: Slip | null, lines: readonly Row[]): Told | null => slip &
 /** A letter that was asked for, with its value: no letter is left after it. */
 function isFound(row: Row, find: readonly string[]): boolean {
   const [letter, equals, ...rest] = row[0] === '∴' ? row.slice(1) : row
-  const plain = (items: Row): boolean => items.every(item => (typeof item === 'string' ? !/[a-zA-Z]/.test(item) : item.rows.every(plain)))
-  return typeof letter === 'string' && find.includes(letter) && equals === '=' && rest.length > 0 && plain(rest)
+  return typeof letter === 'string' && find.includes(letter) && equals === '=' && rest.length > 0 && isValue(rest)
 }
 /** The lines that are true. A value with no working over it waits, as in slipIn: anybody could try one number after another. */
 function trueIn(input: SolutionInput, lines: readonly Row[], all: boolean): Set<string> {
@@ -40,7 +41,16 @@ function trueIn(input: SolutionInput, lines: readonly Row[], all: boolean): Set<
   return new Set(lines.filter((row, i) => told[i] === 'true' && row.length && (all || !isFound(row, input.find) || told.slice(0, i).includes('true'))).map(asWritten))
 }
 
+const PaperSolution = lazy(() => import('./PaperSolution'))
+
+/** Worked out by hand on paper, or typed line by line. The button for the other way is in the lesson's bar. */
 export function SolutionPage({ page, context }: { page: PageDoc; context: PageContext }) {
+  const solving = useContext(Solving)
+  return wayOf(page, context.answer.value, solving) === 'typed' ? <TypedSolution page={page} context={context} />
+    : <Suspense fallback={<div className="sx-work sx-sol" />}><PaperSolution page={page} context={context} lesson={solving.lesson} /></Suspense>
+}
+
+function TypedSolution({ page, context }: { page: PageDoc; context: PageContext }) {
   const input = page.input as SolutionInput
   const { evaluation } = context.answer
   const answer = (context.answer.value ?? solutionType.question!.begin(input)) as SolutionAnswer
@@ -65,7 +75,6 @@ export function SolutionPage({ page, context }: { page: PageDoc; context: PageCo
   const nextId = useRef(0)
   while (ids.current.length < answer.lines.length) ids.current.push(nextId.current++)
   ids.current.length = answer.lines.length
-  const given = useMemo(() => workedSolution(input).given, [input])
   const keys = useMemo(() => keysOf(input), [input])
   const shown = mine && answer.mine ? answer.mine : answer.lines
   const typing = active !== null && !over
@@ -193,10 +202,7 @@ export function SolutionPage({ page, context }: { page: PageDoc; context: PageCo
           // To another line is a look as well, and that line says so itself.
           if (!over && !event.currentTarget.contains(event.relatedTarget) && document.hasFocus()) { setActive(null); setLow(false); look() }
         }}>
-          <div className="sx-sol-question" onClick={() => { if (handTyping) rest() }}>
-            <Question text={input.prompt} />
-          </div>
-          {given.length ? <ul className="sx-sol-given" data-testid="solution-given" onClick={() => { if (handTyping) rest() }}>{given.map((row, i) => <li key={i} data-lined="asked" aria-label={mathsWords(row)}><MathsSet row={row} /></li>)}</ul> : null}
+          <Asked input={input} {...(handTyping ? { onPress: rest } : {})} />
           {over && answer.mine ? <div className="sx-sol-whose"><CapsuleControl ariaLabel="Whose Solution" value={mine ? 'mine' : 'answer'} testId="solution-whose" choices={[{ value: 'answer', label: 'Answer' }, { value: 'mine', label: 'Your Lines' }]} onChange={next => setMine(next === 'mine')} /></div> : null}
           <ol ref={sheet}>
             {shown.map((row, i) => (

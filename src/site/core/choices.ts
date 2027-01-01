@@ -119,6 +119,7 @@ export const SETTINGS = {
   sounds: { title: 'Sounds', start: true },
   questionSide: { title: 'Question Side', options: ['left', 'top', 'right'], start: 'left' },
   drawMode: { title: 'Draw Mode', start: false },
+  working: { title: 'Solve Questions', options: ['paper', 'typed'], start: 'paper' },
   showPlan: { title: 'Show Plan', start: false },
   showHints: { title: 'Show Hints', start: false },
   logoClickTarget: { title: 'Logo Opens', options: ['home', 'library'], start: 'home' },

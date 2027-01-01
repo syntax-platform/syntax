@@ -23,18 +23,18 @@
 .sx-tray-key:focus-visible { outline: 2px solid var(--sx-accent); outline-offset: 1px; }
 @media (hover: hover) { .sx-tray-key:not([aria-pressed='true']):hover { background: var(--sx-tint-2); } }
 
-/* The keys of maths stand out of the bar they are on, and go down when they are pressed. */
-.sx-tray-maths { --down: 2px; display: flex; flex-wrap: wrap; gap: 8px 18px; }
+/* The keys of maths are flat, and go darker under a press. */
+.sx-tray-maths { display: flex; flex-wrap: wrap; gap: 8px 18px; }
 .sx-tray-maths .sx-tray-row { flex-wrap: nowrap; gap: 7px; }
-.sx-tray-maths .sx-tray-key { --face: var(--sx-tile-face); --side: var(--sx-tile-side); min-width: 48px; height: 44px; margin-bottom: var(--down); background: var(--face); box-shadow: 0 var(--down) 0 var(--side), inset 0 0 0 1px var(--sx-piece-line); font-size: 20px; transition: transform 160ms cubic-bezier(0.2, 1.4, 0.36, 1), box-shadow 160ms cubic-bezier(0.2, 1.4, 0.36, 1); }
+.sx-tray-maths .sx-tray-key { --face: var(--sx-tint-2); min-width: 48px; height: 44px; background: var(--face); font-size: 20px; }
 .sx-tray-maths .sx-tray-key[data-words] { font-size: 17px; }
 /* A letter on a key is a picture of what the key makes, and stands for nothing in the question. */
 .sx-tray-maths .sx-tray-key .sx-letter.sx-letter { padding: 0; background: none; box-shadow: none; }
 .sx-tray-maths .sx-tray-key .katex { font-size: 1.16em; line-height: 1; }
 .sx-tray-maths .sx-tray-key[data-press='fraction'] .katex { font-size: 1.36em; }
-.sx-tray-maths .sx-tray-key:active { transform: translateY(var(--down)); box-shadow: 0 0 0 var(--side), inset 0 0 0 1px var(--sx-piece-line); transition-duration: 50ms; }
-.sx-tray-maths .sx-tray-key[aria-pressed='true'] { --face: var(--sx-ink); --side: var(--sx-ink); }
-@media (hover: hover) { .sx-tray-maths .sx-tray-key:not([aria-pressed='true']):hover { background: var(--face); box-shadow: 0 var(--down) 0 var(--side), inset 0 0 0 1.5px var(--sx-control-border); } }
+.sx-tray-maths .sx-tray-key:active { background: color-mix(in srgb, var(--face), var(--sx-ink) 14%); }
+.sx-tray-maths .sx-tray-key[aria-pressed='true'] { --face: var(--sx-ink); }
+@media (hover: hover) { .sx-tray-maths .sx-tray-key:not([aria-pressed='true'], :active):hover { background: color-mix(in srgb, var(--face), var(--sx-ink) 7%); } }
 
 /* Beside a keyboard each key says what it is: its picture, and its word. */
 .sx-tray-maths .sx-tray-key:has(> .sx-tray-word) { grid-auto-flow: column; align-items: center; gap: 9px; padding: 0 14px 0 11px; }
@@ -54,20 +54,18 @@
 .sx-tray-hide:focus-visible { outline: 2px solid var(--sx-accent); outline-offset: -4px; border-radius: 10px; }
 .sx-tray-keys { display: grid; grid-auto-rows: minmax(0, 1fr); gap: var(--gap); max-width: 560px; height: calc(var(--rows) * var(--tall) + (var(--rows) - 1) * var(--gap)); margin: 0 auto; }
 .sx-tray-maths[data-hand] .sx-tray-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: stretch; gap: var(--gap); min-height: 0; }
-.sx-tray-maths[data-hand] .sx-tray-key { --face: var(--sx-tint-3); --side: transparent; min-width: 0; height: calc(100% - var(--down)); padding: 0; border-radius: 12px; box-shadow: 0 var(--down) 0 var(--side); font-size: 23px; }
+.sx-tray-maths[data-hand] .sx-tray-key { --face: var(--sx-tint-3); min-width: 0; height: 100%; padding: 0; border-radius: 12px; font-size: 23px; }
 .sx-tray-maths[data-hand] .sx-tray-key[data-words] { font-size: 18px; }
-.sx-tray-maths[data-hand] .sx-tray-key:is([data-sort='digit'], [data-sort='letter']) { --face: var(--sx-tile-face); --side: var(--sx-tile-side); font-size: 27px; }
+.sx-tray-maths[data-hand] .sx-tray-key:is([data-sort='digit'], [data-sort='letter']) { --face: var(--sx-tile-face); font-size: 27px; }
 .sx-tray-maths[data-hand] .sx-tray-key > svg { width: 27px; height: 27px; }
-:root[data-theme='dark'] .sx-tray-maths[data-hand] .sx-tray-key:is([data-sort='digit'], [data-sort='letter']) { --face: color-mix(in srgb, var(--sx-ink) 27%, var(--sx-bg)); --side: #000; }
+:root[data-theme='dark'] .sx-tray-maths[data-hand] .sx-tray-key:is([data-sort='digit'], [data-sort='letter']) { --face: color-mix(in srgb, var(--sx-ink) 27%, var(--sx-bg)); }
 .sx-tray-maths[data-hand] .sx-tray-key[data-sort='letter'] { font-family: KaTeX_Math, Georgia, serif; font-style: italic; font-size: 30px; }
 .sx-tray-maths[data-hand] .sx-tray-key[data-sort='page'] { font-size: 17px; font-weight: 600; white-space: nowrap; }
-.sx-tray-maths[data-hand] .sx-tray-key[data-sort='next'] { --face: var(--sx-accent); --side: color-mix(in srgb, var(--sx-accent) 64%, #000); color: var(--sx-accent-ink); }
-.sx-tray-maths[data-hand] .sx-tray-key[data-next='check'] { --face: var(--sx-right-face); --side: var(--sx-right-side); color: var(--sx-right-ink); }
-.sx-tray-maths[data-hand] .sx-tray-key[aria-pressed='true'] { --face: var(--sx-ink); --side: transparent; }
-.sx-tray-maths[data-hand] .sx-tray-key:active { box-shadow: none; }
+.sx-tray-maths[data-hand] .sx-tray-key[data-sort='next'] { --face: var(--sx-accent); color: var(--sx-accent-ink); }
+.sx-tray-maths[data-hand] .sx-tray-key[data-next='check'] { --face: var(--sx-right-face); color: var(--sx-right-ink); }
+.sx-tray-maths[data-hand] .sx-tray-key[aria-pressed='true'] { --face: var(--sx-ink); }
 .sx-tray-keys[data-page='letters'] { --gap: 6px; }
 .sx-tray-maths[data-hand] [data-page='letters'] .sx-tray-key[data-sort='letter'] { font-family: inherit; font-style: normal; font-size: 24px; }
 .sx-tray-maths[data-hand] [data-page='letters'] .sx-tray-row:nth-child(2) { padding: 0 5%; }
 .sx-tray-maths[data-hand] [data-page='letters'] .sx-tray-row:nth-child(4) { grid-template-columns: 1.3fr 1.3fr 3fr 1.1fr 1.6fr; }
 @media (max-height: 620px) { .sx-tray-maths[data-hand] { --tall: 43px; --gap: 6px; } .sx-tray-maths[data-own] { --tall: 39px; } }
-@media (prefers-reduced-motion: reduce) { .sx-tray-maths .sx-tray-key { transition: none; } }
