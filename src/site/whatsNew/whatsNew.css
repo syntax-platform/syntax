@@ -54,7 +54,8 @@
 
 .sx-news-short {
   display: -webkit-box;
-  overflow: hidden;
+  /* Not hidden: that can be scrolled, and the focus on a name in it pushed the first line away. */
+  overflow: clip;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
@@ -196,9 +197,8 @@ a.sx-news-point-title:active::after,
 .sx-news-fixes > summary {
   display: flex;
   align-items: center;
-  gap: 6px;
-  width: fit-content;
-  min-height: 44px;
+  justify-content: space-between;
+  min-height: 52px;
   margin-inline: -12px;
   padding-inline: 12px;
   border-radius: 14px;
@@ -230,7 +230,7 @@ a.sx-news-point-title:active::after,
   display: flex;
   align-items: center;
   gap: 14px;
-  min-height: 60px;
+  min-height: 68px;
   margin-inline: -12px;
   padding: 8px 12px;
   border-radius: 14px;
@@ -248,10 +248,10 @@ a.sx-news-point-title:active::after,
 :is(.sx-news-line, .sx-news-fixes) > summary > svg {
   flex: none;
   color: var(--sx-ink-subtle);
-  transition: transform 260ms var(--sx-ease-out-quint);
+  transition: transform 520ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-:is(.sx-news-line, .sx-news-fixes)[open] > summary > svg {
+:is(.sx-news-line, .sx-news-fixes)[open]:not([data-closing]) > summary > svg {
   transform: rotate(180deg);
 }
 
@@ -430,89 +430,58 @@ a.sx-news-point-title:focus-visible::after {
   }
 }
 
-/* The page: the place of the newest version stands still behind everything, and what is new slides up over it on a sheet
-   with round shoulders. */
-.sx-news-page {
-  --hero: 184px;
-  --column: 720px;
+[data-folds] {
+  overflow-anchor: none;
 }
 
-.sx-news-hero {
+/* The page: its name stands still in the picture behind everything, and the updates slide up over it on a sheet with round
+   shoulders. */
+.sx-news-page {
+  --column: 820px;
+}
+
+.sx-news-page > h1 {
   position: sticky;
   top: var(--sx-bar-room);
-  height: var(--hero);
-  overflow: hidden;
-  background: #0b0c10;
-}
-
-.sx-news-hero > .sx-banner.sx-banner {
-  --tall: var(--hero);
-  /* Whole pixels of the screen, and as many as the picture needs to reach both edges. */
-  --px: max(2px, round(up, 100vw / var(--across), 1px));
-  animation: sx-news-place 1100ms var(--sx-ease-out-quint) backwards;
-}
-
-.sx-news-hero-words {
-  position: absolute;
-  inset: 0 max(var(--sx-shell-pad) + 8px, (100% - var(--column)) / 2) 34px;
   display: flex;
-  flex-direction: column;
+  align-items: end;
   justify-content: center;
-  color: #fff;
-  -webkit-text-stroke: 6px #0b0c10;
-  paint-order: stroke fill;
-}
-
-.sx-news-hero-words > * {
+  height: 176px;
   margin: 0;
-  animation: sx-news-up 800ms var(--sx-ease-out-quint) backwards;
-}
-
-.sx-news-hero h1 {
-  font-size: 1.25rem;
-  font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: -0.015em;
-}
-
-.sx-news-hero p {
-  animation-delay: 60ms;
-  -webkit-text-stroke-width: 0.1em;
-  font-size: min(19vw, 84px);
+  padding: 0 var(--sx-shell-pad) 30px;
+  color: #fff;
+  -webkit-text-stroke: 0.07em #0b0c10;
+  paint-order: stroke fill;
+  font-size: min(16.6vw, 150px);
   font-weight: 800;
-  line-height: 1;
+  line-height: 0.92;
   letter-spacing: -0.06em;
   white-space: nowrap;
+  animation: sx-news-up 800ms var(--sx-ease-out-quint) backwards;
 }
 
 .sx-news-sheet {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 40px;
+  gap: 44px;
   min-height: 80svh;
-  margin-top: -30px;
-  padding: 26px max(var(--sx-shell-pad) + 8px, (100% - var(--column)) / 2) calc(var(--sx-row-room, 0px) + 48px);
-  border-radius: 30px 30px 0 0;
+  padding: 16px max(var(--sx-shell-pad), (100% - var(--column)) / 2) calc(var(--sx-row-room, 0px) + 48px);
+  border-radius: 34px 34px 0 0;
   background: var(--sx-bg);
 }
 
-/* What is on it comes up after the place, one thing after another. */
-.sx-news-latest .sx-news-who,
-.sx-news-latest .sx-news-picture,
-.sx-news-latest .sx-news-changes > ul > li,
-.sx-news-latest .sx-news-fixes,
+/* The banners come up one after another, and so does the list. */
+.sx-news-sheet > .sx-deck > li,
 .sx-news-older-head,
 .sx-news-day > h3,
 .sx-news-day > ul > li {
-  animation: sx-news-up 620ms var(--sx-ease-out-quint) 80ms backwards;
+  animation: sx-news-up 620ms var(--sx-ease-out-quint) 60ms backwards;
 }
 
-.sx-news-latest .sx-news-changes > ul > li:nth-child(1) { animation-delay: 140ms; }
-.sx-news-latest .sx-news-changes > ul > li:nth-child(2) { animation-delay: 200ms; }
-.sx-news-latest .sx-news-changes > ul > li:nth-child(n + 3) { animation-delay: 260ms; }
-.sx-news-latest .sx-news-fixes { animation-delay: 300ms; }
-.sx-news-older-head { animation-delay: 300ms; }
+.sx-news-sheet > .sx-deck > li:nth-child(2) { animation-delay: 110ms; }
+.sx-news-sheet > .sx-deck > li:nth-child(3) { animation-delay: 160ms; }
+.sx-news-sheet > .sx-deck > li:nth-child(n + 4) { animation-delay: 210ms; }
 
 /* Also as more are asked for, or found. */
 .sx-news-day > h3,
@@ -524,12 +493,6 @@ a.sx-news-point-title:focus-visible::after {
   from {
     opacity: 0;
     transform: translateY(22px);
-  }
-}
-
-@keyframes sx-news-place {
-  from {
-    transform: scale(1.08);
   }
 }
 
@@ -577,36 +540,19 @@ a.sx-news-point-title:focus-visible::after {
 }
 
 @media (min-width: 900px) {
-  .sx-news-page {
-    --hero: clamp(220px, 32svh, 300px);
+  .sx-news-page > h1 {
+    height: clamp(200px, 30svh, 320px);
+    padding-bottom: 40px;
   }
 
-  .sx-news-hero-words {
-    bottom: 48px;
-  }
-
-  .sx-news-hero h1 {
-    font-size: 1.75rem;
-  }
-
-  .sx-news-hero p {
-    font-size: clamp(88px, 14svh, 128px);
-    line-height: 0.95;
-  }
-
-  /* One ground with the bar above it, and one column to read down. */
+  /* One ground with the bar above it. */
   .sx-news-sheet {
-    gap: 64px;
-    margin-top: -56px;
-    padding-top: 48px;
+    gap: 72px;
+    padding-top: 32px;
     padding-bottom: 120px;
     border-radius: 56px 56px 0 0;
     --sx-bg: var(--sx-notch);
     --sx-tint-1: color-mix(in srgb, var(--sx-notch), var(--sx-notch-full) 6%);
-  }
-
-  .sx-news-page .sx-news-name {
-    font-size: 2.25rem;
   }
 
   .sx-news-older-head {
@@ -620,13 +566,20 @@ a.sx-news-point-title:focus-visible::after {
     animation: none;
   }
 
-  .sx-news-page :is(.sx-banner, .sx-news-hero h1, .sx-news-hero p, .sx-news-who, .sx-news-picture, .sx-news-changes li, .sx-news-fixes, .sx-news-older-head, .sx-news-day > h3, .sx-news-day li) {
+  .sx-news-page :is(h1, .sx-deck > li, .sx-news-older-head, .sx-news-day > h3, .sx-news-day li) {
     animation: none;
   }
 
   :is(.sx-news-line, .sx-news-fixes) > summary > svg,
   .sx-news-rest-arrow {
     transition: none;
+  }
+}
+
+/* Under a banner there is less room to the sides. */
+@media (max-width: 640px) {
+  .sx-deck-more .sx-news-short {
+    -webkit-line-clamp: 3;
   }
 }
 

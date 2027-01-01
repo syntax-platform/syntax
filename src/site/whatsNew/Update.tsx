@@ -8,6 +8,7 @@ import { builder } from '../maker/person'
 import { MakerName } from '../maker/MakerName'
 import { LessonPicture } from '../pixelCards/LessonTile'
 import { Banner } from './banner/Banner'
+import { BannerLine } from './banner/BannerLine'
 import { labelOf, shortLabelOf } from './banner/choose'
 import { VersionSign } from './banner/VersionSign'
 import { isBetaChange, type Change, type ChangePoint } from './changes'
@@ -53,14 +54,13 @@ function TryBeta({ change, onTryBeta }: { change: Change; onTryBeta?: () => void
 }
 
 /** One version told in full: a title with its day at the end of the same line, then what changed. */
-export function UpdateTold({ change, title = change.name, titleRef, onGo, children }: { change: Change; title?: string; titleRef?: Ref<HTMLHeadingElement>; onGo?: () => void; /** What stands between its title and what changed. */ children?: ReactNode }) {
+export function UpdateTold({ change, title = change.name, titleRef, onGo }: { change: Change; title?: string; titleRef?: Ref<HTMLHeadingElement>; onGo?: () => void }) {
   return (
     <>
       <div className="sx-news-who">
         <h2 ref={titleRef} className="sx-news-name">{title}</h2>
         <UpdateMeta change={change} />
       </div>
-      {children}
       <UpdateChanges change={change} onGo={onGo} />
     </>
   )
@@ -79,7 +79,7 @@ export function UpdateLine({ change, open, dated = true, onGo, onTryBeta }: { ch
   return (
     <li data-testid="whats-new-update" data-version={change.version}>
       <details className="sx-news-line" open={open}>
-        <summary onClick={fold}>
+        <summary onClick={event => fold(event)}>
           <VersionSign of={change} />
           <span className="sx-news-line-words">
             <strong>{change.name}</strong>
@@ -87,10 +87,36 @@ export function UpdateLine({ change, open, dated = true, onGo, onTryBeta }: { ch
           </span>
           <ChevronDown size={20} strokeWidth={2.2} aria-hidden="true" />
         </summary>
-        <div className="sx-news-line-more">
-          {picture && <UpdatePicture picture={picture} dark={dark} />}
-          <UpdateChanges change={change} plain onGo={onGo} />
-          <TryBeta change={change} onTryBeta={onTryBeta} />
+        <div>
+          <div className="sx-news-line-more">
+            {picture && <UpdatePicture picture={picture} dark={dark} />}
+            <UpdateChanges change={change} plain onGo={onGo} />
+            <TryBeta change={change} onTryBeta={onTryBeta} />
+          </div>
+        </div>
+      </details>
+    </li>
+  )
+}
+
+/** One of the newest: its banner, which opens to what changed. One is open at a time, so a press on another swaps them. */
+export function UpdateCard({ change, open, onTryBeta }: { change: Change; open?: boolean; onTryBeta?: () => void }) {
+  const dark = useShownTheme() === 'dark'
+  const { picture } = change
+  return (
+    <li data-testid="whats-new-card" data-version={change.version}>
+      <details open={open}>
+        <summary onClick={event => fold(event, true)}>
+          <Banner of={change} large={false} />
+          <BannerLine of={change} name={change.name} beta={onlyOnBeta(change)} />
+        </summary>
+        <div>
+          <div className="sx-deck-more">
+            <UpdateMeta change={change} />
+            {picture && <UpdatePicture picture={picture} dark={dark} />}
+            <UpdateChanges change={change} />
+            <TryBeta change={change} onTryBeta={onTryBeta} />
+          </div>
         </div>
       </details>
     </li>
@@ -112,8 +138,8 @@ export function UpdateChanges({ change, plain = false, onGo }: { change: Change;
       {changes.length > 0 && <ul>{changes.map(point => <li key={point.title}><Point point={plain ? { ...point, icon: undefined } : point} by={point.by ?? by} onGo={onGo} /></li>)}</ul>}
       {fixes.length > 0 && (changes.length > 0 ? (
         <details className="sx-news-fixes" data-testid="whats-new-fixes">
-          <summary onClick={fold}>{fixes.length} Small {fixes.length === 1 ? 'Fix' : 'Fixes'}<ChevronDown size={18} strokeWidth={2.2} aria-hidden="true" /></summary>
-          {list}
+          <summary onClick={event => fold(event)}>{fixes.length} Small {fixes.length === 1 ? 'Fix' : 'Fixes'}<ChevronDown size={18} strokeWidth={2.2} aria-hidden="true" /></summary>
+          <div>{list}</div>
         </details>
       ) : list)}
     </div>

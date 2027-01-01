@@ -145,7 +145,7 @@ async function takePictures(id, page, { press, at, phone }) {
   }
 }
 
-/** The version as What's New shows it: the newest at the top of the page, any other as its row, opened. */
+/** The version as What's New shows it: one of the newest as its banner, any other as its row, opened. */
 async function takeBanner(version, at) {
   const folder = path.join(ROOT, '.syntax-dev/banners')
   mkdirSync(folder, { recursive: true })
@@ -157,16 +157,13 @@ async function takeBanner(version, at) {
       await tab.goto(new URL('/whats-new', at).href, { waitUntil: 'load' })
       await tab.getByTestId('whats-new-search').waitFor()
       const file = path.join(folder, `${version}-${screen}-${time}.png`)
-      if (await tab.locator(`[data-testid="whats-new-latest"][data-version="${version}"]`).count()) {
-        await tab.waitForTimeout(800)
-        await tab.screenshot({ path: file, clip: { x: 0, y: 0, width, height: 900 } })
-      } else {
-        await tab.getByTestId('whats-new-search').fill(version)
-        const shown = tab.locator(`[data-testid="whats-new-update"][data-version="${version}"]`)
-        await shown.locator('summary').first().click({ timeout: 5000 })
-        await tab.waitForTimeout(800)
-        await shown.screenshot({ path: file })
-      }
+      const card = tab.locator(`[data-testid="whats-new-card"][data-version="${version}"]`)
+      const isCard = await card.count() > 0
+      if (!isCard) await tab.getByTestId('whats-new-search').fill(version)
+      const shown = isCard ? card : tab.locator(`[data-testid="whats-new-update"][data-version="${version}"]`)
+      if (!await shown.locator('details').first().evaluate(details => details.open)) await shown.locator('summary').first().click({ timeout: 5000 })
+      await tab.waitForTimeout(800)
+      await shown.screenshot({ path: file })
       console.log(file)
     })))
   } finally {

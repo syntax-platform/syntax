@@ -5,11 +5,9 @@ import { switchChannel } from '../core/channelPreference'
 import { Key } from '../ui/key'
 import { SearchBox } from '../ui/searchBox'
 import { byDay, CHANGES, latestChangeForChannel, type Change } from './changes'
-import { useShownTheme } from '../core/theme/colorMode'
-import { Banner } from './banner/Banner'
-import { labelOf, shortLabelOf } from './banner/choose'
+import { labelOf } from './banner/choose'
 import { dayName } from './day'
-import { UpdateLine, UpdatePicture, UpdateTold } from './Update'
+import { UpdateCard, UpdateLine } from './Update'
 import { useSeenOnScreen } from './whatsNewState'
 import './whatsNew.css'
 
@@ -19,6 +17,8 @@ export interface WhatsNewPageProps {
   onTryBeta?: (url: string) => void
 }
 
+/** How many of the newest have a banner. Older ones are a list. */
+const CARDS = 6
 /** How many older ones it lists, and how many more each time it is asked. */
 const ROWS = 12
 
@@ -28,41 +28,37 @@ const saysAll = (change: Change, words: readonly string[]) => {
 }
 
 /**
- * Every version of Syntax. The page opens in the place of the newest, which is told in full on the sheet that slides up over
- * it. Then a day at a time, one line for each older one, which opens. On Stable, what is only on Beta is among them and leads there.
+ * Every version of Syntax, on a sheet over the picture that Syntax stands in. The newest are banners that lie on each other,
+ * with one of them open. The older ones are a list, a day at a time. On Stable, what is only on Beta is among them and leads there.
  */
 export function WhatsNewPage({ channel = getChannel(), onTryBeta }: WhatsNewPageProps) {
   const [search, setSearch] = useState('')
   const [most, setMost] = useState(ROWS)
-  const dark = useShownTheme() === 'dark'
   useSeenOnScreen(true, channel)
   // `?update=v1.0.0-beta.30` leads to one version, opened.
   const asked = new URLSearchParams(useSearch()).get('update')
   useEffect(() => {
-    if (asked) document.querySelector(`.sx-news-sheet [data-version="${CSS.escape(asked)}"]`)?.scrollIntoView({ block: 'center' })
+    if (asked) document.querySelector(`.sx-news-page [data-version="${CSS.escape(asked)}"]`)?.scrollIntoView({ block: 'center' })
   }, [asked])
   const tryBeta = channel === 'stable' ? () => switchChannel('beta', { source: 'settings', navigate: onTryBeta }) : undefined
 
   const latest = latestChangeForChannel(channel)
   const words = search.toLowerCase().split(/\s+/).filter(Boolean)
   const searching = words.length > 0
-  const found = searching ? CHANGES.filter(change => saysAll(change, words)) : CHANGES.filter(change => change !== latest)
+  // On Stable what is only on Beta comes first in the list, and the banners begin with what this Syntax is.
+  const cards = latest ? CHANGES.slice(CHANGES.indexOf(latest), CHANGES.indexOf(latest) + CARDS) : []
+  const opened = cards.find(change => change.version === asked) ?? latest
+  const found = searching ? CHANGES.filter(change => saysAll(change, words)) : CHANGES.filter(change => !cards.includes(change))
   const shown = searching ? found : found.slice(0, Math.max(most, found.findIndex(change => change.version === asked) + 1))
 
   return (
     <div className="sx-news-page" data-testid="page-whats-new">
-      <header className="sx-news-hero">
-        {latest && <Banner of={latest} large titled />}
-        <div className="sx-news-hero-words">
-          <h1>What's New</h1>
-          {latest && <p>{shortLabelOf(latest) || latest.name}</p>}
-        </div>
-      </header>
+      <h1>What's New</h1>
       <div className="sx-news-sheet" data-folds="">
-        {latest && !searching && (
-          <section className="sx-news-latest" data-testid="whats-new-latest" data-version={latest.version}>
-            <UpdateTold change={latest}>{latest.picture && <UpdatePicture picture={latest.picture} dark={dark} />}</UpdateTold>
-          </section>
+        {!searching && (
+          <ul className="sx-deck" data-testid="whats-new-cards">
+            {cards.map(change => <UpdateCard key={`${change.id}${change === opened}`} change={change} open={change === opened} onTryBeta={tryBeta} />)}
+          </ul>
         )}
         <section className="sx-news-older">
           <div className="sx-news-older-head">

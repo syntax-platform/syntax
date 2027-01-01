@@ -162,14 +162,18 @@ describe("the What's New pop-up", () => {
 })
 
 describe("the What's New page", () => {
-  it('tells the newest in full, then one line for every other version', () => {
+  it('opens with the newest of its banners open, then one line for every older version', () => {
     const onTryBeta = vi.fn()
     render(<WhatsNewPage channel="stable" onTryBeta={onTryBeta} />)
     const newest = changesForChannel('stable')[0]!
-    const others = CHANGES.filter(change => change !== newest)
-    expect(screen.getByTestId('whats-new-latest').textContent).toContain(newest.name)
+    const cards = screen.getAllByTestId('whats-new-card')
+    expect(cards[0]!.textContent).toContain(newest.name)
+    expect(cards.map(card => card.querySelector('details')!.open)).toEqual(cards.map((_, i) => i === 0))
+    // Another one takes its place.
+    fireEvent.click(cards[2]!.querySelector('summary')!)
+    expect(cards.map(card => card.querySelector('details')!.open)).toEqual(cards.map((_, i) => i === 2))
     for (let more; (more = screen.queryByTestId('whats-new-show-more')); ) fireEvent.click(more)
-    expect(screen.getAllByTestId('whats-new-update')).toHaveLength(others.length)
+    expect(screen.getAllByTestId('whats-new-update')).toHaveLength(CHANGES.length - cards.length)
     fireEvent.click(screen.getAllByTestId('whats-new-try-beta')[0]!)
     expect(onTryBeta.mock.calls[0]?.[0]).toContain('?channel=beta')
   })

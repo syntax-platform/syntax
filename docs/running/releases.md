@@ -56,7 +56,7 @@ A version nobody wrote about is told by its commits: `scripts/generate-release-n
 
 **Who made it.** `by` has their names on GitHub. The app opens their profile, and on GitHub the @ is a link that also tells them. So `generate-release-notes.mjs` leaves an @ only on the people whose pull requests are in the release, and puts any other, such as `@types/node`, in backticks.
 
-**The banner.** Every version has one without any work: a place in the pixel worlds behind Syntax, chosen by its number, with the version set large (`v0.2.4`, or `v1.0.0 Beta 9`). What stands in front of the word, such as a planet, may cover the foot of a letter and never a whole one. The app, the pop-up and the website show the same one. An entry may choose any part of it:
+**The banner.** Every version has one without any work: a place in the pixel worlds behind Syntax, chosen by its number, with the version set large (`v0.2.4`, or `v1.0.0 Beta 9`). What stands in front of the word, such as a planet, may cover the foot of a letter and never a whole one. The app, the pop-up and the website show the same one. In the app the newest six are banners of one height with the version on them, and older ones a small sign of the same place, so a chosen word and a large banner only show on the website. An entry may choose any part of it:
 
 ```json
 "big": true,

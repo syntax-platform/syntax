@@ -247,7 +247,7 @@ function arrange({ still = false, releaseMs }: { still?: boolean; releaseMs?: nu
 const same = (a: Pose, b: Pose) => a.x === b.x && a.y === b.y && a.s === b.s && a.o === b.o
 
 function leave(win: Win, released?: number) {
-  const ms = released ?? (phone ? 380 : win.el.dataset.side !== undefined ? 300 : 220)
+  const ms = released ?? (phone ? 380 : 300)
   win.leaving = true
   const at = win.to!
   if (ms === 0) return win.gone()

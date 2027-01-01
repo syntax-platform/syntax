@@ -197,7 +197,7 @@
    opened has its words on a sheet over its own foot. */
 .sx-deck {
   --shoulder: 26px;
-  --row: 128px;
+  --row: 124px;
   --line: 3px;
   margin: 0;
   padding: 0;
@@ -234,8 +234,7 @@
   top: calc(var(--row) - var(--shoulder) + 0.87 * min(170px, 74cqw / var(--wide)));
 }
 
-.sx-deck summary,
-.sx-deck-plain {
+.sx-deck > li > details > summary {
   position: relative;
   display: block;
   border-radius: var(--shoulder) var(--shoulder) 0 0;
@@ -245,23 +244,17 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-.sx-deck-plain {
-  cursor: auto;
-}
-
-.sx-deck > li:last-child > details:not([open]) > summary,
-.sx-deck > li:last-child > .sx-deck-plain {
+.sx-deck > li:last-child > details:not([open]) > summary {
   border-radius: var(--shoulder);
 }
 
-.sx-deck summary::-webkit-details-marker {
+.sx-deck > li > details > summary::-webkit-details-marker {
   display: none;
 }
 
-.sx-deck summary:focus-visible {
-  z-index: 1;
+.sx-deck > li > details > summary:focus-visible {
   outline: 3px solid var(--sx-accent);
-  outline-offset: 3px;
+  outline-offset: -3px;
 }
 
 /* "0.2.28 Nothing Missed": every number and every name begins at one edge, so a list of them is read straight down. */
@@ -275,11 +268,27 @@
   color: #fff;
 }
 
+/* The dark at the left lets the words be plain white. */
+.sx-deck > li > details > summary .sx-banner:not([data-large]) .sx-banner-place::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to right, rgb(0 0 0 / 72%) 50%, transparent);
+}
+
+.sx-deck > li > details > summary .sx-banner:not([data-large]) {
+  --tall: var(--row);
+}
+
+/* A large one, on the website, shows the app undimmed, so there the words have an edge. */
+.sx-banner[data-large] + .sx-deck-line > .sx-deck-words {
+  -webkit-text-stroke: 5px #0b0c10;
+  paint-order: stroke fill;
+}
+
 .sx-deck-words {
   flex: 1;
   min-width: 0;
-  -webkit-text-stroke: 5px #0b0c10;
-  paint-order: stroke fill;
 }
 
 .sx-deck-version {
@@ -315,10 +324,10 @@
   flex: none;
   width: 32px;
   height: 32px;
-  transition: transform 260ms var(--sx-ease-out-quint);
+  transition: transform 520ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-.sx-deck details[open] .sx-deck-line > svg {
+.sx-deck details[open]:not([data-closing]) .sx-deck-line > svg {
   transform: rotate(180deg);
 }
 
@@ -341,17 +350,17 @@
 }
 
 @media (min-width: 900px) {
+  .sx-deck > li > details > summary .sx-banner:not([data-large]) .sx-banner-place::after {
+    background: linear-gradient(to right, rgb(0 0 0 / 72%) 30%, transparent 78%);
+  }
+
   .sx-deck {
     --shoulder: 32px;
-    --row: 160px;
+    --row: 148px;
   }
 
   .sx-deck-line {
     inset-inline: 32px 28px;
-  }
-
-  .sx-deck-words {
-    -webkit-text-stroke-width: 6px;
   }
 
   .sx-deck-version {
@@ -378,7 +387,7 @@
 }
 
 @media (hover: hover) {
-  .sx-deck summary:hover .sx-deck-words {
+  .sx-deck > li > details > summary:hover .sx-deck-words {
     transform: translateX(6px);
   }
 }

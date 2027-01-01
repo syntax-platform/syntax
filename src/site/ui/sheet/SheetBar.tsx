@@ -20,7 +20,7 @@ export function SheetBar({ title, ground, className, children }: { title: RefObj
     return () => watch.disconnect()
   }, [title])
   return (
-    <div className="sx-sheet-bar" aria-hidden="true" data-shown={shown || undefined} data-pictured={ground ? '' : undefined} data-testid="sheet-bar">
+    <div className="sx-sheet-bar" aria-hidden="true" data-stays="" data-shown={shown || undefined} data-pictured={ground ? '' : undefined} data-testid="sheet-bar">
       <div className={className}>
         {ground}
         <p>{children}</p>
