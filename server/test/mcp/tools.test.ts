@@ -3,6 +3,7 @@ import { after, before, it } from 'node:test'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { ACTIONS, MCP_APP_MIME_TYPE, MCP_APP_RESOURCE_URI, type CourseJobSnapshot } from '@syntax-platform/course/actions'
+import { QUESTIONS_URI } from '@syntax-platform/mcp/first-questions'
 import { lessonTypesFor } from '../../src/tools.ts'
 import { sampleCourse, setupHttp } from './setup.ts'
 
@@ -70,10 +71,9 @@ it('connects a real MCP client, lists ~8 KB of tools, builds a course with every
       .sort()
     assert.deepEqual(cardTools, ['edit_course', 'publish_course', 'write_lesson'])
 
-    // Resources: the card is listed and readable with MCP App MIME type.
+    // Resources: the first questions and the course are listed, and readable with MCP App MIME type.
     const resources = await mcpAnn.client.listResources()
-    assert.equal(resources.resources.length, 1)
-    assert.equal(resources.resources[0]!.uri, MCP_APP_RESOURCE_URI)
+    assert.deepEqual(resources.resources.map(one => one.uri), [QUESTIONS_URI, MCP_APP_RESOURCE_URI])
     assert.equal(resources.resources[0]!.mimeType, MCP_APP_MIME_TYPE)
     const htmlRes = await mcpAnn.client.readResource({ uri: MCP_APP_RESOURCE_URI })
     assert.equal(htmlRes.contents[0]!.mimeType, MCP_APP_MIME_TYPE)
