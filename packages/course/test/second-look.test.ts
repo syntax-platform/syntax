@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { PageDoc } from '../src/doc.js'
-import { bestLooked, joinedPages, lookedNotes, splitPages, unclear, withChanges } from '../src/second-look.js'
+import { bestLooked, joinedPages, lookedNotes, onlySplit, splitPages, unclear, withChanges } from '../src/second-look.js'
 
 const text = (body: string) => ({ id: 't', kind: 'text', input: { body } }) as PageDoc
 
@@ -52,5 +52,13 @@ describe('the second look', () => {
   it('does not mark a plain because or so with its one cause', () => {
     expect(unclear('Light bends when it comes out of water, so the straw looks bent to anyone who looks at it from the side.')).toEqual([])
     expect(unclear('The cork is lighter, so it rises, and the stone is heavier, so it sinks.')[0]!.why).toMatch(/It says two things/)
+  })
+
+  it('tells a fix that only adds full stops from one that says it plainly', () => {
+    const sentence = 'Python counts from 0, so the first item is at index 0, the second at index 1, and so on.'
+    expect(onlySplit({ sentence, becomes: 'Python counts from 0. The first item is at index 0. The second item is at index 1.' })).toBe(true)
+    expect(onlySplit({ sentence, becomes: 'Counting in Python starts at 0.' })).toBe(false)
+    const { notes } = lookedNotes([text(sentence)], [{ at: 0, changes: [{ sentence, becomes: 'Python counts from 0. The first item is at index 0. The second item is at index 1.' }] }])
+    expect(notes.get(0)!.join(' ')).toMatch(/you split it/)
   })
 })

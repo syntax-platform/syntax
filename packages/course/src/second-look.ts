@@ -127,6 +127,18 @@ export function answersNext(pages: readonly PageDoc[], at: number, text: string)
   return done ? `It works out ${done}, which the question after it asks, so that question is answered before it is asked. Take other numbers here.` : null
 }
 
+/** The words of a sentence that carry its meaning: not its code, maths or short words. */
+const wordsOf = (text: string) => new Set(proseOf(text).toLowerCase().match(/[a-z']{3,}/g) ?? [])
+const stops = (text: string) => (text.match(/[.!?](?=\s|$)/g) ?? []).length
+/** A fix that is the same words with more full stops: it says nothing more plainly. */
+export function onlySplit({ sentence, becomes }: Change): boolean {
+  if (typeof becomes !== 'string' || stops(becomes) <= stops(sentence)) return false
+  const old = wordsOf(sentence)
+  const now = [...wordsOf(becomes)]
+  const same = now.filter(word => old.has(word)).length
+  return now.length > 0 && same / now.length >= 0.8 && same / Math.max(1, old.size) >= 0.7
+}
+
 const isChange = (one: unknown): one is Change => !!one && typeof one === 'object' && typeof (one as Change).sentence === 'string'
 
 /** The explanations with their fixes made, and what is still wrong, by page. A page with no notes passed. */
@@ -145,6 +157,7 @@ export function lookedNotes(pages: readonly PageDoc[], sent: unknown): { texts: 
     if (changes.length < one.changes.length) found.push('Each change needs "sentence", copied from the explanation, and "becomes".')
     const { text, missing } = withChanges(said, changes)
     texts.set(at, text)
+    for (const change of changes.filter(onlySplit)) found.push(`"${change.becomes.trim()}": you split it. Say what it means instead, in plain words, as if the old sentence wasn't there.`)
     for (const sentence of missing) found.push(`"${sentence}" is not in the explanation. Copy the sentence exactly as it stands.`)
     const words = mostWords(text)
     if (words > Math.max(MOST_WORDS, wordCount(proseOf(said)))) found.push(`A page of it has ${words} words now, not counting maths and code, and about ${MOST_WORDS} is plenty. If it says two things, give the other its own page.`)

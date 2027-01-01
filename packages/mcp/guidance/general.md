@@ -162,6 +162,8 @@ Bullets are for separate points, like steps to follow. If the bullets join back 
 
 ### Now Fix Yours
 
+When a sentence fails, ask what it's trying to say. Then say that in plain words, as if the old sentence wasn't there: the point first, details after, and a new word only after the thing it names. The same words with more full stops is not a fix.
+
 Syntax has marked some sentences already, and says what is wrong with each. Fix those, and any others that aren't simple and clear. A sentence that already is stays as it is.
 
 A fix can be as big as the problem: one sentence, a few in a row, or the whole explanation when the page fails. If the page says two things and both are needed, put --- on a line of its own between them, and the second becomes a page of its own. Never cut what the page needs. Keep every program, every line of maths on its own, and every bold word. If nothing needs fixing, send no changes.

@@ -61,8 +61,9 @@ The second look asks one thing of every sentence: is it simple and clear? Simple
 > Before: "The numbers a for loop prints come from its start and its change. Here `i` starts at 10 and `i--` takes 1 away each run, so the loop prints 10, then 9, and so on."
 > After: "This loop counts down. `i` starts at 10, and `i--` takes 1 away each time round. So it prints 10, 9, 8 and on down to 1."
 
-> Before: "A **while loop** runs its lines as long as its condition is true. It checks the condition before each run, so when the counter reaches the limit, the condition is false and the loop stops."
-> After: "A **while loop** runs its lines again and again while its condition is true. Before each run, it checks the condition again. Once the condition is false, the loop stops."
+> Before: "Every item in a list has a position, called its **index**. Python counts from 0, so the first item is at index 0, the second at index 1, and so on."
+> Not a fix: "Every item in a list has a position, called its **index**. Python counts from 0. The first item is at index 0. The second item is at index 1." (the same hard words, with more full stops)
+> After: "Counting in Python starts at 0. So in this list, Ana is number 0 and Ben is number 1. / ```python / names = ["Ana", "Ben", "Chloe"] / print(names[0]) / ``` / This prints `Ana`. The number in the brackets is called the **index**."
 
 > Before: "A loop can keep a total that grows each time. Put the total in a variable **before** the loop. Each run adds the current number to it with `total += i;`, which means `total = total + i`. The total is set to 0 before the loop, so it is not reset on each run. After the last run it holds the sum of all the numbers."
 > After: "To add up numbers in a loop, keep the sum in a variable called `total`. Make it **before** the loop and start it at 0. Then each time round, `total += i;` adds the next number to it. / --- / If you made `total` inside the loop, it would go back to 0 on every turn. Making it before the loop means it keeps the sum from one turn to the next."
