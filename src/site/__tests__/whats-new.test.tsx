@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { dayName } from '../whatsNew/day'
 import { byDay, CHANGES, changesForChannel, changesSince, oneForEachVersion, type Change } from '../whatsNew/changes'
 import { OPEN_AFTER_MS, WhatsNew } from '../whatsNew/WhatsNew'
 import { UpdateTold } from '../whatsNew/Update'
@@ -216,10 +217,10 @@ describe('the list of updates', () => {
 
   it('says who made it, folds the small fixes away, and opens what can be seen', () => {
     render(<UpdateTold change={{ id: 'x', name: 'Shelves', date: '2026-12-21', by: ['ada', 'lin'], changes: [{ title: 'Sort by Subject', text: 'Press Sort.', to: '/library' }], fixes: ['Search finds it.'] }} />)
-    expect(screen.getAllByTestId('whats-new-by')[0]!.textContent).toBe('@ada and @lin')
+    expect(screen.getAllByTestId('whats-new-by')[0]!.textContent).toBe('A@ada and L@lin')
     expect(screen.getAllByText('@lin')[0]!.closest('a')!.getAttribute('href')).toBe('https://github.com/lin')
     expect(screen.getByText('Sort by Subject').closest('a')!.getAttribute('href')).toBe('/library')
-    expect(screen.getByTestId('whats-new-fixes').textContent).toBe('1 Small FixSearch finds it. @ada and @lin')
+    expect(screen.getByTestId('whats-new-fixes').textContent).toBe('1 Small FixSearch finds it. A@ada and L@lin')
     expect((screen.getByTestId('whats-new-fixes') as HTMLDetailsElement).open).toBe(false)
   })
 })
@@ -244,6 +245,11 @@ it('makes a button only of words that were cut off, and shows the rest when it i
 
 it('names who made each change at that change, and opens a new course from its row', () => {
   render(<UpdateTold change={{ id: 'x', date: '2026-12-24', name: 'Two', by: ['ada'], changes: [{ title: 'Hers', text: 'One.' }, { title: 'Clocks', course: 'sample-modular-clocks', by: ['lin'] }], fixes: ['Mended.'] }} />)
-  expect(screen.getAllByTestId('whats-new-by').map(by => by.textContent)).toEqual(['@ada', '@lin', '@ada'])
+  expect(screen.getAllByTestId('whats-new-by').map(by => by.textContent)).toEqual(['A@ada', 'L@lin', 'A@ada'])
   expect(screen.getByText('Clocks').getAttribute('href')).toBe('/course/sample-modular-clocks')
+})
+
+it('says a day as people do, with its year only when it could be another', () => {
+  const now = new Date(2027, 0, 1, 23)
+  expect(['2027-01-01', '2026-12-31', '2026-12-24', '2026-01-24'].map(day => dayName(day, now))).toEqual(['Today', 'Yesterday', '24 December', '24 January 2026'])
 })

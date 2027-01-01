@@ -18,7 +18,7 @@ export const onlyOnBeta = (change: Change, channel = getChannel()) => channel ==
 
 /** "@jacubDev and @ada", each of them opening a profile. */
 function Makers({ names }: { names: readonly string[] }) {
-  return <span className="sx-news-by" data-testid="whats-new-by">{names.map((name, i) => <span key={name}>{i > 0 && (i === names.length - 1 ? ' and ' : ', ')}<MakerName person={builder(name)} /></span>)}</span>
+  return <span className="sx-news-by" data-testid="whats-new-by">{names.map((name, i) => <span key={name}>{i > 0 && (i === names.length - 1 ? ' and ' : ', ')}<MakerName person={builder(name)} picture /></span>)}</span>
 }
 
 /** Its day. Who made it stands at each change, and here only when there is none. */
@@ -76,9 +76,10 @@ export function UpdateTold({ change, onGo }: { change: Change; onGo?: () => void
     <>
       <div className="sx-news-who">
         <h2 className="sx-news-name">{change.name}</h2>
+        {change.intro && <p className="sx-news-intro"><Short of={change.name}>{change.intro}</Short></p>}
         <UpdateMeta change={change} />
       </div>
-      <UpdateChanges change={change} onGo={onGo} />
+      <UpdateChanges change={change} told onGo={onGo} />
     </>
   )
 }
@@ -103,12 +104,12 @@ export function UpdateLine({ change, onGo }: { change: Change; onGo?: () => void
 }
 
 /** What changed: a row for each thing that matters, as in every list of Syntax, and the small fixes folded away under them. */
-export function UpdateChanges({ change, onGo }: { change: Change; onGo?: () => void }) {
+export function UpdateChanges({ change, told = false, onGo }: { change: Change; /** Its sentence is said already, under its name. */ told?: boolean; onGo?: () => void }) {
   const { intro, changes, fixes = [], by = [] } = change
   const list = <ul className="sx-news-fix-list">{fixes.map(fix => <li key={fix}>{fix} {by.length > 0 && <Makers names={by} />}</li>)}</ul>
   return (
     <div className="sx-news-changes">
-      {intro && <p className="sx-news-intro"><Short of={change.name}>{intro}</Short></p>}
+      {intro && !told && <p className="sx-news-intro"><Short of={change.name}>{intro}</Short></p>}
       {changes.length > 0 && <ul>{changes.map(point => <li key={point.title}><Point point={point} by={point.by ?? by} onGo={onGo} /></li>)}</ul>}
       {fixes.length > 0 && (changes.length > 0 ? (
         <details className="sx-news-fixes" data-testid="whats-new-fixes">
@@ -152,15 +153,13 @@ function Point({ point: { title, text, to, art, course: id }, by, onGo }: { poin
   const href = course ? `/course/${encodeURIComponent(course.id)}` : to
   const picture = course ? { id: course.id, hue: course.cover.hue, art: course.cover.art } : art && { id: title, hue: art.on, art: `sculpted:${art.shape}` as const }
   return (
-    <div className="sx-news-point">
+    <div className="sx-news-point" data-by={by.length > 0 || undefined}>
       {picture && <span className="sx-news-point-picture"><LessonPicture lesson={picture} /></span>}
       <div className="sx-news-point-words">
         {href ? <Link className="sx-news-point-title" href={href} onClick={onGo}>{title}</Link> : <strong className="sx-news-point-title">{title}</strong>}
-        <div className="sx-news-said">
-          {text && <Short of={title}>{text}</Short>}
-          {by.length > 0 && <Makers names={by} />}
-        </div>
+        {text && <Short of={title}>{text}</Short>}
       </div>
+      {by.length > 0 && <Makers names={by} />}
       {href && <ChevronRight size={18} strokeWidth={2.2} aria-hidden="true" />}
     </div>
   )

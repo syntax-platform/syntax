@@ -6,7 +6,6 @@
   flex-wrap: wrap;
   margin: 0;
   color: var(--sx-ink);
-  font-size: var(--sx-text-meta);
   font-weight: 500;
   line-height: 1.5;
   font-variant-numeric: tabular-nums;
@@ -36,7 +35,7 @@
 }
 
 .sx-news-name {
-  margin: 0 0 2px;
+  margin: 0 0 4px;
   font-size: 1.75rem;
   font-weight: 800;
   line-height: 1.08;
@@ -99,12 +98,8 @@
   list-style: none;
 }
 
-.sx-news-who + .sx-news-changes {
-  margin-top: 8px;
-}
-
-.sx-news-who + .sx-news-changes > .sx-news-intro {
-  text-align: center;
+.sx-news-who > .sx-news-intro {
+  margin-bottom: 4px;
   text-wrap: balance;
 }
 
@@ -115,24 +110,24 @@
 /* One thing that changed, as a row of any list: its picture, what someone can do now, and who made it. */
 .sx-news-point {
   position: relative;
-  display: flex;
+  display: grid;
+  grid-template: 'picture words by arrow' / auto minmax(0, 1fr) auto auto;
   align-items: center;
-  gap: 14px;
-  min-height: 68px;
+  min-height: 72px;
   margin-inline: -12px;
-  padding: 7px 12px;
+  padding: 8px 12px;
   border-radius: 16px;
   color: var(--sx-ink);
 }
 
 .sx-news-point-picture {
-  flex: none;
-  width: 68px;
+  grid-area: picture;
+  width: 76px;
+  margin-right: 14px;
 }
 
 .sx-news-point-words {
-  flex: 1;
-  min-width: 0;
+  grid-area: words;
 }
 
 .sx-news-point-title {
@@ -152,24 +147,45 @@ a.sx-news-point-title::after {
   border-radius: 16px;
 }
 
-.sx-news-said {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 8px;
+.sx-news-point-words > .sx-news-short {
   margin-top: 2px;
   font-size: var(--sx-text-meta);
   font-weight: 500;
   line-height: 1.4;
 }
 
+/* A maker is a small picture and a name here, which needs no line under it to look pressable. */
 .sx-news-by {
   position: relative;
   z-index: 1;
+  font-size: var(--sx-text-meta);
   white-space: nowrap;
 }
 
+.sx-news-by .sx-maker-name {
+  gap: 5px;
+  font-weight: 600;
+  vertical-align: middle;
+}
+
+.sx-news-by .sx-maker-name > span:last-child {
+  text-decoration-color: transparent;
+}
+
+.sx-news-by .sx-maker-name-picture {
+  width: 18px;
+  height: 18px;
+  font-size: 10px;
+}
+
+.sx-news-point > .sx-news-by {
+  grid-area: by;
+  margin-left: 16px;
+}
+
 .sx-news-point > svg {
-  flex: none;
+  grid-area: arrow;
+  margin-left: 10px;
   color: var(--sx-ink-subtle);
 }
 
@@ -255,23 +271,23 @@ a.sx-news-point-title:active::after,
   display: flex;
   align-items: center;
   gap: 14px;
-  min-height: 68px;
+  min-height: 58px;
   margin-inline: -12px;
-  padding: 7px 12px;
+  padding: 6px 12px;
   border-radius: 16px;
 }
 
 .sx-news-line-place {
   flex: none;
-  width: 68px;
-  height: 51px;
+  width: 60px;
+  height: 45px;
   overflow: hidden;
-  border-radius: 11px;
+  border-radius: 10px;
 }
 
 /* A banner as small as a stamp: one pixel of the art to one of the screen. */
 .sx-news-line-place > .sx-banner.sx-banner {
-  --tall: 51px;
+  --tall: 45px;
   --px: 1px;
   --look: 50cqw;
 }
@@ -333,6 +349,10 @@ a.sx-news-point-title:focus-visible::after {
     background: var(--sx-tint-1);
   }
 
+  .sx-news-by .sx-maker-name:hover > span:last-child {
+    text-decoration-color: currentColor;
+  }
+
   a.sx-news-point-title:hover::after,
   .sx-news-rest:hover {
     background: color-mix(in srgb, var(--sx-ink) 4%, transparent);
@@ -386,9 +406,14 @@ a.sx-news-point-title:focus-visible::after {
     font-size: 1.5rem;
   }
 
-  /* Under the words in every row, never beside one and under the next. */
-  .sx-news-said > .sx-news-by {
-    flex-basis: 100%;
+  .sx-news-point[data-by] {
+    grid-template: 'picture words arrow' auto 'picture by arrow' auto / auto minmax(0, 1fr) auto;
+    align-content: center;
+  }
+
+  .sx-news-point[data-by] > .sx-news-by {
+    margin: 4px 0 0;
+    line-height: 1;
   }
 
   :is(.sx-whats-new-place, .sx-news-latest):not([data-pictured]) .sx-banner-place > b {

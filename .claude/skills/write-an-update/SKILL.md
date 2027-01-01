@@ -16,9 +16,8 @@ Write it in the same pull request as the change, under the next Beta's number (t
   "date": "2027-01-01",
   "name": "Simulations and Working Out",
   "by": ["jacubDev"],
-  "intro": "Two new ways to answer in new courses.",
   "changes": [
-    { "title": "Answer With a Simulation", "text": "Move it until it shows the answer.", "art": { "shape": "beaker-in-blue", "on": "amber" } }
+    { "title": "Answer With a Simulation", "text": "In new courses, you set one up.", "art": { "shape": "beaker-in-blue", "on": "amber" } }
   ],
   "fixes": ["Lessons with two sides use the whole window, with one line between the sides."]
 }
@@ -41,10 +40,10 @@ Name it after what is in it, in 2 to 5 words, as you would say it to a friend. S
 ## 3. Write one change
 
 - **Title:** 30 characters at most, so it stays on one line of a phone. What you can do now, starting with what you do: "See How Long a Course Will Be".
-- **Text:** one short sentence, **40 characters at most**, which is one line of a phone. People glance at this, they do not read it. Say the one thing that matters and leave the rest to be found. What does not fit in two lines is cut off with "…".
-- **Who gets it,** when it is not everybody, goes in the intro: "in new courses".
+- **Text:** one short sentence, **38 characters at most**, which is one line of a phone. People glance at this, they do not read it. Say the one thing that matters and leave the rest to be found. What does not fit in two lines is cut off with "…".
+- **Who gets it,** when it is not everybody, goes first: "In new courses, you set one up."
 - **Art:** the thing itself, from `packages/course/src/shape-names.ts`, `-in-` red, green, blue, brown, gold or white, on a cover colour that sets it off.
-- **Intro:** only when it says something the changes do not, in 60 characters. A fix takes 80.
+- **Intro:** leave it out. Only a version whose changes need a sentence in common has one, in 60 characters. A fix takes 80.
 - **New course:** `"course": "its-id"` instead of art. It brings its own picture and opens when pressed.
 - **by:** everybody who made the update, by their name on GitHub, without the @. Never anyone else, for GitHub tells each of them. The names stand at every change. When somebody else made one of them, give that change a `by` of its own.
 
@@ -54,7 +53,7 @@ Use the words on the screen. A learner does not know MCP, guidance, lesson type,
 
 | What the commit said | What we tell people |
 | --- | --- |
-| **Lesson.** Change a PhET simulation and have it checked. | **Answer With a Simulation.** Move it until it shows the answer. |
+| **Lesson.** Change a PhET simulation and have it checked. | **Answer With a Simulation.** In new courses, you set one up. |
 | **Create.** One card for each first question. | **See How Long a Course Will Be.** A slider in your AI shows the minutes. |
 | **Mcp.** Keep the reason when an explanation is told again, and join short lines. | A fix: A shorter explanation still says why something is true. |
 | **Course.** Give maths and science a simulation type of their own. | Nothing. It is how the first one is built. |

@@ -134,3 +134,11 @@ export function drawAhead(courses: readonly Pick<CourseCoverCourse, 'id' | 'hue'
     return [false, true].map(bare => ({ picture: { scene, hue, dark, w: STAGE_W, h: STAGE_H, foil: false, bare } }))
   })))
 }
+
+/** Draws these lesson pictures before any other, in the theme of now, for something that opens only once they are drawn. */
+export function drawFirst(lessons: readonly Pick<CourseCoverCourse, 'id' | 'hue' | 'art'>[]): Promise<unknown> {
+  const dark = document.documentElement.dataset.theme === 'dark'
+  return Promise.all(lessons.map(({ id, hue, art }) => new Promise<void>(put => {
+    later([{ picture: { scene: sceneForLesson(id, art), hue, dark, w: STAGE_W, h: STAGE_H, foil: false, bare: false }, put }], true)
+  })))
+}

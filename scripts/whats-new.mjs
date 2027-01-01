@@ -19,7 +19,7 @@ const DEV = 'http://localhost:5189'
 const MOST_KB = 200
 /** One short sentence: more than this is cut off on a phone (Short in src/site/whatsNew/Update.tsx). */
 const MOST_TITLE = 30
-const MOST_TEXT = 40
+const MOST_TEXT = 38
 const MOST_INTRO = 60
 const MOST_FIX = 80
 const TIMES = [['day', 'light'], ['night', 'dark']]

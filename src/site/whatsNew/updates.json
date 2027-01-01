@@ -7,11 +7,10 @@
     "by": [
       "jacubDev"
     ],
-    "intro": "Two new ways to answer in new courses.",
     "changes": [
       {
         "title": "Answer With a Simulation",
-        "text": "Move it until it shows the answer.",
+        "text": "In new courses, you set one up.",
         "art": {
           "shape": "beaker-in-blue",
           "on": "amber"
@@ -19,7 +18,7 @@
       },
       {
         "title": "Work Out Maths in the Lesson",
-        "text": "Write or type your steps on the screen.",
+        "text": "In new courses, you write your steps.",
         "art": {
           "shape": "pencil-in-gold",
           "on": "blue"

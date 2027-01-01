@@ -58,7 +58,7 @@ it('says what is wrong in the words of an update', () => {
   expect(wrong({ changes: [{ title: 'A New Lesson Type' }] })).toContain('only builders know')
   expect(wrong({ changes: [{ title: 'A Lamp', art: { shape: 'no-such-thing-in-gold', on: 'blue' } }] })).toContain('no shape')
   expect(wrong({ intro: 'A sentence that goes on and on, long after everybody has stopped reading it.' })).toContain('60 characters')
-  expect(wrong({ changes: [{ title: 'A Lamp', text: 'A sentence that goes on and on, long after everybody has stopped reading.' }] })).toContain('40 stay on one line')
+  expect(wrong({ changes: [{ title: 'A Lamp', text: 'A sentence that goes on and on, long after everybody has stopped reading.' }] })).toContain('38 stay on one line')
   expect(wrong({ changes: [{ title: 'A Title That Goes On and On and On' }] })).toContain('A title of 30')
   expect(wrong({ changes: [], fixes: [] })).toContain('1 to 9 together')
 })
