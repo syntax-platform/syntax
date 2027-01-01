@@ -19,14 +19,22 @@ describe('what a reader trips on', () => {
     expect(stumbles('For $a = 2$ and $b = 3$: So $a + b = 5$.')).toEqual([])
   })
   it('asks for an example where a method has to be seen', () => {
-    const told = 'To expand, multiply every term in one bracket by every term in the other.'
+    const told = 'To expand $(x + 1)(x + 2)$, multiply each term in one bracket by each in the other.'
     expect(stumbles(told, 'maths')).toEqual([expect.stringMatching(/^It shows no example\. Add one small sum/)])
     expect(stumbles(told)).toEqual([])
     expect(stumbles(`${told}\n\n$(x + 1)(x + 2) = x^2 + 3x + 2$`, 'maths')).toEqual([])
     expect(stumbles('By the end you can read a graph and say where it turns.', 'maths')).toEqual([])
   })
-  it('names an example that comes first, a page that is too full, and filler', () => {
-    expect(stumbles('$17 - 12 = 5$\n\nSo it is 5 in the evening.')).toEqual([expect.stringMatching(/^It opens with the example/)])
+  it('lets the case come first, and quotes a sentence in maths that has nothing to picture', () => {
+    expect(stumbles('$17 - 12 = 5$\n\nSo it is 5 in the evening.', 'maths')).toEqual([])
+    const claim = 'One equation with two unknowns has many solutions, where a solution makes it true.'
+    expect(stumbles(`${claim}\n\n$3 + 7 = 10$`, 'maths')).toEqual([expect.stringMatching(/^"One equation with two unknowns.*" has nothing to picture/)])
+    expect(stumbles(`${claim}\n\n$3 + 7 = 10$`)).toEqual([])
+    expect(stumbles('A ramp rises 2 m for every 10 m along it. That steepness is its **slope**.\n\n$2 \\div 10 = 0.2$', 'maths')).toEqual([])
+    expect(stumbles('Two unknowns need two equations.\n\n$3 + 7 = 10$', 'maths')).toEqual([expect.stringMatching(/has nothing to picture/)])
+    expect(stumbles('$x + y = 10$ could be 3 and 7, or 6 and 4. Add $x - y = 4$, and only one pair fits both.\n\n$7 - 3 = 4$', 'maths')).toEqual([])
+  })
+  it('names a page that is too full, and filler', () => {
     expect(stumbles('Yeast eats the sugar in the dough and gives off gas. '.repeat(7))).toEqual([expect.stringMatching(/^It has 77 words\. Say it in about 40/)])
     expect(stumbles('A loop has a counter, here $i = 0$.\n\n```java\nint i = 0;\n```')).toEqual([expect.stringMatching(/^Code stands between \$ signs/)])
     expect(stumbles('A for loop has three parts. The start sets the counter, and the test says when to stop.')).toEqual([expect.stringMatching(/^It tells of three parts in sentences/)])

@@ -9,7 +9,7 @@ Every example below is about something else on purpose: bread, gears, tides, bus
 1. **Let them try before you tell.** Two or three small tries, one thing changed each time, then one short page that names what they found.
 2. **Explain the cause.** Say what does what to which, joined with because, so, until or but. Never retell the sum they just did.
 3. **Talk about this page.** Use their numbers, their line, the picture in front of them. A sentence that would fit in any textbook is cut.
-4. **Say what it is, plainly.** One short sentence, then bullets or one small example. A new word is in bold, with what it means in the same line.
+4. **Show it, then say it.** A small case with real numbers or a real line first, then what it shows. A new word only after they have seen the thing, and only if they need it.
 5. **The picture is the question.** If the idea has to be seen, draw it, and ask for what they can work out from it. Never describe a picture in words.
 6. **A wrong answer gets what that answer would cause**, and the one link it broke. Keep what they had right. Never only "try again", never only a question.
 7. **Short, clear sentences in everyday words**, joined by their cause. No jargon, no clever lines, no praise, no summary.
@@ -55,11 +55,11 @@ Usually 4 to 6 pages, each with one thing to do. Stop when the next page would o
 
 This holds for every word a learner reads: explanations, questions, replies and titles. You know this well, and you are showing it to one person beside you. They should get it, not admire the sentence.
 
-- **Direct.** The first sentence says the thing. Nothing warms up before it or sums up after it.
-- **Specific.** Name the thing on the page and its number. Say how, not only that: "each line on the jug is 100 mL", not "the lines show it".
-- **Plain.** Use the word you would say out loud: "Put 4 in place of $x$", not "substitute the value into the expression". A school word comes only if they need it, in bold, with its meaning in the same sentence.
+- **Direct.** The first sentence is about the thing itself, with its numbers. Nothing warms up before it or sums up after it.
+- **Something to picture.** Every sentence has a number, a named thing or a line of code in it. "A bigger gear turns more slowly" has none: "the 40-tooth gear turns once while the 10-tooth gear turns 4 times". Say how, not only that: "each line on the jug is 100 mL", not "the lines show it".
+- **Plain.** Use the word you would say out loud: "Put 4 in place of $x$", not "substitute the value into the expression". A school word comes only if the next question needs it, after they have seen the thing, in its own sentence: "That is its **speed**."
 - **You, and the thing.** "You" for what the learner does, the thing's own name for what it does. Not "we", "let's" or "one".
-- **Joined.** Keep a cause and what it does in one sentence, with because, so, but or when, and what belongs together in one paragraph. Sentences have 10 to 20 words, as the idea needs. Never two short sentences where one would do, and never a short line for effect.
+- **Joined.** Keep a cause and what it does in one sentence, with because, so, but or when, and what belongs together in one paragraph. A short sentence is right when it says what they can see: "Now only one pair fits." Never a short line for effect.
 - **Honest.** Say when a rule holds: "With no air in the way, a hammer and a feather land together." Real numbers and units. No made-up people or stories.
 - **Calm punctuation.** Full stops and commas. A colon only before a list or an example. No em dashes, exclamation marks, emoji, trailing dots, or questions you answer yourself.
 
@@ -68,8 +68,6 @@ The same thought three ways:
 - Chopped: "Yeast eats sugar. It makes gas. The gas is trapped. The dough rises."
 - Stuffed: "Yeast metabolises the sugars, producing gas that becomes trapped, thereby causing the dough to rise."
 - Right: "Yeast eats the sugar in the dough and gives off gas. The gas cannot get out, so the dough rises."
-
-These make writing sound made by a machine.
 
 | Instead of | Write |
 | --- | --- |
@@ -86,38 +84,34 @@ Write for somebody who has never seen this, reads it once on a phone, and then t
 
 ### The Shape
 
-1. **Say what it is**, in one plain sentence. This comes first, before any example.
-2. **Say how it works**, in one or two sentences, or in 2 to 4 bullets when there are steps or parts.
-3. **Show it once**, with one small example built only from what the page said. A sum goes on its own lines, one step to a line. So does a program.
+1. **Start with the case**: one small example with real numbers or a real line of code, never those of the next question.
+2. **Say what it shows**, as what they can see in the case, joined to its cause. Steps or parts go in 2 to 4 bullets, each done on the case.
+3. **Name it last**, if the next question needs the word. If it does not, leave the word out.
 4. **Stop.** No second example, no check, no summary.
 
 **The whole page is about 40 words, never more than 60: at most 5 sentences and bullets, and one example of at most 6 lines.** If it does not fit, you are explaining two things: keep one.
 
 ### Which Shape Fits
 
-**What something is.** Name it, say what it does, give its parts.
+**What something is.** The case, then the name.
 
-> **Compost** is old food and leaves that have rotted into soil. Tiny living things eat the scraps, and they need two things:
-> - **Air**, so turn the pile every week.
-> - **Water**, so keep it damp.
+> A bus goes 30 km in half an hour, so in a whole hour it would go 60 km. That 60 km each hour is its **speed**.
 
-**How to do something.** Say what it is for, then one step to a line.
+**How to do something.** Do it on the case, one step to a line.
 
-> A 24-hour clock counts all the hours of the day, from 0 to 23. To read 17:45:
-> - Take 12 away from the hours.
+> To read 17:45 on a 24-hour clock:
+> - Take 12 from the hours: $17 - 12 = 5$.
 > - Keep the minutes, and add "pm".
 >
-> $17 - 12 = 5$
->
-> So it is 5:45 pm.
+> So 17:45 is 5:45 pm.
 
-**Why something happens.** Say what does what to which. No bullets.
+**Why something happens.** The case, then what does what to which. No bullets.
 
-> Ice floats because it is lighter than the same amount of water. When water freezes, its tiny parts move apart, so the ice takes up more room but weighs the same.
+> A litre of water weighs 1 kg. Frozen, it swells to about 1.1 litres and still weighs 1 kg, so a litre of ice weighs less than a litre of water, and it floats.
 
 **Two things people mix up.** Both on the same case, so the one difference is all that changes.
 
-> **Weather** is what the sky does today. **Climate** is what it usually does, over 30 years or more. One cold day is only weather.
+> Today it is 2 °C and snowing here. That is the **weather**. Over the last 30 years, January here has been about −5 °C. That is the **climate**, and one mild day does not change it.
 
 **What they just did.** After a try, give it its name in one or two sentences. They know the steps, so do not retell them.
 
@@ -126,12 +120,10 @@ Write for somebody who has never seen this, reads it once on a phone, and then t
 **After a right answer** (about 20 to 45 words): what made it come out so, starting from the thing in the question.
 - Weak: "Correct! You worked out that the 8:15 bus arrives at 8:52."
 - Better: "The 8:15 takes 37 minutes, so it reaches school at 8:52. The 8:30 would arrive at 9:07, which is too late."
-- Why: they know what they did. Tell them why it works.
 
 **After a wrong answer**: what their answer would cause, then the link they broke.
 - Weak: "Not quite! Think about how gears work."
 - Better: "That is the big gear's speed. Each of its teeth pushes one tooth of the small gear, and the small gear runs out of teeth first, so it spins faster."
-- Why: naming their step shows them which one broke.
 
 - **Each wrong choice is a mistake a person really makes**, with its own reply. Never filler choices.
 - **Replies on one page start in different ways.** Not every one with "You".
@@ -152,14 +144,14 @@ Write for somebody who has never seen this, reads it once on a phone, and then t
 The questions are good and they are kept. Now look only at what you explain. A first draft is nearly always too full and too hard for somebody who has never seen it. So do not polish it: put it aside, and tell it to them again in about 40 words.
 
 1. Keep the one idea this page is for, with its reason. Cut a second idea, a second example and whatever is said twice, never the because.
-2. Write it fresh, in the shape that fits it. Its first sentence says what the thing is.
+2. Write it fresh, in the shape that fits it. Its first sentence holds the case, with its numbers.
 3. Keep the facts right, and keep its example or take a smaller one. Never use the numbers of the question after it, and never ask it here.
 4. Mend everything listed under "mend". A reader trips there.
-5. Keep one example, worked out, and end with it: no rule said again, no summary, no question. It is not counted in the words.
+5. Keep one example, worked out. Stop once its point is said: no rule again, no steps again, no summary, no question. It is not counted in the words.
 
 Then read each one as somebody who is new to it:
 
-- **Could a 12-year-old say each sentence back in their own words?** If not, write it plainer.
+- **Can they picture each sentence?** One with no number, no thing and no line of code is a claim: show it on the case, or cut it.
 - **Would they ask "how?" or "why?" after a sentence?** Answer it in that sentence, not in a line at the end.
 - **Is there a word, a step or a number they have not been given?** Say it, or take it out.
 - **Does it run when you read it aloud?** Short lines that belong together are joined with because or so, and a long one is cut in two.
