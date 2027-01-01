@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Hand, Maximize2, Trash2 } from 'lucide-react'
+import { useTip } from '../../ui/tip/useTip'
 import type { SetTools, Tool, Tools } from '../tools'
 import { STEPS, type Colour, type Label, type Mark, type Point } from './shapes'
 
@@ -43,22 +44,24 @@ export function DrawingTools({ tools, setTools, colours, onColour, picked, zoome
   const dashed = tool === 'move' ? dashes.length > 0 && dashes.every(mark => mark.dashed) : tools.dashed
   const colour = tool === 'move' && picked.length ? (picked.every(mark => mark.colour === picked[0]!.colour) ? picked[0]!.colour : null) : tools.colour
   const step = axes?.step ?? tools.step
+  const { onTip, tip } = useTip()
   const option = (label: string, on: boolean, press: () => void, inner: ReactNode, words = false) => (
-    <button type="button" key={label} className="sx-tray-key" data-words={words || undefined} aria-pressed={on} aria-label={label} title={label} onClick={press}>{inner}</button>
+    <button type="button" key={label} className="sx-tray-key" data-words={words || undefined} aria-pressed={on} aria-label={label} onClick={press}>{inner}</button>
   )
   return (
     // A press here leaves the drawing as it is, with the keyboard still on it.
-    <div className="sx-tray sx-tray-drawing" role="toolbar" aria-label="Drawing tools" onMouseDown={event => event.preventDefault()}>
+    <div className="sx-tray sx-tray-drawing" role="toolbar" aria-label="Drawing tools" onMouseDown={event => event.preventDefault()} {...onTip}>
+      {tip}
       <div className="sx-tray-row">
         {TOOL_LIST.map(([id, name, key, picture]) => (
-          <button type="button" key={id} className="sx-tray-key" data-testid={`tool-${id}`} aria-pressed={tool === id} aria-label={name} title={`${name} (${key})`} onClick={() => setTools({ tool: id })}>{picture}</button>
+          <button type="button" key={id} className="sx-tray-key" data-testid={`tool-${id}`} aria-pressed={tool === id} aria-label={name} data-types={key} onClick={() => setTools({ tool: id })}>{picture}</button>
         ))}
       </div>
       <div className="sx-tray-row" data-options="">
         {(tool !== 'move' || picked.length > 0) && tool !== 'eraser' && tool !== 'axes' && !axes && (
           <span className="sx-tray-set" role="group" aria-label="Colour">
             {colours.map(id => (
-              <button type="button" key={id} className="sx-tray-colour" data-colour={id} aria-pressed={colour === id} aria-label={COLOUR_WORDS[id]} title={COLOUR_WORDS[id]} onClick={() => onColour(id)}><span /></button>
+              <button type="button" key={id} className="sx-tray-colour" data-colour={id} aria-pressed={colour === id} aria-label={COLOUR_WORDS[id]} onClick={() => onColour(id)}><span /></button>
             ))}
           </span>
         )}

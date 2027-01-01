@@ -23,15 +23,43 @@
 .sx-tray-key:focus-visible { outline: 2px solid var(--sx-accent); outline-offset: 1px; }
 @media (hover: hover) { .sx-tray-key:not([aria-pressed='true']):hover { background: var(--sx-tint-2); } }
 
-/* The keys for a hand, laid out as a phone lays out its own. */
-.sx-tray-maths[data-hand] { gap: 6px; padding: 8px 6px calc(8px + env(safe-area-inset-bottom, 0px)); max-width: 620px; margin: 0 auto; }
-.sx-tray-maths[data-hand] .sx-tray-row { flex-wrap: nowrap; justify-content: center; gap: 5px; }
-.sx-tray-maths[data-hand] .sx-tray-key { flex: 1 1 0; min-width: 0; height: 42px; padding: 0; border-radius: 9px; background: var(--sx-tint-2); font-size: 20px; }
-.sx-tray-maths[data-hand] .sx-tray-key[data-words] { font-size: 15px; }
-.sx-tray-maths[data-hand] .sx-tray-key:is([data-sort='digit'], [data-sort='letter']) { background: var(--sx-tile-face); box-shadow: 0 1px 0 var(--sx-tile-side); font-size: 21px; }
+/* The keys of maths stand out of the bar they are on, and go down when they are pressed. */
+.sx-tray-maths { --down: 2px; display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.sx-tray-maths .sx-tray-row { flex-wrap: nowrap; gap: 6px; }
+.sx-tray-maths .sx-tray-key { --face: var(--sx-tile-face); --side: var(--sx-tile-side); height: 40px; margin-bottom: var(--down); background: var(--face); box-shadow: 0 var(--down) 0 var(--side), inset 0 0 0 1px var(--sx-piece-line); transition: transform 160ms cubic-bezier(0.2, 1.4, 0.36, 1), box-shadow 160ms cubic-bezier(0.2, 1.4, 0.36, 1); }
+/* A letter on a key is a picture of what the key makes, and stands for nothing in the question. */
+.sx-tray-maths .sx-tray-key .sx-letter.sx-letter { background: none; box-shadow: none; }
+.sx-tray-maths .sx-tray-key[data-sort='sum'] { font-size: 25px; }
+.sx-tray-maths .sx-tray-key .katex { font-size: 1.06em; line-height: 1; }
+.sx-tray-maths .sx-tray-key[data-press='fraction'] .katex { font-size: 1.24em; }
+.sx-tray-maths .sx-tray-key:active { transform: translateY(var(--down)); box-shadow: 0 0 0 var(--side), inset 0 0 0 1px var(--sx-piece-line); transition-duration: 50ms; }
+.sx-tray-maths .sx-tray-key[aria-pressed='true'] { --face: var(--sx-ink); --side: var(--sx-ink); }
+@media (hover: hover) { .sx-tray-maths .sx-tray-key:not([aria-pressed='true']):hover { background: var(--face); box-shadow: 0 var(--down) 0 var(--side), inset 0 0 0 1.5px var(--sx-control-border); } }
+
+/* The keys for a hand: numbers large in the middle, what is used with them round them, and one bar that never changes over
+   every page of keys. */
+.sx-tray-maths[data-hand] { --tall: 48px; display: grid; gap: 7px; padding: 8px 6px calc(8px + env(safe-area-inset-bottom, 0px)); max-width: 620px; margin: 0 auto; }
+.sx-tray-maths[data-hand] .sx-tray-row { justify-content: center; gap: 6px; }
+.sx-tray-maths[data-hand] .sx-tray-key { --face: var(--sx-tint-3); --side: transparent; flex: 1 1 0; min-width: 0; height: calc(var(--tall) - var(--down)); padding: 0; border-radius: 10px; box-shadow: 0 var(--down) 0 var(--side); font-size: 22px; }
+.sx-tray-maths[data-hand] .sx-tray-key[data-words] { font-size: 16px; }
+.sx-tray-maths[data-hand] .sx-tray-key:is([data-sort='digit'], [data-sort='letter']) { --face: var(--sx-tile-face); --side: var(--sx-tile-side); font-size: 25px; }
+.sx-tray-maths[data-hand] .sx-tray-key[data-sort='sum'] { font-size: 28px; }
+:root[data-theme='dark'] .sx-tray-maths[data-hand] .sx-tray-key:is([data-sort='digit'], [data-sort='letter']) { --face: color-mix(in srgb, var(--sx-ink) 27%, var(--sx-bg)); --side: #000; }
 .sx-tray-maths[data-hand] .sx-tray-key[data-sort='letter'] { font-family: KaTeX_Math, Georgia, serif; font-style: italic; }
-.sx-tray-maths[data-hand] [data-page='letters'] .sx-tray-key[data-sort='letter'] { font-family: inherit; font-style: normal; }
-.sx-tray-maths[data-hand] .sx-tray-key[aria-pressed='true'] { background: var(--sx-ink); color: var(--sx-bg); }
-.sx-tray-maths[data-hand] .sx-tray-key:active { background: var(--sx-tint-3); }
-.sx-tray-maths[data-hand] .sx-tray-key[data-press=' '] { flex-grow: 2.6; }
-.sx-tray-maths[data-hand] [data-page='letters']:nth-child(2) { padding: 0 5%; }
+.sx-tray-maths[data-hand] .sx-tray-key[data-sort='page'] { font-size: 15px; font-weight: 600; white-space: nowrap; }
+.sx-tray-maths[data-hand] .sx-tray-key[data-sort='enter'] { --face: var(--sx-accent); --side: color-mix(in srgb, var(--sx-accent) 64%, #000); color: var(--sx-accent-ink); }
+.sx-tray-maths[data-hand] .sx-tray-key[aria-pressed='true'] { --face: var(--sx-ink); --side: transparent; }
+.sx-tray-maths[data-hand] .sx-tray-key:active { box-shadow: none; }
+.sx-tray-maths[data-hand] [data-top] { gap: 2px; }
+.sx-tray-maths[data-hand] [data-top] .sx-tray-key { --face: transparent; height: 40px; margin: 0; }
+.sx-tray-maths[data-hand] [data-top] .sx-tray-key:active { background: var(--sx-tint-3); transform: none; }
+.sx-tray-grid { display: grid; grid-auto-rows: var(--tall); gap: 7px 6px; }
+.sx-tray-grid[data-page='numbers'] { grid-template-columns: 1fr repeat(3, 1.5fr) 1fr 1fr; }
+.sx-tray-grid[data-page='signs'] { grid-template-columns: repeat(7, 1fr); }
+.sx-tray-maths[data-hand] .sx-tray-grid .sx-tray-key[data-press='0'] { grid-column: span 2; }
+.sx-tray-maths[data-hand] .sx-tray-grid .sx-tray-key[data-press='enter'] { grid-row: span 2; height: auto; }
+.sx-tray-maths[data-hand] [data-page='letters'] .sx-tray-key[data-sort='letter'] { font-family: inherit; font-style: normal; font-size: 22px; }
+.sx-tray-maths[data-hand] [data-page='letters'] .sx-tray-key[data-press=' '] { flex-grow: 2.6; }
+.sx-tray-maths[data-hand] [data-page='letters']:nth-child(3) { padding: 0 5%; }
+@media (max-height: 620px) { .sx-tray-maths[data-hand] { --tall: 42px; gap: 6px; } .sx-tray-maths[data-hand] .sx-tray-grid { row-gap: 6px; } .sx-tray-maths[data-hand] [data-top] .sx-tray-key { height: 36px; } }
+@media (prefers-reduced-motion: reduce) { .sx-tray-maths .sx-tray-key { transition: none; } }

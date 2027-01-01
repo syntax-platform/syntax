@@ -36,6 +36,12 @@ describe('maths between two dollar signs', () => {
     expect(mathsSaid('- Take away 2: $$x = 3$$')).toBe('- Take away 2: $x = 3$')
   })
 
+  it('loses its bullets when the list is nothing but sums', () => {
+    expect(mathsSaid('So:\n\n- $p + 3c = 10$\n- $4c = 8$ (only $c$ is left)\n\nDone.')).toBe('So:\n\n$p + 3c = 10$\n$4c = 8$ (only $c$ is left)\n\nDone.')
+    expect(mathsSaid('1. $2x = 4$\n2. $x = 2$')).toBe('$2x = 4$\n$x = 2$')
+    for (const list of ['- $x$\n- $y$', '- $x = 2$\n- Check it.', '- $x = 2$']) expect(mathsSaid(list)).toBe(list)
+  })
+
   it('leaves code and single signs alone', () => {
     for (const text of ['`echo $$`', '```sh\necho $$ and $$\n```', 'So $x = 3$.']) expect(mathsSaid(text)).toBe(text)
   })

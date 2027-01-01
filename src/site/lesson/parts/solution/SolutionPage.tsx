@@ -13,14 +13,15 @@ import { useLessonTyping } from '../code/useLessonTyping'
 import { Question } from '../core/Question'
 import { Rich } from '../core/Rich'
 import { MathsLine, MathsSet, type LineHandle } from '../maths/MathsLine'
-import { MathsPad } from '../maths/MathsPad'
+import { ANGLE_SIGNS, MAIN_SIGNS, MathsPad } from '../maths/MathsPad'
 import { mathsWords, type Row } from '../maths/maths'
 import '../code/workspace/workspace.css'
 import './solution.css'
 
 /** Not wide enough for the sheet beside the question. */
 const UNDER = '(max-width: 699px), (max-width: 859px) and (min-height: 600px)'
-const SIGNS = ['fraction', 'squared', 'power', 'root', '×', '÷', '±', '°', 'π', 'θ', 'sin', 'cos', 'tan', '∴']
+/** Sine and degrees only stand there when the question is about an angle. */
+const ANGLES = /(^|[^a-z])(sin|cos|tan|angles?|degrees?|theta)([^a-z]|$)|triangle|[°θ]/i
 /** Typing that goes on within this is taken back in one go. */
 const ONE_GO_MS = 900
 
@@ -72,6 +73,7 @@ export function SolutionPage({ page, context }: { page: PageDoc; context: PageCo
   ids.current.length = answer.lines.length
   const given = useMemo(() => workedSolution(input).given, [input])
   const letters = useMemo(() => lettersOf(input), [input])
+  const signs = useMemo(() => (ANGLES.test(JSON.stringify([input.prompt, input.given, input.solution])) ? [...MAIN_SIGNS, ...ANGLE_SIGNS] : MAIN_SIGNS), [input])
   const shown = mine && answer.mine ? answer.mine : answer.lines
   const typing = active !== null && !over
   const handTyping = typing && hand
@@ -197,7 +199,7 @@ export function SolutionPage({ page, context }: { page: PageDoc; context: PageCo
       <section className="sx-sol-sheet sx-work-window" aria-label="Your Solution">
         {over && answer.mine ? (
           <header><CapsuleControl size="small" ariaLabel="Whose Solution" value={mine ? 'mine' : 'answer'} testId="solution-whose" choices={[{ value: 'answer', label: 'Answer' }, { value: 'mine', label: 'Your Lines' }]} onChange={next => setMine(next === 'mine')} /></header>
-        ) : !hand ? <header inert={over}><MathsPad hand={false} signs={SIGNS} low={low} onPress={pressKey} onTurn={() => {}} onHide={rest} /></header> : null}
+        ) : !hand ? <header inert={over}><MathsPad hand={false} signs={signs} low={low} onPress={pressKey} onTurn={() => {}} onHide={rest} /></header> : null}
         <div className="sx-sol-scroll" data-testid="solution-sheet" onBlur={event => {
           // To another line is a look as well, and that line says so itself.
           if (!over && !event.currentTarget.contains(event.relatedTarget) && document.hasFocus()) { setActive(null); setLow(false); look() }
