@@ -48,7 +48,7 @@ describe('the first questions in the chat', () => {
     expect(screen.queryByRole('alertdialog')).toBeNull()
     press('Start')
     expect(send).not.toHaveBeenCalled()
-    press('Start Anyway')
+    press("I'm Sure")
     await waitFor(() => expect(send).toHaveBeenCalledWith(expect.objectContaining({ length })))
   })
 

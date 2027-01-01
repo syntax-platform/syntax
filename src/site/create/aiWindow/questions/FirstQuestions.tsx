@@ -78,7 +78,7 @@ export function FirstQuestions({ questions, answered, send }: {
             <p id={sureId}>{QUESTIONS.experimental}</p>
             <div>
               <Key tone="quiet" width="full" autoFocus onClick={goBack}>Go Back</Key>
-              <Key width="full" className="fq-start" onClick={() => void start()}>Start Anyway</Key>
+              <Key width="full" className="fq-start" onClick={() => void start()}>I'm Sure</Key>
             </div>
           </div>
         </div>
