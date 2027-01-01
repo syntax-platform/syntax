@@ -91,7 +91,7 @@ it('takes an AI from its request to a finished course, telling it each next step
   // A new chat knows the course and nothing else, and is told how to write the lesson that is left.
   const later = await call('plan_course', { courseId })
   assert.match(later.text, /1 of 2 lessons made\. Write one lesson at a time/)
-  assert.match(later.text, /# Write this now\n\nLesson 2, "Keep It Out" \(lessonId "keep-it-out"\)/)
+  assert.match(later.text, /## Write This Lesson Now\n\nLesson 2, "Keep It Out" \(lessonId "keep-it-out"\)/)
   assert.ok(later.text.includes(`key "${key!.split('.')[0]}"`), 'and how to plan other lessons in their place')
 
   // Only the page that was refused is sent again.
@@ -190,7 +190,7 @@ it('rejects a Python-only task in JavaScript and accepts a corrected two-page le
     return { ...result.structuredContent as Record<string, unknown>, failed: !!result.isError, text: (result.content as { text: string }[])[0]!.text }
   }
   try {
-    const about = { subject: 'code', topic: 'JavaScript', request: 'ready', learner: 'Knows numbers and addition', experience: 'new', length: 'short' }
+    const about = { subject: 'coding', topic: 'JavaScript', request: 'ready', learner: 'Knows numbers and addition', experience: 'new', length: 'short' }
     const { key } = await call('plan_course', about)
     const plan = { ...about, key, name: 'Prices in JavaScript', goal: 'Print the total price including delivery.' }
     const lesson = { name: 'Add Delivery', can: 'print a sum', asks: 'How do I show the total?', teach: 'console.log prints the result of the addition.', trap: 'printing only the price', words: [] }
@@ -200,8 +200,8 @@ it('rejects a Python-only task in JavaScript and accepts a corrected two-page le
     assert.match(wrong.text, /write-code/)
     const kept = await send('write-code: add the delivery cost')
     assert.ok(!kept.failed, kept.text)
-    assert.match(kept.text, /language: javascript, above.*?, why$/m)
-    assert.doesNotMatch(kept.text, /worked:|Start with two text pages/)
+    assert.match(kept.text, /- write-code: .*language: javascript, /)
+    assert.doesNotMatch(kept.text, /- write-code: .*python/)
     const task = { courseId: kept.courseId, lessonId: kept.nextLessonId }
     const draft = await call('write_lesson', { ...task, pages: [
       { kind: 'text', body: 'In JavaScript, `console.log(8 + 2)` prints 10. JavaScript adds 8 and 2 before it prints the result.' },

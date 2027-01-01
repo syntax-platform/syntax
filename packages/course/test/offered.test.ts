@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { applyOps, craftFixes, craftProblems, craftProblemsAdded, OFFERED, offeredOf, wordsFor, type CourseDoc, type LessonDoc, type PageDoc } from '../src/index.js'
 import { courseLessonTypes } from '../src/parts/index.js'
-import { checkPlan, lessonFixes, lessonProblems, planFixes, SUBJECT_KEYS, type Plan } from '../src/plan.js'
+import { checkPlan, lessonFixes, lessonProblems, planFixes, type Plan } from '../src/plan.js'
 
 const lessonTypes = courseLessonTypes()
 /** What may be offered one day: the few, those with tap and type alone, and one kind only. */

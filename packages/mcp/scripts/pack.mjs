@@ -21,7 +21,7 @@ rmSync(path.join(root, 'dist'), { recursive: true, force: true })
 run(path.join(root, 'course'), 'run', '-s', 'build')
 run(root, 'run', '-s', 'build')
 mkdirSync(rules, { recursive: true })
-for (const name of ['dist', 'apps', 'directions', 'skills', 'card.html', 'questions.html', 'README.md', 'LICENSE', 'THIRD-PARTY-NOTICES.md']) cpSync(path.join(root, name), path.join(stage, name), { recursive: true })
+for (const name of ['dist', 'guidance', 'card.html', 'questions.html', 'README.md', 'LICENSE', 'THIRD-PARTY-NOTICES.md']) cpSync(path.join(root, name), path.join(stage, name), { recursive: true })
 const [mcp, course] = [read('package.json'), read('course/package.json')]
 const courseDir = path.join(root, 'course')
 for (const name of ['LICENSE', ...globSync(course.files, { cwd: courseDir })]) {

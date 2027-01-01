@@ -1,41 +1,30 @@
-// The skills, served three ways so any host finds them: the MCP skills extension (SEP-2640), plain
-// resources, and prompts, which some apps list as commands.
+// The skills a course server adds to its own copy, such as the ones an admin of Syntax has. They are served three ways so
+// any host finds them: the MCP skills extension (SEP-2640), plain resources, and prompts, which some apps list as
+// commands. How a course is made is no skill: every AI is told it in the answers to its calls (teach.ts).
 import { createHash } from 'node:crypto'
-import { SKILLS, type Skill } from './directions.ts'
+
+/** `text` is the whole file, and `body` is it without the fields at its top. */
+export interface Skill { name: string; description: string; text: string; body: string }
 
 export const SKILLS_EXTENSION = 'io.modelcontextprotocol/skills'
-/** How long a host may keep a list or a file. The course skills are the same for everyone; what a course server adds is not. */
+/** How long a host may keep a list or a file. */
 export const keep = (own: boolean) => ({ ttlMs: 60 * 60_000, cacheScope: own ? 'private' as const : 'public' as const })
 
-const sizeOf = (uri: string, text: string) => {
-  const bytes = Buffer.from(text, 'utf8')
-  return { uri, digest: `sha256:${createHash('sha256').update(bytes).digest('hex')}`, size: bytes.length }
-}
-
-function serve(skills: readonly Skill[]) {
+export function serve(skills: readonly Skill[]) {
   const served = skills.map(skill => {
-    const folder = `skill://${skill.name}`
-    const uri = `${folder}/SKILL.md`
-    // The files beside it, which SKILL.md names by their path in this folder.
-    const beside = (skill.files ?? []).map(({ path, text }) => ({ uri: `${folder}/${path}`, name: `${skill.name}/${path}`, text }))
+    const uri = `skill://${skill.name}/SKILL.md`
+    const bytes = Buffer.from(skill.text, 'utf8')
     return {
-      ...skill, uri, beside,
+      ...skill, uri,
       entry: {
-        uri,
-        frontmatter: { name: skill.name, description: skill.description, ...(skill.metadata ? { metadata: skill.metadata } : {}) },
-        resources: [{ uri, text: skill.text }, ...beside].map(file => sizeOf(file.uri, file.text)),
+        uri, frontmatter: { name: skill.name, description: skill.description },
+        resources: [{ uri, digest: `sha256:${createHash('sha256').update(bytes).digest('hex')}`, size: bytes.length }],
       },
     }
   })
-  const files = new Map(served.flatMap(skill => [{ uri: skill.uri, text: skill.text }, ...skill.beside].map(file => [file.uri, file.text])))
   return {
     all: served,
     at: (uri: string) => served.find(skill => skill.uri === uri),
     named: (name: string) => served.find(skill => skill.name === name),
-    /** The words of any file of any skill. */
-    read: (uri: string) => files.get(uri),
   }
 }
-const COURSE_SKILLS = serve(SKILLS)
-/** The course skills, after the ones a course server adds. */
-export const skillsWith = (first: readonly Skill[] | undefined) => (first?.length ? serve([...first, ...SKILLS]) : COURSE_SKILLS)

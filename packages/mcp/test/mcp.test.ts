@@ -5,6 +5,7 @@ import { it } from 'node:test'
 import { MCP_APP_RESOURCE_URI } from '@syntax-platform/course/actions'
 import { createMcp, type Answered } from '../src/index.ts'
 import { touchedPages } from '../src/card.ts'
+import { CORE } from '../src/guidance.ts'
 
 const logged: string[] = []
 const serverThat = (act: () => Promise<Answered>) => createMcp({
@@ -102,29 +103,32 @@ it('puts a server\'s own tools first, and lets one of them stand in for a course
   assert.ok(seen.includes('called'))
 })
 
-it('puts a server\'s own skills first, in every place an AI app looks for them', async () => {
+it('serves a server\'s own skills in every place an AI app looks for them', async () => {
   const skill = { name: 'run-syntax', description: 'Start here.', text: '---\nname: run-syntax\n---\nLook first.', body: 'Look first.' }
   const mcp = createMcp({
     signIn: async () => ({ ok: true, connection: { id: 'c1', aiName: 'Claude', seen() {}, act: async () => ({ ok: false, status: 500, error: 'not asked' }) } }),
     site: 'https://app.test', signInAt: '', origins: [], log() {}, name: 'syntax-admin',
     more: { instructions: '', tools: [], skills: [skill], call: async () => ({ text: '' }) },
   })
-  const guide = (args: object) => ({ method: 'tools/call', params: { name: 'guide', arguments: args } })
-  const [prompts, prompt, file, first, both, wrong] = await talk(mcp, [
-    { method: 'prompts/list' }, { method: 'prompts/get', params: { name: 'run-syntax' } }, { method: 'resources/read', params: { uri: 'skill://run-syntax/SKILL.md' } },
-    guide({}), guide({ topic: 'run-syntax, working-with-course-files' }), guide({ topic: 'nothing' }),
+  const [prompts, prompt, file, wrong] = await talk(mcp, [
+    { method: 'prompts/list' }, { method: 'prompts/get', params: { name: 'run-syntax' } }, { method: 'resources/read', params: { uri: 'skill://run-syntax/SKILL.md' } }, { method: 'prompts/get', params: { name: 'nothing' } },
   ])
-  assert.deepEqual(prompts.result.prompts.slice(0, 2).map((one: { name: string }) => one.name), ['run-syntax', 'making-a-course'])
+  assert.deepEqual(prompts.result.prompts.map((one: { name: string }) => one.name), ['run-syntax'])
   assert.equal(prompt.result.messages[0].content.text, 'Look first.')
   assert.equal(file.result.contents[0].text, skill.text)
-  assert.match(first.result.content[0].text, /^Look first\.[\s\S]*- run-syntax: Start here\.[\s\S]*- making-a-course/)
-  assert.match(both.result.content[0].text, /Look first\.[\s\S]+# /)
-  assert.equal(wrong.result.isError, true)
+  assert.ok(wrong.error)
+})
+
+it('gives what a good page is with a lesson that is read to be changed, and with no other reading', async () => {
+  const mcp = serverThat(async () => ({ ok: true, answer: { version: 1, lesson: { id: 'a', name: 'First', pages: [] }, lessons: [] } }))
+  const read = (name: string) => ({ method: 'tools/call', params: { name, arguments: { courseId: 'c1', lessonId: 'a' } } })
+  const [lesson, outline] = await talk(mcp, [read('read_lesson'), read('read_outline')])
+  assert.deepEqual([lesson.result.content.length, lesson.result.content.at(-1).text, outline.result.content.length], [2, CORE, 1])
 })
 
 it('says which tools only read, so that a host need not ask before each one', async () => {
   const [{ result }] = await talk(serverThat(async () => ({ ok: true, answer: {} })), [{ method: 'tools/list' }])
   const reading = result.tools.filter((tool: any) => tool.annotations.readOnlyHint).map((tool: any) => tool.name)
-  assert.ok(reading.includes('read_outline') && reading.includes('guide'))
+  assert.ok(reading.includes('read_outline') && reading.includes('read_lesson'))
   assert.ok(!reading.includes('edit_course') && !reading.includes('undo'))
 })

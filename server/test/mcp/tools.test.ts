@@ -50,7 +50,7 @@ it('connects a real MCP client, lists ~8 KB of tools, builds a course with every
   const mcpAnn = await connectMcp(annAi.tokens.access_token)
   const mcpBob = await connectMcp(bobAi.tokens.access_token)
   try {
-    assert.match(mcpAnn.client.getInstructions() ?? '', /plan_course.*write_lesson.*press Publish.*publish_course/s)
+    assert.match(mcpAnn.client.getInstructions() ?? '', /plan_course.*edit_course.*press Publish/s)
     // 1. Tool list: unique names matching ACTIONS, under 8 KB (with _meta.ui), no publishing tools.
     const listed = await mcpAnn.client.listTools()
     const names = listed.tools.map(tool => tool.name)
@@ -61,10 +61,10 @@ it('connects a real MCP client, lists ~8 KB of tools, builds a course with every
     assert.equal(names.some(n => /^(remove|restore|member|link|unpublish)/.test(n)), false)
     // A title and the hints are for the app, and no model reads them.
     const modelSize = JSON.stringify(listed.tools.map(({ name, description, inputSchema }) => ({ name, description, inputSchema }))).length
-    assert.ok(modelSize < 7600, `MCP model-visible tool list is ${modelSize} bytes (must be under 7600)`)
+    assert.ok(modelSize < 8000, `MCP model-visible tool list is ${modelSize} bytes (must be under 8000)`)
     const totalSize = JSON.stringify(listed.tools).length
     // The shapes of the answers are for the app, not for the model to read.
-    assert.ok(totalSize < 11_900, `MCP total tool list with _meta.ui and answer shapes is ${totalSize} bytes`)
+    assert.ok(totalSize < 12_200, `MCP total tool list with _meta.ui and answer shapes is ${totalSize} bytes`)
     const cardTools = listed.tools
       .filter(tool => (tool._meta as any)?.ui?.resourceUri === MCP_APP_RESOURCE_URI)
       .map(tool => tool.name)

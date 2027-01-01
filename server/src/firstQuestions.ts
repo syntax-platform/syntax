@@ -53,9 +53,9 @@ export async function planNewCourse(db: Db, actor: Actor, sent: Sent): ReturnTyp
   if (!length || !experience) {
     const questions = { topic: sent.topic!, asks, ...(experience && experience !== 'unsaid' ? { experience } : {}), ...(length ? { length } : {}) }
     log('info', 'plan.questions', { topic: sent.topic, asks })
-    return { ok: true, courseId: null, questions, text: askInWords(questions) }
+    return { ok: true, questions, text: askInWords(questions) }
   }
-  if (length === 'extreme' && held.key !== IS_SURE && held.length !== 'extreme') return { ok: true, courseId: null, text: askIfSure }
+  if (length === 'extreme' && held.key !== IS_SURE && held.length !== 'extreme') return { ok: true, text: askIfSure }
   // It still waits for the task sheet.
   if (!done.key) return { ...done, text: `${done.text}\n\nSend length "${length}" and experience "${experience}" again.` }
   const whole = sealed(done.key, length, experience)

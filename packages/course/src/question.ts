@@ -1,10 +1,10 @@
-// A question is one to three short sentences, one fact in each, and what is asked comes last: "The plug is in and the
-// lever is up. Does it heat?" What an AI writes above its question is joined to it, and more than that is sent back.
+// A question is a few short sentences, one fact in each, and what is asked comes last: "The plug is in and the lever is
+// up. Does it heat?" What an AI writes above its question is joined to it, and one with too many words is sent back.
 import type { PageDoc } from './doc.js'
 import { wordCount } from './said.js'
 
 /** AIs are told `aim`. A few words more are let through, so that no good question is sent back for one word. */
-export const QUESTION = { sentences: 3, aim: 30, most: 35 } as const
+export const QUESTION = { aim: 30, most: 35 } as const
 
 const words = (value: unknown) => (typeof value === 'string' ? value : '')
 /** As it is read: no marks of bold, code or maths, and no point that does not end a sentence. */
@@ -21,7 +21,7 @@ const isTitle = (said: string) => /[:：]$/.test(said)
 /** What tells a fact, and not how to answer: "Each bulb is 2 Ω.", but not "Give a fraction." or "(in ohms)". */
 const TELLS = /^(?:the|an?|it|its|this|that|these|those|each|every|there|he|she|they|you|your)\s/i
 
-export interface Asked { /** What leads to the question. */ lead: string[]; /** Facts that come only after it. */ late: string[]; sentences: number; words: number }
+export interface Asked { /** What leads to the question. */ lead: string[]; /** Facts that come only after it. */ late: string[]; words: number }
 /** The words of a question as they are read: what stands above it, and the question itself. */
 export function askedOn(page: Pick<PageDoc, 'before' | 'input'>): Asked {
   const prompt = words((page.input as { prompt?: unknown } | undefined)?.prompt)
@@ -30,10 +30,10 @@ export function askedOn(page: Pick<PageDoc, 'before' | 'input'>): Asked {
   const above = aboveOf(page).filter(said => !isTitle(said))
   const lead = [...above.flatMap(sentencesOf), ...own.slice(0, asks < 0 ? -1 : asks)]
   const after = asks < 0 ? [] : own.slice(asks + 1)
-  return { lead, late: after.filter(said => TELLS.test(said)), sentences: lead.length + Math.min(own.length, 1) + after.length, words: wordCount([...above, prompt].join(' ')) }
+  return { lead, late: after.filter(said => TELLS.test(said)), words: wordCount([...above, prompt].join(' ')) }
 }
 
-export const askedTooLong = ({ sentences, words: said }: Asked) => sentences > QUESTION.sentences || said > QUESTION.most
+export const askedTooLong = ({ words: said }: Asked) => said > QUESTION.most
 
 /** A page with the short sentences above its question joined to it, or the page as it was. */
 export function questionJoined<Page extends { before?: unknown; input?: unknown }>(page: Page): Page {

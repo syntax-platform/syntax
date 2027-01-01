@@ -2,7 +2,6 @@
 // AI follows what it has seen done. Each is about something few people ask for, so that it is not copied for its words.
 // test/example-lessons.test.ts holds them to the rules every course is held to, and stricter: not one remark.
 import type { Level } from './level.js'
-import type { Way } from './plan.js'
 
 interface ExampleLesson { name: string; /** Who it is written for, so that a course for others is told to go to its own level. */ level: Level; pages: { kind: string; input: Record<string, unknown>; before?: Record<string, unknown>[] }[] }
 
@@ -270,4 +269,4 @@ const history: ExampleLesson = { name: 'The Street Cut in Two', level: 'middle-s
     why: 'The guards were there because East Germany\'s own people were leaving.' } },
 ] }
 
-export const EXAMPLE_LESSONS: Record<Way, ExampleLesson> = { code, language, maths, puzzles, science, history, writing: history, other: science }
+export const EXAMPLE_LESSONS = { coding: code, language, maths, puzzles, science, history, writing: history, other: science } satisfies Record<string, ExampleLesson>

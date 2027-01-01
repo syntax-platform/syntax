@@ -6,7 +6,6 @@ export const ROUTES = {
   read_outline: { method: 'GET', path: '/api/courses/:courseId/outline' },
   read_lesson: { method: 'GET', path: '/api/courses/:courseId/lessons/:lessonId' },
   list_lesson_types: { method: 'GET', path: '/api/reference' },
-  guide: { method: 'GET', path: '/api/guide' },
   read_lesson_types: { method: 'GET', path: '/api/reference/:types' },
   check_course: { method: 'POST', path: '/api/check-course' },
   plan_course: { method: 'POST', path: '/api/plans' },

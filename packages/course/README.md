@@ -71,7 +71,7 @@ order `{ inTurn }`), and the figure above draws it, so a wrong answer shows why.
 built sum (`sum`). Asking none, it marks the places that the answers name. With `upright` it stands, for heights and depths. `craftProblems` refuses a line on which the
 right answer falls elsewhere, or that knows only some of the answers. Where the author wrote no hint, `pictureReply`
 says what the figure shows of a wrong answer, and never the right one.
-It is not in the directions for AIs yet, and the server keeps it from tools whose card cannot draw it.
+AIs are not told of it yet, and the server keeps it from tools whose card cannot draw it.
 A figure can be a `drawing`: one picture written as data (`src/drawing/schema.ts`), with named values that its places,
 sizes and words may hang on through formulas. On a `take-hold` page the same drawing is the question: the learner pulls
 or taps it, `goal` is a test on its values, and everything that meets the goal is right. `drawingFaults` tries the whole
@@ -93,7 +93,7 @@ Use `[[rise|change in height]]` to define a word.
 
 ## The CLI
 
-On npm as `@syntax-platform/course`: `npm install -g @syntax-platform/course`, or `npx @syntax-platform/course` in place of `syntax-course`. An AI learns it from the MCP's skills, in [packages/mcp/skills](../mcp/skills), starting with `course-files`.
+On npm as `@syntax-platform/course`: `npm install -g @syntax-platform/course`, or `npx @syntax-platform/course` in place of `syntax-course`. What an AI is told about teaching is in [packages/mcp/guidance](../mcp/guidance/README.md).
 
 ```sh
 syntax-course help                            # every command, and the order that works

@@ -135,17 +135,13 @@ Source: https://github.com/cloudflare/skills, commit `632f781b4a1f889050af7dbf70
 |---|---|---|
 | `skills/wrangler/SKILL.md` | `.claude/skills/cloudflare-pages/SKILL.md` | Wrangler CLI inspection and deployment guidance, adapted for Syntax's Cloudflare Pages projects (`syntax-web`, `syntax-app`, `syntax-beta`) |
 
-## W3Schools quotations
+## W3Schools
 
-Source: the W3Schools Java tutorial, https://www.w3schools.com/java/, © Refsnes Data. Not openly licensed. A few sentences are quoted, each with the page it comes from, as examples of clear teaching, with the owner's approval on 2026-12-27. The skills tell an AI to write its own sentences in the same shape and never to copy them into a course.
+Source: the W3Schools tutorials, https://www.w3schools.com, © Refsnes Data. Not openly licensed. The order in which they teach and how their pages are built were studied, with written permission, for `packages/mcp/guidance/subjects/coding.md`. No sentence, example or code of theirs is in Syntax. Pages studied:
 
-| Quoted from | Syntax file |
-|---|---|
-| `java_intro.asp`, `java_while_loop.asp`, `java_variables.asp`, `java_methods.asp`, `java_for_loop.asp` | `packages/mcp/skills/lesson/starting-a-lesson/SKILL.md` |
-| `java_for_loop.asp`, `java_arrays.asp` | `packages/mcp/skills/page/writing-explanations/SKILL.md` |
-| `java_variables.asp` | `packages/mcp/skills/page/explaining-new-words/SKILL.md` |
-| `java_while_loop.asp`, `java_conditions.asp` | `packages/mcp/skills/check/fixing-the-writing/SKILL.md` |
-| page titles | `packages/mcp/skills/plan/writing-lesson-titles/SKILL.md` |
+- Python: [Intro](https://www.w3schools.com/python/python_intro.asp), [Variables](https://www.w3schools.com/python/python_variables.asp), [Data Types](https://www.w3schools.com/python/python_datatypes.asp), [Strings](https://www.w3schools.com/python/python_strings.asp), [Booleans](https://www.w3schools.com/python/python_booleans.asp), [Operators](https://www.w3schools.com/python/python_operators.asp), [If Else](https://www.w3schools.com/python/python_conditions.asp), [While Loops](https://www.w3schools.com/python/python_while_loops.asp), [For Loops](https://www.w3schools.com/python/python_for_loops.asp), [Lists](https://www.w3schools.com/python/python_lists.asp), [Functions](https://www.w3schools.com/python/python_functions.asp), [Dictionaries](https://www.w3schools.com/python/python_dictionaries.asp), [Classes](https://www.w3schools.com/python/python_classes.asp)
+- JavaScript: [Output](https://www.w3schools.com/js/js_output.asp), [Variables](https://www.w3schools.com/js/js_variables.asp), [If Else](https://www.w3schools.com/js/js_if_else.asp), [For Loop](https://www.w3schools.com/js/js_loop_for.asp), [Arrays](https://www.w3schools.com/js/js_arrays.asp), [Functions](https://www.w3schools.com/js/js_functions.asp), [Objects](https://www.w3schools.com/js/js_objects.asp)
+- SQL: [SELECT](https://www.w3schools.com/sql/sql_select.asp), [WHERE](https://www.w3schools.com/sql/sql_where.asp), [ORDER BY](https://www.w3schools.com/sql/sql_orderby.asp), [AND](https://www.w3schools.com/sql/sql_and.asp), [COUNT](https://www.w3schools.com/sql/sql_count.asp), [GROUP BY](https://www.w3schools.com/sql/sql_groupby.asp), [Joins](https://www.w3schools.com/sql/sql_join.asp), [INSERT](https://www.w3schools.com/sql/sql_insert.asp), [UPDATE](https://www.w3schools.com/sql/sql_update.asp), [DELETE](https://www.w3schools.com/sql/sql_delete.asp)
 
 ## osu! and osu-framework
 

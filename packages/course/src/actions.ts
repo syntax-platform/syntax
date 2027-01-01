@@ -235,14 +235,6 @@ export const ACTIONS = {
       ops: z.array(z.object({ op: z.string(), purpose: z.string() })),
     }),
   },
-  guide: {
-    ...ROUTES.guide, gate: 'anyone',
-    input: z.object({ topic: z.string().optional().describe('One topic, or several with commas between them.') }),
-    answer: z.object({
-      topics: z.array(z.object({ topic: z.string(), title: z.string() })),
-      text: z.string().optional().describe("The topic's words."),
-    }),
-  },
   read_lesson_types: {
     ...ROUTES.read_lesson_types, gate: 'anyone',
     input: z.object({ types: z.string().min(1).describe('One, like "read-code". Several, with commas, come in short.') }),
@@ -260,7 +252,7 @@ export const ACTIONS = {
     ...ROUTES.plan_course, gate: 'signed-in',
     input: PlanInput.partial({ subject: true, topic: true, learner: true }).extend({ asked: z.string().max(500).optional().describe('What the person asked for, in one sentence.'), courseId: CourseId.optional().describe('Send alone to resume.') }),
     answer: z.object({
-      courseId: z.string().nullable().describe('What write_lesson takes. Null until a plan is kept.'),
+      courseId: z.string().optional().describe('What write_lesson takes, once a plan is kept.'),
       key: z.string().optional(),
       nextLessonId: z.string().nullable().optional(), nextUnit: z.string().optional(),
       questions: z.custom<FirstQuestions>().optional(),

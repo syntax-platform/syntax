@@ -11,7 +11,7 @@ Syntax's own courses live in the [official course repository](https://github.com
 
 The `syntax-course` command is on npm as `@syntax-platform/course`. Install it once with `npm install -g @syntax-platform/course`, or write `npx @syntax-platform/course` wherever this page writes `syntax-course`.
 
-To have an AI make the course, [connect it to Syntax](../../packages/mcp/README.md) and describe what you want to learn. Include the class outline if you have it. Syntax gives the AI the next writing step and keeps the plan between chats. The [teaching guide](../../packages/mcp/skills/start/making-a-course/SKILL.md) explains the process.
+To have an AI make the course, [connect it to Syntax](../../packages/mcp/README.md) and describe what you want to learn. Include the class outline if you have it. Syntax gives the AI the next writing step and keeps the plan between chats. What it tells the AI is in [these files](../../packages/mcp/guidance/README.md).
 
 A connected AI settles the type of course first. For now it can only make maths, computer science and SNC2D science courses; the other types open one by one when their lessons are good enough. A course's `subject` is its type, such as `Math`, or its subtype, such as `Algebra`, when one truly fits. A course with only a type shows its subtype as Unknown.
 

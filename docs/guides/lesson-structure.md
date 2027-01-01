@@ -50,4 +50,4 @@ Do not write a list of what the course will teach. Do not send the learner out o
 ## What to read next
 
 - [Making a Course](./making-a-course.md): the file, the lesson types, and the checker.
-- The skills in [packages/mcp/skills](https://github.com/syntax-platform/syntax/tree/main/packages/mcp/skills): how an AI is taught to plan a course, open a lesson, write a question, and explain a wrong answer.
+- The [guidance](https://github.com/syntax-platform/syntax/tree/main/packages/mcp/guidance) every AI is sent: how to plan a course, open a lesson, write a question, and explain a wrong answer.

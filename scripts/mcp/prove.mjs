@@ -110,7 +110,6 @@ try {
     return result
   }
   const { tools } = await client.listTools()
-  assert.match((await use('guide')).content[0].text, /plan_course/)
   await use('list_lesson_types')
   assert.match((await use('read_lesson_types', { types: 'choose-one, put-in-order' })).content[0].text, /put-in-order/)
   const question = (id, prompt) => ({ id, kind: 'choose-one', input: {

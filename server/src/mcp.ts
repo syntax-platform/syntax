@@ -30,6 +30,14 @@ const PUBLISH_TOOL = {
   annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
 }
 
+/** An admin's skills, for an AI app that cannot open them. */
+const GUIDE = z.object({ topic: z.string().max(100).optional().describe('One of the topics. Leave it out to start.') })
+const guideTool = (skills: readonly { name: string }[]) => ({
+  name: 'guide', title: 'Guide', inputSchema: z.toJSONSchema(GUIDE, { io: 'input' }) as { type: 'object' },
+  description: `How an admin's jobs are done well. Topics: ${skills.map(({ name }) => name).join(', ')}.`,
+  annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+})
+
 const no = (reason: string) => ({ ok: false as const, reason })
 
 export function mountMcp(app: Pick<Hono<any>, 'all' | 'get'>, db: Db, auth: AuthConfig, urls: OAuthUrls, admin: Admin): void {
@@ -98,8 +106,13 @@ export function mountMcp(app: Pick<Hono<any>, 'all' | 'get'>, db: Db, auth: Auth
       name: 'syntax-admin',
       more: {
         ...theirs,
-        tools: [...theirs.tools, PUBLISH_TOOL],
+        tools: [...theirs.tools, ...(theirs.skills.length ? [guideTool(theirs.skills)] : []), PUBLISH_TOOL],
         async call(name, input) {
+          if (name === 'guide' && theirs.skills.length) {
+            const topic = GUIDE.safeParse(input).data?.topic ?? theirs.skills[0]!.name
+            const skill = theirs.skills.find(one => one.name === topic)
+            return skill ? { text: skill.body } : { text: `No topic "${topic}". The topics are: ${theirs.skills.map(one => one.name).join(', ')}.`, refused: true }
+          }
           if (name !== 'publish_course') return theirs.call(name, input)
           const checked = PUBLISH.safeParse(input, { error: plainly })
           if (!checked.success) return { text: `${checked.error.issues[0]!.path.join('.')}: ${checked.error.issues[0]!.message}`, refused: true }

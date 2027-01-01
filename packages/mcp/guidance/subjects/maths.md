@@ -1,0 +1,26 @@
+# Maths
+
+## How a Maths Idea Climbs
+
+- **Start from the question the idea answers**, when it has one: how long a candle burns, whether a ramp is too steep for a wheelchair. The letters then mean that thing. Drop the story once the symbols carry the idea, and give the last pages bare.
+- **Do it with numbers before you name it.** They work out three cases. The formula is then the short way to write what they already did.
+- **Easy numbers first, then numbers that do not come out by eye.** Early pages can be done in the head. Later ones need the method, so a guess cannot pass.
+- **Thing, then picture, then symbols on the same picture.** Things they count or measure, then the same things drawn, then the letters written on that drawing.
+- **Why it works, once with numbers, then for every case.** A proof is a page of its own, with something to do on it.
+
+## Rules for Maths
+
+- **The picture has a real scale**, with the numbers on it. Ask for a place they work out first, then put there: "the vertex of $y = (x - 2)^2 + 3$". Never "drag it until it fits".
+- **Say what each letter stands for, with its unit, where it is used.**
+  - Weak: "Let $t$ be the variable."
+  - Better: "$t$ is the number of hours since the tank started filling."
+- **Set a sum out as a sum**, one step to a line, on its own line, not inside a sentence.
+- **Say what the number means at the end.** "So $x = 4$" is not finished. "So the tank is full after 4 hours" is.
+- **A rule says when it holds.** "Dividing both sides by $a$, when $a$ is not 0." "For whole numbers." Test the odd case (0, a negative, a fraction) before you write "always".
+- **Explain the step, not only the move.**
+  - Weak: "Move the 3 to the other side and change its sign."
+  - Better: "Take 3 from both sides. The two sides stay equal, and the 3 on the left is gone."
+  - Why: "move and change the sign" is a trick to remember. "Both sides stay equal" is a reason they can use on anything.
+- **Wrong answers come from real slips**, each with the number it gives: adding what should be multiplied, a lost minus sign, the wrong order of steps, the rate taken for the total, a percent of the wrong number.
+- **Use the words of their textbook, at their level.** "Slope" and "y-intercept" in high school; "how steep" for younger learners. Explain each school word once, then use it.
+- **Never "clearly", "it follows that" or "trivially"** in place of the step. If it were clear, they would not need the page.

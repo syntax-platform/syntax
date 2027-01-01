@@ -104,11 +104,6 @@ export function answerText(name: ActionName, answer: Record<string, any>, card: 
     case 'take_back': return `The person took ${title} back: it is no longer published.`
     case 'publish_course':
       return `Published ${title} as release ${answer.number}, shown under "${answer.shownName}". Learners find it at ${answer.url}. Tell the person it is live; they can take it back in the card or in Syntax Create.`
-    case 'guide': {
-      if (!answer.topics.length) return String(answer.text)
-      const topics = (answer.topics as { topic: string; title: string }[]).map(({ topic, title }) => `- ${topic}: ${title}`)
-      return `${answer.text}\n\nOpen a topic with guide and its name:\n${topics.join('\n')}`
-    }
     default: return JSON.stringify(answer)
   }
 }

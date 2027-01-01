@@ -15,7 +15,6 @@ import { noteAsked, readSession } from './notes.ts'
 import { clearLearnerProgress, readLearnerProgress, syncLearnerProgress } from './progress.ts'
 import { allowPublish, publishAllowed, publishCourse, unpublishCourse } from './releases.ts'
 import { deleteAccount } from './users.ts'
-import { guide } from '@syntax-platform/mcp'
 import { laidOutOps } from '@syntax-platform/course/plan'
 
 type Answer = Record<string, unknown>
@@ -74,7 +73,6 @@ const WORK: Record<ActionName, Work> = {
     return settle(courses.lessonOf(row.document, row.version, lessonId))
   },
   list_lesson_types: (_db, _caller, actor) => answer(courses.lessonTypeList(actor)),
-  guide: (_db, _caller, _actor, { topic }) => guide(topic),
   read_lesson_types: (_db, _caller, actor, { types }) => settle(courses.lessonTypesCalled(types, actor)),
   check_course: async (_db, _caller, actor, { course }) => answer(await courses.checkWholeCourse(course, actor)),
   plan_course: async (db, _caller, actor, input) => settle(await planNewCourse(db, actor, input as Parameters<typeof planNewCourse>[2])),

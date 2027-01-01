@@ -23,7 +23,7 @@ const SHELVES = {
   English: { subtypes: { Reading: [], Writing: [], Literature: [], Grammar: [], 'Language Arts': [] } },
   Science: { subtypes: { Physics: [], Chemistry: [], Biology: [], Astronomy: [], 'Earth Science': [], Environment: [] } },
   Computing: {
-    also: ['computer science', 'computers', 'coding', 'programming'],
+    also: ['computer science', 'computers', 'coding', 'programming', 'code'],
     subtypes: {
       Python: [],
       JavaScript: ['typescript'],
@@ -41,7 +41,7 @@ const SHELVES = {
   },
   History: { also: ['social studies'], subtypes: { Civics: [], Politics: [] } },
   Geography: { subtypes: {} },
-  Languages: { subtypes: { French: [], Spanish: [], German: [], Italian: [], Mandarin: ['chinese'], Japanese: [], Latin: [], Arabic: [] } },
+  Languages: { also: ['language'], subtypes: { French: [], Spanish: [], German: [], Italian: [], Mandarin: ['chinese'], Japanese: [], Latin: [], Arabic: [] } },
   Arts: { also: ['art'], subtypes: { Music: [], Drama: [], Design: [], Film: [] } },
   Business: { subtypes: { Economics: [], Accounting: [], Finance: ['money'] } },
 } as const satisfies Record<string, Shelf>

@@ -63,13 +63,15 @@ describe('craftProblems', () => {
     for (const said of ['Choose the number after 6, not 7.', 'Pick the answer to 7 + 0.', 'Is it 7?']) expect(codes(ask('a', { prompt: said })), said).toEqual([])
     expect(codes(ask('a', { choices: [{ id: 'a', label: '7' }, { id: 'b', label: '8' }] }))).toEqual(['silent-mistake'])
     expect(codes(ask('a', { choices: [{ id: 'a', label: 'seven' }, { id: 'b', label: '8', hint: 'It prints seven.' }, { id: 'c', label: '9', hint: 'Nothing is added.' }] }))).toEqual(['hint-gives-answer'])
+    // A hint that names every answer gives none away.
+    expect(codes(ask('a', { choices: [{ id: 'a', label: 'True' }, { id: 'b', label: 'False', hint: 'Look at which is bigger.' }, { id: 'c', label: '5', hint: 'The check gives True or False.' }] }))).toEqual([])
     // "Line 7" does not say that the answer is 7.
     expect(codes(ask('a', { choices: [{ id: 'a', label: '7' }, { id: 'b', label: '8', hint: 'Look at line 7 again.' }, { id: 'c', label: '9', hint: 'Nothing is added.' }] }))).toEqual([])
     expect(codes(ask('a', { why: undefined }))).toEqual(['no-reason'])
     expect(codes(ask('a'), ask('b'), ask('c'), ask('d'))).toEqual(['one-kind-only'])
   })
 
-  it('holds a new lesson to more: it has code to write, one subject, and a way of its own', () => {
+  it('holds a new lesson to more: it has code to write, and one subject', () => {
     expect(codes(read('a'), ask('b'), order('c'))).toEqual([])
     const shown = (id: string) => ({ ...ask(id), before: [{ figure: { type: 'code', language: 'java', code: 'System.out.println(1);' } }] }) as PageDoc
     expect(codes(shown('a'), shown('b'), order('c'))).toEqual(['only-picks'])
@@ -79,7 +81,6 @@ describe('craftProblems', () => {
     const named = (...names: string[]) => craftProblems({ lessons: names.map((name, i) => ({ id: `l${i}`, name, pages: [ask('a'), read('b'), order('c')] })) }, lessonTypes).map(problem => `${problem.at} ${problem.code}`)
     expect(named('Stop One Early', 'Supply and Demand')).toEqual([])
     expect(named('03 · Loops', 'Operators, Strings and Logic')).toEqual(['lessons[0] crowded-name', 'lessons[1] crowded-name'])
-    expect(named('One', 'Two', 'Three', 'Four')).toEqual(['lessons[3] one-mould'])
   })
 
   it('asks nothing that the example an AI copies does not do', () => {

@@ -8,7 +8,8 @@ import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/
 import { skillEntry } from '@modelcontextprotocol/server/ext/skills'
 import { StdioServerTransport } from '@modelcontextprotocol/server/stdio'
 import { AjvJsonSchemaValidator } from '@modelcontextprotocol/server/validators/ajv'
-import { REFERENCES, SKILLS } from '../src/directions.ts'
+import { INSTRUCTIONS } from '../src/guidance.ts'
+import { MCP_APP_RESOURCE_URI } from '@syntax-platform/course/actions'
 import { createMcp, type Answered, type McpOptions } from '../src/index.ts'
 import { newSession, serveStdio, toolServer } from '../src/local.ts'
 import { answerData, answerText } from '../src/words.ts'
@@ -23,14 +24,17 @@ const ANSWERS: Record<string, Record<string, unknown>> = {
   read_outline: { version: 3, id: 'bees', name: 'Bees', lessons: [{ id: 'a', name: 'First', pages: [{ id: 'one', kind: 'text', task: 'Read' }] }], warnings: [] },
   read_lesson: { version: 3, lesson: course.lessons[0] },
   read_lesson_types: { lessonTypes: [{ kind: 'plot' }] },
-  guide: { topics: [{ topic: 'make-a-course', title: 'Make a Syntax course' }], text: 'Go in order.' },
-  plan_course: { courseId: null, text: 'Call it again with key "x".' },
+  plan_course: { text: 'Call it again with key "x".' },
   write_lesson: { courseId: 'c1', version: 1, nextLessonId: 'second', text: 'Now write "Second".' },
   edit_course: { version: 3, change: { ops: [{}] } },
   undo: { version: 3, change: { undoes: 2 } },
   undo_run: { undone: [{ id: 'c1', name: 'Bees' }], kept: [] },
   publish_course: { courseId: 'c1', number: 1, publishedVersion: 3, shownName: 'Ann', url: 'https://app.test/course/c1' },
 }
+
+const SKILLS = ['run-syntax', 'read-logs'].map(name => ({ name, description: `How to ${name}.`, text: `---\nname: ${name}\ndescription: How to ${name}.\n---\n\nLook first, é.`, body: 'Look first, é.' }))
+/** A course server with skills of its own, as the admin one has. */
+const OWN = { more: { instructions: 'Yours.', tools: [], skills: SKILLS, call: async () => ({ text: '' }) } }
 
 function setUp(more?: Partial<McpOptions>, aiName = 'Editor') {
   const acts: { name: string; input: Record<string, unknown>; runId: string }[] = []
@@ -60,19 +64,19 @@ it('says what it is and what it can do without a session', async () => {
   assert.equal(status, 200)
   assert.equal(headers.get('mcp-session-id'), null)
   assert.deepEqual(result.supportedVersions, [NOW])
-  assert.deepEqual(result.capabilities, { tools: {}, resources: {}, prompts: {}, extensions: { 'io.modelcontextprotocol/skills': {} } })
-  assert.match(result.instructions, /^Syntax makes courses/)
+  assert.deepEqual(result.capabilities, { tools: {}, resources: {} })
+  assert.equal(result.instructions, INSTRUCTIONS)
   assert.equal(result._meta['io.modelcontextprotocol/serverInfo'].name, 'syntax')
 })
 
 it('says of every list and file how long it may be kept, and by whom', async () => {
-  const course = setUp(), admin = setUp({ more: { instructions: '', tools: [], call: async () => ({ text: '' }) } })
-  for (const [method, params, scope] of [
-    ['server/discover', {}, 'private'], ['tools/list', {}, 'private'], ['prompts/list', {}, 'public'], ['resources/list', {}, 'private'],
-    ['resources/read', { uri: 'skill://making-a-course/SKILL.md' }, 'public'], ['skills/list', {}, 'public'], ['skills/get', { uri: 'skill://making-a-course/SKILL.md' }, 'public'],
-  ] as const) {
+  const course = setUp(), admin = setUp(OWN)
+  const card = { uri: MCP_APP_RESOURCE_URI }, skill = { uri: 'skill://run-syntax/SKILL.md' }
+  for (const [method, params, scope] of [['server/discover', {}, 'private'], ['tools/list', {}, 'private'], ['resources/list', {}, 'private'], ['resources/read', card, 'public']] as const) {
     const { result } = await course.ask(method, params)
     assert.deepEqual([result.resultType, result.ttlMs, result.cacheScope], ['complete', 3_600_000, scope], method)
+  }
+  for (const [method, params] of [['tools/list', {}], ['prompts/list', {}], ['resources/list', {}], ['resources/read', skill], ['skills/list', {}], ['skills/get', skill]] as const) {
     assert.equal((await admin.ask(method, params)).result.cacheScope, 'private', `${method} of a server with tools of its own`)
   }
 })
@@ -82,10 +86,11 @@ it('refuses what is wrong with the code and status the specification gives it', 
   const cases: [string, Promise<{ status: number; error: any }>, number, number][] = [
     ['another version', ask('tools/list', {}, { version: '2030-01-01' }), 400, -32022],
     ['another method in the header', ask('tools/list', {}, { headers: { 'mcp-method': 'prompts/list' } }), 400, -32020],
-    ['another name in the header', ask('tools/call', { name: 'guide' }, { headers: { 'mcp-name': 'undo' } }), 400, -32020],
+    ['another name in the header', ask('tools/call', { name: 'read_outline' }, { headers: { 'mcp-name': 'undo' } }), 400, -32020],
     ['a method there is not', ask('ping'), 404, -32601],
     ['a file there is not', ask('resources/read', { uri: 'skill://nothing/SKILL.md' }), 200, -32602],
-    ['a skill there is not', ask('skills/get', { uri: 'skill://nothing/SKILL.md' }), 200, -32602],
+    ['a skill there is not', setUp(OWN).ask('skills/get', { uri: 'skill://nothing/SKILL.md' }), 200, -32602],
+    ['a skill of a server that has none', ask('skills/list'), 404, -32601],
   ]
   for (const [what, answer, status, code] of cases) {
     const got = await answer
@@ -117,7 +122,6 @@ it('serves the older hosts as before, and a session from before a deploy goes on
     const list = (await read(await post({ jsonrpc: '2.0', id: 2, method: 'tools/list' }, headers))).result
     assert.ok(list.tools.some((tool: any) => tool.name === 'person_edit'), 'the session id says that it draws cards')
     assert.equal(list.ttlMs, undefined)
-    assert.equal((await read(await post({ jsonrpc: '2.0', id: 3, method: 'skills/list' }, headers))).result.skills.length, SKILLS.length)
     const wrote = (await read(await post({ jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'write_lesson', arguments: { courseId: 'c1', lessonId: 'a' } } }, headers))).result
     assert.deepEqual([wrote.structuredContent.runId, acts.at(-1)!.runId], [dayRunOf('c1', 'c1'), dayRunOf('c1', 'c1')], 'a new session is not a new run')
   }
@@ -132,29 +136,22 @@ it('works with a client made before 2026-07-28, which checks each answer against
   await client.connect(new StreamableHTTPClientTransport(new URL('https://api.test/mcp'), { fetch: (url, init) => mcp(new Request(url, init)) }) as Parameters<Client['connect']>[0])
   const { tools } = await client.listTools()
   for (const { name } of tools) assert.ok((await client.callTool({ name, arguments: { courseId: 'c1', lessonId: 'a', runId: 'day_x' } })).structuredContent, name)
-  assert.equal((await client.readResource({ uri: 'skill://teaching-code/topics/java.md' })).contents.length, 1)
+  assert.equal((await client.readResource({ uri: MCP_APP_RESOURCE_URI })).contents.length, 1)
   await client.close()
 })
 
-it('lists each skill with all its files, as the SDK itself would, and serves the bytes it promised', async () => {
-  const { ask } = setUp()
+it('lists each skill of a server\'s own as the SDK itself would, and serves the bytes it promised', async () => {
+  const { ask } = setUp(OWN)
   const { skills } = (await ask('skills/list')).result
   assert.equal(skills.length, SKILLS.length)
   for (const skill of SKILLS) {
-    const files = Object.fromEntries([['SKILL.md', skill.text], ...(skill.files ?? []).map(file => [file.path, file.text])])
-    const own = await skillEntry(skill.name, files)
+    const own = await skillEntry(skill.name, { 'SKILL.md': skill.text })
     const listed = skills.find((one: any) => one.uri === own.uri)
-    const byUri = (a: any, b: any) => a.uri.localeCompare(b.uri)
-    assert.deepEqual({ ...listed, resources: [...listed.resources].sort(byUri) }, { ...own, resources: [...own.resources as any[]].sort(byUri) })
+    assert.deepEqual(listed, own)
     assert.deepEqual((await ask('skills/get', { uri: own.uri })).result.skill, listed)
-    for (const { uri, digest, size } of listed.resources) {
-      const bytes = Buffer.from((await ask('resources/read', { uri })).result.contents[0].text)
-      assert.deepEqual([`sha256:${createHash('sha256').update(bytes).digest('hex')}`, bytes.length], [digest, size], uri)
-    }
+    const bytes = Buffer.from((await ask('resources/read', { uri: own.uri })).result.contents[0].text)
+    assert.deepEqual([`sha256:${createHash('sha256').update(bytes).digest('hex')}`, bytes.length], [(own.resources as any[])[0].digest, (own.resources as any[])[0].size])
   }
-  assert.ok(skills.some((skill: any) => skill.resources.length > 1))
-  const listed = (await ask('resources/list')).result.resources.map((one: any) => one.uri)
-  assert.ok(REFERENCES.filter(file => file.skill).every(file => listed.includes(`skill://${file.skill}/${file.path}`)))
 })
 
 it('lists the tools in one order, and the card\'s own only to a host that draws cards', async () => {
@@ -183,8 +180,7 @@ it('gives every tool a title, true hints, and data that keeps to the shape it pr
 
 it('gives an app that reads only data what it needs to go on', async () => {
   const { call } = setUp()
-  assert.match((await call('plan_course', { subject: 'code' })).structuredContent.text, /key "x"/)
-  assert.equal((await call('guide')).structuredContent.text, 'Go in order.')
+  assert.match((await call('plan_course', { subject: 'coding' })).structuredContent.text, /key "x"/)
   const wrote = (await call('write_lesson', { courseId: 'c1', lessonId: 'a' })).structuredContent
   assert.deepEqual([wrote.courseId, wrote.version, wrote.open, wrote.next], ['c1', 3, 'https://app.test/create?course=c1', 'Now write "Second".'])
   assert.equal((await call('publish_course', { courseId: 'c1' })).structuredContent.url, 'https://app.test/course/c1')
@@ -270,8 +266,8 @@ it('speaks both revisions on standard input and output, with the tools in both',
       rest = after.join('\n')
       return JSON.parse(line!)
     }
-    assert.ok((await say(first)).result.capabilities.extensions['io.modelcontextprotocol/skills'])
-    assert.equal((await say({ method: 'skills/list', params: then })).result.skills.length, SKILLS.length)
+    assert.ok((await say(first)).result.capabilities.tools)
+    assert.ok((await say({ method: 'tools/list', params: then })).result.tools.some((tool: any) => tool.name === 'write_lesson'))
     await say({ method: 'tools/call', params: { ...then, name: 'undo_run', arguments: { runId: 'day_x' } } })
     assert.equal(acts.at(-1)!.input.runId, 'day_x')
     await served.close()
