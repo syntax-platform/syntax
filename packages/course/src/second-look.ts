@@ -246,3 +246,38 @@ export function joinedPages(pages: readonly PageDoc[]): PageDoc[] {
     return typeof said === 'string' && PAGE_BREAK.test(said) ? { ...page, input: { ...(page.input as object), [field!]: pagesIn(said).join('\n\n') } } as PageDoc : page
   })
 }
+
+const KEYWORDS = new Set(['if', 'elif', 'for', 'while', 'return', 'def', 'class', 'switch', 'catch', 'function', 'not', 'and', 'or', 'in', 'print', 'println'])
+/** The code a question wants from the learner: its solution, the answer to each hole or gap. */
+const answerCode = (input: Record<string, unknown>): string => {
+  const { solution, holes, answers, files } = input as { solution?: unknown; holes?: unknown; answers?: unknown; files?: unknown }
+  return [solution, ...(Array.isArray(holes) ? holes.map(hole => (hole as { answer?: unknown })?.answer) : []), ...(Array.isArray(answers) ? answers : []), ...(Array.isArray(files) ? files.map(file => (file as { solution?: unknown })?.solution) : [])]
+    .filter((one): one is string => typeof one === 'string').join('\n')
+}
+/** What a page holds for the learner to read before they answer: everything but what they must give. */
+const heldOn = (input: Record<string, unknown>) => {
+  const { solution: _s, holes: _h, answers: _a, tests: _t, files, ...shown } = input as Record<string, unknown>
+  return JSON.stringify(shown) + (Array.isArray(files) ? files.map(file => String((file as { code?: unknown })?.code ?? '')).join('\n') : '')
+}
+/** The calls a question wants the learner to write, that no page before it and nothing on it shows: get(), items().
+ *  Names the answer makes itself, and words every program uses, are left out. */
+export function unshownCalls(pages: readonly PageDoc[], at: number): string[] {
+  const input = (pages[at]?.input ?? {}) as Record<string, unknown>
+  const code = answerCode(input)
+  if (!code) return []
+  const made = new Set([...code.matchAll(/\b(?:def|function|void|int|String|boolean|double|static|class)\s+([A-Za-z_]\w*)/g)].map(([, name]) => name!))
+  const held = [...pages.slice(0, at).map(page => JSON.stringify(page.input ?? {})), heldOn(input)].join('\n')
+  const calls = [...new Set([...code.matchAll(/(\.?)([A-Za-z_]\w*)\s*\(/g)].map(([, dot, name]) => `${dot}${name}`))]
+  return calls.filter(call => {
+    const name = call.replace(/^\./, '')
+    if (KEYWORDS.has(name) || made.has(name)) return false
+    return !new RegExp(`(?:\\.|\\b)${name}\\s*\\(|\\.${name}\\b`).test(held)
+  }).map(call => `${call}()`)
+}
+
+/** What Syntax finds surely in an explanation: the question it leads to asks for code that no page has shown working. */
+export function unshownNext(pages: readonly PageDoc[], at: number): string | null {
+  const next = pages[at]?.kind === 'text' ? pages.findIndex((page, n) => n > at && page.kind !== 'text') : at
+  const calls = next < 0 ? [] : unshownCalls(pages, next)
+  return calls.length ? `The question after it asks for ${calls.map(call => `\`${call}\``).join(' and ')}, and no page shows ${calls.length === 1 ? 'it' : 'them'} working. Show a small piece of code doing it here, and what it gives.` : null
+}

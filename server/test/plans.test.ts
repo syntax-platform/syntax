@@ -86,23 +86,47 @@ test('a lesson that is right is kept, and saved once its explanations were writt
   await close()
 })
 
-test('a page that says several things goes back twice to be split, packing it counts, then the second look has it, and it is refused if it stays so', async () => {
+test('a page that says several things goes to the second look at once, and is refused if it stays so', async () => {
   const { send, call, as, close } = await ai()
   const { body: kept } = await send('/api/plans', plan)
   const write = (sent: object[]) => call('POST', `/api/plans/${kept.courseId}/lessons`, as, { lessonId: 'make-it-talk', pages: sent })
   const at = opening.findIndex(page => (page as { kind: string }).kind === 'text')
   const long = { kind: 'text', input: { body: 'Java prints what you ask it to print on the screen. '.repeat(13) } }
   const first = await write(opening.map((page, n) => (n === at ? { ...page, ...long } : page)))
-  assert.match(JSON.stringify(first.body.problems), /says-several[^}]*143 words|143 words[^}]*says-several/)
-  assert.match(JSON.stringify(first.body.problems), /Give each its own page/)
-  const packed = await write([{ at, input: { body: 'Java prints what you ask, because `println` sends text to the screen, and the quotes mark where the text stops.' } }])
-  assert.match(JSON.stringify(packed.body.problems), /fewer, longer sentences/)
-  const third = await write([{ at, input: { body: long.input.body } }])
-  assert.match(third.body.next, /## The Second Look[\s\S]*It tells 143 words\. This page says several things/)
+  assert.match(first.body.next, /## The Second Look[\s\S]*"syntaxFound":\["This page tells 143 words[^"]*This page says several things\. Give each its own page/)
   const second = await write([{ at, input: { body: long.input.body } }])
-  assert.match(second.body.error, /not ready/)
+  assert.match(second.body.error, /^\d+ of \d+ pages are fine, and they are kept/)
   assert.match(JSON.stringify(second.body.problems), /143 words/)
   assert.equal((await write([{ at, input: { body: 'Java prints what you ask it to print, because `println` sends text to the screen.' } }])).status, 200)
+  await close()
+})
+
+test('a page a learner could not finish is set aside with what is wrong, and the rest of the lesson is saved', async () => {
+  const { send, call, as, close } = await ai()
+  const { body: kept } = await send('/api/plans', plan)
+  const path = `/api/plans/${kept.courseId}/lessons`
+  const broken = { kind: 'run-code', input: { prompt: 'Finish it, so that it shows Hi.', language: 'python', code: 'print(___)', holes: [{ answer: '"Hi"', others: [{ put: 'Hi', say: 'Without quotes, Python looks for a name Hi.' }] }] } }
+  const first = await call('POST', path, as, { lessonId: 'make-it-talk', pages: [...opening, broken] })
+  assert.match(first.body.next, /## The Second Look/, JSON.stringify(first.body))
+  const done = await call('POST', path, as, { lessonId: 'make-it-talk', explained: [{ at: 3, page: '`print` shows the text between the quotes. The quotes only mark where it starts and stops, so they do not show.' }] })
+  assert.equal(done.status, 200, JSON.stringify(done.body))
+  const { course: saved } = (await call('GET', `/api/courses/${kept.courseId}`, as)).body
+  assert.equal(saved.lessons[0].pages.length, opening.length, JSON.stringify(saved.lessons[0].pages.at(-1)))
+  assert.match(done.body.text, /saved without one page a learner could not finish yet[\s\S]*"op": "page.add"[\s\S]*Page 5 \(run-code\): [\s\S]*Hi/)
+  const { course } = (await call('GET', `/api/courses/${kept.courseId}`, as)).body
+  assert.equal(course.lessons[0].pages.length, opening.length)
+  await close()
+})
+
+test('a refused lesson says first how many pages are kept, and brings every problem at once', async () => {
+  const { send, call, as, close } = await ai()
+  const { body: kept } = await send('/api/plans', plan)
+  const misshaped = { kind: 'choose-one', input: { prompt: 'Which shows Hi?', choices: 'a, b', answer: 'a' } }
+  const sent = await call('POST', `/api/plans/${kept.courseId}/lessons`, as, { lessonId: 'make-it-talk', pages: [text('A **KeyError** and an **index** and a **dictionary** meet.'), ...opening.slice(1), misshaped] })
+  assert.equal(sent.status, 422)
+  assert.match(sent.body.error, /^4 of 6 pages are fine, and they are kept\./)
+  const codes = sent.body.problems.map((problem: { code: string }) => problem.code)
+  assert.ok(codes.includes('many-new-words') && codes.some((code: string) => code.startsWith('shape-')), codes.join(' '))
   await close()
 })
 

@@ -27,6 +27,7 @@ import type { Problem } from './problems.js'
 import { equationsInWords } from './parts/core/steps.js'
 import { askedOn, askedTooLong, QUESTION, questionJoined } from './question.js'
 import { inEnglish, proseOf, saidIn, TELLING, wordCount } from './said.js'
+import { codeMended } from './code-mend.js'
 
 export { EXAMPLE_LESSONS }
 export * from './example-pages.js'
@@ -101,7 +102,7 @@ export interface Plan {
   later: string[]
   lessons: (z.infer<typeof PlannedLesson> & { id: string })[]
   /** Refused lessons, by id, so that mending one takes only its changed pages. */
-  drafts?: Record<string, { pages: Record<string, unknown>[]; words: PlannedWord[]; /** The pages its refusal named. */ refused?: number[]; problems?: Problem[]; /** How often it went back for a page that says several things. */ splits?: number; /** Its explanations are in the second look: the lesson as it was right, the tries so far, and what is left on each page. */ look?: { right: Record<string, unknown>[]; tries: number; left?: Record<string, string[]> } }>
+  drafts?: Record<string, { pages: Record<string, unknown>[]; words: PlannedWord[]; /** The pages its refusal named. */ refused?: number[]; problems?: Problem[]; /** Pages a learner could not finish, left out of the lesson, with what is wrong. */ aside?: { at: number; page: Record<string, unknown>; problems: string[] }[]; /** The last pages sent for it, to replay. */ sent?: unknown[]; /** Its explanations are in the second look: the lesson as it was right, the tries so far, and what is left on each page. */ look?: { right: Record<string, unknown>[]; tries: number; left?: Record<string, string[]> } }>
 }
 
 /** Whether a word that a later lesson explains may not be used before it. An everyday word ("battery", "double", "text")
@@ -467,7 +468,7 @@ export function tidyPages(sent: unknown, topic = ''): unknown {
   return pages.map((page, n) => {
     if (!page || typeof page !== 'object') return page
     const tidy: Record<string, any> = { ...page }
-    if (tidy.input && typeof tidy.input === 'object') tidy.input = filledIn(tidy.kind, tidy.input)
+    if (tidy.input && typeof tidy.input === 'object') tidy.input = codeMended(filledIn(tidy.kind, tidy.input))
     if (tidy.kind === 'change-and-see' && covered(tidy.input)) tidy.input = { ...tidy.input, cover: true }
     if (tidy.kind === 'change-and-see' && tidy.input?.circuit === true) tidy.input = withoutNots(tidy.input)
     if (tidy.kind === 'change-and-see') tidy.input = goalSaid(resultGoal(widened(tidy.input, JSON.stringify(tidy.before ?? ''))))
@@ -621,7 +622,7 @@ export const lessonFixes = {
   'workspace-not-alone': 'Send the workspace as the only page of its lesson, with the explaining in its "teach". What the other pages do goes in a lesson before it.',
   'not-explained': 'Show one worked step and explain why it works. Put it before a question that needs an unfamiliar method, or after a prediction the learner can already make.',
   'many-new-words': 'Keep the word this page is about. Take the others out of it, and give each to the page where it is first used, with its meaning in a short sentence before the question.',
-  'says-several': 'This page says several things. Give each its own page, in order, and keep the sentences short. Two or three told pages may stand in a row.',
+  'says-several': 'This page says several things. Give each its own page, in order, with --- on a line of its own between them, and keep the sentences short. A page that says one thing stays one page.',
   'tells-more': 'Leave a text page out, or make it a page to do. A lesson needs at least as many pages to do as pages to read, and never more than three told pages in a row.',
   'lesson-long': 'Cut what the next lesson does not need, or plan a second lesson for the rest with plan_course.',
   'word-unexplained': 'Say it in everyday words, or explain it on this page and send it in "words" with its meaning.',

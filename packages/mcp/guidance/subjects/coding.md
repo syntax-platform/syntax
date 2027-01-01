@@ -32,6 +32,7 @@ In Syntax the learner does each of these instead of reading them: predicts the o
 
 ## Rules for Code
 
+- **Show code working before you ask for it.** A call they must write appears first on an earlier page, running, with what it gives.
 - **Every program runs, and prints exactly what you say it prints.** Run it in your head line by line and write the output down before you write the question.
 - **Keep three things apart:** the code as written, the value it makes, and what shows on screen. `"5" + "5"` makes `"55"`, and `print` shows `55` without quotes.
 - **After a run, trace only the lines the answer turns on**, with their real values.

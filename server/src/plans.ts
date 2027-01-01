@@ -8,7 +8,7 @@ import { SUBJECTS } from '@syntax-platform/mcp/guidance'
 import { afterLesson, explainAgain, howToPlan, keyOf, planNextUnit, planGoesOn, planKept } from '@syntax-platform/mcp/teach'
 import type { FirstQuestions } from '@syntax-platform/course/first-questions'
 import { NOT_CHECKED } from '@syntax-platform/course/work/apart'
-import { bestLooked, joinedPages, LOOK_TRIES, lookedNotes, packedIn, SAY_SEVERAL, splitPages, withExplained } from '@syntax-platform/course/second-look'
+import { bestLooked, joinedPages, LOOK_TRIES, lookedNotes, splitPages, withExplained } from '@syntax-platform/course/second-look'
 import { applyCourseOps, checkWholeCourse, createCourse, readCourse, requireRole } from './courses.ts'
 import type { Db } from './db/index.ts'
 import { coursePlans } from './db/schema.ts'
@@ -155,11 +155,22 @@ function onceEach(problems: Problem[]): Problem[] {
 }
 
 /** What is wrong with an explanation alone. It is mended in the second look, and not in an answer of its own before it. */
-const EXPLAINS_BADLY = ['telling-long', 'reading-long', 'maths-in-words', 'says-nothing', 'to-the-writer']
-/** A page that says several things goes back this often to be split. Then the lesson goes on, and the second look has it. */
-const SPLIT_TRIES = 2
-/** What the second look mends, so it never takes a lesson back. */
-const LOOKED_AT = [...EXPLAINS_BADLY, 'says-several']
+const EXPLAINS_BADLY = ['telling-long', 'reading-long', 'maths-in-words', 'says-nothing', 'to-the-writer', 'says-several']
+/** What keeps one page from being finished, and nothing else: that page is set aside and the rest is saved. */
+const ONE_PAGE = ['code-solution-fails', 'program-does-not-run', 'mistake-does-the-same', 'code-answer-shown', 'workspace-nothing-to-write', 'workspace-test-empty', 'shape-custom', 'shape-invalid-type', 'shape-invalid-value']
+const pageOf = (at: string) => { const found = /pages\[(\d+)\]/.exec(at); return found ? Number(found[1]) : null }
+
+/** The first line of a refusal: what is kept, then how much is left to change. */
+function notReady(total: number, problems: readonly { at: string }[]) {
+  const fine = total - new Set(problems.flatMap(({ at }) => pageOf(at) ?? [])).size
+  return `${fine} of ${total} pages are fine, and they are kept. Here is everything left to change, all at once.`
+}
+
+/** What a saved lesson left out, and how to put it back. */
+const setAside = (lessonId: string, aside: readonly { at: number; page: Record<string, unknown>; problems: string[] }[]) => aside.length
+  ? [[`The lesson is saved without ${aside.length === 1 ? 'one page' : `${aside.length} pages`} a learner could not finish yet. Mend ${aside.length === 1 ? 'it' : 'each'} and add it with edit_course: {"op": "page.add", "args": {"lessonId": "${lessonId}", "at": its place, "page": the page}}.`,
+    ...aside.map(({ at, page, problems }) => `Page ${at} (${String(page.kind)}): ${problems.join(' ')}\n${JSON.stringify(page)}`)].join('\n\n')]
+  : []
 
 interface Written { courseId: string; lessonId: string; pages?: unknown; explained?: unknown; words?: PlannedWord[] }
 
@@ -226,35 +237,43 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
       const found = /^lessons\[(\d+)\]/.exec(String((problem as { at?: string }).at ?? ''))
       return !found || Number(found[1]) === earlier.length
     })
-    // The teaching checks read a page's fields, so they wait until every value is of the right kind.
-    const misshaped = ofThis.some(problem => (problem as Problem).code === 'shape-invalid-type')
-    const poor = [...(readable && !misshaped ? lessonProblems(plan, course, lesson, words, OFFERED) : []), ...ofThis]
+    // The teaching checks read a page's fields, so a page whose values are of the wrong kind is left out of them. Every
+    // other problem comes in this one answer.
+    const misshaped = new Set(ofThis.filter(problem => (problem as Problem).code === 'shape-invalid-type').map(problem => pageOf(String(problem.at))))
+    let teaching: Problem[] = []
+    try { teaching = readable ? lessonProblems(plan, course, lesson, words, OFFERED).filter(problem => !misshaped.has(pageOf(problem.at))) : [] } catch { teaching = [] }
+    const poor = [...teaching, ...ofThis]
     return { lesson, mended, long, readable, poor }
   }
   let { lesson, mended, long, readable, poor } = await judge(whole.pages)
-  const splits = draft?.splits ?? 0
-  if (!look) {
-    // A page sent back to be split that comes back as fewer, longer sentences is the same page.
-    const asked = pagesNamed((draft?.problems ?? []).filter(({ code }) => code === 'says-several'))
-    for (const at of asked) {
-      const body = lesson.pages[at]?.kind === 'text' ? (lesson.pages[at]!.input as { body?: unknown }).body : undefined
-      const one = typeof body === 'string' && !poor.some(problem => problem.at === `pages[${at}]` && problem.code === 'says-several') && packedIn(body)
-      if (one) poor.push({ at: `pages[${at}]`, code: 'says-several', message: `"${one}" says the same things in fewer, longer sentences.`, fix: SAY_SEVERAL } as Problem)
+  // A page a learner could not finish, when nothing else is wrong, is set aside with what is wrong with it, and the rest
+  // of the lesson goes on. Never more than a third of it.
+  let aside = look ? draft?.aside ?? [] : []
+  if (!look && poor.length && readable) {
+    const named = poor.filter(({ code }) => !EXPLAINS_BADLY.includes(code))
+    const broken = [...new Set(named.map(({ at }) => pageOf(String(at))))]
+    if (named.every(({ code, at }) => ONE_PAGE.includes(code) && pageOf(String(at)) !== null) && broken.length <= Math.max(1, Math.floor(lesson.pages.length / 3))) {
+      const left = lesson.pages.filter((_, n) => !broken.includes(n))
+      const without = await judge(left)
+      if (without.poor.every(({ code }) => EXPLAINS_BADLY.includes(code))) {
+        aside = (broken as number[]).sort((a, b) => a - b).map(at => ({ at, page: lesson.pages[at] as unknown as Record<string, unknown>, problems: named.filter(problem => pageOf(String(problem.at)) === at).map(({ message, fix }) => `${message} ${fix}`.trim()) }))
+        ;({ lesson, mended, long, readable, poor } = without)
+      }
     }
-    if (splits >= SPLIT_TRIES) poor = poor.filter(({ code }) => code !== 'says-several')
   }
   // After the second look, what it found wrong with the words stays as it is, and whatever else broke takes the lesson
   // back to how it was when it was right. Nothing is lost, and nothing is stuck.
   if (look && explained !== undefined) {
     // A page the fixes split in two goes back together first, if the lesson has no room for it.
     for (const backup of [unsplit, look.right]) {
-      if (backup && poor.some(({ code }) => !LOOKED_AT.includes(code))) ({ lesson, mended, long, readable, poor } = await judge(backup))
+      if (backup && poor.some(({ code }) => !EXPLAINS_BADLY.includes(code))) ({ lesson, mended, long, readable, poor } = await judge(backup))
     }
-    poor = poor.filter(({ code }) => !LOOKED_AT.includes(code))
+    poor = poor.filter(({ code }) => !EXPLAINS_BADLY.includes(code))
   }
   const here = (at: string) => at.replace(/^lessons\[\d+\]\.?/, '').replace(/^(pages\[\d+\])\.input(?=\.)/, '$1') || 'pages'
   const keepDraft = (refused: number[], problems: Problem[], kept = look) => changePlan(db, courseId, now => ({ ...now, drafts: { ...now.drafts, [lessonId]: {
-    pages: lesson.pages as unknown as Record<string, unknown>[], words, refused, problems, splits: splits + (problems.some(({ code }) => code === 'says-several') ? 1 : 0), ...(kept ? { look: kept } : {}),
+    pages: lesson.pages as unknown as Record<string, unknown>[], words, refused, problems, ...(aside.length ? { aside } : {}), ...(kept ? { look: kept } : {}),
+    sent: [...(draft?.sent ?? []), ...(Array.isArray(given) && given.length ? [given] : [])].slice(-3),
   } } }))
   // A first draft of an explanation is seldom clear. A lesson that is right has a second look at them, before it is saved.
   const onlyWords = poor.every(({ code }) => EXPLAINS_BADLY.includes(code))
@@ -264,7 +283,7 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
     return { ...fail(422, 'The questions are right, and they are kept. Before the lesson is saved, have a second look at its explanations.'), courseId, lessonId, next: again }
   }
   const saved = poor.length
-    ? { ...fail(422, 'The lesson is not ready.'), problems: onceEach(poor.map(problem => ({ ...problem, at: here(problem.at) }))) }
+    ? { ...fail(422, notReady(lesson.pages.length, poor.map(problem => ({ ...problem, at: here(problem.at) })))), problems: onceEach(poor.map(problem => ({ ...problem, at: here(problem.at) }))) }
     : course
       ? await applyCourseOps(db, courseId, actor, [{ op: 'lesson.add', args: { ...lesson, at: placeOf(plan, course, lessonId) } }], undefined, `Wrote "${planned.name}"`)
       : await createCourse(db, actor, courseOf(plan, [lesson]), undefined, courseId, plan.topic)
@@ -284,5 +303,5 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
   await noteAsked(db, courseId, actor, saved.version, kept.asked)
   const after = (await readCourse(db, courseId))!.document
   const nextLessonId = nextLesson(plan, after)?.id ?? null
-  return { ok: true, courseId, version: saved.version, nextLessonId, ...(!nextLessonId && plan.units?.length ? { nextUnit: plan.units[0] } : {}), text: [...(mended ? [mended] : []), ...long, afterLesson(plan, courseId, after, lessonTypesFor(actor))].join('\n\n'), ...('change' in saved ? { change: saved.change } : {}) }
+  return { ok: true, courseId, version: saved.version, nextLessonId, ...(!nextLessonId && plan.units?.length ? { nextUnit: plan.units[0] } : {}), text: [...(mended ? [mended] : []), ...long, ...setAside(lessonId, aside), afterLesson(plan, courseId, after, lessonTypesFor(actor))].join('\n\n'), ...('change' in saved ? { change: saved.change } : {}) }
 }

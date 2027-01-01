@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { PageDoc } from '../src/doc.js'
-import { bestLooked, joinedPages, lookedNotes, onlySplit, packed, splitPages, unclear } from '../src/second-look.js'
+import { bestLooked, joinedPages, lookedNotes, onlySplit, packed, splitPages, unclear, unshownCalls, unshownNext } from '../src/second-look.js'
 
 const text = (body: string) => ({ id: 't', kind: 'text', input: { body } }) as PageDoc
 
@@ -21,6 +21,16 @@ describe('the second look', () => {
     expect(packed(long, 'Scope is where a variable can be used, until its braces close, ending with its loop or method.')).toBe(true)
     expect(packed(long, 'Scope is where a variable can be used.\n---\nA loop variable ends with its loop.')).toBe(false)
     expect(lookedNotes([text(long)], [{ at: 0, page: 'Scope is where a variable can be used, until its braces close, ending with its loop or method.' }]).notes.get(0)!.join(' ')).toMatch(/fewer, longer sentences/)
+  })
+
+  it('knows a question that asks for code no page has shown working', () => {
+    const write = (solution: string, code = 'scores = {"ana": 91}\n') => ({ id: 'w', kind: 'write-code', input: { prompt: 'Print every name and score.', language: 'python', code, solution } }) as unknown as PageDoc
+    const asks = write('scores = {"ana": 91}\nfor name, score in scores.items():\n    print(name, score)')
+    expect(unshownCalls([text('A dictionary pairs a name with a value.'), asks], 1)).toEqual(['.items()'])
+    expect(unshownNext([text('A dictionary pairs a name with a value.'), asks], 0)).toMatch(/asks for `.items\(\)`, and no page shows it working/)
+    const shown = text('```python\nfor name, score in {"ana": 91}.items():\n    print(name, score)\n```\nThis prints `ana 91`.')
+    expect(unshownCalls([shown, asks], 1)).toEqual([])
+    expect(unshownCalls([text('Write your own.'), write('def total(xs):\n    return sum(xs)\nprint(total([1]))', '')], 1)).toEqual(['sum()'])
   })
 
   it('marks bullets that are one sentence in pieces, and maths before any words', () => {
