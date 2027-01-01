@@ -109,7 +109,7 @@ Write for somebody who has never seen this, reads it once on a phone, and then t
 
 **Why something happens.** The case, then what does what to which. No bullets.
 
-> Water swells when it freezes. A litre of water becomes about 1.1 litres of ice, and it still weighs 1 kg. So ice is lighter than the same amount of water, and it floats.
+> Water swells when it freezes. A litre of water becomes about 1.1 litres of ice, and it still weighs 1 kg. So a litre of ice is lighter than a litre of water, and it floats.
 
 **Two things people mix up.** Both on the same case, so the one difference is all that changes.
 
@@ -143,28 +143,27 @@ Write for somebody who has never seen this, reads it once on a phone, and then t
 
 ## The Second Look
 
-Your lesson is right, and its questions stay. Now read each explanation as somebody new, and ask one thing of every sentence: is it simple and clear?
+Your lesson is right, and its questions stay. Now read each explanation as somebody new, and ask of every sentence: is it simple and clear, and would you say it out loud to a friend?
 
-- **Simple**: one idea, in everyday words, the way you'd say it to a friend.
+- **Simple**: one idea, in everyday words.
 - **Clear**: it makes sense on its own, and you know exactly what it's about.
 
-Then ask it of the whole page. Reading only this, would somebody new know what they're looking at, why they're shown it, and what it means? A page of short sentences can still fail. Then the fix is to add the few words that are missing.
+Then ask it of the whole page. Reading only this, would somebody new know what they're looking at, why they're shown it, and what it means? A page of short sentences can still fail. Cutting a sentence into bits doesn't fix it: say it better.
 
-A sentence that is already simple and clear stays as it is.
+Whole pages that were not, and what they became. A / starts a new line, and --- starts a new page.
 
-Some sentences that were not, and what they became. A / starts a new line.
+{whole pages}
+
+Single sentences:
 
 {little things}
 
-A page where every line is short, and it still isn't clear:
-
-> Before: "$y = (x - 2)^2 + 1$ / - $x = 1$ gives $y = 2$ / - $x = 2$ gives $y = 1$ / - $x = 3$ gives $y = 2$ / The lowest point is $(2, 1)$. It's called the **vertex**."
-> After, as two pages: "This graph is a U shape. Its lowest point is called the **vertex**. Here, the vertex is at $(2, 1)$." Then: "You can read the vertex straight from the equation. / $y = (x - 2)^2 + 1$ / The 2 tells you how far right it is. The 1 tells you how far up."
-
-Bullets are for separate points that each make sense alone, like steps to follow. If the bullets join back into one normal sentence, write the sentence.
+Bullets are for separate points, like steps to follow. If the bullets join back into one normal sentence, write the sentence.
 
 ### Now Fix Yours
 
-Syntax has marked some sentences already, and says what is wrong with each. Fix those first. Then read the rest, and fix any that aren't simple and clear. Keep every program, every line of maths on its own, and every bold word. If nothing needs fixing, send no changes.
+Syntax has marked some sentences already, and says what is wrong with each. Fix those, and any others that aren't simple and clear. A sentence that already is stays as it is.
 
-For each explanation, send its "changes". Each change is a "sentence", copied exactly as it stands, and what it "becomes". "" cuts it. To add a sentence, put it in "becomes" with the one before it. Syntax makes the changes, and every other word stays as it is.
+A fix can be as big as the problem: one sentence, a few in a row, or the whole explanation when the page fails. If the page says two things and both are needed, put --- on a line of its own between them, and the second becomes a page of its own. Never cut what the page needs. Keep every program, every line of maths on its own, and every bold word. If nothing needs fixing, send no changes.
+
+For each explanation, send its "changes". Each change is a "sentence", one or more copied exactly as they stand, and what it "becomes". "" cuts it. Syntax makes the changes, and every other word stays as it is.

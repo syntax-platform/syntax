@@ -35,8 +35,15 @@ function linesOf(text: string) {
 }
 const sentencesIn = (line: string) => line.split(/(?<=[.!?])\s+(?=[A-Z`$*(\d"])/).map(one => one.trim()).filter(Boolean)
 
+/** A line of three dashes in a fix starts a new page: an idea that is needed is moved, not lost. */
+const PAGE_BREAK = /\n[ \t]*-{3,}[ \t]*(?=\n|$)/
+const pagesIn = (text: string) => text.split(PAGE_BREAK).map(part => part.trim()).filter(Boolean)
+const mostWords = (text: string) => Math.max(0, ...pagesIn(text).map(part => wordCount(proseOf(part))))
+
 /** The sentences of an explanation that Syntax is sure are not simple and clear. The AI judges the rest. */
-export function unclear(text: string): Marked[] {
+export const unclear = (text: string): Marked[] => pagesIn(text).flatMap(unclearOnPage)
+
+function unclearOnPage(text: string): Marked[] {
   const found: Marked[] = []
   const lines = linesOf(text)
   if (lines[0]?.maths) found.push({ sentence: lines[0].line, why: "It starts with maths before saying what we're looking at. Say that first." })
@@ -59,7 +66,7 @@ export function unclear(text: string): Marked[] {
       const why = [
         words > 25 && `It is ${words} words long.`,
         !bullet && big.length > 0 && 'Maths is run into it. Put the maths on its own line, and keep the sentence to words.',
-        (joins > 1 || (joins === 1 && words > 18)) && 'It joins two ideas. Give each its own sentence, or leave one out.',
+        joins > 1 && 'It says two things. Say the one this page is for, simply. If the other is needed, give it its own page.',
         LIKE_A_PERSON.test(sentence) && 'A thing in it acts like a person. Say what happens to it.',
         NOBODY_SAYS.test(sentence) && `"${sentence.match(NOBODY_SAYS)![0]}" is a word nobody says out loud. Use the everyday one, or cut it.`,
         /\?$/.test(sentence) && 'A question nobody asked. Say the answer plainly.',
@@ -139,8 +146,8 @@ export function lookedNotes(pages: readonly PageDoc[], sent: unknown): { texts: 
     const { text, missing } = withChanges(said, changes)
     texts.set(at, text)
     for (const sentence of missing) found.push(`"${sentence}" is not in the explanation. Copy the sentence exactly as it stands.`)
-    const words = wordCount(proseOf(text))
-    if (words > Math.max(MOST_WORDS, wordCount(proseOf(said)))) found.push(`It has ${words} words now, not counting maths and code, and about ${MOST_WORDS} is plenty. If it says two things, keep one.`)
+    const words = mostWords(text)
+    if (words > Math.max(MOST_WORDS, wordCount(proseOf(said)))) found.push(`A page of it has ${words} words now, not counting maths and code, and about ${MOST_WORDS} is plenty. If it says two things, give the other its own page.`)
     for (const { sentence, why } of unclear(text)) found.push(`"${sentence}": ${why}`)
     const lost = kept(said).filter(part => !flat(text).includes(flat(part)))
     if (lost.length) found.push(`It lost ${lost.map(part => `"${part.length > 40 ? `${part.slice(0, 37)}...` : part}"`).join(', ')}. Keep every program, worked line and bold word, and change only the sentence where the gap is.`)
@@ -159,7 +166,7 @@ export function bestLooked(pages: readonly PageDoc[], texts: ReadonlyMap<number,
     if (said === undefined) return false
     const lost = kept(said).some(part => !flat(text).includes(flat(part)))
     const next = answersNext(pages, at, text) && !answersNext(pages, at, said)
-    return !lost && !next && unclear(text).length <= unclear(said).length && wordCount(proseOf(text)) <= Math.max(MOST_WORDS, wordCount(proseOf(said))) + 15
+    return !lost && !next && unclear(text).length <= unclear(said).length && mostWords(text) <= Math.max(MOST_WORDS, wordCount(proseOf(said))) + 15
   }))
 }
 
@@ -170,5 +177,29 @@ export function withExplained(pages: readonly PageDoc[], texts: ReadonlyMap<numb
     const text = texts.get(at)
     const field = fields.get(at)
     return text === undefined || !field ? page : { ...page, input: { ...(page.input as object), [field]: text } } as PageDoc
+  })
+}
+
+/** The pages with a new page wherever a fix started one: after a text page, or before the question that teaches. */
+export function splitPages(pages: readonly PageDoc[]): PageDoc[] {
+  const fields = new Map(explanationsIn(pages).map(({ at, field }) => [at, field]))
+  return pages.flatMap((page, at) => {
+    const field = fields.get(at)
+    const said = field && (page.input as Record<string, unknown>)[field]
+    const parts = typeof said === 'string' ? pagesIn(said) : []
+    if (parts.length < 2) return [page]
+    const told = parts.map(body => ({ kind: 'text', input: { body } }) as PageDoc)
+    const kept = (text: string) => ({ ...page, input: { ...(page.input as object), [field!]: text } }) as PageDoc
+    return field === 'body' ? [kept(parts[0]!), ...told.slice(1)] : [...told.slice(0, -1), kept(parts.at(-1)!)]
+  })
+}
+
+/** The pages with each new page joined back into the one it came from, for when the lesson has no room for it. */
+export function joinedPages(pages: readonly PageDoc[]): PageDoc[] {
+  const fields = new Map(explanationsIn(pages).map(({ at, field }) => [at, field]))
+  return pages.map((page, at) => {
+    const field = fields.get(at)
+    const said = field && (page.input as Record<string, unknown>)[field]
+    return typeof said === 'string' && PAGE_BREAK.test(said) ? { ...page, input: { ...(page.input as object), [field!]: pagesIn(said).join('\n\n') } } as PageDoc : page
   })
 }

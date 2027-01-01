@@ -8,7 +8,7 @@ import { SUBJECTS } from '@syntax-platform/mcp/guidance'
 import { afterLesson, explainAgain, howToPlan, keyOf, planNextUnit, planGoesOn, planKept } from '@syntax-platform/mcp/teach'
 import type { FirstQuestions } from '@syntax-platform/course/first-questions'
 import { NOT_CHECKED } from '@syntax-platform/course/work/apart'
-import { bestLooked, LOOK_TRIES, lookedNotes, withExplained } from '@syntax-platform/course/second-look'
+import { bestLooked, joinedPages, LOOK_TRIES, lookedNotes, splitPages, withExplained } from '@syntax-platform/course/second-look'
 import { applyCourseOps, checkWholeCourse, createCourse, readCourse, requireRole } from './courses.ts'
 import type { Db } from './db/index.ts'
 import { coursePlans } from './db/schema.ts'
@@ -173,6 +173,7 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
   const draft = plan.drafts?.[lessonId]
   const { look } = draft ?? {}
   let pages = given
+  let unsplit: PageDoc[] | undefined
   // The second look: Syntax makes each fix in place, sends back once what is left, and then keeps the best version.
   if (look && explained !== undefined && (!Array.isArray(given) || !given.length)) {
     const current = draft!.pages as unknown as PageDoc[]
@@ -187,7 +188,9 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
       const lesson = { id: lessonId, name: planned.name, pages: fixed } as LessonDoc
       return { ...fail(422, 'Some fixes are not done yet. The rest are made and kept.'), courseId, lessonId, next: explainAgain(plan, lesson, [], notes)! }
     }
-    pages = withExplained(fixed, bestLooked(fixed, new Map([...texts].filter(([at]) => notes.has(at)))))
+    const looked = withExplained(fixed, bestLooked(fixed, new Map([...texts].filter(([at]) => notes.has(at)))))
+    pages = splitPages(looked)
+    if ((pages as unknown[]).length > looked.length) unsplit = joinedPages(looked)
     log('info', 'plan.lesson_looked', { courseId, lessonId, tries, left: notes.size })
   }
   if (!Array.isArray(pages) || !pages.length) return fail(422, look ? 'Send "explained": the changes to each explanation, as the last answer asked.' : 'Send "pages": every page of this lesson, in order.')
@@ -228,7 +231,10 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
   // After the second look, what it found wrong with the words stays as it is, and whatever else broke takes the lesson
   // back to how it was when it was right. Nothing is lost, and nothing is stuck.
   if (look && explained !== undefined) {
-    if (poor.some(({ code }) => !EXPLAINS_BADLY.includes(code))) ({ lesson, mended, long, readable, poor } = await judge(look.right))
+    // A page the fixes split in two goes back together first, if the lesson has no room for it.
+    for (const backup of [unsplit, look.right]) {
+      if (backup && poor.some(({ code }) => !EXPLAINS_BADLY.includes(code))) ({ lesson, mended, long, readable, poor } = await judge(backup))
+    }
     poor = poor.filter(({ code }) => !EXPLAINS_BADLY.includes(code))
   }
   const here = (at: string) => at.replace(/^lessons\[\d+\]\.?/, '').replace(/^(pages\[\d+\])\.input(?=\.)/, '$1') || 'pages'

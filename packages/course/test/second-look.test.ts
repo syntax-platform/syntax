@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { PageDoc } from '../src/doc.js'
-import { bestLooked, lookedNotes, unclear, withChanges } from '../src/second-look.js'
+import { bestLooked, joinedPages, lookedNotes, splitPages, unclear, withChanges } from '../src/second-look.js'
 
 const text = (body: string) => ({ id: 't', kind: 'text', input: { body } }) as PageDoc
 
@@ -36,5 +36,21 @@ describe('the second look', () => {
     const fixed = lookedNotes(pages, [{ at: 0, changes: [{ sentence: 'The loop decides when to stop.', becomes: 'The loop runs 3 times.' }] }])
     expect(fixed.notes.size).toBe(0)
     expect(bestLooked(pages, fixed.texts).get(0)).toBe('The loop runs 3 times. It stops at **three**.')
+  })
+
+  it('lets a fix start a new page, and joins it back when the lesson has no room', () => {
+    const ask = { id: 'q', kind: 'write-code', input: { prompt: 'Print 3.', teach: 'A loop runs lines again.\n---\nIt stops when its condition is false.' } } as unknown as PageDoc
+    const pages = [text('This graph is a U shape.\n---\nYou can read the vertex from the equation.'), ask]
+    const split = splitPages(pages)
+    expect(split.map(page => [page.kind, (page.input as { body?: string; teach?: string }).body ?? (page.input as { teach: string }).teach])).toEqual([
+      ['text', 'This graph is a U shape.'], ['text', 'You can read the vertex from the equation.'], ['text', 'A loop runs lines again.'], ['write-code', 'It stops when its condition is false.'],
+    ])
+    expect((joinedPages(pages)[0]!.input as { body: string }).body).toBe('This graph is a U shape.\n\nYou can read the vertex from the equation.')
+    expect(unclear('$y = x^2$\n---\n$y = x^2$')).toHaveLength(2)
+  })
+
+  it('does not mark a plain because or so with its one cause', () => {
+    expect(unclear('Light bends when it comes out of water, so the straw looks bent to anyone who looks at it from the side.')).toEqual([])
+    expect(unclear('The cork is lighter, so it rises, and the stone is heavier, so it sinks.')[0]!.why).toMatch(/It says two things/)
   })
 })
