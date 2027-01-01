@@ -39,6 +39,7 @@ export class LengthSky {
   /** The bar, inside the card. */
   private bar = { left: 0, top: 0, wide: 0, tall: 0, round: 0 }
   /** Where words and the bar are: no star stands on those. */
+  private asked = false
   private clear: { left: number; top: number; right: number; bottom: number }[] = []
   private speed = 0
   /** 1 while a hand is on it, then down to 0, when it stands still. */
@@ -67,13 +68,16 @@ export class LengthSky {
 
   /** What is written over the sky changed. */
   clearWords() {
-    const sky = this.canvas.getBoundingClientRect()
-    this.clear = [this.slider, ...this.canvas.parentElement!.querySelectorAll('h2, p > *')].map(el => {
+    const sky = this.canvas.getBoundingClientRect(), card = this.canvas.parentElement!
+    const asked = card.querySelector('.fq-sure')
+    this.asked = Boolean(asked)
+    this.clear = (asked ? [asked] : [this.slider, ...card.querySelectorAll('h2, p > *')]).map(el => {
       const { left, top, width, height } = el.getBoundingClientRect()
       // A heading is as wide as the card, and its words are not.
       const words = el.tagName === 'H2' && this.pen ? Math.min(width, this.wordsWide(el)) : width
       return { left: left - sky.left - 8, top: top - sky.top - 4, right: left - sky.left + words + 8, bottom: top - sky.top + height + 4 }
     })
+    if (!this.frame) this.draw()
   }
 
   private wordsWide(el: Element) {
@@ -184,6 +188,7 @@ export class LengthSky {
       square(at, y, size, size, alpha)
     }
     for (const spark of this.sparks) square(spark.x, spark.y, spark.size * DOT, spark.size * DOT, spark.left / spark.life)
+    if (this.asked) return
     // The way come so far, round at its end around the knob.
     const { left, top, tall, round } = this.bar
     pen.fillStyle = 'rgb(255 255 255 / 0.26)'

@@ -47,7 +47,7 @@ export function FirstQuestions({ questions, answered, send }: {
 
   return (
     <article ref={card} className="fq" data-state={state}>
-      <div className="fq-in" inert={asking}>
+      <div className="fq-in">
         {asks.includes('experience') ? (
           <section className="fq-card">
             <h2 id={knowId}>{QUESTIONS.experience(topic)}</h2>
@@ -62,7 +62,17 @@ export function FirstQuestions({ questions, answered, send }: {
           </section>
         ) : null}
         {asks.includes('length') ? (
-          <LengthSlider value={length} labelledBy={longId} disabled={closed} onPass={setLength} onSettle={setLength}>
+          <LengthSlider value={length} labelledBy={longId} disabled={closed} onPass={setLength} onSettle={setLength} ask={asking ? (
+            <div className="fq-sure" role="alertdialog" aria-labelledby={`${sureId}-asks`} aria-describedby={sureId} onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); goBack() } }}>
+              <h2 id={`${sureId}-asks`}>{QUESTIONS.sure}</h2>
+              <p id={sureId}>{QUESTIONS.experimental}</p>
+              <label><input type="checkbox" checked={never} onChange={event => setNever(event.target.checked)} />Don't Show Again</label>
+              <div>
+                <Key tone="quiet" width="full" autoFocus onClick={goBack}>Go Back</Key>
+                <Key tone="white" width="full" onClick={() => { if (never) staySure(); void start() }}>I'm Sure</Key>
+              </div>
+            </div>
+          ) : null}>
             <h2 id={longId}>{QUESTIONS.length}</h2>
             <p className="fq-length" aria-hidden="true">
               <span key={length}><b>{LENGTH[length].name}</b>{length === 'extreme' ? ` (${QUESTIONS.notAdvised})` : ''}</span>
@@ -70,26 +80,12 @@ export function FirstQuestions({ questions, answered, send }: {
             </p>
           </LengthSlider>
         ) : null}
-        {state === 'sent' ? null : state === 'not-sent' ? (
+        {state === 'sent' || asking ? null : state === 'not-sent' ? (
           <p className="fq-card fq-write" role="status">Write this in the chat: <b>{said}</b></p>
         ) : (
           <Key width="full" disabled={state === 'sending'} onClick={() => (asksTwice(length) && asks.includes('length') && !wasSure() ? setAsking(true) : void start())}>Start</Key>
         )}
       </div>
-      {/* On the card and not one of ui/: the chat's frame is only as large as the card, and this page is one small file. */}
-      {asking ? (
-        <div className="fq-over" onClick={event => { if (event.target === event.currentTarget) goBack() }} onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); goBack() } }}>
-          <div className="fq-sure" role="alertdialog" aria-modal="true" aria-label={QUESTIONS.sure} aria-describedby={sureId}>
-            <h2>{QUESTIONS.sure}</h2>
-            <p id={sureId}>{QUESTIONS.experimental}</p>
-            <label><input type="checkbox" checked={never} onChange={event => setNever(event.target.checked)} />Don't Show Again</label>
-            <div>
-              <Key tone="quiet" width="full" autoFocus onClick={goBack}>Go Back</Key>
-              <Key width="full" onClick={() => { if (never) staySure(); void start() }}>I'm Sure</Key>
-            </div>
-          </div>
-        </div>
-      ) : null}
     </article>
   )
 }
