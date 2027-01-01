@@ -32,7 +32,7 @@ export const QUESTIONS = {
   experience: (topic: string) => `How well do you know ${topic}?`,
   length: 'How long should it be?',
   sure: 'Are you sure?',
-  notAdvised: 'Not recommended for most people.',
+  notAdvised: 'not recommended',
 } as const
 export type Question = 'experience' | 'length'
 

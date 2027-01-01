@@ -12,14 +12,14 @@ const sentence = (words: string) => words[0]!.toUpperCase() + words.slice(1)
 export function inOneMessage({ topic, asks }: FirstQuestions): string {
   return [
     ...(asks.includes('experience') ? [`${QUESTIONS.experience(topic)} ${sentence(either(EXPERIENCES.map(one => EXPERIENCE[one].said)))}?`] : []),
-    ...(asks.includes('length') ? [`${QUESTIONS.length} ${sentence(either(LENGTHS.map((one, n) => `${LENGTH[one].name.toLowerCase()} (${LENGTH[one].minutes}${n ? '' : ' minutes'})`)))}?`] : []),
+    ...(asks.includes('length') ? [`${QUESTIONS.length} ${sentence(either(LENGTHS.map((one, n) => `${LENGTH[one].name.toLowerCase()} (${LENGTH[one].minutes}${n ? '' : ' minutes'}${one === 'extreme' ? `, ${QUESTIONS.notAdvised}` : ''})`)))}?`] : []),
     'Or say "just start".',
   ].join(' ')
 }
 
 /** The key that says the person was asked twice about the longest course. */
 export const IS_SURE = 'sure'
-const SURE = `"${QUESTIONS.sure} It is about ${LENGTH.extreme.minutes} minutes. ${QUESTIONS.notAdvised}"`
+const SURE = `"${QUESTIONS.sure} It is about ${LENGTH.extreme.minutes} minutes, and ${QUESTIONS.notAdvised} for most people."`
 
 /** What to send once the person answered. */
 function thenPlan({ asks, experience, length }: FirstQuestions): string {

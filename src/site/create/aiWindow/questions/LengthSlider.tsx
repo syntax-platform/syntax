@@ -1,7 +1,7 @@
 // The length of a course, dragged. The bar behind the knob is a night sky that gets deeper, fuller and faster the
 // longer the course is, and stands still a moment after it is let go.
 import { useEffect, useRef, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
-import { LENGTH, LENGTHS, type Length } from '@syntax-platform/course/first-questions'
+import { LENGTH, LENGTHS, QUESTIONS, type Length } from '@syntax-platform/course/first-questions'
 import { prefersReducedMotion } from '../../../core/theme/reducedMotion'
 import { LengthSky } from './lengthSky'
 
@@ -98,7 +98,7 @@ export function LengthSlider({ value, labelledBy, disabled, onPass, onSettle }: 
 
   return (<>
     <div ref={bar} className="fq-bar" role="slider" tabIndex={disabled ? -1 : 0} aria-labelledby={labelledBy} aria-disabled={disabled || undefined}
-      aria-valuemin={0} aria-valuemax={LAST} aria-valuenow={LENGTHS.indexOf(value)} aria-valuetext={`${LENGTH[value].name}, ${LENGTH[value].minutes} minutes`}
+      aria-valuemin={0} aria-valuemax={LAST} aria-valuenow={LENGTHS.indexOf(value)} aria-valuetext={`${LENGTH[value].name}${value === 'extreme' ? ` (${QUESTIONS.notAdvised})` : ''}, ${LENGTH[value].minutes} minutes`}
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onKeyDown={key}>
       {LENGTHS.map(length => <i key={length} style={{ '--at': at(length) } as CSSProperties} />)}
       <canvas ref={canvas} aria-hidden="true" />
@@ -106,7 +106,7 @@ export function LengthSlider({ value, labelledBy, disabled, onPass, onSettle }: 
     </div>
     {/* The slider says these itself to a screen reader. */}
     <div className="fq-names" aria-hidden="true">
-      {LENGTHS.map(length => <span key={length} style={{ '--at': at(length) } as CSSProperties} data-on={length === value || undefined} onClick={() => choose(length)}>{LENGTH[length].name}</span>)}
+      {LENGTHS.map(length => <span key={length} style={{ '--at': at(length) } as CSSProperties} data-on={length === value || undefined} onClick={() => choose(length)}>{LENGTH[length].name}{length === 'extreme' ? <small>({QUESTIONS.notAdvised})</small> : null}</span>)}
     </div>
   </>)
 }
