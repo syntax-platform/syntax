@@ -17,7 +17,7 @@ export function inSteps({ topic, asks }: FirstQuestions): string {
   return [
     '1. If they did not name Syntax, ask: "Do you want to make this a Syntax course?" If they say no, help them your own way, and do not ask again in this chat.',
     [
-      '2. Show what they would learn: 3 to 5 short bullets, each said the way they would ask about it, like "Why the dough needs time to rise" or "How long to bake a bigger loaf". What they said they find hard comes first.',
+      '2. Show what they would learn: 3 to 5 bullets of one short line each, nothing after it, said the way they would ask about it, like "Why the dough needs time to rise" or "How long to bake a bigger loaf". What they said they find hard comes first.',
       ...(asks.includes('experience') ? [`Then one line: "What do you know about ${topic} already, and what is it for?"`] : []),
       `Then: "Does this sound good?" ${taskSheet} If they change something, show the new bullets once.`,
     ].join(' '),
@@ -36,7 +36,7 @@ function thenPlan({ asks, experience, length }: FirstQuestions, key?: string): s
     key
       ? `Then call plan_course once with the same subject, topic and learner, request "ready", "key": "${key}", the whole plan made as the guide below says${known.length ? `, ${known.join(', ')}` : ''}, and what they said:`
       : `Then call plan_course with the same subject, topic and learner, request "ready", no lessons yet${known.length ? `, ${known.join(', ')}` : ''}, and what they said:`,
-    '- "learn": the bullets they agreed to, word for word. If you showed none, the 3 to 5 you would have shown. Syntax puts them on a page of the course.',
+    '- "learn": the bullets they agreed to, word for word, without any that the lessons you plan do not teach. If you showed none, the 3 to 5 you would have shown. Syntax puts them on a page of the course.',
     ...(asks.includes('experience') ? [`- "experience": ${either(EXPERIENCES.map(one => `"${one}" (${EXPERIENCE[one].said})`))}`] : []),
     ...(asks.includes('length') ? [
       `- "length": ${either(LENGTHS.map(one => `"${one}"`))}`,

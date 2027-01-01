@@ -84,7 +84,7 @@ describe('checkPlan', () => {
     const { learn: _, ...none } = input(lesson('Loops'))
     expect(codes(none)).toEqual(['plan-learn'])
     expect(checkPlan(none, [{ id: 'old', name: 'Older' }]).ok).toBe(true)
-    const plan = { learn: ['Why the price ends lower', 'How much a \\$50 coat costs after two changes'] }
+    const plan = { learn: ['**Why the price ends lower.** Each percent is taken of another price.', 'How much a \\$50 coat costs after two changes'] }
     const opening = { id: 'one', name: 'One', pages: [{ id: 'what', kind: 'text', input: { title: 'What Morse Code Is', body: 'Three short beeps.' } }, { id: 'try', kind: 'keypad', input: {} }] } as unknown as LessonDoc
     const made = withLearned(plan, opening).pages
     expect(made.map(({ id }) => id)).toEqual(['what', 'what-you-learn', 'try'])

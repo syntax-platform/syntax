@@ -93,7 +93,7 @@ export function howToPlan({ request, learner, ...about }: About & Pick<PlanInput
       `"picture": ${PICTURE_ASK}`,
       '"goal": the last thing they do alone, in a case they have not seen.',
       `"description": one line for the Library, at most ${DESCRIPTION_LETTERS} letters: what they will be able to do, in words somebody new understands. "Graph any quadratic, and find its highest or lowest point."`,
-      '"learn": the bullets of what they will learn, as they agreed to them.',
+      '"learn": the bullets of what they will learn, as they agreed to them, and only what these lessons teach.',
       '"lessons": for each, "name" (what it teaches, as they would say it: "Why Bread Rises"), "can" (what you could watch them do), "asks" (what they would ask, in their words), "teach" (a list of 1 to 3 things to tell them, one for each page that explains: each what you would answer in this chat if they asked "asks", from one case with real numbers or a real piece, in 2 or 3 short sentences), "by" (a lesson type first, then what they do), "trap" (what they do wrong and what it gives, in everyday words), "words" (only a word their teacher or their sheet uses, with what it means: often none, and never one you made up) and "harder" (the one new move, and what help is gone).',
       'A long course: plan the first unit, and send every other required unit in "units", in order. Only extras go in "later".',
     ])}`,

@@ -77,7 +77,7 @@ export const PlanInput = z.object({
   picture: z.array(z.string().trim().min(1).max(60)).max(8).optional(),
   goal: z.string().trim().min(20).max(280).optional().describe('Final independent task.'),
   description: z.string().trim().optional(),
-  learn: z.array(z.string().trim().min(1).max(100)).max(6).optional().describe('What they will learn, as agreed.'),
+  learn: z.array(z.string().trim().min(1).max(300)).max(6).optional().describe('What they will learn, as agreed.'),
   knows: z.array(z.string().max(60)).max(40).optional().describe('Words they know already.'),
   lessons: z.array(PlannedLesson).optional(),
   unit: z.string().trim().min(1).max(120).optional().describe('Requested nextUnit.'),
@@ -307,9 +307,12 @@ const SAYS_LEARN = /^what (?:you(?:'|’)ll|you will) learn/i
 /** The first lesson of a course with the page of what it teaches, made from the lines the person agreed to: after the
  *  page that says what the subject is, or first. A page the AI wrote of it gives way to this one. A lesson that is one
  *  workspace has no room for it. */
+/** A line of what they will learn as it stands on the page: its first sentence, which a chat often follows with the
+ *  answer, with no bold and no full stop. */
+const learnLine = (line: string) => line.replace(/\*\*/g, '').replace(/^[-*•]\s*/, '').split(/(?<=[.!?])\s+(?=[A-Z])/)[0]!.replace(/[.]$/, '').trim()
 export function withLearned(plan: Pick<Plan, 'learn'>, lesson: LessonDoc): LessonDoc {
   if (!plan.learn?.length || (lesson.pages.length === 1 && lesson.pages[0]!.kind === 'workspace')) return lesson
-  const page = { id: 'what-you-learn', kind: 'text', input: { title: LEARN_TITLE, body: plan.learn.map(line => `- ${dollarsSaid(line.replace(/^[-*•]\s*/, ''))}`).join('\n') } }
+  const page = { id: 'what-you-learn', kind: 'text', input: { title: LEARN_TITLE, body: plan.learn.map(line => `- ${dollarsSaid(learnLine(line))}`).join('\n') } }
   const own = lesson.pages.findIndex(one => one.kind === 'text' && SAYS_LEARN.test(String((one.input as { title?: unknown })?.title ?? '')))
   const pages = lesson.pages.filter((_, n) => n !== own)
   const at = pages[0]?.kind === 'text' ? 1 : 0

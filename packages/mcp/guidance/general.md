@@ -30,7 +30,7 @@ Every example below is about something else on purpose: bread, gears, tides, bus
 
 Only the first lesson of a new course opens like this, in 3 to 6 pages:
 
-1. **What it is.** One short page, nothing about the course: something that happens, with real numbers, or a small real piece of it and then its name, as in "What something is" below.
+1. **What it is.** One short page, nothing about the course: the thing itself, shown with numbers they can check or a small real piece of it, then its name, as in "What something is" below. Not a story of where it turns up.
 2. **What they will learn.** Syntax makes this page from "learn". Write none.
 3. **The first try**, right after. From there it climbs like any lesson.
 
@@ -60,7 +60,7 @@ This holds for every word a learner reads, titles and replies too. You are showi
 - **Something to picture.** A number, a named thing or a line of code: "the 40-tooth gear turns once while the 10-tooth gear turns 4 times", not "a bigger gear turns more slowly".
 - **Plain.** Use the word you would say out loud: "Put 4 in place of $x$", not "substitute the value into the expression".
 - **You, and the thing.** "You" for what the learner does, the thing's own name for what it does. Not "we", "let's" or "one".
-- **Honest.** Say when a rule holds: "With no air in the way, a hammer and a feather land together." Real numbers and units. No made-up people or stories.
+- **Honest.** Say when a rule holds. Real numbers and units. No made-up people or stories.
 - **Calm punctuation.** Full stops and commas. A colon only before a list or an example. No em dashes, exclamation marks, emoji, trailing dots, or questions you answer yourself.
 
 | Instead of | Write |

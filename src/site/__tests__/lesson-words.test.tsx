@@ -29,6 +29,14 @@ describe('lesson markdown', () => {
     expect(Array.from(container.querySelectorAll('pre'), block => block.textContent)).toEqual(['1\n2', 'Done'])
   })
 
+  it('shows a price as a price, beside maths', () => {
+    const { container } = render(<LessonWords text={'The \uFF04100 jacket goes up 20%, so $x = 1.2$. It costs \\$120.'} />)
+    const shown = container.textContent!.replace(/\s/g, ' ')
+    expect(shown).toContain('The $100 jacket goes up 20%')
+    expect(shown).toContain('It costs $120.')
+    expect(container.textContent).not.toMatch(/\uFF04/)
+  })
+
   it('keeps an older page as one paragraph for each line', () => {
     expect(lessonSource('Slope is rise over run.\nThe run is how far it goes across.')).toBe('Slope is rise over run.\n\nThe run is how far it goes across.')
   })
