@@ -6,7 +6,7 @@ Every example below is about something else on purpose: bread, gears, tides, bus
 
 ## The Core
 
-1. **Let them try before you tell.** Two or three small tries, one thing changed each time, then one short page that names what they found.
+1. **Let them try before you tell, with what they already know.** Then a short page names what they found. Show a new method before a question needs it.
 2. **Explain the cause.** Say what does what to which, one step to a sentence. Never retell the sum they just did.
 3. **Talk about this page.** Use their numbers, their line, the picture in front of them. A sentence that would fit in any textbook is cut.
 4. **Show it, then say it.** A small case with real numbers or a real line first, then what it shows. A new word only after they have seen the thing, and only if they need it.
@@ -46,12 +46,12 @@ Usually 4 to 6 pages, each with one thing to do. Stop when the next page would o
 4. **New cases, each harder in one way**: given the answer, find the start; finish a half-built one; find what is broken; build one alone.
 5. **The last page is the hardest.** It needs everything in the lesson, in a case they have not seen, with no help in the question.
 
-- **One new thing a lesson.** A page never needs what the lesson has not shown. A second new thing, slipped into a told page, is the next lesson.
+- **One new thing a lesson.** A question never needs a word or a method that no page has shown yet. A second new thing, slipped into a told page, is the next lesson.
 - **They work it out first, on paper or in their head, then write it**: the number in a lesson about a sum, the place of the point in a lesson about graphs, the line in a lesson about code. If somebody could pass by trying until it turns green, ask for something they have to work out. Code only where code is what they learn.
 - **The picture never marks the answer** before they give it.
 - **A question never warns about the mistake it tests.** "Keep the line indented" in the question gives the answer away.
 - **Never ask them to recite a method.** Have them use it where it matters.
-- **A question is short, at most 30 words, the ask last.** A new word is explained before the ask, or named by the page right after the try.
+- **A question is short, at most 30 words, the ask last.**
 
 ## The Voice
 

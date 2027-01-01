@@ -131,10 +131,10 @@ function briefOf(plan: Plan, lesson: Plan['lessons'][number], number: number, fi
     workspace ? `It is one page, a workspace, and nothing beside it.${number === 1 ? ' Begin "teach" with what the subject is and one thing people do with it.' : ''} Explain the new step in "teach". Give files for the parts outside the task. Test what the prompt asks for.`
       : number === 1 ? `${Math.max(OPENING_PAGES.least, 3)} to ${OPENING_PAGES.most} pages.` : '4 to 6 pages. Stop when the next one would only change the numbers.',
     lesson.asks && `What they would ask: ${lesson.asks}`,
-    `What to tell them, one page each, after the tries that lead to it:\n${bullets(ideasOf(lesson.teach))}`,
+    `What to tell them, one page each, before the first question that needs it (the first may follow a try they can do without it):\n${bullets(ideasOf(lesson.teach))}`,
     number === 1 && !workspace && NEW_TO_IT.test(plan.learner) && 'They are new to it: page 1 is "What ... Is", with the name of the subject, what it is in one plain sentence, and one real piece.',
     lesson.by && `They do: ${byIn(lesson.by, finished)}.`,
-    lesson.words.length && `New words: ${lesson.words.map(({ word, means }) => `${word} (${means.replace(/[.]$/, '')})`).join('; ')}. Name each once they have tried the thing it names.`,
+    lesson.words.length && `New words: ${lesson.words.map(({ word, means }) => `${word} (${means.replace(/[.]$/, '')})`).join('; ')}. Name each where it is shown.`,
     lesson.trap && `The usual mistake: ${lesson.trap}`,
     !workspace && somethingToMake(finished) && 'At most half the questions pick from a list.',
     last && `This is the last lesson, so it ends on the goal itself, done alone in a new case: ${plan.goal}`,
