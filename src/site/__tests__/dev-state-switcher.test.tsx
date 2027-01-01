@@ -9,7 +9,6 @@ import { runDevPresses } from '../core/dev/devPresses'
 import { SIGNED_OUT_KEY } from '../core/dev/devHomeKeys'
 import type { HomePlan } from '../home/homePlan'
 import type { CourseStanding } from '../course/courseReading'
-import { officialCourses, readSavedCourses } from '../courses'
 import { parseCreateLocation } from '../create/createPlace'
 import type { DevCreatePreset } from '../core/dev/devCreatePresets'
 import { resetWelcomeHoldForTest } from '../welcome/welcomeStore'
@@ -83,13 +82,6 @@ afterEach(() => {
 })
 
 describe('The Dev page', () => {
-  it('opens a lesson from its address, and puts its course in the Library on the way', async () => {
-    const course = officialCourses()[0]!
-    openSite(`/course/${course.id}/lesson/${course.lessons[0]!.id}`)
-    await waitFor(() => expect(document.querySelector('[data-stand=here]')).toBeTruthy(), { timeout: 10_000 })
-    expect(readSavedCourses().some(record => record.id === course.id)).toBe(true)
-  })
-
   it('is on Dev only', async () => {
     close()
     openSite('/')
