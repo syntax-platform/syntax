@@ -41,7 +41,9 @@
 /* ---- The sheet under its question ---- */
 .sx-work.sx-sol[data-place] { --line: 58px; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); gap: 8px; }
 .sx-work.sx-sol[data-place] .sx-work-window { visibility: visible; }
-.sx-work.sx-sol[data-place] .sx-sol-question { grid-area: 1 / 1; gap: 14px; max-height: 38svh; padding: 16px 20px 18px; }
+.sx-work.sx-sol[data-place] .sx-sol-question { grid-area: 1 / 1; gap: 14px; max-height: 38svh; padding: 16px 20px 0; }
+/* Its foot is room under the last line, and a fade over any line there is more under. */
+.sx-sol[data-place] .sx-sol-question::after { content: ''; flex: none; position: sticky; bottom: 0; height: 20px; margin-top: -14px; background: linear-gradient(transparent, var(--sx-bg) 80%); pointer-events: none; }
 /* What it came to needs the room more than the question does. */
 .sx-work.sx-sol[data-place]:has(.sx-foot-bar[data-open]) .sx-sol-question { max-height: 24svh; }
 .sx-work.sx-sol[data-place] .sx-sol-sheet { grid-area: 2 / 1; }
@@ -63,7 +65,7 @@
 .sx-sol-sheet > .sx-tray { flex: none; border-top: 2px solid var(--sx-tint-3); background: var(--sx-tint-1); }
 .sx-sol-sheet > .sx-tray-maths[data-hand] { width: 100%; max-width: none; box-sizing: border-box; }
 .sx-work.sx-sol[data-place][data-typing] .sx-sol-sheet { border-bottom: 0; border-radius: 20px 20px 0 0; }
-.sx-work.sx-sol[data-place][data-typing] .sx-sol-question { max-height: 22svh; padding-block: 12px; }
+.sx-work.sx-sol[data-place][data-typing] .sx-sol-question { max-height: 22svh; padding-top: 12px; }
 .sx-sol[data-place][data-typing] .sx-sol-question:has(.sx-sol-given) > .sx-question { display: none; }
 .sx-sol[data-place][data-typing] .sx-sol-given { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 30px; }
 .sx-sol[data-place][data-typing] .sx-sol-given { --size: 20px; }
