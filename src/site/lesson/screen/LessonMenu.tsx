@@ -1,10 +1,10 @@
 import { memo, useEffect, useId, useRef, useState } from 'react'
-import { Keyboard, Lightbulb, ListOrdered, MoreHorizontal, PencilLine, SquareFunction, RotateCcw, Volume2, VolumeX } from 'lucide-react'
+import { Keyboard, Lightbulb, ListOrdered, MoreHorizontal, PencilLine, SquareFunction, RotateCcw, SquarePen, Volume2, VolumeX } from 'lucide-react'
 import { ConfirmDialog } from '../../ui/dialog'
 import { MenuItem, MenuPanel } from '../../ui/menu'
 import { Sheet } from '../../ui/sheet'
 import type { Sides } from './fit'
-import type { FullPrefs, QuestionSide } from '../../settings/settingsModel'
+import type { FullPrefs, QuestionSide, Working } from '../../settings/settingsModel'
 import { SideChoice } from './SideChoice'
 
 const KEYS: readonly [string, string][] = [
@@ -21,6 +21,8 @@ export interface LessonMenuProps {
   onQuestionSideChange?: (next: QuestionSide) => void
   /** What the page that is open can do with its question. It is worked out only when the menu opens. */
   askSides: () => Sides
+  /** How a question worked out in full is worked out now, and whether every one opens so. */
+  working?: { way: Working; always: boolean; onChange: (always: boolean) => void } | null
   /** What a whole question has beside it, or null where there is no room for paper. */
   full?: { prefs: FullPrefs; onChange: (patch: Partial<FullPrefs>) => void } | null
   /** The Hint button of the bar, on or off. */
@@ -33,7 +35,7 @@ export interface LessonMenuProps {
 }
 
 /** The three dots: what a learner needs now and then. Leaving is the Close button's job, not a row here. */
-export const LessonMenu = memo(function LessonMenu({ soundOn, onSoundChange, questionSide, onQuestionSideChange, askSides, full, hints, fresh, formulas, onStartOver }: LessonMenuProps) {
+export const LessonMenu = memo(function LessonMenu({ soundOn, onSoundChange, questionSide, onQuestionSideChange, askSides, working, full, hints, fresh, formulas, onStartOver }: LessonMenuProps) {
   const [open, setOpen] = useState<'menu' | 'restart' | 'keys' | null>(null)
   const [sides, setSides] = useState<Sides>('none')
   const button = useRef<HTMLButtonElement>(null)
@@ -109,6 +111,11 @@ export const LessonMenu = memo(function LessonMenu({ soundOn, onSoundChange, que
         {hints ? (
           <MenuItem icon={<Lightbulb size={16} strokeWidth={2} />} hint={hints.on ? 'On' : 'Off'} onSelect={() => { close(); hints.onToggle() }} testId="lesson-menu-hints">
             Show Hints
+          </MenuItem>
+        ) : null}
+        {working ? (
+          <MenuItem icon={<SquarePen size={16} strokeWidth={2} />} ticked={working.always} onSelect={() => { close(from.current); working.onChange(!working.always) }} testId="lesson-menu-working">
+            {working.way === 'paper' ? 'Always Open on Paper' : 'Always Open Digitally'}
           </MenuItem>
         ) : null}
         {full ? (

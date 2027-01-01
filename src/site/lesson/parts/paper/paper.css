@@ -1,0 +1,75 @@
+/* A sheet to work on by hand (Paper.tsx), and the one bar of tools over it. On a phone the tools stand at its foot. */
+.sx-paper { --bar-high: 56px; position: relative; flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; user-select: none; -webkit-user-select: none; }
+
+/* ---- The bar ---- */
+.sx-paper-tools { position: relative; z-index: 4; flex: none; display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr); align-items: center; gap: 8px; min-height: var(--bar-high); padding: 0 10px; box-sizing: border-box; border-bottom: 2px solid var(--sx-tint-3); container-type: inline-size; user-select: none; -webkit-user-select: none; }
+/* The sheet's own menu keeps the left corner, Undo to Full Screen the right one, and the tools the true middle. Where the paper is too narrow for that they stand close beside what they reached: one movement, with no step in it. */
+.sx-paper-start { display: flex; min-width: 0; }
+/* The question in a full screen has all that the rest of the bar leaves. */
+.sx-paper-start:has(> .sx-paper-asked) { max-width: calc(100cqi - 460px); }
+.sx-paper-strip, .sx-paper-set { display: flex; align-items: center; gap: 2px; }
+.sx-paper-strip { padding: 3px; border-radius: 15px; background: var(--sx-tint-2); }
+.sx-paper-end { justify-self: end; }
+.sx-paper-tool { flex: none; display: grid; place-items: center; width: 40px; height: 40px; margin: 0; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--sx-ink); cursor: pointer; }
+.sx-paper-strip .sx-paper-tool { width: 42px; height: 36px; }
+.sx-paper-tool > svg { width: 21px; height: 21px; stroke-width: 2; }
+:is(.sx-paper-tool, .sx-paper-key) > svg[data-tool='line'], .sx-paper-tool[data-tool='line'] > svg { transform: rotate(-45deg) scale(1.15); }
+.sx-paper-tool[aria-checked='true'] { background: var(--sx-accent); color: var(--sx-accent-ink); }
+.sx-paper-tool:disabled { opacity: .32; cursor: default; }
+.sx-paper-well { position: relative; display: flex; }
+.sx-paper-strip > .sx-paper-well { margin-left: 3px; padding-left: 5px; border-left: 2px solid var(--sx-tint-3); }
+.sx-paper-kind { display: flex; align-items: center; gap: 7px; height: 40px; margin: 0; padding: 0 10px; border: 0; border-radius: 12px; background: none; color: var(--sx-ink); font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
+.sx-paper-kind > svg { width: 19px; height: 19px; }
+.sx-paper-kind > svg:last-child { width: 16px; height: 16px; margin-left: -2px; color: var(--sx-ink-muted); }
+.sx-paper-asked { display: flex; align-items: center; gap: 26px; min-width: 0; padding-left: 10px; overflow: hidden; }
+@media (hover: hover) { .sx-paper-kind:hover, .sx-paper-tool:not(:disabled, [aria-checked='true']):hover { background: var(--sx-tint-2); } .sx-paper-strip .sx-paper-tool:not([aria-checked='true']):hover { background: var(--sx-tint-3); } }
+:is(.sx-paper-tool, .sx-paper-kind, .sx-paper-key, .sx-paper-dip):focus-visible { outline: 2px solid var(--sx-accent); outline-offset: 1px; }
+/* What gives way, each in one step and never the tools: Redo where a stylus adds a tool, and the word in a window that has no room for it. */
+@container (max-width: 530px) { .sx-paper-kind > span { display: none; } }
+@container (max-width: 572px) { .sx-paper-end:has([data-testid='paper-finger']) > [data-testid='paper-redo'] { display: none; } }
+
+/* ---- The colour and the width ---- */
+.sx-paper-dot, .sx-paper-nib { --of: var(--sx-ink); display: block; border-radius: 50%; background: var(--of); }
+:is(.sx-paper-dot, .sx-paper-nib)[data-of='blue'] { --of: #4465e9; }
+:is(.sx-paper-dot, .sx-paper-nib)[data-of='red'] { --of: #e03131; }
+:is(.sx-paper-dot, .sx-paper-nib)[data-of='green'] { --of: #099268; }
+.sx-paper-dot { width: 20px; height: 20px; }
+.sx-paper-dot[data-nib='s'] { width: 14px; height: 14px; }
+.sx-paper-dot[data-nib='m'] { width: 18px; height: 18px; }
+.sx-paper-dot[data-nib='l'] { width: 23px; height: 23px; }
+.sx-paper-dips.sx-menu-panel { min-width: 0; width: max-content; }
+.sx-paper-dips.sx-menu-sheet .sx-paper-dip { height: 60px; }
+.sx-paper-dips > div { display: flex; justify-content: space-between; gap: 2px; padding: 2px; }
+.sx-paper-dips > div + div { margin-top: 4px; padding-top: 6px; border-top: 2px solid var(--sx-tint-2); }
+.sx-paper-dip { flex: 1; display: grid; place-items: center; min-width: 46px; height: 46px; margin: 0; padding: 0; border: 0; border-radius: 12px; background: none; cursor: pointer; }
+.sx-paper-dip[aria-checked='true'] { background: var(--sx-tint-3); }
+.sx-paper-dip .sx-paper-dot { width: 24px; height: 24px; }
+.sx-paper-nib { width: 30px; height: 3px; border-radius: 4px; }
+.sx-paper-nib[data-nib='m'] { height: 6px; }
+.sx-paper-nib[data-nib='l'] { height: 10px; border-radius: 6px; }
+@media (hover: hover) { .sx-paper-dip:not([aria-checked='true']):hover { background: var(--sx-tint-1); } }
+
+/* ---- The sheet ---- */
+.sx-paper-sheet { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.sx-paper-sheet .tl-container { background: none; }
+.sx-paper:not([data-pen='select']) :is(.tl-shape-indicator, .tl-selection__fg, .tl-selection__bg, .tl-handle) { display: none; }
+.sx-paper-ground { position: absolute; inset: 0; background-color: var(--sx-bg); --rule: color-mix(in srgb, var(--sx-accent) 13%, var(--sx-bg)); }
+.sx-paper[data-ruling='grid'] .sx-paper-ground { background-image: linear-gradient(var(--rule) 1px, transparent 1px), linear-gradient(90deg, var(--rule) 1px, transparent 1px); }
+.sx-paper[data-ruling='lines'] .sx-paper-ground { background-image: linear-gradient(var(--rule) 1px, transparent 1px); }
+.sx-paper[data-ruling='dots'] .sx-paper-ground { --rule: color-mix(in srgb, var(--sx-accent) 34%, var(--sx-bg)); background-image: radial-gradient(circle at 1.5px 1.5px, var(--rule) 1.5px, transparent 2px); }
+.sx-paper-here { position: absolute; z-index: 3; left: 50%; top: 50%; padding: 8px 16px; transform: translate(-50%, -50%); border-radius: 14px; background: var(--sx-bg); color: var(--sx-ink-muted); font-size: 18px; line-height: 26px; font-weight: 600; white-space: nowrap; pointer-events: none; }
+.sx-paper-open { position: absolute; z-index: 3; inset: 0; margin: 0; padding: 0; border: 0; border-radius: inherit; background: none; font: inherit; cursor: pointer; touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
+.sx-paper-open:focus-visible { outline: 3px solid var(--sx-accent); outline-offset: -3px; }
+
+/* Nothing lies over tldraw's mark in the corner. */
+.sx-paper-open { clip-path: polygon(0 0, 100% 0, 100% calc(100% - 84px), calc(100% - 30px) calc(100% - 84px), calc(100% - 30px) 100%, 0 100%); }
+
+/* ---- At the foot, on a phone: a picture and its word ---- */
+.sx-paper-foot { position: relative; z-index: 4; flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); border-top: 2px solid var(--sx-tint-3); background: var(--sx-tint-1); user-select: none; -webkit-user-select: none; }
+.sx-paper-key { position: relative; display: grid; justify-items: center; align-content: center; gap: 4px; width: 100%; height: 60px; margin: 0; padding: 0; border: 0; border-radius: 14px; background: none; color: var(--sx-ink); font: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.sx-paper-key > svg { width: 24px; height: 24px; }
+.sx-paper-key > span { font-size: 14px; line-height: 17px; font-weight: 600; }
+.sx-paper-key[aria-pressed='true'] { background: var(--sx-pick-tint); color: var(--sx-accent); }
+.sx-paper-key[aria-disabled] { color: var(--sx-ink-subtle); cursor: default; }
+.sx-paper-key[data-testid='paper-done'] { color: var(--sx-accent); }
+.sx-paper-key > .sx-paper-dot { position: absolute; top: 8px; left: calc(50% + 10px); width: 11px; height: 11px; }

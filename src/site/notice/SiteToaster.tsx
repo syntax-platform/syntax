@@ -28,7 +28,7 @@ export const SiteToaster = memo(function SiteToaster({ lesson = false, foot }: {
       // Left out, it asks the page for its direction at every render, which has the whole page's styles worked out.
       dir="ltr"
       containerAriaLabel="Notices"
-      className={lesson ? 'sx-toaster sx-lesson-toaster' : 'sx-toaster'}
+      className="sx-toaster"
       toastOptions={{ closeButtonAriaLabel: 'Close', className: 'sx-toast' }}
     /></div>,
     document.body,

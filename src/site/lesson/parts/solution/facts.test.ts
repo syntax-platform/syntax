@@ -1,0 +1,22 @@
+import { describe, expect, it } from 'vitest'
+import { storyOf } from './facts'
+
+describe('a story of numbers', () => {
+  it('is one fact at a time, with what each letter stands for', () => {
+    expect(storyOf('A school play sold 120 tickets and took in 760 dollars. An adult ticket costs 9.50 dollars. Let $a$ be the number of adult tickets and $s$ the number of student tickets. Find $a$ and $s$.')).toEqual({
+      facts: [{ say: 'A school play sold **120** tickets and took in **760** dollars.' }, { say: 'An adult ticket costs **9.50** dollars.' }, { letter: 'a', means: 'the number of adult tickets' }, { letter: 's', means: 'the number of student tickets' }],
+      ask: 'Find $a$ and $s$.', after: '',
+    })
+  })
+  it('keeps what is said after the question after it', () => {
+    expect(storyOf('A ladder 5 metres long leans on a wall and makes an angle of 72° with the ground. How high up the wall, $h$, does it reach? Round to one decimal place.')).toEqual({
+      facts: [{ say: 'A ladder **5** metres long leans on a wall and makes an angle of **72°** with the ground.' }], ask: 'How high up the wall, $h$, does it reach?', after: 'Round to one decimal place.',
+    })
+  })
+  it('leaves maths and what the author made bold alone, and a sentence about a letter that says more', () => {
+    expect(storyOf('The line $y = 2x + 1$ meets a **second line** at a point 3 to the right of the axis, which is where both are true at once. Let $n$ be a number so that $n > 2$. Find the point where they meet.')!.facts).toEqual([
+      { say: 'The line $y = 2x + 1$ meets a **second line** at a point **3** to the right of the axis, which is where both are true at once.' }, { say: 'Let $n$ be a number so that $n > 2$.' },
+    ])
+  })
+  it('is nothing for a question by itself', () => { expect(storyOf('Solve the system by substitution.')).toBeNull() })
+})

@@ -67,6 +67,8 @@ export const SAVED: readonly Saved[] = [
   { key: 'syntax.paper.v1:', group: 'learning', family: true },
   // How much of the window the question has beside the paper, and the tools last used on it (assignments/tools.ts).
   { key: 'syntax.assignments.tools.v1', group: 'settings' },
+  // How many times a question was opened to be typed, and whether to ask about it again (solution/MakeDefault.tsx).
+  { key: 'syntax.solve-digitally.v1', group: 'settings' },
 
   { key: 'syntax.welcome.entry.v1', group: 'screen' },
   { key: 'syntax.welcome.return.v1', group: 'screen' },

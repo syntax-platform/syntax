@@ -28,11 +28,18 @@ export function stepOf(line: string): StepLine | null {
 
 const CODE = /(```[\s\S]*?(?:```|$)|`[^`\n]*`)/
 const BULLET = /^\s*(?:[-*]|\d+[.)])\s/
+/** A list of nothing but sums is steps: without its bullets the equals signs stand in one line. */
+function bareSteps(text: string): string {
+  return text.replace(/(?:^[ \t]*(?:[-*]|\d+[.)])[ \t].*(?:\n|$))+/gm, list => {
+    const steps = list.trimEnd().split('\n').map(line => line.replace(BULLET, ''))
+    return steps.length > 1 && steps.every(step => stepOf(step)?.left) ? steps.join('\n') + (list.endsWith('\n') ? '\n' : '') : list
+  })
+}
 /** Maths as an AI often sends it, between $$ signs or in LaTeX brackets, in the one way Syntax reads: $ signs, and a sum
  *  that stands alone with one step to a line. Code is left as it is. */
 export function mathsSaid(text: string): string {
-  if (!/\$\$|\\[[(]/.test(text)) return text
-  return text.split(CODE).map((part, n) => (n % 2 ? part : part
+  if (!/\$|\\[[(]/.test(text)) return text
+  return text.split(CODE).map((part, n) => (n % 2 ? part : bareSteps(part
     .replace(/\\\((.+?)\\\)/g, (_, latex: string) => `$${latex.trim()}$`)
     .replace(/\$\$([^$]+)\$\$|\\\[([\s\S]+?)\\\]/g, (_, dollars: string | undefined, brackets: string, at: number, all: string) => {
       const steps = (dollars ?? brackets).replace(/\\(?:begin|end)\{[a-z]+\*?\}/g, '').split(/\\\\|\n/).map(step => step.replaceAll('&', '').trim()).filter(Boolean).map(step => `$${step}$`)
@@ -40,7 +47,7 @@ export function mathsSaid(text: string): string {
       const rest = all.slice(at + _.length).split('\n')[0]!
       if (/[^\s.,;]/.test(rest) || BULLET.test(lead)) return steps.join(', ')
       return (lead.trim() ? '\n\n' : '') + steps.join('\n')
-    }))).join('')
+    })))).join('')
 }
 
 const EQUATION =/=|<|>|≤|≥|≈|\\(?:leq?|geq?|approx)(?![a-zA-Z])/

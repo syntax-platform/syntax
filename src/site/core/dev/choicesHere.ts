@@ -18,7 +18,7 @@ interface Here {
   read: () => Value
   save: (to: Value) => boolean
 }
-const inPrefs = (id: 'questionSide' | 'drawMode' | 'showPlan' | 'showHints' | 'logoClickTarget'): Here => ({
+const inPrefs = (id: 'questionSide' | 'drawMode' | 'working' | 'showPlan' | 'showHints' | 'logoClickTarget'): Here => ({
   read: () => loadSitePrefs()[id],
   save: to => saveSitePrefs({ ...loadSitePrefs(), [id]: to } as SitePrefs),
 })
@@ -29,6 +29,7 @@ const SETTING: Record<SettingId, Here> = {
   sounds: { read: readSoundPreference, save: to => writeSoundPreference(to === true) },
   questionSide: inPrefs('questionSide'),
   drawMode: inPrefs('drawMode'),
+  working: inPrefs('working'),
   showPlan: inPrefs('showPlan'),
   showHints: inPrefs('showHints'),
   logoClickTarget: inPrefs('logoClickTarget'),

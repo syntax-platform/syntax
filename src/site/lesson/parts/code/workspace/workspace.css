@@ -1,10 +1,10 @@
-/* A place to work, made of windows with a gap between them. On a computer the question (the explaining, then what to do)
+/* A place to work, made of sides that go out to the edges of the screen, with a line between them (divider.css). On a computer the question (the explaining, then what to do)
    is on the left over what the code does, and the code is on the right, as on every page where code is typed. The gaps
    can be moved. On a phone the same windows lie over
    each other and one is seen. */
 .sx-work {
   --code-line: 28px;
-  --gap: 10px;
+  --gap: 2px;
   position: relative;
   display: grid;
   grid-template-columns: calc(var(--code) - var(--gap) / 2) var(--gap) minmax(0, 1fr);
@@ -21,7 +21,7 @@
 .sx-lesson-frame.sx-lesson-frame[data-holds='windows']::before { display: none; }
 
 /* ---- The windows ---- */
-.sx-work-window { box-sizing: border-box; min-width: 0; min-height: 0; border: 2px solid var(--sx-tint-3); border-radius: 22px; background: var(--sx-bg); overflow: hidden; }
+.sx-work-window { box-sizing: border-box; min-width: 0; min-height: 0; background: var(--sx-bg); overflow: hidden; }
 .sx-work-left { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; min-height: 0; }
 /* The question alone on the left, the code on the right over what it does. */
 .sx-work:has(> .sx-work-asks) { grid-template-columns: minmax(0, 1fr) var(--gap) calc(var(--code) - var(--gap) / 2); }
@@ -29,12 +29,12 @@
 .sx-work-asks > .sx-work-teach { flex: 1; }
 .sx-work-coding { display: grid; grid-template-rows: calc(var(--words) - var(--gap) / 2) var(--gap) minmax(0, 1fr); min-width: 0; min-height: 0; }
 .sx-work-tools { display: flex; flex: none; align-items: center; gap: 10px; min-width: 0; }
-/* The lesson's own card opens up, so that each window stands by itself, down to the foot of the screen. */
-.sx-lesson-stage .sx-work { box-sizing: border-box; padding: 0 12px calc(12px + env(safe-area-inset-bottom, 0px)); }
+.sx-lesson-stage .sx-work { box-sizing: border-box; }
 /* The bar lies over the foot of the code, inside its window, and whatever scrolls under it ends clear of it. */
 .sx-work { --bar: 70px; --clear: calc(var(--bar) + 20px); }
-.sx-work > .sx-foot-bar-slot { left: 14px; right: calc((100% - 24px) * (100 - var(--code-share)) / 100 + 12px + var(--gap) / 2 + 2px); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); height: var(--bar); --corner: 20px; }
-.sx-work:has(> .sx-work-asks) > .sx-foot-bar-slot { left: calc((100% - 24px) * (100 - var(--code-share)) / 100 + 12px + var(--gap) / 2 + 2px); right: 14px; }
+.sx-work > .sx-foot-bar-slot { left: 0; right: calc(100% - var(--code) + var(--gap) / 2); bottom: 0; height: var(--bar); }
+.sx-work .sx-foot-bar { padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+.sx-work:has(> .sx-work-asks) > .sx-foot-bar-slot { left: calc(100% - var(--code) + var(--gap) / 2); right: 0; }
 /* The bar now lies over the foot of what the code does, beside the output it makes. That window starts small, as a console
    under the code, and its gap can be pulled up when there is more to read. A quiet name says which of the two it shows, as
    the switch is up beside Reset. What it shows ends clear of the bar; the code needs no room for it. */
@@ -55,7 +55,9 @@
 /* A question-first page: the explaining and the task alone, in the middle, as on a reading page, with one key under them
    that opens the code. The foot bar waits until then. */
 .sx-work[data-shut]:has(> .sx-work-asks) { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+.sx-work[data-shut] { padding: 0 12px 12px; }
 .sx-work[data-shut] > .sx-work-asks { width: min(780px, 100%); max-height: 100%; }
+.sx-work[data-shut] > .sx-work-asks > .sx-work-teach { border: 2px solid var(--sx-tint-3); border-radius: 22px; }
 .sx-work[data-shut] > .sx-work-asks > .sx-work-teach { flex: 0 1 auto; }
 .sx-work[data-shut] .sx-work-words { flex: 0 1 auto; }
 .sx-work[data-shut] .sx-work-task { max-height: none; }
@@ -101,21 +103,6 @@
 .sx-work-task li::marker { color: var(--ink-3); }
 .sx-work-task:focus-visible { box-shadow: inset 0 0 0 2px var(--ring); }
 .sx-work-words { mask-image: linear-gradient(#000 calc(100% - 28px), transparent); }
-
-/* ---- The gaps ---- */
-.sx-work-divider { position: relative; z-index: 3; touch-action: none; outline: none; }
-.sx-work-divider::before { content: ''; position: absolute; }
-/* A small grip says that it moves. */
-.sx-work-divider::after { content: ''; position: absolute; inset: 0; width: 4px; height: 36px; margin: auto; border-radius: 2px; background: var(--sx-tint-3); transition: background-color 120ms ease, transform 160ms ease; }
-.sx-work-divider[data-way='across'] { cursor: col-resize; }
-.sx-work-divider[data-way='across']::before { inset: 0 -6px; }
-.sx-work-divider[data-way='down'] { cursor: row-resize; }
-.sx-work-divider[data-way='down']::before { inset: -6px 0; }
-.sx-work-divider[data-way='down']::after { width: 36px; height: 4px; }
-@media (hover: hover) { .sx-work-divider:hover::after { background: var(--sx-control-border); } }
-.sx-work-divider:is([data-held], :focus-visible)::after { background: var(--ring); }
-.sx-work-divider[data-held][data-way='across']::after { transform: scaleY(1.6); }
-.sx-work-divider[data-held][data-way='down']::after { transform: scaleX(1.6); }
 
 /* ---- The code ---- */
 .sx-work-code, .sx-work-results { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
@@ -260,13 +247,13 @@ pre + .sx-work-mistake { margin-top: 14px; }
 }
 
 /* ---- One part at a time ---- */
-.sx-work[data-place] { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); padding: 0 10px calc(10px + env(safe-area-inset-bottom, 0px)); }
-.sx-work[data-place] > .sx-foot-bar-slot { left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); --corner: 18px; }
+.sx-work[data-place] { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); }
+.sx-work[data-place] > .sx-foot-bar-slot { left: 0; right: 0; }
 .sx-work[data-place] .sx-work-shown, .sx-work[data-place] .sx-work-teach > .sx-work-task { padding-bottom: var(--clear); }
 .sx-work[data-place] .sx-work-results::after { display: none; }
 .sx-work[data-place] > .sx-work-places { justify-self: center; margin: 8px 0; }
 .sx-work[data-place] > :is(.sx-work-coding, .sx-work-asks) { display: contents; }
-.sx-work[data-place] .sx-work-window { grid-area: 2 / 1; visibility: hidden; border-radius: 20px; }
+.sx-work[data-place] .sx-work-window { grid-area: 2 / 1; visibility: hidden; border-top: 2px solid var(--sx-tint-3); }
 .sx-work[data-place='task'] .sx-work-teach,
 .sx-work[data-place='code'] .sx-work-code,
 .sx-work[data-place='results'] .sx-work-results { visibility: visible; }
@@ -283,7 +270,7 @@ pre + .sx-work-mistake { margin-top: 14px; }
   .sx-work-words .sx-code-body { font-size: 15px; }
   .sx-work-words > * + * { margin-top: 14px; }
   .sx-work-task { max-height: 46%; padding: 14px 20px 18px; font-size: var(--read); }
-  .sx-work-places { width: 100%; }
+  .sx-work-places { width: calc(100% - 20px); }
   .sx-work-places :is(.sx-capsule-scroll, .sx-capsule-track) { width: 100%; }
   .sx-work-places .sx-capsule-item { flex: 1; font-size: 16px; }
   .sx-work :is(.sx-work-code, .sx-work-results) > header { min-height: 46px; padding: 2px 4px 2px 6px; }
@@ -302,7 +289,7 @@ pre + .sx-work-mistake { margin-top: 14px; }
 @media (pointer: coarse) {
   .sx-work[data-place][data-typing] { --clear: 24px; padding-bottom: 0; }
   .sx-work[data-place][data-typing] > .sx-foot-bar-slot { display: none; }
-  .sx-work[data-place][data-typing] .sx-work-thumb { grid-row: 3; display: flex; align-items: center; gap: 8px; margin: 0 -10px; padding: 8px 10px 8px 0; background: var(--sx-bg); }
+  .sx-work[data-place][data-typing] .sx-work-thumb { grid-row: 3; display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 0; background: var(--sx-bg); }
   .sx-work .sx-code-pieces { display: flex; flex: 1; gap: 4px; min-width: 0; padding-left: 12px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; mask-image: linear-gradient(90deg, #000 calc(100% - 20px), transparent); }
   .sx-work .sx-code-pieces::-webkit-scrollbar { display: none; }
   .sx-work .sx-code-pieces .sx-key-tool { touch-action: manipulation; }

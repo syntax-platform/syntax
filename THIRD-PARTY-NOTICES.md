@@ -247,7 +247,7 @@ The signs and everyday things that set lacks are made from [Material Design Icon
 
 ## tldraw
 
-**tldraw** 3.15.6 keeps the ink on a full lesson's paper (`src/site/lesson/parts/problem/full/Paper.tsx`): https://github.com/tldraw/tldraw. Copyright © tldraw, Inc. It is used as an installed package, unchanged, under its own license, which is not an open source one. The tools around the paper are ours. Its mark, "made with tldraw", stays in sight on the paper, and nothing in Syntax may hide it, change it or stop its license check. Anyone who builds on Syntax gets tldraw under the same license, warranty disclaimer and limit of liability, copied here word for word:
+**tldraw** 3.15.6 keeps the ink on the paper a question is worked out on by hand (`src/site/lesson/parts/paper/Paper.tsx`): https://github.com/tldraw/tldraw. Copyright © tldraw, Inc. It is used as an installed package, unchanged, under its own license, which is not an open source one. The tools around the paper are ours. Its mark, "made with tldraw", stays in sight on the paper, and nothing in Syntax may hide it, change it or stop its license check. Anyone who builds on Syntax gets tldraw under the same license, warranty disclaimer and limit of liability, copied here word for word:
 
 ````text
 # tldraw license

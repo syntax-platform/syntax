@@ -5,8 +5,8 @@ import { logInfo } from '../core/log'
 import { MenuItem, MenuPanel, MenuRadioItem, MenuSeparator } from '../ui/menu'
 import { useMedia } from '../ui/useMedia'
 import { Drawing } from './drawing/Drawing'
-import { MathsLine, type LineHandle } from './MathsLine'
-import { MathsPad } from './MathsPad'
+import { MathsLine, type LineHandle } from '../lesson/parts/maths/MathsLine'
+import { MathsPad } from '../lesson/parts/maths/MathsPad'
 import { isBlank, moveBy, newBlock, putAfter, type Block, type BlockKind, type Ground } from './model'
 import { Plan } from './Plan'
 import type { SetTools, Tools } from './tools'
@@ -15,6 +15,9 @@ import { Words, type WordsHandle } from './Words'
 
 const KIND_WORDS: Record<BlockKind, string> = { maths: 'Maths', words: 'Words', drawing: 'Drawing' }
 const GROUND_WORDS: [Ground, string][] = [['grid', 'Grid'], ['lines', 'Lines'], ['plain', 'Plain']]
+/** What a line of working uses most, and everything else a keyboard lacks. */
+const SIGNS = [['fraction', 'squared', 'root', '×']]
+const MORE = [['power', 'low', '÷', '±', '≠', '≤', '≥'], ['sin', 'cos', 'tan', 'π', 'θ', '°'], ['△', '∠', '⊥', '∥', '∴']]
 const MathsSign = () => <span className="sx-asg-sign" aria-hidden="true">√x</span>
 
 export function PaperView({ work: { paper, change }, tools, setTools, phone }: {
@@ -28,6 +31,8 @@ export function PaperView({ work: { paper, change }, tools, setTools, phone }: {
   const hand = useMedia('(pointer: coarse)')
   const [active, setActive] = useState<string | null>(null)
   const [low, setLow] = useState(false)
+  /** The cursor is in a fraction, a power or a root. */
+  const [inside, setInside] = useState(false)
   const [menu, setMenu] = useState<string | null>(null)
   const [wanted, setWanted] = useState<string | null>(null)
   const [dock, setDock] = useState<HTMLDivElement | null>(null)
@@ -87,6 +92,8 @@ export function PaperView({ work: { paper, change }, tools, setTools, phone }: {
     if (document.activeElement instanceof HTMLElement && scroller.current?.contains(document.activeElement)) document.activeElement.blur()
   }
   const hold = (id: string) => (it: LineHandle | WordsHandle | null) => { if (it) lines.current.set(id, it); else lines.current.delete(id) }
+  const byHand = hand || phone
+  const pressOf = (id: string) => (key: string) => (lines.current.get(id) as LineHandle | undefined)?.press(key)
   const full = phone && now?.kind === 'drawing'
 
   const inner = (block: Block, i: number) => {
@@ -94,13 +101,14 @@ export function PaperView({ work: { paper, change }, tools, setTools, phone }: {
     const here = active === block.id
     const begin = () => { if (!here) { setActive(block.id); setLow(false) } }
     switch (block.kind) {
-      case 'maths': return (
+      case 'maths': return <>
         <MathsLine entry={block.entry} active={here} low={here && low} setLow={setLow} handle={hold(block.id)}
           placeholder={i === 0 ? (hand ? 'Press here to type maths' : 'Type your working, like y = 3/4 x + 2') : 'Maths'}
-          onFocus={begin}
+          onFocus={begin} onInside={setInside}
           onChange={entry => setBlock(block.id, was => ({ ...was, entry }) as Block, `maths-${block.id}`)}
           onEnter={() => add('maths', block.id)} onEmpty={() => giveUp(block.id)} onLeave={way => step(block.id, way)} />
-      )
+        {here && !byHand ? <div className="sx-asg-keys"><MathsPad hand={false} signs={SIGNS} more={MORE} low={low} onPress={pressOf(block.id)} onHide={rest} /></div> : null}
+      </>
       case 'words': return (
         <Words value={block.text} label={name} placeholder="Write a sentence, like a reason or a final answer" testId="words-line" handle={hold(block.id)}
           onFocus={begin}
@@ -158,8 +166,8 @@ export function PaperView({ work: { paper, change }, tools, setTools, phone }: {
         </div>
       </div>
       </div>
-      <div ref={setDock} className="sx-asg-dock" data-up={now?.kind === 'maths' || now?.kind === 'drawing' || undefined}>
-        {now?.kind === 'maths' && <MathsPad hand={hand || phone} low={low} onPress={key => (lines.current.get(now.id) as LineHandle | undefined)?.press(key)} onTurn={showActive} onHide={rest} />}
+      <div ref={setDock} className="sx-asg-dock" data-up={(now?.kind === 'maths' && byHand) || now?.kind === 'drawing' || undefined}>
+        {now?.kind === 'maths' && byHand && <MathsPad hand low={low} next={inside ? 'on' : 'line'} onPress={pressOf(now.id)} onTurn={showActive} onHide={rest} />}
       </div>
     </div>
   )

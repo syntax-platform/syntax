@@ -33,7 +33,8 @@ function fits(thing: Thing, value: unknown): boolean {
 const MOST_STEPS = 4
 const LONGEST_STEP = 110
 /** More than this is more than one thing to find out. */
-const MOST_GOALS = 4
+/** A chemical equation has four numbers, and is balanced. */
+const MOST_GOALS = 5
 
 const Wanted = z.union([z.number(), z.string(), z.boolean(), z.strictObject({ from: z.number().optional(), to: z.number().optional() })])
 const Reading = z.union([z.number(), z.string(), z.boolean(), z.null()])
@@ -88,7 +89,7 @@ const SimulationInput = shape.superRefine((input, ctx) => {
 })
 
 /** What an AI sent, with the slips that have one meaning put right: a span told as "min" and "max", more goals than may
- *  be asked for where some only say what "set" does already, and a part left out that the learner has to use. */
+ *  be asked for where some only say what "set" does already, and a part left out that is not there, or that the learner has to use. */
 export function simulationTidied<Sent extends Record<string, unknown>>(sent: Sent): Sent {
   const { goal, set, hide } = sent
   const screen = simulationAt({ name: String(sent.name), screen: sent.screen as string | undefined })?.screen
@@ -101,8 +102,8 @@ export function simulationTidied<Sent extends Record<string, unknown>>(sent: Sen
   const asSet = spans.filter(([name, wanted]) => wanted === (set as Record<string, unknown> | undefined)?.[name]).map(([name]) => name)
   const left = new Set(asSet.slice(0, Math.max(0, spans.length - MOST_GOALS)))
   const goals = Object.fromEntries(spans.filter(([name]) => !left.has(name)))
-  const used = (part: unknown) => screen.hide?.[String(part)]?.holds?.some(held => held in goals)
-  return { ...sent, goal: goals, ...(Array.isArray(hide) ? { hide: hide.filter(part => !used(part)) } : {}) }
+  const canGo = (part: unknown) => { const known = screen.hide?.[String(part)]; return !!known && !known.holds?.some(held => held in goals) }
+  return { ...sent, goal: goals, ...(Array.isArray(hide) ? { hide: hide.filter(canGo) } : {}) }
 }
 
 /** What can be typed on a page whose question needs a decimal, in the learner's words, or nothing. */
@@ -155,8 +156,8 @@ export const simulationType: LessonType<SimulationInput, SimulationAnswer> = {
   },
   advice: [
     'At most one in a lesson. The prompt asks for something they work out before they touch it, never "drag until it fits".',
-    '"goal" holds what the prompt asks for, by the names its screen lists, and what it forbids: for "move only the yellow point", where the other one is. Ask for whole numbers where you can: a hand clicks from one to the next. For a decimal a box to type in comes by itself. For "about", give a span: { "from": 33, "to": 38 }.',
-    '"set" does all that is only preparation. It never opens at the goal.',
+    '"goal" holds what the prompt asks for, by the names its screen lists, and what it forbids: for "move only the yellow point", where the other one is. Ask for whole numbers where you can. For "about", give a span: { "from": 33, "to": 38 }.',
+    '"set" does what is only preparation, and never opens at the goal.',
     '"steps" say how to go about it, name only what is on that screen, and never give the answer.',
   ],
 }

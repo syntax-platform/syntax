@@ -68,7 +68,7 @@ function screensInShort(screens: Simulation['screens']): string {
 function simulationsIn(about: About): string[] {
   const found = simulationsAbout(about.subject, topicOf(about)).slice(0, 2)
   if (!found.length) return []
-  return [`## Simulations\n\nA "simulation" page has one of these. Copy this shape: ${JSON.stringify({ id: 'half', kind: 'simulation', input: simulationType.example })}\n\n${bullets([...simulationType.advice])}\n\nThose for this topic:\n\n${bullets(found.map(([key, { shows, screens }]) => `${key}: ${shows}.\n${screensInShort(screens)}`))}`]
+  return [`## Simulations\n\nA "simulation" page has one of these. Copy this shape: ${JSON.stringify({ id: 'half', kind: 'simulation', input: simulationType.example })}\n\n${bullets([...simulationType.advice])}\n\nFor this topic:\n\n${bullets(found.map(([key, { shows, screens }]) => `${key}: ${shows}.\n${screensInShort(screens)}`))}`]
 }
 
 const howItClimbs = (about: About) => [COURSE_CLIMBS, ...(subjectOf(about.subject) ? [shown(subjectOf(about.subject)!.order)] : []), ...topicsFor(subjectOf(about.subject), topicOf(about)).map(shown)]

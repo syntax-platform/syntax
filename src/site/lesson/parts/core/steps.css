@@ -26,9 +26,10 @@
 
 @media (max-width: 639px) {
   .sx-steps.sx-steps { padding: 18px; font-size: 1.24em; border-radius: 18px; }
-  .sx-steps[data-noted] { grid-template-columns: max-content minmax(0, 1fr); row-gap: 0; }
+  .sx-steps[data-noted] { grid-template-columns: max-content minmax(8em, 1fr); row-gap: 0; }
   .sx-steps[data-noted] .sx-step-side { padding-top: 0.55em; }
-  .sx-step-note { grid-column: 1 / -1; padding: 2px 0 0; }
+  /* Under the sum, from its equals sign on. */
+  .sx-step-note { grid-column: 2; padding: 2px 0 0; }
 }
 @keyframes sx-step-come { from { opacity: 0; transform: translateY(8px); } }
 @media (prefers-reduced-motion: reduce) { .sx-step > * { animation: none; } }

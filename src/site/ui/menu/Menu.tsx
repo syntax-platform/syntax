@@ -212,6 +212,8 @@ export function MenuGroupLabel({ children, sameAsTitle = false }: { children: Re
 export interface MenuItemProps {
   icon?: ReactNode
   hint?: ReactNode
+  /** A row that is on or off says so with a tick. */
+  ticked?: boolean
   disabled?: boolean
   onSelect: () => void
   testId?: string
@@ -223,6 +225,7 @@ export interface MenuItemProps {
 export function MenuItem({
   icon,
   hint,
+  ticked,
   disabled,
   onSelect,
   testId,
@@ -232,7 +235,8 @@ export function MenuItem({
   return (
     <button
       type="button"
-      role="menuitem"
+      role={ticked === undefined ? 'menuitem' : 'menuitemcheckbox'}
+      aria-checked={ticked}
       disabled={disabled}
       className="sx-menu-item"
       data-tone={danger ? 'danger' : undefined}
@@ -248,6 +252,7 @@ export function MenuItem({
       )}
       <span className="sx-menu-item-label">{children}</span>
       {hint !== undefined && <span className="sx-menu-item-hint">{hint}</span>}
+      {ticked && <Check size={16} strokeWidth={2.4} aria-hidden="true" />}
     </button>
   )
 }

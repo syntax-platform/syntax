@@ -4,6 +4,8 @@ import type { ColorModePreference } from '../core/theme/colorMode'
 export type LogoClickTarget = 'home' | 'library'
 /** Where a lesson's question stands to its picture. */
 export type QuestionSide = 'left' | 'top' | 'right'
+/** What a question worked out in full opens on: paper to draw on, or the sheet that is typed line by line. */
+export type Working = 'paper' | 'typed'
 
 
 export interface SitePrefs {
@@ -16,6 +18,7 @@ export interface SitePrefs {
   questionSide: QuestionSide
   /** A Draw button in the lessons that can be worked on paper. Kept on this device. */
   drawMode: boolean
+  working: Working
   /** The plan beside the questions worked out alone. Kept on this device. */
   showPlan: boolean
   /** The Hint button of a lesson. Kept on this device. */
@@ -23,7 +26,7 @@ export interface SitePrefs {
 }
 
 /** What a lesson has beside its question only for those who turn it on. */
-export type FullPrefs = Pick<SitePrefs, 'drawMode' | 'showPlan' | 'showHints'>
+export type FullPrefs = Pick<SitePrefs, 'drawMode' | 'working' | 'showPlan' | 'showHints'>
 
 export const PREFS_STORAGE_KEY = 'syntax.site.prefs.v1'
 export const SOUND_STORAGE_KEY = 'syntax.site.sound.v1'
@@ -47,6 +50,7 @@ export const DEFAULT_SITE_PREFS: SitePrefs = {
   semaExpression: DEFAULT_SEMA_EXPRESSION,
   questionSide: DEFAULT_QUESTION_SIDE,
   drawMode: false,
+  working: 'paper',
   showPlan: false,
   showHints: false,
 }
@@ -89,6 +93,7 @@ function normalizePrefs(raw: unknown): SitePrefs {
     semaExpression,
     questionSide,
     drawMode: rec.drawMode === true,
+    working: rec.working === 'typed' ? 'typed' : 'paper',
     showPlan: rec.showPlan === true,
     showHints: rec.showHints === true,
   }
@@ -145,6 +150,7 @@ export function isAtDefaultSettings(input: {
     input.prefs.semaExpression === DEFAULT_SEMA_EXPRESSION &&
     input.prefs.questionSide === DEFAULT_QUESTION_SIDE &&
     !input.prefs.drawMode &&
+    input.prefs.working === 'paper' &&
     !input.prefs.showPlan &&
     !input.prefs.showHints
   )

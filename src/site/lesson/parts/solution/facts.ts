@@ -1,0 +1,26 @@
+// A story of numbers, one fact at a time: each sentence by itself, its numbers seen first, and what a letter stands for set
+// beside the letter. The words are the author's. Only where they stand is ours.
+import { askedOf, sentences } from '../core/asked'
+
+export type Fact = { say: string } | { letter: string; means: string }
+export interface Story { facts: Fact[]; ask: string; after: string }
+
+const LET = /^Let \$([a-zA-Z])\$ (?:be|stand for|represent) ([^$]+?)(?:,? and (?:let )?\$([a-zA-Z])\$ (?:(?:be|stand for|represent) )?([^$]+?))?\.$/
+/** Written by the author in some way of their own already, or maths. */
+const SET = /(\$[^$]+\$|\*\*[^*]+\*\*|`[^`]+`|\[\[[^\]]+\]\])/
+const NUMBER = /(^|[\s(])([-−+]?\$?\d[\d,]*(?:\.\d+)?(?:\/\d+)?(?:\s?[%°])?)(?=$|[\s,.;:!?)])/g
+
+const seen = (words: string) => words.split(SET).map((part, i) => (i % 2 ? part : part.replace(NUMBER, '$1**$2**'))).join('')
+
+function factsOf(sentence: string): Fact[] {
+  const [whole, letter, means, other, also] = LET.exec(sentence) ?? []
+  if (!whole) return [{ say: seen(sentence) }]
+  return [{ letter: letter!, means: means! }, ...(other && also ? [{ letter: other, means: also }] : [])]
+}
+
+/** Null when there is nothing but the question. */
+export function storyOf(text: string): Story | null {
+  const { setting, ask, after } = askedOf(text)
+  if (!setting) return null
+  return { facts: setting.split('\n').flatMap(paragraph => sentences(paragraph).flatMap(({ words }) => factsOf(words))), ask, after }
+}

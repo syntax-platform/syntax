@@ -23,11 +23,14 @@ import { useMedia } from '../../ui/useMedia'
 import { longestReplies, Note, noteFor, type NoteWords } from './Note'
 import { LessonStage } from './LessonStage'
 import type { Sides } from './fit'
-import type { FullPrefs, QuestionSide } from '../../settings/settingsModel'
+import type { FullPrefs, QuestionSide, Working } from '../../settings/settingsModel'
 import { whenIdle } from '../../core/whenIdle'
 import { fetchCode } from '../parts/code/ahead'
 import { FullShown, useCanDraw, useFull } from '../parts/problem/full/useFull'
 import { fetchSimulations } from '../parts/simulation/ahead'
+import { MakeDefault, openedDigitally } from '../parts/solution/MakeDefault'
+import { PenOnPhone } from '../parts/solution/PenOnPhone'
+import { Solving, usePenPoor, wayOf } from '../parts/solution/solving'
 import { readyPlanet } from '../parts/rover/DriveRover'
 import type { PageContext, PageMarks, PageSide, PageTurn, PageWork } from '../../course/pageTypes'
 import { useLookBack } from '../parts/passage/LookBack'
@@ -63,10 +66,10 @@ const keyOf = ({ page, phase, visit }: LessonReading) => `${page?.id ?? phase}-$
 
 /** Where Enter belongs to the thing it is on, not to the main button. */
 const OVER = '[role="menu"], [role="dialog"]'
-const WRITES = 'input, textarea, [contenteditable="true"], .cm-editor'
+const WRITES = 'input, textarea, [contenteditable="true"], .cm-editor, .sx-maths-line'
 const APPLE = typeof navigator !== 'undefined' && /Mac|iP(?:hone|ad|od)/.test(navigator.platform)
 const keysFor = (keys: 'Enter' | 'Shift Enter', what: string) => (APPLE ? `${what} (${keys === 'Enter' ? '\u2318' : '\u21e7\u2318'} Return)` : `${what} (Ctrl ${keys})`)
-const NO_FULL_PREFS: FullPrefs = { drawMode: false, showPlan: false, showHints: false }
+const NO_FULL_PREFS: FullPrefs = { drawMode: false, working: 'paper', showPlan: false, showHints: false }
 const VERDICTS: Record<string, string> = { right: 'right', hint: 'wrong', reveal: 'shown' }
 
 type Host = Pick<PageContext, 'cue' | 'beforeCheck' | 'onTurn' | 'onOwn' | 'onSide' | 'onFoot' | 'onMarks'> & { work: PageWork | null }
@@ -154,6 +157,23 @@ export function LessonScreen({
   const [drawing, setDrawing] = useState(false)
   const canDraw = useCanDraw()
   const beside = useMemo(() => ({ paper: fullPrefs.drawMode && drawing ? `${course.id}/${lessonId}` : null, plan: fullPrefs.showPlan }), [fullPrefs.drawMode, fullPrefs.showPlan, drawing, course.id, lessonId])
+  /** Drawn or typed: the way a question is solved, once the learner has turned to one in this lesson. */
+  const [solvedBy, setSolvedBy] = useState<Working | null>(null)
+  const [askDefault, setAskDefault] = useState(false)
+  const penPoor = usePenPoor()
+  const [askPen, setAskPen] = useState(false)
+  const solving = useMemo(() => ({ opensOn: penPoor ? 'typed' as const : fullPrefs.working, turned: solvedBy, lesson: `${course.id}/${lessonId}` }), [penPoor, fullPrefs.working, solvedBy, course.id, lessonId])
+  const way = page?.kind === 'solution' ? wayOf(page, reading.answer, solving) : null
+  const turnSolving = () => {
+    if (way === 'typed' && penPoor) return setAskPen(true)
+    setSolvedBy(way === 'paper' ? 'typed' : 'paper')
+    if (way === 'paper' && !penPoor && openedDigitally() && solving.opensOn === 'paper' && onFullPrefsChange) setAskDefault(true)
+  }
+  /** What questions open on from now on. The one that is open stays as it is. */
+  const openOn = (working: Working) => {
+    setSolvedBy(way)
+    onFullPrefsChange?.({ working })
+  }
   const pageKey = keyOf(reading)
   const win = winOf(page?.kind)
   const hintOpen = hintAt !== null
@@ -541,17 +561,20 @@ export function LessonScreen({
         hint={canHint ? { open: hintOpen, onToggle: () => openHint(hintOpen ? null : lastHint) } : null}
         formulas={sheet && !narrow ? { open: formulas, onOpen: openFormulas } : null}
         draw={full && fullPrefs.drawMode ? { open: drawing, onToggle: () => setDrawing(!drawing) } : null}
-        menu={<LessonMenu hints={hintSwitch} full={canDraw && onFullPrefsChange ? { prefs: fullPrefs, onChange: onFullPrefsChange } : null} formulas={menuFormulas} soundOn={soundOn} onSoundChange={onSoundChange} questionSide={questionSide} askSides={ofMenu.askSides} onQuestionSideChange={onQuestionSideChange} fresh={fresh} onStartOver={ofMenu.startOver} />}
+        solve={way ? { way, onTurn: turnSolving } : null}
+        menu={<LessonMenu hints={hintSwitch} working={way && !penPoor && onFullPrefsChange ? { way, always: fullPrefs.working === way, onChange: always => openOn(always === (way === 'paper') ? 'paper' : 'typed') } : null} full={canDraw && onFullPrefsChange ? { prefs: fullPrefs, onChange: onFullPrefsChange } : null} formulas={menuFormulas} soundOn={soundOn} onSoundChange={onSoundChange} questionSide={questionSide} askSides={ofMenu.askSides} onQuestionSideChange={onQuestionSideChange} fresh={fresh} onStartOver={ofMenu.startOver} />}
       />
       {sheet && full ? formulas ? <Suspense fallback={null}><Reference title="Formulas" onClose={closeFormulas}><FormulaCards sheet={sheet} /></Reference></Suspense> : null
         : sheet ? <FormulaSheet sheet={sheet} open={formulas} onClose={closeFormulas} /> : null}
       <SiteToaster lesson />
+      <PenOnPhone open={askPen} onAnswer={yes => { setAskPen(false); if (yes) setSolvedBy('paper') }} />
+      <MakeDefault open={askDefault} onAnswer={yes => { setAskDefault(false); if (yes) openOn('typed') }} />
       <div ref={frame} className={ended ? 'sx-lesson-frame sx-course-colors' : 'sx-lesson-frame'} style={ended ? colors : undefined}
         data-holds={floats ? 'windows' : page?.kind === 'passage' ? 'passage' : undefined} data-book={lookBack.here.beside ? '' : undefined}>
         {(ended || ready?.reading.phase === 'done') && <div className="sx-lesson-ground" hidden={!ended} />}
         {lookBack.here.beside}
         <div className="sx-lesson-stages">
-          <FullShown value={beside}>{stages.map(({ key: page, ...stage }) => <LessonStage key={page} {...stage} />)}</FullShown>
+          <FullShown value={beside}><Solving value={solving}>{stages.map(({ key: page, ...stage }) => <LessonStage key={page} {...stage} />)}</Solving></FullShown>
         </div>
         {floats ? places[pageKey] && createPortal(
           <FootBar words={words} saying={saying} link={link} marks={tests[pageKey]?.marks ?? null} running={!!tests[pageKey]?.running}>{keys}</FootBar>, places[pageKey]) : (
