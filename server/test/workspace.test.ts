@@ -14,7 +14,12 @@ test('a workspace with a wrong solution is refused with what it gave, nothing is
   })
   assert.ok(kept.courseId, JSON.stringify(kept))
   assert.match(kept.text, /- workspace: .*Main\.java runs/)
-  const send = (solution: string) => t.call('POST', `/api/plans/${kept.courseId}/lessons`, as, { lessonId: 'give-it-back', pages: [{ kind: 'workspace', input: { ...sample, files: [{ ...sample.files[0]!, solution }] } }] })
+  const write = (solution: string) => t.call('POST', `/api/plans/${kept.courseId}/lessons`, as, { lessonId: 'give-it-back', pages: [{ kind: 'workspace', input: { ...sample, files: [{ ...sample.files[0]!, solution }] } }] })
+  // A lesson that is right comes back once for its explanation, which this test keeps as it is.
+  const send = async (solution: string) => {
+    const first = await write(solution)
+    return /## The Second Look/.test(first.body.next ?? '') ? write(solution) : first
+  }
   const right = sample.files[0]!.solution!
 
   const wrong = await send(right.replace('>= 5', '> 5'))

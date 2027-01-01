@@ -539,6 +539,13 @@ it('knows the refused pages by their kinds when they come back without a number'
   for (const sent of [[{ kind: 'text', why: 'x' }, { kind: 'keypad', why: 'y' }], [{ kind: 'put-in-order', why: 'x' }]]) expect(mendPages(draft as never, sent)).toHaveProperty('fix')
 })
 
+it('puts a program in an explanation in its marks when they were forgotten', () => {
+  const body = (said: string, topic = 'Java loops') => (tidyPages([{ kind: 'text', body: said }], topic) as any)[0].input.body
+  expect(body('A while loop checks first:\n\nint n = 1;\nwhile (n < 3) {\n  n++;\n}\n\nIt stops at 3.')).toBe('A while loop checks first:\n\n```java\nint n = 1;\nwhile (n < 3) {\n  n++;\n}\n```\n\nIt stops at 3.')
+  for (const said of ['A loop repeats.\nIt stops when the test is false.', '- Start: `i = 0`\n- Step: `i++`', 'Look:\n\n```java\nint n = 1;\n```']) expect(body(said)).toBe(said)
+  expect(body('x = 2\ny = 3', 'Quadratics')).toBe('x = 2\ny = 3')
+})
+
 it('shows code above a question as code when it came as plain words', () => {
   const above = (before: unknown, topic = 'Loops in Java') => (tidyPages([{ kind: 'keypad', prompt: 'What prints last?', before, sameAs: '9' }], topic) as PageDoc[])[0]!.before
   const loop = 'for (int i = 1; i < 10; i++) {\n    System.out.println(i);\n}'

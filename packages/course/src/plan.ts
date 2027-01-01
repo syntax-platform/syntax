@@ -393,6 +393,9 @@ export function laidOutOps(sent: unknown, byAnAi = false): unknown {
 
 const CODE_LINE = /^\s{2,}\S|[;{}]\s*(?:\/\/.*)?$|^\s*(?:for|while|if|elif|else|def)\b.*:\s*(?:#.*)?$|\b(?:print(?:ln)?|console\.log)\s*\(.*\)\s*(?:#.*)?$|^\s*\w+\s*[-+*/]?=\s*\S+(?:\s*[-+*/%]\s*\S+)*$/
 const isCode = (text: string) => text.split('\n').filter(line => line.trim()).every(line => CODE_LINE.test(line))
+/** A program that stands in an explanation without its marks is put in them. One line of it may be a sentence, so two or more. */
+const programMarked = (said: string, language: string) => said.includes('```') ? said : said.split(/\n{2,}/)
+  .map(part => (part.trim().includes('\n') && !/^\s*(?:[-*#>]|\d+[.)])\s/.test(part) && isCode(part) ? `\`\`\`${language}\n${part.replace(/^\n+|\s+$/g, '')}\n\`\`\`` : part)).join('\n\n')
 /** Code sent as plain words, above a question or in it, is shown as code: as words its lines read as sentences, and the page as too long. */
 function codeShown(sent: unknown, topic: string): unknown {
   const language = [...workIn(topic), ...writeIn(topic)][0]
@@ -404,6 +407,7 @@ function codeShown(sent: unknown, topic: string): unknown {
     const code = part.text.replace(/^\s*```\w*\n|\n?```\s*$/g, '').replace(/^\n+|\s+$/g, '')
     return code && isCode(code) ? figure(code) : part
   })
+  for (const field of ['body', 'teach']) if (typeof page.input?.[field] === 'string') page.input = { ...page.input, [field]: programMarked(page.input[field], language) }
   const prompt = page.input?.prompt
   if (typeof prompt !== 'string' || !prompt.includes('\n') || prompt.includes('```')) return page
   const lines = prompt.split('\n').filter(line => line.trim())

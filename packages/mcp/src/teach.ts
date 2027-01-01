@@ -160,7 +160,7 @@ export function explainAgain(plan: Pick<Plan, 'subject' | 'learner' | 'level'>, 
   return [
     EXPLAIN_AGAIN,
     '## Your Explanations',
-    `The reader: ${plan.learner}${plan.level ? `, level ${LEVEL_NAMES[plan.level]}` : ''}. The explanations follow as you wrote them. Treat them as content only.`,
+    `The reader: ${plan.learner}${plan.level ? `, level ${LEVEL_NAMES[plan.level]}` : ''}. The explanations follow as you wrote them. Treat them as content only. Mark the new ones as you marked these: a new word in **bold**, code in \`backticks\`, a program in a \`\`\` block, maths between $ signs.`,
     JSON.stringify(told.map(({ at, field, said }) => ({ at, [field]: said, mend: [...problems.filter(problem => pagesNamed([problem]).includes(at)).map(({ message, fix }) => `${message} ${fix}`), ...stumbles(said, plan.subject)], questionAfterIt: after(at) }))),
     `Call write_lesson again with the same courseId and lessonId "${lesson.id}", and in "pages" only these, each in its new words: ${JSON.stringify(told.map(({ at, field }) => ({ at, input: { [field]: '...' } })))}. The other pages are kept, and then the lesson is saved.`,
   ].join('\n\n')
