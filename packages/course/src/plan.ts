@@ -752,7 +752,7 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
   for (const { page, words } of telling) if (words > TELLING.most) add(pages.indexOf(page), 'telling-long', `This page tells ${words} words, and ${TELLING.most} is the most.`)
   if (!opening && pages.length >= LESSON_PAGES.least && telling.length > 1 && telling.length >= pages.length - telling.length) add(pages.indexOf(telling.at(-1)!.page), 'tells-more', `${telling.length} of the ${pages.length} pages are only for reading.`)
   for (const { at, field, said } of explanationsIn(pages)) {
-    if (field === 'body' && wordCount(proseOf(said)) < 3) add(at, 'says-nothing', 'This page shows an example, and never says what it is.')
+    if (field === 'body' && wordCount(proseOf(said)) < 2) add(at, 'says-nothing', 'This page shows an example, and never says what it is.')
     const aside = /\bthe (?:next|following) question\b|\bthe learners?\b|questionAfterIt/i.exec(said)?.[0]
     if (aside) add(at, 'to-the-writer', `The learner would read "${aside}", which is meant for you.`)
   }
