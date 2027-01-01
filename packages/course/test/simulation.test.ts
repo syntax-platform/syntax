@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { courseLessonTypes } from '../src/parts/index.js'
 import { LessonEngine } from '../src/lesson.js'
 import { tidyPages } from '../src/plan.js'
-import { readingsOf } from '../src/lesson-types/core/simulation/define.js'
-import { ALL_SIMULATIONS, simulationAt, simulationsAbout, simulationType, SIMULATIONS, type SimulationInput } from '../src/lesson-types/core/simulation/index.js'
+import { count, measured, readingsOf, type Inside, type Thing } from '../src/lesson-types/core/simulation/define.js'
+import { ALL_SIMULATIONS, simulationAt, simulationsAbout, simulationType, SIMULATIONS, typedOn, type SimulationInput } from '../src/lesson-types/core/simulation/index.js'
 import { goalInWords, meets, missInWords, tidySum } from '../src/lesson-types/core/simulation/goal.js'
+import { settle } from '../src/lesson-types/core/simulation/steady.js'
 
 const light = { prompt: 'Aim the laser.', name: 'bending-light', steps: ['Drag the laser down.'], goal: { angle: 45 } }
 const refused = (input: object) => simulationType.input.safeParse({ ...light, ...input }).error?.issues[0]?.message
@@ -101,5 +102,31 @@ describe('a simulation is judged by what stands in it', () => {
     const [sent] = tidyPages([{ id: 'a', kind: 'simulation', name: 'bending-light', screen: 'intro', hide: ['materials', 'tools'], set: { above: 'air', below: 'water', laser: true, angle: 30 }, goal: { above: 'air', laser: true, below: 'glass', angle: 60, 'angle-under': { min: 33, max: 38 } } }]) as { input: SimulationInput }[]
     expect(sent!.input.goal).toEqual({ laser: true, below: 'glass', angle: 60, 'angle-under': { from: 33, to: 38 } })
     expect(sent!.input.hide).toEqual(['tools'])
+  })
+
+  /** A screen with one hand, and something that follows from it: the angle the light goes on at. */
+  const fake = (turned: number) => {
+    const inside = { model: { turned } } as unknown as Inside
+    const hand = count(0, 85, 'the angle', ({ model }, to) => { model.turned = to }, { look: ({ model }) => model.turned, near: 1 }) as Thing & { kind: 'number' }
+    const under = measured(0, 90, 'the angle under', ({ model }) => Math.asin(Math.sin(model.turned * Math.PI / 180) / 1.5) * 180 / Math.PI, { near: 1 })
+    return { inside, hand, under, stands: () => [inside.model.turned, under.look!(inside)] as number[] }
+  }
+  it('clicks what a hand slides to a whole number, or what follows from it where that is asked', () => {
+    const alone = fake(30.4)
+    settle(alone.inside, alone.hand, undefined, 0)
+    expect(alone.stands()[0]).toBe(30)
+    const asked = fake(48.1)
+    settle(asked.inside, asked.hand, asked.under, 0)
+    expect(asked.stands()[1]).toBeCloseTo(30, 1)
+    expect(asked.stands()[0]).toBeCloseTo(48.59, 1)
+  })
+  it('lets a decimal be typed only where the question has one', () => {
+    const glass = { name: 'bending-light', screen: 'tools', prompt: 'Aim the laser.', steps: ['Turn it.'] }
+    expect(typedOn({ ...glass, goal: { 'angle-under': 30 } })).toBeUndefined()
+    expect(typedOn({ ...glass, goal: { 'angle-under': 25.5 } })).toMatchObject({ label: 'Angle of the laser from the dashed line', unit: '°', from: 0, to: 85 })
+    // PhET keeps the points of a line on whole numbers, so a slope of 1.5 is reached by hand.
+    expect(typedOn({ ...glass, name: 'graphing-lines', screen: 'slope', goal: { slope: 1.5 } })).toBeUndefined()
+    const { 'angle-under': under } = ALL_SIMULATIONS['bending-light']!.screens.tools!.tells!
+    expect([25.37, 25.49].map(now => meets(under!, 25.5, now))).toEqual([false, true])
   })
 })

@@ -1,9 +1,9 @@
 // A PhET simulation that is changed until it shows what is asked. Its file is ours to serve (scripts/simulations.mjs), and
 // it runs shut in: it cannot read anything of Syntax. It says when somebody takes hold of it, and on Check what stands in
 // it now (inside.ts in the course package). The course core judges that, like any other answer.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Check, Maximize2, X } from 'lucide-react'
-import { simulationAt, SimulationAnswer, type SimulationInput } from '@syntax-platform/course'
+import { simulationAt, SimulationAnswer, typedOn, type SimulationInput } from '@syntax-platform/course'
 import { Button, IconButton } from '../../../ui/action'
 import { Key } from '../../../ui/key'
 import type { PageContext } from '../../../course/pageTypes'
@@ -18,12 +18,13 @@ const PATIENCE_MS = 30_000
 const ANSWERS_MS = 2000
 
 /** What the frame said, or null for anything that is not a message of ours or of PhET's own start. */
-function heardFrom(data: unknown): { said: 'open' | 'touched' } | { said: 'now'; now: SimulationAnswer['now'] } | null {
+function heardFrom(data: unknown): { said: 'open' | 'touched' } | { said: 'at'; at: number } | { said: 'now'; now: SimulationAnswer['now'] } | null {
   if (typeof data !== 'string') return null
-  let told: { type?: unknown; syntax?: unknown; now?: unknown }
+  let told: { type?: unknown; syntax?: unknown; now?: unknown; at?: unknown }
   try { told = JSON.parse(data) ?? {} } catch { return null }
   if (told.type === 'load') return { said: 'open' }
   if (told.syntax === 'touched') return { said: 'touched' }
+  if (told.syntax === 'at') return typeof told.at === 'number' ? { said: 'at', at: told.at } : null
   const read = told.syntax === 'now' ? SimulationAnswer.shape.now.safeParse(told.now) : null
   return read?.success ? { said: 'now', now: read.data } : null
 }
@@ -31,6 +32,32 @@ function heardFrom(data: unknown): { said: 'open' | 'touched' } | { said: 'now';
 const Steps = ({ steps }: { steps: string[] }) => (
   <ol className="sx-simulation-steps">{steps.map((step, i) => <li key={i}><LessonWords text={step} /></li>)}</ol>
 )
+
+/** A decimal is hard to stop on with a hand, so it can be typed. The box says what the hand does, and the other way round. */
+function TypeIt({ typed: { label, unit, from, to }, at, put, shut }: { typed: NonNullable<ReturnType<typeof typedOn>>; at: number | null; put: (to: number) => void; shut: boolean }) {
+  const id = useId()
+  const [writing, setWriting] = useState<string | null>(null)
+  const number = Number(writing?.trim().replace(',', '.').replace('\u2212', '-') || NaN)
+  const wrong = writing !== null && writing.trim() !== '' && !(number >= from && number <= to)
+  return (
+    <div className="sx-simulation-type">
+      <label htmlFor={id}>{label}</label>
+      <span data-wrong={wrong || undefined}>
+        <input id={id} inputMode="decimal" autoComplete="off" readOnly={shut} aria-invalid={wrong || undefined} aria-describedby={wrong ? `${id}-range` : undefined}
+          value={writing ?? (at === null ? '' : String(Number(at.toFixed(Math.abs(at) < 1 ? 3 : 1))))}
+          onFocus={event => event.currentTarget.select()}
+          onChange={({ target: { value } }) => {
+            setWriting(value)
+            const next = Number(value.trim().replace(',', '.').replace('\u2212', '-') || NaN)
+            if (next >= from && next <= to) put(next)
+          }}
+          onBlur={() => setWriting(null)} />
+        {unit}
+      </span>
+      {wrong && <small id={`${id}-range`} role="status">From {from} to {to}</small>}
+    </div>
+  )
+}
 
 /** The question and the steps stand beside it or around it, and over it when it fills the screen. */
 export function SimulationPage({ input, context }: { input: SimulationInput; context: PageContext }) {
@@ -49,6 +76,10 @@ export function SimulationPage({ input, context }: { input: SimulationInput; con
   const wanted = addressOf(input, atGoal)
   // Turning the sound on or off later does not open it again.
   if (address.split('#')[1] !== wanted.split('#')[1]) setAddress(wanted)
+
+  const typed = typedOn(input)
+  const [at, setAt] = useState<number | null>(null)
+  const put = (to: number) => frame.current?.contentWindow?.postMessage(JSON.stringify({ syntax: 'put', to }), '*')
 
   const [large, setLarge] = useState(false)
   const whole = useRef<HTMLDivElement>(null)
@@ -69,6 +100,7 @@ export function SimulationPage({ input, context }: { input: SimulationInput; con
       const now = latest.current
       const answer = (next: SimulationAnswer) => now.setAnswer({ value: next, evaluation: 'unsubmitted' })
       if (said.said === 'now') waiting.current?.(said.now)
+      else if (said.said === 'at') setAt(said.at)
       else if (said.said === 'touched') { if (!now.settled) answer({ now: {}, touched: true }) }
       else {
         setStanding({ opening, is: 'open' })
@@ -139,6 +171,7 @@ export function SimulationPage({ input, context }: { input: SimulationInput; con
                 <IconButton ref={shrink} aria-label="Close Full Screen" onClick={() => resize(false)}><X aria-hidden="true" /></IconButton>
               </div>
               <Steps steps={input.steps} />
+              {typed && large && <TypeIt typed={typed} at={at} put={put} shut={over} />}
             </div>
           )}
           <div className="sx-simulation-stage">
@@ -164,7 +197,10 @@ export function SimulationPage({ input, context }: { input: SimulationInput; con
           {state !== 'failed' && <button ref={grow} type="button" className="sx-simulation-grow" onClick={() => resize(true)}><Maximize2 aria-hidden="true" />Full Screen</button>}
         </div>
       </figure>
-      <Steps steps={input.steps} />
+      <div className="sx-simulation-do">
+        <Steps steps={input.steps} />
+        {typed && <TypeIt typed={typed} at={at} put={put} shut={over} />}
+      </div>
     </div>
   )
 }

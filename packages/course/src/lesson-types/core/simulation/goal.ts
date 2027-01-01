@@ -46,7 +46,9 @@ export function meets(thing: Thing, wanted: Wanted, now: Reading | undefined): b
   if (now === null || now === undefined) return false
   if (thing.kind === 'number') {
     if (typeof now !== 'number') return false
-    const near = thing.near + HAIR
+    // Asked for 25.5, it has to be 25.5, as near as the last place says.
+    const places = typeof wanted === 'number' ? String(wanted).split('.')[1]?.length : undefined
+    const near = (places ? Math.min(thing.near, 10 ** -places) : thing.near) + HAIR
     return isSpan(wanted) ? now >= (wanted.from ?? -Infinity) - near && now <= (wanted.to ?? Infinity) + near : Math.abs(now - (wanted as number)) <= near
   }
   if (thing.kind === 'sum') return typeof now === 'string' && typeof wanted === 'string' && tidySum(now) === tidySum(wanted)
@@ -54,7 +56,7 @@ export function meets(thing: Thing, wanted: Wanted, now: Reading | undefined): b
 }
 
 /** What stands in brackets at the end is for the author alone. */
-const nameOf = ({ says }: Thing) => says.replace(/ \([^()]*\)$/, '')
+export const nameOf = ({ says }: Thing) => says.replace(/ \([^()]*\)$/, '')
 const capital = (said: string) => said.charAt(0).toUpperCase() + said.slice(1)
 const numeral = (thing: Thing & { kind: 'number' }, value: number) =>
   String(Number(value.toFixed(thing.whole ? 0 : thing.near < 0.05 ? 2 : 1))).replace(/^-0$/, '0').replace('-', '\u2212') + (Number(value.toFixed(2)) === 1 ? thing.unit.replace(/s$/, '') : thing.unit)

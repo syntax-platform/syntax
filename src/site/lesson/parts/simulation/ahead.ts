@@ -6,7 +6,7 @@ import { readSoundPreference } from '../../../settings/settingsModel'
 export function addressOf({ name, screen, set, hide, goal }: SimulationInput, atGoal = false): string {
   const { version, screen: { n } } = simulationAt({ name, screen })!
   const asked = new URLSearchParams({ screens: String(n), homeScreen: 'false', allowLinks: 'false', yotta: 'false', audio: readSoundPreference() ? 'enabled' : 'muted' })
-  return `${import.meta.env.BASE_URL}simulations/${name}-${version}.html?${asked}&postMessageOnLoad#${encodeURIComponent(JSON.stringify({ set, hide, ...(atGoal ? { goal } : {}) }))}`
+  return `${import.meta.env.BASE_URL}simulations/${name}-${version}.html?${asked}&postMessageOnLoad#${encodeURIComponent(JSON.stringify({ set, hide, goal, ...(atGoal ? { shown: true } : {}) }))}`
 }
 
 const fetched = new Set<string>()

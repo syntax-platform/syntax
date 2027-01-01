@@ -3,7 +3,8 @@ import { z } from 'zod'
 import { mentions } from '../../../course-types.js'
 import type { LessonType } from '../../../lesson-types.js'
 import { readingsOf, type Screen, type Simulation, type Simulations, type Thing } from './define.js'
-import { cannotWant, factsInWords, goalInWords, meets, missInWords } from './goal.js'
+import { cannotWant, factsInWords, goalInWords, meets, missInWords, nameOf } from './goal.js'
+import { typedIn } from './steady.js'
 import { MATHS_SIMULATIONS } from './maths/index.js'
 import { SCIENCE_SIMULATIONS } from './science/index.js'
 
@@ -104,6 +105,12 @@ export function simulationTidied<Sent extends Record<string, unknown>>(sent: Sen
   return { ...sent, goal: goals, ...(Array.isArray(hide) ? { hide: hide.filter(part => !used(part)) } : {}) }
 }
 
+/** What can be typed on a page whose question needs a decimal, in the learner's words, or nothing. */
+export function typedOn({ name, screen, goal, hide }: SimulationInput): { label: string; unit: string; from: number; to: number } | undefined {
+  const at = simulationAt({ name, screen })!.screen, thing = at.set?.[typedIn(at, goal, hide) ?? '']
+  return thing?.kind === 'number' ? { label: nameOf(thing).replace(/^the (.)/, (_, letter: string) => letter.toUpperCase()), unit: thing.unit.trim(), from: thing.from, to: thing.to } : undefined
+}
+
 const goalsOf = (input: SimulationInput) => {
   const readings = readingsOf(simulationAt(input)!.screen)
   return Object.entries(input.goal).map(([name, wanted]) => ({ name, wanted, thing: readings[name]! }))
@@ -148,7 +155,7 @@ export const simulationType: LessonType<SimulationInput, SimulationAnswer> = {
   },
   advice: [
     'At most one in a lesson. The prompt asks for something they work out before they touch it, never "drag until it fits".',
-    '"goal" holds what the prompt asks for, by the names its screen lists, and what it forbids: for "move only the yellow point", where the other one is. Where a hand cannot stop exactly, give a span: { "from": 33, "to": 38 }.',
+    '"goal" holds what the prompt asks for, by the names its screen lists, and what it forbids: for "move only the yellow point", where the other one is. Ask for whole numbers where you can: a hand clicks from one to the next. For a decimal a box to type in comes by itself. For "about", give a span: { "from": 33, "to": 38 }.',
     '"set" does all that is only preparation. It never opens at the goal.',
     '"steps" say how to go about it, name only what is on that screen, and never give the answer.',
   ],

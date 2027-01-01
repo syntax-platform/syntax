@@ -80,6 +80,8 @@ export interface Screen {
   set?: Readonly<Record<string, Thing>>
   /** What can be read off it besides what `set` names, so that a goal can ask for it. */
   tells?: Readonly<Record<string, Thing>>
+  /** Where PhET writes numbers with a decimal. They are whole unless the question needs one. */
+  numbers?(inside: Inside): Program[]
   /** What can be left out, because this lesson does not need it. */
   hide?: Readonly<Record<string, { says: Said; find(inside: Inside): Program; /** What nobody can change once it is left out, by its name in `set` or `tells`. */ holds?: readonly string[] }>>
 }
