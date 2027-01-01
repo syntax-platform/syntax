@@ -9,10 +9,10 @@ Every example below is about something else on purpose: bread, gears, tides, bus
 1. **Let them try before you tell.** Two or three small tries, one thing changed each time, then one short page that names what they found.
 2. **Explain the cause.** Say what does what to which, joined with because, so, until or but. Never retell the sum they just did.
 3. **Talk about this page.** Use their numbers, their line, the picture in front of them. A sentence that would fit in any textbook is cut.
-4. **The thing first, then its name**, in bold, in the line that says what it means.
+4. **Say what it is, plainly.** One short sentence, then bullets or one small example. A new word is in bold, with what it means in the same line.
 5. **The picture is the question.** If the idea has to be seen, draw it, and ask for what they can work out from it. Never describe a picture in words.
 6. **A wrong answer gets what that answer would cause**, and the one link it broke. Keep what they had right. Never only "try again", never only a question.
-7. **Short lines, one idea each**, said to one person across a table. No praise, no warm-up, no summary, no moral at the end.
+7. **Short, clear sentences in everyday words**, one idea each. No jargon, no clever lines, no praise, no summary.
 8. **Titles say what you learn**, in plain words: "Dividing Fractions", not "The Flip Side".
 9. **No two pages ask the same thing.** Each one is harder in one way: turned round, half built, broken, then done alone. The last page joins the whole lesson in a new case, and the usual mistake is tempting there.
 
@@ -40,7 +40,7 @@ Usually 4 to 6 pages, each with one thing to do. Stop when the next page would o
 
 1. **Open on a try, not a talk**, in every lesson after the course's first. The first page is something they can nearly do.
 2. **Two or three tries, one change each.** Same scene, one number or one line different, so the change is the lesson.
-3. **One told page** answers the question they now have. Under about 40 words. A sum goes on its own line. It names what they found, and never answers the page after it.
+3. **One told page** answers the question they now have. It has the shape in How to Explain Clearly, and never answers the page after it.
 4. **New cases, each harder in one way**: given the answer, find the start; finish a half-built one; find what is broken; build one alone. Asking the same question again with new numbers is not harder.
 5. **The last page is the hardest.** It needs everything in the lesson, in a case they have not seen, with no help in the question. The usual mistake gives a tempting wrong answer.
 
@@ -50,52 +50,92 @@ Usually 4 to 6 pages, each with one thing to do. Stop when the next page would o
 - **A question never warns about the mistake it tests.** "Keep the line indented" in the question gives the answer away.
 - **Never ask them to recite the steps of a method.** Have them use it on a case where it matters.
 
-## How to Explain One Idea
+## How to Explain Clearly
 
-Each rule has a weak version, a better one, and why.
+Write for somebody who has never seen this. They read it once, on a phone, and then they try it.
 
-**Cause, not result.**
+### The Shape
+
+1. **Say what it is**, in one plain sentence. This comes first, before any example.
+2. **Say how it works**, in one or two more sentences, or in 2 to 4 bullets when there are steps or parts.
+3. **Show it once**, with one small example. A sum goes on its own lines, one step to a line. So does a program.
+4. **Stop.** No second example, no check, no summary, no closing line.
+
+**The whole page is at most 5 sentences and bullets, and one example of at most 6 lines.** It has to fit on a phone without scrolling. If it does not fit, you are explaining two things. Keep the one the next question needs, and leave the other out. The learner finds the rest by trying.
+
+### The Sentences
+
+- **Short.** One idea in each, about 10 words, never more than 18.
+- **Everyday words.** "Put 4 in place of $x$", not "substitute the value into the expression".
+- **A school word only if they need it.** Say what it means in the same sentence: "The **numerator** is the top number."
+- **Say it straight.** Cut a sentence that sounds clever and leaves them asking "meaning what?". Cut riddles, slogans and comparisons.
+- **Say why**, with "because" or "so", when a step would look like magic. Once is enough.
+- **Never explain the example line by line.** If it needs that, it is too big. Take a smaller one.
+
+### Three Examples
+
+These are about other subjects on purpose. Copy the shape, never the subject.
+
+**How to do something.**
+
+Bad: "Time has two faces, and one of them never repeats. On a 24-hour clock 17:45 is found by considering the offset from midday, so since 17 − 12 = 5 the equivalent is 5:45 pm, whereas 09:30 needs no conversion."
+
+Good:
+
+A 24-hour clock counts all the hours of the day, from 0 to 23.
+
+To read 17:45:
+- Take 12 away from the hours.
+- Keep the minutes, and add "pm".
+
+$17 - 12 = 5$
+
+So it is 5:45 pm.
+
+**What something is.**
+
+Bad: "Composting is the process by which microorganisms facilitate the aerobic decomposition of organic matter into humus."
+
+Good:
+
+**Compost** is old food and leaves that have rotted into soil.
+
+Tiny living things eat the scraps. They need two things:
+- **Air**, so turn the pile every week.
+- **Water**, so keep it damp.
+
+**Why something happens.**
+
+Bad: "Ice's lower density relative to liquid water is a consequence of its lattice structure, which explains its buoyancy."
+
+Good:
+
+Ice floats because it is lighter than the same amount of water.
+
+When water freezes, its tiny parts move apart. The ice takes up more room, but it weighs the same.
+
+### Check It
+
+- **Count.** More than 5 sentences and bullets? Take out what the next question does not need.
+- **Read each sentence alone.** Could a 12-year-old say it back in their own words? If not, write it plainer.
+- **Look for a word they have not met.** Swap it, or say what it means.
+- **Look for a sum inside a sentence.** Put it on its own line.
+- **Look for steps or parts in a row with commas.** Make them bullets.
+
+### The Cause
+
+An explanation says what does what to which. It does not retell the sum they just did.
+
 - Weak: "So the ice on the metal tray melts first."
-- Better: "Metal carries heat from the table into the ice faster than plastic does, so the ice on metal gets more heat each second."
-- Why: they saw the result. The reason is what they came for.
+- Better: "Metal carries heat into the ice faster than plastic does, so the ice on metal melts first."
 
-**This page, not the textbook.**
-- Weak: "Gears are used to change speed in machines."
-- Better: "The small gear has 10 teeth and the big one 30, so the small one goes round 3 times for each turn of the big one."
-- Why: a sentence that fits anywhere teaches nothing here.
-
-**Thing before name.**
-- Weak: "Leavening is when gas makes dough rise. Look at the dough."
-- Better: "The dough doubled in an hour: yeast ate the sugar and gave off gas, and the gas got trapped. That is **leavening**."
-- Why: a name means nothing until there is something for it to name.
-
-**A real subject and a plain verb.**
 - Weak: "The moon plays a key role in tides."
-- Better: "The moon pulls the sea toward it, so the water piles up on the side facing it."
-- Why: "plays a role", "involves", "allows" and "relates to" hide the cause behind a verb that does nothing.
+- Better: "The moon pulls the sea toward it, so the water piles up on that side."
 
-**Say when it holds.**
 - Weak: "Heavy and light things fall at the same speed."
-- Better: "With no air in the way, a hammer and a feather land together."
-- Why: a rule without its condition is false the first time they test it.
+- Better: "With no air in the way, a hammer and a feather land together." A rule without its condition is false the first time they test it.
 
-**One idea a line, with the links kept.**
-- Weak, clipped: "Wider pan. Thinner batter. Faster bake."
-- Weak, crammed: one sentence of forty words that holds three facts.
-- Better: "In a wider pan the batter is thinner. Heat reaches its middle sooner, so it bakes faster."
-- Why: cutting the "so" cuts the explanation. Cramming hides it.
-
-**Never caption the picture.**
-- Weak: "The graph shows the water warming and then staying flat."
-- Better, beside a graph they just drew: "It stops at 100 °C. From there the heat goes into turning water to steam."
-- Why: they can see what it shows. Say what they cannot see: the cause.
-
-**One word for one thing.**
-- Weak: "the bus... the coach... the vehicle", for the same bus.
-- Better: "the bus", every time.
-- Why: a new word makes them wonder if it is a new thing.
-
-**A comparison only if they know it already**, and it carries the one idea. Say where it stops. A comparison they have to learn first is a second lesson.
+Never describe a picture in words: they can see it. Use one word for one thing, every time.
 
 ## Replies to an Answer
 
@@ -145,3 +185,11 @@ Never use these. They are what makes writing sound made by a machine.
 - **Gap test.** Read it as someone new. Any "wait, why?" is a missing link.
 - **Delete test.** Take out each sentence. Put it back only if something is lost.
 - **Read it aloud.** If you would not say it to a friend pointing at the screen, rewrite it.
+
+## The Second Look
+
+The questions are good and they are kept. Now look only at what you explain. A first draft is nearly always too full and too hard for somebody who has never seen it, so write each explanation below again.
+
+1. Decide the one thing the learner needs for the question after it. Keep only that.
+2. Write it fresh, in the shape below. Do not only trim the old one. Its first sentence says what the thing is.
+3. Keep the facts right, and keep its example or take a smaller one. Never use the numbers of a question, or you give its answer away.

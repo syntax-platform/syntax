@@ -1,6 +1,6 @@
 // Draws rich text: words, maths (KaTeX), code.
 import type { ReactNode } from 'react'
-import katex from 'katex'
+import katex, { type KatexOptions } from 'katex'
 import { pieces } from '@syntax-platform/course/parts/core/text'
 
 /** Marks each letter that stands for a number, so it is seen before the sum is read: y on one colour, x on another, as on
@@ -10,11 +10,19 @@ export const markLetters = (html: string): string => html.replace(/class="mord m
 const DRAWN_MOST = 400
 const drawn = new Map<string, string>()
 
+/** `\mark{…}` is the part of a step that changes. It is the only class an author can give. */
+const MARKING: KatexOptions = {
+  throwOnError: false,
+  strict: false,
+  macros: { '\\mark': '\\htmlClass{sx-swap}{#1}' },
+  trust: context => context.command === '\\htmlClass' && context.class === 'sx-swap',
+}
+
 /** A formula as KaTeX writes it, with MathML too, so a screen reader is given the maths. It is drawn once: a press draws every tile of its page again. */
-function drawnMaths(latex: string): string {
+export function drawnMaths(latex: string): string {
   let html = drawn.get(latex)
   if (html === undefined) {
-    html = katex.renderToString(latex, { throwOnError: false, output: 'htmlAndMathml' })
+    html = katex.renderToString(latex, { ...MARKING, output: 'htmlAndMathml' })
     if (drawn.size >= DRAWN_MOST) drawn.clear()
     drawn.set(latex, html)
   }
@@ -23,7 +31,7 @@ function drawnMaths(latex: string): string {
 
 /** One piece of maths for the eye only. Whatever holds it must carry its name in words. */
 export function Tex({ latex }: { latex: string }) {
-  const html = markLetters(katex.renderToString(latex, { throwOnError: false, output: 'html' }))
+  const html = markLetters(katex.renderToString(latex, { ...MARKING, output: 'html' }))
   return <span className="sx-maths" aria-hidden="true" dangerouslySetInnerHTML={{ __html: html }} />
 }
 

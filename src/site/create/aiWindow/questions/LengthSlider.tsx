@@ -6,12 +6,17 @@ import { prefersReducedMotion } from '../../../core/theme/reducedMotion'
 import { LengthSky } from './lengthSky'
 
 const LAST = LENGTHS.length - 1
-const at = (length: Length) => LENGTHS.indexOf(length) / LAST
-const nearest = (place: number) => LENGTHS[Math.round(place * LAST)]!
+/** Far apart where most courses are, and close together at the end that few should reach. */
+const STOPS: Record<Length, number> = { short: 0, medium: 0.36, long: 0.72, 'very-long': 0.86, extreme: 1 }
+const at = (length: Length) => STOPS[length]
+const nearest = (place: number) => LENGTHS.reduce((best, length) => (Math.abs(at(length) - place) < Math.abs(at(best) - place) ? length : best))
 /** The knob follows the finger and leans to the nearest stop. */
 function leaning(finger: number) {
-  const stop = Math.round(finger * LAST) / LAST
-  const half = 0.5 / LAST
+  const length = nearest(finger)
+  const stop = at(length)
+  const next = LENGTHS[LENGTHS.indexOf(length) + (finger < stop ? -1 : 1)]
+  if (!next) return stop
+  const half = Math.abs(at(next) - stop) / 2
   const away = (finger - stop) / half
   return stop + Math.sign(away) * Math.abs(away) ** 1.7 * half
 }

@@ -24,7 +24,7 @@ export const LENGTH: Record<Length, { name: string; minutes: number; parts: numb
   short: { name: 'Short', minutes: 5, parts: 1, lessons: [1, 2] },
   medium: { name: 'Medium', minutes: 15, parts: 1, lessons: [3, 5] },
   long: { name: 'Long', minutes: 30, parts: 2, lessons: [3, 4] },
-  'very-long': { name: 'Very Long', minutes: 45, parts: 3, lessons: [3, 4] },
+  'very-long': { name: 'XL', minutes: 45, parts: 3, lessons: [3, 4] },
   extreme: { name: 'Extreme', minutes: 60, parts: 4, lessons: [4, 5] },
 }
 

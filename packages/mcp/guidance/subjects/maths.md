@@ -14,7 +14,7 @@
 - **Say what each letter stands for, with its unit, where it is used.**
   - Weak: "Let $t$ be the variable."
   - Better: "$t$ is the number of hours since the tank started filling."
-- **Set a sum out as a sum**, one step to a line, on its own line, not inside a sentence.
+- **Set a sum out as a sum**: every step alone on its line between $ signs, never inside a sentence. Syntax lines up the equals signs. Put the part that changes in `\mark{}` and it gets a colour: `$5 \times \mark{w} = 40$`, and under it `$5 \times \mark{8} = 40$`.
 - **Say what the number means at the end.** "So $x = 4$" is not finished. "So the tank is full after 4 hours" is.
 - **A rule says when it holds.** "Dividing both sides by $a$, when $a$ is not 0." "For whole numbers." Test the odd case (0, a negative, a fraction) before you write "always".
 - **Explain the step, not only the move.**

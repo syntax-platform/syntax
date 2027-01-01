@@ -1,6 +1,10 @@
 // Lesson words are markdown, and older pages still treat every line as a paragraph. This keeps both true, and
 // holds Syntax's own marks so the markdown parser cannot break maths or a named term.
 
+import { stepOf } from '@syntax-platform/course/parts/core/steps'
+
+/** The fence a worked sum is put in, so that markdown leaves its lines alone. */
+export const STEPS = 'sx-steps'
 const FENCE = /^(```+|~~~+)/
 const BLOCK = /^(?:#{1,6}\s| {0,3}(?:[-*+]|\d+[.)])\s|>| {0,3}\||(?:-{3,}|\*{3,}|_{3,})\s*$)/
 const HOLD = /\uE000(\d+)\uE001/g
@@ -21,6 +25,13 @@ export function lessonSource(text: string): string {
     if (open) {
       fence = open[1]!
       out.push(line)
+      continue
+    }
+    if (stepOf(line)) {
+      const steps = [line]
+      // Empty lines between two steps do not part them: it is one sum.
+      for (let to = i + 1; to < lines.length && (!lines[to]!.trim() || stepOf(lines[to]!)); to++) if (lines[to]!.trim()) { steps.push(lines[to]!); i = to }
+      out.push('', `\`\`\`${STEPS}`, ...steps, '```', '')
       continue
     }
     out.push(line)

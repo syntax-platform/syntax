@@ -54,7 +54,7 @@ describe('craftProblems', () => {
     expect(codes({ ...ask('a'), before: [{ text: 'word '.repeat(96) }] })).toEqual(['page-heavy'])
     const many = { id: 'm', kind: 'match-pairs', input: lessonTypes.get('match-pairs')!.example } as PageDoc
     expect(codes(ask('a'), many, ask('c'), ask('d'))).toEqual(['only-choosing'])
-    expect(codes(read('a', 'Java runs on:\n\n• phones\n• servers\n• games'))).toEqual(['reading-list'])
+    expect(codes(read('a', 'Java runs on:\n\n• phones\n• servers\n• games'))).toEqual([])
     expect(codes(ask('a', { prompt: 'Which of these are reasons the tutorial gives for using Java?' }))).toEqual(['asks-about-the-text'])
     expect(codes(ask('a', { prompt: 'The same program, but age is 12. What does it print?' }))).toEqual(['not-on-the-page'])
     expect(codes({ ...ask('a'), before: [{ text: 'The shoes cost the new price from the last page.' }] })).toEqual(['not-on-the-page'])

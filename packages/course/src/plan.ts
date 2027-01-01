@@ -22,6 +22,7 @@ import { readTeach } from './parts/workspace/teach.js'
 import { findAll } from './parts/core/code.js'
 import { RUN_LANGUAGES, valuesIn } from './parts/write-code/declaration.js'
 import type { Problem } from './problems.js'
+import { equationsInWords } from './parts/core/steps.js'
 import { askedOn, askedTooLong, QUESTION, questionJoined } from './question.js'
 import { inEnglish, proseOf, saidIn, TELLING, wordCount } from './said.js'
 
@@ -92,7 +93,7 @@ export interface Plan {
   later: string[]
   lessons: (z.infer<typeof PlannedLesson> & { id: string })[]
   /** Refused lessons, by id, so that mending one takes only its changed pages. */
-  drafts?: Record<string, { pages: Record<string, unknown>[]; words: PlannedWord[]; /** The pages its refusal named. */ refused?: number[]; problems?: Problem[] }>
+  drafts?: Record<string, { pages: Record<string, unknown>[]; words: PlannedWord[]; /** The pages its refusal named. */ refused?: number[]; problems?: Problem[]; /** Its explanations went back once to be written again. */ explained?: true }>
 }
 
 /** Whether a word that a later lesson explains may not be used before it. An everyday word ("battery", "double", "text")
@@ -594,7 +595,8 @@ export function howToMend(problems: readonly { at: string }[]): string {
 export const lessonFixes = {
   'lesson-short': `Show a worked example and let them try it. A write-code exercise with an explanation in "teach" can stand alone. Otherwise the first lesson needs at least ${OPENING_PAGES.least} pages, later lessons at least ${LESSON_PAGES.least}.`,
   'ends-telling': 'End on a question: a new case where the usual mistake gives a tempting answer. The last thing said goes in its "why".',
-  'telling-long': 'Keep the worked step and the reason it works. Move the next idea to its own exercise.',
+  'telling-long': 'Keep the one thing the next question needs, in at most 5 short sentences and bullets. Show one small example as lines of maths or code, which are not counted. Leave the rest out, or give it a page of its own.',
+  'maths-in-words': 'Say what is done in one sentence. Then put every step on a line of its own, with the part that changes in \\mark{}, like this:\n\nYou know what $p$ equals, so put that in its place.\n\n$p = c + 2$\n$\\mark{p} + 3c = 10$\n$\\mark{(c + 2)} + 3c = 10$\n$4c = 8$\n$c = 2$\n\nA line may end with a short note in round brackets.',
   'code-answer-shown': 'Use a different worked example. Leave the change requested in the prompt for the learner to make.',
   'workspace-not-alone': 'Send the workspace as the only page of its lesson, with the explaining in its "teach". What the other pages do goes in a lesson before it.',
   'not-explained': 'Show one worked step and explain why it works. Put it before a question that needs an unfamiliar method, or after a prediction the learner can already make.',
@@ -691,6 +693,13 @@ function codeExplanation(page: PageDoc): string {
   return typeof teach === 'string' ? teach.trim() : ''
 }
 
+/** What each page of a lesson explains, by the page's number, in the words of its author. */
+export const explanationsIn = (pages: readonly PageDoc[]) => pages.flatMap((page, at) => {
+  const field = page.kind === 'text' ? 'body' : 'teach'
+  const said = page.kind === 'text' ? (page.input as { body?: unknown }).body : codeExplanation(page)
+  return typeof said === 'string' && wordCount(said) ? [{ at, field, said: said.trim() }] : []
+})
+
 function showsSolution(page: PageDoc, teach: string) {
   const { code, solution } = page.input as { code?: unknown; solution?: unknown }
   if (typeof solution !== 'string' || !solution.trim()) return false
@@ -707,6 +716,9 @@ const ONLY_POINTING = 3
 /** The language the course is written in. One that teaches Spanish to somebody who speaks English is in English. */
 export const planInEnglish = (plan: Pick<Plan, 'goal' | 'lessons'>) => inEnglish([plan.goal, ...plan.lessons.map(({ can }) => can)].join('\n'))
 
+/** Two short ones can stand in a sentence. More, or two long ones, is a calculation told instead of shown. */
+const tooManyEquations = (equations: readonly string[]) => equations.length > 2 || equations.filter(one => one.replace(/\s/g, '').length > 5).length > 1
+
 /** What Syntax sees in a new lesson that only the plan can show: words nobody explained, and lessons that all go the same way. */
 export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | null, lesson: LessonDoc, extra: readonly PlannedWord[] = [], offers: Offers = ALL_OFFERED): Problem[] {
   const problems: Problem[] = []
@@ -715,7 +727,6 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
   const own = plan.lessons[at]
   const { pages } = lesson
   const opening = at === 0 && !(course?.lessons ?? []).some(one => one.id !== lesson.id)
-  const tellingMost = opening ? TELLING.opening : TELLING.most
 
   const alone = pages.some(page => ALONE.includes(page.kind))
   if (alone && pages.length > 1) add(null, 'workspace-not-alone', `A workspace fills the screen and is a whole lesson, and this lesson has ${pages.length} pages.`)
@@ -728,14 +739,14 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
   }
 
   if (pages.length > 1 && isReading(pages.at(-1)!)) add(pages.length - 1, 'ends-telling', 'The lesson ends by telling, so nobody knows whether the learner can do it.')
-  const telling = pages.filter(page => page.kind === 'text').map(page => ({ page, words: wordCount(saidIn(page)) }))
+  const telling = pages.filter(page => page.kind === 'text').map(page => ({ page, words: wordCount(proseOf(saidIn(page))) }))
   // The goal, done alone at the end, brings nothing new to explain.
   const practice = !!own && own === plan.lessons.at(-1) && at > 0 && !own.words.length
   if (!alone && !guided && !practice && !pages.some(page => isReading(page) || page.kind === 'read-code')) {
     const wonders = plan.lessons.find(one => one.id === lesson.id)?.asks
     add(null, 'not-explained', wonders ? `No page of this lesson answers what they wonder: "${wonders}"` : 'No page of this lesson explains anything.')
   }
-  for (const { page, words } of telling) if (words > tellingMost) add(pages.indexOf(page), 'telling-long', `This page tells ${words} words, and ${tellingMost} is the most.`)
+  for (const { page, words } of telling) if (words > TELLING.most) add(pages.indexOf(page), 'telling-long', `This page tells ${words} words, and ${TELLING.most} is the most.`)
   if (!opening && pages.length >= LESSON_PAGES.least && telling.length > 1 && telling.length >= pages.length - telling.length) add(pages.indexOf(telling.at(-1)!.page), 'tells-more', `${telling.length} of the ${pages.length} pages are only for reading.`)
   pages.forEach((page, n) => {
     const language = (page.input as { language?: string }).language
@@ -744,7 +755,9 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
     const teach = codeExplanation(page)
     const explanation = wordCount(teach)
     if (teach && showsSolution(page, teach)) add(n, 'code-answer-shown', 'The complete solution is already visible in the explanation or starter code.')
-    if (explanation > tellingMost) add(n, 'telling-long', `The explanation has ${explanation} words. Use at most ${tellingMost} in "teach".`)
+    if (explanation > TELLING.teach) add(n, 'telling-long', `The explanation has ${explanation} words. Use at most ${TELLING.teach} in "teach".`)
+    const crowded = page.kind === 'text' ? equationsInWords(saidIn(page)).find(tooManyEquations) : undefined
+    if (crowded) add(n, 'maths-in-words', `One paragraph has ${crowded.length} equations inside its sentences, from $${crowded[0]}$ to $${crowded.at(-1)}$, so nobody can see the steps.`)
     const asks = isReading(page) || page.kind === 'read-code' || ALONE.includes(page.kind) ? 0 : wordCount(saidIn(page)) - explanation
     const asked = askedOn(page)
     if (page.kind !== 'text' && page.kind !== 'read-code' && page.kind !== 'solve-clues' && !ALONE.includes(page.kind)) {

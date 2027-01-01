@@ -24,7 +24,6 @@ export const craftFixes = {
   'part-not-there': 'Copy "on" exactly from the picture in "before". Only the last part may leave it out.',
   'page-heavy': 'Shorten the choices to a few words each, and the question to two or three short sentences. A text to read goes on a page of its own before the questions.',
   'mark-not-there': 'Copy the words of "mark" exactly from the passage page before it, or leave "mark" out.',
-  'reading-list': 'Ask with it instead, one question for what matters most. For causes there is put-in-order.',
   'nothing-to-do': 'Add pages where the learner answers, builds, orders or moves something.',
   'only-choosing': 'Let the learner make the answer on some of them: {makes}.',
   'one-kind-only': 'Change some to another lesson type: {makes}.',
@@ -69,7 +68,6 @@ export const READING_RUN = 2
 const ONLY_CHOOSING = new Set(['choose-one', 'choose-many', 'match-pairs'])
 /** Pages of words with nothing to answer. */
 export const isReading = (page: Pick<PageDoc, 'kind'>) => page.kind === 'text' || page.kind === 'passage'
-const LIST_LINE = /^[ \t]*(?:[•*–-]|\d+[.)])[ \t]+\S/gm
 /** Questions about what the course said, which looking back answers and which teach nothing. A text the lesson itself
  *  is about, a poem or a sign, is fair to ask about, so only the course's own names count. */
 const OWN = '(?:the|this|our) (?:tutorial|lesson|course|previous page|last page|page above|reading above)'
@@ -162,11 +160,9 @@ function pageProblems(page: PageDoc, lessonTypes: LessonTypes, opening = false):
       const trouble = on === undefined ? null : partTrouble(page, { on, nth })
       if (trouble) found.push({ code: 'part-not-there', field: `parts[${n}].on`, message: trouble })
     })
-    const items = body.match(LIST_LINE)?.length ?? 0
-    if (items >= 3 && (page.kind === 'text' || items > body.split('\n').filter(line => line.trim()).length / 2)) found.push({ code: 'reading-list', field, message: `This is a list of ${items} things to read. Nobody learns from a list they only look at.` })
     const long = wordCount(body)
     if (parts && long > PARTS_WORDS) found.push({ code: 'parts-long', field, message: `These parts are ${long} words, and ${PARTS_WORDS} is the most.` })
-    if (page.kind === 'text' && !parts && long > (opening ? TELLING.opening : TELLING.everMost)) found.push({ code: 'reading-long', field: 'body', message: `This is ${long} words to read, and ${opening ? TELLING.opening : TELLING.everMost} is the most.` })
+    if (page.kind === 'text' && !parts && long > TELLING.everMost) found.push({ code: 'reading-long', field: 'body', message: `This is ${long} words to read, and ${TELLING.everMost} is the most.` })
     if (!opening && ABOUT_THE_COURSE.test(body)) found.push({ code: 'about-the-course', field, message: 'This talks about the course instead of the subject.' })
     if (SENDS_AWAY.test(body)) found.push({ code: 'sends-away', field, message: 'This sends the learner out of the lesson to work somewhere else.' })
     return found

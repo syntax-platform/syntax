@@ -1,0 +1,33 @@
+// Lines of maths that stand alone are steps, set under each other with their equals signs in one line:
+//   $p + 3c = 10$
+//   $\mark{(c + 2)} + 3c = 10$ (put c + 2 in place of p)
+export interface StepLine { left: string; right: string; note?: string }
+
+const STEP = /^\s*\$([^$]+)\$\s*(?:\(([^()$]*(?:\$[^$]+\$[^()$]*)*)\))?[.,;]?\s*$/
+const RELATION = /^(?:=|<|>|≤|≥|≈|≠|\\(?:leq?|geq?|approx|neq?|to|rightarrow)(?![a-zA-Z]))/
+
+/** A step cut before its first equals sign, and never inside brackets that LaTeX needs whole. */
+function halves(latex: string): [string, string] {
+  let depth = 0
+  for (let i = 0; i < latex.length; i++) {
+    const sign = latex[i]!
+    if (sign === '{' || latex.startsWith('\\left', i)) depth++
+    else if (sign === '}' || latex.startsWith('\\right', i) && !latex.startsWith('\\rightarrow', i)) depth--
+    else if (!depth && RELATION.test(latex.slice(i))) return [latex.slice(0, i).trim(), latex.slice(i).trim()]
+  }
+  return ['', latex.trim()]
+}
+
+export function stepOf(line: string): StepLine | null {
+  const found = STEP.exec(line)
+  if (!found) return null
+  const [left, right] = halves(found[1]!)
+  const note = found[2]?.trim()
+  return { left, right, ...(note ? { note } : {}) }
+}
+
+const EQUATION = /=|<|>|≤|≥|≈|\\(?:leq?|geq?|approx)(?![a-zA-Z])/
+/** The equations inside the sentences of a text, by paragraph. Steps on lines of their own are not among them. */
+export const equationsInWords = (text: string): string[][] =>
+  text.replace(/```[\s\S]*?```/g, '').split('\n').filter(line => !stepOf(line))
+    .map(line => [...line.matchAll(/\$([^$]+)\$/g)].map(([, latex]) => latex!.trim()).filter(latex => EQUATION.test(latex)))

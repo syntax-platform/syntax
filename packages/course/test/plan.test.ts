@@ -473,9 +473,11 @@ describe('the level of a course', () => {
   it('lets a page that tells be as short as one sentence, and never an essay', () => {
     const codes = (page: PageDoc, level: Level = 'beginner') => lessonProblems({ ...plan(), level }, { lessons: [written('make-it-talk', ask(), order, read('Each line runs in turn.'), ask(), ask())] }, { id: 'give-it-a-name', name: 'x', pages: [page] } as LessonDoc).map(({ code }) => code).filter(code => /^telling|^not-ex/.test(code))
     expect(codes(told('It prints.'))).toEqual([])
-    expect(codes(told('word '.repeat(120)))).toEqual([])
-    expect(codes(told('word '.repeat(121)))).toEqual(['telling-long'])
-    expect(codes(told('word '.repeat(121)), 'university')).toEqual(['telling-long'])
+    expect(codes(told('word '.repeat(90)))).toEqual([])
+    expect(codes(told('word '.repeat(91)))).toEqual(['telling-long'])
+    expect(codes(told('word '.repeat(91)), 'university')).toEqual(['telling-long'])
+    // A worked sum and a program are shown, not told.
+    expect(codes(told(`${'word '.repeat(80)}\n\n${'$2x + 3 = 11$\n'.repeat(9)}\n\`\`\`python\n${'print(1)\n'.repeat(9)}\`\`\``))).toEqual([])
     expect(codes({ id: 'a', kind: 'keypad', input: { prompt: 'How many?', sameAs: '3' } } as PageDoc)).toEqual(['not-explained'])
     // The one who mends it no longer has the plan before them.
     expect(lessonProblems(plan(), { lessons: [written('make-it-talk', ask(), order, read('Each line runs in turn.'), ask(), ask())] }, { id: 'give-it-a-name', name: 'x', pages: [ask()] } as LessonDoc).find(({ code }) => code === 'not-explained')!.message).toContain('Why does the text show without its quotes?')

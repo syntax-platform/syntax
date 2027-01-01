@@ -105,8 +105,10 @@ export const CORE_AGAIN = `Keep to The Core: ${[...GENERAL['The Core']!.matchAll
 export const COURSE_CLIMBS = general('How a Course Climbs')
 export const COURSE_OPENS = general('How a Course Opens')
 export const BEFORE_YOU_SEND = general('Before You Send')
+/** Sent with the explanations of a lesson, once, before it is saved. */
+export const EXPLAIN_AGAIN = general('The Second Look', 'How to Explain Clearly')
 /** The rest, for the first lesson written in a chat. */
-export const HOW_TO_WRITE = general(...Object.keys(GENERAL).filter(heading => !['The Core', 'How a Course Climbs', 'How a Course Opens', 'Before You Send'].includes(heading)))
+export const HOW_TO_WRITE = general(...Object.keys(GENERAL).filter(heading => !['The Core', 'How a Course Climbs', 'How a Course Opens', 'Before You Send', 'The Second Look'].includes(heading)))
 
 /** What each level means for the teaching. */
 export const LEVEL_NOTES = sections<Level>('levels.md')
