@@ -1,41 +1,28 @@
 # Little Things
 
-The second look reads each explanation from big to small: the point, the steps, the flow, the example, its place, the sentences and the truth. Whole Pages holds one real page that failed each, what was wrong, and what it became; every AI gets all of them. Then each subject has single sentences that failed, each with why in brackets, and the second look hands over a few of them. A / starts a new line, and --- a new page. Every "after" has to pass itself, because a small AI copies how they sound.
+The second look reads each explanation as somebody seeing it for the first time. Whole Pages holds real pages that failed, what was wrong, and what they became; every AI gets all of them. Then each subject has single sentences that failed, each with why in brackets, and the second look hands over a few of them. A / starts a new line, and --- a new page. Every "after" has to be good itself, because a small AI copies how they sound.
 
 ## Whole Pages
 
 > Before: "Dough often rises in stages, like bulk and final proofs. Here, you will combine rising stages in a row and find the time that offsets a cold kitchen."
-> Wrong: the point. It tells them what the course will do and shows them nothing, in words nobody says to a friend. Syntax makes the page of what they will learn.
-> After: "You shape a loaf and leave it somewhere warm. An hour later it is twice the size, and nothing was added to it."
+> Wrong: it says what the course will do, in words nobody says to a friend, and shows them nothing. Syntax makes the page of what they will learn.
+> After: "You shape a loaf and leave it somewhere warm. An hour later it's twice the size, and you didn't add anything to it."
 
 > Before: "A **running total** is a sum that grows each time the loop runs. You keep it in a variable, which is a named box that holds one value. It starts at 0, and each run adds the current counter to it."
-> Wrong: the point. It opens with a definition, and never says what a running total is for.
-> After: "A loop can add up numbers for you, like 1 + 2 + 3, without you writing out each sum. Keep the sum in a variable that starts at 0. Each time round, the loop adds the next number to it. That growing sum is called a **running total**."
+> Wrong: it starts with a definition, and they couldn't say what a running total is for.
+> After: "You want to know what three items cost together, and the prices are in a list. A loop can add them up for you. / ```python / total = 0 / for price in [4, 3, 5]: /     total = total + price / ``` / `total` starts at 0, because nothing has been added yet. Then the loop takes the prices one at a time and adds each to what's already there, so `total` goes 4, 7, 12. A number that grows like this is called a **running total**."
 
 > Before: "To factor $x^2 + bx + c$, find two numbers that: / - multiply to $c$ / - add to $b$ / Those two numbers go in the brackets."
-> Wrong: the steps. It's a rule in letters, with no case, and it never shows why those two numbers work.
-> After: "Here's what you get when you multiply out two brackets: / $(x + 2)(x + 3) = x^2 + 5x + 6$ / The 2 and 3 add to make the 5, and multiply to make the 6. So to factor a quadratic like this, look for two numbers that add to the middle number and multiply to the last one."
+> Wrong: it's a rule in letters. It never shows one, or says why those two numbers work.
+> After: "Look at what you get when you multiply out two brackets: / $(x + 2)(x + 3) = x^2 + 5x + 6$ / The 2 and the 3 add up to the 5, and they multiply to make the 6. So to go the other way, look for two numbers that add up to the 5 and multiply to make the 6. Those are what you put in the brackets."
 
 > Before: "Light slows down in water, so the ray bends toward the normal at the surface. The straw under water is seen along that bent path. The part under water looks shifted, so the straw looks bent."
-> Wrong: the flow. Each sentence jumps to something new (the ray, the normal, the path), and "the normal" comes from nowhere.
-> After: "Light bends when it comes out of water. Your brain thinks it came straight, so the straw looks bent."
-
-> Before: "The axis of symmetry is halfway between the zeros. For zeros $-1$ and $7$: / $\frac{-1 + 7}{2} = 3$ / So the vertex is at $x = 3$." The question after it: "The zeros are −1 and 7. What is the x-value of the vertex?"
-> Wrong: its place. It works out the very question that comes next, with the same numbers.
-> After: "The axis of symmetry runs straight up through the middle of the U, halfway between the zeros. To find halfway, add the zeros and halve the total. / $\frac{2 + 6}{2} = 4$ / So when the zeros are 2 and 6, the axis is the line $x = 4$."
-
-> Before: "Every item in a list has a position, called its **index**. Python counts from 0, so the first item is at index 0, the second at index 1, and so on."
-> Wrong: the sentences. They're hard to follow. Cutting them up ("Python counts from 0. The first item is at index 0.") isn't a fix: it's the same hard words.
-> After: "Counting in Python starts at 0. So in this list, Ana is number 0 and Ben is number 1. / ```python / names = ["Ana", "Ben", "Chloe"] / print(names[0]) / ``` / This prints `Ana`. The number in the brackets is called the **index**."
-
-> Before: "The spots where a parabola hits the x-axis have $y = 0$. / A product equals $0$ only when one bracket equals $0$. / Each zero has the opposite sign of the number inside its bracket."
-> Wrong: the sentences. Each is short, true and easy to read, yet somebody new can't say what it told them: the point sits in "have $y = 0$", "a product" and "the opposite sign".
-> After: "The curve crosses the x-axis in two places, called the **x-intercepts**. / Here the curve is two brackets multiplied: $y = (x + 1)(x - 5)$ / On the x-axis, y is 0, and two numbers multiply to make 0 only when one of them is 0. So it crosses where a bracket is 0: at $x = -1$ and $x = 5$."
+> Wrong: each sentence jumps to something new (the ray, the normal, the path), and "the normal" comes from nowhere.
+> After: "Put a straw in a glass of water and it looks broken at the surface. Take it out and it's straight. / You see the straw because light comes from it to your eye. Light from the part under water bends as it leaves the water. Your eye can't tell that it bent, so you see that part of the straw where it isn't."
 
 > Before: "(Under a do-while loop where `n` starts at 5 and the test is `n < 3`.) It prints Hi once, because the test n < 3 is false only after the first run."
-> Wrong: the truth. `n` starts at 5, so `n < 3` is false before the first run too.
-> After: "It prints Hi once. `n` starts at 5, so `n < 3` is false from the start. But a do-while loop runs its block before it checks, so Hi still prints one time."
-
+> Wrong: it isn't true. `n` starts at 5, so `n < 3` is false before the first run too.
+> After: "It prints Hi once. `n` starts at 5, so `n < 3` is false from the start. But a do-while loop runs its lines before it checks, so Hi still prints one time."
 
 ## Any Subject
 

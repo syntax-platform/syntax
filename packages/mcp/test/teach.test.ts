@@ -4,7 +4,7 @@ import { it } from 'node:test'
 import { LEVELS, OFFERED, offeredOf, type LessonDoc, type PageDoc } from '@syntax-platform/course'
 import { courseLessonTypes } from '@syntax-platform/course/parts'
 import { checkPlan, levelOf, type Plan, type PlanInput } from '@syntax-platform/course/plan'
-import { ASKING, BEFORE_YOU_SEND, CORE, CORE_AGAIN, COURSE_CLIMBS, COURSE_OPENS, HOW_TO_WRITE, SECOND_LOOK, SUBJECTS } from '../src/guidance.ts'
+import { ASKING, BEFORE_YOU_SEND, CORE, COURSE_CLIMBS, COURSE_OPENS, HOW_TO_WRITE, SECOND_LOOK, SUBJECTS } from '../src/guidance.ts'
 import { afterLesson, explainAgain, howToPlan, keyOf, planGoesOn, planKept, planNextUnit } from '../src/teach.ts'
 
 const all = courseLessonTypes()
@@ -58,17 +58,17 @@ it('hands out the notes of the level that was chosen, and of no other', () => {
   holds(planGoesOn({ ...plan(), level: 'university' }, 'c1', { lessons: [] }, lessonTypes), 'Definitions are exact', COURSE_CLIMBS)
 })
 
-it('gives everything about writing once, before the first lesson, and The Core in short before each of the others', () => {
+it('gives everything about writing once, before the first lesson, and The Core before each of the others', () => {
   const kept = planKept(plan(), 'c1', null, lessonTypes)
   holds(kept, COURSE_OPENS, HOW_TO_WRITE, '## Rules for Code', '- choose-one: prompt', 'lessonId "make-it-talk"', '3 to 6 pages.')
   // The answer to the plan held these, in the same chat.
   lacks(kept, COURSE_CLIMBS, CORE, BEFORE_YOU_SEND)
   const next = afterLesson(plan(), 'c1', made(1), lessonTypes)
   assert.match(next, /1 of 3 lessons made[\s\S]*lessonId "give-it-a-name"[\s\S]*New words: variable \(a name for a value the program keeps\)\./)
-  holds(next, CORE_AGAIN, 'The lesson before: print a message', '4 to 6 pages')
-  lacks(next, CORE, COURSE_OPENS, HOW_TO_WRITE, 'the goal itself')
+  holds(next, CORE, 'The lesson before: print a message', '4 to 6 pages')
+  lacks(next, COURSE_OPENS, HOW_TO_WRITE, 'the goal itself')
   const last = afterLesson(plan(), 'c1', made(2), lessonTypes)
-  holds(last, CORE_AGAIN, 'This is the last lesson', plan().goal)
+  holds(last, CORE, 'This is the last lesson', plan().goal)
   const done = afterLesson(plan(), 'c1', made(3), lessonTypes)
   holds(done, 'Every planned lesson is made', BEFORE_YOU_SEND, 'edit_course')
   lacks(done, 'write_lesson')
@@ -83,7 +83,7 @@ it('gives a new chat all it takes to write the next lesson, without opening the 
 it('goes on to the next unit in the same course', () => {
   const text = afterLesson({ ...plan(), units: ['Loops'] }, 'c1', made(3), lessonTypes)
   assert.equal(text, planNextUnit({ ...plan(), units: ['Loops'] }, 'c1', 'Loops'))
-  holds(text, '{"courseId":"c1","unit":"Loops"}', CORE_AGAIN)
+  holds(text, '{"courseId":"c1","unit":"Loops"}', CORE)
 })
 
 it('hands the explanations of a lesson back once more, with the sentences Syntax is sure about marked, and the question after each', () => {

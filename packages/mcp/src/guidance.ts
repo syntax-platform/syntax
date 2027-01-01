@@ -100,8 +100,6 @@ const GENERAL = sections('general.md') as Record<string, string>
 const general = (...headings: string[]) => headings.map(heading => shown({ heading, text: GENERAL[heading]! })).join('\n\n')
 /** Sent with the plan, and wherever a chat begins to write or to change a lesson. */
 export const CORE = general('The Core')
-/** The same nine rules by their first words, for an AI that has read them in this chat. */
-export const CORE_AGAIN = `Keep to The Core: ${[...GENERAL['The Core']!.matchAll(/^\d+\. \*\*(.+?)[.,]?\*\*/gm)].map(([, rule]) => rule).join('. ')}.`
 export const COURSE_CLIMBS = general('How a Course Climbs')
 export const COURSE_OPENS = general('How a Course Opens')
 export const BEFORE_YOU_SEND = general('Before You Send')

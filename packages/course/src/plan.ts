@@ -687,7 +687,7 @@ export function howToMend(problems: readonly { at: string }[], lesson?: { id: st
 export const lessonFixes = {
   'lesson-short': `Show a worked example and let them try it. A write-code exercise with an explanation in "teach" can stand alone. Otherwise the first lesson needs at least ${OPENING_PAGES.least} pages, later lessons at least ${LESSON_PAGES.least}.`,
   'ends-telling': 'End on a question: a new case where the usual mistake gives a tempting answer. The last thing said goes in its "why".',
-  'telling-long': 'Keep the one thing the next question needs, in at most 5 short sentences and bullets. Show one small example as lines of maths or code, which are not counted. Leave the rest out, or give it a page of its own.',
+  'telling-long': 'Keep what the next question needs. Show one small example as lines of maths or code, which are not counted. Leave the rest out, or give it a page of its own.',
   'says-nothing': 'Start from one small case with real numbers or a real line of code. Say what it shows, then give the thing its name.',
   'to-the-writer': 'Write only what the learner reads, and speak to them as "you". Nothing about the lesson, its questions or how to explain.',
   'maths-in-words': 'Say what is done in one sentence. Then put every step on a line of its own, with the part that changes in \\mark{}, like this:\n\nYou know what $p$ equals, so put that in its place.\n\n$p = c + 2$\n$\\mark{p} + 3c = 10$\n$\\mark{(c + 2)} + 3c = 10$\n$4c = 8$\n$c = 2$\n\nA line may end with a short note in round brackets.',
@@ -695,7 +695,7 @@ export const lessonFixes = {
   'workspace-not-alone': 'Send the workspace as the only page of its lesson, with the explaining in its "teach". What the other pages do goes in a lesson before it.',
   'not-explained': 'Show one worked step and explain why it works. Put it before a question that needs an unfamiliar method, or after a prediction the learner can already make.',
   'many-new-words': 'Keep the word this page is about. Take the others out of it, and give each to the page where it is first used, with its meaning in a short sentence before the question.',
-  'says-several': 'This page says several things. Give each its own page, in order, with --- on a line of its own between them, and keep the sentences short. A page that says one thing stays one page.',
+  'says-several': 'This page says several things. Give each its own page, in order, with --- on a line of its own between them, and give each idea room to be explained. A page that says one thing stays one page.',
   'tells-more': 'Leave a text page out, or make it a page to do. A lesson needs at least as many pages to do as pages to read, and never more than three told pages in a row.',
   'lesson-long': 'Cut what the next lesson does not need, or plan a second lesson for the rest with plan_course.',
   'word-unexplained': 'Say it in everyday words, or explain it on this page and send it in "words" with its meaning.',

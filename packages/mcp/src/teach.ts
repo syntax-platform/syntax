@@ -1,12 +1,12 @@
 // What an AI is told while it makes a course. Every AI reads one thing for certain, the answer to the call it just made,
 // so the words of guidance/ are handed out there, each just before it is needed: how a course climbs, before the plan;
-// how a lesson is written, before the first one; The Core again, in short, before each of the others. The rules a plan and a lesson
+// how a lesson is written, before the first one; The Core again before each of the others. The rules a plan and a lesson
 // are held to are the course's own, in packages/course/src/plan.ts.
 import { lessonTypeInShort, LEVEL_NAMES, LEVELS, readingsOf, SIMULATIONS, simulationsAbout, simulationsOfKind, somethingToMake, typesFor, valuesOf, type CourseDoc, type LessonDoc, type LessonTypes, type Level, type Simulation, type WithSimulations } from '@syntax-platform/course'
 import { rulesOf } from '@syntax-platform/course/languages'
 import { answersNext, namesFirst, opensCourse, repliesOn, replyMarks, unshownNext, unclear } from '@syntax-platform/course/second-look'
 import { codeTopic, DESCRIPTION_LETTERS, explanationsIn, ideasOf, howToMend, levelOf, NOT_IN_CHAT, namedBy, nextLesson, OPENING_PAGES, pagesNamed, PICTURE_ASK, runsHere, standsAlone, stumbles, subjectWords, workIn, writeIn, type Plan, type PlanInput } from '@syntax-platform/course/plan'
-import { ASKING, BEFORE_YOU_SEND, CORE, CORE_AGAIN, COURSE_CLIMBS, COURSE_OPENS, HOW_TO_WRITE, LEVEL_NOTES, LITTLE_THINGS, SECOND_LOOK, shown, subjectOf, topicsFor } from './guidance.ts'
+import { ASKING, BEFORE_YOU_SEND, CORE, COURSE_CLIMBS, COURSE_OPENS, HOW_TO_WRITE, LEVEL_NOTES, LITTLE_THINGS, SECOND_LOOK, shown, subjectOf, topicsFor } from './guidance.ts'
 
 type About = Pick<PlanInput, 'subject' | 'topic' | 'unit' | 'subtype'>
 const topicOf = ({ topic, unit }: About) => [topic, unit].filter(Boolean).join(' ')
@@ -94,7 +94,7 @@ export function howToPlan({ request, learner, ...about }: About & Pick<PlanInput
       '"goal": the last thing they do alone, in a case they have not seen.',
       `"description": one line for the Library, at most ${DESCRIPTION_LETTERS} letters: what they will be able to do, in words somebody new understands. "Graph any quadratic, and find its highest or lowest point."`,
       '"learn": the bullets of what they will learn, as they agreed to them, and only what these lessons teach.',
-      '"lessons": for each, "name" (what it teaches, as they would say it: "Why Bread Rises"), "can" (what you could watch them do), "asks" (what they would ask, in their words), "teach" (a list of 1 to 3 things to tell them, one for each page that explains: each what you would answer in this chat if they asked "asks", from one case with real numbers or a real piece, in 2 or 3 short sentences), "by" (a lesson type first, then what they do), "trap" (what they do wrong and what it gives, in everyday words), "words" (only a word their teacher or their sheet uses, with what it means: often none, and never one you made up) and "harder" (the one new move, and what help is gone).',
+      '"lessons": for each, "name" (what it teaches, as they would say it: "Why Bread Rises"), "can" (what you could watch them do), "asks" (what they would ask, in their words), "teach" (a list of 1 to 3 things to tell them, one for each page that explains: each what you would answer in this chat if they asked "asks", starting from what they want to do, in 2 or 3 sentences), "by" (a lesson type first, then what they do), "trap" (what they do wrong and what it gives, in everyday words), "words" (only a word their teacher or their sheet uses, with what it means: often none, and never one you made up) and "harder" (the one new move, and what help is gone).',
       'A long course: plan the first unit, and send every other required unit in "units", in order. Only extras go in "later".',
     ])}`,
   ].join('\n\n')
@@ -198,7 +198,7 @@ export function planNextUnit(plan: Plan, courseId: string, unit: string): string
     `Keep the course goal: ${plan.goal} Build on what they have done, and do not introduce the course again.`,
     `Learner: ${plan.learner}. The last lessons: ${plan.lessons.slice(-3).map(lesson => lesson.can).join(' / ')}.`,
     `Call plan_course with these two fields and the lessons of this unit only. Each lesson needs name, can, asks, teach, by, trap, words and harder. Syntax keeps the other units.\n${JSON.stringify({ courseId, unit })}`,
-    CORE_AGAIN,
+    CORE,
     ...howItClimbs({ ...plan, unit }),
   ].join('\n\n')
 }
@@ -231,7 +231,7 @@ export function explainAgain(plan: Pick<Plan, 'subject' | 'learner' | 'level'> &
       return { at, text: said, ...(marked.length ? { marked } : {}), ...(found(at, said).length ? { syntaxFound: found(at, said) } : {}), ...(at ? { pageBefore: shortly(lesson.pages[at - 1]) } : {}), questionAfterIt: after(at) }
     })),
     ...(!left && planned?.asks ? [`The lesson has to answer this somewhere, in plain words: ${planned.asks}`] : []),
-    ...(replies.length ? [`## Your Replies\n\nWhat they read after an answer. Read each one as the person who just gave the answer in "to". Say again every one that fails or is marked: what they did, then what is true here. "You gave both loaves 30 minutes. But the second one is bigger, so it needs longer." One or two short sentences. They know what they typed, so don't say it back. Never give the answer or the next step: they are about to try again.`, JSON.stringify(replies)] : []),
+    ...(replies.length ? [`## Your Replies\n\nWhat they read after an answer. Read each one as the person who just gave the answer in "to". Say it again if it's marked, if it talks about the answer and not about what they did, or if it starts like the one before it. "You gave both loaves 30 minutes, and the second one is twice as big." One or two sentences. They know what they typed, so don't say it back. Never give the answer or the next step: they are about to try again.`, JSON.stringify(replies)] : []),
     `Call write_lesson again with the same courseId and lessonId "${lesson.id}", and "explained", one list with the explanations and the replies you say again: ${JSON.stringify([...told.slice(0, 1).map(({ at }) => ({ at, page: 'the whole explanation, said again' })), ...replies.slice(0, 1).map(({ at, replies: [one] }) => ({ at, reply: one!.reply, say: 'the whole reply, said again' }))])}${left ? '' : ', or [] if every one is good'}. ${mustSay.length ? `These replies are marked, so all of them are in your list: ${mustSay.join(', ')}. ` : ''}Nothing else is sent: the other pages are kept. ${NOT_IN_CHAT}`,
   ].join('\n\n')
 }
@@ -239,7 +239,7 @@ export function explainAgain(plan: Pick<Plan, 'subject' | 'learner' | 'level'> &
 /** What to do after a lesson is saved: the next one, or the last look. */
 export function afterLesson(plan: Plan, courseId: string, course: Pick<CourseDoc, 'lessons'>, finished: LessonTypes): string {
   const next = nextLesson(plan, course)
-  if (next) return [`${madeOf(plan, course)} lessons made. Write the next one now, without stopping.`, CORE_AGAIN, briefOf(plan, next, course.lessons.length + 1, finished)].join('\n\n')
+  if (next) return [`${madeOf(plan, course)} lessons made. Write the next one now, without stopping.`, CORE, briefOf(plan, next, course.lessons.length + 1, finished)].join('\n\n')
   if (plan.units?.[0]) return planNextUnit(plan, courseId, plan.units[0])
   return [
     `Every planned lesson is made. The courseId is "${courseId}". Look at it once more against what the person asked for, and mend what is wrong with edit_course.`,

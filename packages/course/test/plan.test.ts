@@ -505,9 +505,9 @@ describe('the level of a course', () => {
   it('lets a page that tells be as short as one sentence, and never an essay', () => {
     const codes = (page: PageDoc, level: Level = 'beginner') => lessonProblems({ ...plan(), level }, { lessons: [written('make-it-talk', ask(), order, read('Each line runs in turn.'), ask(), ask())] }, { id: 'give-it-a-name', name: 'x', pages: [page] } as LessonDoc).map(({ code }) => code).filter(code => /^telling|^not-ex|^says-|^to-the-/.test(code))
     expect(codes(told('It prints.'))).toEqual([])
-    expect(codes(told('word '.repeat(45)))).toEqual([])
-    expect(codes(told('word '.repeat(46)))).toEqual(['says-several'])
-    expect(codes(told('word '.repeat(91)), 'university')).toEqual(['says-several'])
+    expect(codes(told('word '.repeat(80)))).toEqual([])
+    expect(codes(told('word '.repeat(81)))).toEqual(['says-several'])
+    expect(codes(told('word '.repeat(121)), 'university')).toEqual(['says-several'])
     expect(codes(told('```python\nscore = 0\nprint(score)\n```'))).toEqual(['says-nothing'])
     expect(codes(told('Pick the one thing they need for the next question: a loop runs lines again.'))).toEqual(['to-the-writer'])
     // A worked sum and a program are shown, not told.

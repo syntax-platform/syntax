@@ -24,7 +24,7 @@ const NOBODY_SAYS = /\b(?:utili[sz]e[sd]?|substitut(?:e|ing)|increment(?:s|ed)?|
 const JOINERS = /, which\b|\bbecause\b|, so\b|;|\bso that\b|\btherefore\b|\bthus\b|\bsince\b|\buntil\b|, and\b|, (?!(?:every|no|some|any)?thing\b|including\b|according\b|during\b|string\b|spring\b|morning\b|evening\b)[a-z]+ing\b/gi
 /** What a page that says several things is told. It asks for pages, never for fewer words: fewer, longer sentences are
  *  the same page. */
-export const SAY_SEVERAL = 'This page says several things. Give each its own page, in order, with --- on a line of its own between them, and keep the sentences short. A page that says one thing stays one page.'
+export const SAY_SEVERAL = 'This page says several things. Give each its own page, in order, with --- on a line of its own between them, and give each idea room to be explained. A page that says one thing stays one page.'
 /** A bit of maths small enough to sit in a sentence: a letter, a number, a point, or a letter equal to a number. */
 const small = (maths: string) => {
   const flat = maths.replace(/\s|\\[,;! ]/g, '').replace(/\\frac\{\d+\}\{\d+\}/g, 'F')
@@ -119,7 +119,7 @@ function unclearOnPage(text: string): Marked[] {
         joins > 1 && 'It says two things. Say the one this page is for, simply. If the other is needed, give it its own page.',
         LIKE_A_PERSON.test(sentence) && 'A thing in it acts like a person. Say what happens to it.',
         NOBODY_SAYS.test(sentence) && `"${sentence.match(NOBODY_SAYS)![0]}" is a word nobody says out loud. Use the everyday one, or cut it.`,
-        /\?$/.test(sentence) && 'A question nobody asked. Say the answer plainly.',
+        /^(?:but |so |and )?(?:why|what happens|what if|how come)\b.*\?$/i.test(sentence) && 'A question nobody asked. Say the answer plainly.',
       ].filter((one): one is string => !!one)
       if (why.length) found.push({ sentence, why: why.join(' ') })
     }

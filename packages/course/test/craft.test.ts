@@ -38,7 +38,7 @@ describe('craftProblems', () => {
       { id: 'open', name: 'What Is a Loop', pages: [ask('a'), read('b'), order('c')] },
       { id: 'later', name: 'Loops', pages: [ask('a'), read('b'), read('c'), order('d'), read('e'), read('f')] },
     ] }, lessonTypes).map(problem => problem.code)).toEqual(['reading-most'])
-    expect(codes(read('a', 'word '.repeat(121)))).toEqual(['reading-long'])
+    expect(codes(read('a', 'word '.repeat(141)))).toEqual(['reading-long'])
     expect(codes(read('a', 'In this lesson you will learn what a loop is.'))).toEqual([])
     expect(codes(read('a', 'Build: open your IDE and make a new file.'))).toEqual(['sends-away'])
     expect(craftProblems({ lessons: [

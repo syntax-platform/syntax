@@ -6,7 +6,7 @@ import { ALL_OFFERED, LEVELS, typesFor } from '@syntax-platform/course'
 import { ACTIONS } from '@syntax-platform/course/actions'
 import { closedPlan } from '@syntax-platform/course/plan'
 import { APP_NAMES } from '../src/apps.ts'
-import { ASKING, BEFORE_YOU_SEND, CORE, CORE_AGAIN, COURSE_CLIMBS, COURSE_OPENS, DOES, HOW_TO_WRITE, INSTRUCTIONS, LEVEL_NOTES, PROVIDERS, PUBLISHING, readSubject, SECOND_LOOK, SUBJECTS, SUBJECTS_SAID, subjectOf, topicsFor } from '../src/guidance.ts'
+import { ASKING, BEFORE_YOU_SEND, CORE, COURSE_CLIMBS, COURSE_OPENS, DOES, HOW_TO_WRITE, INSTRUCTIONS, LEVEL_NOTES, PROVIDERS, PUBLISHING, readSubject, SECOND_LOOK, SUBJECTS, SUBJECTS_SAID, subjectOf, topicsFor } from '../src/guidance.ts'
 
 const file = (path: string) => readFileSync(new URL(`../guidance/${path}`, import.meta.url), 'utf8')
 
@@ -67,7 +67,6 @@ it('says in plain words what is wrong with a subject file', () => {
 it('hands out every part of the general rules, and notes for every level', () => {
   const sent = [CORE, COURSE_CLIMBS, COURSE_OPENS, HOW_TO_WRITE, SECOND_LOOK('coding'), BEFORE_YOU_SEND].join('\n')
   for (const [heading] of file('general.md').matchAll(/^## .+$/gm)) assert.ok(sent.includes(heading), heading)
-  assert.equal(CORE_AGAIN.split('. ').length, 9, CORE_AGAIN)
   assert.deepEqual(Object.keys(LEVEL_NOTES).sort(), [...LEVELS].sort())
 })
 

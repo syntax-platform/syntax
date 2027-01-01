@@ -14,8 +14,8 @@ describe('the second look', () => {
   })
 
   it('asks a page that says several things for a page each, and knows the same page in fewer, longer sentences', () => {
-    const long = 'Scope is where a variable can be used. A variable exists only inside the braces where it was made. A method has its own variables. A loop variable ends with its loop. A block can stand alone or belong to an if, a while or a for, and its variables end with it too.'
-    expect(unclear(long)[0]!.why).toMatch(/^It tells 5\d words\. This page says several things\. Give each its own page/)
+    const long = 'Scope is where a variable can be used. A variable exists only inside the braces where it was made. A method has its own variables. A loop variable ends with its loop. A block can stand alone or belong to an if, a while or a for, and its variables end with it too. A class has its own fields, and every method in it can use them. A field lives as long as its object does, so it keeps its value between calls.'
+    expect(unclear(long)[0]!.why).toMatch(/^It tells 8\d words\. This page says several things\. Give each its own page/)
     expect(unclear('A stretched spring pulls back, and its pull grows in step with its stretch. This is Hooke\'s law.')).toEqual([])
     expect(unclear('With no air in the way, everything near the ground falls the same way, heavy or light, speeding up as it goes.')).toEqual([])
     expect(packed(long, 'Scope is where a variable can be used, until its braces close, ending with its loop or method.')).toBe(true)
