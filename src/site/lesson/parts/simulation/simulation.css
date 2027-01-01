@@ -41,6 +41,7 @@
 .sx-simulation-bar .sx-simulation-steps > li { flex: 0 1 auto; gap: 12px; max-width: 400px; padding: 0; }
 .sx-simulation-bar .sx-simulation-steps > li::after { content: none; }
 .sx-simulation-check { flex: none; }
+.sx-simulation-check svg { display: none; }
 /* Nothing to check yet: on the dark bar it is an outline, and as easy to read. */
 .sx-simulation-check[data-tone='waiting'][data-tone][data-tone] .sx-key-face { background: none; box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .34); color: rgb(255 255 255 / .74); }
 .sx-simulation-bar .sx-simulation-steps > li::before { background: rgb(255 255 255 / .16); color: #fff; }
@@ -53,17 +54,21 @@
 @media (max-height: 560px) and (orientation: landscape) {
   .sx-simulation-whole[data-large] { flex-direction: row; }
   .sx-simulation-bar { display: flex; padding: 8px 6px; background: #000; }
-  .sx-simulation-acts { flex-direction: column-reverse; align-self: stretch; justify-content: space-between; }
+  .sx-simulation-acts { flex-direction: column-reverse; align-self: stretch; justify-content: flex-end; }
   .sx-simulation-asked, .sx-simulation-bar .sx-simulation-steps { display: none; }
-  .sx-simulation-check .sx-key-face { padding: 0 6px; font-size: 13px; }
+  .sx-simulation-check, .sx-simulation-check[data-size][data-size] .sx-key-face { width: 44px; min-width: 0; height: 44px; min-height: 0; padding: 0; border-radius: 50%; }
+  .sx-simulation-check svg { display: block; width: 22px; height: 22px; stroke-width: 2.6; }
+  .sx-simulation-check-word { display: none; }
 }
 /* A phone held upright: it lies on its side, so the simulation is twice as large and the phone is turned to it. */
 @media (max-width: 639px) and (orientation: portrait) {
   .sx-simulation-whole[data-large] { inset: 0 auto auto 100vw; flex-direction: row; width: 100dvh; height: 100vw; padding: 0 env(safe-area-inset-bottom) 0 env(safe-area-inset-top); transform: rotate(90deg); transform-origin: 0 0; }
   .sx-simulation-bar { display: flex; padding: 8px 6px; background: #000; }
-  .sx-simulation-acts { flex-direction: column-reverse; align-self: stretch; justify-content: space-between; }
+  .sx-simulation-acts { flex-direction: column-reverse; align-self: stretch; justify-content: flex-end; }
   .sx-simulation-asked, .sx-simulation-bar .sx-simulation-steps { display: none; }
-  .sx-simulation-check .sx-key-face { padding: 0 6px; font-size: 13px; }
+  .sx-simulation-check, .sx-simulation-check[data-size][data-size] .sx-key-face { width: 44px; min-width: 0; height: 44px; min-height: 0; padding: 0; border-radius: 50%; }
+  .sx-simulation-check svg { display: block; width: 22px; height: 22px; stroke-width: 2.6; }
+  .sx-simulation-check-word { display: none; }
 }
 
 /* On a computer the words stand at its left, so both are seen at once while it is moved. */

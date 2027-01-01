@@ -2,7 +2,7 @@
 // it runs shut in: it cannot read anything of Syntax. It says when somebody takes hold of it, and on Check what stands in
 // it now (inside.ts in the course package). The course core judges that, like any other answer.
 import { useEffect, useRef, useState } from 'react'
-import { Maximize2, X } from 'lucide-react'
+import { Check, Maximize2, X } from 'lucide-react'
 import { simulationAt, SimulationAnswer, type SimulationInput } from '@syntax-platform/course'
 import { Button, IconButton } from '../../../ui/action'
 import { Key } from '../../../ui/key'
@@ -132,8 +132,8 @@ export function SimulationPage({ input, context }: { input: SimulationInput; con
               <div className="sx-simulation-asked"><LessonWords text={input.prompt} /></div>
               <div className="sx-simulation-acts">
                 {!over && press && (
-                  <Key tone="white" size="small" width="words" waiting={!touched} className="sx-simulation-check" onClick={() => { if (touched) { resize(false); press() } }}>
-                    Check
+                  <Key tone="white" size="small" width="words" waiting={!touched} aria-label="Check" className="sx-simulation-check" onClick={() => { if (touched) { resize(false); press() } }}>
+                    <Check aria-hidden="true" /><span className="sx-simulation-check-word">Check</span>
                   </Key>
                 )}
                 <IconButton ref={shrink} aria-label="Close Full Screen" onClick={() => resize(false)}><X aria-hidden="true" /></IconButton>
