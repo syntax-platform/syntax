@@ -57,10 +57,11 @@ export function FirstQuestions({ questions, answered, send }: {
         ) : null}
         {asks.includes('length') ? (
           <section className="fq-card">
-            <div className="fq-length">
-              <h2 id={longId}>{QUESTIONS.length}</h2>
-              <span aria-hidden="true"><b key={length}>{LENGTH[length].minutes}</b> min</span>
-            </div>
+            <h2 id={longId}>{QUESTIONS.length}</h2>
+            <p className="fq-length" aria-hidden="true">
+              <span key={length}><b>{LENGTH[length].name}</b>{length === 'extreme' ? ` (${QUESTIONS.notAdvised})` : ''}</span>
+              <b>{LENGTH[length].minutes} min</b>
+            </p>
             <LengthSlider value={length} labelledBy={longId} disabled={closed} onPass={setLength} onSettle={setLength} />
           </section>
         ) : null}

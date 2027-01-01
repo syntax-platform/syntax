@@ -106,7 +106,7 @@ export function LengthSlider({ value, labelledBy, disabled, onPass, onSettle }: 
     </div>
     {/* The slider says these itself to a screen reader. */}
     <div className="fq-names" aria-hidden="true">
-      {LENGTHS.map(length => <span key={length} style={{ '--at': at(length) } as CSSProperties} data-on={length === value || undefined} onClick={() => choose(length)}>{LENGTH[length].name}{length === 'extreme' ? <small>({QUESTIONS.notAdvised})</small> : null}</span>)}
+      {LENGTHS.map(length => <span key={length} style={{ '--at': at(length) } as CSSProperties} data-on={length === value || undefined} onClick={() => choose(length)}>{LENGTH[length].name}</span>)}
     </div>
   </>)
 }
