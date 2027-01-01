@@ -1,6 +1,6 @@
-// The length of a course, dragged. The bar behind the knob is a night sky that gets deeper, fuller and faster the
-// longer the course is, and stands still a moment after it is let go.
-import { useEffect, useRef, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
+// The length of a course, dragged. The whole card is a sky: day at the shortest, deep night at the longest, fuller and
+// faster the further it goes, and it stands still a moment after it is let go.
+import { useEffect, useRef, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { LENGTH, LENGTHS, QUESTIONS, type Length } from '@syntax-platform/course/first-questions'
 import { prefersReducedMotion } from '../../../core/theme/reducedMotion'
 import { LengthSky } from './lengthSky'
@@ -21,10 +21,12 @@ function leaning(finger: number) {
   return stop + Math.sign(away) * Math.abs(away) ** 1.7 * half
 }
 
-export function LengthSlider({ value, labelledBy, disabled, onPass, onSettle }: {
+export function LengthSlider({ value, labelledBy, disabled, children, onPass, onSettle }: {
   value: Length
   labelledBy: string
   disabled?: boolean
+  /** What stands in the sky over the slider. */
+  children: ReactNode
   /** A stop went by under the finger. */
   onPass(length: Length): void
   /** The finger, or a key, chose one. */
@@ -38,13 +40,16 @@ export function LengthSlider({ value, labelledBy, disabled, onPass, onSettle }: 
   const first = useRef(value)
 
   useEffect(() => {
-    const made = new LengthSky(canvas.current!, knob.current!, at(first.current), prefersReducedMotion())
+    const made = new LengthSky(canvas.current!, bar.current!, knob.current!, at(first.current), prefersReducedMotion())
     sky.current = made
     const size = new ResizeObserver(([entry]) => made.resize(entry!.contentRect.width, entry!.contentRect.height))
-    size.observe(bar.current!)
+    size.observe(canvas.current!)
     return () => { size.disconnect(); made.stop(); sky.current = null }
   }, [])
-  useEffect(() => { if (!held.current) sky.current?.glideTo(at(value)) }, [value])
+  useEffect(() => {
+    sky.current?.clearWords()
+    if (!held.current) sky.current?.glideTo(at(value))
+  }, [value])
 
   const fingerAt = (x: number) => {
     const { left, run, grip } = held.current!
@@ -82,31 +87,28 @@ export function LengthSlider({ value, labelledBy, disabled, onPass, onSettle }: 
     sky.current?.glideTo(at(chosen))
     onSettle(chosen)
   }
-  const choose = (length: Length) => {
-    if (disabled || length === value) return
-    onSettle(length)
-    sky.current?.glideTo(at(length))
-    sky.current?.burst()
-  }
   const key = (event: KeyboardEvent) => {
     const now = LENGTHS.indexOf(value)
     const to = { ArrowRight: now + 1, ArrowUp: now + 1, PageUp: now + 1, ArrowLeft: now - 1, ArrowDown: now - 1, PageDown: now - 1, Home: 0, End: LAST }[event.key]
     if (to === undefined || disabled) return
     event.preventDefault()
-    choose(LENGTHS[Math.min(LAST, Math.max(0, to))]!)
+    const length = LENGTHS[Math.min(LAST, Math.max(0, to))]!
+    if (length === value) return
+    onSettle(length)
+    sky.current?.glideTo(at(length))
+    sky.current?.burst()
   }
 
-  return (<>
-    <div ref={bar} className="fq-bar" role="slider" tabIndex={disabled ? -1 : 0} aria-labelledby={labelledBy} aria-disabled={disabled || undefined}
-      aria-valuemin={0} aria-valuemax={LAST} aria-valuenow={LENGTHS.indexOf(value)} aria-valuetext={`${LENGTH[value].name}${value === 'extreme' ? ` (${QUESTIONS.notAdvised})` : ''}, ${LENGTH[value].minutes} minutes`}
-      onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onKeyDown={key}>
-      {LENGTHS.map(length => <i key={length} style={{ '--at': at(length) } as CSSProperties} />)}
+  return (
+    <section className="fq-sky">
       <canvas ref={canvas} aria-hidden="true" />
-      <span ref={knob} className="fq-knob" aria-hidden="true" />
-    </div>
-    {/* The slider says these itself to a screen reader. */}
-    <div className="fq-names" aria-hidden="true">
-      {LENGTHS.map(length => <span key={length} style={{ '--at': at(length) } as CSSProperties} data-on={length === value || undefined} onClick={() => choose(length)}>{LENGTH[length].name}</span>)}
-    </div>
-  </>)
+      {children}
+      <div ref={bar} className="fq-bar" role="slider" tabIndex={disabled ? -1 : 0} aria-labelledby={labelledBy} aria-disabled={disabled || undefined}
+        aria-valuemin={0} aria-valuemax={LAST} aria-valuenow={LENGTHS.indexOf(value)} aria-valuetext={`${LENGTH[value].name}${value === 'extreme' ? ` (${QUESTIONS.notAdvised})` : ''}, ${LENGTH[value].minutes} minutes`}
+        onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onKeyDown={key}>
+        {LENGTHS.map(length => <i key={length} style={{ '--at': at(length) } as CSSProperties} />)}
+        <span ref={knob} className="fq-knob" aria-hidden="true" />
+      </div>
+    </section>
+  )
 }

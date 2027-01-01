@@ -4,7 +4,7 @@ import { FirstQuestions, type Answer } from './FirstQuestions'
 import { questionsIn } from './questionsIn'
 
 beforeEach(() => vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} }))
-afterEach(() => { cleanup(); vi.unstubAllGlobals() })
+afterEach(() => { cleanup(); localStorage.clear(); vi.unstubAllGlobals() })
 
 const show = (more: Partial<Parameters<typeof FirstQuestions>[0]> = {}, takes = true) => {
   const send = vi.fn(async (_: Answer) => takes)
@@ -50,6 +50,21 @@ describe('the first questions in the chat', () => {
     expect(send).not.toHaveBeenCalled()
     press("I'm Sure")
     await waitFor(() => expect(send).toHaveBeenCalledWith(expect.objectContaining({ length })))
+  })
+
+  it('does not ask again once they said so, and only if they went on', async () => {
+    const end = () => fireEvent.keyDown(slider(), { key: 'End' })
+    show()
+    end(); press('Start')
+    fireEvent.click(screen.getByRole('checkbox', { name: "Don't Show Again" }))
+    press('Go Back'); press('Start')
+    expect(screen.getByRole('alertdialog')).toBeTruthy()
+    press("I'm Sure")
+    cleanup()
+    const send = show()
+    end(); press('Start')
+    await waitFor(() => expect(send).toHaveBeenCalledWith(expect.objectContaining({ length: 'extreme' })))
+    expect(screen.queryByRole('alertdialog')).toBeNull()
   })
 
   it('gives the words to write when the chat does not take the answer', async () => {

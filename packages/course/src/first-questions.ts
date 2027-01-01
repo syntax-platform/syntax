@@ -36,7 +36,7 @@ export const QUESTIONS = {
   length: 'How long should it be?',
   sure: 'Are you sure?',
   notAdvised: 'not recommended',
-  experimental: 'XL and Extreme courses are experimental. They take a long time to make, and free accounts often hit their limit before the end.',
+  experimental: 'XL and Extreme are experimental, take a long time, and can use up a free account. Use at your own discretion.',
 } as const
 export type Question = 'experience' | 'length'
 
