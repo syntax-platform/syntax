@@ -67,7 +67,8 @@ async function readyLesson(given: Readonly<Record<string, string>>): Promise<voi
 
 export async function setUpPage(): Promise<void> {
   const setup = devSetup()
-  if (!setup) return
+  // A packed copy of Dev has no checkout behind it. Its links open a lesson all the same.
+  if (!setup) return inDevHome() ? readyLesson({}) : undefined
   onSetupTold(async told => {
     if (!devPlace(window.location.pathname)) return window.location.reload()
     window.syntaxDevSetup = told

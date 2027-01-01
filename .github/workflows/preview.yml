@@ -60,12 +60,20 @@ jobs:
           ')
           echo "base=$base" >> "$GITHUB_OUTPUT"
       - run: npm ci
+      # PhET's own files, 90 MB, so a build asks their site only for what is new.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/syntax/simulations
+          key: simulations-${{ hashFiles('packages/course/src/lesson-types/core/simulation/**') }}
+          restore-keys: simulations-
       - run: npm run build
         env:
           VITE_BASE: ${{ steps.base.outputs.base }}
           # Like the Dev site: accounts work (Clerk's test key, which is public).
           VITE_CLERK_PUBLISHABLE_KEY: ${{ vars.VITE_CLERK_PUBLISHABLE_KEY }}
           VITE_SYNTAX_CHANNEL: dev
+      # 90 MB, and the Infra site keeps 30 previews. A lesson there says that its simulation did not open.
+      - run: rm -rf dist/app/simulations
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: preview

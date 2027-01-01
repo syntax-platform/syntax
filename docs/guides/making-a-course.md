@@ -49,6 +49,7 @@ Choose one where the learner has to work the answer out first, on paper or in th
 | `fill-gaps` | Fills the gaps in a line of code or a sentence with tiles. Code runs once it is checked |
 | `put-in-order` | Puts items in order. Lines of code run once they are checked |
 | `plot` | Moves points, lines, curves and shapes on a graph |
+| `simulation` | Works out what to change, changes it in a real PhET simulation, and has it checked |
 | `take-hold` | Pulls or taps a drawing until it is as the question asks. The drawing is written as data, and the picture answers the check |
 | `change-and-see` | Changes switches, numbers or choices, sees what follows, and reaches a goal. Can be a real circuit, or a chance to try out |
 | `solve-clues` | Works out from clues where each thing goes |

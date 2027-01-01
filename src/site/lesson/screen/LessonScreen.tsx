@@ -7,7 +7,7 @@ import { DESIGNED_GRAPHS, LessonEngine, motionPage, sheetOf, type DesignedGraph,
 import { logInfo, logWarn } from '../../core/log'
 import { MedalOverlay } from '../../library/medal/MedalOverlay'
 import { siteLessonTypes } from '../../course/lessonTypes'
-import { canDrawPage, fillsLesson, footLiesOver, pageContext, renderPage, useCodeButton, waitsForLab, winOf } from '../../course/pages'
+import { canDrawPage, fillsLesson, footLiesOver, pageContext, pressesButton, renderPage, useCodeButton, waitsForLab, winOf } from '../../course/pages'
 import { courseColorVars } from '../../home/HomeDecor'
 import { recordCourseProgressOpened, type SiteCourse } from '../../courses'
 import { deviceProgress } from '../../courses/progress'
@@ -27,6 +27,7 @@ import type { FullPrefs, QuestionSide } from '../../settings/settingsModel'
 import { whenIdle } from '../../core/whenIdle'
 import { fetchCode } from '../parts/code/ahead'
 import { FullShown, useCanDraw, useFull } from '../parts/problem/full/useFull'
+import { fetchSimulations } from '../parts/simulation/ahead'
 import { readyPlanet } from '../parts/rover/DriveRover'
 import type { PageContext, PageMarks, PageSide, PageTurn, PageWork } from '../../course/pageTypes'
 import { useLookBack } from '../parts/passage/LookBack'
@@ -248,6 +249,12 @@ export function LessonScreen({
 
   // The rest of this lesson, and the one after it.
   useEffect(() => whenIdle(() => fetchCode({ open: lesson?.pages, later: nextLesson?.pages })), [lesson, nextLesson])
+
+  useEffect(() => {
+    let stop = () => {}
+    const wait = whenIdle(() => { stop = fetchSimulations(lesson?.pages ?? []) })
+    return () => { wait(); stop() }
+  }, [lesson])
 
   // It plays over a page that is at Correct already, and is gone the moment that page is left.
   useEffect(() => { void fetchWin(win) }, [win])
@@ -477,7 +484,7 @@ export function LessonScreen({
     if (!at.page) return null
     return (
       <LessonPage at={at} live={live} link={lookBack[live ? 'here' : 'ready'].link} begun={begun} host={hostOf(keyOf(at))} send={sendFrom}
-        press={(live ? runs : readyRuns) || fillsLesson(at.page.kind) ? pressKey : undefined} hint={live && at.page.kind === 'problem' ? hint : undefined} />
+        press={(live ? runs : readyRuns) || pressesButton(at.page.kind) ? pressKey : undefined} hint={live && at.page.kind === 'problem' ? hint : undefined} />
     )
   }
   body.current = draw(reading, true)
