@@ -49,9 +49,9 @@
   .sx-simulation-bar .sx-simulation-steps { display: none; }
 }
 
-/* On a computer the words stand beside it, so both are seen at once while it is moved. */
+/* On a computer the words stand at its left, so both are seen at once while it is moved. */
 @media (min-width: 1100px) and (min-height: 560px) {
-  .sx-lesson-group:has(> .sx-simulation) { --wide: min(1240px, 100vw - 96px); display: grid; grid-template: auto auto 1fr / minmax(0, 1fr) minmax(280px, 340px); column-gap: 40px; align-items: start; width: var(--wide); margin-left: calc(50% - var(--wide) / 2); }
-  .sx-lesson-group > .sx-simulation { grid-area: 1 / 1 / 4 / 2; width: min(100%, (100dvh - 300px) * var(--shape)); margin: 0 0 0 auto; }
-  .sx-lesson-group:has(> .sx-simulation) > :not(.sx-simulation) { grid-column: 2; }
+  .sx-lesson-group:has(> .sx-simulation) { --wide: min(1240px, 100vw - 96px); display: grid; grid-template: auto auto 1fr / minmax(280px, 340px) minmax(0, 1fr); column-gap: 40px; align-items: start; width: var(--wide); margin-left: calc(50% - var(--wide) / 2); }
+  .sx-lesson-group > .sx-simulation { grid-area: 1 / 2 / 4 / 3; width: min(100%, (100dvh - 300px) * var(--shape)); margin: 0 auto 0 0; }
+  .sx-lesson-group:has(> .sx-simulation) > :not(.sx-simulation) { grid-column: 1; }
 }

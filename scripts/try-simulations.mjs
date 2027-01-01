@@ -37,7 +37,7 @@ await Promise.all(Array.from({ length: AT_ONCE }, async () => {
     page.on('pageerror', error => faults.push(error.message.slice(0, 200)))
     const syntax = { set: Object.fromEntries(Object.entries(screen.set ?? {}).map(([name, setting]) => [name, other(setting)])), hide: Object.keys(screen.hide ?? {}) }
     try {
-      await page.goto(`http://localhost:${server.address().port}/${file}?${new URLSearchParams({ screens: String(screen.n), homeScreen: 'false', yotta: 'false', audio: 'muted', syntax: JSON.stringify(syntax) })}`, { timeout: PATIENCE_MS })
+      await page.goto(`http://localhost:${server.address().port}/${file}?${new URLSearchParams({ screens: String(screen.n), homeScreen: 'false', yotta: 'false', audio: 'muted' })}#${encodeURIComponent(JSON.stringify(syntax))}`, { timeout: PATIENCE_MS })
       await page.waitForFunction(() => globalThis.phet?.joist?.sim?.screens?.at(-1)?._view, null, { timeout: PATIENCE_MS })
       await page.waitForTimeout(1800)
       if (pictures) await page.screenshot({ path: join(pictures, `${name}.${key}.png`) })

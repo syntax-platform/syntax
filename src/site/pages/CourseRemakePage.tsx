@@ -6,6 +6,7 @@ import '../course/coursePage.css'
 import { CoursePage } from '../course/CoursePage'
 import { lessonToFinishFirst } from '../course/courseReading'
 import { LessonScreen } from '../lesson/screen/LessonScreen'
+import { inDevHome } from '../core/dev/devHome'
 import { logInfo, logWarn } from '../core/log'
 import { StateBlock } from '../ui/state'
 import { lessonArrived } from '../shell/lessonArrival'
@@ -91,10 +92,16 @@ export function CourseRemakePage({
     )
   }, [isUnknownLesson, course, lessonId])
 
+  // In Dev a lesson opens from its address, and its course is put in the Library on the way.
+  const addFirst = inDevHome() && Boolean(matchedLesson) && !inLibrary
   useEffect(() => {
-    if (!lessonId || !course || inLibrary) return
+    if (addFirst && course) addCourseToLibrary(course)
+  }, [addFirst, course])
+
+  useEffect(() => {
+    if (!lessonId || !course || inLibrary || addFirst) return
     logInfo('course', 'course.lesson_not_in_library', 'A lesson of a course not in this Library was opened by its address.', { courseId: course.id, lessonId })
-  }, [lessonId, course, inLibrary])
+  }, [lessonId, course, inLibrary, addFirst])
 
   useEffect(() => {
     if (!isCourseDisabled || !course || !lessonId) return
@@ -136,6 +143,7 @@ export function CourseRemakePage({
   }
 
   // A lesson plays only for a course in this Library, so nothing is saved for a course the account does not have.
+  if (addFirst) return null
   if (isLessonView && !inLibrary) {
     const addAndOpen = () => {
       const added = addCourseToLibrary(course)

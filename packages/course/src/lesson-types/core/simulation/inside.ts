@@ -1,5 +1,5 @@
 // Runs inside the frame, at the end of PhET's own file, and sets the simulation the way the lesson asks. It is told by the
-// address, `&syntax={"set":{…},"hide":[…]}`, and does only what the simulation's own file names, so an address from
+// address, after the #, `{"set":{…},"hide":[…]}`, and does only what the simulation's own file names, so an address from
 // anybody else can do no more than a hand on the screen. scripts/simulations.mjs puts it there.
 import type { Inside, Screen, Simulation } from './define.js'
 
@@ -54,7 +54,7 @@ function arrange({ set = {}, hide = [] }: Asked, screen: Screen, inside: Inside)
 export function arrangeWhenReady(simulation: Simulation) {
   const asked = new URLSearchParams(location.search)
   const screen = Object.values(simulation.screens).find(({ n }) => String(n) === asked.get('screens'))
-  const wanted = JSON.parse(asked.get('syntax') ?? 'null') as Asked | null
+  const wanted = JSON.parse(decodeURIComponent(location.hash.slice(1)) || 'null') as Asked | null
   if (!screen || !wanted) return
   const look = setInterval(() => {
     const sim = phet?.joist?.sim

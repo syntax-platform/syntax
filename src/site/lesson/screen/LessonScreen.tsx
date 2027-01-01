@@ -27,6 +27,7 @@ import type { FullPrefs, QuestionSide } from '../../settings/settingsModel'
 import { whenIdle } from '../../core/whenIdle'
 import { fetchCode } from '../parts/code/ahead'
 import { FullShown, useCanDraw, useFull } from '../parts/problem/full/useFull'
+import { fetchSimulations } from '../parts/simulation/ahead'
 import { readyPlanet } from '../parts/rover/DriveRover'
 import type { PageContext, PageMarks, PageSide, PageTurn, PageWork } from '../../course/pageTypes'
 import { useLookBack } from '../parts/passage/LookBack'
@@ -248,6 +249,12 @@ export function LessonScreen({
 
   // The rest of this lesson, and the one after it.
   useEffect(() => whenIdle(() => fetchCode({ open: lesson?.pages, later: nextLesson?.pages })), [lesson, nextLesson])
+
+  useEffect(() => {
+    let stop = () => {}
+    const wait = whenIdle(() => { stop = fetchSimulations(lesson?.pages ?? []) })
+    return () => { wait(); stop() }
+  }, [lesson])
 
   // It plays over a page that is at Correct already, and is gone the moment that page is left.
   useEffect(() => { void fetchWin(win) }, [win])

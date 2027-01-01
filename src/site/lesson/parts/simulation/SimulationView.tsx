@@ -3,19 +3,13 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Maximize2, X } from 'lucide-react'
 import { simulationAt, type SimulationFigure } from '@syntax-platform/course'
-import { readSoundPreference } from '../../../settings/settingsModel'
 import { Button, IconButton } from '../../../ui/action'
 import { LessonWords } from '../core/LessonWords'
+import { addressOf } from './ahead'
 import './simulation.css'
 
 /** A slow phone needs several seconds for 3 MB of program. After this it is not coming. */
 const PATIENCE_MS = 30_000
-
-function addressOf({ name, screen, set, hide }: SimulationFigure): string {
-  const { version, screen: { n } } = simulationAt({ name, screen })!
-  const asked = new URLSearchParams({ syntax: JSON.stringify({ set, hide }), screens: String(n), homeScreen: 'false', allowLinks: 'false', yotta: 'false', audio: readSoundPreference() ? 'enabled' : 'muted' })
-  return `${import.meta.env.BASE_URL}simulations/${name}-${version}.html?${asked}&postMessageOnLoad`
-}
 
 /** How wide the name is that PhET writes at the left of its bar, in the 16 px Arial of a bar 768 wide. Its credit stands after it. */
 function nameWidth(title: string, screenTitle: string): number {
