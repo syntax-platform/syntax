@@ -4,13 +4,15 @@ import { stepOf } from './parts/core/steps.js'
 import { proseOf, wordCount } from './said.js'
 
 /** What a told page aims at. TELLING says what it may never be over. */
-const AIM = { words: 50, say: 40, sentence: 20, chopped: 6, inARow: 3 }
+const AIM = { words: 50, say: 40, sentence: 20, chopped: 8, inARow: 2 }
 const FILLER = /\b(?:simply|obviously|crucial(?:ly)?|essential(?:ly)?|powerful|fundamental(?:ly)?|delve|leverage|let['’]s|in this lesson|important to (?:note|remember)|in (?:summary|conclusion)|to sum up|great job|well done)\b|[—!]/giu
 
 const PARTS = /\b(?:two|three|four|five|[2-5]) (?:\w+ )?(?:parts|steps|things|rules|kinds|ways|types|pieces|stages)\b/i
 const LIST_LINE = /^\s*(?:[-*•]|\d+[.)])\s+/
 /** Maths and code stand for one word each, so a sentence keeps its length. */
 const read = (sentence: string) => wordCount(sentence.replace(/`[^`]*`|\$[^$]*\$/g, ' x '))
+/** Two short lines of words, not a sum or a line that leads into an example. */
+const chopped = (sentence: string) => read(sentence) <= AIM.chopped && wordCount(sentence.replace(/`[^`]*`|\$[^$]*\$/g, ' ')) >= 3 && !sentence.endsWith(':')
 /** What stands outside code. */
 const outsideCode = (text: string) => text.replace(/```[\s\S]*?(?:```|$)|`[^`\n]*`/g, ' ')
 const sentencesOf = (line: string) => line.split(/(?<=[.!?:])\s+(?=\S)/).map(one => one.trim()).filter(one => read(one))
@@ -25,7 +27,7 @@ export function stumbles(said: string, subject = ''): string[] {
   const found: string[] = []
   const lines = said.replace(/```[\s\S]*?(?:```|$)/g, '\n\n').split('\n')
   const words = wordCount(proseOf(said))
-  if (words > AIM.words) found.push(`It has ${words} words. Say it in about ${AIM.say}: leave out what the next question does not need.`)
+  if (words > AIM.words) found.push(`It has ${words} words. Say it in about ${AIM.say}: leave out a second idea or example, and keep the reason.`)
   const samples = said.match(/```[\s\S]*?```/g)?.length ?? 0
   if (samples > 1) found.push(`It shows ${samples} examples. Keep the smallest one.`)
   const wanted = EXAMPLE[subject]
@@ -40,8 +42,8 @@ export function stumbles(said: string, subject = ''): string[] {
   }
   for (const line of told.filter(line => !LIST_LINE.test(line))) {
     const all = sentencesOf(line)
-    const at = all.findIndex((_, n) => n + AIM.inARow <= all.length && all.slice(n, n + AIM.inARow).every(one => read(one) <= AIM.chopped))
-    if (at >= 0) found.push(`"${short(all.slice(at, at + AIM.inARow).join(' '))}" is chopped up. Join what belongs together with because, so, but or when.`)
+    const at = all.findIndex((_, n) => n + AIM.inARow <= all.length && all.slice(n, n + AIM.inARow).every(chopped))
+    if (at >= 0) found.push(`"${short(all.slice(at, at + AIM.inARow).join(' '))}" is chopped up. Say it in one sentence that gives the reason, with because, so, but or when.`)
   }
   if (said.includes('```') && /\$[^$\n]+\$/.test(outsideCode(said))) found.push('Code stands between $ signs, which are for maths. Put code in `backticks`.')
   const filler = [...new Set([...proseOf(said).matchAll(FILLER)].map(([one]) => one.toLowerCase()))]

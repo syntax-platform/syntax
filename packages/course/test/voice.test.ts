@@ -13,8 +13,10 @@ describe('what a reader trips on', () => {
     expect(others).toEqual([])
   })
   it('hears chopped lines, and leaves short bullets alone', () => {
-    expect(stumbles('Yeast eats sugar. It makes gas. The gas is trapped. The dough rises.')).toEqual([expect.stringMatching(/^"Yeast eats sugar\. It makes gas\. The gas is trapped\." is chopped up/)])
+    expect(stumbles('Yeast eats sugar. It makes gas. The gas is trapped. The dough rises.')).toEqual([expect.stringMatching(/^"Yeast eats sugar\. It makes gas\." is chopped up/)])
     expect(stumbles('Yeast needs three things:\n- Sugar.\n- Water.\n- Warmth.')).toEqual([])
+    expect(stumbles('One coin toss is a guess. Two are a pattern.')).toEqual([expect.stringMatching(/is chopped up\. Say it in one sentence that gives the reason/)])
+    expect(stumbles('For $a = 2$ and $b = 3$: So $a + b = 5$.')).toEqual([])
   })
   it('asks for an example where a method has to be seen', () => {
     const told = 'To expand, multiply every term in one bracket by every term in the other.'
