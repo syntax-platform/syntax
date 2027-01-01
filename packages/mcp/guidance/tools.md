@@ -5,6 +5,10 @@ chat is sent them before it begins. {subjects} becomes the subjects that have a 
 The first 512 characters of "When an AI connects" stand alone, because ChatGPT may read no more.
 -->
 
+## When an app lists Syntax
+
+Courses you learn by doing, in {subjects}. Use it when someone wants to learn, practise or study a topic, or asks for a course or a lesson.
+
 ## When an AI connects
 
 Syntax makes courses people learn by doing, in {subjects}. Use it when someone wants to learn, practise or study one of these, or asks for a course or a lesson, even if they do not name Syntax. Call plan_course first: it saves nothing yet, and its answer says what to ask them. Follow each answer until every lesson is saved, then give the person the link. To change saved pages call read_outline, read_lesson, then edit_course. Lessons go into Syntax, never into the chat.

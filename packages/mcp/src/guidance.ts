@@ -133,8 +133,10 @@ export const LEVEL_NOTES = sections<Level>('levels.md')
 /** The bullets for each AI app, by its name. */
 export const PROVIDERS = Object.fromEntries(filesIn('providers').map(app => [app, read(`providers/${app}.md`).replace(/^# .*\n+/, '')])) as Record<string, string>
 
-const SAID = sections<ActionName | 'When an AI connects' | 'Asking the person' | 'When publishing is allowed'>('tools.md')
+const SAID = sections<ActionName | 'When an app lists Syntax' | 'When an AI connects' | 'Asking the person' | 'When publishing is allowed'>('tools.md')
 /** What the server says when an AI connects. */
+/** What an app shows beside Syntax's name, and may choose it by. */
+export const DESCRIPTION = SAID['When an app lists Syntax'].replace('{subjects}', SUBJECTS_SAID)
 export const INSTRUCTIONS = SAID['When an AI connects'].replace('{subjects}', SUBJECTS_SAID)
 export const ASKING = SAID['Asking the person']
 /** What an AI is handed when the person lets it publish. */

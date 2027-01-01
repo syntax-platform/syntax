@@ -9,7 +9,7 @@ import type { Answered, Connection } from './connection.ts'
 import { askFirst, questionsResource, QUESTIONS_URI, readQuestions, START_COURSE, started, withStart } from './first-questions.ts'
 import type { McpOptions } from './http.ts'
 import { dayRunOf, isDayRun, type Session } from './session.ts'
-import { CORE, DOES, INSTRUCTIONS, SUBJECTS } from './guidance.ts'
+import { CORE, DESCRIPTION, DOES, INSTRUCTIONS, SUBJECTS } from './guidance.ts'
 import { keep, serve, SKILLS_EXTENSION } from './skills.ts'
 import { cardHtml as ownCard, VERSION } from './own.ts'
 import { answerData, answerSchema, answerText, refusalText, halfway } from './words.ts'
@@ -72,7 +72,7 @@ export function toolServer(session: Session | null, connection: Connection, opti
   const hint = keep(!!more)
   const mine = { ...hint, cacheScope: 'private' as const }
   const draws = ({ mcpReq: { envelope } }: ServerContext) => (envelope ? drawsCards((envelope as Record<string, unknown>)[CLIENT_CAPABILITIES_META_KEY]) : !!session?.drawsCards)
-  const server = new Server({ name: options.name ?? 'syntax', version: VERSION }, {
+  const server = new Server({ name: options.name ?? 'syntax', title: 'Syntax', description: DESCRIPTION, websiteUrl: site, version: VERSION }, {
     capabilities: { tools: {}, resources: {}, ...(skills && { prompts: {}, extensions: { [SKILLS_EXTENSION]: {} } }) },
     instructions: more ? `${more.instructions}\n\n${INSTRUCTIONS}` : INSTRUCTIONS,
     // The tools are not the same for a host that draws cards, so no two hosts share a copy.
