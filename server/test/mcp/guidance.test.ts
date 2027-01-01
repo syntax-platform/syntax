@@ -26,14 +26,18 @@ for (const [name, bullets] of [['openai-mcp', PROVIDERS.chatgpt], ['claude-ai', 
       const sent = JSON.stringify(tools.map(({ name, description, inputSchema }) => ({ name, description, inputSchema }))).length
       assert.ok(sent <= 8000, `The list of tools is ${sent} characters long.`)
       assert.equal(client.getServerCapabilities()?.prompts, undefined)
-      assert.deepEqual((await client.listResources()).resources.map(item => item.name), ['Syntax course card'])
+      assert.deepEqual((await client.listResources()).resources.map(item => item.name), ['Syntax first questions', 'Syntax course card'])
 
       const plan = async (args: object) => ((await client.callTool({ name: 'plan_course', arguments: { subject: 'coding', topic: 'Python', learner: 'A first programming course', ...args } })).content as { text: string }[])[0]!.text
       const asked = await plan({ request: 'open' })
-      assert.ok(asked.includes(ASKING) && !asked.includes(CORE))
-      const taught = await plan({ request: 'ready' })
+      assert.match(asked, /How well do you know Python\?.*How long should it be\?/)
+      const answers = { experience: 'new', length: 'medium' }
+      const school = await plan({ request: 'school', ...answers })
+      assert.ok(school.includes(ASKING))
+      for (const text of [asked, school]) assert.ok(!text.includes(CORE))
+      const taught = await plan({ request: 'ready', ...answers })
       assert.ok(taught.includes(CORE) && taught.length <= 8000, `${taught.length}`)
-      for (const text of [asked, taught]) assert.equal(bullets ? text.endsWith(`## For You\n\n${bullets}`) : !text.includes('## For You'), true)
+      for (const text of [school, taught]) assert.equal(bullets ? text.endsWith(`## For You\n\n${bullets}`) : !text.includes('## For You'), true)
       assert.match(await plan({ subject: 'guitar', topic: 'Chords' }), /does not make courses about this yet, under any subject\. These are open: Coding, Maths and Science \(only .*Do not call plan_course for this again/s)
     } finally {
       await transport.terminateSession().catch(() => undefined)

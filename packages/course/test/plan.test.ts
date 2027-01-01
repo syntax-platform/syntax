@@ -355,8 +355,6 @@ it('takes the short form an AI writes, and fills in the rest', () => {
   expect(tidy('match-pairs', { pairs: [{ left: 'A', right: 'B', hint: '' }] })).toEqual({ pairs: [{ id: 'a', left: 'A', right: 'B' }] })
   expect(tidy('keypad', { sameAs: '\\frac{3}{4}' })).toMatchObject({ form: 'number' })
   expect(tidy('keypad', { sameAs: '3(x + 4)' })).not.toHaveProperty('form')
-  expect(tidy('fill-gaps', { answers: ['a'], extra: [], mistakes: [{ put: 'b', say: 'x' }] })).toMatchObject({ extra: ['b'] })
-  expect(tidy('fill-gaps', { answers: ['a'], extra: ['b'], mistakes: [{ put: 'b', say: 'x' }, { put: 'c', say: 'y' }] })).toMatchObject({ extra: ['b', 'c'], mistakes: [{ put: 'b', say: 'x' }, { put: 'c', say: 'y' }] })
   expect(tidy('change-and-see', { prompt: 'Make the price £40.', controls: [{ name: 'percent', min: 0, max: 100, step: 5, unit: '%' }], results: [{ name: 'price', formula: '80 - 80 * percent / 100', unit: '£' }], goal: 'percent = 50' })).toMatchObject({ goal: 'price = 40' })
   expect(tidy('change-and-see', { prompt: 'Set the discount to 20% and see the new price appear.', controls: [{ name: 'percent', min: 0, max: 100, step: 10, unit: '%' }], results: [{ name: 'discount', formula: '30 * percent / 100', unit: '£' }, { name: 'price', formula: '30 - discount', unit: '£' }], goal: 'percent = 20' })).toMatchObject({ goal: 'discount = 6 and price = 24' })
   expect(tidy('change-and-see', { prompt: 'Set the discount to 20% and see what the new price is.', controls: [{ name: 'discount', min: 0, max: 50, step: 5, unit: '%' }], results: [{ name: 'new_price', formula: '30 - 30 * discount / 100', unit: '£' }], goal: 'new_price = 24 and discount = 20' })).toMatchObject({ goal: 'new_price = 24' })
@@ -427,8 +425,6 @@ it('shows a program that was sent as words, and reads none of it as a sentence',
 
 it('puts small slips right that change nothing a learner sees', () => {
   const tidy = (kind: string, input: object) => (tidyPages([{ id: 'p', kind, input }], 'Python') as { input: object }[])[0]!.input
-  expect(tidy('fill-gaps', { answers: ['a', 'b'], extra: ['c', 'd'], mistakes: [{ put: 'c', gap: 0, say: 'x' }, { put: 'd', gap: 1, say: 'y' }] })).toMatchObject({ mistakes: [{ gap: 1 }, { gap: 2 }] })
-  expect(tidy('fill-gaps', { answers: ['a'], extra: ['c'], mistakes: [{ put: 'c', gap: '___', say: 'x' }] })).toMatchObject({ mistakes: [{ put: 'c', say: 'x' }] })
   expect(tidy('write-code', { code: '# Here', tests: [{ run: '', has: 'print(', prints: 'Hi' }], notes: [{ on: 'print', say: 'x' }, { on: '# Here', say: 'y' }] })).toMatchObject({ tests: [{ prints: 'Hi' }], notes: [{ on: '# Here', say: 'y' }] })
   expect(tidy('keypad', { form: 'number', pad: 'calculator' })).toEqual({ form: 'number' })
   expect(tidy('choose-one', { choices: [{ id: 'a', label: 'A', shows: 'x' }] })).toEqual({ choices: [{ id: 'a', label: 'A' }] })

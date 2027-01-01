@@ -92,7 +92,7 @@ it('teaches again for a length the person changed their mind to', async () => {
   const { client, call } = await host('claude-ai', false)
   const { data } = await call('plan_course', { ...about, experience: 'some', length: 'long' })
   const changed = await call('plan_course', { ...about, ...plan, key: data!.key, length: 'short', lessons: lessons(2) })
-  assert.equal(changed.data!.courseId, null)
+  assert.equal(changed.data!.courseId, undefined)
   assert.match(changed.data!.key, /\.short\.some$/)
   await client.close()
 })

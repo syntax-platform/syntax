@@ -389,7 +389,7 @@ export function laidOutOps(sent: unknown, byAnAi = false): unknown {
   })
 }
 
-const CODE_LINE = /[;{}]\s*(?:\/\/.*)?$|^\s*(?:for|while|if|elif|else|def)\b.*:\s*(?:#.*)?$|\b(?:print(?:ln)?|console\.log)\s*\(.*\)\s*(?:#.*)?$|^\s*\w+\s*[-+*/]?=\s*\S+(?:\s*[-+*/%]\s*\S+)*$/
+const CODE_LINE = /^\s{2,}\S|[;{}]\s*(?:\/\/.*)?$|^\s*(?:for|while|if|elif|else|def)\b.*:\s*(?:#.*)?$|\b(?:print(?:ln)?|console\.log)\s*\(.*\)\s*(?:#.*)?$|^\s*\w+\s*[-+*/]?=\s*\S+(?:\s*[-+*/%]\s*\S+)*$/
 const isCode = (text: string) => text.split('\n').filter(line => line.trim()).every(line => CODE_LINE.test(line))
 /** Code sent as plain words, above a question or in it, is shown as code: as words its lines read as sentences, and the page as too long. */
 function codeShown(sent: unknown, topic: string): unknown {
@@ -415,15 +415,6 @@ function withoutSlips(kind: string, sent: Loose, before: unknown): Loose {
   const input: Loose = { ...sent }
   if (kind === 'keypad' && input.pad === 'calculator' && input.form !== 'rounded') delete input.pad
   if (kind === 'choose-one' && Array.isArray(input.choices) && !(Array.isArray(before) && before.some(part => part?.plot || part?.figure))) input.choices = input.choices.map((choice: Loose) => { if (!choice?.shows) return choice; const { shows: _, ...rest } = choice; return rest })
-  if (kind === 'fill-gaps' && Array.isArray(input.mistakes)) {
-    // Pages are counted from 0, so gaps often are too.
-    const from0 = input.mistakes.some((mistake: Loose) => mistake?.gap === 0)
-    input.mistakes = input.mistakes.map((mistake: Loose) => {
-      if (mistake?.gap === undefined) return mistake
-      const { gap, ...rest } = mistake
-      return Number.isInteger(gap) ? { ...rest, gap: from0 ? gap + 1 : gap } : rest
-    })
-  }
   if ((kind === 'write-code' || kind === 'workspace') && Array.isArray(input.tests)) input.tests = input.tests.map((test: Loose) => {
     if (!test || typeof test !== 'object') return test
     const { run, has, ...rest } = test
