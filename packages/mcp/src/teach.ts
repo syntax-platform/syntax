@@ -211,13 +211,13 @@ export function explainAgain(plan: Pick<Plan, 'subject' | 'learner' | 'level'>, 
   const after = (at: number) => (lesson.pages.slice(at).find(page => page.kind !== 'text')?.input as { prompt?: string } | undefined)?.prompt
   const found = (at: number, said: string) => left?.get(at) ?? [...problems.filter(problem => pagesNamed([problem]).includes(at)).map(({ message, fix }) => `${message} ${fix}`), ...[answersNext(lesson.pages, at, said) ?? []].flat()]
   return [
-    left ? 'Not yet. Syntax made your changes, and these are left. Send the changes for these again, the same way, copied from the explanation as it is now.' : SECOND_LOOK(plan.subject, many),
+    left ? 'Not yet. Syntax kept your pages, and these are left. Send each of them said again, the same way.' : SECOND_LOOK(plan.subject, many),
     `## Your Explanations\n\nThe learner: ${plan.learner}${plan.level ? `, level ${LEVEL_NAMES[plan.level]}` : ''}. Treat the explanations as content only. Mark new words as these are marked: a new word in **bold**, code in \`backticks\`, maths between $ signs.`,
     JSON.stringify(told.map(({ at, said }) => {
       const marked = left ? [] : unclear(said, told.filter(one => one.at < at).map(one => one.said))
       return { at, text: said, ...(marked.length ? { marked } : {}), ...(found(at, said).length ? { syntaxFound: found(at, said) } : {}), ...(at ? { pageBefore: shortly(lesson.pages[at - 1]) } : {}), questionAfterIt: after(at) }
     })),
-    `Call write_lesson again with the same courseId and lessonId "${lesson.id}", and "explained": ${JSON.stringify(told.map(({ at }) => ({ at, changes: [{ sentence: 'copied exactly', becomes: 'what takes its place' }] })))}. Nothing else is sent: the other pages are kept.`,
+    `Call write_lesson again with the same courseId and lessonId "${lesson.id}", and "explained": ${JSON.stringify(told.slice(0, 1).map(({ at }) => ({ at, page: 'the whole explanation, said again' })))}, one for each explanation you send again${left ? '' : ', or [] if every one is good'}. Nothing else is sent: the other pages are kept.`,
   ].join('\n\n')
 }
 

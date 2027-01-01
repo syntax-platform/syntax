@@ -164,8 +164,10 @@ Single sentences that failed:
 
 ### Now Fix Yours
 
-If a page fails any of the first five, say the whole page again: send the whole explanation as one "sentence", and what it "becomes". If only a sentence fails, fix that sentence. Ask what it's trying to say, and say that in plain words, as if the old one wasn't there. A good page stays as it is.
+For each explanation that fails, send "page": the whole explanation said again, the way you'd say it to somebody new. Start from what it's trying to say, not from the old words. Leave out an explanation that's already good.
 
-If a page says two things and both are needed, put --- on a line of its own between them, and the second becomes a page of its own. Never cut what the page needs. Keep every program, every line of maths on its own, and every bold word. Syntax has marked some sentences already and says why: fix those too.
+Keep every program, and whatever the next question needs. An example may change to an easier one, as long as the point is still taught and it doesn't answer the next question. If the page gives a rule, like $A = \pi r^2$, keep the rule.
 
-For each explanation, send its "changes". Each change is a "sentence", one or more copied exactly as they stand, and what it "becomes". "" cuts it. Syntax makes the changes, and every other word stays as it is. If nothing needs fixing, send no changes.
+If a page says two things and both are needed, put --- on a line of its own between them. The new page must make sense on its own.
+
+Syntax has marked some sentences already, and says why. A page with marks has to be sent said again.

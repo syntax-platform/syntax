@@ -265,7 +265,7 @@ export const ACTIONS = {
       courseId: z.string().min(1).max(64).describe('From plan_course.'),
       lessonId: z.string().min(1).max(64).describe('From the last answer.'),
       pages: z.unknown().optional().describe('Pages in order.'),
-      explained: z.unknown().optional().describe('Only when asked for a second look: the changes to each explanation.'),
+      explained: z.unknown().optional().describe('Only when asked for a second look: each explanation said again, as "page".'),
       words: z.array(PlannedWord).max(12).optional().describe('New words this lesson explains that the plan did not have.'),
     }),
     answer: z.object({ courseId: z.string(), version: Version, nextLessonId: z.string().nullable(), nextUnit: z.string().optional(), text: z.string(), change: Change.optional() }),

@@ -1,15 +1,12 @@
-// The second look at a lesson that is right, before it is saved: the AI that wrote its explanations asks of each sentence
-// whether it is simple and clear, and sends each fix as a sentence changed in place. Syntax marks the sentences it is
-// sure about first, makes the changes, so every other word stays as it was, and checks them. What is left goes back
-// once; then the best version that is right is kept.
+// The second look at a lesson that is right, before it is saved: the AI that wrote its explanations reads each from big
+// to small, and sends every page that fails said again whole. Syntax marks what it is sure of first, and checks each page
+// it gets back. What is left goes back once; then the best version that is right is kept.
 import type { PageDoc } from './doc.js'
 import { explanationsIn } from './plan.js'
-import { proseOf, wordCount } from './said.js'
+import { proseOf, saidIn, wordCount } from './said.js'
 
-/** A fix: one sentence of the explanation, copied, and what takes its place. "" cuts it. */
-export interface Change { sentence: string; becomes: string }
-/** The fixes of one explanation. None is a good answer. */
-export interface Looked { at: number; changes: Change[] }
+/** One explanation said again: the whole page, and what was wrong with it. A good page is not sent. */
+export interface Looked { at: number; page: string; wrong?: string }
 
 /** How often an explanation goes back before the best version that is right is kept. */
 export const LOOK_TRIES = 2
@@ -61,6 +58,12 @@ function orderOnPage(text: string, earlier: readonly string[]): Marked[] {
   const found: Marked[] = []
   const sentences = sentencesOf(text)
   const before = earlier.join('\n').toLowerCase()
+  // A name in the first sentence, before the page has shown anything, comes before the thing it names.
+  const first = sentences[0] ?? ''
+  const shown = /^\s*(?:```|\$)/.test(text)
+  for (const [, word] of shown ? [] : first.matchAll(/\*\*([^*\n]+)\*\*/g)) {
+    if (!before.includes(word!.toLowerCase())) found.push({ sentence: first, why: `It names "${word}" before the page shows what it is. Show the thing first, then name it.` })
+  }
   for (const [, word] of text.matchAll(/\*\*([^*\n]+)\*\*/g)) {
     const named = sentences.findIndex(sentence => sentence.includes(`**${word}**`))
     const used = sentences.findIndex(sentence => new RegExp(`(?<![*\\w])${word!.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![*\\w])`, 'i').test(proseOf(sentence.replaceAll(`**${word}**`, ''))))
@@ -114,39 +117,17 @@ function unclearOnPage(text: string): Marked[] {
   return found
 }
 
-/** Where a sentence stands in a text, matched across spaces and line breaks. */
-function locate(text: string, sentence: string): [number, number] | null {
-  const squeezed: number[] = []
-  let flat = ''
-  for (let i = 0; i < text.length; i++) {
-    if (/\s/.test(text[i]!) && (!flat || flat.endsWith(' '))) continue
-    squeezed.push(i)
-    flat += /\s/.test(text[i]!) ? ' ' : text[i]
-  }
-  const wanted = sentence.replace(/\s+/g, ' ').trim()
-  const at = wanted ? flat.indexOf(wanted) : -1
-  return at < 0 ? null : [squeezed[at]!, squeezed[at + wanted.length - 1]! + 1]
-}
-
-/** The explanation with its fixes made. A fix whose sentence is not in it is left out, and said. */
-export function withChanges(text: string, changes: readonly Change[]): { text: string; missing: string[] } {
-  const missing: string[] = []
-  let now = text
-  for (const { sentence, becomes } of changes) {
-    const place = typeof sentence === 'string' ? locate(now, sentence) : null
-    if (!place) { missing.push(String(sentence ?? '')); continue }
-    const [from, to] = place
-    const put = typeof becomes === 'string' ? becomes.trim() : ''
-    // Spaces are tidied outside programs only, so code keeps its indents.
-    now = (now.slice(0, from) + put + now.slice(to)).split(/(```[\s\S]*?```)/)
-      .map((part, n) => (n % 2 ? part : part.replace(/[ \t]{2,}/g, ' ').replace(/\n{3,}/g, '\n\n').replace(/^ +| +$/gm, ''))).join('').trim()
-  }
-  return { text: now, missing }
-}
-
-/** What an explanation shows that has to stay: each program, worked line and bold word. */
-const kept = (text: string) => [...text.matchAll(/```[\s\S]*?```|^\s*\$[^$\n]+\$.*$|\*\*[^*\n]+\*\*/gm)].map(([one]) => one.trim())
 const flat = (text: string) => text.replace(/[*_`$\\\s]/g, '').toLowerCase()
+/** What a page said again must keep: each program, and each word in bold that a later page uses. A worked line or an
+ *  example may change, so a hard proof is not kept for its own sake. */
+function needed(pages: readonly PageDoc[], at: number, said: string): string[] {
+  const later = pages.slice(at + 1).map(saidIn).join('\n').toLowerCase()
+  return [...[...said.matchAll(/```[\s\S]*?```/g)].map(([one]) => one.trim()), ...[...said.matchAll(/\*\*([^*\n]+)\*\*/g)].map(([, word]) => word!).filter(word => later.includes(word.toLowerCase()))]
+}
+const lostFrom = (pages: readonly PageDoc[], at: number, said: string, text: string) => needed(pages, at, said).filter(part => !flat(text).includes(flat(part)))
+/** A new page that starts by pointing back, or is one thin line, does not stand alone. */
+const POINTS_BACK = /^(?:these|this|that|those|it|they|them|its|their|then|so|and|but)\b/i
+const leaning = (text: string) => pagesIn(text).slice(1).filter(part => POINTS_BACK.test(part) || (wordCount(proseOf(part)) < 6 && !/```|\$/.test(part)))
 /** The maths and code of a question that carry a number, as they could stand in an explanation. */
 const sumsOf = (text: string) => new Set([...text.matchAll(/\$([^$\n]+)\$|`([^`\n]+)`/g)].map(([, maths, code]) => flat(maths ?? code ?? '')).filter(one => /\d/.test(one) && one.length > 4))
 
@@ -167,18 +148,17 @@ export function answersNext(pages: readonly PageDoc[], at: number, text: string)
 /** The words of a sentence that carry its meaning: not its code, maths or short words. */
 const wordsOf = (text: string) => new Set(proseOf(text).toLowerCase().match(/[a-z']{3,}/g) ?? [])
 const stops = (text: string) => (text.match(/[.!?](?=\s|$)/g) ?? []).length
-/** A fix that is the same words with more full stops: it says nothing more plainly. */
-export function onlySplit({ sentence, becomes }: Change): boolean {
-  if (typeof becomes !== 'string' || stops(becomes) <= stops(sentence)) return false
-  const old = wordsOf(sentence)
-  const now = [...wordsOf(becomes)]
-  const same = now.filter(word => old.has(word)).length
-  return now.length > 0 && same / now.length >= 0.8 && same / Math.max(1, old.size) >= 0.7
+/** A page said again in the same words with more full stops: it says nothing more plainly. */
+export function onlySplit(old: string, now: string): boolean {
+  if (stops(now) <= stops(old)) return false
+  const before = wordsOf(old)
+  const after = [...wordsOf(now)]
+  const same = after.filter(word => before.has(word)).length
+  return after.length > 0 && same / after.length >= 0.8 && same / Math.max(1, before.size) >= 0.7
 }
 
-const isChange = (one: unknown): one is Change => !!one && typeof one === 'object' && typeof (one as Change).sentence === 'string'
-
-/** The explanations with their fixes made, and what is still wrong, by page. A page with no notes passed. */
+/** The explanations as they were sent back, and what is still wrong, by page. A page with no notes passed. An explanation
+ *  that was not sent stays as it is, unless Syntax marked something in it. */
 export function lookedNotes(pages: readonly PageDoc[], sent: unknown): { texts: Map<number, string>; notes: Map<number, string[]> } {
   const given = new Map((Array.isArray(sent) ? sent : []).filter(one => one && typeof one === 'object').map(one => [Number((one as Looked).at), one as Partial<Looked>]))
   const texts = new Map<number, string>()
@@ -186,23 +166,22 @@ export function lookedNotes(pages: readonly PageDoc[], sent: unknown): { texts: 
   const told = explanationsIn(pages)
   for (const { at, said } of told) {
     const earlier = told.filter(one => one.at < at).map(one => texts.get(one.at) ?? one.said)
-    const one = given.get(at)
-    if (!one || !Array.isArray(one.changes)) {
-      notes.set(at, ['Send it with its "changes", and "changes": [] if nothing needs fixing.'])
+    const page = given.get(at)?.page
+    if (typeof page !== 'string' || !page.trim()) {
+      const marked = unclear(said, earlier)
+      if (marked.length) notes.set(at, ['Syntax marked this page, so send it said again as "page".', ...marked.map(({ sentence, why }) => `"${sentence}": ${why}`)])
       continue
     }
-    const found: string[] = []
-    const changes = one.changes.filter(isChange)
-    if (changes.length < one.changes.length) found.push('Each change needs "sentence", copied from the explanation, and "becomes".')
-    const { text, missing } = withChanges(said, changes)
+    const text = page.trim()
     texts.set(at, text)
-    for (const change of changes.filter(onlySplit)) found.push(`"${change.becomes.trim()}": you split it. Say what it means instead, in plain words, as if the old sentence wasn't there.`)
-    for (const sentence of missing) found.push(`"${sentence}" is not in the explanation. Copy the sentence exactly as it stands.`)
+    const found: string[] = []
+    if (onlySplit(said, text)) found.push('You split it. Say what it means instead, in plain words, as if the old page was not there.')
     const words = mostWords(text)
     if (words > Math.max(MOST_WORDS, wordCount(proseOf(said)))) found.push(`A page of it has ${words} words now, not counting maths and code, and about ${MOST_WORDS} is plenty. If it says two things, give the other its own page.`)
     for (const { sentence, why } of unclear(text, earlier)) found.push(`"${sentence}": ${why}`)
-    const lost = kept(said).filter(part => !flat(text).includes(flat(part)))
-    if (lost.length) found.push(`It lost ${lost.map(part => `"${part.length > 40 ? `${part.slice(0, 37)}...` : part}"`).join(', ')}. Keep every program, worked line and bold word, and change only the sentence where the gap is.`)
+    for (const part of leaning(text)) found.push(`The page after --- begins "${part.slice(0, 40)}". A new page has to make sense on its own: say what it is about.`)
+    const lost = lostFrom(pages, at, said, text)
+    if (lost.length) found.push(`It lost ${lost.map(part => `"${part.length > 40 ? `${part.slice(0, 37)}...` : part}"`).join(', ')}, which the lesson needs. Keep the program, and every word a later page uses.`)
     const next = answersNext(pages, at, text)
     if (next) found.push(next)
     if (found.length) notes.set(at, [...new Set(found)])
@@ -210,15 +189,14 @@ export function lookedNotes(pages: readonly PageDoc[], sent: unknown): { texts: 
   return { texts, notes }
 }
 
-/** After the last try: each explanation with its fixes, if nothing is surely wrong with it, else as it was. */
+/** After the last try: each explanation as it was sent back, if nothing is surely wrong with it, else as it was. */
 export function bestLooked(pages: readonly PageDoc[], texts: ReadonlyMap<number, string>): Map<number, string> {
   const old = new Map(explanationsIn(pages).map(({ at, said }) => [at, said]))
   return new Map([...texts].filter(([at, text]) => {
     const said = old.get(at)
     if (said === undefined) return false
-    const lost = kept(said).some(part => !flat(text).includes(flat(part)))
     const next = answersNext(pages, at, text) && !answersNext(pages, at, said)
-    return !lost && !next && unclear(text).length <= unclear(said).length && mostWords(text) <= Math.max(MOST_WORDS, wordCount(proseOf(said))) + 15
+    return !lostFrom(pages, at, said, text).length && !next && !leaning(text).length && unclear(text).length <= unclear(said).length && mostWords(text) <= Math.max(MOST_WORDS, wordCount(proseOf(said))) + 15
   }))
 }
 

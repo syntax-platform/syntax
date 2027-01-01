@@ -178,7 +178,7 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
   if (look && explained !== undefined && (!Array.isArray(given) || !given.length)) {
     const current = draft!.pages as unknown as PageDoc[]
     const waiting = look.left ? Object.keys(look.left).map(Number) : explanationsIn(current).map(({ at }) => at)
-    const done = explanationsIn(current).filter(({ at }) => !waiting.includes(at)).map(({ at }) => ({ at, changes: [] }))
+    const done = explanationsIn(current).filter(({ at }) => !waiting.includes(at)).map(({ at, said }) => ({ at, page: said }))
     const { texts, notes } = lookedNotes(current, [...(Array.isArray(explained) ? explained : []), ...done])
     const fixed = withExplained(current, new Map([...texts].filter(([at]) => !notes.has(at))))
     const tries = look.tries + 1

@@ -101,25 +101,23 @@ test('an explanation that is too long goes to the second look at once, and is re
   await close()
 })
 
-test('the second look makes the fixes sent, goes back once with what is left, and then saves the lesson that was right', async () => {
+test('the second look takes pages said again, goes back once with what is left, and then saves the lesson that was right', async () => {
   const { send, call, as, close } = await ai()
   const { body: kept } = await send('/api/plans', plan)
   const path = `/api/plans/${kept.courseId}/lessons`
   const first = await call('POST', path, as, { lessonId: 'make-it-talk', pages: opening })
   const told = [...String(first.body.next).matchAll(/"at":(\d+),"text"/g)].map(([, at]) => Number(at))
   assert.ok(told.includes(3), first.body.next)
-  const said = 'Lines run in turn, from the top, so the first `print` in the program is the first line on the screen.'
-  const becomes = 'Lines run from the top down. The first `print` shows the first line.'
-  const changes = (sentence: string) => told.map(at => ({ at, changes: at === 3 ? [{ sentence, becomes }] : [] }))
-  const again = await call('POST', path, as, { lessonId: 'make-it-talk', explained: changes('Lines run in turn from the top.') })
+  const page = '`print` shows the text between the quotes. The quotes only mark where it starts and stops, so they do not show.'
+  const again = await call('POST', path, as, { lessonId: 'make-it-talk', explained: [{ at: 3, page: `${page}\n---\nThese run in turn.` }] })
   assert.equal(again.status, 422)
-  assert.match(again.body.next, /\\"Lines run in turn from the top\.\\" is not in the explanation/)
+  assert.match(again.body.next, /A new page has to make sense on its own/)
   assert.deepEqual((await call('GET', '/api/courses', as)).body.courses, [])
-  const done = await call('POST', path, as, { lessonId: 'make-it-talk', explained: changes(said).filter(({ at }) => at === 3) })
+  const done = await call('POST', path, as, { lessonId: 'make-it-talk', explained: [{ at: 3, page }] })
   assert.equal(done.status, 200, JSON.stringify(done.body))
   const { course } = (await call('GET', `/api/courses/${kept.courseId}`, as)).body
   assert.equal(course.lessons[0].pages.length, opening.length)
-  assert.ok(course.lessons[0].pages[3].input.body.endsWith(becomes), course.lessons[0].pages[3].input.body)
+  assert.equal(course.lessons[0].pages[3].input.body, page)
   await close()
 })
 
