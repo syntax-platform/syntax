@@ -1,7 +1,7 @@
 // What a person is asked in the chat before a new course is planned: what they know, and how long it should be. Start
 // always works: nobody has to choose anything.
 import { useId, useRef, useState } from 'react'
-import { answerSaid, EXPERIENCE, EXPERIENCES, LENGTH, QUESTIONS, USUAL_LENGTH, type Experience, type FirstQuestions as Asked, type Length } from '@syntax-platform/course/first-questions'
+import { answerSaid, asksTwice, EXPERIENCE, EXPERIENCES, LENGTH, QUESTIONS, USUAL_LENGTH, type Experience, type FirstQuestions as Asked, type Length } from '@syntax-platform/course/first-questions'
 import { Key } from '../../../ui/key'
 import { LengthSlider } from './LengthSlider'
 import './firstQuestions.css'
@@ -18,36 +18,30 @@ export function FirstQuestions({ questions, answered, send }: {
   const { topic, asks } = questions
   const [experience, setExperience] = useState(answered?.experience ?? questions.experience)
   const [length, setLength] = useState<Length>(answered?.length ?? questions.length ?? USUAL_LENGTH)
-  /** Where they were before they went all the way. */
-  const [shorter, setShorter] = useState<Length>(length === 'extreme' ? 'very-long' : length)
-  /** Start was pressed at Extreme, where it is asked once more. */
+  /** Start was pressed at a length where it is asked once more. */
   const [asking, setAsking] = useState(false)
   const [state, setState] = useState<'open' | 'sending' | 'sent' | 'not-sent'>(answered ? 'sent' : 'open')
   const card = useRef<HTMLElement>(null)
   const knowId = useId()
   const longId = useId()
+  const sureId = useId()
   const closed = state !== 'open'
   const said = answerSaid({ topic, experience, length })
 
-  const settle = (next: Length) => {
-    setLength(next)
-    setAsking(false)
-    if (next !== 'extreme') setShorter(next)
-  }
   const start = async () => {
-    if (length === 'extreme' && asks.includes('length') && !asking) return setAsking(true)
+    setAsking(false)
     setState('sending')
     setState(await send({ experience, length, said }) ? 'sent' : 'not-sent')
   }
 
   const goBack = () => {
-    settle(shorter)
-    card.current?.querySelector<HTMLElement>('[role=slider]')?.focus()
+    setAsking(false)
+    requestAnimationFrame(() => card.current?.querySelector<HTMLElement>('[role=slider]')?.focus())
   }
 
   return (
     <article ref={card} className="fq" data-state={state}>
-      <div className="fq-in">
+      <div className="fq-in" inert={asking}>
         {asks.includes('experience') ? (
           <section className="fq-card">
             <h2 id={knowId}>{QUESTIONS.experience(topic)}</h2>
@@ -67,21 +61,28 @@ export function FirstQuestions({ questions, answered, send }: {
               <h2 id={longId}>{QUESTIONS.length}</h2>
               <span aria-hidden="true"><b key={length}>{LENGTH[length].minutes}</b> min</span>
             </div>
-            <LengthSlider value={length} labelledBy={longId} disabled={closed} onPass={length => { setLength(length); setAsking(false) }} onSettle={settle} />
+            <LengthSlider value={length} labelledBy={longId} disabled={closed} onPass={setLength} onSettle={setLength} />
           </section>
         ) : null}
         {state === 'sent' ? null : state === 'not-sent' ? (
           <p className="fq-card fq-write" role="status">Write this in the chat: <b>{said}</b></p>
         ) : (
-          <div className="fq-end">
-            {asking ? <>
-              <p role="status">{QUESTIONS.sure}</p>
-              <Key tone="quiet" width="full" onClick={goBack}>Go Back</Key>
-            </> : null}
-            <Key width="full" className="fq-start" disabled={state === 'sending'} onClick={event => { if (event.detail < 2) void start() }}>{asking ? "I'm Sure" : 'Start'}</Key>
-          </div>
+          <Key width="full" className="fq-start" disabled={state === 'sending'} onClick={() => (asksTwice(length) && asks.includes('length') ? setAsking(true) : void start())}>Start</Key>
         )}
       </div>
+      {/* On the card and not one of ui/: the chat's frame is only as large as the card, and this page is one small file. */}
+      {asking ? (
+        <div className="fq-over" onClick={event => { if (event.target === event.currentTarget) goBack() }} onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); goBack() } }}>
+          <div className="fq-sure" role="alertdialog" aria-modal="true" aria-label={QUESTIONS.sure} aria-describedby={sureId}>
+            <h2>{QUESTIONS.sure}</h2>
+            <p id={sureId}>{QUESTIONS.experimental}</p>
+            <div>
+              <Key tone="quiet" width="full" autoFocus onClick={goBack}>Go Back</Key>
+              <Key width="full" className="fq-start" onClick={() => void start()}>Start Anyway</Key>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </article>
   )
 }

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { after, before, it } from 'node:test'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
-import { LENGTH, LENGTHS } from '@syntax-platform/course/first-questions'
+import { asksTwice, LENGTH, LENGTHS } from '@syntax-platform/course/first-questions'
 import { QUESTIONS_URI, START_COURSE } from '@syntax-platform/mcp/first-questions'
 import { setupHttp } from './setup.ts'
 
@@ -58,12 +58,13 @@ it('asks the same in one message where there is no card, and never what was alre
   await client.close()
 })
 
-it('asks twice about the longest', async () => {
+it('asks twice about the two longest', async () => {
   const { client, call } = await host('Gemini', false)
   const answers = { ...about, experience: 'new', length: 'extreme' }
   const unsure = await call('plan_course', answers)
-  assert.match(unsure.text, /Are you sure\? It is about 60 minutes, and not recommended for most people\./)
+  assert.match(unsure.text, /Are you sure\? XL and Extreme courses are experimental\./)
   assert.equal(unsure.data!.key, undefined)
+  assert.match((await call('plan_course', { ...answers, length: 'very-long' })).text, /Are you sure\?/)
   assert.match((await call('plan_course', { ...answers, key: 'sure' })).text, /4 parts/)
   assert.match((await call('plan_course', { ...answers, length: 'long' })).text, /2 parts/)
   await client.close()
@@ -72,7 +73,7 @@ it('asks twice about the longest', async () => {
 for (const length of LENGTHS) {
   it(`takes a plan of the right size for ${length}, and refuses another`, async () => {
     const { client, call } = await host('claude-ai', false)
-    const { data } = await call('plan_course', { ...about, experience: 'some', length, ...(length === 'extreme' ? { key: 'sure' } : {}) })
+    const { data } = await call('plan_course', { ...about, experience: 'some', length, ...(asksTwice(length) ? { key: 'sure' } : {}) })
     const { parts, lessons: [least, most] } = LENGTH[length]
     const units = ['Tax', 'Tips', 'Growth'].slice(0, parts - 1)
     // The AI leaves out what the person said: its key still knows.
