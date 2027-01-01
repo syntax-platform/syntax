@@ -3,7 +3,7 @@
 import { randomUUID } from 'node:crypto'
 import { eq } from 'drizzle-orm'
 import { asPassage, onePerPlace, plainly, subjectKey, withPicturesLike, type CourseDoc, type LessonDoc, type PageDoc, type Problem } from '@syntax-platform/course'
-import { checkPlan, closedPlan, cluesMended, courseOf, explanationsIn, howToMend, lessonProblems, levelOf, mendPages, nextLesson, pagesNamed, tidyPages, withoutExtras, wordsMet, type Plan, PlanInput, type PlannedWord } from '@syntax-platform/course/plan'
+import { checkPlan, closedPlan, cluesMended, courseOf, explanationsIn, howToMend, NOT_IN_CHAT, lessonProblems, levelOf, mendPages, nextLesson, pagesNamed, tidyPages, withoutExtras, wordsMet, type Plan, PlanInput, type PlannedWord } from '@syntax-platform/course/plan'
 import { SUBJECTS } from '@syntax-platform/mcp/guidance'
 import { afterLesson, explainAgain, howToPlan, keyOf, planNextUnit, planGoesOn, planKept } from '@syntax-platform/mcp/teach'
 import type { FirstQuestions } from '@syntax-platform/course/first-questions'
@@ -170,9 +170,13 @@ function notReady(total: number, problems: readonly { at: string }[]) {
  *  that showed just what the right answer shows. */
 function mendsSaid(sent: readonly PageDoc[], saved: readonly PageDoc[]): string[] {
   const said = sent.flatMap((page, n) => {
-    const [was, now] = [page?.input as { tests?: { gives?: unknown }[]; holes?: { others?: { put: string }[] }[] } | undefined, saved[n]?.input as typeof page.input & { tests?: { gives?: unknown }[]; holes?: { others?: { put: string }[] }[] } | undefined]
+    type Mendable = { tests?: { gives?: unknown; prints?: string }[]; holes?: { others?: { put: string }[] }[] }
+    const [was, now] = [page?.input as Mendable | undefined, saved[n]?.input as Mendable | undefined]
     if (!was || !now || saved[n]?.kind !== page.kind) return []
-    const gives = (was.tests ?? []).flatMap((test, t) => (JSON.stringify(test.gives) !== JSON.stringify(now.tests?.[t]?.gives) ? [`tests[${t}] gives ${JSON.stringify(now.tests?.[t]?.gives)}, the solution's own value, where it said ${typeof test.gives === 'string' ? `\`${test.gives}\`` : JSON.stringify(test.gives)}`] : []))
+    const gives = (was.tests ?? []).flatMap((test, t) => [
+      ...(JSON.stringify(test.gives) !== JSON.stringify(now.tests?.[t]?.gives) ? [`tests[${t}] gives ${JSON.stringify(now.tests?.[t]?.gives)}, the solution's own value, where it said ${typeof test.gives === 'string' ? `\`${test.gives}\`` : JSON.stringify(test.gives)}`] : []),
+      ...(test.prints !== now.tests?.[t]?.prints ? [`tests[${t}] prints its lines on lines of their own, where it had a typed \\n`] : []),
+    ])
     const gone = (was.holes ?? []).flatMap((hole, h) => (hole.others ?? []).filter(one => !(now.holes?.[h]?.others ?? []).some(kept => kept.put === one.put)).map(one => `the mistake \`${one.put}\` is left out, because it shows just what the right answer shows`))
     return [...gives, ...gone].map(one => `page ${n}: ${one}`)
   })
@@ -223,9 +227,10 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
   }
   if (!Array.isArray(pages) || !pages.length) return fail(422, look ? 'Send "explained": the changes to each explanation, as the last answer asked.' : 'Send "pages": every page of this lesson, in order.')
   const whole = mendPages(draft, pages)
-  if ('fix' in whole) return fail(422, `Nothing was saved. ${whole.fix}`)
+  const resend = `Now call write_lesson for lessonId "${lessonId}" again. ${NOT_IN_CHAT}`
+  if ('fix' in whole) return fail(422, `Nothing was saved. ${whole.fix}\n${resend}`)
   const drawn = withPicturesLike(whole.pages)
-  if ('fix' in drawn) return fail(422, `Nothing was saved. ${drawn.fix}`)
+  if ('fix' in drawn) return fail(422, `Nothing was saved. ${drawn.fix}\n${resend}`)
   whole.pages = drawn.pages
   const words = whole.mended ? [...draft!.words.filter(old => !sent.some(({ word }) => word === old.word)), ...sent] : sent
 
@@ -307,7 +312,7 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
     const problems = saved.problems.map(problem => ({ ...problem, at: here(problem.at) }))
     if (problems.every(problem => (problem as { code?: string }).code === NOT_CHECKED)) return { ...saved, error: 'This lesson could not be checked just now. Try again in a minute.', problems, next: 'Nothing was saved. In a minute, send the whole lesson again, as it is.' }
     if (readable) await keepDraft(pagesNamed(problems), problems)
-    return { ...saved, problems, next: readable ? howToMend(problems) : 'Nothing was saved. Every page needs its lesson type in "kind", and the fields of that type. Send the whole lesson again.' }
+    return { ...saved, problems, next: readable ? howToMend(problems, { id: lessonId, pages: lesson.pages.length }) : `Nothing was saved. Every page needs its lesson type in "kind", and the fields of that type.\nNow call write_lesson for lessonId "${lessonId}" with the whole lesson again. ${NOT_IN_CHAT}` }
   }
   await changePlan(db, courseId, ({ drafts, ...now }) => {
     const { [lessonId]: _, ...others } = drafts ?? {}

@@ -37,12 +37,15 @@ export function checkCode(raw: unknown): Checked<WriteCodeInput> {
   }
   const bare = (tests: WriteCodeInput['tests']) => tests.map(({ hint, ...test }) => test)
   let run = runCode({ ...input, tests: bare(input.tests) }, input.solution)
-  // A value the test writes another way than the solution gives it, "79" for 79, is the solution's own value.
+  // A value the test writes another way than the solution gives it, "79" for 79, or printed lines joined by a typed \n, is the solution's own.
   if (!run.right && !run.stopped) {
     const tests = input.tests.map((test, n) => {
       const result = run.tests[n]
-      const value = result && !result.ok && !result.stopped && test.gives !== undefined ? sameValue(test.gives, result.got, result.type) : undefined
-      return value === undefined ? test : { ...test, gives: value }
+      if (!result || result.ok || result.stopped) return test
+      const value = test.gives !== undefined ? sameValue(test.gives, result.got, result.type) : undefined
+      if (value !== undefined) return { ...test, gives: value }
+      const lines = test.prints !== undefined ? sameLines(test.prints, result.printed) : undefined
+      return lines === undefined ? test : { ...test, prints: lines }
     })
     const again = tests.some((test, n) => test !== input.tests[n]) ? runCode({ ...input, tests: bare(tests) }, input.solution) : null
     if (again?.right) { run = again; input = { ...input, tests } }
@@ -75,6 +78,13 @@ export function sameValue(gives: unknown, got: string | null, type: string | nul
   const ways = [said, unquoted(said)]
   try { const inner = JSON.parse(said); if (typeof inner === 'string') ways.push(inner, unquoted(inner)) } catch { /* not JSON */ }
   return ways.includes(plain) && JSON.stringify(value) !== JSON.stringify(gives) ? value : undefined
+}
+/** Printed text whose lines are written with a typed \\n, when the program prints just those lines. Undefined otherwise. */
+export function sameLines(prints: string, printed: string | null): string | undefined {
+  if (printed === null || !prints.includes('\\n')) return undefined
+  const lines = prints.replace(/\\n/g, '\n')
+  const tidy = (text: string) => text.split('\n').map(line => line.trimEnd()).join('\n').replace(/\n+$/, '')
+  return tidy(lines) === tidy(printed) ? lines : undefined
 }
 /** Text with one layer of quotes taken off, if it has one. */
 const unquoted = (text: string) => /^(["'])[\s\S]*\1$/.test(text) && text.length >= 2 ? text.slice(1, -1) : text

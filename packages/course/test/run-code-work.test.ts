@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { runCodeType } from '../src/index.js'
 import { workPage } from '../src/work/index.js'
-import { sameValue } from '../src/work/code.js'
+import { sameLines, sameValue } from '../src/work/code.js'
 
 const page = (more: object) => ({
   prompt: 'Make the screen say only Thank you.', language: 'python',
@@ -52,5 +52,22 @@ describe('a test that writes the solution\'s own value another way', () => {
     expect(sameValue('Hi', 'hi', 'string')).toBeUndefined()
     const refused = worked(80)
     expect(refused.ok ? '' : refused.problems[0]!.message).toMatch(/^In tests\[0\], `score\(\)` gives `79` \(number\) with the solution, and the test expects 80\./)
+  })
+})
+
+describe('printed lines written with a typed \\n', () => {
+  const write = (prints: string) => ({ prompt: 'Print both lines.', language: 'python', code: 'print("Lost")', solution: 'print("Lost")\nprint("Desk 2")', tests: [{ prints }] })
+  it('become the lines the solution prints, and nothing else changes', () => {
+    const sent = write('Lost\\nDesk 2')
+    const worked = workPage('write-code', sent)
+    expect(worked.ok).toBe(true)
+    const input = (worked as { input: typeof sent }).input
+    expect(input.tests).toEqual([{ prints: 'Lost\nDesk 2' }])
+    expect([input.code, input.solution, input.prompt]).toEqual([sent.code, sent.solution, sent.prompt])
+  })
+  it('are never mended when the lines differ once \\n is a new line', () => {
+    expect(workPage('write-code', write('Lost\\nDesk 3')).ok).toBe(false)
+    expect(sameLines('Lost\\nDesk 2', 'Lost Desk 2')).toBeUndefined()
+    expect(sameLines('Lost\nDesk 2', 'Lost\nDesk 2')).toBeUndefined()
   })
 })

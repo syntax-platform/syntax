@@ -604,11 +604,17 @@ export function mendPages(draft: Draft | undefined, sent: readonly unknown[]): {
 /** The pages that problems name, by number. */
 export const pagesNamed = (problems: readonly { at: string }[]) => [...new Set(problems.flatMap(({ at }) => /^pages\[(\d+)\]/.exec(at)?.[1] ?? []))].map(Number)
 
-/** What to send after a refusal. A weak AI counts pages from 1, so the number is given as it must be sent. */
-export function howToMend(problems: readonly { at: string }[]): string {
+/** What to send after a refusal. A weak AI counts pages from 1, so the number is given as it must be sent. It ends with
+ *  the one thing to do now, when the lesson is known. */
+export const NOT_IN_CHAT = 'Do not write the lesson in the chat: nobody can play it there.'
+export function howToMend(problems: readonly { at: string }[], lesson?: { id: string; pages: number }): string {
   const numbers = pagesNamed(problems)
+  const whole = problems.some(({ at }) => at === 'pages')
   const which = numbers.length ? `, each with its number: ${numbers.map(n => `"at": ${n}`).join(', ')}` : ', each with "at": its number, counted from 0'
-  return `The other pages are kept. Send only the pages that change${which} (the first page is 0), and in each only the fields that change. null takes a field out, "drop": true a page.${problems.some(({ at }) => at === 'pages') ? ' To add pages, send the whole lesson.' : ''}`
+  const now = !lesson ? [] : [`Now call write_lesson for lessonId "${lesson.id}" with ${numbers.length && !whole
+    ? `${numbers.length === 1 ? 'page' : 'pages'} ${numbers.map(n => `"at": ${n}`).join(', ')} only. The other ${lesson.pages - numbers.length} are kept.`
+    : 'the pages that change, or the whole lesson to add pages.'} ${NOT_IN_CHAT}`]
+  return [`Send only the pages that change${which} (the first page is 0), and in each only the fields that change. null takes a field out, "drop": true a page.${whole ? ' To add pages, send the whole lesson.' : ''}`, ...now].join('\n')
 }
 
 export const lessonFixes = {
