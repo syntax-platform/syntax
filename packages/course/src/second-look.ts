@@ -4,6 +4,7 @@
 import type { PageDoc } from './doc.js'
 import { explanationsIn } from './plan.js'
 import { proseOf, saidIn, TELLING, wordCount } from './said.js'
+import { answerIn } from './craft.js'
 
 export { repliesOn, replyMarks, withReplies, type Resaid } from './replies.js'
 
@@ -145,6 +146,12 @@ export const opensCourse = (text: string): string | null => ANNOUNCES.test(text)
   ? 'This page tells them what the course will do. It stays, and Syntax puts the page of what they will learn after it, so say that nowhere here. Write it new, as what the subject is, and keep none of its old sentences: show it first, something that happens with real numbers or a small real piece, then give its name. 45 words at most.'
   : null
 
+/** A first page that gives a name with nothing to see: no number and no code. */
+const NAMES = /\b(?:(?:is|are) )?called (?:an? |the )?\*{0,2}\w|^\W*(?:an?|the) [\w’' -]{2,40}\b(?:is|are) (?:an?|the) \w+ (?:in which|that|where|which|of)\b/i
+export const namesFirst = (text: string): string | null => NAMES.test(text) && !/\d|`/.test(text)
+  ? 'It gives a name with nothing to see. Show the thing first, with numbers they can check or a small real piece of it, then give its name.'
+  : null
+
 /** The question an explanation leads to. */
 const questionAfter = (pages: readonly PageDoc[], at: number) => pages.slice(at + 1).find(page => page.kind !== 'text')
 const asked = (page: PageDoc | undefined) => {
@@ -154,9 +161,12 @@ const asked = (page: PageDoc | undefined) => {
 
 /** What Syntax finds surely in an explanation: it works out the question that comes after it. */
 export function answersNext(pages: readonly PageDoc[], at: number, text: string): string | null {
-  const sums = sumsOf(asked(questionAfter(pages, at)))
+  const question = questionAfter(pages, at)
+  const sums = sumsOf(asked(question))
   const done = [...sumsOf(text)].find(one => sums.has(one))
-  return done ? `It works out ${done}, which the question after it asks, so that question is answered before it is asked. Take other numbers here.` : null
+  if (done) return `It works out ${done}, which the question after it asks, so that question is answered before it is asked. Take other numbers here.`
+  const answer = answerIn(text, question)
+  return answer === undefined ? null : `It already says ${answer}, the answer to the question after it, so that question is answered before it is asked. Stop before the answer, or show it on other numbers.`
 }
 
 /** A sentence that joins three claims or more: "It runs until x stops, and the loop ends, saving time." */

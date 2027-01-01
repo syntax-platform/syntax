@@ -17,7 +17,7 @@ export function inSteps({ topic, asks }: FirstQuestions): string {
   return [
     '1. If they did not name Syntax, ask: "Do you want to make this a Syntax course?" If they say no, help them your own way, and do not ask again in this chat.',
     [
-      '2. Show what they would learn: 3 to 5 bullets of one short line each, nothing after it, said the way they would ask about it, like "Why the dough needs time to rise" or "How long to bake a bigger loaf". What they said they find hard comes first.',
+      '2. Show what they would learn: 3 to 5 bullets of one short line each, nothing after it, in words they would use, like "Why the dough needs time to rise" or "How long to bake a bigger loaf". What they said they find hard comes first.',
       ...(asks.includes('experience') ? [`Then one line: "What do you know about ${topic} already, and what is it for?"`] : []),
       `Then: "Does this sound good?" ${taskSheet} If they change something, show the new bullets once.`,
     ].join(' '),

@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import type { PageDoc } from '../src/doc.js'
 import { tidyPages } from '../src/plan.js'
 import { repliesOn, replyMarks, withoutNextStep, withReplies } from '../src/replies.js'
-import { lookedNotes, opensCourse, splitPages, withExplained } from '../src/second-look.js'
+import { answersNext, lookedNotes, namesFirst, opensCourse, splitPages, withExplained } from '../src/second-look.js'
 
 const jacket = (say: string) => ({ id: 'k', kind: 'keypad', input: { pad: 'numbers', form: 'number', prompt: 'A 100-dollar jacket goes up 20%, then that new price drops 20%. What is the final price in dollars?', sameAs: '96', worked: { pad: 'numbers', shown: ['9', '6'], target: ['9', '6'], letters: [] }, mistakes: [{ entry: '100', say }], whyRight: 'The price goes up to 120 dollars first, so the 20% taken off is 24 dollars.' } }) as PageDoc
 const old = 'That treats both 20% changes as 20% of 100 dollars. The second 20% is taken from 120 dollars, which is larger.'
@@ -42,7 +42,7 @@ it('keeps the page that says what the course is about, and asks for it in words 
   expect(opensCourse(opening)).toMatch(/It stays[\s\S]*what the subject is/)
   expect(opensCourse('A game costs 50 dollars. It goes up 10%, so now it is 55 dollars.')).toBeNull()
   const pages = [text(opening, 'Percent Changes in a Row'), jacket(old)]
-  const plain = 'A jacket costs 100 dollars. It goes up 20%, then down 20%. It sounds like it is back to 100 dollars, but it costs 96.'
+  const plain = 'A jacket costs 100 dollars. It goes up 20%, then down 20%. It sounds like it is back to 100 dollars. It is not.'
   for (const sent of [[], [{ at: 0, page: '' }], [{ at: 0, page: plain }]]) expect(splitPages(withExplained(pages, lookedNotes(pages, sent).texts)).map(({ kind }) => kind)).toEqual(['text', 'keypad'])
   expect(lookedNotes(pages, [{ at: 0, page: plain }]).notes.size).toBe(0)
 })
@@ -51,3 +51,18 @@ it('keeps a title with the part of a split page that it is about', () => {
   const split = splitPages([text('The 20% comes off 120 dollars, not 100 dollars.\n---\nNumbers like 1.20 are called **decimal multipliers**.', 'Decimal Multipliers')])
   expect(split.map(({ input }) => (input as { title?: string }).title)).toEqual([undefined, 'Decimal Multipliers'])
 })
+
+it('marks an explanation that says the answer of the question after it', () => {
+  const told = text('A price of 100 goes up by 20%. 20% of 100 is 20, so the new price is 120.', 'What a Percent Change Is')
+  const asks = { id: 'ask', kind: 'keypad', input: { prompt: 'A price of 100 goes up by 20%. What is the new price?', sameAs: '120', form: 'number' } } as PageDoc
+  expect(answersNext([told, asks], 0, (told.input as { body: string }).body)).toMatch(/already says 120/)
+  const fair = 'A jacket costs 100 dollars. The shop puts its price up by 20%, then down by 20%.'
+  expect(answersNext([text(fair), asks], 0, fair)).toBeNull()
+})
+
+it('marks a first page that names something with nothing to see', () => {
+  expect(namesFirst('A quadratic is an equation in which the letter x is squared. Its graph is a U-shaped curve called a parabola.')).toMatch(/Show the thing first/)
+  expect(namesFirst('Take $y = x^2$. $x = 2$ gives 4, and $x = -2$ gives 4 too. That U is called a **parabola**.')).toBeNull()
+  expect(namesFirst('A jacket costs 100 dollars. The shop puts its price up by 20%.')).toBeNull()
+})
+

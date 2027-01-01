@@ -4,7 +4,7 @@
 // are held to are the course's own, in packages/course/src/plan.ts.
 import { lessonTypeInShort, LEVEL_NAMES, LEVELS, readingsOf, SIMULATIONS, simulationsAbout, simulationsOfKind, somethingToMake, typesFor, valuesOf, type CourseDoc, type LessonDoc, type LessonTypes, type Level, type Simulation, type WithSimulations } from '@syntax-platform/course'
 import { rulesOf } from '@syntax-platform/course/languages'
-import { answersNext, opensCourse, repliesOn, replyMarks, unshownNext, unclear } from '@syntax-platform/course/second-look'
+import { answersNext, namesFirst, opensCourse, repliesOn, replyMarks, unshownNext, unclear } from '@syntax-platform/course/second-look'
 import { codeTopic, DESCRIPTION_LETTERS, explanationsIn, ideasOf, howToMend, levelOf, NOT_IN_CHAT, namedBy, nextLesson, OPENING_PAGES, pagesNamed, PICTURE_ASK, runsHere, standsAlone, stumbles, subjectWords, workIn, writeIn, type Plan, type PlanInput } from '@syntax-platform/course/plan'
 import { ASKING, BEFORE_YOU_SEND, CORE, CORE_AGAIN, COURSE_CLIMBS, COURSE_OPENS, HOW_TO_WRITE, LEVEL_NOTES, LITTLE_THINGS, SECOND_LOOK, shown, subjectOf, topicsFor } from './guidance.ts'
 
@@ -212,7 +212,7 @@ export function explainAgain(plan: Pick<Plan, 'subject' | 'learner' | 'level'> &
     return said && said.length > 200 ? `${said.slice(0, 197)}...` : said
   }
   const after = (at: number) => (lesson.pages.slice(at).find(page => page.kind !== 'text')?.input as { prompt?: string } | undefined)?.prompt
-  const found = (at: number, said: string) => left?.get(at) ?? [...problems.filter(problem => pagesNamed([problem]).includes(at)).map(({ message, fix }) => `${message} ${fix}`), ...[answersNext(lesson.pages, at, said) ?? []].flat(), ...[unshownNext(lesson.pages, at) ?? []].flat(), ...[opensCourse(said) ?? []].flat()]
+  const found = (at: number, said: string) => left?.get(at) ?? [...problems.filter(problem => pagesNamed([problem]).includes(at)).map(({ message, fix }) => `${message} ${fix}`), ...[answersNext(lesson.pages, at, said) ?? []].flat(), ...[unshownNext(lesson.pages, at) ?? []].flat(), ...[opensCourse(said) ?? []].flat(), ...[at === 0 ? namesFirst(said) ?? [] : []].flat()]
   const planned = plan.lessons?.find(({ id }) => id === lesson.id)
   const replies = lesson.pages.flatMap((page, at) => {
     const all = repliesOn(page).map(({ reply, to, text }) => ({ reply, ...(to ? { to } : {}), text, ...(replyMarks(text, reply).length ? { marked: replyMarks(text, reply) } : {}) }))

@@ -241,7 +241,13 @@ function wanted(page: PageDoc): number[] {
 /** "3" stands in "(x - 3)" and "= 3", not in "-3", "13" or "3.5". "-4" stands only with its sign on. */
 const holds = (text: string, value: number) => {
   const digits = String(Math.abs(value)).replace('.', '\\.')
-  return new RegExp(value < 0 ? `(?<![\\d.])[-\u2212]${digits}(?![\\d.])` : `(?<![\\d.\\-\u2212])${digits}(?![\\d.])`).test(text)
+  return new RegExp(value < 0 ? `(?<![\\d.])[-\u2212]${digits}(?!\\d|\\.\\d)` : `(?<![\\d.\\-\u2212])${digits}(?!\\d|\\.\\d)`).test(text)
+}
+/** The number a question wants, of 10 or more, that a text before it already says, unless the question shows it too. */
+export function answerIn(text: string, question: PageDoc | undefined): number | undefined {
+  if (!question) return undefined
+  const asked = `${String((question.input as { prompt?: unknown })?.prompt ?? '')} ${JSON.stringify(question.before ?? [])}`
+  return wanted(question).find(n => Math.abs(n) >= 10 && holds(text, n) && !holds(asked, n))
 }
 /** A hint, a step or a reply to a mistake that holds a number they have to find, unless the question shows it too. A
  *  reply may say back the number the learner typed. */
