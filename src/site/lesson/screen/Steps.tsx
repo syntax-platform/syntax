@@ -29,7 +29,7 @@ const STAGES: Record<Stage, readonly [name: string, short: string]> = {
 }
 
 /** One piece of the bar: a page, or on a phone a whole stage, with how much of it is done. */
-interface Piece { id: string; look: Look; says: string; /** Only on the page that is read, also once it is answered. */ name?: string; share?: number }
+interface Piece { id: string; look: Look; says: string; /** Only on the page that is read, also once it is answered. */ name?: string; share?: number; /** It is looked at again. */ seen?: boolean }
 
 /** Pages of one stage that follow each other. */
 function groupsOf(steps: readonly LessonStep[]): LessonStep[][] {
@@ -63,7 +63,7 @@ function fill(piece: HTMLElement, won: boolean) {
 
 interface Place { look: Look; left: number; width: number; height: number }
 
-export const Steps = memo(function Steps({ reading }: { reading: LessonReading }) {
+export const Steps = memo(function Steps({ reading, seen }: { reading: LessonReading; seen?: string | undefined }) {
   const box = useRef<HTMLDivElement>(null)
   const before = useRef<Place[]>([])
   const [width, setWidth] = useState(0)
@@ -74,8 +74,8 @@ export const Steps = memo(function Steps({ reading }: { reading: LessonReading }
   const groups = (staged ? groupsOf(steps) : [steps]).map((group): Piece[] => {
     const looks = group.map(lookOf), stage = group[0]?.stage, [name, short] = stage ? STAGES[stage] : []
     const here = !!current && group.includes(current)
-    if (staged && phone) return [{ id: group[0]!.id, look: here ? 'now' : stageLook(looks), says: name!, name: here ? short : undefined, share: looks.filter(look => look !== 'now' && look !== 'todo').length / group.length }]
-    return group.map((step, i) => ({ id: step.id, look: looks[i]!, says: `${name ? `${name}, page` : 'Page'} ${steps.indexOf(step) + 1}, ${WORDS[looks[i]!]}`, name: step === current ? name : undefined }))
+    if (staged && phone) return [{ id: group[0]!.id, look: here ? 'now' : stageLook(looks), says: name!, name: here ? short : undefined, share: looks.filter(look => look !== 'now' && look !== 'todo').length / group.length, seen: group.some(step => step.id === seen) }]
+    return group.map((step, i) => ({ id: step.id, look: looks[i]!, says: `${name ? `${name}, page` : 'Page'} ${steps.indexOf(step) + 1}, ${WORDS[looks[i]!]}`, name: step === current ? name : undefined, seen: step.id === seen }))
   })
   const pieces = groups.flat(), looks = pieces.map(({ look }) => look)
   const key = looks.join()
@@ -139,8 +139,8 @@ export const Steps = memo(function Steps({ reading }: { reading: LessonReading }
   const each = staged ? (width - NAMED[phone ? 'phone' : 'desk'] - groups.length * APART[phone ? 'phone' : 'desk']) / Math.max(1, pieces.length - 1) : width / Math.max(1, count)
   const finished = steps.filter(step => step.state === 'done').length / Math.max(1, count)
 
-  const piece = ({ id, look, says, name, share }: Piece) => (
-    <span key={id} className="sx-key-piece" data-look={look} data-named={!!name || undefined} title={says}>
+  const piece = ({ id, look, says, name, share, seen }: Piece) => (
+    <span key={id} className="sx-key-piece" data-look={look} data-named={!!name || undefined} data-seen={seen || undefined} title={says}>
       <span className="sx-key-piece-body">
         {look === 'todo' ? null : (
           <>

@@ -15,14 +15,12 @@ interface DevDoor {
   from: string
   /** The place of the Dev page you were in last. */
   last: string
-  /** Something was opened from the Dev page, so there is one press back to it. */
-  away: boolean
   /** The state opened last. */
   state: { id: string; name: string } | null
 }
 
 const KEY = 'syntax.dev.page.v1'
-const START: DevDoor = { from: '/', last: '/dev', away: false, state: null }
+const START: DevDoor = { from: '/', last: '/dev', state: null }
 let door: DevDoor | null = null
 /** How far back in this page's history you were. Null when you came by a fresh page, which has no way back to count. */
 let steps: number | null = null
@@ -66,7 +64,7 @@ export function enterDev(go: Go): void {
   window.setTimeout(() => onceHistoryIsStill(() => {
     steps = stepsBehind()
     const { last } = read()
-    changeDoor({ from, away: false })
+    changeDoor({ from })
     go(last)
   }), readPile().length ? 60 : 0)
 }
@@ -79,12 +77,6 @@ export function leaveDev(go: Go): void {
   if (changedHere()) freshPage.open(from)
   else if (back > 0) window.history.go(-back)
   else go(from)
-}
-
-/** Out of the Dev page to something it opens, with one press back. */
-export function openFromDev(path: string): void {
-  changeDoor({ away: true })
-  freshPage.open(path)
 }
 
 /** Forgets what is in memory, as a fresh page does. */

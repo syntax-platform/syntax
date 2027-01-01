@@ -10,7 +10,7 @@ import { useDrag } from '../core/drag'
 import { Question } from '../core/Question'
 import { Slider } from '../core/Slider'
 import { Handles, type Hand } from './Handles'
-import { between, canHold, handlesFor, isStraight, placeOf, stopsOf, valueAt } from './grips'
+import { between, canHold, handlesFor, isStraight, placeOf, stopNear, stopsOf } from './grips'
 import { around, firstLine, NEXT, placeLabels, plateOf, widthOf, type Blot, type Label, type Spot } from './labels'
 import { Landed, type Drop } from './Landed'
 import { Picks, type PointPick } from './Picks'
@@ -23,7 +23,7 @@ import { useTyped, type Growth } from './typed'
 import { useSheet } from './useSheet'
 import { blotsOf, byHand, handleName, sampled } from './curves'
 import { numbersOf, type AxisNumber } from './numbers'
-import { leanOf, nearestOn, restAt, slantAt, stepOf } from './ride'
+import { leanOf, nearestOn, restAt, slantAt, stepOf, turnedAt } from './ride'
 import { clamp, filledAcross, filledOut, format, isSmall, pathOf, round, ruling, smallFoot, stepsBetween, viewOf, type Even, type View } from './view'
 import { useLowPhone, usePhone } from '../../../ui/useMedia'
 import './plot.css'
@@ -383,6 +383,7 @@ export function Plot({ input, context, large, fills, taps, small, landing, place
     const point = input.points.find(item => item.name === grip.id)
     // It keeps its distance from the finger, so taking hold never moves it, also while it still comes to rest.
     let off = { x: 0, y: 0 }
+    const turned: Values = { ...latest.current }
     drag(event, {
       lift() {
         const now = seenNow.current(grip.id)
@@ -408,15 +409,17 @@ export function Plot({ input, context, large, fills, taps, small, landing, place
           }
         }
         const under = settled(input, next)
+        const step = handle ? input.sliders.find(slider => slider.name === handle.slider)!.step : point!.step
+        const keys = handle ? [handle.slider] : [`${grip.id}.x`, ...(point!.on ? [] : [`${grip.id}.y`])]
+        const stepped = (key: string, rest: (value: number) => number) => stepOf(under[key]!, now[key]!, turned[key]!, step, rest)
         // The handle and the picture stay on the step their numbers say, and snap over to the next together (N228).
         flushSync(() => {
           clicking(() => {
-            if (handle) set(handle.slider, stepOf(under[handle.slider]!, now[handle.slider]!, valueAt(input, now, handle, at, view.scale)))
-            else movePoint(grip.id, ...(['x', 'y'] as const).map(axis => { const key = `${grip.id}.${axis}`; return stepOf(under[key]!, now[key]!, within(under[key]!, point!, axis)) }) as [number, number])
+            if (handle) set(handle.slider, stepped(handle.slider, value => stopNear(input, handle.slider, value)))
+            else movePoint(grip.id, ...(['x', 'y'] as const).map(axis => stepped(`${grip.id}.${axis}`, value => within(value, point!, axis))) as [number, number])
           })
           const rest = latest.current
-          const step = handle ? input.sliders.find(slider => slider.name === handle.slider)!.step : point!.step
-          const keys = handle ? [handle.slider] : [`${grip.id}.x`, ...(point!.on ? [] : [`${grip.id}.y`])]
+          for (const key of keys) turned[key] = turnedAt(under[key]!, now[key]!, rest[key]!, turned[key]!, step)
           hold(rest, Object.fromEntries(keys.map(key => [key, leanOf(under[key]!, rest[key]!, step)])))
         })
       },

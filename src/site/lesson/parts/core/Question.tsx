@@ -47,7 +47,7 @@ export function Question({ text, before, how, id, teach }: { text: string; teach
       <div className="sx-question" id={id} data-long={plain(told + ask + under).length > HEADLINE || undefined} data-story={Boolean(teach || told || under) || undefined}>
         {teach && <LessonWords text={teach} />}
         <Facts text={told} />
-        <p className="sx-page-prompt"><Rich text={ask} full /></p>
+        <p className="sx-page-prompt"><Rich text={ask} asks /></p>
         <Facts text={under} />
         {how ? <p className="sx-page-how">{how}</p> : null}
       </div>

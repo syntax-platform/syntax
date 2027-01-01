@@ -219,7 +219,7 @@ export async function openDevState(id: DevStateId, signOut: () => Promise<boolea
   const route = state.open()
   keepDevPresses(state.presses)
   const fromDev = devPlace(window.location.pathname) !== null
-  changeDoor({ state: { id, name: `${state.group}, ${state.label}` }, away: fromDev })
+  changeDoor({ state: { id, name: `${state.group}, ${state.label}` } })
   skipIntroOnNextLoad()
   // A fresh page, so no sheet or half-finished screen from the old state is left over.
   loadPage(route, fromDev)

@@ -1,0 +1,29 @@
+/* A page while it is read aloud (ReadAloud.tsx). */
+::highlight(sx-unsaid) { color: color-mix(in srgb, var(--sx-ink) 42%, transparent); }
+.sx-lesson-page:has(> .sx-voice-ink) { position: relative; isolation: isolate; }
+.sx-voice-ink { position: absolute; inset: 0; pointer-events: none; }
+.sx-voice-mark, .sx-voice-pen { position: absolute; top: 0; left: 0; opacity: 0; }
+.sx-voice-mark { z-index: -1; border-radius: 7px; background: color-mix(in srgb, var(--accent, var(--sx-accent)) 20%, transparent); transform-origin: left; transition: opacity 160ms; }
+.sx-voice-pen { overflow: visible; transition: opacity 160ms; }
+.sx-voice-pen path { fill: none; stroke: var(--accent, var(--sx-accent)); stroke-width: 2.6px; stroke-linecap: round; vector-effect: non-scaling-stroke; transform-box: fill-box; transform-origin: center; }
+:is(.sx-voice-mark, .sx-voice-pen)[data-shown] { opacity: 1; }
+.sx-voice-pen { z-index: 1; }
+
+.sx-lesson-shelf > .sx-voice-key.sx-voice-key { left: calc(50% + var(--key-half, 170px) + 12px); right: auto; }
+.sx-voice-key > span { width: 48px; padding: 0; }
+.sx-voice-bars { display: flex; align-items: center; gap: 3px; height: 20px; }
+.sx-voice-bars > i { width: 4px; height: 20px; border-radius: 2px; background: currentColor; transform: scaleY(.35); animation: sx-voice-bar 620ms ease-in-out infinite alternate; }
+.sx-voice-bars > i:nth-child(2) { animation-delay: -410ms; }
+.sx-voice-bars > i:nth-child(3) { animation-delay: -190ms; }
+@keyframes sx-voice-bar { to { transform: scaleY(1); } }
+/* In the bar of a page that fills the screen it stands beside Back. */
+.sx-foot-bar-keys > .sx-voice-key.sx-voice-key > span { width: 48px; }
+@media (prefers-reduced-motion: reduce) {
+  .sx-voice-bars > i { animation: none; transform: scaleY(.7); }
+}
+@media (max-width: 639px) {
+  .sx-lesson-shelf > .sx-voice-key.sx-voice-key { left: auto; right: var(--side); }
+  .sx-voice-key.sx-voice-key > span { width: 56px; }
+  .sx-lesson-shelf:has(> .sx-voice-key) > .sx-key { width: calc(100% - 68px); margin-right: 68px; }
+  .sx-lesson-shelf:has(> .sx-voice-key):has(> .sx-turn-back[data-near]) > .sx-key { width: calc(100% - 136px); margin-inline: 68px; }
+}

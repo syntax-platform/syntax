@@ -92,6 +92,12 @@ export const LABS = {
     description: "Do a teacher's own question by hand, with paper beside it to type and draw on. It opens from the menu, and is kept on this device only.",
     rollout: 'opt-in',
   },
+  readAloud: {
+    id: 'readAloud',
+    title: 'Read Aloud',
+    description: 'A voice reads each page, and the words light up as they are said. Only for a course that has been recorded.',
+    rollout: 'opt-in',
+  },
   fullLessons: {
     id: 'fullLessons',
     title: 'Full Lessons',

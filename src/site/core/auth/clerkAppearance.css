@@ -29,7 +29,7 @@
 }
 
 .sx-ck-card {
-  gap: 24px;
+  gap: var(--ck-gap, 24px);
   background: transparent;
   border: 0;
   box-shadow: none;
@@ -72,14 +72,15 @@
 }
 
 .sx-ck-main {
-  gap: 20px;
+  gap: var(--ck-gap, 20px);
 }
 
 /* --- Other ways in: the outlined capsule ---------------------------------- */
 
-/* One over the other at every width, so neither is squeezed and their words are never cut. */
+/* One over the other, so neither is squeezed and their words are never cut. Beside each other on a sign-in screen that
+   is short (welcome.css), where each is one word. */
 .sx-ck-social {
-  grid-template-columns: minmax(0, 1fr) !important;
+  grid-template-columns: var(--ck-ways, minmax(0, 1fr)) !important;
   gap: 10px;
 }
 
@@ -156,7 +157,12 @@
 /* --- Fields ------------------------------------------------------------------ */
 
 .sx-ck-form {
-  gap: 18px;
+  gap: var(--ck-form-gap, 18px);
+}
+
+/* Clerk sets 24 between two fields, and a short screen has less. */
+.sx-ck-row + .sx-ck-row {
+  margin-top: calc(var(--ck-rows, 24px) - 24px);
 }
 
 .sx-ck-label {
@@ -166,7 +172,7 @@
 }
 
 .sx-ck-input {
-  min-height: 48px;
+  min-height: var(--ck-field, 48px);
   padding-inline: 14px;
   /* A field must read as a field on its own, with no box around the form. */
   border: 1px solid var(--sx-control-border) !important;
@@ -231,7 +237,7 @@
   /* Drawn as Syntax's raised key (ui/key): the same face, side, ink and press, so the sign-in form
      speaks the site's one language. Only transform moves (N41). Its shadow is marked
      important: Clerk's own rule for a solid button draws a blue ring and is more specific than a class. */
-  min-height: 52px;
+  min-height: var(--ck-key, 52px);
   margin-bottom: 4px;
   border: 0;
   border-radius: 24px;
@@ -357,7 +363,7 @@
 
 .sx-ck-footer.sx-ck-flat {
   margin-top: 4px;
-  padding-top: 14px;
+  padding-top: var(--ck-foot, 14px);
   border-top: 0;
 }
 

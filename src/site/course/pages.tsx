@@ -9,7 +9,7 @@ import { Above, Facts, Question, type AboveParts } from '../lesson/parts/core/Qu
 import { Rich } from '../lesson/parts/core/Rich'
 import { LessonWords } from '../lesson/parts/core/LessonWords'
 import { plain } from '@syntax-platform/course/parts/core/text'
-import { AnswerTile, inRow, lineOf, type TileLook } from '../lesson/parts/core/AnswerTile'
+import { AnswerTile, inHandRow, inRow, lineOf, type TileLook } from '../lesson/parts/core/AnswerTile'
 import { usePhone } from '../ui/useMedia'
 import { stacked } from '../lesson/parts/core/fractions'
 import { useGlad } from '../lesson/parts/core/glad'
@@ -35,6 +35,7 @@ import { GraphPicture, PlotPage, type Placed, type Writing } from '../lesson/par
 import { ChoosePointsPage } from '../lesson/parts/plot/ChoosePoints'
 import { LogicGatesPage } from '../lesson/parts/gates/LogicGates'
 import { MoveShapePage } from '../lesson/parts/plot/MoveShape'
+import { graphOfWords } from '../lesson/parts/plot/saidGraph'
 import { DriveRoverPage } from '../lesson/parts/rover/DriveRover'
 import { ProblemPage } from '../lesson/parts/problem/ProblemPage'
 import { SolutionPage } from '../lesson/parts/solution/SolutionPage'
@@ -77,16 +78,18 @@ function TextPage({ page, context }: { page: PageDoc; context: PageContext }) {
       </>
     )
   }
-  const was = before.length ? undefined : context.earlier?.at(-1)
   const body = input.body ?? ''
+  const said = before.length ? null : graphOfWords(`${wordsOf(page.before)}\n${body}`)
+  const was = before.length || said ? undefined : context.earlier?.at(-1)
   /** Up to about three lines, with no picture over them. */
-  const brief = !was && !before.length && !/\n/.test(body.trim()) && plain(body).length <= BRIEF
+  const brief = !was && !said && !before.length && !/\n/.test(body.trim()) && plain(body).length <= BRIEF
   return (
-    <div className="sx-lesson-group" data-testid="page-text" data-brief={brief || undefined}>
+    <div className="sx-lesson-group" data-testid="page-text" data-brief={brief || undefined} data-explains={said ? '' : undefined}>
       {was ? <><SolvedPicture page={was} /><Recap page={was} /></> : null}
       {title}
       {before.map((item, i) => <Roomy key={i} item={item}><Content item={item} drawn={STILL} /></Roomy>)}
       <div className="sx-page-text"><LessonWords text={body} /></div>
+      {said ? <div className="sx-page-view sx-lesson-view"><Content item={{ plot: said }} drawn={STILL} /></div> : null}
     </div>
   )
 }
@@ -114,6 +117,9 @@ function choiceLook(id: string, input: ChooseOneInput, { answer, tried }: PageCo
   return id === value ? 'picked' : undefined
 }
 
+/** More lines of code than this need the height that answers under each other would take. */
+const CODE_OVER_STACK = 6
+
 function ChooseOnePage({ page, context }: { page: PageDoc; context: PageContext }) {
   const { input, before = [] } = page as { input: ChooseOneInput; before?: PageContent[] }
   const says = siteLessonTypes.get('choose-one')!.question!.says!
@@ -136,7 +142,8 @@ function ChooseOnePage({ page, context }: { page: PageDoc; context: PageContext 
   const stop = Math.max(0, looks.includes('picked') ? looks.indexOf('picked') : closed.indexOf(false))
   const seen = figures.some(isSeen)
   const phone = usePhone()
-  const across = graphs ? 2 : inRow(input.choices, 0, phone)
+  const beside = inHandRow(phone, seen || lines.length > CODE_OVER_STACK || figures.length > (lines.length ? 1 : 0), inRow(input.choices, 0, phone), input.choices)
+  const across = graphs ? 2 : beside['data-in']
   const glad = useGlad(context.answer.evaluation === 'correct')
   const pick = (index: number) => {
     if (!closed[index]) context.setAnswer({ value: input.choices[index]!.id, evaluation: 'unsubmitted' })
@@ -190,7 +197,7 @@ function ChooseOnePage({ page, context }: { page: PageDoc; context: PageContext 
             ))}
           </div>
         </div>
-      ) : <div ref={group} className="sx-page-choices" data-in={across} style={{ ...glad, '--longest': Math.max(...input.choices.map(choice => lineOf(choice.label))) } as CSSProperties} role="radiogroup" aria-labelledby={id} onKeyDown={onKeyDown}>
+      ) : <div ref={group} className="sx-page-choices" {...beside} style={{ ...glad, '--longest': Math.max(...input.choices.map(choice => lineOf(choice.label))) } as CSSProperties} role="radiogroup" aria-labelledby={id} onKeyDown={onKeyDown}>
         {input.choices.map((choice, index) => {
           const look = looks[index]
           return (

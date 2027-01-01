@@ -9,7 +9,9 @@ import { sceneArrived } from '../shell/space/scenes'
  */
 const CLEAR_MS = 260
 const MOVE_MS = 560
-const PAST_MS = 160
+const PAST_MS = 230
+/** The bar's corner comes down from above Home, where nothing else moves. */
+const CORNER_MS = 480
 const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)'
 
 /** Home's S while it is closed (opened, it is two halves in two places), or the sign-in screen's. */
@@ -68,11 +70,12 @@ async function pageIsWhole(boot: HTMLElement) {
   finishArrivals(boot)
 }
 
-/** From the S to a page without one, in one step. */
+/** From the S to a page without one, all of it as one picture: on their own, the S and its ground are seen through. */
 async function clearTo(boot: HTMLElement) {
   boot.style.pointerEvents = 'none'
   await boot.animate?.([{ opacity: 1 }, { opacity: 0 }], { duration: prefersReducedMotion() ? 0 : 240, easing: 'ease-out' }).finished.catch(() => undefined)
   boot.remove()
+  boot.style.pointerEvents = ''
 }
 
 /** Never longer than `most`, so that a slow network does not hold the page back. */
@@ -82,6 +85,18 @@ const within = (most: number, wait: Promise<unknown> | undefined) =>
 const FONTS_MOST_MS = 220
 /** Without its picture Home is an empty colour, so it is waited for longer than letters are. */
 const SCENE_MOST_MS = 1500
+
+/** A pointer that only lies where Home's S appears has not pointed at it, so its ground stays as it is until that moves. */
+function calm(own: HTMLElement) {
+  const key = own.parentElement!
+  key.dataset.calm = ''
+  const moved = ({ movementX, movementY, pointerType }: PointerEvent) => {
+    if (pointerType === 'mouse' && !movementX && !movementY) return
+    delete key.dataset.calm
+    window.removeEventListener('pointermove', moved)
+  }
+  window.addEventListener('pointermove', moved)
+}
 
 /** Hands the S over to the page that is on screen now. */
 export async function leaveBoot(): Promise<void> {
@@ -99,8 +114,10 @@ export async function leaveBoot(): Promise<void> {
   if (document.documentElement.dataset.boot === 'still') return changeOver(boot)
   if (document.documentElement.dataset.boot !== 'middle') {
     await pageIsWhole(boot)
-    if (document.documentElement.dataset.boot !== 'alone' || !landing()) return clearTo(boot)
+    if (document.documentElement.dataset.boot !== 'alone') return clearTo(boot)
   }
+  const own = landing()
+  if (!own) return clearTo(boot)
   const mark = boot.querySelector<HTMLElement>('.boot-s')
   const ground = boot.querySelector<HTMLElement>('.boot-ground')
   if (!mark || !ground || prefersReducedMotion() || document.hidden || typeof mark.animate !== 'function') return boot.remove()
@@ -110,9 +127,8 @@ export async function leaveBoot(): Promise<void> {
   if (ownedTravel) root.dataset.travel = 'boot'
   boot.style.pointerEvents = 'none'
   boot.removeAttribute('role')
-  const own = landing()
-  // On a page with words where the S begins, they come once it is past them.
-  const delay = root.dataset.boot === 'alone' ? PAST_MS : 0
+  // Everywhere but on Home there are words where the S goes, and they come once it is past them.
+  const delay = own.closest('.sx-home-mark') ? 0 : PAST_MS
   const clear = ground.animate([{ opacity: 1 }, { opacity: 0 }], { duration: CLEAR_MS, delay, easing: 'ease-out', fill: 'both' })
   const moves = [clear]
   const slow = boot.querySelector<HTMLElement>('.boot-slow')
@@ -122,26 +138,27 @@ export async function leaveBoot(): Promise<void> {
     const now = getComputedStyle(half).transform
     if (now !== 'none') moves.push(half.animate([{ transform: now }, { transform: 'none' }], { duration: MOVE_MS, easing: EASE, fill: 'both' }))
   }
-  if (own) {
-    const from = mark.getBoundingClientRect()
-    const to = own.getBoundingClientRect()
-    if (Math.abs(from.left - to.left) + Math.abs(from.top - to.top) + Math.abs(from.width - to.width) > 1) {
-      own.style.visibility = 'hidden'
-      const move = `translate(${to.left - from.left}px, ${to.top - from.top}px) scale(${to.width / from.width})`
-      moves.push(mark.animate([{ transform: 'none' }, { transform: move }], { duration: MOVE_MS, easing: EASE, fill: 'both' }))
-    }
-  } else {
-    moves.push(mark.animate([{ opacity: 1 }, { opacity: 0 }], { duration: CLEAR_MS, easing: 'ease-out', fill: 'both' }))
+  // Never both at once: two edges on each other are heavier than one.
+  own.style.visibility = 'hidden'
+  calm(own)
+  const from = mark.getBoundingClientRect()
+  const to = own.getBoundingClientRect()
+  if (Math.abs(from.left - to.left) + Math.abs(from.top - to.top) + Math.abs(from.width - to.width) > 0.1) {
+    const move = `translate(${to.left - from.left}px, ${to.top - from.top}px) scale(${to.width / from.width})`
+    moves.push(mark.animate([{ transform: 'none' }, { transform: move }], { duration: MOVE_MS, easing: EASE, fill: 'both' }))
   }
+  const corner = root.dataset.boot === 'middle' && document.querySelector<HTMLElement>('.sx-shell-tools')
+  const comes = corner ? corner.animate([{ translate: '0 -110%' }, { translate: 'none' }], { duration: CORNER_MS, easing: EASE, fill: 'backwards' }) : undefined
   mark.style.transformOrigin = '0 0'
   // Hold at frame 0 until the next compositor-ready frame so a heavy first paint never eats the opening curve.
-  startSynced(moves, () => boot.isConnected)
+  startSynced(comes ? [...moves, comes] : moves, () => boot.isConnected)
   try {
     await Promise.allSettled(moves.map(move => move.finished))
   } finally {
-    if (own) own.style.visibility = ''
+    own.style.visibility = ''
     boot.remove()
     for (const move of moves) move.cancel()
+    mark.style.transformOrigin = ''
     boot.style.pointerEvents = ''
     if (ownedTravel && root.dataset.travel === 'boot') delete root.dataset.travel
   }
@@ -151,7 +168,7 @@ export async function leaveBoot(): Promise<void> {
 export function raiseBoot(): HTMLElement | null {
   if (!layer || layer.isConnected) return null
   document.documentElement.dataset.boot = 'middle'
-  document.body.append(layer)
+  document.body.prepend(layer)
   layer.animate([{ opacity: 0 }, { opacity: 1 }], { duration: CLEAR_MS, easing: 'ease-out' })
   return layer
 }

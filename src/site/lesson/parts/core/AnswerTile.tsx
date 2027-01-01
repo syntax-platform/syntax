@@ -40,9 +40,21 @@ export function lineOf(label: string): number {
  *  `beside`, a sign comes after words that stand in the middle, and no word may be broken to make room for it. */
 export function inRow(choices: readonly { label: string }[], lead = 0, beside = false): 1 | 2 | 3 {
   const longest = Math.max(...choices.map(choice => lineOf(choice.label))) + lead
+  // A number may fill its third. A word of four letters would be broken there.
+  if (choices.length === 3 && beside && choices.some(choice => !choice.label.includes('$') && /\p{L}{4}/u.test(choice.label))) return 1
   if (choices.length === 3) return longest <= (beside ? 4.2 : 7) ? 3 : 1
   if (beside && choices.some(choice => (choice.label.includes('$') ? [choice.label] : choice.label.split(/\s+/)).some(word => lineOf(word) > 10))) return 1
   return choices.length % 2 === 0 && longest <= 13 ? 2 : 1
+}
+
+/** A few letters, a number, a word or two: written large in the middle. */
+const SHORT = 13
+
+/** In a hand answers stand one under the other, each as wide as the page, and take the height there is (fit.ts). Side by side
+ *  they are only where a picture over them needs that height. */
+export function inHandRow(phone: boolean, needsHeight: boolean, across: 1 | 2 | 3, choices: readonly { label: string }[]) {
+  const fills = phone && !needsHeight
+  return { 'data-in': fills ? 1 as const : across, 'data-fills': fills ? '' : undefined, 'data-across': fills && across > 1 ? across : undefined, 'data-short': fills && choices.every(choice => lineOf(choice.label) <= SHORT) ? '' : undefined }
 }
 
 export interface AnswerTileProps {

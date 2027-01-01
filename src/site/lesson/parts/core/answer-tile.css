@@ -15,6 +15,11 @@
   font: 500 var(--story)/1.4 var(--sx-font-sans); font-variant-numeric: normal; text-align: center; text-wrap: balance; white-space: normal;
   transition: color var(--turn, 300ms) ease;
 }
+/* One under the other in a hand: as tall as the page has room for, and what is short is large and in the middle. */
+.sx-lesson-page .sx-one .sx-page-choices[data-fills] { grid-auto-rows: var(--answer-rows, 1fr); }
+.sx-lesson-page .sx-one .sx-page-choices[data-fills] .sx-page-choice.sx-solid { min-height: var(--answer-row, var(--row)); }
+.sx-lesson-page .sx-one:not(.sx-many) .sx-page-choices[data-in='1'][data-short] .sx-page-choice.sx-solid { padding-left: var(--room); font-weight: 600; text-align: center; }
+.sx-lesson-page .sx-one .sx-page-choices[data-in='1'][data-short] .sx-page-choice.sx-solid { font-size: calc(var(--story) * var(--answer-large, 1)); }
 /* A fraction, a root or a power stands at least 10 clear of the edges, on a full page too. */
 .sx-lesson-page .sx-one .sx-page-choices .sx-page-choice.sx-solid:has(.mfrac, .sqrt, .msupsub) { --air: 14px; }
 /* In a sentence a fraction keeps clear of the line under it too, and what it keeps is a part of that air. */

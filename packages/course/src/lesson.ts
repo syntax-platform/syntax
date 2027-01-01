@@ -270,8 +270,25 @@ export class LessonEngine {
     }) as LessonSave
   }
 
-  read() {
-    const page = this.current
+  /** The pages that are done and behind the learner, in the order of the lesson. */
+  get done(): string[] {
+    return this.pages.filter(page => page.visit.phase === 'passed').map(page => page.doc.id)
+  }
+
+  /** A page that is done, as it was left, to look at again. The learner's place in the lesson stays where it is. */
+  look(id: string): LessonReading | null {
+    const page = this.pages.find(({ doc, visit }) => doc.id === id && visit.phase === 'passed')
+    if (!page) return null
+    const { visit } = page
+    page.visit = { ...visit, phase: page.graded ? 'right' : 'read' }
+    try {
+      return this.read(page)
+    } finally {
+      page.visit = visit
+    }
+  }
+
+  read(page = this.current) {
     const v = page?.visit
     const q = page?.rules
     const input = page?.doc.input

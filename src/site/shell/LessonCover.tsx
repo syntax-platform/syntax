@@ -59,8 +59,10 @@ function Cover({ run }: { run: LessonDoorRun }) {
 
     const open = async () => {
       const grow = track(sheet.animate([{ transform: squeezedInto(run.from) }, { transform: 'none' }], { duration: OPEN_MS, easing: EASE, fill: 'both' }))
+      // Over what is written there its colour comes, and is not suddenly there.
+      const colour = track(sheet.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 100, easing: 'ease-out', fill: 'backwards' }))
       const wordsIn = track(words.animate([{ opacity: 0, transform: 'translateY(28px)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: 110, easing: EASE, fill: 'both' }))
-      stops.push(startSynced([grow, wordsIn], () => !gone))
+      stops.push(startSynced([grow, colour, wordsIn], () => !gone))
       // Escape before the window is covered turns the same movement round.
       const stay = onEscape(() => {
         if (underway || gone) return
@@ -84,9 +86,10 @@ function Cover({ run }: { run: LessonDoorRun }) {
       await arrival.promise
       await frames(2)
       if (gone) return
-      movesFor(240)
-      const wordsOut = track(words.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-20px)' }], { duration: 160, easing: 'ease-out', fill: 'forwards' }))
-      const fadeOut = track(sheet.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, easing: 'ease-out', fill: 'forwards' }))
+      // The name has gone before the lesson is seen, or two texts lie over each other.
+      movesFor(320)
+      const wordsOut = track(words.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-20px)' }], { duration: 120, easing: 'ease-in', fill: 'forwards' }))
+      const fadeOut = track(sheet.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, delay: 80, easing: 'ease-out', fill: 'forwards' }))
       stops.push(startSynced([wordsOut, fadeOut], () => !gone))
       await fadeOut.finished
       endLessonDoorRun(run.id)

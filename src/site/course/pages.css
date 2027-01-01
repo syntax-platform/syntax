@@ -13,14 +13,44 @@
 .sx-page-facts { font-size: var(--ask, var(--story, 18px)); line-height: 1.5; text-wrap: pretty; }
 .sx-page-how { font-size: var(--story, 18px); line-height: 1.5; text-wrap: pretty; }
 .sx-page-how { color: color-mix(in srgb, var(--sx-ink-muted) 65%, var(--sx-ink)); }
-.sx-page-text { display: flex; flex-direction: column; gap: 12px; margin: 0; font-size: var(--read); line-height: 1.55; text-wrap: pretty; }
+.sx-page-text { --apart: 1.15em; display: flex; flex-direction: column; margin: 0; font-size: var(--read); line-height: 1.55; text-wrap: pretty; }
+.sx-page-text > .sx-page-title { margin-bottom: 14px; }
+/* Each thought stands clear of the next. What a line leads up to, a sum or a list, stays close under it. */
+.sx-page-text > .sx-lesson-words { gap: var(--apart); }
+.sx-page-text > .sx-lesson-words > p + :is(.sx-steps, ul, ol) { margin-top: calc(0.75em - var(--apart)); }
+.sx-page-text > .sx-lesson-words > .sx-steps.sx-steps { margin-bottom: 0.2em; }
+.sx-page-text > .sx-lesson-words > .sx-steps.sx-steps[data-alone] { padding-block: 26px; }
+/* A list is things to do or to keep apart, so each has a row, and a number that is seen. */
+.sx-page-text > .sx-lesson-words > :is(ul, ol):not(.sx-steps) { gap: 0; padding: 0; list-style: none; counter-reset: item; }
+.sx-page-text > .sx-lesson-words > :is(ul, ol):not(.sx-steps) > li { position: relative; padding: 0.62em 0 0.62em 2.2em; border-top: 1px solid color-mix(in srgb, var(--sx-ink) 9%, transparent); line-height: 1.4; }
+.sx-page-text > .sx-lesson-words > :is(ul, ol):not(.sx-steps) > li:first-child { border-top: 0; }
+.sx-page-text > .sx-lesson-words > ul > li { padding-left: 1.3em; }
+.sx-page-text > .sx-lesson-words > ul > li::before { content: ''; position: absolute; top: 1.14em; left: 0.1em; width: 8px; height: 8px; border-radius: 3px; background: var(--accent, var(--sx-accent)); }
+.sx-page-text > .sx-lesson-words > ol:not(.sx-steps) > li::before { counter-increment: item; content: counter(item); position: absolute; top: 0.5em; left: 0; display: grid; place-items: center; width: 1.64em; height: 1.64em; border-radius: 50%; background: var(--sx-tint-2); font-size: 0.85em; font-weight: 650; }
+/* An explanation is read at the left, level with the middle of its picture at the right. */
+@media (min-width: 1000px) and (min-height: 501px) {
+  .sx-lesson-column:not([data-side='right'], [data-side='top']):has(.sx-lesson-group[data-explains]) { --sides: var(--beside) minmax(0, 1fr); --words-at: 1; --picture-at: 2; }
+  .sx-lesson-column.sx-lesson-column:not([data-side='top']) .sx-lesson-group[data-explains] { grid-template-rows: minmax(0, 1fr) auto auto minmax(0, 1fr); }
+  .sx-lesson-column.sx-lesson-column:not([data-side='top']) .sx-lesson-group[data-explains] > .sx-page-title { grid-row: 2; }
+  .sx-lesson-column.sx-lesson-column:not([data-side='top']) .sx-lesson-group[data-explains] > .sx-page-text { grid-row: 3; }
+  .sx-lesson-column.sx-lesson-column:not([data-side='top']) .sx-lesson-group[data-explains] > .sx-lesson-view { grid-row: 1 / -1; }
+}
+/* With no picture the words are all there is, so they are larger. */
+.sx-lesson-group:not(:has(> .sx-lesson-view)) > .sx-page-text { font-size: calc(var(--read) * 1.12); }
 /* A title belongs to the words under it. */
-.sx-page-title + .sx-page-text { margin-top: calc(14px - var(--lesson-between)); }
+.sx-page-title + .sx-page-text { margin-top: calc(18px - var(--lesson-between)); }
 .sx-page-facts strong { font-weight: 600; }
 .sx-page-text strong { font-weight: 650; }
 .sx-page-prompt strong { font-weight: 800; }
+/* Maths in a question is as large and as heavy as its words, and never pushes their lines apart. The equation the question
+   is about stands on a line of its own. */
+.sx-page-prompt .sx-maths .katex { font-size: 1.1em; line-height: 1; }
+.sx-page-prompt .sx-maths-own { display: block; margin: 0.34em 0 0.28em; overflow-x: auto; overflow-y: hidden; letter-spacing: 0; }
+.sx-page-prompt .sx-maths-own:first-child { margin-top: 0; }
+.sx-page-prompt .sx-maths-own:last-child { margin-bottom: 0; }
+.sx-page-prompt .sx-maths-own .katex { font-size: 1.2em; line-height: 1.2; }
 /* A fraction keeps clear of the line over it. */
-.sx-page-prompt .sx-maths:has(.mfrac) { display: inline-block; padding-block: 0.3em 0.16em; }
+.sx-page-prompt .sx-maths:not(.sx-maths-own):has(.mfrac) { display: inline-block; padding-block: 0.3em 0.16em; }
 .sx-page-title { margin: 0; font-size: calc(var(--say) * 1.1); line-height: 1.2; font-weight: 750; letter-spacing: -0.022em; text-wrap: balance; }
 
 .sx-page-choices { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--lesson-near); }

@@ -105,6 +105,10 @@ export function valueAt(input: PlotInput, values: Values, handle: Handle, finger
   return best
 }
 
+/** The slider's stop nearest to a value. */
+export const stopNear = (input: PlotInput, name: string, value: number): number =>
+  stopsOf(input.sliders.find(item => item.name === name)!).reduce((best, stop) => (Math.abs(stop - value) < Math.abs(best - value) ? stop : best))
+
 /** The value that has its handle right under the finger, stop or not. */
 export function between(input: PlotInput, values: Values, handle: Handle, finger: Place, scale: readonly [number, number]): number {
   const slider = input.sliders.find(item => item.name === handle.slider)!

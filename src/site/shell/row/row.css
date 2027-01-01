@@ -126,8 +126,20 @@
   .sx-dock {
     /* From side to side of the narrowest phone, both halves of the S with it, whatever the size of text is set to. */
     --place-size: min(5.7vw, 2.1rem);
+    /* In it slows into its place, as what arrives does; out it is under way at once and does not slow before the edge. */
+    --slide: 420ms cubic-bezier(0.26, 0.7, 0.1, 1);
     /* On a page the house and the names together stand in the middle. */
     --row-aside: calc((var(--place-size) + 34px) / 2);
+  }
+
+  .sx-dock[data-at='page'] {
+    --slide: 300ms cubic-bezier(0.35, 0.15, 0.55, 0.9);
+    --house-after: 100ms;
+  }
+
+  /* From the whole S the halves are down in the row first (mark.css). */
+  .sx-dock[data-at='page'][data-home='closed'] {
+    --house-after: 230ms;
   }
 
   .sx-dock::before {
@@ -172,8 +184,13 @@
     transform: translateY(100%);
   }
 
+  /* To the side it goes on the clock of the halves (mark.css), so that neither of them ever meets a name. */
+  .sx-dock .sx-places {
+    transition: transform var(--sx-travel) var(--sx-ease-place), translate var(--slide);
+  }
+
   .sx-dock[data-at='page'] .sx-places {
-    transform: translateX(var(--row-aside));
+    translate: var(--row-aside);
   }
 
   [data-slot] {
@@ -194,13 +211,25 @@
     right: calc(100% - var(--slot) - var(--slot-gap) + 8px);
     width: calc(var(--place-size) + 30px);
     padding: 0 0 var(--bottom-safe);
-    transform: none;
-    transition: opacity 160ms ease-out;
+    transition: opacity 70ms ease-out, visibility 0s 70ms;
   }
 
-  /* The house and the halves of the S take turns. */
+  /* The house stands where the left half stood: it comes once that has gone by, and has gone before that is back. */
   .sx-dock:not([data-at='page']) .sx-dock-house {
+    transform: none;
     opacity: 0;
+  }
+
+  .sx-dock[data-at='page'] .sx-dock-house {
+    transition: opacity 140ms var(--house-after) ease-out;
+  }
+
+  .sx-dock-house > .sx-house {
+    transition: transform 260ms var(--house-after, 0s) var(--sx-ease-travel);
+  }
+
+  .sx-dock:not([data-at='page']) .sx-dock-house > .sx-house {
+    transform: scale(0.6);
   }
 
   .sx-dock-house > .sx-house {
@@ -248,10 +277,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sx-places,
+  .sx-dock .sx-places,
   .sx-dock::before,
   .sx-row-line,
-  .sx-dock .sx-dock-house {
+  .sx-dock[data-at] .sx-dock-house,
+  .sx-dock[data-at] .sx-dock-house > .sx-house {
     transition: none;
   }
 }

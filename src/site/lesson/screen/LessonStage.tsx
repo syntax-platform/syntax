@@ -13,8 +13,8 @@ export interface LessonStageProps {
   stand: Stand
   /** How tall the stage is while the shelf under it is another page's. */
   height?: number
-  /** The first page of a lesson is there with it. Every later one comes in. */
-  arrives: boolean
+  /** The side it comes in from. The first page of a lesson is there with it. */
+  arrives: 'left' | 'right' | null
   /** Something stands in the shelf: what it is, or nothing. */
   said: string
   /** What may be said about it later, for its place to be kept. */
@@ -64,7 +64,7 @@ export function LessonStage({ stand, height, arrives, said, replies = NONE, besi
     if (stand === 'gone') return pageLeaves(stage.current, onGone)
     const page = column.current
     if (stand !== 'here' || !page) return
-    if (arrives) pageArrives(page)
+    if (arrives) pageArrives(page, arrives)
     const target = page.querySelector<HTMLElement>('.sx-keypad-slot:not([aria-readonly="true"])')
       ?? page.querySelector<HTMLElement>('.sx-question, .sx-page-prompt, .sx-page-title, .sx-page-text, .sx-leaf[data-open], h1')
       ?? page

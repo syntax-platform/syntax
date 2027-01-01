@@ -108,7 +108,7 @@
 .sx-lesson-shelf[data-tone='wrong'] { --shelf: var(--sx-again-tint); --shelf-ink: var(--sx-again-text); --sign: var(--sx-again-badge); --sign-ink: var(--sx-again-badge-ink); }
 .sx-lesson-shelf:is([data-tone='shown'], [data-tone='quiet']) { --shelf: var(--sx-tint-1); --shelf-ink: var(--sx-ink); --sign: var(--sx-ink); --sign-ink: var(--sx-bg); }
 /* Before a check the page fades into the foot instead of being cut. */
-.sx-lesson-shelf:not([data-tone])::after {
+.sx-lesson-shelf:not([data-tone], [data-leaves])::after {
   content: '';
   position: absolute;
   inset: -24px 0 auto;
@@ -292,6 +292,7 @@
 /* Roomier desktops scale the stage up so lessons keep presence without stretching line lengths. */
 @media (min-width: 1200px) and (min-height: 800px) {
   .sx-lesson-bar { grid-template-columns: 1fr minmax(0, 680px) 1fr; }
+  .sx-lesson-shelf { --key-half: 200px; }
   .sx-lesson-shelf > .sx-key:not([data-size='small']) { width: 400px; height: 60px; border-radius: 28px; }
   .sx-lesson-shelf > .sx-key:not([data-size='small']) > .sx-key-face { height: 56px; border-radius: 28px; font-size: 19px; line-height: 24px; }
   .sx-lesson-column:has(.sx-code-write) { max-width: 1180px; }
@@ -349,7 +350,7 @@
   .sx-lesson { --over: 20px; }
   .sx-lesson-stage { padding: 20px 24px 20px max(24px, env(safe-area-inset-left, 0px)); }
   .sx-lesson-shelf { width: 268px; justify-content: flex-end; padding: 16px max(20px, env(safe-area-inset-right, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) 20px; overflow-y: auto; }
-  .sx-lesson-shelf:not([data-tone])::after { display: none; }
+  .sx-lesson-shelf:not([data-tone], [data-leaves])::after { display: none; }
   .sx-lesson-note { --lines: none; margin-block: auto; padding: 0 0 12px; }
   .sx-lesson-said[data-link] .sx-lesson-said-title { padding: 0; }
   .sx-lesson-link { position: static; }

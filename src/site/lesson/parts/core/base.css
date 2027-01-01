@@ -28,6 +28,7 @@
 :is(.sx-key-tile, .sx-solid) .sx-code { --beside: 0px; padding: 0; background: none; font-weight: 600; }
 .sx-code[data-short] { white-space: nowrap; }
 .sx-maths .katex { font-size: 1.2em; }
+.sx-maths[data-short] { white-space: nowrap; }
 /* Unseen lines of a root or a fraction reach over their own button, and would take the press meant for the one above. */
 button .sx-maths { pointer-events: none; }
 /* A letter in an answer stands on a colour of its own. */

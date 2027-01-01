@@ -2,7 +2,7 @@ import { notify } from '../../../notice/notify'
 import { INTRO_PLAYED_SESSION_KEY, INTRO_WELCOME_SEEN_KEY, playIntroNow } from '../../../welcome/welcomeIntro'
 import { isLabEnabled } from '../../labs'
 import { prefersReducedMotion } from '../../theme/reducedMotion'
-import { openFromDev } from './devDoor'
+import { freshPage } from './devDoor'
 
 const still = (): boolean => {
   if (!prefersReducedMotion()) return false
@@ -21,7 +21,7 @@ export const WELCOMES = [
       if (!isLabEnabled('welcomeIntro')) return void notify('Welcome Intro is off in Setup, so the first open has none.', { source: 'dev' })
       localStorage.removeItem(INTRO_WELCOME_SEEN_KEY)
       sessionStorage.removeItem(INTRO_PLAYED_SESSION_KEY)
-      openFromDev('/')
+      freshPage.open('/')
     },
   },
 ] as const

@@ -18,7 +18,7 @@ describe('signing up from a shared link', () => {
   it('names the course that opens next, on either form', () => {
     arriveOn('/course/sample-orbits-and-gravity/lesson/2?x=1')
     const up = render(<FormShape form="sign-up" />)
-    expect(screen.getByText('Free. Orbits and Gravity opens next.')).toBeTruthy()
+    expect(screen.getByText('Make a free account to open Orbits and Gravity.')).toBeTruthy()
     up.unmount()
     render(<FormShape form="sign-in" />)
     expect(screen.getByText('Sign in to open Orbits and Gravity.')).toBeTruthy()

@@ -13,7 +13,7 @@ import { StateBlock } from '../../../ui/state'
 import { logWarn } from '../../log'
 import { useSetupChanges } from '../choicesHere'
 import { devSetup } from '../devSetup'
-import { openFromDev } from './devDoor'
+import { freshPage } from './devDoor'
 import { useDev } from './devParts'
 
 const NEW = 'put-one-in'
@@ -126,7 +126,7 @@ function One({ course, putIn }: { course: SiteCourse; putIn: boolean }) {
         </div>
       </header>
       <div className="dv-doings">
-        <Key size="small" width="words" href={home} data-testid="dev-course-go" onClick={event => pressLink(event, () => openFromDev(home))}>Open Course</Key>
+        <Key size="small" width="words" href={home} data-testid="dev-course-go" onClick={event => pressLink(event, () => freshPage.open(home))}>Open Course</Key>
         <CopyKey words={() => window.location.origin + home} label="Copy Link" testId="dev-course-copy" />
         {putIn && <Key size="small" width="words" tone="quiet" data-testid="dev-course-remove" onClick={() => setAsking(true)}>Take Out</Key>}
       </div>
@@ -136,7 +136,7 @@ function One({ course, putIn }: { course: SiteCourse; putIn: boolean }) {
           const pages = lesson.pages?.length ?? 0
           return (
             <li key={lesson.id}>
-              <a href={at} data-testid={`dev-lesson-${lesson.id}`} onClick={event => pressLink(event, () => openFromDev(at))}>
+              <a href={at} data-testid={`dev-lesson-${lesson.id}`} onClick={event => pressLink(event, () => freshPage.open(at))}>
                 <span>{i + 1}</span>
                 <b>{lesson.name}</b>
                 <small>{pages} {pages === 1 ? 'page' : 'pages'}</small>

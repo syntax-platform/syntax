@@ -42,10 +42,13 @@ const LEAD = /(^|[^\p{L}\d])(\p{L}{1,3}) (?=\d{1,3}(?![\p{L}\d]))/gu
 
 const MINUS = /(^|[\s([{=<>+*/×÷,;:~≈≤≥])-(?=[.,]?\d)/g
 
+/** One letter and its hyphen stay with the word they name: x-axis, y-intercept. */
+const NAMED = /(^|[^\p{L}\d])(\p{L})-(?=\p{L}{2})/gu
+
 /** A number stays on one line with its unit, and with a short word before it: "3 cm", "20 °C", "1 and 0". A hyphen that
  *  makes a number less than zero is drawn as a minus sign, as the pictures draw it. A date and "well-known" keep theirs. */
 export function keepNumbers(words: string): string {
-  return words.replace(MINUS, '$1\u2212').replace(UNIT, '$1\u00a0').replace(LEAD, '$1$2\u00a0')
+  return words.replace(MINUS, '$1\u2212').replace(UNIT, '$1\u00a0').replace(LEAD, '$1$2\u00a0').replace(NAMED, '$1$2-\u2060')
 }
 
 const CLOSES = /^[,.;:!?)\]”"]+/
@@ -60,13 +63,21 @@ const Code = ({ children, before = '', after = '' }: { children: string; before?
 const codeIn = (words: string, before: string, after: string) => words.split(/`([^`]+)`/).map((part, i, parts) =>
   i % 2 ? <Code key={i} before={parts[i - 1] || (i === 1 ? before : '')} after={parts[i + 1] || (i === parts.length - 2 ? after : '')}>{part}</Code> : keepNumbers(part))
 
-/** `full` is for words that stand alone on a tile: a formula there is drawn at its full height, not squeezed into a line. */
-export function Rich({ text, full }: { text: string; full?: boolean }) {
+const EQUATION = /=|<|>|≤|≥|≈|\\(?:leq?|geq?|approx)(?![a-zA-Z])/
+/** From about "x + 5 = 12" on, an equation would break the sentence it stands in over two lines. */
+const LONG = 9
+const isLong = (latex: string) => EQUATION.test(latex) && latex.replace(/\\[a-zA-Z]+|[\s{}$]/g, '').length >= LONG
+
+/** `full` is for words that stand alone on a tile: a formula there is drawn at its full height, not squeezed into a line.
+ *  `asks` is for a question: the one equation it is about has a line of its own, and a short one is as heavy as the words. */
+export function Rich({ text, full, asks }: { text: string; full?: boolean; asks?: boolean }) {
   const all = pieces(text)
+  const long = asks ? all.flatMap((piece, i) => (piece.kind === 'maths' && isLong(piece.body) ? [i] : [])) : []
+  const own = long.length === 1 && all.length > 1 ? long[0] : undefined
   // A comma or full stop stays on the line of the formula or code it closes.
   const closing = all.map((piece, i) => {
     const before = all[i - 1]
-    return piece.kind === 'words' && (before?.kind === 'maths' || before?.kind === 'code') && before.body.length <= HELD ? CLOSES.exec(piece.body)?.[0] ?? '' : ''
+    return piece.kind === 'words' && i - 1 !== own && (before?.kind === 'maths' || before?.kind === 'code') && before.body.length <= HELD ? CLOSES.exec(piece.body)?.[0] ?? '' : ''
   })
   const wordsAt = (i: number) => (all[i]?.kind === 'words' ? all[i].body : '')
   const held = (i: number, drawn: ReactNode) => (closing[i + 1] ? <span key={i} style={{ whiteSpace: 'nowrap' }}>{drawn}{closing[i + 1]}</span> : drawn)
@@ -74,14 +85,16 @@ export function Rich({ text, full }: { text: string; full?: boolean }) {
     <>
       {all.map((piece, i) => {
         if (piece.kind === 'maths') {
-          const html = drawnMaths(full ? `\\displaystyle ${piece.body}` : piece.body)
-          return held(i, <span key={i} className="sx-maths" dangerouslySetInnerHTML={{ __html: html }} />)
+          // Its full stop is left out: the line ends by itself.
+          if (i === own) return <span key={i} className="sx-maths sx-maths-own" dangerouslySetInnerHTML={{ __html: drawnMaths(`\\displaystyle ${piece.body}`) }} />
+          const html = drawnMaths(asks ? `\\displaystyle \\boldsymbol{${piece.body}}` : full ? `\\displaystyle ${piece.body}` : piece.body)
+          return held(i, <span key={i} className="sx-maths" data-short={piece.body.length <= HELD || undefined} dangerouslySetInnerHTML={{ __html: html }} />)
         }
         if (piece.kind === 'bold') return <strong key={i}>{codeIn(piece.body, wordsAt(i - 1), wordsAt(i + 1))}</strong>
         if (piece.kind === 'stress') return <em key={i}>{keepNumbers(piece.body)}</em>
         if (piece.kind === 'term') return <dfn key={i} title={piece.definition} aria-label={`${piece.body}. ${piece.definition}`}>{piece.body}</dfn>
         if (piece.kind === 'code') return held(i, <Code key={i} before={wordsAt(i - 1)} after={wordsAt(i + 1)}>{piece.body}</Code>)
-        return <span key={i}>{keepNumbers(piece.body.slice(closing[i]!.length))}</span>
+        return <span key={i}>{keepNumbers(i - 1 === own ? piece.body.replace(/^[.,]?\s*/, '') : piece.body.slice(closing[i]!.length))}</span>
       })}
     </>
   )

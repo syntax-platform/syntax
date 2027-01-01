@@ -31,6 +31,8 @@
     --words: calc(clamp(17px, min(4.9vw, 2.5svh), 21px) - var(--tight) * 0.2px);
     --read: calc(clamp(17px, min(4.6vw, 2.4svh), 19px) - var(--tight) * 0.2px);
   }
+  /* What explains a program is read, and never gets small: a full page takes its room from the program's empty lines. */
+  .sx-lesson-column .sx-code-page { --read: clamp(17px, min(4.6vw, 2.4svh), 19px); }
 }
 :root,
 .sx-lesson-column {
@@ -172,7 +174,7 @@
 .sx-lesson-column { --ask: calc(29px - var(--less-asked, 4) * 1px); --ask-alone: 34px; --ask-alone-long: 29px; --beside-alone: 340px; }
 @media (min-width: 1200px) and (min-height: 800px) { .sx-lesson-column { --ask: calc(34px - var(--less-asked, 4) * 1.5px); --ask-alone: 42px; --ask-alone-long: 34px; --beside-alone: 400px; } }
 @media (min-width: 1600px) and (min-height: 900px) { .sx-lesson-column { --ask: calc(38px - var(--less-asked, 4) * 2px); --ask-alone: 50px; --ask-alone-long: 40px; --beside-alone: 490px; } }
-@media (max-width: 639px) { .sx-lesson-column { --ask: calc(23px - var(--less-asked, 4) * .5px); } }
+@media (max-width: 639px) { .sx-lesson-column { --ask: calc(23px - var(--less-asked, 4) * .5px + var(--more-asked, 0) * 1px); } }
 /* A short page with room to spare is set a step larger (fit.ts). */
 .sx-lesson-column[data-roomy] { --story: 18px; --lesson-one: 64px; --lesson-piece: 48px; }
 @media (min-width: 640px) { .sx-lesson-column[data-roomy] { --ask: calc(var(--ask-alone) * .88); --story: 25px; --lesson-one: 68px; --lesson-piece: 60px; --lesson-code: 20px; --lesson-code-line: 34px; --lesson-gap-tile: 52px; } }

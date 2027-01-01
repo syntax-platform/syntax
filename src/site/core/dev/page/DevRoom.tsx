@@ -3,7 +3,8 @@ import { createPortal } from 'react-dom'
 import { useLocation } from 'wouter'
 import { useAuthActions } from '../../auth/clerkAuth'
 import { takeOpenState } from '../devHome'
-import { changeDoor, enterDev, leaveDev, useDevDoor } from './devDoor'
+import { endIntro } from '../../../welcome/welcomeIntro'
+import { changeDoor, enterDev, leaveDev } from './devDoor'
 import { devPlace } from './devPlace'
 import './devRoom.css'
 
@@ -11,18 +12,21 @@ const DevPage = lazy(() => import('./DevPage'))
 
 /**
  * What every page of Dev has, whoever is signed in: Ctrl and the full stop, which opens the Dev page and leaves it again,
- * the state an address asks for, and one press back to Dev from whatever was opened there. At its own addresses, the page.
+ * the state an address asks for, and the Dev tab at the edge of every other page, however it was opened. At its own
+ * addresses, the page.
  */
 export default function DevRoom() {
   const [path, navigate] = useLocation()
   const place = devPlace(path)
   const inside = place !== null
-  const { away } = useDevDoor()
   const { signOut } = useAuthActions()
   // A card of the pretend chat runs Syntax in a frame of its own.
   const framed = window.top !== window
   const leave = useCallback(() => leaveDev(navigate), [navigate])
-  const enter = useCallback(() => enterDev(navigate), [navigate])
+  const enter = useCallback(() => {
+    endIntro()
+    enterDev(navigate)
+  }, [navigate])
 
   useEffect(() => {
     // Asked for by the address (`/?state=library-full`), or while a real account was in use: this page has Dev's own home
@@ -49,10 +53,10 @@ export default function DevRoom() {
     if (inside) changeDoor({ last: path })
   }, [inside, path])
 
-  if (place) return <Suspense fallback={null}><DevPage path={path} place={place} onNavigate={navigate} onLeave={leave} /></Suspense>
-  if (framed || !(away || path.startsWith('/dev/'))) return null
-  return createPortal(
-    <button type="button" className="dv-tab" title="Back to Dev (Ctrl .)" aria-label="Back to Dev" data-syntax-dev-layer="true" data-testid="dev-back" onClick={enter}>Dev</button>,
+  const tab = framed ? null : createPortal(
+    <button type="button" className="dv-tab" data-inside={inside || undefined} title="Dev (Ctrl .)" aria-label="Open Dev" data-syntax-dev-layer="true" data-testid="dev-back" onClick={inside ? endIntro : enter}>Dev</button>,
     document.body,
   )
+  if (!place) return tab
+  return <><Suspense fallback={null}><DevPage path={path} place={place} onNavigate={navigate} onLeave={leave} /></Suspense>{tab}</>
 }

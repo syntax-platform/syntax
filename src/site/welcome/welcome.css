@@ -1,12 +1,19 @@
 /* The sign-in screen: one column, the same place for everything in every state (WelcomeLayout.tsx).
    Nothing here starts hidden and waits for a script to show it. */
 
-/* In a short window the space round the form gives way, never its words: in proportion
-   to the window's height, so Create Account fits a 390x844 phone and a 1280x800 desk. 60 above keeps Back to Landing
-   clear of the name under it. */
+/* The whole form fits the window, Create Account too, down to 640 high on a desk and 714 on a phone; under that it
+   scrolls. In a short window the space gives way first, then the fields and keys, never the words or what a finger
+   needs. The form reads the same sizes (core/auth/clerkAppearance.css). On a phone 60 above keeps Back to Landing clear
+   of the name under it. */
 .sx-wel {
-  --wel-top: clamp(60px, 7svh, 72px);
-  --wel-bottom: clamp(16px, 3svh, 32px);
+  --wel-top: clamp(56px, 7svh, 72px);
+  --wel-bottom: clamp(8px, 3.4svh - 14px, 32px);
+  --ck-gap: clamp(12px, 4.6svh - 18px, 24px);
+  --ck-rows: clamp(14px, 5.4svh - 24px, 24px);
+  --ck-form-gap: clamp(16px, 1.2svh + 7px, 18px);
+  --ck-field: clamp(44px, 1.6svh + 33px, 48px);
+  --ck-key: clamp(46px, 2.4svh + 30px, 52px);
+  --ck-foot: clamp(0px, 7svh - 46px, 14px);
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -15,10 +22,16 @@
   background: var(--sx-bg);
 }
 
+@media (max-height: 860px) {
+  .sx-wel {
+    --ck-ways: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .sx-wel-column {
   display: flex;
   flex-direction: column;
-  gap: clamp(12px, 2.3svh, 24px);
+  gap: clamp(12px, 5svh - 22px, 24px);
   width: 100%;
   max-width: 400px;
   margin-inline: auto;
@@ -26,7 +39,7 @@
 
 /* The S leads the screen. The start-up screen's S lands on it (core/boot.ts). */
 .sx-wel-mark {
-  --mark-size: clamp(64px, 10svh, 88px);
+  --mark-size: clamp(44px, 17svh - 77px, 88px);
   display: flex;
   justify-content: center;
   margin: 0;
@@ -86,8 +99,9 @@
 
 .sx-wel-shape-social {
   display: grid;
+  grid-template-columns: var(--ck-ways, minmax(0, 1fr));
   gap: 10px;
-  margin-top: 25px;
+  margin-top: var(--ck-gap);
 }
 
 .sx-wel-shape-or {
@@ -95,7 +109,7 @@
   align-items: center;
   gap: 12px;
   height: 18px;
-  margin-top: 20px;
+  margin-top: var(--ck-gap);
 }
 
 .sx-wel-shape-or::before,
@@ -110,11 +124,11 @@
   display: flex;
   flex-direction: column;
   gap: 7.5px;
-  margin-top: 24px;
+  margin-top: var(--ck-form-gap);
 }
 
 .sx-wel-shape-or + .sx-wel-shape-field {
-  margin-top: 20px;
+  margin-top: var(--ck-gap);
 }
 
 .sx-wel-shape-field > .sx-ck-label {
@@ -131,13 +145,13 @@
 }
 
 .sx-wel-shape-box.is-input {
-  height: 48px;
+  height: var(--ck-field);
   border-radius: var(--sx-radius-md);
 }
 
 .sx-wel-shape-box.is-key {
-  height: 52px;
-  margin: 18px 0 4px;
+  height: var(--ck-key);
+  margin: var(--ck-form-gap) 0 4px;
   border-radius: 24px;
 }
 
@@ -229,6 +243,9 @@
 
 @media (min-width: 1024px) {
   .sx-wel {
+    /* Back to Landing is beside the name here, not over it, and a mouse needs less of a field. */
+    --wel-top: clamp(16px, 20svh - 112px, 72px);
+    --ck-field: clamp(40px, 3.1svh + 20px, 48px);
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     padding: 0;
   }

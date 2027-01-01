@@ -32,54 +32,36 @@ function wordOf(edge: boolean): HTMLElement {
   return word
 }
 
+const moving = (sky: Element) => [...sky.querySelectorAll('[data-move]')].map(part => part.getAnimations?.()[0])
+
 /** The colours of the start-up screen turn into today's picture, in the place where Home has it. */
-function openSky(layer: HTMLElement): () => void {
+function openSky(layer: HTMLElement): { meet: () => void; close: () => void } {
   const ground = layer.querySelector('.boot-ground')
-  if (!ground) return () => {}
+  if (!ground) return { meet() {}, close() {} }
   const box = document.createElement('div')
   ground.append(box)
   const root = createRoot(box)
   void sceneArrived().then(() => {
     if (!box.isConnected) return
     flushSync(() => root.render(createElement(OpenSky)))
-    // What moves in it is where it is in the picture behind, so nothing jumps when the page takes over.
-    const [mine, behind] = [box, document.querySelector('.sx-shell > .sx-world')].map(el => [...(el?.querySelectorAll('[data-move]') ?? [])].map(part => part.getAnimations?.()[0]))
-    mine!.forEach((animation, i) => {
-      if (animation && behind![i]) animation.currentTime = behind![i].currentTime
-    })
     box.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: SKY_MS, easing: 'ease-out' })
   })
-  return () => {
-    root.unmount()
-    box.remove()
+  return {
+    /** What moves in the page's own picture goes to where it is in this one, so that nothing jumps when that is seen again. */
+    meet() {
+      const mine = moving(box)
+      for (const sky of document.querySelectorAll('.sx-shell > .sx-world')) {
+        moving(sky).forEach((animation, i) => {
+          const now = mine[i]?.currentTime
+          if (animation && now != null) animation.currentTime = now
+        })
+      }
+    },
+    close() {
+      root.unmount()
+      box.remove()
+    },
   }
-}
-
-/** A browser lets a page make sound only once somebody has pressed something, so the S asks for that and waits. False when they would rather go on without. */
-function pressed(layer: HTMLElement, onPress: () => void): Promise<boolean> {
-  const ask = document.createElement('button')
-  ask.className = 'boot-ask'
-  ask.textContent = window.matchMedia?.('(pointer: coarse)').matches ? 'Tap Anywhere' : 'Press Anywhere'
-  layer.append(ask)
-  ask.focus({ preventScroll: true })
-  return new Promise<boolean>(resolve => {
-    const end = (go: boolean) => {
-      window.removeEventListener('keydown', onKey, true)
-      layer.removeEventListener('click', onClick)
-      ask.remove()
-      if (go) onPress()
-      resolve(go)
-    }
-    const onClick = () => end(true)
-    const onKey = (event: KeyboardEvent) => {
-      if (event.repeat || event.metaKey || event.ctrlKey || event.altKey || ['Shift', 'Meta', 'Control', 'Alt', 'CapsLock'].includes(event.key)) return
-      event.preventDefault()
-      event.stopPropagation()
-      end(event.key !== 'Escape')
-    }
-    window.addEventListener('keydown', onKey, true)
-    layer.addEventListener('click', onClick)
-  })
 }
 
 /** Skipping takes two presses, so that nobody does it by accident: the first shows how. */
@@ -122,13 +104,15 @@ export interface IntroOptions {
   sound: boolean
   /** Made inside the click that asked for the intro, so its sound is allowed. */
   audioContext?: AudioContext
+  /** Ends it at once, as Skip does. */
+  signal?: AbortSignal
 }
 
 /**
  * The S says welcome: the light goes down and it creeps open while the sound builds up, then the word comes out of it, stands
  * between its halves for as long as the voice holds it, and goes back into it while the voice fades into Syntax.
  */
-export async function playIntro({ layer, sound, audioContext }: IntroOptions): Promise<void> {
+export async function playIntro({ layer, sound, audioContext, signal }: IntroOptions): Promise<void> {
   const mark = layer.querySelector<HTMLElement>('.boot-s')
   const ground = layer.querySelector<HTMLElement>('.boot-ground')
   if (!mark || !ground || typeof mark.animate !== 'function') return
@@ -142,20 +126,10 @@ export async function playIntro({ layer, sound, audioContext }: IntroOptions): P
     mark.style.setProperty('--word-fit', String(fit))
     mark.style.setProperty('--word-apart', `${apart * fit}px`)
   }
-  const closeSky = openSky(layer)
+  const sky = openSky(layer)
   let offer: ReturnType<typeof offerSkip> | undefined
   try {
-    let voice = sound ? await prepareSound(audioContext) : undefined
-    if (voice?.held) {
-      const { allow, stop } = voice
-      let allowed: Promise<boolean> | undefined
-      if (!(await pressed(layer, () => { allowed = allow() }))) return stop()
-      // The device has no sound to give: it is not waited for, and it does not speak when all is over.
-      if (!(await allowed)) {
-        stop()
-        voice = undefined
-      }
-    }
+    const voice = sound ? await prepareSound(audioContext) : undefined
     await Promise.race([document.fonts?.load('800 1em "Plus Jakarta Sans Variable"').catch(() => []), wait(400)])
     // Under the halves, so the S closes over them.
     mark.prepend(...words)
@@ -166,7 +140,11 @@ export async function playIntro({ layer, sound, audioContext }: IntroOptions): P
     const moves = play({ mark, dim, words }, { opens: LEAD + rise + OPEN_AT, closes: LEAD + rise + CLOSE_AT })
     voice?.start(LEAD)
     offer = offerSkip(layer)
-    const skipped = await Promise.race([moves.done.then(() => false), offer.skipped.then(() => true)])
+    const ended = new Promise<void>(resolve => {
+      if (signal?.aborted) resolve()
+      signal?.addEventListener('abort', () => resolve(), { once: true })
+    })
+    const skipped = await Promise.race([moves.done.then(() => false), offer.skipped.then(() => true), ended.then(() => true)])
     if (skipped) {
       voice?.stop()
       await moves.skip()
@@ -175,6 +153,7 @@ export async function playIntro({ layer, sound, audioContext }: IntroOptions): P
     offer?.end()
     window.removeEventListener('resize', size)
     for (const el of [...words, dim]) el.remove()
-    window.setTimeout(closeSky, SKY_MS)
+    sky.meet()
+    window.setTimeout(sky.close, SKY_MS)
   }
 }

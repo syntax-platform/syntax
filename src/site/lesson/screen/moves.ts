@@ -15,12 +15,16 @@ export function afterSizes(begin: () => void): () => void {
   return () => { left = true }
 }
 
-/** The old page fades where it stood, so the new one can be there at once. */
+/** The old page fades where it stood. The new one is only seen once the words of the old can no longer be read: both at once
+ *  are two texts over each other. */
+const LEAVES_MS = 90
+const ARRIVES_AFTER_MS = 60
+
 export function pageLeaves(stage: HTMLElement | null, gone: () => void): (() => void) | undefined {
   if (!stage) return
   let fade: Animation | undefined
   const stop = afterSizes(() => {
-    fade = stage.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, easing: 'ease-out', fill: 'forwards' })
+    fade = stage.animate([{ opacity: 1 }, { opacity: 0 }], { duration: LEAVES_MS, easing: 'ease-out', fill: 'forwards' })
     fade.onfinish = gone
   })
   return () => {
@@ -29,10 +33,27 @@ export function pageLeaves(stage: HTMLElement | null, gone: () => void): (() => 
   }
 }
 
-export function pageArrives(column: HTMLElement | null): void {
+/** The ground of a reply goes down the way it came, under the button, instead of being gone at once. */
+export function shelfLeaves(shelf: HTMLElement | null): void {
+  const band = shelf?.querySelector<HTMLElement>('.sx-lesson-band')
+  if (!shelf || !band?.animate || prefersReducedMotion()) return
+  const left = document.createElement('div')
+  left.className = 'sx-lesson-band'
+  left.ariaHidden = 'true'
+  Object.assign(left.style, { top: 'auto', height: `${band.offsetHeight}px`, background: getComputedStyle(band).backgroundColor, animation: 'none' })
+  shelf.prepend(left)
+  shelf.dataset.leaves = ''
+  left.animate([{ transform: 'none' }, { transform: 'translateY(100%)' }], { duration: 200, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' }).onfinish = () => {
+    left.remove()
+    if (!shelf.querySelector('.sx-lesson-band[aria-hidden]')) delete shelf.dataset.leaves
+  }
+}
+
+/** A page comes in from the side it lies on: the next one from the right, an earlier one from the left. */
+export function pageArrives(column: HTMLElement | null, from: 'left' | 'right' = 'right'): void {
   afterSizes(() => void column?.animate?.(
-    prefersReducedMotion() ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translateX(16px)' }, { opacity: 1, transform: 'none' }],
-    { duration: prefersReducedMotion() ? 120 : 240, easing: OUT },
+    prefersReducedMotion() ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: `translateX(${from === 'left' ? -16 : 16}px)` }, { opacity: 1, transform: 'none' }],
+    { duration: prefersReducedMotion() ? 120 : 240, delay: ARRIVES_AFTER_MS, easing: OUT, fill: 'backwards' },
   ))
 }
 

@@ -22,6 +22,7 @@ import { FormulaCards, FormulaSheet } from './formulas/FormulaSheet'
 import { useMedia } from '../../ui/useMedia'
 import { longestReplies, Note, noteFor, type NoteWords } from './Note'
 import { LessonStage } from './LessonStage'
+import { shelfLeaves } from './moves'
 import type { Sides } from './fit'
 import type { FullPrefs, QuestionSide, Working } from '../../settings/settingsModel'
 import { whenIdle } from '../../core/whenIdle'
@@ -34,10 +35,12 @@ import { Solving, usePenPoor, wayOf } from '../parts/solution/solving'
 import { readyPlanet } from '../parts/rover/DriveRover'
 import type { PageContext, PageMarks, PageSide, PageTurn, PageWork } from '../../course/pageTypes'
 import { useLookBack } from '../parts/passage/LookBack'
-import { TurnFoot } from '../parts/passage/TurnFoot'
+import { BackKey, TurnFoot } from '../parts/passage/TurnFoot'
 import { useKeyboardRoom } from '../../ui/useKeyboardRoom'
 import { SiteToaster } from '../../notice/SiteToaster'
 import { playLessonSound } from './sound'
+import { useReadAloud } from '../voice/ReadAloud'
+import { useLab } from '../../core/labs'
 import { fetchWin, playWin, winMakesSounds, type Playing } from '../wins'
 import './lesson.css'
 
@@ -111,6 +114,7 @@ export function LessonScreen({
   const sheet = useMemo(() => (canDrawPage('problem') ? sheetOf(course.lessons, lessonId) : null), [course.lessons, lessonId])
   const [formulas, setFormulas] = useState(false)
   const narrow = useMedia('(max-width: 379px)')
+  const readsAloud = useLab('readAloud')
   /** What was worked on last, so that typing goes on there once the formulas are closed. */
   const atWork = useRef<HTMLElement | null>(null)
   const [openFormulas] = useState(() => () => {
@@ -136,7 +140,11 @@ export function LessonScreen({
   })
   // The course may be brought up to date meanwhile. The lesson goes on with the pages it began with.
   const { engine, pages: begun, progress: store } = player
-  const [reading, setReading] = useState(() => engine.read())
+  /** Where the learner is, and the earlier page they look at again meanwhile. */
+  const [now, setNow] = useState(() => engine.read())
+  const [look, setLook] = useState<{ id: string; height: number } | null>(null)
+  const looked = useMemo(() => (look ? engine.look(look.id) : null), [engine, look])
+  const reading = looked ?? now
   /** Which of the page's hints is open, or null. */
   const [hintAt, setHintAt] = useState<number | null>(null)
   const [lastHint, setLastHint] = useState(0)
@@ -179,14 +187,15 @@ export function LessonScreen({
   const hintOpen = hintAt !== null
   const said = verdict || hintOpen || reading.note ? `${verdict}-${reading.misses}-${hintAt}-${reading.note}` : ''
   /** What the lesson last said, for a press that comes before the next drawing. */
-  const latest = useRef(reading)
-  const turned = useRef(false)
+  const latest = useRef(now)
+  const turned = useRef<'left' | 'right' | null>(null)
   const restHeight = useRef(0)
   const [onRest] = useState(() => (height: number) => { restHeight.current = height })
   const body = useRef<ReactNode>(null)
   const [gone, setGone] = useState<{ key: string; height: number; said: string; beside: boolean; body: ReactNode } | null>(null)
   const [made, setReady] = useState<{ after: string; reading: LessonReading; height: number } | null>(null)
-  const ready = made?.after === `${pageKey} ${phase}` ? made : null
+  /** What lies under the page that is read: the one after it, or the learner's own while they look back. */
+  const ready = looked ? { reading: now, height: look!.height } : made?.after === `${pageKey} ${phase}` ? made : null
   const readyRuns = useCodeButton(ready?.reading.page)
   /** A long text is read in pages, and the button turns them. Each page says so for itself, seen or not. */
   const [turns, setTurns] = useState<Record<string, PageTurn | null>>({})
@@ -213,15 +222,19 @@ export function LessonScreen({
     player.last = JSON.stringify(store.get(course.id)[lessonId]?.save)
   }
 
+  /** The page on screen stays as it is while it fades. */
+  const leavePage = () => {
+    const old = lessonRoot.current?.querySelector<HTMLElement>('.sx-lesson-stage[data-stand=here]')
+    if (old && typeof old.animate === 'function') setGone({ key: pageKey, height: old.offsetHeight, said, beside: !!lookBack.here.beside, body: body.current })
+  }
+
   const send = (action: LessonAction) => {
     const next = engine.send(action)
-    if (action.type === 'continue') {
-      const old = lessonRoot.current?.querySelector<HTMLElement>('.sx-lesson-stage[data-stand=here]')
-      if (old && typeof old.animate === 'function') setGone({ key: pageKey, height: old.offsetHeight, said, beside: !!lookBack.here.beside, body: body.current })
-    }
-    if (keyOf(next) !== pageKey) turned.current = true
+    if (action.type === 'continue') leavePage()
+    if (keyOf(next) !== pageKey) turned.current = 'right'
     latest.current = next
-    setReading(next)
+    setNow(next)
+    setLook(null)
     // Work that goes on, as writing code does, goes on under an open hint. A pick closes it.
     if (action.type !== 'answer' || !siteLessonTypes.get(next.page?.kind ?? '')?.question?.patient) setHintAt(null)
     if (action.type === 'continue' || action.type === 'restart') setLastHint(0)
@@ -281,6 +294,7 @@ export function LessonScreen({
   const justWon = useRef(false)
   const playing = useRef<Playing | null>(null)
   const frame = useRef<HTMLDivElement>(null)
+  const shelf = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     if (phase !== 'right' || !justWon.current || !frame.current) return
     justWon.current = false
@@ -307,7 +321,7 @@ export function LessonScreen({
   // lesson itself on Continue: only what was measured and laid out is kept.
   const over = phase === 'right' || (phase === 'reveal' && !reading.partway) || (phase === 'read' && !turn?.next)
   useEffect(() => {
-    if (!over) return
+    if (!over || looked) return
     let left = false
     const make = () => {
       const height = restHeight.current
@@ -323,7 +337,7 @@ export function LessonScreen({
     }
     // The page and where it stands are all that decide what comes after it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pageKey, phase, over])
+  }, [pageKey, phase, over, !looked])
 
   // A page that is not the one being read changes nothing.
   const sendFrom = useRef<(from: string, action: LessonAction) => void>(() => {})
@@ -360,8 +374,24 @@ export function LessonScreen({
   playCue.current = name => playLessonSound(name, soundOn)
   const [working, setWorking] = useState(false)
 
+  /** Steps through the pages that are done, and on to the one the learner is at. Nothing is answered again. */
+  const lookTo = (by: -1 | 1) => {
+    const { done } = engine
+    const to = (look ? done.indexOf(look.id) : done.length) + by
+    if (to < 0) return
+    turned.current = by < 0 ? 'left' : 'right'
+    openHint(null)
+    leavePage()
+    setLook(to < done.length ? { id: done[to]!, height: look?.height ?? restHeight.current } : null)
+    playLessonSound('press', soundOn)
+  }
+  const canLook = !ended && !empty && !working && (look ? engine.done.indexOf(look.id) > 0 : engine.done.length > 0)
+  const earlier = canLook ? () => lookTo(-1) : null
+
   const press = () => {
     if (working) return
+    shelfLeaves(shelf.current)
+    if (looked && !turn?.next) return lookTo(1)
     if (retryFinish) {
       save(true)
       return
@@ -490,6 +520,11 @@ export function LessonScreen({
   const waiting = button === 'Check' && !reading.canCheck && runs !== 'Run'
   const canHint = fullPrefs.showHints && hints.length > 0 && (phase === 'ask' || phase === 'hint')
 
+  const voice = useReadAloud({
+    lesson: lessonRoot, pageId: page?.id, turn: pageKey, answered: !!verdict,
+    from: readsAloud && !ended && !turn ? `/voice/${encodeURIComponent(course.id)}/${encodeURIComponent(lessonId)}` : null,
+  })
+
   const draw = (at: LessonReading, live: boolean): ReactNode => {
     const waits = at.phase === 'empty' ? lesson?.pages?.map(page => waitsForLab(page.kind)).find(Boolean) : null
     if (at.phase === 'empty') return (
@@ -509,7 +544,7 @@ export function LessonScreen({
   }
   body.current = draw(reading, true)
   const colors = useMemo(() => courseColorVars(course.cover.hue), [course.cover.hue])
-  const shared = { arrives: true, side: questionSide, onSides: (ask: () => Sides) => { askSides.current = ask }, onRest, onGone: () => setGone(null) }
+  const shared = { arrives: 'right' as const, side: questionSide, onSides: (ask: () => Sides) => { askSides.current = ask }, onRest, onGone: () => setGone(null) }
   const stages = [
     ...(gone && gone.key !== pageKey ? [{ ...shared, key: gone.key, stand: 'gone' as const, height: gone.height, said: gone.said, beside: gone.beside, children: gone.body }] : []),
     { ...shared, key: pageKey, stand: 'here' as const, arrives: turned.current, said, replies: longestReplies(page), beside: !!lookBack.here.beside, end: ended ? colors : undefined, children: body.current },
@@ -524,6 +559,8 @@ export function LessonScreen({
               } } : null
   const keys = (
     <>
+          {floats && earlier ? <BackKey onBack={earlier} /> : null}
+          {floats ? voice.key : null}
           {side ? <Key tone="quiet" className="sx-lesson-side-key" data-testid="lesson-side" aria-keyshortcuts="Meta+Enter Control+Enter" title={keysFor('Enter', side.label === 'Run' ? 'Run' : 'Stop')} onClick={side.press}>{side.label !== 'Run' ? <Square className="sx-lesson-side-play" aria-hidden="true" /> : <Play className="sx-lesson-side-play" aria-hidden="true" />}{side.label}</Key> : null}
           <Key
             ref={key as React.Ref<HTMLButtonElement>}
@@ -555,7 +592,8 @@ export function LessonScreen({
       }}
     >
       <LessonBar
-        reading={reading}
+        reading={now}
+        seen={look?.id}
         closeHref={closePath ?? coursePath}
         onClose={onClose}
         hint={canHint ? { open: hintOpen, onToggle: () => openHint(hintOpen ? null : lastHint) } : null}
@@ -567,6 +605,7 @@ export function LessonScreen({
       {sheet && full ? formulas ? <Suspense fallback={null}><Reference title="Formulas" onClose={closeFormulas}><FormulaCards sheet={sheet} /></Reference></Suspense> : null
         : sheet ? <FormulaSheet sheet={sheet} open={formulas} onClose={closeFormulas} /> : null}
       <SiteToaster lesson />
+      {voice.ink}
       <PenOnPhone open={askPen} onAnswer={yes => { setAskPen(false); if (yes) setSolvedBy('paper') }} />
       <MakeDefault open={askDefault} onAnswer={yes => { setAskDefault(false); if (yes) openOn('typed') }} />
       <div ref={frame} className={ended ? 'sx-lesson-frame sx-course-colors' : 'sx-lesson-frame'} style={ended ? colors : undefined}
@@ -578,7 +617,7 @@ export function LessonScreen({
         </div>
         {floats ? places[pageKey] && createPortal(
           <FootBar words={words} saying={saying} link={link} marks={tests[pageKey]?.marks ?? null} running={!!tests[pageKey]?.running}>{keys}</FootBar>, places[pageKey]) : (
-        <div className="sx-lesson-shelf" data-tone={words?.tone}>
+        <div className="sx-lesson-shelf" ref={shelf} data-tone={words?.tone}>
           {/* A new element for each thing said, so the rise plays again. */}
           {words ? <div className="sx-lesson-band" key={saying} /> : null}
           {ended && label !== backLabel ? (
@@ -590,7 +629,8 @@ export function LessonScreen({
           ) : (
             <Note words={words} saying={saying} link={link} />
           )}
-          <TurnFoot turn={turn} />
+          <TurnFoot turn={turn} earlier={earlier} />
+          {voice.key}
           {keys}
         </div>
         )}

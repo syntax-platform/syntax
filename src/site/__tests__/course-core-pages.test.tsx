@@ -212,7 +212,7 @@ describe('course files read through the course core', () => {
     expect(screen.getByTestId('page-text')).toBeTruthy()
     expect(screen.getByTestId('lesson-page-bar').getAttribute('aria-valuetext')).toBe('Page 1 of 2')
 
-    fireEvent.click(screen.getByTestId('remake-back-course'))
+    fireEvent.click(screen.getByTestId('lesson-leave'))
     expect(onBack).toHaveBeenCalled()
   })
 })

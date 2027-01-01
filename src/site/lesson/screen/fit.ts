@@ -32,6 +32,13 @@ const TIGHT = 10
 /** A computer's window this low has its picture beside the words, also where the page may scroll. */
 const LOW = 640
 const LEAST_LINES = 3
+/** Answers under each other on a phone are as tall as the page has room for, up to this. */
+const ANSWER_MOST = 84
+/** How much larger a question over them may be (--more-asked), over how many lines at most, and from where on its short
+ *  answers are larger too. An answer is never as large as what was asked. */
+const MORE_ASKED = [5, 4, 3, 2]
+const MORE_LINES = 3
+const LARGER_ANSWERS = 3
 const CODE_AIR = 10
 /** What the bar, the frame and a reply of one line take from a computer's window, where sizes.css does not say. */
 const TAKEN = 374
@@ -71,7 +78,7 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
   const { style } = column
   const phone = matchMedia(PHONE).matches
   stage.style.removeProperty('--kept')
-  for (const name of ['--fit', '--tight', '--taken', '--high', '--over-group', '--code-most', '--too-much', '--less-asked']) style.removeProperty(name)
+  for (const name of ['--fit', '--tight', '--taken', '--high', '--over-group', '--code-most', '--too-much', '--less-asked', '--more-asked', '--answer-row', '--answer-large', '--answer-rows']) style.removeProperty(name)
   const measured = measureReply(stage)
   // Before anything can be checked there is no reply to keep a place for.
   const reply = measured && column.querySelector('[data-unasked]') ? { ...measured, more: 0, ended: 0 } : measured
@@ -121,8 +128,15 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
     }
     left = leftAt(step)
   }
+  const stack = phone && !view ? column.querySelector<HTMLElement>('.sx-page-choices[data-fills]') : null
+  if (stack) stack.dataset.in = '1'
   asks(0)
   search()
+  // On the lowest phones short answers stand side by side after all, before a reply would push the question away.
+  if (left < 0 && stack?.dataset.across) {
+    stack.dataset.in = stack.dataset.across
+    search()
+  }
   // Drawn together and still too tall: what a program prints goes into the bar over it, a phone's page quotes less of its
   // passage and then of its long answers, and what stands has its number and its name on one line.
   if (left < 0 && lines !== 1 && phone && column.querySelector('.sx-console, .sx-passage-quote, .sx-see-stage, .sx-see-one')) return fitPage(stage, column, false, lines ? lines - 1 : 3)
@@ -191,6 +205,23 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
   // the group it stands that much higher, so that none has to move it. A thumb's page starts at the top.
   const free = phone && !stage.classList.contains('sx-lesson-stage-end') ? 0 : Math.min((whole + padded(stage) - column.offsetHeight) * (parseFloat(getComputedStyle(column).getPropertyValue('--over-share')) || OVER) - parseFloat(getComputedStyle(stage).paddingTop), roomNow() - column.offsetHeight)
   if (free > 0) style.setProperty('--over-group', `${Math.floor(free)}px`)
+  // The question gets what room is left first, and short answers after it.
+  if (stack) {
+    const more = asked && style.getPropertyValue('--less-asked') === '0' ? MORE_ASKED.find(size => {
+      style.setProperty('--more-asked', String(size))
+      return leftNow() >= 0 && linesOf(asked) <= MORE_LINES
+    }) ?? 0 : 0
+    style.setProperty('--more-asked', String(more))
+    if (more >= LARGER_ANSWERS) style.setProperty('--answer-large', '1.17')
+    if (leftNow() < 0) style.removeProperty('--answer-large')
+    // One of three lines makes them all as tall, but not at the cost of a reply.
+    if (leftNow() < 0) style.setProperty('--answer-rows', 'auto')
+  }
+  const spareNow = stack ? leftNow() : 0
+  if (stack && spareNow > 0) {
+    const row = (stack.firstElementChild as HTMLElement).offsetHeight
+    style.setProperty('--answer-row', `${Math.floor(Math.max(row, Math.min(ANSWER_MOST, row + spareNow / Math.ceil(stack.childElementCount / Number(stack.dataset.in)))))}px`)
+  }
   // Code that is written grows as far as the page has room for, and then scrolls in its box.
   const code = phone ? column.querySelector<HTMLElement>('.sx-code-edit > :first-child') : null
   if (code) {
