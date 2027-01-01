@@ -502,6 +502,16 @@ describe('the level of a course', () => {
     expect(said('high-school', [{ word: 'denominator', means: 'the number below' }])).toContain('word-unexplained')
   })
 
+  it('gives a lesson with several things to teach pages, and keeps a workspace for putting them together', () => {
+    const by = (kinds: string, teach: string | string[]) => {
+      const made = checkPlan({ ...input(lesson('All', { by: `${kinds}: finish the game`, teach })), topic: 'Python' })
+      return made.ok ? made.plan.lessons[0]!.by : made.problems
+    }
+    expect(by('write-code and workspace', ['a random number', 'if and else', 'a loop'])).toBe('write-code: finish the game')
+    expect(by('workspace', ['a random number', 'if and else', 'a loop'])).toBe('read-code or run-code or write-code: finish the game')
+    expect(by('workspace', 'a loop')).toBe('workspace: finish the game')
+  })
+
   it('lets a page that tells be as short as one sentence, and never an essay', () => {
     const codes = (page: PageDoc, level: Level = 'beginner') => lessonProblems({ ...plan(), level }, { lessons: [written('make-it-talk', ask(), order, read('Each line runs in turn.'), ask(), ask())] }, { id: 'give-it-a-name', name: 'x', pages: [page] } as LessonDoc).map(({ code }) => code).filter(code => /^telling|^not-ex|^says-|^to-the-/.test(code))
     expect(codes(told('It prints.'))).toEqual([])

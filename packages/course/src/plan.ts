@@ -185,8 +185,19 @@ export const namedBy = (lesson: { by?: string } | undefined) =>
   [...(lesson?.by ?? '').split(':')[0]!.matchAll(/[a-z]+(?:-[a-z]+)*/g)].map(([kind]) => kind).filter(kind => Object.hasOwn(LESSON_TYPES, kind) && kind !== 'text' && kind !== 'problem')
 const learnedBy = (lesson: { by?: string } | undefined, offers: Offers) => namedBy(lesson).filter(kind => offers.get(kind))
 
-/** Its one page is the whole lesson. */
-export const standsAlone = (lesson: { by?: string } | undefined, offers: Offers) => learnedBy(lesson, offers).some(kind => ALONE.includes(kind))
+/** Its one page is the whole lesson. A plan that names other lesson types beside it has more to show than one page holds. */
+export const standsAlone = (lesson: { by?: string } | undefined, offers: Offers) => {
+  const kinds = learnedBy(lesson, offers)
+  return kinds.length > 0 && kinds.every(kind => ALONE.includes(kind))
+}
+/** A workspace puts together what was taught before it. With several things to teach, the lesson is pages that show and
+ *  ask for each of them, and it ends on a program they write. */
+const inPages = (kinds: readonly string[], teach: readonly string[], about: CourseTopic, offers: Offers) => {
+  const pages = kinds.filter(kind => !ALONE.includes(kind))
+  if (pages.length === kinds.length || (!pages.length && teach.length < 2)) return kinds
+  const program = ['read-code', 'run-code', 'write-code'].filter(kind => offers.get(kind) && runsHere(kind, about.subject, codeTopic(about)))
+  return pages.length ? pages : program.includes('write-code') ? program : kinds
+}
 
 export const slug = (text: string) =>
   text.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 56).replace(/-+$/, '')
@@ -269,13 +280,14 @@ export function checkPlan(input: PlanInput, taken: readonly { id: string; name: 
     const available = learnedBy(lesson, offers)
     if (others.length && !available.length) add(`${at}.by`, 'plan-other-page', `New pages are not made as ${others[0]}.`)
     else if (input.subject === 'maths' && others.includes('logic-gates')) add(`${at}.by`, 'plan-other-page', 'Logic gates belong in computing.')
-    const usable = available.filter(kind => !languageProblem(`${at}.by`, input, kind, offers))
-    if (available.length && !usable.length) problems.push(languageProblem(`${at}.by`, input, available[0]!, offers)!)
+    const speaks = available.filter(kind => !languageProblem(`${at}.by`, input, kind, offers))
+    const usable = inPages(speaks, lesson.teach, input, offers)
+    if (available.length && !speaks.length) problems.push(languageProblem(`${at}.by`, input, available[0]!, offers)!)
     if (waits && lesson.words.length > WORDS_A_LESSON) add(`${at}.words`, 'plan-crowded', `"${lesson.name}" needs ${lesson.words.length} new words.`)
     let id = slug(lesson.name) || `lesson-${taken.length + n + 1}`
     for (let twin = 2; ids.has(id); twin++) id = `${slug(lesson.name).slice(0, 52)}-${twin}`
     ids.add(id)
-    const by = usable.length && usable.length < others.length ? lesson.by!.replace(/^[^:]*/, usable.join(' or ')) : lesson.by
+    const by = usable.length && usable.join() !== others.join() ? lesson.by!.replace(/^[^:]*/, usable.join(' or ')) : lesson.by
     return { ...lesson, ...(by && { by }), id }
   })
   if (problems.length) return { ok: false, problems }
