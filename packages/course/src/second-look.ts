@@ -20,7 +20,7 @@ const MOST_WORDS = 40
 /** A sentence Syntax is sure is not simple and clear, and why. */
 export interface Marked { sentence: string; why: string }
 
-const LIKE_A_PERSON = /\b(?:graph|curve|parabola|bracket|equation|formula|table|loop|condition|program|computer|light|atoms?|molecules?)\s+(?:wants?|decides?|knows?|tries|likes?|cares?|turns)\b/i
+const LIKE_A_PERSON = /\b(?:graph|curve|parabola|bracket|equation|formula|table|loop|condition|program|computer|light|atoms?|molecules?)\s+(?:wants?|decides?|knows?|tries|cares?|turns)\b/i
 const NOBODY_SAYS = /\b(?:utili[sz]e[sd]?|substitut(?:e|ing)|increment(?:s|ed)?|iterat(?:e|es|ing)|execut(?:e|es|ed)|accumulates?|propagates?|undergo(?:es)?|precedence|initiates?|regulates?|thereby|via|respectively|yields?|denotes?|in order to|it is important|note that|notice that|simply|obviously|crucial|powerful|fundamental)\b/i
 const JOINERS = /, which\b|\bbecause\b|, so\b|;|\bso that\b|\btherefore\b|\bthus\b|\bsince\b|, and\b|, (?:making|giving|causing|meaning|leading|creating)\b/gi
 /** A bit of maths small enough to sit in a sentence: a letter, a number, a point, or a letter equal to a number. */
@@ -40,8 +40,44 @@ const PAGE_BREAK = /\n[ \t]*-{3,}[ \t]*(?=\n|$)/
 const pagesIn = (text: string) => text.split(PAGE_BREAK).map(part => part.trim()).filter(Boolean)
 const mostWords = (text: string) => Math.max(0, ...pagesIn(text).map(part => wordCount(proseOf(part))))
 
-/** The sentences of an explanation that Syntax is sure are not simple and clear. The AI judges the rest. */
-export const unclear = (text: string): Marked[] => pagesIn(text).flatMap(unclearOnPage)
+/** What Syntax is sure is wrong with an explanation, sentence by sentence. `earlier`: the explanations before it in the
+ *  lesson. The AI judges the rest. */
+export const unclear = (text: string, earlier: readonly string[] = []): Marked[] =>
+  pagesIn(text).flatMap(page => [...unclearOnPage(page), ...orderOnPage(page, earlier)])
+
+const content = (text: string) => new Set([...wordsOf(text)].filter(word => !COMMON.has(word)))
+const COMMON = new Set(['the', 'and', 'that', 'this', 'with', 'for', 'from', 'are', 'was', 'you', 'your', 'its', "it's", 'has', 'have', 'one', 'two', 'each', 'into', 'then', 'when', 'not', 'but', 'all', 'can', 'what', 'which', 'there', 'them', 'they'])
+const alike = (a: Set<string>, b: Set<string>) => {
+  const same = [...a].filter(word => b.has(word)).length
+  return same / Math.max(1, new Set([...a, ...b]).size)
+}
+const sentencesOf = (text: string) => linesOf(text).filter(({ maths }) => !maths).flatMap(({ line, bullet }) => (bullet ? [line.replace(/^[-*] /, '')] : sentencesIn(line)))
+/** Names a lesson gives one turn of a loop. One name is used all the way through. */
+const TURN = /\b(?:each|every|per|one|the (?:first|next|last|second|third))\s+(run|pass|time round|iteration|turn|cycle|go)\b/gi
+
+/** What is sure about the order of a page: a word used before it is named, two names for one thing, something said
+ *  twice, or said already on an earlier page. */
+function orderOnPage(text: string, earlier: readonly string[]): Marked[] {
+  const found: Marked[] = []
+  const sentences = sentencesOf(text)
+  const before = earlier.join('\n').toLowerCase()
+  for (const [, word] of text.matchAll(/\*\*([^*\n]+)\*\*/g)) {
+    const named = sentences.findIndex(sentence => sentence.includes(`**${word}**`))
+    const used = sentences.findIndex(sentence => new RegExp(`(?<![*\\w])${word!.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![*\\w])`, 'i').test(proseOf(sentence.replaceAll(`**${word}**`, ''))))
+    if (used >= 0 && used < named && !before.includes(word!.toLowerCase())) found.push({ sentence: sentences[used]!, why: `"${word}" is used here, before it is named. Show the thing first, then name it.` })
+  }
+  const turns = [...new Set([...text.matchAll(TURN)].map(([, name]) => name!.toLowerCase()))]
+  if (turns.length > 1) found.push({ sentence: sentences.find(sentence => new RegExp(`\\b${turns[1]}\\b`, 'i').test(sentence)) ?? sentences[0]!, why: `It calls one turn of the loop ${turns.map(name => `"${name}"`).join(' and ')}. Use one name all the way through.` })
+  const told = earlier.flatMap(sentencesOf).map(sentence => ({ sentence, words: content(sentence) }))
+  sentences.forEach((sentence, n) => {
+    const words = content(sentence)
+    if (words.size < 6) return
+    const twin = sentences.slice(0, n).find(other => alike(content(other), words) >= 0.7)
+    if (twin) found.push({ sentence, why: `It says again what "${twin}" says. Say it once.` })
+    else if (told.some(one => one.words.size >= 5 && alike(one.words, words) >= 0.7)) found.push({ sentence, why: 'An earlier page says this already. Leave it out, or take it further.' })
+  })
+  return found
+}
 
 function unclearOnPage(text: string): Marked[] {
   const found: Marked[] = []
@@ -58,7 +94,8 @@ function unclearOnPage(text: string): Marked[] {
     n = end
   }
   for (const { line, bullet, maths } of lines) {
-    if (maths) continue
+    // A line of code written outside a block is code, not a sentence.
+    if (maths || /[{}]|\w\([^)]*\);?\s*$/.test(line)) continue
     for (const sentence of bullet ? [line.replace(/^[-*] /, '')] : sentencesIn(line)) {
       const words = wordCount(sentence)
       const big = [...sentence.matchAll(/\$([^$\n]+)\$/g)].filter(([, one]) => !small(one!))
@@ -146,7 +183,9 @@ export function lookedNotes(pages: readonly PageDoc[], sent: unknown): { texts: 
   const given = new Map((Array.isArray(sent) ? sent : []).filter(one => one && typeof one === 'object').map(one => [Number((one as Looked).at), one as Partial<Looked>]))
   const texts = new Map<number, string>()
   const notes = new Map<number, string[]>()
-  for (const { at, said } of explanationsIn(pages)) {
+  const told = explanationsIn(pages)
+  for (const { at, said } of told) {
+    const earlier = told.filter(one => one.at < at).map(one => texts.get(one.at) ?? one.said)
     const one = given.get(at)
     if (!one || !Array.isArray(one.changes)) {
       notes.set(at, ['Send it with its "changes", and "changes": [] if nothing needs fixing.'])
@@ -161,7 +200,7 @@ export function lookedNotes(pages: readonly PageDoc[], sent: unknown): { texts: 
     for (const sentence of missing) found.push(`"${sentence}" is not in the explanation. Copy the sentence exactly as it stands.`)
     const words = mostWords(text)
     if (words > Math.max(MOST_WORDS, wordCount(proseOf(said)))) found.push(`A page of it has ${words} words now, not counting maths and code, and about ${MOST_WORDS} is plenty. If it says two things, give the other its own page.`)
-    for (const { sentence, why } of unclear(text)) found.push(`"${sentence}": ${why}`)
+    for (const { sentence, why } of unclear(text, earlier)) found.push(`"${sentence}": ${why}`)
     const lost = kept(said).filter(part => !flat(text).includes(flat(part)))
     if (lost.length) found.push(`It lost ${lost.map(part => `"${part.length > 40 ? `${part.slice(0, 37)}...` : part}"`).join(', ')}. Keep every program, worked line and bold word, and change only the sentence where the gap is.`)
     const next = answersNext(pages, at, text)

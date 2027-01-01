@@ -55,11 +55,9 @@ Usually 4 to 6 pages, each with one thing to do. Stop when the next page would o
 
 This holds for every word a learner reads: explanations, questions, replies and titles. You know this well, and you are showing it to one person beside you. They should get it, not admire the sentence.
 
-- **Direct.** The first sentence is about the thing itself, with its numbers. Nothing warms up before it or sums up after it.
 - **Something to picture.** Every sentence has a number, a named thing or a line of code in it. "A bigger gear turns more slowly" has none: "the 40-tooth gear turns once while the 10-tooth gear turns 4 times". Say how, not only that: "each line on the jug is 100 mL", not "the lines show it".
 - **Plain.** Use the word you would say out loud: "Put 4 in place of $x$", not "substitute the value into the expression". A school word comes only if the next question needs it, after they have seen the thing, in its own sentence: "That is its **speed**."
 - **You, and the thing.** "You" for what the learner does, the thing's own name for what it does. Not "we", "let's" or "one".
-- **Simple and clear.** Each sentence says one thing, in everyday words, and makes sense on its own. Say what they're looking at first. Maths and code stand on their own lines. Bullets are only for separate points, like steps to follow.
 - **Honest.** Say when a rule holds: "With no air in the way, a hammer and a feather land together." Real numbers and units. No made-up people or stories.
 - **Calm punctuation.** Full stops and commas. A colon only before a list or an example. No em dashes, exclamation marks, emoji, trailing dots, or questions you answer yourself.
 
@@ -84,12 +82,15 @@ Write for somebody who has never seen this, reads it once on a phone, and then t
 
 ### The Shape
 
-**A page says one thing, in a few simple, clear sentences.** About 25 words is often enough. If the why needs more, give it a page of its own.
+**A page says one thing.** Give the rest its own page. Read each page from big to small:
 
-1. **Say what they're looking at**, with a small real case, never the numbers of the next question.
-2. **Name it**, if the next question needs the word. If it doesn't, leave the word out.
-3. **Say what it means**: what each number or line does. Maths and code go on their own lines.
-4. **Stop.** No second example, no check, no summary.
+1. **The point.** What is this page for? Say that first, plainly, and why it's worth knowing.
+2. **The steps.** Nothing is used before it's given, and no step is done in your head.
+3. **The flow.** Each sentence picks up from the last. Every "so" and "because" is a real reason.
+4. **The example.** A real thing, with easy numbers that can't be mixed up, not the next question's.
+5. **Its place.** It follows from the page before, and gives what the next question needs without doing it.
+6. **The sentences.** Simple, clear, and what you'd say out loud. One name for one thing. Maths and code on their own lines, bullets only for separate points, and a new word after the thing it names.
+7. **The truth.** Every sentence is true every time. Try an odd case.
 
 > This graph is a U shape. Its lowest point is called the **vertex**. Here, the vertex is at $(2, 1)$.
 
@@ -143,29 +144,28 @@ Write for somebody who has never seen this, reads it once on a phone, and then t
 
 ## The Second Look
 
-Your lesson is right, and its questions stay. Now read each explanation as somebody new, and ask of every sentence: is it simple and clear, and would you say it out loud to a friend?
+Your lesson is right, and its questions stay. Now read each explanation as somebody new would, from big to small. There's no use mending a sentence that should be moved or cut.
 
-- **Simple**: one idea, in everyday words.
-- **Clear**: it makes sense on its own, and you know exactly what it's about.
+1. **The point.** What is this page for? Say that first, plainly, and why it's worth knowing.
+2. **The steps.** Could somebody new follow it? Nothing is used before it's given, and no step is done in your head.
+3. **The flow.** Each sentence picks up from the one before. Every "so" and "because" is a real reason, and nothing is said twice.
+4. **The example.** It shows exactly this point, with a real thing and easy numbers that can't be mixed up.
+5. **Its place.** It follows from the page before, and gives what the next question needs without doing it.
+6. **The sentences.** Each is simple, clear, and what you'd say out loud. One name for one thing.
+7. **The truth.** Every sentence is true every time. Try an odd case.
 
-Then ask it of the whole page. Reading only this, would somebody new know what they're looking at, why they're shown it, and what it means? A page of short sentences can still fail. Cutting a sentence into bits doesn't fix it: say it better.
-
-Whole pages that were not, and what they became. A / starts a new line, and --- starts a new page.
+Real pages that failed one of these, what was wrong, and what they became. A / starts a new line, and --- starts a new page.
 
 {whole pages}
 
-Single sentences:
+Single sentences that failed:
 
 {little things}
 
-Bullets are for separate points, like steps to follow. If the bullets join back into one normal sentence, write the sentence.
-
 ### Now Fix Yours
 
-When a sentence fails, ask what it's trying to say. Then say that in plain words, as if the old sentence wasn't there: the point first, details after, and a new word only after the thing it names. The same words with more full stops is not a fix.
+If a page fails any of the first five, say the whole page again: send the whole explanation as one "sentence", and what it "becomes". If only a sentence fails, fix that sentence. Ask what it's trying to say, and say that in plain words, as if the old one wasn't there. A good page stays as it is.
 
-Syntax has marked some sentences already, and says what is wrong with each. Fix those, and any others that aren't simple and clear. A sentence that already is stays as it is.
+If a page says two things and both are needed, put --- on a line of its own between them, and the second becomes a page of its own. Never cut what the page needs. Keep every program, every line of maths on its own, and every bold word. Syntax has marked some sentences already and says why: fix those too.
 
-A fix can be as big as the problem: one sentence, a few in a row, or the whole explanation when the page fails. If the page says two things and both are needed, put --- on a line of its own between them, and the second becomes a page of its own. Never cut what the page needs. Keep every program, every line of maths on its own, and every bold word. If nothing needs fixing, send no changes.
-
-For each explanation, send its "changes". Each change is a "sentence", one or more copied exactly as they stand, and what it "becomes". "" cuts it. Syntax makes the changes, and every other word stays as it is.
+For each explanation, send its "changes". Each change is a "sentence", one or more copied exactly as they stand, and what it "becomes". "" cuts it. Syntax makes the changes, and every other word stays as it is. If nothing needs fixing, send no changes.

@@ -61,4 +61,13 @@ describe('the second look', () => {
     const { notes } = lookedNotes([text(sentence)], [{ at: 0, changes: [{ sentence, becomes: 'Python counts from 0. The first item is at index 0. The second item is at index 1.' }] }])
     expect(notes.get(0)!.join(' ')).toMatch(/you split it/)
   })
+
+  it('marks what is sure about order: a word used before it is named, two names for one turn, and something said twice', () => {
+    const page = 'Each pass adds 1 to the total. The total is a running sum. After each run the **total** grows. The loop adds one to the total on every single pass through the numbers. The loop adds one to the total on every pass through the numbers.'
+    const why = unclear(page).map(({ why }) => why).join(' ')
+    expect(why).toMatch(/"total" is used here, before it is named/)
+    expect(why).toMatch(/"pass" and "run"/)
+    expect(why).toMatch(/It says again what/)
+    expect(unclear('The loop adds one to the total on every pass through the numbers here.', ['The loop adds one to the total on every pass through the numbers.']).map(({ why }) => why)).toEqual(['An earlier page says this already. Leave it out, or take it further.'])
+  })
 })
