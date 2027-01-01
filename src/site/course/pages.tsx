@@ -36,6 +36,7 @@ import { LogicGatesPage } from '../lesson/parts/gates/LogicGates'
 import { MoveShapePage } from '../lesson/parts/plot/MoveShape'
 import { DriveRoverPage } from '../lesson/parts/rover/DriveRover'
 import { ProblemPage } from '../lesson/parts/problem/ProblemPage'
+import { SolutionPage } from '../lesson/parts/solution/SolutionPage'
 import { ChangeAndSeePage } from '../lesson/parts/change-and-see/ChangeAndSee'
 import { SolveCluesPage } from '../lesson/parts/solve-clues/SolveClues'
 import { RunCodePage } from '../lesson/parts/code/RunCode'
@@ -254,6 +255,7 @@ export const DRAWINGS: Record<string, Drawing> = {
   'take-hold': { draw: (page, context) => <TakeHoldPage page={page} context={context} />, wide: true },
   keypad: { draw: (page, context) => <PartPage page={page} context={context} part={keypadPart} />, asks: true },
   problem: { draw: (page, context) => <PartTokens className="sx-page-part"><ProblemPage key={page.id} id={page.id} input={page.input as ProblemInput} context={context} /></PartTokens>, wide: true, lab: 'planProblems' },
+  solution: { draw: (page, context) => <PartTokens><SolutionPage key={page.id} page={page} context={context} /></PartTokens>, wide: true, asks: true, fills: true, foot: 'over' },
   'build-from-tiles': { draw: (page, context) => <PartPage page={page} context={context} part={buildFromTilesPart} />, asks: true },
 }
 

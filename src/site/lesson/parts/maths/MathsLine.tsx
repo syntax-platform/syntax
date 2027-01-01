@@ -2,8 +2,9 @@
 import katex from 'katex'
 import { memo, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent, type Ref } from 'react'
 import { asTyped, cursorFits, type Cursor } from '@syntax-platform/course/parts/keypad/entry'
-import { placePressed } from '../lesson/parts/keypad/slot'
+import { placePressed } from '../keypad/slot'
 import { canHold, mathsLatex, mathsWords, pasteMaths, pressMaths, type Row, type Typed } from './maths'
+import './maths.css'
 
 export interface LineHandle {
   press(key: string): void
@@ -31,6 +32,12 @@ export interface MathsLineProps {
 
 const trust = (context: { command: string }) => context.command === '\\htmlClass' || context.command === '\\htmlData'
 const draw = (latex: string) => katex.renderToString(latex, { throwOnError: false, output: 'html', trust, strict: false, displayMode: false })
+/** A line that is only read. */
+export function MathsSet({ row }: { row: Row }) {
+  const html = useMemo(() => draw(mathsLatex(row) || '\\vphantom{8}'), [row])
+  return <span className="sx-maths-set" aria-hidden="true" dangerouslySetInnerHTML={{ __html: html }} />
+}
+
 const KEYS: Record<string, string> = { '*': '×', '/': 'fraction', '^': 'power', Backspace: 'delete', ArrowLeft: 'left', ArrowRight: 'right', Home: 'home', End: 'end' }
 
 export const MathsLine = memo(function MathsLine({ entry, active, low, setLow, placeholder, handle, onFocus, onChange, onEnter, onEmpty, onLeave }: MathsLineProps) {
@@ -114,7 +121,7 @@ export const MathsLine = memo(function MathsLine({ entry, active, low, setLow, p
   return (
     <div
       ref={el}
-      className="sx-asg-line"
+      className="sx-maths-line"
       data-active={active || undefined}
       data-testid="maths-line"
       role="textbox"
@@ -129,8 +136,8 @@ export const MathsLine = memo(function MathsLine({ entry, active, low, setLow, p
         setCursor(place ?? { path: [], at: entry.length })
       }}
     >
-      <span ref={maths} className="sx-asg-maths" aria-hidden="true" dangerouslySetInnerHTML={{ __html: html }} />
-      {!entry.length && <span className="sx-asg-hint" aria-hidden="true">{placeholder}</span>}
+      <span ref={maths} className="sx-maths-set" aria-hidden="true" dangerouslySetInnerHTML={{ __html: html }} />
+      {!entry.length && <span className="sx-maths-hint" aria-hidden="true">{placeholder}</span>}
     </div>
   )
 })

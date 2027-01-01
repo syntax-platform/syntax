@@ -141,7 +141,7 @@ export function slipIn(page: SolutionInput, lines: readonly Row[], checked = fal
   const own = page.mistakes?.find(one => sameLine(readLine(one.line), lines[at]!))
   if (own) return { line: at, say: own.say }
   const last = told.slice(0, at).lastIndexOf('true')
-  return { line: at, say: last < 0 ? 'This does not agree with the question. Read it once more.' : `Line ${last + 1} is right and this is not, so look at the step between them.` }
+  return { line: at, say: last < 0 ? `Line ${at + 1} does not agree with the question. Read it once more.` : `Line ${last + 1} is right and line ${at + 1} is not, so look at the step between them.` }
 }
 
 /** What becomes of the question when the learner's numbers are put into it. */

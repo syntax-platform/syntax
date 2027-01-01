@@ -62,7 +62,7 @@ const keyOf = ({ page, phase, visit }: LessonReading) => `${page?.id ?? phase}-$
 
 /** Where Enter belongs to the thing it is on, not to the main button. */
 const OVER = '[role="menu"], [role="dialog"]'
-const WRITES = 'input, textarea, [contenteditable="true"], .cm-editor'
+const WRITES = 'input, textarea, [contenteditable="true"], .cm-editor, .sx-maths-line'
 const APPLE = typeof navigator !== 'undefined' && /Mac|iP(?:hone|ad|od)/.test(navigator.platform)
 const keysFor = (keys: 'Enter' | 'Shift Enter', what: string) => (APPLE ? `${what} (${keys === 'Enter' ? '\u2318' : '\u21e7\u2318'} Return)` : `${what} (Ctrl ${keys})`)
 const NO_FULL_PREFS: FullPrefs = { drawMode: false, showPlan: false, showHints: false }
