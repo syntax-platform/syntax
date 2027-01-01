@@ -40,7 +40,7 @@ export const craftFixes = {
   'hint-gives-answer': 'Point at what to look at. The learner still has to find the answer.',
   'maths-as-text': 'Put a $ sign before the maths and one after it.',
   'no-reason': 'Add "why": what makes the right answer come out so, told from something on this page.',
-  'only-picks': 'For tracing, show the code above a keypad question and ask for a value. For programming, let the learner complete, repair or write code.',
+  'only-picks': 'For tracing, ask for a value with keypad and show the code above it: "before": [{"type": "code", "language": "python", "code": "..."}]. For programming, let the learner complete, repair or write code.',
   'one-mould': 'Build this lesson another way: start with a broken example, a number to work out, or something to put together, and end on another lesson type.',
   'false-sum': 'Work it out again, then put right every number on this page that came from it.',
   'wrong-reply': 'Say what really gives this answer, or put the answer that mistake gives.',
