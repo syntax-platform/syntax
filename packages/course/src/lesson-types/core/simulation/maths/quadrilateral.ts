@@ -1,4 +1,4 @@
-import { oneOf, onOff, type Simulation } from '../define.js'
+import { counted, oneOf, onOff, type Inside, type Simulation } from '../define.js'
 
 /** Its corners from the top left, clockwise. The sheet goes from -1 to 1. */
 const SHAPES: Record<string, [number, number][]> = {
@@ -9,6 +9,11 @@ const SHAPES: Record<string, [number, number][]> = {
   kite: [[0, 0.25], [0.25, 0], [0, -0.75], [-0.25, 0]],
   trapezoid: [[-0.25, 0.25], [0.25, 0.25], [0.5, -0.25], [-0.5, -0.25]],
 }
+/** PhET's own names, the closest one first: a square is never called a rectangle. */
+const NAMES = { square: 'SQUARE', rectangle: 'RECTANGLE', rhombus: 'RHOMBUS', parallelogram: 'PARALLELOGRAM', kite: 'KITE', 'isosceles trapezoid': 'ISOSCELES_TRAPEZOID', trapezoid: 'TRAPEZOID', dart: 'DART', triangle: 'TRIANGLE', 'convex quadrilateral': 'CONVEX_QUADRILATERAL', 'concave quadrilateral': 'CONCAVE_QUADRILATERAL' }
+const shapeIn = ({ model }: Inside) => model.quadrilateralShapeModel
+/** A corner this close to 90 degrees is drawn as one. */
+const SQUARE_ENOUGH = 0.02
 const shown = (key: string, says: string) => onOff(says, ({ model }, on) => { model.visibilityModel[`${key}VisibleProperty`].value = on })
 
 export const quadrilateral: Simulation = {
@@ -29,9 +34,14 @@ export const quadrilateral: Simulation = {
           corners.forEach((corner, i) => { corner.positionProperty.value = new Point(...SHAPES[name]![i]!) })
           shape.setPropertiesDeferred(false)
         }),
-        name: shown('shapeName', 'its name is written over it'),
+        'show-name': shown('shapeName', 'its name is written over it'),
         grid: shown('grid', 'a grid is behind it'),
         diagonals: shown('diagonalGuides', 'its diagonals are drawn'),
+      },
+      tells: {
+        shape: oneOf(NAMES, 'the shape', undefined, inside => shapeIn(inside).shapeNameProperty.value.name),
+        'parallel-pairs': counted(0, 2, 'the number of pairs of parallel sides', inside => shapeIn(inside).parallelSidePairsProperty.value.length),
+        'right-angles': counted(0, 4, 'the number of right angles', inside => shapeIn(inside).vertices.filter(({ angleProperty }: Inside['model']) => Math.abs(angleProperty.value - Math.PI / 2) < SQUARE_ENOUGH).length),
       },
     },
   },

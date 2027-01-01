@@ -1,12 +1,12 @@
 // Brings the simulations of a lesson to this device before their pages are reached. Each is a megabyte or more to send.
-import { simulationAt, type PageDoc, type SimulationFigure } from '@syntax-platform/course'
+import { simulationAt, type PageDoc, type SimulationInput } from '@syntax-platform/course'
 import { readSoundPreference } from '../../../settings/settingsModel'
 
 /** What the lesson sets stands after the #, so one file serves every page that opens the same screen. */
-export function addressOf({ name, screen, set, hide }: SimulationFigure): string {
+export function addressOf({ name, screen, set, hide, goal }: SimulationInput, atGoal = false): string {
   const { version, screen: { n } } = simulationAt({ name, screen })!
   const asked = new URLSearchParams({ screens: String(n), homeScreen: 'false', allowLinks: 'false', yotta: 'false', audio: readSoundPreference() ? 'enabled' : 'muted' })
-  return `${import.meta.env.BASE_URL}simulations/${name}-${version}.html?${asked}&postMessageOnLoad#${encodeURIComponent(JSON.stringify({ set, hide }))}`
+  return `${import.meta.env.BASE_URL}simulations/${name}-${version}.html?${asked}&postMessageOnLoad#${encodeURIComponent(JSON.stringify({ set, hide, ...(atGoal ? { goal } : {}) }))}`
 }
 
 const fetched = new Set<string>()
@@ -16,8 +16,7 @@ const savesData = () => (navigator as { connection?: { saveData?: boolean } }).c
 /** One after another, each in a frame that may run nothing: a browser keeps what a frame loaded only for another frame,
  *  so `fetch` would load it twice. Returns the way to call off the rest. */
 export function fetchSimulations(pages: readonly PageDoc[]): () => void {
-  const left = savesData() ? [] : [...new Set(pages.flatMap(page => (page.before ?? []).flatMap(item =>
-    ('figure' in item && item.figure.type === 'simulation' ? [withoutSetting(addressOf(item.figure))] : []))))]
+  const left = savesData() ? [] : [...new Set(pages.filter(page => page.kind === 'simulation').map(page => withoutSetting(addressOf(page.input as SimulationInput))))]
   let frame: HTMLIFrameElement | undefined
   const next = () => {
     frame?.remove()

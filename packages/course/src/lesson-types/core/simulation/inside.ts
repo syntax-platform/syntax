@@ -1,7 +1,9 @@
 // Runs inside the frame, at the end of PhET's own file, and sets the simulation the way the lesson asks. It is told by the
-// address, after the #, `{"set":{…},"hide":[…]}`, and does only what the simulation's own file names, so an address from
-// anybody else can do no more than a hand on the screen. scripts/simulations.mjs puts it there.
-import type { Inside, Screen, Simulation } from './define.js'
+// address, after the #, `{"set":{…},"hide":[…],"goal":{…}}`, and does only what the simulation's own file names, so an address from
+// anybody else can do no more than a hand on the screen. After that it says when somebody takes hold of the simulation, and
+// what the things a goal can ask for are, each time Syntax asks. scripts/simulations.mjs puts it there.
+import { readingsOf, type Inside, type Screen, type Simulation, type Thing } from './define.js'
+import { meets, type Reading, type Wanted } from './goal.js'
 
 declare const phet: any
 type Program = Inside['model']
@@ -40,22 +42,94 @@ function insideOf(model: Program, view: Program): Inside {
   }
 }
 
-interface Asked { set?: Record<string, unknown>; hide?: string[] }
+/** `goal`: it opens showing this, for somebody who is shown the answer. */
+interface Asked { set?: Record<string, unknown>; hide?: string[]; goal?: Record<string, Wanted> }
 
-function arrange({ set = {}, hide = [] }: Asked, screen: Screen, inside: Inside) {
+function arrange({ set: asked, hide = [] }: Asked, screen: Screen, inside: Inside) {
+  const set: Record<string, unknown> = { ...screen.starts, ...asked }
   const each = (name: string, act: () => void) => {
     try { act() } catch (error) { console.error(`Syntax could not set "${name}".`, error) }
   }
-  for (const [name, setting] of Object.entries(screen.set ?? {})) if (name in set) each(name, () => setting.put(inside, set[name] as never))
+  for (const [name, setting] of Object.entries(screen.set ?? {})) if (name in set) each(name, () => setting.put?.(inside, set[name] as never))
   for (const name of hide) each(name, () => { for (const part of [screen.hide![name]!.find(inside)].flat()) part.visible = false })
 }
+
+/** All that a thing could be set to. None where that is too many to try. */
+function everyValue(thing: Thing): unknown[] {
+  if (thing.kind === 'switch') return [true, false]
+  if (thing.kind === 'choice') return [...thing.of]
+  if (thing.kind === 'sum') return []
+  const size = thing.to - thing.from + 1
+  const upTo = (many: number) => Array.from({ length: many }, (_, i) => i)
+  if (thing.kind === 'list') return size ** thing.most > 1000 ? [] : upTo(size ** thing.most).map(n => upTo(thing.most).map(place => thing.from + Math.floor(n / size ** place) % size))
+  return thing.whole ? upTo(size).map(i => thing.from + i) : upTo(201).map(i => thing.from + (thing.to - thing.from) * i / 200)
+}
+const TRYING_MS = 1500
+
+/** Sets it so that it shows the goal: what can be set as it is asked for, then one more setting, whichever gets there: a number before a material, and nothing the lesson has hidden. What
+ *  only a hand can do stays undone. */
+function reach(goal: Record<string, Wanted>, { set: opened = {}, hide = [] }: Asked, screen: Screen, inside: Inside) {
+  const until = performance.now() + TRYING_MS
+  const readings = readingsOf(screen)
+  const settings = Object.entries(screen.set ?? {}).filter(([, { put }]) => put)
+  const put = (thing: Thing, value: unknown) => thing.put!(inside, value as never)
+  for (const [name, thing] of settings) {
+    const wanted = goal[name]
+    if (wanted === undefined) continue
+    const middle = typeof wanted === 'object' ? ((wanted.from ?? wanted.to!) + (wanted.to ?? wanted.from!)) / 2 : wanted
+    put(thing, thing.kind === 'number' && thing.whole ? Math.round(middle as number) : middle)
+  }
+  /** How far off it is, all together. Endless where one thing is not met. */
+  const off = () => Object.entries(goal).reduce((far, [name, wanted]) => {
+    const now = readings[name]!.look!(inside) as Reading
+    return !meets(readings[name]!, wanted, now) ? Infinity : typeof wanted === 'number' ? far + Math.abs(wanted - (now as number)) : far
+  }, 0)
+  if (off() < Infinity) return
+  const hidden = new Set(hide.flatMap(name => screen.hide![name]!.holds ?? []))
+  const first = ({ kind }: Thing) => (kind === 'number' ? 0 : kind === 'list' ? 1 : 2)
+  for (const [name, thing] of settings.filter(([name]) => !(name in goal) && !hidden.has(name)).sort(([, a], [, b]) => first(a) - first(b))) {
+    const was = thing.look ? thing.look(inside) : opened[name]
+    let best = { far: Infinity, value: was as unknown }
+    for (const value of everyValue(thing)) {
+      if (performance.now() > until) break
+      put(thing, value)
+      const far = off()
+      if (far < best.far) best = { far, value }
+    }
+    if (best.value !== undefined && best.value !== null) put(thing, best.value)
+    if (best.far < Infinity) return
+  }
+}
+
+/** PhET reads every message as JSON, so this is it. */
+const LOOK = '{"syntax":"look"}'
+/** Tab only goes past. */
+const PASSES = new Set(['Tab', 'Shift', 'Control', 'Alt', 'Meta'])
+/** The page it stands in can be at any address, and nothing that is said here is a secret. */
+const tell = (said: object) => parent.postMessage(JSON.stringify(said), '*')
+
+function answerFor(screen: Screen, inside: Inside) {
+  const readings = readingsOf(screen)
+  addEventListener('message', ({ source, data }) => {
+    if (source !== parent || data !== LOOK) return
+    const now = Object.fromEntries(Object.entries(readings).map(([name, { look }]) => {
+      try { return [name, look!(inside)] } catch (error) { console.error(`Syntax could not read "${name}".`, error); return [name, null] }
+    }))
+    tell({ syntax: 'now', now })
+  })
+  addEventListener('pointerdown', () => tell({ syntax: 'touched' }), true)
+  addEventListener('keydown', ({ key }) => { if (!PASSES.has(key)) tell({ syntax: 'touched' }) }, true)
+}
+
+/** The first words in PhET's bar are its name. */
+const nameIn = (part: Program): Program => (typeof (part.string ?? part.text) === 'string' ? part : (part.children ?? []).reduce((found: Program, child: Program) => found ?? nameIn(child), undefined))
 
 /** When it is whole, which is before it is first shown, and again each time its own Reset All is pressed. */
 export function arrangeWhenReady(simulation: Simulation) {
   const asked = new URLSearchParams(location.search)
   const screen = Object.values(simulation.screens).find(({ n }) => String(n) === asked.get('screens'))
-  const wanted = JSON.parse(decodeURIComponent(location.hash.slice(1)) || 'null') as Asked | null
-  if (!screen || !wanted) return
+  const wanted = JSON.parse(decodeURIComponent(location.hash.slice(1)) || '{}') as Asked
+  if (!screen) return
   const look = setInterval(() => {
     const sim = phet?.joist?.sim
     // The older ones do not say when they are whole. They are once the last screen is drawn.
@@ -64,6 +138,10 @@ export function arrangeWhenReady(simulation: Simulation) {
     clearInterval(look)
     const inside = insideOf(at._model, at._view)
     arrange(wanted, screen, inside)
+    // Its name is over it already, and its credit stands in this place.
+    nameIn(sim.navigationBar)?.setVisible(false)
+    if (wanted.goal) try { reach(wanted.goal, wanted, screen, inside) } catch (error) { console.error('Syntax could not show the answer.', error) }
+    answerFor(screen, inside)
     for (const button of inside.parts(part => 'disposeResetAllButton' in part || 'disposeResetAllButton' in (part.parent ?? {}))) button.addListener?.(() => setTimeout(() => arrange(wanted, screen, inside)))
   }, 10)
   setTimeout(() => clearInterval(look), 60_000)

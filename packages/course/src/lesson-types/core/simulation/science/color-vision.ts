@@ -1,6 +1,13 @@
 import { count, oneOf, onOff, type Simulation } from '../define.js'
 
-const shine = (colour: 'red' | 'green' | 'blue') => count(0, 100, `how bright the ${colour} lamp is, in percent`, ({ model }, percent) => { model[`${colour}IntensityProperty`].value = percent })
+/** A colour in the word a person has for it. Each light is there or not from about a third of its strength. */
+const PER_LAMP: Record<string, string> = { '000': 'black', '100': 'red', '010': 'green', '001': 'blue', '110': 'yellow', '101': 'magenta', '011': 'cyan', '111': 'white' }
+const sees = oneOf(Object.fromEntries(Object.values(PER_LAMP).map(name => [name, name])), 'the colour the person sees', undefined, ({ model }) => {
+  const { r, g, b, a } = model.perceivedColorProperty.value
+  const most = Math.max(r, g, b)
+  return PER_LAMP[most * a < 40 ? '000' : [r, g, b].map(one => (one > most * 0.6 ? 1 : 0)).join('')]!
+})
+const shine = (colour: 'red' | 'green' | 'blue') => count(0, 100, `the brightness of the ${colour} lamp`, ({ model }, percent) => { model[`${colour}IntensityProperty`].value = percent }, { look: ({ model }) => model[`${colour}IntensityProperty`].value, unit: '%', near: 3 })
 
 export const colorVision: Simulation = {
   title: 'Color Vision',
@@ -12,11 +19,11 @@ export const colorVision: Simulation = {
       n: 1, title: 'Single Bulb',
       opens: 'a person looking at one lamp, switched off, with a filter to slide in. Press the red button, change the colour of the lamp and of the filter',
       set: {
-        light: oneOf({ white: 'white', 'one colour': 'colored' }, 'the light of the lamp', ({ model }, name) => { model.lightTypeProperty.value = name }),
-        colour: count(380, 780, 'the wavelength of the lamp in nanometres, when it has one colour: 650 is red, 530 green, 450 blue', ({ model }, nm) => { model.flashlightWavelengthProperty.value = nm }),
-        filter: onOff('the filter is in the beam', ({ model }, on) => { model.filterVisibleProperty.value = on }),
-        'filter-colour': count(380, 780, 'the wavelength the filter lets through, in nanometres', ({ model }, nm) => { model.filterWavelengthProperty.value = nm }),
-        lamp: onOff('the lamp is on', ({ model }, on) => { model.flashlightOnProperty.value = on }),
+        light: oneOf({ white: 'white', 'one colour': 'colored' }, 'the light of the lamp', ({ model }, name) => { model.lightTypeProperty.value = name }, ({ model }) => model.lightTypeProperty.value),
+        colour: count(380, 780, 'the wavelength of the lamp (when it has one colour: 650 is red, 530 green, 450 blue)', ({ model }, nm) => { model.flashlightWavelengthProperty.value = nm }, { look: ({ model }) => model.flashlightWavelengthProperty.value, unit: ' nm', near: 10 }),
+        filter: onOff('the filter is in the beam', ({ model }, on) => { model.filterVisibleProperty.value = on }, ({ model }) => model.filterVisibleProperty.value),
+        'filter-colour': count(380, 780, 'the wavelength the filter lets through', ({ model }, nm) => { model.filterWavelengthProperty.value = nm }, { look: ({ model }) => model.filterWavelengthProperty.value, unit: ' nm', near: 10 }),
+        lamp: onOff('the lamp is on', ({ model }, on) => { model.flashlightOnProperty.value = on }, ({ model }) => model.flashlightOnProperty.value),
       },
     },
     rgb: {
@@ -27,6 +34,7 @@ export const colorVision: Simulation = {
         green: shine('green'),
         blue: shine('blue'),
       },
+      tells: { sees },
     },
   },
 }

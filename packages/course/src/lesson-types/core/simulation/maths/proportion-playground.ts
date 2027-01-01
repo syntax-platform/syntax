@@ -1,4 +1,6 @@
-import { count, type Simulation } from '../define.js'
+import { count, measured, type Inside, type Simulation } from '../define.js'
+
+const beads = ({ model }: Inside) => model.necklaceScene.leftNecklace
 
 export const proportionPlayground: Simulation = {
   title: 'Proportion Playground',
@@ -10,8 +12,11 @@ export const proportionPlayground: Simulation = {
       n: 1, title: 'Explore',
       opens: 'a necklace with no beads. Raise the red and the blue beads; paint, a table and apples are beside it',
       set: {
-        red: count(0, 20, 'round red beads', ({ model }, many) => { model.necklaceScene.leftNecklace.roundBeadCountProperty.value = many }),
-        blue: count(0, 20, 'square blue beads', ({ model }, many) => { model.necklaceScene.leftNecklace.squareBeadCountProperty.value = many }),
+        red: count(0, 20, 'the number of round red beads', (inside, many) => { beads(inside).roundBeadCountProperty.value = many }, { look: inside => beads(inside).roundBeadCountProperty.value }),
+        blue: count(0, 20, 'the number of square blue beads', (inside, many) => { beads(inside).squareBeadCountProperty.value = many }, { look: inside => beads(inside).squareBeadCountProperty.value }),
+      },
+      tells: {
+        ratio: measured(0, 20, 'the number of red beads for each blue one', inside => { const { roundBeadCountProperty: red, squareBeadCountProperty: blue } = beads(inside); return blue.value ? red.value / blue.value : null }, { near: 0.005 }),
       },
     },
   },

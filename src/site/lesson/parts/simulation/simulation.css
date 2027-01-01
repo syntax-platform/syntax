@@ -3,9 +3,9 @@
 .sx-simulation-whole { box-sizing: border-box; }
 .sx-simulation-stage { container-type: size; position: relative; aspect-ratio: var(--shape); overflow: hidden; border-radius: 16px; background: #000; box-shadow: 0 0 0 1px color-mix(in srgb, var(--sx-ink) 12%, transparent); }
 .sx-simulation iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
-/* In PhET's own bar, after the name there. The bar is 40 high where the simulation is 768 by 504, and black or white: the
+/* In PhET's own bar, at its left, where the name was. The bar is 40 high where the simulation is 768 by 504, and black or white: the
    blend makes the words the other of the two. */
-.sx-simulation-credit { --unit: min(100cqw / 768, 100cqh / 504); position: absolute; bottom: 0; left: calc(var(--unit) * (var(--name) + 26)); display: flex; align-items: center; gap: .35em; height: calc(var(--unit) * 40); font-family: Arial, sans-serif; font-size: max(9px, var(--unit) * 12); line-height: 1; color: #fff; opacity: .62; mix-blend-mode: difference; white-space: nowrap; }
+.sx-simulation-credit { --unit: min(100cqw / 768, 100cqh / 504); position: absolute; bottom: 0; left: calc(var(--unit) * 14); display: flex; align-items: center; gap: .35em; height: calc(var(--unit) * 40); font-family: Arial, sans-serif; font-size: max(9px, var(--unit) * 12); line-height: 1; color: #fff; opacity: .62; mix-blend-mode: difference; white-space: nowrap; }
 .sx-simulation-credit a { color: inherit; text-decoration: none; }
 .sx-simulation-credit a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .sx-simulation-foot { display: flex; align-items: center; justify-content: flex-end; min-height: 44px; }
@@ -16,21 +16,34 @@
   .sx-simulation-credit a:hover { text-decoration: underline; }
   .sx-simulation-grow:hover { background: var(--sx-tint-1); }
 }
-/* What to do, one thing in each line. */
-.sx-simulation-steps { counter-reset: step; display: grid; gap: 12px; margin: 4px 0 20px; padding: 0; list-style: none; font-size: 18px; font-weight: 500; line-height: 1.4; text-wrap: pretty; }
-.sx-simulation-steps > li { counter-increment: step; display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 12px; align-items: baseline; }
-.sx-simulation-steps > li::before { content: counter(step); width: 28px; height: 28px; border-radius: 50%; background: var(--sx-ink); color: var(--sx-bg, #fff); font-size: 15px; font-weight: 700; line-height: 28px; text-align: center; }
+/* What to do, one thing after the other: a line leads from each number to the next. */
+.sx-simulation-steps { --dot: 30px; counter-reset: step; display: grid; margin: 16px 0 24px; padding: 0; list-style: none; font-size: 18px; font-weight: 500; line-height: 1.45; text-wrap: pretty; }
+.sx-simulation-steps > li { counter-increment: step; position: relative; display: grid; grid-template-columns: var(--dot) minmax(0, 1fr); gap: 14px; padding-bottom: 24px; }
+.sx-simulation-steps > li:last-child { padding-bottom: 0; }
+.sx-simulation-steps > li::before { content: counter(step); box-sizing: border-box; width: var(--dot); height: var(--dot); border-radius: 50%; background: var(--sx-tint-2); color: var(--sx-ink); font-size: 15px; font-weight: 700; line-height: var(--dot); text-align: center; }
+.sx-simulation-steps > li:not(:last-child)::after { content: ''; position: absolute; top: calc(var(--dot) + 5px); bottom: 5px; left: calc(var(--dot) / 2 - 1px); width: 2px; border-radius: 1px; background: var(--sx-tint-2); }
+.sx-simulation-steps > li > * { padding-top: calc((var(--dot) - 1.45em) / 2); }
 .sx-simulation-steps p { margin: 0; }
 .sx-simulation-failed { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px; background: var(--sx-tint-1); text-align: center; }
+.sx-simulation-failed > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .sx-simulation-failed p { max-width: 34ch; margin: 0; font-size: 16px; line-height: 1.45; }
 
 /* Filling the screen it is one black thing with PhET's own bar at its foot: what to do over it, and the way back. */
 .sx-simulation-whole[data-large] { position: fixed; inset: 0; display: flex; flex-direction: column; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); overflow: hidden; border: 0; background: #000; color: #fff; animation: sx-simulation-in 160ms ease-out; }
 @keyframes sx-simulation-in { from { opacity: 0; } }
 .sx-simulation-whole[data-large] .sx-simulation-stage { flex: 1; min-height: 0; aspect-ratio: auto; border-radius: 0; box-shadow: none; }
-.sx-simulation-bar { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 32px; padding: 16px 20px 18px 28px; background: #16181d; }
-.sx-simulation-bar .sx-simulation-steps { flex: 1; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px 32px; margin: 0; font-size: clamp(19px, 1.5vw, 24px); font-weight: 600; letter-spacing: -.01em; }
-.sx-simulation-bar .sx-simulation-steps > li::before { background: #fff; color: #16181d; }
+.sx-simulation-bar { display: grid; flex: none; grid-template-columns: minmax(150px, 1fr) minmax(0, auto) minmax(150px, 1fr); align-items: center; gap: 20px 24px; padding: 20px 24px 26px; background: #16181d; }
+.sx-simulation-asked { grid-area: 1 / 2; font-size: clamp(20px, 1.7vw, 26px); font-weight: 700; letter-spacing: -.015em; line-height: 1.3; text-align: center; text-wrap: balance; }
+.sx-simulation-asked p { margin: 0; }
+.sx-simulation-acts { grid-area: 1 / 3; display: flex; align-items: center; align-self: start; justify-content: flex-end; gap: 12px; }
+/* In the middle of the screen, whatever the question over them is as wide as. */
+.sx-simulation-bar .sx-simulation-steps { grid-area: 2 / 1 / 3 / -1; display: flex; justify-content: center; gap: 44px; margin: 0; font-size: clamp(16px, 1.2vw, 19px); }
+.sx-simulation-bar .sx-simulation-steps > li { flex: 0 1 auto; gap: 12px; max-width: 400px; padding: 0; }
+.sx-simulation-bar .sx-simulation-steps > li::after { content: none; }
+.sx-simulation-check { flex: none; }
+/* Nothing to check yet: on the dark bar it is an outline, and as easy to read. */
+.sx-simulation-check[data-tone='waiting'][data-tone][data-tone] .sx-key-face { background: none; box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .34); color: rgb(255 255 255 / .74); }
+.sx-simulation-bar .sx-simulation-steps > li::before { background: rgb(255 255 255 / .16); color: #fff; }
 .sx-simulation-bar .sx-icon-btn { flex: none; width: 44px; height: 44px; border: 0; background: rgb(255 255 255 / .16); box-shadow: none; color: #fff; }
 .sx-simulation-bar .sx-icon-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 @media (hover: hover) { .sx-simulation-bar .sx-icon-btn:hover { background: rgb(255 255 255 / .28); } }
@@ -39,19 +52,24 @@
 /* Where the screen is low the simulation needs all its height, so only the way back stands beside it. */
 @media (max-height: 560px) and (orientation: landscape) {
   .sx-simulation-whole[data-large] { flex-direction: row; }
-  .sx-simulation-bar { align-items: flex-start; padding: 8px 6px; background: #000; }
-  .sx-simulation-bar .sx-simulation-steps { display: none; }
+  .sx-simulation-bar { display: flex; padding: 8px 6px; background: #000; }
+  .sx-simulation-acts { flex-direction: column-reverse; align-self: stretch; justify-content: space-between; }
+  .sx-simulation-asked, .sx-simulation-bar .sx-simulation-steps { display: none; }
+  .sx-simulation-check .sx-key-face { padding: 0 6px; font-size: 13px; }
 }
 /* A phone held upright: it lies on its side, so the simulation is twice as large and the phone is turned to it. */
 @media (max-width: 639px) and (orientation: portrait) {
   .sx-simulation-whole[data-large] { inset: 0 auto auto 100vw; flex-direction: row; width: 100dvh; height: 100vw; padding: 0 env(safe-area-inset-bottom) 0 env(safe-area-inset-top); transform: rotate(90deg); transform-origin: 0 0; }
-  .sx-simulation-bar { align-items: flex-start; padding: 8px 6px; background: #000; }
-  .sx-simulation-bar .sx-simulation-steps { display: none; }
+  .sx-simulation-bar { display: flex; padding: 8px 6px; background: #000; }
+  .sx-simulation-acts { flex-direction: column-reverse; align-self: stretch; justify-content: space-between; }
+  .sx-simulation-asked, .sx-simulation-bar .sx-simulation-steps { display: none; }
+  .sx-simulation-check .sx-key-face { padding: 0 6px; font-size: 13px; }
 }
 
 /* On a computer the words stand at its left, so both are seen at once while it is moved. */
 @media (min-width: 1100px) and (min-height: 560px) {
-  .sx-lesson-group:has(> .sx-simulation) { --wide: min(1240px, 100vw - 96px); display: grid; grid-template: auto auto 1fr / minmax(280px, 340px) minmax(0, 1fr); column-gap: 40px; align-items: start; width: var(--wide); margin-left: calc(50% - var(--wide) / 2); }
-  .sx-lesson-group > .sx-simulation { grid-area: 1 / 2 / 4 / 3; width: min(100%, (100dvh - 300px) * var(--shape)); margin: 0 auto 0 0; }
-  .sx-lesson-group:has(> .sx-simulation) > :not(.sx-simulation) { grid-column: 1; }
+  .sx-lesson-group.sx-simulation-page { --wide: min(1240px, 100vw - 96px); display: grid; grid-template: auto 1fr / minmax(280px, 340px) minmax(0, 1fr); column-gap: 40px; align-items: start; width: var(--wide); margin-left: calc(50% - var(--wide) / 2); }
+  .sx-simulation-page > .sx-simulation { grid-area: 1 / 2 / 3 / 3; width: min(100%, (100dvh - 300px) * var(--shape)); margin: 0 auto 0 0; }
+  .sx-simulation-page > :not(.sx-simulation) { grid-column: 1; }
+  .sx-lesson-column .sx-simulation-page > .sx-question { text-align: left; }
 }

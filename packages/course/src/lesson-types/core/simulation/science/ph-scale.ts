@@ -1,6 +1,11 @@
-import { amount, oneOf, type Simulation } from '../define.js'
+import { amount, measured, oneOf, type Inside, type Simulation } from '../define.js'
 
-const liquid = oneOf({ 'battery acid': 'batteryAcid', blood: 'blood', 'chicken soup': 'chickenSoup', coffee: 'coffee', 'drain cleaner': 'drainCleaner', 'hand soap': 'handSoap', milk: 'milk', 'orange juice': 'orangeJuice', soda: 'soda', water: 'water' }, 'the liquid in the beaker', ({ model, choose }, name) => choose(model.solution.soluteProperty, name))
+/** PhET's short name for it, as it is in its list. */
+const nameOf = (solute: Inside['model']): string | null => solute?.tandemName ?? null
+const volume = measured(0, 1.2, 'the amount in the beaker', ({ model }) => model.solution.totalVolumeProperty.value, { unit: ' litres', near: 0.02 })
+const ph = ({ model }: Inside): number | null => model.solution.pHProperty.value
+const tells = { ph: measured(-1, 15, 'the pH', ph, { near: 0.1 }), volume }
+const liquid = oneOf({ 'battery acid': 'batteryAcid', blood: 'blood', 'chicken soup': 'chickenSoup', coffee: 'coffee', 'drain cleaner': 'drainCleaner', 'hand soap': 'handSoap', milk: 'milk', 'orange juice': 'orangeJuice', soda: 'soda', water: 'water' }, 'the liquid in the beaker', ({ model, choose }, name) => choose(model.solution.soluteProperty, name), ({ model }) => nameOf(model.solution.soluteProperty.value))
 
 export const phScale: Simulation = {
   title: 'pH Scale',
@@ -14,6 +19,7 @@ export const phScale: Simulation = {
       set: {
         liquid,
       },
+      tells,
     },
     micro: {
       n: 2, title: 'Micro',
@@ -21,13 +27,15 @@ export const phScale: Simulation = {
       set: {
         liquid,
       },
+      tells,
     },
     'my-solution': {
       n: 3, title: 'My Solution',
       opens: 'half a litre at pH 7. Change the pH or drag H3O+ and OH- on their scale',
       set: {
-        ph: amount(-1, 15, 'the pH', ({ model }, ph) => { model.solution.pHProperty.value = ph }),
+        ph: amount(-1, 15, 'the pH', ({ model }, ph) => { model.solution.pHProperty.value = ph }, { look: ph, near: 0.1 }),
       },
+      tells: { volume },
     },
   },
 }

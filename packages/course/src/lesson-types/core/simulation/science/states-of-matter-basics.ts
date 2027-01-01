@@ -1,6 +1,7 @@
-import { oneOf, type Simulation } from '../define.js'
+import { measured, oneOf, type Simulation } from '../define.js'
 
-const substance = oneOf({ neon: 'NEON', argon: 'ARGON', oxygen: 'DIATOMIC_OXYGEN', water: 'WATER' }, 'what the particles are', ({ model, choose }, name) => choose(model.substanceProperty, name))
+const substance = oneOf({ neon: 'NEON', argon: 'ARGON', oxygen: 'DIATOMIC_OXYGEN', water: 'WATER' }, 'the substance', ({ model, choose }, name) => choose(model.substanceProperty, name), ({ model }) => model.substanceProperty.value.name)
+const temperature = measured(0, 2000, 'the temperature', ({ model }) => model.getTemperatureInKelvin(), { unit: ' K', near: 3 })
 
 export const statesOfMatterBasics: Simulation = {
   title: 'States of Matter: Basics',
@@ -10,11 +11,12 @@ export const statesOfMatterBasics: Simulation = {
   screens: {
     states: {
       n: 1, title: 'States',
-      opens: 'solid neon at 14 K in a box. Press Solid, Liquid or Gas, or heat and cool it; argon, oxygen and water are beside it',
+      opens: 'solid neon at 14 K in a box. Press Solid, Liquid or Gas, or heat and cool it; argon, oxygen and water are beside it. As a solid, a liquid and a gas neon is at 14, 28 and 56 K, argon at 43, 86 and 189, oxygen at 27, 57 and 113, water at 146, 286 and 430',
       set: {
         substance,
         state: oneOf({ solid: 'SOLID', liquid: 'LIQUID', gas: 'GAS' }, 'its state', ({ model, names }, name) => model.setPhase(names.statesOfMatter.PhaseStateEnum[name])),
       },
+      tells: { temperature },
     },
     changes: {
       n: 2, title: 'Phase Changes',
@@ -22,6 +24,7 @@ export const statesOfMatterBasics: Simulation = {
       set: {
         substance,
       },
+      tells: { temperature, pressure: measured(0, 2000, 'the pressure', ({ model }) => model.getModelPressure(), { near: 0.05 }) },
     },
   },
 }

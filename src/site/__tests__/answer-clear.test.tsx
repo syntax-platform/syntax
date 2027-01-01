@@ -9,8 +9,8 @@ import { setLabEnabled } from '../core/labs'
 vi.mock('../core/theme/reducedMotion', () => ({ prefersReducedMotion: () => true }))
 
 /** Pages that are read, or that stand still when the reply comes. A rover's planet stays in sight, where its drive ends.
- *  One that fills the lesson has its reply in itself. */
-const READ = new Set(['text', 'passage', 'read-code', 'explain-program', 'drive-rover'])
+ *  A simulation is as tall as the room there is. One that fills the lesson has its reply in itself. */
+const READ = new Set(['text', 'passage', 'read-code', 'explain-program', 'drive-rover', 'simulation'])
 
 describe('what was answered, once the reply covers it', () => {
   beforeEach(() => { setLabEnabled('planProblems', true) })

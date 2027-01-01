@@ -1,5 +1,5 @@
 import type { Simulation } from '../define.js'
-import { pan, valueOf } from './balance.js'
+import { BALANCE, pan, valueOf } from './balance.js'
 
 export const equalityExplorerTwoVariables: Simulation = {
   title: 'Equality Explorer: Two Variables',
@@ -13,13 +13,14 @@ export const equalityExplorerTwoVariables: Simulation = {
       set: {
         x: valueOf(0, 'x'),
         y: valueOf(1, 'y'),
-        'left-x': pan('left', 0, 'how many x are'),
-        'left-y': pan('left', 1, 'how many y are'),
+        'left-x': pan('left', 0, 'x'),
+        'left-y': pan('left', 1, 'y'),
         'left-ones': pan('left', 2, 'ones'),
-        'right-x': pan('right', 0, 'how many x are'),
-        'right-y': pan('right', 1, 'how many y are'),
+        'right-x': pan('right', 0, 'x'),
+        'right-y': pan('right', 1, 'y'),
         'right-ones': pan('right', 2, 'ones'),
       },
+      tells: BALANCE,
     },
   },
 }

@@ -10,9 +10,9 @@ export const moleculesAndLight: Simulation = {
       n: 1, title: 'Molecules and Light',
       opens: 'one carbon monoxide molecule and an infrared lamp, switched off. Press the lamp, change the kind of light, pick another molecule such as carbon dioxide or ozone',
       set: {
-        molecule: oneOf({ 'carbon monoxide': 'SINGLE_CO_MOLECULE', nitrogen: 'SINGLE_N2_MOLECULE', oxygen: 'SINGLE_O2_MOLECULE', 'carbon dioxide': 'SINGLE_CO2_MOLECULE', methane: 'SINGLE_CH4_MOLECULE', water: 'SINGLE_H2O_MOLECULE', 'nitrogen dioxide': 'SINGLE_NO2_MOLECULE', ozone: 'SINGLE_O3_MOLECULE' }, 'the molecule in the light', ({ model, choose }, name) => choose(model.photonTargetProperty, name)),
-        light: oneOf({ microwave: '0', infrared: '1', visible: '2', ultraviolet: '3' }, 'the light', ({ model }, place) => { model.photonWavelengthProperty.value = model.photonWavelengthProperty.validValues[Number(place)] }),
-        lamp: onOff('the lamp is on', ({ model }, on) => { model.photonEmitterOnProperty.value = on }),
+        molecule: oneOf({ 'carbon monoxide': 'SINGLE_CO_MOLECULE', nitrogen: 'SINGLE_N2_MOLECULE', oxygen: 'SINGLE_O2_MOLECULE', 'carbon dioxide': 'SINGLE_CO2_MOLECULE', methane: 'SINGLE_CH4_MOLECULE', water: 'SINGLE_H2O_MOLECULE', 'nitrogen dioxide': 'SINGLE_NO2_MOLECULE', ozone: 'SINGLE_O3_MOLECULE' }, 'the molecule in the light', ({ model, choose }, name) => choose(model.photonTargetProperty, name), ({ model }) => model.photonTargetProperty.value.name),
+        light: oneOf({ microwave: '0', infrared: '1', visible: '2', ultraviolet: '3' }, 'the light', ({ model }, place) => { model.photonWavelengthProperty.value = model.photonWavelengthProperty.validValues[Number(place)] }, ({ model }) => String(model.photonWavelengthProperty.validValues.indexOf(model.photonWavelengthProperty.value))),
+        lamp: onOff('the lamp is on', ({ model }, on) => { model.photonEmitterOnProperty.value = on }, ({ model }) => model.photonEmitterOnProperty.value),
       },
     },
   },

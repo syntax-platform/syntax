@@ -1,4 +1,7 @@
-import { type Simulation } from '../define.js'
+import { counted, type Inside, type Simulation } from '../define.js'
+
+const made = counted(0, 10, 'the number of molecules in the boxes', ({ model }) =>
+  model.currentCollectionProperty.value.collectionBoxes.reduce((all: number, box: Inside['model']) => all + box.quantityProperty.value, 0))
 
 export const buildAMolecule: Simulation = {
   title: 'Build a Molecule',
@@ -8,15 +11,13 @@ export const buildAMolecule: Simulation = {
   screens: {
     single: {
       n: 1, title: 'Single',
-      opens: 'hydrogen and oxygen atoms in bowls, and five molecules to make, water first. Drag atoms together',
+      opens: 'hydrogen and oxygen atoms in bowls, and five molecules to make, water first. Drag atoms together, then the molecule into its box',
+      tells: { made },
     },
     multiple: {
       n: 2, title: 'Multiple',
-      opens: 'atoms in bowls and goals of several molecules, two carbon dioxide first. Drag atoms together',
-    },
-    playground: {
-      n: 3, title: 'Playground',
-      opens: 'bowls of hydrogen, oxygen, carbon, nitrogen and chlorine, and no goal. Drag atoms together',
+      opens: 'atoms in bowls and goals of several molecules, two carbon dioxide first. Drag atoms together, then each molecule into its box',
+      tells: { made },
     },
   },
 }

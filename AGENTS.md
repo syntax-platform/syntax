@@ -69,7 +69,7 @@ Only when asked. One concern each, with a title like `fix(lesson): keep graph sl
 | Server, sign-in for AIs, live updates | [server](server/README.md), [door.ts](server/src/door.ts) |
 | MCP | [packages/mcp](packages/mcp/README.md), mounted by [mcp.ts](server/src/mcp.ts). What AIs are told is there too: plain files in [guidance](packages/mcp/guidance/README.md), sent by [teach.ts](packages/mcp/src/teach.ts). A subject is one file. syntax-mcp on GitHub is a copy: never edited |
 | Admins | [admin.md](docs/running/admin.md), [admin.ts](server/src/admin.ts) |
-| Simulations in an explanation (PhET's) | `packages/course/src/lesson-types/core/simulation/<subject>/`, one file each, decision N248. `node scripts/simulations.mjs` puts them in place, and `node scripts/try-simulations.mjs <folder>` sets everything in every one and photographs it |
+| Simulations with Check (PhET's) | `packages/course/src/lesson-types/core/simulation/<subject>/`, one file each, decision N248. `node scripts/simulations.mjs` puts them in place, and `node scripts/try-simulations.mjs <folder>` sets everything in every one and photographs it |
 | The app's shared controls | [ui](src/site/ui/README.md), live at `/dev/ui` |
 | Lesson components, live | `src/showcase/`, at `/showcase` |
 | Assignments (a Lab): a teacher's own question, and paper to type and draw on | `src/site/assignments/`, decision N225 |

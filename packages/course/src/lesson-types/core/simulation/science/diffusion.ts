@@ -1,4 +1,8 @@
-import { count, onOff, type Simulation } from '../define.js'
+import { count, counted, isSo, onOff, type Inside, type Simulation } from '../define.js'
+
+/** All the particles in one half now, of both kinds. */
+const now = (side: 'left' | 'right') => counted(0, 400, `the number of particles on the ${side} now`, ({ model }: Inside) =>
+  model[`${side}Data`].numberOfParticles1Property.value + model[`${side}Data`].numberOfParticles2Property.value)
 
 export const diffusion: Simulation = {
   title: 'Diffusion',
@@ -10,10 +14,11 @@ export const diffusion: Simulation = {
       n: 1, title: 'Diffusion',
       opens: 'an empty box with a divider. Add particles on each side, then press Remove Divider',
       set: {
-        left: count(0, 200, 'particles on the left', ({ model }, many) => { model.particleSystem.particle1Settings.numberOfParticlesProperty.value = many }),
-        right: count(0, 200, 'particles on the right', ({ model }, many) => { model.particleSystem.particle2Settings.numberOfParticlesProperty.value = many }),
+        left: count(0, 200, 'the number of particles put in on the left', ({ model }, many) => { model.particleSystem.particle1Settings.numberOfParticlesProperty.value = many }, { look: ({ model }) => model.particleSystem.particle1Settings.numberOfParticlesProperty.value }),
+        right: count(0, 200, 'the number of particles put in on the right', ({ model }, many) => { model.particleSystem.particle2Settings.numberOfParticlesProperty.value = many }, { look: ({ model }) => model.particleSystem.particle2Settings.numberOfParticlesProperty.value }),
         data: onOff('the count on each side is shown', ({ view }, on) => { view.viewProperties.dataExpandedProperty.value = on }),
       },
+      tells: { 'left-now': now('left'), 'right-now': now('right'), open: isSo('the divider is gone', ({ model }) => !model.container.isDividedProperty.value) },
     },
   },
 }

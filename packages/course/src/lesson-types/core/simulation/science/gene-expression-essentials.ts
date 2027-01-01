@@ -1,4 +1,4 @@
-import { type Simulation } from '../define.js'
+import { counted, type Simulation } from '../define.js'
 
 export const geneExpressionEssentials: Simulation = {
   title: 'Gene Expression Essentials',
@@ -8,7 +8,11 @@ export const geneExpressionEssentials: Simulation = {
   screens: {
     expression: {
       n: 1, title: 'Expression',
-      opens: 'a strand of DNA with one gene, and a toolbox. Drag RNA polymerase and transcription factors onto the gene, then a ribosome onto the RNA',
+      opens: 'a strand of DNA with one gene, and a toolbox. Drag RNA polymerase and transcription factors onto the gene, then a ribosome onto the RNA. Drag the protein it makes into the box',
+      tells: {
+        rna: counted(0, 10, 'the number of RNA strands', ({ model }) => model.messengerRnaList.length),
+        proteins: counted(0, 30, 'the number of proteins collected', ({ model }) => ['A', 'B', 'C'].reduce((all, kind) => all + model[`protein${kind}CollectedProperty`].value, 0)),
+      },
     },
   },
 }

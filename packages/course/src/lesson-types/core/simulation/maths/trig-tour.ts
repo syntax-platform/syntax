@@ -1,4 +1,4 @@
-import { count, oneOf, onOff, type Simulation } from '../define.js'
+import { count, measured, oneOf, onOff, type Simulation } from '../define.js'
 
 export const trigTour: Simulation = {
   title: 'Trig Tour',
@@ -10,9 +10,14 @@ export const trigTour: Simulation = {
       n: 1, title: 'Trig Tour',
       opens: 'a point at 0 degrees on the unit circle, with its cosine and the graph. Drag the point round, and pick sin or tan',
       set: {
-        angle: count(-360, 360, 'degrees the point has gone round', ({ model }, degrees) => { model.setFullAngleInRadians(degrees * Math.PI / 180) }),
+        angle: count(-360, 360, 'the angle', ({ model }, degrees) => { model.setFullAngleInRadians(degrees * Math.PI / 180) }, { look: ({ model }) => model.getFullAngleInDegrees(), unit: '°', near: 1 }),
         graph: oneOf({ cos: 'cos', sin: 'sin', tan: 'tan' }, 'the graph under it', ({ parts }, name) => { parts(part => part.viewProperties?.graphProperty)[0].viewProperties.graphProperty.value = name }),
         labels: onOff('x, y and the 1 of the circle are written in', ({ tick }, on) => tick('Labels', on)),
+      },
+      tells: {
+        cosine: measured(-1, 1, 'the cosine', ({ model }) => model.cos(), { near: 0.02 }),
+        sine: measured(-1, 1, 'the sine', ({ model }) => model.sin(), { near: 0.02 }),
+        tangent: measured(-20, 20, 'the tangent', ({ model }) => (Math.abs(model.cos()) < 0.001 ? null : model.tan()), { near: 0.03 }),
       },
     },
   },

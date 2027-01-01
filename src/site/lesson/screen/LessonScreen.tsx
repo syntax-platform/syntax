@@ -7,7 +7,7 @@ import { DESIGNED_GRAPHS, LessonEngine, motionPage, sheetOf, type DesignedGraph,
 import { logInfo, logWarn } from '../../core/log'
 import { MedalOverlay } from '../../library/medal/MedalOverlay'
 import { siteLessonTypes } from '../../course/lessonTypes'
-import { canDrawPage, fillsLesson, footLiesOver, pageContext, renderPage, useCodeButton, waitsForLab, winOf } from '../../course/pages'
+import { canDrawPage, fillsLesson, footLiesOver, pageContext, pressesButton, renderPage, useCodeButton, waitsForLab, winOf } from '../../course/pages'
 import { courseColorVars } from '../../home/HomeDecor'
 import { recordCourseProgressOpened, type SiteCourse } from '../../courses'
 import { deviceProgress } from '../../courses/progress'
@@ -484,7 +484,7 @@ export function LessonScreen({
     if (!at.page) return null
     return (
       <LessonPage at={at} live={live} link={lookBack[live ? 'here' : 'ready'].link} begun={begun} host={hostOf(keyOf(at))} send={sendFrom}
-        press={(live ? runs : readyRuns) || fillsLesson(at.page.kind) ? pressKey : undefined} hint={live && at.page.kind === 'problem' ? hint : undefined} />
+        press={(live ? runs : readyRuns) || pressesButton(at.page.kind) ? pressKey : undefined} hint={live && at.page.kind === 'problem' ? hint : undefined} />
     )
   }
   body.current = draw(reading, true)

@@ -1,4 +1,4 @@
-import { count, type Inside, type Simulation } from '../define.js'
+import { count, measured, type Inside, type Simulation } from '../define.js'
 
 const through = (model: Inside['model'], x1: number, y1: number, x2: number, y2: number) => {
   const { constructor: Line, color } = model.interactiveLineProperty.value
@@ -7,15 +7,17 @@ const through = (model: Inside['model'], x1: number, y1: number, x2: number, y2:
 const end = (place: 'x1' | 'y1' | 'x2' | 'y2', says: string) => count(-10, 10, says, ({ model }, to) => {
   const { x1, y1, x2, y2 } = Object.assign({ ...model.interactiveLineProperty.value }, { [place]: to })
   through(model, x1, y1, x2, y2)
-})
-const rise = count(-10, 10, 'how far the line goes up over its run', ({ model }, rise) => { const { x1, y1, x2 } = model.interactiveLineProperty.value; through(model, x1, y1, x2, y1 + rise) })
-const run = count(1, 10, 'how far it goes across', ({ model }, run) => { const { x1, y1, y2 } = model.interactiveLineProperty.value; through(model, x1, y1, x1 + run, y2) })
+}, { look: ({ model }) => model.interactiveLineProperty.value[place] })
+const rise = count(-10, 10, 'the rise', ({ model }, rise) => { const { x1, y1, x2 } = model.interactiveLineProperty.value; through(model, x1, y1, x2, y1 + rise) }, { look: ({ model }) => model.interactiveLineProperty.value.rise })
+const run = count(1, 10, 'the run', ({ model }, run) => { const { x1, y1, y2 } = model.interactiveLineProperty.value; through(model, x1, y1, x1 + run, y2) }, { look: ({ model }) => model.interactiveLineProperty.value.run })
 /** The whole line goes up or across, and stays as steep. */
 const moved = (along: 'x' | 'y', says: string) => count(-10, 10, says, ({ model }, to) => {
   const { x1, y1, x2, y2 } = model.interactiveLineProperty.value
   const [across, up] = along === 'x' ? [to - x1, 0] : [0, to - y1]
   through(model, x1 + across, y1 + up, x2 + across, y2 + up)
-})
+}, { look: ({ model }) => model.interactiveLineProperty.value[`${along}1`] })
+const slope = measured(-20, 20, 'the slope', ({ model }) => { const { rise, run } = model.interactiveLineProperty.value; return run ? rise / run : null }, { near: 0.005 })
+const crossing = measured(-200, 200, 'the y-intercept', ({ model }) => { const { x1, y1, rise, run } = model.interactiveLineProperty.value; return run ? y1 - (rise / run) * x1 : null }, { near: 0.005 })
 
 export const graphingLines: Simulation = {
   title: 'Graphing Lines',
@@ -27,11 +29,12 @@ export const graphingLines: Simulation = {
       n: 1, title: 'Slope',
       opens: 'the line through (1, 2) and (3, 4), its rise and run marked. Drag either point and read the slope',
       set: {
-        x1: end('x1', 'x of the first point'),
-        y1: end('y1', 'y of the first point'),
-        x2: end('x2', 'x of the second point'),
-        y2: end('y2', 'y of the second point'),
+        x1: end('x1', 'the x of the first point'),
+        y1: end('y1', 'the y of the first point'),
+        x2: end('x2', 'the x of the second point'),
+        y2: end('y2', 'the y of the second point'),
       },
+      tells: { slope },
     },
     'slope-intercept': {
       n: 2, title: 'Slope-Intercept',
@@ -39,8 +42,9 @@ export const graphingLines: Simulation = {
       set: {
         rise,
         run,
-        intercept: moved('y', 'where the line crosses the y-axis'),
+        intercept: moved('y', 'the y-intercept'),
       },
+      tells: { slope },
     },
     'point-slope': {
       n: 3, title: 'Point-Slope',
@@ -48,9 +52,10 @@ export const graphingLines: Simulation = {
       set: {
         rise,
         run,
-        x1: moved('x', 'x of the point'),
-        y1: moved('y', 'y of the point'),
+        x1: moved('x', 'the x of the point'),
+        y1: moved('y', 'the y of the point'),
       },
+      tells: { slope, intercept: crossing },
     },
   },
 }

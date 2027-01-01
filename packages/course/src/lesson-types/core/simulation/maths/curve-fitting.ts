@@ -1,4 +1,4 @@
-import { type Simulation } from '../define.js'
+import { counted, measured, type Simulation } from '../define.js'
 
 export const curveFitting: Simulation = {
   title: 'Curve Fitting',
@@ -9,6 +9,11 @@ export const curveFitting: Simulation = {
     fit: {
       n: 1, title: 'Curve Fitting',
       opens: 'an empty graph and a bowl of points. Drag points on, then tick Curve',
+      tells: {
+        points: counted(0, 50, 'the number of points', ({ model }) => model.points.length),
+        degree: counted(1, 3, 'the degree of the curve', ({ model }) => model.orderProperty.value),
+        'r-squared': measured(0, 1, 'r squared', ({ model }) => (model.points.length > model.orderProperty.value ? model.curve.rSquaredProperty.value : null), { near: 0.02 }),
+      },
     },
   },
 }

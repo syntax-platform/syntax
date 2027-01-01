@@ -24,25 +24,48 @@ export interface Inside {
   choose(property: Program, name: string): void
 }
 
+/** As a learner reads it: "the slope", "the laser is on". What only an author needs stands in brackets at its end. */
 type Said = string
-export type Setting = { says: Said } & (
-  | { kind: 'switch'; put(inside: Inside, value: boolean): void }
-  | { kind: 'number'; from: number; to: number; whole: boolean; put(inside: Inside, value: number): void }
-  | { kind: 'list'; from: number; to: number; most: number; put(inside: Inside, value: readonly number[]): void }
-  | { kind: 'choice'; of: readonly string[]; put(inside: Inside, value: string): void })
+/** One thing about a simulation that has a value: the slope of the line, the liquid in the beaker, whether the laser is on.
+ *  `put` sets it, `look` reads it. What a hand on the screen can change has a `look`, so that a goal can ask for it; null
+ *  is that it is not there yet, such as the median of no numbers. */
+interface Ways<Value> { says: Said; put?(inside: Inside, value: Value): void; look?(inside: Inside): Value | null }
+export type Thing =
+  | ({ kind: 'switch' } & Ways<boolean>)
+  | ({ kind: 'number'; from: number; to: number; whole: boolean; unit: string; /** How far off still counts, for a hand that cannot stop on a hundredth. */ near: number } & Ways<number>)
+  | ({ kind: 'list'; from: number; to: number; most: number } & Ways<readonly number[]>)
+  | ({ kind: 'choice'; of: readonly string[] } & Ways<string>)
+  | ({ kind: 'sum'; like: string } & Ways<string>)
 
-/** On or off. */
-export const onOff = (says: Said, put: (inside: Inside, value: boolean) => void): Setting => ({ kind: 'switch', says, put })
-/** A whole number from one to another. */
-export const count = (from: number, to: number, says: Said, put: (inside: Inside, value: number) => void): Setting => ({ kind: 'number', from, to, whole: true, says, put })
+type Put<Value> = (inside: Inside, value: Value) => void
+type Look<Value> = (inside: Inside) => Value | null
+/** What is read but not set needs no `put`. */
+const NOTHING = undefined
+interface Reading { look?: Look<number>; unit?: string; near?: number }
+
+/** On or off, said as what is true when it is on: "the laser is on". */
+export const onOff = (says: Said, put?: Put<boolean>, look?: Look<boolean>): Thing => ({ kind: 'switch', says, put, look })
+/** A whole number from one to another, said as what it is: "the angle of the laser". */
+export const count = (from: number, to: number, says: Said, put?: Put<number>, { look, unit = '', near = 0 }: Reading = {}): Thing => ({ kind: 'number', from, to, whole: true, says, put, look, unit, near })
 /** Any number from one to another. */
-export const amount = (from: number, to: number, says: Said, put: (inside: Inside, value: number) => void): Setting => ({ kind: 'number', from, to, whole: false, says, put })
+export const amount = (from: number, to: number, says: Said, put?: Put<number>, { look, unit = '', near = 0.01 }: Reading = {}): Thing => ({ kind: 'number', from, to, whole: false, says, put, look, unit, near })
 /** Whole numbers, each from one to another, and no more than `most` of them. */
-export const list = (from: number, to: number, most: number, says: Said, put: (inside: Inside, value: readonly number[]) => void): Setting => ({ kind: 'list', from, to, most, says, put })
-/** One of these words. Where PhET has another name for it, that stands beside it. */
-export function oneOf(words: Readonly<Record<string, string>>, says: Said, put: (inside: Inside, theirs: string) => void): Setting {
-  return { kind: 'choice', of: Object.keys(words), says, put: (inside, word) => put(inside, words[word]!) }
+export const list = (from: number, to: number, most: number, says: Said, put: Put<readonly number[]>): Thing => ({ kind: 'list', from, to, most, says, put })
+/** One of these words. Where PhET has another name for it, that stands beside it. `look` gives PhET's name. */
+export function oneOf(words: Readonly<Record<string, string>>, says: Said, put?: Put<string>, look?: Look<string>): Thing {
+  return {
+    kind: 'choice', of: Object.keys(words), says,
+    put: put && ((inside, word) => put(inside, words[word]!)),
+    look: look && (inside => { const theirs = look(inside); return Object.keys(words).find(word => words[word] === theirs) ?? null }),
+  }
 }
+/** An expression in x, such as x^2 + 5x + 6. */
+export const sum = (says: Said, look: Look<string>): Thing => ({ kind: 'sum', says, like: 'x^2 + 5x + 6', look })
+
+/** These only read. */
+export const counted = (from: number, to: number, says: Said, look: Look<number>, more: Omit<Reading, 'look'> = {}) => count(from, to, says, NOTHING, { look, ...more })
+export const measured = (from: number, to: number, says: Said, look: Look<number>, more: Omit<Reading, 'look'> = {}) => amount(from, to, says, NOTHING, { look, ...more })
+export const isSo = (says: Said, look: Look<boolean>) => onOff(says, NOTHING, look)
 
 export interface Screen {
   /** PhET's place for it, counted from 1. */
@@ -51,11 +74,19 @@ export interface Screen {
   /** What stands there before anything is set, and what can be done. It is read off the screen itself: an AI cannot see it,
    *  and would say glass where there is water. */
   opens: string
+  /** What PhET would pick by chance, so that every learner has the same one. What a lesson sets goes over it. */
+  starts?: Readonly<Record<string, string | number>>
   /** How it can stand when it opens. They are put in this order, so what depends on another comes after it. */
-  set?: Readonly<Record<string, Setting>>
+  set?: Readonly<Record<string, Thing>>
+  /** What can be read off it besides what `set` names, so that a goal can ask for it. */
+  tells?: Readonly<Record<string, Thing>>
   /** What can be left out, because this lesson does not need it. */
-  hide?: Readonly<Record<string, { says: Said; find(inside: Inside): Program }>>
+  hide?: Readonly<Record<string, { says: Said; find(inside: Inside): Program; /** What nobody can change once it is left out, by its name in `set` or `tells`. */ holds?: readonly string[] }>>
 }
+/** What a goal can ask for on a screen. */
+export const readingsOf = ({ set = {}, tells = {} }: Screen): Readonly<Record<string, Thing>> =>
+  Object.fromEntries(Object.entries({ ...set, ...tells }).filter(([, { look }]) => look))
+
 export interface Simulation {
   /** What PhET calls it, for its credit and for a listener. */
   title: string

@@ -34,7 +34,6 @@ export const craftFixes = {
   'code-not-shown': 'Put the code above the question: "before": [{ "figure": { "type": "code", "language": "...", "code": "..." } }], beside "input".',
   'fence-in-question': 'Take the fence out of the question. Put the program above it: "before": [{ "figure": { "type": "code", "language": "...", "code": "..." } }], beside "input".',
   'about-the-course': 'Leave the course out of it. Ask about the subject, or start teaching it.',
-  'simulation-place': 'Put one simulation in "before" of a "text" page, with its "steps" to do and the reason in "body". Ask about it on the page after, as something to work out.',
   'sends-away': 'Keep the learner here: show the code or the thing, and ask about it. They can try it elsewhere afterwards.',
   'silent-mistake': 'Give each wrong choice a "hint", or the page its "mistakes": what the person who gets it wrong is thinking, and what to look at.',
   'hint-gives-answer': 'Point at what to look at. The learner still has to find the answer.',
@@ -151,9 +150,6 @@ const mathsAsText = (said: string) => pieces(said).some(piece => piece.kind === 
 function pageProblems(page: PageDoc, lessonTypes: LessonTypes, opening = false): { code: Code; field: string; message: string; fix?: string }[] {
   const input = page.input as Record<string, any>
   const found: { code: Code; field: string; message: string; fix?: string }[] = certainFaults(page)
-  const simulations = (page.before ?? []).filter(part => 'figure' in part && part.figure.type === 'simulation').length
-  if (simulations > 1) found.push({ code: 'simulation-place', field: 'before', message: `This page has ${simulations} simulations, and a page holds one.` })
-  else if (simulations && page.kind !== 'text') found.push({ code: 'simulation-place', field: 'before', message: 'This simulation stands over a question, where it could be moved until the answer shows.' })
   if (isReading(page)) {
     // Somebody's own writing may be about anything. An explanation is held to what a text page is held to.
     if (page.kind === 'passage' && (input.author || input.source || input.form === 'poem')) return found

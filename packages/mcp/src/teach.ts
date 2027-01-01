@@ -2,7 +2,7 @@
 // so the words of guidance/ are handed out there, each just before it is needed: how a course climbs, before the plan;
 // how a lesson is written, before the first one; The Core again, in short, before each of the others. The rules a plan and a lesson
 // are held to are the course's own, in packages/course/src/plan.ts.
-import { lessonTypeInShort, LEVEL_NAMES, LEVELS, simulationsAbout, somethingToMake, typesFor, valuesOf, type CourseDoc, type LessonDoc, type LessonTypes, type Level, type Simulation } from '@syntax-platform/course'
+import { lessonTypeInShort, LEVEL_NAMES, LEVELS, readingsOf, simulationsAbout, simulationType, somethingToMake, typesFor, valuesOf, type CourseDoc, type LessonDoc, type LessonTypes, type Level, type Simulation, type Thing } from '@syntax-platform/course'
 import { rulesOf } from '@syntax-platform/course/languages'
 import { codeTopic, explanationsIn, howToMend, levelOf, namedBy, nextLesson, OPENING_PAGES, pagesNamed, PICTURE_ASK, runsHere, standsAlone, stumbles, subjectWords, workIn, writeIn, type Plan, type PlanInput } from '@syntax-platform/course/plan'
 import { ASKING, BEFORE_YOU_SEND, CORE, CORE_AGAIN, COURSE_CLIMBS, COURSE_OPENS, EXPLAIN_AGAIN, HOW_TO_WRITE, LEVEL_NOTES, shown, subjectOf, topicsFor } from './guidance.ts'
@@ -29,36 +29,45 @@ const withWord = (topic: string) => subjectWords(topic).map(word => `"${word}"`)
 const bullets = (lines: string[]) => lines.map(line => `- ${line}`).join('\n')
 
 /** The lesson types this course may use and what each is for, from the one list. Only those that can show what it is about: a Java course has no Python pages. */
-const typesIn = (about: About, finished: LessonTypes) => Object.entries(typesFor(about.subject)).filter(([kind]) => finished.get(kind) && runsHere(kind, about.subject, codeTopic(about)))
+const typesIn = (about: About, finished: LessonTypes) => Object.entries(typesFor(about.subject)).filter(([kind]) => finished.get(kind) && runsHere(kind, about.subject, codeTopic(about)) && (kind !== 'simulation' || simulationsAbout(about.subject, topicOf(about)).length))
 
-/** The screens of a simulation: what stands on each, and what can be set and left out. What an earlier screen has too is only named again. */
+/** The screens of a simulation: what stands on each, what can be set and left out, and what can be checked. What an earlier screen has too is only named again. */
 function screensInShort(screens: Simulation['screens']): string {
   const said = new Set<unknown>()
-  const once = (name: string, thing: { says: string }, values = '') => {
-    if (said.has(thing)) return `"${name}"`
-    said.add(thing)
-    return `"${name}" ${thing.says}${values}`
+  /** The known ones by name alone, then the new ones with what they are. Those that take the same values say them once. */
+  const list = (things: [string, Thing | { says: string }][]) => {
+    const known = things.filter(([, thing]) => said.has(thing)).map(([name]) => name)
+    const byValues = new Map<string, string[]>()
+    for (const [name, thing] of things) {
+      if (said.has(thing)) continue
+      said.add(thing)
+      const values = 'kind' in thing && thing.kind !== 'switch' ? valuesOf(thing) : ''
+      byValues.set(values, [...byValues.get(values) ?? [], `"${name}" ${thing.says.replace(/^the number of /, '')}`])
+    }
+    const fresh = [...byValues].map(([values, these]) => these.join(', ') + (values && ` (${these.length > 1 ? 'each ' : ''}${values})`))
+    return [...known.length ? [known.join(', ')] : [], ...fresh].join('; ')
   }
-  return Object.entries(screens).map(([key, { opens, set = {}, hide = {} }]) => [
-    `  - screen "${key}" opens on ${opens}.`,
-    ...Object.keys(set).length ? [`    set: ${Object.entries(set).map(([name, setting]) => once(name, setting, setting.kind === 'switch' ? '' : ` (${valuesOf(setting)})`)).join('; ')}`] : [],
-    ...Object.keys(hide).length ? [`    hide: ${Object.entries(hide).map(([name, thing]) => once(name, thing)).join('; ')}`] : [],
-  ].join('\n')).join('\n')
+  return Object.entries(screens).map(([key, screen]) => {
+    const { opens, set = {}, hide = {} } = screen
+    const settings = Object.entries(set).filter(([, { put }]) => put)
+    const reads = readingsOf(screen)
+    const never = settings.filter(([name]) => !reads[name]).map(([name]) => name)
+    const more = Object.entries(reads).filter(([name]) => !settings.some(([other]) => other === name))
+    const fromSet = settings.length > never.length ? [`anything in set${never.length ? ` but ${never.join(', ')}` : ''}`] : []
+    return [
+      `  - screen "${key}" opens on ${opens}.`,
+      ...settings.length ? [`    set: ${list(settings)}`] : [],
+      ...Object.keys(hide).length ? [`    hide: ${list(Object.entries(hide))}`] : [],
+      `    goal: ${[...fromSet, ...more.length ? [list(more)] : []].join('; ')}`,
+    ].join('\n')
+  }).join('\n')
 }
 
-/** With nothing that only some screens have: a small AI copies all of it. */
-const A_PAGE_WITH_ONE = { id: 'bend', kind: 'text', before: [{ figure: { type: 'simulation', name: 'bending-light', screen: 'intro', set: { below: 'glass', laser: true }, steps: ['Drag the laser down until it is almost flat.', 'Watch the beam in the glass. It stays nearer the dashed line.'] } }], input: { title: 'Watch It Bend', body: 'Light is slower in glass. …' } }
-/** The simulations its topic has, and how one stands in a lesson. None for a topic that has none. */
+/** The simulations its topic has, and what each can be set to and checked for. None for a topic that has none. */
 function simulationsIn(about: About): string[] {
   const found = simulationsAbout(about.subject, topicOf(about)).slice(0, 2)
   if (!found.length) return []
-  return [`## Simulations\n\nThe learner drags and changes these inside an explanation. Where a lesson explains what one shows, make that page like this: ${JSON.stringify(A_PAGE_WITH_ONE)}\n\n${bullets([
-    '"set" makes it ready before it opens. Set all that is only preparation, and no step does it again.',
-    '"hide", only for a screen that lists one below, leaves out what the steps do not use: "hide": ["…"].',
-    '"steps" are 1 to 4 lines of at most 90 letters, one action in each. Name only what is on that screen. The last says what to watch.',
-    '"body" says why it happens, and never repeats the steps.',
-    'Ask about it on the next page, as something they work out. At most one in a lesson.',
-  ])}\n\nThose for this topic:\n\n${bullets(found.map(([key, { shows, screens }]) => `${key}: ${shows}.\n${screensInShort(screens)}`))}`]
+  return [`## Simulations\n\nA "simulation" page has one of these. Copy this shape: ${JSON.stringify({ id: 'half', kind: 'simulation', input: simulationType.example })}\n\n${bullets(simulationType.advice)}\n\nThose for this topic:\n\n${bullets(found.map(([key, { shows, screens }]) => `${key}: ${shows}.\n${screensInShort(screens)}`))}`]
 }
 
 const howItClimbs = (about: About) => [COURSE_CLIMBS, ...(subjectOf(about.subject) ? [shown(subjectOf(about.subject)!.order)] : []), ...topicsFor(subjectOf(about.subject), topicOf(about)).map(shown)]

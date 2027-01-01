@@ -30,6 +30,7 @@ describe('question parts as lesson types', () => {
       'put-in-order',
       'read-code',
       'run-code',
+      'simulation',
       'solve-clues',
       'take-hold',
       'text',

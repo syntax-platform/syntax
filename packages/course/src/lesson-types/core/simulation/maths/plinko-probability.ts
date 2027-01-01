@@ -1,4 +1,6 @@
-import { amount, count, type Simulation } from '../define.js'
+import { amount, count, counted, measured, type Simulation } from '../define.js'
+
+const balls = counted(0, 10000, 'the number of balls that have landed', ({ model }) => model.histogram.landedBallsNumber)
 
 export const plinkoProbability: Simulation = {
   title: 'Plinko Probability',
@@ -9,14 +11,16 @@ export const plinkoProbability: Simulation = {
     intro: {
       n: 1, title: 'Intro',
       opens: 'a board of pegs and no balls yet. Press the green button to drop 1, 10 or all',
+      tells: { balls },
     },
     lab: {
       n: 2, title: 'Lab',
       opens: 'a board of 12 rows, an even chance, and a graph. Change the rows or the chance, then drop balls',
       set: {
-        rows: count(1, 26, 'rows of pegs', ({ model }, rows) => { model.numberOfRowsProperty.value = rows }),
-        chance: amount(0, 1, 'the chance of going right at each peg', ({ model }, chance) => { model.probabilityProperty.value = chance }),
+        rows: count(1, 26, 'the number of rows', ({ model }, rows) => { model.numberOfRowsProperty.value = rows }, { look: ({ model }) => model.numberOfRowsProperty.value }),
+        chance: amount(0, 1, 'the chance of going right at each peg', ({ model }, chance) => { model.probabilityProperty.value = chance }, { look: ({ model }) => model.probabilityProperty.value }),
       },
+      tells: { balls, average: measured(0, 26, 'the average', ({ model }) => (model.histogram.landedBallsNumber ? model.histogram.average : null), { near: 0.1 }) },
     },
   },
 }

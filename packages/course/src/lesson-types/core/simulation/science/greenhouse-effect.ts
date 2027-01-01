@@ -1,7 +1,8 @@
-import { count, onOff, type Simulation } from '../define.js'
+import { count, measured, onOff, type Simulation } from '../define.js'
 
-const sunlight = onOff('the sun shines already', ({ model }, on) => { model.sunEnergySource.isShiningProperty.value = on })
-const gases = count(0, 100, 'how much greenhouse gas there is, in percent of the most', ({ model }, percent) => { model.manuallyControlledConcentrationProperty.value = percent / 100 })
+const sunlight = onOff('the sun is shining', ({ model }, on) => { model.sunEnergySource.isShiningProperty.value = on }, ({ model }) => model.sunEnergySource.isShiningProperty.value)
+const gases = count(0, 100, 'the amount of greenhouse gas (out of the most)', ({ model }, percent) => { model.manuallyControlledConcentrationProperty.value = percent / 100 }, { look: ({ model }) => model.manuallyControlledConcentrationProperty.value * 100, unit: '%', near: 3 })
+const tells = { temperature: measured(-60, 120, 'the temperature of the ground', ({ model }) => model.surfaceTemperatureCelsiusProperty.value, { unit: ' °C', near: 2 }) }
 
 export const greenhouseEffect: Simulation = {
   title: 'Greenhouse Effect',
@@ -16,6 +17,7 @@ export const greenhouseEffect: Simulation = {
         gases,
         sunlight,
       },
+      tells,
     },
     photons: {
       n: 2, title: 'Photons',
@@ -24,14 +26,16 @@ export const greenhouseEffect: Simulation = {
         gases,
         sunlight,
       },
+      tells,
     },
     layers: {
       n: 3, title: 'Layer Model',
       opens: 'bare ground and no air. Press Start Sunlight, then add layers that take in infrared',
       set: {
-        layers: count(0, 3, 'how many layers take in infrared', ({ model }, layers) => { model.numberOfActiveAtmosphereLayersProperty.value = layers }),
+        layers: count(0, 3, 'the number of layers that take in infrared', ({ model }, layers) => { model.numberOfActiveAtmosphereLayersProperty.value = layers }, { look: ({ model }) => model.numberOfActiveAtmosphereLayersProperty.value }),
         sunlight,
       },
+      tells,
     },
   },
 }
