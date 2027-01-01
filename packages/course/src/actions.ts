@@ -194,6 +194,8 @@ export const ACTIONS = {
         run: z.object({ state: z.enum(JOB_STATES), aiName: z.string().nullable() }).nullable().describe('The newest AI run on it.'),
         maker: MakerShape.nullable().describe('The account the course belongs to. Null until its owner chooses a maker name.'),
       })),
+      unfinished: z.array(z.object({ courseId: z.string(), name: z.string(), lessonId: z.string(), next: z.string() })).optional()
+        .describe('Courses planned in a chat that stopped before a lesson was saved, with how to go on.'),
     }),
   },
   read_course: {

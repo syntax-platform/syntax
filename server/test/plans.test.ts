@@ -67,6 +67,32 @@ test('a course is planned, then written a lesson at a time, each answer saying w
   await close()
 })
 
+test('a course takes three calls after the person answers: the plan with their answers, the lesson, and its second look', async () => {
+  const { call, as, close } = await ai()
+  const calls: string[] = []
+  const post = (path: string, body: object) => { calls.push(path.includes('lessons') ? 'write_lesson' : 'plan_course'); return call('POST', path, as, body) }
+  const asked = await post('/api/plans', base)
+  assert.equal(asked.body.courseId, undefined)
+  assert.match(asked.body.text, /Do you want to make this a Syntax course[\s\S]*call plan_course once[\s\S]*## How Long[\s\S]*## The Plan to Send/)
+  const key = /"key": "([^"]+)"/.exec(asked.body.text)![1]
+  // A name with a colon is kept, and the answer says how to change it later.
+  const { body: kept } = await post('/api/plans', { ...plan, name: 'Python: First Steps', level: undefined, key, ...answers })
+  assert.ok(kept.courseId, JSON.stringify(kept))
+  assert.match(kept.text, /"Python: First Steps" is two names in one\. The plan is kept with it\. To rename it once a lesson is saved, call edit_course/)
+  // A chat that stops here leaves a plan the person can go on with, and list_courses says how.
+  const listed = (await call('GET', '/api/courses', as)).body
+  assert.deepEqual(listed.unfinished.map((one: { courseId: string; lessonId: string }) => [one.courseId, one.lessonId]), [[kept.courseId, 'make-it-talk']])
+  assert.match(listed.unfinished[0].next, /its draft is kept\. To go on, call plan_course with courseId/)
+  const lessons = `/api/plans/${kept.courseId}/lessons`
+  const clean = opening.map((page, n) => (n === 3 ? text('`print` shows only what stands between the quotes. The quotes mark where the text starts and stops.') : page))
+  assert.match((await post(lessons, { lessonId: 'make-it-talk', pages: clean })).body.next, /## The Second Look/)
+  const saved = await post(lessons, { lessonId: 'make-it-talk', explained: [] })
+  assert.equal(saved.status, 200, JSON.stringify(saved.body))
+  assert.deepEqual(calls, ['plan_course', 'plan_course', 'write_lesson', 'write_lesson'])
+  assert.equal((await call('GET', '/api/courses', as)).body.unfinished, undefined)
+  await close()
+})
+
 test('a lesson that is right is kept, and saved once its explanations were written again', async () => {
   const { send, call, as, close } = await ai()
   const { body: kept } = await send('/api/plans', plan)

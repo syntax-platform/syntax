@@ -47,18 +47,28 @@ export function checkCode(raw: unknown): Checked<WriteCodeInput> {
       const lines = test.prints !== undefined ? sameLines(test.prints, result.printed) : undefined
       return lines === undefined ? test : { ...test, prints: lines }
     })
+    // Each mend stands by itself: it is kept when its own test then passes, whatever the others do.
     const again = tests.some((test, n) => test !== input.tests[n]) ? runCode({ ...input, tests: bare(tests) }, input.solution) : null
-    if (again?.right) { run = again; input = { ...input, tests } }
+    if (again) {
+      const kept = tests.map((test, n) => (again.tests[n]?.ok ? test : input.tests[n]!))
+      input = { ...input, tests: kept }
+      run = kept.every((test, n) => test === tests[n]) ? again : runCode({ ...input, tests: bare(kept) }, input.solution)
+    }
   }
   if (!run.right) {
     const at = run.tests.findIndex(test => !test.ok)
     const test = at >= 0 ? input.tests[at] : undefined
     const result = at >= 0 ? run.tests[at] : undefined
+    const lines = (text: string) => text.split('\n').map(line => `    ${line || '(a blank line)'}`).join('\n')
     return refuse('solution', 'code-solution-fails', run.stopped || at < 0
-      ? `The solution does not run. ${run.note}`
-      : test?.gives !== undefined && result?.got != null && !result.stopped
-        ? `In tests[${at}], ${test.run ? `\`${test.run}\`` : 'the program'} gives \`${result.got}\`${result.type && result.type !== 'other' ? ` (${result.type === 'string' ? 'text' : result.type})` : ''} with the solution, and the test expects ${JSON.stringify(test.gives)}.`
-        : `The solution does not pass tests[${at}]. ${run.note.replace(/^\d+ of \d+ tests pass\. /, '')}${run.tests[at]!.printed !== null ? ` It printed ${JSON.stringify(run.tests[at]!.printed)}.` : ''}`)
+      ? `The solution does not run. ${run.stopped ? `It stops with ${errorSaid(run.stopped)}.` : run.note}`
+      : result?.stopped
+        ? `In tests[${at}], the solution stops with ${errorSaid(result.stopped)}.`
+        : test?.gives !== undefined && result?.got != null
+          ? `In tests[${at}], ${test.run ? `\`${test.run}\`` : 'the program'} gives \`${result.got}\`${result.type && result.type !== 'other' ? ` (${result.type === 'string' ? 'text' : result.type})` : ''} with the solution, and the test expects ${JSON.stringify(test.gives)}.`
+          : test?.prints !== undefined && result?.printed != null
+            ? `In tests[${at}], the solution prints:\n${lines(result.printed)}\nand the test expects:\n${lines(test.prints)}`
+            : `The solution does not pass tests[${at}]. ${run.note.replace(/^\d+ of \d+ tests pass\. /, '')}`)
   }
   if (runCode(input, input.code).right) return refuse('code', 'code-already-right', 'The starting code already passes every test, so there is nothing to write.')
   return { ok: true, input: { ...input, worked: { ran: codeSignature(input) } } }
@@ -86,6 +96,12 @@ export function sameLines(prints: string, printed: string | null): string | unde
   const tidy = (text: string) => text.split('\n').map(line => line.trimEnd()).join('\n').replace(/\n+$/, '')
   return tidy(lines) === tidy(printed) ? lines : undefined
 }
+/** An error named in full, as Python says it: KeyError: 'dan', never the key alone. */
+export function errorSaid({ name, message }: { name: string; message: string }): string {
+  if (!message) return name
+  if (!/^[A-Z]\w*(?:Error|Exception|Interrupt|Exit)$/.test(name) || message.startsWith(`${name}:`)) return message
+  return `${name}: ${message}`
+}
 /** Text with one layer of quotes taken off, if it has one. */
 const unquoted = (text: string) => /^(["'])[\s\S]*\1$/.test(text) && text.length >= 2 ? text.slice(1, -1) : text
 
@@ -104,7 +120,7 @@ export function checkHoles(raw: unknown): Checked<RunCodeInput> {
   const show = (at: string, put: string[]): string | null => {
     const { stopped, more, printed } = runRaw({ language: 'python', tests: [] }, withHoles(input, put))
     if (!stopped && !more && printed.length) return printed.join('\n')
-    problems.push({ at, message: `With ${put.map(one => `\`${one}\``).join(' and ')} ${stopped ? `the program stops: ${stopped.message}` : more ? 'the program prints too much' : 'the program prints nothing'}.`, ...advice(runCodeFixes, 'program-does-not-run') })
+    problems.push({ at, message: `With ${put.map(one => `\`${one}\``).join(' and ')} ${stopped ? `the program stops with ${errorSaid(stopped)}` : more ? 'the program prints too much' : 'the program prints nothing'}.`, ...advice(runCodeFixes, 'program-does-not-run') })
     return null
   }
   const wanted = show('code', right)

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { runCodeType } from '../src/index.js'
 import { workPage } from '../src/work/index.js'
-import { sameLines, sameValue } from '../src/work/code.js'
+import { errorSaid, sameLines, sameValue } from '../src/work/code.js'
 
 const page = (more: object) => ({
   prompt: 'Make the screen say only Thank you.', language: 'python',
@@ -69,5 +69,25 @@ describe('printed lines written with a typed \\n', () => {
     expect(workPage('write-code', write('Lost\\nDesk 3')).ok).toBe(false)
     expect(sameLines('Lost\\nDesk 2', 'Lost Desk 2')).toBeUndefined()
     expect(sameLines('Lost\nDesk 2', 'Lost\nDesk 2')).toBeUndefined()
+  })
+})
+
+describe('what a refused program says', () => {
+  const message = (worked: ReturnType<typeof workPage>) => (worked.ok ? '' : worked.problems[0]!.message)
+  it('names an error in full, never by its key alone', () => {
+    expect(errorSaid({ name: 'KeyError', message: "'dan'" })).toBe("KeyError: 'dan'")
+    expect(errorSaid({ name: 'TimeLimit', message: 'The program ran too long.' })).toBe('The program ran too long.')
+    const sent = page({ code: 'scores = {"Maya": 88}\nprint(scores[___])', holes: [{ answer: '"Maya"', others: [{ put: '"Dan"', say: 'Dan is not in it.' }] }] })
+    expect(message(workPage('run-code', sent))).toMatch(/^With `"Dan"` the program stops with KeyError: '?Dan'?\.$/)
+  })
+  it('shows what the solution printed and what the test expects, line by line', () => {
+    const sent = { prompt: 'Print both lines.', language: 'python', code: 'print("Lost")', solution: 'print("Lost")\nprint("Desk 2")', tests: [{ prints: 'Lost\nDesk 3' }] }
+    expect(message(workPage('write-code', sent))).toBe('In tests[0], the solution prints:\n    Lost\n    Desk 2\nand the test expects:\n    Lost\n    Desk 3')
+  })
+  it('keeps the mend of one test when another still fails, and names only the one that fails', () => {
+    const sent = { prompt: 'Make `score()` give 79.', language: 'python', code: 'def score():\n    return 0', solution: 'def score():\n    return 79', tests: [{ run: 'score()', gives: '79' }, { run: 'score()', gives: 80 }] }
+    const said = message(workPage('write-code', sent))
+    expect(said).toMatch(/^In tests\[1\], `score\(\)` gives `79` \(number\) with the solution, and the test expects 80\./)
+    expect(said).not.toContain('tests[0]')
   })
 })

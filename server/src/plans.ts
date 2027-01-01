@@ -1,8 +1,8 @@
 // An AI's plan for a course, and the lessons written to it (packages/course/src/plan.ts). A plan is kept on the server
 // and not in the course: it is the AI's working paper, and a learner never sees it.
 import { randomUUID } from 'node:crypto'
-import { eq } from 'drizzle-orm'
-import { asPassage, onePerPlace, plainly, subjectKey, withPicturesLike, type CourseDoc, type LessonDoc, type PageDoc, type Problem } from '@syntax-platform/course'
+import { and, desc, eq, notExists } from 'drizzle-orm'
+import { asPassage, LEVELS, onePerPlace, plainly, subjectKey, withPicturesLike, type CourseDoc, type LessonDoc, type PageDoc, type Problem } from '@syntax-platform/course'
 import { checkPlan, closedPlan, cluesMended, courseOf, explanationsIn, howToMend, NOT_IN_CHAT, lessonProblems, levelOf, mendPages, nextLesson, pagesNamed, tidyPages, withoutExtras, wordsMet, type Plan, PlanInput, type PlannedWord } from '@syntax-platform/course/plan'
 import { SUBJECTS } from '@syntax-platform/mcp/guidance'
 import { afterLesson, explainAgain, howToPlan, keyOf, planNextUnit, planGoesOn, planKept } from '@syntax-platform/mcp/teach'
@@ -11,7 +11,7 @@ import { NOT_CHECKED } from '@syntax-platform/course/work/apart'
 import { bestLooked, joinedPages, LOOK_TRIES, lookedNotes, splitPages, withExplained } from '@syntax-platform/course/second-look'
 import { applyCourseOps, checkWholeCourse, createCourse, readCourse, requireRole } from './courses.ts'
 import type { Db } from './db/index.ts'
-import { coursePlans } from './db/schema.ts'
+import { coursePlans, courses } from './db/schema.ts'
 import { fail, type Actor, type Change, type Done } from './events.ts'
 import { log } from './log.ts'
 import { noteAsked } from './notes.ts'
@@ -96,7 +96,9 @@ export async function planCourse(db: Db, actor: Actor, { courseId, asked, ...sen
     return { ...fail(422, closed.error), next: closed.next }
   }
   const key = keyOf(input.subject, levelOf(input))
-  if (!input.lessons?.length || input.key !== key) {
+  // The key of any level of this subject will do: the first questions send it before the person says what they know,
+  // so their answers and the plan come in one call.
+  if (!input.lessons?.length || !LEVELS.some(level => keyOf(input.subject, level) === input.key)) {
     log('info', 'plan.asked', { subject: input.subject, topic: input.topic, level: input.level, early: !!input.lessons?.length })
     const request = input.lessons?.length || courseId ? 'ready' : input.request
     return { ok: true, key: request === 'open' || request === 'school' ? undefined : key, text: howToPlan({ ...input, request }, lessonTypesFor(actor)) }
@@ -114,7 +116,7 @@ export async function planCourse(db: Db, actor: Actor, { courseId, asked, ...sen
   await db.insert(coursePlans).values({ courseId: id, ownerId: actor.id, plan, asked: asked ?? old?.asked ?? null, createdAt: now, updatedAt: now })
     .onConflictDoUpdate({ target: coursePlans.courseId, set: { plan, asked: asked ?? old?.asked ?? null, updatedAt: now } })
   log('info', 'plan.kept', { courseId: id, subject: plan.subject, topic: plan.topic, lessons: plan.lessons.length, actor })
-  return { ok: true, courseId: id, nextLessonId: nextLesson(plan, course)?.id ?? null, text: planKept(plan, id, course, lessonTypesFor(actor)) }
+  return { ok: true, courseId: id, nextLessonId: nextLesson(plan, course)?.id ?? null, text: [...(checked.rename ? [checked.rename] : []), planKept(plan, id, course, lessonTypesFor(actor))].join('\n\n') }
 }
 
 /** What the outline of a course says when its plan is not finished, so any chat can go on with it. A warning, because
@@ -323,4 +325,15 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
   const mends = mendsSaid(lesson.pages, after.lessons.find(one => one.id === lesson.id)?.pages ?? [])
   const nextLessonId = nextLesson(plan, after)?.id ?? null
   return { ok: true, courseId, version: saved.version, nextLessonId, ...(!nextLessonId && plan.units?.length ? { nextUnit: plan.units[0] } : {}), text: [...(mended ? [mended] : []), ...mends, ...long, ...setAside(lessonId, aside), afterLesson(plan, courseId, after, lessonTypesFor(actor))].join('\n\n'), ...('change' in saved ? { change: saved.change } : {}) }
+}
+
+/** Plans of this person with no lesson saved yet, newest first: a chat that stopped halfway can go on from here. */
+export async function unfinishedPlans(db: Db, userId: string) {
+  const rows = await db.select({ courseId: coursePlans.courseId, plan: coursePlans.plan }).from(coursePlans)
+    .where(and(eq(coursePlans.ownerId, userId), notExists(db.select({ id: courses.id }).from(courses).where(eq(courses.id, coursePlans.courseId)))))
+    .orderBy(desc(coursePlans.updatedAt)).limit(5)
+  return rows.flatMap(({ courseId, plan }) => {
+    const next = nextLesson(plan, null)
+    return next ? [{ courseId, name: plan.name, lessonId: next.id, next: `Nothing of it is saved yet, and its draft is kept. To go on, call plan_course with courseId "${courseId}" alone.` }] : []
+  })
 }

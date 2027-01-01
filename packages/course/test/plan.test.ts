@@ -4,7 +4,7 @@ import { applyOps } from '../src/ops.js'
 import { courseLessonTypes } from '../src/parts/index.js'
 import { offeredOf } from '../src/offered.js'
 import { workPage } from '../src/work/index.js'
-import { OWN_QUIZ, OWN_SITE, PROGRAM_PAGE, checkPlan, cluesMended, courseOf, flatPage, howToMend, laidOutOps, lessonProblems, levelOf, mendPages, tidyPages, withoutExtras, isCluePuzzle, wordsMet, type Plan, type PlanInput } from '../src/plan.js'
+import { OWN_QUIZ, OWN_SITE, PROGRAM_PAGE, checkPlan, linesInWords, saysKnown, cluesMended, courseOf, flatPage, howToMend, laidOutOps, lessonProblems, levelOf, mendPages, tidyPages, withoutExtras, isCluePuzzle, wordsMet, type Plan, type PlanInput } from '../src/plan.js'
 
 const lessonTypes = offeredOf(courseLessonTypes())
 const lesson = (name: string, more: Partial<NonNullable<PlanInput['lessons']>[number]> = {}) => ({ name, can: 'print a message', asks: 'Why does the text show without its quotes?', teach: 'println shows text', words: [], trap: 'forgetting the quotes', ...more })
@@ -222,6 +222,10 @@ describe('lessonProblems', () => {
     expect(found(written('make-it-talk', ask(), read('The compiler makes bytecode.'), ...doing))).toEqual(['pages[1] word-unexplained', 'pages[1] word-unexplained'])
     expect(found(written('make-it-talk', ask(), read('Text with f in front is an f-string.'), ...doing))).toEqual([])
     expect(found(written('make-it-talk', ask(), read('Put it in a variable.'), ...doing))).toEqual(['pages[1] word-unexplained'])
+    // A word the learner is said to know is known, in any simple form; one they are said not to know is not.
+    expect(lessonProblems({ ...plan(), learner: 'A student who knows variables and loops, for school.' }, null, written('make-it-talk', ask(), read('Put it in a variable.'), ...doing)).map(problem => problem.code)).not.toContain('word-unexplained')
+    expect(saysKnown('Knows Python lists and loops, studying dictionaries. Has never used a variable.')).toEqual(expect.arrayContaining(['lists', 'loops']))
+    expect(saysKnown('Has never used a variable, but knows loops.')).not.toContain('variable')
     // Said with the words beside it: it may stand in a choice, where nobody looks for it.
     expect(lessonProblems(plan(), { lessons: [prior] }, written('make-it-talk', ask(), read('Put it in a variable.'), ...doing)).map(problem => problem.message)).toEqual(['"variable" is not explained until "Give It a Name". It stands in "Put it in a variable.".'])
     // Explained in this lesson, in an earlier one, or sent along with its meaning. In code it is only a name.
@@ -410,7 +414,7 @@ it('mends a refused lesson from its changed pages alone', () => {
   expect(howToMend([{ at: 'pages' }, { at: 'pages[1].input.body' }])).toMatch(/"at": 1 [\s\S]*To add pages, send the whole lesson/)
   expect(howToMend([{ at: 'pages[1].input.body' }])).not.toContain('whole lesson')
   const last = (text: string) => text.split('\n').at(-1)
-  expect(last(howToMend([{ at: 'pages[3].input.body' }], { id: 'loops', pages: 6 }))).toBe('Now call write_lesson for lessonId "loops" with page "at": 3 only. The other 5 are kept. Do not write the lesson in the chat: nobody can play it there.')
+  expect(last(howToMend([{ at: 'pages[3].input.body' }], { id: 'loops', pages: 6 }))).toBe('Now call write_lesson for lessonId "loops" with page "at": 3 only. The other 5 are kept. Do not write the lesson in the chat: nobody can play it there. If you must stop, the draft is kept: tell the person that "continue" is enough to go on.')
   expect(last(howToMend([{ at: 'pages[4].input.body' }, { at: 'pages[2].input' }], { id: 'loops', pages: 3 }))).toMatch(/with pages "at": 2, "at": 4 only\. The other one is kept\./)
   expect(last(howToMend([{ at: 'pages' }, { at: 'pages[1].input.body' }], { id: 'loops', pages: 6 }))).toMatch(/^Now call write_lesson for lessonId "loops" with the pages that change, or the whole lesson to add pages\./)
   expect(tidyPages([{ id: 'g', kind: 'fill-gaps', input: { answers: ['print'], extra: ['print', 'say'] } }])).toEqual([{ id: 'g', kind: 'fill-gaps', input: { answers: ['print'], extra: ['say'] } }])
@@ -611,4 +615,14 @@ it('keeps guided programming explanations with the editable example without expo
   expect(problems('   ')).toContain('lesson-short')
   expect(problems('word '.repeat(121))).toEqual(['telling-long'])
   expect(problems('Copy this.\n```javascript\n' + PROGRAM_PAGE.solution + '\n```')).toContain('code-answer-shown')
+})
+
+it('makes a typed \\n in words a new line, and a program in a prompt a block of code', () => {
+  const sent = { kind: 'choose-one', input: { prompt: 'scores = {"Maya": 88, "Liam": 92}\\nprint(scores["Sam"])\\n\\nWhat happens when this runs?', choices: [{ id: 'a', label: 'Prints 0' }, { id: 'b', label: 'Stops with KeyError' }], answer: 'b', why: 'Sam is not a key.\\nSo it stops.' } }
+  const [page] = tidyPages([sent], 'Python') as { before?: { figure?: { code: string } }[]; input: { prompt: string; why: string } }[]
+  expect(page!.input.prompt).toBe('What happens when this runs?')
+  expect(page!.before?.[0]?.figure?.code).toBe('scores = {"Maya": 88, "Liam": 92}\nprint(scores["Sam"])')
+  expect(page!.input.why).toBe('Sam is not a key.\nSo it stops.')
+  // Inside code marks, maths or quotes it is the two characters.
+  expect(linesInWords('Print `"a\\nb"` and "c\\nd", with $\\nabla f$ and \\(\\neq\\).\\nNext.')).toBe('Print `"a\\nb"` and "c\\nd", with $\\nabla f$ and \\(\\neq\\).\nNext.')
 })

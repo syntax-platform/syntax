@@ -30,10 +30,12 @@ export const IS_SURE = 'sure'
 const SURE = `"${QUESTIONS.sure} ${QUESTIONS.experimental}"`
 
 /** What to send once the person answered. */
-function thenPlan({ asks, experience, length }: FirstQuestions): string {
+function thenPlan({ asks, experience, length }: FirstQuestions, key?: string): string {
   const known = [...(experience ? [`"experience": "${experience}"`] : []), ...(length ? [`"length": "${length}"`] : [])]
   return [
-    `Then call plan_course with the same subject, topic and learner, request "ready", no lessons yet${known.length ? `, ${known.join(', ')}` : ''}, and what they said:`,
+    key
+      ? `Then call plan_course once with the same subject, topic and learner, request "ready", "key": "${key}", the whole plan made as the guide below says${known.length ? `, ${known.join(', ')}` : ''}, and what they said:`
+      : `Then call plan_course with the same subject, topic and learner, request "ready", no lessons yet${known.length ? `, ${known.join(', ')}` : ''}, and what they said:`,
     ...(asks.includes('experience') ? [`- "experience": ${either(EXPERIENCES.map(one => `"${one}" (${EXPERIENCE[one].said})`))}`] : []),
     ...(asks.includes('length') ? [
       `- "length": ${either(LENGTHS.map(one => `"${one}"`))}`,
@@ -43,10 +45,15 @@ function thenPlan({ asks, experience, length }: FirstQuestions): string {
   ].join('\n')
 }
 
-export const askInWords = (questions: FirstQuestions) => [
+/** `guide`: how to plan, with its key, so that the person's answers and the whole plan go in one call. */
+export const askInWords = (questions: FirstQuestions, guide?: { key: string; text: string }) => [
   'Nothing is planned yet. Ask the person in these steps, one short message each, in their language. Wait for their reply after each one, and skip what they already said.',
-  inSteps(questions), `${thenPlan(questions)}\nPlan the lessons from the bullets they agreed to.`,
+  inSteps(questions), `${thenPlan(questions, guide?.key)}\nPlan the lessons from the bullets they agreed to.`,
+  ...(guide ? [`${lengthsIn()}\n\n${guide.text}`] : []),
 ].join('\n\n')
+
+/** How many lessons each length takes, for a plan sent with the answers. */
+const lengthsIn = () => `## How Long\n\n${LENGTHS.map(one => `- "${one}": ${LENGTH[one].parts > 1 ? `${lessonsInPart(one)} now, and ${LENGTH[one].parts - 1} more parts named in "units"` : lessonsInPart(one)}`).join('\n')}`
 
 const askInCard = (questions: FirstQuestions) => [
   'Nothing is planned yet. The person now sees a card that asks this, so do not repeat it. Say one short line at most, and stop. Their answer comes as their next message, from the card or in their own words.',

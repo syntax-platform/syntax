@@ -220,8 +220,9 @@ const saysWhat = (text: string, word: string) =>
 const has = (text: string, word: string) =>
   new RegExp(`(?<![\\p{L}\\p{N}])${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:s|es)?(?![\\p{L}\\p{N}])`, 'iu').test(text)
 
-/** The plan ready to keep, or everything wrong with it. `taken`: ids of lessons the course already has. */
-export function checkPlan(input: PlanInput, taken: readonly { id: string; name: string }[] = [], known: readonly string[] = [], offers: Offers = ALL_OFFERED): { ok: true; plan: Plan } | { ok: false; problems: Problem[] } {
+/** The plan ready to keep, or everything wrong with it. `taken`: ids of lessons the course already has. A poor course
+ *  name never holds a plan back: it is kept, and `rename` says how to change it later. */
+export function checkPlan(input: PlanInput, taken: readonly { id: string; name: string }[] = [], known: readonly string[] = [], offers: Offers = ALL_OFFERED): { ok: true; plan: Plan; rename?: string } | { ok: false; problems: Problem[] } {
   const problems: Problem[] = []
   const add = (at: string, code: PlanCode, message: string) => void problems.push({ at, code, message, fix: wordsFor(planFixes[code], offers) })
   const lessons = input.lessons ?? []
@@ -230,7 +231,6 @@ export function checkPlan(input: PlanInput, taken: readonly { id: string; name: 
   else if (lessons.length > PLAN_LESSONS) add('lessons', 'plan-too-long', `This plan has ${lessons.length} lessons.`)
 
   const poorName = input.name && !taken.length && courseNameProblem(input.name, input.topic)
-  if (poorName) add('name', 'plan-name', poorName)
   if (!taken.length && !input.description?.trim()) add('description', 'plan-description', 'This plan has no "description".')
   else if (!taken.length && input.description!.length > DESCRIPTION_LETTERS) add('description', 'plan-description', `"description" is ${input.description!.length} letters long.`)
   if (input.picture?.length && !pictureFor(input.picture, input.topic)) add('picture', 'plan-picture', `Syntax has none of these: ${input.picture.join(', ')}.`)
@@ -270,6 +270,7 @@ export function checkPlan(input: PlanInput, taken: readonly { id: string; name: 
   if (problems.length) return { ok: false, problems }
   return {
     ok: true,
+    ...(poorName ? { rename: `${poorName} The plan is kept with it. To rename it once a lesson is saved, call edit_course with [{"op": "course.rename", "args": {"name": "the new name"}}]. ${planFixes['plan-name']}` } : {}),
     plan: {
       subject: input.subject, topic: input.topic, ...(input.subtype ? { subtype: input.subtype } : {}), level: levelOf(input), learner: input.learner, name: input.name!, ...(input.picture ? { picture: input.picture } : {}), goal: input.goal!, ...(input.description ? { description: input.description } : {}),
       ...(input.length ? { length: input.length } : {}),
@@ -407,6 +408,19 @@ export function laidOutOps(sent: unknown, byAnAi = false): unknown {
 
 const CODE_LINE = /^\s{2,}\S|[;{}]\s*(?:\/\/.*)?$|^\s*(?:for|while|if|elif|else|def)\b.*:\s*(?:#.*)?$|\b(?:print(?:ln)?|console\.log)\s*\(.*\)\s*(?:#.*)?$|^\s*\w+\s*[-+*/]?=\s*\S+(?:\s*[-+*/%]\s*\S+)*$/
 const isCode = (text: string) => text.split('\n').filter(line => line.trim()).every(line => CODE_LINE.test(line))
+/** A typed \n in words is a new line, but inside code marks, maths or quotes, where it is the two characters. */
+export const linesInWords = (said: string) => said.includes('\\n')
+  ? said.split(/(`+[^`]*`+|\$[^$\n]*\$|\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]|"[^"\n]*")/).map((part, n) => (n % 2 ? part : part.replace(/\\n/g, '\n'))).join('')
+  : said
+/** The words of a page with their typed \n made new lines: prompt, body, teach, why, and what notes say. */
+function proseLines(sent: unknown): unknown {
+  const input = (sent as Loose)?.input
+  if (!input || typeof input !== 'object') return sent
+  const mended: Loose = { ...input }
+  for (const field of ['prompt', 'body', 'teach', 'why']) if (typeof mended[field] === 'string') mended[field] = linesInWords(mended[field])
+  if (Array.isArray(mended.notes)) mended.notes = mended.notes.map((note: Loose) => (typeof note?.say === 'string' ? { ...note, say: linesInWords(note.say) } : note))
+  return { ...(sent as Loose), input: mended }
+}
 /** A program that stands in an explanation without its marks is put in them. One line of it may be a sentence, so two or more. */
 const programMarked = (said: string, language: string) => said.includes('```') ? said : said.split(/\n{2,}/)
   .map(part => (part.trim().includes('\n') && !/^\s*(?:[-*#>]|\d+[.)])\s/.test(part) && isCode(part) ? `\`\`\`${language}\n${part.replace(/^\n+|\s+$/g, '')}\n\`\`\`` : part)).join('\n\n')
@@ -455,7 +469,7 @@ export function tidyPages(sent: unknown, topic = ''): unknown {
     if (!page?.input || typeof page.input !== 'object' || !('before' in page.input)) return laidOut(page)
     const { before, ...input } = page.input
     return laidOut({ ...page, before: page.before ?? before, input })
-  }).map(page => codeShown(page, topic))
+  }).map(proseLines).map(page => codeShown(page, topic))
   let slid = false
   /** Sliding until the number shows is watching. Once is right; after that the results wait for Check, so it is worked out. */
   const covered = (input: unknown) => {
@@ -606,7 +620,7 @@ export const pagesNamed = (problems: readonly { at: string }[]) => [...new Set(p
 
 /** What to send after a refusal. A weak AI counts pages from 1, so the number is given as it must be sent. It ends with
  *  the one thing to do now, when the lesson is known. */
-export const NOT_IN_CHAT = 'Do not write the lesson in the chat: nobody can play it there.'
+export const NOT_IN_CHAT = 'Do not write the lesson in the chat: nobody can play it there. If you must stop, the draft is kept: tell the person that "continue" is enough to go on.'
 export function howToMend(problems: readonly { at: string }[], lesson?: { id: string; pages: number }): string {
   const numbers = pagesNamed(problems)
   const whole = problems.some(({ at }) => at === 'pages')
@@ -692,6 +706,11 @@ const NEW_ON_A_PAGE = 2
 /** Words of a program, which are read in it and not learned one by one. */
 const IN_CODE = /^(?:True|False|None|true|false|null|def|return|if|elif|else|for|while|in|and|or|not|break|continue|int|str|float|input|print|range|len|class|new|void|public|static|const|let|var)$/
 /** Forms of one word: "compile" was explained, so "compiled" and "compiler" are fair. */
+/** The words of what the learner is said to know already: "knows lists and loops" makes list and loop known. A clause
+ *  that says they do not know it gives none. */
+export const saysKnown = (learner = '') => learner.split(/[.;,!?]|\bbut\b/i)
+  .filter(clause => !/\b(?:never|not|no|nothing|none|new to|without|n't)\b|n't\b/i.test(clause))
+  .flatMap(clause => clause.match(/[\p{L}\p{N}][\p{L}\p{N}'-]*/gu) ?? [])
 const root = (word: string) => word.toLowerCase().replace(/(?:isation|ization|ations?|ations|ism|ist|ised|ized|ise|ize|ing|ed|er|es|s|e|y|ion)$/, '')
 
 /** The words beside a word, so that it is found among the question, the scene and the choices. */
@@ -910,7 +929,7 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
   const met = [...plan.lessons.slice(0, at).flatMap(one => one.words), ...own?.words ?? [], ...extra].map(one => one.word)
   // What this course itself explains is new here, whatever the level.
   const taught = new Set(plan.lessons.flatMap(one => one.words.map(({ word }) => root(word))))
-  const fine = [...met, ...plan.knows, plan.topic, ...broughtBy(plan).filter(word => !taught.has(root(word)))]
+  const fine = [...met, ...plan.knows, plan.topic, ...saysKnown(plan.learner), ...broughtBy(plan).filter(word => !taught.has(root(word)))]
   const roots = new Set(fine.flatMap(word => [root(word), ...word.split(/[\s/(),]+/).map(root)]))
   const later = plan.lessons.slice(at + 1).flatMap(one => one.words.map(({ word }) => ({ word, lesson: one.name }))).filter(({ word }) => waitsItsTurn(plan.subject, word))
   const special = specialOf(plan.subject)
