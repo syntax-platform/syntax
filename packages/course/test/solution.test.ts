@@ -1,0 +1,113 @@
+import { describe, expect, it } from 'vitest'
+import { readEntry } from '../src/parts/keypad/judge.js'
+import { readTyped } from '../src/parts/keypad/entry.js'
+import { givenIn, readLine, toldOfLines, type Truth } from '../src/lesson-types/solution-lines.js'
+import { slipIn, solutionType, type SolutionInput } from '../src/lesson-types/solution.js'
+
+const node = (text: string) => readEntry(readTyped(text)).node!
+const truth = (values: Record<string, string>): Truth => Object.fromEntries(Object.entries(values).map(([letter, text]) => [letter, node(text)]))
+const told = (lines: string[], ...truths: Record<string, string>[]) => toldOfLines(lines.map(readLine), truths.map(truth))
+const system: SolutionInput = solutionType.example
+const question = solutionType.question!
+const sheet = (...lines: string[]) => ({ lines: lines.map(readLine) })
+const judged = (page: SolutionInput, ...lines: string[]) => question.judge(page, sheet(...lines))
+const problems = (change: Partial<SolutionInput>) => { const read = solutionType.input.safeParse({ ...system, ...change }); return read.success ? [] : read.error.issues.map(({ message, params }: any) => [params?.code, message, params?.fix]) }
+
+describe('what a line says', () => {
+  const at = { x: '2', y: '3' }
+  it('holds a line that comes from any two before it, and finds one that cannot be true', () => {
+    expect(told(['3x + 2(2x - 1) = 12', '7x - 2 = 12', '7x = 14', 'x = 14/7 = 2', '7x = 10', 'y = 2x + 1'], at)).toEqual(['true', 'true', 'true', 'true', 'wrong', 'wrong'])
+    expect(told(['3 = y', '3(2) + 2(3) = 12', '12 = 12', '16 ≠ 12', 'x < 5', 'x > 5'], at)).toEqual(['true', 'true', 'true', 'true', 'true', 'wrong'])
+  })
+  it('says nothing of what it cannot know', () => {
+    // A letter of their own, words, half a line, nothing, and a line with no claim in it.
+    expect(told(['m = 7', 'let x be adult', '3x + = 4', '', '3x + 2y', 'S = 3(2) + 2(3)'], at)).toEqual(Array(6).fill('unknown'))
+  })
+  it('reads several things on a line, therefore, and a line that goes on from the last', () => {
+    expect(told(['∴ x = 2, y = 3', 'x = 2, y = 4', '3x + 2(2x - 1)', '= 3x + 4x - 2', '= 7x - 1'], at)).toEqual(['true', 'wrong', 'unknown', 'true', 'wrong'])
+    const spaced = (...parts: string[]) => parts.flatMap((part, i) => [...(i ? [' '] : []), ...readLine(part)])
+    expect(toldOfLines([spaced('x = 2', 'y = 3'), spaced('3', 'x = 6'), spaced('x = 2', 'or', 'x = 9')], [truth(at)])).toEqual(['true', 'true', 'wrong'])
+    expect(told(['x = 1,200', 'x + 1 = 1,201'], { x: '1200' })).toEqual(['true', 'true'])
+  })
+  it('takes either root, and either sign', () => {
+    const roots = [{ x: '3' }, { x: '-1' }]
+    expect(told(['x^2 - 2x - 3 = 0', '(x - 3)(x + 1) = 0', 'x - 3 = 0', 'x = -1', 'x = 1 ± 2', 'x = 1', '(x + 3)(x - 1) = 0'], ...roots)).toEqual(['true', 'true', 'true', 'true', 'true', 'wrong', 'wrong'])
+  })
+  it('takes a formula with ± under a fraction', () => {
+    expect(told(['x = (2 ± sqrt(16))/2', 'x = ±3', 'x = (2 ± sqrt(4))/2'], { x: '3' }, { x: '-1' })).toEqual(['true', 'true', 'wrong'])
+  })
+  it('still finds a slip in a line of money, and lets a number rounded early pass', () => {
+    expect(told(['0.05x + 0.1(50 - x) = 3.5', '5 - 0.05x = 3.5', '5 + 0.05x = 3.5', '0.05x = 2.5'], { x: '30' })).toEqual(['true', 'true', 'wrong', 'wrong'])
+    expect(told(['300x - 99 = 0'], { x: '1/3' })).not.toContain('wrong')
+  })
+  it('never calls a rounded line wrong', () => {
+    const ladder = { h: '5sin(72)' }
+    expect(told(['sin(72) = h/5', '0.95 = h/5', '0.951 = h/5', 'h = 4.8', 'h = 4.755', 'h = 5', 'h ≈ 4.76', 'h^2 = 22.6'], ladder)).not.toContain('wrong')
+    expect(told(['h = 5cos(72)', 'h = 1.5', 'h = 6', 'cos(72) = h/5'], ladder)).toEqual(Array(4).fill('wrong'))
+    expect(told(['0.33 = x', '3x = 1', '3x = 0.99', 'x = 0.5'], { x: '1/3' })).toEqual(['unknown', 'true', 'unknown', 'wrong'])
+    // Whole numbers are what they say.
+    expect(told(['200x = 201'], { x: '1' })).toEqual(['wrong'])
+  })
+  it('finds the value of a letter only once nothing is left to do', () => {
+    const given = (text: string, ...letters: string[]) => givenIn([readLine(text)], letters).map(one => one.letter)
+    expect([given('x = 28/7', 'x'), given('x = 14/7 = 2', 'x'), given('2 = x', 'x'), given('x = 2/3', 'x'), given('x = 1 + 1', 'x'), given('x = 2y', 'x'), given('(2, 3)', 'x', 'y')]).toEqual([[], ['x'], ['x'], ['x'], [], [], ['x', 'y']])
+  })
+})
+
+describe('a solution', () => {
+  it('is right when every letter has its value, with working or without', () => {
+    expect(judged(system, 'x = 2')).toBeNull()
+    expect(judged(system, 'x = 2', 'y = 3')).toEqual({ outcome: 'right' })
+    expect(judged(system, '(2, 3)')).toEqual({ outcome: 'right' })
+    expect(judged(system, 'x = 5', 'x = 2', 'y = 3')).toEqual({ outcome: 'right' })
+  })
+  it('shows the first line that went wrong, in the words of the author where there are any', () => {
+    expect(slipIn(system, sheet('3x + 2(2x - 1) = 12', '3x + 4x - 1 = 12', '7x = 13').lines)).toEqual({ line: 1, say: system.mistakes![0]!.say })
+    expect(slipIn(system, sheet('12 = 3x + 4x - 1').lines)?.say).toBe(system.mistakes![0]!.say)
+    expect(slipIn(system, sheet('3x + 2(2x - 1) = 12', 'm = 3', '7x = 12').lines)).toEqual({ line: 2, say: 'Line 1 is right and this is not, so look at the step between them.' })
+  })
+  it('does not tell a guess apart until it is checked, unless there is working over it', () => {
+    expect(slipIn(system, sheet('x = 5').lines)).toBeNull()
+    expect(slipIn(system, sheet('x = 5').lines, true)).toMatchObject({ line: 0 })
+    expect(slipIn(system, sheet('7x = 14', 'x = 5').lines)).toMatchObject({ line: 1 })
+  })
+  it('puts a wrong answer back into the question', () => {
+    expect(judged(system, 'x = 1', 'y = 1')).toEqual({ outcome: 'wrong', note: 'Put $x = 1$ and $y = 1$ into $3x+2y=12$. The left side is $5$ and the right side is $12$.' })
+  })
+  it('wants both roots, and takes another answer that fits all that is given', () => {
+    const roots: SolutionInput = { prompt: 'Solve.', given: ['x^2 - 2x - 3 = 0'], find: ['x'], solution: ['(x - 3)(x + 1) = 0', 'x = 3, x = -1'], why: 'Either bracket can be zero.' }
+    expect(solutionType.input.safeParse(roots).success).toBe(true)
+    expect(judged(roots, 'x = 3')).toEqual({ outcome: 'wrong', note: 'That is right, and $x$ has another value too.' })
+    expect(judged(roots, 'x = -1', 'x = 3')).toEqual({ outcome: 'right' })
+    expect(judged({ ...roots, solution: ['(x - 3)(x + 1) = 0', 'x = 3'] }, 'x = -1')).toEqual({ outcome: 'right' })
+  })
+  it('takes a rounded answer, and says when it was rounded too soon', () => {
+    const ladder: SolutionInput = { prompt: 'How high is it, to one decimal place?', find: ['h'], solution: ['sin(72) = h/5', 'h = 5sin(72) = 4.8'], why: 'Sine is the side across over the ladder.' }
+    expect(solutionType.input.safeParse(ladder).success).toBe(true)
+    expect([judged(ladder, 'h = 4.8'), judged(ladder, 'h = 4.755')].map(one => one?.outcome)).toEqual(['right', 'right'])
+    expect(judged(ladder, 'h = 4.7')).toMatchObject({ outcome: 'wrong', note: expect.stringContaining('round only then') })
+  })
+  it('may be checked again only once it says something else', () => {
+    const wrong = question.retry!(system, sheet('x = 1', 'y = 1'))
+    expect(question.canCheck(system, wrong)).toBe(false)
+    expect(question.canCheck(system, { ...wrong, lines: sheet('x = 2', 'y = 1').lines })).toBe(true)
+    expect(question.answer.safeParse(JSON.parse(JSON.stringify(question.reveal!(system, wrong)))).success).toBe(true)
+    expect(question.judge(system, question.reveal!(system, wrong))).toEqual({ outcome: 'right' })
+  })
+  it('can be written by an AI, a line at a time', () => {
+    const one = question.act!(system, sheet('7x = 14'), { action: 'write', line: '2', text: 'x = 2' })
+    expect(one).toEqual({ ok: true, value: sheet('7x = 14', 'x = 2') })
+    expect(question.act!(system, sheet(''), { action: 'write', line: '9', text: 'x' }).ok).toBe(false)
+  })
+})
+
+describe('what an author sends', () => {
+  it('is refused with what to do about it', () => {
+    expect(problems({})).toEqual([])
+    expect(problems({ solution: ['3x + 2(2x - 1) = 12', '7x = 10', 'x = 2', 'y = 3'] })).toEqual([['solution-wrong', '"7x = 10" is not true for x = 2 and y = 3.', expect.stringContaining('Work this line out again')]])
+    expect(problems({ given: ['y = 2x - 1', '3x + 2y = 13'] })).toEqual([['solution-wrong', '"3x + 2y = 13" is not true for x = 2 and y = 3.', expect.stringContaining('Change what is given')]])
+    expect(problems({ solution: ['7x = 14', 'x = 2'] })).toEqual([['solution-find', 'The solution never says what y is.', expect.stringContaining('End "solution"')]])
+    expect(problems({ solution: ['Replace y with 2x - 1!', 'x = 2', 'y = 3'] })).toEqual([['solution-line', '"Replace y with 2x - 1!" cannot be read as a line of maths.', expect.stringContaining('one line of maths')]])
+    expect(problems({ mistakes: [{ line: '7x = 14', say: 'No.' }] })).toEqual([['solution-mistake', expect.stringContaining('is not wrong'), expect.any(String)]])
+  })
+})
