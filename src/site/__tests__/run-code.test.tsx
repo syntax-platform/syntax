@@ -52,7 +52,7 @@ describe('a program that runs', () => {
     expect(onScreen()).toEqual([])
     expect(stepsOf).not.toHaveBeenCalledWith(expect.stringContaining('range(9)'))
     fireEvent.click(action())
-    await waitFor(() => expect(screen.getByTestId('lesson-note').textContent).toMatch(/Run\s10 never came/))
+    await waitFor(() => expect(screen.getByTestId('lesson-note').textContent).toMatch(/short\sof\s50/))
     expect(onScreen()).toHaveLength(9)
     expect(document.querySelectorAll('[data-never]')).toHaveLength(1)
   })

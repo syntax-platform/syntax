@@ -345,7 +345,7 @@ export const driveRoverType: LessonType<DriveRoverInput, Spaces> = {
     goals: [[1, 1]],
     code: '___\n___\n___',
     answers: ['forward()', 'left()', 'forward()'],
-    why: '`left()` only turns the rover. It drives on the next line.',
+    why: '`left()` turns the rover where it stands, so the `forward()` after it is what drives it to the star.',
   },
   advice: [
     'Send the right program. Syntax makes the tiles, drives the rover and writes the reply, and any program that gets there is right.',

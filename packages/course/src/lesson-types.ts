@@ -162,7 +162,7 @@ export const textType: LessonType<{ title?: string; body?: string; parts?: TextP
       if (body === undefined && !parts) ctx.addIssue({ code: 'custom', path: ['body'], message: 'A text page needs its words: a "body", or "parts" that light a picture above.' })
       if (body !== undefined && parts) ctx.addIssue({ code: 'custom', path: ['parts'], message: 'Give "body" or "parts", not both.' })
     }),
-  example: { title: 'Rise over run', body: 'Slope is how far a line rises for each step it runs.' },
+  example: { title: 'What Slope Means', body: 'The line through $(0, 0)$ and $(3, 6)$ goes up 6 while it goes 3 across. So it goes up 2 for every 1 across:\n\n$6 \\div 3 = 2$\n\nThat 2 is its **slope**.' },
   advice: [
     'One idea per page. If it needs a second paragraph, it is probably a second page.',
     'Follow a text page with a page where the learner does something.',
@@ -247,11 +247,11 @@ export const chooseOneType: LessonType<{
     prompt: 'A line rises 2 for every 4 it runs. What is its slope?',
     choices: [
       { id: 'half', label: '1/2' },
-      { id: 'two', label: '2', hint: 'Put rise on top of run.' },
-      { id: 'four', label: '4', hint: 'Four is the run. Divide the rise by it.' },
+      { id: 'two', label: '2', hint: 'That is how far it rises. Divide the 2 by the 4 it runs.' },
+      { id: 'four', label: '4', hint: 'That is how far it runs. Divide the 2 it rises by the 4.' },
     ],
     answer: 'half',
-    why: 'Slope is rise over run: 2 over 4 is 1/2.',
+    why: 'It goes up 2 while it goes 4 across, so it goes up 1/2 for each 1 across.',
   },
   advice: [
     'Every wrong choice should be a mistake a real learner makes, not a joke.',
