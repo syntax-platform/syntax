@@ -65,12 +65,10 @@ describe('Page transitions', () => {
     vi.restoreAllMocks()
   })
 
-  it('keeps sub-steps inside Create, Community, Profile, and Settings out of shell slides', () => {
+  it('keeps sub-steps inside Create, Profile, and Settings out of shell slides', () => {
     expect(wayBetween('/create', '/create/connect')).toBeNull()
     expect(wayBetween('/create/connect', '/create/connect/claude')).toBeNull()
     expect(wayBetween('/create/connect/claude', '/create')).toBeNull()
-    expect(wayBetween('/community', '/community/courses')).toBeNull()
-    expect(wayBetween('/community/courses', '/community/course/demo')).toBeNull()
     expect(wayBetween('/profile', '/profile/statistics')).toBeNull()
     expect(wayBetween('/profile', '/profile/account')).toBeNull()
     expect(wayBetween('/settings', '/settings/labs')).toBeNull()

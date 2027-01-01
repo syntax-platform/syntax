@@ -30,18 +30,19 @@ describe('The bar', () => {
   it('has the S, Home and the places on a page, and marks where you are', async () => {
     open('/library')
     expect(marked()).toEqual(['Library'])
-    fireEvent.click(screen.getByTestId('place-community'))
-    expect(await screen.findByTestId('page-community')).toBeTruthy()
-    expect(marked()).toEqual(['Community'])
+    expect(within(screen.getByRole('navigation', { name: 'Places' })).getAllByRole('link').map(link => link.textContent)).toEqual(['', 'Library', 'Create'])
+    fireEvent.click(screen.getByTestId('place-create'))
+    expect(await screen.findByTestId('create-app')).toBeTruthy()
+    expect(marked()).toEqual(['Create'])
     window.history.back()
     await waitFor(() => expect(at()).toBe('/library'))
     expect(screen.getByTestId('place-home').getAttribute('aria-label')).toBe('Home')
     expect(screen.getByTestId('page-library')).toBeTruthy()
-    // Community stays, out of sight, so coming back does not build its pictures again.
-    expect(screen.getByTestId('page-community').closest('[hidden]')).toBeTruthy()
-    fireEvent.click(screen.getByTestId('place-community'))
-    expect(await screen.findByTestId('page-community')).toBeTruthy()
-    expect(screen.getByTestId('page-community').closest('[hidden]')).toBeNull()
+    // Create stays, out of sight, so coming back does not build it again.
+    expect(screen.getByTestId('create-app').closest('[hidden]')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('place-create'))
+    expect(await screen.findByTestId('create-app')).toBeTruthy()
+    expect(screen.getByTestId('create-app').closest('[hidden]')).toBeNull()
   })
 
   it('the house leads to an open Home and the S to a closed one', async () => {
@@ -77,14 +78,24 @@ describe('The bar', () => {
     expect(screen.queryByTestId('shell-bar')).toBeNull()
   })
 
-  it('signed out, Community is open to everyone with a way to sign in, and every other address is the sign-in screen', () => {
-    open('/community', false)
-    expect(screen.getByTestId('page-community')).toBeTruthy()
-    fireEvent.click(screen.getByTestId('shell-sign-in'))
-    expect(screen.getByTestId('welcome')).toBeTruthy()
-    cleanup()
-    open('/library', false)
-    expect(screen.getByTestId('welcome')).toBeTruthy()
-    expect(screen.queryByTestId('shell-bar')).toBeNull()
+  it('signed out, every address is the sign-in screen', () => {
+    for (const path of ['/library', '/community', '/community/course/sample-unit-circle', '/get/course/sample-unit-circle']) {
+      open(path, false)
+      expect(screen.getByTestId('welcome')).toBeTruthy()
+      expect(screen.queryByTestId('shell-bar')).toBeNull()
+      cleanup()
+    }
+  })
+
+  it.each([
+    ['/community', '/library'],
+    ['/community/makers', '/library'],
+    ['/community/by/Syntax', '/library'],
+    ['/community/course/sample-unit-circle', '/get/course/sample-unit-circle'],
+    ['/community/bundle/bundle-waves-motion', '/get/bundle/bundle-waves-motion'],
+  ])('an old address %s leads to %s', async (from, to) => {
+    open(from)
+    await waitFor(() => expect(at()).toBe(to))
+    expect(await screen.findByTestId(to === '/library' ? 'page-library' : 'get-page', {}, { timeout: 5000 })).toBeTruthy()
   })
 })

@@ -5,7 +5,7 @@ export type LessonOrigin = 'you' | 'community' | 'syntax'
 
 export const ORIGIN_LABELS: ReadonlyArray<readonly [LessonOrigin, string]> = [
   ['you', 'Made by You'],
-  ['community', 'Community'],
+  ['community', 'Shared'],
   ['syntax', 'Syntax'],
 ]
 

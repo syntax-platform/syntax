@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { SiteCourse } from '../courses'
-import { readCommunityCourses } from '../community/community'
+import { coursesFromSyntax } from '../courses/published'
 import { atHand, courseHas, find, type Find } from './find'
 
-const all = readCommunityCourses().map(item => item.site)
+const all = coursesFromSyntax()
 const course = (id: string) => all.find(item => item.id === id)!
 const others: Array<Extract<Find, { kind: 'place' | 'do' }> & { also?: string }> = [
   { kind: 'place', id: 'settings', title: 'Settings', path: '/settings' },
@@ -26,7 +26,16 @@ describe('Finding things in Syntax', () => {
     const lesson = own.lessons[0]!
     const pathFor = (courses: readonly SiteCourse[]) => search(lesson.name, courses).flatMap(group => group.finds).find(item => item.id === `lesson:${own.id}:${lesson.id}`)
     expect(pathFor([own])).toMatchObject({ added: true, path: `/course/${own.id}/lesson/${lesson.id}` })
-    expect(pathFor([])).toMatchObject({ added: false, path: `/community/course/${own.id}` })
+    expect(pathFor([])).toMatchObject({ added: false, path: `/get/course/${own.id}` })
+  })
+
+  it('finds a published course by its name, and never by a lesson it has not read', () => {
+    const other = { ...course('sample-unit-circle'), id: 'published-one', name: 'Tide Tables' }
+    const groups = find('tide', { courses: [], available: all, published: [other], others })
+    expect(groups.flatMap(group => group.finds)).toMatchObject([{ kind: 'course', path: '/get/course/published-one' }])
+    // Once added it is kept under its own id, and is not offered again.
+    expect(find('tide', { courses: [{ ...other, id: 'tide-tables' }], available: [], published: [other], others }).map(group => group.id)).toEqual(['courses'])
+    expect(find(other.lessons[0]!.name, { courses: [], available: [], published: [other], others }).some(group => group.id === 'lessons')).toBe(false)
   })
 
   it('opens the course and not a lesson that is still locked', () => {

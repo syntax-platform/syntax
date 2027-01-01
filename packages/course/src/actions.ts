@@ -203,7 +203,7 @@ export const ACTIONS = {
       id: z.string(), version: Version, course: CourseAnswer, level: BesideLevel, chapters: BesideChapters, order: BesideOrder, role: z.enum(ROLES),
       linkAccess: z.enum(LINK_ACCESS).describe('What anyone with the link may do.'),
       status: z.enum(['draft', 'published']),
-      listed: z.boolean().describe('Whether the course is listed in Community.'),
+      listed: z.boolean().describe('Whether the course is published.'),
       publishedVersion: Version.nullable().describe('The version learners get, or null before the first publish.'),
       maker: MakerShape.nullable().describe('The account the course belongs to. Null until its owner chooses a maker name.'),
     }),

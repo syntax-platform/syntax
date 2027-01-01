@@ -1,11 +1,11 @@
 import { useEscape } from '../core/escape'
 import { memo, startTransition, useCallback, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { flushSync } from 'react-dom'
-import { Blocks, House, Library, Palette, Plus, Settings, UserRound, UsersRound, X, Zap, type LucideIcon } from 'lucide-react'
-import { readCommunityCourses } from '../community/community'
+import { Blocks, House, Library, Palette, Plus, Settings, UserRound, X, Zap, type LucideIcon } from 'lucide-react'
 import { logInfo, logWarn } from '../core/log'
 import { whenIdle } from '../core/whenIdle'
 import { getNextLessonForCourse, useSiteCourses } from '../courses'
+import { coursesFromSyntax, usePublishedCourses } from '../courses/published'
 import { siteCourseToLibraryCourse } from '../library/libraryData'
 import { LessonPicture } from '../pixelCards/LessonTile'
 import { hideAtEnd, showAtEnd, useAtEnd } from '../shell/barEnd'
@@ -20,21 +20,20 @@ import './search.css'
 const PLACES: ReadonlyArray<{ id: string; title: string; path: string; also: string; icon: LucideIcon }> = [
   { id: 'home', title: 'Home', path: '/', also: 'start', icon: House },
   { id: 'library', title: 'Library', path: '/library', also: 'my courses lessons', icon: Library },
-  { id: 'community', title: 'Community', path: '/community', also: 'browse discover find more courses bundles makers', icon: UsersRound },
   { id: 'create', title: 'Create', path: '/create', also: 'make build ai chatgpt claude connect', icon: Palette },
   { id: 'profile', title: 'Profile', path: '/profile', also: 'progress statistics accolades streak account name picture', icon: UserRound },
   { id: 'settings', title: 'Settings', path: '/settings', also: 'preferences options sound colours', icon: Settings },
   { id: 'courses', title: 'Your Courses', path: '/settings/courses', also: 'manage turn off remove tools extensions', icon: Blocks },
-  { id: 'add', title: 'Add a Course', path: '/add', also: 'course file link install import upload ai claude chatgpt gemini grok', icon: Plus },
+  { id: 'add', title: 'Add a Course', path: '/add', also: 'course file link install import upload ai claude chatgpt gemini grok browse discover find more', icon: Plus },
 ]
 const ICONS = new Map(PLACES.map(place => [place.id, place.icon]))
 
-/** Everything on Community that came with Syntax. Only words are read here, so nothing is asked of the server. */
-function onCommunity() {
+/** Syntax's own courses, to find. Only words are read here, so nothing is asked of the server. */
+function fromSyntax() {
   try {
-    return readCommunityCourses().map(item => item.site)
+    return coursesFromSyntax()
   } catch (error) {
-    logWarn('search', 'search.community_unreadable', 'Community could not be read to search it.', { error: String(error) })
+    logWarn('search', 'search.courses_unreadable', "Syntax's own courses could not be read to search them.", { error: String(error) })
     return []
   }
 }
@@ -81,14 +80,15 @@ export const Search = memo(function Search({ path, doings, onNavigate }: SearchP
   )
   const available = useMemo(() => {
     const known = new Set(official.map(course => course.id))
-    return [...official, ...onCommunity().filter(course => !known.has(course.id))]
+    return [...official, ...fromSyntax().filter(course => !known.has(course.id))]
   }, [official])
-  const world = useFollows(useMemo(() => ({ courses, available, others, path }), [courses, available, others, path]), open)
+  const published = usePublishedCourses(open)
+  const world = useFollows(useMemo(() => ({ courses, available, published, others, path }), [courses, available, published, others, path]), open)
   const words = useDeferredValue(query)
   const groups = useMemo<Array<Omit<FindGroup, 'id'> & { id: string }>>(() => {
     if (!made) return []
-    const { courses, available, others, path } = world
-    if (words.trim()) return find(words, { courses, available, others })
+    const { courses, available, published, others, path } = world
+    if (words.trim()) return find(words, { courses, available, published, others })
     const { goOn, recent } = atHand(courses, getNextLessonForCourse)
     return [
       { id: 'go-on', title: 'Continue', finds: goOn ? [goOn] : [] },
@@ -267,7 +267,7 @@ export const Search = memo(function Search({ path, doings, onNavigate }: SearchP
             {made && finds.length === 0 && state !== 'coming' && (
               <div className="sx-find-none" data-testid="search-nothing">
                 <p role="status">Nothing in Syntax matches <strong>{words.trim()}</strong>.</p>
-                <button type="button" onClick={() => choose({ kind: 'place', id: 'community', title: 'Community', path: '/community' })}>Look on Community</button>
+                <button type="button" onClick={() => choose({ kind: 'place', id: 'add', title: 'Add a Course', path: '/add' })}>Add a Course</button>
               </div>
             )}
             </div>

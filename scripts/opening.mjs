@@ -9,12 +9,12 @@ import { parseArgs } from 'node:util'
 import { chromium } from 'playwright-core'
 
 const { values: options } = parseArgs({
-  options: { at: { type: 'string', default: 'http://localhost:8803' }, out: { type: 'string', default: 'opening' }, held: { type: 'string', default: '1500' }, pages: { type: 'string', default: '/,/community,/settings' } },
+  options: { at: { type: 'string', default: 'http://localhost:8803' }, out: { type: 'string', default: 'opening' }, held: { type: 'string', default: '1500' }, pages: { type: 'string', default: '/,/library,/settings' } },
 })
 const out = path.resolve(options.out)
 const held = Number(options.held)
 mkdirSync(out, { recursive: true })
-const HELD = /\/api\/(?!live)|(Community|Profile|Settings)Page[^/]*\.(tsx|js)/
+const HELD = /\/api\/(?!live)|(Profile|Settings)Page[^/]*\.(tsx|js)/
 const SAME = {
   names: ['.boot-names a', '.sx-place'], house: ['.boot-house svg', '.sx-house'], namesGround: ['.boot-names', '.sx-places > .sx-dock-ground:not(.sx-dock-house)'], houseGround: ['.boot-house', '.sx-dock-house'], start: ['.boot-start', '.sx-shell-start'], toolsGround: ['.boot-tools', '.sx-shell-tools:has(.sx-profile-btn)'],
   mark: ['.boot-start > a > svg', '.sx-shell-mark .sx-s'],

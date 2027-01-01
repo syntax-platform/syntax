@@ -1,6 +1,5 @@
 import { memo, useDeferredValue, useEffect, useMemo, useRef, type ReactNode } from 'react'
 import type { SiteAccount } from '../account'
-import { useAccountState } from '../account/accountState'
 import { ProfileButton, ProfileParts, type ProfileMenuModel } from '../frame/ProfileMenu'
 import { SyntaxWord } from '../components/SyntaxWord'
 import type { RouteState } from '../frame/routeState'
@@ -10,7 +9,6 @@ import type { Doing } from '../search/useDoings'
 import { Sheet } from '../ui/sheet'
 import { quietFocus } from '../ui/quietFocus'
 import { useMedia } from '../ui/useMedia'
-import { keepArrivalRoute } from '../welcome/returnPath'
 import { BackArrow } from './BackArrow'
 import { showAtEnd, useAtEnd } from './barEnd'
 import { HAND } from './hand'
@@ -87,8 +85,8 @@ function Start({ route, onNavigate }: Pick<ShellBarProps, 'route' | 'onNavigate'
 }
 
 /** The first pages, each from a tab or your picture's menu. Every other page was gone into from one of them, and has the way back. */
-const TOPS: Record<string, string> = { '/library': 'Library', '/community': 'Community', '/create': 'Create', '/profile': 'Profile' }
-const TOP_STEPS = /^\/(community\/(courses|bundles|makers)|create\/(courses|ai|connect)|profile\/[a-z]+)$/
+const TOPS: Record<string, string> = { '/library': 'Library', '/create': 'Create', '/profile': 'Profile' }
+const TOP_STEPS = /^\/(create\/(courses|ai|connect)|profile\/[a-z]+)$/
 
 /** In a hand: the name of the page, large, and before it the way back where there is one. The S is in the tabs (row/Tabs.tsx), and every place without a tab in your picture's menu. */
 function HandStart({ route, onBack }: Pick<ShellBarProps, 'route' | 'onBack'>) {
@@ -102,12 +100,6 @@ function HandStart({ route, onBack }: Pick<ShellBarProps, 'route' | 'onBack'>) {
       {path !== '/whats-new' && <span className="sx-hand-name" aria-hidden="true">{top ?? placeName(route)}</span>}
     </div>
   )
-}
-
-/** To the sign-in screen, and back to this page once signed in. */
-function signInFrom(path: string, onNavigate: ShellBarProps['onNavigate']) {
-  keepArrivalRoute(path)
-  onNavigate('/')
 }
 
 /**
@@ -153,7 +145,6 @@ export function ShellBar({
   onBack,
 }: ShellBarProps) {
   const hand = useMedia(HAND)
-  const { settled } = useAccountState()
   const picture = useMemo(() => account && <YourPicture account={account} />, [account])
   // Another page is another place: nothing stays open over it.
   useEffect(() => () => showAtEnd(null), [route.cleanPath])
@@ -161,19 +152,13 @@ export function ShellBar({
     <header className="sx-shell-bar" data-testid="shell-bar" data-at={route.cleanPath === '/' ? 'home' : 'page'}>
       {hand ? <HandStart route={route} onBack={onBack} /> : <Start route={route} onNavigate={onNavigate} />}
       <Tools finds={Boolean(account)}>
-        {account ? (
+        {account && (
           <>
             <SettledSearch path={route.cleanPath} doings={doings} onNavigate={onNavigate} />
             {!hand && <MenuButton />}
             <ProfileButton account={account} ariaLabel={hand ? 'Menu' : 'Profile'} picture={picture} />
             <BarPanel account={account} picture={picture} hand={hand} menu={menu} profileMenu={profileMenu} inAdmin={route.cleanPath.startsWith('/admin')} onNavigate={onNavigate} />
           </>
-        ) : (
-          settled && (
-            <button type="button" className="sx-shell-sign-in" data-line="" data-testid="shell-sign-in" onClick={() => signInFrom(route.cleanPath, onNavigate)}>
-              Sign In
-            </button>
-          )
         )}
       </Tools>
     </header>

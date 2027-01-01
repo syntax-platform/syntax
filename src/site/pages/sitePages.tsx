@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import { COMMUNITY } from '../community/communityPath'
 import type { SyntaxChannel } from '../core/channel'
 import { logInfo } from '../core/log'
 import type { useSitePreferences } from '../core/useSitePreferences'
@@ -21,8 +20,6 @@ const ProfilePage = lazyPage('Profile', () => import('../profile/ProfilePage').t
 const MakerProfilePage = lazyPage('Profile', () => import('../profile/MakerProfilePage').then(mod => mod.MakerProfilePage))
 const SettingsPage = lazyPage('Settings', () => import('../settings/tabs/SettingsPage').then(mod => mod.SettingsPage))
 const WhatsNewPage = lazyPage("What's New", () => import('../whatsNew/WhatsNewPage').then(mod => mod.WhatsNewPage))
-// With its published courses, or they would push along what is already on screen.
-const CommunityPage = lazyPage('Community', () => import('../community/CommunityPage').then(mod => mod.publishedCoursesSoon().then(() => mod.CommunityPage)))
 const GetPage = lazyPage('Adding', () => import('../library/GetPage').then(mod => mod.GetPage))
 export const AddCourseSheet = lazyPage('Add a Course', () => import('../settings/AddCourseSheet').then(mod => mod.AddCourseSheet))
 const CourseRemakePage = lazyPage('Course', () => import('./CourseRemakePage').then(mod => mod.CourseRemakePage))
@@ -40,9 +37,9 @@ const FlowDevPage = lazyPage('Every page', () => import('../create/flow/FlowDevP
 export const AiWindowDevPage = lazyPage('AI Window', () => import('../create/aiWindow/AiWindowDevPage').then(mod => mod.AiWindowDevPage))
 const DevPartsPage = lazyPage('Questions', () => import('./DevPartsPage').then(mod => mod.DevPartsPage))
 
-export const SPLIT_PAGES = [ProfilePage, SettingsPage, AddCourseSheet, CourseRemakePage, CreateApp, CommunityPage] as const
+export const SPLIT_PAGES = [ProfilePage, SettingsPage, AddCourseSheet, CourseRemakePage, CreateApp] as const
 /** Fetched once the first page is there, so pressing what leads to them never waits: a lesson, then the bar's and the menu's. */
-export const NEXT_PAGES = [CourseRemakePage, CommunityPage, CreateApp, ProfilePage, SettingsPage, AddCourseSheet, WhatsNewPage, MakerProfilePage]
+export const NEXT_PAGES = [CourseRemakePage, CreateApp, ProfilePage, SettingsPage, AddCourseSheet, WhatsNewPage, MakerProfilePage]
 
 export interface PageProps {
   /** The address, already put right: what is in it is in `route`. A page that asks the router itself is drawn again whenever another page opens. */
@@ -67,7 +64,6 @@ type Page = readonly [at: RegExp, files: readonly PageFile[], page: (props: Page
 /** Every page of Syntax but Home: its address, the files it is made of, and the page. The words in brackets are handed to it, decoded. */
 const PAGES: readonly Page[] = [
   [/^\/library$/, [], p => <LibraryPage search={p.search} onNavigate={p.onNavigate} onNotice={p.onNotice} />],
-  [/^\/community(\/.*)?$/, [CommunityPage], p => (COMMUNITY.parse(p.route.cleanPath) ? <CommunityPage path={p.route.cleanPath} signedIn={p.signedIn} onNavigate={p.onNavigate} onNotice={p.onNotice} /> : null)],
   [CREATE_ADDRESS, [CreateApp], p => <CreateApp onNavigate={p.onNavigate} location={p.route.cleanPath} search={p.search} />],
   [/^\/create\/edit\/([^/]+)$/, [CreateWorkspace], (p, [id]) => <CreateWorkspace key={id} courseId={id!} onNavigate={p.onNavigate} />],
   [/^\/profile(\/(statistics|admin|account))?$/, [ProfilePage], p => <ProfilePage path={p.route.cleanPath} onNavigate={p.onNavigate} onNotice={message => p.onNotice(message)} />],

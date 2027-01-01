@@ -43,7 +43,7 @@
   min-width: 0;
 }
 
-.sx-library-tools :is(.sx-searchbox .sx-input, .sx-filter-trigger, .sx-library-browse) {
+.sx-library-tools :is(.sx-searchbox .sx-input, .sx-filter-trigger, .sx-library-add) {
   height: 44px;
   border: 1px solid transparent;
   border-radius: 14px;
@@ -61,12 +61,8 @@
   opacity: 1;
 }
 
-.sx-library-tools .sx-library-browse {
-  flex: none;
-  padding: 0 16px;
-}
-
 .sx-library-tools .sx-library-add {
+  flex: none;
   display: grid;
   place-items: center;
   width: 44px;
@@ -92,7 +88,7 @@
 }
 
 @media (hover: hover) {
-  .sx-library-tools :is(.sx-searchbox .sx-input, .sx-filter-trigger, .sx-library-browse):hover {
+  .sx-library-tools :is(.sx-searchbox .sx-input, .sx-filter-trigger, .sx-library-add):hover {
     background: var(--sx-tint-2);
     color: var(--sx-ink);
   }
@@ -109,7 +105,7 @@
   color: var(--sx-ink);
 }
 
-.sx-library-tools .sx-library-browse:focus-visible {
+.sx-library-tools .sx-library-add:focus-visible {
   outline: 2px solid var(--sx-accent);
   outline-offset: 2px;
 }
@@ -412,19 +408,8 @@ section + section > .sx-library-heading {
   margin: 0;
 }
 
-.sx-library-elsewhere {
-  min-height: 48px;
-  margin: 12px var(--row-pad);
-  padding: 0 16px;
-  border: 0;
-  border-radius: 14px;
-  background: var(--sx-tint-1);
-  color: var(--sx-ink);
-  font-weight: 600;
-}
-
 /* ---- In a hand ---- */
-/* Search is the one in the bar and Community has its own tab, so only the filter is left: it stands at the end of the first heading. */
+/* Search is the one in the bar, so the filter and Add are left: they stand at the end of the first heading. */
 @media (max-width: 899px) {
   .sx-library-side {
     position: relative;
@@ -437,7 +422,7 @@ section + section > .sx-library-heading {
     padding: 0;
   }
 
-  .sx-library-tools > :is(.sx-library-search, .sx-library-browse) {
+  .sx-library-tools > .sx-library-search {
     display: none;
   }
 

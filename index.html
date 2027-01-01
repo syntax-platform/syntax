@@ -223,9 +223,6 @@
         width: calc(126px + 2 * var(--pad));
         border-radius: 0 0 0 22px;
       }
-      html[data-boot-out] .boot-tools {
-        display: none;
-      }
       .boot-tools > * {
         position: absolute;
         top: calc(var(--top) + (100% - var(--top)) / 2);
@@ -556,16 +553,13 @@
         root.dataset.theme = theme
         root.dataset.day = String(new Date().getDay())
         root.style.colorScheme = theme
-        // What stands there while `path` is on its way. Signed out only Community and the way into Create are open;
-        // everywhere else is the sign-in screen.
+        // What stands there while `path` is on its way. Signed out it is always the sign-in screen.
         window.bootFor = function (path) {
-          var open = account || /^\/(community(\/.*)?|create(\/connect.*)?)$/.test(path)
-          var place = /^\/(library|community|create)$|^\/create\/connect/.test(path)
+          var place = /^\/(library|create)$|^\/create\/connect/.test(path)
           // In a hand these are first pages, and so are the ones beside them in one place (ShellBar.tsx).
-          if (window.innerWidth < 900) place = place || /^\/(community\/(courses|bundles|makers)|create\/(courses|ai)|profile(\/[a-z]+)?)$/.test(path)
-          root.dataset.boot = !open || path === '/' || path === '/welcome' ? 'middle' : /\/lesson\/|^\/create\/edit\/|^\/connect$|^\/(admin|dev)(\/|$)/.test(path) ? 'alone' : 'bar'
+          if (window.innerWidth < 900) place = place || /^\/(create\/(courses|ai)|profile(\/[a-z]+)?)$/.test(path)
+          root.dataset.boot = !account || path === '/' || path === '/welcome' ? 'middle' : /\/lesson\/|^\/create\/edit\/|^\/connect$|^\/(admin|dev)(\/|$)/.test(path) ? 'alone' : 'bar'
           root.toggleAttribute('data-boot-back', !place)
-          root.toggleAttribute('data-boot-out', !account)
         }
         window.bootFor(path)
         // The bar's colour, or the page's own on the sign-in screen, which has no bar (colorMode.ts).
@@ -592,7 +586,7 @@
         </div>
         <nav class="boot-row" aria-label="Places">
           <a class="boot-house" href="/" data-open aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M2.9 11.7L12 3.6l9.1 8.1" stroke-linecap="round" /><path d="M5.5 9.7v10.8h13V9.7" /><path d="M12 21v-6.2" stroke-width="3.6" /></svg></a>
-          <div class="boot-names"><a href="/library" data-open>Library</a><a href="/community" data-open>Community</a><a href="/create" data-open>Create</a></div>
+          <div class="boot-names"><a href="/library" data-open>Library</a><a href="/create" data-open>Create</a></div>
         </nav>
         <div class="boot-tools" aria-hidden="true">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="10.4" cy="10.4" r="6.8" /><path d="m15.3 15.3 5.1 5.1" stroke-linecap="round" /></svg>
@@ -615,7 +609,7 @@
           if (visit && visit.type === 'reload') still = JSON.parse(sessionStorage.getItem('syntax.still.v1'))
         } catch (e) {}
         var steps = (history.state && history.state.steps) || 0
-        var names = { library: 'Library', create: 'Create', settings: 'Settings', profile: 'Profile', community: 'Community', 'whats-new': "What's New", add: 'Add a Course', maker: 'Maker', get: 'Your Library' }
+        var names = { library: 'Library', create: 'Create', settings: 'Settings', profile: 'Profile', 'whats-new': "What's New", add: 'Add a Course', maker: 'Maker', get: 'Your Library' }
         // The bar says where the address says you are, also after a press on it.
         function dress() {
           var path = location.pathname
@@ -625,7 +619,7 @@
           boot.querySelector('.boot-name span').textContent = path === '/whats-new' ? '' : boot.querySelector('.boot-back span').textContent
           boot.querySelectorAll('.boot-names a').forEach(function (name) {
             var to = name.getAttribute('href')
-            var here = path === to || (to !== '/library' && path.indexOf(to + '/') === 0) || (to === '/community' && path.indexOf('/maker/') === 0)
+            var here = path === to || (to !== '/library' && path.indexOf(to + '/') === 0)
             if (here) name.setAttribute('aria-current', 'page')
             else name.removeAttribute('aria-current')
           })

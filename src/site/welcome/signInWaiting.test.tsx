@@ -40,10 +40,9 @@ describe('the first frame', () => {
     expect(boot('/create/edit/a', signedIn).boot).toBe('alone')
   })
 
-  it('has the arrow only on a page there is something to go back from, and Community also signed out', () => {
-    expect(boot('/community', signedIn)['data-boot-back']).toBe('false')
+  it('has the arrow only on a page there is something to go back from', () => {
+    expect(boot('/library', signedIn)['data-boot-back']).toBe('false')
     expect(boot('/settings', signedIn)['data-boot-back']).toBe('true')
-    expect(boot('/community')).toMatchObject({ boot: 'bar', 'data-boot-out': 'true' })
   })
 
   it('has the colours chosen in Settings, else the device’s', () => {

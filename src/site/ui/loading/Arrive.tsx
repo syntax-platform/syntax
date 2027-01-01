@@ -25,7 +25,7 @@ export function setPageWaitImmediate(immediate: boolean): void {
 }
 
 export interface PageWaitProps {
-  /** What is coming, for a screen reader: "Loading Community". */
+  /** What is coming, for a screen reader: "Loading Your Library". */
   label?: string
   /** The shapes of what is coming, each an element with the class `sx-shape`. Without them it is the S, for a whole page. */
   children?: ReactNode

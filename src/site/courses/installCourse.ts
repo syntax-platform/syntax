@@ -5,7 +5,7 @@ import { logInfo } from '../core/log'
 import { markHasHadCourse } from '../welcome/hadCourse'
 
 /**
- * The trigonometry starter course ("The Unit Circle") for Community and a friend's shared link. It is a
+ * The trigonometry starter course ("The Unit Circle") for Search and a friend's shared link. It is a
  * course file like Syntax's others, kept apart from them so it is not offered in the Library by itself.
  * A test holds that the checker accepts it.
  */

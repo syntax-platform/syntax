@@ -16,30 +16,13 @@ export function UnreadableLibrary({ onTryAgain }: { onTryAgain: () => void }) {
   )
 }
 
-export function NothingFound({
-  query,
-  communityMatches = 0,
-  onSeeCommunity,
-  onClear,
-}: {
-  query: string
-  /** How many lessons on Community match, when looking in Yours. */
-  communityMatches?: number
-  onSeeCommunity?: () => void
-  onClear: () => void
-}) {
+export function NothingFound({ query, onClear }: { query: string; onClear: () => void }) {
   const words = truncateSearchQuote(query)
-  const elsewhere = communityMatches > 0 && onSeeCommunity
   return (
     <StateBlock
       art="search"
       title={words ? `No Courses Match "${words}"` : 'No Courses Match These Filters'}
-      description={elsewhere ? `${communityMatches} on Community ${communityMatches === 1 ? 'does' : 'do'}.` : undefined}
-      primaryAction={
-        elsewhere
-          ? { label: 'See on Community', onClick: onSeeCommunity, testId: 'library-see-community' }
-          : { label: 'Show All Courses', onClick: onClear, testId: 'library-clear-filter' }
-      }
+      primaryAction={{ label: 'Show All Courses', onClick: onClear, testId: 'library-clear-filter' }}
       testId="library-nothing-found"
     />
   )

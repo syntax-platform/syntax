@@ -16,7 +16,7 @@ The long versions, with every reason: `git show e9a837bc:plan/DECISIONS.md`. Pla
 - **N36. The order of work, and how we write.** The owner's order is in VISION.md (item 5, on the original, is N12). Write to the owner in plain words: what a person would see, no inside names.
 - **N72. A change that takes away a screen the owner approved** is never merged on a helper's word.
 - **N76. Before a merge:** checks green on that exact commit, and every screen it touches looked at in Chromium and Firefox, light and dark, computer and phone. Also N76: a lesson stays locked until the one before it is finished.
-- **N91. Folders are named for what they hold**, and code nothing uses is deleted. Also N91: courses are found on Community, the one place to look for them.
+- **N91. Folders are named for what they hold**, and code nothing uses is deleted. 
 - **N156. Four skills came from T3 Code** (MIT): `test-syntax`, `test-syntax-phone`, `record-feature-clip`, `launch-video`. Credit in THIRD-PARTY-NOTICES.md.
 - **N187. Finished plans leave the repository** (owner: "take out thousands of lines of old code. I don't care if we need it again"). What a plan taught becomes a decision here or a comment beside the code. Rejected: an archive, which agents read as if it were current.
 
@@ -147,9 +147,9 @@ The long versions, with every reason: `git show e9a837bc:plan/DECISIONS.md`. Pla
 
 - **N173. A course your AI just made is the first thing in the Library** (owner), until it is opened once, anywhere.
 - **N106. A course has one picture**, its pixel picture, everywhere.
-- **N89, N99, N102. Community is where courses are found and added.** A link to one opens at `/get/course/<id>`. A course in your Library is marked Added. Profile's tabs, Edit Profile and Account share one row.
+- **N241. There is no Community page** (owner, 31 December 2026: "remember I told you to remove community page"). The bar has Library and Create. A course is added in Add a Course (`/add`), from a shared link (`/get/course/<id>`, `/get/bundle/<id>`, which adds it as it opens), or from Search, which finds Syntax's own and published courses by name and opens them by that link. An old `/community/course/<id>` or `/community/bundle/<id>` address leads to the matching link, and any other `/community` address to the Library. The server's `/api/community` and the saved values that say `community` keep their names: older open tabs and saved Libraries have them. This takes the place of N89, N91's second half, N125 and N158.
+- **N99, N102.** A link to a course or bundle opens at `/get/...`. Profile's tabs, Edit Profile and Account share one row.
 - **N122. The official check belongs to an account**, and the server says who has it. Rejected: trusting the author's name in a file (owner: "a sign of a bad system").
-- **N125, N158. Community has its own tabs, and they are the only bar held while scrolling** (owner). A subject has its own address, and a maker's name opens their profile. A pressed screen opens at its top; Back returns to where you were. Rejected: a dropdown of makers.
 - **N46, N80. The planets on Profile only turn.** Pointing at one slows them and never stops them.
 - **N96, N136. Edit Profile shows each change on the profile behind it** and saves nothing until Save. No figure is said twice.
 - **N111, N112. Your picture is your choice** (`profilePicture.ts`). N112 also lights Sema as one solid body.
@@ -158,7 +158,7 @@ The long versions, with every reason: `git show e9a837bc:plan/DECISIONS.md`. Pla
 
 - **N138, N140. Someone signed out never sees the inside of the app.** The sign-in screen has Back to Landing. When it shows: N232.
 - **N201. A new account sees one screen: four lessons, and pressing one opens it.** Ended by N232.
-- **N232. The sign-in screen is the only place that asks anyone to sign in, and only once it is known that nobody is** (owner, 26 December 2026: "the page said to sign in when I WAS LITERALLY signed in, that should NEVER be possible", "the only place you sign in is the sign in page"). Until it is known who is here, the start-up S stays. No page, tab or card has a signed-out state of its own; Community is open to everybody. When the server does not take a sign-in that this browser has, Syntax says it could not check and offers Try Again, never Sign In. A new account opens on Home: the owner took out the screen of four lessons ("try a lesson stuff should be removed").
+- **N232. The sign-in screen is the only place that asks anyone to sign in, and only once it is known that nobody is** (owner, 26 December 2026: "the page said to sign in when I WAS LITERALLY signed in, that should NEVER be possible", "the only place you sign in is the sign in page"). Until it is known who is here, the start-up S stays. No page, tab or card has a signed-out state of its own. When the server does not take a sign-in that this browser has, Syntax says it could not check and offers Try Again, never Sign In. A new account opens on Home: the owner took out the screen of four lessons ("try a lesson stuff should be removed").
 
 ## What's New and the landing page
 
@@ -183,6 +183,6 @@ The long versions, with every reason: `git show e9a837bc:plan/DECISIONS.md`. Pla
 - **The lesson and course page:** N49 to N54, N59, N63, N65, N66, by N55 and N67. N71, N73, layouts nobody could choose.
 - **Home and the bar:** N75, N78, N88, N95, N104, N105, N107, N121, N135, N141, N152, N202, by N178, N203 and N207.
 - **Library and page heads:** N100, N113, N114, N150, N151, N153, N157, N174, N175, by N173 and N178.
-- **Community:** N92, N94, N123, N132, N142, by N158.
+- **Community:** N89, N92, N94, N123, N125, N132, N142, N158, by N241.
 - **What's New:** N90, N97, by N199 and N204. **Dev and Beta:** N129, N146, by N172 and N155. N161, by N233. **MCP:** N189 and N194, by N210 and N231.
 - **N55** stands: the lesson's graph is the one that was designed, with its slider.

@@ -213,7 +213,6 @@ const SCREEN_STATES: Record<string, Record<string, true>> = {
     missing: true,
   } satisfies Record<Exclude<ReturnType<typeof parseCreateLocation>['kind'], 'home' | 'ai' | 'connect'> | Exclude<DevCreatePreset, 'none'> | 'course-no-answer', true>,
   'create-part': Object.fromEntries(CREATE_PARTS.map(state => [state, true])) as Record<CreatePart, true>,
-  community: { 'nothing-added': true, 'everything-added': true },
   problems: { offline: true, 'page-missing': true, 'course-missing': true },
 }
 
@@ -256,12 +255,6 @@ const REACHED: Record<string, () => Promise<unknown>> = {
   'create:course-no-answer': () => screen.findByText('Nothing in This Draft', {}, { timeout: 10_000 }),
   'create:missing': () => screen.findByText('Course Not Here', {}, { timeout: 10_000 }),
   ...partReached(),
-  'community:nothing-added': async () => expect((await findId('community-discover')).querySelector('[data-added]')).toBeNull(),
-  // The Library shows once the account has answered, so what is added settles a moment after the page.
-  'community:everything-added': async () => {
-    const discover = await findId('community-discover')
-    await waitFor(() => expect(discover.querySelector('.cp-feature:not([data-added])')).toBeNull(), { timeout: 10_000 })
-  },
   'problems:offline': () => findId('offline-strip'),
   'problems:page-missing': () => findId('page-not-here'),
   'problems:course-missing': () => findId('page-not-here'),
