@@ -30,9 +30,9 @@ Every example below is about something else on purpose: bread, gears, tides, bus
 
 Only the first lesson of a new course opens like this, in 3 to 6 pages:
 
-1. **What the subject is.** One short page in plain words: what it is, and one thing people do with it.
-2. **What they will be able to do** at the end of the course, in two or three lines.
-3. **The first try**, right after. From there it climbs like any lesson.
+- **They told you what goes wrong for them:** page 1 is that very case, as something to do, with its numbers or its line of code. Nothing comes before it.
+- **The subject is new to them:** one short page shows a small real piece of it and says what it is. Then they try.
+- **Never a page about the course.** They have said yes to it already, and "Here, you will..." teaches nothing.
 
 ## How a Lesson Climbs
 
@@ -64,14 +64,15 @@ This holds for every word a learner reads, titles and replies too. You are showi
 | Instead of | Write |
 | --- | --- |
 | Great job! Not quite! Correct! Let's dive in. | Nothing. Start with the thing. |
-| In this lesson you will learn... It is important to note that... | The thing itself. |
+| In this lesson you will learn... It is important to note that... | The thing. |
 | crucial, powerful, key, fundamental, unlock, master, explore | What it does, in an everyday verb. |
-| simply, just, easy, obviously, clearly | Nothing. They tell a stuck learner they are slow. |
 | Loops are a powerful tool. One coin is a guess, two are a pattern. | The claim and its reason. A clever line leaves them asking "meaning what?" |
 
 ## How to Explain Clearly
 
 Write for somebody who has never seen this, reads it once on a phone, and then tries it.
+
+**Say it as you would to this person in the chat.** Why is their bread flat? "The dough had no time to rise", not "Insufficient proofing reduces volume". Your plan is notes for you: never copy its words.
 
 ### The Shape
 
@@ -126,14 +127,14 @@ Write for somebody who has never seen this, reads it once on a phone, and then t
 - Weak: "Correct! You worked out that the 8:15 bus arrives at 8:52."
 - Better: "The 8:15 takes 37 minutes, so it reaches school at 8:52. The 8:30 would arrive at 9:07, which is too late."
 
-**After a wrong answer**: what their answer would cause, then the link they broke.
+**After a wrong answer**: what they did, in plain words, then what is true here.
+- Weak: "That treats both loaves as the same size."
+- Better: "You gave both loaves 30 minutes. But the second one is bigger, so it needs longer."
 - Weak: "Not quite! Think about how gears work."
 - Better: "That is the big gear's speed. Each of its teeth pushes one tooth of the small gear, and the small gear runs out of teeth first, so it spins faster."
 
 - **Each wrong choice is a mistake a person really makes**, with its own reply. Never filler choices.
-- **Replies on one page start in different ways.** Not every one with "You".
 - **Never hand over the answer** while they can still try: not the answer, the next line of working, or a number they have to find. Say what their answer means, and point at one place to look.
-  - Weak: "The factored form is $(x - 2)(x - 3)$." Better: "At $x = -3$ the curve is at 30, far above the x-axis. Check which number makes each bracket 0."
   - Weak hint: "Halfway between 2 and 6 is $(2 + 6) \div 2 = 4$." Better: "The lowest point is halfway between the two crossings."
 
 ## Before You Send
@@ -171,4 +172,6 @@ Keep every program, and whatever the next question needs. An example may change 
 
 A page that says several things becomes a page for each, in order, with --- on a line of its own between them. Each must make sense alone. One idea stays one page, and fewer, longer sentences are no fix.
 
-Syntax has marked some sentences already, and says why. A page with marks has to be sent said again.
+Then read your replies the same way. Each says what this person did, then what is true here, in words you would say out loud beside them. It never goes on to the next step.
+
+Syntax has marked some sentences already, and says why. A page or a reply with marks has to be said again.

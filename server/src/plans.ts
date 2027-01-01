@@ -8,7 +8,7 @@ import { SUBJECTS } from '@syntax-platform/mcp/guidance'
 import { afterLesson, explainAgain, howToPlan, keyOf, planNextUnit, planGoesOn, planKept } from '@syntax-platform/mcp/teach'
 import type { FirstQuestions } from '@syntax-platform/course/first-questions'
 import { NOT_CHECKED } from '@syntax-platform/course/work/apart'
-import { bestLooked, joinedPages, LOOK_TRIES, lookedNotes, splitPages, withExplained } from '@syntax-platform/course/second-look'
+import { bestLooked, joinedPages, LOOK_TRIES, lookedNotes, splitPages, withExplained, withReplies } from '@syntax-platform/course/second-look'
 import { applyCourseOps, checkWholeCourse, createCourse, readCourse, requireRole } from './courses.ts'
 import type { Db } from './db/index.ts'
 import { coursePlans, courses } from './db/schema.ts'
@@ -214,7 +214,7 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
     const waiting = look.left ? Object.keys(look.left).map(Number) : explanationsIn(current).map(({ at }) => at)
     const done = explanationsIn(current).filter(({ at }) => !waiting.includes(at)).map(({ at, said }) => ({ at, page: said }))
     const { texts, notes } = lookedNotes(current, [...(Array.isArray(explained) ? explained : []), ...done])
-    const fixed = withExplained(current, new Map([...texts].filter(([at]) => !notes.has(at))))
+    const fixed = withReplies(withExplained(current, new Map([...texts].filter(([at]) => !notes.has(at)))), explained)
     const tries = look.tries + 1
     if (notes.size && tries < LOOK_TRIES) {
       const left = Object.fromEntries(notes)

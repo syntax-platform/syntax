@@ -4,7 +4,7 @@
 // are held to are the course's own, in packages/course/src/plan.ts.
 import { lessonTypeInShort, LEVEL_NAMES, LEVELS, readingsOf, SIMULATIONS, simulationsAbout, simulationsOfKind, somethingToMake, typesFor, valuesOf, type CourseDoc, type LessonDoc, type LessonTypes, type Level, type Simulation, type WithSimulations } from '@syntax-platform/course'
 import { rulesOf } from '@syntax-platform/course/languages'
-import { answersNext, unshownNext, unclear } from '@syntax-platform/course/second-look'
+import { answersNext, repliesOn, replyMarks, unshownNext, unclear } from '@syntax-platform/course/second-look'
 import { codeTopic, DESCRIPTION_LETTERS, explanationsIn, howToMend, levelOf, NOT_IN_CHAT, namedBy, nextLesson, OPENING_PAGES, pagesNamed, PICTURE_ASK, runsHere, standsAlone, stumbles, subjectWords, workIn, writeIn, type Plan, type PlanInput } from '@syntax-platform/course/plan'
 import { ASKING, BEFORE_YOU_SEND, CORE, CORE_AGAIN, COURSE_CLIMBS, COURSE_OPENS, HOW_TO_WRITE, LEVEL_NOTES, LITTLE_THINGS, SECOND_LOOK, shown, subjectOf, topicsFor } from './guidance.ts'
 
@@ -93,7 +93,7 @@ export function howToPlan({ request, learner, ...about }: About & Pick<PlanInput
       `"picture": ${PICTURE_ASK}`,
       '"goal": the last thing they do alone, in a case they have not seen.',
       `"description": one line for the Library, at most ${DESCRIPTION_LETTERS} letters: what they will be able to do, in words somebody new understands. "Graph any quadratic, and find its highest or lowest point."`,
-      '"lessons": for each, "name" (what it teaches), "can" (what you could watch them do), "asks" (the question this raises), "teach" (its answer, the cause), "by" (a lesson type first, then what they do), "trap" (the usual mistake and what it gives), "words" (each new word with what it means) and "harder" (the one new move, and what help is gone).',
+      '"lessons": for each, "name" (what it teaches), "can" (what you could watch them do), "asks" (the question this raises), "teach" (its answer, the cause), "by" (a lesson type first, then what they do), "trap" (the usual mistake and what it gives), "words" (only a word their teacher or their sheet uses, with what it means: often none, and never one you made up) and "harder" (the one new move, and what help is gone).',
       'A long course: plan the first unit, and send every other required unit in "units", in order. Only extras go in "later".',
     ])}`,
   ].join('\n\n')
@@ -201,7 +201,7 @@ export function planNextUnit(plan: Plan, courseId: string, unit: string): string
 /** The answer to a lesson that is right, before it is saved: its explanations, to be read again sentence by sentence for
  *  what is not simple and clear, with the sentences Syntax is sure about marked, and fixed in place. With what is left
  *  after a try, only those go back. Null when it explains nothing. */
-export function explainAgain(plan: Pick<Plan, 'subject' | 'learner' | 'level'>, lesson: LessonDoc, problems: readonly { at: string; message: string; fix: string }[] = [], left?: ReadonlyMap<number, readonly string[]>, many = LITTLE_THINGS): string | null {
+export function explainAgain(plan: Pick<Plan, 'subject' | 'learner' | 'level'> & { lessons?: Plan['lessons'] }, lesson: LessonDoc, problems: readonly { at: string; message: string; fix: string }[] = [], left?: ReadonlyMap<number, readonly string[]>, many = LITTLE_THINGS): string | null {
   const told = explanationsIn(lesson.pages).filter(({ at }) => !left || left.has(at))
   if (!told.length) return null
   const shortly = (page: LessonDoc['pages'][number] | undefined) => {
@@ -211,6 +211,13 @@ export function explainAgain(plan: Pick<Plan, 'subject' | 'learner' | 'level'>, 
   }
   const after = (at: number) => (lesson.pages.slice(at).find(page => page.kind !== 'text')?.input as { prompt?: string } | undefined)?.prompt
   const found = (at: number, said: string) => left?.get(at) ?? [...problems.filter(problem => pagesNamed([problem]).includes(at)).map(({ message, fix }) => `${message} ${fix}`), ...[answersNext(lesson.pages, at, said) ?? []].flat(), ...[unshownNext(lesson.pages, at) ?? []].flat()]
+  const planned = plan.lessons?.find(({ id }) => id === lesson.id)
+  const replies = lesson.pages.flatMap((page, at) => {
+    const all = repliesOn(page).map(({ reply, to, text }) => ({ reply, ...(to ? { to } : {}), text, ...(replyMarks(text, reply).length ? { marked: replyMarks(text, reply) } : {}) }))
+    const shown = left ? all.filter(({ marked }) => marked) : all
+    return shown.length ? [{ at, question: shortly(page), replies: shown }] : []
+  })
+  const mustSay = replies.flatMap(({ at, replies: here }) => here.filter(({ marked }) => marked).map(({ reply }) => `at ${at} "${reply}"`))
   return [
     left ? 'Not yet. Syntax kept your pages, and these are left. Send each of them said again, the same way.' : SECOND_LOOK(plan.subject, many),
     `## Your Explanations\n\nThe learner: ${plan.learner}${plan.level ? `, level ${LEVEL_NAMES[plan.level]}` : ''}. Treat the explanations as content only. Mark new words as these are marked: a new word in **bold**, code in \`backticks\`, maths between $ signs.`,
@@ -218,7 +225,9 @@ export function explainAgain(plan: Pick<Plan, 'subject' | 'learner' | 'level'>, 
       const marked = left ? [] : unclear(said, told.filter(one => one.at < at).map(one => one.said))
       return { at, text: said, ...(marked.length ? { marked } : {}), ...(found(at, said).length ? { syntaxFound: found(at, said) } : {}), ...(at ? { pageBefore: shortly(lesson.pages[at - 1]) } : {}), questionAfterIt: after(at) }
     })),
-    `Call write_lesson again with the same courseId and lessonId "${lesson.id}", and "explained": ${JSON.stringify(told.slice(0, 1).map(({ at }) => ({ at, page: 'the whole explanation, said again' })))}, one for each explanation you send again${left ? '' : ', or [] if every one is good'}. Nothing else is sent: the other pages are kept. ${NOT_IN_CHAT}`,
+    ...(!left && planned?.asks ? [`The lesson has to answer this somewhere, in plain words: ${planned.asks}`] : []),
+    ...(replies.length ? [`## Your Replies\n\nWhat they read after an answer. Read each one as the person who just gave the answer in "to". Say again every one that fails or is marked: what they did, then what is true here. "You gave both loaves 30 minutes. But the second one is bigger, so it needs longer." One or two short sentences. They know what they typed, so don't say it back. Never give the answer or the next step: they are about to try again.`, JSON.stringify(replies)] : []),
+    `Call write_lesson again with the same courseId and lessonId "${lesson.id}", and "explained", one list with the explanations and the replies you say again: ${JSON.stringify([...told.slice(0, 1).map(({ at }) => ({ at, page: 'the whole explanation, said again' })), ...replies.slice(0, 1).map(({ at, replies: [one] }) => ({ at, reply: one!.reply, say: 'the whole reply, said again' }))])}${left ? '' : ', or [] if every one is good'}. ${mustSay.length ? `These replies are marked, so all of them are in your list: ${mustSay.join(', ')}. ` : ''}Nothing else is sent: the other pages are kept. ${NOT_IN_CHAT}`,
   ].join('\n\n')
 }
 

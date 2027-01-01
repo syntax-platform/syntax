@@ -176,6 +176,22 @@ test('the second look takes pages said again, goes back once with what is left, 
   await close()
 })
 
+test('the second look reads the replies too, and takes one said again with the explanations', async () => {
+  const { send, call, as, close } = await ai()
+  const { body: kept } = await send('/api/plans', plan)
+  const path = `/api/plans/${kept.courseId}/lessons`
+  const { body: first } = await call('POST', path, as, { lessonId: 'make-it-talk', pages: opening })
+  const replies = JSON.parse(/## Your Replies\n\n[^\n]*\n\n(\[.*\])/.exec(first.next)![1]!) as { at: number; replies: { reply: string; text: string }[] }[]
+  const { at, replies: [one] } = replies.find(page => page.replies.some(({ reply }) => reply.startsWith('why')))!
+  const reason = replies.find(page => page.at === at)!.replies.find(({ reply }) => reply.startsWith('why')) ?? one!
+  const say = 'Python prints what stands between the two quotes, and the quotes stay behind.'
+  const done = await call('POST', path, as, { lessonId: 'make-it-talk', explained: [{ at: 3, page: '`print` shows the text between the quotes. The quotes only mark where it starts and stops, so they do not show.' }, { at, reply: reason.reply, say }] })
+  assert.equal(done.status, 200, JSON.stringify(done.body))
+  const { course } = (await call('GET', `/api/courses/${kept.courseId}`, as)).body
+  assert.equal(course.lessons[0].pages[at].input[reason.reply], say)
+  await close()
+})
+
 test('lessons sent at once land in the order of the plan, whichever is saved first', async () => {
   const { send, call, as, close } = await ai()
   const three = { ...plan, lessons: [...plan.lessons, { ...plan.lessons[0], name: 'Say Three Things' }] }

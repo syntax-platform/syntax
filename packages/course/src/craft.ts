@@ -224,10 +224,11 @@ function pageProblems(page: PageDoc, lessonTypes: LessonTypes, opening = false):
   return found
 }
 
-/** The numbers a page asks them to find. 0 and 1 are in too many sentences to tell. */
+const typedNumber = (said: unknown) => Number(String(said || NaN).replace('\u2212', '-'))
+/** The numbers a page asks them to find. One Syntax worked out counts from 10, as a small one is in many replies. 0 and 1 are in too many sentences to tell. */
 function wanted(page: PageDoc): number[] {
   const input = page.input as Record<string, any>
-  const numbers: unknown[] = page.kind === 'keypad' ? [Number(String(input.sameAs ?? '').replace('\u2212', '-'))]
+  const numbers: unknown[] = page.kind === 'keypad' ? [typedNumber(input.sameAs), ...[typedNumber(Array.isArray(input.worked?.shown) ? input.worked.shown.join('') : '')].filter(n => Math.abs(n) >= 10 || !Number.isInteger(n))]
     : page.kind === 'plot' ? (input.goal?.all ?? []).map((condition: { equals?: number }) => condition.equals)
     : page.kind === 'maths-simulation' ? Object.entries(input.goal ?? {}).filter(([key, value]) => input.set?.[key] !== value).map(([, value]) => value)
     : []
@@ -240,7 +241,7 @@ const holds = (text: string, value: number) => {
 }
 /** A hint, a step or a reply to a mistake that holds a number they have to find, unless the question shows it too. A
  *  reply may say back the number the learner typed. */
-function givenAway(page: PageDoc): { field: string; value: number } | undefined {
+export function givenAway(page: PageDoc): { field: string; value: number } | undefined {
   const input = page.input as Record<string, any>
   const numbers = wanted(page)
   if (!numbers.length) return undefined

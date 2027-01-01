@@ -5,6 +5,8 @@ import type { PageDoc } from './doc.js'
 import { explanationsIn } from './plan.js'
 import { proseOf, saidIn, TELLING, wordCount } from './said.js'
 
+export { repliesOn, replyMarks, withReplies, type Resaid } from './replies.js'
+
 /** One explanation said again: the whole page, and what was wrong with it. A good page is not sent. */
 export interface Looked { at: number; page: string; wrong?: string }
 
@@ -27,6 +29,14 @@ const small = (maths: string) => {
   const flat = maths.replace(/\s|\\[,;! ]/g, '').replace(/\\frac\{\d+\}\{\d+\}/g, 'F')
   return flat.length <= 6 && (flat.match(/[=+<>×÷*/^]|\\frac|\\times|(?<=.)-/g) ?? []).length <= 1
 }
+/** "Here, you will combine...", "Over four lessons, you will learn...": words about the lesson. */
+const ANNOUNCES = /\b(?:here|in this (?:course|lesson|section)|(?:over|after|in) (?:the next |these )?\w+ lessons|by the end(?: of [^,.]+)?),? you(?:'ll|\u2019ll| will)\b|\byou(?:'ll|\u2019ll| will) (?:also )?(?:learn|see how|find out|discover|practi[sc]e|explore)\b/i
+/** A page with a number, a line of code or maths on it shows something. */
+const SHOWS = /\d|`|\$/
+
+/** The sentence that makes a page one about the lesson, when it shows nothing of its own. */
+const announcedIn = (text: string) => (SHOWS.test(text) ? undefined : sentencesOf(text).find(sentence => ANNOUNCES.test(sentence)))
+
 /** The lines of prose in an explanation, with programs left out: each sentence, bullet and line of maths on its own. */
 function linesOf(text: string) {
   return text.replace(/```[\s\S]*?```/g, '\n').split('\n').map(line => line.trim()).filter(Boolean)
@@ -91,6 +101,8 @@ function unclearOnPage(text: string): Marked[] {
   const told = wordCount(proseOf(text))
   if (told > TELLING.oneIdea) found.push({ sentence: sentencesOf(text)[0] ?? text.slice(0, 60), why: `It tells ${told} words. ${SAY_SEVERAL}` })
   if (lines[0]?.maths) found.push({ sentence: lines[0].line, why: "It starts with maths before saying what we're looking at. Say that first." })
+  const announced = announcedIn(text)
+  if (announced) found.push({ sentence: announced, why: 'It talks about the lesson, and the page shows nothing. If the next page is a question they can try, send "page": "" to leave this page out. If not, show a real case here, with its numbers or its line of code.' })
   // A run of bullets that are one sentence in pieces, or numbers that never say what they show.
   for (let n = 0; n < lines.length; n++) {
     if (!lines[n]!.bullet) continue
@@ -179,6 +191,11 @@ export function lookedNotes(pages: readonly PageDoc[], sent: unknown): { texts: 
   for (const { at, said } of told) {
     const earlier = told.filter(one => one.at < at).map(one => texts.get(one.at) ?? one.said)
     const page = given.get(at)?.page
+    // A page that only talked about the lesson may go, when nothing after it needs a word of it.
+    const spare = pages[at]!.kind === 'text' && !needed(pages, at, said).length
+    if (page === '' && spare) { texts.set(at, ''); continue }
+    // Right before something to try it is not missed, so it goes unless it was said again well.
+    if (spare && pages.length > 3 && pages[at + 1] && pages[at + 1]!.kind !== 'text' && announcedIn(said) && (!page?.trim() || unclear(page.trim(), earlier).length)) { texts.set(at, ''); continue }
     if (typeof page !== 'string' || !page.trim()) {
       const marked = unclear(said, earlier)
       if (marked.length) notes.set(at, ['Syntax marked this page, so send it said again as "page".', ...marked.map(({ sentence, why }) => `"${sentence}": ${why}`)])
@@ -223,6 +240,13 @@ export function withExplained(pages: readonly PageDoc[], texts: ReadonlyMap<numb
   })
 }
 
+/** Which part of a split page its title is about: the one with most of its words, the first when none has more. */
+const titled = (title: string, parts: readonly string[]) => {
+  const words = [...content(title)]
+  const shared = parts.map(part => words.filter(word => part.toLowerCase().includes(word.replace(/s$/, ''))).length)
+  return shared.indexOf(Math.max(...shared))
+}
+
 /** The pages with a new page wherever a fix started one: after a text page, or before the question that teaches. */
 export function splitPages(pages: readonly PageDoc[]): PageDoc[] {
   const fields = new Map(explanationsIn(pages).map(({ at, field }) => [at, field]))
@@ -230,8 +254,15 @@ export function splitPages(pages: readonly PageDoc[]): PageDoc[] {
     const field = fields.get(at)
     const said = field && (page.input as Record<string, unknown>)[field]
     const parts = typeof said === 'string' ? pagesIn(said) : []
+    if (page.kind === 'text' && (page.input as { body?: unknown }).body === '') return []
     if (parts.length < 2) return [page]
     const told = parts.map(body => ({ kind: 'text', input: { body } }) as PageDoc)
+    const { title } = page.input as { title?: unknown }
+    const home = typeof title === 'string' && field === 'body' ? titled(title, parts) : 0
+    if (home) {
+      const { title: _, ...input } = page.input as Record<string, unknown>
+      return [{ ...page, input: { ...input, body: parts[0] } } as PageDoc, ...told.slice(1).map((one, n) => (n + 1 === home ? { ...one, input: { title, ...one.input as object } } as PageDoc : one))]
+    }
     const kept = (text: string) => ({ ...page, input: { ...(page.input as object), [field!]: text } }) as PageDoc
     return field === 'body' ? [kept(parts[0]!), ...told.slice(1)] : [...told.slice(0, -1), kept(parts.at(-1)!)]
   })
@@ -240,7 +271,7 @@ export function splitPages(pages: readonly PageDoc[]): PageDoc[] {
 /** The pages with each new page joined back into the one it came from, for when the lesson has no room for it. */
 export function joinedPages(pages: readonly PageDoc[]): PageDoc[] {
   const fields = new Map(explanationsIn(pages).map(({ at, field }) => [at, field]))
-  return pages.map((page, at) => {
+  return pages.filter(page => page.kind !== 'text' || (page.input as { body?: unknown }).body !== '').map((page, at) => {
     const field = fields.get(at)
     const said = field && (page.input as Record<string, unknown>)[field]
     return typeof said === 'string' && PAGE_BREAK.test(said) ? { ...page, input: { ...(page.input as object), [field!]: pagesIn(said).join('\n\n') } } as PageDoc : page

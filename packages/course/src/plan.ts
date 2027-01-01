@@ -28,6 +28,7 @@ import { equationsInWords } from './parts/core/steps.js'
 import { askedOn, askedTooLong, QUESTION, questionJoined } from './question.js'
 import { inEnglish, proseOf, saidIn, TELLING, wordCount } from './said.js'
 import { codeMended } from './code-mend.js'
+import { withoutNextStep } from './replies.js'
 
 export { EXAMPLE_LESSONS }
 export * from './example-pages.js'
@@ -65,7 +66,7 @@ export const PlanInput = z.object({
   topic: z.string().trim().min(1).max(160).describe('Specific topic.'),
   subtype: z.string().max(40).optional().describe('Only when one truly fits, like Algebra or Python.'),
   level: z.enum(LEVELS).optional().describe('Use the learner’s starting point.'),
-  learner: z.string().trim().min(1).max(300).describe('Who it is for and what they know.'),
+  learner: z.string().trim().min(1).max(300).describe('Who, and what goes wrong, in their words.'),
   request: z.enum(['ready', 'open', 'school']).optional().describe('ready if enough is known or already asked, open if the goal is unclear, school if the task is missing.'),
   experience: z.enum([...EXPERIENCES, 'unsaid'] as const).optional().describe('What they said they know.'),
   length: z.enum(LENGTHS).optional().describe('What they said.'),
@@ -527,6 +528,10 @@ export function tidyPages(sent: unknown, topic = ''): unknown {
       const tiles = extra.length ? [...extra, ...forgotten].slice(0, 5) : forgotten
       const kept = Array.isArray(tidy.input.mistakes) ? tidy.input.mistakes.filter((mistake: Loose) => typeof mistake?.put !== 'string' || tidy.input.answers.includes(mistake.put) || tiles.includes(mistake.put)) : tidy.input.mistakes
       tidy.input = { ...tidy.input, extra: tiles, ...(Array.isArray(kept) && kept.length ? { mistakes: kept } : {}) }
+    }
+    // A reply to a mistake that goes on to the next step loses that step: it is still theirs to find.
+    for (const [list, field] of [['mistakes', 'say'], ['choices', 'hint']] as const) {
+      if (Array.isArray(tidy.input?.[list])) tidy.input = { ...tidy.input, [list]: tidy.input[list].map((one: Loose) => (typeof one?.[field] === 'string' ? { ...one, [field]: withoutNextStep(one[field]) } : one)) }
     }
     tidy.input = withoutSlips(tidy.kind, tidy.input, tidy.before)
     if (typeof tidy.id !== 'string') {

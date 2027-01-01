@@ -1,0 +1,77 @@
+// What a question says back once it is answered: the reply to each mistake, a hint, and the reason after a right answer.
+// They are most of the words in a lesson, so the second look reads them as it reads the explanations.
+import { certainFaults, onlyAsks, onlyPoints, toldIn } from './certain.js'
+import { givenAway } from './craft.js'
+import type { PageDoc } from './doc.js'
+import { dollarsSaid } from './money.js'
+import { wordCount } from './said.js'
+
+/** A reply said again: the page, which reply ("mistakes[0]", "whyRight"), and its new words. */
+export interface Resaid { at: number; reply: string; say: string }
+
+const nameOf = (field: string) => field.replace(/\.(?:say|hint)$/, '')
+const isReason = (reply: string) => /^why/.test(reply)
+
+/** The answer a reply is for, as the learner gave it. */
+function answerTo(page: PageDoc, reply: string): string | undefined {
+  const [, list, n] = /^(\w+)\[(\d+)\]$/.exec(reply) ?? []
+  const one = list && (page.input as Record<string, Record<string, unknown>[]>)[list]?.[Number(n)]
+  const given = one && [one.entry, one.put, one.line, one.label, one.left].find(value => typeof value === 'string')
+  return given ? String(given) : undefined
+}
+
+/** Every reply and reason of a page, with the answer it is for. */
+export const repliesOn = (page: PageDoc) => page.kind === 'text' ? [] : toldIn(page).filter(([field]) => field !== 'body' && !field.startsWith('parts')).map(([field, text]) => {
+  const reply = nameOf(field)
+  const to = answerTo(page, reply)
+  return { reply, ...(to === undefined ? {} : { to }), text }
+})
+
+const sentencesOf = (said: string) => said.split(/(?<=[.!?])\s+(?=[\p{Lu}$`\d−-])/u).map(one => one.trim()).filter(Boolean)
+/** "Multiply 60 dollars by 1.20.", "Now take 20% off 120 dollars.": the next step, with its numbers in. */
+const NEXT_STEP = /^(?:(?:so|now|then|next|instead|first),? )?(?:multiply|divide|add|subtract|take|apply|find what (?:percent|fraction)|work out)\b(?=.*\d)/i
+/** A reply with the next step taken off the end, when it says something without it: they still have to find that step. */
+export function withoutNextStep(said: string): string {
+  if (said.includes('`')) return said
+  const sentences = sentencesOf(said)
+  const kept = sentences.filter(one => !NEXT_STEP.test(one))
+  const left = kept.join(' ')
+  return kept.length === sentences.length || wordCount(left) < 4 || onlyAsks(left) || onlyPoints(left) ? said : left
+}
+
+/** "That treats both changes as...", "Adding them assumes...": it speaks of the answer, and nobody says that to a person. */
+const OF_THE_ANSWER = /^(?:that|this (?:answer|choice|option)) (?:treats?|assumes?|ignores?|subtracts|adds|applies|stops|counts|multiplies|divides|takes|skips|forgets|mixes|swaps|uses)\b|^\w+ing\b.{0,60}?\b(?:assumes|ignores|treats)\b/i
+/** What Syntax is sure nobody would say to the person beside them. */
+export function replyMarks(said: string, reply = ''): string[] {
+  return [
+    ...(!isReason(reply) && OF_THE_ANSWER.test(said) ? ['It speaks about the answer, and never says what they did.'] : []),
+    ...(sentencesOf(said).some(one => wordCount(one) > 25) ? ['A sentence in it is too long to follow.'] : []),
+  ]
+}
+
+/** The most words a reply said again may have. */
+export const MOST_REPLY = 35
+
+/** The pages with each reply in its new words, where they are no worse: a reply that gives the answer away, only asks, or
+ *  brings a new fault leaves the old one. */
+export function withReplies(pages: readonly PageDoc[], sent: unknown): PageDoc[] {
+  const given = (Array.isArray(sent) ? sent : []).filter((one): one is Resaid => !!one && typeof one === 'object' && typeof one.reply === 'string' && typeof one.say === 'string' && !!one.say.trim())
+  const done = [...pages]
+  for (const { at, reply: named, say } of given) {
+    const page = done[Number(at)]
+    const reply = nameOf(named)
+    const old = page && repliesOn(page).find(one => one.reply === reply)
+    if (!page || !old) continue
+    const text = isReason(reply) ? dollarsSaid(say.trim()) : withoutNextStep(dollarsSaid(say.trim()))
+    const [, list, n] = /^(\w+)\[(\d+)\]$/.exec(reply) ?? []
+    const input = structuredClone(page.input) as Record<string, any>
+    if (list) input[list][Number(n)][list === 'mistakes' ? 'say' : 'hint'] = text
+    else input[reply] = text
+    const next = { ...page, input } as PageDoc
+    const worse = wordCount(text) > Math.max(MOST_REPLY, wordCount(old.text)) || replyMarks(text, reply).length > replyMarks(old.text, reply).length
+      || (!isReason(reply) && (onlyAsks(text) || onlyPoints(text)))
+      || (!!givenAway(next) && !givenAway(page)) || certainFaults(next).length > certainFaults(page).length
+    if (!worse) done[Number(at)] = next
+  }
+  return done
+}

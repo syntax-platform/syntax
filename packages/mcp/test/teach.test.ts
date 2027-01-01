@@ -89,9 +89,9 @@ it('goes on to the next unit in the same course', () => {
 it('hands the explanations of a lesson back once more, with the sentences Syntax is sure about marked, and the question after each', () => {
   const told = (body: string) => ({ id: 't', kind: 'text', input: { body } }) as PageDoc
   const again = explainAgain(plan(), written('one', ask, told('The loop decides when to stop. It prints 3 lines.'), ask))!
-  holds(again, SECOND_LOOK('coding'), 'The learner: never wrote code', '"at":1', '"marked":[{"sentence":"The loop decides when to stop."', 'acts like a person', JSON.stringify((ask.input as { prompt: string }).prompt), '"explained": [{"at":1,"page":"the whole explanation, said again"}]')
+  holds(again, SECOND_LOOK('coding'), 'The learner: never wrote code', '"at":1', '"marked":[{"sentence":"The loop decides when to stop."', 'acts like a person', JSON.stringify((ask.input as { prompt: string }).prompt), '[{"at":1,"page":"the whole explanation, said again"},{"at":0,"reply":')
   lacks(again, '"sentence":"It prints 3 lines."')
-  assert.ok(again.length <= 7500, `${again.length} characters`)
+  assert.ok(again.length <= 9200, `${again.length} characters`)
   assert.equal(explainAgain(plan(), written('two', ask, order)), null)
 })
 

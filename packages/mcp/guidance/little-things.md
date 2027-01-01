@@ -4,6 +4,10 @@ The second look reads each explanation from big to small: the point, the steps, 
 
 ## Whole Pages
 
+> Before: "Dough often rises in stages, like bulk and final proofs. Here, you will combine rising stages in a row and find the time that offsets a cold kitchen."
+> Wrong: the point. It talks about the lesson and shows nothing. Nobody says "combine rising stages" or "offsets a cold kitchen" to a friend.
+> After: "In a warm kitchen, this dough doubles in an hour. In a cold one, it takes two. So on a cold day, start your bread an hour earlier."
+
 > Before: "A **running total** is a sum that grows each time the loop runs. You keep it in a variable, which is a named box that holds one value. It starts at 0, and each run adds the current counter to it."
 > Wrong: the point. It opens with a definition, and never says what a running total is for.
 > After: "A loop can add up numbers for you, like 1 + 2 + 3, without you writing out each sum. Keep the sum in a variable that starts at 0. Each time round, the loop adds the next number to it. That growing sum is called a **running total**."
@@ -55,6 +59,7 @@ The second look reads each explanation from big to small: the point, the steps, 
 
 ## Maths
 
+- "To undo a scaling, use the number that multiplies back to 1." → "You drew it half as big. To get back, make it twice as big, because half of 2 is 1." (words nobody says)
 - "The graph turns at $x = 2$." → "The graph is lowest at $x = 2$." (a graph can't turn)
 - "The +1 sets the height." → "The +1 at the end moves the whole graph up 1." (what height?)
 - "The bracket wants to be zero." → "The bracket is 0 when $x = 2$." (a bracket can't want)
