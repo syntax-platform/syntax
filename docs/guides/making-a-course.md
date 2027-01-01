@@ -106,7 +106,7 @@ A `write-code` page has the starting `code`, the finished `solution` and `tests`
 
 ```json
 {
-  "prompt": "Finish `double` so it gives back twice the number it is given.",
+  "prompt": "`double(4)` should give back 8 and `double(0)` should give back 0, twice the number each time. Write the one line inside `double` that does it.",
   "language": "javascript",
   "code": "function double(n) {\n  // Write one line here\n}",
   "solution": "function double(n) {\n  return n * 2\n}",
@@ -114,8 +114,8 @@ A `write-code` page has the starting `code`, the finished `solution` and `tests`
     { "run": "double(4)", "gives": 8 },
     { "run": "double(0)", "gives": 0, "hint": "Multiply by 2 instead of adding 2." }
   ],
-  "hints": ["A function answers with `return`."],
-  "why": "`return` hands back a value, and `n * 2` is twice `n`."
+  "hints": ["A function sends a value back with `return`, as in `return 5`."],
+  "why": "`return n * 2` sends back `n` times 2, so `double(4)` gives 8 and `double(0)` gives 0."
 }
 ```
 

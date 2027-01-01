@@ -40,7 +40,7 @@ it.each(Object.entries(wrong))('%s refuses incomplete work, hints and accepts a 
   expect(engine.read().note).toBeTruthy()
   engine.send({ type: 'answer', value })
   expect(engine.send({ type: 'check' })).toMatchObject({ phase: 'hint', misses: 1 })
-  if (kind === 'choose-one') expect(engine.read().note).toContain('rise on top')
+  if (kind === 'choose-one') expect(engine.read().note).toContain('Divide the 2')
   const retry = engine.send({ type: 'try-again' })
   if (kind === 'match-pairs') expect(retry.answer).toEqual({ one: 'one' })
   if (kind === 'fill-gaps') expect(retry.answer).toEqual([null, 't3'])
@@ -219,7 +219,7 @@ it('keeps a place when a page gains hints, and says the new one', () => {
     for (const page of from) saved.visits[page.id]!.signature = pageSignature(page)
     const back = new LessonEngine([choice, { ...choice, id: 'second' }], lessonTypes, { saved })
     expect(back.notices).toEqual([])
-    expect(back.read()).toMatchObject({ phase: 'hint', mastered: ['choose-one'], note: 'Put rise on top of run.' })
+    expect(back.read()).toMatchObject({ phase: 'hint', mastered: ['choose-one'], note: 'That is how far it rises. Divide the 2 by the 4 it runs.' })
   }
 })
 

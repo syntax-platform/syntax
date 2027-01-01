@@ -26,14 +26,14 @@ export const readCodeType: LessonType<ReadCodeInput> = {
   input: readCodeInput,
   example: {
     title: 'Adding Up a List',
-    body: 'This function adds the numbers in a list.',
+    body: '`sum([2, 3, 4])` adds 2, 3 and 4 and prints 9.',
     language: 'javascript',
     code: 'function sum(numbers) {\n  let total = 0\n  for (const n of numbers) {\n    total += n\n  }\n  return total\n}\n\nconsole.log(sum([2, 3, 4]))',
     notes: [
-      { on: 'let total = 0', say: 'A place to keep the running total. It starts at 0 because nothing has been added yet.' },
+      { on: 'let total = 0', say: 'This keeps the running total. It starts at 0 because nothing has been added yet.' },
       { on: 'const n of numbers', say: 'The loop hands you one number at a time and calls it `n`: first 2, then 3, then 4.' },
       { on: 'total += n', say: 'This adds `n` to what is already there, so the total goes 0, 2, 5, 9.', try: { put: 'total = n', see: 'Now each number replaces the total instead of joining it, so it prints 4, the last one.' } },
-      { on: 'return total', say: 'Only after the loop is done is the total complete, so this sits outside its brackets.' },
+      { on: 'return total', say: 'The total is whole only once the loop has added every number, so this line comes after the loop closes.' },
     ],
   },
   advice: [

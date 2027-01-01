@@ -225,7 +225,7 @@ export const putInOrderType: LessonType<PutInOrderInput, string[]> = {
       { id: 'cool', label: 'High up it cools into tiny drops' },
       { id: 'fall', label: 'The drops join, grow heavy and fall' },
     ],
-    why: 'Each step makes the next one happen: no warmth, no rising; no cooling, no drops.',
+    why: 'The warmth of the sun lifts the water into the air, and the cold high up turns it back into drops, so each step needs the one before it.',
   },
   advice: [
     'List the items in the right order. The player shuffles them.',

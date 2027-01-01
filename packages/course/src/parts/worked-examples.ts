@@ -1,5 +1,5 @@
-// Worked out by this package's own checker (src/work), from the lesson types' own examples. Regenerate with
-// `node scripts/worked-examples.mjs` after a lesson type's rules change.
+// Worked out by this package's own checker (src/work), from the kinds' own examples. Regenerate with
+// `node scripts/worked-examples.mjs` after a kind's rules change.
 export const WORKED_EXAMPLES: Record<'keypad' | 'build-from-tiles', unknown> = {
   "keypad": {
     "prompt": "How many pencils are in 12 boxes of 18?",
@@ -11,7 +11,7 @@ export const WORKED_EXAMPLES: Record<'keypad' | 'build-from-tiles', unknown> = {
         "say": "That adds the boxes and the pencils. Each of the 12 boxes holds 18."
       }
     ],
-    "whyRight": "$12 \\times 18 = 216$.",
+    "whyRight": "Each of the 12 boxes holds 18, so there are 12 lots of 18: $12 \\times 18 = 216$.",
     "worked": {
       "target": [
         "1",

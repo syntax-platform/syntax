@@ -23,14 +23,13 @@ function clues({ name, message }: Stopped): RegExp[] {
 const example: WrittenWorkspace = {
   title: 'A Function That Answers',
   teach: [
-    '`print` shows a value, and then the program has no more use of it. **`return`** hands the value back to the line that called the function, so that line can go on with it.',
     '```\ndef double(n):\n    return n * 2\n\ntotal = double(4) + 1\nprint(total)\n```',
-    '`double(4)` becomes `8`, so `total` is `9`.',
+    '`double(4)` sends back 8, so `total` is 8 + 1 and this prints 9. Sending a value back is what **`return`** does. With `print(n * 2)` in its place, `double(4)` would only show 8 on the screen, and `total` would have nothing to add 1 to.',
     '## Values From Another File',
-    'A larger program is kept in several files. `import` brings one in, and a dot reaches what is inside it.',
     '```\nimport ores\n\nprint(ores.WORTH["coal"])\n```',
+    'This prints 1, the worth of coal kept in `ores.py`. `import ores` brings in that file, and `ores.` reaches what is inside it.',
   ].join('\n\n'),
-  prompt: 'Finish `haul_worth` in `main.py`. It is given the name of an ore and how many you dug up.\n\n- Return what they are worth together. `ores.py` says what one is worth.\n- For 10 or more, add a bonus of 5.',
+  prompt: 'Finish `haul_worth` in `main.py`. `haul_worth("iron", 3)` should give 12, because `ores.py` says one piece of iron is worth 4.\n\n- Return the worth of all the pieces together.\n- For 10 or more pieces, add a bonus of 5.',
   language: 'python',
   files: [
     {
@@ -47,7 +46,7 @@ const example: WrittenWorkspace = {
     { run: 'haul_worth("iron", 25)', gives: 105, hidden: true },
   ],
   hints: ['`ores.WORTH[ore]` is what one piece is worth. Multiply it by `count`.', 'Keep the worth in a name, add 5 to it under an `if`, and return it on the last line.'],
-  why: '`return` hands the number back, so the same function serves `print`, the tests and any other line that needs it.',
+  why: '`return worth` sends the number back, so `print(haul_worth("iron", 3))` shows 12 and each test can check its answer.',
 }
 
 /** `import a, b as c` and `from a import b`, each at the start of its line. A text of many lines is not read. */
