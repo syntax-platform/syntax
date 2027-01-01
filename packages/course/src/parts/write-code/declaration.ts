@@ -130,7 +130,7 @@ export type WriteCodeAnswer = z.infer<typeof answer>
 export const NOT_RUN_YET = 'Run the code first, then check it.'
 
 const example: Written = {
-  prompt: 'Finish `double` so it gives back twice the number it is given.',
+  prompt: '`double(4)` should give back 8 and `double(0)` should give back 0, twice the number each time. Write the one line inside `double` that does it.',
   language: 'javascript',
   code: 'function double(n) {\n  // Write one line here\n}',
   below: '\nconsole.log(double(4))',
@@ -143,8 +143,8 @@ const example: Written = {
     { on: 'n', say: '`n` is the number `double` is given. In `double(4)` it is 4.' },
     { on: 'console.log(double(4))', say: 'This prints what `double(4)` gives back, so you can see it when you run the code.' },
   ],
-  hints: ['A function answers with `return`.', 'Twice a number is that number times 2, written `n * 2`.'],
-  why: '`return` hands back a value, and `n * 2` is twice `n`.',
+  hints: ['A function sends a value back with `return`, as in `return 5`.', '`double(4)` gives 8, which is 4 times 2. Write the same with `n` in place of 4.'],
+  why: '`return n * 2` sends back `n` times 2, so `double(4)` gives 8 and `double(0)` gives 0.',
 }
 
 export const writeCodeType: LessonType<WriteCodeInput, WriteCodeAnswer> = {

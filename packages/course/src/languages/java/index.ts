@@ -6,13 +6,12 @@ import { aboutJava, explainJava, saysJava } from './words.js'
 const example: WrittenWorkspace = {
   title: 'A Method That Answers',
   teach: [
-    'A **method** is a piece of a program with a name. The type before its name says what it gives back, and **`return`** hands that value to the line that called it.',
     '```\nstatic int doubled(int n) {\n    return n * 2;\n}\n```',
-    '`doubled(4)` becomes `8`, so `int total = doubled(4) + 1;` makes `total` 9.',
+    '`doubled(4)` sends back 8, so `int total = doubled(4) + 1;` makes `total` 9. Sending a value back is what **`return`** does, and the `int` before the name says that value is a whole number. A named piece of a program like `doubled` is a **method**.',
     '## Asking Another Class',
-    'Each class has a file of its own. A dot reaches what is inside it: `Ores.IRON` is the number that `Ores.java` keeps under that name.',
+    '`Ores.IRON` is 4, the number that `Ores.java` keeps under the name `IRON`. Each class has a file of its own, and the dot reaches inside it.',
   ].join('\n\n'),
-  prompt: 'Finish `haulWorth` in `Main.java`. It is given how many pieces of iron you dug up.\n\n- Give back what they are worth together. `Ores.java` says what one is worth.\n- For 10 or more, add a bonus of 5.',
+  prompt: 'Finish `haulWorth` in `Main.java`. `haulWorth(3)` should give 12, because `Ores.java` says one piece of iron is worth 4.\n\n- Return the worth of all the pieces together.\n- For 10 or more pieces, add a bonus of 5.',
   language: 'java',
   files: [
     {
@@ -29,7 +28,7 @@ const example: WrittenWorkspace = {
     { run: 'haulWorth(25)', gives: 105, hidden: true },
   ],
   hints: ['`Ores.IRON` is what one piece is worth. Multiply it by `count`.', 'Keep the worth in an `int`, add 5 to it under an `if`, and return it on the last line.'],
-  why: '`return` hands the number back, so the same method serves `println`, the tests and any other line that needs it.',
+  why: '`return worth;` sends the number back, so `println(haulWorth(3))` shows 12 and each test can check its answer.',
 }
 
 /** The package a class is brought in from. */
