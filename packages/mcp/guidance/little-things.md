@@ -16,10 +16,6 @@ The second look reads each explanation from big to small: the point, the steps, 
 > Wrong: the flow. Each sentence jumps to something new (the ray, the normal, the path), and "the normal" comes from nowhere.
 > After: "Light bends when it comes out of water. Your brain thinks it came straight, so the straw looks bent."
 
-> Before: "A **model** is an equation for a real situation. In $h = -5t^2 + 20t$, t is the time in seconds and h is the height in metres. The vertex is the highest point of the graph."
-> Wrong: the example. The height of what? No real thing is shown, so the equation means nothing yet.
-> After: "Throw a ball straight up, and its height in metres after $t$ seconds is: / $h = -5t^2 + 30t$ / An equation like this, for something real, is called a **model**. Its graph is an upside-down U, and the top of the U is when the ball is highest."
-
 > Before: "The axis of symmetry is halfway between the zeros. For zeros $-1$ and $7$: / $\frac{-1 + 7}{2} = 3$ / So the vertex is at $x = 3$." The question after it: "The zeros are −1 and 7. What is the x-value of the vertex?"
 > Wrong: its place. It works out the very question that comes next, with the same numbers.
 > After: "The axis of symmetry runs straight up through the middle of the U, halfway between the zeros. To find halfway, add the zeros and halve the total. / $\frac{2 + 6}{2} = 4$ / So when the zeros are 2 and 6, the axis is the line $x = 4$."
@@ -27,6 +23,10 @@ The second look reads each explanation from big to small: the point, the steps, 
 > Before: "Every item in a list has a position, called its **index**. Python counts from 0, so the first item is at index 0, the second at index 1, and so on."
 > Wrong: the sentences. They're hard to follow. Cutting them up ("Python counts from 0. The first item is at index 0.") isn't a fix: it's the same hard words.
 > After: "Counting in Python starts at 0. So in this list, Ana is number 0 and Ben is number 1. / ```python / names = ["Ana", "Ben", "Chloe"] / print(names[0]) / ``` / This prints `Ana`. The number in the brackets is called the **index**."
+
+> Before: "The spots where a parabola hits the x-axis have $y = 0$. / A product equals $0$ only when one bracket equals $0$. / Each zero has the opposite sign of the number inside its bracket."
+> Wrong: the sentences. Each is short, true and easy to read, yet somebody new can't say what it told them: the point sits in "have $y = 0$", "a product" and "the opposite sign".
+> After: "The curve crosses the x-axis in two places, called the **x-intercepts**. / Here the curve is two brackets multiplied: $y = (x + 1)(x - 5)$ / On the x-axis, y is 0, and two numbers multiply to make 0 only when one of them is 0. So it crosses where a bracket is 0: at $x = -1$ and $x = 5$."
 
 > Before: "(Under a do-while loop where `n` starts at 5 and the test is `n < 3`.) It prints Hi once, because the test n < 3 is false only after the first run."
 > Wrong: the truth. `n` starts at 5, so `n < 3` is false before the first run too.

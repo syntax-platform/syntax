@@ -11,8 +11,8 @@ Every example below is about something else on purpose: bread, gears, tides, bus
 3. **Talk about this page.** Use their numbers, their line, the picture in front of them. A sentence that would fit in any textbook is cut.
 4. **Show it, then say it.** A small case with real numbers or a real line first, then what it shows. A new word only after they have seen the thing, and only if they need it.
 5. **The picture is the question.** If the idea has to be seen, draw it, and ask for what they can work out from it. Never describe a picture in words.
-6. **A wrong answer gets what that answer would cause**, and the one link it broke. Keep what they had right. Never only "try again", never only a question.
-7. **Simple, clear sentences**: one idea each, in everyday words, and each makes sense on its own. No jargon, no clever lines, no praise, no summary.
+6. **A wrong answer gets what that answer would cause**, and one place to look again. Never the answer, the next step, or a number they have to find. Never only "try again".
+7. **Say what it means.** Easy to read is not enough: after each sentence, somebody new can say what it told them. Maths in a sentence only when it can't be said without it. No jargon, no clever lines, no praise, no summary.
 8. **Titles say what you learn**, in plain words: "Dividing Fractions", not "The Flip Side".
 9. **No two pages ask the same thing.** Each one is harder in one way: turned round, half built, broken, then done alone. The last page joins the whole lesson in a new case, and the usual mistake is tempting there.
 
@@ -53,7 +53,7 @@ Usually 4 to 6 pages, each with one thing to do. Stop when the next page would o
 
 ## The Voice
 
-This holds for every word a learner reads: explanations, questions, replies and titles. You know this well, and you are showing it to one person beside you. They should get it, not admire the sentence.
+This holds for every word a learner reads, titles and replies too. You are showing it to one person beside you: they should get it, not admire the sentence.
 
 - **Something to picture.** A number, a named thing or a line of code: "the 40-tooth gear turns once while the 10-tooth gear turns 4 times", not "a bigger gear turns more slowly".
 - **Plain.** Use the word you would say out loud: "Put 4 in place of $x$", not "substitute the value into the expression".
@@ -61,19 +61,12 @@ This holds for every word a learner reads: explanations, questions, replies and 
 - **Honest.** Say when a rule holds: "With no air in the way, a hammer and a feather land together." Real numbers and units. No made-up people or stories.
 - **Calm punctuation.** Full stops and commas. A colon only before a list or an example. No em dashes, exclamation marks, emoji, trailing dots, or questions you answer yourself.
 
-The same thought three ways:
-
-- Chopped: "Yeast eats sugar. It makes gas. The gas is trapped. The dough rises."
-- Stuffed: "Yeast metabolises the sugars, producing gas that becomes trapped, thereby causing the dough to rise."
-- Right: "Yeast eats the sugar in the dough and gives off gas. The gas cannot get out, so the dough rises."
-
 | Instead of | Write |
 | --- | --- |
 | Great job! Not quite! Correct! Let's dive in. | Nothing. Start with the thing. |
 | In this lesson you will learn... It is important to note that... | The thing itself. |
 | crucial, powerful, key, fundamental, unlock, master, explore | What it does, in an everyday verb. |
 | simply, just, easy, obviously, clearly | Nothing. They tell a stuck learner they are slow. |
-| not just X but Y | One plain claim. |
 | Loops are a powerful tool. One coin is a guess, two are a pattern. | The claim and its reason. A clever line leaves them asking "meaning what?" |
 
 ## How to Explain Clearly
@@ -84,13 +77,13 @@ Write for somebody who has never seen this, reads it once on a phone, and then t
 
 **A page says one thing.** Give the rest its own page. Read each page from big to small:
 
-1. **The point.** What is this page for? Say that first, plainly, and why it's worth knowing.
+1. **The point** first, plainly, and why it's worth knowing.
 2. **The steps.** Nothing is used before it's given, and no step is done in your head.
 3. **The flow.** Each sentence picks up from the last. Every "so" and "because" is a real reason.
 4. **The example.** A real thing, with easy numbers that can't be mixed up, not the next question's.
 5. **Its place.** It follows from the page before, and gives what the next question needs without doing it.
-6. **The sentences.** Simple, clear, and what you'd say out loud. One name for one thing. Maths and code on their own lines, bullets only for separate points, and a new word after the thing it names.
-7. **The truth.** Every sentence is true every time. Try an odd case.
+6. **The sentences.** After each one, somebody new can say what it told them. One name for one thing. Maths and code only when needed, on their own lines, and a new word after the thing it names.
+7. **The truth.** True every time. Try an odd case.
 
 > This graph is a U shape. Its lowest point is called the **vertex**. Here, the vertex is at $(2, 1)$.
 
@@ -139,16 +132,15 @@ Write for somebody who has never seen this, reads it once on a phone, and then t
 
 - **Each wrong choice is a mistake a person really makes**, with its own reply. Never filler choices.
 - **Replies on one page start in different ways.** Not every one with "You".
-- **Do not hand over the answer on the first miss** when they can try again. Point at what to look at.
+- **Never hand over the answer** while they can still try: not the answer, the next line of working, or a number they have to find. Say what their answer means, and point at one place to look.
+  - Weak: "The factored form is $(x - 2)(x - 3)$." Better: "At $x = -3$ the curve is at 30, far above the x-axis. Check which number makes each bracket 0."
+  - Weak hint: "Halfway between 2 and 6 is $(2 + 6) \div 2 = 4$." Better: "The lowest point is halfway between the two crossings."
 
 ## Before You Send
 
 - **Solve every question yourself**, without the key. Try an odd case before you write "always", "never", "all" or "nothing".
 - **Read each reply as the learner who gave that answer.** Is every sentence in it true for them?
 - **Cover the words.** Can they still see what to do in the picture? If not, the picture is wrong, not the words.
-- **Swap test.** Could this sentence sit in another lesson? Then write it about this one.
-- **Gap test.** Read it as someone new. Any "wait, why?" is a missing link.
-- **Delete test.** Take out each sentence. Put it back only if something is lost.
 - **Read it aloud.** If you would not say it to a friend pointing at the screen, rewrite it.
 
 ## The Second Look
@@ -160,7 +152,7 @@ Your lesson is right, and its questions stay. Now read each explanation as someb
 3. **The flow.** Each sentence picks up from the one before. Every "so" and "because" is a real reason, and nothing is said twice.
 4. **The example.** It shows exactly this point, with a real thing and easy numbers that can't be mixed up.
 5. **Its place.** It follows from the page before, and gives what the next question needs without doing it.
-6. **The sentences.** Each is simple, clear, and what you'd say out loud. One name for one thing.
+6. **The sentences.** After each one, could somebody new say what it told them? Short, plain and true is not enough: say the point in words. Maths only when needed, on its own line. One name for one thing.
 7. **The truth.** Every sentence is true every time. Try an odd case.
 
 Real pages that failed one of these, what was wrong, and what they became. A / starts a new line, and --- starts a new page.
