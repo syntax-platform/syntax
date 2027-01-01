@@ -1,20 +1,23 @@
 import { describe, expect, it } from 'vitest'
 import { courseLessonTypes } from '../src/parts/index.js'
 import { LessonEngine } from '../src/lesson.js'
+import { typesFor } from '../src/offered.js'
 import { tidyPages } from '../src/plan.js'
 import { count, measured, readingsOf, type Inside, type Thing } from '../src/lesson-types/core/simulation/define.js'
-import { ALL_SIMULATIONS, simulationAt, simulationsAbout, simulationType, SIMULATIONS, typedOn, type SimulationInput } from '../src/lesson-types/core/simulation/index.js'
+import type { SimulationInput } from '../src/lesson-types/core/simulation/index.js'
+import { ALL_SIMULATIONS, simulationAt, simulationsAbout, SIMULATIONS, typedOn } from '../src/lesson-types/simulations.js'
 import { goalInWords, meets, missInWords, tidySum } from '../src/lesson-types/core/simulation/goal.js'
-import { settle } from '../src/lesson-types/core/simulation/steady.js'
+import { inWholes, settle } from '../src/lesson-types/core/simulation/steady.js'
 
 const light = { prompt: 'Aim the laser.', name: 'bending-light', steps: ['Drag the laser down.'], goal: { angle: 45 } }
-const refused = (input: object) => simulationType.input.safeParse({ ...light, ...input }).error?.issues[0]?.message
-const slope = simulationType.example
-const judged = (now: Record<string, number | string | boolean | null>, input: SimulationInput = slope) => simulationType.question!.judge(input, { now, touched: true })
+const { maths, science } = SIMULATIONS
+const refused = (input: object, { type } = science) => type.input.safeParse({ ...light, ...input }).error?.issues[0]?.message
+const slope = maths.type.example
+const judged = (now: Record<string, number | string | boolean | null>, input: SimulationInput = slope) => maths.type.question!.judge(input, { now, touched: true })
 
 describe('simulations', () => {
   it('are each in one subject, and each screen of one has its own place and something to check', () => {
-    const all = Object.values(SIMULATIONS).flatMap(Object.entries)
+    const all = Object.values(SIMULATIONS).flatMap(({ simulations }) => Object.entries(simulations))
     expect(new Set(all.map(([name]) => name)).size).toBe(all.length)
     for (const [name, { screens }] of all) {
       expect(new Set(Object.values(screens).map(({ n }) => n)).size, name).toBe(Object.keys(screens).length)
@@ -35,14 +38,22 @@ describe('simulations', () => {
     expect(refused({ name: 'bending-lite' })).toContain('bending-light')
     expect(refused({ screen: 'prism' })).toContain('prisms')
   })
+  it('belong to the lesson type of their own subject, and to no other', () => {
+    expect(refused({ name: 'graphing-lines', goal: { slope: 1.5 } })).toMatch(/no simulation "graphing-lines".*bending-light/)
+    expect(refused({}, maths)).toMatch(/no simulation "bending-light".*graphing-lines/)
+    for (const [subject, { type }] of Object.entries(SIMULATIONS)) {
+      expect(Object.keys(typesFor(subject))).toContain(type.kind)
+      for (const other of ['maths', 'science', 'coding'].filter(one => one !== subject)) expect(Object.keys(typesFor(other))).not.toContain(type.kind)
+    }
+  })
   it('take only what their screen can set and hide, and say what that is', () => {
     expect(refused({ set: { below: 'glass', angle: 60, laser: true }, hide: ['tools'] })).toBeUndefined()
     expect(refused({ set: { under: 'glass' } })).toContain('"below"')
     expect(refused({ set: { below: 'diamond' } })).toContain('"glass"')
     expect(refused({ set: { angle: 90 } })).toContain('0 to 85')
     expect(refused({ hide: ['ruler'] })).toContain('"tools"')
-    expect(refused({ name: 'curve-fitting', set: { a: 1 }, goal: { points: 3 } })).toContain('Leave "set" out')
-    expect(refused({ name: 'center-and-variability', set: { data: [3, 4, 4, 16] }, goal: { median: 5 } })).toContain('1 to 15')
+    expect(refused({ name: 'curve-fitting', set: { a: 1 }, goal: { points: 3 } }, maths)).toContain('Leave "set" out')
+    expect(refused({ name: 'center-and-variability', set: { data: [3, 4, 4, 16] }, goal: { median: 5 } }, maths)).toContain('1 to 15')
   })
   it('ask for something that can be checked, that is not so yet, and that the learner can change', () => {
     expect(refused({ goal: {} })).toContain('"angle"')
@@ -74,7 +85,7 @@ describe('a simulation is judged by what stands in it', () => {
     expect(judged({})).toMatchObject({ outcome: 'undecided' })
   })
   it('cannot be passed without a change, and asks for another one after a miss', () => {
-    const engine = new LessonEngine([{ id: 'p', kind: 'simulation', input: slope }], courseLessonTypes())
+    const engine = new LessonEngine([{ id: 'p', kind: 'maths-simulation', input: slope }], courseLessonTypes())
     const at = () => { const { phase, button, canCheck } = engine.read(); return { phase, button, canCheck } }
     expect(at()).toEqual({ phase: 'ask', button: 'Check', canCheck: false })
     engine.send({ type: 'check' })
@@ -99,7 +110,7 @@ describe('a simulation is judged by what stands in it', () => {
     expect(goalInWords(angle!, { from: 30, to: 40 })).toBe('the angle of the laser from the dashed line is from 30° to 40°')
   })
   it('puts right what a small AI sends nearly right', () => {
-    const [sent] = tidyPages([{ id: 'a', kind: 'simulation', name: 'bending-light', screen: 'intro', hide: ['materials', 'tools', 'wall'], set: { above: 'air', below: 'water', laser: true, angle: 30 }, goal: { above: 'air', laser: true, below: 'glass', angle: 60, 'goes-through': true, 'angle-under': { min: 33, max: 38 } } }]) as { input: SimulationInput }[]
+    const [sent] = tidyPages([{ id: 'a', kind: 'science-simulation', name: 'bending-light', screen: 'intro', hide: ['materials', 'tools', 'wall'], set: { above: 'air', below: 'water', laser: true, angle: 30 }, goal: { above: 'air', laser: true, below: 'glass', angle: 60, 'goes-through': true, 'angle-under': { min: 33, max: 38 } } }]) as { input: SimulationInput }[]
     expect(sent!.input.goal).toEqual({ laser: true, below: 'glass', angle: 60, 'goes-through': true, 'angle-under': { from: 33, to: 38 } })
     expect(sent!.input.hide).toEqual(['tools'])
   })
@@ -119,6 +130,11 @@ describe('a simulation is judged by what stands in it', () => {
     settle(asked.inside, asked.hand, asked.under, 0)
     expect(asked.stands()[1]).toBeCloseTo(30, 1)
     expect(asked.stands()[0]).toBeCloseTo(48.59, 1)
+  })
+  it('writes the whole number nearest the real one, not nearest what was rounded before', () => {
+    expect(inWholes('19.5°', [30, 19.47])).toBe('19°')
+    expect(inWholes('19.5°', [30, 19.52])).toBe('20°')
+    expect(inWholes('41.8°', ['glass', true])).toBe('42°')
   })
   it('lets a decimal be typed only where the question has one', () => {
     const glass = { name: 'bending-light', screen: 'tools', prompt: 'Aim the laser.', steps: ['Turn it.'] }

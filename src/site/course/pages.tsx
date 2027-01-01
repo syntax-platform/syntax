@@ -236,6 +236,9 @@ interface Drawing {
   asks?: true
 }
 
+/** Every subject's simulations are handled the same way. */
+const simulation: Drawing = { draw: (page, context) => <SimulationPage input={page.input as SimulationInput} context={context} />, wide: true, presses: true }
+
 export const DRAWINGS: Record<string, Drawing> = {
   text: { draw: (page, context) => <TextPage page={page} context={context} />, placesBefore: true },
   passage: { draw: (page, context) => <PassagePage input={page.input as PassageInput} context={context} /> },
@@ -255,7 +258,8 @@ export const DRAWINGS: Record<string, Drawing> = {
   'run-code': { draw: (page, context) => <PartTokens><RunCodePage page={page} context={context} /></PartTokens>, wide: true, asks: true, fills: true, foot: 'over' },
   'write-code': { draw: (page, context) => <PartTokens><WriteCodePage page={page} context={context} /></PartTokens>, wide: true },
   workspace: { draw: (page, context) => <PartTokens><WorkspacePage page={page} context={context} /></PartTokens>, wide: true, fills: true, foot: 'over', win: 'program' },
-  simulation: { draw: (page, context) => <SimulationPage input={page.input as SimulationInput} context={context} />, wide: true, presses: true },
+  'maths-simulation': simulation,
+  'science-simulation': simulation,
   'take-hold': { draw: (page, context) => <TakeHoldPage page={page} context={context} />, wide: true },
   keypad: { draw: (page, context) => <PartPage page={page} context={context} part={keypadPart} />, asks: true },
   problem: { draw: (page, context) => <PartTokens className="sx-page-part"><ProblemPage key={page.id} id={page.id} input={page.input as ProblemInput} context={context} /></PartTokens>, wide: true, lab: 'planProblems' },

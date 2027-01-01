@@ -4,7 +4,7 @@ import { addressOf, fetchSimulations } from './ahead'
 
 const glass: SimulationInput = { prompt: 'Aim the laser.', name: 'bending-light', screen: 'intro', set: { angle: 30 }, steps: ['Drag the laser.'], goal: { angle: 45 } }
 const prism: SimulationInput = { prompt: 'Split the light.', name: 'bending-light', screen: 'prisms', steps: ['Turn the prism.'], goal: { placed: 1 } }
-const page = (id: string, input: SimulationInput): PageDoc => ({ id, kind: 'simulation', input })
+const page = (id: string, input: SimulationInput): PageDoc => ({ id, kind: 'science-simulation', input })
 const frames = () => [...document.querySelectorAll('iframe')]
 const arrive = () => frames()[0]!.dispatchEvent(new Event('load'))
 
