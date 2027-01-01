@@ -24,7 +24,8 @@ import { CourseRow, libraryTags, whereIn } from './CourseRow'
 import { canReadSavedLessons } from './libraryData'
 import { ORDER_OPTIONS, readSavedOrder, saveOrder, type LibraryOrder } from './libraryModel'
 import { NothingFound, UnreadableLibrary } from './LibraryStates'
-import { LibraryTools } from './LibraryTools'
+import { Glide } from './Glide'
+import { LibraryTools, LibraryTypes } from './LibraryTools'
 import { MedalOverlay } from './medal/MedalOverlay'
 import { Beside } from './Standing'
 import { NO_FILTERS, useLibraryVisit } from './useLibraryVisit'
@@ -56,7 +57,7 @@ export function LibraryPage({ search, onNavigate, onNotice }: LibraryPageProps) 
 
   const lessons = useMemo(() => readYourLessons(courses, saved), [courses, saved])
   const yours = useMemo(
-    () => arrangeYours({ lessons, filters, query, order, now: Date.now(), onChoose: choose }),
+    () => arrangeYours({ lessons, filters, query, order, onChoose: choose }),
     [lessons, filters, query, order, choose],
   )
   const firstTime = state === 'here' && lessons.length === 0 && canReadSavedLessons()
@@ -92,8 +93,9 @@ export function LibraryPage({ search, onNavigate, onNotice }: LibraryPageProps) 
   useAddressedCourse(search, onNavigate, show)
   // A page that is left puts its tray away.
   useEffect(() => () => setUp(false), [])
-  const last = listed.find(item => item.course.id === yours.lastPlayedId) ?? listed[0] ?? null
-  const openLesson = listed.find(item => item.course.id === pressed) ?? last
+  const last = lessons.find(item => item.course.id === yours.lastPlayedId) ?? listed[0] ?? null
+  // What is open stays open while the list is searched or narrowed beside it.
+  const openLesson = [...lessons, ...offered].find(item => item.course.id === pressed) ?? last
   const openId = openLesson?.course.id ?? null
   const trayUp = up && !beside && !selecting.on && openId !== null
   showing.current = trayUp ? openId : null
@@ -105,16 +107,17 @@ export function LibraryPage({ search, onNavigate, onNotice }: LibraryPageProps) 
     if (covered > 0) window.scrollBy({ top: covered, behavior: prefersReducedMotion() ? 'instant' : 'smooth' })
   }, [trayUp, openId])
   /** The banner's course is not in the list as well, except while the list is searched, narrowed or selected from. */
-  const banner = !beside && !searching && !selecting.on && yours.filterCount === 0 && order === 'active' && state === 'here' ? last : null
-  // A long type shows its first few, so every type is near; the rest are one press away.
-  const [whole, setWhole] = useKept<readonly string[]>('library.whole', [])
+  const first = !searching && !selecting.on && yours.filterCount === 0 && order === 'active' && state === 'here' ? last : null
+  const banner = beside ? null : first
+  /** Beside the open course the same one is the first row, larger than the others. */
+  const lead = beside && first?.course.id === yours.lastPlayedId ? first : null
   const shown = groups
     .map(group => ({ ...group, lessons: group.lessons.filter(lesson => lesson !== banner) }))
-    .map(group => {
-      const folds = group.id.startsWith('type-') && !selecting.on && !whole.includes(group.id) && group.lessons.length >= FEW + 3 && !group.lessons.slice(FEW).some(lesson => lesson.course.id === openId)
-      return { ...group, lessons: folds ? group.lessons.slice(0, FEW) : group.lessons, more: folds ? group.lessons.length - FEW : 0 }
-    })
     .filter(group => group.lessons.length > 0)
+  const pickType = (subject: string | null) => {
+    choose({ subject })
+    if (!prefersReducedMotion()) list.current?.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' })
+  }
 
   const isYours = (id: string) => lessons.some(lesson => lesson.course.id === id)
   const rows = () => [...(list.current?.querySelectorAll<HTMLElement>('.sx-crow-press') ?? [])]
@@ -233,8 +236,10 @@ export function LibraryPage({ search, onNavigate, onNotice }: LibraryPageProps) 
           onSelect={selectable.length > 0 && state === 'here' ? selecting.start : undefined}
           onNavigate={onNavigate}
         />
-        <p className="sx-sr-only" role="status">{query.trim() || yours.filterCount > 0 ? `${listed.length} ${listed.length === 1 ? 'Course' : 'Courses'}` : ''}</p>
+        {!selecting.on && !searching && <LibraryTypes types={yours.types} active={yours.filters.subject} oneLine={beside} onPick={pickType} />}
+        <p className="sx-sr-only" role="status">{query.trim() || yours.filterCount > 0 || yours.filters.subject ? `${listed.length} ${listed.length === 1 ? 'Course' : 'Courses'}` : ''}</p>
         <div ref={list} className="sx-library-list" onKeyDown={onListKey} data-testid="library-list">
+          {beside && openLesson && !selecting.on && state === 'here' && <Glide list={list} openId={openLesson.course.id} />}
           <Arrive state={state} label="Loading Your Library" testId="library-waiting" shape={LIST_SHAPE} onTryAgain={refresh}>{!canReadSavedLessons() ? (
             <UnreadableLibrary onTryAgain={refresh} />
           ) : listed.length === 0 ? (
@@ -248,6 +253,7 @@ export function LibraryPage({ search, onNavigate, onNotice }: LibraryPageProps) 
                     <CourseRow
                       key={lesson.course.id}
                       lesson={lesson}
+                      lead={lesson === lead}
                       open={(beside ? !selecting.on : trayUp) && lesson.course.id === openId}
                       beside={beside}
                       justAdded={lesson.course.id === justAddedId}
@@ -259,11 +265,6 @@ export function LibraryPage({ search, onNavigate, onNotice }: LibraryPageProps) 
                     />
                   ))}
                 </ul>
-                {group.more > 0 && (
-                  <button type="button" className="sx-library-more" data-testid={`library-more-${group.id}`} onClick={() => setWhole([...whole, group.id])}>
-                    {group.more} More in {group.title}
-                  </button>
-                )}
               </section>
             ))
           )}</Arrive>
@@ -273,7 +274,7 @@ export function LibraryPage({ search, onNavigate, onNotice }: LibraryPageProps) 
           <SelectAction icon={<Trash2 size={17} strokeWidth={2.1} aria-hidden="true" />} danger disabled={selecting.chosen.length === 0} testId="select-remove" onPress={() => remove(selecting.chosen)}>Remove</SelectAction>
         </SelectBar>
       </div>
-      {beside && <div className="sx-library-beside">{state === 'here' && <Beside listed={listed} openId={openId} ahead={ahead} opened={opened} />}</div>}
+      {beside && <div className="sx-library-beside">{state === 'here' && <Beside listed={openLesson && !listed.includes(openLesson) ? [...listed, openLesson] : listed}openId={openId} ahead={ahead} opened={opened} />}</div>}
       {!beside && openLesson && (
         <Tray open={trayUp} onClose={() => setUp(false)} name={openLesson.course.name} shows={openLesson.course.id} id="library-open" testId="library-open" className="sx-course-colors sx-library-tray" style={courseColorVars(openLesson.course.hue)}>
           {opened(openLesson)}
@@ -283,9 +284,6 @@ export function LibraryPage({ search, onNavigate, onNotice }: LibraryPageProps) 
     </div>
   )
 }
-
-/** How many of a long type show before the rest are asked for. */
-const FEW = 4
 
 /** The Library's own rows, empty, at their real size. */
 const LIST_SHAPE = <ul className="sx-library-shape">{Array.from({ length: 7 }, (_, i) => <li key={i}><i className="sx-shape" /><b className="sx-shape" /><b className="sx-shape" /></li>)}</ul>

@@ -40,6 +40,7 @@
 
 .sx-rise-close {
   position: absolute;
+  z-index: 3;
   top: 6px;
   right: 6px;
   display: grid;

@@ -4,7 +4,7 @@ import { byLine, getNextLessonForCourse } from '../courses'
 import { CourseFace } from '../courseRow/CourseFace'
 import { levelTag, subjectTag, SYNTAX_TAG, tagsOf, type CourseTag } from '../courseRow/CourseTags'
 import { SelectMark } from '../courseRow/SelectMark'
-import { courseColorVars } from '../home/HomeDecor'
+import { courseColorVars, LessonSteps } from '../home/HomeDecor'
 import { formatCardAriaLabel, getCourseState } from './libraryModel'
 import type { YourLesson } from './yours'
 
@@ -34,8 +34,10 @@ export function libraryTags({ site, course, origin }: YourLesson): CourseTag[] {
 }
 
 /** One course in the Library. The whole row is one press, which opens the course beside the list or, with no room there, in the tray. */
-export const CourseRow = memo(function CourseRow({ lesson, open, beside, justAdded, selecting, picked, onPress, onStart, onSelect }: {
+export const CourseRow = memo(function CourseRow({ lesson, lead, open, beside, justAdded, selecting, picked, onPress, onStart, onSelect }: {
   lesson: YourLesson
+  /** The course you were in: larger and in its own colour, at the top, whichever one is open. */
+  lead: boolean
   /** It stands open, beside the list or in the tray under it. */
   open: boolean
   beside: boolean
@@ -51,7 +53,7 @@ export const CourseRow = memo(function CourseRow({ lesson, open, beside, justAdd
 }) {
   const { course, fresh } = lesson
   return (
-    <li className="sx-crow sx-course-colors" data-open={open || undefined} data-state={getCourseState(course)} data-muted={course.disabled || undefined} data-just-added={justAdded || undefined} data-row={course.id} data-picked={picked || undefined} style={courseColorVars(course.hue)}>
+    <li className="sx-crow sx-course-colors" data-lead={lead || undefined} data-open={open || undefined} data-state={getCourseState(course)} data-muted={course.disabled || undefined} data-just-added={justAdded || undefined} data-row={course.id} data-picked={picked || undefined} style={courseColorVars(course.hue)}>
       <button
         type="button"
         className="sx-crow-press"
@@ -65,10 +67,10 @@ export const CourseRow = memo(function CourseRow({ lesson, open, beside, justAdd
         disabled={selecting && !onSelect}
         onClick={event => (selecting ? onSelect?.(course.id, event.shiftKey) : onPress(course.id))}
       >
-        <CourseFace cover={course} name={course.name} line={aside(lesson)} />
+        <CourseFace cover={course} name={course.name} line={lead ? <><LessonSteps total={course.totalLessons} done={course.completedLessons} />{whereIn(lesson)}</> : aside(lesson)} />
       </button>
       {beside && !selecting && !course.disabled && course.totalLessons > 0 && (
-        <button type="button" className="sx-crow-play" tabIndex={open ? 0 : -1} aria-label={`${course.hasOpenedLesson ? 'Continue' : 'Start'} ${course.name}`} data-testid={`library-play-${course.id}`} onClick={() => onStart(course.id)}>
+        <button type="button" className="sx-crow-play" tabIndex={open || lead ? 0 : -1} aria-label={`${course.hasOpenedLesson ? 'Continue' : 'Start'} ${course.name}`} data-testid={`library-play-${course.id}`} onClick={() => onStart(course.id)}>
           <Play fill="currentColor" strokeWidth={0} aria-hidden="true" />
         </button>
       )}

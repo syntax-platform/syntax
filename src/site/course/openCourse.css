@@ -107,6 +107,17 @@
   height: 15px;
 }
 
+.sx-open-info {
+  display: none;
+}
+
+@keyframes sx-open-told {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
 /* With room the words stand on the wall, and only the menu is left of this. */
 .sx-open-about > p {
   display: none;
@@ -241,20 +252,20 @@
   --key-ink: #0b0c10;
 }
 
-/* In a hand its name stands beside its picture, and the lessons come up close under them. */
+/* In a hand its picture is small beside its name, so most of the card is its lessons. */
 @container open (max-width: 639px) {
   .sx-open-head {
-    align-items: flex-end;
     min-height: 0;
-    padding: 30px 16px 18px;
+    padding: 14px 14px 16px;
   }
 
   .sx-open-object.sx-pixels {
-    top: 34px;
-    right: 4%;
+    top: 14px;
+    right: auto;
     bottom: auto;
-    width: 36%;
-    height: 112px;
+    left: 14px;
+    width: 68px;
+    height: 68px;
   }
 
   .sx-open-words {
@@ -266,17 +277,77 @@
   }
 
   :is(.sx-open-line, .sx-open-name, .sx-open-far, .sx-open-tags) {
-    max-width: 62%;
+    margin-left: 80px;
+  }
+
+  :is(.sx-open-line, .sx-open-name) {
+    margin-right: calc(var(--open-corner, 0px) + 38px);
+  }
+
+  .sx-open-line {
+    margin-bottom: 2px;
+    font-size: var(--sx-text-meta);
+  }
+
+  .sx-open-name {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: 1.25rem;
+    letter-spacing: -0.025em;
+    line-height: 1.15;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
   }
 
   .sx-open-start.sx-key {
     width: 100%;
-    margin-top: 16px;
+    height: 48px;
+    margin-top: 12px;
+    border-radius: 18px;
+  }
+
+  .sx-open-start .sx-key-face {
+    height: 44px;
+    border-radius: 18px;
+    font-size: 1rem;
+  }
+
+  .sx-open-info {
+    position: absolute;
+    z-index: 2;
+    top: 6px;
+    right: calc(var(--open-corner, 0px) + 6px);
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: #fff;
+  }
+
+  .sx-open-info::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 5px;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 0.2);
+    opacity: 0;
+    transition: opacity 140ms ease-out;
+  }
+
+  .sx-open-info[aria-expanded='true']::before {
+    opacity: 1;
   }
 
   .sx-open-far {
-    gap: 10px;
-    margin-top: 8px;
+    gap: 8px;
+    margin-top: 5px;
+    font-size: var(--sx-text-meta);
+    white-space: normal;
   }
 
   .sx-open-far .sx-lesson-steps {
@@ -286,17 +357,22 @@
   }
 
   .sx-open-tags {
-    margin-top: 10px;
+    margin-top: 7px;
   }
 
   .sx-open-tags .sx-tag {
-    height: 22px;
+    height: 20px;
     padding: 0 7px;
     border-radius: 6px;
     font-size: 0.75rem;
   }
 
+  .sx-open-about:not([data-told]) {
+    display: none;
+  }
+
   .sx-open-about {
+    animation: sx-open-told 200ms ease-out;
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
@@ -341,5 +417,9 @@
 @media (prefers-reduced-motion: reduce) {
   .sx-open-lesson {
     transition: none;
+  }
+
+  .sx-open-about {
+    animation: none !important;
   }
 }

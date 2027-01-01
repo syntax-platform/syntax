@@ -232,7 +232,7 @@ const REACHED: Record<string, () => Promise<unknown>> = {
   'library:few': async () => expect((await screen.findAllByTestId('library-course-row', {}, { timeout: 10_000 }))[0]!.textContent).toContain('New'),
   // One more stands in the banner.
   'library:twelve': async () => expect((await screen.findAllByTestId('library-course-row', {}, { timeout: 10_000 })).length).toBe(11),
-  'library:sixty': () => findId('library-more-type-math'),
+  'library:sixty': async () => expect((await screen.findAllByTestId('library-course-row', {}, { timeout: 10_000 })).length).toBe(59),
   'library:full': async () => expect((await screen.findAllByTestId('library-course-row', {}, { timeout: 10_000 })).length).toBeGreaterThan(3),
   'library:long': async () => expect((await screen.findAllByTestId('library-course-row', {}, { timeout: 10_000 })).length).toBeGreaterThan(15),
   'course:not-added': () => attr('open-course', 'data-standing', 'not-added'),

@@ -1,5 +1,5 @@
-import type { MouseEvent, ReactNode } from 'react'
-import { Check, Lock, Play } from 'lucide-react'
+import { useId, useState, type MouseEvent, type ReactNode } from 'react'
+import { Check, Info, Lock, Play } from 'lucide-react'
 import type { SiteCourse } from '../courses'
 import { CourseTags, type CourseTag } from '../courseRow/CourseTags'
 import { CourseGround, courseColorVars, LessonSteps } from '../home/HomeDecor'
@@ -27,13 +27,15 @@ const lessonHref = (courseId: string, lessonId: string) => `/course/${encodeURIC
 
 /**
  * A course, open: its colour, its thing, and on the floor its lessons in order. The way on is the one white key,
- * under its name, and the lesson it starts is lit. The Library, a course's own page and a
- * course from a shared link all open this.
+ * under its name, and the lesson it starts is lit. In a hand, what it is about waits behind
+ * Info. The Library, a course's own page and a course from a shared link all open this.
  */
 export function OpenCourse({ course, reading, line, tags, menu, after, onLesson }: OpenCourseProps) {
   const closed = reading.standing === 'turned-off'
   const about = oneLine(course.quietLine)
   const { next } = reading
+  const [told, setTold] = useState(false)
+  const aboutId = useId()
   useCodeAhead(course, reading.next?.lessonId)
   return (
     <div className="sx-open sx-course-colors" data-standing={reading.standing} style={courseColorVars(course.cover.hue)} data-testid="open-course" data-course-id={course.id}>
@@ -56,10 +58,15 @@ export function OpenCourse({ course, reading, line, tags, menu, after, onLesson 
             </Key>
           )}
         </div>
+        {(about || menu) && (
+          <button type="button" className="sx-open-info" aria-label="About This Course" aria-expanded={told} aria-controls={aboutId} data-testid="open-course-info" onClick={() => setTold(!told)}>
+            <Info size={21} strokeWidth={2.2} aria-hidden="true" />
+          </button>
+        )}
       </header>
       {(about || menu) && (
-        <div className="sx-open-about">
-          {about && <p aria-hidden="true">{about}</p>}
+        <div id={aboutId} className="sx-open-about" data-told={told || undefined}>
+          {about && <p>{about}</p>}
           {menu}
         </div>
       )}

@@ -76,6 +76,12 @@ export function Tray({ open, onClose, name, shows, id, testId, className, style,
     if (open) scroll.current!.scrollTop = 0
   }, [open, shows])
 
+  // The row of places lies over its foot, and has more frost while it does (shell/row/row.css).
+  useEffect(() => {
+    document.documentElement.toggleAttribute('data-tray', open)
+    return () => void document.documentElement.toggleAttribute('data-tray', false)
+  }, [open])
+
   useEffect(() => {
     if (!open) return
     opener.current = document.activeElement

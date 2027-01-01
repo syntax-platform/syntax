@@ -133,17 +133,21 @@ describe('The Library', () => {
 
   it('a subject chosen stays for the visit, on other pages and after opening Syntax again in this tab', () => {
     const loc = open('/library', 'subject=Science')
-    const chosen = () => screen.getByTestId('library-filter').getAttribute('aria-label')
+    const chosen = () => screen.getByTestId('library-type-science').getAttribute('aria-pressed')
     const narrowed = rows()
-    expect(chosen()).toBe('Filter: Science')
+    expect(chosen()).toBe('true')
+    // The course you were in stays over it, whatever its type.
+    expect(lead()).toBe(PART_WAY)
     expect(narrowed.length).toBeGreaterThan(0)
     act(() => loc.navigate('/create'))
     act(() => loc.navigate('/library'))
     expect(rows()).toEqual(narrowed)
     cleanup()
     open()
-    expect(chosen()).toBe('Filter: Science')
+    expect(chosen()).toBe('true')
     expect(rows()).toEqual(narrowed)
+    fireEvent.click(screen.getByTestId('library-type-science'))
+    expect(rows().length).toBeGreaterThan(narrowed.length)
   })
 
   it('searches the words inside lessons, shows what you could add apart, and says when there is nothing', () => {

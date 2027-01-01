@@ -1,17 +1,18 @@
-import { useEffect, useRef } from 'react'
-import { CircleCheck, Plus } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { ChevronDown, CircleCheck, Plus } from 'lucide-react'
+import { MenuItem, MenuPanel } from '../ui/menu'
 import { SearchBox } from '../ui/searchBox'
 import { FilterMenu, type FilterMenuGroup } from '../ui/menu/FilterMenu'
 import type { ChoiceGroup } from './choices'
 
 const ANY = 'any'
-const EVERYTHING: Record<string, string> = { progress: 'Any Progress', subject: 'All Types', level: 'Any Level' }
+const EVERYTHING: Record<string, string> = { progress: 'Any Progress', level: 'Any Level' }
 
 export interface LibraryToolsProps {
   query: string
   onQuery: (query: string) => void
   onSearchKey: (key: 'enter' | 'down') => void
-  /** How far along, subject, where it came from and bundles, whichever of them there are. */
+  /** How far along, level, where it came from and bundles, whichever of them there are. */
   narrowings: readonly ChoiceGroup[]
   onClear: () => void
   sort: { value: string; options: ReadonlyArray<{ id: string; label: string }>; onPick: (id: string) => void }
@@ -27,6 +28,42 @@ function startsSearch(event: KeyboardEvent): boolean {
   const target = event.target
   if (target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return false
   return !document.querySelector('[role="dialog"], [role="menu"]')
+}
+
+/** How many types stand beside the open course before the others wait under More. */
+const IN_SIGHT = 3
+
+/**
+ * The types of course you have, in sight over the list: one press shows only that one, and another shows them all again.
+ * They keep to one line. A finger moves it along; a mouse finds the last ones under More, which wears the name of the one chosen.
+ */
+export function LibraryTypes({ types, active, oneLine, onPick }: { types: readonly string[]; active: string | null; oneLine: boolean; onPick: (type: string | null) => void }) {
+  const [open, setOpen] = useState(false)
+  const button = useRef<HTMLButtonElement>(null)
+  if (types.length === 0) return null
+  const shown = oneLine && types.length > IN_SIGHT + 1 ? types.slice(0, IN_SIGHT) : types
+  const under = types.slice(shown.length)
+  const inside = under.find(type => type === active)
+  return (
+    <div className="sx-library-types" role="group" aria-label="Type of Course">
+      {[null, ...shown].map(type => (
+        <button key={type ?? ANY} type="button" className="sx-library-type" aria-pressed={type === active} data-testid={`library-type-${(type ?? 'all').toLowerCase().replace(/[^a-z0-9]+/g, '-')}`} onClick={() => onPick(type === active ? null : type)}>
+          {type ?? 'All'}
+        </button>
+      ))}
+      {under.length > 0 && (
+        <div className="sx-library-type-more">
+          <button ref={button} type="button" className="sx-library-type" aria-haspopup="menu" aria-expanded={open} aria-pressed={Boolean(inside)} data-testid="library-type-more" onClick={() => setOpen(!open)}>
+            {inside ?? 'More'}
+            <ChevronDown strokeWidth={2.4} aria-hidden="true" />
+          </button>
+          <MenuPanel open={open} onClose={() => setOpen(false)} anchorRef={button} align="end" ariaLabel="More Types" title="Type" testId="library-type-panel">
+            {under.map(type => <MenuItem key={type} ticked={type === active} onSelect={() => { setOpen(false); onPick(type === active ? null : type) }}>{type}</MenuItem>)}
+          </MenuPanel>
+        </div>
+      )}
+    </div>
+  )
 }
 
 /** Search, Filter and Add over the top of the list: quiet until they are wanted (library.css). */
