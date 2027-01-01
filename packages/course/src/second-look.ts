@@ -58,10 +58,11 @@ function orderOnPage(text: string, earlier: readonly string[]): Marked[] {
   const found: Marked[] = []
   const sentences = sentencesOf(text)
   const before = earlier.join('\n').toLowerCase()
-  // A name in the first sentence, before the page has shown anything, comes before the thing it names.
-  const first = sentences[0] ?? ''
+    const first = sentences[0] ?? ''
   const shown = /^\s*(?:```|\$)/.test(text)
-  for (const [, word] of shown ? [] : first.matchAll(/\*\*([^*\n]+)\*\*/g)) {
+  // Only a name that opens the page, in its first three words: "A **while loop** runs...", not "The part after if is the **condition**".
+  const opening = first.split(/\s+/).slice(0, 3).join(' ')
+  for (const [, word] of shown ? [] : opening.matchAll(/\*\*([^*\n]+)\*\*/g)) {
     if (!before.includes(word!.toLowerCase())) found.push({ sentence: first, why: `It names "${word}" before the page shows what it is. Show the thing first, then name it.` })
   }
   for (const [, word] of text.matchAll(/\*\*([^*\n]+)\*\*/g)) {

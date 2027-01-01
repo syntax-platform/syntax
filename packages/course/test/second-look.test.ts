@@ -41,6 +41,7 @@ describe('the second look', () => {
     expect(notes.get(0)!.join(' ')).toMatch(/A new page has to make sense on its own/)
     expect(unclear('A **while loop** runs its lines again and again.').map(({ why }) => why)).toEqual(['It names "while loop" before the page shows what it is. Show the thing first, then name it.'])
     expect(unclear('```python\nwhile x < 3:\n    x += 1\n```\nThis is a **while loop**.')).toEqual([])
+    expect(unclear('The part in brackets after `if` is the **condition**.')).toEqual([])
   })
 
   it('lets a fix start a new page, and joins it back when the lesson has no room', () => {

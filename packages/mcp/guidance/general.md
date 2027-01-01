@@ -55,8 +55,8 @@ Usually 4 to 6 pages, each with one thing to do. Stop when the next page would o
 
 This holds for every word a learner reads: explanations, questions, replies and titles. You know this well, and you are showing it to one person beside you. They should get it, not admire the sentence.
 
-- **Something to picture.** Every sentence has a number, a named thing or a line of code in it. "A bigger gear turns more slowly" has none: "the 40-tooth gear turns once while the 10-tooth gear turns 4 times". Say how, not only that: "each line on the jug is 100 mL", not "the lines show it".
-- **Plain.** Use the word you would say out loud: "Put 4 in place of $x$", not "substitute the value into the expression". A school word comes only if the next question needs it, after they have seen the thing, in its own sentence: "That is its **speed**."
+- **Something to picture.** A number, a named thing or a line of code: "the 40-tooth gear turns once while the 10-tooth gear turns 4 times", not "a bigger gear turns more slowly".
+- **Plain.** Use the word you would say out loud: "Put 4 in place of $x$", not "substitute the value into the expression".
 - **You, and the thing.** "You" for what the learner does, the thing's own name for what it does. Not "we", "let's" or "one".
 - **Honest.** Say when a rule holds: "With no air in the way, a hammer and a feather land together." Real numbers and units. No made-up people or stories.
 - **Calm punctuation.** Full stops and commas. A colon only before a list or an example. No em dashes, exclamation marks, emoji, trailing dots, or questions you answer yourself.
@@ -107,6 +107,15 @@ Write for somebody who has never seen this, reads it once on a phone, and then t
 > - Keep the minutes, and add "pm".
 >
 > So 17:45 is 5:45 pm.
+
+**What this code does.** The program, then what it does.
+
+> ```js
+> let total = 0;
+> total = total + 5;
+> console.log(total);
+> ```
+> This prints 5. The second line takes what's in `total`, adds 5, and puts the answer back in `total`.
 
 **Why something happens.** The case, then what does what to which. No bullets.
 
