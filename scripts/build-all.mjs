@@ -1,5 +1,5 @@
 // Runs the full Syntax build in parallel:
-// 1. Clears dist/
+// 1. Clears dist/ and puts the simulations in public/
 // 2. Runs tsc -b, build:website (into a temp staging dir), vite build (dist/app), and build:mcp-app (dist/mcp-app) in parallel
 // 3. Moves staged website files into dist/ without touching dist/app or dist/mcp-app
 // 4. Runs scripts/check-build.mjs
@@ -48,6 +48,7 @@ async function main() {
   rmSync(websiteStage, { recursive: true, force: true })
 
   try {
+    await run('simulations', process.execPath, ['scripts/simulations.mjs'])
     await Promise.all([
       run('tsc', process.execPath, [tscBin, '-b']),
       run('website', process.execPath, ['website/scripts/astro.mjs', 'build', '--root', 'website', '--outDir', websiteStage]),

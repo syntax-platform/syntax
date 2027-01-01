@@ -32,6 +32,8 @@ if (!semaOn) MARKERS.push({ text: 'data-sema-renderer', what: 'Sema, whose switc
 
 const scripts = dir => readdirSync(dir).flatMap(name => {
   const file = path.join(dir, name)
+  // PhET's own files run shut in a frame, and hold nothing of Syntax.
+  if (name === 'simulations') return []
   return statSync(file).isDirectory() ? scripts(file) : /\.(js|mjs|html)$/.test(name) ? [file] : []
 })
 

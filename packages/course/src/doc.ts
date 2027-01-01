@@ -8,6 +8,7 @@ import { DESIGNED_GRAPHS, SCHEMA_VERSION, type DesignedGraph } from './upgrade.j
 import { Drawing } from './drawing/schema.js'
 import { NumberLine } from './figures/number-line.js'
 import { ProgramFigure } from './figures/program.js'
+import { SimulationFigure } from './lesson-types/core/simulation/index.js'
 import { Figure } from './parts/core/figure.js'
 import { GraphAnswer, GraphShown } from './figures/graph.js'
 import { LEVELS } from './level.js'
@@ -16,7 +17,7 @@ import { LESSON_ORDERS } from './progression.js'
 export const PageContent = z.union([
   z.strictObject({ motion: z.enum(Object.keys(DESIGNED_GRAPHS) as [DesignedGraph, ...DesignedGraph[]]) }),
   z.strictObject({ text: z.string().min(1) }),
-  z.strictObject({ figure: z.discriminatedUnion('type', [Figure, NumberLine, Drawing, ProgramFigure]) }),
+  z.strictObject({ figure: z.discriminatedUnion('type', [Figure, NumberLine, Drawing, ProgramFigure, SimulationFigure]) }),
   z.strictObject({ plot: GraphShown, answer: GraphAnswer.optional() }),
   z.strictObject({ picture: z.string().url().regex(/^https:/), alt: z.string().trim().min(1) }),
 ], { error: 'Send one of { "text" }, { "picture": "https://…", "alt" }, { "figure" } or { "plot" }.' })

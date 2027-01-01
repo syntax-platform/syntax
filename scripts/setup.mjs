@@ -49,5 +49,6 @@ for (const folder of FOLDERS) {
   }
 }
 run(process.execPath, ['scripts/courses.mjs'])
+run(process.execPath, ['scripts/simulations.mjs'])
 run('npm', ['run', '-s', 'build'], path.join(root, 'packages/course'))
 console.log('Syntax is ready. npm run dev opens it.')

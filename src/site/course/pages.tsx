@@ -19,6 +19,7 @@ import { keypadPart } from '../lesson/parts/keypad'
 import { buildFromTilesPart } from '../lesson/parts/build-from-tiles'
 import { placedIn } from '../lesson/parts/build-from-tiles/placed'
 import { NumberLineView } from '../lesson/parts/figures/NumberLineView'
+import { SimulationView } from '../lesson/parts/simulation/SimulationView'
 import { DrawingFigure } from '../lesson/parts/drawing/DrawingView'
 import { TakeHoldPage } from '../lesson/parts/drawing/TakeHoldPage'
 import { DesignedGraph } from '../lesson/DesignedGraph'
@@ -83,7 +84,9 @@ function TextPage({ page, context }: { page: PageDoc; context: PageContext }) {
     <div className="sx-lesson-group" data-testid="page-text" data-brief={brief || undefined}>
       {was ? <><SolvedPicture page={was} /><Recap page={was} /></> : null}
       {title}
-      {before.map((item, i) => <Roomy key={i} item={item}><Content item={item} drawn={STILL} /></Roomy>)}
+      {before.map((item, i) => ('figure' in item && item.figure.type === 'simulation'
+        ? <SimulationView key={i} figure={item.figure} />
+        : <Roomy key={i} item={item}><Content item={item} drawn={STILL} /></Roomy>))}
       <div className="sx-page-text"><LessonWords text={body} /></div>
     </div>
   )
@@ -338,6 +341,7 @@ function Content({ item, drawn, asked }: { item: PageContent; drawn: Drawn; aske
   if ('figure' in item) {
     const { figure } = item
     if (figure.type === 'drawing') return <DrawingFigure picture={figure} {...drawn} />
+    if (figure.type === 'simulation') return <SimulationView figure={figure} />
     if (figure.type === 'program') return <PartTokens>{asked ? <AskedProgram figure={figure} context={asked} /> : <ProgramView figure={figure} lit={drawn.lit} />}</PartTokens>
     return figure.type === 'number-line' ? <NumberLineView line={figure} {...drawn} /> : <PartTokens><FigureView figure={figure} {...drawn} /></PartTokens>
   }

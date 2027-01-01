@@ -2,7 +2,7 @@
 // so the words of guidance/ are handed out there, each just before it is needed: how a course climbs, before the plan;
 // how a lesson is written, before the first one; The Core again, in short, before each of the others. The rules a plan and a lesson
 // are held to are the course's own, in packages/course/src/plan.ts.
-import { lessonTypeInShort, LEVEL_NAMES, LEVELS, somethingToMake, typesFor, type CourseDoc, type LessonDoc, type LessonTypes, type Level } from '@syntax-platform/course'
+import { lessonTypeInShort, LEVEL_NAMES, LEVELS, simulationsAbout, somethingToMake, typesFor, valuesOf, type CourseDoc, type LessonDoc, type LessonTypes, type Level, type Simulation } from '@syntax-platform/course'
 import { rulesOf } from '@syntax-platform/course/languages'
 import { codeTopic, explanationsIn, howToMend, levelOf, namedBy, nextLesson, OPENING_PAGES, pagesNamed, PICTURE_ASK, runsHere, standsAlone, stumbles, subjectWords, workIn, writeIn, type Plan, type PlanInput } from '@syntax-platform/course/plan'
 import { ASKING, BEFORE_YOU_SEND, CORE, CORE_AGAIN, COURSE_CLIMBS, COURSE_OPENS, EXPLAIN_AGAIN, HOW_TO_WRITE, LEVEL_NOTES, shown, subjectOf, topicsFor } from './guidance.ts'
@@ -30,6 +30,36 @@ const bullets = (lines: string[]) => lines.map(line => `- ${line}`).join('\n')
 
 /** The lesson types this course may use and what each is for, from the one list. Only those that can show what it is about: a Java course has no Python pages. */
 const typesIn = (about: About, finished: LessonTypes) => Object.entries(typesFor(about.subject)).filter(([kind]) => finished.get(kind) && runsHere(kind, about.subject, codeTopic(about)))
+
+/** The screens of a simulation: what stands on each, and what can be set and left out. What an earlier screen has too is only named again. */
+function screensInShort(screens: Simulation['screens']): string {
+  const said = new Set<unknown>()
+  const once = (name: string, thing: { says: string }, values = '') => {
+    if (said.has(thing)) return `"${name}"`
+    said.add(thing)
+    return `"${name}" ${thing.says}${values}`
+  }
+  return Object.entries(screens).map(([key, { opens, set = {}, hide = {} }]) => [
+    `  - screen "${key}" opens on ${opens}.`,
+    ...Object.keys(set).length ? [`    set: ${Object.entries(set).map(([name, setting]) => once(name, setting, setting.kind === 'switch' ? '' : ` (${valuesOf(setting)})`)).join('; ')}`] : [],
+    ...Object.keys(hide).length ? [`    hide: ${Object.entries(hide).map(([name, thing]) => once(name, thing)).join('; ')}`] : [],
+  ].join('\n')).join('\n')
+}
+
+/** With nothing that only some screens have: a small AI copies all of it. */
+const A_PAGE_WITH_ONE = { id: 'bend', kind: 'text', before: [{ figure: { type: 'simulation', name: 'bending-light', screen: 'intro', set: { below: 'glass', laser: true }, steps: ['Drag the laser down until it is almost flat.', 'Watch the beam in the glass. It stays nearer the dashed line.'] } }], input: { title: 'Watch It Bend', body: 'Light is slower in glass. …' } }
+/** The simulations its topic has, and how one stands in a lesson. None for a topic that has none. */
+function simulationsIn(about: About): string[] {
+  const found = simulationsAbout(about.subject, topicOf(about)).slice(0, 2)
+  if (!found.length) return []
+  return [`## Simulations\n\nThe learner drags and changes these inside an explanation. Where a lesson explains what one shows, make that page like this: ${JSON.stringify(A_PAGE_WITH_ONE)}\n\n${bullets([
+    '"set" makes it ready before it opens. Set all that is only preparation, and no step does it again.',
+    '"hide", only for a screen that lists one below, leaves out what the steps do not use: "hide": ["…"].',
+    '"steps" are 1 to 4 lines of at most 90 letters, one action in each. Name only what is on that screen. The last says what to watch.',
+    '"body" says why it happens, and never repeats the steps.',
+    'Ask about it on the next page, as something they work out. At most one in a lesson.',
+  ])}\n\nThose for this topic:\n\n${bullets(found.map(([key, { shows, screens }]) => `${key}: ${shows}.\n${screensInShort(screens)}`))}`]
+}
 
 const howItClimbs = (about: About) => [COURSE_CLIMBS, ...(subjectOf(about.subject) ? [shown(subjectOf(about.subject)!.order)] : []), ...topicsFor(subjectOf(about.subject), topicOf(about)).map(shown)]
 const thisLevel = (level: Level, chosen: boolean) =>
@@ -136,6 +166,7 @@ function howToWrite(plan: Plan, course: Pick<CourseDoc, 'lessons'> | null, finis
     HOW_TO_WRITE,
     ...(subjectOf(plan.subject)?.rules ?? []).map(shown),
     `## The Fields of Each Page\n\nSend each page with "kind" and its fields. ? means it can be left out. read_lesson_types shows an example.\n\n${fieldsOf(plan, finished)}`,
+    ...simulationsIn(plan),
     next && briefOf(plan, next, number, finished),
   ].filter(Boolean).join('\n\n')
 }

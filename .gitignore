@@ -23,3 +23,6 @@ website/.astro/
 .syntax-dev/
 .wrangler/
 server/bench/out/
+
+# PhET's simulations, put there by scripts/simulations.mjs from the list in the repository.
+public/simulations/
