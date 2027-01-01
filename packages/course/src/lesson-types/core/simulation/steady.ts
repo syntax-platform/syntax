@@ -13,6 +13,13 @@ const placesOf = (wanted: Wanted): number => {
 }
 export const needsDecimals = (goal: Record<string, Wanted>): boolean => Object.values(goal).some(wanted => placesOf(wanted) > 0)
 
+/** What PhET wrote, such as "19.5°", with a whole number. PhET rounded it once already, so 19.47 would go up to 20: where what
+ *  it wrote is one of the things that can be read, that is rounded instead. */
+export const inWholes = (said: string, read: readonly unknown[]): string => said.replace(/\d+\.(\d+)/, (wrote, places: string) => {
+  const real = read.find((value): value is number => typeof value === 'number' && Math.abs(value).toFixed(places.length) === wrote)
+  return String(Math.round(Math.abs(real ?? Number(wrote))))
+})
+
 /** What the box sets where the question needs a decimal: what it asks for, or what the learner turns to get there. */
 export function typedIn({ set = {}, hide: parts = {} }: Screen, goal: Record<string, Wanted>, hide: readonly string[] = []): string | undefined {
   const [asked] = Object.entries(goal).filter(([, wanted]) => typeof wanted === 'number' && placesOf(wanted) > 0).map(([name]) => name)

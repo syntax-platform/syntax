@@ -4,7 +4,7 @@
 // what the things a goal can ask for are, each time Syntax asks. scripts/simulations.mjs puts it there.
 import { readingsOf, type Inside, type Screen, type Simulation, type Thing } from './define.js'
 import { meets, type Reading, type Wanted } from './goal.js'
-import { followsFrom, needsDecimals, placesFor, settle, slides, typedIn } from './steady.js'
+import { inWholes, followsFrom, needsDecimals, placesFor, settle, slides, typedIn } from './steady.js'
 
 declare const phet: any
 type Program = Inside['model']
@@ -132,8 +132,11 @@ function keepSteady({ goal, hide }: Asked, screen: Screen, inside: Inside, displ
       hand.stood = hand.thing.look!(inside)
       if (hand.name === typed) tell({ syntax: 'at', at: hand.stood })
     }
-    if (whole) for (const words of screen.numbers?.(inside) ?? []) {
-      const said = words.string ?? words.text, short = String(said).replace(/\d+\.\d+/, number => String(Math.round(Number(number))))
+    const written = whole ? screen.numbers?.(inside) ?? [] : []
+    if (!written.length) return
+    const read = Object.values(readingsOf(screen)).map(({ look }) => look!(inside))
+    for (const words of written) {
+      const said = words.string ?? words.text, short = inWholes(String(said), read)
       if (said !== short) words['string' in words ? 'string' : 'text'] = short
     }
   }

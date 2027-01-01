@@ -7,7 +7,7 @@ import { count, measured, readingsOf, type Inside, type Thing } from '../src/les
 import type { SimulationInput } from '../src/lesson-types/core/simulation/index.js'
 import { ALL_SIMULATIONS, simulationAt, simulationsAbout, SIMULATIONS, typedOn } from '../src/lesson-types/simulations.js'
 import { goalInWords, meets, missInWords, tidySum } from '../src/lesson-types/core/simulation/goal.js'
-import { settle } from '../src/lesson-types/core/simulation/steady.js'
+import { inWholes, settle } from '../src/lesson-types/core/simulation/steady.js'
 
 const light = { prompt: 'Aim the laser.', name: 'bending-light', steps: ['Drag the laser down.'], goal: { angle: 45 } }
 const { maths, science } = SIMULATIONS
@@ -130,6 +130,11 @@ describe('a simulation is judged by what stands in it', () => {
     settle(asked.inside, asked.hand, asked.under, 0)
     expect(asked.stands()[1]).toBeCloseTo(30, 1)
     expect(asked.stands()[0]).toBeCloseTo(48.59, 1)
+  })
+  it('writes the whole number nearest the real one, not nearest what was rounded before', () => {
+    expect(inWholes('19.5°', [30, 19.47])).toBe('19°')
+    expect(inWholes('19.5°', [30, 19.52])).toBe('20°')
+    expect(inWholes('41.8°', ['glass', true])).toBe('42°')
   })
   it('lets a decimal be typed only where the question has one', () => {
     const glass = { name: 'bending-light', screen: 'tools', prompt: 'Aim the laser.', steps: ['Turn it.'] }
