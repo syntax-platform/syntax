@@ -191,7 +191,7 @@ export const planFixes = {
   'plan-too-long': `Keep the first ${PLAN_LESSONS} at most, and put the rest in "units" in teaching order. Keep the goal of the whole course.`,
   'plan-empty': 'Add it, as the first answer showed.',
   'plan-description': `One short line, at most ${DESCRIPTION_LETTERS} letters: what they will be able to do, in words somebody who has not learned it yet understands. "Graph any quadratic, and find its highest or lowest point."`,
-  'plan-name': '2 to 5 words, at most 32 letters, no colon: what it is, the way a person would ask for it, with the subject by its own word. "Python Basics", "Quadratic Graphs", "Ions and Bonding".',
+  'plan-name': '2 to 5 words, at most 32 letters, no colon, with the subject by its own word. Say what they will learn, with some life in it: "Repeating Code", "How Atoms Bond", "Graphs That Curve". Never a riddle.',
   'plan-picture': 'Send five others that people link with this subject and that a shop would sell or a book would print: a whole object or a sign, in one or two plain words, "gold anchor", "red kettle".',
   'plan-empty-lesson': 'Leave it out, or name it after what the learner does in it. The first lesson already teaches something.',
   'plan-cannot-watch': 'Start with something you could watch them do: predict, build, find, solve, order, say, explain, choose.',

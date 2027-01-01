@@ -169,6 +169,6 @@ For each explanation that fails, send "page": the whole explanation said again, 
 
 Keep every program, and whatever the next question needs. An example may change to an easier one, as long as the point is still taught and it doesn't answer the next question. If the page gives a rule, like $A = \pi r^2$, keep the rule.
 
-If a page says two things and both are needed, put --- on a line of its own between them. The new page must make sense on its own.
+Split a page or add one only when the question after it can't be understood without it. Then put --- on a line of its own between them, and the new page must make sense on its own.
 
 Syntax has marked some sentences already, and says why. A page with marks has to be sent said again.

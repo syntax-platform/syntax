@@ -89,7 +89,7 @@ export function howToPlan({ request, learner, ...about }: About & Pick<PlanInput
     thisLevel(level, !!about.level),
     `## Lesson Types\n\n${bullets(typesIn(about, finished).map(([kind, use]) => `${kind}: ${use}.`))}`,
     `## The Plan to Send\n\n${bullets([
-      `"name": 2 to 5 words, at most 32 letters, with ${withWord(about.topic)} in it: what it is, the way a person would ask for it. "Python Basics", "Quadratic Graphs". No colon, no riddle.`,
+      `"name": 2 to 5 words, at most 32 letters, with ${withWord(about.topic)} in it: what they will learn, with some life. "Repeating Code", "How Atoms Bond". No colon, no riddle.`,
       `"picture": ${PICTURE_ASK}`,
       '"goal": the last thing they do alone, in a case they have not seen.',
       `"description": one line for the Library, at most ${DESCRIPTION_LETTERS} letters: what they will be able to do, in words somebody new understands. "Graph any quadratic, and find its highest or lowest point."`,
