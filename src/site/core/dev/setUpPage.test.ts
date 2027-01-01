@@ -16,7 +16,7 @@ const mine = { ...clocks, id: 'mine', name: 'Mine' }
 const lesson = clocks.lessons[2]!
 
 /** A fresh page of Dev at an address. One that starts again never answers, as the real one is gone by then. */
-async function open(address: string, setup: DevSetup): Promise<void> {
+async function open(address: string, setup: DevSetup | undefined): Promise<void> {
   window.history.replaceState(null, '', address)
   window.syntaxDevSetup = setup
   await Promise.race([setUpPage(), new Promise(resolve => setTimeout(resolve, 60))])
@@ -71,4 +71,10 @@ it("adds one of Syntax's own for a link to its lesson, unless links are to ask f
   expect(readSavedCourses()).toEqual([])
   await open(address, { chosen: {}, courses: {} })
   expect(readSavedCourses().map(course => course.id)).toEqual([clocks.id])
+})
+
+it('opens a lesson on its page where there is no checkout behind it, as in a packed copy', async () => {
+  await open(`/course/${clocks.id}/lesson/${lesson.id}?page=2`, undefined)
+  expect(readSavedCourses().map(course => course.id)).toEqual([clocks.id])
+  expect(readCourseProgress(clocks.id).lastOpenedLessonId).toBe(lesson.id)
 })

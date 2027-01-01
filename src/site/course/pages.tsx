@@ -1,7 +1,7 @@
 import { isLabEnabled, useLab, type LabId } from '../core/labs'
 import { LABS } from '../core/choices'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
-import { type PageDoc, type PageContent, type TextInput, type ChooseOneInput, type ChoosePointsInput, type MoveShapeInput, type DriveRoverInput, type LogicGatesInput, type ReadCodeInput, type PassageInput,
+import { type PageDoc, type PageContent, type TextInput, type ChooseOneInput, type ChoosePointsInput, type MoveShapeInput, type DriveRoverInput, type LogicGatesInput, type ReadCodeInput, type SimulationInput, type PassageInput,
   type LessonAction, type LessonReading, type Said, type SaidOne, type PartName, graphsOf, knownTo, litPicture, partingFrom, partingInWords, pictureReply } from '@syntax-platform/course'
 import type { ProblemInput } from '@syntax-platform/course/parts'
 import type { WinName } from '../lesson/wins/win'
@@ -19,6 +19,7 @@ import { keypadPart } from '../lesson/parts/keypad'
 import { buildFromTilesPart } from '../lesson/parts/build-from-tiles'
 import { placedIn } from '../lesson/parts/build-from-tiles/placed'
 import { NumberLineView } from '../lesson/parts/figures/NumberLineView'
+import { SimulationPage } from '../lesson/parts/simulation/SimulationPage'
 import { DrawingFigure } from '../lesson/parts/drawing/DrawingView'
 import { TakeHoldPage } from '../lesson/parts/drawing/TakeHoldPage'
 import { DesignedGraph } from '../lesson/DesignedGraph'
@@ -225,6 +226,8 @@ interface Drawing {
   win?: WinName
   /** It fills the lesson and scrolls its own parts, and its keys may press the lesson's button. */
   fills?: true
+  /** It shows the lesson's own button a second time, where it covers the first. */
+  presses?: true
   /** The lesson's foot lies over the page instead of under it (lesson/screen/FootBar.tsx). */
   foot?: 'over'
   /** It is not finished: without this Lab the page is left out of its lesson. */
@@ -252,6 +255,7 @@ export const DRAWINGS: Record<string, Drawing> = {
   'run-code': { draw: (page, context) => <PartTokens><RunCodePage page={page} context={context} /></PartTokens>, wide: true, asks: true, fills: true, foot: 'over' },
   'write-code': { draw: (page, context) => <PartTokens><WriteCodePage page={page} context={context} /></PartTokens>, wide: true },
   workspace: { draw: (page, context) => <PartTokens><WorkspacePage page={page} context={context} /></PartTokens>, wide: true, fills: true, foot: 'over', win: 'program' },
+  simulation: { draw: (page, context) => <SimulationPage input={page.input as SimulationInput} context={context} />, wide: true, presses: true },
   'take-hold': { draw: (page, context) => <TakeHoldPage page={page} context={context} />, wide: true },
   keypad: { draw: (page, context) => <PartPage page={page} context={context} part={keypadPart} />, asks: true },
   problem: { draw: (page, context) => <PartTokens className="sx-page-part"><ProblemPage key={page.id} id={page.id} input={page.input as ProblemInput} context={context} /></PartTokens>, wide: true, lab: 'planProblems' },
@@ -267,6 +271,7 @@ export const waitsForLab = (kind: string): string | null => {
 }
 export const footLiesOver = (kind: string | undefined): boolean => !!kind && DRAWINGS[kind]?.foot === 'over'
 export const fillsLesson = (kind: string | undefined): boolean => !!kind && !!DRAWINGS[kind]?.fills
+export const pressesButton = (kind: string): boolean => !!DRAWINGS[kind]?.fills || !!DRAWINGS[kind]?.presses
 export const winOf = (kind: string | undefined): WinName => (kind && DRAWINGS[kind]?.win) || 'plain'
 export const isWidePage = (kind: string): boolean => !!DRAWINGS[kind]?.wide
 

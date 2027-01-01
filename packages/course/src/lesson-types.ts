@@ -21,6 +21,7 @@ import { changeAndSeeType } from './lesson-types/change-and-see.js'
 import { solveCluesType } from './lesson-types/solve-clues.js'
 import { passageType } from './lesson-types/passage.js'
 import { takeHoldType } from './lesson-types/take-hold.js'
+import { simulationType } from './lesson-types/core/simulation/index.js'
 
 export { judge as judgeChooseMany } from './lesson-types/choose-many.js'
 export { gapPieces, gapTiles, wrongGaps, type FillGapsAnswer, type FillGapsInput } from './lesson-types/fill-gaps.js'
@@ -287,6 +288,7 @@ export function builtInLessonTypes(): LessonTypes {
     .register(solveCluesType)
     .register(passageType)
     .register(takeHoldType)
+    .register(simulationType)
 }
 
 export type { ChooseManyInput } from './lesson-types/choose-many.js'

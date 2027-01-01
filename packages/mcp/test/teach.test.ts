@@ -94,12 +94,22 @@ it('hands the explanations of a lesson back once more, with what a reader trips 
   assert.equal(explainAgain(plan(), written('two', ask, order)), null)
 })
 
+it('tells of the simulations a topic has, with what each screen opens on, and of none where there are none', () => {
+  const about = (subject: string, topic: string) => planKept({ ...plan(), subject, topic }, 'c1', null, lessonTypes)
+  holds(about('science', 'Refraction of light'), '- bending-light: ', 'screen "intro" opens on a laser in air aimed at water', '"below" the material under the line (each "air", "water", "glass")', 'hide: "materials"', 'goal: anything in set; "angle-under"')
+  // What an earlier screen had is only named, and what cannot be checked is said.
+  holds(about('science', 'Lenses'), 'set: object, distance, rays, labels; "mirror"', 'goal: anything in set but object, rays, labels; image-distance')
+  holds(about('maths', 'Slope of a line'), 'graphing-lines')
+  lacks(about('coding', 'Python loops'), '## Simulations')
+  lacks(about('maths', 'Percentages'), '## Simulations')
+})
+
 it('keeps every answer to a size that a free chat has room for', () => {
-  const sizes = SUBJECTS.flatMap(({ key }) => ['Python', 'Java', 'Quadratic equations', 'Optics'].flatMap(topic => LEVELS.map(level => {
+  const sizes = SUBJECTS.flatMap(({ key }) => ['Python', 'Java', 'Quadratic equations', 'Optics', 'Linear equations', 'Osmosis', 'Climate change'].flatMap(topic => LEVELS.map(level => {
     const one = { ...plan(), subject: key, topic, level }
     return { plan: ready(key, topic, level).length, first: planKept(one, 'c1', null, lessonTypes).length, next: afterLesson(one, 'c1', made(1), lessonTypes).length, done: afterLesson(one, 'c1', made(3), lessonTypes).length, again: planGoesOn(one, 'c1', made(1), lessonTypes).length }
   })))
-  for (const [answer, most] of Object.entries({ plan: 8000, first: 12_000, next: 4000, done: 1500, again: 17_500 })) {
+  for (const [answer, most] of Object.entries({ plan: 8000, first: 13_800, next: 4000, done: 1500, again: 17_500 })) {
     const longest = Math.max(...sizes.map(size => size[answer as keyof typeof size]))
     assert.ok(longest <= most, `The "${answer}" answer is ${longest} characters long. At most ${most}. Shorten the guidance it is made of.`)
   }

@@ -1,0 +1,102 @@
+// What one simulation is, said once, in its own file: <subject>/<name>.ts. From that file come what an AI is told, what
+// the checker lets through, which of PhET's files is served, and how it is set when it opens. To add one, write its file
+// and name it in <subject>/index.ts.
+//
+// A name in `set` or `hide` is a word a person would use for what is on the screen: "below", "laser", "tools".
+
+/** A simulation from the inside. PhET publishes no types for its programs, so these three are not checked: a test opens
+ *  every one and sets everything. Each file is pinned, so what was there stays there. */
+type Program = any
+export interface Inside {
+  /** What it is about: the laser, the line, the particles. */
+  model: Program
+  /** What is drawn. */
+  view: Program
+  /** What PhET calls its own lists of names, such as the states of matter. */
+  names: Program
+  /** Every part of the screen that passes. */
+  parts(test: (part: Program) => boolean): Program[]
+  /** The part of the screen with these words in it, and nothing larger than it needs to be. */
+  panel(...words: string[]): Program
+  /** Ticks or clears every box with this label. */
+  tick(label: string, on: boolean): void
+  /** Chooses the value that PhET calls this. */
+  choose(property: Program, name: string): void
+}
+
+/** As a learner reads it: "the slope", "the laser is on". What only an author needs stands in brackets at its end. */
+type Said = string
+/** One thing about a simulation that has a value: the slope of the line, the liquid in the beaker, whether the laser is on.
+ *  `put` sets it, `look` reads it. What a hand on the screen can change has a `look`, so that a goal can ask for it; null
+ *  is that it is not there yet, such as the median of no numbers. */
+interface Ways<Value> { says: Said; put?(inside: Inside, value: Value): void; look?(inside: Inside): Value | null }
+export type Thing =
+  | ({ kind: 'switch' } & Ways<boolean>)
+  | ({ kind: 'number'; from: number; to: number; whole: boolean; unit: string; /** How far off still counts, for a hand that cannot stop on a hundredth. */ near: number } & Ways<number>)
+  | ({ kind: 'list'; from: number; to: number; most: number } & Ways<readonly number[]>)
+  | ({ kind: 'choice'; of: readonly string[] } & Ways<string>)
+  | ({ kind: 'sum'; like: string } & Ways<string>)
+
+type Put<Value> = (inside: Inside, value: Value) => void
+type Look<Value> = (inside: Inside) => Value | null
+/** What is read but not set needs no `put`. */
+const NOTHING = undefined
+interface Reading { look?: Look<number>; unit?: string; near?: number }
+
+/** On or off, said as what is true when it is on: "the laser is on". */
+export const onOff = (says: Said, put?: Put<boolean>, look?: Look<boolean>): Thing => ({ kind: 'switch', says, put, look })
+/** A whole number from one to another, said as what it is: "the angle of the laser". */
+export const count = (from: number, to: number, says: Said, put?: Put<number>, { look, unit = '', near = 0 }: Reading = {}): Thing => ({ kind: 'number', from, to, whole: true, says, put, look, unit, near })
+/** Any number from one to another. */
+export const amount = (from: number, to: number, says: Said, put?: Put<number>, { look, unit = '', near = 0.01 }: Reading = {}): Thing => ({ kind: 'number', from, to, whole: false, says, put, look, unit, near })
+/** Whole numbers, each from one to another, and no more than `most` of them. */
+export const list = (from: number, to: number, most: number, says: Said, put: Put<readonly number[]>): Thing => ({ kind: 'list', from, to, most, says, put })
+/** One of these words. Where PhET has another name for it, that stands beside it. `look` gives PhET's name. */
+export function oneOf(words: Readonly<Record<string, string>>, says: Said, put?: Put<string>, look?: Look<string>): Thing {
+  return {
+    kind: 'choice', of: Object.keys(words), says,
+    put: put && ((inside, word) => put(inside, words[word]!)),
+    look: look && (inside => { const theirs = look(inside); return Object.keys(words).find(word => words[word] === theirs) ?? null }),
+  }
+}
+/** An expression in x, such as x^2 + 5x + 6. */
+export const sum = (says: Said, look: Look<string>): Thing => ({ kind: 'sum', says, like: 'x^2 + 5x + 6', look })
+
+/** These only read. */
+export const counted = (from: number, to: number, says: Said, look: Look<number>, more: Omit<Reading, 'look'> = {}) => count(from, to, says, NOTHING, { look, ...more })
+export const measured = (from: number, to: number, says: Said, look: Look<number>, more: Omit<Reading, 'look'> = {}) => amount(from, to, says, NOTHING, { look, ...more })
+export const isSo = (says: Said, look: Look<boolean>) => onOff(says, NOTHING, look)
+
+export interface Screen {
+  /** PhET's place for it, counted from 1. */
+  n: number
+  title: string
+  /** What stands there before anything is set, and what can be done. It is read off the screen itself: an AI cannot see it,
+   *  and would say glass where there is water. */
+  opens: string
+  /** What PhET would pick by chance, so that every learner has the same one. What a lesson sets goes over it. */
+  starts?: Readonly<Record<string, string | number>>
+  /** How it can stand when it opens. They are put in this order, so what depends on another comes after it. */
+  set?: Readonly<Record<string, Thing>>
+  /** What can be read off it besides what `set` names, so that a goal can ask for it. */
+  tells?: Readonly<Record<string, Thing>>
+  /** What can be left out, because this lesson does not need it. */
+  hide?: Readonly<Record<string, { says: Said; find(inside: Inside): Program; /** What nobody can change once it is left out, by its name in `set` or `tells`. */ holds?: readonly string[] }>>
+}
+/** What a goal can ask for on a screen. */
+export const readingsOf = ({ set = {}, tells = {} }: Screen): Readonly<Record<string, Thing>> =>
+  Object.fromEntries(Object.entries({ ...set, ...tells }).filter(([, { look }]) => look))
+
+export interface Simulation {
+  /** What PhET calls it, for its credit and for a listener. */
+  title: string
+  /** PhET's file: its version, which is under CC BY 4.0, and the SHA-256 of it. */
+  file: { version: string; sha256: string }
+  /** The words of a topic it belongs to. An AI is told of it only when its course is about one of them. */
+  about: readonly string[]
+  /** What it lets a learner see, for the AI that picks one. */
+  shows: string
+  /** By the name an author writes. The first is the one it opens on when none is named. */
+  screens: Readonly<Record<string, Screen>>
+}
+export type Simulations = Readonly<Record<string, Simulation>>

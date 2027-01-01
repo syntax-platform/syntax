@@ -91,6 +91,10 @@ export const LESSON_TYPES: Readonly<Record<string, Line>> = {
   } },
 
   // Think it through
+  simulation: { offered: true, for: {
+    maths: 'work out what to change, then change it in a simulation',
+    science: 'work out what to change, then change it in a simulation',
+  } },
   'put-in-order': { offered: true, makes: { what: 'for lines or causes where each needs the one before', how: 'put in order' }, for: {
     any: 'order causes where each needs the one before',
     maths: 'order the lines of a proof, where each needs the one before',
@@ -176,7 +180,7 @@ export const howAnswered = (offers: Offers): string => [...new Set(makingIn(offe
 
 /** Every lesson type that has a name no ordinary sentence would hold. "plot" and "text" are words too, so nothing we write in a
  *  sentence may name those lesson types. */
-const NAMED = new RegExp(`\\b(?:${Object.keys(LESSON_TYPES).filter(kind => !['text', 'passage', 'plot', 'problem', 'solution'].includes(kind)).join('|')})\\b`, 'g')
+const NAMED = new RegExp(`\\b(?:${Object.keys(LESSON_TYPES).filter(kind => !['text', 'passage', 'plot', 'problem', 'solution', 'simulation'].includes(kind)).join('|')})\\b`, 'g')
 const namesOther = (text: string, offers: Offers) => (text.match(NAMED) ?? []).some(kind => !offers.get(kind))
 
 const TELLS = ['text', 'passage', 'read-code']

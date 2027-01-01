@@ -66,6 +66,12 @@ jobs:
           node-version: 26
           cache: npm
       - run: npm ci
+      # PhET's own files, 90 MB, so a build asks their site only for what is new.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/syntax/simulations
+          key: simulations-${{ hashFiles('packages/course/src/lesson-types/core/simulation/**') }}
+          restore-keys: simulations-
       - run: npm run build
 
   # The tests are split across three runners by file (Vitest --shard), so each runner's cores take a third of the files.

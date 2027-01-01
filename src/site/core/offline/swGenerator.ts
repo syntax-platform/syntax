@@ -115,6 +115,8 @@ self.addEventListener('fetch', event => {
   if (request.headers?.has('authorization')) return;
   const path = url.pathname.slice(scopeUrl.pathname.length);
   if (/^(api|oauth|\\.well-known)(\\/|$)/.test(path)) return;
+  // A page in a frame of a lesson. Kept as a page of Syntax, it would open in Syntax's place.
+  if (/^simulations\\//.test(path)) return;
 
   if (request.mode === 'navigate') {
     // The pages beside Syntax keep their own copy, so none of them is ever shown in Syntax's place.
