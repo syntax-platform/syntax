@@ -64,7 +64,7 @@ describe('a solution', () => {
   it('shows the first line that went wrong, in the words of the author where there are any', () => {
     expect(slipIn(system, sheet('3x + 2(2x - 1) = 12', '3x + 4x - 1 = 12', '7x = 13').lines)).toEqual({ line: 1, say: system.mistakes![0]!.say })
     expect(slipIn(system, sheet('12 = 3x + 4x - 1').lines)?.say).toBe(system.mistakes![0]!.say)
-    expect(slipIn(system, sheet('3x + 2(2x - 1) = 12', 'm = 3', '7x = 12').lines)).toEqual({ line: 2, say: 'Line 1 is right and this is not, so look at the step between them.' })
+    expect(slipIn(system, sheet('3x + 2(2x - 1) = 12', 'm = 3', '7x = 12').lines)).toEqual({ line: 2, say: 'Line 1 is right and line 3 is not, so look at the step between them.' })
   })
   it('does not tell a guess apart until it is checked, unless there is working over it', () => {
     expect(slipIn(system, sheet('x = 5').lines)).toBeNull()

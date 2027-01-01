@@ -1,6 +1,6 @@
 // An assignment's question and the paper it is done on. It is not a lesson: nothing here is checked, scored or counted
 // as progress.
-import type { Row } from './maths'
+import type { Row } from '../lesson/parts/maths/maths'
 import type { Mark } from './drawing/shapes'
 
 export const GROUNDS = ['grid', 'lines', 'plain'] as const
