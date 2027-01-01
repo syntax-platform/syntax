@@ -261,6 +261,24 @@ html[data-covered] .sx-pile-ground {
   margin-right: auto;
 }
 
+/* The arrow to the end of what scrolls: a key as wide as it is tall. */
+.sx-sheet-foot > .sx-sheet-arrow {
+  flex: none;
+  width: 44px;
+}
+
+.sx-sheet-arrow > .sx-key-face {
+  padding: 0;
+}
+
+.sx-sheet-arrow svg {
+  transition: transform 320ms var(--sx-ease-out-quint);
+}
+
+.sx-sheet-arrow[data-up] svg {
+  transform: rotate(180deg);
+}
+
 /* The whole of a window behind is one button, with its name on the strip that shows. It also dims it a little. */
 .sx-sheet-edge {
   position: absolute;
@@ -399,12 +417,33 @@ html[data-covered] .sx-pile-ground {
   .sx-sheet-foot > * {
     flex: 1;
   }
+
+  .sx-sheet-foot > .sx-sheet-arrow {
+    width: 50px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .sx-sheet,
+  .sx-sheet-arrow svg,
   .sx-pile-ground,
   .sx-pile-hush {
     transition: none;
+  }
+}
+
+/* The narrowest phones have room for the arrow and two keys of words, without their signs. */
+@media (max-width: 359px) {
+  .sx-sheet-foot:has(> .sx-sheet-arrow) {
+    padding-inline: 16px;
+  }
+
+  .sx-sheet-foot > .sx-sheet-arrow ~ .sx-key > .sx-key-face {
+    padding: 0 4px;
+    font-size: 15px;
+  }
+
+  .sx-sheet-foot > .sx-sheet-arrow ~ .sx-key svg {
+    display: none;
   }
 }

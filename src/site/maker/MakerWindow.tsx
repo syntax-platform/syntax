@@ -50,7 +50,7 @@ export function MakerWindow({ onNavigate }: { onNavigate: (path: string) => void
     closePerson()
   }
   return (
-    <Sheet open={open && person !== null} onClose={closePerson} title={person ? nameOf(person) : 'Profile'} width="square" bare testId="maker" footer={person && <Ways person={person} go={go} />}>
+    <Sheet open={open && person !== null} onClose={closePerson} title={person ? nameOf(person) : 'Profile'} width="square" bare arrow testId="maker" footer={person && <Ways person={person} go={go} />}>
       {person && (person.kind === 'builder'
         ? <BuilderProfile key={person.name} person={person} go={go} />
         : <MakerProfile key={person.id} person={person} shown={open} go={go} />)}

@@ -7,6 +7,7 @@ import { usePhone } from '../useMedia'
 import { bringToFront, closeCard, forgetCard, holds, openCard, stackOf, usePile } from './pile'
 import { holdPage, openerNow, pileHost } from './pileHost'
 import { attach } from './pileMotion'
+import { EndArrow } from './EndArrow'
 import './sheet.css'
 
 export interface SheetProps {
@@ -41,6 +42,8 @@ export interface SheetProps {
   initialFocusRef?: RefObject<HTMLElement | null>
   /** Its keys, the main one last. They stay in view at the foot while what is over them scrolls. */
   footer?: ReactNode
+  /** An arrow at the left of its foot, to the end of what scrolls and back. */
+  arrow?: boolean
   /** What is in it begins at its very top, with a picture and a name of its own (What's New, a maker). Its title is only read out. */
   bare?: boolean
   children: ReactNode
@@ -64,7 +67,7 @@ export function Sheet(props: SheetProps) {
 }
 
 function Window({ id, held, gone, ...props }: SheetProps & { id: string; held: boolean; gone: () => void }) {
-  const { open, onClose, width = 'normal', aside, stacks = false, question = false, bare, kept, from, testId, describedById, initialFocusRef } = props
+  const { open, onClose, width = 'normal', aside, stacks = false, question = false, bare, kept, from, testId, describedById, initialFocusRef, arrow } = props
   // What it last showed stays on it while it leaves.
   const last = useRef(props)
   if (open || held) last.current = props
@@ -78,6 +81,8 @@ function Window({ id, held, gone, ...props }: SheetProps & { id: string; held: b
   const swaps = behind && !phone && pile.at(-1)!.stacks
   const el = useRef<HTMLDivElement>(null)
   const titleId = useId()
+  const scroller = useRef<HTMLDivElement>(null)
+  const end = useRef<HTMLDivElement>(null)
   const [left, setLeft] = useState(!open)
   const away = left && !open
   useAsleep(el, away && Boolean(kept))
@@ -136,12 +141,13 @@ function Window({ id, held, gone, ...props }: SheetProps & { id: string; held: b
               </button>
             </div>
             {description && <p id={`${titleId}-more`} className="sx-sr-only">{description}</p>}
-            <div className="sx-sheet-scroll">
+            <div ref={scroller} className="sx-sheet-scroll">
               <div className="sx-sheet-body">
                 <Inside value={id}>{children}</Inside>
               </div>
+              {arrow && <div ref={end} />}
             </div>
-            {footer && <div className="sx-sheet-foot">{footer}</div>}
+            {footer && <div className="sx-sheet-foot">{arrow && <EndArrow scroller={scroller} end={end} />}{footer}</div>}
           </div>
         </div>
         {open && stacks && (

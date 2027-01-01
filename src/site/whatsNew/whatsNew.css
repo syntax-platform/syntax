@@ -204,9 +204,10 @@ a.sx-news-point-title:active::after,
   border-radius: 14px;
   font-weight: 700;
   letter-spacing: -0.01em;
-  transition: background-color 160ms var(--sx-ease-out);
   list-style: none;
   cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -233,9 +234,10 @@ a.sx-news-point-title:active::after,
   margin-inline: -12px;
   padding: 8px 12px;
   border-radius: 14px;
-  transition: background-color 160ms var(--sx-ease-out);
   list-style: none;
   cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -344,13 +346,13 @@ a.sx-news-point-title:focus-visible::after {
   outline-offset: -2px;
 }
 
-:is(.sx-news-line, .sx-news-fixes) > summary:active {
-  background: var(--sx-tint-2);
+:is(.sx-news-line, .sx-news-fixes) > summary:active > svg {
+  color: var(--sx-ink);
 }
 
 @media (hover: hover) {
-  :is(.sx-news-line, .sx-news-fixes) > summary:hover {
-    background: var(--sx-tint-1);
+  :is(.sx-news-line, .sx-news-fixes) > summary:hover > svg {
+    color: var(--sx-ink);
   }
 
   .sx-news-by .sx-maker-name:hover > span {
