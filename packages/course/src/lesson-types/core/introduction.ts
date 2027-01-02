@@ -37,7 +37,7 @@ export const introductionType: LessonType<IntroductionInput> = {
     title: 'What Is Trigonometry?',
     case: 'You want to know how tall a tree is, and you cannot climb it. But you can stand 20 metres away and measure how steeply you look up to see its top.',
     what: 'Those two numbers are enough. **Trigonometry** finds the sides and angles of a triangle from the few you can measure. People use it to build roofs, fly planes and make games.',
-    course: 'On a test, you get a triangle with one side missing. By the end you can find that side, and say how you know. We start with two triangles of the same shape, and you see every step before you try it.',
+    course: 'On a test, you get a triangle with one side missing. By the end you can find that side. We start with two triangles of the same shape, and you see every step before you try it.',
   },
   advice: [
     'Read it out loud before you send it. Where you run out of breath, or would say it another way to a friend, change it.',
