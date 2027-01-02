@@ -7,9 +7,10 @@ Plain files. The server reads them when it starts, and hands each part out in th
 | [general.md](general.md), The Core | With the plan, before every lesson, and with a lesson that is read to be changed |
 | general.md, How a Course Climbs | With the plan |
 | general.md, How a Course Opens | Before the first lesson of a new course |
-| general.md, The Second Look, The Voice and How to Explain Clearly | When a lesson is right and its explanations go back once, to be written again before it is saved |
+| general.md, The Second Look | When the first lesson of a course is right, before it is saved: each page is asked whether it makes one move, needs nothing no page showed, and could be said out loud. The sentences and replies Syntax is sure about are marked, and fixed in place |
 | general.md, everything else | Once, before the first lesson that is written in a chat |
 | [subjects](subjects/), the first part | With the plan |
+| subjects, a whole example lesson | Before the first lesson, when every lesson type in it is offered |
 | subjects, the second part and any others | Once, before the first lesson |
 | subjects, `## Topic:` | With the plan, when the course is about it |
 | [levels.md](levels.md) | With the plan, only the level of the course |

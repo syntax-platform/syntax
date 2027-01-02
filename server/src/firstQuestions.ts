@@ -43,19 +43,21 @@ export async function planNewCourse(db: Db, actor: Actor, sent: Sent): ReturnTyp
   // Another answer than the key holds is a course that is taught or sized another way, so how to plan it comes again.
   const key = held.length && (held.length !== length || held.experience !== experience) ? undefined : held.key
   const known = experience && experience !== 'unsaid' && sent.subject ? startOf(sent, experience) : {}
+  const unsure = !!length && asksTwice(length) && held.key !== IS_SURE && !asksTwice(held.length)
   const done = await planCourse(db, actor, {
     ...sent, learner: sent.learner ?? 'Not said yet.', ...known, length, key,
     // Their answers are what an open request was missing.
     ...(sent.request === 'open' ? { request: 'ready' as const } : {}),
-    ...(key ? {} : { lessons: undefined }),
+    ...(key && !unsure ? {} : { lessons: undefined }),
   })
   if (!done.ok || done.courseId) return done
   if (!length || !experience) {
+    // Their answers set the level, so the guide sent before them names none.
     const questions = { topic: sent.topic!, asks, ...(experience && experience !== 'unsaid' ? { experience } : {}), ...(length ? { length } : {}) }
     log('info', 'plan.questions', { topic: sent.topic, asks })
-    return { ok: true, questions, text: askInWords(questions) }
+    return { ok: true, questions, text: askInWords(questions, done.key ? { key: done.key, text: done.text.replace(/, level "[^"]+"/, '') } : undefined) }
   }
-  if (asksTwice(length) && held.key !== IS_SURE && !asksTwice(held.length)) return { ok: true, text: askIfSure }
+  if (unsure) return { ok: true, text: askIfSure }
   // It still waits for the task sheet.
   if (!done.key) return { ...done, text: `${done.text}\n\nSend length "${length}" and experience "${experience}" again.` }
   const whole = sealed(done.key, length, experience)

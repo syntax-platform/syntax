@@ -24,6 +24,13 @@ describe('the chain of a course', () => {
     expect(chainInWords(chain)).toMatch(/Uses: the y axis \(NO PAGE BEFORE IT TEACHES THIS\)/)
   })
 
+  it('says what a page has them do alone too early', () => {
+    const early = [{ do: 'Show it.', way: 'shown', teaches: 'slope', uses: [] }, { do: 'Find it.', way: 'alone', teaches: 'slope', uses: [] }]
+    const chain = chainOf(course(page('text', 'A'), page('keypad', 'B')), null, { lessons: [{ steps: early }] })
+    expect(chain.lessons[0]!.pages.map(({ lacks }) => lacks)).toEqual([[], ['did it together']])
+    expect(chain.early).toBe(1)
+  })
+
   it('takes a plan whose steps are sentences, and one with none', () => {
     const made = (steps?: unknown[]) => chainOf(course(page('keypad', 'How steep?')), null, { lessons: [{ ...(steps ? { steps } : {}) }] }).lessons[0]!.pages[0]!
     expect(made(['They count the steps.']).teaches).toBe('They count the steps.')

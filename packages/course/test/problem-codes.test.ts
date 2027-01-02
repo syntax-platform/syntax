@@ -149,12 +149,12 @@ it('returns a code and a fix for each broken example', () => {
     ['unused', { controls: [meal, tip, delivery, { name: 'spare' }] }],
     ['no-value', { results: [{ ...bill, formula: 'meal / tip + delivery' }] }],
     ['unit', { results: [{ ...bill, unit: '1 = yes' }] }],
-    ['goal', { goal: 'bill' }],
+    ['goal', { goal: 'bill', description: 'Work out a new case alone.' }],
     ['label', { controls: [meal, tip, { ...delivery, label: 'Tip' }] }],
     ['goal-met', { controls: [{ ...meal, start: 30 }, { ...tip, start: 0 }, { ...delivery, start: false }], goal: 'bill < 60' }],
     ['goal-most', { prompt: 'Make the biggest bill.', goal: 'bill > 60' }],
-    ['goal-end', { goal: 'most(bill)' }],
-    ['goal-unreachable', { goal: 'bill = 1' }],
+    ['goal-end', { goal: 'most(bill)', description: 'Work out a new case alone.' }],
+    ['goal-unreachable', { goal: 'bill = 1', description: 'Work out a new case alone.' }],
     ['play', { play: 'meal' }],
   ] as const) check('change-and-see-' + code, one('change-and-see', { ...changeAndSeeType.example, ...patch }).problems)
   const metals = solveCluesType.example

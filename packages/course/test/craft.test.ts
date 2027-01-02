@@ -38,7 +38,7 @@ describe('craftProblems', () => {
       { id: 'open', name: 'What Is a Loop', pages: [ask('a'), read('b'), order('c')] },
       { id: 'later', name: 'Loops', pages: [ask('a'), read('b'), read('c'), order('d'), read('e'), read('f')] },
     ] }, lessonTypes).map(problem => problem.code)).toEqual(['reading-most'])
-    expect(codes(read('a', 'word '.repeat(121)))).toEqual(['reading-long'])
+    expect(codes(read('a', 'word '.repeat(141)))).toEqual(['reading-long'])
     expect(codes(read('a', 'In this lesson you will learn what a loop is.'))).toEqual([])
     expect(codes(read('a', 'Build: open your IDE and make a new file.'))).toEqual(['sends-away'])
     expect(craftProblems({ lessons: [
@@ -49,6 +49,11 @@ describe('craftProblems', () => {
       { id: 'open', name: 'What Is a Loop', pages: [ask('a'), read('b'), order('c')] },
       { id: 'later', name: 'Loops', pages: [ask('d', { prompt: 'What is the real goal of this course?' }), read('e'), order('f')] },
     ] }, lessonTypes).map(problem => problem.code)).toContain('about-the-course')
+    // Going on from what they did is how a person begins.
+    expect(craftProblems({ lessons: [
+      { id: 'open', name: 'What Is a Loop', pages: [ask('a'), read('b'), order('c')] },
+      { id: 'later', name: 'Loops', pages: [read('d', 'In the last lesson, `secret` was always `7`, so the game got boring after one round.'), ask('e'), order('f')] },
+    ] }, lessonTypes).map(problem => problem.code)).not.toContain('about-the-course')
     expect(codes(ask('a', { prompt: 'What does this program print?' }))).toEqual(['code-not-shown'])
     expect(codes(ask('a', { prompt: 'What does this print?\n\n```java\nSystem.out.println("Hi");\n```' }))).toEqual(['fence-in-question'])
     expect(codes({ ...ask('a'), before: [{ text: 'word '.repeat(96) }] })).toEqual(['page-heavy'])
@@ -93,6 +98,17 @@ describe('craftProblems', () => {
     expect(codes(ask('a', { prompt: 'Is 7.9 cut to 7 or to 8?', choices: [{ id: 'a', label: '7' }, { id: 'b', label: '8', hint: 'Look at 7 and 8 on the number line.' }] }))).toEqual([])
   })
 
+  it('sees a reply or a hint that holds the number they have to find, said before they are right', () => {
+    const keypad = (says: string, prompt = 'Factor $y = x^2 - 5x + 6$ to find its zeros. Type the larger one.') => codes({ id: 'k', kind: 'keypad', input: { pad: 'numbers', form: 'number', prompt, sameAs: '3', worked: { pad: 'numbers', shown: ['3'], target: ['3'], letters: [] }, mistakes: [{ entry: '-3', say: says }] } } as PageDoc)
+    expect(keypad('The factored form is $(x - 2)(x - 3)$. Putting $-3$ in gives $-6$, not $0$.')).toContain('reply-gives-answer')
+    // Their own number said back, and a number the question shows, give nothing away.
+    expect(keypad('Putting $-3$ into the equation gives 30, so the curve is high above the x-axis there.')).not.toContain('reply-gives-answer')
+    expect(keypad('Read the sign in each bracket again.', 'The zeros of $y = (x - 2)(x - 3)$ are 2 and 3. Type the larger one.')).not.toContain('reply-gives-answer')
+    const simulation = (hint: string) => codes({ id: 's', kind: 'maths-simulation', input: { name: 'graphing-quadratics', screen: 'vertex-form', prompt: 'Move the vertex so the curve crosses the x-axis at $x = 2$ and $x = 6$. Keep $a = 1$.', set: { a: 1, h: 0, k: 0 }, goal: { a: 1, h: 4, k: -4 }, steps: ['Find the middle of the two crossings.'], hint, why: 'The crossings sit equally far from the middle.' } } as PageDoc)
+    expect(simulation('Halfway between 2 and 6 is $(2 + 6) \\div 2 = 4$.')).toContain('reply-gives-answer')
+    expect(simulation('The lowest point sits exactly halfway between the two crossings.')).not.toContain('reply-gives-answer')
+  })
+
   it('sees a hint on a pair that names its partner', () => {
     const input = lessonTypes.get('match-pairs')!.example as { prompt: string; pairs: { hint?: string }[] }
     const hinted = (hint: string) => codes({ id: 'm', kind: 'match-pairs', say: 'Your turn now.', input: { ...input, pairs: [{ ...input.pairs[0], hint }, ...input.pairs.slice(1)] } } as PageDoc)
@@ -108,7 +124,7 @@ describe('craftProblems', () => {
       const checked = checkCourse(upgradeCourse(JSON.parse(readFileSync(new URL(file, folder), 'utf8'))).input, courseLessonTypes())
       if (!checked.ok) throw new Error(`${file}: ${JSON.stringify(checked.problems.slice(0, 2))}`)
       // They were written before some lesson types were gated and before the robot had a line, and open as they are (N239).
-      expect(craftProblems(checked.course, lessonTypes).filter(({ code }) => code !== 'kind-not-offered' && code !== 'say-missing'), file).toEqual([])
+      expect(craftProblems(checked.course, lessonTypes).filter(({ code }) => code !== 'kind-not-offered'), file).toEqual([])
     }
   })
 })

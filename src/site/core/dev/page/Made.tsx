@@ -57,6 +57,7 @@ function Whole({ chain }: { chain: Chain }) {
         {chain.from !== null && <li>{day(chain.from)}{chain.kept && minutes !== null && `, in ${count(minutes, 'minute')}`}</li>}
         {chain.kept && <li>Refused <b>{count(chain.refused, 'time')}</b></li>}
         {chain.untaught > 0 && <li data-bad="">{count(chain.untaught, 'thing')} used that no page taught</li>}
+        {chain.early > 0 && <li data-bad="">{count(chain.early, 'page')} asked alone too early</li>}
         {chain.guidance.length > 0 && <li>Guidance {chain.guidance.join(', ')}</li>}
       </ul>
       {!chain.kept && <p className="dv-quiet">No record was kept while it was made, so what was refused is not known.</p>}
@@ -113,11 +114,12 @@ function Page({ page, lesson }: { page: ChainPage; lesson: number }) {
       <span className="dv-made-number">{page.number}</span>
       <span className="dv-made-words">
         <b>{page.teaches ?? page.shows ?? 'Nothing is said of this page'}{page.way && <small>{page.way}</small>}</b>
-        {page.uses.length > 0 && (
+        {(page.uses.length > 0 || page.lacks.length > 0) && (
           <span className="dv-made-uses">
             {page.uses.map(({ what, from }, n) => (
               <span key={n} data-bad={from === null || undefined}>Uses {what}<small>{from === null ? 'no page taught it' : from === 'known' ? 'known before' : placeSaid(from, lesson)}</small></span>
             ))}
+            {page.lacks.length > 0 && <span data-bad="">Alone too early<small>no page before it {page.lacks.join(' or ')}</small></span>}
           </span>
         )}
         {page.because && <span className="dv-made-because">{page.because}</span>}

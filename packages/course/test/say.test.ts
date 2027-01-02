@@ -46,8 +46,8 @@ describe('what it points at', () => {
 
 describe('the line of a new page', () => {
   const fault = (say?: string, page = code) => sayFault(page({ ...(say ? { say } : {}) }))?.code
-  it('has to be there, short, and not the page read out', () => {
-    expect(fault()).toBe('say-missing')
+  it('is short, and not the page read out', () => {
+    expect(fault()).toBeUndefined()
     expect(fault('Same loop, and one more number in the list. What does it print now?')).toBeUndefined()
     expect(fault('word '.repeat(21))).toBe('say-long')
     expect(fault('What does print(total) show?')).toBe('say-reads-page')
@@ -69,14 +69,6 @@ describe('the line of a new page', () => {
   it('never says the answer, and may name the choices', () => {
     expect(fault('It adds both, so it prints 5.')).toBe('say-answer')
     expect(fault('Is it 5 or 3 this time?')).toBeUndefined()
-  })
-  it('stops a new page without one, and no edit of an old page', () => {
-    const codes = (problems: { at: string; code?: string }[]) => problems.filter(({ code }) => code?.startsWith('say-')).map(({ at, code }) => `${at} ${code}`)
-    expect(codes(craftProblems(courseOf(code()), types))).toEqual(['lessons[0].pages[0].say say-missing'])
-    const old = courseOf(code()), edited = courseOf({ ...code(), task: 'Look' })
-    expect(codes(craftProblemsAdded(old, edited, types))).toEqual([])
-    expect(codes(craftProblemsAdded(old, courseOf(code(), { ...code(), id: 'new' }), types))).toEqual(['lessons[0].pages[1].say say-missing'])
-    expect(codes(craftProblemsAdded(courseOf(code({ say: 'Same loop. What now?' })), old, types))).toEqual(['lessons[0].pages[0].say say-missing'])
   })
 })
 

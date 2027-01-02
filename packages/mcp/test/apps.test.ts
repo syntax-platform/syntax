@@ -78,7 +78,7 @@ for (const now of [false, true]) {
       assert.equal(await text(client, { request: 'open' }), own)
       assert.equal(await text(client, { request: 'ready' }), own)
       assert.equal(await text(client, { courseId: 'c1' }, { courseId: 'c1' }), own, 'a new chat has not read them')
-      assert.equal(await text(client, { key: 'k', name: 'Java', goal: 'write a small till', lessons: [{ name: 'One' }] }, { courseId: 'c1' }), TEACHING)
+      assert.equal(await text(client, { key: 'k', name: 'Java', goal: 'write a small till', description: 'Work out a new case alone.', lessons: [{ name: 'One' }] }, { courseId: 'c1' }), TEACHING)
       assert.equal(await text(client, { request: 'open' }, { refused: true }), 'A weak plan.')
     }
     assert.equal(await text('some-app', { request: 'ready' }), TEACHING)

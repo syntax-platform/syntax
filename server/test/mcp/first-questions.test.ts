@@ -13,7 +13,7 @@ after(() => t.close())
 
 const about = { subject: 'maths', topic: 'percentages', learner: 'a shop worker', level: 'beginner' }
 const lessons = (count: number, from = 0) => Array.from({ length: count }, (_, n) => ({ name: `Discount ${'ABCDEFGHIJ'[from + n]}`, can: 'work out a discount', asks: 'Why is 10% of 50 only 5?', teach: 'A tenth of 50 is 5.', trap: 'taking 10 away', words: [] }))
-const plan = { name: 'Percentages in a Shop', goal: 'Work out the price of anything in a sale, alone.' }
+const plan = { name: 'Percentages in a Shop', goal: 'Work out the price of anything in a sale, alone.', description: 'Work out a new case alone.', learn: ['Why it works', 'How to use it'] }
 
 async function host(name: string, cards: boolean) {
   const client = new Client({ name, version: '1' }, { capabilities: cards ? { extensions: { 'io.modelcontextprotocol/ui': { mimeTypes: ['text/html;profile=mcp-app'] } } } as object : {} })
@@ -43,14 +43,14 @@ it('asks in a card where the chat shows cards, and tells the AI not to repeat it
   await client.close()
 })
 
-it('asks the same in one message where there is no card, and never what was already said', async () => {
+it('asks in steps where there is no card: Syntax or not, what they would learn, the length, and never what was already said', async () => {
   const { client, call } = await host('Gemini', false)
   assert.ok(!(await client.listTools()).tools.some(tool => tool.name === START_COURSE))
   const asked = await call('plan_course', { ...about, request: 'open' })
-  assert.match(asked.text, /How well do you know percentages\? Not at all, a little or well\? How long should it be\? Short \(5 minutes\), medium \(15\)/)
+  assert.match(asked.text, /1\. If they did not name Syntax, ask: "Do you want to make this a Syntax course\?"[\s\S]*2\. Show what they would learn[\s\S]*What do you know about percentages already[\s\S]*Does this sound good\?[\s\S]*3\. Ask: "How long should it be\? Short \(5 minutes\), medium \(15\)/)
   assert.equal(asked.data!.text, asked.text)
   const half = await call('plan_course', { ...about, experience: 'some' })
-  assert.doesNotMatch(half.text, /How well do you know/)
+  assert.doesNotMatch(half.text, /What do you know about/)
   assert.match(half.text, /How long should it be/)
   // "Just start".
   const go = await call('plan_course', { ...about, experience: 'unsaid', length: 'medium' })

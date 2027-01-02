@@ -5,16 +5,24 @@ import { MCP_APP_MIME_TYPE } from '@syntax-platform/course/actions'
 import { asksTwice, EXPERIENCE, EXPERIENCES, LENGTH, LENGTHS, lessonsInPart, partsOf, QUESTIONS, USUAL_LENGTH, type FirstQuestions, type Length } from '@syntax-platform/course/first-questions'
 import { questionsHtml } from './own.ts'
 
+const taskSheet = 'For a class, a test or an assignment, ask in the same message for the task sheet, if they have not given it.'
 const either = (words: readonly string[]) => new Intl.ListFormat('en-GB', { type: 'disjunction' }).format(words)
 const sentence = (words: string) => words[0]!.toUpperCase() + words.slice(1)
 
-/** The questions as one short message. */
-export function inOneMessage({ topic, asks }: FirstQuestions): string {
+/** The length question, with every length. */
+const lengthQuestion = `${QUESTIONS.length} ${sentence(either(LENGTHS.map((one, n) => `${LENGTH[one].name.toLowerCase()} (${LENGTH[one].minutes}${n ? '' : ' minutes'}${one === 'extreme' ? `, ${QUESTIONS.notAdvised}` : ''})`)))}? Or say "just start".`
+
+/** The steps before a course is made, one message each, where the chat shows no card. */
+export function inSteps({ topic, asks }: FirstQuestions): string {
   return [
-    ...(asks.includes('experience') ? [`${QUESTIONS.experience(topic)} ${sentence(either(EXPERIENCES.map(one => EXPERIENCE[one].said)))}?`] : []),
-    ...(asks.includes('length') ? [`${QUESTIONS.length} ${sentence(either(LENGTHS.map((one, n) => `${LENGTH[one].name.toLowerCase()} (${LENGTH[one].minutes}${n ? '' : ' minutes'}${one === 'extreme' ? `, ${QUESTIONS.notAdvised}` : ''})`)))}?`] : []),
-    'Or say "just start".',
-  ].join(' ')
+    '1. If they did not name Syntax, ask: "Do you want to make this a Syntax course?" If they say no, help them your own way, and do not ask again in this chat.',
+    [
+      '2. Show what they would learn: 3 to 5 bullets of one short line each, nothing after it, in words they already know, like "Why the dough needs time to rise", never "How gluten development works". What they said they find hard comes first.',
+      ...(asks.includes('experience') ? [`Then one line: "What do you know about ${topic} already, and what is it for?"`] : []),
+      `Then: "Does this sound good?" ${taskSheet} If they change something, show the new bullets once.`,
+    ].join(' '),
+    ...(asks.includes('length') ? [`3. Ask: "${lengthQuestion}"`] : []),
+  ].join('\n')
 }
 
 /** The key that says the person was asked twice about one of the longest courses. */
@@ -22,10 +30,13 @@ export const IS_SURE = 'sure'
 const SURE = `"${QUESTIONS.sure} ${QUESTIONS.experimental}"`
 
 /** What to send once the person answered. */
-function thenPlan({ asks, experience, length }: FirstQuestions): string {
+function thenPlan({ asks, experience, length }: FirstQuestions, key?: string): string {
   const known = [...(experience ? [`"experience": "${experience}"`] : []), ...(length ? [`"length": "${length}"`] : [])]
   return [
-    `Then call plan_course with the same subject, topic and learner, request "ready", no lessons yet${known.length ? `, ${known.join(', ')}` : ''}, and what they said:`,
+    key
+      ? `Then call plan_course once with the same subject, topic and learner, request "ready", "key": "${key}", the whole plan made as the guide below says${known.length ? `, ${known.join(', ')}` : ''}, and what they said:`
+      : `Then call plan_course with the same subject, topic and learner, request "ready", no lessons yet${known.length ? `, ${known.join(', ')}` : ''}, and what they said:`,
+    '- "learn": the bullets they agreed to, word for word, without any that the lessons you plan do not teach. If you showed none, the 3 to 5 you would have shown. Syntax puts them on a page of the course.',
     ...(asks.includes('experience') ? [`- "experience": ${either(EXPERIENCES.map(one => `"${one}" (${EXPERIENCE[one].said})`))}`] : []),
     ...(asks.includes('length') ? [
       `- "length": ${either(LENGTHS.map(one => `"${one}"`))}`,
@@ -35,12 +46,15 @@ function thenPlan({ asks, experience, length }: FirstQuestions): string {
   ].join('\n')
 }
 
-const taskSheet = 'For a class, a test or an assignment, ask in the same message for the task sheet, if they have not given it.'
-
-export const askInWords = (questions: FirstQuestions) => [
-  'Nothing is planned yet. Ask the person this, as one short message in their language, and wait for their reply:',
-  inOneMessage(questions), taskSheet, thenPlan(questions),
+/** `guide`: how to plan, with its key, so that the person's answers and the whole plan go in one call. */
+export const askInWords = (questions: FirstQuestions, guide?: { key: string; text: string }) => [
+  'Nothing is planned yet. Ask the person in these steps, one short message each, in their language. Wait for their reply after each one, and skip what they already said.',
+  inSteps(questions), `${thenPlan(questions, guide?.key)}\nPlan the lessons from the bullets they agreed to.`,
+  ...(guide ? [`${lengthsIn()}\n\n${guide.text}`] : []),
 ].join('\n\n')
+
+/** How many lessons each length takes, for a plan sent with the answers. */
+const lengthsIn = () => `## How Long\n\n${LENGTHS.map(one => `- "${one}": ${LENGTH[one].parts > 1 ? `${lessonsInPart(one)} now, and ${LENGTH[one].parts - 1} more parts named in "units"` : lessonsInPart(one)}`).join('\n')}`
 
 const askInCard = (questions: FirstQuestions) => [
   'Nothing is planned yet. The person now sees a card that asks this, so do not repeat it. Say one short line at most, and stop. Their answer comes as their next message, from the card or in their own words.',

@@ -4,14 +4,14 @@ import { it } from 'node:test'
 import { LEVELS, OFFERED, offeredOf, type LessonDoc, type PageDoc } from '@syntax-platform/course'
 import { courseLessonTypes } from '@syntax-platform/course/parts'
 import { checkPlan, levelOf, type Plan, type PlanInput } from '@syntax-platform/course/plan'
-import { ASKING, BEFORE_YOU_SEND, CORE, CORE_AGAIN, COURSE_CLIMBS, COURSE_OPENS, EXPLAIN_AGAIN, HOW_TO_WRITE, SUBJECTS } from '../src/guidance.ts'
+import { ASKING, BEFORE_YOU_SEND, CORE, COURSE_CLIMBS, COURSE_OPENS, HOW_TO_WRITE, SECOND_LOOK, SUBJECTS } from '../src/guidance.ts'
 import { afterLesson, explainAgain, howToPlan, keyOf, planGoesOn, planKept, planNextUnit } from '../src/teach.ts'
 
 const all = courseLessonTypes()
 const lessonTypes = offeredOf(all)
 const lesson = (name: string, more: Partial<NonNullable<PlanInput['lessons']>[number]> = {}) => ({ name, can: 'print a message', asks: 'Why does the text show without its quotes?', teach: 'println shows text', words: [], trap: 'forgetting the quotes', ...more })
 const planned = (...lessons: ReturnType<typeof lesson>[]): Plan => {
-  const done = checkPlan({ subject: 'coding', topic: 'Java', learner: 'never wrote code', name: 'Make Java Decide', goal: 'Write small programs that decide and repeat.', lessons })
+  const done = checkPlan({ subject: 'coding', topic: 'Java', learner: 'never wrote code', name: 'Make Java Decide', goal: 'Write small programs that decide and repeat.', description: 'Work out a new case alone.', learn: ['Why it works', 'How to use it'], lessons })
   if (!done.ok) throw new Error(done.problems[0]!.message)
   return done.plan
 }
@@ -27,7 +27,7 @@ const ready = (subject: string, topic: string, level: PlanInput['level'] = 'begi
 
 it('gives each subject its own way of teaching, and a key that shows it was read', () => {
   assert.equal(new Set(SUBJECTS.map(({ key }) => keyOf(key, 'beginner'))).size, SUBJECTS.length)
-  for (const { key, order } of SUBJECTS) holds(ready(key, 'x'), keyOf(key, 'beginner'), CORE, COURSE_CLIMBS, order.text, '## Lesson Types', '"harder"')
+  for (const { key, order } of SUBJECTS) holds(ready(key, 'x'), keyOf(key, 'beginner'), CORE, COURSE_CLIMBS, order.text, '## Lesson Types', '"steps"')
   assert.equal(levelOf({ subject: 'maths', key: keyOf('maths', 'middle-school') }), 'middle-school')
   lacks(ready('maths', 'percentages'), 'SELECT', '- run-code:', '- write-code:')
 })
@@ -58,17 +58,17 @@ it('hands out the notes of the level that was chosen, and of no other', () => {
   holds(planGoesOn({ ...plan(), level: 'university' }, 'c1', { lessons: [] }, lessonTypes), 'Definitions are exact', COURSE_CLIMBS)
 })
 
-it('gives everything about writing once, before the first lesson, and The Core in short before each of the others', () => {
+it('gives everything about writing once, before the first lesson, and The Core before each of the others', () => {
   const kept = planKept(plan(), 'c1', null, lessonTypes)
-  holds(kept, COURSE_OPENS, HOW_TO_WRITE, '## Rules for Code', '- choose-one: prompt', 'lessonId "make-it-talk"', '3 to 6 pages.')
+  holds(kept, COURSE_OPENS, HOW_TO_WRITE, '## Rules for Code', '- choose-one: prompt', 'lessonId "make-it-talk"', 'First the page about the course, which asks nothing. Then 6 to 8 pages, one move each')
   // The answer to the plan held these, in the same chat.
   lacks(kept, COURSE_CLIMBS, CORE, BEFORE_YOU_SEND)
   const next = afterLesson(plan(), 'c1', made(1), lessonTypes)
   assert.match(next, /1 of 3 lessons made[\s\S]*lessonId "give-it-a-name"[\s\S]*New words: variable \(a name for a value the program keeps\)\./)
-  holds(next, CORE_AGAIN, 'The lesson before: print a message', '4 to 6 pages')
-  lacks(next, CORE, COURSE_OPENS, HOW_TO_WRITE, 'the goal itself')
+  holds(next, CORE, 'The lesson before: print a message', '6 to 9 pages, one move each')
+  lacks(next, COURSE_OPENS, HOW_TO_WRITE, 'the goal itself')
   const last = afterLesson(plan(), 'c1', made(2), lessonTypes)
-  holds(last, CORE_AGAIN, 'This is the last lesson', plan().goal)
+  holds(last, CORE, 'This is the last lesson', plan().goal)
   const done = afterLesson(plan(), 'c1', made(3), lessonTypes)
   holds(done, 'Every planned lesson is made', BEFORE_YOU_SEND, 'edit_course')
   lacks(done, 'write_lesson')
@@ -83,14 +83,16 @@ it('gives a new chat all it takes to write the next lesson, without opening the 
 it('goes on to the next unit in the same course', () => {
   const text = afterLesson({ ...plan(), units: ['Loops'] }, 'c1', made(3), lessonTypes)
   assert.equal(text, planNextUnit({ ...plan(), units: ['Loops'] }, 'c1', 'Loops'))
-  holds(text, '{"courseId":"c1","unit":"Loops"}', CORE_AGAIN)
+  holds(text, '{"courseId":"c1","unit":"Loops"}', CORE)
 })
 
-it('hands the explanations of a lesson back once more, with what a reader trips on and the question after each', () => {
+it('hands the explanations of a lesson back once more, with the sentences Syntax is sure about marked, and the question after each', () => {
   const told = (body: string) => ({ id: 't', kind: 'text', input: { body } }) as PageDoc
-  const again = explainAgain(plan(), written('one', ask, told('Yeast eats sugar. It makes gas. The gas is trapped.'), ask))!
-  holds(again, EXPLAIN_AGAIN, '## The Voice', 'The reader: never wrote code', '"at":1', 'is chopped up', JSON.stringify((ask.input as { prompt: string }).prompt), '[{"at":1,"input":{"body":"..."}}]')
-  assert.ok(again.length <= 7500, `${again.length} characters`)
+  const again = explainAgain(plan(), written('one', ask, told('The loop decides when to stop. It prints 3 lines.'), ask))!
+  holds(again, SECOND_LOOK, 'The learner: never wrote code', '"at":1', '"marked":[{"sentence":"The loop decides when to stop."', 'acts like a person', JSON.stringify((ask.input as { prompt: string }).prompt), '[{"at":1,"page":"the whole explanation, said again"},{"at":0,"reply":')
+  lacks(again, '"sentence":"It prints 3 lines."')
+  // It still fits once what is only said comes with it.
+  assert.ok(again.length <= 9200, `${again.length} characters`)
   assert.equal(explainAgain(plan(), written('two', ask, order)), null)
 })
 
@@ -131,7 +133,7 @@ for (const [list, names] of Object.entries(LISTS)) it(`says nothing of a lesson 
   const offers = offeredOf(all, names)
   for (const { key: subject } of SUBJECTS) for (const topic of ['x', 'Python', 'HTML', 'Optics', 'Quadratic equations']) {
     const one = {
-      subject, topic, learner: 'new to it', level: 'beginner', name: 'A Course', goal: 'Do something with it that they could not do before.', knows: [], later: [],
+      subject, topic, learner: 'new to it', level: 'beginner', name: 'A Course', goal: 'Do something with it that they could not do before.', description: 'Work out a new case alone.', knows: [], later: [],
       lessons: ['one', 'two'].map(id => ({ id, name: id, can: 'do it', asks: 'Why is it so?', teach: 'try it', by: 'change-and-see: add bulbs until it is dim', trap: 'the wrong way', words: [] })),
     } as unknown as Plan
     const course = { lessons: [written('one', ask)] }
@@ -143,7 +145,7 @@ for (const [list, names] of Object.entries(LISTS)) it(`says nothing of a lesson 
 })
 
 const workspacePlan = (topic: string, by = 'workspace: finish a method that adds up a sale') => ({
-  subject: 'coding', topic, learner: 'new to it', level: 'high-school', name: 'A Course', goal: 'Write a till.', knows: [], later: [],
+  subject: 'coding', topic, learner: 'new to it', level: 'high-school', name: 'A Course', goal: 'Write a till.', description: 'Work out a new case alone.', knows: [], later: [],
   lessons: [{ id: 'one', name: 'One Sale', can: 'write a method', asks: 'How does a number come back?', teach: '`return` hands it back', by, trap: 'printing it', words: [] }, { id: 'two', name: 'Two', can: 'x', asks: 'Why?', teach: 'y', by, trap: 'z', words: [] }],
 }) as unknown as Plan
 
@@ -166,4 +168,12 @@ it('offers a workspace on a language it runs, with that language alone and its r
   // And never to tools that do not know it.
   const older = offeredOf(all, OFFERED.filter(name => name !== 'workspace'))
   for (const text of [planKept(workspacePlan('Java', 'keypad: what it prints'), 'c', null, older), howToPlan({ subject: 'coding', topic: 'Java', level: 'beginner', request: 'ready' }, older)]) assert.doesNotMatch(text, /\bworkspace\b/i)
+})
+
+it('hands over the steps of a lesson as its pages, with the job the lesson adds to', () => {
+  const step = (way: 'shown' | 'together' | 'alone', does: string) => ({ do: does, way, teaches: 'a list', uses: [], because: 'It comes next.' })
+  const steps = [step('shown', 'Show two songs in one list'), step('together', 'Add a third song'), step('alone', 'Make a list of three songs')]
+  const withSteps = { ...plan(), job: 'A playlist app that keeps, counts and plays songs.', lessons: plan().lessons.map(one => ({ ...one, steps, adds: 'Keeping songs in a list.' })) }
+  const next = afterLesson(withSteps, 'c1', made(1), lessonTypes)
+  holds(next, "The course's job: A playlist app that keeps, counts and plays songs. This lesson adds: Keeping songs in a list.", 'one page for each step below', 'Its steps, one page each', '1. shown: Show two songs in one list', '3. alone: Make a list of three songs')
 })

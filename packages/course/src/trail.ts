@@ -2,7 +2,7 @@
 // one line a page, with what it teaches, what it uses and where that was taught, and what was refused on the way.
 import type { CourseDoc, LessonDoc } from './doc.js'
 import type { OpCall } from './ops.js'
-import type { Plan } from './plan.js'
+import { taughtBy, type Plan, type PlannedStep } from './plan.js'
 
 export interface TrailProblem { at: string; message: string; fix?: string; code?: string }
 type Loose = Record<string, unknown>
@@ -77,6 +77,8 @@ export interface ChainPage {
   /** What the plan has them do there. */
   does: string | null
   uses: ChainUse[]
+  /** What they do alone here before a page showed it to them, or before they did it together. */
+  lacks: string[]
   because: string | null
   /** What the page asks or tells, as it is now. */
   shows: string | null
@@ -111,6 +113,8 @@ export interface Chain {
   lessons: ChainLesson[]
   /** What a use asks for that nothing before it teaches. */
   untaught: number
+  /** Pages that have them do a thing alone too early. */
+  early: number
   refused: number
   full: boolean
   /** False where the course was made before this was kept, or by hand. */
@@ -166,25 +170,11 @@ const shownBy = (page: Loose | null | undefined) => {
 
 // What a step of the plan says ------------------------------------------------------------------
 
-interface Step { does: string | null; way: string | null; teaches: string | null; uses: string[]; because: string | null }
+type Step = Pick<ChainPage, 'does' | 'way' | 'teaches' | 'because'>
 /** A step as the plan keeps it. Plans from before have one sentence a page. */
 function stepOf(step: unknown): Step {
-  if (!isLoose(step)) return { does: null, way: null, teaches: text(step), uses: [], because: null }
-  const uses = (Array.isArray(step.uses) ? step.uses : [step.uses]).map(text).filter(one => one !== null)
-  return { does: text(step.do), way: text(step.way), teaches: text(step.teaches), uses, because: text(step.because) }
-}
-
-const thing = (words: string) => words.toLowerCase().replace(/\s+/g, ' ').trim()
-
-/** For every use of every page, where it was taught first. A thing is the same only in the same words, as the plan's own check has it. */
-function usesFrom(lessons: readonly Step[][], known: readonly string[]): ChainUse[][][] {
-  const taught = new Map<string, PageRef | 'known'>()
-  const came = new Set(known.map(thing))
-  return lessons.map((steps, lesson) => steps.map((step, page) => {
-    const uses = step.uses.map((what): ChainUse => ({ what, from: taught.get(thing(what)) ?? (came.has(thing(what)) ? 'known' : null) }))
-    if (step.teaches && !taught.has(thing(step.teaches))) taught.set(thing(step.teaches), { lesson: lesson + 1, page: page + 1 })
-    return uses
-  }))
+  if (!isLoose(step)) return { does: null, way: null, teaches: text(step), because: null }
+  return { does: text(step.do), way: text(step.way), teaches: text(step.teaches), because: text(step.because) }
 }
 
 // The tries of a lesson --------------------------------------------------------------------------
@@ -273,7 +263,7 @@ export function chainOf(course: Pick<CourseDoc, 'name' | 'lessons'> | null, trai
   const all: { lesson: LessonDoc | null; plan: (typeof planned)[number] | undefined }[] = [...made, ...planned.filter(one => !made.some(({ plan }) => plan === one)).map(one => ({ lesson: null, plan: one }))]
   const steps = all.map(({ plan }) => (plan?.steps ?? []).map(stepOf))
   const known = about?.knows ?? []
-  const uses = usesFrom(steps, known)
+  const taught = taughtBy(all.map(({ plan }) => (plan ?? {}) as { steps?: (Partial<PlannedStep> | string)[] }), known)
 
   const chain = all.map(({ lesson, plan }, n): ChainLesson => {
     const id = lesson?.id ?? plan?.id ?? ''
@@ -289,9 +279,9 @@ export function chainOf(course: Pick<CourseDoc, 'name' | 'lessons'> | null, trai
       id, name: lesson?.name ?? plan?.name ?? id, can: text((plan as { can?: string } | undefined)?.can), state: lesson ? 'saved' : tries.length ? 'not-saved' : 'not-written',
       tries: tries.map(({ at, end, why }) => ({ at, end, ...(why ? { why } : {}) })), says, notes: tries.flatMap(({ notes }) => notes ?? []),
       pages: Array.from({ length }, (_, at) => {
-        const step = steps[n]![at]
+        const step = steps[n]![at], from = taught[n]!.find(one => one.at === at)
         return {
-          number: at + 1, teaches: step?.teaches ?? null, way: step?.way ?? null, does: step?.does ?? null, uses: uses[n]![at] ?? [], because: step?.because ?? null,
+          number: at + 1, teaches: step?.teaches ?? null, way: step?.way ?? null, does: step?.does ?? null, uses: (from?.uses ?? []).map(({ use, by }) => ({ what: use, from: by === null || by === 'known' ? by : { lesson: by.lesson + 1, page: by.step + 1 } })), lacks: from?.lacks ?? [], because: step?.because ?? null,
           shows: shownBy(pages[at]), kind: text(pages[at]?.kind), first: first[at] ? whatChanged(null, first[at]!.first) : [],
           story: [...(first[at]?.story ?? []), ...editsOf(trail?.changes ?? [], id, pages[at]?.id)],
         }
@@ -315,7 +305,7 @@ export function chainOf(course: Pick<CourseDoc, 'name' | 'lessons'> | null, trai
     ai: only(entries.map(({ ai }) => ai)), guidance: only(entries.map(({ guidance }) => guidance)),
     from: entries[0]?.at ?? trail?.changes[0]?.at ?? null, to: entries.at(-1)?.at ?? trail?.changes.at(-1)?.at ?? null,
     before, starts: about?.from ?? null, known, lessons: chain,
-    untaught: uses.flat(2).filter(({ from }) => from === null).length,
+    untaught: taught.flat().flatMap(({ uses }) => uses).filter(({ by }) => by === null).length, early: taught.flat().filter(({ lacks }) => lacks.length).length,
     refused: entries.filter(entry => entry.kind.endsWith('refused') || (entry.kind === 'lesson' && entry.end === 'refused')).length,
     full: entries.some(({ kind }) => kind === 'full'), kept: entries.length > 0,
   }
@@ -359,6 +349,7 @@ export function chainInWords(chain: Chain): string {
         page.teaches && `Teaches: ${page.teaches}${page.way ? ` (${page.way})` : ''}`,
         page.does && `The plan: ${page.does}`,
         ...page.uses.map(({ what, from }) => `Uses: ${what} (${from === null ? 'NO PAGE BEFORE IT TEACHES THIS' : from === 'known' ? 'known before the course' : `taught on ${placeSaid(from, n + 1)}`})`),
+        page.lacks.length > 0 && `Done alone, and NO PAGE BEFORE IT ${page.lacks.join(' OR ').toUpperCase()}`,
         page.because && `Stands here because: ${page.because}`,
         ...(page.first.length ? ['As first sent:', ...page.first.map(({ field, after }) => `  - ${field}: ${indent(after ?? '')}`)] : page.shows ? [`Shows: ${page.shows}`] : []),
         ...page.story.flatMap(step => [

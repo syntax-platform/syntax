@@ -91,7 +91,12 @@ export function createMcp(options: McpOptions): (request: Request) => Promise<Re
         : refuse(400, 'bad_input', 'Start an MCP session with an initialize POST first.')
     }
     connection.seen('here')
-    if (starting) log('info', 'mcp.session_started', { drawsCards: starting.drawsCards, app: session?.app, client: clientSays(starting.client), signedInAs: connection.aiName.slice(0, 60) })
+    if (starting) {
+      // What the host says it can do, by name, so a host that could draw cards and does not can be told apart.
+      const { protocolVersion, capabilities = {} } = (body as { params?: { protocolVersion?: string; capabilities?: Record<string, unknown> } }).params ?? {}
+      const can = Object.entries(capabilities).flatMap(([name, value]) => [name, ...(value && typeof value === 'object' ? Object.keys(value).map(key => `${name}.${key}`) : [])]).slice(0, 30)
+      log('info', 'mcp.session_started', { drawsCards: starting.drawsCards, app: session?.app, client: clientSays(starting.client), protocolVersion, can, signedInAs: connection.aiName.slice(0, 60) })
+    }
 
     const app = session ? session.app : appCalled(nameOf((body as { params?: { _meta?: Record<string, unknown> } })?.params?._meta?.[CLIENT_INFO_META_KEY]), connection.aiName)
     const mcp = createMcpHandler(() => toolServer(session, connection, { ...options, app }), {

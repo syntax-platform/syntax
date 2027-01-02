@@ -10,7 +10,7 @@ import type { Db } from './db/index.ts'
 import { checkLessonUnlocked } from './locks.ts'
 import { log } from './log.ts'
 import { planNewCourse, withPartSize } from './firstQuestions.ts'
-import { leftToWrite, writeLesson } from './plans.ts'
+import { leftToWrite, unfinishedPlans, writeLesson } from './plans.ts'
 import { noteAsked, readSession } from './notes.ts'
 import { clearLearnerProgress, readLearnerProgress, syncLearnerProgress } from './progress.ts'
 import { allowPublish, publishAllowed, publishCourse, unpublishCourse } from './releases.ts'
@@ -44,7 +44,10 @@ async function live(db: Db, courseId: string) {
 }
 
 const WORK: Record<ActionName, Work> = {
-  list_courses: async (db, _caller, actor) => answer({ courses: await courses.listCourses(db, actor.id) }),
+  list_courses: async (db, _caller, actor) => {
+    const unfinished = await unfinishedPlans(db, actor.id)
+    return answer({ courses: await courses.listCourses(db, actor.id), ...(unfinished.length ? { unfinished } : {}) })
+  },
   read_course: async (db, _caller, actor, { courseId, knows }, role) => {
     const row = await live(db, courseId)
     if (!row) return removed()

@@ -9,7 +9,7 @@ test('a workspace with a wrong solution is refused with what it gave, nothing is
   const as = (await t.connect('u1', 'Claude')).tokens.access_token as string
   const { sample } = rulesOf('java')
   const { body: kept } = await t.call('POST', '/api/plans', as, {
-    subject: 'coding', topic: 'Java', learner: 'has never written code', level: 'beginner', key: keyOf('coding', 'beginner'), name: 'First Java', goal: 'Write a small till that adds up a sale.',
+    subject: 'coding', topic: 'Java', learner: 'has never written code', level: 'beginner', key: keyOf('coding', 'beginner'), name: 'First Java', goal: 'Write a small till that adds up a sale.', description: 'Work out a new case alone.', learn: ['Why it works', 'How to use it'],
     lessons: [{ name: 'Give It Back', can: 'finish a method that gives a number back', asks: 'How does a number come back?', teach: '`return` hands it to the line that called', by: 'workspace: finish a method that adds up tickets', trap: 'counting from more than 5', words: [{ word: 'return', means: 'hands a value back' }] }],
   })
   assert.ok(kept.courseId, JSON.stringify(kept))

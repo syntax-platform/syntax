@@ -64,7 +64,6 @@ const JUDGES = [
 ]
 
 export const sayFixes = {
-  'say-missing': 'Add "say" beside "kind": in 6 to 20 words, what is new since the last page and what to do now.',
   'say-long': 'Say only what is new since the last page and what to do now.',
   'say-reads-page': 'The learner has read the page. Say what is new since the last one and what to do with it now.',
   'say-judges': 'Say what to do or what changed, not what they know or how hard it is.',
@@ -74,7 +73,7 @@ export type SayCode = keyof typeof sayFixes
 /** What is wrong with the line the robot says when this page opens. */
 export function sayFault(page: PageDoc): { code: SayCode; message: string } | null {
   const { say } = page
-  if (!say) return { code: 'say-missing', message: 'The robot has nothing to say when this page opens.' }
+  if (!say) return null
   const most = onlyTells(page) ? SAY_WORDS.tells : SAY_WORDS.asks, long = wordCount(say)
   if (long > most) return { code: 'say-long', message: `"say" is ${long} words, and ${most} is the most on a page that ${onlyTells(page) ? 'tells' : 'asks'}.` }
   const judged = JUDGES.map(words => words.exec(say)?.[0]).find(Boolean)

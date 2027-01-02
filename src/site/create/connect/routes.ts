@@ -1,6 +1,6 @@
 // How a person connects each AI to Syntax, once: they add Syntax's link in their AI, sign in, and after
 // that they only ask. The steps use each company's own button names, read from its own help pages on
-// 2026-12-12 (help.openai.com 12584461, support.google.com 17209137, claude.com/docs/connectors).
+// 2026-12-12 (help.openai.com 12584461, support.google.com 17209137, claude.com/docs/connectors). Gemini's, from its own page on 2027-01-01.
 import { serverUrl } from '../../core/server'
 import { aiChoice } from '../ai'
 import type { ConnectAi } from '../createPlace'
@@ -37,13 +37,13 @@ export const CONNECT_ROUTES: Record<ConnectAi, ConnectRoute> = {
   gemini: {
     label: 'Gemini',
     mark: aiChoice('gemini').mark,
-    openHref: 'https://gemini.google.com/apps',
-    who: '18 and over, in the US (text only)',
-    add: 'Under Custom apps, press Add a custom app. Paste the link and press Next.',
-    signIn: 'Use your Syntax account when Gemini asks.',
-    ask: 'In a chat, type @ and choose Syntax. Then say what you want to learn.',
+    openHref: 'https://gemini.google.com/customize/connectors',
+    who: '18 and over, personal accounts (text only)',
+    add: 'Open fills in the link. Press Next, tick the box and press Connect.',
+    signIn: 'Use your Syntax account when Gemini asks, then press Connect once more.',
+    ask: 'In a chat, type @ and choose Syntax, or just ask for a course. Then say what you want to learn.',
     rules:
-      "Set it up on a computer with a US personal Google account and History on. Gemini doesn't show course cards in chat yet, so open your courses in Syntax Create.",
+      "Set it up on a computer with a personal Google account and History on. School and work accounts cannot add apps. Gemini doesn't show course cards in chat yet, so open your courses in Syntax Create.",
     first: true,
   },
   claude: {
@@ -77,6 +77,9 @@ export function claudeConnectHref(link: string, name = 'Syntax'): string {
   })
   return `${base}?${params.toString()}`
 }
+
+/** Gemini's connectors page with the custom app form open and Syntax's MCP address filled in. */
+export const geminiConnectHref = (link: string): string => `${CONNECT_ROUTES.gemini.openHref!}?${new URLSearchParams({ mcp_url: link }).toString()}`
 
 export const claudeCodeCommand = (link: string, name = 'syntax') => `claude mcp add --transport http --scope user ${name} ${link}`
 
