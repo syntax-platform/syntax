@@ -1,8 +1,8 @@
 import { Check } from 'lucide-react'
 
 /**
- * The round box over a course's picture. Under a mouse it is there before anything is being selected, and pressing it
- * starts. A keyboard starts with Select in the tools, and then the row itself is what chooses.
+ * The round box over a course's picture. In Create it is there under a mouse before anything is being selected, and pressing
+ * it starts; the Library has it only while courses are being removed. For a keyboard the row itself is what chooses.
  */
 export function SelectMark({ picked, onToggle, testId }: { picked: boolean; onToggle: (through: boolean) => void; testId: string }) {
   return (

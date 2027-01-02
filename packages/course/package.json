@@ -93,9 +93,9 @@
     "./java/*": "./java/*",
     "./python.wasm": "./python/python.wasm",
     "./python-full/*": "./python-full/*",
-    "./pictures": {
-      "types": "./dist/pictures.d.ts",
-      "import": "./dist/pictures.js"
+    "./icons": {
+      "types": "./dist/icons.d.ts",
+      "import": "./dist/icons.js"
     },
     "./reports": {
       "types": "./dist/reports.d.ts",

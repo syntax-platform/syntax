@@ -61,7 +61,7 @@ const shape = {
   teach: z.string().trim().min(1).max(2400).optional()
     .describe('A short explanation beside the editor. Show how the starter code works and leave a change for the learner.'),
   prompt: z.string().min(1, 'The question cannot be empty.').max(600)
-    .describe('What to write, in one to three short sentences. Name the function or variable in backticks.'),
+    .describe('What to write, in one short sentence: "Make `double(n)` give back twice the number." Say what it has to print or give back, because the tests are seen only once it has run.'),
   language: z.enum(RUN_LANGUAGES, { message: 'write-code runs "javascript", "typescript", "python" and "html" (CSS goes in its <style>). For another language use text, with the code beside the words.' })
     .describe('"javascript", "typescript", "python" or "html" (with CSS in a <style>): the ones that run here. For another language use text, with the code beside the words.'),
   above: z.string().max(2000).optional().describe('Code fixed above the learner\'s part. They see it and cannot change it.'),
@@ -69,7 +69,7 @@ const shape = {
   below: z.string().max(2000).optional().describe('Code fixed below the learner\'s part.'),
   solution: z.string().min(1, 'Write the solution: "code", finished.').max(CODE_LIMIT)
     .describe('"code", finished: only the learner\'s part, without "above" and "below". It is run against the tests.'),
-  tests: z.array(CodeTest).min(1, 'Give at least one test.').max(8, 'Give at most 8 tests.').describe('Easy first. The learner sees them all.'),
+  tests: z.array(CodeTest).min(1, 'Give at least one test.').max(8, 'Give at most 8 tests.').describe('Easy first. The learner sees them all once the program has run.'),
   notes: CodeNotes.optional(),
   hints: z.array(z.string().trim().min(1).max(240)).max(4, 'Give at most 4 hints.').optional()
     .describe('Hints given one at a time, from a nudge to nearly the answer.'),
@@ -130,7 +130,7 @@ export type WriteCodeAnswer = z.infer<typeof answer>
 export const NOT_RUN_YET = 'Run the code first, then check it.'
 
 const example: Written = {
-  prompt: '`double(4)` should give back 8 and `double(0)` should give back 0, twice the number each time. Write the one line inside `double` that does it.',
+  prompt: 'Make `double(n)` give back twice the number.',
   language: 'javascript',
   code: 'function double(n) {\n  // Write one line here\n}',
   below: '\nconsole.log(double(4))',
@@ -139,10 +139,6 @@ const example: Written = {
     { run: 'double(4)', gives: 8 },
     { run: 'double(0)', gives: 0, hint: 'Twice 0 is 0. Multiply by 2 instead of adding 2.' },
   ] satisfies Test[],
-  notes: [
-    { on: 'n', say: '`n` is the number `double` is given. In `double(4)` it is 4.' },
-    { on: 'console.log(double(4))', say: 'This prints what `double(4)` gives back, so you can see it when you run the code.' },
-  ],
   hints: ['A function sends a value back with `return`, as in `return 5`.', '`double(4)` gives 8, which is 4 times 2. Write the same with `n` in place of 4.'],
   why: '`return n * 2` sends back `n` times 2, so `double(4)` gives 8 and `double(0)` gives 0.',
 }
@@ -171,7 +167,7 @@ export const writeCodeType: LessonType<WriteCodeInput, WriteCodeAnswer> = {
     rightWords: () => '',
     why: q => q.why ?? '',
     everyNote: q => [
-      ...q.tests.map(test => `${q.tests.length} of ${q.tests.length} tests pass. ${test.hint ?? testInWords(test, { ok: false, got: 'undefined', wanted: 'undefined', type: 'undefined', printed: null, stopped: null }, '', q.language)}`),
+      ...q.tests.map(test => test.hint ?? testInWords(test, { ok: false, got: 'undefined', wanted: 'undefined', type: 'undefined', printed: null, stopped: null }, '', q.language)),
       stoppedInWords({ name: 'SyntaxError', message: '', line: 99 }, '', q.language),
     ],
     offers: () => [{ action: 'write', purpose: 'Replace the learner\'s part of the code.', args: { code: { purpose: 'the whole of that part, with "\\n" between lines', oneOf: [], text: true } } }],

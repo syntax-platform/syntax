@@ -4,6 +4,8 @@
    own air first (--lesson-less), so that a reply of three lines is whole. */
 .sx-one { --row: var(--lesson-one); --near: var(--lesson-answers); }
 .sx-one > .sx-lesson-view { --lesson-view-most: 400px; }
+/* Beside the answers nothing is under it, so it is as tall as they are, or taller. */
+.sx-lesson-column[data-beside] .sx-one > .sx-lesson-view { --lesson-view-most: 540px; }
 
 .sx-lesson-page .sx-one .sx-page-choices { grid-template-columns: minmax(0, 1fr); grid-auto-rows: 1fr; gap: var(--near); }
 .sx-lesson-page .sx-one .sx-page-choices[data-in='2'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -28,8 +30,10 @@
 .sx-lesson-page .sx-page-choices[data-in='1'] .sx-page-choice .sx-maths:has(.mfrac) { display: inline-block; padding-block: 0.3em; }
 .sx-lesson-page .sx-one .sx-page-choices[data-in='1'] .sx-page-choice.sx-solid:has(.mfrac) { --air: 11px; }
 /* Side by side, letters come down a little before a line is broken to keep the sign's room free. */
-.sx-lesson-page .sx-one .sx-page-choices:not([data-in='1']) .sx-page-choice.sx-solid { font-size: clamp(min(16px, var(--answer)), calc((100cqw / var(--across, 2) - 6px) / (var(--longest, 1) * .56 + 3.72)), var(--answer)); }
+.sx-lesson-page .sx-one .sx-page-choices:not([data-in='1']) .sx-page-choice.sx-solid { font-size: clamp(min(16px, var(--answer)), calc((100cqw / var(--across, 2) - 6px) / (var(--longest, 1) * var(--letter-wide, .56) + 3.72)), var(--answer)); }
 .sx-lesson-page .sx-one .sx-page-choices[data-in='3'] { --across: 3; }
+.sx-lesson-page .sx-one .sx-page-choices:is([data-in='2'], [data-in='3']) .sx-page-choice.sx-solid { --start: 10px; }
+.sx-lesson-page .sx-one .sx-page-choices:not([data-in='1']):has(.sx-maths) { --letter-wide: .62; }
 /* In the dark the pieces are calmer than the question over them. */
 :root[data-theme='dark'] .sx-one > .sx-page-choices { --rest: #363b48; --under: #20242d; --line: #4b5263; }
 .sx-lesson-page .sx-one .sx-page-choices[data-in='1'] .sx-page-choice.sx-solid { padding-left: var(--start); text-align: left; text-wrap: wrap; }

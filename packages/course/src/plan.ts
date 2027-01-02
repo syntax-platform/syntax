@@ -17,7 +17,7 @@ import { courseNameProblem } from './names.js'
 import { dollarsSaid, moneySaid } from './money.js'
 import { closedType, type OpenSubject } from './course-types.js'
 import { shelfOf, subtypeIn, subtypeOf } from './subjects.js'
-import { lookFor, pictureFor } from './pictures.js'
+import { lookFor } from './icons.js'
 import { EXPERIENCES, lengthProblems, LENGTHS, type Length } from './first-questions.js'
 import { GOES_ON_FIELDS } from './goes-on.js'
 import { LESSON_TYPES } from './lesson-types/subjects.js'
@@ -36,7 +36,7 @@ import { mendsLine, withoutNextStep } from './replies.js'
 export { EXAMPLE_LESSONS }
 export * from './example-pages.js'
 export { subjectWords } from './names.js'
-export { PICTURE_ASK } from './pictures.js'
+export { pictureAsk } from './icons.js'
 export { stumbles } from './voice.js'
 
 /** The most lessons in one plan. A bigger subject is made a part at a time, so each part is good. */
@@ -90,7 +90,7 @@ export const PlanInput = z.object({
   length: z.enum(LENGTHS).optional().describe('What they said.'),
   key: z.string().max(80).optional().describe('From the last answer.'),
   name: z.string().trim().min(1).max(80).optional(),
-  picture: z.array(z.string().trim().min(1).max(60)).max(8).optional(),
+  picture: z.string().trim().min(1).max(80).optional(),
   goal: z.string().trim().min(20).max(280).optional().describe('Final independent task.'),
   job: z.string().trim().min(10).max(200).optional(),
   from: z.string().trim().min(10).max(300).optional(),
@@ -114,7 +114,8 @@ export interface Plan {
   /** The one the person chose. A plan for lessons added to a finished course has none. */
   length?: Length
   name: string
-  picture?: string[]
+  /** An icon's name, or the words an AI said instead. */
+  picture?: string
   goal: string
   /** The one thing the course builds or works out, which each lesson adds to. A plan from before has none. */
   job?: string
@@ -229,7 +230,6 @@ export const planFixes = {
   'plan-learn': 'Send "learn": the 3 to 5 lines of what they will learn that you showed them, as they agreed to them. If you showed none, the ones you would have shown. Syntax makes the page of them.',
   'plan-description': `One short line, at most ${DESCRIPTION_LETTERS} letters: what they will be able to do, in words somebody who has not learned it yet understands. "Graph any quadratic, and find its highest or lowest point."`,
   'plan-name': '2 to 5 words, at most 32 letters, no colon, with the subject by its own word. Say what they will learn, with some life in it: "Repeating Code", "How Atoms Bond", "Graphs That Curve". Never a riddle.',
-  'plan-picture': 'Send five others that people link with this subject and that a shop would sell or a book would print: a whole object or a sign, in one or two plain words, "gold anchor", "red kettle".',
   'plan-empty-lesson': 'Leave it out, or name it after what the learner does in it. The first lesson already teaches something.',
   'plan-cannot-watch': 'Start with something you could watch them do: predict, build, find, solve, order, say, explain, choose.',
   'plan-crowded': `Split it. A lesson explains one thing and at most ${WORDS_A_LESSON} new words.`,
@@ -241,7 +241,6 @@ export const planFixes = {
   'plan-same-name': 'Give each lesson a name of its own.',
   'plan-no-steps': `Send "steps" on every lesson: ${PAGE_STEPS.least} to ${PAGE_STEPS.most}, one a page, in order. Each is {"do", "way", "teaches", "uses", "because"}: {"do": "Show $y = (x - 2)^2 + 1$ and read its vertex, each step with its reason.", "way": "shown", "teaches": "vertex from vertex form", "uses": ["plotting a point"], "because": "They need to see it done once before any of it is theirs."}. Whatever a step uses, a step before it taught.`,
   'plan-uses-untaught': 'Add a step before it that teaches it: "shown", then "together". What the grade before taught too: never assume it.',
-  'plan-alone-unshown': 'Before a step they do "alone", a step "shown" and a step "together" on the same thing, with the same words in "teaches".',
   'plan-no-from': 'Send "from": what the grade before taught that this course needs: "Grade 9: plotting points, slope, y = mx + b." Each of them is shown once and done together where it is first needed, and never said to be known.',
   'plan-goal-vague': 'Make "goal" a question their unit test would ask, with its numbers: "Write the equation of $y = x^2$ moved 3 left and 4 down."',
   'plan-no-job': 'Send "job": the one thing the whole course builds or works out, in one sentence: "A playlist app that keeps, counts and plays songs."',
@@ -295,7 +294,6 @@ export function checkPlan(input: PlanInput, taken: readonly { id: string; name: 
   if (!taken.length && !input.description?.trim()) add('description', 'plan-description', 'This plan has no "description".')
   else if (!taken.length && input.description!.length > DESCRIPTION_LETTERS) add('description', 'plan-description', `"description" is ${input.description!.length} letters long.`)
   if (!taken.length && (input.learn?.length ?? 0) < 2) add('learn', 'plan-learn', 'This plan does not say what they will learn.')
-  if (input.picture?.length && !pictureFor(input.picture, input.topic)) add('picture', 'plan-picture', `Syntax has none of these: ${input.picture.join(', ')}.`)
 
   const ids = new Set(taken.map(lesson => lesson.id))
   const names = new Set(taken.map(lesson => lesson.name.toLowerCase()))
@@ -313,9 +311,8 @@ export function checkPlan(input: PlanInput, taken: readonly { id: string; name: 
     const lesson = { ...sent, ...question, name: sent.name.replace(NUMBERED, '') }
     // A chat from before cannot send them, and then no lesson has them.
     if (!lesson.steps?.length && (input.job || lessons.some(one => one.steps?.length))) add(`lessons[${n}].steps`, 'plan-no-steps', `"${lesson.name}" does not say its steps.`)
-    for (const { at: k, step, uses, lacks } of trail[n] ?? []) {
+    for (const { at: k, uses } of trail[n] ?? []) {
       for (const { use } of uses.filter(({ by }) => !by)) add(`lessons[${n}].steps[${k}].uses`, 'plan-uses-untaught', `Step ${k + 1} of "${lesson.name}" uses "${use}", and no step before it teaches that.`)
-      if (lacks.length) add(`lessons[${n}].steps[${k}].way`, 'plan-alone-unshown', `Step ${k + 1} of "${lesson.name}" has them do "${step.teaches}" alone, and no step before ${lacks.join(' or ')}.`)
     }
     if (isCrowdedName(lesson.name)) add(`lessons[${n}].name`, 'plan-crowded-name', `"${lesson.name}" is a list of subjects, not a lesson.`)
     const at = `lessons[${n}]`
@@ -344,7 +341,7 @@ export function checkPlan(input: PlanInput, taken: readonly { id: string; name: 
   if (problems.length) return { ok: false, problems }
   return {
     ok: true,
-    ...(poorName ? { rename: `${poorName} The plan is kept with it. To rename it once a lesson is saved, call edit_course with [{"op": "course.rename", "args": {"name": "the new name"}}]. ${planFixes['plan-name']}` } : {}),
+    ...(poorName ? { rename: `${poorName} The plan is kept with it. To rename it, send the whole plan again with plan_course, this courseId and the new "name", before the first lesson. ${planFixes['plan-name']}` } : {}),
     plan: {
       subject: input.subject, topic: input.topic, ...(input.subtype ? { subtype: input.subtype } : {}), level: levelOf(input), learner: input.learner, name: input.name!, ...(input.picture ? { picture: input.picture } : {}), goal: input.goal!, ...(input.description ? { description: input.description } : {}), ...(input.learn?.length ? { learn: input.learn } : {}),
       ...(input.length ? { length: input.length } : {}),
@@ -363,7 +360,8 @@ function subjectOf({ subject, subtype, topic }: Plan): string {
 }
 /** The course a plan starts, before its first lesson is written. */
 export const courseOf = (plan: Plan, lessons: LessonDoc[]) => ({
-  id: slug(plan.name) || 'course', name: plan.name, description: plan.description, ...lookFor(plan.picture ?? [], plan.name, plan.topic),
+  // A plan already under way may have been saved with a list of things.
+  id: slug(plan.name) || 'course', name: plan.name, description: plan.description, ...lookFor({ ...plan, picture: [plan.picture].flat().join(' ') }),
   subject: subjectOf(plan), ...(plan.level ? { level: plan.level } : {}), lessons,
 })
 
@@ -580,6 +578,20 @@ function withoutSlips(kind: string, sent: Loose, before: unknown): Loose {
 }
 
 /** Also names every page, so that one can be mended alone. */
+/** A graph with two curves of one name: nothing can tell them apart, so the second takes a letter that is free. */
+function namedApart(graph: Loose): Loose {
+  if (!Array.isArray(graph?.curves)) return graph
+  const names = new Set(graph.curves.map((curve: Loose) => curve?.name))
+  const taken = new Set<unknown>()
+  const curves = graph.curves.map((curve: Loose) => {
+    if (!curve || typeof curve.name !== 'string' || !taken.has(curve.name)) return (taken.add(curve?.name), curve)
+    const name = [...'fghpqrstuvw'].find(letter => !names.has(letter) && !taken.has(letter)) ?? curve.name
+    taken.add(name)
+    return { ...curve, name }
+  })
+  return { ...graph, curves }
+}
+
 export function tidyPages(sent: unknown, topic = ''): unknown {
   if (!Array.isArray(sent)) return sent
   const pages: any[] = sent.map(moneySaid).map(page => {
@@ -600,6 +612,8 @@ export function tidyPages(sent: unknown, topic = ''): unknown {
     if (!page || typeof page !== 'object') return page
     const tidy: Record<string, any> = { ...page }
     if (tidy.input && typeof tidy.input === 'object') tidy.input = codeMended(filledIn(tidy.kind, tidy.input))
+    if (Array.isArray(tidy.before)) tidy.before = tidy.before.map((part: Loose) => (part?.plot ? { ...part, plot: namedApart(part.plot) } : part))
+    if (tidy.kind === 'plot') tidy.input = namedApart(tidy.input)
     if (tidy.kind === 'change-and-see' && covered(tidy.input)) tidy.input = { ...tidy.input, cover: true }
     if (tidy.kind === 'change-and-see' && tidy.input?.circuit === true) tidy.input = withoutNots(tidy.input)
     if (tidy.kind === 'change-and-see') tidy.input = goalSaid(resultGoal(widened(tidy.input, JSON.stringify(tidy.before ?? ''))))
@@ -671,7 +685,7 @@ export function cluesMended(sent: readonly unknown[], pages: readonly PageDoc[])
     const said = [...(now.order.join() === was.order.join() ? [] : [`the order is ${now.order.join(', ')}`]), ...(more.length ? [`added ${quoted(more)}`] : []), ...(gone.length ? [`left out ${quoted(gone)}`] : [])]
     return said.length ? [`${page.id}: ${said.join('; ')}`] : []
   })
-  return changed.length ? `Syntax made one answer right in each puzzle. ${changed.join('. ')}. Only if another page says otherwise, mend it with edit_course.` : undefined
+  return changed.length ? `Syntax made one answer right in each puzzle. ${changed.join('. ')}. Only if another page says otherwise, mend it with write_lesson.` : undefined
 }
 
 /** A field the lesson type does not have is left out, not refused: it changes nothing, and asking for it back costs a
@@ -795,12 +809,14 @@ export const lessonFixes = {
   'input-unseen': 'Show a program with `input()` on a page before this one, and what happens when it runs: "The program stops and waits. You type 5, and `guess` holds the text \"5\"." Then ask.',
   'course-page': 'Begin the course with an introduction: {"kind": "introduction", "title", "case", "what", "course"}, with its picture in "before". It asks nothing. The first thing to do comes after it.',
   'two-new-in-code': 'Bring one new thing on this page, and the other on a page of its own after it.',
+  'asked-before-shown': 'Put an explanation before it that shows a whole example of exactly this, one line for each move. The question then asks the same with other values.',
+  'alone-too-soon': 'Before it, a question where they write just that part, and the rest of the program stands there (run-code with a hole).',
 } as const
 type LessonCode = keyof typeof lessonFixes
 
 /** Of the checks on teaching, those that say a page is wrong or cannot be finished. */
 const WRONG: ReadonlySet<string> = new Set(['workspace-not-alone', 'not-asked-for', 'goal-unsaid', 'not-drawn', 'pairs-overlap', 'idle-line', 'which-first', 'clues-in-english', 'nothing-to-see',
-  'part-not-there', 'mark-not-there', 'code-not-shown', 'not-on-the-page', 'nothing-to-do', 'false-sum', 'wrong-reply', 'python-error', 'not-code', 'drawing-wrong', 'picture-claim', 'picture-false', 'kind-not-offered', 'introduction-place'] satisfies (LessonCode | keyof typeof craftFixes | 'introduction-place')[])
+  'part-not-there', 'mark-not-there', 'code-not-shown', 'not-on-the-page', 'nothing-to-do', 'false-sum', 'wrong-reply', 'python-error', 'not-code', 'drawing-wrong', 'picture-claim', 'picture-false', 'kind-not-offered', 'introduction-place', 'orders-steps'] satisfies (LessonCode | keyof typeof craftFixes | 'introduction-place')[])
 /** A lesson would be better without this fault, and a learner gets through it all the same. */
 export const isOnlyTeaching = (code = '') => (code in lessonFixes || code in craftFixes) && !WRONG.has(code)
 
@@ -917,7 +933,10 @@ const programsOn = (page: PageDoc) => {
   const input = (page.input ?? {}) as Record<string, unknown>
   const fenced = (text: unknown) => (typeof text === 'string' ? [...text.matchAll(/```\w*\n([\s\S]*?)```/g)].map(([, code]) => code!) : [])
   const figures = (page.before ?? []).map(part => ('figure' in part ? (part.figure as { code?: unknown }).code : undefined))
-  return [input.code, input.solution, input.above, ...figures, ...fenced(input.body), ...fenced(input.prompt)].filter((one): one is string => typeof one === 'string').join('\n')
+  // A hole is read with its answer in it.
+  const holes = Array.isArray(input.holes) ? input.holes.map(hole => String((hole as { answer?: unknown })?.answer ?? '')) : []
+  const code = typeof input.code === 'string' ? input.code.replace(/_{3,}/g, () => holes.shift() ?? '___') : input.code
+  return [code, input.solution, input.above, ...figures, ...fenced(input.body), ...fenced(input.prompt)].filter((one): one is string => typeof one === 'string').join('\n')
 }
 /** The ideas a program brings besides print: `for` with `range()` is one, a function made and called is one, and a
  *  name given a value comes free. */
@@ -985,7 +1004,7 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
     const asks = isReading(page) || page.kind === 'read-code' || ALONE.includes(page.kind) ? 0 : wordCount(saidIn(page)) - explanation
     const asked = askedOn(page)
     if (page.kind !== 'text' && page.kind !== 'read-code' && page.kind !== 'solve-clues' && !ALONE.includes(page.kind)) {
-      const alone = n === lastAsked
+      const alone = n === lastAsked || page.kind === 'write-code'
       if (askedTooLong(asked, alone) && !(opening && n === 0)) add(n, 'question-long', `This question is ${asked.words} words to read, and ${alone ? QUESTION.alone : QUESTION.most} is the most.`)
       if (asked.late.length) add(n, 'question-not-last', `"${asked.late[0]}" comes after the question.`)
     }
@@ -1088,11 +1107,29 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
   // A course opens on its introduction, unless it is one workspace or one guided program.
   if (opening && !alone && !guided && pages[0]!.kind !== 'introduction') add(0, 'course-page', 'The course begins without its introduction, so nobody knows yet what it is about or where it goes.')
   if (plan.subject === 'coding') {
-    const seen = new Set((course?.lessons ?? []).filter(one => one.id !== lesson.id).flatMap(one => one.pages).flatMap(page => ideasIn(programsOn(page))))
+    // The introduction's picture shows where the course goes, and teaches nothing.
+    const before = (course?.lessons ?? []).filter(one => one.id !== lesson.id).flatMap(one => one.pages).filter(page => page.kind !== 'introduction')
+    const ideas = (page: PageDoc) => [...new Set(ideasIn(programsOn(page)))]
+    const reads = (page: PageDoc) => isReading(page) || page.kind === 'read-code'
+    const seen = new Set(before.flatMap(ideas))
+    const lines = (code: unknown) => (typeof code === 'string' ? code.split('\n').map(line => line.trim()).filter(Boolean) : [])
+    /** A program to write where all but one line stands there already: it is done together. */
+    const oneLine = ({ input }: PageDoc) => {
+      const { code, above, solution } = input as { code?: unknown; above?: unknown; solution?: unknown }
+      const given = new Set([...lines(code), ...lines(above)])
+      return lines(solution).filter(line => !given.has(line)).length <= 1
+    }
+    /** What they have done on a page where the rest of the program stood there. */
+    const done = new Set(before.filter(page => !reads(page)).flatMap(ideas))
     pages.forEach((page, n) => {
-      const fresh = [...new Set(ideasIn(programsOn(page)))].filter(idea => !seen.has(idea))
+      if (page.kind === 'introduction') return
+      const fresh = ideas(page).filter(idea => !seen.has(idea))
       if (fresh.length > 1) add(n, 'two-new-in-code', `This page brings ${fresh.join(' and ')} at once.`)
-      for (const idea of fresh) seen.add(idea)
+      // A guided program explains itself on its own page.
+      else if (fresh.length && !reads(page) && !wordCount(codeExplanation(page))) add(n, 'asked-before-shown', `This asks about ${fresh[0]}, and no page before shows it.`)
+      const alone = page.kind === 'write-code' && !oneLine(page) && !wordCount(codeExplanation(page)) ? ideas(page).filter(idea => !done.has(idea) && !fresh.includes(idea)) : []
+      if (alone.length) add(n, 'alone-too-soon', `This has them write ${alone.join(' and ')} alone, and no page before had them do it with the rest of the program there.`)
+      for (const idea of ideas(page)) { seen.add(idea); if (!reads(page)) done.add(idea) }
     })
   }
   pages.forEach((page, n) => {

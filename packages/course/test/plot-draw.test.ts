@@ -52,6 +52,10 @@ describe('lines drawn from their equations', () => {
     }
   })
 
+  it('begins between two numbers of the axis, so the level line runs through neither', () => {
+    for (const draw of [['2x + 3y = 12', 'y = x - 1'], ['x + y = 4', '2x + 2y = 8'], ['x - 2y = 2']]) expect(Math.abs((question.begin(page(draw)) as Values)['A.y']! % 2), draw.join()).toBe(1)
+  })
+
   it('shows a right answer for every part', () => {
     for (const draw of [['2x + 3y = 12', 'y = x - 1'], ['y = 2x + 1', 'y = 2x - 3'], ['x + y = 4', '2x + 2y = 8'], ['x = 3', 'y = 1/2x']]) {
       const q = page(draw, draw[0] === 'x = 3' ? { y: { min: -4, max: 6 } } : {})

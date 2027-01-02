@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { AlertCircle, Check, Copy } from 'lucide-react'
 import { getChannel, hasPart, type SyntaxChannel } from '../core/channel'
-import { leaveAlpha } from '../core/channelPreference'
 import { copyText } from '../core/copyText'
 import { openReport } from '../core/logReport'
 import { Button } from '../ui/action'
@@ -23,8 +22,6 @@ export interface ErrorScreenProps {
   onPrimary: () => void
   secondaryLabel?: string
   onSecondary?: () => void
-  /** Where Back to Beta goes instead of leaving the page; tests use it. */
-  onLeaveAlpha?: (url: string) => void
   testId?: string
   fullPage?: boolean
 }
@@ -78,7 +75,6 @@ export function ErrorScreen({
   onPrimary,
   secondaryLabel,
   onSecondary,
-  onLeaveAlpha,
   testId = 'page-error-state',
   fullPage = false,
 }: ErrorScreenProps) {
@@ -87,7 +83,6 @@ export function ErrorScreen({
   const traceRef = useRef<HTMLPreElement | null>(null)
   const resolvedChannel = channel ?? getChannel()
   const showTrace = hasPart('errorDetails', resolvedChannel)
-  const showLeaveAlpha = resolvedChannel === 'alpha'
 
   useEffect(
     () => () => {
@@ -159,16 +154,6 @@ export function ErrorScreen({
             </Button>
           )}
           <Button variant="outline" onClick={openReport}>Report a Problem</Button>
-          {showLeaveAlpha && (
-            <Button
-              variant="outline"
-              className="sx-error-leave"
-              data-testid="leave-alpha-button"
-              onClick={() => leaveAlpha(onLeaveAlpha)}
-            >
-              Back to Beta
-            </Button>
-          )}
         </div>
       </div>
 

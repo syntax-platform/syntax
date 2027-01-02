@@ -1,5 +1,4 @@
 import { labelOf } from '../whatsNew/banner/choose'
-import { signedInLink } from './auth/sessionToken'
 import { logInfo } from './log'
 import { readText, writeText } from './storage/device'
 import { CHANNEL_PREFERENCE_KEY } from './storage/saved'
@@ -11,7 +10,6 @@ const CHANNEL_COOKIE_NAME = 'syntax_channel'
 
 const DEFAULT_STABLE_ORIGIN = 'https://app.syntax1.one'
 const DEFAULT_BETA_ORIGIN = 'https://beta.syntax1.one'
-const DEFAULT_ALPHA_ORIGIN = 'https://syntax-alpha.pages.dev'
 const COOKIE_MAX_AGE_SECONDS = 31_536_000
 
 function configuredOrigin(envValue: string | undefined, fallback: string): string {
@@ -23,7 +21,6 @@ function rootCookieDomain(hostname: string): string | null {
   const host = hostname.toLowerCase()
   if (host.startsWith('app.') && host.indexOf('.', 4) > 0) return `.${host.slice(4)}`
   if (host.startsWith('beta.') && host.indexOf('.', 5) > 0) return `.${host.slice(5)}`
-  if (host.startsWith('alpha.') && host.indexOf('.', 6) > 0) return `.${host.slice(6)}`
   return null
 }
 
@@ -91,8 +88,6 @@ export function channelTargetUrl(
         baseOrigin = `${url.protocol}//${target === 'beta' ? 'beta' : 'app'}.${host.slice(4)}${port}`
       } else if (host.startsWith('beta.') && host.indexOf('.', 5) > 0) {
         baseOrigin = `${url.protocol}//${target === 'beta' ? 'beta' : 'app'}.${host.slice(5)}${port}`
-      } else if (host.startsWith('alpha.') && host.indexOf('.', 6) > 0) {
-        baseOrigin = `${url.protocol}//${target === 'beta' ? 'beta' : 'app'}.${host.slice(6)}${port}`
       }
       if (keepPage) {
         path = url.pathname || '/'
@@ -131,24 +126,6 @@ export function switchChannel(
     window.location.assign(destination)
   }
   return destination
-}
-
-/**
- * Opens Alpha. It is never saved as the channel to open next time, so an Alpha that does not start keeps nobody out of
- * Syntax. It has a server and courses of its own, so it opens on its home page. The sign-in goes along: without it the
- * courses that were just copied are there and nobody sees them.
- */
-export function openAlpha(navigate: (url: string) => void = url => window.location.assign(url)): void {
-  const destination = `${configuredOrigin(import.meta.env?.VITE_SYNTAX_ALPHA_ORIGIN, DEFAULT_ALPHA_ORIGIN)}/`
-  logInfo('channel', 'channel.alpha_opened', 'Opened Alpha.', { destination })
-  navigate(signedInLink(destination))
-}
-
-/** Back from Alpha to the address the learner had before. */
-export function leaveAlpha(navigate: (url: string) => void = url => window.location.assign(url)): void {
-  const destination = channelTargetUrl(readChannelPreference(), { keepPage: false })
-  logInfo('channel', 'channel.alpha_left', 'Left Alpha.', { destination })
-  navigate(destination)
 }
 
 /** This build's version tag, such as "v1.0.0-beta.26": what its banner in What's New is made from. */

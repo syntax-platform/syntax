@@ -552,14 +552,17 @@ export function Plot({ input, context, large, inked: byRow, fills, taps, small, 
   /** What a point is called on the graph. */
   const calledOf = ({ name, label }: PlotInput['points'][number]) => label ?? (said.has(name) ? name : undefined)
   const inHandName = inHandPoint && calledOf(inHandPoint)
+  const narrow = quiet && !!sheet && sheet.width < 480
   /** On a quiet graph a name stands close to its point, on the side that is away from the rest of the shape. */
   const outward = (x: number, y: number) => {
     const [mx, my] = [fixed.reduce((sum, one) => sum + one.x, 0) / fixed.length, fixed.reduce((sum, one) => sum + one.y, 0) / fixed.length]
-    return [[15, 0], [11, 6], [23, 8]].flatMap(([far, more]) => around(x, y, far!).map(spot => ({ ...spot, cost: (spot.cost ?? 0) + more! }))).map(spot => ({ ...spot, cost: (spot.cost ?? 0) + ((spot.x - x) * (x - mx) + (spot.y - y) * (y - my) < 0 ? 14 : 0) }))
+    return [[narrow ? 12 : 15, 0], [11, 6], [23, 8]].flatMap(([far, more]) => around(x, y, far!).map(spot => ({ ...spot, cost: (spot.cost ?? 0) + more! }))).map(spot => ({ ...spot, cost: (spot.cost ?? 0) + ((spot.x - x) * (x - mx) + (spot.y - y) * (y - my) < 0 ? 14 : 0) }))
   }
   const edge = { x1: 4, x2: view.width - 4, y1: 6, y2: figure ? view.height - 2 : view.bottom - 4 }
+  /** In a hand nothing is said twice: not the line that the question has named by its colour, and not the one that is held. */
+  const told = (label: string, color?: string) => narrow && (label === 'Your line' || (input.prompt.toLowerCase().includes(`${color} line`) && input.prompt.replace(/\s/g, '').includes(`$${label.replace(/\s/g, '')}$`)))
   /** One line needs no name. Several each carry their own. */
-  const named = input.curves.length + shapes.filter(({ shape }) => shape.shape === 'line' && shape.label).length > 1 ? input.curves.flatMap(({ label, after }, i) => (label && (!after || over) ? [{ label: isWords(label) ? label : label.replace(/-/g, '\u2212'), i }] : [])) : []
+  const named = input.curves.length + shapes.filter(({ shape }) => shape.shape === 'line' && shape.label).length > 1 ? input.curves.flatMap(({ label, after }, i) => (label && (!after || over) && !told(label, colors.curves[i]) ? [{ label: isWords(label) ? label : label.replace(/-/g, '\u2212'), i }] : [])) : []
   const wanted: Label[] = [
     ...(drop?.tag ?? []),
     ...shapes.filter(still).flatMap(item => item.art.labels),
@@ -573,7 +576,7 @@ export function Plot({ input, context, large, inked: byRow, fills, taps, small, 
       const grip = grips.find(item => item.id === point.name)
       // A letter the page never mentions comes with the first reply, which speaks of the points by it.
       if (point.name === shown || calledOf(point) === '' || (calledOf(point) === undefined && (point.drag === 'none' || !checked.length || gripsToStart < 2))) return []
-      return [{ id: `p ${point.name}`, text: calledOf(point) ?? point.name, size, ...(sparse ? { of: { x: sx(drawn[`${point.name}.x`]!), y: sy(drawn[`${point.name}.y`]!) } } : {}), spots: [...offLine(point.name), ...(grip ? [...(quiet ? [...offGrip(grip), ...allAround(grip.x, grip.y, 32)] : around(grip.x, grip.y, 38))] : sparse ? outward(sx(drawn[`${point.name}.x`]!), sy(drawn[`${point.name}.y`]!)) : around(sx(drawn[`${point.name}.x`]!), sy(drawn[`${point.name}.y`]!), 24))] }]
+      return [{ id: `p ${point.name}`, text: calledOf(point) ?? point.name, size: narrow ? 14 : size, ...(sparse ? { of: { x: sx(drawn[`${point.name}.x`]!), y: sy(drawn[`${point.name}.y`]!) } } : {}), spots: [...offLine(point.name), ...(grip ? [...(quiet ? [...offGrip(grip), ...allAround(grip.x, grip.y, 32)] : around(grip.x, grip.y, 38))] : sparse ? outward(sx(drawn[`${point.name}.x`]!), sy(drawn[`${point.name}.y`]!)) : around(sx(drawn[`${point.name}.x`]!), sy(drawn[`${point.name}.y`]!), 24))] }]
     }),
     ...shapes.filter(item => !still(item)).flatMap(item => item.art.labels),
     ...named.map(({ label, i }): Label => {

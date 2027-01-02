@@ -72,7 +72,7 @@ it('gives the next rover of a lesson another world, also when the course changed
   vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }))
   vi.stubGlobal('CSS', { escape: (value: string) => value })
   const course = (ids: string[]) => withDoc({
-    id: 'rovers', name: 'Rovers', subject: 'Code', author: 'Syntax', quietLine: 'A line.', cover: { hue: 'blue', art: 'arc', description: 'An arc' },
+    id: 'rovers', name: 'Rovers', subject: 'Code', author: 'Syntax', quietLine: 'A line.', cover: { hue: 'blue', art: 'parabola', description: 'An arc' },
     lessons: [{ id: 'one', name: 'One', pages: ids.map(id => ({ id, kind: 'drive-rover', input: { ...input, why: 'It drove.' } })) }],
     progress: { completedLessonIds: [], lastOpenedLessonId: null, lastOpenedAt: null, finishedAt: null }, addedAt: 1, enabled: true, isSample: false,
   })

@@ -1,7 +1,6 @@
 // Which Syntax this MCP speaks to when it runs by itself. Beta's website and Stable's share one course server and one
 // account, so both channels speak to it and only the website their links open differs. SYNTAX_SERVER points it anywhere
-// else, such as a course server on this computer. api-beta.syntax1.one is for trying server changes: no website shows
-// the courses made there.
+// else, such as a course server on this computer.
 import { CHANNEL } from './own.ts'
 import type { Remote } from './remote.ts'
 

@@ -21,7 +21,7 @@ describe('a pasted link', () => {
     for (const link of [
       `https://app.syntax1.one/create?course=${id}`,
       `https://beta.syntax1.one/create?publish=${id}`,
-      `https://syntax-alpha.pages.dev/create/edit/${id}`,
+      `https://beta.syntax1.one/create/edit/${id}`,
       `app.syntax1.one/course/${id}`,
       `Here it is: [Open the course](https://app.syntax1.one/course/${id}).`,
       `http://localhost:5189/create?course=${id}`,

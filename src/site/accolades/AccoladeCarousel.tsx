@@ -6,9 +6,8 @@ import { logDebug } from '../core/log'
 import { isOfficial, type SiteCourse } from '../courses'
 import { Button } from '../ui/action'
 import { Key } from '../ui/key'
-import { sceneForLesson } from '../pixelCards/courseSceneMap'
 import { HoloCard } from '../pixelCards/HoloCard'
-import { PixelSceneCanvas } from '../pixelCards/PixelSceneCanvas'
+import { LessonPicture } from '../pixelCards/LessonTile'
 import { isEarned, type AccoladePocket } from './accoladePockets'
 
 /** A finger that moves this far sideways turns to the next card. */
@@ -27,14 +26,12 @@ function earnedLabel(finishedAt: number | null): string {
 export function AccoladeCarousel({
   pocket,
   startId,
-  dark,
   onBack,
   onOpenCourse,
 }: {
   pocket: AccoladePocket
   /** The card to start on; otherwise the first, which is one you have when you have any. */
   startId: string | null
-  dark: boolean
   onBack: () => void
   onOpenCourse: (course: SiteCourse) => void
 }) {
@@ -139,7 +136,6 @@ export function AccoladeCarousel({
             >
               <AccoladeCard
                 course={course}
-                dark={dark}
                 middle={middle}
                 flipped={middle && flipped}
                 rattle={middle ? rattle : 0}
@@ -175,28 +171,25 @@ export function AccoladeCarousel({
 
 function AccoladeCard({
   course,
-  dark,
   middle,
   flipped,
   rattle,
 }: {
   course: SiteCourse
-  dark: boolean
   middle: boolean
   flipped: boolean
   rattle: number
 }) {
-  if (!isEarned(course)) return <LockedCard key={rattle} course={course} dark={dark} rattling={rattle > 0} />
+  if (!isEarned(course)) return <LockedCard key={rattle} course={course} rattling={rattle > 0} />
   return (
     <HoloCard
-      scene={sceneForLesson(course.id, course.cover.art)}
+      art={course.cover.art}
       title={course.name}
       subject={course.subject ?? 'General'}
       facts={course.doc.facts ?? []}
       earnedDate={earnedLabel(course.progress.finishedAt)}
       official={isOfficial(course)}
       hue={course.cover.hue}
-      dark={dark}
       hero={middle}
       flipped={flipped}
     />
@@ -204,7 +197,7 @@ function AccoladeCard({
 }
 
 /** A card not earned yet: the course's own picture, dimmed, behind a lock. Pressing it rattles the lock. */
-function LockedCard({ course, dark, rattling }: { course: SiteCourse; dark: boolean; rattling: boolean }) {
+function LockedCard({ course, rattling }: { course: SiteCourse; rattling: boolean }) {
   return (
     <div
       className="sx-acc-locked-card"
@@ -214,12 +207,7 @@ function LockedCard({ course, dark, rattling }: { course: SiteCourse; dark: bool
     >
       <span className="sx-acc-locked-title">{course.name}</span>
       <div className="sx-acc-locked-window">
-        <PixelSceneCanvas
-          scene={sceneForLesson(course.id, course.cover.art)}
-          hue={course.cover.hue}
-          dark={dark}
-          still
-        />
+        <LessonPicture still lesson={course.cover} />
         <span className="sx-acc-locked-badge">
           <Lock size={24} strokeWidth={2.2} aria-hidden="true" />
         </span>

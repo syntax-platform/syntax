@@ -6,7 +6,7 @@ import { memoryLocation } from 'wouter/memory-location'
 import { ErrorScreen } from '../components/ErrorScreen'
 import { officialCourses } from '../courses'
 import { CourseCard } from '../ui/card'
-import { getVisibleStripStates } from '../library/libraryModel'
+import { getCourseState } from '../library/libraryModel'
 import { siteCourseToLibraryCourse } from '../library/libraryData'
 import { clearLogEntries, getLogEntries, setLogChannel } from '../core/log'
 import { placedCourses, SiteWithCourses } from './testCourses'
@@ -57,8 +57,7 @@ describe('F1 item 6: The Library and phone strip arrows', () => {
     expect(libCourses.length).toBeGreaterThanOrEqual(5)
     expect(libCourses.length).toBeLessThan(all.length)
 
-    const states = getVisibleStripStates(libCourses)
-    expect(states).toEqual(['all', 'in-progress', 'not-started', 'finished'])
+    expect(new Set(libCourses.map(getCourseState))).toEqual(new Set(['in-progress', 'not-started', 'finished']))
 
     const types = new Set(all.map(c => typeOf(c.subject)))
     expect([...types].sort()).toEqual(['Coding', 'Maths', 'Science'])
@@ -82,7 +81,7 @@ describe('F1 item 6: The Library and phone strip arrows', () => {
             totalLessons: 6,
             hasOpenedLesson: true,
             hue: 'indigo',
-            art: 'slope',
+            art: 'rising-line',
           }}
           meta="1 of 6 lessons"
           testId={`long-card-${index}`}

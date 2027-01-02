@@ -167,7 +167,7 @@ describe('UA1 shared parts (action, menu, card, state, lane, countMark, dialog)'
             totalLessons: 8,
             hasOpenedLesson: true,
             hue: 'blue',
-            art: 'slope',
+            art: 'rising-line',
           }}
           meta="3 of 8 lessons"
           onClick={onOpen}

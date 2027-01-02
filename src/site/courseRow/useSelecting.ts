@@ -13,13 +13,13 @@ export interface Selecting {
   stop: () => void
 }
 
-/** Choosing several courses of a list, to do one thing to all of them. */
-export function useSelecting(ids: readonly string[]): Selecting {
+/** Choosing several courses of a list, to do one thing to all of them. `held` says from outside whether it goes on, such as by the address, so that Back ends it. */
+export function useSelecting(ids: readonly string[], held?: Pick<Selecting, 'on' | 'start' | 'stop'>): Selecting {
   const [picked, setPicked] = useState<ReadonlySet<string> | null>(null)
   const list = useRef(ids)
   list.current = ids
   const last = useRef<string | null>(null)
-  const on = picked !== null
+  const on = held ? held.on : picked !== null
 
   const toggle = useCallback((id: string, through = false) => {
     const from = list.current.indexOf(last.current ?? '')
@@ -33,15 +33,18 @@ export function useSelecting(ids: readonly string[]): Selecting {
     })
   }, [])
   const toggleAll = useCallback(() => setPicked(was => new Set(list.current.every(id => was?.has(id)) ? [] : list.current)), [])
-  const start = useCallback(() => setPicked(was => was ?? new Set()), [])
-  const stop = useCallback(() => {
+  const startOwn = useCallback(() => setPicked(was => was ?? new Set()), [])
+  const letGo = useCallback(() => {
     last.current = null
     setPicked(null)
   }, [])
+  const start = held?.start ?? startOwn
+  const stop = held?.stop ?? letGo
 
   useEscape(on, stop)
+  useEffect(() => { if (!on) letGo() }, [on, letGo])
   // A page that is left is not still selecting when it is come back to.
-  useEffect(() => stop, [stop])
+  useEffect(() => letGo, [letGo])
 
   return { on, chosen: picked ? ids.filter(id => picked.has(id)) : [], has: id => picked?.has(id) ?? false, toggle, toggleAll, start, stop }
 }

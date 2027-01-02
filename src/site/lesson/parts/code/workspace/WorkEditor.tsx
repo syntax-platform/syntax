@@ -1,17 +1,16 @@
 // The editor of a workspace: CodeMirror 6 with a state for each file, so every file keeps its own undo, cursor and place.
 // It is fetched the first time a page needs it.
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
-import { acceptCompletion, autocompletion, closeBrackets, closeBracketsKeymap, closeCompletion, completionStatus, insertBracket, moveCompletionSelection, selectedCompletionIndex, setSelectedCompletion, startCompletion } from '@codemirror/autocomplete'
-import { cursorCharLeft, cursorCharRight, cursorLineDown, cursorLineUp, defaultKeymap, history, historyKeymap, indentMore, indentWithTab } from '@codemirror/commands'
-import { bracketMatching, indentOnInput, indentUnit, syntaxHighlighting } from '@codemirror/language'
+import { acceptCompletion, autocompletion, closeBracketsKeymap, closeCompletion, completionStatus, moveCompletionSelection, selectedCompletionIndex, setSelectedCompletion, startCompletion } from '@codemirror/autocomplete'
+import { cursorCharLeft, cursorCharRight, cursorLineDown, cursorLineUp, defaultKeymap, historyKeymap, indentWithTab } from '@codemirror/commands'
 import { search, searchKeymap } from '@codemirror/search'
 import { Compartment, EditorState, RangeSet, RangeSetBuilder, StateEffect, StateField, type Extension, type TransactionSpec } from '@codemirror/state'
-import { Decoration, drawSelection, EditorView, GutterMarker, gutterLineClass, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers, tooltips, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from '@codemirror/view'
+import { Decoration, drawSelection, EditorView, GutterMarker, gutterLineClass, highlightActiveLine, highlightActiveLineGutter, keymap, tooltips, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from '@codemirror/view'
 import { FILE_LIMIT } from '@syntax-platform/course/parts/workspace/declaration'
 import { prefersReducedMotion } from '../../../../core/theme/reducedMotion'
 import { byPage } from '../editorNotes'
-import { codeTones } from '../grammars'
 import { byThumb } from '../pieces'
+import { AS_TYPED, typePiece, writing } from '../writing'
 import type { Editing } from './editing'
 
 export interface WorkEditorHandle {
@@ -186,10 +185,10 @@ export default function WorkEditor({ ref, files, open, editing, places: left, re
       return true
     }
     const base: Extension = [
-      lineNumbers(), highlightActiveLineGutter(), history(), indentOnInput(), bracketMatching(), closeBrackets(), highlightActiveLine(),
+      writing(4), highlightActiveLineGutter(), highlightActiveLine(),
       // A phone's own handles are better for a thumb.
       touch ? [] : [drawSelection(), EditorState.allowMultipleSelections.of(true)],
-      EditorView.lineWrapping, EditorState.tabSize.of(4), indentUnit.of('    '), editing?.extension ?? [], syntaxHighlighting(codeTones), folds, staysClear, markField, PHRASES,
+      editing?.extension ?? [], folds, staysClear, markField, PHRASES,
       search({ top: true }),
       // On a phone the row of names over the keyboard does this.
       touch || !editing ? [] : autocompletion({
@@ -218,7 +217,7 @@ export default function WorkEditor({ ref, files, open, editing, places: left, re
         selection: { anchor: Math.min(left?.[name] ?? 0, code.length) },
         extensions: [base, lock.of(locks(!!locked || readOnly)), EditorView.contentAttributes.of({
           'aria-label': `${name}${locked ? ', read only' : ''}. Tab indents. Press Escape, then Tab, to leave the editor.`,
-          autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', 'data-testid': 'work-input',
+          ...AS_TYPED, 'data-testid': 'work-input',
         })],
       }))
     }
@@ -274,17 +273,7 @@ export default function WorkEditor({ ref, files, open, editing, places: left, re
     },
     places: cursors,
     move(way) { MOVES[way](view) },
-    type(piece) {
-      const { state } = view
-      if (state.readOnly) return
-      if (!piece.trim() && !state.selection.main.empty) return void indentMore(view)
-      const { from } = state.selection.main
-      const word = /^\w/.test(piece)
-      const apart = word && /\w/.test(state.sliceDoc(Math.max(0, from - 1), from)) ? ' ' : ''
-      const paired = word ? null : insertBracket(state, piece)
-      view.dispatch(paired ?? state.update(state.replaceSelection(apart + piece), { userEvent: 'input.type', scrollIntoView: true }))
-      view.focus()
-    },
+    type: piece => typePiece(view, piece),
     go(name, at) {
       show(name)
       const to = view.state.doc.line(Math.min(Math.max(1, at), view.state.doc.lines))

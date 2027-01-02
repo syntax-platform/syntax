@@ -411,21 +411,7 @@
   white-space: nowrap;
 }
 
-.hc-concept-desc {
-  font-size: 3.15cqw;
-  line-height: 1.24;
-  opacity: 0.78;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-@container (max-width: 190px) {
-  .hc-concept-desc {
-    display: none;
-  }
-  .hc-concept-name {
+@container (max-width: 190px) {  .hc-concept-name {
     font-size: 5.4cqw;
   }
   .hc-concepts {

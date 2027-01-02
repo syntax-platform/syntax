@@ -1,17 +1,16 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PlacedNote } from '@syntax-platform/course/parts/core/code'
-import type { CodeRun, CodeTask } from '@syntax-platform/course/parts/code/run'
+import type { CodeRun, CodeTask, RawTest } from '@syntax-platform/course/parts/code/run'
 import { checkCode } from '@syntax-platform/course/work'
 import { siteLessonTypes } from '../course/lessonTypes'
 import { siteCourseFromDoc } from '../courses/fromDoc'
 import { readCourse } from '../courses/courseFile'
 import { linesOf, marksShown, withChange } from '../lesson/parts/code/lines'
-import { difference } from '../lesson/parts/code/Output'
+import { difference, Output } from '../lesson/parts/code/Output'
 import type { PageContext } from '../course/pageTypes'
 import type { PageDoc } from '@syntax-platform/course'
 import { WriteCodePage } from '../lesson/parts/code/WriteCode'
-import { Tests } from '../lesson/parts/code/Tests'
 import { setLabEnabled } from '../core/labs'
 import { CourseRemakePage } from '../pages/CourseRemakePage'
 
@@ -111,17 +110,26 @@ describe('code pages in a lesson', () => {
     expect(verdict()).toBe('right')
   })
 
-  it('says which values a test puts in', () => {
-    render(<Tests tests={[{ prints: 'Child' }, { when: { age: 30, name: 'Ana' }, prints: 'Adult' }]} results={[]} allPass={false} stale={false} />)
-    expect(screen.getByTestId('code-test-1').textContent).toBe('The program prints Child')
-    expect(screen.getByTestId('code-test-2').textContent).toBe('When age is 30 and name is "Ana", the program prints Adult')
+  const came = (tests: CodeTask['tests'], got: readonly (Partial<RawTest> & { ok: boolean })[], printed: string[] = []) => {
+    const results = got.map(one => ({ got: null, wanted: null, type: null, printed: null, stopped: null, ...one }))
+    render(<Output language="python" tests={tests} run={{ code: '', right: false, note: '', passed: 0, printed, more: false, stopped: null, tests: results }} live={null} over={false} stale={false} failed={false} line={null} why="" />)
+    return screen.getByTestId('code-output').textContent
+  }
+
+  it('says what it was tried with, and what came of each', () => {
+    expect(came([{ prints: 'Child' }, { when: { age: 30, ok: true }, prints: 'Adult' }, { types: ['Ana', ''], prints: 'Hi' }, { run: 'big(7)', gives: false }],
+      [{ ok: true, printed: 'Child' }, { ok: false, printed: 'Child' }, { ok: true, printed: 'Hi' }, { ok: true, got: 'False' }], ['Child']))
+      .toBe('OutputChild' + 'When age is 30 and ok is TrueChildshould be AdultNot right yet.' + 'When Ana, then nothing is typedHiRight.' + 'big(7)FalseRight.')
   })
 
-  it('says what a player types, in Python as in the page', () => {
-    render(<Tests language="python" tests={[{ types: ['Ana', '7'], prints: 'Hi' }, { when: { ok: true }, types: [''], prints: 'Hi' }, { run: 'big(7)', gives: false }]} results={[]} allPass={false} stale={false} />)
-    expect(screen.getByTestId('code-test-1').textContent).toBe('When Ana, then 7 is typed, the program prints Hi')
-    expect(screen.getByTestId('code-test-2').textContent).toBe('When ok is True and nothing is typed, the program prints Hi')
-    expect(screen.getByTestId('code-test-3').textContent).toBe('big(7) gives False')
+  it('says what the answer prints once it is shown, and not what the learner had', () => {
+    const run: CodeRun = { code: '', right: false, note: '', passed: 0, printed: ['54.0'], more: false, stopped: null, tests: [{ ok: false, got: null, wanted: null, type: null, printed: '54.0', stopped: null }] }
+    render(<Output language="python" tests={[{ prints: '72.0' }]} run={run} live={null} over stale={false} failed={false} line={null} why="" />)
+    expect(screen.getByTestId('code-output').textContent).toBe('Output72.0')
+  })
+
+  it('puts what the program printed over what it should have, and says it once', () => {
+    expect(came([{ prints: '72.0' }], [{ ok: false, printed: '54.0' }], ['54.0'])).toBe('OutputYou got54.0It should be72.0')
   })
 
   it('puts the start back, and gives the work back again', async () => {
@@ -170,13 +178,13 @@ describe('code with one button', () => {
     await screen.findByTestId('code-input')
     expect(screen.queryByTestId('code-run')).toBeNull()
     expect(screen.getByTestId('lesson-action').textContent).toBe('Run')
-    expect(output()).toContain('It should give8')
+    expect(screen.queryByTestId('code-output')).toBeNull()
     await run()
-    expect(output()).toContain('You gotNothing')
+    expect(output()).toContain('double(4)Nothingshould be 8')
     expect(verdict()).toBeFalsy()
     await write('function double(n) {\n  return n + 2\n}')
     await run()
-    expect(output()).toContain('You got6It should be8')
+    expect(output()).toContain('double(4)6should be 8')
     expect(verdict()).toBe('wrong')
     expect(screen.getByTestId('lesson-action').textContent).toBe('Run')
     await write('function double(n) {\n  return n * 2\n}')
@@ -185,12 +193,20 @@ describe('code with one button', () => {
     expect(screen.getByTestId('lesson-action').textContent).toBe('Continue')
   })
 
-  it('still says what is wanted when the program stops', async () => {
+  it('stays where it is while a finger is on the Run over the keyboard', async () => {
+    open('write-code')
+    const field = await screen.findByTestId('code-input')
+    act(() => field.focus())
+    fireEvent.pointerDown(screen.getByTestId('code-run-typing'))
+    expect(fireEvent.mouseDown(screen.getByTestId('code-run-typing')), 'Safari takes the focus away, and the row with it').toBe(false)
+  })
+
+  it('says where the program stopped, and no more', async () => {
     ran.mockImplementation((_, code) => ({ ...tried(code, ''), stopped: { name: 'SyntaxError', message: '', line: 2 }, tests: [] }))
     open('write-code')
     await screen.findByTestId('code-input')
     await run()
-    expect(output()).toContain('It should give8')
+    expect(output()).toBe('OutputIt stopped on line 2.')
   })
 
   it('does not judge code that was typed on while it ran', async () => {
@@ -255,7 +271,7 @@ describe('code with one button', () => {
       await screen.findByTestId('code-ask')
       await run()
       expect(verdict()).toBe('wrong')
-      expect(output()).toContain('You gotHmIt should beWelcome')
+      expect(output()).toContain('Hmshould be Welcome')
       expect(label()).toBe('Run')
       await run()
       expect(await screen.findByTestId('code-ask')).toBeTruthy()
@@ -334,10 +350,12 @@ describe('code with one button', () => {
     expect(saved).toHaveBeenCalledWith('index.html', expect.stringContaining('<body>\n<h1>Dogs</h1>\n</body>'), 'text/html')
   })
 
-  it('marks only the part that is different, and nothing where all of it is', () => {
+  it('marks only the words that are different, and nothing where all of it is', () => {
     expect(difference('Total: 7', 'Total: 12')).toEqual({ from: 7, got: 8, wanted: 9 })
-    expect(difference('Yes', 'Yes!')).toEqual({ from: 3, got: 3, wanted: 4 })
-    expect(difference('aa', 'aaa')).toEqual({ from: 2, got: 2, wanted: 3 })
+    expect(difference('Yes', 'Yes!')).toEqual({ from: 0, got: 3, wanted: 4 })
+    expect(difference('Score:\n10 + 5', 'Score:\n15')).toEqual({ from: 7, got: 13, wanted: 9 })
+    expect(difference('Largest: 91', 'Largest: 91\nAverage: 72.0')).toEqual({ from: 11, got: 11, wanted: 25 })
+    expect(difference('b', 'a b')).toEqual({ from: 0, got: 0, wanted: 2 })
     expect(difference('No', 'Yes!')).toBeNull()
   })
 })

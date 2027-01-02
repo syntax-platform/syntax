@@ -15,7 +15,7 @@ const pages = [passage, ask('one', 'Sentence 4 is here'), ask('two')]
 function open(lesson = pages) {
   const course = withDoc({
     id: 'reading', name: 'Reading', subject: 'English', author: 'Syntax', quietLine: 'A line.',
-    cover: { hue: 'blue', art: 'arc', description: 'An arc' }, lessons: [{ id: 'one', name: 'One', pages: lesson }],
+    cover: { hue: 'blue', art: 'parabola', description: 'An arc' }, lessons: [{ id: 'one', name: 'One', pages: lesson }],
     progress: { completedLessonIds: [], lastOpenedLessonId: null, lastOpenedAt: null, finishedAt: null }, addedAt: 1, enabled: true, isSample: false,
   })
   return render(<CourseRemakePage onBack={() => {}} courseId="reading" lessonId="one" course={course} onNavigate={vi.fn()} />)

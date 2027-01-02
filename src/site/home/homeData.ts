@@ -1,16 +1,17 @@
+import type { IconName } from '@syntax-platform/course/icons'
 import {
   finishedLessonCount,
   getNextLessonForCourse,
   isOfficial,
   type SiteCourse,
 } from '../courses'
-import type { CourseArtKind, CourseCoverHue } from '../components/CourseCover'
+import type { CourseCoverHue } from '../components/CourseCover'
 
 export interface HomeCourseItem {
   id: string
   name: string
   hue: CourseCoverHue
-  art: CourseArtKind
+  art: IconName
   completedLessons: number
   totalLessons: number
   /** True when at least one lesson has been opened and not all are finished. */

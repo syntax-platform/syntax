@@ -101,15 +101,12 @@ export function Shell({
       if (event.defaultPrevented) return
       if (event.key === '/' && !isTyping(event.target) && !event.metaKey && !event.ctrlKey) {
         event.preventDefault()
-        // The Library has its own; everywhere else it is the one in the bar.
-        const own = library && document.querySelector<HTMLInputElement>('[data-testid="library-search"]')
-        if (own) own.focus()
-        else document.querySelector<HTMLElement>('[data-testid="search-open"][aria-expanded="false"]')?.click()
+        document.querySelector<HTMLElement>('[data-testid="search-open"][aria-expanded="false"]')?.click()
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [alone, library])
+  }, [alone])
 
   useLayoutEffect(() => {
     if (alone) return

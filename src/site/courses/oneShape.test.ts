@@ -13,7 +13,7 @@ const doc: CourseDoc = {
   subject: 'Science',
   author: 'Ana',
   colour: 'teal',
-  picture: 'wave',
+  picture: 'waves',
   levelSize: 4,
   lessons: [
     { id: 'high-and-low', name: 'High and Low', pages: [{ id: 'p1', kind: 'text', input: { body: 'Twice a day.' } }] },
@@ -44,10 +44,16 @@ describe('one course shape', () => {
     expect(course.author).toBe('Ana')
     expect(course.quietLine).toBe('Read the sea like a harbour master.')
     expect(course.cover.hue).toBe('teal')
-    expect(course.cover.art).toBe('wave')
+    expect(course.cover.art).toBe('waves')
     expect(course.lessons.map(lesson => lesson.id)).toEqual(['high-and-low', 'springs'])
     expect(course.lessons[0]!.pages).toEqual([{ id: 'p1', kind: 'text', input: { body: 'Twice a day.' } }])
     expect(course.doc).toEqual(doc)
+  })
+
+  it('two courses do not wear one icon while another fits, and the one that was there first keeps its own', () => {
+    for (const name of ['Trigonometry', 'Trigonometry Again', 'Percent Changes']) saveCourse({ id: name, name, doc: { ...doc, id: name, name, subject: 'Math', picture: undefined } })
+    expect(getSiteCourses().courses.map(course => `${course.name}: ${course.cover.art}`).sort()).toEqual(['Percent Changes: percent', 'Trigonometry Again: sine-wave', 'Trigonometry: right-triangle'])
+    expect(getSiteCourses().courses[1]).toBe(getSiteCourses().courses[1])
   })
 
   it("adds Syntax's own course as one record however it is added: it reads the current file", () => {

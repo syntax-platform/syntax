@@ -22,7 +22,7 @@ function makeCourse(progress: Partial<SiteCourse['progress']> = {}): SiteCourse 
     author: 'Syntax',
     maker: SYNTAX_MAKER,
     quietLine: 'Motion as curves.',
-    cover: { hue: 'blue', art: 'arc', description: 'An arc' },
+    cover: { hue: 'blue', art: 'parabola', description: 'An arc' },
     lessons: [
       { id: 'l1', name: 'Distance over time' },
       { id: 'l2', name: 'Average speed' },

@@ -1,7 +1,7 @@
 // A place to work, in windows. The code is always on the left, under what to do. On the right is the explaining, and what
 // the code does: its output and its tests. In a lesson the one key, Run, shows what the program prints and checks it.
 // On a phone the same windows are places to switch between.
-import { Fragment, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties } from 'react'
+import { Fragment, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ComponentType, type CSSProperties } from 'react'
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, CodeXml, Lock, Play, RotateCcw, Square, Undo2 } from 'lucide-react'
 import type { PageDoc } from '@syntax-platform/course'
 import type { Stopped } from '@syntax-platform/course/parts/code/run'
@@ -462,8 +462,9 @@ export function WorkspacePage({ page, context }: { page: PageDoc; context: PageC
     change: (name: string, code: string) => onChange.current(name, code), run: () => (oneKey.current ? pressNow.current?.() : playNow.current()), check: () => pressNow.current?.(), type: (line: string) => onType.current(line), slipGone: () => setSlip(null),
   }))
   const stale = useMemo(() => ({ output: !!played && !same(played.files, shownFiles), tests: !!checked && !over && !same(checked.files, shownFiles) }), [checked, over, played, shownFiles])
-  const run = () => (
-    <Key size="small" width="words" tone="quiet" data-testid="work-run" aria-keyshortcuts="Meta+Enter Control+Enter" onClick={oneButton && side.label === 'Run' ? () => press?.() : side.press}><span className="sx-code-run">{checks && side.label === 'Run' ? 'Check' : <>{side.label === 'Run' ? <Play aria-hidden="true" /> : <Square aria-hidden="true" />}{side.label}</>}</span></Key>
+  const pressRun = oneButton && side.label === 'Run' ? () => press?.() : side.press
+  const run = (held?: ComponentProps<'button'>) => (
+    <Key size="small" width="words" tone="quiet" data-testid="work-run" aria-keyshortcuts="Meta+Enter Control+Enter" onClick={pressRun} {...held}><span className="sx-code-run">{checks && side.label === 'Run' ? 'Check' : <>{side.label === 'Run' ? <Play aria-hidden="true" /> : <Square aria-hidden="true" />}{side.label}</>}</span></Key>
   )
 
   const root = useRef<HTMLDivElement>(null)
@@ -535,7 +536,7 @@ export function WorkspacePage({ page, context }: { page: PageDoc; context: PageC
               </Fragment>
             ))}
           </div>
-          {run()}
+          {run({ onPointerDown: keepsKeyboard, onMouseDown: keepsKeyboard, onClick: () => { editor.current?.blur(); pressRun() } })}
         </div>
       )}
     </div>

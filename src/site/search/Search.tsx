@@ -309,7 +309,7 @@ const Row = memo(function Row({ id, index, item, active, onPoint, onChoose }: { 
       onClick={() => onChoose(item)}
     >
       {'course' in item ? (
-        <span className="sx-find-picture"><LessonPicture lesson={siteCourseToLibraryCourse(item.course)} /></span>
+        <span className="sx-find-picture"><LessonPicture still lesson={siteCourseToLibraryCourse(item.course)} /></span>
       ) : (
         <span className="sx-find-icon"><Icon size={19} strokeWidth={2.2} aria-hidden="true" /></span>
       )}

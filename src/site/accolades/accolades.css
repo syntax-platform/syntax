@@ -185,16 +185,12 @@
   }
 }
 
-.sx-acc-peek canvas {
-  display: block;
-  width: 100%;
+.sx-acc-peek .sx-lesson-picture {
   height: 100%;
   border-radius: 9px;
-  object-fit: cover;
-  image-rendering: pixelated;
 }
 
-.sx-acc-peek:not([data-earned]) canvas {
+.sx-acc-peek:not([data-earned]) .sx-lesson-picture {
   opacity: 0.42;
   filter: saturate(0.32);
 }
@@ -415,12 +411,9 @@
   overflow: hidden;
 }
 
-.sx-acc-locked-window canvas {
-  display: block;
-  width: 100%;
+.sx-acc-locked-window .sx-lesson-picture {
   height: 100%;
-  object-fit: cover;
-  image-rendering: pixelated;
+  border-radius: 0;
   opacity: 0.42;
   filter: saturate(0.38);
 }

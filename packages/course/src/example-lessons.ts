@@ -7,7 +7,7 @@ interface ExampleLesson { name: string; /** Who it is written for, so that a cou
 
 const text = (...paragraphs: string[]) => ({ kind: 'text', input: { body: paragraphs.join('\n\n') } })
 const python = (code: string, said?: string) => [...(said ? [{ text: said }] : []), { figure: { type: 'code', language: 'python', code } }]
-/** Syntax runs it: above a question once the answer is checked, and beside words as it ends. */
+/** Syntax runs it: above a question once the answer is right or shown, and beside words as it ends. */
 const program = (code: string) => [{ figure: { type: 'program', language: 'python', code } }]
 const scene = (said: string) => [{ text: said }]
 

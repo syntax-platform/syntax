@@ -34,7 +34,8 @@ function windowOf(places: readonly Place[]): Pick<PlotInput, 'x' | 'y'> {
   const range = (axis: 0 | 1) => {
     const all = places.map(place => place[axis]), low = Math.min(...all), high = Math.max(...all), wide = Math.max(4, high - low)
     const from = low > 0 && low <= wide ? 0 : low, to = high < 0 && -high <= wide ? 0 : high
-    const air = Math.max(1, (to - from) * 0.1)
+    // A name with its place stands beside its point, so there is more room at the sides.
+    const air = Math.max(1, (to - from) * (axis === 0 ? 0.2 : 0.1))
     return { min: Math.floor(from - air), max: Math.ceil(to + air) }
   }
   const x = range(0), y = range(1)

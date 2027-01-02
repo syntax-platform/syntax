@@ -16,7 +16,6 @@ import {
 } from '../../courses'
 import { deviceProgress } from '../../courses/progress'
 import { realCourses } from '../../courses/realCourses'
-import { readSavedOrder } from '../../library/libraryModel'
 import { parseProfileCard } from '../../profile/profileCard'
 import { loadSitePrefs, readSoundPreference } from '../../settings/settingsModel'
 import { readHasEverHadCourse } from '../../welcome/hadCourse'
@@ -77,7 +76,6 @@ describe('a browser last used with Stable v0.2.1', () => {
     expect(isLabEnabled('welcomeIntro')).toBe(false)
     expect(readChannelPreference()).toBe('beta')
     expect(parseProfileCard(localStorage.getItem('syntax.profile.v1'))).toEqual({ bio: 'Learning.', banner: 'teal', picture: 'photo' })
-    expect(readSavedOrder()).toBe('name')
     expect(readHasEverHadCourse()).toBe(true)
     vi.stubEnv('VITE_CLERK_PUBLISHABLE_KEY', 'pk_test_older_shapes')
     vi.resetModules()

@@ -84,7 +84,6 @@
   --lesson-asked: calc(.5 + var(--fit) * .0625);
   /* What a program printed. More of it scrolls. */
   --lesson-output: calc(68px + var(--fit) * 20px);
-  --lesson-code-line: calc(26px + var(--fit) * 0.75px);
   /* A page of a long text: how wide, and its words, which are --read times the size of letter the reader set in their
      browser (passage/usePages.ts). The same words stand on the same line wherever it is shown. */
   --lesson-read: calc(var(--read) * var(--letter, 1));
@@ -183,6 +182,6 @@
 @media (max-width: 639px) { .sx-lesson-column { --ask: calc(23px - var(--less-asked, 4) * .5px + var(--more-asked, 0) * 1px); } }
 /* A short page with room to spare is set a step larger (fit.ts). */
 .sx-lesson-column[data-roomy] { --story: 18px; --lesson-piece: 48px; }
-@media (min-width: 640px) { .sx-lesson-column[data-roomy] { --ask: calc(var(--ask-alone) * .88); --story: 25px; --lesson-one: 76px; --answer: 26px; --lesson-piece: 60px; --lesson-code: 20px; --lesson-code-line: 34px; --lesson-gap-tile: 52px; } }
+@media (min-width: 640px) { .sx-lesson-column[data-roomy] { --ask: calc(var(--ask-alone) * .88); --story: 25px; --lesson-one: 76px; --answer: 26px; --lesson-piece: 60px; --lesson-gap-tile: 52px; } }
 /* In a chat or in Create a lesson is as wide as it is given, whatever the window is. */
 .sx-player .sx-lesson-column { --lesson-leaf: min(100%, 32 * var(--lesson-read)); --lesson-read-line: 1.54; }

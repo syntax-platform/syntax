@@ -36,8 +36,8 @@ export const SAVED: readonly Saved[] = [
   { key: 'syntax.site.library-left.v1', group: 'learning' },
   { key: 'syntax.installed.order.v1', group: 'learning' },
   { key: 'syntax.create.drafts.v1', group: 'learning' },
+  // Nothing reads these three now. A learning key is never removed.
   { key: 'syntax.library.order.v1', group: 'learning' },
-  // Nothing reads this one now. A learning key is never removed.
   { key: 'syntax.library.community-order.v1', group: 'learning' },
   { key: 'syntax.library.last-count.v1', group: 'learning' },
   { key: 'syntax.search.recent.v1', group: 'learning' },
@@ -54,6 +54,8 @@ export const SAVED: readonly Saved[] = [
   { key: 'syntax.site.sound.v1', group: 'settings' },
   { key: 'syntax.color-mode.v1', group: 'settings' },
   { key: 'syntax.home.layout.v1', group: 'settings' },
+  // Show All Courses in the Library (library/view.ts).
+  { key: 'syntax.library.shows-all.v1', group: 'settings' },
   { key: 'syntax.prefs.updated-at.v1', group: 'settings' },
   { key: 'syntax.labs.v1', group: 'settings' },
   // Where the two lines of a workspace were left (workspace/split.ts).
@@ -96,6 +98,11 @@ export const SAVED: readonly Saved[] = [
   { key: 'syntax.intro.played-session.v1', group: 'device' },
   { key: CHANNEL_PREFERENCE_KEY, group: 'device' },
   { key: CHANNEL_REDIRECT_AT_KEY, group: 'device' },
+  // Only while app.syntax1.one is turned off (scripts/app-site, carry.ts). There: which time it was turned off that Beta has
+  // everything of, and the slice Beta is handed next. Here: a database with the slices that came so far.
+  { key: 'syntax.carried.v1', group: 'device' },
+  { key: 'syntax.parcel.v1', group: 'device' },
+  { key: 'syntax.carry.v1', group: 'device' },
   { key: 'syntax.labs.warning-accepted.v1', group: 'device' },
   { key: 'syntax.reload-for-new-version.v1', group: 'device' },
   { key: 'syntax.create.handoff', group: 'device' },

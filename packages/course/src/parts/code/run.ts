@@ -167,8 +167,7 @@ export function readRun(task: CodeTask, code: string, raw: RawRun): CodeRun {
     const [test, result] = [task.tests[at], raw.tests[at]]
     // An author's hint has to cover every mistake at once. This one can be named.
     const almost = test && result && !result.stopped && inEnglish(test.hint ?? 'the') ? nearlyRight(test, result) : ''
-    const words = almost || (test?.hint ?? (raw.tests[at] ? testInWords(task.tests[at]!, raw.tests[at], source, task.language) : ''))
-    note = `${passed && task.language !== 'html' ? `${passed} of ${task.tests.length} tests pass. ` : ''}${words}`
+    note = almost || (test?.hint ?? (raw.tests[at] ? testInWords(task.tests[at]!, raw.tests[at], source, task.language) : ''))
   }
   return { ...raw, code, right, passed, note }
 }

@@ -20,13 +20,12 @@
   padding: 32px clamp(20px, 5cqi, 64px);
 }
 
-.sx-open-object.sx-pixels {
+.sx-open-object {
   position: absolute;
   right: clamp(8px, 4cqi, 64px);
   bottom: 24px;
   width: min(40cqi, 520px);
   height: calc(100% - 64px);
-  object-fit: contain;
 }
 
 .sx-open-words {
@@ -256,6 +255,17 @@
   --key-ink: #0b0c10;
 }
 
+/* With room, what it is and the way on stand on a ground of their own, in line with the lessons under it. */
+@container open (min-width: 640px) {
+  .sx-open-words {
+    width: min(54cqi, 580px);
+    margin-left: -16px;
+    padding: 28px 32px 32px;
+    border-radius: 28px;
+    background: color-mix(in srgb, var(--ground-floor) 42%, transparent);
+  }
+}
+
 /* In a hand its picture is small beside its name, so most of the card is its lessons. */
 @container open (max-width: 639px) {
   .sx-open-head {
@@ -263,7 +273,7 @@
     padding: 14px 14px 16px;
   }
 
-  .sx-open-object.sx-pixels {
+  .sx-open-object {
     top: 14px;
     right: auto;
     bottom: auto;

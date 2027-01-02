@@ -61,6 +61,19 @@ class Host extends WidgetType {
   get estimatedHeight() { return 110 }
 }
 
+/** Where nothing is written yet, and nothing else says where to begin. */
+class Here extends WidgetType {
+  eq() { return true }
+  toDOM() {
+    const el = document.createElement('span')
+    el.className = 'sx-code-here'
+    el.setAttribute('aria-hidden', 'true')
+    el.textContent = 'Write here'
+    return el
+  }
+  ignoreEvent() { return false }
+}
+
 class LineLook extends GutterMarker {
   constructor(readonly elementClass: string) { super() }
 }
@@ -134,6 +147,7 @@ export function notesField(notes: readonly CodeNote[], mine: ReturnType<typeof m
       const here = pins.get(n)
       if (here) out.push(Decoration.widget({ widget: new Pin(here, open, n, hosts.onPin), side: 1 }).range(line.to))
     }
+    if (!state.sliceDoc(part.from, part.to).trim()) out.push(Decoration.widget({ widget: new Here(), side: 1 }).range(doc.line(mineFrom).to))
     const kept: Standing[] = []
     for (const note of [...shown].sort((a, b) => Number(b.index === open) - Number(a.index === open) || a.index - b.index)) {
       if (note.to <= note.from || kept.some(other => note.to > other.from && note.from < other.to)) continue

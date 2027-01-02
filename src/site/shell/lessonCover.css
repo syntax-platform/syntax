@@ -27,9 +27,8 @@
   text-align: center;
 }
 
-.sx-door-words .sx-pixels {
+.sx-door-words .sx-lesson-object {
   width: min(60vw, 320px);
-  height: auto;
 }
 
 .sx-door-words strong {

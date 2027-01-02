@@ -10,7 +10,6 @@ import { useLocation, useSearch } from 'wouter'
 import { useAccountState } from '../account/accountState'
 import { useAuthActions } from '../core/auth/clerkAuth'
 import { logInfo, logWarn } from '../core/log'
-import { getChannel } from '../core/channel'
 import { callServer } from '../core/server'
 import { Key } from '../ui/key'
 import { TheS } from '../shell/TheS'
@@ -58,13 +57,6 @@ function formatRedirectDisplay(raw: string | null): string | null {
   }
 }
 
-/**
- * Beta's website uses Stable's course server, but an AI app may also be connecting to Beta's own. The address in the
- * link is only believed when it is that one, because the person's sign-in is sent to it.
- */
-const BETA_SERVER = 'https://api-beta.syntax1.one'
-const askingServer = (address: string | null) => (address === BETA_SERVER && getChannel() === 'beta' ? BETA_SERVER : undefined)
-
 export function ConnectPage({
   onRedirect = url => window.location.assign(url),
 }: {
@@ -75,7 +67,6 @@ export function ConnectPage({
   const params = new URLSearchParams(cleanSearch)
   const clientId = params.get('client_id') ?? ''
   const problem = params.get('problem')
-  const server = askingServer(params.get('server'))
   const redirectDisplay = formatRedirectDisplay(params.get('redirect_uri'))
 
   const [, navigate] = useLocation()
@@ -134,7 +125,7 @@ export function ConnectPage({
     const asked = new URLSearchParams({ client_id: clientId })
     // What it asks to do is in these two; the server says which it is.
     for (const field of ['scope', 'resource']) if (params.has(field)) asked.set(field, params.get(field)!)
-    void callServer<{ name: string; admin?: boolean }>('GET', `/api/connect/app?${asked}`, undefined, { server }).then(reply => {
+    void callServer<{ name: string; admin?: boolean }>('GET', `/api/connect/app?${asked}`).then(reply => {
       if (!alive) return
       if (reply.ok) {
         setAsk({ status: 'ready', app: reply.value.name, admin: reply.value.admin === true })
@@ -153,7 +144,7 @@ export function ConnectPage({
     return () => {
       alive = false
     }
-  }, [clientId, accountId, problem, attempt, cleanSearch, server])
+  }, [clientId, accountId, problem, attempt, cleanSearch])
 
   useEffect(() => {
     if (ask.status === 'ready') {
@@ -198,7 +189,7 @@ export function ConnectPage({
     }
     for (const field of OAUTH_FIELDS) if (params.has(field)) body[field] = params.get(field)
 
-    const reply = await callServer<{ redirect: string }>('POST', '/api/connect', body, { server })
+    const reply = await callServer<{ redirect: string }>('POST', '/api/connect', body)
     if (!reply.ok) {
       logWarn('connect', 'connect.answer_refused', 'The server did not take the answer to connect an AI.', {
         status: reply.status,

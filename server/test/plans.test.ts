@@ -54,9 +54,17 @@ test('a course is planned, then written a lesson at a time, each answer saying w
   assert.equal(one.body.nextLessonId, 'say-two-things')
   assert.equal((await send('/api/plans', { ...base, courseId: kept.courseId })).body.nextLessonId, one.body.nextLessonId)
   assert.match(one.body.text, /1 of 2 lessons made[\s\S]*say-two-things/)
-  assert.match((await send(lessons, { lessonId: 'make-it-talk', pages: opening })).body.error, /edit_course/)
+  // A course is made with plan_course and write_lesson alone: a person may have allowed no other tool, and an AI sent to
+  // one stops with half a course. So a saved lesson is mended through write_lesson too, and no answer names another.
+  assert.doesNotMatch(one.body.text, /edit_course/)
+  const said = '`print` shows only what stands between the quotes. The quotes mark where the text starts and stops.'
+  const mended = await send(lessons, { lessonId: 'make-it-talk', pages: [{ at: 3, input: { body: said } }] })
+  assert.equal(mended.status, 200, JSON.stringify(mended.body))
+  assert.equal(mended.body.nextLessonId, 'say-two-things')
+  assert.equal(own((await call('GET', `/api/courses/${kept.courseId}`, as)).body.course)[3].input.body, said)
   const two = await send(lessons, { lessonId: 'say-two-things', pages: [finish('Yes'), ...pages] })
   assert.match(two.body.text, /Every planned lesson is made/)
+  assert.doesNotMatch(two.body.text, /edit_course/)
   assert.equal(two.body.nextLessonId, null)
 
   const { body: read } = await call('GET', `/api/courses/${kept.courseId}`, as)
@@ -68,7 +76,7 @@ test('a course is planned, then written a lesson at a time, each answer saying w
   // More lessons for the same course: what is written stays, and its words are known.
   const more = await send('/api/plans', { ...plan, courseId: kept.courseId, lessons: [{ name: 'Ask a Question', can: 'read what somebody types', asks: 'Where does the answer go?', teach: 'input', trap: 'the answer is text', words: [] }] })
   assert.match(more.body.text, /lessonId "ask-a-question"/)
-  assert.equal((await send(lessons, { lessonId: 'ask-a-question', pages: [finish('Yes'), ...pages] })).body.version, 3)
+  assert.equal((await send(lessons, { lessonId: 'ask-a-question', pages: [finish('Yes'), ...pages] })).body.version, 4)
   await close()
 })
 
@@ -94,7 +102,7 @@ test('a course takes three calls after the person answers: the plan with their a
   // A name with a colon is kept, and the answer says how to change it later.
   const { body: kept } = await post('/api/plans', { ...plan, name: 'Python: First Steps', level: undefined, key, ...answers })
   assert.ok(kept.courseId, JSON.stringify(kept))
-  assert.match(kept.text, /"Python: First Steps" is two names in one\. The plan is kept with it\. To rename it once a lesson is saved, call edit_course/)
+  assert.match(kept.text, /"Python: First Steps" is two names in one\. The plan is kept with it\. To rename it, send the whole plan again with plan_course/)
   // A chat that stops here leaves a plan the person can go on with, and list_courses says how.
   const listed = (await call('GET', '/api/courses', as)).body
   assert.deepEqual(listed.unfinished.map((one: { courseId: string; lessonId: string }) => [one.courseId, one.lessonId]), [[kept.courseId, 'make-it-talk']])
@@ -155,9 +163,15 @@ test('a page a learner could not finish is set aside with what is wrong, and the
   assert.equal(done.status, 200, JSON.stringify(done.body))
   const { course: saved } = (await call('GET', `/api/courses/${kept.courseId}`, as)).body
   assert.equal(own(saved).length, opening.length, JSON.stringify(own(saved).at(-1)))
-  assert.match(done.body.text, /saved without one page a learner could not finish yet[\s\S]*"op": "page.add"[\s\S]*Page 5 \(run-code\): [\s\S]*Hi/)
+  assert.match(done.body.text, /saved without one page a learner could not finish yet[\s\S]*send this lesson again whole with write_lesson[\s\S]*Page 5 \(run-code\): [\s\S]*Hi/)
+  assert.doesNotMatch(done.body.text, /edit_course/)
+  // It goes back in through write_lesson, the one tool the course was made with.
+  const mended = { ...broken, input: { ...broken.input, code: 'print("___")', holes: [{ answer: 'Hi', others: [{ put: 'Bye', say: 'It showed `Bye`: what stands between the quotes is what comes out.' }] }] } }
+  const back = await call('POST', path, as, { lessonId: 'make-it-talk', pages: [...own(saved), mended] })
+  assert.equal(back.status, 200, JSON.stringify(back.body))
   const { course } = (await call('GET', `/api/courses/${kept.courseId}`, as)).body
-  assert.equal(own(course).length, opening.length)
+  assert.equal(own(course).length, opening.length + 1)
+  assert.equal(course.lessons[0].pages.filter((page: any) => page.id === 'what-you-learn').length, 1)
   await close()
 })
 

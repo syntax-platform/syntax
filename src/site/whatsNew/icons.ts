@@ -1,6 +1,6 @@
 /**
  * The icons of What's New: what part of Syntax a change is about. They are signs, drawn here pixel by pixel in one
- * colour, so that an update never looks like a course, whose picture is a sculpted object. The app and the website draw
+ * colour, so that an update never looks like a course, whose icon has many colours. The app and the website draw
  * the same ones. `#` is solid, `+` is fainter.
  */
 const DRAWN = {

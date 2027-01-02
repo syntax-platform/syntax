@@ -30,7 +30,7 @@ Only when no saved page uses it. Until then the code stays, because without it t
    - Our own courses in `courses/`: count `"kind":"<type>"` in the `.syntax` files. They are fetched from another repository, so
      they are changed there, never here. On 1 January 2027 eight of them still had `choose-many` (25 pages) and `match-pairs`
      (26), and three had `build-from-tiles` (8).
-   - Courses people saved on the server, Alpha and Beta. Only reading, and the owner says yes first.
+   - Courses people saved on Beta's server. Only reading, and the owner says yes first.
    - Courses kept in a browser alone cannot be counted. So a page of a type that is gone must still open as something: step 2.
 2. **Turn saved pages into another type**, once, where courses are read. Keep the question, the answer, the reply and the page's
    id, because progress hangs on the id. Write a test with a real saved page, as `olderShapes.test.ts` does. If nothing fits, the

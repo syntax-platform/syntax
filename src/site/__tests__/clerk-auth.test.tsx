@@ -345,7 +345,7 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
       subject: 'Math',
       author: 'Syntax',
       quietLine: 'Lines and slopes.',
-      cover: { hue: 'blue', art: 'slope', description: 'Blue slope' },
+      cover: { hue: 'blue', art: 'rising-line', description: 'Blue slope' },
       lessons: [
         { id: 'ag-1', name: 'Slope' },
         { id: 'ag-2', name: 'Midpoint' },
@@ -400,7 +400,7 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
       subject: 'Math',
       author: 'Syntax',
       quietLine: 'Truth tables.',
-      cover: { hue: 'teal', art: 'gate', description: 'Logic gate' },
+      cover: { hue: 'teal', art: 'logic-gate', description: 'Logic gate' },
       lessons: [{ id: 'l-1', name: 'Gates' }],
       source: 'device',
       isSample: false,
@@ -468,7 +468,7 @@ describe('Account states with Clerk: edge cases', () => {
       subject: 'Math',
       author: 'You',
       quietLine: '',
-      cover: { hue: 'blue', art: 'slope', description: 'Edge' },
+      cover: { hue: 'blue', art: 'rising-line', description: 'Edge' },
       lessons: [
         { id: 'e1', name: 'One' },
         { id: 'e2', name: 'Two' },

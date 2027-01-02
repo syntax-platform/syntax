@@ -1,15 +1,14 @@
 # How to Write a Syntax Course
 
-A Syntax course is something a person does. Each page is one of three kinds: the introduction, which opens the course; an explanation, which shows a thing being done; and a question, which they answer. The robot reads the introduction and the explanations aloud, word for word. So there is one test for every sentence: would you say it to them, out loud?
+A Syntax course is something a person does. Each page is one of three kinds: the introduction, which opens the course; an explanation, which shows a thing being done; and a question, which they answer.
 
 The examples are on other topics on purpose. Write yours the same way, in your own words.
 
 ## The Core
 
 1. **The course has one job**, something real they build or work out: a playlist app, every question of a unit test on parabolas. Each lesson adds one piece to it.
-2. **Shown, together, alone.** An explanation shows the thing done, each step with its reason. Then a question where one step is theirs and the rest stands there. Then all of it, no longer than what was shown. Nothing is asked that no page showed.
-3. **Each page says its step**: `"step": 2` is the second step of this lesson in the plan. One page a step, in the order of the plan.
-4. **The reason goes in the reply**, with that page's own numbers.
+2. **Every question has its example.** Right before it, an explanation shows one whole example of exactly that step, one line for each move. The question asks the same with other numbers. Then one step is theirs while the rest stands there, and last all of it, alone.
+3. **The reason goes in the reply**, with that page's own numbers.
 
 ## How a Course Climbs
 
@@ -32,7 +31,7 @@ Syntax puts the page of what they will learn after it.
 
 ## Explanations
 
-An explanation shows one thing being done, on the thing itself: the program, the graph, the sum. It is two to five sentences, each step with its reason, the new word in **bold** once.
+An explanation shows one thing being done, on the thing itself: the program, the graph, the sum. Each step has its line and its reason, and the new word is in **bold** once.
 
 Good:
 
@@ -46,8 +45,7 @@ It names three new things at once and shows none of them at work. Nobody could w
 
 ## Questions
 
-- **One move.** Only one thing is new since the page before.
-- **4 to 12 words**: "What does it print?" "Drag the vertex to $(2, 1)$." The picture or the program carries the rest.
+- **One move.** Only one thing is new since the page before. The picture or the program carries the rest.
 - **"help"** is for somebody who cannot begin: say where to look and what that part does, then ask for one small step. `{"step": "The bracket is zero when $x = 4$. So where does the vertex stand, left or right of 0?"}`
 - **The usual slip** gets a page of its own, or stands among the wrong answers.
 
@@ -63,14 +61,12 @@ Each wrong choice is a mistake people really make. Work it through and check it 
 ## Before You Send
 
 - Do every question yourself, without looking at the answer.
-- Read each explanation aloud. Would you say it, sitting next to them?
 
 ## The Second Look
 
-Your lesson is right, and it stays. This look is only for the first lesson, because the rest of the course follows it. Read it aloud as the person seeing it for the first time, and ask of every page:
+Your lesson is right, and it stays. This look is only for the first lesson, because the rest of the course follows it. Read it as the person seeing it for the first time, and ask of every page:
 
 1. **Does it make one move?** Only one thing is new since the page before.
 2. **Does it need anything no page showed?** A word, a sign, a step, or something from the grade before.
-3. **Would you say it out loud**, sitting next to them?
 
 For each page that fails, send "page": the whole of its words, said again. Leave out what is already good. A page that explains two things becomes two pages, in order, with --- on a line of its own between them. Syntax has marked some sentences and replies already, and says why: a marked one has to be said again.

@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useColorMode } from '../core/theme/colorMode'
 import { useSiteCourses, type SiteCourse } from '../courses'
 import { Sheet } from '../ui/sheet'
 import { StateBlock } from '../ui/state'
@@ -36,7 +35,6 @@ function Accolades({
   onTitle,
   initialCourseId = null,
 }: Omit<AccoladesSheetProps, 'open'> & { onTitle: (title: string) => void }) {
-  const dark = useColorMode().resolved === 'dark'
   const { allKnown } = useSiteCourses()
   const { pockets, earned, total } = useMemo(() => readAccoladePockets(allKnown), [allKnown])
 
@@ -79,7 +77,7 @@ function Accolades({
     )
   }
 
-  if (pocket) return <AccoladeCarousel pocket={pocket} startId={initialCourseId} dark={dark} onBack={back} onOpenCourse={openCourse} />
+  if (pocket) return <AccoladeCarousel pocket={pocket} startId={initialCourseId} onBack={back} onOpenCourse={openCourse} />
 
   return (
     <>
@@ -89,7 +87,7 @@ function Accolades({
           <span style={{ transform: `scaleX(${total > 0 ? earned / total : 0})` }} />
         </span>
       </div>
-      <AccoladePocketGrid pockets={pockets} dark={dark} focusId={lastId} onOpen={next => setOpenId(next.id)} />
+      <AccoladePocketGrid pockets={pockets} focusId={lastId} onOpen={next => setOpenId(next.id)} />
     </>
   )
 }
