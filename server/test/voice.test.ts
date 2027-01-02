@@ -93,10 +93,11 @@ test('a sentence nobody has said is made when it is asked for, and the answer wa
 
 test('the page in front of somebody comes before the next one, and that before a course just saved', async () => {
   const { voice, ask, close } = await speaking()
-  voice.state.ms = 80
+  voice.state.ms = 300
   try {
     const next = await ask(['Next one.', 'Next two.'], 'user_a', { ahead: true })
     assert.deepEqual(next, { recordings: [null, null], more: true })
+    await until(() => voice.asked.length === 1)
     await ask(['Here one.', 'Here two.'], 'user_b')
     await until(() => voice.asked.length === 4)
     assert.deepEqual(voice.asked, ['Next one.', 'Here one.', 'Here two.', 'Next two.'])
