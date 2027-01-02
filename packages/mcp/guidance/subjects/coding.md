@@ -33,6 +33,12 @@ In Syntax the learner does each of these instead of reading them: predicts the o
 ## Rules for Code
 
 - **Show code working before you ask for it.** A call they must write appears first on an earlier page, running, with what it gives.
+- **A line that changes a value is new the first time.** `guess = guess + 1` looks like a sum that can't be true. Explain one with real values before a question has it: "`guess` is 2. Python works out `guess + 1` first, and that is 3. Then it keeps 3 under the name `guess`."
+- **A note on a line is a sentence you'd say**, about this line in this program.
+  - Weak: "Stores the target number in memory so the rest of the program can compare against it."
+  - Better: "This keeps 7 under the name `secret`. Every guess is compared with it."
+  - Weak: "The four spaces show which `print` belongs inside this branch."
+  - Better: "The four spaces mean this `print` runs only when the line above is true."
 - **Every program runs, and prints exactly what you say it prints.** Run it in your head line by line and write the output down before you write the question.
 - **Keep three things apart:** the code as written, the value it makes, and what shows on screen. `"5" + "5"` makes `"55"`, and `print` shows `55` without quotes.
 - **After a run, trace only the lines the answer turns on**, with their real values.

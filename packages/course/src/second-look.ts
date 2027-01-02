@@ -325,6 +325,19 @@ export function unshownCalls(pages: readonly PageDoc[], at: number): string[] {
   }).map(call => `${call}()`)
 }
 
+/** `guess = guess + 1`, `total += price`: to somebody new it reads as a sum that cannot be true. */
+const CHANGES_ITSELF = /(?<![\w.])([A-Za-z_]\w*) *(?:= *\1 *[-+*\/] *[\w"'.]+|[-+*]= *[\w"'.]+|\+\+)/
+/** The first line of a question that changes a value by itself, where no page before has one. */
+export function unshownChange(pages: readonly PageDoc[], at: number): string | null {
+  const codeOf = (page: PageDoc | undefined) => [page?.input, page?.before].map(part => JSON.stringify(part ?? {}).replaceAll('\\n', '\n').replaceAll('\\"', '"')).join('\n')
+  if (pages[at]?.kind !== 'text') return null
+  const end = pages.findIndex((page, n) => n > at && page.kind === 'text')
+  const first = pages.findIndex(page => !!(page.input as { language?: unknown }).language && CHANGES_ITSELF.test(codeOf(page)) || page.kind === 'text' && CHANGES_ITSELF.test(codeOf(page)))
+  // A page to read explains it itself.
+  if (first <= at || (end >= 0 && first > end) || ['text', 'read-code'].includes(pages[first]!.kind)) return null
+  return `A question after it has \`${CHANGES_ITSELF.exec(codeOf(pages[first]))![0]}\`, and no page of this lesson explains a line like that. To somebody new it looks like a sum that cannot be true. Show one here with its real values: "\`score\` is 2. Python works out \`score + 1\` first, and that is 3. Then it keeps 3 under the name \`score\`."`
+}
+
 /** What Syntax finds surely in an explanation: the question it leads to asks for code that no page has shown working. */
 export function unshownNext(pages: readonly PageDoc[], at: number): string | null {
   const next = pages[at]?.kind === 'text' ? pages.findIndex((page, n) => n > at && page.kind !== 'text') : at

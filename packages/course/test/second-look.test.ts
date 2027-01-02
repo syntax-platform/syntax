@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { PageDoc } from '../src/doc.js'
-import { bestLooked, joinedPages, lookedNotes, onlySplit, packed, splitPages, unclear, unshownCalls, unshownNext } from '../src/second-look.js'
+import { bestLooked, joinedPages, lookedNotes, onlySplit, packed, splitPages, unclear, unshownCalls, unshownChange, unshownNext } from '../src/second-look.js'
 
 const text = (body: string) => ({ id: 't', kind: 'text', input: { body } }) as PageDoc
 
@@ -31,6 +31,17 @@ describe('the second look', () => {
     const shown = text('```python\nfor name, score in {"ana": 91}.items():\n    print(name, score)\n```\nThis prints `ana 91`.')
     expect(unshownCalls([shown, asks], 1)).toEqual([])
     expect(unshownCalls([text('Write your own.'), write('def total(xs):\n    return sum(xs)\nprint(total([1]))', '')], 1)).toEqual(['sum()'])
+  })
+
+  it('knows a question with a value that changes itself, where no page has explained one', () => {
+    const run = { id: 'r', kind: 'run-code', input: { prompt: 'Which sign?', language: 'python', code: 'guess = 2\nwhile guess ___ 5:\n    guess = guess + 1\n' } } as unknown as PageDoc
+    const loops = text('A `while` block runs again and again.\n\n```python\nwhile guess != secret:\n    guess = int(input())\n```')
+    const order = { id: 'o', kind: 'put-in-order', input: { prompt: 'In order?', items: [] } } as unknown as PageDoc
+    expect(unshownChange([loops, order, run], 0)).toMatch(/has `guess = guess \+ 1`/)
+    expect(unshownChange([loops, order, text('Another idea.'), run], 0)).toBeNull()
+    expect(unshownChange([text('`score` is 2. After `score = score + 1` it is 3.'), loops, run], 1)).toBeNull()
+    expect(unshownChange([loops, { ...run, input: { ...run.input as object, code: 'total = price + 1\nif a == a2 + 1:\n' } } as PageDoc], 0)).toBeNull()
+    expect(unshownChange([text('Two lines.'), { id: 's', kind: 'solution', input: { solution: ['x = x + 1'] } } as unknown as PageDoc], 0)).toBeNull()
   })
 
   it('marks bullets that are one sentence in pieces, and maths before any words', () => {
