@@ -36,19 +36,20 @@ export function pageLeaves(stage: HTMLElement | null, gone: () => void): (() => 
 const RIDES_UP: KeyframeAnimationOptions = { duration: 260, easing: OUT }
 const RIDES_DOWN: KeyframeAnimationOptions = { duration: 200, easing: 'cubic-bezier(.4,0,.6,1)' }
 
-/** On a phone the robot stands on the upper edge of the shelf, so it goes up with a reply and down after it, on the ground
- *  of that reply. Returns a way to stop. */
+/** On a phone the robot stands on what the lesson says, so it goes up with a reply and down after it, on the ground of that
+ *  reply. Returns a way to stop. */
 export function robotRides(shelf: HTMLElement | null): (() => void) | undefined {
-  if (!shelf || typeof ResizeObserver === 'undefined') return
-  let was = shelf.offsetHeight
+  const note = shelf?.querySelector<HTMLElement>(':scope > .sx-lesson-note')
+  if (!shelf || !note || typeof ResizeObserver === 'undefined') return
+  let was = note.offsetHeight
   const watch = new ResizeObserver(() => {
-    const by = shelf.offsetHeight - was
+    const by = note.offsetHeight - was
     was += by
     const robot = shelf.querySelector<HTMLElement>(':scope > .sx-robot')
     if (!by || !robot?.animate || prefersReducedMotion()) return
     for (const part of [robot, shelf.querySelector<HTMLElement>('.sx-lesson-band:not([aria-hidden])')]) part?.animate([{ transform: `translateY(${by}px)` }, { transform: 'none' }], by > 0 ? RIDES_UP : RIDES_DOWN)
   })
-  watch.observe(shelf)
+  watch.observe(note, { box: 'border-box' })
   return () => watch.disconnect()
 }
 

@@ -149,6 +149,11 @@ describe('a written solution', () => {
 
 describe('on a phone', () => {
   const penAsked = () => screen.queryByTestId('pen-on-phone')
+  /** The bar has no room for the key here, so it is a row of the menu. */
+  const turn = async () => {
+    await act(async () => { fireEvent.click(screen.getByTestId('lesson-menu')) })
+    await act(async () => { fireEvent.click(screen.getByTestId('lesson-menu-solve')) })
+  }
   beforeEach(() => { vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('max-width: 639px'), media: query, addEventListener: () => {}, removeEventListener: () => {} })) })
   afterEach(() => { vi.stubGlobal('matchMedia', undefined) })
 

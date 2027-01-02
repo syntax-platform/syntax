@@ -527,7 +527,7 @@ export function LessonScreen({
     : ownReply ? { tone: 'wrong', icon: 'turn', title: 'Not Quite', body: ownReply } : replied
   const saying = words ? `${words.icon}-${pageKey}-${reading.misses}-${hintAt ?? ''}` : ''
   // On a phone it stands on what the lesson says, and goes up and down with it.
-  useLayoutEffect(() => (phone && !robotGone && !floats ? robotRides(shelf.current) : undefined), [phone, robotGone, floats])
+  useLayoutEffect(() => (handheld && !robotGone && !floats ? robotRides(shelf.current) : undefined), [handheld, robotGone, floats, ended])
   const finished = course.lessons.filter(item =>
     course.progress.completedLessonIds.includes(item.id) || (item.id === lessonId && !retryFinish),
   ).length
