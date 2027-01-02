@@ -50,7 +50,7 @@
 .sx-page-prompt .sx-maths-own:last-child { margin-bottom: 0; }
 .sx-page-prompt .sx-maths-own .katex { font-size: 1.2em; line-height: 1.2; }
 /* A fraction keeps clear of the line over it. */
-.sx-page-prompt .sx-maths:not(.sx-maths-own):has(.mfrac) { display: inline-block; padding-block: 0.3em 0.16em; }
+.sx-page-prompt .sx-maths:not(.sx-maths-own > *):has(.mfrac) { display: inline-block; padding-block: 0.3em 0.16em; }
 .sx-page-title { margin: 0; font-size: calc(var(--say) * 1.1); line-height: 1.2; font-weight: 750; letter-spacing: -0.022em; text-wrap: balance; }
 
 .sx-page-choices { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--lesson-near); }

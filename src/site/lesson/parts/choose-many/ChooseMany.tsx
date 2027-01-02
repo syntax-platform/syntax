@@ -1,7 +1,7 @@
 import { useRef } from 'react'
 import type { ChooseManyInput, PageDoc } from '@syntax-platform/course'
 import type { PageContext } from '../../../course/pageTypes'
-import { AnswerTile, inHandRow, inRow } from '../core/AnswerTile'
+import { AnswerTile, rowsOf } from '../core/AnswerTile'
 import { useGlad } from '../core/glad'
 import { stacked } from '../core/fractions'
 import { useLongAnswers } from '../core/LongAnswers'
@@ -40,7 +40,7 @@ export function ChooseManyPage({ page, context }: { page: PageDoc; context: Page
   return (
     <div className="sx-many sx-lesson-group sx-one" data-testid="page-choose-many" data-scrolls="">
       {question}
-      <div ref={group} className="sx-page-choices" {...inHandRow(phone, false, inRow(input.choices, 4), input.choices)} style={glad} role="group" aria-labelledby={`${page.id}-prompt`}>
+      <div ref={group} className="sx-page-choices" {...rowsOf(input.choices, phone, false, 4)} style={glad} role="group" aria-labelledby={`${page.id}-prompt`}>
         {input.choices.map((choice, index) => {
           const look = lookOf(choice.id, input, answer)
           const on = picked.includes(choice.id)

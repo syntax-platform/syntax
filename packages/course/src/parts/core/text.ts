@@ -9,7 +9,7 @@ export interface Piece {
 }
 
 /** A real dollar sign, as a price is kept: $ opens maths everywhere, and this opens none. It is drawn and read as $. A
- *  dollar written \\$ is the same. */
+ *  dollar written \\$ is the same, and so is one right before a number that would close what another opened: "$10 plus $2". */
 export const DOLLAR = '\uFF04'
 const kept = (text: string) => text.replace(/\\\$/g, DOLLAR)
 const shownDollars = (words: string) => words.replaceAll(DOLLAR, '$')
@@ -22,7 +22,7 @@ export function pieces(sent: string): Piece[] {
   if (fenced !== undefined) return [{ kind: 'code', body: fenced }]
   const text = kept(sent)
   const out: Piece[] = []
-  const pattern = /\$([^$]+)\$|`([^`]+)`|``((?:[^`]|`(?!`))+)``|\*\*([^*]+)\*\*|\[\[([^|\]]+)\|([^\]]+)\]\]|(^|[\s("'\u201c\u2018])\*([^\s*`$](?:[^*`$\n]*[^\s*`$])?)\*(?![\p{L}\d*])/gu
+  const pattern = /\$([^$]+)\$(?!\d)|`([^`]+)`|``((?:[^`]|`(?!`))+)``|\*\*([^*]+)\*\*|\[\[([^|\]]+)\|([^\]]+)\]\]|(^|[\s("'\u201c\u2018])\*([^\s*`$](?:[^*`$\n]*[^\s*`$])?)\*(?![\p{L}\d*])/gu
   let at = 0
   for (const m of text.matchAll(pattern)) {
     // The mark before a stressed word belongs to the words. "2 * 3 * 4" has a space inside its stars, so it stays a sum.

@@ -20,7 +20,9 @@
 }
 :root[data-theme='dark'] .sx-console { --frame: #343a47; --ground: #20242d; --band: #263156; --tok-word: #c79bff; --tok-text: #7fd6a8; --tok-number: #f3a970; --tok-name: #8fb1ff; --tok-quiet: #949ba9; --tok-sign: #a5acb9; }
 .sx-console-body { position: relative; z-index: 1; box-sizing: border-box; border: 2px solid var(--frame); border-radius: var(--bend); background: var(--sx-bg); overflow: hidden; }
-.sx-program { padding: calc(10px - var(--lesson-less, 0px) * .5) 0; font: 500 clamp(13px, calc((100cqw - var(--gutter) - 20px) / (var(--letters, 1) * .602)), var(--u))/var(--row) var(--mono); font-variant-ligatures: none; }
+.sx-program { padding: calc(10px - var(--lesson-less, 0px) * .5) 0; font: 500 clamp(13px, calc((100cqw - var(--gutter) - var(--beside-letters, 20px)) / (var(--letters, 1) * .602)), var(--u))/var(--row) var(--mono); font-variant-ligatures: none; }
+/* A hole is wider than its letters. */
+.sx-program:has(.sx-hole) { --beside-letters: 50px; }
 .sx-run-line { position: relative; min-height: var(--row); padding-right: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .sx-run-line code { font: inherit; }
 .sx-program-number { position: absolute; left: 0; width: calc(var(--gutter) - 15px); text-align: right; font-size: max(13px, .72em); font-weight: 500; color: var(--sx-ink-muted); user-select: none; }
@@ -62,19 +64,14 @@
 
 @media (min-width: 640px) {
   .sx-console { --row: clamp(34px, calc((100svh - 600px) / var(--count)), 46px); --gutter: 56px; }
-  .sx-output { --out: 30px; --rows-most: clamp(3, round(down, calc((100svh - 470px - var(--count) * var(--row)) / 30px), 1), 10); padding-inline: 26px; }
+  .sx-output { --out: 30px; --rows-most: clamp(3, round(down, calc((var(--under-program, 330px) - 76px) / var(--out)), 1), 10); padding-inline: 26px; }
   .sx-output-screen { font-size: 19px; }
 }
-/* The output is what needs the room under it. */
-.sx-lesson-column:has(.sx-run) { --over-share: .25; }
-/* Beside a program what is asked and answered begins where it does, at the left edge, and only the output moves. The room
-   that will take is there from the start, so the page is fitted once. Where it takes the place of the answers it needs none. */
-.sx-lesson-column[data-beside] .sx-lesson-group:has(> :is(.sx-page-figure, .sx-page-read) .sx-run) { grid-template-rows: auto auto minmax(0, 1fr); }
-.sx-lesson-column[data-beside] .sx-lesson-group:has(> :is(.sx-page-figure, .sx-page-read) .sx-run) > .sx-question { grid-row: 1; padding-top: 6px; text-align: left; }
-.sx-lesson-column[data-beside] .sx-lesson-group:has(> :is(.sx-page-figure, .sx-page-read) .sx-run) > :is(.sx-page-choices, .sx-part) { grid-row: 2; }
-.sx-lesson-column[data-beside] .sx-lesson-group > :is(.sx-page-figure, .sx-page-read):has(.sx-run) { align-self: start; }
-.sx-lesson-column[data-beside] .sx-console[data-waits] { margin-bottom: 136px; }
-@media (min-width: 640px) { .sx-lesson-column:not([data-beside]) .sx-lesson-group:has(> :is(.sx-page-figure, .sx-page-read) .sx-console[data-waits])::after { content: ''; height: 120px; } }
+/* Beside a program what is asked is read from the left edge, as the program is. The output opens over the free room under
+   it, as far as that goes (fit.ts), so nothing else is ever moved by it. */
+.sx-lesson-column[data-beside] .sx-lesson-group:has(> :is(.sx-page-figure, .sx-page-read) .sx-run) > .sx-question { text-align: left; }
+.sx-lesson-column[data-beside] .sx-console { position: relative; }
+.sx-lesson-column[data-beside] .sx-output-place { position: absolute; top: 100%; inset-inline: 0; }
 
 @media (max-width: 639px) {
   .sx-output { --rows-most: 5; padding-inline: 16px; }

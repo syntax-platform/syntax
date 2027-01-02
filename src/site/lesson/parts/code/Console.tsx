@@ -28,7 +28,7 @@ export function Console({ output, children }: { output?: ReactNode; children: Re
     }
   })
   return (
-    <div className="sx-console" data-waits={!output || undefined}>
+    <div className="sx-console">
       <div className="sx-console-body">{children}</div>
       {output ? <div ref={place} className="sx-output-place">{output}</div> : null}
     </div>

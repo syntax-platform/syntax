@@ -1,11 +1,12 @@
 // Under the editor: what the program printed, and the tests with what each one called, expected and got.
-import { memo, useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode, type RefObject } from 'react'
-import { Check, ChevronDown, CornerDownLeft, RotateCw } from 'lucide-react'
+import { memo, useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
+import { Check, ChevronDown, RotateCw } from 'lucide-react'
 import { written, type CodeRun, type RawRun, type RawTest, type Stopped } from '@syntax-platform/course/parts/code/run'
 import { LANGUAGES } from '@syntax-platform/course/languages'
 import { fileOf, workMessage, workStopped, type WorkFiles, type WorkTask, type WorkTest } from '@syntax-platform/course/parts/workspace/run'
 import { CapsuleControl } from '../../../../ui/tabs'
 import { Rich } from '../../core/Rich'
+import { Asks } from '../Asks'
 import { difference, Text } from '../Output'
 import { calledOf, isLarge, useArrival } from '../engine/language'
 import { byThumb } from '../pieces'
@@ -17,6 +18,8 @@ export interface Checked { run: CodeRun; files: WorkFiles }
 /** A program that waits for an answer stopped only because it asked. */
 const MOST_ANSWERS = 60
 export const isAsking = ({ raw, typed }: Played) => raw.stopped?.name === 'EOFError' && typed.length < MOST_ANSWERS
+/** It asked, and the learner has answered or can. */
+export const askedIn = (played: Played) => played.typed.length > 0 || isAsking(played)
 
 type Go = (file: string, line: number) => void
 
@@ -103,22 +106,13 @@ function Printed({ task, played, live, failed, inCode, onType, onGo }: { inCode:
   const { raw } = played
   const said = asks ? raw.printed.slice(0, -1) : raw.printed
   const question = asks ? raw.printed.at(-1) ?? '' : ''
-  const answer = (event: FormEvent) => {
-    event.preventDefault()
-    const line = field.current!.value
-    field.current!.value = ''
-    onType(line)
-  }
   return (
     <>
       {said.length ? <pre>{said.join('\n')}</pre> : null}
       {raw.pictures?.map((picture, n) => <img key={n} className="sx-work-drawn" src={picture} alt={`Chart ${n + 1}, drawn by your program`} />)}
       {raw.more ? <p className="sx-code-idle">The rest is left out.</p> : null}
       {asks ? (
-        <form className="sx-code-ask" onSubmit={answer}>
-          <label><span>{question}</span><input ref={field} aria-label={question.trim() || 'Your answer'} autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} enterKeyHint="send" maxLength={100} data-testid="work-ask" /></label>
-          <button type="submit" className="sx-code-plain" aria-label="Enter"><CornerDownLeft aria-hidden="true" /></button>
-        </form>
+        <Asks ref={field} question={question} onAnswer={onType} />
       ) : raw.stopped ? <Mistake task={task} files={played.files} stopped={raw.stopped} inCode={inCode} onGo={onGo} />
         : !said.length && !raw.pictures?.length ? <p className="sx-code-idle">It ran, and printed nothing.</p> : null}
       <span ref={end} className="sx-code-ends" aria-hidden="true" />
