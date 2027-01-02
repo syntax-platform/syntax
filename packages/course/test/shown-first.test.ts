@@ -169,3 +169,9 @@ it('puts the program a question speaks of above it, when "the loop above" stands
   // One that holds its program is left as it is.
   expect(withProgramAbove([pages[1]!, { ...pages[2]!, before: [{ figure: { type: 'code', language: 'python', code: loop } }] } as PageDoc]).notes).toEqual([])
 })
+
+it('asks for the exact line a test wants printed, as "Welcome!" for "a welcome message"', () => {
+  const write = (prompt: string) => ({ id: 'w', kind: 'write-code', input: { prompt, language: 'python', code: '', solution: 'print("Welcome!")\nprint(2 + 3)', tests: [{ prints: 'Welcome!\n5' }], why: 'It greets, then adds.' } }) as PageDoc
+  expect(codes('coding', 'Python', 1, [write('Print a welcome message, then 2 + 3.')])).toContain('pages[0] not-asked-for')
+  expect(codes('coding', 'Python', 1, [write('Print `Welcome!`, then 2 + 3.')]).filter(one => /not-asked-for/.test(one))).toEqual([])
+})

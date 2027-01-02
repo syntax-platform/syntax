@@ -1495,12 +1495,16 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
   return problems
 }
 
-/** Something a test of a web page looks for that stands nowhere on the lesson page. */
+/** Something a test looks for that stands nowhere on the lesson page: what a web page must hold, or a fixed line a
+ *  program must print, as "Welcome!" for "print a welcome message". A hint is read only after a mistake. */
 function notAskedFor(page: PageDoc): string | null {
-  const { prompt = '', above = '', code = '', below = '', tests = [] } = page.input as { prompt?: string; above?: string; code?: string; below?: string; tests?: { text?: string; has?: Record<string, string>; style?: Record<string, string> }[] }
-  const told = [prompt, above, code, below, JSON.stringify(page.before ?? [])].join('\n').toLowerCase().replace(/\s+/g, ' ')
-  const wanted = tests.flatMap(({ text = '', has = {}, style = {} }) => [text, ...Object.values(has), ...Object.values(style)])
-  return wanted.find(value => value.trim() && !told.includes(value.trim().toLowerCase().replace(/\s+/g, ' '))) ?? null
+  const { prompt = '', above = '', code = '', below = '', solution = '', tests = [] } = page.input as { prompt?: string; above?: string; code?: string; below?: string; solution?: string; tests?: { text?: string; has?: Record<string, string>; style?: Record<string, string>; prints?: string }[] }
+  const plain = (text: string) => text.toLowerCase().replace(/\s+/g, ' ')
+  const told = plain([prompt, above, code, below, JSON.stringify(page.before ?? [])].join('\n'))
+  const printed = tests.map(({ prints = '' }) => prints).join('\n')
+  const lines = [...solution.matchAll(/\bprint\(\s*(["'])((?:\\.|(?!\1).)+)\1\s*\)/g)].map(([, , line]) => line!.trim()).filter(line => line.length > 1 && printed.includes(line))
+  const wanted = [...tests.flatMap(({ text = '', has = {}, style = {} }) => [text, ...Object.values(has), ...Object.values(style)]), ...lines]
+  return wanted.find(value => value.trim() && !told.includes(plain(value.trim()))) ?? null
 }
 
 /** Code that decides, or uses a value it was given, tried with one set of values only. */
