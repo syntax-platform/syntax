@@ -14,6 +14,7 @@ import { coursePlans } from './db/schema.ts'
 import { fail, type Actor, type Change, type Done } from './events.ts'
 import { log } from './log.ts'
 import { noteAsked } from './notes.ts'
+import { keepTrail, problemsSaid, takeOnTrail, triedPages } from './trail.ts'
 import { lessonTypes, lessonTypesFor, OFFERED } from './tools.ts'
 import { ensureUser } from './users.ts'
 
@@ -63,6 +64,7 @@ export async function planCourse(db: Db, actor: Actor, { courseId, asked, ...sen
   if (courseId && old && !sent.lessons?.length) {
     const plan = old.plan
     const next = nextLesson(plan, course)
+    await keepTrail(db, actor, courseId, { kind: 'resumed', lessonId: next?.id ?? null })
     if (next) return { ok: true, courseId, nextLessonId: next.id, text: planGoesOn(plan, courseId, course, lessonTypesFor(actor)) }
     const nextUnit = plan.units?.[0]
     if (nextUnit) return { ok: true, courseId, key: keyOf(plan.subject, levelOf(plan)), nextUnit, text: planNextUnit(plan, courseId, nextUnit) }
@@ -82,9 +84,13 @@ export async function planCourse(db: Db, actor: Actor, { courseId, asked, ...sen
       key: keyOf(plan.subject, levelOf(plan)),
     }
   }
+  const refusedPlan = (why: string, problems: Problem[] = []) => keepTrail(db, actor, courseId ?? null, {
+    kind: 'plan-refused', subject: subjectKey(String(sent.subject ?? ''), SUBJECTS), topic: sent.topic, why, problems: problemsSaid(problems), lessons: Array.isArray(sent.lessons) ? sent.lessons : [],
+  })
   const parsed = PlanInput.safeParse(sent, { error: plainly })
   if (!parsed.success) {
     const wrong = onePerPlace(parsed.error.issues).map(issue => `${issue.path.join('.')}: ${issue.message}`).join(' ')
+    await refusedPlan(wrong)
     return fail(422, `${wrong} A new plan needs subject, topic and learner. To resume one, send its courseId alone.`)
   }
   const input = { ...parsed.data, subject: subjectKey(parsed.data.subject, SUBJECTS) }
@@ -92,11 +98,13 @@ export async function planCourse(db: Db, actor: Actor, { courseId, asked, ...sen
   const closed = !course && closedPlan(input, SUBJECTS)
   if (closed) {
     log('info', 'plan.type_closed', { subject: input.subject, topic: input.topic })
+    await refusedPlan(closed.error)
     return { ...fail(422, closed.error), next: closed.next }
   }
   const key = keyOf(input.subject, levelOf(input))
   if (!input.lessons?.length || input.key !== key) {
     log('info', 'plan.asked', { subject: input.subject, topic: input.topic, level: input.level, early: !!input.lessons?.length })
+    await keepTrail(db, actor, courseId ?? null, { kind: 'asked', asked, subject: input.subject, topic: input.topic, level: input.level, learner: input.learner, length: input.length, experience: input.experience })
     const request = input.lessons?.length || courseId ? 'ready' : input.request
     return { ok: true, key: request === 'open' || request === 'school' ? undefined : key, text: howToPlan({ ...input, request }, lessonTypesFor(actor)) }
   }
@@ -104,6 +112,7 @@ export async function planCourse(db: Db, actor: Actor, { courseId, asked, ...sen
   const checked = checkPlan(input, course?.lessons, [...old?.plan.knows ?? [], ...written.flatMap(lesson => lesson.words.map(({ word }) => word))], OFFERED)
   if (!checked.ok) {
     log('warn', 'plan.refused', { subject: input.subject, topic: input.topic, codes: [...new Set(checked.problems.map(problem => problem.code))] })
+    await refusedPlan('The plan is not ready.', checked.problems)
     return { ...fail(422, 'The plan is not ready.'), problems: checked.problems, next: sent.unit ? 'The unit is still pending. Correct the lessons and resend courseId, unit and lessons.' : 'Nothing was saved. Send the whole plan again with these put right, and the same key.' }
   }
   const plan: Plan = { ...checked.plan, ...(course ? { name: course.name } : {}), lessons: [...written, ...checked.plan.lessons] }
@@ -112,6 +121,9 @@ export async function planCourse(db: Db, actor: Actor, { courseId, asked, ...sen
   await ensureUser(db, actor.id)
   await db.insert(coursePlans).values({ courseId: id, ownerId: actor.id, plan, asked: asked ?? old?.asked ?? null, createdAt: now, updatedAt: now })
     .onConflictDoUpdate({ target: coursePlans.courseId, set: { plan, asked: asked ?? old?.asked ?? null, updatedAt: now } })
+  if (!courseId) await takeOnTrail(db, actor, id, plan.subject)
+  const { drafts: _, ...planned } = plan
+  await keepTrail(db, actor, id, { kind: 'plan', plan: planned })
   log('info', 'plan.kept', { courseId: id, subject: plan.subject, topic: plan.topic, lessons: plan.lessons.length, actor })
   return { ok: true, courseId: id, nextLessonId: nextLesson(plan, course)?.id ?? null, text: planKept(plan, id, course, lessonTypesFor(actor)) }
 }
@@ -171,10 +183,18 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
   if (course?.lessons.some(lesson => lesson.id === lessonId)) return fail(422, `"${planned.name}" is written. Change its pages with edit_course.${next ? ` The next lesson is "${next.id}".` : ''}`)
   const draft = plan.drafts?.[lessonId]
   if (!Array.isArray(pages) || !pages.length) return fail(422, 'Send "pages": every page of this lesson, in order.')
+  const sentAs = (why: string) => keepTrail(db, actor, courseId, { kind: 'lesson', lessonId, end: 'refused', count: 0, pages: [], lost: true, why })
   const whole = mendPages(draft, pages)
-  if ('fix' in whole) return fail(422, `Nothing was saved. ${whole.fix}`)
+  if ('fix' in whole) {
+    await sentAs(whole.fix)
+    return fail(422, `Nothing was saved. ${whole.fix}`)
+  }
+  const written = whole.pages
   const drawn = withPicturesLike(whole.pages)
-  if ('fix' in drawn) return fail(422, `Nothing was saved. ${drawn.fix}`)
+  if ('fix' in drawn) {
+    await sentAs(drawn.fix)
+    return fail(422, `Nothing was saved. ${drawn.fix}`)
+  }
   whole.pages = drawn.pages
   const words = whole.mended ? [...draft!.words.filter(old => !sent.some(({ word }) => word === old.word)), ...sent] : sent
 
@@ -193,6 +213,10 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
     if (!passage) return []
     lesson.pages[n] = passage.page
     return [`Page ${n + 1}: ${passage.note}`]
+  })
+  const notes = [...(mended ? [mended] : []), ...long, ...(unsaid.length ? [unsaid.join('\n')] : [])]
+  const tried = (end: 'refused' | 'second-look' | 'saved', { problems, ...more }: { why?: string; problems?: Problem[]; version?: number; lost?: true } = {}) => keepTrail(db, actor, courseId, {
+    kind: 'lesson', lessonId, end, ...triedPages(draft?.pages, lesson.pages, written), ...(notes.length ? { notes } : {}), ...more, ...(problems ? { problems: problemsSaid(problems) } : {}),
   })
   // Everything at once: what is wrong inside a page, and what is wrong with it as a lesson, so one more try is enough.
   const readable = lesson.pages.every(page => page?.input && typeof page.input === 'object')
@@ -217,6 +241,7 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
   const again = !onlyWords || draft?.explained ? null : explainAgain(plan, lesson, poor.map(problem => ({ ...problem, at: here(problem.at) })))
   if (again) {
     await keepDraft(explanationsIn(lesson.pages).map(({ at }) => at), [], true)
+    await tried('second-look', { problems: poor.map(problem => ({ ...problem, at: here(problem.at) })) })
     return { ...fail(422, 'The questions are right, and they are kept. Before the lesson is saved, write its explanations again.'), courseId, lessonId, next: again }
   }
   const saved = poor.length
@@ -226,10 +251,15 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
       : await createCourse(db, actor, courseOf(plan, [lesson]), undefined, courseId, plan.topic)
   if (!saved.ok) {
     log('warn', 'plan.lesson_refused', { courseId, lessonId, codes: [...new Set((saved.problems ?? []).map(problem => (problem as { code?: string }).code))] })
-    if (!saved.problems?.length) return saved
+    if (!saved.problems?.length) {
+      await tried('refused', { why: saved.error, lost: true })
+      return saved
+    }
     // Where a problem is, as the one who wrote the lesson knows it.
     const problems = saved.problems.map(problem => ({ ...problem, at: here(problem.at) }))
-    if (problems.every(problem => (problem as { code?: string }).code === NOT_CHECKED)) return { ...saved, error: 'This lesson could not be checked just now. Try again in a minute.', problems, next: 'Nothing was saved. In a minute, send the whole lesson again, as it is.' }
+    const unchecked = problems.every(problem => (problem as { code?: string }).code === NOT_CHECKED)
+    await tried('refused', { why: saved.error, problems, ...(unchecked || !readable ? { lost: true } : {}) })
+    if (unchecked) return { ...saved, error: 'This lesson could not be checked just now. Try again in a minute.', problems, next: 'Nothing was saved. In a minute, send the whole lesson again, as it is.' }
     if (readable) await keepDraft(pagesNamed(problems), problems)
     return { ...saved, problems, next: readable ? howToMend(problems) : 'Nothing was saved. Every page needs its lesson type in "kind", and the fields of that type. Send the whole lesson again.' }
   }
@@ -237,8 +267,9 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
     const { [lessonId]: _, ...others } = drafts ?? {}
     return { ...now, drafts: others, lessons: now.lessons.map(one => (one.id === lessonId ? { ...one, words: [...plan.subject === 'language' ? one.words : wordsMet(lesson, one.words), ...words] } : one)) }
   })
+  await tried('saved', { version: saved.version })
   await noteAsked(db, courseId, actor, saved.version, kept.asked)
   const after = (await readCourse(db, courseId))!.document
   const nextLessonId = nextLesson(plan, after)?.id ?? null
-  return { ok: true, courseId, version: saved.version, nextLessonId, ...(!nextLessonId && plan.units?.length ? { nextUnit: plan.units[0] } : {}), text: [...(mended ? [mended] : []), ...long, ...(unsaid.length ? [unsaid.join('\n')] : []), afterLesson(plan, courseId, after, lessonTypesFor(actor))].join('\n\n'), ...('change' in saved ? { change: saved.change } : {}) }
+  return { ok: true, courseId, version: saved.version, nextLessonId, ...(!nextLessonId && plan.units?.length ? { nextUnit: plan.units[0] } : {}), text: [...notes, afterLesson(plan, courseId, after, lessonTypesFor(actor))].join('\n\n'), ...('change' in saved ? { change: saved.change } : {}) }
 }

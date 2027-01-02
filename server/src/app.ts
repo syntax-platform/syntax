@@ -24,6 +24,7 @@ import { reportRoutes } from './reports.ts'
 import { approve, asksForAdmin, clientOf, listConnections, oauthRoutes, revokeConnection, type OAuthUrls } from './oauth.ts'
 import type { Admin } from './admin.ts'
 import { arrive, bannedWords, isBanned } from './users.ts'
+import { readTrail } from './trail.ts'
 import { voiceRoutes, type Voice } from './voice.ts'
 
 type Env = { Variables: { caller: Caller; actor: Actor } }
@@ -253,6 +254,13 @@ export function createApp(
 
   app.post('/api/courses/:id/ops', act('edit_course'))
   app.get('/api/courses/:id/session', act('read_session'))
+  // How an AI made it, for its owner and for admins. Nobody it is shared with sees it, and no AI app asks for it.
+  app.get('/api/courses/:id/trail', async c => {
+    const refused = personOnly(c)
+    if (refused) return refused
+    const { userId } = c.get('caller')
+    return reply(c, await readTrail(db, c.req.param('id'), userId, (await admin.powerOf(userId)) !== null))
+  })
   app.post('/api/courses/:id/allow-publish', act('allow_publish'))
   app.post('/api/courses/:id/publish-allowed', act('publish_course'))
   app.post('/api/courses/:id/take-back', act('take_back'))

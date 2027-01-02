@@ -74,6 +74,10 @@
       "types": "./dist/moments.d.ts",
       "import": "./dist/moments.js"
     },
+    "./trail": {
+      "types": "./dist/trail.d.ts",
+      "import": "./dist/trail.js"
+    },
     "./plan": {
       "types": "./dist/plan.d.ts",
       "import": "./dist/plan.js"

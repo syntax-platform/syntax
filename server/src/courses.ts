@@ -76,7 +76,8 @@ export async function requireRole(db: Db, courseId: string, userId: string, need
   return { ok: true, role }
 }
 
-const restoreAfter = () => new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
+/** A course removed before this can no longer be put back. */
+export const restoreAfter = () => new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
 
 async function lastAiByCourse(db: Db, courseIds: string[]): Promise<Map<string, string>> {
   if (!courseIds.length) return new Map()

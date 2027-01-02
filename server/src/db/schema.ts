@@ -2,9 +2,10 @@
 // Every user-scoped table references users(id) with explicit delete behavior, learner state is
 // normalized into per-user tables ready for row-level sync, and all timestamps use timestamptz.
 import { sql } from 'drizzle-orm'
-import { boolean, check, customType, date, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, type AnyPgColumn } from 'drizzle-orm/pg-core'
+import { bigserial, boolean, check, customType, date, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, type AnyPgColumn } from 'drizzle-orm/pg-core'
 import type { CourseDoc, OpCall } from '@syntax-platform/course'
 import type { Plan } from '@syntax-platform/course/plan'
+import type { TrailEvent } from '@syntax-platform/course/trail'
 
 export type UserRole = 'learner' | 'admin'
 export type LibrarySource = 'official' | 'community' | 'authored' | 'file'
@@ -117,6 +118,26 @@ export const coursePlans = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull(),
   },
   table => [index('course_plans_owner').on(table.ownerId)],
+)
+
+/** How an AI made a course (trail.ts), a row for each thing that happened. Append-only, for its owner and admins alone. */
+export const courseTrail = pgTable(
+  'course_trail',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    /** The plan's id, which the course takes on. Null until a plan is kept. */
+    courseId: text('course_id'),
+    ownerId: text('owner_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    /** Only while there is no courseId: whose plan it was. */
+    connectionId: text('connection_id'),
+    ai: text('ai'),
+    guidance: text('guidance'),
+    entry: jsonb('entry').$type<TrailEvent>().notNull(),
+    /** Characters of `entry`. */
+    size: integer('size').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull(),
+  },
+  table => [index('course_trail_course').on(table.courseId, table.id), index('course_trail_connection').on(table.connectionId), index('course_trail_owner').on(table.ownerId)],
 )
 
 export const releases = pgTable(
