@@ -36,13 +36,16 @@ function partNamed(page: Element, name: string, from: DOMRect): Spot | null {
   if (!part) return null
   const line = part instanceof SVGGeometryElement ? part : part.querySelector<SVGPathElement>('path'), on = line?.getScreenCTM?.()
   const length = on && part instanceof SVGElement && !part.querySelector('circle') ? line!.getTotalLength() : 0
-  if (!length) return { box: whole(part, from) }
+  // What is taken hold of is larger than it looks.
+  if (!length) return { box: whole((part.matches('.sx-hand') && part.querySelector('.sx-handle')) || part, from) }
   // A curve is drawn on past the edge of its graph, where nobody sees it.
   const graph = line!.ownerSVGElement!, edges = planeOn(graph, from), sheet = edges ?? whole(graph, from)
   const along = Array.from({ length: STEPS + 1 }, (_, n) => line!.getPointAtLength(length * n / STEPS).matrixTransform(on!))
     .map(({ x, y }) => ({ x: x - from.left, y: y - from.top })).filter(({ x, y }) => x >= sheet.x - 1 && x <= sheet.x + sheet.w + 1 && y >= sheet.y - 1 && y <= sheet.y + sheet.h + 1)
   return along.length ? { box: whole(part, from), along } : null
 }
+/** Everything that a picture of this page draws and gives a name. */
+export const spotsOn = (page: Element, from: DOMRect): Spot[] => [...page.querySelectorAll<HTMLElement | SVGElement>('[data-part]')].flatMap(({ dataset: { part } }) => (part ? partNamed(page, part, from) ?? [] : []))
 /** Where a part that can be pressed stands. */
 export function spotOf(page: Element, from: DOMRect, at: Pointed): Spot | null {
   if (at.on === 'part') return partNamed(page, at.name, from)

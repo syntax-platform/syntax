@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { useEffect, useRef, useState } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { PageDoc, PageHelp } from '@syntax-platform/course'
-import { farFrom, PickPart, tagFor } from './PickPart'
+import { farFrom, nearestTo, PickPart, tagFor } from './PickPart'
 
 beforeEach(() => vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} }))
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
@@ -20,6 +20,9 @@ it('puts the number of a line away from where it crosses another, and knows whic
 it('keeps the number of a long line of code on the page', () => {
   expect(tagFor({ box: { x: 10, y: 20, w: 380, h: 20 } }, [], 390)).toEqual({ x: 375, y: 30 })
   expect(tagFor({ box: { x: 92, y: 92, w: 16, h: 16 } }, [], 390)).toEqual({ x: 122, y: 78 })
+  // A line goes up to the right of it, so the number goes where the line is not.
+  const line = { box: { x: 60, y: 60, w: 80, h: 80 }, along: Array.from({ length: 41 }, (_, n) => ({ x: 60 + n * 2, y: 140 - n * 2 })) }
+  expect(farFrom(line, tagFor({ box: { x: 92, y: 92, w: 16, h: 16 } }, [line], 390))).toBeGreaterThan(25)
 })
 
 const page: PageDoc = { id: 'p', kind: 'choose-one', before: [{ figure: { type: 'code', language: 'python', code: 'a = 1\nb = 2' } }], input: { prompt: 'What is b?' } } as never
@@ -50,4 +53,12 @@ it('lets a wrong part go and stops asking at the right one', () => {
 it('asks nothing of the picture when a part of it is not there', () => {
   render(<Lesson parts={[{ on: 'line 2' }, { on: 'blue line', say: 'Not that.' }]} />)
   expect(screen.queryByTestId('help-parts')).toBeNull()
+})
+
+it('takes a press for what is nearest, also beside the number of another part', () => {
+  const point = { spot: { box: { x: 92, y: 92, w: 16, h: 16 } }, tag: { x: 78, y: 78 } }, line = { spot: { box: { x: 100, y: 120, w: 60, h: 0 } }, tag: { x: 116, y: 120 } }
+  expect(nearestTo({ x: 100, y: 102 }, [point, line], [])).toBe(0)
+  expect(nearestTo({ x: 114, y: 116 }, [point, line], [])).toBe(1)
+  expect(nearestTo({ x: 100, y: 102 }, [point, line], [0])).toBe(1)
+  expect(nearestTo({ x: 300, y: 300 }, [point, line], [])).toBe(-1)
 })
