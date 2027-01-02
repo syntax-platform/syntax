@@ -2,9 +2,9 @@
 // address, after the #, `{"set":{…},"hide":[…],"goal":{…},"shown":true}`, and does only what the simulation's own file names, so an address from
 // anybody else can do no more than a hand on the screen. After that it says when somebody takes hold of the simulation, and
 // what the things a goal can ask for are, each time Syntax asks. scripts/simulations.mjs puts it there.
-import { readingsOf, type Inside, type Screen, type Simulation, type Thing } from './define.js'
+import { COLOURS, readingsOf, type Colours, type Inside, type Screen, type Simulation, type Stage, type Thing } from './define.js'
 import { meets, type Reading, type Wanted } from './goal.js'
-import { inWholes, followsFrom, needsDecimals, placesFor, settle, slides, typedIn } from './steady.js'
+import { inWholes, followsFrom, needsDecimals, placesFor, settle, slides, controlsIn } from './steady.js'
 
 declare const phet: any
 type Program = Inside['model']
@@ -107,17 +107,19 @@ function reach(goal: Record<string, Wanted>, { set: opened = {}, hide = [] }: As
 
 /** PhET reads every message as JSON, so this is it. */
 const LOOK = '{"syntax":"look"}'
-/** And how a number that was typed begins. */
+/** And how what was typed or chosen begins, and the colours of the page. */
 const PUT = '{"syntax":"put"'
+const WEAR = '{"syntax":"wear"'
 /** Tab only goes past. */
 const PASSES = new Set(['Tab', 'Shift', 'Control', 'Alt', 'Meta'])
 /** The page it stands in can be at any address, and nothing that is said here is a secret. */
 const tell = (said: object) => parent.postMessage(JSON.stringify(said), '*')
 
 /** Drawn just before the next frame is, so nobody sees a number between two that it clicks to. */
-function keepSteady({ goal, hide }: Asked, screen: Screen, inside: Inside, display: Program) {
+function keepSteady({ goal, hide }: Asked, screen: Screen, inside: Inside, display: Program, dress?: () => void) {
   const hands = Object.entries(screen.set ?? {}).flatMap(([name, thing]) => (slides(thing) ? [{ name, thing, stood: thing.look!(inside) }] : []))
-  const after = followsFrom(screen, goal), typed = typedIn(screen, goal, hide), whole = !needsDecimals(goal)
+  const after = followsFrom(screen, goal), controls = controlsIn(screen, goal, hide), whole = !needsDecimals(goal)
+  const say = () => tell({ syntax: 'at', at: Object.fromEntries(controls.map(name => [name, screen.set![name]!.look?.(inside) ?? null])) })
   let held = false
   const hold = (is: boolean) => () => { held = is }
   addEventListener('pointerdown', hold(true), true)
@@ -130,7 +132,7 @@ function keepSteady({ goal, hide }: Asked, screen: Screen, inside: Inside, displ
       if (held && hand.name in goal) settle(inside, hand.thing, hand.thing, placesFor(hand.name, goal))
       else if (held && hand.thing.whole) settle(inside, hand.thing, after?.thing, after?.places ?? 0)
       hand.stood = hand.thing.look!(inside)
-      if (hand.name === typed) tell({ syntax: 'at', at: hand.stood })
+      if (controls.includes(hand.name)) say()
     }
     const written = whole ? screen.numbers?.(inside) ?? [] : []
     if (!written.length) return
@@ -142,16 +144,19 @@ function keepSteady({ goal, hide }: Asked, screen: Screen, inside: Inside, displ
   }
   const draw = display.updateDisplay
   display.updateDisplay = function (...all: unknown[]) {
-    try { steady() } catch (error) { console.error('Syntax could not steady it.', error) }
+    try { steady(); dress?.() } catch (error) { console.error('Syntax could not steady it.', error) }
     return draw.apply(this, all)
   }
-  const box = typed === undefined ? undefined : screen.set![typed]
-  if (box?.kind !== 'number') return
-  tell({ syntax: 'at', at: box.look!(inside) })
+  if (!controls.length) return
+  say()
   addEventListener('message', ({ source, data }) => {
     if (source !== parent || typeof data !== 'string' || !data.startsWith(PUT)) return
-    const { to } = JSON.parse(data)
-    if (typeof to === 'number' && to >= box.from && to <= box.to) { box.put!(inside, to); tell({ syntax: 'touched' }) }
+    const { name, to } = JSON.parse(data), thing = controls.includes(name) ? screen.set![name]! : undefined
+    if (thing?.kind === 'number' && typeof to === 'number' && to >= thing.from && to <= thing.to) thing.put!(inside, to)
+    else if (thing?.kind === 'choice' && thing.of.includes(to)) thing.put!(inside, to)
+    else return
+    say()
+    tell({ syntax: 'touched' })
   })
 }
 
@@ -171,6 +176,41 @@ function answerFor(screen: Screen, inside: Inside) {
 /** The first words in PhET's bar are its name. */
 const nameIn = (part: Program): Program => (typeof (part.string ?? part.text) === 'string' ? part : (part.children ?? []).reduce((found: Program, child: Program) => found ?? nameIn(child), undefined))
 
+/** The drawing alone, as large as the picture is. PhET lays its screen out again each time the window changes. */
+function standAlone(stage: Stage, inside: Inside, sim: Program) {
+  const { view } = inside, kept = new Set(stage.shows(inside))
+  const leave = (part: Program): boolean => {
+    if (kept.has(part)) return true
+    const stays = (part.children ?? []).map((child: Program) => [child, leave(child)] as const)
+    if (!stays.some(([, stay]: readonly [Program, boolean]) => stay)) return false
+    for (const [child, stay] of stays) if (!stay) child.visible = false
+    return true
+  }
+  leave(view)
+  sim.navigationBar.visible = false
+  const { left, top, right, bottom } = stage.frame(inside)
+  let px = 1, dress = () => {}
+  const { constructor: Bounds } = view.layoutBounds, { constructor: Matrix } = view.matrix
+  view.layout = () => {
+    const wide = innerWidth, high = innerHeight, scale = Math.min(wide / (right - left), high / (bottom - top))
+    px = 1 / scale
+    view.matrix = Matrix.rowMajor(scale, 0, wide / 2 - scale * (left + right) / 2, 0, scale, high / 2 - scale * (top + bottom) / 2, 0, 0, 1)
+    view.visibleBoundsProperty.value = view.parentToLocalBounds(new Bounds(0, 0, wide, high))
+  }
+  view.layout()
+  addEventListener('message', ({ source, data }) => {
+    if (source !== parent || typeof data !== 'string' || !data.startsWith(WEAR)) return
+    const { colours } = JSON.parse(data)
+    if (!COLOURS.every(name => /^[#\w(), .%/]+$/.test(colours?.[name]))) return
+    const { Color } = inside.names.scenery
+    const ours = Object.fromEntries(COLOURS.map(name => [name, Color.toColor(colours[name])])) as Record<keyof Colours, Program>
+    sim.screens.at(-1).backgroundColorProperty.value = ours.paper
+    dress = () => stage.dress?.(inside, ours, px)
+  })
+  tell({ syntax: 'stands' })
+  return () => dress()
+}
+
 /** When it is whole, which is before it is first shown, and again each time its own Reset All is pressed. */
 export function arrangeWhenReady(simulation: Simulation) {
   const asked = new URLSearchParams(location.search)
@@ -189,7 +229,7 @@ export function arrangeWhenReady(simulation: Simulation) {
     nameIn(sim.navigationBar)?.setVisible(false)
     if (wanted.shown) try { reach(wanted.goal, wanted, screen, inside) } catch (error) { console.error('Syntax could not show the answer.', error) }
     answerFor(screen, inside)
-    keepSteady(wanted, screen, inside, sim.display)
+    keepSteady(wanted, screen, inside, sim.display, screen.stage && standAlone(screen.stage, inside, sim))
     for (const button of inside.parts(part => 'disposeResetAllButton' in part || 'disposeResetAllButton' in (part.parent ?? {}))) button.addListener?.(() => setTimeout(() => arrange(wanted, screen, inside)))
   }, 10)
   setTimeout(() => clearInterval(look), 60_000)

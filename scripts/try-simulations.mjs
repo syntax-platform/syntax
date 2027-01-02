@@ -47,6 +47,9 @@ await Promise.all(Array.from({ length: AT_ONCE }, async () => {
       await page.goto(`http://localhost:${server.address().port}/${file}?${new URLSearchParams({ screens: String(screen.n), homeScreen: 'false', yotta: 'false', audio: 'muted' })}#${encodeURIComponent(JSON.stringify(syntax))}`, { timeout: PATIENCE_MS })
       await page.waitForFunction(() => globalThis.phet?.joist?.sim?.screens?.at(-1)?._view, null, { timeout: PATIENCE_MS })
       await page.waitForTimeout(1800)
+      // A drawing that stands alone waits for the colours of the page.
+      if (screen.stage) await page.evaluate(colours => postMessage(JSON.stringify({ syntax: 'wear', colours }), '*'), { paper: '#f4f5f7', ink: '#111318', quiet: '#8b93a3', one: '#1d55ee', two: '#d9601a' })
+      await page.waitForTimeout(200)
       const now = await page.evaluate(look)
       for (const [name, thing] of readable(screen)) if (!same(thing, thing.put && syntax.set[name], now[name])) faults.push(`"${name}" was set to ${syntax.set[name]} and reads ${now[name]}.`)
       if (process.env.READINGS) console.log(`${name} "${key}" ${JSON.stringify(now)}`)

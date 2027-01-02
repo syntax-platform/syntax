@@ -5,7 +5,7 @@ import { typesFor } from '../src/offered.js'
 import { tidyPages } from '../src/plan.js'
 import { count, measured, readingsOf, type Inside, type Thing } from '../src/lesson-types/core/simulation/define.js'
 import type { SimulationInput } from '../src/lesson-types/core/simulation/index.js'
-import { ALL_SIMULATIONS, simulationAt, simulationsAbout, SIMULATIONS, typedOn } from '../src/lesson-types/simulations.js'
+import { ALL_SIMULATIONS, controlsOn, simulationAt, simulationsAbout, SIMULATIONS } from '../src/lesson-types/simulations.js'
 import { goalInWords, meets, missInWords, tidySum } from '../src/lesson-types/core/simulation/goal.js'
 import { inWholes, settle } from '../src/lesson-types/core/simulation/steady.js'
 
@@ -138,11 +138,25 @@ describe('a simulation is judged by what stands in it', () => {
   })
   it('lets a decimal be typed only where the question has one', () => {
     const glass = { name: 'bending-light', screen: 'tools', prompt: 'Aim the laser.', steps: ['Turn it.'] }
-    expect(typedOn({ ...glass, goal: { 'angle-under': 30 } })).toBeUndefined()
-    expect(typedOn({ ...glass, goal: { 'angle-under': 25.5 } })).toMatchObject({ label: 'Angle of the laser from the dashed line', unit: '°', from: 0, to: 85 })
+    expect(controlsOn({ ...glass, goal: { 'angle-under': 30 } })).toEqual([])
+    expect(controlsOn({ ...glass, goal: { 'angle-under': 25.5 } })).toMatchObject([{ name: 'angle', label: 'Angle of the laser from the dashed line', unit: '°', from: 0, to: 85 }])
     // PhET keeps the points of a line on whole numbers, so a slope of 1.5 is reached by hand.
-    expect(typedOn({ ...glass, name: 'graphing-lines', screen: 'slope', goal: { slope: 1.5 } })).toBeUndefined()
+    expect(controlsOn({ ...glass, name: 'graphing-lines', screen: 'slope', goal: { slope: 1.5 } })).toEqual([])
     const { 'angle-under': under } = ALL_SIMULATIONS['bending-light']!.screens.tools!.tells!
     expect([25.37, 25.49].map(now => meets(under!, 25.5, now))).toEqual([false, true])
+  })
+  it('puts what has to change under a drawing that stands alone, because PhET has no buttons there', () => {
+    const bench = { name: 'geometric-optics', prompt: 'Where is it?', steps: ['Drag the arrow.'] }
+    const named = (goal: SimulationInput['goal'], screen = 'lens') => controlsOn({ ...bench, screen, goal }).map(({ name }) => name)
+    expect(named({ magnification: 1 })).toEqual(['distance'])
+    expect(named({ 'focal-length': 60 })).toEqual(['focal-length'])
+    expect(named({ lens: 'diverging', image: 'virtual' })).toEqual(['lens', 'distance'])
+    for (const { screens } of Object.values(ALL_SIMULATIONS)) for (const { stage, set = {} } of Object.values(screens)) for (const held of stage?.held ?? []) expect(set[held]).toMatchObject({ kind: 'number' })
+  })
+  it('leaves a hand where it is when a whole number is far away', () => {
+    const inside = { model: { far: 200 } } as unknown as Inside
+    const hand = count(40, 220, 'the distance', ({ model }, to) => { model.far = to }, { look: ({ model }) => model.far, near: 2 }) as Thing & { kind: 'number' }
+    settle(inside, hand, measured(0, 20, 'the size', ({ model }) => 80 / (model.far - 80), { near: 0.05 }), 0)
+    expect(inside.model.far).toBe(200)
   })
 })

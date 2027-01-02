@@ -64,7 +64,7 @@ Only when asked. One concern each, with a title like `fix(lesson): keep graph sl
 
 | For | Read first |
 | --- | --- |
-| Anything a learner sees, handles or reads in a lesson | [lesson-types](.claude/skills/lesson-types/SKILL.md), which names the skill for the job: [plan](.claude/skills/plan-lesson-type/SKILL.md), [build](.claude/skills/build-lesson-type/SKILL.md), [lay out](.claude/skills/lay-out-lesson/SKILL.md), [judge](.claude/skills/judge-lesson-type/SKILL.md) or [remove](.claude/skills/remove-lesson-type/SKILL.md) |
+| Anything a learner sees, handles or reads in a lesson | [lesson-types](.claude/skills/lesson-types/SKILL.md), which names the skill for the job: [find a library](.claude/skills/find-a-library/SKILL.md) first, then [plan](.claude/skills/plan-lesson-type/SKILL.md), [build](.claude/skills/build-lesson-type/SKILL.md), [lay out](.claude/skills/lay-out-lesson/SKILL.md), [judge](.claude/skills/judge-lesson-type/SKILL.md) or [remove](.claude/skills/remove-lesson-type/SKILL.md) |
 | Courses: format, checker, lesson types, actions | [packages/course](packages/course/README.md), [actions.ts](packages/course/src/actions.ts) |
 | Server, sign-in for AIs, live updates | [server](server/README.md), [door.ts](server/src/door.ts) |
 | MCP | [packages/mcp](packages/mcp/README.md), mounted by [mcp.ts](server/src/mcp.ts). What AIs are told is there too: plain files in [guidance](packages/mcp/guidance/README.md), sent by [teach.ts](packages/mcp/src/teach.ts). A subject is one file. syntax-mcp on GitHub is a copy: never edited |

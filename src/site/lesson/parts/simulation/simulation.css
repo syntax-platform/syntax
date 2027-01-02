@@ -16,6 +16,20 @@
   .sx-simulation-credit a:hover { text-decoration: underline; }
   .sx-simulation-grow:hover { background: var(--sx-tint-1); }
 }
+/* A drawing that stands alone wears the colours of the page, and its credit is under it. */
+.sx-simulation[data-alone] { --shape: 1.5; --wear-paper: var(--sx-tint-1); --wear-ink: var(--sx-ink); --wear-quiet: #8b93a3; --wear-one: var(--sx-accent); --wear-two: #d9601a; }
+:root[data-theme='dark'] .sx-simulation[data-alone] { --wear-two: #ff9d57; }
+@media (max-width: 639px) { .sx-simulation[data-alone] { --shape: 1.28; } }
+.sx-simulation[data-alone] .sx-simulation-stage { background: var(--wear-paper); box-shadow: none; }
+.sx-simulation[data-alone] iframe { transition: opacity 180ms ease-out; }
+.sx-simulation[data-alone]:not([data-state='open']) iframe { opacity: 0; }
+.sx-simulation[data-alone] .sx-simulation-foot { display: none; }
+.sx-simulation[data-alone] .sx-simulation-credit { bottom: 10px; left: 14px; height: auto; font-family: inherit; font-size: 12px; color: var(--sx-ink-subtle); opacity: 1; mix-blend-mode: none; }
+/* What is changed stands right under the picture on a phone, before the steps, so both are seen while it is changed. */
+.sx-simulation-do[data-alone] { display: flex; flex-direction: column; }
+.sx-simulation-do[data-alone] > :not(.sx-simulation-steps) { order: -1; margin: 16px 0 0; }
+.sx-simulation-do[data-alone] > .sx-simulation-type { justify-content: space-between; }
+.sx-simulation-choose { margin-bottom: 24px; }
 /* What to do, one thing after the other: a line leads from each number to the next. */
 .sx-simulation-steps { --dot: 30px; counter-reset: step; display: grid; margin: 16px 0 24px; padding: 0; list-style: none; font-size: 18px; font-weight: 500; line-height: 1.45; text-wrap: pretty; }
 .sx-simulation-steps > li { counter-increment: step; position: relative; display: grid; grid-template-columns: var(--dot) minmax(0, 1fr); gap: 14px; padding-bottom: 24px; }
@@ -88,4 +102,6 @@
   .sx-simulation-page > .sx-simulation { grid-area: 1 / 2 / 3 / 3; width: min(100%, (100dvh - 300px) * var(--shape)); margin: 0 auto 0 0; }
   .sx-simulation-page > :not(.sx-simulation) { grid-column: 1; }
   .sx-lesson-column .sx-simulation-page > .sx-question { text-align: left; }
+  .sx-simulation-do[data-alone] > :not(.sx-simulation-steps) { order: 0; margin: 0 0 24px; }
+  .sx-simulation-do[data-alone] > .sx-simulation-type { justify-content: flex-start; }
 }

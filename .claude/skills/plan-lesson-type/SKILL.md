@@ -5,8 +5,8 @@ description: Decide whether a lesson type should exist, and where it belongs (su
 
 # Plan a lesson type
 
-Write the answers to these five steps in a few lines and show them before you build. Types made as they came to mind are how
-we got nine that had to be ended.
+This takes half an hour, not a day. Write the answer to each step in a line or two, and show them with something real on a
+phone. Types made as they came to mind are how we got nine that had to be ended.
 
 ## 1. Must they work it out first?
 
@@ -31,10 +31,15 @@ Open `packages/course/src/lesson-types/subjects.ts`. It is the one list, with wh
 
 Only when the learner would do something that none of them lets them do is it new.
 
-## 3. Which part of the course needs it?
+## 3. Who made it already?
+
+Read [find-a-library](../find-a-library/SKILL.md) and do it now, before you think about what ours would look like. What is found
+decides the rest: what can be set, what can be read, and so what can be asked. Nothing found? Write where you looked.
+
+## 4. Which part of the course needs it?
 
 Name the course and the expectation, in the curriculum's own words: for example MPM2D, "solve systems of two linear equations".
-Read it on Ontario's curriculum site, not from memory. No expectation, no type.
+Read it in Ontario's own document, not from memory. No expectation, no type.
 List the other units of that course beside it, and what answers each: the owner wants to see the whole set and its gaps, and the
 largest gap is made first. On their computer that list is `~/syntax-work/lesson-types/HIGH-SCHOOL.md`.
 
@@ -42,11 +47,11 @@ Then find two more topics that would use it. One that serves a single question i
 
 For coding, name the track (beginner, intermediate, advanced) and the real thing people do at a keyboard that it teaches.
 
-## 4. Where does it go?
+## 5. Where does it go?
 
 | | Say | Today |
 | --- | --- | --- |
-| Subject | `core` if every subject uses it, else `maths`, `science` or `coding` | the folder, in both trees |
+| Subject | `core` if every subject uses it, else the folder of its subject | the folder, in both trees |
 | Topic | the part of the subject: algebra, optics, loops | a folder inside, once there is more than one |
 | Level | high school; or beginner, intermediate, advanced for coding | `levels` on its line in `lesson-types/subjects.ts` |
 | Grade | 9 to 12 and the course code, for school | the same line |
@@ -57,33 +62,31 @@ simulations: shared parts in `core/simulation/`, each subject's own in `maths/si
 
 All four are on the type's one line in `lesson-types/subjects.ts`, and a test fails when one is missing.
 
-## 5. How do the best do it?
+## 6. How do the best do it?
 
 Every time, before you design. Not after the owner says ours is worse.
 
 - On the owner's computer, `~/reference/brilliant/AGENTS.md` has the rules: read the **code and the lesson text**, never
-  screenshots. `readable/` has the types, `capture/content/` the lessons. For code, look at how boot.dev sets a task. For
-  science, look at PhET first: if PhET has it, we use theirs and build nothing.
+  screenshots. `readable/` has the types, `capture/content/` the lessons. For code, look at how boot.dev sets a task.
 - Write three lines in your own words: what it makes the learner do, why that works, and what ours will do.
 - Then close it and build ours. No code, sentence, number, colour or drawing of theirs goes into the repository, a prompt or an
   example.
-- No such folder on this computer? Say so. Do not work from memory and call it research.
 
 ## What you show before building
 
-Five lines and one picture:
+Six lines and one picture:
 
 1. the question, in 4 to 12 words;
 2. what they work out, and how they give it;
 3. what a wrong answer most often is, and what the reply says about it;
 4. the expectation, and two other topics;
-5. why no type we have can do it.
+5. why no type we have can do it;
+6. whose work it is made from, and its licence.
 
-The picture is a rough of the phone screen, 414 by 714, with real numbers in it. If it is crowded there, the idea holds two
+The picture is the real library on a phone screen, 414 by 714, with real numbers in it; a rough only where nothing was found. If it is crowded there, the idea holds two
 moves. Split it.
 
 ## Left out on purpose
 
 - Stories with people in them. A number from a lab, a building or a program does the same job.
-- Explanations that are films. The owner wants them later, as a system of their own.
 - Types below high school.

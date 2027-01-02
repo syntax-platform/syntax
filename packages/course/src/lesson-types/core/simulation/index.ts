@@ -5,7 +5,7 @@ import { z } from 'zod'
 import type { LessonType } from '../../../lesson-types.js'
 import { readingsOf, type Screen, type Simulations, type Thing } from './define.js'
 import { cannotWant, factsInWords, goalInWords, meets, missInWords, nameOf } from './goal.js'
-import { typedIn } from './steady.js'
+import { controlsIn } from './steady.js'
 
 const named = (names: Iterable<string>) => [...names].map(name => `"${name}"`).join(', ')
 /** What a thing can be, as an author writes it. */
@@ -96,11 +96,13 @@ const tidied = (simulations: Simulations) => <Sent extends Record<string, unknow
   return { ...sent, goal: goals, ...(Array.isArray(hide) ? { hide: hide.filter(canGo) } : {}) }
 }
 
-/** What can be typed on a page whose question needs a decimal, in the learner's words, or nothing. */
-export function typedIntoScreen(screen: Screen, { goal, hide }: SimulationInput): { label: string; unit: string; from: number; to: number } | undefined {
-  const thing = screen.set?.[typedIn(screen, goal, hide) ?? '']
-  return thing?.kind === 'number' ? { label: nameOf(thing).replace(/^the (.)/, (_, letter: string) => letter.toUpperCase()), unit: thing.unit.trim(), from: thing.from, to: thing.to } : undefined
-}
+/** Something a learner types or chooses under the picture, in the words of a learner. */
+export type Control = { name: string; label: string } & ({ unit: string; from: number; to: number } | { of: readonly string[] })
+export const controlsOfScreen = (screen: Screen, { goal, hide }: SimulationInput): Control[] => controlsIn(screen, goal, hide).flatMap((name): Control[] => {
+  const thing = screen.set![name]!
+  const said = { name, label: nameOf(thing).replace(/^the (.)/, (_, letter: string) => letter.toUpperCase()) }
+  return thing.kind === 'number' ? [{ ...said, unit: thing.unit.trim(), from: thing.from, to: thing.to }] : thing.kind === 'choice' ? [{ ...said, of: thing.of }] : []
+})
 
 /** `now` is what stood in it at the last look. `touched`: it was changed since it opened, or since it was last wrong. */
 export const SimulationAnswer = z.strictObject({ now: z.record(z.string(), Reading), touched: z.boolean() })

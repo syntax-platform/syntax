@@ -1,6 +1,6 @@
 ---
 name: lesson-types
-description: Start here before you make, change, restyle or judge anything a learner sees or handles in a lesson. Gives what a good lesson type is, the rules broken most often, and which of the five other lesson skills to read for the job in hand.
+description: Start here before you make, change, restyle or judge anything a learner sees or handles in a lesson. Gives what a good lesson type is, the rules broken most often, and which of the six other lesson skills to read for the job in hand.
 ---
 
 # Lesson types: start here
@@ -13,6 +13,7 @@ first day, and nine types made in two days were all ended within the week.
 
 | You are going to | Read |
 | --- | --- |
+| make anything for a school subject | [find-a-library](../find-a-library/SKILL.md), first |
 | add a type, or decide whether an idea should be one | [plan-lesson-type](../plan-lesson-type/SKILL.md) |
 | write or change its code | [build-lesson-type](../build-lesson-type/SKILL.md) |
 | place or size anything on the page | [lay-out-lesson](../lay-out-lesson/SKILL.md) |

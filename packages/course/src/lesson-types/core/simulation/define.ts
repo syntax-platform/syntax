@@ -67,6 +67,25 @@ export const counted = (from: number, to: number, says: Said, look: Look<number>
 export const measured = (from: number, to: number, says: Said, look: Look<number>, more: Omit<Reading, 'look'> = {}) => amount(from, to, says, NOTHING, { look, ...more })
 export const isSo = (says: Said, look: Look<boolean>) => onOff(says, NOTHING, look)
 
+/** The page's own colours, as they are now, each a colour as PhET keeps one: what is under the picture, its lines, its quiet lines, and the two that stand out. */
+export const COLOURS = ['paper', 'ink', 'quiet', 'one', 'two'] as const
+export type Colours = Readonly<Record<(typeof COLOURS)[number], string>>
+export interface Box { left: number; top: number; right: number; bottom: number }
+
+/** PhET's drawing by itself, as large as the picture and in our colours. Its panels, buttons and bar are not there: what a
+ *  learner changes is in the drawing, or is one of our controls under it. */
+export interface Stage {
+  /** The parts that stay. All others are left out. */
+  shows(inside: Inside): Program[]
+  /** The piece of it that fills the picture, in the units of PhET's whole screen. */
+  frame(inside: Inside): Box
+  /** Puts our colours, line widths and sizes on it. `px` is one pixel of the page in its units, so a line can be as thick on a
+   *  phone as on a computer. It is called before every picture, because PhET draws some parts anew. */
+  dress?(inside: Inside, colours: Readonly<Record<keyof Colours, Program>>, px: number): void
+  /** What a hand moves in the drawing itself, by its name in `set`. The first has its number under the picture. */
+  held: readonly string[]
+}
+
 export interface Screen {
   /** PhET's place for it, counted from 1. */
   n: number
@@ -75,7 +94,9 @@ export interface Screen {
    *  and would say glass where there is water. */
   opens: string
   /** What PhET would pick by chance, so that every learner has the same one. What a lesson sets goes over it. */
-  starts?: Readonly<Record<string, string | number>>
+  starts?: Readonly<Record<string, string | number | boolean>>
+  /** With it the page shows the drawing alone. Without it, PhET's whole screen. */
+  stage?: Stage
   /** How it can stand when it opens. They are put in this order, so what depends on another comes after it. */
   set?: Readonly<Record<string, Thing>>
   /** What can be read off it besides what `set` names, so that a goal can ask for it. */
