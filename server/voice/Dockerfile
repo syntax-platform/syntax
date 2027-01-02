@@ -18,7 +18,9 @@ RUN pip install --no-cache-dir --no-deps misaki==0.9.4 && pip install --no-cache
 COPY --from=model /model ./model
 COPY say.py serve.py profile.json ./
 RUN python -m compileall -q . && useradd speaker
-ENV PYTHONUNBUFFERED=1 MALLOC_ARENA_MAX=2 THREADS=2 HOST=:: PORT=8880
+# Memory goes back the moment it is free. Without this a long sentence takes 650 MB and not 110, and is ended at 1 GB.
+ENV MALLOC_MMAP_THRESHOLD_=65536 MALLOC_TRIM_THRESHOLD_=65536 MALLOC_ARENA_MAX=2
+ENV PYTHONUNBUFFERED=1 THREADS=2 HOST=:: PORT=8880
 USER speaker
 EXPOSE 8880
 CMD ["python", "serve.py"]

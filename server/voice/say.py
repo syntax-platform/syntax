@@ -38,10 +38,15 @@ with open(f'{HERE}/vocab.json') as file:
 STYLES = np.load(f'{HERE}/{PROFILE["voice"]}.npy')
 
 
+# It would tell its maker how it is used.
+ort.disable_telemetry_events()
+
+
 def part(name):
     settings = ort.SessionOptions()
     # What a long sentence took is given back, and the weights stay in their file until they are read.
     settings.enable_cpu_mem_arena = False
+    settings.enable_mem_pattern = False
     settings.add_session_config_entry('session.disable_prepacking', '1')
     settings.intra_op_num_threads = int(os.environ.get('THREADS', 0))
     session = ort.InferenceSession(f'{HERE}/{name}.onnx', settings, providers=['CPUExecutionProvider'])

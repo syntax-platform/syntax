@@ -103,7 +103,7 @@ export function createApp(
   app.get('/health', async c => {
     try {
       await db.execute(sql`select 1`)
-      return c.json({ ok: true, db: 'ok', uptimeSec: Math.floor((Date.now() - startedAt) / 1000), commit })
+      return c.json({ ok: true, db: 'ok', uptimeSec: Math.floor((Date.now() - startedAt) / 1000), commit, voice: voice !== null })
     } catch (error) {
       log('error', 'health.db_failed', { error: error instanceof Error ? error.message : String(error) })
       return c.json({ ok: false, db: 'error', commit }, 503)
