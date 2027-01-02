@@ -40,7 +40,7 @@ const UNMEASURED: Sheet = { width: 400, height: 340 }
 const letters = (range: Range) => Math.max(...[range.min, range.max, (range.min + range.max) / 2].map(value => format(round(value, 0.1)).length))
 
 /** What is held on a graph reaches this far from its middle. */
-const REACH = 24
+const REACH = 21
 /** How far the paper goes on past its last number, and the same on a small sheet. */
 const ON = 14
 const ON_SMALL = 8
@@ -51,25 +51,27 @@ export const isLow = ({ small, height }: Pick<View, 'small' | 'height'>) => !!sm
 export const smallFoot = (y: Range, sheet?: Sheet) => (y.min >= 0 ? (sheet?.text ?? 16) + 14 : 2)
 export const isSmall = ({ height }: { height: number }) => height < SMALL
 
-/** A sheet this wide is a computer's. On a narrower one, this much stays free at each side. */
-const WIDE_SHEET = 560
+/** This much stays free at each side of a plane that fills its sheet. */
 const EDGE = 20
+
+/** The shortest step a finger can work with, where only the look of a slope is lost by making it longer. */
+const LEAST = 20
 
 /** Steeper than this, the two axes count such different things that no shape is kept. */
 const STEEPEST = 4
 
-/** Equal steps along both axes. An angle or a length is only right with them, so there they hold however flat or steep it is. */
-export type Even = boolean | 'always'
+/** Equal steps along both axes. An angle or a length is only right with them, so there they hold however flat or steep it is (`always`). Where all that is drawn is `straight`, a very low sheet gives them up. */
+export type Even = boolean | 'always' | 'straight'
 
 /** Whether a plane keeps square units: `even` asks for them, and a very flat or steep one has them only `always`. */
 export const isSquare = (x: Range, y: Range, even: Even) => {
   if (even === 'always') return true
   const shape = (y.max - y.min) / (x.max - x.min)
-  return even && shape >= 0.28 && shape <= 1.15
+  return even && shape >= 0.28 && shape <= 1.5
 }
 
 /** `even` asks for square units, which keep a circle round and a right angle right. `clear` names the axes that a handle
- *  starts on, whose numbers stand clear of it. `tall` is a graph with the height of a page, where a step across is never
+ *  may stand on, whose numbers stand clear of it. `tall` is a graph with the height of a page, where a step across is never
  *  more than two steps up, so a climb looks like the climb it is. `foot` is what a figure on a low screen needs under it,
  *  in place of the room for the numbers of its axes, and a drawing without axes is the `whole` picture. */
 export function viewOf(x: Range, y: Range, { width, height, text = width >= 560 ? 18 : 16 }: Sheet = UNMEASURED, even: Even = true, clear: { x?: boolean; y?: boolean } = {}, tall = false, foot?: number, whole = false): View {
@@ -84,10 +86,11 @@ export function viewOf(x: Range, y: Range, { width, height, text = width >= 560 
   const over = foot !== undefined ? 8 : height < SMALL ? 16 : 20
   const under = foot ?? (y.min >= 0 ? below + 8 : 6)
   const wide = Math.max(80, whole ? width : width - before - after - on.left - past)
-  const high = Math.max(foot === undefined ? 80 : 40, height - over - under - on.bottom - past)
+  const high = Math.max(40, height - over - under - on.bottom - past)
   const [reach, rise] = [x.max - x.min, y.max - y.min]
   const unit = Math.min(wide / reach, high / rise)
-  const square = isSquare(x, y, even)
+  // So low that two points a step apart would lie on each other, its width is worth more than equal squares.
+  const square = isSquare(x, y, even) && (even !== 'straight' || unit >= LEAST)
   const up = square ? unit : high / rise
   const across = square ? unit : tall && even && rise > reach && rise <= reach * STEEPEST ? Math.min(wide / reach, up * 2) : wide / reach
   const left = (whole ? 0 : before + on.left) + (wide - across * reach) / 2
@@ -106,13 +109,12 @@ export function viewOf(x: Range, y: Range, { width, height, text = width >= 560 
   }
 }
 
-/** On a phone the paper of a square plane is as wide as the page, so the graph never stands as a stamp in the middle of
- *  it. The steps stay as long as they were. An axis that starts at its corner goes on at its other end only. */
+/** The paper of a square plane is as wide as its room, so the graph never stands as a stamp in the middle of it. The steps stay as long as they were. An axis that starts at its corner goes on at its other end only. */
 export function filledAcross(view: View, again: (x: Range) => View): View {
   const { x, scale: [across, up], width, left, right } = view
-  if (width >= WIDE_SHEET || Math.abs(across - up) > 0.01) return view
+  if (Math.abs(across - up) > 0.01) return view
   const ruled = rulesOf(view).across.step
-  const step = ruled === 2 ? 1 : ruled
+  const step = ruled === 2 || ruled === 5 ? 1 : ruled
   const sides = x.min < 0 && x.max > 0 ? 2 : 1
   const more = Math.floor((width - (right - left) - 2 * EDGE) / (across * step * sides)) * step
   if (more <= 0) return view
@@ -167,7 +169,7 @@ const FEW = 12
 const isFew = ({ min, max }: Range) => max - min >= 3 && max - min <= FEW
 
 /** The size of the numbers on the axes. Beside lengths, which are the point of a figure, they are quiet. */
-export const countSize = ({ figure, text }: View) => (figure ? text - 2 : text)
+export const countSize = ({ figure, small, text }: View) => (figure ? text - 2 : small ? text : Math.round(text * 0.86))
 
 /** How far apart the numbers of a quiet graph stand at least. */
 const APART = 40

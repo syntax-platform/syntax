@@ -1,5 +1,6 @@
 // Points to choose from: each a dot in a quiet ring, with room for a finger round it.
 import type { MouseEvent } from 'react'
+import { signPath } from '../core/Handle'
 
 export interface PointPick {
   says: string
@@ -32,7 +33,7 @@ export function Picks({ picks, places, closed, quiet }: { picks: PointPick[]; pl
           style={{ left: places[i]!.x, top: places[i]!.y }}
           onClick={press(i)}
         >
-          <i />
+          {!quiet && look && look !== 'chosen' ? <svg viewBox="-13 -13 26 26" aria-hidden="true"><path d={signPath(look)} /></svg> : <i />}
         </button>
       ))}
     </div>

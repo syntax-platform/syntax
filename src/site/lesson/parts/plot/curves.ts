@@ -39,6 +39,30 @@ export function sampled(fn: (x: number) => number, { y: up, sx, sy, toX, left, r
   return runs
 }
 
+/** A line as it is drawn: it may stop before the edge. */
+export const runsOf = ({ to }: { to?: number }, fn: (x: number) => number, view: View) => sampled(to === undefined ? fn : x => (x <= to + 1e-9 ? fn(x) : NaN), view)
+
+/** How clear of its line a name stands. */
+const OFF_LINE = 11
+/** Where the name of a line can stand: along it, near its ends first, on either side, with its nearest corner just clear. */
+export function alongLine(runs: [number, number][][], { left, right, top, bottom }: View, wide: number, high: number): Spot[] {
+  const seen = runs.flat().filter(([x, y]) => x >= left && x <= right && y >= top && y <= bottom)
+  if (seen.length < 8) return []
+  const share = (part: number) => Math.sign(part) * Math.min(1, Math.abs(part) / 0.35)
+  return [0.95, 0.05, 0.87, 0.13, 0.78, 0.22, 0.68, 0.32, 0.58, 0.42].flatMap((part, i) => {
+    const at = Math.round(part * (seen.length - 1))
+    const [x, y] = seen[at]!
+    const [from, to] = [seen[Math.max(0, at - 3)]!, seen[Math.min(seen.length - 1, at + 3)]!]
+    const far = Math.hypot(to[0] - from[0], to[1] - from[1]) || 1
+    const [nx, ny] = [(to[1] - from[1]) / far, -(to[0] - from[0]) / far]
+    return [1, -1].map((side, k): Spot => {
+      const [mx, my] = [x + side * (nx * OFF_LINE + share(nx) * wide / 2), y + side * (ny * OFF_LINE + share(ny) * high / 2)]
+      const past = Math.max(0, left - mx + wide / 2, mx + wide / 2 - right, top - my + high / 2, my + high / 2 - bottom)
+      return { x: mx, y: my, anchor: 'middle', cost: i * 1.5 + k + past }
+    })
+  })
+}
+
 export const byHand = (id: string, size: number, text: string, { x, y }: { x: number; y: number }, first: Spot[] = []): Label => ({
   id, text, size,
   spots: [...first, { x, y: y - 40, anchor: 'middle', cost: -12 }, { x: x + 18, y: y - 38, anchor: 'start', cost: -9 }, { x: x - 18, y: y - 38, anchor: 'end', cost: -8 }, { x: x + 34, y, anchor: 'start', cost: -4 }, { x: x - 34, y, anchor: 'end', cost: -4 }, { x, y: y + 44, anchor: 'middle' }, { x: x + 18, y: y + 42, anchor: 'start' }, { x: x - 18, y: y + 42, anchor: 'end' }],

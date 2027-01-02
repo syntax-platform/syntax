@@ -69,6 +69,7 @@ const Curve = z
     label: Short(40).optional(),
     color: Color.optional(),
     after: z.boolean().optional().describe('True keeps the curve hidden until the page is over, then draws it through what the learner placed.'),
+    to: z.number().finite().optional().describe('Where the line stops, across: 3 ends it at x = 3, for what has happened so far. Left out, it runs to the edge.'),
   })
   .strict()
 
@@ -105,13 +106,14 @@ export const plotInputShape = z
     prompt: z.string().min(1, 'The question cannot be empty.').max(400),
     x: Range.default({ min: -5, max: 5 }),
     y: Range.default({ min: -5, max: 5 }),
-    curves: z.array(Curve).max(3, 'Draw at most 3 curves.').default([]),
+    curves: z.array(Curve).max(6, 'Draw at most 6 curves.').default([]),
     sliders: z.array(Slider).max(3, 'Give at most 3 sliders.').default([]),
     points: z.array(Point).max(6, 'Give at most 6 points.').default([]),
     /** Drawn from the points and sliders, so they follow the learner's hand. */
     shapes: z.array(Shape).max(12, 'Draw at most 12 shapes.').optional(),
     /** False leaves only the axes, for a picture that is about its shape. */
     grid: z.boolean().optional(),
+    square: z.literal(true).optional().describe('True makes a step across as long as a step up, where the look of a shape on named axes matters. Left out, a graph takes all its room, and keeps the same size from page to page.'),
     /** One line under the plot. A formula in braces is worked out live: "Area {B.x * C.y / 2}". */
     caption: Short(120).optional(),
     ratios: z.array(Ratio).max(3, 'Give at most 3 ratios.').optional().describe('Live maths under the graph: one length over another and what they make, following the drag.'),
@@ -333,6 +335,9 @@ export function runsStraight({ x: { min, max }, y }: PlotInput, f: (x: number) =
   return [0.5, 0.3].every(part => Math.abs(f(min) + (f(max) - f(min)) * part - f(min + (max - min) * part)) < (y.max - y.min) * 1e-6)
 }
 
+/** The colours of curves whose author gave them none, in their order. */
+export const CURVE_COLORS = ['blue', 'orange', 'teal', 'violet', 'gray', 'blue'] as const
+
 /** What each curve is called where its author gave it no name: "the line", or "the blue line" among several. */
 export function curveNames(input: PlotInput, values: Record<string, number>): string[] {
   const curves = curvesAt(input, values)
@@ -340,7 +345,7 @@ export function curveNames(input: PlotInput, values: Record<string, number>): st
     if (label) return label
     const word = runsStraight(input, curves[name]!) ? 'line' : 'curve'
     if (input.curves.filter(curve => !curve.after).length < 2) return `the ${word}`
-    return input.curves.some(curve => curve.color) ? `${color ?? 'other'} ${word}`.replace(/^/, 'the ') : `the ${['blue', 'orange', 'dark'][i]} ${word}`
+    return input.curves.some(curve => curve.color) ? `the ${color ?? 'other'} ${word}` : `the ${(input.curves.length > 3 ? CURVE_COLORS : ['blue', 'orange', 'dark'])[i]} ${word}`
   })
 }
 

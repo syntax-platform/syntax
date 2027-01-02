@@ -1,7 +1,7 @@
 // One number the learner slides, on every page that has one. The browser's own slider is there for the keyboard and for
 // whoever hears the page; the hand takes hold of the handle that is drawn.
 import { useId, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
-import { HANDLE, HandleFace } from './Handle'
+import { HANDLE, HandleFace, type Sign } from './Handle'
 import { useHold, type HoldCue } from './useHold'
 import { snap } from './stepping'
 import './slider.css'
@@ -17,6 +17,7 @@ export interface SliderProps {
   disabled: boolean
   using?: boolean
   cue?: HoldCue
+  sign?: Sign
   onChange(value: number): void
   /** True when the learner takes hold of it, false when they leave it. */
   onUse?(using: boolean): void
@@ -30,7 +31,7 @@ export const SEEN = 13
 /** As near as this to the middle of the handle, a press takes it where it is. Further off, it comes to the finger. */
 const NEAR = 30
 
-export function Slider({ label, says, min, max, step, value, disabled, using, cue, onChange, onUse, before, after }: SliderProps) {
+export function Slider({ label, says, min, max, step, value, disabled, using, cue, sign, onChange, onUse, before, after }: SliderProps) {
   const id = useId()
   const input = useRef<HTMLInputElement>(null)
   const long = useRef(1)
@@ -87,7 +88,7 @@ export function Slider({ label, says, min, max, step, value, disabled, using, cu
           />
           <span className="sx-slider-line" aria-hidden="true"><i /></span>
           {count <= SEEN ? <span className="sx-slider-stops" aria-hidden="true">{Array.from({ length: count }, (_, i) => <i key={i} />)}</span> : null}
-          <span className="sx-slider-hand" data-held={held || undefined} data-locked={disabled || undefined} aria-hidden="true"><HandleFace lean={lean} /></span>
+          <span className="sx-slider-hand" data-held={held || undefined} data-locked={disabled || undefined} aria-hidden="true"><HandleFace lean={lean} sign={sign} /></span>
         </span>
         {after}
       </span>
