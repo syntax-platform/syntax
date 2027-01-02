@@ -56,18 +56,14 @@ export function holdMarks(text: string): { text: string; marks: string[] } {
   let fence: string | null = null
   while (i < text.length) {
     if (i === 0 || text[i - 1] === '\n') {
-      const line = text.slice(i, text.indexOf('\n', i) === -1 ? text.length : text.indexOf('\n', i))
-      const open = FENCE.exec(line.trim())
-      if (fence) {
-        out += line
-        i += line.length
-        if (line.trim().startsWith(fence)) fence = null
-        continue
-      }
-      if (open) {
-        fence = open[1]!
-        out += line
-        i += line.length
+      const end = text.indexOf('\n', i) + 1 || text.length
+      const line = text.slice(i, end).trim()
+      const open = FENCE.exec(line)
+      if (fence || open) {
+        if (!fence) fence = open![1]!
+        else if (line.startsWith(fence)) fence = null
+        out += text.slice(i, end)
+        i = end
         continue
       }
     }
