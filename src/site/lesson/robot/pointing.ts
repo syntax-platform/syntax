@@ -50,14 +50,25 @@ export function spotOf(page: Element, from: DOMRect, at: Pointed): Spot | null {
   return at.on === 'line' || at.on === 'code' ? codeOn(page, from, at) : null
 }
 
-interface Line { on: Element; nodes: Text[]; code: string }
+interface Line { on: Element; nodes: Text[]; code: string; printed: boolean }
 /** The lines of each program on the page, and what a program has printed. */
 function programOn(page: Element): Line[] {
   const lines = [...page.querySelectorAll('.sx-code-panel .sx-code-line, .sx-code-panel .cm-line')]
   return [...(lines.length ? lines : page.querySelectorAll('.sx-code-panel pre, .sx-code-panel code')), ...page.querySelectorAll('.sx-lesson-output')].map(on => {
     const nodes = textIn(on, '.sx-code-number, .sx-code-pins')
-    return { on, nodes, code: nodes.map(node => node.data).join('') }
+    return { on, nodes, code: nodes.map(node => node.data).join(''), printed: on.matches('.sx-lesson-output') }
   })
+}
+const ORDER = ['first', 'second', 'third', 'fourth', 'fifth']
+/** A sentence about "the last line" or "line 2" is read in that line. */
+function linesMeant(program: Line[], words: readonly string[]): Line[] {
+  const code = program.filter(({ printed }) => !printed)
+  const meant = words.flatMap((word, n) => {
+    if (word !== 'line') return []
+    const before = words[n - 1] ?? '', at = before === 'last' ? code.length - 1 : ORDER.includes(before) ? ORDER.indexOf(before) : /^\d+$/.test(words[n + 1] ?? '') ? Number(words[n + 1]) - 1 : -1
+    return code[at] ?? []
+  })
+  return meant.length ? meant : program
 }
 const partOf = (from: DOMRect, { nodes }: Line, at: number, length: number): Thing => ({ box: boxOf(rangeOf(nodes, at, at + length), from), pen: 'round' })
 
@@ -89,13 +100,14 @@ const spokenPlace = (text: string) => { const [, x, y] = PLACE.exec(text) ?? [];
 /** What each word of a sentence speaks of, by the number of the word. */
 export function thingsIn(page: Element, from: DOMRect, words: readonly AloudWord[], places: readonly (ScreenWord | null)[]): Map<number, Thing> {
   const found = new Map<number, Thing>()
-  const program = programOn(page)
+  const said = words.map(({ seen }) => bare(seen)), program = linesMeant(programOn(page), said)
   let bold: Element | null = null
   places.forEach((place, n) => {
     if (!place) return
     const name = bare(place.text), parent = place.range.startContainer.parentElement
     const inCode = parent?.closest('.sx-code')?.textContent
-    const sign = SIGNS.find(([is]) => is.test(name))?.[1]
+    // "No quotes" has none to show.
+    const sign = /^(?:no|without)$/.test(said[n - 1] ?? '') ? undefined : SIGNS.find(([is]) => is.test(name))?.[1]
     for (const line of program) {
       const hit = inCode ? { at: line.code.indexOf(inCode), length: inCode.length } : sign ? signAt(sign.exec(line.code)) : null
       if (hit && hit.at >= 0) return void found.set(n, partOf(from, line, hit.at, hit.length))
