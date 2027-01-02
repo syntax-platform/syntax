@@ -13,7 +13,7 @@ The examples are on other topics on purpose. Write yours the same way, in your o
 ## How a Course Climbs
 
 - **Plan the chain first.** Each step says its "way" (shown, together or alone), what it "teaches", what it "uses", and "because": why it comes now. Whatever a step uses, a step before it taught.
-- **The goal is something you could watch them do**: "Make a playlist that counts its songs", not "Understand lists". Promise only what a lesson teaches.
+- **The goal is something you could watch them do**: "Make a playlist that counts its songs", not "Understand lists". The lessons teach all of it.
 - **What the grade before taught is never assumed.** Where it is first needed, an explanation shows it and a question does it together. No page says they know it.
 - **The last lesson is the goal**, alone, in a case they haven't seen.
 
