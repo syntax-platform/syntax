@@ -173,6 +173,8 @@ function keepSteady(asked: Asked, screen: Screen, inside: Inside, display: Progr
   })
 }
 
+const lessMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+
 function answerFor(screen: Screen, inside: Inside, { goal }: Asked) {
   const readings = readingsOf(screen)
   addEventListener('message', ({ source, data }) => {
@@ -181,7 +183,10 @@ function answerFor(screen: Screen, inside: Inside, { goal }: Asked) {
     const now = Object.fromEntries(Object.entries(readings).map(([name, { look }]) => {
       try { return [name, look!(inside)] } catch (error) { console.error(`Syntax could not read "${name}".`, error); return [name, null] }
     }))
-    solved ||= Object.entries(goal).every(([name, wanted]) => meets(readings[name]!, wanted, now[name] as Reading))
+    if (!solved && Object.entries(goal).every(([name, wanted]) => meets(readings[name]!, wanted, now[name] as Reading))) {
+      solved = true
+      screen.stage?.right?.(inside, lessMotion())
+    }
     tell({ syntax: 'now', now })
   })
   addEventListener('pointerdown', () => tell({ syntax: 'touched' }), true)
@@ -265,7 +270,7 @@ function standAlone({ stage, set = {} }: Screen & { stage: Stage }, inside: Insi
     const to = held && stage.grip ? widened(at, stage.grip(inside), stage.reaches(inside), fitted(frame, undefined, innerWidth, innerHeight).scale / WIDEST, innerWidth, innerHeight) : whole()
     const far = Math.max(Math.abs(to.x - at.x), Math.abs(to.y - at.y), Math.abs(to.scale / at.scale - 1) * innerWidth)
     if (far < 0.01) return
-    const part = far < 0.5 || matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 1 - Math.exp(-gone / EASES_MS)
+    const part = far < 0.5 || lessMotion() ? 1 : 1 - Math.exp(-gone / EASES_MS)
     show({ scale: at.scale + (to.scale - at.scale) * part, x: at.x + (to.x - at.x) * part, y: at.y + (to.y - at.y) * part })
   }
   addEventListener('pointerdown', () => { held = true }, true)

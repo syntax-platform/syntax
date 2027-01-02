@@ -150,7 +150,7 @@ export const greenhouseEffect: Simulation = {
   screens: {
     air: {
       n: 3, title: 'Layer Model',
-      opens: 'the ground in sunlight under one layer of air. Yellow dots are sunlight and red dots are infrared from the ground. The air sends half of the infrared it takes in up and half back down. Pull the layer thicker to take in more, or type how much',
+      opens: 'the ground in sunlight under one layer of air, with dots of light going up and down. Nothing on it says what they are, so copy this step: "Yellow is sunlight, red is heat (infrared) from the ground. Half of what the air takes in comes back down." The other half goes up. Pull the layer thicker to take in more, or type how much',
       stage: blanket, starts: { 'takes-in': 20 },
       set: {
         'takes-in': count(LEAST, 100, 'the infrared the air takes in', (inside, percent) => {

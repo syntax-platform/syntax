@@ -5,8 +5,8 @@ const ATOMS = { oxygen: 'O', carbon: 'C', nitrogen: 'N', chlorine: 'Cl', hydroge
 type Atom = keyof typeof ATOMS
 const NAMES = Object.keys(ATOMS) as Atom[]
 /** What can be asked for: the atom in its middle, and those around it. */
-const MOLECULES: Readonly<Record<string, { middle: Atom; around: Atom; many: number; bent?: true }>> = {
-  water: { middle: 'oxygen', around: 'hydrogen', many: 2, bent: true },
+const MOLECULES: Readonly<Record<string, { middle: Atom; around: Atom; many: number }>> = {
+  water: { middle: 'oxygen', around: 'hydrogen', many: 2 },
   'carbon dioxide': { middle: 'carbon', around: 'oxygen', many: 2 },
   'carbon monoxide': { middle: 'carbon', around: 'oxygen', many: 1 },
   methane: { middle: 'carbon', around: 'hydrogen', many: 4 },
@@ -58,22 +58,42 @@ function cutLoose(kit: Inside['model'], atom: Inside['model']) {
   for (const { a, b } of [...kit.getMolecule(atom).bonds]) if (a === atom || b === atom) kit.breakBond(a, b)
 }
 const SIDES = ['WEST', 'EAST', 'NORTH', 'SOUTH']
-const BENT = ['EAST', 'SOUTH']
+/** The angle between the two hydrogen atoms of water, in degrees. */
+const WATER = 104.5
+/** PhET joins atoms only at right angles. Both arms swing to where they really are, each as far as the other, and down where the three
+ *  stand in one line. */
+function bend(kit: Inside['model'], still: boolean) {
+  for (const { atoms, bonds } of kit.molecules) {
+    const middle = atoms.find((one: Inside['model']) => one.element.symbol === ATOMS.oxygen), arms = atoms.filter((one: Inside['model']) => one.element.symbol === ATOMS.hydrogen)
+    if (atoms.length !== 3 || arms.length !== 2 || bonds.length !== 2 || !middle) continue
+    const from = middle.destinationProperty.value, { constructor: Point } = from
+    const ways = arms.map((arm: Inside['model']) => arm.destinationProperty.value.minus(from))
+    const between = ways[0].normalized().plus(ways[1].normalized()), half = WATER / 2 * Math.PI / 180
+    const down = between.magnitude > 0.1 ? between.angle : -Math.PI / 2
+    arms.forEach((arm: Inside['model'], i: number) => {
+      const side = Math.sign(Math.sin(ways[i].angle - down)) || (i ? 1 : -1), angle = down + side * half, far = ways[i].magnitude
+      const to = from.plus(new Point(Math.cos(angle) * far, Math.sin(angle) * far))
+      if (still) arm.setPositionAndDestination(to)
+      else arm.destinationProperty.value = to
+    })
+  }
+}
 /** As many as are asked for, one under the other, with the other atoms moved out of their way. */
 function build(inside: Inside, name: string, many: number) {
   const { names } = inside, kit = tableOf(inside), { BAMConstants: { MODEL_VIEW_TRANSFORM: onScreen }, Direction } = names.buildAMolecule
-  const { middle, around, many: arms, bent } = MOLECULES[name]!
+  const { middle, around, many: arms } = MOLECULES[name]!
   const loose = (atom: Atom, but?: Inside['model']) => kit.atoms.find((one: Inside['model']) => one !== but && one.element.symbol === ATOMS[atom] && kit.getMolecule(one).atoms.length === 1)
   for (let i = 0; i < many; i++) {
     const first = loose(middle), { constructor: Point } = first.positionProperty.value
     first.setPositionAndDestination(onScreen.viewToModelPosition(new Point(TABLE.x, TABLE.y + (i + 0.5 - many / 2) * TABLE.high / many)))
-    for (const side of bent ? BENT : SIDES.slice(0, arms)) {
+    for (const side of SIDES.slice(0, arms)) {
       const way = Direction[side]
       const next = loose(around, first)
       next.setPositionAndDestination(first.positionProperty.value.plus(way.vector.times(first.covalentRadius + next.covalentRadius)))
       kit.bond(first, way, next)
     }
   }
+  bend(kit, true)
   kit.separateMoleculeDestinations()
 }
 
@@ -126,6 +146,7 @@ const table: Stage = {
     drop: (inside, atom) => tableOf(inside).atomDropped(atom, false),
     loose: (inside, atom) => cutLoose(tableOf(inside), atom),
   },
+  right: (inside, still) => bend(tableOf(inside), still),
   dress: (inside, _, px) => {
     const { view, names } = inside, { MODEL_VIEW_TRANSFORM: onScreen } = names.buildAMolecule.BAMConstants, seen = view.visibleBoundsProperty.value.eroded(SIDE * px)
     // Nothing is put away in a bucket, and nothing can be lost past an edge.

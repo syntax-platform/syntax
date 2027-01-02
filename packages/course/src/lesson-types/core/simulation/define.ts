@@ -110,6 +110,8 @@ export interface Stage {
     drop(inside: Inside, one: Program): void
     loose(inside: Inside, one: Program): void
   }
+  /** Once it is right: what it does to show how the thing really is. `still`: at once, for somebody who wants no movement. */
+  right?(inside: Inside, still: boolean): void
   /** What else is chosen under the picture, where the lesson left it open. */
   picks?(set: Readonly<Record<string, unknown>>, goal: Readonly<Record<string, unknown>>): readonly string[]
   /** A line of writing under the picture with the `held` numbers in it, such as an equation, each part as wide as what is over it. */
