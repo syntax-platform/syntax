@@ -1,7 +1,7 @@
 /* The robot in a lesson (Robot.tsx). Its place keeps its room. In it is what goes up and down with the line that is read
    (lift.ts): the robot and its keys. Its picture is larger than its place and takes no presses. */
-.sx-robot { z-index: 1; --tall: 104px; --room: 78px; --wide: 1.9; position: absolute; bottom: 24px; width: calc(var(--room) + 138px); height: 52px; right: calc(50% + var(--key-half, 170px) + 22px); }
-.sx-lesson-shelf:has(> .sx-turn-back[data-near]) > .sx-robot { right: calc(50% + var(--key-half, 170px) + 112px); }
+.sx-robot { z-index: 1; --tall: 104px; --room: 78px; --wide: 1.9; position: absolute; bottom: 24px; width: var(--room); height: 52px; right: calc(50% + var(--key-half, 170px) + 160px); }
+.sx-lesson-shelf:has(> .sx-turn-back[data-near]) > .sx-robot { right: calc(50% + var(--key-half, 170px) + 250px); }
 .sx-robot-lift { position: absolute; inset: 0; display: flex; align-items: flex-end; gap: 6px; }
 .sx-robot-press { position: relative; flex: none; width: var(--room); height: calc(var(--tall) * .66); padding: 0; border: 0; border-radius: 20px; background: none; cursor: pointer; animation: sx-lesson-fade 160ms ease-out backwards; }
 .sx-robot-press:focus-visible { outline: 3px solid var(--sx-focus, currentColor); outline-offset: 2px; }

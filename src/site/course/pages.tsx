@@ -79,7 +79,9 @@ function TextPage({ page, context }: { page: PageDoc; context: PageContext }) {
     )
   }
   const body = input.body ?? ''
-  const said = before.length ? null : graphOfWords(`${wordsOf(page.before)}\n${body}`)
+  /** Its own graph stands beside the words, and so does the one they speak of. */
+  const own = before.length === 1 && 'plot' in before[0]! ? before[0]!.plot : null
+  const said = own ?? (before.length ? null : graphOfWords(`${wordsOf(page.before)}\n${body}`))
   const was = before.length || said ? undefined : context.earlier?.at(-1)
   /** Up to about three lines, with no picture over them. */
   const brief = !was && !said && !before.length && !/\n/.test(body.trim()) && plain(body).length <= BRIEF
@@ -87,7 +89,7 @@ function TextPage({ page, context }: { page: PageDoc; context: PageContext }) {
     <div className="sx-lesson-group" data-testid="page-text" data-brief={brief || undefined} data-explains={said ? '' : undefined}>
       {was ? <><SolvedPicture page={was} /><Recap page={was} /></> : null}
       {title}
-      {before.map((item, i) => <Roomy key={i} item={item}><Content item={item} drawn={STILL} /></Roomy>)}
+      {own ? null : before.map((item, i) => <Roomy key={i} item={item}><Content item={item} drawn={STILL} /></Roomy>)}
       <div className="sx-page-text"><LessonWords text={body} /></div>
       {said ? <div className="sx-page-view sx-lesson-view"><Content item={{ plot: said }} drawn={STILL} /></div> : null}
     </div>
