@@ -8,7 +8,7 @@ import { SUBJECTS } from '@syntax-platform/mcp/guidance'
 import { afterLesson, explainAgain, howToPlan, keyOf, planNextUnit, planGoesOn, planKept } from '@syntax-platform/mcp/teach'
 import type { FirstQuestions } from '@syntax-platform/course/first-questions'
 import { NOT_CHECKED } from '@syntax-platform/course/work/apart'
-import { bestLooked, joinedPages, LOOK_TRIES, lookedNotes, splitPages, withExplained, withReplies } from '@syntax-platform/course/second-look'
+import { bestLooked, joinedPages, LOOK_TRIES, lookedNotes, plainReplies, splitPages, withExplained, withReplies } from '@syntax-platform/course/second-look'
 import { applyCourseOps, checkWholeCourse, createCourse, readCourse, requireRole } from './courses.ts'
 import type { Db } from './db/index.ts'
 import { coursePlans, courses } from './db/schema.ts'
@@ -222,7 +222,7 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
       const lesson = { id: lessonId, name: planned.name, pages: fixed } as LessonDoc
       return { ...fail(422, 'Some fixes are not done yet. The rest are made and kept.'), courseId, lessonId, next: explainAgain(plan, lesson, [], notes)! }
     }
-    const looked = withExplained(fixed, bestLooked(fixed, new Map([...texts].filter(([at]) => notes.has(at)))))
+    const looked = plainReplies(withExplained(fixed, bestLooked(fixed, new Map([...texts].filter(([at]) => notes.has(at))))))
     pages = splitPages(looked)
     if ((pages as unknown[]).length > looked.length) unsplit = joinedPages(looked)
     log('info', 'plan.lesson_looked', { courseId, lessonId, tries, left: notes.size })

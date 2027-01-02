@@ -33,6 +33,8 @@
   - Better: "You took 1 from the right side only. Take 1 from the left side too, and the two sides stay equal."
   - Weak: "Subtracting the rows cancels the $x$ part wrongly."
   - Better: "You subtracted the rows, and there are still two letters left. Add them, and $+y$ and $-y$ make 0."
+  - Weak, where only a sum went wrong: "Dividing 10 by 5 gives a smaller whole number."
+  - Better: "You got 3 from $10 \div 5$, but $5 \times 3$ is 15. Do that one again."
   - Why: it's their line, so they have to know what to do with it. The answer is still a few lines away.
 - **Use the words of their textbook, at their level.** "Slope" and "y-intercept" in high school; "how steep" for younger learners. Explain each school word once, where it first stands: a "coefficient" is the number in front of $x$, and to "isolate" $y$ is to get it alone.
 - **Never "clearly", "it follows that" or "trivially"** in place of the step. If it were clear, they would not need the page.

@@ -50,11 +50,12 @@ function opensOnAnswer(said: string, to?: string): boolean {
 /** A line of a worked solution is theirs to mend, so a reply to it may say what to do with that line: the answer is still
  *  lines away. Everywhere else the next step is the thing they are asked to find. */
 export const mendsLine = (page: { kind?: unknown }, reply: string) => page.kind === 'solution' && reply.startsWith('mistakes')
+const NOT_THEM = 'It never says what they did. Start from that: "You took 1 from the right side only."'
 /** "Only the right side changed by 1.", "You lost the minus sign.": whoever wrote the line still does not know what to do. */
 function leavesLine(said: string): string[] {
-  if (!/\b(?:the|to|of|and|both|from)\b/i.test(said)) return []
+  if (!/\b(?:the|to|of|and|both|from|by|with|gives|this|that|not)\b/i.test(said)) return []
   return [
-    ...(/\byou(?:r|['’]ve|['’]d)?\b/i.test(said) ? [] : ['It never says what they did. Start from that: "You took 1 from the right side only."']),
+    ...(/\byou(?:r|['’]ve|['’]d)?\b/i.test(said) ? [] : [NOT_THEM]),
     ...(sentencesOf(said).length > 1 ? [] : ['It stops there, and they still do not know what to do with their line. Say that next, and what it is good for: "Take 1 from the left side too, and the two sides stay equal."']),
   ]
 }
@@ -65,6 +66,17 @@ export function replyMarks(said: string, reply = '', to?: string, line = false):
     ...(!isReason(reply) && (OF_THE_ANSWER.test(said) || opensOnAnswer(said, to)) ? ['It speaks about the answer, and never says what they did.'] : []),
     ...(sentencesOf(said).some(one => wordCount(one) > 25) ? ['A sentence in it is too long to follow.'] : []),
   ]
+}
+
+/** The pages without a reply that still never says what they did with their line, once the second look is over. Syntax then
+ *  says itself which line is right and which is not, and that is clearer than "Dividing 10 by 5 gives a smaller number." */
+export function plainReplies(pages: readonly PageDoc[]): PageDoc[] {
+  return pages.map(page => {
+    const { mistakes, ...rest } = page.input as { mistakes?: { say: string }[] }
+    if (page.kind !== 'solution' || !mistakes?.length) return page
+    const kept = mistakes.filter(({ say }) => !leavesLine(say).includes(NOT_THEM))
+    return kept.length === mistakes.length ? page : { ...page, input: { ...rest, ...(kept.length ? { mistakes: kept } : {}) } } as PageDoc
+  })
 }
 
 /** The most words a reply said again may have. */

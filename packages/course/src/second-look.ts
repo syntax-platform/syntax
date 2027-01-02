@@ -6,7 +6,7 @@ import { explanationsIn } from './plan.js'
 import { proseOf, saidIn, TELLING, wordCount } from './said.js'
 import { answerIn } from './craft.js'
 
-export { mendsLine, repliesOn, replyMarks, withReplies, type Resaid } from './replies.js'
+export { mendsLine, plainReplies, repliesOn, replyMarks, withReplies, type Resaid } from './replies.js'
 
 /** One explanation said again: the whole page, and what was wrong with it. A good page is not sent. */
 export interface Looked { at: number; page: string; wrong?: string }
@@ -154,6 +154,15 @@ const sumsOf = (text: string) => new Set([...text.matchAll(/\$([^$\n]+)\$|`([^`\
 export const opensCourse = (text: string): string | null => ANNOUNCES.test(text)
   ? 'This page tells them what the course will do. It stays, and Syntax puts the page of what they will learn after it, so say that nowhere here. Write it new, as what the subject is, and keep none of its old sentences: show it first, something that happens with real numbers or a small real piece, then give its name. 45 words at most.'
   : null
+
+const STORY = /^(?:suppose|imagine|say|picture|think of|you want)\b/i
+const NUMBER_SAID = /\d|\b(?:one|two|three|four|five|six|seven|eight|nine|ten|twelve|twenty|hundred)\b(?! (?:\w+ )?(?:plans?|lines?|equations?|friends?|shops?|cars?|things?)\b)/i
+/** "Suppose two phone plans charge different fees." and then y = 3x + 2: a story that never gives its numbers, and sums
+ *  that are not about it. */
+export const storyDropped = (text: string): string | null => {
+  if (!STORY.test(text) || !/\$[^$\n]*\d[^$\n]*\$/.test(text) || NUMBER_SAID.test(proseOf(text))) return null
+  return /\$[a-zA-Z]\$/.test(text) ? null : 'It begins with a story and then drops it: the story has no numbers, and the maths is not about it. Give the story its numbers, say what each letter means in it, and use those in the equations: "One plan costs 10 dollars, and 2 dollars for each gigabyte: $y = 2x + 10$." Or leave the story out.'
+}
 
 /** A first page that gives a name with nothing to see: no number and no code. */
 const NAMES = /\b(?:(?:is|are) )?called (?:an? |the )?\*{0,2}\w|^\W*(?:an?|the) [\w’' -]{2,40}\b(?:is|are) (?:an?|the) \w+ (?:in which|that|where|which|of)\b/i

@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest'
 import type { PageDoc } from '../src/doc.js'
 import { tidyPages } from '../src/plan.js'
-import { repliesOn, replyMarks, withoutNextStep, withReplies } from '../src/replies.js'
-import { answersNext, lookedNotes, namesFirst, opensCourse, splitPages, withExplained } from '../src/second-look.js'
+import { plainReplies, repliesOn, replyMarks, withoutNextStep, withReplies } from '../src/replies.js'
+import { answersNext, lookedNotes, namesFirst, opensCourse, splitPages, storyDropped, withExplained } from '../src/second-look.js'
 
 const jacket = (say: string) => ({ id: 'k', kind: 'keypad', input: { pad: 'numbers', form: 'number', prompt: 'A 100-dollar jacket goes up 20%, then that new price drops 20%. What is the final price in dollars?', sameAs: '96', worked: { pad: 'numbers', shown: ['9', '6'], target: ['9', '6'], letters: [] }, mistakes: [{ entry: '100', say }], whyRight: 'The price goes up to 120 dollars first, so the 20% taken off is 24 dollars.' } }) as PageDoc
 const old = 'That treats both 20% changes as 20% of 100 dollars. The second 20% is taken from 120 dollars, which is larger.'
@@ -103,4 +103,20 @@ it('keeps what to do with a wrong line, and asks for it where a reply has none',
   expect(replyMarks('You lost the minus sign of the 2.', 'mistakes[0]', 'x = 2', true)).toHaveLength(1)
   expect(replyMarks(clear, 'mistakes[0]', '3x + 1 = 6', true)).toEqual([])
   expect(replyMarks('Restaste 1 solo a la derecha.', 'mistakes[0]', '3x + 1 = 6', true)).toEqual([])
+})
+
+it('lets Syntax speak of a line where the reply still never does', () => {
+  const sum = 'Dividing 10 by 5 gives a smaller whole number. Re-check 5x = 10.'
+  expect(plainReplies([worked(sum)])[0]!.input).not.toHaveProperty('mistakes')
+  const both = worked(clear)
+  ;(both.input as { mistakes: object[] }).mistakes.push({ line: 'x = 3', say: sum })
+  expect(plainReplies([both])).toEqual([worked(clear)])
+  expect(plainReplies([worked(clear), jacket(old)])).toEqual([worked(clear), jacket(old)])
+})
+
+it('marks a first page whose story has no numbers and is not in its maths', () => {
+  expect(storyDropped('Suppose two phone plans charge different monthly fees and per-gigabyte rates. At the **point of intersection**, both equations are true at once.\n\n$y = 3x + 2$\n$y = x + 6$')).toMatch(/Give the story its numbers/)
+  expect(storyDropped('You want to know when two phone plans cost the same. Let $x$ be gigabytes used and $y$ be total cost in dollars.\n\n$y = 2x + 10$')).toBeNull()
+  expect(storyDropped('Say a plan costs 10 dollars, and 2 dollars a gigabyte.\n\n$y = 2x + 10$')).toBeNull()
+  expect(storyDropped('Two lines cross here.\n\n$y = 2x + 10$')).toBeNull()
 })
