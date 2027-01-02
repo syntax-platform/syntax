@@ -29,16 +29,21 @@ JavaScript, Java and SQL climb the same way: output and values first, then choos
 - **A random number can't be tested.** Put it in "above", as `secret = 7`.
 - **Programs stay short**, under about 8 lines early on.
 
-## A Whole Coding Lesson
-
-From the middle of a course whose job is a playlist app. They know `print` and names for values. A page shows the list, they add a song, a page shows `len`, they count with it twice, and last they write it alone. Each line is one page, as you send it.
+## The Introduction
 
 ```
-{"kind": "text", "title": "Keeping Songs in a List", "body": "Two songs under one name, in order:\n\n```python\nsongs = [\"Intro\", \"Rain\"]\nprint(songs)\n```\n\nSquare brackets make a **list**, and a comma keeps the songs apart. `print` shows the list with its brackets: `['Intro', 'Rain']`."}
-{"kind": "run-code", "prompt": "Add \"Storm\" at the end.", "language": "python", "code": "songs = [\"Intro\", \"Rain\", ___]\nprint(songs)", "holes": [{"answer": "\"Storm\"", "others": [{"put": "Storm", "say": "Without quotes, Python looks for something called Storm and stops."}]}], "why": "The comma after \"Rain\" keeps the songs apart, and the new one goes last."}
-{"kind": "text", "title": "Counting With len", "body": "```python\nsongs = [\"Intro\", \"Rain\", \"Storm\"]\nprint(len(songs))\n```\n\n`len` counts what is in a list. This list has 3 songs, so it prints `3`."}
-{"kind": "keypad", "help": {"step": "Count the songs between the brackets: Intro is one, Rain is two. Go on."}, "before": [{"figure": {"type": "code", "language": "python", "code": "songs = [\"Intro\", \"Rain\", \"Storm\", \"Sun\"]\nprint(len(songs))"}}], "prompt": "What does it print?", "sameAs": "4", "form": "number", "mistakes": [{"entry": "3", "say": "That was before \"Sun\" came in. Count the songs in the list now."}, {"entry": "17", "say": "17 is every letter of the songs. `len` of a list counts its songs."}], "whyRight": "Four songs in the list, so `len` counts 4."}
-{"kind": "run-code", "prompt": "Make it print how many songs there are.", "language": "python", "code": "songs = [\"Intro\", \"Rain\", \"Storm\", \"Sun\"]\nprint(___(songs))", "holes": [{"answer": "len", "others": [{"put": "print", "say": "That shows the songs themselves. Which word counted them?"}]}], "why": "`len(songs)` counts the 4 songs, and `print` shows the number."}
-{"kind": "write-code", "help": {"step": "Start with the list: `songs = [\"Intro\", \"Rain\", \"Storm\"]`. What goes on the next line to count it?"}, "prompt": "Make a list of three songs and print how many.", "language": "python", "code": "# Your playlist\n", "solution": "songs = [\"Intro\", \"Rain\", \"Storm\"]\nprint(len(songs))", "tests": [{"prints": "3"}], "hints": ["Start with a name, `=`, and three songs in square brackets.", "Then `print`, with `len` of your list inside."], "why": "Your list holds three songs, so `len` counts 3."}
+{"kind": "introduction", "title": "What Is Python?", "before": [{"figure": {"type": "code", "language": "python", "code": "songs = [\"Intro\", \"Rain\", \"Storm\"]\nprint(len(songs))"}}], "case": "The music app on your phone keeps hundreds of songs, knows how many there are, and plays the next one when a song ends.", "what": "An app like that is a program: lines the computer follows from the top, one at a time. Python is a language for writing them, and people use it for websites, games and science.", "course": "By the end, you'll write a small playlist app of your own that keeps songs, counts them and plays them in order. Every lesson adds one new line of Python to it."}
+```
+
+## A Whole Coding Lesson
+
+From the middle of a course whose job is a playlist app. They know `print` and names for values. A page shows the list, they add a song, a page shows `len`, they put it back in, and last they write it alone. Each line is one page, as you send it.
+
+```
+{"kind": "text", "step": 1, "title": "Keeping Songs in a List", "body": "Two songs under one name, in order:\n\n```python\nsongs = [\"Intro\", \"Rain\"]\nprint(songs)\n```\n\nSquare brackets make a **list**, and a comma keeps the songs apart. `print` shows the list with its brackets: `['Intro', 'Rain']`."}
+{"kind": "run-code", "step": 2, "prompt": "Add \"Storm\" at the end.", "language": "python", "code": "songs = [\"Intro\", \"Rain\", ___]\nprint(songs)", "holes": [{"answer": "\"Storm\"", "others": [{"put": "Storm", "say": "Without quotes, Python looks for something called Storm and stops."}]}], "why": "The comma after \"Rain\" keeps the songs apart, and the new one goes last."}
+{"kind": "text", "step": 3, "title": "Counting With len", "body": "```python\nsongs = [\"Intro\", \"Rain\", \"Storm\"]\nprint(len(songs))\n```\n\n`len` counts what is in a list. This list has 3 songs, so it prints `3`."}
+{"kind": "run-code", "step": 4, "prompt": "Make it print how many songs there are.", "language": "python", "code": "songs = [\"Intro\", \"Rain\", \"Storm\", \"Sun\"]\nprint(___(songs))", "holes": [{"answer": "len", "others": [{"put": "print", "say": "That shows the songs themselves. Which word counted them?"}]}], "why": "`len(songs)` counts the 4 songs, and `print` shows the number."}
+{"kind": "write-code", "step": 5, "help": {"step": "Start with the list: `songs = [\"Intro\", \"Rain\", \"Storm\"]`. What goes on the next line to count it?"}, "prompt": "Make a list of three songs and print how many.", "language": "python", "code": "# Your playlist\n", "solution": "songs = [\"Intro\", \"Rain\", \"Storm\"]\nprint(len(songs))", "tests": [{"prints": "3"}], "hints": ["Start with a name, `=`, and three songs in square brackets.", "Then `print`, with `len` of your list inside."], "why": "Your list holds three songs, so `len` counts 3."}
 {"kind": "text", "body": "Your playlist app now keeps its songs in a list, and counts them with `len`."}
 ```

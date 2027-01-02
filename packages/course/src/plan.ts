@@ -40,11 +40,11 @@ export { stumbles } from './voice.js'
 
 /** The most lessons in one plan. A bigger subject is made a part at a time, so each part is good. */
 export const PLAN_LESSONS = 8
-export const LESSON_PAGES = { least: 3, most: 12 } as const
+export const LESSON_PAGES = { least: 3, most: 14 } as const
 /** The most letters in the line a course shows in the Library. The goal is for the AI, and stays long. */
 export const DESCRIPTION_LETTERS = 90
 /** The first lesson of a new course: a worked example and a first try. */
-export const OPENING_PAGES = { least: 2, most: 10 } as const
+export const OPENING_PAGES = { least: 2, most: 16 } as const
 const WORDS_A_LESSON = 5
 const LESSON_WORDS = 750
 /** The most words on a page that asks, choices included. */
@@ -132,10 +132,6 @@ export interface Plan {
   drafts?: Record<string, { pages: Record<string, unknown>[]; words: PlannedWord[]; /** The pages its refusal named. */ refused?: number[]; /** Every code it was refused for so far. */ raised?: string[]; problems?: Problem[]; /** Pages a learner could not finish, left out of the lesson, with what is wrong. */ aside?: { at: number; page: Record<string, unknown>; problems: string[] }[]; /** The last pages sent for it, to replay. */ sent?: unknown[]; /** Its explanations are in the second look: the lesson as it was right, the tries so far, and what is left on each page. */ look?: { right: Record<string, unknown>[]; tries: number; left?: Record<string, string[]> } }>
 }
 
-/** Whether a word that a later lesson explains may not be used before it. An everyday word ("battery", "double", "text")
- *  is fair at any time, so only the ones on the subject's own list wait, and names made of capitals, like DNS. */
-const waitsItsTurn = (subject: string, word: string) => subject !== 'language' && (CAPITALS.test(word) || specialOf(subject).includes(word.toLowerCase()))
-const CAPITALS = /^[A-Z][A-Z0-9]{1,5}$/
 
 /** Clue puzzles are a subject of their own, whatever they are sent as, and not open yet. */
 const CLUE_PUZZLES = /\b(?:(?:logic|clue|deduction|ordering) (?:puzzles?|grids?|problems?)|riddles?|clues|deduction)\b/i
@@ -261,9 +257,6 @@ function questionOf({ asks = '', teach = [] }: { asks?: string; teach?: string |
 /** What a lesson tells, one idea a told page. */
 export const ideasOf = (teach: string | string[]) => (typeof teach === 'string' ? [teach] : teach)
 
-/** "A parabola, a U-shape", "a parabola is", "parabola (a U-shape)": the word, and what it is right after it. */
-const saysWhat = (text: string, word: string) =>
-  new RegExp(`(?<![\\p{L}\\p{N}])${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:s|es)?(?: \\(|, (?:an?|the|or|which)\\b|:| (?:is|are|means)\\b)`, 'iu').test(text)
 /** Where each step of a plan got what it uses: the lesson and step that taught it, "known" for the words of `known`, or
  *  null when nothing before it did. `lacks` is what a step done alone still needs before it: "showed it", "did it together".
  *  The plan check refuses on it, and the trail of a course shows it. Steps kept as plain sentences have none. */
@@ -760,7 +753,6 @@ export function howToMend(problems: readonly { at: string }[], lesson?: { id: st
 
 export const lessonFixes = {
   'lesson-short': `Show a worked example and let them try it. A write-code exercise with an explanation in "teach" can stand alone. Otherwise the first lesson needs at least ${OPENING_PAGES.least} pages, later lessons at least ${LESSON_PAGES.least}.`,
-  'ends-telling': 'End on a question: a new case where the usual mistake gives a tempting answer. The last thing said goes in its "why".',
   'telling-long': 'Keep what the next question needs. Show one small example as lines of maths or code, which are not counted. Leave the rest out, or give it a page of its own.',
   'says-nothing': 'Start from one small case with real numbers or a real line of code. Say what it shows, then give the thing its name.',
   'to-the-writer': 'Write only what the learner reads, and speak to them as "you". Nothing about the lesson, its questions or how to explain.',
@@ -772,9 +764,6 @@ export const lessonFixes = {
   'says-several': 'This page says several things. Give each its own page, in order, with --- on a line of its own between them, and give each idea room to be explained. A page that says one thing stays one page.',
   'tells-more': 'Leave a text page out, or make it a page to do. A lesson needs at least as many pages to do as pages to read, and never more than three told pages in a row.',
   'lesson-long': 'Cut what the next lesson does not need, or plan a second lesson for the rest with plan_course.',
-  'word-unexplained': 'Say it in everyday words, or explain it on this page and send it in "words" with its meaning.',
-  'word-asked-first': 'Name it on a text page after the first tries, with what it means.',
-  'taught-in-question': 'Add a text page before it that works one of these out with other numbers and then gives it its name. Keep only the question here.',
   'function-unseen': 'Ask for a whole program instead, without `def` or `return`. Put what is given in "above", such as secret = 7, and test what is typed and printed: {"types": ["4", "7"], "prints": "Too low\nCorrect"}. Or show a function working on a page before this one, and say what it does.',
   'only-picks': craftFixes['only-picks'],
   'mostly-picks': 'Send this page whole as another lesson type, on which the learner makes the answer: {makes}.',
@@ -803,11 +792,7 @@ export const lessonFixes = {
   'nothing-to-see': 'Say in words what it would show. The only figures a page can hold are code and bars.',
   'no-graph': 'Put the lines above the question where they have worked out the place, and ask what it means there: "before": [{"plot": {"x": {"min": 0, "max": 10, "label": "x"}, "y": {"min": 0, "max": 10, "label": "y"}, "curves": [{"name": "a", "formula": "x + 1", "label": "First", "color": "blue"}, {"name": "b", "formula": "2x - 1", "label": "Second", "color": "orange"}]}}]. Use the lesson\'s own lines.',
   'input-unseen': 'Show a program with `input()` on a page before this one, and what happens when it runs: "The program stops and waits. You type 5, and `guess` holds the text \"5\"." Then ask.',
-  'first-lesson-crowded': 'Keep `print` and the one thing this lesson is about, and leave the others to the next lessons. A lesson may do less than its plan says.',
-  'points-back': 'Say what they did, with its real values: "You put in 2, and both lines gave 3."',
-  'late-to-do': 'Show it done on one short page, each step with its reason, and then give them one step of it to do. What it is called can come after they did it once.',
-  'course-page': `Begin the course with a page about it that asks nothing: what it is about with one real case, what they will be able to do at the end and which test question that is, and how it goes. Three to five warm sentences that sound good read aloud, and a picture. The first thing to do comes after it.`,
-  'told-in-a-row': 'Put a question between them that uses what the first one said, or join them into one page of two or three sentences.',
+  'course-page': 'Begin the course with an introduction: {"kind": "introduction", "title", "case", "what", "course"}, with its picture in "before". It asks nothing. The first thing to do comes after it.',
   'two-new-in-code': 'Bring one new thing on this page, and the other on a page of its own after it.',
 } as const
 type LessonCode = keyof typeof lessonFixes
@@ -858,13 +843,6 @@ export const saysKnown = (learner = '') => learner.split(/[.;,!?]|\bbut\b/i)
   .flatMap(clause => clause.match(/[\p{L}\p{N}][\p{L}\p{N}'-]*/gu) ?? [])
 const root = (word: string) => word.toLowerCase().replace(/(?:isation|ization|ations?|ations|ism|ist|ised|ized|ise|ize|ing|ed|er|es|s|e|y|ion)$/, '')
 
-/** The words beside a word, so that it is found among the question, the scene and the choices. */
-function around(said: string, word: string): string {
-  const line = said.split('\n').find(one => has(one, word)) ?? word
-  const at = line.toLowerCase().indexOf(word.toLowerCase())
-  return `"${line.slice(Math.max(0, at - 25), at + word.length + 25).trim()}"`
-}
-
 /** The pages where a learner writes some of it. Subjects not named here have other ways to be done by hand. */
 const MAKES: Partial<Record<string, readonly string[]>> = { coding: CODE_TASKS }
 const PICTURED = /\b(?:look(?:ing)? at|see|find [^.?!]{1,40} on) (?:the|a|this) (?:map|picture|diagram|photo|chart|drawing)\b/i
@@ -900,7 +878,6 @@ function showsSolution(page: PageDoc, teach: string) {
   return teach.includes('`' + answer + '`') || readTeach(teach).some(block => block.type === 'code' && block.code.trim() === answer)
 }
 
-const explains = (page: PageDoc, word = '') => isReading(page) || page.kind === 'read-code' || ALONE.includes(page.kind) || !!codeExplanation(page) || !!page.before?.some(part => 'text' in part) || askedOn(page).lead.some(said => has(said, word))
 
 /** Replies of one lesson that only ask, and that only ask or point, from which they are sent back. */
 const ONLY_ASKING = 2
@@ -929,17 +906,9 @@ const tooManyEquations = (equations: readonly string[]) => equations.length > 2 
 /** What Syntax sees in a new lesson that only the plan can show: words nobody explained, and lessons that all go the same way. */
 /** Words that are about lines on a graph, which a lesson shows when it has the equation of a line. */
 const LINES_MEET = /\bpoints? of intersection\b|\bintersect(?:s|ion)?\b|\blines? (?:cross|meet)\b|\bwhere (?:the|two|both) lines\b|\bslope\b|\by-intercept\b|\bgradient\b/i
-/** "In that example", "That worked": a page that points back instead of saying what happened. */
-const POINTS_BACK = /\b(?:in|from|with|like) (?:that|this|the last|the previous|the first) (?:example|question|problem|exercise|one)\b|(?<=^|[.!?]\s+)that worked\b/im
 /** Those new to code, who take in a first lesson slowly. */
 /** The most words of a last page that says what the course's job gained. */
 const CLOSING_WORDS = 30
-/** The most words read before the first thing to do: on the course's first page, which says what it builds, and on any other. */
-const FIRST_READ = 70
-/** The page about the course: three to five sentences. */
-const COURSE_PAGE = { least: 25, most: 120 } as const
-/** What a first lesson of code may bring besides print, for somebody who has never coded. */
-const FIRST_IDEAS = 1
 /** An equation with both x and y in it: the line the words are about. */
 const LINE_EQUATION = /\by\s*=[^"$,;]*\bx\b|\bx\s*[-+]\s*[\d.]*\s*y\s*=|\d\s*x\s*[-+]\s*[\d.]*\s*y\s*=/
 /** Every program a page shows or wants, and the code in its words. */
@@ -985,7 +954,6 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
 
   // A lesson ends on one or two sentences about what the course's job gained, after the question that does it alone.
   const closing = (at: number) => at === pages.length - 1 && at > 0 && pages[at]!.kind === 'text' && !isReading(pages[at - 1]!) && wordCount(proseOf(saidIn(pages[at]!))) <= CLOSING_WORDS
-  if (pages.length > 1 && isReading(pages.at(-1)!) && !closing(pages.length - 1)) add(pages.length - 1, 'ends-telling', 'The lesson ends by telling, so nobody knows whether the learner can do it.')
   // The goal, done alone at the end, brings nothing new to explain.
   const practice = !!own && own === plan.lessons.at(-1) && at > 0 && !own.words.length
   if (!alone && !guided && !practice && !pages.some(page => isReading(page) || page.kind === 'read-code')) {
@@ -994,7 +962,8 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
   }
   for (const { page, words } of telling) if (words > TELLING.oneIdea) add(pages.indexOf(page), 'says-several', `This page tells ${words} words, and one idea takes about ${TELLING.oneIdea - 5}.`)
   const doing = pages.length - telling.length
-  if (!opening && pages.length >= LESSON_PAGES.least && reading.length > 1 && reading.length >= doing) add(pages.indexOf(reading.at(-1)!.at(-1)!), 'tells-more', `${reading.length} of the ${screens} pages are only for reading.`)
+  const read = reading.length - (closing(pages.length - 1) ? 1 : 0)
+  if (!opening && pages.length >= LESSON_PAGES.least && read > 1 && read >= doing) add(pages.indexOf(reading.at(-1)!.at(-1)!), 'tells-more', `${reading.length} of the ${screens} pages are only for reading.`)
   else for (const [n, page] of pages.entries()) if (n >= TOLD_IN_A_ROW && pages.slice(n - TOLD_IN_A_ROW, n + 1).every(one => one.kind === 'text')) { add(n, 'tells-more', `${TOLD_IN_A_ROW + 1} pages in a row are only for reading.`); break }
   for (const { at, field, said } of explanationsIn(pages)) {
     if (field === 'body' && wordCount(proseOf(said)) < 2) add(at, 'says-nothing', 'This page shows an example, and never says what it is.')
@@ -1115,23 +1084,8 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
     const told = page >= 0 && /\binput\b/.test([codeExplanation(pages[page]!), ...(pages[page]!.before ?? []).map(part => ('text' in part ? part.text : ''))].join('\n'))
     if (page >= 0 && !told && !isReading(pages[page]!) && pages[page]!.kind !== 'read-code') add(page, 'input-unseen', 'This asks about `input()`, and no page before it shows what `input()` does. Nobody can guess that it waits, or that it gives text.')
   }
-  if (plan.subject === 'coding' && opening && (plan.level ?? 'beginner') === 'beginner') {
-    const ideas = [...new Set(pages.flatMap(page => ideasIn(programsOn(page))))]
-    if (ideas.length > FIRST_IDEAS) add(null, 'first-lesson-crowded', `Besides \`print\`, this first lesson brings ${ideas.join(', ')}. Somebody who has never coded takes in \`print\` and one more thing in a first lesson.`)
-  }
-  const first = pages.findIndex(page => !isReading(page) && page.kind !== 'read-code')
-  const ours = (page: PageDoc) => (page.input as { title?: unknown } | undefined)?.title === LEARN_TITLE
-  const aboutCourse = opening && !alone && !guided
-  if (aboutCourse && (!isReading(pages[0]!) || pages[0]!.kind === 'read-code')) add(0, 'course-page', 'The course begins with something to do, so nobody knows yet what it is about or where it goes.')
-  else if (aboutCourse && !ours(pages[0]!) && pages[0]!.kind !== 'introduction') {
-    const words = wordCount(proseOf(saidIn(pages[0]!)))
-    if (words < COURSE_PAGE.least || words > COURSE_PAGE.most) add(0, 'course-page', `The page about the course is ${words} words, and ${words < COURSE_PAGE.least ? `${COURSE_PAGE.least} is the least` : `${COURSE_PAGE.most} is the most`}.`)
-  }
-  const before = pages.slice(opening ? 1 : 0, Math.max(first, 0)).filter(page => !ours(page)).reduce((sum, page) => sum + wordCount(proseOf(saidIn(page))), 0) + (first >= 0 ? wordCount(askedOn(pages[first]!).lead.join(' ')) : 0)
-  if (before > FIRST_READ) add(Math.max(first, 0), 'late-to-do', `They read ${before} words before they can do anything.`)
-  pages.forEach((page, n) => {
-    if (n > 0 && page.kind === 'text' && pages[n - 1]!.kind === 'text' && !closing(n) && !ours(page) && !ours(pages[n - 1]!) && !(opening && n === 1)) add(n, 'told-in-a-row', 'This page only tells, and so does the one before it.')
-  })
+  // A course opens on its introduction, unless it is one workspace or one guided program.
+  if (opening && !alone && !guided && pages[0]!.kind !== 'introduction') add(0, 'course-page', 'The course begins without its introduction, so nobody knows yet what it is about or where it goes.')
   if (plan.subject === 'coding') {
     const seen = new Set((course?.lessons ?? []).filter(one => one.id !== lesson.id).flatMap(one => one.pages).flatMap(page => ideasIn(programsOn(page))))
     pages.forEach((page, n) => {
@@ -1140,10 +1094,6 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
       for (const idea of fresh) seen.add(idea)
     })
   }
-  pages.forEach((page, n) => {
-    const back = page.kind === 'text' ? POINTS_BACK.exec(proseOf(saidIn(page)))?.[0] : undefined
-    if (back) add(n, 'points-back', `"${back}" makes them look back for what is meant.`)
-  })
   pages.forEach((page, n) => {
     const seen = page.kind === 'plot' || page.before?.some(part => 'figure' in part) || (page.input as { figure?: unknown })?.figure
     const told = !seen && PICTURED.exec(proseOf(saidIn(page)))
@@ -1155,7 +1105,6 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
   const taught = new Set(plan.lessons.flatMap(one => one.words.map(({ word }) => root(word))))
   const fine = [...met, ...plan.knows, plan.topic, ...saysKnown(plan.learner), ...broughtBy(plan).filter(word => !taught.has(root(word)))]
   const roots = new Set(fine.flatMap(word => [root(word), ...word.split(/[\s/(),]+/).map(root)]))
-  const later = plan.lessons.slice(at + 1).flatMap(one => one.words.map(({ word }) => ({ word, lesson: one.name }))).filter(({ word }) => waitsItsTurn(plan.subject, word))
   if (plan.subject === 'coding' && plan.level === 'beginner' && !roots.has(root('function'))) {
     const shown = [...(course?.lessons ?? []).filter(one => one.id !== lesson.id).flatMap(one => one.pages), ...pages]
     pages.forEach((page, n) => {
@@ -1164,22 +1113,6 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
       if (makesFunction(page) && !before.some(makesFunction) && !/\bdef\b|\bfunction\b/.test(codeExplanation(page))) add(n, 'function-unseen', 'They have to finish a function here, and no page before it has shown one.')
     })
   }
-  const special = specialOf(plan.subject)
-  const flagged = new Set<string>()
-  const flag = (page: number, word: string, message: string) => {
-    if (flagged.has(root(word)) || roots.has(root(word))) return
-    flagged.add(root(word))
-    add(page, 'word-unexplained', message)
-  }
-  pages.forEach((page, n) => {
-    const said = proseOf(saidIn(page))
-    // The second page of a course says what it will teach, and may name it.
-    if (!(opening && n === 1 && page.kind === 'text')) for (const { word, lesson: name } of later) if (CAPITALS.test(word) ? new RegExp(`\\b${word}s?\\b`).test(said) : has(said, word)) flag(n, word, `"${word}" is not explained until "${name}". It stands in ${around(said, word)}.`)
-    // An f-string is a word of its own, and the page that names it says what it is.
-    const alone = said.replace(/\bf-strings?\b/gi, '')
-    for (const word of special) if (has(alone, word) && !(page.kind === 'text' && saysWhat(alone, word))) flag(n, word, `"${word}" is used in ${around(said, word)}, and nothing has said what it means.`)
-  })
-
   const old = new Set([...plan.lessons.slice(0, at).flatMap(one => one.words.map(({ word }) => word)), ...plan.knows, ...(course?.lessons ?? []).filter(one => one.id !== lesson.id).flatMap(one => one.pages.flatMap(boldIn))].map(root))
   pages.forEach((page, n) => {
     const fresh = [...new Map(boldIn(page).map(word => [root(word), word]))].filter(([key]) => !old.has(key))
@@ -1187,19 +1120,9 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
     const words = fresh.map(([, word]) => word).filter(word => !fresh.some(([, other]) => other !== word && has(word, other)))
     const learned = words.filter(word => plan.subject !== 'coding' || !IN_CODE.test(word))
     if (page.kind === 'text' && learned.length > NEW_ON_A_PAGE) add(n, 'many-new-words', `This page brings ${learned.length} new words: ${learned.map(word => `"${word}"`).join(', ')}. ${NEW_ON_A_PAGE} is the most.`)
-    const asks = (page.input as { prompt?: unknown })?.prompt
-    // In a language the words in bold are the ones said, and a question may show one.
-    const named = plan.subject !== 'language' && typeof asks === 'string' && learned.filter(word => asks.includes(`**${word}**`))
-    if (named && named.length) add(n, 'taught-in-question', `This question teaches ${named.map(word => `"${word}"`).join(' and ')}, and no page before it has shown one.`)
     for (const [key] of fresh) old.add(key)
   })
 
-  // They may try before the thing is named, when a page after it does name it.
-  for (const { word } of [...own?.words ?? [], ...extra]) {
-    const uses = pages.map(page => has(saidIn(page), word))
-    const first = uses.indexOf(true)
-    if (first >= 0 && !pages.some((page, n) => n >= first && uses[n] && (n === first ? explains(page, word) : isReading(page)))) add(first, 'word-asked-first', `This asks about "${word}" and no page of the lesson says what it is.`)
-  }
   return problems
 }
 
@@ -1218,7 +1141,7 @@ function triesOneCase(input: unknown): boolean {
   if (tests.some(test => test.run || Object.keys(test.when ?? {}).length) || new Set(tests.map(({ types }) => types?.join('\n'))).size > 1) return false
   const names = solution.split(/[^\w$]+/)
   // One it only writes over, as in "price = 4", comes out the same whatever it was.
-  return names.includes('if') || names.includes('input') || valuesIn(above).some(name => names.includes(name) && !solution.split('\n').some(line => line.trim().startsWith(`${name} = `)))
+  return names.includes('if') || valuesIn(above).some(name => names.includes(name) && !solution.split('\n').some(line => line.trim().startsWith(`${name} = `)))
 }
 
 /** A typed number that the page shows, with hardly another beside it. Once it can catch "the lamp uses some up"; twice is copying. */

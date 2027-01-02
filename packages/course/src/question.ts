@@ -31,7 +31,9 @@ export function askedOn(page: Pick<PageDoc, 'before' | 'input'>): Asked {
   const above = aboveOf(page).filter(said => !isTitle(said))
   const lead = [...above.flatMap(sentencesOf), ...own.slice(0, asks < 0 ? -1 : asks)]
   const after = asks < 0 ? [] : own.slice(asks + 1)
-  return { lead, late: after.filter(said => TELLS.test(said)), words: wordCount(proseOf([...above, prompt].join(' '))) }
+  // On a page done together, the step that is given stands in a paragraph above the question, and is not counted.
+  const question = prompt.trim().split(/\n\s*\n/).at(-1) ?? ''
+  return { lead, late: after.filter(said => TELLS.test(said)), words: wordCount(proseOf([...above, question].join(' '))) }
 }
 
 export const askedTooLong = ({ words: said }: Asked, alone = false) => said > (alone ? QUESTION.alone : QUESTION.most)
