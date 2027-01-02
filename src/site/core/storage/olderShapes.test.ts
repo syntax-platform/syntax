@@ -142,7 +142,7 @@ describe('a course saved while choose-points, move-shape, solve-clues and take-h
     expect(engine.notices).toEqual([])
     expect(engine.done).toEqual([...GONE, 'stays'])
     expect(engine.read()).toMatchObject({ page: { id: 'after' }, missedPages: ['choose-points'] })
-    expect(engine.look('take-hold')).toMatchObject({ rightWords: 'Right angle: 90°' })
+    expect(engine.look('take-hold')).toMatchObject({ rightWords: '90°' })
   })
 
   it('asks again only what was not answered, and every one can be', () => {

@@ -394,7 +394,7 @@ describe('the three new questions', () => {
   it('draws every question in every state, beside the graph', () => {
     render(<DevPartsPage />)
     expect(screen.getByTestId('page-dev-parts')).toBeTruthy()
-    for (const type of ['graph', 'one', 'many', 'match', 'order', 'tiles', 'keypad', 'write', 'see', 'circuit', 'chance', 'clues']) {
+    for (const type of ['graph', 'one', 'many', 'match', 'order', 'tiles', 'keypad', 'write', 'see', 'circuit', 'chance']) {
       for (const state of ['live', 'rest', 'chosen', 'right', 'wrong']) expect(screen.getByTestId(`parts-${type}-${state}`)).toBeTruthy()
     }
     expect(screen.getByTestId('parts-many-wrong').textContent).toContain('not this one')

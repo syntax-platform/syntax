@@ -35,8 +35,8 @@ function oneOf(prompt: string, right: string, wrong: Choice[], why?: string): Tu
 function setOf(prompt: string, all: (Choice & { right: boolean })[], why?: string): Turned {
   const right = all.filter(one => one.right), wrong = all.filter(one => !one.right)
   if (right.length === 1) return oneOf(prompt, right[0]!.label, [...wrong.filter(one => one.hint), ...wrong.filter(one => !one.hint)], why)
-  // "1 and 0, 0 and 1" cannot be read, so names of more than a word stand on a line each.
-  const apart = all.some(({ label }) => /[,\s]/.test(label)) ? '\n' : ', '
+  // "1 and 0, 0 and 1" cannot be read, so names of more than a word stand on a line each. Places have brackets round them.
+  const apart = all.some(({ label }) => /[,\s]/.test(label) && !/^\([^()]*\)$/.test(label)) ? '\n' : ', '
   const set = (some: Choice[]) => all.filter(one => some.some(({ label }) => label === one.label)).map(({ label }) => label).join(apart)
   const [worst = wrong[0], next] = [...wrong.filter(one => one.hint), ...wrong.filter(one => !one.hint)]
   const less = right.slice(0, -1)
@@ -98,7 +98,7 @@ const TURN: Record<Ended, (q: any) => Turned> = {
     const outline = (of: Corner[], more: object) => (of.length > 1 ? [{ shape: of.length > 2 ? 'polygon' : 'segment', of, ...more }] : [])
     const points = shape.length > 1 ? [] : [{ name: 'A', x: shape[0][0], y: shape[0][1], drag: 'none' }, { name: 'B', x: goal[0]![0], y: goal[0]![1], drag: 'none' }]
     return {
-      ...oneOf(say(prompt, 'Which move does it?'), words(moves), wrong.map(all => ({ label: words(all) })), why),
+      ...oneOf(say(prompt, 'Which move does it?'), words(moves), wrong.map(all => ({ label: words(all), hint: 'Follow one corner with this move. It does not land on the dashed one.' })), why),
       shown: [{ plot: { x, y, curves: [], points, shapes: [...outline(shape, { color: 'blue' }), ...outline(goal, { color: 'gray', dashed: true })] } } as unknown as PageContent],
     }
   },
@@ -113,7 +113,7 @@ const TURN: Record<Ended, (q: any) => Turned> = {
   },
 
   'solve-clues': ({ prompt, things, places, clues }) => ({
-    kind: 'put-in-order', input: { prompt: short(say(prompt, `From ${places[0]} to ${places.at(-1)}.`), 400) ?? prompt, items: things.map((label: string, i: number) => ({ id: `t${i + 1}`, label })) },
+    kind: 'put-in-order', input: { prompt: short(`${prompt} From ${places[0]} to ${places.at(-1)}.`, 400) ?? prompt, items: things.map((label: string, i: number) => ({ id: `t${i + 1}`, label })), why: 'It is the one order in which every clue is true.' },
     shown: [{ text: clues.map((clue: string) => `- ${clue}`).join('\n') }],
   }),
 
@@ -144,7 +144,7 @@ const TURN: Record<Ended, (q: any) => Turned> = {
     const near = [...wrong].filter(([said]) => !alsoRight.has(said)).sort(([, a], [, b]) => a.far - b.far).map(([said, { hint }]) => ({ label: said, hint }))
     const firstToSay = near.filter((one, i) => one.hint && near.findIndex(({ hint }) => hint === one.hint) === i)
     return {
-      ...oneOf(say(q.prompt, `Try it in the picture, then choose.${numbered ? ' The pieces are numbered from the left and the top.' : ''}`), label, [...firstToSay, ...near], filled(q.why, right)),
+      ...oneOf(`${q.prompt} Try it in the picture, then choose.${numbered ? ' The pieces are numbered from the left and the top.' : ''}`, label, [...firstToSay, ...near], filled(q.why, right)),
       shown: drawingFaults(picture).length ? [] : [{ figure: { type: 'drawing', ...picture } } as PageContent],
     }
   },
@@ -201,7 +201,7 @@ function doingInWords(picture: Picture, goal: string, right: Doing): { words(doi
   // Lamps and switches are on or off, and only those that are on are said.
   const lamps = taps.filter(({ count }) => count === 1), rows = taps.filter(({ count }) => count > 1)
   const words = (doing: Doing) => [
-    ...ranges.map(([name, range]) => `${alone && !range.name ? '' : `${range.name ?? name}: `}${valueInWords(doing[name] as number, range.unit)}`),
+    ...ranges.map(([name, range]) => `${alone ? '' : `${range.name ?? name}: `}${valueInWords(doing[name] as number, range.unit)}`),
     ...rows.map(({ name, called, told }) => `${alone ? '' : `${called}: `}${told(doing[name] as number[])}`),
     ...(lamps.length ? [`On: ${lamps.filter(({ name }) => (doing[name] as number[]).length).map(({ called }) => called).join(', ') || 'none'}`] : []),
   ].join('\n')

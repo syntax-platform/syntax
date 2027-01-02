@@ -36,12 +36,12 @@ describe('a page of a type that ended', () => {
     })
     expect(rightOf(asked['build-from-tiles']!)).toBe('$3(x + 4) = {3} x + {12}$')
     expect(rightOf(asked['choose-many']!)).toBe('2, 4')
-    expect(rightOf(asked['choose-points']!)).toBe('(−3, 2)\n(−1, −3)\n(−2, −1)')
+    expect(rightOf(asked['choose-points']!)).toBe('(−3, 2), (−1, −3), (−2, −1)')
     expect(rightOf(asked['fill-gaps']!)).toBe('`println`, `;`')
     expect(rightOf(asked['match-pairs']!)).toBe('1/2')
     expect(rightOf(asked['move-shape']!)).toBe('Turn 180° against the clock')
     expect((asked['solve-clues']!.input as { items: { label: string }[] }).items.map(({ label }) => label)).toEqual(['Magnesium', 'Zinc', 'Iron', 'Copper'])
-    expect(rightOf(asked['take-hold']!)).toBe('Right angle: 90°')
+    expect(rightOf(asked['take-hold']!)).toBe('90°')
   })
 
   it('turns every one in our own courses into a question, not into words to read', () => {
@@ -68,7 +68,7 @@ describe('a page of a type that ended', () => {
       for (const choice of choices) expect(!!choice.hint, `${id} ${choice.id}`).toBe(choice.id !== answer)
     }
     expect(Object.fromEntries(Object.entries(asked).map(([id, page]) => [id, rightOf(page)]))).toEqual({
-      'take-hold': 'Right angle: 90°', 'w-beam': 'The 2 kg weight: 6', 'w-arrows': 'Across: 5\nUp: 4', 'w-panes': '6 of 8', 'b-thread': 'Where the thread holds it: 4',
+      'take-hold': '90°', 'w-beam': '6', 'w-arrows': 'Across: 5\nUp: 4', 'w-panes': '6 of 8', 'b-thread': '4',
       'x-binary': 'On: 4, 1', 'x-peas': '1, 2, 3', bill: '3', scale: 'Lake Gym: 5 of 10\nHill Gym: 5 of 5',
     })
   })

@@ -41,6 +41,8 @@ it('keeps the words in the order they were written', () => {
   expect(partedQuestion("Which day is Amir's now?", 'Amir is not on Monday.\n\nBea has Wednesday.')).toEqual({ told: '', ask: "Amir is not on Monday. Bea has Wednesday. Which day is Amir's now?", under: '' })
   const long = 'A sundae is one flavor, one size, and one topping. There are 3 flavors, 2 sizes, and 4 toppings. The shop is open every day, and nothing on its list has run out since Monday.'
   expect(partedQuestion(`${long} How many different sundaes can you order?`, 'Every mix is allowed.')).toEqual({ told: `Every mix is allowed.\n${long}`, ask: 'How many different sundaes can you order?', under: '' })
+  // What follows a list is no part of its last line.
+  expect(partedQuestion('Put the metals in order. Which is first?', '- Iron is 3rd\n- Zinc is not 1st').told).toBe('- Iron is 3rd\n- Zinc is not 1st\n\nPut the metals in order.')
 })
 
 it('keeps lines somebody wrote apart, unless they are few words', () => {

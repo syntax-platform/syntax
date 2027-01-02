@@ -45,7 +45,7 @@ export function partedQuestion(text: string, before = ''): Parted {
   const whole = [before, setting, ask, after].filter(Boolean).join(' ').replace(/\s*\n+\s*/g, ' ')
   const listed = (before.match(LISTED)?.length ?? 0) > 1
   if (!listed && plain(whole).length <= (/\n/.test(before.trim() + text.trim()) ? WHOLE_LINES : WHOLE)) return { told: '', ask: whole, under: '' }
-  return { told: [before, setting].filter(Boolean).join('\n'), ask, under: after }
+  return { told: [before, setting].filter(Boolean).join(listed ? '\n\n' : '\n'), ask, under: after }
 }
 
 /** Every lesson type says its question with this. `before` is what the page brings apart from its question, and `how` a
