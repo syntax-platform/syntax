@@ -13,7 +13,7 @@ import { Slider } from '../core/Slider'
 import { leanOf, stepOf, turnedAt } from '../core/stepping'
 import { Handles, type Hand } from './Handles'
 import { between, canHold, handlesFor, isStraight, placeOf, stopNear, stopsOf } from './grips'
-import { allAround, around, firstLine, mathsWidth, NEXT, placeLabels, plateOf, widthOf, type Blot, type Label, type Spot } from './labels'
+import { allAround, around, firstLine, mathsWidth, NEXT, placeEvenly, plateOf, widthOf, type Blot, type Label, type Spot } from './labels'
 import { Landed, type Drop } from './Landed'
 import { Formula, Run } from './Run'
 import { Picks, type PointPick } from './Picks'
@@ -27,7 +27,7 @@ import { useSheet } from './useSheet'
 import { alongLine, blotsOf, byHand, handleName, runsOf, sampled } from './curves'
 import { numbersOf, type AxisNumber } from './numbers'
 import { nearestOn, restAt, slantAt } from './ride'
-import { clamp, filledAcross, filledOut, format, isSmall, pathOf, round, ruling, smallFoot, stepsBetween, viewOf, type Even, type View } from './view'
+import { clamp, filledAcross, filledOut, format, isPressed, isSmall, pathOf, round, ruling, smallFoot, stepsBetween, viewOf, type Even, type View } from './view'
 import { useLowPhone } from '../../../ui/useMedia'
 import './plot.css'
 
@@ -243,7 +243,7 @@ export function Plot({ input, context, large, fills, taps, small, landing, place
     const starts = [...input.points.filter(point => point.drag !== 'none').map(({ name }) => ({ x: start[`${name}.x`]!, y: start[`${name}.y`]! })), ...offered.map(handle => placeOf(input, start, handle))]
     const on = (axis: 'x' | 'y', at: number) => Math.abs(at - clamp(0, input[axis].min, input[axis].max)) < (input[axis].max - input[axis].min) * 0.06
     // A graph is as large on every page that has its axes, so nothing that is drawn on it has a say in where it stands.
-    const clear = quiet ? { x: input.y.min >= 0, y: input.x.min >= 0 } : { x: starts.some(({ y }) => on('y', y)), y: starts.some(({ x }) => on('x', x)) }
+    const clear = quiet ? { x: input.y.min >= 0 && !isPressed(sheet), y: input.x.min >= 0 } : { x: starts.some(({ y }) => on('y', y)), y: starts.some(({ x }) => on('x', x)) }
     const over = (x: PlotInput['x'], y: PlotInput['y'] = input.y): View => ({ ...viewOf(x, y, sheet, isEven(input), clear, large || quiet, low ? input.axes === false ? 6 : 28 : small ? smallFoot(y, sheet) : undefined, large && input.axes === false), figure: isFigure(input), low, small, sparse, counted: quiet })
     if (large && sheet && isFigure(input)) return input.grid ? filledOut(over(input.x), over) : over(input.x)
     return (quiet || small) && sheet ? filledAcross(over(input.x), x => over({ ...input.x, ...x })) : over(input.x)
@@ -563,7 +563,7 @@ export function Plot({ input, context, large, fills, taps, small, landing, place
     ...shapes.filter(item => !still(item)).flatMap(item => item.art.labels),
     ...named.map(({ label, i }): Label => {
       // Letters of maths are smaller than those of the page.
-      const own = isWords(label) ? size : Math.round(size * 1.2)
+      const own = isWords(label) ? size : Math.round(size * (isPressed(sheet) ? 1 : 1.2))
       const wide = isWords(label) ? widthOf(label, own) : mathsWidth(label, own)
       return { id: `c${i}`, text: label, size: own, wide, spots: alongLine(samples[i]!, view, wide, own * 0.8) }
     }),
@@ -580,7 +580,7 @@ export function Plot({ input, context, large, fills, taps, small, landing, place
     const tracks = input.curves.filter(curve => !curve.after || over).flatMap(curve => runsOf(curve, now[curve.name] ?? (() => NaN), view))
     const points = input.points.map(({ name, drag }) => ({ x: sx(values[`${name}.x`]!), y: sy(values[`${name}.y`]!), r: drag !== 'none' ? 24 : picking ? 14 : 8 }))
     // The lines and sides are in the way too, and a line goes on past both its places. What the hand swings about is not: it is somewhere else the next moment.
-    const straight = shapesAt(input, values).filter(({ shape }, i) => (shape === 'line' || shape === 'segment') && (figure || fixedShapes.has(`s${i}`))).map(({ shape, at: [p, q] }) => {
+    const straight = shapesAt(input, values).filter(({ shape }, i) => (shape === 'line' || shape === 'segment') && (figure || over || fixedShapes.has(`s${i}`))).map(({ shape, at: [p, q] }) => {
       const [ax, ay, bx, by] = [sx(p![0]), sy(p![1]), sx(q![0]), sy(q![1])]
       const on = shape === 'line' ? 2000 / (Math.hypot(bx - ax, by - ay) || 1) : 0
       return [-on, 1 + on].map(part => [ax + (bx - ax) * part, ay + (by - ay) * part] as const)
@@ -614,17 +614,9 @@ export function Plot({ input, context, large, fills, taps, small, landing, place
     ...(words(input.x.label) ? [] : [{ x: view.right + 9, y: axisY + (beneath(view) ? view.under - 5 : -18), r: 8, weight: 40 }]),
     ...(bare ? [] : axisBlots),
   ]
-  const spots = placeLabels(wanted, blots, edge, kept)
+  const spots = placeEvenly(wanted, wanted.filter(({ id }) => /^c\d/.test(id)).length, blots, edge, kept)
   /** On a quiet graph the steps up and across are only named where both words stand clear. The working says them too. */
   const labels = quiet ? wanted.filter(({ id }) => !/ (?:run|rise)$/.test(id) || wanted.every(other => other.id.split(' ')[0] !== id.split(' ')[0] || !spots[other.id]!.crowded)) : wanted
-  /** A dot under the place in the hand would read as part of it. */
-  const told = spots['in hand']
-  const wide = (labels.find(({ id }) => id === 'in hand')?.text.length ?? 0) * size * 0.56
-  const inWords = (x: number, y: number) => {
-    if (!told) return false
-    const from = told.x - (told.anchor === 'start' ? 0 : told.anchor === 'end' ? wide : wide / 2)
-    return x > from - 4 && x < from + wide + 4 && Math.abs(y - told.y) < size * 0.8
-  }
   /** What a label names says its colour, and whether it steps back for the line under the mouse. */
   const lineOf = (label: string) => {
     const curve = /^c(\d)$/.exec(label)
@@ -654,41 +646,10 @@ export function Plot({ input, context, large, fills, taps, small, landing, place
     const art = <>{several ? <path className="sx-plot-near" d={d} /> : null}<path className="sx-plot-curve" d={d} /></>
     return (
       <g key={curve.name} className="sx-plot-line" data-color={colors.curves[i]!} data-typed={follows?.curves.includes(curve.name) || undefined} data-back={back(`c${i}`, colors.curves[i])} data-after={curve.after || undefined} data-rail={(!figure && !moving[i] && input.points.some(point => point.on === curve.name)) || undefined} {...hover(`c${i}`, colors.curves[i])}>
-        {curve.after && !wasOver ? <Run lines={samples[i]!} clip={`url(#${id}clip)`} wide={view.right - view.left}>{art}</Run> : art}
+        {curve.after && over && !wasOver ? <Run lines={samples[i]!} clip={`url(#${id}clip)`} wide={view.right - view.left}>{art}</Run> : art}
       </g>
     )
   })
-
-  // The places the held thing can stop, shown while it is held.
-  const stops = useMemo(() => {
-    if (!shown || locked) return []
-    const handle = handles.find(item => `on ${item.slider}` === shown)
-    const thin = <T,>(all: T[], most: number) => all.filter((_, i) => i % Math.ceil(all.length / most) === 0)
-    if (handle) {
-      const slider = input.sliders.find(item => item.name === handle.slider)!
-      return thin(stopsOf(slider), 48).map(value => placeOf(input, { ...latest.current, [slider.name]: value }, handle)).filter(place => handle.way === 'across' || place.x === handle.x)
-    }
-    const point = input.points.find(item => item.name === shown)
-    if (!point) return []
-    const way = movesOf(point)
-    const every = (scale: number) => { let step = point.step; while (step * scale < 15) step *= 2; return step }
-    const xs = way.x ? stepsBetween(input.x.min, input.x.max, every(view.scale[0])) : [latest.current[`${shown}.x`]!]
-    const ride = point.on ? curvesAt(input, latest.current)[point.on] : undefined
-    // Only where it can be let go.
-    const reached = (at: number, axis: 'x' | 'y') => { const { min, max } = dragEnds(input, point, axis); return !way[axis] || (at >= min - 1e-6 && at <= max + 1e-6) }
-    if (ride) return xs.map(x => ({ x, y: ride(x) })).filter(place => reached(place.x, 'x') && place.y >= input.y.min && place.y <= input.y.max)
-    const ys = way.y ? stepsBetween(input.y.min, input.y.max, every(view.scale[1])) : [latest.current[`${shown}.y`]!]
-    return xs.filter(x => reached(x, 'x')).flatMap(x => ys.filter(y => reached(y, 'y')).map(y => ({ x, y })))
-  }, [shown, locked, handles, input, view])
-  const target = inHand && standing(shown!, values)
-  /** Along a line they lie over it, and on the open plane under everything. */
-  const onLine = !!inHandPoint?.on
-  const dots = stops.length ? (
-      <g className="sx-plot-stops" aria-hidden="true">
-        {stops.map((place, i) => inWords(sx(place.x), sy(place.y)) ? null : <circle key={i} cx={sx(place.x)} cy={sy(place.y)} r={onLine ? 2.5 : 2} />)}
-        {target ? <circle data-target="" cx={sx(target.x)} cy={sy(target.y)} r={3.2} /> : null}
-      </g>
-  ) : null
 
   const mark = evaluation === 'correct' ? 'right' : evaluation === 'revealed' ? 'shown' : evaluation === 'incorrect-retry' ? 'wrong' : undefined
   /** What has no place on the plane keeps a slider of its own. */
@@ -713,7 +674,6 @@ export function Plot({ input, context, large, fills, taps, small, landing, place
             ) : null)}
           </g>
           {bare ? null : <Plane view={view} grid={figure ? !!input.grid : input.grid !== false} />}
-          {onLine ? null : dots}
           {meeting ? <path className="sx-plot-meeting" d={meeting.map(pathOf).join('')} aria-hidden="true" /> : null}
           {/* The arc of an angle at the edge is whole. */}
           <g clipPath={`url(#${id}arcs)`}>{figure ? null : shapes.filter(({ shape }) => shape.shape === 'angle').map(lineOfShape)}</g>
@@ -724,7 +684,6 @@ export function Plot({ input, context, large, fills, taps, small, landing, place
             {figure ? null : lines}
           </g>
           {shapes.map(({ key, art }) => (art.measure ? <path key={key} className="sx-plot-measure" d={art.measure} aria-hidden="true" /> : null))}
-          {onLine ? dots : null}
           {/* A curve that crosses a number passes behind it. */}
           <Numbers view={view} numbers={numbers} across={acrossName} up={upName} />
           {fixed.map(point => {
@@ -764,7 +723,7 @@ export function Plot({ input, context, large, fills, taps, small, landing, place
                   data-landed={label.id === 'landed' ? landing!.look : undefined}
                   data-back={line ? back(line.key, line.color) : undefined}
                 >
-                  {lines ? lines.map((text, i) => <tspan key={i} x={spot.x} dy={i ? `${NEXT}em` : undefined}>{text}</tspan>) : figure ? <Degrees text={label.text} size={label.size} /> : isWords(label.text) || label.id.startsWith('p ') ? label.text : <Formula text={label.text} />}
+                  {lines ? lines.map((text, i) => <tspan key={i} x={spot.x} dy={i ? `${NEXT}em` : undefined}>{text}</tspan>) : figure ? <Degrees text={label.text} size={label.size} /> : isWords(label.text) || label.id.startsWith('p ') || label.id === 'in hand' ? label.text : <Formula text={label.text} />}
                 </text>
               )
               // Two lines lie on it too, or the edge round the one would cut into the other.

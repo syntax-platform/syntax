@@ -74,6 +74,20 @@ export function folded(words: string, ending: string, longest: string, size: num
     .reduce((one, other) => (other.wide < one.wide ? other : one)).lines
 }
 
+/** The same, where the last `even` labels matter alike: when one of them finds no clear place they are put in the other way
+ *  round, and the way that leaves fewer of them over something stays. */
+export function placeEvenly(labels: Label[], even: number, blots: Blot[], edge: Box, kept: Map<string, number>): Record<string, Placed> {
+  const last = labels.slice(labels.length - even)
+  const crowded = (placed: Record<string, Placed>) => last.filter(({ id }) => placed[id]!.crowded).length
+  const back = new Map(kept)
+  const first = placeLabels(labels, blots, edge, kept)
+  if (even < 2 || !crowded(first)) return first
+  const other = placeLabels([...labels.slice(0, labels.length - even), ...[...last].reverse()], blots, edge, back)
+  if (crowded(other) >= crowded(first)) return first
+  for (const [id, index] of back) kept.set(id, index)
+  return other
+}
+
 /** The best spot for each label, in order. `kept` holds what each had, so a name moves only for a good reason. */
 export function placeLabels(labels: Label[], blots: Blot[], edge: Box, kept: Map<string, number>): Record<string, Placed> {
   const taken: Box[] = []

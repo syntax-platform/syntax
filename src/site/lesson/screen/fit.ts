@@ -182,10 +182,11 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
     const spare = Math.max(0, whole - column.offsetHeight)
     stage.style.setProperty('--kept', `${Math.min(Math.max(reply.more, reply.ended), spare)}px`)
   }
-  if (phone && step < EASY && column.querySelector(ANSWERED_UNDER) && !column.querySelector(WATCHED)) {
+  const graph = phone ? column.querySelector('.sx-lesson-view > .sx-plot-picture') : null
+  const keyed = graph !== null && column.querySelector('.sx-pad') !== null
+  if (phone && (step < EASY || (keyed && window.innerHeight < LOW_PHONE)) && column.querySelector(ANSWERED_UNDER) && !column.querySelector(WATCHED)) {
     column.setAttribute('data-airy', '')
     asks(0)
-    const graph = column.querySelector('.sx-lesson-view > .sx-plot-picture')
     const over = (size: number, high: number) => {
       leftAt(size)
       if (graph) style.setProperty('--high', `${high}px`)
@@ -193,7 +194,7 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
     }
     const [most, least] = LONG_GRAPH
     // A graph over keys gives way to them, so that what is read, looked at and pressed is in one view.
-    if (graph && column.querySelector('.sx-pad')) {
+    if (keyed) {
       column.removeAttribute('data-airy')
       for (let less = 0; less <= ASKED; less += 2) {
         asks(less)

@@ -71,3 +71,21 @@ describe('A graph with the height of a page', () => {
     expect(counted.step * view.scale[1]).toBeGreaterThanOrEqual(16)
   })
 })
+
+describe('A graph that is counted on', () => {
+  const on = (sheet: { width: number; height: number }) => {
+    const view = { ...viewOf({ min: -6, max: 7 }, { min: -6, max: 6 }, sheet), sparse: true, counted: true }
+    return rulesOf(view)
+  }
+
+  it('counts alike along both axes, in twos where ones would stand close', () => {
+    const { across, up } = on({ width: 340, height: 280 })
+    expect(across.numbered).toEqual([-6, -4, -2, 2, 4, 6])
+    expect(up.numbered).toEqual([-6, -4, -2, 2, 4, 6])
+  })
+
+  it('keeps a line at every one, so a place between two numbers can be found', () => {
+    expect(on({ width: 340, height: 240 }).across.step).toBe(1)
+    expect(on({ width: 900, height: 620 }).across.numbered).toContain(1)
+  })
+})

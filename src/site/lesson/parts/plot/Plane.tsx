@@ -14,12 +14,13 @@ export const Plane = memo(function Plane({ view, grid }: { view: View; grid: boo
   return (
     <g className="sx-plot-plane" aria-hidden="true">
       {grid ? <g className="sx-plot-grid">
-        {across.lines.filter(x => x !== 0).map(x => <path key={`x${x}`} d={`M${sx(x)} ${top}V${bottom}`} />)}
-        {up.lines.filter(y => y !== 0).map(y => <path key={`y${y}`} d={`M${left} ${sy(y)}H${right}`} />)}
+        {across.lines.filter(x => x !== 0).map(x => <path key={`x${x}`} data-between={across.numbered.includes(x) ? undefined : ''} d={`M${sx(x)} ${top}V${bottom}`} />)}
+        {up.lines.filter(y => y !== 0).map(y => <path key={`y${y}`} data-between={up.numbered.includes(y) ? undefined : ''} d={`M${left} ${sy(y)}H${right}`} />)}
       </g> : null}
       <g className="sx-plot-axes">
         <path d={`M${left} ${axisY}H${right}M${axisX} ${bottom}V${top}`} />
-        <path d={across.lines.filter(x => x !== 0 && sx(x) !== axisX).map(x => `M${sx(x)} ${axisY - tick}v${2 * tick}`).join('') + up.lines.filter(y => y !== 0 && sy(y) !== axisY).map(y => `M${axisX - tick} ${sy(y)}h${2 * tick}`).join('')} />
+        {/* A line of the grid marks its own place on the axis. */}
+        {grid && !figure ? null : <path d={across.lines.filter(x => x !== 0 && sx(x) !== axisX).map(x => `M${sx(x)} ${axisY - tick}v${2 * tick}`).join('') + up.lines.filter(y => y !== 0 && sy(y) !== axisY).map(y => `M${axisX - tick} ${sy(y)}h${2 * tick}`).join('')} />}
         <path className="sx-plot-arrow" d={ARROW} transform={`translate(${right + 8} ${axisY})`} />
         <path className="sx-plot-arrow" d={ARROW} transform={`translate(${axisX} ${top - 8}) rotate(-90)`} />
       </g>
