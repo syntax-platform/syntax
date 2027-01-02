@@ -14,27 +14,25 @@
   --floor: 0%;
   position: relative;
   display: flex;
-  flex: 1 0 auto;
-  align-items: flex-end;
-  min-height: 300px;
-  max-height: 560px;
-  padding: 40px clamp(20px, 5cqi, 72px) 34px;
+  flex: none;
+  align-items: center;
+  min-height: clamp(320px, 46vh, 460px);
+  padding: 32px clamp(20px, 5cqi, 64px);
 }
 
 .sx-open-object.sx-pixels {
   position: absolute;
-  right: clamp(8px, 3cqi, 64px);
-  bottom: -26px;
-  width: min(46cqi, 620px);
-  height: 88%;
+  right: clamp(8px, 4cqi, 64px);
+  bottom: 24px;
+  width: min(40cqi, 520px);
+  height: calc(100% - 64px);
   object-fit: contain;
-  object-position: 50% 100%;
 }
 
 .sx-open-words {
   position: relative;
   z-index: 1;
-  width: min(50cqi, 560px);
+  width: min(52cqi, 560px);
 }
 
 .sx-open-line {
@@ -42,15 +40,15 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0 6px;
-  margin: 0;
+  margin: 0 0 8px;
   color: var(--quiet);
   font-size: var(--sx-text-body);
   font-weight: 600;
 }
 
 .sx-open-name {
-  margin: 8px 0 0;
-  font-size: clamp(1.75rem, 1rem + 2.6cqi, 3.5rem);
+  margin: 0;
+  font-size: clamp(1.75rem, 1rem + 2.6cqi, 3.25rem);
   font-weight: 700;
   letter-spacing: -0.035em;
   line-height: 1.06;
@@ -69,25 +67,67 @@
   display: flex;
   align-items: center;
   gap: 14px;
-  margin-top: 22px;
+  margin-top: 18px;
   font-size: var(--sx-text-body);
   font-weight: 600;
-}
-
-.sx-open-far .sx-lesson-steps {
-  flex: 0 1 200px;
-  height: 8px;
-}
-
-.sx-open-level {
-  padding: 3px 10px;
-  border: 1.5px solid rgb(255 255 255 / 0.45);
-  border-radius: 999px;
-  font-size: var(--sx-text-meta);
   white-space: nowrap;
 }
 
-.sx-open-menu {
+.sx-open-far .sx-lesson-steps {
+  width: 160px;
+  height: 8px;
+}
+
+.sx-open-tags {
+  margin-top: 14px;
+}
+
+.sx-open-tags .sx-tags {
+  gap: 6px;
+  height: auto;
+}
+
+.sx-open-tags .sx-tag {
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 7px;
+  font-size: var(--sx-text-meta);
+}
+
+.sx-open-tags .sx-tag svg {
+  width: 15px;
+  height: 15px;
+}
+
+.sx-open-start.sx-key {
+  display: block;
+  width: 240px;
+  margin-top: 24px;
+}
+
+.sx-open-start svg {
+  width: 15px;
+  height: 15px;
+}
+
+.sx-open-info {
+  display: none;
+}
+
+@keyframes sx-open-told {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+/* With room the words stand on the wall, and only the menu is left of this. */
+.sx-open-about > p {
+  display: none;
+}
+
+.sx-open-about > .sx-course-menu {
   position: absolute;
   z-index: 2;
   top: 14px;
@@ -101,7 +141,9 @@
   display: flex;
   flex: 1 0 auto;
   flex-direction: column;
-  padding: 14px clamp(8px, calc(5cqi - 16px), 56px) 28px;
+  width: 100%;
+  max-width: 920px;
+  padding: 16px clamp(4px, calc(5cqi - 16px), 48px) 28px;
 }
 
 .sx-open-lessons {
@@ -164,29 +206,13 @@
   color: var(--quiet);
 }
 
-/* The next lesson: the one white key. */
+/* The next lesson is lit: the key that starts it is under the name. */
 .sx-open-lesson[data-next] {
-  min-height: 68px;
-  margin: 6px 0 12px;
-  background: #fff;
-  box-shadow: 0 4px 0 var(--ground-side);
-  color: #0b0c10;
-  transition:
-    transform 220ms cubic-bezier(0.2, 1.4, 0.36, 1),
-    box-shadow 220ms cubic-bezier(0.2, 1.4, 0.36, 1);
-}
-
-.sx-open-lesson[data-next] .sx-open-lesson-line {
-  color: #525866;
+  background: rgb(255 255 255 / 0.14);
 }
 
 .sx-open-lesson-go {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: color-mix(in srgb, var(--course-l), #000 12%);
-  font-size: var(--sx-text-item);
-  font-weight: 700;
+  display: grid;
 }
 
 .sx-open-lesson-go svg {
@@ -200,19 +226,12 @@
   }
 
   .sx-open-lesson[data-next]:hover {
-    box-shadow: 0 5px 0 var(--ground-side);
-    transform: translateY(-1px);
+    background: rgb(255 255 255 / 0.22);
   }
 }
 
-.sx-open-lesson:not([data-next]):active {
-  background: rgb(255 255 255 / 0.18);
-}
-
-.sx-open-lesson[data-next]:active {
-  box-shadow: 0 0 0 var(--ground-side);
-  transform: translateY(4px);
-  transition-duration: 70ms;
+.sx-open-lesson:active {
+  background: rgb(255 255 255 / 0.26);
 }
 
 .sx-open :is(a, button):focus-visible {
@@ -237,75 +256,160 @@
   --key-ink: #0b0c10;
 }
 
-/* On a tall floor the lessons take the room, up to a height that is still a row. */
-@container open (min-width: 640px) {
-  .sx-open:not([data-in-row]) .sx-open-lesson {
-    min-height: clamp(60px, 8vh, 84px);
-  }
-}
-
-/* A narrow course page: the picture over the words. */
-@container open (max-width: 560px) {
+/* In a hand its picture is small beside its name, so most of the card is its lessons. */
+@container open (max-width: 639px) {
   .sx-open-head {
-    flex-direction: column;
-    align-items: stretch;
-    padding: 0 20px 20px;
+    min-height: 0;
+    padding: 14px 14px 16px;
   }
 
   .sx-open-object.sx-pixels {
-    position: relative;
-    inset: auto;
-    width: 100%;
-    height: 210px;
+    top: 14px;
+    right: auto;
+    bottom: auto;
+    left: 14px;
+    width: 68px;
+    height: 68px;
   }
 
   .sx-open-words {
     width: 100%;
-    margin-top: 12px;
   }
-}
 
-/* ---- Inside its row ---- */
-.sx-open[data-in-row] {
-  background: none;
-}
+  .sx-open-blurb {
+    display: none;
+  }
 
-.sx-open-about {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 2px 10px 2px 16px;
-  color: rgb(255 255 255 / 0.92);
-}
+  :is(.sx-open-line, .sx-open-name, .sx-open-far, .sx-open-tags) {
+    margin-left: 80px;
+  }
 
-/* At the right edge even when the course says nothing about itself. */
-.sx-open-about > .sx-course-menu { margin-left: auto; }
-.sx-open-about p {
-  margin: 0;
-  padding-block: 8px;
-  font-size: var(--sx-text-body);
-  line-height: 1.45;
-}
+  :is(.sx-open-line, .sx-open-name) {
+    margin-right: calc(var(--open-corner, 0px) + 38px);
+  }
 
-.sx-open-about .sx-open-by {
-  padding-block: 0 10px;
-  color: var(--quiet);
-}
+  .sx-open-line {
+    margin-bottom: 2px;
+    font-size: var(--sx-text-meta);
+  }
 
-.sx-open[data-in-row] .sx-open-floor {
-  flex: none;
-  padding: 4px 8px 12px;
-}
+  .sx-open-name {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: 1.25rem;
+    letter-spacing: -0.025em;
+    line-height: 1.15;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
 
-.sx-open[data-in-row] .sx-open-lesson {
-  min-height: 52px;
-  padding: 8px 12px;
-  column-gap: 10px;
-}
+  .sx-open-start.sx-key {
+    width: 100%;
+    height: 48px;
+    margin-top: 12px;
+    border-radius: 18px;
+  }
 
-.sx-open[data-in-row] .sx-open-lesson[data-next] {
-  min-height: 60px;
+  .sx-open-start .sx-key-face {
+    height: 44px;
+    border-radius: 18px;
+    font-size: 1rem;
+  }
+
+  .sx-open-info {
+    position: absolute;
+    z-index: 2;
+    top: 6px;
+    right: calc(var(--open-corner, 0px) + 6px);
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: #fff;
+  }
+
+  .sx-open-info::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 5px;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 0.2);
+    opacity: 0;
+    transition: opacity 140ms ease-out;
+  }
+
+  .sx-open-info[aria-expanded='true']::before {
+    opacity: 1;
+  }
+
+  .sx-open-far {
+    gap: 8px;
+    margin-top: 5px;
+    font-size: var(--sx-text-meta);
+    white-space: normal;
+  }
+
+  .sx-open-far .sx-lesson-steps {
+    gap: 3px;
+    width: 76px;
+    height: 6px;
+  }
+
+  .sx-open-tags {
+    margin-top: 7px;
+  }
+
+  .sx-open-tags .sx-tag {
+    height: 20px;
+    padding: 0 7px;
+    border-radius: 6px;
+    font-size: 0.75rem;
+  }
+
+  .sx-open-about:not([data-told]) {
+    display: none;
+  }
+
+  .sx-open-about {
+    animation: sx-open-told 200ms ease-out;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 4px 8px 0 18px;
+    color: rgb(255 255 255 / 0.92);
+  }
+
+  .sx-open-about > p {
+    display: block;
+    margin: 0;
+    padding-block: 9px;
+    font-size: var(--sx-text-body);
+    line-height: 1.45;
+    text-wrap: pretty;
+  }
+
+  .sx-open-about > .sx-course-menu {
+    position: relative;
+    inset: auto;
+    margin-left: auto;
+  }
+
+  .sx-open-floor {
+    flex: none;
+    padding: 2px 8px 8px;
+  }
+
+  .sx-open-lesson {
+    min-height: 52px;
+    padding: 8px 12px;
+    column-gap: 10px;
+  }
 }
 
 @container open (max-width: 460px) {
@@ -317,5 +421,9 @@
 @media (prefers-reduced-motion: reduce) {
   .sx-open-lesson {
     transition: none;
+  }
+
+  .sx-open-about {
+    animation: none !important;
   }
 }

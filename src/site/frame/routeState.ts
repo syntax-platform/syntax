@@ -75,7 +75,7 @@ const PAGES: Record<string, Named> = {
   '/settings/about': { area: 'settings', pageKey: 'settings', screenTitle: 'Settings', settingsTab: 'about' },
   '/settings/courses': { area: 'settings', pageKey: 'settings', screenTitle: 'Settings', settingsTab: 'courses' },
   '/settings/extensions': { area: 'settings', pageKey: 'settings', screenTitle: 'Settings', settingsTab: 'courses' },
-  '/add': { area: 'settings', pageKey: 'add', screenTitle: 'Add a Course', settingsTab: 'courses' },
+  '/add': { pageKey: 'add', screenTitle: 'Add a Course' },
   '/whats-new': { pageKey: 'whats-new', screenTitle: "What's New" },
   '/connect': { pageKey: 'connect', screenTitle: 'Connect an AI' },
 }

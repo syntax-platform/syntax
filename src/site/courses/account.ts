@@ -63,7 +63,7 @@ async function resolveConflict(record: SavedCourse): Promise<string | null> {
     id: record.id, name: checked.course.name, doc: checked.course,
     source: 'device', serverId, serverVersion: latest.value.version, maker: latest.value.maker ?? null,
   })
-  const installedCopy = saveCourse({ id: copyId, name: copyName, doc: copyDoc, source: 'device' })
+  const installedCopy = saveCourse({ id: copyId, name: copyName, doc: copyDoc, source: 'device', addedAt: record.installedAt })
   if (installedCopy.ok) {
     const created = await callAction('create_course', { ...besideCourse(copyDoc), requestId: creationId(installedCopy.record) })
     if (created.ok) acknowledgeSave(installedCopy.record, created.value.id, created.value.version)
@@ -178,7 +178,7 @@ async function sync(generation: number): Promise<boolean> {
     if (readLeftLibrary().has(doc.id) || existing?.pendingSave || (existing && existing.serverId !== item.id)) return
     const version = read.value.version
     if (existing && (!Number.isSafeInteger(version) || version <= (existing.serverVersion ?? 0))) return
-    saveCourse({ id: doc.id, name: doc.name, doc, source: 'device', serverId: item.id, serverVersion: version, maker: item.maker ?? null })
+    saveCourse({ id: doc.id, name: doc.name, doc, source: 'device', serverId: item.id, serverVersion: version, maker: item.maker ?? null, addedAt: item.updatedAt })
   }))
   return true
 }
@@ -220,12 +220,13 @@ function officialHere() {
 
 /**
  * Makes this device's Syntax courses match the account's list. Progress is never touched: a course
- * that leaves the Library keeps its progress for when it comes back.
+ * that leaves the Library keeps its progress for when it comes back. The account does not say when one
+ * was added, so one that arrives is never called new.
  */
 export function matchAccountLibrary(ids: readonly string[]): void {
   const wanted = new Set(ids)
   const here = officialHere()
-  const added = ids.filter(id => !here.some(record => record.id === id) && syntaxCourse(id) && installOfficialCourseById(id))
+  const added = ids.filter(id => !here.some(record => record.id === id) && syntaxCourse(id) && installOfficialCourseById(id, 0))
   const gone = here.filter(record => !wanted.has(record.id) && forgetCourseCopy(record.id)).map(record => record.id)
   if (added.length > 0 || gone.length > 0) {
     logInfo('courses', 'courses.library_matched', 'Your Library now matches your account.', { added, gone })

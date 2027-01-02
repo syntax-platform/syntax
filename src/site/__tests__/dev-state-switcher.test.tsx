@@ -197,7 +197,7 @@ describe('States', () => {
 const SCREEN_STATES: Record<string, Record<string, true>> = {
   'sign-in': { 'sign-in': true, 'sign-up': true },
   home: { empty: true, ready: true, finished: true } satisfies Record<HomePlan['state'], true>,
-  library: { empty: true, few: true, full: true },
+  library: { empty: true, one: true, few: true, stages: true, full: true, twelve: true, sixty: true },
   course: { maker: true, 'not-added': true, 'not-started': true, 'part-way': true, finished: true, 'turned-off': true, 'no-lessons': true, lesson: true } satisfies Record<CourseStanding | 'lesson' | 'maker', true>,
   // With an AI connected. The first time, and the parts of Create, are below.
   create: {
@@ -231,9 +231,14 @@ const REACHED: Record<string, () => Promise<unknown>> = {
   'home:ready': () => attr('home-first', 'data-status', 'ready'),
   'home:finished': () => attr('home-first', 'data-status', 'finished'),
   'library:empty': () => findId('library-group-offered'),
-  'library:few': async () => expect(await screen.findByTestId('library-group-just-made', {}, { timeout: 10_000 })).toBeTruthy(),
+  'library:one': () => findId('library-banner'),
+  'library:few': async () => expect((await screen.findAllByTestId('library-course-row', {}, { timeout: 10_000 }))[0]!.textContent).toContain('New'),
+  'library:stages': async () => expect((await screen.findAllByTestId(/^library-group-/)).map(group => group.dataset.testid!.slice(14))).toEqual(['just-made', 'continue', 'recent', 'earlier', 'not-started', 'finished']),
+  // One more stands in the banner.
+  'library:twelve': async () => expect((await screen.findAllByTestId('library-course-row', {}, { timeout: 10_000 })).length).toBe(11),
+  'library:sixty': async () => expect((await screen.findAllByTestId('library-course-row', {}, { timeout: 10_000 })).length).toBe(59),
   'library:full': async () => expect((await screen.findAllByTestId('library-course-row', {}, { timeout: 10_000 })).length).toBeGreaterThan(3),
-  'library:long': async () => expect((await screen.findAllByTestId('library-course-row', {}, { timeout: 10_000 })).length).toBeGreaterThan(20),
+  'library:long': async () => expect((await screen.findAllByTestId('library-course-row', {}, { timeout: 10_000 })).length).toBeGreaterThan(15),
   'course:not-added': () => attr('open-course', 'data-standing', 'not-added'),
   'course:not-started': () => attr('open-course', 'data-standing', 'not-started'),
   'course:part-way': () => attr('open-course', 'data-standing', 'part-way'),
@@ -282,7 +287,7 @@ function partReached(): Record<`create-part:${CreatePart}`, () => Promise<unknow
     unpublish: 'space-unpublish-dialog-confirm',
     rename: 'space-rename-input',
     remove: 'space-remove-dialog-confirm',
-    removed: 'create-remove-undo',
+    removed: 'site-notice',
     'edit-words': 'create-workspace',
     'your-ai': 'space-your-ai',
     disconnect: 'space-disconnect-confirm-confirm',

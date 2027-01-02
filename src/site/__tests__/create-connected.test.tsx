@@ -4,11 +4,12 @@ import { LazyMotion, MotionConfig, domAnimation } from 'framer-motion'
 import { resetAccountStoreForTest } from '../account'
 import { SiteApp } from './site-app-warm'
 import { courseStatusOf } from '../create/space/spaceHelpers'
-import { ensureCourseOpenable, type MadeCourse } from '../create/space/createClient'
-import { readSavedCourses } from '../courses/saved'
+import { ensureCourseOpenable, isInLibrary, removeMadeCourse, type MadeCourse } from '../create/space/createClient'
+import { markLeftLibrary, readLeftLibrary, readSavedCourses } from '../courses/saved'
 import { PageWordsEditor } from '../create/PageWordsEditor'
 import { resetDevCreateMemory, setDevCreatePreset } from '../core/dev/devCreatePresets'
 import { MadeCoursesIsland } from '../profile/MadeCoursesIsland'
+import { setSessionTokenGetter } from '../core/auth/sessionToken'
 import { clearReturnRoute, keepArrivalRoute, readReturnRoute } from '../welcome/returnPath'
 import { openDevHome } from './devHome'
 import { signInTestPerson } from './testCourses'
@@ -58,6 +59,8 @@ afterEach(() => {
   close()
   window.history.replaceState(null, '', '/')
   vi.restoreAllMocks()
+  vi.unstubAllEnvs()
+  setSessionTokenGetter(null)
 })
 
 describe('Create once connected', () => {
@@ -119,13 +122,13 @@ describe('Create once connected', () => {
     fireEvent.click(screen.getByTestId('space-course-more'))
     fireEvent.click(await screen.findByTestId('space-course-remove'))
     const removeDialog = await screen.findByTestId('space-remove-dialog')
-    fireEvent.click(within(removeDialog).getByRole('button', { name: 'Remove' }))
-    const undoBar = await screen.findByTestId('create-remove-undo')
+    fireEvent.click(within(removeDialog).getByRole('button', { name: 'Delete' }))
+    const undoBar = await screen.findByTestId('site-notice')
     expect(undoBar.textContent).toContain('Renamed Course Title')
     await act(async () => {
-      fireEvent.click(screen.getByTestId('create-undo-remove-btn'))
+      fireEvent.click(within(undoBar).getByRole('button', { name: 'Undo' }))
     })
-    await vi.waitFor(() => expect(screen.getByText('Renamed Course Title')).toBeTruthy(), { timeout: 10_000 })
+    await vi.waitFor(() => expect(within(screen.getByTestId('space-your-courses')).getByText('Renamed Course Title')).toBeTruthy(), { timeout: 10_000 })
   })
 
   it('shows published courses on owner profile and a calm empty message for a visitor', async () => {
@@ -244,5 +247,35 @@ describe('Create once connected', () => {
     expect(installed?.name).toBe('Updated Title')
     expect(installed?.serverVersion).toBe(2)
     expect((installed?.doc?.lessons[0]?.pages[0]?.input as { body: string })?.body).toBe('Version 2 body')
+  })
+
+  it('a deleted course is in the Library again after Undo, and one taken out of the Library stays out', async () => {
+    const course: MadeCourse = {
+      id: 'put-back', serverId: 'put-back', name: 'Put Back', description: null, subject: null, lessons: 1, version: 1, updatedAt: 1, listed: false, publishedVersion: null, maker: null,
+      doc: { schemaVersion: 1, kind: 'course', levelSize: 4, id: 'put-back', name: 'Put Back', lessons: [{ id: 'l1', name: 'Intro', pages: [{ id: 'p1', kind: 'text', input: { body: 'Body' } }] }] },
+    }
+    vi.stubEnv('VITE_SYNTAX_DEV_SERVER', '1')
+    setSessionTokenGetter(async () => 'token')
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response(JSON.stringify({ ok: true, id: course.id }), { headers: { 'content-type': 'application/json' } }))
+    const deleteAndUndo = async () => {
+      const removed = await removeMadeCourse(course)
+      if (!removed.ok) throw new Error(removed.say)
+      expect(readSavedCourses().some(item => item.id === course.id)).toBe(false)
+      expect((await removed.value.undo()).ok).toBe(true)
+    }
+
+    await ensureCourseOpenable(course)
+    await deleteAndUndo()
+    expect(readLeftLibrary().has(course.id)).toBe(false)
+
+    await ensureCourseOpenable(course)
+    markLeftLibrary(course.id)
+    expect(isInLibrary(course)).toBe(false)
+    await deleteAndUndo()
+    expect(readLeftLibrary().has(course.id)).toBe(true)
+
+    // Open and Add to Library both put it back.
+    await ensureCourseOpenable(course)
+    expect(isInLibrary(course)).toBe(true)
   })
 })

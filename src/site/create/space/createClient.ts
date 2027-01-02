@@ -6,7 +6,7 @@ import { openAccountLiveRoom, type LiveRoom } from '../../ai/liveRoom'
 import type { Activity, AiConnection, ProblemKind, Result } from '../../ai/types'
 import { logInfo, logWarn } from '../../core/log'
 import { callAction, callServer, serverUrl } from '../../core/server'
-import { saveCourse, readSavedCourses, removeCourse } from '../../courses/saved'
+import { clearLeftLibrary, readLeftLibrary, readSavedCourses, removeCourse, saveCourse } from '../../courses/saved'
 import { officialCourses } from '../../courses'
 import { coverOfDoc } from '../../courses/fromDoc'
 import { SYNTAX_MAKER } from '../../courses/maker'
@@ -414,6 +414,7 @@ export async function removeMadeCourse(course: MadeCourse): Promise<Result<{ und
       return { ok: false, why: reply.why, say: reply.say }
     }
     const localCopy = readSavedCourses().find(ext => ext.serverId === course.serverId)
+    const wasInLibrary = localCopy && !readLeftLibrary().has(localCopy.id)
     if (localCopy) removeCourse(localCopy.id)
     emit()
     logInfo('create', 'create.course_removed', `Removed "${course.name}".`, { id: course.id })
@@ -426,6 +427,7 @@ export async function removeMadeCourse(course: MadeCourse): Promise<Result<{ und
             `/api/courses/${encodeURIComponent(course.serverId!)}/restore`,
           )
           if (!restored.ok) return { ok: false, why: restored.why, say: restored.say }
+          if (wasInLibrary) clearLeftLibrary(localCopy.id)
           void syncCoursesWithServer()
           emit()
           logInfo('create', 'create.course_restored', `Restored "${course.name}".`, { id: course.id })
@@ -437,11 +439,19 @@ export async function removeMadeCourse(course: MadeCourse): Promise<Result<{ und
   return { ok: false, why: 'failed', say: 'This course could not be removed.' }
 }
 
-/** Ensures a made course is installed and up to date on this device so pressing Open launches the latest version. */
+const copyOf = (course: MadeCourse) => readSavedCourses().find(
+  item => item.id === course.id || (course.serverId && item.serverId === course.serverId),
+)
+
+export function isInLibrary(course: MadeCourse): boolean {
+  const copy = copyOf(course)
+  return Boolean(copy) && !readLeftLibrary().has(copy!.id)
+}
+
+/** Ensures a made course is in the Library and up to date on this device so pressing Open launches the latest version. */
 export async function ensureCourseOpenable(course: MadeCourse): Promise<Result<string>> {
-  const existing = readSavedCourses().find(
-    ext => ext.id === course.id || (course.serverId && ext.serverId === course.serverId),
-  )
+  const existing = copyOf(course)
+  if (existing) clearLeftLibrary(existing.id)
   const needsUpdate =
     !existing ||
     (course.version > (existing.serverVersion ?? 0)) ||
@@ -462,6 +472,7 @@ export async function ensureCourseOpenable(course: MadeCourse): Promise<Result<s
     serverId: course.serverId,
     serverVersion: course.version,
     maker: course.maker,
+    addedAt: course.updatedAt,
   })
   if (!saved.ok) return { ok: false, why: 'failed', say: 'This device is full, so the course could not be opened.' }
   return { ok: true, value: saved.record.id }

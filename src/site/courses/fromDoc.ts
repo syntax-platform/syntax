@@ -42,6 +42,7 @@ function lessonsOfDoc(doc: Pick<CourseDoc, 'lessons'>): SiteCourseLesson[] {
 
 export interface SiteCourseMeta {
   progress?: SiteCourseProgress
+  newLessons?: number
   addedAt?: number
   createdAt?: number
   origin?: CourseOrigin
@@ -73,6 +74,7 @@ export function siteCourseFromDoc(doc: CourseDoc, meta: SiteCourseMeta = {}): Si
     cover: coverOfDoc(doc),
     lessons: lessonsOfDoc(doc),
     progress: meta.progress ?? EMPTY_PROGRESS,
+    newLessons: meta.newLessons ?? 0,
     addedAt,
     createdAt: meta.createdAt ?? addedAt,
     origin: meta.origin ?? (meta.isSample ? 'builtin' : 'imported'),

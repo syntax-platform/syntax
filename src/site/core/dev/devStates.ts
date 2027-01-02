@@ -12,7 +12,7 @@ import { WELCOME_TAB_STORAGE_KEY } from '../../welcome/welcomeTab'
 import { changeDoor } from './page/devDoor'
 import { devPlace } from './page/devPlace'
 import { keepDevPresses, type DevPress } from './devPresses'
-import { saveCourses, saveJustMadeCourse, saveLongLibrary, THREE_COURSES, type Place } from './savedWork'
+import { saveCourses, saveJustMadeCourse, saveEveryStage, saveLongLibrary, saveOwnCourses, THREE_COURSES, type Place } from './savedWork'
 import { WHATS_NEW_SEEN_KEY } from '../../whatsNew/whatsNewState'
 import { saveLessonOf, types } from '../../pages/DevPartsPage'
 import { skipIntroOnNextLoad } from '../../welcome/welcomeIntro'
@@ -92,8 +92,8 @@ const making = (path = '/create') => (): string => {
 
 /** Presses that reach a part of Create (devPresses.ts). */
 /** The first course is published, the second is Only You (devCreatePresets.ts). */
-const TO_PUBLISHED = ['[data-testid="space-course-grid"] > li:nth-child(1) [data-testid^="space-course-card-"]']
-const TO_ONLY_YOU = ['[data-testid="space-course-grid"] > li:nth-child(2) [data-testid^="space-course-card-"]']
+const TO_PUBLISHED = ['[data-testid="space-banner"] [data-testid^="space-course-card-"]']
+const TO_ONLY_YOU = ['[data-testid="space-course-grid"] > li:nth-child(1) [data-testid^="space-course-card-"]']
 
 /**
  * The parts of Create. Each is a state of its own, opened at its address and, where it has none, reached by pressing
@@ -130,9 +130,13 @@ export const DEV_STATES: readonly DevState[] = [
   { group: 'Home', id: 'home-finished', label: 'Every Course Finished', shows: 'home:finished', open: () => (withCourses(at('all')), '/') },
 
   { group: 'Library', id: 'library-empty', label: 'Empty', shows: 'library:empty', open: () => (fresh(), '/library') },
+  { group: 'Library', id: 'library-one', label: 'One Course', shows: 'library:one', open: () => (fresh(), saveOwnCourses(1, false), '/library') },
   { group: 'Library', id: 'library-few', label: 'A Few, One Just Made', shows: 'library:few', open: () => (withCourses(THREE_COURSES), saveJustMadeCourse(), '/library') },
+  { group: 'Library', id: 'library-stages', label: 'Every Section', shows: 'library:stages', open: () => (fresh(), saveEveryStage(), '/library') },
   { group: 'Library', id: 'library-full', label: 'Full', shows: 'library:full', open: () => (withCourses(), '/library') },
   { group: 'Library', id: 'library-long', label: 'Long (28 Courses)', shows: 'library:long', open: () => (fresh(), saveLongLibrary(), '/library') },
+  { group: 'Library', id: 'library-twelve', label: 'Yours (12 Courses)', shows: 'library:twelve', open: () => (fresh(), saveOwnCourses(11), '/library') },
+  { group: 'Library', id: 'library-sixty', label: 'Very Long (60 Courses)', shows: 'library:sixty', open: () => (fresh(), saveLongLibrary(), saveOwnCourses(32), '/library') },
 
   { group: 'Course', id: 'course-not-added', label: 'Not Added', shows: 'course:not-added', open: () => (fresh(), `/course/${STATE_COURSE}`) },
   { group: 'Course', id: 'course-maker', label: 'Its Maker\'s Profile', shows: 'course:maker', open: () => (fresh(), `/course/${STATE_COURSE}`), presses: ['maker-name'] },
