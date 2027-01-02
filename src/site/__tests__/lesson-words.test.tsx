@@ -50,6 +50,13 @@ describe('lesson markdown', () => {
     expect(lessonSource(fence)).toBe('See this:\n\n```java\nint n = 1;\n```')
   })
 
+  it('goes on past an empty line in a program, and leaves the program as it is', () => {
+    const program = 'Try it:\n\n```python\ndef f(n):\n    return n * 2\n\nprint(f(4)) # $1$\n```'
+    expect(holdMarks(`${program}\n\nIt prints $8$.`)).toEqual({ text: `${program}\n\nIt prints \uE0000\uE001.`, marks: ['$8$'] })
+    render(<LessonWords text={`${program}\n\nIt prints $8$.`} />)
+    expect(screen.getByText('It prints', { exact: false })).toBeTruthy()
+  })
+
   it('holds maths and a named term so markdown cannot break them', () => {
     const held = holdMarks('The slope of $x_1$ is a [[variable|a name for a value]].')
     expect(held.marks).toEqual(['$x_1$', '[[variable|a name for a value]]'])
