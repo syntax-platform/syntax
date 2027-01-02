@@ -1,6 +1,7 @@
 // What moves when a page changes or is judged. Pages move by transform and opacity only.
 import { useLayoutEffect, type RefObject } from 'react'
 import { prefersReducedMotion } from '../../core/theme/reducedMotion'
+import { allBut, pictureStays } from './stays'
 
 const OUT = 'cubic-bezier(.2,.8,.2,1)'
 /** Room between the lowest answer and the shelf after a check. */
@@ -71,12 +72,16 @@ export function shelfLeaves(shelf: HTMLElement | null): void {
   }
 }
 
-/** A page comes in from the side it lies on: the next one from the right, an earlier one from the left. */
+/** A page comes in from the side it lies on: the next one from the right, an earlier one from the left. The picture that it
+ *  goes on with from the page before is there already, and only the rest comes in. */
 export function pageArrives(column: HTMLElement | null, from: 'left' | 'right' = 'right'): void {
-  afterSizes(() => void column?.animate?.(
-    prefersReducedMotion() ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: `translateX(${from === 'left' ? -16 : 16}px)` }, { opacity: 1, transform: 'none' }],
-    { duration: prefersReducedMotion() ? 120 : 240, delay: ARRIVES_AFTER_MS, easing: OUT, fill: 'backwards' },
-  ))
+  afterSizes(() => {
+    if (!column?.animate) return
+    const less = prefersReducedMotion()
+    const stays = pictureStays(column.parentElement?.parentElement?.querySelector<HTMLElement>(":scope > [data-stand='gone']") ?? null, column, less)
+    const comes: Keyframe[] = less ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: `translateX(${from === 'left' ? -16 : 16}px)` }, { opacity: 1, transform: 'none' }]
+    for (const part of stays ? allBut(stays, column) : [column]) part.animate(comes, { duration: less ? 120 : 240, delay: ARRIVES_AFTER_MS, easing: OUT, fill: 'backwards' })
+  })
 }
 
 /** Tells how tall the page's stage is while nothing is said, for the page after it to be made ready at that size. */

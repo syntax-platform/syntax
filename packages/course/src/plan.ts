@@ -19,6 +19,7 @@ import { closedType, type OpenSubject } from './course-types.js'
 import { shelfOf, subtypeIn, subtypeOf } from './subjects.js'
 import { lookFor, pictureFor } from './pictures.js'
 import { EXPERIENCES, lengthProblems, LENGTHS, type Length } from './first-questions.js'
+import { GOES_ON_FIELDS } from './goes-on.js'
 import { ALL_OFFERED, ALONE, LESSON_TYPES, somethingToMake, wordsFor, type Offers } from './offered.js'
 import { WORK_LANGUAGES } from './languages/index.js'
 import { readTeach } from './parts/workspace/teach.js'
@@ -475,7 +476,7 @@ function withoutNots(input: Loose): Loose {
 }
 
 /** What a page has beside the fields of its lesson type. */
-const PAGE_FIELDS = new Set(['id', 'at', 'kind', 'task', 'before', 'mark', 'drop', 'input', 'help'])
+const PAGE_FIELDS = new Set(['id', 'at', 'kind', 'task', 'before', 'mark', 'drop', 'input', 'help', ...GOES_ON_FIELDS])
 /** The part that works a line of tiles out reads × and −, and not ÷. */
 const divides = (value: unknown): unknown => (typeof value === 'string' ? value.replace(/\s*÷\s*/g, ' \\div ').trim() : Array.isArray(value) ? value.map(divides) : value)
 const linesRead = (input: Loose): Loose => (!('line' in input || 'tiles' in input) ? input : {

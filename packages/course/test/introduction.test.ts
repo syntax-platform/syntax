@@ -23,7 +23,7 @@ describe('the introduction of a course', () => {
     expect(introductionInput.safeParse({ ...example, what: 'The lines meet at $(6, 120)$.' }).success).toBe(true)
     for (const what of ['So:\n$y = 2x$', '- a graph\n- a table', '```python\nprint(1)\n```']) expect(introductionInput.safeParse({ ...example, what }).success).toBe(false)
   })
-  it('holds its words where a reader and a search find them', () => expect(saidIn(page() as never)).toContain('linear system'))
+  it('holds its words where a reader and a search find them', () => expect(saidIn(page() as never)).toContain('Trigonometry'))
   it('opens a course, and is told so anywhere else', () => {
     expect(checkCourse(course(page()), types)).toMatchObject({ ok: true, warnings: [] })
     const text = { id: 't', kind: 'text', input: { body: 'Read.' } }

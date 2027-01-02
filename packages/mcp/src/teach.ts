@@ -2,7 +2,7 @@
 // so the words of guidance/ are handed out there, each just before it is needed: how a course climbs, before the plan;
 // how a lesson is written, before the first one; The Core again before each of the others. The rules a plan and a lesson
 // are held to are the course's own, in packages/course/src/plan.ts.
-import { lessonTypeInShort, LEVEL_NAMES, LEVELS, readingsOf, SIMULATIONS, simulationsAbout, simulationsOfKind, somethingToMake, typesFor, valuesOf, HELP_IN_WORDS, type CourseDoc, type LessonDoc, type LessonTypes, type Level, type Simulation, type WithSimulations } from '@syntax-platform/course'
+import { GOES_ON_IN_WORDS, lessonTypeInShort, LEVEL_NAMES, LEVELS, readingsOf, SIMULATIONS, simulationsAbout, simulationsOfKind, somethingToMake, typesFor, valuesOf, HELP_IN_WORDS, type CourseDoc, type LessonDoc, type LessonTypes, type Level, type Simulation, type WithSimulations } from '@syntax-platform/course'
 import { rulesOf } from '@syntax-platform/course/languages'
 import { answersNext, mendsLine, namesFirst, opensCourse, storyDropped, repliesOn, replyMarks, unshownChange, unshownNext, unclear } from '@syntax-platform/course/second-look'
 import { codeTopic, DESCRIPTION_LETTERS, explanationsIn, ideasOf, howToMend, levelOf, NOT_IN_CHAT, namedBy, nextLesson, OPENING_PAGES, pagesNamed, PICTURE_ASK, runsHere, standsAlone, stumbles, subjectWords, workIn, writeIn, type Plan, type PlanInput } from '@syntax-platform/course/plan'
@@ -114,6 +114,12 @@ function fieldsOf(about: About, finished: LessonTypes): string {
   }).join('\n')
 }
 
+/** What only the new part of a page is sent with, where its lesson types have a program or a graph. */
+function goingOn(about: About, finished: LessonTypes): string {
+  const kinds = typesIn(about, finished).map(([kind]) => kind)
+  return kinds.some(kind => kind === 'run-code' || kind === 'write-code') ? ` ${GOES_ON_IN_WORDS.program}` : kinds.includes('plot') ? ` ${GOES_ON_IN_WORDS.graph}` : ''
+}
+
 /** A plan made before a lesson type was put aside may still name it. What happens on the page is worth keeping. */
 const byIn = (by: string, finished: LessonTypes) => (namedBy({ by }).every(kind => finished.get(kind)) ? by : by.replace(/^[^:]*:\s*/, '')).replace(/[.]$/, '')
 
@@ -188,7 +194,7 @@ function howToWrite(plan: Plan, course: Pick<CourseDoc, 'lessons'> | null, finis
     ...(number === 1 && !(next && standsAlone(next, finished)) ? [COURSE_OPENS] : []),
     HOW_TO_WRITE,
     ...(subjectOf(plan.subject)?.rules ?? []).filter(part => offersAll(part.text, finished)).map(shown),
-    `## The Fields of Each Page\n\nSend each page with "kind" and its fields. ? means it can be left out. read_lesson_types shows an example. ${HELP_IN_WORDS}\n\n${fieldsOf(plan, finished)}`,
+    `## The Fields of Each Page\n\nSend each page with "kind" and its fields. ? means it can be left out. read_lesson_types shows an example. ${HELP_IN_WORDS}${goingOn(plan, finished)}\n\n${fieldsOf(plan, finished)}`,
     ...simulationsIn(plan),
     next && briefOf(plan, next, number, finished),
   ].filter(Boolean).join('\n\n')

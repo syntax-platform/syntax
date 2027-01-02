@@ -2,22 +2,29 @@
 @import '../figures/hand.css';
 
 .sx-plot-page { display: flex; flex-direction: column; gap: var(--lesson-between); }
-.sx-plot {
+.sx-plot, .sx-draw-lines {
   --plot-one: var(--draw-one);
+  --plot-teal: #1f9486;
+  --plot-orange: #e37415;
+  --plot-violet: #7a59e4;
+}
+.sx-plot {
+  --plot-teal: #1f9486;
+  --plot-orange: #e37415;
+  --plot-violet: #7a59e4;
+}
+.sx-plot {
   --draw-two: #d9601a;
   --draw-line: 2.5px;
   --draw-frame: 1.5px;
   --draw-grid: 1px;
   --draw-number: 18px;
-  --plot-teal: #1f9486;
-  --plot-orange: #e37415;
-  --plot-violet: #7a59e4;
   display: flex;
   flex-direction: column;
   gap: var(--lesson-between);
   font-weight: 400;
 }
-:root[data-theme='dark'] .sx-plot {
+:root[data-theme='dark'] :is(.sx-plot, .sx-draw-lines) {
   --draw-two: #ff9d57;
   --plot-teal: #61c4b8;
   --plot-orange: #ffa552;
@@ -79,10 +86,10 @@
 .sx-plot-plated rect { fill: var(--sx-bg); animation: sx-plot-in 160ms ease-out; }
 .sx-plot-labels .sx-plot-plated text { stroke: none; }
 
-.sx-plot :is([data-color='blue']) { --line: var(--plot-one); }
-.sx-plot :is([data-color='teal']) { --line: var(--plot-teal); }
-.sx-plot :is([data-color='orange']) { --line: var(--plot-orange); }
-.sx-plot :is([data-color='violet']) { --line: var(--plot-violet); }
+:is(.sx-plot, .sx-draw-lines) [data-color='blue'] { --line: var(--plot-one); }
+:is(.sx-plot, .sx-draw-lines) [data-color='teal'] { --line: var(--plot-teal); }
+:is(.sx-plot, .sx-draw-lines) [data-color='orange'] { --line: var(--plot-orange); }
+:is(.sx-plot, .sx-draw-lines) [data-color='violet'] { --line: var(--plot-violet); }
 .sx-plot :is([data-color='gray']) { --line: var(--sx-ink-muted); }
 .sx-plot :is([data-color='one']) { --line: var(--plot-one); }
 .sx-plot :is([data-color='two']) { --line: var(--draw-two); }

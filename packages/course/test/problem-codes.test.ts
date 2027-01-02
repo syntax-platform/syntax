@@ -128,6 +128,7 @@ it('returns a code and a fix for each broken example', () => {
   plot('point-y', { points: [{ name: 'A', x: 0, y: 4 }] })
   plot('empty', { curves: [] })
   plot('to', { curves: [{ ...curve, to: 9 }] })
+  plot('draw', { curves: [], draw: ['not a line'] })
   const goal = (equals: number) => ({ say: 'Move.', all: [{ value: 'm', equals }] })
   plot('on', { points: [{ name: 'A', x: 0, y: 0, on: 'g' }] })
   plot('place', { points: [{ name: 'A', x: 0, y: 0 }], shapes: [{ shape: 'segment', of: ['A', 'B'] }] })

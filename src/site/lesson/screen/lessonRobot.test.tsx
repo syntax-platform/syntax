@@ -50,6 +50,7 @@ it('reads out a page that asks nothing, is quiet over a question, and a press af
   vi.stubEnv('VITE_SYNTAX_SERVER_URL', 'http://voice.test')
   Range.prototype.getClientRects = () => [] as unknown as DOMRectList
   Element.prototype.scrollIntoView = () => {}
+  Element.prototype.animate = () => ({ cancel() {} }) as unknown as Animation
   const said: string[] = [], asked: string[] = []
   vi.stubGlobal('fetch', vi.fn(async (url: string, sent?: RequestInit) => {
     if (!url.includes('/api/voice')) return new Response('', { status: 503 })

@@ -5,7 +5,7 @@ import { numberIn, sayNumber } from '../said-number.js'
 import type { Said } from '../lesson-types.js'
 
 /** A graph over a question. It asks nothing itself. */
-export const GraphShown = plotInputShape.extend({
+export const GraphShown = plotInputShape.omit({ draw: true }).extend({
   prompt: z.string().max(400).default('').describe('Leave it out. The question of the page says what to do.'),
 }).strict().superRefine((plot, ctx) => refinePlot(plot, ctx, ['answer'])).refine(plot => !plot.goal, 'Put the goal on the main plot. A figure cannot ask a second question.')
 

@@ -2,7 +2,7 @@
 // and not in the course: it is the AI's working paper, and a learner never sees it.
 import { randomUUID } from 'node:crypto'
 import { and, desc, eq, notExists } from 'drizzle-orm'
-import { asPassage, LEVELS, onePerPlace, plainly, subjectKey, helpMended, withPicturesLike, type CourseDoc, type LessonDoc, type PageDoc, type Problem } from '@syntax-platform/course'
+import { asPassage, asWritten, LEVELS, onePerPlace, plainly, subjectKey, helpMended, wentOn, withPicturesLike, type CourseDoc, type LessonDoc, type PageDoc, type Problem } from '@syntax-platform/course'
 import { checkPlan, closedPlan, cluesMended, courseOf, explanationsIn, howToMend, isOnlyTeaching, NOT_IN_CHAT, lessonProblems, levelOf, mendPages, nextLesson, withLearned, pagesNamed, tidyPages, withoutExtras, wordsMet, type Plan, PlanInput, type PlannedWord } from '@syntax-platform/course/plan'
 import { SUBJECTS } from '@syntax-platform/mcp/guidance'
 import { afterLesson, explainAgain, howToPlan, keyOf, planNextUnit, planGoesOn, planKept } from '@syntax-platform/mcp/teach'
@@ -218,14 +218,17 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
   if (course?.lessons.some(lesson => lesson.id === lessonId)) return fail(422, `"${planned.name}" is written. Change its pages with edit_course.${next ? ` The next lesson is "${next.id}".` : ''}`)
   const draft = plan.drafts?.[lessonId]
   const { look } = draft ?? {}
+  const drafted = draft && wentOn(draft.pages)
+  /** The draft with every page whole, also one that goes on with another. */
+  const stood = drafted && 'pages' in drafted ? drafted.pages as Record<string, unknown>[] : draft?.pages
   const tried = (end: 'refused' | 'second-look' | 'saved', now: LessonDoc['pages'], from: readonly unknown[], { problems, notes, ...more }: { why?: string; problems?: readonly { at?: string; message?: string; fix?: string; code?: string }[]; notes?: string[]; version?: number; lost?: true } = {}) => keepTrail(db, actor, courseId, {
-    kind: 'lesson', lessonId, end, ...triedPages(draft?.pages, now, from), ...(notes?.length ? { notes } : {}), ...more, ...(problems ? { problems: problemsSaid(problems) } : {}),
+    kind: 'lesson', lessonId, end, ...triedPages(stood, now, from), ...(notes?.length ? { notes } : {}), ...more, ...(problems ? { problems: problemsSaid(problems) } : {}),
   })
   let pages = given
   let unsplit: PageDoc[] | undefined
   // The second look: Syntax makes each fix in place, sends back once what is left, and then keeps the best version.
   if (look && explained !== undefined && (!Array.isArray(given) || !given.length)) {
-    const current = draft!.pages as unknown as PageDoc[]
+    const current = stood as unknown as PageDoc[]
     const waiting = look.left ? Object.keys(look.left).map(Number) : explanationsIn(current).map(({ at }) => at)
     const done = explanationsIn(current).filter(({ at }) => !waiting.includes(at)).map(({ at, said }) => ({ at, page: said }))
     const { texts, notes } = lookedNotes(current, [...(Array.isArray(explained) ? explained : []), ...done])
@@ -254,7 +257,9 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
   const written = whole.pages
   const drawn = withPicturesLike(whole.pages)
   if ('fix' in drawn) return unread(drawn.fix)
-  whole.pages = drawn.pages
+  const went = wentOn(drawn.pages)
+  if ('fix' in went) return unread(went.fix)
+  whole.pages = went.pages
   const words = whole.mended ? [...draft!.words.filter(old => !sent.some(({ word }) => word === old.word)), ...sent] : sent
 
   // Check a lesson as it will sit in the course, so a later lesson is not treated as the opening.
@@ -295,6 +300,8 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
   // A page a learner could not finish, when nothing else is wrong, is set aside with what is wrong with it, and the rest
   // of the lesson goes on. Never more than a third of it.
   let aside = look ? draft?.aside ?? [] : []
+  /** They no longer have the numbers they were sent with. */
+  let moved = false
   if (!look && poor.length && readable) {
     const named = poor.filter(({ code }) => !EXPLAINS_BADLY.includes(code))
     const broken = [...new Set(named.map(({ at }) => pageOf(String(at))))]
@@ -303,6 +310,7 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
       const without = await judge(left)
       if (without.poor.every(({ code }) => EXPLAINS_BADLY.includes(code))) {
         aside = (broken as number[]).sort((a, b) => a - b).map(at => ({ at, page: lesson.pages[at] as unknown as Record<string, unknown>, problems: named.filter(problem => pageOf(String(problem.at)) === at).map(({ message, fix }) => `${message} ${fix}`.trim()) }))
+        moved = true
         ;({ lesson, notes, readable, poor } = without)
       }
     }
@@ -312,7 +320,7 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
   if (look && explained !== undefined) {
     // A page the fixes split in two goes back together first, if the lesson has no room for it.
     for (const backup of [unsplit, look.right]) {
-      if (backup && poor.some(({ code }) => !EXPLAINS_BADLY.includes(code))) ({ lesson, notes, readable, poor } = await judge(backup))
+      if (backup && poor.some(({ code }) => !EXPLAINS_BADLY.includes(code))) [{ lesson, notes, readable, poor }, moved] = [await judge(backup), true]
     }
     poor = poor.filter(({ code }) => !EXPLAINS_BADLY.includes(code))
   }
@@ -324,7 +332,8 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
   poor = poor.filter(problem => !passes(problem))
   const here = (at: string) => at.replace(/^lessons\[\d+\]\.?/, '').replace(/^(pages\[\d+\])\.input(?=\.)/, '$1') || 'pages'
   const keepDraft = (refused: number[], problems: Problem[], kept = look) => changePlan(db, courseId, now => ({ ...now, drafts: { ...now.drafts, [lessonId]: {
-    pages: lesson.pages as unknown as Record<string, unknown>[], words, refused, problems, raised: [...new Set([...draft?.raised ?? [], ...[...problems, ...poor].map(({ code }) => code)])], ...(aside.length ? { aside } : {}), ...(kept ? { look: kept } : {}),
+    // A page that goes on with another is kept as it was sent, so it follows when that one is mended.
+    pages: lesson.pages.map((page, n) => (moved ? page : asWritten(page, drawn.pages[n]))) as Record<string, unknown>[], words, refused, problems, raised: [...new Set([...draft?.raised ?? [], ...[...problems, ...poor].map(({ code }) => code)])], ...(aside.length ? { aside } : {}), ...(kept ? { look: kept } : {}),
     sent: [...(draft?.sent ?? []), ...(Array.isArray(given) && given.length ? [given] : [])].slice(-3),
   } } }))
   // The first lesson sets how the rest of the course goes, so once it is right it has a second look before it is saved.

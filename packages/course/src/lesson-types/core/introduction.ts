@@ -13,8 +13,8 @@ const spoken = (what: string) => z.string().trim().min(1).max(420, 'Keep each pa
   .describe(what)
 
 export const introductionInput = z.strictObject({
-  title: z.string().trim().min(1).max(60).describe('The question the page answers: "What Is a Linear System?"'),
-  case: spoken('One real thing from their life where the subject is at work, with its numbers or names.'),
+  title: z.string().trim().min(1).max(60).describe('The question the page answers: "What Is Trigonometry?"'),
+  case: spoken('One real thing from their life where the subject is at work, with its numbers or names. At most 40 words.'),
   what: spoken('What the subject is, said from that case, and what people use it for.'),
   course: spoken('What they will be able to do at the end, and how the course gets them there.'),
 })
@@ -23,8 +23,8 @@ export type IntroductionInput = z.infer<typeof introductionInput>
 /** The page in the order it is read, a paragraph for each part. */
 export const introductionText = ({ case: real, what, course }: IntroductionInput): string => [real, what, course].join('\n\n')
 
-/** How many words it is: 20 to 45 seconds of listening. */
-export const INTRODUCTION_WORDS = { least: 50, most: 110 } as const
+/** How many words it is: 20 to 40 seconds of listening. */
+export const INTRODUCTION_WORDS = { least: 50, most: 100 } as const
 
 export const introductionType: LessonType<IntroductionInput> = {
   kind: 'introduction',
@@ -34,10 +34,10 @@ export const introductionType: LessonType<IntroductionInput> = {
   task: 'Read this',
   input: introductionInput,
   example: {
-    title: 'What Is a Linear System?',
-    case: 'One gym costs 20 dollars a month. Another costs only 5, but you pay 90 dollars to join. For a few months the first one is cheaper. After that, the second one is.',
-    what: 'Somewhere in between, both cost exactly the same. A **linear system** finds that point. Each gym is a line on a graph, and the answer is where the two lines meet.',
-    course: 'On a test you get two equations and the words "solve the system". By the end you can do that on a graph, and also without drawing anything. We start with one line, and you see every step before you try it.',
+    title: 'What Is Trigonometry?',
+    case: 'You want to know how tall a tree is, and you cannot climb it. But you can stand 20 metres away and measure how steeply you look up to see its top.',
+    what: 'Those two numbers are enough. **Trigonometry** finds the sides and angles of a triangle from the few you can measure. People use it to build roofs, fly planes and make games.',
+    course: 'On a test, you get a triangle with one side missing. By the end you can find that side, and say how you know. We start with two triangles of the same shape, and you see every step before you try it.',
   },
   advice: [
     'Read it out loud before you send it. Where you run out of breath, or would say it another way to a friend, change it.',
