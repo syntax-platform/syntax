@@ -71,7 +71,8 @@ function meeting(one: Line, other: Line): { meet: number; at: Place | null } {
   return { meet: same(one.a * other.c, other.a * one.c) && same(one.b * other.c, other.b * one.c) ? 2 : 1, at: null }
 }
 
-/** Two points beside each other, level, and on none of the lines: nothing is drawn yet, and nothing is given away. */
+/** Two points beside each other, level, and on none of the lines: nothing is drawn yet, and nothing is given away. A phone
+ *  numbers every second place, and a line between two numbers runs through neither. */
 function startsOf(q: PlotInput): [Place, Place] {
   const lines = linesOf(q), step = stepOf(q)
   const at = (part: number) => {
@@ -82,7 +83,7 @@ function startsOf(q: PlotInput): [Place, Place] {
   const clear = (place: Place) => Math.min(...lines.map(line => Math.abs(offBy(line, place)) / Math.hypot(line.a, line.b)))
   const middle = (q.y.min + q.y.max) / 2
   const level = [...new Set(places(q, step).map(([, y]) => y))].filter(y => !same(y, 0) && y > q.y.min && y < q.y.max)
-    .sort((a, b) => Math.min(1.2, clear([left, b]), clear([right, b])) - Math.min(1.2, clear([left, a]), clear([right, a])) || Math.abs(a - middle) - Math.abs(b - middle))[0] ?? middle
+    .sort((a, b) => Math.min(1.2, clear([left, b]), clear([right, b])) - Math.min(1.2, clear([left, a]), clear([right, a])) || Number(same(a % 2, 0)) - Number(same(b % 2, 0)) || Math.abs(a - middle) - Math.abs(b - middle))[0] ?? middle
   return [[left, level], [right, level]]
 }
 

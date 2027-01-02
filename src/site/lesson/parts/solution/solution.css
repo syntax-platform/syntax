@@ -83,7 +83,7 @@
   /* A figure is most of the page: no card and no ground, and nothing else but what is asked and the line to write. */
   :root .sx-work.sx-sol.sx-sol:has(.sx-sol-graph) { --ground: var(--sx-bg); }
   .sx-sol-graph { --graph: clamp(210px, 48vh, 360px); padding: 0; }
-  .sx-sol-graph > .sx-plot-picture { flex: 1; padding: 0 6px; border-radius: 0; }
+  .sx-sol-graph > .sx-plot-picture { flex: 1; padding: 0 18px; border-radius: 0; }
   .sx-sol-question:has(+ .sx-sol-graph) { padding-bottom: 10px; }
   .sx-work.sx-sol { --line: 56px; --from: 32px; --to: 40px; }
   .sx-sol-question { padding: 20px 20px 0; }
