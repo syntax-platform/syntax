@@ -53,17 +53,23 @@ function factorOf(from: Equation, to: Equation): [number, number] | null {
 }
 
 const inMaths = (said: string) => `$${said}$`
+/** "4x - 2x + 1" has three terms. A sign after another sign, a bracket or a power belongs to what follows it. */
+const termsIn = (latex: string) => latex.replace(/\s/g, '').replace(/^[+-]/, '').match(/(?<![+\-*/^({=]|\\cdot|\\times)[+-]/g)?.length ?? 0
 
 /** Why `to` follows from `from`, the line before it, or null when no one move does it. */
 function moveBetween(from: Equation, to: Equation): string | null {
   if (same(from.left, to.left) && same(from.right, to.right)) {
     if (from.left.replace(/\s/g, '') === to.left.replace(/\s/g, '') && from.right.replace(/\s/g, '') === to.right.replace(/\s/g, '')) return null
-    // A number or a letter in front of a bracket is multiplied in; a bare bracket only goes.
-    const brackets = (side: string) => /[\w)}]\s*\(/.test(side)
-    const changed = from.left.replace(/\s/g, '') !== to.left.replace(/\s/g, '') ? [from.left, to.left] : [from.right, to.right]
-    const sum = /\d+\s*\(\s*-?\d+\s*\)/.exec(changed[0]!)?.[0]
-    if (sum && !changed[1]!.includes(sum)) return `work out ${inMaths(sum)}`
-    return brackets(changed[0]!) && !brackets(changed[1]!) ? 'multiply out the brackets' : 'collect like terms'
+    const [was, is] = from.left.replace(/\s/g, '') !== to.left.replace(/\s/g, '') ? [from.left, to.left] : [from.right, to.right]
+    const sum = /\d+\s*\(\s*-?\d+\s*\)/.exec(was!)?.[0]
+    if (sum && !is!.includes(sum)) return `work out ${inMaths(sum)}`
+    // What really changed names the move: brackets that went, terms that became fewer, or both.
+    const brackets = (side: string) => (side.match(/\(/g) ?? []).length
+    const gone = brackets(was!) > brackets(is!)
+    const fewer = termsIn(is!) < termsIn(was!.replace(/\\left|\\right|[()]/g, ''))
+    // A number or a letter in front of a bracket is multiplied in; a minus turns each sign inside; a bare bracket only goes.
+    const opened = /[\w)}]\s*\(/.test(was!) ? 'multiply out the brackets' : /-\s*\(/.test(was!) ? 'take the brackets away: the minus turns each sign inside' : 'take the brackets away'
+    return gone ? (fewer ? `${opened}, then collect like terms` : opened) : fewer ? 'collect like terms' : null
   }
   const added = `(${to.left})-(${from.left})`
   if (same(added, `(${to.right})-(${from.right})`)) {
@@ -127,8 +133,30 @@ export function withReasons(body: string): string {
     if (move) reasons.set(n, move)
   })
   if (reasons.size < 2 || reasons.size * 2 < tried) return body
-  return lines.map((line, n) => (reasons.has(n) ? `${line.trimEnd()} (${reasons.get(n)})` : line)).join('\n')
+  // "Take $2x$ from both sides:" above a line that now says it beside it is the move told twice.
+  const twice = new Set([...reasons].flatMap(([n, reason]) => {
+    const above = lines.slice(0, n).findLastIndex(line => line.trim())
+    return above >= 0 && toldAbove(lines[above]!, reason) ? [above, ...(lines[above + 1]?.trim() ? [] : [above + 1])] : []
+  }))
+  return lines.flatMap((line, n) => (twice.has(n) ? [] : [reasons.has(n) ? `${line.trimEnd()} (${reasons.get(n)})` : line])).join('\n')
 }
+
+/** The words each move is told in, for each reason Syntax writes. */
+const TOLD_AS: [reason: RegExp, words: RegExp][] = [
+  [/^multiply both sides/, /\b(?:multipl|times|doubl|tripl|scal)/i],
+  [/^divide both sides/, /\b(?:divid|halv)/i],
+  [/both sides$/, /\b(?:add|take|subtract|minus|move)/i],
+  [/^put /, /\b(?:put|plug|substitut|replac|swap)/i],
+  [/^add the two equations/, /\badd/i],
+  [/^take \$.*\$ from \$/, /\b(?:take|subtract)/i],
+  [/brackets/, /\b(?:bracket|parenthes|expand|distribut|multiply out|sign)/i],
+  [/collect like terms$/, /\b(?:collect|combin|simplif|tidy|gather)/i],
+  [/^work out/, /\b(?:work out|multipl|calculat|simplif)/i],
+]
+/** A short line that leads into the next one and only says its move, with no why in it. */
+const toldAbove = (line: string, reason: string) => !LINE.test(line) && /:\s*$/.test(line) && line.trim().split(/\s+/).length <= 14
+  && !/\b(?:because|since|so|which|to (?:get|make|find|see|check)|until|then|cancel\w*)\b/i.test(line)
+  && TOLD_AS.some(([said, words]) => said.test(reason) && words.test(line))
 
 /** A text page of maths with the reasons beside its worked lines. Any other page is as it was. */
 export function reasonsBeside(page: PageDoc): PageDoc {
