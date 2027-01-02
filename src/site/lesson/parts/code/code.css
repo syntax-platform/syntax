@@ -284,6 +284,8 @@
 [data-look='pass'] > .sx-code-sign { border-color: var(--sx-right-face); background: var(--sx-right-face); color: var(--sx-right-ink); }
 [data-look='not-yet'] > .sx-code-sign { border-color: var(--sx-again-fill); background: var(--sx-again-fill); color: #2a1e00; }
 .sx-code-thumb { display: none; }
+/* What a run came to is said in its output and not in a reply, so on a phone the output has the reply's place (--kept). */
+@media (max-width: 639px) { .sx-lesson-stage.sx-lesson-stage:has([data-writes]) { border-bottom: 0; } }
 /* Writing with a thumb. While the keyboard is up, the page's button steps aside for a row of pieces to press: the
    names in this program first, then the signs a phone's keyboard hides. */
 @media (max-width: 639px) and (pointer: coarse) {
@@ -397,10 +399,10 @@
 .sx-order .sx-code-room { margin-top: 0; }
 
 /* A program that asks, waiting for its answer on the line where it asked. */
-.sx-code-ask { display: flex; align-items: center; gap: 4px; min-height: 44px; margin: -9px 0; }
+.sx-code-ask { scroll-margin-block: 28px; display: flex; align-items: center; gap: 4px; min-height: 44px; margin: -9px 0; }
 .sx-code-ask label { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; }
 .sx-code-ask span { white-space: pre-wrap; overflow-wrap: anywhere; }
-.sx-code-ask input { flex: 1; min-width: 120px; height: 44px; padding: 0; border: 0; background: linear-gradient(var(--sx-tile-line), var(--sx-tile-line)) left calc(50% + 15px) / 100% 2px no-repeat; color: var(--ink); caret-color: var(--ring); font: inherit; font-weight: 600; }
+.sx-code-ask input { flex: 1; min-width: 120px; height: 44px; padding: 0; border: 0; background: linear-gradient(var(--ring), var(--ring)) left calc(50% + 15px) / 100% 2px no-repeat; color: var(--ink); caret-color: var(--ring); font: inherit; font-weight: 600; }
 .sx-code-ask input::placeholder { color: var(--ink-2); opacity: 1; font-weight: 400; }
 .sx .sx-code-ask input:focus { outline: none; background-image: linear-gradient(var(--ring), var(--ring)); }
 .sx-code-again { margin: 4px 0 -8px -12px; }
