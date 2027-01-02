@@ -14,6 +14,9 @@ describe('how many answers stand side by side', () => {
     expect(of(['Yes', 'No'])).toBe(2)
     expect(of(['1', '2', '3'])).toBe(3)
   })
+  it('sets four formulas of a line two by two, so that the graph over them stays in view', () => {
+    expect(of(['$y = 2x - 1$', '$y = -2x - 1$', '$y = \\frac{1}{2}x - 1$', '$y = 2x + 1$'])).toBe(2)
+  })
   it('sets one long answer, and all with it, in a column', () => {
     expect(of(['Yes', 'No, it is the other way round'])).toBe(1)
     expect(of(['$-2x+3=y-1$', '$-2x-3=y+1$', '$4x+3=y$', '$x=1$'])).toBe(1)

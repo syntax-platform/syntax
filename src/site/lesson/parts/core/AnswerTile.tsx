@@ -35,6 +35,8 @@ export function lineOf(label: string): number {
   const long = [...drawn(label)].reduce((sum, letter) => sum + (maths && /[-=+<>]/.test(letter) ? 2.2 : label.includes('`') ? 1.1 : WIDE.test(letter) ? 1.45 : NARROW.test(letter) ? 0.6 : 1), 0)
   return Math.max(1, Math.round(long * 10) / 10)
 }
+/** A formula is never broken, and its letters are narrower than those of a word. This one fits in half of a small phone. */
+const HALF_FORMULA = 11
 /** How many answers could stand side by side in a hand: two where the longest fits in half its width, three where there are
  *  three and it fits in a third, and else one under the other. The sign comes after words that stand in the middle, and no
  *  word may be broken to make room for it. `lead` is the room a sign before the words takes. */
@@ -42,7 +44,7 @@ export function inRow(choices: readonly { label: string }[], lead = 0): 1 | 2 | 
   const longest = Math.max(...choices.map(choice => lineOf(choice.label))) + lead
   // A number may fill its third. A word of four letters would be broken there.
   if (choices.length === 3) return longest <= 4.2 && !choices.some(choice => !choice.label.includes('$') && /\p{L}{4}/u.test(choice.label)) ? 3 : 1
-  if (choices.some(choice => (choice.label.includes('$') ? [choice.label] : choice.label.split(/\s+/)).some(word => lineOf(word) > 10))) return 1
+  if (choices.some(({ label }) => (label.includes('$') ? lineOf(label) > HALF_FORMULA : label.split(/\s+/).some(word => lineOf(word) > 10)))) return 1
   return choices.length % 2 === 0 && longest <= 13 ? 2 : 1
 }
 
