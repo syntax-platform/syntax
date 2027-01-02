@@ -8,6 +8,7 @@
     "courses": "node scripts/courses.mjs",
     "reports": "node scripts/reports.mjs",
     "setup": "node scripts/setup.mjs",
+    "running": "node scripts/running.mjs",
     "dev": "vite",
     "dev:set": "node scripts/dev-setup.mjs",
     "dev:course": "node scripts/dev-course.mjs",

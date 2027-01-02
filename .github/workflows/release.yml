@@ -1,17 +1,14 @@
 name: Release
 
 # Every Syntax release: docs/running/releases.md explains it.
-# - Beta: once a day, or at once by hand. It ships the newest commit on main, once that passed the tests and a rehearsal
+# - Beta: once a day (daily-beta.yml), or at once by hand. It ships the newest commit on main, once that passed the tests and a rehearsal
 #   (scripts/rehearse.mjs). While Stable is closed it is also what app.syntax1.one serves, unless that is turned off
-#   (app-site.yml), and syntax1.one.
+#   (running.yml), and syntax1.one.
 # - Stable: by hand, and only while the repository variable STABLE_OPEN is true. It ships what the newest Beta shipped.
 # - Preview: a draft release from any branch that tests this workflow and deploys nothing.
 # A merge to main runs its checks (ci.yml) and releases nothing.
 
 on:
-  schedule:
-    # Early morning in Toronto. Not on the hour, when GitHub is busiest.
-    - cron: '17 10 * * *'
   workflow_dispatch:
     inputs:
       channel:
@@ -27,10 +24,15 @@ on:
         description: "Stable only: its version, such as 1.0.0. Leave empty for the version the newest Beta previewed."
         required: false
         type: string
+      daily:
+        description: "Beta only: release nothing when nothing changed, or when the last one was taken back. daily-beta.yml sets it."
+        required: false
+        default: false
+        type: boolean
 
 # One release per channel at a time. A running release is never cancelled half way through a deploy.
 concurrency:
-  group: release-${{ github.event_name == 'schedule' && 'beta' || inputs.channel }}
+  group: release-${{ inputs.channel }}
   cancel-in-progress: false
 
 permissions:
@@ -39,10 +41,7 @@ permissions:
 jobs:
   resolve:
     name: Decide the release
-    # PAUSE_BETA set to true stops the one that comes by itself; by hand it still runs.
-    if: >-
-      github.repository == 'syntax-platform/syntax' &&
-      (github.event_name != 'schedule' || vars.PAUSE_BETA != 'true')
+    if: github.repository == 'syntax-platform/syntax'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -70,6 +69,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           CHANNEL: ${{ inputs.channel }}
           VERSION: ${{ inputs.version }}
+          DAILY: ${{ inputs.daily }}
           STABLE_OPEN: ${{ vars.STABLE_OPEN }}
         run: node scripts/release.mjs resolve
       - name: Summary

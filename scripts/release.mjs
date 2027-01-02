@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Decides each Syntax release: its channel, commit, number, tag and title (docs/running/releases.md).
-// .github/workflows/release.yml runs its commands: resolve, newest, server and web. back.yml runs back, server and web, and app-site.yml app and web.
+// .github/workflows/release.yml runs its commands: resolve, newest, server and web. back.yml runs back, server and web.
 // Everything that decides is a plain function, tested in release.test.ts; GitHub is only read at the edges.
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, readFileSync } from 'node:fs'
@@ -154,7 +154,7 @@ const PAGES = {
 
 /**
  * The websites a release goes to. The robot plays the first. While Stable is closed, app.syntax1.one shows Beta too, unless
- * it is turned off (app-site.yml): then it only sends people to beta.syntax1.one, and a Beta leaves it alone.
+ * it is turned off (scripts/running): then it only sends people to beta.syntax1.one, and a Beta leaves it alone.
  */
 export function sitesFor(channel, { stableOpen = false, appIsOff = false } = {}) {
   if (channel === 'stable') return [PAGES.app, PAGES.website]
@@ -228,8 +228,8 @@ async function appIsOff() {
 async function resolve() {
   const env = process.env
   const repo = env.GITHUB_REPOSITORY
-  const daily = env.GITHUB_EVENT_NAME === 'schedule'
-  const channel = daily ? 'beta' : env.CHANNEL
+  const daily = env.DAILY === 'true'
+  const channel = env.CHANNEL
   const releases = await listReleases(repo)
   const lastBeta = newest(releases, 'beta')
   const stableOpen = env.STABLE_OPEN === 'true'
@@ -276,19 +276,15 @@ async function back() {
   writeOutputs({ tag, sha: await commitOf(repo, tag), taken_back: takenBack.join(' '), sites: JSON.stringify(sites) })
 }
 
-/** For app-site.yml: whether app.syntax1.one may be turned off, or the release it shows once it is on again. */
-async function app(to) {
+/** The release app.syntax1.one leads to (`beta`) or shows itself (`shows`): scripts/running. Throws when it may not. */
+export async function appRelease(to) {
   const repo = process.env.GITHUB_REPOSITORY
   const stableOpen = process.env.STABLE_OPEN === 'true'
-  if (to === 'off' && stableOpen) throw new Error('Stable is open and lives on app.syntax1.one, so it stays on.')
-  if (to === 'off') {
-    // Before this, a Beta did not know how to bring over what a browser saved at app.syntax1.one, and it would seem lost.
-    const tag = currentRelease({ releases: await listReleases(repo) })
-    if (!await github(`/repos/${repo}/contents/src/site/core/storage/carry.ts?ref=${tag}`, { allow404: true })) throw new Error(`${tag} cannot bring over what people saved on app.syntax1.one. Cut a newer Beta first.`)
-    return
-  }
+  if (to === 'beta' && stableOpen) throw new Error('Stable is open and lives on app.syntax1.one, so it shows that.')
   const tag = currentRelease({ releases: await listReleases(repo), stableOpen })
-  writeOutputs({ tag, sha: await commitOf(repo, tag) })
+  // Before this, a Beta did not know how to bring over what a browser saved at app.syntax1.one, and it would seem lost.
+  if (to === 'beta' && !await github(`/repos/${repo}/contents/src/site/core/storage/carry.ts?ref=${tag}`, { allow404: true })) throw new Error(`${tag} cannot bring over what people saved on app.syntax1.one. Cut a newer Beta first.`)
+  return tag
 }
 
 /** The commit a built page says it is from, or null. The page that stands in for app.syntax1.one says `off` (scripts/app-site). */
@@ -320,10 +316,9 @@ async function main() {
   const [command, ...args] = process.argv.slice(2)
   if (command === 'resolve') return resolve()
   if (command === 'back') return back()
-  if (command === 'app' && ['on', 'off'].includes(args[0])) return app(args[0])
   if (command === 'newest' && args[0]) return assertNewest(await listReleases(process.env.GITHUB_REPOSITORY), args[0])
   if (command in READ_COMMIT && args.length === 2) return waitUntilLive(command, ...args)
-  throw new Error('Usage: node scripts/release.mjs resolve | back | app on|off | newest <tag> | server|web <url> <commit>')
+  throw new Error('Usage: node scripts/release.mjs resolve | back | newest <tag> | server|web <url> <commit>')
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
