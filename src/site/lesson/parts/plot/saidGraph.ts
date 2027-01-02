@@ -4,6 +4,8 @@
 import { curvesAt, formulaSaid, GraphShown, type PlotInput } from '@syntax-platform/course'
 
 const MATHS = /\$([^$]+)\$/g
+/** A table is working, step by step, and its equations are not what the page is about. */
+const TABLE = /^\s*\|.*$/gm
 const CURVE = /^(?:y|[a-zA-Z]\(x\))\s*=/
 const AT_X = /^x\s*=\s*(-?\d+(?:\.\d+)?)$/
 const PLACE = /^\(\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)$/
@@ -12,7 +14,7 @@ const near = (a: number, b: number) => Math.abs(a - b) < 1e-6
 const graphs = new Map<string, PlotInput | null>()
 
 function read(text: string): PlotInput | null {
-  const maths = [...text.replace(/```[\s\S]*?```/g, '').matchAll(MATHS)].map(([, latex]) => latex!.replace(/\\mark\{([^{}]*)\}/g, '$1').trim())
+  const maths = [...text.replace(/```[\s\S]*?```/g, '').replace(TABLE, '').matchAll(MATHS)].map(([, latex]) => latex!.replace(/\\mark\{([^{}]*)\}/g, '$1').trim())
   const formulas = [...new Set(maths.filter(one => CURVE.test(one)).map(one => formulaSaid(one).replace(/\s+/g, ' ')).filter(formula => formula.includes('x')))]
   const formula = formulas[0]
   if (!formula || formulas.length > 1) return null

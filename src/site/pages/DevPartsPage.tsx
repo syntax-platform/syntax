@@ -45,6 +45,10 @@ const POINTS: { id: string; name: string; input: PlotInput; good: Record<string,
     goal: { say: 'It starts at 1, and two steps on it is at 5.', all: [{ value: 'A.y', equals: 1 }, { value: 'B.y', equals: 5 }] }, hint: 'Two steps climb 4.', why: 'Up 2 for every 1 across.' } },
 ]
 
+/** Lines drawn from their equations: the first of two, and where they meet. */
+const DRAWN = { prompt: 'Graph both lines. Where do they meet?', x: { min: -3, max: 7 }, y: { min: -4, max: 6 }, draw: ['2x + 3y = 12', 'y = x - 1'], curves: [], sliders: [], points: [], hint: 'Pick a number for x and work out y.', why: 'Both equations are true at (3, 2).' } satisfies PlotInput
+const DRAWN_START = { 'A.x': 1, 'A.y': -2, 'B.x': 4, 'B.y': -2, 'P.x': 2, 'P.y': -2, part: 0, meet: 0 }
+
 function tiles(input: BuildFromTilesInput, key: string) {
   const spaces = buildFromTiles.begin(input).spaces.map((_, i) => {
     const at = key.split('.')[i]
@@ -128,6 +132,7 @@ export function types(): Type[] {
       prompt: 'Choose the month that earned the most for what it spent.', x: { min: 0, max: 30, label: 'Spent (£)' }, y: { min: 0, max: 30, label: 'Earned (£)' }, curves: [],
       points: [{ x: 7, y: 16, label: 'Feb', right: true }, { x: 13, y: 9, label: 'Jan', hint: 'January earned less than it spent.' }, { x: 18, y: 22, label: 'April' }, { x: 26, y: 16, label: 'March' }, { x: 23, y: 27, label: 'May', hint: 'May earned the most. It also spent £23.' }],
       why: 'February earned £9 more than it spent. No other month is that far up for so little across.' } }, answers: { chosen: held(['23,27']), right: right(['7,16']), wrong: wrong(['23,27']) } },
+    { id: 'draw-lines', name: 'Draw Two Lines', page: { id: 'draw-lines', kind: 'plot', input: DRAWN }, answers: { chosen: held({ ...DRAWN_START, 'A.x': 0, 'A.y': 4 }), right: right({ ...DRAWN_START, 'P.x': 3, 'P.y': 2, part: 2 }), wrong: wrong({ ...DRAWN_START, 'A.x': 0, 'A.y': 4, 'B.x': 3, 'B.y': 1 }) } },
     ...POINTS.map(({ id, name, input, good, bad }) => ({ id, name, page: { id, kind: 'plot', input }, answers: { chosen: held({ ...startValues(input), ...bad }), right: right({ ...startValues(input), ...good }), wrong: wrong({ ...startValues(input), ...bad }) } })),
     { id: 'rover', name: 'Drive the Rover', page: page('drive-rover'), answers: { chosen: held(['forward()', 'left()', null]), right: right(['forward()', 'left()', 'forward()']), wrong: wrong(['forward()', 'right()', 'forward()']) } },
     { id: 'rover-loop', name: 'Rover, a Loop', page: { id: 'rover-loop', kind: 'drive-rover', input: {
@@ -226,6 +231,7 @@ export function types(): Type[] {
     { id: 'maths-simulation', name: 'Maths Simulation', page: page('maths-simulation'), answers: { chosen: held({ now: {}, touched: true }), right: right({ now: { x1: 0, y1: 0, slope: 1.5 }, touched: true }), wrong: wrong({ now: { x1: 0, y1: 0, slope: 2 }, touched: true }) } },
     { id: 'science-simulation', name: 'Science Simulation', page: page('science-simulation'), answers: { chosen: held({ now: {}, touched: true }), right: right({ now: { 'angle-under': 30 }, touched: true }), wrong: wrong({ now: { 'angle-under': 19 }, touched: true }) } },
     { id: 'clues', name: 'Solve the Clues', page: page('solve-clues'), answers: { chosen: held([null, null, 'Iron', 'Copper']), right: right(['Magnesium', 'Zinc', 'Iron', 'Copper']), wrong: wrong(['Zinc', 'Magnesium', 'Iron', 'Copper']) } },
+    { id: 'introduction', name: 'Introduction', page: page('introduction') },
     { id: 'passage', name: 'Read a Passage', page: page('passage') },
     { id: 'read', name: 'Notes in Code', page: page('read-code') },
   ]

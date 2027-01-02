@@ -30,6 +30,7 @@ export { gapPieces, gapTiles, wrongGaps, type FillGapsAnswer, type FillGapsInput
 export { judge as judgeMatchPairs, pairToldOf } from './lesson-types/match-pairs.js'
 export { dealt, firstWrong, judge as judgePutInOrder, placesRight, pushedIn, shuffled } from './lesson-types/put-in-order.js'
 export { captionAt, CURVE_COLORS, curvesAt, dragEnds, equationAt, everyEquation, everyRatio, judgePlot, missInWords, movesOf, parseFormula, pointsMet, putIn, ratiosAt, settled, shapesAt, solvePlot, startValues, plotInput, type PlacedShape, type PlotInput } from './lesson-types/plot.js'
+export { drawnPlot, linesToDraw, MEETS, whereTheyMeet } from './lesson-types/maths/plot/draw.js'
 export type { NumberNow, RatioNow } from './lesson-types/ratios.js'
 export { equationInWords, type EquationPiece } from './lesson-types/equation.js'
 

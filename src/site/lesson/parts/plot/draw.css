@@ -1,0 +1,28 @@
+/* The equations of lines that are drawn, under the question: each with a stroke of its own line before it. */
+.sx-draw-asked { display: flex; flex-direction: column; }
+.sx-draw-work { --row: 52px; --meet: 64px; display: grid; justify-items: center; }
+.sx-draw-lines { display: grid; margin: 0; padding: 0; list-style: none; }
+.sx-draw-line { display: grid; grid-template-columns: 30px auto; align-items: center; justify-content: start; column-gap: 14px; min-height: var(--row); font-size: var(--say); color: var(--sx-ink); transition: opacity 180ms var(--sx-ease-out); }
+.sx-draw-line[data-state='next'] { opacity: 0.38; }
+.sx-draw-met { min-height: var(--meet); animation: sx-plot-in 180ms var(--sx-ease-out); }
+.sx-draw-ink { position: relative; display: grid; place-items: center; height: 30px; }
+.sx-draw-ink::before { content: ''; position: absolute; inset: calc(50% - 2.5px) 0 auto; height: 5px; border-radius: 3px; background: var(--line); }
+.sx-draw-ink:has(.sx-key-mark)::before { content: none; }
+.sx-draw-ink .sx-key-mark { position: static; box-shadow: none; background: var(--line); color: var(--sx-bg); }
+.sx-draw-meet { display: grid; place-items: center; min-height: var(--meet); transition: opacity 180ms var(--sx-ease-out); }
+.sx-draw-work:not([data-where]) > .sx-draw-meet { opacity: 0; visibility: hidden; }
+.sx-draw-meet .sx-capsule { padding: 1px; }
+.sx-draw-meet .sx-capsule-item { block-size: 44px; font-size: var(--read); }
+
+@media (min-width: 640px) { .sx-draw-work { margin-top: 12px; } }
+@media (min-width: 1000px) and (min-height: 501px) {
+  .sx-plot-page:is([data-beside]:not(.sx-lesson-column[data-side='top'] *), .sx-lesson-column[data-side][data-beside] *) > .sx-draw-asked.sx-draw-asked { grid-row: 1 / 3; align-self: center; }
+}
+
+/* A phone shows the one line that is drawn now. Where they meet is said in the same place, so the graph stands still. */
+@media (max-width: 639px) {
+  .sx-draw-work { --row: 54px; --meet: var(--row); margin-top: 2px; }
+  .sx-draw-line:not([data-state='now']), .sx-draw-work:not([data-where]) > .sx-draw-meet { display: none; }
+  .sx-draw-line, .sx-draw-work[data-where] > .sx-draw-meet { animation: sx-plot-in 180ms var(--sx-ease-out); }
+}
+@media (prefers-reduced-motion: reduce) { .sx-draw-work * { animation: none !important; transition: none !important; } }

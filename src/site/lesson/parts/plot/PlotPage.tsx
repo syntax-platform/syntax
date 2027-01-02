@@ -11,6 +11,7 @@ import { Question } from '../core/Question'
 import { HANDLE, signPath, type Sign } from '../core/Handle'
 import { Slider } from '../core/Slider'
 import { leanOf, stepOf, turnedAt } from '../core/stepping'
+import { DrawPage } from './DrawPage'
 import { Handles, type Hand } from './Handles'
 import { between, canHold, handlesFor, isStraight, placeOf, stopNear, stopsOf } from './grips'
 import { allAround, around, firstLine, mathsWidth, NEXT, placeEvenly, plateOf, widthOf, type Blot, type Label, type Spot } from './labels'
@@ -48,7 +49,7 @@ const hasOwnColors = (input: PlotInput) => isFigure(input) || input.points.some(
 
 /** What each curve and shape is drawn in: one colour for what is asked about, a second for what it is compared with, and
  *  after that ink. A course may have named colours of its own, which then only say what is alike. */
-function colorsOf(input: PlotInput) {
+function colorsOf(input: PlotInput, inked: boolean) {
   const { curves, shapes = [] } = input
   const own = curves.map((curve, i): string => {
     // The other half of a circle, written as "-top(x)" and without a name of its own, is drawn as one with it.
@@ -57,7 +58,7 @@ function colorsOf(input: PlotInput) {
     return curve.color ?? curves[from]!.color ?? CURVE_COLORS[from]!
   })
   const drawn = shapes.map(shape => shape.color ?? (shape.shape === 'rise' || shape.shape === 'angle' ? 'gray' : 'blue'))
-  if (curves.length > 3 || hasOwnColors(input) || COLOR_WORDS.test([input.prompt, input.caption, input.hint, input.why, input.goal?.say].join(' '))) return { curves: own, shapes: drawn }
+  if (inked || curves.length > 3 || hasOwnColors(input) || COLOR_WORDS.test([input.prompt, input.caption, input.hint, input.why, input.goal?.say].join(' '))) return { curves: own, shapes: drawn }
   const order = [...new Set([...own, ...drawn])].filter(color => color !== 'gray').sort((a, b) => Number(b === 'blue') - Number(a === 'blue'))
   const ink = (color: string) => (color === 'gray' ? 'gray' : ONE_BY_ONE[Math.min(2, order.indexOf(color))]!)
   return { curves: own.map(ink), shapes: drawn.map(ink) }
@@ -87,6 +88,7 @@ export function PlotPage({ raw, context }: { raw: unknown; context: PageContext 
       </p>
     )
   }
+  if (input.draw) return <DrawPage input={input} context={context} />
   return (
     <div className="sx-plot-page" data-beside={isBeside(input) ? '' : undefined}>
       <Question text={input.prompt} />
@@ -174,7 +176,7 @@ const isEven = (input: PlotInput): Even => {
   const plain = !words(x.label) && !words(y.label)
   const measured = !!shapes?.some(one => one.shape === 'angle' || one.shape === 'circle' || (one.shape === 'segment' && one.measure))
   if (square || (plain && measured)) return 'always'
-  if (!plain || shapes?.length) return plain || measured
+  if (!plain || shapes?.some(({ shape }) => shape !== 'line')) return plain || measured
   return Object.values(curvesAt(input, startValues(input))).every(curve => isStraight(curve, x.min, x.max)) ? 'straight' : true
 }
 
@@ -194,8 +196,10 @@ export type Placed = readonly { says: string; color: 'orange' | 'blue' }[]
 
 
 /** `large` is a graph that has a lesson page to itself, and `fills` one that has the place of a picture. */
-export function Plot({ input, context, large, fills, taps, small, landing, placed, answered: solved, picks, follows }: {
-  input: PlotInput; context: PlotContext; large?: boolean; fills?: boolean; taps?: PointPick[]
+export function Plot({ input, context, large, inked: byRow, fills, taps, small, landing, placed, answered: solved, picks, follows }: {
+  input: PlotInput; context: PlotContext; large?: boolean
+  /** Its lines keep the colours they have in the words beside it. */
+  inked?: boolean; fills?: boolean; taps?: PointPick[]
   /** One of several to choose from, on a small paper that it fills. */
   small?: boolean
   /** Its points are what is chosen from, in their order. */
@@ -267,9 +271,9 @@ export function Plot({ input, context, large, fills, taps, small, landing, place
   /** A drawing of something, without the paper of a graph. */
   const bare = input.axes === false
   const colors = useMemo(() => {
-    const own = colorsOf(input)
+    const own = colorsOf(input, !!byRow)
     return { ...own, shapes: own.shapes.map((color, i) => placed?.find(({ says }) => input.shapes![i]!.shape === 'segment' && input.shapes![i]!.label === says)?.color ?? (solved ? input.shapes![i]!.then : undefined) ?? color) }
-  }, [input, placed, solved])
+  }, [input, byRow, placed, solved])
 
   const write = (next: Values) => {
     const all = settled(input, next)
@@ -293,6 +297,9 @@ export function Plot({ input, context, large, fills, taps, small, landing, place
       ...(moves.x ? { [`${name}.x`]: within(x, point, 'x') } : {}),
       ...(moves.y ? { [`${name}.y`]: within(y, point, 'y') } : {}),
     }
+    // Two points that hold one line are never in the same place, where they would hold none.
+    const other = input.shapes?.find(({ shape, of }) => shape === 'line' && of.length === 2 && of.includes(name))?.of.find(of => of !== name)
+    if (typeof other === 'string' && next[`${name}.x`] === next[`${other}.x`] && next[`${name}.y`] === next[`${other}.y`]) return
     if (next[`${name}.x`] !== now[`${name}.x`] || next[`${name}.y`] !== now[`${name}.y`]) write(next)
   }
   /** What one press or one frame of a drag does, with a click if it came to another place. A fast hand hears a run of
@@ -357,7 +364,7 @@ export function Plot({ input, context, large, fills, taps, small, landing, place
       way: handle ? (handle.way === 'up' ? 'y' : 'x') : point!.on ? 'x' : moves!.x && moves!.y ? 'both' : moves!.x ? 'x' : 'y',
       ...(point?.on ? { turn: slantAt(curvesAt(input, drawn)[point.on]!, place.x, view.scale) } : {}),
       ...(point ? {
-        label: `Point ${point.label ?? point.name}, at ${format(values[`${name}.x`]!)}, ${format(values[`${name}.y`]!)}. Arrow keys move it.`,
+        label: `Point ${point.label || point.name}, at ${format(values[`${name}.x`]!)}, ${format(values[`${name}.y`]!)}. Arrow keys move it.`,
         now: worked ? ratios.map(({ words }) => words).join(', ') : `${format(values[`${name}.x`]!)}, ${format(values[`${name}.y`]!)}`,
         onKey: onPointKey(name, point.step),
       } : handle ? {
@@ -544,7 +551,7 @@ export function Plot({ input, context, large, fills, taps, small, landing, place
   }
   const edge = { x1: 4, x2: view.width - 4, y1: 6, y2: figure ? view.height - 2 : view.bottom - 4 }
   /** One line needs no name. Several each carry their own. */
-  const named = input.curves.length > 1 ? input.curves.flatMap(({ label, after }, i) => (label && (!after || over) ? [{ label: isWords(label) ? label : label.replace(/-/g, '\u2212'), i }] : [])) : []
+  const named = input.curves.length + shapes.filter(({ shape }) => shape.shape === 'line' && shape.label).length > 1 ? input.curves.flatMap(({ label, after }, i) => (label && (!after || over) ? [{ label: isWords(label) ? label : label.replace(/-/g, '\u2212'), i }] : [])) : []
   const wanted: Label[] = [
     ...(drop?.tag ?? []),
     ...shapes.filter(still).flatMap(item => item.art.labels),
@@ -557,7 +564,7 @@ export function Plot({ input, context, large, fills, taps, small, landing, place
     ...input.points.flatMap((point): Label[] => {
       const grip = grips.find(item => item.id === point.name)
       // A letter the page never mentions comes with the first reply, which speaks of the points by it.
-      if (point.name === shown || (calledOf(point) === undefined && (point.drag === 'none' || !checked.length || gripsToStart < 2))) return []
+      if (point.name === shown || calledOf(point) === '' || (calledOf(point) === undefined && (point.drag === 'none' || !checked.length || gripsToStart < 2))) return []
       return [{ id: `p ${point.name}`, text: calledOf(point) ?? point.name, size, ...(sparse ? { of: { x: sx(drawn[`${point.name}.x`]!), y: sy(drawn[`${point.name}.y`]!) } } : {}), spots: [...offLine(point.name), ...(grip ? [...(quiet ? [...offGrip(grip), ...allAround(grip.x, grip.y, 32)] : around(grip.x, grip.y, 38))] : sparse ? outward(sx(drawn[`${point.name}.x`]!), sy(drawn[`${point.name}.y`]!)) : around(sx(drawn[`${point.name}.x`]!), sy(drawn[`${point.name}.y`]!), 24))] }]
     }),
     ...shapes.filter(item => !still(item)).flatMap(item => item.art.labels),
@@ -579,15 +586,15 @@ export function Plot({ input, context, large, fills, taps, small, landing, place
     const now = curvesAt(input, values)
     const tracks = input.curves.filter(curve => !curve.after || over).flatMap(curve => runsOf(curve, now[curve.name] ?? (() => NaN), view))
     const points = input.points.map(({ name, drag }) => ({ x: sx(values[`${name}.x`]!), y: sy(values[`${name}.y`]!), r: drag !== 'none' ? 24 : picking ? 14 : 8 }))
-    // The lines and sides are in the way too, and a line goes on past both its places. What the hand swings about is not: it is somewhere else the next moment.
-    const straight = shapesAt(input, values).filter(({ shape }, i) => (shape === 'line' || shape === 'segment') && (figure || over || fixedShapes.has(`s${i}`))).map(({ shape, at: [p, q] }) => {
+    // The lines and sides are in the way too, and a line goes on past both its places.
+    const straight = shapesAt(input, values).filter(({ shape }, i) => (shape === 'line' || shape === 'segment') && (figure || over || (quiet && shape === 'line') || fixedShapes.has(`s${i}`))).map(({ shape, at: [p, q] }) => {
       const [ax, ay, bx, by] = [sx(p![0]), sy(p![1]), sx(q![0]), sy(q![1])]
       const on = shape === 'line' ? 2000 / (Math.hypot(bx - ax, by - ay) || 1) : 0
       return [-on, 1 + on].map(part => [ax + (bx - ax) * part, ay + (by - ay) * part] as const)
     })
     rested.current = numbersOf(view, [...tracks, ...straight, ...(meeting ?? [])], points)
     return rested.current
-  }, [input, figure, view, values, held, over, meeting, picking, sx, sy, fixedShapes])
+  }, [input, figure, quiet, view, values, held, over, meeting, picking, sx, sy, fixedShapes])
   const numberBlots = numbers.flatMap(({ text, x, y, anchor }): Blot[] => {
     const wide = quiet ? widthOf(text, size) : Math.max(size, text.length * size * 0.52)
     const from = anchor === 'end' ? x - wide : anchor === 'start' ? x : x - wide / 2
@@ -714,7 +721,7 @@ export function Plot({ input, context, large, fills, taps, small, landing, place
                   textAnchor={spot.anchor}
                   fontSize={label.size}
                   data-words={isWords(label.text) || undefined}
-                  data-line={/^c\d$/.test(label.id) || undefined}
+                  data-line={/^c\d$/.test(label.id) || (quiet && shapes.find(({ key }) => key === line?.key)?.shape.shape === 'line') || undefined}
                   data-letter={/^[a-z]$/i.test(label.text) || undefined}
                   data-color={line?.color ?? colorOf(label.id)}
                   data-typed={(line && follows?.under.includes(Number(line.key.slice(1)))) || undefined}
