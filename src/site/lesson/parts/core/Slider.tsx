@@ -8,6 +8,8 @@ import './slider.css'
 
 export interface SliderProps {
   label: string
+  /** What the help calls it. */
+  called?: string
   /** The number as it is read. */
   says: string
   min: number
@@ -31,7 +33,7 @@ export const SEEN = 13
 /** As near as this to the middle of the handle, a press takes it where it is. Further off, it comes to the finger. */
 const NEAR = 30
 
-export function Slider({ label, says, min, max, step, value, disabled, using, cue, sign, onChange, onUse, before, after }: SliderProps) {
+export function Slider({ label, called, says, min, max, step, value, disabled, using, cue, sign, onChange, onUse, before, after }: SliderProps) {
   const id = useId()
   const input = useRef<HTMLInputElement>(null)
   const long = useRef(1)
@@ -65,7 +67,7 @@ export function Slider({ label, says, min, max, step, value, disabled, using, cu
     take(event, { x: near ? part * long.current : x, y: 0 }, 1, mouse || near ? 'held' : 'sideways')
   }
   return (
-    <div className="sx-slider" data-using={using || undefined} data-stops={count <= SEEN ? '' : undefined} data-disabled={disabled || undefined} style={{ '--at': part } as CSSProperties}>
+    <div className="sx-slider" data-part={called} data-using={using || undefined} data-stops={count <= SEEN ? '' : undefined} data-disabled={disabled || undefined} style={{ '--at': part } as CSSProperties}>
       <label className="sx-slider-name" htmlFor={id}>{label}</label>
       <output className="sx-slider-value" htmlFor={id}>{says}</output>
       <span className="sx-slider-row">

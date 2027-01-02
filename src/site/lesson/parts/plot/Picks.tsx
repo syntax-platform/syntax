@@ -4,6 +4,8 @@ import { signPath } from '../core/Handle'
 
 export interface PointPick {
   says: string
+  /** What the help calls it. */
+  part?: string
   look?: 'chosen' | 'right' | 'wrong' | 'shown'
   onPick: () => void
 }
@@ -19,12 +21,13 @@ export function Picks({ picks, places, closed, quiet }: { picks: PointPick[]; pl
   }
   return (
     <div className="sx-plot-hands">
-      {picks.map(({ says, look }, i) => (
+      {picks.map(({ says, part, look }, i) => (
         <button
           key={says}
           type="button"
           className="sx-plot-pick"
           data-look={look}
+          data-part={part}
           data-quiet={quiet || undefined}
           aria-pressed={!!look && look !== 'shown'}
           data-leaves-enter=""
