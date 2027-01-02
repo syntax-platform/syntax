@@ -12,6 +12,7 @@ type Way =
   | { is: 'falls'; from: At; since: number }
   | { is: 'held'; x: number; y: number }
   | { is: 'thrown'; still: number }
+  | { is: 'there'; since: number }
   | { is: 'home'; from: At; turned: number; since: number; flips: number; /** How high it goes before it comes down. */ rises: number }
 
 /** To come out of what was pressed, and to get from anywhere to its place. */
@@ -20,6 +21,8 @@ const [OUT_S, HOME_S] = [0.5, 0.68]
 const [RUSHES, DRAWN] = [2400, 0.17]
 /** What is thrown falls, and gives back a part of its speed each time it meets an edge. In the window's own units and seconds. */
 const [WEIGHT, FLOOR, WALL, FASTEST] = [2900, 0.5, 0.66, 3200]
+/** It is in two places for this long when it lands. And nothing large is done to the page until it is on its feet. */
+const [BOTH_S, STANDS_MS] = [0.15, 400]
 /** From its soles to the top of its head, as a part of its picture. */
 const HEAD = 88 / SEEN
 
@@ -43,6 +46,8 @@ function flightOf(moves: Mover | undefined, sharp: number, begins: (at: At) => W
   let way = begins(at)
   // A press on the door is the door's.
   if (way.is === 'falls') on.style.pointerEvents = 'none'
+  /** It floats in the sky by itself, so that it still moves while the lesson is being built. */
+  let floats: Animation | undefined
   let [vx, vy, turned, turns, time, drawn] = [0, 0, 0, 0, 0, 0]
   let home: { on: HTMLCanvasElement; there: () => void } | null = null
   /** It may go to its place as soon as that is there. */
@@ -53,6 +58,12 @@ function flightOf(moves: Mover | undefined, sharp: number, begins: (at: At) => W
     on.style.transform = `translate(${(at.x - on.clientWidth / 2).toFixed(2)}px, ${(at.y - sharp).toFixed(2)}px) scale(${(size * (1 - drawn * 0.5)).toFixed(4)}, ${(size * (1 + drawn)).toFixed(4)}) translateY(${-middle}px) rotate(${turned.toFixed(4)}rad) translateY(${middle}px)`
   }
   const goesHome = () => {
+    if (floats) {
+      const [x = 0, y = 0] = getComputedStyle(on).translate.split(' ').map(parseFloat).filter(Number.isFinite)
+      at.x += x; at.y += y
+      floats.cancel()
+      floats = undefined
+    }
     const far = home ? Math.hypot(placeIn(home.on).x - at.x, placeIn(home.on).y - at.y) : 0
     // What it has turned already goes on in the same way, to upright.
     const upright = Math.round(turned / ROUND) * ROUND
@@ -68,7 +79,7 @@ function flightOf(moves: Mover | undefined, sharp: number, begins: (at: At) => W
     if (way.is === 'falls') {
       way.since += dt
       const part = soft(Math.min(1, way.since / OUT_S)), { innerWidth: wide, innerHeight: high } = window
-      const to = { x: wide / 2 + Math.sin(time * 1.5) * 9, y: high * 0.5 + Math.sin(time * 2.3) * 11, high: sharp }
+      const to = { x: wide / 2, y: high * 0.5, high: sharp }
       for (const key of ['x', 'y', 'high'] as const) at[key] = way.from[key] + (to[key] - way.from[key]) * part
       at.y -= Math.sin(part * Math.PI) * high * 0.1
       turned = Math.sin(time * 1.9) * 0.1 * part - (1 - part) * 0.5
@@ -102,10 +113,14 @@ function flightOf(moves: Mover | undefined, sharp: number, begins: (at: At) => W
       }
       way.still = !vy && Math.abs(vx) < 40 && Math.abs(Math.sin(turned / 2)) < 0.06 ? way.still + dt : 0
       if (way.still > 0.32) goesHome()
+    } else if (way.is === 'there') {
+      way.since += dt
+      if (way.since > BOTH_S || !home?.on.isConnected) { end(); return false }
+      Object.assign(at, placeIn(home.on))
     } else {
       way.since += dt
       const part = Math.min(1, way.since / HOME_S), to = home && home.on.isConnected ? placeIn(home.on) : null
-      if (!to?.high) { at.y += 1400 * dt; if (way.since > 0.5) { arrives(); return false } } else {
+      if (!to?.high) { at.y += 1400 * dt; if (way.since > 0.5) { arrives(); end(); return false } } else {
         // A leap with one weight: up, slower and slower, and then down, fastest where it lands.
         const down = to.y - way.from.y, rises = Math.max(way.rises, 40 - down), [up, falls] = [Math.sqrt(2 * rises), Math.sqrt(2 * (rises + down))]
         const weight = ((up + falls) / HOME_S) ** 2, leaps = up * Math.sqrt(weight), t = part * HOME_S
@@ -117,7 +132,11 @@ function flightOf(moves: Mover | undefined, sharp: number, begins: (at: At) => W
         if (part === 1) {
           stand.moves.lands(between(0.35, 0.72, (weight * t - leaps) / 2600))
           arrives()
-          return false
+          // Firefox takes some pictures to show a canvas that was empty, so for that long it is here too.
+          turned = drawn = 0
+          way = { is: 'there', since: 0 }
+          on.style.pointerEvents = 'none'
+          stand.follows()
         }
       }
     }
@@ -125,20 +144,22 @@ function flightOf(moves: Mover | undefined, sharp: number, begins: (at: At) => W
     return true
   }
 
-  let over = false
+  let over = false, gone = () => {}
+  const isGone = new Promise<void>(done => { gone = done })
   const stand = standRobot(on, false, dt => !over && step(dt), moves)
   /** It is back in its place, seen or not. */
-  const arrives = () => { stand.moves.does('rest'); end(); home?.there() }
-  const end = () => { if (over) return; over = true; stand.end(); on.remove() }
+  const arrives = () => { stand.moves.does('rest'); home?.there() }
+  const end = () => { if (over) return; over = true; stand.end(); on.remove(); window.setTimeout(gone, STANDS_MS) }
   stand.moves.does(way.is === 'falls' ? 'fall' : 'held')
   on.style.width = `${sharp * 1.9}px`
   on.style.height = `${sharp}px`
   document.body.append(on)
+  if (way.is === 'falls') floats = on.animate?.([{ translate: '0 0' }, { translate: '9px -12px' }, { translate: '-7px 10px' }, { translate: '0 0' }].map(key => ({ ...key, easing: 'ease-in-out' })), { duration: 2400, delay: OUT_S * 700, iterations: Infinity })
   stand.size(sharp * 1.9, sharp)
   step(0)
   stand.wake()
   return {
-    on, end, moves: stand.moves,
+    on, end, moves: stand.moves, isGone,
     /** Goes to its place in this canvas, which may still move meanwhile, and says so once it is there. */
     lands(there: HTMLCanvasElement, done: () => void) { home = { on: there, there: done } },
     /** That place is no longer there. */
@@ -147,7 +168,7 @@ function flightOf(moves: Mover | undefined, sharp: number, begins: (at: At) => W
     fades() {
       if (over) return
       const gone = on.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' })
-      gone.onfinish = arrives
+      gone.onfinish = () => { arrives(); end() }
     },
     to(x: number, y: number) { if (way.is === 'held') Object.assign(way, { x, y }) },
     holds(x: number, y: number) { way = { is: 'held', x, y }; vx = vy = turns = 0; turned = Math.atan2(Math.sin(turned), Math.cos(turned)); stand.moves.does('held') },
@@ -165,7 +186,7 @@ function flightOf(moves: Mover | undefined, sharp: number, begins: (at: At) => W
 let coming: Flight | null = null
 /** No lesson brings its place later than this after it may go there. Then it goes. */
 const NOWHERE_MS = 2500
-export interface Coming { goes(): void; leaves(): void }
+export interface Coming { /** To its place. Done when it is down, or will not come. */ goes(): Promise<void>; leaves(): void }
 /** It jumps out of what was pressed and falls through the sky, until it may go to its place in the lesson. */
 export function fallIn(pressed: DOMRect | null): Coming {
   coming?.end()
@@ -173,7 +194,7 @@ export function fallIn(pressed: DOMRect | null): Coming {
   const from = pressed ? { x: pressed.left + pressed.width / 2, y: pressed.top + pressed.height / 2 + high * 0.1, high: high * 0.25 } : { x: window.innerWidth / 2, y: window.innerHeight + high, high }
   const mine = coming = flightOf(undefined, high, () => ({ is: 'falls', from, since: 0 }), () => {})
   const leaves = () => { if (coming === mine) { coming = null; mine.fades() } }
-  return { leaves, goes() { mine.goes(); window.setTimeout(leaves, NOWHERE_MS) } }
+  return { leaves, goes() { mine.goes(); window.setTimeout(leaves, NOWHERE_MS); return mine.isGone } }
 }
 /** The robot that is on its way here. */
 export const whoComes = (): Flight | null => coming

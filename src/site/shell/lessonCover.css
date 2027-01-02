@@ -3,7 +3,8 @@
   position: fixed;
   inset: 0;
   z-index: var(--sx-z-cover);
-  overflow: hidden;
+  /* The soft edge of the sky hangs out of it below. */
+  clip-path: inset(0 0 -12vh);
   color: #fff;
 }
 

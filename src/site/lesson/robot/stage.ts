@@ -11,29 +11,39 @@ export const SEEN = 150, GROUND = 9
 export function standRobot(on: HTMLCanvasElement, hidden: boolean, before: (dt: number) => boolean, came?: Mover) {
   const ink = on.getContext('2d')
   const moves = came ?? moverOf({ hidden })
-  let lent = false
+  let lent = false, follows = false
   let [wide, high, wakes] = [0, 0, 0]
   let pose: Pose | null = null
-  const film = filmOf((_, dt) => {
-    if (lent) return false
-    const goesOn = before(dt)
-    const next = moves.step(dt)
-    pose = next.pose
+  const draws = () => {
     // A phone that is short of memory gives no canvas.
-    if (!ink) return goesOn
+    if (!ink || !pose) return
     ink.setTransform(1, 0, 0, 1, 0, 0)
     ink.clearRect(0, 0, on.width, on.height)
     const scale = on.height / SEEN
     ink.setTransform(scale, 0, 0, scale, on.width / 2, on.height - GROUND * scale)
     drawRobot(ink, pose)
+  }
+  const film = filmOf((_, dt) => {
+    if (lent) return false
+    const goesOn = before(dt)
+    if (follows) { pose = moves.pose; draws(); return goesOn }
+    const next = moves.step(dt)
+    pose = next.pose
+    draws()
     window.clearTimeout(wakes)
     if (!next.more && !goesOn && next.wakes < 90) wakes = window.setTimeout(film.wake, next.wakes * 1000)
     return next.more || goesOn
   }, () => {})
   return {
     moves, wake: film.wake,
-    /** While it is somewhere else its place here is empty. */
-    lends(next: boolean) { lent = next; on.style.visibility = next ? 'hidden' : ''; if (!next) film.wake() },
+    /** While it is somewhere else its place here is empty. It is drawn here at once when it comes back. */
+    lends(next: boolean) {
+      lent = next
+      if (!next) { pose = moves.step(0).pose; draws(); film.wake() }
+      else if (ink) { ink.setTransform(1, 0, 0, 1, 0, 0); ink.clearRect(0, 0, on.width, on.height) }
+    },
+    /** It moves somewhere else now, and is shown here too for as long as `before` goes on. */
+    follows() { follows = true },
     size(width: number, height: number) {
       const sharp = Math.min(3, window.devicePixelRatio || 1)
       if (wide === width * sharp && high === height * sharp) return

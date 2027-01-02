@@ -106,6 +106,7 @@ export function moverOf({ faces = 0.3, chance = Math.random, hidden = false }: {
   const keyAt = (at: number) => doing?.act.keys.reduce<Partial<Wanted>>((found, key) => key.at <= at && key.to ? key.to : found, {}) ?? {}
   const both = (part: Part, of: number | undefined) => of !== undefined && doing!.side < 0 && (part === 'x' || part === 'roll' || part === 'yaw' || part === 'eyeX') ? -of : of
 
+  let last: Pose | null = null
   const going = (): Wanted => {
     const p: Wanted = { ...REST, yaw: faces, curve: 0.9 + pleased * 0.35, glad: pleased * 0.45, sunk: gone ? 122 : 0 }
     if (does === 'talk') Object.assign(p, (you ? TELLS_YOU : TELLS)[tell % (you ? TELLS_YOU : TELLS).length], { curve: 0.75 + pleased * 0.4, lamp: 0.2 + loud * 0.8 })
@@ -185,6 +186,8 @@ export function moverOf({ faces = 0.3, chance = Math.random, hidden = false }: {
     lands(hard: number) { this.hits(hard); if (!calm) dust = 0 },
     /** It meets the ground or a wall, as hard as this from 0 to 1. */
     hits(hard: number) { speed.tall -= 7 * hard; speed.pitch += 3 * hard; if (hard > 0.3) blinks() },
+    /** As it was in the last picture. */
+    get pose() { return last },
     get playing() { return doing?.what ?? null },
     /** Goes on by `dt` seconds. `more` says that the next picture will be another one, and `wakes` in how many seconds it is otherwise. */
     step(dt: number): { pose: Pose; more: boolean; wakes: number } {
@@ -267,6 +270,7 @@ export function moverOf({ faces = 0.3, chance = Math.random, hidden = false }: {
       const swings = calm ? 0 : Math.max(lamp.moves, top.moves, weight.moves, trail.moves / 20)
       const still = !doing && does !== 'talk' && does !== 'fall' && does !== 'held' && (calm || does !== 'think') && moves < 0.004 && blink > 0.5 && y === 0 && !spinTo && swings < 0.006 && Math.abs(shown - (sign ? 1 : 0)) < 0.01 && dust > DUST_S && feet.left === 1 && feet.right === 1
       const wakes = does === 'sleep' ? 99 : Math.min(nextBlink, free ? nextIdle : 99)
+      last = pose
       return { pose, more: !(still && (calm || quiet > STILL || does === 'sleep')), wakes: Math.max(0.05, wakes) }
     },
   }

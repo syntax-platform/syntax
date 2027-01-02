@@ -15,6 +15,8 @@ const CLOSE_MS = 420
 const FALL_MS = 1150
 /** The sky goes up as it lands. */
 const LEAVES_MS = 560
+/** From then until it stands. */
+const LANDS_MS = 700
 const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)'
 
 const frames = (count: number) =>
@@ -118,14 +120,17 @@ function Cover({ run }: { run: LessonDoorRun }) {
       await Promise.all([arrival.promise, fallen])
       await frames(2)
       if (gone) return coming?.leaves()
-      coming?.goes()
+      const down = coming?.goes()
       // It falls out of the sky into the lesson: the sky goes up past it, with the name.
       if (coming) {
-        movesFor(LEAVES_MS)
+        movesFor(LEAVES_MS + LANDS_MS)
         const up = { duration: LEAVES_MS, easing: 'cubic-bezier(0.5, 0, 0.2, 1)', fill: 'forwards' } as const
-        const lifts = [sheet, sky.current!, words].map(part => track(part.animate([{ transform: 'none' }, { transform: 'translateY(-112%)' }], up)))
-        stops.push(startSynced(lifts, () => !gone))
-        await lifts[0]!.finished
+        // All of it in one piece: three that go up side by side come apart in Firefox.
+        const lifts = track(sheet.parentElement!.animate([{ transform: 'none' }, { transform: 'translateY(-112%)' }], up))
+        stops.push(startSynced([lifts], () => !gone))
+        await lifts.finished
+        // What waits for the door to close would be seen to stop it in the air.
+        await down
         endLessonDoorRun(run.id)
         return
       }
