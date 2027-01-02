@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import type { LessonDoc, PageDoc } from '../src/doc.js'
-import { movesNotShown, withWorked } from '../src/plan.js'
+import { movesNotShown, withoutFalseReplies, withWorked } from '../src/plan.js'
 import { movesOn } from '../src/work/moves.js'
 import { workedExample, type Method } from '../src/work/worked.js'
 
@@ -57,4 +57,18 @@ it('proves every line of every worked example it can write', () => {
   }
   // Other letters are kept, and the letter found first is the one named first.
   expect(workedExample('add-equations', ['a', 'b'], [])!.body).toMatch(/\$a = \d+\$ \(divide both sides/)
+})
+
+it('takes out a reply to a typed answer that names what they cannot have done, and keeps the others', () => {
+  const page = { id: 'k', kind: 'keypad', input: { prompt: 'What is $x$?', sameAs: '2', whyRight: '$7x = 14$, so $x = 2$.', mistakes: [
+    { entry: '14', say: 'That stops before dividing both sides by $7$.' },
+    { entry: '7', say: 'That adds $4x + 3x = 7x$ and stops before dividing both sides by $7$.' },
+    { entry: '9', say: 'That would mean $x = 9$, which is too big.' },
+  ] } } as PageDoc
+  const { pages, notes } = withoutFalseReplies([page])
+  expect((pages[0]!.input as { mistakes: { entry: string }[] }).mistakes.map(({ entry }) => entry)).toEqual(['14'])
+  expect(notes).toEqual([
+    'Page 1: Syntax took out the reply to 7, because stopping before dividing by 7 gives 14, not 7.',
+    'Page 1: Syntax took out the reply to 9, because it says what the answer would mean and not what they did to get it.',
+  ])
 })

@@ -1207,6 +1207,40 @@ export function withProgramAbove(pages: readonly PageDoc[]): { pages: PageDoc[];
   return { pages: out, notes }
 }
 
+const BEFORE_DIVIDING = /\b(?:stops?|stopped|stopping) before dividing(?: both sides)?(?: by)? \$?(-?\d+(?:\.\d+)?)\$?|\bforg[eo]t to divide(?: both sides)?(?: by)? \$?(-?\d+(?:\.\d+)?)\$?/i
+const ONLY_MEANS = /^(?:that|this|it)(?:'s| is)?\s+(?:would|could|might)\s+(?:mean|make|give|be)\b|^(?:that|this) means\b/i
+const DOING = /\b(?:you|add|added|adds|subtract|took|take|takes|multipl|divid|forgot|left|leaves|put|swap|used|uses|count|mix|flip|chang|drop|skip|stop|kept|keep|work|plug|replac|moved|read|cancel|doubl|halv|squar)\w*/i
+
+/**
+ * The replies to a typed answer that name something the person cannot have done to get it: "stops before dividing by
+ * 7" said of 7, where stopping there gives 14; or one that only says what the answer would mean. Each goes, and the
+ * learner who types it is told what any wrong answer is told.
+ */
+export function withoutFalseReplies(pages: readonly PageDoc[]): { pages: PageDoc[]; notes: string[] } {
+  const notes: string[] = []
+  const out = pages.map((page, n) => {
+    const input = (page.input ?? {}) as { sameAs?: unknown; mistakes?: { entry?: unknown; say?: unknown }[] }
+    if (page.kind !== 'keypad' || !Array.isArray(input.mistakes)) return page
+    const answer = Number(input.sameAs)
+    const kept = input.mistakes.filter(mistake => {
+      const say = String(mistake?.say ?? '').trim(), entry = Number(mistake?.entry)
+      const divided = BEFORE_DIVIDING.exec(say)
+      const by = divided ? Number(divided[1] ?? divided[2]) : NaN
+      if (divided && Number.isFinite(answer) && Number.isFinite(entry) && Math.abs(entry - answer * by) > 1e-9) {
+        notes.push(`Page ${n + 1}: Syntax took out the reply to ${mistake.entry}, because stopping before dividing by ${by} gives ${answer * by}, not ${mistake.entry}.`)
+        return false
+      }
+      if (ONLY_MEANS.test(say) && !DOING.test(say.split(/[.;]/)[0]!)) {
+        notes.push(`Page ${n + 1}: Syntax took out the reply to ${mistake.entry}, because it says what the answer would mean and not what they did to get it.`)
+        return false
+      }
+      return true
+    })
+    return kept.length === input.mistakes.length ? page : { ...page, input: { ...input, mistakes: kept } } as PageDoc
+  })
+  return { pages: out, notes }
+}
+
 /** The levels that take moves of school algebra as new, and show each in a worked example before asking for it. */
 const SHOWS_MOVES: readonly (Level | undefined)[] = [undefined, 'elementary', 'middle-school', 'high-school', 'beginner', 'intermediate']
 

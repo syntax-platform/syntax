@@ -3,7 +3,7 @@
 import { randomUUID } from 'node:crypto'
 import { and, desc, eq, notExists } from 'drizzle-orm'
 import { asPassage, asWritten, LEVELS, onePerPlace, plainly, subjectKey, helpMended, wentOn, withPicturesLike, type CourseDoc, type LessonDoc, type PageDoc, type Problem } from '@syntax-platform/course'
-import { checkPlan, closedPlan, cluesMended, courseOf, explanationsIn, howToMend, isOnlyTeaching, LEARN_TITLE, NOT_IN_CHAT, lessonProblems, levelOf, mendPages, withPractice, withProgramAbove, withWorked, nextLesson, withLearned, pagesNamed, tidyPages, withoutExtras, wordsMet, type Plan, PlanInput, type PlannedWord } from '@syntax-platform/course/plan'
+import { checkPlan, closedPlan, cluesMended, courseOf, explanationsIn, howToMend, isOnlyTeaching, LEARN_TITLE, NOT_IN_CHAT, lessonProblems, levelOf, mendPages, withPractice, withProgramAbove, withoutFalseReplies, withWorked, nextLesson, withLearned, pagesNamed, tidyPages, withoutExtras, wordsMet, type Plan, PlanInput, type PlannedWord } from '@syntax-platform/course/plan'
 import { SUBJECTS } from '@syntax-platform/mcp/guidance'
 import { afterLesson, explainAgain, howToPlan, keyOf, planNextUnit, planGoesOn, planKept } from '@syntax-platform/mcp/teach'
 import type { FirstQuestions } from '@syntax-platform/course/first-questions'
@@ -304,7 +304,7 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
       lesson.pages[n] = fitted.page
       return fitted.notes.map(note => `Page ${n + 1}: ${note}`)
     })
-    const above = plan.subject === 'coding' ? withProgramAbove(lesson.pages) : { pages: lesson.pages, notes: [] }
+    const above = plan.subject === 'coding' ? withProgramAbove(lesson.pages) : plan.subject === 'maths' ? withoutFalseReplies(lesson.pages) : { pages: lesson.pages, notes: [] }
     lesson.pages = above.pages
     const mended = cluesMended(sentPages, lesson.pages)
     // Where reading is not the lesson, a long text is an explanation that is too long, and it goes back to be cut.
