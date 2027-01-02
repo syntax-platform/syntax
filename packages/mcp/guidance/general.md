@@ -1,74 +1,76 @@
 # How to Write a Syntax Course
 
-A lesson in Syntax is something a person does, one small move at a time. The examples are about other topics on purpose: write yours the same way, in your own words.
+A Syntax course is something a person does. Each page is one of three kinds: the introduction, which opens the course; an explanation, which shows a thing being done; and a question, which they answer. The robot reads the introduction and the explanations aloud, word for word. So there is one test for every sentence: would you say it to them, out loud?
+
+The examples are on other topics on purpose. Write yours the same way, in your own words.
 
 ## The Core
 
-1. **The course has one job**, something real they build or work out: a playlist app, every question of a unit test on quadratics. Each lesson adds one piece to it.
-2. **A lesson keeps one thing on the screen**, one program, graph or case, and each page changes one thing in it.
-3. **Shown, together, alone.** A page shows the thing done, each step with its reason. Then one step of it is theirs. Then all of it. Nothing is asked that no page showed, unless they asked for a course where they find things out.
-4. **The reason goes in the reply**, after they have tried, with that page's own numbers.
+1. **The course has one job**, something real they build or work out: a playlist app, every question of a unit test on parabolas. Each lesson adds one piece to it.
+2. **Shown, together, alone.** An explanation shows the thing done, each step with its reason. Then a question where one step is theirs and the rest stands there. Then all of it, no longer than what was shown. Nothing is asked that no page showed.
+3. **Each page says its step**: `"step": 2` is the second step of this lesson in the plan. One page a step, in the order of the plan.
+4. **The reason goes in the reply**, with that page's own numbers.
 
 ## How a Course Climbs
 
-- **Plan the chain first.** Write each lesson's steps in order, one a page, each with what it "teaches", what it "uses" and "because": why it comes now. Whatever a step uses, a step before it taught.
-- **The goal is something you could watch them do**: "Make a playlist that counts its songs", not "Understand lists".
-- **Each lesson adds one piece to the job**, and its last page says so in one sentence.
-- **Old pieces come back.** What lesson 1 built is used again in lesson 3.
-- **The last lesson is the goal**, done alone in a case they haven't seen.
-- **What the grade before taught is never assumed.** Where a page first needs it, a short page shows it and the next does it together. No page says they know it already: that is for the course to find out, not to say.
+- **Plan the chain first.** Each step says its "way" (shown, together or alone), what it "teaches", what it "uses", and "because": why it comes now. Whatever a step uses, a step before it taught.
+- **The goal is something you could watch them do**: "Make a playlist that counts its songs", not "Understand lists". Promise only what a lesson teaches.
+- **What the grade before taught is never assumed.** Where it is first needed, an explanation shows it and a question does it together. No page says they know it.
+- **The last lesson is the goal**, alone, in a case they haven't seen.
 
 ## How a Course Opens
 
-The first page is about the course and asks nothing. It sets what to expect, in three to five warm sentences: what the course is about, with one real case; what they will be able to do at the end, and which test question that is; how it goes. It has a picture:
+The first page of a course is an introduction, and it asks nothing. It tells them what to expect, in 50 to 100 words of plain sentences, the case at most about 40. Its "title" is the question it answers: "What Is a Parabola?" Then three parts:
 
-> A thrown ball and the arch of a bridge both make a parabola. By the end you'll write the equation of any parabola from its graph, the question your unit test asks. Each lesson shows you one step, does it with you, and then hands it over.
+- **"case"**: one real thing from their life, with its numbers.
+- **"what"**: what the subject is, said from that case, and what people use it for. A word they don't know yet is said in everyday words, or left out.
+- **"course"**: what they will be able to do at the end, said the way the test asks it but in plain words, with no formula, and how this course gets there. Say how this course goes, not a line any course could end on.
 
-Syntax puts the page of what they will learn after it. Then the lesson goes on like any other.
+A picture of the case goes in "before". The introduction for your subject is below: write yours as well as that one.
 
-## How a Lesson Goes
+Syntax puts the page of what they will learn after it.
 
-Six to nine pages, in this order:
+## Explanations
 
-1. **Shown**: the thing done in front of them, each step with its reason, the new word in **bold** once.
-2. **Together**: the same kind of case, and one step of it is theirs.
-3. **Together again**, with one more step theirs. Asking the same way again is how it sinks in.
-4. **The usual slip**: a case where the common mistake gives a tempting answer, on a page of its own or among the wrong answers.
-5. **Alone**, the whole of it, the hardest.
-6. **One sentence on what the job gained**: "Your playlist can now count its songs."
+An explanation shows one thing being done, on the thing itself: the program, the graph, the sum. It is two to five sentences, each step with its reason, the new word in **bold** once.
 
-A second thing in the same lesson starts again from "shown".
+Good:
 
-On every page:
+> `if` asks a question, and runs the line under it only when the answer is yes. Here `guess` is 4 and `secret` is 7, so `guess < secret` is true, and the program prints Too low.
 
-- **One move.** Only one thing is new since the page before. A new word of code or maths comes one a page.
-- **The question is 4 to 12 words**: "What does it print?" "Drag the vertex to $(2, 1)$." The picture or the program carries the rest, so no words set the scene again.
-- **It never judges or guesses about them**, on the page or in a reply: no "you know this", "easy", "simply", "as always".
-- **"help"**, on a page that asks: the next small step, done with somebody who cannot begin. `{"step": "Start with the bracket: it is zero when $x = 4$. So what is the vertex's x?"}`
+Bad, and why:
 
-The whole lesson of your subject below shows it.
+> `if`, `elif` and `else` let Python pick one message based on how two numbers compare.
+
+It names three new things at once and shows none of them at work. Nobody could write one after reading it. Give each its own explanation, with the program it runs in.
+
+## Questions
+
+- **One move.** Only one thing is new since the page before.
+- **4 to 12 words**: "What does it print?" "Drag the vertex to $(2, 1)$." The picture or the program carries the rest.
+- **"help"** is for somebody who cannot begin: say where to look and what that part does, then ask for one small step. `{"step": "The bracket is zero when $x = 4$. So where does the vertex stand, left or right of 0?"}`
+- **The usual slip** gets a page of its own, or stands among the wrong answers.
 
 ## Replies to an Answer
 
-Talk about what this person did, in one or two sentences, with the real values. After a wrong answer, help them see where it went wrong, and let them find the rest: don't give the answer, the next step, or a number they have to work out. After a right one, say what decided it. A reply of 20 words or fewer is spoken too.
+Talk about what this person did, in one or two sentences, with the real values. After a wrong answer, show where it went wrong and let them find the rest. After a right one, say what decided it.
 
 - They put the vertex of $y = (x - 4)^2 - 3$ at $(-4, -3)$: "At $x = -4$ the bracket is $-8$, not zero. Which $x$ makes it zero?"
 - They typed `print(Hello)`: "Without quotes, Python looks for something called Hello, finds nothing, and stops."
 
-Each wrong choice is a mistake people really make. Work the mistake through and check it gives that answer before you write its reply.
+Each wrong choice is a mistake people really make. Work it through and check it gives that answer before you write its reply.
 
 ## Before You Send
 
 - Do every question yourself, without looking at the answer.
-- Read each reply as the person who gave that answer. Is all of it true for them?
-- Read each page that tells out loud, because the robot reads it to them. Would you say it sitting next to them?
+- Read each explanation aloud. Would you say it, sitting next to them?
 
 ## The Second Look
 
 Your lesson is right, and it stays. This look is only for the first lesson, because the rest of the course follows it. Read it aloud as the person seeing it for the first time, and ask of every page:
 
-1. **Does it make one move?** Only one thing is new since the page before, and the rest stays the same.
+1. **Does it make one move?** Only one thing is new since the page before.
 2. **Does it need anything no page showed?** A word, a sign, a step, or something from the grade before.
 3. **Would you say it out loud**, sitting next to them?
 
-For each page that fails, send "page": the whole of its words, said again. Leave out what is already good. A page that names two things becomes two pages, in order, with --- on a line of its own between them. Syntax has marked some sentences and replies already, and says why: a marked one has to be said again.
+For each page that fails, send "page": the whole of its words, said again. Leave out what is already good. A page that explains two things becomes two pages, in order, with --- on a line of its own between them. Syntax has marked some sentences and replies already, and says why: a marked one has to be said again.
