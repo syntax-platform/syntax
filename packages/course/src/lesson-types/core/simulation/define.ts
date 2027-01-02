@@ -20,6 +20,9 @@ export interface Inside {
   panel(...words: string[]): Program
   /** Ticks or clears every box with this label. */
   tick(label: string, on: boolean): void
+  /** Whether this may be read now. What the question asks for is worked out first, so it is there as it opens, from a
+   *  Check until something is changed again, and for good once it is right. */
+  seen(name: string): boolean
   /** Chooses the value that PhET calls this. */
   choose(property: Program, name: string): void
 }
@@ -76,6 +79,7 @@ export function asMade(part: Program): { fill: Program; stroke: Program } {
   if (!made.has(part)) made.set(part, { fill: part.fill, stroke: part.stroke })
   return made.get(part)!
 }
+export interface Point { x: number; y: number }
 export interface Box { left: number; top: number; right: number; bottom: number }
 
 /** PhET's drawing by itself, as large as the picture and in our colours. Its panels, buttons and bar are not there: what a
@@ -88,12 +92,18 @@ export interface Stage {
   /** All that stands there now, where a hand can send a part of it out of the picture. The picture opens wider to show it. */
   reaches?(inside: Inside): Box
   /** Where the thing that is dragged stands, so it stays under the finger while the picture opens wider. */
-  grip?(inside: Inside): { x: number; y: number }
+  grip?(inside: Inside): Point
   /** Puts our colours, line widths and sizes on it. `px` is one pixel of the page in its units, so a line can be as thick on a
    *  phone as on a computer. It is called before every picture, because PhET draws some parts anew. */
   dress?(inside: Inside, colours: Readonly<Record<keyof Colours, Program>>, px: number): void
+  /** What PhET has no hand for, and is pulled here by our own: where it can be taken hold of, and what a pull that far makes of it. */
+  pulls?: { name: string; holds(inside: Inside, at: Point): boolean; by(from: number, moved: Point): number }
+  /** What else is chosen under the picture, where the lesson left it open. */
+  picks?(set: Readonly<Record<string, unknown>>, goal: Readonly<Record<string, unknown>>): readonly string[]
   /** A line of writing under the picture with the `held` numbers in it, such as an equation, each part as wide as what is over it. */
   line?(set: Readonly<Record<string, unknown>>): readonly LinePart[]
+  /** Where the credit stands when the drawing needs the corner at the bottom left. */
+  credit?: 'top right'
   /** What a hand moves in the drawing itself, by its name in `set`. The first has its number under the picture. */
   held: readonly string[]
 }

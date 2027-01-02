@@ -9,11 +9,13 @@ import { inWholes, followsFrom, needsDecimals, placesFor, settle, slides, contro
 
 declare const phet: any
 type Program = Inside['model']
+/** False from when something is changed until it is checked. Once it is right there is nothing left to give away. */
+let checked = true, solved = false
 
 const plain = (words: unknown): string => String(words ?? '').replace(/[\u202a-\u202e]/g, '').replace(/<[^>]*>/g, '').trim()
 const nameOf = (value: Program): string => plain(value?.tandemName ?? value?.name?.value ?? value?.name ?? value)
 
-function insideOf(model: Program, view: Program): Inside {
+function insideOf(model: Program, view: Program, goal: Asked['goal']): Inside {
   const parts: Inside['parts'] = test => {
     const found: Program[] = []
     const look = (part: Program) => { if (test(part)) found.push(part); part.children?.forEach(look) }
@@ -27,7 +29,7 @@ function insideOf(model: Program, view: Program): Inside {
     return words.join(' ')
   }
   return {
-    model, view, parts, names: phet,
+    model, view, parts, names: phet, seen: name => solved || checked || !(name in goal),
     panel: (...words) => parts(part => part !== view && words.every(word => wordsIn(part).includes(word))).sort((a, b) => wordsIn(a).length - wordsIn(b).length || b.width * b.height - a.width * a.height)[0],
     tick: (label, on) => {
       const boxes = parts(part => 'disposeCheckbox' in part && wordsIn(part) === label)
@@ -68,7 +70,7 @@ function everyValue(thing: Thing): unknown[] {
 }
 const TRYING_MS = 1500
 
-/** Sets it so that it shows the goal: what can be set as it is asked for, then one more setting, whichever gets there: a number before a material, and nothing the lesson has hidden. What
+/** Sets it so that it shows the goal: what can be set as it is asked for, then one more setting, whichever gets there: what a hand moves first, a number before a material, and nothing the lesson has hidden. What
  *  only a hand can do stays undone. */
 function reach(goal: Record<string, Wanted>, { set: opened = {}, hide = [] }: Asked, screen: Screen, inside: Inside) {
   const until = performance.now() + TRYING_MS
@@ -90,8 +92,8 @@ function reach(goal: Record<string, Wanted>, { set: opened = {}, hide = [] }: As
   screen.solve?.(inside)
   if (off() < Infinity) return
   const hidden = new Set(hide.flatMap(name => screen.hide![name]!.holds ?? [])), after = followsFrom(screen, goal)
-  const first = ({ kind }: Thing) => (kind === 'number' ? 0 : kind === 'list' ? 1 : 2)
-  for (const [name, thing] of settings.filter(([name]) => !(name in goal) && !hidden.has(name)).sort(([, a], [, b]) => first(a) - first(b))) {
+  const first = ([name, { kind }]: readonly [string, Thing]) => (screen.stage?.held.includes(name) ? -1 : kind === 'number' ? 0 : kind === 'list' ? 1 : 2)
+  for (const [name, thing] of settings.filter(([name]) => !(name in goal) && !hidden.has(name)).sort((a, b) => first(a) - first(b))) {
     const was = thing.look ? thing.look(inside) : opened[name]
     let best = { far: Infinity, value: was as unknown }
     for (const value of everyValue(thing)) {
@@ -119,10 +121,16 @@ const PASSES = new Set(['Tab', 'Shift', 'Control', 'Alt', 'Meta'])
 const tell = (said: object) => parent.postMessage(JSON.stringify(said), '*')
 
 /** Drawn just before the next frame is, so nobody sees a number between two that it clicks to. */
-function keepSteady({ goal, hide }: Asked, screen: Screen, inside: Inside, display: Program, dress?: () => void) {
+function keepSteady(asked: Asked, screen: Screen, inside: Inside, display: Program, dress?: () => void) {
+  const { goal } = asked
   const hands = Object.entries(screen.set ?? {}).flatMap(([name, thing]) => (slides(thing) ? [{ name, thing, stood: thing.look!(inside) }] : []))
-  const after = followsFrom(screen, goal), controls = controlsIn(screen, goal, hide), whole = !needsDecimals(goal)
-  const say = () => tell({ syntax: 'at', at: Object.fromEntries(controls.map(name => [name, screen.set![name]!.look?.(inside) ?? null])) })
+  const after = followsFrom(screen, goal), controls = controlsIn(screen, asked), whole = !needsDecimals(goal)
+  let said = ''
+  /** Whatever changed it: a hand, PhET itself, or what was typed. */
+  const say = () => {
+    const now = JSON.stringify({ syntax: 'at', at: Object.fromEntries(controls.map(name => [name, screen.set![name]!.look?.(inside) ?? null])) })
+    if (now !== said) parent.postMessage(said = now, '*')
+  }
   let held = false
   const hold = (is: boolean) => () => { held = is }
   addEventListener('pointerdown', hold(true), true)
@@ -135,8 +143,8 @@ function keepSteady({ goal, hide }: Asked, screen: Screen, inside: Inside, displ
       if (held && hand.name in goal) settle(inside, hand.thing, hand.thing, placesFor(hand.name, goal))
       else if (held && hand.thing.whole) settle(inside, hand.thing, after?.thing, after?.places ?? 0)
       hand.stood = hand.thing.look!(inside)
-      if (controls.includes(hand.name)) say()
     }
+    if (controls.length) say()
     const written = whole ? screen.numbers?.(inside) ?? [] : []
     if (!written.length) return
     const read = Object.values(readingsOf(screen)).map(({ look }) => look!(inside))
@@ -158,18 +166,21 @@ function keepSteady({ goal, hide }: Asked, screen: Screen, inside: Inside, displ
     if (thing?.kind === 'number' && typeof to === 'number' && to >= thing.from && to <= thing.to) thing.put!(inside, to)
     else if (thing?.kind === 'choice' && thing.of.includes(to)) thing.put!(inside, to)
     else return
+    checked = false
     say()
     tell({ syntax: 'touched' })
   })
 }
 
-function answerFor(screen: Screen, inside: Inside) {
+function answerFor(screen: Screen, inside: Inside, { goal }: Asked) {
   const readings = readingsOf(screen)
   addEventListener('message', ({ source, data }) => {
     if (source !== parent || data !== LOOK) return
+    checked = true
     const now = Object.fromEntries(Object.entries(readings).map(([name, { look }]) => {
       try { return [name, look!(inside)] } catch (error) { console.error(`Syntax could not read "${name}".`, error); return [name, null] }
     }))
+    solved ||= Object.entries(goal).every(([name, wanted]) => meets(readings[name]!, wanted, now[name] as Reading))
     tell({ syntax: 'now', now })
   })
   addEventListener('pointerdown', () => tell({ syntax: 'touched' }), true)
@@ -183,7 +194,7 @@ const nameIn = (part: Program): Program => (typeof (part.string ?? part.text) ==
 const EASES_MS = 70
 
 /** The drawing alone, as large as the picture is. PhET lays its screen out again each time the window changes. */
-function standAlone(stage: Stage, inside: Inside, sim: Program) {
+function standAlone({ stage, set = {} }: Screen & { stage: Stage }, inside: Inside, sim: Program) {
   const { view } = inside, kept = new Set(stage.shows(inside))
   const gone: Program[] = []
   const leave = (part: Program): boolean => {
@@ -218,6 +229,22 @@ function standAlone(stage: Stage, inside: Inside, sim: Program) {
     show({ scale: at.scale + (to.scale - at.scale) * part, x: at.x + (to.x - at.x) * part, y: at.y + (to.y - at.y) * part })
   }
   addEventListener('pointerdown', () => { held = true }, true)
+  if (stage.pulls) {
+    const { name, holds, by } = stage.pulls, thing = set[name] as Thing & { kind: 'number' }
+    const pointAt = ({ clientX, clientY }: PointerEvent) => ({ x: (clientX - at!.x) / at!.scale, y: (clientY - at!.y) / at!.scale })
+    let taken: { id: number; from: number; point: { x: number; y: number } } | null = null
+    addEventListener('pointerdown', event => {
+      const point = pointAt(event)
+      if (!taken && event.button === 0 && holds(inside, point)) taken = { id: event.pointerId, from: thing.look!(inside) as number, point }
+    }, true)
+    addEventListener('pointermove', event => {
+      if (event.pointerId !== taken?.id) { if (event.pointerType === 'mouse' && !taken) document.body.style.cursor = holds(inside, pointAt(event)) ? 'grab' : ''; return }
+      const { x, y } = pointAt(event)
+      checked = false
+      thing.put!(inside, Math.min(thing.to, Math.max(thing.from, by(taken.from, { x: x - taken.point.x, y: y - taken.point.y }))))
+    }, true)
+    for (const end of ['pointerup', 'pointercancel']) addEventListener(end, event => { if ((event as PointerEvent).pointerId === taken?.id) taken = null }, true)
+  }
   for (const end of ['pointerup', 'pointercancel']) addEventListener(end, () => { held = false }, true)
   view.layout()
   addEventListener('message', ({ source, data }) => {
@@ -247,13 +274,14 @@ export function arrangeWhenReady(simulation: Simulation) {
     const at = sim?.screens?.at(-1)
     if (!at?._view || sim.isConstructionCompleteProperty?.value === false) return
     clearInterval(look)
-    const inside = insideOf(at._model, at._view)
+    const inside = insideOf(at._model, at._view, wanted.goal)
     arrange(wanted, screen, inside)
     // Its name is over it already, and its credit stands in this place.
     nameIn(sim.navigationBar)?.setVisible(false)
+    solved = !!wanted.shown
     if (wanted.shown) try { reach(wanted.goal, wanted, screen, inside) } catch (error) { console.error('Syntax could not show the answer.', error) }
-    answerFor(screen, inside)
-    keepSteady(wanted, screen, inside, sim.display, screen.stage && standAlone(screen.stage, inside, sim))
+    answerFor(screen, inside, wanted)
+    keepSteady(wanted, screen, inside, sim.display, screen.stage && standAlone({ ...screen, stage: screen.stage }, inside, sim))
     for (const button of inside.parts(part => 'disposeResetAllButton' in part || 'disposeResetAllButton' in (part.parent ?? {}))) button.addListener?.(() => setTimeout(() => arrange(wanted, screen, inside)))
   }, 10)
   setTimeout(() => clearInterval(look), 60_000)

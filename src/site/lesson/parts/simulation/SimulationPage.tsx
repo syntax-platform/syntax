@@ -219,7 +219,7 @@ export function SimulationPage({ input, context }: { input: SimulationInput; con
   }, [large])
 
   const credit = (
-    <figcaption className="sx-simulation-credit">
+    <figcaption className="sx-simulation-credit" data-at={screen.stage?.credit}>
       <a href="https://phet.colorado.edu" target="_blank" rel="noreferrer">PhET</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer" aria-label="CC BY 4.0">CC</a>
     </figcaption>
   )

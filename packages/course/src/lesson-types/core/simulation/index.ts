@@ -98,9 +98,9 @@ const tidied = (simulations: Simulations) => <Sent extends Record<string, unknow
 
 /** Something a learner types or chooses under the picture, in the words of a learner. */
 export type Control = { name: string; label: string } & ({ unit: string; from: number; to: number } | { of: readonly string[] })
-export const controlsOfScreen = (screen: Screen, { goal, hide, set }: SimulationInput): Control[] => screen.stage?.line ? [] : controlsIn(screen, goal, hide).flatMap((name): Control[] => {
+export const controlsOfScreen = (screen: Screen, input: SimulationInput): Control[] => screen.stage?.line ? [] : controlsIn(screen, input).flatMap((name): Control[] => {
   const thing = screen.set![name]!
-  const said = { name, label: (thing.called?.({ ...screen.starts, ...set }) ?? nameOf(thing)).replace(/^the (.)/, (_, letter: string) => letter.toUpperCase()) }
+  const said = { name, label: (thing.called?.({ ...screen.starts, ...input.set }) ?? nameOf(thing)).replace(/^the (.)/, (_, letter: string) => letter.toUpperCase()) }
   return thing.kind === 'number' ? [{ ...said, unit: thing.unit.trim(), from: thing.from, to: thing.to }] : thing.kind === 'choice' ? [{ ...said, of: thing.of }] : []
 })
 

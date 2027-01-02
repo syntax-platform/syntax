@@ -33,6 +33,7 @@
 @media (max-width: 639px) { .sx-simulation[data-line] { --shape: 1.45; } }
 .sx-simulation[data-line] .sx-simulation-stage { background: none; border-radius: 16px 16px 0 0; }
 .sx-simulation[data-line] .sx-simulation-credit { top: 10px; bottom: auto; }
+.sx-simulation[data-alone] .sx-simulation-credit[data-at='top right'] { top: 10px; right: 14px; bottom: auto; left: auto; }
 .sx-simulation-line { display: grid; align-items: center; padding: 4px 0 10px; }
 .sx-simulation-part { position: relative; display: grid; justify-items: center; }
 .sx-simulation-part[data-joined]::before { content: '+'; position: absolute; top: 50%; left: 0; transform: translate(-50%, -52%); color: var(--sx-ink-muted); font-size: 20px; font-weight: 600; }
@@ -72,7 +73,7 @@
 .sx-simulation[data-alone] ~ .sx-simulation-do > .sx-simulation-steps:has(> li:only-child) { margin: 14px 0 20px; color: var(--sx-ink-muted); font-size: 16px; }
 /* Under the steps, and only where the question needs a decimal. */
 .sx-simulation-type { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 24px; font-size: 17px; font-weight: 600; }
-.sx-simulation-type > span { display: inline-flex; align-items: center; gap: 2px; box-sizing: border-box; height: 48px; padding: 0 14px; border-radius: 14px; background: var(--sx-tint-1); box-shadow: inset 0 0 0 1.5px var(--sx-tint-3); font-size: 19px; }
+.sx-simulation-type > span { display: inline-flex; align-items: center; gap: 5px; box-sizing: border-box; height: 48px; padding: 0 14px; border-radius: 14px; background: var(--sx-tint-1); box-shadow: inset 0 0 0 1.5px var(--sx-tint-3); font-size: 19px; }
 .sx-simulation-type > span:focus-within { box-shadow: inset 0 0 0 2px var(--sx-ink); }
 .sx-simulation-type > span[data-wrong] { box-shadow: inset 0 0 0 2px var(--sx-again, #b7791f); }
 .sx-simulation-type input { width: 5ch; height: 44px; padding: 0; border: 0; outline: 0; background: none; color: inherit; font: inherit; font-variant-numeric: tabular-nums; text-align: right; }

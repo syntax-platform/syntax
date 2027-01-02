@@ -223,3 +223,26 @@ describe('an equation that is balanced', () => {
     expect(lineOn(input({}) as unknown as SimulationInput)).toHaveLength(4)
   })
 })
+
+describe('a liquid that is made weaker with water', () => {
+  const type = courseLessonTypes().get('science-simulation')!
+  const input = (set: object, goal: object) => ({ prompt: 'How much water brings it to pH 2?', name: 'ph-scale', steps: ['It starts at pH 1.'], set, goal }) as unknown as SimulationInput
+  const acid = { liquid: 'battery acid', amount: 100 }
+  const names = (set: object, goal: object) => controlsOn(input(set, goal)).map(({ name }) => name)
+  it('has the water under the picture, and the liquids only where water cannot do it', () => {
+    expect(names(acid, { ph: 2 })).toEqual(['water'])
+    expect(names({ liquid: 'drain cleaner', amount: 100 }, { ph: 12 })).toEqual(['water'])
+    expect(names(acid, { ph: 3 })).toEqual(['liquid', 'water'])
+    expect(names({ liquid: 'water' }, { ph: { from: 3, to: 4 } })).toEqual(['liquid', 'water'])
+    expect(names({}, { ph: 3.5 })).toEqual(['liquid', 'water'])
+    expect(names({}, { liquid: 'coffee' })).toEqual(['liquid', 'water'])
+  })
+  it('says what the water made of it, and does not take 1000 mL of water for 1000 mL in all', () => {
+    const judge = (now: Record<string, number | null>) => type.question!.judge(input(acid, { ph: 2 }) as never, { now, touched: true } as never)
+    expect(judge({ ph: 2.0414, volume: 1.1 })).toMatchObject({ outcome: 'wrong', note: 'That makes 1100 mL in all, and its pH is 2.04.' })
+    expect(judge({ ph: 1.9999961, volume: 1 })).toEqual({ outcome: 'right' })
+  })
+  it('opens the pages from before, which name only the liquid', () => {
+    for (const goal of [{ ph: 3.5 }, { volume: 1 }, { liquid: 'coffee' }]) expect(type.input.safeParse(input({ liquid: 'water' }, goal)).success).toBe(true)
+  })
+})
