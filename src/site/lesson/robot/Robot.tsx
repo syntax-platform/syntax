@@ -14,6 +14,7 @@ import { whoComes } from './flight'
 import { RobotKeys, type Voice } from './RobotKeys'
 import { RobotSays, sameTold } from './RobotSays'
 import { soon } from './speaker'
+import { useVoiceHere } from './voiceHere'
 
 /** What it remembers from page to page. */
 export interface RobotLife { met: boolean; /** Right answers in a row, each at once. */ row: number; /** The pages it has read. */ read: Set<string>; /** The pages where it asked its question back by itself. */ helped: Set<string>; /** What it answered to last. */ said: string
@@ -72,6 +73,7 @@ export default function Robot(props: RobotProps) {
   /** What it says just now that is not on the page. */
   const [told, setTold] = useState<Told | undefined>()
   const voice = useRef<Voice>(null)
+  const hasVoice = useVoiceHere()
   const actor = useRef<Actor | null>(null)
 
   useEffect(() => {
@@ -185,7 +187,7 @@ export default function Robot(props: RobotProps) {
         onPointerDown={event => event.preventDefault()} onClick={pressed}>
         <canvas ref={canvas} aria-hidden="true" />
       </button>
-      {stands && !ended ? <RobotKeys talks={talks} speaking={heard === 'speaks'} silent={!again && !speaking} tells={!!told} voice={voice} onTalks={talks ? () => onTalks(false) : tells} onAgain={tells} /> : null}
+      {stands && hasVoice && !ended ? <RobotKeys talks={talks} speaking={heard === 'speaks'} silent={!again && !speaking} tells={!!told} voice={voice} onTalks={talks ? () => onTalks(false) : tells} onAgain={tells} /> : null}
     </div>
   )
 }

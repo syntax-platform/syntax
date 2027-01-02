@@ -3,6 +3,8 @@
 
 .sx-space-shell {
   min-height: 70vh;
+  margin-inline: -16px;
+  padding-inline: 16px;
   overflow-x: clip;
 }
 
@@ -41,11 +43,6 @@
   min-width: 0;
 }
 
-.sx-space-search {
-  flex: 1;
-  max-width: 220px;
-}
-
 .sx-space-page {
   padding: 28px 0 72px;
 }
@@ -54,18 +51,8 @@
 @media (max-width: 899px) {
   .sx-space-bar {
     grid-template-columns: auto minmax(0, 1fr);
-    grid-template-areas: 'mid mid' 'left right' 'look look';
-    gap: 12px;
-  }
-
-  /* The search has a line to itself. */
-  .sx-space-bar-right:has(.sx-space-search) {
-    display: contents;
-  }
-
-  .sx-space-bar-right .sx-space-search {
-    grid-area: look;
-    max-width: none;
+    grid-template-areas: 'mid mid' 'left right';
+    gap: 4px 12px;
   }
 
   .sx-space-bar-right > .sx-key {
@@ -77,19 +64,29 @@
     max-width: 100%;
   }
 
-  /* What is connected stands level with the face of the key beside it, not with its side as well. */
   .sx-space-bar-left {
     align-self: center;
-    margin-bottom: 4px;
+  }
+
+  .sx-space-bar .sx-space-status.sx-space-status {
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+  }
+
+  .sx-space-open-ai.sx-space-open-ai {
+    padding: 0;
+    border: 0;
+    color: var(--sx-accent);
   }
 
   /* The one thing to do has the whole line. */
-  .sx-space-bar-left:empty + .sx-space-bar-right:not(:has(.sx-space-search)) {
+  .sx-space-bar-left:empty + .sx-space-bar-right {
     grid-column: 1 / -1;
   }
 
   .sx-space-page {
-    padding-top: 20px;
+    padding-top: 8px;
   }
 
   /* A box of its own would leave an empty line where a tab has nothing to say. */
@@ -120,19 +117,30 @@
   }
 }
 
-/* Undo banner after removing a course */
-.sx-space-undo-bar {
-  margin: 16px 0 0;
-  padding: 10px 16px;
-  display: flex;
+/* The way to the AI: as quiet as the words that say it is there. */
+.sx-space-open-ai {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  border-radius: var(--sx-radius-md);
-  border: 1px solid var(--sx-border);
-  background: var(--sx-tint-1);
-  font-size: var(--sx-text-meta);
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 4px;
+  border-radius: 12px;
   color: var(--sx-ink);
+  font-size: var(--sx-text-body);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.sx-space-open-ai:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 1px;
+}
+
+@media (hover: hover) {
+  .sx-space-open-ai:hover {
+    color: var(--sx-accent);
+  }
 }
 
 /* Whether an AI is with Syntax: quiet words beside the tabs. */
@@ -228,106 +236,9 @@
 }
 
 /* What is coming, in its own size. */
-.sx-space-shape-card {
-  height: 252px;
-  border-radius: 18px;
-}
-
 .sx-space-shape-play {
   height: min(70dvh, 620px);
   border-radius: var(--sx-radius-lg);
-}
-
-/* Course cards: tactile Syntax raised-card finish matching Home & Library */
-.sx-space-grid {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 20px;
-}
-
-.sx-space-card {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  height: 100%;
-  padding: 0;
-  overflow: hidden;
-  border: 1.5px solid var(--sx-tile-line, var(--sx-border));
-  border-bottom-width: 4px;
-  border-bottom-color: var(--sx-tile-side, var(--sx-border));
-  border-radius: 22px;
-  background: var(--sx-surface, var(--sx-bg));
-  color: var(--sx-ink);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: transform var(--sx-dur-fast) var(--sx-ease-out);
-}
-
-.sx-space-card:focus-visible {
-  outline: 2px solid var(--sx-accent);
-  outline-offset: 2px;
-}
-
-@media (hover: hover) {
-  .sx-space-card:hover {
-    transform: translateY(-2px);
-  }
-}
-
-.sx-space-card:active {
-  transform: translateY(1px);
-}
-
-.sx-space-card-cover {
-  width: 100%;
-  overflow: hidden;
-}
-
-.sx-space-card-words {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 14px 16px 16px;
-  flex: 1;
-}
-
-.sx-space-card-name {
-  font-size: var(--sx-text-item);
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  line-height: 1.3;
-  overflow-wrap: anywhere;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.sx-space-card-meta {
-  display: flex;
-  flex-wrap: wrap;
-  margin-left: -1em;
-  clip-path: inset(0 0 0 1em);
-  font-size: var(--sx-text-meta);
-  color: var(--sx-ink-muted);
-}
-
-/* Every part carries its dot on its left, and the first one of each line is cut away. */
-.sx-space-card-meta > span {
-  position: relative;
-  padding-left: 1em;
-}
-
-.sx-space-card-meta > span::before {
-  content: '·';
-  position: absolute;
-  left: 0;
-  width: 1em;
-  text-align: center;
 }
 
 .sx-space-who {
@@ -469,6 +380,11 @@
   padding: 18px 22px;
 }
 
+.sx-space-island .sx-row-title {
+  font-size: 1.0625rem;
+  font-weight: 650;
+}
+
 .sx-space-island-divider {
   height: 1px;
   margin: 4px 0;
@@ -478,8 +394,8 @@
 .sx-space-plus-icon {
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
   background: var(--sx-tint-1);
   color: var(--sx-ink);
@@ -682,7 +598,7 @@
 
 @media (max-width: 899px) {
   .sx-space-page {
-    padding: 20px 0 36px;
+    padding: 8px 0 36px;
   }
 
   .sx-space-island {
@@ -700,14 +616,9 @@
   }
 
   .sx-space-island .sx-row:has(.sx-space-device-actions) .sx-space-device-actions {
+    flex-direction: row-reverse;
     width: 100%;
-    justify-content: flex-start;
-  }
-
-  .sx-space-undo-bar {
-    width: 100%;
-    margin-top: 0;
-    margin-bottom: 12px;
+    justify-content: flex-end;
   }
 
   .sx-space-course-hero {
@@ -723,11 +634,6 @@
   .sx-space-art-big {
     width: 100%;
     max-width: 280px;
-  }
-
-  .sx-space-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
   }
 
   .sx-space-two {
@@ -770,16 +676,6 @@
 
   .sx-space-actions > .sx-key:first-child {
     flex-basis: 100%;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sx-space-card {
-    transition: none;
-  }
-
-  .sx-space-card:is(:hover, :active) {
-    transform: none;
   }
 }
 

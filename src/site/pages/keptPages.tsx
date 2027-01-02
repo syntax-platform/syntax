@@ -8,7 +8,7 @@ import { DrawnAhead, keepLaidOut, keepShown, startAfresh, STAYS_LAID_OUT } from 
 import './keptPages.css'
 
 /** Pages the bar and the menu lead to. Once opened they stay, so coming back does not build them again. */
-const KEEP = new Set(['library', 'maker', 'profile', 'settings', 'add', 'create', 'whats-new'])
+const KEEP = new Set(['library', 'maker', 'profile', 'settings', 'create', 'whats-new'])
 
 /** What a page does as it comes in, taken back to its start. */
 function comingIn(el: HTMLElement): Animation[] {

@@ -3,11 +3,12 @@ import { useState } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { withDoc } from '../../courses/fromDoc'
 import { DEFAULT_SITE_PREFS, type FullPrefs } from '../../settings/settingsModel'
+import { voiceIsHere } from '../robot/voiceHere'
 import { LessonScreen } from './LessonScreen'
 
 vi.mock('../../core/labs', async importOriginal => ({ ...await importOriginal<object>(), useLab: (id: string) => id === 'readAloud' }))
 beforeEach(() => { vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(600) })
-afterEach(() => { cleanup(); localStorage.clear(); vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.unstubAllEnvs() })
+afterEach(() => { cleanup(); voiceIsHere(false); localStorage.clear(); vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.unstubAllEnvs() })
 
 const course = withDoc({
   id: 'robot', name: 'Robot', subject: 'Math', author: 'Syntax', quietLine: 'A short line.',
@@ -31,6 +32,20 @@ it('answers are checked as ever when the server has no voice', async () => {
   await waitFor(() => expect(document.querySelector('[data-verdict=right]')).toBeTruthy())
 })
 
+it('speaks of no voice where the server has none', async () => {
+  vi.stubEnv('VITE_SYNTAX_SERVER_URL', 'http://voice.test')
+  const asked = vi.fn(async (_: string, sent?: RequestInit) => ({ ok: true, json: async () => ({ recordings: JSON.parse(String(sent?.body ?? '{"sentences":[]}')).sentences?.map(() => null) ?? [], more: false }) }))
+  vi.stubGlobal('fetch', asked)
+  render(<Lesson />)
+  await screen.findByTestId('lesson-robot', {}, { timeout: 5000 })
+  await waitFor(() => expect(asked.mock.calls.some(([url]) => url.includes('/api/voice'))).toBe(true), { timeout: 3000 })
+  await act(async () => { await new Promise(done => setTimeout(done, 1500)) })
+  expect(screen.queryByTestId('robot-mute')).toBeNull()
+  fireEvent.click(screen.getByTestId('lesson-menu'))
+  expect((await screen.findByTestId('lesson-menu-robot')).textContent).toContain('Here')
+  expect(screen.queryByTestId('lesson-menu-pace')).toBeNull()
+})
+
 it('has no room in a lesson where it was put away', () => {
   render(<Lesson robot="away" />)
   expect(screen.queryByTestId('lesson-robot-place')).toBeNull()
@@ -38,6 +53,7 @@ it('has no room in a lesson where it was put away', () => {
 
 it('is muted and heard again with one key, and that is kept', async () => {
   vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response('', { status: 503 }))))
+  voiceIsHere()
   render(<Lesson />)
   const mute = await screen.findByTestId('robot-mute', {}, { timeout: 5000 })
   fireEvent.click(mute)

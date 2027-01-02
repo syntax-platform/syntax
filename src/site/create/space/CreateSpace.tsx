@@ -1,11 +1,11 @@
 // Syntax Create once an AI is connected (plan/blueprints/create-connected.md).
 // Thin coordinator: holds the course list, and delegates each view to its focused module.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Undo2 } from 'lucide-react'
 import type { CourseDoc } from '@syntax-platform/course'
 import { refreshConnections, useAi } from '../../ai/aiStore'
+import type { Result } from '../../ai/types'
+import { countOf } from '../../courseRow/SelectBar'
 import { notify } from '../../notice/notify'
-import { Button } from '../../ui/action'
 import { PageWait } from '../../ui/loading'
 import { StepSwap } from '../../ui/motion/StepSwap'
 import { StateBlock } from '../../ui/state'
@@ -65,7 +65,6 @@ export function CreateSpace({
   const [selectedDoc, setSelectedDoc] = useState<CourseDoc | null>(null)
   const [docProblem, setDocProblem] = useState<string | null>(null)
   const [docTry, setDocTry] = useState(0)
-  const [removedUndo, setRemovedUndo] = useState<{ name: string; undo: () => Promise<unknown> } | null>(null)
 
   const loadCourses = useCallback(async () => {
     const reply = await listMadeCourses()
@@ -183,15 +182,53 @@ export function CreateSpace({
     else notify(ready.say, { tone: 'error', source: 'create' })
   }
 
-  const handleRemove = async (course: MadeCourse) => {
-    const reply = await removeMadeCourse(course)
-    if (!reply.ok) {
-      notify(reply.say, { tone: 'error', source: 'create' })
+  const deleteCourses = async (gone: readonly MadeCourse[]) => {
+    const undos: (() => Promise<Result<null>>)[] = []
+    const kept: MadeCourse[] = []
+    let why = ''
+    for (const course of gone) {
+      const reply = await removeMadeCourse(course)
+      if (reply.ok) undos.push(reply.value.undo)
+      else {
+        kept.push(course)
+        why = reply.say
+      }
+    }
+    if (undos.length === 0) {
+      notify(why, { tone: 'error', source: 'create' })
       return
     }
-    navigate('/create', { replace: true })
-    setRemovedUndo({ name: course.name, undo: reply.value.undo })
+    if (selectedId) navigate('/create', { replace: true })
     void loadCourses()
+    const who = gone.length === 1 ? gone[0]!.name : countOf(undos.length)
+    notify(kept.length > 0 ? `${who} deleted. ${countOf(kept.length)} could not be: ${why}` : `${who} deleted.`, {
+      source: 'create',
+      long: true,
+      action: {
+        label: 'Undo',
+        onPress: () => void (async () => {
+          // The last one first, so each finds things as it left them.
+          let failed = ''
+          for (const undo of undos.reverse()) {
+            const reply = await undo()
+            if (!reply.ok) failed = reply.say
+          }
+          if (failed) notify(failed, { tone: 'error', source: 'create' })
+          void loadCourses()
+        })(),
+      },
+    })
+  }
+  const addToLibrary = async (chosen: readonly MadeCourse[]) => {
+    let added = 0
+    let why = ''
+    for (const course of chosen) {
+      const reply = await ensureCourseOpenable(course)
+      if (reply.ok) added += 1
+      else why = reply.say
+    }
+    if (why) notify(why, { tone: 'error', source: 'create' })
+    else notify(chosen.length === 1 ? `${chosen[0]!.name} is in your Library.` : `${countOf(added)} are in your Library.`, { tone: 'success', source: 'create', action: { label: 'Open Library', onPress: () => navigate('/library') } })
   }
 
   const tabsControl = (
@@ -229,28 +266,9 @@ export function CreateSpace({
             <div className="sx-space-bar-mid">{tabsControl}</div>
             <div className="sx-space-bar-left">{tab === 'courses' && <StatusLine connected={connectedList} isOffline={isOffline} />}</div>
             <div className="sx-space-bar-right">
-              {tab === 'courses' && !selectedId && <CoursesTools courses={courses} connected={connectedList} query={query} onQuery={setQuery} onConnect={aiState.connections.status === 'ready' && connectedList.length === 0 && !isOffline ? () => pickTab('connect') : undefined} />}
+              {tab === 'courses' && !selectedId && <CoursesTools courses={courses} connected={connectedList} onConnect={aiState.connections.status === 'ready' && connectedList.length === 0 && !isOffline ? () => pickTab('connect') : undefined} />}
             </div>
           </header>
-        )}
-
-        {removedUndo && (
-          <div className="sx-space-undo-bar" role="status" data-testid="create-remove-undo">
-            <span>Removed "{removedUndo.name}".</span>
-            <Button
-              size="compact"
-              variant="outline"
-              data-testid="create-undo-remove-btn"
-              onClick={async () => {
-                await removedUndo.undo()
-                setRemovedUndo(null)
-                void loadCourses()
-              }}
-            >
-              <Undo2 size={14} strokeWidth={2} aria-hidden="true" />
-              Undo
-            </Button>
-          </div>
         )}
 
         <StepSwap stepKey={tab} direction={direction}>
@@ -291,6 +309,8 @@ export function CreateSpace({
                   void refreshConnections()
                   void loadCourses()
                 }}
+                onDelete={gone => void deleteCourses(gone)}
+                onAddToLibrary={chosen => void addToLibrary(chosen)}
               />
             )}
 
@@ -308,7 +328,7 @@ export function CreateSpace({
                   setCourses(all => all.map(item => (item.id === next.id ? next : item)))
                   if (directCourse?.id === next.id) setDirectCourse(next)
                 }}
-                onRemove={() => void handleRemove(selectedCourse)}
+                onRemove={() => void deleteCourses([selectedCourse])}
                 onViewProfile={navigate}
               />
             )}

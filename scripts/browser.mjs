@@ -1,11 +1,13 @@
 // The one way for a script to have a browser: it makes no sound, and it is gone when the script is, also when that fails,
 // is stopped or takes too long. macOS keeps its speaker open for a browser that was left behind.
 //
-//   await withBrowser('chrome', async browser => { ... }, { minutes: 2 })      'chrome', 'firefox' or 'webkit'
+//   await withBrowser('chrome', async browser => { ... }, { minutes: 2 })      'chrome', 'firefox' or 'webkit',
+// or 'chromium', the one that comes with Playwright, where Chrome is not installed.
 import * as engines from 'playwright-core'
 
 const SILENT = {
   chrome: { channel: 'chrome', args: ['--disable-audio-output'] },
+  chromium: { args: ['--disable-audio-output'] },
   firefox: { firefoxUserPrefs: { 'media.cubeb.force_null_context': true } },
   webkit: {},
 }

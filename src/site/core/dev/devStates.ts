@@ -12,7 +12,8 @@ import { WELCOME_TAB_STORAGE_KEY } from '../../welcome/welcomeTab'
 import { changeDoor } from './page/devDoor'
 import { devPlace } from './page/devPlace'
 import { keepDevPresses, type DevPress } from './devPresses'
-import { saveCourses, saveJustMadeCourse, saveLongLibrary, THREE_COURSES, type Place } from './savedWork'
+import { saveCourses, saveJustMadeCourse, saveEveryStage, saveLongLibrary, saveOwnCourses, THREE_COURSES, type Place } from './savedWork'
+import { WHATS_NEW_SEEN_KEY } from '../../whatsNew/whatsNewState'
 import { saveLessonOf, types } from '../../pages/DevPartsPage'
 import { skipIntroOnNextLoad } from '../../welcome/welcomeIntro'
 
@@ -36,7 +37,7 @@ interface DevState {
   presses?: readonly DevPress[]
 }
 
-export const DEV_STATE_GROUPS = ['Sign In', 'Home', 'Library', 'Course', 'Lessons', 'Create', 'Problems'] as const
+export const DEV_STATE_GROUPS = ['Sign In', 'Home', 'Library', 'Course', 'Lessons', 'Create', 'What\'s New', 'Problems'] as const
 export type DevStateGroup = (typeof DEV_STATE_GROUPS)[number]
 
 /** Course the course states open: Syntax's own, so it is always there. */
@@ -69,6 +70,13 @@ function createSpacePreset(preset: DevCreatePreset): string {
 
 const at = (finished: Place['finished']): Readonly<Record<string, Place>> => ({ [STATE_COURSE]: { finished, openedHoursAgo: 1 } })
 
+/** Comes back after 1.0.0's first Betas, so What's New has something to say. */
+function afterUpdates(): string {
+  withCourses()
+  localStorage.setItem(WHATS_NEW_SEEN_KEY, 'v0.2.42')
+  return '/library'
+}
+
 /** Create before anything is connected or made. */
 const beginning = (path = '/create') => (): string => {
   fresh()
@@ -84,8 +92,8 @@ const making = (path = '/create') => (): string => {
 
 /** Presses that reach a part of Create (devPresses.ts). */
 /** The first course is published, the second is Only You (devCreatePresets.ts). */
-const TO_PUBLISHED = ['[data-testid="space-course-grid"] > li:nth-child(1) [data-testid^="space-course-card-"]']
-const TO_ONLY_YOU = ['[data-testid="space-course-grid"] > li:nth-child(2) [data-testid^="space-course-card-"]']
+const TO_PUBLISHED = ['[data-testid="space-banner"] [data-testid^="space-course-card-"]']
+const TO_ONLY_YOU = ['[data-testid="space-course-grid"] > li:nth-child(1) [data-testid^="space-course-card-"]']
 
 /**
  * The parts of Create. Each is a state of its own, opened at its address and, where it has none, reached by pressing
@@ -122,11 +130,16 @@ export const DEV_STATES: readonly DevState[] = [
   { group: 'Home', id: 'home-finished', label: 'Every Course Finished', shows: 'home:finished', open: () => (withCourses(at('all')), '/') },
 
   { group: 'Library', id: 'library-empty', label: 'Empty', shows: 'library:empty', open: () => (fresh(), '/library') },
+  { group: 'Library', id: 'library-one', label: 'One Course', shows: 'library:one', open: () => (fresh(), saveOwnCourses(1, false), '/library') },
   { group: 'Library', id: 'library-few', label: 'A Few, One Just Made', shows: 'library:few', open: () => (withCourses(THREE_COURSES), saveJustMadeCourse(), '/library') },
+  { group: 'Library', id: 'library-stages', label: 'Every Section', shows: 'library:stages', open: () => (fresh(), saveEveryStage(), '/library') },
   { group: 'Library', id: 'library-full', label: 'Full', shows: 'library:full', open: () => (withCourses(), '/library') },
   { group: 'Library', id: 'library-long', label: 'Long (28 Courses)', shows: 'library:long', open: () => (fresh(), saveLongLibrary(), '/library') },
+  { group: 'Library', id: 'library-twelve', label: 'Yours (12 Courses)', shows: 'library:twelve', open: () => (fresh(), saveOwnCourses(11), '/library') },
+  { group: 'Library', id: 'library-sixty', label: 'Very Long (60 Courses)', shows: 'library:sixty', open: () => (fresh(), saveLongLibrary(), saveOwnCourses(32), '/library') },
 
   { group: 'Course', id: 'course-not-added', label: 'Not Added', shows: 'course:not-added', open: () => (fresh(), `/course/${STATE_COURSE}`) },
+  { group: 'Course', id: 'course-maker', label: 'Its Maker\'s Profile', shows: 'course:maker', open: () => (fresh(), `/course/${STATE_COURSE}`), presses: ['maker-name'] },
   { group: 'Course', id: 'course-not-started', label: 'Added, Not Started', shows: 'course:not-started', open: () => (withCourses({ [STATE_COURSE]: { finished: 0 } }), `/course/${STATE_COURSE}`) },
   { group: 'Course', id: 'course-part-way', label: 'Part Way', shows: 'course:part-way', open: () => (withCourses(at(2)), `/course/${STATE_COURSE}`) },
   { group: 'Course', id: 'course-finished', label: 'Finished', shows: 'course:finished', open: () => (withCourses(at('all')), `/course/${STATE_COURSE}`) },
@@ -178,6 +191,9 @@ export const DEV_STATES: readonly DevState[] = [
   { group: 'Create', id: 'create-made', label: 'Course Made', shows: 'create:course', open: () => (setDevCreatePreset('none'), `/create/course/${draft(true)}`) },
   { group: 'Create', id: 'create-no-answer', label: 'Empty Draft', shows: 'create:course-no-answer', open: () => (setDevCreatePreset('none'), `/create/course/${draft(false)}`) },
   { group: 'Create', id: 'create-missing', label: 'Course Not on This Device', shows: 'create:missing', open: () => (fresh(), setDevCreatePreset('none'), '/create/course/no-such-course') },
+
+  { group: 'What\'s New', id: 'whats-new', label: 'After an Update', shows: 'whats-new:window', open: afterUpdates },
+  { group: 'What\'s New', id: 'whats-new-maker', label: 'Who Made the Update', shows: 'whats-new:maker', open: afterUpdates, presses: ['[data-testid="whats-new"] [data-testid="maker-name"]'] },
 
   { group: 'Problems', id: 'offline', label: 'Offline', shows: 'problems:offline', open: () => (withCourses(), sessionStorage.setItem(OFFLINE_KEY, '1'), '/') },
   { group: 'Problems', id: 'page-missing', label: 'Page Not Found', shows: 'problems:page-missing', open: () => '/no-such-page' },

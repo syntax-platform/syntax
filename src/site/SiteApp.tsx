@@ -119,6 +119,12 @@ function SiteAppInner({ channelOverride, isOfflineOverride }: Omit<SiteAppProps,
 
   useRouteEffects({ route, channel, courses })
 
+  // Add a Course has an address and no page: it stands over the one you were on, or over the Library when a link opened it.
+  const adds = route.cleanPath === '/add'
+  const behind = useRef({ location: '/library', search: '' })
+  if (!adds && !inAdmin(route.cleanPath)) behind.current = { location, search }
+  const on = adds ? { ...behind.current, ...routeOf(behind.current.location) } : { location, search, route, course }
+
   const locationRef = useRef(location)
   locationRef.current = location
   const navigate = useCallback((path: string, options?: NavigateOptions) => {
@@ -129,7 +135,7 @@ function SiteAppInner({ channelOverride, isOfflineOverride }: Omit<SiteAppProps,
     locationRef.current = path.split('?')[0] || '/'
     setLocation(target, options)
   }, [setLocation])
-  const travelling = useGo(navigate, route.cleanPath, allKnown)
+  const travelling = useGo(navigate, on.route.cleanPath, allKnown)
   // The sign-in screen is not moved into.
   const go = account ? travelling : navigate
   const back = useCallback(() => goBack(() => go(parentOf(locationRef.current), { replace: true })), [go])
@@ -157,8 +163,8 @@ function SiteAppInner({ channelOverride, isOfflineOverride }: Omit<SiteAppProps,
 
   // The page under Home while it is on its way down is the one that was left, as it was.
   const under = useUnderPlace()
-  const left = route.cleanPath === '/' ? under : null
-  const page = left ? routeOf(left.path) : { route, course }
+  const left = on.route.cleanPath === '/' ? under : null
+  const page = left ? routeOf(left.path) : on
   usePageDepth(page.route.cleanPath, page.route.pageKey)
   const showingPage = page.route.cleanPath !== '/'
   // One after another.
@@ -195,8 +201,6 @@ function SiteAppInner({ channelOverride, isOfflineOverride }: Omit<SiteAppProps,
   }, [routeOf, dev, signedIn, channel, isOffline, settings, courses, others, go, back])
   const ahead = useMemo(() => AHEAD.slice(0, readyPlaces).map(path => drawAt(path)), [drawAt, readyPlaces])
 
-  // Out here and not in a page, which stays when it is left: the pop-up leaves with its address.
-  const adds = route.cleanPath === '/add'
   const [addAsked, setAddAsked] = useState(adds)
   if (adds && !addAsked) setAddAsked(true)
 
@@ -204,7 +208,7 @@ function SiteAppInner({ channelOverride, isOfflineOverride }: Omit<SiteAppProps,
 
   const shell = (
     <Shell
-      route={route}
+      route={on.route}
       account={account}
       channel={channel}
       menu={siteMenu}
@@ -217,10 +221,10 @@ function SiteAppInner({ channelOverride, isOfflineOverride }: Omit<SiteAppProps,
     >
       {showErrorPreview && <ErrorPreviewThrower />}
       <KeptPages pageKey={page.route.pageKey} showing={showingPage} ahead={ahead} drawAt={drawAt}>
-        {showingPage ? (left ? drawAt(left.path, left.search) : drawAt(location, search)).page : null}
+        {showingPage ? (left ? drawAt(left.path, left.search) : drawAt(on.location, on.search)).page : null}
       </KeptPages>
       {addAsked && signedIn && (
-        <AddCourseSheet open={adds} isOffline={isOffline} onClose={() => goBack(() => go('/settings/courses', { replace: true }))} onNavigate={go} onNotice={pushActionNotice} />
+        <AddCourseSheet open={adds} isOffline={isOffline} onClose={back} onNavigate={go} onNotice={pushActionNotice} />
       )}
       {nextPlace && <NextPlace key={nextPlace} path={nextPlace} onReady={placeReady} />}
     </Shell>

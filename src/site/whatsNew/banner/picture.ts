@@ -35,8 +35,9 @@ function painted(layers: readonly Layer[], down = 0): CSSProperties {
 }
 
 /** What a place is drawn from: its ground, and what stands before the word in it. */
-export function pictureOfPlace(place: Place) {
-  const [name, [x, y]] = PLACES[place]
+export function pictureOfPlace(place: Place, sign = false) {
+  const [name, banner, small] = PLACES[place]
+  const [x, y] = sign ? small : banner
   const [scene, behind, spare, down] = OF[name]
   const still = scene.layers.filter(layer => layer.move !== 'pass')
   return {

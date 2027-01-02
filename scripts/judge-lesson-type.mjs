@@ -6,7 +6,7 @@
 // An id is one in /dev/parts, as in run, graph or order, or a whole path that starts with /.
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { chromium } from 'playwright-core'
+import { withBrowser } from './browser.mjs'
 
 const given = process.argv.slice(2)
 const flag = name => { const at = given.indexOf(name); return at < 0 ? undefined : given.splice(at, name === '--dark' ? 1 : 2)[1] ?? true }
@@ -125,8 +125,6 @@ async function answer(page) {
 }
 
 const began = Date.now()
-const browser = await chromium.launch({ channel: 'chrome', args: ['--disable-audio-output'] })
-const stop = setTimeout(() => { console.error(`Stopped after ${ENDS_MS / 1000} seconds. Ask for fewer at once.`); process.exit(2) }, ENDS_MS)
 
 /** Opens it once, measures it at each size, and answers it at the last. */
 async function judge(page, id, sizes) {
@@ -174,17 +172,17 @@ async function judge(page, id, sizes) {
   return found
 }
 
-const pages = await Promise.all(SCREENS.map(({ touch }) => browser.newPage({ colorScheme: dark ? 'dark' : 'light', hasTouch: touch })))
 let wrong = 0
-for (const id of ids) {
-  const found = (await Promise.all(SCREENS.map(({ sizes }, at) => judge(pages[at], id, sizes)))).flat()
-  console.log(`\n${id}`)
-  for (const { size, numbers, faults } of found) {
-    wrong += faults.length
-    console.log(`  ${size}: ${numbers}${[...new Set(faults)].map(fault => `\n    - ${fault}`).join('') || '\n    nothing found'}`)
+await withBrowser('chrome', async browser => {
+  const pages = await Promise.all(SCREENS.map(({ touch }) => browser.newPage({ colorScheme: dark ? 'dark' : 'light', hasTouch: touch })))
+  for (const id of ids) {
+    const found = (await Promise.all(SCREENS.map(({ sizes }, at) => judge(pages[at], id, sizes)))).flat()
+    console.log(`\n${id}`)
+    for (const { size, numbers, faults } of found) {
+      wrong += faults.length
+      console.log(`  ${size}: ${numbers}${[...new Set(faults)].map(fault => `\n    - ${fault}`).join('') || '\n    nothing found'}`)
+    }
   }
-}
-clearTimeout(stop)
-await browser.close()
+}, { minutes: ENDS_MS / 60_000 }).catch(error => { console.error(`${error.message} Ask for fewer at once.`); process.exit(2) })
 console.log(`\n${wrong} found in ${Math.round((Date.now() - began) / 1000)} seconds. Now look at it: a number cannot say that it is ugly.`)
 process.exit(wrong ? 1 : 0)

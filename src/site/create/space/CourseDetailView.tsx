@@ -13,6 +13,8 @@ import { Island } from '../../ui/island'
 import { Key } from '../../ui/key'
 import { Arrive } from '../../ui/loading'
 import { MenuItem, MenuPanel, MenuSeparator } from '../../ui/menu'
+import { MakerName } from '../../maker/MakerName'
+import { makerPerson } from '../../maker/person'
 import {
   coverOfMade,
   publishMadeCourse,
@@ -22,6 +24,7 @@ import {
   type PublishOutcome,
 } from './createClient'
 import { CourseCanvas } from './CourseCanvas'
+import { DeleteCourses } from './DeleteCourses'
 import { courseStatusOf, formatChanged } from './spaceHelpers'
 
 /** A course's lessons and the one being played, before its words are here. */
@@ -235,7 +238,7 @@ export function CourseDetailView({
                     }}
                     testId="space-course-remove"
                   >
-                    Remove Course
+                    Delete Course
                   </MenuItem>
                 </MenuPanel>
               </div>
@@ -305,7 +308,7 @@ export function CourseDetailView({
         {publishResult ? (
           <div className="sx-space-dialog-body">
             <p className="sx-space-dialog-text">
-              <strong>{course.name}</strong> is now live on <strong>{publishResult.makerName}</strong>'s profile. Anyone on Syntax can open and learn from it.
+              <strong>{course.name}</strong> is now live on {course.maker ? <MakerName person={makerPerson(course.maker)} /> : <strong>{publishResult.makerName}</strong>}'s profile. Anyone on Syntax can open and learn from it.
             </p>
             <div className="sx-space-dialog-actions">
               <Button variant="outline" onClick={() => setPublishOpen(false)}>
@@ -378,19 +381,7 @@ export function CourseDetailView({
         </form>
       </Sheet>
 
-      <ConfirmDialog
-        open={removeOpen}
-        title={`Remove "${course.name}"?`}
-        body="It leaves Your Courses. You can press Undo right after to put it back."
-        confirmLabel="Remove"
-        confirmTone="danger"
-        onConfirm={() => {
-          setRemoveOpen(false)
-          onRemove()
-        }}
-        onCancel={() => setRemoveOpen(false)}
-        testId="space-remove-dialog"
-      />
+      <DeleteCourses courses={[course]} open={removeOpen} onCancel={() => setRemoveOpen(false)} onDelete={() => { setRemoveOpen(false); onRemove() }} />
     </div>
   )
 }

@@ -24,13 +24,14 @@ const SURFACES = [
   /^\/create(\/(courses|ai|connect(\/[a-z-]+)?))?$/,
   /^\/profile(\/|$)/,
   /^\/settings(\/(general|labs|about))?$/,
-  /^\/(settings\/(courses|extensions)|add)$/,
 ]
 
 /** Which way a move goes, or null when nothing moves. */
 export function wayBetween(from: string, to: string): Way | null {
   const [here, there] = [pathOf(from), pathOf(to)]
   if (here === there || standsAlone(here) || standsAlone(there)) return null
+  // Add a Course stands over the page, which stays where it is.
+  if (here === '/add' || there === '/add') return null
   if (SURFACES.some(surface => surface.test(here) && surface.test(there))) return null
   return here === '/' || there === '/' ? 'sheet' : 'across'
 }

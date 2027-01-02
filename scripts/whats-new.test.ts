@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest'
 import { readUpdates, screensChanged, updateProblems } from './whats-new.mjs'
 
-const versions = readUpdates().filter((update: { version?: string }) => /^v\d+\.\d+\.\d+$/.test(update.version ?? ''))
+const versions = readUpdates().filter((update: { version?: string }) => /^v\d+\.\d+\.\d+(-beta\.\d+)?$/.test(update.version ?? ''))
 const pictured = versions.find((update: { version: string }) => update.version === 'v0.2.4')
-const quiet = { ...pictured, id: 'v9.9.9', version: 'v9.9.9' }
+const quiet = { ...pictured, id: 'v9.9.9', version: 'v9.9.9', by: ['ada'], changes: [{ title: 'A Lamp', text: 'You can turn the lamp on.', icon: 'look' }] }
 const lot = { since: 'v9.9.8', lines: 300, part: 'shell', inPart: 200, alot: true }
 /** A change to one file, of so many new lines. */
 const added = (file: string, lines: number, line = '  color: red;') => `--- a/${file}\n+++ b/${file}\n@@ -0,0 +1,${lines} @@\n${`+${line}\n`.repeat(lines)}`
@@ -47,4 +47,20 @@ it('counts what someone could see, by the part of Syntax it is in', () => {
     added('src/site/shell/tabs.css', 900).replaceAll('\n+  ', '\n-  '),
     '',
   ]) expect(screensChanged(nothing).lines).toBe(0)
+})
+
+it('says what is wrong in the words of an update', () => {
+  const beta = versions.find((update: { version: string }) => update.version === 'v1.0.0-beta.30')
+  const wrong = (change: object) => updateProblems({ ...beta, ...change }).join()
+  expect(wrong({})).toBe('')
+  expect(wrong({ by: undefined })).toContain('who made it')
+  expect(wrong({ by: ['@jacubDev'] })).toContain('without the @')
+  expect(wrong({ changes: [{ title: 'A New Lesson Type' }] })).toContain('only builders know')
+  expect(wrong({ changes: [{ title: 'A Lamp', text: 'You can turn the lamp on.', icon: 'lamp' }] })).toContain('no icon')
+  expect(wrong({ changes: [{ title: 'A Lamp', text: 'You can turn the lamp on.' }] })).toContain('choose its icon')
+  expect(wrong({ changes: [{ title: 'A Lamp', text: 'It lights', icon: 'look' }] })).toContain('full sentence')
+  expect(wrong({ intro: 'A sentence that goes on and on, long after everybody has stopped reading it.' })).toContain('60 characters')
+  expect(wrong({ changes: [{ title: 'A Lamp', text: 'A sentence that goes on and on, long after everybody has stopped reading what it says, and then goes on a little more than that.' }] })).toContain('Say it in 60')
+  expect(wrong({ changes: [{ title: 'A Title That Goes On and On and On' }] })).toContain('A title of 30')
+  expect(wrong({ changes: [], fixes: [] })).toContain('1 to 9 together')
 })
