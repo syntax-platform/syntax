@@ -3,16 +3,15 @@
 // is on the screen; RobotPlace.tsx keeps its room.
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import type { PageDoc } from '@syntax-platform/course'
-import { aloud, pageAloud } from '@syntax-platform/course/aloud'
+import { aloud, pageAloud, type AloudSentence } from '@syntax-platform/course/aloud'
 import { logWarn } from '../../core/log'
 import { prefersReducedMotion } from '../../core/theme/reducedMotion'
 import type { Pace } from '../../settings/settingsModel'
-import { Rich } from '../parts/core/Rich'
 import type { NoteWords } from '../screen/Note'
 import { liftOf } from './lift'
 import { readerOf } from './reader'
 import { RobotKeys } from './RobotKeys'
-import { linesOf, speakerOf, type Sentence, type Speaker } from './speaker'
+import { linesOf, speakerOf, type Speaker } from './speaker'
 import { standRobot, type Standing } from './stage'
 import { onNote, openNote } from './told'
 
@@ -46,9 +45,9 @@ export interface RobotProps {
 const [PAGE_MS, REPLY_MS, LISTENS_MS] = [460, 420, 9000]
 
 const title = (words: NoteWords) => (words.tone === 'shown' ? "Here's the answer." : `${words.title[0]}${words.title.slice(1).toLowerCase()}.`)
-const replyAloud = (words: NoteWords): Sentence[] => [...(words.tone === 'quiet' ? [] : aloud(title(words))), ...aloud(words.body)]
+const replyAloud = (words: NoteWords): AloudSentence[] => [...(words.tone === 'quiet' ? [] : aloud(title(words))), ...aloud(words.body)]
 
-interface Body { stand: Standing; speaker: Speaker; say: (sentences: readonly Sentence[], on: 'page' | 'reply', after: number) => void; hush: () => void; rests: () => void }
+interface Body { stand: Standing; speaker: Speaker; say: (sentences: readonly AloudSentence[], on: 'page' | 'reply', after: number) => void; hush: () => void; rests: () => void }
 
 export default function Robot(props: RobotProps) {
   const { lesson, life, page, turn, words, saying, verdict, misses, working, ended, talks, onTalks, pace, onPace, away, onGone } = props
@@ -98,7 +97,7 @@ export default function Robot(props: RobotProps) {
     }
     /** Nothing more to read: it comes down to the lesson's button. */
     const rests = () => { lift.goes(0, 0); stand.wake() }
-    const say = (sentences: readonly Sentence[], what: 'page' | 'reply', after: number) => {
+    const say = (sentences: readonly AloudSentence[], what: 'page' | 'reply', after: number) => {
       hush()
       if (what === 'reply') rests()
       const mine = asked, due = performance.now() + after
@@ -107,8 +106,9 @@ export default function Robot(props: RobotProps) {
         if (!lines || !now.current.talks) return rests()
         timer = window.setTimeout(() => {
           if (!on.clientWidth) return
+          const doc = now.current.page
           reading = what === 'page'
-          if (reading) reader.opens(lesson.current?.querySelector<HTMLElement>('[data-stand=here] .sx-lesson-page'), lines)
+          if (reading && doc) reader.opens(lesson.current?.querySelector<HTMLElement>('[data-stand=here] .sx-lesson-page'), doc, lines)
           setSpeaking(true)
           speaker.say(lines, how => {
             hush()
@@ -235,7 +235,7 @@ export default function Robot(props: RobotProps) {
   const label = heard ? 'Pause' : speaking ? 'Go On' : canRead && !ended ? 'Read This Page' : 'Say Hello'
   return (
     <div ref={lifted} className="sx-robot-lift">
-      {board ? <div className="sx-robot-board" aria-hidden="true"><Rich text={board} /></div> : null}
+      {board ? <div className="sx-robot-board" aria-hidden="true">{board}</div> : null}
       <button type="button" className="sx-robot-press" aria-label={label} title={label} data-testid="lesson-robot" data-speaking={heard || undefined}
         onPointerDown={event => event.preventDefault()} onClick={play}>
         <canvas ref={canvas} aria-hidden="true" />

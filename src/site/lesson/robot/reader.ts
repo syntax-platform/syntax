@@ -1,5 +1,7 @@
 // The robot while it reads a page: which word it is at, what it looks at, where its hand goes, what its pen draws, and how
 // high it stands. Everything is measured once, before the voice begins: nothing on a page moves while it is read.
+import type { PageDoc } from '@syntax-platform/course'
+import { pointsTo } from '@syntax-platform/course/aloud'
 import { boxOf, inkOn, quiet, type Box, type Ink } from './ink'
 import type { Lift } from './lift'
 import { thingNamed, thingsIn, type Thing } from './pointing'
@@ -69,7 +71,7 @@ export function readerOf(canvas: HTMLCanvasElement, stand: Standing, lift: Lift,
 
   return {
     /** False when the page is not there to be read from. */
-    opens(page: HTMLElement | null | undefined, all: readonly Line[]) {
+    opens(page: HTMLElement | null | undefined, doc: PageDoc, all: readonly Line[]) {
       closes()
       lines = all
       ;[line, word, followed] = [-1, -2, null]
@@ -85,7 +87,7 @@ export function readerOf(canvas: HTMLCanvasElement, stand: Standing, lift: Lift,
         words: places.map(row => row.map(one => one && { range: one.range, box: boxOf(one.bare, from) })),
         things: written.map((sentence, n) => {
           if (!sentence.extra) return thingsIn(page, from, sentence.words, places[n]!)
-          const named = sentence.point ? thingNamed(page, from, sentence.point, words, on) : null
+          const at = sentence.point ? pointsTo(doc, sentence.point) : null, named = at && thingNamed(page, from, at, words, on)
           return new Map(named ? [[0, named] as const] : [])
         }),
       }

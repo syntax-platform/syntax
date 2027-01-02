@@ -5,14 +5,10 @@ import { logWarn } from '../../core/log'
 import { serverUrl } from '../../core/server'
 
 interface Recording { id: string; /** When each word begins and ends, in seconds. */ words: readonly (readonly [number, number])[]; /** Two digits for each moment: how loud, and how broad its mouth is. */ mouth: string }
-/** One that is only said may name what to point at, and have something short to hold up. */
-export type Sentence = AloudSentence & { extra?: true; point?: string; board?: string }
-export interface Line { sentence: Sentence; recording: Recording }
+export interface Line { sentence: AloudSentence; recording: Recording }
 export interface Said { line: number; /** The word it is at, or -1 before the first. */ word: number; loud: number; broad: number }
 
 const MOMENTS = 30
-/** A breath between two sentences, a longer one before something new, and the longest before a question. */
-const [BREATH_MS, NEW_MS, ASKS_MS] = [240, 460, 560]
 /** The recordings are a little quick for somebody who learns. */
 const CALM = 0.92
 /** A mark is at its word as the word begins, not after it. */
@@ -31,7 +27,7 @@ async function learns(part: readonly string[]): Promise<boolean> {
   return true
 }
 /** The recordings of these sentences, or null when one of them has none: half a page is not read. */
-export async function linesOf(sentences: readonly Sentence[]): Promise<Line[] | null> {
+export async function linesOf(sentences: readonly AloudSentence[]): Promise<Line[] | null> {
   if (!serverUrl() || !sentences.length) return null
   const asked = [...new Set(sentences.map(saidOf))].filter(said => !known.has(said))
   for (let i = 0; i < asked.length; i += AT_ONCE) {
@@ -94,11 +90,7 @@ export function speakerOf() {
       done?.(blocked ? 'blocked' : 'done')
     }
   }
-  const breath = () => {
-    const [was, now] = [lines[at]?.sentence, lines[at + 1]?.sentence]
-    return !was || !now ? BREATH_MS : (now.words.at(-1)?.seen.endsWith('?') ? ASKS_MS : now.line !== was.line ? NEW_MS : BREATH_MS) / pace
-  }
-  const ended = () => { const mine = turn; if (at >= 0) wait = window.setTimeout(() => void next(mine), breath()) }
+  const ended = () => { const mine = turn, line = lines[at]; if (line) wait = window.setTimeout(() => void next(mine), line.sentence.rest / pace) }
   audio.addEventListener('ended', ended)
 
   const stop = () => { turn += 1; window.clearTimeout(wait); at = -1; lines = []; over = null; held = false; audio.pause() }

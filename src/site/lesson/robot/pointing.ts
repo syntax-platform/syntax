@@ -1,7 +1,7 @@
 // What the robot points at. A word of the page can speak of a part of the program, a place on the graph, a whole picture
 // or an equation, and a sentence that is only said can name one (`point`). Each comes out as a place on the page, and how
 // it is shown there: with the pen round it or under it, with a finger, or with the open hand.
-import type { AloudWord } from '@syntax-platform/course/aloud'
+import { sameWriting, type AloudWord, type Pointed } from '@syntax-platform/course/aloud'
 import { boxOf, type Box, type Stroke } from './ink'
 import { rangeOf, textIn, type ScreenWord } from './words'
 
@@ -25,7 +25,6 @@ const PICTURES: readonly [name: RegExp, where: string][] = [
   [/^table$/, '.sx-lesson-table, table'],
 ]
 const PLACE = /^\$?\(\s*([-−]?\d+(?:\.\d+)?)\s*,\s*([-−]?\d+(?:\.\d+)?)\s*\)\$?[.,;:!?]*$/
-const LINE = /^line\s+(\d+)$/i
 
 interface Line { on: Element; nodes: Text[]; code: string }
 /** The lines of each program on the page, and what a program has printed. */
@@ -48,16 +47,17 @@ function pictureOf(page: Element, name: string, from: DOMRect): Thing | null {
   return picture ? { box: whole(picture, from), large: true } : null
 }
 /** A graph says in `data-plane` which numbers its edges stand for, and where those edges are. */
-function placeOn(page: Element, text: string, from: DOMRect): Thing | null {
-  const [, across, up] = PLACE.exec(text) ?? [], plane = page.querySelector<SVGSVGElement>('[data-plane]')
-  if (!across || !up || !plane) return null
-  const [x, y] = [across, up].map(number => Number(number.replace('−', '-'))) as [number, number]
+function placeOn(page: Element, x: number, y: number, from: DOMRect): Thing | null {
+  const plane = page.querySelector<SVGSVGElement>('[data-plane]')
+  if (!plane) return null
   const [x0, x1, y0, y1, left, right, top, bottom] = plane.dataset.plane!.split(' ').map(Number) as [number, number, number, number, number, number, number, number]
   if (x < x0 || x > x1 || y < y0 || y > y1) return null
   const on = whole(plane, from), sharp = on.w / (plane.viewBox.baseVal.width || on.w)
   const [px, py] = [on.x + (left + (x - x0) / (x1 - x0) * (right - left)) * sharp, on.y + (bottom - (y - y0) / (y1 - y0) * (bottom - top)) * sharp]
   return { box: { x: px - 7, y: py - 7, w: 14, h: 14 }, pen: 'round' }
 }
+
+const spokenPlace = (text: string) => { const [, x, y] = PLACE.exec(text) ?? []; return x && y ? [x, y].map(number => Number(number.replace('−', '-'))) as [number, number] : null }
 
 /** What each word of a sentence speaks of, by the number of the word. */
 export function thingsIn(page: Element, from: DOMRect, words: readonly AloudWord[], places: readonly (ScreenWord | null)[]): Map<number, Thing> {
@@ -73,7 +73,7 @@ export function thingsIn(page: Element, from: DOMRect, words: readonly AloudWord
       const hit = inCode ? { at: line.code.indexOf(inCode), length: inCode.length } : sign ? signAt(sign.exec(line.code)) : null
       if (hit && hit.at >= 0) return void found.set(n, partOf(from, line, hit.at, hit.length))
     }
-    const thing = placeOn(page, words[n]!.seen, from) ?? pictureOf(page, name, from)
+    const spoken = spokenPlace(words[n]!.seen), thing = (spoken && placeOn(page, ...spoken, from)) ?? pictureOf(page, name, from)
     if (thing) return void found.set(n, thing)
     // An equation on a line of its own.
     const on = place.range.commonAncestorContainer, step = (on instanceof Element ? on : on.parentElement)?.closest('.sx-step')
@@ -90,16 +90,18 @@ export function thingsIn(page: Element, from: DOMRect, words: readonly AloudWord
   return found
 }
 
-const letters = (text: string) => text.replace(/[$*`\\\s\u2060]/g, '').replace(/−/g, '-').toLowerCase()
-/** What the `point` of a sentence that is only said names: a line, a place on the graph, a picture, code, or words of the page. */
-export function thingNamed(page: Element, from: DOMRect, point: string, words: readonly AloudWord[], places: readonly (ScreenWord | null)[]): Thing | null {
-  const program = programOn(page), line = program[Number(LINE.exec(point.trim())?.[1]) - 1]
-  if (line) return { box: boxOf(rangeOf(line.nodes, 0, line.code.length), from), pen: 'round' }
-  const known = placeOn(page, point.trim(), from) ?? pictureOf(page, bare(point), from)
-  if (known) return known
-  for (const one of program) { const at = one.code.indexOf(point); if (at >= 0) return partOf(from, one, at, point.length) }
+/** What a sentence that is only said points at. The words of the page are `words`, and each stands at its place. */
+export function thingNamed(page: Element, from: DOMRect, at: Pointed, words: readonly AloudWord[], places: readonly (ScreenWord | null)[]): Thing | null {
+  if (at.on === 'place') return placeOn(page, at.x, at.y, from) ?? pictureOf(page, 'graph', from)
+  if (at.on === 'line' || at.on === 'code') {
+    const program = programOn(page), line = at.on === 'line' ? program[at.line - 1] : undefined
+    if (line) return { box: boxOf(rangeOf(line.nodes, 0, line.code.length), from), pen: 'round' }
+    for (const one of program) { const first = one.code.indexOf(at.code.trim()); if (first >= 0) return partOf(from, one, first, at.code.trim().length) }
+    return null
+  }
+  if (at.on !== 'words') return pictureOf(page, at.on, from)
   // Words of the page may be several, and a part of an equation is shown as the whole of it.
-  const wanted = letters(point), all = words.map(({ seen }) => letters(seen))
+  const wanted = sameWriting(at.words), all = words.map(({ seen }) => sameWriting(seen))
   for (let first = 0; wanted && first < all.length; first++) {
     let text = ''
     for (let last = first; last < all.length && text.length < wanted.length + 40; last++) {

@@ -19,7 +19,7 @@ export interface AloudSentence {
   point?: string
   board?: string
 }
-export { pointsTo, type Pointed } from './extras.js'
+export { pointsTo, sameWriting, type Pointed } from './extras.js'
 
 /** The breath after a sentence, a line of maths, the last sentence of an idea, and before something is asked. */
 const REST = { sentence: 320, step: 420, idea: 560, question: 700 } as const

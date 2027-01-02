@@ -1,4 +1,4 @@
-import { aloud } from '@syntax-platform/course/aloud'
+import { aloud, type Pointed } from '@syntax-platform/course/aloud'
 import { expect, it } from 'vitest'
 import { thingNamed, thingsIn } from './pointing'
 import { placesOf, wordsOn } from './words'
@@ -25,11 +25,11 @@ it('goes round the sign in the program that a word names', () => {
 it('finds what a sentence that is only said names', () => {
   const on = page('<div class="sx-page-text"><p>Take three from both sides of <span class="katex">3x+3=12</span> now.</p><svg data-plane="0 10 0 10 0 100 0 100" viewBox="0 0 100 100"></svg><div class="sx-code-panel"><div class="sx-code-line">print(1)</div></div></div>')
   const [sentence] = aloud('Take three from both sides of $3x+3=12$ now.'), [row] = placesOf([sentence!], wordsOn(on))
-  const named = (point: string) => thingNamed(on, FROM, point, sentence!.words, row!)
-  expect(named('both sides')?.pen).toBe('under')
-  expect(named('3x + 3 = 12')?.pen).toBe('round')
-  expect(named('line 1')?.pen).toBe('round')
-  expect(named('(2, 5)')?.box).toMatchObject({ w: 14, h: 14 })
-  expect(named('(2, 50)')).toBeNull()
-  expect(named('something else')).toBeNull()
+  const named = (point: Pointed) => thingNamed(on, FROM, point, sentence!.words, row!)
+  expect(named({ on: 'words', words: 'both sides' })?.pen).toBe('under')
+  expect(named({ on: 'words', words: '3x + 3 = 12' })?.pen).toBe('round')
+  expect(named({ on: 'line', line: 1, code: 'print(1)' })?.pen).toBe('round')
+  expect(named({ on: 'place', x: 2, y: 5 })?.box).toMatchObject({ w: 14, h: 14 })
+  expect(named({ on: 'place', x: 2, y: 50 })).toBeNull()
+  expect(named({ on: 'words', words: 'something else' })).toBeNull()
 })
