@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import type { PageDoc } from '../src/doc.js'
 import { tidyPages } from '../src/plan.js'
 import { plainReplies, repliesOn, replyMarks, withoutNextStep, withReplies } from '../src/replies.js'
-import { answersNext, lookedNotes, namesFirst, opensCourse, splitPages, storyDropped, withExplained } from '../src/second-look.js'
+import { answersNext, lookedNotes, namesFirst, opensCourse, splitPages, storyDropped, withAloud, withExplained } from '../src/second-look.js'
 
 const jacket = (say: string) => ({ id: 'k', kind: 'keypad', input: { pad: 'numbers', form: 'number', prompt: 'A 100-dollar jacket goes up 20%, then that new price drops 20%. What is the final price in dollars?', sameAs: '96', worked: { pad: 'numbers', shown: ['9', '6'], target: ['9', '6'], letters: [] }, mistakes: [{ entry: '100', say }], whyRight: 'The price goes up to 120 dollars first, so the 20% taken off is 24 dollars.' } }) as PageDoc
 const old = 'That treats both 20% changes as 20% of 100 dollars. The second 20% is taken from 120 dollars, which is larger.'
@@ -46,6 +46,15 @@ it('keeps the page that says what the course is about, and asks for it in words 
   const plain = 'A jacket costs 100 dollars. It goes up 20%, then down 20%. It sounds like it is back to 100 dollars. It is not.'
   for (const sent of [[], [{ at: 0, page: '' }], [{ at: 0, page: plain }]]) expect(splitPages(withExplained(pages, lookedNotes(pages, sent).texts)).map(({ kind }) => kind)).toEqual(['text', 'keypad'])
   expect(lookedNotes(pages, [{ at: 0, page: plain }]).notes.size).toBe(0)
+})
+
+it('puts what is only said beside its page, and never counts it as the page said again', () => {
+  const pages = [text('A price goes up 20%.\n---\nNumbers like 1.20 are called **decimal multipliers**.'), jacket(old)]
+  const aloud = [{ when: 'opened', say: 'Look at the price first.' }, { after: 'decimal multipliers', say: 'That is just 1 and a fifth.' }, { when: 'right', say: 'Yes.' }]
+  const sent = [{ at: 0, aloud }, { at: 1, aloud: [{ when: 'wrong', say: 'Which price does the 20% come off?' }] }]
+  expect(lookedNotes(pages, sent).texts.size).toBe(0)
+  const split = splitPages(withAloud(pages, sent)) as (PageDoc & { aloud?: { say: string }[] })[]
+  expect(split.map(({ aloud }) => aloud?.map(({ say }) => say))).toEqual([['Look at the price first.'], ['That is just 1 and a fifth.', 'Yes.'], ['Which price does the 20% come off?']])
 })
 
 it('keeps a title with the part of a split page that it is about', () => {

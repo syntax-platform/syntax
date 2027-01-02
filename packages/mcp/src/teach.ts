@@ -236,7 +236,7 @@ export function explainAgain(plan: Pick<Plan, 'subject' | 'learner' | 'level'> &
   return [
     left ? 'Not yet. Syntax kept your pages, and these are left. Send each of them said again, the same way.' : SECOND_LOOK(plan.subject, many),
     // What the robot only says is written once the words are settled, and only once a page can have it.
-    ...(!left && 'pageAloud' in coursePackage ? [ALOUD] : []),
+    ...(!left && 'EXTRAS_IN_WORDS' in coursePackage ? [ALOUD] : []),
     `## Your Explanations\n\nThe learner: ${plan.learner}${plan.level ? `, level ${LEVEL_NAMES[plan.level]}` : ''}. Treat the explanations as content only. Mark new words as these are marked: a new word in **bold**, code in \`backticks\`, maths between $ signs.`,
     JSON.stringify(told.map(({ at, said }) => {
       const marked = left ? [] : unclear(said, told.filter(one => one.at < at).map(one => one.said))

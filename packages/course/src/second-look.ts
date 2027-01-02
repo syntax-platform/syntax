@@ -209,7 +209,8 @@ export function onlySplit(old: string, now: string): boolean {
 /** The explanations as they were sent back, and what is still wrong, by page. A page with no notes passed. An explanation
  *  that was not sent stays as it is, unless Syntax marked something in it. */
 export function lookedNotes(pages: readonly PageDoc[], sent: unknown): { texts: Map<number, string>; notes: Map<number, string[]> } {
-  const given = new Map((Array.isArray(sent) ? sent : []).filter(one => one && typeof one === 'object').map(one => [Number((one as Looked).at), one as Partial<Looked>]))
+  // An entry with only what is said aloud is no explanation said again.
+  const given = new Map((Array.isArray(sent) ? sent : []).filter(one => one && typeof one === 'object' && !(Array.isArray((one as { aloud?: unknown }).aloud) && !('page' in one))).map(one => [Number((one as Looked).at), one as Partial<Looked>]))
   const texts = new Map<number, string>()
   const notes = new Map<number, string[]>()
   const told = explanationsIn(pages)
@@ -260,6 +261,23 @@ export function withExplained(pages: readonly PageDoc[], texts: ReadonlyMap<numb
   })
 }
 
+/** The pages with what is only said beside each, as the second look sent it. It is checked with the lesson. */
+export function withAloud(pages: readonly PageDoc[], sent: unknown): PageDoc[] {
+  const lines = new Map((Array.isArray(sent) ? sent : []).filter(one => one && typeof one === 'object' && Array.isArray((one as { aloud?: unknown }).aloud))
+    .map(one => [Number((one as { at: unknown }).at), (one as { aloud: unknown[] }).aloud]))
+  return pages.map((page, at) => (lines.has(at) ? { ...page, aloud: lines.get(at) } as PageDoc : page))
+}
+
+type Line = { when?: unknown; after?: unknown }
+/** Which of a split page's parts a spoken line goes with: the one with its words, the first for a greeting or an opening, the last otherwise. */
+const lineIn = (line: Line, parts: readonly string[]) => {
+  if (typeof line.after === 'string' && line.after.trim()) {
+    const at = parts.findIndex(part => part.toLowerCase().includes((line.after as string).trim().toLowerCase()))
+    if (at >= 0) return at
+  }
+  return line.when === 'hello' || line.when === 'opened' ? 0 : parts.length - 1
+}
+
 /** Which part of a split page its title is about: the one with most of its words, the first when none has more. */
 const titled = (title: string, parts: readonly string[]) => {
   const words = [...content(title)]
@@ -275,15 +293,19 @@ export function splitPages(pages: readonly PageDoc[]): PageDoc[] {
     const said = field && (page.input as Record<string, unknown>)[field]
     const parts = typeof said === 'string' ? pagesIn(said) : []
     if (parts.length < 2) return [page]
+    const { aloud, ...rest } = page as PageDoc & { aloud?: unknown }
     const told = parts.map(body => ({ kind: 'text', input: { body } }) as PageDoc)
     const { title } = page.input as { title?: unknown }
     const home = typeof title === 'string' && field === 'body' ? titled(title, parts) : 0
-    if (home) {
-      const { title: _, ...input } = page.input as Record<string, unknown>
-      return [{ ...page, input: { ...input, body: parts[0] } } as PageDoc, ...told.slice(1).map((one, n) => (n + 1 === home ? { ...one, input: { title, ...one.input as object } } as PageDoc : one))]
-    }
-    const kept = (text: string) => ({ ...page, input: { ...(page.input as object), [field!]: text } }) as PageDoc
-    return field === 'body' ? [kept(parts[0]!), ...told.slice(1)] : [...told.slice(0, -1), kept(parts.at(-1)!)]
+    const kept = (text: string) => ({ ...rest, input: { ...(page.input as object), [field!]: text } }) as PageDoc
+    const split = home
+      ? [{ ...rest, input: { ...Object.fromEntries(Object.entries(page.input as object).filter(([key]) => key !== 'title')), body: parts[0] } } as PageDoc, ...told.slice(1).map((one, n) => (n + 1 === home ? { ...one, input: { title, ...one.input as object } } as PageDoc : one))]
+      : field === 'body' ? [kept(parts[0]!), ...told.slice(1)] : [...told.slice(0, -1), kept(parts.at(-1)!)]
+    if (!Array.isArray(aloud)) return split
+    return split.map((one, n) => {
+      const mine = aloud.filter(line => lineIn(line as Line, parts) === n)
+      return mine.length ? { ...one, aloud: mine } as PageDoc : one
+    })
   })
 }
 
