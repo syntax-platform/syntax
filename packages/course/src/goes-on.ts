@@ -8,8 +8,11 @@ type Loose = Record<string, any>
 const isObject = (value: unknown): value is Loose => !!value && typeof value === 'object' && !Array.isArray(value)
 const listOf = (value: unknown): Loose[] => (Array.isArray(value) ? value : value === undefined || value === null ? [] : [value]).filter(isObject)
 
-/** What an AI is told of it, where a page can have a program or a graph. */
-export const GOES_ON_IN_WORDS = '"goesOn": true goes on with the program or graph of the page before, its right answer in it. Write only what is new: "change": [{ "line": 2, "to": "for week in range(___):" }], "add": "print(total)", or for a graph "add": { "curves": [{ "formula": "3x" }] }.'
+/** What an AI is told of it: of a program where code is taught, and else of a graph. */
+export const GOES_ON_IN_WORDS = {
+  program: '"goesOn": true keeps the program of the page before, with its right answer in it, so send only what is new: "change": [{ "line": 2, "to": "for week in range(___):" }], "add": "print(total)".',
+  graph: '"goesOn": true keeps the graph of the page before, with its right answer on it, so send only what is new: "add": { "curves": [{ "formula": "3x" }] }.',
+}
 
 /** What an author writes beside "kind" on such a page. */
 export const GOES_ON_FIELDS = ['goesOn', 'add', 'change'] as const

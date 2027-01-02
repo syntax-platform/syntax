@@ -36,7 +36,7 @@ export function sameLines(old: readonly string[], now: readonly string[]): numbe
 /** Moves the picture of `column` from where the page before it had the same one. Returns that picture, or null. */
 export function pictureStays(before: HTMLElement | null, column: Element, less: boolean): Element | null {
   const stays = before && (programStays(before, column, less) ?? graphStays(before, column, less))
-  // What fades with the old page fades behind the picture, and the ground of a larger graph is there until it is smaller.
+  // What was under the old picture fades behind the new one.
   if (stays) before!.style.zIndex = '-1'
   return stays
 }
@@ -83,12 +83,19 @@ function graphStays(before: Element, column: Element, less: boolean): Element | 
     return { box, left: box.left + left! * unit, top: box.top + top! * unit, width: (right! - left!) * unit }
   }
   const [from, to] = [planeOf(old, was!), planeOf(now, is!)]
+  // The ground it lies on goes with it, by its upper edge, and the old one fades behind that.
+  const [under, ground] = [old, now].map(graph => graph.closest<HTMLElement>('.sx-lesson-view'))
+  const lifts = under && ground ? under.getBoundingClientRect().top - ground.getBoundingClientRect().top : 0
   ;(old.closest<HTMLElement>('.sx-plot-sheet') ?? old).style.visibility = 'hidden'
-  const size = from.width / to.width
-  if (!less) glide(now, to.box, [to.left, to.top], from.left - to.left, from.top - to.top, size)
+  if (!less && Math.abs(lifts) > 0.5) ground!.animate([{ transform: `translateY(${lifts}px)` }, { transform: 'none' }], GLIDES)
+  if (!less) glide(now, to.box, [to.left, to.top], from.left - to.left, from.top - to.top - lifts, from.width / to.width)
   for (const kind of ON_GRAPH) {
     const had = old.querySelectorAll(kind).length
-    for (const one of [...now.querySelectorAll(kind)].slice(had)) one.animate(FADES, less ? { duration: 120 } : COMES)
+    now.querySelectorAll(kind).forEach((one, i) => {
+      if (i >= had) one.animate(FADES, less ? { duration: 120 } : COMES)
+      // A name that was there does not come in again.
+      else one.getAnimations?.().forEach(comes => comes.finish())
+    })
   }
   return now
 }

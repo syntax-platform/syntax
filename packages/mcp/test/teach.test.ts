@@ -120,6 +120,13 @@ it('keeps every answer to a size that a free chat has room for', () => {
   }
 })
 
+it('tells how a page goes on with the last one, of a program where code is taught and else of a graph', () => {
+  const told = (subject: string, topic: string) => planKept({ ...plan(), subject, topic }, 'c1', null, lessonTypes)
+  holds(told('coding', 'Python'), '"goesOn": true keeps the program')
+  holds(told('maths', 'Linear equations'), '"goesOn": true keeps the graph')
+  lacks(told('history', 'Ancient Rome'), 'goesOn')
+})
+
 const NAME = /\b(?:change-and-see|solve-clues|match-pairs|put-in-order|fill-gaps|build-from-tiles|choose-one|choose-many|read-code|run-code|write-code|logic-gates|drive-rover)\b/g
 /** What may be offered one day: the few, those with tap and type alone, and one only. */
 const LISTS = {

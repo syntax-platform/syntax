@@ -109,8 +109,11 @@ function fieldsOf(about: About, finished: LessonTypes): string {
   }).join('\n')
 }
 
-const GOES_ON = ['run-code', 'write-code', 'plot']
-const goingOn = (about: About, finished: LessonTypes) => (typesIn(about, finished).some(([kind]) => GOES_ON.includes(kind)) ? ` ${GOES_ON_IN_WORDS}` : '')
+/** What only the new part of a page is sent with, where its lesson types have a program or a graph. */
+function goingOn(about: About, finished: LessonTypes): string {
+  const kinds = typesIn(about, finished).map(([kind]) => kind)
+  return kinds.some(kind => kind === 'run-code' || kind === 'write-code') ? ` ${GOES_ON_IN_WORDS.program}` : kinds.includes('plot') ? ` ${GOES_ON_IN_WORDS.graph}` : ''
+}
 
 /** A plan made before a lesson type was put aside may still name it. What happens on the page is worth keeping. */
 const byIn = (by: string, finished: LessonTypes) => (namedBy({ by }).every(kind => finished.get(kind)) ? by : by.replace(/^[^:]*:\s*/, '')).replace(/[.]$/, '')
