@@ -1,6 +1,21 @@
-import { render } from '@testing-library/react'
-import { expect, it } from 'vitest'
+import { cleanup, render } from '@testing-library/react'
+import { afterEach, expect, it } from 'vitest'
 import { Rich } from './Rich'
+
+afterEach(cleanup)
+
+it('keeps a comma or full stop on the line of the formula or code it closes, and loses no word', () => {
+  const { container } = render(<Rich text="Your line makes $4$, and `len` gives `3`." />)
+  const held = [...container.querySelectorAll<HTMLElement>('span')].filter(one => one.style.whiteSpace === 'nowrap')
+  expect(held.map(one => one.lastChild!.textContent)).toEqual([',', '.'])
+  expect(container.textContent).toMatch(/^Your line makes .*4, and len gives 3\.$/)
+})
+
+it('leaves no room between a code word and what touches it, and keeps it before a space', () => {
+  const { container } = render(<Rich text="Stop in `Main.java`. Call `hit` (or `swing`), then **say `uses`**." />)
+  const touched = Object.fromEntries([...container.querySelectorAll('code')].map(one => [one.textContent, [one.hasAttribute('data-touched-before'), one.hasAttribute('data-touched-after')]]))
+  expect(touched).toEqual({ 'Main.java': [false, true], hit: [false, false], swing: [false, true], uses: [false, true] })
+})
 
 it('keeps the mark of a question with the equation it ends on', () => {
   const { container } = render(<Rich asks text="What are the roots of $x^2 - 6x + 7 = 0$?" />)
