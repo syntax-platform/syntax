@@ -17,7 +17,7 @@ import { courseNameProblem } from './names.js'
 import { dollarsSaid, moneySaid } from './money.js'
 import { closedType, type OpenSubject } from './course-types.js'
 import { shelfOf, subtypeIn, subtypeOf } from './subjects.js'
-import { lookFor, pictureFor } from './pictures.js'
+import { lookFor } from './icons.js'
 import { EXPERIENCES, lengthProblems, LENGTHS, type Length } from './first-questions.js'
 import { GOES_ON_FIELDS } from './goes-on.js'
 import { ALL_OFFERED, ALONE, LESSON_TYPES, somethingToMake, wordsFor, type Offers } from './offered.js'
@@ -35,7 +35,7 @@ import { mendsLine, withoutNextStep } from './replies.js'
 export { EXAMPLE_LESSONS }
 export * from './example-pages.js'
 export { subjectWords } from './names.js'
-export { PICTURE_ASK } from './pictures.js'
+export { pictureAsk } from './icons.js'
 export { stumbles } from './voice.js'
 
 /** The most lessons in one plan. A bigger subject is made a part at a time, so each part is good. */
@@ -89,7 +89,7 @@ export const PlanInput = z.object({
   length: z.enum(LENGTHS).optional().describe('What they said.'),
   key: z.string().max(80).optional().describe('From the last answer.'),
   name: z.string().trim().min(1).max(80).optional(),
-  picture: z.array(z.string().trim().min(1).max(60)).max(8).optional(),
+  picture: z.string().trim().min(1).max(80).optional().describe('The name of an icon.'),
   goal: z.string().trim().min(20).max(280).optional().describe('Final independent task.'),
   job: z.string().trim().min(10).max(200).optional(),
   from: z.string().trim().min(10).max(300).optional(),
@@ -113,7 +113,8 @@ export interface Plan {
   /** The one the person chose. A plan for lessons added to a finished course has none. */
   length?: Length
   name: string
-  picture?: string[]
+  /** An icon's name, or the words an AI said instead. */
+  picture?: string
   goal: string
   /** The one thing the course builds or works out, which each lesson adds to. A plan from before has none. */
   job?: string
@@ -228,7 +229,6 @@ export const planFixes = {
   'plan-learn': 'Send "learn": the 3 to 5 lines of what they will learn that you showed them, as they agreed to them. If you showed none, the ones you would have shown. Syntax makes the page of them.',
   'plan-description': `One short line, at most ${DESCRIPTION_LETTERS} letters: what they will be able to do, in words somebody who has not learned it yet understands. "Graph any quadratic, and find its highest or lowest point."`,
   'plan-name': '2 to 5 words, at most 32 letters, no colon, with the subject by its own word. Say what they will learn, with some life in it: "Repeating Code", "How Atoms Bond", "Graphs That Curve". Never a riddle.',
-  'plan-picture': 'Send five others that people link with this subject and that a shop would sell or a book would print: a whole object or a sign, in one or two plain words, "gold anchor", "red kettle".',
   'plan-empty-lesson': 'Leave it out, or name it after what the learner does in it. The first lesson already teaches something.',
   'plan-cannot-watch': 'Start with something you could watch them do: predict, build, find, solve, order, say, explain, choose.',
   'plan-crowded': `Split it. A lesson explains one thing and at most ${WORDS_A_LESSON} new words.`,
@@ -294,7 +294,6 @@ export function checkPlan(input: PlanInput, taken: readonly { id: string; name: 
   if (!taken.length && !input.description?.trim()) add('description', 'plan-description', 'This plan has no "description".')
   else if (!taken.length && input.description!.length > DESCRIPTION_LETTERS) add('description', 'plan-description', `"description" is ${input.description!.length} letters long.`)
   if (!taken.length && (input.learn?.length ?? 0) < 2) add('learn', 'plan-learn', 'This plan does not say what they will learn.')
-  if (input.picture?.length && !pictureFor(input.picture, input.topic)) add('picture', 'plan-picture', `Syntax has none of these: ${input.picture.join(', ')}.`)
 
   const ids = new Set(taken.map(lesson => lesson.id))
   const names = new Set(taken.map(lesson => lesson.name.toLowerCase()))
@@ -362,7 +361,8 @@ function subjectOf({ subject, subtype, topic }: Plan): string {
 }
 /** The course a plan starts, before its first lesson is written. */
 export const courseOf = (plan: Plan, lessons: LessonDoc[]) => ({
-  id: slug(plan.name) || 'course', name: plan.name, description: plan.description, ...lookFor(plan.picture ?? [], plan.name, plan.topic),
+  // A plan already under way may have been saved with a list of things.
+  id: slug(plan.name) || 'course', name: plan.name, description: plan.description, ...lookFor({ ...plan, picture: [plan.picture].flat().join(' ') }),
   subject: subjectOf(plan), ...(plan.level ? { level: plan.level } : {}), lessons,
 })
 

@@ -3,6 +3,20 @@ export type Point = readonly [number, number]
 const COUNT: Record<string, number> = { M: 2, L: 2, H: 1, V: 1, C: 6, S: 4, Q: 4, T: 2, A: 7, Z: 0 }
 const kept = new Map<string, Point[][]>()
 
+/** The numbers after a letter. An arc's two flags are one figure each, and may stand against what follows. */
+function numbersOf(text: string, arcs: boolean): number[] {
+  const out: number[] = []
+  const number = /[\s,]*([-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)/iy, flag = /[\s,]*([01])/y
+  for (let at = 0; ; ) {
+    const next = arcs && (out.length % 7 === 3 || out.length % 7 === 4) ? flag : number
+    next.lastIndex = at
+    const found = next.exec(text)
+    if (!found) return out
+    out.push(Number(found[1]))
+    at = next.lastIndex
+  }
+}
+
 /** The lines of an SVG path as points close together, so that they can be moved, measured and drawn by plain sums. */
 export function readPath(d: string): Point[][] {
   const known = kept.get(d)
@@ -13,9 +27,7 @@ export function readPath(d: string): Point[][] {
   const to = (px: number, py: number) => { line.push([px, py]) }
   for (const [, letter, numbers] of d.matchAll(/([a-zA-Z])([^a-zA-Z]*)/g)) {
     const up = letter!.toUpperCase(), own = letter !== up
-    // An arc's two flags may stand against the number after them.
-    const text = up === 'A' ? numbers!.replace(/((?:[-+]?[\d.]+[\s,]*){3})([01])[\s,]*([01])/g, '$1 $2 $3 ') : numbers!
-    const all = (text.match(/[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/gi) ?? []).map(Number)
+    const all = numbersOf(numbers!, up === 'A')
     const each = COUNT[up]!
     for (let n = 0; n === 0 || n < all.length; n += each || 1) {
       const a = all.slice(n, n + each), ox = own ? x : 0, oy = own ? y : 0

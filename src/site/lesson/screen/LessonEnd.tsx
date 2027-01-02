@@ -2,7 +2,6 @@ import { useEffect, useState, type CSSProperties } from 'react'
 import type { LessonReading, PageDoc, TextInput } from '@syntax-platform/course'
 import { pieces } from '@syntax-platform/course/parts/core/text'
 import type { SiteCourse } from '../../courses'
-import { ownArt } from '../../courses/fromDoc'
 import { LessonSteps } from '../../home/HomeDecor'
 import { LessonObject } from '../../pixelCards/LessonTile'
 import { prefersReducedMotion } from '../../core/theme/reducedMotion'
@@ -68,10 +67,10 @@ export function LessonEnd({ reading, name, pages = [], live = true, finishedLess
   return (
     <div className="sx-lesson-end" data-testid={live ? 'lesson-end' : undefined}>
       {SEMA_ON && <span className="sx-lesson-end-sema"><Sema size={120} state="celebrate" interactive={false} decorative /></span>}
-      {course && ownArt(course.doc) && (
+      {course && (
         <div className="sx-lesson-prize" aria-hidden="true">
           {SPARKS.map((spark, i) => <i key={i} style={spark} />)}
-          <LessonObject lesson={{ id: course.id, hue: course.cover.hue, art: course.cover.art }} />
+          <LessonObject lesson={course.cover} />
         </div>
       )}
       <h1 tabIndex={-1}><span>{name}</span> <small>{title}</small></h1>

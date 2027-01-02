@@ -1,4 +1,14 @@
+/* Whole pixels only: an icon fills its room (any box with `container-type: size`) in steps of its own 28. */
 .sx-icon {
+  --step: 28px;
   display: block;
+  width: max(28px, round(down, 100cqmin, var(--step)));
+  aspect-ratio: 1;
   image-rendering: pixelated;
+}
+
+@media (min-resolution: 2dppx) {
+  .sx-icon {
+    --step: 14px;
+  }
 }

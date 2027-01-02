@@ -24,7 +24,7 @@ export interface Part {
 }
 export type Icon = readonly Part[]
 
-/** The side of a drawn icon at its smallest: the field of 24 with room round it for an outline and a small movement. */
+/** The side of a drawn icon: the field of 24 with room round it for an outline and a small movement. */
 export const SIDE = 28
 /** One pixel: nothing, or what it is made of and how it is lit. */
 export const CLEAR = 0, OUTLINE = 1, SHADOW = 2
@@ -106,44 +106,40 @@ function inside(lines: Point[][], x: number, y: number): boolean {
 }
 
 /**
- * Turns an icon made of lines into pixels, at one moment of its loop: 0 is how it stands still. `side` is how many pixels
- * it is wide, SIDE in a list and more where it is large. It gives a code for each pixel, which `paint` colours.
+ * Turns an icon made of lines into pixels, at one moment of its loop: 0 is how it stands still. It gives a code for each
+ * pixel, which `paint` colours.
  */
-export function pixelize(icon: Icon, at = 0, side = SIDE): Uint8Array {
-  const size = side / SIDE
-  const made = new Uint8Array(side * side), part = new Uint8Array(side * side)
+export function pixelize(icon: Icon, at = 0): Uint8Array {
+  const made = new Uint8Array(SIDE * SIDE), part = new Uint8Array(SIDE * SIDE)
   let n = 0
   for (const { d, ink = 'white', fill, wide = 2, move } of icon) {
     n += 2
     const lines = posed(readPath(d), move, at)
     if (!lines) continue
-    for (let y = 0; y < side; y++)
-      for (let x = 0; x < side; x++) {
-        const px = (x + 0.5) / size - 2, py = (y + 0.5) / size - 2
+    for (let y = 0; y < SIDE; y++)
+      for (let x = 0; x < SIDE; x++) {
+        const px = x - 1.5, py = y - 1.5
         if (ink && near(lines, px, py, wide / 2 + 0.04)) {
-          made[y * side + x] = codeOf(ink, 1)
-          part[y * side + x] = n
+          made[y * SIDE + x] = codeOf(ink, 1)
+          part[y * SIDE + x] = n
         } else if (fill && inside(lines, px, py)) {
-          made[y * side + x] = codeOf(fill, 1)
-          part[y * side + x] = fill === ink ? n : n + 1
+          made[y * SIDE + x] = codeOf(fill, 1)
+          part[y * SIDE + x] = fill === ink ? n : n + 1
         }
       }
   }
   const out = made.slice()
-  const of = (x: number, y: number) => (x < 0 || y < 0 || x >= side || y >= side ? 0 : part[y * side + x]!)
-  const edge = Math.max(1, Math.round(size))
-  for (let y = 0; y < side; y++)
-    for (let x = 0; x < side; x++) {
-      const i = y * side + x, mine = part[i]!
+  const of = (x: number, y: number) => (x < 0 || y < 0 || x >= SIDE || y >= SIDE ? 0 : part[y * SIDE + x]!)
+  for (let y = 0; y < SIDE; y++)
+    for (let x = 0; x < SIDE; x++) {
+      const i = y * SIDE + x, mine = part[i]!
       if (mine) {
         // Lit from above: the top of every part shines and its foot is in shade.
-        if (of(x, y - edge) !== mine) out[i]! += 1
-        else if (of(x, y + edge) !== mine) out[i]! -= 1
+        if (of(x, y - 1) !== mine) out[i]! += 1
+        else if (of(x, y + 1) !== mine) out[i]! -= 1
         continue
       }
-      let round = false
-      for (let r = 1; r <= edge && !round; r++) round = !!(of(x - r, y) || of(x + r, y) || of(x, y - r) || of(x, y + r))
-      out[i] = round ? OUTLINE : of(x, y - 2 * edge) || of(x - edge, y - 2 * edge) ? SHADOW : CLEAR
+      out[i] = of(x - 1, y) || of(x + 1, y) || of(x, y - 1) || of(x, y + 1) ? OUTLINE : of(x, y - 2) || of(x - 1, y - 2) ? SHADOW : CLEAR
     }
   return out
 }

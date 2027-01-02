@@ -10,7 +10,7 @@ const no = { id: 'n', label: 'No', shows: 'Wed < Mon + Thu' }
 
 const open = (choices: object[]) => render(<CourseRemakePage onBack={() => {}} courseId="bars" lessonId="one" onNavigate={vi.fn()} course={withDoc({
   id: 'bars', name: 'Bars', subject: 'Maths', author: 'Syntax', quietLine: 'Bars.',
-  cover: { hue: 'blue', art: 'arc', description: 'An arc' }, lessons: [{ id: 'one', name: 'One', pages: [page(choices)] }],
+  cover: { hue: 'blue', art: 'parabola', description: 'An arc' }, lessons: [{ id: 'one', name: 'One', pages: [page(choices)] }],
   progress: { completedLessonIds: [], lastOpenedLessonId: null, lastOpenedAt: null, finishedAt: null }, addedAt: 1, enabled: true, isSample: false,
 })} />)
 const look = () => screen.getByTestId('bars').dataset.look

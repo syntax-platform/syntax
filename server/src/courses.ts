@@ -9,7 +9,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { and, asc, desc, eq, gt, inArray, isNull, or, sql, TransactionRollbackError } from 'drizzle-orm'
 import { applyOps, checkCourse, closedType, craftProblems, craftProblemsAdded, gateOf, lessonTypeInShort, listLessonTypes, listOps, mixChoices, opProblems, passagesInOps, type Problem, readLessonType, spellOut, taskOf, upgradeCourse, helpInOps, withPassages, withHelpMended, type CourseDoc, type OpCall } from '@syntax-platform/course'
-import { pictureFor } from '@syntax-platform/course/pictures'
+import { iconSaid } from '@syntax-platform/course/icons'
 import { SUBJECTS } from '@syntax-platform/mcp/guidance'
 import { LINK_ACCESS, ROLES, type Role } from '@syntax-platform/course/actions'
 import { NOT_CHECKED, shownCodeProblemsApart, workCourseApart } from '@syntax-platform/course/work/apart'
@@ -397,11 +397,10 @@ async function commit(
 const isOp = (op: unknown): op is OpCall =>
   !!op && typeof op === 'object' && !Array.isArray(op) && typeof (op as { op?: unknown }).op === 'string'
 
-/** A picture said in words, "red guillotine", becomes the name a course keeps: "guillotine-in-red". */
-function sculpted(call: OpCall): OpCall {
+/** An icon said in words, "crossing lines", becomes its name: "crossing-lines". */
+function withIcon(call: OpCall): OpCall {
   const args = call.args as { picture?: unknown } | undefined
-  if (call.op !== 'course.set' || typeof args?.picture !== 'string' || args.picture.includes('-')) return call
-  const picture = pictureFor([args.picture])
+  const picture = call.op === 'course.set' && typeof args?.picture === 'string' && iconSaid(args.picture)
   return picture ? { ...call, args: { ...args, picture } } : call
 }
 
@@ -411,7 +410,7 @@ export function applyCourseOps(db: Db, courseId: string, actor: Actor, ops: unkn
     const fitted = actor.kind === 'person' ? { calls: ops, notes: [] } : helpInOps(current.course, ops)
     ops = fitted.calls
     // Everything after this may trust the shape of the edits.
-    const faults = opProblems(Array.isArray(ops) ? ops.map(op => (isOp(op) ? sculpted(op) : op)) : ops)
+    const faults = opProblems(Array.isArray(ops) ? ops.map(op => (isOp(op) ? withIcon(op) : op)) : ops)
     if (faults.length) {
       log('warn', 'course.ops_refused', { courseId, fix: `${faults[0]!.at}: ${faults[0]!.message}`, actor })
       const first = faults[0]!
@@ -427,7 +426,7 @@ export function applyCourseOps(db: Db, courseId: string, actor: Actor, ops: unkn
     const long = tooMuchAtOnce(actor, all.filter(call => call.op === 'lesson.add').length, all.some(call => call.op === 'course.replace'))
     if (long) return long
     // Work only new edits. The inverse and replay operations in the log already have answers.
-    const edits = spellOut(sent).map(sculpted)
+    const edits = spellOut(sent).map(withIcon)
     // A person's edits are on their screen already, as they made them.
     const { calls, notes } = actor.kind === 'person' ? { calls: edits, notes: [] } : passagesInOps(current.course, edits)
     const prepared = await workEdits(current.course, calls, actor.id)

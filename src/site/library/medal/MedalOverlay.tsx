@@ -10,10 +10,8 @@ import { X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { isOfficial, type SiteCourse } from '../../courses'
-import { useShownTheme } from '../../core/theme/colorMode'
 import { playLessonSound } from '../../lesson/screen/sound'
 import { HoloCard } from '../../pixelCards/HoloCard'
-import { sceneForLesson } from '../../pixelCards/courseSceneMap'
 import { Key } from '../../ui/key'
 import { Sheet } from '../../ui/sheet'
 import { usePhone, usePrefersReducedMotion } from '../../ui/useMedia'
@@ -47,7 +45,6 @@ export function MedalOverlay({
   celebrating = true,
   onClose,
 }: MedalOverlayProps) {
-  const dark = useShownTheme() === 'dark'
   const phone = usePhone()
   const reduced = usePrefersReducedMotion()
   const [flipped, setFlipped] = useState(false)
@@ -70,11 +67,10 @@ export function MedalOverlay({
   const card = (
     <div className="sx-medal-card-wrap">
       <HoloCard
-        scene={sceneForLesson(course.id, course.cover.art)}
+        art={course.cover.art}
         title={course.name}
         subject={course.subject ?? 'Course'}
         hue={course.cover.hue}
-        dark={dark}
         facts={facts}
         earnedDate={earnedDate}
         official={official}

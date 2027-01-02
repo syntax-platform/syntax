@@ -1,3 +1,4 @@
+import type { IconName } from '@syntax-platform/course/icons'
 import { typeOf } from '@syntax-platform/course'
 
 export type CourseProgressState = 'in-progress' | 'not-started' | 'finished'
@@ -21,25 +22,6 @@ export type CourseCoverHue =
   | 'plum'
   | 'neutral'
 
-export type CourseArtKind =
-  | 'slope'
-  | 'path'
-  | 'wave'
-  | 'dice'
-  | 'dots'
-  | 'gate'
-  | 'bars'
-  | 'tree'
-  | 'orbit'
-  | 'angle'
-  | 'arc'
-  | 'sort'
-  | 'pen'
-  | 'formula'
-  | 'letter'
-  /** One made for the course (pixelCards/sculpture.ts). */
-  | `sculpted:${string}`
-
 export interface LibraryCourse {
   id: string
   name: string
@@ -52,7 +34,7 @@ export interface LibraryCourse {
   addedAt: number
   finishedAt: number | null
   hue: CourseCoverHue
-  art: CourseArtKind
+  art: IconName
   disabled?: boolean
 }
 

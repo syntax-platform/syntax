@@ -82,7 +82,7 @@ describe('F1 item 6: The Library and phone strip arrows', () => {
             totalLessons: 6,
             hasOpenedLesson: true,
             hue: 'indigo',
-            art: 'slope',
+            art: 'rising-line',
           }}
           meta="1 of 6 lessons"
           testId={`long-card-${index}`}

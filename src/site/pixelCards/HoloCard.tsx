@@ -1,20 +1,19 @@
+import type { IconName } from '@syntax-platform/course/icons'
 import { useEffect, type CSSProperties, type KeyboardEvent } from 'react'
 import { animate, m, useMotionValue, useTransform } from 'framer-motion'
 import { usePrefersReducedMotion } from '../ui/useMedia'
 import { OfficialSeal } from './OfficialSeal'
-import { HUE_BASE_HEX, type SyntaxHue } from './palette'
-import { PixelSceneCanvas } from './PixelSceneCanvas'
-import { SCENE_SKILLS, type SceneId } from './scenes'
-import type { Sculpted } from './sculpture'
+import { COURSE_HUE_LINE_COLORS } from '../components/courseColors'
+import type { CourseCoverHue } from '../library/libraryModel'
+import { LessonObject } from './LessonTile'
 import { useTilt } from './useTilt'
 import './holoCard.css'
 
 export interface HoloCardProps {
-  scene: SceneId | Sculpted
+  art: IconName
   title: string
   subject: string
-  hue: SyntaxHue
-  dark: boolean
+  hue: CourseCoverHue
   /** Up to three facts from the lesson's maker, on the back. */
   facts: readonly string[]
   /** "Earned Thursday 12 Dec", on the back. */
@@ -31,11 +30,10 @@ export interface HoloCardProps {
 
 /** A card for a finished lesson, with a real front and back. */
 export function HoloCard({
-  scene,
+  art,
   title,
   subject,
   hue,
-  dark,
   facts,
   earnedDate,
   official = false,
@@ -65,7 +63,6 @@ export function HoloCard({
   }, [flipped, reduced, turn])
 
   const look = foil ? 'Foil' : 'Earned'
-  const skills = SCENE_SKILLS[scene as SceneId] ?? facts.slice(0, 2).map(fact => ({ name: fact, detail: '' }))
   const shine = foil && <m.div className="hc-sheen-layer" aria-hidden="true" style={{ x: sheenX, y: sheenY }} />
   const lamplight = <m.div className="hc-lamp-layer" aria-hidden="true" style={{ x: sheenX, y: sheenY, opacity: lamp }} />
   const edge = foil && hero && (
@@ -79,7 +76,7 @@ export function HoloCard({
       className={`hc-shell is-unlocked ${foil ? 'is-look-foil' : 'is-look-earned'} ${hero ? 'is-hero' : 'is-compact'}`}
       data-look={foil ? 'foil' : 'earned'}
       data-flipped={flipped}
-      style={{ '--course-l': HUE_BASE_HEX[hue].light, '--course-d': HUE_BASE_HEX[hue].dark } as CSSProperties}
+      style={{ '--course-l': COURSE_HUE_LINE_COLORS[hue].light, '--course-d': COURSE_HUE_LINE_COLORS[hue].dark } as CSSProperties}
       {...tilt.handlers}
       {...(onClick && {
         role: 'button',
@@ -109,19 +106,18 @@ export function HoloCard({
               </div>
               <div className="hc-bezel">
                 <div className="hc-window">
-                  <PixelSceneCanvas scene={scene} hue={hue} dark={dark} foil={foil} still={!hero || flipped} priority={hero} light={tilt.light} />
+                  <LessonObject lesson={{ hue, art }} still={!hero || flipped} />
                 </div>
               </div>
               <div className="hc-meta-line">
                 <span className="hc-meta-class">{subject}</span>
               </div>
               <div className="hc-concepts">
-                {skills.map((skill, at) => (
-                  <div key={skill.name} className={at === 1 ? 'hc-concept is-sep' : 'hc-concept'}>
+                {facts.slice(0, 2).map((fact, at) => (
+                  <div key={fact} className={at === 1 ? 'hc-concept is-sep' : 'hc-concept'}>
                     <span className="hc-concept-dot" aria-hidden="true" />
                     <div className="hc-concept-copy">
-                      <div className="hc-concept-name">{skill.name}</div>
-                      {skill.detail && <div className="hc-concept-desc">{skill.detail}</div>}
+                      <div className="hc-concept-name">{fact}</div>
                     </div>
                   </div>
                 ))}

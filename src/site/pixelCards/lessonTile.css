@@ -40,13 +40,15 @@
   overflow: hidden;
   aspect-ratio: 4 / 3;
   border-radius: 15px;
-  background-color: var(--ground);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+  background-color: var(--course-l);
 }
 
 .sx-lesson-tile-scene {
+  container-type: size;
   position: absolute;
   inset: 0;
+  display: grid;
+  place-items: center;
   transition: transform 560ms var(--tile-ease);
   /* Its own layer for the same reason: the picture would snap by a pixel as its zoom ends. */
   will-change: transform;
@@ -203,10 +205,6 @@
   opacity: 0.6;
 }
 
-.sx-lesson-tile-scene > .sx-pixels {
-  object-fit: cover;
-}
-
 /* A lesson that just arrived drops into its place with a little give. */
 .sx-lesson-tile[data-just-added] {
   animation: sx-lesson-tile-lands 560ms var(--sx-ease-out) both;
@@ -228,25 +226,19 @@
 
 /* The picture alone ---------------------------------------------------------------------------------- */
 
+.sx-lesson-picture,
+.sx-lesson-object {
+  container-type: size;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+}
+
 .sx-lesson-picture {
-  position: relative;
-  display: block;
-  overflow: hidden;
   width: 100%;
-  aspect-ratio: 4 / 3;
-  border-radius: 16%/21%;
-  background-color: color-mix(in oklab, var(--course-l) 60%, #000);
-  box-shadow: 0 3px 0 color-mix(in oklab, var(--course-l) 46%, #000);
-}
-
-.sx-lesson-picture[data-size='large'] {
-  border-radius: 18px;
-  box-shadow: 0 5px 0 color-mix(in oklab, var(--course-l) 46%, #000);
-}
-
-.sx-lesson-picture > .sx-pixels {
-  position: absolute;
-  inset: 0;
+  overflow: hidden;
+  border-radius: 25%;
+  background-color: var(--course-l);
 }
 
 @media (prefers-reduced-motion: reduce) {

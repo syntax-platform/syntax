@@ -1,6 +1,6 @@
 import sharp from 'sharp'
-import { bayer, PixelStage } from '../../../src/site/pixelCards/stage'
-import type { RGB } from '../../../src/site/pixelCards/palette'
+import { bayer, PixelStage } from './stage'
+import type { RGB } from './palette'
 import { png } from './pixels'
 
 function hash(n: number): number {

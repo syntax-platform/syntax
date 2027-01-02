@@ -20,13 +20,12 @@
   padding: 32px clamp(20px, 5cqi, 64px);
 }
 
-.sx-open-object.sx-pixels {
+.sx-open-object {
   position: absolute;
   right: clamp(8px, 4cqi, 64px);
   bottom: 24px;
   width: min(40cqi, 520px);
   height: calc(100% - 64px);
-  object-fit: contain;
 }
 
 .sx-open-words {
@@ -263,7 +262,7 @@
     padding: 14px 14px 16px;
   }
 
-  .sx-open-object.sx-pixels {
+  .sx-open-object {
     top: 14px;
     right: auto;
     bottom: auto;

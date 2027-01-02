@@ -1,3 +1,4 @@
+import { iconOf } from '@syntax-platform/course/icons'
 import type { SavedCourse, SiteCourse, SiteCourseCover } from '../../courses'
 import type { CourseCoverCourse } from '../../components/CourseCover'
 
@@ -20,7 +21,7 @@ export const plainCover = (course: { id: string; name: string; cover?: SiteCours
   totalLessons: 0,
   hasOpenedLesson: false,
   hue: course.cover?.hue ?? 'blue',
-  art: course.cover?.art ?? 'letter',
+  art: course.cover?.art ?? iconOf(course),
   disabled: false,
 })
 

@@ -44,6 +44,7 @@ function fromSummary(item: PublishedSummary): SiteCourse {
       name: item.name,
       colour: (item.colour ?? undefined) as CourseDoc['colour'],
       picture: item.picture ?? undefined,
+      subject: item.subject ?? undefined,
     }),
     lessons: Array.from({ length: Math.max(0, Math.floor(item.lessons || 0)) }, (_, index) => ({ id: `lesson-${index + 1}`, name: `Lesson ${index + 1}` })),
     progress: EMPTY_PROGRESS,

@@ -35,10 +35,6 @@
   border-radius: 14px;
 }
 
-.sx-crow-picture .sx-pixels {
-  object-fit: cover;
-}
-
 .sx-crow-words {
   display: block;
   min-width: 0;

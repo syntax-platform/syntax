@@ -3,15 +3,11 @@
 // worked out from that document here and nowhere else, so a course an AI writes plays with no
 // translation step, and an edit to the document is what every screen sees.
 import { levelName, upgradeCourse, SCHEMA_VERSION, type CourseDoc } from '@syntax-platform/course'
-import { isLabEnabled } from '../core/labs'
-import { resolveSharedCourseCoverStyle } from '../components/courseColors'
-import type { CourseArtKind, CourseCoverHue } from '../library/libraryModel'
+import { iconOf } from '@syntax-platform/course/icons'
+import { hueOf } from '../components/courseColors'
+import type { CourseCoverHue } from '../library/libraryModel'
 import { makerName, type Maker } from './maker'
 import type { CourseOrigin, SiteCourse, SiteCourseCover, SiteCourseLesson, SiteCourseProgress } from './types'
-
-const ARTS = new Set<CourseArtKind>([
-  'slope', 'path', 'wave', 'dice', 'dots', 'gate', 'bars', 'tree', 'orbit', 'angle', 'arc', 'sort', 'pen', 'formula', 'letter',
-])
 
 export const EMPTY_PROGRESS: SiteCourseProgress = {
   completedLessonIds: [],
@@ -21,17 +17,9 @@ export const EMPTY_PROGRESS: SiteCourseProgress = {
   finishedAt: null,
 }
 
-/** The course's colour and picture: its own when it names them, else the one picked from its id. */
-/** The picture a course chose for itself, or null when it has none that Syntax knows. */
-export function ownArt({ picture = '' }: Pick<CourseDoc, 'picture'>): CourseArtKind | null {
-  return ARTS.has(picture as CourseArtKind) ? (picture as CourseArtKind)
-    : /-in-[a-z]+$/.test(picture) && isLabEnabled('coursePictures') ? `sculpted:${picture}` : null
-}
-
-export function coverOfDoc(doc: Pick<CourseDoc, 'id' | 'name' | 'colour' | 'picture'>): SiteCourseCover {
-  const fallback = resolveSharedCourseCoverStyle(doc.id, undefined, true)
-  const hue = (doc.colour as CourseCoverHue | undefined) ?? fallback.hue
-  return { hue, art: ownArt(doc) ?? fallback.art, description: `Picture for ${doc.name}` }
+/** The course's colour and icon: its own when it names them, else the ones that fit its name. */
+export function coverOfDoc(doc: Pick<CourseDoc, 'id' | 'name' | 'colour' | 'picture' | 'subject'>): SiteCourseCover {
+  return { hue: (doc.colour as CourseCoverHue | undefined) ?? hueOf(doc.id), art: iconOf(doc), description: `Picture for ${doc.name}` }
 }
 
 /** The lessons as the site plays them: each with its pages, straight from the document. */
