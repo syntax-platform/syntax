@@ -632,6 +632,9 @@ it('makes a typed \\n in words a new line, and a program in a prompt a block of 
   expect(page!.input.prompt).toBe('What happens when this runs?')
   expect(page!.before?.[0]?.figure?.code).toBe('scores = {"Maya": 88, "Liam": 92}\nprint(scores["Sam"])')
   expect(page!.input.why).toBe('Sam is not a key.\nSo it stops.')
+  // In every field of words: a choice, its reply, a mistake, a hole, the hint of a test. Never in what is run or printed.
+  const output = { kind: 'choose-one', input: { prompt: 'What does it show?', choices: [{ id: 'a', label: 'Welcome\\n4', hint: 'One line.\\nThen two.' }], mistakes: [{ entry: '1', say: 'A\\nB' }], tests: [{ prints: 'x\\ny', hint: 'C\\nD' }] } }
+  expect((tidyPages([output]) as { input: unknown }[])[0]!.input).toEqual({ prompt: 'What does it show?', choices: [{ id: 'a', label: 'Welcome\n4', hint: 'One line.\nThen two.' }], mistakes: [{ entry: '1', say: 'A\nB' }], tests: [{ prints: 'x\\ny', hint: 'C\nD' }] })
   // Inside code marks, maths or quotes it is the two characters.
   expect(linesInWords('Print `"a\\nb"` and "c\\nd", with $\\nabla f$ and \\(\\neq\\).\\nNext.')).toBe('Print `"a\\nb"` and "c\\nd", with $\\nabla f$ and \\(\\neq\\).\nNext.')
 })

@@ -530,14 +530,19 @@ const isCode = (text: string) => text.split('\n').filter(line => line.trim()).ev
 export const linesInWords = (said: string) => said.includes('\\n')
   ? said.split(/(`+[^`]*`+|\$[^$\n]*\$|\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]|"[^"\n]*")/).map((part, n) => (n % 2 ? part : part.replace(/\\n/g, '\n'))).join('')
   : said
-/** The words of a page with their typed \n made new lines: prompt, body, teach, why, and what notes say. */
+/** Every field of words on a page, wherever it stands: in a choice, a reply to a mistake, a hole, a hint of a test. */
+const WORDS = new Set(['prompt', 'body', 'teach', 'why', 'whyRight', 'hint', 'hints', 'say', 'label', 'step', 'after', 'point', 'left', 'right'])
+/** The words of a page with their typed \n made new lines. Code, answers and what a program prints stay as they are. */
 function proseLines(sent: unknown): unknown {
   const input = (sent as Loose)?.input
   if (!input || typeof input !== 'object') return sent
-  const mended: Loose = { ...input }
-  for (const field of ['prompt', 'body', 'teach', 'why']) if (typeof mended[field] === 'string') mended[field] = linesInWords(mended[field])
-  if (Array.isArray(mended.notes)) mended.notes = mended.notes.map((note: Loose) => (typeof note?.say === 'string' ? { ...note, say: linesInWords(note.say) } : note))
-  return { ...(sent as Loose), input: mended }
+  const walk = (value: unknown, name: string): unknown => {
+    if (typeof value === 'string') return WORDS.has(name) ? linesInWords(value) : value
+    if (Array.isArray(value)) return value.map(one => walk(one, name))
+    if (!value || typeof value !== 'object') return value
+    return Object.fromEntries(Object.entries(value).map(([key, one]) => [key, walk(one, key)]))
+  }
+  return { ...(sent as Loose), input: walk(input, '') }
 }
 /** A program that stands in an explanation without its marks is put in them. One line of it may be a sentence, so two or more. */
 const programMarked = (said: string, language: string) => said.includes('```') ? said : said.split(/\n{2,}/)
