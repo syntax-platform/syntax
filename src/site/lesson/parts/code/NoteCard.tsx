@@ -18,7 +18,7 @@ export function NoteCard({ note, changed = false, onChange, ref, children }: Not
   const put = note.try?.put ?? ''
   const says = useRef<HTMLParagraphElement>(null)
   // A copy that is only measured, or waits under the page, says nothing.
-  useEffect(() => (says.current?.closest('[aria-hidden="true"], [inert], [data-stand=ready]') ? undefined : tellNote(note.say)), [note.say])
+  useEffect(() => (says.current ? tellNote(note.say, says.current) : undefined), [note.say])
   return (
     <div ref={ref} className="sx-code-note" data-testid="code-note">
       <p ref={says} className="sx-code-say"><Rich text={note.say} /></p>
