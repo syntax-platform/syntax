@@ -328,13 +328,13 @@
   font-variant-numeric: tabular-nums;
 }
 
-.sx-library-fold > button > svg {
+.sx-library-arrow {
   margin-left: auto;
   color: var(--sx-ink-muted);
   transition: transform 300ms var(--sx-ease-out);
 }
 
-.sx-library-fold[data-open] > button > svg {
+.sx-library-fold[data-open] .sx-library-arrow {
   transform: rotate(180deg);
 }
 
@@ -598,8 +598,11 @@
 
 /* Flat and small beside the open course, which has the large way on: the same light as the next lesson over there. */
 .sx-library[data-beside] .sx-first-go {
-  width: 48px;
-  border-radius: 16px;
+  width: 58px;
+  height: 58px;
+  /* As far from the side of the card as it looks from its top and foot. */
+  margin-right: 8px;
+  border-radius: 20px;
   background: rgb(255 255 255 / 0.16);
   box-shadow: none;
   color: #fff;
@@ -622,7 +625,9 @@
 }
 
 .sx-library[data-beside] .sx-first-go > svg {
-  margin-left: 2px;
+  width: 21px;
+  height: 21px;
+  margin-left: 3px;
 }
 
 .sx-library[data-beside] .sx-first[data-open]::before {

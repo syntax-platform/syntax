@@ -89,7 +89,7 @@ export const PlanInput = z.object({
   length: z.enum(LENGTHS).optional().describe('What they said.'),
   key: z.string().max(80).optional().describe('From the last answer.'),
   name: z.string().trim().min(1).max(80).optional(),
-  picture: z.string().trim().min(1).max(80).optional().describe('The name of an icon.'),
+  picture: z.string().trim().min(1).max(80).optional(),
   goal: z.string().trim().min(20).max(280).optional().describe('Final independent task.'),
   job: z.string().trim().min(10).max(200).optional(),
   from: z.string().trim().min(10).max(300).optional(),

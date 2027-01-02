@@ -55,7 +55,7 @@ export function Fold<T>({ id, title, items, children }: { id: string; title: str
       <button ref={heading} type="button" id={`library-group-${id}`} data-piece="" data-stop="" aria-expanded={open} aria-controls={open ? `library-rows-${id}` : undefined} data-testid={`library-fold-${id}`} onClick={turn} onKeyDown={onKeyDown}>
         <span>{title}</span>
         <small>{items.length}</small>
-        <ChevronDown size={20} strokeWidth={2.2} aria-hidden="true" />
+        <ChevronDown className="sx-library-arrow" size={20} strokeWidth={2.2} aria-hidden="true" />
       </button>
       {(open || shuts) && <div id={`library-rows-${id}`} className="sx-library-rows" data-shuts={shuts || undefined} inert={shuts}>{children(items.slice(0, count))}</div>}
     </section>

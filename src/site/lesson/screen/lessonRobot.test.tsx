@@ -12,7 +12,7 @@ afterEach(() => { cleanup(); voiceIsHere(false); localStorage.clear(); vi.restor
 
 const course = withDoc({
   id: 'robot', name: 'Robot', subject: 'Math', author: 'Syntax', quietLine: 'A short line.',
-  cover: { hue: 'blue', art: 'arc', description: 'An arc' },
+  cover: { hue: 'blue', art: 'parabola', description: 'An arc' },
   lessons: [{ id: 'one', name: 'One', pages: [{ id: 'q', kind: 'choose-one', input: { prompt: 'Which?', choices: [{ id: 'a', label: 'Yes' }, { id: 'b', label: 'No' }, { id: 'c', label: 'Maybe' }], answer: 'a', why: 'It is.' }, help: { step: 'What did you count?' } }] }],
   progress: { completedLessonIds: [], lastOpenedLessonId: null, lastOpenedAt: null, finishedAt: null },
   addedAt: 1, enabled: true, isSample: false,

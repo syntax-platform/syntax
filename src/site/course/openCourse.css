@@ -262,7 +262,7 @@
     margin-left: -16px;
     padding: 28px 32px 32px;
     border-radius: 28px;
-    background: var(--ground-floor);
+    background: color-mix(in srgb, var(--ground-floor) 42%, transparent);
   }
 }
 
