@@ -467,7 +467,7 @@ function withoutNots(input: Loose): Loose {
 }
 
 /** What a page has beside the fields of its lesson type. */
-const PAGE_FIELDS = new Set(['id', 'at', 'kind', 'task', 'before', 'mark', 'drop', 'input', 'help', ...GOES_ON_FIELDS])
+const PAGE_FIELDS = new Set(['id', 'at', 'new', 'kind', 'task', 'before', 'mark', 'drop', 'input', 'help', ...GOES_ON_FIELDS])
 /** The part that works a line of tiles out reads × and −, and not ÷. */
 const divides = (value: unknown): unknown => (typeof value === 'string' ? value.replace(/\s*÷\s*/g, ' \\div ').trim() : Array.isArray(value) ? value.map(divides) : value)
 const linesRead = (input: Loose): Loose => (!('line' in input || 'tiles' in input) ? input : {
@@ -580,10 +580,12 @@ function withoutSlips(kind: string, sent: Loose, before: unknown): Loose {
 /** A graph with two curves of one name: nothing can tell them apart, so the second takes a letter that is free. */
 function namedApart(graph: Loose): Loose {
   if (!Array.isArray(graph?.curves)) return graph
-  const names = new Set(graph.curves.map((curve: Loose) => curve?.name))
+  // A curve sent without a name is called "f", so two of them clash as much as two named alike.
+  const nameOf = (curve: Loose) => curve?.name ?? 'f'
+  const names = new Set(graph.curves.map(nameOf))
   const taken = new Set<unknown>()
   const curves = graph.curves.map((curve: Loose) => {
-    if (!curve || typeof curve.name !== 'string' || !taken.has(curve.name)) return (taken.add(curve?.name), curve)
+    if (!curve || typeof nameOf(curve) !== 'string' || !taken.has(nameOf(curve))) return (taken.add(nameOf(curve)), curve)
     const name = [...'fghpqrstuvw'].find(letter => !names.has(letter) && !taken.has(letter)) ?? curve.name
     taken.add(name)
     return { ...curve, name }
@@ -704,6 +706,10 @@ type Draft = NonNullable<Plan['drafts']>[string]
 /** The whole lesson, when only what changed since its refusal was sent: each page says "at", its number in the refusal,
  *  and brings the fields that differ. `fix` when it is not plain which pages are meant. */
 export function mendPages(draft: Draft | undefined, sent: readonly unknown[]): { pages: unknown[]; mended: boolean } | { fix: string } {
+  // A page with "new": true goes in before the page its "at" names, or last when "at" is past the end.
+  const added = (page: unknown) => (page as Loose | null)?.new === true && (page as Loose).at !== undefined
+  const fresh = draft ? sent.map(laidOut).filter(added) as Loose[] : []
+  if (fresh.length) sent = sent.filter(page => !added(page))
   const changes = sent.map(laidOut).map(page => {
     if (!page || typeof page !== 'object') return { page }
     const { at, ...rest } = page as Record<string, any>
@@ -714,7 +720,7 @@ export function mendPages(draft: Draft | undefined, sent: readonly unknown[]): {
   // As many pages as before can still be changes: pages to drop, or a page that is named and sent without all it had.
   const less = ({ n = -1, page, said }: (typeof changes)[number]) => said && Object.keys(draft?.pages[n]?.input ?? {}).some(name => !(name in ((page as Loose).input ?? {})))
   const inPart = changes.every(({ n = -1 }) => n >= 0) && changes.some(change => !!change.page && ((change.page as Loose).drop || !(change.page as Loose).kind || less(change)))
-  if (!draft || (sent.length >= draft.pages.length && !inPart)) return whole
+  if (!draft || (sent.length >= draft.pages.length && !inPart && !fresh.length)) return whole
   // A lesson type that is a whole lesson, sent by itself, is the lesson: no kept page can stand beside it.
   const alone = changes.length === 1 && ALONE.includes((changes[0]!.page as Loose | null)?.kind)
   if (alone) {
@@ -734,7 +740,10 @@ export function mendPages(draft: Draft | undefined, sent: readonly unknown[]): {
     return { fix: `Say which page each of these is, with "at", a number from 0 to ${draft.pages.length - 1}. Or send the whole lesson without it.` }
   }
   const byNumber = new Map(changes.map(({ n, page }) => [n, page as Record<string, any>]))
-  const pages = draft.pages.flatMap((page, n) => {
+  const addedAt = (n: number) => fresh.filter(({ at }) => Math.min(Number(at), draft.pages.length) === n).map(({ at: _, new: __, ...page }) => page)
+  const pages = [...draft.pages.flatMap((page, n) => [...addedAt(n), ...changedPage(page, n)]), ...addedAt(draft.pages.length)]
+  return { pages, mended: true }
+  function changedPage(page: Record<string, unknown>, n: number) {
     const change = byNumber.get(n)
     if (!change) return alone ? [] : [page]
     if (change.drop) return []
@@ -745,8 +754,7 @@ export function mendPages(draft: Draft | undefined, sent: readonly unknown[]): {
     // Told to send only what changes, an AI that asks in another way sends the new question and not the scene again.
     if (change.kind && change.kind !== page.kind) return [{ ...change, ...(change.before === undefined && page.before ? { before: page.before } : {}) }]
     return [{ ...same, ...(before ? { before } : {}), input: Object.fromEntries(Object.entries({ ...kept, ...change.input }).filter(([, value]) => value !== null)) }]
-  })
-  return { pages, mended: true }
+  }
 }
 
 /** The pages that problems name, by number. */
@@ -761,8 +769,8 @@ export function howToMend(problems: readonly { at: string }[], lesson?: { id: st
   const which = numbers.length ? `, each with its number: ${numbers.map(n => `"at": ${n}`).join(', ')}` : ', each with "at": its number, counted from 0'
   const now = !lesson ? [] : [`Now call write_lesson for lessonId "${lesson.id}" with ${numbers.length && !whole
     ? `${numbers.length === 1 ? 'page' : 'pages'} ${numbers.map(n => `"at": ${n}`).join(', ')} only. ${lesson.pages - numbers.length === 1 ? 'The other one is kept.' : `The other ${lesson.pages - numbers.length} are kept.`}`
-    : 'the pages that change, or the whole lesson to add pages.'} ${NOT_IN_CHAT}`]
-  return [`Send only the pages that change${which} (the first page is 0), and in each only the fields that change. null takes a field out, "drop": true a page.${whole ? ' To add pages, send the whole lesson.' : ''}`, ...now].join('\n')
+    : 'the pages that change.'} ${NOT_IN_CHAT}`]
+  return [`Send only the pages that change${which} (the first page is 0), and in each only the fields that change. null takes a field out, "drop": true a page. A new page goes in with "at": the page it goes before, and "new": true.`, ...now].join('\n')
 }
 
 export const lessonFixes = {
@@ -808,8 +816,8 @@ export const lessonFixes = {
   'input-unseen': 'Show a program with `input()` on a page before this one, and what happens when it runs: "The program stops and waits. You type 5, and `guess` holds the text \"5\"." Then ask.',
   'course-page': 'Begin the course with an introduction: {"kind": "introduction", "title", "case", "what", "course"}, with its picture in "before". It asks nothing. The first thing to do comes after it.',
   'two-new-in-code': 'Bring one new thing on this page, and the other on a page of its own after it.',
-  'asked-before-shown': 'Put an explanation before it that shows a whole example of exactly this, one line for each move. The question then asks the same with other values.',
-  'alone-too-soon': 'Before it, a question where they write just that part, and the rest of the program stands there (run-code with a hole).',
+  'asked-before-shown': 'Add an explanation before it that shows a whole example of exactly this, one line for each move: "at": this page, "new": true. Keep this page as it is.',
+  'alone-too-soon': 'Keep this program whole, and take nothing out of it. Add a page before it where they write only that part, with the rest of the program there: {"at": this page, "new": true, "kind": "run-code", "code": the program with that part as ___, "holes": [{"answer": that part}]}.',
 } as const
 type LessonCode = keyof typeof lessonFixes
 
