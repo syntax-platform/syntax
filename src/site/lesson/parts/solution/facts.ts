@@ -12,7 +12,7 @@ export interface Story { facts: Fact[]; ask: string; after: string }
 const LET = /^Let \$([a-zA-Z])\$ (?:be|stand for|represent) ([^$]+?)(?:,? and (?:let )?\$([a-zA-Z])\$ (?:(?:be|stand for|represent) )?([^$]+?))?\.$/
 /** Written by the author in some way of their own already, or maths. */
 const SET = /(\$[^$]+\$|\*\*[^*]+\*\*|`[^`]+`|\[\[[^\]]+\]\])/
-const NUMBER = /(^|[\s(])([-−+]?[$\uE000]?\d[\d,]*(?:\.\d+)?(?:\/\d+)?(?:\s?[%°])?)(?=$|[\s,.;:!?)])/g
+const NUMBER = /(^|[\s(])([-−+]?[$\uE000]?\d+(?:,\d+)*(?:\.\d+)?(?:\/\d+)?(?:\s?[%°])?)(?=$|[\s,.;:!?)])/g
 
 /** Money is written \$25, and two prices in a sentence are not the two ends of some maths. */
 const MONEY = '\uE000'
