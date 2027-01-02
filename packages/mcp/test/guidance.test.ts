@@ -6,7 +6,7 @@ import { ALL_OFFERED, LEVELS, typesFor } from '@syntax-platform/course'
 import { ACTIONS } from '@syntax-platform/course/actions'
 import { closedPlan } from '@syntax-platform/course/plan'
 import { APP_NAMES } from '../src/apps.ts'
-import { ASKING, BEFORE_YOU_SEND, CORE, COURSE_CLIMBS, COURSE_OPENS, DOES, HOW_TO_WRITE, INSTRUCTIONS, LEVEL_NOTES, PROVIDERS, PUBLISHING, readSubject, SECOND_LOOK, SUBJECTS, SUBJECTS_SAID, subjectOf, topicsFor } from '../src/guidance.ts'
+import { ALOUD, ASKING, BEFORE_YOU_SEND, CORE, COURSE_CLIMBS, COURSE_OPENS, DOES, HOW_TO_WRITE, INSTRUCTIONS, LEVEL_NOTES, PROVIDERS, PUBLISHING, readSubject, SECOND_LOOK, SUBJECTS, SUBJECTS_SAID, subjectOf, topicsFor } from '../src/guidance.ts'
 
 const file = (path: string) => readFileSync(new URL(`../guidance/${path}`, import.meta.url), 'utf8')
 
@@ -65,9 +65,17 @@ it('says in plain words what is wrong with a subject file', () => {
 })
 
 it('hands out every part of the general rules, and notes for every level', () => {
-  const sent = [CORE, COURSE_CLIMBS, COURSE_OPENS, HOW_TO_WRITE, SECOND_LOOK('coding'), BEFORE_YOU_SEND].join('\n')
+  const sent = [CORE, COURSE_CLIMBS, COURSE_OPENS, HOW_TO_WRITE, SECOND_LOOK('coding'), BEFORE_YOU_SEND, ALOUD].join('\n')
   for (const [heading] of file('general.md').matchAll(/^## .+$/gm)) assert.ok(sent.includes(heading), heading)
   assert.deepEqual(Object.keys(LEVEL_NOTES).sort(), [...LEVELS].sort())
+})
+
+it('shows whole lessons made of pages of the lesson types its subject has', () => {
+  for (const { key, name, rules } of SUBJECTS) for (const { heading, text } of rules) {
+    const pages = text.split('\n').filter(line => line.startsWith('{"kind"')).map(line => JSON.parse(line) as { kind: string })
+    for (const { kind } of pages) assert.ok(Object.hasOwn(typesFor(key), kind), `${name}, "${heading}": "${kind}" is not a lesson type of ${name}`)
+    if (pages.length) assert.ok(pages.some(({ kind }) => kind === 'text') && pages[0]!.kind !== 'text', `${name}, "${heading}": a lesson is tried before a page names it`)
+  }
 })
 
 it('has a file for each app, short, and speaking to that app alone', () => {

@@ -3,10 +3,11 @@
 // how a lesson is written, before the first one; The Core again before each of the others. The rules a plan and a lesson
 // are held to are the course's own, in packages/course/src/plan.ts.
 import { lessonTypeInShort, LEVEL_NAMES, LEVELS, readingsOf, SIMULATIONS, simulationsAbout, simulationsOfKind, somethingToMake, typesFor, valuesOf, type CourseDoc, type LessonDoc, type LessonTypes, type Level, type Simulation, type WithSimulations } from '@syntax-platform/course'
+import * as coursePackage from '@syntax-platform/course'
 import { rulesOf } from '@syntax-platform/course/languages'
 import { answersNext, mendsLine, namesFirst, opensCourse, storyDropped, repliesOn, replyMarks, unshownChange, unshownNext, unclear } from '@syntax-platform/course/second-look'
 import { codeTopic, DESCRIPTION_LETTERS, explanationsIn, ideasOf, howToMend, levelOf, NOT_IN_CHAT, namedBy, nextLesson, OPENING_PAGES, pagesNamed, PICTURE_ASK, runsHere, standsAlone, stumbles, subjectWords, workIn, writeIn, type Plan, type PlanInput } from '@syntax-platform/course/plan'
-import { ASKING, BEFORE_YOU_SEND, CORE, COURSE_CLIMBS, COURSE_OPENS, HOW_TO_WRITE, LEVEL_NOTES, LITTLE_THINGS, SECOND_LOOK, shown, subjectOf, topicsFor } from './guidance.ts'
+import { ALOUD, ASKING, BEFORE_YOU_SEND, CORE, COURSE_CLIMBS, COURSE_OPENS, HOW_TO_WRITE, LEVEL_NOTES, LITTLE_THINGS, SECOND_LOOK, shown, subjectOf, topicsFor } from './guidance.ts'
 
 type About = Pick<PlanInput, 'subject' | 'topic' | 'unit' | 'subtype'>
 const topicOf = ({ topic, unit }: About) => [topic, unit].filter(Boolean).join(' ')
@@ -188,6 +189,8 @@ function howToWrite(plan: Plan, course: Pick<CourseDoc, 'lessons'> | null, finis
     ...planned,
     ...(number === 1 && !(next && standsAlone(next, finished)) ? [COURSE_OPENS] : []),
     HOW_TO_WRITE,
+    // A page can have words that are only said once the course's pages know them.
+    ...('pageAloud' in coursePackage ? [ALOUD] : []),
     ...(subjectOf(plan.subject)?.rules ?? []).filter(part => offersAll(part.text, finished)).map(shown),
     `## The Fields of Each Page\n\nSend each page with "kind" and its fields. ? means it can be left out. read_lesson_types shows an example.\n\n${fieldsOf(plan, finished)}`,
     ...simulationsIn(plan),

@@ -36,7 +36,7 @@ Only the first lesson of a new course opens like this, in 3 to 6 pages:
 Each idea comes in this order. It is why a page needs few words: it only names what they have just seen.
 
 1. **They try it.** A question they can answer with what they already have: easy numbers to work out, or a program on the screen to predict or change by one thing. The reply says what happened, with the real values.
-2. **A page names it.** One to three sentences about what they just did: what it is called, and the one reason they'd ask for. It points at what they saw: "the 6 you found", "line 2". It never explains what they haven't tried yet.
+2. **A page names it.** One to three sentences about what they just did: what it is called, and the one reason they'd ask for. It points at what they saw: "the 6 you found", "line 2". It adds to the reply they just read, never says it again, and never explains what they haven't tried yet.
 3. **They use it**, one change at a time: the same scene with one number or one line different. Last of all, alone, in a case they haven't seen.
 
 - Keep one scene for the whole lesson, one taxi or one program, so nothing has to be set up twice.
@@ -51,7 +51,7 @@ The whole lesson of your subject below shows it. Write yours the same way, about
 ## How to Write a Page
 
 - Say it as you would to them. Each sentence leads to the next, and two easy sentences beat one they read twice.
-- Explain the step they'd ask about, and leave out the ones they can already do.
+- The one step that isn't easy gets the words. A step they can already do gets none.
 - Use their words. A new word is bold once, after the thing it names.
 - Code and sums go on their own line. Steps done in order are a numbered list. A reason is never a list.
 - Titles say what they'll learn: "Dividing Fractions", not "The Flip Side".
@@ -66,6 +66,22 @@ Talk about what this person did, in one or two sentences, with the real values. 
 - They were right about Bus 1: "It gets in at 8:25, twenty minutes early. The next one is ten minutes too late."
 
 Each wrong choice is a mistake people really make, with its own reply.
+
+## What Is Only Said
+
+The robot reads the whole page aloud, so every sentence has to sound right said to one person. A page may also have "aloud", beside "input": up to 3 extras the robot says and never prints. Some people have the sound off, so the page is complete without them. An extra never holds a fact a question needs, or the sentence that makes the idea click: that one is printed.
+
+An extra is one to three spoken sentences, and one of these:
+
+- another example: "Try it with a $25 ride. Take off the 3, and 22 is left for the kilometres."
+- a picture in words: "Think of socks and shoes. The socks go on first, so they come off last."
+- the slip people make: "People often take the 3 off one side only. Then the two sides aren't equal any more."
+
+```
+"aloud": [{ "after": "Then you halved:", "say": "Think of socks and shoes. The socks go on first, so they come off last.", "point": "2x = 12" }]
+```
+
+"after" is words copied from the page; the extra comes after that sentence. "point" is words or code copied from the page, "line 2", or "graph"; left out, the robot looks at the learner. "board" is a short sum or line of code, at most 28 letters, that it holds up.
 
 ## Before You Send
 
