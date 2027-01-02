@@ -1,6 +1,7 @@
 import { getChannel, type SyntaxChannel } from '../core/channel'
 import { isBig, type Banner } from './banner/choose'
 import generatedReleases from './generatedReleases.json'
+import type { ArtName } from './art/names'
 import type { UpdateIconName } from './icons'
 import writtenUpdates from './updates.json'
 
@@ -22,6 +23,8 @@ export interface ChangePoint {
   by?: readonly string[]
   /** The sign of the part of Syntax it is about (icons.ts). */
   icon?: UpdateIconName
+  /** A picture of ours, large over its words, in place of the sign (art/names.ts). */
+  art?: ArtName
 }
 
 export interface Change {

@@ -10,6 +10,7 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'no
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { bannerProblems, isBig } from '../src/site/whatsNew/banner/choose.ts'
+import { ART_NAMES } from '../src/site/whatsNew/art/names.ts'
 import { UPDATE_ICONS } from '../src/site/whatsNew/icons.ts'
 import { compareTags, parseTag } from './release.mjs'
 
@@ -77,10 +78,11 @@ export function updateProblems(update, changed) {
   const { changes = [], fixes = [] } = update
   const count = changes.length + fixes.length
   need(count >= 1 && count <= 9, `changes and fixes: 1 to 9 together, and it has ${count}. Keep what a learner or author would notice.`)
-  for (const { title, text, icon } of changes) {
+  for (const { title, text, icon, art } of changes) {
     need(words(title) >= 1 && words(title) <= 8, `"${title}": a title is 1 to 8 words.`)
     need((text ?? '').length <= MOST_INTRO, `"${title}" takes ${text?.length} characters. Say it in one sentence.`)
     need(!icon || UPDATE_ICONS.includes(icon), `"${title}": there is no icon "${icon}". There are: ${UPDATE_ICONS.join(', ')}.`)
+    need(!art || ART_NAMES.includes(art), `"${title}": there is no picture "${art}". There are: ${ART_NAMES.join(', ')}.`)
   }
   for (const fix of fixes) need(fix.length <= MOST_FIX, `"${fix}" takes ${fix.length} characters. Say it in ${MOST_FIX}.`)
   // Updates from before 1.0.0's Betas were not written by these.
@@ -91,11 +93,11 @@ export function updateProblems(update, changed) {
     const empty = EMPTY.exec([...changes.map(({ text }) => text), ...fixes].join(' '))?.[0]
     need(!empty, `"${empty}" could be said of any update. Say what happens now.`)
   }
-  for (const { title, text = '', icon, course } of compareTags(update.version, 'v1.0.0-beta.1') >= 0 ? changes : []) {
+  for (const { title, text = '', icon, art, course } of compareTags(update.version, 'v1.0.0-beta.1') >= 0 ? changes : []) {
     need(title.length <= MOST_TITLE, `"${title}" takes ${title.length} characters. A title of ${MOST_TITLE} stays on one line of a phone.`)
     need(text.length <= MOST_TEXT, `"${title}" says ${text.length} characters. Say it in ${MOST_TEXT}.`)
     need(course || (words(text) >= LEAST_WORDS && /[.!?]$/.test(text)), `"${title}": say in one full sentence what someone can do, and end it with a full stop.`)
-    need(course || icon, `"${title}": choose its icon: ${UPDATE_ICONS.join(', ')}.`)
+    need(course || icon || art, `"${title}": choose its icon: ${UPDATE_ICONS.join(', ')}.`)
   }
   if (compareTags(update.version, 'v1.0.0-beta.1') >= 0) for (const fix of fixes) need(fix.length <= MOST_FIX_NOW, `"${fix}" takes ${fix.length} characters. Say it in ${MOST_FIX_NOW}.`)
   for (const name of [update.by ?? [], ...changes.map(({ by = [] }) => by)].flat()) need(/^[a-z\d](?:-?[a-z\d])*$/i.test(name), `by: "${name}" is not a name on GitHub. Write it without the @.`)

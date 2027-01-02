@@ -84,6 +84,7 @@ It is one sentence of 7 to 12 words and **60 characters at most**, which with wh
 - **Name of the version:** what is in it, in 1 to 5 words. It is what people see in the list of older updates. No moods: "Holding Still" told nobody that the page stops jumping when you press Check.
 - **Fix:** what works now, in one sentence of 60 characters, by the same five questions. Each stands by itself, for it is read without the one above it. Fixes are plain words, folded under "2 Small Fixes": no icon and no name.
 - **Icon:** the part of Syntax it is about, by its name in [icons.ts](../../../src/site/whatsNew/icons.ts). They are signs of our own, never the picture of a course. When none fits, draw one there, in the same way: one colour, about 11 by 11, and clear at 44 pixels.
+- **Picture:** `"art": "graph"` in place of an icon, for the one change in a version that is worth a large picture. Each is drawn by us from the real thing in Syntax ([art](../../../src/site/whatsNew/art/names.ts)), moves once when it is seen, and is looked at on a phone and a computer, by day and by night, before it ships.
 - **New course:** `"course": "its-id"` and no icon. It brings its own picture and opens when pressed.
 - **by:** everybody who made the update, by their name on GitHub, without the @. It stands as a link at the end of each sentence. Never anyone who did not, for GitHub tells each of them. When somebody else made one change, give that change a `by` of its own.
 - **Intro:** leave it out, unless the changes need one sentence in common.
