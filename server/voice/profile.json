@@ -1,0 +1,9 @@
+{
+  "version": 2,
+  "engine": "hexgrad/Kokoro-82M",
+  "voice": "af_heart",
+  "speed": 0.9,
+  "breaths": { ",": 180, ";": 260, ":": 300, "—": 260, "…": 320, ".": 340, "?": 340, "!": 340 },
+  "weight": { "longer": 1.18, "higher": 1.6, "louder": 1.12 },
+  "question": { "open": 3.5, "asked": 1.5 }
+}

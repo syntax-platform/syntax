@@ -13,7 +13,7 @@ import { log } from './log.ts'
 import { mountMcp } from './mcp.ts'
 import { sweepTokens } from './oauth.ts'
 import { sweepReports } from './reports.ts'
-import { startVoice } from './voice.ts'
+import { Voice } from './voice.ts'
 
 const env = process.env
 const auth = {
@@ -32,12 +32,14 @@ const admin = adminOf(db, owners, await openAdminSystem(env.SYNTAX_ADMIN_URL, db
 const stopHearing = await listen?.(ADMIN_CHANNEL, hearAdmin)
 const rateLimitMax = Number(env.SYNTAX_RATE_LIMIT_MAX ?? 240)
 const rateLimitWindowMs = Number(env.SYNTAX_RATE_LIMIT_WINDOW_MS ?? 60_000)
+const voice = env.VOICE_URL ? new Voice(db, env.VOICE_URL) : null
 const app = createApp(
   db,
   auth,
   urls,
   admin,
   Number.isFinite(rateLimitMax) && rateLimitMax > 0 ? { max: rateLimitMax, windowMs: rateLimitWindowMs } : undefined,
+  voice,
 )
 mountMcp(app, db, auth, urls, admin)
 const purgeReports = () => void sweepReports(db).catch(error => log('error', 'reports.sweep_failed', { error: String(error) }))
@@ -45,7 +47,6 @@ purgeReports()
 setInterval(purgeReports, 60 * 60_000).unref()
 setInterval(() => void sweepTokens(db).catch(error => log('error', 'oauth.sweep_failed', { error: String(error) })), 60 * 60_000).unref()
 const live = new Live(db, auth)
-const stopVoice = env.VOICE_URL ? startVoice(db, env.VOICE_URL) : undefined
 
 // SYNTAX_BACKUP_DIR: a copy of a PGlite database once a day (and at start), the newest 14 kept.
 const backupDir = env.SYNTAX_BACKUP_DIR
@@ -99,7 +100,7 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const)
       process.exit(1)
     }, 10_000).unref()
     live.close()
-    stopVoice?.()
+    voice?.stop()
     sockets.close()
     server.closeIdleConnections?.()
     void stopHearing?.()
