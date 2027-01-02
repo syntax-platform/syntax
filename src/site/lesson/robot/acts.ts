@@ -63,12 +63,11 @@ export const ACTS = {
     { at: 1.6, to: { smile: 0, glad: 0.4, curve: 1.1 } },
   ] },
   /** What is left of a fall: it goes deep into its knees, stays there a moment, and pushes itself up. */
-  land: { lasts: 1.4, keys: [
+  land: { lasts: 0.95, keys: [
     { at: 0, blink: true, to: { tall: 0.74, pitch: 0.6, open: 0.25, curve: 0.3, lamp: 1, left: DOWN, right: DOWN } },
     { at: 0.15, to: { tall: 0.8, pitch: 0.5, open: 0.3, curve: 0.4, lamp: 0.6, left: DOWN, right: DOWN } },
     { at: 0.3, blink: true, to: { ...HAPPY, tall: 1.05, pitch: -0.2, left: SHOWS, right: SHOWS } },
     { at: 0.62, to: { ...HAPPY, left: UP, right: UP, grin: 0.7 } },
-    { at: 1.02, to: { smile: 0, glad: 0.5, curve: 1.15 } },
   ] },
   leave: { lasts: 1.15, keys: [
     { at: 0, blink: true, to: { tall: 0.84, hole: 0.4, curve: 1 } },

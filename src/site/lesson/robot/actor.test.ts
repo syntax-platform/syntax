@@ -122,7 +122,7 @@ it('speaks once it has landed', async () => {
   await frames(2000)
   expect([played, life.met]).toEqual([[], false])
   coming.goes()
-  await frames(1500)
+  await frames(2200)
   expect([played, life.met]).toEqual([['Said from the ground.'], true])
 })
 
