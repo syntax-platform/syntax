@@ -37,7 +37,8 @@ function atomsIn(side: string[], numbers: number[]) {
   side.forEach((formula, i) => { for (const [, atom, times] of formula.matchAll(/([A-Z][a-z]?)(\d*)/g)) many.set(atom!, (many.get(atom!) ?? 0) + Number(times || 1) * numbers[i]!) })
   return many
 }
-const atoms = (many: number, atom: string) => `${many} ${atom} ${many === 1 ? 'atom' : 'atoms'}`
+const NAMES: Readonly<Record<string, string>> = { H: 'hydrogen', C: 'carbon', N: 'nitrogen', O: 'oxygen', F: 'fluorine', P: 'phosphorus', S: 'sulfur', Cl: 'chlorine' }
+const atoms = (many: number, atom: string) => `${many} ${NAMES[atom]} ${many === 1 ? 'atom' : 'atoms'}`
 /** Names the first atom that is not the same on both sides, which is where to look next. */
 function uneven(now: Readonly<Record<string, unknown>>): string | undefined {
   const [left, right] = sidesOf(now.reaction), numbers = PLACES.map(name => Number(now[name] ?? 0))

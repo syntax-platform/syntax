@@ -208,9 +208,10 @@ describe('an equation that is balanced', () => {
     expect(type.input.safeParse(input({ reaction: 'Fe + O2 -> Fe2O3' })).success).toBe(false)
   })
   it('names the first atom that is not even, and never a number that balances it', () => {
-    expect(judged(ethane, [1, 1, 1, 1], {})).toMatchObject({ outcome: 'wrong', note: 'There are 2 C atoms on the left and 1 on the right.' })
-    expect(judged(ethane, [1, 1, 2, 3], {})).toMatchObject({ note: 'There are 2 O atoms on the left and 7 on the right.' })
-    expect(judged('ammonia', [1, 1, 2], {})).toMatchObject({ note: 'There are 2 H atoms on the left and 6 on the right.' })
+    expect(judged(ethane, [1, 1, 1, 1], {})).toMatchObject({ outcome: 'wrong', note: 'There are 2 carbon atoms on the left and 1 on the right.' })
+    expect(judged(ethane, [1, 1, 2, 3], {})).toMatchObject({ note: 'There are 2 oxygen atoms on the left and 7 on the right.' })
+    expect(judged('ammonia', [1, 1, 2], {})).toMatchObject({ note: 'There are 2 hydrogen atoms on the left and 6 on the right.' })
+    expect(judged('C + O2 -> CO', [1, 1, 2], {})).toMatchObject({ note: 'There is 1 carbon atom on the left and 2 on the right.' })
     expect(judged('ammonia', [0, 0, 0], {})).toMatchObject({ note: 'A reaction needs at least one of each.' })
     expect(judged('ammonia', [2, 6, 4], { balanced: true })).toMatchObject({ note: 'It is balanced, and smaller whole numbers do it too.' })
     expect(judged('ammonia', [1, 3, 2], { balanced: true, lowest: true })).toEqual({ outcome: 'right' })

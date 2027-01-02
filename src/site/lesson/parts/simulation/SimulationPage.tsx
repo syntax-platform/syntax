@@ -9,6 +9,7 @@ import { Key } from '../../../ui/key'
 import { CapsuleControl } from '../../../ui/tabs'
 import { useShownTheme } from '../../../core/theme/colorMode'
 import type { PageContext } from '../../../course/pageTypes'
+import { bringIn } from '../code/bringIn'
 import { LessonWords } from '../core/LessonWords'
 import { Question } from '../core/Question'
 import { addressOf } from './ahead'
@@ -76,9 +77,12 @@ function Controls({ controls, at, put, shut }: { controls: Control[]; at: Simula
 const Formula = ({ of }: { of: string }) => <span className="sx-simulation-formula">{of.split(/(\d+)/).map((part, i) => (i % 2 ? <sub key={i}>{part}</sub> : part))}</span>
 
 /** An equation whose numbers are set in it, each part under what it is about in the picture. */
-function LineOf({ line, at, put, shut }: { line: SimulationLine; at: SimulationAnswer['now']; put: (name: string, to: number) => void; shut: boolean }) {
+function LineOf({ line, at, put, shut, judged }: { line: SimulationLine; at: SimulationAnswer['now']; put: (name: string, to: number) => void; shut: boolean; judged: boolean }) {
+  const whole = useRef<HTMLDivElement>(null)
+  // The reply is about it, so it stays in view above the reply.
+  useEffect(() => { if (judged) requestAnimationFrame(() => bringIn(whole.current)) }, [judged])
   return (
-    <div className="sx-simulation-line" role="group" aria-label="The equation" style={{ gridTemplateColumns: line.map(({ wide }) => `minmax(0, ${wide}fr)`).join(' ') }}>
+    <div ref={whole} className="sx-simulation-line" role="group" aria-label="The equation" style={{ gridTemplateColumns: line.map(({ wide }) => `minmax(0, ${wide}fr)`).join(' ') }}>
       {line.map(part => {
         if ('sign' in part) return <b key={part.sign} className="sx-simulation-sign">{part.sign}</b>
         const { name, formula, to, joined } = part, now = Number(at[name] ?? 1)
@@ -254,7 +258,7 @@ export function SimulationPage({ input, context }: { input: SimulationInput; con
             {state === 'open' && credit}
           </div>
         </div>
-        {line && <LineOf line={line} at={at} put={put} shut={over || state !== 'open'} />}
+        {line && <LineOf line={line} at={at} put={put} shut={over || state !== 'open'} judged={evaluation !== 'unsubmitted'} />}
         <div className="sx-simulation-foot">
           {!alone && state !== 'failed' && <button ref={grow} type="button" className="sx-simulation-grow" onClick={() => resize(true)}><Maximize2 aria-hidden="true" />Full Screen</button>}
         </div>
