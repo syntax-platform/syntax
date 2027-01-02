@@ -7,7 +7,7 @@ import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { clerkJSScriptUrl } from '@clerk/shared/loadClerkJsScript'
 import { generateServiceWorkerSource } from './src/site/core/offline/swGenerator'
-import { buildAddresses } from './address'
+import { ADDRESS, addressesFor, buildAddresses } from './address'
 import { writeChannelSky } from './src/site/channelSky/channelSky'
 import { devCourseServer } from './scripts/dev-server.mjs'
 import { devSetup } from './scripts/dev-setup.mjs'
@@ -234,16 +234,15 @@ export function coursePackageAlias(): { find: RegExp; replacement: string }[] {
 
 export default defineConfig(({ command }) => {
   // A build puts the app under the website, at the address address.ts gives it; the dev server stays at the root.
-  const { website, app, websiteBase, appBase } = buildAddresses(process.env)
+  const { website, websiteBase, appBase } = buildAddresses(process.env)
   const base = command === 'build' ? appBase : (process.env.VITE_BASE ?? '/')
   // Beside the app on one host the website is a path, so any host that serves the build works.
   const websiteFromApp = command === 'build' && appBase !== '/' ? websiteBase : website
   const commit = readBuildCommit()
   const version = readBuildVersion()
-  const stableAppUrl = /^https?:\/\//i.test(app) ? app : 'https://app.syntax1.one/'
-  const betaAppUrl = stableAppUrl.includes('://app.')
-    ? stableAppUrl.replace('://app.', '://beta.')
-    : 'https://beta.syntax1.one/'
+  // A build under a path has neither, so it knows them from the one setting.
+  const domain = /^https?:/i.test(website) ? website : ADDRESS
+  const originOf = (channel: string) => new URL(addressesFor(domain, channel).app).origin
   const serving = command === 'serve'
   const withDevHome = serving || holdsDevHome(process.env)
   return {
@@ -252,8 +251,8 @@ export default defineConfig(({ command }) => {
     define: {
       'import.meta.env.VITE_SYNTAX_COMMIT': JSON.stringify(commit),
       'import.meta.env.VITE_SYNTAX_VERSION': JSON.stringify(version),
-      'import.meta.env.VITE_SYNTAX_APP_ORIGIN': JSON.stringify(stableAppUrl.replace(/\/+$/, '')),
-      'import.meta.env.VITE_SYNTAX_BETA_ORIGIN': JSON.stringify(betaAppUrl.replace(/\/+$/, '')),
+      'import.meta.env.VITE_SYNTAX_APP_ORIGIN': JSON.stringify(originOf('stable')),
+      'import.meta.env.VITE_SYNTAX_BETA_ORIGIN': JSON.stringify(originOf('beta')),
       'import.meta.env.VITE_SYNTAX_DEV_HOME': JSON.stringify(withDevHome ? '1' : ''),
       'import.meta.env.VITE_SYNTAX_WEBSITE_URL': JSON.stringify(websiteFromApp),
     },

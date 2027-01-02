@@ -2,7 +2,7 @@
 // Opens Syntax with its files and answers held back: `node scripts/opening.mjs --at http://localhost:8803 --out <dir>`.
 // Says how far the bar drawn in index.html stands from the real one (0 is the aim), what moved, and leaves one sheet of
 // pictures, by day and night, at both sizes. --held 6000 shows the sentence of a long wait. A build
-// is served by scripts/serve-dist.mjs and is looked at with --at http://app.syntax1.one:<port>, which stays on this machine.
+// is served by scripts/serve-dist.mjs and is looked at with --at http://beta.syntax1.one:<port>, which stays on this machine.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { parseArgs } from 'node:util'
@@ -68,4 +68,4 @@ await withBrowser('chrome', async browser => {
   const sheet = await browser.newPage({ viewport: { width: 1600, height: 600 } })
   await sheet.goto(`file://${html}`)
   await sheet.screenshot({ path: path.join(out, 'sheet.png'), fullPage: true })
-}, { args: ['--host-resolver-rules=MAP app.syntax1.one 127.0.0.1'], minutes: 3 })
+}, { args: ['--host-resolver-rules=MAP beta.syntax1.one 127.0.0.1'], minutes: 3 })

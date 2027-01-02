@@ -9,6 +9,7 @@ import { SyntaxAuthProvider } from './site/core/auth/clerkAuth'
 import { logWarn } from './site/core/log'
 import { listenForReports } from './site/core/logReport'
 import { pageFiles } from './site/frame/routePreload'
+import { arrivesWithSaved } from './site/core/storage/arrives'
 import { maybePlayIntro } from './site/welcome/welcomeIntro'
 
 // Load the primary font face now, while React builds the first screen. A face
@@ -75,5 +76,6 @@ maybePlayIntro()
 // The start-up screen is the wait for the page a visit starts on, however long that takes.
 const page = pageFiles(location.pathname)
 if (import.meta.env.VITE_SYNTAX_DEV_HOME === '1') void Promise.all([page, import('./site/core/dev/setUpPage').then(mod => mod.setUpPage())]).then(start)
+else if (arrivesWithSaved()) void Promise.all([import('./site/core/storage/carry').then(mod => mod.carryOver()), page]).then(([here]) => { if (here) start() }, start)
 else if (page) void page.then(start)
 else start()

@@ -1,6 +1,6 @@
 // Serves the built dist/ folder the way it will be hosted, to check it before it ships: `npm run preview`.
 // With the GitHub address (address.ts) the website is under its base path and the app under <base>app/. With a domain,
-// the website answers on the domain and the app on app.<domain>: point both names at this server (for example with
+// the website answers on the domain and the app on beta.<domain>: point both names at this server (for example with
 // Chrome's --host-resolver-rules) and it picks the folder by the name asked for.
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'

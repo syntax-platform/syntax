@@ -29,11 +29,11 @@ Adapted from the official Clerk agent skills (`clerk/skills`: `clerk-react-patte
 1. **Always guard with `isLoaded`.** Never read `user` or assume signed-out state before `isLoaded` is true from `useAuth()` or `useUser()`.
 2. **Use `getToken()` for server calls.** When calling `server/` endpoints that require auth, fetch a fresh session token via `useAuth().getToken()` and pass it as `Authorization: Bearer <token>`.
 3. **Respect local Dev isolation.** Local `npm run dev` runs with Dev's own account and saved data apart from real Clerk accounts. Never require live Clerk keys for local dev or unit tests.
-4. **Domain and redirect alignment.** When adding or changing a Syntax host (`syntax1.one`, `app.syntax1.one`, `beta.syntax1.one`, `syntax-alpha.pages.dev`), add the allowed origin and redirect URLs in the Clerk Dashboard so sign-in returns cleanly to the app.
+4. **Domain and redirect alignment.** When adding or changing a Syntax host (`syntax1.one`, `app.syntax1.one`, `beta.syntax1.one`), add the allowed origin and redirect URLs in the Clerk Dashboard so sign-in returns cleanly to the app.
 
 ## Server-side JWT verification (`server/src/auth.ts`)
 
-1. **Prefer networkless verification with `CLERK_JWT_KEY`.** Store the Clerk instance JWKS public key in PEM format in `CLERK_JWT_KEY` on Railway (`production` and `beta` environments). `server/src/main.ts` normalizes escaped newlines (`\n`) automatically.
+1. **Prefer networkless verification with `CLERK_JWT_KEY`.** Store the Clerk instance JWKS public key in PEM format in `CLERK_JWT_KEY` on Railway (the `production` environment). `server/src/main.ts` normalizes escaped newlines (`\n`) automatically.
 2. **Handle key rotation.** Clerk may rotate signing keys; `server/src/auth.ts` supports multiple public keys in `CLERK_JWT_KEY`.
 3. **Never fail open.** If neither `CLERK_JWT_KEY` nor `CLERK_SECRET_KEY` is set, the server logs `boot.no_clerk_key` and refuses signed-in calls.
 4. **Admin checks.** Official maker checks are gated by `SYNTAX_ADMIN_USER_IDS` (comma-separated Clerk user IDs).
