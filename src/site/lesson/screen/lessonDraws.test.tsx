@@ -28,6 +28,8 @@ it('draws a page again for what it shows itself, and not for a hint or for the p
   vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(600)
   render(<LessonScreen course={course} lessonId="one" lessonName="One" fullPrefs={{ drawMode: false, working: 'paper', showPlan: false, showHints: true, robot: 'talks', pace: '1' }} onNavigate={() => {}} onClose={() => {}} />)
   await act(() => new Promise<void>(seen => requestAnimationFrame(() => seen())))
+  // With nothing said there is nothing to stop at on the way to the buttons.
+  expect(screen.getByTestId('lesson-note').hasAttribute('tabindex')).toBe(false)
   const since = (act: () => void) => { drawn.length = 0; act(); return [...drawn] }
   expect(since(() => fireEvent.click(screen.getByTestId('lesson-hint')))).toEqual([])
   expect(screen.getByTestId('lesson-note').textContent).toContain('Look once more.')
