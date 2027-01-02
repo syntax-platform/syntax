@@ -16,7 +16,8 @@ coding workspace, which is the standard.
 | Way to answer | What it is | Types today |
 | --- | --- | --- |
 | Work out a change, then make it | PhET's own simulation, set up for the question, and Check | `maths-simulation`, `science-simulation` |
-| Write a program | write it, run it, see what it does | `workspace`, `write-code`, `run-code`, `drive-rover` |
+| Write a program | write it, run it, see what it does | `workspace`, `write-code`, `drive-rover` |
+| Say what a program prints | follow it on paper, type the line it prints, and watch it run with each value beside its line | `run-code` |
 | Write the answer | a number, a formula, a side or an angle that was worked out on paper | `keypad` |
 | Put it where it goes | a point or a line whose place was worked out, a circuit, an order in which each needs the one before | `plot`, `logic-gates`, `put-in-order` |
 | Predict or judge | what will happen, or where the mistake is | `choose-one` |

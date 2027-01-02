@@ -32,7 +32,10 @@
 .sx-tok-quiet { color: var(--tok-quiet); font-style: italic; }
 .sx-tok-sign { color: var(--tok-sign); }
 
-.sx-code-panel { position: relative; border-radius: 16px; background: var(--code-ground); }
+/* A program that is read lies on the same paper, in the same letters, as one that runs (console.css). */
+.sx-code-panel { position: relative; box-sizing: border-box; border: 2px solid #dce0e8; border-radius: 18px; background: var(--sx-bg); }
+:root[data-theme='dark'] .sx-code-panel { border-color: #343a47; }
+.sx-code-edit > .sx-code-panel { border: 0; background: none; }
 .sx-code-body { position: relative; padding: 14px 0; font: 16px/var(--code-line) var(--mono); font-variant-ligatures: none; tab-size: 4; }
 /* A long line folds under itself, a little further in, so code never has to be scrolled sideways. */
 .sx-code-line {
@@ -189,11 +192,8 @@
 @keyframes sx-code-open { from { opacity: 0; transform: translateY(-6px); } }
 @keyframes sx-code-changed { from { opacity: 0; transform: translateY(-4px); } }
 
-.sx-figure .sx-code-body,
-.sx-figure-code .sx-code-body { font-size: 15px; --code-line: 25px; }
-
 @media (max-width: 639px) {
-  .sx-code-body { font-size: 15px; --code-line: 27px; }
+  .sx-code-edit .sx-code-body { font-size: 15px; --code-line: 27px; }
   .sx-code-panel { --code-gutter: calc(var(--digits, 2) * 1ch + 20px); }
   .sx-code-line { padding-right: calc(8px + var(--pins, 0) * 30px); }
   .sx-code-note { margin: 10px 8px 12px; padding: 12px 14px 14px; }
@@ -376,33 +376,32 @@
   .sx-code-write[data-one] .sx-code-shown { --shown-line: 28px; font-size: 17px; line-height: 28px; }
 }
 @media (min-width: 1200px) and (min-height: 800px) {
-  .sx-code-panel,
   .sx-code-edit { --code-line: 29px; }
-  .sx-code-edit .cm-scroller,
-  .sx-code-panel .sx-code-body { font-size: 16.5px; }
+  .sx-code-edit :is(.cm-scroller, .sx-code-body) { font-size: 16.5px; }
   .sx-code-output { min-height: 92px; }
 }
 @media (min-width: 1600px) and (min-height: 900px) {
-  .sx-code-panel,
   .sx-code-edit { --code-line: 31px; }
-  .sx-code-edit .cm-scroller,
-  .sx-code-panel .sx-code-body { font-size: 17.5px; }
+  .sx-code-edit :is(.cm-scroller, .sx-code-body) { font-size: 17.5px; }
   .sx-code-output { min-height: 108px; font-size: 16px; }
 }
 
 /* A short page has room for larger code. */
 @media (min-width: 640px) {
-  .sx-lesson-column[data-roomy] :is(.sx-code-panel, .sx-code-edit) { --code-line: var(--lesson-code-line); }
-  .sx-lesson-column[data-roomy] :is(.sx-code-panel .sx-code-body, .sx-code-edit .cm-scroller) { font-size: var(--lesson-code); }
+  .sx-lesson-column[data-roomy] .sx-code-edit { --code-line: var(--lesson-code-line); }
+  .sx-lesson-column[data-roomy] .sx-code-edit .cm-scroller { font-size: var(--lesson-code); }
 }
 
 /* A program that is read gives up its own air on a full page, as every other part does. */
-.sx-lesson-page .sx-code-page:not(.sx-code-write) { --less: var(--lesson-given); }
-.sx-lesson-page .sx-code-page:not(.sx-code-write) .sx-code-panel { --code-line: calc(28px - var(--less) * .45px); }
-@media (max-width: 639px) { .sx-lesson-page .sx-code-page:not(.sx-code-write) .sx-code-body { --code-line: calc(27px - var(--less) * .35px); } }
+.sx-lesson-page .sx-code-page:not(.sx-code-write) { --less: var(--lesson-given); --give: calc(var(--lesson-given) * 1px); }
 .sx-lesson-page .sx-code-page:not(.sx-code-write) .sx-code-note { margin-block: calc(12px - var(--less) * .4px) calc(14px - var(--less) * .75px); padding-block: calc(14px - var(--less) * .6px) calc(16px - var(--less) * .75px); line-height: calc(25px - var(--less) * .25px); }
 .sx-lesson-page .sx-code-page:not(.sx-code-write) .sx-code-steps { padding: calc(8px - var(--less) * .5px) 0 calc(24px - var(--less) * 1px); }
-@media (min-width: 1200px) and (min-height: 800px) { .sx-lesson-page .sx-code-page:not(.sx-code-write) .sx-code-panel { --code-line: calc(29px - var(--less) * .45px); } }
+.sx-lesson-page .sx-code-panel:not(.sx-code-edit > *) { --code-line: calc(31px - var(--give, var(--lesson-less, 0px)) * .6); container-type: inline-size; }
+.sx-lesson-page .sx-code-panel:not(.sx-code-edit > *) .sx-code-body { padding: 10px 0; font-size: clamp(13px, calc((100cqw - 84px) / (var(--letters, 1) * .602)), calc(var(--code-line) * .55)); font-weight: 500; }
+@media (min-width: 640px) {
+  .sx-lesson-page .sx-code-panel:not(.sx-code-edit > *) { --code-line: calc(clamp(28px, (100svh - 470px) / var(--count, 1), 38px) - var(--give, var(--lesson-less, 0px)) * .6); }
+  .sx-lesson-page .sx-code-panel:not(.sx-code-edit > *) .sx-code-body { font-size: clamp(13px, calc((100cqw - 96px) / (var(--letters, 1) * .602)), calc(var(--code-line) * .57)); }
+}
 
 /* What a program put together from pieces does, once it is checked. */
 .sx-code-room { --shown: min(var(--lesson-output), var(--lines) * 26px + 24px); min-height: calc(var(--shown) + 42px - var(--lesson-less, 0px) * 4); margin-top: 20px; }
