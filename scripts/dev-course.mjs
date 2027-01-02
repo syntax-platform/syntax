@@ -4,10 +4,14 @@
 //   npm run dev:course                  the courses that are in, with their links
 //   npm run dev:course remove <id>      take one out
 //
+// How it was made shows at /dev/courses/<id>/made. A course written by hand says it in its own file, beside "lessons":
+//   "plan": { "knows": ["adding"], "lessons": [{ "steps": [{ "teaches": "...", "uses": ["..."], "because": "..." }] }] }
+// One made on a server has a trail there: save /api/courses/<id>/trail as my.made.json next to my.syntax.
+//
 // It is checked against this checkout's own code (packages/course/src), so a lesson type made a minute ago counts. With a
 // problem nothing is put in, and each is said with where it is and what to write. The file itself is never changed: run it
 // again after every edit, and an open page shows the new one. Not courses/, which holds Syntax's own.
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createServer } from 'vite'
@@ -34,14 +38,17 @@ async function read(file, course) {
   const { courseLessonTypes } = await course('parts/index')
   const { craftProblems } = await course('craft')
   const { reportInLines } = await course('cli/report')
-  const upgraded = upgradeCourse(JSON.parse(readFileSync(file, 'utf8')))
+  const sent = JSON.parse(readFileSync(file, 'utf8'))
+  const beside = file.replace(/\.[^.]+$/, '.made.json')
+  const made = { ...(sent.plan ? { plan: sent.plan } : {}), ...(existsSync(beside) ? { trail: JSON.parse(readFileSync(beside, 'utf8')).trail } : {}) }
+  const upgraded = upgradeCourse(sent)
   const { course: input, notes } = withPassages(upgraded.input)
   const worked = workCourse(input)
   const lessonTypes = courseLessonTypes()
   const checked = worked.problems.length ? { ok: false, problems: worked.problems, warnings: [] } : checkCourse(worked.course, lessonTypes)
   const warnings = checked.ok ? [...checked.warnings, ...craftProblems(checked.course, lessonTypes)] : checked.warnings
   const report = reportInLines({ file, course: input, notes: [...upgraded.notes, ...notes], problems: checked.problems, warnings })
-  return { course: checked.ok ? checked.course : null, report }
+  return { course: checked.ok ? checked.course : null, report, made }
 }
 
 if (words[0] === 'remove') {
@@ -56,11 +63,12 @@ if (words[0] === 'remove') {
   let put = 0
   for (const file of words) {
     try {
-      const { course, report } = await read(path.resolve(file), name => vite.ssrLoadModule(`/src/${name}.ts`))
+      const { course, report, made } = await read(path.resolve(file), name => vite.ssrLoadModule(`/src/${name}.ts`))
       say(report)
       if (!course) { wrong(`Not put in. Fix ${file}, then run this again.`); continue }
-      putCourse(root, course)
+      putCourse(root, course, made)
       say(links(course, at))
+      say(`  ${at ?? ''}/dev/courses/${course.id}/made  How It Was Made`)
       put++
     } catch (error) {
       wrong(`${file} could not be read: ${error.message}`)

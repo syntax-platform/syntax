@@ -130,13 +130,20 @@ function inWords(value: unknown): string {
   if (value === null || value === undefined) return ''
   if (typeof value !== 'object') return String(value)
   if (Array.isArray(value)) return value.map(inWords).filter(Boolean).join(value.some(one => typeof one === 'object') ? '\n' : ', ')
+  // A reply to one answer: the answer, then what is said to it.
+  const { say, hint, id, worked: _, ...to } = value as Loose
+  const reply = text(say) ?? text(hint)
+  if (reply) return [Object.values(to).map(inWords).filter(Boolean).join(', '), reply].filter(Boolean).join(': ')
+  if (text(id) && text(to.label)) return [to.label, ...Object.entries(to).filter(([name]) => name !== 'label').map(([name, one]) => `${named(name)} ${inWords(one)}`)].join(', ')
   return Object.entries(value).filter(([name]) => name !== 'id' && name !== 'worked').map(([name, one]) => [name, inWords(one)] as const).filter(([, said]) => said)
     .map(([name, said]) => `${named(name)}: ${said}`).join(', ')
 }
 
 const fieldsOf = (page: Loose | null | undefined): Map<string, unknown> => {
-  const { input, id: _, ...rest } = page ?? {}
-  return new Map(Object.entries({ ...rest, ...(isLoose(input) ? input : {}) }).filter(([name]) => name !== 'worked'))
+  const { input, id: _, kind, say, help, point, before, ...rest } = page ?? {}
+  const { title, prompt, body, teach, ...inside } = isLoose(input) ? input : {}
+  // As somebody meets them on the page.
+  return new Map(Object.entries({ kind, say, title, before, teach, body, prompt, ...inside, point, help, ...rest }).filter(([name, value]) => name !== 'worked' && value !== undefined))
 }
 
 /** The fields that are not the same, as somebody would name them. */
@@ -148,7 +155,7 @@ export function whatChanged(before: Loose | null, after: Loose | null): ChainCha
 
 const shownBy = (page: Loose | null | undefined) => {
   const input = isLoose(page?.input) ? page.input : {}
-  return text(input.prompt) ?? text(input.title) ?? text(input.body) ?? text(input.teach)
+  return (text(input.prompt) ?? text(input.title) ?? text(input.body) ?? text(input.teach))?.replace(/\*\*|`|\$/g, '') ?? null
 }
 
 // What a step of the plan says ------------------------------------------------------------------
@@ -201,7 +208,9 @@ function linesOf(tries: readonly LessonTry[]): { lines: Line[]; says: ChainLesso
     const now: Loose[] = one.pages.length === one.count ? [] : kept.slice(0, one.count)
     for (const { at, page } of one.pages) now[at] = page
     if (!now.length) {
-      if (one.why && one.end === 'refused') says.push({ at: one.at, problem: one.why })
+      // Its pages were not kept, so what was said of one is said with its number.
+      const told = (one.problems ?? []).map(({ at, message, fix }) => ({ at: one.at, problem: PAGE.test(at) ? `Page ${Number(PAGE.exec(at)![1]) + 1}: ${message}` : message, ...(fix ? { fix } : {}) }))
+      says.push(...(told.length || !one.why || one.end !== 'refused' ? told : [{ at: one.at, problem: one.why }]))
       continue
     }
     const from = camefrom(lines.map(line => line.now), now)
@@ -236,7 +245,11 @@ function editsOf(changes: readonly TrailChange[], lessonId: string, pageId: unkn
   }
   return changes.filter(({ kind }) => kind !== 'create').flatMap(({ at, ops, was }) => {
     const [now, old] = [about(ops), about(was)]
-    return now.length ? [{ at, what: 'edited' as const, says: [], changes: now.flatMap(({ args }, n) => whatChanged(fields(old[n]?.args), fields(args))) }] : []
+    return now.length ? [{ at, what: 'edited' as const, says: [], changes: now.flatMap(({ args }, n) => {
+      // What an edit does not name stays as it was.
+      const before = fields(old[n]?.args)
+      return whatChanged(before, Object.fromEntries(Object.entries({ ...before, ...fields(args) }).filter(([, value]) => value !== null)))
+    }) }] : []
   })
 }
 

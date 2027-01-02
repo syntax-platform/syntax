@@ -37,7 +37,8 @@ export interface Upgraded {
 export function upgradeCourse(input: unknown): Upgraded {
   const notes: string[] = []
   if (!input || typeof input !== 'object' || Array.isArray(input)) return { input, notes }
-  const course = { ...(input as Record<string, unknown>) }
+  // A file written by hand may hold its plan beside the course (trail.ts). It is for its author, and no part of the course.
+  const { plan: _, ...course } = input as Record<string, unknown>
   // Each has one possible value, so a course that leaves them out means them.
   if (course.schemaVersion === undefined) {
     course.schemaVersion = SCHEMA_VERSION

@@ -21,11 +21,15 @@ import { devHomeDir, devOrigin } from './dev-home.mjs'
 
 const SETUP_PATH = '/__syntax-dev/setup'
 const COURSES_PATH = '/__syntax-dev/courses/'
+const MADE_PATH = '/__syntax-dev/made/'
 const ABOUT_PATH = '/__syntax-dev/about'
 const VOICE_PATH = '/__syntax-dev/voice'
 
 const shownDir = root => path.join(devHomeDir(root), 'shown')
 const choicesFile = root => path.join(shownDir(root), 'choices.json')
+/** How a course was made, beside the courses and never in one: {"plan"} from its own file, {"trail"} from a server. */
+const madeDir = root => path.join(shownDir(root), 'made')
+const madeFile = (root, id) => path.join(madeDir(root), `${id}.json`)
 const coursesDir = root => path.join(shownDir(root), 'courses')
 /** An id that is safe as a file's name. The checker allows no other. */
 const isCourseId = id => /^[a-z0-9][a-z0-9-]*$/i.test(id)
@@ -53,14 +57,17 @@ export function choose(root, id, words) {
 
 const chooseNothing = root => rmSync(choicesFile(root), { force: true })
 
-export function putCourse(root, course) {
+export function putCourse(root, course, made = {}) {
   mkdirSync(coursesDir(root), { recursive: true })
+  mkdirSync(madeDir(root), { recursive: true })
+  writeFileSync(madeFile(root, course.id), JSON.stringify(made))
   writeFileSync(courseFile(root, course.id), JSON.stringify(course))
 }
 
 export function takeCourseOut(root, id) {
   if (!isCourseId(id) || !existsSync(courseFile(root, id))) return false
   rmSync(courseFile(root, id))
+  rmSync(madeFile(root, id), { force: true })
   return true
 }
 
@@ -145,6 +152,12 @@ export function devSetup({ root }) {
         res.setHeader('content-type', 'application/json')
         res.setHeader('cache-control', 'no-store')
         res.end(there ? readFileSync(courseFile(root, id)) : '{}')
+      })
+      vite.middlewares.use(MADE_PATH, (req, res) => {
+        const id = decodeURIComponent((req.url ?? '/').slice(1).split('?')[0])
+        res.setHeader('content-type', 'application/json')
+        res.setHeader('cache-control', 'no-store')
+        res.end(isCourseId(id) && existsSync(madeFile(root, id)) ? readFileSync(madeFile(root, id)) : '{}')
       })
       vite.middlewares.use(ABOUT_PATH, async (_req, res) => {
         res.setHeader('content-type', 'application/json')
