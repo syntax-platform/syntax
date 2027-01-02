@@ -17,7 +17,8 @@
 
 ## high-school
 
-- They know algebra, functions and their graphs, percentages, and how to read a chart. Start past these.
+- They know algebra, functions and their graphs, percentages, and how to read a chart. Start past these, from what the grade before taught, and say it in "from".
+- Simple means clear words and one step at a time, never easier maths. No children's stories: a story only where the question needs one, at their level. By the last page they do a question their unit test would ask.
 - Write as their textbook does: $f(x)$, units, the proper terms, each said exactly once in plain words.
 - The reason is worked out from what they know, first with the numbers in front of them. The same with letters, and where it stops being true, are pages of their own.
 - Two or three steps to an answer, with values that do not come out by eye. The last lesson is like the hard question of a final exam: parts put together, and no word on which method.

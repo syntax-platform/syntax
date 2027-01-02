@@ -49,6 +49,8 @@ const LESSON_WORDS = 750
 /** The most words on a page that asks, choices included. */
 const ASKING_WORDS = 90
 
+/** The levels of a school, whose courses start from what the grade before taught. */
+const SCHOOL: readonly Level[] = ['middle-school', 'high-school']
 /** A lesson's pages, one step each. */
 export const PAGE_STEPS = { least: 4, most: 10 } as const
 export const PlannedWord = z.object({ word: z.string().trim().min(1).max(60), means: z.string().trim().min(1).max(240) })
@@ -82,6 +84,7 @@ export const PlanInput = z.object({
   picture: z.array(z.string().trim().min(1).max(60)).max(8).optional(),
   goal: z.string().trim().min(20).max(280).optional().describe('Final independent task.'),
   job: z.string().trim().min(10).max(200).optional().describe('The one thing the course builds or works out.'),
+  from: z.string().trim().min(10).max(300).optional().describe('What they are taken to know already.'),
   description: z.string().trim().optional(),
   learn: z.array(z.string().trim().min(1).max(300)).max(6).optional().describe('What they will learn, as agreed.'),
   knows: z.array(z.string().max(60)).max(40).optional().describe('Words they know already.'),
@@ -106,6 +109,8 @@ export interface Plan {
   goal: string
   /** The one thing the course builds or works out, which each lesson adds to. A plan from before has none. */
   job?: string
+  /** What they are taken to know already, which no page explains again. */
+  from?: string
   /** The line the Library shows. A plan kept before it was asked for has none. */
   description?: string
   /** What they will learn, as the person agreed to it. Syntax makes the course's page of it. A plan from before has none. */
@@ -231,6 +236,8 @@ export const planFixes = {
   'plan-crowded-name': 'Say what it teaches, one thing: "Counting With range". If it holds several subjects, make each its own lesson.',
   'plan-same-name': 'Give each lesson a name of its own.',
   'plan-no-steps': `Send "steps" on every lesson: ${PAGE_STEPS.least} to ${PAGE_STEPS.most} lines, one a page, in order. Each says what they do and what it uses from a page before: "Add a third song to the list of page 2."`,
+  'plan-no-from': 'Send "from": what they are taken to know already, from the grade before: "Grade 9: plotting points, slope, y = mx + b." No page explains that again, and nothing easier is taught in its place.',
+  'plan-goal-vague': 'Make "goal" a question their unit test would ask, with its numbers: "Write the equation of $y = x^2$ moved 3 left and 4 down."',
   'plan-no-job': 'Send "job": the one thing the whole course builds or works out, in one sentence: "A playlist app that keeps, counts and plays songs."',
 } as const
 type PlanCode = keyof typeof planFixes
@@ -272,6 +279,11 @@ export function checkPlan(input: PlanInput, taken: readonly { id: string; name: 
   // Words of the everyday kind are taught in a language course, so only the special ones of other subjects wait their turn.
   const waits = input.subject !== 'language'
   if (!taken.length && !input.job && lessons.some(one => one.steps?.length)) add('job', 'plan-no-job', 'This plan does not say what the course builds or works out.')
+  // A school course starts from the grade before and ends on what its test asks. A chat from before sends no "job".
+  if (!taken.length && input.job && SCHOOL.includes(levelOf(input))) {
+    if (!input.from) add('from', 'plan-no-from', 'This plan does not say what they know already.')
+    if (input.subject === 'maths' && input.goal && !/\d/.test(input.goal)) add('goal', 'plan-goal-vague', `"${input.goal}" is not a question with its numbers.`)
+  }
   const planned = lessons.map((sent, n) => {
     const question = questionOf(sent)
     const lesson = { ...sent, ...(sent.teach ? { teach: ideasOf(sent.teach) } : {}), ...question, name: sent.name.replace(NUMBERED, '') }
@@ -311,7 +323,7 @@ export function checkPlan(input: PlanInput, taken: readonly { id: string; name: 
       subject: input.subject, topic: input.topic, ...(input.subtype ? { subtype: input.subtype } : {}), level: levelOf(input), learner: input.learner, name: input.name!, ...(input.picture ? { picture: input.picture } : {}), goal: input.goal!, ...(input.description ? { description: input.description } : {}), ...(input.learn?.length ? { learn: input.learn } : {}),
       ...(input.length ? { length: input.length } : {}),
       ...(input.unit ? { unit: input.unit } : {}), ...(input.units?.length ? { units: input.units } : {}),
-      ...(input.job ? { job: input.job } : {}),
+      ...(input.job ? { job: input.job } : {}), ...(input.from ? { from: input.from } : {}),
       knows: [...new Set([...known, ...input.knows ?? []])], later: input.later ?? [], lessons: planned,
     },
   }

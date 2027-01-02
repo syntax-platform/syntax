@@ -69,3 +69,12 @@ it('asks for a running job and the steps of every lesson, once a plan sends them
   const done = checkPlan(sent('A playlist app that keeps songs.', lesson('Keeping Songs', steps), lesson('Counting Songs', steps)))
   expect(done.ok && done.plan.job).toBe('A playlist app that keeps songs.')
 })
+
+it('wants a school course to say what it starts from, and to end on a question with its numbers', () => {
+  const lesson = (name: string) => ({ name, can: 'do it', asks: 'Why does it work?', words: [], trap: 'a slip', steps: ['Drag the vertex', 'Drag it again', 'Name it', 'Place it from its equation'] })
+  const codesOf = (more: Partial<PlanInput>) => { const done = checkPlan({ subject: 'maths', topic: 'Quadratics', learner: 'grade 10', level: 'high-school', name: 'Moving Parabolas', goal: 'Write the equation of y = x^2 moved 3 left and 4 down.', description: 'Graph and write any parabola.', learn: ['One', 'Two'], job: 'Every question of the quadratics unit test.', from: 'Grade 9: plotting points, slope and y = mx + b.', lessons: [lesson('Moving a Parabola'), lesson('Opening Downward')], ...more } as PlanInput); return done.ok ? [] : done.problems.map(({ code }) => code) }
+  expect(codesOf({})).toEqual([])
+  expect(codesOf({ from: undefined })).toEqual(['plan-no-from'])
+  expect(codesOf({ goal: 'Understand how parabolas move around the grid.' })).toEqual(['plan-goal-vague'])
+})
+

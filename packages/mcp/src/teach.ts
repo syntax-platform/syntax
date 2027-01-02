@@ -92,7 +92,8 @@ export function howToPlan({ request, learner, ...about }: About & Pick<PlanInput
       `"name": 2 to 5 words, at most 32 letters, with ${withWord(about.topic)} in it: what they will learn, in words they would use, not the name a textbook gives the topic. "Repeating Code", "How Atoms Bond". No colon, no riddle.`,
       `"picture": ${PICTURE_ASK}`,
       '"job": the one thing the whole course builds or works out, in one sentence: "A playlist app that keeps, counts and plays songs."',
-      '"goal": the last thing they do alone, in a case they have not seen.',
+      '"from": what they are taken to know already. For a school course, what the grade before taught. No page explains it again, and nothing easier is taught in its place.',
+      '"goal": the last thing they do alone, in a case they have not seen. For a school course, a question their unit test would ask, with its numbers.',
       `"description": one line for the Library, at most ${DESCRIPTION_LETTERS} letters: what they will be able to do, in words somebody new understands. "Graph any quadratic, and find its highest or lowest point."`,
       '"learn": the bullets of what they will learn, as they agreed to them, and only what these lessons teach.',
       '"lessons": for each, "name" (what it teaches, as they would say it: "Why Bread Rises"), "can" (what you could watch them do), "asks" (what they would ask, in their words), "adds" (the piece it adds to the job), "steps" (4 to 10 lines, one a page, in order: what they do there, and what it uses from a page before. The first is something they can already do, and nothing needs what no page showed), "by" (the lesson type of its first page), "trap" (what they do wrong and what it gives, in everyday words), "words" (only a word their teacher or their sheet uses, with what it means: often none, and never one you made up) and "harder" (the one new move, and what help is gone).',
@@ -129,6 +130,7 @@ function briefOf(plan: Plan, lesson: Plan['lessons'][number], number: number, fi
     workspace ? `It is one page, a workspace, and nothing beside it.${number === 1 ? ' Begin "teach" with what the subject is and one thing people do with it.' : ''} Explain the new step in "teach". Give files for the parts outside the task. Test what the prompt asks for.`
       : `6 to ${number === 1 ? OPENING_PAGES.most - 1 : 9} pages, one move each, and the last one says what the job gained.`,
     lesson.asks && `What they would ask: ${lesson.asks}`,
+    plan.from && `They know already: ${plan.from} Explain only what is new, and never make the maths easier than their course.`,
     plan.job && `The course's job: ${plan.job}${lesson.adds ? ` This lesson adds: ${lesson.adds}` : ''}`,
     lesson.steps?.length ? `Its pages, one step each, with one thing new on each:\n${lesson.steps.map((step, n) => `${n + 1}. ${step}`).join('\n')}`
       : [lesson.by && `They try first: ${byIn(lesson.by, finished)}.`, lesson.teach && `Then a page names what they did:\n${bullets(ideasOf(lesson.teach))}`].filter(Boolean).join('\n'),
