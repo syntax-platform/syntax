@@ -1175,6 +1175,38 @@ export function withPractice(plan: Pick<Plan, 'subject'>, course: Pick<CourseDoc
   return { pages, notes }
 }
 
+/** "the loop above": a page that speaks of a program it does not hold. */
+const REFERS_ABOVE = /\b(?:the|this|that)\s+(?:\w+\s+)?(?:program|code|loop|lines?|function|game|example)\s+above\b/i
+
+/**
+ * A question that speaks of "the loop above" with no program on its page gets the program it speaks of, from a page
+ * before it in the lesson: the one that holds most of what the question names, and the newest of those.
+ */
+export function withProgramAbove(pages: readonly PageDoc[]): { pages: PageDoc[]; notes: string[] } {
+  const notes: string[] = []
+  const filled = (page: PageDoc) => {
+    const input = (page.input ?? {}) as { code?: unknown; holes?: { answer?: unknown }[] }
+    const holes = (input.holes ?? []).map(hole => String(hole?.answer ?? ''))
+    return page.kind === 'run-code' && typeof input.code === 'string' ? [input.code.replace(/_{3,}/g, () => holes.shift() ?? '___')] : []
+  }
+  const out = pages.map((page, n) => {
+    const input = (page.input ?? {}) as { prompt?: unknown; body?: unknown; choices?: { label?: unknown }[]; language?: unknown }
+    const said = [input.prompt, input.body].filter((one): one is string => typeof one === 'string').join('\n')
+    const refers = REFERS_ABOVE.exec(said)
+    if (!refers || programsOn(page).trim()) return page
+    // What the question names: its bits of code, and each thing its choices list.
+    const named = [...new Set([...said.matchAll(/`([^`\n]+)`/g)].map(([, one]) => one!).concat((input.choices ?? []).flatMap(choice => String(choice?.label ?? '').split(/,\s*/)).map(one => one.trim()).filter(one => one.length > 1)))]
+    const found = pages.slice(0, n).map((one, at) => ({ at, programs: [...shownOn(one), ...filled(one)] })).reverse()
+      // "the loop above" is a program with a loop in it, and "the function above" one that makes a function.
+      .flatMap(({ at, programs }) => programs.filter(code => !/loop/i.test(refers[0]) || /^\s*(?:while|for)\b/m.test(code)).filter(code => !/function/i.test(refers[0]) || /^\s*def\b/m.test(code)).map(code => ({ at, code, score: named.filter(one => code.includes(one)).length })))
+      .sort((a, b) => b.score - a.score)[0]
+    if (!found || (named.length && !found.score)) return page
+    notes.push(`Page ${n + 1}: Syntax put the program of page ${found.at + 1} above its question, because it speaks of "${refers[0]}".`)
+    return { ...page, before: [...(page.before ?? []), { figure: { type: 'code', language: typeof input.language === 'string' ? input.language : 'python', code: found.code } }] } as PageDoc
+  })
+  return { pages: out, notes }
+}
+
 /** The levels that take moves of school algebra as new, and show each in a worked example before asking for it. */
 const SHOWS_MOVES: readonly (Level | undefined)[] = [undefined, 'elementary', 'middle-school', 'high-school', 'beginner', 'intermediate']
 

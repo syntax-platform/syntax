@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import type { LessonDoc, PageDoc } from '../src/doc.js'
-import { checkPlan, lessonProblems, mendPages, taughtBy, withPractice, type PlannedStep, type PlanInput } from '../src/plan.js'
+import { checkPlan, lessonProblems, mendPages, taughtBy, withPractice, withProgramAbove, type PlannedStep, type PlanInput } from '../src/plan.js'
 
 const planned = (subject: string, topic: string) => {
   const lesson = (name: string) => ({ name, can: 'do it', asks: 'Why does it work?', teach: 'it works', words: [], trap: 'a slip' })
@@ -158,4 +158,14 @@ it('practises on the program they read, so that the page where they write it alo
   const made = withPractice(plan, { lessons: [] }, { id: plan.lessons[1]!.id, name: 'x', pages: [shown, alone] }, (task, code) => runCode(task as Parameters<typeof runCode>[0], code))!
   expect(made.pages[1]!.input).toMatchObject({ code: 'n = 3\n# Write this line\n    print(n)\n    n = n - 1', solution: read, tests: [{ prints: '3\n2\n1' }] })
   expect(made.notes[0]).toContain('It is the program they read on page 1, with `while n > 0:` left for them to write.')
+})
+
+it('puts the program a question speaks of above it, when "the loop above" stands on a page with none', () => {
+  const loop = 'n = 3\nwhile n > 0:\n    print(n)\n    n = n - 1'
+  const pages = [text('`print` shows a line.\n\n```python\nn = 3\nprint(n)\n```'), text(`\`while\` runs its lines again.\n\n\`\`\`python\n${loop}\n\`\`\``), { id: 'q', kind: 'choose-one', input: { prompt: 'How many lines does the loop above print?', answer: 'a', why: 'It runs three times.', choices: [{ id: 'a', label: '3' }, { id: 'b', label: '4', hint: 'At 0 it stops.' }] } } as PageDoc]
+  const { pages: out, notes } = withProgramAbove(pages)
+  expect(out[2]!.before).toEqual([{ figure: { type: 'code', language: 'python', code: loop } }])
+  expect(notes).toEqual(['Page 3: Syntax put the program of page 2 above its question, because it speaks of "the loop above".'])
+  // One that holds its program is left as it is.
+  expect(withProgramAbove([pages[1]!, { ...pages[2]!, before: [{ figure: { type: 'code', language: 'python', code: loop } }] } as PageDoc]).notes).toEqual([])
 })
