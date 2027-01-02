@@ -65,7 +65,7 @@ describe('a written solution', () => {
     act(() => lines()[0]!.focus())
     await write('3x+2(2x-1)=12', '3x+4x-1=12')
     leaves()
-    expect(heard).toEqual([expect.stringMatching(/multiplies everything/)])
+    expect(heard).toEqual([expect.stringMatching(/Multiply both/)])
   })
 
   it('ticks a line that is true once it is left, and a bare value only with working over it', async () => {

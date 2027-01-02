@@ -77,3 +77,10 @@ describe('lesson markdown', () => {
     expect(screen.getByTitle('a name for a value')).toBeTruthy()
   })
 })
+
+it('draws the full stop or comma after maths with the maths, and loses no word', () => {
+  const { container } = render(<LessonWords text="From $x + y = 5$ you get $x = 5 - y$. Add $3y$, then stop." />)
+  const held = [...container.querySelectorAll<HTMLElement>('span')].filter(one => one.style.whiteSpace === 'nowrap')
+  expect(held.map(one => one.lastChild!.textContent)).toEqual(['.', ','])
+  expect(container.textContent).toMatch(/you get .*\. Add .*, then stop\.$/)
+})

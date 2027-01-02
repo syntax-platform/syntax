@@ -51,7 +51,7 @@ export function keepNumbers(words: string): string {
   return words.replace(MINUS, '$1\u2212').replace(UNIT, '$1\u00a0').replace(LEAD, '$1$2\u00a0').replace(NAMED, '$1$2-\u2060')
 }
 
-const CLOSES = /^[,.;:!?)\]”"]+/
+export const CLOSES = /^[,.;:!?)\]”"]+/
 /** A formula or code longer than this may still break, or it would run out of its line. */
 const HELD = 24
 
