@@ -5,7 +5,7 @@
 import { GOES_ON_IN_WORDS, lessonTypeInShort, LEVEL_NAMES, LEVELS, readingsOf, SIMULATIONS, simulationsAbout, simulationsOfKind, somethingToMake, typesFor, valuesOf, HELP_IN_WORDS, type CourseDoc, type LessonDoc, type LessonTypes, type Level, type Simulation, type WithSimulations } from '@syntax-platform/course'
 import { rulesOf } from '@syntax-platform/course/languages'
 import { answersNext, mendsLine, namesFirst, opensCourse, storyDropped, repliesOn, replyMarks, unshownChange, unshownNext, unclear } from '@syntax-platform/course/second-look'
-import { codeTopic, DESCRIPTION_LETTERS, explanationsIn, ideasOf, howToMend, levelOf, NOT_IN_CHAT, namedBy, nextLesson, LESSON_PAGES, pagesNamed, pictureAsk, runsHere, standsAlone, stumbles, subjectWords, workIn, writeIn, type Plan, type PlanInput } from '@syntax-platform/course/plan'
+import { codeTopic, DESCRIPTION_LETTERS, explanationsIn, ideasOf, howToMend, levelOf, NOT_IN_CHAT, namedBy, nextLesson, LESSON_PAGES, pagesNamed, pictureAsk, runsHere, standsAlone, stumbles, subjectWords, workIn, writeIn, type Plan, type PlanInput, type PlannedStep } from '@syntax-platform/course/plan'
 import { ASKING, BEFORE_YOU_SEND, CORE, COURSE_CLIMBS, COURSE_OPENS, HOW_TO_WRITE, LEVEL_NOTES, SECOND_LOOK, shown, subjectOf, topicsFor } from './guidance.ts'
 
 type About = Pick<PlanInput, 'subject' | 'topic' | 'unit' | 'subtype'>
@@ -123,6 +123,13 @@ function goingOn(about: About, finished: LessonTypes): string {
 /** A plan made before a lesson type was put aside may still name it. What happens on the page is worth keeping. */
 const byIn = (by: string, finished: LessonTypes) => (namedBy({ by }).every(kind => finished.get(kind)) ? by : by.replace(/^[^:]*:\s*/, '')).replace(/[.]$/, '')
 
+/** What a lesson's steps show and never have them do alone: each needs a whole question of its own, to the last number. */
+function neverAlone(steps: readonly PlannedStep[] = []): string[] {
+  const low = (thing: string) => thing.toLowerCase().trim()
+  const alone = steps.filter(step => step.way === 'alone').flatMap(step => [step.teaches, ...step.uses]).map(low)
+  return [...new Set(steps.filter(step => step.way !== 'alone').map(step => step.teaches))].filter(thing => !alone.some(one => one.includes(low(thing)) || low(thing).includes(one)))
+}
+
 /** What to write now. In the chat that made the plan it is short; in a new one it is all there is. */
 function briefOf(plan: Plan, lesson: Plan['lessons'][number], number: number, finished: LessonTypes) {
   const workspace = standsAlone(lesson, finished)
@@ -138,6 +145,7 @@ function briefOf(plan: Plan, lesson: Plan['lessons'][number], number: number, fi
     plan.from && `From the grade before: ${plan.from} Where a page first needs one of these, show it and do it together first. Never say they know it, and never make the maths easier than their course.`,
     plan.job && `The course's job: ${plan.job}${lesson.adds ? ` This lesson adds: ${lesson.adds}` : ''}`,
     lesson.steps?.length ? `Its steps, one page each:\n${lesson.steps.map((step, n) => `${n + 1}. ${step.way}: ${step.do}`).join('\n')}`
+      + (neverAlone(lesson.steps).length ? `\nNo step has them do ${new Intl.ListFormat('en-GB').format(neverAlone(lesson.steps).map(thing => `"${thing}"`))} alone. After each, add one question where they do it whole, alone, to the last number.` : '')
       : [lesson.by && `They try first: ${byIn(lesson.by, finished)}.`, lesson.teach && `Then a page names what they did:\n${bullets(ideasOf(lesson.teach))}`].filter(Boolean).join('\n'),
     lesson.words.length && `New words: ${lesson.words.map(({ word, means }) => `${word} (${means.replace(/[.]$/, '')})`).join('; ')}. Name each where it is shown.`,
     lesson.trap && `The usual mistake: ${lesson.trap}`,
