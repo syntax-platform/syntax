@@ -4,7 +4,8 @@
 .sx-code-panel,
 .sx-code-edit,
 .sx-win-slab,
-.sx-work {
+.sx-work,
+.sx-order[data-code] {
   --code-line: 28px;
   --code-gutter: calc(var(--digits, 2) * 1ch + 30px);
   --code-band: color-mix(in srgb, var(--accent) 7%, transparent);
@@ -16,7 +17,7 @@
   --tok-sign: #5a6170;
   --code-ground: var(--sx-tint-1);
 }
-:root[data-theme='dark'] :is(.sx-code-panel, .sx-code-edit, .sx-win-slab, .sx-work) {
+:root[data-theme='dark'] :is(.sx-code-panel, .sx-code-edit, .sx-win-slab, .sx-work, .sx-order[data-code]) {
   --tok-word: #c79bff;
   --tok-text: #7fd6a8;
   --tok-number: #f3a970;
