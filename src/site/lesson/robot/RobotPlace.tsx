@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { whenIdle } from '../../core/whenIdle'
 import type { RobotLife, RobotProps } from './Robot'
 import './robot.css'
+import './phone.css'
 
 const Robot = lazy(() => import('./Robot'))
 export const newLife = (): RobotLife => ({ met: false, row: 0, read: new Set(), said: '' })

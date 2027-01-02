@@ -43,11 +43,6 @@
   .sx-lesson-shelf:has(> .sx-robot) > .sx-turn-back[data-near] { right: calc(100% - 320px + 36px); }
   .sx-lesson-shelf:has(> .sx-robot) > .sx-turn-back[data-near] b { display: none; }
 }
-@media (max-width: 639px) {
-  .sx-robot, .sx-lesson-shelf:has(> .sx-turn-back[data-near]) > .sx-robot { --tall: 84px; --room: 74px; right: calc(var(--side) - 8px); bottom: calc(clamp(10px, 2.3svh, 16px) + env(safe-area-inset-bottom, 0px)); }
-  .sx-lesson-shelf:has(> .sx-robot) > .sx-key { width: calc(100% - 78px); margin-right: 78px; }
-  .sx-lesson-shelf:has(> .sx-robot):has(> .sx-turn-back[data-near]) > .sx-key { width: calc(100% - 146px); margin-inline: 68px 78px; }
-}
 /* On a phone held sideways the key is in a column beside the page, and it stands on top of that. */
 @media (min-width: 640px) and (max-height: 500px) {
   .sx-lesson-shelf > .sx-robot.sx-robot.sx-robot.sx-robot { --tall: 92px; position: relative; inset: auto; flex: none; align-self: flex-end; height: 62px; margin: 22px 26px 14px auto; }
