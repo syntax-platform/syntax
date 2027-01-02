@@ -7,7 +7,7 @@ The examples are on other topics on purpose. Write yours the same way, in your o
 ## The Core
 
 1. **The course has one job**, something real they build or work out: a playlist app, every question of a unit test on parabolas. Each lesson adds one piece to it.
-2. **Every question has its example.** Right before it, an explanation shows one whole example of exactly that step, one line for each move. The question asks the same with other numbers. Then one step is theirs while the rest stands there, and last all of it, alone.
+2. **Every question has its example.** Right before it, an explanation shows one whole example of exactly that step, from its start: its equations or program written out again, one line for each move. The question asks the same with other numbers, and its answer is another one too. Then one step is theirs while the rest stands there, and last all of it, alone.
 3. **The reason goes in the reply**, with that page's own numbers.
 
 ## How a Course Climbs

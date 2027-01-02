@@ -78,6 +78,9 @@ describe('checkPlan', () => {
   it('wants what the person agreed they will learn, and puts its page second in the first lesson', () => {
     const { learn: _, ...none } = input(lesson('Loops'))
     expect(codes(none)).toEqual(['plan-learn'])
+    // Short is two lessons, and cannot teach four things whole.
+    expect(codes({ ...input(lesson('Loops')), length: 'short', learn: ['One', 'Two', 'Three', 'Four'] })).toEqual(['plan-learn-fits'])
+    expect(codes({ ...input(lesson('Loops')), length: 'short', learn: ['One', 'Two'] })).toEqual([])
     expect(checkPlan(none, [{ id: 'old', name: 'Older' }]).ok).toBe(true)
     const plan = { learn: ['**Why the price ends lower.** Each percent is taken of another price.', 'How much a \\$50 coat costs after two changes'] }
     const opening = { id: 'one', name: 'One', pages: [{ id: 'what', kind: 'text', input: { title: 'What Morse Code Is', body: 'Three short beeps.' } }, { id: 'try', kind: 'keypad', input: {} }] } as unknown as LessonDoc

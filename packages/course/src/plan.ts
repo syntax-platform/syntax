@@ -18,7 +18,7 @@ import { dollarsSaid, moneySaid } from './money.js'
 import { closedType, type OpenSubject } from './course-types.js'
 import { shelfOf, subtypeIn, subtypeOf } from './subjects.js'
 import { lookFor } from './icons.js'
-import { EXPERIENCES, lengthProblems, LENGTHS, type Length } from './first-questions.js'
+import { EXPERIENCES, LENGTH, lengthProblems, LENGTHS, type Length } from './first-questions.js'
 import { GOES_ON_FIELDS } from './goes-on.js'
 import { ALL_OFFERED, ALONE, LESSON_TYPES, somethingToMake, wordsFor, type Offers } from './offered.js'
 import { WORK_LANGUAGES } from './languages/index.js'
@@ -226,7 +226,8 @@ const CANNOT_WATCH = /^(?:understand|know|learn|be (?:aware|familiar)|appreciate
 export const planFixes = {
   'plan-too-long': `Keep the first ${PLAN_LESSONS} at most, and put the rest in "units" in teaching order. Keep the goal of the whole course.`,
   'plan-empty': 'Add it, as the first answer showed.',
-  'plan-learn': 'Send "learn": the 3 to 5 lines of what they will learn that you showed them, as they agreed to them. If you showed none, the ones you would have shown. Syntax makes the page of them.',
+  'plan-learn': 'Send "learn": the lines of what they will learn that you showed them, as they agreed to them. If you showed none, the ones you would have shown. Syntax makes the page of them.',
+  'plan-learn-fits': 'Keep in "learn" only what these lessons teach whole, with the harder cases a test gives, and put the rest in "later". Tell the person in one line what waits for a longer course.',
   'plan-description': `One short line, at most ${DESCRIPTION_LETTERS} letters: what they will be able to do, in words somebody who has not learned it yet understands. "Graph any quadratic, and find its highest or lowest point."`,
   'plan-name': '2 to 5 words, at most 32 letters, no colon, with the subject by its own word. Say what they will learn, with some life in it: "Repeating Code", "How Atoms Bond", "Graphs That Curve". Never a riddle.',
   'plan-empty-lesson': 'Leave it out, or name it after what the learner does in it. The first lesson already teaches something.',
@@ -293,6 +294,9 @@ export function checkPlan(input: PlanInput, taken: readonly { id: string; name: 
   if (!taken.length && !input.description?.trim()) add('description', 'plan-description', 'This plan has no "description".')
   else if (!taken.length && input.description!.length > DESCRIPTION_LETTERS) add('description', 'plan-description', `"description" is ${input.description!.length} letters long.`)
   if (!taken.length && (input.learn?.length ?? 0) < 2) add('learn', 'plan-learn', 'This plan does not say what they will learn.')
+  else if (!taken.length && input.length && LENGTH[input.length].parts === 1 && input.learn!.length > LENGTH[input.length].lessons[1]) {
+    add('learn', 'plan-learn-fits', `${LENGTH[input.length].name} is ${LENGTH[input.length].lessons[1]} lessons at most, and "learn" promises ${input.learn!.length} things.`)
+  }
 
   const ids = new Set(taken.map(lesson => lesson.id))
   const names = new Set(taken.map(lesson => lesson.name.toLowerCase()))
