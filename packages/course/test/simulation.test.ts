@@ -6,7 +6,7 @@ import { LessonEngine } from '../src/lesson.js'
 import { typesFor } from '../src/offered.js'
 import { tidyPages } from '../src/plan.js'
 import { count, measured, readingsOf, type Inside, type Thing } from '../src/lesson-types/core/simulation/define.js'
-import { controlsOfScreen, type SimulationInput } from '../src/lesson-types/core/simulation/index.js'
+import { controlsOfScreen, type SimulationAnswer, type SimulationInput } from '../src/lesson-types/core/simulation/index.js'
 import { ALL_SIMULATIONS, controlsOn, lineOn, simulationAt, simulationsAbout, SIMULATIONS } from '../src/lesson-types/simulations.js'
 import { goalInWords, meets, missInWords, tidySum } from '../src/lesson-types/core/simulation/goal.js'
 import { inWholes, settle } from '../src/lesson-types/core/simulation/steady.js'
@@ -65,6 +65,14 @@ describe('simulations', () => {
     expect(refused({ set: { angle: 45 } })).toContain('nothing to do')
     expect(refused({ goal: { below: 'glass' }, hide: ['materials'] })).toContain('Do not hide it')
   })
+  it('have what the learner needs for it on the table', () => {
+    const build = (set: object, goal: object) => refused({ name: 'build-a-molecule', screen: 'table', set, goal })
+    expect(build({ carbon: 1, oxygen: 2 }, { molecule: 'carbon dioxide' })).toBeUndefined()
+    expect(build({ carbon: 1, oxygen: 1 }, { molecule: 'carbon dioxide' })).toContain('too few oxygen atoms')
+    expect(build({ hydrogen: 4, oxygen: 2 }, { molecule: 'water', many: 2 })).toBeUndefined()
+    expect(build({ hydrogen: 3, oxygen: 2 }, { molecule: 'water', many: 2 })).toContain('at least 4')
+    expect(build({}, { molecule: 'gold' })).toContain('"water"')
+  })
   it('say what to do in a few short steps', () => {
     expect(refused({ steps: undefined })).toBeDefined()
     expect(refused({ steps: Array.from({ length: 5 }, () => 'Drag it.') })).toBeDefined()
@@ -101,6 +109,17 @@ describe('a simulation is judged by what stands in it', () => {
     engine.send({ type: 'answer', value: { now: { x1: 0, y1: 0, slope: 1.5 }, touched: true } })
     engine.send({ type: 'check' })
     expect(at()).toMatchObject({ phase: 'right', button: 'Continue' })
+  })
+  it('says what was made where it is not what was asked for', () => {
+    const { type } = science, judge = (input: object, now: SimulationAnswer['now']) => type.question!.judge(type.input.parse({ ...light, ...input }), { now, touched: true })
+    const water = { name: 'build-a-molecule', set: { hydrogen: 4, oxygen: 2 }, goal: { molecule: 'water', many: 2 } }
+    expect(judge(water, { molecule: 'water', many: 2 })).toMatchObject({ outcome: 'right' })
+    expect(judge(water, { molecule: 'water', many: 1 })).toMatchObject({ outcome: 'wrong', note: 'You have built 1.' })
+    expect(judge(water, { molecule: 'H2O3', many: 1 })).toMatchObject({ outcome: 'wrong', note: 'You have built H₂O₃.' })
+    expect(judge(water, { molecule: null, many: 0 })).toMatchObject({ outcome: 'wrong', note: 'No atoms are joined yet.' })
+    const air = { name: 'greenhouse-effect', goal: { 'sent-back': 40 } }
+    expect(judge(air, { 'takes-in': 80, 'sent-back': 40, temperature: 16 })).toMatchObject({ outcome: 'right' })
+    expect(judge(air, { 'takes-in': 40, 'sent-back': 20, temperature: -5 })).toMatchObject({ outcome: 'wrong', note: 'Now 20% comes back down.' })
   })
   it('takes an expression in any order and spelling', () => {
     expect(['6+x²+5x', 'x^2 + 5x + 6', '5X + 6 + x^2'].map(tidySum)).toEqual(Array(3).fill('x^2 + 5x + 6'))

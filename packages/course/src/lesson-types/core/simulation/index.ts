@@ -72,7 +72,7 @@ const inputFor = (simulations: Simulations) => shape.superRefine((input, ctx) =>
     if (!thing) { opensThere = false; wrong(['goal', name], `"${screen.title}" cannot be checked for "${name}". It can be checked for: ${named(Object.keys(readings))}.`); continue }
     const trouble = cannotWant(thing, wanted)
     if (trouble) { opensThere = false; wrong(['goal', name], `"${name}", ${thing.says}, ${trouble}.`) }
-    const never = thing.never?.({ ...screen.starts, ...input.set })
+    const never = thing.never?.({ ...screen.starts, ...input.set }, input.goal)
     if (never) wrong(['goal', name], never)
     const start = input.set?.[name]
     if (start === undefined || Array.isArray(start) || trouble || !meets(thing, wanted, start)) opensThere = false

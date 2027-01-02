@@ -32,7 +32,7 @@ type Said = string
 /** One thing about a simulation that has a value: the slope of the line, the liquid in the beaker, whether the laser is on.
  *  `put` sets it, `look` reads it. What a hand on the screen can change has a `look`, so that a goal can ask for it; null
  *  is that it is not there yet, such as the median of no numbers. */
-interface Ways<Value> { says: Said; /** What its control is called, where that depends on what the lesson set. */ called?(set: Readonly<Record<string, unknown>>): string; /** What is said when it is not as the goal asks, from all that can be read. */ misses?(now: Readonly<Record<string, unknown>>): string | undefined; /** What is wrong with asking for it after what the lesson set, if it can never be so. */ never?(set: Readonly<Record<string, unknown>>): string | undefined; put?(inside: Inside, value: Value): void; look?(inside: Inside): Value | null }
+interface Ways<Value> { says: Said; /** What its control is called, where that depends on what the lesson set. */ called?(set: Readonly<Record<string, unknown>>): string; /** What is said when it is not as the goal asks, from all that can be read. */ misses?(now: Readonly<Record<string, unknown>>): string | undefined; /** What is wrong with this goal after what the lesson set, if it can never be so. */ never?(set: Readonly<Record<string, unknown>>, goal: Readonly<Record<string, unknown>>): string | undefined; put?(inside: Inside, value: Value): void; look?(inside: Inside): Value | null }
 export type Thing =
   | ({ kind: 'switch' } & Ways<boolean>)
   | ({ kind: 'number'; from: number; to: number; whole: boolean; unit: string; /** How far off still counts, for a hand that cannot stop on a hundredth. */ near: number } & Ways<number>)
@@ -98,6 +98,18 @@ export interface Stage {
   dress?(inside: Inside, colours: Readonly<Record<keyof Colours, Program>>, px: number): void
   /** What PhET has no hand for, and is pulled here by our own: where it can be taken hold of, and what a pull that far makes of it. */
   pulls?: { name: string; holds(inside: Inside, at: Point): boolean; by(from: number, moved: Point): number }
+  /** What lies there to be moved by a hand, so that the keyboard can move it too: the arrows move one, Space goes to the next and Backspace takes it loose. */
+  carries?: {
+    /** Said to somebody who hears the page: "atoms". */
+    called: string
+    all(inside: Inside): Program[]
+    named(inside: Inside, one: Program): string
+    /** Where it is, and how far its edge is from there. */
+    at(inside: Inside, one: Program): Point & { size: number }
+    move(inside: Inside, one: Program, by: Point): void
+    drop(inside: Inside, one: Program): void
+    loose(inside: Inside, one: Program): void
+  }
   /** What else is chosen under the picture, where the lesson left it open. */
   picks?(set: Readonly<Record<string, unknown>>, goal: Readonly<Record<string, unknown>>): readonly string[]
   /** A line of writing under the picture with the `held` numbers in it, such as an equation, each part as wide as what is over it. */
@@ -128,8 +140,8 @@ export interface Screen {
   tells?: Readonly<Record<string, Thing>>
   /** Where PhET writes numbers with a decimal. They are whole unless the question needs one. */
   numbers?(inside: Inside): Program[]
-  /** Shows the answer where there are too many settings to try. */
-  solve?(inside: Inside): void
+  /** Shows the answer where there are too many settings to try, or none. */
+  solve?(inside: Inside, goal: Readonly<Record<string, unknown>>): void
   /** What can be left out, because this lesson does not need it. */
   hide?: Readonly<Record<string, { says: Said; find(inside: Inside): Program; /** What nobody can change once it is left out, by its name in `set` or `tells`. */ holds?: readonly string[] }>>
 }
