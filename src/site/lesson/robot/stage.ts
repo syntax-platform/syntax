@@ -1,0 +1,53 @@
+// Draws the robot on its own small canvas, only while it moves and somebody looks.
+import { filmOf } from '../parts/stage3d/rest'
+import { drawRobot, MIDDLE } from './draw'
+import { moverOf, type Aim, type Pose } from './moves'
+
+/** How many units the canvas is high, and how far its soles are from its lower edge. */
+const SEEN = 150, GROUND = 9
+
+/** `before` runs just before each picture, and says whether there must be another one. */
+export function standRobot(on: HTMLCanvasElement, hidden: boolean, before: (dt: number) => boolean) {
+  const ink = on.getContext('2d')
+  const moves = moverOf({ hidden })
+  let [wide, high, wakes] = [0, 0, 0]
+  let pose: Pose | null = null
+  const film = filmOf((_, dt) => {
+    const goesOn = before(dt)
+    const next = moves.step(dt)
+    pose = next.pose
+    // A phone that is short of memory gives no canvas.
+    if (!ink) return goesOn
+    ink.setTransform(1, 0, 0, 1, 0, 0)
+    ink.clearRect(0, 0, on.width, on.height)
+    const scale = on.height / SEEN
+    ink.setTransform(scale, 0, 0, scale, on.width / 2, on.height - GROUND * scale)
+    drawRobot(ink, pose)
+    window.clearTimeout(wakes)
+    if (!next.more && !goesOn && next.wakes < 90) wakes = window.setTimeout(film.wake, next.wakes * 1000)
+    return next.more || goesOn
+  }, () => {})
+  return {
+    moves, wake: film.wake,
+    size(width: number, height: number) {
+      const sharp = Math.min(3, window.devicePixelRatio || 1)
+      if (wide === width * sharp && high === height * sharp) return
+      ;[wide, high] = [width * sharp, height * sharp]
+      Object.assign(on, { width: Math.round(wide), height: Math.round(high) })
+      film.wake()
+    },
+    /** Where a place on the screen is, as seen from its face. */
+    aimAt(x: number, y: number, box: DOMRect): Aim {
+      const unit = box.height / SEEN
+      return { x: (x - box.left - box.width / 2) / unit / 100, y: (y - (box.bottom - (GROUND + MIDDLE) * unit)) / unit / 100 }
+    },
+    /** The end of its finger on the screen. */
+    finger(box: DOMRect): { x: number; y: number } {
+      const unit = box.height / SEEN, side = pose && pose.left.points > pose.right.points ? -1 : 1, hand = pose && (side < 0 ? pose.left : pose.right)
+      const [x, y] = hand ? [Math.cos(hand.angle) * (hand.far + 14) * side, Math.sin(hand.angle) * (hand.far + 14)] : [60, 0]
+      return { x: box.left + box.width / 2 + x * unit, y: box.bottom - (GROUND + MIDDLE - y) * unit }
+    },
+    end() { window.clearTimeout(wakes); film.end() },
+  }
+}
+export type Standing = ReturnType<typeof standRobot>

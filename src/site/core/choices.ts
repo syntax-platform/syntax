@@ -94,8 +94,8 @@ export const LABS = {
   },
   readAloud: {
     id: 'readAloud',
-    title: 'Read Aloud',
-    description: 'A voice reads each page, and the words light up as they are said. Only for a course that has been recorded.',
+    title: 'The Robot',
+    description: 'A robot stands in each lesson. It reads the page aloud, points at what it speaks of, and says what comes of your answer.',
     rollout: 'opt-in',
   },
   fullLessons: {
@@ -128,6 +128,7 @@ export const SETTINGS = {
   working: { title: 'Solve Questions', options: ['paper', 'typed'], start: 'paper' },
   showPlan: { title: 'Show Plan', start: false },
   showHints: { title: 'Show Hints', start: false },
+  robot: { title: 'Robot', options: ['talks', 'quiet', 'away'], start: 'talks' },
   logoClickTarget: { title: 'Logo Opens', options: ['home', 'library'], start: 'home' },
 } as const satisfies Record<'theme' | 'sounds' | Exclude<keyof SitePrefs, SemaPref>, Setting>
 

@@ -2,7 +2,7 @@
 // Every user-scoped table references users(id) with explicit delete behavior, learner state is
 // normalized into per-user tables ready for row-level sync, and all timestamps use timestamptz.
 import { sql } from 'drizzle-orm'
-import { boolean, check, date, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, type AnyPgColumn } from 'drizzle-orm/pg-core'
+import { boolean, check, customType, date, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, type AnyPgColumn } from 'drizzle-orm/pg-core'
 import type { CourseDoc, OpCall } from '@syntax-platform/course'
 import type { Plan } from '@syntax-platform/course/plan'
 
@@ -17,6 +17,8 @@ const oneOf = (name: string, column: AnyPgColumn, words: readonly string[]) =>
   check(name, sql`${column} in (${sql.raw(words.map(word => `'${word}'`).join(', '))})`)
 /** A word out of a stored course, kept by Postgres in a column of its own so that no list has to open the whole course. */
 const fromCourse = (field: string) => sql.raw(`"document" ->> '${field}'`)
+
+const bytes = customType<{ data: Buffer }>({ dataType: () => 'bytea', fromDriver: value => Buffer.from(value as Uint8Array) })
 
 export const users = pgTable(
   'users',
@@ -84,6 +86,23 @@ export const courses = pgTable(
     index('courses_updated').on(table.updatedAt),
     oneOf('courses_link_access_known', table.linkAccess, ['none', 'viewer', 'commenter', 'editor']),
   ],
+)
+
+/** The sound of a sentence of a course (voice.ts). `id` is made from its words, so a sentence is recorded once for a course,
+ *  and again only when it is said in other words. It goes with the course. */
+export const recordings = pgTable(
+  'recordings',
+  {
+    courseId: text('course_id').notNull().references(() => courses.id, { onDelete: 'cascade' }),
+    id: text('id').notNull(),
+    audio: bytes('audio').notNull(),
+    /** When each word begins and ends, in seconds. */
+    words: jsonb('words').$type<[number, number][]>().notNull(),
+    /** For 30 moments a second, how loud it is and how wide the mouth is, each from 0 to 9. */
+    mouth: text('mouth').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+  },
+  table => [primaryKey({ columns: [table.courseId, table.id] }), index('recordings_id').on(table.id)],
 )
 
 /** What an AI planned to teach before it wrote it. It has the id of the course, which is made with the first lesson. */

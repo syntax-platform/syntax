@@ -1,0 +1,14 @@
+// The room the robot has in a lesson. It is there from the start, so nothing moves when the robot itself comes.
+import { lazy, Suspense, useEffect, useState } from 'react'
+import { whenIdle } from '../../core/whenIdle'
+import type { RobotLife, RobotProps } from './Robot'
+import './robot.css'
+
+const Robot = lazy(() => import('./Robot'))
+export const newLife = (): RobotLife => ({ met: false, row: 0, read: new Set(), said: '' })
+
+export function RobotPlace(props: RobotProps) {
+  const [ready, setReady] = useState(false)
+  useEffect(() => whenIdle(() => setReady(true)), [])
+  return <div className="sx-robot" data-testid="lesson-robot-place">{ready ? <Suspense fallback={null}><Robot {...props} /></Suspense> : null}</div>
+}

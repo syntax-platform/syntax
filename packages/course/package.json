@@ -66,6 +66,10 @@
       "types": "./dist/parts/*.d.ts",
       "import": "./dist/parts/*.js"
     },
+    "./aloud": {
+      "types": "./dist/aloud.d.ts",
+      "import": "./dist/aloud.js"
+    },
     "./plan": {
       "types": "./dist/plan.d.ts",
       "import": "./dist/plan.js"

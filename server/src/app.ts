@@ -24,6 +24,7 @@ import { reportRoutes } from './reports.ts'
 import { approve, asksForAdmin, clientOf, listConnections, oauthRoutes, revokeConnection, type OAuthUrls } from './oauth.ts'
 import type { Admin } from './admin.ts'
 import { arrive, bannedWords, isBanned } from './users.ts'
+import { voiceRoutes } from './voice.ts'
 
 type Env = { Variables: { caller: Caller; actor: Actor } }
 
@@ -117,6 +118,7 @@ export function createApp(
   })
   app.route('/api/reports', reportRoutes(db, auth.origins))
   app.route('/', oauthRoutes(db, urls))
+  app.route('/api/voice', voiceRoutes(db))
   app.get('/api/reference', act('list_lesson_types'))
   app.get('/api/reference/:types', act('read_lesson_types'))
   app.post('/api/check-course', act('check_course'))

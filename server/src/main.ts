@@ -13,6 +13,7 @@ import { log } from './log.ts'
 import { mountMcp } from './mcp.ts'
 import { sweepTokens } from './oauth.ts'
 import { sweepReports } from './reports.ts'
+import { startVoice } from './voice.ts'
 
 const env = process.env
 const auth = {
@@ -44,6 +45,7 @@ purgeReports()
 setInterval(purgeReports, 60 * 60_000).unref()
 setInterval(() => void sweepTokens(db).catch(error => log('error', 'oauth.sweep_failed', { error: String(error) })), 60 * 60_000).unref()
 const live = new Live(db, auth)
+const stopVoice = env.VOICE_URL ? startVoice(db, env.VOICE_URL) : undefined
 
 // SYNTAX_BACKUP_DIR: a copy of a PGlite database once a day (and at start), the newest 14 kept.
 const backupDir = env.SYNTAX_BACKUP_DIR
@@ -97,6 +99,7 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const)
       process.exit(1)
     }, 10_000).unref()
     live.close()
+    stopVoice?.()
     sockets.close()
     server.closeIdleConnections?.()
     void stopHearing?.()

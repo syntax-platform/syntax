@@ -1,5 +1,5 @@
 import { memo, useEffect, useId, useRef, useState } from 'react'
-import { Keyboard, Lightbulb, ListOrdered, MoreHorizontal, PencilLine, SquareFunction, RotateCcw, SquarePen, Volume2, VolumeX } from 'lucide-react'
+import { Bot, Keyboard, Lightbulb, ListOrdered, MoreHorizontal, PencilLine, SquareFunction, RotateCcw, SquarePen, Volume2, VolumeX } from 'lucide-react'
 import { ConfirmDialog } from '../../ui/dialog'
 import { MenuItem, MenuPanel } from '../../ui/menu'
 import { Sheet } from '../../ui/sheet'
@@ -14,6 +14,9 @@ const KEYS: readonly [string, string][] = [
   ['Escape', 'Close what is open, then leave the lesson'],
 ]
 
+/** One press goes to the next. */
+const ROBOT = { talks: { name: 'Talks', next: 'quiet' }, quiet: { name: 'Quiet', next: 'away' }, away: { name: 'Away', next: 'talks' } } as const
+
 export interface LessonMenuProps {
   soundOn: boolean
   onSoundChange?: (next: boolean) => void
@@ -27,6 +30,8 @@ export interface LessonMenuProps {
   full?: { prefs: FullPrefs; onChange: (patch: Partial<FullPrefs>) => void } | null
   /** The Hint button of the bar, on or off. */
   hints?: { on: boolean; onToggle: () => void } | null
+  /** The robot that stands in the lesson. */
+  robot?: { is: FullPrefs['robot']; onChange: (next: FullPrefs['robot']) => void } | null
   /** Nothing has been done yet, so there is nothing to start over. */
   fresh: boolean
   /** In a course that has a formula sheet: F opens it, and so does a row here where the bar has no room for its key. */
@@ -35,7 +40,7 @@ export interface LessonMenuProps {
 }
 
 /** The three dots: what a learner needs now and then. Leaving is the Close button's job, not a row here. */
-export const LessonMenu = memo(function LessonMenu({ soundOn, onSoundChange, questionSide, onQuestionSideChange, askSides, working, full, hints, fresh, formulas, onStartOver }: LessonMenuProps) {
+export const LessonMenu = memo(function LessonMenu({ soundOn, onSoundChange, questionSide, onQuestionSideChange, askSides, working, full, robot, hints, fresh, formulas, onStartOver }: LessonMenuProps) {
   const [open, setOpen] = useState<'menu' | 'restart' | 'keys' | null>(null)
   const [sides, setSides] = useState<Sides>('none')
   const button = useRef<HTMLButtonElement>(null)
@@ -111,6 +116,11 @@ export const LessonMenu = memo(function LessonMenu({ soundOn, onSoundChange, que
         {hints ? (
           <MenuItem icon={<Lightbulb size={16} strokeWidth={2} />} hint={hints.on ? 'On' : 'Off'} onSelect={() => { close(); hints.onToggle() }} testId="lesson-menu-hints">
             Show Hints
+          </MenuItem>
+        ) : null}
+        {robot ? (
+          <MenuItem icon={<Bot size={16} strokeWidth={2} />} hint={ROBOT[robot.is].name} onSelect={() => { close(); robot.onChange(ROBOT[robot.is].next) }} testId="lesson-menu-robot">
+            Robot
           </MenuItem>
         ) : null}
         {working ? (

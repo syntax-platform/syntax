@@ -1,0 +1,35 @@
+/* The robot in a lesson (Robot.tsx). Its place keeps its room; its picture is larger than that and takes no presses. */
+.sx-robot { z-index: 1; --tall: 124px; --room: 92px; position: absolute; bottom: 24px; width: var(--room); height: 56px; right: calc(50% + var(--key-half, 170px) + 22px); }
+.sx-lesson-shelf:has(> .sx-turn-back[data-near]) > .sx-robot { right: calc(50% + var(--key-half, 170px) + 74px); }
+.sx-robot-press { position: absolute; inset: auto 0 0; height: calc(var(--tall) * .66); padding: 0; border: 0; border-radius: 20px; background: none; cursor: pointer; animation: sx-lesson-fade 160ms ease-out backwards; }
+.sx-robot-press:focus-visible { outline: 3px solid var(--sx-focus, currentColor); outline-offset: 2px; }
+.sx-robot-press > canvas { position: absolute; left: 50%; bottom: calc(var(--tall) * -.06); width: calc(var(--tall) * 1.5); height: var(--tall); transform: translateX(-50%); pointer-events: none; }
+.sx-robot-quiet { position: absolute; right: -2px; bottom: 0; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 12px; background: var(--sx-bg); color: var(--sx-ink-2, var(--sx-ink)); box-shadow: 0 0 0 1.5px var(--sx-tint-3); }
+.sx-robot-quiet svg { width: 14px; height: 14px; }
+
+/* With a free edge beside the page (a page that is wide has none) it stands there, and is large. */
+@media (min-width: 1240px) and (min-height: 620px) {
+  .sx-lesson-frame:not([data-book], [data-holds]) > .sx-lesson-shelf > .sx-robot.sx-robot { --tall: 232px; --room: 150px; right: calc(50% + var(--lesson-w) / 2 + 46px); }
+}
+@media (max-width: 639px) {
+  .sx-robot, .sx-lesson-shelf:has(> .sx-turn-back[data-near]) > .sx-robot { --tall: 84px; --room: 74px; right: calc(var(--side) - 8px); bottom: calc(clamp(10px, 2.3svh, 16px) + env(safe-area-inset-bottom, 0px)); }
+  .sx-lesson-shelf:has(> .sx-robot) > .sx-key { width: calc(100% - 78px); margin-right: 78px; }
+  .sx-lesson-shelf:has(> .sx-robot):has(> .sx-turn-back[data-near]) > .sx-key { width: calc(100% - 146px); margin-inline: 68px 78px; }
+}
+/* On a phone held sideways the key is in a column beside the page, and it stands on top of that. */
+@media (min-width: 640px) and (max-height: 500px) {
+  .sx-lesson-shelf > .sx-robot.sx-robot.sx-robot.sx-robot { --tall: 92px; position: relative; inset: auto; flex: none; align-self: flex-end; height: 62px; margin: 22px 26px 14px auto; }
+}
+/* In the bar of a page that fills the screen it stands first among the keys. */
+.sx-foot-bar-keys > .sx-robot.sx-robot { --tall: 74px; --room: 72px; position: relative; inset: auto; flex: none; height: 48px; }
+
+/* ---- What it draws on the page while it reads (ink.ts) ---- */
+::highlight(sx-unsaid) { color: color-mix(in srgb, var(--sx-ink) 42%, transparent); }
+.sx-lesson-page:has(> .sx-robot-ink) { position: relative; isolation: isolate; }
+.sx-robot-ink { position: absolute; inset: 0; color: var(--accent, var(--sx-accent)); pointer-events: none; }
+.sx-robot-ink > * { position: absolute; top: 0; left: 0; opacity: 0; }
+.sx-robot-mark { z-index: 1; border-radius: 7px; background: color-mix(in srgb, currentColor 20%, transparent); mix-blend-mode: multiply; transform-origin: left; transition: opacity 160ms; }
+:root[data-theme='dark'] .sx-robot-mark { background: color-mix(in srgb, currentColor 34%, transparent); mix-blend-mode: screen; }
+.sx-robot-ink > canvas { z-index: 1; transition: opacity 200ms; }
+.sx-robot-ink > [data-shown] { opacity: 1; }
+.sx-robot-spark { z-index: 2; width: 10px; height: 10px; margin: -5px; border-radius: 5px; background: rgb(255 184 51); }
