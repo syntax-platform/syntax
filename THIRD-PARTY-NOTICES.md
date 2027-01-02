@@ -521,7 +521,7 @@ Markdown on a lesson page is read by these installed packages, unchanged. Both a
 
 ## The voice of the lessons
 
-Lessons are read aloud by **Kokoro-82M**, by hexgrad (https://huggingface.co/hexgrad/Kokoro-82M, https://github.com/hexgrad/kokoro), under the Apache License 2.0, whose text stands above under WinBox. `server/voice` uses it as an installed package with its voice `af_heart`; the model and the voice are unchanged. `sound_of` in `server/voice/say.py` is adapted from `KModel.forward_with_tokens` of that package: between choosing how long and how high each sound is and making the sound, it changes both by our own profile.
+Lessons are read aloud by **Kokoro-82M**, by hexgrad (https://huggingface.co/hexgrad/Kokoro-82M, https://github.com/hexgrad/kokoro), under the Apache License 2.0, whose text stands above under WinBox. `server/voice/make_model.py` cuts the model into three parts for onnxruntime, with its weights and its voice `af_heart` unchanged. `sound_of` and `parts_of` in `server/voice/say.py` are adapted from `KModel.forward_with_tokens` and `KPipeline.en_tokenize` of that package: between choosing how long and how high each sound is and making the sound, it changes both by our own profile.
 
 ## Tools the website is built with
 

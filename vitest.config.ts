@@ -20,12 +20,7 @@ const NODE_UNIT_TESTS = [
   'src/site/__tests__/sema-renderer.test.ts',
   'src/site/pixelCards/scenes.pixels.test.ts',
   'address.test.ts',
-  'scripts/clearing.test.ts',
-  'scripts/dev-home.test.ts',
-  'scripts/feature-clip.test.ts',
-  'scripts/release.test.ts',
-  'scripts/whats-new.test.ts',
-  'scripts/speed-report.test.ts',
+  'scripts/*.test.ts',
 ]
 
 export default defineConfig(({ mode }) => {

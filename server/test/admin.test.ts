@@ -3,7 +3,8 @@
 import assert from 'node:assert/strict'
 import { after, before, it } from 'node:test'
 import { sql } from 'drizzle-orm'
-import { hearAdmin, type AdminSystem } from '../src/admin.ts'
+import { createServer } from 'node:http'
+import { hearAdmin, openAdminSystem, type AdminSystem } from '../src/admin.ts'
 import { events } from '../src/events.ts'
 import { publicMakerId } from '../src/users.ts'
 import { ADMIN, sampleCourse, setup } from './helpers.ts'
@@ -61,6 +62,25 @@ it('says so when the admin system is not answering, and has none of it where the
   assert.deepEqual((await without.call('POST', '/api/admin/who', ADMIN, {})).body, { power: null })
   assert.equal((await without.call('POST', '/api/admin/overview', ADMIN, {})).status, 404)
   await without.close()
+})
+
+it('waits for an admin system that sleeps, and sends nothing twice', async () => {
+  const got: string[] = []
+  const server = createServer((req, res) => {
+    let body = ''
+    req.on('data', part => { body += part }).on('end', () => { got.push(`${req.method} ${req.url} ${body}`); if (req.url === '/breaks') req.socket.destroy(); else res.end('{}') })
+  })
+  const listens = (port: number) => new Promise<number>(ok => server.listen(port, '127.0.0.1', () => ok((server.address() as { port: number }).port)))
+  const port = await listens(0)
+  await new Promise(ok => server.close(ok))
+  const sleeper = (await openAdminSystem(`http://127.0.0.1:${port}`, t.db, {} as never, [], ''))!
+  const answer = sleeper(new Request('http://admin/portal/set_admin', { method: 'POST', body: '{"admin":true}' }))
+  await new Promise(ok => setTimeout(ok, 700))
+  await listens(port)
+  assert.equal((await answer).status, 200)
+  await assert.rejects(sleeper(new Request('http://admin/breaks', { method: 'POST', body: '1' })))
+  assert.deepEqual(got, ['POST /portal/set_admin {"admin":true}', 'POST /breaks 1'])
+  server.closeAllConnections(); server.close()
 })
 
 it('a ban stops making, AI and what was published, leaves learning, and ends by itself', async () => {

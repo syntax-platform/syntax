@@ -164,11 +164,12 @@ test('a voice that fails holds nobody up, and goes on when it is back', async ()
   } finally { await close() }
 })
 
-test('a voice that starts again says every sentence once it is there, the first ones too', async () => {
+test('a voice that sleeps is waited for while it wakes, and says every sentence once it is there', async () => {
   const { voice, ask, close } = await speaking()
   try {
     await voice.goes()
-    for (let n = 0; n < 4; n++) assert.equal((await ask(['First.', 'Second.'], 'user_a')).recordings[0], null)
+    // Nobody is held longer than usual, and told to ask again.
+    assert.deepEqual(await ask(['First.', 'Second.'], 'user_a'), { recordings: [null, null], more: true })
     await voice.comes()
     assert.ok((await ask(['First.', 'Second.'], 'user_a')).recordings[0])
   } finally { await close() }

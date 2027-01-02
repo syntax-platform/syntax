@@ -5,6 +5,7 @@ import type { Db } from './db/index.ts'
 import type { AuthConfig } from './auth.ts'
 import { events, fail, type Fail } from './events.ts'
 import { log } from './log.ts'
+import { askAwake } from './wakes.ts'
 import { arrive, isBanned, type Account } from './users.ts'
 
 export type Power = 'owner' | 'admin'
@@ -58,11 +59,15 @@ export async function openAdminSystem(at: string | undefined, db: Db, auth: Auth
   if (!at) return null
   if (at.startsWith('file:')) return ((await import(at)) as { beside(db: Db, auth: AuthConfig, owners: readonly string[], site: string): Promise<AdminSystem> }).beside(db, auth, owners, site)
   const base = at.replace(/\/+$/, '')
-  return request => {
+  return async request => {
     const { pathname, search } = new URL(request.url)
-    return fetch(new Request(base + pathname + search, request), { signal: AbortSignal.timeout(25_000) })
+    const { method, headers } = request
+    return askAwake(base + pathname + search, { method, headers, body: request.body && await request.text() }, WAITS)
   }
 }
+
+/** It sleeps while nobody has the portal open, and wakes in about 5 seconds. The app waits 20 for the portal (portal.ts). */
+const WAITS = { wakesMs: 15_000, takesMs: 25_000 }
 
 /** What the admin system tells open pages about, once its change is saved. Anything else it says is not listened to. */
 const HEARD = new Set(['unpublished', 'course', 'access', 'run', 'connection_revoked'])

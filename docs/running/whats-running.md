@@ -26,7 +26,7 @@ On a phone, the same workflow with **Do it** ticked. It changes one part at a ti
 | State | What it is |
 |---|---|
 | `beta` | What we want now: Beta for everybody, and everything else sleeps when unused, leads to Beta, or is off |
-| `quiet` | The same for the least money: no new Betas by themselves |
+| `quiet` | The same for the least money: no voice, and no new Betas by themselves |
 | `stable` | 1.0. It is refused until the owner opens Stable with the repository variable `STABLE_OPEN` |
 
 It never deletes a database or a disk, never pays, and never opens Stable.

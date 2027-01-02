@@ -35,6 +35,7 @@ Set these variables per environment on the `syntax-server` service:
 | `SYNTAX_ORIGINS` | Comma-separated browser origins the server answers, with no trailing slash, such as `https://app.syntax1.one,https://beta.syntax1.one`. Both stay while `app.syntax1.one` can be turned on |
 | `SYNTAX_ADMIN_USER_IDS` | Comma-separated Clerk user ids of Syntax's owners, who see [the portal](admin.md) |
 | `SYNTAX_ADMIN_URL` | `production` only: where the admin system is on the private network, `http://syntax-admin.railway.internal:8080`. Left out, nobody can run Syntax from inside it |
+| `VOICE_URL` | Where the voice is: `http://syntax-voice.railway.internal:8880`. Left out, no lesson speaks. `npm run running` sets it |
 | `SYNTAX_RATE_LIMIT_MAX` | Optional requests per IP per minute (default `240`, `0` disables) |
 
 Migrations in `server/drizzle/` run automatically when the container starts.
@@ -52,6 +53,21 @@ The rest is set on the `syntax-server` service itself (Railway stops reading `ra
 | Healthcheck | `/health`, 30 seconds |
 | Overlap, draining | 30 and 15 seconds |
 | Restart | On failure, 5 times |
+
+### The voice
+
+`syntax-voice` is what makes the sound of a lesson ([serve.py](../../server/voice/serve.py)). Only `syntax-server` reaches it, on the private network, and it has no domain. Nothing may ask it anything unless somebody needs a sentence: every question keeps it awake about 10 minutes. `npm run running -- voice off` stops its use ([whats-running.md](whats-running.md)).
+
+| Setting | Value |
+|---|---|
+| Branch, Root Directory, Dockerfile path | `stable`, `/server/voice`, `Dockerfile` |
+| Watch Paths | `/server/voice/**` |
+| Serverless (sleeps when unused) | On |
+| Healthcheck | `/`, 120 seconds |
+| Limits | 1 GB and 2 processors |
+| Variables | `PORT=8880` |
+
+The server writes `voice.slept` with how many minutes it was awake, and stops asking after 6 hours awake in a day (`voice.enough_today`).
 
 ## 4. Bind custom domains
 
