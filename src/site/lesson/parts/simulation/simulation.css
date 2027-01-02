@@ -14,8 +14,50 @@
 .sx-simulation-grow:focus-visible { outline: 2px solid var(--sx-accent); outline-offset: -2px; }
 @media (hover: hover) {
   .sx-simulation-credit a:hover { text-decoration: underline; }
+  .sx-simulation[data-alone] .sx-simulation-credit:hover { opacity: .8; }
   .sx-simulation-grow:hover { background: var(--sx-tint-1); }
+  .sx-simulation-part > button:not(:disabled):hover { background: var(--sx-tint-2); }
 }
+/* A drawing that stands alone wears the colours of the page, and its credit is under it. */
+.sx-simulation[data-alone] { --shape: 1.5; --wear-paper: var(--sx-tint-1); --wear-ink: var(--sx-ink); --wear-quiet: #8b93a3; --wear-one: var(--sx-accent); --wear-two: #d9601a; }
+:root[data-theme='dark'] .sx-simulation[data-alone] { --wear-two: #ff9d57; }
+@media (max-width: 639px) { .sx-simulation[data-alone] { --shape: 1.28; } }
+@media (max-width: 639px) and (min-height: 690px) { .sx-simulation[data-alone] { --shape: 1.1; } }
+.sx-simulation[data-alone] .sx-simulation-stage { background: var(--wear-paper); box-shadow: none; }
+.sx-simulation[data-alone] iframe { transition: opacity 180ms ease-out; }
+.sx-simulation[data-alone]:not([data-state='open']) iframe { opacity: 0; }
+.sx-simulation[data-alone] .sx-simulation-foot { display: none; }
+.sx-simulation[data-alone] .sx-simulation-credit { bottom: 10px; left: 14px; height: auto; font-family: inherit; font-size: 12px; color: var(--sx-ink); opacity: .38; mix-blend-mode: normal; }
+/* A line that belongs to the picture stands on the same ground, each part under its own. */
+.sx-simulation[data-line] { --shape: 1.9; border-radius: 16px; background: var(--wear-paper); }
+@media (max-width: 639px) { .sx-simulation[data-line] { --shape: 1.45; } }
+.sx-simulation[data-line] .sx-simulation-stage { background: none; border-radius: 16px 16px 0 0; }
+.sx-simulation[data-line] .sx-simulation-credit { top: 10px; bottom: auto; }
+.sx-simulation[data-alone] .sx-simulation-credit[data-at='top right'] { top: 10px; right: 14px; bottom: auto; left: auto; }
+.sx-simulation-line { display: grid; align-items: center; padding: 4px 0 10px; }
+.sx-simulation-part { position: relative; display: grid; justify-items: center; }
+.sx-simulation-part[data-joined]::before { content: '+'; position: absolute; top: 50%; left: 0; transform: translate(-50%, -52%); color: var(--sx-ink-muted); font-size: 20px; font-weight: 600; }
+.sx-simulation-part > button { display: grid; place-items: center; width: 100%; max-width: 76px; height: 44px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--sx-accent); cursor: pointer; touch-action: manipulation; }
+.sx-simulation-part > button:disabled { opacity: .25; cursor: default; }
+.sx-simulation-part > button svg { width: 22px; height: 22px; stroke-width: 2.6; }
+.sx-simulation-part > span { display: inline-flex; align-items: center; gap: 3px; font-size: 22px; font-weight: 600; white-space: nowrap; }
+.sx-simulation-part input { box-sizing: border-box; width: 32px; height: 40px; padding: 0; border: 0; border-radius: 10px; outline: 0; background: color-mix(in srgb, var(--sx-accent) 15%, transparent); color: var(--sx-accent); font: inherit; font-weight: 700; font-variant-numeric: tabular-nums; text-align: center; caret-color: transparent; }
+.sx-simulation-part input:focus-visible { box-shadow: 0 0 0 2px var(--wear-paper), 0 0 0 4px var(--sx-ink); }
+.sx-simulation-formula sub { font-size: .68em; line-height: 0; }
+.sx-simulation-sign { color: var(--sx-ink-muted); font-size: 24px; font-weight: 600; text-align: center; }
+@media (max-width: 639px) {
+  .sx-simulation-line:has(> :nth-child(5)) .sx-simulation-part > span { gap: 2px; font-size: 19px; }
+  .sx-simulation-line:has(> :nth-child(5)) input { width: 25px; }
+}
+@media (max-width: 400px) { .sx-simulation-line:has(> :nth-child(5)) .sx-simulation-part > span { font-size: 17px; } }
+/* What is changed stands right under the picture on a phone, before the steps, so both are seen while it is changed. */
+.sx-simulation-do[data-alone] { display: flex; flex-direction: column; }
+.sx-simulation-do[data-alone] > :not(.sx-simulation-steps) { order: -1; margin: 16px 0 0; }
+.sx-simulation-do[data-alone] > .sx-simulation-type { flex-wrap: nowrap; justify-content: space-between; line-height: 1.3; }
+.sx-simulation-do[data-alone] > .sx-simulation-type > span { flex: none; }
+.sx-simulation-do[data-alone] > .sx-simulation-type > label { color: var(--sx-ink-muted); font-size: 15px; font-weight: 500; }
+.sx-simulation-do[data-alone] > .sx-simulation-type:has(small) { flex-wrap: wrap; }
+.sx-simulation-choose { margin-bottom: 24px; }
 /* What to do, one thing after the other: a line leads from each number to the next. */
 .sx-simulation-steps { --dot: 30px; counter-reset: step; display: grid; margin: 16px 0 24px; padding: 0; list-style: none; font-size: 18px; font-weight: 500; line-height: 1.45; text-wrap: pretty; }
 .sx-simulation-steps > li { counter-increment: step; position: relative; display: grid; grid-template-columns: var(--dot) minmax(0, 1fr); gap: 14px; padding-bottom: 24px; }
@@ -24,12 +66,18 @@
 .sx-simulation-steps > li:not(:last-child)::after { content: ''; position: absolute; top: calc(var(--dot) + 5px); bottom: 5px; left: calc(var(--dot) / 2 - 1px); width: 2px; border-radius: 1px; background: var(--sx-tint-2); }
 .sx-simulation-steps > li > * { padding-top: calc((var(--dot) - 1.45em) / 2); }
 .sx-simulation-steps p { margin: 0; }
+/* One thing to know is no list. */
+.sx-simulation-steps > li:only-child { display: block; }
+.sx-simulation-steps > li:only-child::before { content: none; }
+.sx-simulation-steps > li:only-child > * { padding: 0; }
+.sx-simulation[data-alone] ~ .sx-simulation-do > .sx-simulation-steps:has(> li:only-child) { margin: 14px 0 20px; color: var(--sx-ink-muted); font-size: 16px; }
 /* Under the steps, and only where the question needs a decimal. */
 .sx-simulation-type { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 24px; font-size: 17px; font-weight: 600; }
-.sx-simulation-type > span { display: inline-flex; align-items: center; gap: 2px; box-sizing: border-box; height: 48px; padding: 0 14px; border-radius: 14px; background: var(--sx-tint-1); box-shadow: inset 0 0 0 1.5px var(--sx-tint-3); font-size: 19px; }
+.sx-simulation-type > span { display: inline-flex; align-items: center; gap: 5px; box-sizing: border-box; height: 48px; padding: 0 14px; border-radius: 14px; background: var(--sx-tint-1); box-shadow: inset 0 0 0 1.5px var(--sx-tint-3); font-size: 19px; }
+.sx-simulation-type > span[data-unit='°'] { gap: 0; }
 .sx-simulation-type > span:focus-within { box-shadow: inset 0 0 0 2px var(--sx-ink); }
 .sx-simulation-type > span[data-wrong] { box-shadow: inset 0 0 0 2px var(--sx-again, #b7791f); }
-.sx-simulation-type input { width: 5ch; padding: 0; border: 0; outline: 0; background: none; color: inherit; font: inherit; font-variant-numeric: tabular-nums; text-align: right; }
+.sx-simulation-type input { width: 5ch; height: 44px; padding: 0; border: 0; outline: 0; background: none; color: inherit; font: inherit; font-variant-numeric: tabular-nums; text-align: right; }
 .sx-simulation-type > span > input:focus-visible { outline: none; box-shadow: none; }
 .sx-simulation-type small { flex-basis: 100%; font-size: 15px; font-weight: 500; }
 .sx-simulation-failed { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px; background: var(--sx-tint-1); text-align: center; }
@@ -82,10 +130,19 @@
   .sx-simulation-check-word { display: none; }
 }
 
+/* A low phone: a lower picture, and the number at the left, clear of the arrow that leads down. */
+@media (max-width: 639px) and (max-height: 600px) {
+  .sx-simulation[data-alone] { --shape: 1.5; }
+  .sx-simulation[data-line] { --shape: 1.95; }
+  .sx-simulation-do[data-alone] > .sx-simulation-type { flex-direction: row-reverse; justify-content: flex-end; }
+}
+
 /* On a computer the words stand at its left, so both are seen at once while it is moved. */
 @media (min-width: 1100px) and (min-height: 560px) {
   .sx-lesson-group.sx-simulation-page { --wide: min(1240px, 100vw - 96px); display: grid; grid-template: auto 1fr / minmax(280px, 340px) minmax(0, 1fr); column-gap: 40px; align-items: start; width: var(--wide); margin-left: calc(50% - var(--wide) / 2); }
   .sx-simulation-page > .sx-simulation { grid-area: 1 / 2 / 3 / 3; width: min(100%, (100dvh - 300px) * var(--shape)); margin: 0 auto 0 0; }
   .sx-simulation-page > :not(.sx-simulation) { grid-column: 1; }
   .sx-lesson-column .sx-simulation-page > .sx-question { text-align: left; }
+  .sx-simulation-do[data-alone] > :not(.sx-simulation-steps) { order: 0; margin: 0 0 24px; }
+  .sx-simulation-do[data-alone] > .sx-simulation-type { flex-wrap: wrap; justify-content: flex-start; }
 }

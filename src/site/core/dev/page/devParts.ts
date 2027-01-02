@@ -12,6 +12,7 @@ export const useDev = (): DevDo => useContext(DevContext)!
 
 /** The pages of Syntax's own frame that are only in Dev (sitePages.tsx). */
 export const DEV_PAGES = [
+  { path: '/dev/catalogue', name: 'Catalogue', about: 'Every lesson type' },
   { path: '/dev/parts', name: 'Questions', about: 'Ways to answer' },
   { path: '/dev/ui', name: 'Controls', about: 'Buttons, menus' },
   { path: '/dev/popups', name: 'Pop-ups', about: 'One over another' },

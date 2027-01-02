@@ -1,5 +1,30 @@
 [
   {
+    "id": "v1.0.0-beta.36",
+    "version": "v1.0.0-beta.36",
+    "date": "2027-01-02",
+    "name": "Lenses, Light and pH",
+    "by": [
+      "jacubDev"
+    ],
+    "changes": [
+      {
+        "title": "Lenses and Mirrors",
+        "text": "Move a pencil and see where a mirror or lens puts its image.",
+        "icon": "simulation"
+      },
+      {
+        "title": "Type or Drag",
+        "text": "Type the number, or drag the picture until it is right.",
+        "icon": "working"
+      }
+    ],
+    "fixes": [
+      "Wrong science answers say what the light or water did.",
+      "Coding courses give more practice before you write alone."
+    ]
+  },
+  {
     "id": "v1.0.0-beta.35",
     "version": "v1.0.0-beta.35",
     "date": "2027-01-02",

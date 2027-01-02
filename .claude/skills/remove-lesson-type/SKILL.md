@@ -10,7 +10,7 @@ because a course is somebody's work and losing one is the worst thing we can do 
 
 ## Step 1: end it, the same day
 
-1. In `packages/course/src/offered.ts`, change its line to `ended`, with how it could be passed without thinking, and `instead`:
+1. In `packages/course/src/lesson-types/subjects.ts`, change its line to `ended`, with how it could be passed without thinking, and `instead`:
    what to use now. An AI that asks for it is told both.
 2. Remove it from what AIs read: `grep -rn "<type>" packages/mcp/guidance`. An example they can still see is one they will copy.
 3. Add it to the list in `packages/course/test/offered-list.test.ts`.
@@ -40,7 +40,7 @@ Only when no saved page uses it. Until then the code stays, because without it t
    - its folder in `src/site/lesson/parts/` or `types/`;
    - its lines in `src/site/course/pages.tsx`, `src/site/pages/DevPartsPage.tsx`, `packages/course/src/point.ts` and
      `src/showcase/`;
-   - its tests, its line in `offered.ts`, and what `docs/` says of it;
+   - its tests, its line in `lesson-types/subjects.ts`, and what `docs/` says of it;
    - its line in the lists of both lesson type rule tests.
 4. **Look before each deletion.** Some folders are shared. `choose-many/inPicture.ts`, `plot/` and `drawing/` are used by types that
    stay. Move what is shared to `parts/core` first.

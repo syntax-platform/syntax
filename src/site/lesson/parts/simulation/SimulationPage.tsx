@@ -1,12 +1,15 @@
 // A PhET simulation that is changed until it shows what is asked. Its file is ours to serve (scripts/simulations.mjs), and
 // it runs shut in: it cannot read anything of Syntax. It says when somebody takes hold of it, and on Check what stands in
 // it now (inside.ts in the course package). The course core judges that, like any other answer.
-import { useEffect, useId, useRef, useState } from 'react'
-import { Check, Maximize2, X } from 'lucide-react'
-import { simulationAt, SimulationAnswer, typedOn, type SimulationInput } from '@syntax-platform/course'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { Check, ChevronDown, ChevronUp, Maximize2, X } from 'lucide-react'
+import { COLOURS, controlsOn, lineOn, simulationAt, SimulationAnswer, type Colours, type Control, type SimulationInput, type SimulationLine } from '@syntax-platform/course'
 import { Button, IconButton } from '../../../ui/action'
 import { Key } from '../../../ui/key'
+import { CapsuleControl } from '../../../ui/tabs'
+import { useShownTheme } from '../../../core/theme/colorMode'
 import type { PageContext } from '../../../course/pageTypes'
+import { bringIn } from '../code/bringIn'
 import { LessonWords } from '../core/LessonWords'
 import { Question } from '../core/Question'
 import { addressOf } from './ahead'
@@ -14,19 +17,22 @@ import './simulation.css'
 
 /** A slow phone needs several seconds for 3 MB of program. After this it is not coming. */
 const PATIENCE_MS = 30_000
+/** No browser keeps its program for a time without a network. */
+const OFFLINE_MS = 3000
 /** It answers in a few milliseconds, unless it is in the middle of something long. */
 const ANSWERS_MS = 2000
 
 /** What the frame said, or null for anything that is not a message of ours or of PhET's own start. */
-function heardFrom(data: unknown): { said: 'open' | 'touched' } | { said: 'at'; at: number } | { said: 'now'; now: SimulationAnswer['now'] } | null {
+function heardFrom(data: unknown): { said: 'open' | 'stands' | 'touched' } | { said: 'at'; at: SimulationAnswer['now'] } | { said: 'now'; now: SimulationAnswer['now'] } | null {
   if (typeof data !== 'string') return null
   let told: { type?: unknown; syntax?: unknown; now?: unknown; at?: unknown }
   try { told = JSON.parse(data) ?? {} } catch { return null }
   if (told.type === 'load') return { said: 'open' }
   if (told.syntax === 'touched') return { said: 'touched' }
-  if (told.syntax === 'at') return typeof told.at === 'number' ? { said: 'at', at: told.at } : null
-  const read = told.syntax === 'now' ? SimulationAnswer.shape.now.safeParse(told.now) : null
-  return read?.success ? { said: 'now', now: read.data } : null
+  if (told.syntax === 'stands') return { said: 'stands' }
+  if (told.syntax !== 'at' && told.syntax !== 'now') return null
+  const read = SimulationAnswer.shape.now.safeParse(told[told.syntax])
+  return !read.success ? null : told.syntax === 'at' ? { said: 'at', at: read.data } : { said: 'now', now: read.data }
 }
 
 const Steps = ({ steps }: { steps: string[] }) => (
@@ -34,7 +40,7 @@ const Steps = ({ steps }: { steps: string[] }) => (
 )
 
 /** A decimal is hard to stop on with a hand, so it can be typed. The box says what the hand does, and the other way round. */
-function TypeIt({ typed: { label, unit, from, to }, at, put, shut }: { typed: NonNullable<ReturnType<typeof typedOn>>; at: number | null; put: (to: number) => void; shut: boolean }) {
+function TypeIt({ label, unit, from, to, at, put, shut }: { label: string; unit: string; from: number; to: number; at: number | null; put: (to: number) => void; shut: boolean }) {
   const id = useId()
   const [writing, setWriting] = useState<string | null>(null)
   const number = Number(writing?.trim().replace(',', '.').replace('\u2212', '-') || NaN)
@@ -42,7 +48,7 @@ function TypeIt({ typed: { label, unit, from, to }, at, put, shut }: { typed: No
   return (
     <div className="sx-simulation-type">
       <label htmlFor={id}>{label}</label>
-      <span data-wrong={wrong || undefined}>
+      <span data-wrong={wrong || undefined} data-unit={unit}>
         <input id={id} inputMode="decimal" autoComplete="off" readOnly={shut} aria-invalid={wrong || undefined} aria-describedby={wrong ? `${id}-range` : undefined}
           value={writing ?? (at === null ? '' : String(Number(at.toFixed(Math.abs(at) < 1 ? 3 : 1))))}
           onFocus={event => event.currentTarget.select()}
@@ -57,6 +63,59 @@ function TypeIt({ typed: { label, unit, from, to }, at, put, shut }: { typed: No
       {wrong && <small id={`${id}-range`} role="status">From {from} to {to}</small>}
     </div>
   )
+}
+
+const titled = (word: string) => word.replace(/(^|[- ])(.)/g, (_, gap: string, letter: string) => (gap === '-' ? ' ' : gap) + letter.toUpperCase())
+function Controls({ controls, at, put, shut }: { controls: Control[]; at: SimulationAnswer['now']; put: (name: string, to: number | string) => void; shut: boolean }) {
+  return controls.map(control => {
+    const { name, label } = control, now = at[name]
+    return 'of' in control
+      ? <CapsuleControl key={name} className="sx-simulation-choose" ariaLabel={label} disabled={shut} value={String(now ?? '')} choices={control.of.map(value => ({ value, label: titled(value) }))} onChange={to => put(name, to)} />
+      : <TypeIt key={name} {...control} at={typeof now === 'number' ? now : null} put={to => put(name, to)} shut={shut} />
+  })
+}
+
+/** "CO2" with its 2 below the line. */
+const Formula = ({ of }: { of: string }) => <span className="sx-simulation-formula">{of.split(/(\d+)/).map((part, i) => (i % 2 ? <sub key={i}>{part}</sub> : part))}</span>
+
+/** An equation whose numbers are set in it, each part under what it is about in the picture. */
+function LineOf({ line, at, put, shut, judged }: { line: SimulationLine; at: SimulationAnswer['now']; put: (name: string, to: number) => void; shut: boolean; judged: boolean }) {
+  const whole = useRef<HTMLDivElement>(null)
+  // The reply is about it, so it stays in view above the reply.
+  useEffect(() => { if (judged) requestAnimationFrame(() => bringIn(whole.current)) }, [judged])
+  return (
+    <div ref={whole} className="sx-simulation-line" role="group" aria-label="The equation" style={{ gridTemplateColumns: line.map(({ wide }) => `minmax(0, ${wide}fr)`).join(' ') }}>
+      {line.map(part => {
+        if ('sign' in part) return <b key={part.sign} className="sx-simulation-sign">{part.sign}</b>
+        const { name, formula, to, joined } = part, now = Number(at[name] ?? 1)
+        const by = (step: number) => () => put(name, Math.min(to, Math.max(0, now + step)))
+        return (
+          <div key={name} className="sx-simulation-part" data-joined={joined || undefined}>
+            <button type="button" tabIndex={-1} aria-label={`More ${formula}`} disabled={shut || now >= to} onClick={by(1)}><ChevronUp aria-hidden="true" /></button>
+            <span>
+              <input type="text" inputMode="numeric" role="spinbutton" autoComplete="off" aria-label={`Number of ${formula}`} aria-valuenow={now} aria-valuemin={0} aria-valuemax={to} readOnly={shut} value={now}
+                onFocus={event => event.currentTarget.select()}
+                onChange={({ target: { value } }) => { const typed = Number(value.slice(-1)); if (/\d$/.test(value) && typed <= to) put(name, typed) }}
+                onKeyDown={event => {
+                  const step = { ArrowUp: 1, ArrowDown: -1 }[event.key]
+                  if (!step || shut) return
+                  event.preventDefault()
+                  by(step)()
+                }} />
+              <Formula of={formula} />
+            </span>
+            <button type="button" tabIndex={-1} aria-label={`Fewer ${formula}`} disabled={shut || now <= 0} onClick={by(-1)}><ChevronDown aria-hidden="true" /></button>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+/** The colours of the page where the picture stands, for a drawing that wears them. */
+function coloursAt(stage: Element): Colours {
+  const worn = getComputedStyle(stage)
+  return Object.fromEntries(COLOURS.map(name => [name, worn.getPropertyValue(`--wear-${name}`).trim()])) as Colours
 }
 
 /** The question and the steps stand beside it or around it, and over it when it fills the screen. */
@@ -77,9 +136,14 @@ export function SimulationPage({ input, context }: { input: SimulationInput; con
   // Turning the sound on or off later does not open it again.
   if (address.split('#')[1] !== wanted.split('#')[1]) setAddress(wanted)
 
-  const typed = typedOn(input)
-  const [at, setAt] = useState<number | null>(null)
-  const put = (to: number) => frame.current?.contentWindow?.postMessage(JSON.stringify({ syntax: 'put', to }), '*')
+  const alone = !!screen.stage
+  const controls = controlsOn(input), line = lineOn(input)
+  const [at, setAt] = useState<SimulationAnswer['now']>({})
+  const tell = (said: object) => frame.current?.contentWindow?.postMessage(JSON.stringify(said), '*')
+  const put = (name: string, to: number | string) => tell({ syntax: 'put', name, to })
+  const theme = useShownTheme()
+  const wear = useCallback(() => { if (alone && frame.current) tell({ syntax: 'wear', colours: coloursAt(frame.current) }) }, [alone])
+  useEffect(wear, [wear, theme])
 
   const [large, setLarge] = useState(false)
   const whole = useRef<HTMLDivElement>(null)
@@ -102,16 +166,18 @@ export function SimulationPage({ input, context }: { input: SimulationInput; con
       if (said.said === 'now') waiting.current?.(said.now)
       else if (said.said === 'at') setAt(said.at)
       else if (said.said === 'touched') { if (!now.settled) answer({ now: {}, touched: true }) }
-      else {
+      // A drawing that stands alone is shown once it wears our colours, and not while PhET's own screen is still around it.
+      else if (alone === (said.said === 'stands')) {
+        wear()
         setStanding({ opening, is: 'open' })
         // It starts again, so what was done to it before is gone.
         if (!now.over && now.touched) answer({ now: {}, touched: false })
       }
     }
-    const late = setTimeout(() => setStanding(now => (now?.opening === opening ? now : { opening, is: 'failed' })), PATIENCE_MS)
+    const late = setTimeout(() => setStanding(now => (now?.opening === opening ? now : { opening, is: 'failed' })), navigator.onLine ? PATIENCE_MS : OFFLINE_MS)
     window.addEventListener('message', heard)
     return () => { clearTimeout(late); window.removeEventListener('message', heard) }
-  }, [opening])
+  }, [opening, alone, wear])
 
   useEffect(() => {
     beforeCheck?.(() => new Promise<boolean>(done => {
@@ -154,10 +220,15 @@ export function SimulationPage({ input, context }: { input: SimulationInput; con
     return () => window.removeEventListener('keydown', leave, true)
   }, [large])
 
+  const credit = (
+    <figcaption className="sx-simulation-credit" data-at={screen.stage?.credit}>
+      <a href="https://phet.colorado.edu" target="_blank" rel="noreferrer">PhET</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer" aria-label="CC BY 4.0">CC</a>
+    </figcaption>
+  )
   return (
     <div className="sx-lesson-group sx-simulation-page" data-testid="page-simulation">
       <Question text={input.prompt} />
-      <figure className="sx-simulation" data-picture data-testid="simulation" data-state={state}>
+      <figure className="sx-simulation" data-picture data-testid="simulation" data-state={state} data-alone={alone || undefined} data-line={line ? true : undefined}>
         <div ref={whole} className="sx-simulation-whole" data-large={large || undefined}>
           {large && (
             <div className="sx-simulation-bar">
@@ -171,7 +242,7 @@ export function SimulationPage({ input, context }: { input: SimulationInput; con
                 <IconButton ref={shrink} aria-label="Close Full Screen" onClick={() => resize(false)}><X aria-hidden="true" /></IconButton>
               </div>
               <Steps steps={input.steps} />
-              {typed && large && <TypeIt typed={typed} at={at} put={put} shut={over} />}
+              <Controls controls={controls} at={at} put={put} shut={over} />
             </div>
           )}
           <div className="sx-simulation-stage">
@@ -186,20 +257,17 @@ export function SimulationPage({ input, context }: { input: SimulationInput; con
             ) : (
               <iframe key={opening} ref={frame} src={address} title={`${title}: ${screen.title}, a simulation`} sandbox="allow-scripts" />
             )}
-            {state === 'open' && (
-              <figcaption className="sx-simulation-credit">
-                <a href="https://phet.colorado.edu" target="_blank" rel="noreferrer">PhET</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>
-              </figcaption>
-            )}
+            {state === 'open' && credit}
           </div>
         </div>
+        {line && <LineOf line={line} at={at} put={put} shut={over || state !== 'open'} judged={evaluation !== 'unsubmitted'} />}
         <div className="sx-simulation-foot">
-          {state !== 'failed' && <button ref={grow} type="button" className="sx-simulation-grow" onClick={() => resize(true)}><Maximize2 aria-hidden="true" />Full Screen</button>}
+          {!alone && state !== 'failed' && <button ref={grow} type="button" className="sx-simulation-grow" onClick={() => resize(true)}><Maximize2 aria-hidden="true" />Full Screen</button>}
         </div>
       </figure>
-      <div className="sx-simulation-do">
+      <div className="sx-simulation-do" data-alone={alone || undefined}>
         <Steps steps={input.steps} />
-        {typed && <TypeIt typed={typed} at={at} put={put} shut={over} />}
+        <Controls controls={controls} at={at} put={put} shut={over} />
       </div>
     </div>
   )

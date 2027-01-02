@@ -17,6 +17,9 @@ import { loadSitePrefs } from '../settings/settingsModel'
 import { SiteApp } from './site-app-warm'
 import { openDevHome } from './devHome'
 
+// The ink is tldraw's, and jsdom has nothing to draw it on or keep it in.
+vi.mock('../lesson/parts/paper/Paper', () => ({ default: () => <div data-testid="paper-sheet" /> }))
+
 const wrap = (node: React.ReactNode) => (
   <LazyMotion features={domAnimation}>
     <MotionConfig reducedMotion="always">{node}</MotionConfig>

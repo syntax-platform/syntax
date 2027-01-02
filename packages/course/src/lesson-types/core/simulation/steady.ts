@@ -29,8 +29,21 @@ export function typedIn({ set = {}, hide: parts = {} }: Screen, goal: Record<str
   return Object.keys(set).find(name => slides(set[name]) && !(name in goal) && !gone.has(name))
 }
 
+/** What stands under the picture to be typed or chosen, by name. A drawing that stands alone has its number there always,
+ *  and whatever else the question asks to be changed. */
+export function controlsIn(screen: Screen, { goal, hide, set: opened }: { goal: Record<string, Wanted>; hide?: readonly string[]; set?: Record<string, unknown> }): string[] {
+  const { stage, set = {} } = screen
+  if (!stage) return [typedIn(screen, goal, hide) ?? []].flat()
+  if (stage.line) return [...stage.held]
+  const asked = Object.keys(goal).filter(name => set[name]?.put && (set[name].kind === 'number' || set[name].kind === 'choice'))
+  const picked = stage.picks?.(opened ?? {}, goal).filter(name => !asked.includes(name)) ?? []
+  return [...picked, ...asked, ...(asked.some(name => set[name]!.kind === 'number') ? [] : stage.held.slice(0, 1))]
+}
+
 /** As far from the number as nobody sees. */
 const EXACT = 0.004
+/** And as far from where the hand is as it may be put: this many times what still counts as the same place. */
+const REACH = 2
 const TRIES = 8
 /** Puts `hand` where what the question asks about stands on a number: itself, or what follows from it, such as the angle the
  *  light goes on at. Where there is no such place it stays as the hand left it. */
@@ -48,7 +61,7 @@ export function settle(inside: Inside, hand: Slid, asked: Thing | undefined, pla
   for (let i = 0; i < TRIES; i++) {
     put(x)
     far = follows() - to
-    if (Math.abs(far) <= EXACT) return
+    if (Math.abs(far) <= EXACT) { if (Math.abs(x - at) <= hand.near * REACH) return; break }
     const next = x - far * (x - before) / (far - farBefore)
     // It does not follow from this hand, or not near here.
     if (!Number.isFinite(next) || next < hand.from || next > hand.to) break

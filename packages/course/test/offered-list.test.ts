@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkCourse, craftProblems, craftProblemsAdded, gateOf, lessonTypeInShort, LESSON_TYPES, OFFERED, offeredOf, readLessonType, typesFor, TYPE_SUBJECTS, type CourseDoc, type PageDoc } from '../src/index.js'
+import { checkCourse, craftProblems, craftProblemsAdded, gateOf, GRADES, lessonTypeInShort, LESSON_TYPES, LEVELS, OFFERED, offeredOf, readLessonType, SUBJECTS, typesFor, TYPE_SUBJECTS, type CourseDoc, type Level, type PageDoc } from '../src/index.js'
 import { courseLessonTypes } from '../src/parts/index.js'
 
 const all = courseLessonTypes()
@@ -13,6 +13,24 @@ const slid = () => page('s', 'plot')
 describe('the one list of lesson types', () => {
   it('has a line for every lesson type, and none for one that is not there', () => {
     expect(Object.keys(LESSON_TYPES).sort()).toEqual(all.names().sort())
+  })
+
+  it('says of every lesson type which subject it stands under, its topic, and who it is for', () => {
+    for (const [kind, { subject, topic, levels }] of Object.entries(LESSON_TYPES)) {
+      expect(['core', ...Object.keys(SUBJECTS)], kind).toContain(subject)
+      expect(topic, kind).toMatch(/^[A-Z]/)
+      expect(Object.keys(levels).length, kind).toBeGreaterThan(0)
+      for (const [level, grades] of Object.entries(levels) as [Level, readonly number[]][]) {
+        const known: readonly number[] = GRADES[level as keyof typeof GRADES] ?? []
+        expect(LEVELS, kind).toContain(level)
+        expect(grades.length > 0, `${kind}: ${level}`).toBe(known.length > 0)
+        expect(grades.filter(grade => !known.includes(grade)), `${kind}: ${level}`).toEqual([])
+      }
+    }
+  })
+
+  it('gives a type that stands under one subject to that subject, and a core one to all of them', () => {
+    for (const [kind, line] of Object.entries(LESSON_TYPES)) if ('for' in line) expect(Object.keys(line.for), kind).toContain(line.subject === 'core' ? 'any' : line.subject)
   })
 
   it('never offers a type that is passed by dragging, tapping or trying, and no words for an AI name one', () => {

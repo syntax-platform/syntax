@@ -66,7 +66,7 @@ there is such a line, ours is not finished.
 - [ ] Both lists in the tests of [lesson-types](../lesson-types/SKILL.md) are no longer than before.
 - [ ] You would show it next to the workspace and not explain anything first.
 
-One box open? It stays `gated` in `packages/course/src/offered.ts`, with the reason in one line. That is no failure. A rough one
+One box open? It stays `gated` in `packages/course/src/lesson-types/subjects.ts`, with the reason in one line. That is no failure. A rough one
 that is offered is.
 
 ## Write down what you found

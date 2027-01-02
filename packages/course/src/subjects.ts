@@ -1,84 +1,47 @@
-// The type of a course and its subtype. An author writes one word, its subject, and may write any: a type ("Math") or
-// something narrower ("Algebra"). This says which type a word belongs to, so "Maths" and "Algebra" are found together, and
-// which subtype it names. A subtype is only ever one of these; anything else has none, and the screen says Unknown.
-type Subtypes = Readonly<Record<string, readonly string[]>>
-interface Shelf { also?: readonly string[]; subtypes: Subtypes }
+// The subject of a course and its topic. An author writes one word, its subject, and may write any: a subject ("Math") or
+// something narrower ("Algebra"). This says which subject a word belongs to, so "Maths" and "Algebra" are found together, and
+// which topic it names. A topic is only ever one from the list; anything else has none, and the screen says Unknown.
+import { SUBJECTS, type Subject, type SubjectKey } from './lesson-types/subjects.js'
 
-const SHELVES = {
-  Math: {
-    also: ['maths', 'mathematics'],
-    subtypes: {
-      Arithmetic: ['fractions', 'decimals', 'percentages', 'ratios', 'long division', 'times tables'],
-      Algebra: ['equations', 'inequalities', 'polynomials', 'quadratics', 'factoring', 'factorising'],
-      Geometry: ['triangles', 'circles', 'angles', 'area', 'volume', 'pythagoras'],
-      Trigonometry: ['sine', 'cosine'],
-      Calculus: ['derivatives', 'differentiation', 'integrals', 'integration', 'limits', 'differential equations'],
-      Statistics: ['averages'],
-      Probability: [],
-      Data: ['charts'],
-      'Linear Algebra': ['matrices', 'vectors'],
-      'Number Theory': ['prime numbers', 'primes', 'modular arithmetic'],
-    },
-  },
-  English: { subtypes: { Reading: [], Writing: [], Literature: [], Grammar: [], 'Language Arts': [] } },
-  Science: { subtypes: { Physics: [], Chemistry: [], Biology: [], Astronomy: [], 'Earth Science': [], Environment: [] } },
-  Computing: {
-    also: ['computer science', 'computers', 'coding', 'programming', 'code'],
-    subtypes: {
-      Python: [],
-      JavaScript: ['typescript'],
-      Java: [],
-      'C++': [],
-      'C#': [],
-      'Web Pages': ['html', 'css', 'html and css', 'web design'],
-      Databases: ['sql'],
-      Algorithms: ['sorting', 'recursion', 'binary search', 'graph search'],
-      'Data Structures': ['linked lists', 'hash tables'],
-      Logic: ['logic gates', 'boolean logic', 'logic circuits'],
-      Networks: [],
-      'Machine Learning': ['neural networks'],
-    },
-  },
-  History: { also: ['social studies'], subtypes: { Civics: [], Politics: [] } },
-  Geography: { subtypes: {} },
-  Languages: { also: ['language'], subtypes: { French: [], Spanish: [], German: [], Italian: [], Mandarin: ['chinese'], Japanese: [], Latin: [], Arabic: [] } },
-  Arts: { also: ['art'], subtypes: { Music: [], Drama: [], Design: [], Film: [] } },
-  Business: { subtypes: { Economics: [], Accounting: [], Finance: ['money'] } },
-} as const satisfies Record<string, Shelf>
-
-/** Where a course stands when it names no subject, or one no type knows. */
+/** Where a course stands when it names no subject, or one no list knows. */
 export const OTHER_SUBJECT = 'Other'
-/** What the screen says for a course whose subtype was left blank. */
+/** What the screen says for a course whose topic was left blank. */
 export const NO_SUBTYPE = 'Unknown'
-export type SubjectShelf = keyof typeof SHELVES | typeof OTHER_SUBJECT
+export type SubjectShelf = (typeof SUBJECTS)[SubjectKey]['name'] | typeof OTHER_SUBJECT
 
-/** Every type, in the order they are shown. */
-export const SUBJECT_SHELVES: readonly SubjectShelf[] = [...(Object.keys(SHELVES) as (keyof typeof SHELVES)[]), OTHER_SUBJECT]
+const all = Object.entries(SUBJECTS) as [SubjectKey, Subject & { name: SubjectShelf }][]
+/** Every subject, in the order they are shown. */
+export const SUBJECT_SHELVES: readonly SubjectShelf[] = [...all.map(([, { name }]) => name), OTHER_SUBJECT]
 
-const words = new Map<string, { shelf: SubjectShelf; subtype: string | null }>()
-for (const [name, { also = [], subtypes }] of Object.entries(SHELVES) as [SubjectShelf, Shelf][]) {
-  for (const word of [name, ...also]) words.set(word.toLowerCase(), { shelf: name, subtype: null })
-  for (const [subtype, same] of Object.entries(subtypes)) for (const word of [subtype, ...same]) words.set(word.toLowerCase(), { shelf: name, subtype })
+const words = new Map<string, { key: SubjectKey; shelf: SubjectShelf; subtype: string | null }>()
+for (const [key, { name, also = [], topics, courses = {} }] of all) {
+  const add = (word: string, subtype: string | null) => void words.set(word.toLowerCase(), { key, shelf: name, subtype })
+  for (const word of [name, ...also, ...Object.entries(courses).flat(2)]) add(word, null)
+  for (const [topic, same] of Object.entries(topics)) for (const word of [topic, ...same]) add(word, topic)
 }
 const known = (subject: string | null | undefined) => words.get(subject?.trim().toLowerCase() ?? '')
 
 export const shelfOf = (subject: string | null | undefined): SubjectShelf => known(subject)?.shelf ?? OTHER_SUBJECT
-/** The subtype a subject names, or null when it names only a type, or nothing we know. */
+/** The key of a subject when a word names the whole of it, as "Math" and "Computing" do, and null when it names a topic or nothing. */
+export const subjectNamed = (word: string | null | undefined): SubjectKey | null => {
+  const one = known(word)
+  return one && !one.subtype ? one.key : null
+}
+/** The topic a subject names, or null when it names only a subject, or nothing we know. */
 export const subtypeOf = (subject: string | null | undefined): string | null => known(subject)?.subtype ?? null
-/** The type as it is shown: a subject no type knows is shown as the author wrote it. */
+/** The subject as it is shown: one no list knows is shown as the author wrote it. */
 export function typeOf(subject: string | null | undefined): string | null {
   const shelf = shelfOf(subject)
   return shelf === OTHER_SUBJECT ? subject?.trim() || null : shelf
 }
-/** Every word that stands under the same type as this one, in small letters. */
+/** Every word that stands under the same subject as this one, in small letters. */
 export function wordsBeside(subject: string): string[] {
   const shelf = known(subject)?.shelf
   return shelf ? [...words].flatMap(([word, one]) => (one.shelf === shelf ? [word] : [])) : [subject.trim().toLowerCase()]
 }
-export const subtypesOf = (shelf: SubjectShelf): string[] => (shelf === OTHER_SUBJECT ? [] : Object.keys((SHELVES[shelf] as Shelf).subtypes))
 
 const exactly = (word: string) => new RegExp(`(?<![\\p{L}\\p{N}])${word.replaceAll('+', '\\+')}(?![\\p{L}\\p{N}+#])`, 'giu')
-/** The one subtype a topic plainly names. A topic that names two, or none, gets none: a blank is better than a guess. */
+/** The one topic that what a course is about plainly names. What names two, or none, gets none: a blank is better than a guess. */
 export function subtypeIn(shelf: SubjectShelf, topic: string): string | null {
   const found = new Set<string>()
   let rest = topic

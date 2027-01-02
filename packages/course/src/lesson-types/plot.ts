@@ -688,7 +688,7 @@ const asked = (q: PlotInput) => (q.draw ? drawQuestion : moved)
 
 export const plotType: LessonType<PlotInput, Record<string, number>> = {
   kind: 'plot',
-  name: 'Graph',
+  name: 'Draw the Graph',
   does: 'Move a Graph',
   purpose:
     'The learner moves sliders or drags points and watches curves change. With a goal, they change it until the goal is met; without one, they explore.',

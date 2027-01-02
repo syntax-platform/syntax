@@ -281,7 +281,7 @@ const answer: z.ZodType<SolutionAnswer> = z.strictObject({ lines: z.array(row).m
 
 export const solutionType: LessonType<SolutionInput, SolutionAnswer> = {
   kind: 'solution',
-  name: 'Write a Solution',
+  name: 'Work It Out',
   does: 'Work It Out on Paper',
   purpose: 'The learner works a whole question out on paper and writes the solution line by line. Syntax looks at each line, shows the first that cannot be true, and ends when every letter has its value.',
   task: 'Work it out',

@@ -3,7 +3,7 @@ import { shelfOf, SUBJECT_SHELVES, subtypeIn, subtypeOf, typeOf, wordsBeside } f
 import { courseOf, type Plan } from '../src/plan'
 
 describe('shelfOf', () => {
-  it.each([['Math', 'Math'], [' maths ', 'Math'], ['Data', 'Math'], ['English', 'English'], ['Physics', 'Science'], ['Coding', 'Computing']])('stands %s under %s', (subject, shelf) => {
+  it.each([['Math', 'Math'], [' maths ', 'Math'], ['Data', 'Math'], ['MPM2D', 'Math'], ['English', 'English'], ['Physics', 'Science'], ['Cell', 'Science'], ['Coding', 'Coding'], ['Computing', 'Coding']])('stands %s under %s', (subject, shelf) => {
     expect(shelfOf(subject)).toBe(shelf)
   })
 
@@ -16,12 +16,12 @@ describe('shelfOf', () => {
 describe('the subtype', () => {
   it('is read from the subject, and is blank when the subject names only a type or nothing known', () => {
     expect(['Algebra', 'python', 'HTML', 'Math', 'Computer Science', 'Beekeeping', null].map(subtypeOf)).toEqual(['Algebra', 'Python', 'Web Pages', null, null, null, null])
-    expect(['Algebra', 'python', 'Beekeeping', ' ', null].map(typeOf)).toEqual(['Math', 'Computing', 'Beekeeping', null, null])
+    expect(['Algebra', 'python', 'Beekeeping', ' ', null].map(typeOf)).toEqual(['Math', 'Coding', 'Beekeeping', null, null])
   })
 
   it('is taken from a topic only when it plainly names one', () => {
     for (const [topic, subtype] of [['Python lists', 'Python'], ['JavaScript for beginners', 'JavaScript'], ['Linear algebra', 'Linear Algebra'], ['C++ pointers', 'C++'], ['Python and SQL', null], ['How computers think', null], ['Javanese', null]] as const) {
-      const found = subtypeIn('Math', topic) ?? subtypeIn('Computing', topic)
+      const found = subtypeIn('Math', topic) ?? subtypeIn('Coding', topic)
       expect(found, topic).toBe(subtype)
     }
   })
@@ -37,6 +37,7 @@ describe('the subtype', () => {
 
   it('is found with every other word of its type', () => {
     expect(wordsBeside('Math')).toContain('algebra')
+    expect(wordsBeside('Maths')).toEqual(wordsBeside('Math'))
     expect(wordsBeside('Beekeeping')).toEqual(['beekeeping'])
   })
 })

@@ -5,7 +5,8 @@ description: Build or change the code of a lesson type with the parts Syntax alr
 
 # Build a lesson type
 
-Planned already? If not, [plan-lesson-type](../plan-lesson-type/SKILL.md) comes first.
+Planned already? If not, [plan-lesson-type](../plan-lesson-type/SKILL.md) comes first. A picture, a simulation or a text starts from
+somebody else's: [find-a-library](../find-a-library/SKILL.md).
 
 ## Use the part that exists
 
@@ -54,7 +55,7 @@ Something is missing? Add it to the shared part, so that every type gets it.
 1. **The rules:** `packages/course/src/lesson-types/<subject>/<type>/`, a `LessonType` (`lesson-types.ts` says what each
    field is). Its first line says subject, topic, level and grade.
 2. **Its name:** `register` it in `courseLessonTypes`, `packages/course/src/parts/index.ts`.
-3. **Whether it is offered:** a line in `offered.ts`. While you work it is `gated`, with the reason. It becomes `offered` when
+3. **Whether it is offered:** a line in `lesson-types/subjects.ts`. While you work it is `gated`, with the reason. It becomes `offered` when
    [judge-lesson-type](../judge-lesson-type/SKILL.md) has nothing left.
 4. **How it is drawn:** `src/site/lesson/types/<subject>/<type>/`, and a line in `DRAWINGS`, `src/site/course/pages.tsx`.
 5. **On show in Dev:** an entry in `src/site/pages/DevPartsPage.tsx` with a right and a wrong answer, so it opens at
@@ -70,10 +71,10 @@ school level, or real code, with a reply that gives the reason. `keypad` still c
 
 ## A simulation
 
-Use PhET's own, never a copy. One file in `<subject>/simulation/<topic>/` says what can be set and read
-(`core/simulation/define.ts`), and `<subject>/simulation/index.ts` names it. It opens already set for the question, with what is
-not needed hidden. The value it asks for is hidden too, or it is dragged until the number is right. What to do is a short numbered list. The credit is one quiet line at the bottom left. Then run
-`node scripts/simulations.mjs` and `node scripts/try-simulations.mjs <folder> <name>`. Add one at a time.
+PhET's own, wrapped in one file in `<subject>/simulation/<topic>/`: [find-a-library](../find-a-library/SKILL.md), step 4, says
+what stands in it. `<subject>/simulation/index.ts` names it. It opens set for the question. Ask for something that is not
+written on the screen, or it is dragged until the number is right. Then run `node scripts/simulations.mjs` and
+`node scripts/try-simulations.mjs <folder> <name>`. Add one at a time.
 
 ## Before you hand over
 

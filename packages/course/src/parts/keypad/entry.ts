@@ -89,8 +89,9 @@ export const typeChar = (t: Typed, c: Char): Typed => insert(t, [c])
 
 /**
  * Where the thing just before the cursor starts: a run of digits and letters (with any power or
- * root boxes inside the run), or one bracketed group with its powers. It is what a fraction takes
- * as its top. -1 when nothing suitable stands there.
+ * root boxes inside the run), or one bracketed group with its powers and a number that multiplies it.
+ * It is what a fraction takes as its top: "4(15)/30" left at 4 beside 15/30 would read as a mixed number.
+ * -1 when nothing suitable stands there.
  */
 export function operandStart(row: Row, at: number): number {
   let i = at
@@ -100,7 +101,10 @@ export function operandStart(row: Row, at: number): number {
     let depth = 0
     for (let k = i - 1; k >= 0; k--) {
       if (row[k] === ')') depth++
-      else if (row[k] === '(' && --depth === 0) return k
+      else if (row[k] === '(' && --depth === 0) {
+        while (k > 0 && isDigit(row[k - 1])) k--
+        return k
+      }
     }
     return -1
   }

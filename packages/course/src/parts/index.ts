@@ -96,7 +96,7 @@ function asPage<I extends { whyRight?: string }, A>(
 
 export function partLessonTypes(): LessonType[] {
   return [
-    asPage('keypad', keypadTask, keypadEntry, { name: 'Keypad', does: 'Work It Out', first: 'Type an Answer First' }, keypadWork, keypadAnswer),
+    asPage('keypad', keypadTask, keypadEntry, { name: 'Type an Answer', does: 'Work It Out', first: 'Type an Answer First' }, keypadWork, keypadAnswer),
     asPage('build-from-tiles', tilesTask, buildFromTiles, { name: 'Build From Tiles', first: 'Fill the Space First' }, tileWork, tilesAnswer, (q, a) => {
       const ids = a.spaces.filter(id => id !== null)
       return a.spaces.length === buildFromTiles.begin(q).spaces.length &&
