@@ -262,7 +262,8 @@ export function isPlain(node: Node): boolean {
 }
 /** A root or π that no number says exactly may stay as it is. */
 const isLeft = (node: Node): boolean => isPlain(node) || (lettersOf(node).length === 0 && !/"t":"(?:add|sub|fn)"/.test(told(node)) && /"t":"(?:root|pi)"/.test(told(node)))
-const told = (node: Node) => JSON.stringify(node, (_, value) => (typeof value === 'bigint' ? String(value) : value))
+/** A tree of maths as text. */
+export const told = (node: Node) => JSON.stringify(node, (_, value) => (typeof value === 'bigint' ? String(value) : value))
 
 /** Everything the lines give as the value of one of `letters`, in turn: "x = 28/7 = 4", "4 = x", and "(4, 1)" for two. */
 export function givenIn(lines: readonly Row[], letters: readonly string[]): { letter: string; line: number; given: Given }[] {

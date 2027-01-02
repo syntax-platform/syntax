@@ -7,7 +7,8 @@ import { askedOf, sentences } from '../core/asked'
 export const givenShown = (input: SolutionInput, over: boolean) => (input.hideGiven && !over ? [] : workedSolution(input).given)
 
 export type Fact = { say: string } | { letter: string; means: string }
-export interface Story { facts: Fact[]; ask: string; after: string }
+/** `drawn` is what the graph says by itself. */
+export interface Story { facts: Fact[]; ask: string; after: string; drawn?: string }
 
 const LET = /^Let \$([a-zA-Z])\$ (?:be|stand for|represent) ([^$]+?)(?:,? and (?:let )?\$([a-zA-Z])\$ (?:(?:be|stand for|represent) )?([^$]+?))?\.$/
 /** Written by the author in some way of their own already, or maths. */
@@ -24,9 +25,15 @@ function factsOf(sentence: string): Fact[] {
   return [{ letter: letter!, means: means! }, ...(other && also ? [{ letter: other, means: also }] : [])]
 }
 
-/** Null when there is nothing but the question. */
-export function storyOf(text: string): Story | null {
+const PLACE = /\$?[A-Z]\s*(?:\\left)?\([^()]*\)\$?/g
+const FIGURE = /^(?:an?|the|triangle|quadrilateral|figure|line|segment|has|have|with|its|and|are|is|at|of|from|to|points?|corners?|vertices|vertex|ends?|endpoints?|[,.:;\s])*$/i
+/** Where the points of a figure are, and nothing else: "A triangle has corners A(1, 2), B(3, 4) and C(5, 0)." */
+const isDrawn = (sentence: string) => sentence.search(PLACE) >= 0 && FIGURE.test(sentence.replace(PLACE, ' '))
+
+/** Null when there is nothing but the question. Beside a graph, what the graph says is not told once more. */
+export function storyOf(text: string, graph = false): Story | null {
   const { setting, ask, after } = askedOf(text)
   if (!setting) return null
-  return { facts: setting.split('\n').flatMap(paragraph => sentences(paragraph).flatMap(({ words }) => factsOf(words))), ask, after }
+  const all = setting.split('\n').flatMap(paragraph => sentences(paragraph).map(({ words }) => words)), drawn = graph ? all.filter(isDrawn) : []
+  return { facts: all.filter(words => !drawn.includes(words)).flatMap(factsOf), ask, after, ...(drawn.length ? { drawn: drawn.join(' ') } : {}) }
 }

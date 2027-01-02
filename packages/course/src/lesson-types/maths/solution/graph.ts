@@ -43,13 +43,13 @@ function windowOf(places: readonly Place[]): Pick<PlotInput, 'x' | 'y'> {
     const more = Math.max(0, Math.ceil(least - (side.max - side.min)))
     return { min: side.min - Math.floor(more / 2), max: side.max + Math.ceil(more / 2) }
   }
-  return { x: widen(x, (y.max - y.min) * 0.95), y: widen(y, (x.max - x.min) * 0.5) }
+  return { x: widen(x, (y.max - y.min) * 0.95), y: widen(y, (x.max - x.min) * 0.62) }
 }
 
 /** Two places that a line goes through. */
 const twoOn = ({ a, b, c }: Line): Place[] => (b ? [[0, c / b], [1, (c - a) / b]] : [[c / a, 0], [c / a, 1]])
 const alongIt = ({ rise, at }: Slant): Place[] => [[0, at], [1, rise + at]]
-const said = (value: number) => String(Math.round(value * 100) / 100)
+export const said = (value: number) => String(Math.round(value * 100) / 100)
 const onGraph = (value: number) => said(value).replace('-', '\u2212')
 
 export interface OnGraph {
@@ -63,8 +63,6 @@ export interface Now {
   /** The names of the points that are known by now. */
   found: readonly string[]
   answer: boolean
-  /** The points that are given say where they are, for when the question is out of sight. */
-  told?: boolean
   /** A line that was checked and is not the one. */
   mine?: Slant | null
 }
@@ -74,12 +72,12 @@ export function drawnSolution({ draw, given, found, answer }: OnGraph, now: Now)
   // A line alone shows where it crosses the axes, or it would have no shape.
   if (places.length < 3) for (const { a, b, c } of lines) places.push(...(b ? [[0, c / b] as const] : []), ...(a ? [[c / a, 0] as const] : []))
   const line = (ends: readonly Place[], look: object) => ({ shape: 'line', of: ends.map(place => place.map(near)), ...look })
-  const point = ([name, [x, y]]: readonly [string, Place], told: boolean, color: string) => ({ name, x: near(x), y: near(y), drag: 'none', label: told ? `${name}(${onGraph(x)}, ${onGraph(y)})` : name, color })
+  const point = ([name, [x, y]]: readonly [string, Place], color: string) => ({ name, x: near(x), y: near(y), drag: 'none', label: `${name}(${onGraph(x)}, ${onGraph(y)})`, color })
   return {
     ...windowOf(places),
     points: [
-      ...Object.entries(given).map(one => point(one, !!now.told, 'blue')),
-      ...Object.entries(found).filter(([name]) => now.found.includes(name)).map(one => point(one, true, 'orange')),
+      ...Object.entries(given).map(one => point(one, 'blue')),
+      ...Object.entries(found).filter(([name]) => now.found.includes(name)).map(one => point(one, 'orange')),
     ],
     shapes: [
       ...draw.filter(one => isNames(one) && one.length > 1).map(names => ({ shape: names.length > 2 ? 'polygon' : 'segment', of: [...names], color: 'blue' })),
@@ -96,12 +94,12 @@ const maths = (text: string) => `$${text}$`
 const placed = ([x, y]: Place) => maths(`(${said(x)}, ${said(y)})`)
 
 /** What a wrong line misses, said with its own numbers. */
-export function lineMisses({ given, answer }: OnGraph, mine: Slant): string {
+export function lineMisses({ given, answer }: OnGraph, mine: Slant, high: (x: number) => string): string {
   const through = Object.entries(given).filter(([, place]) => isOn(answer!, place)), steep = same(mine.rise, answer!.rise)
   const missed = through.find(([, place]) => !isOn(mine, place))
   if (missed) {
     const [name, place] = missed
-    return `${steep ? 'The slope is right, but the' : 'The'} line has to go through ${maths(`${name}(${said(place[0])}, ${said(place[1])})`)}. At ${maths(`x = ${said(place[0])}`)}, yours is at ${maths(`y = ${said(mine.rise * place[0] + mine.at)}`)}.`
+    return `${steep ? 'The slope is right, but the' : 'The'} line has to go through ${maths(`${name}(${said(place[0])}, ${said(place[1])})`)}. At ${maths(`x = ${said(place[0])}`)}, yours is at ${maths(`y = ${high(place[0])}`)}.`
   }
   if (through.length) return `Your line goes through ${through.map(([name]) => maths(name)).join(' and ')}, as it should. Its slope is what is wrong.`
   return steep ? 'The slope is right. Put a point of the line into your equation, to find where it starts.' : 'Work the slope out once more, and then where the line starts.'
