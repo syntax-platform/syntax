@@ -7,6 +7,7 @@ import { freshPage, resetDevDoorForTest } from '../core/dev/page/devDoor'
 import { CREATE_PARTS, DEV_STATES, setDevStateReloadForTest, type CreatePart } from '../core/dev/devStates'
 import { runDevPresses } from '../core/dev/devPresses'
 import { SIGNED_OUT_KEY } from '../core/dev/devHomeKeys'
+import { closePerson } from '../maker/person'
 import type { HomePlan } from '../home/homePlan'
 import type { CourseStanding } from '../course/courseReading'
 import { parseCreateLocation } from '../create/createPlace'
@@ -38,6 +39,7 @@ function load(path: string) {
   close = openDevHome()
   resetDevDoorForTest()
   resetAccountStoreForTest()
+  closePerson()
   openSite(path)
 }
 
@@ -200,8 +202,8 @@ describe('States', () => {
 const SCREEN_STATES: Record<string, Record<string, true>> = {
   'sign-in': { 'sign-in': true, 'sign-up': true },
   home: { empty: true, ready: true, finished: true } satisfies Record<HomePlan['state'], true>,
-  library: { empty: true, few: true, full: true },
-  course: { 'not-added': true, 'not-started': true, 'part-way': true, finished: true, 'turned-off': true, 'no-lessons': true, lesson: true } satisfies Record<CourseStanding | 'lesson', true>,
+  library: { empty: true, one: true, few: true, stages: true, full: true, twelve: true, sixty: true },
+  course: { maker: true, 'not-added': true, 'not-started': true, 'part-way': true, finished: true, 'turned-off': true, 'no-lessons': true, lesson: true } satisfies Record<CourseStanding | 'lesson' | 'maker', true>,
   // With an AI connected. The first time, and the parts of Create, are below.
   create: {
     connecting: true,
@@ -218,6 +220,7 @@ const SCREEN_STATES: Record<string, Record<string, true>> = {
     missing: true,
   } satisfies Record<Exclude<ReturnType<typeof parseCreateLocation>['kind'], 'home' | 'ai' | 'connect'> | Exclude<DevCreatePreset, 'none'> | 'course-no-answer', true>,
   'create-part': Object.fromEntries(CREATE_PARTS.map(state => [state, true])) as Record<CreatePart, true>,
+  'whats-new': { window: true, maker: true },
   problems: { offline: true, 'page-missing': true, 'course-missing': true },
 }
 
@@ -233,9 +236,14 @@ const REACHED: Record<string, () => Promise<unknown>> = {
   'home:ready': () => attr('home-first', 'data-status', 'ready'),
   'home:finished': () => attr('home-first', 'data-status', 'finished'),
   'library:empty': () => findId('library-group-offered'),
-  'library:few': async () => expect(await screen.findByTestId('library-group-just-made', {}, { timeout: 10_000 })).toBeTruthy(),
+  'library:one': () => findId('library-banner'),
+  'library:few': async () => expect((await screen.findAllByTestId('library-course-row', {}, { timeout: 10_000 }))[0]!.textContent).toContain('New'),
+  'library:stages': async () => expect((await screen.findAllByTestId(/^library-group-/)).map(group => group.dataset.testid!.slice(14))).toEqual(['just-made', 'continue', 'recent', 'earlier', 'not-started', 'finished']),
+  // One more stands in the banner.
+  'library:twelve': async () => expect((await screen.findAllByTestId('library-course-row', {}, { timeout: 10_000 })).length).toBe(11),
+  'library:sixty': async () => expect((await screen.findAllByTestId('library-course-row', {}, { timeout: 10_000 })).length).toBe(59),
   'library:full': async () => expect((await screen.findAllByTestId('library-course-row', {}, { timeout: 10_000 })).length).toBeGreaterThan(3),
-  'library:long': async () => expect((await screen.findAllByTestId('library-course-row', {}, { timeout: 10_000 })).length).toBeGreaterThan(20),
+  'library:long': async () => expect((await screen.findAllByTestId('library-course-row', {}, { timeout: 10_000 })).length).toBeGreaterThan(15),
   'course:not-added': () => attr('open-course', 'data-standing', 'not-added'),
   'course:not-started': () => attr('open-course', 'data-standing', 'not-started'),
   'course:part-way': () => attr('open-course', 'data-standing', 'part-way'),
@@ -260,6 +268,9 @@ const REACHED: Record<string, () => Promise<unknown>> = {
   'create:course-no-answer': () => screen.findByText('Nothing in This Draft', {}, { timeout: 10_000 }),
   'create:missing': () => screen.findByText('Course Not Here', {}, { timeout: 10_000 }),
   ...partReached(),
+  'course:maker': async () => { await runDevPresses(); await findId('maker-profile') },
+  'whats-new:window': () => findId('whats-new'),
+  'whats-new:maker': async () => { await runDevPresses(); await findId('maker-profile') },
   'problems:offline': () => findId('offline-strip'),
   'problems:page-missing': () => findId('page-not-here'),
   'problems:course-missing': () => findId('page-not-here'),
@@ -281,7 +292,7 @@ function partReached(): Record<`create-part:${CreatePart}`, () => Promise<unknow
     unpublish: 'space-unpublish-dialog-confirm',
     rename: 'space-rename-input',
     remove: 'space-remove-dialog-confirm',
-    removed: 'create-remove-undo',
+    removed: 'site-notice',
     'edit-words': 'create-workspace',
     'your-ai': 'space-your-ai',
     disconnect: 'space-disconnect-confirm-confirm',

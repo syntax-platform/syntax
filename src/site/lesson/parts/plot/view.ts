@@ -64,11 +64,13 @@ const STEEPEST = 4
 /** Equal steps along both axes. An angle or a length is only right with them, so there they hold however flat or steep it is (`always`). Where all that is drawn is `straight`, a very low sheet gives them up. */
 export type Even = boolean | 'always' | 'straight'
 
+/** Flatter than this, a plane that is not `always` square lets its units go. */
+const FLATTEST = 0.28
 /** Whether a plane keeps square units: `even` asks for them, and a very flat or steep one has them only `always`. */
 export const isSquare = (x: Range, y: Range, even: Even) => {
   if (even === 'always') return true
   const shape = (y.max - y.min) / (x.max - x.min)
-  return even && shape >= 0.28 && shape <= 1.5
+  return even && shape >= FLATTEST && shape <= 1.5
 }
 
 /** `even` asks for square units, which keep a circle round and a right angle right. `clear` names the axes that a handle
@@ -112,12 +114,13 @@ export function viewOf(x: Range, y: Range, { width, height, text = width >= 560 
 
 /** The paper of a square plane is as wide as its room, so the graph never stands as a stamp in the middle of it. The steps stay as long as they were. An axis that starts at its corner goes on at its other end only. */
 export function filledAcross(view: View, again: (x: Range) => View): View {
-  const { x, scale: [across, up], width, left, right } = view
+  const { x, y, scale: [across, up], width, left, right } = view
   if (Math.abs(across - up) > 0.01) return view
   const ruled = rulesOf(view).across.step
   const step = ruled === 2 || ruled === 5 ? 1 : ruled
   const sides = x.min < 0 && x.max > 0 ? 2 : 1
-  const more = Math.floor((width - (right - left) - 2 * EDGE) / (across * step * sides)) * step
+  const room = Math.min((width - (right - left) - 2 * EDGE) / across, (y.max - y.min) / FLATTEST - (x.max - x.min))
+  const more = Math.floor(room / (step * sides)) * step
   if (more <= 0) return view
   const wider = again({ min: x.min < 0 ? x.min - more : x.min, max: x.max > 0 ? x.max + more : x.max })
   return Math.abs(wider.scale[0] - across) < 0.01 && Math.abs(wider.scale[1] - up) < 0.01 ? wider : view

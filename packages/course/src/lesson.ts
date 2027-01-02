@@ -142,11 +142,11 @@ function writtenHints(input: unknown): string[] {
 const hintsOf = ({ doc, rules, visit }: Page): string[] =>
   !rules?.hints ? writtenHints(doc.input) : visit.phase === 'ask' || visit.phase === 'hint' ? rules.hints(doc.input, visit.answer) : []
 
-/** All the help on a page, one after the other. The author's question takes the place of a single hint, which is also what
+/** All the help on a page, one after the other. The author's step takes the place of a single hint, which is also what
  *  a wrong answer is told and is all the help there is on a page from before. Steps to a long task come after it. */
 function helpOf(page: Page, hints: readonly string[]): PageHelp[] {
   const { help, input } = page.doc, single = !page.rules?.hints && !Array.isArray((input as { hints?: unknown } | null)?.hints)
-  return [...(help ? [help] : []), ...(help && single ? [] : hints).map(ask => ({ ask }))]
+  return [...(help ? [help] : []), ...(help && single ? [] : hints).map(step => ({ step }))]
 }
 
 /** All that a question can say before it is over, the longest first: its hints, and what it says to an answer. */
@@ -154,7 +154,7 @@ export function repliesOf(question: Question<unknown, unknown>, page: PageDoc): 
   const { input } = page
   const seen = (question.couldSay?.(input) ?? []).map(said => pictureReply(page, said) ?? '')
   const { help } = page
-  const all = [...(help ? [help.ask, ...(help.pick ?? []).map(({ say }) => say ?? '')] : []), ...(question.everyNote?.(input) ?? []), ...(question.hints ? [] : writtenHints(input)), ...seen]
+  const all = [...(help ? [help.step, ...(help.pick ?? []).map(({ say }) => say ?? '')] : []), ...(question.everyNote?.(input) ?? []), ...(question.hints ? [] : writtenHints(input)), ...seen]
   return [...new Set(all.filter(Boolean))].sort((a, b) => b.length - a.length)
 }
 

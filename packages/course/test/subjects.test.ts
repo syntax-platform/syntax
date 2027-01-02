@@ -27,7 +27,7 @@ describe('the subtype', () => {
   })
 
   it('is what a planned course is filed under, and never one of another type', () => {
-    const plan = (more: Partial<Plan>) => courseOf({ subject: 'maths', topic: 'Slopes', learner: 'x', name: 'Slopes', goal: 'x', knows: [], later: [], lessons: [], ...more }, []).subject
+    const plan = (more: Partial<Plan>) => courseOf({ subject: 'maths', topic: 'Slopes', learner: 'x', name: 'Slopes', goal: 'x', description: 'Work out a new case alone.', knows: [], later: [], lessons: [], ...more }, []).subject
     expect(plan({ subtype: 'algebra' })).toBe('Algebra')
     expect(plan({ subtype: 'Python' })).toBe('Maths')
     expect(plan({ subtype: 'Everything' })).toBe('Maths')

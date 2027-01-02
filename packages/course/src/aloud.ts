@@ -19,9 +19,11 @@ export interface AloudSentence {
 }
 export { onlyTells }
 export { pointsTo, sameWriting, type Pointed } from './point.js'
+export { graphWords, namedOnGraph } from './graph-words.js'
 
-/** The breath after a sentence, a line of maths, the last sentence of an idea, and before something is asked. */
-const REST = { sentence: 450, step: 550, idea: 750, question: 900 } as const
+/** The breath after a sentence, a line of maths, the last sentence of an idea, before something is asked, and at the end of a
+ *  page, where what its last word pointed at has to be seen. */
+const REST = { sentence: 450, step: 550, idea: 750, question: 900, end: 1000 } as const
 
 /** A longer sum is for the eye. */
 const LONGEST_SUM = 90
@@ -112,8 +114,7 @@ export const saidOf = ({ words }: Pick<AloudSentence, 'words'>) => words.map(({ 
 
 type Written = { teach?: unknown; body?: unknown; prompt?: unknown; parts?: unknown }
 export const sayings = (of: unknown) => (Array.isArray(of) ? of.flatMap(one => (typeof one?.say === 'string' ? [one.say as string] : [])) : [])
-/** All a page tells, in the order it stands there: what is above, its explanation or its question. A voice does not read
- *  it out. It is for finding a word of it on the screen. */
+/** All a page tells, in the order it stands there: what is above, its explanation or its question. */
 export function pageInWords(page: PageDoc): AloudSentence[] {
   const { teach, body, prompt, parts } = (page.input ?? {}) as Written
   if (page.kind === 'introduction') return rowsOf(introductionText(page.input as IntroductionInput))
@@ -124,7 +125,6 @@ export function pageInWords(page: PageDoc): AloudSentence[] {
 /** Something that is printed nowhere, sentence by sentence, with what it points at. */
 export const ownLine = (say: string, point?: string): AloudSentence[] => aloud(say).map(one => ({ ...one, extra: true, ...(point ? { point } : {}) }))
 
-/** What is said when a page opens: the line written for it, and nothing that is printed. A page that asks nothing, an
- *  introduction or an explanation, has no such line: it is read out as it stands, so its words have to be good enough to
- *  say. */
-export const pageAloud = (page: PageDoc): AloudSentence[] => (onlyTells(page) ? paced(pageInWords(page)) : page.say ? ownLine(page.say, page.point) : [])
+/** What is said when a page opens. A page that asks nothing, an introduction or an explanation, is read out as it stands, so
+ *  its words have to be good enough to say. A question is the learner's own to read, and nothing is said over it. */
+export const pageAloud = (page: PageDoc): AloudSentence[] => (onlyTells(page) ? paced(pageInWords(page)).map((one, n, all) => (n === all.length - 1 ? { ...one, rest: REST.end } : one)) : [])

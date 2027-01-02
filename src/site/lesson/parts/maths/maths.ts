@@ -73,9 +73,10 @@ export function pressMaths(t: Typed, key: string, low = false): Typed {
   if (key === 'squared') return right(typeChar(makePower(t), '2'))
   if (key === 'root') return makeRoot(t)
   if (FNS.includes(key)) return makeFn(t, key as FnBox)
-  // Space goes on out of a fraction, a power or a root.
-  if (key === ' ' && t.cursor.path.length) return right(end(t))
+  // Space goes on out of a fraction, a power or a root, but not from within a bracket in it.
+  if (key === ' ' && t.cursor.path.length) return isOpen(rowAt(t.entry, t.cursor.path).slice(0, t.cursor.at)) ? t : right(end(t))
   if (!canHold(key)) return t
+  if (key === ',' || key === ')') t = outOf(t, key)
   // Signs have their own room round them, so a space typed beside one is not another.
   const before = rowAt(t.entry, t.cursor.path)[t.cursor.at - 1]
   if (key === ' ' && (before === undefined || (typeof before === 'string' && before in BARE && before !== ')'))) return t
@@ -90,6 +91,19 @@ export function pressMaths(t: Typed, key: string, low = false): Typed {
     if (key === ')' && t.cursor.at === inside.length && inside.filter(c => c === '(').length <= inside.filter(c => c === ')').length) return right(t)
   }
   return withWords(typeChar(t, key))
+}
+
+const isOpen = (row: Row) => row.filter(c => c === '(').length > row.filter(c => c === ')').length
+/** A comma, and a bracket that closes one outside, are not part of the fraction or the power that they are typed at the end
+ *  of: "(a/2, b/2)". */
+function outOf(t: Typed, key: string): Typed {
+  const { path, at } = t.cursor, here = rowAt(t.entry, path), around = path.slice(0, -2), [k, r] = path.slice(-2) as [number, number]
+  if (!path.length || at < here.length || isOpen(here)) return t
+  const outside = rowAt(t.entry, around), box = outside[k]
+  if (!isBox(box) || isFn(box) || r + 1 < box.rows.length) return t
+  const out = { entry: t.entry, cursor: { path: around, at: k + 1 } }
+  if (key === ',') return outOf(out, key)
+  return isOpen(outside.slice(0, k)) ? out : t
 }
 
 /** On to the next empty place: from the top of a fraction to its foot, and then out of it. */

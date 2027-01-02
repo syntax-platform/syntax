@@ -249,34 +249,60 @@ describe('Settings, Courses (/settings/courses)', () => {
 })
 
 describe('Add screen (/add)', () => {
-  it('takes a link or a file, leads to connecting an AI, and has nothing to press to check', async () => {
+  const openLink = async () => {
+    fireEvent.click(await screen.findByTestId('add-link-btn'))
+    return screen.getByTestId<HTMLInputElement>('add-link-input')
+  }
+
+  it('asks for a file first, opens the link beside it, and lists no courses', async () => {
     const loc = memoryLocation({ path: '/add', record: true })
     render(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} />)
 
     const sheet = await screen.findByTestId('add-course')
-    expect(screen.getByTestId('add-link-input')).toBeTruthy()
-    expect(screen.getByTestId('add-choose-file-btn')).toBeTruthy()
-    expect(within(sheet).queryByRole('button', { name: /check|find/i })).toBeNull()
-    fireEvent.click(screen.getByTestId('add-connect-ai'))
-    expect(loc.history.at(-1)).toMatch(/^\/create/)
+    expect(screen.getByTestId('add-choose-file-btn').textContent).toBe('Add File')
+    expect(screen.queryByTestId('add-link-input')).toBeNull()
+    expect(within(sheet).queryAllByRole('link')).toEqual([])
+    await openLink()
+    expect(document.activeElement).toBe(screen.getByTestId('add-link-input'))
   })
 
-  it('offers the courses by Syntax that are not in the Library, and adds the one picked', async () => {
+  it('stands over the page you were on, and closing it leaves you there', async () => {
+    const loc = memoryLocation({ path: '/profile', record: true })
+    render(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} />)
+    await screen.findByTestId('shell-menu-button').catch(() => null)
+    act(() => loc.navigate('/add'))
+    await screen.findByTestId('add-course')
+    expect(screen.queryByTestId('page-settings')).toBeNull()
+    expect(screen.getByTestId('shell').dataset.place).toBe('page')
+  })
+
+  it('opened by its address, stands over the Library', async () => {
     const loc = memoryLocation({ path: '/add', record: true })
+    render(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} />)
+    await screen.findByTestId('add-course')
+    expect(screen.getByTestId('shell').dataset.place).toBe('library')
+    fireEvent.click(within(screen.getByTestId('add-course')).getByRole('button', { name: 'Close' }))
+    await waitFor(() => expect(loc.history.at(-1)).toBe('/library'))
+  })
+
+  it('takes a file dropped anywhere in the window', async () => {
+    const loc = memoryLocation({ path: '/add' })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} />)
-    fireEvent.click(await screen.findByTestId('add-pick-sample-orbits-and-gravity'))
-    expect(screen.getByTestId('add-import-preview').textContent).toContain('Orbits and Gravity')
-    fireEvent.click(screen.getByTestId('add-back'))
-    fireEvent.click(screen.getByTestId('add-pick-sample-orbits-and-gravity'))
-    fireEvent.click(screen.getByTestId('add-to-library'))
-    expect(readSavedCourses().some(record => record.id === 'sample-orbits-and-gravity')).toBe(true)
-    expect(loc.history.at(-1)).toMatch(/^\/library/)
+    await screen.findByTestId('add-course')
+    const text = JSON.stringify({ schemaVersion: 1, kind: 'course', id: 'dropped', name: 'Dropped In', lessons: [{ id: 'a', name: 'A', pages: [{ id: 'p', kind: 'text', input: { body: 'Hello.' } }] }] })
+    const file = new File([text], 'dropped.syntax')
+    Object.defineProperty(file, 'text', { value: async () => text })
+    const dataTransfer = { types: ['Files'], files: [file] }
+    fireEvent.dragOver(document.body, { dataTransfer })
+    expect(screen.getByTestId('add-choose-file-btn').textContent).toBe('Drop It Here')
+    fireEvent.drop(document.body, { dataTransfer })
+    expect((await screen.findByTestId('add-import-preview')).textContent).toContain('Dropped In')
   })
 
   it('looks a pasted link up by itself, and says nothing while one is still being typed', async () => {
     const loc = memoryLocation({ path: '/add' })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} />)
-    const input = await screen.findByTestId('add-link-input')
+    const input = await openLink()
     fireEvent.change(input, { target: { value: 'app.syn' } })
     expect(screen.queryByTestId('add-import-error')).toBeNull()
 
@@ -289,7 +315,7 @@ describe('Add screen (/add)', () => {
     expect(again.value).toBe('')
     fireEvent.paste(again)
     fireEvent.change(again, { target: { value: 'not a link' } })
-    expect((await screen.findByTestId('add-import-error')).textContent).toContain("isn't a link")
+    expect((await screen.findByTestId('add-import-error')).textContent).toContain('not a link')
   })
 
   it('offers .syntax first and opens a course saved as .syntax (N58)', async () => {
@@ -329,7 +355,7 @@ describe('Add screen (/add)', () => {
     fireEvent.change(await screen.findByTestId('add-file-input'), { target: { files: [file] } })
     await waitFor(() => {
       expect(screen.getByTestId('add-import-error').textContent).toBe(
-        "This file isn't a Syntax course. Choose another file.",
+        'This file is not a Syntax course. Choose one that ends in .syntax.',
       )
     })
     expect(screen.queryByTestId('add-import-preview')).toBeNull()
@@ -344,13 +370,13 @@ describe('Add screen (/add)', () => {
     Object.defineProperty(badFile, 'text', { value: async () => 'not json' })
     fireEvent.change(await screen.findByTestId('add-file-input'), { target: { files: [badFile] } })
     await waitFor(() => {
-      expect(screen.getByTestId('add-import-error').textContent).toBe("This file isn't a Syntax course. Choose another file.")
+      expect(screen.getByTestId('add-import-error').textContent).toBe('This file is not a Syntax course. Choose one that ends in .syntax.')
     })
 
-    fireEvent.change(screen.getByTestId('add-link-input'), { target: { value: 'http://insecure.example/course.json' } })
+    fireEvent.change(await openLink(), { target: { value: 'http://insecure.example/course.json' } })
     fireEvent.submit(screen.getByTestId('add-link-input').closest('form')!)
     await waitFor(() => {
-      expect(screen.getByTestId('add-import-error').textContent).toContain('No Syntax course there.')
+      expect(screen.getByTestId('add-import-error').textContent).toContain('There is no course at this link.')
     })
     expect(warnSpy).toHaveBeenCalled()
   })
@@ -358,7 +384,8 @@ describe('Add screen (/add)', () => {
   it('offline, says a file still works', async () => {
     const loc = memoryLocation({ path: '/add' })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} isOfflineOverride={true} />)
-    expect((await screen.findByTestId('add-link-offline-note')).textContent).toBe("You're offline. A file still works.")
+    await openLink()
+    expect(screen.getByTestId('add-link-offline-note').textContent).toContain('A file still works.')
     expect(screen.getByTestId('add-choose-file-btn')).toBeTruthy()
   })
 
@@ -366,7 +393,7 @@ describe('Add screen (/add)', () => {
     saveCourse({ id: 'mine', name: 'Mine', serverId: '8c1f0f2e-1111-2222-3333-444455556666', source: 'device' })
     const loc = memoryLocation({ path: '/add', record: true })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} />)
-    fireEvent.change(await screen.findByTestId('add-link-input'), { target: { value: '[Open](https://app.syntax1.one/create?course=8c1f0f2e-1111-2222-3333-444455556666)' } })
+    fireEvent.change(await openLink(), { target: { value: '[Open](https://app.syntax1.one/create?course=8c1f0f2e-1111-2222-3333-444455556666)' } })
     fireEvent.submit(screen.getByTestId('add-link-input').closest('form')!)
     fireEvent.click(await screen.findByTestId('add-open-course'))
     expect(loc.history?.at(-1)).toContain('/library')
@@ -381,7 +408,7 @@ describe('Add screen (/add)', () => {
     try {
       const loc = memoryLocation({ path: '/add', record: true })
       render(<SiteApp channelOverride="dev" routerHook={loc.hook} />)
-      fireEvent.change(await screen.findByTestId('add-link-input'), { target: { value: 'https://example.org/course.syntax' } })
+      fireEvent.change(await openLink(), { target: { value: 'https://example.org/course.syntax' } })
       fireEvent.submit(screen.getByTestId('add-link-input').closest('form')!)
       fireEvent.click(await screen.findByTestId('add-to-library'))
       expect(readSavedCourses().map(record => record.name)).toContain('From a Link')
@@ -409,6 +436,6 @@ describe('Add screen (/add)', () => {
     const file = new File([text], 'new-tool.json')
     Object.defineProperty(file, 'text', { value: async () => text })
     fireEvent.change(await screen.findByTestId('add-file-input'), { target: { files: [file] } })
-    expect((await screen.findByTestId('add-import-error')).textContent).toBe("This file isn't a Syntax course. Choose another file.")
+    expect((await screen.findByTestId('add-import-error')).textContent).toBe('This file is not a Syntax course. Choose one that ends in .syntax.')
   })
 })

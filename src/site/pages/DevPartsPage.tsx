@@ -46,6 +46,10 @@ const POINTS: { id: string; name: string; input: PlotInput; good: Record<string,
     goal: { say: 'It starts at 1, and two steps on it is at 5.', all: [{ value: 'A.y', equals: 1 }, { value: 'B.y', equals: 5 }] }, hint: 'Two steps climb 4.', why: 'Up 2 for every 1 across.' } },
 ]
 
+/** Lines drawn from their equations: the first of two, and where they meet. */
+const DRAWN = { prompt: 'Graph both lines. Where do they meet?', x: { min: -3, max: 7 }, y: { min: -4, max: 6 }, draw: ['2x + 3y = 12', 'y = x - 1'], curves: [], sliders: [], points: [], hint: 'Pick a number for x and work out y.', why: 'Both equations are true at (3, 2).' } satisfies PlotInput
+const DRAWN_START = { 'A.x': 1, 'A.y': -2, 'B.x': 4, 'B.y': -2, 'P.x': 2, 'P.y': -2, part: 0, meet: 0 }
+
 function tiles(input: BuildFromTilesInput, key: string) {
   const spaces = buildFromTiles.begin(input).spaces.map((_, i) => {
     const at = key.split('.')[i]
@@ -115,8 +119,18 @@ const LOOP_SAID: PageDoc = {
   ] },
 }
 
+const MEDIAN: SolutionInput = {
+  prompt: 'A triangle has corners $A(-4, 1)$, $B(2, 5)$ and $C(4, -2)$. What is the equation of the median from $C$?', graph: ['ABC'], find: ['y'],
+  solution: ['M = ((-4 + 2)/2, (1 + 5)/2) = (-1, 3)', 'm = (-2 - 3)/(4 - (-1)) = -1', '-2 = -1(4) + b', 'b = 2', 'y = -x + 2'],
+  why: 'The median goes from $C$ to $M(-1, 3)$, the middle of $AB$.',
+}
+
 /** Every type of question there is, with the pages States opens (core/dev/devStates.ts). */
 export function types(): Type[] {
+  const written = (id: string, name: string, input: SolutionInput, last: string): Type => {
+    const linesOf = (lines: string[]) => ({ lines: workedSolution({ ...input, solution: lines }).lines })
+    return { id, name, page: { id: `parts-${id}`, kind: 'solution', input }, answers: { chosen: held(linesOf(input.solution.slice(0, 1))), right: right(linesOf(input.solution)), wrong: wrong(linesOf([...input.solution.slice(0, -1), last])) } }
+  }
   const plot = page('plot')
   const start = startValues(plot.input as PlotInput)
   const tile = page('build-from-tiles')
@@ -137,6 +151,7 @@ export function types(): Type[] {
       prompt: 'Choose the month that earned the most for what it spent.', x: { min: 0, max: 30, label: 'Spent (£)' }, y: { min: 0, max: 30, label: 'Earned (£)' }, curves: [],
       points: [{ x: 7, y: 16, label: 'Feb', right: true }, { x: 13, y: 9, label: 'Jan', hint: 'January earned less than it spent.' }, { x: 18, y: 22, label: 'April' }, { x: 26, y: 16, label: 'March' }, { x: 23, y: 27, label: 'May', hint: 'May earned the most. It also spent £23.' }],
       why: 'February earned £9 more than it spent. No other month is that far up for so little across.' } }, answers: { chosen: held(['23,27']), right: right(['7,16']), wrong: wrong(['23,27']) } },
+    { id: 'draw-lines', name: 'Draw Two Lines', page: { id: 'draw-lines', kind: 'plot', input: DRAWN }, answers: { chosen: held({ ...DRAWN_START, 'A.x': 0, 'A.y': 4 }), right: right({ ...DRAWN_START, 'P.x': 3, 'P.y': 2, part: 2 }), wrong: wrong({ ...DRAWN_START, 'A.x': 0, 'A.y': 4, 'B.x': 3, 'B.y': 1 }) } },
     ...POINTS.map(({ id, name, input, good, bad }) => ({ id, name, page: { id, kind: 'plot', input }, answers: { chosen: held({ ...startValues(input), ...bad }), right: right({ ...startValues(input), ...good }), wrong: wrong({ ...startValues(input), ...bad }) } })),
     { id: 'rover', name: 'Drive the Rover', page: page('drive-rover'), answers: { chosen: held(['forward()', 'left()', null]), right: right(['forward()', 'left()', 'forward()']), wrong: wrong(['forward()', 'right()', 'forward()']) } },
     { id: 'rover-loop', name: 'Rover, a Loop', page: { id: 'rover-loop', kind: 'drive-rover', input: {
@@ -189,6 +204,8 @@ export function types(): Type[] {
     { id: 'keypad', name: 'Keypad', page: pad, answers: { chosen: held(typed(padInput, ['2', '1'])), right: right(typed(padInput, padInput.worked.shown as string[])), wrong: wrong(typed(padInput, ['3', '0'])) } },
     { id: 'workspace', name: 'Workspace', page: work, answers: { chosen: held({ files: solved }), right: right({ files: solved, ran: { of: markOfFiles(solved), right: true, note: '' } }), wrong: wrong({ files: solved, ran: { of: markOfFiles(solved), right: false, note: '' } }) } },
     { id: 'workspace-java', name: 'Workspace in Java', page: { ...work, input: { ...rulesOf('java').example, worked: { ran: workspaceSignature(rulesOf('java').example) } } } },
+    written('solution', 'Work It Out on Paper', example('solution') as SolutionInput, 'y = 2(2) - 1 = 5'),
+    written('solution-graph', 'Work It Out Beside a Graph', MEDIAN, 'y = -x + 6'),
     { id: 'write', name: 'Write Code', page: write, answers: { chosen: held({ code: solution }), right: right({ code: solution, ran: { code: solution, right: true, note: '' } }), wrong: wrong({ code: slip, ran: { code: slip, right: false, note: '' } }) } },
     { id: 'run', name: 'Say What It Prints', page: page('run-code'), answers: { chosen: held({ put: [], typed: '2' }), right: right({ put: [], typed: '22' }), wrong: wrong({ put: [], typed: '18' }) } },
     { id: 'run-loop', name: 'Say What a Loop Prints', page: reads('run-loop', 'savings = 50\nfor week in range(4):\n    savings = savings + 15\nprint(savings)', '110', {
@@ -238,7 +255,7 @@ export function types(): Type[] {
     { id: 'optics', name: 'Science Simulation, Drawing Alone', page: { id: 'optics', kind: 'science-simulation', input: { prompt: 'Where is the image as tall as the arrow?', name: 'geometric-optics', screen: 'lens', set: { 'focal-length': 60, distance: 170 }, steps: ['The focal length is 60 cm. Work out how far from the lens the arrow stands.', 'Drag it there.'], goal: { magnification: 1 }, hint: 'The image is as tall as the arrow when both are equally far from the lens.', why: 'With $d_o = d_i$, $\\frac{1}{60} = \\frac{2}{d_o}$, so $d_o = 120$ cm.' } }, answers: { chosen: held({ now: {}, touched: true }), right: right({ now: { distance: 120, magnification: 1 }, touched: true }), wrong: wrong({ now: { distance: 150, magnification: 0.67 }, touched: true }) } },
     { id: 'mirror', name: 'Science Simulation, a Mirror', page: { id: 'mirror', kind: 'science-simulation', input: { prompt: 'Where is the image twice as tall as the pencil?', name: 'geometric-optics', screen: 'mirror', set: { mirror: 'concave', object: 'pencil', 'focal-length': 60, distance: 170 }, steps: ['The focal length is 60 cm. Work out how far from the mirror the pencil stands.', 'Drag it there.'], goal: { magnification: 2, image: 'real' }, hint: 'The image is twice as tall when it is twice as far away: $d_i = 2d_o$.', why: 'With $d_i = 2d_o$, $\\frac{1}{60} = \\frac{1}{d_o} + \\frac{1}{2d_o}$, so $d_o = 90$ cm.' } }, answers: { chosen: held({ now: {}, touched: true }), right: right({ now: { distance: 90, magnification: 2, image: 'real' }, touched: true }), wrong: wrong({ now: { distance: 150, magnification: 0.67, image: 'real' }, touched: true }) } },
     { id: 'clues', name: 'Solve the Clues', page: page('solve-clues'), answers: { chosen: held([null, null, 'Iron', 'Copper']), right: right(['Magnesium', 'Zinc', 'Iron', 'Copper']), wrong: wrong(['Zinc', 'Magnesium', 'Iron', 'Copper']) } },
-    { id: 'introduction', name: 'Introduction', page: { ...page('introduction'), before: [{ plot: LINE_DRAWN }] } as unknown as PageDoc },
+    { id: 'introduction', name: 'Introduction', page: page('introduction') },
     { id: 'passage', name: 'Read a Passage', page: page('passage') },
     { id: 'read', name: 'Notes in Code', page: page('read-code') },
   ]

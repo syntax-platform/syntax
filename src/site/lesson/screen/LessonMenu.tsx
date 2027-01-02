@@ -4,6 +4,7 @@ import { ConfirmDialog } from '../../ui/dialog'
 import { MenuItem, MenuPanel } from '../../ui/menu'
 import { Sheet } from '../../ui/sheet'
 import type { Sides } from './fit'
+import { useVoiceHere } from '../robot/voiceHere'
 import { nextPace, type FullPrefs, type Pace, type QuestionSide, type Working } from '../../settings/settingsModel'
 import { SideChoice } from './SideChoice'
 
@@ -14,8 +15,9 @@ const KEYS: readonly [string, string][] = [
   ['Escape', 'Close what is open, then leave the lesson'],
 ]
 
-/** One press goes to the next. */
+/** One press goes to the next. Where there is no voice it is only here or away. */
 const ROBOT = { talks: { name: 'Talks', next: 'quiet' }, quiet: { name: 'Quiet', next: 'away' }, away: { name: 'Away', next: 'talks' } } as const
+const MUTE_ROBOT = { talks: { name: 'Here', next: 'away' }, quiet: { name: 'Here', next: 'away' }, away: { name: 'Away', next: 'talks' } } as const
 
 export interface LessonMenuProps {
   soundOn: boolean
@@ -45,6 +47,7 @@ export interface LessonMenuProps {
 
 /** The three dots: what a learner needs now and then. Leaving is the Close button's job, not a row here. */
 export const LessonMenu = memo(function LessonMenu({ soundOn, onSoundChange, questionSide, onQuestionSideChange, askSides, working, solve, full, robot, pace, hints, fresh, formulas, onStartOver }: LessonMenuProps) {
+  const hasVoice = useVoiceHere(), ways = hasVoice ? ROBOT : MUTE_ROBOT
   const [open, setOpen] = useState<'menu' | 'restart' | 'keys' | null>(null)
   const [sides, setSides] = useState<Sides>('none')
   const button = useRef<HTMLButtonElement>(null)
@@ -123,11 +126,11 @@ export const LessonMenu = memo(function LessonMenu({ soundOn, onSoundChange, que
           </MenuItem>
         ) : null}
         {robot ? (
-          <MenuItem icon={<Bot size={16} strokeWidth={2} />} hint={ROBOT[robot.is].name} onSelect={() => { close(); robot.onChange(ROBOT[robot.is].next) }} testId="lesson-menu-robot">
+          <MenuItem icon={<Bot size={16} strokeWidth={2} />} hint={ways[robot.is].name} onSelect={() => { close(); robot.onChange(ways[robot.is].next) }} testId="lesson-menu-robot">
             Robot
           </MenuItem>
         ) : null}
-        {pace ? (
+        {pace && hasVoice ? (
           <MenuItem icon={<Gauge size={16} strokeWidth={2} />} hint={`${pace.is}×`} onSelect={() => pace.onChange(nextPace(pace.is))} testId="lesson-menu-pace">
             Voice Speed
           </MenuItem>

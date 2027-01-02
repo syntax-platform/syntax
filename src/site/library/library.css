@@ -29,8 +29,6 @@
 
 .sx-library-side,
 .sx-library-list {
-  /* The page holds a pressed course in its place itself, the same in every browser (LibraryPage.tsx). */
-  overflow-anchor: none;
   --row-pad: 16px;
 }
 
@@ -67,6 +65,36 @@
   place-items: center;
   width: 44px;
   padding: 0;
+}
+
+/* Search is the one box. The rest are only their marks. */
+.sx-library-tools {
+  gap: 0;
+}
+
+.sx-library-tools > .sx-library-search {
+  margin-right: 4px;
+}
+
+.sx-library-tools :is(.sx-library-add, .sx-filter-menu:not(.has-clear) .sx-filter-trigger):not(:hover, [aria-expanded='true']) {
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.sx-library-tools .sx-filter-menu:not(.has-clear) :is(.sx-filter-trigger-label, .sx-filter-chev) {
+  display: none;
+}
+
+.sx-library-tools .sx-filter-menu:not(.has-clear) .sx-filter-trigger {
+  justify-content: center;
+  width: 44px;
+  padding: 0;
+}
+
+.sx-library-tools .sx-filter-menu:not(.has-clear) .sx-filter-trigger > svg:first-child {
+  width: 20px;
+  height: 20px;
 }
 
 .sx-library-tools .sx-filter-trigger {
@@ -110,20 +138,18 @@
   outline-offset: 2px;
 }
 
-@container list (max-width: 280px) {
-  .sx-library-tools .sx-filter-trigger-label,
-  .sx-library-tools .sx-filter-chev {
-    display: none;
-  }
-
-  .sx-library-tools .sx-filter-trigger {
-    justify-content: center;
-    width: 44px;
-    padding: 0;
-  }
+/* ---- The list ---- */
+/* What is selected is acted on from the foot of the list, however short it is. */
+.sx-library[data-selecting] .sx-library-side {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - var(--sx-bar-room));
 }
 
-/* ---- The list ---- */
+.sx-library[data-selecting] .sx-library-side > * {
+  flex: none;
+}
+
 .sx-library-list {
   padding: 0 0 calc(40px + env(safe-area-inset-bottom, 0px));
 }
@@ -137,282 +163,104 @@
 .sx-library-heading {
   margin: 0;
   padding: 14px var(--row-pad) 6px;
-  color: var(--sx-ink-muted);
-  font-size: var(--sx-text-body);
-  font-weight: 600;
-  letter-spacing: -0.005em;
+  color: var(--sx-ink);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
 }
 
 section + section > .sx-library-heading {
   padding-top: 26px;
 }
 
-.sx-crow {
-  position: relative;
-  scroll-margin: calc(var(--sx-bar-room) + 8px) 0 calc(var(--sx-row-room, 0px) + 12px);
-  border-radius: 20px;
-  background: var(--sx-bg);
+/* The banner goes from edge to edge, up under the round shoulders of the bar. */
+.sx-library-side > .sx-lead-course {
+  margin-top: -28px;
+  padding-top: 44px;
+  border-radius: 0;
 }
 
-.sx-crow-press {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: 14px;
-  width: 100%;
-  min-height: 76px;
-  padding: 8px;
+@media (max-height: 620px) {
+  .sx-library-side > .sx-lead-course {
+    padding-top: 38px;
+  }
+}
+
+/* ---- The types, over the list ---- */
+.sx-library-types {
+  display: flex;
+  gap: 6px;
+  padding: 4px var(--row-pad) 6px;
+}
+
+.sx-library-type {
+  position: relative;
+  flex: none;
+  height: 32px;
+  padding: 0 12px;
   border: 0;
-  border-radius: 20px;
-  background: none;
+  border-radius: 10px;
+  background: var(--sx-tint-1);
   color: var(--sx-ink);
   font: inherit;
-  text-align: left;
-}
-
-.sx-crow-picture {
-  display: block;
-  width: 60px;
-  height: 60px;
-}
-
-.sx-crow-picture .sx-lesson-picture {
-  display: block;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  border-radius: 14px;
-}
-
-.sx-crow-picture .sx-pixels {
-  object-fit: cover;
-}
-
-.sx-crow-words {
-  display: block;
-  min-width: 0;
-}
-
-.sx-crow-name {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  font-size: var(--sx-text-item);
-  font-weight: 650;
-  letter-spacing: -0.015em;
-  line-height: 1.3;
-}
-
-.sx-crow-title {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-size: var(--sx-text-meta);
+  font-weight: 600;
   white-space: nowrap;
+  transition: background-color 140ms ease-out, color 140ms ease-out;
 }
 
-.sx-crow-official {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  color: var(--sx-ink-muted);
+/* Over the rows, for the menu that hangs from it. */
+.sx-library-type-more {
+  position: relative;
+  z-index: 2;
 }
 
-.sx-crow-line {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  margin-top: 2px;
-  color: var(--sx-ink-muted);
-  font-size: var(--sx-text-body);
-  line-height: 1.35;
+/* A finger has more to press than is drawn. */
+.sx-library-type::after {
+  content: '';
+  position: absolute;
+  inset: -6px -3px;
 }
 
-.sx-crow-line svg {
+.sx-library-type[aria-pressed='true'] {
+  background: var(--sx-ink);
+  color: var(--sx-bg);
+}
+
+.sx-library-type > svg {
   width: 14px;
   height: 14px;
+  margin: 0 -3px -2px 3px;
 }
 
-.sx-crow-kind,
-.sx-crow-steps {
-  display: none;
+.sx-library-type:active {
+  transform: scale(0.96);
 }
 
-.sx-crow-steps .sx-lesson-steps {
-  height: 7px;
-}
-
-.sx-crow:not([data-open]) .sx-lesson-steps.is-bar,
-.sx-crow:not([data-open]) .sx-lesson-step {
-  background-color: var(--sx-tint-3);
-}
-
-.sx-crow:not([data-open]) :is(.sx-lesson-step.is-done, .sx-lesson-step-fill) {
-  background-color: var(--sx-ink);
-}
-
-.sx-crow:not([data-open]) .sx-lesson-step.is-next {
-  background-image: linear-gradient(90deg, var(--sx-ink) 0 50%, transparent 50% 100%);
-}
-
-.sx-crow-turn {
-  width: 20px;
-  height: 20px;
-  margin-right: 8px;
-  color: var(--sx-ink-muted);
-  transition: transform 260ms var(--sx-ease-travel);
-}
-
-/* With room to spare a row says more: how far along, then what it is about. */
-@container list (min-width: 440px) {
-  .sx-crow-press {
-    grid-template-columns: auto minmax(0, 1fr) 96px auto;
-  }
-
-  .sx-crow-steps {
-    display: block;
-    padding-right: 6px;
-  }
-}
-
-@container list (min-width: 640px) {
-  .sx-crow-press {
-    grid-template-columns: auto minmax(0, 1fr) 128px 140px auto;
-    min-height: 84px;
-  }
-
-  .sx-crow-picture {
-    width: 68px;
-    height: 68px;
-  }
-
-  .sx-crow-kind {
-    display: block;
-    overflow: hidden;
-    color: var(--sx-ink-muted);
-    font-size: var(--sx-text-body);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
+.sx-library-type:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 2px;
 }
 
 @media (hover: hover) {
-  .sx-crow:not([data-open]) .sx-crow-press:hover {
-    background: var(--sx-tint-1);
+  .sx-library-type:not([aria-pressed='true']):hover {
+    background: var(--sx-tint-2);
   }
 }
 
-.sx-crow:not([data-open]) .sx-crow-press:active {
-  background: var(--sx-tint-2);
-}
-
-.sx-crow-press:focus-visible {
-  outline: 3px solid var(--sx-accent);
-  outline-offset: -3px;
-}
-
-.sx-crow[data-muted] .sx-crow-picture {
-  filter: grayscale(1);
-  opacity: 0.6;
-}
-
-/* The open one wears its course's colour. */
-.sx-crow[data-open] {
-  z-index: 1;
-  background: var(--ground-floor);
-}
-
-/* It says its colour itself: said on the row, it would be handed down to the whole course that stands ready in it. */
-.sx-crow-inside {
+.sx-library-tray {
+  --tray-ground: var(--ground-floor);
+  /* The arrow that closes it has the corner. */
+  --open-corner: 50px;
   color: #fff;
-}
-
-.sx-crow[data-open] :is(.sx-crow-press, .sx-crow-turn) {
-  color: #fff;
-}
-
-.sx-crow[data-open] :is(.sx-crow-official, .sx-crow-line, .sx-crow-kind) {
-  color: rgb(255 255 255 / 0.9);
-}
-
-.sx-crow[data-open] .sx-crow-turn {
-  transform: rotate(180deg);
-}
-
-.sx-crow[data-open] .sx-crow-press:focus-visible {
-  outline-color: #fff;
-}
-
-/* With no room beside the list it unfolds here: its picture stands on the wall, and its lessons are on the floor below. */
-.sx-crow[data-unfolded] {
-  margin-block: 8px;
-  overflow: hidden;
-}
-
-.sx-crow[data-unfolded] .sx-crow-press {
-  --floor: 0%;
-  position: relative;
-  display: block;
-  height: clamp(172px, 34cqw, 250px);
-  padding: 0;
-  overflow: hidden;
-  border-radius: 20px 20px 0 0;
-}
-
-.sx-crow[data-unfolded] .sx-crow-words {
-  position: absolute;
-  bottom: 18px;
-  left: 18px;
-  width: 52%;
-}
-
-.sx-crow[data-unfolded] .sx-crow-name {
-  align-items: flex-end;
-  font-size: clamp(1.5rem, 1rem + 2.4cqw, 2.25rem);
-  font-weight: 700;
-  letter-spacing: -0.035em;
-  line-height: 1.1;
-}
-
-.sx-crow[data-unfolded] .sx-crow-title {
-  overflow: visible;
-  text-wrap: balance;
-  white-space: normal;
-}
-
-.sx-crow[data-unfolded] :is(.sx-crow-official, .sx-crow-kind, .sx-crow-steps) {
-  display: none;
-}
-
-.sx-crow[data-unfolded] .sx-crow-line {
-  margin-top: 8px;
-  font-size: var(--sx-text-item);
-  font-weight: 500;
-}
-
-.sx-crow-object.sx-pixels {
-  position: absolute;
-  right: 3%;
-  bottom: 0;
-  width: 44%;
-  height: 82%;
-  object-fit: contain;
-  object-position: 50% 100%;
-}
-
-.sx-crow[data-unfolded] .sx-crow-turn {
-  position: absolute;
-  top: 16px;
-  right: 14px;
-  width: 24px;
-  height: 24px;
-  margin: 0;
 }
 
 /* ---- In a hand ---- */
 /* Search is the one in the bar, so the filter and Add are left: they stand at the end of the first heading. */
 @media (max-width: 899px) {
-  .sx-library-side {
+  .sx-library-room {
     position: relative;
+    min-height: 52px;
   }
 
   .sx-library-tools {
@@ -427,20 +275,52 @@ section + section > .sx-library-heading {
   }
 
   .sx-library-tools > .sx-library-add {
-    display: grid;
-    background: none;
-    color: var(--sx-ink-2);
+    width: 40px;
   }
 
-  .sx-library-tools :is(.sx-filter-trigger, .sx-filter-menu.has-clear, .sx-filter-menu.has-clear .sx-filter-trigger) {
+  .sx-library-tools {
+    gap: 0;
+  }
+
+  .sx-library-tools :is(.sx-searchbox .sx-input, .sx-library-add, .sx-filter-trigger, .sx-filter-menu.has-clear, .sx-filter-menu.has-clear .sx-filter-trigger) {
     background: none;
-    color: var(--sx-ink-2);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    color: var(--sx-ink);
     font-size: 1rem;
     font-weight: 600;
   }
 
   section:first-of-type > .sx-library-heading {
     min-height: 44px;
+  }
+
+  .sx-library[data-selecting] .sx-library-tools {
+    display: none;
+  }
+
+  /* One line with the tools: the types move under a finger, and fade where the tools begin. */
+  .sx-library-types {
+    align-items: center;
+    height: 52px;
+    margin-right: 136px;
+    padding-block: 0;
+    padding-right: 20px;
+    overflow: auto hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    -webkit-mask: linear-gradient(to left, transparent, #000 24px);
+    mask: linear-gradient(to left, transparent, #000 24px);
+  }
+
+  .sx-library-type {
+    height: 34px;
+    padding: 0 13px;
+  }
+
+  .sx-library-types ~ .sx-library-list section:first-of-type > .sx-library-heading {
+    min-height: 0;
+    padding-top: 8px;
   }
 }
 
@@ -449,26 +329,6 @@ section + section > .sx-library-heading {
     padding-top: 2px;
   }
 
-  .sx-crow-press {
-    min-height: 80px;
-  }
-
-  .sx-crow-picture {
-    width: 64px;
-    height: 64px;
-  }
-
-  .sx-crow-name {
-    font-size: 1.0625rem;
-  }
-
-  .sx-crow-line {
-    font-size: 0.9375rem;
-  }
-
-  .sx-library-heading {
-    font-size: 1rem;
-  }
 }
 
 /* ---- The menu and the question on an open course ---- */
@@ -506,12 +366,109 @@ section + section > .sx-library-heading {
 }
 
 /* ---- Beside each other ---- */
+/* Under a mouse the rows are closer, so more of them are in sight. */
+.sx-library[data-beside] .sx-crow-press {
+  min-height: 60px;
+  padding-block: 6px;
+}
+
+.sx-library[data-beside] .sx-crow-picture {
+  width: 48px;
+  height: 48px;
+}
+
+.sx-library[data-beside] .sx-crow-words {
+  padding-right: 46px;
+}
+
+.sx-library[data-beside] .sx-crow-line {
+  margin-top: 1px;
+}
+
+/* The colour of the open one goes from row to row, under their words (Glide.tsx). */
+.sx-library[data-beside] .sx-library-list {
+  position: relative;
+}
+
+.sx-library-glide {
+  position: absolute;
+  top: 0;
+  right: 8px;
+  left: 8px;
+  overflow: hidden;
+  border-radius: 16px;
+  transform-origin: 0 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.sx-library-glide > b {
+  position: absolute;
+  inset: 0;
+}
+
+[data-gliding] > .sx-library-glide {
+  visibility: visible;
+}
+
+.sx-library[data-beside] .sx-crow {
+  z-index: 1;
+  border-radius: 16px;
+}
+
+.sx-library[data-beside] .sx-crow:not([data-picked], [data-open]),
+.sx-library[data-beside] [data-gliding] .sx-crow[data-open] {
+  background: none;
+}
+
+.sx-library[data-beside] .sx-crow-press {
+  border-radius: 16px;
+}
+
+.sx-library[data-beside] :is(.sx-crow-press, .sx-crow-line) {
+  transition: color 200ms ease-out;
+}
+
+.sx-library[data-beside] .sx-crow-picture {
+  transition: transform 160ms ease-out;
+}
+
+.sx-library[data-beside] .sx-crow-press:active .sx-crow-picture {
+  transform: scale(0.94);
+}
+
+/* What opens beside the list comes up as the colour arrives. */
+@keyframes sx-beside-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.sx-library-beside > .sx-ready:not([data-asleep]) :is(.sx-open-words, .sx-open-object, .sx-open-lessons) {
+  animation: sx-beside-in 260ms cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+}
+
+.sx-library-beside > .sx-ready:not([data-asleep]) .sx-open-lessons {
+  animation-delay: 50ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-library-beside > .sx-ready:not([data-asleep]) :is(.sx-open-words, .sx-open-object, .sx-open-lessons) {
+    animation: none;
+  }
+
+  .sx-library[data-beside] :is(.sx-crow-press, .sx-crow-line, .sx-crow-picture) {
+    transition: none;
+  }
+}
+
 .sx-library[data-beside] {
   height: calc(100dvh - var(--sx-bar-room));
 }
 
 .sx-library[data-beside] .sx-library-side {
-  flex: 0 0 clamp(380px, 33%, 620px);
+  flex: 0 0 clamp(340px, 27%, 460px);
   margin: 0;
   overflow: hidden auto;
   overscroll-behavior: contain;
@@ -550,9 +507,9 @@ section + section > .sx-library-heading {
 
 .sx-library-shape li {
   display: grid;
-  grid-template: 1fr 1fr / 60px 1fr;
+  grid-template: 1fr 1fr / 56px 1fr;
   gap: 6px 14px;
-  min-height: 76px;
+  min-height: 72px;
   padding: 8px;
 }
 
@@ -578,7 +535,6 @@ section + section > .sx-library-heading {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sx-crow-turn,
   .sx-library-tools * {
     transition: none !important;
   }

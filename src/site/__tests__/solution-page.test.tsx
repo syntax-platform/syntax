@@ -10,8 +10,8 @@ import { CourseRemakePage } from '../pages/CourseRemakePage'
 vi.mock('../lesson/parts/paper/Paper', () => ({ default: () => <div data-testid="paper-sheet" /> }))
 vi.stubGlobal('CSS', { escape: (value: string) => value })
 
-const begin = (working: 'paper' | 'typed' = 'paper') => {
-  const pages = [{ id: 'p', kind: 'solution', input: siteLessonTypes.get('solution')!.example }]
+const begin = (working: 'paper' | 'typed' = 'paper', input = siteLessonTypes.get('solution')!.example) => {
+  const pages = [{ id: 'p', kind: 'solution', input }]
   const parsed = readCourse({ schemaVersion: 1, kind: 'course', id: 'unit', name: 'Unit', lessons: [{ id: 'systems', name: 'Systems', pages }] })
   if (!parsed.ok) throw new Error(parsed.errors.join(' '))
   const course = siteCourseFromDoc(parsed.course.doc, { author: '', quietLine: '', addedAt: 1 })
@@ -52,7 +52,7 @@ describe('a written solution', () => {
     expect(wrong()).toBe(-1)
     await press('Enter')
     expect(wrong()).toBe(1)
-    expect(said()).toMatch(/multiplies everything/)
+    expect(said()).toMatch(/Multiply both by/)
     expect(now()).toBe(lines()[1])
     type('0')
     expect(wrong()).toBe(-1)
@@ -65,7 +65,7 @@ describe('a written solution', () => {
     act(() => lines()[0]!.focus())
     await write('3x+2(2x-1)=12', '3x+4x-1=12')
     leaves()
-    expect(heard).toEqual([expect.stringMatching(/multiplies everything/)])
+    expect(heard).toEqual([expect.stringMatching(/Multiply both/)])
   })
 
   it('ticks a line that is true once it is left, and a bare value only with working over it', async () => {
@@ -102,6 +102,36 @@ describe('a written solution', () => {
     await press('Enter')
     expect(lines()).toHaveLength(2)
     expect(now()).toBe(lines()[1])
+  })
+
+  it('goes on in the wrong line when its reply is pressed, and keeps the keys', async () => {
+    await open()
+    await act(async () => { lines()[0]!.focus() })
+    type('2+2=5')
+    await press('Enter')
+    await press('Enter')
+    expect([wrong(), lines().indexOf(now())]).toEqual([0, 1])
+    let moved = true
+    await act(async () => { moved = fireEvent.mouseDown(document.querySelector('.sx-sol-why')!) })
+    expect([moved, lines().indexOf(now())]).toEqual([false, 0])
+  })
+
+  it('brings a point to the graph with its tick, and draws the line that was checked', async () => {
+    begin('typed', {
+      prompt: 'A triangle has corners $A(-4, 1)$, $B(2, 5)$ and $C(4, -2)$. What is the equation of the median from $C$?', graph: ['ABC'], find: ['y'],
+      solution: ['M = (-1, 3)', 'm = -1', 'y = -x + 2'], why: 'It goes from $C$ to the middle of $AB$.',
+    })
+    const graph = () => screen.getByTestId('solution-graph')
+    const drawn = () => graph().querySelectorAll('.sx-plot-dot').length
+    act(() => lines()[0]!.focus())
+    const before = drawn()
+    type('M=(-1,3)')
+    expect(drawn()).toBe(before)
+    await press('Enter')
+    expect([ticked()[0], drawn()]).toEqual([true, before + 1])
+    await write('y=-x+6')
+    expect(phase()).toBe('hint')
+    expect(graph().querySelectorAll('[data-dashed]')).toHaveLength(1)
   })
 
   it('leaves a line alone that it cannot judge', async () => {
@@ -193,6 +223,10 @@ describe('a question worked out by hand', () => {
     act(() => lines()[0]!.focus())
     type('2y')
     expect(lines()[0]!.getAttribute('aria-label')).toBe('Maths: 2')
+    // "y =" stands before its place already.
+    act(() => lines()[1]!.focus())
+    type('y=3')
+    expect(lines()[1]!.getAttribute('aria-label')).toBe('Maths: 3')
   })
 
   it('keeps the lines that were typed when the way is turned, and the answer goes with it', async () => {

@@ -52,10 +52,13 @@ const EASY = 2
 const LONG = 4
 /** The air under it there. A page that is too tall by no more than this gives it up, and does not scroll. */
 const LAST_AIR = 14
-/** How tall a graph is there, and the least it is where that saves the scrolling. */
-const LONG_GRAPH = [290, 230] as const
+/** How tall a graph is there. */
+const LONG_GRAPH = 290
 /** The least of a graph over keys. */
 const KEYS_GRAPH = 132
+/** What a page gives up so that the answers under its graph are in view, one after the other: its air, its size (--fit,
+ *  --tight) and the height of the graph, which at last is as low as one over keys. */
+const OVER_ANSWERS = [['airy', EASY, 250], ['', EASY, 200], ['', 0, 180], ['keyed', -2, 160], ['keyed', -6, 140], ['keyed', -TIGHT, KEYS_GRAPH]] as const
 /** A phone with its browser's bars is this low. There the graph gets every line a reply leaves over (plot.css). */
 const LOW_PHONE = 660
 /** A letter of maths makes its line this much taller. */
@@ -192,7 +195,7 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
       if (graph) style.setProperty('--high', `${high}px`)
       return column.offsetHeight - whole
     }
-    const [most, least] = LONG_GRAPH
+    const most = LONG_GRAPH
     // A graph over keys gives way to them, so that what is read, looked at and pressed is in one view.
     if (keyed) {
       column.removeAttribute('data-airy')
@@ -208,11 +211,17 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
       column.removeAttribute('data-keyed')
       column.setAttribute('data-airy', '')
     }
-    if (over(EASY, least) > 0) {
+    const fits = graph ? OVER_ANSWERS.some(([as, size, high]) => {
+      column.toggleAttribute('data-airy', as === 'airy')
+      column.toggleAttribute('data-keyed', as === 'keyed')
+      return over(size, high) <= 0
+    }) : over(EASY, 0) <= 0
+    if (!fits) {
+      column.setAttribute('data-airy', '')
+      column.removeAttribute('data-keyed')
       const more = over(LONG, most)
       if (more > 0 && more <= LAST_AIR) style.setProperty('--last-air', `${LAST_AIR - more}px`)
-    }
-    else if (graph) style.setProperty('--high', `${Math.min(most, least + whole - column.offsetHeight)}px`)
+    } else if (graph) style.setProperty('--high', `${Math.min(most, Math.floor(graph.parentElement!.offsetHeight + whole - column.offsetHeight))}px`)
     return finish()
   }
   // Drawn together and still too tall: a phone's page quotes less of its

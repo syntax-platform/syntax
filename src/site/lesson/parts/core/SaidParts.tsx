@@ -35,8 +35,8 @@ export function SaidParts({ parts, title, figure, picture, onTurn }: Props) {
   const all = there === parts.length
 
   useLayoutEffect(() => {
-    onTurn?.({ place: null, back: null, next: all ? null : () => { setRead(there); setCame(there); setCount(withLast(parts, there + 1)) } })
-  }, [onTurn, all, there, parts])
+    onTurn?.({ place: null, came: [came ?? 0, there], back: null, next: all ? null : () => { setRead(there); setCame(there); setCount(withLast(parts, there + 1)) } })
+  }, [onTurn, all, came, there, parts])
   useLayoutEffect(() => () => onTurn?.(null), [onTurn])
   useLayoutEffect(() => { if (all && onTurn) readBefore.add(key) }, [all, key, onTurn])
 

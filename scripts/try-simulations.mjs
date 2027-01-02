@@ -5,7 +5,7 @@ import { createServer } from 'node:http'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { chromium } from 'playwright-core'
+import { withBrowser } from './browser.mjs'
 import { simulations } from './simulation-files.mjs'
 
 const HERE = fileURLToPath(new URL('../public/simulations/', import.meta.url))
@@ -32,34 +32,34 @@ const server = createServer((request, response) => {
 const jobs = Object.entries(simulations).filter(([name]) => !only.length || only.includes(name))
   .flatMap(([name, { file, screens }]) => Object.entries(screens).map(([key, screen]) => ({ name, key, screen, file: `${name}-${file.version}.html` })))
 if (pictures) mkdirSync(pictures, { recursive: true })
-const browser = await chromium.launch({ channel: 'chrome' })
 let wrong = 0
 const total = jobs.length
-await Promise.all(Array.from({ length: AT_ONCE }, async () => {
-  for (let job = jobs.shift(); job; job = jobs.shift()) {
-    const { name, key, screen, file } = job
-    const page = await browser.newPage({ viewport: { width: 768, height: 504 } })
-    const faults = []
-    page.on('console', said => { if (said.type() === 'error' && said.text().startsWith('Syntax')) faults.push(said.text().slice(0, 300)) })
-    page.on('pageerror', error => faults.push(error.message.slice(0, 200)))
-    const syntax = { set: Object.fromEntries(Object.entries(screen.set ?? {}).map(([name, setting]) => [name, other(setting)])), hide: Object.keys(screen.hide ?? {}) }
-    try {
-      await page.goto(`http://localhost:${server.address().port}/${file}?${new URLSearchParams({ screens: String(screen.n), homeScreen: 'false', yotta: 'false', audio: 'muted' })}#${encodeURIComponent(JSON.stringify(syntax))}`, { timeout: PATIENCE_MS })
-      await page.waitForFunction(() => globalThis.phet?.joist?.sim?.screens?.at(-1)?._view, null, { timeout: PATIENCE_MS })
-      await page.waitForTimeout(1800)
-      // A drawing that stands alone waits for the colours of the page.
-      if (screen.stage) await page.evaluate(colours => postMessage(JSON.stringify({ syntax: 'wear', colours }), '*'), { paper: '#f4f5f7', ink: '#111318', quiet: '#8b93a3', one: '#1d55ee', two: '#d9601a' })
-      await page.waitForTimeout(200)
-      const now = await page.evaluate(look)
-      for (const [name, thing] of readable(screen)) if (!same(thing, thing.put && syntax.set[name], now[name])) faults.push(`"${name}" was set to ${syntax.set[name]} and reads ${now[name]}.`)
-      if (process.env.READINGS) console.log(`${name} "${key}" ${JSON.stringify(now)}`)
-      if (pictures) await page.screenshot({ path: join(pictures, `${name}.${key}.png`) })
-    } catch (error) { faults.push(error.message.slice(0, 200)) }
-    if (faults.length) { wrong++; console.log(`${name} "${key}" ${JSON.stringify(syntax)}\n  ${[...new Set(faults)].join('\n  ')}`) }
-    await page.close()
-  }
-}))
-await browser.close()
+await withBrowser('chrome', async browser => {
+  await Promise.all(Array.from({ length: AT_ONCE }, async () => {
+    for (let job = jobs.shift(); job; job = jobs.shift()) {
+      const { name, key, screen, file } = job
+      const page = await browser.newPage({ viewport: { width: 768, height: 504 } })
+      const faults = []
+      page.on('console', said => { if (said.type() === 'error' && said.text().startsWith('Syntax')) faults.push(said.text().slice(0, 300)) })
+      page.on('pageerror', error => faults.push(error.message.slice(0, 200)))
+      const syntax = { set: Object.fromEntries(Object.entries(screen.set ?? {}).map(([name, setting]) => [name, other(setting)])), hide: Object.keys(screen.hide ?? {}) }
+      try {
+        await page.goto(`http://localhost:${server.address().port}/${file}?${new URLSearchParams({ screens: String(screen.n), homeScreen: 'false', yotta: 'false', audio: 'muted' })}#${encodeURIComponent(JSON.stringify(syntax))}`, { timeout: PATIENCE_MS })
+        await page.waitForFunction(() => globalThis.phet?.joist?.sim?.screens?.at(-1)?._view, null, { timeout: PATIENCE_MS })
+        await page.waitForTimeout(1800)
+        // A drawing that stands alone waits for the colours of the page.
+        if (screen.stage) await page.evaluate(colours => postMessage(JSON.stringify({ syntax: 'wear', colours }), '*'), { paper: '#f4f5f7', ink: '#111318', quiet: '#8b93a3', one: '#1d55ee', two: '#d9601a' })
+        await page.waitForTimeout(200)
+        const now = await page.evaluate(look)
+        for (const [name, thing] of readable(screen)) if (!same(thing, thing.put && syntax.set[name], now[name])) faults.push(`"${name}" was set to ${syntax.set[name]} and reads ${now[name]}.`)
+        if (process.env.READINGS) console.log(`${name} "${key}" ${JSON.stringify(now)}`)
+        if (pictures) await page.screenshot({ path: join(pictures, `${name}.${key}.png`) })
+      } catch (error) { faults.push(error.message.slice(0, 200)) }
+      if (faults.length) { wrong++; console.log(`${name} "${key}" ${JSON.stringify(syntax)}\n  ${[...new Set(faults)].join('\n  ')}`) }
+      await page.close()
+    }
+  }))
+}, { minutes: 10 })
 server.close()
 console.log(`${total - wrong} of ${total} screens took every setting.`)
 process.exit(wrong ? 1 : 0)

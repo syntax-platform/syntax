@@ -1,31 +1,21 @@
 #!/usr/bin/env node
 /**
- * T3 Code-inspired automated release notes generator for Syntax.
+ * Writes what GitHub says of a release.
  *
- * Output format:
- *   **v0.3.0** · 18 changes from 2 contributors
+ * Somebody wrote what is new (src/site/whatsNew/updates.json, by the skill write-an-update): those are the words, the
+ * same as in the app and on the website, and under them who made it.
  *
- *   - **Feature Name.** Plain-English user outcome sentence (<= 20 words).
+ * Nobody did: the commits are summarised instead, which never fails a release and never reads as well. By
+ * OPENAI_API_KEY, GEMINI_API_KEY or GitHub Models, whichever answers first, or else from the titles alone.
  *
- *   ### Plus 12 more bug fixes.
- *
- *   <details>
- *   <summary>Full changelog</summary>
- *
- *   ...GitHub generated PR changelog...
- *
- *   </details>
- *
- * Provider cascade ($0/mo by default in GitHub Actions):
- *   1. OPENAI_API_KEY (if set) -> OpenAI Responses API
- *   2. GEMINI_API_KEY (if set) -> Gemini GenerateContent API
- *   3. GH_TOKEN / GITHUB_TOKEN -> GitHub Models free endpoint (models: read)
- *   4. Deterministic conventional-commit fallback (never fails a release)
+ * Either way the whole list of changes is folded up at the end, and only the makers of the release are named with an
+ * @ that GitHub turns into a link. Any other, such as `@types/node`, would call a stranger.
  */
 
 import { execFileSync } from 'node:child_process'
 import { renameSync, writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
+import { readUpdates } from './whats-new.mjs'
 
 const PULL_REQUEST_NUMBER = /\(#(\d+)\)$/
 const PULL_REQUEST_BODY_LIMIT = 300
@@ -423,13 +413,38 @@ export function formatReleaseSummary(commits, selected, pullRequests = new Map()
     : `**${count} ${kind}.**`
 }
 
+/** The names on GitHub of everybody whose pull request is in the release, without robots. */
+export function makersOf(pullRequests, changelog = '') {
+  const asked = [...pullRequests.values()].filter(({ author }) => author && author.__typename !== 'Bot').map(({ author }) => author.login)
+  const listed = [...changelog.matchAll(/ by @([a-z\d-]+) in https:\/\/github\.com\//gi)].map(([, name]) => name)
+  return [...new Set([...asked, ...listed].filter(name => name && !name.endsWith('[bot]')))]
+}
+
+/** Keeps the @ of a maker, and puts any other in backticks, where GitHub leaves it alone. */
+export function quietMentions(text, makers) {
+  const known = new Set(makers.map(name => name.toLowerCase()))
+  return text.split(/(```[\s\S]*?```|`[^`\n]*`)/).map((piece, i) => i % 2 ? piece
+    : piece.replace(/(?<![\w/@.])@([a-z\d][\w-]*(?:\[bot\])?(?:\/[\w.-]*\w)?)/gi, (said, name) => (known.has(name.toLowerCase()) ? said : `\`${said}\``))).join('')
+}
+
+/** What somebody wrote about a version, as GitHub shows it. */
+export function tellWritten({ name, intro, changes, fixes = [], by = [] }) {
+  const madeBy = (names = by) => (names.length ? ` (${names.map(name => `@${name}`).join(', ')})` : '')
+  return [
+    `## ${name}`,
+    intro,
+    changes.map(point => `- **${point.title}${point.text ? '.' : ''}**${point.text ? ` ${point.text}` : ''}${madeBy(point.by)}`).join('\n'),
+    fixes.length > 0 && `### Small Fixes\n\n${fixes.map(fix => `- ${fix}${madeBy()}`).join('\n')}`,
+  ].filter(Boolean).join('\n\n')
+}
+
 function buildReleaseHeader(version, changes, contributors) {
   const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`
   return `**v${version.replace(/^v/, '')}** · ${plural(changes, 'change')} from ${plural(contributors, 'contributor')}`
 }
 
-function assembleReleaseNotes(header, summary, fullChangelog) {
-  const parts = [header, summary].filter(Boolean)
+function assembleReleaseNotes(told, fullChangelog) {
+  const parts = told.filter(Boolean)
   if (fullChangelog.trim()) {
     parts.push(`<details>\n<summary>Full changelog</summary>\n\n${fullChangelog.trim()}\n\n</details>`)
   }
@@ -480,15 +495,17 @@ async function main() {
   const pullRequests = readPullRequests(repository, prNumbers)
   const fullChangelog = readFullChangelog({ repository, tag, ref, previousTag, commits, pullRequests })
 
-  const header = buildReleaseHeader(
-    version,
-    commits.length,
-    countContributors(commits, pullRequests),
-  )
-  const summaryInput = buildSummaryInput(commits, pullRequests)
-  const selected = await generateHighlights(commits, summaryInput, channel)
-  const summary = formatReleaseSummary(commits, selected, pullRequests)
-  const body = assembleReleaseNotes(header, summary, fullChangelog)
+  const written = readUpdates().find(update => update.version === tag)
+  let told
+  if (written) {
+    console.log(`[release-notes] ${tag} is told in the words of What's New: ${written.name}.`)
+    told = [tellWritten(written)]
+  } else {
+    const selected = await generateHighlights(commits, buildSummaryInput(commits, pullRequests), channel)
+    told = [buildReleaseHeader(version, commits.length, countContributors(commits, pullRequests)), formatReleaseSummary(commits, selected, pullRequests)]
+  }
+  const makers = makersOf(pullRequests, fullChangelog)
+  const body = quietMentions(assembleReleaseNotes(told, fullChangelog), makers.length ? makers : written?.by ?? [])
 
   if (dryRun || !output) {
     process.stdout.write(body)

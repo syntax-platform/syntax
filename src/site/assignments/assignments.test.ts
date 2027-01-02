@@ -49,6 +49,13 @@ describe('a line of maths', () => {
     expect(asTyped(t.entry)).toBe(asTyped([{ box: 'fraction', rows: [['1'], ['2']] }, '+']))
     expect(onward(t)).toBe(t)
   })
+  it('leaves a fraction for a comma, and for the bracket that closes one outside', () => {
+    expect(asTyped(type('M=((1+5)/2,(2+4)/2)').entry)).toBe(asTyped(type('M=((1+5)/2 ,(2+4)/2 )').entry))
+    expect(type('(1/2)+3').entry).toEqual(['(', { box: 'fraction', rows: [['1'], ['2']] }, ')', '+', '3'])
+    // A bracket that is opened in there is closed in there.
+    expect(type('3/(x+1)').entry).toHaveLength(1)
+    expect(type('3/(5 - (-3)) ').entry).toEqual(type('3/(5-(-3))').entry)
+  })
   it('reads what is pasted, and leaves out what is not maths', () => {
     expect(asTyped(pasteMaths(empty, 'y = 1/2x + 3 @').entry)).toBe('y=1/2x+3')
     expect(asTyped(pasteMaths(type('2'), '(x+1)^2').entry)).toBe('2(x+1)^2')

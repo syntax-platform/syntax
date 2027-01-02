@@ -51,12 +51,14 @@ interface OutputProps {
   onLine?: (line: number) => void
   /** How many lines there will be, so that it opens once and never grows. */
   rows?: number
+  /** One short line, which a phone puts beside the word Output. */
+  level?: boolean
   /** What its loop changes, run by run. */
   turns?: ReactNode
   children?: ReactNode
 }
 
-export function Output({ printed, wanted = null, said, onLine, rows = 1, turns, children }: OutputProps) {
+export function Output({ printed, wanted = null, said, onLine, rows = 1, level, turns, children }: OutputProps) {
   const screen = useRef<HTMLOListElement>(null)
   const off = wanted ? apart(printed, wanted) : Infinity
   const never = !!wanted && off === printed.length && off < wanted.length
@@ -68,7 +70,7 @@ export function Output({ printed, wanted = null, said, onLine, rows = 1, turns, 
     el.scrollTop = line ? line.offsetTop - over * line.offsetHeight : el.scrollHeight
   }, [printed.length, off])
   return (
-    <div className="sx-output" role="group" aria-label="Output">
+    <div className="sx-output" data-level={level || undefined} role="group" aria-label="Output">
       <div className="sx-output-head"><p aria-hidden="true">Output</p>{children}</div>
       <ol ref={screen} className="sx-output-screen" style={{ '--rows': Math.max(1, rows) } as CSSProperties}>
         {said ? <li className="sx-output-said">{said}</li> : null}

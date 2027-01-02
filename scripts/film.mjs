@@ -6,7 +6,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { parseArgs } from 'node:util'
-import { chromium } from 'playwright-core'
+import { withBrowser } from './browser.mjs'
 
 const { values: options } = parseArgs({
   options: {
@@ -44,40 +44,39 @@ const WAYS = [
 const WATCHED = 1500
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
 
-const browser = await chromium.launch({ channel: 'chrome', args: ['--disable-audio-output'] })
-const viewport = options.phone ? { width: 390, height: 844 } : { width: 1440, height: 900 }
-const context = await browser.newContext({ viewport, hasTouch: options.phone, colorScheme: options.dark ? 'dark' : 'light' })
-const page = await context.newPage()
-page.setDefaultTimeout(8000)
-const cdp = await context.newCDPSession(page)
-const looker = await (await browser.newContext({ viewport: { width: 1600, height: 900 } })).newPage()
-let frames = []
-cdp.on('Page.screencastFrame', event => {
-  frames.push({ at: event.metadata.timestamp * 1000, data: event.data })
-  cdp.send('Page.screencastFrameAck', { sessionId: event.sessionId }).catch(() => {})
-})
-
-/** How far each picture is from the last one: the share of small squares that clearly differ. */
-const awayFromEnd = list => looker.evaluate(async list => {
-  const read = async data => {
-    const image = await createImageBitmap(await (await fetch(`data:image/jpeg;base64,${data}`)).blob())
-    const canvas = new OffscreenCanvas(96, Math.round((96 * image.height) / image.width))
-    const context = canvas.getContext('2d', { willReadFrequently: true })
-    context.drawImage(image, 0, 0, canvas.width, canvas.height)
-    return context.getImageData(0, 0, canvas.width, canvas.height).data
-  }
-  const all = []
-  for (const data of list) all.push(await read(data))
-  const end = all.at(-1)
-  return all.map(one => {
-    let differ = 0
-    for (let i = 0; i < one.length; i += 4) if (Math.abs(one[i] - end[i]) + Math.abs(one[i + 1] - end[i + 1]) + Math.abs(one[i + 2] - end[i + 2]) > 60) differ += 1
-    return differ / (one.length / 4)
-  })
-}, list)
-
 let faults = 0
-try {
+await withBrowser('chrome', async browser => {
+  const viewport = options.phone ? { width: 390, height: 844 } : { width: 1440, height: 900 }
+  const context = await browser.newContext({ viewport, hasTouch: options.phone, colorScheme: options.dark ? 'dark' : 'light' })
+  const page = await context.newPage()
+  page.setDefaultTimeout(8000)
+  const cdp = await context.newCDPSession(page)
+  const looker = await (await browser.newContext({ viewport: { width: 1600, height: 900 } })).newPage()
+  let frames = []
+  cdp.on('Page.screencastFrame', event => {
+    frames.push({ at: event.metadata.timestamp * 1000, data: event.data })
+    cdp.send('Page.screencastFrameAck', { sessionId: event.sessionId }).catch(() => {})
+  })
+
+  /** How far each picture is from the last one: the share of small squares that clearly differ. */
+  const awayFromEnd = list => looker.evaluate(async list => {
+    const read = async data => {
+      const image = await createImageBitmap(await (await fetch(`data:image/jpeg;base64,${data}`)).blob())
+      const canvas = new OffscreenCanvas(96, Math.round((96 * image.height) / image.width))
+      const context = canvas.getContext('2d', { willReadFrequently: true })
+      context.drawImage(image, 0, 0, canvas.width, canvas.height)
+      return context.getImageData(0, 0, canvas.width, canvas.height).data
+    }
+    const all = []
+    for (const data of list) all.push(await read(data))
+    const end = all.at(-1)
+    return all.map(one => {
+      let differ = 0
+      for (let i = 0; i < one.length; i += 4) if (Math.abs(one[i] - end[i]) + Math.abs(one[i + 1] - end[i + 1]) + Math.abs(one[i + 2] - end[i + 2]) > 60) differ += 1
+      return differ / (one.length / 4)
+    })
+  }, list)
+
   await page.goto(options.at)
   await wait(4000)
   if (await page.locator('[data-testid="whats-new"]').count()) {
@@ -135,8 +134,6 @@ try {
       writeFileSync(path.join(options.out, `${name.replaceAll(/[ ,]+/g, '-')}.png`), await looker.screenshot({ fullPage: true }))
     }
   }
-} finally {
-  await browser.close()
-}
+}, { minutes: 3 * Math.max(1, Number(options.slowed)) })
 console.log(faults ? `${faults} ways are not clean.` : 'Every way is clean.')
 process.exitCode = faults ? 1 : 0

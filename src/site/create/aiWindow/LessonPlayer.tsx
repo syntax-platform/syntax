@@ -174,7 +174,7 @@ export function LessonPlayer({
     }
   }
 
-  const hint = hintAt === null ? undefined : help[hintAt]?.ask
+  const hint = hintAt === null ? undefined : help[hintAt]?.step
   const words: NoteWords | null = arriving ? null : hint
     ? { tone: 'quiet', icon: 'lamp', title: help.length > 1 ? `Hint ${hintAt! + 1} of ${help.length}` : 'Hint', body: hint }
     : noteFor(reading)

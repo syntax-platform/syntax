@@ -24,7 +24,7 @@ Syntax's own courses are files in `courses/`, fetched by `npm ci`. How an AI app
 
 **Saved progress is never lost.** Whatever the current Stable saves in a browser still loads after an update, and a test proves it with a real copy.
 
-**One list of changes.** `src/site/whatsNew/updates.json` is the app's What's New and the website's changelog, one entry for each version ([how to write one](../running/releases.md#write-what-is-new)).
+**One list of changes.** `src/site/whatsNew/updates.json` is the app's What's New, the website's changelog and the release on GitHub, one entry for each version ([how to write one](../running/releases.md#write-what-is-new)).
 
 ## Pop-ups on a Phone
 

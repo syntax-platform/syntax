@@ -97,13 +97,11 @@ const GENERAL = sections('general.md') as Record<string, string>
 const general = (...headings: string[]) => headings.map(heading => shown({ heading, text: GENERAL[heading]! })).join('\n\n')
 /** Sent with the plan, and wherever a chat begins to write or to change a lesson. */
 export const CORE = general('The Core')
-/** The same nine rules by their first words, for an AI that has read them in this chat. */
-export const CORE_AGAIN = `Keep to The Core: ${[...GENERAL['The Core']!.matchAll(/^\d+\. \*\*(.+?)[.,]?\*\*/gm)].map(([, rule]) => rule).join('. ')}.`
 export const COURSE_CLIMBS = general('How a Course Climbs')
 export const COURSE_OPENS = general('How a Course Opens')
 export const BEFORE_YOU_SEND = general('Before You Send')
-/** Sent with the explanations of a lesson, once, before it is saved. */
-export const EXPLAIN_AGAIN = general('The Second Look', 'The Voice', 'How to Explain Clearly')
+/** Sent with the first lesson of a course once it is right, before it is saved. */
+export const SECOND_LOOK = general('The Second Look')
 /** The rest, for the first lesson written in a chat. */
 export const HOW_TO_WRITE = general(...Object.keys(GENERAL).filter(heading => !['The Core', 'How a Course Climbs', 'How a Course Opens', 'Before You Send', 'The Second Look'].includes(heading)))
 
@@ -113,8 +111,10 @@ export const LEVEL_NOTES = sections<Level>('levels.md')
 /** The bullets for each AI app, by its name. */
 export const PROVIDERS = Object.fromEntries(filesIn('providers').map(app => [app, read(`providers/${app}.md`).replace(/^# .*\n+/, '')])) as Record<string, string>
 
-const SAID = sections<ActionName | 'When an AI connects' | 'Asking the person' | 'When publishing is allowed'>('tools.md')
+const SAID = sections<ActionName | 'When an app lists Syntax' | 'When an AI connects' | 'Asking the person' | 'When publishing is allowed'>('tools.md')
 /** What the server says when an AI connects. */
+/** What an app shows beside Syntax's name, and may choose it by. */
+export const DESCRIPTION = SAID['When an app lists Syntax'].replace('{subjects}', SUBJECTS_SAID)
 export const INSTRUCTIONS = SAID['When an AI connects'].replace('{subjects}', SUBJECTS_SAID)
 export const ASKING = SAID['Asking the person']
 /** What an AI is handed when the person lets it publish. */

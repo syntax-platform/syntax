@@ -14,12 +14,12 @@ import type { LessonTypes } from './lesson-types.js'
 import { lostMarks } from './lesson-types/passage.js'
 import type { Problem } from './problems.js'
 import { ALL_OFFERED, gateOf, somethingToMake, wordsFor, type Offers } from './offered.js'
-import { sayFault, sayFixes } from './say-checks.js'
+import { judgedOn } from './judged.js'
 import { INTRODUCTION_WORDS, introductionText, type IntroductionInput } from './lesson-types/core/introduction.js'
-import { onlyTells, saidIn, TELLING, wordCount } from './said.js'
+import { saidIn, TELLING, wordCount } from './said.js'
 
 export const craftFixes = {
-  ...sayFixes,
+  'judges-learner': 'Leave those words out, and say what to do or what happens. Somebody who does not know it, or finds it hard, reads this too.',
   'reading-run': 'Put a page to do after the first or second of them, so the learner uses each thing as they meet it.',
   'reading-most': 'Add pages where the learner uses what was just explained.',
   'introduction-short': 'Tell the case with its numbers, what the subject is, and what they can do at the end, as you would say it to them.',
@@ -43,6 +43,7 @@ export const craftFixes = {
   'silent-mistake': 'Give each wrong choice a "hint", or the page its "mistakes": what the person who gets it wrong is thinking, and what to look at.',
   'hint-gives-answer': 'Point at what to look at. The learner still has to find the answer.',
   'before-not-shown': 'Put the story in "prompt", one fact to a sentence, with "Let $d$ be the distance of the image in cm." for each letter. Leave "before" out.',
+  'reply-gives-answer': 'Say what their answer would mean or do, and point at the one place to look again. Leave out the answer, the next line of working and the numbers they have to find.',
   'maths-as-text': 'Put a $ sign before the maths and one after it.',
   'no-reason': 'Add "why": what makes the right answer come out so, told from something on this page.',
   'only-picks': 'For tracing, ask what it prints with run-code, and in another language than Python with keypad and the code above it. For programming, let the learner complete, repair or write code.',
@@ -74,6 +75,10 @@ export const READING_RUN = 2
 const ONLY_CHOOSING = new Set(['choose-one', 'choose-many', 'match-pairs'])
 /** Pages of words with nothing to answer. */
 export const isReading = (page: Pick<PageDoc, 'kind'>) => page.kind === 'text' || page.kind === 'passage' || page.kind === 'introduction'
+/** The title of the page of what a course teaches, which Syntax makes itself from its plan. */
+export const LEARN_TITLE = 'What You’ll Learn'
+/** Syntax's own page of what the course teaches, which the AI did not write, and which counts for no run of reading. */
+const isLearnPage = (page: PageDoc) => page.kind === 'text' && (page.input as { title?: unknown } | undefined)?.title === LEARN_TITLE
 /** Questions about what the course said, which looking back answers and which teach nothing. A text the lesson itself
  *  is about, a poem or a sign, is fair to ask about, so only the course's own names count. */
 const OWN = '(?:the|this|our) (?:tutorial|lesson|course|previous page|last page|page above|reading above)'
@@ -85,7 +90,7 @@ const THING = '(?:program|code|chart|graph|picture|diagram|table|example|drawing
 const FROM_BEFORE = new RegExp(`(?:^|[.?!]\\s+)(?:now,? |in |with |use |take )*the same ${THING}\\b|\\bthe (?:previous|earlier) ${THING}\\b|\\b${THING} (?:from|on|in) the (?:previous|last|earlier) (?:page|question|step)\\b`, 'i')
 
 /** Talk about the course where the subject should be: "What is the goal of this course?", "In this lesson you will learn". */
-const ABOUT_THE_COURSE = /\b(?:goal|purpose|point|aim|focus|idea|order) of (?:this|the) (?:course|lesson|tutorial)\b|\b(?:this|the) (?:course|lesson|tutorial) (?:is|will|covers?|teaches|builds?|starts?|aims?|goes|has)\b|\bin (?:this|the next|the last) (?:course|lesson|tutorial|page)\b|\bwelcome to (?:this|the) (?:course|lesson)\b/i
+const ABOUT_THE_COURSE = /\b(?:goal|purpose|point|aim|focus|idea|order) of (?:this|the) (?:course|lesson|tutorial)\b|\b(?:this|the) (?:course|lesson|tutorial) (?:is|will|covers?|teaches|builds?|starts?|aims?|goes|has)\b|\bin (?:this|the next) (?:course|lesson|tutorial|page)\b|\bwelcome to (?:this|the) (?:course|lesson)\b/i
 /** "What does this code print?" with no code to be seen. */
 const ASKS_ABOUT_CODE = /\b(?:this|the) (?:code|program|snippet|loop|method|function|query|command) (?:print|show|do|return|output|display|give|run)|\b(?:what|which|how many)\b[^.?]*\b(?:this|these|the following) (?:code|program|snippet|line|lines|loop|method|function|query)\b/i
 const SHOWS_CODE = /`|\[\[|=>|[;{}]/
@@ -222,6 +227,8 @@ function pageProblems(page: PageDoc, lessonTypes: LessonTypes, opening = false):
     }
   }
   if ((page.kind === 'keypad' || page.kind === 'build-from-tiles' || page.kind === 'fill-gaps' || (page.kind === 'run-code' && !input.holes?.length)) && !input.mistakes?.length) found.push({ code: 'silent-mistake', field: 'mistakes', message: 'A learner who gets this wrong is told nothing about their mistake.' })
+  const given = givenAway(page)
+  if (given) found.push({ code: 'reply-gives-answer', field: given.field, message: `This is said before they are right, and it holds ${given.value}, a number they have to find.` })
   if (page.kind === 'match-pairs') {
     const told = (input.pairs as { left: string; right: string; hint?: string }[]).filter(({ right, hint }) => right.length >= SHORT_ANSWER && hint && words(hint).includes(words(right)) && !words(prompt).includes(words(right)))
     if (told.length) found.push({ code: 'hint-gives-answer', field: 'pairs', message: `The ${told.length > 1 ? 'hints' : 'hint'} for ${told.map(pair => `"${pair.left}"`).join(' and ')} ${told.length > 1 ? 'name' : 'names'} the right partner.` })
@@ -232,6 +239,48 @@ function pageProblems(page: PageDoc, lessonTypes: LessonTypes, opening = false):
     found.push({ code: 'no-reason', field: 'why', message: 'The learner answers and is never told why it is right.' })
   }
   return found
+}
+
+const typedNumber = (said: unknown) => Number(String(said || NaN).replace('\u2212', '-'))
+/** The numbers a page asks them to find. One Syntax worked out counts from 10, as a small one is in many replies. 0 and 1 are in too many sentences to tell. */
+function wanted(page: PageDoc): number[] {
+  const input = page.input as Record<string, any>
+  const numbers: unknown[] = page.kind === 'keypad' ? [typedNumber(input.sameAs), ...[typedNumber(Array.isArray(input.worked?.shown) ? input.worked.shown.join('') : '')].filter(n => Math.abs(n) >= 10 || !Number.isInteger(n))]
+    : page.kind === 'plot' ? (input.goal?.all ?? []).map((condition: { equals?: number }) => condition.equals)
+    : page.kind === 'maths-simulation' ? Object.entries(input.goal ?? {}).filter(([key, value]) => input.set?.[key] !== value).map(([, value]) => value)
+    : []
+  return [...new Set(numbers.filter((n): n is number => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) > 1))]
+}
+/** "3" stands in "(x - 3)" and "= 3", not in "-3", "13" or "3.5". "-4" stands only with its sign on. */
+const holds = (text: string, value: number) => {
+  const digits = String(Math.abs(value)).replace('.', '\\.')
+  return new RegExp(value < 0 ? `(?<![\\d.])[-\u2212]${digits}(?!\\d|\\.\\d)` : `(?<![\\d.\\-\u2212])${digits}(?!\\d|\\.\\d)`).test(text)
+}
+/** The number a question wants, of 10 or more, that a text before it already says, unless the question shows it too. */
+export function answerIn(text: string, question: PageDoc | undefined): number | undefined {
+  if (!question) return undefined
+  const asked = `${String((question.input as { prompt?: unknown })?.prompt ?? '')} ${JSON.stringify(question.before ?? [])}`
+  return wanted(question).find(n => Math.abs(n) >= 10 && holds(text, n) && !holds(asked, n))
+}
+/** A hint, a step or a reply to a mistake that holds a number they have to find, unless the question shows it too. A
+ *  reply may say back the number the learner typed. */
+export function givenAway(page: PageDoc): { field: string; value: number } | undefined {
+  const input = page.input as Record<string, any>
+  const numbers = wanted(page)
+  if (!numbers.length) return undefined
+  const asked = `${String(input.prompt ?? '')} ${JSON.stringify(page.before ?? [])}`
+  const early: [field: string, said: unknown, typed?: unknown][] = [
+    ['hint', input.hint],
+    ...(page.kind === 'plot' ? [['wrong', input.wrong] as [string, unknown]] : []),
+    ...(page.kind === 'maths-simulation' ? ((input.steps ?? []) as unknown[]).map((step, n) => [`steps[${n}]`, step] as [string, unknown]) : []),
+    ...(page.kind === 'keypad' ? ((input.mistakes ?? []) as { say?: string; entry?: string }[]).map((mistake, n) => [`mistakes[${n}].say`, mistake.say, mistake.entry] as [string, unknown, unknown]) : []),
+  ]
+  for (const [field, said, typed] of early) {
+    if (typeof said !== 'string') continue
+    const value = numbers.find(n => holds(said, n) && !holds(asked, n) && Number(String(typed ?? '').replace('\u2212', '-')) !== n)
+    if (value !== undefined) return { field, value }
+  }
+  return undefined
 }
 
 const LISTS_SUBJECTS = /\S, .+ (?:and|&) \S/i
@@ -260,11 +309,13 @@ function newLessonProblems(lesson: LessonDoc, earlier: readonly LessonDoc[], off
 function lessonProblems(lesson: LessonDoc, offers: Offers, opening = false): { code: Code; page?: number; message: string }[] {
   const { pages } = lesson
   const found: { code: Code; page?: number; message: string }[] = []
-  const reading = pages.filter(isReading).length
+  const written = pages.filter(page => !isLearnPage(page))
+  const reading = written.filter(isReading).length
   for (const { page, message } of lostMarks(lesson)) found.push({ code: 'mark-not-there', page, message })
   const doing = pages.filter(page => !isReading(page) && page.kind !== 'read-code')
   pages.forEach((page, i) => {
-    if (i >= READING_RUN && pages.slice(i - READING_RUN, i + 1).every(isReading)) found.push({ code: 'reading-run', page: i, message: `This is page ${READING_RUN + 1} of reading in a row.` })
+    const at = written.indexOf(page)
+    if (at >= READING_RUN && written.slice(at - READING_RUN, at + 1).every(isReading)) found.push({ code: 'reading-run', page: i, message: `This is page ${READING_RUN + 1} of reading in a row.` })
     // A page that names the idea often stands between, and the same question after it is still the same question.
     const asked = pages.slice(Math.max(0, i - 2), i).reverse().find(one => askedTwice(one, page))
     if (asked) found.push({ code: 'asked-twice', page: i, message: `This asks what the page ${asked === pages[i - 1] ? '' : 'but one '}before it asked, and the learner has just done that.` })
@@ -289,7 +340,7 @@ export function craftProblems(course: Pick<CourseDoc, 'lessons'>, lessonTypes: L
       const found = problem(`lessons[${li}].pages[${pi}]`, 'kind-not-offered', `New pages are not made as ${gate?.what ?? page.kind}.`, gate && `Use ${gate.instead} instead.`)
       return [found.fix ? found : { ...found, fix: wordsFor(craftFixes['kind-not-offered'], offers) }]
     }),
-    ...lesson.pages.flatMap((page, pi) => { const fault = onlyTells(page) ? null : sayFault(page); return fault ? [problem(`lessons[${li}].pages[${pi}].say`, fault.code, fault.message)] : [] }),
+    ...lesson.pages.flatMap((page, pi) => judgedOn(page).map(({ field, words }) => problem(`lessons[${li}].pages[${pi}].${field}`, 'judges-learner', `"${words}" guesses what the learner knows, or says how hard it is.`))),
     ...lesson.pages.flatMap((page, pi) => pageProblems(page, lessonTypes, li === 0).map(({ code, field, message, fix }) => problem(`lessons[${li}].pages[${pi}].${field === 'before' ? field : `input.${field}`}`, code, message, fix))),
   ])
 }

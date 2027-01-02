@@ -7,6 +7,7 @@ import { usePhone } from '../useMedia'
 import { bringToFront, closeCard, forgetCard, holds, openCard, stackOf, usePile } from './pile'
 import { holdPage, openerNow, pileHost } from './pileHost'
 import { attach } from './pileMotion'
+import { EndArrow } from './EndArrow'
 import './sheet.css'
 
 export interface SheetProps {
@@ -18,10 +19,10 @@ export interface SheetProps {
   description?: string
   testId?: string
   /**
-   * On a desk, while it is open alone: 'reading' for a sheet of words, 'wide' for a whole screen's worth, 'large' for one long answer, 'gallery' for wide
+   * On a desk, while it is open alone: 'square' for one about as tall as it is wide, whose rest scrolls (a maker, and low on a phone too), 'reading' for a sheet of words, 'wide' for a whole screen's worth, 'large' for one long answer, 'gallery' for wide
    * collections like Accolades, and 'side' for one that slides out from the top right. In a pile all are one size.
    */
-  width?: 'normal' | 'reading' | 'wide' | 'large' | 'gallery' | 'side'
+  width?: 'normal' | 'square' | 'reading' | 'wide' | 'large' | 'gallery' | 'side'
   /** For a sheet whose choices show on the page behind it: it stands aside and the page stays bright. */
   aside?: boolean
   /**
@@ -41,8 +42,10 @@ export interface SheetProps {
   initialFocusRef?: RefObject<HTMLElement | null>
   /** Its keys, the main one last. They stay in view at the foot while what is over them scrolls. */
   footer?: ReactNode
-  /** A picture to stand in the head, with its title large on it (What's New). */
-  art?: ReactNode
+  /** An arrow at the left of its foot, to the end of what scrolls and back. */
+  arrow?: boolean
+  /** What is in it begins at its very top, with a picture and a name of its own (What's New, a maker). Its title is only read out. */
+  bare?: boolean
   children: ReactNode
 }
 
@@ -64,11 +67,11 @@ export function Sheet(props: SheetProps) {
 }
 
 function Window({ id, held, gone, ...props }: SheetProps & { id: string; held: boolean; gone: () => void }) {
-  const { open, onClose, width = 'normal', aside, stacks = false, question = false, kept, from, testId, describedById, initialFocusRef } = props
+  const { open, onClose, width = 'normal', aside, stacks = false, question = false, bare, kept, from, testId, describedById, initialFocusRef, arrow } = props
   // What it last showed stays on it while it leaves.
   const last = useRef(props)
   if (open || held) last.current = props
-  const { title, note, description, footer, art, children } = last.current
+  const { title, note, description, footer, children } = last.current
 
   const parent = useContext(Inside)
   const phone = usePhone()
@@ -78,6 +81,8 @@ function Window({ id, held, gone, ...props }: SheetProps & { id: string; held: b
   const swaps = behind && !phone && pile.at(-1)!.stacks
   const el = useRef<HTMLDivElement>(null)
   const titleId = useId()
+  const scroller = useRef<HTMLDivElement>(null)
+  const end = useRef<HTMLDivElement>(null)
   const [left, setLeft] = useState(!open)
   const away = left && !open
   useAsleep(el, away && Boolean(kept))
@@ -121,7 +126,7 @@ function Window({ id, held, gone, ...props }: SheetProps & { id: string; held: b
       data-aside={aside || undefined}
       data-grows={from ? '' : undefined}
       data-behind={(behind && stacks && stackOf(pile).at(-1)?.id !== id) || undefined}
-      data-art={art ? '' : undefined}
+      data-bare={bare || undefined}
       data-sheet-mode={phone ? 'phone' : 'desk'}
       data-testid={testId}
     >
@@ -130,19 +135,19 @@ function Window({ id, held, gone, ...props }: SheetProps & { id: string; held: b
           <div className="sx-sheet-handle" data-testid="sheet-handle" />
           <div className="sx-sheet-part">
             <div className="sx-sheet-head">
-              {art && <div className="sx-sheet-art" aria-hidden="true">{art}</div>}
               <h2 id={titleId} className="sx-sheet-title">{title}{note ? <> <span>{note}</span></> : null}</h2>
               <button type="button" className="sx-icon-btn sx-sheet-close" aria-label="Close" onClick={onClose}>
                 <X size={16} strokeWidth={2} aria-hidden="true" />
               </button>
             </div>
             {description && <p id={`${titleId}-more`} className="sx-sr-only">{description}</p>}
-            <div className="sx-sheet-scroll">
+            <div ref={scroller} className="sx-sheet-scroll">
               <div className="sx-sheet-body">
                 <Inside value={id}>{children}</Inside>
               </div>
+              {arrow && <div ref={end} />}
             </div>
-            {footer && <div className="sx-sheet-foot">{footer}</div>}
+            {footer && <div className="sx-sheet-foot">{arrow && <EndArrow scroller={scroller} end={end} />}{footer}</div>}
           </div>
         </div>
         {open && stacks && (

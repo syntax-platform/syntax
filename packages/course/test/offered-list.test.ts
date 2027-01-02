@@ -68,7 +68,7 @@ describe('the one list of lesson types', () => {
 
   it('refuses the unfinished half of a lesson type, and takes the other', () => {
     expect(refused(slid())).toMatchObject([{ message: 'New pages are not made as plot with "sliders".', fix: 'Use draggable "points" instead.' }])
-    const made = { ...page('a', 'plot', offers.get('plot')!.authoring!.example), say: 'Your turn now.' }
+    const made = { ...page('a', 'plot', offers.get('plot')!.authoring!.example) }
     expect(gateOf(made)).toBeUndefined()
     expect(checkCourse(course(made), all)).toMatchObject({ ok: true })
     expect(craftProblems(course(made), all, offers)).toEqual([])

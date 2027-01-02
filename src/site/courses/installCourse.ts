@@ -25,10 +25,10 @@ export function getUnitCircleStarterCourse(): SiteCourse {
  * Adds one of Syntax's own courses to this device's Library by id. However it is added, it is the
  * same record: it reads the current file, and keeps a copy of the course in case the file goes.
  */
-export function installOfficialCourseById(courseId: string): boolean {
+export function installOfficialCourseById(courseId: string, addedAt?: number): boolean {
   const doc = syntaxCourse(courseId)
   if (!doc) return false
-  const result = saveCourse({ id: doc.id, name: doc.name, doc, source: 'sample', isSample: true, origin: 'builtin' })
+  const result = saveCourse({ id: doc.id, name: doc.name, doc, source: 'sample', isSample: true, origin: 'builtin', addedAt })
   if (result.ok) markHasHadCourse()
   return result.ok
 }

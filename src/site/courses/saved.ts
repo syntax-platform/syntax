@@ -114,6 +114,8 @@ export interface CourseToSave {
   source?: SavedCourse['source']
   isSample?: boolean
   createdAt?: number
+  /** When it was made or added, when that was before it came to this device. Not given, it is now. */
+  addedAt?: number
   origin?: CourseOrigin
   brokenReason?: string | null
   /** The course's id on the course server, when it came from there. */
@@ -143,7 +145,7 @@ export function saveCourse(input: CourseToSave): { ok: true; record: SavedCourse
     author: doc.author?.trim() || input.author?.trim() || '',
     quietLine: doc.description?.trim() || input.quietLine?.trim() || 'Interactive lessons.',
     enabled: input.serverId ? prev?.enabled ?? true : true,
-    installedAt: prev?.installedAt ?? now,
+    installedAt: prev?.installedAt ?? Math.min(input.addedAt ?? now, now),
     createdAt: input.createdAt ?? prev?.createdAt ?? now,
     origin:
       input.origin ??
@@ -240,18 +242,15 @@ export function readLeftLibrary(): Set<string> {
   return new Set(readIds(SITE_LIBRARY_LEFT_KEY))
 }
 
-export function markLeftLibrary(id: string): void {
-  const next = readLeftLibrary()
-  if (next.has(id)) return
-  next.add(id)
-  writeIds(SITE_LIBRARY_LEFT_KEY, next)
+/** Takes courses out of the Library. Their progress stays, and so do the courses. */
+export function markLeftLibrary(...ids: string[]): void {
+  const left = readLeftLibrary()
+  if (ids.some(id => !left.has(id))) writeIds(SITE_LIBRARY_LEFT_KEY, [...left, ...ids])
 }
 
-export function clearLeftLibrary(id: string): void {
-  const next = readLeftLibrary()
-  if (!next.has(id)) return
-  next.delete(id)
-  writeIds(SITE_LIBRARY_LEFT_KEY, next)
+export function clearLeftLibrary(...ids: string[]): void {
+  const left = readLeftLibrary()
+  if (ids.some(id => left.has(id))) writeIds(SITE_LIBRARY_LEFT_KEY, [...left].filter(id => !ids.includes(id)))
 }
 
 export function readInstalledOrder(): string[] {
@@ -293,6 +292,12 @@ export function progressIn(lessons: readonly { id: string }[], saved: SiteCourse
   }
 }
 
+/** How many lessons a finished course has got since. None once it has been opened again. */
+function newLessonsIn(lessons: readonly { id: string }[], saved: SiteCourseProgress | undefined): number {
+  if (!saved?.finishedAt || (saved.lastPlayedAt ?? saved.lastOpenedAt ?? 0) > saved.finishedAt) return 0
+  return lessons.length - progressIn(lessons, saved).completedLessonIds.length
+}
+
 /**
  * The course a saved record stands for. Syntax's own courses always read the current file, so fixes reach learners who
  * added them earlier. Every other course reads its document, or what was saved before documents were.
@@ -306,6 +311,7 @@ export function savedToSiteCourse(
   return siteCourseFromDoc(doc, {
     ...(official ? { maker: SYNTAX_MAKER } : { maker: record.maker, author: record.author, quietLine: record.quietLine }),
     progress: progressIn(doc.lessons, progressMap[record.id]),
+    newLessons: newLessonsIn(doc.lessons, progressMap[record.id]),
     addedAt: record.installedAt,
     createdAt: record.createdAt ?? record.installedAt,
     origin: official ? 'builtin' : deriveCourseOrigin(record),

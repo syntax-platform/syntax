@@ -30,6 +30,7 @@ Never add a course by pressing through the app, and never put one in `courses/`,
 npm run dev:course my.syntax          # checks it, works out its answers, puts it in, prints a link to every lesson
 npm run dev:course                    # what is in, with the links
 npm run dev:course remove my-course
+# /dev/courses/<id>/made is how it was made: what each page teaches, uses and was refused for. The top of scripts/dev-course.mjs says what a file holds for it.
 ```
 
 A course with a problem is not put in, and each problem says where it is and what to write. Run it again after every edit: an open page shows the new version by itself. A link to a lesson opens and plays in any browser, with nothing to add or finish first, and `?page=3` starts it on a page. It is checked against this checkout's own code, so a lesson type you just made counts.

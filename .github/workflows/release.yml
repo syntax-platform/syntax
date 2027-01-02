@@ -177,6 +177,19 @@ jobs:
       - name: What's New is written
         if: needs.resolve.outputs.channel == 'stable'
         run: node scripts/whats-new.mjs check "${{ needs.resolve.outputs.version }}"
+      # A Beta goes out all the same, told by its commits, and says here that it should not have had to.
+      - name: Say if nobody wrote what is new
+        if: needs.resolve.outputs.channel == 'beta'
+        env:
+          VERSION: ${{ needs.resolve.outputs.version }}
+        run: |
+          if said=$(node scripts/whats-new.mjs check "$VERSION" 2>&1); then
+            echo "$said"
+          else
+            echo "$said"
+            echo "::warning title=What is new is not written::$(head -n 2 <<< "$said" | tr '\n' ' ') The skill write-an-update says how."
+            printf '### What is new is not written\n\n%s\n\nThe skill `write-an-update` says how.\n' "$said" >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Write release notes before building
         if: needs.resolve.outputs.channel != 'preview'
         continue-on-error: true

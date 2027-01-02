@@ -21,6 +21,8 @@ export interface NoticeOptions {
   testId?: string
   /** The small mark before the line: a plain note, something done, or something that went wrong. */
   tone?: NoticeTone
+  /** What it takes back is large, such as several courses deleted, so there is longer to press it. */
+  long?: boolean
 }
 
 /** The mark before the line: none for a plain note, a check when something is done, a warning when it went wrong. */
@@ -29,9 +31,10 @@ type NoticeTone = 'info' | 'success' | 'error'
 /** A notice with an action stays longer, so there is time to press it. */
 const NOTICE_MS = 4000
 const NOTICE_WITH_ACTION_MS = 6000
+const NOTICE_LONG_MS = 15_000
 
 export function notify(message: string, options: NoticeOptions = {}): string | number {
-  const { action, id, source, testId = 'site-notice', tone = 'info' } = options
+  const { action, id, source, testId = 'site-notice', tone = 'info', long = false } = options
   logInfo('notice', 'notice.shown', message, {
     ...(source ? { source } : {}),
     ...(action ? { action: action.label } : {}),
@@ -43,7 +46,7 @@ export function notify(message: string, options: NoticeOptions = {}): string | n
   return show(message, {
     id,
     testId,
-    duration: action ? NOTICE_WITH_ACTION_MS : NOTICE_MS,
+    duration: long ? NOTICE_LONG_MS : action ? NOTICE_WITH_ACTION_MS : NOTICE_MS,
     action: action
       ? {
           label: action.label,

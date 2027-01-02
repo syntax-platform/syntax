@@ -16,6 +16,8 @@ import { isMiddle, replayOf, turnsOf, type Replay } from './replay'
 import { TypedLine } from './TypedLine'
 import { usePlayback } from './usePlayback'
 
+/** What is printed stands beside the word Output on a phone, if it is no longer than this. */
+const SHORT = 9
 interface Ran { code: string; replay: Replay; wanted: string[] }
 
 let steps: Promise<typeof import('./steps')> | null = null
@@ -231,6 +233,7 @@ export function RunCodePage({ page, context }: { page: PageDoc; context: PageCon
           <Console output={open ? (
             <Output printed={printed} wanted={wanted} rows={Math.max(1, all.length + (wanted && apart(all, wanted) === all.length && all.length < wanted.length ? 1 : 0))}
               said={seen ? null : starting ? 'Starting Python' : 'The program could not run. Check your connection and try again.'}
+              level={!!turnByTurn && all.length === 1 && all[0]!.length <= SHORT}
               turns={turnByTurn && <TurnTable turns={turnByTurn} at={at} onGo={canStep && !playing ? goTo : undefined} />}
               onLine={canStep && !playing ? line => goTo(frames.findIndex(one => one.printed.length > line)) : undefined}>
               {judged || seen ? <Again off={moving} onRun={again} {...(seen && { place, back: at > 0, on: !over, onGo: go })} /> : null}

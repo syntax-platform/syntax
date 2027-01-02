@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { after, before, it } from 'node:test'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
-import { setupHttp, spoken } from './setup.ts'
+import { setupHttp } from './setup.ts'
 
 let t: Awaited<ReturnType<typeof setupHttp>>
 before(async () => (t = await setupHttp()))
@@ -16,8 +16,8 @@ const callTool = async (client: Client, name: string, args: object) => {
   return /## The Second Look/.test(first.content[0].text) ? call() : first
 }
 
-const read = (id: string) => spoken({ id, kind: 'text', input: { body: 'A loop asks its question again after every round, and runs once more while the answer is yes. So something inside has to change each time, because an answer that never changes never lets the loop end.' } })
-const ask = (id: string, hint?: string, prompt = 'What is printed last?') => spoken({
+const read = (id: string) => ({ id, kind: 'text', input: { body: 'A loop asks its question again after every round, and runs once more while the answer is yes. So something inside has to change each time, because an answer that never changes never lets the loop end.' } })
+const ask = (id: string, hint?: string, prompt = 'What is printed last?') => ({
   id, kind: 'choose-one',
   input: { prompt, answer: 'four', why: 'At 5 the test fails.', choices: [{ id: 'four', label: 'The four' }, { id: 'five', label: 'The five', ...(hint ? { hint } : {}) }] },
 })
@@ -56,8 +56,8 @@ it('refuses a poor course and a poor edit with every line to fix, and saves a go
   assert.deepEqual(changes[0].ops.map((op: { op: string }) => op.op), ['lesson.add', 'page.add', 'page.add'])
 
   // Several kinds in one look-up, and a wrong one named.
-  const several = JSON.parse((await call('read_lesson_types', { types: 'choose-one, read-code' })).text)
-  assert.deepEqual(several.lessonTypes.map((k: { kind: string }) => k.kind), ['choose-one', 'read-code'])
+  const several = JSON.parse((await call('read_lesson_types', { types: 'choose-one, run-code' })).text)
+  assert.deepEqual(several.lessonTypes.map((k: { kind: string }) => k.kind), ['choose-one', 'run-code'])
   assert.match((await call('read_lesson_types', { types: 'choose-one, essay' })).text, /no lesson type "essay"/)
   await client.close()
 })
@@ -81,15 +81,25 @@ it('takes an AI from its request to a finished course, telling it each next step
   }
   const about = { subject: 'maths', topic: 'Counting rusty nails', learner: 'a 12 year old', asked: 'Why does my bike rust?', experience: 'unsaid', length: 'short' }
   const key = /key "([^"]+)"/.exec((await call('plan_course', about)).text)![1]
-  const plan = { ...about, key, name: 'Why Things Rust', goal: 'Say what makes iron rust, and how to stop it.', lessons: [
+  const plan = { ...about, key, name: 'Why Things Rust', goal: 'Say what makes iron rust, and how to stop it.', description: 'Work out a new case alone.', learn: ['Why it works', 'How to use it'], lessons: [
     { name: 'The Orange Bike', can: 'say what rust needs', asks: 'Why does only one bike rust?', teach: 'rust needs iron, water and air', trap: 'dry iron rusts too', words: [{ word: 'rust', means: 'the orange crust iron grows when wet' }] },
     { name: 'Keep It Out', can: 'choose a way to stop it', asks: 'Why does paint stop it?', teach: 'paint and oil keep water off', trap: 'wiping it once is enough', words: [] },
   ] }
   const kept = await call('plan_course', plan)
   const courseId = /courseId "([^"]+)"/.exec(kept.text)![1]
   const shed = (id: string, prompt?: string, scene = 'Orange rust grows on a bike in a wet shed.') => ({ ...ask(id, 'You looked at the iron alone. Where is the water?', prompt), before: [{ text: scene }] })
-  const steps = { say: 'Put them in turn.', id: 'steps', kind: 'put-in-order', input: { prompt: 'How does it happen?', items: ['Rain falls', 'Iron stays wet', 'Rust grows'].map((label, n) => ({ id: `s${n}`, label })), why: 'Water comes first.' } }
-  const first = await call('write_lesson', { courseId, lessonId: 'the-orange-bike', pages: [read('open'), read('next'), shed('a'), steps, shed('b', 'Which nail stays grey longest?', 'Two nails lie in a dry box and two rust in a bucket.')] })
+  const steps = { id: 'steps', kind: 'put-in-order', input: { prompt: 'How does it happen?', items: ['Rain falls', 'Iron stays wet', 'Rust grows'].map((label, n) => ({ id: `s${n}`, label })), why: 'Water comes first.' } }
+  const open = {
+    id: 'open', kind: 'introduction',
+    before: [{ figure: { type: 'bars', title: 'Days until a nail rusts', unit: 'days', bars: [{ label: 'In rain', value: 3 }, { label: 'Kept dry', value: 60 }] } }],
+    input: {
+      title: 'Why Does Iron Rust?',
+      case: 'A bike left out in the rain for a week turns orange, and the same bike kept in a dry shed stays grey.',
+      what: 'That orange crust is **rust**. It grows on iron when water and air both reach it, and people paint bridges and oil tools to keep it off.',
+      course: 'By the end you can say why one bike rusts and another does not, and how to stop it. We start with two nails, one wet and one dry.',
+    },
+  }
+  const first = await call('write_lesson', { courseId, lessonId: 'the-orange-bike', pages: [open, read('next'), shed('a'), steps, shed('b', 'Which nail stays grey longest?', 'Two nails lie in a dry box and two rust in a bucket.')] })
   assert.equal(first.refused, false, first.text)
   assert.match(first.next!, /lessonId "keep-it-out"/)
   assert.ok(first.text.includes(first.next!))
@@ -143,7 +153,7 @@ it('resumes SNC2D optics in a fresh browser client and finishes only after the r
     // Its parts have a lesson each, to be quick, which no length allows: so its key goes back without the length.
     const taught = await call('plan_course', { ...about, experience: 'some', length: 'long' })
     const key = (taught.key as string).split('.')[0]
-    const plan = { ...about, key, name: 'Tracing Rays', goal: 'Trace a reflected ray when only the angle to the surface is given.' }
+    const plan = { ...about, key, name: 'Tracing Rays', goal: 'Trace a reflected ray when only the angle to the surface is given.', description: 'Work out a new case alone.', learn: ['Why it works', 'How to use it'] }
     const unit = 'Find the reflected angle from the angle to the surface'
     const kept = await call('plan_course', { ...plan, units: [unit], lessons: [{
       name: 'The Normal', can: 'measure a ray from the normal', teach: 'The normal is perpendicular to the surface.',
@@ -152,14 +162,20 @@ it('resumes SNC2D optics in a fresh browser client and finishes only after the r
     const { courseId } = kept
     assert.equal(typeof courseId, 'string')
     assert.equal(kept.nextLessonId, 'the-normal')
-    const explain = (body: string) => spoken({ kind: 'text', body })
-    const angle = (prompt: string, answer: number, slip: number, whyRight: string) => spoken({
+    const explain = (body: string) => ({ kind: 'text', body })
+    const angle = (prompt: string, answer: number, slip: number, whyRight: string) => ({
       kind: 'keypad', prompt, sameAs: String(answer), form: 'number', whyRight,
       mistakes: [{ entry: String(slip), say: 'That angle is measured from the surface. The surface and normal meet at 90 degrees.' }],
     })
     const first = await call('write_lesson', { courseId, lessonId: kept.nextLessonId, pages: [
+      {
+        kind: 'introduction', before: [{ figure: { type: 'bars', title: 'One ray at a mirror', unit: 'degrees', bars: [{ label: 'Coming in', value: 35 }, { label: 'Going out', value: 35 }] } }],
+        title: 'How Does a Mirror Send Light?',
+        case: 'Shine a torch at a bathroom mirror from the side, and the spot of light lands on the far wall, not back in your hand.',
+        what: 'The mirror turns the light by a rule: it leaves at the same angle it came in. That rule is called **reflection**, and car mirrors work by it.',
+        course: 'On a test you get a ray and its angle to the mirror, and you find where it goes. We start with the line the angles are measured from.',
+      },
       explain('Draw a line at right angles to a mirror where a ray strikes it. This line is the normal. A ray straight along it makes a zero degree angle with the normal.'),
-      explain('To draw the path out, you need the angle in. You will learn to find it even when a diagram labels the angle to the mirror.'),
       angle('A ray is 20 degrees above the mirror. How many degrees separate it from the normal?', 70, 20, 'The ray splits a right angle. Removing 20 degrees leaves 70 degrees.'),
     ] })
     assert.equal(first.nextUnit, unit)
@@ -199,7 +215,7 @@ it('rejects a Python-only task in JavaScript and accepts a corrected two-page le
   try {
     const about = { subject: 'coding', topic: 'JavaScript', request: 'ready', learner: 'Knows numbers and addition', experience: 'new', length: 'short' }
     const { key } = await call('plan_course', about)
-    const plan = { ...about, key, name: 'Prices in JavaScript', goal: 'Print the total price including delivery.' }
+    const plan = { ...about, key, name: 'Prices in JavaScript', goal: 'Print the total price including delivery.', description: 'Work out a new case alone.', learn: ['Why it works', 'How to use it'] }
     const lesson = { name: 'Add Delivery', can: 'print a sum', asks: 'How do I show the total?', teach: 'console.log prints the result of the addition.', trap: 'printing only the price', words: [] }
     const send = (by: string) => call('plan_course', { ...plan, lessons: [{ ...lesson, by }] })
     const wrong = await send('run-code: add the delivery cost')
@@ -211,8 +227,14 @@ it('rejects a Python-only task in JavaScript and accepts a corrected two-page le
     assert.doesNotMatch(kept.text, /- write-code: .*python/)
     const task = { courseId: kept.courseId, lessonId: kept.nextLessonId }
     const draft = await call('write_lesson', { ...task, pages: [
-      { say: 'Here is a sum inside a print.', kind: 'text', body: 'In JavaScript, `console.log(8 + 2)` prints 10. JavaScript adds 8 and 2 before it prints the result.' },
-      { say: 'This one is yours to finish.', kind: 'write-code', language: 'python', prompt: 'Print the total of `price` and 3 for delivery.', above: 'price = 12', code: 'print(price)', solution: 'print(price + 3)', why: 'Delivery adds 3 to the price before the total is printed.', tests: [{ prints: '15' }, { when: { price: 6 }, prints: '9' }] },
+      {
+        kind: 'introduction', before: [{ figure: { type: 'code', language: 'javascript', code: 'console.log(12 + 3)' } }],
+        title: 'What Is JavaScript?',
+        case: 'A lamp costs 12 dollars and delivery costs 3 more, and the shop page shows 15 before you pay.',
+        what: 'A line of **JavaScript** works that out: it adds 12 and 3, then shows the total. JavaScript runs in every web page.',
+        course: 'By the end you can write that line yourself, for any price. We start from a line that shows the price alone.',
+      },
+      { kind: 'write-code', language: 'python', prompt: 'Print the total of `price` and 3 for delivery.', above: 'price = 12', code: 'print(price)', solution: 'print(price + 3)', why: 'Delivery adds 3 to the price before the total is printed.', tests: [{ prints: '15' }, { when: { price: 6 }, prints: '9' }] },
     ] })
     assert.ok(draft.failed, draft.text)
     assert.match(draft.text, /in python/)
@@ -227,7 +249,7 @@ it('rejects a Python-only task in JavaScript and accepts a corrected two-page le
     assert.ok(!next.failed, next.text)
     const teach = 'The price is 12. A discount of 2 would leave 10 because the customer pays 2 less. The starter code still prints the full price.'
     const guided = await call('write_lesson', { courseId: kept.courseId, lessonId: next.nextLessonId, pages: [
-      { say: 'This one is yours to finish.', kind: 'write-code', language: 'javascript', teach, prompt: 'Print the price after a discount of 4.', above: 'let price = 12', code: 'console.log(price)', solution: 'console.log(price - 4)', tests: [{ prints: '8' }, { when: { price: 7 }, prints: '3' }], why: 'The discount reduces the price by 4.' },
+      { kind: 'write-code', language: 'javascript', teach, prompt: 'Print the price after a discount of 4.', above: 'let price = 12', code: 'console.log(price)', solution: 'console.log(price - 4)', tests: [{ prints: '8' }, { when: { price: 7 }, prints: '3' }], why: 'The discount reduces the price by 4.' },
     ] })
     assert.ok(!guided.failed, guided.text)
     const saved = (await t.call('GET', `/api/courses/${kept.courseId}`, 'user_js_runtime')).body.course

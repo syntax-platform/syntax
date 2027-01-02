@@ -104,11 +104,12 @@ export function YourAiTab({
                 <Row
                   key={connection.id}
                   testId={`space-ai-${connection.id}`}
-                  icon={<AiMark name={connection.name} size={38} />}
+                  icon={<AiMark name={connection.name} size={48} />}
                   title={connection.name}
                   meta={`${connection.connected ? 'Connected now' : `Added ${formatSince(connection.allowedAt)}`}${connection.lastUsedAt ? ` · Used ${whenInWords(connection.lastUsedAt)}` : ' · Not used yet'}`}
                   end={
                     <span className="sx-space-device-actions">
+                      <Button variant="quiet" onClick={() => setLeaving(connection)} data-testid={`space-disconnect-${connection.id}`}>Disconnect</Button>
                       <Key
                         tone="quiet"
                         size="small"
@@ -119,15 +120,6 @@ export function YourAiTab({
                       >
                         Open {connection.name}
                         <ExternalLink size={14} strokeWidth={2} aria-hidden="true" />
-                      </Key>
-                      <Key
-                        tone="danger"
-                        size="small"
-                        width="words"
-                        onClick={() => setLeaving(connection)}
-                        data-testid={`space-disconnect-${connection.id}`}
-                      >
-                        Disconnect
                       </Key>
                     </span>
                   }

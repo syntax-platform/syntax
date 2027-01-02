@@ -74,9 +74,17 @@
       "types": "./dist/moments.d.ts",
       "import": "./dist/moments.js"
     },
+    "./trail": {
+      "types": "./dist/trail.d.ts",
+      "import": "./dist/trail.js"
+    },
     "./plan": {
       "types": "./dist/plan.d.ts",
       "import": "./dist/plan.js"
+    },
+    "./second-look": {
+      "types": "./dist/second-look.d.ts",
+      "import": "./dist/second-look.js"
     },
     "./first-questions": {
       "types": "./dist/first-questions.d.ts",

@@ -63,7 +63,7 @@ describe('light in a science course', () => {
   const all = courseLessonTypes()
   it('is offered as a sheet, and goes through the checker', () => {
     expect(typesFor('science')).toHaveProperty('solution')
-    const pages = [lens, near, bend].map((input, i) => ({ id: `p${i}`, kind: 'solution', say: 'Work it out on the paper.', input }))
+    const pages = [lens, near, bend].map((input, i) => ({ id: `p${i}`, kind: 'solution', input }))
     const course = { schemaVersion: 1, kind: 'course', id: 'light', name: 'Light', subject: 'Science', lessons: [{ id: 'l', name: 'Lenses', pages }] } as unknown as CourseDoc
     expect(checkCourse(course, all)).toMatchObject({ ok: true })
     expect(craftProblems(course, all, offeredOf(all)).filter(({ code }) => code === 'kind-not-offered')).toEqual([])
@@ -169,5 +169,27 @@ describe('what an author sends', () => {
     expect(problems({ solution: ['7x = 14', 'x = 2'] })).toEqual([['solution-find', 'The solution never says what y is.', expect.stringContaining('End "solution"')]])
     expect(problems({ solution: ['Replace y with 2x - 1!', 'x = 2', 'y = 3'] })).toEqual([['solution-line', '"Replace y with 2x - 1!" cannot be read as a line of maths.', expect.stringContaining('one line of maths')]])
     expect(problems({ mistakes: [{ line: '7x = 14', say: 'No.' }] })).toEqual([['solution-mistake', expect.stringContaining('is not wrong'), expect.any(String)]])
+  })
+})
+
+describe('equations the learner writes too', () => {
+  const invest: SolutionInput = {
+    prompt: 'You invest \\$8000, part at 3% and the rest at 5%, and earn \\$340 in a year. Let $x$ be the amount at 3% and $y$ the amount at 5%.',
+    given: ['x + y = 8000', '0.03x + 0.05y = 340'], hideGiven: true, find: ['x', 'y'],
+    solution: ['x = 8000 - y', '0.03(8000 - y) + 0.05y = 340', '240 + 0.02y = 340', 'y = 5000', 'x = 8000 - 5000 = 3000'], why: 'It fits both.',
+  }
+  it('never says what they are in a reply, for an answer alone and for a whole sheet', () => {
+    for (const lines of [['x = 5000', 'y = 3000'], ['x + y = 8000', 'x = 5000', 'y = 3000'], ['x = 1', 'y = 1']]) {
+      const said = judged(invest, ...lines) as { outcome: string; note: string }
+      expect(said.outcome).toBe('wrong')
+      expect(said.note).not.toMatch(/0\.03|first equation|second equation|left side/)
+    }
+    expect((judged(invest, 'x = 5000', 'y = 3000') as { note: string }).note).toBe('Put $x = 5000$ and $y = 3000$ into your own equations. If they fit, an equation is wrong. If not, the mistake is in your solving.')
+    expect(judged(invest, 'x = 3000', 'y = 5000')).toEqual({ outcome: 'right' })
+  })
+  it('needs equations to hide, and a question that names its letters by itself', () => {
+    expect(solutionType.input.safeParse(invest).success).toBe(true)
+    expect(problems({ hideGiven: true, given: undefined }).map(([code]) => code)).toContain('solution-hidden')
+    expect(problems({ hideGiven: true }).map(([code]) => code)).toEqual(['solution-letter', 'solution-letter'])
   })
 })

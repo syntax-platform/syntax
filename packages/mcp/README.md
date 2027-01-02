@@ -45,7 +45,7 @@ Publishing is your decision. The AI can ask, but you press **Publish** yourself,
 
 ## How a course continues
 
-A new course starts with two questions: how well the person knows the topic, and how long the course should be. An app that draws cards calls `start_course` and shows them as one. In any other app `plan_course` answers with them as one short message. What the person already said goes in `experience` and `length` and is not asked again, and "just start" means Medium.
+A new course starts with two questions: how well the person knows the topic, and how long the course should be. An app that draws cards calls `start_course` and shows them as one. In any other app `plan_course` answers with steps, one message each: whether to make it a Syntax course (when they did not name Syntax), a few bullets of what they would learn with what they know and what it is for, then the length. What the person already said goes in `experience` and `length` and is not asked again, and "just start" means Medium.
 
 | Length | About | Parts | Lessons in each |
 | --- | --- | --- | --- |

@@ -1,0 +1,146 @@
+/* ---- The courses: the last one large, the others in columns of the Library's own rows ---- */
+.sx-made-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: 24px 0 6px;
+}
+
+.sx-made-head h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.sx-made-search {
+  flex: 0 1 260px;
+}
+
+.sx-made-select {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: var(--sx-ink);
+}
+
+.sx-made-select:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 1px;
+}
+
+.sx-made-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: 2px 16px;
+  margin-inline: -8px;
+  padding: 0 0 12px;
+  list-style: none;
+}
+
+.sx-made-shape {
+  display: block;
+  height: 56px;
+  margin: 8px;
+  border-radius: 14px;
+}
+
+@media (hover: hover) {
+  .sx-made-select:hover {
+    background: var(--sx-tint-2);
+  }
+}
+
+/* With room the last course is a wide strip, its words at the left and its thing at the right, so the list starts high. */
+@media (min-width: 640px) {
+  .sx-space-courses .sx-lead-course {
+    align-items: flex-start;
+    padding: 30px 300px 30px 36px;
+    text-align: left;
+  }
+
+  .sx-space-courses .sx-lead-course-object.sx-pixels {
+    position: absolute;
+    top: 50%;
+    right: 48px;
+    width: 220px;
+    height: 165px;
+    margin-top: -82px;
+  }
+
+  .sx-space-courses .sx-lead-course h2 {
+    margin-top: 0;
+    font-size: 2rem;
+  }
+
+  .sx-space-courses .sx-lead-course .sx-key {
+    width: 200px;
+  }
+}
+
+@media (max-width: 899px) {
+  .sx-made-head {
+    margin-top: 14px;
+  }
+
+  .sx-made-head h2 {
+    font-size: 1.1875rem;
+  }
+
+  .sx-made-select {
+    margin-right: -6px;
+  }
+
+  /* What is being chosen from is all there is. */
+  .sx-space-shell:has([data-selecting]) .sx-space-bar,
+  [data-selecting] .sx-made-head {
+    display: none;
+  }
+
+  .sx-space-shell:has([data-selecting]) .sx-space-page {
+    padding-top: 0;
+  }
+}
+
+@media (max-width: 639px) {
+  .sx-space-courses .sx-lead-course {
+    padding: 16px 20px 20px;
+    border-radius: 24px;
+  }
+
+  .sx-space-courses .sx-lead-course-object.sx-pixels {
+    width: 136px;
+    height: 102px;
+  }
+
+  .sx-space-courses .sx-lead-course h2 {
+    margin-top: 6px;
+    font-size: 1.5rem;
+  }
+
+  .sx-space-courses .sx-lead-course p {
+    margin-top: 4px;
+  }
+
+  .sx-space-courses .sx-lead-course .sx-key {
+    margin-top: 14px;
+  }
+
+  /* The search has a line of its own, under the name of the list. */
+  .sx-made-head {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+
+  .sx-made-search {
+    flex: 1 0 100%;
+    order: 1;
+  }
+}

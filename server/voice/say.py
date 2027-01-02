@@ -24,6 +24,9 @@ MARKS = ',;:—….?!'
 """What is answered with yes or no rises to the end. What, why and how come down, as people say them."""
 ASKED = re.compile(r'^(?:\W*(?:and|but|so|now|then|or)\W+)?(?:what|which|who|whose|why|how|where|when)\b|\b(?:what|which|why|how|where|who)\b[^,]*\?\W*$', re.I)
 
+"""What stands after a name and never after the word "a": A is, A costs, A can, A and B, A to B."""
+AFTER_A_NAME = {'VBZ', 'VBP', 'VBD', 'MD', 'NNS', 'IN', 'TO', 'CC'}
+
 with open(os.path.join(os.path.dirname(__file__), 'profile.json')) as file:
     PROFILE = json.load(file)
 pipelines = {}
@@ -44,6 +47,20 @@ def with_changes(changes):
         if name in profile:
             profile[name] = {**profile[name], **value} if isinstance(value, dict) else value
     return profile
+
+
+def put_right(tokens):
+    """Two words Kokoro's dictionary takes for others: the name A, which it says as in "a line", and the order "Use"."""
+    for n, token in enumerate(tokens):
+        after = tokens[n + 1] if n + 1 < len(tokens) else None
+        opens = n == 0 or tokens[n - 1].text in '.!?:—'
+        if token.text == 'A' and token.phonemes == 'ɐ':
+            title = after and after.text[:1].isupper() and len(after.text) > 1
+            if not after or after.tag in AFTER_A_NAME or not re.match(r'\w', after.text) or not (opens or title):
+                token.phonemes = 'ˈA'
+        elif token.text == 'Use' and opens and after and after.text != 'of':
+            token.phonemes = 'jˈuz'
+    return tokens
 
 
 @torch.no_grad()
@@ -130,7 +147,7 @@ def say(words, changes=None):
     pack = pipeline.load_voice(profile['voice'])
     sound, times, off, cursor = [], [], 0.0, 0
     _, all_tokens = pipeline.g2p(text)
-    parts = [part for part in pipeline.en_tokenize(all_tokens) if part[1]]
+    parts = [part for part in pipeline.en_tokenize(put_right(all_tokens)) if part[1]]
     for n, (_, phonemes, tokens) in enumerate(parts):
         phonemes = phonemes[:510]
         at, mine = 0, []

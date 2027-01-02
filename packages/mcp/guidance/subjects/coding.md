@@ -18,31 +18,32 @@ Teach each idea after the ones it needs. For a beginner in Python, about this or
 
 JavaScript, Java and SQL climb the same way: output and values first, then choosing, repeating, collections, and functions. SQL starts with reading (`SELECT`, `WHERE`, `ORDER BY`), then counting and grouping, then joining tables, and only then changing data.
 
-## How the Best Reference Pages Are Built
-
-Learn the shape, never the words or code.
-
-- **One sentence says what it does.** Then the smallest program that shows only that.
-- **One change at a time**, each its own small program.
-- **Two programs one line apart** show that order matters: the same two lines, swapped, print different things.
-- **The trap sits where it bites.** Right after the first example, not in a list at the end.
-- **The broken version comes next to the working one**, with the error it gives.
-
-In Syntax the learner does each of these instead of reading them: predicts the output, runs it, changes one line, fixes the broken one.
-
 ## Rules for Code
 
-- **Every program runs, and prints exactly what you say it prints.** Run it in your head line by line and write the output down before you write the question.
-- **Keep three things apart:** the code as written, the value it makes, and what shows on screen. `"5" + "5"` makes `"55"`, and `print` shows `55` without quotes.
-- **After a run, trace only the lines the answer turns on**, with their real values.
-  - Weak: "Line 1 sets the variable. Line 2 checks the condition. Line 3 prints the result."
-  - Better: "`age` is 15, so `age >= 16` is false, and the `else` line runs."
-  - Why: a tour of every line hides the one that decided it.
+- **Every program runs as it stands, and prints exactly what you say.** Run it in your head line by line. `while total < 100:` needs `total = 0` above it.
+- **Keep apart the code, the value it makes, and what shows on screen.** `"5" + "5"` makes `"55"`, and `print` shows `55` without quotes.
+- **A reply traces only the lines the answer turns on**, with their real values: "`age` is 15, so `age >= 16` is false, and the `else` line runs."
 - **Show the real error message**, the line it points to, and the smallest change that fixes it.
-  - Weak: "There is a syntax error in your code."
-  - Better: "`IndentationError` on line 3: the `print` under `if` needs four spaces in front, or Python cannot tell it belongs to the `if`."
-- **Names in code are words from the job**: `price`, `guests`, `score`. Never `foo`, never jokes.
-- **Programs stay short.** Early on, under about 8 lines. A long program hides the one line that matters.
-- **The word every beginner's book uses**: "list", "loop", "function". Not "iterable", "callable" or "invoke" until the level needs them.
-- **Write the mistakes people really make** as the wrong choices and the broken programs: stopping one early, `=` for `==`, a missing indent, a variable set inside the loop instead of before it, counting from 1.
-- **A setting is a small real program**, different in each course: a receipt, a seat map, a quiz score. Not a story about a robot.
+- **Names in code are words from the job**: `songs`, `price`, `score`.
+- **A beginner writes whole programs**, with no `def` or `return` until a page has shown a function working. Test by what's typed and what it prints: `{"types": ["4", "7"], "prints": "Too low\nCorrect"}`.
+- **A random number can't be tested.** Put it in "above", as `secret = 7`.
+- **Programs stay short**, under about 8 lines early on.
+
+## The Introduction
+
+```
+{"kind": "introduction", "title": "What Is Python?", "before": [{"figure": {"type": "code", "language": "python", "code": "songs = [\"Intro\", \"Rain\", \"Storm\"]\nprint(len(songs))"}}], "case": "The music app on your phone keeps hundreds of songs, knows how many there are, and plays the next one when a song ends.", "what": "An app like that is a program: lines the computer follows from the top, one at a time. Python is a language for writing them, and people use it for websites, games and science.", "course": "By the end, you'll write a small playlist app of your own that keeps songs, counts them and plays them in order. Every lesson adds one new line of Python to it."}
+```
+
+## A Whole Coding Lesson
+
+From the middle of a course whose job is a playlist app. They know `print` and names for values. A page shows the list, they add a song, a page shows `len`, they put it back in, and last they write it alone. Each line is one page, as you send it.
+
+```
+{"kind": "text", "step": 1, "title": "Keeping Songs in a List", "body": "Two songs under one name, in order:\n\n```python\nsongs = [\"Intro\", \"Rain\"]\nprint(songs)\n```\n\nSquare brackets make a **list**, and a comma keeps the songs apart. `print` shows the list with its brackets: `['Intro', 'Rain']`."}
+{"kind": "run-code", "step": 2, "prompt": "Add \"Storm\" at the end.", "language": "python", "code": "songs = [\"Intro\", \"Rain\", ___]\nprint(songs)", "holes": [{"answer": "\"Storm\"", "others": [{"put": "Storm", "say": "Without quotes, Python looks for something called Storm and stops."}]}], "why": "The comma after \"Rain\" keeps the songs apart, and the new one goes last."}
+{"kind": "text", "step": 3, "title": "Counting With len", "body": "```python\nsongs = [\"Intro\", \"Rain\", \"Storm\"]\nprint(len(songs))\n```\n\n`len` counts what is in a list. This list has 3 songs, so it prints `3`."}
+{"kind": "run-code", "step": 4, "prompt": "Make it print how many songs there are.", "language": "python", "code": "songs = [\"Intro\", \"Rain\", \"Storm\", \"Sun\"]\nprint(___(songs))", "holes": [{"answer": "len", "others": [{"put": "print", "say": "That shows the songs themselves. Which word counted them?"}]}], "why": "`len(songs)` counts the 4 songs, and `print` shows the number."}
+{"kind": "write-code", "step": 5, "help": {"step": "Start with the list: `songs = [\"Intro\", \"Rain\", \"Storm\"]`. What goes on the next line to count it?"}, "prompt": "Make a list of three songs and print how many.", "language": "python", "code": "# Your playlist\n", "solution": "songs = [\"Intro\", \"Rain\", \"Storm\"]\nprint(len(songs))", "tests": [{"prints": "3"}], "hints": ["Start with a name, `=`, and three songs in square brackets.", "Then `print`, with `len` of your list inside."], "why": "Your list holds three songs, so `len` counts 3."}
+{"kind": "text", "body": "Your playlist app now keeps its songs in a list, and counts them with `len`."}
+```

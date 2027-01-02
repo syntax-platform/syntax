@@ -120,20 +120,8 @@ export function parseReleaseBody(body) {
   return points
 }
 
-/** The scopes of our commits, by the name a learner knows that part by. What only builders see has none. */
-const AREAS = {
-  Lessons: ['lesson', 'lessons', 'sound', 'assignments', 'showcase'],
-  Courses: ['course', 'courses'],
-  Home: ['home', 'start', 'welcome'],
-  Library: ['library'],
-  // Only releases from before Community was taken out name it; theirs stay as they were told.
-  Community: ['community'],
-  Create: ['create', 'extensions'],
-  Profile: ['profile'],
-  Settings: ['settings', 'channels'],
-  'AI Apps': ['mcp'],
-  Everywhere: ['shell', 'site', 'bar', 'ui', 'app', 'pages', 'motion', 'loading', 'search', 'phone', 'speed', 'travel', 'transitions', 'pictures', 'accounts', 'auth', 'whats new', 'fix', 'update', 'performance', 'security', 'server', 'data', 'sync'],
-}
+/** The scopes of our commits that a learner has a name for. Their lines say what changed, so they need no title of their own. */
+const SCOPES = ['lesson', 'lessons', 'sound', 'assignments', 'showcase', 'course', 'courses', 'home', 'start', 'welcome', 'library', 'community', 'create', 'extensions', 'profile', 'settings', 'channels', 'mcp', 'shell', 'site', 'bar', 'ui', 'app', 'pages', 'motion', 'loading', 'search', 'phone', 'speed', 'travel', 'transitions', 'pictures', 'accounts', 'auth', 'whats new', 'fix', 'update', 'performance', 'security', 'server', 'data', 'sync']
 const BUILDERS = ['release', 'dev', 'scripts', 'measure', 'admin', 'ci', 'docs', 'test', 'tests', 'build', 'deps', 'skills', 'film', 'website', 'platform']
 const REST = ['and more', 'fixes and polish']
 
@@ -146,37 +134,26 @@ const wordOf = point => ending(point.lead).toLowerCase()
 /** "Graph handles snap again" of "Graph handles snap again, and hints are hidden until asked for." */
 const shortOf = text => ending(text.split(/[,;:]\s/)[0])
 
-/** Release notes as an entry of What's New: a name, and under each part of Syntax what changed in it, in plain sentences. */
+/** Release notes nobody wrote by hand, as an entry of What's New: a name, who made it, and a plain sentence for each change. */
 export function tellRelease(points) {
   const seen = points.filter(point => !BUILDERS.includes(wordOf(point)))
   const news = seen.filter(point => !REST.includes(wordOf(point)))
-  if (!points.length) return { name: '', parts: [] }
+  if (!points.length) return { name: '', changes: [] }
+  const makers = [...new Set(points.flatMap(point => point.authors ?? []))]
+  const by = makers.length ? { by: makers } : {}
   if (!news.length) {
-    return seen.length ? { name: 'Fixes and Polish', intro: seen.map(({ text }) => text).join(' '), parts: [] } : { name: 'Behind the Scenes', intro: 'Nothing new to see. This one is about how Syntax is made.', parts: [] }
+    return seen.length ? { name: 'Fixes and Polish', ...by, intro: seen.map(({ text }) => text).join(' '), changes: [] } : { name: 'Behind the Scenes', ...by, intro: 'Nothing new to see. This one is about how Syntax is made.', changes: [] }
   }
-  // Someone is named only where more than one person made it.
-  const shared = new Set(news.flatMap(point => point.authors ?? [])).size > 1
-  const parts = new Map()
-  for (const { lead, text, authors } of news) {
-    // A commit about two parts, "mcp,course", goes under the first one a learner knows.
-    const scopes = ending(lead).toLowerCase().split(/,\s*/)
-    const area = Object.keys(AREAS).find(name => scopes.some(scope => AREAS[name].includes(scope)))
-    const title = area ?? 'Highlights'
-    const labs = /\s*\(Labs\)/.test(text)
-    parts.set(title, [...(parts.get(title) ?? []), { ...(!area && { lead }), text: text.replace(/\s*\(Labs\)/, ''), ...(shared && authors && { authors }), ...(labs && { labs }) }])
-  }
-  for (const { text } of seen.filter(point => REST.includes(wordOf(point)))) parts.set('And More', [{ text: text.replace(/^Plus (\d+) more/, '$1 other') }])
-  const said = [...parts.values()].flat()
-  const names = said.map(point => (point.lead ? ending(point.lead) : shortOf(point.text)))
+  // "Lesson. Graphs snap again." is named by its sentence, and "Library Scroll. It stays smooth." has a name already.
+  const changes = news.map(({ lead, text }) => (ending(lead).toLowerCase().split(/,\s*/).some(scope => SCOPES.includes(scope)) ? { title: ending(text) } : { title: ending(lead), text }))
+  const names = changes.map(change => shortOf(change.title))
   const name = names.find(name => name.length <= MOST_NAME) ?? names[0]
-  // One change is a name and its sentence, not a list of one.
-  if (said.length === 1) {
-    // What the name already says is not said again under it.
-    const again = `${name}, and `
-    const rest = said[0].text.startsWith(again) ? said[0].text.slice(again.length) : said[0].text
-    return { name, ...(ending(said[0].text) !== name && { intro: rest[0].toUpperCase() + rest.slice(1) }), parts: [] }
-  }
-  return { name, parts: [...parts].map(([title, points]) => ({ title, points })) }
+  if (changes.length > 1) return { name, ...by, changes }
+  // One change is a name and its sentence, not a list of one. What the name already says is not said again under it.
+  const [{ title, text }] = changes
+  const again = `${name}, and `
+  const rest = text ?? (title.startsWith(again) ? `${title.slice(again.length)}.` : `${title}.`)
+  return { name, ...by, ...(ending(rest) !== name && { intro: rest[0].toUpperCase() + rest.slice(1) }), changes: [] }
 }
 
 /** The day it was where Syntax is made: an evening's release is not dated tomorrow. */

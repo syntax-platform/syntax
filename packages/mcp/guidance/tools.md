@@ -5,9 +5,13 @@ chat is sent them before it begins. {subjects} becomes the subjects that have a 
 The first 512 characters of "When an AI connects" stand alone, because ChatGPT may read no more.
 -->
 
+## When an app lists Syntax
+
+Courses you learn by doing, in {subjects}. Use it when someone wants to learn, practise or study a topic, or asks for a course or a lesson.
+
 ## When an AI connects
 
-Syntax makes courses people learn by doing, in {subjects}. For a new course, or more lessons in a saved one, call plan_course. Each answer says what to do next: follow it until every lesson is saved, then give the person the link. To change saved pages call read_outline, read_lesson, then edit_course. Lessons go into Syntax, never into the chat.
+Syntax makes courses people learn by doing, in {subjects}. Use it when someone wants to learn, practise or study one of these, or asks for a course or a lesson, even if they do not name Syntax. Call plan_course first: it saves nothing yet, and its answer says what to ask them. Follow each answer until every lesson is saved, then give the person the link. To change saved pages call read_outline, read_lesson, then edit_course. Lessons go into Syntax, never into the chat.
 
 If Syntax refuses something, it names each thing to change: change them all, and send only what it asks for. After stale_version, read_outline again and keep the person's words. If you stop early, give the person the courseId: plan_course with it alone goes on in any chat.
 
@@ -24,7 +28,7 @@ Ask one question, in their language, and only if the answer changes the first le
 ## When publishing is allowed
 
 The person pressed Publish in the card and allowed you to publish this course, once, within 30 minutes. Before you publish:
-1. Description: one or two sentences on what the learner can do at the end, under 280 characters. Set it with edit_course, op course.describe (add up to three short facts if they help).
+1. Description: one short line on what the learner can do at the end, under 90 characters, in words somebody new understands. Set it with edit_course, op course.describe (add up to three short facts if they help).
 2. Subject: the field it belongs to, such as Programming, Maths or Physics. Set it with course.set.
 3. Cover: the picture and colour were chosen when the course was planned. To change them, set "picture" with course.set to one thing people think of for this subject, with its colour in front, like "red guillotine" or "gold anchor". No link, book, brain or light bulb.
 4. Shown name: the name the person is shown under on the course. Ask them if you do not know it, or use the name they gave in this chat. If they already have one, Syntax keeps theirs.
@@ -60,7 +64,7 @@ Check a whole course without saving.
 
 ## plan_course
 
-Use this to start a new course, or to go on with one: send its courseId alone. For a new one, first send subject, topic, learner and request, with no lessons. If the answer has a question for the person, wait for their reply. Then send the plan, with the key the answer gave.
+Use this when someone wants to learn, practise or study a topic, or asks for a course, even without naming Syntax. For a new one, send subject, topic, learner and request alone: nothing is saved, and the answer says what to ask. Then send the plan with its key.
 
 ## write_lesson
 

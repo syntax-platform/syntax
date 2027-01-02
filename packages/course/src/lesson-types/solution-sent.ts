@@ -2,8 +2,8 @@
 // solution the way it writes everything else, with words round them and $ signs in them: "Take 2 away: $2x = 8$."
 import { isLetter } from '../parts/keypad/entry.js'
 import { decimalOf, valueAt } from '../parts/keypad/judge.js'
-import { givenIn, readLine, toldOfLines } from './solution-lines.js'
-import { workedSolution, type SolutionInput } from './solution.js'
+import { cutText, givenIn, readLine } from './solution-lines.js'
+import { toldIn, type SolutionInput } from './solution.js'
 
 const MATHS = /\$([^$]+)\$/g
 /** Three letters together are a word, once the names of functions are gone. */
@@ -81,9 +81,8 @@ export function solutionTidied<Sent extends Record<string, unknown>>(sent: Sent)
 /** A mistake that is true after all would never be shown, so it is left out. */
 function wrongIn(page: SolutionInput, mistakes: { line?: unknown }[]) {
   try {
-    const { truths } = workedSolution(page)
     return mistakes.flatMap(one => {
-      const line = partsOf(String(one?.line)).flatMap(part => part.split(/,\s+/)).find(part => toldOfLines([readLine(part)], truths)[0] === 'wrong')
+      const line = partsOf(String(one?.line)).flatMap(part => cutText(part, ',').filter(one => one !== ',')).find(part => ['wrong', 'apart'].includes(toldIn(page, [readLine(part)])[0]!))
       return line ? [{ ...one, line }] : []
     })
   } catch { return mistakes }

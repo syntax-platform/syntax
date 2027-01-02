@@ -1,0 +1,14 @@
+---
+// Who made a change, each a link to them on GitHub.
+interface Props {
+  names: readonly string[]
+}
+const { names } = Astro.props
+---
+
+{names.length > 0 && <span>{names.map((name, i) => <>{i > 0 && ', '}<a href={`https://github.com/${name}`}>@{name}</a></>)}</span>}
+
+<style>
+  a { color: var(--sx-accent); font-weight: 600; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+  a:hover { text-decoration-thickness: 2.5px; }
+</style>

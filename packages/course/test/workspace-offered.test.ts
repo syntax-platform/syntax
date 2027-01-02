@@ -8,7 +8,7 @@ import { workPage } from '../src/work/index.js'
 const all = courseLessonTypes()
 const offers = offeredOf(all)
 const planOf = (topic: string, by = 'workspace: finish a method that adds up a sale') => ({
-  subject: 'coding', topic, learner: 'new to it', level: 'high-school', name: 'A Course', goal: 'Write a till.', knows: [], later: [],
+  subject: 'coding', topic, learner: 'new to it', level: 'high-school', name: 'A Course', goal: 'Write a till.', description: 'Work out a new case alone.', knows: [], later: [],
   lessons: [{ id: 'one', name: 'One Sale', can: 'write a method', asks: 'How does a number come back?', teach: '`return` hands it back', by, trap: 'printing it', words: [{ word: 'method', means: 'a piece with a name' }, { word: 'function', means: 'the same in Python' }, { word: 'return', means: 'hands a value back' }] }, { id: 'two', name: 'Two', can: 'x', asks: 'Why?', teach: 'y', by, trap: 'z', words: [] }],
 }) as unknown as Plan
 

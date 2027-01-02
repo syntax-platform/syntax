@@ -1,0 +1,59 @@
+/* How a course was made: one line a page, and what happened to it under the line. */
+.dv-made { align-items: stretch; }
+.dv-made p { max-width: 68ch; overflow-wrap: anywhere; }
+.dv-made .dv-made-name { margin-top: 6px; color: var(--sx-ink-muted); font-size: var(--sx-text-item); }
+.dv-made blockquote { max-width: 62ch; margin: 20px 0 0; font-size: var(--sx-text-item); line-height: var(--sx-leading-body); overflow-wrap: anywhere; }
+.dv-made-facts { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 16px 0 0; padding: 0; color: var(--sx-ink-muted); list-style: none; }
+.dv-made-facts b { color: var(--sx-ink); font-weight: 600; }
+.dv-made [data-bad] { color: var(--sx-danger-ink); }
+.dv-made section { margin-top: 36px; }
+.dv-made h3 { margin: 0; font-size: var(--sx-text-item); font-weight: 650; }
+.dv-made h3 + p { margin-top: 4px; }
+.dv-made :is(summary)::-webkit-details-marker { display: none; }
+.dv-made summary { list-style: none; cursor: pointer; }
+.dv-made summary > svg { flex: none; color: var(--sx-ink-muted); transition: transform 160ms var(--sx-ease-out-quint); }
+.dv-made details[open] > summary > svg { transform: rotate(180deg); }
+.dv-made p small { display: block; color: var(--sx-ink-muted); font-size: var(--sx-text-meta); }
+
+.dv-made-before { margin: 8px 0 0; padding: 0; list-style: none; }
+.dv-made-before li { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 4px 12px; padding: 10px 0; }
+.dv-made-before li + li { border-top: 1px solid var(--sx-border); }
+.dv-made-before b { font-weight: 600; }
+.dv-made-before p { margin-top: 4px; }
+.dv-made time { color: var(--sx-ink-muted); font-size: var(--sx-text-meta); font-weight: 400; line-height: inherit; }
+
+.dv-made-whole > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; color: var(--sx-danger-ink); }
+.dv-made-whole > p { margin: 0 0 12px; }
+
+.dv-made-pages { margin: 8px 0 0; padding: 0; list-style: none; }
+.dv-made-pages > li + li { border-top: 1px solid var(--sx-border); }
+.dv-made-line { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto 16px; align-items: start; gap: 4px 12px; padding: 14px 0; line-height: var(--sx-leading-body); }
+.dv-made-line > svg { margin-top: 4px; }
+.dv-made-number { color: var(--sx-ink-muted); }
+.dv-made-words { display: flex; min-width: 0; flex-direction: column; gap: 4px; overflow-wrap: anywhere; }
+.dv-made-words b { display: block; font-weight: 600; }
+.dv-made-words b::first-letter { text-transform: uppercase; }
+.dv-made-uses { display: flex; flex-wrap: wrap; gap: 2px 18px; }
+.dv-made-words small { margin-left: 6px; font-weight: 400; color: var(--sx-ink-muted); font-size: var(--sx-text-meta); }
+.dv-made-uses [data-bad] small { color: inherit; }
+.dv-made-because { color: var(--sx-ink-muted); }
+.dv-made-marks { display: flex; flex-direction: column; align-items: flex-end; color: var(--sx-ink-muted); font-size: var(--sx-text-meta); }
+.dv-made-story { padding: 0 0 20px 36px; }
+.dv-made-story h4 { display: flex; align-items: baseline; gap: 10px; margin: 16px 0 4px; font-size: var(--sx-text-body); font-weight: 600; }
+.dv-made-story h4:first-child { margin-top: 0; }
+.dv-made-story p + p { margin-top: 8px; }
+.dv-made dl { margin: 0; }
+.dv-made dl > div { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 2px 16px; padding: 5px 0; }
+.dv-made dt { color: var(--sx-ink-muted); }
+.dv-made dd { grid-column: 2; max-width: 62ch; margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.dv-made dd[data-was] { color: var(--sx-ink-muted); text-decoration: line-through; text-decoration-thickness: 1px; }
+
+@media (max-width: 599px) {
+  .dv-made-line { grid-template-columns: 20px minmax(0, 1fr) 16px; }
+  .dv-made-line > svg { grid-area: 1 / 3; }
+  .dv-made-marks { grid-area: 2 / 2; flex-direction: row; gap: 14px; }
+  .dv-made-marks:empty { display: none; }
+  .dv-made-story { padding-left: 32px; }
+  .dv-made dl > div { grid-template-columns: minmax(0, 1fr); }
+  .dv-made dd { grid-column: 1; }
+}
