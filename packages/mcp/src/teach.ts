@@ -140,7 +140,7 @@ function briefOf(plan: Plan, lesson: Plan['lessons'][number], number: number, fi
     lesson.source && `Check the facts in ${lesson.source} if you can open it. Use your own words.`,
     previous && `The lesson before: ${previous.can.replace(/[.]$/, '')}. Use it again where it helps.`,
     workspace ? `It is one page, a workspace, and nothing beside it.${number === 1 ? ' Begin "teach" with what the subject is and one thing people do with it.' : ''} Explain the new step in "teach". Give files for the parts outside the task. Test what the prompt asks for.`
-      : `${number === 1 ? 'First the introduction, which asks nothing. Then ' : ''}${lesson.steps?.length ? 'one page for each step below' : `6 to ${LESSON_PAGES.most} pages`}, one move each, and last one sentence on what they did in it, and nothing more.`,
+      : `${number === 1 ? 'First the introduction, which asks nothing. Then ' : ''}${lesson.steps?.length ? 'one page for each step below' : `6 to ${LESSON_PAGES.most} pages`}, one move each, and last one sentence on what they did in it, no wider than the cases they did: never "any", since a harder case is still to come. Nothing more.`,
     lesson.asks && `What they would ask: ${lesson.asks}`,
     plan.from && `From the grade before: ${plan.from} Where a page first needs one of these, show it and do it together first. Never say they know it, and never make the maths easier than their course.`,
     plan.job && `The course's job: ${plan.job}${lesson.adds ? ` This lesson adds: ${lesson.adds}` : ''}`,
