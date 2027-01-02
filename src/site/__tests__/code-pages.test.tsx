@@ -354,6 +354,8 @@ describe('code with one button', () => {
     expect(difference('Total: 7', 'Total: 12')).toEqual({ from: 7, got: 8, wanted: 9 })
     expect(difference('Yes', 'Yes!')).toEqual({ from: 0, got: 3, wanted: 4 })
     expect(difference('Score:\n10 + 5', 'Score:\n15')).toEqual({ from: 7, got: 13, wanted: 9 })
+    expect(difference('Largest: 91', 'Largest: 91\nAverage: 72.0')).toEqual({ from: 11, got: 11, wanted: 25 })
+    expect(difference('b', 'a b')).toEqual({ from: 0, got: 0, wanted: 2 })
     expect(difference('No', 'Yes!')).toBeNull()
   })
 })
