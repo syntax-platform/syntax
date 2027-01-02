@@ -41,7 +41,7 @@ it('derives course owner, maker, status and lastAi from the account and exposes 
 
   const profileBefore = await t.call('GET', `/api/makers/${makerId}`)
   assert.equal(profileBefore.status, 200)
-  assert.deepEqual(profileBefore.body.maker, { id: makerId, name: 'Ann', official: false })
+  assert.deepEqual(profileBefore.body.maker, { id: makerId, name: 'Ann', official: false, github: null })
   assert.deepEqual(profileBefore.body.courses, [])
 
   // Publish one course, then edit its draft name: profile shows the published snapshot, not the newer draft.
@@ -71,7 +71,7 @@ it('derives course owner, maker, status and lastAi from the account and exposes 
   assert.equal(renamed.status, 200)
   assert.equal(renamed.body.official, true)
   const syntaxProfile = await t.call('GET', `/api/makers/${renamed.body.id}`)
-  assert.deepEqual(syntaxProfile.body.maker, { id: renamed.body.id, name: 'Syntax', official: true })
+  assert.deepEqual(syntaxProfile.body.maker, { id: renamed.body.id, name: 'Syntax', official: true, github: null })
 
   // Unknown maker id returns 404.
   assert.equal((await t.call('GET', '/api/makers/does_not_exist')).status, 404)

@@ -10,6 +10,8 @@ import { useAuthActions } from '../core/auth/clerkAuth'
 import { finishedLessonCount, useSiteCourses, type SiteCourse } from '../courses'
 import { useLearned } from '../courses/learned'
 import { profileTabOf } from '../frame/routeState'
+import { ContributorTag } from '../maker/ContributorTag'
+import { useMakerProfile } from '../maker/profile'
 import { Key } from '../ui/key/Key'
 import { resolveCategory } from '../ui/planet'
 import { usePhone } from '../ui/useMedia'
@@ -56,6 +58,8 @@ export function ProfilePage({ path, onNavigate, onNotice }: ProfilePageProps) {
   const card = useProfileCard()
   const picture = shownPicture(account, card.picture)
   const accolades = useAccoladeCount()
+  const { answer: asOthersSee } = useMakerProfile(account?.uid ?? null)
+  const helps = Boolean(asOthersSee?.ok && asOthersSee.value.maker.github)
   const { courses } = useSiteCourses()
   const { todayKey, records, stats } = useLearned()
   const [editing, setEditing] = useState(false)
@@ -117,6 +121,7 @@ export function ProfilePage({ path, onNavigate, onNotice }: ProfilePageProps) {
                   {accolades.earned === 0 ? 'Accolades' : `${accolades.earned} ${accolades.earned === 1 ? 'Accolade' : 'Accolades'}`}
                 </button>
               </li>
+              {helps && <li><ContributorTag /></li>}
               {categories.slice(0, isPhone ? 2 : 4).map(category => (
                 <li key={category.categoryId} className={`sx-profile-badge sx-lib-hue-${resolveCategory(category.categoryId).hue}`} data-subject>
                   {category.name}

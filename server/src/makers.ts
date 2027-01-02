@@ -43,6 +43,7 @@ export async function makerInfo(db: Db, userId: string) {
     id: user?.publicId ?? publicMakerId(userId),
     displayName: user?.displayName ?? null,
     official: user?.official ?? false,
+    github: user?.github ?? null,
   }
 }
 
@@ -84,7 +85,7 @@ export async function readPublicProfile(db: Db, makerId: string) {
     .orderBy(releases.docId, desc(releases.number))
   latest.sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime())
   return {
-    maker: makerOf(user)!,
+    maker: { ...makerOf(user)!, github: user.github },
     courses: latest.map(({ publishedAt, ...row }) => ({ ...row, name: row.name ?? row.id, publishedAt: toMs(publishedAt) })),
   }
 }

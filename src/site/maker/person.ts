@@ -1,19 +1,19 @@
-// Whose profile a pop-up shows. A maker is an account on Syntax that published something (courses/maker.ts). A builder
-// changes Syntax itself and is known by their name on GitHub, which every update carries.
+// Whose profile a pop-up shows. A maker is an account on Syntax (courses/maker.ts), with its name on GitHub if it helps to
+// make Syntax. A builder is only that name, which every update carries, until an account is known for it (contributors.ts).
 import { useSyncExternalStore } from 'react'
 import type { Maker } from '../courses/maker'
 import type { CourseCoverHue } from '../library/libraryModel'
 import { PLANET_HUES, hashCategoryKey } from '../ui/planet'
 
-export type Person = ({ kind: 'maker' } & Maker) | { kind: 'builder'; name: string }
+export type Person = ({ kind: 'maker'; github?: string | null } & Maker) | { kind: 'builder'; name: string }
 
 export const builder = (name: string): Person => ({ kind: 'builder', name })
-export const makerPerson = (maker: Maker): Person => ({ kind: 'maker', ...maker })
+export const makerPerson = (maker: Maker & { github?: string | null }): Person => ({ kind: 'maker', ...maker })
 
-export const nameOf = (person: Person) => (person.kind === 'builder' ? `@${person.name}` : person.name)
+export const onGitHub = (github: string) => `https://github.com/${encodeURIComponent(github)}`
 /** The whole profile, or a builder's page on GitHub. */
 export const addressOf = (person: Person) =>
-  person.kind === 'builder' ? `https://github.com/${encodeURIComponent(person.name)}` : `/maker/${encodeURIComponent(person.id)}`
+  person.kind === 'builder' ? onGitHub(person.name) : `/maker/${encodeURIComponent(person.id)}`
 
 /** Nobody has told Syntax their colour, so it is made from who they are and is the same everywhere. */
 export const colourOf = (person: Person): CourseCoverHue =>

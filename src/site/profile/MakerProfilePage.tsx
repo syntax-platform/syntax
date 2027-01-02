@@ -1,5 +1,6 @@
 // Visitor view of another maker's profile (/maker/:id), using Profile's exact existing head and Island style.
 import { useMemo } from 'react'
+import { ContributorTag } from '../maker/ContributorTag'
 import { planetsOf } from '../maker/planets'
 import { colourOf, makerPerson } from '../maker/person'
 import { useMakerProfile } from '../maker/profile'
@@ -48,6 +49,7 @@ export function MakerProfilePage({
           <p className="sx-profile-bio" data-quiet>
             Course maker on Syntax
           </p>
+          {answer?.ok && answer.value.maker.github && <div className="sx-profile-badges"><ContributorTag /></div>}
         </div>
       </ProfileHead>
 

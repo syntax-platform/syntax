@@ -33,6 +33,8 @@ export const users = pgTable(
     role: text('role').$type<UserRole>().notNull().default('learner'),
     /** Gives everything this account makes the official check. Only an admin writes it (admin/changes.ts). */
     official: boolean('official').notNull().default(false),
+    /** Their name on GitHub, if they help to make Syntax. Only contributors.ts writes it. */
+    github: text('github'),
     /** While this is in the future the account is banned. A ban with no end is FOREVER (users.ts). */
     bannedUntil: timestamp('banned_until', { withTimezone: true, mode: 'date' }),
     banReason: text('ban_reason'),
@@ -43,6 +45,8 @@ export const users = pgTable(
   },
   table => [
     uniqueIndex('users_public_id').on(table.publicId),
+    // GitHub does not tell capitals apart.
+    uniqueIndex('users_github').on(sql`lower(${table.github})`),
     index('users_created').on(table.createdAt),
     index('users_last_seen').on(table.lastSeenAt),
     oneOf('users_role_known', table.role, ['learner', 'admin']),

@@ -17,9 +17,12 @@ import { updatesBy } from '../whatsNew/changes'
 import { dayName } from '../whatsNew/day'
 import { VersionSign } from '../whatsNew/banner/VersionSign'
 import { openMadeCourse } from './openMadeCourse'
-import { addressOf, closePerson, colourOf, nameOf, useShownPerson, type Person } from './person'
+import { ContributorTag } from './ContributorTag'
+import { useWho } from './contributors'
+import { addressOf, closePerson, colourOf, onGitHub, useShownPerson, type Person } from './person'
 import { planetsOf, subjectOf } from './planets'
 import { useMakerProfile } from './profile'
+import { UnknownPicture } from './UnknownPicture'
 import '../profile/profile.css'
 import './makerWindow.css'
 
@@ -42,15 +45,16 @@ const lessonsOf = (count: number) => `${count} ${count === 1 ? 'Lesson' : 'Lesso
  * only what is public: the name, the official check, and the courses they published (server/src/makers.ts).
  */
 export function MakerWindow({ onNavigate }: { onNavigate: (path: string) => void }) {
-  const { person, open } = useShownPerson()
+  const { person: pressed, open } = useShownPerson()
+  const person = useWho(pressed ?? NOBODY)
   const go = (path: string) => {
     // Where it leads comes first: closing takes the pop-up's own step out of the history.
     onNavigate(path)
     closePerson()
   }
   return (
-    <Sheet open={open && person !== null} onClose={closePerson} title={person ? nameOf(person) : 'Profile'} width="square" bare arrow testId="maker" footer={person && <Ways person={person} go={go} />}>
-      {person && (person.kind === 'builder'
+    <Sheet open={open && pressed !== null} onClose={closePerson} title={person.name || 'Profile'} width="square" bare arrow testId="maker" footer={pressed && <Ways person={person} go={go} />}>
+      {pressed && (person.kind === 'builder'
         ? <BuilderProfile key={person.name} person={person} go={go} />
         : <MakerProfile key={person.id} person={person} shown={open} go={go} />)}
     </Sheet>
@@ -58,6 +62,7 @@ export function MakerWindow({ onNavigate }: { onNavigate: (path: string) => void
 }
 
 type Go = (path: string) => void
+const NOBODY: Person = { kind: 'builder', name: '' }
 
 /** A link that goes there without leaving the page, unless a key is held. */
 const press = (act: () => void) => (event: MouseEvent) => {
@@ -70,19 +75,29 @@ function Ways({ person, go }: { person: Person; go: Go }) {
   if (person.kind === 'maker') return <MakerWays key={person.id} person={person} go={go} />
   return (
     <>
-      <Key tone="quiet" size="small" width="words" href={addressOf(person)} target="_blank" rel="noreferrer" data-testid="maker-github">
-        GitHub <ArrowUpRight size={16} strokeWidth={2.4} aria-hidden="true" />
-      </Key>
+      <GitHubKey name={person.name} />
       <Key size="small" width="words" href="/whats-new" data-testid="maker-updates" onClick={press(() => go('/whats-new'))}>All Updates</Key>
     </>
   )
 }
 
+const GitHubKey = ({ name }: { name: string }) => (
+  <Key tone="quiet" size="small" width="words" href={onGitHub(name)} target="_blank" rel="noreferrer" data-testid="maker-github">
+    GitHub <ArrowUpRight size={16} strokeWidth={2.4} aria-hidden="true" />
+  </Key>
+)
+
 function MakerWays({ person, go }: { person: Extract<Person, { kind: 'maker' }>; go: Go }) {
   const { answer } = useMakerProfile(person.id)
   if (answer && !answer.ok && answer.missing) return <Key size="small" width="words" data-testid="maker-close" onClick={closePerson}>Close</Key>
   const address = addressOf(person)
-  return <Key size="small" width="words" href={address} data-testid="maker-whole" onClick={press(() => go(address))}>Open Profile</Key>
+  const github = person.github ?? (answer?.ok ? answer.value.maker.github : null)
+  return (
+    <>
+      {github && <GitHubKey name={github} />}
+      <Key size="small" width="words" href={address} data-testid="maker-whole" onClick={press(() => go(address))}>Open Profile</Key>
+    </>
+  )
 }
 
 /** Who it is, in the middle: the picture, the name, what they are here, and the numbers. */
@@ -91,15 +106,16 @@ function Who({ person, scene, place, says, numbers, children }: { person: Person
   return (
     <div className="sx-maker" data-testid="maker-profile" data-kind={person.kind}>
       <SheetBar title={title} ground={place} className={person.kind === 'maker' ? `sx-lib-hue-${colourOf(person)}` : undefined}>
-        {nameOf(person)}{person.kind === 'maker' && person.official && <OfficialMark size={20} />}
+        {person.name}{person.kind === 'maker' && person.official && <OfficialMark size={20} />}
       </SheetBar>
       {scene}
       <div className="sx-maker-words">
         <p ref={title} className="sx-maker-title" aria-hidden="true">
-          {nameOf(person)}
+          {person.name}
           {person.kind === 'maker' && person.official && <OfficialMark size={22} />}
         </p>
         <p className="sx-maker-says">{says}</p>
+        {person.kind === 'maker' && person.github && <ContributorTag />}
         {numbers.length > 0 && (
           <dl className="sx-maker-numbers" data-testid="maker-numbers">
             {numbers.map(([count, one, many]) => (
@@ -129,10 +145,12 @@ function MakerProfile({ person, shown, go }: { person: Extract<Person, { kind: '
   const missing = answer && !answer.ok && answer.missing
   const lessons = courses?.reduce((sum, course) => sum + course.lessons, 0) ?? null
   const counted = courses?.length !== 0 && (!answer || answer.ok)
+  const who: Person = answer?.ok ? { kind: 'maker', ...answer.value.maker } : person
+  const updates = useMemo(() => (who.github ? updatesBy(who.github) : []), [who.github])
 
   return (
     <Who
-      person={answer?.ok ? { kind: 'maker', ...answer.value.maker } : person}
+      person={who}
       says={missing ? 'No Longer on Syntax' : planet ? `${planet.name} · ${lessonsOf(planet.lessons)}` : 'Makes Courses'}
       numbers={counted ? [[courses?.length ?? null, 'Course', 'Courses'], [lessons, 'Lesson', 'Lessons'], [courses ? planets.length : null, 'Subject', 'Subjects']] : []}
       scene={
@@ -161,18 +179,19 @@ function MakerProfile({ person, shown, go }: { person: Extract<Person, { kind: '
           <p className="sx-maker-none" data-testid="maker-missing">Nobody has this profile now. The account may have been deleted.</p>
         ) : courses?.length ? (
           <Courses courses={courses} subject={chosen} onSubject={setChosen} go={go} />
-        ) : (
+        ) : updates.length === 0 && (
           <p className="sx-maker-none" data-testid="maker-empty">{person.name} has not published a course yet.</p>
         )}
+        {updates.length > 0 && <Updates updates={updates} go={go} />}
       </Arrive>
     </Who>
   )
 }
 
-/** Syntax itself is the S; anybody else is their initial, in their own colour. */
+/** Syntax itself is the S, an account is its initial in its own colour, and a name with no account is nobody's face. */
 const Picture = ({ person }: { person: Person }) => (
   <span className="sx-maker-picture">
-    {person.kind === 'maker' && person.id === SYNTAX_MAKER.id ? <span className="sx-maker-s"><TheS /></span> : <InitialPicture name={person.name} colour={colourOf(person)} />}
+    {person.kind === 'builder' ? <UnknownPicture /> : person.id === SYNTAX_MAKER.id ? <span className="sx-maker-s"><TheS /></span> : <InitialPicture name={person.name} colour={colourOf(person)} />}
   </span>
 )
 
@@ -218,7 +237,28 @@ function Courses({ courses, title = 'Courses', most = ROWS, subject = null, onSu
   )
 }
 
-/** Someone who changes Syntax itself: what they made is its updates, and they stand in the place of their newest. */
+/** What they changed in Syntax itself, the newest first. */
+const Updates = ({ updates, go }: { updates: ReturnType<typeof updatesBy>; go: Go }) => (
+  <div className="sx-maker-list">
+    <div className="sx-maker-list-head"><h3>Newest Updates</h3></div>
+    <ul>
+      {updates.slice(0, FEW).map(update => (
+        <li key={update.id}>
+          <a className="sx-maker-row" href={`/whats-new?update=${update.version}`} data-testid="maker-update" onClick={press(() => go(`/whats-new?update=${update.version}`))}>
+            <VersionSign of={update} />
+            <span className="sx-maker-row-words">
+              <strong>{update.name}</strong>
+              <span>{dayName(update.date)}</span>
+            </span>
+            <ChevronRight size={18} strokeWidth={2.2} aria-hidden="true" />
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+)
+
+/** Someone who changes Syntax itself and has no account here: their updates, and they stand in the place of their newest. */
 function BuilderProfile({ person, go }: { person: Extract<Person, { kind: 'builder' }>; go: Go }) {
   const updates = useMemo(() => updatesBy(person.name), [person.name])
   // Syntax's own courses come inside the app, so nobody is asked.
@@ -239,25 +279,8 @@ function BuilderProfile({ person, go }: { person: Extract<Person, { kind: 'build
         </div>
       }
     >
-      {updates.length > 0 ? (
-        <div className="sx-maker-list">
-          <div className="sx-maker-list-head"><h3>Newest Updates</h3></div>
-          <ul>
-            {updates.slice(0, FEW).map(update => (
-              <li key={update.id}>
-                <a className="sx-maker-row" href={`/whats-new?update=${update.version}`} data-testid="maker-update" onClick={press(() => go(`/whats-new?update=${update.version}`))}>
-                  <VersionSign of={update} />
-                  <span className="sx-maker-row-words">
-                    <strong>{update.name}</strong>
-                    <span>{dayName(update.date)}</span>
-                  </span>
-                  <ChevronRight size={18} strokeWidth={2.2} aria-hidden="true" />
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : <p className="sx-maker-none">Their updates are on GitHub.</p>}
+      {updates.length > 0 ? <Updates updates={updates} go={go} />
+        : <p className="sx-maker-none">Their updates are on GitHub.</p>}
       {answer?.ok && answer.value.courses.length > 0 && <Courses courses={answer.value.courses} title="Courses in Syntax" most={FEW} go={go} />}
     </Who>
   )

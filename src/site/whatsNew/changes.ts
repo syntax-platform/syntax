@@ -126,4 +126,4 @@ export function byDay(changes: readonly Change[]): ChangeDay[] {
 }
 
 /** The updates someone made, newest first. */
-export const updatesBy = (name: string): readonly Change[] => changesForChannel(getChannel()).filter(change => change.by?.includes(name))
+export const updatesBy = (name: string): readonly Change[] => changesForChannel(getChannel()).filter(change => change.by?.some(by => by.toLowerCase() === name.toLowerCase()))
