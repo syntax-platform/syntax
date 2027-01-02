@@ -1,6 +1,7 @@
 import { logWarn } from '../log'
 import { whenIdle } from '../whenIdle'
 import { readSoundPreference } from '../../settings/settingsModel'
+import { isDriven } from './driven'
 import { prepareSounds, scheduleSound, type LessonSound, type SoundOptions } from './voices'
 
 export type { LessonSound, SoundOptions } from './voices'
@@ -44,7 +45,7 @@ function logUnavailable(): void {
 }
 
 function soundsAllowed(): boolean {
-  if (!readSoundPreference()) return false
+  if (isDriven() || !readSoundPreference()) return false
   if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return false
   return true
 }

@@ -9,7 +9,7 @@
 // Without an account it only sees that the front door opens: Beta and Stable hold people's real work, so no robot has
 // an account there. On a failure it leaves pictures in play-failed/.
 import { mkdirSync, readFileSync } from 'node:fs'
-import * as engines from 'playwright-core'
+import { withBrowser } from './browser.mjs'
 
 const address = process.argv[2]?.replace(/\/$/, '')
 const account = process.env.PLAY_ACCOUNT
@@ -84,8 +84,7 @@ async function playLesson(page) {
   await atPage(page, 2)
 }
 
-async function play(engine, width, height) {
-  const browser = await engines[engine].launch()
+const play = (engine, width, height) => withBrowser(engine, async browser => {
   const page = await browser.newPage({ viewport: { width, height } })
   page.setDefaultTimeout(60_000)
   const broken = []
@@ -107,10 +106,11 @@ async function play(engine, width, height) {
     await page.screenshot({ path: `play-failed/${engine}.png` }).catch(() => undefined)
     console.error(`${engine}: stopped at ${page.url()}\n  ${String(error).split('\n').slice(0, 4).join('\n  ')}${broken.length ? `\n  page errors: ${broken.join(' | ')}` : ''}`)
     return false
-  } finally {
-    await browser.close()
   }
-}
+}, { minutes: 8 }).catch(error => {
+  console.error(`${engine}: ${error.message}`)
+  return false
+})
 
 let ok = true
 for (const [engine, width, height] of PLACES) if (!only || only === engine) ok = (await play(engine, width, height)) && ok
