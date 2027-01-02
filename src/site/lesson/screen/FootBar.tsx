@@ -69,7 +69,8 @@ export function FootBar({ words, saying, link, marks, running, children }: FootB
       const seen = (high: number) => `inset(${Math.max(0, full - high - say.offsetTop)}px 0 0 0)`
       moves.push(say.animate([{ clipPath: seen(from) }, { clipPath: seen(to) }], timing))
       const robot = keys.current!.querySelector<HTMLElement>('.sx-robot')
-      if (robot && getComputedStyle(robot).position === 'absolute') moves.push(robot.animate([{ transform: `translateY(${full - from}px)` }, { transform: `translateY(${full - to}px)` }], timing))
+      // Where it stands on the bar it goes up with it. In the bar it stays on the floor.
+      if (robot && robot.offsetTop < 0) moves.push(robot.animate([{ transform: `translateY(${full - from}px)` }, { transform: `translateY(${full - to}px)` }], timing))
       for (const part of say.children) moves.push(part.animate([{ transform: `translateY(${open ? 12 : 0}px)` }, { transform: `translateY(${open ? 0 : 12}px)` }], timing))
     }
     if (turns) moves.push(side!.animate(alone

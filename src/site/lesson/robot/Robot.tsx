@@ -106,6 +106,7 @@ export default function Robot(props: RobotProps) {
     const speaker = speakerOf(), lift = liftOf(lifted.current!)
     let [asked, timer, line, listens] = [0, 0, -1, 0]
     let reading = false
+    let replies = false
     let leaving = new AbortController()
     /** It is in the air: on its way here, or thrown. */
     let isAway = false
@@ -122,7 +123,9 @@ export default function Robot(props: RobotProps) {
         moves.hears(said.loud, said.broad)
         if (reading) reader.at(said)
         if (said.line !== line) line = said.line
-        setTold(toldOf(speaker.sentence(), said.word))
+        const tells = toldOf(speaker.sentence(), said.word)
+        // The reply's own title stands beside it and says as much as a word or two would.
+        setTold(replies && tells && tells.split(' ').length <= 3 ? undefined : tells)
         voice.current?.(calm ? 0.5 : said.loud)
       } else moves.does(now.current.working ? 'think' : performance.now() < listens ? 'listen' : 'rest')
       return (!!said && !speaker.held) || lift.at !== lift.to
@@ -146,7 +149,8 @@ export default function Robot(props: RobotProps) {
     const rests = () => { lift.goes(0, 0); stand.wake() }
     const say = (sentences: readonly AloudSentence[], what: 'page' | 'reply', after: number) => {
       hush()
-      if (what === 'reply') rests()
+      replies = what === 'reply'
+      if (replies) rests()
       leaving = new AbortController()
       const mine = asked, due = performance.now() + after, telling = tellingOf(sentences, now.current.courseId, leaving.signal)
       void telling.recording(0).then(first => {

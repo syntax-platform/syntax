@@ -648,7 +648,7 @@ export function LessonScreen({
         </div>
         {floats ? places[pageKey] && createPortal(
           <FootBar words={words} saying={saying} link={link} marks={tests[pageKey]?.marks ?? null} running={!!tests[pageKey]?.running}>{keys}</FootBar>, places[pageKey]) : (
-        <div className="sx-lesson-shelf" ref={shelf} data-tone={words?.tone}>
+        <div className="sx-lesson-shelf" ref={shelf} data-tone={words?.tone} data-ends={handheld && !more ? '' : undefined}>
           {/* A new element for each thing said, so the rise plays again. */}
           {words ? <div className="sx-lesson-band" key={saying} /> : null}
           {ended && label !== backLabel ? (

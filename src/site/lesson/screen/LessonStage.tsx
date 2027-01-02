@@ -65,7 +65,7 @@ export function LessonStage({ stand, height, arrives, said, replies = NONE, besi
   const foot = useRef<HTMLElement>(null)
   useEffect(() => {
     if (!here || !onMore || typeof IntersectionObserver === 'undefined') return
-    const watch = new IntersectionObserver(seen => onMore(!seen.at(-1)!.isIntersecting), { root: stage.current, rootMargin: '0px 0px 24px' })
+    const watch = new IntersectionObserver(seen => onMore(!seen.at(-1)!.isIntersecting), { root: stage.current, rootMargin: '0px 0px 3px' })
     watch.observe(foot.current!)
     return () => { watch.disconnect(); onMore(false) }
   }, [here, onMore])

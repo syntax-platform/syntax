@@ -21,7 +21,7 @@
   .sx-lesson[data-robot] .sx-work:not(.sx-sol) .sx-foot-bar::after { content: ''; position: absolute; z-index: -1; inset: auto 0 100%; height: calc(var(--robot-row) + 14px); background: linear-gradient(to top, var(--sx-bg) calc(100% - 14px), transparent); }
   .sx-lesson[data-robot] .sx-work:not(.sx-sol) .sx-foot-bar-glass { background: var(--glass); -webkit-backdrop-filter: none; backdrop-filter: none; }
   .sx-lesson[data-robot] .sx-foot-bar-keys { position: static; }
-  .sx-foot-bar-keys > .sx-robot.sx-robot { --tall: var(--robot-tall); --room: var(--robot-room); position: absolute; left: 10px; bottom: 100%; height: var(--robot-row); }
+  .sx-foot-bar-keys > .sx-robot.sx-robot { --tall: var(--robot-tall); --room: var(--robot-room); position: absolute; left: 20px; bottom: 100%; width: var(--room); height: var(--robot-row); }
 }
 /* A low phone, as an iPhone is while Safari shows its bars: what the row takes is given back by the air round it. */
 @media (max-width: 639px) and (max-height: 620px) {

@@ -118,8 +118,8 @@
 .sx-lesson-shelf[data-tone='right'] { --shelf: var(--sx-right-tint); --shelf-ink: var(--sx-right-text); --sign: var(--sx-right-face); --sign-ink: var(--sx-right-ink); }
 .sx-lesson-shelf[data-tone='wrong'] { --shelf: var(--sx-again-tint); --shelf-ink: var(--sx-again-text); --sign: var(--sx-again-badge); --sign-ink: var(--sx-again-badge-ink); }
 .sx-lesson-shelf:is([data-tone='shown'], [data-tone='quiet']) { --shelf: var(--sx-tint-1); --shelf-ink: var(--sx-ink); --sign: var(--sx-ink); --sign-ink: var(--sx-bg); }
-/* Before a check the page fades into the foot instead of being cut. */
-.sx-lesson-shelf:not([data-tone], [data-leaves])::after {
+/* Before a check the page fades into the foot instead of being cut. Its last line, in a hand, does not. */
+.sx-lesson-shelf:not([data-tone], [data-leaves], [data-ends])::after {
   content: '';
   position: absolute;
   inset: -24px 0 auto;
