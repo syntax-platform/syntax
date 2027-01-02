@@ -3,6 +3,7 @@ import { bootLayer, holdBoot, leaveBoot, raiseBoot } from '../core/boot'
 import { logInfo, logWarn } from '../core/log'
 import { prefersReducedMotion } from '../core/theme/reducedMotion'
 import { readSoundPreference } from '../settings/settingsModel'
+import { readReturnRoute, routeHere } from './returnPath'
 
 /** Set to '1' once the first open has said "welcome". Someone who comes back is let straight in. */
 export const INTRO_WELCOME_SEEN_KEY = 'syntax.intro.welcome-seen.v1'
@@ -20,6 +21,8 @@ export interface IntroChoice {
   reload?: boolean
   /** Already played in this browser tab session. */
   playedThisSession?: boolean
+  /** Somebody came to connect an AI, and wants to be back there soon. */
+  connecting?: boolean
 }
 
 /** Whether the intro plays when Syntax opens. */
@@ -29,8 +32,9 @@ export function shouldPlayIntro({
   automated,
   reload = false,
   playedThisSession = false,
+  connecting = false,
 }: IntroChoice): boolean {
-  return lab && !seen && !automated && !reload && !playedThisSession
+  return lab && !seen && !automated && !reload && !playedThisSession && !connecting
 }
 
 export function hasSeenWelcomeIntro(): boolean {
@@ -139,6 +143,9 @@ function markPlayedThisSession(): void {
   }
 }
 
+/** On the approval screen, or signing in on the way to it, which may leave for Google and come back. */
+const isConnecting = (): boolean => [routeHere(), readReturnRoute()].some(route => /^\/connect(?:[/?]|$)/.test(route ?? ''))
+
 /** Called once as Syntax starts: the very first open says "welcome". */
 export function maybePlayIntro(): void {
   const layer = bootLayer()
@@ -149,6 +156,7 @@ export function maybePlayIntro(): void {
     automated,
     reload: isPageReload(),
     playedThisSession: hasPlayedThisSession(),
+    connecting: isConnecting(),
   })
   // Only where the S stands in the middle: a page with a bar has it in the bar from the first frame.
   if (!plays || !layer || document.documentElement.dataset.boot !== 'middle' || prefersReducedMotion()) return
