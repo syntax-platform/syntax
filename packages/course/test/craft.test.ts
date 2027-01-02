@@ -49,6 +49,11 @@ describe('craftProblems', () => {
       { id: 'open', name: 'What Is a Loop', pages: [ask('a'), read('b'), order('c')] },
       { id: 'later', name: 'Loops', pages: [ask('d', { prompt: 'What is the real goal of this course?' }), read('e'), order('f')] },
     ] }, lessonTypes).map(problem => problem.code)).toContain('about-the-course')
+    // Going on from what they did is how a person begins.
+    expect(craftProblems({ lessons: [
+      { id: 'open', name: 'What Is a Loop', pages: [ask('a'), read('b'), order('c')] },
+      { id: 'later', name: 'Loops', pages: [read('d', 'In the last lesson, `secret` was always `7`, so the game got boring after one round.'), ask('e'), order('f')] },
+    ] }, lessonTypes).map(problem => problem.code)).not.toContain('about-the-course')
     expect(codes(ask('a', { prompt: 'What does this program print?' }))).toEqual(['code-not-shown'])
     expect(codes(ask('a', { prompt: 'What does this print?\n\n```java\nSystem.out.println("Hi");\n```' }))).toEqual(['fence-in-question'])
     expect(codes({ ...ask('a'), before: [{ text: 'word '.repeat(96) }] })).toEqual(['page-heavy'])

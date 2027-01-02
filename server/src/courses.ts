@@ -8,7 +8,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { and, asc, desc, eq, gt, inArray, isNull, or, sql, TransactionRollbackError } from 'drizzle-orm'
-import { applyOps, checkCourse, closedType, craftProblems, craftProblemsAdded, gateOf, lessonTypeInShort, listLessonTypes, listOps, mixChoices, opProblems, passagesInOps, readLessonType, spellOut, taskOf, upgradeCourse, withPassages, type CourseDoc, type OpCall } from '@syntax-platform/course'
+import { applyOps, checkCourse, closedType, craftProblems, craftProblemsAdded, gateOf, lessonTypeInShort, listLessonTypes, listOps, mixChoices, opProblems, passagesInOps, type Problem, readLessonType, spellOut, taskOf, upgradeCourse, withPassages, type CourseDoc, type OpCall } from '@syntax-platform/course'
 import { pictureFor } from '@syntax-platform/course/pictures'
 import { SUBJECTS } from '@syntax-platform/mcp/guidance'
 import { LINK_ACCESS, ROLES, type Role } from '@syntax-platform/course/actions'
@@ -634,6 +634,21 @@ const mixNewChoices = (ops: OpCall[]): OpCall[] => ops.map(call => {
   return call
 })
 
+/** What is poor to learn from on the pages a check found nothing else wrong with, so that an AI hears of everything at once. */
+function poorTeaching(course: unknown, problems: readonly Problem[]): Problem[] {
+  const pageOf = (at: string) => /^lessons\[\d+\]\.pages\[\d+\]/.exec(at)?.[0]
+  const broken = new Set(problems.map(({ at }) => pageOf(at)))
+  const isBroken = (li: number, pi: number) => broken.has(`lessons[${li}].pages[${pi}]`)
+  try {
+    const { lessons } = course as CourseDoc
+    // A broken page cannot be read. Something stands in for it, so the other pages keep their numbers.
+    const readable = lessons.map((lesson, li) => ({ ...lesson, pages: lesson.pages.map((page, pi) => (isBroken(li, pi) ? { id: page.id, kind: 'text', input: { body: '' } } : page)) }))
+    return craftProblems({ lessons: readable }, lessonTypes, OFFERED).filter(({ at }) => pageOf(at) && !broken.has(pageOf(at)))
+  }
+  // The course has not the shape of one yet, and is told so already.
+  catch { return [] }
+}
+
 /** A course as a save reads it: upgraded, worked out, then checked by the core. An AI's course must also teach. */
 async function prepareCourse(input: unknown, actor?: Pick<Actor, 'id' | 'kind'>) {
   const upgraded = upgradeCourse(input)
@@ -645,6 +660,7 @@ async function prepareCourse(input: unknown, actor?: Pick<Actor, 'id' | 'kind'>)
   }
   const worked = await workCourseApart(upgraded.input, actor?.id)
   const checked = worked.problems.length ? { ok: false as const, problems: worked.problems, warnings: [] } : checkCourse(worked.course, lessonTypes)
+  if (!checked.ok && actor && actor.kind !== 'person') checked.problems = [...checked.problems, ...poorTeaching(worked.course, checked.problems)]
   if (checked.ok && actor && actor.kind !== 'person') {
     const problems = [...await shownCodeProblemsApart(checked.course, actor.id), ...craftProblems(checked.course, lessonTypes, OFFERED)]
     if (problems.length) return { ok: false as const, problems, warnings: checked.warnings, notes: upgraded.notes }

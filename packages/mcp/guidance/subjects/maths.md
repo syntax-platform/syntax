@@ -15,6 +15,7 @@
   - Weak: "Let $t$ be the variable."
   - Better: "$t$ is the number of hours since the tank started filling."
 - **Set a sum out as a sum**: every step alone on its line between $ signs, never inside a sentence. Syntax lines up the equals signs. Put the part that changes in `\mark{}` and it gets a colour: `$5 \times \mark{w} = 40$`, and under it `$5 \times \mark{8} = 40$`.
+- **The first example leaves no step out.** Between $2x + 10 = 4x + 2$ and $x = 4$ stands $8 = 2x$. Show it, or they can't follow.
 - **A harder case gets a page of its own, worked out.** One line at the end of a page doesn't teach it.
   - Weak, after a page that adds $\frac{1}{5} + \frac{2}{5}$: "If the bottoms are different, make them the same first."
   - Better: the next page adds $\frac{1}{2} + \frac{1}{4}$. It cuts the half into two quarters, and then adds.
@@ -30,5 +31,5 @@
 - **Say what their line did, then what to do.**
   - Weak: "Subtracting the rows cancels the $x$ part wrongly."
   - Better: "You subtracted the rows, and there are still two letters left. Add them, and $+y$ and $-y$ make 0."
-- **Use the words of their textbook, at their level.** "Slope" and "y-intercept" in high school; "how steep" for younger learners. Explain each school word once, then use it.
+- **Use the words of their textbook, at their level.** "Slope" and "y-intercept" in high school; "how steep" for younger learners. Explain each school word once, where it first stands: a "coefficient" is the number in front of $x$, and to "isolate" $y$ is to get it alone.
 - **Never "clearly", "it follows that" or "trivially"** in place of the step. If it were clear, they would not need the page.

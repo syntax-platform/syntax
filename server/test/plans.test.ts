@@ -256,6 +256,9 @@ test('a later lesson is checked as a later lesson, not as the opening', async ()
   const later = await send(lessons, { lessonId: 'say-two-things', pages: [text('In this lesson you will learn what print does.'), ...pages] })
   assert.equal(later.status, 422)
   assert.ok(later.body.problems.some((problem: { code: string }) => problem.code === 'about-the-course'), JSON.stringify(later.body.problems))
+  // Also beside a page that is wrong in itself, where it used to be told only after that one was mended.
+  const both = await send(lessons, { lessonId: 'say-two-things', pages: [text('In this lesson you will learn what print does.'), ...pages, { kind: 'choose-one', input: { ...ask('Hi').input, answer: 'nowhere' } }] })
+  assert.ok(both.body.problems.some((problem: { code: string }) => problem.code === 'about-the-course') && both.body.problems.some((problem: { code: string }) => problem.code !== 'about-the-course'), JSON.stringify(both.body.problems))
   await close()
 })
 

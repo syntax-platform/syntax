@@ -84,7 +84,7 @@ const THING = '(?:program|code|chart|graph|picture|diagram|table|example|drawing
 const FROM_BEFORE = new RegExp(`(?:^|[.?!]\\s+)(?:now,? |in |with |use |take )*the same ${THING}\\b|\\bthe (?:previous|earlier) ${THING}\\b|\\b${THING} (?:from|on|in) the (?:previous|last|earlier) (?:page|question|step)\\b`, 'i')
 
 /** Talk about the course where the subject should be: "What is the goal of this course?", "In this lesson you will learn". */
-const ABOUT_THE_COURSE = /\b(?:goal|purpose|point|aim|focus|idea|order) of (?:this|the) (?:course|lesson|tutorial)\b|\b(?:this|the) (?:course|lesson|tutorial) (?:is|will|covers?|teaches|builds?|starts?|aims?|goes|has)\b|\bin (?:this|the next|the last) (?:course|lesson|tutorial|page)\b|\bwelcome to (?:this|the) (?:course|lesson)\b/i
+const ABOUT_THE_COURSE = /\b(?:goal|purpose|point|aim|focus|idea|order) of (?:this|the) (?:course|lesson|tutorial)\b|\b(?:this|the) (?:course|lesson|tutorial) (?:is|will|covers?|teaches|builds?|starts?|aims?|goes|has)\b|\bin (?:this|the next) (?:course|lesson|tutorial|page)\b|\bwelcome to (?:this|the) (?:course|lesson)\b/i
 /** "What does this code print?" with no code to be seen. */
 const ASKS_ABOUT_CODE = /\b(?:this|the) (?:code|program|snippet|loop|method|function|query|command) (?:print|show|do|return|output|display|give|run)|\b(?:what|which|how many)\b[^.?]*\b(?:this|these|the following) (?:code|program|snippet|line|lines|loop|method|function|query)\b/i
 const SHOWS_CODE = /`|\[\[|=>|[;{}]/
