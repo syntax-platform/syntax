@@ -1,7 +1,7 @@
 import type { MouseEvent } from 'react'
 import { setLabEnabled } from '../../core/labs'
 import { DRAWINGS } from '../../course/pages'
-import { findSavedCourse, saveCourse } from '../../courses/saved'
+import { saveCourse } from '../../courses/saved'
 import { courseColorVars } from '../../home/HomeDecor'
 import '../../pixelCards/lessonTile.css'
 import { PressFace, PressName } from '../../ui/key'
@@ -17,8 +17,7 @@ function TypeCard({ card, onNavigate }: { card: Card; onNavigate: (path: string)
   const open = (event: MouseEvent) => {
     const lab = DRAWINGS[card.kind]?.lab
     if (lab) setLabEnabled(lab, true)
-    // Saved again only after a page of it changed: each save goes to the account.
-    if (JSON.stringify(findSavedCourse(CATALOGUE.id)?.doc) !== JSON.stringify(CATALOGUE)) saveCourse({ id: CATALOGUE.id, name: CATALOGUE.name, doc: CATALOGUE })
+    saveCourse({ id: CATALOGUE.id, name: CATALOGUE.name, doc: CATALOGUE, source: 'checkout' })
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     event.preventDefault()
     onNavigate(href)
