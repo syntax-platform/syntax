@@ -32,6 +32,8 @@ import { askedOn, askedTooLong, QUESTION, questionJoined } from './question.js'
 import { inEnglish, proseOf, saidIn, TELLING, wordCount } from './said.js'
 import { codeMended } from './code-mend.js'
 import { mendsLine, repliesOn, withoutNextStep } from './replies.js'
+import { equationIn, MOVE_SAID, movesOn, type Move } from './work/moves.js'
+import { methodFor, workedExample } from './work/worked.js'
 
 export { EXAMPLE_LESSONS }
 export * from './example-pages.js'
@@ -842,6 +844,7 @@ export const lessonFixes = {
   'course-page': 'Begin the course with an introduction: {"kind": "introduction", "title", "case", "what", "course"}, with its picture in "before". It asks nothing. The first thing to do comes after it.',
   'two-new-in-code': 'Bring one new thing on this page. For the other, add two pages after it: an explanation that shows it at work, and a question on it: "at": the next page, "new": true.',
   'asked-before-shown': 'Add an explanation before it that shows a whole example of exactly this, one line for each move: "at": this page, "new": true. Keep this page as it is.',
+  'move-not-shown': 'Add a worked example before it, on other numbers, that does exactly this, one line for each step with its reason beside it: {"at": this page, "new": true, "kind": "text", "body"}. Keep this page as it is.',
   'alone-too-soon': 'Keep this program whole, and take nothing out of it. Add a page before it where they write only that part, with the rest of the program there: {"at": this page, "new": true, "kind": "run-code", "prompt", "language", "code": the program with that part as ___, "holes": [{"answer": that part, at most 24 letters, "others": [{"put": a mistake people make, "say": what the program then does}]}]}.',
 } as const
 type LessonCode = keyof typeof lessonFixes
@@ -1095,6 +1098,69 @@ export function withPractice(plan: Pick<Plan, 'subject'>, course: Pick<CourseDoc
   return { pages, notes }
 }
 
+/** The levels that take moves of school algebra as new, and show each in a worked example before asking for it. */
+const SHOWS_MOVES: readonly (Level | undefined)[] = [undefined, 'elementary', 'middle-school', 'high-school', 'beginner', 'intermediate']
+
+/** The first page of the lesson that asks for each move no worked example before it showed, in this lesson or one before. */
+export function movesNotShown(plan: Pick<Plan, 'subject' | 'level'>, course: Pick<CourseDoc, 'lessons'> | null, lesson: LessonDoc): { n: number; move: Move; line: string; asks: Move[] }[] {
+  if (plan.subject !== 'maths' || !SHOWS_MOVES.includes(plan.level)) return []
+  const shown = new Set((course?.lessons ?? []).filter(one => one.id !== lesson.id).flatMap(one => one.pages).flatMap(page => Object.values(movesOn(page)).flat().map(({ move }) => move)))
+  const found: { n: number; move: Move; line: string; asks: Move[] }[] = []
+  lesson.pages.forEach((page, n) => {
+    const { shows, asks } = movesOn(page)
+    for (const { move, line } of asks) if (!shown.has(move)) {
+      found.push({ n, move, line, asks: asks.map(one => one.move) })
+      shown.add(move)
+    }
+    for (const { move } of shows) shown.add(move)
+  })
+  return found
+}
+
+const LETTER = /(?<![a-zA-Z\\])[a-z](?![a-zA-Z])/g
+/** Each equation the pages hold, in their maths or in their lines of working. */
+function mathsIn(value: unknown): string[] {
+  if (typeof value === 'string') return value.includes('$') ? [...value.matchAll(/\$([^$]+)\$/g)].map(([, one]) => one!) : [value]
+  return value && typeof value === 'object' ? Object.values(value).flatMap(mathsIn) : []
+}
+const equationsOf = (pages: readonly PageDoc[]) => pages.flatMap(page => mathsIn(page.input)).map(equationIn).filter(one => !!one)
+
+/**
+ * The lesson with a worked example Syntax writes before each question that asks for a move no example showed: another
+ * pair of equations of the same kind, solved with the question's own moves, each line with its proved reason. Null when
+ * one of them cannot be made, and the AI is asked for it.
+ */
+export function withWorked(plan: Pick<Plan, 'subject' | 'level'>, course: Pick<CourseDoc, 'lessons'> | null, lesson: LessonDoc): { pages: PageDoc[]; notes: string[] } | null {
+  const missing = movesNotShown(plan, course, lesson)
+  if (!missing.length) return null
+  const avoid = equationsOf([...(course?.lessons ?? []).flatMap(one => one.pages), ...lesson.pages])
+  const made = new Map<number, { page: PageDoc; because: Move }>()
+  for (const { n, move, line, asks } of missing) {
+    if (made.has(n)) continue
+    const method = methodFor(asks)
+    if (!method) return null
+    const all = [...new Set(equationsOf([lesson.pages[n]!]).flatMap(one => `${one.left} ${one.right}`.match(LETTER) ?? []))]
+    const [first, second] = ['x', 'y'].every(one => all.includes(one)) ? ['x', 'y'] : all.sort()
+    if (!first || !second) return null
+    const other = (one: string) => (one === first ? second : first)
+    // The letter found first, and the one that goes, read from the question's own line.
+    const equation = equationIn(line)!
+    const inLine = [...new Set(`${equation.left} ${equation.right}`.match(LETTER) ?? [])]
+    const alone = /^\s*([a-z])\s*$/.exec(equation.left)?.[1]
+    const letters: [string, string] = move === 'letter-alone' && alone ? [alone, other(alone)]
+      : inLine.length === 1 && move === 'put-in' ? [other(inLine[0]!), inLine[0]!]
+      : inLine.length === 1 ? [inLine[0]!, other(inLine[0]!)]
+      : [first, second]
+    const example = workedExample(method, letters, avoid)
+    if (!example) return null
+    made.set(n, { because: move, page: { id: `${lesson.pages[n]!.id}-worked`, kind: 'text', input: { title: example.title, body: example.body } } as PageDoc })
+    avoid.push(...equationsOf([made.get(n)!.page]))
+  }
+  const pages = lesson.pages.flatMap((page, n) => [...(made.has(n) ? [made.get(n)!.page] : []), page])
+  const notes = [...made].map(([n, { page, because }]) => `Page ${pages.indexOf(page) + 1}: Syntax added a worked example, because page ${pages.indexOf(lesson.pages[n]!) + 1} has them ${MOVE_SAID[because]} and no example before it did. It is another pair of equations solved the same way, with the reason beside each line. Say it in your own words if you like, with "at".`)
+  return { pages, notes }
+}
+
 export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | null, lesson: LessonDoc, extra: readonly PlannedWord[] = [], offers: Offers = ALL_OFFERED): Problem[] {
   const problems: Problem[] = []
   const add = (page: number | null, code: LessonCode, message: string) => void problems.push({ at: page === null ? 'pages' : `pages[${page}]`, code, message, fix: wordsFor(lessonFixes[code], offers) })
@@ -1246,6 +1312,7 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
     const wrong = linesNotDrawn(page)
     if (wrong) add(n, 'lines-not-drawn', wrong)
   })
+  for (const { n, move, line } of movesNotShown(plan, course, lesson)) add(n, 'move-not-shown', `This has them ${MOVE_SAID[move]}, as in $${line}$, and no worked example before it does.`)
   if (plan.subject === 'coding') {
     const earlier = (course?.lessons ?? []).filter(one => one.id !== lesson.id).flatMap(one => one.pages)
     const first = [...earlier, ...pages].findIndex(page => /\binput\s*\(/.test(programsOn(page)))

@@ -6,11 +6,11 @@ import type { PageDoc } from '../doc.js'
 import { readMaths, simplified, valueAt, type Maths } from './maths.js'
 import { sameForEveryValue } from './marking.js'
 
-interface Equation { left: string; right: string }
+export interface Equation { left: string; right: string }
 
 /** "$x + 1 = 4$" on a line of its own, with nothing beside it. */
 const LINE = /^\s*\$([^$]+)\$\s*$/
-const unmarked = (latex: string) => latex.replace(/\\mark\{((?:[^{}]|\{[^{}]*\})*)\}/g, '$1')
+export const unmarked = (latex: string) => latex.replace(/\\mark\{((?:[^{}]|\{[^{}]*\})*)\}/g, '$1')
 
 function equationOf(line: string): Equation | null {
   const latex = LINE.exec(line)?.[1]
@@ -19,8 +19,8 @@ function equationOf(line: string): Equation | null {
   return sides.length === 2 && sides.every(side => side.trim()) ? { left: sides[0]!.trim(), right: sides[1]!.trim() } : null
 }
 
-const read = (latex: string): Maths | null => readMaths(latex, false)
-function same(a: string, b: string): boolean {
+export const read = (latex: string): Maths | null => readMaths(latex, false)
+export function same(a: string, b: string): boolean {
   const one = read(a)
   const other = read(b)
   return !!one && !!other && sameForEveryValue(one, other).outcome === 'same'
@@ -36,7 +36,7 @@ function term(latex: string | null): { minus: boolean; said: string } | null {
 }
 
 /** What both sides were multiplied by, as a fraction in lowest terms, when it is one. */
-function factorOf(from: Equation, to: Equation): [number, number] | null {
+export function factorOf(from: Equation, to: Equation): [number, number] | null {
   const a = read(from.left)
   const b = read(to.left)
   if (!a || !b) return null
@@ -52,12 +52,12 @@ function factorOf(from: Equation, to: Equation): [number, number] | null {
   return null
 }
 
-const inMaths = (said: string) => `$${said}$`
+export const inMaths = (said: string) => `$${said}$`
 /** "4x - 2x + 1" has three terms. A sign after another sign, a bracket or a power belongs to what follows it. */
 const termsIn = (latex: string) => latex.replace(/\s/g, '').replace(/^[+-]/, '').match(/(?<![+\-*/^({=]|\\cdot|\\times)[+-]/g)?.length ?? 0
 
 /** Why `to` follows from `from`, the line before it, or null when no one move does it. */
-function moveBetween(from: Equation, to: Equation): string | null {
+export function moveBetween(from: Equation, to: Equation): string | null {
   if (same(from.left, to.left) && same(from.right, to.right)) {
     if (from.left.replace(/\s/g, '') === to.left.replace(/\s/g, '') && from.right.replace(/\s/g, '') === to.right.replace(/\s/g, '')) return null
     const [was, is] = from.left.replace(/\s/g, '') !== to.left.replace(/\s/g, '') ? [from.left, to.left] : [from.right, to.right]
@@ -87,7 +87,7 @@ function moveBetween(from: Equation, to: Equation): string | null {
 }
 
 /** "put $3$ in for $x$": `to` is `from` with a letter given what an earlier line says it is. */
-function putIn(from: Equation, to: Equation, known: readonly Equation[]): string | null {
+export function putIn(from: Equation, to: Equation, known: readonly Equation[]): string | null {
   for (const given of known) {
     const letter = /^[a-zA-Z]$/.test(given.left) ? given.left : null
     if (!letter || given === from) continue
@@ -100,7 +100,7 @@ function putIn(from: Equation, to: Equation, known: readonly Equation[]): string
 }
 
 /** "add the two equations": `to` is two earlier lines added side by side, or one taken from the other. */
-function joined(known: readonly Equation[], to: Equation): string | null {
+export function joined(known: readonly Equation[], to: Equation): string | null {
   const recent = known.slice(0, 4)
   const said = (one: Equation) => inMaths(`${one.left} = ${one.right}`)
   for (const [i, one] of recent.entries()) for (const other of recent.slice(i + 1)) {
@@ -130,6 +130,8 @@ export function withReasons(body: string): string {
       || known.map(one => putIn(one, to, known)).find(Boolean)
       || joined(known, to)
       || known.map(one => (factorOf(one, to) ? moveBetween(one, to)?.replace('both sides', `both sides of ${inMaths(`${one.left} = ${one.right}`)}`) : null)).find(move => move?.startsWith('multiply'))
+      // A letter got alone in an equation further up: "take $3y$ from both sides of $x + 3y = 9$".
+      || known.slice(1).map(one => moveBetween(one, to)).map((move, n) => (move && /^(?:add|take) .* both sides$/.test(move) ? `${move} of ${inMaths(`${known[n + 1]!.left} = ${known[n + 1]!.right}`)}` : null)).find(Boolean)
     if (move) reasons.set(n, move)
   })
   if (reasons.size < 2 || reasons.size * 2 < tried) return body

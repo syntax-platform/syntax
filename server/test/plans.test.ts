@@ -253,7 +253,7 @@ test('a refused lesson is mended with only the page that changes', async () => {
   const { body: kept } = await send('/api/plans', plan)
   const lessons = `/api/plans/${kept.courseId}/lessons`
   const refused = await send(lessons, { lessonId: 'make-it-talk', pages: [opening[0], opening[1], opening[2], { kind: 'choose-one', input: { ...ask('Yo').input, why: undefined } }, gaps] })
-  assert.equal(refused.status, 422)
+  assert.equal(refused.status, 422, JSON.stringify(refused.body).slice(0, 1500))
   assert.match(refused.body.next, /each with its number: "at": 3 /)
   assert.match((await send(lessons, { lessonId: 'make-it-talk', pages: [{ kind: 'text', input: { body: 'x' } }] })).body.error, /from 0 to 4/)
   const mended = await send(lessons, { lessonId: 'make-it-talk', pages: [{ at: 3, kind: 'choose-one', input: { why: 'Quotes mark the text.' } }] })
@@ -297,7 +297,7 @@ test('a page that goes on with the last program is saved whole, and follows when
 
   const broken = { ...gaps, input: { ...(gaps as any).input, code: 'print("___"' } }
   const refused = await send(lessons, { lessonId: 'make-it-talk', pages: [...opening.slice(0, -1), broken, next] })
-  assert.equal(refused.status, 422)
+  assert.equal(refused.status, 422, JSON.stringify(refused.body).slice(0, 1500))
   const mended = await send(lessons, { lessonId: 'make-it-talk', pages: [{ at: 4, input: { code: '# Say it\nprint("___")' } }, { at: 5, change: [{ line: 2, to: 'print("Hi", 2 + 3)' }] }] })
   assert.equal(mended.status, 200, JSON.stringify(mended.body))
   const saved = (await call('GET', `/api/courses/${kept.courseId}`, as)).body.course.lessons[0].pages.at(-1)
@@ -353,7 +353,7 @@ test('a page whose own words cannot be true is refused, with what is wrong, and 
   const lessons = `/api/plans/${kept.courseId}/lessons`
   const sum = { say: 'Work out what it prints.', kind: 'keypad', input: { prompt: 'Three tickets cost 4 each. What does it print?', sameAs: '12', form: 'number', whyRight: '3 × 4 = 14.', mistakes: [{ entry: '7', say: 'That adds. Each ticket costs 4.' }] } }
   const refused = await send(lessons, { lessonId: 'make-it-talk', pages: [...opening, sum] })
-  assert.equal(refused.status, 422)
+  assert.equal(refused.status, 422, JSON.stringify(refused.body).slice(0, 1500))
   assert.deepEqual(refused.body.problems.map(({ at, code, message }: any) => [at, code, message]), [['pages[5].whyRight', 'false-sum', 'This says 3 × 4 = 14, and it is 12.']])
   assert.match(refused.body.next, /"at": 5/)
   const resume = () => send('/api/plans', { courseId: kept.courseId })
@@ -445,5 +445,27 @@ test('a page where they write one part with the rest of the program there is mad
   assert.equal(made.input.prompt, 'Write the missing line. It starts with `while`.')
   assert.equal(made.input.code, 'n = 3\n# Write this line\n    print(n)\n    n = n - 1')
   assert.deepEqual(pages.at(-1).input.solution, loop)
+  await close()
+})
+
+test('a page Syntax can make waits while another fault is mended, and is made once it is', async () => {
+  const { send, call, as, close } = await ai()
+  const { body: kept } = await send('/api/plans', plan)
+  const lessons = `/api/plans/${kept.courseId}/lessons`
+  const loop = 'n = 3\nwhile n > 0:\n    print(n)\n    n = n - 1'
+  const shown = text(`\`while\` asks its question again after every round, and runs the lines under it while the answer is yes. Here \`n\` goes 3, 2 and 1, and then the answer is no.\n\n\`\`\`python\n${loop}\n\`\`\``)
+  const alone = { kind: 'write-code', input: { prompt: 'Write a program that shows 3, 2 and 1, one under the other.', language: 'python', code: '', solution: loop, tests: [{ prints: '3\n2\n1' }], why: '`while` runs its lines again until `n` is 0.' } }
+  const silent = { ...ask('Yo'), input: { ...ask('Yo').input, choices: [{ id: 'a', label: 'Yo' }, { id: 'b', label: '"Yo"' }] } }
+  const pages = [...opening, silent, shown, alone]
+  const refused = await call('POST', lessons, as, { lessonId: 'make-it-talk', pages })
+  assert.equal(refused.status, 422, JSON.stringify(refused.body).slice(0, 1500))
+  const codes = refused.body.problems.map((problem: { code: string }) => problem.code)
+  assert.ok(!codes.includes('alone-too-soon'), codes.join(', '))
+  const looked = await call('POST', lessons, as, { lessonId: 'make-it-talk', pages: [{ at: opening.length, ...ask('Yo') }] })
+  assert.match(looked.body.next ?? looked.body.text ?? '', /Syntax added this page, because no page had them write a loop/)
+  const saved = await call('POST', lessons, as, { lessonId: 'make-it-talk', explained: [] })
+  assert.equal(saved.status, 200, JSON.stringify(saved.body))
+  const made = own((await call('GET', `/api/courses/${kept.courseId}`, as)).body.course).at(-2)
+  assert.equal(made.input.code, 'n = 3\n# Write this line\n    print(n)\n    n = n - 1')
   await close()
 })
