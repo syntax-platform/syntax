@@ -135,6 +135,8 @@
    button where there is none. */
 .sx-lesson-foot { display: block; height: 1px; margin-top: -1px; }
 .sx-lesson-down { position: absolute; z-index: 1; right: var(--side, 20px); top: calc(var(--robot-row, -60px) / 2 - 24px); width: 48px; height: 48px; padding: 2px; border: 0; background: none; color: var(--sx-ink); cursor: pointer; animation: sx-lesson-fade 200ms ease-out backwards; }
+/* The moves still to come keep their place under a picture, and there is nothing to go down to yet. */
+.sx-lesson-frame:has([data-stand='here'] .sx-worked [data-move='later']) .sx-lesson-down { display: none; }
 .sx-lesson-down > span { display: grid; place-items: center; box-sizing: border-box; height: 44px; border: 2px solid var(--sx-tile-line); border-bottom-width: 5px; border-radius: 50%; background: var(--sx-tile-face); }
 .sx-lesson-down svg { width: 21px; height: 21px; }
 .sx-lesson-down:active svg { transform: translateY(2px); }
