@@ -70,8 +70,10 @@ it('gives everything about writing once, before the first lesson, and The Core b
   const last = afterLesson(plan(), 'c1', made(2), lessonTypes)
   holds(last, CORE, 'This is the last lesson', plan().goal)
   const done = afterLesson(plan(), 'c1', made(3), lessonTypes)
-  holds(done, 'Every planned lesson is made', BEFORE_YOU_SEND, 'edit_course')
-  lacks(done, 'write_lesson')
+  // A course is made and mended with plan_course and write_lesson alone: the person may have allowed no other tool.
+  holds(done, 'Every planned lesson is made', BEFORE_YOU_SEND, 'call write_lesson with its lessonId')
+  lacks(done, 'edit_course')
+  lacks(last, 'edit_course')
 })
 
 it('gives a new chat all it takes to write the next lesson, without opening the course again', () => {

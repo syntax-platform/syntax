@@ -253,10 +253,10 @@ export function explainAgain(plan: Pick<Plan, 'subject' | 'learner' | 'level'> &
 /** What to do after a lesson is saved: the next one, or the last look. */
 export function afterLesson(plan: Plan, courseId: string, course: Pick<CourseDoc, 'lessons'>, finished: LessonTypes): string {
   const next = nextLesson(plan, course)
-  if (next) return [`${madeOf(plan, course)} lessons made. Write the next one now, without stopping.`, CORE, briefOf(plan, next, course.lessons.length + 1, finished)].join('\n\n')
+  if (next) return [`${madeOf(plan, course)} lessons made. Write the next one now, without stopping: a change to a saved lesson waits until the course is whole, and goes through write_lesson too.`, CORE, briefOf(plan, next, course.lessons.length + 1, finished)].join('\n\n')
   if (plan.units?.[0]) return planNextUnit(plan, courseId, plan.units[0])
   return [
-    `Every planned lesson is made. The courseId is "${courseId}". Look at it once more against what the person asked for, and mend what is wrong with edit_course.`,
+    `Every planned lesson is made. The courseId is "${courseId}". Look at it once more against what the person asked for. To mend a lesson, call write_lesson with its lessonId and only the pages that change, each with "at".`,
     BEFORE_YOU_SEND,
     'Then give the person the link, and say in one sentence what they can do in it.',
     ...(plan.later.length ? [`The next parts are: ${plan.later.join('; ')}. If they want one, call plan_course with this courseId.`] : []),
