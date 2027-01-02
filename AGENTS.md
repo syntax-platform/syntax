@@ -8,7 +8,7 @@ Syntax is a learning site where a lesson is something you do: you touch an idea,
 
 ## What we never compromise on
 
-1. **The lesson is the product.** Anything tuned by hand (forgiving answers, how a graph moves, the keyboard) never gets worse. Every way to answer is perfect before it ships, and is held against how the best lessons do it: [lesson-types](.claude/skills/lesson-types/SKILL.md).
+1. **The lesson is the product.** Anything tuned by hand (forgiving answers, how a graph moves, the keyboard) never gets worse. Every way to answer is perfect before it ships, and is held against the code of the best lessons, never a picture: [lesson-types](.claude/skills/lesson-types/SKILL.md).
 2. **Fast, calm and finished**, on a computer and a phone, in light and dark. Nothing kept may look generated.
 3. **A small AI succeeds on its first or second try.** Every door uses the same checked actions.
 4. **Only our own work ships.** Never another product's code, fonts, art, sounds or words. Openly licensed work comes with its credit in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). That includes osu! code (MIT) and osu! resources (CC BY-NC 4.0, with a note of changes); never the osu! or ppy name or logo on screen. The one package without an open license is tldraw, the paper of a full lesson: never hide its mark or block what it asks for (N227).
@@ -64,7 +64,7 @@ Only when asked. One concern each, with a title like `fix(lesson): keep graph sl
 
 | For | Read first |
 | --- | --- |
-| Anything a learner sees, handles or reads in a lesson | [lesson-types](.claude/skills/lesson-types/SKILL.md) |
+| Anything a learner sees, handles or reads in a lesson | [lesson-types](.claude/skills/lesson-types/SKILL.md), which names the skill for the job: [plan](.claude/skills/plan-lesson-type/SKILL.md), [build](.claude/skills/build-lesson-type/SKILL.md), [lay out](.claude/skills/lay-out-lesson/SKILL.md), [judge](.claude/skills/judge-lesson-type/SKILL.md) or [remove](.claude/skills/remove-lesson-type/SKILL.md) |
 | Courses: format, checker, lesson types, actions | [packages/course](packages/course/README.md), [actions.ts](packages/course/src/actions.ts) |
 | Server, sign-in for AIs, live updates | [server](server/README.md), [door.ts](server/src/door.ts) |
 | MCP | [packages/mcp](packages/mcp/README.md), mounted by [mcp.ts](server/src/mcp.ts). What AIs are told is there too: plain files in [guidance](packages/mcp/guidance/README.md), sent by [teach.ts](packages/mcp/src/teach.ts). A subject is one file. syntax-mcp on GitHub is a copy: never edited |

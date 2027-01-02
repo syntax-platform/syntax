@@ -40,7 +40,7 @@ const UNMEASURED: Sheet = { width: 400, height: 340 }
 const letters = (range: Range) => Math.max(...[range.min, range.max, (range.min + range.max) / 2].map(value => format(round(value, 0.1)).length))
 
 /** What is held on a graph reaches this far from its middle. */
-const REACH = 24
+const REACH = 21
 /** How far the paper goes on past its last number, and the same on a small sheet. */
 const ON = 14
 const ON_SMALL = 8
@@ -51,25 +51,28 @@ export const isLow = ({ small, height }: Pick<View, 'small' | 'height'>) => !!sm
 export const smallFoot = (y: Range, sheet?: Sheet) => (y.min >= 0 ? (sheet?.text ?? 16) + 14 : 2)
 export const isSmall = ({ height }: { height: number }) => height < SMALL
 
-/** A sheet this wide is a computer's. On a narrower one, this much stays free at each side. */
-const WIDE_SHEET = 560
+/** This much stays free at each side of a plane that fills its sheet. */
 const EDGE = 20
+
+const PRESSED = 150
+/** A graph this low only shows what is asked about. Nothing is dragged on it, so its numbers stand close. */
+export const isPressed = (sheet?: Sheet) => !!sheet && sheet.height < PRESSED
 
 /** Steeper than this, the two axes count such different things that no shape is kept. */
 const STEEPEST = 4
 
-/** Equal steps along both axes. An angle or a length is only right with them, so there they hold however flat or steep it is. */
-export type Even = boolean | 'always'
+/** Equal steps along both axes. An angle or a length is only right with them, so there they hold however flat or steep it is (`always`). Where all that is drawn is `straight`, a very low sheet gives them up. */
+export type Even = boolean | 'always' | 'straight'
 
 /** Whether a plane keeps square units: `even` asks for them, and a very flat or steep one has them only `always`. */
 export const isSquare = (x: Range, y: Range, even: Even) => {
   if (even === 'always') return true
   const shape = (y.max - y.min) / (x.max - x.min)
-  return even && shape >= 0.28 && shape <= 1.15
+  return even && shape >= 0.28 && shape <= 1.5
 }
 
 /** `even` asks for square units, which keep a circle round and a right angle right. `clear` names the axes that a handle
- *  starts on, whose numbers stand clear of it. `tall` is a graph with the height of a page, where a step across is never
+ *  may stand on, whose numbers stand clear of it. `tall` is a graph with the height of a page, where a step across is never
  *  more than two steps up, so a climb looks like the climb it is. `foot` is what a figure on a low screen needs under it,
  *  in place of the room for the numbers of its axes, and a drawing without axes is the `whole` picture. */
 export function viewOf(x: Range, y: Range, { width, height, text = width >= 560 ? 18 : 16 }: Sheet = UNMEASURED, even: Even = true, clear: { x?: boolean; y?: boolean } = {}, tall = false, foot?: number, whole = false): View {
@@ -84,12 +87,13 @@ export function viewOf(x: Range, y: Range, { width, height, text = width >= 560 
   const over = foot !== undefined ? 8 : height < SMALL ? 16 : 20
   const under = foot ?? (y.min >= 0 ? below + 8 : 6)
   const wide = Math.max(80, whole ? width : width - before - after - on.left - past)
-  const high = Math.max(foot === undefined ? 80 : 40, height - over - under - on.bottom - past)
+  const high = Math.max(40, height - over - under - on.bottom - past)
   const [reach, rise] = [x.max - x.min, y.max - y.min]
   const unit = Math.min(wide / reach, high / rise)
-  const square = isSquare(x, y, even)
+  const pressed = even === 'straight' && height < PRESSED
+  const square = isSquare(x, y, even) && !pressed
   const up = square ? unit : high / rise
-  const across = square ? unit : tall && even && rise > reach && rise <= reach * STEEPEST ? Math.min(wide / reach, up * 2) : wide / reach
+  const across = square ? unit : tall && even && !pressed && rise > reach && rise <= reach * STEEPEST ? Math.min(wide / reach, up * 2) : wide / reach
   const left = (whole ? 0 : before + on.left) + (wide - across * reach) / 2
   const bottom = over + past + (high + up * rise) / 2
   return {
@@ -106,13 +110,12 @@ export function viewOf(x: Range, y: Range, { width, height, text = width >= 560 
   }
 }
 
-/** On a phone the paper of a square plane is as wide as the page, so the graph never stands as a stamp in the middle of
- *  it. The steps stay as long as they were. An axis that starts at its corner goes on at its other end only. */
+/** The paper of a square plane is as wide as its room, so the graph never stands as a stamp in the middle of it. The steps stay as long as they were. An axis that starts at its corner goes on at its other end only. */
 export function filledAcross(view: View, again: (x: Range) => View): View {
   const { x, scale: [across, up], width, left, right } = view
-  if (width >= WIDE_SHEET || Math.abs(across - up) > 0.01) return view
+  if (Math.abs(across - up) > 0.01) return view
   const ruled = rulesOf(view).across.step
-  const step = ruled === 2 ? 1 : ruled
+  const step = ruled === 2 || ruled === 5 ? 1 : ruled
   const sides = x.min < 0 && x.max > 0 ? 2 : 1
   const more = Math.floor((width - (right - left) - 2 * EDGE) / (across * step * sides)) * step
   if (more <= 0) return view
@@ -146,20 +149,21 @@ export const stepsBetween = (min: number, max: number, step: number): number[] =
 }
 
 /** The lines of the grid, and which of them carry a number: as many as can be read without crowding. `room` is how far
- *  apart two numbers stand, for the longest of them, and `close` how near a line without a number may come to one. */
-export function ruling(range: Range, scale: number, room: (letters: number) => number = () => 44, close = 24): { step: number; lines: number[]; numbered: number[] } {
+ *  apart two numbers this much from each other stand, for the longest of them, and `close` how near a line without a number may come to one. */
+export function ruling(range: Range, scale: number, room: (letters: number, size: number) => number = () => 44, close = 24, least = 0): { named: number; step: number; lines: number[]; numbered: number[] } {
   const reach = range.max - range.min
   const power = 10 ** Math.floor(Math.log10(reach / 5))
   const steps = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50].map(part => Number((part * power).toPrecision(3)))
     // Where there are whole numbers to count by, nobody counts by fifths.
     .filter(size => size >= 1 || reach < 3)
   const long = (size: number) => Math.max(...stepsBetween(range.min, range.max, size).map(line => format(line).length))
-  const named = steps.find(size => size * scale >= room(long(size))) ?? steps.at(-1)!
-  const half = Number((named / 2).toPrecision(3))
-  // Between two numbers there is one line at most, and only where it falls on a half that can be counted.
+  const named = steps.find(size => size >= least && size * scale >= room(long(size), size)) ?? steps.at(-1)!
+  // Between 0 and 5 there are four lines or none.
+  const half = Number((named / (/^5/.test(String(named).replace(/[0.]/g, '')) ? 5 : 2)).toPrecision(3))
+  // Lines between two numbers, only where they fall on amounts that can be counted.
   const step = half * scale >= close && (half >= 1 || reach < 3) && /^[125]$/.test(String(half).replace(/[0.]/g, '')) ? half : named
   const lines = stepsBetween(range.min, range.max, step)
-  return { step, lines, numbered: lines.filter(line => line !== 0 && Math.abs(line / named - Math.round(line / named)) < 1e-6) }
+  return { named, step, lines, numbered: lines.filter(line => line !== 0 && Math.abs(line / named - Math.round(line / named)) < 1e-6) }
 }
 
 /** Whole steps this few are all written, so nobody counts marks to find a place. */
@@ -167,7 +171,7 @@ const FEW = 12
 const isFew = ({ min, max }: Range) => max - min >= 3 && max - min <= FEW
 
 /** The size of the numbers on the axes. Beside lengths, which are the point of a figure, they are quiet. */
-export const countSize = ({ figure, text }: View) => (figure ? text - 2 : text)
+export const countSize = ({ figure, small, text }: View) => (figure ? text - 2 : small ? text : Math.round(text * 0.86))
 
 /** How far apart the numbers of a quiet graph stand at least. */
 const APART = 40
@@ -175,7 +179,7 @@ const APART = 40
 /** How each axis of a plane is ruled. */
 export function rulesOf(view: View) {
   const { x, y, scale, text, figure, small, sparse, counted } = view
-  const close = counted ? 16 : sparse ? Infinity : 24
+  const close = counted ? 12 : sparse ? Infinity : 24
   if ((figure || small) && Math.abs(scale[0] - scale[1]) < 0.01) {
     const reach = Math.max(x.max - x.min, y.max - y.min)
     const named = (small ? [1, 2, 4, 10, 20] : [1, 2, 5, 10, 20]).find(size => size >= (reach > 9 ? 2 : 1) && size * scale[0] >= Math.max(letters(x), letters(y)) * countSize(view) * 0.58 + 8) ?? 50
@@ -185,9 +189,17 @@ export function rulesOf(view: View) {
     const ruled = (range: Range) => ({ step, lines: stepsBetween(range.min, range.max, step), numbered: stepsBetween(range.min, range.max, named).filter(line => line !== 0) })
     return { across: ruled(x), up: ruled(y) }
   }
+  if (counted && !isPressed(view)) {
+    // Every number in turn stands only where there is air round it, and both axes of a square plane count alike.
+    const room = (letters: number, size: number) => (size === 1 ? 38 : Math.max(28, letters * text * 0.5 + 6))
+    const [one, other] = [ruling(x, scale[0], room, close), ruling(y, scale[1], room, close)]
+    if (Math.abs(scale[0] - scale[1]) > 0.01 || one.named === other.named) return { across: one, up: other }
+    const named = Math.max(one.named, other.named)
+    return { across: ruling(x, scale[0], room, close, named), up: ruling(y, scale[1], room, close, named) }
+  }
   return {
     across: ruling(x, scale[0], letters => (sparse ? APART : isFew(x) ? letters * text * 0.58 + 6 : Math.max(44, letters * text * 0.6 + 20)), close),
-    up: ruling(y, scale[1], () => counted ? 28 : sparse ? APART : text * (isFew(y) ? 1.15 : 1.9), close),
+    up: ruling(y, scale[1], () => counted ? 18 : sparse ? APART : text * (isFew(y) ? 1.15 : 1.9), close),
   }
 }
 

@@ -1,5 +1,5 @@
-import { expect, it } from 'vitest'
-import { around, placeLabels, type Label } from './labels'
+import { describe, expect, it } from 'vitest'
+import { around, placeLabels, type Label, placeEvenly } from './labels'
 import { drawShape } from './shapes'
 import type { View } from './view'
 
@@ -71,4 +71,15 @@ it('moves the degrees of an angle off a number of an axis', () => {
   }
   expect(at(true)).toBeGreaterThan(13)
   expect(at(false)).toBeGreaterThan(13)
+})
+
+describe('Names that matter alike', () => {
+  it('lets the one that can stand elsewhere give way, whichever came first', () => {
+    const free = { id: 'free', text: 'free', size: 12, spots: [{ x: 50, y: 20, anchor: 'middle' as const }, { x: 50, y: 80, anchor: 'middle' as const, cost: 2 }] }
+    const bound = { id: 'bound', text: 'bound', size: 12, spots: [{ x: 50, y: 20, anchor: 'middle' as const }] }
+    const edge = { x1: 0, x2: 100, y1: 0, y2: 100 }
+    const placed = placeEvenly([free, bound], 2, [], edge, new Map())
+    expect(placed['bound']!.crowded).toBe(false)
+    expect(placed['free']!.y).toBe(80)
+  })
 })

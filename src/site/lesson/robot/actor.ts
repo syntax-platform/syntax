@@ -6,9 +6,8 @@ import { prefersReducedMotion } from '../../core/theme/reducedMotion'
 import type { Pace } from '../../settings/settingsModel'
 import { playLessonSound } from '../screen/sound'
 import { hasCome, inHand, whoComes } from './flight'
-import { liftOf } from './lift'
 import type { Once, Sign } from './moves'
-import { hasEdge, readerOf } from './reader'
+import { readerOf } from './reader'
 import { speakerOf, tellingOf } from './speaker'
 import { standRobot } from './stage'
 import { onNote, openNote } from './told'
@@ -21,8 +20,8 @@ export interface ActorParts {
   canvas: HTMLCanvasElement
   /** What a hand takes it by. */
   press: HTMLElement
-  /** What goes up and down with it. */
-  lifted: HTMLElement
+  /** Its own place, with its keys. */
+  place: HTMLElement
   /** The page that is read, as it stands on the screen. */
   sheet: () => HTMLElement | null | undefined
   /** What it remembers: that it has come in, and the pages it has read to the end. */
@@ -32,9 +31,7 @@ export interface ActorParts {
   onStands: () => void
   onSpeaking: (speaking: Speaking) => void
   /** What it says just now that is not on the page. */
-  onTold: (told: string | undefined) => void
-  /** The page goes on over its head, so what it says is shown beside it. */
-  onUnder: (under: boolean) => void
+  onTold: (told: Told | undefined) => void
   /** How loud it is just now, from 0 to 1. */
   onLoud: (loud: number) => void
 }
@@ -45,32 +42,48 @@ const LISTENS_MS = 9000
 const UP_MS = 800
 /** In the air it cannot speak yet, and looks again this often whether it has landed. */
 const LANDED_MS = 120
-/** As many words as are taken in at a look. */
-const AT_A_LOOK = 30
-/** A sentence this short stands there whole. */
-const WHOLE = 56
+/** As many letters as stand in its bubble, which has one line, and what does not stand well at the end of one. */
+const [AT_A_LOOK, LEANS] = [27, /^(?:an?|the|to|of|in|on|at|by|for|and|or|but|is|are|it|its|you|your|they|this|that|with|from)$/i]
 const FEW = 3
 /** What a hand does on the page it looks at, and this long after. */
 const WATCHES_MS = 1500
 /** Words that have moved are looked for again once they have stood still this long. */
 const STANDS_MS = 250
-/** What its bubble shows of a sentence that is not on the page: the few words it is at. */
-export function toldOf(sentence: AloudSentence | undefined, at: number): string | undefined {
+/** What its bubble shows: a line of words, and how many of them have been said. */
+export interface Told { words: readonly string[]; said: number; /** A word or two, as in "Yes, you have it." */ short: boolean }
+const broken = new Map<string, number[]>()
+/** The words its lines begin with: all about as long, and broken where a voice would take a breath. */
+function linesOf(words: readonly string[]): number[] {
+  const key = words.join(' ')
+  let firsts = broken.get(key)
+  if (firsts) return firsts
+  const best: { cost: number; from: number }[] = [{ cost: 0, from: 0 }]
+  for (let end = 1; end <= words.length; end++) {
+    best[end] = { cost: Infinity, from: end - 1 }
+    for (let from = end - 1; from >= 0; from--) {
+      const line = words.slice(from, end).join(' ')
+      if (line.length > AT_A_LOOK && from < end - 1) break
+      const last = words[end - 1]!, ends = end === words.length || /[,.;:!?]$/.test(last) ? 0 : LEANS.test(last) ? 260 : 90
+      const cost = best[from]!.cost + (AT_A_LOOK - line.length) ** 2 + ends
+      if (cost < best[end]!.cost) best[end] = { cost, from }
+    }
+  }
+  firsts = []
+  for (let end = words.length; end > 0; end = best[end]!.from) firsts.unshift(best[end]!.from)
+  broken.set(key, firsts)
+  return firsts
+}
+/** The line of a sentence that is not on the page at which its voice is now. */
+export function toldOf(sentence: AloudSentence | undefined, at: number): Told | undefined {
   if (!sentence?.extra) return undefined
-  const all = sentence.words.map(({ seen }) => seen).join(' ')
-  if (all.length <= WHOLE) return all
-  const parts: { text: string; to: number }[] = []
-  sentence.words.forEach(({ seen }, n) => {
-    const last = parts.at(-1)
-    if (last && last.text.length + seen.length < AT_A_LOOK) Object.assign(last, { text: `${last.text} ${seen}`, to: n })
-    else parts.push({ text: seen, to: n })
-  })
-  return parts.find(({ to }) => at <= to)?.text
+  const words = sentence.words.map(({ seen }) => seen), now = Math.max(0, at)
+  const next = linesOf(words).filter(one => one <= now).length, from = linesOf(words)[next - 1]!, to = linesOf(words)[next] ?? words.length
+  return { words: words.slice(from, to), said: now - from + 1, short: words.length <= FEW }
 }
 
-export function actorOf({ canvas, press, lifted, sheet, life, now, onStands, onSpeaking, onTold, onUnder, onLoud }: ActorParts) {
+export function actorOf({ canvas, press, place, sheet, life, now, onStands, onSpeaking, onTold, onLoud }: ActorParts) {
   const calm = prefersReducedMotion()
-  const speaker = speakerOf(), lift = liftOf(lifted)
+  const speaker = speakerOf()
   /** Counts up with each thing said or stopped: what was asked for before that is nobody's any more. */
   let asked = 0
   let [timer, listens] = [0, 0]
@@ -96,9 +109,8 @@ export function actorOf({ canvas, press, lifted, sheet, life, now, onStands, onS
 
   /** It is on its way here already, falling. */
   const coming = life.met ? null : whoComes()
-  const stand = standRobot(canvas, !life.met && !calm, dt => {
+  const stand = standRobot(canvas, !life.met && !calm, () => {
     const said = speaker.now(), { moves } = stand
-    if (calm) { if (lift.to !== lift.at) lift.stands(lift.to) } else if (lift.step(dt)) moves.rides(lift.at / canvas.clientHeight * 150)
     if (said && speaker.held) moves.does('wait')
     else if (said) {
       moves.does('talk')
@@ -106,16 +118,16 @@ export function actorOf({ canvas, press, lifted, sheet, life, now, onStands, onS
       reader.at(said)
       const told = toldOf(speaker.sentence(), said.word)
       // The reply's own title stands beside it and says as much as a word or two would.
-      onTold(says === 'reply' && told && told.split(' ').length <= FEW ? undefined : told)
+      onTold(says === 'reply' && told?.short ? undefined : told)
       onLoud(calm ? 0.5 : said.loud)
     } else {
       moves.does(now().working ? 'think' : performance.now() < listens ? 'listen' : 'rest')
       moves.looksAt(performance.now() - hand.when < WATCHES_MS ? stand.aimAt(hand.x, hand.y, foot) : null)
     }
-    return (!!said && !speaker.held) || lift.at !== lift.to
+    return !!said && !speaker.held
   }, coming?.moves)
   stand.moves.calmly(calm)
-  const reader = readerOf(canvas, stand, lift, calm)
+  const reader = readerOf(canvas, stand, calm)
 
   const hush = () => {
     asked += 1
@@ -128,20 +140,16 @@ export function actorOf({ canvas, press, lifted, sheet, life, now, onStands, onS
     onTold(undefined)
     stand.wake()
   }
-  /** Nothing more to read: it comes down to the lesson's button. */
-  const rests = () => { lift.goes(0, 0); stand.wake() }
   const plays = (act: Once) => { stand.moves.plays(act); stand.wake() }
 
   const say = (sentences: readonly AloudSentence[], what: 'page' | 'reply', after: number) => {
     hush()
     says = what
-    if (what === 'reply') rests()
     leaving = new AbortController()
     const mine = asked, due = performance.now() + after, telling = tellingOf(sentences, now().courseId, leaving.signal)
     const ends = (how: 'done' | 'blocked') => {
       hush()
       if (how === 'blocked') {
-        rests()
         // No sound before the first touch. It waves, and begins with that.
         plays('hello')
         const touched = (event: Event) => { leaves(); if (!(event.target instanceof Element && event.target.closest('.sx-robot'))) say(sentences, what, 0) }
@@ -150,11 +158,10 @@ export function actorOf({ canvas, press, lifted, sheet, life, now, onStands, onS
         waiting = leaves
         return
       }
-      if (what === 'reply') return rests()
+      if (what === 'reply') return
       life.read.add(now().turn)
       const note = openNote()
       if (note) return say(aloud(note), 'reply', 250)
-      rests()
       listens = performance.now() + LISTENS_MS
       window.setTimeout(stand.wake, LISTENS_MS + 50)
     }
@@ -167,8 +174,6 @@ export function actorOf({ canvas, press, lifted, sheet, life, now, onStands, onS
         // Of a reply only what it points at is on the page: its words are not.
         if (page && (what === 'page' || sentences.some(({ point }) => point))) reader.opens(on, page, what === 'page' ? sentences : sentences.map(one => (one.extra ? one : { ...one, words: [] })))
       }
-      const on = sheet()
-      if (on) onUnder(!hasEdge(canvas.getBoundingClientRect(), on.getBoundingClientRect(), stand))
       finds()
       speaks('speaks')
       speaker.say(telling, ends)
@@ -176,7 +181,7 @@ export function actorOf({ canvas, press, lifted, sheet, life, now, onStands, onS
     }
     void telling.recording(0).then(first => {
       if (mine !== asked) return
-      if (!first || !now().talks) return rests()
+      if (!first || !now().talks) return
       timer = window.setTimeout(begins, Math.max(0, due - performance.now()))
     })
   }
@@ -188,7 +193,6 @@ export function actorOf({ canvas, press, lifted, sheet, life, now, onStands, onS
     // The words stand elsewhere now, so the marks go and the voice goes on.
     reader.sized()
     findsSoon()
-    lift.stands(0)
   }
   const sized = new ResizeObserver(sizes)
   sized.observe(canvas)
@@ -219,7 +223,7 @@ export function actorOf({ canvas, press, lifted, sheet, life, now, onStands, onS
     },
   })
   const watches = (event: PointerEvent) => {
-    if (!event.buttons || event.target instanceof Node && lifted.contains(event.target)) return
+    if (!event.buttons || event.target instanceof Node && place.contains(event.target)) return
     if (performance.now() - hand.when > WATCHES_MS) foot = canvas.getBoundingClientRect()
     hand = { x: event.clientX, y: event.clientY, when: performance.now() }
     window.clearTimeout(watched)
@@ -233,7 +237,7 @@ export function actorOf({ canvas, press, lifted, sheet, life, now, onStands, onS
   return {
     /** Says these `after` so many ms, in place of whatever it says now. A page is read: it looks at each word. A reply only points. */
     say, plays, wake: stand.wake,
-    stops() { hush(); rests() },
+    stops: hush,
     /** In the middle of it, it waits, and goes on from the same place. */
     pauses() {
       if (!speaking) return
