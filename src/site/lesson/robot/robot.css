@@ -21,9 +21,9 @@
 @media (hover: hover) { .sx-robot-keys > button:not(:disabled):hover { color: var(--sx-ink); } }
 @keyframes sx-robot-turns { from { opacity: 0; transform: scale(.5); } }
 
-/* What it says that is not on the page: one line, a word at a time (RobotSays.tsx). It is cut off where its voice is, so it
+/* What it says that is not on the page: one line, a word at a time (RobotSays.tsx). It comes from its head, over its keys. It is cut off where its voice is, so it
    grows with the words and none of them moves. */
-.sx-robot-says { --glass: color-mix(in srgb, var(--sx-accent) 9%, var(--sx-bg)); position: absolute; z-index: 2; left: calc(100% + 6px); bottom: 8px; box-sizing: border-box; width: max-content; padding: 7px 14px 8px; background: var(--glass); color: var(--sx-ink); font-size: 16px; line-height: 1.3; white-space: nowrap; clip-path: inset(0 var(--unsaid, 0px) 0 0 round 15px 15px 15px 4px); transition: clip-path 170ms cubic-bezier(.2, .8, .3, 1); animation: sx-robot-says 220ms cubic-bezier(.2, 1.1, .4, 1) backwards; transform-origin: 0 100%; }
+.sx-robot-says { --glass: color-mix(in srgb, var(--sx-accent) 9%, var(--sx-bg)); position: absolute; z-index: 2; left: calc(var(--room) * .94); bottom: var(--says-at, 44px); box-sizing: border-box; width: max-content; padding: 7px 14px 8px; background: var(--glass); color: var(--sx-ink); font-size: 16px; line-height: 1.3; white-space: nowrap; clip-path: inset(0 var(--unsaid, 0px) 0 0 round 15px 15px 15px 4px); transition: clip-path 170ms cubic-bezier(.2, .8, .3, 1); animation: sx-robot-says 220ms cubic-bezier(.2, 1.1, .4, 1) backwards; transform-origin: 0 100%; }
 :root[data-theme='dark'] .sx-robot-says { --glass: color-mix(in srgb, var(--sx-accent) 20%, var(--sx-bg)); }
 .sx-robot-says > b { display: flex; align-items: baseline; gap: .28em; font-weight: 550; }
 .sx-robot-says span { white-space: nowrap; }
@@ -31,7 +31,6 @@
 .sx-robot-says > b > [data-said] { opacity: 1; transform: none; }
 @keyframes sx-robot-says { from { opacity: 0; transform: translateY(6px) scale(.94); } }
 .sx-robot-keys[data-quiet]:not(:focus-within, :hover) { opacity: .5; }
-.sx-robot-keys[data-tells]:not(:focus-within) { opacity: 0; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .sx-robot-says { animation: sx-lesson-fade 160ms linear backwards; transition: none; } .sx-robot-says > b > span { transform: none; transition: none; } .sx-robot-keys svg { animation: none; } }
 
 /* Beside a page with a free edge it is larger, its keys have room between it and the lesson's button, and its words stand over them. */
@@ -39,7 +38,6 @@
   .sx-lesson-frame:not([data-book], [data-holds]) > .sx-lesson-shelf > .sx-robot.sx-robot { --tall: 132px; --room: 96px; height: 48px; right: calc(50% + var(--lesson-w) / 2 + 10px); }
   .sx-lesson-frame:not([data-book], [data-holds]) > .sx-lesson-shelf .sx-robot-press { z-index: 1; height: calc(var(--tall) * .72); }
   .sx-lesson-frame:not([data-book], [data-holds]) > .sx-lesson-shelf .sx-robot-keys { pointer-events: auto; }
-  .sx-lesson-frame:not([data-book], [data-holds]) > .sx-lesson-shelf .sx-robot-keys[data-tells] { opacity: .5; }
   .sx-lesson-frame:not([data-book], [data-holds]) > .sx-lesson-shelf .sx-robot-says { bottom: calc(var(--tall) * .5); font-size: 17px; }
   /* A reply fills the shelf with words, so its own are over its head. */
   .sx-lesson-frame:not([data-book], [data-holds]) > .sx-lesson-shelf[data-tone] .sx-robot-says { left: 30%; bottom: calc(var(--tall) * .96); }
@@ -61,7 +59,8 @@
 .sx-foot-bar-keys .sx-robot-press { height: 48px; }
 .sx-foot-bar-keys .sx-robot-keys { align-self: center; }
 @media (min-width: 640px) {
-  .sx-foot-bar-keys .sx-robot-says { left: calc(var(--room) + 8px); }
+  .sx-foot-bar-keys .sx-robot-says { left: calc(var(--room) + 8px); bottom: 8px; }
+  .sx-foot-bar-keys .sx-robot-keys[data-tells]:not(:focus-within) { opacity: 0; pointer-events: none; }
   /* A reply stands beside it, and under a narrow question the button takes the rest of the row: its words go over its head. */
   .sx-foot-bar[data-open] .sx-robot-says,
   [data-side='question'] > .sx-foot-bar-slot .sx-robot-says { left: 8px; bottom: calc(100% + 30px); }
