@@ -21,8 +21,9 @@ export { onlyTells }
 export { pointsTo, sameWriting, type Pointed } from './point.js'
 export { graphWords, namedOnGraph } from './graph-words.js'
 
-/** The breath after a sentence, a line of maths, the last sentence of an idea, and before something is asked. */
-const REST = { sentence: 450, step: 550, idea: 750, question: 900 } as const
+/** The breath after a sentence, a line of maths, the last sentence of an idea, before something is asked, and at the end of a
+ *  page, where what its last word pointed at has to be seen. */
+const REST = { sentence: 450, step: 550, idea: 750, question: 900, end: 1000 } as const
 
 /** A longer sum is for the eye. */
 const LONGEST_SUM = 90
@@ -126,4 +127,4 @@ export const ownLine = (say: string, point?: string): AloudSentence[] => aloud(s
 
 /** What is said when a page opens. A page that asks nothing, an introduction or an explanation, is read out as it stands, so
  *  its words have to be good enough to say. A question is the learner's own to read, and nothing is said over it. */
-export const pageAloud = (page: PageDoc): AloudSentence[] => (onlyTells(page) ? paced(pageInWords(page)) : [])
+export const pageAloud = (page: PageDoc): AloudSentence[] => (onlyTells(page) ? paced(pageInWords(page)).map((one, n, all) => (n === all.length - 1 ? { ...one, rest: REST.end } : one)) : [])
