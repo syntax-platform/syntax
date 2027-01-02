@@ -52,6 +52,14 @@ const EASY = 2
 const LONG = 4
 /** How tall a graph is there, and the least it is where that saves the scrolling. */
 const LONG_GRAPH = [290, 230] as const
+/** The least of a graph over keys. */
+const KEYS_GRAPH = 132
+/** A phone with its browser's bars is this low. There the graph gets every line a reply leaves over (plot.css). */
+const LOW_PHONE = 660
+/** A letter of maths makes its line this much taller. */
+const MATHS = 6
+/** A graph that a lesson goes on with. */
+const STILL = '.sx-plot-page .sx-plot[data-quiet]'
 /** What the bar, the frame and a reply of one line take from a computer's window, where sizes.css does not say. */
 const TAKEN = 374
 
@@ -70,11 +78,19 @@ const linesOf = (asked: HTMLElement) =>
   [...asked.querySelectorAll<HTMLElement>('.sx-page-prompt')].reduce((lines, words) => lines + Math.round(words.offsetHeight / parseFloat(getComputedStyle(words).lineHeight)), 0)
 
 /** The tallest replies, laid out unseen in the page's own stage (ReplyRuler): how much taller each makes the shelf. After
- *  `more` the learner goes on trying, and after `ended` there is nothing left to change. */
-function measureReply(stage: HTMLElement) {
+ *  `more` the learner goes on trying, and after `ended` there is nothing left to change. A lesson about one graph keeps that
+ *  graph where it is from page to page, so there each reply is taken to be as long as one can be before it is cut. */
+function measureReply(stage: HTMLElement, column: HTMLElement) {
   const [silent, ...notes] = stage.querySelectorAll<HTMLElement>(':scope > .sx-lesson-ruler > *')
   if (!silent || !notes.length || matchMedia(REPLY_BESIDE).matches) return null
-  const tallest = (ends: boolean) => Math.max(0, ...notes.filter(note => (note.dataset.tone !== 'wrong') === ends).map(note => note.offsetHeight - silent.offsetHeight))
+  const still = !(matchMedia(PHONE).matches && window.innerHeight < LOW_PHONE) && column.querySelector(STILL) !== null
+  const heightOf = (note: HTMLElement) => {
+    const body = still ? note.querySelector<HTMLElement>('.sx-lesson-said-body') : null
+    if (!body) return note.offsetHeight
+    const lines = parseInt(getComputedStyle(note).getPropertyValue('--lines')) || 2
+    return Math.round(note.getBoundingClientRect().height - body.getBoundingClientRect().height + lines * parseFloat(getComputedStyle(body).lineHeight)) + MATHS
+  }
+  const tallest = (ends: boolean) => Math.max(0, ...notes.filter(note => still || (note.dataset.tone !== 'wrong') === ends).map(note => heightOf(note) - silent.offsetHeight))
   return { silent: silent.offsetHeight, more: tallest(false), ended: tallest(true) }
 }
 
@@ -86,13 +102,14 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
   column.style.setProperty('--lines', String(lines))
   column.removeAttribute('data-roomy')
   column.removeAttribute('data-airy')
+  column.toggleAttribute('data-keyed', column.querySelector('.sx-pad') !== null)
   // A workspace is as tall as its stage, and its own parts scroll.
   if (column.querySelector('.sx-work')) return
   const { style } = column
   const phone = matchMedia(PHONE).matches
   stage.style.removeProperty('--kept')
   for (const name of ['--fit', '--tight', '--taken', '--high', '--over-group', '--code-most', '--too-much', '--less-asked', '--more-asked', '--answer-row', '--answer-large', '--answer-rows']) style.removeProperty(name)
-  const measured = measureReply(stage)
+  const measured = measureReply(stage, column)
   // Before anything can be checked there is no reply to keep a place for.
   const reply = measured && column.querySelector('[data-unasked]') ? { ...measured, more: 0, ended: 0 } : measured
   const note = stage.hasAttribute('data-said') ? stage.closest('.sx-lesson-frame')?.querySelector<HTMLElement>('.sx-lesson-shelf > .sx-lesson-note') : null
@@ -173,6 +190,21 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
       return column.offsetHeight - whole
     }
     const [most, least] = LONG_GRAPH
+    // A graph over keys gives way to them, so that what is read, looked at and pressed is in one view.
+    if (graph && column.querySelector('.sx-pad')) {
+      column.removeAttribute('data-airy')
+      for (let less = 0; less <= ASKED; less += 2) {
+        asks(less)
+        for (let size = 0; size >= -TIGHT; size -= 2) {
+          if (over(size, KEYS_GRAPH) > 0) continue
+          style.setProperty('--high', `${Math.min(most, KEYS_GRAPH + whole - column.offsetHeight)}px`)
+          return finish()
+        }
+      }
+      asks(0)
+      column.removeAttribute('data-keyed')
+      column.setAttribute('data-airy', '')
+    }
     if (over(EASY, least) > 0) over(LONG, most)
     else if (graph) style.setProperty('--high', `${Math.min(most, least + whole - column.offsetHeight)}px`)
     return finish()
@@ -286,7 +318,7 @@ export const fitAgain = (from: Element | null) => from?.dispatchEvent(new Custom
 /** What a page looks like now, to go back to without fitting it once more. */
 function keep(stage: HTMLElement, column: HTMLElement): () => void {
   const style = column.style.cssText
-  const marks = ['data-side', 'data-beside', 'data-full', 'data-roomy', 'data-airy'].map(name => [name, column.getAttribute(name)] as const)
+  const marks = ['data-side', 'data-beside', 'data-full', 'data-roomy', 'data-airy', 'data-keyed'].map(name => [name, column.getAttribute(name)] as const)
   const kept = stage.style.getPropertyValue('--kept')
   const at = stage.scrollTop
   return () => {
