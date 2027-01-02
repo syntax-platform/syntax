@@ -6,7 +6,7 @@ Everything an AI is told to do when it makes a course, and the reason for each. 
 
 - **A small AI copies examples and barely follows rules.** So the guide has few rules, and its examples are perfect and whole. A rule that changes nothing in the courses made is taken out.
 - **The examples are on other topics than the ones we test with.** The tests are lines that cross (solved by putting one into the other) and a number-guessing game in Python for somebody who never coded. An example on one of those would be copied, and then the test measures the copy, not the guide.
-- **Syntax does what it can prove by itself.** Each refusal costs the AI a turn, and Gemini stops after about five tool calls a reply. So where Syntax can be sure, it puts the page right while saving, and the guide does not ask. It refuses only what is certainly wrong, with a fix the AI can carry out in one go.
+- **Syntax does what it can prove by itself.** Each refusal costs the AI a turn, and Gemini stops after about five tool calls a reply. So where Syntax can be sure, it puts the page right while saving, and the guide does not ask. It refuses only what is certainly wrong, with a fix the AI can carry out in one go. No fix ever lets it get past by making the course smaller than what was asked: that is how a game once lost its loop.
 - **Two tools make a course**: plan_course, then write_lesson for each lesson. Gemini stops when it is sent to any other tool.
 
 ## Before the Plan
@@ -20,7 +20,7 @@ Everything an AI is told to do when it makes a course, and the reason for each. 
 - **"job"**: the one thing the course builds or works out, all of what they asked for, in one sentence from its start to where it stops, with what the program does by itself, such as picking at random. The last program does all of it. Why: without it, the last program was smaller than the request, and chance was left out.
 - **"from"**: what the grade before taught. It is never assumed: each piece is shown once and done together where it is first needed.
 - **"goal"**: something you could watch them do. For a school course, a question their unit test would ask, with its numbers.
-- **"learn"**: only what these lessons teach whole. The rest goes in "later", and the person is told what waits.
+- **"learn"**: one bullet a lesson, which together make all of what they asked for, and the lessons teach every one. Only what goes further than they asked waits in "later", and the person is told so in one line.
 - **Steps, one a page**: each is "shown" (done in front of them), "together" (one step is theirs) or "alone" (all of it). Whatever a step uses, a step before taught. When a step is never done alone, Syntax tells the AI to add a question where it is.
 
 ## Each Lesson

@@ -796,7 +796,7 @@ export function howToMend(problems: readonly { at: string }[], lesson?: { id: st
 
 export const lessonFixes = {
   'lesson-short': `Show a worked example and let them try it. A write-code exercise with an explanation in "teach" can stand alone. Otherwise the first lesson needs at least ${OPENING_PAGES.least} pages, later lessons at least ${LESSON_PAGES.least}.`,
-  'telling-long': 'Keep what the next question needs. Show one small example as lines of maths or code, which are not counted. Leave the rest out, or give it a page of its own.',
+  'telling-long': 'Keep what the next question needs. Show one small example as lines of maths or code, which are not counted. Give the rest a page of its own.',
   'says-nothing': 'Start from one small case with real numbers or a real line of code. Say what it shows, then give the thing its name.',
   'to-the-writer': 'Write only what the learner reads, and speak to them as "you". Nothing about the lesson, its questions or how to explain.',
   'maths-in-words': 'Say what is done in one sentence. Then put every step on a line of its own, with the part that changes in \\mark{}, like this:\n\nYou know what $p$ equals, so put that in its place.\n\n$p = c + 2$\n$\\mark{p} + 3c = 10$\n$\\mark{(c + 2)} + 3c = 10$\n$4c = 8$\n$c = 2$\n\nA line may end with a short note in round brackets.',
@@ -806,8 +806,8 @@ export const lessonFixes = {
   'word-unexplained': 'Say it in words they know, as "gets $x$ by itself", or show what it means on an earlier page, with the word in bold.',
   'many-new-words': 'Keep the word this page is about. Take the others out of it, and give each to the page where it is first used, with its meaning in a short sentence before the question.',
   'says-several': 'This page says several things. Give each its own page, in order, with --- on a line of its own between them, and give each idea room to be explained. A page that says one thing stays one page.',
-  'tells-more': 'Leave a text page out, or make it a page to do. A lesson needs at least as many pages to do as pages to read, and never more than three told pages in a row.',
-  'lesson-long': 'Cut what the next lesson does not need, or plan a second lesson for the rest with plan_course.',
+  'tells-more': 'Add a page to do after one of them, "new": true: a question on what the page before it just showed. Keep every explanation. A lesson needs at least as many pages to do as pages to read, and never more than three told pages in a row.',
+  'lesson-long': 'Say each page in fewer words, and join pages that make the same move. Keep every step of the plan: nothing it asked for is left out.',
   'function-unseen': 'Ask for a whole program instead, without `def` or `return`. Put what is given in "above", such as secret = 7, and test what is typed and printed: {"types": ["4", "7"], "prints": "Too low\nCorrect"}. Or show a function working on a page before this one, and say what it does.',
   'only-picks': craftFixes['only-picks'],
   'mostly-picks': 'Send this page whole as another lesson type, on which the learner makes the answer: {makes}.',

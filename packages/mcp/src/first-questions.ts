@@ -37,7 +37,7 @@ function thenPlan({ asks, experience, length }: FirstQuestions, key?: string): s
     key
       ? `Then call plan_course once with the same subject, topic and learner, request "ready", "key": "${key}", the whole plan made as the guide below says${known.length ? `, ${known.join(', ')}` : ''}, and what they said:`
       : `Then call plan_course with the same subject, topic and learner, request "ready", no lessons yet${known.length ? `, ${known.join(', ')}` : ''}, and what they said:`,
-    '- "learn": the bullets they agreed to, word for word, without any that the lessons you plan do not teach. If you showed none, the ones you would have shown. Syntax puts them on a page of the course.',
+    '- "learn": the bullets they agreed to, word for word, and the lessons you plan teach every one. If you showed none, the ones you would have shown. Syntax puts them on a page of the course.',
     ...(asks.includes('experience') ? [`- "experience": ${either(EXPERIENCES.map(one => `"${one}" (${EXPERIENCE[one].said})`))}`] : []),
     ...(asks.includes('length') ? [
       `- "length": ${either(LENGTHS.map(one => `"${one}"`))}`,
