@@ -45,10 +45,11 @@ function trueIn(input: SolutionInput, lines: readonly Row[], all: boolean): Set<
 }
 
 /** What is said of a wrong line, under it. The robot says it too. */
-function LineReply({ say }: { say: string }) {
+/** It stands in the colour of its line, so a press on it is a press on the line. */
+function LineReply({ say, onPress }: { say: string; onPress: () => void }) {
   const on = useRef<HTMLParagraphElement>(null)
   useEffect(() => tellNote(say, on.current!), [say])
-  return <p className="sx-sol-why" role="status" ref={on}><Rich text={say} /></p>
+  return <p className="sx-sol-why" role="status" ref={on} onMouseDown={event => { event.preventDefault(); onPress() }}><Rich text={say} /></p>
 }
 
 /** Worked out by hand on paper, or typed line by line. The button for the other way is in the lesson's bar. */
@@ -227,7 +228,7 @@ function TypedSolution({ page, context }: { page: PageDoc; context: PageContext 
                   onLeave={way => { if (latest.current[i + way]) setWanted(i + way) }} />
               )}
               {ticked.has(asWritten(row)) && i !== wrong ? <svg className="sx-sol-tick" viewBox="0 0 24 24" role="img" aria-label="Right"><path d="M5 12.8 9.8 17.5 19.2 7" /></svg> : null}
-              {!checked && i === wrong && told ? <LineReply say={told.say} /> : null}
+              {!checked && i === wrong && told ? <LineReply say={told.say} onPress={() => setWanted(i)} /> : null}
               {!over && !hand && i === (active ?? answer.lines.length - 1) ? <div className="sx-sol-keys"><MathsPad hand={false} signs={keys.signs} low={low} onPress={pressKey} onHide={rest} /></div> : null}
             </li>
           ))}

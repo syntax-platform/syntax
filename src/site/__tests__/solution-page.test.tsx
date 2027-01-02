@@ -104,6 +104,18 @@ describe('a written solution', () => {
     expect(now()).toBe(lines()[1])
   })
 
+  it('goes on in the wrong line when its reply is pressed, and keeps the keys', async () => {
+    await open()
+    await act(async () => { lines()[0]!.focus() })
+    type('2+2=5')
+    await press('Enter')
+    await press('Enter')
+    expect([wrong(), lines().indexOf(now())]).toEqual([0, 1])
+    let moved = true
+    await act(async () => { moved = fireEvent.mouseDown(document.querySelector('.sx-sol-why')!) })
+    expect([moved, lines().indexOf(now())]).toEqual([false, 0])
+  })
+
   it('leaves a line alone that it cannot judge', async () => {
     open()
     act(() => lines()[0]!.focus())
