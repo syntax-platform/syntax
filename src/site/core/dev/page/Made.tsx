@@ -71,6 +71,7 @@ function Whole({ chain }: { chain: Chain }) {
           </ol>
         </section>
       )}
+      {chain.starts && <section><h3>Where It Starts</h3><p>{chain.starts}</p></section>}
       {chain.known.length > 0 && <section><h3>Known Before the First Page</h3><p>{chain.known.join(', ')}</p></section>}
       {chain.lessons.map((lesson, n) => <Lesson key={lesson.id || n} lesson={lesson} number={n + 1} />)}
     </article>
@@ -111,7 +112,7 @@ function Page({ page, lesson }: { page: ChainPage; lesson: number }) {
     <>
       <span className="dv-made-number">{page.number}</span>
       <span className="dv-made-words">
-        <b>{page.teaches ?? page.shows ?? 'Nothing is said of this page'}</b>
+        <b>{page.teaches ?? page.shows ?? 'Nothing is said of this page'}{page.way && <small>{page.way}</small>}</b>
         {page.uses.length > 0 && (
           <span className="dv-made-uses">
             {page.uses.map(({ what, from }, n) => (
@@ -127,11 +128,12 @@ function Page({ page, lesson }: { page: ChainPage; lesson: number }) {
       </span>
     </>
   )
-  if (!page.first.length && !page.story.length && !(page.teaches && page.shows)) return <div className="dv-made-line">{line}</div>
+  if (!page.first.length && !page.story.length && !page.does && !(page.teaches && page.shows)) return <div className="dv-made-line">{line}</div>
   return (
     <details>
       <summary className="dv-made-line">{line}<Arrow /></summary>
       <div className="dv-made-story">
+        {page.does && <><h4>The Plan</h4><p>{page.does}</p></>}
         {page.teaches && page.shows && <><h4>The Page Now</h4><p>{page.shows}</p></>}
         {page.first.length > 0 && <><h4>As First Sent</h4><dl>{page.first.map(({ field, after }, n) => <div key={n}><dt>{field}</dt><dd>{after}</dd></div>)}</dl></>}
         {page.story.map((step, n) => <Step key={n} step={step} />)}

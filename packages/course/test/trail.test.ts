@@ -10,7 +10,7 @@ const course = (...pages: object[]) => ({ name: 'Lines', lessons: [{ id: 'one', 
 describe('the chain of a course', () => {
   const steps = [
     { teaches: 'Rise over run', uses: ['adding'], because: 'Steps come first.' },
-    { teaches: 'slope', uses: ['rise over run.'], because: 'The word follows.' },
+    { do: 'Name it.', way: 'shown', teaches: 'slope', uses: ['rise  over run'], because: 'The word follows.' },
     { teaches: 'the starting value', uses: ['slope', 'the y axis', 'the end value'] },
     { teaches: 'the end value', uses: [] },
   ]
@@ -18,6 +18,7 @@ describe('the chain of a course', () => {
   it('says where each thing a page uses was taught, and which was taught nowhere before it', () => {
     const chain = chainOf(course(...steps.map((_, n) => page('keypad', `${n}`))), null, { knows: ['adding'], lessons: [{ steps }] })
     expect(chain.lessons[0]!.pages.map(({ uses }) => uses.map(({ from }) => from))).toEqual([['known'], [{ lesson: 1, page: 1 }], [{ lesson: 1, page: 2 }, null, null], []])
+    expect(chain.lessons[0]!.pages[1]).toMatchObject({ way: 'shown', does: 'Name it.' })
     expect(chain.untaught).toBe(2)
     expect(chain.kept).toBe(false)
     expect(chainInWords(chain)).toMatch(/Uses: the y axis \(NO PAGE BEFORE IT TEACHES THIS\)/)
