@@ -102,7 +102,9 @@ export function readerOf(canvas: HTMLCanvasElement, stand: Standing, lift: Lift,
         if (moved) { moved = false; scene.from = ink.page.getBoundingClientRect() }
         ;[line, word] = [said.line, said.word]
         const row = scene.words[line] ?? [], at = row[word], next = scene.things[line]?.get(word)
-        quiet([...row.slice(word + 1), ...scene.words.slice(line + 1).flat()].flatMap(one => (one ? [one.range] : [])))
+        // What it says before the page is no reason to dim the page.
+        const begun = lines.slice(0, line + 1).some(({ extra }) => !extra)
+        quiet(!begun ? [] : [...row.slice(word + 1), ...scene.words.slice(line + 1).flat()].flatMap(one => (one ? [one.range] : [])))
         ink.at(at?.box ?? null)
         if (at) { follows(at); carries(at.box) }
         if (next) { shows(next); if (!at) carries(next.box) }

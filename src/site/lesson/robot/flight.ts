@@ -98,16 +98,13 @@ function flightOf(moves: Mover | undefined, sharp: number, begins: (at: At) => W
     } else {
       way.since += dt
       const part = Math.min(1, way.since / HOME_S), goes = part * part * (3 - 2 * part), to = home && home.on.isConnected ? placeIn(home.on) : null
-      if (!to?.high) { at.y += 1400 * dt; if (way.since > 0.5) end() } else {
+      if (!to?.high) { at.y += 1400 * dt; if (way.since > 0.5) { arrives(); return false } } else {
         for (const key of ['x', 'y', 'high'] as const) at[key] = way.from[key] + (to[key] - way.from[key]) * (key === 'high' ? soft(part) : goes)
         at.y -= 4 * part * (1 - part) * Math.min(150, 40 + Math.abs(to.x - way.from.x) * 0.22)
         turned = way.turned * (1 - soft(part)) + way.flips * ROUND * goes
         if (part === 1) {
-          const { there } = home!
-          stand.moves.does('rest')
           stand.moves.hits(0.5)
-          end()
-          there()
+          arrives()
           return false
         }
       }
@@ -118,6 +115,8 @@ function flightOf(moves: Mover | undefined, sharp: number, begins: (at: At) => W
 
   let over = false
   const stand = standRobot(on, false, dt => !over && step(dt), moves)
+  /** It is back in its place, seen or not. */
+  const arrives = () => { stand.moves.does('rest'); end(); home?.there() }
   const end = () => { if (over) return; over = true; stand.end(); on.remove() }
   stand.moves.does(way.is === 'falls' ? 'fall' : 'held')
   on.style.width = `${sharp * 1.9}px`
@@ -136,7 +135,7 @@ function flightOf(moves: Mover | undefined, sharp: number, begins: (at: At) => W
     fades() {
       if (over) return
       const gone = on.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' })
-      gone.onfinish = end
+      gone.onfinish = arrives
     },
     to(x: number, y: number) { if (way.is === 'held') Object.assign(way, { x, y }) },
     holds(x: number, y: number) { way = { is: 'held', x, y }; vx = vy = turns = 0; turned = Math.atan2(Math.sin(turned), Math.cos(turned)); stand.moves.does('held') },

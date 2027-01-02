@@ -34,3 +34,13 @@ it('has no room in a lesson where it was put away', () => {
   render(<Lesson robot="away" />)
   expect(screen.queryByTestId('lesson-robot-place')).toBeNull()
 })
+
+it('is muted and heard again with one key, and that is kept', async () => {
+  vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response('', { status: 503 }))))
+  render(<Lesson />)
+  const mute = await screen.findByTestId('robot-mute', {}, { timeout: 5000 })
+  fireEvent.click(mute)
+  expect(screen.getByTestId('robot-mute').getAttribute('aria-label')).toBe('Turn the Voice On')
+  fireEvent.click(screen.getByTestId('robot-mute'))
+  expect(screen.getByTestId('robot-mute').getAttribute('aria-label')).toBe('Mute')
+})

@@ -11,8 +11,6 @@ export interface Telling { sentences: readonly AloudSentence[]; /** The sound of
 export interface Said { line: number; /** The word it is at, or -1 before the first. */ word: number; loud: number; broad: number }
 
 const MOMENTS = 30
-/** The recordings are a little quick for somebody who learns. */
-const CALM = 0.92
 /** A mark is at its word as the word begins, not after it. */
 const EARLY = 0.06
 /** As many as the server takes at once. */
@@ -118,7 +116,7 @@ export function speakerOf() {
       const url = await soundOf(one)
       if (mine !== turn) return
       audio.src = url
-      audio.defaultPlaybackRate = audio.playbackRate = CALM * pace
+      audio.defaultPlaybackRate = audio.playbackRate = pace
       clock = { said: 0, when: performance.now() }
       recording = one
       if (!held) await audio.play()
@@ -160,7 +158,7 @@ export function speakerOf() {
       at = Math.max(-1, at - (audio.currentTime < 1.2 ? 2 : 1))
       void next(turn)
     },
-    paced(to: number) { pace = to; audio.playbackRate = CALM * to },
+    paced(to: number) { pace = to; audio.playbackRate = to },
     /** What is being said at this moment, or null when nothing is. */
     now(): Said | null {
       if (!recording) return null

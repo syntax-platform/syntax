@@ -6,10 +6,12 @@ import './robot.css'
 import './phone.css'
 
 const Robot = lazy(() => import('./Robot'))
-export const newLife = (): RobotLife => ({ met: false, row: 0, read: new Set(), said: '' })
+export const newLife = (): RobotLife => ({ met: false, row: 0, read: new Set(), said: '', wrong: 0, wrongAt: -Infinity, spoken: 0 })
+/** It is on its way here already (flight.ts), so nothing waits for a quiet moment. */
+const comesSoon = () => document.querySelector('.sx-robot-flies') !== null
 
 export function RobotPlace(props: RobotProps) {
-  const [ready, setReady] = useState(false)
+  const [ready, setReady] = useState(comesSoon)
   useEffect(() => whenIdle(() => setReady(true)), [])
   return <div className="sx-robot" data-testid="lesson-robot-place">{ready ? <Suspense fallback={null}><Robot {...props} /></Suspense> : null}</div>
 }
