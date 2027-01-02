@@ -3,7 +3,7 @@
 // anybody else can do no more than a hand on the screen. After that it says when somebody takes hold of the simulation, and
 // what the things a goal can ask for are, each time Syntax asks. scripts/simulations.mjs puts it there.
 import { fitted, widened, WIDEST, type View } from './fit.js'
-import { COLOURS, readingsOf, type Colours, type Inside, type Screen, type Simulation, type Stage, type Thing } from './define.js'
+import { COLOURS, readingsOf, wholeOf, type Colours, type Inside, type Screen, type Simulation, type Stage, type Thing } from './define.js'
 import { meets, type Reading, type Wanted } from './goal.js'
 import { inWholes, followsFrom, needsDecimals, placesFor, settle, slides, controlsIn } from './steady.js'
 
@@ -47,7 +47,8 @@ function insideOf(model: Program, view: Program, goal: Asked['goal']): Inside {
 }
 
 /** `shown`: it opens at the goal, for somebody who is shown the answer. */
-interface Asked { set?: Record<string, unknown>; hide?: string[]; goal: Record<string, Wanted>; shown?: boolean }
+/** `whole`: PhET's own screen, for a page that needs what is on it. */
+interface Asked { whole?: boolean; set?: Record<string, unknown>; hide?: string[]; goal: Record<string, Wanted>; shown?: boolean }
 
 function arrange({ set: asked, hide = [] }: Asked, screen: Screen, inside: Inside) {
   const set: Record<string, unknown> = { ...screen.starts, ...asked }
@@ -266,9 +267,10 @@ function standAlone({ stage, set = {} }: Screen & { stage: Stage }, inside: Insi
 /** When it is whole, which is before it is first shown, and again each time its own Reset All is pressed. */
 export function arrangeWhenReady(simulation: Simulation) {
   const asked = new URLSearchParams(location.search)
-  const screen = Object.values(simulation.screens).find(({ n }) => String(n) === asked.get('screens'))
+  const opens = Object.values(simulation.screens).find(({ n }) => String(n) === asked.get('screens'))
   const wanted = { goal: {}, ...JSON.parse(decodeURIComponent(location.hash.slice(1)) || '{}') } as Asked
-  if (!screen) return
+  if (!opens) return
+  const screen = wanted.whole ? wholeOf(opens) : opens
   const look = setInterval(() => {
     const sim = phet?.joist?.sim
     // The older ones do not say when they are whole. They are once the last screen is drawn.

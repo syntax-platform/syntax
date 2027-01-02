@@ -18,9 +18,9 @@ export const simulationsOfKind = (kind: unknown) => all.find(({ type }) => type.
 export const simulationsAbout = (subject: string, topic: string): [string, Simulation][] =>
   Object.entries(SIMULATIONS[subject as WithSimulations]?.simulations ?? {}).filter(([, { about }]) => mentions(topic, about))
 
-export function simulationAt(page: Pick<SimulationInput, 'name' | 'screen'>): { title: string; version: string; screen: Screen } | undefined {
+export function simulationAt(page: Pick<SimulationInput, 'name' | 'screen'> & Partial<SimulationInput>): { title: string; version: string; screen: Screen; /** PhET's own screen, where its drawing can stand alone. */ whole: boolean } | undefined {
   const screen = screenIn(ALL_SIMULATIONS, page), known = ALL_SIMULATIONS[page.name]
-  return screen && known && { title: known.title, version: known.file.version, screen }
+  return screen && known && { title: known.title, version: known.file.version, screen, whole: !screen.stage && !!screenIn(ALL_SIMULATIONS, { name: page.name, screen: page.screen })!.stage }
 }
 /** What stands under the picture of a page to be typed or chosen. */
 export const controlsOn = (input: SimulationInput) => controlsOfScreen(simulationAt(input)!.screen, input)

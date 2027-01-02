@@ -83,6 +83,7 @@ function calm(node: Inside['view'], Color: Inside['model']) {
 /** PhET's molecules, each kind over its own formula, and the equation under them is where the numbers are set. */
 const molecules: Stage = {
   held: PLACES,
+  lacks: ({ words }) => /\btools?\b|\bscales?\b|\bcharts?\b|smil|reset|radio|\bbox(es)?\b|\bbuttons?\b|\bslider|\bgame\b/i.test(words) || /Make Ammonia|Separate Water|Combust Methane/.test(words),
   shows: inside => boxes(inside).map(({ moleculesParent }) => moleculesParent),
   frame: inside => ({ left: 0, right: sides(inside).flat().reduce((wide, { molecule }) => wide + wideFor(plain(molecule.symbol)), ARROW), top: -ROWS * ROW - 12, bottom: 0 }),
   line: ({ reaction }) => {

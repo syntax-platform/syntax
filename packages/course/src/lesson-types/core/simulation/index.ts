@@ -3,7 +3,7 @@
 // example (../../<subject>/simulation), and ../../simulations.ts holds them all.
 import { z } from 'zod'
 import type { LessonType } from '../../../lesson-types.js'
-import { readingsOf, type Screen, type Simulations, type Thing } from './define.js'
+import { readingsOf, wholeOf, type Screen, type Simulations, type Thing } from './define.js'
 import { cannotWant, factsInWords, goalInWords, meets, missInWords, nameOf } from './goal.js'
 import { controlsIn } from './steady.js'
 
@@ -42,9 +42,10 @@ const shape = z.strictObject({
 export type SimulationInput = z.infer<typeof shape>
 
 /** The screen a page opens on: the one it names, or else the first. */
-export const screenIn = (simulations: Simulations, { name, screen }: { name: string; screen?: string }): Screen | undefined => {
-  const known = simulations[name]
-  return known && (screen === undefined ? Object.values(known.screens)[0] : known.screens[screen])
+export const screenIn = (simulations: Simulations, { name, screen, ...page }: { name: string; screen?: string } & Partial<SimulationInput>): Screen | undefined => {
+  const known = simulations[name], opens = known && (screen === undefined ? Object.values(known.screens)[0] : known.screens[screen])
+  const words = [page.prompt, ...page.steps ?? [], page.hint, page.why].filter(Boolean).join('\n')
+  return opens?.stage?.lacks({ words, set: page.set ?? {}, goal: page.goal ?? {} }) ? wholeOf(opens) : opens
 }
 
 const inputFor = (simulations: Simulations) => shape.superRefine((input, ctx) => {

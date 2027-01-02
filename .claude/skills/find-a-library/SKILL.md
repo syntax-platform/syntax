@@ -59,7 +59,7 @@ hint and the room on a phone are shared already. Write none of them again.
 | `file` | the version and its SHA-256, from `node scripts/simulations.mjs look <name> <version>` |
 | `set` | what a lesson can set, in words a person would use: "distance", "lens" |
 | `tells` | what can only be read: "magnification" |
-| `stage` | the drawing by itself: which parts stay, which piece of it fills the picture, which of our colours each thing wears. Where PhET has a button or a tap for it, `pulls` lets a hand move the thing itself (`chemistry/ph-scale.ts`) |
+| `stage` | the drawing by itself: which parts stay, which piece of it fills the picture, which of our colours each thing wears. Where PhET has a button or a tap for it, `pulls` lets a hand move the thing itself (`chemistry/ph-scale.ts`). `lacks` names what is on PhET's whole screen and not in the drawing: a saved page that speaks of it opens the whole screen, and keeps what a learner did |
 
 Always give it a `stage`. PhET's whole screen, with its panels and its bar, is a fifth the size on a phone: the buttons were
 larger than the picture, and the owner said so.

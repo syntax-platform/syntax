@@ -82,6 +82,7 @@ const isSeen = (inside: Inside) => ['angle-under', 'goes-through', 'limit'].ever
  *  lists and tools are left out. A material is as deep in colour as it is slow for light. */
 const bench: Stage = {
   held: ['angle'],
+  lacks: ({ words }) => /protractor|ruler|toolbox|\btick|radio|reset|check ?box|\bbuttons?\b|\bintensity\b|\bslider|\bmenu|\blist\b|\bwave (view|mode)\b|\b(turn|switch) (it|the (laser|light|beam)) (on|off)\b|\b(turn|switch) (on|off)\b/i.test(words) || /\bWave\b/.test(words),
   shows: ({ view: { children } }) => [children[1], children[2].children[0], children[10], children[11].children[0], anglesIn(children)],
   frame: () => ({ left: MEETS.x - 245, right: MEETS.x + 215, top: MEETS.y - 245, bottom: MEETS.y + 165 }),
   dress: (inside, { paper, ink, quiet, one }, px) => {

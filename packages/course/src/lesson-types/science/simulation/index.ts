@@ -49,7 +49,7 @@ export const scienceSimulation = simulationFor({
     screen: 'tools',
     set: { below: 'glass', angle: 30, angles: true, laser: true },
     hide: ['materials', 'tools'],
-    steps: ['Glass has an index of 1.5, so $\\sin(\\text{air}) = 1.5 \\times \\sin(\\text{glass})$.', 'Work out the angle in the air.', 'Drag the laser there.'],
+    steps: ['Glass has an index of refraction of 1.5, so $\\sin(\\text{air}) = 1.5 \\times \\sin(\\text{glass})$.', 'Work out the angle in the air.', 'Drag the laser there.'],
     goal: { 'angle-under': 30 },
     hint: '1.5 × sin(30°) is 0.75. Which angle has that sine?',
     why: 'sin(30°) is 0.5, and 1.5 times that is 0.75. The angle with that sine is about 49°, so the light is nearer the dashed line in the glass than in the air.',

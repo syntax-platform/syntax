@@ -1,5 +1,25 @@
 [
   {
+    "id": "v1.0.0-beta.36",
+    "version": "v1.0.0-beta.36",
+    "date": "2027-01-02",
+    "name": "Lenses, Light and pH",
+    "by": ["jacubDev"],
+    "changes": [
+      {
+        "title": "Larger PhET Pictures",
+        "text": "In some PhET questions, the lens or beaker fills the picture.",
+        "icon": "simulation"
+      },
+      {
+        "title": "Type or Drag",
+        "text": "Type a number under some PhET pictures, or drag the picture.",
+        "icon": "answer"
+      }
+    ],
+    "fixes": ["A wrong PhET answer can say what the light or water did."]
+  },
+  {
     "id": "v1.0.0-beta.34",
     "version": "v1.0.0-beta.34",
     "date": "2027-01-02",

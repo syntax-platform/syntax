@@ -62,6 +62,10 @@ function ours({ view, names }: Inside): Ours {
 /** The beaker and the scale. The level of the liquid is pulled, which adds water or takes it away again. */
 const beaker: Stage = {
   held: ['water'],
+  // Its beaker starts half full here, and water only goes in.
+  lacks: ({ words, set: { amount }, goal: { volume } }) => /\b(the|a|water|open|close|left|right|blue) taps?\b(?! water)|\b(faucets?|valves?|dropper|probe)\b|\bdrain (the|it|some|out|until)\b|\bthe (ph )?meter\b|drop-?down|\blist\b|\bmenu|reset|\bbuttons?\b|\bslider/i.test(words)
+    || (typeof volume === 'number' ? volume : (volume as { to?: number } | undefined)?.to ?? FULL) < (typeof amount === 'number' ? amount : HALF_FULL) / ML,
+  tells: { ph: { ...measured(-1, 15, 'the pH', ph, { near: 0.02 }), misses: made } },
   credit: 'top right',
   picks: ({ liquid, amount }, { liquid: asked, ph }) => (liquid === undefined ? asked === undefined : ph !== undefined && !waterGets(liquid, amount, ph)) ? ['liquid'] : [],
   shows: ({ view }) => {
@@ -154,7 +158,7 @@ export const phScale: Simulation = {
         amount: count(10, HALF_FULL, 'the liquid before any water', (inside, of) => fill(inside, of, has(inside).water), { look: at => has(at).of, unit: ' mL' }),
         water: count(0, FULL - 10, 'the water added', (inside, water) => fill(inside, has(inside).of, water), { look: at => has(at).water, unit: ' mL' }),
       },
-      tells: { ph: { ...measured(-1, 15, 'the pH', ph, { near: 0.02 }), misses: made }, volume },
+      tells,
     },
     micro: {
       n: 2, title: 'Micro',
