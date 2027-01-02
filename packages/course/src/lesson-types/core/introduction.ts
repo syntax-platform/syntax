@@ -14,7 +14,7 @@ const spoken = (what: string) => z.string().trim().min(1).max(420, 'Keep each pa
 
 export const introductionInput = z.strictObject({
   title: z.string().trim().min(1).max(60).describe('The question the page answers: "What Is Trigonometry?"'),
-  case: spoken('One real thing from their life where the subject is at work, with its numbers or names.'),
+  case: spoken('One real thing from their life where the subject is at work, with its numbers or names. At most 40 words.'),
   what: spoken('What the subject is, said from that case, and what people use it for.'),
   course: spoken('What they will be able to do at the end, and how the course gets them there.'),
 })
@@ -23,8 +23,8 @@ export type IntroductionInput = z.infer<typeof introductionInput>
 /** The page in the order it is read, a paragraph for each part. */
 export const introductionText = ({ case: real, what, course }: IntroductionInput): string => [real, what, course].join('\n\n')
 
-/** How many words it is: 20 to 45 seconds of listening. */
-export const INTRODUCTION_WORDS = { least: 50, most: 110 } as const
+/** How many words it is: 20 to 40 seconds of listening. */
+export const INTRODUCTION_WORDS = { least: 50, most: 100 } as const
 
 export const introductionType: LessonType<IntroductionInput> = {
   kind: 'introduction',
