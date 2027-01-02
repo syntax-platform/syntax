@@ -3,8 +3,6 @@ import { Ellipsis, LayoutGrid, Plus, Trash2 } from 'lucide-react'
 import { MenuItem, MenuPanel } from '../ui/menu'
 
 const ALL = 'All'
-/** What people say, where a subject's own name is another word. */
-const SAID: Record<string, string> = { Computing: 'Coding' }
 
 /** The subjects of your courses over the list, and what can be done with all of them. */
 export function LibraryTop({ subjects, active, onPick, showsAll, onShowAll, onRemove, onAdd }: {
@@ -44,7 +42,7 @@ export function LibraryTop({ subjects, active, onPick, showsAll, onShowAll, onRe
       <div ref={line} className="sx-library-subjects" role={subjects.length ? 'tablist' : undefined} aria-label={subjects.length ? 'Subjects' : undefined} onKeyDown={onKeyDown}>
         {subjects.length > 0 && tabs.map(subject => (
           <button key={subject ?? ALL} type="button" role="tab" aria-selected={subject === active} tabIndex={subject === active ? 0 : -1} data-testid={`library-subject-${(subject ?? ALL).toLowerCase().replace(/[^a-z0-9]+/g, '-')}`} onClick={() => onPick(subject)}>
-            {subject ? SAID[subject] ?? subject : ALL}
+            {subject ?? ALL}
           </button>
         ))}
       </div>

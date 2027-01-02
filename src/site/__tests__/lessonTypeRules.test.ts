@@ -90,7 +90,7 @@ it('shows every offered lesson type in Dev, where it is judged', () => {
 
 it('has skills that are short and name only files that are there', () => {
   const root = path.resolve(__dirname, '../../..')
-  for (const skill of ['lesson-types', 'plan-lesson-type', 'build-lesson-type', 'lay-out-lesson', 'judge-lesson-type', 'remove-lesson-type']) {
+  for (const skill of ['lesson-types', 'find-a-library', 'plan-lesson-type', 'build-lesson-type', 'lay-out-lesson', 'judge-lesson-type', 'remove-lesson-type']) {
     const text = readFileSync(path.join(root, '.claude/skills', skill, 'SKILL.md'), 'utf8')
     expect(text.split(/\s+/).length, `${skill} is read whole, so it stays under 900 words`).toBeLessThan(900)
     const named = [...text.matchAll(/`([\w@./-]+)`/g)].map(([, name]) => name!)

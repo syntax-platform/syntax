@@ -109,7 +109,7 @@ export const Course = z
     description: z.string().max(280, 'A description is at most 280 characters.').optional(),
     /** Up to three plain sentences on the back of the course card. */
     facts: z.array(Fact).max(3, 'A course has at most 3 facts.').optional(),
-    subject: z.string().max(40).optional().describe('What it is about: a type like "Math", or its subtype when one truly fits, like "Algebra".'),
+    subject: z.string().max(40).optional().describe('What it is about: a subject like "Math", or its topic when one truly fits, like "Algebra".'),
     /** Who it is for (level.ts). It is not `levelSize`, which only groups lessons on the path. */
     level: z.enum(LEVELS, { message: `"level" is one of: ${LEVELS.join(', ')}.` }).optional(),
     author: z.string().max(80).optional(),

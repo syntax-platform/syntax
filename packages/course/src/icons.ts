@@ -107,7 +107,7 @@ const ICONS = {
     bolt: 'energy, power, work and energy, kinetic energy, electric power, conservation of energy',
     hammer: 'force, forces, newton, laws of motion, simple machines, lever, levers, building things, carpentry, tools | physics, motion',
   },
-  Computing: {
+  Coding: {
     loop: 'loop, loops, for loop, while loop, repeating, repeat, repeating code, iteration, iterate, range',
     'if-else': 'if, if else, conditional, conditionals, condition, conditions, decision, decisions, branching, boolean, booleans, true or false',
     function: 'function, functions, f x, domain, domain and range, parameters, return value, methods, method, inverse function, composing functions',
@@ -252,7 +252,7 @@ export const ICON_NAMES = Object.keys(wordsFor) as IconName[]
 export const isIcon = (name: unknown): name is IconName => typeof name === 'string' && Object.hasOwn(wordsFor, name)
 
 const OF_SUBJECT: Record<SubjectShelf, IconName> = {
-  Math: 'plus-minus', English: 'open-book', Science: 'flask', Computing: 'braces', History: 'landmark', Geography: 'globe',
+  Math: 'plus-minus', English: 'open-book', Science: 'flask', Coding: 'braces', History: 'landmark', Geography: 'globe',
   Languages: 'translate', Arts: 'palette', Business: 'briefcase', Other: 'open-book',
 }
 

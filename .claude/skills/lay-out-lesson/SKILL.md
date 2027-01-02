@@ -35,7 +35,8 @@ Judge at **414 by 714** and **375 by 553**: what Safari leaves on the owner's ph
   word.
 - **One step at a time.** Show what this step needs, and the rest when it is pressed for. The page that held a whole problem
   was refused three times in a day for being dense.
-- **The picture has at least 30% of the height.**
+- **The picture is larger than everything that is pressed, together**, and has at least 30% of the height. What changes it
+  stands right under it.
 - **Everything pressed is 44 by 44 px or more**, with 8 px between. A hole in a program counts, and so does a small round
   button.
 - **Nothing to press is under the button.** A page that is read may scroll, but the keys or answers must be in view. We had a

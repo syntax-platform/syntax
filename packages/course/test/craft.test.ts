@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { checkCourse, craftProblems, craftProblemsAdded, mixChoices, spellOut, upgradeCourse, type CourseDoc, type PageDoc } from '../src/index.js'
 import { courseLessonTypes } from '../src/parts/index.js'
 import { workPage } from '../src/work/index.js'
-import { LESSON_TYPES, offeredOf } from '../src/offered.js'
+import { LESSON_TYPES, offeredOf } from '../src/index.js'
 
 const lessonTypes = courseLessonTypes()
 const read = (id: string, body = 'A loop runs its body again and again.') => ({ id, kind: 'text', input: { body } }) as PageDoc
@@ -57,6 +57,9 @@ describe('craftProblems', () => {
     expect(codes(ask('a', { prompt: 'What does this program print?' }))).toEqual(['code-not-shown'])
     expect(codes(ask('a', { prompt: 'What does this print?\n\n```java\nSystem.out.println("Hi");\n```' }))).toEqual(['fence-in-question'])
     expect(codes({ ...ask('a'), before: [{ text: 'word '.repeat(96) }] })).toEqual(['page-heavy'])
+    const sheet = { id: 's', kind: 'solution', input: lessonTypes.get('solution')!.example } as PageDoc
+    expect(codes({ ...sheet, before: [{ text: 'A candle is 4 cm tall.' }] })).toEqual(['before-not-shown'])
+    expect(codes(sheet)).toEqual([])
     const many = { id: 'm', kind: 'match-pairs', input: lessonTypes.get('match-pairs')!.example } as PageDoc
     expect(codes(ask('a'), many, ask('c'), ask('d'))).toEqual(['only-choosing'])
     expect(codes(read('a', 'Java runs on:\n\n• phones\n• servers\n• games'))).toEqual([])

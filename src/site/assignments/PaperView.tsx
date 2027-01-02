@@ -13,7 +13,7 @@ import type { SetTools, Tools } from './tools'
 import type { PaperWork } from './usePaper'
 import { Words, type WordsHandle } from './Words'
 
-const KIND_WORDS: Record<BlockKind, string> = { maths: 'Maths', words: 'Words', drawing: 'Drawing' }
+const KIND_WORDS: Record<BlockKind, string> = { maths: 'Math', words: 'Words', drawing: 'Drawing' }
 const GROUND_WORDS: [Ground, string][] = [['grid', 'Grid'], ['lines', 'Lines'], ['plain', 'Plain']]
 /** What a line of working uses most, and everything else a keyboard lacks. */
 const SIGNS = [['fraction', 'squared', 'root', '×']]
@@ -103,7 +103,7 @@ export function PaperView({ work: { paper, change }, tools, setTools, phone }: {
     switch (block.kind) {
       case 'maths': return <>
         <MathsLine entry={block.entry} active={here} low={here && low} setLow={setLow} handle={hold(block.id)}
-          placeholder={i === 0 ? (hand ? 'Press here to type maths' : 'Type your working, like y = 3/4 x + 2') : 'Maths'}
+          placeholder={i === 0 ? (hand ? 'Press here to type math' : 'Type your working, like y = 3/4 x + 2') : 'Math'}
           onFocus={begin} onInside={setInside}
           onChange={entry => setBlock(block.id, was => ({ ...was, entry }) as Block, `maths-${block.id}`)}
           onEnter={() => add('maths', block.id)} onEmpty={() => giveUp(block.id)} onLeave={way => step(block.id, way)} />
@@ -159,7 +159,7 @@ export function PaperView({ work: { paper, change }, tools, setTools, phone }: {
             </BlockRow>
           ))}
           <div className="sx-asg-add" role="group" aria-label="Add to the paper">
-            <button type="button" data-testid="add-maths" onClick={() => add('maths', null)}><MathsSign />Maths</button>
+            <button type="button" data-testid="add-maths" onClick={() => add('maths', null)}><MathsSign />Math</button>
             <button type="button" data-testid="add-words" onClick={() => add('words', null)}><Type size={18} strokeWidth={2} aria-hidden="true" />Words</button>
             <button type="button" data-testid="add-drawing" onClick={() => add('drawing', null)}><PenLine size={18} strokeWidth={2} aria-hidden="true" />Drawing</button>
           </div>

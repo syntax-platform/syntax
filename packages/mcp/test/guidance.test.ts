@@ -12,8 +12,6 @@ const file = (path: string) => readFileSync(new URL(`../guidance/${path}`, impor
 
 const HISTORY = `# History
 
-Only: the First World War, the Second World War (Hitler, D-Day)
-
 ## How a History Idea Climbs
 
 - What they meet first, then next.
@@ -32,8 +30,9 @@ for (const name of readdirSync(new URL('../guidance/subjects', import.meta.url))
 })
 
 it('opens a subject with one file', () => {
-  const { subject, problems } = readSubject('history', HISTORY)
+  const { subject: whole, problems } = readSubject('history', HISTORY)
   assert.deepEqual(problems, [])
+  const subject = { ...whole, only: [{ said: 'the First World War', words: ['the First World War'] }, { said: 'the Second World War', words: ['the Second World War', 'Hitler', 'D-Day'] }] }
   assert.equal(closedPlan({ subject: 'history', topic: 'How Hitler came to power' }, SUBJECTS)?.error.includes('does not make'), true)
   const open = [...SUBJECTS, subject]
   assert.equal(closedPlan({ subject: 'History', topic: 'How Hitler came to power' }, open), null)
@@ -49,10 +48,10 @@ it('says in plain words what is wrong with a subject file', () => {
   const wrong = (key: string, text: string, offers = ALL_OFFERED) => readSubject(key, text, offers).problems.join('\n')
   const cases: [string, string, RegExp][] = [
     ['history', HISTORY.replace('# History\n', ''), /^history\.md has no title\. Start the file with "# " and the name of the subject\./],
-    ['histroy', HISTORY, /^History has the title "History", and its file is "histroy\.md"\. Give both the same name\.$/],
+    ['histroy', HISTORY, /^History is not a subject of Syntax yet\. Add "histroy" to lesson-types\/subjects\.ts first\.$/],
+    ['history', HISTORY.replace('# History', '# The Past'), /^The Past has the title "The Past", and Syntax calls it "History"\. Give both the same name\.$/],
     ['Film History', HISTORY.replace('# History', '# Film History'), /Name the file with small letters and hyphens, like "film-history\.md"/],
-    ['history', HISTORY.replace('Only:', 'Topics:'), /^History has a line above its first heading that Syntax does not know: "Topics: the First World War/],
-    ['history', HISTORY.replace(/Only:.*/, 'Only:'), /^History says "Only:" and nothing after it\. Fill it in, or take the line out\.$/],
+    ['history', HISTORY.replace('# History\n', '# History\n\nOnly: the First World War\n'), /^History has a line above its first heading: "Only: the First World War"/],
     ['history', HISTORY.replace(/## Rules[\s\S]*(?=## Topic)/, ''), /^History needs two parts/],
     ['history', HISTORY.replace('- What is different here.', ''), /^History has nothing under "## Rules for History"\./],
     ['history', HISTORY.replace('## Rules for History', '## How a History Idea Climbs'), /twice\.$/],
@@ -103,6 +102,6 @@ it('describes every tool, names only tools there are, and never shouts', () => {
 })
 
 it('finds a subject by its file', () => {
-  assert.equal(subjectOf('maths')?.name, 'Maths')
+  assert.equal(subjectOf('maths')?.name, 'Math')
   assert.equal(subjectOf('guitar'), undefined)
 })

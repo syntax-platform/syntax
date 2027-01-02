@@ -17,7 +17,7 @@ describe('Planet category registry', () => {
   it('provides built-in categories with two-letter initials and cover hue tokens', () => {
     const names = BUILTIN_CATEGORIES.map(c => c.name)
     expect(names).toEqual(
-      expect.arrayContaining(['Math', 'Computing', 'Logic', 'Data', 'Physics', 'Science', 'Design', 'Systems']),
+      expect.arrayContaining(['Math', 'Coding', 'Logic', 'Data', 'Physics', 'Science', 'Design', 'Systems']),
     )
     for (const cat of BUILTIN_CATEGORIES) {
       expect(cat.initials).toMatch(/^[A-Z0-9]{2}$/)

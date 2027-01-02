@@ -5,7 +5,7 @@ import { z } from 'zod'
 import type { LessonType } from '../../../lesson-types.js'
 import { readingsOf, type Screen, type Simulations, type Thing } from './define.js'
 import { cannotWant, factsInWords, goalInWords, meets, missInWords, nameOf } from './goal.js'
-import { typedIn } from './steady.js'
+import { controlsIn } from './steady.js'
 
 const named = (names: Iterable<string>) => [...names].map(name => `"${name}"`).join(', ')
 /** What a thing can be, as an author writes it. */
@@ -72,6 +72,8 @@ const inputFor = (simulations: Simulations) => shape.superRefine((input, ctx) =>
     if (!thing) { opensThere = false; wrong(['goal', name], `"${screen.title}" cannot be checked for "${name}". It can be checked for: ${named(Object.keys(readings))}.`); continue }
     const trouble = cannotWant(thing, wanted)
     if (trouble) { opensThere = false; wrong(['goal', name], `"${name}", ${thing.says}, ${trouble}.`) }
+    const never = thing.never?.({ ...screen.starts, ...input.set })
+    if (never) wrong(['goal', name], never)
     const start = input.set?.[name]
     if (start === undefined || Array.isArray(start) || trouble || !meets(thing, wanted, start)) opensThere = false
   }
@@ -96,11 +98,18 @@ const tidied = (simulations: Simulations) => <Sent extends Record<string, unknow
   return { ...sent, goal: goals, ...(Array.isArray(hide) ? { hide: hide.filter(canGo) } : {}) }
 }
 
-/** What can be typed on a page whose question needs a decimal, in the learner's words, or nothing. */
-export function typedIntoScreen(screen: Screen, { goal, hide }: SimulationInput): { label: string; unit: string; from: number; to: number } | undefined {
-  const thing = screen.set?.[typedIn(screen, goal, hide) ?? '']
-  return thing?.kind === 'number' ? { label: nameOf(thing).replace(/^the (.)/, (_, letter: string) => letter.toUpperCase()), unit: thing.unit.trim(), from: thing.from, to: thing.to } : undefined
-}
+/** Something a learner types or chooses under the picture, in the words of a learner. */
+export type Control = { name: string; label: string } & ({ unit: string; from: number; to: number } | { of: readonly string[] })
+export const controlsOfScreen = (screen: Screen, input: SimulationInput): Control[] => screen.stage?.line ? [] : controlsIn(screen, input).flatMap((name): Control[] => {
+  const thing = screen.set![name]!
+  const said = { name, label: (thing.called?.({ ...screen.starts, ...input.set }) ?? nameOf(thing)).replace(/^the (.)/, (_, letter: string) => letter.toUpperCase()) }
+  return thing.kind === 'number' ? [{ ...said, unit: thing.unit.trim(), from: thing.from, to: thing.to }] : thing.kind === 'choice' ? [{ ...said, of: thing.of }] : []
+})
+
+/** The line under the picture, where the screen has one. Each number in it goes from 0 to what its own setting allows. */
+export const lineOfScreen = ({ stage, starts, set: things = {} }: Screen, { set }: SimulationInput) =>
+  stage?.line?.({ ...starts, ...set }).map(part => ('sign' in part ? part : { ...part, to: (things[part.name] as Thing & { kind: 'number' }).to }))
+export type SimulationLine = NonNullable<ReturnType<typeof lineOfScreen>>
 
 /** `now` is what stood in it at the last look. `touched`: it was changed since it opened, or since it was last wrong. */
 export const SimulationAnswer = z.strictObject({ now: z.record(z.string(), Reading), touched: z.boolean() })
@@ -136,7 +145,7 @@ export function simulationFor({ simulations, advice, ...own }: OfSubject) {
         const goals = goalsOf(input)
         if (!goals.some(({ name }) => name in now)) return { outcome: 'undecided', note: 'The simulation did not answer. Press Check again.' }
         const missed = goals.find(({ name, wanted, thing }) => !meets(thing, wanted, now[name]))
-        return missed ? { outcome: 'wrong', note: missInWords(missed.thing, missed.wanted, now[missed.name]) } : { outcome: 'right' }
+        return missed ? { outcome: 'wrong', note: missed.thing.misses?.(now) ?? missInWords(missed.thing, missed.wanted, now[missed.name]) } : { outcome: 'right' }
       },
       retry: (_, answer) => ({ ...answer, touched: false }),
       rightWords: input => factsInWords(goalsOf(input).map(({ thing, wanted }) => goalInWords(thing, wanted))),
@@ -144,11 +153,11 @@ export function simulationFor({ simulations, advice, ...own }: OfSubject) {
       everyNote: input => goalsOf(input).map(({ thing, wanted }) => missInWords(thing, wanted, thing.kind === 'number' ? thing.from : thing.kind === 'choice' ? [...thing.of].sort((a, b) => b.length - a.length)[0]! : thing.kind === 'sum' ? thing.like : false)),
     },
     advice: [
-      'At most one in a lesson. The prompt asks for something they work out before they touch it, never "drag until it fits".',
+      'At most one in a lesson. The prompt asks for something they work out before they touch it, never "drag until it fits". It asks for the same thing that is set, such as how far away the pencil is, and not for what follows from it.',
       '"goal" holds what the prompt asks for, by the names its screen lists. Ask for whole numbers where you can. For "about", give a span: { "from": 33, "to": 38 }.',
       advice,
       '"set" does what is only preparation, and never opens at the goal.',
-      '"steps" say how to go about it, name only what is on that screen, and never give the answer.',
+      '"steps" say how to go about it, name only what is on that screen, and never give the answer. Nothing the question says already: one short step is often enough, such as "The focal length is 60 cm."',
     ],
   }
   return { type, simulations, tidied: tidied(simulations) }

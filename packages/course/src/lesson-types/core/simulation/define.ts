@@ -20,6 +20,9 @@ export interface Inside {
   panel(...words: string[]): Program
   /** Ticks or clears every box with this label. */
   tick(label: string, on: boolean): void
+  /** Whether this may be read now. What the question asks for is worked out first, so it is there as it opens, from a
+   *  Check until something is changed again, and for good once it is right. */
+  seen(name: string): boolean
   /** Chooses the value that PhET calls this. */
   choose(property: Program, name: string): void
 }
@@ -29,7 +32,7 @@ type Said = string
 /** One thing about a simulation that has a value: the slope of the line, the liquid in the beaker, whether the laser is on.
  *  `put` sets it, `look` reads it. What a hand on the screen can change has a `look`, so that a goal can ask for it; null
  *  is that it is not there yet, such as the median of no numbers. */
-interface Ways<Value> { says: Said; put?(inside: Inside, value: Value): void; look?(inside: Inside): Value | null }
+interface Ways<Value> { says: Said; /** What its control is called, where that depends on what the lesson set. */ called?(set: Readonly<Record<string, unknown>>): string; /** What is said when it is not as the goal asks, from all that can be read. */ misses?(now: Readonly<Record<string, unknown>>): string | undefined; /** What is wrong with asking for it after what the lesson set, if it can never be so. */ never?(set: Readonly<Record<string, unknown>>): string | undefined; put?(inside: Inside, value: Value): void; look?(inside: Inside): Value | null }
 export type Thing =
   | ({ kind: 'switch' } & Ways<boolean>)
   | ({ kind: 'number'; from: number; to: number; whole: boolean; unit: string; /** How far off still counts, for a hand that cannot stop on a hundredth. */ near: number } & Ways<number>)
@@ -41,12 +44,12 @@ type Put<Value> = (inside: Inside, value: Value) => void
 type Look<Value> = (inside: Inside) => Value | null
 /** What is read but not set needs no `put`. */
 const NOTHING = undefined
-interface Reading { look?: Look<number>; unit?: string; near?: number }
+interface Reading { look?: Look<number>; unit?: string; near?: number; called?(set: Readonly<Record<string, unknown>>): string }
 
 /** On or off, said as what is true when it is on: "the laser is on". */
 export const onOff = (says: Said, put?: Put<boolean>, look?: Look<boolean>): Thing => ({ kind: 'switch', says, put, look })
 /** A whole number from one to another, said as what it is: "the angle of the laser". */
-export const count = (from: number, to: number, says: Said, put?: Put<number>, { look, unit = '', near = 0 }: Reading = {}): Thing => ({ kind: 'number', from, to, whole: true, says, put, look, unit, near })
+export const count = (from: number, to: number, says: Said, put?: Put<number>, { look, unit = '', near = 0, called }: Reading = {}): Thing => ({ kind: 'number', from, to, whole: true, says, called, put, look, unit, near })
 /** Any number from one to another. */
 export const amount = (from: number, to: number, says: Said, put?: Put<number>, { look, unit = '', near = 0.01 }: Reading = {}): Thing => ({ kind: 'number', from, to, whole: false, says, put, look, unit, near })
 /** Whole numbers, each from one to another, and no more than `most` of them. */
@@ -67,6 +70,47 @@ export const counted = (from: number, to: number, says: Said, look: Look<number>
 export const measured = (from: number, to: number, says: Said, look: Look<number>, more: Omit<Reading, 'look'> = {}) => amount(from, to, says, NOTHING, { look, ...more })
 export const isSo = (says: Said, look: Look<boolean>) => onOff(says, NOTHING, look)
 
+/** The page's own colours, as they are now, each a colour as PhET keeps one: what is under the picture, its lines, its quiet lines, and the two that stand out. */
+export const COLOURS = ['paper', 'ink', 'quiet', 'one', 'two'] as const
+export type Colours = Readonly<Record<(typeof COLOURS)[number], string>>
+const made = new WeakMap<object, { fill: Program; stroke: Program }>()
+/** The colours PhET gave a part before we dressed it, so that it can be dressed again when the page turns light or dark. */
+export function asMade(part: Program): { fill: Program; stroke: Program } {
+  if (!made.has(part)) made.set(part, { fill: part.fill, stroke: part.stroke })
+  return made.get(part)!
+}
+export interface Point { x: number; y: number }
+export interface Box { left: number; top: number; right: number; bottom: number }
+
+/** PhET's drawing by itself, as large as the picture and in our colours. Its panels, buttons and bar are not there: what a
+ *  learner changes is in the drawing, or is one of our controls under it. */
+export interface Stage {
+  /** The parts that stay. All others are left out. */
+  shows(inside: Inside): Program[]
+  /** The piece of it that fills the picture, in the units of PhET's whole screen. */
+  frame(inside: Inside): Box
+  /** All that stands there now, where a hand can send a part of it out of the picture. The picture opens wider to show it. */
+  reaches?(inside: Inside): Box
+  /** Where the thing that is dragged stands, so it stays under the finger while the picture opens wider. */
+  grip?(inside: Inside): Point
+  /** Puts our colours, line widths and sizes on it. `px` is one pixel of the page in its units, so a line can be as thick on a
+   *  phone as on a computer. It is called before every picture, because PhET draws some parts anew. */
+  dress?(inside: Inside, colours: Readonly<Record<keyof Colours, Program>>, px: number): void
+  /** What PhET has no hand for, and is pulled here by our own: where it can be taken hold of, and what a pull that far makes of it. */
+  pulls?: { name: string; holds(inside: Inside, at: Point): boolean; by(from: number, moved: Point): number }
+  /** What else is chosen under the picture, where the lesson left it open. */
+  picks?(set: Readonly<Record<string, unknown>>, goal: Readonly<Record<string, unknown>>): readonly string[]
+  /** A line of writing under the picture with the `held` numbers in it, such as an equation, each part as wide as what is over it. */
+  line?(set: Readonly<Record<string, unknown>>): readonly LinePart[]
+  /** Where the credit stands when the drawing needs the corner at the bottom left. */
+  credit?: 'top right'
+  /** What a hand moves in the drawing itself, by its name in `set`. The first has its number under the picture. */
+  held: readonly string[]
+}
+
+/** A number to set with what it stands in front of, or a sign between two sides. `joined`: a plus stands before it. */
+export type LinePart = { name: string; formula: string; wide: number; joined: boolean } | { sign: string; wide: number }
+
 export interface Screen {
   /** PhET's place for it, counted from 1. */
   n: number
@@ -75,13 +119,17 @@ export interface Screen {
    *  and would say glass where there is water. */
   opens: string
   /** What PhET would pick by chance, so that every learner has the same one. What a lesson sets goes over it. */
-  starts?: Readonly<Record<string, string | number>>
+  starts?: Readonly<Record<string, string | number | boolean | readonly number[]>>
+  /** With it the page shows the drawing alone. Without it, PhET's whole screen. */
+  stage?: Stage
   /** How it can stand when it opens. They are put in this order, so what depends on another comes after it. */
   set?: Readonly<Record<string, Thing>>
   /** What can be read off it besides what `set` names, so that a goal can ask for it. */
   tells?: Readonly<Record<string, Thing>>
   /** Where PhET writes numbers with a decimal. They are whole unless the question needs one. */
   numbers?(inside: Inside): Program[]
+  /** Shows the answer where there are too many settings to try. */
+  solve?(inside: Inside): void
   /** What can be left out, because this lesson does not need it. */
   hide?: Readonly<Record<string, { says: Said; find(inside: Inside): Program; /** What nobody can change once it is left out, by its name in `set` or `tells`. */ holds?: readonly string[] }>>
 }

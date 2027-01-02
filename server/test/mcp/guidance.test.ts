@@ -38,7 +38,7 @@ for (const [name, bullets] of [['openai-mcp', PROVIDERS.chatgpt], ['claude-ai', 
       const taught = await plan({ request: 'ready', ...answers })
       assert.ok(taught.includes(CORE) && taught.length <= 8000, `${taught.length}`)
       for (const text of [school, taught]) assert.equal(bullets ? text.endsWith(`## For You\n\n${bullets}`) : !text.includes('## For You'), true)
-      assert.match(await plan({ subject: 'guitar', topic: 'Chords' }), /does not make courses about this yet, under any subject\. These are open: Coding, Maths and Science \(only .*Do not call plan_course for this again/s)
+      assert.match(await plan({ subject: 'guitar', topic: 'Chords' }), /does not make courses about this yet, under any subject\. These are open: Coding, Math and Science \(only .*Do not call plan_course for this again/s)
     } finally {
       await transport.terminateSession().catch(() => undefined)
       await client.close()
