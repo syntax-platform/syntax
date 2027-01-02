@@ -17,6 +17,7 @@ import { askedOf } from '../core/asked'
 import { Rich } from '../core/Rich'
 import { Asked } from './Asked'
 import { Beside, useSide } from './Beside'
+import { givenShown } from './facts'
 import { finalsIn, isValue, placeOfLine, placesOf, withFinal } from './finals'
 import { keysOf } from './keys'
 import { useLineUp } from './lineUp'
@@ -41,7 +42,7 @@ export function PaperSolution({ page, context, lesson }: { page: PageDoc; contex
   const over = evaluation === 'correct' || evaluation === 'revealed'
   const hand = useMedia('(pointer: coarse)'), side = useSide()
   const places = useMemo(() => placesOf(input), [input])
-  const { given, lines: solution } = workedSolution(input)
+  const { lines: solution } = workedSolution(input), given = givenShown(input, over)
   const signs = useMemo(() => [keysOf(input).signs.flat().filter(sign => IN_ANSWERS.includes(sign))], [input])
   // Once it is solved the lines are the author's, and the learner's own stand beside them.
   const finals = finalsIn(places, evaluation === 'revealed' ? answer.mine ?? [] : answer.lines)
@@ -105,7 +106,7 @@ export function PaperSolution({ page, context, lesson }: { page: PageDoc; contex
   const wrongLine = evaluation === 'incorrect-retry' ? slipIn(input, answer.lines, true)?.line ?? -1 : -1
   const wrong = wrongLine < 0 ? -1 : placeOfLine(places, answer.lines, wrongLine)
   const next = inside ? 'on' : ready() ? 'check' : 'on'
-  const question = <Asked input={input} {...(handTyping ? { onPress: rest } : {})} />
+  const question = <Asked input={input} over={over} {...(handTyping ? { onPress: rest } : {})} />
   const givens = given.length ? given.map((row, i) => <MathsSet key={i} row={row} />) : null
   const drawing = (
     <Suspense fallback={null}>

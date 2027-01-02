@@ -117,8 +117,10 @@ export function drawnPlot(q: PlotInput, a: Values, closed = false): PlotInput {
   const lines = linesOf(q), part = Math.min(partOf(a), lastOf(q)), inks = linesToDraw(q), now = lines[part]
   const done = lines.slice(0, closed ? part + 1 : part)
   const color = (i: number) => inks[i]!.color
-  const full = done.flatMap((line, i) => (same(line.b, 0) ? [] : [{ name: `line${i}`, formula: `(${-line.a / line.b})*x + (${line.c / line.b})`, label: sayLine(line), color: color(i) }]))
-  const upright = done.flatMap((line, i) => (same(line.b, 0) ? [{ shape: 'line' as const, of: [[line.c / line.a, q.y.min], [line.c / line.a, q.y.max]] as [number, number][], label: sayLine(line), color: color(i) }] : []))
+  const isShape = (line: Line) => same(line.b, 0)
+  const one = done.length > 1 && meeting(done[0]!, done[1]!).meet === 2
+  const full = done.flatMap((line, i) => (isShape(line) ? [] : [{ name: `line${i}`, formula: `(${-line.a / line.b})*x + (${line.c / line.b})`, label: sayLine(line), color: color(i) }]))
+  const upright = done.flatMap((line, i) => (isShape(line) ? [{ shape: 'line' as const, of: [[line.c / line.a, q.y.min], [line.c / line.a, q.y.max]] as [number, number][], label: sayLine(line), color: color(i), ...(one && i ? { dashed: true } : {}) }] : []))
   const point = (name: string, [x, y]: Place, step: number, ink: (typeof INKS)[number], label = '') => ({ name, label, x, y, drag: 'both' as const, step, color: ink })
   const starts = beginning(q, part)
   const graph = { ...page, curves: [...q.curves, ...full], sliders: [] }

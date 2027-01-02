@@ -10,6 +10,8 @@ export interface Hand {
   /** On a line it only goes along it: how that line runs, in degrees. */
   turn?: number
   label?: string
+  /** What the help calls it. */
+  part?: string
   color?: string
   now?: string
   onKey?: (event: KeyboardEvent<HTMLElement>) => void
@@ -28,6 +30,7 @@ export function Handles({ hands, held, sign, onTake, onFocus }: {
         <Handle
           key={hand.id}
           data-color={hand.color}
+          data-part={hand.part}
           at={hand}
           way={hand.way}
           turn={hand.turn}

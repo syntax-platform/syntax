@@ -205,7 +205,7 @@ function TypedSolution({ page, context }: { page: PageDoc; context: PageContext 
   useLineUp(paper, shown, active, over, side)
   useLineUp(asks, side)
 
-  const question = <Asked input={input} {...(handTyping ? { onPress: rest } : {})} />
+  const question = <Asked input={input} over={over} {...(handTyping ? { onPress: rest } : {})} />
   const sheetOf = (top: ReactNode) => (
     <>
       <div ref={paper} className="sx-sol-paper" data-testid="solution-sheet" onBlur={event => {

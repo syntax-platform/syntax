@@ -5,7 +5,7 @@ import { clamp, countSize, format, isSmall, rulesOf, type View } from './view'
 
 const ARROW = 'M0 0L-10 -5.5V5.5Z'
 
-export const Plane = memo(function Plane({ view, grid }: { view: View; grid: boolean }) {
+export const Plane = memo(function Plane({ view, grid, names }: { view: View; grid: boolean; /** What the help calls the two axes. */ names?: { across: string | null; up: string | null } }) {
   const { left, right, top, bottom, sx, sy, figure } = view
   const { across, up } = rulesOf(view)
   const axisX = clamp(sx(0), left, right)
@@ -18,7 +18,8 @@ export const Plane = memo(function Plane({ view, grid }: { view: View; grid: boo
         {up.lines.filter(y => y !== 0).map(y => <path key={`y${y}`} data-between={up.numbered.includes(y) ? undefined : ''} d={`M${left} ${sy(y)}H${right}`} />)}
       </g> : null}
       <g className="sx-plot-axes">
-        <path d={`M${left} ${axisY}H${right}M${axisX} ${bottom}V${top}`} />
+        <path data-part={names?.across ?? undefined} d={`M${left} ${axisY}H${right}`} />
+        <path data-part={names?.up ?? undefined} d={`M${axisX} ${bottom}V${top}`} />
         {/* A line of the grid marks its own place on the axis. */}
         {grid && !figure ? null : <path d={across.lines.filter(x => x !== 0 && sx(x) !== axisX).map(x => `M${sx(x)} ${axisY - tick}v${2 * tick}`).join('') + up.lines.filter(y => y !== 0 && sy(y) !== axisY).map(y => `M${axisX - tick} ${sy(y)}h${2 * tick}`).join('')} />}
         <path className="sx-plot-arrow" d={ARROW} transform={`translate(${right + 8} ${axisY})`} />

@@ -1,6 +1,10 @@
 // A story of numbers, one fact at a time: each sentence by itself, its numbers seen first, and what a letter stands for set
 // beside the letter. The words are the author's. Only where they stand is ours.
+import { workedSolution, type SolutionInput } from '@syntax-platform/course/parts'
 import { askedOf, sentences } from '../core/asked'
+
+/** What is given with the question. Equations the learner has to write come once the page is over. */
+export const givenShown = (input: SolutionInput, over: boolean) => (input.hideGiven && !over ? [] : workedSolution(input).given)
 
 export type Fact = { say: string } | { letter: string; means: string }
 export interface Story { facts: Fact[]; ask: string; after: string }

@@ -44,7 +44,7 @@ export function DrawPage({ input, context }: { input: PlotInput; context: PageCo
             {met ? (
               <li className="sx-draw-line sx-draw-met" data-color="violet" data-state="now">
                 <span className="sx-draw-ink"><Sign of="tick" /></span>
-                <Rich text={met.startsWith('(') ? `$${met}$` : met} />
+                <Rich text={met.startsWith('(') ? `$${met.replace('\u00a0', ' ')}$` : met} />
               </li>
             ) : null}
           </ol>

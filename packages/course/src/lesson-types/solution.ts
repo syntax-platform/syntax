@@ -16,6 +16,7 @@ export const solutionFixes = {
   'solution-find': 'End "solution" with a line for each letter in "find", such as "x = 2" and "y = 3".',
   'solution-letter': 'Say in "prompt" what the letter stands for: "Let $h$ be the height in metres."',
   'solution-places': 'End "solution" with the answer rounded as the question asks.',
+  'solution-hidden': 'Put the equations the learner has to write in "given", or leave "hideGiven" out.',
   'solution-mistake': 'Write a line that is wrong, as the learner would write it, or take this mistake out.',
 }
 
@@ -25,6 +26,8 @@ const line = z.string().min(1).max(120)
 export interface SolutionInput {
   prompt: string
   given?: string[]
+  /** The learner writes these equations too, so they are shown only once the page is over. */
+  hideGiven?: boolean
   find: string[]
   solution: string[]
   mistakes?: { line: string; say: string }[]
@@ -66,8 +69,8 @@ export function workedSolution(input: SolutionInput): Worked {
 }
 
 /** Whether the question, or what is given, has this letter in it. "a" and "I" are words as well. */
-function isNamed(letter: string, { prompt, given = [] }: Pick<SolutionInput, 'prompt' | 'given'>): boolean {
-  const maths = [...prompt.match(/\$[^$]+\$/g) ?? [], ...given].join(' ').replace(/\\?[a-z]{2,}/gi, ' ')
+function isNamed(letter: string, { prompt, given = [], hideGiven }: Pick<SolutionInput, 'prompt' | 'given' | 'hideGiven'>): boolean {
+  const maths = [...prompt.match(/\$[^$]+\$/g) ?? [], ...(hideGiven ? [] : given)].join(' ').replace(/\\?[a-z]{2,}/gi, ' ')
   return maths.includes(letter) || new RegExp(/[ai]/i.test(letter) ? `\\b(?:let|find|call) ${letter}(?=\\s*(?:and|be|,|\\.|$))` : `\\b${letter}\\b`, 'i').test(prompt)
 }
 const COUNTS: Record<string, number> = { one: 1, two: 2, three: 3 }
@@ -79,6 +82,7 @@ function roundedTo(prompt: string): number | undefined {
 const input = z.strictObject({
   prompt: z.string().min(1).max(500),
   given: z.array(line).min(1).max(4).optional(),
+  hideGiven: z.boolean().optional(),
   find: z.array(z.string().regex(/^[a-zA-Z]$/, 'Name each letter alone, as in "x".')).min(1).max(3),
   solution: z.array(line).min(2).max(14),
   mistakes: z.array(z.strictObject({ line, say: z.string().min(1).max(200) })).max(8).optional(),
@@ -86,6 +90,7 @@ const input = z.strictObject({
   why: z.string().min(1).max(400),
 }).superRefine((page, ctx) => {
   const say = (code: keyof typeof solutionFixes, path: (string | number)[], message: string, fix = solutionFixes[code]) => ctx.addIssue({ code: 'custom', path, message, params: { code, fix } })
+  if (page.hideGiven && !page.given) say('solution-hidden', ['hideGiven'], 'There is nothing to hide: the page has no "given".')
   const read = (text: string, path: (string | number)[]) => rowOf(text) ?? (say('solution-line', path, `"${text}" cannot be read as a line of maths.`), null)
   const rows = [...page.solution.map((text, i) => read(text, ['solution', i])), ...(page.given ?? []).map((text, i) => read(text, ['given', i])), ...(page.mistakes ?? []).map((one, i) => read(one.line, ['mistakes', i, 'line']))]
   if (rows.includes(null)) return
@@ -163,8 +168,16 @@ export function slipIn(page: SolutionInput, lines: readonly Row[], checked = fal
   return { line: at, say: last < 0 ? `Line ${at + 1} does not agree with the question. Read it once more.` : `Line ${last + 1} is right and line ${at + 1} is not, so look at the step between them.` }
 }
 
+/** The equations were the learner's to write. The real ones are never spoken of, only how to find which part went wrong. */
+function intoYourOwn(page: SolutionInput, lines: readonly Row[]): string {
+  const said = answerIn(page, lines), many = page.given!.length > 1
+  const values = inWords(page.find.map(letter => `$${letter} = ${valueLatexOf(valueAt(said[letter]![0]!.as, {}))}$`))
+  return `Put ${values} into your own equation${many ? 's' : ''}. If ${page.find.length > 1 ? 'they fit' : 'it fits'}, ${many ? 'an' : 'the'} equation is wrong. If not, the mistake is in your solving.`
+}
+
 /** What becomes of the question when the learner's numbers are put into it. */
 function putBack(page: SolutionInput, lines: readonly Row[]): string | null {
+  if (page.hideGiven) return intoYourOwn(page, lines)
   const said = answerIn(page, lines), { given } = workedSolution(page)
   const truth = Object.fromEntries(page.find.map(letter => [letter, said[letter]![0]!.as]))
   const at = toldOfLines(given, [truth]).indexOf('wrong')
@@ -187,6 +200,7 @@ function missedBy(page: SolutionInput, lines: readonly Row[]): string {
   const { given, truths } = workedSolution(page), said = answerIn(page, lines)
   const own = lines.filter(one => one.length && toldOfLines([one], truths)[0] === 'wrong').map(one => page.mistakes?.find(mistake => sameLine(readLine(mistake.line), one))).find(Boolean)
   if (own) return own.say
+  if (page.hideGiven) return intoYourOwn(page, lines)
   const several = page.find.length > 1
   const tries: Truth[] = several ? [Object.fromEntries(page.find.map(letter => [letter, said[letter]![0]!.as]))] : said[page.find[0]!]!.map(({ as }) => ({ [page.find[0]!]: as }))
   for (const truth of tries) {
@@ -225,7 +239,7 @@ export const solutionType: LessonType<SolutionInput, SolutionAnswer> = {
   purpose: 'The learner works a whole question out on paper and writes the solution line by line. Syntax looks at each line, shows the first that cannot be true, and ends when every letter has its value.',
   task: 'Work it out',
   input,
-  inWords: () => 'prompt, given?: ["3(x + 2) = 15"], find: ["x"], solution: ["3x + 6 = 15", "3x = 9", "x = 3"], mistakes?: [{ line: "3x + 2 = 15", say }], hints?: [], why. Lines are maths alone. "prompt" says what each letter is. Two answers: "x = 2 or x = 3". Rounded: "h = 5 sin(72) = 4.8"',
+  inWords: () => 'prompt, given?: ["3(x + 2) = 15"], hideGiven?: true, find: ["x"], solution: ["3x + 6 = 15", "3x = 9", "x = 3"], mistakes?: [{ line: "3x + 2 = 15", say }], hints?: [], why. Lines are maths alone. "prompt" says what each letter is. Two answers: "x = 2 or x = 3". Rounded: "h = 5 sin(72) = 4.8"',
   example: {
     prompt: 'Solve the system by substitution.',
     given: ['y = 2x - 1', '3x + 2y = 12'],
@@ -238,6 +252,7 @@ export const solutionType: LessonType<SolutionInput, SolutionAnswer> = {
   advice: [
     'Ask one question that takes three lines or more on paper. For one short answer use keypad.',
     'Name every letter in the question: "Let a be the number of adult tickets".',
+    'On the last page of a word problem the learner writes the equations too, as on a test: put them in "given" and add "hideGiven": true. They are shown once the page is over.',
     'Write the whole solution, one step on each line, and end with each letter alone: "x = 2".',
     'For a rounded answer show both, as in "h = 5 sin(72) = 4.8", and say in the question how to round.',
     'In "mistakes" put the wrong lines people really write, each with a reply of two short sentences: what they did, then what to do with that line. "You took 1 from the right side only. Take 1 from the left side too, and the two sides stay equal."',

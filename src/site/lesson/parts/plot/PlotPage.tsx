@@ -3,7 +3,7 @@
 // (lesson-types/plot.ts); this file turns them into places on the plane and hands into numbers.
 import { memo, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 import { flushSync } from 'react-dom'
-import { CURVE_COLORS, drawsAnswer, GraphShown, captionAt, curvesAt, equationAt, everyEquation, everyRatio, ratiosAt, graphInWords, landingOnGraphInWords, landsOnGraph, withAnswer, movesOf, plotInput, pointsMet, dragEnds, settled, shapesAt, startValues, type Follows, type GraphAnswer, type PlotInput, type Said } from '@syntax-platform/course'
+import { CURVE_COLORS, drawsAnswer, GraphShown, captionAt, curvesAt, equationAt, everyEquation, everyRatio, ratiosAt, graphInWords, landingOnGraphInWords, landsOnGraph, withAnswer, movesOf, plotInput, planeNames, pointsMet, dragEnds, settled, shapesAt, startValues, type Follows, type GraphAnswer, type PlotInput, type Said } from '@syntax-platform/course'
 import type { AnswerLook, PageAnswer, PageContext } from '../../../course/pageTypes'
 import { prefersReducedMotion } from '../../../core/theme/reducedMotion'
 import { useDrag } from '../core/drag'
@@ -351,6 +351,11 @@ export function Plot({ input, context, large, inked: byRow, fills, taps, small, 
   const seenAt = (name: string) => { const { x, y } = standing(name, leaned); return { x: sx(x), y: sy(y) } }
   const seenNow = useRef(seenAt)
   useLayoutEffect(() => { seenNow.current = seenAt })
+  const names = useMemo(() => planeNames(input), [input])
+  const pointPart = (name: string) => names.points[input.points.findIndex(point => point.name === name)] ?? undefined
+  const sliderPart = (name: string) => names.sliders[input.sliders.findIndex(slider => slider.name === name)] ?? undefined
+  /** A handle or its point, by the name it has here. */
+  const partOf = (name: string) => (name.startsWith('on ') ? sliderPart(name.slice(3)) : pointPart(name))
   const grips: Hand[] = locked ? [] : gripped.map(name => {
     const place = standing(name, leaned)
     const handle = handles.find(item => `on ${item.slider}` === name)
@@ -361,6 +366,7 @@ export function Plot({ input, context, large, inked: byRow, fills, taps, small, 
       x: sx(place.x),
       y: sy(place.y),
       color: point?.color,
+      part: partOf(name),
       way: handle ? (handle.way === 'up' ? 'y' : 'x') : point!.on ? 'x' : moves!.x && moves!.y ? 'both' : moves!.x ? 'x' : 'y',
       ...(point?.on ? { turn: slantAt(curvesAt(input, drawn)[point.on]!, place.x, view.scale) } : {}),
       ...(point ? {
@@ -642,17 +648,18 @@ export function Plot({ input, context, large, inked: byRow, fills, taps, small, 
   const hover = (key: string, color?: string) => (several ? { onPointerEnter: () => { if (!held) setNear(tied(key, color)) }, onPointerLeave: () => setNear(null) } : {})
 
   const lineOfShape = ({ key, color, art, shape }: (typeof shapes)[number]) => (
-    <g key={key} className="sx-plot-line" data-shape={shape.shape} data-color={color} data-typed={(key.startsWith('s') && follows?.shapes.includes(Number(key.slice(1)))) || undefined} data-back={back(key, color)} data-dotted={art.dotted || undefined} data-dashed={('dashed' in shape && shape.dashed) || undefined} data-plain={(figure && !art.labels.length) || undefined} {...hover(key, color)}>
+    <g key={key} className="sx-plot-line" data-part={/^s\d/.test(key) ? names.shapes[Number(key.slice(1))] ?? undefined : undefined} data-shape={shape.shape} data-color={color} data-typed={(key.startsWith('s') && follows?.shapes.includes(Number(key.slice(1)))) || undefined} data-back={back(key, color)} data-dotted={art.dotted || undefined} data-dashed={('dashed' in shape && shape.dashed) || undefined} data-plain={(figure && !art.labels.length) || undefined} {...hover(key, color)}>
       {'dashed' in shape && shape.dashed && onAxis(shape) ? <path className="sx-plot-under" d={art.line} /> : null}
       {art.circle ? <circle cx={art.circle.x} cy={art.circle.y} r={art.circle.r} /> : <path d={art.line} />}
     </g>
   )
   /** In a figure a curve is the path a corner rides, so it passes behind the sides. */
+  const paths = samples.map(runs => runs.map(pathOf).join(''))
   const lines = input.curves.map((curve, i) => {
-    const d = samples[i]!.map(pathOf).join('')
+    const d = paths[i]!
     const art = <>{several ? <path className="sx-plot-near" d={d} /> : null}<path className="sx-plot-curve" d={d} /></>
     return (
-      <g key={curve.name} className="sx-plot-line" data-color={colors.curves[i]!} data-typed={follows?.curves.includes(curve.name) || undefined} data-back={back(`c${i}`, colors.curves[i])} data-after={curve.after || undefined} data-rail={(!figure && !moving[i] && input.points.some(point => point.on === curve.name)) || undefined} {...hover(`c${i}`, colors.curves[i])}>
+      <g key={curve.name} className="sx-plot-line" data-part={names.curves[i] ?? undefined} data-over={(d && paths.indexOf(d) < i) || undefined} data-color={colors.curves[i]!} data-typed={follows?.curves.includes(curve.name) || undefined} data-back={back(`c${i}`, colors.curves[i])} data-after={curve.after || undefined} data-rail={(!figure && !moving[i] && input.points.some(point => point.on === curve.name)) || undefined} {...hover(`c${i}`, colors.curves[i])}>
         {curve.after && over && !wasOver ? <Run lines={samples[i]!} clip={`url(#${id}clip)`} wide={view.right - view.left}>{art}</Run> : art}
       </g>
     )
@@ -680,7 +687,7 @@ export function Plot({ input, context, large, inked: byRow, fills, taps, small, 
               </g>
             ) : null)}
           </g>
-          {bare ? null : <Plane view={view} grid={figure ? !!input.grid : input.grid !== false} />}
+          {bare ? null : <Plane view={view} names={names} grid={figure ? !!input.grid : input.grid !== false} />}
           {meeting ? <path className="sx-plot-meeting" d={meeting.map(pathOf).join('')} aria-hidden="true" /> : null}
           {/* The arc of an angle at the edge is whole. */}
           <g clipPath={`url(#${id}arcs)`}>{figure ? null : shapes.filter(({ shape }) => shape.shape === 'angle').map(lineOfShape)}</g>
@@ -698,7 +705,7 @@ export function Plot({ input, context, large, inked: byRow, fills, taps, small, 
             const met = mark && given && input.curves.some(curve => Math.abs(sy(curves[curve.name]?.(at) ?? NaN) - y) < 3)
             const sign = signOf(point)
             return (
-              <g key={name} className="sx-plot-point" data-color={color} data-sign={sign} data-moves={!given || undefined} transform={`translate(${x} ${y})`}>
+              <g key={name} className="sx-plot-point" data-part={partOf(name)} data-color={color} data-sign={sign} data-moves={!given || undefined} transform={`translate(${x} ${y})`}>
                 {met || sign === 'right' ? <circle className="sx-plot-ring" r={13} /> : null}
                 {sign ? <g className="sx-plot-ball"><circle r={13} /><path d={signPath(sign)} /></g> : <circle className="sx-plot-dot" r={sparse ? 6.5 : 6} />}
               </g>
@@ -738,7 +745,7 @@ export function Plot({ input, context, large, inked: byRow, fills, taps, small, 
             })}
           </g>
         </svg>
-        {picks ? <Picks picks={picks} places={input.points.map(({ x, y }) => ({ x: sx(x), y: sy(y) }))} closed={locked} /> : taps?.length === input.points.length ? <Picks quiet picks={taps} places={input.points.map(({ x, y }) => ({ x: sx(x), y: sy(y) }))} closed={false} /> : <Handles hands={grips} held={shown} sign={mark === 'wrong' ? 'wrong' : undefined} onTake={take} onFocus={setFocused} />}
+        {picks ? <Picks picks={picks.map((pick, i) => ({ ...pick, part: (input.points[i]?.label && names.points[i]) || undefined }))} places={input.points.map(({ x, y }) => ({ x: sx(x), y: sy(y) }))} closed={locked} /> : taps?.length === input.points.length ? <Picks quiet picks={taps} places={input.points.map(({ x, y }) => ({ x: sx(x), y: sy(y) }))} closed={false} /> : <Handles hands={grips} held={shown} sign={mark === 'wrong' ? 'wrong' : undefined} onTake={take} onFocus={setFocused} />}
         </div>
         {words(input.x.label) ? <p className="sx-plot-axis" data-axis="x">{input.x.label}</p> : null}
         {input.caption ? <p className="sx-plot-caption" aria-live="polite">{captionAt(input, values)}</p> : null}
@@ -748,7 +755,7 @@ export function Plot({ input, context, large, inked: byRow, fills, taps, small, 
       {bars.length > 0 ? (
         <div className="sx-plot-sliders sx-part" data-short={longest <= SHORT_NAME ? '' : undefined} style={{ '--name': longest } as CSSProperties}>
           {bars.map(slider => (
-            <Slide key={slider.name} slider={slider} value={values[slider.name]!} using={using === slider.name} locked={locked} sign={mark} cue={cue} onSet={onSet} onUse={setUsing} />
+            <Slide key={slider.name} slider={slider} part={sliderPart(slider.name)} value={values[slider.name]!} using={using === slider.name} locked={locked} sign={mark} cue={cue} onSet={onSet} onUse={setUsing} />
           ))}
         </div>
       ) : null}
@@ -757,8 +764,9 @@ export function Plot({ input, context, large, inked: byRow, fills, taps, small, 
 }
 
 /** Drawn again only when its own number changes: React writes an input's name and type anew each time it draws one. */
-const Slide = memo(function Slide({ slider, value, using, locked, sign, cue, onSet, onUse }: {
+const Slide = memo(function Slide({ slider, part, value, using, locked, sign, cue, onSet, onUse }: {
   slider: PlotInput['sliders'][number]
+  part?: string
   value: number
   using: boolean
   locked: boolean
@@ -770,6 +778,7 @@ const Slide = memo(function Slide({ slider, value, using, locked, sign, cue, onS
   return (
     <Slider
       label={slider.label}
+      called={part}
       says={format(value)}
       min={slider.min}
       max={slider.max}
