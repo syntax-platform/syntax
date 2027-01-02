@@ -50,3 +50,8 @@ it('keeps a price written in words as a price, and leaves what a program prints'
   expect(said('It shows 100 dollars.', { code: 'print("100 dollars")' })).toBe('It shows 100 dollars.')
   expect(said('It shows `100 dollars`.')).toBe('It shows `100 dollars`.')
 })
+
+it('keeps a price in an introduction a price', () => {
+  const opens = { kind: 'introduction', case: 'A taxi asks $3 and then $2 a km.', what: 'It costs $5.', course: ['$4 a ride'] }
+  expect(moneySaid(opens)).toMatchObject({ case: $('A taxi asks £3 and then £2 a km.'), what: $('It costs £5.') })
+})

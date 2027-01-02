@@ -48,7 +48,7 @@ export function dollarsSaid(text: string): string {
  *  where it may be what a program prints, and not inside maths. */
 export const dollarWords = (text: string) => text.split(/(`[^`]*`|\$[^$]*\$)/).map((part, n) => (n % 2 ? part : part.replace(/(?<![\p{L}\d.,$＄])(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(?:-| )dollars?\b/gu, `${DOLLAR}$1`))).join('')
 
-const SAID = new Set(['body', 'prompt', 'why', 'whyRight', 'hint', 'say', 'title', 'after', 'point'])
+const SAID = new Set(['body', 'case', 'what', 'course', 'teach', 'prompt', 'why', 'whyRight', 'hint', 'say', 'title', 'after', 'point'])
 /** What a learner picks. Beside code it may be what a program prints, and that is never reworded. */
 const PICKED = new Set(['label', 'left', 'right', 'answer'])
 
