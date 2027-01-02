@@ -14,7 +14,7 @@ import { mendedPuzzle, withoutClues } from './lesson-types/solve-clues.js'
 import type { LessonTypes } from './lesson-types.js'
 import { isLevel, LEVELS, type Level } from './level.js'
 import { courseNameProblem } from './names.js'
-import { dollarsSaid, moneySaid } from './money.js'
+import { dollarsSaid, hasCode, moneySaid } from './money.js'
 import { closedType, type OpenSubject } from './course-types.js'
 import { shelfOf, subtypeIn, subtypeOf } from './subjects.js'
 import { lookFor } from './icons.js'
@@ -532,18 +532,29 @@ export const linesInWords = (said: string) => said.includes('\\n')
   ? said.split(/(`+[^`]*`+|\$[^$\n]*\$|\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]|"[^"\n]*")/).map((part, n) => (n % 2 ? part : part.replace(/\\n/g, '\n'))).join('')
   : said
 /** Every field of words on a page, wherever it stands: in a choice, a reply to a mistake, a hole, a hint of a test. */
-const WORDS = new Set(['prompt', 'body', 'teach', 'why', 'whyRight', 'hint', 'hints', 'say', 'label', 'step', 'after', 'point', 'left', 'right'])
-/** The words of a page with their typed \n made new lines. Code, answers and what a program prints stay as they are. */
+const WORDS = new Set(['title', 'prompt', 'body', 'teach', 'why', 'whyRight', 'hint', 'hints', 'say', 'label', 'step', 'after', 'point', 'left', 'right', 'case', 'what', 'course'])
+const KEPT_MARKS = /(`+[^`]*`+|\$[^$\n]*\$|\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]|"[^"\n]*")/
+/** "a **variable**—a named box" is "a **variable**, a named box": no long dash is shown. Maths, code and quotes keep theirs. */
+export const withoutDashes = (said: string) => /[\u2014\u2015]| \u2013 /.test(said)
+  ? said.split(KEPT_MARKS).map((part, n) => (n % 2 ? part : part.replace(/\s*[\u2014\u2015]\s*| \u2013 /g, ', ').replace(/,\s*([,.;:!?])/g, '$1').replace(n ? /$^/ : /^, /, ''))).join('')
+  : said
+/** The words of a page with their typed \n made new lines and no long dash. Code, answers and what a program prints stay as they are. */
 function proseLines(sent: unknown): unknown {
-  const input = (sent as Loose)?.input
-  if (!input || typeof input !== 'object') return sent
+  if (!sent || typeof sent !== 'object') return sent
+  // Beside code a choice may be what the program prints, dash and all.
+  const printed = hasCode(JSON.stringify(sent)) ? new Set(['label', 'left', 'right']) : new Set()
   const walk = (value: unknown, name: string): unknown => {
-    if (typeof value === 'string') return WORDS.has(name) ? linesInWords(value) : value
+    if (typeof value === 'string') return !WORDS.has(name) ? value : printed.has(name) ? linesInWords(value) : withoutDashes(linesInWords(value))
     if (Array.isArray(value)) return value.map(one => walk(one, name))
     if (!value || typeof value !== 'object') return value
     return Object.fromEntries(Object.entries(value).map(([key, one]) => [key, walk(one, key)]))
   }
-  return { ...(sent as Loose), input: walk(input, '') }
+  const page = sent as Loose
+  return {
+    ...page,
+    ...(page.input && typeof page.input === 'object' ? { input: walk(page.input, '') } : {}),
+    ...(Array.isArray(page.before) ? { before: page.before.map((part: Loose) => (typeof part?.text === 'string' ? { ...part, text: withoutDashes(part.text) } : part)) } : {}),
+  }
 }
 /** A program that stands in an explanation without its marks is put in them. One line of it may be a sentence, so two or more. */
 const programMarked = (said: string, language: string) => said.includes('```') ? said : said.split(/\n{2,}/)
@@ -826,7 +837,7 @@ export const lessonFixes = {
   'no-graph': 'Put the lines above the question where they have worked out the place, and ask what it means there: "before": [{"plot": {"x": {"min": 0, "max": 10, "label": "x"}, "y": {"min": 0, "max": 10, "label": "y"}, "curves": [{"name": "a", "formula": "x + 1", "label": "First", "color": "blue"}, {"name": "b", "formula": "2x - 1", "label": "Second", "color": "orange"}]}}]. Use the lesson\'s own lines.',
   'input-unseen': 'Show a program with `input()` on a page before this one, and what happens when it runs: "The program stops and waits. You type 5, and `guess` holds the text \"5\"." Then ask.',
   'course-page': 'Begin the course with an introduction: {"kind": "introduction", "title", "case", "what", "course"}, with its picture in "before". It asks nothing. The first thing to do comes after it.',
-  'two-new-in-code': 'Bring one new thing on this page, and the other on a page of its own after it.',
+  'two-new-in-code': 'Bring one new thing on this page. For the other, add two pages after it: an explanation that shows it at work, and a question on it: "at": the next page, "new": true.',
   'asked-before-shown': 'Add an explanation before it that shows a whole example of exactly this, one line for each move: "at": this page, "new": true. Keep this page as it is.',
   'alone-too-soon': 'Keep this program whole, and take nothing out of it. Add a page before it where they write only that part, with the rest of the program there: {"at": this page, "new": true, "kind": "run-code", "code": the program with that part as ___, "holes": [{"answer": that part}]}.',
 } as const

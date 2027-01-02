@@ -185,4 +185,8 @@ it('hands over the steps of a lesson as its pages, with the job the lesson adds 
   const withSteps = { ...plan(), job: 'A playlist app that keeps, counts and plays songs.', lessons: plan().lessons.map(one => ({ ...one, steps, adds: 'Keeping songs in a list.' })) }
   const next = afterLesson(withSteps, 'c1', made(1), lessonTypes)
   holds(next, "The course's job: A playlist app that keeps, counts and plays songs. This lesson adds: Keeping songs in a list.", 'one page for each step below', 'Its steps, one page each', '1. shown: Show two songs in one list', '3. alone: Make a list of three songs')
+  assert.doesNotMatch(next, /No step has them do/)
+  // A method shown and never done alone is named, before the lesson is written.
+  const two = [step('shown', 'Show substitution'), { ...step('shown', 'Show elimination'), teaches: 'elimination' }, { ...step('alone', 'Solve one by substitution'), teaches: 'substitution', uses: ['a list'] }]
+  holds(afterLesson({ ...withSteps, lessons: withSteps.lessons.map(one => ({ ...one, steps: two })) }, 'c1', made(1), lessonTypes), 'No step has them do "elimination" alone. After each, add one question where they do it whole, alone, to the last number.')
 })

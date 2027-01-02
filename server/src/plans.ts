@@ -8,6 +8,7 @@ import { SUBJECTS } from '@syntax-platform/mcp/guidance'
 import { afterLesson, explainAgain, howToPlan, keyOf, planNextUnit, planGoesOn, planKept } from '@syntax-platform/mcp/teach'
 import type { FirstQuestions } from '@syntax-platform/course/first-questions'
 import { NOT_CHECKED } from '@syntax-platform/course/work/apart'
+import { reasonsBeside } from '@syntax-platform/course/work'
 import { bestLooked, joinedPages, LOOK_TRIES, lookedNotes, plainReplies, splitPages, withExplained, withReplies } from '@syntax-platform/course/second-look'
 import { applyCourseOps, checkWholeCourse, createCourse, readCourse, requireRole } from './courses.ts'
 import type { Db } from './db/index.ts'
@@ -288,7 +289,9 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
 
   // Check a lesson as it will sit in the course, so a later lesson is not treated as the opening.
   const judge = async (sentPages: unknown[]) => {
-    const lesson = { id: lessonId, name: planned.name, pages: withoutExtras(tidyPages(sentPages, `${plan.topic} ${plan.name}`), lessonTypes) as LessonDoc['pages'] }
+    const tidied = withoutExtras(tidyPages(sentPages, `${plan.topic} ${plan.name}`), lessonTypes) as LessonDoc['pages']
+    // A worked example gets the reason beside each line where Syntax can prove the move.
+    const lesson = { id: lessonId, name: planned.name, pages: plan.subject === 'maths' ? tidied.map(reasonsBeside) : tidied }
     const unfit = lesson.pages.flatMap((page, n) => {
       const fitted = helpMended(page)
       lesson.pages[n] = fitted.page
