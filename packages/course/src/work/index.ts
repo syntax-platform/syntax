@@ -17,6 +17,7 @@ import { checkWorkspace } from './workspace.js'
 export { checkCode, runCode, shownCodeProblems } from './code.js'
 export { checkKeypad } from './keypad.js'
 export { checkTiles } from './tiles.js'
+export { reasonsBeside, withReasons } from './reasons.js'
 export { checkWorkspace, runWorkspace } from './workspace.js'
 
 const WORKERS: Record<WorkedKind, (raw: unknown) => Checked<unknown>> = {

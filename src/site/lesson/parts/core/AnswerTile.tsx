@@ -82,7 +82,9 @@ export function AnswerTile({ look, closed, role, checked, tabIndex, said, lead, 
   const sign = look ? SIGN[look] : undefined
   const words = said ?? (look ? SAID[look] : undefined)
   const cut = long?.answers.isCut(long.index)
-  const inWords = cut || isFraction(label)
+  // Output on two lines is heard with a pause between them, "Welcome, 4", so that it is not the same as "Welcome 4".
+  const lines = label.includes('\n') && !label.includes('```')
+  const inWords = cut || isFraction(label) || lines
   const id = useId()
   return (
     <div className="sx-answer" data-cut={cut || undefined}>
@@ -99,7 +101,7 @@ export function AnswerTile({ look, closed, role, checked, tabIndex, said, lead, 
     >
       {lead}
       <span className="sx-page-choice-words" data-answer={long?.index} aria-hidden={inWords || undefined}>{long ? long.answers.words(long.index) : <Rich text={label} full />}</span>
-      {inWords ? <span id={id} className="sx-page-said">{spoken(label)}</span> : null}
+      {inWords ? <span id={id} className="sx-page-said">{lines ? label.split(/\n+/).map(spoken).filter(Boolean).join(', ') : spoken(label)}</span> : null}
       {words ? <span className="sx-page-said">{words}</span> : null}
       {sign ? <Sign of={sign} /> : null}
     </button>

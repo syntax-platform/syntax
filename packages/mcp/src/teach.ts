@@ -5,7 +5,7 @@
 import { GOES_ON_IN_WORDS, lessonTypeInShort, LEVEL_NAMES, LEVELS, readingsOf, SIMULATIONS, simulationsAbout, simulationsOfKind, somethingToMake, typesFor, valuesOf, HELP_IN_WORDS, type CourseDoc, type LessonDoc, type LessonTypes, type Level, type Simulation, type WithSimulations } from '@syntax-platform/course'
 import { rulesOf } from '@syntax-platform/course/languages'
 import { answersNext, mendsLine, namesFirst, opensCourse, storyDropped, repliesOn, replyMarks, unshownChange, unshownNext, unclear } from '@syntax-platform/course/second-look'
-import { codeTopic, DESCRIPTION_LETTERS, explanationsIn, ideasOf, howToMend, levelOf, NOT_IN_CHAT, namedBy, nextLesson, LESSON_PAGES, pagesNamed, pictureAsk, runsHere, standsAlone, stumbles, subjectWords, workIn, writeIn, type Plan, type PlanInput } from '@syntax-platform/course/plan'
+import { codeTopic, DESCRIPTION_LETTERS, explanationsIn, ideasOf, howToMend, levelOf, NOT_IN_CHAT, namedBy, nextLesson, LESSON_PAGES, pagesNamed, pictureAsk, runsHere, standsAlone, stumbles, subjectWords, workIn, writeIn, type Plan, type PlanInput, type PlannedStep } from '@syntax-platform/course/plan'
 import { ASKING, BEFORE_YOU_SEND, CORE, COURSE_CLIMBS, COURSE_OPENS, HOW_TO_WRITE, LEVEL_NOTES, SECOND_LOOK, shown, subjectOf, topicsFor } from './guidance.ts'
 
 type About = Pick<PlanInput, 'subject' | 'topic' | 'unit' | 'subtype'>
@@ -91,7 +91,7 @@ export function howToPlan({ request, learner, ...about }: About & Pick<PlanInput
     `## The Plan to Send\n\n${bullets([
       `"name": 2 to 5 words, at most 32 letters, with ${withWord(about.topic)} in it: what they will learn, in words they would use, not the name a textbook gives the topic. "Repeating Code", "How Atoms Bond". No colon, no riddle.`,
       `"picture": ${pictureAsk(about.subject)}`,
-      '"job": the one thing the whole course builds or works out, in one sentence: "A playlist app that keeps, counts and plays songs."',
+      '"job": the one thing the whole course builds or works out, in one sentence: "A playlist app that keeps, counts and plays songs." Say what the program does by itself too, such as shuffling the songs at random: all of it is in the last program.',
       '"from": what the grade before taught that this course needs. Never assume it: each is shown once and done together where it is first needed, and no page says they know it. Nothing easier is taught in place of their course.',
       '"goal": the last thing they do alone, in a case they have not seen. For a school course, a question their unit test would ask, with its numbers.',
       `"description": one line for the Library, at most ${DESCRIPTION_LETTERS} letters: what they will be able to do, in words somebody new understands. "Graph any quadratic, and find its highest or lowest point."`,
@@ -123,6 +123,13 @@ function goingOn(about: About, finished: LessonTypes): string {
 /** A plan made before a lesson type was put aside may still name it. What happens on the page is worth keeping. */
 const byIn = (by: string, finished: LessonTypes) => (namedBy({ by }).every(kind => finished.get(kind)) ? by : by.replace(/^[^:]*:\s*/, '')).replace(/[.]$/, '')
 
+/** What a lesson's steps show and never have them do alone: each needs a whole question of its own, to the last number. */
+function neverAlone(steps: readonly PlannedStep[] = []): string[] {
+  const low = (thing: string) => thing.toLowerCase().trim()
+  const alone = steps.filter(step => step.way === 'alone').flatMap(step => [step.teaches, ...step.uses]).map(low)
+  return [...new Set(steps.filter(step => step.way !== 'alone').map(step => step.teaches))].filter(thing => !alone.some(one => one.includes(low(thing)) || low(thing).includes(one)))
+}
+
 /** What to write now. In the chat that made the plan it is short; in a new one it is all there is. */
 function briefOf(plan: Plan, lesson: Plan['lessons'][number], number: number, finished: LessonTypes) {
   const workspace = standsAlone(lesson, finished)
@@ -138,6 +145,7 @@ function briefOf(plan: Plan, lesson: Plan['lessons'][number], number: number, fi
     plan.from && `From the grade before: ${plan.from} Where a page first needs one of these, show it and do it together first. Never say they know it, and never make the maths easier than their course.`,
     plan.job && `The course's job: ${plan.job}${lesson.adds ? ` This lesson adds: ${lesson.adds}` : ''}`,
     lesson.steps?.length ? `Its steps, one page each:\n${lesson.steps.map((step, n) => `${n + 1}. ${step.way}: ${step.do}`).join('\n')}`
+      + (neverAlone(lesson.steps).length ? `\nNo step has them do ${new Intl.ListFormat('en-GB').format(neverAlone(lesson.steps).map(thing => `"${thing}"`))} alone. After each, add one question where they do it whole, alone, to the last number.` : '')
       : [lesson.by && `They try first: ${byIn(lesson.by, finished)}.`, lesson.teach && `Then a page names what they did:\n${bullets(ideasOf(lesson.teach))}`].filter(Boolean).join('\n'),
     lesson.words.length && `New words: ${lesson.words.map(({ word, means }) => `${word} (${means.replace(/[.]$/, '')})`).join('; ')}. Name each where it is shown.`,
     lesson.trap && `The usual mistake: ${lesson.trap}`,
