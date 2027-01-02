@@ -79,6 +79,12 @@ picture and refuses a goal that nothing meets, a handle that moves nothing, and 
 of it by `drawingInWords`, read from the same schema. A later page can send `"like": 0` and only what changes; it is kept
 whole (`withPicturesLike`).
 
+A page can go on with the page before it: `"goesOn": true` takes that page's program or graph with its right answer in
+it, and the author writes only what is new. In a program `change` is a list of `{ line, to }` and `add` is lines at its
+end. On a graph `add` has `curves`, `points` and `shapes`. What is kept is a whole page without these three
+(`src/goes-on.ts`), and on the screen the same picture stays where it is while the rest changes
+(`src/site/lesson/screen/stays.ts`).
+
 A `text` page has a `body`, or two or three `parts` (`{ say, on?, nth? }`) that light what they speak of in the figure
 above. They come one after another with the lesson's own button; a last one without `on` comes with the one before it.
 A figure that can be lit has a line in `PARTS` (`src/figures/parts.ts`) with the names it has and how often each

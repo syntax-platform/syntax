@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { asSent, wentOn } from '../src/goes-on.js'
+import { asWritten, wentOn } from '../src/goes-on.js'
 import { mendPages } from '../src/plan.js'
 import { workCourse } from '../src/work/index.js'
 
@@ -72,7 +72,7 @@ describe('a page that goes on with a graph', () => {
 
 it('follows when the page before it is mended in a draft', () => {
   const sent = [saving, { kind: 'run-code', goesOn: true, add: 'print("Done")', input: { prompt: 'What does it print now?' } }]
-  const draft = { pages: pagesOf(sent).map((page, n) => asSent({ id: `p${n}`, ...page }, sent[n])), words: [] }
+  const draft = { pages: pagesOf(sent).map((page, n) => asWritten({ id: `p${n}`, ...page }, sent[n])), words: [] }
   expect(draft.pages[1]).toEqual({ id: 'p1', ...sent[1] })
   const mended = mendPages(draft, [{ at: 0, input: { code: 'savings = 80\nsavings = savings + ___\nprint(savings)' } }])
   if ('fix' in mended) throw new Error(mended.fix)

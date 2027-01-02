@@ -24,7 +24,7 @@
 /* A hole is wider than its letters. */
 .sx-program:has(.sx-hole) { --beside-letters: 50px; }
 .sx-run-line { position: relative; min-height: var(--row); padding-right: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
-.sx-run-line code { font: inherit; }
+.sx-run-line code { display: inline-block; font: inherit; }
 .sx-program-number { position: absolute; left: 0; width: calc(var(--gutter) - 15px); text-align: right; font-size: max(13px, .72em); font-weight: 500; color: var(--sx-ink-muted); user-select: none; }
 .sx-program-number svg { width: 1.15em; height: 1.15em; stroke-width: 3.5; vertical-align: -.2em; margin-right: -3px; }
 .sx-program-number i { display: inline-block; width: .6em; height: .8em; background: var(--sx-accent); clip-path: polygon(0 0, 100% 50%, 0 100%); vertical-align: -1px; }

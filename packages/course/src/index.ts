@@ -24,7 +24,7 @@ export { Drawing as DrawingFigure, drawingShape, PIECES, THINGS, type Amount, ty
 export * from './drawing/machine.js'
 export { canLight, hangsOn, lightsOn, type Lights, type Lit } from './drawing/lights.js'
 export { withPicturesLike } from './drawing/like.js'
-export { asSent, wentOn } from './goes-on.js'
+export { asWritten, GOES_ON_IN_WORDS, wentOn } from './goes-on.js'
 export { namesIn } from './lesson-types/formula.js'
 export { drawingFaults } from './drawing/check.js'
 export { takeHoldType, type TakeHoldInput } from './lesson-types/take-hold.js'
