@@ -60,12 +60,12 @@ it('hands out the notes of the level that was chosen, and of no other', () => {
 
 it('gives everything about writing once, before the first lesson, and The Core before each of the others', () => {
   const kept = planKept(plan(), 'c1', null, lessonTypes)
-  holds(kept, COURSE_OPENS, HOW_TO_WRITE, '## Rules for Code', '- choose-one: prompt', 'lessonId "make-it-talk"', '3 to 6 pages.')
+  holds(kept, COURSE_OPENS, HOW_TO_WRITE, '## Rules for Code', '- choose-one: prompt', 'lessonId "make-it-talk"', '6 to 9 pages, one move each')
   // The answer to the plan held these, in the same chat.
   lacks(kept, COURSE_CLIMBS, CORE, BEFORE_YOU_SEND)
   const next = afterLesson(plan(), 'c1', made(1), lessonTypes)
   assert.match(next, /1 of 3 lessons made[\s\S]*lessonId "give-it-a-name"[\s\S]*New words: variable \(a name for a value the program keeps\)\./)
-  holds(next, CORE, 'The lesson before: print a message', '4 to 6 pages')
+  holds(next, CORE, 'The lesson before: print a message', '6 to 9 pages, one move each')
   lacks(next, COURSE_OPENS, HOW_TO_WRITE, 'the goal itself')
   const last = afterLesson(plan(), 'c1', made(2), lessonTypes)
   holds(last, CORE, 'This is the last lesson', plan().goal)
@@ -168,4 +168,11 @@ it('offers a workspace on a language it runs, with that language alone and its r
   // And never to tools that do not know it.
   const older = offeredOf(all, OFFERED.filter(name => name !== 'workspace'))
   for (const text of [planKept(workspacePlan('Java', 'keypad: what it prints'), 'c', null, older), howToPlan({ subject: 'coding', topic: 'Java', level: 'beginner', request: 'ready' }, older)]) assert.doesNotMatch(text, /\bworkspace\b/i)
+})
+
+it('hands over the steps of a lesson as its pages, with the job the lesson adds to', () => {
+  const steps = ['Read two names for songs', 'Put both under one name', 'Add a third song', 'Count them with len']
+  const withSteps = { ...plan(), job: 'A playlist app that keeps, counts and plays songs.', lessons: plan().lessons.map(one => ({ ...one, steps, adds: 'Keeping songs in a list.' })) }
+  const next = afterLesson(withSteps, 'c1', made(1), lessonTypes)
+  holds(next, "The course's job: A playlist app that keeps, counts and plays songs. This lesson adds: Keeping songs in a list.", 'Its pages, one step each', '1. Read two names for songs', '4. Count them with len')
 })

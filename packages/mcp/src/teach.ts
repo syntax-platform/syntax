@@ -91,10 +91,11 @@ export function howToPlan({ request, learner, ...about }: About & Pick<PlanInput
     `## The Plan to Send\n\n${bullets([
       `"name": 2 to 5 words, at most 32 letters, with ${withWord(about.topic)} in it: what they will learn, in words they would use, not the name a textbook gives the topic. "Repeating Code", "How Atoms Bond". No colon, no riddle.`,
       `"picture": ${PICTURE_ASK}`,
+      '"job": the one thing the whole course builds or works out, in one sentence: "A playlist app that keeps, counts and plays songs."',
       '"goal": the last thing they do alone, in a case they have not seen.',
       `"description": one line for the Library, at most ${DESCRIPTION_LETTERS} letters: what they will be able to do, in words somebody new understands. "Graph any quadratic, and find its highest or lowest point."`,
       '"learn": the bullets of what they will learn, as they agreed to them, and only what these lessons teach.',
-      '"lessons": for each, "name" (what it teaches, as they would say it: "Why Bread Rises"), "can" (what you could watch them do), "asks" (what they would ask, in their words), "by" (a lesson type first, then the first thing they try, which they can do with what they already have: easy numbers, or a program on the screen), "teach" (a list of 1 to 3 things a page names after they have tried them, each in 1 or 2 sentences you would say to them: what they just did, what it is called, and why it works), "trap" (what they do wrong and what it gives, in everyday words), "words" (only a word their teacher or their sheet uses, with what it means: often none, and never one you made up) and "harder" (the one new move, and what help is gone).',
+      '"lessons": for each, "name" (what it teaches, as they would say it: "Why Bread Rises"), "can" (what you could watch them do), "asks" (what they would ask, in their words), "adds" (the piece it adds to the job), "steps" (4 to 10 lines, one a page, in order: what they do there, and what it uses from a page before. The first is something they can already do, and nothing needs what no page showed), "by" (the lesson type of its first page), "trap" (what they do wrong and what it gives, in everyday words), "words" (only a word their teacher or their sheet uses, with what it means: often none, and never one you made up) and "harder" (the one new move, and what help is gone).',
       'A long course: plan the first unit, and send every other required unit in "units", in order. Only extras go in "later".',
     ])}`,
   ].join('\n\n')
@@ -115,9 +116,6 @@ function fieldsOf(about: About, finished: LessonTypes): string {
 /** A plan made before a lesson type was put aside may still name it. What happens on the page is worth keeping. */
 const byIn = (by: string, finished: LessonTypes) => (namedBy({ by }).every(kind => finished.get(kind)) ? by : by.replace(/^[^:]*:\s*/, '')).replace(/[.]$/, '')
 
-/** Said of somebody who has never met the subject. */
-const NEW_TO_IT = /\b(?:never|no experience|(?:brand |completely |totally )?new to|complete beginner|total beginner|from scratch|from zero|first time)\b/i
-
 /** What to write now. In the chat that made the plan it is short; in a new one it is all there is. */
 function briefOf(plan: Plan, lesson: Plan['lessons'][number], number: number, finished: LessonTypes) {
   const workspace = standsAlone(lesson, finished)
@@ -129,11 +127,11 @@ function briefOf(plan: Plan, lesson: Plan['lessons'][number], number: number, fi
     previous && `The lesson before: ${previous.can.replace(/[.]$/, '')}. Use it again where it helps.`,
     lesson.harder && `What is harder: ${lesson.harder}`,
     workspace ? `It is one page, a workspace, and nothing beside it.${number === 1 ? ' Begin "teach" with what the subject is and one thing people do with it.' : ''} Explain the new step in "teach". Give files for the parts outside the task. Test what the prompt asks for.`
-      : number === 1 ? `${Math.max(OPENING_PAGES.least, 3)} to ${OPENING_PAGES.most} pages.` : '4 to 6 pages. Stop when the next one would only change the numbers.',
+      : `6 to ${number === 1 ? OPENING_PAGES.most - 1 : 9} pages, one move each, and the last one says what the job gained.`,
     lesson.asks && `What they would ask: ${lesson.asks}`,
-    lesson.by && `They try first: ${byIn(lesson.by, finished)}.`,
-    `Each idea in this order: a question they can do with what they already have, then a page that names what they did, then questions that use it. What the pages name:\n${bullets(ideasOf(lesson.teach))}`,
-    number === 1 && !workspace && NEW_TO_IT.test(plan.learner) && 'They are new to it. Page 1 is called "What ... Is", and its first sentence answers that: the name of the subject, and what it is in plain words. Then one real piece of it.',
+    plan.job && `The course's job: ${plan.job}${lesson.adds ? ` This lesson adds: ${lesson.adds}` : ''}`,
+    lesson.steps?.length ? `Its pages, one step each, with one thing new on each:\n${lesson.steps.map((step, n) => `${n + 1}. ${step}`).join('\n')}`
+      : [lesson.by && `They try first: ${byIn(lesson.by, finished)}.`, lesson.teach && `Then a page names what they did:\n${bullets(ideasOf(lesson.teach))}`].filter(Boolean).join('\n'),
     lesson.words.length && `New words: ${lesson.words.map(({ word, means }) => `${word} (${means.replace(/[.]$/, '')})`).join('; ')}. Name each where it is shown.`,
     lesson.trap && `The usual mistake: ${lesson.trap}`,
     !workspace && somethingToMake(finished) && 'At most half the questions pick from a list.',
@@ -200,7 +198,7 @@ export function planNextUnit(plan: Plan, courseId: string, unit: string): string
     `This unit is saved. Go on with the same course. The next unit is: ${unit}.`,
     `Keep the course goal: ${plan.goal} Build on what they have done, and do not introduce the course again.`,
     `Learner: ${plan.learner}. The last lessons: ${plan.lessons.slice(-3).map(lesson => lesson.can).join(' / ')}.`,
-    `Call plan_course with these two fields and the lessons of this unit only. Each lesson needs name, can, asks, teach, by, trap, words and harder. Syntax keeps the other units.\n${JSON.stringify({ courseId, unit })}`,
+    `Call plan_course with these two fields and the lessons of this unit only. Each lesson needs name, can, asks, adds, steps, by, trap, words and harder. Syntax keeps the other units.\n${JSON.stringify({ courseId, unit })}`,
     CORE,
     ...howItClimbs({ ...plan, unit }),
   ].join('\n\n')
