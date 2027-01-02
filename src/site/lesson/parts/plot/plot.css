@@ -53,6 +53,7 @@
 
 .sx-plot-plane { pointer-events: none; }
 .sx-plot-grid path { stroke: var(--draw-faint); stroke-width: var(--draw-grid); }
+.sx-plot-grid [data-between] { opacity: 0.5; }
 .sx-plot-axes path { fill: none; stroke: var(--sx-ink); stroke-width: var(--draw-frame); }
 .sx-plot-axes .sx-plot-arrow { fill: var(--sx-ink); stroke: none; }
 
@@ -99,9 +100,10 @@
 .sx-plot-near { stroke: transparent; stroke-width: 20; stroke-dasharray: none; }
 .sx-plot-line[data-back], .sx-plot-labels text[data-back] { opacity: 0.2; }
 
-.sx-plot-stops { pointer-events: none; animation: sx-plot-in 130ms ease-out; }
-.sx-plot-stops circle { fill: var(--sx-ink-subtle); }
-.sx-plot-stops [data-target] { fill: var(--plot-one); }
+/* While something is held there is only what it works with: the lines, the point and its value. */
+.sx-plot-numbers, .sx-plot-labels text[data-line] { transition: opacity 160ms ease; }
+.sx-plot-canvas[data-held] .sx-plot-numbers { opacity: 0.45; }
+.sx-plot-canvas[data-held] .sx-plot-labels text[data-line] { opacity: 0; }
 
 .sx-plot-hands { position: absolute; inset: 0; pointer-events: none; }
 

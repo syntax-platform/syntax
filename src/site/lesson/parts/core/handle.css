@@ -17,8 +17,8 @@
 
 @media (hover: hover) { :is(.sx-hand, .sx-slider-track):hover .sx-handle { --heart: 0.8; } }
 :is(.sx-hand, .sx-slider-hand)[data-held][data-held] .sx-handle { --heart: 1; --disc: 1.08; transition: none; }
-/* In the hand the heart fills the disc, and the arrows stand outside it. */
-:is(.sx-hand, .sx-slider-hand)[data-held] .sx-handle svg:not(.sx-handle-sign) { transform: scale(1.7); }
+/* In the hand the heart fills the disc. Which way it goes is felt by then. */
+:is(.sx-hand, .sx-slider-hand)[data-held] .sx-handle svg:not(.sx-handle-sign) { opacity: 0; }
 :is(.sx-hand, .sx-slider-hand)[data-held] .sx-handle i { transition-duration: 240ms, 160ms; }
 :is(.sx-hand:focus-visible, .sx-slider-track:not([data-by-hand]) input:focus-visible ~ .sx-slider-hand) .sx-handle b { outline: 3px solid var(--handle); outline-offset: 3px; }
 /* Checked, its heart says how it stands. */

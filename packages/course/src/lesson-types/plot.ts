@@ -475,6 +475,7 @@ export function solvePlot(input: PlotInput): { values: Record<string, number> | 
 }
 
 export const plotFixes = {
+  'plot-to': 'End the line inside the graph, or leave "to" out.',
   'plot-reserved-name': 'Choose a name other than a built-in constant or function.',
   'plot-duplicate-name': 'Give each slider and point a different name.',
   'plot-slider-bounds': 'Set max above min.',
@@ -555,6 +556,7 @@ export const refinePlot = (input: PlotInput, ctx: z.RefinementCtx, more: readonl
   input.curves.forEach((curve, i) => {
     if (curveNames.includes(curve.name)) say('plot-duplicate-curve', ['curves', i, 'name'], `Two curves are called "${curve.name}". Give each its own name.`)
     else if (names.has(curve.name) || RESERVED.has(curve.name)) say('plot-curve-name', ['curves', i, 'name'], `"${curve.name}" is already used. Give the curve another name.`)
+    if (curve.to !== undefined && (curve.to <= input.x.min || curve.to > input.x.max)) say('plot-to', ['curves', i, 'to'], `The line has to stop between ${input.x.min} and ${input.x.max}, where the graph is.`)
     checkFormula(curve.formula, ['curves', i, 'formula'], true)
     curveNames.push(curve.name)
   })
