@@ -1,7 +1,6 @@
 import { expect, test } from 'vitest'
 import { withPicturesLike } from '../src/drawing/like.js'
-import { DrawingFigure, builtInLessonTypes, lightsOn, partInWords, partTrouble, takeHoldType } from '../src/index.js'
-import { readLessonType } from '../src/schema.js'
+import { drawingFaults, DrawingFigure, lightsOn, partInWords, partTrouble } from '../src/index.js'
 
 const door = { type: 'card', looks: 'shop', title: 'Hill Gym', lines: ['Each visit: 5'] }
 const first = { kind: 'keypad', before: [{ text: 'A gym.' }, { figure: { type: 'drawing', says: '3 tickets.', draw: [door, { type: 'row', of: 'ticket', count: 3 }] } }], input: { prompt: 'How much?' } }
@@ -15,46 +14,40 @@ test('the same picture again is sent as only its change, and kept whole', () => 
 })
 
 test('a picture that is held can be like one that was only shown, and like one that was held', () => {
-  const held = { kind: 'take-hold', input: { prompt: 'Pull it to 6.', goal: 'n = 6', picture: { like: 0, values: { n: { from: 1, to: 12, start: 3 } }, draw: { 0: null, 1: { count: 'n', hold: 'n' } } } } }
-  const then = { kind: 'take-hold', input: { prompt: 'And to 9.', goal: 'n = 9', picture: { like: 1, values: { n: { start: 6 } } } } }
-  const { pages } = withPicturesLike([first, held, then]) as { pages: any[] }
-  expect(pages[1].input.picture).toEqual({ says: '3 tickets.', values: { n: { from: 1, to: 12, start: 3 } }, draw: [{ type: 'row', of: 'ticket', count: 'n', hold: 'n' }] })
-  expect(pages[2].input.picture.values).toEqual({ n: { from: 1, to: 12, start: 6 } })
-  for (const page of pages.slice(1)) expect(takeHoldType.input.safeParse(page.input).success).toBe(true)
+  const held = { kind: 'text', before: [{ figure: { type: 'drawing', like: 0, values: { n: { from: 1, to: 12, start: 3 } }, draw: { 0: null, 1: { count: 'n', hold: 'n' } } } }], input: { body: 'Pull it.' } }
+  const then = { kind: 'text', before: [{ figure: { type: 'drawing', like: 1, values: { n: { start: 6 } } } }], input: { body: 'Again.' } }
+  const figures = (withPicturesLike([first, held, then]) as { pages: any[] }).pages.slice(1).map(page => page.before[0].figure)
+  expect(figures[0]).toEqual({ type: 'drawing', says: '3 tickets.', values: { n: { from: 1, to: 12, start: 3 } }, draw: [{ type: 'row', of: 'ticket', count: 'n', hold: 'n' }] })
+  expect(figures[1].values).toEqual({ n: { from: 1, to: 12, start: 6 } })
+  for (const figure of figures) expect(drawingFaults(DrawingFigure.parse(figure))).toEqual([])
 })
 
 test('a picture like none says which page to name', () => {
   expect(withPicturesLike([{ kind: 'text', input: {} }, { kind: 'keypad', before: { figure: { like: 0, draw: {} } } }])).toEqual({ fix: expect.stringContaining('no drawing on that page') })
 })
 
-test('an AI is told of every part of a drawing once, in a few thousand letters', () => {
-  const { input } = readLessonType(builtInLessonTypes(), 'take-hold') as { input: string }
-  expect(input.length).toBeLessThan(7900)
-  for (const part of ['point', 'line', 'arrow', 'angle', 'circle', 'dial', 'box', 'shape', 'curve', 'grid', 'ruler', 'words', 'thing', 'turn', 'row', 'card', 'bars', 'balance', 'sum', 'table', 'beside']) expect(input.split(`{ type: "${part}"`)).toHaveLength(2)
-})
-
-const said = (picture: object, goal: string) => {
-  const read = takeHoldType.input.safeParse({ prompt: 'Do it.', goal, wrong: [{ say: 'Look again.' }], why: 'So it is.', picture: { says: 'A picture.', ...picture } })
-  return read.success ? '' : read.error.issues.map(issue => `${issue.message} ${(issue as { params?: { fix?: string } }).params?.fix ?? ''}`).join(' ')
+const said = (picture: object) => {
+  const read = DrawingFigure.safeParse({ type: 'drawing', says: 'A picture.', ...picture })
+  return read.success ? drawingFaults(read.data).map(({ message, fix }) => `${message} ${fix}`).join(' ') : read.error.issues.map(({ message }) => message).join(' ')
 }
 
 test('what is tapped may also have a range, for that says nothing else', () => {
   const lamp = (tap: string, at: number) => ({ type: 'thing', what: 'lamp', at: [at, 0], tap })
-  expect(said({ values: { a: { from: 0, to: 1 }, b: { from: 0, to: 1 } }, draw: [lamp('a', 0), lamp('b', 2)] }, 'a = 1 and b = 0')).toBe('')
-  expect(said({ values: { a: 3 }, draw: [lamp('a', 0), lamp('b', 2)] }, 'a = 1')).toContain('Take "a" out of "values"')
+  expect(said({ values: { a: { from: 0, to: 1 }, b: { from: 0, to: 1 } }, draw: [lamp('a', 0), lamp('b', 2)] })).toBe('')
+  expect(said({ values: { a: 3 }, draw: [lamp('a', 0), lamp('b', 2)] })).toContain('Take "a" out of "values"')
 })
 
 test('the length of the lines of a row can be what is pulled', () => {
-  expect(said({ values: { a: { from: 1, to: 7, start: 3 } }, draw: [{ type: 'row', count: 7, across: 'a', hold: 'a' }] }, 'a = 7')).toBe('')
-  expect(said({ values: { a: { from: 0, to: 7, start: 3 } }, draw: [{ type: 'row', count: 7, across: 'a', hold: 'a' }] }, 'a = 7')).toContain('at least 1 stands in a line')
+  expect(said({ values: { a: { from: 1, to: 7, start: 3 } }, draw: [{ type: 'row', count: 7, across: 'a', hold: 'a' }] })).toBe('')
+  expect(said({ values: { a: { from: 0, to: 7, start: 3 } }, draw: [{ type: 'row', count: 7, across: 'a', hold: 'a' }] })).toContain('at least 1 stands in a line')
 })
 
 test('a number that only follows is asked for as a formula', () => {
-  expect(said({ values: { d: { from: 1, to: 10 }, k: { from: 2, to: 20 } }, draw: [{ type: 'line', from: [0, 0], to: ['d', 0], hold: 'd' }, { type: 'sum', says: '{k}' }] }, 'k = 10')).toContain('"k": "2 * d"')
+  expect(said({ values: { d: { from: 1, to: 10 }, k: { from: 2, to: 20 } }, draw: [{ type: 'line', from: [0, 0], to: ['d', 0], hold: 'd' }, { type: 'sum', says: '{k}' }] })).toContain('"k": "2 * d"')
 })
 
 test('a value may follow from one that stands under it, for a saved course does not keep their order', () => {
-  const ladder = (values: object) => said({ values, draw: [{ type: 'line', from: [0, 0], to: ['out', 0], name: '{d} m' }, { type: 'line', from: [0, 0], to: { angle: 'a', far: 10 }, hold: 'a' }] }, 'd = 5')
+  const ladder = (values: object) => said({ values, draw: [{ type: 'line', from: [0, 0], to: ['out', 0], name: '{d} m' }, { type: 'line', from: [0, 0], to: { angle: 'a', far: 10 }, hold: 'a' }] })
   const a = { from: 15, to: 75, step: 5, start: 30 }
   expect(ladder({ a, out: '10 * cos(a)', d: 'round(10 * out) / 10' })).toBe('')
   expect(ladder({ a, d: 'round(10 * out) / 10', out: '10 * cos(a)' })).toBe('')
@@ -96,7 +89,7 @@ test('a picture sent flat above a question can be like another', () => {
 
 test('a dial is a face, a hand and nothing else to send, and its hand can be held', () => {
   const dial = (more: object) => ({ values: { h: { from: 1, to: 12, start: 10 } }, draw: [{ type: 'dial', numbers: 12, hand: 'h', hold: 'h', ...more }] })
-  expect(said(dial({}), 'h = 3')).toBe('')
-  expect(said(dial({ was: 'late' }), 'h = 3')).toContain('late')
-  expect(said(dial({ hand: 10 }), 'h = 3')).toContain('nothing of this thing moves with it')
+  expect(said(dial({}))).toBe('')
+  expect(said(dial({ was: 'late' }))).toContain('late')
+  expect(said(dial({ hand: 10 }))).toContain('nothing of this thing moves with it')
 })

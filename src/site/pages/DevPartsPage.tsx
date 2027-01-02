@@ -146,11 +146,6 @@ export function types(): Type[] {
   const slip = solution.replace('n * 2', 'n + 2')
   return [
     { id: 'graph', name: 'Graph', page: plot, answers: { chosen: held({ ...start, m: 0.5 }), right: right({ ...start, m: 1, b: 1 }), wrong: wrong({ ...start, m: 0.5 }) } },
-    { id: 'pick', name: 'Choose Points', page: page('choose-points'), answers: { chosen: held(['-3,2', '2,3']), right: right(['-3,2', '-1,-3', '-2,-1']), wrong: wrong(['-3,2', '2,3']) } },
-    { id: 'pick-one', name: 'Choose One Point', page: { id: 'pick-one', kind: 'choose-points', input: {
-      prompt: 'Choose the month that earned the most for what it spent.', x: { min: 0, max: 30, label: 'Spent (£)' }, y: { min: 0, max: 30, label: 'Earned (£)' }, curves: [],
-      points: [{ x: 7, y: 16, label: 'Feb', right: true }, { x: 13, y: 9, label: 'Jan', hint: 'January earned less than it spent.' }, { x: 18, y: 22, label: 'April' }, { x: 26, y: 16, label: 'March' }, { x: 23, y: 27, label: 'May', hint: 'May earned the most. It also spent £23.' }],
-      why: 'February earned £9 more than it spent. No other month is that far up for so little across.' } }, answers: { chosen: held(['23,27']), right: right(['7,16']), wrong: wrong(['23,27']) } },
     { id: 'draw-lines', name: 'Draw Two Lines', page: { id: 'draw-lines', kind: 'plot', input: DRAWN }, answers: { chosen: held({ ...DRAWN_START, 'A.x': 0, 'A.y': 4 }), right: right({ ...DRAWN_START, 'P.x': 3, 'P.y': 2, part: 2 }), wrong: wrong({ ...DRAWN_START, 'A.x': 0, 'A.y': 4, 'B.x': 3, 'B.y': 1 }) } },
     ...POINTS.map(({ id, name, input, good, bad }) => ({ id, name, page: { id, kind: 'plot', input }, answers: { chosen: held({ ...startValues(input), ...bad }), right: right({ ...startValues(input), ...good }), wrong: wrong({ ...startValues(input), ...bad }) } })),
     { id: 'rover', name: 'Drive the Rover', page: page('drive-rover'), answers: { chosen: held(['forward()', 'left()', null]), right: right(['forward()', 'left()', 'forward()']), wrong: wrong(['forward()', 'right()', 'forward()']) } },
@@ -163,15 +158,6 @@ export function types(): Type[] {
       closed: [[[3, 0], [4, 0]], [[3, 2], [3, 3]]], start: { at: [0, 0], faces: 'east' }, goals: [[1, 2]],
       code: 'while not at_goal():\n    if ___:\n        forward()\n    else:\n        ___', answers: ['road_ahead()', 'left()'], why: 'It looks before it drives. Where the road is closed it turns left, and looks again.',
     } }, answers: { chosen: held(['road_ahead()', null]), right: right(['road_ahead()', 'left()']), wrong: wrong(['road_ahead()', 'right()']) } },
-    { id: 'move', name: 'Move a Shape', page: page('move-shape'), answers: { chosen: held(['1:90']), right: right(['1:180']), wrong: wrong(['1:90']) } },
-    { id: 'move-two', name: 'Two Mirrors', page: { id: 'move-two', kind: 'move-shape', input: {
-      prompt: 'Two mirrors can do what half a turn does. Choose the second one.', x: { min: -5, max: 5 }, y: { min: -4, max: 4 }, shape: [[1, 1], [1, 3], [4, 1]],
-      moves: [{ mirror: ['y', 0], given: true }, { mirror: ['x', 0] }], why: 'One mirror swaps up and down, the other left and right.',
-    } }, answers: { chosen: held(['1:x', null]), right: right(['1:x', '2:0']), wrong: wrong(['1:y', '2:0']) } },
-    { id: 'move-slide', name: 'Slide a Shape', page: { id: 'move-slide', kind: 'move-shape', input: {
-      prompt: 'Slide the shape to the dashed outline.', x: { min: -5, max: 5 }, y: { min: -4, max: 4 }, shape: [[1, 1], [1, 3], [4, 1]],
-      moves: [{ slide: [-4, -2] }], why: 'Every corner goes 4 left and 2 down.',
-    } }, answers: { chosen: held(['1:-4', null]), right: right(['1:-4', '2:-2']), wrong: wrong(['1:-4', '2:-3']) } },
     { id: 'gates', name: 'Logic Gates', page: page('logic-gates'), answers: { chosen: held(['1:1']), right: right(['1:1']), wrong: wrong(['1:0']) } },
     { id: 'gates-out', name: 'Logic Gates, Three Outputs', page: { id: 'gates-out', kind: 'logic-gates', input: {
       prompt: 'Two sensors go to one alarm.\nWhat does each lamp show?', inputs: [{ name: 'A', is: 1 }, { name: 'B', is: 0 }, { name: 'C', is: 0 }, { name: 'D', is: 1 }],
@@ -258,7 +244,6 @@ export function types(): Type[] {
     { id: 'ammonia', name: 'Science Simulation, Ammonia', page: { id: 'ammonia', kind: 'science-simulation', input: { prompt: 'Balance the equation for making ammonia.', name: 'balancing-chemical-equations', set: { reaction: 'ammonia' }, steps: ['Use the smallest whole numbers.'], goal: { lowest: true }, hint: 'Start with nitrogen: how many NH₃ does one N₂ make?', why: 'One N₂ has the nitrogen for 2 NH₃. Those need 6 hydrogen atoms, which is 3 H₂.' } }, answers: { chosen: held({ now: {}, touched: true }), right: right({ now: { reaction: 'ammonia', first: 1, second: 3, third: 2, balanced: true, lowest: true }, touched: true }), wrong: wrong({ now: { reaction: 'ammonia', first: 1, second: 1, third: 2, balanced: false, lowest: false }, touched: true }) } },
     { id: 'ph', name: 'Science Simulation, pH', page: { id: 'ph', kind: 'science-simulation', input: { prompt: 'How much water brings 100 mL of orange juice to pH 4.5?', name: 'ph-scale', set: { liquid: 'orange juice', amount: 100 }, steps: ['It starts at pH 3.5.'], goal: { ph: 4.5 }, hint: 'Each step up in pH is ten times less acid in each mL.', why: 'At pH 4.5 each mL has ten times less acid, so 100 mL has to become 1000 mL. 900 mL of that is water.' } }, answers: { chosen: held({ now: {}, touched: true }), right: right({ now: { ph: 4.4988, volume: 1 }, touched: true }), wrong: wrong({ now: { ph: 4.54, volume: 1.1 }, touched: true }) } },
     { id: 'light', name: 'Science Simulation, Light', page: { id: 'light', kind: 'science-simulation', input: { prompt: 'What is the first whole angle that lets no light out?', name: 'bending-light', screen: 'tools', set: { above: 'glass', below: 'air', angle: 20, angles: true }, steps: ['Glass has an index of refraction of 1.5, and air 1.'], goal: { limit: true }, hint: 'Just before that, the light in the air is at 90°.', why: 'Light at 90° in the air comes from 41.8° in the glass: $1.5 \\times \\sin(41.8°) = 1$. The first whole angle past that is 42°.' } }, answers: { chosen: held({ now: {}, touched: true }), right: right({ now: { angle: 42, 'angle-under': null, 'goes-through': false, limit: true, below: 'air' }, touched: true }), wrong: wrong({ now: { angle: 35, 'angle-under': 59.3, 'goes-through': true, limit: false, below: 'air' }, touched: true }) } },
-    { id: 'clues', name: 'Solve the Clues', page: page('solve-clues'), answers: { chosen: held([null, null, 'Iron', 'Copper']), right: right(['Magnesium', 'Zinc', 'Iron', 'Copper']), wrong: wrong(['Zinc', 'Magnesium', 'Iron', 'Copper']) } },
     { id: 'introduction', name: 'Introduction', page: page('introduction') },
     { id: 'passage', name: 'Read a Passage', page: page('passage') },
     { id: 'read', name: 'Notes in Code', page: page('read-code') },

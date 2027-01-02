@@ -1,7 +1,7 @@
 // A whole drawing: what has a place on one scale, and the parts that need none, one under the other.
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { beginDoing, isTrue, lightsOn, partsOf, rangesOf, tapsOf, worthOf, type Beside, type Block, type Doing, type Picture, type Placed, type Said, type Thing } from '@syntax-platform/course'
-import type { AnswerLook, PageContext } from '../../../course/pageTypes'
+import { beginDoing, isTrue, lightsOn, partsOf, rangesOf, tapsOf, worthOf, type Beside, type Block, type Picture, type Placed, type Said, type Thing } from '@syntax-platform/course'
+import type { AnswerLook } from '../../../course/pageTypes'
 import '../figures/hand.css'
 import { usePicking } from '../choose-many/pick'
 import { PickedRow } from './PickedRow'
@@ -51,20 +51,17 @@ function useSmaller(sheet: { w: number; h: number } | null, picture: Picture, st
 }
 const LEAST = 0.45
 
-export interface DrawingViewProps {
+export interface DrawingFigureProps {
   picture: Picture
-  doing: Doing
   look: AnswerLook
-  said?: Said
-  /** What is moved and tapped cannot be moved any more. */
-  locked: boolean
-  onDo(doing: Doing): void
+  said: Said
   /** What the sentence being read beside it speaks of. Left out where there are none. */
   lit?: { on: string; nth?: number } | null
-  cue?: PageContext['cue']
 }
 
-export function DrawingView({ picture, doing, look, said = null, locked, onDo, cue, lit }: DrawingViewProps) {
+/** A drawing over a question. What moves in it is there to be tried, and changes no answer. */
+export function DrawingFigure({ picture, look, said, lit }: DrawingFigureProps) {
+  const [doing, onDo] = useState(() => beginDoing(picture))
   const [ref, sheet] = useSheet()
   const sections = useMemo(() => sectionsOf(picture.draw), [picture])
   const names = useMemo(() => rangesOf(picture).map(([name]) => name), [picture])
@@ -90,11 +87,9 @@ export function DrawingView({ picture, doing, look, said = null, locked, onDo, c
   const bars = [...partsOf(picture.draw)].some(thing => thing.type === 'bars')
   const one = tapsOf(picture).filter(tap => tap.one).map(tap => tap.name)
   const onTap: PartProps['onTap'] = (name, piece, to) => {
-    if (locked) return
     const on = Array.isArray(doing[name]) ? doing[name] : []
     const want = to ?? !on.includes(piece)
     if (want === on.includes(piece)) return
-    cue?.('select')
     onDo({ ...doing, [name]: one.includes(name) ? (want ? [piece] : []) : want ? [...on, piece].sort((a, b) => a - b) : on.filter(other => other !== piece) })
   }
   const lights = useMemo(() => (lit ? lightsOn(picture, lit.on, lit.nth) : lit), [picture, lit?.on, lit?.nth, lit === undefined])
@@ -107,7 +102,7 @@ export function DrawingView({ picture, doing, look, said = null, locked, onDo, c
     picks: shapes,
     lights, waits: !pulled,
     picture, drawn: { ...doing, ...drawn }, doing, look, said, onTap,
-    handling: { values: numbers, locked, onDraw: hold, onRelease: release, cue, onChange: next => onDo({ ...doing, ...next }) },
+    handling: { values: numbers, locked: false, onDraw: hold, onRelease: release, onChange: next => onDo({ ...doing, ...next }) },
   }
   const worth = worthOf(picture, doing, { checked: look !== 'asking', solved: look === 'right' || look === 'shown', said })
   const whenOf = (section: Section) => ('block' in section ? 'when' in section.block ? section.block.when : undefined : 'beside' in section ? section.beside.when : undefined)
@@ -153,10 +148,4 @@ export function DrawingView({ picture, doing, look, said = null, locked, onDo, c
       </div>
     </div>
   )
-}
-
-/** A drawing over another way to answer. What moves in it is there to be tried, and changes no answer. */
-export function DrawingFigure({ picture, said, look, lit }: { picture: Picture; said: Said; look: AnswerLook; lit?: DrawingViewProps['lit'] }) {
-  const [doing, setDoing] = useState(() => beginDoing(picture))
-  return <DrawingView picture={picture} doing={doing} look={look} said={said} locked={false} onDo={setDoing} lit={lit} />
 }

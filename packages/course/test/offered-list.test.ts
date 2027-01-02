@@ -35,7 +35,7 @@ describe('the one list of lesson types', () => {
 
   it('never offers a type that is passed by dragging, tapping or trying, and no words for an AI name one', () => {
     const ended = Object.entries(LESSON_TYPES).flatMap(([kind, line]) => ('ended' in line ? [kind] : []))
-    expect(ended.sort()).toEqual(['build-from-tiles', 'change-and-see', 'choose-many', 'choose-points', 'fill-gaps', 'match-pairs', 'move-shape', 'read-code', 'solve-clues', 'take-hold'])
+    expect(ended.sort()).toEqual(['build-from-tiles', 'change-and-see', 'choose-many', 'fill-gaps', 'match-pairs', 'read-code'])
     const told = JSON.stringify(offers.list().map(({ kind }) => readLessonType(offers, kind)))
     expect(ended.filter(kind => told.includes(kind))).toEqual([])
     for (const kind of ended) expect(checkCourse(course(page('a', kind)), all), kind).toMatchObject({ ok: true })
@@ -82,6 +82,6 @@ describe('the one list of lesson types', () => {
   it('leaves an old page alone, and refuses turning it into another unfinished one', () => {
     const old = course(page('a', 'change-and-see'), slid())
     expect(craftProblemsAdded(old, structuredClone(old), all, offers).filter(({ code }) => code === 'kind-not-offered')).toEqual([])
-    expect(craftProblemsAdded(old, course(page('a', 'solve-clues'), slid()), all, offers).map(({ code }) => code)).toContain('kind-not-offered')
+    expect(craftProblemsAdded(old, course(page('a', 'fill-gaps'), slid()), all, offers).map(({ code }) => code)).toContain('kind-not-offered')
   })
 })

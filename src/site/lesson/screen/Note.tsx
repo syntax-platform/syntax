@@ -22,13 +22,13 @@ export function noteFor(reading: Pick<LessonReading, 'phase' | 'note' | 'rightWo
   const { phase, note, rightWords, canCheck, hint, page } = reading
   if (!page) return null
   const asks = siteLessonTypes.get(page.kind)?.question
-  const why = asks?.after?.(reading.why) ?? reading.why
+  const why = reading.why
   const words = rightWords ? plain(rightWords) : ''
   const answer = rightWords && words.length <= SHORT && !PHRASE.test(words) && !(asks?.inParts && /, | and /.test(words)) ? rightWords : ''
   if (phase === 'right') return { tone: 'right', icon: 'tick', title: 'Correct', body: why || note }
   if (phase === 'hint') return { tone: 'wrong', icon: 'turn', title: 'Not Yet', body: note || hint || NO_HINT }
   if (phase === 'reveal') {
-    const next = asks?.after || why?.includes('\n') ? '\n' : ' '
+    const next = why?.includes('\n') ? '\n' : ' '
     return { tone: 'shown', icon: 'eye', title: answer ? `The Answer Is ${answer}` : "Here's the Answer", body: `${why}${next}${COMES_BACK}`.trim(), heard: answer ? undefined : words }
   }
   if (phase !== 'ask' || !note) return null

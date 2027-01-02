@@ -141,7 +141,7 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
   /** One that takes the height it is given. A line that lies has its own. */
   const view = seen?.dataset.low === 'lies' ? null : seen
   /** On a phone a picture gets the place of the reply, which lies over the used keys under it. */
-  const used = phone && (seen || column.querySelector('.sx-page-read, .sx-run, .sx-order > .sx-code-room, .sx-clues')) ? column.querySelector<HTMLElement>(USED) : null
+  const used = phone && (seen || column.querySelector('.sx-page-read, .sx-run, .sx-order > .sx-code-room')) ? column.querySelector<HTMLElement>(USED) : null
   const leftNow = () => Math.min(whole, roomNow() + (used ? coverable(used) : 0)) - column.offsetHeight
   const asks = (less: number) => style.setProperty('--less-asked', String(less))
   const leftAt = (step: number) => {
@@ -342,13 +342,11 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
 export type Sides = 'all' | 'beside' | 'narrow' | 'code' | 'already' | 'none'
 
 /** A picture, or what is a picture itself: a graph, a circuit, a scene. */
-const PICTURE = '.sx-lesson-view:not([data-low=\'lies\']), .sx-gates, .sx-see-stage, .sx-see-one, .sx-circuit, .sx-scene, .sx-clues > .sx-tiles'
+const PICTURE = '.sx-lesson-view:not([data-low=\'lies\']), .sx-gates, .sx-see-stage, .sx-see-one, .sx-circuit, .sx-scene'
 /** Code that is the work stays on the left. A program shown beside a question is a picture, so the question can stand on its left. */
 const CODE = '.sx-gaps[data-code], .sx-order[data-code], [data-kind=\'read-code\'], .sx-prog-page, .sx-work'
 /** Pages that have their question at the left of the work on every wide screen. */
 const HAVE_IT = '.sx-code-write'
-/** A board of pieces takes the width it is given, and only its pieces must stay as large as they are. */
-const FLOWS = '.sx-clues > .sx-tiles'
 
 const REFIT = 'sx-refit'
 /** Fits the page again after the learner opened or closed a part of it. Nothing else may: a page never moves by itself. */
@@ -406,19 +404,14 @@ function fitSides(stage: HTMLElement, column: HTMLElement, side: QuestionSide, t
     if (side === 'left') as('left')
     return sides
   }
-  const flows = picture.matches(FLOWS)
-  /** Over the board it would have to scroll, so its question stays beside it. */
-  const tooTall = flows && column.offsetHeight > stage.clientHeight - padded(stage)
-  if (!flows) {
-    const sizes = getComputedStyle(column)
-    const needs = today.width + parseFloat(sizes.getPropertyValue('--beside')) + parseFloat(sizes.getPropertyValue('--lesson-aside'))
-    if (needs > column.parentElement!.clientWidth - paddedAcross(stage)) return 'narrow'
-  }
-  if (side === 'top' && !tooTall && !tries) return 'all'
-  if (!flows) column.style.setProperty('--today', `${today.width}px`)
+  const sizes = getComputedStyle(column)
+  const needs = today.width + parseFloat(sizes.getPropertyValue('--beside')) + parseFloat(sizes.getPropertyValue('--lesson-aside'))
+  if (needs > column.parentElement!.clientWidth - paddedAcross(stage)) return 'narrow'
+  if (side === 'top' && !tries) return 'all'
+  column.style.setProperty('--today', `${today.width}px`)
   as(side === 'right' ? 'right' : 'left', true)
-  const keeps = (flows || (picture.offsetWidth >= today.width - 1 && picture.offsetHeight >= today.height - 1)) && fit() >= today.fit
-  if (keeps && (side !== 'top' || tooTall)) return tooTall ? 'beside' : 'all'
+  const keeps = picture.offsetWidth >= today.width - 1 && picture.offsetHeight >= today.height - 1 && fit() >= today.fit
+  if (keeps && side !== 'top') return 'all'
   back()
   return keeps ? 'all' : 'narrow'
 }

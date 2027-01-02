@@ -1,14 +1,13 @@
 // A drawing at work: what every name is worth for what the learner has done, and which settings are right.
-import { evaluate, missBy, namesIn, parseRule, type Formula, type Value, type Values } from '../lesson-types/formula.js'
+import { evaluate, namesIn, parseRule, type Formula, type Value, type Values } from '../lesson-types/formula.js'
 import { sayNumber } from '../said-number.js'
 import type { Said } from '../lesson-types.js'
 import type { Amount, BeamThing, Picture, Place, Range, Thing } from './schema.js'
 
 /** What the learner has done: the number of each value they move, and which pieces of each row they have tapped. */
 export type Doing = Record<string, number | number[]>
-export const MOST_DOINGS = 20_000
 /** With more pieces than this, a goal may only ask how many. */
-export const MOST_PICKED = 12
+const MOST_PICKED = 12
 
 const TURNS = new Set(['sin', 'cos', 'tan'])
 /** In a drawing every angle is in degrees. */
@@ -156,8 +155,6 @@ function optionsOf(picture: Picture, goal: Formula): [string, (number | number[]
       : Array.from({ length: count + 1 }, (_, n) => Array.from({ length: n }, (_, i) => i))] as [string, number[][]]),
   ]
 }
-/** How many different things the learner can do, as far as the goal can tell them apart. */
-export const doingsIn = (picture: Picture, goal: Formula): number => optionsOf(picture, goal).reduce((all, [, options]) => all * options.length, 1)
 export function* doingsOf(picture: Picture, goal: Formula): Generator<Doing> {
   const all = optionsOf(picture, goal)
   const at = all.map(() => 0)
@@ -177,28 +174,13 @@ export const meetsGoal = (picture: Picture, goal: string, doing: Doing): boolean
 
 const size = (one: number | number[]) => (Array.isArray(one) ? one.length : one)
 /** How far one thing done is from another, each value on its own range. */
-function farFrom(picture: Picture, a: Doing, b: Doing): number {
+export function farFrom(picture: Picture, a: Doing, b: Doing): number {
   const ranges = Object.fromEntries(rangesOf(picture))
   return Object.keys(a).reduce((sum, name) => sum + Math.abs(size(a[name]!) - size(b[name]!)) / (ranges[name] ? ranges[name].to - ranges[name].from || 1 : 1), 0)
 }
-export interface Found { right: Doing | null; rights: number; nearest: Doing; all: number }
 /** What is right, found by trying everything: of several, the one nearest to where the learner starts. */
-export function solve(picture: Picture, goalText: string): Found {
-  const goal = ruleOf(goalText)
+export function solve(picture: Picture, goal: string): Doing | null {
   const start = beginDoing(picture)
-  const found: Found = { right: null, rights: 0, nearest: start, all: 0 }
-  let near = Infinity, miss = Infinity
-  for (const doing of doingsOf(picture, goal)) {
-    found.all += 1
-    const worth = worthOf(picture, doing, { checked: false })
-    if (evaluate(goal, worth) === true) {
-      found.rights += 1
-      const far = farFrom(picture, doing, start)
-      if (far < near) [near, found.right] = [far, doing]
-    } else if (!found.right) {
-      const far = missBy(goal, worth)
-      if (far < miss) [miss, found.nearest] = [far, doing]
-    }
-  }
-  return found
+  const rights = [...doingsOf(picture, ruleOf(goal))].filter(doing => meetsGoal(picture, goal, doing)).map(doing => ({ doing, far: farFrom(picture, doing, start) }))
+  return rights.length ? rights.reduce((near, one) => (one.far < near.far ? one : near)).doing : null
 }

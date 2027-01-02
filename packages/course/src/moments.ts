@@ -64,7 +64,7 @@ export function allAloud(page: PageDoc, types: LessonTypes): string[] {
   if (question) {
     try {
       const why = question.why(page.input)
-      texts.push(why, question.after?.(why) ?? '', ...repliesOf(question, page))
+      texts.push(why, ...repliesOf(question, page))
     } catch { /* A page that cannot be judged still has its own words. */ }
   }
   return [...new Set([...pageAloud(page), ...saidAt('help', page), ...texts.filter(Boolean).flatMap(aloud)].map(saidOf))]

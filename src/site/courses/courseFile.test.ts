@@ -21,7 +21,7 @@ it('adds a course with a passage or a long answer', () => {
 })
 
 // Lesson types an AI is not offered, and the halves of two it is (their examples use them). A file a person saved still opens.
-it.each(['choose-many', 'take-hold', 'choose-points', 'move-shape', 'change-and-see', 'solve-clues', 'fill-gaps', 'plot', 'logic-gates', 'drive-rover', 'maths-simulation', 'science-simulation'])('adds a course with a %s page', kind => {
+it.each(['choose-many', 'change-and-see', 'fill-gaps', 'plot', 'logic-gates', 'drive-rover', 'maths-simulation', 'science-simulation'])('adds a course with a %s page', kind => {
   const page = { id: 'q', kind, input: siteLessonTypes.get(kind)!.example }
   expect(readCourse({ ...file(''), lessons: [{ id: 'one', name: 'One', pages: [page] }] })).toMatchObject({ ok: true })
 })

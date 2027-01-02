@@ -1,7 +1,7 @@
 import { isLabEnabled, useLab, type LabId } from '../core/labs'
 import { LABS } from '../core/choices'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
-import { type PageDoc, type PageContent, type TextInput, type ChooseOneInput, type ChoosePointsInput, type MoveShapeInput, type DriveRoverInput, type LogicGatesInput, type ReadCodeInput, type SimulationInput, type PassageInput, type IntroductionInput, introductionText,
+import { type PageDoc, type PageContent, type TextInput, type ChooseOneInput, type DriveRoverInput, type LogicGatesInput, type ReadCodeInput, type SimulationInput, type PassageInput, type IntroductionInput, introductionText,
   type LessonAction, type LessonReading, type Said, type SaidOne, type PartName, graphsOf, knownTo, litPicture, partingFrom, partingInWords, pictureReply } from '@syntax-platform/course'
 import type { ProblemInput } from '@syntax-platform/course/parts'
 import type { WinName } from '../lesson/wins/win'
@@ -22,8 +22,7 @@ import { buildFromTilesPart } from '../lesson/parts/build-from-tiles'
 import { placedIn } from '../lesson/parts/build-from-tiles/placed'
 import { NumberLineView } from '../lesson/parts/figures/NumberLineView'
 import { SimulationPage } from '../lesson/parts/simulation/SimulationPage'
-import { DrawingFigure } from '../lesson/parts/drawing/DrawingView'
-import { TakeHoldPage } from '../lesson/parts/drawing/TakeHoldPage'
+import { DrawingFigure } from '../lesson/parts/drawing/DrawingFigure'
 import { DesignedGraph } from '../lesson/DesignedGraph'
 import { LOOK_OF, type AnswerLook, type PageAnswer, type PageContext } from './pageTypes'
 import { siteLessonTypes } from './lessonTypes'
@@ -34,15 +33,12 @@ import { MatchPairsPage } from '../lesson/parts/match-pairs/MatchPairs'
 import { PutInOrderPage } from '../lesson/parts/put-in-order/PutInOrder'
 import { GraphAnswer } from '../lesson/parts/choose-graph/GraphAnswer'
 import { GraphPicture, PlotPage, type Placed, type Writing } from '../lesson/parts/plot/PlotPage'
-import { ChoosePointsPage } from '../lesson/parts/plot/ChoosePoints'
 import { LogicGatesPage } from '../lesson/parts/gates/LogicGates'
-import { MoveShapePage } from '../lesson/parts/plot/MoveShape'
 import { graphOfWords } from '../lesson/parts/plot/saidGraph'
 import { DriveRoverPage } from '../lesson/parts/rover/DriveRover'
 import { ProblemPage } from '../lesson/parts/problem/ProblemPage'
 import { SolutionPage } from '../lesson/parts/solution/SolutionPage'
 import { ChangeAndSeePage } from '../lesson/parts/change-and-see/ChangeAndSee'
-import { SolveCluesPage } from '../lesson/parts/solve-clues/SolveClues'
 import { RunCodePage } from '../lesson/parts/code/RunCode'
 import { AskedProgram, ProgramView } from '../lesson/parts/code/ProgramView'
 import { Recap } from '../lesson/parts/recap/Recap'
@@ -270,18 +266,14 @@ export const DRAWINGS: Record<string, Drawing> = {
   'put-in-order': { draw: (page, context) => <PutInOrderPage page={page} context={context} />, asks: true },
   plot: { draw: (page, context) => <PlotPage raw={page.input} context={context} />, wide: true },
   'logic-gates': { draw: (page, context) => <PartTokens className="sx-page-part"><LogicGatesPage input={page.input as LogicGatesInput} context={context} /></PartTokens>, wide: true },
-  'move-shape': { draw: (page, context) => <PartTokens className="sx-page-part"><MoveShapePage input={page.input as MoveShapeInput} context={context} /></PartTokens>, wide: true },
   'drive-rover': { draw: (page, context) => <PartTokens className="sx-page-part"><DriveRoverPage input={page.input as DriveRoverInput} context={context} /></PartTokens>, wide: true },
-  'choose-points': { draw: (page, context) => <ChoosePointsPage input={page.input as ChoosePointsInput} context={context} />, wide: true },
   'change-and-see': { draw: (page, context) => <ChangeAndSeePage page={page} context={context} />, wide: true },
-  'solve-clues': { draw: (page, context) => <PartTokens><SolveCluesPage page={page} context={context} /></PartTokens>, wide: true },
   'read-code': { draw: page => <PartTokens><ReadCodePage input={page.input as ReadCodeInput} /></PartTokens>, wide: true },
   'run-code': { draw: (page, context) => <PartTokens><RunCodePage page={page} context={context} /></PartTokens>, wide: true, asks: true },
   'write-code': { draw: (page, context) => <PartTokens><WriteCodePage page={page} context={context} /></PartTokens>, wide: true },
   workspace: { draw: (page, context) => <PartTokens><WorkspacePage page={page} context={context} /></PartTokens>, wide: true, fills: true, foot: 'over', win: 'program' },
   'maths-simulation': simulation,
   'science-simulation': simulation,
-  'take-hold': { draw: (page, context) => <TakeHoldPage page={page} context={context} />, wide: true },
   keypad: { draw: (page, context) => <PartPage page={page} context={context} part={keypadPart} />, asks: true },
   problem: { draw: (page, context) => <PartTokens className="sx-page-part"><ProblemPage key={page.id} id={page.id} input={page.input as ProblemInput} context={context} /></PartTokens>, wide: true, lab: 'planProblems' },
   solution: { draw: (page, context) => <PartTokens><SolutionPage key={page.id} page={page} context={context} /></PartTokens>, wide: true, asks: true, fills: true, foot: 'over' },

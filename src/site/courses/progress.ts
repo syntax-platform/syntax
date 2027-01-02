@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { LessonEngine, withoutHints, type LessonSave, type PageDoc, type ProgressStore } from '@syntax-platform/course'
+import { answerNow, LessonEngine, withoutHints, type LessonSave, type PageDoc, type ProgressStore } from '@syntax-platform/course'
 import { siteLessonTypes } from '../course/lessonTypes'
 import { logWarn } from '../core/log'
 import {
@@ -63,6 +63,21 @@ function upgradePlace(raw: unknown, pages: readonly PageDoc[]): LessonSave | und
   return save
 }
 
+const places = z.looseObject({ visits: z.record(z.string(), z.unknown()) })
+const finishedPage = z.looseObject({ phase: z.enum(['right', 'passed']), answer: z.unknown() })
+
+/** A page of a lesson type that is gone opens as another one. Where it was finished, it stays finished. */
+function keepFinished(raw: unknown, pages: readonly PageDoc[]): unknown {
+  const save = places.safeParse(raw).data
+  if (!save) return raw
+  const kept = pages.flatMap(page => {
+    const visit = finishedPage.safeParse(save.visits[page.id]).data
+    const answer = visit && answerNow(page, visit.answer)
+    return answer === undefined ? [] : [[page.id, { ...visit, phase: 'passed', answer, note: '', tried: [] }]]
+  })
+  return kept.length ? { ...save, visits: { ...save.visits, ...Object.fromEntries(kept) } } : raw
+}
+
 // Only summaries go to account sync. Drafts contain the learner's work and stay on this device.
 export function deviceProgress(course: string, lesson: string, pages: readonly PageDoc[], total: number,
   notice?: (message: string) => void) {
@@ -84,7 +99,7 @@ export function deviceProgress(course: string, lesson: string, pages: readonly P
         return result
       }
       for (const [id, raw] of Object.entries(drafts)) {
-        const save = id === lesson ? upgradePlace(raw, pages) ?? raw : raw
+        const save = id === lesson ? upgradePlace(raw, pages) ?? keepFinished(raw, pages) : raw
         result[id] = { finished: result[id]?.finished ?? false, save: save as LessonSave }
       }
       return result

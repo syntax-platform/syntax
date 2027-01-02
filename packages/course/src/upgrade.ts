@@ -1,19 +1,6 @@
 import type { PageDoc } from './doc.js'
-
-export const SCHEMA_VERSION = 1
-
-export const DESIGNED_GRAPHS = {
-  'cm-1': 'Distance over time: drag a point along the line',
-  'cm-2': 'Average speed: distance over a stretch of time',
-  'cm-3': 'Steeper curves: rise for the same step across',
-  'cm-4': 'Turning points: drag the peak of a path',
-  'cm-5': 'Area under a path',
-  'cm-6': 'Acceleration',
-  'cm-7': 'Curved trajectories',
-  'cm-8': 'Putting motion together',
-} as const
-
-export type DesignedGraph = keyof typeof DESIGNED_GRAPHS
+import { DESIGNED_GRAPHS, SCHEMA_VERSION, type DesignedGraph } from './designed.js'
+import { GONE, turnEnded } from './ended.js'
 
 // Preserve the original interactions as figures. New graphs are authored as plots.
 export function motionPage(id: string, motion: DesignedGraph): PageDoc {
@@ -48,6 +35,11 @@ export function upgradeCourse(input: unknown): Upgraded {
       if (Array.isArray(rest.pages)) {
         return { ...lesson, pages: rest.pages.map((page, pi) => {
           const motion = page?.input?.graph
+          if ((GONE as readonly string[]).includes(page?.kind)) {
+            const turned = turnEnded(page)
+            if (turned !== page) notes.push(`lessons[${index}].pages[${pi}] was "${page.kind}", which ended, and is now "${turned.kind}".`)
+            return turned
+          }
           if (page?.kind !== 'graph' || typeof motion !== 'string' || !Object.hasOwn(DESIGNED_GRAPHS, motion)) return page
           notes.push(`lessons[${index}].pages[${pi}] keeps its graph as a figure.`)
           const upgraded = motionPage(page.id, motion as DesignedGraph)

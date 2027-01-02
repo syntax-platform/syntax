@@ -4,7 +4,7 @@ import { applyOps } from '../src/ops.js'
 import { courseLessonTypes } from '../src/parts/index.js'
 import { offeredOf } from '../src/offered.js'
 import { workPage } from '../src/work/index.js'
-import { OWN_QUIZ, OWN_SITE, PROGRAM_PAGE, checkPlan, linesInWords, saysKnown, withoutDashes, cluesMended, courseOf, flatPage, howToMend, laidOutOps, lessonProblems, levelOf, mendPages, tidyPages, withLearned, LEARN_TITLE, withoutExtras, isCluePuzzle, wordsMet, type Plan, type PlanInput } from '../src/plan.js'
+import { OWN_QUIZ, OWN_SITE, PROGRAM_PAGE, checkPlan, linesInWords, saysKnown, withoutDashes, courseOf, flatPage, howToMend, laidOutOps, lessonProblems, levelOf, mendPages, tidyPages, withLearned, LEARN_TITLE, withoutExtras, isCluePuzzle, wordsMet, type Plan, type PlanInput } from '../src/plan.js'
 import { DOLLAR } from '../src/parts/core/text.js'
 
 const lessonTypes = offeredOf(courseLessonTypes())
@@ -57,7 +57,7 @@ describe('checkPlan', () => {
   it('keeps a maths plan off the lesson types that are paused', () => {
     const maths = (...by: string[]) => codes({ ...input(...by.map((one, n) => lesson(`Step ${n}`, { by: one }))), subject: 'maths' })
     expect(maths('plot: draw a line', 'keypad: work out the area')).toEqual([])
-    expect(maths('change-and-see: set the price', 'take-hold: pull the corner')).toEqual(['plan-other-page', 'plan-other-page'])
+    expect(maths('change-and-see: set the price', 'match-pairs: pair the words')).toEqual(['plan-other-page', 'plan-other-page'])
     expect(maths('keypad: work it out', 'keypad: work it out')).toEqual([])
   })
 
@@ -149,15 +149,6 @@ describe('lessonProblems', () => {
     expect(lesson(told('q', '3 more than 4 is 7.'), told('r', '3 more than 4 is 7.'))).toEqual([])
   })
 
-  it('leaves puzzles made of clues out of a course that is not in English', () => {
-    const spanish = { ...plan(), goal: 'Escribe un programa que saluda.', description: 'Work out a new case alone.' }
-    spanish.lessons = spanish.lessons.map(lesson => ({ ...lesson, can: 'escribir un saludo' }))
-    const puzzle: PageDoc = { id: 'c', kind: 'solve-clues', input: { prompt: '¿Quién va primero?', things: ['Ana', 'Leo', 'Eva', 'Sol'], places: ['1', '2', '3', '4'], clues: ['Ana is not next to Eva', 'Leo is 1 or 2'] } }
-    const codesOf = (from: Plan) => lessonProblems(from, { lessons: [prior] }, written('make-it-talk', ...good, puzzle)).map(({ code }) => code)
-    expect(codesOf(spanish)).toEqual(['clues-in-english'])
-    expect(codesOf(plan())).toEqual([])
-  })
-
   it('lets a lesson be learned on another page than its plan named', () => {
     const planned = plan()
     planned.lessons[1]!.by = 'plot: set the price'
@@ -243,13 +234,6 @@ describe('lessonProblems', () => {
     expect(found(written('make-it-talk', ...good, { id: 'm', kind: 'match-pairs', input: { prompt: 'Match each word to its meaning.' } } as PageDoc))).toEqual(['pages[5] asks-meanings'])
   })
 
-  it('wants puzzles worth solving', () => {
-    const puzzle = (...things: string[]) => ({ id: 'c', kind: 'solve-clues', input: { things } }) as unknown as PageDoc
-    expect(found(written('make-it-talk', ...good, puzzle('A', 'B', 'C')))).toEqual([])
-    expect(found(written('make-it-talk', ...good, puzzle('A', 'B', 'C'), puzzle('A', 'B', 'C')))).toEqual(['pages[6] few-clues'])
-    expect(found(written('make-it-talk', ...good, puzzle('A', 'B', 'C', 'D')), [written('a', puzzle('A', 'B', 'C'))])).toEqual([])
-  })
-
   it('wants lessons of a fair length that end on something to try', () => {
     expect(lessonProblems(plan(), { lessons: [written('make-it-talk', ...good)] }, written('give-it-a-name', read('Each line runs in turn.'), gaps)).map(problem => `${problem.at} ${problem.code}`)).toEqual(['pages lesson-short'])
     expect(found(written('make-it-talk', ...good, ...good, ...good))).toContain('pages lesson-long')
@@ -301,53 +285,6 @@ it('says a goal the question forgot, and gives a slider room past its answer', (
   expect(amps('Make 2 A flow.', 4, 'amps = 2')).toMatchObject({ controls: [{ max: 6 }] })
   expect(amps('Make 2 A flow.', 4, 'amps = 2', 'You have 4 lamps.')).toMatchObject({ controls: [{ max: 4 }] })
   expect(amps('Make 6 A flow.', 12, 'amps = 6')).toMatchObject({ controls: [{ max: 12 }] })
-})
-
-it('makes a puzzle work, with every clue the AI wrote if it can, and says so', () => {
-  const page = (things: string[], clues: string[]) => ({ id: 'race', kind: 'solve-clues', input: { prompt: 'Who came where?', things, places: ['1st', '2nd', '3rd', '4th'].slice(0, things.length), clues } })
-  const tidy = (one: ReturnType<typeof page>, topic = 'Logic puzzles') => (tidyPages([one], topic) as ReturnType<typeof page>[])[0]!
-  const works = (one: ReturnType<typeof page>) => courseLessonTypes().get('solve-clues')!.input.safeParse(one.input).success
-  const four = ['Ava', 'Ben', 'Cleo', 'Dan']
-  // Too few clues, one that is not true of the order sent, a chain read out a step at a time, and one clue alone.
-  for (const clues of [['Ava is before Ben', 'Cleo is not 2nd'], ['Dan is just before Ava', 'Ben is not 1st'], ['Ava is before Ben', 'Ben is before Cleo', 'Dan is not 2nd'], ['Ava is before Ben']]) {
-    const [sent, now] = [page(four, clues), tidy(page(four, clues))]
-    expect(works(sent), clues[0]).toBe(false)
-    expect(works(now), clues[0]).toBe(true)
-    expect(now.input.clues.slice(0, clues.length)).toEqual(clues)
-    expect(cluesMended([sent], [now] as never)).toMatch(/ race: /)
-  }
-  // About real things the order that was sent is what is known, so only missing clues are added.
-  const planets = (...clues: string[]) => tidy(page(['Venus', 'Earth', 'Mars'], clues), 'The solar system').input
-  expect(planets('Mars is before Venus')).toEqual(page(['Venus', 'Earth', 'Mars'], ['Mars is before Venus']).input)
-  expect(planets('Venus is not next to Mars')).toMatchObject({ things: ['Venus', 'Earth', 'Mars'], clues: ['Venus is not next to Mars', expect.any(String)] })
-  // Clues that cannot all be true, and clues that read the answer out: the fewest go, and it is said which.
-  for (const [clues, gone] of [[['Ava is before Ben', 'Ben is before Ava'], 'Ben is before Ava'], [['Ava is before Ben', 'Ben is before Cleo', 'Cleo is before Dan'], '']] as const) {
-    const sent = page(four, [...clues])
-    const now = tidy(sent)
-    expect(works(now), clues[0]).toBe(true)
-    expect(now.input.clues.filter(clue => (clues as readonly string[]).includes(clue)).length).toBeGreaterThanOrEqual(clues.length - 1)
-    expect(cluesMended([sent], [now] as never)).toContain(`left out "${gone}`)
-  }
-  // A place told in pieces is a place told outright: one piece goes, and another kind of clue comes.
-  for (const pieces of [['Ben is 1st or 2nd', 'Ben is 2nd or 3rd', 'Ava is before Cleo', 'Dan is not next to Ben'], ['Dan is not 1st', 'Dan is not 2nd', 'Dan is not 3rd', 'Ava is before Ben', 'Ben is not next to Dan']]) {
-    const now = tidy(page(four, pieces))
-    expect(works(now)).toBe(true)
-    expect(pieces.every(clue => now.input.clues.includes(clue)), pieces[0]).toBe(false)
-    expect(now.input.things).toEqual(four)
-    expect(tidy(now).input).toEqual(now.input)
-  }
-  expect(cluesMended([order], [order])).toBeUndefined()
-})
-
-it('shows the clues of a puzzle once, where Syntax puts them', () => {
-  const above = (text: string) => (tidyPages([{ id: 'p', kind: 'solve-clues', before: [{ text }], input: { things: ['Ava', 'Ben', 'Cleo'], places: ['1st', '2nd', '3rd'], clues: ['Ben is before Cleo', 'Ava is not 1st'] } }]) as PageDoc[])[0]!.before
-  expect(above('Three runners: Ava, Ben, Cleo.\n\nTwo clues:\n- Ben is before Cleo\n- Ava is not 1st')).toEqual([{ text: 'Three runners: Ava, Ben, Cleo.' }])
-  expect(above('Runners: Ava, Ben, Cleo.\n\nClues: Ben before Cleo · Ava not 1st')).toEqual([{ text: 'Runners: Ava, Ben, Cleo.' }])
-  expect(above('Ava, Ben and Cleo finished a race. Two clues below.')).toEqual([{ text: 'Ava, Ben and Cleo finished a race.' }])
-  expect(above('Ava, Ben and Cleo raced. You have one clue: **Ben finished before Cleo**.')).toEqual([{ text: 'Ava, Ben and Cleo raced.' }])
-  expect(above('Runners: Ava, Ben, Cleo. Clue: **Ben finished before Cleo**.')).toEqual([{ text: 'Runners: Ava, Ben, Cleo.' }])
-  expect(above('Clue: **Ben is before Cleo**.')).toBeUndefined()
-  expect(above('Somebody put Cleo first. Read the clues again.')).toEqual([{ text: 'Somebody put Cleo first. Read the clues again.' }])
 })
 
 it('takes the reason under either of its names', () => {

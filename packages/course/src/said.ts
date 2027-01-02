@@ -15,7 +15,6 @@ export function saidIn(page: PageDoc): string {
   if (page.kind === 'introduction') said.push(introductionText(input as IntroductionInput))
   if (page.kind === 'read-code') for (const note of input.notes ?? []) said.push(note?.say)
   if (page.kind === 'fill-gaps') said.push(...(input.language ? [`\`\`\`\n${input.text}\n\`\`\``] : [input.text, ...(input.answers ?? []), ...(input.extra ?? []), ...(input.instead ?? []).flat()]))
-  if (page.kind === 'solve-clues') said.push(...(input.clues ?? []))
   return said.filter(one => typeof one === 'string').join('\n')
 }
 

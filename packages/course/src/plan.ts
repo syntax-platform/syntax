@@ -10,7 +10,6 @@ import { graphsWritten } from './figures/graph-answers.js'
 import { goalSaid, poorToTry, resultGoal, slidesTo, widened } from './lesson-types/change-and-see.js'
 import { simulationsOfKind } from './lesson-types/simulations.js'
 import { solutionTidied } from './lesson-types/solution-sent.js'
-import { mendedPuzzle, withoutClues } from './lesson-types/solve-clues.js'
 import type { LessonTypes } from './lesson-types.js'
 import { isLevel, LEVELS, type Level } from './level.js'
 import { courseNameProblem } from './names.js'
@@ -30,7 +29,7 @@ import { RUN_LANGUAGES, valuesIn } from './parts/write-code/declaration.js'
 import type { Problem } from './problems.js'
 import { equationsInWords } from './parts/core/steps.js'
 import { askedOn, askedTooLong, QUESTION, questionJoined } from './question.js'
-import { inEnglish, proseOf, saidIn, TELLING, wordCount } from './said.js'
+import { proseOf, saidIn, TELLING, wordCount } from './said.js'
 import { codeMended } from './code-mend.js'
 import { mendsLine, repliesOn, withoutNextStep } from './replies.js'
 import { readMaths, valueAt } from './work/maths.js'
@@ -410,10 +409,8 @@ const IS_SUM = /^(?:\\(?:times|div|cdot|d?frac|left|right)|[\d\s.,+*/(){}-])+$/
 const NEEDS_ROUNDING = /(?:sin|cos|tan)(?![a-z])|\\pi(?![a-z])|π|\bpi\b/
 export const ANGLES = /\b(?:trig\w*|sines?|cosines?|tangents?|soh|pythag\w*|hypotenuse|right(?:-angled)? triangles?|circles?|circumference|cylinders?|cones?|spheres?|elevation)\b/i
 const SAME_FORM: Record<string, string> = { expression: 'any', simplified: 'any', factorised: 'factored', factorized: 'factored', integer: 'number' }
-/** Where the people in a puzzle are made up, so its clues say who came first. */
-const PUZZLES = /\b(?:logic|puzzles?|riddles?|clues?|deduction)\b/i
 const WHY_RIGHT = new Set(['keypad', 'build-from-tiles'])
-const KNOWS_WHY = new Set(['choose-one', 'choose-many', 'choose-points', 'match-pairs', 'put-in-order', 'fill-gaps', 'change-and-see'])
+const KNOWS_WHY = new Set(['choose-one', 'choose-many', 'match-pairs', 'put-in-order', 'fill-gaps', 'change-and-see'])
 type Loose = Record<string, any>
 const NOTE = /^`?(?:#\s|\/\/)/
 /** Gives every line of a list its id, and takes a bare text for a line that is only its words. */
@@ -667,15 +664,6 @@ export function tidyPages(sent: unknown, topic = ''): unknown {
     // to swap was sent last: the other was kept from before a refusal.
     if (WHY_RIGHT.has(tidy.kind) && tidy.input?.why !== undefined) { const { why, ...input } = tidy.input; tidy.input = { ...input, whyRight: why } }
     if (KNOWS_WHY.has(tidy.kind) && tidy.input?.whyRight !== undefined) { const { whyRight, ...input } = tidy.input; tidy.input = { ...input, why: whyRight } }
-    // Syntax can work clues out, so nobody is asked to send them again.
-    if (tidy.kind === 'solve-clues' && Array.isArray(tidy.input?.things) && Array.isArray(tidy.input.places)) {
-      const mended = mendedPuzzle(tidy.input, PUZZLES.test(topic))
-      const { prompt } = tidy.input
-      if (mended) tidy.input = { ...tidy.input, ...mended, ...(typeof prompt === 'string' ? { prompt: withoutClues(prompt, tidy.input, true) || (inEnglish(prompt) ? 'Put each one in its place.' : prompt) } : {}) }
-      const above = Array.isArray(tidy.before) ? tidy.before.map(part => (typeof part?.text === 'string' ? { text: withoutClues(part.text, tidy.input, !!mended) } : part)).filter(part => part?.text !== '') : []
-      if (above.length) tidy.before = above
-      else delete tidy.before
-    }
     // A tile that is also an answer is there already, and one that has a reply and no place was forgotten.
     if (tidy.kind === 'fill-gaps' && Array.isArray(tidy.input?.answers) && !tidy.input.instead) {
       const extra = (Array.isArray(tidy.input.extra) ? tidy.input.extra : []).filter((tile: unknown) => !tidy.input.answers.includes(tile))
@@ -698,20 +686,6 @@ export function tidyPages(sent: unknown, topic = ''): unknown {
     }
     return questionJoined(tidy)
   })
-}
-
-/** Says what Syntax changed in the clues: another page may speak of them. */
-export function cluesMended(sent: readonly unknown[], pages: readonly PageDoc[]): string | undefined {
-  const puzzle = (page: unknown) => { const { kind, input } = (page ?? {}) as { kind?: string; input?: { things?: string[]; clues?: string[] } }; return kind === 'solve-clues' && input ? { order: input.things ?? [], clues: input.clues ?? [] } : null }
-  const quoted = (clues: string[]) => clues.map(clue => `"${clue}"`).join(', ')
-  const changed = pages.flatMap((page, n) => {
-    const [now, was] = [puzzle(page), puzzle(sent[n])]
-    if (!now || !was) return []
-    const [more, gone] = [now.clues.filter(clue => !was.clues.includes(clue)), was.clues.filter(clue => !now.clues.includes(clue))]
-    const said = [...(now.order.join() === was.order.join() ? [] : [`the order is ${now.order.join(', ')}`]), ...(more.length ? [`added ${quoted(more)}`] : []), ...(gone.length ? [`left out ${quoted(gone)}`] : [])]
-    return said.length ? [`${page.id}: ${said.join('; ')}`] : []
-  })
-  return changed.length ? `Syntax made one answer right in each puzzle. ${changed.join('. ')}. Only if another page says otherwise, mend it with write_lesson.` : undefined
 }
 
 /** A field the lesson type does not have is left out, not refused: it changes nothing, and asking for it back costs a
@@ -833,11 +807,9 @@ export const lessonFixes = {
   'orders-steps': 'Have them do it instead: give a case and ask for the answer of one step (keypad), or for the whole thing. put-in-order is for what makes the next thing happen.',
   'pairs-overlap': 'Make each right side true of its own left side only, or change one of the cases.',
   'silent-pairs': 'Give each of these pairs a "hint", as in {"left": "Up 2, along 4", "right": "1/2", "hint": "It climbs less than it goes along."}. It says what to see in the left side, whichever wrong partner that got, and never names the right one.',
-  'few-clues': 'Use 4 things or more, and clues that settle nothing alone: "is not next to", "is 2nd or 3rd".',
   'asking-long': 'Cut the scene to what the question needs, the question to ten words and each choice to a few.',
   'only-asks': 'Say first what they did, then ask or point: "You counted the 5 too. Is 5 less than 5?"',
   'same-reason': 'Say why this answer is right, with what stands on this page.',
-  'clues-in-english': 'Syntax reads and writes clues in English only. Send this page whole as another lesson type: {asks}.',
   'nothing-to-see': 'Say in words what it would show. The only figures a page can hold are code and bars.',
   'lines-not-drawn': 'Draw the lines the page names: put their formulas in "curves", one curve for each line.',
   'no-graph': 'Put the lines above the question where they have worked out the place, and ask what it means there: "before": [{"plot": {"x": {"min": 0, "max": 10, "label": "x"}, "y": {"min": 0, "max": 10, "label": "y"}, "curves": [{"name": "a", "formula": "x + 1", "label": "First", "color": "blue"}, {"name": "b", "formula": "2x - 1", "label": "Second", "color": "orange"}]}}]. Use the lesson\'s own lines.',
@@ -852,7 +824,7 @@ export const lessonFixes = {
 type LessonCode = keyof typeof lessonFixes
 
 /** Of the checks on teaching, those that say a page is wrong or cannot be finished. */
-const WRONG: ReadonlySet<string> = new Set(['workspace-not-alone', 'not-asked-for', 'goal-unsaid', 'not-drawn', 'pairs-overlap', 'idle-line', 'which-first', 'clues-in-english', 'nothing-to-see',
+const WRONG: ReadonlySet<string> = new Set(['workspace-not-alone', 'not-asked-for', 'goal-unsaid', 'not-drawn', 'pairs-overlap', 'idle-line', 'which-first', 'nothing-to-see',
   'part-not-there', 'mark-not-there', 'code-not-shown', 'not-on-the-page', 'nothing-to-do', 'false-sum', 'wrong-reply', 'python-error', 'not-code', 'drawing-wrong', 'picture-claim', 'picture-false', 'kind-not-offered', 'introduction-place', 'orders-steps', 'lines-not-drawn'] satisfies (LessonCode | keyof typeof craftFixes | 'introduction-place')[])
 /** A lesson would be better without this fault, and a learner gets through it all the same. */
 export const isOnlyTeaching = (code = '') => (code in lessonFixes || code in craftFixes) && !WRONG.has(code)
@@ -941,8 +913,6 @@ function showsSolution(page: PageDoc, teach: string) {
 /** Replies of one lesson that only ask, and that only ask or point, from which they are sent back. */
 const ONLY_ASKING = 2
 const ONLY_POINTING = 3
-/** The language the course is written in. One that teaches Spanish to somebody who speaks English is in English. */
-export const planInEnglish = (plan: Pick<Plan, 'goal' | 'lessons'>) => inEnglish([plan.goal, ...plan.lessons.map(({ can }) => can)].join('\n'))
 
 /** Two short ones can stand in a sentence. More, or two long ones, is a calculation told instead of shown. */
 /** The most told pages that stand in a row, one idea each. */
@@ -1375,7 +1345,7 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
     if (crowded) add(n, 'maths-in-words', `One paragraph has ${crowded.length} equations inside its sentences, from $${crowded[0]}$ to $${crowded.at(-1)}$, so nobody can see the steps.`)
     const asks = isReading(page) || page.kind === 'read-code' || ALONE.includes(page.kind) ? 0 : wordCount(saidIn(page)) - explanation
     const asked = askedOn(page)
-    if (page.kind !== 'text' && page.kind !== 'read-code' && page.kind !== 'solve-clues' && !ALONE.includes(page.kind)) {
+    if (page.kind !== 'text' && page.kind !== 'read-code' && !ALONE.includes(page.kind)) {
       const alone = n === lastAsked || page.kind === 'write-code'
       if (askedTooLong(asked, alone) && !(opening && n === 0)) add(n, 'question-long', `This question is ${asked.words} words to read, and ${alone ? QUESTION.alone : QUESTION.most} is the most.`)
       if (asked.late.length) add(n, 'question-not-last', `"${asked.late[0]}" comes after the question.`)
@@ -1413,7 +1383,6 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
     const again = saidAgain(pages, n)
     if (again) add(n, 'same-reason', `"${again.sentence}" explained page ${again.page + 1} already.`)
   })
-  if (!planInEnglish(plan)) pages.forEach((page, n) => page.kind === 'solve-clues' && add(n, 'clues-in-english', 'The course is not in English, and the clues and hints of this page would be.'))
   const copied = pages.filter(copiesNumber)
   for (const page of copied.slice(1)) add(pages.indexOf(page), 'copies-number', `The answer stands on the page already, as on page ${pages.indexOf(copied[0]!) + 1}, so the learner copies it.`)
   pages.forEach((page, n) => {
@@ -1455,10 +1424,6 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
       if (wider >= 0) return add(n, 'pairs-overlap', `"${rights[i]}" is true wherever "${rights[wider]}" is, so it fits two of the left sides.`)
     }
   })
-  const puzzles = (one: LessonDoc) => one.pages.filter(page => page.kind === 'solve-clues')
-  const small = puzzles(lesson).filter(page => ((page.input as { things?: unknown[] }).things?.length ?? 4) < 4)
-  // The first of a course may be small, to show how one works.
-  for (const page of small.slice(course?.lessons.some(one => puzzles(one).length) ? 0 : 1)) add(pages.indexOf(page), 'few-clues', 'Three things leave almost nothing to work out.')
 
   const makes = MAKES[plan.subject]
   if (makes?.some(kind => offers.get(kind)) && !pages.some(page => plan.subject === 'coding' ? worksWithCode(page) : makes.includes(page.kind))) {
