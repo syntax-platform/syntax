@@ -15,6 +15,7 @@ export const MOST_PRINTED = 24
 export const runCodeFixes = {
   'program-does-not-run': 'Change the program, or that answer, so that it runs to its end.',
   'mistake-does-the-same': 'Take a mistake that shows something else, or change the program so that this one does.',
+  'reply-prints-wrong': 'Say what the program really prints with that answer, and why: the reply is read by someone who just saw it run.',
   'program-prints-more': `Let it print one line of at most ${MOST_PRINTED} characters: what it all comes to.`,
   'program-asks': 'Give the value in the first line of the program, and name another one in the question if you like.',
   'mistake-is-right': 'Leave this mistake out, or put right what it types.',
