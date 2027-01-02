@@ -135,14 +135,14 @@ function briefOf(plan: Plan, lesson: Plan['lessons'][number], number: number, fi
   const workspace = standsAlone(lesson, finished)
   const previous = plan.lessons[plan.lessons.indexOf(lesson) - 1]
   const last = lesson === plan.lessons.at(-1) && !plan.units?.length
-  return `## Write This Lesson Now\n\n${[
+  return `## The Lesson to Write\n\n${[
     `Lesson ${number}, "${lesson.name}" (lessonId "${lesson.id}"). After it they can: ${lesson.can}`,
     lesson.source && `Check the facts in ${lesson.source} if you can open it. Use your own words.`,
     previous && `The lesson before: ${previous.can.replace(/[.]$/, '')}. Use it again where it helps.`,
     workspace ? `It is one page, a workspace, and nothing beside it.${number === 1 ? ' Begin "teach" with what the subject is and one thing people do with it.' : ''} Explain the new step in "teach". Give files for the parts outside the task. Test what the prompt asks for.`
       : `${number === 1 ? 'First the introduction, which asks nothing. Then ' : ''}${lesson.steps?.length ? 'one page for each step below' : `6 to ${LESSON_PAGES.most} pages`}, one move each, and last one sentence on what they did in it, no wider than the cases they did: never "any", since a harder case is still to come. Nothing more.`,
     lesson.asks && `What they would ask: ${lesson.asks}`,
-    plan.from && `From the grade before: ${plan.from} Where a page first needs one of these, show it and do it together first. Never say they know it, and never make the maths easier than their course.`,
+    plan.from && `From the grade before: ${plan.from} Where a page first needs one of these, show it and do it together first. The page doesn't say they know it already, and the maths stays as hard as in their course.`,
     plan.job && `The course's job: ${plan.job}${lesson.adds ? ` This lesson adds: ${lesson.adds}` : ''}`,
     lesson.steps?.length ? `Its steps, one page each:\n${lesson.steps.map((step, n) => `${n + 1}. ${step.way}: ${step.do}`).join('\n')}`
       + (neverAlone(lesson.steps).length ? `\nNo step has them do ${new Intl.ListFormat('en-GB').format(neverAlone(lesson.steps).map(thing => `"${thing}"`))} alone. After each, add one question where they do it whole, alone, to the last number.` : '')
@@ -258,10 +258,11 @@ export function explainAgain(plan: Pick<Plan, 'subject' | 'learner' | 'level'> &
   ].join('\n\n')
 }
 
-/** What to do after a lesson is saved: the next one, or the last look. */
+/** The answer to a saved lesson: what the plan has next, or the last look. It reports and gives no orders. Google's
+ *  policy check refused this answer in some Gemini chats, without saying why, when it told the AI to go on without stopping. */
 export function afterLesson(plan: Plan, courseId: string, course: Pick<CourseDoc, 'lessons'>, finished: LessonTypes): string {
   const next = nextLesson(plan, course)
-  if (next) return [`${madeOf(plan, course)} lessons made. Write the next one now, without stopping: a change to a saved lesson waits until the course is whole, and goes through write_lesson too.`, CORE, briefOf(plan, next, course.lessons.length + 1, finished)].join('\n\n')
+  if (next) return [`${madeOf(plan, course)} lessons made. The plan goes on with the lesson below, sent with write_lesson like the last one. Changes to a saved lesson come after the last lesson, through write_lesson too.`, CORE, briefOf(plan, next, course.lessons.length + 1, finished)].join('\n\n')
   if (plan.units?.[0]) return planNextUnit(plan, courseId, plan.units[0])
   return [
     `Every planned lesson is made. The courseId is "${courseId}". Look at it once more against what the person asked for. To mend a lesson, call write_lesson with its lessonId and only the pages that change, each with "at".`,

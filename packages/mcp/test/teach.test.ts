@@ -67,6 +67,8 @@ it('gives everything about writing once, before the first lesson, and The Core b
   assert.match(next, /1 of 3 lessons made[\s\S]*lessonId "give-it-a-name"[\s\S]*New words: variable \(a name for a value the program keeps\)\./)
   holds(next, CORE, 'The lesson before: print a message', '6 to 14 pages, one move each')
   lacks(next, COURSE_OPENS, HOW_TO_WRITE, 'the goal itself')
+  // It says what was saved and what the plan has next. Pressing the AI to go on is not its place.
+  assert.doesNotMatch(next, /\bnow\b|without stopping|Never say/i)
   const last = afterLesson(plan(), 'c1', made(2), lessonTypes)
   holds(last, CORE, 'This is the last lesson, so its last question is the whole of it', plan().job ?? plan().goal)
   const done = afterLesson(plan(), 'c1', made(3), lessonTypes)

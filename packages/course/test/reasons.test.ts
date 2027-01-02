@@ -24,6 +24,11 @@ it('names a move by what really changed', () => {
   expect(reasons('$x + 3 = 5$\n$3 + x = 5$\n$x = 2$\n$x + 1 = 3$')).toEqual(['take $3$ from both sides', 'add $1$ to both sides'])
 })
 
+it('gives no reason to a sum worked out beside the example, and none because of it', () => {
+  expect(withReasons('$2x + y = 11$\n$2x - 3y = -1$\n\nSubtract:\n\n$2x - 2x = 0$\n$y - (-3y) = 4y$\n$11 - (-1) = 12$\n\n$4y = 12$\n$y = 3$')).toBe(
+    '$2x + y = 11$\n$2x - 3y = -1$\n\nSubtract:\n\n$2x - 2x = 0$\n$y - (-3y) = 4y$\n$11 - (-1) = 12$\n\n$4y = 12$ (take $2x - 3y = -1$ from $2x + y = 11$)\n$y = 3$ (divide both sides by $4$)')
+})
+
 it('takes out a sentence above a line that says only the move beside it', () => {
   const body = 'Neither letter matches yet.\n\n$2x + y = 5$\n\n$3x - 2y = 11$\n\nMultiply the entire first line by $2$:\n\n$4x + 2y = 10$\n\nAdd the two lines straight down:\n\n$7x = 21$\n\nTo get $x$ alone, divide by $7$:\n\n$x = 3$'
   expect(withReasons(body)).toBe('Neither letter matches yet.\n\n$2x + y = 5$\n\n$3x - 2y = 11$\n\n$4x + 2y = 10$ (multiply both sides of $2x + y = 5$ by $2$)\n\n$7x = 21$ (add the two equations)\n\nTo get $x$ alone, divide by $7$:\n\n$x = 3$ (divide both sides by $7$)')
@@ -37,4 +42,14 @@ it('leaves a page as it is where most lines cannot be proved, a check proves not
   expect(withReasons(given)).toBe(given)
   const question = { id: 'q', kind: 'keypad', input: { prompt: '$x + 1 = 4$\n$x = 3$' } } as unknown as PageDoc
   expect(reasonsBeside(question)).toBe(question)
+})
+
+it('takes out a line above two worked lines that only says the two moves they say beside themselves', () => {
+  const body = 'Then $x$ is found.\n\nAdd two to both sides, then divide by seven:\n\n$7x = 14$ (add $2$ to both sides)\n$x = 2$ (divide both sides by $7$)'
+  expect(withReasons(body)).toBe('Then $x$ is found.\n\n$7x = 14$ (add $2$ to both sides)\n$x = 2$ (divide both sides by $7$)')
+  // One that says why, or a move the lines do not, stays.
+  const why = 'Add two to both sides, so that only $7x$ is left:\n\n$7x = 14$ (add $2$ to both sides)\n$x = 2$ (divide both sides by $7$)'
+  expect(withReasons(why)).toBe(why)
+  const more = 'Add two, then divide by seven, then check it:\n\n$7x = 14$ (add $2$ to both sides)\n$x = 2$ (divide both sides by $7$)'
+  expect(withReasons(more)).toBe(more)
 })

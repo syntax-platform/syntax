@@ -1,5 +1,30 @@
 [
   {
+    "id": "v1.0.0-beta.37",
+    "version": "v1.0.0-beta.37",
+    "date": "2027-01-02",
+    "name": "Shown Before It Is Asked",
+    "by": [
+      "jacubDev"
+    ],
+    "changes": [
+      {
+        "title": "Every Move Shown First",
+        "text": "New maths courses show each move before they ask for it.",
+        "icon": "example"
+      },
+      {
+        "title": "Practice From Your Program",
+        "text": "Coding practice uses lines from a program you have read.",
+        "icon": "working"
+      }
+    ],
+    "fixes": [
+      "A wrong answer gets a reply about what you really did.",
+      "A coding question says every word your program must print."
+    ]
+  },
+  {
     "id": "v1.0.0-beta.36",
     "version": "v1.0.0-beta.36",
     "date": "2027-01-02",

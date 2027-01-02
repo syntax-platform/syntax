@@ -424,7 +424,7 @@ it('mends a refused lesson from its changed pages alone', () => {
   expect(mendPages(draft, [{ at: 1, new: true, kind: 'text', body: 'n' }])).toEqual({ pages: [pages[0], { kind: 'text', input: { body: 'n' } }, ...pages.slice(1)], mended: true })
   expect(mendPages(draft, [{ at: 9, new: true, kind: 'text', body: 'n' }, { at: 0, input: { body: 'z' } }])).toEqual({ pages: [{ ...pages[0], input: { ...pages[0]!.input, body: 'z' } }, ...pages.slice(1), { kind: 'text', input: { body: 'n' } }], mended: true })
   const last = (text: string) => text.split('\n').at(-1)
-  expect(last(howToMend([{ at: 'pages[3].input.body' }], { id: 'loops', pages: 6 }))).toBe('Now call write_lesson for lessonId "loops" with page "at": 3 only. The other 5 are kept. Do not write the lesson in the chat: nobody can play it there. If you must stop, the draft is kept: tell the person that "continue" is enough to go on.')
+  expect(last(howToMend([{ at: 'pages[3].input.body' }], { id: 'loops', pages: 6 }))).toBe('Now call write_lesson for lessonId "loops" with page "at": 3 only. The other 5 are kept. A lesson written in the chat can\'t be played. The draft is kept here, so if the chat ends early, the person can say "continue" to go on.')
   expect(last(howToMend([{ at: 'pages[4].input.body' }, { at: 'pages[2].input' }], { id: 'loops', pages: 3 }))).toMatch(/with pages "at": 2, "at": 4 only\. The other one is kept\./)
   expect(last(howToMend([{ at: 'pages' }, { at: 'pages[1].input.body' }], { id: 'loops', pages: 6 }))).toMatch(/^Now call write_lesson for lessonId "loops" with the pages that change\./)
   // Two curves sent without names are both "f": the second gets a letter of its own, with no refusal.

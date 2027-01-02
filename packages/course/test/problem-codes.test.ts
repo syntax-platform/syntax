@@ -181,6 +181,7 @@ it('returns a code and a fix for each broken example', () => {
   check('mistake-is-right', reads({ mistakes: [{ entry: '7', say: 'No.' }] }))
   check('mistake-does-the-same', reads({ ...hole, holes: [{ answer: '7', others: [{ put: '7.0 // 1 * 1 and 7', say: 'It prints 7.' }] }] }))
   check('mistakes-with-holes', reads({ ...hole, mistakes: [{ entry: '8', say: 'No.' }] }))
+  check('reply-prints-wrong', reads({ code: 'x = ___\nif x > 5:\n    print("Big")\nelse:\n    print("Small")', holes: [{ answer: '9', others: [{ put: '2', say: '2 is not more than 5, so it prints Big.' }] }] }))
   check('program-not-run', one('run-code', { prompt: 'What does it print?', language: 'python', code: 'print(3 + 4)' }).problems)
 
   const median = problemType.example

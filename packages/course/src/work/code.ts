@@ -126,6 +126,14 @@ const unquoted = (text: string) => /^(["'])[\s\S]*\1$/.test(text) && text.length
 
 /** Run the program of a page: as it stands where it is read, and where it has holes, right and with each mistake alone.
  *  What it shows is all the learner has to go by. */
+/** The lines a program could print that a reply says it prints: each text in quotes after \`print(\`, named after "prints". */
+function saidPrinted(say: string | undefined, program: string): string[] {
+  if (!say) return []
+  const lines = [...new Set([...program.matchAll(/\bprint\(\s*(["'])((?:\\.|(?!\1).)+)\1\s*\)/g)].map(([, , line]) => line!))]
+  const escaped = (line: string) => line.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return lines.filter(line => new RegExp(`(?<!\\b(?:not|never|instead of|than)\\s+)\\b(?:prints?|shows?|displays?)\\s+[\`"']?${escaped(line)}(?![\\w])`, 'i').test(say))
+}
+
 export function checkProgram(raw: unknown): Checked<RunCodeInput> {
   const checked = checkInput({ input: writtenRunCode } as unknown as Kind<RunCodeInput, unknown>, raw)
   if (!checked.ok) return checked
@@ -142,8 +150,13 @@ export function checkProgram(raw: unknown): Checked<RunCodeInput> {
   const wanted = show('code', right)
   // A mistake that shows just what the right answer shows is not a mistake: it is left out, if the hole keeps another.
   const same = new Set<string>()
-  if (wanted !== null) input.holes.forEach((hole, i) => hole.others.forEach(({ put }, j) => {
-    if (show(`holes[${i}].others[${j}].put`, right.map((one, k) => (k === i ? put : one))) === wanted) same.add(`${i} ${j}`)
+  if (wanted !== null) input.holes.forEach((hole, i) => hole.others.forEach(({ put, say }, j) => {
+    const program = withHoles(input, right.map((one, k) => (k === i ? put : one)))
+    const shown = show(`holes[${i}].others[${j}].put`, right.map((one, k) => (k === i ? put : one)))
+    if (shown === wanted) same.add(`${i} ${j}`)
+    // "prints Too low": a reply that names what it prints is read right after it ran, so it has to be what came out.
+    const named = shown === null ? undefined : saidPrinted(say, program).find(line => !shown.split('\n').some(out => out.trim() === line))
+    if (named !== undefined) problems.push({ at: `holes[${i}].others[${j}].say`, message: `With \`${put}\` the program prints ${JSON.stringify(shown)}, and this says it prints ${JSON.stringify(named)}.`, ...advice(runCodeFixes, 'reply-prints-wrong') })
   }))
   const holes = input.holes.map((hole, i) => {
     const kept = hole.others.filter((_, j) => !same.has(`${i} ${j}`))

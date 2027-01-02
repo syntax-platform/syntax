@@ -5,7 +5,8 @@
 - **On a picture first.** It is shown done on a graph or a drawing, then a step of it is theirs there, and only then is it all in letters.
 - **Easy numbers first, then numbers that don't come out by eye**, so a guess can't pass.
 - **One thing on the screen the whole lesson**: the same parabola, the same two lines. A story only where the question needs one, at their level: two phone plans, a split investment, a boat against the current.
-- **Simple means clear and one step at a time, never easier maths.** End on a question their test would ask.
+- **Simple means clear and one step at a time, never easier maths.** End on a question their test would ask, with numbers no page has used.
+- **They check their own answer.** One step has them put it back into everything that was given: a crossing point into both equations.
 
 ## Rules for Math
 
