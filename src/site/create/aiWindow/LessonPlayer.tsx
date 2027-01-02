@@ -74,7 +74,7 @@ export function LessonPlayer({
   const [showWas, setShowWas] = useState(false)
 
   const reading = play.read(!!onNextLesson)
-  const { page, phase, button, hints } = reading
+  const { page, phase, button, help } = reading
   const pageKey = `${lessonId}-${page?.id ?? phase}-${reading.visit}${play.standsIn ? '-words' : ''}`
   const old = page && was?.[`${lessonId}/${page.id}`]
   const ended = phase === 'done'
@@ -174,13 +174,13 @@ export function LessonPlayer({
     }
   }
 
-  const hint = hintAt === null ? undefined : hints[hintAt]
+  const hint = hintAt === null ? undefined : help[hintAt]?.ask
   const words: NoteWords | null = arriving ? null : hint
-    ? { tone: 'quiet', icon: 'lamp', title: hints.length > 1 ? `Hint ${hintAt! + 1} of ${hints.length}` : 'Hint', body: hint }
+    ? { tone: 'quiet', icon: 'lamp', title: help.length > 1 ? `Hint ${hintAt! + 1} of ${help.length}` : 'Hint', body: hint }
     : noteFor(reading)
   const saying = words ? `${words.icon}-${pageKey}-${reading.misses}-${hintAt ?? ''}` : ''
   const link = hint
-    ? hintAt! + 1 < hints.length ? { label: 'Next Hint', press: () => setHintAt(hintAt! + 1) } : null
+    ? hintAt! + 1 < help.length ? { label: 'Next Hint', press: () => setHintAt(hintAt! + 1) } : null
     : words?.tone === 'wrong' && reading.canShowAnswer ? { label: 'Show Answer', press: () => {
       send({ type: 'show-answer' })
       key.current?.focus({ preventScroll: true })
@@ -258,7 +258,7 @@ export function LessonPlayer({
               {label}
             </Key>
           ) : null}
-          {hints.length > 0 && phase === 'ask' && !words && !arriving ? (
+          {help.length > 0 && phase === 'ask' && !words && !arriving ? (
             <button type="button" className="sx-lesson-quiet" data-testid="lesson-hint" onClick={() => setHintAt(0)}>Hint</button>
           ) : null}
           {ended && !onNextLesson ? <button type="button" className="sx-lesson-quiet" onClick={() => send({ type: 'restart' })}>Play Again</button> : null}

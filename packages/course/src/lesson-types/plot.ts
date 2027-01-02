@@ -344,6 +344,33 @@ export function curveNames(input: PlotInput, values: Record<string, number>): st
   })
 }
 
+export interface PlaneNames { curves: (string | null)[]; points: (string | null)[]; sliders: (string | null)[]; shapes: (string | null)[]; across: string | null; up: string | null }
+const KINDS = { curves: 'line', points: 'point', sliders: 'slider', shapes: 'shape' } as const
+/** What every part of a graph is called, each list in the order of the input, for whoever points at one or has one pressed.
+ *  A part without a name cannot be meant. Two with the same name are told apart by what they are: "line A" and "point A". */
+export function planeNames(input: PlotInput): PlaneNames {
+  const plain = (label: string | undefined) => (label && !label.includes('{') ? label : undefined)
+  const called = curveNames({ ...input, curves: input.curves.map(curve => ({ ...curve, label: plain(curve.label) })) }, startValues(input))
+  const names = {
+    curves: called.map((name, i) => (input.curves[i]!.after ? null : name.replace(/^the /, ''))),
+    points: input.points.map(point => plain(letterOf(point)) ?? null),
+    sliders: input.sliders.map(({ label }) => plain(label) ?? null),
+    shapes: (input.shapes ?? []).map(({ label }) => plain(label) ?? null),
+  }
+  const same = (name: string) => name.toLowerCase().replace(/\s/g, '')
+  const count = (name: string) => Object.values(names).flat().filter(one => one !== null && same(one) === same(name)).length
+  const apart = (kind: keyof typeof KINDS) => {
+    const twice = names[kind].map(name => name !== null && count(name) > 1)
+    return names[kind].map((name, i) => {
+      if (name === null || !twice[i]) return name
+      const mine = names[kind].flatMap((one, n) => (one !== null && same(one) === same(name) ? [n] : []))
+      return `${KINDS[kind]} ${name}${mine.length > 1 ? ` ${mine.indexOf(i) + 1}` : ''}`
+    })
+  }
+  const axes = input.axes !== false
+  return { curves: apart('curves'), points: apart('points'), sliders: apart('sliders'), shapes: apart('shapes'), across: axes ? 'x axis' : null, up: axes ? 'y axis' : null }
+}
+
 const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
 const listed = (all: string[]) => (all.length > 1 ? `${all.slice(0, -1).join(', ')} and ${all.at(-1)}` : all[0] ?? '')
 const letterOf = ({ label, name }: PlotInput['points'][number]) => label ?? name

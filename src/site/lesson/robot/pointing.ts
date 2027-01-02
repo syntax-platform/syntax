@@ -27,6 +27,28 @@ const PICTURES: readonly [name: RegExp, where: string][] = [
 ]
 const PLACE = /^\$?\(\s*([-−]?\d+(?:\.\d+)?)\s*,\s*([-−]?\d+(?:\.\d+)?)\s*\)\$?[.,;:!?]*$/
 
+/** Where a named part stands, from the page's corner: its box, and for a line or a curve the places it goes through. */
+export interface Spot { box: Box; along?: { x: number; y: number }[] }
+const STEPS = 48
+/** A piece says in `data-part` what it draws. An empty one is a part of a drawing that only goes quiet. */
+function partNamed(page: Element, name: string, from: DOMRect): Spot | null {
+  const part = [...page.querySelectorAll<HTMLElement | SVGElement>('[data-part]')].find(one => one.dataset.part === name)
+  if (!part) return null
+  const line = part instanceof SVGGeometryElement ? part : part.querySelector<SVGPathElement>('path'), on = line?.getScreenCTM?.()
+  const length = on && part instanceof SVGElement && !part.querySelector('circle') ? line!.getTotalLength() : 0
+  if (!length) return { box: whole(part, from) }
+  const sheet = line!.ownerSVGElement!.getBoundingClientRect()
+  const along = Array.from({ length: STEPS + 1 }, (_, n) => line!.getPointAtLength(length * n / STEPS).matrixTransform(on!))
+    .filter(({ x, y }) => x >= sheet.left && x <= sheet.right && y >= sheet.top && y <= sheet.bottom).map(({ x, y }) => ({ x: x - from.left, y: y - from.top }))
+  return along.length ? { box: whole(part, from), along } : null
+}
+/** Where a part that can be pressed stands. */
+export function spotOf(page: Element, from: DOMRect, at: Pointed): Spot | null {
+  if (at.on === 'part') return partNamed(page, at.name, from)
+  if (at.on === 'place') return placeOn(page, at.x, at.y, from)
+  return at.on === 'line' || at.on === 'code' ? codeOn(page, from, at) : null
+}
+
 interface Line { on: Element; nodes: Text[]; code: string }
 /** The lines of each program on the page, and what a program has printed. */
 function programOn(page: Element): Line[] {
@@ -91,15 +113,21 @@ export function thingsIn(page: Element, from: DOMRect, words: readonly AloudWord
   return found
 }
 
+function codeOn(page: Element, from: DOMRect, at: Extract<Pointed, { code: string }>): Thing | null {
+  const program = programOn(page), line = at.on === 'line' ? program[at.line - 1] : undefined
+  if (line) return { box: boxOf(rangeOf(line.nodes, 0, line.code.length), from), pen: 'round' }
+  for (const one of program) { const first = one.code.indexOf(at.code.trim()); if (first >= 0) return partOf(from, one, first, at.code.trim().length) }
+  return null
+}
+
 /** What a sentence that is only said points at. The words of the page are `words`, and each stands at its place. */
 export function thingNamed(page: Element, from: DOMRect, at: Pointed, words: readonly AloudWord[], places: readonly (ScreenWord | null)[]): Thing | null {
   if (at.on === 'place') return placeOn(page, at.x, at.y, from) ?? pictureOf(page, 'graph', from)
-  if (at.on === 'line' || at.on === 'code') {
-    const program = programOn(page), line = at.on === 'line' ? program[at.line - 1] : undefined
-    if (line) return { box: boxOf(rangeOf(line.nodes, 0, line.code.length), from), pen: 'round' }
-    for (const one of program) { const first = one.code.indexOf(at.code.trim()); if (first >= 0) return partOf(from, one, first, at.code.trim().length) }
-    return null
+  if (at.on === 'part') {
+    const spot = partNamed(page, at.name, from), middle = spot?.along?.[Math.floor(spot.along.length * 0.7)]
+    return middle ? { box: { x: middle.x - 8, y: middle.y - 8, w: 16, h: 16 }, pen: 'round' } : spot ? { box: spot.box, pen: 'round' } : pictureOf(page, 'graph', from)
   }
+  if (at.on === 'line' || at.on === 'code') return codeOn(page, from, at)
   if (at.on !== 'words') return pictureOf(page, at.on, from)
   // Words of the page may be several, and a part of an equation is shown as the whole of it.
   const wanted = sameWriting(at.words), all = words.map(({ seen }) => sameWriting(seen))

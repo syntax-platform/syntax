@@ -225,7 +225,7 @@ describe('the write-code page', () => {
   })
 
   it('gives its hints in order', () => {
-    expect(engine().read().hints).toEqual(example.hints)
+    expect(engine().read().help.map(({ ask }) => ask)).toEqual(example.hints)
     expect(engine().read().hint).toBe(example.hints![0])
     expect(startingCode(example)).toContain('console.log(double(4))')
   })

@@ -47,11 +47,17 @@ export const COURSE_COLOURS = [
 ] as const
 
 const Point = z.string().trim().min(1).max(200).describe('What the robot points at: words or code copied from the page, "line 3" of the program, "(2, 5)" on the graph, "graph", "table" or "picture".')
-/** One question back for somebody who is stuck. It never holds the answer. */
+const Pick = z.strictObject({
+  on: z.string().trim().min(1).max(120).describe('A part of the picture or program: "blue line", "x axis", "(2, 5)", "line 3".'),
+  say: z.string().trim().min(1).max(200).optional().describe('On each wrong one: what to look at, in 12 words or fewer. The right one has none.'),
+})
+/** One question back for somebody who is stuck, which the Hint button opens and the robot says. It never holds the answer. */
 const Help = z.strictObject({
   ask: z.string().trim().min(1, 'Ask one question.').max(200, 'Ask it in at most 200 characters.').describe('One question that gets somebody who is stuck going again, never with the answer.'),
   point: Point.optional(),
+  pick: z.array(Pick).min(2).max(4).optional().describe('In place of "point": 2 to 4 parts that light up, and the learner answers the question by pressing one.'),
 })
+export type PageHelp = z.infer<typeof Help>
 
 export const Page = z
   .object({

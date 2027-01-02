@@ -1,15 +1,18 @@
 // What a point names on a page (`point` in doc.ts). The checker (say-checks.ts) and the lesson both ask here, so they never
 // disagree.
 import type { PageContent, PageDoc } from './doc.js'
+import { graphOf } from './lesson-types/choose-points.js'
+import { planeNames, plotInputShape } from './lesson-types/plot.js'
 import { saidIn } from './said.js'
 
 /** What a point names: words of the page as they are written there, a piece of its program, a line of it counted from 1,
- *  a place on its graph, or a whole graph, table or picture. */
+ *  a place on its graph, a part of it by its name, or a whole graph, table or picture. */
 export type Pointed =
   | { on: 'words'; words: string }
   | { on: 'code'; code: string }
   | { on: 'line'; line: number; code: string }
   | { on: 'place'; x: number; y: number }
+  | { on: 'part'; name: string }
   | { on: 'graph' | 'table' | 'picture' }
 
 type Loose = Record<string, any>
@@ -75,6 +78,19 @@ export function closest(wanted: string, all: readonly string[]): { text: string;
   return best && best.how ? best : null
 }
 
+/** The names of what stands on a page's graph. */
+export function partsOn(page: PageDoc): string[] {
+  const input = (page.input ?? {}) as Loose
+  const plots = (Array.isArray(page.before) ? page.before : []).flatMap(part => ('plot' in part ? [part.plot as Loose] : []))
+  const own = page.kind === 'plot' ? [input] : page.kind === 'choose-points' ? [graphOf(input as Parameters<typeof graphOf>[0])] : []
+  return [...new Set([...own, ...plots].flatMap(plot => {
+    const read = plotInputShape.safeParse({ ...plot, prompt: plot.prompt || '?' })
+    if (!read.success) return []
+    const { curves, points, sliders, shapes, across, up } = planeNames(read.data)
+    return [...curves, ...page.kind === 'choose-points' && plot === own[0] ? points.filter((_, i) => input.points[i].label) : points, ...sliders, ...shapes, across, up].filter(name => name !== null)
+  }))]
+}
+
 const LINE = /^(?:the )?line (\d{1,3})$/i
 const PLACE = /^\(\s*([-−]?\d+(?:\.\d+)?)\s*[,;]\s*([-−]?\d+(?:\.\d+)?)\s*\)$/
 const WHOLE = /^(?:the )?(graph|table|picture)$/i
@@ -99,6 +115,8 @@ export function pointsTo(page: PageDoc, point: string): Pointed | null {
   const whole = WHOLE.exec(named)?.[1]?.toLowerCase() as 'graph' | 'table' | 'picture' | undefined
   if (whole && { graph, table, picture }[whole]) return { on: whole }
   const wanted = sameWriting(named)
+  const part = partsOn(page).find(name => sameWriting(name) === sameWriting(named.replace(/^the /i, '')))
+  if (part) return { on: 'part', name: part }
   if (!wanted) return null
   const inCode = programs.some(program => sameWriting(program).includes(wanted))
   // A plain word is looked for in the sentences first, and anything that looks like code in the program.

@@ -17,6 +17,7 @@ export const courseFixes = {
   'missing-why': 'Add a sentence explaining the answer in why.',
   'empty-course': 'Add at least one lesson.',
   'point-not-there': 'Copy what it points at from the page, or leave "point" out.',
+  'pick-wrong': 'Name 2 to 4 parts that are there. Each wrong one says what to look at, and the right one says nothing.',
   'help-wrong': 'Ask one thing that helps them think, on a page that asks something, or leave "help" out.',
 }
 
