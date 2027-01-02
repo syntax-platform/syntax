@@ -1,50 +1,49 @@
-// The robot's few keys, small and quiet: say that again, stop and go on, and how fast. The two bars of Pause are its voice,
-// and move with it. On a phone they are half seen once nobody has touched them for a moment.
+// The robot's two keys: say that again, and its voice on or off. The waves of the second are its voice, and move with it.
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
-import { Play, RotateCcw } from 'lucide-react'
-import { nextPace, type Pace } from '../../settings/settingsModel'
+import { RotateCcw } from 'lucide-react'
 
 const QUIET_MS = 2600
 /** How loud it is just now, from 0 to 1. */
 export type Voice = (loud: number) => void
 
 export interface RobotKeysProps {
+  /** It may be heard. */
+  talks: boolean
   speaking: boolean
   /** Nothing here has a recording. */
   silent: boolean
   /** Its words stand where the keys do on a narrow screen. */
   tells: boolean
-  pace: Pace
   voice: Ref<Voice>
-  onPlay: () => void
+  onTalks: () => void
   onAgain: () => void
-  onPace: (pace: Pace) => void
 }
-export function RobotKeys({ speaking, silent, tells, pace, voice, onPlay, onAgain, onPace }: RobotKeysProps) {
-  const next = nextPace(pace)
-  const bars = useRef<HTMLSpanElement>(null), last = useRef(0)
+export function RobotKeys({ talks, speaking, silent, tells, voice, onTalks, onAgain }: RobotKeysProps) {
+  const waves = useRef<SVGGElement>(null), last = useRef(0)
   useImperativeHandle(voice, () => loud => {
-    if (!bars.current) return
-    // The second bar is a moment behind the first.
+    if (!waves.current) return
+    // The outer wave is a moment behind the inner one.
     const was = last.current
     last.current += (loud - was) * 0.4
-    for (const [n, high] of [loud, was].entries()) (bars.current.children[n] as HTMLElement).style.transform = `scaleY(${(0.62 + high * 0.62).toFixed(3)})`
+    for (const [n, high] of [last.current, was * 0.85].entries()) (waves.current.children[n] as SVGElement).style.opacity = (0.3 + Math.min(1, high * 1.3) * 0.7).toFixed(2)
   }, [])
   const [touched, setTouched] = useState(0), [quiet, setQuiet] = useState(false)
   useEffect(() => {
     setQuiet(false)
     const timer = window.setTimeout(() => setQuiet(true), QUIET_MS)
     return () => window.clearTimeout(timer)
-  }, [touched])
-  const play = speaking ? 'Pause' : 'Read Aloud'
+  }, [touched, talks])
+  const turns = talks ? 'Mute' : 'Turn the Voice On'
   return (
     <div className="sx-robot-keys" role="group" aria-label="Reading Aloud" data-quiet={quiet || undefined} data-tells={tells || undefined}
       onPointerDown={event => { event.preventDefault(); setTouched(touched + 1) }}>
-      <button type="button" aria-label="Say That Again" title="Say That Again" data-testid="robot-again" disabled={silent} onClick={onAgain}><RotateCcw strokeWidth={2.3} aria-hidden="true" /></button>
-      <button type="button" aria-label={play} title={play} data-testid="robot-play" disabled={silent} onClick={onPlay}>
-        {speaking ? <span ref={bars} className="sx-robot-voice" aria-hidden="true"><i /><i /></span> : <Play className="sx-robot-goes" strokeWidth={0} fill="currentColor" aria-hidden="true" />}
+      <button type="button" aria-label={turns} title={turns} data-testid="robot-mute" data-speaking={speaking || undefined} onClick={onTalks}>
+        <svg key={String(talks)} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path fill="currentColor" d="M11 5.2 7 8.6H4.2a1 1 0 0 0-1 1v4.8a1 1 0 0 0 1 1H7l4 3.4z" />
+          {talks ? <g ref={waves}><path d="M14.8 9.2a4 4 0 0 1 0 5.6" /><path d="M17.9 6.4a8 8 0 0 1 0 11.2" /></g> : <path d="m15.4 9.4 5.2 5.2m0-5.2-5.2 5.2" />}
+        </svg>
       </button>
-      <button type="button" className="sx-robot-pace" aria-label={`Speed ${pace}. Change to ${next}`} title="Speed" data-testid="robot-pace" disabled={silent} onClick={() => onPace(next)}><b key={pace}>{pace}×</b></button>
+      <button type="button" aria-label="Say That Again" title="Say That Again" data-testid="robot-again" disabled={silent} onClick={onAgain}><RotateCcw strokeWidth={2.3} aria-hidden="true" /></button>
     </div>
   )
 }

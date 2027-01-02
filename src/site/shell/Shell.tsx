@@ -35,6 +35,8 @@ export interface ShellProps {
   /** To where you came from, or to the page above this one. */
   onBack: () => void
   onRetryError?: () => void
+  /** The robot of a lesson has not been put away. */
+  hasRobot?: boolean
   children: ReactNode
 }
 
@@ -64,6 +66,7 @@ export function Shell({
   onNavigate,
   onBack,
   onRetryError,
+  hasRobot = false,
   children,
 }: ShellProps) {
   useStillPage()
@@ -159,7 +162,7 @@ export function Shell({
       {round(route => <Row path={route.cleanPath} open={homeOpen} onOpen={openHome} onNavigate={onNavigate} />)}
       {!alone && <SiteToaster />}
       {!alone && <WhatsNew mayOpenNow={home || library} onNavigate={onNavigate} />}
-      <LessonCover />
+      <LessonCover hasRobot={hasRobot} />
     </div>
   )
 }

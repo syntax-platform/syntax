@@ -148,6 +148,11 @@ export function LessonScreen({
   })
   // The course may be brought up to date meanwhile. The lesson goes on with the pages it began with.
   const { engine, pages: begun, progress: store } = player
+  const [hello] = useState(() => {
+    const { pages } = lesson ?? {}
+    if (pages?.length && engine.read().page?.id !== pages[0]!.id) return 'Welcome back.'
+    return lessonIndex > 0 ? `Next up, ${lessonName}.` : `Welcome to ${course.name}.`
+  })
   /** Where the learner is, and the earlier page they look at again meanwhile. */
   const [now, setNow] = useState(() => engine.read())
   const [look, setLook] = useState<{ id: string; height: number } | null>(null)
@@ -224,7 +229,7 @@ export function LessonScreen({
   }
   const { showHints } = fullPrefs
   const robotSwitch = useMemo(() => (hasRobot && onFullPrefsChange ? { is: fullPrefs.robot, onChange: (robot: FullPrefs['robot']) => onFullPrefsChange({ robot }) } : null), [hasRobot, fullPrefs.robot, onFullPrefsChange])
-  const paceSwitch = useMemo(() => (phone && hasRobot && fullPrefs.robot === 'talks' && onFullPrefsChange ? { is: fullPrefs.pace, onChange: (pace: Pace) => onFullPrefsChange({ pace }) } : null), [phone, hasRobot, fullPrefs.robot, fullPrefs.pace, onFullPrefsChange])
+  const paceSwitch = useMemo(() => (hasRobot && fullPrefs.robot !== 'away' && onFullPrefsChange ? { is: fullPrefs.pace, onChange: (pace: Pace) => onFullPrefsChange({ pace }) } : null), [hasRobot, fullPrefs.robot, fullPrefs.pace, onFullPrefsChange])
   const hintSwitch = useMemo(() => (onFullPrefsChange ? { on: showHints, onToggle: () => { setHintAt(null); onFullPrefsChange({ showHints: !showHints }) } } : null), [showHints, onFullPrefsChange])
 
   const save = (finished = false) => {
@@ -545,7 +550,7 @@ export function LessonScreen({
 
   const robot = robotGone ? null : (
     <RobotPlace lesson={lessonRoot} life={robotLife} courseId={course.id} page={turn || ended ? undefined : page} next={begun[begun.findIndex(item => item.id === page?.id) + 1]} turn={pageKey} words={words} saying={saying} verdict={verdict} misses={reading.misses}
-      working={working} ended={ended} talks={soundOn && fullPrefs.robot === 'talks'} pace={fullPrefs.pace} onPace={pace => onFullPrefsChange?.({ pace })} away={robotAway} onGone={goneNow}
+      working={working} ended={ended} talks={soundOn && fullPrefs.robot === 'talks'} pace={fullPrefs.pace} hello={hello} sounds={soundOn} away={robotAway} onGone={goneNow}
       onTalks={talks => { if (talks && !soundOn) onSoundChange?.(true); onFullPrefsChange?.({ robot: talks ? 'talks' : 'quiet' }) }} />
   )
 

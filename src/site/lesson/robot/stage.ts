@@ -1,18 +1,21 @@
 // Draws the robot on its own small canvas, only while it moves and somebody looks.
 import { filmOf } from '../parts/stage3d/rest'
 import { drawRobot, MIDDLE } from './draw'
-import { FINGER, FLAT, moverOf, type Aim, type Pose } from './moves'
+import { FINGER, FLAT, moverOf, type Aim, type Mover, type Pose } from './moves'
 
 /** How many units the canvas is high, and how far its soles are from its lower edge. */
-const SEEN = 150, GROUND = 9
+export const SEEN = 150, GROUND = 9
 
-/** `before` runs just before each picture, and says whether there must be another one. */
-export function standRobot(on: HTMLCanvasElement, hidden: boolean, before: (dt: number) => boolean) {
+/** `before` runs just before each picture, and says whether there must be another one. `came` is how it moves already, when it
+ *  comes here from somewhere else (flight.ts): there is only ever one of it. */
+export function standRobot(on: HTMLCanvasElement, hidden: boolean, before: (dt: number) => boolean, came?: Mover) {
   const ink = on.getContext('2d')
-  const moves = moverOf({ hidden })
+  const moves = came ?? moverOf({ hidden })
+  let lent = false
   let [wide, high, wakes] = [0, 0, 0]
   let pose: Pose | null = null
   const film = filmOf((_, dt) => {
+    if (lent) return false
     const goesOn = before(dt)
     const next = moves.step(dt)
     pose = next.pose
@@ -29,6 +32,8 @@ export function standRobot(on: HTMLCanvasElement, hidden: boolean, before: (dt: 
   }, () => {})
   return {
     moves, wake: film.wake,
+    /** While it is somewhere else its place here is empty. */
+    lends(next: boolean) { lent = next; on.style.visibility = next ? 'hidden' : ''; if (!next) film.wake() },
     size(width: number, height: number) {
       const sharp = Math.min(3, window.devicePixelRatio || 1)
       if (wide === width * sharp && high === height * sharp) return

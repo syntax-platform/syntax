@@ -47,3 +47,31 @@
   font-size: var(--sx-text-item);
   font-weight: 500;
 }
+
+/* The robot falls over the middle (lesson/robot/flight.ts), and the name is under it. */
+.sx-door-words[data-robot] { justify-content: flex-start; padding-top: calc(50vh + 52px); }
+
+.sx-door-sky {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(60vmax 44vmax at 50% 40%, rgb(255 255 255 / 0.1), transparent 70%),
+    linear-gradient(transparent 20%, color-mix(in oklab, var(--course-l) 62%, transparent) 130%);
+}
+/* Its lower edge is the one that is seen to go by. */
+.sx-door-sky::after {
+  content: '';
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 12vh;
+  background: linear-gradient(color-mix(in oklab, var(--course-l) 55%, transparent), transparent);
+}
+.sx-door-sky > i {
+  position: absolute;
+  top: 100%;
+  background: linear-gradient(rgb(255 255 255 / 0.62), rgb(255 255 255 / 0.04));
+  animation: sx-door-passes linear infinite;
+}
+.sx-door-sky > [data-far] { opacity: 0.42; }
+.sx-door-sky > [data-near] { opacity: 0.8; }
+@keyframes sx-door-passes { to { transform: translateY(calc(-100vh - 100%)); } }

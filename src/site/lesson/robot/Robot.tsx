@@ -7,7 +7,9 @@ import { allAloud, aloud, pageAloud, saidOf, type AloudSentence } from '@syntax-
 import { prefersReducedMotion } from '../../core/theme/reducedMotion'
 import { siteLessonTypes } from '../../course/lessonTypes'
 import type { Pace } from '../../settings/settingsModel'
+import { playLessonSound } from '../screen/sound'
 import type { NoteWords } from '../screen/Note'
+import { hasCome, inHand, whoComes } from './flight'
 import { liftOf } from './lift'
 import { readerOf } from './reader'
 import { RobotKeys, type Voice } from './RobotKeys'
@@ -34,11 +36,13 @@ export interface RobotProps {
   misses: number
   working: boolean
   ended: boolean
-  /** It may be heard. Pausing it is the same as making it quiet, and is remembered. */
+  /** It may be heard. That it is muted is remembered. */
   talks: boolean
   onTalks: (talks: boolean) => void
   pace: Pace
-  onPace: (pace: Pace) => void
+  /** What it says before the first page. */
+  hello: string
+  sounds: boolean
   /** Put away: it goes, and says when it is gone. */
   away: boolean
   onGone: () => void
@@ -50,12 +54,19 @@ const [PAGE_MS, REPLY_MS, LISTENS_MS] = [460, 420, 9000]
 const title = (words: NoteWords) => (words.tone === 'shown' ? "Here's the answer." : `${words.title[0]}${words.title.slice(1).toLowerCase()}.`)
 const replyAloud = (words: NoteWords): AloudSentence[] => [...(words.tone === 'quiet' ? [] : aloud(title(words))), ...aloud(words.body)]
 
+/** Said, and printed nowhere. */
+const greeting = (hello: string): AloudSentence[] => aloud(hello).map(sentence => ({ ...sentence, extra: true, rest: 450 }))
+
 /** As many words as are taken in at a look. */
 const AT_A_LOOK = 30
+/** A sentence this short stands there whole. */
+const WHOLE = 56
 /** What its bubble shows of a sentence that is not on the page: the sum it has for it, or the few words it is at. */
 function toldOf(sentence: AloudSentence | undefined, at: number): string | undefined {
   if (!sentence?.extra) return undefined
   if (sentence.board) return sentence.board
+  const all = sentence.words.map(({ seen }) => seen).join(' ')
+  if (all.length <= WHOLE) return all
   const parts: { text: string; to: number }[] = []
   sentence.words.forEach(({ seen }, n) => {
     const last = parts.at(-1)
@@ -68,8 +79,9 @@ function toldOf(sentence: AloudSentence | undefined, at: number): string | undef
 interface Body { stand: Standing; speaker: Speaker; say: (sentences: readonly AloudSentence[], on: 'page' | 'reply', after: number) => void; hush: () => void; rests: () => void }
 
 export default function Robot(props: RobotProps) {
-  const { lesson, life, courseId, page, next, turn, words, saying, verdict, misses, working, ended, talks, onTalks, pace, onPace, away, onGone } = props
+  const { lesson, life, courseId, page, next, turn, words, saying, verdict, misses, working, ended, talks, onTalks, pace, hello, away, onGone } = props
   const canvas = useRef<HTMLCanvasElement>(null)
+  const press = useRef<HTMLButtonElement>(null)
   const lifted = useRef<HTMLDivElement>(null)
   const now = useRef(props)
   now.current = props
@@ -88,8 +100,12 @@ export default function Robot(props: RobotProps) {
     let [asked, timer, line, listens] = [0, 0, -1, 0]
     let reading = false
     let leaving = new AbortController()
+    /** It is in the air: on its way here, or thrown. */
+    let isAway = false
     speaker.paced(Number(now.current.pace))
 
+    /** It is on its way here already, falling. */
+    const coming = life.met ? null : whoComes()
     const stand = standRobot(on, !life.met && !calm, dt => {
       const said = speaker.now(), { moves } = stand
       if (calm) { if (lift.to !== lift.at) lift.stands(lift.to) } else if (lift.step(dt)) moves.rides(lift.at / on.clientHeight * 150)
@@ -103,7 +119,7 @@ export default function Robot(props: RobotProps) {
         voice.current?.(calm ? 0.5 : said.loud)
       } else moves.does(now.current.working ? 'think' : performance.now() < listens ? 'listen' : 'rest')
       return (!!said && !speaker.held) || lift.at !== lift.to
-    })
+    }, coming?.moves)
     stand.moves.calmly(calm)
     const reader = readerOf(on, stand, lift, calm)
 
@@ -129,8 +145,10 @@ export default function Robot(props: RobotProps) {
       void telling.recording(0).then(first => {
         if (mine !== asked) return
         if (!first || !now.current.talks) return rests()
-        timer = window.setTimeout(() => {
+        const begins = () => {
           if (!on.clientWidth) return
+          // It speaks once it has landed.
+          if (isAway) { timer = window.setTimeout(begins, 120); return }
           const doc = now.current.page
           reading = what === 'page'
           if (reading && doc) reader.opens(lesson.current?.querySelector<HTMLElement>('[data-stand=here] .sx-lesson-page'), doc, sentences)
@@ -148,13 +166,14 @@ export default function Robot(props: RobotProps) {
             rests()
             // No sound before the first touch. It waves, and begins with that.
             stand.moves.plays('hello'); stand.wake()
-            const begins = (event: Event) => { leaves(); if (!(event.target instanceof Element && event.target.closest('.sx-robot'))) say(sentences, what, 0) }
-            const leaves = () => { for (const kind of ['pointerup', 'keydown']) window.removeEventListener(kind, begins, true) }
-            for (const kind of ['pointerup', 'keydown']) window.addEventListener(kind, begins, true)
+            const touched = (event: Event) => { leaves(); if (!(event.target instanceof Element && event.target.closest('.sx-robot'))) say(sentences, what, 0) }
+            const leaves = () => { for (const kind of ['pointerup', 'keydown']) window.removeEventListener(kind, touched, true) }
+            for (const kind of ['pointerup', 'keydown']) window.addEventListener(kind, touched, true)
             waiting = leaves
           })
           stand.wake()
-        }, Math.max(0, due - performance.now()))
+        }
+        timer = window.setTimeout(begins, Math.max(0, due - performance.now()))
       })
     }
     let waiting = () => {}
@@ -170,18 +189,31 @@ export default function Robot(props: RobotProps) {
     const sized = new ResizeObserver(sizes)
     sized.observe(on)
     sizes()
-    if (!life.met && !calm) stand.moves.plays('enter')
-    const met = window.setTimeout(() => { life.met = true; setStands(true) }, life.met || calm ? 0 : 900)
+    const sounds = (cue: 'lift' | 'drop') => playLessonSound(cue, now.current.sounds)
+    const meets = () => { life.met = true; setStands(true) }
+    let met = 0
+    if (coming) {
+      isAway = true
+      stand.lends(true)
+      coming.lands(on, () => { hasCome(); isAway = false; stand.lends(false); stand.moves.plays('land'); sounds('drop'); meets() })
+    } else {
+      if (!life.met && !calm) stand.moves.plays('enter')
+      met = window.setTimeout(meets, life.met || calm ? 0 : 900)
+    }
+    const handed = calm ? () => {} : inHand(press.current!, on, {
+      stand, hits: hard => { if (hard > 0.25) sounds('drop') },
+      away(next) { isAway = next; speaker.holds(next || !now.current.talks); reader.closes(); sounds(next ? 'lift' : 'drop'); stand.wake() },
+    })
     stand.wake()
     body.current = { stand, speaker, say, hush, rests }
     const noted = onNote(text => { if (now.current.talks) say(aloud(text), 'reply', 120) })
-    return () => { window.clearTimeout(met); waiting(); noted(); sized.disconnect(); hush(); reader.end(); speaker.end(); stand.end(); body.current = null }
+    return () => { window.clearTimeout(met); coming?.stays(on); handed(); waiting(); noted(); sized.disconnect(); hush(); reader.end(); speaker.end(); stand.end(); body.current = null }
   }, [lesson, life])
 
   // A page is read when it comes, once. Coming back to it, it is read when asked.
   useEffect(() => {
     if (ended) return
-    const sentences = page ? pageAloud(page) : []
+    const sentences = page ? [...(life.read.size || life.met && !whoComes() ? [] : greeting(hello)), ...pageAloud(page)] : []
     setCanRead(false)
     const { say, hush, rests } = body.current!
     if (!sentences.length || life.read.has(turn)) { hush(); rests() }
@@ -224,7 +256,7 @@ export default function Robot(props: RobotProps) {
   }, [ended])
   useEffect(() => { body.current?.stand.wake() }, [working])
   useEffect(() => { body.current?.speaker.paced(Number(pace)) }, [pace])
-  useEffect(() => { if (!talks) { const { speaker, stand } = body.current!; speaker.holds(true); stand.wake() } }, [talks])
+  useEffect(() => { if (!talks) { const { hush, rests } = body.current!; hush(); rests() } }, [talks])
   useEffect(() => {
     if (!away) return
     const { stand, hush, rests } = body.current!
@@ -247,30 +279,16 @@ export default function Robot(props: RobotProps) {
     stand.moves.plays('hello')
     stand.wake()
   }
-  const play = () => {
-    if (heard) return onTalks(false)
-    if (!speaking) return tells()
-    onTalks(true)
-    const { speaker, stand } = body.current!
-    speaker.holds(false)
-    stand.wake()
-  }
-  const again = () => {
-    if (!speaking) return tells()
-    if (!talks) onTalks(true)
-    const { speaker, stand } = body.current!
-    speaker.again()
-    stand.wake()
-  }
-  const label = heard ? 'Pause' : speaking ? 'Go On' : canRead && !ended ? 'Read This Page' : 'Say Hello'
+  const stops = () => { const { hush, rests } = body.current!; hush(); rests() }
+  const label = heard ? 'Stop' : canRead && !ended ? 'Read This Page' : 'Say Hello'
   return (
     <div ref={lifted} className="sx-robot-lift">
       {told ? <div className="sx-robot-says" aria-hidden="true"><b key={told}>{told}</b></div> : null}
-      <button type="button" className="sx-robot-press" aria-label={label} title={label} data-testid="lesson-robot" data-speaking={heard || undefined}
-        onPointerDown={event => event.preventDefault()} onClick={play}>
+      <button ref={press} type="button" className="sx-robot-press" aria-label={label} title={label} data-testid="lesson-robot" data-speaking={heard || undefined}
+        onPointerDown={event => event.preventDefault()} onClick={heard ? stops : tells}>
         <canvas ref={canvas} aria-hidden="true" />
       </button>
-      {stands && !ended ? <RobotKeys speaking={heard} silent={!canRead && !speaking} tells={!!told} voice={voice} pace={pace} onPlay={play} onAgain={again} onPace={onPace} /> : null}
+      {stands && !ended ? <RobotKeys talks={talks} speaking={heard} silent={!canRead && !speaking} tells={!!told} voice={voice} onTalks={talks ? () => onTalks(false) : tells} onAgain={tells} /> : null}
     </div>
   )
 }

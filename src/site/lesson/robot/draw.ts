@@ -126,7 +126,7 @@ export function drawRobot(c: Ink, p: Pose) {
     }
   } else if (p.sunk > 60) return c.restore()
   // Its shadow is a flat spot, which gets smaller as it leaves the ground.
-  c.fillStyle = `rgb(20 28 70 / ${0.16 * (1 - Math.min(1, p.hole * 2)) / (1 + up * 0.035)})`
+  c.fillStyle = `rgb(20 28 70 / ${0.16 * (1 - p.air) * (1 - Math.min(1, p.hole * 2)) / (1 + up * 0.035)})`
   c.beginPath()
   c.ellipse(p.x, 1, 30 / (1 + up * 0.014), 3.6 / (1 + up * 0.014), 0, 0, ROUND)
   c.fill()

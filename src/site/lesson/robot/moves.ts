@@ -1,7 +1,7 @@
 // How our robot moves. It is told what it does, what it looks at and how loud its voice is, and gives a pose for every
 // picture. Nothing is ever put in place: each part is pulled there by a spring of its own that goes a little too far, it
 // falls with one weight, and what is loose on it (its lamp, the top of its soft body) comes after the rest.
-import { ACTS, HANGS, IDLE, TELLS, TELLS_YOU, THINKS, WAITS, type Act, type Hand, type Once, type Wanted } from './acts'
+import { ACTS, FALLS_IN, HANGS, IDLE, IS_HELD, TELLS, TELLS_YOU, THINKS, WAITS, type Act, type Hand, type Once, type Wanted } from './acts'
 
 export type { Hand, Once }
 export interface Pose extends Omit<Wanted, 'left' | 'right'> {
@@ -15,7 +15,7 @@ export interface Pose extends Omit<Wanted, 'left' | 'right'> {
 }
 interface Smear { fast: number; way: number }
 /** What it goes on with until it is told something else. */
-export type Does = 'rest' | 'listen' | 'talk' | 'wait' | 'think' | 'sleep'
+export type Does = 'rest' | 'listen' | 'talk' | 'wait' | 'think' | 'sleep' | 'fall' | 'held'
 /** Where something is from the middle of its face, in its own heights: to the right and down. */
 export interface Aim { x: number; y: number }
 /** What a hand goes to: a place from the middle of its body, in the units it is drawn in, with a finger for something small
@@ -39,7 +39,7 @@ const HAND = ['angle', 'far', 'turned', 'points'] as const satisfies readonly (k
 /** How quickly each part gets there, how much it swings (1 is not at all), and how long it is ahead of a key. */
 const PARTS = {
   eyeX: [30, 0.9, 0.05], eyeY: [30, 0.9, 0.05], open: [40, 0.55, 0], smile: [27, 0.62, 0.02], sorry: [18, 1, 0], near: [8, 0.72, 0], glad: [13, 1, 0], curve: [20, 0.7, 0.02], grin: [22, 0.75, 0],
-  yaw: [14, 0.66, 0.02], pitch: [15, 0.58, 0.02], tall: [20, 0.42, 0], roll: [11, 0.5, 0], x: [11, 0.7, 0], lamp: [20, 1, 0], sunk: [13, 0.75, 0], hole: [15, 1, 0],
+  yaw: [14, 0.66, 0.02], pitch: [15, 0.58, 0.02], tall: [20, 0.42, 0], roll: [11, 0.5, 0], x: [11, 0.7, 0], lamp: [20, 1, 0], sunk: [13, 0.75, 0], hole: [15, 1, 0], air: [16, 1, 0],
 } as const satisfies Record<Exclude<keyof Wanted, 'left' | 'right'>, readonly [number, number, number]>
 type Part = keyof typeof PARTS
 const NAMES = Object.keys(PARTS) as Part[]
@@ -47,7 +47,7 @@ const [HANDS, GOES, LATE, FALLS] = [[18, 0.55], [17, 0.68], -0.03, 900] as const
 /** It draws its hand back, puts it out, and knocks twice. */
 const [BACK, KNOCKS, KNOCK] = [0.14, 0.5, 0.3] as const
 
-const REST: Wanted = { x: 0, tall: 1, roll: 0, sunk: 0, hole: 0, yaw: 0, pitch: 0, eyeX: 0, eyeY: 0, open: 1, smile: 0, sorry: 0, glad: 0, curve: 0.9, grin: 0, lamp: 0.15, near: 0, left: HANGS, right: HANGS }
+const REST: Wanted = { x: 0, tall: 1, roll: 0, sunk: 0, hole: 0, yaw: 0, pitch: 0, eyeX: 0, eyeY: 0, open: 1, smile: 0, sorry: 0, glad: 0, curve: 0.9, grin: 0, lamp: 0.15, near: 0, air: 0, left: HANGS, right: HANGS }
 
 /** A spring, worked out exactly, so that a slow phone and a fast one do the same. */
 function pulled(at: number, v: number, to: number, quick: number, swing: number, dt: number): [number, number] {
@@ -104,6 +104,11 @@ export function moverOf({ faces = 0.3, chance = Math.random, hidden = false }: {
     else if (does === 'wait') Object.assign(p, WAITS)
     else if (does === 'think') Object.assign(p, THINKS, { eyeX: Math.sin(time * 1.7) > 0 ? 0.6 : -0.25, lamp: calm ? 0.6 : Math.sin(time * 5.5) > 0 ? 1 : 0.2 })
     else if (does === 'sleep') Object.assign(p, { open: 0, tall: 0.95, pitch: 0.3, roll: 0.03, lamp: 0, curve: 0.6 })
+    else if (does === 'fall' || does === 'held') {
+      // Its arms go up with the air, and round a little, never both the same.
+      const [quick, wide] = does === 'held' ? [13, 0.34] : [6.5, 0.22], arm = (by: number): Hand => ({ angle: -0.62 + Math.sin(time * quick + by) * wide, far: 63, turned: -1.15 + Math.sin(time * quick + by + 0.9) * 0.4, points: 0 })
+      Object.assign(p, does === 'held' ? IS_HELD : FALLS_IN, { left: arm(1.9), right: arm(0), eyeX: does === 'held' ? Math.sin(time * 9) * 0.35 : Math.sin(time * 1.9) * 0.3 })
+    }
     if (aim && does !== 'think' && does !== 'sleep') {
       const far = Math.hypot(aim.x, aim.y, 1.1), [yaw, pitch] = [between(-1, 1, aim.x / far * 1.3), between(-1, 1, aim.y / far * 1.15)]
       p.yaw = yaw
@@ -166,6 +171,8 @@ export function moverOf({ faces = 0.3, chance = Math.random, hidden = false }: {
       loud = next; broad = wide
     },
     calmly(next: boolean) { calm = next },
+    /** It meets the ground or a wall, as hard as this from 0 to 1. */
+    hits(hard: number) { speed.tall -= 7 * hard; speed.pitch += 3 * hard; if (hard > 0.3) blinks() },
     get playing() { return doing?.what ?? null },
     /** Goes on by `dt` seconds. `more` says that the next picture will be another one, and `wakes` in how many seconds it is otherwise. */
     step(dt: number): { pose: Pose; more: boolean; wakes: number } {
@@ -234,7 +241,7 @@ export function moverOf({ faces = 0.3, chance = Math.random, hidden = false }: {
       const lean = roll * 3.2 + now.x * 0.05 + now.yaw * 0.35 + Math.sin(spin) * 0.5
       const [wag, bend, sag, down, behind] = [lamp.after(-lean - 0.15 * Math.sin(flip * 6.28), dt), top.after(lean * 0.45, dt), weight.after(y * 0.1 + tall * 9 + rode * 0.05, dt), hang.after(y * 0.6, dt), trail.after(rode, dt)]
       for (const side of SIDES) feet[side] = Math.min(1, feet[side] + dt / 0.24)
-      const foot = (side: 'left' | 'right') => 7 * 4 * feet[side] * (1 - feet[side]) + (y > 0.5 ? between(-5, 5, down) : 0)
+      const foot = (side: 'left' | 'right') => 7 * 4 * feet[side] * (1 - feet[side]) + (y > 0.5 ? between(-5, 5, down) : 0) + now.air * (calm ? 0 : 2 + Math.sin(time * 11 + (side === 'left' ? 0 : Math.PI)) * 4.5)
       const held = (side: 'left' | 'right'): Hand & Smear => {
         const [is, v] = [hands[side], handSpeed[side]], [cos, sin] = [Math.cos(is.angle), Math.sin(is.angle)]
         const [vx, vy] = [v.far * cos - is.far * sin * v.angle, v.far * sin + is.far * cos * v.angle]
@@ -245,7 +252,7 @@ export function moverOf({ faces = 0.3, chance = Math.random, hidden = false }: {
         wag: calm ? 0 : wag, bend: calm ? 0 : bend, sag: calm ? 0 : sag, feet: [foot('left'), foot('right')], left: held('left'), right: held('right'),
       }
       const swings = calm ? 0 : Math.max(lamp.moves, top.moves, weight.moves, trail.moves / 20)
-      const still = !doing && does !== 'talk' && (calm || does !== 'think') && moves < 0.004 && blink > 0.5 && y === 0 && !spinTo && swings < 0.006 && feet.left === 1 && feet.right === 1
+      const still = !doing && does !== 'talk' && does !== 'fall' && does !== 'held' && (calm || does !== 'think') && moves < 0.004 && blink > 0.5 && y === 0 && !spinTo && swings < 0.006 && feet.left === 1 && feet.right === 1
       const wakes = does === 'sleep' ? 99 : Math.min(nextBlink, free ? nextIdle : 99)
       return { pose, more: !(still && (calm || quiet > 22 || does === 'sleep')), wakes: Math.max(0.05, wakes) }
     },

@@ -7,8 +7,6 @@
   .sx-robot-press { border-radius: 16px; height: 100%; }
   .sx-robot-keys { position: absolute; left: calc(100% + 6px); bottom: 9px; }
   .sx-robot { --tall: var(--robot-tall); --room: var(--robot-room); height: var(--robot-row); }
-  /* The speed is in the lesson's menu here. */
-  .sx-robot-pace { display: none !important; }
   .sx-robot-says { left: calc(100% + 6px); max-width: calc(100vw - var(--robot-room) - 2 * var(--side, 20px) - 6px); }
   .sx-lesson-shelf > .sx-robot { position: relative; order: -1; inset: auto; align-self: flex-start; }
   .sx-lesson[data-robot] .sx-lesson-band { top: var(--robot-row); animation: none; }

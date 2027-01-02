@@ -8,7 +8,7 @@ export interface Wanted {
   x: number; tall: number; roll: number; sunk: number; hole: number
   /** Where its face is turned to, and where its eyes look beyond that: right and down, from -1 to 1. */
   yaw: number; pitch: number; eyeX: number; eyeY: number
-  open: number; smile: number; sorry: number; glad: number; curve: number; /** An open, laughing mouth. */ grin: number; lamp: number; /** How near it has come to you. */ near: number
+  open: number; smile: number; sorry: number; glad: number; curve: number; /** An open, laughing mouth. */ grin: number; lamp: number; /** How near it has come to you. */ near: number; /** Off the ground, with nothing under its feet. */ air: number
   left: Hand; right: Hand
 }
 export interface Key {
@@ -41,6 +41,9 @@ export const TELLS_YOU: readonly Partial<Wanted>[] = [
   { ...YOU, left: OPEN, right: OPEN, roll: 0.03 }, { ...YOU, right: NEXT_TO, roll: -0.06, x: -1.5, pitch: -0.08 }, { ...YOU, left: GIVES, right: OPEN, roll: 0.06, x: 2 },
   { ...YOU, left: GIVES, right: GIVES, pitch: 0.12 }, { ...YOU, left: OPEN, roll: -0.07, x: -2 }, { ...YOU, left: OPEN, right: GIVES, roll: 0.02, near: 0.8 },
 ]
+/** Falling through the sky into a lesson it is glad, and its arms are up. Held up by a hand it is surprised. */
+export const FALLS_IN: Partial<Wanted> = { air: 1, tall: 1.05, yaw: 0, pitch: -0.12, curve: 1.2, grin: 0.75, glad: 0.5, open: 1.08, lamp: 0.9 }
+export const IS_HELD: Partial<Wanted> = { air: 1, tall: 1.07, yaw: 0, pitch: 0.12, curve: 0.5, grin: 0.35, open: 1.22, lamp: 1 }
 /** Made to wait in the middle of a sentence, it holds its hands together and looks at you. */
 export const WAITS: Partial<Wanted> = { yaw: 0, eyeX: 0, pitch: 0.08, curve: 0.7, roll: 0.05, left: hand(0.75, 47, -0.4), right: hand(0.75, 47, -0.4) }
 
@@ -58,6 +61,12 @@ export const ACTS = {
     { at: 0.98, up: 205, to: { ...HAPPY, hole: 0.9, left: UP, right: UP, pitch: -0.3 } },
     { at: 1.28, to: { ...HAPPY, left: UP, right: UP } },
     { at: 1.6, to: { smile: 0, glad: 0.4, curve: 1.1 } },
+  ] },
+  /** What is left of a fall: its knees take it, and it is here. */
+  land: { lasts: 1.05, keys: [
+    { at: 0, to: { ...HAPPY, tall: 0.86, pitch: 0.3, left: SHOWS, right: SHOWS, grin: 0.5 } },
+    { at: 0.13, blink: true, to: { ...HAPPY, tall: 1.03, left: UP, right: UP } },
+    { at: 0.62, to: { smile: 0, glad: 0.5, curve: 1.15 } },
   ] },
   leave: { lasts: 1.15, keys: [
     { at: 0, blink: true, to: { tall: 0.84, hole: 0.4, curve: 1 } },

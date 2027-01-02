@@ -213,6 +213,7 @@ function SiteAppInner({ channelOverride, isOfflineOverride }: Omit<SiteAppProps,
       onNavigate={go}
       onBack={back}
       onRetryError={stopErrorPreview}
+      hasRobot={settings.prefs.robot !== 'away'}
     >
       {showErrorPreview && <ErrorPreviewThrower />}
       <KeptPages pageKey={page.route.pageKey} showing={showingPage} ahead={ahead} drawAt={drawAt}>
