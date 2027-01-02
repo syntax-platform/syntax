@@ -3,6 +3,7 @@ import { runCodeType, type RunCodeInput } from '@syntax-platform/course'
 
 const input: RunCodeInput = {
   prompt: 'Count down.', language: 'python', code: 'steps = 20\nwhile steps > ___:\n    steps = steps - ___\n    print(steps)',
+  mistakes: [],
   holes: [{ answer: '0', others: [{ put: '4', say: 'It stops at 4.' }] }, { answer: '4', others: [{ put: '2', say: 'It took 2 away.' }] }],
 }
 const { judge, retry } = runCodeType.question!

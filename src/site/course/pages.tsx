@@ -1,7 +1,7 @@
 import { isLabEnabled, useLab, type LabId } from '../core/labs'
 import { LABS } from '../core/choices'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
-import { type PageDoc, type PageContent, type TextInput, type ChooseOneInput, type ChoosePointsInput, type MoveShapeInput, type DriveRoverInput, type LogicGatesInput, type ReadCodeInput, type SimulationInput, type PassageInput,
+import { type PageDoc, type PageContent, type TextInput, type ChooseOneInput, type ChoosePointsInput, type MoveShapeInput, type DriveRoverInput, type LogicGatesInput, type ReadCodeInput, type SimulationInput, type PassageInput, type IntroductionInput, introductionText,
   type LessonAction, type LessonReading, type Said, type SaidOne, type PartName, graphsOf, knownTo, litPicture, partingFrom, partingInWords, pictureReply } from '@syntax-platform/course'
 import type { ProblemInput } from '@syntax-platform/course/parts'
 import type { WinName } from '../lesson/wins/win'
@@ -60,7 +60,9 @@ export type { PageAnswer, PageContext } from './pageTypes'
 const BRIEF = 170
 
 function TextPage({ page, context }: { page: PageDoc; context: PageContext }) {
-  const input = page.input as TextInput
+  /** Its case comes first, then the picture of it, then the rest. */
+  const opens = page.kind === 'introduction' ? page.input as IntroductionInput : null
+  const input: TextInput = opens ? { title: opens.title, body: introductionText(opens) } : page.input as TextInput
   const before = (page.before ?? []).filter(item => !('text' in item))
   const title = (
     <>
@@ -84,14 +86,18 @@ function TextPage({ page, context }: { page: PageDoc; context: PageContext }) {
   const said = own ?? (before.length ? null : graphOfWords(`${wordsOf(page.before)}\n${body}`))
   const was = before.length || said ? undefined : context.earlier?.at(-1)
   /** Up to about three lines, with no picture over them. */
-  const brief = !was && !said && !before.length && !/\n/.test(body.trim()) && plain(body).length <= BRIEF
+  const program = before.length === 1 && 'figure' in before[0]! && (before[0].figure.type === 'program' || before[0].figure.type === 'code')
+  const picture = said ? <div className="sx-page-view sx-lesson-view"><Content item={{ plot: said }} drawn={STILL} /></div> : null
+  const brief = !opens && !was && !said && !before.length && !/\n/.test(body.trim()) && plain(body).length <= BRIEF
   return (
-    <div className="sx-lesson-group" data-testid="page-text" data-brief={brief || undefined} data-explains={said ? '' : undefined}>
+    <div className="sx-lesson-group" data-testid="page-text" data-opens={opens ? '' : undefined} data-brief={brief || undefined} data-explains={said ? '' : undefined} data-reads={program || undefined}>
       {was ? <><SolvedPicture page={was} /><Recap page={was} /></> : null}
       {title}
+      {opens ? <div className="sx-page-text"><LessonWords text={opens.case} /></div> : null}
       {own ? null : before.map((item, i) => <Roomy key={i} item={item}><Content item={item} drawn={STILL} /></Roomy>)}
-      <div className="sx-page-text"><LessonWords text={body} /></div>
-      {said ? <div className="sx-page-view sx-lesson-view"><Content item={{ plot: said }} drawn={STILL} /></div> : null}
+      {opens ? picture : null}
+      <div className="sx-page-text"><LessonWords text={opens ? `${opens.what}\n\n${opens.course}` : body} /></div>
+      {opens ? null : picture}
     </div>
   )
 }
@@ -249,6 +255,7 @@ interface Drawing {
 const simulation: Drawing = { draw: (page, context) => <SimulationPage input={page.input as SimulationInput} context={context} />, wide: true, presses: true }
 
 export const DRAWINGS: Record<string, Drawing> = {
+  introduction: { draw: (page, context) => <TextPage page={page} context={context} />, placesBefore: true },
   text: { draw: (page, context) => <TextPage page={page} context={context} />, placesBefore: true },
   passage: { draw: (page, context) => <PassagePage input={page.input as PassageInput} context={context} /> },
   'choose-one': { draw: (page, context) => <ChooseOnePage page={page} context={context} />, placesBefore: true },

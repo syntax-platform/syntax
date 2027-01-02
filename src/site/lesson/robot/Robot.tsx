@@ -3,7 +3,7 @@
 // is on the screen; RobotPlace.tsx keeps its room.
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import type { PageDoc } from '@syntax-platform/course'
-import { aloud, ownLine, pageAloud, saidOf, type AloudSentence } from '@syntax-platform/course/aloud'
+import { aloud, onlyTells, ownLine, pageAloud, saidOf, type AloudSentence } from '@syntax-platform/course/aloud'
 import { allAloud, isStuck, momentOfAnswer, saidAt } from '@syntax-platform/course/moments'
 import { prefersReducedMotion } from '../../core/theme/reducedMotion'
 import { siteLessonTypes } from '../../course/lessonTypes'
@@ -60,8 +60,8 @@ const [PAGE_MS, REPLY_MS] = [460, 420]
 /** A second answer that comes this soon after the first was not thought about. */
 const GUESS_MS = 2400
 
-/** Said before the first page of a lesson that has no line of its own. */
-const greeting = (page: PageDoc, hello: string): AloudSentence[] => (page.say ? [] : ownLine(hello).map(sentence => ({ ...sentence, rest: 450 })))
+/** Said before the first page of a lesson when that one is neither read out nor has a line of its own. */
+const greeting = (page: PageDoc, hello: string): AloudSentence[] => (page.say || onlyTells(page) ? [] : ownLine(hello).map(sentence => ({ ...sentence, rest: 450 })))
 
 export default function Robot(props: RobotProps) {
   const { lesson, life, courseId, page, next, turn, words, saying, verdict, misses, last, missed, working, ended, talks, onTalks, pace, hello, away, onGone, helping, onHelp } = props

@@ -20,7 +20,7 @@ An AI makes new pages only of the lesson types that are offered. `LESSON_TYPES` 
 
 An author never types the answer to a keypad or tiles question. They write the maths the answer must equal, or a line with spaces and tiles, and `work` (`@syntax-platform/course/work`, the only entry that loads the maths library; a server calls `work/apart`, which does it beside the server in threads) works the answer out and stores it in the page as `worked`. A page that was never worked out is refused by the checker, with the command to run. A `write-code` page is proved the same way: `work` runs the author's `solution` against the `tests` in an engine of its own ([how a proof is held in](#how-a-proof-is-held-in)) and refuses one that does not pass, one with a test nobody could pass, and one whose starting code already passes. The learner's browser and `work` run the same harness (`parts/code/harness.ts`), so a test means the same in both places.
 
-A note on code points at it by quoting it (`"on": "total += n"`) or by line number, never by counting characters. `placeNotes` finds the place, and the checker says when a quote is missing or appears more than once. The same notes work on a `read-code` page, on a code figure and in a `write-code` page.
+A note on code points at it by quoting it (`"on": "total += n"`) or by line number, never by counting characters. `placeNotes` finds the place, and the checker says when a quote is missing or appears more than once. The same notes work on a code figure and in a `write-code` page.
 
 The JSON Schema (`courseJsonSchema`) and the short and whole lesson types (`listLessonTypes`, `readLessonType`) come from those declarations.
 
@@ -79,14 +79,21 @@ picture and refuses a goal that nothing meets, a handle that moves nothing, and 
 of it by `drawingInWords`, read from the same schema. A later page can send `"like": 0` and only what changes; it is kept
 whole (`withPicturesLike`).
 
+A page can go on with the page before it: `"goesOn": true` takes that page's program or graph with its right answer in
+it, and the author writes only what is new. In a program `change` is a list of `{ line, to }` and `add` is lines at its
+end. On a graph `add` has `curves`, `points` and `shapes`. What is kept is a whole page without these three
+(`src/goes-on.ts`), and on the screen the same picture stays where it is while the rest changes
+(`src/site/lesson/screen/stays.ts`).
+
 A `text` page has a `body`, or two or three `parts` (`{ say, on?, nth? }`) that light what they speak of in the figure
 above. They come one after another with the lesson's own button; a last one without `on` comes with the one before it.
 A figure that can be lit has a line in `PARTS` (`src/figures/parts.ts`) with the names it has and how often each
 stands there, and its drawing is given `lit`. There are two. `program` is a small Python
 program that Syntax runs: beside words it stands as it does once it has run, with its values and its screen, and above a
 question it waits, and Check runs it, whatever the answer. In a `drawing`, `on` is words copied from it, or a value, which lights all that hangs on it.
-`work` runs a `run-code` page with every answer it offers: each must run to its end, and a mistake must print something
-else than the right answer.
+`work` runs the program of a `run-code` page. Without a hole it keeps the one line it prints as the answer, so an author
+never writes it. With holes it runs every answer that is offered: each must run to its end, and a mistake must print
+something else than the right answer.
 
 Every page has `say`, the one line the robot says when the page opens. Nothing that is printed is ever read out.
 

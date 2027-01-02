@@ -62,8 +62,8 @@ const shape = {
     .describe('A short explanation beside the editor. Show how the starter code works and leave a change for the learner.'),
   prompt: z.string().min(1, 'The question cannot be empty.').max(600)
     .describe('What to write, in one to three short sentences. Name the function or variable in backticks.'),
-  language: z.enum(RUN_LANGUAGES, { message: 'write-code runs "javascript", "typescript", "python" and "html" (CSS goes in its <style>). For another language use read-code, which shows and explains it.' })
-    .describe('"javascript", "typescript", "python" or "html" (with CSS in a <style>): the ones that run here. For another language use read-code, which shows and explains it.'),
+  language: z.enum(RUN_LANGUAGES, { message: 'write-code runs "javascript", "typescript", "python" and "html" (CSS goes in its <style>). For another language use text, with the code beside the words.' })
+    .describe('"javascript", "typescript", "python" or "html" (with CSS in a <style>): the ones that run here. For another language use text, with the code beside the words.'),
   above: z.string().max(2000).optional().describe('Code fixed above the learner\'s part. They see it and cannot change it.'),
   code: z.string().max(CODE_LIMIT).describe('What the learner starts with and may change. Leave a comment where they should write.'),
   below: z.string().max(2000).optional().describe('Code fixed below the learner\'s part.'),

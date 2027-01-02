@@ -174,9 +174,9 @@ describe('the write-code page', () => {
     expect(input.safeParse({ ...example, tests: [{ run: 'double(1)', gives: 3 }] }).error!.issues[0]!.message).toMatch(/has not been run/)
   })
 
-  it('points another language at read-code', () => {
+  it('points another language at words beside the code', () => {
     const result = workPage('write-code', { ...written(), language: 'java' })
-    expect(result.ok ? '' : result.fixes[0]).toContain('read-code')
+    expect(result.ok ? '' : result.fixes[0]).toContain('with the code beside the words')
   })
 
   it('is worked out with the rest of a course', () => {

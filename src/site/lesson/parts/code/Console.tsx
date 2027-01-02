@@ -6,7 +6,8 @@ import { aroundHoles, holeOptions, type RunCodeInput, type RunCodePut } from '@s
 import { prefersReducedMotion } from '../../../core/theme/reducedMotion'
 import { useReader } from './CodeView'
 import { linesOf, lettersIn } from './lines'
-import type { Held } from './replay'
+import { usePhone } from '../../../ui/useMedia'
+import type { Held, Turns } from './replay'
 import './code.css'
 import './console.css'
 
@@ -50,10 +51,14 @@ interface OutputProps {
   onLine?: (line: number) => void
   /** How many lines there will be, so that it opens once and never grows. */
   rows?: number
+  /** One short line, which a phone puts beside the word Output. */
+  level?: boolean
+  /** What its loop changes, run by run. */
+  turns?: ReactNode
   children?: ReactNode
 }
 
-export function Output({ printed, wanted = null, said, onLine, rows = 1, children }: OutputProps) {
+export function Output({ printed, wanted = null, said, onLine, rows = 1, level, turns, children }: OutputProps) {
   const screen = useRef<HTMLOListElement>(null)
   const off = wanted ? apart(printed, wanted) : Infinity
   const never = !!wanted && off === printed.length && off < wanted.length
@@ -65,7 +70,7 @@ export function Output({ printed, wanted = null, said, onLine, rows = 1, childre
     el.scrollTop = line ? line.offsetTop - over * line.offsetHeight : el.scrollHeight
   }, [printed.length, off])
   return (
-    <div className="sx-output" role="group" aria-label="Output">
+    <div className="sx-output" data-level={level || undefined} role="group" aria-label="Output">
       <div className="sx-output-head"><p aria-hidden="true">Output</p>{children}</div>
       <ol ref={screen} className="sx-output-screen" style={{ '--rows': Math.max(1, rows) } as CSSProperties}>
         {said ? <li className="sx-output-said">{said}</li> : null}
@@ -76,6 +81,37 @@ export function Output({ printed, wanted = null, said, onLine, rows = 1, childre
         ))}
         {never ? <li data-never><span className="sx-sr">Never printed</span></li> : null}
       </ol>
+      {turns}
+    </div>
+  )
+}
+
+const MOST_RUNS = 6
+/** What each name holds after each run of the loop. It fills as the program plays, and a run can be gone to. */
+export function TurnTable({ turns: { ends, names }, at, onGo }: { turns: Turns; at: number; onGo?: (frame: number) => void }) {
+  const last = ends.length - 1
+  const runs: (number | null)[] = last < MOST_RUNS ? ends.map((_, i) => i) : [0, 1, 2, null, last - 1, last]
+  const now = ends.findIndex(end => at <= end)
+  return (
+    <div className="sx-turns">
+      <table>
+        <thead>
+          <tr>
+            <th scope="row">Run</th>
+            {runs.map((run, i) => run === null ? <td key={i}>…</td> : (
+              <th key={i} scope="col" data-now={run === now || undefined}>{onGo ? <button type="button" aria-label={`Go to the end of run ${run + 1}`} onClick={() => onGo(ends[run]!)}>{run + 1}</button> : run + 1}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {names.map(({ name, values }) => (
+            <tr key={name}>
+              <th scope="row"><code>{name}</code></th>
+              {runs.map((run, i) => <td key={i} data-now={(run !== null && run === now) || undefined}>{run === null ? '…' : <span data-coming={at < ends[run]! || undefined}>{values[run]}</span>}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   )
 }
@@ -113,14 +149,16 @@ interface ProgramProps {
   line?: number | null
   /** The lines the light lies over, where it is not one. */
   band?: [number, number] | null
-  /** What the lit line has just set. */
-  held?: Held
+  /** What stands beside a line: the value it has set. */
+  beside?: Record<number, Held>
+  /** Values will come to stand beside its lines, so there is room for them from the start. */
+  tells?: boolean
   /** Lines that are spoken of, in a program that is only read. */
   about?: readonly number[]
   onHole?: (hole: number) => void
 }
 
-export function Program({ input, put, hole = null, mark = null, running, line, band, held, about, onHole }: ProgramProps) {
+export function Program({ input, put, hole = null, mark = null, running, line, band, beside, tells, about, onHole }: ProgramProps) {
   const read = useReader(input.language)
   const lines = useMemo(() => {
     let code = ''
@@ -132,8 +170,14 @@ export function Program({ input, put, hole = null, mark = null, running, line, b
     return linesOf(code, read?.(code) ?? [], marks)
   }, [input, read])
   const wide = useMemo(() => input.holes.map(hole => Math.max(...holeOptions(hole).map(says => says.length))), [input])
+  const long = lettersIn(lines, at => wide[at]!)
+  const phone = usePhone()
+  const setting = useMemo(() => (tells ? input.code.split('\n').flatMap(text => { const name = SETS.exec(text); return name ? [{ long: text.length, name: (name[1] ?? name[2])!.length }] : [] }) : []), [input.code, tells])
+  // They stand in one column, close to the longest line that sets one. A phone has no room for the name again.
+  const from = Math.max(0, ...setting.map(one => one.long)) + 3
+  const letters = Math.max(long, setting.length ? from + (phone ? 3 : Math.max(...setting.map(one => one.name)) + 7) : 0)
   return (
-    <div className="sx-program" style={{ '--letters': lettersIn(lines, at => wide[at]!) } as CSSProperties} role="group" aria-label="The program" data-read={about ? '' : undefined} data-running={running || undefined}>
+    <div className="sx-program" style={{ '--letters': letters, '--from': setting.length && !phone ? from : undefined } as CSSProperties} role="group" aria-label="The program" data-read={about ? '' : undefined} data-running={running || undefined}>
       {lines.map(({ number, indent, runs, empty }) => {
         const looks = runs.flatMap(run => (run.mark === undefined ? [] : [lookOf(input, put, run.mark, mark)]))
         const look = looks.includes('again') ? 'again' : looks[0]
@@ -147,13 +191,16 @@ export function Program({ input, put, hole = null, mark = null, running, line, b
                 : <Hole key={i} at={run.mark} wide={wide[run.mark]!} put={put[run.mark] ?? null} open={hole === run.mark} look={lookOf(input, put, run.mark, mark)} onPress={onHole} />)}
               {empty ? '\n' : null}
             </code>
-            {held && number === line ? <span className="sx-program-held" aria-hidden="true">{held.name} = {held.value}</span> : null}
+            {beside?.[number] ? <span className="sx-program-held" aria-hidden="true">{!tells || !phone ? `${beside[number].name} = ` : ''}{beside[number].value}</span> : null}
           </div>
         )
       })}
     </div>
   )
 }
+
+/** A line that gives a name its value. */
+const SETS = /^\s*(?:for\s+(\w+)|(\w+)\s*(?:[-+*/%]|\/\/)?=(?!=))/
 
 const lookOf = (input: ProgramProps['input'], put: RunCodePut, at: number, mark: string | null) =>
   !mark ? undefined : mark === 'revealed' ? 'shown' : put[at] === input.holes[at]!.answer ? 'right' : 'again'

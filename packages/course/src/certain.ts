@@ -175,7 +175,7 @@ export function toldAbove(page: PageDoc): boolean {
 const NOT_ASKED = new Set(['text', 'read-code', 'plot', 'write-code'])
 const ONE_ANSWER = new Set(['choose-one', 'keypad'])
 const askedIn = (page: PageDoc) => `${shownOn(page)}\n${saidIn({ ...page, before: [], input: { ...page.input as object, choices: [], title: undefined } } as unknown as PageDoc)}`.toLowerCase()
-const codeOf = (page: PageDoc) => JSON.stringify([(page.before ?? []).filter(part => 'figure' in part && part.figure.type === 'code'), (page.input as { language?: unknown }).language ? (page.input as { text?: unknown }).text : null])
+const codeOf = (page: PageDoc) => JSON.stringify([(page.before ?? []).filter(part => 'figure' in part && (part.figure.type === 'code' || part.figure.type === 'program')), (page.input as { language?: unknown }).language ? [(page.input as { text?: unknown }).text, (page.input as { code?: unknown }).code] : null])
 const wordsOf = (said: string) => new Set(said.replace(/\d+(?:\.\d+)?/g, ' ').match(/\p{L}+/gu) ?? [])
 const numbersOf = (said: string) => (said.match(/\d+(?:\.\d+)?/g) ?? []).sort().join()
 export function answerOf({ input }: PageDoc): string {

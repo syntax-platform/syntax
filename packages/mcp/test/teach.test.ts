@@ -120,6 +120,13 @@ it('keeps every answer to a size that a free chat has room for', () => {
   }
 })
 
+it('tells how a page goes on with the last one, of a program where code is taught and else of a graph', () => {
+  const told = (subject: string, topic: string) => planKept({ ...plan(), subject, topic }, 'c1', null, lessonTypes)
+  holds(told('coding', 'Python'), '"goesOn": true keeps the program')
+  holds(told('maths', 'Linear equations'), '"goesOn": true keeps the graph')
+  lacks(told('history', 'Ancient Rome'), 'goesOn')
+})
+
 const NAME = /\b(?:change-and-see|solve-clues|match-pairs|put-in-order|fill-gaps|build-from-tiles|choose-one|choose-many|read-code|run-code|write-code|logic-gates|drive-rover)\b/g
 /** What may be offered one day: the few, those with tap and type alone, and one only. */
 const LISTS = {
@@ -151,7 +158,7 @@ it('offers a workspace on a language it runs, with that language alone and its r
   const kept = (topic: string) => planKept(workspacePlan(topic), 'c', null, lessonTypes)
   const row = (topic: string) => kept(topic).split('\n').find(line => line.startsWith('- workspace:'))
   holds(row('Java')!, 'Main.java runs')
-  holds(kept('Java'), 'files: [{name, code', 'It is one page, a workspace, and nothing beside it.', 'Begin "teach" with what the subject is', 'read-code')
+  holds(kept('Java'), 'files: [{name, code', 'It is one page, a workspace, and nothing beside it.', 'Begin "teach" with what the subject is')
   lacks(kept('Java'), COURSE_OPENS, ' pages.\nThe question to answer')
   lacks(afterLesson(workspacePlan('Java'), 'c', { lessons: [written('one', page('w', 'workspace'))] }, lessonTypes), '4 to 6 pages', 'what the subject is')
   lacks(kept('Java'), 'main.py', '- run-code:', 'At most half the questions pick from a list')

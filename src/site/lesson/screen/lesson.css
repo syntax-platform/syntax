@@ -362,6 +362,10 @@
   .sx-lesson-shelf[data-tone='quiet'] .sx-lesson-said[data-link] .sx-lesson-said-title { padding-inline: 100px; white-space: nowrap; }
   .sx-lesson-end-sema { zoom: 0.8; }
 }
+/* Too narrow for a title in the middle with a link beside it: each has its own end. */
+@media (max-width: 400px) {
+  .sx-lesson-shelf[data-tone='wrong'] .sx-lesson-said[data-link] .sx-lesson-said-title { padding-inline: 0 116px; text-align: left; }
+}
 @media (max-width: 639px) and (max-height: 700px) {
   .sx-lesson-note:not([data-empty]) { padding: 12px 0 10px; }
   /* On a small phone its line goes to the page. It is still read out. */

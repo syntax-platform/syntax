@@ -59,7 +59,7 @@ export function SaidParts({ parts, title, figure, picture, onTurn }: Props) {
   const story = figure?.type === 'program' && !!picture
   const shown = picture?.(nameOf(parts[Math.min(read, there - 1)]!))
   return (
-    <div className="sx-said" data-testid="page-said" data-story={story || undefined} onKeyDown={event => {
+    <div className="sx-said" data-testid="page-said" data-story={story || undefined} data-reads={story || undefined} onKeyDown={event => {
       const by = { ArrowDown: 1, ArrowUp: -1 }[event.key]
       if (!by) return
       event.preventDefault()
