@@ -42,7 +42,7 @@ const idOf = (said: string) => createHash('sha256').update(`${PROFILE}\n${said}`
 
 /** A page asks for its own sentences and the replies to its answer. */
 const [MOST_ASKED, LONGEST] = [120, 1000]
-const HOLDS_MS = 20_000
+const HOLDS_MS = 8000
 /** More than anybody learns in an hour: about 25 minutes of new speech. */
 const NEW_AN_HOUR = 400
 const HOUR_MS = 3_600_000

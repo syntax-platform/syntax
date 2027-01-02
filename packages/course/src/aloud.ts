@@ -6,10 +6,10 @@ import { comesAfter, type Passed } from './extras.js'
 import { repliesOf } from './lesson.js'
 import type { LessonTypes } from './lesson-types.js'
 import { fencedCode, pieces } from './parts/core/text.js'
-import { mathsInWords } from './parts/core/say-maths.js'
+import { codeAloud, mathsAloud, wordAloud } from './aloud-signs.js'
 import { stepOf } from './parts/core/steps.js'
 
-export interface AloudWord { seen: string; said: string }
+export interface AloudWord { seen: string; said: string; /** It is bold on the page, and is said so. */ weight?: true }
 export interface AloudSentence {
   words: AloudWord[]
   /** How long it is quiet before the next one, in ms. A recording itself ends with its last sound. */
@@ -22,7 +22,7 @@ export interface AloudSentence {
 export { pointsTo, sameWriting, type Pointed } from './extras.js'
 
 /** The breath after a sentence, a line of maths, the last sentence of an idea, and before something is asked. */
-const REST = { sentence: 320, step: 420, idea: 560, question: 700 } as const
+const REST = { sentence: 450, step: 550, idea: 750, question: 900 } as const
 
 /** What the lesson itself says to an answer, on every page alike. */
 export const ALWAYS_SAID = ['Correct.', 'Not yet.', 'Not quite.', "Here's the answer.", "You'll see this one again at the end.", "That's not it. Read the question once more."] as const
@@ -31,55 +31,42 @@ const LONGEST_SUM = 90
 /** More than this in one breath is nothing anybody reads out. */
 const LONGEST = 600
 
-const SIGNS: readonly [RegExp, string][] = [
-  [/!=/g, ' is not equal to '], [/==/g, ' is equal to '], [/>=/g, ' greater than or equal to '], [/<=/g, ' less than or equal to '],
-  [/\+=/g, ' plus equals '], [/-=/g, ' minus equals '], [/=/g, ' equals '], [/>/g, ' greater than '], [/</g, ' less than '],
-  [/\belif\b/g, 'else if'], [/\bstr\b/g, 'string'], [/\brandint\b/g, 'rand int'], [/\bdef\b/g, 'deff'], [/\.py\b/g, ' dot pie'],
-  [/\+/g, ' plus '], [/\*/g, ' times '], [/\s-\s/g, ' minus '], [/%/g, ' percent '], [/_/g, ' '], [/[()[\]{}"'`:;,#\\]/g, ' '], [/\.(?=\w)/g, ' dot '],
-]
-const codeInWords = (code: string) => SIGNS.reduce((said, [sign, words]) => said.replace(sign, words), code)
-  .replace(/([a-z])([A-Z])/g, '$1 $2').replace(/\s+/g, ' ').trim()
-
-const COMPARED: readonly [RegExp, string][] = [
-  [/\\leq?(?![a-zA-Z])|≤/g, ' less than or equal to '], [/\\geq?(?![a-zA-Z])|≥/g, ' greater than or equal to '],
-  [/\\neq?(?![a-zA-Z])|≠/g, ' is not equal to '], [/\\approx|≈/g, ' is about '], [/\\pm|±/g, ' plus or minus '],
-  [/\\%/g, ' percent '], [/\\\$/g, '$'], [/</g, ' less than '], [/>/g, ' greater than '], [/−/g, '-'],
-]
-/** Maths for the ear: a bracket is a breath, a number before one is "times", and a point is its two numbers. */
-function mathsAloud(latex: string): string {
-  const bare = latex.replace(/\\(?:left|right|displaystyle)(?![a-zA-Z])/g, '').replace(/\\(?:text|mathrm|boldsymbol)\s*\{([^{}]*)\}/g, ' $1 ')
-  const joined = bare.replace(/\b([fgh])\s*\(\s*([a-z\d])\s*\)/g, '$1 of $2 ').replace(/([\da-z)])\s*\((?![^()]*,)/g, '$1 times (').replace(/\(\s*(-?[\da-z.]+)\s*\)/g, ' $1 ')
-  return mathsInWords(COMPARED.reduce((said, [sign, words]) => said.replace(sign, words), joined))
-    .replace(/(?:open|close) bracket/g, ',')
-    .replace(/(\d)([a-zA-Z])/g, '$1 $2')
-    .replace(/\ba\b(?! [a-z]{2,} (?!equals|plus|minus|times|over|squared|cubed))/g, 'A')
-    .replace(/\s+,/g, ',').replace(/,(?:\s*,)+/g, ',').replace(/^[\s,]+|[\s,]+$/g, '').replace(/,(?=\S)/g, ', ')
-}
-const wordsAloud = (words: string) => words.replace(/[\u2060\u201c\u201d"]/g, '').replace(/[\u2018\u2019]/g, "'").replace(/−(?=\d)/g, 'minus ')
-  .replace(/×/g, ' times ').replace(/÷/g, ' divided by ').replace(/→/g, ' to ').trim()
-
+/** More words than this in bold are a whole sentence, and then no word of it stands out. */
+const MOST_BOLD = 4
+const LIGHT = /^(?:an?|the|of|to|in|on|is|are|and|or|it|for|at|by)$/i
 /** Bits of text that touch are one word: a sum and the comma after it. */
 function wordsIn(line: string): AloudWord[] {
   const words: AloudWord[] = []
   let touches = false
-  const add = (seen: string, said: string) => {
+  const add = (seen: string, said: string, weight = false) => {
     const last = words.at(-1)
-    if (touches && last) { last.seen += seen; last.said += said }
-    else words.push({ seen, said })
+    if (touches && last) { last.seen += seen; last.said += said; if (weight) last.weight = true }
+    else words.push({ seen, said, ...(weight ? { weight: true as const } : {}) })
     touches = true
   }
-  const take = (text: string) => {
+  /** What stands in brackets is said between two breaths, and a point is its two numbers. */
+  let inPair = false
+  const breathe = () => { const last = words.at(-1); if (last && /\w$/.test(last.said)) last.said += ',' }
+  const take = (text: string, bold: boolean) => {
     for (const { kind, body } of pieces(text)) {
-      if (kind === 'maths') add(`$${body}$`, mathsAloud(body))
-      else if (kind === 'code') add(`\`${body}\``, codeInWords(body))
+      if (kind === 'maths') add(`$${body}$`, mathsAloud(body), bold)
+      else if (kind === 'code') add(`\`${body}\``, codeAloud(body), bold)
       else if (kind === 'words') {
         if (/^\s/.test(body)) touches = false
-        for (const part of body.split(/\s+/)) if (part) { add(part, wordsAloud(part)); touches = false }
+        const parts = body.split(/\s+/).filter(Boolean)
+        parts.forEach((part, n) => {
+          const before = touches ? '' : words.slice(-2).map(({ said }) => said).join(' ')
+          if (part.startsWith('(')) inPair = /^\(\S{1,4},$/.test(part)
+          if (/^\(/.test(part) && !inPair && !touches) breathe()
+          add(part, wordAloud(part, before, parts[n + 1]), bold && !LIGHT.test(part))
+          if (/^\(.*\)$|^[^(]*\)$/.test(part) && !inPair && parts[n + 1]) breathe()
+          touches = false
+        })
         touches = /\S$/.test(body)
-      } else take(body)
+      } else take(body, body.split(/\s+/).length <= MOST_BOLD)
     }
   }
-  take(line)
+  take(line, false)
   return words
 }
 
@@ -128,8 +115,8 @@ const saidIn = (rows: readonly Row[]) => rows.flatMap(({ said }) => (said ? [sai
 
 /** The sentences of a text with Syntax's marks in it. */
 export const aloud = (text: string): AloudSentence[] => paced(saidIn(rowsOf(text)))
-/** A sentence as it is asked for and recorded: a word to a line. */
-export const saidOf = ({ words }: Pick<AloudSentence, 'words'>) => words.map(({ said }) => said).join('\n')
+/** A sentence as it is asked for and recorded: a word to a line, and one with weight in stars. */
+export const saidOf = ({ words }: Pick<AloudSentence, 'words'>) => words.map(({ said, weight }) => (weight && said ? `*${said}*` : said)).join('\n')
 
 type Written = { title?: unknown; teach?: unknown; body?: unknown; prompt?: unknown; parts?: unknown; notes?: unknown }
 const sayings = (of: unknown) => (Array.isArray(of) ? of.flatMap(one => (typeof one?.say === 'string' ? [one.say as string] : [])) : [])
