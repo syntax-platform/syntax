@@ -354,23 +354,24 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
   // another when the page is right and can be finished: the lesson is saved, and its trail keeps what was found.
   const waitsForLook = !look && !course?.lessons.length
   const passes = ({ code }: Problem) => !!draft && !draft.raised?.includes(code) && isOnlyTeaching(code) && !(waitsForLook && EXPLAINS_BADLY.includes(code))
-  let letThrough = poor.filter(passes)
-  poor = poor.filter(problem => !passes(problem))
-  // A page where they do it with the rest of the program there, when that is all that is missing, Syntax makes itself
-  // from the program and tests it already has: a refusal costs a call, and the fix was the one weak AIs got wrong.
-  const practice = !look && readable && poor.some(({ code }) => code === 'alone-too-soon') ? withPractice(plan, course && { ...course, lessons: earlier }, lesson) : null
-  // With other faults still to mend, the AI is not asked for it: Syntax makes it once they are mended.
-  if (practice && poor.some(({ code }) => code !== 'alone-too-soon')) poor = poor.filter(({ code }) => code !== 'alone-too-soon')
-  else if (practice) {
-    const practised = await judge(practice.pages)
-    if (practised.readable && practised.poor.every(passes)) {
-      ;({ lesson, readable } = practised)
-      notes = [...practised.notes, ...practice.notes]
-      letThrough = [...letThrough, ...practised.poor]
-      poor = []
-      moved = true
+  // A page where they do it with the rest of the program there, when that is what is missing, Syntax makes itself from
+  // the program and tests it already has: a refusal costs a call, and the fix was the one weak AIs got wrong. With
+  // other faults still to mend, the AI is not asked for it, and Syntax makes it once they are mended.
+  const practice = readable && poor.some(({ code }) => code === 'alone-too-soon') ? withPractice(plan, course && { ...course, lessons: earlier }, lesson) : null
+  if (practice) {
+    const others = poor.filter(({ code }) => code !== 'alone-too-soon')
+    if (others.some(problem => !passes(problem))) poor = others
+    else {
+      const practised = await judge(practice.pages)
+      if (practised.readable && practised.poor.every(passes)) {
+        ;({ lesson, readable, poor } = practised)
+        notes = [...practised.notes, ...practice.notes]
+        moved = true
+      }
     }
   }
+  const letThrough = poor.filter(passes)
+  poor = poor.filter(problem => !passes(problem))
   const here = (at: string) => at.replace(/^lessons\[\d+\]\.?/, '').replace(/^(pages\[\d+\])\.input(?=\.)/, '$1') || 'pages'
   const keepDraft = (refused: number[], problems: Problem[], kept = look) => changePlan(db, courseId, now => ({ ...now, drafts: { ...now.drafts, [lessonId]: {
     // A page that goes on with another is kept as it was sent, so it follows when that one is mended.
@@ -384,7 +385,7 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
   if (again) {
     await keepDraft(explanationsIn(lesson.pages).map(({ at }) => at), [], { right: lesson.pages as unknown as Record<string, unknown>[], tries: 0 })
     await tried('second-look', lesson.pages, written, { notes, problems: poor.map(problem => ({ ...problem, at: here(problem.at) })) })
-    return { ...fail(422, 'The questions are right, and they are kept. Before the lesson is saved, have a second look at its explanations.'), courseId, lessonId, next: again }
+    return { ...fail(422, 'The questions are right, and they are kept. Before the lesson is saved, have a second look at its explanations.'), courseId, lessonId, next: [...notes, again].join('\n\n') }
   }
   const lets = [...new Set([...look ? EXPLAINS_BADLY : [], ...letThrough.map(({ code }) => code)])]
   const saved = poor.length

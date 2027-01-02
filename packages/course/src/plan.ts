@@ -1039,6 +1039,14 @@ function codeIdeas(course: Pick<CourseDoc, 'lessons'> | null, lesson: LessonDoc)
   })
 }
 
+/** What the missing line begins with or uses, in code: " It starts with `while`." The names of ideas are words a
+ *  learner may not have met. */
+function startOf(line: string): string {
+  const word = /^\s*(if|elif|else|while|for|def|return|import|from)\b/.exec(line)?.[1]
+  if (word) return ` It starts with \`${word}\`.`
+  const call = [...line.matchAll(/(?<![\w.])([a-z_][\w.]*)\s*\(/g)].map(([, name]) => name!).find(name => !['int', 'float', 'str', 'print'].includes(name))
+  return call ? ` It uses \`${call}\`.` : ''
+}
 const COMMENT: Partial<Record<string, string>> = { python: '#', javascript: '//', typescript: '//' }
 /** The most pages Syntax adds to a lesson by itself. */
 const MOST_PRACTICE = 2
@@ -1070,7 +1078,7 @@ export function withPractice(plan: Pick<Plan, 'subject'>, course: Pick<CourseDoc
       pages.push({
         line: lines[at]!.trim(), idea,
         page: { id: `${page.id}-practice-${pages.length + 1}`, kind: 'write-code', input: {
-          prompt: `Write the missing line where the comment is: it ${idea.includes(' inside ') ? 'is' : 'uses'} ${idea}.`,
+          prompt: `Write the line that is missing where the comment is.${startOf(lines[at]!)}`,
           language: input.language, ...(input.above ? { above: input.above } : {}), ...(input.below ? { below: input.below } : {}),
           code: lines.map((line, i) => (i === at ? `${indent}${mark} Write this line` : line)).join('\n'),
           solution: input.solution, tests: input.tests,
