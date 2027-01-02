@@ -20,7 +20,7 @@ Its buttons are in a bar that lies over the foot of the code ([FootBar.tsx](../.
 
 [Console.tsx](Console.tsx) draws both: the program on paper, and nothing else until it has run. Then its output slides out from under it ([console.css](console.css)). Only a page where the learner writes the code has a side for the output.
 
-[RunCode.tsx](RunCode.tsx) is an ordinary page: the question with the answers for the open hole on the left, the program on the right, and on a phone one under the other, where the output takes the place of the answers. What is asked starts level with the program, so a long output moves nothing.
+[RunCode.tsx](RunCode.tsx) is an ordinary page: the question on the left with what is typed ([TypedLine.tsx](TypedLine.tsx)) or the answers for the open hole, the program on the right, and on a phone one under the other, where the output takes the place of the answers. What is asked starts level with the program, so a long output moves nothing. A typed answer that is wrong runs nothing, because the run would say the right one. A loop that prints less often than it runs has a table of what each run left.
 
 ## Running a program
 

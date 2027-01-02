@@ -151,7 +151,7 @@ it('offers a workspace on a language it runs, with that language alone and its r
   const kept = (topic: string) => planKept(workspacePlan(topic), 'c', null, lessonTypes)
   const row = (topic: string) => kept(topic).split('\n').find(line => line.startsWith('- workspace:'))
   holds(row('Java')!, 'Main.java runs')
-  holds(kept('Java'), 'files: [{name, code', 'It is one page, a workspace, and nothing beside it.', 'Begin "teach" with what the subject is', 'read-code')
+  holds(kept('Java'), 'files: [{name, code', 'It is one page, a workspace, and nothing beside it.', 'Begin "teach" with what the subject is')
   lacks(kept('Java'), COURSE_OPENS, ' pages.\nThe question to answer')
   lacks(afterLesson(workspacePlan('Java'), 'c', { lessons: [written('one', page('w', 'workspace'))] }, lessonTypes), '4 to 6 pages', 'what the subject is')
   lacks(kept('Java'), 'main.py', '- run-code:', 'At most half the questions pick from a list')

@@ -84,9 +84,10 @@ function TextPage({ page, context }: { page: PageDoc; context: PageContext }) {
   const said = own ?? (before.length ? null : graphOfWords(`${wordsOf(page.before)}\n${body}`))
   const was = before.length || said ? undefined : context.earlier?.at(-1)
   /** Up to about three lines, with no picture over them. */
+  const program = before.length === 1 && 'figure' in before[0]! && (before[0].figure.type === 'program' || before[0].figure.type === 'code')
   const brief = !was && !said && !before.length && !/\n/.test(body.trim()) && plain(body).length <= BRIEF
   return (
-    <div className="sx-lesson-group" data-testid="page-text" data-brief={brief || undefined} data-explains={said ? '' : undefined}>
+    <div className="sx-lesson-group" data-testid="page-text" data-brief={brief || undefined} data-explains={said ? '' : undefined} data-reads={program || undefined}>
       {was ? <><SolvedPicture page={was} /><Recap page={was} /></> : null}
       {title}
       {own ? null : before.map((item, i) => <Roomy key={i} item={item}><Content item={item} drawn={STILL} /></Roomy>)}

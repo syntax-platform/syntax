@@ -4,8 +4,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { linesOfPart, type PartName, type ProgramFigure } from '@syntax-platform/course'
 import { logWarn } from '../../../core/log'
 import type { PageContext } from '../../../course/pageTypes'
-import { isMiddle, replayOf, type Replay } from './replay'
-import { Again, Console, Output, Program, sized } from './Console'
+import { isMiddle, replayOf, turnsOf, type Replay } from './replay'
+import { Again, Console, Output, Program, sized, TurnTable } from './Console'
 import { usePlayback } from './usePlayback'
 
 const NONE: never[] = []
@@ -97,11 +97,12 @@ export function AskedProgram({ figure, context }: { figure: ProgramFigure; conte
   const over = !!shown && (!playing || at >= frames.length)
   const frame = shown ? (over ? frames.at(-1) : frames[at]) : undefined
   const printed = frame?.printed ?? []
+  const turns = useMemo(() => (shown ? turnsOf(shown) : null), [shown])
   const sweep = !!shown && !over && isMiddle(shown, at)
   return (
     <div ref={root} className="sx-run" style={sized(code)} data-testid="program">
       <Console output={shown || (judged && failed) ? (
-        <Output printed={printed} rows={frames.at(-1)?.printed.length} said={shown ? null : 'The program could not run. Check your connection.'}>
+        <Output printed={printed} rows={frames.at(-1)?.printed.length} said={shown ? null : 'The program could not run. Check your connection.'} turns={turns && <TurnTable turns={turns} at={over ? frames.length : at} />}>
           {shown && judged ? <Again off={playing} onRun={() => void run(replay)} /> : null}
         </Output>
       ) : null}>

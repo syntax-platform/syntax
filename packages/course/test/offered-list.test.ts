@@ -17,7 +17,7 @@ describe('the one list of lesson types', () => {
 
   it('never offers a type that is passed by dragging, tapping or trying, and no words for an AI name one', () => {
     const ended = Object.entries(LESSON_TYPES).flatMap(([kind, line]) => ('ended' in line ? [kind] : []))
-    expect(ended.sort()).toEqual(['build-from-tiles', 'change-and-see', 'choose-many', 'choose-points', 'fill-gaps', 'match-pairs', 'move-shape', 'solve-clues', 'take-hold'])
+    expect(ended.sort()).toEqual(['build-from-tiles', 'change-and-see', 'choose-many', 'choose-points', 'fill-gaps', 'match-pairs', 'move-shape', 'read-code', 'solve-clues', 'take-hold'])
     const told = JSON.stringify(offers.list().map(({ kind }) => readLessonType(offers, kind)))
     expect(ended.filter(kind => told.includes(kind))).toEqual([])
     for (const kind of ended) expect(checkCourse(course(page('a', kind)), all), kind).toMatchObject({ ok: true })
