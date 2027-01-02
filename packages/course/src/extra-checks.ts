@@ -2,7 +2,7 @@
 // An extra is never worth a lesson: what cannot be meant is left out, with a word on why.
 import { passedOn } from './aloud.js'
 import { answerOf } from './certain.js'
-import type { ExtraDoc, PageDoc } from './doc.js'
+import { AUTHORED_MOMENTS, type AuthoredMoment, type ExtraDoc, type PageDoc } from './doc.js'
 import { bare, closest, comesAfter, pointsTo, sameWriting, seenOn, strings, type Axis, type Passed } from './extras.js'
 import { fencedCode } from './parts/core/text.js'
 
@@ -25,10 +25,11 @@ function pointTrouble(page: PageDoc, point: string): string {
 }
 
 const SHORT = 3
-/** An extra is for after an idea, never for the answer of the question it stands on. */
+const TELLS = new Set(['text', 'read-code', 'passage'])
+/** An extra is for after an idea, never for the answer of the question it stands on. After a right answer it is known. */
 function tellsAnswer(page: PageDoc, extra: ExtraDoc): boolean {
   const input = (page.input ?? {}) as Loose
-  if (page.kind === 'text' || page.kind === 'read-code' || page.kind === 'passage') return false
+  if (TELLS.has(page.kind) || extra.when === 'right') return false
   const answer = answerOf({ ...page, input }).replace(/[`$*\\]/g, '').trim()
   if (!answer || /^[[{"]/.test(answer)) return false
   const spaced = (text: string) => ` ${text.toLowerCase().replace(/[`$*\\]/g, '').replace(/[^\p{L}\p{N}./%+−-]+/gu, ' ').replace(/[.](?=\s|$)/g, ' ').trim()} `
@@ -38,13 +39,14 @@ function tellsAnswer(page: PageDoc, extra: ExtraDoc): boolean {
   return spaced(`${extra.say} ${extra.board ?? ''}`).includes(names) && !asked.includes(names)
 }
 
-export interface ExtraFault { n: number; field: 'after' | 'point' | 'say'; code: 'aloud-after' | 'aloud-point' | 'aloud-answer'; message: string }
+export interface ExtraFault { n: number; field: 'when' | 'after' | 'point' | 'say'; code: 'aloud-when' | 'aloud-after' | 'aloud-point' | 'aloud-answer'; message: string }
 /** What is wrong with the extras of a page, each with what stands there instead. */
 export function extraFaults(page: PageDoc): ExtraFault[] {
   const passed: readonly Passed[] = page.aloud ? passedOn(page) : []
   return (page.aloud ?? []).flatMap((extra, n): ExtraFault[] => {
     const found: ExtraFault[] = []
-    if (comesAfter(extra.after, passed, page) === null) {
+    if (TELLS.has(page.kind) && (extra.when === 'right' || extra.when === 'wrong')) found.push({ n, field: 'when', code: 'aloud-when', message: `This page asks nothing, so "${extra.when}" never comes.` })
+    if (!extra.when && comesAfter(extra.after, passed, page) === null) {
       const near = nearest(extra.after!, passed.map(({ seen }) => seen))
       found.push({ n, field: 'after', code: 'aloud-after', message: `${quoted(extra.after!)} is not on this page.${near || ` It says: ${passed.slice(0, 4).map(({ seen }) => quoted(seen)).join(', ') || 'nothing that is read'}.`}` })
     }
@@ -54,7 +56,8 @@ export function extraFaults(page: PageDoc): ExtraFault[] {
   })
 }
 
-const MOST_EXTRAS = 3
+const MOST_EXTRAS = 8
+const MEANT: Record<string, AuthoredMoment> = { open: 'opened', opening: 'opened', start: 'opened', page: 'opened', greeting: 'hello', welcome: 'hello', begin: 'hello', correct: 'right', incorrect: 'wrong' }
 const LONGEST_EXTRA = 300
 const LONGEST_BOARD = 28
 /** As many whole sentences as fit. */
@@ -70,14 +73,16 @@ function extrasRead(sent: unknown): { extras: ExtraDoc[]; notes: string[] } {
   const notes: string[] = []
   const all = sent === undefined || sent === null ? [] : Array.isArray(sent) ? sent : [sent]
   const extras = all.flatMap((one, n): ExtraDoc[] => {
-    const { say, text, after, point, board } = (typeof one === 'string' ? { say: one } : one ?? {}) as Loose
+    const { when, say, text, after, point, board } = (typeof one === 'string' ? { say: one } : one ?? {}) as Loose
     const [whole] = strings([say, text]), said = whole && shortened(fencedCode(whole) === undefined ? whole.trim() : '')
     if (!said) { notes.push(`aloud[${n}] was left out: "say" takes one to three sentences, up to ${LONGEST_EXTRA} letters, and no program.`); return [] }
     if (said !== whole.trim()) notes.push(`aloud[${n}] was cut to ${LONGEST_EXTRA} letters.`)
+    const named = typeof when === 'string' ? when.trim().toLowerCase() : '', moment = AUTHORED_MOMENTS.find(one => one === named) ?? MEANT[named]
+    if (named && !moment) { notes.push(`aloud[${n}] was left out: "when" is one of ${AUTHORED_MOMENTS.join(', ')}, or left out.`); return [] }
     const held = typeof board === 'string' ? board.replace(/^\s*\$([^$]*)\$\s*$/, '$1').replace(/`/g, '').replace(/\\times/g, '×').replace(/\\div/g, '÷').replace(/\s+/g, ' ').trim() : typeof board === 'number' ? String(board) : ''
     if (held.length > LONGEST_BOARD) notes.push(`aloud[${n}].board was left out: it holds ${LONGEST_BOARD} letters.`)
     return [{
-      ...(typeof after === 'string' && sameWriting(after) ? { after: after.trim().slice(0, 300) } : {}), say: said,
+      ...(moment ? { when: moment } : {}), ...(!moment && typeof after === 'string' && sameWriting(after) ? { after: after.trim().slice(0, 300) } : {}), say: said,
       ...(typeof point === 'string' && bare(point) ? { point: point.trim().slice(0, 200) } : {}),
       ...(held && held.length <= LONGEST_BOARD ? { board: held } : {}),
     }]
@@ -118,4 +123,4 @@ export function withExtrasMended<C>(course: C): { course: C; notes: string[] } {
 }
 
 /** What an AI is told of it, with every other field of a page. */
-export const EXTRAS_IN_WORDS = 'Any page may have "aloud" beside "kind": up to 3 things only the robot says. [{ "after": "a sentence of the page", "say": "a second example, in one to three sentences", "point": "3x + 3 = 12", "board": "12 - 3 = 9" }]. "point" is copied from the page, or "line 3", "(2, 5)", graph, table or picture. Never give the answer away.'
+export const EXTRAS_IN_WORDS = 'Any page may have "aloud" beside "kind", said by the robot only: [{ "after": "words of the page", "say": "a second example", "point": "3x + 3 = 12", "board": "12 - 3 = 9" }]. "when" in place of "after": "opened" (said instead of the page), "right", "wrong", or "hello" on the first page. "point" is copied from the page, or "line 3", "(2, 5)", graph, table or picture. Never give the answer away.'
