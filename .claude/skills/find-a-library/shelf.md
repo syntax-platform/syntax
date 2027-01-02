@@ -30,6 +30,8 @@ before you ship it. Put a new find in here, with its licence, in the same change
 | PhET Bending Light | as above | One beam in, its drawing alone. Prisms is PhET's whole screen | how light bends, and when none gets out |
 | PhET Balancing Chemical Equations | as above | In, its drawing alone | 22 equations to balance |
 | PhET pH Scale | as above | Its beaker and scale in, their drawing alone | acids, bases and what water does to them |
+| PhET Greenhouse Effect | as above | One layer of air in, its drawing alone. Its waves and photons are PhET's whole screen | infrared, what the air sends back, and how warm the ground gets |
+| PhET Build a Molecule | as above | Atoms on a table in, their drawing alone | a model of a molecule, and all that some atoms can make |
 | Ray Optics Simulation | Apache-2.0 | Free | light that PhET cannot do: two lenses, a fibre, a prism of any shape |
 | myPhysicsLab | Apache-2.0 | Free | springs, pendulums, collisions (grade 11 and 12) |
 | Matter.js | MIT | Free | bodies that fall, slide and hit each other |

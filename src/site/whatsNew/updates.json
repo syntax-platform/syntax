@@ -1,5 +1,30 @@
 [
   {
+    "id": "v1.0.0-beta.38",
+    "version": "v1.0.0-beta.38",
+    "date": "2027-01-02",
+    "name": "Warm Air and Molecules",
+    "by": [
+      "jacubDev"
+    ],
+    "changes": [
+      {
+        "title": "The Greenhouse Effect",
+        "text": "Pull the air thicker and watch the ground below get warmer.",
+        "icon": "simulation"
+      },
+      {
+        "title": "Build a Molecule",
+        "text": "Drag loose atoms together to build water or carbon dioxide.",
+        "icon": "simulation"
+      }
+    ],
+    "fixes": [
+      "Saved courses with four old question types still open.",
+      "Tab no longer stops at the empty place for a reply."
+    ]
+  },
+  {
     "id": "v1.0.0-beta.37",
     "version": "v1.0.0-beta.37",
     "date": "2027-01-02",
