@@ -90,13 +90,17 @@ function withoutOwnPicture(page: Asked): Asked {
  */
 const markOf = (page: PageDoc): string => pageSignature(withoutHints(withoutOwnPicture(withoutPictures(page))))
 
-/** A page as it was read while a line of code lost the spaces before it. */
-const withoutPushes = (page: PageDoc): PageDoc =>
-  ({ ...page, input: JSON.parse(JSON.stringify(page.input ?? null, (key, value: unknown) => (key === 'label' && typeof value === 'string' ? value.trim() : value))) as PageDoc['input'] })
+const relabelled = (page: PageDoc, say: (label: string) => string): PageDoc =>
+  ({ ...page, input: JSON.parse(JSON.stringify(page.input ?? null, (key, value: unknown) => (key === 'label' && typeof value === 'string' ? say(value) : value))) as PageDoc['input'] })
+/** A page to put in order as it was read while the lines of a program were plain words, and while they lost the spaces before them. */
+const asOnceRead = (page: PageDoc): PageDoc[] => {
+  const plain = relabelled(page, label => label.replace(/^`([^`]*)`$/, '$1'))
+  return [page, plain, ...[page, plain].map(one => relabelled(one, label => label.trim()))]
+}
 
 /** Places saved before the mark left these out. */
 const oldMarksOf = (doc: PageDoc): string[] =>
-  (doc.kind === 'put-in-order' ? [doc, withoutPushes(doc)] : [doc]).flatMap(page => [page, withoutPictures(page), withoutOwnPicture(withoutPictures(page))])
+  (doc.kind === 'put-in-order' ? asOnceRead(doc) : [doc]).flatMap(page => [page, withoutPictures(page), withoutOwnPicture(withoutPictures(page))])
     .flatMap(one => [pageSignature(one), pageSignature(withoutHints(one))])
 
 function fresh(doc: PageDoc, rules: Page['rules'], graded: boolean, repeat = 0): Visit {

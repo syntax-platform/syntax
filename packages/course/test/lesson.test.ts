@@ -257,12 +257,17 @@ it('keeps a finished page when its question is reworded, and asks again when its
   expect(back({ answer: 'two' }).read()).toMatchObject({ phase: 'ask', page: { id: 'choose-one' } })
 })
 
-it('keeps a place saved while a line of code lost the spaces before it', () => {
-  const lines = (...labels: string[]): PageDoc => ({ id: 'q', kind: 'put-in-order', input: { prompt: 'Order it.', items: labels.map((label, i) => ({ id: `${i}`, label })) } })
-  const e = new LessonEngine([lines('for n in x:', 'print(n)', 'print("end")')], lessonTypes)
+it('keeps a place saved while the lines of a program were plain words, and while they lost the spaces before them', () => {
+  const sent = (labels: string[]): PageDoc => ({ id: 'q', kind: 'put-in-order', input: { prompt: 'Order it.', items: labels.map((label, i) => ({ id: `${i}`, label })) } })
+  const page = sent(['for n in x:', '    print(n)', 'print("end")'])
+  const e = new LessonEngine([page], lessonTypes)
   e.send({ type: 'answer', value: ['0', '1', '2'] })
   expect(e.send({ type: 'check' }).phase).toBe('right')
-  expect(new LessonEngine([lines('for n in x:', '    print(n)', 'print("end")')], lessonTypes, { saved: e.save() }).read().phase).toBe('right')
+  const save = JSON.stringify(e.save()), { signature } = (JSON.parse(save) as { visits: Record<string, { signature: string }> }).visits.q!
+  const back = (was: PageDoc) => new LessonEngine([page], lessonTypes, { saved: JSON.parse(save.replace(signature, pageSignature(was))) as unknown }).read().phase
+  expect(back(page)).toBe('right')
+  expect(back(sent(['for n in x:', 'print(n)', 'print("end")']))).toBe('right')
+  expect(back(sent(['for n in x:', 'print(n)', 'print("else")']))).toBe('ask')
 })
 
 it('keeps work on a page this version cannot draw', () => {
