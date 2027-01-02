@@ -266,6 +266,12 @@ it('returns a code and a fix for each broken example', () => {
     setSolver(solver)
   }
 
+  const extras = checkCourse({ schemaVersion: 1, kind: 'course', id: 'a', name: 'A', lessons: [{ id: 'a', name: 'A', pages: [{
+    id: 'a', kind: 'choose-one', input: { prompt: 'Which is more?', choices: [{ id: 'a', label: 'seven' }, { id: 'b', label: 'six' }], answer: 'a', why: 'It is.' },
+    aloud: [{ after: 'Gone.', say: 'Look.' }, { say: 'Look.', point: 'line 2' }, { say: 'Say seven.' }],
+  }] }] }, lessonTypes).warnings
+  for (const { code } of extras) check(code, extras)
+
   const shapes: [z.ZodType, unknown][] = [
     [z.string(), 1], [z.literal(true), false], [z.strictObject({}), { a: 1 }],
     [z.string().min(2), 'a'], [z.number().max(1), 2], [z.string().regex(/^a/), 'b'],

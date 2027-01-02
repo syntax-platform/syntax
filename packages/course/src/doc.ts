@@ -46,6 +46,15 @@ export const COURSE_COLOURS = [
   'blue', 'violet', 'amber', 'rose', 'green', 'teal', 'indigo', 'emerald', 'sky', 'orange', 'coral', 'plum', 'neutral',
 ] as const
 
+/** Something a voice says beside the page, which is never printed (extras.ts). A page is complete without it. */
+export const Extra = z.strictObject({
+  after: z.string().trim().min(1).max(300).optional().describe('Words copied from the page. It is said after the sentence they are in. Left out, after the whole page.'),
+  say: z.string().trim().min(1, 'Say something, in one to three sentences.').max(300, 'Say it in at most 300 characters.').describe('One to three spoken sentences.'),
+  point: z.string().trim().min(1).max(200).optional().describe('What the robot points at: words or code copied from the page, "line 3" of the program, "(2, 5)" on the graph, "graph", "table" or "picture". Left out, it looks at the learner.'),
+  board: z.string().trim().min(1).max(28, 'A board holds 28 characters.').optional().describe('A short sum or piece of code it holds up meanwhile.'),
+})
+export type ExtraDoc = z.infer<typeof Extra>
+
 export const Page = z
   .object({
     id: Id,
@@ -63,6 +72,8 @@ export const Page = z
       .optional(),
     /** The lesson type's own input. Its shape is checked against the lesson type's declared schema. */
     input: z.unknown(),
+    /** What the robot says beside the page. */
+    aloud: z.array(Extra).max(3, 'A page has at most 3 in "aloud".').optional(),
   })
   .strict()
 

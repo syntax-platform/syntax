@@ -2,6 +2,7 @@
 // write instead. The same code runs in Syntax, in Canvas, in the CLI and behind the MCP.
 import type { z } from 'zod'
 import { Course, type CourseDoc } from './doc.js'
+import { extraFaults } from './extra-checks.js'
 import type { LessonTypes } from './lesson-types.js'
 import { advice, describeIssue, pathText, plainly, type Problem } from './problems.js'
 
@@ -15,6 +16,9 @@ export const courseFixes = {
   'unknown-kind': 'Choose an installed kind from the list.',
   'missing-why': 'Add a sentence explaining the answer in why.',
   'empty-course': 'Add at least one lesson.',
+  'aloud-after': 'Copy a sentence of the page into "after", or leave it out to say this last.',
+  'aloud-point': 'Copy what it points at from the page, or leave "point" out.',
+  'aloud-answer': 'Say something that helps them think, or put it on a page that explains.',
 }
 
 export type CheckResult =
@@ -70,6 +74,7 @@ export function checkCourse(input: unknown, lessonTypes: LessonTypes): CheckResu
       else if (lessonType.warnWithoutWhy && missingWhy(input.data)) {
         warnings.push({ ...advice(courseFixes, 'missing-why'), at: `${at}.input.why`, message: 'Add "why": one sentence the learner reads after answering.' })
       }
+      if (input.success && page.aloud) warnings.push(...extraFaults(page).map(({ n, field, code, message }) => ({ ...advice(courseFixes, code), at: `${at}.aloud[${n}].${field}`, message })))
     })
   })
 

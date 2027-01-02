@@ -89,7 +89,7 @@ export function answerText(name: ActionName, answer: Record<string, any>, card: 
     case 'plan_course': return String(answer.text)
     case 'write_lesson': return halfway(name, answer) ? `Saved.\n\n${answer.text}` : `Saved. The person can play it now${open} (${id}).\n\n${answer.text}`
     case 'edit_course': {
-      const note = answer.change?.summary ? `: ${clip(answer.change.summary, 120)}` : ''
+      const note = answer.change?.summary ? `: ${clip(answer.change.summary, 200)}` : ''
       return `Saved version ${answer.version} of ${title} (${id}, ${count(answer.change?.ops?.length ?? 1, 'edit')}${note}).`
     }
     case 'undo': return `Undid version ${answer.change?.undoes ?? '?'} on ${title} (${id}, now version ${answer.version}).`

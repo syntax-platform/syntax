@@ -226,3 +226,21 @@ test('a long course resumes across units without losing the goal or consuming a 
     assert.equal((await resume()).body.nextLessonId, null)
   } finally { await close() }
 })
+
+test('what is only said is kept where it fits, and never costs the lesson', async () => {
+  const { send, call, as, close } = await ai()
+  const { body: kept } = await send('/api/plans', plan)
+  const aloud = [{ after: 'A program is a list of instructions the computer follows, one line at a time.', say: 'Think of a recipe.', point: 'list of instructions' }, { after: 'Snakes are long.', say: 'Hiss.' }]
+  const one = await send(`/api/plans/${kept.courseId}/lessons`, { lessonId: 'make-it-talk', pages: [{ ...opening[0], aloud }, ...opening.slice(1)] })
+  assert.equal(one.status, 200, JSON.stringify(one.body))
+  assert.match(one.body.text, /Page 1: aloud\[1\] was left out\. "Snakes are long\." is not on this page/)
+  const read = async () => (await call('GET', `/api/courses/${kept.courseId}`, as)).body
+  const { course, version } = await read(), [page] = course.lessons[0].pages
+  assert.deepEqual(page.aloud, [aloud[0]])
+
+  const edit = await call('POST', `/api/courses/${kept.courseId}/ops`, as, { baseVersion: version, ops: [{ op: 'page.set', args: { lessonId: 'make-it-talk', pageId: page.id, aloud: [{ say: 'Like a recipe.', point: 'line 7' }] } }] })
+  assert.equal(edit.status, 200, JSON.stringify(edit.body))
+  assert.match(edit.body.change.summary, /"line 7" is not on this page/)
+  assert.deepEqual((await read()).course.lessons[0].pages[0].aloud, [{ say: 'Like a recipe.' }])
+  await close()
+})
