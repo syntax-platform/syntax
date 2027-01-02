@@ -2,7 +2,7 @@
 // and not in the course: it is the AI's working paper, and a learner never sees it.
 import { randomUUID } from 'node:crypto'
 import { eq } from 'drizzle-orm'
-import { asPassage, onePerPlace, plainly, subjectKey, withPicturesLike, type CourseDoc, type LessonDoc, type Problem } from '@syntax-platform/course'
+import { asPassage, extrasMended, onePerPlace, plainly, subjectKey, withPicturesLike, type CourseDoc, type LessonDoc, type Problem } from '@syntax-platform/course'
 import { checkPlan, closedPlan, cluesMended, courseOf, explanationsIn, howToMend, lessonProblems, levelOf, mendPages, nextLesson, pagesNamed, tidyPages, withoutExtras, wordsMet, type Plan, PlanInput, type PlannedWord } from '@syntax-platform/course/plan'
 import { SUBJECTS } from '@syntax-platform/mcp/guidance'
 import { afterLesson, explainAgain, howToPlan, keyOf, planNextUnit, planGoesOn, planKept } from '@syntax-platform/mcp/teach'
@@ -179,6 +179,12 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
   const words = whole.mended ? [...draft!.words.filter(old => !sent.some(({ word }) => word === old.word)), ...sent] : sent
 
   const lesson = { id: lessonId, name: planned.name, pages: withoutExtras(tidyPages(whole.pages, `${plan.topic} ${plan.name}`), lessonTypes) as LessonDoc['pages'] }
+  const unsaid = lesson.pages.flatMap((page, n) => {
+    const fitted = extrasMended(page)
+    lesson.pages[n] = fitted.page
+    return fitted.notes.map(note => `Page ${n + 1}: ${note}`)
+  })
+  if (unsaid.length) unsaid.push('The lesson is whole without these. To put one back, send page.set with "aloud" to edit_course.')
   const mended = cluesMended(whole.pages, lesson.pages)
   // Where reading is not the lesson, a long text is an explanation that is too long, and it goes back to be cut.
   const noReading = ['maths', 'coding', 'science'].includes(plan.subject)
@@ -234,5 +240,5 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
   await noteAsked(db, courseId, actor, saved.version, kept.asked)
   const after = (await readCourse(db, courseId))!.document
   const nextLessonId = nextLesson(plan, after)?.id ?? null
-  return { ok: true, courseId, version: saved.version, nextLessonId, ...(!nextLessonId && plan.units?.length ? { nextUnit: plan.units[0] } : {}), text: [...(mended ? [mended] : []), ...long, afterLesson(plan, courseId, after, lessonTypesFor(actor))].join('\n\n'), ...('change' in saved ? { change: saved.change } : {}) }
+  return { ok: true, courseId, version: saved.version, nextLessonId, ...(!nextLessonId && plan.units?.length ? { nextUnit: plan.units[0] } : {}), text: [...(mended ? [mended] : []), ...long, ...(unsaid.length ? [unsaid.join('\n')] : []), afterLesson(plan, courseId, after, lessonTypesFor(actor))].join('\n\n'), ...('change' in saved ? { change: saved.change } : {}) }
 }

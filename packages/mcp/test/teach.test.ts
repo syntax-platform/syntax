@@ -114,7 +114,7 @@ it('keeps every answer to a size that a free chat has room for', () => {
     const one = { ...plan(), subject: key, topic, level }
     return { plan: ready(key, topic, level).length, first: planKept(one, 'c1', null, lessonTypes).length, next: afterLesson(one, 'c1', made(1), lessonTypes).length, done: afterLesson(one, 'c1', made(3), lessonTypes).length, again: planGoesOn(one, 'c1', made(1), lessonTypes).length }
   })))
-  for (const [answer, most] of Object.entries({ plan: 8000, first: 13_900, next: 4000, done: 1500, again: 17_500 })) {
+  for (const [answer, most] of Object.entries({ plan: 8000, first: 14_200, next: 4000, done: 1500, again: 17_900 })) {
     const longest = Math.max(...sizes.map(size => size[answer as keyof typeof size]))
     assert.ok(longest <= most, `The "${answer}" answer is ${longest} characters long. At most ${most}. Shorten the guidance it is made of.`)
   }

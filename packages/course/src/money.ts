@@ -46,7 +46,7 @@ export function dollarsSaid(text: string): string {
   return out
 }
 
-const SAID = new Set(['body', 'prompt', 'why', 'whyRight', 'hint', 'say', 'title'])
+const SAID = new Set(['body', 'prompt', 'why', 'whyRight', 'hint', 'say', 'title', 'after', 'point'])
 /** What a learner picks. Beside code it may be what a program prints, and that is never reworded. */
 const PICKED = new Set(['label', 'left', 'right', 'answer'])
 

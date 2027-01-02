@@ -88,6 +88,18 @@ question it waits, and Check runs it, whatever the answer. In a `drawing`, `on` 
 `work` runs a `run-code` page with every answer it offers: each must run to its end, and a mistake must print something
 else than the right answer.
 
+Any page may have `aloud`: up to three extras that the robot says and nobody prints, such as a second example.
+
+```json
+"aloud": [{ "after": "Take 3 from both sides.", "say": "Picture a scale. It stays level.", "point": "3x + 3 = 12", "board": "12 - 3 = 9" }]
+```
+
+`pageAloud(page)` (`@syntax-platform/course/aloud`) gives every sentence of a page in the order it is said, with the quiet
+after it (`rest`), and marks those of an extra `{ extra: true, point?, board? }`. `pointsTo(page, point)` says what a point
+names, and the checker and the lesson both ask it ([extras.ts](src/extras.ts)). The page is complete without its extras, so
+one that does not fit is never a reason to refuse it: a saved one is a warning and is not said, and one an AI sends is mended
+or left out, with a line on what stands there instead ([extra-checks.ts](src/extra-checks.ts)).
+
 An entry can also hold a goal-free `plot`, or an HTTPS `picture` with `alt`.
 Use `[[rise|change in height]]` to define a word.
 

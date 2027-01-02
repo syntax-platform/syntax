@@ -2,7 +2,7 @@
 // so the words of guidance/ are handed out there, each just before it is needed: how a course climbs, before the plan;
 // how a lesson is written, before the first one; The Core again, in short, before each of the others. The rules a plan and a lesson
 // are held to are the course's own, in packages/course/src/plan.ts.
-import { lessonTypeInShort, LEVEL_NAMES, LEVELS, readingsOf, SIMULATIONS, simulationsAbout, simulationsOfKind, somethingToMake, typesFor, valuesOf, type CourseDoc, type LessonDoc, type LessonTypes, type Level, type Simulation, type WithSimulations } from '@syntax-platform/course'
+import { EXTRAS_IN_WORDS, lessonTypeInShort, LEVEL_NAMES, LEVELS, readingsOf, SIMULATIONS, simulationsAbout, simulationsOfKind, somethingToMake, typesFor, valuesOf, type CourseDoc, type LessonDoc, type LessonTypes, type Level, type Simulation, type WithSimulations } from '@syntax-platform/course'
 import { rulesOf } from '@syntax-platform/course/languages'
 import { codeTopic, explanationsIn, howToMend, levelOf, namedBy, nextLesson, OPENING_PAGES, pagesNamed, PICTURE_ASK, runsHere, standsAlone, stumbles, subjectWords, workIn, writeIn, type Plan, type PlanInput } from '@syntax-platform/course/plan'
 import { ASKING, BEFORE_YOU_SEND, CORE, CORE_AGAIN, COURSE_CLIMBS, COURSE_OPENS, EXPLAIN_AGAIN, HOW_TO_WRITE, LEVEL_NOTES, shown, subjectOf, topicsFor } from './guidance.ts'
@@ -176,7 +176,7 @@ function howToWrite(plan: Plan, course: Pick<CourseDoc, 'lessons'> | null, finis
     ...(number === 1 && !(next && standsAlone(next, finished)) ? [COURSE_OPENS] : []),
     HOW_TO_WRITE,
     ...(subjectOf(plan.subject)?.rules ?? []).map(shown),
-    `## The Fields of Each Page\n\nSend each page with "kind" and its fields. ? means it can be left out. read_lesson_types shows an example.\n\n${fieldsOf(plan, finished)}`,
+    `## The Fields of Each Page\n\nSend each page with "kind" and its fields. ? means it can be left out. read_lesson_types shows an example. ${EXTRAS_IN_WORDS}\n\n${fieldsOf(plan, finished)}`,
     ...simulationsIn(plan),
     next && briefOf(plan, next, number, finished),
   ].filter(Boolean).join('\n\n')

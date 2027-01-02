@@ -8,6 +8,7 @@ import { checkCourse, type Problem } from './check.js'
 import type { LessonTypes } from './lesson-types.js'
 import { onePerPlace, pathText, plainly } from './problems.js'
 import { asPassage } from './lesson-types/passage.js'
+import { extrasMended } from './extra-checks.js'
 
 export interface OpCall {
   op: string
@@ -247,12 +248,13 @@ const OPS = [
         pageId: z.string(),
         before: Page.shape.before.nullable(),
         mark: Page.shape.mark.nullable(),
+        aloud: Page.shape.aloud.nullable(),
         kind: z.string().min(1).optional(),
         task: z.string().trim().max(60, 'A task line is at most 60 characters.').optional(),
         input: z.unknown().optional(),
       })
       .strict(),
-    apply(course, { lessonId, pageId, kind, task, input, before: content, mark }) {
+    apply(course, { lessonId, pageId, kind, task, input, before: content, mark, aloud }) {
       const index = lessonIndex(course, lessonId)
       if (index < 0) return noLesson(course, lessonId)
       const lesson = course.lessons[index]!
@@ -264,6 +266,8 @@ const OPS = [
       else if (content) next.before = content
       if (mark === null) delete next.mark
       else if (mark) next.mark = mark
+      if (aloud === null) delete next.aloud
+      else if (aloud) next.aloud = aloud
       if (task !== undefined) {
         if (task) next.task = task
         else delete next.task
@@ -272,6 +276,7 @@ const OPS = [
       const undoArgs: Record<string, unknown> = { lessonId, pageId, kind: before.kind, input: before.input }
       if (content !== undefined) undoArgs.before = before.before ?? null
       if (mark !== undefined) undoArgs.mark = before.mark ?? null
+      if (aloud !== undefined) undoArgs.aloud = before.aloud ?? null
       if (task !== undefined) undoArgs.task = before.task ?? ''
       return {
         ok: true,
@@ -411,7 +416,7 @@ function problemKey(problem: Problem, course: CourseDoc): string {
 
 const COURSE_KEYS = ['schemaVersion', 'kind', 'id', 'name', 'description', 'facts', 'subject', 'level', 'author', 'colour', 'picture', 'win', 'levelSize', 'order', 'freeOrder', 'chapters', 'lessons']
 const LESSON_KEYS = ['id', 'name', 'pages']
-const PAGE_KEYS = ['id', 'before', 'mark', 'kind', 'task', 'input']
+const PAGE_KEYS = ['id', 'before', 'mark', 'kind', 'task', 'input', 'aloud']
 
 function inOrder<T extends object>(value: T, keys: readonly string[]): T {
   const source = value as Record<string, unknown>
@@ -506,6 +511,32 @@ export function passagesInOps(course: CourseDoc, calls: readonly OpCall[]): { ca
     }),
     notes,
   }
+}
+
+/** The edits as an AI sent them, with the extras of each page fitted to it: a page whose words change may lose the place
+ *  of one. It comes before the shape is checked, so it trusts nothing. */
+export function extrasInOps(course: CourseDoc, sent: unknown): { calls: unknown; notes: string[] } {
+  const notes: string[] = []
+  if (!Array.isArray(sent)) return { calls: sent, notes }
+  const mended = (page: any) => {
+    const done = extrasMended(page)
+    notes.push(...done.notes.map(note => `${String(page?.id)}: ${note}`))
+    return done.page
+  }
+  const calls = sent.map((call: unknown) => {
+    if (!isFields(call) || !isFields(call.args)) return call
+    const { op, args } = call as { op: unknown; args: Record<string, any> }
+    if (op === 'page.add') return { op, args: { ...args, page: mended(args.page) } }
+    if (op === 'lesson.add') return { op, args: { ...args, ...(args.firstPage ? { firstPage: mended(args.firstPage) } : {}), ...(Array.isArray(args.pages) ? { pages: args.pages.map(mended) } : {}) } }
+    if (op !== 'page.set') return call
+    const now = course.lessons.find(lesson => lesson.id === args.lessonId)?.pages.find(page => page.id === args.pageId)
+    const had = args.aloud === undefined ? now?.aloud : args.aloud
+    if (!had) return call
+    const before = args.before === undefined ? now?.before : args.before
+    const { aloud = null } = mended({ id: args.pageId, kind: args.kind ?? now?.kind, ...(before ? { before } : {}), input: args.input ?? now?.input, aloud: had })
+    return JSON.stringify(aloud) === JSON.stringify(had) ? call : { op, args: { ...args, aloud } }
+  })
+  return { calls, notes }
 }
 
 /** Apply several operations in order. Stops at the first refusal and says which step it was. */

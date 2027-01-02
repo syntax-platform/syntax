@@ -8,7 +8,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { and, asc, desc, eq, gt, inArray, isNull, or, sql, TransactionRollbackError } from 'drizzle-orm'
-import { applyOps, checkCourse, closedType, craftProblems, craftProblemsAdded, gateOf, lessonTypeInShort, listLessonTypes, listOps, mixChoices, opProblems, passagesInOps, readLessonType, spellOut, taskOf, upgradeCourse, withPassages, type CourseDoc, type OpCall } from '@syntax-platform/course'
+import { applyOps, checkCourse, closedType, craftProblems, craftProblemsAdded, extrasInOps, gateOf, lessonTypeInShort, listLessonTypes, listOps, mixChoices, opProblems, passagesInOps, readLessonType, spellOut, taskOf, upgradeCourse, withExtrasMended, withPassages, type CourseDoc, type OpCall } from '@syntax-platform/course'
 import { pictureFor } from '@syntax-platform/course/pictures'
 import { SUBJECTS } from '@syntax-platform/mcp/guidance'
 import { LINK_ACCESS, ROLES, type Role } from '@syntax-platform/course/actions'
@@ -402,6 +402,8 @@ function sculpted(call: OpCall): OpCall {
 /** The one write: the core's ops, refused with a fix when stale (409) or when the core says no (422). */
 export function applyCourseOps(db: Db, courseId: string, actor: Actor, ops: unknown, baseVersion?: number, summary?: string, requestId?: unknown) {
   return commit(db, courseId, actor, requestId, async current => {
+    const fitted = actor.kind === 'person' ? { calls: ops, notes: [] } : extrasInOps(current.course, ops)
+    ops = fitted.calls
     // Everything after this may trust the shape of the edits.
     const faults = opProblems(Array.isArray(ops) ? ops.map(op => (isOp(op) ? sculpted(op) : op)) : ops)
     if (faults.length) {
@@ -428,7 +430,8 @@ export function applyCourseOps(db: Db, courseId: string, actor: Actor, ops: unkn
       return { ...fail(422, prepared.error), problems: prepared.problems }
     }
     // Every released MCP reads the summary back to its AI, so what was changed for it is said there.
-    const said = notes.length ? `${notes[0]} ${summary ?? ''}`.trim() : summary
+    const changed = [...notes, ...fitted.notes][0]
+    const said = changed ? `${changed} ${summary ?? ''}`.trim() : summary
     const plan = { kind: 'edit' as const, ...(said ? { summary: said.slice(0, 200) } : {}) }
     if (actor.kind === 'person') return { ops: prepared.ops, ...plan }
     return {
@@ -634,9 +637,10 @@ async function prepareCourse(input: unknown, actor?: Pick<Actor, 'id' | 'kind'>)
   const upgraded = upgradeCourse(input)
   // A person's course may have been saved on their device long ago, and stays as it is.
   if (actor?.kind !== 'person') {
-    const { course, notes } = withPassages(upgraded.input)
+    const passages = withPassages(upgraded.input)
+    const { course, notes } = withExtrasMended(passages.course)
     upgraded.input = course
-    upgraded.notes.push(...notes)
+    upgraded.notes.push(...passages.notes, ...notes)
   }
   const worked = await workCourseApart(upgraded.input, actor?.id)
   const checked = worked.problems.length ? { ok: false as const, problems: worked.problems, warnings: [] } : checkCourse(worked.course, lessonTypes)

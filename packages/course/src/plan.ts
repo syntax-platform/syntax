@@ -359,7 +359,7 @@ function withoutNots(input: Loose): Loose {
 }
 
 /** What a page has beside the fields of its lesson type. */
-const PAGE_FIELDS = new Set(['id', 'at', 'kind', 'task', 'before', 'mark', 'drop', 'input'])
+const PAGE_FIELDS = new Set(['id', 'at', 'kind', 'task', 'before', 'mark', 'drop', 'input', 'aloud'])
 /** The part that works a line of tiles out reads × and −, and not ÷. */
 const divides = (value: unknown): unknown => (typeof value === 'string' ? value.replace(/\s*÷\s*/g, ' \\div ').trim() : Array.isArray(value) ? value.map(divides) : value)
 const linesRead = (input: Loose): Loose => (!('line' in input || 'tiles' in input) ? input : {
@@ -371,6 +371,9 @@ const linesRead = (input: Loose): Loose => (!('line' in input || 'tiles' in inpu
  *  prompt }. It is less to write on every page, and nothing can land on the wrong side of "input". */
 export function laidOut(sent: unknown): unknown {
   if (!sent || typeof sent !== 'object' || Array.isArray(sent)) return sent
+  const inner = (sent as Loose).input
+  // What is only said stands beside "input", and is easily put in it.
+  if (inner && typeof inner === 'object' && 'aloud' in inner) { const { aloud, ...input } = inner; return laidOut({ aloud, ...sent, input }) }
   const { input, before, ...page } = Object.fromEntries(Object.entries(sent).filter(([name]) => PAGE_FIELDS.has(name))) as Loose
   const flat = Object.entries(sent).filter(([name]) => !PAGE_FIELDS.has(name))
   const shown = (part: Loose | string) => (typeof part === 'string' ? { text: part } : part && typeof part.type === 'string' ? { figure: part } : part)
