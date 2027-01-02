@@ -18,6 +18,10 @@ Teach each idea after the ones it needs. For a beginner in Python, about this or
 
 JavaScript, Java and SQL climb the same way: output and values first, then choosing, repeating, collections, and functions. SQL starts with reading (`SELECT`, `WHERE`, `ORDER BY`), then counting and grouping, then joining tables, and only then changing data.
 
+**If the job needs chance, the computer picks.** A secret number, a dice roll or a shuffle has a "shown" step of its own that teaches `random`, and the last program uses it too: `secret = random.randint(1, 10)`.
+
+**The last program is one they haven't read.** Its step says the one thing more it does, made from parts they know: "Write the whole game alone, and have it count the guesses too."
+
 ## Rules for Code
 
 - **Every program runs as it stands, and prints exactly what you say.** Run it in your head line by line. `while total < 100:` needs `total = 0` above it.
@@ -26,8 +30,7 @@ JavaScript, Java and SQL climb the same way: output and values first, then choos
 - **Show the real error message**, the line it points to, and the smallest change that fixes it.
 - **Names in code are words from the job**: `songs`, `price`, `score`.
 - **A beginner writes whole programs**, with no `def` or `return` until a page has shown a function working. Test by what's typed, what chance gives and what it prints: `{"types": ["Sam", "Lee"], "random": [4, 6], "prints": "Sam rolls 4\nLee rolls 6"}`.
-- **If the job needs chance, the computer picks.** Teach `random` on a page of its own, and keep it in the last program: `secret = random.randint(1, 10)`. The test says which number comes: `"random": [7]`.
-- **The last program is one they haven't read.** It puts parts they know together in a way no page did: the game also counts the guesses.
+- **Where the computer picks, the test says what comes**: `secret = random.randint(1, 10)` is tested with `"random": [7]`.
 - **Programs stay short**, under about 8 lines early on.
 
 ## The Introduction

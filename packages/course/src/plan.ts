@@ -787,7 +787,7 @@ export const pagesNamed = (problems: readonly { at: string }[]) => [...new Set(p
 
 /** What to send after a refusal. A weak AI counts pages from 1, so the number is given as it must be sent. It ends with
  *  the one thing to do now, when the lesson is known. */
-export const NOT_IN_CHAT = 'Do not write the lesson in the chat: nobody can play it there. If you must stop, the draft is kept: tell the person that "continue" is enough to go on.'
+export const NOT_IN_CHAT = 'A lesson written in the chat can\'t be played. The draft is kept here, so if the chat ends early, the person can say "continue" to go on.'
 export function howToMend(problems: readonly { at: string }[], lesson?: { id: string; pages: number }): string {
   const numbers = pagesNamed(problems)
   const whole = problems.some(({ at }) => at === 'pages')

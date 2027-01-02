@@ -108,7 +108,7 @@ it('takes an AI from its request to a finished course, telling it each next step
   // A new chat knows the course and nothing else, and is told how to write the lesson that is left.
   const later = await call('plan_course', { courseId })
   assert.match(later.text, /1 of 2 lessons made\. Write one lesson at a time/)
-  assert.match(later.text, /## Write This Lesson Now\n\nLesson 2, "Keep It Out" \(lessonId "keep-it-out"\)/)
+  assert.match(later.text, /## The Lesson to Write\n\nLesson 2, "Keep It Out" \(lessonId "keep-it-out"\)/)
   assert.ok(later.text.includes(`key "${key!.split('.')[0]}"`), 'and how to plan other lessons in their place')
 
   // Only the page that was refused is sent again.
