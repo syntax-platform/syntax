@@ -94,7 +94,7 @@ export function howToPlan({ request, learner, ...about }: About & Pick<PlanInput
       '"goal": the last thing they do alone, in a case they have not seen.',
       `"description": one line for the Library, at most ${DESCRIPTION_LETTERS} letters: what they will be able to do, in words somebody new understands. "Graph any quadratic, and find its highest or lowest point."`,
       '"learn": the bullets of what they will learn, as they agreed to them, and only what these lessons teach.',
-      '"lessons": for each, "name" (what it teaches, as they would say it: "Why Bread Rises"), "can" (what you could watch them do), "asks" (what they would ask, in their words), "teach" (a list of 1 to 3 things to tell them, one for each page that explains: each what you would answer in this chat if they asked "asks", starting from what they want to do, in 2 or 3 sentences), "by" (a lesson type first, then what they do), "trap" (what they do wrong and what it gives, in everyday words), "words" (only a word their teacher or their sheet uses, with what it means: often none, and never one you made up) and "harder" (the one new move, and what help is gone).',
+      '"lessons": for each, "name" (what it teaches, as they would say it: "Why Bread Rises"), "can" (what you could watch them do), "asks" (what they would ask, in their words), "by" (a lesson type first, then the first thing they try, which they can do with what they already have: easy numbers, or a program on the screen), "teach" (a list of 1 to 3 things a page names after they have tried them, each in 1 or 2 sentences you would say to them: what they just did, what it is called, and why it works), "trap" (what they do wrong and what it gives, in everyday words), "words" (only a word their teacher or their sheet uses, with what it means: often none, and never one you made up) and "harder" (the one new move, and what help is gone).',
       'A long course: plan the first unit, and send every other required unit in "units", in order. Only extras go in "later".',
     ])}`,
   ].join('\n\n')
@@ -131,9 +131,9 @@ function briefOf(plan: Plan, lesson: Plan['lessons'][number], number: number, fi
     workspace ? `It is one page, a workspace, and nothing beside it.${number === 1 ? ' Begin "teach" with what the subject is and one thing people do with it.' : ''} Explain the new step in "teach". Give files for the parts outside the task. Test what the prompt asks for.`
       : number === 1 ? `${Math.max(OPENING_PAGES.least, 3)} to ${OPENING_PAGES.most} pages.` : '4 to 6 pages. Stop when the next one would only change the numbers.',
     lesson.asks && `What they would ask: ${lesson.asks}`,
-    `What to tell them, one page each, before the first question that needs it (the first may follow a try they can do without it):\n${bullets(ideasOf(lesson.teach))}`,
+    lesson.by && `They try first: ${byIn(lesson.by, finished)}.`,
+    `Each idea in this order: a question they can do with what they already have, then a page that names what they did, then questions that use it. What the pages name:\n${bullets(ideasOf(lesson.teach))}`,
     number === 1 && !workspace && NEW_TO_IT.test(plan.learner) && 'They are new to it. Page 1 is called "What ... Is", and its first sentence answers that: the name of the subject, and what it is in plain words. Then one real piece of it.',
-    lesson.by && `They do: ${byIn(lesson.by, finished)}.`,
     lesson.words.length && `New words: ${lesson.words.map(({ word, means }) => `${word} (${means.replace(/[.]$/, '')})`).join('; ')}. Name each where it is shown.`,
     lesson.trap && `The usual mistake: ${lesson.trap}`,
     !workspace && somethingToMake(finished) && 'At most half the questions pick from a list.',
@@ -174,6 +174,9 @@ export function planGoesOn(plan: Plan, courseId: string, course: Pick<CourseDoc,
   ].join('\n\n')
 }
 
+/** A whole example lesson is sent only where every lesson type in it can be used. */
+const offersAll = (text: string, finished: LessonTypes) => [...text.matchAll(/"kind": ?"([a-z-]+)"/g)].every(([, kind]) => finished.get(kind!))
+
 /** All it takes to write in this chat: how to write, the subject's rules, the fields and the lesson. `planned`: what the
  *  chat that made the plan was sent with it, The Core among it. A new chat has not read it. */
 function howToWrite(plan: Plan, course: Pick<CourseDoc, 'lessons'> | null, finished: LessonTypes, start: string, planned: string[] = []): string {
@@ -185,7 +188,7 @@ function howToWrite(plan: Plan, course: Pick<CourseDoc, 'lessons'> | null, finis
     ...planned,
     ...(number === 1 && !(next && standsAlone(next, finished)) ? [COURSE_OPENS] : []),
     HOW_TO_WRITE,
-    ...(subjectOf(plan.subject)?.rules ?? []).map(shown),
+    ...(subjectOf(plan.subject)?.rules ?? []).filter(part => offersAll(part.text, finished)).map(shown),
     `## The Fields of Each Page\n\nSend each page with "kind" and its fields. ? means it can be left out. read_lesson_types shows an example.\n\n${fieldsOf(plan, finished)}`,
     ...simulationsIn(plan),
     next && briefOf(plan, next, number, finished),

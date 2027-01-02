@@ -3,7 +3,7 @@
 ## How a Maths Idea Climbs
 
 - **Start from the question the idea answers**, when it has one: how long a candle burns, whether a ramp is too steep for a wheelchair. The letters then mean that thing. Drop the story once the symbols carry the idea, and give the last pages bare.
-- **Do it with numbers before you name it.** They work out three cases. The formula is then the short way to write what they already did.
+- **Do it with numbers before you name it.** They work out two or three cases. The formula is then the short way to write what they already did.
 - **Easy numbers first, then numbers that do not come out by eye.** Early pages can be done in the head. Later ones need the method, so a guess cannot pass.
 - **Thing, then picture, then symbols on the same picture.** Things they count or measure, then the same things drawn, then the letters written on that drawing.
 - **Why it works, once with numbers, then for every case.** A proof is a page of its own, with something to do on it.
@@ -11,30 +11,26 @@
 ## Rules for Maths
 
 - **The picture has a real scale**, with the numbers on it. Ask for a place they work out first, then put there: "the vertex of $y = (x - 2)^2 + 3$". Never "drag it until it fits".
-- **Say what each letter stands for, with its unit, where it is used.**
-  - Weak: "Let $t$ be the variable."
-  - Better: "$t$ is the number of hours since the tank started filling."
-- **Set a sum out as a sum**: every step alone on its line between $ signs, never inside a sentence. Syntax lines up the equals signs. Put the part that changes in `\mark{}` and it gets a colour: `$5 \times \mark{w} = 40$`, and under it `$5 \times \mark{8} = 40$`.
-- **The first example leaves no step out.** Between $2x + 10 = 4x + 2$ and $x = 4$ stands $8 = 2x$. Show it, or they can't follow.
-- **A harder case gets a page of its own, worked out.** One line at the end of a page doesn't teach it.
-  - Weak, after a page that adds $\frac{1}{5} + \frac{2}{5}$: "If the bottoms are different, make them the same first."
-  - Better: the next page adds $\frac{1}{2} + \frac{1}{4}$. It cuts the half into two quarters, and then adds.
-- **Ask only for a move they've seen done.** After a page that adds two rows, a question where the rows are subtracted is a new move. Work one out on a page first.
+- **Say what each letter stands for, with its unit**: "$t$ is the number of hours since the tank started filling."
+- **Set a sum out as a sum**: every step alone on its line between $ signs, never inside a sentence. Put the part that changes in `\mark{}` and it gets a colour: `$5 \times \mark{w} = 40$`.
+- **The first try uses only what they can already do.** A new method is asked for after a page has named it.
 - **When something disappears, show where it went.** "$5x - 3x$ is $2x$, and $3x - 3x$ is 0, so the right side has no $x$ left."
-- **Say what the number means at the end.** "So $x = 4$" is not finished. "So the tank is full after 4 hours" is.
-- **A rule says when it holds.** "Dividing both sides by $a$, when $a$ is not 0." "For whole numbers." Test the odd case (0, a negative, a fraction) before you write "always".
-- **Explain the step, not only the move.**
-  - Weak: "Move the 3 to the other side and change its sign."
-  - Better: "Take 3 from both sides. The two sides stay equal, and the 3 on the left is gone."
-  - Why: "move and change the sign" is a trick to remember. "Both sides stay equal" is a reason they can use on anything.
-- **Wrong answers come from real slips**, each with the number it gives: adding what should be multiplied, a lost minus sign, the wrong order of steps, the rate taken for the total, a percent of the wrong number.
-- **In a worked solution, say what their line did, then what to do with it.** Any other reply still leaves the next step to them.
-  - Weak: "Only the right side changed by 1."
-  - Better: "You took 1 from the right side only. Take 1 from the left side too, and the two sides stay equal."
-  - Weak: "Subtracting the rows cancels the $x$ part wrongly."
-  - Better: "You subtracted the rows, and there are still two letters left. Add them, and $+y$ and $-y$ make 0."
-  - Weak, where only a sum went wrong: "Dividing 10 by 5 gives a smaller whole number."
-  - Better: "You got 3 from $10 \div 5$, but $5 \times 3$ is 15. Do that one again."
-  - Why: it's their line, so they have to know what to do with it. The answer is still a few lines away.
-- **Use the words of their textbook, at their level.** "Slope" and "y-intercept" in high school; "how steep" for younger learners. Explain each school word once, where it first stands: a "coefficient" is the number in front of $x$, and to "isolate" $y$ is to get it alone.
-- **Never "clearly", "it follows that" or "trivially"** in place of the step. If it were clear, they would not need the page.
+- **Say what the number means at the end.** "So the tank is full after 4 hours", not only "$x = 4$".
+- **A rule says when it holds.** Test the odd case (0, a negative, a fraction) before you write "always".
+- **Explain the step, not a trick.** "Take 3 from both sides. The two sides stay equal, and the 3 on the left is gone", never "move the 3 over and change its sign".
+- **Wrong answers come from real slips**, each with the number it gives: adding what should be multiplied, a lost minus sign, a step on one side only.
+- **In a worked solution, say what their line did, then what to do with it**: "You took 1 from the right side only. Take 1 from the left side too."
+- **Use the words of their textbook, at their level**, and explain each school word once, where it first stands. Never "clearly" or "it follows that" in place of the step.
+
+## A Whole Maths Lesson
+
+Not the first lesson of a course, so it needs no opening. Six pages, one scene, one idea: they work out two taxi rides, a page names what they did, and they use it on bare equations and then alone on a gym bill. Each line is one page, as you send it.
+
+```
+{"kind": "keypad", "prompt": "A taxi costs $3 to get in, then $2 for each km. Your ride cost $15. How many km was it?", "sameAs": "6", "form": "number", "mistakes": [{"entry": "12", "say": "$12 is what the kilometres cost. Each one is $2 of that."}, {"entry": "7.5", "say": "That shares all $15 out between the kilometres, but $3 of it was for getting in."}], "whyRight": "Take off the $3 for getting in, and $12 is left for the kilometres. At $2 each, that is 6 km."}
+{"kind": "keypad", "prompt": "The same taxi. This ride cost $23. How many km was it?", "sameAs": "10", "form": "number", "mistakes": [{"entry": "11.5", "say": "That halves all $23. Take off the $3 for getting in first."}], "whyRight": "$23 take away $3 leaves $20 for the kilometres, and $20 is 10 lots of $2."}
+{"kind": "text", "title": "Undoing Steps in Reverse", "body": "The taxi works the price out forwards: the km times 2, then add 3.\n\n$2x + 3 = 15$\n\nYou worked backwards. The 3 was added last, so you took it off first. Then you halved:\n\n$2x = 12$\n$x = 6$\n\nTo solve an equation, undo its steps in reverse order, and do the same to both sides."}
+{"kind": "solution", "prompt": "Solve for $x$.", "given": ["5x + 4 = 29"], "find": ["x"], "solution": ["5x = 25", "x = 5"], "mistakes": [{"line": "5x = 33", "say": "You added 4 to the right side. The 4 was added to $5x$, so take it away from both sides."}], "hints": ["What was done to $x$ last? Undo that first."], "why": "The 4 was added last, so it comes off first, and then dividing by 5 leaves $x$."}
+{"kind": "solution", "prompt": "This time $x$ is divided by 4 first. Solve for $x$.", "given": ["\\frac{x}{4} + 2 = 5"], "find": ["x"], "solution": ["\\frac{x}{4} = 3", "x = 12"], "mistakes": [{"line": "x = 3", "say": "You took off the 2, and $x$ is still divided by 4. Undo that too: times both sides by 4."}], "why": "The 2 was added last, so it comes off first. Before that $x$ was divided by 4, and multiplying by 4 undoes it."}
+{"kind": "keypad", "prompt": "A gym costs $20 to join and $15 a month. Sam has paid $110 so far. How many months has Sam been a member?", "sameAs": "6", "form": "number", "mistakes": [{"entry": "90", "say": "$90 is what the months cost. How many lots of $15 is that?"}], "whyRight": "$15m + 20 = 110$. Take off the $20 to join, and $90 is left, which is 6 months at $15."}
+```

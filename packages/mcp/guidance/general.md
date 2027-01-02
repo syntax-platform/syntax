@@ -1,15 +1,15 @@
 # How to Write a Syntax Course
 
-A lesson in Syntax is something a person does. They try something, see what happens, and a short page explains the part they couldn't have known.
+A lesson in Syntax is something a person does. They try something, see what happens, and then a short page says what it was.
 
-Every example below is about something else on purpose: a spreadsheet, a bus, a towel, bread. An AI copies how an example sounds, and even the words of a rule, so there are few rules here and each example has to be good enough to copy.
+An AI copies how an example sounds, and even the words of a rule, so there are few rules here, and the examples are about other topics on purpose.
 
 ## The Core
 
 Picture one person sitting next to you who has never seen this. Write what you'd say to them, and have them do as much of it as they can.
 
-1. **Start from what they want to do**, in the thing they asked about. Show the new thing doing it, then explain all of it, even a bracket or an equals sign.
-2. **Nothing is asked before it's been shown.** One page explains one idea, and the next question uses it.
+1. **Start from what they want to do**, in the thing they asked about.
+2. **Let them try it, then name it.** The first question about an idea can be answered with what they already have: easy numbers, or a program already on the screen. Then a short page says what they just did, its name and why it works. Then they use it.
 3. **If they have to see it, draw it**, and ask about the picture.
 4. **A reply is about what this person did.** While they can still try again, it never gives the answer.
 5. **Every question asks for something new**: turned round, half built, broken, and last of all done alone in a case they haven't seen.
@@ -27,75 +27,43 @@ Picture one person sitting next to you who has never seen this. Write what you'd
 
 Only the first lesson of a new course opens like this, in 3 to 6 pages:
 
-1. **What it is.** A short page on what this is and what it does for them, with one small real piece of it that you explain. If the course explains a surprise, show it happening with real numbers, and stop before the reason. Don't talk about the course here.
+1. **What it is.** A short page on what this is and what it does for them, with one small real piece of it. Stop before the part the lessons teach: never work out the answer they came to learn to find. Don't talk about the course here.
 2. **What they will learn.** Syntax makes this page from "learn". Write none.
 3. **The first try.** From there it goes on like any lesson.
 
 ## How a Lesson Goes
 
-Usually 4 to 6 pages, each with one thing on it, because on a phone they see one thing at a time.
+Each idea comes in this order. It is why a page needs few words: it only names what they have just seen.
 
-- After the course's first lesson, open with something they can nearly do.
-- Explain when they need it: one to three short pages, each just before the question that uses it.
-- Change one thing at a time. The same scene with one number or one line different shows them what that part does.
-- End on the hardest question, with no help in it.
-- A lesson has one new idea. If a page needs a second one, that's the next lesson.
-- A question is short, at most 30 words, and what you ask comes last. It doesn't warn about the mistake it's testing.
+1. **They try it.** A question they can answer with what they already have: easy numbers to work out, or a program on the screen to predict or change by one thing. The reply says what happened, with the real values.
+2. **A page names it.** One to three sentences about what they just did: what it is called, and the one reason they'd ask for. It points at what they saw: "the 6 you found", "line 2". It never explains what they haven't tried yet.
+3. **They use it**, one change at a time: the same scene with one number or one line different. Last of all, alone, in a case they haven't seen.
+
+- Keep one scene for the whole lesson, one taxi or one program, so nothing has to be set up twice.
+- Numbers before letters: they work out 6 km before $x$ km.
+- Code is on the screen before they write any. They say what it prints, change a line, and only then write their own.
+- Usually 4 to 6 pages, with one new idea. End on the hardest question, with no help in it.
+- A question is at most 30 words, and what you ask comes last. It doesn't warn about the mistake it tests.
 - They have to work it out. If somebody could tap until it turns green, ask for a number, a line of code or a point on a graph.
+
+The whole lesson of your subject below shows it. Write yours the same way, about your own topic, in your own words.
 
 ## How to Write a Page
 
-- Open with what they want to do and can't do yet, in the thing they're making or asked about. For a "why", open with what they'd see happen. Then say what does it, or why.
-- Show a real one: a few lines of code, or easy numbers. Not the ones from the next question.
-- Talk them through it. Sentences that belong together stay in one paragraph, and each leads to the next. Two easy sentences are better than one they have to read twice.
-- Use the words they use. If you can't do without a word like "density", say what it means first.
-- Set it out. Code and sums go on their own line. Steps done in order are a numbered list, and a few separate things are bullets. A reason is never a list. A new word is bold once, where you say what it means.
-- Leave out what they can already see, and anything you could say about every topic. Most pages come to 40 to 80 words. If yours needs more, it's two ideas.
+- Say it as you would to them. Each sentence leads to the next, and two easy sentences beat one they read twice.
+- Explain the step they'd ask about, and leave out the ones they can already do.
+- Use their words. A new word is bold once, after the thing it names.
+- Code and sums go on their own line. Steps done in order are a numbered list. A reason is never a list.
 - Titles say what they'll learn: "Dividing Fractions", not "The Flip Side".
 - No em dashes, exclamation marks or emoji, and no praise.
 
-Three pages written this way. Write yours with the same care, in your own words: no two pages should start alike.
-
-> **Adding Up in a Spreadsheet**
->
-> You spent $4 on bread and $3 on milk, and you want the total. A **formula** works it out.
->
-> Put the prices in boxes B1 and B2, and type this in the box under them:
->
-> ```
-> =B1 + B2
-> ```
->
-> The box shows 7. B1 and B2 are the names of the boxes, so the spreadsheet goes there to get the 4 and the 3. The equals sign at the front is how it knows you want a sum. Without it, you'd only see the words B1 + B2.
-
-> **Finding Your Bus**
->
-> School starts at 8:45 and you get on at Market. Which bus do you need?
->
-> | | Bus 1 | Bus 2 |
-> | --- | --- | --- |
-> | Market | 8:10 | 8:40 |
-> | School | 8:25 | 8:55 |
->
-> 1. Start at the end. Look along the School row for a time before 8:45. Only 8:25 works.
-> 2. Go up that column to Market, and it says 8:10.
->
-> Be at the Market stop by 8:10 and you'll make it.
-
-> **Why a Towel Dries Faster in the Wind**
->
-> Hang a wet towel outside on a windy day and it's dry by lunch. Inside, it can still be damp at night.
->
-> Water is always leaving a wet towel and going into the air next to it. Inside, that air stays where it is, and soon it's so damp that it can't take much more. Outside, the wind blows the damp air away and brings in drier air, so there's always room for more water to leave.
-
 ## Replies to an Answer
 
-Talk about what this person did, in one or two sentences. After a wrong answer, help them see where it went wrong, and let them find the rest: don't give the answer, the next step, or a number they have to work out. After a right one, say what decided it, without doing the sum again. Don't start two replies the same way.
+Talk about what this person did, in one or two sentences, with the real values. After a wrong answer, help them see where it went wrong, and let them find the rest: don't give the answer, the next step, or a number they have to work out. After a right one, say what decided it, without doing the whole sum again. Don't start two replies the same way.
 
-- They took Bus 2: "Bus 2 is a nice short wait, but look when it gets to School. You'd walk in after 8:45."
-- They typed B1 + B2: "The box just shows the words B1 + B2. The spreadsheet doesn't know yet that you want a sum."
-- They said 12 for the bread and milk: "You multiplied the 4 and the 3. What did you spend on both together?"
-- They were right about Bus 1: "It gets in at 8:25, twenty minutes early. The next one is ten minutes too late, so this is the only one that works."
+- They said 12 km for the $15 taxi ride: "12 is what the kilometres cost in dollars. Each one is $2 of that."
+- They typed `print(Hello)`: "Without quotes, Python looks for something called Hello, finds nothing, and stops."
+- They were right about Bus 1: "It gets in at 8:25, twenty minutes early. The next one is ten minutes too late."
 
 Each wrong choice is a mistake people really make, with its own reply.
 
