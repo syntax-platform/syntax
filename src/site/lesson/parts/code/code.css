@@ -35,7 +35,6 @@
 /* A program that is read lies on the same paper, in the same letters, as one that runs (console.css). */
 .sx-code-panel { position: relative; box-sizing: border-box; border: 2px solid #dce0e8; border-radius: 18px; background: var(--sx-bg); }
 :root[data-theme='dark'] .sx-code-panel { border-color: #343a47; }
-.sx-code-edit > .sx-code-panel { border: 0; background: none; }
 .sx-code-body { position: relative; padding: 14px 0; font: 16px/var(--code-line) var(--mono); font-variant-ligatures: none; tab-size: 4; }
 /* A long line folds under itself, a little further in, so code never has to be scrolled sideways. */
 .sx-code-line {
@@ -193,50 +192,52 @@
 @keyframes sx-code-changed { from { opacity: 0; transform: translateY(-4px); } }
 
 @media (max-width: 639px) {
-  .sx-code-edit .sx-code-body { font-size: 15px; --code-line: 27px; }
   .sx-code-panel { --code-gutter: calc(var(--digits, 2) * 1ch + 20px); }
   .sx-code-line { padding-right: calc(8px + var(--pins, 0) * 30px); }
   .sx-code-note { margin: 10px 8px 12px; padding: 12px 14px 14px; }
   .sx-code-number { width: calc(var(--code-gutter) - 10px); }
 }
 
-/* ---- Write code ---- */
-.sx-code-edit { position: relative; border: 2px solid var(--sx-tile-line); border-radius: 18px; background: var(--code-ground); overflow: clip; transition: border-color 200ms ease; }
-.sx-code-edit:has(.cm-focused) { border-color: var(--sx-control-border); }
-.sx-code-edit[data-mark='right'] { border-color: var(--sx-right-line); }
-.sx-code-edit[data-mark='again'] { border-color: var(--sx-again-fill); }
-.sx-code-edit > .sx-code-panel { border-radius: 0; }
-.sx-code-edit > .sx-code-panel .sx-code-body { padding: 10px 0; }
+/* ---- Write code ----
+   The paper every program stands on (console.css), to write on: its letters are as large as the longest line of the
+   finished program allows, and never so small that Safari moves the page when it is pressed. */
+.sx-code-edit .sx-console { --code-line: var(--row); --mine: color-mix(in srgb, var(--accent) 7%, var(--sx-bg)); }
+.sx-code-edit .sx-console-body { transition: border-color 200ms ease; }
+.sx-code-edit .sx-console-body:has(.cm-focused) { border-color: color-mix(in srgb, var(--accent) 55%, var(--frame)); }
+.sx-code-edit[data-mark='right'] .sx-console-body { border-color: var(--sx-right-line); }
+.sx-code-edit[data-mark='again'] .sx-console-body { border-color: var(--sx-again-fill); }
+.sx-code-edit :is(.sx-program, .cm-scroller) { --beside-letters: 56px; }
+.sx-code-edit .sx-program { min-height: calc(var(--count, 1) * var(--row)); font-size: clamp(16px, calc((100cqw - var(--gutter) - var(--beside-letters)) / (var(--letters, 1) * .602)), var(--u)); }
 /* On a phone it is never taller than the page's room for it (fit.ts), so nothing moves when it is run. */
-@media (max-width: 639px) { .sx-code-edit > :first-child { max-height: var(--code-most, none); overflow-y: auto; overscroll-behavior: contain; } }
-.sx-code-basic { display: block; width: 100%; min-height: 160px; padding: 12px 16px; border: 0; background: var(--tile); color: var(--ink); font: 16px/var(--code-line) var(--mono); resize: vertical; }
+@media (max-width: 639px) { .sx-code-editor { max-height: var(--code-most, none); overflow-y: auto; overscroll-behavior: contain; } }
+.sx-code-basic { display: block; width: 100%; min-height: 160px; padding: 12px 16px; border: 0; background: var(--mine); color: var(--ink); font: 16px/var(--row) var(--mono); resize: vertical; }
 .sx-code-edit .cm-editor { background: none; outline: none; color: var(--ink); }
-.sx-code-edit .cm-scroller { font: 16px/var(--code-line) var(--mono); font-variant-ligatures: none; overflow: visible; }
-.sx-code-edit :is(.cm-content, .sx-code-body) { box-sizing: border-box; min-height: calc(var(--lines, 1) * var(--code-line) + 20px); }
-.sx-code-edit .cm-content { padding: 10px 0; caret-color: var(--ink); }
+.sx-code-edit .cm-scroller { font: 500 clamp(16px, calc((100cqw - var(--gutter) - var(--beside-letters)) / (var(--letters, 1) * .602)), var(--u))/var(--row) var(--mono); font-variant-ligatures: none; overflow: visible; }
+.sx-code-edit .cm-content { box-sizing: border-box; min-height: calc(var(--count, 1) * var(--row) + 20px - var(--lesson-less, 0px)); padding: calc(10px - var(--lesson-less, 0px) * .5) 0; caret-color: var(--ink); }
 .sx-code-edit .cm-content:focus-visible { outline: none; }
-.sx-code-edit .cm-gutters { border: 0; background: none; color: var(--ink-3); padding: 0; }
-.sx-code-edit .cm-lineNumbers .cm-gutterElement { min-width: calc(var(--digits, 2) * 1ch + 24px); padding: 0 10px 0 6px; font-size: 13px; }
+.sx-code-edit .cm-gutters { border: 0; background: none; color: var(--sx-ink-muted); padding: 0; }
+.sx-code-edit .cm-lineNumbers .cm-gutterElement { box-sizing: border-box; min-width: var(--gutter); padding: 0 15px 0 0; font-size: max(13px, .72em); }
 .sx-code-edit .cm-line {
   position: relative;
-  padding: 0 calc(14px + var(--pins, 0) * 30px) 0 calc(8px + (var(--indent, 0) + 2) * 1ch);
+  padding: 0 calc(14px + var(--pins, 0) * 30px) 0 calc((var(--indent, 0) + 2) * 1ch);
   text-indent: calc((var(--indent, 0) + 2) * -1ch);
   overflow-wrap: anywhere;
 }
+/* The first line stays clear of the button in the corner. */
+.sx-code-edit .cm-line:first-child { padding-right: calc(52px + var(--pins, 0) * 30px); }
+.sx-code-here { color: var(--sx-ink-muted); font-style: italic; pointer-events: none; }
+.sx-code-reset { position: absolute; z-index: 2; top: calc(10px - var(--lesson-less, 0px) * .5 + (var(--row) - 44px) / 2); right: 4px; display: grid; place-items: center; width: 44px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--sx-ink-muted); cursor: pointer; animation: sx-code-pop 180ms ease-out backwards; }
+.sx-code-reset svg { width: 20px; height: 20px; }
+.sx-code-reset:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
+@media (hover: hover) { .sx-code-reset:hover { color: var(--sx-ink); } }
 .sx-code-edit .cm-line > span { text-indent: 0; }
-.sx-code-edit .cm-activeLine,
-.sx-code-edit .cm-activeLineGutter { background: none; }
 .sx-code-edit .cm-content ::selection,
 .sx-code-edit .cm-content::selection { background: color-mix(in srgb, var(--accent) 26%, transparent); }
 .sx-code-edit .cm-matchingBracket.cm-matchingBracket { background: var(--step-3); border-radius: 4px; outline: none; }
 .sx-code-edit .cm-editor:not(.cm-focused) .cm-matchingBracket,
 .sx-code-edit .cm-nonmatchingBracket { background: none; }
-/* The learner's part is the page's own white, lifted out of the code that is fixed around it. */
-.sx-code-edit .sx-code-mine { background: var(--tile); }
-.sx-code-editor:has(.cm-line.sx-code-mine:first-child) { background: linear-gradient(var(--tile) 0 0) top / 100% 24px no-repeat; }
-.sx-code-editor:has(.cm-line.sx-code-mine:last-child) { background: linear-gradient(var(--tile) 0 0) bottom / 100% 24px no-repeat; }
-.sx-code-editor:has(.cm-line.sx-code-mine:first-child):has(.cm-line.sx-code-mine:last-child) { background: var(--tile); }
-.sx-code-edit .cm-focused .cm-activeLine.sx-code-mine { background: color-mix(in srgb, var(--accent) 5%, var(--tile)); }
+/* Where only a part may be changed, a light ground lies behind it. */
+.sx-code-edit[data-part] .sx-code-mine { background: var(--mine); }
 .sx-code-edit .sx-code-mine.is-lit,
 .sx-code-edit .is-lit { background: color-mix(in srgb, var(--accent) 9%, var(--tile)); }
 .sx-code-edit .cm-gutterElement.is-lit { color: var(--accent); font-weight: 650; }
@@ -263,7 +264,7 @@
 .sx-code-tool:disabled { opacity: .35; cursor: default; }
 @media (hover: hover) { .sx-code-tool:not(:disabled):hover { background: var(--step-1); } }
 
-.sx-code-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-top: 1px solid var(--hair); }
+.sx-code-bar { padding: 12px 14px; border-top: 2px solid var(--frame); }
 .sx-code-run { display: inline-flex; align-items: center; gap: 8px; }
 .sx-code-run svg { width: 17px; height: 17px; fill: currentColor; }
 .sx-code-plain { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 12px; background: none; color: var(--ink-2); font: 600 16px/22px var(--sx-font-sans); cursor: pointer; }
@@ -271,34 +272,19 @@
 .sx-code-plain:disabled { opacity: .45; cursor: default; }
 @media (hover: hover) { .sx-code-plain:not(:disabled):hover { background: var(--step-1); color: var(--ink); } }
 
-.sx-code-output { min-height: 76px; padding: 4px 18px 18px; font: 15px/24px var(--mono); transition: opacity 200ms ease; }
-.sx-code-output[data-stale] { opacity: .5; }
-.sx-code-output pre { max-height: 288px; margin: 0; overflow: auto; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
-.sx-code-output p { margin: 0; font-family: var(--sx-font-sans); }
 .sx-code-idle { color: var(--ink-2); }
 .sx-code-end { color: var(--sx-again-text); font-weight: 500; }
 
-.sx-code-tests h3 { display: flex; align-items: baseline; gap: 10px; margin: 0 0 10px; font-size: 16px; line-height: 22px; font-weight: 650; }
-.sx-code-tests h3 span { color: var(--ink-2); font-weight: 500; font-variant-numeric: tabular-nums; }
-.sx-code-tests ol { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
-.sx-code-tests li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 12px; font-size: 16px; line-height: 24px; }
-.sx-code-tests p { margin: 0; overflow-wrap: anywhere; }
-.sx-code-tests code { font: 500 15px/24px var(--mono); }
-.sx-code-tests pre { margin: 6px 0 0; padding: 8px 12px; border-radius: 10px; background: var(--step-1); font: 14px/21px var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 .sx-code-sign { display: grid; place-items: center; width: 24px; height: 24px; border: 2px solid var(--sx-tile-line); border-radius: 12px; transition: background-color 160ms ease, border-color 160ms ease; }
 .sx-code-sign svg { width: 15px; height: 15px; stroke-width: 3; animation: sx-code-pop 260ms cubic-bezier(.2, 1.4, .36, 1) backwards; }
 [data-look='pass'] > .sx-code-sign { border-color: var(--sx-right-face); background: var(--sx-right-face); color: var(--sx-right-ink); }
 [data-look='not-yet'] > .sx-code-sign { border-color: var(--sx-again-fill); background: var(--sx-again-fill); color: #2a1e00; }
-.sx-code-got { color: var(--sx-again-text); font-weight: 500; }
-.sx-code-tests ol { transition: opacity 200ms ease; }
-.sx-code-tests[data-stale] ol { opacity: .55; }
-
 .sx-code-thumb { display: none; }
 /* Writing with a thumb. While the keyboard is up, the page's button steps aside for a row of pieces to press: the
    names in this program first, then the signs a phone's keyboard hides. */
 @media (max-width: 639px) and (pointer: coarse) {
   .sx-lesson.sx-lesson[data-typing='code'] .sx-lesson-shelf { display: none; }
-  .sx-code-write[data-typing] .sx-code-thumb {
+  [data-writes][data-typing] .sx-code-thumb {
     position: sticky;
     bottom: -20px;
     z-index: 3;
@@ -315,92 +301,76 @@
   .sx-code-pieces .sx-key-tool { touch-action: manipulation; }
   .sx-code-pieces .sx-key-tool > span { font-family: var(--mono); font-weight: 500; }
 }
-/* ---- One button: the lesson's own runs the code, and what came of it has one place under it. ---- */
-.sx-code-result { border-top: 1px solid var(--hair); }
-.sx-code-result header { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 4px 8px 0 18px; }
-.sx-code-result h3 { margin: 0; font-size: 16px; line-height: 22px; font-weight: 650; }
-.sx-code-result header .sx-code-plain { margin-left: auto; }
-.sx-code-cases { display: flex; }
-.sx-code-cases button { display: grid; place-items: center; width: 40px; height: 44px; padding: 0; border: 0; background: none; color: var(--ink-2); cursor: pointer; }
-.sx-code-cases span { display: grid; place-items: center; box-sizing: border-box; width: 28px; height: 28px; border: 2px solid var(--sx-tile-line); border-radius: 14px; font: 650 14px/1 var(--sx-font-sans); }
-.sx-code-cases svg { width: 15px; height: 15px; stroke-width: 3; }
-.sx-code-cases [data-look='pass'] span { border-color: var(--sx-right-face); background: var(--sx-right-face); color: var(--sx-right-ink); }
-.sx-code-cases [data-look='not-yet'] span { border-color: var(--sx-again-fill); background: var(--sx-again-fill); color: #2a1e00; }
-.sx-code-cases [aria-pressed='true'] span { box-shadow: 0 0 0 2px var(--code-ground), 0 0 0 4px var(--ink); }
-.sx-code-shown { box-sizing: border-box; height: min(var(--lesson-output), var(--lines, 2) * var(--shown-line, 26px) + 32px); overflow: auto; overscroll-behavior: contain; padding: 6px 18px 18px; font: 16px/26px var(--mono); transition: opacity 200ms ease; }
-.sx-code-write:not([data-typing]) .sx-code-shown { --lesson-output: min(40svh, 350px); }
-.sx-code-result[data-stale] .sx-code-shown { opacity: .55; }
+/* What it did, on the ground that comes out from under the program (console.css). */
+.sx-did-all { display: grid; gap: 14px; max-height: max(150px, var(--under-program, 330px) - 76px); overflow-y: auto; overscroll-behavior: contain; font: 500 19px/30px var(--mono); transition: opacity 200ms ease; }
+.sx-did[data-stale] .sx-did-all { opacity: .5; }
+.sx-did-all :is(p, h4, pre, ol) { margin: 0; padding: 0; }
+.sx-did-all :is(p, h4) { font: 500 17px/30px var(--sx-font-sans); }
+.sx-did-all h4, .sx-did-all .sx-code-idle { color: var(--sx-ink-muted); }
+.sx-did-all p code { font: 500 18px/30px var(--mono); }
+.sx-did-all pre { font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+.sx-did-all mark { margin: 0 -2px; padding: 2px; border-radius: 5px; background: var(--sx-again-tint); color: var(--sx-again-text); }
+.sx-did-all mark[data-right] { background: var(--sx-right-tint); color: var(--sx-right-text); }
+.sx-did-apart { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 18px; }
+.sx-did-tried { display: grid; grid-template-columns: 22px auto auto minmax(0, 1fr); gap: 6px 12px; list-style: none; }
+/* After what the program printed by itself, a line says that the rest is something else. */
+.sx-did-all > * + .sx-did-tried { padding-top: 14px; border-top: 2px solid var(--frame); }
+.sx-did-tried li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: start; }
+.sx-did-tried li > span:first-child { display: grid; place-items: center; height: 30px; }
+.sx-did-tried svg { width: 20px; height: 20px; stroke-width: 3.2; }
+.sx-did-tried [data-look='pass'] svg { color: var(--sx-right-text); }
+.sx-did-tried [data-look='not-yet'] svg { color: var(--sx-again-text); }
+.sx-did-tried .sx-did-apart { grid-column: 2 / -1; }
+.sx-did-tried li > :is(pre, .sx-code-idle) { padding-left: 12px; }
+.sx-did-tried .sx-did-should { padding-left: 4px; color: var(--sx-ink-muted); }
+.sx-did-should code { color: var(--sx-ink); }
+.sx-did .sx-code-ends { scroll-margin-bottom: 20px; }
+@media (max-width: 639px) {
+  .sx-did-all { max-height: none; gap: 10px; font-size: 17px; line-height: 26px; }
+  .sx-did-all :is(p, h4), .sx-did-all p code { font-size: 16px; line-height: 26px; }
+  .sx-did-tried li > span:first-child { height: 26px; }
+  .sx-did-tried { column-gap: 8px; }
+}
+
+/* What a program put together from pieces printed (Built.tsx). */
+.sx-code-shown { box-sizing: border-box; overflow: auto; overscroll-behavior: contain; padding: 6px 18px 18px; font: 16px/26px var(--mono); }
 .sx-code-shown :is(p, h4, pre) { margin: 0; }
 .sx-code-shown :is(p, h4) { font-family: var(--sx-font-sans); }
-.sx-code-shown p code { font: 500 15px/24px var(--mono); }
-.sx-code-shown h4 { color: var(--ink-2); font-size: 15px; line-height: 24px; font-weight: 500; }
 .sx-code-shown pre { font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
-.sx-code-shown mark { border-radius: 4px; background: var(--sx-again-tint); color: var(--sx-again-text); box-shadow: 0 0 0 1.5px var(--sx-again-fill); }
-.sx-code-shown mark[data-right] { background: var(--sx-right-tint); color: var(--sx-right-text); box-shadow: 0 0 0 1.5px var(--sx-right-line); }
-.sx-code-case { padding-bottom: 6px; }
-.sx-code-own { padding-bottom: 10px; }
-.sx-code-two { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 18px; }
-.sx-code-two h4 { line-height: 26px; }
-.sx-code-aim { padding-top: 10px; }
+.sx-code-site header { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 4px 8px 0 18px; }
+.sx-code-site h3 { margin: 0; font-size: 16px; line-height: 22px; font-weight: 650; }
+.sx-code-site header .sx-code-plain { margin-left: auto; }
 .sx-code-site { border: 2px solid var(--sx-tile-line); border-radius: 18px; background: var(--sx-tint-1); overflow: clip; }
 .sx-code-web { display: block; width: 100%; height: clamp(170px, 28svh, 340px); border: 0; border-top: 1px solid var(--hair); background: #fff; color-scheme: light; }
-.sx-code-write[data-one='web'] { gap: 14px; }
+.sx-code-write { gap: 14px; }
 .sx-code-wait { animation: sx-code-pulse 900ms ease-in-out infinite alternate; }
 @keyframes sx-code-pulse { to { opacity: .45; } }
 
 @keyframes sx-code-pop { from { transform: scale(.4); opacity: 0; } }
 
-/* On a wide container the question and its tests stand beside the code. */
+/* On a wide container a web page that is written stands under its question, so it and the code are both in sight however
+   long the code gets. */
 @container (min-width: 860px) {
-  .sx-code-write { display: grid; grid-template: 'say code' auto 'tests code' 1fr / minmax(0, 340px) minmax(0, 1fr); gap: 28px 40px; align-items: start; }
+  .sx-code-write { display: grid; grid-template: 'say code' auto 'site code' 1fr / minmax(0, 340px) minmax(0, 1fr); gap: 24px 40px; align-items: start; }
   .sx-code-write > .sx-question { grid-area: say; }
   /* What is told first is read as easily as the code, and the question under it is no shout. */
   .sx-code-write > .sx-question[data-story] { --ask: 27px; }
   .sx-code-write > .sx-question[data-story] > .sx-lesson-words:not(.sx-page-facts) { padding-bottom: 8px; font-size: 20px; line-height: 1.5; }
   .sx-code-write > .sx-code-edit { grid-area: code; }
-  .sx-code-write > .sx-code-tests { grid-area: tests; }
-  .sx-code-write[data-one] { grid-template: 'say code' 1fr / minmax(0, 340px) minmax(0, 1fr); }
-  /* The page stands under the question, so it and the code are both in sight however long the code gets. */
-  .sx-code-write[data-one='web'] { grid-template-areas: 'say code' 'site code'; grid-template-rows: auto 1fr; gap: 24px 40px; }
   .sx-code-site { grid-area: site; }
   .sx-code-web { height: clamp(220px, 38svh, 460px); }
 }
-@container (min-width: 1120px) {
-  .sx-code-write,
-  .sx-code-write[data-one] { grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: 32px 48px; }
-}
-/* The code is the page, so it is larger. */
-@container (min-width: 860px) {
-  .sx-code-write[data-one] .sx-code-edit { --code-line: var(--lesson-code-line); }
-  .sx-code-write[data-one] .cm-scroller { font-size: 18px; }
-  .sx-code-write[data-one] .sx-code-shown { --shown-line: 28px; font-size: 17px; line-height: 28px; }
-}
-@media (min-width: 1200px) and (min-height: 800px) {
-  .sx-code-edit { --code-line: 29px; }
-  .sx-code-edit :is(.cm-scroller, .sx-code-body) { font-size: 16.5px; }
-  .sx-code-output { min-height: 92px; }
-}
-@media (min-width: 1600px) and (min-height: 900px) {
-  .sx-code-edit { --code-line: 31px; }
-  .sx-code-edit :is(.cm-scroller, .sx-code-body) { font-size: 17.5px; }
-  .sx-code-output { min-height: 108px; font-size: 16px; }
-}
-
-/* A short page has room for larger code. */
-@media (min-width: 640px) {
-  .sx-lesson-column[data-roomy] .sx-code-edit { --code-line: var(--lesson-code-line); }
-  .sx-lesson-column[data-roomy] .sx-code-edit .cm-scroller { font-size: var(--lesson-code); }
-}
+@container (min-width: 1120px) { .sx-code-write { grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: 32px 48px; } }
 
 /* A program that is read gives up its own air on a full page, as every other part does. */
 .sx-lesson-page .sx-code-page:not(.sx-code-write) { --less: var(--lesson-given); --give: calc(var(--lesson-given) * 1px); }
 .sx-lesson-page .sx-code-page:not(.sx-code-write) .sx-code-note { margin-block: calc(12px - var(--less) * .4px) calc(14px - var(--less) * .75px); padding-block: calc(14px - var(--less) * .6px) calc(16px - var(--less) * .75px); line-height: calc(25px - var(--less) * .25px); }
 .sx-lesson-page .sx-code-page:not(.sx-code-write) .sx-code-steps { padding: calc(8px - var(--less) * .5px) 0 calc(24px - var(--less) * 1px); }
-.sx-lesson-page .sx-code-panel:not(.sx-code-edit > *) { --code-line: calc(31px - var(--give, var(--lesson-less, 0px)) * .6); container-type: inline-size; }
-.sx-lesson-page .sx-code-panel:not(.sx-code-edit > *) .sx-code-body { padding: 10px 0; font-size: clamp(13px, calc((100cqw - 84px) / (var(--letters, 1) * .602)), calc(var(--code-line) * .55)); font-weight: 500; }
+.sx-lesson-page .sx-code-panel { --code-line: calc(31px - var(--give, var(--lesson-less, 0px)) * .6); container-type: inline-size; }
+.sx-lesson-page .sx-code-panel .sx-code-body { padding: 10px 0; font-size: clamp(13px, calc((100cqw - 84px) / (var(--letters, 1) * .602)), calc(var(--code-line) * .55)); font-weight: 500; }
 @media (min-width: 640px) {
-  .sx-lesson-page .sx-code-panel:not(.sx-code-edit > *) { --code-line: calc(clamp(28px, (100svh - 470px) / var(--count, 1), 38px) - var(--give, var(--lesson-less, 0px)) * .6); }
-  .sx-lesson-page .sx-code-panel:not(.sx-code-edit > *) .sx-code-body { font-size: clamp(13px, calc((100cqw - 96px) / (var(--letters, 1) * .602)), calc(var(--code-line) * .57)); }
+  .sx-lesson-page .sx-code-panel { --code-line: calc(clamp(28px, (100svh - 470px) / var(--count, 1), 38px) - var(--give, var(--lesson-less, 0px)) * .6); }
+  .sx-lesson-page .sx-code-panel .sx-code-body { font-size: clamp(13px, calc((100cqw - 96px) / (var(--letters, 1) * .602)), calc(var(--code-line) * .57)); }
 }
 
 /* What a program put together from pieces does, once it is checked. */

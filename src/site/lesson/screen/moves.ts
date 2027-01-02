@@ -101,7 +101,7 @@ export function useRestingHeight(column: RefObject<HTMLElement | null>, resting:
   }, [column, resting, onRest])
 }
 
-/** Keys and tiles that are checked have done their work, so a reply may lie over them, and over the foot of what a program printed. Over live maths only on a very low phone, where the drawing needs its place and the reply says the numbers. */
+/** Keys and tiles that are checked have done their work, so a reply may lie over them. Over live maths only on a very low phone, where the drawing needs its place and the reply says the numbers. */
 /** Takes the learner down a page because they asked. It counts as their own scrolling, so the robot that reads does not
  *  bring the page back to its word (robot/reader.ts). */
 export function goesDown(page: Element | null | undefined, by: number): void {
@@ -110,12 +110,12 @@ export function goesDown(page: Element | null | undefined, by: number): void {
   page.scrollBy?.({ top: by, behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
 }
 
-export const USED = '.sx-plot-maths, .sx-pad, .sx-tiles-tray, .sx-code-result, .sx-order > .sx-code-room'
+export const USED = '.sx-plot-maths, .sx-pad, .sx-tiles-tray, .sx-order > .sx-code-room'
 /** The title of an output and its first line stay in sight. */
 const OUTPUT_SEEN = 84
 const PHONE = '(max-width: 639px)'
 const LOW_PHONE = '(max-width: 639px) and (max-height: 600px)'
-export const coverable = (used: HTMLElement) => used.matches('.sx-plot-maths') && !matchMedia(LOW_PHONE).matches ? 0 : Math.max(0, used.offsetHeight - (used.matches('.sx-code-result') ? OUTPUT_SEEN : 0))
+export const coverable = (used: HTMLElement) => used.matches('.sx-plot-maths') && !matchMedia(LOW_PHONE).matches ? 0 : used.offsetHeight
 
 /** Sliders whose picture stands over them. Once the page is over the picture shows the answer, and a reply may lie over them. */
 export const OVER_WITH = '.sx-plot-sliders'

@@ -9,7 +9,7 @@ import { javascriptLanguage, typescriptLanguage } from '@codemirror/lang-javascr
 import { pythonLanguage } from '@codemirror/lang-python'
 import { bracketMatching, indentOnInput, indentUnit, syntaxHighlighting } from '@codemirror/language'
 import { Compartment, EditorState } from '@codemirror/state'
-import { EditorView, highlightActiveLine, keymap, lineNumbers } from '@codemirror/view'
+import { EditorView, keymap, lineNumbers } from '@codemirror/view'
 import type { RunLanguage } from '@syntax-platform/course/parts/code/run'
 import type { CodeNote } from '@syntax-platform/course/parts/core/code'
 import { Rich } from '../core/Rich'
@@ -77,7 +77,7 @@ export default function CodeEditor({ ref, language, above = '', below = '', code
         selection: { anchor: head.length + code.length },
         extensions: [
           mine, onlyMine(mine), field,
-          lineNumbers(), history(), indentOnInput(), bracketMatching(), closeBrackets(), highlightActiveLine(),
+          lineNumbers(), history(), indentOnInput(), bracketMatching(), closeBrackets(),
           // The line being written stays clear of the row of keys that stands over the page's foot on a phone.
           EditorView.scrollMargins.of(() => ({ top: 24, bottom: 96 })),
           EditorView.lineWrapping, EditorState.tabSize.of(language === 'python' ? 4 : 2), indentUnit.of(language === 'python' ? '    ' : '  '),

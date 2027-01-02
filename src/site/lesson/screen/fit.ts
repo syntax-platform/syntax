@@ -137,7 +137,7 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
   /** One that takes the height it is given. A line that lies has its own. */
   const view = seen?.dataset.low === 'lies' ? null : seen
   /** On a phone a picture gets the place of the reply, which lies over the used keys under it. */
-  const used = phone && (seen || column.querySelector('.sx-page-read, .sx-run, .sx-code-edit, .sx-order > .sx-code-room, .sx-clues')) ? column.querySelector<HTMLElement>(USED) : null
+  const used = phone && (seen || column.querySelector('.sx-page-read, .sx-run, .sx-order > .sx-code-room, .sx-clues')) ? column.querySelector<HTMLElement>(USED) : null
   const leftNow = () => Math.min(whole, roomNow() + (used ? coverable(used) : 0)) - column.offsetHeight
   const asks = (less: number) => style.setProperty('--less-asked', String(less))
   const leftAt = (step: number) => {
@@ -174,9 +174,9 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
   }
   /** Code that is written grows as far as the page has room for, and then scrolls in its box. The rest is the reply's. */
   const finish = () => {
-    const code = phone ? column.querySelector<HTMLElement>('.sx-code-edit > :first-child') : null
+    const code = phone ? column.querySelector<HTMLElement>('.sx-code-editor') : null
     if (code) {
-      const line = parseFloat(getComputedStyle(code.querySelector('.cm-scroller, .sx-code-body') ?? code).lineHeight) || 26
+      const line = parseFloat(getComputedStyle(code.querySelector('.cm-scroller') ?? code).lineHeight) || 26
       const rows = Math.max(LEAST_LINES, Math.floor((code.offsetHeight + leftNow() - CODE_AIR) / line))
       // Half a line more says that the rest is under it.
       if (rows * line + 2 * CODE_AIR < code.scrollHeight) style.setProperty('--code-most', `${(rows + 0.5) * line + CODE_AIR}px`)

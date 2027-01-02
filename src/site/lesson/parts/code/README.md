@@ -18,9 +18,11 @@ Its buttons are in a bar that lies over the foot of the code ([FootBar.tsx](../.
 
 ## A program that is shown, or finished
 
-[Console.tsx](Console.tsx) draws both: the program on paper, and nothing else until it has run. Then its output slides out from under it ([console.css](console.css)). Only a page where the learner writes the code has a side for the output.
+[Console.tsx](Console.tsx) draws both: the program on paper, and nothing else until it has run. Then its output slides out from under it ([console.css](console.css)).
 
 [RunCode.tsx](RunCode.tsx) is an ordinary page: the question on the left with what is typed ([TypedLine.tsx](TypedLine.tsx)) or the answers for the open hole, the program on the right, and on a phone one under the other, where the output takes the place of the answers. What is asked starts level with the program, so a long output moves nothing. A typed answer that is wrong runs nothing, because the run would say the right one. A loop that prints less often than it runs has a table of what each run left.
+
+[WriteCode.tsx](WriteCode.tsx) is the same page, written on: the paper is an editor ([CodeEditor.tsx](CodeEditor.tsx)), with a light ground behind the lines that may be changed where the rest is fixed. Its letters are as large as the longest line of the finished program allows, and at least 16, because Safari moves the page for less. Once it has run, the output says what it printed and what came of everything it was tried with ([Output.tsx](Output.tsx)). A web page that is written is drawn beside it instead. The large editor, with files and windows, is the [workspace](workspace).
 
 ## Running a program
 
