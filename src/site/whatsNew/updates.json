@@ -9,19 +9,19 @@
     ],
     "changes": [
       {
-        "title": "Larger PhET Pictures",
-        "text": "In some new PhET questions, a lens fills the picture.",
+        "title": "Lenses and Mirrors",
+        "text": "Move a pencil and see where a mirror or lens puts its image.",
         "icon": "simulation"
       },
       {
         "title": "Type or Drag",
-        "text": "Type a number under some PhET pictures, or drag the picture.",
+        "text": "Type the number, or drag the picture until it is right.",
         "icon": "working"
       }
     ],
     "fixes": [
-      "A wrong PhET answer can say what the light or water did.",
-      "Some new coding lessons have one more page of practice."
+      "Wrong science answers say what the light or water did.",
+      "Coding courses give more practice before you write alone."
     ]
   },
   {
