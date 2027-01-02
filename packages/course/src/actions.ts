@@ -237,7 +237,7 @@ export const ACTIONS = {
   },
   read_lesson_types: {
     ...ROUTES.read_lesson_types, gate: 'anyone',
-    input: z.object({ types: z.string().min(1).describe('One, like "read-code". Several, with commas, come in short.') }),
+    input: z.object({ types: z.string().min(1).describe('One, like "run-code". Several, with commas, come in short.') }),
     answer: z.object({
       version: z.string(), kind: z.string(), purpose: z.string(), task: z.string(),
       input: z.unknown(), answer: z.unknown().optional(), example: z.unknown(), advice: z.unknown(),

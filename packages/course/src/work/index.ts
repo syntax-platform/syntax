@@ -5,7 +5,7 @@
 // A learner's page never imports it.
 import type { Problem } from '../check.js'
 import type { Checked } from '../parts/core/check-input.js'
-import { checkCode, checkHoles } from './code.js'
+import { checkCode, checkProgram } from './code.js'
 import { checkKeypad } from './keypad.js'
 import { WORKED_KINDS, type WorkedKind } from './lesson-types.js'
 import { limitOf } from './limit.js'
@@ -22,7 +22,7 @@ const WORKERS: Record<WorkedKind, (raw: unknown) => Checked<unknown>> = {
   keypad: checkKeypad,
   'build-from-tiles': checkTiles,
   'write-code': checkCode,
-  'run-code': checkHoles,
+  'run-code': checkProgram,
   workspace: checkWorkspace,
 }
 

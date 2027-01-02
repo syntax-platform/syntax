@@ -20,13 +20,14 @@ import { keypadFixes, setWorker } from '../src/parts/keypad/declaration.js'
 import { tilesFixes, setSolver } from '../src/parts/build-from-tiles/declaration.js'
 import { codeNoteFixes } from '../src/parts/core/code.js'
 import { writeCodeFixes, writeCodeType } from '../src/parts/write-code/declaration.js'
+import { runCodeFixes } from '../src/lesson-types/run-code.js'
 import { workPage } from '../src/work/index.js'
 import { worker } from '../src/work/keypad.js'
 import { solver } from '../src/work/solve.js'
 
 const tables = [shapeFixes, courseFixes, chooseOneFixes, chooseManyFixes, choosePointsFixes, moveShapeFixes, logicGatesFixes, driveRoverFixes, matchPairsFixes, fillGapsFixes,
   putInOrderFixes, plotFixes, changeAndSeeFixes, solveCluesFixes, workedFixes, keypadFixes, tilesFixes,
-  codeNoteFixes, writeCodeFixes, problemFixes]
+  codeNoteFixes, writeCodeFixes, runCodeFixes, problemFixes]
 const codes = tables.flatMap(table => Object.keys(table))
 const lessonTypes = courseLessonTypes()
 
@@ -165,6 +166,16 @@ it('returns a code and a fix for each broken example', () => {
     ['open', { clues: metals.clues.slice(1) }],
     ['told', { clues: ['Iron is 3rd', 'Zinc is 2nd', 'Copper is 4th'] }],
   ] as const) check('solve-clues-' + code, one('solve-clues', { ...metals, ...patch }).problems)
+
+  const reads = (more: object) => { const made = workPage('run-code', { prompt: 'What does it print?', language: 'python', code: 'print(3 + 4)', ...more }); return made.ok ? [] : made.problems }
+  const hole = { code: 'print(___)', holes: [{ answer: '7', others: [{ put: '8', say: 'It prints 8.' }] }] }
+  check('program-does-not-run', reads({ code: 'print(total)' }))
+  check('program-prints-more', reads({ code: 'print(3)\nprint(4)' }))
+  check('program-asks', reads({ code: 'print(input())' }))
+  check('mistake-is-right', reads({ mistakes: [{ entry: '7', say: 'No.' }] }))
+  check('mistake-does-the-same', reads({ ...hole, holes: [{ answer: '7', others: [{ put: '7.0 // 1 * 1 and 7', say: 'It prints 7.' }] }] }))
+  check('mistakes-with-holes', reads({ ...hole, mistakes: [{ entry: '8', say: 'No.' }] }))
+  check('program-not-run', one('run-code', { prompt: 'What does it print?', language: 'python', code: 'print(3 + 4)' }).problems)
 
   const median = problemType.example
   check('problem-plan', one('problem', { ...median, plan: [{ do: 'Find it', slope: 'CM' }] }).problems)

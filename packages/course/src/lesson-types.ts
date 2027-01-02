@@ -167,7 +167,7 @@ export const textType: LessonType<{ title?: string; body?: string; parts?: TextP
   advice: [
     'One idea per page. If it needs a second paragraph, it is probably a second page.',
     'Follow a text page with a page where the learner does something.',
-    'The body may use markdown. A short program may sit in a fenced block, with its language after the opening marks. A program they should study line by line is a read-code page.',
+    'The body may use markdown. A short program may sit in a fenced block, with its language after the opening marks. A program they should work through line by line is a run-code page, which asks what it prints.',
     'Where the words explain a program the learner has just worked on, keep it in "before" as { "figure": { "type": "program", "language": "python", "code": "..." } } and write "parts" instead of "body": [{ "say": "Each run adds 5.", "on": "height + 5" }, ...]. About 35 words in all: what it does first, then the new word in bold.',
   ],
 }

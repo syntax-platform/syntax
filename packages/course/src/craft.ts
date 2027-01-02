@@ -41,7 +41,7 @@ export const craftFixes = {
   'hint-gives-answer': 'Point at what to look at. The learner still has to find the answer.',
   'maths-as-text': 'Put a $ sign before the maths and one after it.',
   'no-reason': 'Add "why": what makes the right answer come out so, told from something on this page.',
-  'only-picks': 'For tracing, ask for a value with keypad and show the code above it: "before": [{"type": "code", "language": "python", "code": "..."}]. For programming, let the learner complete, repair or write code.',
+  'only-picks': 'For tracing, ask what it prints with run-code, and in another language than Python with keypad and the code above it. For programming, let the learner complete, repair or write code.',
   'false-sum': 'Work it out again, then put right every number on this page that came from it.',
   'wrong-reply': 'Say what really gives this answer, or put the answer that mistake gives.',
   'thinking-aloud': 'Work it out again before you send it, and say only what is so.',
@@ -210,7 +210,7 @@ function pageProblems(page: PageDoc, lessonTypes: LessonTypes, opening = false):
       if (told.length && choices.length > 2 && !seen.includes(words(answer))) found.push({ code: 'hint-gives-answer', field: 'choices', message: `The ${told.length > 1 ? 'hints' : 'hint'} for ${told.map(c => `"${c.label}"`).join(' and ')} ${told.length > 1 ? 'say' : 'says'} the right answer, "${answer}".` })
     }
   }
-  if ((page.kind === 'keypad' || page.kind === 'build-from-tiles' || page.kind === 'fill-gaps') && !input.mistakes?.length) found.push({ code: 'silent-mistake', field: 'mistakes', message: 'A learner who gets this wrong is told nothing about their mistake.' })
+  if ((page.kind === 'keypad' || page.kind === 'build-from-tiles' || page.kind === 'fill-gaps' || (page.kind === 'run-code' && !input.holes?.length)) && !input.mistakes?.length) found.push({ code: 'silent-mistake', field: 'mistakes', message: 'A learner who gets this wrong is told nothing about their mistake.' })
   if (page.kind === 'match-pairs') {
     const told = (input.pairs as { left: string; right: string; hint?: string }[]).filter(({ right, hint }) => right.length >= SHORT_ANSWER && hint && words(hint).includes(words(right)) && !words(prompt).includes(words(right)))
     if (told.length) found.push({ code: 'hint-gives-answer', field: 'pairs', message: `The ${told.length > 1 ? 'hints' : 'hint'} for ${told.map(pair => `"${pair.left}"`).join(' and ')} ${told.length > 1 ? 'name' : 'names'} the right partner.` })

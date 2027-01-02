@@ -5,7 +5,7 @@ import { checkInput, type Checked } from '../parts/core/check-input.js'
 import type { Kind } from '../parts/core/contract.js'
 import { compile } from '../parts/code/compile.js'
 import { runPage } from '../parts/code/web.js'
-import { runCodeInput, withHoles, type RunCodeInput } from '../lesson-types/run-code.js'
+import { MOST_PRINTED, printsTheSame, programMark, runCodeFixes, withHoles, writtenRunCode, type RunCodeInput } from '../lesson-types/run-code.js'
 import { gapPieces, rightWays, type FillGapsInput } from '../lesson-types/fill-gaps.js'
 import { readRun, wholeCode, type CodeRun, type CodeTask, type RawRun } from '../parts/code/run.js'
 import { codeSignature, RUN_LANGUAGES, writeCodeFixes, writtenCode, type WriteCodeInput } from '../parts/write-code/declaration.js'
@@ -46,16 +46,31 @@ export function checkCode(raw: unknown): Checked<WriteCodeInput> {
   return { ok: true, input: { ...input, worked: { ran: codeSignature(input) } } }
 }
 
-export const runCodeFixes = {
-  'program-does-not-run': 'Change the program, or that answer, so that it runs to its end.',
-  'mistake-does-the-same': 'Take a mistake that shows something else, or change the program so that this one does.',
+const ASKS = /\binput\s*\(/
+
+/** Run a program the learner reads, and keep the one line it prints: that is the answer. */
+function checkPrinted(input: RunCodeInput): Checked<RunCodeInput> {
+  const problems: Problem[] = []
+  const refuse = (at: string, code: keyof typeof runCodeFixes, message: string) => { problems.push({ at, message, ...advice(runCodeFixes, code) }) }
+  const { stopped, more, printed } = ASKS.test(input.code) ? { stopped: null, more: false, printed: [] } : runRaw({ language: 'python', tests: [] }, input.code)
+  const prints = printed.join('\n').trim()
+  if (ASKS.test(input.code)) refuse('code', 'program-asks', 'The program asks for something, so what it prints depends on the person.')
+  else if (stopped) refuse('code', 'program-does-not-run', `The program stops: ${stopped.message}`)
+  else if (!prints) refuse('code', 'program-does-not-run', 'The program prints nothing, and the learner is asked what it prints.')
+  else if (more || prints.includes('\n') || prints.length > MOST_PRINTED) refuse('code', 'program-prints-more', `The program prints ${more || prints.length > 80 ? 'too much' : JSON.stringify(prints)}, which is too much to type.`)
+  else input.mistakes.forEach(({ entry }, i) => {
+    if (printsTheSame(entry, prints)) refuse(`mistakes[${i}].entry`, 'mistake-is-right', `Syntax ran the program, and it prints ${JSON.stringify(prints)}. So this is the right answer, not a mistake.`)
+  })
+  return problems.length ? { ok: false, fixes: problems.map(({ message, fix }) => `${message} ${fix}`), problems } : { ok: true, input: { ...input, worked: { prints, ran: programMark(input.code) } } }
 }
 
-/** Run the program of a page with holes: right, and with each mistake alone. What it shows is all the learner has to go by. */
-export function checkHoles(raw: unknown): Checked<RunCodeInput> {
-  const checked = checkInput({ input: runCodeInput } as unknown as Kind<RunCodeInput, unknown>, raw)
+/** Run the program of a page: as it stands where it is read, and where it has holes, right and with each mistake alone.
+ *  What it shows is all the learner has to go by. */
+export function checkProgram(raw: unknown): Checked<RunCodeInput> {
+  const checked = checkInput({ input: writtenRunCode } as unknown as Kind<RunCodeInput, unknown>, raw)
   if (!checked.ok) return checked
   const { input } = checked
+  if (!input.holes.length) return checkPrinted(input)
   const right = input.holes.map(hole => hole.answer)
   const problems: Problem[] = []
   const show = (at: string, put: string[]): string | null => {
