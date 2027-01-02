@@ -88,7 +88,7 @@
 }
 /* ---- One composition for every page ----
    What is asked, the picture and what is handled are one group with one left and one right edge, and no part of a lesson
-   has a width or a place of its own. On a computer the group stands a little above the middle of the room (--over-group,
+   has a width or a place of its own. On a computer the group stands in the middle of the room (--over-group,
    fit.ts). It never follows the shelf, so nothing moves when that says something. */
 .sx-lesson-column { width: 100%; max-width: var(--lesson-w); margin: var(--over-group, 0px) auto 0; align-self: flex-start; }
 .sx-lesson-column .sx-question:where(:not(.sx-work *)) { padding-bottom: calc(var(--lesson-under) - var(--lesson-between)); }
@@ -262,10 +262,11 @@
 .sx-lesson-column[data-beside] .sx-lesson-group:is(.sx-one, :has(> .sx-page-read)) > * { grid-column: var(--words-at); align-self: start; margin-top: 0; }
 .sx-lesson-column[data-beside] .sx-lesson-group > :is(.sx-lesson-view, .sx-page-figure, .sx-page-read) { grid-area: 1 / var(--picture-at) / 3 / auto; max-width: none; }
 /* The side with less stands level with the middle of the other. */
-.sx-lesson-column[data-beside] .sx-lesson-group:has(> :is(.sx-page-figure, .sx-page-read)) { grid-template-rows: minmax(0, 1fr) auto auto minmax(0, 1fr); }
-.sx-lesson-column[data-beside] .sx-lesson-group:has(> :is(.sx-page-figure, .sx-page-read)) > .sx-question { grid-row: 2; }
-.sx-lesson-column[data-beside] .sx-lesson-group:has(> :is(.sx-page-figure, .sx-page-read)) > :is(.sx-page-choices, .sx-part) { grid-row: 3; }
-.sx-lesson-column[data-beside] .sx-lesson-group > :is(.sx-page-figure, .sx-page-read) { grid-row: 1 / -1; align-self: center; }
+.sx-lesson-column[data-beside] .sx-lesson-group:is(.sx-one, :has(> .sx-page-read)) { grid-template-rows: minmax(0, 1fr) auto auto minmax(0, 1fr); }
+.sx-lesson-column[data-beside] .sx-lesson-group:is(.sx-one, :has(> .sx-page-read)) > .sx-question { grid-row: 2; }
+.sx-lesson-column[data-beside] .sx-lesson-group:is(.sx-one, :has(> .sx-page-read)) > :is(.sx-page-choices, .sx-part, .sx-graph-answers) { grid-row: 3; }
+.sx-lesson-column[data-beside] .sx-lesson-group:is(.sx-one, :has(> .sx-page-read)) > :is(.sx-page-figure, .sx-page-read, .sx-lesson-view:not(.sx-graph-answers)) { grid-row: 1 / -1; }
+.sx-lesson-column[data-beside] .sx-lesson-group > :is(.sx-page-figure, .sx-page-read) { align-self: center; }
 /* A page that is one column without it keeps the size of its picture (--today, fit.ts), and is as much wider as its words need. */
 .sx-lesson .sx-lesson-column.sx-lesson-column[data-side]:not([data-side='top']) { max-width: max(var(--lesson-both), calc(var(--today, 0px) + var(--beside) + var(--lesson-aside))); }
 .sx-lesson-column[data-side][data-beside] :is(.sx-gaps, .sx-gates-page, .sx-see) { display: grid; grid-template: auto minmax(0, 1fr) / var(--sides); column-gap: var(--lesson-aside); }
@@ -288,7 +289,7 @@
     :has(.sx-lesson-group:not(.sx-one) > .sx-question + .sx-lesson-view:last-child:not([data-low])),
     :has(.sx-plot-page[data-beside] > .sx-question):not(:has(.sx-plot-sliders, .sx-plot-maths)),
     [data-side][data-beside]:is(:has(.sx-lesson-group > .sx-question + .sx-lesson-view:last-child, .sx-gates-page > .sx-question, .sx-see > .sx-question), :has(.sx-plot-page > .sx-question):not(:has(.sx-plot-sliders, .sx-plot-maths)))) {
-    --beside: var(--beside-alone); --ask: var(--ask-alone); --over-share: 0.5;
+    --beside: var(--beside-alone); --ask: var(--ask-alone);
     .sx-question[data-long] { --ask: var(--ask-alone-long); }
     .sx-question { text-align: center; }
     .sx-page-prompt { line-height: 1.22; letter-spacing: -0.022em; text-wrap: balance; }

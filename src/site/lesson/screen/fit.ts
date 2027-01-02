@@ -1,6 +1,6 @@
 // A page is as large as its room lets it be, and the tallest reply it can give has its place kept free from the start, so
 // nothing moves when one comes. What is pressed and dragged is as large as it can be (--fit), and a picture then takes all
-// that is left (--high). The question and what is under it are one group. On a computer it stands a little above the middle
+// that is left (--high). The question and what is under it are one group. On a computer it stands in the middle
 // of the room (--over-group), worked out here and never again while the learner works, and a short page is set a step
 // larger (data-roomy).
 import { useLayoutEffect, useRef, type RefObject } from 'react'
@@ -20,8 +20,8 @@ const SMALLEST = 160
 const UPRIGHT = 320
 /** On a phone a picture under this height is worth a smaller question, where that saves a line. */
 const SMALL_PICTURE = 260
-/** The share of the free room that stands over the group: a little less than under it, unless its style says otherwise (--over-share). */
-const OVER = 0.42
+/** A program's output opens under it, over nothing else, and has room for at least five lines. */
+const LEAST_OUTPUT = 236
 const STEPS = 8
 /** How many steps smaller a question may be (--less-asked, sizes.css). */
 const ASKED = 4
@@ -91,7 +91,7 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
   const { style } = column
   const phone = matchMedia(PHONE).matches
   stage.style.removeProperty('--kept')
-  for (const name of ['--fit', '--tight', '--taken', '--high', '--over-group', '--code-most', '--too-much', '--less-asked', '--more-asked', '--answer-row', '--answer-large', '--answer-rows']) style.removeProperty(name)
+  for (const name of ['--fit', '--tight', '--taken', '--high', '--over-group', '--under-program', '--code-most', '--too-much', '--less-asked', '--more-asked', '--answer-row', '--answer-large', '--answer-rows']) style.removeProperty(name)
   const measured = measureReply(stage)
   // Before anything can be checked there is no reply to keep a place for.
   const reply = measured && column.querySelector('[data-unasked]') ? { ...measured, more: 0, ended: 0 } : measured
@@ -244,8 +244,12 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
   }
   // Of all the room between the bar and the button, less what the stage keeps over it. Where the tallest reply would reach
   // the group it stands that much higher, so that none has to move it. A thumb's page starts at the top.
-  const free = phone && !stage.classList.contains('sx-lesson-stage-end') ? 0 : Math.min((whole + padded(stage) - column.offsetHeight) * (parseFloat(getComputedStyle(column).getPropertyValue('--over-share')) || OVER) - parseFloat(getComputedStyle(stage).paddingTop), roomNow() - column.offsetHeight)
-  if (free > 0) style.setProperty('--over-group', `${Math.floor(free)}px`)
+  const free = phone && !stage.classList.contains('sx-lesson-stage-end') ? 0 : Math.min((whole + padded(stage) - column.offsetHeight) / 2 - parseFloat(getComputedStyle(stage).paddingTop), roomNow() - column.offsetHeight)
+  const program = beside ? column.querySelector<HTMLElement>(PROGRAM) : null
+  const end = program ? program.getBoundingClientRect().bottom - column.getBoundingClientRect().top : 0
+  const over = Math.floor(Math.max(0, program ? Math.min(free, roomNow() - end - LEAST_OUTPUT) : free))
+  if (over) style.setProperty('--over-group', `${over}px`)
+  if (program) style.setProperty('--under-program', `${Math.floor(roomNow() - end - over)}px`)
   // The question gets what room is left first, and short answers after it.
   if (stack) {
     const more = asked && style.getPropertyValue('--less-asked') === '0' ? MORE_ASKED.find(size => {

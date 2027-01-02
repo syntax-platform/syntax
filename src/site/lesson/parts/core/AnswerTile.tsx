@@ -35,26 +35,25 @@ export function lineOf(label: string): number {
   const long = [...drawn(label)].reduce((sum, letter) => sum + (maths && /[-=+<>]/.test(letter) ? 2.2 : label.includes('`') ? 1.1 : WIDE.test(letter) ? 1.45 : NARROW.test(letter) ? 0.6 : 1), 0)
   return Math.max(1, Math.round(long * 10) / 10)
 }
-/** How many answers stand side by side: two where the longest fits in half the width of a phone, three where there are
- *  three and it fits in a third, and else one under the other. `lead` is the room a sign before the words takes. With
- *  `beside`, a sign comes after words that stand in the middle, and no word may be broken to make room for it. */
-export function inRow(choices: readonly { label: string }[], lead = 0, beside = false): 1 | 2 | 3 {
+/** How many answers could stand side by side in a hand: two where the longest fits in half its width, three where there are
+ *  three and it fits in a third, and else one under the other. The sign comes after words that stand in the middle, and no
+ *  word may be broken to make room for it. `lead` is the room a sign before the words takes. */
+export function inRow(choices: readonly { label: string }[], lead = 0): 1 | 2 | 3 {
   const longest = Math.max(...choices.map(choice => lineOf(choice.label))) + lead
   // A number may fill its third. A word of four letters would be broken there.
-  if (choices.length === 3 && beside && choices.some(choice => !choice.label.includes('$') && /\p{L}{4}/u.test(choice.label))) return 1
-  if (choices.length === 3) return longest <= (beside ? 4.2 : 7) ? 3 : 1
-  if (beside && choices.some(choice => (choice.label.includes('$') ? [choice.label] : choice.label.split(/\s+/)).some(word => lineOf(word) > 10))) return 1
+  if (choices.length === 3) return longest <= 4.2 && !choices.some(choice => !choice.label.includes('$') && /\p{L}{4}/u.test(choice.label)) ? 3 : 1
+  if (choices.some(choice => (choice.label.includes('$') ? [choice.label] : choice.label.split(/\s+/)).some(word => lineOf(word) > 10))) return 1
   return choices.length % 2 === 0 && longest <= 13 ? 2 : 1
 }
 
 /** A few letters, a number, a word or two: written large in the middle. */
 const SHORT = 13
 
-/** In a hand answers stand one under the other, each as wide as the page, and take the height there is (fit.ts). Side by side
- *  they are only where a picture over them needs that height. */
-export function inHandRow(phone: boolean, needsHeight: boolean, across: 1 | 2 | 3, choices: readonly { label: string }[]) {
+/** Answers stand one under the other. Side by side they are only in a hand, where a picture over them needs the height. */
+export function rowsOf(choices: readonly { label: string }[], phone: boolean, needsHeight = false, lead = 0) {
+  const across = phone ? inRow(choices, lead) : 1
   const fills = phone && !needsHeight
-  return { 'data-in': fills ? 1 as const : across, 'data-fills': fills ? '' : undefined, 'data-across': fills && across > 1 ? across : undefined, 'data-short': fills && choices.every(choice => lineOf(choice.label) <= SHORT) ? '' : undefined }
+  return { 'data-in': needsHeight ? across : 1 as const, 'data-fills': fills ? '' : undefined, 'data-across': fills && across > 1 ? across : undefined, 'data-short': choices.every(choice => lineOf(choice.label) <= SHORT) ? '' : undefined }
 }
 
 export interface AnswerTileProps {

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { inHandRow, inRow, lineOf } from './AnswerTile'
+import { inRow, lineOf, rowsOf } from './AnswerTile'
 import { keepNumbers } from './Rich'
 
-const of = (labels: string[], lead = 0, beside = false) => inRow(labels.map(label => ({ label })), lead, beside)
+const of = (labels: string[], lead = 0) => inRow(labels.map(label => ({ label })), lead)
 
 describe('how many answers stand side by side', () => {
   it('counts a wide letter, and the space round a sign, for what they take', () => {
@@ -24,23 +24,23 @@ describe('how many answers stand side by side', () => {
     expect(of(['Eleven dogs', 'Two', 'Three', 'Four'], 4)).toBe(1)
   })
   it('breaks no word on a phone to make room for the sign after it', () => {
-    expect(of(['Red', 'Green', 'Blue'], 0, true)).toBe(1)
-    expect(of(['120°', '150°', '210°'], 0, true)).toBe(3)
-    expect(of(['30', 'total', '25'], 0, true)).toBe(1)
-    expect(of(['Photosynthesis', 'Digestion'], 0, true)).toBe(1)
-    expect(of(['About 1,120 N', '0 N'], 0, true)).toBe(2)
+    expect(of(['Red', 'Green', 'Blue'])).toBe(1)
+    expect(of(['120°', '150°', '210°'])).toBe(3)
+    expect(of(['30', 'total', '25'])).toBe(1)
+    expect(of(['Photosynthesis', 'Digestion'])).toBe(1)
+    expect(of(['About 1,120 N', '0 N'])).toBe(2)
   })
 })
 
-describe('answers in a hand', () => {
+describe('the rows of answers', () => {
   const three = ['1', '2', '3'].map(label => ({ label }))
   it('stand one under the other, large where they are short, and can go side by side again', () => {
-    expect(inHandRow(true, false, 3, three)).toEqual({ 'data-in': 1, 'data-fills': '', 'data-across': 3, 'data-short': '' })
-    expect(inHandRow(true, false, 1, [{ label: 'It takes up more room than water' }])['data-short']).toBeUndefined()
+    expect(rowsOf(three, true)).toEqual({ 'data-in': 1, 'data-fills': '', 'data-across': 3, 'data-short': '' })
+    expect(rowsOf([{ label: 'It takes up more room than water' }], true)['data-short']).toBeUndefined()
   })
-  it('stay side by side under a picture, and on a computer', () => {
-    expect(inHandRow(true, true, 3, three)['data-in']).toBe(3)
-    expect(inHandRow(false, false, 3, three)).toEqual({ 'data-in': 3, 'data-fills': undefined, 'data-across': undefined, 'data-short': undefined })
+  it('stand side by side under a picture, and never on a computer', () => {
+    expect(rowsOf(three, true, true)['data-in']).toBe(3)
+    expect(rowsOf(three, false)).toEqual({ 'data-in': 1, 'data-fills': undefined, 'data-across': undefined, 'data-short': '' })
   })
 })
 
