@@ -82,53 +82,82 @@ function upTo(line: Point[], part: number): Point[] {
   return out
 }
 
-function near(lines: Point[][], x: number, y: number, reach: number): boolean {
+/** Where a pixel stands on the icon's field. */
+const fieldOf = (pixel: number) => pixel - 1.5
+const pixelFrom = (field: number) => Math.max(0, Math.ceil(field + 1.5))
+const pixelTo = (field: number) => Math.min(SIDE - 1, Math.floor(field + 1.5))
+
+/** Marks the pixels a line comes near, looking only at those each piece of it can reach. */
+function drawLines(lines: Point[][], reach: number, on: Uint8Array): void {
   const most = reach * reach
   for (const line of lines)
     for (let i = line.length === 1 ? 0 : 1; i < line.length; i++) {
       const [ax, ay] = line[Math.max(0, i - 1)]!, [bx, by] = line[i]!
       const dx = bx - ax, dy = by - ay, long = dx * dx + dy * dy
-      const t = long ? Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy) / long)) : 0
-      const ex = ax + dx * t - x, ey = ay + dy * t - y
-      if (ex * ex + ey * ey < most) return true
+      const right = pixelTo(Math.max(ax, bx) + reach), foot = pixelTo(Math.max(ay, by) + reach)
+      for (let row = pixelFrom(Math.min(ay, by) - reach); row <= foot; row++)
+        for (let column = pixelFrom(Math.min(ax, bx) - reach); column <= right; column++) {
+          const x = fieldOf(column), y = fieldOf(row)
+          const t = long ? Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy) / long)) : 0
+          const ex = ax + dx * t - x, ey = ay + dy * t - y
+          if (ex * ex + ey * ey < most) on[row * SIDE + column] = INK
+        }
     }
-  return false
 }
 
-function inside(lines: Point[][], x: number, y: number): boolean {
-  let within = false
+/** Marks the pixels inside a closed shape: each of its sides turns over what stands left of it, and what is turned an odd number of times is inside. */
+function fillLines(lines: Point[][], on: Uint8Array): void {
   for (const line of lines)
     for (let i = 0, j = line.length - 1; i < line.length; j = i++) {
       const [ax, ay] = line[i]!, [bx, by] = line[j]!
-      if (ay > y !== by > y && x < (bx - ax) * (y - ay) / (by - ay) + ax) within = !within
+      const foot = pixelTo(Math.max(ay, by))
+      for (let row = pixelFrom(Math.min(ay, by)); row <= foot; row++) {
+        const y = fieldOf(row)
+        if (ay > y === by > y) continue
+        const side = (bx - ax) * (y - ay) / (by - ay) + ax
+        for (let column = 0; column < SIDE && fieldOf(column) < side; column++) on[row * SIDE + column]! ^= FILL
+      }
     }
-  return within
+}
+
+const INK = 2, FILL = 1
+/** Each part as it stands still, which is how most of them are in every frame. */
+const still = new WeakMap<Part, Uint8Array>()
+
+function pixelsOf(part: Part, at: number): Uint8Array | null {
+  const standing = readPath(part.d), lines = posed(standing, part.move, at)
+  if (!lines) return null
+  const known = lines === standing ? still.get(part) : undefined
+  if (known) return known
+  const on = new Uint8Array(SIDE * SIDE)
+  if (part.fill) fillLines(lines, on)
+  if (part.ink !== null) drawLines(lines, (part.wide ?? 2) / 2 + 0.04, on)
+  if (lines === standing) still.set(part, on)
+  return on
 }
 
 /**
  * Turns an icon made of lines into pixels, at one moment of its loop: 0 is how it stands still. It gives a code for each
- * pixel, which `paint` colours.
+ * pixel, which `paint` colours. Icons move while a page scrolls, so a frame has to cost next to nothing.
  */
 export function pixelize(icon: Icon, at = 0): Uint8Array {
-  const made = new Uint8Array(SIDE * SIDE), part = new Uint8Array(SIDE * SIDE)
+  const out = new Uint8Array(SIDE * SIDE), part = new Uint8Array(SIDE * SIDE)
   let n = 0
-  for (const { d, ink = 'white', fill, wide = 2, move } of icon) {
+  for (const one of icon) {
     n += 2
-    const lines = posed(readPath(d), move, at)
-    if (!lines) continue
-    for (let y = 0; y < SIDE; y++)
-      for (let x = 0; x < SIDE; x++) {
-        const px = x - 1.5, py = y - 1.5
-        if (ink && near(lines, px, py, wide / 2 + 0.04)) {
-          made[y * SIDE + x] = codeOf(ink, 1)
-          part[y * SIDE + x] = n
-        } else if (fill && inside(lines, px, py)) {
-          made[y * SIDE + x] = codeOf(fill, 1)
-          part[y * SIDE + x] = fill === ink ? n : n + 1
-        }
+    const on = pixelsOf(one, at)
+    if (!on) continue
+    const { ink = 'white', fill } = one
+    for (let i = 0; i < on.length; i++) {
+      if (on[i]! >= INK) {
+        out[i] = codeOf(ink!, 1)
+        part[i] = n
+      } else if (on[i]) {
+        out[i] = codeOf(fill!, 1)
+        part[i] = fill === ink ? n : n + 1
       }
+    }
   }
-  const out = made.slice()
   const of = (x: number, y: number) => (x < 0 || y < 0 || x >= SIDE || y >= SIDE ? 0 : part[y * SIDE + x]!)
   for (let y = 0; y < SIDE; y++)
     for (let x = 0; x < SIDE; x++) {
@@ -147,10 +176,14 @@ export function pixelize(icon: Icon, at = 0): Uint8Array {
 /** The pixels in colour, see-through where the icon is not. `dark` is the darkest of its course's colours. */
 export function paint(pixels: Uint8Array, dark: RGB): Uint8ClampedArray<ArrayBuffer> {
   const out = new Uint8ClampedArray(pixels.length * 4)
-  pixels.forEach((code, i) => {
-    if (code === CLEAR) return
-    const [r, g, b] = code < 3 ? dark : RAMPS[STUFFS[Math.floor((code - 3) / 3)]!][(code - 3) % 3]!
-    out.set([r, g, b, code === SHADOW ? 110 : 255], i * 4)
-  })
+  for (let i = 0; i < pixels.length; i++) {
+    const code = pixels[i]!
+    if (code === CLEAR) continue
+    const colour = code < 3 ? dark : RAMPS[STUFFS[Math.floor((code - 3) / 3)]!][(code - 3) % 3]!
+    out[i * 4] = colour[0]
+    out[i * 4 + 1] = colour[1]
+    out[i * 4 + 2] = colour[2]
+    out[i * 4 + 3] = code === SHADOW ? 110 : 255
+  }
   return out
 }
