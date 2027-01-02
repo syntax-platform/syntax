@@ -14,8 +14,10 @@ export function difference(got: string, wanted: string): { from: number; got: nu
   let back = 0
   while (back < least - from && got[got.length - 1 - back] === wanted[wanted.length - 1 - back]) back++
   if (!from && !back) return null
-  while (from && !/\s/.test(got[from - 1]!)) from--
-  while (back && !/\s/.test(got[got.length - back]!)) back--
+  const ends = (letter: string | undefined) => !letter || /\s/.test(letter)
+  // A word that is the same in both is whole where it ends in both.
+  if (!ends(got[from]) || !ends(wanted[from])) while (from && !ends(got[from - 1])) from--
+  if (!ends(got.at(-1 - back)) || !ends(wanted.at(-1 - back))) while (back && !ends(got[got.length - back])) back--
   return { from, got: got.length - back, wanted: wanted.length - back }
 }
 

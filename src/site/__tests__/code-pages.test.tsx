@@ -193,6 +193,14 @@ describe('code with one button', () => {
     expect(screen.getByTestId('lesson-action').textContent).toBe('Continue')
   })
 
+  it('stays where it is while a finger is on the Run over the keyboard', async () => {
+    open('write-code')
+    const field = await screen.findByTestId('code-input')
+    act(() => field.focus())
+    fireEvent.pointerDown(screen.getByTestId('code-run-typing'))
+    expect(fireEvent.mouseDown(screen.getByTestId('code-run-typing')), 'Safari takes the focus away, and the row with it').toBe(false)
+  })
+
   it('says where the program stopped, and no more', async () => {
     ran.mockImplementation((_, code) => ({ ...tried(code, ''), stopped: { name: 'SyntaxError', message: '', line: 2 }, tests: [] }))
     open('write-code')
@@ -346,6 +354,8 @@ describe('code with one button', () => {
     expect(difference('Total: 7', 'Total: 12')).toEqual({ from: 7, got: 8, wanted: 9 })
     expect(difference('Yes', 'Yes!')).toEqual({ from: 0, got: 3, wanted: 4 })
     expect(difference('Score:\n10 + 5', 'Score:\n15')).toEqual({ from: 7, got: 13, wanted: 9 })
+    expect(difference('Largest: 91', 'Largest: 91\nAverage: 72.0')).toEqual({ from: 11, got: 11, wanted: 25 })
+    expect(difference('b', 'a b')).toEqual({ from: 0, got: 0, wanted: 2 })
     expect(difference('No', 'Yes!')).toBeNull()
   })
 })
