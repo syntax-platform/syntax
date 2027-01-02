@@ -247,16 +247,15 @@ describe('a program above a question', () => {
   beforeEach(() => { localStorage.clear(); stepsOf.mockReset(); stepsOf.mockResolvedValue(ran) })
   afterEach(() => cleanup())
 
-  it('gives nothing away before Check, runs when it is checked, and is empty again for another try', async () => {
+  it('runs for a right answer, and after a wrong one prints nothing, because that would say the right one', async () => {
     ask()
     answer('Two lines')
     await waitFor(() => expect(stepsOf).toHaveBeenCalled())
     expect(onScreen()).toEqual([])
     fireEvent.click(action())
     await waitFor(() => expect(action().textContent).toContain('Try Again'))
-    expect(onScreen()).toEqual(['Thank you'])
+    expect(onScreen()).toEqual([])
     fireEvent.click(action())
-    await waitFor(() => expect(onScreen()).toEqual([]))
     answer('One line')
     fireEvent.click(action())
     await waitFor(() => expect(action().textContent).toContain('Continue'))

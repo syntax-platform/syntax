@@ -68,7 +68,7 @@ export function checkCode(raw: unknown): Checked<WriteCodeInput> {
           ? `In tests[${at}], ${test.run ? `\`${test.run}\`` : 'the program'} gives \`${result.got}\`${result.type && result.type !== 'other' ? ` (${result.type === 'string' ? 'text' : result.type})` : ''} with the solution, and the test expects ${JSON.stringify(test.gives)}.`
           : test?.prints !== undefined && result?.printed != null
             ? `In tests[${at}], the solution prints:\n${lines(result.printed)}\nand the test expects:\n${lines(test.prints)}`
-            : `The solution does not pass tests[${at}]. ${run.note.replace(/^\d+ of \d+ tests pass\. /, '')}`)
+            : `The solution does not pass tests[${at}]. ${run.note}`)
   }
   if (runCode(input, input.code).right) return refuse('code', 'code-already-right', 'The starting code already passes every test, so there is nothing to write.')
   return { ok: true, input: { ...input, worked: { ran: codeSignature(input) } } }

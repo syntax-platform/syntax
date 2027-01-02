@@ -10,6 +10,9 @@ const WHOLE = 200
 /** Lines somebody wrote apart are run together only when they are this short. */
 const WHOLE_LINES = 110
 
+/** Lines that each say something of their own: a list, or one formula under another. */
+const LISTED = /^\s*(?:(?:\d+[.)]|[-*•])\s+\S.*|\$[^$]+\$[.,;]?)\s*$/gmu
+
 /** Up to this many letters a question by itself beside its picture is a headline. */
 const HEADLINE = 60
 
@@ -33,7 +36,8 @@ export function partedQuestion(text: string, before = ''): Parted {
   }
   const { setting, ask, after } = askedOf(text)
   const whole = [before, setting, ask, after].filter(Boolean).join(' ').replace(/\s*\n+\s*/g, ' ')
-  if (plain(whole).length <= (/\n/.test(before.trim() + text.trim()) ? WHOLE_LINES : WHOLE)) return { told: '', ask: whole, under: '' }
+  const listed = (before.match(LISTED)?.length ?? 0) > 1
+  if (!listed && plain(whole).length <= (/\n/.test(before.trim() + text.trim()) ? WHOLE_LINES : WHOLE)) return { told: '', ask: whole, under: '' }
   return { told: [before, setting].filter(Boolean).join('\n'), ask, under: after }
 }
 

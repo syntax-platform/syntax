@@ -1,5 +1,5 @@
-// Write code and run it. Run is free and shows what the program prints and which tests pass. Check runs it once
-// more and judges it. The learner's part stands out from the code that is fixed around it.
+// A program the learner writes, on the same paper as every program, with the lesson's one button to run it. Running is free:
+// it shows what the program printed and what came of each thing it was tried with. Only the learner's own is judged.
 import { useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type ComponentType, type CSSProperties, type ReactNode } from 'react'
 import { Download, Play, RotateCcw, Undo2 } from 'lucide-react'
 import type { PageDoc } from '@syntax-platform/course'
@@ -14,11 +14,11 @@ import { Question } from '../core/Question'
 import { Rich } from '../core/Rich'
 import type { CodeEditorProps, EditorHandle } from './CodeEditor'
 import { Asking } from './Asking'
-import { CodeView } from './CodeView'
 import { asksSomething } from './runnable'
-import { Output } from './Output'
+import { Console, Program } from './Console'
+import { lineCount, longestLine } from './lines'
+import { hasOutput, Output } from './Output'
 import { keepsKeyboard, piecesFor } from './pieces'
-import { Tests } from './Tests'
 import { useLessonTyping } from './useLessonTyping'
 import { useTitle, WebView } from './WebView'
 
@@ -44,6 +44,9 @@ function useEditor(): Editor | null {
   return editor
 }
 
+/** The program before it can be written in, and what is fixed round a plain box. */
+const Still = ({ code, language }: { code: string; language: WriteCodeInput['language'] }) => <Program input={{ language, code, holes: NO_HOLES }} put={NO_HOLES} />
+
 function BasicEditor({ ref, above, below, code, readOnly, language, labelledBy, onChange, onFocus }: CodeEditorProps) {
   const [text, setText] = useState(code)
   const box = useRef<HTMLTextAreaElement>(null)
@@ -54,11 +57,11 @@ function BasicEditor({ ref, above, below, code, readOnly, language, labelledBy, 
   useImperativeHandle(ref, (): EditorHandle => ({ focus: () => box.current?.focus(), replace: write, type: piece => write(text + piece), blur: () => box.current?.blur() }))
   return (
     <>
-      {above ? <CodeView code={above} language={language} /> : null}
+      {above ? <Still code={above} language={language} /> : null}
       <textarea ref={box} className="sx-code-basic" data-testid="code-input" aria-labelledby={labelledBy} value={text} readOnly={readOnly}
         rows={text.split('\n').length + 1} spellCheck={false} autoCapitalize="off" autoCorrect="off" onChange={event => write(event.target.value)}
         onFocus={() => onFocus(true)} onBlur={() => onFocus(false)} />
-      {below ? <CodeView code={below} language={language} /> : null}
+      {below ? <Still code={below} language={language} /> : null}
     </>
   )
 }
@@ -85,7 +88,6 @@ export function WriteCodePage({ page, context }: { page: PageDoc; context: PageC
   /** The code they have run so, and may check. */
   const [played, setPlayed] = useState<string | null>(null)
   const [typing, setTyping] = useState(false)
-  const output = useRef<HTMLDivElement>(null)
   const [wasReset, setWasReset] = useState<string | null>(null)
 
   // What the lesson has been told. When its answer differs from this, the lesson changed it: Show Answer, or Start Over.
@@ -229,13 +231,15 @@ export function WriteCodePage({ page, context }: { page: PageDoc; context: PageC
   }, [beforeCheck, web])
 
   const source = useMemo(() => wholeCode(input, code), [code, input])
-  /** The lines a finished program takes. They have their room before they are written. */
-  const lines = useMemo(() => Math.max(...[input.code, input.solution].map(part => wholeCode(input, part).split('\n').length)), [input])
+  /** What a finished program takes has its room before it is written. */
+  const size = useMemo(() => {
+    const both = [input.code, input.solution].map(part => wholeCode(input, part))
+    return { '--count': Math.max(...both.map(lineCount)), '--letters': Math.max(...both.map(longestLine)) } as CSSProperties
+  }, [input])
   const pieces = useMemo(() => piecesFor(input.language, source), [input.language, source])
   /** What is on the screen is the learner's own game, unless the answer was shown since. */
   const playing = game && !(over && game.code !== code) ? game : null
   const stale = playing ? playing.code !== code : !!run && run.code !== code
-  const shown = live ?? (over && !(run?.right && !stale) ? { printed: [], tests: [] } : run)
   const line = run && !stale && !live ? lineToMark(run) : null
   const cause = run?.stopped ?? run?.tests.find(test => test.stopped)?.stopped ?? null
   const why = run && cause ? stoppedInWords(cause, wholeCode(input, run.code), input.language) : ''
@@ -245,61 +249,52 @@ export function WriteCodePage({ page, context }: { page: PageDoc; context: PageC
     <button type="button" className="sx-code-plain" data-testid="code-play" onClick={play}><Play aria-hidden="true" />Run</button>
   ) : null
   const terminal = playing ? <Asking key={playing.at} code={wholeCode(input, playing.code)} focus onRun={done => onPlayed(playing.code, done)} /> : null
-  const reset = over ? runIt : wasReset !== null && atStart ? (
-    <button type="button" className="sx-code-plain" data-testid="code-reset" onClick={() => { editor.current?.replace(wasReset); setWasReset(null) }}><Undo2 aria-hidden="true" />Undo Reset</button>
-  ) : (
-    <button type="button" className="sx-code-plain" data-testid="code-reset" disabled={atStart} onClick={() => { setWasReset(code); editor.current?.replace(input.code) }}><RotateCcw aria-hidden="true" />Reset</button>
+  const undo = atStart && wasReset !== null
+  const reset = over || (atStart && !undo) ? null : (
+    <button type="button" className="sx-code-reset" data-testid="code-reset" aria-label={undo ? 'Undo Reset' : 'Reset'} title={undo ? 'Undo Reset' : 'Reset'} onClick={() => {
+      setWasReset(undo ? null : code)
+      editor.current?.replace(undo ? wasReset! : input.code)
+    }}>{undo ? <Undo2 aria-hidden="true" /> : <RotateCcw aria-hidden="true" />}</button>
   )
 
   const root = useRef<HTMLDivElement>(null)
   useLessonTyping(root, 'code', typing && !over)
   const phone = usePhone()
-  // On a phone the output may be under what is seen.
+  // On a phone what it did comes under the program, and may be under what is seen.
   useEffect(() => {
-    const shown = run && lessonRuns && phone ? root.current?.querySelector('.sx-code-result') : null
+    const shown = run && phone ? root.current?.querySelector('.sx-output-place') : null
     const page = shown?.closest('.sx-lesson-stage')
     if (shown && page) goesDown(page, shown.getBoundingClientRect().bottom - page.getBoundingClientRect().bottom + 12)
   // Once for each run.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [run])
 
-  return (
-    <div ref={root} className="sx-code-page sx-code-write sx-part" data-testid="page-write-code" data-one={web ? 'web' : lessonRuns ? '' : undefined} data-typing={(typing && !over) || undefined}>
-      <Question id={id} teach={input.teach} text={input.prompt} />
-      <div className="sx-code-edit" style={{ '--lines': lines } as CSSProperties} data-mark={evaluation === 'incorrect-retry' ? 'again' : evaluation === 'correct' ? 'right' : undefined}>
+  const did = { tests: input.tests, run, live: live?.printed ?? null, over, failed, played: terminal }
+  const paper = (
+    <div className="sx-run sx-code-edit" style={size} data-part={input.above || input.below ? '' : undefined} data-mark={evaluation === 'incorrect-retry' ? 'again' : evaluation === 'correct' ? 'right' : undefined}>
+      <Console output={!web && hasOutput(did) ? <Output language={input.language} {...did} stale={stale} line={line} why={why}>{over ? runIt : null}</Output> : null}>
         {CodeEditor ? (
           <CodeEditor ref={editor} language={input.language} above={input.above} below={input.below} code={code} notes={input.notes ?? NONE}
             readOnly={over} stopped={stopped} sayWhy={evaluation !== 'incorrect-retry'} labelledBy={id}
             onChange={onCode} onRun={press} onFocus={setTyping} />
-        ) : <CodeView code={source} language={input.language} />}
-        {web ? null : lessonRuns ? (
-          <Output language={input.language} tests={input.tests} run={run} live={live?.printed ?? null} over={over} stale={stale} failed={failed} line={line} why={why} played={terminal}>{reset}</Output>
-        ) : (
-          <>
-            <div className="sx-code-bar">
-              <Key size="small" width="words" tone="quiet" data-testid="code-run" aria-keyshortcuts="Meta+Enter Control+Enter" aria-disabled={over || undefined} onClick={press}>
-                <span className="sx-code-run"><Play aria-hidden="true" />Run</span>
-              </Key>
-              {reset}
-            </div>
-            <div ref={output} className="sx-code-output" data-testid="code-output" data-stale={stale || undefined} role="log" aria-label="Output">
-              {terminal ?? (failed && !live ? <p className="sx-code-end">The code could not be run. Check your connection, then press Run again.</p> : !shown || (over && !shown.printed.length && !run) ? <p className="sx-code-idle">{over ? 'Every test passes.' : 'Run it to see what it prints.'}</p> : (
-                <>
-                  {shown.printed.length ? <pre>{shown.printed.join('\n')}</pre> : null}
-                  {run && !live ? (
-                    <>
-                      {run.more ? <p className="sx-code-idle">The rest is left out.</p> : null}
-                      {run.stopped ? <p className="sx-code-end">{line ? `It stopped on line ${line}.` : <Rich text={why} />}</p>
-                        : !run.printed.length ? <p className="sx-code-idle">It ran, and printed nothing.</p> : null}
-                    </>
-                  ) : null}
-                </>
-              ))}
-            </div>
-          </>
+        ) : <Still code={source} language={input.language} />}
+        {reset}
+        {web || lessonRuns ? null : (
+          <div className="sx-code-bar">
+            <Key size="small" width="words" tone="quiet" data-testid="code-run" aria-keyshortcuts="Meta+Enter Control+Enter" aria-disabled={over || undefined} onClick={press}>
+              <span className="sx-code-run"><Play aria-hidden="true" />Run</span>
+            </Key>
+          </div>
         )}
-      </div>
-      {web ? <WebOutput source={source}>{over ? savePage(source) : reset}</WebOutput> : lessonRuns ? null : <Tests language={input.language} tests={input.tests} results={shown?.tests ?? []} allPass={over} stale={stale && !live && !over} />}
+      </Console>
+    </div>
+  )
+
+  return (
+    <div ref={root} className={web ? 'sx-code-page sx-code-write sx-part' : 'sx-page-choose sx-lesson-group sx-one'} data-testid="page-write-code" data-writes="" data-typing={(typing && !over) || undefined}>
+      <Question id={id} teach={input.teach} text={input.prompt} />
+      {web ? paper : <div className="sx-page-figure">{paper}</div>}
+      {web ? <WebOutput source={source}>{over ? savePage(source) : null}</WebOutput> : null}
       {over ? null : (
         <div className="sx-code-thumb">
           <div className="sx-code-pieces" role="toolbar" aria-label="Pieces of Code">
@@ -311,7 +306,6 @@ export function WriteCodePage({ page, context }: { page: PageDoc; context: PageC
           <Key size="small" width="words" data-testid="code-run-typing" onClick={() => {
             editor.current?.blur()
             press()
-            requestAnimationFrame(() => output.current?.scrollIntoView?.({ block: 'nearest' }))
           }}><span className="sx-code-run">{web || (lessonRuns && asks && !firstRun) ? 'Check' : <><Play aria-hidden="true" />Run</>}</span></Key>
         </div>
       )}
@@ -320,6 +314,7 @@ export function WriteCodePage({ page, context }: { page: PageDoc; context: PageC
 }
 
 const NONE: [] = []
+const NO_HOLES: [] = []
 
 /** A whole page is theirs to keep: a file any browser opens. An AI's window lets no file out. */
 const savePage = (source: string) => /<html\b/i.test(source) && window.top === window ? (

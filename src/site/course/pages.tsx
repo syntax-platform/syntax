@@ -143,7 +143,7 @@ function ChooseOnePage({ page, context }: { page: PageDoc; context: PageContext 
   const id = useId()
   const group = useRef<HTMLDivElement>(null)
   const figures = before.filter(item => !('text' in item))
-  const lines = figures.flatMap(item => ('figure' in item && item.figure.type === 'code' ? item.figure.code.split('\n') : []))
+  const lines = figures.flatMap(item => ('figure' in item && (item.figure.type === 'code' || item.figure.type === 'program') ? item.figure.code.split('\n') : []))
   const looks = input.choices.map(choice => (own ? (choice.id === last ? 'again' : 'quiet') : choiceLook(choice.id, input, context)))
   const closed = looks.map(look => look !== undefined && look !== 'picked')
   // One stop for Tab: the picked answer, else the first that can still be picked.
@@ -186,7 +186,7 @@ function ChooseOnePage({ page, context }: { page: PageDoc; context: PageContext 
   return (
     <div className="sx-page-choose sx-lesson-group sx-one" data-keeps={graphs && input.prompt.length < 130 ? '' : undefined} data-testid="page-choose-one">
       <Question id={id} text={input.prompt} before={wordsOf(before)} />
-      {figures.length ? <div className={seen ? 'sx-page-view sx-lesson-view' : 'sx-page-figure'} data-low={lowOf(figures)} style={{ '--code-letters': lines.length ? Math.max(12, ...lines.map(line => line.length)) : undefined } as CSSProperties}>{figures.map((item, index) => <Content key={index} item={item} drawn={drawn} asked={context} />)}</div> : null}
+      {figures.length ? <div className={seen ? 'sx-page-view sx-lesson-view' : 'sx-page-figure'} data-low={lowOf(figures)} style={{ '--code-letters': lines.length ? Math.max(12, ...lines.map(line => line.length)) : undefined } as CSSProperties}>{figures.map((item, index) => <Content key={index} item={item} drawn={drawn} asked={askedOver(page, context)} />)}</div> : null}
       {graphs ? (
         <div className="sx-lesson-view sx-graph-answers">
           <div ref={group} data-of={graphs.length} style={glad} role="radiogroup" aria-labelledby={id} onKeyDown={onKeyDown}>
@@ -355,8 +355,11 @@ function useOwnFirst(evaluation: PageAnswer['evaluation'], drawable: boolean): b
   return own
 }
 
-/** `asked` is the question it stands above, where a program waits for Check. */
-function Content({ item, drawn, asked }: { item: PageContent; drawn: Drawn; asked?: PageContext }) {
+/** The question something stands above, and whether what is answered now is right. */
+type Asked = PageContext & { right: boolean }
+
+/** A program above a question waits for Check. */
+function Content({ item, drawn, asked }: { item: PageContent; drawn: Drawn; asked?: Asked }) {
   if ('text' in item) return <Facts text={item.text} />
   if ('motion' in item) return (
     <div data-picture data-testid="page-graph"><DesignedGraph id={item.motion} /></div>
@@ -365,7 +368,7 @@ function Content({ item, drawn, asked }: { item: PageContent; drawn: Drawn; aske
   if ('figure' in item) {
     const { figure } = item
     if (figure.type === 'drawing') return <DrawingFigure picture={figure} {...drawn} />
-    if (figure.type === 'program') return <PartTokens>{asked ? <AskedProgram figure={figure} context={asked} /> : <ProgramView figure={figure} lit={drawn.lit} />}</PartTokens>
+    if (figure.type === 'program') return <PartTokens>{asked ? <AskedProgram figure={figure} context={asked} right={asked.right} /> : <ProgramView figure={figure} lit={drawn.lit} />}</PartTokens>
     return figure.type === 'number-line' ? <NumberLineView line={figure} {...drawn} /> : <PartTokens><FigureView figure={figure} {...drawn} /></PartTokens>
   }
   return <GraphPicture plot={item.plot} answer={item.answer} {...drawn} context={asked} />
@@ -386,7 +389,11 @@ const lowOf = (items: readonly PageContent[]) => {
 }
 
 /** Where the learner's own code is what Check runs, a program above it only stands there. */
-const askedOver = (page: PageDoc, context: PageContext) => (siteLessonTypes.get(page.kind)?.question && page.kind !== 'run-code' && page.kind !== 'write-code' && !fillsLesson(page.kind) ? context : undefined)
+const askedOver = (page: PageDoc, context: PageContext): Asked | undefined => {
+  const question = siteLessonTypes.get(page.kind)?.question
+  const { value } = context.answer
+  return question && page.kind !== 'run-code' && page.kind !== 'write-code' && !fillsLesson(page.kind) ? { ...context, right: value !== undefined && question.judge(page.input, value)?.outcome === 'right' } : undefined
+}
 
 /** How tall a drawing on a graph is for its width, so that a phone gives it no more room than that. */
 const drawnShape = ([item]: PageContent[]) =>

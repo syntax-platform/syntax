@@ -75,3 +75,6 @@ export function withChange(code: string, placed: readonly PlacedNote[], index: n
     }),
   }
 }
+
+export const lineCount = (code: string) => code.split('\n').length
+export const longestLine = (code: string) => Math.max(...code.split('\n').map(line => line.length))

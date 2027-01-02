@@ -51,3 +51,9 @@ it('keeps lines somebody wrote apart, unless they are few words', () => {
 it('keeps what names a figure right over it', () => {
   expect(partedQuestion('Which row is wrong?', 'The table `orders`:')).toEqual({ told: '', ask: 'Which row is wrong?', under: 'The table `orders`:' })
 })
+
+it('keeps worked lines over a question as lines, however short they are', () => {
+  const steps = '1. $5x = 20$\n2. $x = 15$'
+  expect(partedQuestion('Which line is wrong?', steps)).toEqual({ told: steps, ask: 'Which line is wrong?', under: '' })
+  expect(partedQuestion('What was done?', '$5x = 20$\n$x = 4$').told).toBe('$5x = 20$\n$x = 4$')
+})
