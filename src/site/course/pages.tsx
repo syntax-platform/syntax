@@ -9,7 +9,7 @@ import { Above, Facts, Question, type AboveParts } from '../lesson/parts/core/Qu
 import { Rich } from '../lesson/parts/core/Rich'
 import { LessonWords } from '../lesson/parts/core/LessonWords'
 import { plain } from '@syntax-platform/course/parts/core/text'
-import { AnswerTile, inHandRow, inRow, lineOf, type TileLook } from '../lesson/parts/core/AnswerTile'
+import { AnswerTile, lineOf, rowsOf, type TileLook } from '../lesson/parts/core/AnswerTile'
 import { usePhone } from '../ui/useMedia'
 import { stacked } from '../lesson/parts/core/fractions'
 import { useGlad } from '../lesson/parts/core/glad'
@@ -144,8 +144,8 @@ function ChooseOnePage({ page, context }: { page: PageDoc; context: PageContext 
   const stop = Math.max(0, looks.includes('picked') ? looks.indexOf('picked') : closed.indexOf(false))
   const seen = figures.some(isSeen)
   const phone = usePhone()
-  const beside = inHandRow(phone, seen || lines.length > CODE_OVER_STACK || figures.length > (lines.length ? 1 : 0), inRow(input.choices, 0, phone), input.choices)
-  const across = graphs ? 2 : beside['data-in']
+  const rows = rowsOf(input.choices, phone, seen || lines.length > CODE_OVER_STACK || figures.length > (lines.length ? 1 : 0))
+  const across = graphs ? 2 : rows['data-in']
   const glad = useGlad(context.answer.evaluation === 'correct')
   const pick = (index: number) => {
     if (!closed[index]) context.setAnswer({ value: input.choices[index]!.id, evaluation: 'unsubmitted' })
@@ -199,7 +199,7 @@ function ChooseOnePage({ page, context }: { page: PageDoc; context: PageContext 
             ))}
           </div>
         </div>
-      ) : <div ref={group} className="sx-page-choices" {...beside} style={{ ...glad, '--longest': Math.max(...input.choices.map(choice => lineOf(choice.label))) } as CSSProperties} role="radiogroup" aria-labelledby={id} onKeyDown={onKeyDown}>
+      ) : <div ref={group} className="sx-page-choices" {...rows} style={{ ...glad, '--longest': Math.max(...input.choices.map(choice => lineOf(choice.label))) } as CSSProperties} role="radiogroup" aria-labelledby={id} onKeyDown={onKeyDown}>
         {input.choices.map((choice, index) => {
           const look = looks[index]
           return (
@@ -297,7 +297,7 @@ export function useCodeButton(page: PageDoc | undefined): 'Run' | 'Check' | null
   return (page.input as { language?: string }).language === 'html' ? 'Check' : oneButton ? 'Run' : null
 }
 
-export function pageContext(state: LessonReading, send: (action: LessonAction) => void, host: Pick<PageContext, 'cue' | 'beforeCheck' | 'press' | 'onTurn' | 'onOwn' | 'onSide' | 'onFoot' | 'onMarks' | 'earlier' | 'hint'> = {}): PageContext {
+export function pageContext(state: LessonReading, send: (action: LessonAction) => void, host: Pick<PageContext, 'cue' | 'beforeCheck' | 'press' | 'onTurn' | 'onOwn' | 'onSide' | 'onWord' | 'onFoot' | 'onMarks' | 'earlier' | 'hint'> = {}): PageContext {
   return {
     ...host,
     answer: {

@@ -74,7 +74,7 @@ export const SITE_PAGE = {
 export const OWN_QUIZ = {
   prompt: 'Make a quiz about something you like. Ask one question, then reply to a right answer and to a wrong one.', language: 'python', code: '# Your quiz goes here',
   solution: 'answer = input("What do cats drink? ")\nif answer == "water":\n    print("Yes!")\nelse:\n    print("No, water.")',
-  tests: [{ types: ['7'] }], why: 'Press Play It and answer it, or hand it to a friend. This quiz is yours.',
+  tests: [{ types: ['7'] }], why: 'It asks, waits, and replies to what is typed. Hand it to a friend: this quiz is yours.',
 }
 export const OWN_SITE = {
   prompt: 'Make a page about something you like: a heading, a sentence and a list of three things.', language: 'html', above: '<!DOCTYPE html>\n<html>\n<head>\n  <title>My page</title>\n</head>\n<body>', code: '<!-- Your page goes here -->', below: '</body>\n</html>',

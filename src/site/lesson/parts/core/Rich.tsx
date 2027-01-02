@@ -77,7 +77,8 @@ export function Rich({ text, full, asks }: { text: string; full?: boolean; asks?
   // A comma or full stop stays on the line of the formula or code it closes.
   const closing = all.map((piece, i) => {
     const before = all[i - 1]
-    return piece.kind === 'words' && i - 1 !== own && (before?.kind === 'maths' || before?.kind === 'code') && before.body.length <= HELD ? CLOSES.exec(piece.body)?.[0] ?? '' : ''
+    if (i > 0 && i - 1 === own) return piece.kind === 'words' ? /^[?!]/.exec(piece.body)?.[0] ?? '' : ''
+    return piece.kind === 'words' && (before?.kind === 'maths' || before?.kind === 'code') && before.body.length <= HELD ? CLOSES.exec(piece.body)?.[0] ?? '' : ''
   })
   const wordsAt = (i: number) => (all[i]?.kind === 'words' ? all[i].body : '')
   const held = (i: number, drawn: ReactNode) => (closing[i + 1] ? <span key={i} style={{ whiteSpace: 'nowrap' }}>{drawn}{closing[i + 1]}</span> : drawn)
@@ -85,8 +86,8 @@ export function Rich({ text, full, asks }: { text: string; full?: boolean; asks?
     <>
       {all.map((piece, i) => {
         if (piece.kind === 'maths') {
-          // Its full stop is left out: the line ends by itself.
-          if (i === own) return <span key={i} className="sx-maths sx-maths-own" dangerouslySetInnerHTML={{ __html: drawnMaths(`\\displaystyle ${piece.body}`) }} />
+          // Its full stop is left out: the line ends by itself. A question keeps its mark.
+          if (i === own) return <span key={i} className="sx-maths-own"><span className="sx-maths" dangerouslySetInnerHTML={{ __html: drawnMaths(`\\displaystyle ${piece.body}`) }} />{closing[i + 1]}</span>
           const html = drawnMaths(asks ? `\\displaystyle \\boldsymbol{${piece.body}}` : full ? `\\displaystyle ${piece.body}` : piece.body)
           return held(i, <span key={i} className="sx-maths" data-short={piece.body.length <= HELD || undefined} dangerouslySetInnerHTML={{ __html: html }} />)
         }
@@ -94,7 +95,7 @@ export function Rich({ text, full, asks }: { text: string; full?: boolean; asks?
         if (piece.kind === 'stress') return <em key={i}>{keepNumbers(piece.body)}</em>
         if (piece.kind === 'term') return <dfn key={i} title={piece.definition} aria-label={`${piece.body}. ${piece.definition}`}>{piece.body}</dfn>
         if (piece.kind === 'code') return held(i, <Code key={i} before={wordsAt(i - 1)} after={wordsAt(i + 1)}>{piece.body}</Code>)
-        return <span key={i}>{keepNumbers(i - 1 === own ? piece.body.replace(/^[.,]?\s*/, '') : piece.body.slice(closing[i]!.length))}</span>
+        return <span key={i}>{keepNumbers(i > 0 && i - 1 === own ? piece.body.replace(/^[.,?!]?\s*/, '') : piece.body.slice(closing[i]!.length))}</span>
       })}
     </>
   )

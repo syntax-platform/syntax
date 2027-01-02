@@ -6,7 +6,7 @@ import { holeOptions, withHoles, type PageDoc, type RunCodeAnswer, type RunCodeI
 import { logWarn } from '../../../core/log'
 import type { PageContext } from '../../../course/pageTypes'
 import { usePhone } from '../../../ui/useMedia'
-import { AnswerTile, inHandRow, inRow, lineOf, type TileLook } from '../core/AnswerTile'
+import { AnswerTile, lineOf, rowsOf, type TileLook } from '../core/AnswerTile'
 import { useGlad } from '../core/glad'
 import { Question } from '../core/Question'
 import { Again, apart, Console, Output, Program, sized } from './Console'
@@ -196,7 +196,6 @@ export function RunCodePage({ page, context }: { page: PageDoc; context: PageCon
   const options = holeOptions(input.holes[hole]!)
   const picked = put[hole] ?? null
   const choices = options.map(says => ({ label: `\`${says}\`` }))
-  const row = phone ? inHandRow(true, true, inRow(choices, 0, true), choices) : { 'data-in': 1 as const }
   const lookOf = (says: string): TileLook | undefined => {
     const right = says === input.holes[hole]!.answer
     if (!judged) return says === picked ? 'picked' : undefined
@@ -228,7 +227,7 @@ export function RunCodePage({ page, context }: { page: PageDoc; context: PageCon
           </Console>
         </div>
       </div>
-      <div key={hole} className="sx-page-choices" {...row} style={{ ...glad, '--longest': Math.max(...choices.map(choice => lineOf(choice.label))) } as CSSProperties} role="radiogroup" aria-label={input.holes.length > 1 ? `Hole ${hole + 1}` : undefined} aria-labelledby={input.holes.length > 1 ? undefined : id} onKeyDown={onKey}>
+      <div key={hole} className="sx-page-choices" {...rowsOf(choices, phone, phone)} style={{ ...glad, '--longest': Math.max(...choices.map(choice => lineOf(choice.label))) } as CSSProperties} role="radiogroup" aria-label={input.holes.length > 1 ? `Hole ${hole + 1}` : undefined} aria-labelledby={input.holes.length > 1 ? undefined : id} onKeyDown={onKey}>
         {options.map((says, i) => {
           const look = lookOf(says)
           return <AnswerTile key={says} role="radio" look={look} checked={says === picked} closed={moving || (look !== undefined && look !== 'picked')} tabIndex={i === stop ? 0 : -1} testId={`run-option-${i + 1}`} onPress={() => { context.cue?.('select'); fill(says) }} label={choices[i]!.label} />

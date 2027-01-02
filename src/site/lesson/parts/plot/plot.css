@@ -271,7 +271,6 @@
   .sx-lesson-column:not([data-side='top']) .sx-lesson-group.sx-one:has(> .sx-lesson-view .sx-plot:is([data-figure], [data-live])) > * { grid-column: var(--words-at); align-self: start; }
   .sx-lesson-column:not([data-side='top']) .sx-lesson-group.sx-one:has(.sx-plot:is([data-figure], [data-live])) > .sx-lesson-view { grid-column: var(--picture-at); align-self: stretch; height: auto; min-height: min(var(--high, 100vh), var(--lesson-view-most)); }
   .sx-lesson-column:not([data-side='top']) .sx-lesson-group.sx-one:has(.sx-plot:is([data-figure], [data-live])) > :not(.sx-question, .sx-lesson-view) { grid-row: 3; margin-top: 28px; }
-  .sx-lesson-column:not([data-side='top']) .sx-lesson-group.sx-one:has(.sx-plot:is([data-figure], [data-live])) > .sx-page-choices[data-in='3'] { grid-template-columns: minmax(0, 1fr); }
   .sx-lesson-page .sx-lesson-group.sx-lesson-group:has(> .sx-lesson-view .sx-plot:is([data-figure], [data-live])) { grid-template-rows: minmax(0, 1fr) auto auto minmax(0, 1fr); }
   .sx-lesson-group:has(> .sx-lesson-view .sx-plot:is([data-figure], [data-live])) > .sx-question { grid-row: 2; }
   .sx-lesson-group:has(> .sx-lesson-view .sx-plot:is([data-figure], [data-live])) > .sx-part { grid-row: 3; margin-top: 28px; }
