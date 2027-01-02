@@ -6,7 +6,7 @@ import { explanationsIn } from './plan.js'
 import { proseOf, saidIn, TELLING, wordCount } from './said.js'
 import { answerIn } from './craft.js'
 
-export { repliesOn, replyMarks, withReplies, type Resaid } from './replies.js'
+export { mendsLine, repliesOn, replyMarks, withReplies, type Resaid } from './replies.js'
 
 /** One explanation said again: the whole page, and what was wrong with it. A good page is not sent. */
 export interface Looked { at: number; page: string; wrong?: string }

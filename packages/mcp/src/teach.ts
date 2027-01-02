@@ -4,7 +4,7 @@
 // are held to are the course's own, in packages/course/src/plan.ts.
 import { lessonTypeInShort, LEVEL_NAMES, LEVELS, readingsOf, SIMULATIONS, simulationsAbout, simulationsOfKind, somethingToMake, typesFor, valuesOf, type CourseDoc, type LessonDoc, type LessonTypes, type Level, type Simulation, type WithSimulations } from '@syntax-platform/course'
 import { rulesOf } from '@syntax-platform/course/languages'
-import { answersNext, namesFirst, opensCourse, repliesOn, replyMarks, unshownNext, unclear } from '@syntax-platform/course/second-look'
+import { answersNext, mendsLine, namesFirst, opensCourse, repliesOn, replyMarks, unshownNext, unclear } from '@syntax-platform/course/second-look'
 import { codeTopic, DESCRIPTION_LETTERS, explanationsIn, ideasOf, howToMend, levelOf, NOT_IN_CHAT, namedBy, nextLesson, OPENING_PAGES, pagesNamed, PICTURE_ASK, runsHere, standsAlone, stumbles, subjectWords, workIn, writeIn, type Plan, type PlanInput } from '@syntax-platform/course/plan'
 import { ASKING, BEFORE_YOU_SEND, CORE, COURSE_CLIMBS, COURSE_OPENS, HOW_TO_WRITE, LEVEL_NOTES, LITTLE_THINGS, SECOND_LOOK, shown, subjectOf, topicsFor } from './guidance.ts'
 
@@ -218,7 +218,10 @@ export function explainAgain(plan: Pick<Plan, 'subject' | 'learner' | 'level'> &
   const found = (at: number, said: string) => left?.get(at) ?? [...problems.filter(problem => pagesNamed([problem]).includes(at)).map(({ message, fix }) => `${message} ${fix}`), ...[answersNext(lesson.pages, at, said) ?? []].flat(), ...[unshownNext(lesson.pages, at) ?? []].flat(), ...[opensCourse(said) ?? []].flat(), ...[at === 0 ? namesFirst(said) ?? [] : []].flat()]
   const planned = plan.lessons?.find(({ id }) => id === lesson.id)
   const replies = lesson.pages.flatMap((page, at) => {
-    const all = repliesOn(page).map(({ reply, to, text }) => ({ reply, ...(to ? { to } : {}), text, ...(replyMarks(text, reply, to).length ? { marked: replyMarks(text, reply, to) } : {}) }))
+    const all = repliesOn(page).map(({ reply, to, text }) => {
+      const marked = replyMarks(text, reply, to, mendsLine(page, reply))
+      return { reply, ...(to ? { to } : {}), text, ...(marked.length ? { marked } : {}) }
+    })
     const shown = left ? all.filter(({ marked }) => marked) : all
     return shown.length ? [{ at, question: shortly(page), replies: shown }] : []
   })
@@ -231,7 +234,7 @@ export function explainAgain(plan: Pick<Plan, 'subject' | 'learner' | 'level'> &
       return { at, text: said, ...(marked.length ? { marked } : {}), ...(found(at, said).length ? { syntaxFound: found(at, said) } : {}), ...(at ? { pageBefore: shortly(lesson.pages[at - 1]) } : {}), questionAfterIt: after(at) }
     })),
     ...(!left && planned?.asks ? [`The lesson has to answer this somewhere, in plain words: ${planned.asks}`] : []),
-    ...(replies.length ? [`## Your Replies\n\nWhat they read after an answer. Read each one as the person who just gave the answer in "to". Say it again if it's marked, if it talks about the answer and not about what they did, or if it starts like the one before it. "You gave both loaves 30 minutes, and the second one is twice as big." One or two sentences. They know what they typed, so don't say it back. Never give the answer or the next step: they are about to try again.`, JSON.stringify(replies)] : []),
+    ...(replies.length ? [`## Your Replies\n\nWhat they read after an answer. Read each one as the person who just gave the answer in "to". Say it again if it's marked, if it talks about the answer and not about what they did, or if it starts like the one before it. "You gave both loaves 30 minutes, and the second one is twice as big." One or two sentences. They know what they typed, so don't say it back. Never give the answer or the next step: they are about to try again.${lesson.pages.some(({ kind }) => kind === 'solution') ? ' A wrong line of a solution is different. Say what they did, then what to do with that line: "You took 1 from the right side only. Take 1 from the left side too, and the two sides stay equal."' : ''}`, JSON.stringify(replies)] : []),
     `Call write_lesson again with the same courseId and lessonId "${lesson.id}", and "explained", one list with the explanations and the replies you say again: ${JSON.stringify([...told.slice(0, 1).map(({ at }) => ({ at, page: 'the whole explanation, said again' })), ...replies.slice(0, 1).map(({ at, replies: [one] }) => ({ at, reply: one!.reply, say: 'the whole reply, said again' }))])}${left ? '' : ', or [] if every one is good'}. ${mustSay.length ? `These replies are marked, so all of them are in your list: ${mustSay.join(', ')}. ` : ''}Nothing else is sent: the other pages are kept. ${NOT_IN_CHAT}`,
   ].join('\n\n')
 }

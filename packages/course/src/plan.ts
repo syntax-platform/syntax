@@ -29,7 +29,7 @@ import { equationsInWords } from './parts/core/steps.js'
 import { askedOn, askedTooLong, QUESTION, questionJoined } from './question.js'
 import { inEnglish, proseOf, saidIn, TELLING, wordCount } from './said.js'
 import { codeMended } from './code-mend.js'
-import { withoutNextStep } from './replies.js'
+import { mendsLine, withoutNextStep } from './replies.js'
 
 export { EXAMPLE_LESSONS }
 export * from './example-pages.js'
@@ -589,9 +589,9 @@ export function tidyPages(sent: unknown, topic = ''): unknown {
       const kept = Array.isArray(tidy.input.mistakes) ? tidy.input.mistakes.filter((mistake: Loose) => typeof mistake?.put !== 'string' || tidy.input.answers.includes(mistake.put) || tiles.includes(mistake.put)) : tidy.input.mistakes
       tidy.input = { ...tidy.input, extra: tiles, ...(Array.isArray(kept) && kept.length ? { mistakes: kept } : {}) }
     }
-    // A reply to a mistake that goes on to the next step loses that step: it is still theirs to find.
+    // A reply to a mistake that goes on to the next step loses that step: it is still theirs to find. A line they mend keeps it.
     for (const [list, field] of [['mistakes', 'say'], ['choices', 'hint']] as const) {
-      if (Array.isArray(tidy.input?.[list])) tidy.input = { ...tidy.input, [list]: tidy.input[list].map((one: Loose) => (typeof one?.[field] === 'string' ? { ...one, [field]: withoutNextStep(one[field]) } : one)) }
+      if (Array.isArray(tidy.input?.[list]) && !mendsLine(tidy, list)) tidy.input = { ...tidy.input, [list]: tidy.input[list].map((one: Loose) => (typeof one?.[field] === 'string' ? { ...one, [field]: withoutNextStep(one[field]) } : one)) }
     }
     tidy.input = withoutSlips(tidy.kind, tidy.input, tidy.before)
     if (typeof tidy.id !== 'string') {

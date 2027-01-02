@@ -47,9 +47,21 @@ function opensOnAnswer(said: string, to?: string): boolean {
   if (!to || !first.startsWith(to)) return false
   return /^[`$]?\s+(?:only |just |also |both )?(?:treats|raises|cuts|skips|adds|subtracts|multiplies|divides|takes|applies|mixes|leaves|uses|ignores|counts|forgets|stops|assumes|undoes|reverses|swaps|rounds|doubles|halves|works out)\b/.test(first.slice(to.length))
 }
-/** What Syntax is sure nobody would say to the person beside them. */
-export function replyMarks(said: string, reply = '', to?: string): string[] {
+/** A line of a worked solution is theirs to mend, so a reply to it may say what to do with that line: the answer is still
+ *  lines away. Everywhere else the next step is the thing they are asked to find. */
+export const mendsLine = (page: { kind?: unknown }, reply: string) => page.kind === 'solution' && reply.startsWith('mistakes')
+/** "Only the right side changed by 1.", "You lost the minus sign.": whoever wrote the line still does not know what to do. */
+function leavesLine(said: string): string[] {
+  if (!/\b(?:the|to|of|and|both|from)\b/i.test(said)) return []
   return [
+    ...(/\byou(?:r|['’]ve|['’]d)?\b/i.test(said) ? [] : ['It never says what they did. Start from that: "You took 1 from the right side only."']),
+    ...(sentencesOf(said).length > 1 ? [] : ['It stops there, and they still do not know what to do with their line. Say that next, and what it is good for: "Take 1 from the left side too, and the two sides stay equal."']),
+  ]
+}
+/** What Syntax is sure nobody would say to the person beside them. */
+export function replyMarks(said: string, reply = '', to?: string, line = false): string[] {
+  return [
+    ...(line ? leavesLine(said) : []),
     ...(!isReason(reply) && (OF_THE_ANSWER.test(said) || opensOnAnswer(said, to)) ? ['It speaks about the answer, and never says what they did.'] : []),
     ...(sentencesOf(said).some(one => wordCount(one) > 25) ? ['A sentence in it is too long to follow.'] : []),
   ]
@@ -69,13 +81,14 @@ export function withReplies(pages: readonly PageDoc[], sent: unknown): PageDoc[]
     const old = page && repliesOn(page).find(one => one.reply === reply)
     if (!page || !old) continue
     const priced = hasCode(JSON.stringify(page)) ? dollarsSaid(say.trim()) : dollarWords(dollarsSaid(say.trim()))
-    const text = isReason(reply) ? priced : withoutNextStep(priced)
+    const line = mendsLine(page, reply)
+    const text = isReason(reply) || line ? priced : withoutNextStep(priced)
     const [, list, n] = /^(\w+)\[(\d+)\]$/.exec(reply) ?? []
     const input = structuredClone(page.input) as Record<string, any>
     if (list) input[list][Number(n)][list === 'mistakes' ? 'say' : 'hint'] = text
     else input[reply] = text
     const next = { ...page, input } as PageDoc
-    const worse = wordCount(text) > Math.max(MOST_REPLY, wordCount(old.text)) || replyMarks(text, reply, old.to).length > replyMarks(old.text, reply, old.to).length
+    const worse = wordCount(text) > Math.max(MOST_REPLY, wordCount(old.text)) || replyMarks(text, reply, old.to, line).length > replyMarks(old.text, reply, old.to, line).length
       || (!isReason(reply) && (onlyAsks(text) || onlyPoints(text)))
       || (!!givenAway(next) && !givenAway(page)) || certainFaults(next).length > certainFaults(page).length
     if (!worse) done[Number(at)] = next

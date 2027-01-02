@@ -88,3 +88,19 @@ it('keeps what stands in front of the answer there, and puts words above the que
   expect(slot({ ...asked, input: { ...asked.input, before: 'c =' } })).toEqual(['c =', prompt, undefined])
   expect(slot({ ...asked, before: [{ text: 'A shop puts up its prices.' }] })).toEqual([undefined, `A shop puts up its prices. ${prompt}`, undefined])
 })
+
+const worked = (say: string) => ({ id: 's', kind: 'solution', input: { prompt: 'Find $x$ when $x + (2x + 1) = 7$.', find: ['x'], solution: ['3x + 1 = 7', '3x = 6', 'x = 2'], mistakes: [{ line: '3x + 1 = 6', say }] } }) as PageDoc
+const clear = 'You took 1 from the right side only. Take 1 from the left side too, and the two sides stay equal.'
+
+it('keeps what to do with a wrong line, and asks for it where a reply has none', () => {
+  const sayOf = (page: PageDoc) => (page.input as { mistakes: { say: string }[] }).mistakes[0]!.say
+  const advice = 'You added 1 to both sides. Take 1 from both sides, and only $3x$ is left.'
+  expect(sayOf((tidyPages([worked(advice)]) as PageDoc[])[0]!)).toBe(advice)
+  for (const weak of ['Only the right side changed by 1.', 'Taking 6 from 8 moves the $-6$ the wrong way.', 'The $x$ terms add up to $2x$, and the 2 stayed behind.']) {
+    expect(replyMarks(weak, 'mistakes[0]', '3x + 1 = 6', true)).toHaveLength(2)
+    expect(sayOf(withReplies([worked(weak)], [{ at: 0, reply: 'mistakes[0]', say: clear }])[0]!)).toBe(clear)
+  }
+  expect(replyMarks('You lost the minus sign of the 2.', 'mistakes[0]', 'x = 2', true)).toHaveLength(1)
+  expect(replyMarks(clear, 'mistakes[0]', '3x + 1 = 6', true)).toEqual([])
+  expect(replyMarks('Restaste 1 solo a la derecha.', 'mistakes[0]', '3x + 1 = 6', true)).toEqual([])
+})

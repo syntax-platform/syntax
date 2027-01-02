@@ -28,8 +28,11 @@
   - Better: "Take 3 from both sides. The two sides stay equal, and the 3 on the left is gone."
   - Why: "move and change the sign" is a trick to remember. "Both sides stay equal" is a reason they can use on anything.
 - **Wrong answers come from real slips**, each with the number it gives: adding what should be multiplied, a lost minus sign, the wrong order of steps, the rate taken for the total, a percent of the wrong number.
-- **Say what their line did, then what to do.**
+- **In a worked solution, say what their line did, then what to do with it.** Any other reply still leaves the next step to them.
+  - Weak: "Only the right side changed by 1."
+  - Better: "You took 1 from the right side only. Take 1 from the left side too, and the two sides stay equal."
   - Weak: "Subtracting the rows cancels the $x$ part wrongly."
   - Better: "You subtracted the rows, and there are still two letters left. Add them, and $+y$ and $-y$ make 0."
+  - Why: it's their line, so they have to know what to do with it. The answer is still a few lines away.
 - **Use the words of their textbook, at their level.** "Slope" and "y-intercept" in high school; "how steep" for younger learners. Explain each school word once, where it first stands: a "coefficient" is the number in front of $x$, and to "isolate" $y$ is to get it alone.
 - **Never "clearly", "it follows that" or "trivially"** in place of the step. If it were clear, they would not need the page.

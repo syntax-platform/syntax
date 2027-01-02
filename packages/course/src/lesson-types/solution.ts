@@ -231,7 +231,7 @@ export const solutionType: LessonType<SolutionInput, SolutionAnswer> = {
     given: ['y = 2x - 1', '3x + 2y = 12'],
     find: ['x', 'y'],
     solution: ['3x + 2(2x - 1) = 12', '3x + 4x - 2 = 12', '7x = 14', 'x = 2', 'y = 2(2) - 1 = 3'],
-    mistakes: [{ line: '3x + 4x - 1 = 12', say: 'The 2 multiplies everything in the brackets, the $-1$ too.' }],
+    mistakes: [{ line: '3x + 4x - 1 = 12', say: 'You multiplied the $2x$ by 2 and left the $-1$ as it was. Multiply both by the 2 in front of the brackets.' }],
     hints: ['The first equation says what $y$ is. Write that in place of $y$ in the second.'],
     why: 'One equation gave $y$ in terms of $x$, so the other could be written with $x$ alone.',
   },
@@ -240,7 +240,7 @@ export const solutionType: LessonType<SolutionInput, SolutionAnswer> = {
     'Name every letter in the question: "Let a be the number of adult tickets".',
     'Write the whole solution, one step on each line, and end with each letter alone: "x = 2".',
     'For a rounded answer show both, as in "h = 5 sin(72) = 4.8", and say in the question how to round.',
-    'In "mistakes" put the wrong lines people really write, each with what went wrong and not the right line.',
+    'In "mistakes" put the wrong lines people really write, each with a reply of two short sentences: what they did, then what to do with that line. "You took 1 from the right side only. Take 1 from the left side too, and the two sides stay equal."',
   ],
   question: {
     first: 'Write Your Solution First',
