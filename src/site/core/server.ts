@@ -39,8 +39,6 @@ const noPass = (status = 0): ServerReply<never> =>
 export interface CallServerOptions {
   /** Use `none` for public server routes that work when signed out. */
   auth?: 'required' | 'none'
-  /** Another of Syntax's own servers. The person's sign-in goes with the call, so never an address from outside. */
-  server?: string
 }
 
 async function fetchWithToken(
@@ -79,7 +77,6 @@ export function callServer<T>(
     asking.clear()
     return callOnce<T>(method, path, body, options).finally(() => asking.clear())
   }
-  if (options?.server) return callOnce<T>(method, path, body, options)
   const key = `${sessionGeneration()} ${options?.auth ?? ''} ${path}`
   const waiting = asking.get(key)
   if (waiting) return waiting as Promise<ServerReply<T>>
@@ -100,7 +97,7 @@ async function callOnce<T>(
   body?: unknown,
   options?: CallServerOptions,
 ): Promise<ServerReply<T>> {
-  const base = options?.server ?? serverUrl()
+  const base = serverUrl()
   if (!base) return refused('not-set-up', 'This copy of Syntax has no course server yet.')
   if (navigator.onLine === false) return refused('offline', "You're offline. Reconnect, then try again.")
   const needsAuth = options?.auth !== 'none'

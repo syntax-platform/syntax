@@ -412,57 +412,79 @@ function latestProgressTime(entry: SiteCourseProgress | undefined): number {
   return Math.max(entry.lastOpenedAt ?? 0, entry.lastPlayedAt ?? 0, entry.finishedAt ?? 0)
 }
 
-/** What the account knows, joined with what is here. Nothing finished on either side is ever dropped unless reset more recently. */
-export function mergeAccountState(account: {
+interface OtherState {
   progress?: Record<string, unknown>
   activity?: readonly LessonFinishRecord[]
   firstLessonDay?: string | null
-}): boolean {
-  return change(state => {
-    let changed = false
-    const rawProgress = fieldsOf(account.progress) ?? {}
-    const cleared = plainMap(state.clearedCourses ?? {})
-    let clearedChanged = false
-    for (const [courseId, incoming] of Object.entries(parseProgressMap(account.progress))) {
-      const rawEntry = fieldsOf(rawProgress[courseId])
-      const incCleared =
-        typeof rawEntry?.clearedAt === 'number' && Number.isFinite(rawEntry.clearedAt) && rawEntry.clearedAt > 0
-          ? Math.floor(rawEntry.clearedAt)
-          : null
-      const localCleared = cleared[courseId] ?? null
-      const prev = state.progress[courseId]
-      const prevAt = latestProgressTime(prev)
-      const incAt = latestProgressTime(incoming)
+}
 
-      if (incCleared !== null && incCleared > (localCleared ?? 0)) {
-        cleared[courseId] = incCleared
-        clearedChanged = true
-        if (incCleared >= prevAt && prev) {
-          delete state.progress[courseId]
-          changed = true
-        }
+function mergeInto(state: UnifiedCourseState, account: OtherState): boolean {
+  let changed = false
+  const rawProgress = fieldsOf(account.progress) ?? {}
+  const cleared = plainMap(state.clearedCourses ?? {})
+  let clearedChanged = false
+  for (const [courseId, incoming] of Object.entries(parseProgressMap(account.progress))) {
+    const rawEntry = fieldsOf(rawProgress[courseId])
+    const incCleared =
+      typeof rawEntry?.clearedAt === 'number' && Number.isFinite(rawEntry.clearedAt) && rawEntry.clearedAt > 0
+        ? Math.floor(rawEntry.clearedAt)
+        : null
+    const localCleared = cleared[courseId] ?? null
+    const prev = state.progress[courseId]
+    const prevAt = latestProgressTime(prev)
+    const incAt = latestProgressTime(incoming)
+
+    if (incCleared !== null && incCleared > (localCleared ?? 0)) {
+      cleared[courseId] = incCleared
+      clearedChanged = true
+      if (incCleared >= prevAt && prev) {
+        delete state.progress[courseId]
+        changed = true
       }
-      const effectiveCleared = cleared[courseId] ?? null
-      if (effectiveCleared !== null && effectiveCleared >= incAt) continue
+    }
+    const effectiveCleared = cleared[courseId] ?? null
+    if (effectiveCleared !== null && effectiveCleared >= incAt) continue
 
-      const next = mergeProgressEntries(prev, incoming)
-      if (prev && sameProgress(prev, next)) continue
-      state.progress[courseId] = next
-      changed = true
-    }
-    if (clearedChanged) state.clearedCourses = cleared
-    const diary = deduplicateActivity([...state.activity, ...(account.activity ?? [])])
-    if (diary.length > state.activity.length) {
-      state.activity = diary
-      changed = true
-    }
-    const day = parseFirstLessonDay(account.firstLessonDay)
-    if (day !== null && (state.firstLessonDay === null || day < state.firstLessonDay)) {
-      state.firstLessonDay = day
-      changed = true
-    }
-    return changed
-  })
+    const next = mergeProgressEntries(prev, incoming)
+    if (prev && sameProgress(prev, next)) continue
+    state.progress[courseId] = next
+    changed = true
+  }
+  if (clearedChanged) state.clearedCourses = cleared
+  const diary = deduplicateActivity([...state.activity, ...(account.activity ?? [])])
+  if (diary.length > state.activity.length) {
+    state.activity = diary
+    changed = true
+  }
+  const day = parseFirstLessonDay(account.firstLessonDay)
+  if (day !== null && (state.firstLessonDay === null || day < state.firstLessonDay)) {
+    state.firstLessonDay = day
+    changed = true
+  }
+  return changed
+}
+
+/**
+ * The saved text `here` with everything another browser copy of it holds, `there`, added. Writes nothing. Where both hold
+ * a place in the same lesson, it is the place of whoever played that course last.
+ */
+export function mergedStateText(here: string, there: string): string {
+  const state = parseState(fieldsOf(JSON.parse(here)) ?? {})
+  const other = parseState(fieldsOf(JSON.parse(there)) ?? {})
+  const played = (from: UnifiedCourseState, course: string) => latestProgressTime(from.progress[course])
+  for (const [key, save] of Object.entries(other.lessonDrafts)) {
+    const course = key.slice(0, key.indexOf('/'))
+    if ((state.clearedCourses?.[course] ?? 0) > played(other, course)) continue
+    if (!(key in state.lessonDrafts) || played(other, course) > played(state, course)) state.lessonDrafts[key] = save
+  }
+  const cleared = Object.entries(other.clearedCourses ?? {}).map(([course, clearedAt]) => [course, { ...(other.progress[course] ?? emptyProgress()), clearedAt }])
+  mergeInto(state, { ...other, progress: { ...other.progress, ...Object.fromEntries(cleared) } })
+  return JSON.stringify(state)
+}
+
+/** What the account knows, joined with what is here. Nothing finished on either side is ever dropped unless reset more recently. */
+export function mergeAccountState(account: OtherState): boolean {
+  return change(state => mergeInto(state, account))
 }
 
 /** Whether two entries say the same. Lessons are only ever added, so the count is enough for entries that were merged. */

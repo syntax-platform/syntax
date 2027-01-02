@@ -68,7 +68,7 @@ function snapshotOf(doc: CourseDoc, more: Partial<CourseJobSnapshot> = {}, only?
     active: { courseId: doc.id, lessonId: only ?? doc.lessons[0]!.id, pageId: null },
     outline: { lessons: doc.lessons.map(({ id, name, pages }) => ({ id, name, pages: pages.map(p => ({ id: p.id, kind: p.kind, task: '' })) })) },
     pages: doc.lessons.filter(lesson => !only || lesson.id === only).flatMap(lesson => lesson.pages.map(p => ({ lessonId: lesson.id, lessonName: lesson.name, page: p }))),
-    look: { id: doc.id, colour: doc.colour }, urls: { publish: '#', create: 'https://app.syntax1.one/create', open: 'https://app.syntax1.one/' }, ...more,
+    look: { id: doc.id, colour: doc.colour }, urls: { publish: '#', create: 'https://beta.syntax1.one/create', open: 'https://beta.syntax1.one/' }, ...more,
   }
 }
 const answer = (syntax: CourseJobSnapshot, isError = false): ToolResultPayload => ({ content: [{ type: 'text', text: 'Saved.' }], _meta: { syntax }, isError })

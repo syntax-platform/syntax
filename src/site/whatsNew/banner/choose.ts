@@ -76,17 +76,17 @@ function stepOf({ id, version }: Versioned): number {
 
 /** The version as it is written everywhere: "v0.2.28", or "v1.0.0 Beta 9", since every Beta that leads to 1.0.0 has its number. */
 export function labelOf({ version = '' }: Versioned): string {
-  const [, number, early, count = ''] = /^v(\d+(?:\.\d+)*)(?:-(alpha|beta)\.([\d.]+))?$/.exec(version) ?? []
+  const [, number, count] = /^v(\d+(?:\.\d+)*)(?:-beta\.([\d.]+))?$/.exec(version) ?? []
   if (!number) return ''
-  // An Alpha's count starts with its day, and the last part says which one it is.
-  return early ? `v${number} ${early === 'beta' ? 'Beta' : 'Alpha'} ${count.split('.').at(-1)}` : `v${number}`
+  // The first Betas were counted by their day and run, and the last part says which one it is.
+  return count ? `v${number} Beta ${count.split('.').at(-1)}` : `v${number}`
 }
 
 /** How people say it: "Beta 30" alone, for every Beta until 1.0 has the same number before it. */
-export const shortLabelOf = (one: Versioned): string => labelOf(one).replace(/^v\S+ (?=Beta|Alpha)/, '')
+export const shortLabelOf = (one: Versioned): string => labelOf(one).replace(/^v\S+ (?=Beta)/, '')
 
 /** What stands on its sign: "29" for a Beta, or "0.2.40". */
-export const numberOf = (one: Versioned): string => shortLabelOf(one).replace(/^(?:v|Beta |Alpha )/, '')
+export const numberOf = (one: Versioned): string => shortLabelOf(one).replace(/^(?:v|Beta )/, '')
 
 /** A new minor or major version, but none of the Betas that lead to it, or one marked `big`. */
 export const isBig = (one: Versioned): boolean => one.big === true || /^v\d+\.\d+\.0$/.test(one.version ?? '')

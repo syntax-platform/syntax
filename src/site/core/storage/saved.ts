@@ -96,6 +96,11 @@ export const SAVED: readonly Saved[] = [
   { key: 'syntax.intro.played-session.v1', group: 'device' },
   { key: CHANNEL_PREFERENCE_KEY, group: 'device' },
   { key: CHANNEL_REDIRECT_AT_KEY, group: 'device' },
+  // Only while app.syntax1.one is turned off (scripts/app-site, carry.ts). There: which time it was turned off that Beta has
+  // everything of, and the slice Beta is handed next. Here: a database with the slices that came so far.
+  { key: 'syntax.carried.v1', group: 'device' },
+  { key: 'syntax.parcel.v1', group: 'device' },
+  { key: 'syntax.carry.v1', group: 'device' },
   { key: 'syntax.labs.warning-accepted.v1', group: 'device' },
   { key: 'syntax.reload-for-new-version.v1', group: 'device' },
   { key: 'syntax.create.handoff', group: 'device' },

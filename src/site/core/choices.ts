@@ -21,18 +21,18 @@ interface Part extends Choice {
 export const PARTS = {
   versionSwitch: {
     title: 'Version Switch',
-    description: 'The (i) on the About banner, which opens Alpha and leaves it.',
-    on: ['alpha', 'beta', 'stable'],
+    description: 'The (i) on the About banner, which says which version this is.',
+    on: ['beta', 'stable'],
   },
   lessonLinksAsk: {
     title: 'Lesson Links Ask First',
     description: 'A link to a lesson asks before it adds the course, and waits for the lessons before it. Without this it just opens.',
-    on: ['alpha', 'beta', 'stable'],
+    on: ['beta', 'stable'],
   },
   logs: {
     title: 'Logs',
     description: 'What Syntax noted down while it ran, at the foot of the menu. Dev always has it on its own page.',
-    on: ['alpha', 'beta'],
+    on: ['beta'],
   },
   reportButton: {
     title: 'Report Button',
@@ -42,14 +42,14 @@ export const PARTS = {
   errorDetails: {
     title: 'Error Details',
     description: 'A screen that broke also says where, for whoever fixes it.',
-    on: ['dev', 'alpha', 'beta'],
+    on: ['dev', 'beta'],
   },
 } as const satisfies Record<string, Part>
 
 /**
  * One rollout stage per lab: the single source of truth for which channel gets it by default:
  * - 'opt-in':  Off by default everywhere (Dev, Beta, Stable). Learners opt in under Settings -> Labs.
- * - 'beta':    On by default on Alpha, Beta and in Dev, off by default on Stable.
+ * - 'beta':    On by default on Beta and in Dev, off by default on Stable.
  *              Beta users can still turn it off in Labs; Stable users can still preview it early.
  * - 'default': On by default everywhere, kept briefly in Labs as a safe opt-out before removing the flag.
  */

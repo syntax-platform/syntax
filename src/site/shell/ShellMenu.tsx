@@ -15,7 +15,7 @@ export interface ShellMenuModel {
   onColorMode: (mode: ColorModePreference) => void
   soundOn: boolean
   onSound: (on: boolean) => void
-  /** Alpha and Beta: the logs. */
+  /** Beta: the logs. */
   showLogs?: boolean
   /** Dev: its own page. */
   showDev?: boolean

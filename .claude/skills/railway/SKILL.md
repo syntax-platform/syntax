@@ -2,8 +2,8 @@
 name: railway
 description: >
   Operate Syntax's Railway infrastructure: manage the syntax project,
-  production and beta environments, syntax-server and Postgres services,
-  environment variables, custom domains (api.syntax1.one, api-beta.syntax1.one),
+  production environment, syntax-server and Postgres services,
+  environment variables, custom domain (api.syntax1.one),
   deployments, and logs. Use whenever deploying, debugging, or configuring
   Syntax's course server or Postgres database on Railway.
 license: MIT
@@ -22,10 +22,9 @@ Adapted from the official Railway agent skill (`railwayapp/railway-skills`: `use
 
 | Environment | Channel | Railway domain | Custom domain | Git branch |
 |---|---|---|---|---|
-| `beta` | Alpha | `https://syntax-server-beta.up.railway.app` | `https://api-beta.syntax1.one` | `main` |
 | `production` | Beta and Stable | `https://syntax-server-production.up.railway.app` | `https://api.syntax1.one` | `stable` |
 
-Each environment has its own isolated **Postgres** service and **syntax-server** service. Alpha's data never mixes with Production's.
+It has a **Postgres** service and a **syntax-server** service.
 
 ## Common Railway CLI operations
 
@@ -36,18 +35,16 @@ Always pass explicit `--environment` and `--service` flags instead of relying on
 railway status --json
 
 # Tail or inspect runtime logs
-railway logs --service syntax-server --environment beta
 railway logs --service syntax-server --environment production
 
 # View or set environment variables
-railway variables --service syntax-server --environment beta
-railway variables set KEY=VALUE --service syntax-server --environment beta
+railway variables --service syntax-server --environment production
+railway variables set KEY=VALUE --service syntax-server --environment production
 
-# Deploys come from GitHub: beta follows main, production follows the branch stable (docs/running/releases.md).
+# Deploys come from GitHub: production follows the branch stable (docs/running/releases.md).
 # Never `railway up`: a server uploaded by hand reports "commit": null on /health.
 
 # Bind a custom domain
-railway domain api-beta.syntax1.one --service syntax-server --environment beta --port 8787
 railway domain api.syntax1.one --service syntax-server --environment production --port 8787
 ```
 
@@ -56,8 +53,8 @@ railway domain api.syntax1.one --service syntax-server --environment production 
 - `PORT`: `8787`
 - `DATABASE_URL`: `${{Postgres.DATABASE_URL}}`
 - `CLERK_JWT_KEY`: Clerk instance JWKS public key in PEM format
-- `SYNTAX_SERVER_URL`: Public server URL for the environment (`https://api-beta.syntax1.one` or `https://api.syntax1.one`)
-- `SYNTAX_SITE_URL`: Public web app URL for the environment (`https://syntax-alpha.pages.dev` or `https://app.syntax1.one`)
+- `SYNTAX_SERVER_URL`: Public server URL for the environment (`https://api.syntax1.one`)
+- `SYNTAX_SITE_URL`: Public web app URL for the environment (`https://beta.syntax1.one`)
 - `SYNTAX_ORIGINS`: Comma-separated allowed browser origins (no trailing slash)
 - `SYNTAX_ADMIN_USER_IDS`: Optional comma-separated Clerk user IDs for Official maker checks
 - `SYNTAX_RATE_LIMIT_MAX`: Optional requests per IP per minute (default `240`, `0` disables)
@@ -65,17 +62,17 @@ railway domain api.syntax1.one --service syntax-server --environment production 
 ## Safety rules
 
 - Never deploy unreviewed changes to `production` without explicit approval.
-- Never point `beta` at `production`'s `DATABASE_URL` or vice versa.
+- Never point anything but `production` at its `DATABASE_URL`.
 - Do not push to `main` or `stable`, or push release tags (`v*`): `stable` is what Railway `production` deploys.
 
 ## Verify a deployment
 
 ```bash
 # 1. Health check (expect {"ok":true,"db":"ok","commit":"<the commit you expect>"})
-curl -fsS https://api-beta.syntax1.one/health
+curl -fsS https://api.syntax1.one/health
 
 # 2. Community endpoint (expect HTTP 200 with courses/subjects/total)
-curl -fsS https://api-beta.syntax1.one/api/community | head -c 300
+curl -fsS https://api.syntax1.one/api/community | head -c 300
 ```
 
 Confirm the matching frontend build uses `VITE_SYNTAX_SERVER_URL` pointing to the verified domain.

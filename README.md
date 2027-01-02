@@ -7,7 +7,7 @@
 <p align="center"><strong>Lessons you do, not lessons you read.</strong></p>
 
 <p align="center">
-  <a href="https://app.syntax1.one/">Open Syntax</a> ·
+  <a href="https://beta.syntax1.one/">Open Syntax</a> ·
   <a href="#make-a-course-with-your-ai">Make a Course</a> ·
   <a href="docs/index.md">Docs</a> ·
   <a href="https://github.com/syntax-platform/syntax/issues">Report a Problem</a>
@@ -30,7 +30,7 @@ It works on a phone, with a mouse or with the keyboard alone.
 
 ## Try It
 
-Open [app.syntax1.one](https://app.syntax1.one/) and pick a lesson. You need no account. Your progress stays in your browser, and signing in brings it to your other devices.
+Open [beta.syntax1.one](https://beta.syntax1.one/) and pick a lesson. You need no account. Your progress stays in your browser, and signing in brings it to your other devices.
 
 There are eight courses to start with, about circuits, charts, counting, clocks, orbits, sound, sorting, and springs. A new Beta comes about once a day.
 
@@ -41,7 +41,7 @@ There are eight courses to start with, about circuits, charts, counting, clocks,
 
 ## Make a Course With Your AI
 
-1. Open [Create](https://app.syntax1.one/create), sign in and choose Claude, ChatGPT, Gemini or Claude Code. It shows the steps for each. Some AI apps allow this only on certain plans.
+1. Open [Create](https://beta.syntax1.one/create), sign in and choose Claude, ChatGPT, Gemini or Claude Code. It shows the steps for each. Some AI apps allow this only on certain plans.
 2. Tell your AI what you want to learn, such as "Teach me to solve a pair of linear equations".
 3. It plans the course and writes it. Syntax checks every page and sends back the ones that need fixing.
 4. Your course appears in Create. Keep it to yourself, or publish it and share it.

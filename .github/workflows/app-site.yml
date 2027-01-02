@@ -1,0 +1,72 @@
+name: App Site
+
+# Turns app.syntax1.one off, or on again: docs/running/addresses.md explains it.
+# Off, every link to it leads to the same place on beta.syntax1.one, and what a browser saved there comes along. On, it shows
+# the Beta everybody has. The site itself is the record of which it is: a Beta that goes out asks it, and leaves it alone
+# while it is off. Its files at Cloudflare are replaced and nothing else is, so either way can be taken back the other way.
+
+on:
+  workflow_dispatch:
+    inputs:
+      to:
+        description: "off: send everybody to beta.syntax1.one. on: show Beta there too, as before."
+        required: true
+        type: choice
+        options:
+          - 'on'
+          - 'off'
+
+# In the same line as Betas, so the two never put different things there at once.
+concurrency:
+  group: release-beta
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  switch:
+    name: Turn app.syntax1.one ${{ inputs.to }}
+    if: github.repository == 'syntax-platform/syntax' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: production
+      url: https://app.syntax1.one
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TO: ${{ inputs.to }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: See what goes there
+        id: plan
+        env:
+          STABLE_OPEN: ${{ vars.STABLE_OPEN }}
+        run: node scripts/release.mjs app "$TO"
+      - name: Make the page that sends people on
+        if: inputs.to == 'off'
+        run: node scripts/app-site.mjs site
+      - name: Get the Beta everybody has
+        if: inputs.to == 'on'
+        env:
+          TAG: ${{ steps.plan.outputs.tag }}
+        run: |
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern 'syntax-site-*.tar.gz'
+          mkdir unpacked
+          tar -xzf syntax-site-*.tar.gz -C unpacked
+          mv unpacked/app site
+      - name: Deploy
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy site --project-name=syntax-app --branch=main
+      - name: Wait until it is there
+        env:
+          SHA: ${{ steps.plan.outputs.sha || 'off' }}
+        run: node scripts/release.mjs web https://app.syntax1.one "$SHA"

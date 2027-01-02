@@ -1,35 +1,35 @@
 ---
 title: Releasing Syntax
-description: How Alpha, Beta and Stable are numbered, built, deployed, checked and taken back.
+description: How Beta and Stable are numbered, built, deployed, checked and taken back.
 ---
 
-Every change goes to **Alpha** in minutes. Once a day, an Alpha that a robot could really use becomes the new **Beta**, which is the Syntax everybody has. **Stable** is closed until 1.0. One workflow, `.github/workflows/release.yml`, does all of it, and `scripts/release.mjs` decides each number.
+A merge to `main` runs its checks and releases nothing. Once a day the newest commit is tested, rehearsed and becomes the new **Beta**, which is the Syntax everybody has. **Stable** is closed until 1.0. One workflow, `.github/workflows/release.yml`, does all of it, and `scripts/release.mjs` decides each number.
 
-| | Alpha | Beta | Stable |
-|---|---|---|---|
-| For | Seeing a change minutes after its merge. It will break | Everybody, until 1.0 | Everybody, from 1.0 on |
-| Made | By itself, from every merge to `main` | By itself once a day, or by hand | By hand, only while it is open |
-| Number | `v1.0.0-alpha.20261226.42`: the next Stable's number, the day, the run | `v1.0.0-beta.4` | `v1.0.0` |
-| Ships | The merge | The commit of the newest Alpha that was published | The commit of the newest Beta |
-| Website | `syntax-alpha.pages.dev` | `beta.syntax1.one`, and while Stable is closed also `app.syntax1.one` and `syntax1.one` | `app.syntax1.one` and `syntax1.one` |
-| Course server | Railway `beta` (`api-beta.syntax1.one`), which follows `main` | Railway `production` (`api.syntax1.one`), which follows the branch `stable` | The same as Beta |
+| | Beta | Stable |
+|---|---|---|
+| For | Everybody, until 1.0 | Everybody, from 1.0 on |
+| Made | By itself once a day, or by hand | By hand, only while it is open |
+| Number | `v1.0.0-beta.4` | `v1.0.0` |
+| Ships | The newest commit on `main` | The commit of the newest Beta |
+| Website | `beta.syntax1.one`, and while Stable is closed also `syntax1.one` and `app.syntax1.one` ([unless that is turned off](addresses.md)) | `app.syntax1.one` and `syntax1.one` |
+| Course server | Railway `production` (`api.syntax1.one`), which follows the branch `stable` | The same as Beta |
 
-Alpha has a server, a database and courses of its own, so nothing that breaks there can reach real work. Beta and Stable share one server, so an account, its courses, progress and AI connections are the same on both. People open Alpha with the small button in **Settings, About**, after a warning, and the site they are on first copies their courses, Library and progress there (`src/site/core/sync/copyToAlpha.ts`). The copy goes one way: Alpha can never read or write the real ones. It is never remembered as the place Syntax opens.
+Beta and Stable share one server, so an account, its courses, progress and AI connections are the same on both.
 
 A design that is still being tried is a Lab with a `rollout` stage in `src/site/core/choices.ts`.
 
 ## From a merge to everybody
 
-1. **A merge to `main` is an Alpha.** It goes live at once and its tests run beside that. It is published only when the tests pass and the robot (`scripts/play.mjs`) has played it.
-2. **The robot** opens the live Alpha in the engines of Chrome, Safari and Firefox, at the size of a computer and a phone. It signs in, answers a page wrong and then right, sees the server save it, reloads, and finds its place kept.
-3. **Early each morning the newest published Alpha becomes Beta.** With no published Alpha since the last Beta there is no new one, and Beta stays as it is.
-4. **If Beta does not open after a release, it goes back by itself.** The robot has no account on Beta, because people's real work is there: it sees that the front door opens.
+1. **Early each morning the newest commit on `main` is taken.** With nothing merged since the last Beta there is no new one, and Beta stays as it is.
+2. **The tests** of the site and the server run on that commit, and the files that will go out are built once.
+3. **The rehearsal** (`scripts/rehearse.mjs`) tries the release before anybody has it, on a computer that is thrown away afterwards. The server people have now fills an empty Postgres with a course and progress. The new server starts on that same database, as it will on Railway. Everything must still be there, and the old server must still work beside it, because a release can be taken back.
+4. **A robot** (`scripts/play.mjs`) then opens the new files against the new server, in the engines of Chrome, Safari and Firefox, at the size of a computer and a phone. With an account in the variable `PLAY_ACCOUNT` it also answers a page wrong and then right, reloads and finds its place kept. Without one it sees that the front door opens. That account is only ever used here: the robot refuses it on the real server.
+5. **Only then does anything go out:** the server first, then the websites. A failure before this leaves Beta exactly as it was.
+6. **If Beta does not open after a release, it goes back by itself.**
 
-**Push a Beta now:** Actions, Release, Run workflow, `beta`. It ships the newest published Alpha.
+**Push a Beta now:** Actions, Release, Run workflow, `beta`. It takes the same steps with the newest commit on `main`.
 
-**Everywhere at once:** the same with `everywhere` ticked, straight after a merge. The newest commit on `main` goes to Beta at the same time as to Alpha, so everybody has it in about four minutes instead of nine. Its tests run beside it, and if they or the robot fail, Beta goes back by itself; until then people have the bad one. A change to the database is refused, because it must run on Alpha first.
-
-**Pause:** the repository variables `PAUSE_ALPHA` and `PAUSE_BETA`, set to `true`, stop the ones that come by themselves.
+**Pause:** the repository variable `PAUSE_BETA`, set to `true`, stops the one that comes by itself.
 
 ## Go back one release
 
@@ -74,16 +74,16 @@ A version nobody wrote about is told by its commits: `scripts/generate-release-n
 
 ## Every release checks itself
 
-- The site's tests and the server's tests pass on the release's commit before it is published. A usual Beta ships a commit that already passed them.
-- Railway builds the server from GitHub and tells it its commit. The run waits until `/health` reports the release's commit (on Alpha, that commit or a newer one from `main`). `curl https://api.syntax1.one/health` shows what is live; `"commit": null` means the server was uploaded by hand.
+- The site's tests, the server's tests and the rehearsal pass on the release's commit before it is deployed. A Stable ships a commit that already passed the tests as a Beta.
+- Railway builds the server from GitHub and tells it its commit. The run waits until `/health` reports the release's commit. `curl https://api.syntax1.one/health` shows what is live; `"commit": null` means the server was uploaded by hand.
 - The websites carry their commit in `<meta name="syntax-build">`. The run waits until each one serves the release's commit. **Settings, About** shows the release.
 - A release is published only after its deploys succeed, so a published release is always live.
 - A run that is started again late never deploys over a newer release of its channel.
-- **Run workflow** with `preview` tests the whole workflow from any branch: it makes a draft release and deploys nothing. Delete the draft afterwards.
+- **Run workflow** with `preview` tests the whole workflow from any branch, the rehearsal too: it makes a draft release and deploys nothing. Delete the draft afterwards.
 
 ## The MCP
 
-The MCP is written in `packages/mcp`, beside the course rules, and the course server runs it at `/mcp`. It goes live with the server: a merge reaches Alpha's server at once and Beta's with the next Beta. Everybody has the same one.
+The MCP is written in `packages/mcp`, beside the course rules, and the course server runs it at `/mcp`. It goes live with the server: a merge reaches people with the next Beta. Everybody has the same one.
 
 A merge also copies the MCP, with its rules and card, to [syntax-platform/syntax-mcp](https://github.com/syntax-platform/syntax-mcp), where it stands and runs by itself (`.github/workflows/mcp.yml`). Nothing is changed there by hand: what only the copy has, the note at its top, its test and its issue page, is in `scripts/mcp/copy`. The copy uses a deploy key that can write to that repository only, in the secret `SYNTAX_MCP_DEPLOY_KEY`. To replace it, make a new key pair, put the public half in that repository's deploy keys with write access, and the private half in the secret.
 
@@ -101,15 +101,10 @@ There are no Railway environments per pull request: each would be a server and a
 
 ## How the server is deployed
 
-Railway deploys `syntax-server` from GitHub by itself, so no Railway key is kept anywhere:
+Railway deploys `syntax-server` from GitHub by itself, so no Railway key is kept anywhere. Its environment `production` follows the branch `stable`, which only a Beta or Stable release and Go Back move.
 
-| Railway environment | Follows | Moved by |
-|---|---|---|
-| `beta`, which is Alpha's server | `main` | Every merge |
-| `production` | the branch `stable` | Only a Beta or Stable release and Go Back, which move `stable` |
-
-The branch is called `stable` whichever release is on it: it is what everybody runs. Never push to it by hand: that is a production deploy. Railway's GitHub link belongs to the owner's Railway account, which must stay connected to GitHub. The Cloudflare secrets (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`) and the variables `SYNTAX_PROD_SERVER_URL`, `SYNTAX_ALPHA_SERVER_URL`, `PLAY_ACCOUNT` (the robot's account on Alpha) and `VITE_CLERK_PUBLISHABLE_KEY` are repository-wide.
+The branch is called `stable` whichever release is on it: it is what everybody runs. Never push to it by hand: that is a production deploy. Railway's GitHub link belongs to the owner's Railway account, which must stay connected to GitHub. The Cloudflare secrets (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`) and the variables `SYNTAX_PROD_SERVER_URL`, `PLAY_ACCOUNT` (the robot's account in the rehearsal) and `VITE_CLERK_PUBLISHABLE_KEY` are repository-wide.
 
 ## Old releases
 
-Releases made before the numbers started again are kept, titled `Old system: ...`, marked as prereleases and moved to tags under `old/` (for example `old/v0.2.0`). They are never Latest, never counted by `scripts/release.mjs`, and never shown in What's New.
+Releases made before the numbers started again are kept, titled `Old system: ...`, marked as prereleases and moved to tags under `old/` (for example `old/v0.2.0`). They are never Latest, never counted by `scripts/release.mjs`, and never shown in What's New. The same goes for the Alphas made until 31 December 2026 (`v1.0.0-alpha...`).
