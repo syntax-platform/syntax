@@ -78,6 +78,9 @@ describe('checkPlan', () => {
   it('wants what the person agreed they will learn, and puts its page second in the first lesson', () => {
     const { learn: _, ...none } = input(lesson('Loops'))
     expect(codes(none)).toEqual(['plan-learn'])
+    // Short is two lessons, and cannot teach four things whole.
+    expect(codes({ ...input(lesson('Loops')), length: 'short', learn: ['One', 'Two', 'Three', 'Four'] })).toEqual(['plan-learn-fits'])
+    expect(codes({ ...input(lesson('Loops')), length: 'short', learn: ['One', 'Two'] })).toEqual([])
     expect(checkPlan(none, [{ id: 'old', name: 'Older' }]).ok).toBe(true)
     const plan = { learn: ['**Why the price ends lower.** Each percent is taken of another price.', 'How much a \\$50 coat costs after two changes'] }
     const opening = { id: 'one', name: 'One', pages: [{ id: 'what', kind: 'text', input: { title: 'What Morse Code Is', body: 'Three short beeps.' } }, { id: 'try', kind: 'keypad', input: {} }] } as unknown as LessonDoc
@@ -520,6 +523,16 @@ describe('the level of a course', () => {
     expect(codes(read('A **circuit** with a gap is an **open circuit**, and without one a **closed circuit**. **Voltage** is counted in **volts (V)**, **V** or **12**.'))).toEqual([])
   })
 
+  it('wants a word of the subject explained before a page uses it, in any of its forms, and only once', () => {
+    const maths = { ...plan(), subject: 'maths', level: 'high-school' as const, topic: 'two lines' }
+    const codes = (...pages: PageDoc[]) => lessonProblems(maths, { lessons: [] }, written('x', ...pages)).filter(({ code }) => code === 'word-unexplained').map(({ at, message }) => `${at} ${message}`)
+    const reply = (say: string) => ({ ...ask(), input: { ...ask().input, choices: [{ id: 'a', label: 'Hi' }, { id: 'b', label: 'Ho', hint: say }] } }) as PageDoc
+    expect(codes(read('Put one in the other.'), reply('Adding them eliminates $y$.'), reply('That eliminated $x$.'))).toEqual(['pages[1] This says "eliminates", and no page before says what it means.'])
+    expect(codes(read('Adding them makes $y$ go: that is **elimination**.'), reply('Adding them eliminates $y$.'))).toEqual([])
+    expect(codes(read('Both lines have the same **slope**, the rise for each step right.'), reply('The slopes are equal.'))).toEqual([])
+    expect(codes(read('This point is on the line, and the pointer shows it.'))).toEqual([])
+  })
+
   it('lets a lesson open by saying what it is, and still wants at least as many pages to do as pages they read, with told pages in a row as one', () => {
     const doing = Array.from({ length: 6 }, () => ask())
     const later = (...pages: PageDoc[]) => lessonProblems(plan(), { lessons: [written('make-it-talk', ask(), order, read('Each line runs in turn.'), ask(), ask())] }, written('give-it-a-name', ...pages)).map(problem => problem.code).filter(code => /^opens|^tells/.test(code))
@@ -619,6 +632,9 @@ it('makes a typed \\n in words a new line, and a program in a prompt a block of 
   expect(page!.input.prompt).toBe('What happens when this runs?')
   expect(page!.before?.[0]?.figure?.code).toBe('scores = {"Maya": 88, "Liam": 92}\nprint(scores["Sam"])')
   expect(page!.input.why).toBe('Sam is not a key.\nSo it stops.')
+  // In every field of words: a choice, its reply, a mistake, a hole, the hint of a test. Never in what is run or printed.
+  const output = { kind: 'choose-one', input: { prompt: 'What does it show?', choices: [{ id: 'a', label: 'Welcome\\n4', hint: 'One line.\\nThen two.' }], mistakes: [{ entry: '1', say: 'A\\nB' }], tests: [{ prints: 'x\\ny', hint: 'C\\nD' }] } }
+  expect((tidyPages([output]) as { input: unknown }[])[0]!.input).toEqual({ prompt: 'What does it show?', choices: [{ id: 'a', label: 'Welcome\n4', hint: 'One line.\nThen two.' }], mistakes: [{ entry: '1', say: 'A\nB' }], tests: [{ prints: 'x\\ny', hint: 'C\nD' }] })
   // Inside code marks, maths or quotes it is the two characters.
   expect(linesInWords('Print `"a\\nb"` and "c\\nd", with $\\nabla f$ and \\(\\neq\\).\\nNext.')).toBe('Print `"a\\nb"` and "c\\nd", with $\\nabla f$ and \\(\\neq\\).\nNext.')
 })

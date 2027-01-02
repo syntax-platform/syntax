@@ -328,7 +328,7 @@ test('every problem of a lesson comes at once, and a plan is its owner\'s alone'
   const { body: kept } = await send('/api/plans', plan)
   const lessons = `/api/plans/${kept.courseId}/lessons`
   const { body } = await send(lessons, { lessonId: 'make-it-talk', pages: [text('The JVM runs it.'), { kind: 'choose-one', input: { ...ask('Hi').input, why: undefined } }] })
-  assert.deepEqual(body.problems.map((problem: any) => [problem.at, problem.code]), [['pages', 'only-picks'], ['pages[0]', 'course-page'], ['pages[1].why', 'no-reason']])
+  assert.deepEqual(body.problems.map((problem: any) => [problem.at, problem.code]), [['pages', 'only-picks'], ['pages[0]', 'course-page'], ['pages[0]', 'word-unexplained'], ['pages[1].why', 'no-reason']])
   const other = (await connect('u2')).tokens.access_token
   assert.equal((await send(lessons, { lessonId: 'make-it-talk', pages: opening }, other)).status, 404)
   assert.equal((await send('/api/plans', { ...plan, courseId: kept.courseId }, other)).status, 404)

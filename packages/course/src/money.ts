@@ -7,6 +7,17 @@ import { mathsSaid } from './parts/core/steps.js'
 const AMOUNT = /^\$(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(k\b|m\b| (?:thousand|million|billion|trillion)\b)?/i
 const WORDS_IN_IT = /\d[,.;:]?\s+[a-z]{2,}|[a-z]{2,}\s+[a-z]{2,}|(?:^|\s)(?:is|of|to|or|and|for|the|from|at|in)(?:\s|$)|\n\s*\n/i
 const HALF_A_SUM = /[-+*/=×÷·<>≤≥–]\s+$/
+const NUMBER = /^(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?$/
+const PAID = /\b(?:costs?|charges?|charged|pays?|paid|spends?|spent|earns?|earned|saves?|saved|fee of|price of|priced at)\b/i
+const PAID_RIGHT_BEFORE = new RegExp(`${PAID.source}\\s+(?:only |just |about )?$`, 'i')
+const EACH = /^\s+(?:per|a|an|each|every)\b/i
+
+/** "It costs $2$ per GB plus $1$ a month": a number an AI put in maths where the sentence pays it, so a price. */
+const isPrice = (body: string, before: string, after: string) => {
+  if (!NUMBER.test(body)) return false
+  const sentence = before.slice(before.search(/[^.!?\n]*$/))
+  return PAID_RIGHT_BEFORE.test(sentence) || (PAID.test(sentence) && EACH.test(after))
+}
 
 /** Whether what stands between two dollar signs is maths, and not the words between two prices. */
 const isMaths = (body: string, after: string) => {
@@ -27,6 +38,11 @@ export function dollarsSaid(text: string): string {
     }
     const mark = text.startsWith('```', at) ? '```' : char
     const close = char === '`' || char === '$' ? text.indexOf(mark, at + mark.length) : -1
+    if (close > 0 && char === '$' && isPrice(text.slice(at + 1, close), text.slice(0, at), text.slice(close + 1))) {
+      out += `${DOLLAR}${text.slice(at + 1, close)}`
+      at = close + 1
+      continue
+    }
     if (close > 0 && (char === '`' || isMaths(text.slice(at + 1, close), text[close + 1] ?? ''))) {
       out += text.slice(at, close + mark.length)
       at = close + mark.length
@@ -49,6 +65,8 @@ export function dollarsSaid(text: string): string {
 export const dollarWords = (text: string) => text.split(/(`[^`]*`|\$[^$]*\$)/).map((part, n) => (n % 2 ? part : part.replace(/(?<![\p{L}\d.,$＄])(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(?:-| )dollars?\b/gu, `${DOLLAR}$1`))).join('')
 
 const SAID = new Set(['body', 'prompt', 'why', 'whyRight', 'hint', 'say', 'title', 'after', 'point'])
+/** The three paragraphs of an introduction. */
+const OPENS = new Set(['case', 'what', 'course'])
 /** What a learner picks. Beside code it may be what a program prints, and that is never reworded. */
 const PICKED = new Set(['label', 'left', 'right', 'answer'])
 
@@ -60,8 +78,9 @@ export function moneySaid<Page>(page: Page): Page {
   const beside = JSON.stringify(page) ?? ''
   if (!/\$|\\[[(]|\d[- ]dollar/.test(beside)) return page
   const code = hasCode(beside)
+  const opens = (page as { kind?: unknown } | null)?.kind === 'introduction'
   const walk = (value: unknown, name = '', above = ''): unknown => {
-    if (typeof value === 'string') return SAID.has(name) || name === 'before' || (name === 'text' && above === 'before') || (PICKED.has(name) && !code) ? (code ? dollarsSaid(mathsSaid(value)) : dollarWords(dollarsSaid(mathsSaid(value)))) : value
+    if (typeof value === 'string') return SAID.has(name) || (opens && (above === 'input' || !above) && OPENS.has(name)) || name === 'before' || (name === 'text' && above === 'before') || (PICKED.has(name) && !code) ? (code ? dollarsSaid(mathsSaid(value)) : dollarWords(dollarsSaid(mathsSaid(value)))) : value
     if (Array.isArray(value)) return value.map(one => walk(one, name, above))
     if (!value || typeof value !== 'object') return value
     return Object.fromEntries(Object.entries(value).map(([key, one]) => [key, walk(one, key, name)]))

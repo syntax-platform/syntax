@@ -50,3 +50,14 @@ it('keeps a price written in words as a price, and leaves what a program prints'
   expect(said('It shows 100 dollars.', { code: 'print("100 dollars")' })).toBe('It shows 100 dollars.')
   expect(said('It shows `100 dollars`.')).toBe('It shows `100 dollars`.')
 })
+
+it('keeps a number a sentence pays as a price, though it was put in maths', () => {
+  expect(dollarsSaid('One plan costs $2$ per GB plus $1$ a month. At $2$ GB, both cost $5$.')).toBe($('One plan costs £2 per GB plus £1 a month. At $2$ GB, both cost £5.'))
+  for (const same of ['The line rises $2$ per step, and a ticket costs $5 more.', 'It costs $x$ dollars.', 'It costs $2x + 1$.', 'Each step adds $2$ per row.']) expect(dollarsSaid(same)).toBe(same.replace('$5 more', $('£5 more')))
+})
+
+it('keeps the prices of an introduction, in each of its paragraphs', () => {
+  const page = { kind: 'introduction', title: 'Two Plans', case: 'Plan A costs $10 and $x$ is the gigabytes.', what: 'Both cost $20$ at 2 GB.', course: 'No money here.' }
+  expect(moneySaid(page)).toEqual({ ...page, case: $('Plan A costs £10 and $x$ is the gigabytes.'), what: $('Both cost £20 at 2 GB.') })
+  expect(pieces(moneySaid(page).case).map(({ kind }) => kind)).toEqual(['words', 'maths', 'words'])
+})

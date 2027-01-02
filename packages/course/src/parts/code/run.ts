@@ -6,7 +6,7 @@ import { pythonInWords } from './python-words.js'
 
 export type RunLanguage = 'javascript' | 'typescript' | 'python' | 'html'
 export type Given = Record<string, string | number | boolean>
-export interface CodeTest { when?: Given; types?: readonly string[]; run?: string; gives?: unknown; prints?: string; hint?: string; find?: string; count?: number; text?: string; has?: Record<string, string>; style?: Record<string, string> }
+export interface CodeTest { when?: Given; types?: readonly string[]; random?: readonly (number | string)[]; run?: string; gives?: unknown; prints?: string; hint?: string; find?: string; count?: number; text?: string; has?: Record<string, string>; style?: Record<string, string> }
 
 /** The part of a write-code page that running it needs. */
 export interface CodeTask {
@@ -118,7 +118,7 @@ const TONGUE = (language: RunLanguage): Tongue => ({ print: language === 'python
 export function testInWords(test: CodeTest, result: RawTest, source = '', language: RunLanguage = 'javascript', { print, written, part } = TONGUE(language)): string {
   if (result.said) return result.said
   if (result.stopped) return stoppedInWords(result.stopped, source, language)
-  const when = Object.entries(test.when ?? {}).map(([name, value]) => `${tick(name)} is ${tick(written(value))}`).concat(test.types?.length ? `${test.types.map(tick).join(', then ')} is typed` : []).join(' and ')
+  const when = Object.entries(test.when ?? {}).map(([name, value]) => `${tick(name)} is ${tick(written(value))}`).concat(test.random?.length ? `\`random\` gives ${test.random.map(value => tick(written(value))).join(', then ')}` : []).concat(test.types?.length ? `${test.types.map(tick).join(', then ')} is typed` : []).join(' and ')
   const what = test.run ? tick(test.run) : when ? 'the program' : 'The program'
   const call = when ? `When ${when}, ${what}` : what
   if (result.wanted !== null && result.got !== null && test.gives !== undefined && !result.ok && (result.printed === null || result.printed === printedText(test.prints ?? ''))) {

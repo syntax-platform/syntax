@@ -32,11 +32,12 @@ export function Text({ text, from, to, right }: { text: string; from?: number; t
 /** A program of the learner's own: any will do that asks and answers. */
 const isOwn = (test: CodeTest) => test.prints === undefined && test.gives === undefined
 /** The program as it stands, with nothing put in. */
-const isPlain = (test: CodeTest) => !test.run && !test.when && !test.types?.length
+const isPlain = (test: CodeTest) => !test.run && !test.when && !test.types?.length && !test.random?.length
 
 /** What it was tried with: the values put in, what was typed, or the call. */
 function With({ test, language }: { test: CodeTest; language?: RunLanguage }) {
   const parts: ReactNode[] = Object.entries(test.when ?? {}).map(([name, value]) => <><code>{name}</code> is <code>{written(value, language)}</code></>)
+  if (test.random?.length) parts.push(<><code>random</code> gives {test.random.map((value, i) => <Fragment key={i}>{i ? ', then ' : null}<code>{written(value, language)}</code></Fragment>)}</>)
   if (test.types?.length) parts.push(<>{test.types.map((line, i) => <Fragment key={i}>{i ? ', then ' : null}<code>{line || 'nothing'}</code></Fragment>)} is typed</>)
   return (
     <p>
@@ -71,7 +72,7 @@ const LONG_CALL = 13
 /** Each thing it was tried with, and what came of it. */
 function Tried({ tests, results, language }: { tests: readonly CodeTest[]; results: readonly RawTest[]; language?: RunLanguage }) {
   /** Where a try is told in words, or its call is long, a phone puts what came of it on a line of its own. */
-  const long = tests.some(test => test.when || test.types?.length || (test.run?.length ?? 0) > LONG_CALL)
+  const long = tests.some(test => test.when || test.types?.length || test.random?.length || (test.run?.length ?? 0) > LONG_CALL)
   return (
     <ol className="sx-did-tried" data-long={long || undefined}>
       {tests.map((test, i) => {
