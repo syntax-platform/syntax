@@ -104,7 +104,7 @@ export async function planCourse(db: Db, actor: Actor, { courseId, asked, ...sen
     return { ok: true, key: request === 'open' || request === 'school' ? undefined : key, text: howToPlan({ ...input, request }, lessonTypesFor(actor)) }
   }
   const written = old?.plan.lessons.filter(lesson => course?.lessons.some(made => made.id === lesson.id)) ?? []
-  const checked = checkPlan(input, course?.lessons, [...old?.plan.knows ?? [], ...written.flatMap(lesson => lesson.words.map(({ word }) => word))], OFFERED)
+  const checked = checkPlan(input, course?.lessons, [...old?.plan.knows ?? [], ...written.flatMap(lesson => lesson.words.map(({ word }) => word))], OFFERED, (old?.plan.lessons ?? []).flatMap(lesson => lesson.steps ?? []).flatMap(step => (typeof step === 'string' ? [] : [step.teaches])))
   if (!checked.ok) {
     log('warn', 'plan.refused', { subject: input.subject, topic: input.topic, codes: [...new Set(checked.problems.map(problem => problem.code))] })
     return { ...fail(422, 'The plan is not ready.'), problems: checked.problems, next: sent.unit ? 'The unit is still pending. Correct the lessons and resend courseId, unit and lessons.' : 'Nothing was saved. Send the whole plan again with these put right, and the same key.' }

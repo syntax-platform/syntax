@@ -211,7 +211,7 @@ it('rejects a Python-only task in JavaScript and accepts a corrected two-page le
     assert.doesNotMatch(kept.text, /- write-code: .*python/)
     const task = { courseId: kept.courseId, lessonId: kept.nextLessonId }
     const draft = await call('write_lesson', { ...task, pages: [
-      { kind: 'text', body: 'In JavaScript, `console.log(8 + 2)` prints 10. JavaScript adds 8 and 2 before it prints the result.' },
+      { kind: 'text', body: 'In JavaScript, `console.log(8 + 2)` prints 10. JavaScript adds 8 and 2 before it prints the result. By the end you will add up a whole delivery order yourself, one price at a time.' },
       { kind: 'write-code', language: 'python', prompt: 'Print the total of `price` and 3 for delivery.', above: 'price = 12', code: 'print(price)', solution: 'print(price + 3)', why: 'Delivery adds 3 to the price before the total is printed.', tests: [{ prints: '15' }, { when: { price: 6 }, prints: '9' }] },
     ] })
     assert.ok(draft.failed, draft.text)

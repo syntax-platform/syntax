@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import type { LessonDoc, PageDoc } from '../src/doc.js'
-import { checkPlan, lessonProblems, type PlanInput } from '../src/plan.js'
+import { checkPlan, lessonProblems, taughtBy, type PlannedStep, type PlanInput } from '../src/plan.js'
 
 const planned = (subject: string, topic: string) => {
   const lesson = (name: string) => ({ name, can: 'do it', asks: 'Why does it work?', teach: 'it works', words: [], trap: 'a slip' })
@@ -49,7 +49,7 @@ it('marks a page that points back instead of saying what they did', () => {
 })
 
 it('wants something to do soon, one telling page at a time, and one new thing of code a page', () => {
-  const long = text(`${'The screen shows what the program says, one line after another. '.repeat(5)}`)
+  const long = text(`${'The screen shows what the program says, one line after another. '.repeat(7)}`)
   expect(codes('coding', 'Python', 1, [long, program('print("Hi")')])).toContain('pages[1] late-to-do')
   expect(codes('coding', 'Python', 1, [program('print("Hi")'), text('It shows Hi.'), text('Then it stops.'), program('print("Bye")')])).toContain('pages[2] told-in-a-row')
   expect(codes('coding', 'Python', 1, [program('print("Hi")'), program('for n in range(3):\n    if n > 1:\n        print(n)')])).toContain('pages[1] two-new-in-code')
@@ -58,9 +58,23 @@ it('wants something to do soon, one telling page at a time, and one new thing of
   expect(codes('coding', 'Python', 1, [program('print("Hi")'), program('print("Bye")'), text('Your app can now say hello and goodbye.')])).not.toContain('pages[2] ends-telling')
 })
 
+it('begins a course with a page about it that asks nothing, and counts the reading after it', () => {
+  const about = text('Python is how people write the programs behind apps and games. By the end you will write a small program that asks your name and answers you. Each lesson shows you one thing, does it with you, and then hands it over.')
+  const shown = text('`print("Hi")` shows Hi on the screen. The quotes mark where the text starts and stops, so they do not show.')
+  expect(codes('coding', 'Python', 0, [about, shown, program('print("Hi")'), program('print("Bye")')]).filter(found => /course-page|late-to-do|told-in-a-row/.test(found))).toEqual([])
+  expect(codes('coding', 'Python', 0, [program('print("Hi")'), shown, program('print("Bye")')])).toContain('pages[0] course-page')
+  expect(codes('coding', 'Python', 0, [text('Python.'), shown, program('print("Hi")')])).toContain('pages[0] course-page')
+})
+
+const vertexSteps: PlannedStep[] = [
+  { do: 'Show $y = (x - 2)^2 + 1$ and find its vertex, each step with its reason.', way: 'shown', teaches: 'the vertex from vertex form', uses: [], because: 'They see it done once before any of it is theirs.' },
+  { do: 'The x of the vertex of $y = (x + 3)^2 + 2$ is theirs.', way: 'together', teaches: 'the vertex from vertex form', uses: ['The Vertex From Vertex Form'], because: 'One step of it, the one with the sign.' },
+  { do: 'Drag the vertex of $y = (x - 4)^2 - 3$ into place.', way: 'alone', teaches: 'the vertex from vertex form', uses: [], because: 'All of it, once both steps were theirs.' },
+]
+
 it('asks for a running job and the steps of every lesson, once a plan sends them', () => {
-  const lesson = (name: string, steps?: string[]) => ({ name, can: 'do it', asks: 'Why does it work?', words: [], trap: 'a slip', ...(steps ? { steps } : {}) })
-  const steps = ['Read two names', 'Put them in one list', 'Add a third', 'Count them']
+  const lesson = (name: string, steps?: PlannedStep[]) => ({ name, can: 'do it', asks: 'Why does it work?', words: [], trap: 'a slip', ...(steps ? { steps } : {}) })
+  const steps = vertexSteps
   const sent = (job: string | undefined, ...lessons: ReturnType<typeof lesson>[]) => ({ subject: 'coding', topic: 'Python', learner: 'never did it', level: 'beginner', name: 'Start Python', goal: 'Do it alone.', description: 'Work out a new case alone.', learn: ['One', 'Two'], ...(job ? { job } : {}), lessons }) as PlanInput
   const codesOf = (input: PlanInput) => { const done = checkPlan(input); return done.ok ? [] : done.problems.map(({ code }) => code) }
   expect(codesOf(sent('A playlist app that keeps songs.', lesson('Keeping Songs', steps), lesson('Counting Songs', steps)))).toEqual([])
@@ -70,8 +84,19 @@ it('asks for a running job and the steps of every lesson, once a plan sends them
   expect(done.ok && done.plan.job).toBe('A playlist app that keeps songs.')
 })
 
+it('refuses a plan whose step uses what no step before taught, or is done alone before it was shown and done together', () => {
+  const sent = (...steps: PlannedStep[]) => ({ subject: 'maths', topic: 'Quadratics', learner: 'grade 10', level: 'high-school', name: 'Moving Parabolas', goal: 'Write the equation of y = x^2 moved 3 left and 4 down.', description: 'Graph and write any parabola.', learn: ['One', 'Two'], job: 'Every question of the quadratics unit test.', from: 'Grade 9: plotting points.', lessons: [{ name: 'Reading the Vertex', can: 'read a vertex', asks: 'Where is its lowest point?', words: [], trap: 'the sign', steps }] }) as PlanInput
+  const found = (input: PlanInput) => { const done = checkPlan(input); return done.ok ? [] : done.problems.map(({ code, message }) => `${code}: ${message}`) }
+  expect(found(sent(...vertexSteps))).toEqual([])
+  // What the grade before taught is never assumed: "from" does not count as taught.
+  expect(found(sent({ ...vertexSteps[0]!, uses: ['plotting a point'] }, ...vertexSteps.slice(1)))).toEqual(['plan-uses-untaught: Step 1 of "Reading the Vertex" uses "plotting a point", and no step before it teaches that.'])
+  expect(found(sent(vertexSteps[0]!, vertexSteps[2]!))).toEqual(['plan-alone-unshown: Step 2 of "Reading the Vertex" has them do "the vertex from vertex form" alone, and no step before did it together.'])
+  expect(found(sent(vertexSteps[2]!))[0]).toMatch(/no step before showed it or did it together/)
+  expect(taughtBy(sent(...vertexSteps).lessons!)[0]![1]!.uses).toEqual([{ use: 'The Vertex From Vertex Form', by: { lesson: 0, step: 0 } }])
+})
+
 it('wants a school course to say what it starts from, and to end on a question with its numbers', () => {
-  const lesson = (name: string) => ({ name, can: 'do it', asks: 'Why does it work?', words: [], trap: 'a slip', steps: ['Drag the vertex', 'Drag it again', 'Name it', 'Place it from its equation'] })
+  const lesson = (name: string) => ({ name, can: 'do it', asks: 'Why does it work?', words: [], trap: 'a slip', steps: vertexSteps })
   const codesOf = (more: Partial<PlanInput>) => { const done = checkPlan({ subject: 'maths', topic: 'Quadratics', learner: 'grade 10', level: 'high-school', name: 'Moving Parabolas', goal: 'Write the equation of y = x^2 moved 3 left and 4 down.', description: 'Graph and write any parabola.', learn: ['One', 'Two'], job: 'Every question of the quadratics unit test.', from: 'Grade 9: plotting points, slope and y = mx + b.', lessons: [lesson('Moving a Parabola'), lesson('Opening Downward')], ...more } as PlanInput); return done.ok ? [] : done.problems.map(({ code }) => code) }
   expect(codesOf({})).toEqual([])
   expect(codesOf({ from: undefined })).toEqual(['plan-no-from'])

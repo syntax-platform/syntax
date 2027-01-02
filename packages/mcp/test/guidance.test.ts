@@ -74,7 +74,7 @@ it('shows whole lessons made of pages of the lesson types its subject has', () =
   for (const { key, name, rules } of SUBJECTS) for (const { heading, text } of rules) {
     const pages = text.split('\n').filter(line => line.startsWith('{"kind"')).map(line => JSON.parse(line) as { kind: string })
     for (const { kind } of pages) assert.ok(Object.hasOwn(typesFor(key), kind), `${name}, "${heading}": "${kind}" is not a lesson type of ${name}`)
-    if (pages.length) assert.ok(pages.some(({ kind }) => kind === 'text') && pages[0]!.kind !== 'text', `${name}, "${heading}": a lesson is tried before a page names it`)
+    if (pages.length) assert.ok(pages[0]!.kind === 'text' && pages[1]?.kind !== 'text', `${name}, "${heading}": a lesson shows the thing done first, and the next page is theirs`)
   }
 })
 

@@ -27,7 +27,7 @@ const ready = (subject: string, topic: string, level: PlanInput['level'] = 'begi
 
 it('gives each subject its own way of teaching, and a key that shows it was read', () => {
   assert.equal(new Set(SUBJECTS.map(({ key }) => keyOf(key, 'beginner'))).size, SUBJECTS.length)
-  for (const { key, order } of SUBJECTS) holds(ready(key, 'x'), keyOf(key, 'beginner'), CORE, COURSE_CLIMBS, order.text, '## Lesson Types', '"harder"')
+  for (const { key, order } of SUBJECTS) holds(ready(key, 'x'), keyOf(key, 'beginner'), CORE, COURSE_CLIMBS, order.text, '## Lesson Types', '"steps"')
   assert.equal(levelOf({ subject: 'maths', key: keyOf('maths', 'middle-school') }), 'middle-school')
   lacks(ready('maths', 'percentages'), 'SELECT', '- run-code:', '- write-code:')
 })
@@ -60,7 +60,7 @@ it('hands out the notes of the level that was chosen, and of no other', () => {
 
 it('gives everything about writing once, before the first lesson, and The Core before each of the others', () => {
   const kept = planKept(plan(), 'c1', null, lessonTypes)
-  holds(kept, COURSE_OPENS, HOW_TO_WRITE, '## Rules for Code', '- choose-one: prompt', 'lessonId "make-it-talk"', '6 to 9 pages, one move each')
+  holds(kept, COURSE_OPENS, HOW_TO_WRITE, '## Rules for Code', '- choose-one: prompt', 'lessonId "make-it-talk"', 'First the page about the course, which asks nothing. Then 6 to 8 pages, one move each')
   // The answer to the plan held these, in the same chat.
   lacks(kept, COURSE_CLIMBS, CORE, BEFORE_YOU_SEND)
   const next = afterLesson(plan(), 'c1', made(1), lessonTypes)
@@ -171,8 +171,9 @@ it('offers a workspace on a language it runs, with that language alone and its r
 })
 
 it('hands over the steps of a lesson as its pages, with the job the lesson adds to', () => {
-  const steps = ['Read two names for songs', 'Put both under one name', 'Add a third song', 'Count them with len']
+  const step = (way: 'shown' | 'together' | 'alone', does: string) => ({ do: does, way, teaches: 'a list', uses: [], because: 'It comes next.' })
+  const steps = [step('shown', 'Show two songs in one list'), step('together', 'Add a third song'), step('alone', 'Make a list of three songs')]
   const withSteps = { ...plan(), job: 'A playlist app that keeps, counts and plays songs.', lessons: plan().lessons.map(one => ({ ...one, steps, adds: 'Keeping songs in a list.' })) }
   const next = afterLesson(withSteps, 'c1', made(1), lessonTypes)
-  holds(next, "The course's job: A playlist app that keeps, counts and plays songs. This lesson adds: Keeping songs in a list.", 'Its pages, one step each', '1. Read two names for songs', '4. Count them with len')
+  holds(next, "The course's job: A playlist app that keeps, counts and plays songs. This lesson adds: Keeping songs in a list.", 'one page for each step below', 'Its steps, one page each', '1. shown: Show two songs in one list', '3. alone: Make a list of three songs')
 })

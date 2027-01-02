@@ -10,7 +10,7 @@ const order = { kind: 'put-in-order', input: { prompt: 'Print them from A to C.'
 const finish = (word: string) => ({ kind: 'run-code', input: { prompt: `Finish the program, so that it shows \`${word}\`.`, language: 'python', code: 'print("___")', holes: [{ answer: word, others: [{ put: 'Bye', say: 'It showed `Bye`: what stands between the quotes is what comes out.' }] }], why: `\`print\` shows what stands between the quotes, and that is ${word}.` } })
 const gaps = finish('Hi')
 const pages = [ask('Hi'), ask('Bye'), text('`print` shows a line of text, and only what stands between the quotes, because the quotes just mark where the text starts and stops. Lines run in turn, from the top, so the first `print` in the program is the first line on the screen.'), order, gaps]
-const opening = [text('Python is a language for writing programs. A program is a list of instructions the computer follows, one line at a time.'), order, ask('Hi'), text('`print` shows a line of text, and only what stands between the quotes, because the quotes just mark where the text starts and stops. Lines run in turn, from the top, so the first `print` in the program is the first line on the screen.'), gaps]
+const opening = [text('Python is a language for writing programs. A program is a list of instructions the computer follows, one line at a time. By the end you will write one that talks back.'), order, ask('Hi'), text('`print` shows a line of text, and only what stands between the quotes, because the quotes just mark where the text starts and stops. Lines run in turn, from the top, so the first `print` in the program is the first line on the screen.'), gaps]
 const base = { subject: 'coding', topic: 'Python', learner: 'has never written code' }
 const plan = { ...base, level: 'beginner', key: keyOf('coding', 'beginner'), name: 'First Python', goal: 'Write a small program that talks back.', description: 'Write programs that talk back to you.', learn: ['Why it works', 'How to use it'], lessons: ['Make It Talk', 'Say Two Things'].map(name => ({ name, can: 'print a message', asks: 'Where did the quotes go?', teach: 'print and quotes', trap: 'the quotes show too', words: [] })) }
 
@@ -118,7 +118,7 @@ test('a lesson that is right is kept, and saved once its explanations were writt
   assert.match(first.body.next, /## The Second Look[\s\S]*## Your Explanations/)
   assert.deepEqual((await call('GET', '/api/courses', as)).body.courses, [])
   const at = opening.findIndex(page => (page as { kind: string }).kind === 'text')
-  const body = 'Java is a language for telling a computer what to do. People use it to make games and apps.'
+  const body = 'Java is a language for telling a computer what to do. People use it to make games and apps. By the end you will write one yourself.'
   const second = await write([{ at, input: { body } }])
   assert.equal(second.status, 200, JSON.stringify(second.body))
   const { course } = (await call('GET', `/api/courses/${kept.courseId}`, as)).body
@@ -268,7 +268,7 @@ test('every problem of a lesson comes at once, and a plan is its owner\'s alone'
   const { body: kept } = await send('/api/plans', plan)
   const lessons = `/api/plans/${kept.courseId}/lessons`
   const { body } = await send(lessons, { lessonId: 'make-it-talk', pages: [text('The JVM runs it.'), { kind: 'choose-one', input: { ...ask('Hi').input, why: undefined } }] })
-  assert.deepEqual(body.problems.map((problem: any) => [problem.at, problem.code]), [['pages', 'only-picks'], ['pages[0]', 'word-unexplained'], ['pages[1].why', 'no-reason']])
+  assert.deepEqual(body.problems.map((problem: any) => [problem.at, problem.code]), [['pages', 'only-picks'], ['pages[0]', 'course-page'], ['pages[0]', 'word-unexplained'], ['pages[1].why', 'no-reason']])
   const other = (await connect('u2')).tokens.access_token
   assert.equal((await send(lessons, { lessonId: 'make-it-talk', pages: opening }, other)).status, 404)
   assert.equal((await send('/api/plans', { ...plan, courseId: kept.courseId }, other)).status, 404)

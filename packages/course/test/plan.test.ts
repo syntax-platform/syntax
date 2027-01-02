@@ -61,11 +61,6 @@ describe('checkPlan', () => {
     expect(maths('keypad: work it out', 'keypad: work it out')).toEqual([])
   })
 
-  it('wants each lesson to say what is harder, once any lesson does', () => {
-    expect(codes(input(lesson('One', { harder: 'opens, then a first print' }), lesson('Two', { harder: 'stores a name, with a start given' })))).toEqual([])
-    expect(codes(input(lesson('One', { harder: 'opens, then a first print' }), lesson('Two')))).toEqual(['plan-no-climb'])
-    expect(codes(input(lesson('One'), lesson('Two')))).toEqual([])
-  })
 
   it('wants the question a learner would ask', () => {
     const { asks: _, ...unasked } = lesson('Loops')
@@ -579,7 +574,8 @@ describe('the level of a course', () => {
   it('accepts a worked example followed by practice and still catches unexplained tasks', () => {
     const gaps = { id: 'g', kind: 'fill-gaps', input: { prompt: 'Print Hi.', language: 'java', text: 'System.out.___("Hi");', answers: ['println'], extra: ['say'] } } as PageDoc
     const example = read('System.out.println("Hello"); prints Hello on its own line. The quotes mark the text to print.')
-    const problems = (...pages: PageDoc[]) => lessonProblems(plan(), null, written('make-it-talk', ...pages)).map(problem => problem.code)
+    // What this is about, not the page about the course.
+    const problems = (...pages: PageDoc[]) => lessonProblems(plan(), null, written('make-it-talk', ...pages)).map(problem => problem.code).filter(code => code !== 'course-page')
     expect(problems(example, gaps)).toEqual([])
     expect(problems(gaps, example, { ...gaps, id: 'again' })).toEqual([])
     expect(problems(gaps)).toContain('lesson-short')
@@ -659,7 +655,7 @@ it('keeps guided programming explanations with the editable example without expo
   const planWithCode = { ...plan(), topic: 'JavaScript' }
   const problems = (teach?: string) => lessonProblems(planWithCode, null, written('make-it-talk', {
     id: 'p', kind: 'write-code', input: { ...PROGRAM_PAGE, teach },
-  })).map(problem => problem.code)
+  })).map(problem => problem.code).filter(code => code !== 'course-page')
   expect(problems('An age of 12 is exactly the cutoff. Check whether 12 belongs with the younger children or the adults.')).toEqual([])
   expect(problems()).toContain('not-explained')
   expect(problems('   ')).toContain('lesson-short')

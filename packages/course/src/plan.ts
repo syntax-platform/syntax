@@ -52,20 +52,30 @@ const ASKING_WORDS = 90
 /** The levels of a school, whose courses start from what the grade before taught. */
 const SCHOOL: readonly Level[] = ['middle-school', 'high-school']
 /** A lesson's pages, one step each. */
-export const PAGE_STEPS = { least: 4, most: 10 } as const
+export const PAGE_STEPS = { least: 3, most: 9 } as const
+/** How a page hands a thing over: it is done in front of them, then one step of it is theirs, then all of it. */
+export const WAYS = ['shown', 'together', 'alone'] as const
+const thing = z.string().trim().min(1).max(80)
+export const PlannedStep = z.object({
+  do: z.string().trim().min(1).max(240),
+  way: z.enum(WAYS),
+  teaches: thing,
+  uses: z.array(thing).max(4).default([]),
+  because: z.string().trim().min(1).max(200),
+})
+export type PlannedStep = z.infer<typeof PlannedStep>
 export const PlannedWord = z.object({ word: z.string().trim().min(1).max(60), means: z.string().trim().min(1).max(240) })
 export type PlannedWord = z.infer<typeof PlannedWord>
 export const PlannedLesson = z.object({
   name: z.string().trim().min(1).max(80),
-  can: z.string().trim().min(1).max(200).describe('What they can do after it.'),
-  asks: z.string().trim().max(200).optional().describe('Question the learner needs answered.'),
+  can: z.string().trim().min(1).max(200),
+  asks: z.string().trim().max(200).optional(),
   adds: z.string().trim().max(200).optional(),
-  steps: z.array(z.string().trim().min(1).max(240)).min(PAGE_STEPS.least).max(PAGE_STEPS.most).optional(),
+  steps: z.array(PlannedStep).min(PAGE_STEPS.least).max(PAGE_STEPS.most).optional(),
   by: z.string().trim().max(300).optional().describe('Lesson type first, then what they do.'),
-  harder: z.string().trim().max(200).optional().describe('What this lesson adds, and how much help is left.'),
   words: z.array(PlannedWord).max(12).default([]).describe('New words, with meanings.'),
   trap: z.string().trim().max(240).optional().describe('Likely error and the result it gives.'),
-  source: z.string().trim().max(300).optional().describe('Source used.'),
+  source: z.string().trim().max(300).optional(),
 })
 export const PlanInput = z.object({
   subject: z.string().trim().toLowerCase().min(1).max(40).describe('One of the open subjects. A course that exists may be of another.'),
@@ -116,7 +126,7 @@ export interface Plan {
   unit?: string
   units?: string[]
   later: string[]
-  lessons: (z.infer<typeof PlannedLesson> & { id: string; /** One idea a told page, in a plan from before "steps". The oldest have one string. */ teach?: string | string[] })[]
+  lessons: (z.infer<typeof PlannedLesson> & { id: string; /** One idea a told page, in a plan from before "steps". The oldest have one string. */ teach?: string | string[]; /** In a plan from before "adds". */ harder?: string })[]
   /** Refused lessons, by id, so that mending one takes only its changed pages. */
   drafts?: Record<string, { pages: Record<string, unknown>[]; words: PlannedWord[]; /** The pages its refusal named. */ refused?: number[]; problems?: Problem[]; /** Pages a learner could not finish, left out of the lesson, with what is wrong. */ aside?: { at: number; page: Record<string, unknown>; problems: string[] }[]; /** The last pages sent for it, to replay. */ sent?: unknown[]; /** Its explanations are in the second look: the lesson as it was right, the tries so far, and what is left on each page. */ look?: { right: Record<string, unknown>[]; tries: number; left?: Record<string, string[]> } }>
 }
@@ -228,12 +238,13 @@ export const planFixes = {
   'plan-no-trap': 'Send "trap": what people usually get wrong here, and the answer it gives them.',
   'plan-no-question': 'Send "asks": what a learner wonders after the first tries, as a question. For a lesson on ice: "Why does ice float when a stone sinks?"',
   'plan-no-page': 'Send "by": the lesson type they find it out on, and what they do there.',
-  'plan-no-climb': 'Send "harder" on every lesson: what this one adds, and how much help is left.',
   'plan-other-page': 'Start "by" with one of these, and what they do there: {asks}.',
   'plan-crowded-name': 'Say what it teaches, one thing: "Counting With range". If it holds several subjects, make each its own lesson.',
   'plan-same-name': 'Give each lesson a name of its own.',
-  'plan-no-steps': `Send "steps" on every lesson: ${PAGE_STEPS.least} to ${PAGE_STEPS.most} lines, one a page, in order. Each says what they do and what it uses from a page before: "Add a third song to the list of page 2."`,
-  'plan-no-from': 'Send "from": what they are taken to know already, from the grade before: "Grade 9: plotting points, slope, y = mx + b." No page explains that again, and nothing easier is taught in its place.',
+  'plan-no-steps': `Send "steps" on every lesson: ${PAGE_STEPS.least} to ${PAGE_STEPS.most}, one a page, in order. Each is {"do", "way", "teaches", "uses", "because"}: {"do": "Show $y = (x - 2)^2 + 1$ and read its vertex, each step with its reason.", "way": "shown", "teaches": "vertex from vertex form", "uses": ["plotting a point"], "because": "They need to see it done once before any of it is theirs."}. Whatever a step uses, a step before it taught.`,
+  'plan-uses-untaught': 'Add a step before it that teaches it: "shown", then "together". What the grade before taught too: never assume it.',
+  'plan-alone-unshown': 'Before a step they do "alone", a step "shown" and a step "together" on the same thing, with the same words in "teaches".',
+  'plan-no-from': 'Send "from": what the grade before taught that this course needs: "Grade 9: plotting points, slope, y = mx + b." Each of them is shown once and done together where it is first needed, and never said to be known.',
   'plan-goal-vague': 'Make "goal" a question their unit test would ask, with its numbers: "Write the equation of $y = x^2$ moved 3 left and 4 down."',
   'plan-no-job': 'Send "job": the one thing the whole course builds or works out, in one sentence: "A playlist app that keeps, counts and plays songs."',
 } as const
@@ -252,12 +263,32 @@ export const ideasOf = (teach: string | string[]) => (typeof teach === 'string' 
 /** "A parabola, a U-shape", "a parabola is", "parabola (a U-shape)": the word, and what it is right after it. */
 const saysWhat = (text: string, word: string) =>
   new RegExp(`(?<![\\p{L}\\p{N}])${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:s|es)?(?: \\(|, (?:an?|the|or|which)\\b|:| (?:is|are|means)\\b)`, 'iu').test(text)
+/** Where each step of a plan got what it uses: the lesson and step that taught it, "known" for the words of `known`, or
+ *  null when nothing before it did. `lacks` is what a step done alone still needs before it: "showed it", "did it together".
+ *  The plan check refuses on it, and the trail of a course shows it. Steps kept as plain sentences have none. */
+export function taughtBy(lessons: readonly { steps?: readonly (Partial<PlannedStep> | string)[] }[], known: readonly string[] = []) {
+  const done: { what: string; way?: string; lesson: number; step: number }[] = []
+  const knows = new Set(known.map(same))
+  return lessons.map((lesson, n) => (lesson.steps ?? []).flatMap((step, k) => {
+    if (typeof step === 'string' || !step.teaches) return []
+    const uses = (step.uses ?? []).map(use => {
+      const by = done.find(({ what }) => what === same(use))
+      return { use, by: by ? { lesson: by.lesson, step: by.step } : knows.has(same(use)) ? ('known' as const) : null }
+    })
+    const had = (way: string) => done.some(({ what, way: how }) => what === same(step.teaches!) && how === way)
+    const lacks = step.way === 'alone' ? [!had('shown') && 'showed it', !had('together') && 'did it together'].filter(Boolean) as string[] : []
+    done.push({ what: same(step.teaches), way: step.way, lesson: n, step: k })
+    return [{ at: k, step: step as PlannedStep, uses, lacks }]
+  }))
+}
+/** A thing taught, as it is matched: "The Vertex" is "the vertex". */
+const same = (thing: string) => thing.toLowerCase().replace(/\s+/g, ' ').trim()
 const has = (text: string, word: string) =>
   new RegExp(`(?<![\\p{L}\\p{N}])${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:s|es)?(?![\\p{L}\\p{N}])`, 'iu').test(text)
 
 /** The plan ready to keep, or everything wrong with it. `taken`: ids of lessons the course already has. A poor course
  *  name never holds a plan back: it is kept, and `rename` says how to change it later. */
-export function checkPlan(input: PlanInput, taken: readonly { id: string; name: string }[] = [], known: readonly string[] = [], offers: Offers = ALL_OFFERED): { ok: true; plan: Plan; rename?: string } | { ok: false; problems: Problem[] } {
+export function checkPlan(input: PlanInput, taken: readonly { id: string; name: string }[] = [], known: readonly string[] = [], offers: Offers = ALL_OFFERED, taught: readonly string[] = []): { ok: true; plan: Plan; rename?: string } | { ok: false; problems: Problem[] } {
   const problems: Problem[] = []
   const add = (at: string, code: PlanCode, message: string) => void problems.push({ at, code, message, fix: wordsFor(planFixes[code], offers) })
   const lessons = input.lessons ?? []
@@ -281,11 +312,16 @@ export function checkPlan(input: PlanInput, taken: readonly { id: string; name: 
     if (!input.from) add('from', 'plan-no-from', 'This plan does not say what they know already.')
     if (input.subject === 'maths' && input.goal && !/\d/.test(input.goal)) add('goal', 'plan-goal-vague', `"${input.goal}" is not a question with its numbers.`)
   }
+  const trail = taughtBy(lessons, [...known, ...taught, ...input.knows ?? []])
   const planned = lessons.map((sent, n) => {
     const question = questionOf(sent)
     const lesson = { ...sent, ...question, name: sent.name.replace(NUMBERED, '') }
     // A chat from before cannot send them, and then no lesson has them.
     if (!lesson.steps?.length && (input.job || lessons.some(one => one.steps?.length))) add(`lessons[${n}].steps`, 'plan-no-steps', `"${lesson.name}" does not say its steps.`)
+    for (const { at: k, step, uses, lacks } of trail[n] ?? []) {
+      for (const { use } of uses.filter(({ by }) => !by)) add(`lessons[${n}].steps[${k}].uses`, 'plan-uses-untaught', `Step ${k + 1} of "${lesson.name}" uses "${use}", and no step before it teaches that.`)
+      if (lacks.length) add(`lessons[${n}].steps[${k}].way`, 'plan-alone-unshown', `Step ${k + 1} of "${lesson.name}" has them do "${step.teaches}" alone, and no step before ${lacks.join(' or ')}.`)
+    }
     if (isCrowdedName(lesson.name)) add(`lessons[${n}].name`, 'plan-crowded-name', `"${lesson.name}" is a list of subjects, not a lesson.`)
     const at = `lessons[${n}]`
     if (EMPTY_NAME.test(lesson.name)) add(`${at}.name`, 'plan-empty-lesson', `"${lesson.name}" teaches nothing yet.`)
@@ -296,14 +332,12 @@ export function checkPlan(input: PlanInput, taken: readonly { id: string; name: 
     if (!question) add(`${at}.asks`, 'plan-no-question', `"${lesson.name}" does not say what the learner wonders.`)
     // An MCP from before cannot send it, and then no lesson has one.
     if (!lesson.by && lessons.some(one => one.by)) add(`${at}.by`, 'plan-no-page', `"${lesson.name}" does not say which page it is learned by.`)
-    // An MCP from before cannot send it, and then no lesson has one.
-    if (!lesson.harder && lessons.some(one => one.harder)) add(`${at}.harder`, 'plan-no-climb', `"${lesson.name}" does not say what is harder than the lesson before.`)
     const others = namedBy(lesson)
     const available = learnedBy(lesson, offers)
     if (others.length && !available.length) add(`${at}.by`, 'plan-other-page', `New pages are not made as ${others[0]}.`)
     else if (input.subject === 'maths' && others.includes('logic-gates')) add(`${at}.by`, 'plan-other-page', 'Logic gates belong in computing.')
     const speaks = available.filter(kind => !languageProblem(`${at}.by`, input, kind, offers))
-    const usable = inPages(speaks, lesson.steps ?? lesson.teach ?? [], input, offers)
+    const usable = inPages(speaks, lesson.steps ? [...new Set(lesson.steps.map(step => same(step.teaches)))] : lesson.teach ?? [], input, offers)
     if (available.length && !speaks.length) problems.push(languageProblem(`${at}.by`, input, available[0]!, offers)!)
     if (waits && lesson.words.length > WORDS_A_LESSON) add(`${at}.words`, 'plan-crowded', `"${lesson.name}" needs ${lesson.words.length} new words.`)
     let id = slug(lesson.name) || `lesson-${taken.length + n + 1}`
@@ -767,7 +801,8 @@ export const lessonFixes = {
   'input-unseen': 'Show a program with `input()` on a page before this one, and what happens when it runs: "The program stops and waits. You type 5, and `guess` holds the text \"5\"." Then ask.',
   'first-lesson-crowded': 'Keep `print` and the one thing this lesson is about, and leave the others to the next lessons. A lesson may do less than its plan says.',
   'points-back': 'Say what they did, with its real values: "You put in 2, and both lines gave 3."',
-  'late-to-do': 'Let them do something first: a question on the first page, with the program or picture they act on. What it is called comes after two or three tries, in two or three sentences.',
+  'late-to-do': 'Show it done on one short page, each step with its reason, and then give them one step of it to do. What it is called can come after they did it once.',
+  'course-page': `Begin the course with a page about it that asks nothing: what it is about with one real case, what they will be able to do at the end and which test question that is, and how it goes. Three to five warm sentences, a picture, and a "say" that talks to them. The first thing to do comes after it.`,
   'told-in-a-row': 'Put a question between them that uses what the first one said, or join them into one page of two or three sentences.',
   'two-new-in-code': 'Bring one new thing on this page, and the other on a page of its own after it.',
 } as const
@@ -890,7 +925,9 @@ const POINTS_BACK = /\b(?:in|from|with|like) (?:that|this|the last|the previous|
 /** The most words of a last page that says what the course's job gained. */
 const CLOSING_WORDS = 30
 /** The most words read before the first thing to do: on the course's first page, which says what it builds, and on any other. */
-const FIRST_READ = { opening: 70, most: 40 } as const
+const FIRST_READ = 70
+/** The page about the course: three to five sentences. */
+const COURSE_PAGE = { least: 25, most: 120 } as const
 /** What a first lesson of code may bring besides print, for somebody who has never coded. */
 const FIRST_IDEAS = 1
 /** An equation with both x and y in it: the line the words are about. */
@@ -1074,10 +1111,16 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
   }
   const first = pages.findIndex(page => !isReading(page) && page.kind !== 'read-code')
   const ours = (page: PageDoc) => (page.input as { title?: unknown } | undefined)?.title === LEARN_TITLE
-  const before = pages.slice(0, Math.max(first, 0)).filter(page => !ours(page)).reduce((sum, page) => sum + wordCount(proseOf(saidIn(page))), 0) + (first >= 0 ? wordCount(askedOn(pages[first]!).lead.join(' ')) : 0)
-  if (before > (opening ? FIRST_READ.opening : FIRST_READ.most)) add(Math.max(first, 0), 'late-to-do', `They read ${before} words before they can do anything.`)
+  const aboutCourse = opening && !alone && !guided
+  if (aboutCourse && (!isReading(pages[0]!) || pages[0]!.kind === 'read-code')) add(0, 'course-page', 'The course begins with something to do, so nobody knows yet what it is about or where it goes.')
+  else if (aboutCourse && !ours(pages[0]!)) {
+    const words = wordCount(proseOf(saidIn(pages[0]!)))
+    if (words < COURSE_PAGE.least || words > COURSE_PAGE.most) add(0, 'course-page', `The page about the course is ${words} words, and ${words < COURSE_PAGE.least ? `${COURSE_PAGE.least} is the least` : `${COURSE_PAGE.most} is the most`}.`)
+  }
+  const before = pages.slice(opening ? 1 : 0, Math.max(first, 0)).filter(page => !ours(page)).reduce((sum, page) => sum + wordCount(proseOf(saidIn(page))), 0) + (first >= 0 ? wordCount(askedOn(pages[first]!).lead.join(' ')) : 0)
+  if (before > FIRST_READ) add(Math.max(first, 0), 'late-to-do', `They read ${before} words before they can do anything.`)
   pages.forEach((page, n) => {
-    if (n > 0 && page.kind === 'text' && pages[n - 1]!.kind === 'text' && !closing(n) && !ours(page) && !ours(pages[n - 1]!)) add(n, 'told-in-a-row', 'This page only tells, and so does the one before it.')
+    if (n > 0 && page.kind === 'text' && pages[n - 1]!.kind === 'text' && !closing(n) && !ours(page) && !ours(pages[n - 1]!) && !(opening && n === 1)) add(n, 'told-in-a-row', 'This page only tells, and so does the one before it.')
   })
   if (plan.subject === 'coding') {
     const seen = new Set((course?.lessons ?? []).filter(one => one.id !== lesson.id).flatMap(one => one.pages).flatMap(page => ideasIn(programsOn(page))))
