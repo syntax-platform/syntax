@@ -1,0 +1,65 @@
+name: What's Running
+
+# Shows every part of Syntax and changes it, from a phone too: docs/running/whats-running.md. It runs the same file as
+# `npm run running`. Without `go` it only says what would change.
+
+on:
+  workflow_dispatch:
+    inputs:
+      what:
+        description: "What to do. `to` changes all of it, the others one part."
+        required: true
+        default: show
+        type: choice
+        options:
+          - show
+          - to beta
+          - to quiet
+          - app beta
+          - app shows
+          - daily on
+          - daily off
+          - admin asleep
+          - admin on
+          - alpha off
+          - alpha on
+      go:
+        description: Do it, and not only say what would change
+        required: true
+        default: false
+        type: boolean
+
+# In the same line as Betas, so the two never put different things at one address.
+concurrency:
+  group: release-beta
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  running:
+    name: ${{ inputs.what }}
+    if: github.repository == 'syntax-platform/syntax' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: production
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - env:
+          WHAT: ${{ inputs.what }}
+          GO: ${{ inputs.go && '--go' || '' }}
+          GH_TOKEN: ${{ github.token }}
+          STABLE_OPEN: ${{ vars.STABLE_OPEN }}
+          RAILWAY_API_TOKEN: ${{ secrets.RAILWAY_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node scripts/running.mjs "$WHAT" "$GO"

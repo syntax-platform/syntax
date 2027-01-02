@@ -21,7 +21,7 @@ Every hosted deploy is a release made by `.github/workflows/release.yml`. Read [
 4. **Never ship Dev markers.** `npm run build` with `VITE_SYNTAX_CHANNEL=beta` or `stable` runs `scripts/check-build.mjs`, which proves Dev's account and home are not in the bundle.
 
 5. **Never release without saying what is new.** Write it with the skill [write-an-update](../write-an-update/SKILL.md), in the same pull request as the change. A Beta whose run warns that nobody did is told to everybody in the titles of its commits.
-6. **`app.syntax1.one` is turned off and on** with `gh workflow run app-site.yml --ref main -f to=off` (or `on`), when the owner asks. While off, its links lead to `beta.syntax1.one` and saved work comes along: [addresses.md](../../../docs/running/addresses.md).
+6. **`app.syntax1.one` is turned off and on** with `npm run running -- app beta --go` (or `app shows`), when the owner asks. What is on, what it costs and every other switch is there too: [whats-running.md](../../../docs/running/whats-running.md). While off, its links lead to `beta.syntax1.one` and saved work comes along: [addresses.md](../../../docs/running/addresses.md).
 
 ## The number
 

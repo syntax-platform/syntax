@@ -20,12 +20,12 @@ The course server sends people to the app's `/connect` screen to let an AI work 
 
 ## Turn app.syntax1.one Off or On
 
-Actions, **App Site**, Run workflow, `off` or `on`. It takes about a minute, and either way can be taken back the other way.
+`npm run running -- app beta --go` turns it off and `app shows` turns it on, from a phone too: [What's Running](whats-running.md). Either way can be taken back the other way.
 
 - **Off:** every link to `app.syntax1.one` opens the same place on `beta.syntax1.one`, with its page, its question and its anchor. A Beta that goes out leaves `app.syntax1.one` alone.
 - **On:** it shows the Beta everybody has, as before, and follows every Beta again.
 
-The site itself is the record: turned off, its page says `<meta name="syntax-build" content="off">`, and the release workflow reads that. It can be off only while Stable is closed, and only once a Beta is out that knows how to carry saved work over. The workflow refuses otherwise.
+The site itself is the record: turned off, its page says `<meta name="syntax-build" content="off">`, and the release workflow reads that. It can be off only while Stable is closed, and only once a Beta is out that knows how to carry saved work over. It is refused otherwise.
 
 **What a browser saved there comes along, once.** The page that stands in (`scripts/app-site`) sends the person on, and Beta opens it unseen and asks for what is there: courses, progress, places in lessons, settings, assignments and papers (`src/site/core/storage/carry.ts`).
 

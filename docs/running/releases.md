@@ -29,7 +29,7 @@ A design that is still being tried is a Lab with a `rollout` stage in `src/site/
 
 **Push a Beta now:** Actions, Release, Run workflow, `beta`. It takes the same steps with the newest commit on `main`.
 
-**Pause:** the repository variable `PAUSE_BETA`, set to `true`, stops the one that comes by itself.
+**Pause:** `npm run running -- daily off --go` stops the one that comes by itself ([What's Running](whats-running.md)). By hand it still runs.
 
 ## Go back one release
 

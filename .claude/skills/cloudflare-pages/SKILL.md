@@ -18,7 +18,7 @@ Adapted from the official Cloudflare agent skill (`cloudflare/skills`: `wrangler
 | Pages project | Custom domain | Build output | Workflow |
 |---|---|---|---|
 | `syntax-web` | `https://syntax1.one` | `web-stage` (Astro website + changelog) | `.github/workflows/release.yml` |
-| `syntax-app` | `https://app.syntax1.one` | `dist/app` (Beta until Stable opens, then Stable). Turned off, the page that sends people to `beta.syntax1.one` | `.github/workflows/release.yml`, and `app-site.yml` to turn it off or on |
+| `syntax-app` | `https://app.syntax1.one` | `dist/app` (Beta until Stable opens, then Stable). Turned off, the page that sends people to `beta.syntax1.one` | `.github/workflows/release.yml`, and `running.yml` to turn it off or on |
 | `syntax-beta` | `https://beta.syntax1.one` | `dist/app` (Beta) | `.github/workflows/release.yml` |
 
 DNS for `syntax1.one` also routes the Railway API custom domain (`api.syntax1.one`) via a DNS-only `CNAME` record and a `_railway-verify` `TXT` record.
