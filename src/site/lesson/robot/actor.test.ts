@@ -10,8 +10,8 @@ const page = { id: 'p', kind: 'text' as const, input: {} }
 let played: string[], waits: Promise<void>, refuses: boolean
 let now: Now, told: (string | undefined)[], speaking: boolean
 let actor: Actor | undefined, life: { met: boolean; read: Set<string> }
-let under: boolean | undefined, sheet: HTMLElement | null
-let canvas: HTMLCanvasElement, press: HTMLButtonElement, lifted: HTMLDivElement
+let sheet: HTMLElement | null
+let canvas: HTMLCanvasElement, press: HTMLButtonElement, place: HTMLDivElement
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame', 'performance'] })
@@ -32,19 +32,19 @@ beforeEach(() => {
     return Promise.resolve()
   })
   HTMLCanvasElement.prototype.getContext = (() => null) as never
-  lifted = document.createElement('div'); press = document.createElement('button'); canvas = document.createElement('canvas')
-  lifted.className = 'sx-robot'
-  press.append(canvas); lifted.append(press); document.body.replaceChildren(lifted)
+  place = document.createElement('div'); press = document.createElement('button'); canvas = document.createElement('canvas')
+  place.className = 'sx-robot'
+  press.append(canvas); place.append(press); document.body.replaceChildren(place)
   Object.defineProperties(canvas, { clientWidth: { value: 300, configurable: true }, clientHeight: { value: 150 } })
   canvas.getBoundingClientRect = () => new DOMRect(40, 600, 300, 150)
   now = { courseId: 'c', page, turn: 'one', working: false, talks: true, pace: '1', sounds: false }
-  ;[under, sheet] = [undefined, null]
+  sheet = null
   ;[told, speaking, life] = [[], false, { met: true, read: new Set() }]
 })
 afterEach(() => { actor?.end(); actor = undefined; vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.restoreAllMocks(); vi.useRealTimers(); document.body.replaceChildren() })
 
 let player: HTMLMediaElement
-const stands = () => (actor = actorOf({ canvas, press, lifted, sheet: () => sheet, life, now: () => now, onStands() {}, onSpeaking: on => { speaking = on === 'speaks' }, onTold: text => told.push(text), onUnder: is => { under = is }, onLoud() {} }))
+const stands = () => (actor = actorOf({ canvas, press, place, sheet: () => sheet, life, now: () => now, onStands() {}, onSpeaking: on => { speaking = on === 'speaks' }, onTold: line => told.push(line?.words.slice(0, line.said).join(' ')), onLoud() {} }))
 const frames = (ms: number) => vi.advanceTimersByTimeAsync(ms)
 /** The sentence it is at has been said, and the breath after it is over. */
 const heard = async () => { player.dispatchEvent(new Event('ended')); await frames(1000) }
@@ -173,27 +173,30 @@ it('waits for no touch once it has gone', async () => {
   expect(played).toEqual([])
 })
 
-it('shows the words that are not on the page, a few at a time when there are many', async () => {
-  const extra = (text: string, more?: Partial<AloudSentence>) => ({ ...aloud(text)[0]!, extra: true as const, ...more })
+it('shows the words that are not on the page one at a time, in lines that are short enough for a look', () => {
+  const extra = (text: string) => ({ ...aloud(text)[0]!, extra: true as const })
   const long = extra('Count the rides on the ticket first, and then take the price of one ride away from it.')
   expect(toldOf(aloud('It is on the page.')[0], 0)).toBeUndefined()
-  expect(toldOf(extra('Count the rides.'), 2)).toBe('Count the rides.')
-  expect([toldOf(long, 0), toldOf(long, 17)]).toEqual(['Count the rides on the ticket', 'of one ride away from it.'])
-  stands().say([extra('Only said aloud.')], 'page', 0)
-  await frames(100)
-  expect(told).toContain('Only said aloud.')
-  await heard()
-  expect(told.at(-1)).toBeUndefined()
+  expect(toldOf(extra('Count the rides.'), 1)).toEqual({ words: ['Count', 'the', 'rides.'], said: 2, short: true })
+  // Before its first word the first is there already, so the bubble is never empty.
+  expect(toldOf(long, -1)).toMatchObject({ said: 1 })
+  const lines = [...new Set(long.words.map((_, n) => toldOf(long, n)!.words.join(' ')))]
+  expect(lines.join(' ')).toBe('Count the rides on the ticket first, and then take the price of one ride away from it.')
+  expect(lines.every(line => line.length <= 27 && line.includes(' '))).toBe(true)
+  expect(lines).toContain('on the ticket first,')
+  expect(long.words.every((_, n) => { const { words, said } = toldOf(long, n)!; return said >= 1 && said <= words.length })).toBe(true)
 })
 
-it('shows no reply of a word or two, for the title beside it says that', async () => {
+it('shows what it says as it says it, and no reply of a word or two: the title beside it says that', async () => {
   const extra = (text: string) => ({ ...aloud(text)[0]!, extra: true as const })
   stands().say([extra("That's it now.")], 'reply', 0)
   await frames(100)
   expect([speaking, told.filter(Boolean)]).toEqual([true, []])
   actor!.say([extra('You worked it out yourself.')], 'reply', 0)
   await frames(100)
-  expect(told).toContain('You worked it out yourself.')
+  expect(told.filter(Boolean).at(-1)).toMatch(/^You/)
+  await heard()
+  expect(told.at(-1)).toBeUndefined()
 })
 
 it('points at what a reply names on the page, and takes no word of a reply for one of the page', async () => {
@@ -214,17 +217,6 @@ it('points at what a reply names on the page, and takes no word of a reply for o
   expect(named.mock.results.map(({ value }) => value?.pen)).toEqual(['under'])
   await heard(); await heard()
   expect([speaking, ink()]).toEqual([false, null])
-})
-
-it('says whether the page goes on over its head, for a reply too', async () => {
-  sheet = document.createElement('div')
-  for (const [left, is] of [[500, false], [0, true]] as const) {
-    sheet.getBoundingClientRect = () => new DOMRect(left, 0, 600, 500)
-    stands().say(aloud('Where its words stand.'), 'reply', 0)
-    await frames(50)
-    expect(under).toBe(is)
-    actor!.end()
-  }
 })
 
 it('made to wait, it goes on with the same sentence, and a new page does not wait', async () => {

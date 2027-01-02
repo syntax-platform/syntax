@@ -9,7 +9,6 @@ export interface Pose extends Omit<Wanted, 'left' | 'right'> {
   /** All the way round, in the air, and about its own middle, as seen from above. */ flip: number; spin: number
   /** How far the top of its body is behind, to the right, and how much it hangs down into its feet. */ bend: number; sag: number
   wag: number; say: number; broad: number
-  /** How far its hands are behind, up, while it is carried. */ trail: number
   /** What is shown on its face over its eyes, from 0 to 1, and whether that says go on. */ sign: number; goesOn: boolean
   /** Seconds since it came down hard: that long its dust flies. */ dust: number
   /** How far each foot is from the ground it stands on, up. */ feet: readonly [number, number]
@@ -91,7 +90,7 @@ export function moverOf({ faces = 0.3, chance = Math.random, hidden = false }: {
   let [time, quiet, nextIdle, lastIdle] = [0, 0, 2.5, -1]
   let sign: Sign = null, [shown, shownV, goesOn, dust] = [0, 0, false, 9]
   let [blink, nextBlink] = [9, 1.4]
-  let [loud, broad, say, sayV, sinceBeat, tell, sinceTell, silent, sincePoint, pleased, rode] = [0, 0.5, 0, 0, 0, 1, 0, 0, 9, 0, 0]
+  let [loud, broad, say, sayV, sinceBeat, tell, sinceTell, silent, sincePoint, pleased] = [0, 0.5, 0, 0, 0, 1, 0, 0, 9, 0]
   let [y, falls, flip, flips, spin, spinV, spinTo] = [0, 0, 0, 0, 0, 0, 0]
   const now = { ...REST, yaw: faces, ...(hidden && { sunk: 122 }) }, speed = { ...REST }
   for (const name of NAMES) speed[name] = 0
@@ -99,7 +98,7 @@ export function moverOf({ faces = 0.3, chance = Math.random, hidden = false }: {
   const none = () => ({ angle: 0, far: 0, turned: 0, points: 0 })
   const handSpeed = { left: none(), right: none() }
   const feet = { left: 1, right: 1 }
-  const [lamp, top, weight, hang, trail] = [loose(17, 0.2, 13, 0.9), loose(19, 0.28, 7, 0.34), loose(21, 0.3, 0.42, 0.3), loose(16, 0.3, 0.9, 7), loose(11, 0.5, 0.5, 16)]
+  const [lamp, top, weight, hang] = [loose(17, 0.2, 13, 0.9), loose(19, 0.28, 7, 0.34), loose(21, 0.3, 0.42, 0.3), loose(16, 0.3, 0.9, 7)]
 
   const begins = (act: Act, what: Once | null, side: 1 | -1 = 1) => { doing = { act, what, at: 0, next: 0, side }; quiet = 0 }
   const blinks = () => { blink = 0; nextBlink = chance() < 0.2 ? 0.24 : 2 + chance() * 3.6 }
@@ -168,8 +167,6 @@ export function moverOf({ faces = 0.3, chance = Math.random, hidden = false }: {
     },
     /** What it says now is for you, and is not on the page: it turns to you and comes nearer. */
     toYou(next: boolean) { if (next !== you) { you = next; tell = 0; sinceTell = 0; if (next) blinks() } },
-    /** It is carried up and down, and this is how high it is now. What is loose on it stays behind. */
-    rides(high: number) { rode = high },
     plays(what: Once) { begins(ACTS[what], what); gone = what === 'leave'; if (what === 'wrong') pleased = 0; else if (what !== 'hello' && what !== 'leave') pleased = 1 },
     hears(next: number, wide = 0.5) {
       // A beat of the voice is where it gets loud: its head goes with it.
@@ -255,7 +252,7 @@ export function moverOf({ faces = 0.3, chance = Math.random, hidden = false }: {
       const roll = now.roll + (does === 'talk' && !calm ? Math.sin(time * 2.3) * 0.018 : 0)
 
       const lean = roll * 3.2 + now.x * 0.05 + now.yaw * 0.35 + Math.sin(spin) * 0.5
-      const [wag, bend, sag, down, behind] = [lamp.after(-lean - 0.15 * Math.sin(flip * 6.28), dt), top.after(lean * 0.45, dt), weight.after(y * 0.1 + tall * 9 + rode * 0.05, dt), hang.after(y * 0.6, dt), trail.after(rode, dt)]
+      const [wag, bend, sag, down] = [lamp.after(-lean - 0.15 * Math.sin(flip * 6.28), dt), top.after(lean * 0.45, dt), weight.after(y * 0.1 + tall * 9, dt), hang.after(y * 0.6, dt)]
       for (const side of SIDES) feet[side] = Math.min(1, feet[side] + dt / 0.24)
       const foot = (side: 'left' | 'right') => 7 * 4 * feet[side] * (1 - feet[side]) + (y > 0.5 ? between(-5, 5, down) : 0) + now.air * (calm ? 0 : 2 + Math.sin(time * 11 + (side === 'left' ? 0 : Math.PI)) * 4.5)
       const held = (side: 'left' | 'right'): Hand & Smear => {
@@ -264,10 +261,10 @@ export function moverOf({ faces = 0.3, chance = Math.random, hidden = false }: {
         return { ...is, far: is.far + breath * 0.8 + (calm ? 0 : say * 2.5), fast: calm ? 0 : Math.min(0.3, Math.hypot(vx, vy) / 2400), way: Math.atan2(vy, vx) }
       }
       const pose: Pose = {
-        ...now, y, tall, roll, pitch, trail: calm ? 0 : behind, flip: flip * flip * (3 - 2 * flip) * Math.PI * 2, spin, say: Math.max(0, say), broad,
+        ...now, y, tall, roll, pitch, flip: flip * flip * (3 - 2 * flip) * Math.PI * 2, spin, say: Math.max(0, say), broad,
         sign: shown, goesOn, dust, wag: calm ? 0 : wag, bend: calm ? 0 : bend, sag: calm ? 0 : sag, feet: [foot('left'), foot('right')], left: held('left'), right: held('right'),
       }
-      const swings = calm ? 0 : Math.max(lamp.moves, top.moves, weight.moves, trail.moves / 20)
+      const swings = calm ? 0 : Math.max(lamp.moves, top.moves, weight.moves)
       const still = !doing && does !== 'talk' && does !== 'fall' && does !== 'held' && (calm || does !== 'think') && moves < 0.004 && blink > 0.5 && y === 0 && !spinTo && swings < 0.006 && Math.abs(shown - (sign ? 1 : 0)) < 0.01 && dust > DUST_S && feet.left === 1 && feet.right === 1
       const wakes = does === 'sleep' ? 99 : Math.min(nextBlink, free ? nextIdle : 99)
       last = pose

@@ -1,4 +1,4 @@
-// Our robot in a lesson. It stands on its keys by the page, says the page's own line when it opens, points and draws round
+// Our robot in a lesson. It stands on the floor by the page, with its keys beside it, says the page's own line when it opens, points and draws round
 // what it speaks of, and says what comes of an answer. It never reads the page out. It is fetched after the lesson
 // is on the screen; RobotPlace.tsx keeps its room.
 import { useEffect, useRef, useState, type RefObject } from 'react'
@@ -9,10 +9,10 @@ import { prefersReducedMotion } from '../../core/theme/reducedMotion'
 import { siteLessonTypes } from '../../course/lessonTypes'
 import type { Pace } from '../../settings/settingsModel'
 import type { NoteWords } from '../screen/Note'
-import { actorOf, type Actor, type Speaking } from './actor'
+import { actorOf, type Actor, type Speaking, type Told } from './actor'
 import { whoComes } from './flight'
-import { Rich } from '../parts/core/Rich'
 import { RobotKeys, type Voice } from './RobotKeys'
+import { RobotSays, sameTold } from './RobotSays'
 import { soon, tellingOf } from './speaker'
 
 /** What it remembers from page to page. */
@@ -67,7 +67,7 @@ export default function Robot(props: RobotProps) {
   const { lesson, life, courseId, page, next, turn, words, saying, verdict, misses, last, missed, working, ended, talks, onTalks, pace, hello, away, onGone, helping, onHelp } = props
   const canvas = useRef<HTMLCanvasElement>(null)
   const press = useRef<HTMLButtonElement>(null)
-  const lifted = useRef<HTMLDivElement>(null)
+  const place = useRef<HTMLDivElement>(null)
   const now = useRef(props)
   now.current = props
   const [speaking, setSpeaking] = useState<Speaking>(null)
@@ -75,17 +75,15 @@ export default function Robot(props: RobotProps) {
   const [voiced, setVoiced] = useState(false)
   const [stands, setStands] = useState(() => life.met || !!whoComes())
   /** What it says just now that is not on the page. */
-  const [told, setTold] = useState<string | undefined>()
-  /** The page goes on over its head, so its words are beside it. */
-  const [under, setUnder] = useState(false)
+  const [told, setTold] = useState<Told | undefined>()
   const voice = useRef<Voice>(null)
   const actor = useRef<Actor | null>(null)
 
   useEffect(() => {
     const made = actor.current = actorOf({
-      canvas: canvas.current!, press: press.current!, lifted: lifted.current!, life, now: () => now.current,
+      canvas: canvas.current!, press: press.current!, place: place.current!, life, now: () => now.current,
       sheet: () => lesson.current?.querySelector<HTMLElement>('[data-stand=here] .sx-lesson-page'),
-      onStands: () => setStands(true), onSpeaking: setSpeaking, onTold: setTold, onUnder: setUnder, onLoud: loud => voice.current?.(loud),
+      onStands: () => setStands(true), onSpeaking: setSpeaking, onTold: next => setTold(was => (sameTold(was, next) ? was : next)), onLoud: loud => voice.current?.(loud),
     })
     return () => { made.end(); actor.current = null }
   }, [lesson, life])
@@ -188,8 +186,8 @@ export default function Robot(props: RobotProps) {
   }
   const label = heard ? (heard === 'paused' ? 'Go On' : 'Pause') : helps ? 'Ask for Help' : again && !ended ? 'Say That Again' : 'Say Hello'
   return (
-    <div ref={lifted} className="sx-robot-lift">
-      {told && !helping ? <div className="sx-robot-says" data-under={under || undefined} aria-hidden="true"><b key={told}><Rich text={told} /></b></div> : null}
+    <div ref={place} className="sx-robot-stand">
+      {told && !helping ? <RobotSays {...told} /> : null}
       <button ref={press} type="button" className="sx-robot-press" aria-label={label} title={label} data-testid="lesson-robot" data-speaking={heard ?? undefined}
         onPointerEnter={({ pointerType }) => setHovered(pointerType === 'mouse')} onPointerLeave={() => setHovered(false)}
         onPointerDown={event => event.preventDefault()} onClick={pressed}>

@@ -69,7 +69,7 @@ function hand(c: Ink, side: number, p: Pose) {
   // It leans with the body. What it points at does not, so then it is held still.
   const still = Math.max(points, between(0, 1, (far - 66) / 8)), leans = p.roll * (1 - still)
   const [x, y] = [side * Math.cos(angle) * far, Math.sin(angle) * far * FLAT - HIGH * (1 + (p.tall - 1) * (1 - still))]
-  c.translate(x * Math.cos(leans) - y * Math.sin(leans) - p.x * still, x * Math.sin(leans) + y * Math.cos(leans) - LEG - p.trail)
+  c.translate(x * Math.cos(leans) - y * Math.sin(leans) - p.x * still, x * Math.sin(leans) + y * Math.cos(leans) - LEG)
   c.rotate(leans)
   c.scale(side, 1)
   c.rotate(way); c.scale(1 + fast, 1 - fast * 0.6); c.rotate(turned - way)

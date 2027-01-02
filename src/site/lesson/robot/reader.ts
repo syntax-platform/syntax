@@ -1,9 +1,8 @@
-// The robot while it reads a page: which word it is at, what it looks at, where its hand goes, what its pen draws, and how
-// high it stands. Everything is measured once, before the voice begins: nothing on a page moves while it is read.
+// The robot while it reads a page: which word it is at, what it looks at, where its hand goes and what its pen draws. It
+// stays where it stands. Everything is measured once, before the voice begins: nothing on a page moves while it is read.
 import type { PageDoc } from '@syntax-platform/course'
 import { pageInWords, pointsTo, type AloudSentence } from '@syntax-platform/course/aloud'
 import { boxOf, inkOn, quiet, type Box, type Ink } from './ink'
-import type { Lift } from './lift'
 import { thingNamed, thingsIn, type Thing } from './pointing'
 import type { Said } from './speaker'
 import type { Standing } from './stage'
@@ -12,7 +11,6 @@ import { placesOf, wordsOn } from './words'
 interface Scene {
   from: DOMRect
   /** Its canvas as it is at the foot. */ foot: DOMRect
-  /** It stands beside the page with room to go up and down, and how high it can go. */ most: number
   words: ({ range: Range; box: Box } | null)[][]
   things: Map<number, Thing>[]
 }
@@ -22,15 +20,12 @@ const LOOKS_UP = 2
 const MOVES_MS = 1000
 /** How long its hand stays out, for an equation that is read and for what a word names. */
 const [STAYS_MS, NAMES_MS] = [1700, 2600]
-/** How far its hand goes where it stands under the page, so that it is never over a word. */
+/** How far its hand goes, so that it is never over a word. */
 const SHORT_ARM = 70
-/** Under the lesson's bar, and from the edge of the page to the end of its finger. */
-const [UNDER_BAR, GUTTER] = [72, 9]
+/** Under the lesson's bar. */
+const UNDER_BAR = 72
 
-/** The page leaves it an edge to stand beside. Under a page that goes on over its head there is none. */
-export const hasEdge = (foot: DOMRect, page: DOMRect, stand: Standing) => foot.left + foot.width / 2 + 62 / 54 * stand.middle(foot) < page.left
-
-export function readerOf(canvas: HTMLCanvasElement, stand: Standing, lift: Lift, calm: boolean) {
+export function readerOf(canvas: HTMLCanvasElement, stand: Standing, calm: boolean) {
   let ink: Ink | null = null, scene: Scene | null = null, lines: readonly AloudSentence[] = []
   let [line, word, since] = [-1, -2, 0]
   let thing: Thing | null = null
@@ -43,36 +38,28 @@ export function readerOf(canvas: HTMLCanvasElement, stand: Standing, lift: Lift,
   }
   window.addEventListener('scroll', scrolled, { capture: true, passive: true })
 
-  const foot = () => { const { left, top, width, height } = canvas.getBoundingClientRect(); return new DOMRect(left, top + lift.at, width, height) }
-  const box = () => new DOMRect(scene!.foot.left, scene!.foot.top - lift.at, scene!.foot.width, scene!.foot.height)
   const middleOf = ({ x, y, w, h }: Box) => ({ x: scene!.from.left + x + w / 2, y: scene!.from.top + y + h / 2 })
 
   const closes = () => { ink?.end(); ink = null; scene = null; thing = null; lines = []; stand.moves.looksAt(null); stand.moves.toYou(false) }
 
   /** What is read is brought into sight, unless somebody has scrolled this page. */
   const follows = ({ range, box }: { range: Range; box: Box }) => {
-    const { from, foot, most } = scene!, top = from.top + box.y, low = most ? foot.bottom - 96 : foot.top - 12
+    const { from, foot } = scene!, top = from.top + box.y, low = foot.top - 12
     if (left || (top > UNDER_BAR && top + box.h < low) || range.startContainer === followed) return
     followed = range.startContainer
     goes = performance.now()
     range.startContainer.parentElement?.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' })
   }
-  const carries = (box: Box) => {
-    const { foot, most } = scene!
-    if (most) lift.goes(Math.min(most, Math.max(0, foot.bottom - stand.middle(foot) - middleOf(box).y)))
-  }
-  /** Where its hand goes for a thing: to the edge of the page, level with it, or as far that way as it can without being over a word. */
+  /** Its hand goes towards a thing, as far as it can without being over a word. */
   const handTo = ({ box: on, large }: Thing) => {
-    const to = middleOf(on), at = box()
-    return scene!.most
-      ? stand.reachTo(Math.min(to.x, scene!.from.left - GUTTER), to.y, !large, at)
-      : { ...stand.reachTo(to.x, to.y, !large, at), most: SHORT_ARM }
+    const { x, y } = middleOf(on)
+    return { ...stand.reachTo(x, y, !large, scene!.foot), most: SHORT_ARM }
   }
-  const looksTo = (x: number, y: number, hand: boolean) => stand.moves.looksAt(stand.aimAt(x, y, box()), hand && thing ? handTo(thing) : null)
+  const looksTo = (x: number, y: number, hand: boolean) => stand.moves.looksAt(stand.aimAt(x, y, scene!.foot), hand && thing ? handTo(thing) : null)
   const shows = (next: Thing) => {
     thing = next
     since = performance.now()
-    if (next.pen) ink!.draws(next.box, next.pen, (({ x, y }) => ({ x: x - scene!.from.left, y: y - scene!.from.top }))(stand.finger(box())))
+    if (next.pen) ink!.draws(next.box, next.pen, (({ x, y }) => ({ x: x - scene!.from.left, y: y - scene!.from.top }))(stand.finger(scene!.foot)))
   }
 
   return {
@@ -82,15 +69,14 @@ export function readerOf(canvas: HTMLCanvasElement, stand: Standing, lift: Lift,
       lines = written
       ;[line, word, followed, left] = [-1, -2, null, false]
       if (!page) return
-      const from = page.getBoundingClientRect(), at = foot()
+      const from = page.getBoundingClientRect(), at = canvas.getBoundingClientRect()
       const read = written.filter(({ extra }) => !extra), seen = wordsOn(page), stood = placesOf(read, seen)
       const places = written.map(sentence => (sentence.extra ? [] : stood[read.indexOf(sentence)]!))
       // What it says may be no word of the page, and still name some.
       const own = pageInWords(doc), [words, on] = [own.flatMap(sentence => sentence.words), placesOf(own, seen).flat()]
-      const unit = stand.middle(at) / 54
       ink = inkOn(page)
       scene = {
-        from, foot: at, most: hasEdge(at, from, stand) ? Math.max(0, at.bottom - 128 * unit - UNDER_BAR) : 0,
+        from, foot: at,
         words: places.map(row => row.map(one => one && { range: one.range, box: boxOf(one.bare, from) })),
         things: written.map((sentence, n) => {
           if (!sentence.extra) return thingsIn(page, from, sentence.words, places[n]!)
@@ -113,8 +99,8 @@ export function readerOf(canvas: HTMLCanvasElement, stand: Standing, lift: Lift,
         const begun = lines.slice(0, line + 1).some(({ extra }) => !extra)
         quiet(!begun ? [] : [...row.slice(word + 1), ...scene.words.slice(line + 1).flat()].flatMap(one => (one ? [one.range] : [])))
         ink.at(at?.box ?? null)
-        if (at) { follows(at); carries(at.box) }
-        if (next) { shows(next); if (!at) carries(next.box) }
+        if (at) follows(at)
+        if (next) shows(next)
       }
       if (thing && now - since > (thing.pen || thing.large ? NAMES_MS : STAYS_MS)) thing = null
       const pen = ink.goes(now), at = scene.words[line]?.[word]

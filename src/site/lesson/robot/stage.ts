@@ -61,8 +61,6 @@ export function standRobot(on: HTMLCanvasElement, hidden: boolean, before: (dt: 
       const unit = box.height / SEEN
       return { x: (x - box.left - box.width / 2) / unit, y: (y - (box.bottom - (GROUND + MIDDLE) * unit)) / unit, finger }
     },
-    /** How high the middle of its body is over the lower edge of its canvas. */
-    middle: (box: DOMRect) => (GROUND + MIDDLE) * box.height / SEEN,
     /** The end of its finger on the screen. */
     finger(box: DOMRect): { x: number; y: number } {
       const unit = box.height / SEEN, side = pose && pose.left.points > pose.right.points ? -1 : 1, hand = pose && (side < 0 ? pose.left : pose.right)

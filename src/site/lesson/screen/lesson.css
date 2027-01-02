@@ -137,7 +137,6 @@
 .sx-lesson-down svg { width: 21px; height: 21px; }
 .sx-lesson-down:active svg { transform: translateY(2px); }
 .sx-lesson-down:focus-visible { outline: 2px solid var(--sx-accent); border-radius: 50%; }
-@media (max-width: 639px) { .sx-lesson-shelf:has(> .sx-lesson-down) .sx-robot-says { max-width: calc(100vw - var(--robot-room) - 2 * var(--side, 20px) - 62px); } }
 @media (min-width: 640px) { .sx-lesson-down { top: 12px; } }
 .sx-lesson-band {
   position: absolute;
