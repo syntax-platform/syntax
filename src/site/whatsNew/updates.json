@@ -3,21 +3,39 @@
     "id": "v1.0.0-beta.31",
     "version": "v1.0.0-beta.31",
     "date": "2027-01-02",
-    "name": "Makers and Updates",
+    "name": "Introductions and Graphs",
     "by": [
       "jacubDev"
     ],
     "changes": [
       {
+        "title": "Course Introductions",
+        "text": "The first page of a new course shows what you will learn.",
+        "icon": "course"
+      },
+      {
+        "title": "Shown Before You Try",
+        "text": "In new courses, you see each step done before you do it.",
+        "icon": "example"
+      },
+      {
+        "title": "Graphs You Drag",
+        "text": "On a phone, pull a round handle to move a line on a graph.",
+        "icon": "graph"
+      },
+      {
+        "title": "Your Library",
+        "text": "Your Library lists new courses first, then what to continue.",
+        "icon": "look"
+      },
+      {
         "title": "Maker Profiles",
         "text": "Press a maker's name to see every course they published.",
         "icon": "account"
-      },
-      {
-        "title": "What's New",
-        "text": "Press an update's banner to open it and read what changed.",
-        "icon": "look"
       }
+    ],
+    "fixes": [
+      "Press the banner of an update to read what changed."
     ]
   },
   {
