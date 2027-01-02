@@ -13,7 +13,7 @@ let calm = false
 function open(count: number) {
   const onClose = vi.fn()
   const course = withDoc({
-    id: 'phone', name: 'Phone', subject: 'Math', author: 'Syntax', quietLine: 'A line.', cover: { hue: 'blue', art: 'arc', description: 'An arc' },
+    id: 'phone', name: 'Phone', subject: 'Math', author: 'Syntax', quietLine: 'A line.', cover: { hue: 'blue', art: 'parabola', description: 'An arc' },
     lessons: [{ id: 'one', name: 'One', pages: pages(count) }],
     progress: { completedLessonIds: [], lastOpenedLessonId: null, lastOpenedAt: null, finishedAt: null }, addedAt: 1, enabled: true, isSample: false,
   })

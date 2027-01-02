@@ -11,7 +11,7 @@ function course(pages: { id: string; kind: string; input: unknown }[]): SiteCour
     subject: 'Math',
     author: 'Syntax',
     quietLine: 'A short line.',
-    cover: { hue: 'blue', art: 'arc', description: 'An arc' },
+    cover: { hue: 'blue', art: 'parabola', description: 'An arc' },
     lessons: [
       { id: 'one', name: 'First try', pages },
       { id: 'two', name: 'Second try' },

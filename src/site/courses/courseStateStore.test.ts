@@ -146,7 +146,7 @@ describe('unified course state and activity store', () => {
       subject: 'Math',
       author: 'Syntax',
       quietLine: '',
-      cover: { hue: 'blue', art: 'slope', description: '' },
+      cover: { hue: 'blue', art: 'rising-line', description: '' },
       lessons: [{ id: 'l1', name: 'L1' }, { id: 'l2', name: 'L2' }],
       progress: {
         completedLessonIds: ['l1'],

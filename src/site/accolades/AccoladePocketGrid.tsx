@@ -1,8 +1,7 @@
 import { useEffect, useRef, type CSSProperties } from 'react'
 import { Lock } from 'lucide-react'
 import { COURSE_HUE_LINE_COLORS } from '../components/courseColors'
-import { PixelSceneCanvas } from '../pixelCards/PixelSceneCanvas'
-import { sceneForLesson } from '../pixelCards/courseSceneMap'
+import { LessonPicture } from '../pixelCards/LessonTile'
 import { SubjectGlyph } from './Glyphs'
 import { isEarned, type AccoladePocket } from './accoladePockets'
 
@@ -14,12 +13,10 @@ const LEANS: readonly (readonly string[])[] = [[], ['solo'], ['two-left', 'two-r
 /** The pockets. `focusId` is the pocket just closed: the keyboard goes back to it. */
 export function AccoladePocketGrid({
   pockets,
-  dark,
   focusId,
   onOpen,
 }: {
   pockets: readonly AccoladePocket[]
-  dark: boolean
   focusId: string | null
   onOpen: (pocket: AccoladePocket) => void
 }) {
@@ -33,14 +30,14 @@ export function AccoladePocketGrid({
   return (
     <div ref={grid} className="sx-acc-pockets" data-testid="accolades-pockets-grid">
       {pockets.map(pocket => (
-        <Pocket key={pocket.id} pocket={pocket} dark={dark} onOpen={() => onOpen(pocket)} />
+        <Pocket key={pocket.id} pocket={pocket} onOpen={() => onOpen(pocket)} />
       ))}
     </div>
   )
 }
 
 /** A pouch in the subject's colour. The cards behind its lip fan out under the mouse. */
-function Pocket({ pocket, dark, onOpen }: { pocket: AccoladePocket; dark: boolean; onOpen: () => void }) {
+function Pocket({ pocket, onOpen }: { pocket: AccoladePocket; onOpen: () => void }) {
   const pair = COURSE_HUE_LINE_COLORS[pocket.hue]
   const peeking = pocket.courses.slice(0, PEEKING)
   const count = `${pocket.earned} of ${pocket.courses.length} earned`
@@ -63,13 +60,7 @@ function Pocket({ pocket, dark, onOpen }: { pocket: AccoladePocket; dark: boolea
             data-lean={LEANS[peeking.length]![index]}
             data-earned={isEarned(course) || undefined}
           >
-            <PixelSceneCanvas
-              scene={sceneForLesson(course.id, course.cover.art)}
-              hue={course.cover.hue}
-              dark={dark}
-              portrait
-              still
-            />
+            <LessonPicture still lesson={course.cover} />
             {!isEarned(course) && (
               <span className="sx-acc-peek-lock">
                 <Lock size={14} strokeWidth={2.5} />

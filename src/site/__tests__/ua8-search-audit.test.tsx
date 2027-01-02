@@ -54,7 +54,7 @@ describe('UA8 shared CourseCard and MenuPanel fixes', () => {
           id: 'course-1',
           name: 'Curves in Motion',
           hue: 'blue',
-          art: 'arc',
+          art: 'parabola',
           completedLessons: 1,
           totalLessons: 4,
           hasOpenedLesson: true,

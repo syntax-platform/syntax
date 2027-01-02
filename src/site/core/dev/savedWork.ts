@@ -1,6 +1,7 @@
 // Saved work, for States and tests: Syntax's own courses, at chosen places, written to this browser's storage
 // exactly as using the app would write it. So what they show is what a person would see, and the app needs no pretend
 // mode.
+import { iconOf } from '@syntax-platform/course/icons'
 import {
   COURSE_STATE_STORAGE_KEY,
   SAVED_COURSES_KEY,
@@ -113,32 +114,32 @@ export function saveJustMadeCourse(): void {
       { id: 'just-made-tides-2', name: 'Two Bulges, Not One', pages: samplePages },
       { id: 'just-made-tides-3', name: 'Spring and Neap', pages: samplePages },
     ],
-    cover: { hue: 'teal', art: 'arc', description: 'Why the Tides Turn' },
+    cover: { hue: 'teal', art: 'moon', description: 'Why the Tides Turn' },
     source: 'device',
   })
 }
 
-const LONG_LIBRARY_EXTRAS: readonly { id: string; name: string; subject: string; hue: 'blue' | 'teal' | 'violet' | 'amber' | 'rose' | 'emerald'; art: 'slope' | 'wave' | 'dice' | 'gate' | 'bars' | 'orbit' | 'angle' | 'arc' | 'sort' | 'formula' | 'pen'; lessons: number; finished: number; openedHoursAgo?: number }[] = [
-  { id: 'long-linear-maps', name: 'Matrices as Motions', subject: 'Math', hue: 'blue', art: 'slope', lessons: 4, finished: 2, openedHoursAgo: 4 },
-  { id: 'long-optics-glass', name: 'Light Through Glass', subject: 'Science', hue: 'teal', art: 'angle', lessons: 3, finished: 1, openedHoursAgo: 8 },
-  { id: 'long-bayes-odds', name: 'Updating Your Odds', subject: 'Math', hue: 'violet', art: 'dice', lessons: 4, finished: 2, openedHoursAgo: 12 },
-  { id: 'long-graph-paths', name: 'Shortest Paths on Maps', subject: 'Computing', hue: 'emerald', art: 'sort', lessons: 5, finished: 1, openedHoursAgo: 18 },
-  { id: 'long-heat-flow', name: 'How Heat Spreads', subject: 'Science', hue: 'amber', art: 'wave', lessons: 3, finished: 1, openedHoursAgo: 30 },
-  { id: 'long-hash-tables', name: 'Finding Things in One Step', subject: 'Computing', hue: 'rose', art: 'gate', lessons: 4, finished: 3, openedHoursAgo: 36 },
-  { id: 'long-color-mixing', name: 'How Screens Make Colour', subject: 'Science', hue: 'violet', art: 'bars', lessons: 3, finished: 0 },
-  { id: 'long-fourier-shapes', name: 'Drawing With Circles', subject: 'Math', hue: 'blue', art: 'angle', lessons: 5, finished: 0 },
-  { id: 'long-memory-bits', name: 'How Computers Remember', subject: 'Computing', hue: 'teal', art: 'gate', lessons: 4, finished: 0 },
-  { id: 'long-game-trees', name: 'Thinking Two Moves Ahead', subject: 'Computing', hue: 'amber', art: 'sort', lessons: 4, finished: 0 },
-  { id: 'long-fluid-pressure', name: 'Why Boats Float', subject: 'Science', hue: 'emerald', art: 'arc', lessons: 3, finished: 0 },
-  { id: 'long-prime-sieves', name: 'Hunting Prime Numbers', subject: 'Math', hue: 'rose', art: 'formula', lessons: 4, finished: 0 },
-  { id: 'long-state-machines', name: 'Traffic Lights and States', subject: 'Computing', hue: 'blue', art: 'gate', lessons: 3, finished: 0 },
-  { id: 'long-supply-curves', name: 'Prices That Balance', subject: 'Economics', hue: 'amber', art: 'slope', lessons: 4, finished: 0 },
-  { id: 'long-vector-fields', name: 'Wind Maps and Flow', subject: 'Science', hue: 'teal', art: 'wave', lessons: 4, finished: 0 },
-  { id: 'long-compression', name: 'Shrinking Files Without Loss', subject: 'Computing', hue: 'violet', art: 'bars', lessons: 3, finished: 3, openedHoursAgo: 90 },
-  { id: 'long-symmetry-groups', name: 'Patterns That Repeat', subject: 'Math', hue: 'emerald', art: 'angle', lessons: 4, finished: 4, openedHoursAgo: 110 },
-  { id: 'long-radio-signals', name: 'Sending Voices Over Air', subject: 'Science', hue: 'rose', art: 'wave', lessons: 3, finished: 3, openedHoursAgo: 130 },
-  { id: 'long-recursion', name: 'Problems Inside Problems', subject: 'Computing', hue: 'blue', art: 'sort', lessons: 4, finished: 4, openedHoursAgo: 160 },
-  { id: 'long-interest-growth', name: 'How Compounding Accelerates', subject: 'Math', hue: 'amber', art: 'arc', lessons: 3, finished: 3, openedHoursAgo: 200 },
+const LONG_LIBRARY_EXTRAS: readonly { id: string; name: string; subject: string; hue: 'blue' | 'teal' | 'violet' | 'amber' | 'rose' | 'emerald'; lessons: number; finished: number; openedHoursAgo?: number }[] = [
+  { id: 'long-linear-maps', name: 'Matrices as Motions', subject: 'Math', hue: 'blue', lessons: 4, finished: 2, openedHoursAgo: 4 },
+  { id: 'long-optics-glass', name: 'Light Through Glass', subject: 'Science', hue: 'teal', lessons: 3, finished: 1, openedHoursAgo: 8 },
+  { id: 'long-bayes-odds', name: 'Updating Your Odds', subject: 'Math', hue: 'violet', lessons: 4, finished: 2, openedHoursAgo: 12 },
+  { id: 'long-graph-paths', name: 'Shortest Paths on Maps', subject: 'Computing', hue: 'emerald', lessons: 5, finished: 1, openedHoursAgo: 18 },
+  { id: 'long-heat-flow', name: 'How Heat Spreads', subject: 'Science', hue: 'amber', lessons: 3, finished: 1, openedHoursAgo: 30 },
+  { id: 'long-hash-tables', name: 'Finding Things in One Step', subject: 'Computing', hue: 'rose', lessons: 4, finished: 3, openedHoursAgo: 36 },
+  { id: 'long-color-mixing', name: 'How Screens Make Colour', subject: 'Science', hue: 'violet', lessons: 3, finished: 0 },
+  { id: 'long-fourier-shapes', name: 'Drawing With Circles', subject: 'Math', hue: 'blue', lessons: 5, finished: 0 },
+  { id: 'long-memory-bits', name: 'How Computers Remember', subject: 'Computing', hue: 'teal', lessons: 4, finished: 0 },
+  { id: 'long-game-trees', name: 'Thinking Two Moves Ahead', subject: 'Computing', hue: 'amber', lessons: 4, finished: 0 },
+  { id: 'long-fluid-pressure', name: 'Why Boats Float', subject: 'Science', hue: 'emerald', lessons: 3, finished: 0 },
+  { id: 'long-prime-sieves', name: 'Hunting Prime Numbers', subject: 'Math', hue: 'rose', lessons: 4, finished: 0 },
+  { id: 'long-state-machines', name: 'Traffic Lights and States', subject: 'Computing', hue: 'blue', lessons: 3, finished: 0 },
+  { id: 'long-supply-curves', name: 'Prices That Balance', subject: 'Economics', hue: 'amber', lessons: 4, finished: 0 },
+  { id: 'long-vector-fields', name: 'Wind Maps and Flow', subject: 'Science', hue: 'teal', lessons: 4, finished: 0 },
+  { id: 'long-compression', name: 'Shrinking Files Without Loss', subject: 'Computing', hue: 'violet', lessons: 3, finished: 3, openedHoursAgo: 90 },
+  { id: 'long-symmetry-groups', name: 'Patterns That Repeat', subject: 'Math', hue: 'emerald', lessons: 4, finished: 4, openedHoursAgo: 110 },
+  { id: 'long-radio-signals', name: 'Sending Voices Over Air', subject: 'Science', hue: 'rose', lessons: 3, finished: 3, openedHoursAgo: 130 },
+  { id: 'long-recursion', name: 'Problems Inside Problems', subject: 'Computing', hue: 'blue', lessons: 4, finished: 4, openedHoursAgo: 160 },
+  { id: 'long-interest-growth', name: 'How Compounding Accelerates', subject: 'Math', hue: 'amber', lessons: 3, finished: 3, openedHoursAgo: 200 },
 ]
 
 /** More of somebody's own: name, subject, level, lessons, finished. */
@@ -163,10 +164,13 @@ const MORE: readonly (readonly [string, string, string, number, number])[] = [
 
 const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-')
 
-/** As many of your own courses as asked for, up to 32, with every subject and level, and the first made just now. */
+/** As many of your own courses as asked for, with every subject and level, and the first made just now. After 32 the names come round again, with a number. */
 export function saveOwnCourses(count: number, justMade = true): void {
   const progress: Record<string, unknown> = { ...readUnifiedCourseState().progress }
-  MORE.slice(0, count).forEach(([name, subject, level, size, finished], index) => {
+  for (let index = 0; index < count; index++) {
+    const [said, subject, level, size, finished] = MORE[index % MORE.length]!
+    const round = Math.floor(index / MORE.length)
+    const name = round > 0 ? `${said} ${round + 1}` : said
     const id = `own-${slug(name)}`
     const lessons = Array.from({ length: size }, (_, at) => ({ id: `${id}-${at + 1}`, name: `Part ${at + 1}` }))
     const doc = docFromLegacy({ id, name, subject, lessons, author: 'You', quietLine: `Work out ${name.toLowerCase()} by trying it, and see why it holds.` })
@@ -178,7 +182,7 @@ export function saveOwnCourses(count: number, justMade = true): void {
       lastOpenedAt: openedAt,
       finishedAt: finished >= size ? openedAt : null,
     }
-  })
+  }
   const records = JSON.parse(localStorage.getItem(SAVED_COURSES_KEY)!) as { id: string; installedAt: number }[]
   records.filter(record => record.id.startsWith('own-')).forEach((record, index) => { record.installedAt = Date.now() - (index + 9) * DAY })
   localStorage.setItem(SAVED_COURSES_KEY, JSON.stringify(records))
@@ -238,7 +242,7 @@ export function saveLongLibrary(): void {
       subject: item.subject,
       author: 'You',
       lessons,
-      cover: { hue: item.hue, art: item.art, description: item.name },
+      cover: { hue: item.hue, art: iconOf(item), description: item.name },
       source: 'device',
     })
     const openedAt = item.openedHoursAgo === undefined ? null : Date.now() - item.openedHoursAgo * HOUR

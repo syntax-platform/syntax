@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import type { CourseCoverHue } from '../library/libraryModel'
-import { HUE_BASE_HEX } from '../pixelCards/palette'
+import { COURSE_HUE_LINE_COLORS } from '../components/courseColors'
 import { useProfileCard } from './profileCard'
 import './initialPicture.css'
 
@@ -11,7 +11,7 @@ import './initialPicture.css'
  */
 export function InitialPicture({ name, colour, testId }: { name: string; colour?: CourseCoverHue; testId?: string }) {
   const own = useProfileCard().banner
-  const hue = HUE_BASE_HEX[colour ?? own]
+  const hue = COURSE_HUE_LINE_COLORS[colour ?? own]
   const letter = Array.from(name.trim() || '?')[0]!.toLocaleUpperCase()
   const style = { '--initial-l': hue.light, '--initial-d': hue.dark } as CSSProperties
   return (

@@ -80,12 +80,6 @@ export const LABS = {
     description: 'Maths problems on a graph with a numbered plan: first solved for you, then a line at a time, then on your own.',
     rollout: 'opt-in',
   },
-  coursePictures: {
-    id: 'coursePictures',
-    title: 'Course Pictures',
-    description: 'A course an AI makes gets its own pixel picture of what it is about. Open Syntax again after changing this.',
-    rollout: 'opt-in',
-  },
   assignments: {
     id: 'assignments',
     title: 'Assignments',

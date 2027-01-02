@@ -7,7 +7,7 @@ const bars = [{ label: 'Mon', value: 12 }, { label: 'Tue', value: 17 }, { label:
 const days = [{ id: 'wed', label: 'Wed' }, { id: 'mon', label: 'Mon', hint: 'Monday stops at 12.' }, { id: 'tue', label: 'Tue' }]
 const open = (choices: object[]) => render(<CourseRemakePage onBack={() => {}} courseId="bars" lessonId="one" onNavigate={vi.fn()} course={withDoc({
   id: 'bars', name: 'Bars', subject: 'Maths', author: 'Syntax', quietLine: 'Bars.',
-  cover: { hue: 'blue', art: 'arc', description: 'An arc' },
+  cover: { hue: 'blue', art: 'parabola', description: 'An arc' },
   lessons: [{ id: 'one', name: 'One', pages: [{ id: 'cups', kind: 'choose-many', before: [{ figure: { type: 'bars' as const, title: 'Cups', bars } }], input: { prompt: 'Which days sold more than 15 cups?', choices, answers: ['wed', 'tue'], why: 'Both are over 15.' } }] }],
   progress: { completedLessonIds: [], lastOpenedLessonId: null, lastOpenedAt: null, finishedAt: null }, addedAt: 1, enabled: true, isSample: false,
 })} />)

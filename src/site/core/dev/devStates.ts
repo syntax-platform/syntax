@@ -137,6 +137,7 @@ export const DEV_STATES: readonly DevState[] = [
   { group: 'Library', id: 'library-long', label: 'Long (28 Courses)', shows: 'library:long', open: () => (fresh(), saveLongLibrary(), '/library') },
   { group: 'Library', id: 'library-twelve', label: 'Yours (12 Courses)', shows: 'library:twelve', open: () => (fresh(), saveOwnCourses(11), '/library') },
   { group: 'Library', id: 'library-sixty', label: 'Very Long (60 Courses)', shows: 'library:sixty', open: () => (fresh(), saveLongLibrary(), saveOwnCourses(32), '/library') },
+  { group: 'Library', id: 'library-two-hundred', label: 'Two Hundred Courses', shows: 'library:two-hundred', open: () => (fresh(), saveOwnCourses(200), '/library') },
 
   { group: 'Course', id: 'course-not-added', label: 'Not Added', shows: 'course:not-added', open: () => (fresh(), `/course/${STATE_COURSE}`) },
   { group: 'Course', id: 'course-maker', label: 'Its Maker\'s Profile', shows: 'course:maker', open: () => (fresh(), `/course/${STATE_COURSE}`), presses: ['maker-name'] },

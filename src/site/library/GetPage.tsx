@@ -193,7 +193,7 @@ export function GetPage({ kind, id, onNavigate }: { kind: Kind; id: string; onNa
             animate={{ opacity: 1, y: 0, rotate: 0, scale: 1 }}
             transition={{ delay: index * 0.09, type: 'spring', stiffness: 260, damping: 19, mass: 0.9 }}
           >
-            <LessonPicture lesson={siteCourseToLibraryCourse(item)} size="large" />
+            <LessonPicture lesson={siteCourseToLibraryCourse(item)} />
           </m.span>
         ))}
         <m.span
@@ -224,7 +224,7 @@ export function GetPage({ kind, id, onNavigate }: { kind: Kind; id: string; onNa
             width="words"
             tone="quiet"
             data-testid="get-library"
-            onClick={() => onNavigate(outcome.bundleId ? `/library?bundle=${encodeURIComponent(outcome.bundleId)}` : '/library')}
+            onClick={() => onNavigate('/library')}
           >
             See Your Library
           </Key>

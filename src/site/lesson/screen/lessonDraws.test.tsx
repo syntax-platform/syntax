@@ -18,7 +18,7 @@ afterEach(() => {
 const ask = (id: string) => ({ id, kind: 'choose-one', input: { prompt: `Question ${id}`, hint: 'Look once more.', choices: [{ id: 'a', label: 'Yes' }, { id: 'b', label: 'No' }], answer: 'a', why: 'It is.' } })
 const course = withDoc({
   id: 'draws', name: 'Draws', subject: 'Math', author: 'Syntax', quietLine: 'A short line.',
-  cover: { hue: 'blue', art: 'arc', description: 'An arc' },
+  cover: { hue: 'blue', art: 'parabola', description: 'An arc' },
   lessons: [{ id: 'one', name: 'One', pages: [ask('first'), ask('second')] }],
   progress: { completedLessonIds: [], lastOpenedLessonId: null, lastOpenedAt: null, finishedAt: null },
   addedAt: 1, enabled: true, isSample: false,

@@ -88,7 +88,7 @@ describe.skipIf(!SEMA_ON)('Show Sema setting', () => {
 
       expect(document.querySelector('[data-sema-renderer="pixel"]:not([data-testid="profile-button-sema"] *)')).toBeNull()
       // Lessons have their own pixel pictures; no other picture may be drawn.
-      expect(document.querySelectorAll('canvas:not(.sx-pixels):not([data-testid="profile-button-sema"] *)').length).toBe(0)
+      expect(document.querySelectorAll('canvas:not(.sx-icon):not([data-testid="profile-button-sema"] *)').length).toBe(0)
       expect(screen.queryByTestId('home-sema')).toBeNull()
       expect(screen.queryByTestId('welcome-sema')).toBeNull()
       expect(screen.queryByTestId('remake-sema')).toBeNull()

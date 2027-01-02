@@ -22,7 +22,6 @@ import { notify } from './notice/notify'
 import { KeptPages } from './pages/keptPages'
 import { NextPlace } from './pages/NextPlace'
 import { AddCourseSheet, AdminPage, AiWindowDevPage, ConnectPage, NEXT_PAGES, SitePage, type PageProps } from './pages/sitePages'
-import { drawAhead } from './pixelCards/stills'
 import { useDoings } from './search/useDoings'
 import { useGo } from './shell/lessonDoor'
 import { goBack, parentOf, useSitePlace, useUnderPlace, type NavigateOptions } from './shell/place'
@@ -93,7 +92,6 @@ function SiteAppInner({ channelOverride, isOfflineOverride }: Omit<SiteAppProps,
   }, [])
   // Where pop-ups stand is made while nothing is asked of Syntax, so the first one opens like every other.
   useEffect(() => (IN_TEST ? undefined : whenIdle(() => void pileHost())), [])
-  useEffect(() => (IN_TEST ? undefined : drawAhead(allKnown.map(({ id, cover }) => ({ id, ...cover })))), [allKnown])
 
   /** What an address says. A course that is not known is not here; one that is switched off opens its page and no lesson. */
   const routeOf = useCallback((address: string) => {

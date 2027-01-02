@@ -182,7 +182,7 @@ function Cover({ run }: { run: LessonDoorRun }) {
       <div ref={ground} className="sx-door-ground" />
       {flies ? <div ref={sky} className="sx-door-sky">{PASSES.map(({ near, far, left, wide, long, takes, after }, n) => <i key={n} data-near={near || undefined} data-far={far || undefined} style={{ left: `${left}%`, width: wide, height: wide * long, animationDuration: `${takes}s`, animationDelay: `${after}s` }} />)}</div> : null}
       <div ref={inside} className="sx-door-words" data-robot={flies ? '' : undefined}>
-        {flies ? null : <LessonObject lesson={{ id: course.id, hue: course.cover.hue, art: course.cover.art }} />}
+        {flies ? null : <LessonObject lesson={course.cover} />}
         {run.way === 'in' && <strong>{lesson?.name}</strong>}
         {run.way === 'in' && <span>{course.name}</span>}
       </div>

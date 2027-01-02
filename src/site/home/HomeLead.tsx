@@ -43,7 +43,7 @@ export function HomeLead({ lead, onOpen }: {
       }}
     >
       <CourseGround courseId={course.id} />
-      <LessonObject lesson={course} className="sx-home-lead-object" />
+      <LessonObject still lesson={course} className="sx-home-lead-object" />
 
       <span className="sx-home-lead-words">
         <span className="sx-home-lead-top">

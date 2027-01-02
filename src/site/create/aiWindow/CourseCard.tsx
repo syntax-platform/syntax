@@ -124,7 +124,7 @@ export function CourseCard({ app }: { app: McpAppBridge }) {
   const colours = cover ? courseColorVars(cover.hue) : undefined
   const head = (line: React.ReactNode, key?: React.ReactNode) => (
     <header className="sx-card-head">
-      {cover ? <LessonObject lesson={{ id: course!.look.id, ...cover }} className="sx-card-object" /> : null}
+      {cover ? <LessonObject lesson={cover} className="sx-card-object" /> : null}
       <div className="sx-card-words">
         <h2 className="sx-card-name">{course?.name ?? 'A New Course'}</h2>
         <p className="sx-card-line">{line}</p>

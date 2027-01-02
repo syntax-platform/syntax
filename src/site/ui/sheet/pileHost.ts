@@ -138,6 +138,11 @@ export function onceHistoryIsStill(act: () => void): void {
   waiting.push(act)
   if (waiting.length === 1) longest = window.setTimeout(letWaitingGo, STEP_MS)
 }
+/** For a press in a window that closes it and then moves through the history: first the window's own step is taken back. */
+export function onceWindowsAreShut(act: () => void): void {
+  if (!readPile().length) return onceHistoryIsStill(act)
+  window.setTimeout(() => onceHistoryIsStill(act), 60)
+}
 function letWaitingGo() {
   window.clearTimeout(longest)
   const all = waiting

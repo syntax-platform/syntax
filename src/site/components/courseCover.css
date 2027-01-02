@@ -58,7 +58,7 @@
   aspect-ratio: 4 / 3;
   border-radius: var(--sx-radius-md);
   overflow: hidden;
-  background-color: color-mix(in oklab, var(--course-l) 60%, #000);
+  background-color: var(--course-l);
   outline: 2px solid transparent;
   outline-offset: 3px;
   transition:
@@ -85,8 +85,9 @@
   }
 }
 
-.sx-lib-cover-art.sx-pixels {
-  object-fit: cover;
+.sx-lib-cover-art {
+  position: absolute;
+  inset: 0;
 }
 
 .sx-lib-cover-art.is-muted {

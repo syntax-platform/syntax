@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { CircleCheck, Trash2 } from 'lucide-react'
-import { resolveSharedCourseCoverStyle } from '../components/courseColors'
+import { coverOfDoc } from '../courses/fromDoc'
 import { CourseFace } from '../courseRow/CourseFace'
 import { countOf, SelectAction, SelectBar } from '../courseRow/SelectBar'
 import { SelectMark } from '../courseRow/SelectMark'
@@ -39,7 +39,7 @@ export function YourCoursesScreen({ drafts, store, onNavigate }: { drafts: Draft
         {drafts.map(draft => {
           const name = draftTitle(draft)
           const id = draft.course?.id ?? draft.id
-          const { hue, art } = resolveSharedCourseCoverStyle(id)
+          const { hue, art } = coverOfDoc({ ...draft.course, id, name })
           const picked = selecting.has(draft.id)
           return (
             <li key={draft.id} className="sx-crow" data-picked={picked || undefined}>
