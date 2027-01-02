@@ -22,4 +22,10 @@ describe('the graph of an explanation', () => {
   it('draws nothing where there is no one curve to draw', () => {
     for (const text of ['Half of 8 is 4.', '$y = a(x - h)^2 + k$', '$y = x^2$ and $y = 2x^2$', '$y = 4$', '$y = \\frac{1}{x}$', '$x + 2 = 5$']) expect(graphOfWords(text)).toBeNull()
   })
+
+  it('draws nothing for the equations of a table of steps, and still draws what the words round it name', () => {
+    const steps = '| Write | Then |\n| --- | --- |\n| $2y = -4x + 8$ | Divide by 2 |\n| $y = -2x + 4$ | Now $y$ is alone |\n\nEvery part means all three.'
+    expect(graphOfWords(steps)).toBeNull()
+    expect(graphOfWords(`${steps} So $y = -2x + 4$ crosses at $(0, 4)$.`)?.points).toHaveLength(1)
+  })
 })
