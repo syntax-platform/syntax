@@ -16,6 +16,7 @@ import { isLevel, LEVELS, type Level } from './level.js'
 import { courseNameProblem } from './names.js'
 import { dollarsSaid, hasCode, moneySaid } from './money.js'
 import { closedType, type OpenSubject } from './course-types.js'
+import { linesNotDrawn, linesPutRight } from './figures/lines-drawn.js'
 import { shelfOf, subtypeIn, subtypeOf } from './subjects.js'
 import { lookFor } from './icons.js'
 import { EXPERIENCES, LENGTH, lengthProblems, LENGTHS, type Length } from './first-questions.js'
@@ -619,7 +620,7 @@ export function tidyPages(sent: unknown, topic = ''): unknown {
     if (!page?.input || typeof page.input !== 'object' || !('before' in page.input) || (page.kind === 'keypad' && besideSlot(page.input.before))) return laidOut(page)
     const { before, ...input } = page.input
     return laidOut({ ...page, before: page.before ?? before, input })
-  }).map(proseLines).map(page => codeShown(page, topic))
+  }).map(linesPutRight).map(proseLines).map(page => codeShown(page, topic))
   let slid = false
   /** Sliding until the number shows is watching. Once is right; after that the results wait for Check, so it is worked out. */
   const covered = (input: unknown) => {
@@ -833,6 +834,7 @@ export const lessonFixes = {
   'same-reason': 'Say why this answer is right, with what stands on this page.',
   'clues-in-english': 'Syntax reads and writes clues in English only. Send this page whole as another lesson type: {asks}.',
   'nothing-to-see': 'Say in words what it would show. The only figures a page can hold are code and bars.',
+  'lines-not-drawn': 'Draw the lines the page names: put their formulas in "curves", one curve for each line.',
   'no-graph': 'Put the lines above the question where they have worked out the place, and ask what it means there: "before": [{"plot": {"x": {"min": 0, "max": 10, "label": "x"}, "y": {"min": 0, "max": 10, "label": "y"}, "curves": [{"name": "a", "formula": "x + 1", "label": "First", "color": "blue"}, {"name": "b", "formula": "2x - 1", "label": "Second", "color": "orange"}]}}]. Use the lesson\'s own lines.',
   'input-unseen': 'Show a program with `input()` on a page before this one, and what happens when it runs: "The program stops and waits. You type 5, and `guess` holds the text \"5\"." Then ask.',
   'course-page': 'Begin the course with an introduction: {"kind": "introduction", "title", "case", "what", "course"}, with its picture in "before". It asks nothing. The first thing to do comes after it.',
@@ -844,7 +846,7 @@ type LessonCode = keyof typeof lessonFixes
 
 /** Of the checks on teaching, those that say a page is wrong or cannot be finished. */
 const WRONG: ReadonlySet<string> = new Set(['workspace-not-alone', 'not-asked-for', 'goal-unsaid', 'not-drawn', 'pairs-overlap', 'idle-line', 'which-first', 'clues-in-english', 'nothing-to-see',
-  'part-not-there', 'mark-not-there', 'code-not-shown', 'not-on-the-page', 'nothing-to-do', 'false-sum', 'wrong-reply', 'python-error', 'not-code', 'drawing-wrong', 'picture-claim', 'picture-false', 'kind-not-offered', 'introduction-place', 'orders-steps'] satisfies (LessonCode | keyof typeof craftFixes | 'introduction-place')[])
+  'part-not-there', 'mark-not-there', 'code-not-shown', 'not-on-the-page', 'nothing-to-do', 'false-sum', 'wrong-reply', 'python-error', 'not-code', 'drawing-wrong', 'picture-claim', 'picture-false', 'kind-not-offered', 'introduction-place', 'orders-steps', 'lines-not-drawn'] satisfies (LessonCode | keyof typeof craftFixes | 'introduction-place')[])
 /** A lesson would be better without this fault, and a learner gets through it all the same. */
 export const isOnlyTeaching = (code = '') => (code in lessonFixes || code in craftFixes) && !WRONG.has(code)
 
@@ -1146,6 +1148,10 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
     const lines = pages.map(page => LINES_MEET.exec(proseOf(saidIn(page)))?.[0]).find(Boolean)
     if (lines) add(null, 'no-graph', `This lesson says "${lines}", and no page shows the lines.`)
   }
+  if (plan.subject === 'maths') pages.forEach((page, n) => {
+    const wrong = linesNotDrawn(page)
+    if (wrong) add(n, 'lines-not-drawn', wrong)
+  })
   if (plan.subject === 'coding') {
     const earlier = (course?.lessons ?? []).filter(one => one.id !== lesson.id).flatMap(one => one.pages)
     const first = [...earlier, ...pages].findIndex(page => /\binput\s*\(/.test(programsOn(page)))
