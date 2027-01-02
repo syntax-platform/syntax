@@ -20,7 +20,7 @@ function pointTrouble(page: PageDoc, point: string): string {
   const lines = Math.max(0, ...programs.map(program => program.split('\n').length))
   const axis = ({ x, y }: { x?: Axis; y?: Axis }) => (x && y ? ` with x from ${x.min} to ${x.max} and y from ${y.min} to ${y.max}` : '')
   const can = ['words copied from the page', ...(lines ? [`line 1 to ${lines}`] : []), ...(graph ? [`graph, a place like (2, 5)${axis(graph)}`] : []), ...(table ? ['table'] : []), ...(picture && !graph ? ['picture'] : [])]
-  const pieces = [...texts.flatMap(text => [...text.split(/\n|(?<=[.!?:])\s+/), ...[...text.matchAll(/\$([^$]+)\$|`([^`]+)`|\*\*([^*]+)\*\*/g)].map(found => found[1] ?? found[2] ?? found[3] ?? '')]), ...programs.flatMap(program => program.split('\n'))]
+  const pieces = [...texts.flatMap(text => [...text.replace(/([.!?:])\s+/g, '$1\n').split('\n'), ...[...text.matchAll(/\$([^$]+)\$|`([^`]+)`|\*\*([^*]+)\*\*/g)].map(found => found[1] ?? found[2] ?? found[3] ?? '')]), ...programs.flatMap(program => program.split('\n'))]
   return `${quoted(point)} is not on this page.${nearest(point, pieces)} "point" takes ${can.join('; ')}.`
 }
 
