@@ -91,6 +91,19 @@ describe('The Library', () => {
     expect(fold.getAttribute('aria-expanded')).toBe('false')
   })
 
+  it('has the recent courses open and the others shut, and keeps what somebody shuts', async () => {
+    const loc = open()
+    const shown = (id: string) => screen.getByTestId(`library-fold-${id}`).getAttribute('aria-expanded')
+    expect([shown('recent'), shown('finished')]).toEqual(['true', 'false'])
+    fireEvent.click(screen.getByTestId('library-fold-recent'))
+    await waitFor(() => expect(rows()).toEqual([]))
+    act(() => loc.navigate('/settings'))
+    act(() => loc.navigate('/library'))
+    expect(shown('recent')).toBe('false')
+    fireEvent.click(screen.getByTestId('library-fold-recent'))
+    expect(rows().length).toBeGreaterThan(0)
+  })
+
   it('shows all courses as icons, remembers it, and goes back to the list in the same place', async () => {
     open()
     const first = lead()!

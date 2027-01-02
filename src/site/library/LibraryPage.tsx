@@ -47,7 +47,7 @@ export interface LibraryPageProps {
 }
 
 /**
- * The course you were doing, the few you had in your hands lately, and the rest shut under two headings. Or, chosen under
+ * The course you were doing, then the few you had in your hands lately and the rest, under headings that open and shut. Or, chosen under
  * More, all of them as icons over the whole page. Pressing a course opens it: beside the list where there is room, over
  * the icons, and in a hand in a tray that comes up from behind the row of places.
  */
@@ -238,7 +238,8 @@ export function LibraryPage({ search, onNavigate, onNotice }: LibraryPageProps) 
   )
   const large = !showsAll && !selecting.on ? first : null
   const chosen = lessons.filter(lesson => selecting.has(lesson.course.id))
-  const inSight = showsAll ? unfinished : large ? near : first ? [first, ...near] : []
+  // While courses are chosen to remove, the one last played is a row like the others, and stands where it stood.
+  const alone = showsAll ? unfinished : first && !large ? [first] : []
 
   return (
     <div ref={library} className="sx-library" data-wide={wide || undefined} data-beside={beside || undefined} data-all={showsAll || undefined} data-selecting={selecting.on || undefined} data-testid="page-library">
@@ -265,7 +266,8 @@ export function LibraryPage({ search, onNavigate, onNotice }: LibraryPageProps) 
           ) : (
             <>
               {large && <FirstCourse lesson={large} said={courseWords(large, now)} open={beside ? large.course.id === openId : trayUp && large.course.id === openId} controls={wide ? undefined : 'library-open'} onPress={press} onStart={onStart} />}
-              {inSight.length > 0 && rows(inSight)}
+              {alone.length > 0 && rows(alone)}
+              {!showsAll && <Fold id="recent" title="Recent" startsOpen items={near}>{rows}</Fold>}
               {!showsAll && <Fold id="older" title="Older" items={older}>{rows}</Fold>}
               {/* All there is, so it need not be opened first. */}
               {unfinished.length === 0 && finished.length > 0 ? (
@@ -340,8 +342,8 @@ function stepFrom(key: string, stops: readonly HTMLElement[], from: number): num
 
 const ICONS_SHAPE = <ul className="sx-library-icons sx-library-icons-shape">{Array.from({ length: 12 }, (_, i) => <li key={i}><i className="sx-shape" /><b className="sx-shape" /></li>)}</ul>
 
-/** The Library's own rows, empty, at their real size. */
-const LIST_SHAPE = <ul className="sx-library-shape">{Array.from({ length: 7 }, (_, i) => <li key={i}><i className="sx-shape" /><b className="sx-shape" /><b className="sx-shape" /></li>)}</ul>
+/** The Library's own banner and rows, empty, at their real size. */
+const LIST_SHAPE = <ul className="sx-library-shape"><li className="sx-shape" />{Array.from({ length: 6 }, (_, i) => <li key={i}><i className="sx-shape" /><b className="sx-shape" /><b className="sx-shape" /></li>)}</ul>
 
 /**
  * The one time the whole list is worked out for: when the page is entered, when the tab is looked at again, and when the

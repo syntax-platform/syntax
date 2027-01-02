@@ -8,9 +8,9 @@ import { glide, scrollerOf } from './moves'
 const AT_FIRST = 24
 const MORE = 30
 
-/** Courses that need not be seen, under a heading that opens and shuts (moves.ts). */
-export function Fold<T>({ id, title, items, children }: { id: string; title: string; items: readonly T[]; children: (items: readonly T[]) => ReactNode }) {
-  const [kept, keep] = useKept(`library.fold.${id}`, false)
+/** Courses under a heading that opens and shuts (moves.ts). */
+export function Fold<T>({ id, title, startsOpen = false, items, children }: { id: string; title: string; startsOpen?: boolean; items: readonly T[]; children: (items: readonly T[]) => ReactNode }) {
+  const [kept, keep] = useKept(`library.fold.${id}`, startsOpen)
   const [open, setOpen] = useState(kept)
   /** Shut, but still on its way back under its heading. */
   const [shuts, setShuts] = useState(false)
