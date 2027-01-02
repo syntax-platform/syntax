@@ -65,14 +65,14 @@ it('asks for a running job and the steps of every lesson, once a plan sends them
   expect(done.ok && done.plan.job).toBe('A playlist app that keeps songs.')
 })
 
-it('refuses a plan whose step uses what no step before taught, or is done alone before it was shown and done together', () => {
+it('refuses a plan whose step uses what no step before taught, and leaves how each step is done to the pages', () => {
   const sent = (...steps: PlannedStep[]) => ({ subject: 'maths', topic: 'Quadratics', learner: 'grade 10', level: 'high-school', name: 'Moving Parabolas', goal: 'Write the equation of y = x^2 moved 3 left and 4 down.', description: 'Graph and write any parabola.', learn: ['One', 'Two'], job: 'Every question of the quadratics unit test.', from: 'Grade 9: plotting points.', lessons: [{ name: 'Reading the Vertex', can: 'read a vertex', asks: 'Where is its lowest point?', words: [], trap: 'the sign', steps }] }) as PlanInput
   const found = (input: PlanInput) => { const done = checkPlan(input); return done.ok ? [] : done.problems.map(({ code, message }) => `${code}: ${message}`) }
   expect(found(sent(...vertexSteps))).toEqual([])
   // What the grade before taught is never assumed: "from" does not count as taught.
   expect(found(sent({ ...vertexSteps[0]!, uses: ['plotting a point'] }, ...vertexSteps.slice(1)))).toEqual(['plan-uses-untaught: Step 1 of "Reading the Vertex" uses "plotting a point", and no step before it teaches that.'])
-  expect(found(sent(vertexSteps[0]!, vertexSteps[2]!))).toEqual(['plan-alone-unshown: Step 2 of "Reading the Vertex" has them do "the vertex from vertex form" alone, and no step before did it together.'])
-  expect(found(sent(vertexSteps[2]!))[0]).toMatch(/no step before showed it or did it together/)
+  // A label in the plan proves nothing. The pages are held to "shown, together, alone" instead.
+  expect(found(sent(vertexSteps[0]!, vertexSteps[2]!))).toEqual([])
   expect(taughtBy(sent(...vertexSteps).lessons!)[0]![1]!.uses).toEqual([{ use: 'The Vertex From Vertex Form', by: { lesson: 0, step: 0 } }])
 })
 
@@ -84,3 +84,20 @@ it('wants a school course to say what it starts from, and to end on a question w
   expect(codesOf({ goal: 'Understand how parabolas move around the grid.' })).toEqual(['plan-goal-vague'])
 })
 
+
+it('shows a thing in code before a question asks it, and has it done together before it is written alone', () => {
+  const intro = { id: 'i', kind: 'introduction', before: [{ figure: { type: 'code', language: 'python', code: 'import random\nsecret = random.randint(1, 10)\nguess = int(input())' } }], input: { title: 'What Is Python?', case: 'A game.', what: 'A program.', course: 'A course.' } } as PageDoc
+  const write = (solution: string, code = '') => ({ id: 'w', kind: 'write-code', input: { prompt: 'Write it.', language: 'python', code, solution, tests: [{ prints: '' }] } }) as PageDoc
+  const loop = 'n = 3\nwhile n > 0:\n    n = n - 1'
+  const shown = text(`\`while\` asks its question again after every round, and runs the lines under it while the answer is yes. Here \`n\` goes 3, 2, 1 and 0, and then it stops.\n\n\`\`\`python\n${loop}\n\`\`\``)
+  const gap = { id: 'g', kind: 'run-code', input: { prompt: 'Finish it.', language: 'python', code: 'n = 3\n___ n > 0:\n    n = n - 1', holes: [{ answer: 'while' }] } } as PageDoc
+  // The introduction's picture teaches nothing: each thing after it still comes one at a time.
+  expect(codes('coding', 'Python', 0, [intro, text('```python\nimport random\nguess = int(input())\n```\nIt reads a number.')])).toContain('pages[1] two-new-in-code')
+  // Shown, then written whole at once: nothing stood between seeing and doing.
+  expect(codes('coding', 'Python', 1, [shown, write(loop)])).toContain('pages[1] alone-too-soon')
+  expect(codes('coding', 'Python', 1, [shown, gap, write(loop)]).filter(one => /alone|shown|two-new/.test(one))).toEqual([])
+  // All but one line already there is doing it together.
+  expect(codes('coding', 'Python', 1, [shown, write(loop, 'n = 3\n\n    n = n - 1')]).filter(one => /alone|shown|two-new/.test(one))).toEqual([])
+  // A question on a thing no page showed.
+  expect(codes('coding', 'Python', 1, [gap])).toContain('pages[0] asked-before-shown')
+})
