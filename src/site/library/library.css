@@ -158,6 +158,8 @@
 
 .sx-library-list {
   position: relative;
+  /* Its rows stand over one another, and never over the subjects. */
+  isolation: isolate;
   /* How much of the window the row of places has: read by moves.ts. */
   scroll-margin-bottom: var(--sx-row-room, 0px);
   padding: 12px 0 calc(40px + env(safe-area-inset-bottom, 0px));
@@ -587,10 +589,25 @@
   margin: 0;
 }
 
-/* Small beside the open course, which has the large way on. */
+/* Flat and small beside the open course, which has the large way on: the same light as the next lesson over there. */
 .sx-library[data-beside] .sx-first-go {
   width: 48px;
-  border-radius: 50%;
+  border-radius: 16px;
+  background: rgb(255 255 255 / 0.16);
+  box-shadow: none;
+  color: #fff;
+  transition: background-color 140ms ease-out;
+}
+
+.sx-library[data-beside] .sx-first-go:active {
+  background: rgb(255 255 255 / 0.34);
+  transform: none;
+}
+
+@media (hover: hover) {
+  .sx-library[data-beside] .sx-first-go:hover:not(:active) {
+    background: rgb(255 255 255 / 0.26);
+  }
 }
 
 .sx-library[data-beside] .sx-first-go > span {
@@ -598,16 +615,11 @@
 }
 
 .sx-library[data-beside] .sx-first-go > svg {
-  margin-left: 3px;
+  margin-left: 2px;
 }
 
 .sx-library[data-beside] .sx-first[data-open]::before {
   opacity: 1;
-}
-
-.sx-library[data-beside] .sx-first[data-open] > .sx-first-go {
-  opacity: 0;
-  transform: scale(0.8);
 }
 
 /* The colour of the open one goes from row to row, under their words (Glide.tsx). */

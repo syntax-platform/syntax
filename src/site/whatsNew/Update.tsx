@@ -192,7 +192,7 @@ function Point({ point: { title, text, to, icon, course: id }, by, onGo }: { poi
   const href = course ? `/course/${encodeURIComponent(course.id)}` : to
   return (
     <div className="sx-news-point">
-      {course ? <span className="sx-news-point-picture"><LessonPicture lesson={{ id: course.id, hue: course.cover.hue, art: course.cover.art }} /></span> : icon && <Icon name={icon} />}
+      {course ? <span className="sx-news-point-picture"><LessonPicture lesson={{ hue: course.cover.hue, art: course.cover.art }} /></span> : icon && <Icon name={icon} />}
       <div className="sx-news-point-words">
         {href ? <Link className="sx-news-point-title" href={href} onClick={onGo}>{title}</Link> : <strong className="sx-news-point-title">{title}</strong>}
         {(text || by.length > 0) && <Short of={title}>{text}{by.length > 0 && <> <Makers names={by} /></>}</Short>}

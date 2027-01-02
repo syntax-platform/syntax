@@ -27,7 +27,7 @@ const seenOf = (el: HTMLElement): Seen => {
 /** What the list scrolls in: its own side of the window on a computer, and the whole page in a hand. */
 export function scrollerOf(root: HTMLElement): HTMLElement {
   const own = root.closest<HTMLElement>('.sx-library-side')
-  return own && getComputedStyle(own).overflowY === 'auto' ? own : (document.scrollingElement as HTMLElement)
+  return own && getComputedStyle(own).overflowY === 'auto' ? own : (document.scrollingElement as HTMLElement | null) ?? document.documentElement
 }
 
 /** The part of the window the list is seen in, between the subjects and the row of places. */

@@ -164,10 +164,13 @@ const MORE: readonly (readonly [string, string, string, number, number])[] = [
 
 const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-')
 
-/** As many of your own courses as asked for, up to 32, with every subject and level, and the first made just now. */
+/** As many of your own courses as asked for, with every subject and level, and the first made just now. After 32 the names come round again, with a number. */
 export function saveOwnCourses(count: number, justMade = true): void {
   const progress: Record<string, unknown> = { ...readUnifiedCourseState().progress }
-  MORE.slice(0, count).forEach(([name, subject, level, size, finished], index) => {
+  for (let index = 0; index < count; index++) {
+    const [said, subject, level, size, finished] = MORE[index % MORE.length]!
+    const round = Math.floor(index / MORE.length)
+    const name = round > 0 ? `${said} ${round + 1}` : said
     const id = `own-${slug(name)}`
     const lessons = Array.from({ length: size }, (_, at) => ({ id: `${id}-${at + 1}`, name: `Part ${at + 1}` }))
     const doc = docFromLegacy({ id, name, subject, lessons, author: 'You', quietLine: `Work out ${name.toLowerCase()} by trying it, and see why it holds.` })
@@ -179,7 +182,7 @@ export function saveOwnCourses(count: number, justMade = true): void {
       lastOpenedAt: openedAt,
       finishedAt: finished >= size ? openedAt : null,
     }
-  })
+  }
   const records = JSON.parse(localStorage.getItem(SAVED_COURSES_KEY)!) as { id: string; installedAt: number }[]
   records.filter(record => record.id.startsWith('own-')).forEach((record, index) => { record.installedAt = Date.now() - (index + 9) * DAY })
   localStorage.setItem(SAVED_COURSES_KEY, JSON.stringify(records))

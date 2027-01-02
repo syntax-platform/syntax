@@ -1,4 +1,3 @@
-import { drawSculpture, isSculpted, type Sculpted } from './sculpture'
 import { mixRgb, type PixelPalette, type RGB } from './palette'
 import { clamp, PixelStage } from './stage'
 
@@ -23,7 +22,7 @@ export type SceneId =
  */
 export function renderPixelScene(
   stage: PixelStage,
-  scene: SceneId | Sculpted,
+  scene: SceneId,
   pal: PixelPalette,
   t: number,
   opts?: { finished?: boolean; pointerX?: number | null },
@@ -33,8 +32,7 @@ export function renderPixelScene(
   // focal zone (so both full cards AND French-fries pocket tops frame the subject perfectly!).
   stage.oy = stage.h > 90 ? 14 : 0
 
-  if (isSculpted(scene)) drawSculpture(stage, pal, scene)
-  else switch (scene) {
+  switch (scene) {
     case 'unit-circle':
       drawUnitCircle(stage, pal, t)
       break
