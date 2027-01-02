@@ -159,8 +159,8 @@
   .sx-turn-back > span { width: 56px; height: 56px; padding: 0; border-radius: 18px; }
   .sx-turn-back b { display: none; }
   .sx-turn-place { right: var(--side); justify-content: center; width: 56px; font-size: 14px; white-space: nowrap; }
-  .sx-lesson-shelf:has(> .sx-turn-place) > .sx-key { width: calc(100% - 136px); }
-  .sx-lesson-shelf:has(> .sx-turn-back[data-near]) > .sx-key { width: calc(100% - 68px); margin-left: 68px; }
+  .sx-lesson-shelf:has(> .sx-turn-place) > .sx-key { width: calc(100% - 64px); margin-right: 64px; }
+  .sx-player .sx-lesson-shelf:has(> .sx-turn-place) > .sx-key { width: calc(100% - 136px); margin-right: 0; }
   /* As wide as the page was. */
   .sx-sheet .sx-passage-whole { margin-inline: -4px; }
   .sx-sheet[data-testid='passage-sheet'] .sx-sheet-title { margin-left: -4px; }

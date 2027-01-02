@@ -89,9 +89,10 @@ export function CodeView({ code, language, notes = [], opened = false, pageKeys 
   }, [open, changed, lines])
 
   // A note opened further down, or up, is brought into view.
-  const first = useRef(true)
+  const openWas = useRef(open)
   useEffect(() => {
-    if (first.current) { first.current = false; return }
+    if (openWas.current === open) return
+    openWas.current = open
     card.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' })
   }, [open])
 

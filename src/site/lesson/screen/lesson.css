@@ -24,6 +24,11 @@
 .sx-lesson-side { display: flex; align-items: center; gap: 8px; }
 .sx-lesson-side.is-end { justify-content: flex-end; }
 .sx-lesson-word { padding-right: 4px; }
+/* On a phone the way to the page before belongs to the pages beside it: an arrow with no box, unlike the key that leaves.
+   Its place is kept where there is none. */
+.sx-lesson-back { flex: none; width: 44px; height: 48px; }
+.sx-lesson-back > .sx-key-tool { min-width: 44px; animation: sx-lesson-fade 180ms 60ms ease-out backwards; }
+.sx-lesson-back > .sx-key-tool > span { min-width: 44px; border-color: transparent; background: none; box-shadow: none; backdrop-filter: none; }
 /* The pieces keep the middle, and never run under a key at either side. */
 @media (min-width: 640px) and (max-width: 1199px) {
   .sx-lesson-bar { grid-template-columns: 1fr minmax(0, min(620px, calc(100vw - 380px))) 1fr; }
@@ -324,7 +329,7 @@
     --side: 20px;
     --over: clamp(12px, 3.4svh, 24px);
   }
-  .sx-lesson-bar { grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; height: calc(clamp(52px, 9svh, 64px) + env(safe-area-inset-top, 0px)); padding: env(safe-area-inset-top, 0px) 12px 0; }
+  .sx-lesson-bar { grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px; height: calc(clamp(52px, 9svh, 64px) + env(safe-area-inset-top, 0px)); padding: env(safe-area-inset-top, 0px) 12px 0; }
   .sx-lesson-side { gap: 2px; }
   .sx-lesson-word { display: none; }
   .sx-lesson-stage { padding: var(--over) var(--side) clamp(10px, 2.8svh, 20px); }

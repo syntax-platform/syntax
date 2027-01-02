@@ -1,5 +1,5 @@
 import { memo, useEffect, useId, useRef, useState } from 'react'
-import { Bot, Keyboard, Lightbulb, ListOrdered, MoreHorizontal, PencilLine, SquareFunction, RotateCcw, SquarePen, Volume2, VolumeX } from 'lucide-react'
+import { Bot, Keyboard, Lightbulb, ListOrdered, MoreHorizontal, PencilLine, PenLine, SquareFunction, RotateCcw, SquarePen, Volume2, VolumeX } from 'lucide-react'
 import { ConfirmDialog } from '../../ui/dialog'
 import { MenuItem, MenuPanel } from '../../ui/menu'
 import { Sheet } from '../../ui/sheet'
@@ -26,6 +26,8 @@ export interface LessonMenuProps {
   askSides: () => Sides
   /** How a question worked out in full is worked out now, and whether every one opens so. */
   working?: { way: Working; always: boolean; onChange: (always: boolean) => void } | null
+  /** On a phone the other way to work it out is a row here: its bar has no room for a key. */
+  solve?: { way: Working; onTurn: () => void } | null
   /** What a whole question has beside it, or null where there is no room for paper. */
   full?: { prefs: FullPrefs; onChange: (patch: Partial<FullPrefs>) => void } | null
   /** The Hint button of the bar, on or off. */
@@ -40,7 +42,7 @@ export interface LessonMenuProps {
 }
 
 /** The three dots: what a learner needs now and then. Leaving is the Close button's job, not a row here. */
-export const LessonMenu = memo(function LessonMenu({ soundOn, onSoundChange, questionSide, onQuestionSideChange, askSides, working, full, robot, hints, fresh, formulas, onStartOver }: LessonMenuProps) {
+export const LessonMenu = memo(function LessonMenu({ soundOn, onSoundChange, questionSide, onQuestionSideChange, askSides, working, solve, full, robot, hints, fresh, formulas, onStartOver }: LessonMenuProps) {
   const [open, setOpen] = useState<'menu' | 'restart' | 'keys' | null>(null)
   const [sides, setSides] = useState<Sides>('none')
   const button = useRef<HTMLButtonElement>(null)
@@ -121,6 +123,11 @@ export const LessonMenu = memo(function LessonMenu({ soundOn, onSoundChange, que
         {robot ? (
           <MenuItem icon={<Bot size={16} strokeWidth={2} />} hint={ROBOT[robot.is].name} onSelect={() => { close(); robot.onChange(ROBOT[robot.is].next) }} testId="lesson-menu-robot">
             Robot
+          </MenuItem>
+        ) : null}
+        {solve ? (
+          <MenuItem icon={solve.way === 'paper' ? <Keyboard size={16} strokeWidth={2} /> : <PenLine size={16} strokeWidth={2} />} onSelect={() => { close(from.current); solve.onTurn() }} testId="lesson-menu-solve">
+            {solve.way === 'paper' ? 'Solve Digitally' : 'Solve on Paper'}
           </MenuItem>
         ) : null}
         {working ? (

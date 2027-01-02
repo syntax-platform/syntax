@@ -366,6 +366,14 @@
   .sx-key-piece[data-look='now'] { height: 30px; }
   .sx-key-piece b { font-size: 13px; }
   .sx-key-marker { height: 32px; }
+  /* More pages than can be seen at once: each keeps its size and the row scrolls. What hops has room over it. */
+  .sx-key-pieces[data-size='scrolls'] { --gap: 4px; position: relative; justify-content: flex-start; height: 52px; margin-block: -10px; overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none; mask-image: linear-gradient(90deg, transparent, #000 var(--before, 0px), #000 calc(100% - var(--after, 0px)), transparent); }
+  .sx-key-pieces[data-size='scrolls']::-webkit-scrollbar { display: none; }
+  .sx-key-pieces[data-before] { --before: 28px; }
+  .sx-key-pieces[data-after] { --after: 28px; }
+  .sx-key-pieces[data-size='scrolls'] .sx-key-piece { flex: none; width: 26px; }
+  .sx-key-pieces[data-size='scrolls'] .sx-key-piece[data-look='now']:not([data-named]) { width: 46px; }
+  .sx-key-pieces[data-size='scrolls'] .sx-key-piece[data-named] { width: auto; }
   /* A whole stage is one piece, which fills as its pages are done. */
   .sx-key-pieces[data-stages] { --gap: 5px; }
   .sx-key-pieces[data-stages][data-size='tiny'] { --gap: 3px; }

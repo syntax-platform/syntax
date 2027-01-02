@@ -19,9 +19,13 @@ export function BackKey({ onBack, near }: BackKeyProps) {
 }
 
 /** Back turns the text's own pages first, and then goes to the page before it. */
-export function TurnFoot({ turn, earlier }: { turn: PageTurn | null; earlier?: (() => void) | null }) {
+export const backFrom = (turn: PageTurn | null, earlier?: (() => void) | null): BackKeyProps['onBack'] | null =>
+  (turn && turn.place !== null && turn.back) || earlier || null
+
+/** `bare`: the way back stands elsewhere. */
+export function TurnFoot({ turn, earlier, bare }: { turn: PageTurn | null; earlier?: (() => void) | null; bare?: boolean }) {
   const placed = !!turn && turn.place !== null
-  const back = (placed && turn.back) || earlier
+  const back = bare ? null : backFrom(turn, earlier)
   return (
     <>
       {back ? <BackKey onBack={back} near={!placed} /> : null}

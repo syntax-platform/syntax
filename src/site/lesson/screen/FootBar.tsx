@@ -50,7 +50,8 @@ export function FootBar({ words, saying, link, marks, running, children }: FootB
     const turns = !!side && !!was.current && was.current.alone !== alone
     const moved = !!was.current && (was.current.open !== open || from !== to)
     was.current = { high: to, open, alone }
-    el.parentElement?.parentElement?.style.setProperty('--bar', `${to}px`)
+    // On a phone the robot has a row of its own on it (robot/phone.css).
+    el.parentElement?.parentElement?.style.setProperty('--bar', `calc(${to}px + var(--robot-row, 0px))`)
     el.style.setProperty('--rest-high', `${rest}px`)
     el.style.setProperty('--keys-wide', `${[...keys.current!.children].reduce((wide, key) => wide + (key as HTMLElement).offsetWidth + 8, 0)}px`)
     if (said.current) said.current.scrollTop = 0
@@ -67,6 +68,8 @@ export function FootBar({ words, saying, link, marks, running, children }: FootB
       // The words are seen as far as the colour has come.
       const seen = (high: number) => `inset(${Math.max(0, full - high - say.offsetTop)}px 0 0 0)`
       moves.push(say.animate([{ clipPath: seen(from) }, { clipPath: seen(to) }], timing))
+      const robot = keys.current!.querySelector<HTMLElement>('.sx-robot')
+      if (robot && getComputedStyle(robot).position === 'absolute') moves.push(robot.animate([{ transform: `translateY(${full - from}px)` }, { transform: `translateY(${full - to}px)` }], timing))
       for (const part of say.children) moves.push(part.animate([{ transform: `translateY(${open ? 12 : 0}px)` }, { transform: `translateY(${open ? 0 : 12}px)` }], timing))
     }
     if (turns) moves.push(side!.animate(alone

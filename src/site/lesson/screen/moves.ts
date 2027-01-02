@@ -33,6 +33,25 @@ export function pageLeaves(stage: HTMLElement | null, gone: () => void): (() => 
   }
 }
 
+const RIDES_UP: KeyframeAnimationOptions = { duration: 260, easing: OUT }
+const RIDES_DOWN: KeyframeAnimationOptions = { duration: 200, easing: 'cubic-bezier(.4,0,.6,1)' }
+
+/** On a phone the robot stands on the upper edge of the shelf, so it goes up with a reply and down after it, on the ground
+ *  of that reply. Returns a way to stop. */
+export function robotRides(shelf: HTMLElement | null): (() => void) | undefined {
+  if (!shelf || typeof ResizeObserver === 'undefined') return
+  let was = shelf.offsetHeight
+  const watch = new ResizeObserver(() => {
+    const by = shelf.offsetHeight - was
+    was += by
+    const robot = shelf.querySelector<HTMLElement>(':scope > .sx-robot')
+    if (!by || !robot?.animate || prefersReducedMotion()) return
+    for (const part of [robot, shelf.querySelector<HTMLElement>('.sx-lesson-band:not([aria-hidden])')]) part?.animate([{ transform: `translateY(${by}px)` }, { transform: 'none' }], by > 0 ? RIDES_UP : RIDES_DOWN)
+  })
+  watch.observe(shelf)
+  return () => watch.disconnect()
+}
+
 /** The ground of a reply goes down the way it came, under the button, instead of being gone at once. */
 export function shelfLeaves(shelf: HTMLElement | null): void {
   const band = shelf?.querySelector<HTMLElement>('.sx-lesson-band')
@@ -43,7 +62,9 @@ export function shelfLeaves(shelf: HTMLElement | null): void {
   Object.assign(left.style, { top: 'auto', height: `${band.offsetHeight}px`, background: getComputedStyle(band).backgroundColor, animation: 'none' })
   shelf.prepend(left)
   shelf.dataset.leaves = ''
-  left.animate([{ transform: 'none' }, { transform: 'translateY(100%)' }], { duration: 200, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' }).onfinish = () => {
+  // Under the robot's feet it goes only as far as the robot does.
+  const note = matchMedia(PHONE).matches && shelf.querySelector(':scope > .sx-robot') ? shelf.querySelector<HTMLElement>('.sx-lesson-note') : null
+  left.animate(note ? [{ transform: 'none', opacity: 1 }, { opacity: 1, offset: 0.5 }, { transform: `translateY(${note.offsetHeight}px)`, opacity: 0 }] : [{ transform: 'none' }, { transform: 'translateY(100%)' }], { ...RIDES_DOWN, fill: 'forwards' }).onfinish = () => {
     left.remove()
     if (!shelf.querySelector('.sx-lesson-band[aria-hidden]')) delete shelf.dataset.leaves
   }

@@ -19,11 +19,11 @@ import { FootBar } from './FootBar'
 import { ownsEnter, spaceGoesOn } from './ownEnter'
 import { LessonMenu } from './LessonMenu'
 import { FormulaCards, FormulaSheet } from './formulas/FormulaSheet'
-import { useMedia } from '../../ui/useMedia'
+import { useHandheld, usePhone } from '../../ui/useMedia'
 import { longestReplies, Note, noteFor, type NoteWords } from './Note'
 import { LessonStage } from './LessonStage'
-import { shelfLeaves } from './moves'
-import type { Sides } from './fit'
+import { robotRides, shelfLeaves } from './moves'
+import { fitAgain, type Sides } from './fit'
 import type { FullPrefs, QuestionSide, Working } from '../../settings/settingsModel'
 import { whenIdle } from '../../core/whenIdle'
 import { fetchCode } from '../parts/code/ahead'
@@ -35,7 +35,7 @@ import { Solving, usePenPoor, wayOf } from '../parts/solution/solving'
 import { readyPlanet } from '../parts/rover/DriveRover'
 import type { PageContext, PageMarks, PageSide, PageTurn, PageWork } from '../../course/pageTypes'
 import { useLookBack } from '../parts/passage/LookBack'
-import { BackKey, TurnFoot } from '../parts/passage/TurnFoot'
+import { backFrom, BackKey, TurnFoot } from '../parts/passage/TurnFoot'
 import { useKeyboardRoom } from '../../ui/useKeyboardRoom'
 import { SiteToaster } from '../../notice/SiteToaster'
 import { playLessonSound } from './sound'
@@ -113,7 +113,9 @@ export function LessonScreen({
   const [showMedal, setShowMedal] = useState(false)
   const sheet = useMemo(() => (canDrawPage('problem') ? sheetOf(course.lessons, lessonId) : null), [course.lessons, lessonId])
   const [formulas, setFormulas] = useState(false)
-  const narrow = useMedia('(max-width: 379px)')
+  const phone = usePhone()
+  /** Held in a hand, the way back is in the bar at the top. */
+  const handheld = useHandheld()
   const hasRobot = useLab('readAloud')
   const [robotLife] = useState(newLife)
   const robotAway = !hasRobot || fullPrefs.robot === 'away'
@@ -128,9 +130,9 @@ export function LessonScreen({
     setFormulas(true)
   })
   const [closeFormulas] = useState(() => () => setFormulas(false))
-  const menuFormulas = useMemo(() => (sheet ? { row: narrow, onOpen: openFormulas } : null), [sheet, narrow, openFormulas])
+  const menuFormulas = useMemo(() => (sheet ? { row: phone, onOpen: openFormulas } : null), [sheet, phone, openFormulas])
   const askSides = useRef<() => Sides>(() => 'none')
-  const [ofMenu] = useState(() => ({ askSides: () => askSides.current(), startOver: () => startOver.current() }))
+  const [ofMenu] = useState(() => ({ askSides: () => askSides.current(), startOver: () => startOver.current(), turnSolving: () => turnSolvingNow.current() }))
   const lesson = course.lessons.find(item => item.id === lessonId)
   const lessonIndex = course.lessons.findIndex(item => item.id === lessonId)
   const nextLesson = lessonIndex >= 0 ? course.lessons[lessonIndex + 1] ?? null : null
@@ -183,6 +185,8 @@ export function LessonScreen({
     setSolvedBy(way === 'paper' ? 'typed' : 'paper')
     if (way === 'paper' && !penPoor && openedDigitally() && solving.opensOn === 'paper' && onFullPrefsChange) setAskDefault(true)
   }
+  const turnSolvingNow = useRef(turnSolving)
+  turnSolvingNow.current = turnSolving
   /** What questions open on from now on. The one that is open stays as it is. */
   const openOn = (working: Working) => {
     setSolvedBy(way)
@@ -296,6 +300,14 @@ export function LessonScreen({
     return () => { wait(); stop() }
   }, [lesson])
 
+  // The robot's row is the page's again when it is put away, and is taken from it when it comes.
+  const roomFor = useRef(robotGone)
+  useLayoutEffect(() => {
+    if (roomFor.current === robotGone) return
+    roomFor.current = robotGone
+    fitAgain(lessonRoot.current?.querySelector('.sx-lesson-stage[data-stand=here] > .sx-lesson-column') ?? null)
+  }, [robotGone])
+
   // It plays over a page that is at Correct already, and is gone the moment that page is left.
   useEffect(() => { void fetchWin(win) }, [win])
   const justWon = useRef(false)
@@ -383,6 +395,7 @@ export function LessonScreen({
 
   /** Steps through the pages that are done, and on to the one the learner is at. Nothing is answered again. */
   const lookTo = (by: -1 | 1) => {
+    if (working) return
     const { done } = engine
     const to = (look ? done.indexOf(look.id) : done.length) + by
     if (to < 0) return
@@ -392,7 +405,7 @@ export function LessonScreen({
     setLook(to < done.length ? { id: done[to]!, height: look?.height ?? restHeight.current } : null)
     playLessonSound('press', soundOn)
   }
-  const canLook = !ended && !empty && !working && (look ? engine.done.indexOf(look.id) > 0 : engine.done.length > 0)
+  const canLook = !ended && !empty && (handheld || !working) && (look ? engine.done.indexOf(look.id) > 0 : engine.done.length > 0)
   const earlier = canLook ? () => lookTo(-1) : null
 
   const press = () => {
@@ -513,6 +526,8 @@ export function LessonScreen({
     ? { tone: 'quiet', icon: 'lamp', title: hints.length > 1 ? `Hint ${hintAt! + 1} of ${hints.length}` : 'Hint', body: hint }
     : ownReply ? { tone: 'wrong', icon: 'turn', title: 'Not Quite', body: ownReply } : replied
   const saying = words ? `${words.icon}-${pageKey}-${reading.misses}-${hintAt ?? ''}` : ''
+  // On a phone it stands on what the lesson says, and goes up and down with it.
+  useLayoutEffect(() => (phone && !robotGone && !floats ? robotRides(shelf.current) : undefined), [phone, robotGone, floats])
   const finished = course.lessons.filter(item =>
     course.progress.completedLessonIds.includes(item.id) || (item.id === lessonId && !retryFinish),
   ).length
@@ -567,7 +582,7 @@ export function LessonScreen({
               } } : null
   const keys = (
     <>
-          {floats && earlier ? <BackKey onBack={earlier} /> : null}
+          {floats && earlier && !handheld ? <BackKey onBack={earlier} /> : null}
           {floats ? robot : null}
           {side ? <Key tone="quiet" className="sx-lesson-side-key" data-testid="lesson-side" aria-keyshortcuts="Meta+Enter Control+Enter" title={keysFor('Enter', side.label === 'Run' ? 'Run' : 'Stop')} onClick={side.press}>{side.label !== 'Run' ? <Square className="sx-lesson-side-play" aria-hidden="true" /> : <Play className="sx-lesson-side-play" aria-hidden="true" />}{side.label}</Key> : null}
           <Key
@@ -592,6 +607,7 @@ export function LessonScreen({
       data-testid="page-lesson-remake"
       data-phase={phase}
       data-verdict={verdict}
+      data-robot={robotGone ? undefined : ''}
       aria-label={lessonName}
       onFocus={event => { if (event.target.closest('.sx-lesson-page')) atWork.current = event.target }}
       onClick={event => {
@@ -604,11 +620,12 @@ export function LessonScreen({
         seen={look?.id}
         closeHref={closePath ?? coursePath}
         onClose={onClose}
+        back={handheld ? backFrom(turn, earlier) : undefined}
         hint={canHint ? { open: hintOpen, onToggle: () => openHint(hintOpen ? null : lastHint) } : null}
-        formulas={sheet && !narrow ? { open: formulas, onOpen: openFormulas } : null}
+        formulas={sheet && !phone ? { open: formulas, onOpen: openFormulas } : null}
         draw={full && fullPrefs.drawMode ? { open: drawing, onToggle: () => setDrawing(!drawing) } : null}
-        solve={way ? { way, onTurn: turnSolving } : null}
-        menu={<LessonMenu hints={hintSwitch} working={way && !penPoor && onFullPrefsChange ? { way, always: fullPrefs.working === way, onChange: always => openOn(always === (way === 'paper') ? 'paper' : 'typed') } : null} robot={robotSwitch} full={canDraw && onFullPrefsChange ? { prefs: fullPrefs, onChange: onFullPrefsChange } : null} formulas={menuFormulas} soundOn={soundOn} onSoundChange={onSoundChange} questionSide={questionSide} askSides={ofMenu.askSides} onQuestionSideChange={onQuestionSideChange} fresh={fresh} onStartOver={ofMenu.startOver} />}
+        solve={way && !phone ? { way, onTurn: turnSolving } : null}
+        menu={<LessonMenu hints={hintSwitch} solve={way && phone ? { way, onTurn: ofMenu.turnSolving } : null} working={way && !penPoor && onFullPrefsChange ? { way, always: fullPrefs.working === way, onChange: always => openOn(always === (way === 'paper') ? 'paper' : 'typed') } : null} robot={robotSwitch} full={canDraw && onFullPrefsChange ? { prefs: fullPrefs, onChange: onFullPrefsChange } : null} formulas={menuFormulas} soundOn={soundOn} onSoundChange={onSoundChange} questionSide={questionSide} askSides={ofMenu.askSides} onQuestionSideChange={onQuestionSideChange} fresh={fresh} onStartOver={ofMenu.startOver} />}
       />
       {sheet && full ? formulas ? <Suspense fallback={null}><Reference title="Formulas" onClose={closeFormulas}><FormulaCards sheet={sheet} /></Reference></Suspense> : null
         : sheet ? <FormulaSheet sheet={sheet} open={formulas} onClose={closeFormulas} /> : null}
@@ -636,7 +653,7 @@ export function LessonScreen({
           ) : (
             <Note words={words} saying={saying} link={link} />
           )}
-          <TurnFoot turn={turn} earlier={earlier} />
+          <TurnFoot turn={turn} earlier={earlier} bare={handheld} />
           {robot}
           {keys}
         </div>

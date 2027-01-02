@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Keyboard, Lightbulb, PencilLine, PenLine, SquareFunction, X } from 'lucide-react'
+import { ArrowLeft, Keyboard, Lightbulb, PencilLine, PenLine, SquareFunction, X } from 'lucide-react'
 import type { LessonReading } from '@syntax-platform/course'
 import { useTip } from '../../ui/tip/useTip'
 import type { Working } from '../../settings/settingsModel'
@@ -11,6 +11,8 @@ export interface LessonBarProps {
   seen?: string | undefined
   closeHref: string
   onClose: () => void
+  /** On a phone the way to the page before stands here. Null where there is none: its place is kept. */
+  back?: ((quietly: boolean) => void) | null
   /** Null when the page has no hint. The button is then not drawn, and the rest close up. */
   hint: { open: boolean; onToggle: () => void } | null
   /** Null in a course without problems, and where the bar is too narrow for it: it is a row of the menu there. */
@@ -22,7 +24,7 @@ export interface LessonBarProps {
   menu: ReactNode
 }
 
-export function LessonBar({ reading, seen, closeHref, onClose, hint, formulas, draw, solve, menu }: LessonBarProps) {
+export function LessonBar({ reading, seen, closeHref, onClose, back, hint, formulas, draw, solve, menu }: LessonBarProps) {
   const { onTip, tip } = useTip({ below: true })
   return (
     <header className="sx-lesson-bar" data-tools={formulas || draw ? 'many' : undefined}>
@@ -40,6 +42,15 @@ export function LessonBar({ reading, seen, closeHref, onClose, hint, formulas, d
         >
           <span><X strokeWidth={2.4} aria-hidden="true" /></span>
         </a>
+        {back === undefined ? null : (
+          <span className="sx-lesson-back">
+            {back ? (
+              <button type="button" className="sx-key-tool" aria-label="Back" data-testid="lesson-back" onClick={event => back(event.detail === 0)}>
+                <span><ArrowLeft strokeWidth={2.4} aria-hidden="true" /></span>
+              </button>
+            ) : null}
+          </span>
+        )}
       </div>
       <Steps reading={reading} seen={seen} />
       <div className="sx-lesson-side is-end">
