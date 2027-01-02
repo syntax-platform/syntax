@@ -49,6 +49,16 @@ export const PARTS = {
     set: (state, { railway }) => railway.setSleeps('production', 'syntax-admin', state === 'asleep'),
     usage: ['production', 'syntax-admin'],
   },
+  voice: {
+    what: "What a lesson says aloud, made when it is first needed",
+    needs: ['server', 'database'],
+    states: { asleep: 'asleep when unused', off: 'off' },
+    // It sleeps whenever nobody asks it for a sentence, so it is off when the server does not know where it is.
+    read: async ({ web }) => ((await web.health(SERVER)).voice ? 'asleep' : 'off'),
+    set: (state, { railway }) => railway.setVariable('production', 'syntax-server', 'VOICE_URL', state === 'asleep' ? 'http://syntax-voice.railway.internal:8880' : null),
+    usage: ['production', 'syntax-voice'],
+    seconds: 8 * 60,
+  },
   app: {
     what: 'The old address', address: APP,
     needs: ['beta-site'],
@@ -93,14 +103,14 @@ const ALPHA_FOLLOWS = { 'syntax-server': { repository: 'syntax-platform/syntax',
 export const STATES = {
   beta: {
     what: 'Beta for everybody. Everything else sleeps when unused, leads to Beta, or is off',
-    parts: { 'beta-site': 'on', database: 'on', server: 'on', admin: 'asleep', app: 'beta', landing: 'beta', daily: 'on', stable: 'off', alpha: 'off' },
+    parts: { 'beta-site': 'on', database: 'on', server: 'on', admin: 'asleep', voice: 'asleep', app: 'beta', landing: 'beta', daily: 'on', stable: 'off', alpha: 'off' },
   },
   quiet: {
-    what: 'The same for the least money: no new Betas by themselves',
-    parts: { 'beta-site': 'on', database: 'on', server: 'on', admin: 'asleep', app: 'beta', landing: 'beta', daily: 'off', stable: 'off', alpha: 'off' },
+    what: 'The same for the least money: no voice, and no new Betas by themselves',
+    parts: { 'beta-site': 'on', database: 'on', server: 'on', admin: 'asleep', voice: 'off', app: 'beta', landing: 'beta', daily: 'off', stable: 'off', alpha: 'off' },
   },
   stable: {
     what: '1.0: Stable on the old address and the landing page, Beta beside it',
-    parts: { 'beta-site': 'on', database: 'on', server: 'on', admin: 'asleep', stable: 'on', app: 'shows', landing: 'stable', daily: 'on', alpha: 'off' },
+    parts: { 'beta-site': 'on', database: 'on', server: 'on', admin: 'asleep', voice: 'asleep', stable: 'on', app: 'shows', landing: 'stable', daily: 'on', alpha: 'off' },
   },
 }

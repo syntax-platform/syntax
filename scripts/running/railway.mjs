@@ -36,6 +36,13 @@ export function railwayOf(ask) {
       // The setting counts from the next start.
       await ask('mutation($e:String!,$s:String!){serviceInstanceRedeploy(environmentId:$e,serviceId:$s)}', { e, s })
     },
+    /** A setting of a service, or null to take it away. Railway then starts the service again with it. */
+    async setVariable(environment, service, name, value) {
+      const { e, s } = await look(environment, service)
+      const input = { projectId: PROJECT, environmentId: e, serviceId: s, name }
+      if (value === null) await ask('mutation($i:VariableDeleteInput!){variableDelete(input:$i)}', { i: input })
+      else await ask('mutation($i:VariableUpsertInput!){variableUpsert(input:$i)}', { i: { ...input, value } })
+    },
     runs: async (environment, service) => (await settled(environment, service)).activeDeployments.length > 0,
     /** Stops it, here only: no push starts it again, and its disk stays. */
     async stop(environment, service) {
