@@ -38,8 +38,12 @@ Your progress is saved in this browser as you go, so a reload or an update never
 Open **Add a Course** from the app's menu, or the plus in your Library.
 
 - **Made with Claude, ChatGPT or Gemini:** there is nothing to add. A course your AI made in Syntax shows up in your Library by itself, when the AI is connected to your account.
-- **A link:** paste the link your AI gave you, or the address of a `.syntax` file, and press **Find**.
-- **A file:** press **Choose a File**. Syntax checks a file before it adds it, and says what is wrong if it cannot.
+- **A file:** press **Add File**, or drop the file there. Syntax checks a file before it adds it, and says what is wrong if it cannot.
+- **A link:** press the small link button, then paste the link your AI gave you or the address of a `.syntax` file.
+
+## Removing and Deleting
+
+Press the tick at the top of a list to select courses. In the Library, **Remove** takes them out of the Library and leaves the ones you made in Create. In Create, **Delete** takes a course you made out of both. Each can be undone.
 
 ## Light and Dark
 

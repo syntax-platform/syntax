@@ -1,7 +1,6 @@
 import { m } from 'framer-motion'
 import { Check } from 'lucide-react'
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
-import { useAccountState } from '../account/accountState'
 import { findSavedCourse, getNextLessonForCourse, savedToSiteCourse, useSiteCourses, type SiteCourse } from '../courses'
 import { addBundle, BUNDLES, missingFrom } from '../courses/bundles'
 import { findSyntaxCourse } from '../courses/courseLink'
@@ -26,8 +25,8 @@ type Outcome =
 const countOf = (n: number) => `${n} ${n === 1 ? 'Course' : 'Courses'}`
 
 /** A course someone published, or one of your own that is not in this Library: the server is asked for it. */
-async function takePublished(id: string, email: string | undefined): Promise<Outcome> {
-  const answer = await findSyntaxCourse(id, email)
+async function takePublished(id: string): Promise<Outcome> {
+  const answer = await findSyntaxCourse(id)
   if (answer.kind === 'problem') return answer.offline ? { kind: 'offline' } : { kind: 'missing' }
   let savedId: string
   if (answer.kind === 'have') savedId = answer.id
@@ -44,7 +43,7 @@ async function takePublished(id: string, email: string | undefined): Promise<Out
 }
 
 /** Syntax's own courses and bundles are on this device, so they are added at once. */
-function take(kind: Kind, id: string, mine: ReadonlySet<string>, email: string | undefined): Outcome | Promise<Outcome> {
+function take(kind: Kind, id: string, mine: ReadonlySet<string>): Outcome | Promise<Outcome> {
   let own: SiteCourse[]
   try {
     own = coursesFromSyntax()
@@ -56,7 +55,7 @@ function take(kind: Kind, id: string, mine: ReadonlySet<string>, email: string |
 
   if (kind === 'course') {
     const course = byId.get(id)
-    if (!course) return takePublished(id, email)
+    if (!course) return takePublished(id)
     if (mine.has(id)) return { kind: 'had', name: course.name, courses: [course] }
     if (!installOfficialCourseById(id)) return { kind: 'failed', name: course.name }
     logInfo('library', 'library.link_course_added', `Added "${course.name}" from a shared link.`, { courseId: id, source: 'link' })
@@ -87,11 +86,11 @@ function said(kind: Kind, id: string, outcome: Outcome): Outcome {
   return outcome
 }
 
-function takeOnce(kind: Kind, id: string, mine: ReadonlySet<string>, email: string | undefined, attempt: number): Outcome | Promise<Outcome> {
+function takeOnce(kind: Kind, id: string, mine: ReadonlySet<string>, attempt: number): Outcome | Promise<Outcome> {
   const key = `${kind}:${id}:${attempt}`
   const kept = lately.get(key)
   if (kept && Date.now() - kept.at < LATELY_MS) return kept.outcome
-  const taken = take(kind, id, mine, email)
+  const taken = take(kind, id, mine)
   const outcome = taken instanceof Promise
     ? taken.catch((error): Outcome => {
         logWarn('library', 'library.get_unreadable', 'A shared link could not be opened.', { kind, id, error: String(error) })
@@ -109,7 +108,6 @@ function takeOnce(kind: Kind, id: string, mine: ReadonlySet<string>, email: stri
  */
 export function GetPage({ kind, id, onNavigate }: { kind: Kind; id: string; onNavigate: (path: string) => void }) {
   const { courses } = useSiteCourses()
-  const { account } = useAccountState()
   const [attempt, setAttempt] = useState(0)
   const [outcome, setOutcome] = useState<Outcome | null>(null)
   const taken = useRef('')
@@ -120,7 +118,7 @@ export function GetPage({ kind, id, onNavigate }: { kind: Kind; id: string; onNa
     const now = `${kind}:${id}:${attempt}`
     if (taken.current === now) return
     taken.current = now
-    const result = takeOnce(kind, id, new Set(courses.map(course => course.id)), account?.email, attempt && Date.now())
+    const result = takeOnce(kind, id, new Set(courses.map(course => course.id)), attempt && Date.now())
     if (!(result instanceof Promise)) return setOutcome(result)
     setOutcome(null)
     // Another link, or another try, has taken its place by the time a late answer comes.

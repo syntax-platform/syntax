@@ -7,6 +7,7 @@ import type { LibraryStripState } from './libraryModel'
 export interface LibraryFilters {
   progress: LibraryStripState
   subject: string | null
+  level: string | null
   origin: LessonOrigin | null
   bundle: string | null
 }
@@ -15,7 +16,7 @@ interface LibraryVisit {
   filters: LibraryFilters
 }
 
-export const NO_FILTERS: LibraryFilters = { progress: 'all', subject: null, origin: null, bundle: null }
+export const NO_FILTERS: LibraryFilters = { progress: 'all', subject: null, level: null, origin: null, bundle: null }
 
 /** Filters last as long as the browser tab does: a new visit starts with everything showing. */
 const VISIT_KEY = 'syntax.library.visit.v1'

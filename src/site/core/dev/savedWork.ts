@@ -7,6 +7,7 @@ import {
   finishedLessonRecords,
   formatUtcDayKey,
   saveCourse,
+  setCourseEnabled,
   parseLocalDayKey,
   readUnifiedCourseState,
   siteCourseFromDoc,
@@ -16,7 +17,9 @@ import {
 } from '../../courses'
 import { installOfficialCourseById } from '../../courses/installCourse'
 import { SYNTAX_MAKER } from '../../courses/maker'
+import { docFromLegacy } from '../../courses/fromDoc'
 import { realCourses } from '../../courses/realCourses'
+import { isLevel } from '@syntax-platform/course'
 
 const BASE = 1_765_000_000_000
 const HOUR = 3_600_000
@@ -50,12 +53,12 @@ export const THREE_COURSES: Readonly<Record<string, Place>> = {
 export const TODAY = '2026-12-07'
 
 /** Syntax's own courses with someone's place in each, without saving anything. */
-export function placedCourses(places: Readonly<Record<string, Place>> = FULL_LIBRARY): SiteCourse[] {
+export function placedCourses(places: Readonly<Record<string, Place>> = FULL_LIBRARY, now = BASE): SiteCourse[] {
   return Object.entries(places).map(([id, place]) => {
     const doc = realCourses().get(id)
     if (!doc) throw new Error(`There is no course ${id}.`)
     const finished = place.finished === 'all' ? doc.lessons.length : place.finished
-    const lastOpenedAt = place.openedHoursAgo === undefined ? null : BASE - place.openedHoursAgo * HOUR
+    const lastOpenedAt = place.openedHoursAgo === undefined ? null : now - place.openedHoursAgo * HOUR
     return siteCourseFromDoc(doc, {
       progress: {
         completedLessonIds: doc.lessons.slice(0, finished).map(lesson => lesson.id),
@@ -63,7 +66,7 @@ export function placedCourses(places: Readonly<Record<string, Place>> = FULL_LIB
         lastOpenedAt,
         finishedAt: finished >= doc.lessons.length ? lastOpenedAt : null,
       },
-      addedAt: BASE - (place.addedDaysAgo ?? 1) * DAY,
+      addedAt: now - (place.addedDaysAgo ?? 1) * DAY,
       isSample: true,
       maker: SYNTAX_MAKER,
     })
@@ -87,7 +90,7 @@ export function saveProgress(progress: Record<string, unknown>, activity?: Lesso
 
 /** Adds each course and saves its place and its finishes. */
 export function saveCourses(places: Readonly<Record<string, Place>> = FULL_LIBRARY): SiteCourse[] {
-  const courses = placedCourses(places)
+  const courses = placedCourses(places, Date.now())
   for (const course of courses) if (!installOfficialCourseById(course.id)) throw new Error(`${course.id} was not added.`)
   const records = JSON.parse(localStorage.getItem(SAVED_COURSES_KEY)!) as { id: string; installedAt: number }[]
   for (const course of courses) records.find(record => record.id === course.id)!.installedAt = course.addedAt
@@ -138,6 +141,87 @@ const LONG_LIBRARY_EXTRAS: readonly { id: string; name: string; subject: string;
   { id: 'long-interest-growth', name: 'How Compounding Accelerates', subject: 'Math', hue: 'amber', art: 'arc', lessons: 3, finished: 3, openedHoursAgo: 200 },
 ]
 
+/** More of somebody's own: name, subject, level, lessons, finished. */
+const MORE: readonly (readonly [string, string, string, number, number])[] = [
+  ['Lines and Their Slopes', 'Algebra', 'high-school', 5, 1], ['Adding Unlike Fractions', 'Fractions', 'middle-school', 4, 4],
+  ['Angles in a Triangle', 'Geometry', 'middle-school', 3, 0], ['The Area Under a Curve', 'Calculus', 'university', 6, 2],
+  ['Cells and What Is in Them', 'Biology', 'high-school', 5, 0], ['Balancing an Equation', 'Chemistry', 'high-school', 4, 1],
+  ['Why Things Fall', 'Physics', 'high-school', 4, 4], ['Repeating Code', 'Python', 'beginner', 5, 2],
+  ['Asking a Database', 'SQL', 'intermediate', 4, 0], ['Boxes on a Web Page', 'CSS', 'beginner', 3, 0],
+  ['How a Poem Moves', 'Literature', 'high-school', 3, 1], ['Commas That Matter', 'Grammar', 'middle-school', 4, 0],
+  ['Writing an Opening', 'Writing', 'high-school', 3, 0], ['The Road to Confederation', 'History', 'high-school', 4, 0],
+  ['How a Bill Becomes Law', 'Civics', 'high-school', 3, 3], ['Ordering Food in French', 'French', 'beginner', 5, 1],
+  ['Past Tense in Spanish', 'Spanish', 'intermediate', 4, 0], ['Why Rivers Bend', 'Geography', 'middle-school', 3, 0],
+  ['Chords You Already Know', 'Music', 'beginner', 4, 0], ['Reading a Pay Slip', 'Finance', 'beginner', 3, 0],
+  ['Supply and Demand', 'Economics', 'high-school', 4, 2], ['Quadratics by Factoring', 'Quadratics', 'high-school', 5, 0],
+  ['Sine and Cosine', 'Trigonometry', 'high-school', 4, 0], ['The Mean and the Median', 'Statistics', 'middle-school', 3, 0],
+  ['Chance With Two Dice', 'Probability', 'middle-school', 3, 3], ['Stars and How They End', 'Astronomy', 'beginner', 4, 0],
+  ['Functions That Call Themselves', 'Recursion', 'advanced', 4, 0], ['Lists and Loops', 'Python', 'beginner', 4, 0],
+  ['Acids and Bases', 'Chemistry', 'high-school', 4, 0], ['Reading a Map', 'Geography', 'middle-school', 3, 0],
+  ['Forces in Balance', 'Physics', 'high-school', 4, 0], ['Vectors in the Plane', 'Vectors', 'university', 5, 0],
+]
+
+const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+
+/** As many of your own courses as asked for, up to 32, with every subject and level, and the first made just now. */
+export function saveOwnCourses(count: number, justMade = true): void {
+  const progress: Record<string, unknown> = { ...readUnifiedCourseState().progress }
+  MORE.slice(0, count).forEach(([name, subject, level, size, finished], index) => {
+    const id = `own-${slug(name)}`
+    const lessons = Array.from({ length: size }, (_, at) => ({ id: `${id}-${at + 1}`, name: `Part ${at + 1}` }))
+    const doc = docFromLegacy({ id, name, subject, lessons, author: 'You', quietLine: `Work out ${name.toLowerCase()} by trying it, and see why it holds.` })
+    saveCourse({ id, name, doc: { ...doc, ...(isLevel(level) ? { level } : {}) }, source: index % 9 === 4 ? 'link' : 'device' })
+    const openedAt = finished > 0 ? Date.now() - (index + 1) * 5 * HOUR : null
+    progress[id] = {
+      completedLessonIds: lessons.slice(0, finished).map(lesson => lesson.id),
+      lastOpenedLessonId: finished > 0 ? (lessons[finished] ?? lessons[0]!).id : null,
+      lastOpenedAt: openedAt,
+      finishedAt: finished >= size ? openedAt : null,
+    }
+  })
+  const records = JSON.parse(localStorage.getItem(SAVED_COURSES_KEY)!) as { id: string; installedAt: number }[]
+  records.filter(record => record.id.startsWith('own-')).forEach((record, index) => { record.installedAt = Date.now() - (index + 9) * DAY })
+  localStorage.setItem(SAVED_COURSES_KEY, JSON.stringify(records))
+  saveProgress(progress)
+  if (justMade) saveJustMadeCourse()
+}
+
+/** One course for every place in the Library and every line a row can have: name, subject, lessons, finished, and when. */
+const STAGES: readonly { name: string; subject: string; lessons: number; finished?: number; added: number; opened?: number; finishedAt?: number; link?: true; off?: true }[] = [
+  { name: 'Reading a Distance Graph', subject: 'Physics', lessons: 4, added: 12 / 60 },
+  { name: 'Lines and Their Slopes', subject: 'Algebra', lessons: 5, finished: 2, added: 9 * 24, opened: 3 },
+  { name: 'Repeating Code', subject: 'Python', lessons: 5, finished: 4, added: 12 * 24, opened: 27 },
+  { name: 'Balancing an Equation', subject: 'Chemistry', lessons: 4, finished: 1, added: 15 * 24, opened: 4 * 24 },
+  { name: 'Chance With Two Dice', subject: 'Probability', lessons: 5, finished: 3, added: 50 * 24, opened: 30 * 24, finishedAt: 30 * 24 },
+  { name: 'Writing an Opening', subject: 'Writing', lessons: 3, added: 2 },
+  { name: 'Sine and Cosine', subject: 'Trigonometry', lessons: 4, added: 25 },
+  { name: 'Why Rivers Bend', subject: 'Geography', lessons: 3, added: 3 * 24, link: true },
+  { name: 'Ordering Food in French', subject: 'French', lessons: 5, finished: 1, added: 40 * 24, opened: 21 * 24 },
+  { name: 'Cells and What Is in Them', subject: 'Biology', lessons: 5, added: 18 * 24 },
+  { name: 'Angles in a Triangle', subject: 'Geometry', lessons: 3, added: 26 * 24 },
+  { name: 'Adding Unlike Fractions', subject: 'Fractions', lessons: 4, finished: 4, added: 8 * 24, opened: 1, finishedAt: 1 },
+  { name: 'How a Bill Becomes Law', subject: 'Civics', lessons: 3, finished: 3, added: 16 * 24, opened: 25, finishedAt: 25 },
+  { name: 'Why Things Fall', subject: 'Physics', lessons: 4, finished: 4, added: 35 * 24, opened: 12 * 24, finishedAt: 12 * 24 },
+  { name: 'Reading a Pay Slip', subject: 'Finance', lessons: 3, finished: 1, added: 30 * 24, opened: 20 * 24, off: true },
+]
+
+/** Every section of the Library at once. Times are in hours before now. */
+export function saveEveryStage(): void {
+  const progress: Record<string, unknown> = { ...readUnifiedCourseState().progress }
+  const ago = (hours: number | undefined) => (hours === undefined ? null : Date.now() - hours * HOUR)
+  for (const { name, subject, lessons: size, finished = 0, added, opened, finishedAt, link, off } of STAGES) {
+    const id = `stage-${slug(name)}`
+    const lessons = Array.from({ length: size }, (_, at) => ({ id: `${id}-${at + 1}`, name: `Part ${at + 1}` }))
+    saveCourse({ id, name, doc: docFromLegacy({ id, name, subject, lessons, author: 'You' }), source: link ? 'link' : 'device', addedAt: ago(added)! })
+    if (opened !== undefined) {
+      progress[id] = { completedLessonIds: lessons.slice(0, finished).map(lesson => lesson.id), lastOpenedLessonId: lessons[Math.min(finished, size - 1)]!.id, lastOpenedAt: ago(opened), lastPlayedAt: ago(opened), finishedAt: ago(finishedAt) }
+    }
+    if (off) setCourseEnabled(id, false)
+  }
+  saveProgress(progress)
+  saveJustMadeCourse()
+}
+
 /** A 28-course library (7 official + 1 Just Made + 20 extra) for testing curved carousel scroll at scale. */
 export function saveLongLibrary(): void {
   saveCourses(FULL_LIBRARY)
@@ -157,7 +241,7 @@ export function saveLongLibrary(): void {
       cover: { hue: item.hue, art: item.art, description: item.name },
       source: 'device',
     })
-    const openedAt = item.openedHoursAgo === undefined ? null : BASE - item.openedHoursAgo * HOUR
+    const openedAt = item.openedHoursAgo === undefined ? null : Date.now() - item.openedHoursAgo * HOUR
     const finishedAll = item.finished >= item.lessons
     progress[item.id] = {
       completedLessonIds: lessons.slice(0, item.finished).map(lesson => lesson.id),
@@ -166,5 +250,8 @@ export function saveLongLibrary(): void {
       finishedAt: finishedAll ? openedAt : null,
     }
   }
+  const records = JSON.parse(localStorage.getItem(SAVED_COURSES_KEY)!) as { id: string; installedAt: number }[]
+  records.filter(record => record.id.startsWith('long-')).forEach((record, index) => { record.installedAt = Date.now() - (index + 20) * DAY })
+  localStorage.setItem(SAVED_COURSES_KEY, JSON.stringify(records))
   saveProgress(progress)
 }

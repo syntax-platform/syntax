@@ -25,12 +25,11 @@ export function HomeCourses({ courses, mine, onOpen, onNavigate }: {
   const room = columns === 2 ? 4 : columns
   const shown = courses.slice(0, room)
   const browse = shown.length < room
-  const more = mine ? '/library' : '/add'
   return (
     <section className="sx-home-courses" aria-labelledby="home-courses-title" data-testid="home-courses">
       <header className="sx-home-head">
         <h2 id="home-courses-title">{mine ? 'Your Courses' : 'Courses to Try'}</h2>
-        <button type="button" data-testid="home-see-all" onClick={() => onNavigate(more)}><span data-line="words">{mine ? 'See All' : 'Add a Course'}</span></button>
+        <button type="button" data-testid="home-see-all" onClick={() => onNavigate('/library')}><span data-line="words">See All</span></button>
       </header>
       <ul ref={row} role="list" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
         {shown.map(course => (
