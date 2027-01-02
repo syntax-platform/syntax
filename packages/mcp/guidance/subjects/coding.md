@@ -25,8 +25,9 @@ JavaScript, Java and SQL climb the same way: output and values first, then choos
 - **A reply traces only the lines the answer turns on**, with their real values: "`age` is 15, so `age >= 16` is false, and the `else` line runs."
 - **Show the real error message**, the line it points to, and the smallest change that fixes it.
 - **Names in code are words from the job**: `songs`, `price`, `score`.
-- **A beginner writes whole programs**, with no `def` or `return` until a page has shown a function working. Test by what's typed, what chance gives and what it prints: `{"types": ["Sam", "Lee"], "random": [4, 6], "prints": "Sam rolls 4\nLee rolls 6"}`. A program keeps its `random`: the test says the numbers.
-- **A random number can't be tested.** Put it in "above", as `secret = 7`.
+- **A beginner writes whole programs**, with no `def` or `return` until a page has shown a function working. Test by what's typed, what chance gives and what it prints: `{"types": ["Sam", "Lee"], "random": [4, 6], "prints": "Sam rolls 4\nLee rolls 6"}`.
+- **If the job needs chance, the computer picks.** Teach `random` on a page of its own, and keep it in the last program: `secret = random.randint(1, 10)`. The test says which number comes: `"random": [7]`.
+- **The last program is one they haven't read.** It puts parts they know together in a way no page did: the game also counts the guesses.
 - **Programs stay short**, under about 8 lines early on.
 
 ## The Introduction
@@ -37,13 +38,13 @@ JavaScript, Java and SQL climb the same way: output and values first, then choos
 
 ## A Whole Coding Lesson
 
-From the middle of a course whose job is a playlist app. They know `print` and names for values. A page shows the list, they add a song, a page shows `len`, they put it back in, and last they write it alone. Each line is one page, as you send it.
+From the middle of a course whose job is a playlist app. They know `print` and names for values. A page shows the list, they add a song, a page shows `len`, they put it back in, and last they use both alone, in a program no page showed. Each line is one page, as you send it.
 
 ```
 {"kind": "text", "title": "Keeping Songs in a List", "body": "Two songs under one name, in order:\n\n```python\nsongs = [\"Intro\", \"Rain\"]\nprint(songs)\n```\n\nSquare brackets make a **list**, and a comma keeps the songs apart. `print` shows the list with its brackets: `['Intro', 'Rain']`."}
 {"kind": "run-code", "prompt": "Add \"Storm\" at the end.", "language": "python", "code": "songs = [\"Intro\", \"Rain\", ___]\nprint(songs)", "holes": [{"answer": "\"Storm\"", "others": [{"put": "Storm", "say": "Without quotes, Python looks for something called Storm and stops."}]}], "why": "The comma after \"Rain\" keeps the songs apart, and the new one goes last."}
 {"kind": "text", "title": "Counting With len", "body": "```python\nsongs = [\"Intro\", \"Rain\", \"Storm\"]\nprint(len(songs))\n```\n\n`len` counts what is in a list. This list has 3 songs, so it prints `3`."}
 {"kind": "run-code", "prompt": "Make it print how many songs there are.", "language": "python", "code": "songs = [\"Intro\", \"Rain\", \"Storm\", \"Sun\"]\nprint(___(songs))", "holes": [{"answer": "len", "others": [{"put": "print", "say": "That shows the songs themselves. Which word counted them?"}]}], "why": "`len(songs)` counts the 4 songs, and `print` shows the number."}
-{"kind": "write-code", "help": {"step": "Start with the list: `songs = [\"Intro\", \"Rain\", \"Storm\"]`. What goes on the next line to count it?"}, "prompt": "Make a list of three songs and print how many.", "language": "python", "code": "# Your playlist\n", "solution": "songs = [\"Intro\", \"Rain\", \"Storm\"]\nprint(len(songs))", "tests": [{"prints": "3"}], "hints": ["Start with a name, `=`, and three songs in square brackets.", "Then `print`, with `len` of your list inside."], "why": "Your list holds three songs, so `len` counts 3."}
+{"kind": "write-code", "help": {"step": "Start with the list: `songs = [\"Moon\", \"Tide\", \"Echo\", \"Glow\"]`. What shows it on the screen?"}, "prompt": "Keep Moon, Tide, Echo and Glow in a list. Print the list, then how many songs it has.", "language": "python", "code": "# Your playlist\n", "solution": "songs = [\"Moon\", \"Tide\", \"Echo\", \"Glow\"]\nprint(songs)\nprint(len(songs))", "tests": [{"prints": "['Moon', 'Tide', 'Echo', 'Glow']\n4"}], "hints": ["Start with a name, `=`, and the four songs in square brackets.", "One `print` shows the list, and the next one shows its `len`."], "why": "The first `print` shows the whole list. The second shows 4, because `len` counts the songs in it."}
 {"kind": "text", "body": "Your playlist app now keeps its songs in a list, and counts them with `len`."}
 ```

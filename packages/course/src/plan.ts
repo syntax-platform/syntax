@@ -812,7 +812,7 @@ export const lessonFixes = {
   'says-several': 'This page says several things. Give each its own page, in order, with --- on a line of its own between them, and give each idea room to be explained. A page that says one thing stays one page.',
   'tells-more': 'Add a page to do after one of them, "new": true: a question on what the page before it just showed. Keep every explanation. A lesson needs at least as many pages to do as pages to read, and never more than three told pages in a row.',
   'lesson-long': 'Say each page in fewer words, and join pages that make the same move. Keep every step of the plan: nothing it asked for is left out.',
-  'function-unseen': 'Ask for a whole program instead, without `def` or `return`. Put what is given in "above", such as secret = 7, and test what is typed and printed: {"types": ["4", "7"], "prints": "Too low\nCorrect"}. Or show a function working on a page before this one, and say what it does.',
+  'function-unseen': 'Ask for a whole program instead, without `def` or `return`. Put what is given in "above", such as price = 4, and test what is typed and printed: {"types": ["4", "7"], "prints": "Too low\nCorrect"}. Or show a function working on a page before this one, and say what it does.',
   'only-picks': craftFixes['only-picks'],
   'mostly-picks': 'Send this page whole as another lesson type, on which the learner makes the answer: {makes}.',
   'maths-aside': 'Choose another lesson type for this task: {asks}.',

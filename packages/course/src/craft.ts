@@ -43,7 +43,7 @@ export const craftFixes = {
   'silent-mistake': 'Give each wrong choice a "hint", or the page its "mistakes": what the person who gets it wrong is thinking, and what to look at.',
   'hint-gives-answer': 'Point at what to look at. The learner still has to find the answer.',
   'before-not-shown': 'Put the story in "prompt", one fact to a sentence, with "Let $d$ be the distance of the image in cm." for each letter. Leave "before" out.',
-  'reply-gives-answer': 'Say what their answer would mean or do, and point at the one place to look again. Leave out only the number they have to find, and write the rest as maths, with its letters and digits.',
+  'reply-gives-answer': 'Say what they did to get that answer, and point at the one place to look again. Leave out only the number they have to find, and write the rest as maths, with its letters and digits.',
   'maths-as-text': 'Put a $ sign before the maths and one after it.',
   'no-reason': 'Add "why": what makes the right answer come out so, told from something on this page.',
   'only-picks': 'For tracing, ask what it prints with run-code, and in another language than Python with keypad and the code above it. For programming, let the learner complete, repair or write code.',
