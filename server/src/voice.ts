@@ -35,6 +35,7 @@ import { officialCourseById } from './officialCourses.ts'
 import { readLatestReleaseWithOwner } from './releases.ts'
 import { lessonTypes } from './tools.ts'
 import { arrive, isBanned } from './users.ts'
+import { askAwake } from './wakes.ts'
 
 /** How it is said. Any change to the file makes every sentence again, as it is next asked for. */
 const PROFILE = createHash('sha256').update(readFileSync(new URL('../voice/profile.json', import.meta.url))).digest('hex')
@@ -52,6 +53,11 @@ const KEPT_MS = 60 * DAY_MS
 /** An AI writes several lessons in a row. */
 const SETTLES_MS = 1500
 const TAKES_AT_MOST_MS = 60_000
+/** It sleeps while nobody uses it, and is paid by the time it is awake: this long after the last sentence it sleeps again. */
+const WAKES_MS = 45_000
+const SLEEPS_AFTER_MS = 10 * 60_000
+/** More than a busy day needs. Past it lessons have only the sound that is there, so nothing that goes wrong can spend the month. */
+const AWAKE_A_DAY_MS = 6 * HOUR_MS
 /** Past this, what is least needed is left to be made when somebody opens it. */
 const MOST_WAITING = 5000
 /** Somebody is waiting for it; they will in a moment; a course was saved, the first lesson before the second. */
@@ -66,7 +72,7 @@ const chunks = <T>(all: readonly T[], size: number) => Array.from({ length: Math
 /** Nobody is at the other end: it starts, or starts again. That says nothing about the sentence. */
 class NoVoice extends Error {}
 async function soundOf(url: string, said: string) {
-  const answer = await fetch(url, { method: 'POST', body: JSON.stringify({ words: said.split('\n') }), signal: AbortSignal.timeout(TAKES_AT_MOST_MS) })
+  const answer = await askAwake(url, { method: 'POST', body: JSON.stringify({ words: said.split('\n') }) }, { wakesMs: WAKES_MS, takesMs: TAKES_AT_MOST_MS })
     .catch(error => { throw error instanceof TypeError ? new NoVoice(String(error.cause ?? error)) : error })
   if (!answer.ok) throw new Error(`The voice answered ${answer.status}: ${(await answer.text()).slice(0, 200)}`)
   const { audio, words, mouth } = await answer.json() as { audio: string; words: [number, number][]; mouth: string }
@@ -88,6 +94,7 @@ export class Voice {
   /** It rests because nobody answered, so whoever asks next has it tried at once. */
   private absent = false
   private timer: NodeJS.Timeout | undefined
+  private readonly awake = new Awake()
   private readonly sweeper: NodeJS.Timeout
   private readonly db: Db
   private readonly url: string
@@ -108,6 +115,7 @@ export class Voice {
     this.stopped = true
     for (const timer of [this.timer, ...this.saves.values()]) clearTimeout(timer)
     clearInterval(this.sweeper)
+    this.awake.stop()
     events.off('course', this.saved)
     this.tell()
   }
@@ -132,7 +140,7 @@ export class Voice {
 
   /** These are to be made, in this order. What already waits for less comes forward, and nothing goes back. */
   wants(all: readonly (readonly [id: string, said: string])[], band: number) {
-    if (this.stopped) return
+    if (this.stopped || this.awake.enough()) return
     const turn = ++this.turn
     all.forEach(([id, said], place) => {
       if ((this.refused.get(id) ?? 0) > Date.now()) return
@@ -172,22 +180,26 @@ export class Voice {
 
   private async next() {
     if (this.busy || this.stopped || !this.waiting.size) return
+    if (this.awake.enough()) { this.waiting.clear(); return this.tell() }
     const rest = this.restsUntil - Date.now()
     if (rest > 0) { clearTimeout(this.timer); this.timer = setTimeout(() => void this.next(), rest).unref(); return }
     const [id, one] = [...this.waiting].reduce((best, other) => (sooner(other[1], best[1]) < 0 ? other : best))
     this.busy = id
     const started = performance.now()
+    this.awake.asked()
     try {
       await this.db.insert(sounds).values({ id, ...await soundOf(this.url, one.said) }).onConflictDoNothing()
       this.waiting.delete(id)
       this.failures = 0
+      this.awake.made()
       this.absent = false
       log('info', 'voice.made', { id, band: one.rank[0], letters: one.said.length, ms: Math.round(performance.now() - started), left: this.waiting.size })
     } catch (error) {
       // It is tried again, and holds up none of the others. A sentence the voice cannot say is left alone for an hour.
       const now = this.waiting.get(id) ?? one
       this.absent = error instanceof NoVoice
-      if (this.absent) this.waiting.set(id, now)
+      // It had all the time it needs to wake, so it is not there. Whoever asks next has it tried again.
+      if (this.absent) { this.waiting.set(id, now); this.failures = 6 }
       else if (now.tries + 1 < TRIES) this.waiting.set(id, { ...now, tries: now.tries + 1 })
       else { this.waiting.delete(id); this.refused.set(id, Date.now() + HOUR_MS) }
       if (this.refused.size > MOST_WAITING) this.refused.delete(this.refused.keys().next().value!)
@@ -198,6 +210,41 @@ export class Voice {
     this.tell()
     void this.next()
   }
+}
+
+/** How long the voice has been awake today, as far as this server woke it. */
+class Awake {
+  private day = 0
+  private before = 0
+  private since = 0
+  private sentences = 0
+  private told = false
+  private timer: NodeJS.Timeout | undefined
+
+  asked() {
+    this.since ||= Date.now()
+    clearTimeout(this.timer)
+    this.timer = setTimeout(() => this.slept(), SLEEPS_AFTER_MS).unref()
+  }
+  made() { this.sentences++ }
+  enough() {
+    const day = Math.floor(Date.now() / DAY_MS)
+    if (day !== this.day) {
+      if (this.since) this.since = Math.max(this.since, day * DAY_MS)
+      Object.assign(this, { day, before: 0, told: false })
+    }
+    const all = this.before + (this.since && Date.now() - this.since)
+    if (all < AWAKE_A_DAY_MS) return false
+    if (!this.told) log('error', 'voice.enough_today', { minutes: Math.round(all / 60_000) })
+    return this.told = true
+  }
+  private slept() {
+    const ms = Date.now() - this.since
+    this.before += ms
+    log('info', 'voice.slept', { minutesAwake: Math.round(ms / 60_000), minutesToday: Math.round(this.before / 60_000), sentences: this.sentences })
+    this.since = this.sentences = 0
+  }
+  stop() { clearTimeout(this.timer) }
 }
 
 /** What a published course says, for somebody who is not signed in. The newest few are remembered. */
