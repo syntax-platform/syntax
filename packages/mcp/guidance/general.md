@@ -31,6 +31,16 @@ Only the first lesson of a new course opens like this, in 3 to 6 pages:
 2. **What they will learn.** Syntax makes this page from "learn". Write none.
 3. **The first try.** From there it goes on like any lesson.
 
+Two first pages, on other topics:
+
+> **What a Spreadsheet Is**
+>
+> A spreadsheet is a grid of boxes that does sums for you. Type 4 in one box, 3 in the box under it, and `=B1+B2` in a third. It shows 7, and if you change the 4 to 5, it shows 8 by itself.
+
+> **Adding Fractions**
+>
+> $\frac{1}{5} + \frac{2}{5}$ is easy: it's $\frac{3}{5}$. But $\frac{1}{2} + \frac{1}{4}$ isn't $\frac{2}{6}$, which is what adding the tops and the bottoms gives. By the end of this lesson you'll add any two fractions, and know why that way works.
+
 ## How a Lesson Goes
 
 Each idea comes in this order. It is why a page needs few words: it only names what they have just seen.
