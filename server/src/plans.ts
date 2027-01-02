@@ -3,12 +3,12 @@
 import { randomUUID } from 'node:crypto'
 import { and, desc, eq, notExists } from 'drizzle-orm'
 import { asPassage, asWritten, LEVELS, onePerPlace, plainly, subjectKey, helpMended, wentOn, withPicturesLike, type CourseDoc, type LessonDoc, type PageDoc, type Problem } from '@syntax-platform/course'
-import { checkPlan, closedPlan, cluesMended, courseOf, explanationsIn, howToMend, isOnlyTeaching, LEARN_TITLE, NOT_IN_CHAT, lessonProblems, levelOf, mendPages, withPractice, nextLesson, withLearned, pagesNamed, tidyPages, withoutExtras, wordsMet, type Plan, PlanInput, type PlannedWord } from '@syntax-platform/course/plan'
+import { checkPlan, closedPlan, cluesMended, courseOf, explanationsIn, howToMend, isOnlyTeaching, LEARN_TITLE, NOT_IN_CHAT, lessonProblems, levelOf, mendPages, withPractice, withProgramAbove, withoutFalseReplies, withWorked, nextLesson, withLearned, pagesNamed, tidyPages, withoutExtras, wordsMet, type Plan, PlanInput, type PlannedWord } from '@syntax-platform/course/plan'
 import { SUBJECTS } from '@syntax-platform/mcp/guidance'
 import { afterLesson, explainAgain, howToPlan, keyOf, planNextUnit, planGoesOn, planKept } from '@syntax-platform/mcp/teach'
 import type { FirstQuestions } from '@syntax-platform/course/first-questions'
 import { NOT_CHECKED } from '@syntax-platform/course/work/apart'
-import { reasonsBeside } from '@syntax-platform/course/work'
+import { reasonsBeside, runCode } from '@syntax-platform/course/work'
 import { bestLooked, joinedPages, LOOK_TRIES, lookedNotes, plainReplies, splitPages, withExplained, withReplies } from '@syntax-platform/course/second-look'
 import { applyCourseOps, checkWholeCourse, createCourse, readCourse, requireRole } from './courses.ts'
 import type { Db } from './db/index.ts'
@@ -226,6 +226,11 @@ const setAside = (lessonId: string, aside: readonly { at: number; page: Record<s
 
 interface Written { courseId: string; lessonId: string; pages?: unknown; explained?: unknown; words?: PlannedWord[] }
 
+const MAKERS = {
+  'alone-too-soon': (plan: Plan, course: CourseDoc | null, lesson: LessonDoc) => withPractice(plan, course, lesson, (task, code) => runCode(task as Parameters<typeof runCode>[0], code)),
+  'move-not-shown': withWorked,
+}
+
 export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pages: given, explained, words: sent = [] }: Written): Promise<Done<{ courseId: string; version: number; nextUnit?: string; nextLessonId: string | null; text: string; change?: Change }>> {
   const kept = await planOf(db, courseId)
   const now = await courseNow(db, courseId, actor.id)
@@ -299,6 +304,8 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
       lesson.pages[n] = fitted.page
       return fitted.notes.map(note => `Page ${n + 1}: ${note}`)
     })
+    const above = plan.subject === 'coding' ? withProgramAbove(lesson.pages) : plan.subject === 'maths' ? withoutFalseReplies(lesson.pages) : { pages: lesson.pages, notes: [] }
+    lesson.pages = above.pages
     const mended = cluesMended(sentPages, lesson.pages)
     // Where reading is not the lesson, a long text is an explanation that is too long, and it goes back to be cut.
     const noReading = ['maths', 'coding', 'science'].includes(plan.subject)
@@ -322,7 +329,7 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
     let teaching: Problem[] = []
     try { teaching = readable ? lessonProblems(plan, course && { ...course, lessons: earlier }, lesson, words, OFFERED).filter(problem => !misshaped.has(pageOf(problem.at))) : [] } catch { teaching = [] }
     const poor = [...teaching, ...ofThis]
-    return { lesson, notes: [...(mended ? [mended] : []), ...long, ...unfit], readable, poor }
+    return { lesson, notes: [...(mended ? [mended] : []), ...long, ...unfit, ...above.notes], readable, poor }
   }
   let { lesson, notes, readable, poor } = await judge(whole.pages)
   // A page a learner could not finish, when nothing else is wrong, is set aside with what is wrong with it, and the rest
@@ -356,13 +363,18 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
   // another when the page is right and can be finished: the lesson is saved, and its trail keeps what was found.
   const waitsForLook = !look && !course?.lessons.length
   const passes = ({ code }: Problem) => !!draft && !draft.raised?.includes(code) && isOnlyTeaching(code) && !(waitsForLook && EXPLAINS_BADLY.includes(code))
-  // A page where they do it with the rest of the program there, when that is what is missing, Syntax makes itself from
-  // the program and tests it already has: a refusal costs a call, and the fix was the one weak AIs got wrong. With
-  // other faults still to mend, the AI is not asked for it, and Syntax makes it once they are mended.
-  const practice = readable && poor.some(({ code }) => code === 'alone-too-soon') ? withPractice(plan, course && { ...course, lessons: earlier }, lesson) : null
+  // A page Syntax can make itself from what the lesson already has, it makes, and the AI is told: a practice page for
+  // code, a worked example for maths. A refusal costs a call, and the fix was the one weak AIs got wrong. With other
+  // faults still to mend, the AI is not asked for it, and it is kept as raised, so that Syntax makes it once they are.
+  const makes = poor.find(({ code }) => code in MAKERS)?.code as keyof typeof MAKERS | undefined
+  const practice = readable && makes ? MAKERS[makes](plan, course && { ...course, lessons: earlier }, lesson) : null
+  const held: string[] = []
   if (practice) {
-    const others = poor.filter(({ code }) => code !== 'alone-too-soon')
-    if (others.some(problem => !passes(problem))) poor = others
+    const others = poor.filter(({ code }) => code !== makes)
+    if (others.some(problem => !passes(problem))) {
+      poor = others
+      held.push(makes!)
+    }
     else {
       const practised = await judge(practice.pages)
       if (practised.readable && practised.poor.every(passes)) {
@@ -377,7 +389,7 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
   const here = (at: string) => at.replace(/^lessons\[\d+\]\.?/, '').replace(/^(pages\[\d+\])\.input(?=\.)/, '$1') || 'pages'
   const keepDraft = (refused: number[], problems: Problem[], kept = look) => changePlan(db, courseId, now => ({ ...now, drafts: { ...now.drafts, [lessonId]: {
     // A page that goes on with another is kept as it was sent, so it follows when that one is mended.
-    pages: lesson.pages.map((page, n) => (moved ? page : asWritten(page, drawn.pages[n]))) as Record<string, unknown>[], words, refused, problems, raised: [...new Set([...draft?.raised ?? [], ...[...problems, ...poor].map(({ code }) => code)])], ...(aside.length ? { aside } : {}), ...(kept ? { look: kept } : {}),
+    pages: lesson.pages.map((page, n) => (moved ? page : asWritten(page, drawn.pages[n]))) as Record<string, unknown>[], words, refused, problems, raised: [...new Set([...draft?.raised ?? [], ...held, ...[...problems, ...poor].map(({ code }) => code)])], ...(aside.length ? { aside } : {}), ...(kept ? { look: kept } : {}),
     sent: [...(draft?.sent ?? []), ...(Array.isArray(given) && given.length ? [given] : [])].slice(-3),
   } } }))
   // The first lesson sets how the rest of the course goes, so once it is right it has a second look before it is saved.

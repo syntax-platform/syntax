@@ -11,6 +11,14 @@ const page = (more: object) => ({
 const codes = (input: unknown) => { const worked = workPage('run-code', input); return worked.ok ? [] : worked.problems.map(({ at, code }) => `${at} ${code}`) }
 
 describe('a program with holes is run before it is kept', () => {
+  it('refuses a reply that names a line the program does not print with that mistake, and keeps one that names what it does', () => {
+    expect(codes(page({ holes: [{ answer: '12', others: [{ put: '25', say: 'With 25 it prints Thank you only.' }] }] }))).toEqual([])
+    expect(codes(page({ holes: [{ answer: '12', others: [{ put: '25', say: 'It prints Free delivery, then Thank you.' }] }] }))).toEqual([])
+    expect(codes(page({ code: 'total = ___\nif total > 20:\n    print("Free delivery")\nelse:\n    print("Thank you")', holes: [{ answer: '12', others: [{ put: '25', say: 'The test is false, so it prints Thank you.' }] }] }))).toEqual(['holes[0].others[0].say reply-prints-wrong'])
+    // What it does not print may be named.
+    expect(codes(page({ code: 'total = ___\nif total > 20:\n    print("Free delivery")\nelse:\n    print("Thank you")', holes: [{ answer: '12', others: [{ put: '25', say: 'It never prints Thank you now.' }] }] }))).toEqual([])
+  })
+
   it('takes one whose every mistake shows something else', () => {
     expect(codes(page({}))).toEqual([])
     expect(codes(runCodeType.authoring!.example)).toEqual([])
