@@ -103,29 +103,10 @@ export const CORE = general('The Core')
 export const COURSE_CLIMBS = general('How a Course Climbs')
 export const COURSE_OPENS = general('How a Course Opens')
 export const BEFORE_YOU_SEND = general('Before You Send')
-/** What the robot says and never prints, for a course whose pages can have it. */
-export const ALOUD = general('What Is Only Said')
-/** The little things an explanation gets right, by subject: one line each, under the kind of thing it is. */
-const WHOLE = partsOf(read('little-things.md')).parts.find(({ heading }) => heading === 'Whole Pages')!.text.split('\n').filter(line => line.startsWith('> ')).join('\n').replace(/\n(?=> Before)/g, '\n\n')
-const LITTLE = Object.fromEntries(partsOf(read('little-things.md')).parts.map(({ heading, text }) => [heading, text.split('\n').filter(line => line.startsWith('- '))]))
-/** As many little things as asked for: two of the subject's own to one for any subject, in the order they are written. */
-export function littleThings(subject: string, many: number): string {
-  const own = [...(LITTLE[subjectOf(subject)?.name ?? ''] ?? [])]
-  const any = [...LITTLE['Any Subject']!]
-  const taken: string[] = []
-  while (taken.length < many && (own.length || any.length)) {
-    const line = (taken.length % 3 === 2 ? any.shift() ?? own.shift() : own.shift() ?? any.shift())!
-    taken.push(line)
-  }
-  return taken.join('\n')
-}
-/** Sent with the explanations of a lesson, once, before it is saved, with the little things of its subject. */
-export const SECOND_LOOK = (subject: string, many = LITTLE_THINGS) => general('The Second Look')
-  .replace('{whole pages}', WHOLE).replace('{little things}', littleThings(subject, many))
-/** How many little things the second look hands over. */
-export const LITTLE_THINGS = 4
+/** Sent with the first lesson of a course once it is right, before it is saved. */
+export const SECOND_LOOK = general('The Second Look')
 /** The rest, for the first lesson written in a chat. */
-export const HOW_TO_WRITE = general(...Object.keys(GENERAL).filter(heading => !['The Core', 'How a Course Climbs', 'How a Course Opens', 'Before You Send', 'The Second Look', 'What Is Only Said'].includes(heading)))
+export const HOW_TO_WRITE = general(...Object.keys(GENERAL).filter(heading => !['The Core', 'How a Course Climbs', 'How a Course Opens', 'Before You Send', 'The Second Look'].includes(heading)))
 
 /** What each level means for the teaching. */
 export const LEVEL_NOTES = sections<Level>('levels.md')

@@ -1,136 +1,78 @@
 # How to Write a Syntax Course
 
-A lesson in Syntax is something a person does. They try something, see what happens, and then a short page says what it was.
-
-The examples are about other topics on purpose: write yours the same way, in your own words.
+A lesson in Syntax is something a person does, one small move at a time. The examples are about other topics on purpose: write yours the same way, in your own words.
 
 ## The Core
 
-Picture one person sitting next to you who has never seen this. Write what you'd say to them, and have them do as much of it as they can.
-
-1. **Start from what they want to do**, in the thing they asked about.
-2. **Let them try it, then name it.** The first question about an idea can be answered with what they already have: easy numbers, or a program already on the screen. Then a short page says what they just did, its name and why it works. Then they use it.
-3. **If they have to see it, draw it**, and ask about the picture.
-4. **A reply is about what this person did.** While they can still try again, it never gives the answer.
-5. **Every question asks for something new**: turned round, half built, broken, and last of all done alone in a case they haven't seen.
+1. **The course has one job**, something real they build or work out: a playlist app, a garden plan. Each lesson adds one piece to it.
+2. **A lesson keeps one thing on the screen**, one program, graph or case, and each page changes one thing in it.
+3. **They do it before it is named.** Two or three tries, then a short page names what they made.
+4. **The reason goes in the reply**, after they have tried, with that page's own numbers.
+5. **Every page has "say"**: what the voice says when the page opens. It is never the page read out.
 
 ## How a Course Climbs
 
-- **The goal is something you could watch them do.** "Read a bus timetable and say which bus gets you there by 9", and not "Understand timetables".
-- **Each lesson adds one thing**, and begins with something the last lesson can't quite do. That's what makes them want the new thing.
-- **Go from the real thing, to a picture of it, to the symbols.** Keep the same one the whole way.
-- **Old lessons come back.** What they learned in the first lesson gets used in the third.
+- **Plan the chain first.** Write each lesson's steps in order, one a page. Each step uses only what a page before it showed, so nobody needs to know anything from outside the course.
+- **The goal is something you could watch them do**: "Make a playlist that counts its songs", not "Understand lists".
+- **Each lesson adds one piece to the job**, and its last page says so in one sentence.
+- **Old pieces come back.** What lesson 1 built is used again in lesson 3.
 - **The last lesson is the goal**, done alone in a case they haven't seen.
-- **The level says what they already know.** Don't explain that again, and don't skip what comes after it.
+- **The level says what they already know.** Don't explain that again.
 
 ## How a Course Opens
 
-Only the first lesson of a new course opens like this:
+The first page of a course is the only one with more than a line to read: two or three sentences in "before" about the job and why it matters, then the first thing to do. Its "say" greets them.
 
-1. **A first try**: a question about one small real piece of it, which they can answer with what they already have.
-2. **What it is, for them**: what they just did, its name, and what they'll be able to do at the end. Stop before the part the lessons teach.
-3. **What they will learn.** Syntax makes this page from "learn". Then it goes on like any lesson.
-
-Two openings:
-
-> **1** (keypad): B1 holds 4, B2 holds 3, and B3 holds `=B1+B2`. What does B3 show? *7*
+> The school is planting a vegetable garden, and you'll plan it: how big each bed is, how much soil it needs, how much fence goes round it. First, the beds.
 >
-> **2, What a Spreadsheet Is**: B3 holds a sum, not a number, so it shows 7. Change the 4 to 5 and it shows 8 by itself. A spreadsheet is a grid of boxes that do your sums like that.
+> Drag the corner to make this bed 4 m by 3 m.
 
-> **1** (keypad): Ana eats $\frac{1}{2}$ of a pizza and Ben eats $\frac{1}{4}$ of it. How much of the pizza is gone? *3/4*
->
-> **2, Adding Fractions**: You needed no rule: half a pizza is two quarters. Adding the tops and the bottoms would give $\frac{2}{6}$, less than Ana ate alone. By the end you'll add any two fractions, and know why that way works.
+Syntax puts the page of what they will learn after it. Then the lesson goes on like any other.
 
 ## How a Lesson Goes
 
-Each idea comes in this order. It is why a page needs few words: it only names what they have just seen.
+Six to nine pages, in this order:
 
-1. **They try it.** A question they can answer with what they already have: easy numbers to work out, or a program on the screen to predict or change by one thing. The reply says what happened, with the real values.
-2. **A page names it.** One to three sentences about what they just did: what it is called, and the one reason they'd ask for. It points at what they saw: "the 6 you found", "line 2". It adds to the reply they just read, never says it again, and never explains what they haven't tried yet.
-3. **They use it**, one change at a time: the same scene with one number or one line different. Last of all, alone, in a case they haven't seen.
+1. **Try it** with what they already have.
+2. **Change one thing**, and again: the same program with one line more, the same bed made longer, the same question with new numbers.
+3. **A page names it**: two or three sentences about what they just made, with the thing itself on the page and the new word in **bold** once.
+4. **Use it twice more**, in the same words with new values. Asking the same way again is how it sinks in.
+5. **The usual slip**: a case where the common mistake gives a tempting answer.
+6. **Alone**, the hardest. Just before it, a page with the same thing and one hole in it.
+7. **One sentence on what the job gained**: "Your playlist can now count its songs."
 
-- **One scene from the first page on.** The first try uses the scene of the page before it, and the lesson keeps it.
-- **A question is what you ask, and little else**: "Solve it." "What does it show?" "How many km was it?" Equations go in "given", a program or a graph stands above the question, so no words set the scene again.
-- **Give what they'd be given, never the step the lesson teaches.** If the lesson is turning a story into an equation, the question gives the story, not the equation.
-- **One small new thing may come in the question**, in one sentence before what you ask: "`%` gives what is left over after dividing."
-- **A try can only ask about what reads at sight or has run.** `if tries > 3:` reads as English. What `input()` gives back can't be guessed: let it run first.
-- **A page that names is one idea in about 30 words**, beside the sum or program it is about, with one new word at most. More than that is another try.
-- Show only what this lesson uses. Numbers before letters: 6 km before $x$ km.
-- Usually 4 to 6 pages, one new idea. End on the whole thing they came to do, alone, with no help and nothing done for them.
-- They have to work it out. If somebody could tap until it turns green, ask for a number, a line of code or a point on a graph.
+On every page:
 
-The whole lesson of your subject below shows it. Write yours the same way, about your own topic, in your own words.
+- **One move.** Only one thing is new since the page before. A new word of code or maths comes one a page.
+- **The question is 4 to 12 words**: "What does it print?" "Drag the corner to 5 m." The picture or the program carries the rest, so no words set the scene again.
+- **Nothing is asked that no page showed.** A new word may stand in a question only where they can guess it from what is there. The reply then says what it is.
+- **"say" is up to 20 words, one or two breaths**: what is new, then what to do with your hands. "Same bed, longer. Keep it 3 metres wide." It never repeats the printed words or reads out a sum or code. On the page that names, it is what they did, and it may end "Does that make sense?", once in a lesson.
+- **"help"**, on a page that asks: one question back for somebody stuck, never the answer. `{"ask": "How many squares are in one row?"}`
+- **"point"**, where it helps: what the robot points at while it speaks, such as "line 2", "(4, 3)" or "graph".
 
-## How to Write a Page
-
-- Say it as you would to them. Each sentence leads to the next, and two easy sentences beat one they read twice.
-- The one step that isn't easy gets the words. A step they can already do gets none.
-- Use their words. A new word is bold once, after the thing it names.
-- Code and sums go on their own line. Steps done in order are a numbered list. A reason is never a list.
-- Titles say what they'll learn: "Dividing Fractions", not "The Flip Side".
-- No em dashes, exclamation marks or emoji, and no praise.
+The whole lesson of your subject below shows it.
 
 ## Replies to an Answer
 
-Talk about what this person did, in one or two sentences, with the real values. After a wrong answer, help them see where it went wrong, and let them find the rest: don't give the answer, the next step, or a number they have to work out. After a right one, say what decided it, without doing the whole sum again. Don't start two replies the same way.
+Talk about what this person did, in one or two sentences, with the real values. After a wrong answer, help them see where it went wrong, and let them find the rest: don't give the answer, the next step, or a number they have to work out. After a right one, say what decided it. A reply of 20 words or fewer is spoken too.
 
-- They said 12 km for the $15 taxi ride: "12 is what the kilometres cost in dollars. Each one is $2 of that."
+- They said 7 square metres for the 4 by 3 bed: "7 is 4 and 3 added. Count the squares inside the bed."
 - They typed `print(Hello)`: "Without quotes, Python looks for something called Hello, finds nothing, and stops."
 
-Each wrong choice is a mistake people really make. Work the mistake through and check it gives that answer before you write its reply. Say it as you would to them: "The quotes made it show those words", not "Quotes mark literal text to display".
-
-## What Is Only Said
-
-The robot talks like somebody sitting beside them, pointing at the page. The page shows the sums and exact numbers, so the voice never reads out a sum that stands there. Each line is one breath, about ten words, and asks more than it tells, often after a light word: so, now, and.
-
-A page may have "aloud", never printed. The page is whole without it, because some people have the sound off. Write it only where saying differs from reading, such as a page of sums:
-
-```
-"aloud": [
-  { "when": "opened", "say": "So the taxi adds 3 last.", "point": "2x + 3 = 15" },
-  { "when": "opened", "say": "Now, what comes off first?" },
-  { "after": "Then you halved:", "say": "People often take the 3 off one side only." }
-]
-```
-
-- "hello", on a lesson's first page only, greets them and says what the lesson is for.
-- "opened" lines are said in place of reading the page out, in order.
-- "after" adds one more case or the usual slip after those words of the page.
-- "right" after a right answer may name what decided it. A wrong answer is better helped by its own reply.
-- "point" is words or code copied from the page, "line 2", or "graph".
+Each wrong choice is a mistake people really make. Work the mistake through and check it gives that answer before you write its reply.
 
 ## Before You Send
 
 - Do every question yourself, without looking at the answer.
 - Read each reply as the person who gave that answer. Is all of it true for them?
-- Read every page as the person seeing it for the first time. If a word, a sign or a step would make them ask "what's that?", explain it there.
+- Say each "say" out loud. Would you say it sitting next to them?
 
 ## The Second Look
 
-Your questions are right, and they stay. Now read each explanation as the person seeing it for the first time, out loud if you can. Say the whole page again if any of these is true:
+Your lesson is right, and it stays. This look is only for the first lesson, because the rest of the course follows it. Read it aloud as the person seeing it for the first time, and ask of every page:
 
-1. **They couldn't say what it's for.** It starts with a definition, or with what the course will do.
-2. **They'd ask "what's that?"** A word, a sign or a step isn't explained, or comes before the page that explains it.
-3. **It tells them and doesn't show them.** There's no real piece of it with real numbers, or the numbers are the next question's.
-4. **They'd read a sentence twice.** It holds two ideas, or the point hangs off the end after a comma.
-5. **It sounds like a textbook**: "represents", "determines", "allows you to", "a condition", "the process of". Or things act like people, like a loop that decides.
-6. **It says nothing.** You could put the sentence on any page, or it repeats the one before it.
-7. **It starts like another page**, or every sentence has the same shape.
-8. **It isn't true every time.** Try an odd case.
-9. **It ends on a rule they never see used.** "If they don't match, multiply first." Show one on a page of its own, or cut it.
+1. **Does it make one move?** Only one thing is new since the page before, and the rest stays the same.
+2. **Does it need anything no page showed?** A word, a sign, a step.
+3. **Would you say it out loud**, sitting next to them?
 
-Real pages that failed, and what they became. A / starts a new line.
-
-{whole pages}
-
-Single sentences that failed:
-
-{little things}
-
-### Now Fix Yours
-
-For each explanation that fails, send "page": the whole explanation, said again from the beginning. Think of what it's trying to tell them and say that. Moving the old words around doesn't fix it, and neither does cutting it shorter. Leave out an explanation that's already good.
-
-Keep every program, every rule, and whatever the next question needs. A page that explains two things becomes two pages, in order, with --- on a line of its own between them.
-
-Then read your replies as the person who gave that answer. Syntax has marked some sentences already, and says why. A page or a reply with marks has to be said again.
+For each page that fails, send "page": the whole of its words, said again. Leave out what is already good. A page that names two things becomes two pages, in order, with --- on a line of its own between them. Syntax has marked some sentences and replies already, and says why: a marked one has to be said again.

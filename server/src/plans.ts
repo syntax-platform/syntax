@@ -295,9 +295,10 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
     pages: lesson.pages as unknown as Record<string, unknown>[], words, refused, problems, ...(aside.length ? { aside } : {}), ...(kept ? { look: kept } : {}),
     sent: [...(draft?.sent ?? []), ...(Array.isArray(given) && given.length ? [given] : [])].slice(-3),
   } } }))
-  // A first draft of an explanation is seldom clear. A lesson that is right has a second look at them, before it is saved.
+  // The first lesson sets how the rest of the course goes, so once it is right it has a second look before it is saved.
+  // After it, the checker does that work.
   const onlyWords = poor.every(({ code }) => EXPLAINS_BADLY.includes(code))
-  const again = !onlyWords || look ? null : explainAgain(plan, lesson, poor.map(problem => ({ ...problem, at: here(problem.at) })))
+  const again = !onlyWords || look || course?.lessons.length ? null : explainAgain(plan, lesson, poor.map(problem => ({ ...problem, at: here(problem.at) })))
   if (again) {
     await keepDraft(explanationsIn(lesson.pages).map(({ at }) => at), [], { right: lesson.pages as unknown as Record<string, unknown>[], tries: 0 })
     return { ...fail(422, 'The questions are right, and they are kept. Before the lesson is saved, have a second look at its explanations.'), courseId, lessonId, next: again }
