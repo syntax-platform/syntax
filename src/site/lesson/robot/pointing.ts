@@ -29,7 +29,7 @@ const PLACE = /^\$?\(\s*([-−]?\d+(?:\.\d+)?)\s*,\s*([-−]?\d+(?:\.\d+)?)\s*\)
 
 /** Where a named part stands, from the page's corner: its box, and for a line or a curve the places it goes through. */
 export interface Spot { box: Box; along?: { x: number; y: number }[] }
-const STEPS = 48
+const STEPS = 160
 /** A piece says in `data-part` what it draws. An empty one is a part of a drawing that only goes quiet. */
 function partNamed(page: Element, name: string, from: DOMRect): Spot | null {
   const part = [...page.querySelectorAll<HTMLElement | SVGElement>('[data-part]')].find(one => one.dataset.part === name)
@@ -37,9 +37,10 @@ function partNamed(page: Element, name: string, from: DOMRect): Spot | null {
   const line = part instanceof SVGGeometryElement ? part : part.querySelector<SVGPathElement>('path'), on = line?.getScreenCTM?.()
   const length = on && part instanceof SVGElement && !part.querySelector('circle') ? line!.getTotalLength() : 0
   if (!length) return { box: whole(part, from) }
-  const sheet = line!.ownerSVGElement!.getBoundingClientRect()
+  // A curve is drawn on past the edge of its graph, where nobody sees it.
+  const graph = line!.ownerSVGElement!, edges = planeOn(graph, from), sheet = edges ?? whole(graph, from)
   const along = Array.from({ length: STEPS + 1 }, (_, n) => line!.getPointAtLength(length * n / STEPS).matrixTransform(on!))
-    .filter(({ x, y }) => x >= sheet.left && x <= sheet.right && y >= sheet.top && y <= sheet.bottom).map(({ x, y }) => ({ x: x - from.left, y: y - from.top }))
+    .map(({ x, y }) => ({ x: x - from.left, y: y - from.top })).filter(({ x, y }) => x >= sheet.x - 1 && x <= sheet.x + sheet.w + 1 && y >= sheet.y - 1 && y <= sheet.y + sheet.h + 1)
   return along.length ? { box: whole(part, from), along } : null
 }
 /** Where a part that can be pressed stands. */
@@ -70,13 +71,16 @@ function pictureOf(page: Element, name: string, from: DOMRect): Thing | null {
   return picture ? { box: whole(picture, from), large: true } : null
 }
 /** A graph says in `data-plane` which numbers its edges stand for, and where those edges are. */
-function placeOn(page: Element, x: number, y: number, from: DOMRect): Thing | null {
-  const plane = page.querySelector<SVGSVGElement>('[data-plane]')
-  if (!plane) return null
-  const [x0, x1, y0, y1, left, right, top, bottom] = plane.dataset.plane!.split(' ').map(Number) as [number, number, number, number, number, number, number, number]
-  if (x < x0 || x > x1 || y < y0 || y > y1) return null
+function planeOn(plane: SVGSVGElement, from: DOMRect) {
+  if (!plane.dataset.plane) return null
+  const [x0, x1, y0, y1, left, right, top, bottom] = plane.dataset.plane.split(' ').map(Number) as [number, number, number, number, number, number, number, number]
   const on = whole(plane, from), sharp = on.w / (plane.viewBox.baseVal.width || on.w)
-  const [px, py] = [on.x + (left + (x - x0) / (x1 - x0) * (right - left)) * sharp, on.y + (bottom - (y - y0) / (y1 - y0) * (bottom - top)) * sharp]
+  return { x0, x1, y0, y1, x: on.x + left * sharp, y: on.y + top * sharp, w: (right - left) * sharp, h: (bottom - top) * sharp }
+}
+function placeOn(page: Element, x: number, y: number, from: DOMRect): Thing | null {
+  const plane = page.querySelector<SVGSVGElement>('[data-plane]'), on = plane && planeOn(plane, from)
+  if (!on || x < on.x0 || x > on.x1 || y < on.y0 || y > on.y1) return null
+  const [px, py] = [on.x + (x - on.x0) / (on.x1 - on.x0) * on.w, on.y + on.h - (y - on.y0) / (on.y1 - on.y0) * on.h]
   return { box: { x: px - 8, y: py - 8, w: 16, h: 16 }, pen: 'round' }
 }
 
