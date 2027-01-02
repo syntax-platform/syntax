@@ -135,8 +135,8 @@ export function withReasons(body: string): string {
   if (reasons.size < 2 || reasons.size * 2 < tried) return body
   // "Take $2x$ from both sides:" above a line that now says it beside it is the move told twice.
   const twice = new Set([...reasons].flatMap(([n, reason]) => {
-    const above = lines.slice(0, n).findLastIndex(line => line.trim())
-    return above >= 0 && toldAbove(lines[above]!, reason) ? [above, ...(lines[above + 1]?.trim() ? [] : [above + 1])] : []
+    const back = lines.slice(0, n).reverse().findIndex(line => line.trim()), above = n - 1 - back
+    return back >= 0 && toldAbove(lines[above]!, reason) ? [above, ...(lines[above + 1]?.trim() ? [] : [above + 1])] : []
   }))
   return lines.flatMap((line, n) => (twice.has(n) ? [] : [reasons.has(n) ? `${line.trimEnd()} (${reasons.get(n)})` : line])).join('\n')
 }
