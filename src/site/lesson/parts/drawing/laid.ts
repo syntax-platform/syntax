@@ -1,8 +1,8 @@
 // Where everything in a drawing stands. What has a place is on one scale, the largest on which all of it fits whatever
 // the learner does; what has a size of its own (a number, a lamp) keeps it on every screen. No page is measured here.
 import { amountOf, beginDoing, hangsOn, isTrue, partsOf, placeOf, rangesOf, stopsOf, worthOf, type Doing, type Picture, type Place, type Placed, type Thing } from '@syntax-platform/course'
-import type { Point } from './Hold'
-import { clamp, type Numbers } from './hand'
+import type { Point } from '../core/useHold'
+import { clamp, type Numbers } from '../core/stepping'
 
 type Worth = ReturnType<typeof worthOf>
 /** Where the places inside a thing that turns are counted from, and how far it is turned. */

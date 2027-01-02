@@ -1,5 +1,6 @@
-// What a hand can take hold of on the graph: the point itself, in a soft disc as wide as a finger.
+// What a hand can take hold of on the graph: a handle on each point and line that goes.
 import type { KeyboardEvent, PointerEvent } from 'react'
+import { Handle } from '../core/Handle'
 
 export interface Hand {
   id: string
@@ -23,28 +24,20 @@ export function Handles({ hands, held, onTake, onFocus }: {
   return (
     <div className="sx-plot-hands">
       {hands.map(hand => (
-        <div
+        <Handle
           key={hand.id}
-          className="sx-plot-hand"
-          data-grip={hand.id}
-          data-held={held === hand.id || undefined}
-          data-way={hand.way}
           data-color={hand.color}
-          style={{ transform: `translate(${hand.x}px, ${hand.y}px)` }}
+          at={hand}
+          way={hand.way}
+          turn={hand.turn}
+          held={held === hand.id}
           onPointerDown={onTake}
           {...(hand.onKey ? {
             role: 'slider', tabIndex: 0, 'aria-label': hand.label, 'aria-valuetext': hand.now, 'aria-valuenow': 0, onKeyDown: hand.onKey,
             onFocus: event => { if (event.currentTarget.matches(':focus-visible')) onFocus(hand.id) },
             onBlur: () => onFocus(null),
           } : { 'aria-hidden': true })}
-        >
-          {hand.way === 'both' ? <b /> : (
-            <b style={{ rotate: `${hand.turn ?? (hand.way === 'y' ? 90 : 0)}deg` }}>
-              <svg viewBox="-28 -15 56 30" aria-hidden="true"><path d="M-15.5 -5l-5 5 5 5M15.5 -5l5 5-5 5" /></svg>
-            </b>
-          )}
-          <i />
-        </div>
+        />
       ))}
     </div>
   )

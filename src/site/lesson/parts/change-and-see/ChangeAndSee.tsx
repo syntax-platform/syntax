@@ -7,6 +7,7 @@ import { Cross, Tick } from '../core/Marks'
 import { Question } from '../core/Question'
 import { Rich } from '../core/Rich'
 import { SEEN, Slider } from '../core/Slider'
+import type { HoldCue } from '../core/useHold'
 import { Bowl, Chance, colourOf, Fraction } from './Bowl'
 import { Build, tintOf } from './Build'
 import { Circuit } from './Circuit'
@@ -55,18 +56,13 @@ export function ChangeAndSeePage({ page, context }: { page: PageDoc; context: Pa
   const chance = chanceAt(input, setting)
   const tries = useTries(chance, () => context.cue?.('step'))
   const whole = useRef<HTMLDivElement>(null)
-  const clicked = useRef(0)
   const slide = (control: ChangeAndSeeControl, next: number) => {
     if (locked || latest.current[control.name] === next) return
     setBy(stopsOfControl(control).length > SEEN ? 'free' : 'stops')
     set(control.name, next)
-    // A fast hand hears a run of clicks and never a buzz.
-    const now = performance.now()
-    const lands = !covered && onLine(resultsAt(input, latest.current))
-    if (!lands && now - clicked.current < 35) return
-    clicked.current = now
-    context.cue?.(lands ? 'drop' : 'step')
   }
+  /** A number that comes exactly to its line is heard to land there. */
+  const slid: HoldCue = name => context.cue?.(name === 'step' && !covered && onLine(resultsAt(input, latest.current)) ? 'drop' : name)
   const scene = sceneOf(input)
   const things = net || scene ? [] : drawnOf(input, setting)
   const level = isLevelling(input, things)
@@ -99,7 +95,7 @@ export function ChangeAndSeePage({ page, context }: { page: PageDoc; context: Pa
       <Question text={input.prompt} id={id} />
 
       {net ? <Circuit input={input} net={net} setting={setting} locked={locked} mark={mark} covered={covered} asked={asked} onFlip={flip} /> : scene ? (
-        <SceneView scene={scene} input={input} setting={setting} results={results} locked={locked} mark={mark} onSet={set} />
+        <SceneView scene={scene} input={input} setting={setting} results={results} locked={locked} mark={mark} cue={context.cue} onSet={set} />
       ) : built ? (
         <div className="sx-see-one sx-part" data-result={built.name}>
           <Build drawn={built} value={Number(results[built.name])} parts={partsOf(input, built.name, setting) ?? [{ of: 0, label: built.label, size: Number(results[built.name]), most: built.high }]} marks={marked(built)} covered={covered} there={there} />
@@ -138,7 +134,7 @@ export function ChangeAndSeePage({ page, context }: { page: PageDoc; context: Pa
             ? <Flip key={control.name} control={control} on={setting[control.name] === true} locked={locked} tint={tinted(control)} onFlip={() => flip(control.name)}>{mark ? <Goal asked={asked(control.name)} mark={mark} /> : null}</Flip>
             : kindOfControl(control) === 'choice'
             ? <Choice key={control.name} control={control} value={setting[control.name]!} locked={locked} onPick={next => { context.cue?.('select'); set(control.name, next) }} />
-            : <Amount key={control.name} control={control} value={setting[control.name] as number} locked={locked} tint={tinted(control)} onChange={next => slide(control, next)} />))}
+            : <Amount key={control.name} control={control} value={setting[control.name] as number} locked={locked} tint={tinted(control)} cue={slid} onChange={next => slide(control, next)} />))}
           {chance === null ? null : <button type="button" className="sx-key-tile sx-see-try" onClick={() => { context.cue?.('select'); tries.go(whole.current) }}>Try It {TRIES} Times</button>}
         </div>
       ) : null}
@@ -184,12 +180,12 @@ function Flip({ control, on, locked, tint, onFlip, children }: { control: Change
   )
 }
 
-function Amount({ control, value, locked, tint, onChange }: { control: ChangeAndSeeControl; value: number; locked: boolean; tint: Tint; onChange(value: number): void }) {
+function Amount({ control, value, locked, tint, cue, onChange }: { cue: HoldCue; control: ChangeAndSeeControl; value: number; locked: boolean; tint: Tint; onChange(value: number): void }) {
   const stops = stopsOfControl(control) as number[]
   const at = stops.indexOf(value)
   const label = labelOf(control)
   const step = (by: number) => (
-    <button type="button" className="sx-see-step" data-leaves-enter="" disabled={locked || stops[at + by] === undefined} aria-label={`${label}, one step ${by < 0 ? 'down' : 'up'}`} onClick={() => onChange(stops[at + by]!)}>
+    <button type="button" className="sx-see-step" data-leaves-enter="" disabled={locked || stops[at + by] === undefined} aria-label={`${label}, one step ${by < 0 ? 'down' : 'up'}`} onClick={() => { onChange(stops[at + by]!); cue('step') }}>
       <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d={by < 0 ? 'M4.5 10h11' : 'M4.5 10h11M10 4.5v11'} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></svg>
     </button>
   )
@@ -197,7 +193,7 @@ function Amount({ control, value, locked, tint, onChange }: { control: ChangeAnd
   return (
     <div className="sx-see-amount" data-control={control.name} {...tint}>
       {/* The slider goes from stop to stop, so its last one is always one the page can use. */}
-      <Slider label={label} says={sayValue(value, control.unit)} min={0} max={stops.length - 1} step={1} value={at} disabled={locked} onChange={next => onChange(stops[next]!)} before={fine ? step(-1) : null} after={fine ? step(1) : null} />
+      <Slider label={label} says={sayValue(value, control.unit)} min={0} max={stops.length - 1} step={1} value={at} disabled={locked} cue={cue} onChange={next => onChange(stops[next]!)} before={fine ? step(-1) : null} after={fine ? step(1) : null} />
     </div>
   )
 }

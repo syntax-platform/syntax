@@ -31,22 +31,10 @@
   --draw-goal: 28px;
   --draw-round: 12px;
   --draw-deep: 6px;
-  --draw-grip: 38px;
 
   /* Something put into a picture, and something in it that turns or moves by itself. */
   --draw-drop: 460ms cubic-bezier(0.3, 1.35, 0.5, 1);
   --draw-move: 420ms cubic-bezier(0.3, 0.1, 0.2, 1);
 }
 :root[data-theme='dark'] { --draw-two: #f472b6; --draw-two-ink: #2b0a1e; }
-@media (max-width: 639px) { :root { --draw-number: 18px; --draw-dot: 16px; --draw-goal: 26px; --draw-round: 10px; --draw-deep: 5px; --draw-grip: 40px; } }
-
-/* The one handle: a key like all our keys, that says with its arrows which way it goes. What moves it is the drawing's own. */
-.sx-grip { position: relative; display: grid; place-items: center; width: 64px; height: 64px; }
-.sx-grip i { display: grid; place-items: center; width: var(--draw-grip); height: var(--draw-grip); border-radius: 13px; background: var(--draw-one); box-shadow: 0 4px 0 var(--draw-one-side), 0 0 0 3px var(--sx-bg), 0 4px 0 3px var(--sx-bg); transition: transform 240ms cubic-bezier(0.2, 1.4, 0.36, 1), box-shadow 200ms ease-out; }
-.sx-grip svg { width: 24px; height: 24px; fill: none; stroke: var(--draw-one-ink); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-.sx-grip[data-held] i { transform: translateY(3px) scale(1.08); box-shadow: 0 1px 0 var(--draw-one-side), 0 0 0 3px var(--sx-bg), 0 1px 0 3px var(--sx-bg); transition-duration: 70ms; }
-@media (hover: hover) { .sx-grip:hover:not([data-held], [data-locked]) i { transform: translateY(-1px); } }
-:focus-visible > .sx-grip i { outline: 3px solid var(--draw-one); outline-offset: 6px; }
-.sx-grip[data-locked] i { transform: scale(0.72); }
-.sx-grip[data-locked] svg { opacity: 0; }
-@media (prefers-reduced-motion: reduce) { .sx-grip i { transition: none; } }
+@media (max-width: 639px) { :root { --draw-number: 18px; --draw-dot: 16px; --draw-goal: 26px; --draw-round: 10px; --draw-deep: 5px; } }

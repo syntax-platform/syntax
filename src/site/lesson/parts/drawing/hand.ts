@@ -1,20 +1,7 @@
-// What a hand does to a drawing. The number it stands for goes from step to step; what is drawn follows the finger at
-// once, rests on each step a little and goes quickly over the way between two, as a good dial does.
+// What a hand does to a drawing: the room it is drawn in, and the numbers as they are drawn.
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { prefersReducedMotion } from '../../../core/theme/reducedMotion'
-
-export type Numbers = Record<string, number>
-export interface Stops { min: number; max: number; step: number }
-
-export const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
-export const clean = (value: number) => Math.round(value * 1e9) / 1e9
-export const snap = (raw: number, { min, max, step }: Stops) => clean(clamp(min + Math.round((raw - min) / step) * step, min, min + Math.floor((max - min) / step + 1e-6) * step))
-/** Where something in the hand is drawn: exactly on a step when the finger is, and never far from the finger. */
-export function notch(raw: number, stops: Stops): number {
-  const near = snap(raw, stops)
-  const off = (clamp(raw, stops.min, stops.max) - near) / stops.step
-  return near + stops.step * 4 * off ** 3
-}
+import { clamp, type Numbers } from '../core/stepping'
 
 /** The room the page gives a drawing, in its own pixels, so a line is as thick and a number as large on every screen. */
 export function useSheet(): [RefObject<HTMLDivElement | null>, { w: number; h: number } | null] {

@@ -5,7 +5,8 @@ import { amountOf, bracesIn, fillWords, isTrue, partsOf, pickedParts, rangesOf, 
 import { Rich } from '../core/Rich'
 import { Beam } from './Beam'
 import { Hold } from './Hold'
-import { CALM, clamp, useDrawn, type Numbers } from './hand'
+import { clamp, type Numbers } from '../core/stepping'
+import { CALM, useDrawn } from './hand'
 import { colorOf, movesWith, type PartProps } from './Scene'
 import { dependsOn, reach, someDoings } from './laid'
 import { inside as within, partQuiet, quietly } from './light'
@@ -122,7 +123,7 @@ function Parted({ thing, room, lit, ...part }: RowProps) {
           })}
         </div>
         {thing.arrow === undefined ? null : <Arrow x={(amountOf(thing.arrow, worth) - 0.5) * one} y={tall} held={lead.of === 'arrow'} />}
-        {hold && range ? <Hold {...handling} way="x" settled={look !== 'asking'} at={lead.of === 'arrow' ? { x: (at - 0.5) * one, y: tall + 42 } : { x: at * one, y: tall / 2 }} stops={{ [hold]: { min: range.from, max: range.to, step: range.step } }} label={range.name ?? thing.name ?? 'Parts'} says={`${sayNumber(handling.values[hold]!)}${range.unit ? ` ${range.unit}` : ''}`}
+        {hold && range ? <Hold {...handling} way="x" at={lead.of === 'arrow' ? { x: (at - 0.5) * one, y: tall + 42 } : { x: at * one, y: tall / 2 }} stops={{ [hold]: { min: range.from, max: range.to, step: range.step } }} label={range.name ?? thing.name ?? 'Parts'} says={`${sayNumber(handling.values[hold]!)}${range.unit ? ` ${range.unit}` : ''}`}
           read={p => reach({ x: p.x / one + (lead.of === 'arrow' ? 0.5 : 0), y: 0 }, [hold], picture, handling.values, numbers => ({ x: amountOf(lead.amount, worthOf(picture, { ...doing, ...numbers }, { checked: false })), y: 0 }))} /> : null}
       </div>
     </div>
@@ -233,7 +234,7 @@ function Pieces({ thing, room, taken, lit, ...part }: RowProps) {
           return tapped ? <button key={i} type="button" className="d-cell" style={place} {...tapped(i, Array.isArray(thing.says) ? says ?? `${i + 1}` : `${says ?? thing.of} ${i + 1} of ${most}`, across, taken?.turned)}>{inside}</button> : <span key={i} className="d-cell" style={place}><span {...veil(i)}>{inside}</span></span>
         })}
         {points ? <Arrow x={(amountOf(thing.arrow!, worth) - 0.5) * stepX - gap / 2} y={cell * tall} held={lead.of === 'arrow'} /> : null}
-        {hold && range && !more ? <Hold {...handling} way={pile ? 'y' : 'x'} settled={look !== 'asking'} at={lead.of === 'arrow' ? { x: (at - 0.5) * stepX - gap / 2, y: cell * tall + 44 } : { x: end.x * stepX + near, y: end.y * stepY + (cell * tall) / 2 }} stops={{ [hold]: { min: range.from, max: range.to, step: range.step } }} label={range.name ?? thing.name ?? `How many ${thing.of}s`}
+        {hold && range && !more ? <Hold {...handling} way={pile ? 'y' : 'x'} at={lead.of === 'arrow' ? { x: (at - 0.5) * stepX - gap / 2, y: cell * tall + 44 } : { x: end.x * stepX + near, y: end.y * stepY + (cell * tall) / 2 }} stops={{ [hold]: { min: range.from, max: range.to, step: range.step } }} label={range.name ?? thing.name ?? `How many ${thing.of}s`}
           says={`${sayNumber(handling.values[hold]!)}${range.unit ? ` ${range.unit}` : ''}`}
           read={p => { if (lead.of === 'arrow') return reach({ x: (p.x + gap / 2) / stepX + 0.5, y: 0 }, [hold], picture, handling.values, numbers => ({ x: countAt(numbers), y: 0 })); if (lead.of === 'across') return reach({ x: (p.x - near) / stepX, y: 0 }, [hold], picture, handling.values, numbers => ({ x: countAt(numbers), y: 0 })); if (pile) return reach({ x: lines - (p.y - (cell * tall) / 2) / stepY, y: 0 }, [hold], picture, handling.values, numbers => ({ x: countAt(numbers), y: 0 })); const line = lines > 1 ? clamp(Math.floor(p.y / stepY), 0, lines - 1) : 0; return reach({ x: line * across + clamp((p.x - near) / stepX, 0, across), y: 0 }, [hold], picture, handling.values, numbers => ({ x: countAt(numbers), y: 0 })) }} /> : null}
       </div>
@@ -271,7 +272,7 @@ export function Bars({ thing, room, lit: _, ...part }: Props<'bars'>) {
             <span className="d-rowname" style={over ? { top: y - (pulled ? 32 : 28), left: 0 } : { top: y, left: 0, width: beside - 16, lineHeight: `${tall}px` }}>{bar.name}</span>
             <span className="d-bar" style={{ top: y, left: beside, height: tall, width: wide, clipPath: `inset(0 ${Math.max(0, wide - long)}px 0 0 round 10px)` }}><i style={{ transform: `translateX(${long - wide}px)` }} /></span>
             <b className="d-barend" style={{ transform: `translate(${beside + long + (hold ? 58 : 12)}px, ${y}px)`, lineHeight: `${tall}px` }}>{sayNumber(Math.round(number * 100) / 100)}{thing.unit ? ` ${thing.unit}` : ''}</b>
-            {hold && range ? <Hold {...handling} way="x" settled={part.look !== 'asking'} at={{ x: beside + long + 24, y: y + tall / 2 }} stops={{ [hold]: { min: range.from, max: range.to, step: range.step } }} label={range.name ?? bar.name} says={`${sayNumber(handling.values[hold]!)}${range.unit ? ` ${range.unit}` : ''}`}
+            {hold && range ? <Hold {...handling} way="x" at={{ x: beside + long + 24, y: y + tall / 2 }} stops={{ [hold]: { min: range.from, max: range.to, step: range.step } }} label={range.name ?? bar.name} says={`${sayNumber(handling.values[hold]!)}${range.unit ? ` ${range.unit}` : ''}`}
               read={p => reach({ x: p.x - 24 - beside, y: 0 }, [hold], picture, handling.values, numbers => ({ x: (amountOf(bar.value, worthOf(picture, { ...doing, ...numbers }, { checked: false })) / most) * wide, y: 0 }))} /> : null}
           </div>
         )
