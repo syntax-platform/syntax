@@ -27,7 +27,7 @@ Picture one person sitting next to you who has never seen this. Write what you'd
 
 Only the first lesson of a new course opens like this, in 3 to 6 pages:
 
-1. **What it is, for them.** New to the subject: what it is in plain words, with one small real piece of it. Already know it and find it hard: what goes wrong for them, in their words, and what they'll be able to do at the end. Either way, stop before the part the lessons teach.
+1. **What it is, for them.** New to the subject: what it is in plain words, with one small real piece of it. Already know it and find it hard: what goes wrong for them, in their words, and what they'll be able to do at the end. Either way, stop before the part the lessons teach, and don't work out the answer they came to find.
 2. **What they will learn.** Syntax makes this page from "learn". Write none.
 3. **The first try.** From there it goes on like any lesson.
 
@@ -49,11 +49,14 @@ Each idea comes in this order. It is why a page needs few words: it only names w
 2. **A page names it.** One to three sentences about what they just did: what it is called, and the one reason they'd ask for. It points at what they saw: "the 6 you found", "line 2". It adds to the reply they just read, never says it again, and never explains what they haven't tried yet.
 3. **They use it**, one change at a time: the same scene with one number or one line different. Last of all, alone, in a case they haven't seen.
 
-- Keep one scene for the whole lesson, one taxi or one program, so nothing has to be set up twice.
-- Numbers before letters: they work out 6 km before $x$ km.
-- Code is on the screen before they write any. They say what it prints, change a line, and only then write their own.
-- Usually 4 to 6 pages, with one new idea. End on the hardest question, with no help in it.
-- A question is at most 30 words, and what you ask comes last. It doesn't warn about the mistake it tests.
+- **One scene from the first page on.** The first try uses the scene of the page before it, and the lesson keeps it.
+- **A question is what you ask, and little else**: "Solve it." "What does it show?" "How many km was it?" Equations go in "given", a program or a graph stands above the question, so no words set the scene again.
+- **Give what they'd be given, never the step the lesson teaches.** If the lesson is turning a story into an equation, the question gives the story, not the equation.
+- **One small new thing may come in the question**, in one sentence before what you ask: "`%` gives what is left over after dividing."
+- **A try can only ask about what reads at sight or has run.** `if tries > 3:` reads as English. What `input()` gives back can't be guessed: let it run first.
+- **A page that names is one idea in about 30 words**, beside the sum or program it is about, with one new word at most. More than that is another try.
+- Show only what this lesson uses. Numbers before letters: 6 km before $x$ km.
+- Usually 4 to 6 pages, one new idea. End on the whole thing they came to do, alone, with no help and nothing done for them.
 - They have to work it out. If somebody could tap until it turns green, ask for a number, a line of code or a point on a graph.
 
 The whole lesson of your subject below shows it. Write yours the same way, about your own topic, in your own words.
@@ -73,9 +76,8 @@ Talk about what this person did, in one or two sentences, with the real values. 
 
 - They said 12 km for the $15 taxi ride: "12 is what the kilometres cost in dollars. Each one is $2 of that."
 - They typed `print(Hello)`: "Without quotes, Python looks for something called Hello, finds nothing, and stops."
-- They were right about Bus 1: "It gets in at 8:25, twenty minutes early. The next one is ten minutes too late."
 
-Each wrong choice is a mistake people really make, with its own reply.
+Each wrong choice is a mistake people really make. Work the mistake through and check it gives that answer before you write its reply. Say it as you would to them: "The quotes made it show those words", not "Quotes mark literal text to display".
 
 ## What Is Only Said
 

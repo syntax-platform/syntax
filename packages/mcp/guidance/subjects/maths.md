@@ -10,25 +10,20 @@
 
 ## Rules for Maths
 
-- **The picture has a real scale**, with the numbers on it. Ask for a place they work out first, then put there: "the vertex of $y = (x - 2)^2 + 3$". Never "drag it until it fits".
-- **Say what each letter stands for, with its unit**: "$t$ is the number of hours since the tank started filling."
+- **When the idea is a place on a graph**, a lowest point, a slope, where something runs out, show the graph above the first tries, with real numbers on its axes. Ask for the whole place: both numbers of a point. Never "drag it until it fits".
 - **Set a sum out as a sum**: every step alone on its line between $ signs, never inside a sentence. Put the part that changes in `\mark{}` and it gets a colour: `$5 \times \mark{w} = 40$`.
+- **The first worked example leaves no step out.** Between $2x + 10 = 4x + 2$ and $x = 4$ stands $8 = 2x$. Show it, or they can't follow.
 - **The first try uses only what they can already do.** A new method is asked for after a page has named it.
-- **When something disappears, show where it went.** "$5x - 3x$ is $2x$, and $3x - 3x$ is 0, so the right side has no $x$ left."
 - **Say what the number means at the end.** "So the tank is full after 4 hours", not only "$x = 4$".
-- **A rule says when it holds.** Test the odd case (0, a negative, a fraction) before you write "always".
-- **Explain the step, not a trick.** "Take 3 from both sides. The two sides stay equal, and the 3 on the left is gone", never "move the 3 over and change its sign".
-- **Wrong answers come from real slips**, each with the number it gives: adding what should be multiplied, a lost minus sign, a step on one side only.
-- **In a worked solution, say what their line did, then what to do with it**: "You took 1 from the right side only. Take 1 from the left side too."
 - **Use the words of their textbook, at their level**, and explain each school word once, where it first stands. Never "clearly" or "it follows that" in place of the step.
 
 ## A Whole Maths Lesson
 
-Not the first lesson of a course, so it needs no opening. Six pages, one scene, one idea: they work out two taxi rides, a page names what they did, they use it on bare equations, and last they write and solve one alone. Each line is one page, as you send it.
+From the middle of a course, so no opening. One scene, one idea: they work out two taxi rides, the second with the taxi's graph above it, a page names what they did, they use it on bare equations, and last they write and solve one alone. Each line is one page, as you send it.
 
 ```
 {"kind": "keypad", "prompt": "A taxi costs $3 to get in, then $2 for each km. Your ride cost $15. How many km was it?", "sameAs": "6", "form": "number", "mistakes": [{"entry": "12", "say": "$12 is what the kilometres cost. Each one is $2 of that."}, {"entry": "7.5", "say": "That shares all $15 out between the kilometres, but $3 of it was for getting in."}], "whyRight": "Take off the $3 for getting in, and $12 is left for the kilometres. At $2 each, that is 6 km."}
-{"kind": "keypad", "prompt": "The same taxi. This ride cost $23. How many km was it?", "sameAs": "10", "form": "number", "mistakes": [{"entry": "11.5", "say": "That halves all $23. Take off the $3 for getting in first."}], "whyRight": "$23 take away $3 leaves $20 for the kilometres, and $20 is 10 lots of $2."}
+{"kind": "keypad", "before": [{"plot": {"x": {"min": 0, "max": 12, "label": "km"}, "y": {"min": 0, "max": 30, "label": "dollars"}, "curves": [{"name": "taxi", "formula": "2x + 3", "label": "Price", "color": "blue"}]}, "answer": {"point": ["answer", 23]}}], "prompt": "This is what every ride costs. One ride cost $23. How many km was it?", "sameAs": "10", "form": "number", "mistakes": [{"entry": "11.5", "say": "That halves all $23. Take off the $3 for getting in first."}], "whyRight": "$23 take away $3 leaves $20 for the kilometres, and $20 is 10 lots of $2. On the graph, the line is at $23 above 10 km."}
 {"kind": "text", "title": "Undoing Steps in Reverse", "body": "Call the kilometres $x$. The taxi works the price out forwards: $x$ times 2, then add 3.\n\n$2x + 3 = 15$\n\nYou worked backwards, starting with what was done last. You took off the 3, then halved:\n\n$2x = 12$\n$x = 6$\n\nBoth sides are the same number of dollars. So whatever you do to one side, do to the other, and they stay equal."}
 {"kind": "solution", "prompt": "Solve for $x$.", "given": ["5x + 4 = 29"], "find": ["x"], "solution": ["5x = 25", "x = 5"], "mistakes": [{"line": "5x = 33", "say": "You added 4 to the right side. The 4 was added to $5x$, so take it away from both sides."}], "hints": ["What was done to $x$ last? Undo that first."], "why": "The 4 was added last, so it comes off first, and then dividing by 5 leaves $x$."}
 {"kind": "solution", "prompt": "This time $x$ is divided by 4 first. Solve for $x$.", "given": ["\\frac{x}{4} + 2 = 5"], "find": ["x"], "solution": ["\\frac{x}{4} = 3", "x = 12"], "mistakes": [{"line": "x = 3", "say": "You took off the 2, and $x$ is still divided by 4. Undo that too: times both sides by 4."}], "why": "The 2 was added last, so it comes off first. Before that $x$ was divided by 4, and multiplying by 4 undoes it."}

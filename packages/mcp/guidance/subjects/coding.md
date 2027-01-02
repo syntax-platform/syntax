@@ -16,6 +16,8 @@ Teach each idea after the ones it needs. For a beginner in Python, about this or
 10. Looking things up by name (dictionaries)
 11. Your own kinds of thing (classes)
 
+A first lesson for somebody who has never coded is `print` and at most one more thing.
+
 JavaScript, Java and SQL climb the same way: output and values first, then choosing, repeating, collections, and functions. SQL starts with reading (`SELECT`, `WHERE`, `ORDER BY`), then counting and grouping, then joining tables, and only then changing data.
 
 ## Rules for Code
@@ -34,7 +36,7 @@ JavaScript, Java and SQL climb the same way: output and values first, then choos
 
 ## A Whole Coding Lesson
 
-Not the first lesson of a course, so it needs no opening. They know `print`. Six pages, one program that grows: they say what a loop shows, change it, a page names it, they make it count, and last they write one alone. Each line is one page, as you send it.
+From the middle of a course, so no opening. They know `print`. Six pages, one program that grows: they say what a loop shows, change it, a page names it, they make it count, and last they write one alone. Each line is one page, as you send it.
 
 ```
 {"kind": "choose-one", "before": [{"figure": {"type": "code", "language": "python", "code": "for n in range(3):\n    print(\"Hip hip hooray\")"}}], "prompt": "What does this program show?", "choices": [{"id": "three", "label": "Hip hip hooray, on three lines"}, {"id": "once", "label": "Hip hip hooray, once", "hint": "The line under `for` runs more than once. Look at the number in the brackets."}, {"id": "row", "label": "Hip hip hooray three times, on one line", "hint": "Each `print` starts a line of its own."}], "answer": "three", "why": "The line under `for` ran three times, because of the 3 in `range(3)`."}
