@@ -51,10 +51,10 @@ It names three new things at once and shows none of them at work. Nobody could w
 
 ## Replies to an Answer
 
-Talk about what this person did, in one or two sentences, with the real values. After a wrong answer, show where it went wrong and let them find the rest. After a right one, say what decided it.
+Talk about what this person did, in one or two sentences, with the real values. After a wrong answer, show where it went wrong and what to try, never the answer. After a right one, say what decided it.
 
 - They put the vertex of $y = (x - 4)^2 - 3$ at $(-4, -3)$: "At $x = -4$ the bracket is $-8$, not zero. Which $x$ makes it zero?"
-- They typed `print(Hello)`: "Without quotes, Python looks for something called Hello, finds nothing, and stops."
+- They typed `print(Hello)`: "Without quotes, Python looks for something called Hello, finds nothing, and stops. What marks words as text?"
 
 Each wrong choice is a mistake people really make. Work it through and check it gives that answer before you write its reply.
 

@@ -30,7 +30,7 @@ import { equationsInWords } from './parts/core/steps.js'
 import { askedOn, askedTooLong, QUESTION, questionJoined } from './question.js'
 import { inEnglish, proseOf, saidIn, TELLING, wordCount } from './said.js'
 import { codeMended } from './code-mend.js'
-import { mendsLine, withoutNextStep } from './replies.js'
+import { mendsLine, repliesOn, withoutNextStep } from './replies.js'
 
 export { EXAMPLE_LESSONS }
 export * from './example-pages.js'
@@ -786,6 +786,7 @@ export const lessonFixes = {
   'code-answer-shown': 'Use a different worked example. Leave the change requested in the prompt for the learner to make.',
   'workspace-not-alone': 'Send the workspace as the only page of its lesson, with the explaining in its "teach". What the other pages do goes in a lesson before it.',
   'not-explained': 'Show one worked step and explain why it works. Put it before a question that needs an unfamiliar method, or after a prediction the learner can already make.',
+  'word-unexplained': 'Say it in words they know, as "gets $x$ by itself", or show what it means on an earlier page, with the word in bold.',
   'many-new-words': 'Keep the word this page is about. Take the others out of it, and give each to the page where it is first used, with its meaning in a short sentence before the question.',
   'says-several': 'This page says several things. Give each its own page, in order, with --- on a line of its own between them, and give each idea room to be explained. A page that says one thing stays one page.',
   'tells-more': 'Leave a text page out, or make it a page to do. A lesson needs at least as many pages to do as pages to read, and never more than three told pages in a row.',
@@ -836,7 +837,7 @@ const makesFunction = (page: PageDoc) => /\bdef \w+\(|\bfunction \w+\(/.test(JSO
 /** Words a subject's writers use without noticing. Only ones that mean little else, so an ordinary sentence never trips. */
 const SPECIAL: Partial<Record<string, string>> = {
   coding: `algorithm, API, argument, array, assignment operator, asynchronous, boolean, bytecode, callback, class, compile, compiler, compiled, concatenate, concatenation, conditional, constructor, data type, debug, declaration, declare, dependency, encapsulation, exception, execute, expression, float, floating-point, framework, function, garbage collection, generic, IDE, immutable, increment, index, inheritance, initialize, initialise, instance, instantiate, integer, interface, iterate, iteration, JDK, JRE, JVM, keyword, literal, loop, method, modifier, mutable, namespace, nested, null, object-oriented, operator, overload, override, package, parameter, parse, pointer, polymorphism, primitive, recursion, reference type, repository, runtime, scope, script, SDK, statement, static, string, terminal, tuple, variable, whitespace`,
-  maths: `asymptote, coefficient, constant term, denominator, derivative, discriminant, domain, factorise, factorize, hypotenuse, integral, integer, inverse, irrational, linear, logarithm, numerator, parabola, perpendicular, polynomial, quadratic, quotient, radian, radical, range, reciprocal, scalar, standard deviation, theorem, trinomial, vector, vertex, vertices, y-intercept, x-intercept`,
+  maths: `asymptote, coefficient, constant term, denominator, derivative, discriminant, domain, eliminate, factorise, factorize, gradient, hypotenuse, integral, integer, intercept, inverse, irrational, isolate, linear, logarithm, numerator, parabola, perpendicular, polynomial, quadratic, quotient, radian, radical, range, reciprocal, scalar, slope, standard deviation, substitute, theorem, trinomial, vector, vertex, vertices`,
   science: `activation energy, aerobic, anaerobic, ATP, NADPH, NADP, catalyst, chlorophyll, chloroplast, covalent, diffusion, electronegativity, enzyme, equilibrium, glucose, homeostasis, inertia, ion, ionic, isotope, meiosis, mitochondria, mitosis, molecule, momentum, organelle, osmosis, oxidation, photolysis, photon, polymer, reactant, reagent, stomata, stroma, substrate, thylakoid, transpiration, turgor, valence, vector, voltage, xylem, phloem`,
   history: `annex, annexed, annexation, armistice, autocracy, blockade, bourgeoisie, coalition, colonialism, communism, conscription, coup, diplomacy, embargo, fascism, hegemony, ideology, imperialism, inflation, mandate, militarism, mobilise, mobilize, mobilisation, mobilization, nationalism, nationalist, neutrality, proletariat, propaganda, protectorate, ratify, reparations, secession, socialism, sovereignty, successor state, suffrage, tariff, ultimatum`,
   language: `accusative, adjective, adverb, article, clause, conjugate, conjugation, conjunction, dative, declension, gerund, imperative, imperfect, infinitive, intransitive, noun, participle, plural, possessive, predicate, preposition, preterite, pronoun, reflexive, singular, subjunctive, tense, transitive`,
@@ -845,7 +846,7 @@ const specialOf = (subject: string) => (SPECIAL[subject] ?? '').split(',').map(w
 /** Special words that a level brings along, so that nobody at university is told what a denominator is. */
 const BROUGHT: Partial<Record<string, string>> = {
   coding: 'argument, array, boolean, class, debug, declare, float, function, increment, index, integer, loop, method, parameter, print, script, statement, string, terminal, variable, whitespace',
-  maths: 'coefficient, denominator, domain, factorise, factorize, hypotenuse, integer, linear, numerator, perpendicular, quadratic, quotient, range, reciprocal, x-intercept, y-intercept',
+  maths: 'coefficient, denominator, domain, factorise, factorize, hypotenuse, integer, linear, numerator, perpendicular, quadratic, quotient, range, reciprocal',
   science: 'chlorophyll, glucose, molecule, voltage', history: 'inflation, propaganda', language: 'adjective, adverb, noun, plural, singular, tense, preposition',
 }
 /** Code is new to most people at any school, so only the words of somebody who writes it already count there. */
@@ -869,6 +870,11 @@ const IN_CODE = /^(?:True|False|None|true|false|null|def|return|if|elif|else|for
 export const saysKnown = (learner = '') => learner.split(/[.;,!?]|\bbut\b/i)
   .filter(clause => !/\b(?:never|not|no|nothing|none|new to|without|n't)\b|n't\b/i.test(clause))
   .flatMap(clause => clause.match(/[\p{L}\p{N}][\p{L}\p{N}'-]*/gu) ?? [])
+/** "Eliminates" and "elimination" are one word; "range" and "ranger" are two. */
+const sameWord = (one: string, other: string) => {
+  const [a, b] = [root(one), root(other)]
+  return a === b || (Math.min(a.length, b.length) >= 6 && (a.startsWith(b) || b.startsWith(a)))
+}
 const root = (word: string) => word.toLowerCase().replace(/(?:isation|ization|ations?|ations|ism|ist|ised|ized|ise|ize|ing|ed|er|es|s|e|y|ion)$/, '')
 
 /** The pages where a learner writes some of it. Subjects not named here have other ways to be done by hand. */
@@ -1162,6 +1168,24 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
       if (makesFunction(page) && !before.some(makesFunction) && !/\bdef\b|\bfunction\b/.test(codeExplanation(page))) add(n, 'function-unseen', 'They have to finish a function here, and no page before it has shown one.')
     })
   }
+  const wordsOf = (text: string) => text.match(/\p{L}+/gu) ?? []
+  const named = [...fine, ...(course?.lessons ?? []).filter(one => one.id !== lesson.id).flatMap(one => one.pages.flatMap(boldIn))].flatMap(wordsOf)
+  const unsaid = specialOf(plan.subject).filter(word => !named.some(one => sameWord(one, word)))
+  pages.forEach((page, n) => {
+    // The introduction says what the subject is, in the words of its case.
+    if (page.kind === 'introduction') return void named.push(...wordsOf(saidIn(page)))
+    named.push(...boldIn(page).flatMap(wordsOf))
+    const prose = proseOf([saidIn(page), ...repliesOn(page).map(({ text }) => text)].join('\n'))
+    const words = wordsOf(prose)
+    const said = (word: string) => {
+      const forms = new RegExp(`^${word.replace(/e$/, '').replace(/[\s-]+/g, '[\\s-]')}(?:e|es|ed|s|ing|ion|ions)?$`, 'i')
+      return /[\s-]/.test(word) ? prose.match(new RegExp(forms.source.slice(1, -1).replace(/^/, '\\b') + '\\b', 'i'))?.[0] : words.find(one => forms.test(one))
+    }
+    const used = unsaid.find(word => !named.some(one => sameWord(one, word)) && said(word))
+    if (!used) return
+    add(n, 'word-unexplained', `This says "${said(used)}", and no page before says what it means.`)
+    named.push(used)
+  })
   const old = new Set([...plan.lessons.slice(0, at).flatMap(one => one.words.map(({ word }) => word)), ...plan.knows, ...(course?.lessons ?? []).filter(one => one.id !== lesson.id).flatMap(one => one.pages.flatMap(boldIn))].map(root))
   pages.forEach((page, n) => {
     const fresh = [...new Map(boldIn(page).map(word => [root(word), word]))].filter(([key]) => !old.has(key))
