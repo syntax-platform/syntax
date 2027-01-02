@@ -474,7 +474,7 @@ describe('what is on this device, before the account answers (N192)', () => {
     signIn('grace')
     if (why === 'offline') vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
     else setSessionStatus('unavailable')
-    const nothing = { courses: [], available: [], allKnown: [], saved: [], state: 'failed' }
+    const nothing = { courses: [], available: [], allKnown: [], saved: [], state: 'failed', others: 'failed' }
     expect(getSiteCourses()).toEqual(nothing)
     // Made before any account: it joins the one that signs in, and shows once it carries that name.
     localStorage.removeItem('syntax.device.owner.v1')

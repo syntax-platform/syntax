@@ -93,4 +93,6 @@ export interface SiteCourseSourceSnapshot {
   saved: SavedCourse[]
   /** Whether all of this is here (index.ts). */
   state: Arrival
+  /** Whether a course that is not among them is known not to be: the account has one that was made elsewhere a minute ago. */
+  others: Arrival
 }

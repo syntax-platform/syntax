@@ -78,8 +78,7 @@ function SiteAppInner({ channelOverride, isOfflineOverride }: Omit<SiteAppProps,
   const { account } = useAccountState()
   const signedIn = Boolean(account)
   const auth = useAuthActions()
-  const { courses, allKnown, state: coursesState } = useCoursesForLesson()
-  const coursesComing = coursesState === 'coming'
+  const { courses, allKnown, others } = useCoursesForLesson()
   const lessonsFinished = useLearned().stats.lessonsFinished
   const settings = useSitePreferences(courses.length)
   const { colorMode, resolvedTheme, setColorMode, soundOn, updateSound } = settings
@@ -101,9 +100,9 @@ function SiteAppInner({ channelOverride, isOfflineOverride }: Omit<SiteAppProps,
     const route = parseSiteRoute(address, id => allKnown.find(course => course.id === id)?.name ?? defaultResolveCourseName(id), dev)
     if (route.area !== 'course' && route.area !== 'lesson') return { route, course: null }
     const course = allKnown.find(item => item.id === route.courseId) ?? null
-    if (!course) return { route: coursesComing ? route : { ...NOT_HERE, cleanPath: route.cleanPath }, course }
+    if (!course) return { route: others === 'here' ? { ...NOT_HERE, cleanPath: route.cleanPath } : { ...route, screenTitle: 'Course' }, course }
     return { route: route.area === 'lesson' && !course.enabled ? { ...route, area: 'course' as const } : route, course }
-  }, [allKnown, coursesComing, dev])
+  }, [allKnown, others, dev])
   const { route, course } = useMemo(() => routeOf(location), [routeOf, location])
 
   // The address of something taken out opens the nearest page still here.
@@ -182,7 +181,7 @@ function SiteAppInner({ channelOverride, isOfflineOverride }: Omit<SiteAppProps,
       settings,
       course,
       inLibrary: courses.some(item => item.id === course?.id),
-      coursesComing,
+      missing: course || (route.area !== 'course' && route.area !== 'lesson') ? null : others,
       onNavigate: go,
       onBack: back,
       onNotice: pushNotice,
@@ -193,7 +192,7 @@ function SiteAppInner({ channelOverride, isOfflineOverride }: Omit<SiteAppProps,
     const place = { key: route.pageKey, page: <SitePage key={route.pageKey} dev={dev} {...given} /> }
     drawn.current.set(path + search, { given, place })
     return place
-  }, [routeOf, dev, signedIn, channel, isOffline, settings, courses, coursesComing, go, back])
+  }, [routeOf, dev, signedIn, channel, isOffline, settings, courses, others, go, back])
   const ahead = useMemo(() => AHEAD.slice(0, readyPlaces).map(path => drawAt(path)), [drawAt, readyPlaces])
 
   // Out here and not in a page, which stays when it is left: the pop-up leaves with its address.

@@ -1,5 +1,5 @@
 import { useMemo, useSyncExternalStore } from 'react'
-import { askAccountAgain, deviceCopyOf, isAccountAsked, type Arrival } from '../core/sync/syncState'
+import { accountSaid, askAccountAgain, deviceCopyOf, isAccountAsked, type Arrival } from '../core/sync/syncState'
 import { SITE_COURSES_EVENT, readUnifiedCourseState } from './courseStateStore'
 import { progressIn, readInstalledOrder, readLeftLibrary, readSavedCourses, savedToSiteCourse } from './saved'
 import type { SiteCourse, SiteCourseProgress, SiteCourseSourceSnapshot } from './types'
@@ -45,22 +45,22 @@ function workedOut(source: object, progress: SiteCourseProgress | undefined, mak
   return course
 }
 
-const NOTHING: SiteCourseSourceSnapshot = { courses: [], available: [], allKnown: [], saved: [], state: 'coming' }
-const FAILED: SiteCourseSourceSnapshot = { ...NOTHING, state: 'failed' }
+const NOTHING: SiteCourseSourceSnapshot = { courses: [], available: [], allKnown: [], saved: [], state: 'coming', others: 'coming' }
+const FAILED: SiteCourseSourceSnapshot = { ...NOTHING, state: 'failed', others: 'failed' }
 let nobodys: SiteCourseSourceSnapshot | null = null
 let lastSnapshot: { from: unknown[]; value: SiteCourseSourceSnapshot } | null = null
 
 /** Whether this device may be read for whoever is signed in, and what to say when it may not. */
-function whose(): { state: Arrival; read: boolean } {
+function whose(): { state: Arrival; read: boolean; others: Arrival } {
   const account = getSiteAccount()
   // A copy of Syntax with no sign-in has no accounts, so what is on the device is there.
-  if (!isClerkActiveHere() && !isAccountAsked(account?.uid)) return { state: 'here', read: true }
+  if (!isClerkActiveHere() && !isAccountAsked(account?.uid)) return { state: 'here', read: true, others: 'here' }
   // Signed out there is only what Syntax offers everyone.
-  if (!account) return { state: 'here', read: false }
+  if (!account) return { state: 'here', read: false, others: 'here' }
   const { state, theirs } = deviceCopyOf(account.uid)
   const unreachable = navigator.onLine === false || getSessionStatus() === 'unavailable'
-  const said = state === 'coming' && unreachable ? 'failed' : state
-  return { state: said, read: theirs && said !== 'coming' }
+  const known = (said: Arrival) => (said === 'coming' && unreachable ? 'failed' : said), said = known(state)
+  return { state: said, read: theirs && said !== 'coming', others: known(accountSaid(account.uid)) }
 }
 
 /**
@@ -70,10 +70,10 @@ function whose(): { state: Arrival; read: boolean } {
  * back until something it is made from changes.
  */
 export function getSiteCourses(): SiteCourseSourceSnapshot {
-  const { state, read } = whose()
+  const { state, read, others } = whose()
   if (state !== 'here' && !read) return state === 'coming' ? NOTHING : FAILED
   if (!read) {
-    if (nobodys?.available.length !== realCourses().size) nobodys = { ...NOTHING, available: officialCourses(), allKnown: officialCourses(), state: 'here' }
+    if (nobodys?.available.length !== realCourses().size) nobodys = { ...NOTHING, available: officialCourses(), allKnown: officialCourses(), state: 'here', others: 'here' }
     return nobodys!
   }
   const saved = readSavedCourses()
@@ -81,7 +81,7 @@ export function getSiteCourses(): SiteCourseSourceSnapshot {
   const left = readLeftLibrary()
   const order = readInstalledOrder()
   // The diary is not in here, but screens that count its days read it when these courses change.
-  const from = [saved, progress, activity, realCourses(), [...left].join('\n'), order.join('\n'), state]
+  const from = [saved, progress, activity, realCourses(), [...left].join('\n'), order.join('\n'), state, others]
   if (lastSnapshot && from.every((part, i) => part === lastSnapshot!.from[i])) return lastSnapshot.value
 
   const coursesById = new Map<string, SiteCourse>()
@@ -99,7 +99,7 @@ export function getSiteCourses(): SiteCourseSourceSnapshot {
     .map(course => workedOut(course, progress[course.id], () => ({ ...course, progress: progressIn(course.lessons, progress[course.id]) })))
 
   // What this device has of an account that did not answer is still theirs, and here.
-  const value = { courses, available, allKnown: [...courses, ...available], saved, state: courses.length > 0 ? 'here' : state } satisfies SiteCourseSourceSnapshot
+  const value = { courses, available, allKnown: [...courses, ...available], saved, state: courses.length > 0 ? 'here' : state, others } satisfies SiteCourseSourceSnapshot
   lastSnapshot = { from, value }
   return value
 }
@@ -200,7 +200,7 @@ const [watchLesson, readLesson, watchPages, readPages] = [watchAs(lesson), readA
 /** For the app itself, which hands a lesson its course. Every page asks `useSiteCourses`. */
 export const useCoursesForLesson = (): SiteCourseSourceSnapshot => useSyncExternalStore(watchLesson, readLesson, readLesson)
 
-const again = () => {
+export const askForCoursesAgain = () => {
   look()
   askAccountAgain()
 }
@@ -208,5 +208,5 @@ const again = () => {
 /** `refresh` asks once more for what did not come. */
 export function useSiteCourses(): SiteCourseSourceSnapshot & { refresh: () => void } {
   const snapshot = useSyncExternalStore(watchPages, readPages, readPages)
-  return useMemo(() => ({ ...snapshot, refresh: again }), [snapshot])
+  return useMemo(() => ({ ...snapshot, refresh: askForCoursesAgain }), [snapshot])
 }

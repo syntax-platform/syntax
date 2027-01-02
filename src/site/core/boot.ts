@@ -71,12 +71,26 @@ async function pageIsWhole(boot: HTMLElement) {
   finishArrivals(boot)
 }
 
+/** A page that is itself still waiting shows the same S in the same place. That one breathes on with this one, so the change is not seen. */
+function standsUnder(boot: HTMLElement): boolean {
+  const own = document.querySelector<HTMLElement>('[data-boot-lands] > .sx-s'), mark = boot.querySelector<HTMLElement>('.boot-s')
+  const wait = own?.parentElement
+  if (!own || !wait || !mark) return false
+  const [a, b] = [own.getBoundingClientRect(), mark.getBoundingClientRect()]
+  if (Math.abs(a.left - b.left) + Math.abs(a.top - b.top) + Math.abs(a.width - b.width) > 2) return false
+  for (const comes of wait.getAnimations?.() ?? []) comes.finish()
+  const breath = mark.getAnimations?.({ subtree: true }).find(({ effect }) => effect?.getComputedTiming().endTime === Infinity)
+  for (const one of own.getAnimations?.({ subtree: true }) ?? []) if (breath) one.currentTime = breath.currentTime
+  return true
+}
+
 /** From the S to a page without one. The S goes first: over the words of the page it reads as a part of them. */
 async function clearTo(boot: HTMLElement) {
   boot.style.pointerEvents = 'none'
+  const waits = standsUnder(boot)
   if (!prefersReducedMotion() && typeof boot.animate === 'function') {
-    for (const said of boot.querySelectorAll('.boot-s, .boot-slow')) said.animate([{ opacity: getComputedStyle(said).opacity }, { opacity: 0 }], { duration: S_GOES_MS, easing: 'ease-in', fill: 'forwards' })
-    await boot.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, delay: S_GOES_MS, easing: 'ease-out', fill: 'both' }).finished.catch(() => undefined)
+    if (!waits) for (const said of boot.querySelectorAll('.boot-s, .boot-slow')) said.animate([{ opacity: getComputedStyle(said).opacity }, { opacity: 0 }], { duration: S_GOES_MS, easing: 'ease-in', fill: 'forwards' })
+    await boot.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, delay: waits ? 0 : S_GOES_MS, easing: 'ease-out', fill: 'both' }).finished.catch(() => undefined)
   }
   boot.remove()
   boot.style.pointerEvents = ''
