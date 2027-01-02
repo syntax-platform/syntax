@@ -6,11 +6,11 @@ import { sameWriting } from './extras.js'
 import { repliesOf } from './lesson.js'
 import type { LessonTypes } from './lesson-types.js'
 
-export const MOMENTS = ['hello', 'opened', 'right', 'right-at-last', 'all-right', 'wrong', 'first-wrong', 'second-wrong', 'guessing', 'shown', 'finished'] as const
+export const MOMENTS = ['hello', 'opened', 'right', 'right-at-last', 'all-right', 'wrong', 'first-wrong', 'second-wrong', 'guessing', 'help', 'shown', 'finished'] as const
 export type Moment = (typeof MOMENTS)[number]
 
-/** Syntax's own words, short, and more than one where somebody hears them often. */
-export const OWN_WORDS: Readonly<Record<Exclude<Moment, 'opened'>, readonly string[]>> = {
+/** Syntax's own words, short, and more than one where somebody hears them often. It makes up no question of its own. */
+export const OWN_WORDS: Readonly<Record<Exclude<Moment, 'opened' | 'help'>, readonly string[]>> = {
   hello: ["Hello. Let's begin."],
   right: ["Yes, that's right.", 'Correct.', "That's it."],
   'right-at-last': ['Yes, you worked it out.', "That's it now."],
@@ -33,15 +33,18 @@ const EMPTY = /^(?:sorry|oops)?(?:(?:that|this)(?:answer)?(?:is|s)?)?(?:incorrec
 const worthSaying = (reply = '') => (reply.trim().length <= LONGEST_REPLY && !EMPTY.test(sameWriting(reply)) ? aloud(reply) : [])
 
 /** What is said at a moment of this page: `reply` is what the page says to the answer, and `turn` counts up, so that the
- *  same words do not come twice in a row. After an answer a few words come first, then what there is to say about it. */
-export function saidAt(moment: Moment, page: PageDoc, { reply, turn = 0 }: { reply?: string; turn?: number } = {}): AloudSentence[] {
+ *  same words do not come twice in a row. After an answer a few words come first, then what there is to say about it, and
+ *  then, for somebody who is stuck (`stuck`), the question of the author's that gets them going again. */
+export function saidAt(moment: Moment, page: PageDoc, { reply, turn = 0, stuck }: { reply?: string; turn?: number; stuck?: boolean } = {}): AloudSentence[] {
   if (moment === 'opened') return pageAloud(page)
+  const written = (wanted: AuthoredMoment) => (page.aloud ?? []).filter(({ when }) => when === wanted).flatMap(ownLine)
+  if (moment === 'help') return written('help')
   const own = OWN_WORDS[moment], first = ownLine(own[turn % own.length]!)
-  const kind = AUTHORS[moment], authors = kind ? (page.aloud ?? []).filter(({ when }) => when === kind).flatMap(ownLine) : []
+  const kind = AUTHORS[moment], authors = kind ? written(kind) : []
   if (kind === 'hello') return authors.length ? authors : first
   // The reply to this very answer knows more than a line for any wrong one.
   const about = kind === 'wrong' ? [worthSaying(reply), authors].find(all => all.length) ?? [] : authors.length ? authors : kind || moment === 'shown' ? worthSaying(reply) : []
-  const all = [...first, ...about]
+  const all = [...first, ...about, ...(stuck ? written('help') : [])]
   return all.map((one, n) => (n === all.length - 1 ? { ...one, rest: 0 } : one.rest ? one : { ...one, rest: first[0]!.rest || BETWEEN }))
 }
 const BETWEEN = 450
@@ -51,6 +54,9 @@ export interface SoFar { wrongHere: number; missedInLesson: number; wrongEver: n
 export const momentOfAnswer = (right: boolean, { wrongHere, missedInLesson, wrongEver, last, guesses }: SoFar): Moment =>
   right ? (wrongHere ? 'right-at-last' : last && !missedInLesson ? 'all-right' : 'right')
     : guesses && wrongHere ? 'guessing' : wrongEver === 0 ? 'first-wrong' : wrongEver === 1 ? 'second-wrong' : 'wrong'
+
+/** They were wrong about this question before, and are again, and did not just guess. */
+export const isStuck = (moment: Moment, { wrongHere }: Pick<SoFar, 'wrongHere'>): boolean => AUTHORS[moment] === 'wrong' && wrongHere > 0
 
 /** What the lesson prints under any question, whatever it asks. */
 const PRINTED = ["You'll see this one again at the end.", "That's not it. Read the question once more."]

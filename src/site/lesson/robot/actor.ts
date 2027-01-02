@@ -84,7 +84,7 @@ export function actorOf({ canvas, press, lifted, sheet, life, now, onStands, onS
     else if (said) {
       moves.does('talk')
       moves.hears(said.loud, said.broad)
-      if (says === 'page') reader.at(said)
+      reader.at(said)
       const told = toldOf(speaker.sentence(), said.word)
       // The reply's own title stands beside it and says as much as a word or two would.
       onTold(says === 'reply' && told && told.split(' ').length <= FEW ? undefined : told)
@@ -141,7 +141,8 @@ export function actorOf({ canvas, press, lifted, sheet, life, now, onStands, onS
       if (isAway) { timer = window.setTimeout(begins, LANDED_MS); return }
       const { page } = now(), on = sheet()
       if (on) onUnder(!hasEdge(canvas.getBoundingClientRect(), on.getBoundingClientRect(), stand))
-      if (what === 'page' && page) reader.opens(on, page, sentences)
+      // Of a reply only what it points at is on the page: its words are not.
+      if (page && (what === 'page' || sentences.some(({ point }) => point))) reader.opens(on, page, what === 'page' ? sentences : sentences.map(one => (one.extra ? one : { ...one, words: [] })))
       onSpeaking(true)
       speaker.say(telling, ends)
       stand.wake()
@@ -184,7 +185,7 @@ export function actorOf({ canvas, press, lifted, sheet, life, now, onStands, onS
   const noted = onNote(text => { if (now().talks) say(aloud(text), 'reply', 120) })
 
   return {
-    /** Says these `after` so many ms, in place of whatever it says now. A page is read: it looks at it, and points. */
+    /** Says these `after` so many ms, in place of whatever it says now. A page is read: it looks at each word. A reply only points. */
     say, plays, wake: stand.wake,
     stops() { hush(); rests() },
     paced(pace: Pace) { speaker.paced(Number(pace)) },

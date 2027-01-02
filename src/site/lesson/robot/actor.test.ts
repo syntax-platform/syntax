@@ -2,6 +2,7 @@ import { aloud, type AloudSentence } from '@syntax-platform/course/aloud'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { actorOf, toldOf, type Actor, type Now } from './actor'
 import { fallIn } from './flight'
+import * as pointing from './pointing'
 import { tellNote } from './told'
 
 const page = { id: 'p', kind: 'text' as const, input: {} }
@@ -194,6 +195,26 @@ it('shows no reply of a word or two, for the title beside it says that', async (
   actor!.say([extra('You worked it out yourself.')], 'reply', 0)
   await frames(100)
   expect(told).toContain('You worked it out yourself.')
+})
+
+it('points at what a reply names on the page, and takes no word of a reply for one of the page', async () => {
+  Range.prototype.getClientRects = () => [] as unknown as DOMRectList
+  Element.prototype.animate ??= () => ({ cancel() {}, finished: Promise.resolve() }) as unknown as Animation
+  sheet = document.createElement('div')
+  sheet.innerHTML = '<div class="sx-page-text"><p>Each ride costs the same.</p></div>'
+  document.body.append(sheet)
+  now = { ...now, page: { id: 'p', kind: 'text', input: { body: 'Each ride costs the same.' } } }
+  const ink = () => document.querySelector('.sx-robot-ink'), reply = aloud('Each ride is not free.')
+  const named = vi.spyOn(pointing, 'thingNamed')
+  stands().say(reply, 'reply', 0)
+  await frames(50)
+  expect([played.length, ink()]).toEqual([1, null])
+  actor!.say([...reply, { ...aloud('What does one cost?')[0]!, extra: true, point: 'Each ride' }], 'reply', 0)
+  await frames(50)
+  expect(ink()).toBeTruthy()
+  expect(named.mock.results.map(({ value }) => value?.pen)).toEqual(['under'])
+  await heard(); await heard()
+  expect([speaking, ink()]).toEqual([false, null])
 })
 
 it('says whether the page goes on over its head, for a reply too', async () => {

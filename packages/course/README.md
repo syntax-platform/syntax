@@ -99,7 +99,9 @@ after it (`rest`), and marks those of an extra `{ extra: true, point?, board? }`
 names, and the checker and the lesson both ask it ([extras.ts](src/extras.ts)).
 
 A line with `when` has a moment of its own: `opened` is said in place of reading the page out, `right` and `wrong` after such
-an answer, and `hello` as the lesson begins, on its first page. `saidAt(moment, page, { reply, turn })` (`.../moments`) gives
+an answer, and `hello` as the lesson begins, on its first page. `help` is one question back for somebody who is stuck, one a
+page: it comes after the reply to a second wrong answer that was no guess (`isStuck`), and when the robot is pressed after a
+wrong one. Syntax makes up none. `saidAt(moment, page, { reply, turn, stuck })` (`.../moments`) gives
 what is said at any of the `MOMENTS`, from the author's line, the page's own reply or Syntax's words, and
 `momentOfAnswer(right, soFar)` says which moment an answer is ([moments.ts](src/moments.ts)). `allAloud` is every sentence a
 page can lead to, and the server makes exactly those ahead. Each sentence holds what is seen and what is said.

@@ -7,12 +7,12 @@ import { LessonScreen } from './LessonScreen'
 
 vi.mock('../../core/labs', async importOriginal => ({ ...await importOriginal<object>(), useLab: (id: string) => id === 'readAloud' }))
 beforeEach(() => { vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(600) })
-afterEach(() => { cleanup(); localStorage.clear(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
+afterEach(() => { cleanup(); localStorage.clear(); vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.unstubAllEnvs() })
 
 const course = withDoc({
   id: 'robot', name: 'Robot', subject: 'Math', author: 'Syntax', quietLine: 'A short line.',
   cover: { hue: 'blue', art: 'arc', description: 'An arc' },
-  lessons: [{ id: 'one', name: 'One', pages: [{ id: 'q', kind: 'choose-one', input: { prompt: 'Which?', choices: [{ id: 'a', label: 'Yes' }, { id: 'b', label: 'No' }], answer: 'a', why: 'It is.' } }] }],
+  lessons: [{ id: 'one', name: 'One', pages: [{ id: 'q', kind: 'choose-one', input: { prompt: 'Which?', choices: [{ id: 'a', label: 'Yes' }, { id: 'b', label: 'No' }, { id: 'c', label: 'Maybe' }], answer: 'a', why: 'It is.' }, aloud: [{ when: 'help', say: 'What did you count?' }] }] }],
   progress: { completedLessonIds: [], lastOpenedLessonId: null, lastOpenedAt: null, finishedAt: null },
   addedAt: 1, enabled: true, isSample: false,
 })
@@ -44,3 +44,38 @@ it('is muted and heard again with one key, and that is kept', async () => {
   fireEvent.click(screen.getByTestId('robot-mute'))
   expect(screen.getByTestId('robot-mute').getAttribute('aria-label')).toBe('Mute')
 })
+
+it('asks the question back when somebody who was wrong presses it, and then says the reply again', async () => {
+  vi.stubEnv('VITE_SYNTAX_SERVER_URL', 'http://voice.test')
+  Range.prototype.getClientRects = () => [] as unknown as DOMRectList
+  const said: string[] = []
+  vi.stubGlobal('fetch', vi.fn(async (url: string, sent?: RequestInit) => {
+    if (!url.includes('/api/voice')) return new Response('', { status: 503 })
+    if (!sent?.body) return { ok: true, blob: async () => decodeURIComponent(url.split('/').at(-1)!) }
+    const { sentences } = JSON.parse(String(sent.body)) as { sentences: string[] }
+    return { ok: true, json: async () => ({ recordings: sentences.map(one => ({ id: encodeURIComponent(one), words: [[0, 1]], mouth: '55' })), more: false }) }
+  }))
+  Object.assign(URL, { createObjectURL: (one: string) => `blob:${encodeURIComponent(one)}`, revokeObjectURL() {} })
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(300)
+  vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
+  vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(async function (this: HTMLMediaElement) { said.push(decodeURIComponent(this.src.slice(5)).replaceAll('\n', ' ')) })
+  render(<Lesson />)
+  const robot = await screen.findByTestId('lesson-robot', {}, { timeout: 5000 })
+  const named = (name: string) => waitFor(() => expect(robot.getAttribute('aria-label')).toBe(name), { timeout: 5000 })
+  await named('Stop')
+  fireEvent.click(robot)
+  await named('Read This Page')
+  fireEvent.click([...document.querySelectorAll('.sx-page-choice')].find(one => one.textContent!.includes('No'))!)
+  fireEvent.click(screen.getByTestId('lesson-action'))
+  await named('Stop')
+  fireEvent.click(robot)
+  await named('Ask for Help')
+  const reply = said.at(-1)
+  fireEvent.click(robot)
+  await waitFor(() => expect(said.at(-1)).toBe('What did you count?'))
+  await named('Stop')
+  fireEvent.click(robot)
+  await named('Read This Page')
+  fireEvent.click(robot)
+  await waitFor(() => expect(said.at(-1)).toBe(reply))
+}, 20_000)

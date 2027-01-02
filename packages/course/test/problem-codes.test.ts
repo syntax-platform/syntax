@@ -268,7 +268,7 @@ it('returns a code and a fix for each broken example', () => {
 
   const extras = checkCourse({ schemaVersion: 1, kind: 'course', id: 'a', name: 'A', lessons: [{ id: 'a', name: 'A', pages: [{
     id: 'a', kind: 'choose-one', input: { prompt: 'Which is more?', choices: [{ id: 'a', label: 'seven' }, { id: 'b', label: 'six' }], answer: 'a', why: 'It is.' },
-    aloud: [{ after: 'Gone.', say: 'Look.' }, { say: 'Look.', point: 'line 2' }, { say: 'Say seven.' }],
+    aloud: [{ after: 'Gone.', say: 'Look.' }, { say: 'Look.', point: 'line 2' }, { say: 'Say seven.' }, { when: 'help', say: 'Count them.' }],
   }, { id: 'b', kind: 'text', input: { body: 'A line.' }, aloud: [{ when: 'right', say: 'Good.' }] }] }] }, lessonTypes).warnings
   for (const { code } of extras) check(code, extras)
 

@@ -6,7 +6,7 @@ import './robot.css'
 import './phone.css'
 
 const Robot = lazy(() => import('./Robot'))
-export const newLife = (): RobotLife => ({ met: false, row: 0, read: new Set(), said: '', wrong: 0, wrongAt: -Infinity, spoken: 0 })
+export const newLife = (): RobotLife => ({ met: false, row: 0, read: new Set(), helped: new Set(), said: '', wrong: 0, wrongAt: -Infinity, spoken: 0 })
 /** It is on its way here already (flight.ts), so nothing waits for a quiet moment. */
 const comesSoon = () => document.querySelector('.sx-robot-flies') !== null
 

@@ -17,6 +17,7 @@ export const courseFixes = {
   'missing-why': 'Add a sentence explaining the answer in why.',
   'empty-course': 'Add at least one lesson.',
   'aloud-when': 'Leave "when" out to say it after the page, or move it to a page that asks something.',
+  'aloud-help': 'Keep one "help" on the page, with one question in it.',
   'aloud-after': 'Copy a sentence of the page into "after", or leave it out to say this last.',
   'aloud-point': 'Copy what it points at from the page, or leave "point" out.',
   'aloud-answer': 'Say something that helps them think, or put it on a page that explains.',

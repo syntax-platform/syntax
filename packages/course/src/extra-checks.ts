@@ -39,13 +39,18 @@ function tellsAnswer(page: PageDoc, extra: ExtraDoc): boolean {
   return spaced(`${extra.say} ${extra.board ?? ''}`).includes(names) && !asked.includes(names)
 }
 
-export interface ExtraFault { n: number; field: 'when' | 'after' | 'point' | 'say'; code: 'aloud-when' | 'aloud-after' | 'aloud-point' | 'aloud-answer'; message: string }
+const ONE_QUESTION = /^[^?]*\?["'”’)*]*$/
+export interface ExtraFault { n: number; field: 'when' | 'after' | 'point' | 'say'; code: 'aloud-when' | 'aloud-help' | 'aloud-after' | 'aloud-point' | 'aloud-answer'; message: string }
 /** What is wrong with the extras of a page, each with what stands there instead. */
 export function extraFaults(page: PageDoc): ExtraFault[] {
   const passed: readonly Passed[] = page.aloud ? passedOn(page) : []
   return (page.aloud ?? []).flatMap((extra, n): ExtraFault[] => {
     const found: ExtraFault[] = []
-    if (TELLS.has(page.kind) && (extra.when === 'right' || extra.when === 'wrong')) found.push({ n, field: 'when', code: 'aloud-when', message: `This page asks nothing, so "${extra.when}" never comes.` })
+    if (TELLS.has(page.kind) && (extra.when === 'right' || extra.when === 'wrong' || extra.when === 'help')) found.push({ n, field: 'when', code: 'aloud-when', message: `This page asks nothing, so "${extra.when}" never comes.` })
+    if (extra.when === 'help') {
+      if (page.aloud!.findIndex(({ when }) => when === 'help') < n) found.push({ n, field: 'when', code: 'aloud-help', message: 'A page has one "help", and this is another.' })
+      if (!ONE_QUESTION.test(extra.say)) found.push({ n, field: 'say', code: 'aloud-help', message: '"help" asks one thing and ends with its question mark, such as "How many rides did you count?".' })
+    }
     if (!extra.when && comesAfter(extra.after, passed, page) === null) {
       const near = nearest(extra.after!, passed.map(({ seen }) => seen))
       found.push({ n, field: 'after', code: 'aloud-after', message: `${quoted(extra.after!)} is not on this page.${near || ` It says: ${passed.slice(0, 4).map(({ seen }) => quoted(seen)).join(', ') || 'nothing that is read'}.`}` })
@@ -57,7 +62,7 @@ export function extraFaults(page: PageDoc): ExtraFault[] {
 }
 
 const MOST_EXTRAS = 8
-const MEANT: Record<string, AuthoredMoment> = { open: 'opened', opening: 'opened', start: 'opened', page: 'opened', greeting: 'hello', welcome: 'hello', begin: 'hello', correct: 'right', incorrect: 'wrong' }
+const MEANT: Record<string, AuthoredMoment> = { open: 'opened', opening: 'opened', start: 'opened', page: 'opened', greeting: 'hello', welcome: 'hello', begin: 'hello', correct: 'right', incorrect: 'wrong', hint: 'help', stuck: 'help' }
 const LONGEST_EXTRA = 300
 const LONGEST_BOARD = 28
 /** As many whole sentences as fit. */
@@ -123,4 +128,4 @@ export function withExtrasMended<C>(course: C): { course: C; notes: string[] } {
 }
 
 /** What an AI is told of it, with every other field of a page. */
-export const EXTRAS_IN_WORDS = 'Any page may have "aloud" beside "kind", said by the robot only: [{ "after": "words of the page", "say": "a second example", "point": "3x + 3 = 12", "board": "12 - 3 = 9" }]. "when" in place of "after": "opened" (said instead of the page), "right", "wrong", or "hello" on the first page. "point" is copied from the page, or "line 3", "(2, 5)", graph, table or picture. Never give the answer away.'
+export const EXTRAS_IN_WORDS = 'A page may have "aloud" beside "kind", said by the robot only: [{ "after": "words of the page", "say": "another example", "point": "3x + 3 = 12", "board": "12 - 3 = 9" }]. "when" instead of "after": "opened" (instead of the page), "right", "wrong", "help" (one question if stuck), or "hello" (first page). "point": words of the page, "line 3", "(2, 5)", graph, table or picture. Never say the answer.'

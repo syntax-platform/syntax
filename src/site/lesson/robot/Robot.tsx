@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import type { PageDoc } from '@syntax-platform/course'
 import { aloud, pageAloud, saidOf, type AloudSentence } from '@syntax-platform/course/aloud'
-import { allAloud, momentOfAnswer, saidAt } from '@syntax-platform/course/moments'
+import { allAloud, isStuck, momentOfAnswer, saidAt } from '@syntax-platform/course/moments'
 import { prefersReducedMotion } from '../../core/theme/reducedMotion'
 import { siteLessonTypes } from '../../course/lessonTypes'
 import type { Pace } from '../../settings/settingsModel'
@@ -16,7 +16,7 @@ import { RobotKeys, type Voice } from './RobotKeys'
 import { soon, tellingOf } from './speaker'
 
 /** What it remembers from page to page. */
-export interface RobotLife { met: boolean; /** Right answers in a row, each at once. */ row: number; /** The pages it has read. */ read: Set<string>; /** What it answered to last. */ said: string
+export interface RobotLife { met: boolean; /** Right answers in a row, each at once. */ row: number; /** The pages it has read. */ read: Set<string>; /** The pages where it asked its question back by itself. */ helped: Set<string>; /** What it answered to last. */ said: string
   /** Wrong answers in this lesson, when the last one was given, and how many answers it has spoken of. */
   wrong: number; wrongAt: number; spoken: number }
 export interface RobotProps {
@@ -92,12 +92,14 @@ export default function Robot(props: RobotProps) {
   if (page) lastPage.current = page
   const answerTo = ({ tone, body }: NoteWords, verdict: string | undefined): AloudSentence[] => {
     if (!page || tone === 'quiet' || !verdict) return aloud(body)
-    const turn = life.spoken++, now = performance.now()
-    if (verdict === 'shown') return saidAt('shown', page, { reply: body, turn })
+    const spoken = life.spoken++, now = performance.now()
+    if (verdict === 'shown') return saidAt('shown', page, { reply: body, turn: spoken })
     const right = verdict === 'right', wrongHere = right ? misses : misses - 1
     const moment = momentOfAnswer(right, { wrongHere, missedInLesson: missed, wrongEver: life.wrong, last, guesses: now - life.wrongAt < GUESS_MS })
     if (!right) { life.wrong += 1; life.wrongAt = now }
-    return saidAt(moment, page, { reply: body, turn })
+    const stuck = isStuck(moment, { wrongHere }) && !life.helped.has(turn)
+    if (stuck) life.helped.add(turn)
+    return saidAt(moment, page, { reply: body, turn: spoken, stuck })
   }
 
   // A page is read when it comes, once. Coming back to it, it is read when asked.
@@ -155,21 +157,36 @@ export default function Robot(props: RobotProps) {
   }, [away, onGone])
 
   const heard = speaking && talks
-  /** From the beginning: the reply that stands there, or else the page. */
-  const tells = () => {
+  /** A press on it after a wrong answer asks for help: it says the author's question, and at the next press what it says
+   *  at any other time. */
+  const help = page && canRead && misses && verdict !== 'right' && verdict !== 'shown' ? saidAt('help', page) : []
+  const wrong = `${turn} ${misses}`, [helpedWith, setHelpedWith] = useState('')
+  const helps = help.length > 0 && helpedWith !== wrong
+  const unmutes = () => {
     now.current = { ...now.current, talks: true }
     if (!talks) onTalks(true)
+  }
+  /** From the beginning: the reply that stands there, or else the page. */
+  const tells = () => {
+    unmutes()
     const { say, plays } = actor.current!
     if (words && saying) return say(replied.current, 'reply', 0)
     if (page && canRead) return say(pageAloud(page), 'page', 0)
     plays('hello')
   }
-  const label = heard ? 'Stop' : canRead && !ended ? 'Read This Page' : 'Say Hello'
+  const pressed = () => {
+    if (heard) return actor.current!.stops()
+    setHelpedWith(helps ? wrong : '')
+    if (!helps) return tells()
+    unmutes()
+    actor.current!.say(help, 'reply', 0)
+  }
+  const label = heard ? 'Stop' : helps ? 'Ask for Help' : canRead && !ended ? 'Read This Page' : 'Say Hello'
   return (
     <div ref={lifted} className="sx-robot-lift">
       {told ? <div className="sx-robot-says" data-under={under || undefined} aria-hidden="true"><b key={told}><Rich text={told} /></b></div> : null}
       <button ref={press} type="button" className="sx-robot-press" aria-label={label} title={label} data-testid="lesson-robot" data-speaking={heard || undefined}
-        onPointerDown={event => event.preventDefault()} onClick={heard ? () => actor.current!.stops() : tells}>
+        onPointerDown={event => event.preventDefault()} onClick={pressed}>
         <canvas ref={canvas} aria-hidden="true" />
       </button>
       {stands && !ended ? <RobotKeys talks={talks} speaking={heard} silent={!canRead && !speaking} tells={!!told} voice={voice} onTalks={talks ? () => onTalks(false) : tells} onAgain={tells} /> : null}

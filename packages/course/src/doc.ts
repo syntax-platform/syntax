@@ -47,12 +47,12 @@ export const COURSE_COLOURS = [
 ] as const
 
 /** When an author's line can be said (moments.ts). */
-export const AUTHORED_MOMENTS = ['hello', 'opened', 'right', 'wrong'] as const
+export const AUTHORED_MOMENTS = ['hello', 'opened', 'right', 'wrong', 'help'] as const
 export type AuthoredMoment = (typeof AUTHORED_MOMENTS)[number]
 
 /** Something a voice says beside the page, which is never printed (extras.ts). A page is complete without it. */
 export const Extra = z.strictObject({
-  when: z.enum(AUTHORED_MOMENTS, { message: `"when" is one of: ${AUTHORED_MOMENTS.join(', ')}.` }).optional().describe('Left out, it is said as well as the words of the page. "opened": said when the page opens, in place of reading its words out. "right" or "wrong": after such an answer. "hello": once, as the lesson begins, on its first page.'),
+  when: z.enum(AUTHORED_MOMENTS, { message: `"when" is one of: ${AUTHORED_MOMENTS.join(', ')}.` }).optional().describe('Left out, it is said as well as the words of the page. "opened": said when the page opens, in place of reading its words out. "right" or "wrong": after such an answer. "help": one question back that gets somebody going again, after a second wrong answer or when they ask for help. One a page. "hello": once, as the lesson begins, on its first page.'),
   after: z.string().trim().min(1).max(300).optional().describe('Words copied from the page. It is said after the sentence they are in. Left out, after the whole page.'),
   say: z.string().trim().min(1, 'Say something, in one to three sentences.').max(300, 'Say it in at most 300 characters.').describe('One to three spoken sentences.'),
   point: z.string().trim().min(1).max(200).optional().describe('What the robot points at: words or code copied from the page, "line 3" of the program, "(2, 5)" on the graph, "graph", "table" or "picture". Left out, it looks at the learner.'),
