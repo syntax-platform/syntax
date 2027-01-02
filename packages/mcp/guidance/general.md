@@ -81,19 +81,21 @@ Each wrong choice is a mistake people really make. Work the mistake through and 
 
 ## What Is Only Said
 
-The robot reads the whole page aloud, so every sentence has to sound right said to one person. A page may also have "aloud", beside "input": up to 3 extras the robot says and never prints. Some people have the sound off, so the page is complete without them. An extra never holds a fact a question needs, or the sentence that makes the idea click: that one is printed.
+The robot talks like somebody sitting beside them, pointing at the page. The page shows the sums and the exact numbers, so the voice never reads out a sum that stands there.
 
-An extra is one to three spoken sentences, and one of these:
+A page may have "aloud": up to 3 things the robot says and never prints. Each is one breath, about ten words, and asks more than it tells. It often starts with a light word: so, now, and.
 
-- another example: "Try it with a $25 ride. Take off the 3, and 22 is left for the kilometres."
-- a picture in words: "Think of socks and shoes. The socks go on first, so they come off last."
-- the slip people make: "People often take the 3 off one side only. Then the two sides aren't equal any more."
+- pointing at it: "So, what was added last?"
+- one more case: "And a $25 ride?"
+- the slip people make: "People often take the 3 off one side only."
+
+The page is whole without them, because some people have the sound off. An extra never holds a fact a question needs, or the sentence that makes it click.
 
 ```
-"aloud": [{ "after": "Then you halved:", "say": "Think of socks and shoes. The socks go on first, so they come off last.", "point": "2x = 12" }]
+"aloud": [{ "after": "Then you halved:", "say": "So, what was added last?", "point": "2x + 3 = 15" }]
 ```
 
-"after" is words copied from the page; the extra comes after that sentence. "point" is words or code copied from the page, "line 2", or "graph"; left out, the robot looks at the learner. "board" is a short sum or line of code, at most 28 letters, that it holds up.
+"after" is words copied from the page, and the extra comes after that sentence. "point" is words or code copied from the page, "line 2", or "graph". Leave it out and the robot looks at them.
 
 ## Before You Send
 

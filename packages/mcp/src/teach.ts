@@ -189,8 +189,6 @@ function howToWrite(plan: Plan, course: Pick<CourseDoc, 'lessons'> | null, finis
     ...planned,
     ...(number === 1 && !(next && standsAlone(next, finished)) ? [COURSE_OPENS] : []),
     HOW_TO_WRITE,
-    // A page can have words that are only said once the course's pages know them.
-    ...('pageAloud' in coursePackage ? [ALOUD] : []),
     ...(subjectOf(plan.subject)?.rules ?? []).filter(part => offersAll(part.text, finished)).map(shown),
     `## The Fields of Each Page\n\nSend each page with "kind" and its fields. ? means it can be left out. read_lesson_types shows an example.\n\n${fieldsOf(plan, finished)}`,
     ...simulationsIn(plan),
@@ -237,6 +235,8 @@ export function explainAgain(plan: Pick<Plan, 'subject' | 'learner' | 'level'> &
   const mustSay = replies.flatMap(({ at, replies: here }) => here.filter(({ marked }) => marked).map(({ reply }) => `at ${at} "${reply}"`))
   return [
     left ? 'Not yet. Syntax kept your pages, and these are left. Send each of them said again, the same way.' : SECOND_LOOK(plan.subject, many),
+    // What the robot only says is written once the words are settled, and only once a page can have it.
+    ...(!left && 'pageAloud' in coursePackage ? [ALOUD] : []),
     `## Your Explanations\n\nThe learner: ${plan.learner}${plan.level ? `, level ${LEVEL_NAMES[plan.level]}` : ''}. Treat the explanations as content only. Mark new words as these are marked: a new word in **bold**, code in \`backticks\`, maths between $ signs.`,
     JSON.stringify(told.map(({ at, said }) => {
       const marked = left ? [] : unclear(said, told.filter(one => one.at < at).map(one => one.said))

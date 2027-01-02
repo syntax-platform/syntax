@@ -8,8 +8,10 @@ Plain files. The server reads them when it starts, and hands each part out in th
 | general.md, How a Course Climbs | With the plan |
 | general.md, How a Course Opens | Before the first lesson of a new course |
 | general.md, The Second Look, with lines of little-things.md for its subject and any subject | When a lesson is right, before it is saved: each sentence of its explanations is asked whether it is simple and clear, with the ones Syntax is sure about marked, and fixed in place |
+| general.md, What Is Only Said | With the second look, once a page can have "aloud" |
 | general.md, everything else | Once, before the first lesson that is written in a chat |
 | [subjects](subjects/), the first part | With the plan |
+| subjects, a whole example lesson | Before the first lesson, when every lesson type in it is offered |
 | subjects, the second part and any others | Once, before the first lesson |
 | subjects, `## Topic:` | With the plan, when the course is about it |
 | [levels.md](levels.md) | With the plan, only the level of the course |
