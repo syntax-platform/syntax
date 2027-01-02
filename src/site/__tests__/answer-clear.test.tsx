@@ -44,7 +44,13 @@ describe('what an answer led to', () => {
   const circuit = '<div class="sx-circuit"><button class="sx-circuit-switch"></button><div class="sx-circuit-lamp"></div></div>'
 
   it('shows the title and the first line of what a program prints, and not all of a long output', () => {
-    expect(scrolled(gaps, { '.sx-space': [200, 230], '.sx-part': [100, 250], '.sx-code-room': [360, 900] })).toBe(44)
+    expect(scrolled(gaps, { '.sx-space': [200, 230], '.sx-part': [100, 250], '.sx-code-room': [360, 900] })).toBe(60)
+  })
+  it('shows what lines in the right order print, and leaves the question alone while they are wrong', () => {
+    const order = (done: string) => `<div class="sx-order"><ol ${done}><li class="sx-order-item"></li></ol><div class="sx-code-room"></div></div>`
+    const places: Record<string, [number, number]> = { '.sx-order-item': [200, 250], '.sx-code-room': [360, 460] }
+    expect(scrolled(order('data-done'), places)).toBe(60)
+    expect(scrolled(order(''), places)).toBe(0)
   })
   it('shows the lowest lamp', () => {
     expect(scrolled(circuit, { '.sx-circuit-switch': [200, 240], '.sx-circuit-lamp': [380, 450] })).toBe(50)
