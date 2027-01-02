@@ -188,7 +188,7 @@
 
 @media (max-width: 639px) {
   .sx-lesson-prize .sx-lesson-object {
-    width: min(56vw, 27svh, 300px);
+    width: min(56vw, 27svh - var(--robot-row, 0px), 300px);
   }
 
   .sx-lesson-end .sx-lesson-facts > div {
