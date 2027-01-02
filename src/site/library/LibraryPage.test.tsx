@@ -14,6 +14,11 @@ function open(path = '/library', searchPath?: string) {
   render(<SiteWithCourses channelOverride="dev" routerHook={loc.hook} />)
   return loc
 }
+/** At the real address, for what Back leads out of. */
+function openForReal() {
+  window.history.replaceState(null, '', '/library')
+  render(<SiteWithCourses channelOverride="dev" />)
+}
 const rows = () => screen.queryAllByTestId('library-course-row').map(row => row.dataset.courseId!)
 const row = (id: string) => screen.getAllByTestId('library-course-row').find(item => item.dataset.courseId === id)!
 const lead = () => screen.queryByTestId('library-first')?.dataset.courseId ?? null
@@ -104,11 +109,14 @@ describe('The Library', () => {
     expect(lead()).toBe(first)
   })
 
-  it('selects several, removes them in one go, and puts them all back on Undo', async () => {
-    open()
+  it('chooses several, asks, removes them in one go, and puts them all back on Undo', async () => {
+    openForReal()
     unfold()
-    more('library-select')
-    // While selecting, the large one is in the list like the others.
+    // Nothing to tick until somebody chose to remove.
+    expect(document.querySelector('.sx-select-mark')).toBeNull()
+    more('library-remove')
+    expect((await screen.findByTestId('select-bar')).textContent).toContain('Remove Courses')
+    // While choosing, the large one is in the list like the others.
     expect(lead()).toBeNull()
     expect(rows()).toContain(PART_WAY)
     const all = rows()
@@ -116,11 +124,27 @@ describe('The Library', () => {
     fireEvent.click(row(all[2]!), { shiftKey: true })
     expect(screen.getByTestId('select-bar').textContent).toContain('3 Selected')
     fireEvent.click(screen.getByTestId('select-remove'))
+    expect(getSiteCourses().courses).toHaveLength(all.length)
+    fireEvent.click(within(await screen.findByTestId('library-remove-question')).getByRole('button', { name: 'Remove' }))
     await waitFor(() => expect(screen.queryByTestId('select-bar')).toBeNull())
     expect(getSiteCourses().courses).toHaveLength(all.length - 3)
     const notice = await screen.findByText(/^3 Courses left your Library/)
     fireEvent.click(within(notice.closest<HTMLElement>('[data-sonner-toast]')!).getByRole('button', { name: 'Undo' }))
     await waitFor(() => expect(getSiteCourses().courses).toHaveLength(all.length))
+  })
+
+  it('Escape, Cancel and the way back all end choosing, with nothing removed', async () => {
+    openForReal()
+    const courses = getSiteCourses().courses.length
+    const choose = async () => { more('library-remove'); await screen.findByTestId('select-bar'); fireEvent.click(row(rows()[0]!)) }
+    for (const end of [() => fireEvent.keyDown(document.body, { key: 'Escape' }), () => fireEvent.click(screen.getByTestId('select-stop')), () => window.history.back()]) {
+      await choose()
+      expect(screen.getByTestId('select-bar').textContent).toContain('1 Selected')
+      end()
+      await waitFor(() => expect(screen.queryByTestId('select-bar')).toBeNull())
+      expect(document.querySelector('.sx-select-mark')).toBeNull()
+    }
+    expect(getSiteCourses().courses).toHaveLength(courses)
   })
 
   it('leads with the next lesson, which opens on one press, and a locked one says what to finish first', async () => {

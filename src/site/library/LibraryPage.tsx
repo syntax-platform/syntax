@@ -16,7 +16,9 @@ import { useOpenLesson } from '../home/useOpenLesson'
 import { siteCourseToHomeItem } from '../home/homeData'
 import { goBack, type NavigateOptions } from '../shell/place'
 import { Key } from '../ui/key'
+import { ConfirmDialog } from '../ui/dialog'
 import { Arrive } from '../ui/loading'
+import { onceWindowsAreShut } from '../ui/sheet/pileHost'
 import { Tray } from '../ui/tray'
 import { useMedia } from '../ui/useMedia'
 import { CourseMenu } from './CourseMenu'
@@ -70,7 +72,15 @@ export function LibraryPage({ search, onNavigate, onNotice }: LibraryPageProps) 
   const last = useMemo(() => shelvesOf(lessons, now).first, [lessons, now]) ?? offered[0] ?? lessons[0] ?? null
   const unfinished = first ? [first, ...near, ...older] : older
   const listed = [...unfinished, ...finished, ...offered]
-  const selecting = useSelecting(listed.filter(lesson => !offered.includes(lesson)).map(lesson => lesson.course.id))
+  // Choosing what to remove is a step of its own in the address, so the browser's and the phone's Back leads out of it.
+  const removing = new URLSearchParams(search).has('remove')
+  const leave = useCallback(() => goBack(() => onNavigate('/library', { replace: true, quiet: true })), [onNavigate])
+  const selecting = useSelecting(listed.filter(lesson => !offered.includes(lesson)).map(lesson => lesson.course.id), {
+    on: removing && lessons.length > 0,
+    start: () => onceWindowsAreShut(() => onNavigate('/library?remove', { quiet: true })),
+    stop: leave,
+  })
+  const [asking, setAsking] = useState(false)
 
   // Which course is open: the one last pressed, else the one last played. In the tray it can also be put away.
   const [pressed, setPressed] = useKept<string | null>('library.course', null)
@@ -100,8 +110,7 @@ export function LibraryPage({ search, onNavigate, onNotice }: LibraryPageProps) 
   const trayUp = up && !wide && !selecting.on && openId !== null
   showing.current = trayUp ? openId : null
   const overLesson = over ? everything.find(item => item.course.id === over) ?? null : null
-  const leaveOver = useCallback(() => goBack(() => onNavigate('/library', { replace: true, quiet: true })), [onNavigate])
-  useEscape(overLesson !== null, leaveOver)
+  useEscape(overLesson !== null, leave)
   // The row that was pressed stays in sight over the tray, so the next one can be pressed from there.
   useEffect(() => {
     const row = trayUp && list.current?.querySelector<HTMLElement>(`[data-row="${CSS.escape(openId)}"]`)
@@ -155,12 +164,9 @@ export function LibraryPage({ search, onNavigate, onNotice }: LibraryPageProps) 
     const gone = lessons.filter(lesson => ids.includes(lesson.course.id))
     if (gone.length === 0) return
     markLeftLibrary(...ids)
-    selecting.stop()
     setUp(false)
-    if (over) leaveOver()
-    const who = gone.length === 1 ? gone[0]!.course.name : countOf(gone.length)
-    const mine = gone.filter(lesson => lesson.origin !== 'syntax').length
-    const kept = mine === gone.length ? `${mine === 1 ? 'It is' : 'They are'} still in Create.` : 'Your progress is kept.'
+    if (over || selecting.on) onceWindowsAreShut(leave)
+    const { who, kept } = whatGoes(gone)
     logInfo('library', 'library.lesson_removed', `Took ${who} out of the Library.`, { courseIds: [...ids] })
     onNotice?.(`${who} left your Library. ${kept}`, () => clearLeftLibrary(...ids), 'Undo')
   }
@@ -231,6 +237,7 @@ export function LibraryPage({ search, onNavigate, onNotice }: LibraryPageProps) 
     </ul>
   )
   const large = !showsAll && !selecting.on ? first : null
+  const chosen = lessons.filter(lesson => selecting.has(lesson.course.id))
   const inSight = showsAll ? unfinished : large ? near : first ? [first, ...near] : []
 
   return (
@@ -243,7 +250,7 @@ export function LibraryPage({ search, onNavigate, onNotice }: LibraryPageProps) 
           onPick={pick}
           showsAll={showsAll}
           onShowAll={turnAll}
-          onSelect={lessons.length > 0 && state === 'here' ? selecting.start : undefined}
+          onRemove={lessons.length > 0 && state === 'here' ? selecting.start : undefined}
           onAdd={() => onNavigate('/add')}
         />
         <div ref={list} className="sx-library-list" onKeyDown={onListKey} data-testid="library-list">
@@ -270,15 +277,15 @@ export function LibraryPage({ search, onNavigate, onNotice }: LibraryPageProps) 
             </>
           )}</Arrive>
         </div>
-        <SelectBar selecting={selecting} total={listed.length}>
-          <SelectAction icon={<Trash2 size={17} strokeWidth={2.1} aria-hidden="true" />} danger disabled={selecting.chosen.length === 0} testId="select-remove" onPress={() => remove(selecting.chosen)}>Remove</SelectAction>
+        <SelectBar selecting={selecting} total={listed.length} title="Remove Courses">
+          <SelectAction icon={<Trash2 size={17} strokeWidth={2.1} aria-hidden="true" />} danger disabled={selecting.chosen.length === 0} testId="select-remove" onPress={() => setAsking(true)}>Remove</SelectAction>
         </SelectBar>
       </div>
       {beside && <div className="sx-library-beside">{state === 'here' && <Beside listed={openLesson && !listed.includes(openLesson) ? [...listed, openLesson] : listed} openId={openId} ahead={ahead} opened={opened} />}</div>}
       {overLesson && (
         <div className="sx-library-over sx-course-colors" style={courseColorVars(overLesson.course.hue)} data-testid="library-over">
           {opened(overLesson)}
-          <button type="button" className="sx-library-leave" autoFocus data-testid="library-over-back" onClick={leaveOver}>
+          <button type="button" className="sx-library-leave" autoFocus data-testid="library-over-back" onClick={leave}>
             <ArrowLeft size={20} strokeWidth={2.4} aria-hidden="true" />
             All Courses
           </button>
@@ -289,9 +296,28 @@ export function LibraryPage({ search, onNavigate, onNotice }: LibraryPageProps) 
           {opened(openLesson)}
         </Tray>
       )}
+      <ConfirmDialog
+        open={asking && selecting.on && chosen.length > 0}
+        title={`Remove ${chosen.length === 1 ? chosen[0]!.course.name : countOf(chosen.length)}?`}
+        body={`${chosen.length === 1 ? 'It leaves' : 'They leave'} your Library. ${whatGoes(chosen).kept}`}
+        confirmLabel="Remove"
+        confirmTone="danger"
+        testId="library-remove-question"
+        onConfirm={() => { setAsking(false); remove(selecting.chosen) }}
+        onCancel={() => setAsking(false)}
+      />
       {card && <MedalOverlay course={card} open celebrating={false} actionLabel="Done" onClose={() => setCard(null)} />}
     </div>
   )
+}
+
+/** What courses that leave are called together, and what is kept of them. */
+function whatGoes(gone: readonly YourLesson[]): { who: string; kept: string } {
+  const mine = gone.filter(lesson => lesson.origin !== 'syntax').length
+  return {
+    who: gone.length === 1 ? gone[0]!.course.name : countOf(gone.length),
+    kept: mine > 0 && mine === gone.length ? `${mine === 1 ? 'It is' : 'They are'} still in Create.` : 'Your progress is kept.',
+  }
 }
 
 /** Where an arrow key leads: along a row of icons, and from any line to what stands nearest on the next one. */

@@ -145,6 +145,11 @@
 }
 
 /* ---- The list ---- */
+/* While courses are chosen to remove, the bar for that is the one that acts. */
+.sx-library[data-selecting] :is(.sx-library-tool, .sx-library-more) {
+  visibility: hidden;
+}
+
 /* What is selected is acted on from the foot of the list, however short it is. */
 .sx-library[data-selecting] .sx-library-side {
   display: flex;
@@ -455,6 +460,21 @@
   background: color-mix(in srgb, var(--sx-accent) 12%, var(--sx-bg));
 }
 
+/* The circle stands on the corner of its picture, on a phone too. */
+.sx-cell > .sx-select-mark {
+  top: 3px;
+  right: auto;
+  left: calc(50% - 57px);
+  place-items: start;
+  margin: 0;
+  padding: 5px;
+}
+
+.sx-cell > .sx-select-mark:not([data-picked]) > span {
+  background: var(--sx-bg);
+  box-shadow: inset 0 0 0 2px var(--sx-control-border), 0 0 0 2px var(--sx-bg);
+}
+
 @media (hover: hover) {
   .sx-cell:not([data-open], [data-picked]) > .sx-cell-press:hover:not(:active) {
     background: var(--sx-tint-1);
@@ -531,6 +551,11 @@
   .sx-cell-picture {
     width: 140px;
     height: 140px;
+  }
+
+  .sx-cell > .sx-select-mark {
+    top: 6px;
+    left: calc(50% - 78px);
   }
 
   .sx-cell-title {

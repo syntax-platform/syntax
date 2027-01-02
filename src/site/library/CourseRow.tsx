@@ -37,7 +37,7 @@ export const CourseRow = memo(function CourseRow({ lesson, now, nth, as, last, o
   open: boolean
   inTray: boolean
   justAdded: boolean
-  /** Courses are being selected, so a press chooses this one and does not open it. */
+  /** Courses are being chosen to remove, so a press chooses this one and does not open it. */
   selecting: boolean
   picked: boolean
   onPress: (courseId: string) => void
@@ -68,7 +68,7 @@ export const CourseRow = memo(function CourseRow({ lesson, now, nth, as, last, o
           <span className="sx-crow-line" data-tag={said.tag || undefined}>{said.words}</span>
         </span>
       </button>
-      {onSelect && <SelectMark picked={picked} onToggle={through => onSelect(course.id, through)} testId={`library-select-${course.id}`} />}
+      {selecting && onSelect && <SelectMark picked={picked} onToggle={through => onSelect(course.id, through)} testId={`library-choose-${course.id}`} />}
     </li>
   )
 })

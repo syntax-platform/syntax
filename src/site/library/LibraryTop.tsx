@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { CircleCheck, Ellipsis, LayoutGrid, Plus } from 'lucide-react'
+import { Ellipsis, LayoutGrid, Plus, Trash2 } from 'lucide-react'
 import { MenuItem, MenuPanel } from '../ui/menu'
 
 const ALL = 'All'
@@ -7,14 +7,14 @@ const ALL = 'All'
 const SAID: Record<string, string> = { Computing: 'Coding' }
 
 /** The subjects of your courses over the list, and what can be done with all of them. */
-export function LibraryTop({ subjects, active, onPick, showsAll, onShowAll, onSelect, onAdd }: {
+export function LibraryTop({ subjects, active, onPick, showsAll, onShowAll, onRemove, onAdd }: {
   subjects: readonly string[]
   active: string | null
   onPick: (subject: string | null) => void
   showsAll: boolean
   onShowAll: () => void
-  /** Not given when there is nothing to select. */
-  onSelect?: () => void
+  /** Starts choosing what to remove. Not given when there is nothing to. */
+  onRemove?: () => void
   onAdd: () => void
 }) {
   const [open, setOpen] = useState(false)
@@ -57,7 +57,7 @@ export function LibraryTop({ subjects, active, onPick, showsAll, onShowAll, onSe
         </button>
         <MenuPanel open={open} onClose={() => setOpen(false)} anchorRef={button} align="end" ariaLabel="Library" title="Library" testId="library-more-panel">
           <MenuItem icon={<LayoutGrid size={17} strokeWidth={2} />} ticked={showsAll} testId="library-show-all" onSelect={choose(onShowAll)}>Show All Courses</MenuItem>
-          {onSelect && <MenuItem icon={<CircleCheck size={17} strokeWidth={2} />} testId="library-select" onSelect={choose(onSelect)}>Select Courses</MenuItem>}
+          {onRemove && <MenuItem icon={<Trash2 size={17} strokeWidth={2} />} testId="library-remove" onSelect={choose(onRemove)}>Remove Courses</MenuItem>}
         </MenuPanel>
       </div>
     </div>
