@@ -222,7 +222,7 @@ export function actorOf({ canvas, press, place, sheet, life, now, onStands, onSp
     },
   })
   const watches = (event: PointerEvent) => {
-    if (!event.buttons || event.target instanceof Node && place.contains(event.target)) return
+    if (!canvas.clientWidth || !event.buttons || event.target instanceof Node && place.contains(event.target)) return
     if (performance.now() - hand.when > WATCHES_MS) foot = canvas.getBoundingClientRect()
     hand = { x: event.clientX, y: event.clientY, when: performance.now() }
     window.clearTimeout(watched)

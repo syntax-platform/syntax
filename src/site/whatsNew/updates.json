@@ -1,5 +1,27 @@
 [
   {
+    "id": "v1.0.0-beta.33",
+    "version": "v1.0.0-beta.33",
+    "date": "2027-01-02",
+    "name": "Lessons That Open",
+    "by": [
+      "jacubDev"
+    ],
+    "changes": [
+      {
+        "title": "Code in Explanations",
+        "text": "Lessons no longer freeze on a program with an empty line.",
+        "icon": "explanation"
+      }
+    ],
+    "fixes": [
+      "On an iPhone, the robot stays whole after you run your code."
+    ],
+    "banner": {
+      "place": "star-light"
+    }
+  },
+  {
     "id": "v1.0.0-beta.31",
     "version": "v1.0.0-beta.31",
     "date": "2027-01-02",
