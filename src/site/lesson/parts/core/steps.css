@@ -45,6 +45,9 @@
   .sx-worked { gap: 0.85em; }
   /* A phone's page stands at the top, so it only grows downward. */
   .sx-worked > [data-move='later'], .sx-step[data-move='later'] > * { display: none; }
+  /* Under a picture they keep their place, and the picture is as large as all of them leave it. */
+  .sx-lesson-view ~ .sx-page-text > .sx-worked > [data-move='later'] { display: block; }
+  .sx-lesson-view ~ .sx-page-text .sx-step[data-move='later'] > * { display: inline; }
   .sx-worked .sx-step:first-child > .sx-step-side { padding-top: 0; }
 }
 @keyframes sx-step-come { from { opacity: 0; transform: translateY(8px); } }
