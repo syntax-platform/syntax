@@ -117,7 +117,7 @@ describe('lessonProblems', () => {
 
   it('accepts a typed prediction about visible code without requiring a coding exercise', () => {
     const predict = tidyPages([{ id: 'n', kind: 'keypad', before: [{ type: 'code', language: 'java', code: 'int n = 3;\nwhile (n > 0) { System.out.println(n); n--; }' }], input: { prompt: 'What number prints last?', sameAs: '1', form: 'number', whyRight: 'The test fails when n reaches zero.' } }])[0] as PageDoc
-    const trace = (page: PageDoc) => found(written('make-it-talk', ask(), read('The test runs before each turn.'), page))
+    const trace = (page: PageDoc) => found(written('make-it-talk', ask(), read('The test runs before each turn:\n\n```java\nwhile (n > 0) { n--; }\n```'), page))
     expect(trace(predict)).toEqual([])
     expect(trace({ ...predict, before: [] })).toContain('pages only-picks')
   })
@@ -193,7 +193,9 @@ describe('lessonProblems', () => {
     expect(found(written('make-it-talk', ...good, meter('a', 'The first meter reads 3 A.', '3'), meter('b', 'The wire carries 0.5 A.', '0.5')))).toEqual(['pages[6] copies-number'])
     expect(found(written('make-it-talk', ...good, meter('a', 'The first meter reads 3 A.', '3'), meter('b', 'One branch has 2 A and the other 4 A.', '6')))).toEqual([])
     const program = (patch: object): PageDoc => ({ id: 'w', kind: 'write-code', input: { ...PROGRAM_PAGE, ...patch } })
-    const web = (one: LessonDoc) => lessonProblems({ ...plan(), topic: 'JavaScript and HTML' }, { lessons: [prior] }, one).map(problem => `${problem.at} ${problem.code}`)
+    // These are about the language and its cases: a lesson before showed the `if`, and doing it together is another test's.
+    const shown = written('shown', read('`if` runs its line only when the test is true:\n\n```javascript\nif (age < 12) {\n  console.log("Child")\n}\n```'))
+    const web = (one: LessonDoc) => lessonProblems({ ...plan(), topic: 'JavaScript and HTML' }, { lessons: [prior, shown] }, one).map(problem => `${problem.at} ${problem.code}`).filter(said => !said.endsWith('alone-too-soon'))
     expect(found(written('make-it-talk', ...good, program({})))).toContain('pages[5] wrong-language')
     expect(web(written('make-it-talk', ...good, program({})))).toEqual([])
     expect(web(written('make-it-talk', ...good, program({ tests: [{ prints: 'Child' }] })))).toEqual(['pages[5] one-case'])
