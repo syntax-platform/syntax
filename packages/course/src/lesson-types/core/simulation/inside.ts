@@ -3,7 +3,7 @@
 // anybody else can do no more than a hand on the screen. After that it says when somebody takes hold of the simulation, and
 // what the things a goal can ask for are, each time Syntax asks. scripts/simulations.mjs puts it there.
 import { fitted, widened, WIDEST, type View } from './fit.js'
-import { COLOURS, readingsOf, type Colours, type Inside, type Screen, type Simulation, type Stage, type Thing } from './define.js'
+import { COLOURS, readingsOf, type Colours, type Point, type Inside, type Screen, type Simulation, type Stage, type Thing } from './define.js'
 import { meets, type Reading, type Wanted } from './goal.js'
 import { inWholes, followsFrom, needsDecimals, placesFor, settle, slides, controlsIn } from './steady.js'
 
@@ -89,7 +89,7 @@ function reach(goal: Record<string, Wanted>, { set: opened = {}, hide = [] }: As
     return !meets(readings[name]!, wanted, now) ? Infinity : typeof wanted === 'number' ? far + Math.abs(wanted - (now as number)) : far
   }, 0)
   if (off() < Infinity) return
-  screen.solve?.(inside)
+  screen.solve?.(inside, goal)
   if (off() < Infinity) return
   const hidden = new Set(hide.flatMap(name => screen.hide![name]!.holds ?? [])), after = followsFrom(screen, goal)
   const first = ([name, { kind }]: readonly [string, Thing]) => (screen.stage?.held.includes(name) ? -1 : kind === 'number' ? 0 : kind === 'list' ? 1 : 2)
@@ -173,6 +173,8 @@ function keepSteady(asked: Asked, screen: Screen, inside: Inside, display: Progr
   })
 }
 
+const lessMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+
 function answerFor(screen: Screen, inside: Inside, { goal }: Asked) {
   const readings = readingsOf(screen)
   addEventListener('message', ({ source, data }) => {
@@ -181,7 +183,10 @@ function answerFor(screen: Screen, inside: Inside, { goal }: Asked) {
     const now = Object.fromEntries(Object.entries(readings).map(([name, { look }]) => {
       try { return [name, look!(inside)] } catch (error) { console.error(`Syntax could not read "${name}".`, error); return [name, null] }
     }))
-    solved ||= Object.entries(goal).every(([name, wanted]) => meets(readings[name]!, wanted, now[name] as Reading))
+    if (!solved && Object.entries(goal).every(([name, wanted]) => meets(readings[name]!, wanted, now[name] as Reading))) {
+      solved = true
+      screen.stage?.right?.(inside, lessMotion())
+    }
     tell({ syntax: 'now', now })
   })
   addEventListener('pointerdown', () => tell({ syntax: 'touched' }), true)
@@ -193,6 +198,45 @@ const nameIn = (part: Program): Program => (typeof (part.string ?? part.text) ==
 
 /** How soon the picture is most of the way to where it goes. */
 const EASES_MS = 70
+
+/** How far one press of an arrow goes, in pixels of the page. */
+const PACE = 12
+const ARROWS: Readonly<Record<string, Point>> = { ArrowLeft: { x: -1, y: 0 }, ArrowRight: { x: 1, y: 0 }, ArrowUp: { x: 0, y: -1 }, ArrowDown: { x: 0, y: 1 } }
+/** The keyboard does what a hand does, with a ring around the one that it moves. */
+function byKeys({ carries }: Stage & { carries: NonNullable<Stage['carries']> }, inside: Inside) {
+  const { body } = document, { Circle } = inside.names.scenery, ring = new Circle(1, { pickable: false, visible: false })
+  inside.view.addChild(ring)
+  let n = 0, px = 1, moved = false
+  const one = () => { const all = carries.all(inside); return all[n % all.length] }
+  const say = () => body.setAttribute('aria-label', `${carries.named(inside, one())}. Arrows move it, Space goes to the next of the ${carries.called}, Backspace takes it loose.`)
+  body.tabIndex = 0
+  body.setAttribute('role', 'application')
+  body.style.outline = 'none'
+  say()
+  const drop = () => { if (moved) carries.drop(inside, one()); moved = false; say() }
+  addEventListener('keydown', event => {
+    const way = ARROWS[event.key]
+    if (way) { carries.move(inside, one(), { x: way.x * PACE * px, y: way.y * PACE * px }); moved = true }
+    else if (event.key === ' ' || event.key === 'Enter') { drop(); n += event.shiftKey ? carries.all(inside).length - 1 : 1; say() }
+    else if (event.key === 'Backspace' || event.key === 'Delete') { carries.loose(inside, one()); say() }
+    else return
+    ring.visible = true
+    event.preventDefault()
+  })
+  addEventListener('keyup', ({ key }) => { if (ARROWS[key]) drop() })
+  addEventListener('focus', () => { ring.visible = body.matches(':focus-visible') })
+  addEventListener('blur', () => { drop(); ring.visible = false })
+  addEventListener('pointerdown', () => { ring.visible = false }, true)
+  return (ink: Program, now: number) => {
+    px = now
+    const { x, y, size } = carries.at(inside, one())
+    ring.radius = size + 5 * px
+    ring.stroke = ink
+    ring.lineWidth = 2.5 * px
+    ring.x = x
+    ring.y = y
+  }
+}
 
 /** The drawing alone, as large as the picture is. PhET lays its screen out again each time the window changes. */
 function standAlone({ stage, set = {} }: Screen & { stage: Stage }, inside: Inside, sim: Program) {
@@ -226,7 +270,7 @@ function standAlone({ stage, set = {} }: Screen & { stage: Stage }, inside: Insi
     const to = held && stage.grip ? widened(at, stage.grip(inside), stage.reaches(inside), fitted(frame, undefined, innerWidth, innerHeight).scale / WIDEST, innerWidth, innerHeight) : whole()
     const far = Math.max(Math.abs(to.x - at.x), Math.abs(to.y - at.y), Math.abs(to.scale / at.scale - 1) * innerWidth)
     if (far < 0.01) return
-    const part = far < 0.5 || matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 1 - Math.exp(-gone / EASES_MS)
+    const part = far < 0.5 || lessMotion() ? 1 : 1 - Math.exp(-gone / EASES_MS)
     show({ scale: at.scale + (to.scale - at.scale) * part, x: at.x + (to.x - at.x) * part, y: at.y + (to.y - at.y) * part })
   }
   addEventListener('pointerdown', () => { held = true }, true)
@@ -247,6 +291,7 @@ function standAlone({ stage, set = {} }: Screen & { stage: Stage }, inside: Insi
     for (const end of ['pointerup', 'pointercancel']) addEventListener(end, event => { if ((event as PointerEvent).pointerId === taken?.id) taken = null }, true)
   }
   for (const end of ['pointerup', 'pointercancel']) addEventListener(end, () => { held = false }, true)
+  const ring = stage.carries && byKeys({ ...stage, carries: stage.carries }, inside)
   view.layout()
   addEventListener('message', ({ source, data }) => {
     if (source !== parent || typeof data !== 'string' || !data.startsWith(WEAR)) return
@@ -256,7 +301,7 @@ function standAlone({ stage, set = {} }: Screen & { stage: Stage }, inside: Insi
     const ours = Object.fromEntries(COLOURS.map(name => [name, Color.toColor(colours[name])])) as Record<keyof Colours, Program>
     sim.screens.at(-1).backgroundColorProperty.value = ours.paper
     document.documentElement.style.background = document.body.style.background = colours.paper
-    dress = () => stage.dress?.(inside, ours, px)
+    dress = () => { stage.dress?.(inside, ours, px); ring?.(ours.ink, px) }
   })
   tell({ syntax: 'stands' })
   // PhET shows some of them again by itself, such as its smiling face.

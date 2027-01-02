@@ -113,7 +113,7 @@ export const Note = memo(function Note({ words, saying, link }: NoteProps) {
   const [cut, setCut] = useState(false)
   /** What was opened: the next thing said is short again. */
   const [opened, setOpened] = useState('')
-  const open = opened === saying
+  const open = !!words && opened === saying
   useLayoutEffect(() => {
     const body = said.current?.querySelector<HTMLElement>('.sx-lesson-said-body')
     if (!body || open) return setCut(was => open && was)
