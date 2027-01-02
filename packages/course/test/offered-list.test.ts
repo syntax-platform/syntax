@@ -43,7 +43,7 @@ describe('the one list of lesson types', () => {
       }
     }
     expect(Object.keys(typesFor('maths'))).not.toContain('logic-gates')
-    expect(Object.keys(typesFor('history'))).toEqual(['keypad', 'put-in-order', 'choose-one', 'text', 'passage'])
+    expect(Object.keys(typesFor('history'))).toEqual(['keypad', 'put-in-order', 'choose-one', 'introduction', 'text', 'passage'])
     const served = new Set(TYPE_SUBJECTS.flatMap(subject => Object.keys(typesFor(subject))))
     expect(OFFERED.filter(kind => !served.has(kind))).toEqual([])
   })

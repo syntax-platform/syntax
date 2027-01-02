@@ -15,12 +15,15 @@ import { lostMarks } from './lesson-types/passage.js'
 import type { Problem } from './problems.js'
 import { ALL_OFFERED, gateOf, somethingToMake, wordsFor, type Offers } from './offered.js'
 import { sayFault, sayFixes } from './say-checks.js'
-import { saidIn, TELLING, wordCount } from './said.js'
+import { INTRODUCTION_WORDS, introductionText, type IntroductionInput } from './lesson-types/core/introduction.js'
+import { onlyTells, saidIn, TELLING, wordCount } from './said.js'
 
 export const craftFixes = {
   ...sayFixes,
   'reading-run': 'Put a page to do after the first or second of them, so the learner uses each thing as they meet it.',
   'reading-most': 'Add pages where the learner uses what was just explained.',
+  'introduction-short': 'Tell the case with its numbers, what the subject is, and what they can do at the end, as you would say it to them.',
+  'introduction-long': 'Keep the case, what the subject is, and what they can do at the end. Leave the rest to the lessons.',
   'reading-long': 'Say what it is and why, about the case they just did, and stop there. Give the next thing a page to do.',
   'parts-long': 'Say what it does, then the new word: about 35 words in all the parts together.',
   'part-not-there': 'Copy "on" exactly from the picture in "before". Only the last part may leave it out.',
@@ -70,7 +73,7 @@ export const READING_RUN = 2
 
 const ONLY_CHOOSING = new Set(['choose-one', 'choose-many', 'match-pairs'])
 /** Pages of words with nothing to answer. */
-export const isReading = (page: Pick<PageDoc, 'kind'>) => page.kind === 'text' || page.kind === 'passage'
+export const isReading = (page: Pick<PageDoc, 'kind'>) => page.kind === 'text' || page.kind === 'passage' || page.kind === 'introduction'
 /** The title of the page of what a course teaches, which Syntax makes itself from its plan. */
 export const LEARN_TITLE = 'What You’ll Learn'
 /** Syntax's own page of what the course teaches, which the AI did not write, and which counts for no run of reading. */
@@ -157,6 +160,12 @@ const mathsAsText = (said: string) => pieces(said).some(piece => piece.kind === 
 function pageProblems(page: PageDoc, lessonTypes: LessonTypes, opening = false): { code: Code; field: string; message: string; fix?: string }[] {
   const input = page.input as Record<string, any>
   const found: { code: Code; field: string; message: string; fix?: string }[] = certainFaults(page)
+  if (page.kind === 'introduction') {
+    const long = wordCount(introductionText(page.input as IntroductionInput)), { least, most } = INTRODUCTION_WORDS
+    if (long < least) found.push({ code: 'introduction-short', field: 'input', message: `This introduction is ${long} words, and ${least} is the least. Somebody new to the subject would not know yet what it is.` })
+    if (long > most) found.push({ code: 'introduction-long', field: 'input', message: `This introduction is ${long} words, and ${most} is the most anybody listens to.` })
+    return found
+  }
   if (isReading(page)) {
     // Somebody's own writing may be about anything. An explanation is held to what a text page is held to.
     if (page.kind === 'passage' && (input.author || input.source || input.form === 'poem')) return found
@@ -329,7 +338,7 @@ export function craftProblems(course: Pick<CourseDoc, 'lessons'>, lessonTypes: L
       const found = problem(`lessons[${li}].pages[${pi}]`, 'kind-not-offered', `New pages are not made as ${gate?.what ?? page.kind}.`, gate && `Use ${gate.instead} instead.`)
       return [found.fix ? found : { ...found, fix: wordsFor(craftFixes['kind-not-offered'], offers) }]
     }),
-    ...lesson.pages.flatMap((page, pi) => { const fault = sayFault(page); return fault ? [problem(`lessons[${li}].pages[${pi}].say`, fault.code, fault.message)] : [] }),
+    ...lesson.pages.flatMap((page, pi) => { const fault = onlyTells(page) ? null : sayFault(page); return fault ? [problem(`lessons[${li}].pages[${pi}].say`, fault.code, fault.message)] : [] }),
     ...lesson.pages.flatMap((page, pi) => pageProblems(page, lessonTypes, li === 0).map(({ code, field, message, fix }) => problem(`lessons[${li}].pages[${pi}].${field === 'before' ? field : `input.${field}`}`, code, message, fix))),
   ])
 }

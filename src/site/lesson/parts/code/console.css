@@ -119,6 +119,8 @@
   .sx-lesson-column [data-reads] > .sx-lesson-words { grid-row: 3; margin-bottom: 14px; }
   .sx-lesson-column [data-reads] > .sx-page-text { grid-row: 4; }
   .sx-lesson-column [data-reads] > .sx-page-text:first-child { grid-row: 2; margin-bottom: 14px; }
+  .sx-lesson-column [data-reads][data-opens] { grid-template-rows: minmax(0, 1fr) repeat(4, auto) minmax(0, 1fr); }
+  .sx-lesson-column [data-reads][data-opens] > .sx-page-text ~ .sx-page-text { grid-row: 5; margin-top: calc(1.3 * var(--read)); }
   .sx-lesson-column [data-reads] > :not(.sx-page-title, .sx-lesson-words, .sx-page-text) { grid-area: 1 / 2 / -1; align-self: center; width: 100%; max-width: none; }
 }
 

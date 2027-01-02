@@ -20,6 +20,7 @@ describe('question parts as lesson types', () => {
       'choose-points',
       'drive-rover',
       'fill-gaps',
+      'introduction',
       'keypad',
       'logic-gates',
       'match-pairs',

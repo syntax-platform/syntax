@@ -10,6 +10,7 @@ import { matchPairsFixes } from '../src/lesson-types/match-pairs.js'
 import { logicGatesFixes } from '../src/lesson-types/logic-gates.js'
 import { driveRoverFixes } from '../src/lesson-types/drive-rover.js'
 import { moveShapeFixes } from '../src/lesson-types/move-shape.js'
+import { introductionType } from '../src/lesson-types/core/introduction.js'
 import { putInOrderFixes } from '../src/lesson-types/put-in-order.js'
 import { plotFixes } from '../src/lesson-types/plot.js'
 import { changeAndSeeFixes, changeAndSeeType } from '../src/lesson-types/change-and-see.js'
@@ -54,6 +55,10 @@ it('returns a code and a fix for each broken example', () => {
   const one = (kind: string, input: unknown) => checkCourse({ ...course, lessons: [
     { ...lesson, pages: [{ ...page, kind, input }] },
   ] }, lessonTypes)
+  const opens = (at: number, more = {}) => checkCourse({ ...course, lessons: [{ ...lesson, pages: [...Array(at).fill(page), { id: 'i', kind: 'introduction', input: introductionType.example, ...more }].map((one, n) => ({ ...one, id: `p${n}` })) }] }, lessonTypes).warnings
+  check('introduction-place', opens(1))
+  check('introduction-say', opens(0, { say: 'Hello.' }))
+  check('introduction-picture', opens(0))
   check('unknown-kind', one('missing', {}).problems)
   const choices = ['a', 'b', 'c'].map(id => ({ id, label: id }))
   const prompt = 'Pick.'
@@ -123,6 +128,7 @@ it('returns a code and a fix for each broken example', () => {
   plot('point-x', { points: [{ name: 'A', x: 4, y: 0 }] })
   plot('point-y', { points: [{ name: 'A', x: 0, y: 4 }] })
   plot('empty', { curves: [] })
+  plot('to', { curves: [{ ...curve, to: 9 }] })
   const goal = (equals: number) => ({ say: 'Move.', all: [{ value: 'm', equals }] })
   plot('on', { points: [{ name: 'A', x: 0, y: 0, on: 'g' }] })
   plot('place', { points: [{ name: 'A', x: 0, y: 0 }], shapes: [{ shape: 'segment', of: ['A', 'B'] }] })
