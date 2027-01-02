@@ -97,6 +97,14 @@ export function useRestingHeight(column: RefObject<HTMLElement | null>, resting:
 }
 
 /** Keys and tiles that are checked have done their work, so a reply may lie over them, and over the foot of what a program printed. Over live maths only on a very low phone, where the drawing needs its place and the reply says the numbers. */
+/** Takes the learner down a page because they asked. It counts as their own scrolling, so the robot that reads does not
+ *  bring the page back to its word (robot/reader.ts). */
+export function goesDown(page: Element | null | undefined, by: number): void {
+  if (!page || by <= 0) return
+  page.dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaY: by }))
+  page.scrollBy?.({ top: by, behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
+}
+
 export const USED = '.sx-plot-maths, .sx-pad, .sx-tiles-tray, .sx-code-result, .sx-order > .sx-code-room'
 /** The title of an output and its first line stay in sight. */
 const OUTPUT_SEEN = 84

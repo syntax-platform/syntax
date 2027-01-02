@@ -77,7 +77,7 @@ describe('the plot page', () => {
       const course = lesson([{ id: 'p', kind: 'plot', input: { ...line, curves } }])
       render(<CourseRemakePage onBack={() => {}} courseId={course.id} lessonId="one" course={course} onNavigate={vi.fn()} />)
       const figure = document.querySelector('.sx-plot-figure')!
-      const said = { plane: figure.querySelector('.sx-plot-labels')!.textContent, under: [...figure.querySelectorAll('.sx-plot-sheet ~ .sx-plot-key span')].map(el => el.textContent) }
+      const said = { plane: figure.querySelector('.sx-plot-labels')!.textContent, under: [...figure.querySelectorAll('.sx-plot-sheet ~ .sx-plot-foot > .sx-plot-key span')].map(el => el.textContent) }
       cleanup()
       return said
     }

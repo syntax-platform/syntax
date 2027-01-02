@@ -2,7 +2,7 @@
 // learner has done lives in LessonEngine. This file only shows what it reads and sends what is pressed.
 import { useEscape, usePageEscape } from '../../core/escape'
 import { lazy, memo, startTransition, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
-import { Play, Square } from 'lucide-react'
+import { ArrowDown, Play, Square } from 'lucide-react'
 import { DESIGNED_GRAPHS, LessonEngine, motionPage, sheetOf, type DesignedGraph, type LessonAction, type LessonReading, type PageDoc } from '@syntax-platform/course'
 import { logInfo, logWarn } from '../../core/log'
 import { MedalOverlay } from '../../library/medal/MedalOverlay'
@@ -22,7 +22,7 @@ import { FormulaCards, FormulaSheet } from './formulas/FormulaSheet'
 import { useHandheld, usePhone } from '../../ui/useMedia'
 import { longestReplies, Note, noteFor, type NoteWords } from './Note'
 import { LessonStage } from './LessonStage'
-import { robotRides, shelfLeaves } from './moves'
+import { goesDown, robotRides, shelfLeaves } from './moves'
 import { fitAgain, type Sides } from './fit'
 import type { FullPrefs, Pace, QuestionSide, Working } from '../../settings/settingsModel'
 import { whenIdle } from '../../core/whenIdle'
@@ -398,6 +398,8 @@ export function LessonScreen({
   const playCue = useRef<NonNullable<PageContext['cue']>>(() => {})
   playCue.current = name => playLessonSound(name, soundOn)
   const [working, setWorking] = useState(false)
+  /** In a hand: the page goes on under what is seen. */
+  const [more, setMore] = useState(false)
 
   /** Steps through the pages that are done, and on to the one the learner is at. Nothing is answered again. */
   const lookTo = (by: -1 | 1) => {
@@ -573,7 +575,7 @@ export function LessonScreen({
   }
   body.current = draw(reading, true)
   const colors = useMemo(() => courseColorVars(course.cover.hue), [course.cover.hue])
-  const shared = { arrives: 'right' as const, side: questionSide, onSides: (ask: () => Sides) => { askSides.current = ask }, onRest, onGone: () => setGone(null) }
+  const shared = { arrives: 'right' as const, onMore: handheld && !ended ? setMore : undefined, side: questionSide, onSides: (ask: () => Sides) => { askSides.current = ask }, onRest, onGone: () => setGone(null) }
   const stages = [
     ...(gone && gone.key !== pageKey ? [{ ...shared, key: gone.key, stand: 'gone' as const, height: gone.height, said: gone.said, beside: gone.beside, children: gone.body }] : []),
     { ...shared, key: pageKey, stand: 'here' as const, arrives: turned.current, said, replies: longestReplies(page), beside: !!lookBack.here.beside, end: ended ? colors : undefined, children: body.current },
@@ -659,6 +661,12 @@ export function LessonScreen({
             <Note words={words} saying={saying} link={link} />
           )}
           <TurnFoot turn={turn} bare />
+          {more && !words ? (
+            <button type="button" className="sx-lesson-down" aria-label="Go Down" data-testid="lesson-down" onClick={() => {
+              const page = frame.current?.querySelector('.sx-lesson-stage[data-stand=here]')
+              goesDown(page, (page?.clientHeight ?? 0) * 0.75)
+            }}><span><ArrowDown strokeWidth={2.4} aria-hidden="true" /></span></button>
+          ) : null}
           {robot}
           {keys}
         </div>

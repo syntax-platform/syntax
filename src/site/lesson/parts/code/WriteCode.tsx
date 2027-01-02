@@ -6,6 +6,7 @@ import type { PageDoc } from '@syntax-platform/course'
 import type { WriteCodeAnswer, WriteCodeInput } from '@syntax-platform/course/parts/write-code/declaration'
 import { lineToMark, stoppedInWords, wholeCode, type CodeRun, type RawTest } from '@syntax-platform/course/parts/code/run'
 import type { PageContext } from '../../../course/pageTypes'
+import { goesDown } from '../../screen/moves'
 import { saveFile } from '../../../core/storage/saveFile'
 import { Key } from '../../../ui/key'
 import { Question } from '../core/Question'
@@ -208,6 +209,14 @@ export function WriteCodePage({ page, context }: { page: PageDoc; context: PageC
 
   const root = useRef<HTMLDivElement>(null)
   useLessonTyping(root, 'code', typing && !over)
+  // On a phone the output may be under what is seen.
+  useEffect(() => {
+    const shown = run && lessonRuns && matchMedia('(max-width: 639px)').matches ? root.current?.querySelector('.sx-code-result') : null
+    const page = shown?.closest('.sx-lesson-stage')
+    if (shown && page) goesDown(page, shown.getBoundingClientRect().bottom - page.getBoundingClientRect().bottom + 12)
+  // Once for each run.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [run])
 
   return (
     <div ref={root} className="sx-code-page sx-code-write sx-part" data-testid="page-write-code" data-one={web ? 'web' : lessonRuns ? '' : undefined} data-typing={(typing && !over) || undefined}>

@@ -19,6 +19,7 @@
   /* On the bar of a page that fills the screen. What goes by under it is out of sight. */
   .sx-lesson[data-robot] .sx-foot-bar { overflow: visible; }
   .sx-lesson[data-robot] .sx-work:not(.sx-sol) .sx-foot-bar::after { content: ''; position: absolute; z-index: -1; inset: auto 0 100%; height: calc(var(--robot-row) + 14px); background: linear-gradient(to top, var(--sx-bg) calc(100% - 14px), transparent); }
+  .sx-lesson[data-robot] .sx-work:not(.sx-sol) .sx-foot-bar-glass { background: var(--glass); -webkit-backdrop-filter: none; backdrop-filter: none; }
   .sx-lesson[data-robot] .sx-foot-bar-keys { position: static; }
   .sx-foot-bar-keys > .sx-robot.sx-robot { --tall: var(--robot-tall); --room: var(--robot-room); position: absolute; left: 10px; bottom: 100%; height: var(--robot-row); }
 }
@@ -55,7 +56,7 @@
    pressed, it stops and goes on all the same. */
 @media (max-width: 639px) {
   .sx-lesson[data-robot] .sx-sol[data-typing] { --robot-row: 44px; --robot-tall: 64px; --robot-room: 58px; }
-  .sx-sol[data-typing] .sx-foot-bar-keys > .sx-robot.sx-robot { bottom: 0; }
+  .sx-sol[data-typing] .sx-foot-bar-keys > .sx-robot.sx-robot { --tall: var(--robot-tall); --room: var(--robot-room); right: auto; bottom: 0; height: var(--robot-row); }
   .sx-sol[data-typing] .sx-robot-keys { display: none; }
 }
 .sx-sol[data-typing] .sx-foot-bar-keys > .sx-robot.sx-robot { visibility: visible; pointer-events: auto; animation: sx-robot-up 220ms cubic-bezier(.2, 1.3, .4, 1) backwards; }

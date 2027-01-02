@@ -127,6 +127,16 @@
   background: linear-gradient(transparent, var(--sx-bg));
   pointer-events: none;
 }
+/* In a hand, where the page goes on under what is seen: the way down, at the free end of the robot's row, or over the
+   button where there is none. */
+.sx-lesson-foot { display: block; height: 1px; margin-top: -1px; }
+.sx-lesson-down { position: absolute; z-index: 1; right: var(--side, 20px); top: calc(var(--robot-row, -60px) / 2 - 24px); width: 48px; height: 48px; padding: 2px; border: 0; background: none; color: var(--sx-ink); cursor: pointer; animation: sx-lesson-fade 200ms ease-out backwards; }
+.sx-lesson-down > span { display: grid; place-items: center; box-sizing: border-box; height: 44px; border: 2px solid var(--sx-tile-line); border-bottom-width: 5px; border-radius: 50%; background: var(--sx-tile-face); }
+.sx-lesson-down svg { width: 21px; height: 21px; }
+.sx-lesson-down:active svg { transform: translateY(2px); }
+.sx-lesson-down:focus-visible { outline: 2px solid var(--sx-accent); border-radius: 50%; }
+@media (max-width: 639px) { .sx-lesson-shelf:has(> .sx-lesson-down) .sx-robot-says { max-width: calc(100vw - var(--robot-room) - 2 * var(--side, 20px) - 62px); } }
+@media (min-width: 640px) { .sx-lesson-down { right: calc(100% + 12px); top: auto; bottom: 16px; } }
 .sx-lesson-band {
   position: absolute;
   z-index: -1;

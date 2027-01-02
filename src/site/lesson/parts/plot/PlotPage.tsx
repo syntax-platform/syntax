@@ -781,12 +781,14 @@ export function Plot({ input, context, large, fills, taps, small, landing, place
         </svg>
         {picks ? <Picks picks={picks} places={input.points.map(({ x, y }) => ({ x: sx(x), y: sy(y) }))} closed={locked} /> : taps?.length === input.points.length ? <Picks quiet picks={taps} places={input.points.map(({ x, y }) => ({ x: sx(x), y: sy(y) }))} closed={false} /> : <Handles hands={grips} held={shown} onTake={take} onFocus={setFocused} />}
         </div>
-        {words(input.x.label) ? <p className="sx-plot-axis" data-axis="x">{input.x.label}</p> : null}
-        {named.length ? (
-          <p className="sx-plot-key" aria-hidden="true">
-            {named.map(({ curve, i }) => <span key={curve.name} data-color={colors.curves[i]!} data-moves={moving[i] || curve.after || undefined} data-later={(curve.after && !over) || undefined} data-back={back(`c${i}`)} {...hover(`c${i}`)}>{curve.label}</span>)}
-          </p>
-        ) : null}
+        <div className="sx-plot-foot">
+          {words(input.x.label) ? <p className="sx-plot-axis" data-axis="x">{input.x.label}</p> : null}
+          {named.length ? (
+            <p className="sx-plot-key" aria-hidden="true">
+              {named.map(({ curve, i }) => <span key={curve.name} data-color={colors.curves[i]!} data-moves={moving[i] || curve.after || undefined} data-later={(curve.after && !over) || undefined} data-back={back(`c${i}`)} {...hover(`c${i}`)}>{curve.label}</span>)}
+            </p>
+          ) : null}
+        </div>
         {input.caption ? <p className="sx-plot-caption" aria-live="polite">{captionAt(input, values)}</p> : null}
       </div>
       {equation ? <Equation pieces={equation} every={everyLine} lit={near} onLight={color => { if (!held) setNear(color) }} met={evaluation === 'correct'} /> : null}
