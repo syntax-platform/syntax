@@ -4,6 +4,7 @@ import { saidOf, type AloudSentence } from '@syntax-platform/course/aloud'
 import { getSessionToken } from '../../core/auth/sessionToken'
 import { logWarn } from '../../core/log'
 import { serverUrl } from '../../core/server'
+import { isDriven } from '../../core/sound/driven'
 
 interface Recording { id: string; /** When each word begins and ends, in seconds. */ words: readonly (readonly [number, number])[]; /** Two digits for each moment: how loud, and how broad its mouth is. */ mouth: string }
 /** Sentences on their way to being said. The first can be spoken while the last is still being made. */
@@ -88,7 +89,10 @@ function soundOf({ id }: Recording): Promise<string> {
 
 /** A browser lets one player make sound once somebody has touched the page, so there is only this one. */
 let player: HTMLAudioElement | null = null
-const thePlayer = () => (player ??= new Audio())
+const thePlayer = () => {
+  if (!player) { player = new Audio(); player.muted = isDriven() }
+  return player
+}
 
 export function speakerOf() {
   const audio = thePlayer()
