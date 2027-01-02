@@ -6,11 +6,12 @@ import { keyOf } from '@syntax-platform/mcp/teach'
 import { courses, courseTrail } from '../src/db/schema.ts'
 import { sweepTrails } from '../src/trail.ts'
 import { setup } from './helpers.ts'
+import { introduction } from './introduction.ts'
 
 const ask = (label: string) => ({ kind: 'choose-one', input: { prompt: `What does \`print("${label}")\` show?`, choices: [{ id: 'a', label }, { id: 'b', label: `"${label}"`, hint: 'The quotes only mark where the text starts and stops.' }], answer: 'a', why: `Only what is between the quotes shows: ${label}.` } })
 const finish = { kind: 'run-code', input: { prompt: 'Finish the program, so that it shows `Hi`.', language: 'python', code: 'print("___")', holes: [{ answer: 'Hi', others: [{ put: 'Bye', say: 'It showed `Bye`: what stands between the quotes is what comes out.' }] }], why: '`print` shows what stands between the quotes, and that is Hi.' } }
 const text = (body: string) => ({ kind: 'text', input: { body } })
-const pages = [text('Python is a language for writing programs. A program is a list of instructions the computer follows, one line at a time. By the end you will write one that talks back.'), ask('Hi'), text('`print` shows a line of text, and only what stands between the quotes, because the quotes just mark where the text starts and stops. Lines run in turn, from the top, so the first `print` in the program is the first line on the screen.'), finish]
+const pages = [introduction, ask('Hi'), text('`print` shows a line of text, and only what stands between the quotes, because the quotes just mark where the text starts and stops. Lines run in turn, from the top, so the first `print` in the program is the first line on the screen.'), finish]
 const base = { subject: 'coding', topic: 'Python', learner: 'has never written code' }
 const plan = { ...base, level: 'beginner', key: keyOf('coding', 'beginner'), name: 'First Python', goal: 'Write a small program that talks back.', description: 'Write programs that talk back to you.', learn: ['Why it works', 'How to use it'], lessons: ['Make It Talk', 'Say Two Things'].map(name => ({ name, can: 'print a message', asks: 'Where did the quotes go?', teach: 'print and quotes', trap: 'the quotes show too', words: [] })) }
 
@@ -30,7 +31,7 @@ test('the trail of a course holds what was asked, each refusal and what changed 
   const wrong = pages.map((page, n) => (n === 1 ? { ...page, input: { ...(page as any).input, answer: 'z' } } : page))
   assert.equal((await write(wrong)).status, 422)
   await write([{ at: 1, input: { answer: 'a' } }])
-  const saved = await write([{ at: 0, input: { body: 'Python is a language for telling a computer what to do. People use it to make games and apps, and by the end you will write a small one of your own.' } }])
+  const saved = await write([{ at: 2, input: { body: '`print` shows only what stands between the quotes. The quotes mark where the text starts and stops.' } }])
   assert.equal(saved.status, 200, JSON.stringify(saved.body).slice(0, 500))
 
   const answer = await call('GET', `/api/courses/${courseId}/trail`, 'u1')
@@ -40,7 +41,7 @@ test('the trail of a course holds what was asked, each refusal and what changed 
   assert.equal(trail.entries[0].asked, 'teach me python')
   assert.ok(trail.entries.every((entry: any) => entry.ai === 'Gemini' && /^\S+ [\da-f]{8}$/.test(entry.guidance)))
   // The first try is whole, and the ones after it hold only what differs.
-  assert.deepEqual(trail.entries.slice(3).map((entry: any) => entry.pages.map((page: any) => page.at)), [[0, 1, 2, 3], [1], [0]])
+  assert.deepEqual(trail.entries.slice(3).map((entry: any) => entry.pages.map((page: any) => page.at)), [[0, 1, 2, 3], [1], [2]])
   assert.doesNotMatch(JSON.stringify(trail), /u1|connection/)
 
   const { course } = (await call('GET', `/api/courses/${courseId}`, as)).body

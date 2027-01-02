@@ -89,7 +89,17 @@ it('takes an AI from its request to a finished course, telling it each next step
   const courseId = /courseId "([^"]+)"/.exec(kept.text)![1]
   const shed = (id: string, prompt?: string, scene = 'Orange rust grows on a bike in a wet shed.') => ({ ...ask(id, 'You looked at the iron alone. Where is the water?', prompt), before: [{ text: scene }] })
   const steps = { id: 'steps', kind: 'put-in-order', input: { prompt: 'How does it happen?', items: ['Rain falls', 'Iron stays wet', 'Rust grows'].map((label, n) => ({ id: `s${n}`, label })), why: 'Water comes first.' } }
-  const first = await call('write_lesson', { courseId, lessonId: 'the-orange-bike', pages: [read('open'), read('next'), shed('a'), steps, shed('b', 'Which nail stays grey longest?', 'Two nails lie in a dry box and two rust in a bucket.')] })
+  const open = {
+    id: 'open', kind: 'introduction',
+    before: [{ figure: { type: 'bars', title: 'Days until a nail rusts', unit: 'days', bars: [{ label: 'In rain', value: 3 }, { label: 'Kept dry', value: 60 }] } }],
+    input: {
+      title: 'Why Does Iron Rust?',
+      case: 'A bike left out in the rain for a week turns orange, and the same bike kept in a dry shed stays grey.',
+      what: 'That orange crust is **rust**. It grows on iron when water and air both reach it, and people paint bridges and oil tools to keep it off.',
+      course: 'By the end you can say why one bike rusts and another does not, and how to stop it. We start with two nails, one wet and one dry.',
+    },
+  }
+  const first = await call('write_lesson', { courseId, lessonId: 'the-orange-bike', pages: [open, read('next'), shed('a'), steps, shed('b', 'Which nail stays grey longest?', 'Two nails lie in a dry box and two rust in a bucket.')] })
   assert.equal(first.refused, false, first.text)
   assert.match(first.next!, /lessonId "keep-it-out"/)
   assert.ok(first.text.includes(first.next!))
@@ -158,8 +168,14 @@ it('resumes SNC2D optics in a fresh browser client and finishes only after the r
       mistakes: [{ entry: String(slip), say: 'That angle is measured from the surface. The surface and normal meet at 90 degrees.' }],
     })
     const first = await call('write_lesson', { courseId, lessonId: kept.nextLessonId, pages: [
+      {
+        kind: 'introduction', before: [{ figure: { type: 'bars', title: 'One ray at a mirror', unit: 'degrees', bars: [{ label: 'Coming in', value: 35 }, { label: 'Going out', value: 35 }] } }],
+        title: 'How Does a Mirror Send Light?',
+        case: 'Shine a torch at a bathroom mirror from the side, and the spot of light lands on the far wall, not back in your hand.',
+        what: 'The mirror turns the light by a rule: it leaves at the same angle it came in. That rule is called **reflection**, and car mirrors work by it.',
+        course: 'On a test you get a ray and its angle to the mirror, and you find where it goes. We start with the line the angles are measured from.',
+      },
       explain('Draw a line at right angles to a mirror where a ray strikes it. This line is the normal. A ray straight along it makes a zero degree angle with the normal.'),
-      explain('To draw the path out, you need the angle in. You will learn to find it even when a diagram labels the angle to the mirror.'),
       angle('A ray is 20 degrees above the mirror. How many degrees separate it from the normal?', 70, 20, 'The ray splits a right angle. Removing 20 degrees leaves 70 degrees.'),
     ] })
     assert.equal(first.nextUnit, unit)
@@ -211,7 +227,13 @@ it('rejects a Python-only task in JavaScript and accepts a corrected two-page le
     assert.doesNotMatch(kept.text, /- write-code: .*python/)
     const task = { courseId: kept.courseId, lessonId: kept.nextLessonId }
     const draft = await call('write_lesson', { ...task, pages: [
-      { kind: 'text', body: 'In JavaScript, `console.log(8 + 2)` prints 10. JavaScript adds 8 and 2 before it prints the result. By the end you will add up a whole delivery order yourself, one price at a time.' },
+      {
+        kind: 'introduction', before: [{ figure: { type: 'code', language: 'javascript', code: 'console.log(12 + 3)' } }],
+        title: 'What Is JavaScript?',
+        case: 'A lamp costs 12 dollars and delivery costs 3 more, and the shop page shows 15 before you pay.',
+        what: 'A line of **JavaScript** works that out: it adds 12 and 3, then shows the total. JavaScript runs in every web page.',
+        course: 'By the end you can write that line yourself, for any price. We start from a line that shows the price alone.',
+      },
       { kind: 'write-code', language: 'python', prompt: 'Print the total of `price` and 3 for delivery.', above: 'price = 12', code: 'print(price)', solution: 'print(price + 3)', why: 'Delivery adds 3 to the price before the total is printed.', tests: [{ prints: '15' }, { when: { price: 6 }, prints: '9' }] },
     ] })
     assert.ok(draft.failed, draft.text)

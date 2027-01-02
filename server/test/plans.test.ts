@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import { sql } from 'drizzle-orm'
 import { keyOf } from '@syntax-platform/mcp/teach'
 import { setup } from './helpers.ts'
+import { introduction } from './introduction.ts'
 
 const text = (body: string) => ({ kind: 'text', input: { body } })
 const ask = (label: string) => ({ kind: 'choose-one', input: { prompt: `What does \`print("${label}")\` show?`, choices: [{ id: 'a', label }, { id: 'b', label: `"${label}"`, hint: 'The quotes only mark where the text starts and stops.' }], answer: 'a', why: `Only what is between the quotes shows: ${label}.` } })
@@ -10,7 +11,7 @@ const order = { kind: 'put-in-order', input: { prompt: 'Print them from A to C.'
 const finish = (word: string) => ({ kind: 'run-code', input: { prompt: `Finish the program, so that it shows \`${word}\`.`, language: 'python', code: 'print("___")', holes: [{ answer: word, others: [{ put: 'Bye', say: 'It showed `Bye`: what stands between the quotes is what comes out.' }] }], why: `\`print\` shows what stands between the quotes, and that is ${word}.` } })
 const gaps = finish('Hi')
 const pages = [ask('Hi'), ask('Bye'), text('`print` shows a line of text, and only what stands between the quotes, because the quotes just mark where the text starts and stops. Lines run in turn, from the top, so the first `print` in the program is the first line on the screen.'), order, gaps]
-const opening = [text('Python is a language for writing programs. A program is a list of instructions the computer follows, one line at a time. By the end you will write one that talks back.'), order, ask('Hi'), text('`print` shows a line of text, and only what stands between the quotes, because the quotes just mark where the text starts and stops. Lines run in turn, from the top, so the first `print` in the program is the first line on the screen.'), gaps]
+const opening = [introduction, order, ask('Hi'), text('`print` shows a line of text, and only what stands between the quotes, because the quotes just mark where the text starts and stops. Lines run in turn, from the top, so the first `print` in the program is the first line on the screen.'), gaps]
 const base = { subject: 'coding', topic: 'Python', learner: 'has never written code' }
 const plan = { ...base, level: 'beginner', key: keyOf('coding', 'beginner'), name: 'First Python', goal: 'Write a small program that talks back.', description: 'Write programs that talk back to you.', learn: ['Why it works', 'How to use it'], lessons: ['Make It Talk', 'Say Two Things'].map(name => ({ name, can: 'print a message', asks: 'Where did the quotes go?', teach: 'print and quotes', trap: 'the quotes show too', words: [] })) }
 
@@ -265,7 +266,7 @@ test('a page that goes on with the last program is saved whole, and follows when
   const { body: kept } = await send('/api/plans', { ...plan, ...answers, lessons: plan.lessons.slice(0, 1) })
   const lessons = `/api/plans/${kept.courseId}/lessons`
   const next = ({ kind: 'run-code', goesOn: true, add: 'name = "Ana"', change: [{ line: 1, to: 'print("Hi", 2 + 3)' }], input: { prompt: 'What does this program print?', mistakes: [{ entry: 'Hi 2 + 3', say: 'There are no quotes round 2 + 3, so Python works it out first.' }], why: 'Python works 2 + 3 out, and puts a space between the two.' } })
-  const nowhere = await send(lessons, { lessonId: 'make-it-talk', pages: [{ ...opening[0], goesOn: true }, ...opening.slice(1)] })
+  const nowhere = await send(lessons, { lessonId: 'make-it-talk', pages: [{ ...introduction, before: undefined, goesOn: true }, ...opening.slice(1)] })
   assert.match(nowhere.body.error, /Page 0 has "goesOn", and there is no page before it/)
 
   const broken = { ...gaps, input: { ...(gaps as any).input, code: 'print("___"' } }
@@ -313,7 +314,7 @@ test('every problem of a lesson comes at once, and a plan is its owner\'s alone'
   const { body: kept } = await send('/api/plans', plan)
   const lessons = `/api/plans/${kept.courseId}/lessons`
   const { body } = await send(lessons, { lessonId: 'make-it-talk', pages: [text('The JVM runs it.'), { kind: 'choose-one', input: { ...ask('Hi').input, why: undefined } }] })
-  assert.deepEqual(body.problems.map((problem: any) => [problem.at, problem.code]), [['pages', 'only-picks'], ['pages[0]', 'course-page'], ['pages[0]', 'word-unexplained'], ['pages[1].why', 'no-reason']])
+  assert.deepEqual(body.problems.map((problem: any) => [problem.at, problem.code]), [['pages', 'only-picks'], ['pages[0]', 'course-page'], ['pages[1].why', 'no-reason']])
   const other = (await connect('u2')).tokens.access_token
   assert.equal((await send(lessons, { lessonId: 'make-it-talk', pages: opening }, other)).status, 404)
   assert.equal((await send('/api/plans', { ...plan, courseId: kept.courseId }, other)).status, 404)
