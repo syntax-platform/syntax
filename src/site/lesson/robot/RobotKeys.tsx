@@ -35,7 +35,7 @@ export function RobotKeys({ talks, speaking, silent, tells, voice, onTalks, onAg
   }, [touched, talks])
   const turns = talks ? 'Mute' : 'Turn the Voice On'
   return (
-    <div className="sx-robot-keys" role="group" aria-label="Reading Aloud" data-quiet={quiet || undefined} data-tells={tells || undefined}
+    <div className="sx-robot-keys" role="group" aria-label="Voice" data-quiet={quiet || undefined} data-tells={tells || undefined}
       onPointerDown={event => { event.preventDefault(); setTouched(touched + 1) }}>
       <button type="button" aria-label={turns} title={turns} data-testid="robot-mute" data-speaking={speaking || undefined} onClick={onTalks}>
         <svg key={String(talks)} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
