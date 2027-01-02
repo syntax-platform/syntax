@@ -51,7 +51,7 @@ describe('a written solution', () => {
     expect(wrong()).toBe(-1)
     await press('Enter')
     expect(wrong()).toBe(1)
-    expect(said()).toMatch(/multiplies everything/)
+    expect(said()).toMatch(/Multiply both by/)
     expect(now()).toBe(lines()[1])
     type('0')
     expect(wrong()).toBe(-1)
