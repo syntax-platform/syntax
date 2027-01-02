@@ -3,7 +3,7 @@ import { shelfOf, SUBJECT_SHELVES, subtypeIn, subtypeOf, typeOf, wordsBeside } f
 import { courseOf, type Plan } from '../src/plan'
 
 describe('shelfOf', () => {
-  it.each([['Math', 'Math'], [' maths ', 'Math'], ['Data', 'Math'], ['English', 'English'], ['Physics', 'Science'], ['Coding', 'Computing']])('stands %s under %s', (subject, shelf) => {
+  it.each([['Math', 'Maths'], [' maths ', 'Maths'], ['Data', 'Maths'], ['MPM2D', 'Maths'], ['English', 'English'], ['Physics', 'Science'], ['Cell', 'Science'], ['Coding', 'Coding'], ['Computing', 'Coding']])('stands %s under %s', (subject, shelf) => {
     expect(shelfOf(subject)).toBe(shelf)
   })
 
@@ -16,12 +16,12 @@ describe('shelfOf', () => {
 describe('the subtype', () => {
   it('is read from the subject, and is blank when the subject names only a type or nothing known', () => {
     expect(['Algebra', 'python', 'HTML', 'Math', 'Computer Science', 'Beekeeping', null].map(subtypeOf)).toEqual(['Algebra', 'Python', 'Web Pages', null, null, null, null])
-    expect(['Algebra', 'python', 'Beekeeping', ' ', null].map(typeOf)).toEqual(['Math', 'Computing', 'Beekeeping', null, null])
+    expect(['Algebra', 'python', 'Beekeeping', ' ', null].map(typeOf)).toEqual(['Maths', 'Coding', 'Beekeeping', null, null])
   })
 
   it('is taken from a topic only when it plainly names one', () => {
     for (const [topic, subtype] of [['Python lists', 'Python'], ['JavaScript for beginners', 'JavaScript'], ['Linear algebra', 'Linear Algebra'], ['C++ pointers', 'C++'], ['Python and SQL', null], ['How computers think', null], ['Javanese', null]] as const) {
-      const found = subtypeIn('Math', topic) ?? subtypeIn('Computing', topic)
+      const found = subtypeIn('Maths', topic) ?? subtypeIn('Coding', topic)
       expect(found, topic).toBe(subtype)
     }
   })
@@ -29,8 +29,8 @@ describe('the subtype', () => {
   it('is what a planned course is filed under, and never one of another type', () => {
     const plan = (more: Partial<Plan>) => courseOf({ subject: 'maths', topic: 'Slopes', learner: 'x', name: 'Slopes', goal: 'x', knows: [], later: [], lessons: [], ...more }, []).subject
     expect(plan({ subtype: 'algebra' })).toBe('Algebra')
-    expect(plan({ subtype: 'Python' })).toBe('Math')
-    expect(plan({ subtype: 'Everything' })).toBe('Math')
+    expect(plan({ subtype: 'Python' })).toBe('Maths')
+    expect(plan({ subtype: 'Everything' })).toBe('Maths')
     expect(plan({ topic: 'Circles and angles' })).toBe('Geometry')
     expect(plan({ subject: 'history', topic: 'Rome' })).toBe('History')
   })

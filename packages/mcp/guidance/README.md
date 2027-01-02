@@ -18,12 +18,10 @@ Plain files. The server reads them when it starts, and hands each part out in th
 
 ## Add a Subject
 
-Add one file to `subjects/`, for example `history.md`. That is all it takes: new History courses can be made.
+Add one file to `subjects/`, for example `history.md`. New History courses can then be made. What a subject is stands in the one list, [lesson-types/subjects.ts](../../course/src/lesson-types/subjects.ts): its name, its topics, which of them a course can be about (`only`), and its lesson types. History is in it already. A subject that is not gets one entry there first.
 
 ```
 # History
-
-Only: the First World War, the Second World War (Hitler, D-Day)
 
 ## How a History Idea Climbs
 
@@ -44,7 +42,7 @@ Only: the First World War, the Second World War (Hitler, D-Day)
 4. For each rule, add one weak line and one better line, about a different topic each time, so nothing can be copied.
 5. Delete anything `general.md` already says, then read it aloud once.
 
-`Only:` and `## Topic:` can both be left out. `Only:` keeps a subject to some of its topics; what stands in brackets are other words for the same topic. Its lesson types, and what each is for, come from the one list, [offered.ts](../../course/src/offered.ts). A subject that list does not name gets the ones that serve every subject.
+`## Topic:` can be left out. What stands in brackets are other words for the same topic. A subject that no lesson type names gets the types that serve every subject.
 
 `cd packages/mcp && npm test` reads every file and says in plain words what is wrong with it.
 

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { closedType, mentions, subjectKey, type OpenSubject } from '../src/course-types.js'
+import { closedType, mentions, openSubject, subjectKey, type OpenSubject } from '../src/course-types.js'
 import { closedPlan } from '../src/plan.js'
 
 const open: OpenSubject[] = [
@@ -41,4 +41,12 @@ it('knows a subject by the names people and older plans give it', () => {
 
 it('finds a word whole, also with an s, and never inside another', () => {
   expect([mentions('Two lenses', ['lens']), mentions('Lightning', ['light']), mentions('World War Two', ['world war two']), mentions('C++ loops', ['c++'])]).toEqual([true, false, true, true])
+})
+
+it('opens a subject for the topics of the one list, each with its other words', () => {
+  const science = openSubject('science')
+  expect(science.only?.map(({ said }) => said)).toEqual(['biology', 'chemistry', 'optics', 'SNC2D'])
+  for (const topic of ['Mitosis', 'Balancing equations', 'How a lens works', 'Grade 10 science']) expect(closedPlan({ subject: 'science', topic }, [science]), topic).toBeNull()
+  expect(closedPlan({ subject: 'science', topic: 'The planets' }, [science])).not.toBeNull()
+  expect(openSubject('maths').only).toBeUndefined()
 })

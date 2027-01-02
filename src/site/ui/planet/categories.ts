@@ -1,3 +1,4 @@
+import { subjectNamed, SUBJECTS } from '@syntax-platform/course'
 import type { CourseCoverHue } from '../../library/libraryModel'
 
 /** Colour roles for a Planet, backed by Syntax cover hue tokens or custom mod colours. */
@@ -15,9 +16,9 @@ export interface PlanetColorRoles {
 export type PlanetCategorySource = 'builtin' | 'mod' | 'generated'
 
 export interface PlanetCategory {
-  /** Canonical lowercase slug id (e.g. 'math', 'computing'). */
+  /** Canonical lowercase slug id (e.g. 'maths', 'coding'). */
   id: string
-  /** Display name (e.g. 'Math', 'Computing'). */
+  /** Display name (e.g. 'Maths', 'Coding'). */
   name: string
   /** Two-letter uppercase initials drawn on the sphere (e.g. 'MA', 'CS'). */
   initials: string
@@ -71,7 +72,7 @@ export function hueColorRoles(hue: CourseCoverHue): PlanetColorRoles {
 /** Normalize a category id or subject name into a canonical lookup key. */
 export function normalizeCategoryKey(idOrName: string): string {
   const stripped = idOrName.trim().replace(/^subject:/i, '').trim()
-  return stripped
+  return subjectNamed(stripped) ?? stripped
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
@@ -128,8 +129,8 @@ function makeBuiltin(
 
 /** Built-in categories matching the subjects across Syntax courses and stats. */
 export const BUILTIN_CATEGORIES: readonly PlanetCategory[] = Object.freeze([
-  makeBuiltin('math', 'Math', 'MA', 'blue'),
-  makeBuiltin('computing', 'Computing', 'CS', 'violet'),
+  makeBuiltin('maths', SUBJECTS.maths.name, 'MA', 'blue'),
+  makeBuiltin('coding', SUBJECTS.coding.name, 'CS', 'violet'),
   makeBuiltin('logic', 'Logic', 'LO', 'rose'),
   makeBuiltin('data', 'Data', 'DA', 'amber'),
   makeBuiltin('physics', 'Physics', 'PH', 'sky'),

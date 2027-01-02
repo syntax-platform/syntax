@@ -17,7 +17,7 @@ describe('Planet category registry', () => {
   it('provides built-in categories with two-letter initials and cover hue tokens', () => {
     const names = BUILTIN_CATEGORIES.map(c => c.name)
     expect(names).toEqual(
-      expect.arrayContaining(['Math', 'Computing', 'Logic', 'Data', 'Physics', 'Science', 'Design', 'Systems']),
+      expect.arrayContaining(['Maths', 'Coding', 'Logic', 'Data', 'Physics', 'Science', 'Design', 'Systems']),
     )
     for (const cat of BUILTIN_CATEGORIES) {
       expect(cat.initials).toMatch(/^[A-Z0-9]{2}$/)
@@ -26,7 +26,7 @@ describe('Planet category registry', () => {
       expect(cat.colors.dark).toBe(`var(--sx-cov-${cat.hue}-ln)`)
       expect(cat.colors.rim).toBe(`var(--sx-cov-${cat.hue}-ln)`)
     }
-    expect(resolveCategory('math').name).toBe('Math')
+    expect(resolveCategory('math').name).toBe('Maths')
     expect(resolveCategory('subject:computing').initials).toBe('CS')
   })
 
@@ -85,7 +85,7 @@ describe('Planet category registry', () => {
     expect(resolveCategory('Robotics').source).toBe('generated')
 
     unregisterCategory('math')
-    expect(resolveCategory('math').name).toBe('Math')
+    expect(resolveCategory('math').name).toBe('Maths')
     expect(resolveCategory('math').source).toBe('builtin')
   })
 })

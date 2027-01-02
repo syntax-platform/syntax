@@ -1,5 +1,6 @@
-// Which subjects a new course can be made in (plan/DECISIONS.md N220). The list is what the MCP can teach: one Markdown
-// file for each in packages/mcp/guidance/subjects. The rules here are given it. Courses that exist open and change as before.
+// Which subjects a new course can be made in (plan/DECISIONS.md N220): those the MCP can teach, one Markdown file for each in
+// packages/mcp/guidance/subjects. The rules here are given them. Courses that exist open and change as before.
+import { SUBJECTS, type Subject, type SubjectKey } from './lesson-types/subjects.js'
 import { OTHER_SUBJECT, shelfOf } from './subjects.js'
 
 export interface OpenSubject {
@@ -8,6 +9,12 @@ export interface OpenSubject {
   name: string
   /** The only topics of it, each with the other words for it. Without any it is open whole. */
   only?: readonly { said: string; words: readonly string[] }[]
+}
+
+/** A subject as a course can be made in it, from the one list. */
+export function openSubject(key: SubjectKey): OpenSubject {
+  const { name, topics, courses = {}, only }: Subject = SUBJECTS[key]
+  return { key, name, ...(only ? { only: only.map(one => ({ said: courses[one] ? one : one.toLowerCase(), words: [one, ...courses[one] ?? topics[one] ?? []] })) } : {}) }
 }
 
 /** Whether a text has one of these words in it, whole, as one or as several. */
@@ -45,7 +52,7 @@ export function closedType(subject: string | null | undefined, about: string, op
   const names = new Intl.ListFormat('en-GB', { type: 'disjunction' }).format(open.map(({ name }) => `"${name}"`))
   if (!subject?.trim()) return { error: 'A course needs its subject first.', next: `Nothing was saved. Send "subject": ${names}. No other new course can be made for now.` }
   const found = openAs(subject, open)
-  const guarded = ['Math', 'Computing'].includes(shelfOf(subject)) && ELSEWHERE.test(about) && !USED_FOR.test(about) && !MADE_IN.test(about)
+  const guarded = ['Maths', 'Coding'].includes(shelfOf(subject)) && ELSEWHERE.test(about) && !USED_FOR.test(about) && !MADE_IN.test(about)
   if (!guarded && found.some(({ only }) => !only || only.some(({ words }) => mentions(about, words)))) return null
   const said = new Intl.ListFormat('en-GB').format(open.map(({ name, only }) => (only ? `${name} (only ${new Intl.ListFormat('en-GB', { type: 'disjunction' }).format(only.map(one => one.said))})` : name)))
   return {

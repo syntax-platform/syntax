@@ -1,7 +1,5 @@
 # Science
 
-Only: biology (cell, mitosis, cancer, osmosis, diffusion, tissue, organ, microscope, digestion, digestive, respiratory, circulatory, public health, medical imaging), chemistry (chemical, atom, ion, ionic, covalent, polyatomic, molecule, molecular, bonding, compound, acid, oxyacid, conservation of mass, periodic table, Bohr, Lewis diagram, balancing equations, reaction), optics (light, reflection, refraction, mirror, lens, magnification, human eye, ray diagram), SNC2D (grade 10 science)
-
 ## How a Science Idea Climbs
 
 - **What they can see or measure first, then the cause.** They watch the ice melt, read the thermometer, time the swing. Then the page says what made it happen.

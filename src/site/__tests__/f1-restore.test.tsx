@@ -61,7 +61,7 @@ describe('F1 item 6: The Library and phone strip arrows', () => {
     expect(states).toEqual(['all', 'in-progress', 'not-started', 'finished'])
 
     const types = new Set(all.map(c => typeOf(c.subject)))
-    expect([...types].sort()).toEqual(['Computing', 'Math', 'Science'])
+    expect([...types].sort()).toEqual(['Coding', 'Maths', 'Science'])
   })
 
   it('keeps three long names whole on a course card', () => {

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { checkCourse, craftProblems, craftProblemsAdded, mixChoices, spellOut, upgradeCourse, type CourseDoc, type PageDoc } from '../src/index.js'
 import { courseLessonTypes } from '../src/parts/index.js'
 import { workPage } from '../src/work/index.js'
-import { LESSON_TYPES, offeredOf } from '../src/offered.js'
+import { LESSON_TYPES, offeredOf } from '../src/index.js'
 
 const lessonTypes = courseLessonTypes()
 const read = (id: string, body = 'A loop runs its body again and again.') => ({ id, kind: 'text', say: 'Here is the next thing.', input: { body } }) as PageDoc

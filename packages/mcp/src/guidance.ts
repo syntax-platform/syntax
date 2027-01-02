@@ -1,7 +1,8 @@
 // All that Syntax tells an AI, read from the Markdown in guidance/ (its README says what is sent when). Nothing is copied
-// into code, so the files are the one place to change a word, and one more file in subjects/ is one more subject.
+// into code, so the files are the one place to change a word. A subject of the one list (packages/course/src/lesson-types/subjects.ts)
+// can be taught once it has a file in subjects/.
 import { readdirSync, readFileSync } from 'node:fs'
-import { ALL_OFFERED, mentions, typesFor, type LessonTypes, type Level, type Offers, type OpenSubject } from '@syntax-platform/course'
+import { ALL_OFFERED, mentions, openSubject, SUBJECTS as LISTED, typesFor, type LessonTypes, type Level, type Offers, type OpenSubject, type SubjectKey } from '@syntax-platform/course'
 import type { ActionName } from '@syntax-platform/course/actions'
 import { courseLessonTypes } from '@syntax-platform/course/parts'
 
@@ -49,15 +50,11 @@ export function readSubject(key: string, text: string, offers: Offers = ALL_OFFE
   const says = (problem: string) => void problems.push(`${name || `${key}.md`} ${problem}`)
   if (!/^[a-z]+(?:-[a-z]+)*$/.test(key)) says(`is in the file "${key}.md". Name the file with small letters and hyphens, like "film-history.md".`)
   if (!name) says('has no title. Start the file with "# " and the name of the subject.')
-  else if (name.toLowerCase().replace(/[^a-z]+/g, '-') !== key) says(`has the title "${name}", and its file is "${key}.md". Give both the same name.`)
 
-  let only: Subject['only']
-  for (const line of lines.slice(name ? 1 : 0)) {
-    const [, option, value = ''] = /^(Only): *(.*)$/i.exec(line) ?? []
-    if (!option) says(`has a line above its first heading that Syntax does not know: "${line.slice(0, 60)}". Only "Only:" stands there. Put the rest under a heading.`)
-    else if (!value) says(`says "${option}:" and nothing after it. Fill it in, or take the line out.`)
-    else only = topicsIn(value)
-  }
+  for (const line of lines.slice(name ? 1 : 0)) says(`has a line above its first heading: "${line.slice(0, 60)}". Put it under a heading. Which topics are open is said in lesson-types/subjects.ts.`)
+  const listed = Object.hasOwn(LISTED, key) ? openSubject(key as SubjectKey) : null
+  if (!listed) says(`is not a subject of Syntax yet. Add "${key}" to lesson-types/subjects.ts first.`)
+  else if (name && name !== listed.name) says(`has the title "${name}", and Syntax calls it "${listed.name}". Give both the same name.`)
 
   const isTopic = ({ heading }: Part) => /^topic\b/i.test(heading)
   const [order, ...rules] = parts.filter(part => !isTopic(part))
@@ -77,14 +74,14 @@ export function readSubject(key: string, text: string, offers: Offers = ALL_OFFE
   if (text.length > LONGEST.file) says(`is ${text.length} characters long. At most ${LONGEST.file}, because every word is read in the chat.`)
   if (order && order.text.length > LONGEST.order) says(`has ${order.text.length} characters under "## ${order.heading}". At most ${LONGEST.order}.`)
 
-  return { subject: { key, name, ...(only ? { only } : {}), order: order ?? { heading: '', text: '' }, rules, topics }, problems }
+  return { subject: { key, name, ...listed, order: order ?? { heading: '', text: '' }, rules, topics }, problems }
 }
 
 /** The subjects a new course can be made in: every file there is. */
 export const SUBJECTS: readonly Subject[] = filesIn('subjects').map(key => {
   const { subject, problems } = readSubject(key, read(`subjects/${key}.md`))
   // The rest of what is wrong stops the test and never the server.
-  if (!subject.name || !subject.order.text) throw new Error(problems.join('\n'))
+  if (!Object.hasOwn(LISTED, key) || !subject.order.text) throw new Error(problems.join('\n'))
   return subject
 })
 export const subjectOf = (key: string) => SUBJECTS.find(subject => subject.key === key)

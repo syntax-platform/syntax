@@ -21,7 +21,7 @@ coding workspace, which is the standard.
 | Put it where it goes | a point or a line whose place was worked out, a circuit, an order in which each needs the one before | `plot`, `logic-gates`, `put-in-order` |
 | Predict or judge | what will happen, or where the mistake is | `choose-one` |
 
-What is offered, to which subject and what for is one list, `packages/course/src/offered.ts`, and nowhere else. Types that have
+What a subject is, and where each type stands, for which grades, what for and whether it is offered, is one list, `packages/course/src/lesson-types/subjects.ts`, and nowhere else. Types that have
 ended go on opening in saved courses and are not worked on. A new way to answer is offered only when it is done.
 
 ## Making or remaking a type: two rooms
