@@ -18,7 +18,8 @@ export function Stage({ ground: [day, night], children }: { ground: readonly [da
   const [[wide, high], setSize] = useState([0, 0])
   const [seen, setSeen] = useState(false)
   useEffect(() => {
-    const el = frame.current!
+    const el = frame.current
+    if (!el || typeof ResizeObserver === 'undefined' || typeof IntersectionObserver === 'undefined') return
     const room = new ResizeObserver(() => setSize([el.clientWidth, el.clientHeight]))
     const sight = new IntersectionObserver(looks => setSeen(looks.at(-1)!.isIntersecting), { threshold: 0.6 })
     room.observe(el)
