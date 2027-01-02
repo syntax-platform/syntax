@@ -10,8 +10,8 @@ const Drawn = ({ latex, side }: { latex: string; side: 'left' | 'right' }) =>
 
 export function Steps({ text, moveOf }: {
   text: string
-  /** In a worked example the moves come one at a time: whether this one is the newest, or still to come. */
-  moveOf?: (step: number) => 'now' | 'later' | undefined
+  /** In a worked example the moves come one at a time: whether this one is the newest, came before it, or is still to come. */
+  moveOf?: (step: number) => 'now' | 'past' | 'later' | undefined
 }) {
   const steps = text.split('\n').flatMap(line => stepOf(line) ?? [])
   return (

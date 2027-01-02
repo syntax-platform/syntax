@@ -26,7 +26,11 @@ function blocksOf(moves: readonly string[]) {
 export function Worked({ text, onTurn }: { text: string; onTurn?: PageContext['onTurn'] }) {
   const moves = movesOf(text)!
   const { there, came } = useComing({ key: text, total: moves.length, onTurn })
-  const moveOf = (at: number) => (at >= there ? 'later' : at >= (came ?? 0) && (came !== null || there < moves.length) ? 'now' : undefined)
+  const moveOf = (at: number) => {
+    if (at >= there) return 'later'
+    if (came === null && there === moves.length) return undefined
+    return at >= (came ?? 0) ? 'now' : 'past'
+  }
   const root = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const stage = came !== null ? root.current?.closest('.sx-lesson-stage') : null

@@ -16,6 +16,15 @@ it('finds each word that is said where it stands, past a sum and a program', () 
   expect(row!.map(place => place?.bare.toString())).toEqual(['Put', 'x=3', 'then', 'add'])
 })
 
+it('follows the newest move of a worked example, and not the same words above it', () => {
+  const move = (when: string, sum: string, why: string) => `<li data-move="${when}"><span class="katex">${sum}</span><span class="katex">=4</span><span class="sx-step-note">${why}</span></li>`
+  const on = page(`<div class="sx-page-text"><div data-move="past"><p>Both sides are <span class="katex">y</span>.</p></div><ol>${move('past', 'x+1', 'take 1 from both sides')}${move('now', 'x', 'take 1 from both sides')}${move('later', 'y', 'take 1 from both sides')}</ol></div>`)
+  const places = placesOf(aloud('$x=4$ (take 1 from both sides)'), wordsOn(on)).flat()
+  const newest = on.querySelector('[data-move=now]')!
+  expect(places).toHaveLength(6)
+  expect(places.every(place => place && newest.contains(place.range.startContainer))).toBe(true)
+})
+
 it('goes round the sign in the program that a word names', () => {
   const on = page('<div class="sx-page-text"><p>The equals sign is in the brackets.</p><div class="sx-code-panel"><div class="sx-code-line"><span class="sx-code-number">1</span>a = (b == 2)</div></div></div>')
   const words = wordsOn(on), [row] = placesOf(aloud('The equals sign is in the brackets.'), words)

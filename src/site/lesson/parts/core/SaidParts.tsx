@@ -34,7 +34,7 @@ export function SaidParts({ parts, title, figure, picture, onTurn }: Props) {
   const words = (from: number, to: number) => parts.slice(from, to).map((part, at) => {
     const i = from + at
     return (
-      <button key={i} type="button" className="sx-said-part" data-leaves-enter="" data-coming={i >= there || undefined} data-came={(i >= first && i < there) || undefined} aria-pressed={i === read}
+      <button key={i} type="button" className="sx-said-part" data-leaves-enter="" data-coming={i >= there || undefined} data-move={came !== null && i < came ? 'past' : undefined} data-came={(i >= first && i < there) || undefined} aria-pressed={i === read}
         onClick={() => setRead(i)} onFocus={() => setRead(i)} onPointerEnter={event => { if (event.pointerType === 'mouse') setRead(i) }}>
         {heard(part)}
         <Rich text={part.say} />

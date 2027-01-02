@@ -4,8 +4,8 @@ import type { AloudSentence } from '@syntax-platform/course/aloud'
 export interface ScreenWord { text: string; range: Range; /** The word without the comma or full stop after it. */ bare: Range }
 
 const PARTS = '.sx-page-text, .sx-page-prompt'
-const BLOCK = 'p, li, h3, h4, td, th, blockquote, div'
-const SILENT = '.sx-page-title, .sx-code-panel, .sx-lesson-output, .sx-lesson-table, .sx-page-said, .sx-sr, .sx-sr-only, button:not(.sx-said-part), pre'
+const BLOCK = 'p, li, h3, h4, td, th, blockquote, div, .sx-step-note'
+const SILENT = '.sx-page-title, .sx-code-panel, .sx-lesson-output, .sx-lesson-table, .sx-page-said, .sx-sr, .sx-sr-only, button:not(.sx-said-part), pre, [data-move=past], [data-move=later]'
 const SUM = '.katex'
 
 export const textIn = (root: Element, silent?: string): Text[] => {
@@ -75,7 +75,8 @@ export function wordsOn(page: Element): ScreenWord[] {
   return words
 }
 
-const plain = (text: string) => text.replace(/\$[^$]+\$/g, '$').replace(/[*`\u2060_]/g, '').replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/\s+/g, '').toLowerCase()
+/** The reason beside a sum is written in brackets, and stands there without them. */
+const plain = (text: string) => text.replace(/\$[^$]+\$/g, '$').replace(/^\((?=.)|(.)\)(?=[.,;:!?]*$)/g, '$1').replace(/[*`\u2060_]/g, '').replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/\s+/g, '').toLowerCase()
 /** So many words of the page may be something the voice leaves out. */
 const LEFT_OUT = 60
 
