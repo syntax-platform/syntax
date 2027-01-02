@@ -52,6 +52,8 @@ const EASY = 2
 const LONG = 4
 /** What a page that is only a little too tall gives up, so that its last answer is in view and it need not scroll. */
 const DRAWN_IN = [EASY, 0, -2, -4]
+/** Keys are all there or they are no keys, so over them it gives up everything it has. */
+const DRAWN_KEYS = [...DRAWN_IN, -7, -TIGHT]
 /** The air under it there. A page that is too tall by no more than this gives it up, and does not scroll. */
 const LAST_AIR = 14
 /** How tall a graph is there. */
@@ -225,9 +227,14 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
       column.toggleAttribute('data-airy', as === 'airy')
       column.toggleAttribute('data-keyed', as === 'keyed')
       return over(size, high) <= 0
-    }) : over(EASY, 0) <= 0 || DRAWN_IN.some(size => {
+    }) : over(EASY, 0) <= 0 || (column.querySelector('.sx-pad') ? DRAWN_KEYS : DRAWN_IN).some((size, at, all) => {
       column.toggleAttribute('data-airy', false)
-      return over(size, 0) <= 0
+      for (let less = 0; less <= (all === DRAWN_KEYS && at === all.length - 1 ? ASKED : 0); less++) {
+        asks(less)
+        if (over(size, 0) <= 0) return true
+      }
+      asks(0)
+      return false
     })
     if (!fits) {
       column.setAttribute('data-airy', '')
