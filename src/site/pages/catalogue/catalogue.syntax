@@ -234,7 +234,7 @@
      "id": "science-simulation-1",
      "kind": "science-simulation",
      "input": {
-      "prompt": "Where is the image as tall as the arrow?",
+      "prompt": "How far from the lens is the arrow when its image is the same height?",
       "name": "geometric-optics",
       "screen": "lens",
       "set": {

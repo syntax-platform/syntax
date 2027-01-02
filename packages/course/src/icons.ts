@@ -6,7 +6,7 @@ import { shelfOf, type SubjectShelf } from './subjects.js'
 
 /** Each with what it is for. After the bar, words that say little by themselves, so they count only when nothing better does. */
 const ICONS = {
-  Math: {
+  Maths: {
     'crossing-lines': 'linear system, system of equations, systems, simultaneous equations, two lines, crossing lines, intersecting lines, intersection, substitution, elimination, where lines meet, break even',
     'rising-line': 'slope, slopes, equation of a line, linear equation, linear relation, linear function, straight line, line graph, rate of change, gradient, y mx b, first degree, lines, graphing lines | line, graph, linear',
     midpoint: 'midpoint, median, bisector, perpendicular bisector, right bisector, line segment, centroid, halfway',
@@ -107,7 +107,7 @@ const ICONS = {
     bolt: 'energy, power, work and energy, kinetic energy, electric power, conservation of energy',
     hammer: 'force, forces, newton, laws of motion, simple machines, lever, levers, building things, carpentry, tools | physics, motion',
   },
-  Computing: {
+  Coding: {
     loop: 'loop, loops, for loop, while loop, repeating, repeat, repeating code, iteration, iterate, range',
     'if-else': 'if, if else, conditional, conditionals, condition, conditions, decision, decisions, branching, boolean, booleans, true or false',
     function: 'function, functions, f x, domain, domain and range, parameters, return value, methods, method, inverse function, composing functions',
@@ -252,7 +252,7 @@ export const ICON_NAMES = Object.keys(wordsFor) as IconName[]
 export const isIcon = (name: unknown): name is IconName => typeof name === 'string' && Object.hasOwn(wordsFor, name)
 
 const OF_SUBJECT: Record<SubjectShelf, IconName> = {
-  Math: 'plus-minus', English: 'open-book', Science: 'flask', Computing: 'braces', History: 'landmark', Geography: 'globe',
+  Maths: 'plus-minus', English: 'open-book', Science: 'flask', Coding: 'braces', History: 'landmark', Geography: 'globe',
   Languages: 'translate', Arts: 'palette', Business: 'briefcase', Other: 'open-book',
 }
 

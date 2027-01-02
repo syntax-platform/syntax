@@ -98,9 +98,9 @@ const tidied = (simulations: Simulations) => <Sent extends Record<string, unknow
 
 /** Something a learner types or chooses under the picture, in the words of a learner. */
 export type Control = { name: string; label: string } & ({ unit: string; from: number; to: number } | { of: readonly string[] })
-export const controlsOfScreen = (screen: Screen, { goal, hide }: SimulationInput): Control[] => controlsIn(screen, goal, hide).flatMap((name): Control[] => {
+export const controlsOfScreen = (screen: Screen, { goal, hide, set }: SimulationInput): Control[] => controlsIn(screen, goal, hide).flatMap((name): Control[] => {
   const thing = screen.set![name]!
-  const said = { name, label: nameOf(thing).replace(/^the (.)/, (_, letter: string) => letter.toUpperCase()) }
+  const said = { name, label: (thing.called?.({ ...screen.starts, ...set }) ?? nameOf(thing)).replace(/^the (.)/, (_, letter: string) => letter.toUpperCase()) }
   return thing.kind === 'number' ? [{ ...said, unit: thing.unit.trim(), from: thing.from, to: thing.to }] : thing.kind === 'choice' ? [{ ...said, of: thing.of }] : []
 })
 
@@ -146,7 +146,7 @@ export function simulationFor({ simulations, advice, ...own }: OfSubject) {
       everyNote: input => goalsOf(input).map(({ thing, wanted }) => missInWords(thing, wanted, thing.kind === 'number' ? thing.from : thing.kind === 'choice' ? [...thing.of].sort((a, b) => b.length - a.length)[0]! : thing.kind === 'sum' ? thing.like : false)),
     },
     advice: [
-      'At most one in a lesson. The prompt asks for something they work out before they touch it, never "drag until it fits".',
+      'At most one in a lesson. The prompt asks for something they work out before they touch it, never "drag until it fits". It asks for the same thing that is set, such as how far away the pencil is, and not for what follows from it.',
       '"goal" holds what the prompt asks for, by the names its screen lists. Ask for whole numbers where you can. For "about", give a span: { "from": 33, "to": 38 }.',
       advice,
       '"set" does what is only preparation, and never opens at the goal.',

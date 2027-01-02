@@ -29,7 +29,7 @@ type Said = string
 /** One thing about a simulation that has a value: the slope of the line, the liquid in the beaker, whether the laser is on.
  *  `put` sets it, `look` reads it. What a hand on the screen can change has a `look`, so that a goal can ask for it; null
  *  is that it is not there yet, such as the median of no numbers. */
-interface Ways<Value> { says: Said; put?(inside: Inside, value: Value): void; look?(inside: Inside): Value | null }
+interface Ways<Value> { says: Said; /** What its control is called, where that depends on what the lesson set. */ called?(set: Readonly<Record<string, unknown>>): string; put?(inside: Inside, value: Value): void; look?(inside: Inside): Value | null }
 export type Thing =
   | ({ kind: 'switch' } & Ways<boolean>)
   | ({ kind: 'number'; from: number; to: number; whole: boolean; unit: string; /** How far off still counts, for a hand that cannot stop on a hundredth. */ near: number } & Ways<number>)
@@ -41,12 +41,12 @@ type Put<Value> = (inside: Inside, value: Value) => void
 type Look<Value> = (inside: Inside) => Value | null
 /** What is read but not set needs no `put`. */
 const NOTHING = undefined
-interface Reading { look?: Look<number>; unit?: string; near?: number }
+interface Reading { look?: Look<number>; unit?: string; near?: number; called?(set: Readonly<Record<string, unknown>>): string }
 
 /** On or off, said as what is true when it is on: "the laser is on". */
 export const onOff = (says: Said, put?: Put<boolean>, look?: Look<boolean>): Thing => ({ kind: 'switch', says, put, look })
 /** A whole number from one to another, said as what it is: "the angle of the laser". */
-export const count = (from: number, to: number, says: Said, put?: Put<number>, { look, unit = '', near = 0 }: Reading = {}): Thing => ({ kind: 'number', from, to, whole: true, says, put, look, unit, near })
+export const count = (from: number, to: number, says: Said, put?: Put<number>, { look, unit = '', near = 0, called }: Reading = {}): Thing => ({ kind: 'number', from, to, whole: true, says, called, put, look, unit, near })
 /** Any number from one to another. */
 export const amount = (from: number, to: number, says: Said, put?: Put<number>, { look, unit = '', near = 0.01 }: Reading = {}): Thing => ({ kind: 'number', from, to, whole: false, says, put, look, unit, near })
 /** Whole numbers, each from one to another, and no more than `most` of them. */

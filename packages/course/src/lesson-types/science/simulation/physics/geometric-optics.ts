@@ -21,7 +21,7 @@ const distance = count(40, 220, 'the distance of the object', ({ model }, cm) =>
   }
   // The largest glass there is, so the rays land on it.
   model.optic.diameterProperty.value = model.optic.diameterProperty.range.max
-}, { look: at => Math.abs(pair(at).object.positionProperty.value.x), unit: ' cm', near: 2 })
+}, { look: at => Math.abs(pair(at).object.positionProperty.value.x), unit: ' cm', near: 2, called: ({ object }) => `The ${object}'s distance` })
 const starts = { object: 'arrow', distance: 170, rays: 'principal', labels: false }
 /** PhET is told how round the glass is: as many cm as the focal length for a lens, and twice as many for a mirror. */
 const focal = (times: number) => count(40, 120, 'the focal length (from the middle to each F)', ({ model }, cm) => { model.optic.indirectFocalLengthModel.radiusOfCurvatureMagnitudeProperty.value = cm * times }, { look: ({ model }) => { const far = Math.abs(model.optic.focalLengthProperty.value); return far < AT_ONCE_NOWHERE ? far : null }, unit: ' cm', near: 2 })
@@ -85,6 +85,8 @@ const bench = (right: number): Stage => ({
     const dressed = (part: Inside['view']) => {
       if (part.lineWidth !== undefined && part.stroke) part.lineWidth = px * (part.stroke === ray || part.stroke === two ? 2.5 : part.stroke === theirs.mirrorReflectiveCoatingColorProperty ? 4 : 1.5)
       if (part.image?.height > 400) part.image = framed(part.image, one, ink)
+      // A line through the whole picture that says nothing.
+      if (part.stroke === theirs.verticalAxisStrokeProperty && part.opacity < 1) part.visible = false
       // The arrows that say it can be dragged.
       if (asMade(part).fill === GREEN) { part.fill = one; part.stroke = null }
       part.children.forEach(dressed)
@@ -92,8 +94,10 @@ const bench = (right: number): Stage => ({
     dressed(drawn)
     for (const scene of names.children) scene.children.forEach((name: Inside['view']) => {
       if (!name.visible || !name.opacity) return
-      // PhET puts a pale box behind it, which rubs out the rays.
-      name.children[0].fill = null
+      // PhET's pale box behind it is larger than the letter, and rubs out the rays.
+      const [ground, words] = name.children
+      ground.fill = paper
+      ground.setRectBounds(words.bounds.eroded(1))
       const size = px * LETTER / 12, { centerX, top } = name
       if (Math.abs(name.getScaleVector().x - size) < 0.001) return
       name.setScaleMagnitude(size)
