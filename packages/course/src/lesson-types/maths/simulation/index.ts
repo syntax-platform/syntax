@@ -17,7 +17,7 @@ import { unitRates } from './number/unit-rates.js'
 
 export const mathsSimulation = simulationFor({
   kind: 'maths-simulation',
-  name: 'Maths Simulation',
+  name: 'Math Simulation',
   purpose: 'The learner works a value out on paper, then changes a line, a balance or a set of data until it has that value.',
   simulations: {
     // Graphs

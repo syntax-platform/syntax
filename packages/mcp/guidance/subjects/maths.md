@@ -1,13 +1,13 @@
-# Maths
+# Math
 
-## How a Maths Idea Climbs
+## How a Math Idea Climbs
 
 - **On a picture first.** It is shown done on a graph or a drawing, then a step of it is theirs there, and only then is it all in letters.
 - **Easy numbers first, then numbers that don't come out by eye**, so a guess can't pass.
 - **One thing on the screen the whole lesson**: the same parabola, the same two lines. A story only where the question needs one, at their level: two phone plans, a split investment, a boat against the current.
 - **Simple means clear and one step at a time, never easier maths.** End on a question their test would ask.
 
-## Rules for Maths
+## Rules for Math
 
 - **A graph above a question never shows its answer**, unless reading the graph is the lesson. Ask for both numbers of a point.
 - **Set a sum out as a sum**: every step alone on its line between $ signs, never inside a sentence. Put the part that changes in `\mark{}` and it gets a colour: `$5 \times \mark{w} = 40$`.
@@ -19,7 +19,7 @@
 {"kind": "introduction", "title": "What Is a Parabola?", "before": [{"plot": {"x": {"min": 0, "max": 10}, "y": {"min": 0, "max": 5}, "curves": [{"formula": "-0.16 * (x - 5)^2 + 4"}]}}], "case": "Throw a ball to a friend 10 metres away. It rises to about 4 metres, then falls into their hands.", "what": "That path is a parabola. Its equation has an $x^2$ in it, which makes it curve. Bridges and satellite dishes have the same shape, and it finds the highest or lowest point of anything that rises and falls.", "course": "By the end, you'll look at a parabola on a graph and write its equation, which is what your unit test asks. We start with the simplest one, $y = x^2$, and move it one way at a time."}
 ```
 
-## A Whole Maths Lesson
+## A Whole Math Lesson
 
 From the middle of a grade 10 course (Ontario MPM2D). The lesson before graphed $y = x^2$. Nothing is easier than their textbook: the last question is one from their unit test. Each line is one page, as you send it.
 

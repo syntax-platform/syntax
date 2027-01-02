@@ -19,8 +19,8 @@ export interface Subject {
 
 export const SUBJECTS = {
   maths: {
-    name: 'Maths',
-    also: ['math', 'mathematics'],
+    name: 'Math',
+    also: ['maths', 'mathematics'],
     topics: {
       Arithmetic: ['fractions', 'decimals', 'percentages', 'ratios', 'long division', 'times tables'],
       Algebra: ['equations', 'inequalities', 'polynomials', 'quadratics', 'factoring', 'factorising', 'linear systems'],
@@ -215,7 +215,7 @@ export const LESSON_TYPES: Readonly<Record<string, Line>> = {
   'change-and-see': { subject: 'maths', topic: 'Algebra', levels: SCHOOL, ended: 'Sliders are moved until the goal is met.', instead: 'keypad for the number that meets the goal' },
   'choose-points': { subject: 'maths', topic: 'Graphs', levels: SCHOOL, ended: 'Points are pressed until the right ones are found.', instead: 'keypad for the number at that point' },
   'choose-many': { subject: 'core', topic: 'Facts', levels: EVERYONE, ended: 'Boxes are ticked until the right ones are found.', instead: 'keypad or choose-one' },
-  'build-from-tiles': { subject: 'core', topic: 'Lines of Maths and Code', levels: EVERYONE, ended: 'The pieces of the answer are on the screen.', instead: 'keypad, where the whole line is written' },
+  'build-from-tiles': { subject: 'core', topic: 'Lines of Math and Code', levels: EVERYONE, ended: 'The pieces of the answer are on the screen.', instead: 'keypad, where the whole line is written' },
   'match-pairs': { subject: 'core', topic: 'Facts', levels: EVERYONE, ended: 'The last pairs answer themselves.', instead: 'keypad or choose-one' },
   'fill-gaps': { subject: 'core', topic: 'Facts', levels: EVERYONE, ended: 'The words of the answer are on the screen.', instead: 'keypad or choose-one, or write-code for code' },
   'solve-clues': { subject: 'core', topic: 'Logic', levels: EVERYONE, ended: 'Things are moved until the clues are met.', instead: 'keypad or put-in-order' },

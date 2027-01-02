@@ -3,7 +3,7 @@ import { closedType, mentions, openSubject, subjectKey, type OpenSubject } from 
 import { closedPlan } from '../src/plan.js'
 
 const open: OpenSubject[] = [
-  { key: 'coding', name: 'Coding' }, { key: 'maths', name: 'Maths' },
+  { key: 'coding', name: 'Coding' }, { key: 'maths', name: 'Math' },
   { key: 'science', name: 'Science', only: [{ said: 'optics', words: ['optics', 'light', 'ray diagram'] }] },
 ]
 

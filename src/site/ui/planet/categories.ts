@@ -18,7 +18,7 @@ export type PlanetCategorySource = 'builtin' | 'mod' | 'generated'
 export interface PlanetCategory {
   /** Canonical lowercase slug id (e.g. 'maths', 'coding'). */
   id: string
-  /** Display name (e.g. 'Maths', 'Coding'). */
+  /** Display name (e.g. 'Math', 'Coding'). */
   name: string
   /** Two-letter uppercase initials drawn on the sphere (e.g. 'MA', 'CS'). */
   initials: string

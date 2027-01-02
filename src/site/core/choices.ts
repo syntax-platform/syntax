@@ -77,7 +77,7 @@ export const LABS = {
   planProblems: {
     id: 'planProblems',
     title: 'Problems With a Plan',
-    description: 'Maths problems on a graph with a numbered plan: first solved for you, then a line at a time, then on your own.',
+    description: 'Math problems on a graph with a numbered plan: first solved for you, then a line at a time, then on your own.',
     rollout: 'opt-in',
   },
   assignments: {

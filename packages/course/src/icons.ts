@@ -6,7 +6,7 @@ import { shelfOf, type SubjectShelf } from './subjects.js'
 
 /** Each with what it is for. After the bar, words that say little by themselves, so they count only when nothing better does. */
 const ICONS = {
-  Maths: {
+  Math: {
     'crossing-lines': 'linear system, system of equations, systems, simultaneous equations, two lines, crossing lines, intersecting lines, intersection, substitution, elimination, where lines meet, break even',
     'rising-line': 'slope, slopes, equation of a line, linear equation, linear relation, linear function, straight line, line graph, rate of change, gradient, y mx b, first degree, lines, graphing lines | line, graph, linear',
     midpoint: 'midpoint, median, bisector, perpendicular bisector, right bisector, line segment, centroid, halfway',
@@ -252,7 +252,7 @@ export const ICON_NAMES = Object.keys(wordsFor) as IconName[]
 export const isIcon = (name: unknown): name is IconName => typeof name === 'string' && Object.hasOwn(wordsFor, name)
 
 const OF_SUBJECT: Record<SubjectShelf, IconName> = {
-  Maths: 'plus-minus', English: 'open-book', Science: 'flask', Coding: 'braces', History: 'landmark', Geography: 'globe',
+  Math: 'plus-minus', English: 'open-book', Science: 'flask', Coding: 'braces', History: 'landmark', Geography: 'globe',
   Languages: 'translate', Arts: 'palette', Business: 'briefcase', Other: 'open-book',
 }
 

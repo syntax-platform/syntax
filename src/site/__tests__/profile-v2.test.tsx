@@ -229,7 +229,7 @@ describe('Profile: the head with its banner, the figures, 3D planets and tilted 
     // and no ring handles (owner, 2026-12-13).
     expect(document.querySelector('.sx-orbit-planet-btn.is-dimmed')).toBeNull()
     expect(screen.queryAllByTestId(/^profile-ring-/)).toHaveLength(0)
-    expect(screen.getByTestId('profile-planet-tooltip-maths').textContent).toBe('Maths: 2 lessons')
+    expect(screen.getByTestId('profile-planet-tooltip-maths').textContent).toBe('Math: 2 lessons')
     expect(hinted()).toBe('subject:math')
 
     fireEvent.pointerLeave(mathPlanet, { pointerType: 'mouse' })
@@ -283,7 +283,7 @@ describe('Profile: the head with its banner, the figures, 3D planets and tilted 
   it('renders every studied category and updates Planet labels when a mod registers', () => {
     mockMatchMedia({ phone: true })
     const subjects = [
-      'Maths', 'Coding', 'Logic', 'Data', 'Physics', 'Science',
+      'Math', 'Coding', 'Logic', 'Data', 'Physics', 'Science',
       'Design', 'Systems', 'General', 'Astronomy', 'Biology', 'Geology',
     ]
     for (const [index, subject] of subjects.entries()) {

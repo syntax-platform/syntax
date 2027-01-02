@@ -32,7 +32,7 @@ const YEAR_CHOICES: readonly CapsuleChoice<string>[] = [
 ]
 
 const SUBJECT_CHOICES: readonly CapsuleChoice<string>[] = [
-  'Maths', 'Physics', 'Chemistry', 'Biology', 'Coding', 'Music', 'Writing', 'History',
+  'Math', 'Physics', 'Chemistry', 'Biology', 'Coding', 'Music', 'Writing', 'History',
 ].map(name => ({ value: name.toLowerCase(), label: name }))
 
 const PERIOD_CHOICES: readonly CapsuleChoice<string>[] = [

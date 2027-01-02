@@ -1,5 +1,5 @@
-// The subject of a course and its topic. An author writes one word, its subject, and may write any: a subject ("Maths") or
-// something narrower ("Algebra"). This says which subject a word belongs to, so "Math" and "Algebra" are found together, and
+// The subject of a course and its topic. An author writes one word, its subject, and may write any: a subject ("Math") or
+// something narrower ("Algebra"). This says which subject a word belongs to, so "Maths" and "Algebra" are found together, and
 // which topic it names. A topic is only ever one from the list; anything else has none, and the screen says Unknown.
 import { SUBJECTS, type Subject, type SubjectKey } from './lesson-types/subjects.js'
 

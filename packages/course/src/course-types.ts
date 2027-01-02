@@ -52,7 +52,7 @@ export function closedType(subject: string | null | undefined, about: string, op
   const names = new Intl.ListFormat('en-GB', { type: 'disjunction' }).format(open.map(({ name }) => `"${name}"`))
   if (!subject?.trim()) return { error: 'A course needs its subject first.', next: `Nothing was saved. Send "subject": ${names}. No other new course can be made for now.` }
   const found = openAs(subject, open)
-  const guarded = ['Maths', 'Coding'].includes(shelfOf(subject)) && ELSEWHERE.test(about) && !USED_FOR.test(about) && !MADE_IN.test(about)
+  const guarded = ['Math', 'Coding'].includes(shelfOf(subject)) && ELSEWHERE.test(about) && !USED_FOR.test(about) && !MADE_IN.test(about)
   if (!guarded && found.some(({ only }) => !only || only.some(({ words }) => mentions(about, words)))) return null
   const said = new Intl.ListFormat('en-GB').format(open.map(({ name, only }) => (only ? `${name} (only ${new Intl.ListFormat('en-GB', { type: 'disjunction' }).format(only.map(one => one.said))})` : name)))
   return {

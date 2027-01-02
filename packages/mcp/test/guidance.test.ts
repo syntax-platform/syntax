@@ -102,6 +102,6 @@ it('describes every tool, names only tools there are, and never shouts', () => {
 })
 
 it('finds a subject by its file', () => {
-  assert.equal(subjectOf('maths')?.name, 'Maths')
+  assert.equal(subjectOf('maths')?.name, 'Math')
   assert.equal(subjectOf('guitar'), undefined)
 })

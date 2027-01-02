@@ -45,7 +45,7 @@ import {
 export interface StudiedCategoryPlanet {
   /** Canonical normalized category id (e.g. 'maths', 'coding'). */
   categoryId: string
-  /** Display name (e.g. 'Maths', 'Coding'). */
+  /** Display name (e.g. 'Math', 'Coding'). */
   name: string
   /** Total lessons finished in this category. */
   lessons: number
