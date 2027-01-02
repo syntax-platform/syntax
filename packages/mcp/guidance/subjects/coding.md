@@ -25,6 +25,8 @@ JavaScript, Java and SQL climb the same way: output and values first, then choos
 - **A program is on the screen before they write one.** First they say what it shows, then change one line, and only then write their own. A call they must write has run on an earlier page, with what it gives.
 - **A line that changes a value is new the first time.** `guess = guess + 1` looks like a sum that can't be true. Show it with real values: "`guess` is 2. Python works out `guess + 1` first, and that is 3. Then it keeps 3 under the name `guess`."
 - **Every program runs, and prints exactly what you say it prints.** Run it in your head line by line, and write the output down before the question.
+- **A program on a page runs as it stands.** `while total < 100:` needs `total = 0` above it, and the page says why: Python checks `total` before anything is added, so it must hold a number already.
+- **The page that first shows a word of code says what it did here**, with this program's values: "`temp` is 15, so `temp < 10` is false and Python skips `Coat`. `elif` is short for "else if": Python looks at it only when the `if` above was not true."
 - **Keep apart the code, the value it makes, and what shows on screen.** `"5" + "5"` makes `"55"`, and `print` shows `55` without quotes.
 - **A reply traces only the lines the answer turns on**, with their real values: "`age` is 15, so `age >= 16` is false, and the `else` line runs."
 - **Show the real error message**, the line it points to, and the smallest change that fixes it.

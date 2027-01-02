@@ -317,7 +317,7 @@ export const courseOf = (plan: Plan, lessons: LessonDoc[]) => ({
 
 const SAYS_LEARN = /^what (?:you(?:'|’)ll|you will) learn/i
 /** The first lesson of a course with the page of what it teaches, made from the lines the person agreed to: after the
- *  page that says what the subject is, in words or on a program, or first. A page the AI wrote of it gives way to this one. A lesson that is one
+ *  page that says what the subject is, in words or on a program, which a first try may come before, or first. A page the AI wrote of it gives way to this one. A lesson that is one
  *  workspace has no room for it. */
 /** A line of what they will learn as it stands on the page: its first sentence, which a chat often follows with the
  *  answer, with no bold and no full stop. */
@@ -334,7 +334,8 @@ export function withLearned(plan: Pick<Plan, 'learn'>, lesson: LessonDoc): Lesso
   const page = { id: 'what-you-learn', kind: 'text', input: { title: LEARN_TITLE, body: plan.learn.map(line => `- ${dollarsSaid(learnLine(line))}`).join('\n') } }
   const own = lesson.pages.findIndex(one => one.kind === 'text' && SAYS_LEARN.test(String((one.input as { title?: unknown })?.title ?? '')))
   const pages = lesson.pages.filter((_, n) => n !== own)
-  const at = ['text', 'read-code'].includes(pages[0]?.kind ?? '') ? 1 : 0
+  // After the page that says what the subject is: the first, or the second when the course opens on a try.
+  const at = pages.slice(0, 2).findIndex(one => ['text', 'read-code'].includes(one.kind)) + 1
   const ids = new Set(pages.map(one => one.id))
   if (ids.has(page.id)) page.id = `what-you-learn-${ids.size}`
   return { ...lesson, pages: [...pages.slice(0, at), page, ...pages.slice(at)] }
@@ -739,6 +740,10 @@ export const lessonFixes = {
   'same-reason': 'Say why this answer is right, with what stands on this page.',
   'clues-in-english': 'Syntax reads and writes clues in English only. Send this page whole as another lesson type: {asks}.',
   'nothing-to-see': 'Say in words what it would show. The only figures a page can hold are code and bars.',
+  'no-graph': 'Put the lines above the question where they have worked out the place, and ask what it means there: "before": [{"plot": {"x": {"min": 0, "max": 10, "label": "x"}, "y": {"min": 0, "max": 10, "label": "y"}, "curves": [{"name": "a", "formula": "x + 1", "label": "First", "color": "blue"}, {"name": "b", "formula": "2x - 1", "label": "Second", "color": "orange"}]}}]. Use the lesson\'s own lines.',
+  'input-unseen': 'Show a program with `input()` on a page before this one, and what happens when it runs: "The program stops and waits. You type 5, and `guess` holds the text \"5\"." Then ask.',
+  'first-lesson-crowded': 'Keep `print` and the one thing this lesson is about, and leave the others to the next lessons. A lesson may do less than its plan says.',
+  'points-back': 'Say what they did, with its real values: "You put in 2, and both lines gave 3."',
 } as const
 type LessonCode = keyof typeof lessonFixes
 
@@ -851,6 +856,28 @@ function readingRuns(pages: readonly PageDoc[]): PageDoc[][] {
 const tooManyEquations = (equations: readonly string[]) => equations.length > 2 || equations.filter(one => one.replace(/\s/g, '').length > 5).length > 1
 
 /** What Syntax sees in a new lesson that only the plan can show: words nobody explained, and lessons that all go the same way. */
+/** Words that are about lines on a graph, which a lesson shows. */
+const LINES_MEET = /\bpoints? of intersection\b|\bintersect(?:s|ion)?\b|\blines? (?:cross|meet)\b|\bwhere (?:the|two|both) lines\b|\bslope\b|\by-intercept\b|\bgradient\b/i
+/** "In that example", "That worked": a page that points back instead of saying what happened. */
+const POINTS_BACK = /\b(?:in|from|with|like) (?:that|this|the last|the previous|the first) (?:example|question|problem|exercise|one)\b|(?<=^|[.!?]\s+)(?:that|this) (?:worked|works)\b/im
+/** Those new to code, who take in a first lesson slowly. */
+const NEW_TO_CODE = new Set<string>(['beginner', 'elementary', 'middle-school', 'high-school'])
+/** What a first lesson of code may use, for somebody who has never coded: print and one more thing. */
+const FIRST_THINGS = 2
+/** Every program a page shows or wants, and the code in its words. */
+const programsOn = (page: PageDoc) => {
+  const input = (page.input ?? {}) as Record<string, unknown>
+  const fenced = (text: unknown) => (typeof text === 'string' ? [...text.matchAll(/```\w*\n([\s\S]*?)```/g)].map(([, code]) => code!) : [])
+  const figures = (page.before ?? []).map(part => ('figure' in part ? (part.figure as { code?: unknown }).code : undefined))
+  return [input.code, input.solution, input.above, ...figures, ...fenced(input.body), ...fenced(input.prompt)].filter((one): one is string => typeof one === 'string').join('\n')
+}
+/** The things of a language a program uses: each call and each statement, and a name given a value. */
+const thingsIn = (code: string) => [
+  ...[...code.matchAll(/(?<![\w.])([a-z_]*[a-z]\w*)\s*\(/g)].map(([, name]) => `${name}()`).filter(call => !['if()', 'while()', 'elif()'].includes(call)),
+  ...[...code.matchAll(/^\s*(if|elif|else|for|while|def|return|import)\b/gm)].map(([, word]) => word!),
+  ...(/^\s*[A-Za-z_]\w*\s*=(?!=)/m.test(code) ? ['name = value'] : []),
+]
+
 export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | null, lesson: LessonDoc, extra: readonly PlannedWord[] = [], offers: Offers = ALL_OFFERED): Problem[] {
   const problems: Problem[] = []
   const add = (page: number | null, code: LessonCode, message: string) => void problems.push({ at: page === null ? 'pages' : `pages[${page}]`, code, message, fix: wordsFor(lessonFixes[code], offers) })
@@ -989,6 +1016,25 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
   if (makes?.some(kind => offers.get(kind)) && !pages.some(page => plan.subject === 'coding' ? worksWithCode(page) : makes.includes(page.kind))) {
     add(null, 'only-picks', plan.subject === 'coding' ? 'Give the learner a program to trace, change or write.' : 'The learner never writes any words themselves.')
   }
+  const shown = (page: PageDoc) => page.kind === 'plot' || !!page.before?.some(part => 'plot' in part)
+  if (plan.subject === 'maths' && !pages.some(shown)) {
+    const lines = pages.map(page => LINES_MEET.exec(proseOf(saidIn(page)))?.[0]).find(Boolean)
+    if (lines) add(null, 'no-graph', `This lesson says "${lines}", and no page shows the lines.`)
+  }
+  if (plan.subject === 'coding') {
+    const earlier = (course?.lessons ?? []).filter(one => one.id !== lesson.id).flatMap(one => one.pages)
+    const first = [...earlier, ...pages].findIndex(page => /\binput\s*\(/.test(programsOn(page)))
+    const page = first - earlier.length
+    if (page >= 0 && !isReading(pages[page]!) && pages[page]!.kind !== 'read-code') add(page, 'input-unseen', 'This asks about `input()`, and no page before it shows what `input()` does. Nobody can guess that it waits, or that it gives text.')
+  }
+  if (plan.subject === 'coding' && opening && NEW_TO_CODE.has(plan.level ?? 'beginner')) {
+    const things = [...new Set(pages.flatMap(page => thingsIn(programsOn(page))))]
+    if (things.length > FIRST_THINGS) add(null, 'first-lesson-crowded', `This first lesson uses ${things.map(thing => `\`${thing}\``).join(', ')}. Somebody who has never coded takes in \`print\` and one more thing in a first lesson.`)
+  }
+  pages.forEach((page, n) => {
+    const back = page.kind === 'text' ? POINTS_BACK.exec(proseOf(saidIn(page)))?.[0] : undefined
+    if (back) add(n, 'points-back', `"${back}" makes them look back for what is meant.`)
+  })
   pages.forEach((page, n) => {
     const seen = page.kind === 'plot' || page.before?.some(part => 'figure' in part) || (page.input as { figure?: unknown })?.figure
     const told = !seen && PICTURED.exec(proseOf(saidIn(page)))

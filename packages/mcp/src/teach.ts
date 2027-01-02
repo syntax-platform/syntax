@@ -222,7 +222,7 @@ export function explainAgain(plan: Pick<Plan, 'subject' | 'learner' | 'level'> &
     return said && said.length > 200 ? `${said.slice(0, 197)}...` : said
   }
   const after = (at: number) => (lesson.pages.slice(at).find(page => page.kind !== 'text')?.input as { prompt?: string } | undefined)?.prompt
-  const found = (at: number, said: string) => left?.get(at) ?? [...problems.filter(problem => pagesNamed([problem]).includes(at)).map(({ message, fix }) => `${message} ${fix}`), ...[answersNext(lesson.pages, at, said) ?? []].flat(), ...[unshownNext(lesson.pages, at) ?? []].flat(), ...[(NEW_TO_CODE.has(plan.level ?? 'beginner') ? unshownChange(lesson.pages, at) : null) ?? []].flat(), ...[opensCourse(said) ?? []].flat(), ...[at === 0 ? namesFirst(said) ?? storyDropped(said) ?? [] : []].flat()]
+  const found = (at: number, said: string) => left?.get(at) ?? [...problems.filter(problem => pagesNamed([problem]).includes(at)).map(({ message, fix }) => `${message} ${fix}`), ...[answersNext(lesson.pages, at, said) ?? []].flat(), ...[unshownNext(lesson.pages, at) ?? []].flat(), ...[(NEW_TO_CODE.has(plan.level ?? 'beginner') ? unshownChange(lesson.pages, at) : null) ?? []].flat(), ...[opensCourse(said) ?? []].flat(), ...[at === lesson.pages.findIndex(page => page.kind === 'text') ? namesFirst(said) ?? storyDropped(said) ?? [] : []].flat()]
   const planned = plan.lessons?.find(({ id }) => id === lesson.id)
   const replies = lesson.pages.flatMap((page, at) => {
     const all = repliesOn(page).map(({ reply, to, text }) => {

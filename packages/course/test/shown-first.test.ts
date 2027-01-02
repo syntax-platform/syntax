@@ -1,0 +1,44 @@
+import { expect, it } from 'vitest'
+import type { LessonDoc, PageDoc } from '../src/doc.js'
+import { checkPlan, lessonProblems, type PlanInput } from '../src/plan.js'
+
+const planned = (subject: string, topic: string) => {
+  const lesson = (name: string) => ({ name, can: 'do it', asks: 'Why does it work?', teach: 'it works', words: [], trap: 'a slip' })
+  const done = checkPlan({ subject, topic, learner: 'never did it', level: 'beginner', name: `Start ${topic}`, goal: 'Do it alone.', description: 'Work out a new case alone.', learn: ['One', 'Two'], lessons: [lesson('First Steps'), lesson('Next Steps')] } as PlanInput)
+  if (!done.ok) throw new Error(done.problems[0]!.message)
+  return done.plan
+}
+const text = (body: string) => ({ id: body.slice(0, 6), kind: 'text', input: { body } }) as PageDoc
+const program = (code: string, prompt = 'What does it show?') => ({ id: code.slice(0, 6), kind: 'choose-one', before: [{ figure: { type: 'code', language: 'python', code } }], input: { prompt, answer: 'a', choices: [{ id: 'a', label: 'Hi' }, { id: 'b', label: 'Bye', hint: 'x' }] } }) as PageDoc
+const reading = (code: string) => ({ id: 'read', kind: 'read-code', input: { language: 'python', code, notes: [] } }) as PageDoc
+const codes = (subject: string, topic: string, n: number, pages: PageDoc[], before: LessonDoc[] = []) => {
+  const plan = planned(subject, topic)
+  return lessonProblems(plan, { lessons: before }, { id: plan.lessons[n]!.id, name: 'x', pages }).map(({ at, code }) => `${at} ${code}`)
+}
+
+it('refuses a question about input() before any page shows it working', () => {
+  const asks = program('guess = input("Guess: ")\nprint(guess)')
+  expect(codes('coding', 'Python', 1, [program('print("Hi")'), asks])).toContain('pages[1] input-unseen')
+  expect(codes('coding', 'Python', 1, [reading('guess = input("Guess: ")\nprint(guess)'), asks])).not.toContain('pages[1] input-unseen')
+})
+
+it('keeps a first lesson of code to print and one more thing', () => {
+  const crowded = [program('print("Hi")'), program('name = input("Name? ")\nprint(int(name))')]
+  expect(codes('coding', 'Python', 0, crowded)).toContain('pages first-lesson-crowded')
+  expect(codes('coding', 'Python', 0, [program('print("Hi")'), program('name = "Sam"\nprint(name)')])).not.toContain('pages first-lesson-crowded')
+  expect(codes('coding', 'Python', 1, crowded)).not.toContain('pages first-lesson-crowded')
+})
+
+it('asks a lesson about lines that meet for a graph', () => {
+  const keypad = { id: 'k', kind: 'keypad', input: { prompt: 'Where do $y = x + 1$ and $y = 2x - 1$ cross? Give $x$.', sameAs: '2', form: 'number', whyRight: 'At $x = 2$ both give 3.' } } as PageDoc
+  const named = text('Both lines give 3 at $x = 2$, so they meet there. That place is the **point of intersection**.')
+  expect(codes('maths', 'Linear systems', 1, [keypad, named])).toContain('pages no-graph')
+  const drawn = { ...keypad, before: [{ plot: { x: { min: 0, max: 5 }, y: { min: 0, max: 5 }, curves: [{ name: 'a', formula: 'x + 1' }, { name: 'b', formula: '2x - 1' }] } }] } as PageDoc
+  expect(codes('maths', 'Linear systems', 1, [drawn, named])).not.toContain('pages no-graph')
+})
+
+it('marks a page that points back instead of saying what they did', () => {
+  expect(codes('coding', 'Python', 1, [program('print("Hi")'), text('In that example, the quotes were left off the screen.')])).toContain('pages[1] points-back')
+  expect(codes('coding', 'Python', 1, [program('print("Hi")'), text('That worked because Python read the line.')])).toContain('pages[1] points-back')
+  expect(codes('coding', 'Python', 1, [program('print("Hi")'), text('You found the one value that works in both lines.')])).not.toContain('pages[1] points-back')
+})

@@ -97,6 +97,9 @@ describe('checkPlan', () => {
     expect((withLearned({ learn: lines }, opening).pages.find(({ id }) => id === 'what-you-learn')!.input as { body: string }).body.split('\n')).toEqual(['- Why +20% then -20% does not return a price to its start', '- Why range(1, 5) stops at 4', '- How to make choices, like whether the player won or lost'])
     const program = { ...opening, pages: [{ id: 'code', kind: 'read-code', input: {} }, opening.pages[1]!] } as LessonDoc
     expect(withLearned(plan, program).pages.map(({ id }) => id)).toEqual(['code', 'what-you-learn', 'try'])
+    // A course that opens on a try has it after the page that names what they tried.
+    const tried = { ...opening, pages: [opening.pages[1]!, opening.pages[0]!, { id: 'next', kind: 'keypad', input: {} }] } as LessonDoc
+    expect(withLearned(plan, tried).pages.map(({ id }) => id)).toEqual(['try', 'what', 'what-you-learn', 'next'])
   })
 
   it('gives a new lesson an id no other lesson has', () => {

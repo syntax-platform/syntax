@@ -2,7 +2,7 @@
 
 A lesson in Syntax is something a person does. They try something, see what happens, and then a short page says what it was.
 
-An AI copies how an example sounds, and even the words of a rule, so there are few rules here, and the examples are about other topics on purpose.
+The examples are about other topics on purpose: write yours the same way, in your own words.
 
 ## The Core
 
@@ -25,21 +25,21 @@ Picture one person sitting next to you who has never seen this. Write what you'd
 
 ## How a Course Opens
 
-Only the first lesson of a new course opens like this, in 3 to 6 pages:
+Only the first lesson of a new course opens like this:
 
-1. **What it is, for them.** New to the subject: what it is in plain words, with one small real piece of it. Already know it and find it hard: what goes wrong for them, in their words, and what they'll be able to do at the end. Either way, stop before the part the lessons teach, and don't work out the answer they came to find.
-2. **What they will learn.** Syntax makes this page from "learn". Write none.
-3. **The first try.** From there it goes on like any lesson.
+1. **A first try**: a question about one small real piece of it, which they can answer with what they already have.
+2. **What it is, for them**: what they just did, its name, and what they'll be able to do at the end. Stop before the part the lessons teach.
+3. **What they will learn.** Syntax makes this page from "learn". Then it goes on like any lesson.
 
-Two first pages, on other topics:
+Two openings:
 
-> **What a Spreadsheet Is**
+> **1** (keypad): B1 holds 4, B2 holds 3, and B3 holds `=B1+B2`. What does B3 show? *7*
 >
-> A spreadsheet is a grid of boxes that does sums for you. Type 4 in one box, 3 in the box under it, and `=B1+B2` in a third. It shows 7, and if you change the 4 to 5, it shows 8 by itself.
+> **2, What a Spreadsheet Is**: B3 holds a sum, not a number, so it shows 7. Change the 4 to 5 and it shows 8 by itself. A spreadsheet is a grid of boxes that do your sums like that.
 
-> **Adding Fractions**
+> **1** (keypad): Ana eats $\frac{1}{2}$ of a pizza and Ben eats $\frac{1}{4}$ of it. How much of the pizza is gone? *3/4*
 >
-> $\frac{1}{5} + \frac{2}{5}$ is easy: it's $\frac{3}{5}$. But $\frac{1}{2} + \frac{1}{4}$ isn't $\frac{2}{6}$, which is what adding the tops and the bottoms gives. By the end of this lesson you'll add any two fractions, and know why that way works.
+> **2, Adding Fractions**: You needed no rule: half a pizza is two quarters. Adding the tops and the bottoms would give $\frac{2}{6}$, less than Ana ate alone. By the end you'll add any two fractions, and know why that way works.
 
 ## How a Lesson Goes
 

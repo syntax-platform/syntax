@@ -2,8 +2,7 @@
 
 ## How a Maths Idea Climbs
 
-- **Start from the question the idea answers**, when it has one: how long a candle burns, whether a ramp is too steep for a wheelchair. The letters then mean that thing. Drop the story once the symbols carry the idea, and give the last pages bare.
-- **Do it with numbers before you name it.** They work out two or three cases. The formula is then the short way to write what they already did.
+- **Start from the question the idea answers**, when it has one: how long a candle burns, whether a ramp is too steep for a wheelchair. The first try is that question with easy numbers, and the letters then mean that thing. Drop the story once the symbols carry the idea, and give the last pages bare.
 - **Easy numbers first, then numbers that do not come out by eye.** Early pages can be done in the head. Later ones need the method, so a guess cannot pass.
 - **Thing, then picture, then symbols on the same picture.** Things they count or measure, then the same things drawn, then the letters written on that drawing.
 - **Why it works, once with numbers, then for every case.** A proof is a page of its own, with something to do on it.
