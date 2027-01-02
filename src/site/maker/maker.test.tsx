@@ -2,12 +2,14 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { Result } from '../ai/types'
 import type { MakerProfileData } from '../create/space/createClient'
+import { forgetContributorsForTest } from './contributors'
 import { MakerName } from './MakerName'
 import { MakerWindow } from './MakerWindow'
 import { builder, closePerson, makerPerson, type Person } from './person'
 import { forgetProfilesForTest } from './profile'
 
-const list = vi.hoisted(() => vi.fn())
+const [list, call] = vi.hoisted(() => [vi.fn(), vi.fn()])
+vi.mock('../core/server', async real => ({ ...(await real<object>()), callServer: call, serverUrl: () => 'here' }))
 vi.mock('../create/space/createClient', async real => ({ ...(await real<object>()), listMakerPublishedCourses: list, subscribeMadeCourses: () => () => {} }))
 
 const ada = makerPerson({ id: 'ada', name: 'Ada', official: false })
@@ -20,7 +22,7 @@ async function press(person: Person) {
   await act(async () => { fireEvent.click(screen.getByTestId('maker-name')) })
 }
 
-beforeEach(() => { forgetProfilesForTest(); list.mockReset(); went.mockReset() })
+beforeEach(() => { forgetProfilesForTest(); forgetContributorsForTest(); call.mockReset(); call.mockResolvedValue({ ok: true, value: { contributors: [] } }); list.mockReset(); went.mockReset() })
 afterEach(() => { act(closePerson); cleanup() })
 
 it('opens at once with the name that was pressed, before anything has come', async () => {
@@ -64,12 +66,39 @@ it('says so when there is nobody, nothing, or no answer, and asks again', async 
   expect(await screen.findByTestId('maker-course')).toBeTruthy()
 })
 
-it('shows who makes Syntax by their updates, with a link to GitHub, and by the courses of Syntax', async () => {
+it('shows a name with no account plainly, with nobody\'s face, their updates and the courses of Syntax', async () => {
   answer({ ok: true, value: { maker: { id: 'syntax', name: 'Syntax', official: true }, courses: [course('clocks', 'Maths')] } })
   await press(builder('jacubDev'))
-  expect(screen.getByTestId('maker-profile').textContent).toContain('@jacubDev')
+  expect(screen.getByTestId('maker-name').textContent).toBe('jacubDev')
+  expect(screen.getByTestId('unknown-picture')).toBeTruthy()
+  expect(screen.queryByTestId('contributor-tag')).toBeNull()
   expect(screen.getAllByTestId('maker-update').length).toBeGreaterThan(0)
   expect(screen.getByTestId('maker-github').getAttribute('href')).toBe('https://github.com/jacubDev')
   expect(screen.getAllByTestId('maker-course')).toHaveLength(1)
   expect(list).toHaveBeenCalledWith('syntax')
+})
+
+it('gives a name on GitHub its @ and opens the account that is theirs, with the tag', async () => {
+  call.mockResolvedValue({ ok: true, value: { contributors: [{ github: 'JacubDev', maker: { id: 'ada', name: 'Ada', official: false } }] } })
+  answer({ ok: true, value: { maker: { id: 'ada', name: 'Ada', official: false, github: 'JacubDev' }, courses: [] } })
+  render(<><MakerName person={builder('jacubDev')} /><MakerWindow onNavigate={went} /></>)
+  const name = await screen.findByText('@jacubDev')
+  expect(screen.getByTestId('maker-name').getAttribute('href')).toBe('/maker/ada')
+  await act(async () => { fireEvent.click(name) })
+  expect(document.querySelector('.sx-maker-title')?.textContent).toBe('Ada')
+  expect(screen.getByTestId('contributor-tag').textContent).toBe('GitHub Contributor')
+  expect(screen.getAllByTestId('maker-update').length).toBeGreaterThan(0)
+  expect(screen.queryByTestId('maker-empty')).toBeNull()
+  expect(screen.queryByTestId('unknown-picture')).toBeNull()
+})
+
+it('asks again with the next name when nobody answered', async () => {
+  call.mockResolvedValue({ ok: false, why: 'offline', say: 'No.' })
+  const { unmount } = render(<MakerName person={builder('jacubDev')} />)
+  await waitFor(() => expect(call).toHaveBeenCalledTimes(1))
+  expect(screen.getByTestId('maker-name').textContent).toBe('jacubDev')
+  unmount()
+  await act(async () => {})
+  render(<MakerName person={builder('jacubDev')} />)
+  await waitFor(() => expect(call).toHaveBeenCalledTimes(2))
 })

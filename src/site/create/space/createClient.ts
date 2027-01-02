@@ -17,6 +17,8 @@ export interface MakerInfo {
   id: string
   name: string
   official: boolean
+  /** Their name on GitHub, if they help to make Syntax. */
+  github?: string | null
 }
 
 export interface MadeCourse {
@@ -517,13 +519,13 @@ export async function listMakerPublishedCourses(userId: string): Promise<Result<
     const [mine, makerReply] = await Promise.all([
       listMadeCourses(),
       serverUrl()
-        ? callServer<{ id: string; displayName: string | null; official: boolean }>('GET', '/api/maker')
+        ? callServer<{ id: string; displayName: string | null; official: boolean; github: string | null }>('GET', '/api/maker')
         : Promise.resolve(null),
     ])
     if (!mine.ok) return mine
     const maker: MakerInfo =
       makerReply && makerReply.ok
-        ? { id: makerReply.value.id, name: makerReply.value.displayName || account!.displayName || 'You', official: makerReply.value.official }
+        ? { id: makerReply.value.id, name: makerReply.value.displayName || account!.displayName || 'You', official: makerReply.value.official, github: makerReply.value.github }
         : { id: account!.uid ?? 'me', name: account!.displayName || 'You', official: false }
     return { ok: true, value: { maker, courses: mine.value.filter(item => item.listed) } }
   }

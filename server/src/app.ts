@@ -10,6 +10,7 @@ import { randomUUID } from 'node:crypto'
 import { Hono, type Context } from 'hono'
 import { authenticate, type AuthConfig, type Caller } from './auth.ts'
 import { listCommunityCourses } from './community.ts'
+import { listContributors } from './contributors.ts'
 import * as courses from './courses.ts'
 import { ACTIONS, codeOf, type ActionName } from '@syntax-platform/course/actions'
 import { forCaller } from '@syntax-platform/course/work/apart'
@@ -144,6 +145,7 @@ export function createApp(
     const release = await courses.readRelease(db, c.req.param('id'), raw === undefined ? undefined : Number(raw))
     return release ? c.json(release) : refuse(c, 404, 'This release is unavailable. Ask the maker for a current link.')
   })
+  app.get('/api/contributors', async c => c.json({ contributors: await listContributors(db) }))
   app.get('/api/makers/:makerId', async c => {
     const profile = await courses.readPublicProfile(db, c.req.param('makerId'))
     return profile ? c.json(profile) : refuse(c, 404, 'There is no maker with that id.')

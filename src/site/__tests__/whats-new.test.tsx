@@ -220,8 +220,8 @@ describe('the list of updates', () => {
 
   it('says who made it, folds the small fixes away as plain words, and opens what can be seen', () => {
     render(<UpdateTold change={{ id: 'x', name: 'Shelves', date: '2026-12-21', by: ['ada', 'lin'], changes: [{ title: 'Sort by Subject', text: 'Press Sort.', to: '/library' }], fixes: ['Search finds it.'] }} />)
-    expect(screen.getAllByTestId('whats-new-by')[0]!.textContent).toBe('@ada and @lin')
-    expect(screen.getAllByText('@lin')[0]!.closest('a')!.getAttribute('href')).toBe('https://github.com/lin')
+    expect(screen.getAllByTestId('whats-new-by')[0]!.textContent).toBe('ada and lin')
+    expect(screen.getAllByText('lin')[0]!.closest('a')!.getAttribute('href')).toBe('https://github.com/lin')
     expect(screen.getByText('Sort by Subject').closest('a')!.getAttribute('href')).toBe('/library')
     const fixes = screen.getByTestId('whats-new-fixes') as HTMLDetailsElement
     expect(fixes.open).toBe(false)
@@ -251,7 +251,7 @@ it('makes a button only of words that were cut off, and shows the rest when it i
 
 it('names who made each change at that change, and opens a new course from its row', () => {
   render(<UpdateTold change={{ id: 'x', date: '2026-12-24', name: 'Two', by: ['ada'], changes: [{ title: 'Hers', text: 'One.' }, { title: 'Clocks', course: 'sample-modular-clocks', by: ['lin'] }], fixes: ['Mended.'] }} />)
-  expect(screen.getAllByTestId('whats-new-by').map(by => by.textContent)).toEqual(['@ada', '@lin'])
+  expect(screen.getAllByTestId('whats-new-by').map(by => by.textContent)).toEqual(['ada', 'lin'])
   expect(screen.getByText('Clocks').getAttribute('href')).toBe('/course/sample-modular-clocks')
 })
 

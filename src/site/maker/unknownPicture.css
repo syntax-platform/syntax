@@ -1,0 +1,12 @@
+.sx-unknown {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  fill: #fff;
+}
+
+.sx-unknown > rect { fill: #a4a9b6; }
+
+:root[data-theme='dark'] .sx-unknown { fill: #b9bdc9; }
+:root[data-theme='dark'] .sx-unknown > rect { fill: #4a4e5a; }

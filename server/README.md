@@ -67,6 +67,7 @@ To retry a create, edit (`/ops`), undo or redo safely, send the same `requestId`
 | `POST /api/voice` | none to hear, signed in to have one made | `{ sentences, courseId?, ahead? }`: for each, its recording (`id`, when each word begins and ends, and how the mouth looks) or null, and `more`: the missing ones are being made, ask again. The whole protocol is at the top of [voice.ts](src/voice.ts). |
 | `GET /api/voice/:id` | none | The sound of a recording, as m4a. |
 | `GET /api/published/course/:id` or `GET /api/published/course/:id/:number` | none | The newest or a numbered release, with its course, draft version, release number, note, publication time and maker name. |
+| `GET /api/contributors` | none | Who on GitHub has an account here (`{ contributors: [{ github, maker }] }`). An admin ties them together in the portal, through `setContributor` ([contributors.ts](src/contributors.ts)). |
 | `GET /api/makers/:makerId` | none | Public maker profile (`{ maker, courses }`): lists only published, unremoved courses from their latest releases. |
 | `GET /api/maker` and `PUT /api/maker` | signed-in person | Read or set your own `displayName`, returning `{ id, displayName, official }`. Choose a name of 1 to 80 characters before publishing. |
 | `GET /api/courses` | signed in | My courses, owned and shared, with `status` (`draft` or `published`), `lastAi` and `maker` from the account. |

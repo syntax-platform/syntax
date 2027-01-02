@@ -111,6 +111,10 @@
   font-weight: 500;
 }
 
+.sx-maker-words > .sx-profile-badge {
+  margin-top: 10px;
+}
+
 .sx-maker-numbers {
   display: grid;
   grid-auto-columns: minmax(0, 1fr);

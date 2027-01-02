@@ -162,6 +162,7 @@ it('migrates 0012 production-like data to Database v2 with zero data loss, real 
     await execMigration(client, '0017_course_level')
     await execMigration(client, '0018_question_left')
     await execMigration(client, '0019_question_side')
+    await execMigration(client, '0022_github')
 
     const db = drizzle(client, { schema }) as unknown as Db
 
