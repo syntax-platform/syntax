@@ -91,11 +91,11 @@ export function howToPlan({ request, learner, ...about }: About & Pick<PlanInput
     `## The Plan to Send\n\n${bullets([
       `"name": 2 to 5 words, at most 32 letters, with ${withWord(about.topic)} in it: what they will learn, in words they would use, not the name a textbook gives the topic. "Repeating Code", "How Atoms Bond". No colon, no riddle.`,
       `"picture": ${pictureAsk(about.subject)}`,
-      '"job": the one thing the whole course builds or works out, in one sentence: "A playlist app that keeps, counts and plays songs." Say what the program does by itself too, such as shuffling the songs at random: all of it is in the last program.',
+      '"job": the one thing the whole course builds or works out, all of what they asked for whatever the length, in one sentence that follows it from its start to where it stops: "A playlist app that shuffles the songs at random, plays them one after another, and stops after the last." The last program does all of it.',
       '"from": what the grade before taught that this course needs. Never assume it: each is shown once and done together where it is first needed, and no page says they know it. Nothing easier is taught in place of their course.',
       '"goal": the last thing they do alone, in a case they have not seen. For a school course, a question their unit test would ask, with its numbers.',
       `"description": one line for the Library, at most ${DESCRIPTION_LETTERS} letters: what they will be able to do, in words somebody new understands. "Graph any quadratic, and find its highest or lowest point."`,
-      '"learn": the bullets of what they will learn, as they agreed to them, and only what these lessons teach.',
+      '"learn": the bullets of what they will learn, as they agreed to them, and these lessons teach every one.',
       '"lessons": for each, "name" (what it teaches, as they would say it: "Why Bread Rises"), "can" (what you could watch them do), "asks" (what they would ask, in their words), "adds" (the piece it adds to the job), "steps" (3 to 9, one a page, in order, each {"do", "way", "teaches", "uses", "because"}: "way" is "shown" (done in front of them, each step with its reason), "together" (one step is theirs) or "alone" (all of it); "teaches" is the one thing it is about; "uses" lists what it needs, each taught by a step before; "because" is why this step comes now, in one sentence), "by" (the lesson type of its first page), "trap" (what they do wrong and what it gives, in everyday words) and "words" (only a word their teacher or their sheet uses, with what it means: often none, and never one you made up).',
       'A long course: plan the first unit, and send every other required unit in "units", in order. Only extras go in "later".',
     ])}`,
@@ -140,7 +140,7 @@ function briefOf(plan: Plan, lesson: Plan['lessons'][number], number: number, fi
     lesson.source && `Check the facts in ${lesson.source} if you can open it. Use your own words.`,
     previous && `The lesson before: ${previous.can.replace(/[.]$/, '')}. Use it again where it helps.`,
     workspace ? `It is one page, a workspace, and nothing beside it.${number === 1 ? ' Begin "teach" with what the subject is and one thing people do with it.' : ''} Explain the new step in "teach". Give files for the parts outside the task. Test what the prompt asks for.`
-      : `${number === 1 ? 'First the introduction, which asks nothing. Then ' : ''}${lesson.steps?.length ? 'one page for each step below' : `6 to ${LESSON_PAGES.most} pages`}, one move each, and last one sentence on what they did in it, and nothing more.`,
+      : `${number === 1 ? 'First the introduction, which asks nothing. Then ' : ''}${lesson.steps?.length ? 'one page for each step below' : `6 to ${LESSON_PAGES.most} pages`}, one move each, and last one sentence on what they did in it, no wider than the cases they did: never "any", since a harder case is still to come. Nothing more.`,
     lesson.asks && `What they would ask: ${lesson.asks}`,
     plan.from && `From the grade before: ${plan.from} Where a page first needs one of these, show it and do it together first. Never say they know it, and never make the maths easier than their course.`,
     plan.job && `The course's job: ${plan.job}${lesson.adds ? ` This lesson adds: ${lesson.adds}` : ''}`,

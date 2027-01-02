@@ -13,6 +13,22 @@ it('says the move beside each line of a worked example, where it can prove it', 
   expect(reasons('$x + 2y = 10$\n$3x - 2y = 6$\n\n$4x = 16$\n$x = 4$\n$3(4) - 2y = 6$\n$12 - 2y = 6$')).toEqual(['add the two equations', 'divide both sides by $4$', 'put $4$ in for $x$', 'work out $3(4)$'])
 })
 
+it('names a move by what really changed', () => {
+  expect(reasons('$y = 2x - 1$\n$4x - y = 5$\n\n$4x - (2x - 1) = 5$\n$4x - 2x + 1 = 5$\n$2x + 1 = 5$\n$2x = 4$')).toEqual([
+    'put $2x - 1$ in for $y$', 'take the brackets away: the minus turns each sign inside', 'collect like terms', 'take $1$ from both sides',
+  ])
+  expect(reasons('$y = x + 2$\n$2x - y = 1$\n\n$2x - (x + 2) = 1$\n$x - 2 = 1$\n$x = 3$')).toEqual([
+    'put $x + 2$ in for $y$', 'take the brackets away: the minus turns each sign inside, then collect like terms', 'add $2$ to both sides',
+  ])
+  // Written another way round is no move at all.
+  expect(reasons('$x + 3 = 5$\n$3 + x = 5$\n$x = 2$\n$x + 1 = 3$')).toEqual(['take $3$ from both sides', 'add $1$ to both sides'])
+})
+
+it('takes out a sentence above a line that says only the move beside it', () => {
+  const body = 'Neither letter matches yet.\n\n$2x + y = 5$\n\n$3x - 2y = 11$\n\nMultiply the entire first line by $2$:\n\n$4x + 2y = 10$\n\nAdd the two lines straight down:\n\n$7x = 21$\n\nTo get $x$ alone, divide by $7$:\n\n$x = 3$'
+  expect(withReasons(body)).toBe('Neither letter matches yet.\n\n$2x + y = 5$\n\n$3x - 2y = 11$\n\n$4x + 2y = 10$ (multiply both sides of $2x + y = 5$ by $2$)\n\n$7x = 21$ (add the two equations)\n\nTo get $x$ alone, divide by $7$:\n\n$x = 3$ (divide both sides by $7$)')
+})
+
 it('leaves a page as it is where most lines cannot be proved, a check proves nothing, and a reason already there stays', () => {
   const unproved = '$2x + 3 = 11$\n$x = 9$\n$x + 1 = 3$'
   expect(withReasons(unproved)).toBe(unproved)

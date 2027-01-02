@@ -19,7 +19,7 @@ export function inSteps({ topic, asks }: FirstQuestions): string {
     '1. If they did not name Syntax, ask: "Do you want to make this a Syntax course?" If they say no, help them your own way, and do not ask again in this chat.',
     ...(asks.includes('length') ? [`2. Ask: "${lengthQuestion}"`] : []),
     [
-      `${learn}. Show what they would learn: one bullet for each lesson the length holds, ${either(LENGTHS.filter(one => LENGTH[one].parts === 1).map(one => `${LENGTH[one].lessons[1]} at most for ${LENGTH[one].name.toLowerCase()}`))}, else 3 to 5. One short line each, nothing after it, in words they already know, like "Why the dough needs time to rise", never "How gluten development works". What they said they find hard comes first. Each bullet is taught whole, with the harder cases a test gives.`,
+      `${learn}. Show what they would learn: one bullet for each lesson the length holds, ${either(LENGTHS.filter(one => LENGTH[one].parts === 1).map(one => `${LENGTH[one].lessons[1]} at most for ${LENGTH[one].name.toLowerCase()}`))}, else 3 to 5. One short line each, nothing after it, in words they already know, like "Why the dough needs time to rise", never "How gluten development works". What they said they find hard comes first. Together the bullets make all of what they asked for, from its start to its end: a shorter course goes less far in each, and leaves none of it out. Each bullet is taught whole, with the harder cases a test gives.`,
       ...(asks.includes('experience') ? [`Then one line: "What do you know about ${topic} already, and what is it for?"`] : []),
       `Then: "Does this sound good?" ${taskSheet} If they change something, show the new bullets once.`,
     ].join(' '),
@@ -37,7 +37,7 @@ function thenPlan({ asks, experience, length }: FirstQuestions, key?: string): s
     key
       ? `Then call plan_course once with the same subject, topic and learner, request "ready", "key": "${key}", the whole plan made as the guide below says${known.length ? `, ${known.join(', ')}` : ''}, and what they said:`
       : `Then call plan_course with the same subject, topic and learner, request "ready", no lessons yet${known.length ? `, ${known.join(', ')}` : ''}, and what they said:`,
-    '- "learn": the bullets they agreed to, word for word, without any that the lessons you plan do not teach. If you showed none, the ones you would have shown. Syntax puts them on a page of the course.',
+    '- "learn": the bullets they agreed to, word for word, and the lessons you plan teach every one. If you showed none, the ones you would have shown. Syntax puts them on a page of the course.',
     ...(asks.includes('experience') ? [`- "experience": ${either(EXPERIENCES.map(one => `"${one}" (${EXPERIENCE[one].said})`))}`] : []),
     ...(asks.includes('length') ? [
       `- "length": ${either(LENGTHS.map(one => `"${one}"`))}`,

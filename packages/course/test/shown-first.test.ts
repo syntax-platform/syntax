@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import type { LessonDoc, PageDoc } from '../src/doc.js'
-import { checkPlan, lessonProblems, taughtBy, type PlannedStep, type PlanInput } from '../src/plan.js'
+import { checkPlan, lessonProblems, mendPages, taughtBy, withPractice, type PlannedStep, type PlanInput } from '../src/plan.js'
 
 const planned = (subject: string, topic: string) => {
   const lesson = (name: string) => ({ name, can: 'do it', asks: 'Why does it work?', teach: 'it works', words: [], trap: 'a slip' })
@@ -100,4 +100,46 @@ it('shows a thing in code before a question asks it, and has it done together be
   expect(codes('coding', 'Python', 1, [shown, write(loop, 'n = 3\n\n    n = n - 1')]).filter(one => /alone|shown|two-new/.test(one))).toEqual([])
   // A question on a thing no page showed.
   expect(codes('coding', 'Python', 1, [gap])).toContain('pages[0] asked-before-shown')
+  // Each part was seen, and never the one inside the other.
+  const check = text('`if` runs the line under it only when its question is yes.\n\n```python\nn = 5\nif n > 3:\n    print("big")\n```')
+  const both = write('n = 3\nwhile n > 0:\n    if n == 2:\n        print("two")\n    n = n - 1')
+  expect(codes('coding', 'Python', 1, [shown, gap, check, both])).toContain('pages[3] asked-before-shown')
+  const together = text('A check can sit inside a loop, and then it asks its question every round.\n\n```python\nfor n in range(4):\n    if n > 1:\n        print(n)\n```')
+  expect(codes('coding', 'Python', 1, [shown, gap, check, together, both]).filter(one => /shown|two-new/.test(one))).toEqual([])
+})
+
+it('says why lines are pushed in where they first come, outside a hint', () => {
+  const block = (words: string) => text(`${words}\n\n\`\`\`python\nn = 5\nif n > 3:\n    print("big")\n\`\`\``)
+  expect(codes('coding', 'Python', 1, [block('`if` runs the `print` only when its question is yes.')])).toContain('pages[0] indent-unsaid')
+  expect(codes('coding', 'Python', 1, [block('`if` runs the lines pushed in under it only when its question is yes.')])).not.toContain('pages[0] indent-unsaid')
+  expect(codes('coding', 'Python', 1, [block('The line under the colon is indented four spaces: it belongs to the `if`.')])).not.toContain('pages[0] indent-unsaid')
+})
+
+it('makes the page where they write one part with the rest of the program there, from the program it is missing for', () => {
+  const plan = planned('coding', 'Python')
+  const shown = text('`while` asks its question again after every round, and runs the lines pushed in under it while the answer is yes.\n\n```python\nn = 3\nwhile n > 0:\n    n = n - 1\n```')
+  const check = text('`if` runs the lines pushed in under it only when its question is yes.\n\n```python\nn = 5\nif n > 3:\n    print("big")\n```')
+  const game = 'secret = 9\nguess = 0\nwhile guess != secret:\n    guess = int(input("Guess: "))\n    if guess < secret:\n        print("Too low")\nprint("You got it!")'
+  const alone = { id: 'w', kind: 'write-code', input: { prompt: 'Write the game.', language: 'python', code: '', solution: game, tests: [{ types: ['3', '9'], prints: 'Too low\nYou got it!' }], why: 'It asks until 9.' } } as PageDoc
+  const lesson = { id: plan.lessons[1]!.id, name: 'x', pages: [shown, check, alone] }
+  const made = withPractice(plan, { lessons: [] }, lesson)!
+  // Neither `while` nor `if` was practised before, so each gets its own line to write, at most two.
+  expect(made.pages.map(page => page.id)).toEqual([shown.id, check.id, 'w-practice-1', 'w-practice-2', 'w'])
+  expect(made.pages[2]!.input).toMatchObject({ prompt: 'Write the missing line. It starts with `while`.', solution: game, tests: alone.input.tests, why: 'It asks until 9.' })
+  expect((made.pages[3]!.input as { code: string }).code).toBe('secret = 9\nguess = 0\nwhile guess != secret:\n    guess = int(input("Guess: "))\n    # Write this line\n        print("Too low")\nprint("You got it!")')
+  expect(made.notes[1]).toBe('Page 4: Syntax added this page, because no page had them write `if` with the rest of the program there. It is the program of the page after it, with `if guess < secret:` left for them to write. Say its question in your own words if you like, with "at".')
+  expect(lessonProblems(plan, { lessons: [] }, { ...lesson, pages: made.pages }).map(({ code }) => code)).not.toContain('alone-too-soon')
+  // Nothing to make where nothing is written alone too soon, or in a language with no comment to leave.
+  expect(withPractice(plan, { lessons: [] }, { ...lesson, pages: [shown, check] })).toBeNull()
+  expect(withPractice(plan, { lessons: [] }, { ...lesson, pages: [shown, check, { ...alone, input: { ...alone.input, language: 'html' } } as PageDoc] })).toBeNull()
+})
+
+it('puts a page with "new": true in before the one it names, and takes "new": false or null as a change to the page there', () => {
+  const draft = { pages: [{ id: 'a', kind: 'text', input: { body: 'One.' } }, { id: 'b', kind: 'text', input: { body: 'Two.' } }], words: [] }
+  const added = mendPages(draft, [{ at: 1, new: true, kind: 'text', input: { body: 'Between.' } }])
+  expect('pages' in added && added.pages.map(page => (page as { input: { body: string } }).input.body)).toEqual(['One.', 'Between.', 'Two.'])
+  for (const no of [false, null]) {
+    const changed = mendPages(draft, [{ at: 1, new: no, kind: 'text', input: { body: 'Two, again.' } }])
+    expect('pages' in changed && changed.pages).toEqual([draft.pages[0], { id: 'b', kind: 'text', input: { body: 'Two, again.' } }])
+  }
 })

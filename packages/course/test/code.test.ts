@@ -151,8 +151,8 @@ describe('running code', () => {
 
   it('counts lines over the whole program when some of it is fixed', () => {
     const fixed = { above: 'const RATE = 2\n', below: 'console.log(f(1))' }
-    expect(wholeCode(fixed, 'X')).toBe('const RATE = 2\n\nX\nconsole.log(f(1))')
-    expect(note('const f = n => n * rate', fixed)).toMatch(/line 3/)
+    expect(wholeCode(fixed, 'X')).toBe('const RATE = 2\nX\nconsole.log(f(1))')
+    expect(note('const f = n => n * rate', fixed)).toMatch(/line 2/)
   })
 
   it('has no way out: no files, no network, no timers', () => {

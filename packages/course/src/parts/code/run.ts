@@ -44,9 +44,12 @@ export interface CodeRun extends RawRun {
   note: string
 }
 
+/** What is fixed above, without the newline an AI often ends it with: that would be an empty line nobody wrote. */
+export const aboveOf = ({ above }: Pick<CodeTask, 'above'>) => above?.replace(/\n$/, '')
+
 /** The whole program: what is fixed above, the learner's part, and what is fixed below. */
 export function wholeCode(task: Pick<CodeTask, 'above' | 'below'>, code: string): string {
-  return [task.above, code, task.below].filter(part => part !== undefined && part !== '').join('\n')
+  return [aboveOf(task), code, task.below].filter(part => part !== undefined && part !== '').join('\n')
 }
 
 /** A value the way it is written in the page's own language. */

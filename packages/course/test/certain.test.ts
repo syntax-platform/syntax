@@ -172,3 +172,21 @@ it('runs the program a learner builds, and holds the page to what it says about 
   expect(gaps({ mistakes: [{ put: '60', say: 'That adds two numbers.' }] }, 'The screen should show 63.')).toEqual([])
   expect(gaps({ language: 'python', text: 'print(___ + ___)', answers: ['6', '3'], extra: ['4', '5'] }, 'It should show 9.')).toHaveLength(1)
 })
+
+it('types the value a loop waits for first, and sees whether the right order still says the other thing', () => {
+  const order = (...lines: string[]) => shownCodeProblems({ lessons: [{ id: 'l', name: 'L', pages: [page('put-in-order', { prompt: 'Put them in order.', items: lines.map((label, n) => ({ id: `${n}`, label })) })] }] } as unknown as CourseDoc).map(({ code, message }) => `${code} ${message}`)
+  expect(order('code = 42', 'typed = 0', 'while typed != code:', '    typed = int(input("Code: "))', '    print("Wrong code")', 'print("Open")')).toEqual([
+    'code-prints-other Syntax ran the right order and typed 42 first, the value `while typed != code:` waits for. It prints:\n    Wrong code\n    Open\nSo whoever types it at once still sees "Wrong code".',
+  ])
+  expect(order('code = 42', 'typed = int(input("Code: "))', 'while typed != code:', '    print("Wrong code")', '    typed = int(input("Code: "))', 'print("Open")')).toEqual([])
+})
+
+it('makes the change a page says gives an error, runs it, and holds the page to the error Python gives', () => {
+  const told = (body: string) => shownCodeProblems({ lessons: [{ id: 'l', name: 'L', pages: [page('text', { body })] }] } as unknown as CourseDoc).map(({ code, message }) => `${code} ${message}`)
+  const shown = '```python\nsize = 3\nprint(size == 3)\n```'
+  expect(told(`${shown}\n\nUsing \`=\` instead of \`==\` in a check stops the program with a \`SyntaxError\`.`)).toEqual([
+    'python-error This says SyntaxError. Syntax ran the code on this page with `=` in place of `==`, and `print(size = 3)` stops with a TypeError.',
+  ])
+  expect(told('```python\nsize = 3\nif size == 3:\n    print("yes")\n```\n\nUsing `=` instead of `==` in a check stops the program with a `SyntaxError`.')).toEqual([])
+  expect(told(`${shown}\n\nUsing \`=\` instead of \`==\` stops it with a \`TypeError\`.`)).toEqual([])
+})

@@ -69,5 +69,8 @@
 .sx-page-note { margin: 0; padding: 12px 16px; border-radius: 14px; background: var(--sx-tint-1); color: var(--sx-ink); font-size: 17px; line-height: 24px; }
 
 @media (max-width: 639px) {
+  /* What is told is quieter than what is asked, and leaves the height to what is pressed. */
+  .sx-page-facts { font-size: calc(var(--ask) * .88); line-height: calc(1.45 - var(--tight) * .012); }
+  .sx-page-facts > .sx-steps.sx-steps { font-size: 1.28em; }
   .sx-page-figure :is(svg, img) { max-height: var(--lesson-figure); }
 }

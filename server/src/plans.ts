@@ -3,7 +3,7 @@
 import { randomUUID } from 'node:crypto'
 import { and, desc, eq, notExists } from 'drizzle-orm'
 import { asPassage, asWritten, LEVELS, onePerPlace, plainly, subjectKey, helpMended, wentOn, withPicturesLike, type CourseDoc, type LessonDoc, type PageDoc, type Problem } from '@syntax-platform/course'
-import { checkPlan, closedPlan, cluesMended, courseOf, explanationsIn, howToMend, isOnlyTeaching, LEARN_TITLE, NOT_IN_CHAT, lessonProblems, levelOf, mendPages, nextLesson, withLearned, pagesNamed, tidyPages, withoutExtras, wordsMet, type Plan, PlanInput, type PlannedWord } from '@syntax-platform/course/plan'
+import { checkPlan, closedPlan, cluesMended, courseOf, explanationsIn, howToMend, isOnlyTeaching, LEARN_TITLE, NOT_IN_CHAT, lessonProblems, levelOf, mendPages, withPractice, nextLesson, withLearned, pagesNamed, tidyPages, withoutExtras, wordsMet, type Plan, PlanInput, type PlannedWord } from '@syntax-platform/course/plan'
 import { SUBJECTS } from '@syntax-platform/mcp/guidance'
 import { afterLesson, explainAgain, howToPlan, keyOf, planNextUnit, planGoesOn, planKept } from '@syntax-platform/mcp/teach'
 import type { FirstQuestions } from '@syntax-platform/course/first-questions'
@@ -259,7 +259,9 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
     const { texts, notes } = lookedNotes(current, [...(Array.isArray(explained) ? explained : []), ...done])
     const fixed = withReplies(withExplained(current, new Map([...texts].filter(([at]) => !notes.has(at)))), explained)
     const tries = look.tries + 1
-    if (notes.size && tries < LOOK_TRIES) {
+    // "Nothing to change" is an answer. Asked again, an AI said the same and had spent another call.
+    const answered = Array.isArray(explained) && explained.length > 0
+    if (notes.size && answered && tries < LOOK_TRIES) {
       const left = Object.fromEntries(notes)
       await changePlan(db, courseId, now => ({ ...now, drafts: { ...now.drafts, [lessonId]: { ...draft!, pages: fixed as unknown as Record<string, unknown>[], look: { ...look, tries, left } } } }))
       const lesson = { id: lessonId, name: planned.name, pages: fixed } as LessonDoc
@@ -354,6 +356,22 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
   // another when the page is right and can be finished: the lesson is saved, and its trail keeps what was found.
   const waitsForLook = !look && !course?.lessons.length
   const passes = ({ code }: Problem) => !!draft && !draft.raised?.includes(code) && isOnlyTeaching(code) && !(waitsForLook && EXPLAINS_BADLY.includes(code))
+  // A page where they do it with the rest of the program there, when that is what is missing, Syntax makes itself from
+  // the program and tests it already has: a refusal costs a call, and the fix was the one weak AIs got wrong. With
+  // other faults still to mend, the AI is not asked for it, and Syntax makes it once they are mended.
+  const practice = readable && poor.some(({ code }) => code === 'alone-too-soon') ? withPractice(plan, course && { ...course, lessons: earlier }, lesson) : null
+  if (practice) {
+    const others = poor.filter(({ code }) => code !== 'alone-too-soon')
+    if (others.some(problem => !passes(problem))) poor = others
+    else {
+      const practised = await judge(practice.pages)
+      if (practised.readable && practised.poor.every(passes)) {
+        ;({ lesson, readable, poor } = practised)
+        notes = [...practised.notes, ...practice.notes]
+        moved = true
+      }
+    }
+  }
   const letThrough = poor.filter(passes)
   poor = poor.filter(problem => !passes(problem))
   const here = (at: string) => at.replace(/^lessons\[\d+\]\.?/, '').replace(/^(pages\[\d+\])\.input(?=\.)/, '$1') || 'pages'
@@ -369,7 +387,7 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
   if (again) {
     await keepDraft(explanationsIn(lesson.pages).map(({ at }) => at), [], { right: lesson.pages as unknown as Record<string, unknown>[], tries: 0 })
     await tried('second-look', lesson.pages, written, { notes, problems: poor.map(problem => ({ ...problem, at: here(problem.at) })) })
-    return { ...fail(422, 'The questions are right, and they are kept. Before the lesson is saved, have a second look at its explanations.'), courseId, lessonId, next: again }
+    return { ...fail(422, 'The questions are right, and they are kept. Before the lesson is saved, have a second look at its explanations.'), courseId, lessonId, next: [...notes, again].join('\n\n') }
   }
   const lets = [...new Set([...look ? EXPLAINS_BADLY : [], ...letThrough.map(({ code }) => code)])]
   const saved = poor.length

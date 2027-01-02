@@ -4,7 +4,7 @@ import { useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type 
 import { Download, Play, RotateCcw, Undo2 } from 'lucide-react'
 import type { PageDoc } from '@syntax-platform/course'
 import type { WriteCodeAnswer, WriteCodeInput } from '@syntax-platform/course/parts/write-code/declaration'
-import { lineToMark, stoppedInWords, wholeCode, type CodeRun, type RawTest } from '@syntax-platform/course/parts/code/run'
+import { aboveOf, lineToMark, stoppedInWords, wholeCode, type CodeRun, type RawTest } from '@syntax-platform/course/parts/code/run'
 import type { PageContext } from '../../../course/pageTypes'
 import { goesDown } from '../../screen/moves'
 import { saveFile } from '../../../core/storage/saveFile'
@@ -274,7 +274,7 @@ export function WriteCodePage({ page, context }: { page: PageDoc; context: PageC
     <div className="sx-run sx-code-edit" style={size} data-part={input.above || input.below ? '' : undefined} data-mark={evaluation === 'incorrect-retry' ? 'again' : evaluation === 'correct' ? 'right' : undefined}>
       <Console output={!web && hasOutput(did) ? <Output language={input.language} {...did} stale={stale} line={line} why={why}>{over ? runIt : null}</Output> : null}>
         {CodeEditor ? (
-          <CodeEditor ref={editor} language={input.language} above={input.above} below={input.below} code={code} notes={input.notes ?? NONE}
+          <CodeEditor ref={editor} language={input.language} above={aboveOf(input)} below={input.below} code={code} notes={input.notes ?? NONE}
             readOnly={over} stopped={stopped} sayWhy={evaluation !== 'incorrect-retry'} labelledBy={id}
             onChange={onCode} onRun={press} onFocus={setTyping} />
         ) : <Still code={source} language={input.language} />}

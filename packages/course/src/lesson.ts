@@ -190,6 +190,11 @@ export class LessonEngine {
   readonly skipped: string[] = []
   readonly notices: string[] = []
 
+  /** The pages as they are shown: what each lesson type makes of the words that were sent, and none it cannot draw. */
+  get docs(): PageDoc[] {
+    return this.pages.map(page => page.doc)
+  }
+
   constructor(docs: readonly PageDoc[], lessonTypes: LessonTypes, private readonly options: LessonOptions = {}) {
     this.clock = options.now ?? Date.now
     this.since = this.clock()
@@ -237,7 +242,7 @@ export class LessonEngine {
         skip(raw.id)
       }
     }
-    this.stages = stagesOf(this.pages.map(page => page.doc))
+    this.stages = stagesOf(this.docs)
   }
 
   private show({ visit: v, rules: q, doc }: Page) {

@@ -35,6 +35,11 @@ describe('a page of words after a question', () => {
     expect(within(told([{ id: 'm', kind: 'match-pairs', input: { prompt: 'Which is which?', pairs } }])!).getAllByRole('listitem').map(item => item.textContent)).toEqual(['IceSolid', 'SteamGas'])
   })
 
+  it('leaves out the lines of a program, which are nothing without their indents', () => {
+    const items = ['guess = 0', 'while guess != 7:', '    guess = int(input())', 'print("Correct!")'].map(line => ({ id: line, label: `\`${line}\`` }))
+    expect(told([{ id: 'o', kind: 'put-in-order', input: { prompt: 'In which order?', items } }])).toBeNull()
+  })
+
   it('leaves out an answer that would push the words off a phone', () => {
     const items = ['x', 'y', 'z'].map(id => ({ id, label: `${id} ${'a long step of the work '.repeat(6)}` }))
     expect(told([{ id: 'o', kind: 'put-in-order', input: { prompt: 'First?', items } }])).toBeNull()

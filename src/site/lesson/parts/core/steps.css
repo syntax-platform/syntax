@@ -14,6 +14,8 @@
   line-height: 1.3;
 }
 .sx-step.sx-step { display: contents; }
+/* In a question they are a part of what is asked, so they stand on the page itself. */
+.sx-page-facts > .sx-steps.sx-steps { gap: 0.3em 0; margin: 0; padding: 0; border-radius: 0; background: none; font-size: 1.15em; }
 .sx-step > :not(.sx-page-said) { animation: sx-step-come 0.42s calc(0.1s + var(--nth) * 0.11s) cubic-bezier(0.2, 0.8, 0.3, 1) backwards; }
 .sx-step-side { white-space: nowrap; }
 .sx-step-side:nth-of-type(2) { grid-column: 1; text-align: right; }
@@ -43,6 +45,9 @@
   .sx-worked { gap: 0.85em; }
   /* A phone's page stands at the top, so it only grows downward. */
   .sx-worked > [data-move='later'], .sx-step[data-move='later'] > * { display: none; }
+  /* Under a picture they keep their place, and the picture is as large as all of them leave it. */
+  .sx-lesson-view ~ .sx-page-text > .sx-worked > [data-move='later'] { display: block; }
+  .sx-lesson-view ~ .sx-page-text .sx-step[data-move='later'] > * { display: inline; }
   .sx-worked .sx-step:first-child > .sx-step-side { padding-top: 0; }
 }
 @keyframes sx-step-come { from { opacity: 0; transform: translateY(8px); } }

@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { gapPieces, graphsOf, type ChooseManyInput, type ChooseOneInput, type FillGapsInput, type MatchPairsInput, type PageDoc, type PutInOrderInput } from '@syntax-platform/course'
 import { plain } from '@syntax-platform/course/parts/core/text'
 import { siteLessonTypes } from '../../../course/lessonTypes'
+import { codeInOrder } from '../code/runnable'
 import { askedOf } from '../core/asked'
 import { Tick } from '../core/Marks'
 import { Rich } from '../core/Rich'
@@ -29,8 +30,8 @@ function answerOf({ kind, input }: PageDoc): [words: string, drawn: ReactNode] |
     return [labels(right), <ul>{list(right)}</ul>]
   }
   if (kind === 'put-in-order') {
-    const { items, language } = input as PutInOrderInput & { language?: string }
-    return language ? null : [labels(items), <ol>{list(items)}</ol>]
+    const { items } = input as PutInOrderInput
+    return codeInOrder(items.map(item => item.label)) ? null : [labels(items), <ol>{list(items)}</ol>]
   }
   if (kind === 'match-pairs') {
     const { pairs } = input as MatchPairsInput

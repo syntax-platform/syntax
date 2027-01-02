@@ -38,8 +38,8 @@ const ELSEWHERE = new RegExp(`\\b(?:${[
   'chemi\\w+', 'atoms?', 'molecules?', 'periodic table', 'biolog\\w+', 'photosynthesis', 'genetics?', 'evolution', 'anatomy', 'ecosystems?', 'medicine', 'nutrition', 'astronomy', 'planets?', 'climate', 'weather',
   '(?<!git |version |commit )history', 'world war', 'ancient', 'empires?', '(?<!of )revolution', 'politics', 'government', 'law(?! of (?:sines?|cosines?|tangents?|large|total|excluded))', 'geography', 'religions?', 'philosophy', 'psychology', 'sociology', 'economics?', 'marketing',
   'grammar', 'literature', 'poetry', 'poems?', 'essays?', 'creative writing', 'shakespeare', 'vocabulary', 'pronunciation',
-  'french', 'spanish', 'german', 'italian', 'portuguese', 'mandarin', 'chinese', 'japanese', 'korean', 'russian', 'latin(?! squares?)', 'arabic(?! num)', 'english',
-  'music', 'guitar', 'piano', 'painting', 'drawing(?! (?:graphs?|lines?|shapes?|curves?|functions?|charts?|diagrams?|angles?|with))', 'cooking', 'baking', 'chess', 'football', 'fitness',
+  'french', 'spanish', 'german', 'italian', 'portuguese', 'mandarin', 'chinese', 'japanese', 'korean', 'russian', 'latin(?! squares?)', 'arabic(?! num)', '(?<!\\b(?:plain|from|in|into|turning|translating) )english(?! (?:into|to|words?|sentences?|phrases?))',
+  'music', 'guitar', 'piano', 'painting', '(?<!\\b(?:without|by|when|than) )drawing(?! (?:them|it|an?|the|one|two|both|each|out|on|to|graphs?|lines?|shapes?|curves?|functions?|charts?|diagrams?|angles?|with))', 'cooking', 'baking', 'chess', 'football', 'fitness',
 ].join('|')})\\b`, 'i')
 /** "Statistics for biology" and "a game with gravity in Python" are maths and code. "Physics equations" is not. */
 const USED_FOR = /\b(?:maths?|mathematics|algebra|geometry|trigonometry|calculus|statistics|probability|vectors|percentages|coding|programming|python|java|javascript|typescript|sql|html|css|algorithms|databases?)\b.*\b(?:for|in|with|of)\b/i

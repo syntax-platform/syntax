@@ -3,7 +3,8 @@
 .sx-run { container-type: inline-size; width: 100%; }
 .sx-console {
   --row: calc(31px - var(--lesson-less, 0px) * .6);
-  --u: calc(var(--row) * .55);
+  /* A full page takes from the lines first, and from the letters only as far as they stay easy to read. */
+  --u: max(15.5px, calc(var(--row) * .55));
   --gutter: 42px;
   --bend: 18px;
   --frame: #dce0e8;

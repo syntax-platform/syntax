@@ -2,6 +2,8 @@
 
 Plain files. The server reads them when it starts, and hands each part out in the answer that comes just before it is needed ([teach.ts](../src/teach.ts)). Nobody has to open them, and no word of them is copied into code.
 
+What the guide asks for, and why each thing is there: [WHY.md](WHY.md). No AI is sent that page.
+
 | File | When it is sent |
 | --- | --- |
 | [general.md](general.md), The Core | With the plan, before every lesson, and with a lesson that is read to be changed |

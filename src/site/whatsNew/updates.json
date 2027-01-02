@@ -4,11 +4,13 @@
     "version": "v1.0.0-beta.36",
     "date": "2027-01-02",
     "name": "Lenses, Light and pH",
-    "by": ["jacubDev"],
+    "by": [
+      "jacubDev"
+    ],
     "changes": [
       {
         "title": "Larger PhET Pictures",
-        "text": "In some PhET questions, a lens or beaker fills the picture.",
+        "text": "In some new PhET questions, a lens fills the picture.",
         "icon": "simulation"
       },
       {
@@ -17,7 +19,40 @@
         "icon": "working"
       }
     ],
-    "fixes": ["A wrong PhET answer can say what the light or water did."]
+    "fixes": [
+      "A wrong PhET answer can say what the light or water did.",
+      "Some new coding lessons have one more page of practice."
+    ]
+  },
+  {
+    "id": "v1.0.0-beta.35",
+    "version": "v1.0.0-beta.35",
+    "date": "2027-01-02",
+    "name": "One Step at a Time",
+    "by": [
+      "jacubDev"
+    ],
+    "changes": [
+      {
+        "title": "Worked Examples",
+        "text": "Press Continue for each line of maths, with its reason.",
+        "icon": "working"
+      },
+      {
+        "title": "Whole Programs",
+        "text": "New coding courses end with the whole program you asked for.",
+        "icon": "course"
+      },
+      {
+        "title": "Chemistry",
+        "text": "Formulas like H₂O now look the way they do in a textbook.",
+        "icon": "explanation"
+      }
+    ],
+    "fixes": [
+      "Lines you put in order are shown in the colours of code.",
+      "Graphs in new courses are checked against their equations."
+    ]
   },
   {
     "id": "v1.0.0-beta.34",

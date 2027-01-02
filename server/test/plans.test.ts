@@ -91,6 +91,18 @@ test('a second course with a name the person already has is saved beside the fir
   await close()
 })
 
+test('"nothing to change" is taken as the answer to the second look, also where Syntax had found something', async () => {
+  const { call, as, close } = await ai()
+  const key = /"key": "([^"]+)"/.exec((await call('POST', '/api/plans', as, base)).body.text)![1]
+  const { body: kept } = await call('POST', '/api/plans', as, { ...plan, key, ...answers })
+  const lessons = `/api/plans/${kept.courseId}/lessons`
+  const asked = (await call('POST', lessons, as, { lessonId: 'make-it-talk', pages: opening })).body
+  assert.match(asked.next, /syntaxFound|marked/)
+  const saved = await call('POST', lessons, as, { lessonId: 'make-it-talk', explained: [] })
+  assert.ok(saved.status < 400, JSON.stringify(saved.body))
+  await close()
+})
+
 test('a course takes three calls after the person answers: the plan with their answers, the lesson, and its second look', async () => {
   const { call, as, close } = await ai()
   const calls: string[] = []
@@ -415,18 +427,23 @@ test('help is kept where it fits, and never costs the lesson', async () => {
   await close()
 })
 
-test('a page that is missing goes in with "new": true, before the page it names, and the lesson is saved', async () => {
-  const { send, close } = await ai()
+test('a page where they write one part with the rest of the program there is made by Syntax, and the lesson is saved', async () => {
+  const { send, call, as, close } = await ai()
   const { body: kept } = await send('/api/plans', plan)
   const lessons = `/api/plans/${kept.courseId}/lessons`
   const loop = 'n = 3\nwhile n > 0:\n    print(n)\n    n = n - 1'
   const shown = text(`\`while\` asks its question again after every round, and runs the lines under it while the answer is yes. Here \`n\` goes 3, 2 and 1, and then the answer is no.\n\n\`\`\`python\n${loop}\n\`\`\``)
   const alone = { kind: 'write-code', input: { prompt: 'Write a program that shows 3, 2 and 1, one under the other.', language: 'python', code: '', solution: loop, tests: [{ prints: '3\n2\n1' }], why: '`while` runs its lines again until `n` is 0.' } }
-  const refused = await send(lessons, { lessonId: 'make-it-talk', pages: [...opening, shown, alone] })
-  assert.ok(refused.body.problems.some((problem: { code: string }) => problem.code === 'alone-too-soon'), JSON.stringify(refused.body.problems))
-  assert.match(refused.body.next, /"new": true/)
-  const together = { at: opening.length + 1, new: true, kind: 'run-code', prompt: 'Finish it, so that it counts down from 3.', language: 'python', code: 'n = 3\n___ n > 0:\n    print(n)\n    n = n - 1', holes: [{ answer: 'while', others: [{ put: 'if', say: 'With `if`, the lines run once: it shows 3 and stops.' }] }], why: '`while` asks again after every round, so it shows 3, 2 and 1.' }
-  const saved = await send(lessons, { lessonId: 'make-it-talk', pages: [together] })
+  // The first lesson of a course has its second look first, and that answer says what Syntax added.
+  const looked = await call('POST', lessons, as, { lessonId: 'make-it-talk', pages: [...opening, shown, alone] })
+  const saved = await send(lessons, { lessonId: 'make-it-talk', pages: [...opening, shown, alone] })
   assert.equal(saved.status, 200, JSON.stringify(saved.body))
+  assert.match(looked.body.next, /Page \d+: Syntax added this page, because no page had them write a loop with the rest of the program there\. It is the program of the page after it, with `while n > 0:` left for them to write\./)
+  const pages = own((await call('GET', `/api/courses/${kept.courseId}`, as)).body.course)
+  const made = pages.at(-2)
+  assert.equal(made.kind, 'write-code')
+  assert.equal(made.input.prompt, 'Write the missing line. It starts with `while`.')
+  assert.equal(made.input.code, 'n = 3\n# Write this line\n    print(n)\n    n = n - 1')
+  assert.deepEqual(pages.at(-1).input.solution, loop)
   await close()
 })
