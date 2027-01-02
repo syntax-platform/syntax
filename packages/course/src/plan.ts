@@ -836,7 +836,8 @@ export const lessonFixes = {
   'nothing-to-see': 'Say in words what it would show. The only figures a page can hold are code and bars.',
   'lines-not-drawn': 'Draw the lines the page names: put their formulas in "curves", one curve for each line.',
   'no-graph': 'Put the lines above the question where they have worked out the place, and ask what it means there: "before": [{"plot": {"x": {"min": 0, "max": 10, "label": "x"}, "y": {"min": 0, "max": 10, "label": "y"}, "curves": [{"name": "a", "formula": "x + 1", "label": "First", "color": "blue"}, {"name": "b", "formula": "2x - 1", "label": "Second", "color": "orange"}]}}]. Use the lesson\'s own lines.',
-  'input-unseen': 'Show a program with `input()` on a page before this one, and what happens when it runs: "The program stops and waits. You type 5, and `guess` holds the text \"5\"." Then ask.',
+  'indent-unsaid': 'Say it on this page in one sentence, outside any hint: the lines pushed in under the colon are the ones it runs, and Python needs the spaces to know where they end.',
+  'input-unseen':'Show a program with `input()` on a page before this one, and what happens when it runs: "The program stops and waits. You type 5, and `guess` holds the text \"5\"." Then ask.',
   'course-page': 'Begin the course with an introduction: {"kind": "introduction", "title", "case", "what", "course"}, with its picture in "before". It asks nothing. The first thing to do comes after it.',
   'two-new-in-code': 'Bring one new thing on this page. For the other, add two pages after it: an explanation that shows it at work, and a question on it: "at": the next page, "new": true.',
   'asked-before-shown': 'Add an explanation before it that shows a whole example of exactly this, one line for each move: "at": this page, "new": true. Keep this page as it is.',
@@ -963,6 +964,10 @@ const LINES_MEET = /\bpoints? of intersection\b|\bintersect(?:s|ion)?\b|\blines?
 const CLOSING_WORDS = 30
 /** An equation with both x and y in it: the line the words are about. */
 const LINE_EQUATION = /\by\s*=[^"$,;]*\bx\b|\bx\s*[-+]\s*[\d.]*\s*y\s*=|\d\s*x\s*[-+]\s*[\d.]*\s*y\s*=/
+/** A line ending in a colon with a line pushed in under it. */
+const BLOCK = /:[ \t]*(?:#.*)?\n[ \t]+\S/
+/** Words that say why lines are pushed in. */
+const PUSHED_IN = /\bindent|\bspaces\b|\bpushed in\b|\bpush(?:es|ed)? (?:it|them|the lines?|lines?) in\b|\bcolon\b|\blines? (?:under|below) (?:it|the)\b/i
 /** Every program a page shows or wants, and the code in its words. */
 const programsOn = (page: PageDoc) => {
   const input = (page.input ?? {}) as Record<string, unknown>
@@ -1158,6 +1163,11 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
     const page = first - earlier.length
     const told = page >= 0 && /\binput\b/.test([codeExplanation(pages[page]!), ...(pages[page]!.before ?? []).map(part => ('text' in part ? part.text : ''))].join('\n'))
     if (page >= 0 && !told && !isReading(pages[page]!) && pages[page]!.kind !== 'read-code') add(page, 'input-unseen', 'This asks about `input()`, and no page before it shows what `input()` does. Nobody can guess that it waits, or that it gives text.')
+    // Lines pushed in under a colon are said where they first come, in the page's own words: a hint is read only after a mistake.
+    const blocked = [...earlier, ...pages].findIndex(page => page.kind !== 'introduction' && BLOCK.test(programsOn(page)))
+    const opens = blocked - earlier.length
+    const words = opens >= 0 ? [codeExplanation(pages[opens]!), ...(pages[opens]!.before ?? []).map(part => ('text' in part ? part.text : '')), String((pages[opens]!.input as { body?: unknown; prompt?: unknown }).body ?? ''), String((pages[opens]!.input as { prompt?: unknown }).prompt ?? ''), ...(((pages[opens]!.input as { notes?: { say?: unknown }[] }).notes ?? []).map(note => String(note?.say ?? '')))].join('\n').replace(/```[\s\S]*?```/g, '') : ''
+    if (opens >= 0 && !PUSHED_IN.test(words)) add(opens, 'indent-unsaid', 'This is the first program with lines pushed in under a line that ends in a colon, and the page does not say why they are pushed in.')
   }
   // A course opens on its introduction, unless it is one workspace or one guided program.
   if (opening && !alone && !guided && pages[0]!.kind !== 'introduction') add(0, 'course-page', 'The course begins without its introduction, so nobody knows yet what it is about or where it goes.')
