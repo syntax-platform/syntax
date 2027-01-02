@@ -54,10 +54,9 @@ const FEW = 3
 const WATCHES_MS = 1500
 /** Words that have moved are looked for again once they have stood still this long. */
 const STANDS_MS = 250
-/** What its bubble shows of a sentence that is not on the page: the sum it has for it, or the few words it is at. */
+/** What its bubble shows of a sentence that is not on the page: the few words it is at. */
 export function toldOf(sentence: AloudSentence | undefined, at: number): string | undefined {
   if (!sentence?.extra) return undefined
-  if (sentence.board) return sentence.board
   const all = sentence.words.map(({ seen }) => seen).join(' ')
   if (all.length <= WHOLE) return all
   const parts: { text: string; to: number }[] = []

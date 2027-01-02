@@ -178,7 +178,6 @@ it('shows the words that are not on the page, a few at a time when there are man
   const long = extra('Count the rides on the ticket first, and then take the price of one ride away from it.')
   expect(toldOf(aloud('It is on the page.')[0], 0)).toBeUndefined()
   expect(toldOf(extra('Count the rides.'), 2)).toBe('Count the rides.')
-  expect(toldOf(extra('Three and four.', { board: '$3 + 4$' }), 0)).toBe('$3 + 4$')
   expect([toldOf(long, 0), toldOf(long, 17)]).toEqual(['Count the rides on the ticket', 'of one ride away from it.'])
   stands().say([extra('Only said aloud.')], 'page', 0)
   await frames(100)
