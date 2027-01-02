@@ -3,7 +3,7 @@
 import { randomUUID } from 'node:crypto'
 import { and, desc, eq, notExists } from 'drizzle-orm'
 import { asPassage, asWritten, LEVELS, onePerPlace, plainly, subjectKey, helpMended, wentOn, withPicturesLike, type CourseDoc, type LessonDoc, type PageDoc, type Problem } from '@syntax-platform/course'
-import { checkPlan, closedPlan, cluesMended, courseOf, explanationsIn, howToMend, isOnlyTeaching, LEARN_TITLE, NOT_IN_CHAT, lessonProblems, levelOf, mendPages, withPractice, withProgramAbove, withoutFalseReplies, withWorked, nextLesson, withLearned, pagesNamed, tidyPages, withoutExtras, wordsMet, type Plan, PlanInput, type PlannedWord } from '@syntax-platform/course/plan'
+import { checkPlan, closedPlan, courseOf, explanationsIn, howToMend, isOnlyTeaching, LEARN_TITLE, NOT_IN_CHAT, lessonProblems, levelOf, mendPages, withPractice, withProgramAbove, withoutFalseReplies, withWorked, nextLesson, withLearned, pagesNamed, tidyPages, withoutExtras, wordsMet, type Plan, PlanInput, type PlannedWord } from '@syntax-platform/course/plan'
 import { SUBJECTS } from '@syntax-platform/mcp/guidance'
 import { afterLesson, explainAgain, howToPlan, keyOf, planNextUnit, planGoesOn, planKept } from '@syntax-platform/mcp/teach'
 import type { FirstQuestions } from '@syntax-platform/course/first-questions'
@@ -306,7 +306,6 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
     })
     const above = plan.subject === 'coding' ? withProgramAbove(lesson.pages) : plan.subject === 'maths' ? withoutFalseReplies(lesson.pages) : { pages: lesson.pages, notes: [] }
     lesson.pages = above.pages
-    const mended = cluesMended(sentPages, lesson.pages)
     // Where reading is not the lesson, a long text is an explanation that is too long, and it goes back to be cut.
     const noReading = ['maths', 'coding', 'science'].includes(plan.subject)
     const long = lesson.pages.flatMap((page, n) => {
@@ -329,7 +328,7 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
     let teaching: Problem[] = []
     try { teaching = readable ? lessonProblems(plan, course && { ...course, lessons: earlier }, lesson, words, OFFERED).filter(problem => !misshaped.has(pageOf(problem.at))) : [] } catch { teaching = [] }
     const poor = [...teaching, ...ofThis]
-    return { lesson, notes: [...(mended ? [mended] : []), ...long, ...unfit, ...above.notes], readable, poor }
+    return { lesson, notes: [...long, ...unfit, ...above.notes], readable, poor }
   }
   let { lesson, notes, readable, poor } = await judge(whole.pages)
   // A page a learner could not finish, when nothing else is wrong, is set aside with what is wrong with it, and the rest

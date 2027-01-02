@@ -34,7 +34,11 @@ Only when no saved page uses it. Until then the code stays, because without it t
    - Courses kept in a browser alone cannot be counted. So a page of a type that is gone must still open as something: step 2.
 2. **Turn saved pages into another type**, once, where courses are read. Keep the question, the answer, the reply and the page's
    id, because progress hangs on the id. Write a test with a real saved page, as `olderShapes.test.ts` does. If nothing fits, the
-   page becomes `text` with the question and its answer.
+   page becomes `text` with the question and its answer, and then somebody has nothing to work out, so try for a question first.
+   Add its turn to `TURN` in `packages/course/src/ended.ts` and its name to `GONE` there, in the same change that deletes it.
+   Its finished pages stay finished through `answerNow` in that file: give it the shape its answers had. Before you delete
+   anything, let today's code write a browser's save with a finished, a half done and an untouched page of it, and keep that
+   file for `olderShapes.test.ts`, as `savedBeforeFourTypesEnded.json` was made.
 3. **Delete all of it in one change.** No old name kept, no "if it is an older one" (N231). For each type:
    - its declaration in `packages/course/src/lesson-types/` or `parts/`, and its `register` line;
    - its folder in `src/site/lesson/parts/` or `types/`;
@@ -47,13 +51,12 @@ Only when no saved page uses it. Until then the code stays, because without it t
 5. **Prove that it is gone.** `grep -rn "<type>" src packages server scripts docs` finds only the conversion and its test. Then
    `npx tsc -b`, `npm test`, `npm run build`, the server's tests, and open one converted course in Dev and finish it.
 
-One type to a change. `take-hold` is named in about 20 files and `choose-many` in over 40, so two at once cannot be reviewed.
+One type to a change where it has saved pages. `choose-many` is named in over 40 files, so two at once cannot be reviewed.
 
 ## Which goes first
 
-The one with no saved page in our own courses and the fewest files: of those that ended in N240, that is `take-hold`,
-`move-shape`, `solve-clues`, `choose-points`, `fill-gaps` and `change-and-see`. The other three wait until the courses that use them
-have been written again.
+The one with the fewest saved pages and the fewest files. `take-hold`, `move-shape`, `solve-clues` and `choose-points` went first
+(N289), with no saved page. All that are left of N240 have some on Beta, `match-pairs` and `fill-gaps` the most.
 
 ## Say it
 

@@ -29,7 +29,7 @@ it('puts a new lesson type in the folder of its subject', () => {
   const folder = fileURLToPath(new URL('../src/lesson-types/', import.meta.url))
   const inside = readdirSync(folder, { withFileTypes: true })
   expect(inside.filter(one => one.isDirectory() && !['core', 'maths', 'science', 'coding'].includes(one.name))).toEqual([])
-  const before = ['change-and-see', 'choose-many', 'choose-points', 'circuit', 'drive-rover', 'equation', 'fill-gaps', 'formula', 'logic-gates', 'match-pairs', 'move-shape', 'passage-text', 'passage', 'plot', 'problem', 'put-in-order', 'ratios', 'read-code', 'run-code', 'simulations', 'solution-lines', 'solution-sent', 'solution', 'solve-clues', 'take-hold', 'subjects']
+  const before = ['change-and-see', 'choose-many', 'circuit', 'drive-rover', 'equation', 'fill-gaps', 'formula', 'logic-gates', 'match-pairs', 'passage-text', 'passage', 'plot', 'problem', 'put-in-order', 'ratios', 'read-code', 'run-code', 'simulations', 'solution-lines', 'solution-sent', 'solution', 'subjects']
   expect(inside.filter(one => one.isFile() && !before.includes(one.name.replace(/\.ts$/, ''))).map(one => one.name)).toEqual([])
   const types = readFileSync(new URL('../src/lesson-types.ts', import.meta.url), 'utf8')
   expect([...types.matchAll(/^export const (\w+Type)\b/gm)].map(([, name]) => name).sort()).toEqual(['chooseOneType', 'textType'])

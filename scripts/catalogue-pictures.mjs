@@ -8,7 +8,7 @@ if (!address) throw new Error('Say where Dev is: node scripts/catalogue-pictures
 const HERE = new URL('../src/site/pages/catalogue/', import.meta.url)
 const kinds = JSON.parse(readFileSync(new URL('catalogue.syntax', HERE), 'utf8')).lessons.map(({ id }) => id).filter(kind => !only.length || only.includes(kind))
 /** What is taken of a page is its top, or the one large picture on it. */
-const DRAWN = ['plot', 'problem', 'maths-simulation', 'science-simulation', 'choose-points', 'move-shape', 'take-hold']
+const DRAWN = ['plot', 'problem', 'maths-simulation', 'science-simulation']
 /** Chrome draws another program's frame at a quarter of its size on a sharp screen, so these are taken on a plain one, wide. */
 const WIDE = ['maths-simulation', 'science-simulation', 'workspace']
 const WINDOWS = [

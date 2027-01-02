@@ -1,7 +1,6 @@
 // What a point names on a page (`point` and `pick` of a page's help, in doc.ts). The checker (help.ts) and the lesson both ask here, so they never
 // disagree.
 import type { PageContent, PageDoc } from './doc.js'
-import { graphOf } from './lesson-types/choose-points.js'
 import { planeNames, plotInputShape } from './lesson-types/plot.js'
 import { saidIn } from './said.js'
 
@@ -29,8 +28,7 @@ function writtenIn(value: unknown, field = ''): string[] {
   if (Array.isArray(value)) return value.flatMap(one => writtenIn(one, field))
   return value && typeof value === 'object' ? Object.entries(value).flatMap(([key, one]) => writtenIn(one, key)) : []
 }
-const ON_A_GRAPH = new Set(['plot', 'choose-points', 'move-shape'])
-const DRAWN = new Set(['take-hold', 'maths-simulation', 'science-simulation', 'logic-gates', 'drive-rover', 'problem'])
+const DRAWN = new Set(['maths-simulation', 'science-simulation', 'logic-gates', 'drive-rover', 'problem'])
 
 /** What somebody sees of a page before they answer it. */
 export function seenOn(page: PageDoc): Seen {
@@ -47,7 +45,7 @@ export function seenOn(page: PageDoc): Seen {
   ]
   const others = figures.filter(({ type }) => type !== 'code' && type !== 'program')
   const shapes = JSON.stringify(others)
-  const graph = ON_A_GRAPH.has(page.kind) ? { x: input.x, y: input.y } : plots[0] ? { x: plots[0].x, y: plots[0].y }
+  const graph = page.kind === 'plot' ? { x: input.x, y: input.y } : plots[0] ? { x: plots[0].x, y: plots[0].y }
     : before.some(part => 'motion' in part) || /"type":"(?:grid|curve)"/.test(shapes) ? {} : null
   return {
     texts: [said.replace(FENCES, '\n'), ...others.flatMap(figure => writtenIn(figure)), ...plots.flatMap(plot => writtenIn(plot)), ...writtenIn([input.controls, input.results, input.curves, input.points])],
@@ -82,12 +80,12 @@ export function closest(wanted: string, all: readonly string[]): { text: string;
 export function partsOn(page: PageDoc): string[] {
   const input = (page.input ?? {}) as Loose
   const plots = (Array.isArray(page.before) ? page.before : []).flatMap(part => ('plot' in part ? [part.plot as Loose] : []))
-  const own = page.kind === 'plot' ? [input] : page.kind === 'choose-points' ? [graphOf(input as Parameters<typeof graphOf>[0])] : []
+  const own = page.kind === 'plot' ? [input] : []
   return [...new Set([...own, ...plots].flatMap(plot => {
     const read = plotInputShape.safeParse({ ...plot, prompt: plot.prompt || '?' })
     if (!read.success) return []
     const { curves, points, sliders, shapes, across, up } = planeNames(read.data)
-    return [...curves, ...page.kind === 'choose-points' && plot === own[0] ? points.filter((_, i) => input.points[i].label) : points, ...sliders, ...shapes, across, up].filter(name => name !== null)
+    return [...curves, ...points, ...sliders, ...shapes, across, up].filter(name => name !== null)
   }))]
 }
 

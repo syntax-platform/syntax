@@ -29,7 +29,7 @@ it('has one handle, and nothing else that is dragged without a reason', () => {
   expect(having(code, /pointermove|onPointerMove/).filter(file => file.startsWith('parts/')), 'follow the finger with parts/core/drag.ts').toEqual([
     'parts/code/workspace/Divider.tsx', // the line between two windows
     'parts/core/drag.ts',
-    'parts/drawing/Blocks.tsx', // ended, with take-hold
+    'parts/drawing/Blocks.tsx', // one stroke paints several pieces
     'parts/maths/MathsPad.tsx', // a key that is held
     'parts/problem/keys.ts',
   ])
@@ -47,7 +47,7 @@ it('starts with the question on the left', () => {
 it('puts a new lesson type in the folder of its subject', () => {
   // src/site/lesson/types/<core, maths, science or coding>/<type>. These are from before that, and move there one by one.
   // What every lesson type shares may still be added here, by name.
-  const before = ['build-from-tiles', 'change-and-see', 'choose-graph', 'choose-many', 'code', 'core', 'drawing', 'figures', 'fill-gaps', 'gates', 'help', 'keypad', 'match-pairs', 'maths', 'paper', 'passage', 'plot', 'problem', 'put-in-order', 'questions', 'recap', 'rover', 'simulation', 'solution', 'solve-clues', 'stage3d']
+  const before = ['build-from-tiles', 'change-and-see', 'choose-graph', 'choose-many', 'code', 'core', 'drawing', 'figures', 'fill-gaps', 'gates', 'help', 'keypad', 'match-pairs', 'maths', 'paper', 'passage', 'plot', 'problem', 'put-in-order', 'questions', 'recap', 'rover', 'simulation', 'solution', 'stage3d']
   expect(readdirSync(path.join(LESSON, 'parts')).filter(name => !before.includes(name))).toEqual([])
   const types = path.join(LESSON, 'types')
   expect(existsSync(types) ? readdirSync(types).filter(name => !['core', 'maths', 'science', 'coding'].includes(name)) : []).toEqual([])

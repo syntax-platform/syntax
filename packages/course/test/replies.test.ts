@@ -5,7 +5,6 @@ import type { ChooseManyInput } from '../src/lesson-types/choose-many.js'
 import { stopsOfControl, type ChangeAndSeeInput } from '../src/lesson-types/change-and-see.js'
 import type { MatchPairsInput } from '../src/lesson-types/match-pairs.js'
 import type { RunCodeInput } from '../src/lesson-types/run-code.js'
-import type { SolveCluesInput } from '../src/lesson-types/solve-clues.js'
 import { courseLessonTypes } from '../src/parts/index.js'
 
 const lessonTypes = courseLessonTypes()
@@ -23,7 +22,6 @@ const ANSWERS: Record<string, (input: never) => unknown[]> = {
   'fill-gaps': (q: FillGapsInput) => orders(gapTiles(q).map(tile => tile.id)).map(order => order.slice(0, q.answers.length)),
   'match-pairs': (q: MatchPairsInput) => orders(q.pairs.map(pair => pair.id)).map(order => Object.fromEntries(q.pairs.map((pair, i) => [pair.id, order[i]!]))),
   'put-in-order': (q: { items: { id: string }[] }) => orders(q.items.map(item => item.id)),
-  'solve-clues': (q: SolveCluesInput) => orders(q.things),
   'change-and-see': settings,
   'run-code': (q: RunCodeInput) => ['22', '"22"', '22.0', '7', ...q.mistakes.map(({ entry }) => entry)].map(typed => ({ put: [], typed })),
 }

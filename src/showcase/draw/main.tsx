@@ -17,8 +17,7 @@ const gym = { ...GYM, pages: GYM.pages.map(page => {
   if (!worked.ok) throw new Error(`${page.id}: ${JSON.stringify(worked.problems)}`)
   return { ...page, input: worked.input }
 }) } as typeof GYM
-const tried = import.meta.glob<unknown>('./trial/*.json', { eager: true, import: 'default' })
-const written = [...Object.entries(WRITTEN), ...Object.entries(tried).map(([path, input]) => [`t-${path.split('/').pop()!.slice(0, -5)}`, input] as const)].map(([id, input]) => ({ id, name: id, pages: [(input && typeof input === 'object' && 'kind' in input ? { ...input, id } : { id, kind: 'take-hold', input }) as PageDoc] }))
+const written = Object.entries(WRITTEN).map(([id, { prompt, picture }]) => ({ id, name: id, pages: [{ id, kind: 'text', before: [{ figure: { type: 'drawing', ...picture } }], input: { body: prompt } } as PageDoc] }))
 const doc: CourseDoc = Course.parse({ ...newCourse('draw-bench', 'Drawings'), freeOrder: true, lessons: [gym, ...gym.pages.map(page => ({ id: `gym-${page.id}`, name: page.id, pages: [page] })), ...written] })
 const course = siteCourseFromDoc(doc)
 

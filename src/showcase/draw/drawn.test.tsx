@@ -1,10 +1,8 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { DrawingFigure as Drawing, takeHoldType, type PageDoc } from '@syntax-platform/course'
-import { DrawingFigure } from '../../site/lesson/parts/drawing/DrawingView'
+import { DrawingFigure as Drawing } from '@syntax-platform/course'
+import { DrawingFigure } from '../../site/lesson/parts/drawing/DrawingFigure'
 import { loadOf } from '../../site/lesson/parts/drawing/Blocks'
-import { TakeHoldPage } from '../../site/lesson/parts/drawing/TakeHoldPage'
-import type { PageAnswer } from '../../site/course/pageTypes'
 import { GYM } from './gym'
 import { WRITTEN } from './written'
 
@@ -12,12 +10,7 @@ beforeEach(() => { vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockRet
 afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
 const figureOf = (id: string) => Drawing.parse((GYM.pages.find(page => page.id === id)!.before![0] as { figure: unknown }).figure)
-const show = (kindInput: unknown, answer: PageAnswer = { evaluation: 'unsubmitted' }) => {
-  const input = takeHoldType.input.parse(kindInput)
-  const setAnswer = vi.fn()
-  render(<TakeHoldPage page={{ id: 'p', kind: 'take-hold', input } as PageDoc} context={{ answer, setAnswer } as never} />)
-  return setAnswer
-}
+const show = (picture: object) => render(<DrawingFigure picture={Drawing.parse({ type: 'drawing', ...picture })} said={null} look="asking" />)
 
 test('the longer bar is the dearer one, for an answer larger than the picture', () => {
   const { container } = render(<DrawingFigure picture={figureOf('phone')} said={3} look="again" />)
@@ -32,22 +25,15 @@ test('nothing of an answer is seen before it is checked', () => {
   expect(container.textContent).not.toMatch(/NaN|undefined/)
 })
 
-test('arrow keys move what is held, and nothing is sent before', () => {
-  const setAnswer = show(WRITTEN['w-beam'])
-  expect(setAnswer).not.toHaveBeenCalled()
+test('arrow keys move what is held', () => {
+  show(WRITTEN['w-beam']!.picture)
   const weight = screen.getByRole('slider', { name: 'The 2 kg weight' })
   fireEvent.keyDown(weight, { key: 'ArrowRight' })
-  expect(setAnswer).toHaveBeenLastCalledWith({ value: { x: 3 }, evaluation: 'unsubmitted' })
+  expect(weight.getAttribute('aria-valuenow')).toBe('3')
 })
 
-test('what is held cannot be moved once it is right', () => {
-  const setAnswer = show(WRITTEN['w-beam'], { evaluation: 'correct', value: { x: 6 } })
-  fireEvent.keyDown(screen.getByRole('slider'), { key: 'ArrowRight' })
-  expect(setAnswer).not.toHaveBeenCalled()
-})
-
-test.each(Object.entries(WRITTEN))('%s draws without a number that is none', (_, input) => {
-  show(input)
+test.each(Object.entries(WRITTEN))('%s draws without a number that is none', (_, { picture }) => {
+  show(picture)
   expect(document.body.innerHTML).not.toMatch(/NaN|Infinity|undefined/)
 })
 
@@ -60,7 +46,7 @@ test('a pile on a balance stands on end where that makes its blocks larger for a
 })
 
 test('the ruler says the number a thing truly stands at', () => {
-  show(WRITTEN['w-string'])
+  show(WRITTEN['w-string']!.picture)
   expect([...document.querySelectorAll('.d-now')].map(now => now.textContent)).toEqual(['12'])
 })
 
@@ -78,23 +64,14 @@ test('the sentence that is read leaves what it speaks of alone, and the rest goe
 })
 
 test('the number that changes is not told apart before the row is pulled, and only then can it be tapped', () => {
-  const page = GYM.pages.find(one => one.id === 'bill')!
-  const setAnswer = show(page.input)
+  show(figureOf('bill'))
   const picks = () => screen.getAllByRole('radio') as HTMLButtonElement[]
   expect(picks().map(one => one.disabled)).toEqual([true, true, true])
   expect(document.querySelector('.d-sum .d-live')).toBeNull()
   fireEvent.keyDown(screen.getByRole('slider'), { key: 'ArrowRight' })
-  expect(setAnswer).toHaveBeenCalledWith({ value: { n: 4, part: [] }, evaluation: 'unsubmitted' })
-  cleanup()
-  show(page.input, { evaluation: 'unsubmitted', value: { n: 4, part: [] } } as PageAnswer)
   expect(picks().map(one => one.disabled)).toEqual([false, false, false])
-})
-
-test('Check waits for what the goal asks about, not for a row that is only tried', () => {
-  const input = takeHoldType.input.parse(GYM.pages.find(one => one.id === 'bill')!.input)
-  const { canCheck } = takeHoldType.question!
-  expect(canCheck(input, { n: 7, part: [] })).toBe(false)
-  expect(canCheck(input, { n: 3, part: [1] })).toBe(true)
+  fireEvent.click(picks()[1]!)
+  expect(picks().map(one => one.getAttribute('aria-checked'))).toEqual(['false', 'true', 'false'])
 })
 
 test('a wrong worth for x tips the scale', () => {
@@ -115,7 +92,7 @@ test('the hand of a clock turns the short way to the answer, and back when it is
 })
 
 test('what stands inside a square of a grid is not measured from the edge', () => {
-  show(WRITTEN['d-robot'])
+  show(WRITTEN['d-robot']!.picture)
   expect(document.querySelectorAll('.d-now')).toHaveLength(0)
   expect(screen.getByRole('slider')).toBeTruthy()
 })

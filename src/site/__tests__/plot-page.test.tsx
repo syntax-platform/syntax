@@ -34,17 +34,6 @@ describe('the plot page', () => {
     expect(action().getAttribute('aria-disabled')).toBe(null)
   })
 
-  it('checks with Enter once a point is chosen, and does not let go of the point', () => {
-    const course = lesson([{ id: 'p', kind: 'choose-points', input: builtInLessonTypes().get('choose-points')!.example }])
-    render(<CourseRemakePage onBack={() => {}} courseId={course.id} lessonId="one" course={course} onNavigate={vi.fn()} />)
-    const point = document.querySelector<HTMLButtonElement>('.sx-plot-pick')!
-    fireEvent.click(point)
-    point.focus()
-    expect(fireEvent.keyDown(point, { key: 'Enter' })).toBe(false)
-    expect(point.getAttribute('aria-pressed')).toBe('true')
-    expect(screen.getByTestId('lesson-note').textContent).toBeTruthy()
-  })
-
   it('names the points the page speaks of, on a phone and on a computer', () => {
     const real = window.matchMedia
     const names = () => {

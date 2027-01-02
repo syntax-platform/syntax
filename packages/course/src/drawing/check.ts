@@ -1,8 +1,8 @@
 // What is wrong with a drawing, found by trying it: every fault says what to write instead.
-import { evaluate, namesIn, ruleType, type RuleType } from '../lesson-types/formula.js'
+import { namesIn, ruleType, type RuleType } from '../lesson-types/formula.js'
 import { sayNumber } from '../said-number.js'
 import type { Amount, BeamThing, Picture, Place, Thing } from './schema.js'
-import { amountOf, beginDoing, bracesIn, doingsIn, doingsOf, isRange, MOST_DOINGS, MOST_PICKED, partsOf, pickedParts, placeOf, rangesOf, ruleOf, solve, stopsOf, tapsOf, valuesOf, worthOf, type Doing } from './machine.js'
+import { amountOf, beginDoing, bracesIn, isRange, partsOf, pickedParts, placeOf, rangesOf, ruleOf, stopsOf, tapsOf, valuesOf, worthOf, type Doing } from './machine.js'
 
 export const drawingFixes = {
   'drawing-name': 'Use a name that stands in "values", or add it there.',
@@ -17,9 +17,6 @@ export const drawingFixes = {
   'drawing-small': 'Let the values move less far.',
   'drawing-twice': 'Put "hold" on the row itself and leave the other thing out.',
   'drawing-row': 'Give "says" one for each piece.',
-  'drawing-goal': 'Write the goal as a test that something the learner does can meet, such as "a = 90".',
-  'drawing-goal-met': 'Give the value another "start".',
-  'drawing-many': 'Use bigger steps, or fewer things to change.',
 }
 type Code = keyof typeof drawingFixes
 export interface Fault { path: (string | number)[]; code: Code; message: string; fix: string }
@@ -42,7 +39,7 @@ function beamFault(picture: Picture, beam: BeamThing): string | null {
   return null
 }
 
-export function drawingFaults(picture: Picture, goal?: string, texts: { path: (string | number)[]; text?: string; rule?: string }[] = [], at: (string | number)[] = ['picture']): Fault[] {
+export function drawingFaults(picture: Picture, at: (string | number)[] = ['picture']): Fault[] {
   const faults: Fault[] = []
   const say = (code: Code, path: (string | number)[], message: string, fix: string = drawingFixes[code]) => { faults.push({ path, code, message, fix }) }
   const types = new Map<string, RuleType>([['checked', 'test'], ['solved', 'test'], ['answer', 'number']])
@@ -119,11 +116,6 @@ export function drawingFaults(picture: Picture, goal?: string, texts: { path: (s
   walk(picture.draw, [...at, 'draw'])
 
   for (const { names, path } of holds) for (const name of names) if (!ranges.some(([one]) => one === name)) say('drawing-hold', [...path, 'hold'], `"${name}" is not a value that can move.`, `Give it a range in "values": "${name}": {"from": 0, "to": 10, "step": 1}.`)
-  if (goal !== undefined) reading(goal, ['goal'], 'test')
-  for (const { path, text, rule } of texts) {
-    if (text) bracesIn(text).forEach(one => reading(one, path, 'any'))
-    if (rule) reading(rule, path, 'test')
-  }
   if (faults.length) return faults
 
   // From here on every formula can be read, so the drawing can be tried.
@@ -184,32 +176,9 @@ export function drawingFaults(picture: Picture, goal?: string, texts: { path: (s
   const climbs = parts.some(thing => ['line', 'arrow', 'angle', 'grid'].includes(thing.type)) && !parts.some(thing => ['curve', 'circle', 'box', 'shape', 'turn', 'ruler'].includes(thing.type))
   if (climbs && wide > 0 && high > 0 && (wide / high > 12 || high / wide > 4)) say('drawing-flat', [...at, 'draw'], `The drawing goes ${sayNumber(wide)} across and ${sayNumber(high)} up on one scale, so it would be a thin strip.`)
 
-  if (goal !== undefined && !faults.length) {
-    const rule = ruleOf(goal)
-    const used = namesIn(rule).names
-    if (!ranges.length && !taps.length) { say('drawing-goal', ['goal'], 'There is nothing to take hold of or to tap.', 'Give a value a range and put "hold" on what it moves, or put "tap" on a row, a circle or a table.'); return faults }
-    const count = doingsIn(picture, rule)
-    if (count > MOST_DOINGS) { say('drawing-many', at, `The learner could do ${sayNumber(count)} different things, and at most ${sayNumber(MOST_DOINGS)} can be tried.`); return faults }
-    const big = taps.find(tap => tap.count > MOST_PICKED && !tap.one && [...used].some(name => name.startsWith(`${tap.name}_`)))
-    if (big) { say('drawing-many', ['goal'], `A goal can say which pieces of at most ${MOST_PICKED}, and "${big.name}" has ${big.count}.`, `Ask how many: "${big.name} = 6".`); return faults }
-    if (evaluate(rule, worthOf(picture, start, { checked: false })) === true) say('drawing-goal-met', ['goal'], 'The drawing starts as the goal asks, so there is nothing to do.')
-    const beam = parts.find(thing => thing.type === 'beam')
-    if (beam) {
-      const off = beamFault(picture, beam)
-      if (off) { say('drawing-value', [...at, 'draw'], off, `Keep every mark from 0 to ${beam.long}.`); return faults }
-      for (const doing of doingsOf(picture, rule)) {
-        const worth = worthOf(picture, doing, { checked: false })
-        if (evaluate(rule, worth) !== true || worth.level) continue
-        say('drawing-goal', ['goal'], `"${goal}" is right where the beam tips over${ranges.length ? `: ${ranges.map(([name]) => `${name} = ${doing[name]}`).join(', ')}` : ''}.`, 'Write "goal": "level".')
-        return faults
-      }
-    }
-    const found = solve(picture, goal)
-    if (!found.right) {
-      const worth = worthOf(picture, found.nearest, { checked: false })
-      const names = [...used].filter(name => Object.hasOwn(worth, name))
-      say('drawing-goal', ['goal'], `Nothing the learner can do makes "${goal}" true. The nearest is ${names.map(name => `${name} = ${typeof worth[name] === 'number' ? sayNumber(Math.round(Number(worth[name]) * 1000) / 1000) : String(worth[name])}`).join(' and ')}.`, 'Ask for that, or change a range, a step or a formula.')
-    } else if (found.rights === found.all) say('drawing-goal', ['goal'], `"${goal}" is true whatever the learner does.`)
+  for (const thing of parts) {
+    const off = thing.type === 'beam' && !faults.length ? beamFault(picture, thing) : null
+    if (off) say('drawing-value', [...at, 'draw'], off, `Keep every mark from 0 to ${(thing as BeamThing).long}.`)
   }
   return faults
 }

@@ -7,21 +7,17 @@ import { z } from 'zod'
 import { advice } from './problems.js'
 import { numberIn } from './said-number.js'
 import { chooseManyType } from './lesson-types/choose-many.js'
-import { choosePointsType } from './lesson-types/choose-points.js'
 import { fillGapsType } from './lesson-types/fill-gaps.js'
 import { matchPairsType } from './lesson-types/match-pairs.js'
 import { putInOrderType } from './lesson-types/put-in-order.js'
 import { logicGatesType } from './lesson-types/logic-gates.js'
-import { moveShapeType } from './lesson-types/move-shape.js'
 import { driveRoverType } from './lesson-types/drive-rover.js'
 import { plotType, Range } from './lesson-types/plot.js'
 import { graphsTrouble, partingInWords } from './figures/graph-answers.js'
 import { readCodeType } from './lesson-types/read-code.js'
 import { changeAndSeeType } from './lesson-types/change-and-see.js'
-import { solveCluesType } from './lesson-types/solve-clues.js'
 import { introductionType } from './lesson-types/core/introduction.js'
 import { passageType } from './lesson-types/passage.js'
-import { takeHoldType } from './lesson-types/take-hold.js'
 import { mathsSimulation } from './lesson-types/maths/simulation/index.js'
 import { scienceSimulation } from './lesson-types/science/simulation/index.js'
 
@@ -37,7 +33,6 @@ export { equationInWords, type EquationPiece } from './lesson-types/equation.js'
 export { drawCircuit, FOOT as CIRCUIT_FOOT, type Drawing, type Net } from './lesson-types/circuit.js'
 export { aimsOf, answerTo, chanceAt, circuitOf, kindOfControl, labelOf, resultsAt, meets, sayAim, sayValue, spanOf, startSetting, stopsOfControl, TRIES, type ChangeAndSeeControl, type ChangeAndSeeInput, type Setting } from './lesson-types/change-and-see.js'
 export { parseRule, shown, signFor, type Formula } from './lesson-types/formula.js'
-export { brokenClues, thingTiles, type SolveCluesAnswer, type SolveCluesInput } from './lesson-types/solve-clues.js'
 
 import type { Verdict, ActionCall, ActionOffer, Outcome } from './parts/core/contract.js'
 
@@ -86,8 +81,6 @@ export interface Question<I, A> {
   /** The right answer, for the picture, where the learner's own answer stays on the page once it is over. */
   rightAnswer?(input: I): A
   why(input: I, answer?: A): string
-  /** What to say once it is over, where the whole reason is too long for it. Left out, the reason. */
-  after?(why: string): string
   /** Hints worked out from the answer as it stands, for a lesson type that knows what is true of it. Easiest first. */
   hints?(input: I, answer: A): string[]
   /** Every sentence it could say to an answer, or the longest of each sort where there is no end of them. The page keeps
@@ -279,19 +272,15 @@ export function builtInLessonTypes(): LessonTypes {
     .register(textType)
     .register(chooseOneType)
     .register(chooseManyType)
-    .register(choosePointsType)
     .register(matchPairsType)
     .register(putInOrderType)
     .register(plotType)
-    .register(moveShapeType)
     .register(driveRoverType)
     .register(logicGatesType)
     .register(readCodeType)
     .register(fillGapsType)
     .register(changeAndSeeType)
-    .register(solveCluesType)
     .register(passageType)
-    .register(takeHoldType)
     .register(mathsSimulation.type)
     .register(scienceSimulation.type)
 }

@@ -4,18 +4,15 @@ import { checkCourse, courseFixes, type Problem } from '../src/check.js'
 import { describeIssue, shapeFixes } from '../src/problems.js'
 import { chooseOneFixes } from '../src/lesson-types.js'
 import { chooseManyFixes } from '../src/lesson-types/choose-many.js'
-import { choosePointsFixes } from '../src/lesson-types/choose-points.js'
 import { fillGapsFixes } from '../src/lesson-types/fill-gaps.js'
 import { matchPairsFixes } from '../src/lesson-types/match-pairs.js'
 import { logicGatesFixes } from '../src/lesson-types/logic-gates.js'
 import { driveRoverFixes } from '../src/lesson-types/drive-rover.js'
-import { moveShapeFixes } from '../src/lesson-types/move-shape.js'
 import { introductionType } from '../src/lesson-types/core/introduction.js'
 import { putInOrderFixes } from '../src/lesson-types/put-in-order.js'
 import { plotFixes } from '../src/lesson-types/plot.js'
 import { changeAndSeeFixes, changeAndSeeType } from '../src/lesson-types/change-and-see.js'
 import { problemFixes, problemType } from '../src/lesson-types/problem.js'
-import { solveCluesFixes, solveCluesType } from '../src/lesson-types/solve-clues.js'
 import { courseLessonTypes, workedFixes } from '../src/parts/index.js'
 import { keypadFixes, setWorker } from '../src/parts/keypad/declaration.js'
 import { tilesFixes, setSolver } from '../src/parts/build-from-tiles/declaration.js'
@@ -26,8 +23,8 @@ import { workPage } from '../src/work/index.js'
 import { worker } from '../src/work/keypad.js'
 import { solver } from '../src/work/solve.js'
 
-const tables = [shapeFixes, courseFixes, chooseOneFixes, chooseManyFixes, choosePointsFixes, moveShapeFixes, logicGatesFixes, driveRoverFixes, matchPairsFixes, fillGapsFixes,
-  putInOrderFixes, plotFixes, changeAndSeeFixes, solveCluesFixes, workedFixes, keypadFixes, tilesFixes,
+const tables = [shapeFixes, courseFixes, chooseOneFixes, chooseManyFixes, logicGatesFixes, driveRoverFixes, matchPairsFixes, fillGapsFixes,
+  putInOrderFixes, plotFixes, changeAndSeeFixes, workedFixes, keypadFixes, tilesFixes,
   codeNoteFixes, writeCodeFixes, runCodeFixes, problemFixes]
 const codes = tables.flatMap(table => Object.keys(table))
 const lessonTypes = courseLessonTypes()
@@ -71,11 +68,6 @@ it('returns a code and a fix for each broken example', () => {
   check('choose-many-answer-not-an-option', one('choose-many', { prompt, choices, answers: ['d'] }).problems)
   check('choose-many-duplicate-answer', one('choose-many', { prompt, choices, answers: ['a', 'a'] }).problems)
   check('choose-many-all-right', one('choose-many', { prompt, choices, answers: ['a', 'b', 'c'] }).problems)
-  const places = [{ x: 0, y: 0 }, { x: 1, y: 1 }, { x: 2, y: 2 }]
-  check('choose-points-none-right', one('choose-points', { prompt, points: places }).problems)
-  check('choose-points-all-right', one('choose-points', { prompt, points: places.map(place => ({ ...place, right: true })) }).problems)
-  check('choose-points-same-place', one('choose-points', { prompt, points: [...places, { x: 0, y: 0, right: true }] }).problems)
-  const move = { prompt, x: { min: -4, max: 4 }, y: { min: -4, max: 4 }, shape: [[1, 1], [1, 3], [3, 1]] }
   const gates = { prompt, inputs: [{ name: 'A', is: 1 }, { name: 'B', is: 0 }], gates: [{ name: 'g', is: 'AND', of: ['A', 'B'] }], outputs: [{ from: 'g', is: '?' }] }
   const circuit = (more: object) => one('logic-gates', { ...gates, ...more }).problems
   check('logic-gates-unknown-name', circuit({ outputs: [{ from: 'h', is: '?' }] }))
@@ -97,9 +89,6 @@ it('returns a code and a fix for each broken example', () => {
   check('rover-hole-misplaced', drive({ code: 'forward(___)' }))
   check('rover-program-misses', drive({ answers: ['left()'] }))
   check('rover-any-answer', drive({ goals: [[1, 0]] }))
-  check('move-shape-off-graph', one('move-shape', { ...move, moves: [{ slide: [3, 0] }] }).problems)
-  check('move-shape-stays', one('move-shape', { ...move, moves: [{ turn: 180 }, { turn: 180 }] }).problems)
-  check('move-shape-nothing-to-fill', one('move-shape', { ...move, moves: [{ turn: 180, given: true }] }).problems)
   check('put-in-order-duplicate-item', one('put-in-order', { prompt, items: duplicate }).problems)
   for (const field of ['id', 'left', 'right']) {
     const pairs = choices.map(({ id }) => ({ id, left: id, right: id }))
@@ -163,15 +152,6 @@ it('returns a code and a fix for each broken example', () => {
     ['goal-unreachable', { goal: 'bill = 1', description: 'Work out a new case alone.' }],
     ['play', { play: 'meal' }],
   ] as const) check('change-and-see-' + code, one('change-and-see', { ...changeAndSeeType.example, ...patch }).problems)
-  const metals = solveCluesType.example
-  for (const [code, patch] of [
-    ['count', { places: metals.places.slice(1) }],
-    ['same', { things: ['Iron', 'iron', 'Zinc', 'Copper'] }],
-    ['unread', { clues: ['Iron rusts', ...metals.clues] }],
-    ['false', { clues: ['Iron is 1st', ...metals.clues] }],
-    ['open', { clues: metals.clues.slice(1) }],
-    ['told', { clues: ['Iron is 3rd', 'Zinc is 2nd', 'Copper is 4th'] }],
-  ] as const) check('solve-clues-' + code, one('solve-clues', { ...metals, ...patch }).problems)
 
   const reads = (more: object) => { const made = workPage('run-code', { prompt: 'What does it print?', language: 'python', code: 'print(3 + 4)', ...more }); return made.ok ? [] : made.problems }
   const hole = { code: 'print(___)', holes: [{ answer: '7', others: [{ put: '8', say: 'It prints 8.' }] }] }
