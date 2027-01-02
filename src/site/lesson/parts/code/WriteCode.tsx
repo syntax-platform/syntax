@@ -9,6 +9,7 @@ import type { PageContext } from '../../../course/pageTypes'
 import { goesDown } from '../../screen/moves'
 import { saveFile } from '../../../core/storage/saveFile'
 import { Key } from '../../../ui/key'
+import { usePhone } from '../../../ui/useMedia'
 import { Question } from '../core/Question'
 import { Rich } from '../core/Rich'
 import type { CodeEditorProps, EditorHandle } from './CodeEditor'
@@ -209,9 +210,10 @@ export function WriteCodePage({ page, context }: { page: PageDoc; context: PageC
 
   const root = useRef<HTMLDivElement>(null)
   useLessonTyping(root, 'code', typing && !over)
+  const phone = usePhone()
   // On a phone the output may be under what is seen.
   useEffect(() => {
-    const shown = run && lessonRuns && matchMedia('(max-width: 639px)').matches ? root.current?.querySelector('.sx-code-result') : null
+    const shown = run && lessonRuns && phone ? root.current?.querySelector('.sx-code-result') : null
     const page = shown?.closest('.sx-lesson-stage')
     if (shown && page) goesDown(page, shown.getBoundingClientRect().bottom - page.getBoundingClientRect().bottom + 12)
   // Once for each run.
