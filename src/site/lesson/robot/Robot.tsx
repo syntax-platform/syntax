@@ -157,6 +157,7 @@ export default function Robot(props: RobotProps) {
         if (mine !== asked) return
         if (!lines || !now.current.talks) return
         timer = window.setTimeout(() => {
+          if (!on.clientWidth) return
           reading = what === 'page'
           ;[line, word] = [-1, -2]
           if (reading) look(lines)
@@ -182,7 +183,9 @@ export default function Robot(props: RobotProps) {
     }
     let waiting = () => {}
 
+    /** Where it cannot be seen it cannot be made quiet either, so it says nothing there. */
     const sizes = () => {
+      if (!on.clientWidth) return hush()
       stand.size(on.clientWidth, on.clientHeight)
       if (!scene) return
       // The words stand elsewhere now, so the marks go and the voice goes on.

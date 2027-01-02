@@ -89,7 +89,21 @@
 @media (max-width: 699px) { .sx-sol:not([data-typing], [data-drawing], [data-side]) .sx-sol-paper { mask-image: linear-gradient(#000 calc(100% - var(--bar) - 14px), transparent calc(100% - var(--bar) - 10px)); } }
 /* Writing with a hand: the lesson's key steps aside, for Check is among the keys. */
 .sx-work.sx-sol[data-typing] { --under: 20px; padding-bottom: 0; }
-.sx-work.sx-sol[data-typing] > .sx-foot-bar-slot { display: none; }
+.sx-work.sx-sol[data-typing]:not(:has(.sx-robot)) > .sx-foot-bar-slot { display: none; }
+/* Only the robot stays: it stands on the keys, in the strip over them (--keys is how high they are, maths.css), and a line
+   is out of sight before it comes that low. */
+.sx-work.sx-sol[data-typing]:has(.sx-robot) { --under: 36px; --keys: 306px; }
+.sx-work.sx-sol[data-typing]:has(.sx-tray-maths[data-own]) { --keys: 363px; }
+@media (max-height: 620px) {
+  .sx-work.sx-sol[data-typing]:has(.sx-robot) { --keys: 267px; --line: 46px; }
+  /* A reply of four lines and the line it is about are in sight together. */
+  .sx-sol[data-typing]:has(.sx-robot) .sx-maths-line.sx-maths-line { padding-block: 5px; }
+  .sx-sol[data-typing]:has(.sx-robot) .sx-sol-why { padding: 0 18px 6px; line-height: 21px; }
+  .sx-work.sx-sol[data-typing]:has(.sx-tray-maths[data-own]) { --keys: 292px; }
+}
+.sx-sol[data-typing]:has(.sx-robot) .sx-sol-paper { mask-image: linear-gradient(#000 calc(100% - 36px), transparent calc(100% - 25px)); }
+.sx-work.sx-sol[data-typing] > .sx-foot-bar-slot { bottom: calc(var(--keys) - 19px + env(safe-area-inset-bottom, 0px)); visibility: hidden; }
+.sx-sol[data-typing] .sx-foot-bar-keys { position: static; pointer-events: none; }
 
 @media (prefers-reduced-motion: reduce) { .sx-sol-tick, .sx-sol-why { animation: none; } .sx-sol-paper > ol > li::before { transition: none; } }
 
