@@ -85,6 +85,10 @@ export interface Stage {
   shows(inside: Inside): Program[]
   /** The piece of it that fills the picture, in the units of PhET's whole screen. */
   frame(inside: Inside): Box
+  /** All that stands there now, where a hand can send a part of it out of the picture. The picture opens wider to show it. */
+  reaches?(inside: Inside): Box
+  /** Where the thing that is dragged stands, so it stays under the finger while the picture opens wider. */
+  grip?(inside: Inside): { x: number; y: number }
   /** Puts our colours, line widths and sizes on it. `px` is one pixel of the page in its units, so a line can be as thick on a
    *  phone as on a computer. It is called before every picture, because PhET draws some parts anew. */
   dress?(inside: Inside, colours: Readonly<Record<keyof Colours, Program>>, px: number): void

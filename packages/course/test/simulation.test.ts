@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { fitted, widened, WIDEST, type View } from '../src/lesson-types/core/simulation/fit.js'
+import type { Box } from '../src/lesson-types/core/simulation/define.js'
 import { courseLessonTypes } from '../src/parts/index.js'
 import { LessonEngine } from '../src/lesson.js'
 import { typesFor } from '../src/offered.js'
@@ -160,5 +162,36 @@ describe('a simulation is judged by what stands in it', () => {
     const hand = count(40, 220, 'the distance', ({ model }, to) => { model.far = to }, { look: ({ model }) => model.far, near: 2 }) as Thing & { kind: 'number' }
     settle(inside, hand, measured(0, 20, 'the size', ({ model }) => 80 / (model.far - 80), { near: 0.05 }), 0)
     expect(inside.model.far).toBe(200)
+  })
+})
+
+describe('a drawing that opens wider', () => {
+  const frame = { left: -500, right: 150, top: -110, bottom: 110 }, wide = 370, high = 290
+  const inside = ({ scale, x, y }: View, box: Box) => box.left * scale + x >= -0.01 && box.right * scale + x <= wide + 0.01 && box.top * scale + y >= -0.01 && box.bottom * scale + y <= high + 0.01
+  const near = { left: -200, right: -50, top: -100, bottom: 100 }, far = { left: -200, right: 400, top: -330, bottom: 330 }
+  it('stays as it is while all is in it, and opens just enough when something leaves it, on either side', () => {
+    const still = fitted(frame, undefined, wide, high)
+    expect(fitted(frame, near, wide, high)).toEqual(still)
+    for (const reach of [far, { ...far, left: -900, right: 0 }]) {
+      const open = fitted(frame, reach, wide, high)
+      expect(open.scale).toBeLessThan(still.scale)
+      expect(inside(open, reach) && inside(open, frame)).toBe(true)
+    }
+  })
+  it('opens no wider than it may for an image that is endlessly far, and keeps the frame whole', () => {
+    const still = fitted(frame, undefined, wide, high)
+    for (const reach of [{ ...far, left: -90000 }, { ...far, right: 90000 }]) {
+      const open = fitted(frame, reach, wide, high)
+      expect(open.scale).toBeCloseTo(still.scale / WIDEST)
+      expect(inside(open, frame)).toBe(true)
+    }
+  })
+  it('leaves what is held under the finger, and never comes closer in the hand', () => {
+    const at = fitted(frame, undefined, wide, high), grip = { x: -120, y: 0 }
+    const open = widened(at, grip, far, 0.05, wide, high)
+    expect(open.scale).toBeLessThan(at.scale)
+    expect(inside(open, far)).toBe(true)
+    expect([open.scale * grip.x + open.x, open.scale * grip.y + open.y].map(Math.round)).toEqual([at.scale * grip.x + at.x, at.scale * grip.y + at.y].map(Math.round))
+    expect(widened(open, grip, near, 0.05, wide, high).scale).toBe(open.scale)
   })
 })

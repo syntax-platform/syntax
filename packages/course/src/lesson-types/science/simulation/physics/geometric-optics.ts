@@ -1,4 +1,4 @@
-import { asMade, count, measured, oneOf, onOff, type Inside, type Simulation, type Stage } from '../../../core/simulation/define.js'
+import { asMade, count, measured, oneOf, onOff, type Box, type Inside, type Simulation, type Stage } from '../../../core/simulation/define.js'
 
 const object = oneOf({ pencil: 'PENCIL', penguin: 'PENGUIN', star: 'STAR', arrow: 'ARROW' }, 'what stands in front of it', ({ model, choose }, name) => choose(model.opticalObjectChoiceProperty, name))
 const rays = oneOf({ few: 'marginal', principal: 'principal', many: 'many', none: 'none' }, 'the rays that are drawn', ({ model }, name) => { model.raysTypeProperty.value = name })
@@ -36,7 +36,10 @@ const UNITS = 2
 const END = 512
 /** A flat mirror has no focal length, so its bench is as wide as with this one. */
 const FLAT = 80
-const HIGH = { frame: 200, arrow: 110 }
+const HIGH = 110
+/** A frame, from the middle of what is in it: this far to each side, and up and down. */
+const AROUND = { x: 42, y: 106 }
+const EDGE = 16
 const LETTER = 14
 const layers = ({ view }: Inside) => view.children[1].children
 /** In each scene of its names: the lens, the axis, F, F, 2F, 2F, and then the objects and images. */
@@ -47,13 +50,28 @@ const isF = (place: number) => place > 1 && place < 6
 const bench = (right: number): Stage => ({
   held: ['distance'],
   shows: inside => layers(inside).slice(0, 2),
+  // Wide enough for the farthest the object goes, so moving it alone never moves the picture.
   frame: inside => {
-    const { x, y } = layers(inside)[0].translation, { optic } = inside.model, far = Math.abs(optic.focalLengthProperty.value)
-    const room = (units: number) => Math.min(END, units)
-    const high = inside.model.opticalObjectChoiceProperty.value.type === 'arrow' ? HIGH.arrow : HIGH.frame
-    // As wide as the object is far, with its frame. The image in a flat mirror is as far behind it.
-    const left = room(Math.max(UNITS * Math.min(far, FLAT) * 3, UNITS * Math.abs(pair(inside).object.positionProperty.value.x) + 95))
-    return { left: x - left, right: x + (far > AT_ONCE_NOWHERE ? left : room(UNITS * far * right)), top: y - high, bottom: y + high }
+    const { x, y } = layers(inside)[0].translation, far = Math.abs(inside.model.optic.focalLengthProperty.value)
+    return { left: x - END, right: x + Math.min(END, UNITS * Math.min(far, FLAT) * right), top: y - HIGH, bottom: y + HIGH }
+  },
+  reaches: inside => {
+    const { x, y } = layers(inside)[0].translation, { object, image } = pair(inside)
+    const size = Math.abs(image.magnificationProperty.value), framed = inside.model.opticalObjectChoiceProperty.value.type !== 'arrow'
+    const around = (part: Inside['model'], times: number): Box => {
+      const at = part.positionProperty.value, middle = x + UNITS * at.x, tip = y - UNITS * at.y
+      return framed
+        ? { left: middle - AROUND.x * times, right: middle + AROUND.x * times, top: y - AROUND.y * times, bottom: y + AROUND.y * times }
+        : { left: middle - EDGE, right: middle + EDGE, top: Math.min(y, tip) - EDGE, bottom: Math.max(y, tip) + EDGE }
+    }
+    const all = [around(object, 1)]
+    if (Math.abs(image.positionProperty.value.x) < AT_ONCE_NOWHERE) all.push(around(image, size))
+    const most = (side: keyof Box, pick: (...of: number[]) => number) => pick(...all.map(box => box[side]))
+    return { left: most('left', Math.min), right: most('right', Math.max), top: most('top', Math.min), bottom: most('bottom', Math.max) }
+  },
+  grip: inside => {
+    const { x, y } = layers(inside)[0].translation
+    return { x: x + UNITS * pair(inside).object.positionProperty.value.x, y }
   },
   dress: (inside, { paper, ink, quiet, one, two }, px) => {
     const theirs = inside.names.geometricOptics.GOColors

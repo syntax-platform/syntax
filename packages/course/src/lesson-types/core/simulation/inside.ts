@@ -2,6 +2,7 @@
 // address, after the #, `{"set":{…},"hide":[…],"goal":{…},"shown":true}`, and does only what the simulation's own file names, so an address from
 // anybody else can do no more than a hand on the screen. After that it says when somebody takes hold of the simulation, and
 // what the things a goal can ask for are, each time Syntax asks. scripts/simulations.mjs puts it there.
+import { fitted, widened, WIDEST, type View } from './fit.js'
 import { COLOURS, readingsOf, type Colours, type Inside, type Screen, type Simulation, type Stage, type Thing } from './define.js'
 import { meets, type Reading, type Wanted } from './goal.js'
 import { inWholes, followsFrom, needsDecimals, placesFor, settle, slides, controlsIn } from './steady.js'
@@ -176,6 +177,9 @@ function answerFor(screen: Screen, inside: Inside) {
 /** The first words in PhET's bar are its name. */
 const nameIn = (part: Program): Program => (typeof (part.string ?? part.text) === 'string' ? part : (part.children ?? []).reduce((found: Program, child: Program) => found ?? nameIn(child), undefined))
 
+/** How soon the picture is most of the way to where it goes. */
+const EASES_MS = 70
+
 /** The drawing alone, as large as the picture is. PhET lays its screen out again each time the window changes. */
 function standAlone(stage: Stage, inside: Inside, sim: Program) {
   const { view } = inside, kept = new Set(stage.shows(inside))
@@ -188,15 +192,30 @@ function standAlone(stage: Stage, inside: Inside, sim: Program) {
   }
   leave(view)
   sim.navigationBar.visible = false
-  const { left, top, right, bottom } = stage.frame(inside)
-  let px = 1, dress = () => {}
+  const frame = stage.frame(inside)
+  let px = 1, dress = () => {}, held = false, at: View | null = null, before = 0
   const { constructor: Bounds } = view.layoutBounds, { constructor: Matrix } = view.matrix
-  view.layout = () => {
-    const wide = innerWidth, high = innerHeight, scale = Math.min(wide / (right - left), high / (bottom - top))
-    px = 1 / scale
-    view.matrix = Matrix.rowMajor(scale, 0, wide / 2 - scale * (left + right) / 2, 0, scale, high / 2 - scale * (top + bottom) / 2, 0, 0, 1)
-    view.visibleBoundsProperty.value = view.parentToLocalBounds(new Bounds(0, 0, wide, high))
+  const show = (next: View) => {
+    at = next
+    px = 1 / next.scale
+    view.matrix = Matrix.rowMajor(next.scale, 0, next.x, 0, next.scale, next.y, 0, 0, 1)
+    view.visibleBoundsProperty.value = view.parentToLocalBounds(new Bounds(0, 0, innerWidth, innerHeight))
   }
+  const whole = () => fitted(frame, stage.reaches?.(inside), innerWidth, innerHeight)
+  view.layout = () => show(whole())
+  /** Under a hand it only opens wider, around the finger. Let go, it goes to what shows everything and no more. */
+  const follow = () => {
+    const now = performance.now(), gone = Math.min(now - before, 50)
+    before = now
+    if (!stage.reaches || !at) return
+    const to = held && stage.grip ? widened(at, stage.grip(inside), stage.reaches(inside), fitted(frame, undefined, innerWidth, innerHeight).scale / WIDEST, innerWidth, innerHeight) : whole()
+    const far = Math.max(Math.abs(to.x - at.x), Math.abs(to.y - at.y), Math.abs(to.scale / at.scale - 1) * innerWidth)
+    if (far < 0.01) return
+    const part = far < 0.5 || matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 1 - Math.exp(-gone / EASES_MS)
+    show({ scale: at.scale + (to.scale - at.scale) * part, x: at.x + (to.x - at.x) * part, y: at.y + (to.y - at.y) * part })
+  }
+  addEventListener('pointerdown', () => { held = true }, true)
+  for (const end of ['pointerup', 'pointercancel']) addEventListener(end, () => { held = false }, true)
   view.layout()
   addEventListener('message', ({ source, data }) => {
     if (source !== parent || typeof data !== 'string' || !data.startsWith(WEAR)) return
@@ -208,7 +227,7 @@ function standAlone(stage: Stage, inside: Inside, sim: Program) {
     dress = () => stage.dress?.(inside, ours, px)
   })
   tell({ syntax: 'stands' })
-  return () => dress()
+  return () => { follow(); dress() }
 }
 
 /** When it is whole, which is before it is first shown, and again each time its own Reset All is pressed. */
