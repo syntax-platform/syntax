@@ -10,20 +10,20 @@
 
 ## Rules for Maths
 
-- **When the idea is a place on a graph**, a lowest point, a slope, where something runs out, show the graph above the first tries, with real numbers on its axes. Ask for the whole place: both numbers of a point. Never "drag it until it fits".
+- **Show the graph once they have worked the place out**, and ask what it means there. Above a question, a graph never shows its answer unless reading graphs is the lesson. Ask for both numbers of a point.
 - **Set a sum out as a sum**: every step alone on its line between $ signs, never inside a sentence. Put the part that changes in `\mark{}` and it gets a colour: `$5 \times \mark{w} = 40$`.
 - **The first worked example leaves no step out.** Between $2x + 10 = 4x + 2$ and $x = 4$ stands $8 = 2x$. Show it, or they can't follow.
 - **The first try uses only what they can already do.** A new method is asked for after a page has named it.
-- **Say what the number means at the end.** "So the tank is full after 4 hours", not only "$x = 4$".
-- **Use the words of their textbook, at their level**, and explain each school word once, where it first stands. Never "clearly" or "it follows that" in place of the step.
+- **Say what the number means at the end**: "So the tank is full after 4 hours."
+- **Use the words of their textbook, at their level**, and explain each school word once, where it first stands.
 
 ## A Whole Maths Lesson
 
-From the middle of a course, so no opening. One scene, one idea: they work out two taxi rides, the second with the taxi's graph above it, a page names what they did, they use it on bare equations, and last they write and solve one alone. Each line is one page, as you send it.
+From the middle of a course. One scene, one idea: they work out two taxi rides, the second with the taxi's graph above it, which only gets them close, a page names what they did, they use it on bare equations, and last they write and solve one alone. Each line is one page, as you send it.
 
 ```
 {"kind": "keypad", "prompt": "A taxi costs $3 to get in, then $2 for each km. Your ride cost $15. How many km was it?", "sameAs": "6", "form": "number", "mistakes": [{"entry": "12", "say": "$12 is what the kilometres cost. Each one is $2 of that."}, {"entry": "7.5", "say": "That shares all $15 out between the kilometres, but $3 of it was for getting in."}], "whyRight": "Take off the $3 for getting in, and $12 is left for the kilometres. At $2 each, that is 6 km."}
-{"kind": "keypad", "before": [{"plot": {"x": {"min": 0, "max": 12, "label": "km"}, "y": {"min": 0, "max": 30, "label": "dollars"}, "curves": [{"name": "taxi", "formula": "2x + 3", "label": "Price", "color": "blue"}]}, "answer": {"point": ["answer", 23]}}], "prompt": "This is what every ride costs. One ride cost $23. How many km was it?", "sameAs": "10", "form": "number", "mistakes": [{"entry": "11.5", "say": "That halves all $23. Take off the $3 for getting in first."}], "whyRight": "$23 take away $3 leaves $20 for the kilometres, and $20 is 10 lots of $2. On the graph, the line is at $23 above 10 km."}
+{"kind": "keypad", "before": [{"plot": {"x": {"min": 0, "max": 12, "label": "km"}, "y": {"min": 0, "max": 30, "label": "dollars"}, "curves": [{"name": "taxi", "formula": "2x + 3", "label": "Price", "color": "blue"}]}, "answer": {"point": ["answer", 24]}}], "prompt": "This is what every ride costs. One ride cost $24. How many km was it?", "sameAs": "10.5", "form": "decimal", "mistakes": [{"entry": "12", "say": "That halves all $24. Take off the $3 for getting in first."}, {"entry": "10", "say": "The graph gets you close. At 10 km the ride is $23, a dollar short."}], "whyRight": "$24 take away $3 leaves $21 for the kilometres, and $21 is 10.5 lots of $2. The graph gets you near; working it out gets you exactly."}
 {"kind": "text", "title": "Undoing Steps in Reverse", "body": "Call the kilometres $x$. The taxi works the price out forwards: $x$ times 2, then add 3.\n\n$2x + 3 = 15$\n\nYou worked backwards, starting with what was done last. You took off the 3, then halved:\n\n$2x = 12$\n$x = 6$\n\nBoth sides are the same number of dollars. So whatever you do to one side, do to the other, and they stay equal."}
 {"kind": "solution", "prompt": "Solve for $x$.", "given": ["5x + 4 = 29"], "find": ["x"], "solution": ["5x = 25", "x = 5"], "mistakes": [{"line": "5x = 33", "say": "You added 4 to the right side. The 4 was added to $5x$, so take it away from both sides."}], "hints": ["What was done to $x$ last? Undo that first."], "why": "The 4 was added last, so it comes off first, and then dividing by 5 leaves $x$."}
 {"kind": "solution", "prompt": "This time $x$ is divided by 4 first. Solve for $x$.", "given": ["\\frac{x}{4} + 2 = 5"], "find": ["x"], "solution": ["\\frac{x}{4} = 3", "x = 12"], "mistakes": [{"line": "x = 3", "say": "You took off the 2, and $x$ is still divided by 4. Undo that too: times both sides by 4."}], "why": "The 2 was added last, so it comes off first. Before that $x$ was divided by 4, and multiplying by 4 undoes it."}
