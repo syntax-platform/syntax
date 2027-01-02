@@ -21,12 +21,16 @@ describe('the words of a page and its graph', () => {
     expect(named(bowl, 'The vertex is the lowest point.')).toEqual([['vertex', [2, -9]]])
     expect(named(bowl, 'It crosses the y-axis below zero.')).toEqual([['y-axis', [0, -5]]])
   })
+  it('names an axis, also where a curve crosses it more than once', () => {
+    expect(named(gyms, 'The **x-axis** goes across, and the $y$-axis goes up.')).toEqual([['x-axis', 'x axis'], ['$y$-axis', 'y axis']])
+    expect(named(bowl, 'It crosses the x-axis twice.')).toEqual([['x-axis', 'x axis']])
+  })
   it('names a point by its letter, and never a letter that is a word', () => {
     const on = page([{ name: 'f', formula: 'x' }], { points: [{ name: 'A', x: 1, y: 1 }] })
     expect(named(on, 'A line goes through point A.')).toEqual([['A.', 'A']])
   })
   it('says nothing of what is there twice, or not at all', () => {
-    expect(named(bowl, 'It crosses the x-axis twice.')).toEqual([])
+    expect(named(page([{ name: 'f', formula: 'x' }], { axes: false }), 'Look at the x-axis.')).toEqual([])
     expect(named(page([{ name: 'f', formula: 'x' }]), 'The lines meet at the vertex.')).toEqual([])
     expect(namedOnGraph({ id: 't', kind: 'text', input: { body: 'The lines meet.' } } as PageDoc)).toEqual([])
   })

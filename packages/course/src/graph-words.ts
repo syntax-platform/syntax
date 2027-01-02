@@ -65,6 +65,8 @@ export function namedOnGraph(page: PageDoc): Named[] {
     if (/ /.test(name)) add(new RegExp(`\\b${escaped(name)}\\b`, 'i'), { on: 'part', name })
     add(new RegExp(`(?:^| )${escaped(`=${sameWriting(formula)}`)}(?= |$)`, 'i'), { on: 'part', name })
   })
+  // Last, so that "crosses the x-axis" is the place where that happens.
+  for (const name of [names.across, names.up]) if (name) add(new RegExp(`\\b${name}\\b`, 'i'), { on: 'part', name })
   return found
 }
 
