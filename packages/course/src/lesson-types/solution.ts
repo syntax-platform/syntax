@@ -306,7 +306,7 @@ export const solutionType: LessonType<SolutionInput, SolutionAnswer> = {
     'In "mistakes" put the wrong lines people really write, each with a reply of two short sentences: what they did, then what to do with that line. "You took 1 from the right side only. Take 1 from the left side too, and the two sides stay equal."',
   ],
   question: {
-    first: 'Write Your Solution First',
+    first: 'Finish Your Solution First',
     inParts: true,
     patient: true,
     answer,

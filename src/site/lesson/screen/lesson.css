@@ -135,6 +135,8 @@
    button where there is none. */
 .sx-lesson-foot { display: block; height: 1px; margin-top: -1px; }
 .sx-lesson-down { position: absolute; z-index: 1; right: var(--side, 20px); top: calc(var(--robot-row, -60px) / 2 - 24px); width: 48px; height: 48px; padding: 2px; border: 0; background: none; color: var(--sx-ink); cursor: pointer; animation: sx-lesson-fade 200ms ease-out backwards; }
+/* The moves still to come keep their place under a picture, and there is nothing to go down to yet. */
+.sx-lesson-frame:has([data-stand='here'] .sx-worked [data-move='later']) .sx-lesson-down { display: none; }
 .sx-lesson-down > span { display: grid; place-items: center; box-sizing: border-box; height: 44px; border: 2px solid var(--sx-tile-line); border-bottom-width: 5px; border-radius: 50%; background: var(--sx-tile-face); }
 .sx-lesson-down svg { width: 21px; height: 21px; }
 .sx-lesson-down:active svg { transform: translateY(2px); }
@@ -168,8 +170,10 @@
 .sx-lesson-said > .sx-lesson-said-body { margin-top: 4px; white-space: pre-line; font-size: var(--read); line-height: 1.42; text-wrap: balance; }
 /* A reply is a title and two lines over the button. What is longer ends in Expand, which covers the end of its last line, and
    opened it takes its room from the page above it, where nothing moves. */
-.sx-lesson-note .sx-lesson-said > .sx-lesson-said-body { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines, 2); overflow: hidden; }
-.sx-lesson-note [data-open] .sx-lesson-said-body { display: block; -webkit-line-clamp: none; text-wrap: pretty; }
+/* By its height and not by -webkit-line-clamp: Safari counts the lines inside a formula too, and puts its dots in it. */
+.sx-lesson-note .sx-lesson-said > .sx-lesson-said-body { max-height: calc(var(--lines, 2) * 1.42em + 4px); overflow: hidden; }
+.sx-lesson-said-body .katex { line-height: 1; }
+.sx-lesson-note [data-open] .sx-lesson-said > .sx-lesson-said-body { max-height: none; text-wrap: pretty; }
 .sx-lesson-note [data-open] > .sx-lesson-said { max-height: 42svh; overflow: hidden auto; overscroll-behavior: contain; }
 .sx-lesson-more-words { position: relative; display: block; margin: 0 auto -8px; padding: 6px 12px; border: 0; background: none; color: var(--shelf-ink); font: inherit; font-size: var(--read); line-height: 1.42; font-weight: 700; cursor: pointer; }
 .sx-lesson-more-words::after { content: ''; position: absolute; inset: 50% 0 auto; height: 44px; transform: translateY(-50%); }

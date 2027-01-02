@@ -57,3 +57,10 @@ it('keeps worked lines over a question as lines, however short they are', () => 
   expect(partedQuestion('Which line is wrong?', steps)).toEqual({ told: steps, ask: 'Which line is wrong?', under: '' })
   expect(partedQuestion('What was done?', '$5x = 20$\n$x = 4$').told).toBe('$5x = 20$\n$x = 4$')
 })
+
+it('keeps equations and a program in a question on lines of their own', () => {
+  expect(partedQuestion('Which method is shorter here?\n\n$y = 4x - 3$\n$2x + y = 9$')).toEqual({ told: '', ask: 'Which method is shorter here?', under: '$y = 4x - 3$\n$2x + y = 9$' })
+  expect(partedQuestion('Setting both equal gives:\n\n$3x - 2 = x + 6$\n\nWhat is $x$?')).toEqual({ told: 'Setting both equal gives:\n\n$3x - 2 = x + 6$', ask: 'What is $x$?', under: '' })
+  const program = '```python\nif guess < 7:\n    print("Low")\n\nprint("End")\n```'
+  expect(partedQuestion(`What does this print?\n\n${program}`)).toEqual({ told: '', ask: 'What does this print?', under: program })
+})

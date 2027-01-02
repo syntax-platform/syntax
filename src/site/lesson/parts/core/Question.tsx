@@ -1,7 +1,7 @@
 // The words over what is handled, in the order somebody wrote them: what is told, and then what is asked.
 import { createContext, useContext, type ReactNode } from 'react'
 import { plain } from '@syntax-platform/course/parts/core/text'
-import { askedOf } from './asked'
+import { askedOf, sentences, standingIn } from './asked'
 import { LessonWords } from './LessonWords'
 import { Rich } from './Rich'
 
@@ -33,6 +33,13 @@ export function partedQuestion(text: string, before = ''): Parted {
   if (/[:：]\s*$/u.test(before)) {
     const own = partedQuestion(text)
     return { ...own, under: [own.under, before].filter(Boolean).join('\n') }
+  }
+  const parts = standingIn(text), words = parts.filter(part => !part.stands)
+  if (words.length && words.length < parts.length) {
+    const asked = [...words].reverse().find(part => part.text.split('\n').some(line => sentences(line).some(sentence => sentence.asks))) ?? words.at(-1)!
+    const at = parts.indexOf(asked), own = partedQuestion(asked.text, at ? '' : before)
+    const join = (...all: string[]) => all.filter(Boolean).join('\n\n')
+    return { told: join(at ? before : '', ...parts.slice(0, at).map(part => part.text), own.told), ask: own.ask, under: join(own.under, ...parts.slice(at + 1).map(part => part.text)) }
   }
   const { setting, ask, after } = askedOf(text)
   const whole = [before, setting, ask, after].filter(Boolean).join(' ').replace(/\s*\n+\s*/g, ' ')
