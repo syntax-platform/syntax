@@ -96,4 +96,12 @@ describe('the second look', () => {
     expect(why).toMatch(/It says again what/)
     expect(unclear('The loop adds one to the total on every pass through the numbers here.', ['The loop adds one to the total on every pass through the numbers.']).map(({ why }) => why)).toEqual(['An earlier page says this already. Leave it out, or take it further.'])
   })
+
+  it('marks another case that is named after the sums and never worked out', () => {
+    const sums = 'Add the tops.\n$\\frac{1}{5} + \\frac{2}{5}$\n$\\frac{3}{5}$'
+    const why = (text: string) => unclear(text).map(({ why }) => why).join(' ')
+    expect(why(`${sums}\nYou have three fifths. If the bottoms are different, make them the same first.`)).toMatch(/never shows one worked out/)
+    expect(why(`${sums}\nNow suppose one bottom is 4.\n$\\frac{1}{4}$`)).toMatch(/never shows one worked out/)
+    expect(why(`${sums}\nYou have three fifths.`)).toBe('')
+  })
 })

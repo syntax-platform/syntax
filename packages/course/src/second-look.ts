@@ -37,6 +37,8 @@ function linesOf(text: string) {
   return text.replace(/```[\s\S]*?```/g, '\n').split('\n').map(line => line.trim()).filter(Boolean)
     .map(line => ({ line, bullet: /^[-*] /.test(line), maths: /^\$\$/.test(line) || /^\$[^$]+\$[\s,.;:]*(?:so|and|gives)?[\s,.;:$\w=+\-()]*$/.test(line) && !/[a-z]{4,}/i.test(line.replace(/\$[^$]*\$/g, '').replace(/\b(?:so|and|gives)\b/g, '')) }))
 }
+/** Another case begins on the same page. */
+const NEXT_CASE = /^(?:now|next|but|and)?,?\s*(?:suppose|imagine|what if|say)\b/i
 const sentencesIn = (line: string) => line.split(/(?<=[.!?])\s+(?=[A-Z`$*(\d"])/).map(one => one.trim()).filter(Boolean)
 
 /** A line of three dashes in a fix starts a new page: an idea that is needed is moved, not lost. */
@@ -95,6 +97,13 @@ function unclearOnPage(text: string): Marked[] {
   const lines = linesOf(text)
   const told = wordCount(proseOf(text))
   if (told > TELLING.oneIdea) found.push({ sentence: sentencesOf(text)[0] ?? text.slice(0, 60), why: `It tells ${told} words. ${SAY_SEVERAL}` })
+  // A harder case named after the sums, with none of it worked out.
+  const sums = lines.flatMap(({ maths }, n) => (maths ? [n] : []))
+  lines.forEach(({ line, maths, bullet }, n) => {
+    if (maths || bullet || sums.length < 2 || n < sums[1]!) return
+    const added = sentencesIn(line).find(sentence => NEXT_CASE.test(sentence) || (n > sums.at(-1)! && /^(?:if|when)\b/i.test(sentence)))
+    if (added) found.push({ sentence: added, why: 'It names another case and never shows one worked out. Give that case its own page with its own numbers, after --- on a line of its own, or cut it.' })
+  })
   if (lines[0]?.maths) found.push({ sentence: lines[0].line, why: "It starts with maths before saying what we're looking at. Say that first." })
   // A run of bullets that are one sentence in pieces, or numbers that never say what they show.
   for (let n = 0; n < lines.length; n++) {

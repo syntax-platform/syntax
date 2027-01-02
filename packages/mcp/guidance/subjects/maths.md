@@ -15,6 +15,10 @@
   - Weak: "Let $t$ be the variable."
   - Better: "$t$ is the number of hours since the tank started filling."
 - **Set a sum out as a sum**: every step alone on its line between $ signs, never inside a sentence. Syntax lines up the equals signs. Put the part that changes in `\mark{}` and it gets a colour: `$5 \times \mark{w} = 40$`, and under it `$5 \times \mark{8} = 40$`.
+- **A harder case gets a page of its own, worked out.** One line at the end of a page doesn't teach it.
+  - Weak, after a page that adds $\frac{1}{5} + \frac{2}{5}$: "If the bottoms are different, make them the same first."
+  - Better: the next page adds $\frac{1}{2} + \frac{1}{4}$. It cuts the half into two quarters, and then adds.
+- **When something disappears, show where it went.** "$5x - 3x$ is $2x$, and $3x - 3x$ is 0, so the right side has no $x$ left."
 - **Say what the number means at the end.** "So $x = 4$" is not finished. "So the tank is full after 4 hours" is.
 - **A rule says when it holds.** "Dividing both sides by $a$, when $a$ is not 0." "For whole numbers." Test the odd case (0, a negative, a fraction) before you write "always".
 - **Explain the step, not only the move.**

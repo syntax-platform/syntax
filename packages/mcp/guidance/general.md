@@ -117,6 +117,7 @@ Your questions are right, and they stay. Now read each explanation as the person
 6. **It says nothing.** You could put the sentence on any page, or it repeats the one before it.
 7. **It starts like another page**, or every sentence has the same shape.
 8. **It isn't true every time.** Try an odd case.
+9. **It ends on a rule they never see used.** "If they don't match, multiply first." Show one on a page of its own, or cut it.
 
 Real pages that failed, and what they became. A / starts a new line.
 
