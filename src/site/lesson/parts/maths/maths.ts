@@ -73,8 +73,8 @@ export function pressMaths(t: Typed, key: string, low = false): Typed {
   if (key === 'squared') return right(typeChar(makePower(t), '2'))
   if (key === 'root') return makeRoot(t)
   if (FNS.includes(key)) return makeFn(t, key as FnBox)
-  // Space goes on out of a fraction, a power or a root.
-  if (key === ' ' && t.cursor.path.length) return right(end(t))
+  // Space goes on out of a fraction, a power or a root, but not from within a bracket in it.
+  if (key === ' ' && t.cursor.path.length) return isOpen(rowAt(t.entry, t.cursor.path).slice(0, t.cursor.at)) ? t : right(end(t))
   if (!canHold(key)) return t
   if (key === ',' || key === ')') t = outOf(t, key)
   // Signs have their own room round them, so a space typed beside one is not another.

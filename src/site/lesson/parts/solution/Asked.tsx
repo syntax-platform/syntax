@@ -8,11 +8,12 @@ import { givenShown, storyOf } from './facts'
 /** The question and what is given, on a ground of their own. */
 export function Asked({ input, over, graph, onPress }: { input: SolutionInput; over: boolean; graph: ReactNode; onPress?: () => void }) {
   const given = givenShown(input, over)
-  const story = useMemo(() => storyOf(input.prompt), [input.prompt])
+  const story = useMemo(() => storyOf(input.prompt, !!input.graph), [input])
   return (
     <>
       <div className="sx-sol-question" data-story={story ? '' : undefined} onClick={onPress}>
-        {story ? (
+        {story?.drawn ? <p className="sx-page-said"><Rich text={story.drawn} /></p> : null}
+        {story?.facts.length ? (
           <div className="sx-sol-story" data-testid="solution-story">
             {story.facts.map((fact, i) => 'say' in fact ? <p key={i}><Rich text={fact.say} /></p>
               : <p key={i} className="sx-sol-letter"><Rich text={`$${fact.letter}$`} /><span className="sx-sol-is">=</span><span>{fact.means}</span></p>)}

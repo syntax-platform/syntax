@@ -209,7 +209,7 @@ function TypedSolution({ page, context }: { page: PageDoc; context: PageContext 
 
   // A point comes to the graph with the tick of its line, and not while it is typed.
   const known = useMemo(() => (evaluation === 'unsubmitted' ? answer.lines.filter(row => good.has(asWritten(row))) : answer.lines), [evaluation, answer.lines, good])
-  const question = <Asked input={input} over={over} graph={<SolutionGraph input={input} lines={known} evaluation={evaluation} alone={handTyping && !side} />} {...(handTyping ? { onPress: rest } : {})} />
+  const question = <Asked input={input} over={over} graph={<SolutionGraph input={input} lines={known} evaluation={evaluation} />} {...(handTyping ? { onPress: rest } : {})} />
   const sheetOf = (top: ReactNode) => (
     <>
       <div ref={paper} className="sx-sol-paper" data-testid="solution-sheet" onBlur={event => {
@@ -239,7 +239,7 @@ function TypedSolution({ page, context }: { page: PageDoc; context: PageContext 
         {/* The rest of the paper: a press there goes on writing. */}
         <div className="sx-sol-blank" aria-hidden="true" onMouseDown={event => { if (over) return; event.preventDefault(); writeOn() }} />
       </div>
-      {handTyping ? <MathsPad hand letters={keys.letters} own={keys.own} low={low} next={next} onPress={pressKey} onHide={rest} /> : null}
+      {handTyping ? <MathsPad hand row={keys.row} letters={keys.letters} own={keys.own} low={low} next={next} onPress={pressKey} onHide={rest} /> : null}
     </>
   )
   const about = { 'data-testid': 'page-solution', 'data-way': 'typed', 'data-typing': handTyping || undefined, 'data-over': over || undefined, onKeyDown }

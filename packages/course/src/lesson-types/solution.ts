@@ -267,13 +267,13 @@ function whyWrong(page: SolutionInput, lines: readonly Row[]): string {
   return slip?.say ?? putBack(page, lines) ?? slipIn(page, lines, true)?.say ?? 'Put your numbers back into the question and see whether they fit.'
 }
 
-/** What is drawn beside the question, where each given point says its place if it is `told`: what is given, what the learner's own true lines have found, and all of it once it is over. */
-export function graphNow(page: SolutionInput, lines: readonly Row[], how: 'asking' | 'wrong' | 'over', told = false): Record<string, unknown> | null {
+/** What is drawn beside the question: what is given, what the learner's own true lines have found, and all of it once it is over. */
+export function graphNow(page: SolutionInput, lines: readonly Row[], how: 'asking' | 'wrong' | 'over'): Record<string, unknown> | null {
   const { figure, curve } = workedSolution(page)
   if (!figure) return null
   if (how === 'over') return drawnSolution(figure.graph, { found: Object.keys(figure.graph.found), answer: !!curve })
   const holds = toldIn(page, lines), mine = how === 'wrong' ? curveOf(page, lines) : null
-  return drawnSolution(figure.graph, { told, found: lines.flatMap((row, i) => (holds[i] === 'true' && pointOf(row)?.name) || []), answer: false, mine: mine && slantOf(mine) })
+  return drawnSolution(figure.graph, { found: lines.flatMap((row, i) => (holds[i] === 'true' && pointOf(row)?.name) || []), answer: false, mine: mine && slantOf(mine) })
 }
 
 const row = z.array(z.union([item, z.string().regex(/^_[0-9a-zA-Z]$/)])).max(200)

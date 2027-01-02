@@ -43,6 +43,9 @@
 .sx-sol-sheet .sx-maths-set { font-size: 29px; }
 .sx-sol .sx-maths-hint { left: calc(var(--in, 0px) + 14px); font-size: 20px; }
 .sx-sol-number { position: relative; width: var(--from); text-align: center; color: var(--ink-3); font: 500 15px/1 var(--sx-font-sans); font-variant-numeric: tabular-nums; pointer-events: none; }
+/* One line alone needs no number. */
+.sx-sol-paper > ol > li:only-child > .sx-sol-number { visibility: hidden; }
+.sx-sol-paper > ol > li:only-child:not([data-active]) .sx-maths-hint.sx-maths-hint { left: 0; right: 0; text-align: center; }
 /* The place that is written in. */
 .sx-sol-paper > ol > li::before { content: ''; position: absolute; inset: 4px 14px; border-radius: 14px; background: color-mix(in srgb, var(--accent) 8%, transparent); opacity: 0; transition: opacity 120ms ease; }
 .sx-sol-paper > ol > [data-active]::before { opacity: 1; }
@@ -77,9 +80,11 @@
   .sx-work.sx-sol .sx-foot-bar { padding-bottom: 10px; }
 }
 @media (max-width: 699px) {
-  .sx-sol-graph { --graph: clamp(200px, 40vh, 320px); padding: 0 14px 14px; }
-  .sx-sol-graph > .sx-plot-picture { padding: 10px; border-radius: 18px; }
-  .sx-sol-question:has(+ .sx-sol-graph) { padding-bottom: 14px; }
+  /* A figure is most of the page: no card and no ground, and nothing else but what is asked and the line to write. */
+  :root .sx-work.sx-sol.sx-sol:has(.sx-sol-graph) { --ground: var(--sx-bg); }
+  .sx-sol-graph { --graph: clamp(210px, 48vh, 360px); padding: 0; }
+  .sx-sol-graph > .sx-plot-picture { flex: 1; padding: 0 6px; border-radius: 0; }
+  .sx-sol-question:has(+ .sx-sol-graph) { padding-bottom: 10px; }
   .sx-work.sx-sol { --line: 56px; --from: 32px; --to: 40px; }
   .sx-sol-question { padding: 20px 20px 0; }
   .sx-sol-question h2 { font-size: 21px; }
@@ -99,11 +104,9 @@
 }
 /* On the lowest phones the first line stands over the bar too. */
 @media (max-width: 699px) and (max-height: 620px) {
-  .sx-sol-graph { --graph: 172px; }
+  .sx-sol-graph { --graph: 210px; }
   .sx-sol-graph .sx-plot-sheet.sx-plot-sheet.sx-plot-sheet { flex: 1 1 0; }
-  .sx-sol-question:has(+ .sx-sol-graph) { padding: 10px 18px 10px; }
-  .sx-sol-question:has(+ .sx-sol-graph) .sx-sol-story { margin-bottom: 4px; }
-  .sx-sol-question:has(+ .sx-sol-graph) .sx-sol-story > p { padding: 4px 0; font-size: 17px; line-height: 1.4; }
+  .sx-sol-question:has(+ .sx-sol-graph) { padding: 10px 18px 6px; }
 }
 /* Nothing is seen round the bar, which on a phone stands a little in from the edges. */
 @media (max-width: 699px) { .sx-sol:not([data-typing], [data-drawing], [data-side]) .sx-sol-paper { mask-image: linear-gradient(#000 calc(100% - var(--bar) - 14px), transparent calc(100% - var(--bar) - 10px)); } }
@@ -111,15 +114,12 @@
 .sx-work.sx-sol[data-typing] { --under: 20px; padding-bottom: 0; }
 .sx-work.sx-sol[data-typing]:not(:has(.sx-robot)) > .sx-foot-bar-slot { display: none; }
 /* The graph stays over the line that is written, and the question goes up out of sight. */
-.sx-sol[data-typing]:not([data-side]) .sx-sol-graph { --graph: 146px; position: sticky; z-index: 2; top: 0; padding: 0; border-bottom: 2px solid var(--sx-tint-3); background: var(--sx-bg); }
-.sx-sol[data-typing]:not([data-side]) .sx-sol-graph > .sx-plot-picture { flex: 1; padding: 6px 12px; border-radius: 0; }
+.sx-sol[data-typing]:not([data-side]) .sx-sol-graph { --graph: 190px; position: sticky; z-index: 2; top: 0; background: var(--sx-bg); }
 .sx-sol[data-typing]:not([data-side]) .sx-sol-graph .sx-plot-sheet.sx-plot-sheet.sx-plot-sheet { flex: 1 1 0; }
-.sx-sol[data-typing]:not([data-side]):has(.sx-sol-graph) .sx-sol-paper { scroll-padding-top: 146px; }
-/* So low, its points say where they are and its axes no more. */
+.sx-sol[data-typing]:not([data-side]):has(.sx-sol-graph) .sx-sol-paper { scroll-padding-top: 190px; }
 @media (max-height: 620px) {
-  .sx-sol[data-typing]:not([data-side]) .sx-sol-graph { --graph: 126px; }
-  .sx-sol[data-typing]:not([data-side]) .sx-sol-graph .sx-plot-numbers > :not(.sx-plot-axis-name) { display: none; }
-  .sx-sol[data-typing]:not([data-side]):has(.sx-sol-graph) .sx-sol-paper { scroll-padding-top: 126px; }
+  .sx-sol[data-typing]:not([data-side]) .sx-sol-graph { --graph: 150px; }
+  .sx-sol[data-typing]:not([data-side]):has(.sx-sol-graph) .sx-sol-paper { scroll-padding-top: 150px; }
 }
 /* Only the robot stays: it stands on the keys, in the strip over them (--keys is how high they are, maths.css), and a line
    is out of sight before it comes that low. */

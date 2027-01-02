@@ -41,6 +41,9 @@ describe('a question with a graph beside it', () => {
   it('says what a wrong line misses, with its own numbers', () => {
     expect(judged(median, 'y = -x + 6')).toMatchObject({ note: 'The slope is right, but the line has to go through $C(4, -2)$. At $x = 4$, yours is at $y = 2$.' })
     expect(judged(median, 'y = 3x + 1')).toMatchObject({ note: 'The line has to go through $C(4, -2)$. At $x = 4$, yours is at $y = 13$.' })
+    // A fraction is answered with a fraction, and a decimal with a decimal.
+    expect(judged(median, 'y = -5/3 x + 4/3')).toMatchObject({ note: expect.stringContaining('yours is at $y = -\\frac{16}{3}$.') })
+    expect(judged(median, 'y = -1.5x + 1.25')).toMatchObject({ note: expect.stringContaining('yours is at $y = -4.75$.') })
     expect(judged(median, 'y = -2x + 6')).toMatchObject({ note: 'Your line goes through $C$, as it should. Its slope is what is wrong.' })
   })
   it('never says the answer in what it says of a mistake', () => {

@@ -69,6 +69,22 @@ const PAGES: Record<Page, string[][]> = {
     ['numbers', 'signs', ' ', '=', 'next'],
   ],
 }
+/** Under one row that has what the question is made of, the rest stands close, and what is seldom wanted is under More. */
+const SHORT: Partial<Record<Page, string[][]>> = {
+  numbers: [
+    ['7', '8', '9', 'fraction', 'delete'],
+    ['4', '5', '6', '(', ')'],
+    ['1', '2', '3', '+', '-'],
+    ['signs', '0', '.', '=', 'next'],
+  ],
+  signs: [
+    ['×', 'squared', 'power', 'root', 'low'],
+    ['÷', '±', '∴', 'π', 'delete'],
+    ['<', '>', '≤', '≥', '≠'],
+    ['∠', '△', '⊥', '∥', '%'],
+    ['numbers', 'letters', ',', '=', 'next'],
+  ],
+}
 /** Keys that may take themselves from under the finger. They wait for the click, or it would land on what comes up in their
  *  place, and in Safari the line would lose the keyboard. */
 const waits = (key: string) => key in PAGES || key === 'next'
@@ -76,7 +92,7 @@ const SORTS: Record<string, string> = { next: 'next', numbers: 'page', signs: 'p
 /** Pulled down this far, the keys go. */
 const PULL = 22
 
-export function MathsPad({ hand, signs = [], more, letters = ['x', 'y'], own = [], low, next = 'line', onPress, onTurn, onHide }: {
+export function MathsPad({ hand, signs = [], more, letters = ['x', 'y'], own: over = [], row: top, low, next = 'line', onPress, onTurn, onHide }: {
   hand: boolean
   /** The signs beside a keyboard, in groups, each with its word. */
   signs?: readonly (readonly string[])[]
@@ -86,6 +102,8 @@ export function MathsPad({ hand, signs = [], more, letters = ['x', 'y'], own = [
   letters?: readonly string[]
   /** A row more over the numbers, for what this question needs besides. */
   own?: readonly string[]
+  /** One row with the letters and signs of this question, in place of `letters` and `own`. */
+  row?: readonly string[]
   low: boolean
   next?: Next
   onPress: (key: string) => void
@@ -152,7 +170,8 @@ export function MathsPad({ hand, signs = [], more, letters = ['x', 'y'], own = [
       </button>
     )
   }
-  const rows = page === 'numbers' ? [...(own.length ? [[...own]] : []), ...PAGES.numbers.map(row => row.map(key => (key === '1st' ? letters[0]! : key === '2nd' ? letters[1]! : key)))] : PAGES[page]
+  const own = top ? [] : over
+  const rows = top && SHORT[page] ? [...(page === 'numbers' ? [[...top]] : []), ...SHORT[page]] : page === 'numbers' ? [...(own.length ? [[...own]] : []), ...PAGES.numbers.map(row => row.map(key => (key === '1st' ? letters[0]! : key === '2nd' ? letters[1]! : key)))] : PAGES[page]
   return (
     // The line keeps the keyboard while its keys are pressed.
     <div className="sx-tray sx-tray-maths" data-hand={hand || undefined} data-own={own.length ? '' : undefined} role="group" aria-label="Maths keys" onMouseDown={event => event.preventDefault()} {...onTip}>
