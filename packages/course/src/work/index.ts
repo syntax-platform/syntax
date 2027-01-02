@@ -4,6 +4,7 @@
 // `work` command and the server use it.
 // A learner's page never imports it.
 import type { Problem } from '../check.js'
+import { wentOn } from '../goes-on.js'
 import type { Checked } from '../parts/core/check-input.js'
 import { checkCode, checkProgram } from './code.js'
 import { checkKeypad } from './keypad.js'
@@ -70,7 +71,11 @@ export function workCourse(input: unknown, tell: (at: string) => void = () => un
   const late = () => lateHere() || spent.running - before.running > COURSE_MS
   const lessons = Array.isArray(course.lessons) ? course.lessons : []
   lessons.forEach((lesson, li) => {
-    const pages = lesson && typeof lesson === 'object' && Array.isArray((lesson as { pages?: unknown }).pages) ? (lesson as { pages: unknown[] }).pages : []
+    const sent = lesson && typeof lesson === 'object' && Array.isArray((lesson as { pages?: unknown }).pages) ? (lesson as { pages: unknown[] }).pages : []
+    const went = wentOn(sent)
+    if ('fix' in went) problems.push({ at: `lessons[${li}].pages[${went.at}].goesOn`, code: 'goes-on-nothing', fix: went.fix, message: 'This page cannot go on with the page before it.' })
+    else if (sent.length) (lesson as { pages: unknown[] }).pages = went.pages
+    const pages = 'fix' in went ? sent : went.pages
     pages.forEach((page, pi) => {
       if (!page || typeof page !== 'object') return
       const { kind, input: pageInput } = page as { kind?: unknown; input?: unknown }

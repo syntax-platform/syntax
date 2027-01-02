@@ -127,6 +127,25 @@ test('a refused lesson is mended with only the page that changes', async () => {
   await close()
 })
 
+test('a page that goes on with the last program is saved whole, and follows when that one is mended', async () => {
+  const { send, call, as, close } = await ai()
+  const { body: kept } = await send('/api/plans', { ...plan, ...answers, lessons: plan.lessons.slice(0, 1) })
+  const lessons = `/api/plans/${kept.courseId}/lessons`
+  const next = spoken({ kind: 'run-code', goesOn: true, add: 'name = "Ana"', change: [{ line: 1, to: 'print("Hi", 2 + 3)' }], input: { prompt: 'What does this program print?', mistakes: [{ entry: 'Hi 2 + 3', say: 'There are no quotes round 2 + 3, so Python works it out first.' }], why: 'Python works 2 + 3 out, and puts a space between the two.' } })
+  const nowhere = await send(lessons, { lessonId: 'make-it-talk', pages: [{ ...opening[0], goesOn: true }, ...opening.slice(1)] })
+  assert.match(nowhere.body.error, /Page 0 has "goesOn", and there is no page before it/)
+
+  const broken = { ...gaps, input: { ...(gaps as any).input, code: 'print("___"' } }
+  const refused = await send(lessons, { lessonId: 'make-it-talk', pages: [...opening.slice(0, -1), broken, next] })
+  assert.equal(refused.status, 422)
+  const mended = await send(lessons, { lessonId: 'make-it-talk', pages: [{ at: 4, input: { code: '# Say it\nprint("___")' } }, { at: 5, change: [{ line: 2, to: 'print("Hi", 2 + 3)' }] }] })
+  assert.equal(mended.status, 200, JSON.stringify(mended.body))
+  const saved = (await call('GET', `/api/courses/${kept.courseId}`, as)).body.course.lessons[0].pages.at(-1)
+  assert.equal(saved.input.code, '# Say it\nprint("Hi", 2 + 3)\nname = "Ana"')
+  assert.equal('goesOn' in saved || 'change' in saved, false)
+  await close()
+})
+
 test('a course begun in one chat goes on in another, and is never sent whole again', async () => {
   const { send, call, as, close } = await ai()
   const { body: kept } = await send('/api/plans', plan)

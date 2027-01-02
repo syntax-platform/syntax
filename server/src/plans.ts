@@ -2,7 +2,7 @@
 // and not in the course: it is the AI's working paper, and a learner never sees it.
 import { randomUUID } from 'node:crypto'
 import { eq } from 'drizzle-orm'
-import { asPassage, onePerPlace, plainly, subjectKey, voiceMended, withPicturesLike, type CourseDoc, type LessonDoc, type Problem } from '@syntax-platform/course'
+import { asPassage, asSent, onePerPlace, plainly, subjectKey, voiceMended, wentOn, withPicturesLike, type CourseDoc, type LessonDoc, type Problem } from '@syntax-platform/course'
 import { checkPlan, closedPlan, cluesMended, courseOf, explanationsIn, howToMend, lessonProblems, levelOf, mendPages, nextLesson, pagesNamed, tidyPages, withoutExtras, wordsMet, type Plan, PlanInput, type PlannedWord } from '@syntax-platform/course/plan'
 import { SUBJECTS } from '@syntax-platform/mcp/guidance'
 import { afterLesson, explainAgain, howToPlan, keyOf, planNextUnit, planGoesOn, planKept } from '@syntax-platform/mcp/teach'
@@ -175,7 +175,9 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
   if ('fix' in whole) return fail(422, `Nothing was saved. ${whole.fix}`)
   const drawn = withPicturesLike(whole.pages)
   if ('fix' in drawn) return fail(422, `Nothing was saved. ${drawn.fix}`)
-  whole.pages = drawn.pages
+  const went = wentOn(drawn.pages)
+  if ('fix' in went) return fail(422, `Nothing was saved. ${went.fix}`)
+  whole.pages = went.pages
   const words = whole.mended ? [...draft!.words.filter(old => !sent.some(({ word }) => word === old.word)), ...sent] : sent
 
   const lesson = { id: lessonId, name: planned.name, pages: withoutExtras(tidyPages(whole.pages, `${plan.topic} ${plan.name}`), lessonTypes) as LessonDoc['pages'] }
@@ -210,7 +212,7 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
   const poor = [...(readable && !misshaped ? lessonProblems(plan, course, lesson, words, OFFERED) : []), ...ofThis]
   const here = (at: string) => at.replace(/^lessons\[\d+\]\.?/, '').replace(/^(pages\[\d+\])\.input(?=\.)/, '$1') || 'pages'
   const keepDraft = (refused: number[], problems: Problem[], explained = draft?.explained) => changePlan(db, courseId, now => ({ ...now, drafts: { ...now.drafts, [lessonId]: {
-    pages: lesson.pages as unknown as Record<string, unknown>[], words, refused, problems, ...(explained ? { explained } : {}),
+    pages: lesson.pages.map((page, n) => asSent(page, drawn.pages[n])), words, refused, problems, ...(explained ? { explained } : {}),
   } } }))
   // A first draft of an explanation is seldom clear. A lesson that is right has them written again once, before it is saved.
   const onlyWords = poor.every(({ code }) => EXPLAINS_BADLY.includes(code))
