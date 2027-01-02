@@ -4,7 +4,7 @@ import { applyOps } from '../src/ops.js'
 import { courseLessonTypes } from '../src/parts/index.js'
 import { offeredOf } from '../src/offered.js'
 import { workPage } from '../src/work/index.js'
-import { OWN_QUIZ, OWN_SITE, PROGRAM_PAGE, checkPlan, linesInWords, saysKnown, cluesMended, courseOf, flatPage, howToMend, laidOutOps, lessonProblems, levelOf, mendPages, tidyPages, withLearned, LEARN_TITLE, withoutExtras, isCluePuzzle, wordsMet, type Plan, type PlanInput } from '../src/plan.js'
+import { OWN_QUIZ, OWN_SITE, PROGRAM_PAGE, checkPlan, linesInWords, saysKnown, withoutDashes, cluesMended, courseOf, flatPage, howToMend, laidOutOps, lessonProblems, levelOf, mendPages, tidyPages, withLearned, LEARN_TITLE, withoutExtras, isCluePuzzle, wordsMet, type Plan, type PlanInput } from '../src/plan.js'
 import { DOLLAR } from '../src/parts/core/text.js'
 
 const lessonTypes = offeredOf(courseLessonTypes())
@@ -624,6 +624,15 @@ it('keeps guided programming explanations with the editable example without expo
   expect(problems('   ')).toContain('lesson-short')
   expect(problems('word '.repeat(121))).toEqual(['telling-long'])
   expect(problems('Copy this.\n```javascript\n' + PROGRAM_PAGE.solution + '\n```')).toContain('code-answer-shown')
+})
+
+it('shows no long dash in words, and keeps what maths, code, quotes and a printed choice say', () => {
+  expect(withoutDashes('A **loop**—code that runs again. It ends — then stops—.')).toBe('A **loop**, code that runs again. It ends, then stops.')
+  expect(withoutDashes('Pages 5–10, `a—b`, "x—y" and $a—b$')).toBe('Pages 5–10, `a—b`, "x—y" and $a—b$')
+  const [told] = tidyPages([{ kind: 'text', before: [{ text: 'One—two' }], input: { title: 'Loops—Again', body: 'A **variable**—a named box.' } }]) as { before: { text: string }[]; input: { title: string; body: string } }[]
+  expect([told!.before[0]!.text, told!.input.title, told!.input.body]).toEqual(['One, two', 'Loops, Again', 'A **variable**, a named box.'])
+  const [printed] = tidyPages([{ kind: 'choose-one', before: [{ figure: { type: 'code', code: 'print("Score—5")' } }], input: { prompt: 'What does it show?', choices: [{ id: 'a', label: 'Score—5', hint: 'It—shows.' }] } }]) as { input: { choices: { label: string; hint: string }[] } }[]
+  expect(printed!.input.choices[0]).toMatchObject({ label: 'Score—5', hint: 'It, shows.' })
 })
 
 it('makes a typed \\n in words a new line, and a program in a prompt a block of code', () => {

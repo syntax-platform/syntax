@@ -14,7 +14,7 @@ import { mendedPuzzle, withoutClues } from './lesson-types/solve-clues.js'
 import type { LessonTypes } from './lesson-types.js'
 import { isLevel, LEVELS, type Level } from './level.js'
 import { courseNameProblem } from './names.js'
-import { dollarsSaid, moneySaid } from './money.js'
+import { dollarsSaid, hasCode, moneySaid } from './money.js'
 import { closedType, type OpenSubject } from './course-types.js'
 import { shelfOf, subtypeIn, subtypeOf } from './subjects.js'
 import { lookFor } from './icons.js'
@@ -531,18 +531,29 @@ export const linesInWords = (said: string) => said.includes('\\n')
   ? said.split(/(`+[^`]*`+|\$[^$\n]*\$|\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]|"[^"\n]*")/).map((part, n) => (n % 2 ? part : part.replace(/\\n/g, '\n'))).join('')
   : said
 /** Every field of words on a page, wherever it stands: in a choice, a reply to a mistake, a hole, a hint of a test. */
-const WORDS = new Set(['prompt', 'body', 'teach', 'why', 'whyRight', 'hint', 'hints', 'say', 'label', 'step', 'after', 'point', 'left', 'right'])
-/** The words of a page with their typed \n made new lines. Code, answers and what a program prints stay as they are. */
+const WORDS = new Set(['title', 'prompt', 'body', 'teach', 'why', 'whyRight', 'hint', 'hints', 'say', 'label', 'step', 'after', 'point', 'left', 'right', 'case', 'what', 'course'])
+const KEPT_MARKS = /(`+[^`]*`+|\$[^$\n]*\$|\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]|"[^"\n]*")/
+/** "a **variable**—a named box" is "a **variable**, a named box": no long dash is shown. Maths, code and quotes keep theirs. */
+export const withoutDashes = (said: string) => /[\u2014\u2015]| \u2013 /.test(said)
+  ? said.split(KEPT_MARKS).map((part, n) => (n % 2 ? part : part.replace(/\s*[\u2014\u2015]\s*| \u2013 /g, ', ').replace(/,\s*([,.;:!?])/g, '$1').replace(n ? /$^/ : /^, /, ''))).join('')
+  : said
+/** The words of a page with their typed \n made new lines and no long dash. Code, answers and what a program prints stay as they are. */
 function proseLines(sent: unknown): unknown {
-  const input = (sent as Loose)?.input
-  if (!input || typeof input !== 'object') return sent
+  if (!sent || typeof sent !== 'object') return sent
+  // Beside code a choice may be what the program prints, dash and all.
+  const printed = hasCode(JSON.stringify(sent)) ? new Set(['label', 'left', 'right']) : new Set()
   const walk = (value: unknown, name: string): unknown => {
-    if (typeof value === 'string') return WORDS.has(name) ? linesInWords(value) : value
+    if (typeof value === 'string') return !WORDS.has(name) ? value : printed.has(name) ? linesInWords(value) : withoutDashes(linesInWords(value))
     if (Array.isArray(value)) return value.map(one => walk(one, name))
     if (!value || typeof value !== 'object') return value
     return Object.fromEntries(Object.entries(value).map(([key, one]) => [key, walk(one, key)]))
   }
-  return { ...(sent as Loose), input: walk(input, '') }
+  const page = sent as Loose
+  return {
+    ...page,
+    ...(page.input && typeof page.input === 'object' ? { input: walk(page.input, '') } : {}),
+    ...(Array.isArray(page.before) ? { before: page.before.map((part: Loose) => (typeof part?.text === 'string' ? { ...part, text: withoutDashes(part.text) } : part)) } : {}),
+  }
 }
 /** A program that stands in an explanation without its marks is put in them. One line of it may be a sentence, so two or more. */
 const programMarked = (said: string, language: string) => said.includes('```') ? said : said.split(/\n{2,}/)
