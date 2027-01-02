@@ -168,8 +168,8 @@
   .sx-lesson-column:has([data-pad='calculator']) { --lesson-view: calc(122px + var(--fit) * 14px - var(--tight) * 1.8px); }
   .sx-lesson-column:has(.sx-lesson-view, .sx-run-asked):has(.sx-pad) { --lesson-key: calc(43px + var(--fit) * 1px); --lesson-slot: calc(46px + var(--fit) * 2px); }
 }
-/* A phone's page that scrolls has the air a short one has (data-long, fit.ts). */
-@media (max-width: 639px) { .sx-lesson-column[data-long] { --lesson-between: 20px; --lesson-under: 24px; --lesson-after: 24px; --lesson-near: 12px; --lesson-tall: 60px; --lesson-key: 54px; padding-bottom: 14px; } }
+/* A phone's page that scrolls has the air a short one has (data-airy, fit.ts). */
+@media (max-width: 639px) { .sx-lesson-column[data-airy] { --lesson-between: 20px; --lesson-under: 24px; --lesson-after: 24px; --lesson-near: 12px; --lesson-tall: 60px; --lesson-key: 54px; padding-bottom: 14px; } }
 /* What is asked has one size on every page. It is the last to give way: only where the page would scroll with everything
    else at its least is it smaller, by up to four steps (--less-asked, fit.ts). */
 /* One by itself beside its picture (--ask-alone) is as large as its column and a picture of that size ask for. */

@@ -98,3 +98,43 @@ describe('The pages of a lesson on a phone', () => {
     expect(row().dataset.size).toBe('bar')
   })
 })
+
+describe('a page that goes on under what is seen', () => {
+  let tells: ((seen: { isIntersecting: boolean }[]) => void) | null = null
+  const goes = vi.fn()
+  beforeEach(() => {
+    tells = null
+    goes.mockClear()
+    vi.stubGlobal('IntersectionObserver', class { constructor(tell: typeof tells) { tells = tell } observe() {} disconnect() {} })
+    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(400)
+    Object.defineProperty(Element.prototype, 'scrollBy', { configurable: true, value: goes })
+  })
+  const seen = (isIntersecting: boolean) => act(() => tells?.([{ isIntersecting }]))
+
+  it('has an arrow down on a phone, until its foot is in sight', () => {
+    hold('phone')
+    open(2)
+    expect(screen.queryByTestId('lesson-down')).toBeNull()
+    seen(false)
+    fireEvent.click(screen.getByRole('button', { name: 'Go Down' }))
+    expect(goes).toHaveBeenCalledWith({ top: 300, behavior: 'smooth' })
+    seen(true)
+    expect(screen.queryByTestId('lesson-down')).toBeNull()
+  })
+
+  it('goes there at once with reduced motion', () => {
+    calm = true
+    hold('phone')
+    open(2)
+    seen(false)
+    fireEvent.click(screen.getByTestId('lesson-down'))
+    expect(goes).toHaveBeenCalledWith({ top: 300, behavior: 'auto' })
+  })
+
+  it('has none on a computer', () => {
+    hold('computer')
+    open(2)
+    seen(false)
+    expect(screen.queryByTestId('lesson-down')).toBeNull()
+  })
+})

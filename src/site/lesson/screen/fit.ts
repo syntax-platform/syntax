@@ -83,7 +83,7 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
   else column.removeAttribute('data-full')
   column.style.setProperty('--lines', String(lines))
   column.removeAttribute('data-roomy')
-  column.removeAttribute('data-long')
+  column.removeAttribute('data-airy')
   // A workspace is as tall as its stage, and its own parts scroll.
   if (column.querySelector('.sx-work')) return
   const { style } = column
@@ -162,7 +162,7 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
     stage.style.setProperty('--kept', `${Math.min(Math.max(reply.more, reply.ended), spare)}px`)
   }
   if (phone && step < EASY && column.querySelector(ANSWERED_UNDER) && !column.querySelector(WATCHED)) {
-    column.setAttribute('data-long', '')
+    column.setAttribute('data-airy', '')
     asks(0)
     const graph = column.querySelector('.sx-lesson-view > .sx-plot-picture')
     const over = (size: number, high: number) => {
@@ -283,7 +283,7 @@ export const fitAgain = (from: Element | null) => from?.dispatchEvent(new Custom
 /** What a page looks like now, to go back to without fitting it once more. */
 function keep(stage: HTMLElement, column: HTMLElement): () => void {
   const style = column.style.cssText
-  const marks = ['data-side', 'data-beside', 'data-full', 'data-roomy', 'data-long'].map(name => [name, column.getAttribute(name)] as const)
+  const marks = ['data-side', 'data-beside', 'data-full', 'data-roomy', 'data-airy'].map(name => [name, column.getAttribute(name)] as const)
   const kept = stage.style.getPropertyValue('--kept')
   const at = stage.scrollTop
   return () => {

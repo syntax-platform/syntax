@@ -43,7 +43,7 @@
   .sx-plot-picture:has(> .sx-plot:not([data-figure], [data-live])) { display: flex; flex-direction: column; flex: 1 0 auto; height: auto; min-height: 0; }
   .sx-plot-picture > .sx-plot:not([data-figure], [data-live]) { flex: 1 0 auto; height: auto; }
   .sx-plot-picture > .sx-plot:not([data-figure], [data-live]) > .sx-plot-figure { flex: 1 0 auto; }
-  .sx-plot-picture > .sx-plot:not([data-figure], [data-live]) .sx-plot-sheet { flex: 1 0 130px; }
+  .sx-plot-picture > .sx-plot:not([data-figure], [data-live]) .sx-plot-sheet { flex: 1 0 136px; }
 }
 .sx-plot-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 .sx-plot-canvas[data-held] { cursor: grabbing; }
@@ -332,7 +332,9 @@
   /* What the lines are and what is counted share a row, and have one each where their words are long. */
   .sx-plot-foot:has(> .sx-plot-key) { display: flex; flex-flow: row-reverse wrap; justify-content: space-between; align-items: baseline; gap: 2px 16px; padding-top: 4px; }
   .sx-plot-foot:has(> .sx-plot-key) > .sx-plot-axis { margin-left: auto; }
-  .sx-plot-foot > .sx-plot-key.sx-plot-key { justify-content: flex-start; margin: 0; padding-left: 8px; }
+  .sx-plot-foot > .sx-plot-key.sx-plot-key { justify-content: flex-start; gap: 2px 14px; margin: 0; padding: 0 0 0 8px; }
+  .sx-plot-foot > .sx-plot-key span::before { width: 20px; margin-right: 6px; }
+  .sx-plot-foot > .sx-plot-key [data-color='two']::before { background: linear-gradient(90deg, var(--line) 8px, transparent 8px 12px, var(--line) 12px); }
   .sx-plot-axis { text-wrap: balance; }
   /* Sliders with short names stand on one line each, and leave the height to the graph. */
   .sx-plot-sliders[data-short] { gap: 0; }
