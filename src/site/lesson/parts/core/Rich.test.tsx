@@ -28,3 +28,9 @@ it('leaves the full stop of an equation out, and starts the next sentence under 
   expect(container.querySelector('.sx-maths-own')?.textContent?.endsWith('.')).toBe(false)
   expect(container.lastElementChild?.textContent).toBe('Show both roots.')
 })
+
+it('never breaks a word off the formula it goes on from', () => {
+  const { container } = render(<Rich text="Find the $y$-value, then $x$ - and a well-known one." />)
+  expect(container.textContent).toContain('-\u2060value, then')
+  expect(container.textContent).toContain('well-known')
+})

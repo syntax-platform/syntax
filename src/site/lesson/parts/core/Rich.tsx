@@ -36,6 +36,9 @@ export function Tex({ latex }: { latex: string }) {
   return <span className="sx-maths" aria-hidden="true" dangerouslySetInnerHTML={{ __html: html }} />
 }
 
+/** What goes on after a formula with a hyphen stays with it: $y$-value. */
+const goesOn = (words: string, maths: boolean) => (maths ? words.replace(/^-(?=\p{L})/u, '-\u2060') : words)
+
 const UNIT = /(\d) (?=(?:[kcmµn]?m|[kmµ]?g|[mµ]?s|[kM]?Hz|°[CF]|[mk]?[JNWVA]|[kh]?Pa|m?[lL]|min|h|dB|km\/h|m\/s²?|%)(?![\p{L}\d]))/gu
 
 // No look behind: Safari before 16.4 cannot read it, and Syntax would not open.
@@ -96,7 +99,7 @@ export function Rich({ text, full, asks }: { text: string; full?: boolean; asks?
         if (piece.kind === 'stress') return <em key={i}>{keepNumbers(piece.body)}</em>
         if (piece.kind === 'term') return <dfn key={i} title={piece.definition} aria-label={`${piece.body}. ${piece.definition}`}>{piece.body}</dfn>
         if (piece.kind === 'code') return held(i, <Code key={i} before={wordsAt(i - 1)} after={wordsAt(i + 1)}>{piece.body}</Code>)
-        return <span key={i}>{keepNumbers(i > 0 && i - 1 === own ? piece.body.replace(/^[.,?!]?\s*/, '') : piece.body.slice(closing[i]!.length))}</span>
+        return <span key={i}>{keepNumbers(i > 0 && i - 1 === own ? piece.body.replace(/^[.,?!]?\s*/, '') : goesOn(piece.body.slice(closing[i]!.length), all[i - 1]?.kind === 'maths'))}</span>
       })}
     </>
   )
