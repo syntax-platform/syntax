@@ -16,7 +16,7 @@
 ## The Introduction
 
 ```
-{"kind": "introduction", "before": [{"plot": {"x": {"min": 0, "max": 10}, "y": {"min": 0, "max": 5}, "curves": [{"formula": "-0.16 * (x - 5)^2 + 4"}]}}], "case": "Throw a ball to a friend. It climbs, slows and falls back down, and its highest point is hard to pin down exactly.", "what": "This course teaches you to find that point, and to write the equation of the curve from its graph. On a test, the curve is called a **parabola**.", "course": "We start with the simplest parabola, and every step is shown before you do it."}
+{"kind": "introduction", "title": "What Is a Parabola?", "before": [{"plot": {"x": {"min": 0, "max": 10}, "y": {"min": 0, "max": 5}, "curves": [{"formula": "-0.16 * (x - 5)^2 + 4"}]}}], "case": "Throw a ball to a friend 10 metres away. It rises to about 4 metres, then falls into their hands.", "what": "That path is a parabola. Its equation has an $x^2$ in it, which makes it curve. Bridges and satellite dishes have the same shape, and it finds the highest or lowest point of anything that rises and falls.", "course": "By the end, you'll look at a parabola on a graph and write its equation, which is what your unit test asks. We start with the simplest one, $y = x^2$, and move it one way at a time."}
 ```
 
 ## A Whole Maths Lesson

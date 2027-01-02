@@ -32,7 +32,7 @@ JavaScript, Java and SQL climb the same way: output and values first, then choos
 ## The Introduction
 
 ```
-{"kind": "introduction", "before": [{"figure": {"type": "code", "language": "python", "code": "songs = [\"Intro\", \"Rain\", \"Storm\"]\nprint(len(songs))"}}], "case": "The music app on your phone keeps hundreds of songs, counts them, and plays the next one when a song ends.", "what": "This course teaches you to write a small app like that yourself: a playlist. You write it in **Python**, a language for giving a computer instructions.", "course": "We start with one line that shows a song's name, and each new line is shown working before you write it."}
+{"kind": "introduction", "title": "What Is Python?", "before": [{"figure": {"type": "code", "language": "python", "code": "songs = [\"Intro\", \"Rain\", \"Storm\"]\nprint(len(songs))"}}], "case": "The music app on your phone keeps hundreds of songs, knows how many there are, and plays the next one when a song ends.", "what": "An app like that is a program: lines the computer follows from the top, one at a time. Python is a language for writing them, and people use it for websites, games and science.", "course": "By the end, you'll write a small playlist app of your own that keeps songs, counts them and plays them in order. Every lesson adds one new line of Python to it."}
 ```
 
 ## A Whole Coding Lesson
