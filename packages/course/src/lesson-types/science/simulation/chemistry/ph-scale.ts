@@ -147,7 +147,7 @@ export const phScale: Simulation = {
       stage: beaker,
       set: {
         liquid: oneOf(LIQUIDS, 'the liquid in the beaker', (inside, name) => { const { of, water } = has(inside); pick(inside, name); fill(inside, of, water) }, picked),
-        amount: count(10, FULL, 'the liquid before any water', (inside, of) => fill(inside, of, has(inside).water), { look: at => has(at).of, unit: ' mL' }),
+        amount: count(10, HALF_FULL, 'the liquid before any water', (inside, of) => fill(inside, of, has(inside).water), { look: at => has(at).of, unit: ' mL' }),
         water: count(0, FULL - 10, 'the water added', (inside, water) => fill(inside, has(inside).of, water), { look: at => has(at).water, unit: ' mL' }),
       },
       tells: { ph: { ...measured(-1, 15, 'the pH', ph, { near: 0.02 }), misses: made }, volume },
