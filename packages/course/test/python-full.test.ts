@@ -12,7 +12,7 @@ const lesson = (code: string, solution: string, tests: object[]) => ({
 })
 const arrays = lesson('import numpy as np\n\ndef doubled(numbers):\n    pass\n', 'import numpy as np\n\ndef doubled(numbers):\n    return np.array(numbers) * 2\n', [{ run: 'doubled([1, 2])', gives: [2, 4] }])
 const GAME = 'import random\nsecret = random.randint(1, 10)\nguess = 0\nwhile guess != secret:\n    guess = int(input("Guess: "))\n    if guess < secret:\n        print("Too low")\nprint("Got it")'
-const LOOP = "'def go(n):\n    while n:\n        try: n = n + 1\n        except BaseException: pass\n\ndef fine(): return 1'
+const LOOP = 'def go(n):\n    while n:\n        try: n = n + 1\n        except BaseException: pass\n\ndef fine(): return 1'
 const GREEDY = 'import numpy as np\n\ndef keep():\n    kept = []\n    while True:\n        kept.append(np.ones(1_000_000))'
 const FILES = ['def keep():', '    for one in range(1000):', '        with open(f"/tmp/{one}", "wb") as file: file.write(b"1" * 10_000_000)',
   'def again():', '    for one in range(30):', '        with open("/tmp/one", "wb") as file: file.write(b"1" * 10_000_000)', '        os.remove("/tmp/one")',
