@@ -26,6 +26,8 @@ export const CodeTest = z.strictObject({
     .describe('Other values to run the same program with, such as {"age": 30}. Each name is made in "above", on a line of its own.'),
   types: z.array(z.string().max(100)).max(8).optional()
     .describe('Python only: what the player types, one text for each input(), in order. The learner sees it. "prints" leaves the questions of input() and these out. Alone, any program passes that asks this often and then prints something: for a quiz of the learner\'s own.'),
+  random: z.array(z.union([z.number(), z.string().max(100)])).min(1).max(20).optional()
+    .describe('Python only: what chance gives in this test, in order. Each randint, randrange, choice or random() gives the next one, so a program with random in it is tested as it stands: {"random": [4], "prints": "You rolled 4"}.'),
   run: z.string().trim().min(1).max(200).optional()
     .describe('An expression that uses the learner\'s code, such as "double(4)". Leave it out to test what the whole program prints.'),
   gives: z.unknown().optional().describe('The exact value "run" should give, as JSON: 8, "Hi", [1, 2], true or null.'),
