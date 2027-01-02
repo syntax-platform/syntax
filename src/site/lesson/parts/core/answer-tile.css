@@ -64,7 +64,7 @@
 .sx-page-view .sx-page-picture { width: auto; max-width: 100%; margin-inline: auto; object-fit: contain; }
 
 /* Under code the program leads: its letters are as large as its longest line allows. */
-.sx-page-choose .sx-page-figure:has(.sx-code-panel, .sx-run-asked) { container-type: inline-size; max-width: none; }
+.sx-page-choose .sx-page-figure:has(.sx-code-panel, .sx-run) { container-type: inline-size; max-width: none; }
 .sx-page-choose .sx-page-figure .sx-code-body { --code-say: clamp(15px, calc((100cqw - 90px) / (var(--code-letters, 40) * 0.61)), calc(var(--say) * 0.85)); --code-line: calc(var(--code-say) * 1.6); font-size: var(--code-say); }
 .sx-page-choices:not([data-in='1']) .sx-page-choice :is(.sx-maths, .sx-code) { white-space: nowrap; }
 

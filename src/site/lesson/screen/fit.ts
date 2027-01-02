@@ -44,6 +44,8 @@ const CODE_AIR = 10
 /** A phone's page that is read and then answered is never drawn together more than this. It keeps its air and scrolls, and
  *  an arrow leads down (LessonScreen). EASY is as full as it may look, LONG the size of one that scrolls. */
 const ANSWERED_UNDER = '.sx-page-choices, .sx-pad, .sx-code-edit'
+/** A program that is shown, with its output under it. */
+const PROGRAM = '.sx-run'
 /** What is handled while it is watched stays in one view, and what gives up lines of its own does that first. */
 const WATCHED = '.sx-plot-sliders, .sx-see-stage, .sx-see-one, .sx-console, .sx-passage-quote'
 const EASY = 2
@@ -175,9 +177,9 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
     else if (graph) style.setProperty('--high', `${Math.min(most, least + whole - column.offsetHeight)}px`)
     return finish()
   }
-  // Drawn together and still too tall: what a program prints goes into the bar over it, a phone's page quotes less of its
+  // Drawn together and still too tall: a phone's page quotes less of its
   // passage and then of its long answers, and what stands has its number and its name on one line.
-  if (left < 0 && lines !== 1 && phone && column.querySelector('.sx-console, .sx-passage-quote, .sx-see-stage, .sx-see-one')) return fitPage(stage, column, false, lines ? lines - 1 : 3)
+  if (left < 0 && lines !== 1 && phone && column.querySelector('.sx-passage-quote, .sx-see-stage, .sx-see-one')) return fitPage(stage, column, false, lines ? lines - 1 : 3)
   // Room that is only kept for a longer note is no reason to scroll.
   if (left < 0 && column.querySelector('.sx-code-spare')) {
     style.setProperty('--too-much', `${-left}px`)
@@ -232,9 +234,10 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
     if (view) style.setProperty('--high', `${UPRIGHT}px`)
     left = leftNow()
   }
-  // One column while its picture is large enough to be the question. Else the picture gets the whole height, beside the words.
+  // A program stands beside what is asked about it. Another page is one column while its picture is large enough to be the
+  // question. Else the picture gets the whole height, beside the words.
   const picture = column.querySelector<HTMLElement>('.sx-one > :is(.sx-lesson-view:not([data-low]), .sx-page-figure), .sx-lesson-group > .sx-page-read')
-  if (!beside && !scrolls && picture && matchMedia(WIDE).matches && (left < 0 || (picture === view && view.offsetHeight < LEAST_PICTURE))) return fitPage(stage, column, true)
+  if (!beside && !scrolls && picture && matchMedia(WIDE).matches && (left < 0 || picture.querySelector(PROGRAM) || (picture === view && view.offsetHeight < LEAST_PICTURE))) return fitPage(stage, column, true)
   if (step === STEPS && (asked || column.querySelector('[data-brief]')) && !view && !column.querySelector('.sx-page-figure')) {
     column.setAttribute('data-roomy', '')
     if (leftNow() < 0) column.removeAttribute('data-roomy')
@@ -270,7 +273,7 @@ export type Sides = 'all' | 'beside' | 'narrow' | 'code' | 'already' | 'none'
 /** A picture, or what is a picture itself: a graph, a circuit, a scene. */
 const PICTURE = '.sx-lesson-view:not([data-low=\'lies\']), .sx-gates, .sx-see-stage, .sx-see-one, .sx-circuit, .sx-scene, .sx-clues > .sx-tiles'
 /** Code that is the work stays on the left. A program shown beside a question is a picture, so the question can stand on its left. */
-const CODE = '.sx-page-read, .sx-console:not(.sx-page-figure *), .sx-gaps[data-code], .sx-order[data-code], [data-kind=\'read-code\'], .sx-prog-page, .sx-work'
+const CODE = '.sx-gaps[data-code], .sx-order[data-code], [data-kind=\'read-code\'], .sx-prog-page, .sx-work'
 /** Pages that have their question at the left of the work on every wide screen. */
 const HAVE_IT = '.sx-code-write'
 /** A board of pieces takes the width it is given, and only its pieces must stay as large as they are. */
@@ -312,7 +315,7 @@ function fitSides(stage: HTMLElement, column: HTMLElement, side: QuestionSide, t
   as(null)
   const wide = matchMedia(WIDE).matches
   if (column.querySelector(HAVE_IT)) return wide ? 'already' : 'narrow'
-  const picture = column.querySelector<HTMLElement>(PICTURE) ?? column.querySelector<HTMLElement>('.sx-one > .sx-page-figure'), asked = column.querySelector<HTMLElement>('.sx-question')
+  const picture = column.querySelector<HTMLElement>(PICTURE) ?? column.querySelector<HTMLElement>('.sx-one > .sx-page-figure, .sx-lesson-group > .sx-page-read'), asked = column.querySelector<HTMLElement>('.sx-question')
   const code = column.querySelector(CODE) !== null
   if (!wide) return 'narrow'
   // What is only read has nothing to choose, and its words are on the side where a question would be.

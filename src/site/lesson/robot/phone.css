@@ -34,8 +34,6 @@
   .sx-lesson[data-robot] .sx-lesson-note:not([data-empty]) { padding: 8px 0; }
   .sx-lesson[data-robot] .sx-foot-bar { padding-block: 8px; }
   .sx-lesson[data-robot] .sx-foot-bar-say { padding-bottom: 8px; }
-  .sx-lesson[data-robot] .sx-finish-asked { padding-bottom: 6px; }
-  .sx-lesson[data-robot] .sx-finish .sx-output-screen { height: calc(var(--line) * 2); padding-bottom: 0; }
 }
 @media (max-width: 639px) and (prefers-reduced-motion: reduce) { .sx-lesson[data-robot] .sx-lesson-band { animation: sx-lesson-fade 120ms linear backwards; } }
 

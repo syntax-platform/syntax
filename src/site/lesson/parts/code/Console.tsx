@@ -1,7 +1,7 @@
-// The console: what a program prints, the program with its holes, and the keys that fill them, as one thing.
-// It only shows what it is given. RunCode.tsx and ProgramView.tsx decide what that is.
-import { useLayoutEffect, useMemo, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
-import { Check, ChevronLeft, ChevronRight, Delete, Play, X } from 'lucide-react'
+// A program and what it prints, as one thing: the program on paper, and the output that comes out from under it when it
+// runs. It only shows what it is given. RunCode.tsx and ProgramView.tsx decide what that is.
+import { useLayoutEffect, useMemo, useRef, type CSSProperties, type ReactNode } from 'react'
+import { Check, ChevronLeft, ChevronRight, RotateCcw, X } from 'lucide-react'
 import { aroundHoles, holeOptions, type RunCodeInput, type RunCodePut } from '@syntax-platform/course'
 import { prefersReducedMotion } from '../../../core/theme/reducedMotion'
 import { useReader } from './CodeView'
@@ -10,24 +10,27 @@ import type { Held } from './replay'
 import './code.css'
 import './console.css'
 
-/** The output opens above, and the program slides down off it. It is laid out once and only moved after that. */
-export function Console({ output, keys, children }: { output?: ReactNode; keys?: ReactNode; children: ReactNode }) {
-  const body = useRef<HTMLDivElement>(null)
-  const stood = useRef<number | null>(null)
+const OPENS = { duration: 280, easing: 'cubic-bezier(.2,.8,.3,1)' }
+
+/** There is no output before the program has run. Then it slides out from under it, and what stands below moves with it. */
+export function Console({ output, children }: { output?: ReactNode; children: ReactNode }) {
+  const place = useRef<HTMLDivElement>(null)
+  const was = useRef(!!output)
   useLayoutEffect(() => {
-    const el = body.current!
-    const [was, top] = [stood.current, el.offsetTop]
-    stood.current = top
-    if (was === null || was === top || prefersReducedMotion() || !el.animate) return
-    el.animate([{ transform: `translateY(${was - top}px)` }, { transform: 'none' }], { duration: 230, easing: 'cubic-bezier(.2,.8,.3,1)' })
+    const opened = !!output && !was.current
+    was.current = !!output
+    const el = place.current
+    if (!opened || !el?.animate || prefersReducedMotion()) return
+    el.firstElementChild!.animate([{ transform: 'translateY(-100%)' }, { transform: 'none' }], OPENS)
+    const figure = el.closest('.sx-page-figure, .sx-page-read')
+    for (let next = figure?.nextElementSibling; next; next = next.nextElementSibling) {
+      if (next.getBoundingClientRect().top >= figure!.getBoundingClientRect().bottom) next.animate([{ transform: `translateY(${-el.offsetHeight}px)` }, { transform: 'none' }], OPENS)
+    }
   })
   return (
-    <div className="sx-console">
-      {output}
-      <div ref={body} className="sx-console-body" data-keys={!!keys || undefined}>
-        {children}
-        {keys ? <div className="sx-console-keys">{keys}</div> : null}
-      </div>
+    <div className="sx-console" data-waits={!output || undefined}>
+      <div className="sx-console-body">{children}</div>
+      {output ? <div ref={place} className="sx-output-place">{output}</div> : null}
     </div>
   )
 }
@@ -39,48 +42,66 @@ export const apart = (lines: string[], wanted: string[]) => {
 }
 
 interface OutputProps {
-  open: boolean
   printed: string[]
   /** What it should have printed, once the program is over. Only the first line that is off is marked. */
   wanted?: string[] | null
-  /** Said on the screen in place of what was printed. */
+  /** Said in place of what was printed. */
   said?: string | null
   onLine?: (line: number) => void
-  /** How many lines it has room for. Left out where a learner's own program may print any number. */
+  /** How many lines there will be, so that it opens once and never grows. */
   rows?: number
-  action?: ReactNode
+  children?: ReactNode
 }
 
-export function Output({ open, printed, wanted = null, said, onLine, rows, action }: OutputProps) {
+export function Output({ printed, wanted = null, said, onLine, rows = 1, children }: OutputProps) {
   const screen = useRef<HTMLOListElement>(null)
   const off = wanted ? apart(printed, wanted) : Infinity
   const never = !!wanted && off === printed.length && off < wanted.length
   useLayoutEffect(() => {
-    const el = screen.current
-    if (!el) return
+    const el = screen.current!
     const line = off < Infinity ? el.children[off] as HTMLElement | undefined : null
     // Whole lines, with the one that is off among them.
     const over = line ? Math.floor((el.clientHeight / line.offsetHeight - 1) / 2) : 0
-    el.scrollTop = line ? line.offsetTop - parseFloat(getComputedStyle(el).paddingTop) - over * line.offsetHeight : el.scrollHeight
-  }, [printed.length, off, open])
+    el.scrollTop = line ? line.offsetTop - over * line.offsetHeight : el.scrollHeight
+  }, [printed.length, off])
   return (
-    <div className="sx-output" role="group" aria-label="The screen" data-open={open || undefined}>
-      <p className="sx-output-name" aria-hidden="true">Output</p>
-      {action}
-      {open ? (
-        <ol ref={screen} className="sx-output-screen" style={rows ? { '--rows': Math.min(5, Math.max(1, rows)) } as CSSProperties : undefined}>
-          {said ? <li className="sx-output-said">{said}</li> : null}
-          {printed.map((line, i) => (
-            <li key={i} data-off={i === off || undefined}>
-              {onLine ? <button type="button" aria-label={`${line}. Go to where it was printed`} onClick={() => onLine(i)}>{line || ' '}</button> : line || ' '}
-            </li>
-          ))}
-          {never ? <li data-never><span className="sx-sr">Never printed</span></li> : null}
-        </ol>
-      ) : null}
+    <div className="sx-output" role="group" aria-label="Output">
+      <div className="sx-output-head"><p aria-hidden="true">Output</p>{children}</div>
+      <ol ref={screen} className="sx-output-screen" style={{ '--rows': Math.max(1, rows) } as CSSProperties}>
+        {said ? <li className="sx-output-said">{said}</li> : null}
+        {printed.map((line, i) => (
+          <li key={i} data-off={i === off || undefined}>
+            {onLine ? <button type="button" aria-label={`${line}. Go to where it was printed`} onClick={() => onLine(i)}>{line || ' '}</button> : line || ' '}
+          </li>
+        ))}
+        {never ? <li data-never><span className="sx-sr">Never printed</span></li> : null}
+      </ol>
     </div>
   )
 }
+
+/** Once it has run: to see it again, and where its lines are gone through by hand, which one it is at. */
+export function Again({ off, onRun, place, back, on, onGo }: { off: boolean; onRun(): void; place?: string; back?: boolean; on?: boolean; onGo?(by: 1 | -1): void }) {
+  return (
+    <div className="sx-output-tools">
+      {onGo ? (
+        <>
+          <span>{off ? '' : place}</span>
+          <Tool label="Line Before" id="run-back" off={off || !back} onPress={() => onGo(-1)}><ChevronLeft /></Tool>
+          <Tool label="Next Line" id="run-on" off={off || !on} onPress={() => onGo(1)}><ChevronRight /></Tool>
+        </>
+      ) : null}
+      <Tool label="Run Again" id="run-again" off={off} onPress={onRun}><RotateCcw /></Tool>
+    </div>
+  )
+}
+
+function Tool({ label, id, off, onPress, children }: { label: string; id: string; off: boolean; onPress(): void; children: ReactNode }) {
+  return <button type="button" className="sx-output-tool" aria-label={label} data-testid={id} aria-disabled={off} onClick={() => { if (!off) onPress() }}>{children}</button>
+}
+
+/** How many lines it has, for how large they are and how many of the output have room under them. */
+export const sized = (code: string) => ({ '--count': code.trimEnd().split('\n').length }) as CSSProperties
 
 interface ProgramProps {
   input: Pick<RunCodeInput, 'language' | 'code' | 'holes'>
@@ -144,70 +165,4 @@ function Hole({ at, wide, put, open, look, onPress }: { at: number; /** The lett
       {put}
     </button>
   )
-}
-
-interface AnswerKeysProps {
-  holes: RunCodeInput['holes']
-  put: RunCodePut
-  hole: number | null
-  onHole(hole: number): void
-  onFill(hole: number, says: string | null): void
-}
-
-/** The answers of the hole that is open, and at the end what takes one out and goes from hole to hole. */
-export function AnswerKeys({ holes, put, hole, onHole, onFill }: AnswerKeysProps) {
-  const options = hole === null ? [] : holeOptions(holes[hole]!)
-  const picked = hole === null ? null : put[hole] ?? null
-  const onKey = (event: KeyboardEvent<HTMLDivElement>) => {
-    const by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key]
-    if (!by) return
-    event.preventDefault()
-    const all = [...event.currentTarget.querySelectorAll<HTMLElement>('[role=radio]')]
-    all[(all.indexOf(document.activeElement as HTMLElement) + by + all.length) % all.length]!.focus()
-  }
-  const stop = Math.max(0, options.indexOf(picked ?? ''))
-  return (
-    <>
-      {options.length ? (
-        <div key={hole} className="sx-console-answers" role="radiogroup" aria-label={holes.length > 1 ? `Hole ${hole! + 1}` : 'What goes in the hole'} onKeyDown={onKey}>
-          {options.map((says, i) => (
-            <button key={says} type="button" role="radio" aria-checked={says === picked} tabIndex={i === stop ? 0 : -1} className="sx-console-key" data-testid={`run-option-${i + 1}`} onClick={() => onFill(hole!, says)}>{says}</button>
-          ))}
-        </div>
-      ) : null}
-      <div className="sx-console-tools">
-        <Tool label="Take It Out" off={picked === null} onPress={() => onFill(hole!, null)}><Delete /></Tool>
-        {holes.length > 1 ? (
-          <>
-            <Tool label="Hole Before" off={hole === null || hole === 0} onPress={() => onHole(hole! - 1)}><ChevronLeft /></Tool>
-            <Tool label="Next Hole" off={hole === null || hole === holes.length - 1} onPress={() => onHole(hole! + 1)}><ChevronRight /></Tool>
-          </>
-        ) : null}
-      </div>
-    </>
-  )
-}
-
-interface RunKeysProps { place: string; moving: boolean; fresh: boolean; back: boolean; on: boolean; onGo(by: 1 | -1): void; onRun(): void }
-
-/** In the place of the answers, from Check on: that it runs, and then to run it again or go through it by hand. */
-export function RunKeys({ place, moving, fresh, back, on, onGo, onRun }: RunKeysProps) {
-  return (
-    <>
-      <button type="button" className="sx-console-run" data-testid="run-again" aria-disabled={moving} data-moving={moving || undefined} onClick={onRun}>
-        {moving ? null : <Play aria-hidden="true" />}{moving ? 'Running' : fresh ? 'Run It' : 'Run Again'}
-      </button>
-      {fresh ? null : (
-        <>
-          <span className="sx-run-place">{moving ? '' : place}</span>
-          <Tool label="Line Before" id="run-back" off={moving || !back} onPress={() => onGo(-1)}><ChevronLeft /></Tool>
-          <Tool label="Next Line" id="run-on" off={moving || !on} onPress={() => onGo(1)}><ChevronRight /></Tool>
-        </>
-      )}
-    </>
-  )
-}
-
-function Tool({ label, id, off, onPress, children }: { label: string; id?: string; off: boolean; onPress(): void; children: ReactNode }) {
-  return <button type="button" className="sx-console-key sx-console-tool" aria-label={label} data-testid={id} aria-disabled={off} onClick={() => { if (!off) onPress() }}>{children}</button>
 }

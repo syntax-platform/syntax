@@ -1,16 +1,18 @@
-// A small program with holes. Check runs what the learner made: the line that runs is lit, a value changes beside the
-// line that sets it, and each thing printed lands on the screen. Then the learner goes through it by hand.
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { withHoles, type PageDoc, type RunCodeAnswer, type RunCodeInput } from '@syntax-platform/course'
+// A small program with holes, and the answers for the hole that is open beside it. Check runs what the learner made: the
+// line that runs is lit, a value changes beside the line that sets it, and what is printed comes under the program. Then
+// the learner goes through it by hand.
+import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent as KeyPress } from 'react'
+import { holeOptions, withHoles, type PageDoc, type RunCodeAnswer, type RunCodeInput } from '@syntax-platform/course'
 import { logWarn } from '../../../core/log'
 import type { PageContext } from '../../../course/pageTypes'
+import { usePhone } from '../../../ui/useMedia'
+import { AnswerTile, inHandRow, inRow, lineOf, type TileLook } from '../core/AnswerTile'
+import { useGlad } from '../core/glad'
 import { Question } from '../core/Question'
-import { AnswerKeys, apart, Output, Program, RunKeys } from './Console'
+import { Again, apart, Console, Output, Program, sized } from './Console'
 import type { Told } from './steps'
 import { isMiddle, replayOf, type Replay } from './replay'
 import { usePlayback } from './usePlayback'
-import './workspace/workspace.css'
-import './finish.css'
 
 interface Ran { code: string; replay: Replay; wanted: string[] }
 
@@ -19,6 +21,8 @@ let steps: Promise<typeof import('./steps')> | null = null
 const recorder = () => (steps ??= import('./steps').catch(error => { steps = null; throw error }))
 
 const printedLines = ({ printed }: { printed: string }) => (printed ? printed.replace(/\n$/, '').split('\n') : [])
+/** A program that starts within this time has no need to say so. */
+const SLOW = 400
 const OVER = '[role="menu"], [role="dialog"], input, textarea, [contenteditable="true"], [role="radio"]'
 
 export function RunCodePage({ page, context }: { page: PageDoc; context: PageContext }) {
@@ -51,25 +55,29 @@ export function RunCodePage({ page, context }: { page: PageDoc; context: PageCon
     if (told.stopped?.name === 'NoRunner') throw new Error(told.stopped.message)
     return told
   }).catch(error => { good.current = null; throw error }))
-  const run = async (source: string) => {
+  const run = async (source: string, ended = false) => {
     if (busy.current) return
     busy.current = true
-    setStarting(true)
+    const late = setTimeout(setStarting, SLOW, true)
     try {
       // Without a runner the answer is still judged, by what stands in the holes.
       const wanted = await goodSteps()
       const mine = source === right ? wanted : await (await recorder()).stepsOf(source)
       if (mine.stopped?.name === 'NoRunner') throw new Error(mine.stopped.message)
       const next = { code: source, replay: replayOf(source, mine), wanted: printedLines(wanted) }
+      if (gone.current) return
+      clearTimeout(late)
       setFailed(false)
       setRan(next)
       setStarting(false)
-      await play(next.replay)
+      if (ended) setAt(next.replay.frames.length)
+      else await play(next.replay)
     } catch (error) {
       if (gone.current) return
       setFailed(true)
       logWarn('lesson', 'lesson.run_failed', String(error))
     } finally {
+      clearTimeout(late)
       busy.current = false
       setStarting(false)
     }
@@ -113,8 +121,9 @@ export function RunCodePage({ page, context }: { page: PageDoc; context: PageCon
     return () => beforeCheck?.(null)
   }, [beforeCheck, code])
 
-  // An answer that is shown is a program too, and it runs. A page opened again after it was answered waits to be asked.
+  // An answer that is shown is a program too, and it runs. A page opened again after it was answered shows how it ended.
   const was = useRef(evaluation)
+  useEffect(() => { if (judged && code !== null) void runNow.current(code, true) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (evaluation === 'revealed' && was.current !== 'revealed') void runNow.current(right)
     // Another try begins at the hole that is empty again.
@@ -126,9 +135,7 @@ export function RunCodePage({ page, context }: { page: PageDoc; context: PageCon
   const go = (by: number) => goTo(at + by)
   const again = () => {
     if (code === null || playing) return
-    if (seen) return void play(seen.replay)
-    // The key that was pressed gives way to the step keys, so the focus goes to the one that does the same.
-    void run(code).then(() => { if (document.activeElement === document.body) root.current?.querySelector<HTMLElement>('[data-testid=run-again]')?.focus({ preventScroll: true }) })
+    void (seen ? play(seen.replay) : run(code))
   }
   const keyNow = useRef<Record<string, () => void>>({})
   keyNow.current = { ArrowLeft: () => go(-1), ArrowRight: () => go(1), Home: () => goTo(0), End: () => goTo(frames.length) }
@@ -148,62 +155,85 @@ export function RunCodePage({ page, context }: { page: PageDoc; context: PageCon
   }, [canStep])
 
   // The first hole is open from the start. Filling one opens the next that is empty, and the last stays open, so that its
-  // answers can still be changed.
+  // answers can still be changed. Once it is checked, the answers are those of the first mistake.
   const next = put.indexOf(null)
-  const hole = chosen ?? (next < 0 ? null : next)
+  const missed = input.holes.findIndex((one, i) => put[i] !== one.answer)
+  const hole = (judged ? null : chosen) ?? (next >= 0 ? next : missed >= 0 ? missed : input.holes.length - 1)
   const filled = useRef(false)
   // The answers of the next hole take the place of these, and the focus with them.
   useEffect(() => {
     if (filled.current && document.activeElement === document.body) root.current?.querySelector<HTMLElement>('[role=radio][tabindex="0"]')?.focus({ preventScroll: true })
     filled.current = false
   }, [put])
-  const fill = (at: number, says: string | null) => {
+  const fill = (says: string) => {
     filled.current = true
-    const now = put.map((one, i) => (i === at ? says : one))
+    const now = put.map((one, i) => (i === hole ? says : one))
     context.setAnswer({ value: { put: now } satisfies RunCodeAnswer, evaluation: 'unsubmitted' })
-    setChosen(says === null || !now.includes(null) ? at : null)
+    setChosen(now.includes(null) ? null : hole)
   }
 
-  const most = useRef<HTMLDivElement>(null)
-  const lineNow = frame && !over ? frame.line : null
-  // In a program longer than its window, the line that runs, what was wrong and the hole that is open are always in sight.
-  useEffect(() => {
-    const see = (what: string) => most.current?.querySelector(what)
-    ;(see('[data-here]') ?? see('.sx-hole[data-look=again]') ?? see('.sx-hole[data-open]'))?.closest('.sx-run-line')?.scrollIntoView?.({ block: 'nearest' })
-  }, [hole, judged, lineNow, playing])
-
   const moving = playing || starting
+  const open = !!seen || starting || (judged && failed)
+  const lineNow = frame && !over ? frame.line : null
+  // On a page that scrolls, the line that runs and then the output are always in sight.
+  useEffect(() => {
+    if (!open) return
+    root.current?.querySelector(playing ? '[data-here]' : '.sx-output')?.scrollIntoView?.({ block: 'nearest' })
+  }, [open, lineNow, playing])
+
   /** In the runs between the first and the last the light lies still over all that is inside the loop. */
   const sweep = playing && !!seen && !over && isMiddle(seen.replay, at)
-  const first = input.code.split('\n').findIndex(line => line.trim()) + 1
   const turns = seen?.replay.turns ?? 0
-  const place = starting ? 'The start' : !seen ? '' : over || !frame ? (turns ? `Ran ${turns} ${turns === 1 ? 'time' : 'times'}` : 'The end') : !turns ? `Line ${frame.line}` : frame.turn ? `Run ${frame.turn} of ${turns}` : 'The start'
+  const place = !seen ? '' : over || !frame ? (turns ? `Ran ${turns} ${turns === 1 ? 'time' : 'times'}` : '') : !turns ? `Line ${frame.line}` : frame.turn ? `Run ${frame.turn} of ${turns}` : 'The start'
   const told = !seen || playing || !judged ? '' : over ? `${turns ? `${place}. ` : ''}The end. It printed ${printed.join(', ') || 'nothing'}.`
     : `${place}, line ${frame!.line}.${frame!.beside[frame!.line] ? ` ${frame!.beside[frame!.line]!.name} is ${frame!.beside[frame!.line]!.value}.` : ''}`
+  const wanted = over && !playing ? seen!.wanted : null
+  const all = frames.at(-1)?.printed ?? []
 
-  const line = starting ? first : frame && !over ? frame.line : null
+  const phone = usePhone()
+  const id = useId()
+  const glad = useGlad(evaluation === 'correct')
+  const options = holeOptions(input.holes[hole]!)
+  const picked = put[hole] ?? null
+  const choices = options.map(says => ({ label: `\`${says}\`` }))
+  const row = phone ? inHandRow(true, true, inRow(choices, 0, true), choices) : { 'data-in': 1 as const }
+  const lookOf = (says: string): TileLook | undefined => {
+    const right = says === input.holes[hole]!.answer
+    if (!judged) return says === picked ? 'picked' : undefined
+    if (evaluation === 'incorrect-retry') return says !== picked ? undefined : right ? 'right' : 'again'
+    return right ? (evaluation === 'correct' ? 'right' : 'shown') : 'quiet'
+  }
+  const onKey = (event: KeyPress<HTMLDivElement>) => {
+    const by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key]
+    if (!by || event.altKey || event.ctrlKey || event.metaKey) return
+    event.preventDefault()
+    const tiles = [...event.currentTarget.querySelectorAll<HTMLElement>('[role=radio]')]
+    tiles[(tiles.indexOf(document.activeElement as HTMLElement) + by + tiles.length) % tiles.length]!.focus()
+  }
+  const stop = Math.max(0, options.indexOf(picked ?? ''))
   return (
-    <div ref={root} className="sx-work sx-finish" data-testid="page-run-code" data-judged={judged ? evaluation : undefined}>
-      <div className="sx-work-left">
-        <section className="sx-finish-asked sx-work-window" aria-label="Question"><Question text={input.prompt} /></section>
-        <section className="sx-finish-code sx-work-window" aria-label="Code" style={{ '--count': input.code.trimEnd().split('\n').length } as CSSProperties}>
-          <div ref={most} className="sx-finish-most">
-            <Program input={input} put={put} hole={judged || moving ? null : hole} mark={judged ? evaluation : null} running={moving}
-              line={line} band={sweep ? seen!.replay.inside : null} held={canStep && !playing && frame && !over ? frame.beside[frame.line] : undefined} onHole={judged || moving ? undefined : setChosen} />
-          </div>
-          <div className="sx-console-keys">
-            {judged || moving
-              ? <RunKeys place={place} moving={moving} fresh={!seen} back={!!seen && at > 0} on={!!seen && !over} onGo={go} onRun={again} />
-              : <AnswerKeys holes={input.holes} put={put} hole={hole} onHole={setChosen} onFill={fill} />}
-          </div>
-        </section>
+    <div ref={root} className="sx-page-choose sx-lesson-group sx-one" data-testid="page-run-code" data-judged={judged ? evaluation : undefined} data-ran={open || undefined}>
+      <Question id={id} text={input.prompt} />
+      <div className="sx-page-figure">
+        <div className="sx-run" style={sized(input.code)}>
+          <Console output={open ? (
+            <Output printed={printed} wanted={wanted} rows={Math.max(1, all.length + (wanted && apart(all, wanted) === all.length && all.length < wanted.length ? 1 : 0))}
+              said={seen ? null : starting ? 'Starting Python' : 'The program could not run. Check your connection and try again.'}
+              onLine={canStep && !playing ? line => goTo(frames.findIndex(one => one.printed.length > line)) : undefined}>
+              {judged || seen ? <Again off={moving} onRun={again} {...(seen && { place, back: at > 0, on: !over, onGo: go })} /> : null}
+            </Output>
+          ) : null}>
+            <Program input={input} put={put} hole={judged || moving ? null : hole} mark={judged ? evaluation : null} running={moving} line={lineNow} band={sweep ? seen!.replay.inside : null}
+              held={canStep && !playing && frame && !over ? frame.beside[frame.line] : undefined} onHole={judged || moving ? undefined : setChosen} />
+          </Console>
+        </div>
       </div>
-      <section className="sx-work-window" aria-label="Output">
-        <Output open printed={printed} wanted={over && !playing ? seen!.wanted : null}
-          said={seen || starting ? null : !judged ? 'Press Check to run it.' : failed ? 'The program could not run. Check your connection and try again.' : 'Run it to see what it prints.'}
-          onLine={canStep && !playing ? line => goTo(frames.findIndex(one => one.printed.length > line)) : undefined} />
-      </section>
-      {context.onFoot ? <div className="sx-foot-bar-slot" ref={context.onFoot} /> : null}
+      <div key={hole} className="sx-page-choices" {...row} style={{ ...glad, '--longest': Math.max(...choices.map(choice => lineOf(choice.label))) } as CSSProperties} role="radiogroup" aria-label={input.holes.length > 1 ? `Hole ${hole + 1}` : undefined} aria-labelledby={input.holes.length > 1 ? undefined : id} onKeyDown={onKey}>
+        {options.map((says, i) => {
+          const look = lookOf(says)
+          return <AnswerTile key={says} role="radio" look={look} checked={says === picked} closed={moving || (look !== undefined && look !== 'picked')} tabIndex={i === stop ? 0 : -1} testId={`run-option-${i + 1}`} onPress={() => { context.cue?.('select'); fill(says) }} label={choices[i]!.label} />
+        })}
+      </div>
       <p className="sx-sr" role="status">{told}</p>
     </div>
   )
