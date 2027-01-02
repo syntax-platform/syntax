@@ -733,7 +733,8 @@ export function mendPages(draft: Draft | undefined, sent: readonly unknown[]): {
   if (fresh.length) sent = sent.filter(page => !added(page))
   const changes = sent.map(laidOut).map(page => {
     if (!page || typeof page !== 'object') return { page }
-    const { at, ...rest } = page as Record<string, any>
+    // "new": false or null says the page is not new, which is what a page with "at" and no "new" is.
+    const { at, new: _, ...rest } = page as Record<string, any>
     const n = at === undefined ? draft?.pages.findIndex(one => one.id === rest.id) ?? -1 : Number(at)
     return { page: rest as Record<string, any>, n, said: at !== undefined }
   })
@@ -841,7 +842,7 @@ export const lessonFixes = {
   'course-page': 'Begin the course with an introduction: {"kind": "introduction", "title", "case", "what", "course"}, with its picture in "before". It asks nothing. The first thing to do comes after it.',
   'two-new-in-code': 'Bring one new thing on this page. For the other, add two pages after it: an explanation that shows it at work, and a question on it: "at": the next page, "new": true.',
   'asked-before-shown': 'Add an explanation before it that shows a whole example of exactly this, one line for each move: "at": this page, "new": true. Keep this page as it is.',
-  'alone-too-soon': 'Keep this program whole, and take nothing out of it. Add a page before it where they write only that part, with the rest of the program there: {"at": this page, "new": true, "kind": "run-code", "code": the program with that part as ___, "holes": [{"answer": that part}]}.',
+  'alone-too-soon': 'Keep this program whole, and take nothing out of it. Add a page before it where they write only that part, with the rest of the program there: {"at": this page, "new": true, "kind": "run-code", "prompt", "language", "code": the program with that part as ___, "holes": [{"answer": that part, at most 24 letters, "others": [{"put": a mistake people make, "say": what the program then does}]}]}.',
 } as const
 type LessonCode = keyof typeof lessonFixes
 
@@ -991,10 +992,14 @@ const ideasIn = (code: string) => {
 }
 /** A check or loop inside a check or loop is an idea of its own: each part was seen, and never the one inside the other. */
 function nestedIn(code: string): string[] {
+  return nestedLines(code).map(({ idea }) => idea)
+}
+/** Each line that opens a check or loop inside another, with that idea. */
+function nestedLines(code: string): { at: number; idea: string }[] {
   const named = (word: string) => (['for', 'while'].includes(word) ? 'a loop' : ['if', 'elif', 'else'].includes(word) ? 'an `if`' : '')
   /** The blocks the line stands in, outermost first. */
   let open: { depth: number; idea: string }[] = []
-  return code.split('\n').flatMap(line => {
+  return code.split('\n').flatMap((line, at) => {
     if (!line.trim()) return []
     const depth = /^\s*/.exec(line)![0].length
     open = open.filter(one => one.depth < depth)
@@ -1002,8 +1007,92 @@ function nestedIn(code: string): string[] {
     if (!header) return []
     const outer = open.at(-1)?.idea
     open.push({ depth, idea: named(header) })
-    return named(header) && outer ? [`${named(header)} inside ${outer}`] : []
+    return named(header) && outer ? [{ at, idea: `${named(header)} inside ${outer}` }] : []
   })
+}
+
+const codeLines = (code: unknown) => (typeof code === 'string' ? code.split('\n').map(line => line.trim()).filter(Boolean) : [])
+/** A program to write where all but one line stands there already: it is done together. */
+function oneLine({ input }: PageDoc) {
+  const { code, above, solution } = input as { code?: unknown; above?: unknown; solution?: unknown }
+  const given = new Set([...codeLines(code), ...codeLines(above)])
+  return codeLines(solution).filter(line => !given.has(line)).length <= 1
+}
+/** For each page of a lesson of code: what it brings that no page before showed, and what it has them write alone that
+ *  no page before had them write with the rest of the program there. */
+function codeIdeas(course: Pick<CourseDoc, 'lessons'> | null, lesson: LessonDoc) {
+  // The introduction's picture shows where the course goes, and teaches nothing.
+  const before = (course?.lessons ?? []).filter(one => one.id !== lesson.id).flatMap(one => one.pages).filter(page => page.kind !== 'introduction')
+  const ideas = (page: PageDoc) => [...new Set(ideasIn(programsOn(page)))]
+  const reading = (page: PageDoc) => isReading(page) || page.kind === 'read-code'
+  const seen = new Set(before.flatMap(ideas))
+  /** What they have done on a page where the rest of the program stood there. */
+  const done = new Set(before.filter(page => !reading(page)).flatMap(ideas))
+  return lesson.pages.flatMap((page, n) => {
+    if (page.kind === 'introduction') return []
+    const unseen = ideas(page).filter(idea => !seen.has(idea))
+    // A part met inside another for the first time is one new thing, not two.
+    const fresh = unseen.filter(idea => !idea.includes(' inside ') || !unseen.some(part => !part.includes(' inside ') && idea.includes(part)))
+    const alone = page.kind === 'write-code' && !oneLine(page) && !wordCount(codeExplanation(page)) ? ideas(page).filter(idea => !done.has(idea) && !fresh.includes(idea)) : []
+    for (const idea of ideas(page)) { seen.add(idea); if (!reading(page)) done.add(idea) }
+    return [{ n, fresh, alone, reads: reading(page) }]
+  })
+}
+
+/** What the missing line begins with or uses, in code: " It starts with `while`." The names of ideas are words a
+ *  learner may not have met. */
+function startOf(line: string): string {
+  const word = /^\s*(if|elif|else|while|for|def|return|import|from)\b/.exec(line)?.[1]
+  if (word) return ` It starts with \`${word}\`.`
+  const call = [...line.matchAll(/(?<![\w.])([a-z_][\w.]*)\s*\(/g)].map(([, name]) => name!).find(name => !['int', 'float', 'str', 'print'].includes(name))
+  return call ? ` It uses \`${call}\`.` : ''
+}
+const COMMENT: Partial<Record<string, string>> = { python: '#', javascript: '//', typescript: '//' }
+/** The most pages Syntax adds to a lesson by itself. */
+const MOST_PRACTICE = 2
+
+/** Where a page has them write alone what no page had them write with the rest of the program there, the page that was
+ *  missing: the same program and tests, with the one line that does it left for them. Null where it cannot be made. */
+export function withPractice(plan: Pick<Plan, 'subject'>, course: Pick<CourseDoc, 'lessons'> | null, lesson: LessonDoc): { pages: PageDoc[]; notes: string[] } | null {
+  if (plan.subject !== 'coding') return null
+  const wanted = codeIdeas(course, lesson).filter(({ alone }) => alone.length)
+  if (!wanted.length) return null
+  const made = new Map<number, { page: PageDoc; line: string; idea: string }[]>()
+  for (const { n, alone } of wanted) {
+    const page = lesson.pages[n]!
+    const input = page.input as { prompt?: string; language?: string; above?: string; below?: string; code?: string; solution?: string; tests?: unknown[]; why?: string }
+    const mark = COMMENT[input.language ?? '']
+    if (!mark || typeof input.solution !== 'string' || !Array.isArray(input.tests)) return null
+    const lines = input.solution.split('\n')
+    const given = new Set([...codeLines(input.code), ...codeLines(input.above)])
+    const nested = nestedLines(input.solution)
+    const carried = lines.map((line, i) => (!line.trim() || given.has(line.trim()) ? [] : [...new Set([...ideasIn(line), ...nested.filter(one => one.at === i).map(one => one.idea)])]))
+    let left = [...alone]
+    const pages: { page: PageDoc; line: string; idea: string }[] = []
+    while (left.length) {
+      const counts = carried.map(ideas => ideas.filter(idea => left.includes(idea)).length)
+      const at = counts.indexOf(Math.max(...counts))
+      if (pages.length >= MOST_PRACTICE || !counts[at]) return null
+      const indent = /^\s*/.exec(lines[at]!)![0]
+      const idea = carried[at]!.filter(one => left.includes(one)).sort((a, b) => b.length - a.length)[0]!
+      pages.push({
+        line: lines[at]!.trim(), idea,
+        page: { id: `${page.id}-practice-${pages.length + 1}`, kind: 'write-code', input: {
+          prompt: `Write the missing line.${startOf(lines[at]!)}`,
+          language: input.language, ...(input.above ? { above: input.above } : {}), ...(input.below ? { below: input.below } : {}),
+          code: lines.map((line, i) => (i === at ? `${indent}${mark} Write this line` : line)).join('\n'),
+          solution: input.solution, tests: input.tests,
+          // The same program, so the same reason. Without one, what the line does there.
+          why: input.why || `\`${lines[at]!.trim()}\` is the line that was missing, and with it the program does all the tests ask.`,
+        } } as PageDoc,
+      })
+      left = left.filter(one => !carried[at]!.includes(one))
+    }
+    made.set(n, pages)
+  }
+  const pages = lesson.pages.flatMap((page, n) => [...(made.get(n) ?? []).map(one => one.page), page])
+  const notes = [...made.values()].flat().map(({ page, line, idea }) => `Page ${pages.indexOf(page) + 1}: Syntax added this page, because no page had them write ${idea} with the rest of the program there. It is the program of the page after it, with \`${line}\` left for them to write. Say its question in your own words if you like, with "at".`)
+  return { pages, notes }
 }
 
 export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | null, lesson: LessonDoc, extra: readonly PlannedWord[] = [], offers: Offers = ALL_OFFERED): Problem[] {
@@ -1172,32 +1261,13 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
   // A course opens on its introduction, unless it is one workspace or one guided program.
   if (opening && !alone && !guided && pages[0]!.kind !== 'introduction') add(0, 'course-page', 'The course begins without its introduction, so nobody knows yet what it is about or where it goes.')
   if (plan.subject === 'coding') {
-    // The introduction's picture shows where the course goes, and teaches nothing.
-    const before = (course?.lessons ?? []).filter(one => one.id !== lesson.id).flatMap(one => one.pages).filter(page => page.kind !== 'introduction')
-    const ideas = (page: PageDoc) => [...new Set(ideasIn(programsOn(page)))]
-    const reads = (page: PageDoc) => isReading(page) || page.kind === 'read-code'
-    const seen = new Set(before.flatMap(ideas))
-    const lines = (code: unknown) => (typeof code === 'string' ? code.split('\n').map(line => line.trim()).filter(Boolean) : [])
-    /** A program to write where all but one line stands there already: it is done together. */
-    const oneLine = ({ input }: PageDoc) => {
-      const { code, above, solution } = input as { code?: unknown; above?: unknown; solution?: unknown }
-      const given = new Set([...lines(code), ...lines(above)])
-      return lines(solution).filter(line => !given.has(line)).length <= 1
-    }
-    /** What they have done on a page where the rest of the program stood there. */
-    const done = new Set(before.filter(page => !reads(page)).flatMap(ideas))
-    pages.forEach((page, n) => {
-      if (page.kind === 'introduction') return
-      const unseen = ideas(page).filter(idea => !seen.has(idea))
-      // A part met inside another for the first time is one new thing, not two.
-      const fresh = unseen.filter(idea => !idea.includes(' inside ') || !unseen.some(part => !part.includes(' inside ') && idea.includes(part)))
+    for (const { n, fresh, alone, reads } of codeIdeas(course, lesson)) {
+      const page = pages[n]!
       if (fresh.length > 1) add(n, 'two-new-in-code', `This page brings ${fresh.join(' and ')} at once.`)
       // A guided program explains itself on its own page.
-      else if (fresh.length && !reads(page) && !wordCount(codeExplanation(page))) add(n, 'asked-before-shown', `This asks about ${fresh[0]}, and no page before shows it.`)
-      const alone = page.kind === 'write-code' && !oneLine(page) && !wordCount(codeExplanation(page)) ? ideas(page).filter(idea => !done.has(idea) && !fresh.includes(idea)) : []
+      else if (fresh.length && !reads && !wordCount(codeExplanation(page))) add(n, 'asked-before-shown', `This asks about ${fresh[0]}, and no page before shows it.`)
       if (alone.length) add(n, 'alone-too-soon', `This has them write ${alone.join(' and ')} alone, and no page before had them do it with the rest of the program there.`)
-      for (const idea of ideas(page)) { seen.add(idea); if (!reads(page)) done.add(idea) }
-    })
+    }
   }
   pages.forEach((page, n) => {
     const seen = page.kind === 'plot' || page.before?.some(part => 'figure' in part) || (page.input as { figure?: unknown })?.figure
