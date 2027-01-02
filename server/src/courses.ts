@@ -8,7 +8,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { and, asc, desc, eq, gt, inArray, isNull, or, sql, TransactionRollbackError } from 'drizzle-orm'
-import { applyOps, checkCourse, closedType, craftProblems, craftProblemsAdded, gateOf, lessonTypeInShort, listLessonTypes, listOps, mixChoices, opProblems, passagesInOps, type Problem, readLessonType, spellOut, taskOf, upgradeCourse, voiceInOps, withPassages, withVoiceMended, type CourseDoc, type OpCall } from '@syntax-platform/course'
+import { applyOps, checkCourse, closedType, craftProblems, craftProblemsAdded, gateOf, lessonTypeInShort, listLessonTypes, listOps, mixChoices, opProblems, passagesInOps, type Problem, readLessonType, spellOut, taskOf, upgradeCourse, helpInOps, withPassages, withHelpMended, type CourseDoc, type OpCall } from '@syntax-platform/course'
 import { pictureFor } from '@syntax-platform/course/pictures'
 import { SUBJECTS } from '@syntax-platform/mcp/guidance'
 import { LINK_ACCESS, ROLES, type Role } from '@syntax-platform/course/actions'
@@ -214,7 +214,7 @@ function tooMuchAtOnce(actor: Pick<Actor, 'kind'>, lessons: number, again = fals
 }
 
 /** Make a course from `input`, read as check_course reads it. Version 1 of its log is one `course.create`. */
-export async function createCourse(db: Db, actor: Actor, input: unknown, requestId?: unknown, id: string = randomUUID(), plannedTopic?: string): Promise<Done<{ id: string; version: number }>> {
+export async function createCourse(db: Db, actor: Actor, input: unknown, requestId?: unknown, id: string = randomUUID(), plannedTopic?: string, lets: readonly string[] = []): Promise<Done<{ id: string; version: number }>> {
   if (!validRequest(requestId)) return badRequest()
   if (requestId) {
     const previous = await firstCreation(db, actor, requestId)
@@ -232,7 +232,7 @@ export async function createCourse(db: Db, actor: Actor, input: unknown, request
       return { ...fail(422, closed.error), next: closed.next }
     }
   }
-  const checked = await prepareCourse(input, actor)
+  const checked = await prepareCourse(input, actor, lets)
   if (!checked.ok) {
     const first = checked.problems[0]!
     log('warn', 'course.create_refused', { at: first.at, code: first.code, problems: checked.problems.length })
@@ -405,10 +405,10 @@ function sculpted(call: OpCall): OpCall {
   return picture ? { ...call, args: { ...args, picture } } : call
 }
 
-/** The one write: the core's ops, refused with a fix when stale (409) or when the core says no (422). */
-export function applyCourseOps(db: Db, courseId: string, actor: Actor, ops: unknown, baseVersion?: number, summary?: string, requestId?: unknown) {
+/** The one write, which lets these codes of poor teaching through (`lets`): the core's ops, refused with a fix when stale (409) or when the core says no (422). */
+export function applyCourseOps(db: Db, courseId: string, actor: Actor, ops: unknown, baseVersion?: number, summary?: string, requestId?: unknown, lets: readonly string[] = []) {
   return commit(db, courseId, actor, requestId, async current => {
-    const fitted = actor.kind === 'person' ? { calls: ops, notes: [] } : voiceInOps(current.course, ops)
+    const fitted = actor.kind === 'person' ? { calls: ops, notes: [] } : helpInOps(current.course, ops)
     ops = fitted.calls
     // Everything after this may trust the shape of the edits.
     const faults = opProblems(Array.isArray(ops) ? ops.map(op => (isOp(op) ? sculpted(op) : op)) : ops)
@@ -443,7 +443,7 @@ export function applyCourseOps(db: Db, courseId: string, actor: Actor, ops: unkn
     return {
       ops: mixNewChoices(prepared.ops), ...plan,
       review(after) {
-        const problems = craftProblemsAdded(current.course, after, lessonTypes, OFFERED)
+        const problems = craftProblemsAdded(current.course, after, lessonTypes, OFFERED).filter(({ code }) => !lets.includes(code))
         if (!problems.length) return null
         log('warn', 'course.craft_refused', { courseId, codes: [...new Set(problems.map(p => p.code))], problems: problems.length })
         return { ...fail(422, 'This would work, but the learner would not learn much from it.'), problems, next: 'Nothing was saved. Fix every line above and send the edit again.' }
@@ -654,12 +654,12 @@ function poorTeaching(course: unknown, problems: readonly Problem[]): Problem[] 
 }
 
 /** A course as a save reads it: upgraded, worked out, then checked by the core. An AI's course must also teach. */
-async function prepareCourse(input: unknown, actor?: Pick<Actor, 'id' | 'kind'>) {
+async function prepareCourse(input: unknown, actor?: Pick<Actor, 'id' | 'kind'>, lets: readonly string[] = []) {
   const upgraded = upgradeCourse(input)
   // A person's course may have been saved on their device long ago, and stays as it is.
   if (actor?.kind !== 'person') {
     const passages = withPassages(upgraded.input)
-    const { course, notes } = withVoiceMended(passages.course)
+    const { course, notes } = withHelpMended(passages.course)
     upgraded.input = course
     upgraded.notes.push(...passages.notes, ...notes)
   }
@@ -667,7 +667,7 @@ async function prepareCourse(input: unknown, actor?: Pick<Actor, 'id' | 'kind'>)
   const checked = worked.problems.length ? { ok: false as const, problems: worked.problems, warnings: [] } : checkCourse(worked.course, lessonTypes)
   if (!checked.ok && actor && actor.kind !== 'person') checked.problems = [...checked.problems, ...poorTeaching(worked.course, checked.problems)]
   if (checked.ok && actor && actor.kind !== 'person') {
-    const problems = [...await shownCodeProblemsApart(checked.course, actor.id), ...craftProblems(checked.course, lessonTypes, OFFERED)]
+    const problems = [...await shownCodeProblemsApart(checked.course, actor.id), ...craftProblems(checked.course, lessonTypes, OFFERED)].filter(({ code }) => !lets.includes(code))
     if (problems.length) return { ok: false as const, problems, warnings: checked.warnings, notes: upgraded.notes }
     checked.course.lessons = checked.course.lessons.map(lesson => ({ ...lesson, pages: lesson.pages.map(mixChoices) }))
   }

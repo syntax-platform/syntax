@@ -1,6 +1,6 @@
 // The page a course opens with. It sets what to expect and asks nothing: one real thing they know, what the subject is, and
-// what this course does with it. It is written to be heard: the robot reads this page out, word for word, so it has no
-// "say" of its own, and nothing on it that only an eye can follow.
+// what this course does with it. It is written to be heard: the robot reads this page out, word for word, so there is
+// nothing on it that only an eye can follow.
 import { z } from 'zod'
 import type { CourseDoc, PageDoc } from '../../doc.js'
 import type { LessonType } from '../../lesson-types.js'
@@ -42,17 +42,15 @@ export const introductionType: LessonType<IntroductionInput> = {
   advice: [
     'Read it out loud before you send it. Where you run out of breath, or would say it another way to a friend, change it.',
     'Show the case in "before": the graph, the picture, or the finished program running.',
-    'Send no "say": the robot reads this page itself.',
   ],
 }
 
-/** Introductions that stand where they introduce nothing, or that would be talked over. */
-export function introductionFaults(course: Pick<CourseDoc, 'lessons'>): { lesson: number; page: number; code: 'introduction-place' | 'introduction-say' | 'introduction-picture'; message: string }[] {
+/** Introductions that stand where they introduce nothing, or that have nothing to look at. */
+export function introductionFaults(course: Pick<CourseDoc, 'lessons'>): { lesson: number; page: number; code: 'introduction-place' | 'introduction-picture'; message: string }[] {
   return course.lessons.flatMap((lesson, li) => lesson.pages.flatMap((page: PageDoc, pi) => {
     if (page.kind !== 'introduction') return []
     return [
       ...(li || pi ? [{ lesson: li, page: pi, code: 'introduction-place' as const, message: 'An introduction opens the course, and this one comes later.' }] : []),
-      ...(page.say || page.help || page.point ? [{ lesson: li, page: pi, code: 'introduction-say' as const, message: 'The robot reads an introduction word for word, and this page gives it something else to say.' }] : []),
       ...(page.before?.some(part => !('text' in part)) ? [] : [{ lesson: li, page: pi, code: 'introduction-picture' as const, message: 'This introduction has nothing to look at while it is read.' }]),
     ]
   }))

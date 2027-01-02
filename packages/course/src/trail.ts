@@ -130,7 +130,7 @@ export const sameValue = (one: unknown, other: unknown) => JSON.stringify(inOrde
 // What a page says, in words -------------------------------------------------------------------
 
 const FIELDS: Record<string, string> = {
-  prompt: 'Question', body: 'Explanation', teach: 'Explanation', title: 'Title', why: 'Why It Is Right', whyRight: 'Why It Is Right', say: 'The Robot Says', point: 'The Robot Points At',
+  prompt: 'Question', body: 'Explanation', teach: 'Explanation', title: 'Title', why: 'Why It Is Right', whyRight: 'Why It Is Right',
   help: 'Help', hint: 'Hint', hints: 'Hints', mistakes: 'Replies to Mistakes', choices: 'Choices', answer: 'Answer', answers: 'Answers', before: 'Picture', kind: 'Lesson Type', sameAs: 'Answer', solution: 'Solution',
 }
 const named = (field: string) => FIELDS[field] ?? field.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[-_]/g, ' ').replace(/\b[a-z]/g, letter => letter.toUpperCase())
@@ -150,10 +150,10 @@ function inWords(value: unknown): string {
 }
 
 const fieldsOf = (page: Loose | null | undefined): Map<string, unknown> => {
-  const { input, id: _, kind, say, help, point, before, ...rest } = page ?? {}
+  const { input, id: _, kind, help, before, ...rest } = page ?? {}
   const { title, prompt, body, teach, ...inside } = isLoose(input) ? input : {}
   // As somebody meets them on the page.
-  return new Map(Object.entries({ kind, say, title, before, teach, body, prompt, ...inside, point, help, ...rest }).filter(([name, value]) => name !== 'worked' && value !== undefined))
+  return new Map(Object.entries({ kind, title, before, teach, body, prompt, ...inside, help, ...rest }).filter(([name, value]) => name !== 'worked' && value !== undefined))
 }
 
 /** The fields that are not the same, as somebody would name them. */

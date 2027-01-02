@@ -61,12 +61,12 @@ describe('what a voice says of a lesson', () => {
     expect(aloud('```python\nprint(1)\n```')).toEqual([])
     expect(said('Look:\n\n| a | b |\n| - | - |\n| 1 | 2 |')).toEqual(['Look:'])
   })
-  it('records what a page can say: its line, and its reply to each answer', () => {
-    const page = { id: 'q', kind: 'choose-one', say: 'Two of these. Pick one.', input: { prompt: 'Which is even?', choices: [{ id: 'a', label: '2' }, { id: 'b', label: '3', hint: 'Three leaves one over.' }], answer: 'a', why: 'Two splits into two ones.' } }
+  it('records what a page can say: nothing as a question opens, and its reply to each answer', () => {
+    const page = { id: 'q', kind: 'choose-one', input: { prompt: 'Which is even?', choices: [{ id: 'a', label: '2' }, { id: 'b', label: '3', hint: 'Three leaves one over.' }], answer: 'a', why: 'Two splits into two ones.' } }
     expect(pageInWords(page).map(saidOf)).toEqual(['Which\nis\neven?'])
-    expect(pageAloud(page).map(saidOf)).toEqual(['Two\nof\nthese.', 'Pick\none.'])
+    expect(pageAloud(page).map(saidOf)).toEqual([])
     const all = allAloud(page, courseLessonTypes())
-    for (const text of ['Three\nleaves\none\nover.', 'Pick\none.', 'Two\nsplits\ninto\ntwo\nones.', 'Correct.', 'Not\nyet.']) expect(all).toContain(text)
+    for (const text of ['Three\nleaves\none\nover.', 'Two\nsplits\ninto\ntwo\nones.', 'Correct.', 'Not\nyet.']) expect(all).toContain(text)
     expect(new Set(all).size).toBe(all.length)
   })
 })

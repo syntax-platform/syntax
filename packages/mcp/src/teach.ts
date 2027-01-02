@@ -2,7 +2,7 @@
 // so the words of guidance/ are handed out there, each just before it is needed: how a course climbs, before the plan;
 // how a lesson is written, before the first one; The Core again before each of the others. The rules a plan and a lesson
 // are held to are the course's own, in packages/course/src/plan.ts.
-import { lessonTypeInShort, LEVEL_NAMES, LEVELS, readingsOf, SIMULATIONS, simulationsAbout, simulationsOfKind, somethingToMake, typesFor, valuesOf, VOICE_IN_WORDS, type CourseDoc, type LessonDoc, type LessonTypes, type Level, type Simulation, type WithSimulations } from '@syntax-platform/course'
+import { lessonTypeInShort, LEVEL_NAMES, LEVELS, readingsOf, SIMULATIONS, simulationsAbout, simulationsOfKind, somethingToMake, typesFor, valuesOf, HELP_IN_WORDS, type CourseDoc, type LessonDoc, type LessonTypes, type Level, type Simulation, type WithSimulations } from '@syntax-platform/course'
 import { rulesOf } from '@syntax-platform/course/languages'
 import { answersNext, mendsLine, namesFirst, opensCourse, storyDropped, repliesOn, replyMarks, unshownChange, unshownNext, unclear } from '@syntax-platform/course/second-look'
 import { codeTopic, DESCRIPTION_LETTERS, explanationsIn, ideasOf, howToMend, levelOf, NOT_IN_CHAT, namedBy, nextLesson, OPENING_PAGES, pagesNamed, PICTURE_ASK, runsHere, standsAlone, stumbles, subjectWords, workIn, writeIn, type Plan, type PlanInput } from '@syntax-platform/course/plan'
@@ -188,7 +188,7 @@ function howToWrite(plan: Plan, course: Pick<CourseDoc, 'lessons'> | null, finis
     ...(number === 1 && !(next && standsAlone(next, finished)) ? [COURSE_OPENS] : []),
     HOW_TO_WRITE,
     ...(subjectOf(plan.subject)?.rules ?? []).filter(part => offersAll(part.text, finished)).map(shown),
-    `## The Fields of Each Page\n\nEach page has "kind", "say" and its fields. ? is optional. read_lesson_types shows an example. ${VOICE_IN_WORDS}\n\n${fieldsOf(plan, finished)}`,
+    `## The Fields of Each Page\n\nSend each page with "kind" and its fields. ? means it can be left out. read_lesson_types shows an example. ${HELP_IN_WORDS}\n\n${fieldsOf(plan, finished)}`,
     ...simulationsIn(plan),
     next && briefOf(plan, next, number, finished),
   ].filter(Boolean).join('\n\n')

@@ -1,9 +1,9 @@
-// Our robot in a lesson. It stands on the floor by the page, with its keys beside it, says the page's own line when it opens, points and draws round
-// what it speaks of, and says what comes of an answer. It never reads the page out. It is fetched after the lesson
+// Our robot in a lesson. It stands on the floor by the page, with its keys beside it, reads out a page that asks nothing and points at what
+// that speaks of, is quiet over a question, and says what comes of an answer. It is fetched after the lesson
 // is on the screen; RobotPlace.tsx keeps its room.
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import type { PageDoc } from '@syntax-platform/course'
-import { aloud, onlyTells, ownLine, pageAloud, saidOf, type AloudSentence } from '@syntax-platform/course/aloud'
+import { aloud, pageAloud, saidOf, type AloudSentence } from '@syntax-platform/course/aloud'
 import { allAloud, isStuck, momentOfAnswer, saidAt } from '@syntax-platform/course/moments'
 import { prefersReducedMotion } from '../../core/theme/reducedMotion'
 import { siteLessonTypes } from '../../course/lessonTypes'
@@ -13,7 +13,7 @@ import { actorOf, type Actor, type Speaking, type Told } from './actor'
 import { whoComes } from './flight'
 import { RobotKeys, type Voice } from './RobotKeys'
 import { RobotSays, sameTold } from './RobotSays'
-import { soon, tellingOf } from './speaker'
+import { soon } from './speaker'
 
 /** What it remembers from page to page. */
 export interface RobotLife { met: boolean; /** Right answers in a row, each at once. */ row: number; /** The pages it has read. */ read: Set<string>; /** The pages where it asked its question back by itself. */ helped: Set<string>; /** What it answered to last. */ said: string
@@ -43,8 +43,6 @@ export interface RobotProps {
   talks: boolean
   onTalks: (talks: boolean) => void
   pace: Pace
-  /** What it says before the first page. */
-  hello: string
   sounds: boolean
   /** Put away: it goes, and says when it is gone. */
   away: boolean
@@ -60,11 +58,8 @@ const [PAGE_MS, REPLY_MS] = [460, 420]
 /** A second answer that comes this soon after the first was not thought about. */
 const GUESS_MS = 2400
 
-/** Said before the first page of a lesson when that one is neither read out nor has a line of its own. */
-const greeting = (page: PageDoc, hello: string): AloudSentence[] => (page.say || onlyTells(page) ? [] : ownLine(hello).map(sentence => ({ ...sentence, rest: 450 })))
-
 export default function Robot(props: RobotProps) {
-  const { lesson, life, courseId, page, next, turn, words, saying, verdict, misses, last, missed, working, ended, talks, onTalks, pace, hello, away, onGone, helping, onHelp } = props
+  const { lesson, life, courseId, page, next, turn, words, saying, verdict, misses, last, missed, working, ended, talks, onTalks, pace, away, onGone, helping, onHelp } = props
   const canvas = useRef<HTMLCanvasElement>(null)
   const press = useRef<HTMLButtonElement>(null)
   const place = useRef<HTMLDivElement>(null)
@@ -93,35 +88,32 @@ export default function Robot(props: RobotProps) {
   const lastPage = useRef(page)
   if (page) lastPage.current = page
   const answerTo = ({ tone, body }: NoteWords, verdict: string | undefined): AloudSentence[] => {
-    if (page?.help && body === page.help.ask) return saidAt('help', page)
+    if (page?.help && body === page.help.step) return saidAt('help', page)
     if (!page || tone === 'quiet' || !verdict) return aloud(body)
     const spoken = life.spoken++, now = performance.now()
     if (verdict === 'shown') return saidAt('shown', page, { reply: body, turn: spoken })
     const right = verdict === 'right', wrongHere = right ? misses : misses - 1
     const moment = momentOfAnswer(right, { wrongHere, missedInLesson: missed, wrongEver: life.wrong, last, guesses: now - life.wrongAt < GUESS_MS })
     if (!right) { life.wrong += 1; life.wrongAt = now }
-    // Parts to press light up once somebody asks for help, so that question is not asked before.
+    // Parts to press light up once somebody asks for help, so that step is not said before.
     const stuck = isStuck(moment, { wrongHere }) && !page.help?.pick && !life.helped.has(turn)
     if (stuck) life.helped.add(turn)
     return saidAt(moment, page, { reply: body, turn: spoken, stuck })
   }
 
   const opening = page ? pageAloud(page) : []
-  // What a page has to say is said when it comes, once. Coming back to it, it is said when asked.
+  // A page that asks nothing is read when it comes, once. Coming back to it, it is read when asked.
   useEffect(() => {
     if (ended) return
-    const sentences = page ? [...(life.read.size || life.met && !whoComes() ? [] : greeting(page, hello)), ...opening] : []
+    const reads = opening.length > 0 && !life.read.has(turn)
     setVoiced(false)
-    if (!sentences.length || life.read.has(turn)) actor.current!.stops()
-    else actor.current!.say(sentences, 'page', life.met || whoComes() ? PAGE_MS : PAGE_MS + 1100)
+    if (reads) actor.current!.say(opening, 'page', life.met || whoComes() ? PAGE_MS : PAGE_MS + 1100)
+    else actor.current!.stops()
     if (!page) return
-    const left = new AbortController()
-    void tellingOf(sentences.length ? sentences : saidAt('right', page), courseId, left.signal).recording(0).then(first => {
-      if (left.signal.aborted) return
-      setVoiced(!!first)
-      // What it may answer with, and then the next page.
-      if (first) soon([...allAloud(page, siteLessonTypes), ...next ? pageAloud(next).map(saidOf) : []], courseId, left.signal)
-    })
+    const left = new AbortController(), asked = new Set(reads ? opening.map(saidOf) : [])
+    // What it may answer with, and then the next page. What it reads now is asked for by the reading.
+    void soon([...allAloud(page, siteLessonTypes), ...next ? pageAloud(next).map(saidOf) : []].filter(said => !asked.has(said)), courseId, left.signal)
+      .then(comes => { if (!left.signal.aborted) setVoiced(comes) })
     return () => left.abort()
     // Only another page is read anew.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -170,7 +162,7 @@ export default function Robot(props: RobotProps) {
     now.current = { ...now.current, talks: true }
     if (!talks) onTalks(true)
   }
-  /** From the beginning: the reply that stands there, or else the page's line. */
+  /** From the beginning: the reply that stands there, or else the page. */
   const tells = () => {
     unmutes()
     const { say, plays } = actor.current!

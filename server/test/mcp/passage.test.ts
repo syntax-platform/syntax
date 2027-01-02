@@ -32,7 +32,7 @@ test('an AI is told of passages, and a long text page is saved as one', async ()
   assert.match(await call('plan_course', { ...plan, courseId: stories.id }), /- passage:/)
 
   const { body: made } = await t.call('POST', '/api/courses', user, { course: sampleCourse('river') })
-  const page = { id: 'long', kind: 'text', say: 'This one is long. Read it slowly.', input: { title: 'The River', body: LONG } }
+  const page = { id: 'long', kind: 'text', input: { title: 'The River', body: LONG } }
   const said = await call('edit_course', { courseId: made.id, baseVersion: made.version, summary: 'Added a text', ops: [{ op: 'page.add', args: { lessonId: 'rise-over-run', page } }] })
   const { pages } = (await t.call('GET', `/api/courses/${made.id}`, user)).body.course.lessons[0]
   assert.equal(pages.find((one: { id: string }) => one.id === 'long')?.kind, 'passage', said)

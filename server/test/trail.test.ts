@@ -5,11 +5,11 @@ import { chainInWords, chainOf } from '@syntax-platform/course/trail'
 import { keyOf } from '@syntax-platform/mcp/teach'
 import { courses, courseTrail } from '../src/db/schema.ts'
 import { sweepTrails } from '../src/trail.ts'
-import { setup, spoken } from './helpers.ts'
+import { setup } from './helpers.ts'
 
-const ask = (label: string) => spoken({ kind: 'choose-one', input: { prompt: `What does \`print("${label}")\` show?`, choices: [{ id: 'a', label }, { id: 'b', label: `"${label}"`, hint: 'The quotes only mark where the text starts and stops.' }], answer: 'a', why: `Only what is between the quotes shows: ${label}.` } })
-const finish = spoken({ kind: 'run-code', input: { prompt: 'Finish the program, so that it shows `Hi`.', language: 'python', code: 'print("___")', holes: [{ answer: 'Hi', others: [{ put: 'Bye', say: 'It showed `Bye`: what stands between the quotes is what comes out.' }] }], why: '`print` shows what stands between the quotes, and that is Hi.' } })
-const text = (body: string) => spoken({ kind: 'text', input: { body } })
+const ask = (label: string) => ({ kind: 'choose-one', input: { prompt: `What does \`print("${label}")\` show?`, choices: [{ id: 'a', label }, { id: 'b', label: `"${label}"`, hint: 'The quotes only mark where the text starts and stops.' }], answer: 'a', why: `Only what is between the quotes shows: ${label}.` } })
+const finish = { kind: 'run-code', input: { prompt: 'Finish the program, so that it shows `Hi`.', language: 'python', code: 'print("___")', holes: [{ answer: 'Hi', others: [{ put: 'Bye', say: 'It showed `Bye`: what stands between the quotes is what comes out.' }] }], why: '`print` shows what stands between the quotes, and that is Hi.' } }
+const text = (body: string) => ({ kind: 'text', input: { body } })
 const pages = [text('Python is a language for writing programs. A program is a list of instructions the computer follows, one line at a time. By the end you will write one that talks back.'), ask('Hi'), text('`print` shows a line of text, and only what stands between the quotes, because the quotes just mark where the text starts and stops. Lines run in turn, from the top, so the first `print` in the program is the first line on the screen.'), finish]
 const base = { subject: 'coding', topic: 'Python', learner: 'has never written code' }
 const plan = { ...base, level: 'beginner', key: keyOf('coding', 'beginner'), name: 'First Python', goal: 'Write a small program that talks back.', description: 'Write programs that talk back to you.', learn: ['Why it works', 'How to use it'], lessons: ['Make It Talk', 'Say Two Things'].map(name => ({ name, can: 'print a message', asks: 'Where did the quotes go?', teach: 'print and quotes', trap: 'the quotes show too', words: [] })) }

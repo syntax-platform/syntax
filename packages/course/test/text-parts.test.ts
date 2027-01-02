@@ -6,7 +6,7 @@ import { courseLessonTypes } from '../src/parts/index.js'
 
 const code = 'height = 0\nfor turn in range(10):\n    height = height + 5\n    print(height)'
 const program: ProgramFigure = { type: 'program', language: 'python', code }
-const said = (parts: unknown, before: unknown[] = [{ figure: program }]) => ({ id: 'said', kind: 'text', say: 'Look at what each line did.', before, input: { parts } })
+const said = (parts: unknown, before: unknown[] = [{ figure: program }]) => ({ id: 'said', kind: 'text', before, input: { parts } })
 const course = (page: unknown) => ({ ...newCourse('c', 'C'), lessons: [{ id: 'l', name: 'L', pages: [page] }] })
 const wrong = (page: unknown) => checkCourse(course(page), courseLessonTypes()).problems.map(problem => problem.at)
 const poor = (page: unknown) => {

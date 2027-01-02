@@ -64,7 +64,7 @@ describe('the chain of a course', () => {
   it('shows an edit made after it was saved', () => {
     const saved = { id: 'p1', ...page('text', 'Later') }
     const { lessons: [lesson] } = chainOf(course(saved), trail([tried(1, 'saved', 1, [[0, page('text', 'First')]])], {
-      changes: [{ version: 2, at: 9, kind: 'edit', by: 'ai', summary: null, ops: [{ op: 'page.set', args: { lessonId: 'one', pageId: 'p1', input: { prompt: 'Later' } } }], was: [{ op: 'page.set', args: { lessonId: 'one', pageId: 'p1', kind: 'text', say: 'Hello.', input: { prompt: 'First' } } }] }],
+      changes: [{ version: 2, at: 9, kind: 'edit', by: 'ai', summary: null, ops: [{ op: 'page.set', args: { lessonId: 'one', pageId: 'p1', input: { prompt: 'Later' } } }], was: [{ op: 'page.set', args: { lessonId: 'one', pageId: 'p1', kind: 'text', input: { prompt: 'First' } } }] }],
     }))
     expect(lesson!.pages[0]!.story.at(-1)).toEqual({ at: 9, says: [],  what: 'edited', changes: [{ field: 'Question', before: 'First', after: 'Later' }] })
   })

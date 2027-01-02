@@ -35,10 +35,12 @@ async function asks(left: readonly string[], courseId: string, signal: AbortSign
 }
 const unknown = (all: readonly string[]) => [...new Set(all)].filter(said => !known.has(said))
 
-/** Has these made for later, and waits for none of them. */
-export function soon(all: readonly string[], courseId: string, signal: AbortSignal) {
+/** Has these made for later, and waits for none of them. False when there is no voice here. */
+export async function soon(all: readonly string[], courseId: string, signal: AbortSignal): Promise<boolean> {
   const left = unknown(all).slice(0, AT_ONCE)
-  if (serverUrl() && left.length) void asks(left, courseId, signal, true).catch(() => undefined)
+  if (!serverUrl()) return false
+  const comes = left.length ? await asks(left, courseId, signal, true).catch(() => false) : true
+  return comes || all.some(said => known.has(said))
 }
 
 export function tellingOf(sentences: readonly AloudSentence[], courseId: string, signal: AbortSignal): Telling {

@@ -35,9 +35,9 @@ const worthSaying = (reply = '') => (wordCount(reply) <= LONGEST_REPLY && !EMPTY
 
 /** What is said at a moment of this page: `reply` is what the page says to the answer, and `turn` counts up, so that the
  *  same words do not come twice in a row. After an answer a few words come first, then what there is to say about it, and
- *  then, for somebody who is stuck (`stuck`), the question of the author's that gets them going again. */
+ *  then, for somebody who is stuck (`stuck`), the author's next step. */
 export function saidAt(moment: Moment, page: PageDoc, { reply, turn = 0, stuck }: { reply?: string; turn?: number; stuck?: boolean } = {}): AloudSentence[] {
-  const back = page.help ? ownLine(page.help.ask, page.help.point) : []
+  const back = page.help ? ownLine(page.help.step, page.help.point) : []
   if (moment === 'help') return back
   const own = OWN_WORDS[moment], first = ownLine(own[turn % own.length]!)
   const all = [...first, ...(REPLIES.has(moment) ? worthSaying(reply) : []), ...(stuck ? back : [])]

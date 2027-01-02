@@ -63,8 +63,11 @@ interface Waiting { said: string; /** What matters more is lower, by the first n
 const sooner = ({ rank: a }: Waiting, { rank: b }: Waiting) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]
 const chunks = <T>(all: readonly T[], size: number) => Array.from({ length: Math.ceil(all.length / size) }, (_, n) => all.slice(n * size, (n + 1) * size))
 
+/** Nobody is at the other end: it starts, or starts again. That says nothing about the sentence. */
+class NoVoice extends Error {}
 async function soundOf(url: string, said: string) {
   const answer = await fetch(url, { method: 'POST', body: JSON.stringify({ words: said.split('\n') }), signal: AbortSignal.timeout(TAKES_AT_MOST_MS) })
+    .catch(error => { throw error instanceof TypeError ? new NoVoice(String(error.cause ?? error)) : error })
   if (!answer.ok) throw new Error(`The voice answered ${answer.status}: ${(await answer.text()).slice(0, 200)}`)
   const { audio, words, mouth } = await answer.json() as { audio: string; words: [number, number][]; mouth: string }
   return { audio: Buffer.from(audio, 'base64'), words, mouth }
@@ -82,6 +85,8 @@ export class Voice {
   private turn = 0
   private failures = 0
   private restsUntil = 0
+  /** It rests because nobody answered, so whoever asks next has it tried at once. */
+  private absent = false
   private timer: NodeJS.Timeout | undefined
   private readonly sweeper: NodeJS.Timeout
   private readonly db: Db
@@ -134,6 +139,7 @@ export class Voice {
       const old = this.waiting.get(id), one: Waiting = { said, rank: [band, place, turn], tries: old?.tries ?? 0 }
       if (!old || sooner(one, old) < 0) this.waiting.set(id, one)
     })
+    if (this.absent && band === NOW) this.restsUntil = 0
     if (this.waiting.size > MOST_WAITING) for (const [id] of [...this.waiting].sort(([, a], [, b]) => sooner(a, b)).slice(MOST_WAITING)) this.waiting.delete(id)
     void this.next()
   }
@@ -175,11 +181,14 @@ export class Voice {
       await this.db.insert(sounds).values({ id, ...await soundOf(this.url, one.said) }).onConflictDoNothing()
       this.waiting.delete(id)
       this.failures = 0
+      this.absent = false
       log('info', 'voice.made', { id, band: one.rank[0], letters: one.said.length, ms: Math.round(performance.now() - started), left: this.waiting.size })
     } catch (error) {
-      // It may be this sentence, or the voice may only be starting: both are tried again, and neither holds up the others.
+      // It is tried again, and holds up none of the others. A sentence the voice cannot say is left alone for an hour.
       const now = this.waiting.get(id) ?? one
-      if (now.tries + 1 < TRIES) this.waiting.set(id, { ...now, tries: now.tries + 1 })
+      this.absent = error instanceof NoVoice
+      if (this.absent) this.waiting.set(id, now)
+      else if (now.tries + 1 < TRIES) this.waiting.set(id, { ...now, tries: now.tries + 1 })
       else { this.waiting.delete(id); this.refused.set(id, Date.now() + HOUR_MS) }
       if (this.refused.size > MOST_WAITING) this.refused.delete(this.refused.keys().next().value!)
       this.restsUntil = Date.now() + Math.min(60_000, 1000 * 2 ** this.failures++)
@@ -243,8 +252,9 @@ export function voiceRoutes(db: Db, auth: AuthConfig, voice: Voice | null) {
       if (userId) may = fresh.slice(0, allowed(userId, fresh.length))
       else if (fresh.length && typeof courseId === 'string') { const said = await saidIn(db, courseId); may = fresh.filter(([id]) => said.has(id)) }
       const comes = new Set([...may.map(([id]) => id), ...missing.flatMap(([id]) => (voice.waits(id) ? [id] : []))])
-      const coming = missing.filter(([id]) => comes.has(id))
-      voice.wants(coming, ahead === true ? SOON : NOW)
+      voice.wants(missing.filter(([id]) => comes.has(id)), ahead === true ? SOON : NOW)
+      // One the voice cannot say is not waited for, and keeps nobody from the others.
+      const coming = missing.filter(([id]) => voice.waits(id))
       if (!found.size && coming.length && ahead !== true) {
         const ids = coming.map(([id]) => id), { signal } = c.req.raw
         await voice.one(ids, signal)

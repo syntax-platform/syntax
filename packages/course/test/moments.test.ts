@@ -23,7 +23,7 @@ describe('what is said at each moment', () => {
     expect(heard('wrong', asks(), { reply: 'Not quite, 27 is three nines.' })).toHaveLength(2)
   })
   it('asks somebody who is stuck the one question of the author, after the reply, and makes up none', () => {
-    const page = asks({ help: { ask: 'How many nines do you see?', point: '3x = 9' } })
+    const page = asks({ help: { step: 'How many nines do you see?', point: '3x = 9' } })
     expect(saidAt('help', page).map(({ extra, point }) => [extra, point])).toEqual([[true, '3x = 9']])
     expect(heard('wrong', page, { reply: 'That is 3 times 9.', stuck: true })).toEqual(['Not yet.', 'That is 3 times 9.', 'How many nines do you see?'])
     expect(saidAt('wrong', page, { reply: 'That is 3 times 9.', stuck: true }).map(({ rest }) => rest > 200)).toEqual([true, true, false])
@@ -51,7 +51,7 @@ describe('what is said at each moment', () => {
     expect(momentOfAnswer(false, { ...none, wrongHere: 1, guesses: true })).toBe('guessing')
   })
   it('all of it is known before, so that it can be made ahead', () => {
-    const page = asks({ say: 'Share it out this time.', help: { ask: 'How many bags are there?' } })
+    const page = asks({ help: { step: 'How many bags are there?' } })
     const all = new Set(allAloud(page, types))
     for (const moment of MOMENTS) for (const turn of [0, 1, 2]) for (const reply of ['That is 3 times 9.', 'Nine shared by three is three.'])
       for (const one of saidAt(moment, page, { reply, turn, stuck: true })) expect(all).toContain(saidOf(one))

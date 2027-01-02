@@ -2,12 +2,12 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { sql } from 'drizzle-orm'
 import { keyOf } from '@syntax-platform/mcp/teach'
-import { setup, spoken } from './helpers.ts'
+import { setup } from './helpers.ts'
 
-const text = (body: string) => spoken({ kind: 'text', input: { body } })
-const ask = (label: string) => spoken({ kind: 'choose-one', input: { prompt: `What does \`print("${label}")\` show?`, choices: [{ id: 'a', label }, { id: 'b', label: `"${label}"`, hint: 'The quotes only mark where the text starts and stops.' }], answer: 'a', why: `Only what is between the quotes shows: ${label}.` } })
-const order = { say: 'Put them in turn.', kind: 'put-in-order', input: { prompt: 'Print them from A to C.', items: ['Ana', 'Ben', 'Cat'].map(name => ({ id: name.toLowerCase(), label: `print("${name}")` })), why: 'Lines run from top to bottom.' } }
-const finish = (word: string) => spoken({ kind: 'run-code', input: { prompt: `Finish the program, so that it shows \`${word}\`.`, language: 'python', code: 'print("___")', holes: [{ answer: word, others: [{ put: 'Bye', say: 'It showed `Bye`: what stands between the quotes is what comes out.' }] }], why: `\`print\` shows what stands between the quotes, and that is ${word}.` } })
+const text = (body: string) => ({ kind: 'text', input: { body } })
+const ask = (label: string) => ({ kind: 'choose-one', input: { prompt: `What does \`print("${label}")\` show?`, choices: [{ id: 'a', label }, { id: 'b', label: `"${label}"`, hint: 'The quotes only mark where the text starts and stops.' }], answer: 'a', why: `Only what is between the quotes shows: ${label}.` } })
+const order = { kind: 'put-in-order', input: { prompt: 'Print them from A to C.', items: ['Ana', 'Ben', 'Cat'].map(name => ({ id: name.toLowerCase(), label: `print("${name}")` })), why: 'Lines run from top to bottom.' } }
+const finish = (word: string) => ({ kind: 'run-code', input: { prompt: `Finish the program, so that it shows \`${word}\`.`, language: 'python', code: 'print("___")', holes: [{ answer: word, others: [{ put: 'Bye', say: 'It showed `Bye`: what stands between the quotes is what comes out.' }] }], why: `\`print\` shows what stands between the quotes, and that is ${word}.` } })
 const gaps = finish('Hi')
 const pages = [ask('Hi'), ask('Bye'), text('`print` shows a line of text, and only what stands between the quotes, because the quotes just mark where the text starts and stops. Lines run in turn, from the top, so the first `print` in the program is the first line on the screen.'), order, gaps]
 const opening = [text('Python is a language for writing programs. A program is a list of instructions the computer follows, one line at a time. By the end you will write one that talks back.'), order, ask('Hi'), text('`print` shows a line of text, and only what stands between the quotes, because the quotes just mark where the text starts and stops. Lines run in turn, from the top, so the first `print` in the program is the first line on the screen.'), gaps]
@@ -234,6 +234,32 @@ test('a refused lesson is mended with only the page that changes', async () => {
   await close()
 })
 
+test('what a later answer finds for the first time refuses only a page that is wrong', async () => {
+  const { send, call, as, close } = await ai()
+  const { body: kept } = await send('/api/plans', plan)
+  const lessons = `/api/plans/${kept.courseId}/lessons`
+  const long = 'A shop has a screen over its door that greets everybody who walks in, and the program behind that screen is one line long, as you can see it here. What does the line `print("Yo")` put on that screen when it runs for the first customer of the day?'
+  const wordy = { kind: 'choose-one', input: { ...ask('Yo').input, prompt: long } }
+  const at = (page: object) => ({ lessonId: 'make-it-talk', pages: [{ at: 3, kind: 'choose-one', ...page }] })
+  const codes = (body: { problems?: { code: string }[] }) => (body.problems ?? []).map(({ code }) => code)
+
+  const first = await send(lessons, { lessonId: 'make-it-talk', pages: [...opening.slice(0, 3), { ...wordy, input: { ...wordy.input, why: undefined } }, gaps] })
+  assert.ok(codes(first.body).includes('question-long'), JSON.stringify(first.body))
+  const again = await send(lessons, at({ input: { why: 'Quotes mark the text.' } }))
+  assert.ok(codes(again.body).includes('question-long'), 'It was said before, so it still counts.')
+  await close()
+
+  const other = await ai(), { body: { courseId } } = await other.send('/api/plans', plan), there = `/api/plans/${courseId}/lessons`
+  assert.equal((await other.send(there, { lessonId: 'make-it-talk', pages: [...opening.slice(0, 3), { kind: 'choose-one', input: { ...ask('Yo').input, why: undefined } }, gaps] })).status, 422)
+  const wrong = await other.send(there, at({ input: { why: 'Quotes mark the text.', answer: 'z' } }))
+  assert.equal(wrong.status, 422, 'A page nobody can finish is refused whenever it is found.')
+  const saved = await other.send(there, at({ input: { answer: 'a', prompt: long } }))
+  assert.equal(saved.status, 200, JSON.stringify(saved.body))
+  const { body: { trail } } = await other.call('GET', `/api/courses/${courseId}/trail`, 'u1')
+  assert.match(JSON.stringify(trail), /question-long/)
+  await other.close()
+})
+
 test('a course begun in one chat goes on in another, and is never sent whole again', async () => {
   const { send, call, as, close } = await ai()
   const { body: kept } = await send('/api/plans', plan)
@@ -337,22 +363,20 @@ test('a long course resumes across units without losing the goal or consuming a 
   } finally { await close() }
 })
 
-test('what is only said is kept where it fits, and never costs the lesson', async () => {
+test('help is kept where it fits, and never costs the lesson', async () => {
   const { send, call, as, close } = await ai()
   const { body: kept } = await send('/api/plans', plan)
-  const said = { ...opening[0]!, point: 'list of instructions' }
-  const stuck = { ...ask('Hi'), help: { ask: 'What do the quotes do?', point: 'snakes' } }
-  const one = await send(`/api/plans/${kept.courseId}/lessons`, { lessonId: 'make-it-talk', pages: [said, opening[1], stuck, ...opening.slice(3)] })
+  const stuck = { ...ask('Hi'), help: { step: 'Look at what stands between the quotes.', point: 'snakes' } }
+  const one = await send(`/api/plans/${kept.courseId}/lessons`, { lessonId: 'make-it-talk', pages: [...opening.slice(0, 2), stuck, ...opening.slice(3)] })
   assert.equal(one.status, 200, JSON.stringify(one.body))
   assert.match(one.body.text, /Page 3: .*"snakes" is not on this page/)
-  const read = async () => (await call('GET', `/api/courses/${kept.courseId}`, as)).body
-  const { course, version } = await read(), [page, , stood] = own(course)
-  assert.deepEqual([page.say, page.point, stood.help], [said.say, said.point, { ask: 'What do the quotes do?' }])
+  const read = async () => { const { course, version } = (await call('GET', `/api/courses/${kept.courseId}`, as)).body; return { version, page: own(course)[2] } }
+  const { version, page } = await read()
+  assert.deepEqual(page.help, { step: stuck.help.step })
 
-  const edit = await call('POST', `/api/courses/${kept.courseId}/ops`, as, { baseVersion: version, ops: [{ op: 'page.set', args: { lessonId: 'make-it-talk', pageId: page.id, say: 'Think of a recipe.', point: 'line 7' } }] })
+  const edit = await call('POST', `/api/courses/${kept.courseId}/ops`, as, { baseVersion: version, ops: [{ op: 'page.set', args: { lessonId: 'make-it-talk', pageId: page.id, help: { step: 'Read the quotes.', point: 'line 7' } } }] })
   assert.equal(edit.status, 200, JSON.stringify(edit.body))
   assert.match(edit.body.change.summary, /"line 7" is not on this page/)
-  const now = (await read()).course.lessons[0].pages[0]
-  assert.deepEqual([now.say, now.point], ['Think of a recipe.', undefined])
+  assert.deepEqual((await read()).page.help, { step: 'Read the quotes.' })
   await close()
 })

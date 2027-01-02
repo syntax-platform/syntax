@@ -8,7 +8,6 @@ A lesson in Syntax is something a person does, one small move at a time. The exa
 2. **A lesson keeps one thing on the screen**, one program, graph or case, and each page changes one thing in it.
 3. **Shown, together, alone.** A page shows the thing done, each step with its reason. Then one step of it is theirs. Then all of it. Nothing is asked that no page showed, unless they asked for a course where they find things out.
 4. **The reason goes in the reply**, after they have tried, with that page's own numbers.
-5. **Every page has "say"**: what the voice says when the page opens. It is never the page read out.
 
 ## How a Course Climbs
 
@@ -21,7 +20,7 @@ A lesson in Syntax is something a person does, one small move at a time. The exa
 
 ## How a Course Opens
 
-The first page is about the course and asks nothing. It sets what to expect, in three to five warm sentences: what the course is about, with one real case; what they will be able to do at the end, and which test question that is; how it goes. It has a picture, and its "say" talks to them:
+The first page is about the course and asks nothing. It sets what to expect, in three to five warm sentences: what the course is about, with one real case; what they will be able to do at the end, and which test question that is; how it goes. It has a picture:
 
 > A thrown ball and the arch of a bridge both make a parabola. By the end you'll write the equation of any parabola from its graph, the question your unit test asks. Each lesson shows you one step, does it with you, and then hands it over.
 
@@ -44,9 +43,8 @@ On every page:
 
 - **One move.** Only one thing is new since the page before. A new word of code or maths comes one a page.
 - **The question is 4 to 12 words**: "What does it print?" "Drag the vertex to $(2, 1)$." The picture or the program carries the rest, so no words set the scene again.
-- **"say" is up to 20 words, one or two breaths**: what is new, then what to do with your hands. "Same parabola. Watch the equation while you drag." It never repeats the printed words or reads out a sum or code. It never judges or guesses about them: no "you know this", "easy", "simply", "as always". On the page that shows, it may end "Does that make sense?", once in a lesson.
-- **"help"**, on a page that asks: the next small step, done with somebody who cannot begin. `{"ask": "Start with the bracket: it is zero when $x = 4$. So what is the vertex's x?"}`
-- **"point"**, where it helps: what the robot points at while it speaks, such as "line 2", "(2, 1)" or "graph".
+- **It never judges or guesses about them**, on the page or in a reply: no "you know this", "easy", "simply", "as always".
+- **"help"**, on a page that asks: the next small step, done with somebody who cannot begin. `{"step": "Start with the bracket: it is zero when $x = 4$. So what is the vertex's x?"}`
 
 The whole lesson of your subject below shows it.
 
@@ -63,7 +61,7 @@ Each wrong choice is a mistake people really make. Work the mistake through and 
 
 - Do every question yourself, without looking at the answer.
 - Read each reply as the person who gave that answer. Is all of it true for them?
-- Say each "say" out loud. Would you say it sitting next to them?
+- Read each page that tells out loud, because the robot reads it to them. Would you say it sitting next to them?
 
 ## The Second Look
 

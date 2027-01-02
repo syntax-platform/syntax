@@ -14,12 +14,12 @@ import type { LessonTypes } from './lesson-types.js'
 import { lostMarks } from './lesson-types/passage.js'
 import type { Problem } from './problems.js'
 import { ALL_OFFERED, gateOf, somethingToMake, wordsFor, type Offers } from './offered.js'
-import { sayFault, sayFixes } from './say-checks.js'
+import { judgedOn } from './judged.js'
 import { INTRODUCTION_WORDS, introductionText, type IntroductionInput } from './lesson-types/core/introduction.js'
-import { onlyTells, saidIn, TELLING, wordCount } from './said.js'
+import { saidIn, TELLING, wordCount } from './said.js'
 
 export const craftFixes = {
-  ...sayFixes,
+  'judges-learner': 'Leave those words out, and say what to do or what happens. Somebody who does not know it, or finds it hard, reads this too.',
   'reading-run': 'Put a page to do after the first or second of them, so the learner uses each thing as they meet it.',
   'reading-most': 'Add pages where the learner uses what was just explained.',
   'introduction-short': 'Tell the case with its numbers, what the subject is, and what they can do at the end, as you would say it to them.',
@@ -338,7 +338,7 @@ export function craftProblems(course: Pick<CourseDoc, 'lessons'>, lessonTypes: L
       const found = problem(`lessons[${li}].pages[${pi}]`, 'kind-not-offered', `New pages are not made as ${gate?.what ?? page.kind}.`, gate && `Use ${gate.instead} instead.`)
       return [found.fix ? found : { ...found, fix: wordsFor(craftFixes['kind-not-offered'], offers) }]
     }),
-    ...lesson.pages.flatMap((page, pi) => { const fault = onlyTells(page) ? null : sayFault(page); return fault ? [problem(`lessons[${li}].pages[${pi}].say`, fault.code, fault.message)] : [] }),
+    ...lesson.pages.flatMap((page, pi) => judgedOn(page).map(({ field, words }) => problem(`lessons[${li}].pages[${pi}].${field}`, 'judges-learner', `"${words}" guesses what the learner knows, or says how hard it is.`))),
     ...lesson.pages.flatMap((page, pi) => pageProblems(page, lessonTypes, li === 0).map(({ code, field, message, fix }) => problem(`lessons[${li}].pages[${pi}].${field === 'before' ? field : `input.${field}`}`, code, message, fix))),
   ])
 }

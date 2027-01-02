@@ -11,7 +11,7 @@ export { SimulationAnswer, valuesOf, type SimulationInput } from './lesson-types
 export { simulationAt, SIMULATIONS, simulationsAbout, simulationsOfKind, typedOn, type WithSimulations } from './lesson-types/simulations.js'
 export { readingsOf, type Screen, type Simulation, type Simulations } from './lesson-types/core/simulation/define.js'
 export * from './check.js'
-export { VOICE_IN_WORDS, voiceMended, withVoiceMended } from './say-checks.js'
+export { HELP_IN_WORDS, helpMended, withHelpMended } from './help.js'
 export { onePerPlace, plainly } from './problems.js'
 export { landingInWords, lands, lineInWords, lineReply, standsOn, walkOn, type NumberLine } from './figures/number-line.js'
 export { graphsOf, partingFrom, partingInWords, type Parting } from './figures/graph-answers.js'

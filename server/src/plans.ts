@@ -2,8 +2,8 @@
 // and not in the course: it is the AI's working paper, and a learner never sees it.
 import { randomUUID } from 'node:crypto'
 import { and, desc, eq, notExists } from 'drizzle-orm'
-import { asPassage, LEVELS, onePerPlace, plainly, subjectKey, voiceMended, withPicturesLike, type CourseDoc, type LessonDoc, type PageDoc, type Problem } from '@syntax-platform/course'
-import { checkPlan, closedPlan, cluesMended, courseOf, explanationsIn, howToMend, NOT_IN_CHAT, lessonProblems, levelOf, mendPages, nextLesson, withLearned, pagesNamed, tidyPages, withoutExtras, wordsMet, type Plan, PlanInput, type PlannedWord } from '@syntax-platform/course/plan'
+import { asPassage, LEVELS, onePerPlace, plainly, subjectKey, helpMended, withPicturesLike, type CourseDoc, type LessonDoc, type PageDoc, type Problem } from '@syntax-platform/course'
+import { checkPlan, closedPlan, cluesMended, courseOf, explanationsIn, howToMend, isOnlyTeaching, NOT_IN_CHAT, lessonProblems, levelOf, mendPages, nextLesson, withLearned, pagesNamed, tidyPages, withoutExtras, wordsMet, type Plan, PlanInput, type PlannedWord } from '@syntax-platform/course/plan'
 import { SUBJECTS } from '@syntax-platform/mcp/guidance'
 import { afterLesson, explainAgain, howToPlan, keyOf, planNextUnit, planGoesOn, planKept } from '@syntax-platform/mcp/teach'
 import type { FirstQuestions } from '@syntax-platform/course/first-questions'
@@ -169,7 +169,7 @@ function onceEach(problems: Problem[]): Problem[] {
 }
 
 /** What is wrong with an explanation alone. It is mended in the second look, and not in an answer of its own before it. */
-const EXPLAINS_BADLY = ['telling-long', 'reading-long', 'maths-in-words', 'says-nothing', 'to-the-writer', 'says-several']
+const EXPLAINS_BADLY = ['telling-long', 'reading-long', 'maths-in-words', 'says-nothing', 'to-the-writer', 'says-several', 'judges-learner']
 /** What keeps one page from being finished, and nothing else: that page is set aside and the rest is saved. */
 const ONE_PAGE = ['code-solution-fails', 'program-does-not-run', 'mistake-does-the-same', 'code-answer-shown', 'workspace-nothing-to-write', 'workspace-test-empty', 'shape-custom', 'shape-invalid-type', 'shape-invalid-value']
 const pageOf = (at: string) => { const found = /pages\[(\d+)\]/.exec(at); return found ? Number(found[1]) : null }
@@ -261,7 +261,7 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
   const judge = async (sentPages: unknown[]) => {
     const lesson = { id: lessonId, name: planned.name, pages: withoutExtras(tidyPages(sentPages, `${plan.topic} ${plan.name}`), lessonTypes) as LessonDoc['pages'] }
     const unfit = lesson.pages.flatMap((page, n) => {
-      const fitted = voiceMended(page)
+      const fitted = helpMended(page)
       lesson.pages[n] = fitted.page
       return fitted.notes.map(note => `Page ${n + 1}: ${note}`)
     })
@@ -316,9 +316,15 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
     }
     poor = poor.filter(({ code }) => !EXPLAINS_BADLY.includes(code))
   }
+  // Every answer of refusals costs the AI a call, and the first one says everything. What it did not say is no reason for
+  // another when the page is right and can be finished: the lesson is saved, and its trail keeps what was found.
+  const waitsForLook = !look && !course?.lessons.length
+  const passes = ({ code }: Problem) => !!draft && !draft.raised?.includes(code) && isOnlyTeaching(code) && !(waitsForLook && EXPLAINS_BADLY.includes(code))
+  const letThrough = poor.filter(passes)
+  poor = poor.filter(problem => !passes(problem))
   const here = (at: string) => at.replace(/^lessons\[\d+\]\.?/, '').replace(/^(pages\[\d+\])\.input(?=\.)/, '$1') || 'pages'
   const keepDraft = (refused: number[], problems: Problem[], kept = look) => changePlan(db, courseId, now => ({ ...now, drafts: { ...now.drafts, [lessonId]: {
-    pages: lesson.pages as unknown as Record<string, unknown>[], words, refused, problems, ...(aside.length ? { aside } : {}), ...(kept ? { look: kept } : {}),
+    pages: lesson.pages as unknown as Record<string, unknown>[], words, refused, problems, raised: [...new Set([...draft?.raised ?? [], ...[...problems, ...poor].map(({ code }) => code)])], ...(aside.length ? { aside } : {}), ...(kept ? { look: kept } : {}),
     sent: [...(draft?.sent ?? []), ...(Array.isArray(given) && given.length ? [given] : [])].slice(-3),
   } } }))
   // The first lesson sets how the rest of the course goes, so once it is right it has a second look before it is saved.
@@ -330,11 +336,12 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
     await tried('second-look', lesson.pages, written, { notes, problems: poor.map(problem => ({ ...problem, at: here(problem.at) })) })
     return { ...fail(422, 'The questions are right, and they are kept. Before the lesson is saved, have a second look at its explanations.'), courseId, lessonId, next: again }
   }
+  const lets = [...new Set([...look ? EXPLAINS_BADLY : [], ...letThrough.map(({ code }) => code)])]
   const saved = poor.length
     ? { ...fail(422, notReady(lesson.pages.length, poor.map(problem => ({ ...problem, at: here(problem.at) })))), problems: onceEach(poor.map(problem => ({ ...problem, at: here(problem.at) }))) }
     : course
-      ? await applyCourseOps(db, courseId, actor, [{ op: 'lesson.add', args: { ...lesson, at: placeOf(plan, course, lessonId) } }], undefined, `Wrote "${planned.name}"`)
-      : await createCourse(db, actor, await opening(plan, lesson, actor), undefined, courseId, plan.topic)
+      ? await applyCourseOps(db, courseId, actor, [{ op: 'lesson.add', args: { ...lesson, at: placeOf(plan, course, lessonId) } }], undefined, `Wrote "${planned.name}"`, undefined, lets)
+      : await createCourse(db, actor, await opening(plan, lesson, actor), undefined, courseId, plan.topic, lets)
   if (!saved.ok) {
     log('warn', 'plan.lesson_refused', { courseId, lessonId, codes: [...new Set((saved.problems ?? []).map(problem => (problem as { code?: string }).code))] })
     if (!saved.problems?.length) {
@@ -356,7 +363,7 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
   await noteAsked(db, courseId, actor, saved.version, kept.asked)
   const after = (await readCourse(db, courseId))!.document
   const told = [...mendsSaid(lesson.pages, after.lessons.find(one => one.id === lesson.id)?.pages ?? []), ...setAside(lessonId, aside)]
-  await tried('saved', lesson.pages, written, { notes: [...notes, ...told], version: saved.version })
+  await tried('saved', lesson.pages, written, { notes: [...notes, ...told], version: saved.version, ...(letThrough.length ? { problems: letThrough.map(problem => ({ ...problem, at: here(problem.at) })) } : {}) })
   const nextLessonId = nextLesson(plan, after)?.id ?? null
   return { ok: true, courseId, version: saved.version, nextLessonId, ...(!nextLessonId && plan.units?.length ? { nextUnit: plan.units[0] } : {}), text: [...notes, ...told, afterLesson(plan, courseId, after, lessonTypesFor(actor))].join('\n\n'), ...('change' in saved ? { change: saved.change } : {}) }
 }

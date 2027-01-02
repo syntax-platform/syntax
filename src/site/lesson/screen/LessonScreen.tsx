@@ -39,7 +39,7 @@ import { backFrom, TurnFoot } from '../parts/passage/TurnFoot'
 import { useKeyboardRoom } from '../../ui/useKeyboardRoom'
 import { SiteToaster } from '../../notice/SiteToaster'
 import { playLessonSound } from './sound'
-import { newLife, RobotPlace } from '../robot/RobotPlace'
+import { heardOf, newLife, RobotPlace } from '../robot/RobotPlace'
 import { useLab } from '../../core/labs'
 import { fetchWin, playWin, winMakesSounds, type Playing } from '../wins'
 import './lesson.css'
@@ -150,11 +150,6 @@ export function LessonScreen({
   })
   // The course may be brought up to date meanwhile. The lesson goes on with the pages it began with.
   const { engine, pages: begun, progress: store } = player
-  const [hello] = useState(() => {
-    const { pages } = lesson ?? {}
-    if (pages?.length && engine.read().page?.id !== pages[0]!.id) return 'Welcome back.'
-    return lessonIndex > 0 ? `Next up, ${lessonName}.` : `Welcome to ${course.name}.`
-  })
   /** Where the learner is, and the earlier page they look at again meanwhile. */
   const [now, setNow] = useState(() => engine.read())
   const [look, setLook] = useState<{ id: string; height: number } | null>(null)
@@ -542,7 +537,7 @@ export function LessonScreen({
   const replied = useMemo(() => noteFor(reading), [reading])
   const words: NoteWords | null = lastTried
     ? lastTried.say ? { tone: 'quiet', icon: 'turn', title: 'Not That One', body: lastTried.say } : { tone: 'quiet', icon: 'tick', title: 'Yes, That One', body: 'Now answer the question.' }
-    : help ? { tone: 'quiet', icon: 'lamp', title: helps.length > 1 ? `Hint ${hintAt! + 1} of ${helps.length}` : 'Hint', body: help.ask }
+    : help ? { tone: 'quiet', icon: 'lamp', title: helps.length > 1 ? `Hint ${hintAt! + 1} of ${helps.length}` : 'Hint', body: help.step }
     : ownReply ? { tone: 'wrong', icon: 'turn', title: 'Not Quite', body: ownReply } : replied
   const saying = words ? `${words.icon}-${pageKey}-${reading.misses}-${hintAt ?? ''}-${tried.length}` : ''
   // On a phone it stands on what the lesson says, and goes up and down with it.
@@ -562,8 +557,8 @@ export function LessonScreen({
   const canHint = fullPrefs.showHints && helps.length > 0 && (phase === 'ask' || phase === 'hint')
 
   const robot = robotGone ? null : (
-    <RobotPlace lesson={lessonRoot} life={robotLife} courseId={course.id} page={turn || ended ? undefined : page} next={begun[begun.findIndex(item => item.id === page?.id) + 1]} turn={pageKey} words={words} saying={saying} verdict={verdict} misses={reading.misses} last={reading.steps.every(step => step.outcome !== 'none')} missed={reading.steps.filter(({ outcome }) => outcome === 'miss' || outcome === 'shown').length}
-      working={working} ended={ended} talks={soundOn && fullPrefs.robot === 'talks'} pace={fullPrefs.pace} hello={hello} sounds={soundOn} away={robotAway} onGone={goneNow} helping={!!help} onHelp={() => openHint(0)}
+    <RobotPlace lesson={lessonRoot} life={robotLife} courseId={course.id} {...heardOf(ended ? undefined : page, pageKey, turn)} next={begun[begun.findIndex(item => item.id === page?.id) + 1]} words={words} saying={saying} verdict={verdict} misses={reading.misses} last={reading.steps.every(step => step.outcome !== 'none')} missed={reading.steps.filter(({ outcome }) => outcome === 'miss' || outcome === 'shown').length}
+      working={working} ended={ended} talks={soundOn && fullPrefs.robot === 'talks'} pace={fullPrefs.pace} sounds={soundOn} away={robotAway} onGone={goneNow} helping={!!help} onHelp={() => openHint(0)}
       onTalks={talks => { if (talks && !soundOn) onSoundChange?.(true); onFullPrefsChange?.({ robot: talks ? 'talks' : 'quiet' }) }} />
   )
 
@@ -581,7 +576,7 @@ export function LessonScreen({
     if (!at.page) return null
     return (
       <LessonPage at={at} live={live} link={lookBack[live ? 'here' : 'ready'].link} begun={begun} host={hostOf(keyOf(at))} send={sendFrom}
-        press={(live ? runs : readyRuns) || pressesButton(at.page.kind) ? pressKey : undefined} hint={live && at.page.kind === 'problem' ? help?.ask : undefined} />
+        press={(live ? runs : readyRuns) || pressesButton(at.page.kind) ? pressKey : undefined} hint={live && at.page.kind === 'problem' ? help?.step : undefined} />
     )
   }
   body.current = draw(reading, true)

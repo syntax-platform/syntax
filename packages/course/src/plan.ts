@@ -19,7 +19,6 @@ import { closedType, type OpenSubject } from './course-types.js'
 import { shelfOf, subtypeIn, subtypeOf } from './subjects.js'
 import { lookFor, pictureFor } from './pictures.js'
 import { EXPERIENCES, lengthProblems, LENGTHS, type Length } from './first-questions.js'
-import { VOICE_FIELDS } from './say-checks.js'
 import { ALL_OFFERED, ALONE, LESSON_TYPES, somethingToMake, wordsFor, type Offers } from './offered.js'
 import { WORK_LANGUAGES } from './languages/index.js'
 import { readTeach } from './parts/workspace/teach.js'
@@ -129,7 +128,7 @@ export interface Plan {
   later: string[]
   lessons: (z.infer<typeof PlannedLesson> & { id: string; /** One idea a told page, in a plan from before "steps". The oldest have one string. */ teach?: string | string[]; /** In a plan from before "adds". */ harder?: string })[]
   /** Refused lessons, by id, so that mending one takes only its changed pages. */
-  drafts?: Record<string, { pages: Record<string, unknown>[]; words: PlannedWord[]; /** The pages its refusal named. */ refused?: number[]; problems?: Problem[]; /** Pages a learner could not finish, left out of the lesson, with what is wrong. */ aside?: { at: number; page: Record<string, unknown>; problems: string[] }[]; /** The last pages sent for it, to replay. */ sent?: unknown[]; /** Its explanations are in the second look: the lesson as it was right, the tries so far, and what is left on each page. */ look?: { right: Record<string, unknown>[]; tries: number; left?: Record<string, string[]> } }>
+  drafts?: Record<string, { pages: Record<string, unknown>[]; words: PlannedWord[]; /** The pages its refusal named. */ refused?: number[]; /** Every code it was refused for so far. */ raised?: string[]; problems?: Problem[]; /** Pages a learner could not finish, left out of the lesson, with what is wrong. */ aside?: { at: number; page: Record<string, unknown>; problems: string[] }[]; /** The last pages sent for it, to replay. */ sent?: unknown[]; /** Its explanations are in the second look: the lesson as it was right, the tries so far, and what is left on each page. */ look?: { right: Record<string, unknown>[]; tries: number; left?: Record<string, string[]> } }>
 }
 
 /** Whether a word that a later lesson explains may not be used before it. An everyday word ("battery", "double", "text")
@@ -393,7 +392,7 @@ export function withLearned(plan: Pick<Plan, 'learn'>, lesson: LessonDoc): Lesso
   const own = lesson.pages.findIndex(one => one.kind === 'text' && SAYS_LEARN.test(String((one.input as { title?: unknown })?.title ?? '')))
   const pages = lesson.pages.filter((_, n) => n !== own)
   // After the page that says what the subject is: the first, or the second when the course opens on a try.
-  const at = pages.slice(0, 2).findIndex(one => ['text', 'read-code'].includes(one.kind)) + 1
+  const at = pages.slice(0, 2).findIndex(one => ['introduction', 'text', 'read-code'].includes(one.kind)) + 1
   const ids = new Set(pages.map(one => one.id))
   if (ids.has(page.id)) page.id = `what-you-learn-${ids.size}`
   return { ...lesson, pages: [...pages.slice(0, at), page, ...pages.slice(at)] }
@@ -476,7 +475,7 @@ function withoutNots(input: Loose): Loose {
 }
 
 /** What a page has beside the fields of its lesson type. */
-const PAGE_FIELDS = new Set(['id', 'at', 'kind', 'task', 'before', 'mark', 'drop', 'input', ...VOICE_FIELDS])
+const PAGE_FIELDS = new Set(['id', 'at', 'kind', 'task', 'before', 'mark', 'drop', 'input', 'help'])
 /** The part that works a line of tiles out reads × and −, and not ÷. */
 const divides = (value: unknown): unknown => (typeof value === 'string' ? value.replace(/\s*÷\s*/g, ' \\div ').trim() : Array.isArray(value) ? value.map(divides) : value)
 const linesRead = (input: Loose): Loose => (!('line' in input || 'tiles' in input) ? input : {
@@ -498,8 +497,8 @@ function besideSlot(before: unknown): string | undefined {
 export function laidOut(sent: unknown): unknown {
   if (!sent || typeof sent !== 'object' || Array.isArray(sent)) return sent
   const inner = (sent as Loose).input
-  // What the robot says stands beside "input", and is easily put in it.
-  if (inner && typeof inner === 'object' && VOICE_FIELDS.some(field => field in inner)) { const { say, point, help, ...input } = inner; return laidOut({ say, point, help, ...sent, input }) }
+  // Help stands beside "input", and is easily put in it.
+  if (inner && typeof inner === 'object' && 'help' in inner) { const { help, ...input } = inner; return laidOut({ help, ...sent, input }) }
   const { input, before, ...page } = Object.fromEntries(Object.entries(sent).filter(([name]) => PAGE_FIELDS.has(name))) as Loose
   const flat = Object.entries(sent).filter(([name]) => !PAGE_FIELDS.has(name))
   const shown = (part: Loose | string) => (typeof part === 'string' ? { text: part } : part && typeof part.type === 'string' ? { figure: part } : part)
@@ -806,11 +805,17 @@ export const lessonFixes = {
   'first-lesson-crowded': 'Keep `print` and the one thing this lesson is about, and leave the others to the next lessons. A lesson may do less than its plan says.',
   'points-back': 'Say what they did, with its real values: "You put in 2, and both lines gave 3."',
   'late-to-do': 'Show it done on one short page, each step with its reason, and then give them one step of it to do. What it is called can come after they did it once.',
-  'course-page': `Begin the course with a page about it that asks nothing: what it is about with one real case, what they will be able to do at the end and which test question that is, and how it goes. Three to five warm sentences, a picture, and a "say" that talks to them. The first thing to do comes after it.`,
+  'course-page': `Begin the course with a page about it that asks nothing: what it is about with one real case, what they will be able to do at the end and which test question that is, and how it goes. Three to five warm sentences that sound good read aloud, and a picture. The first thing to do comes after it.`,
   'told-in-a-row': 'Put a question between them that uses what the first one said, or join them into one page of two or three sentences.',
   'two-new-in-code': 'Bring one new thing on this page, and the other on a page of its own after it.',
 } as const
 type LessonCode = keyof typeof lessonFixes
+
+/** Of the checks on teaching, those that say a page is wrong or cannot be finished. */
+const WRONG: ReadonlySet<string> = new Set(['workspace-not-alone', 'not-asked-for', 'goal-unsaid', 'not-drawn', 'pairs-overlap', 'idle-line', 'which-first', 'clues-in-english', 'nothing-to-see',
+  'part-not-there', 'mark-not-there', 'code-not-shown', 'not-on-the-page', 'nothing-to-do', 'false-sum', 'wrong-reply', 'python-error', 'not-code', 'drawing-wrong', 'picture-claim', 'picture-false', 'kind-not-offered', 'introduction-place'] satisfies (LessonCode | keyof typeof craftFixes | 'introduction-place')[])
+/** A lesson would be better without this fault, and a learner gets through it all the same. */
+export const isOnlyTeaching = (code = '') => (code in lessonFixes || code in craftFixes) && !WRONG.has(code)
 
 const makesFunction = (page: PageDoc) => /\bdef \w+\(|\bfunction \w+\(/.test(JSON.stringify(page.input).replaceAll('\\n', ' '))
 
@@ -1117,7 +1122,7 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
   const ours = (page: PageDoc) => (page.input as { title?: unknown } | undefined)?.title === LEARN_TITLE
   const aboutCourse = opening && !alone && !guided
   if (aboutCourse && (!isReading(pages[0]!) || pages[0]!.kind === 'read-code')) add(0, 'course-page', 'The course begins with something to do, so nobody knows yet what it is about or where it goes.')
-  else if (aboutCourse && !ours(pages[0]!)) {
+  else if (aboutCourse && !ours(pages[0]!) && pages[0]!.kind !== 'introduction') {
     const words = wordCount(proseOf(saidIn(pages[0]!)))
     if (words < COURSE_PAGE.least || words > COURSE_PAGE.most) add(0, 'course-page', `The page about the course is ${words} words, and ${words < COURSE_PAGE.least ? `${COURSE_PAGE.least} is the least` : `${COURSE_PAGE.most} is the most`}.`)
   }

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { after, before, it } from 'node:test'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
-import { setupHttp, spoken } from './setup.ts'
+import { setupHttp } from './setup.ts'
 
 let t: Awaited<ReturnType<typeof setupHttp>>
 before(async () => (t = await setupHttp()))
@@ -16,8 +16,8 @@ const callTool = async (client: Client, name: string, args: object) => {
   return /## The Second Look/.test(first.content[0].text) ? call() : first
 }
 
-const read = (id: string) => spoken({ id, kind: 'text', input: { body: 'A loop asks its question again after every round, and runs once more while the answer is yes. So something inside has to change each time, because an answer that never changes never lets the loop end.' } })
-const ask = (id: string, hint?: string, prompt = 'What is printed last?') => spoken({
+const read = (id: string) => ({ id, kind: 'text', input: { body: 'A loop asks its question again after every round, and runs once more while the answer is yes. So something inside has to change each time, because an answer that never changes never lets the loop end.' } })
+const ask = (id: string, hint?: string, prompt = 'What is printed last?') => ({
   id, kind: 'choose-one',
   input: { prompt, answer: 'four', why: 'At 5 the test fails.', choices: [{ id: 'four', label: 'The four' }, { id: 'five', label: 'The five', ...(hint ? { hint } : {}) }] },
 })
@@ -88,7 +88,7 @@ it('takes an AI from its request to a finished course, telling it each next step
   const kept = await call('plan_course', plan)
   const courseId = /courseId "([^"]+)"/.exec(kept.text)![1]
   const shed = (id: string, prompt?: string, scene = 'Orange rust grows on a bike in a wet shed.') => ({ ...ask(id, 'You looked at the iron alone. Where is the water?', prompt), before: [{ text: scene }] })
-  const steps = { say: 'Put them in turn.', id: 'steps', kind: 'put-in-order', input: { prompt: 'How does it happen?', items: ['Rain falls', 'Iron stays wet', 'Rust grows'].map((label, n) => ({ id: `s${n}`, label })), why: 'Water comes first.' } }
+  const steps = { id: 'steps', kind: 'put-in-order', input: { prompt: 'How does it happen?', items: ['Rain falls', 'Iron stays wet', 'Rust grows'].map((label, n) => ({ id: `s${n}`, label })), why: 'Water comes first.' } }
   const first = await call('write_lesson', { courseId, lessonId: 'the-orange-bike', pages: [read('open'), read('next'), shed('a'), steps, shed('b', 'Which nail stays grey longest?', 'Two nails lie in a dry box and two rust in a bucket.')] })
   assert.equal(first.refused, false, first.text)
   assert.match(first.next!, /lessonId "keep-it-out"/)
@@ -152,8 +152,8 @@ it('resumes SNC2D optics in a fresh browser client and finishes only after the r
     const { courseId } = kept
     assert.equal(typeof courseId, 'string')
     assert.equal(kept.nextLessonId, 'the-normal')
-    const explain = (body: string) => spoken({ kind: 'text', body })
-    const angle = (prompt: string, answer: number, slip: number, whyRight: string) => spoken({
+    const explain = (body: string) => ({ kind: 'text', body })
+    const angle = (prompt: string, answer: number, slip: number, whyRight: string) => ({
       kind: 'keypad', prompt, sameAs: String(answer), form: 'number', whyRight,
       mistakes: [{ entry: String(slip), say: 'That angle is measured from the surface. The surface and normal meet at 90 degrees.' }],
     })
