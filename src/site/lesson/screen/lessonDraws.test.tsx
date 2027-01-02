@@ -26,7 +26,7 @@ const course = withDoc({
 
 it('draws a page again for what it shows itself, and not for a hint or for the page after it', async () => {
   vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(600)
-  render(<LessonScreen course={course} lessonId="one" lessonName="One" fullPrefs={{ drawMode: false, working: 'paper', showPlan: false, showHints: true, robot: 'talks' }} onNavigate={() => {}} onClose={() => {}} />)
+  render(<LessonScreen course={course} lessonId="one" lessonName="One" fullPrefs={{ drawMode: false, working: 'paper', showPlan: false, showHints: true, robot: 'talks', pace: '1' }} onNavigate={() => {}} onClose={() => {}} />)
   await act(() => new Promise<void>(seen => requestAnimationFrame(() => seen())))
   const since = (act: () => void) => { drawn.length = 0; act(); return [...drawn] }
   expect(since(() => fireEvent.click(screen.getByTestId('lesson-hint')))).toEqual([])

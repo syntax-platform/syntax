@@ -701,7 +701,7 @@ export function Plot({ input, context, large, fills, taps, small, landing, place
       <div className={large ? 'sx-plot-figure sx-lesson-view' : 'sx-plot-figure'} data-fills={fills || undefined} style={{ '--below': `${Math.ceil(bars.length / 2) * 84}px` } as CSSProperties}>
         {words(input.y.label) ? <p className="sx-plot-axis" data-axis="y">{input.y.label}</p> : null}
         <div ref={sheetRef} className="sx-plot-sheet">
-        <svg ref={svgRef} className="sx-plot-canvas sx-part" viewBox={`0 0 ${view.width} ${view.height}`} role="group" aria-label={graphInWords(over ? input : { ...input, curves: input.curves.filter(curve => !curve.after) }, values)} data-held={held ? '' : undefined}>
+        <svg ref={svgRef} className="sx-plot-canvas sx-part" data-plane={[view.x.min, view.x.max, view.y.min, view.y.max, view.left, view.right, view.top, view.bottom].map(edge => Math.round(edge * 1e4) / 1e4).join(' ')} viewBox={`0 0 ${view.width} ${view.height}`} role="group" aria-label={graphInWords(over ? input : { ...input, curves: input.curves.filter(curve => !curve.after) }, values)} data-held={held ? '' : undefined}>
           <defs>
             <clipPath id={`${id}clip`}><rect x={view.left - rim} y={view.top - rim} width={view.right - view.left + 2 * rim} height={view.bottom - view.top + 2 * rim} /></clipPath>
             <clipPath id={`${id}arcs`}><rect x={view.left - ARC} y={view.top - ARC} width={view.right - view.left + 2 * ARC} height={view.bottom - view.top + 2 * ARC} /></clipPath>

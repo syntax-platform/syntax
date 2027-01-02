@@ -15,7 +15,7 @@ const begin = (working: 'paper' | 'typed' = 'paper') => {
   const parsed = readCourse({ schemaVersion: 1, kind: 'course', id: 'unit', name: 'Unit', lessons: [{ id: 'systems', name: 'Systems', pages }] })
   if (!parsed.ok) throw new Error(parsed.errors.join(' '))
   const course = siteCourseFromDoc(parsed.course.doc, { author: '', quietLine: '', addedAt: 1 })
-  render(<CourseRemakePage course={course} courseId={course.id} lessonId="systems" fullPrefs={{ drawMode: false, working, showPlan: false, showHints: false, robot: 'talks' }} onFullPrefsChange={chosen} onNavigate={() => {}} onBack={() => {}} />)
+  render(<CourseRemakePage course={course} courseId={course.id} lessonId="systems" fullPrefs={{ drawMode: false, working, showPlan: false, showHints: false, robot: 'talks', pace: '1' }} onFullPrefsChange={chosen} onNavigate={() => {}} onBack={() => {}} />)
 }
 const chosen = vi.fn()
 const turn = () => act(async () => { fireEvent.click(screen.getByTestId('solution-switch')) })

@@ -8,7 +8,7 @@ export interface Wanted {
   x: number; tall: number; roll: number; sunk: number; hole: number
   /** Where its face is turned to, and where its eyes look beyond that: right and down, from -1 to 1. */
   yaw: number; pitch: number; eyeX: number; eyeY: number
-  open: number; smile: number; sorry: number; glad: number; curve: number; /** An open, laughing mouth. */ grin: number; lamp: number
+  open: number; smile: number; sorry: number; glad: number; curve: number; /** An open, laughing mouth. */ grin: number; lamp: number; /** How near it has come to you. */ near: number
   left: Hand; right: Hand
 }
 export interface Key {
@@ -33,6 +33,16 @@ export const TELLS: readonly Partial<Wanted>[] = [
   { right: SHOWS, roll: 0.05, x: 1 }, { roll: -0.045, x: -1.5 }, { left: SHOWS, right: SHOWS }, { roll: 0.05, x: 1.5 },
   { right: FINGER, roll: 0.06, pitch: -0.1 }, { roll: -0.06 }, { left: SHOWS, roll: -0.06, x: -1.5 }, { roll: 0.02 },
 ]
+
+/** What it does with them while it tells you something that is not on the page: it looks at you, and its hands tell it too. */
+const YOU = { yaw: 0, eyeX: 0, eyeY: 0, pitch: 0.02, near: 1, open: 1.05 } as const
+const [OPEN, GIVES, NEXT_TO] = [hand(-0.12, 62, -0.75), hand(0.3, 60, -0.1), hand(-0.5, 58, -1.5, 1)]
+export const TELLS_YOU: readonly Partial<Wanted>[] = [
+  { ...YOU, left: OPEN, right: OPEN, roll: 0.03 }, { ...YOU, right: NEXT_TO, roll: -0.06, x: -1.5, pitch: -0.08 }, { ...YOU, left: GIVES, right: OPEN, roll: 0.06, x: 2 },
+  { ...YOU, left: GIVES, right: GIVES, pitch: 0.12 }, { ...YOU, left: OPEN, roll: -0.07, x: -2 }, { ...YOU, left: OPEN, right: GIVES, roll: 0.02, near: 0.8 },
+]
+/** Made to wait in the middle of a sentence, it holds its hands together and looks at you. */
+export const WAITS: Partial<Wanted> = { yaw: 0, eyeX: 0, pitch: 0.08, curve: 0.7, roll: 0.05, left: hand(0.75, 47, -0.4), right: hand(0.75, 47, -0.4) }
 
 const HAPPY = { smile: 1, glad: 1, curve: 1.2, lamp: 1, grin: 1 } as const
 const wave = (from: number, times: number, to: Partial<Wanted>): Key[] =>

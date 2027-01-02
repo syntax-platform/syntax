@@ -25,10 +25,16 @@ export interface SitePrefs {
   showHints: boolean
   /** The robot of a lesson: it reads aloud, only moves, or is not there. Kept on this device. */
   robot: 'talks' | 'quiet' | 'away'
+  /** How fast it talks. Kept on this device. */
+  pace: Pace
 }
 
 /** What a lesson has beside its question only for those who turn it on. */
-export type FullPrefs = Pick<SitePrefs, 'drawMode' | 'working' | 'showPlan' | 'showHints' | 'robot'>
+export type FullPrefs = Pick<SitePrefs, 'drawMode' | 'working' | 'showPlan' | 'showHints' | 'robot' | 'pace'>
+
+export const PACES = ['0.8', '1', '1.25', '1.5'] as const
+export type Pace = (typeof PACES)[number]
+const isPace = (value: unknown): value is Pace => PACES.some(pace => pace === value)
 
 export const PREFS_STORAGE_KEY = 'syntax.site.prefs.v1'
 export const SOUND_STORAGE_KEY = 'syntax.site.sound.v1'
@@ -56,6 +62,7 @@ export const DEFAULT_SITE_PREFS: SitePrefs = {
   showPlan: false,
   showHints: false,
   robot: 'talks',
+  pace: '1',
 }
 
 /** A Sema look saved as a name. Which names Sema knows is checked where Sema is drawn (semaDrawn.tsx). */
@@ -100,6 +107,7 @@ function normalizePrefs(raw: unknown): SitePrefs {
     showPlan: rec.showPlan === true,
     showHints: rec.showHints === true,
     robot: rec.robot === 'quiet' || rec.robot === 'away' ? rec.robot : 'talks',
+    pace: isPace(rec.pace) ? rec.pace : '1',
   }
 }
 
@@ -157,7 +165,8 @@ export function isAtDefaultSettings(input: {
     input.prefs.working === 'paper' &&
     !input.prefs.showPlan &&
     !input.prefs.showHints &&
-    input.prefs.robot === 'talks'
+    input.prefs.robot === 'talks' &&
+    input.prefs.pace === '1'
   )
 }
 

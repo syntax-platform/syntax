@@ -217,7 +217,7 @@ describe('lesson loop', () => {
         answer: 'a',
       },
     }
-    render(<CourseRemakePage onBack={() => {}} courseId="loop-course" lessonId="one" course={course([withHint])} fullPrefs={{ drawMode: false, working: 'paper', showPlan: false, showHints: true, robot: 'talks' }} onNavigate={vi.fn()} />)
+    render(<CourseRemakePage onBack={() => {}} courseId="loop-course" lessonId="one" course={course([withHint])} fullPrefs={{ drawMode: false, working: 'paper', showPlan: false, showHints: true, robot: 'talks', pace: '1' }} onNavigate={vi.fn()} />)
     fireEvent.click(screen.getByTestId('page-choice-b'))
     fireEvent.click(screen.getByTestId('lesson-action'))
     fireEvent.click(screen.getByTestId('lesson-action'))

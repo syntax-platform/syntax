@@ -1,7 +1,7 @@
 // Our robot, flat: one soft blue body with a screen for a face, two hands beside it, two feet, a
 // round ear on each side, a lamp on a stalk, and its battery on its back. It is about
 // 100 units tall and its soles are on 0, in the middle. How it moves is in moves.ts.
-import type { Pose } from './moves'
+import { FINGER, FLAT, type Pose } from './moves'
 
 const [WIDE, HIGH, LEG] = [38, 35, 10]
 /** The middle of its body over the ground. */
@@ -62,25 +62,44 @@ function mouth(c: Ink, p: Pose) {
   c.stroke()
 }
 
-/** A mitten that hangs in the air beside it, with a thumb, and a finger when it points. */
-function hand(c: Ink, side: number, { angle, far, turned, points, fast, way }: Pose['left']) {
+/** A mitten that hangs in the air beside it, with a thumb. To point, the mitten closes and a finger comes out of it, to FINGER from its middle. */
+function hand(c: Ink, side: number, p: Pose) {
+  const { angle, far, turned, points, fast, way } = side < 0 ? p.left : p.right
   c.save()
+  // It leans with the body. What it points at does not, so then it is held still.
+  const still = Math.max(points, between(0, 1, (far - 66) / 8)), leans = p.roll * (1 - still)
+  const [x, y] = [side * Math.cos(angle) * far, Math.sin(angle) * far * FLAT - HIGH * (1 + (p.tall - 1) * (1 - still))]
+  c.translate(x * Math.cos(leans) - y * Math.sin(leans) - p.x * still, x * Math.sin(leans) + y * Math.cos(leans) - LEG - p.trail)
+  c.rotate(leans)
   c.scale(side, 1)
-  c.translate(Math.cos(angle) * far, Math.sin(angle) * far * 0.94)
+  c.rotate(way); c.scale(1 + fast, 1 - fast * 0.6); c.rotate(turned - way)
   const paint = c.createLinearGradient(0, -9, 0, 9)
   paint.addColorStop(0, '#6a92ff')
   paint.addColorStop(1, LIMB)
   c.strokeStyle = c.fillStyle = paint
-  c.rotate(way); c.scale(1 + fast, 1 - fast * 0.6); c.rotate(turned - way)
+  const out = points > 0.05
+  if (out) {
+    c.lineWidth = 6.8
+    c.beginPath()
+    c.moveTo(1, -2.6 * points)
+    c.quadraticCurveTo(9 * points, -3.2 * points, (FINGER - 3.4) * points, 0)
+    c.stroke()
+  }
   c.beginPath()
-  c.ellipse(0, 0, 9 - points, 8.4 - points, 0, 0, ROUND)
+  c.ellipse(0, points * 0.6, 9 - points * 0.4, 8.4 - points * 0.6, 0, 0, ROUND)
   c.fill()
-  c.lineWidth = 6.2
+  // The thumb stands up, and lies over the closed fingers when it points.
+  c.lineWidth = 6.2 - points * 0.6
   c.beginPath()
-  c.moveTo(-0.5, -3)
-  c.lineTo(1.6 - points, -9.2 + points * 2)
-  if (points > 0.05) { c.moveTo(2, 0); c.lineTo(5 + 11.5 * points, 0) }
+  c.moveTo(-0.5 - points, -3)
+  c.lineTo(1.6 + points * 1.4, -9.2 + points * 1.6)
   c.stroke()
+  if (out) {
+    c.globalAlpha *= points
+    c.strokeStyle = LIMB_LOW
+    c.lineWidth = 1.5
+    for (const low of [1.2, 4.3]) { c.beginPath(); c.moveTo(3.4, low); c.quadraticCurveTo(6.4, low - 0.6, 7.6 - low * 0.35, low + 0.5); c.stroke() }
+  }
   c.restore()
 }
 
@@ -113,6 +132,8 @@ export function drawRobot(c: Ink, p: Pose) {
   c.translate(p.x, p.sunk - p.y)
   if (p.flip) { c.translate(0, -MIDDLE); c.rotate(p.flip); c.translate(0, MIDDLE) }
 
+  const near = 1 + 0.085 * p.near
+  c.scale(near, near)
   // The face is on the round of its body, so it can go out of sight and come back on the other side.
   const about = p.yaw * 0.26 + p.spin, [front, aside] = [Math.cos(about), Math.sin(about)]
   const wide = 1 / Math.sqrt(p.tall)
@@ -132,6 +153,7 @@ export function drawRobot(c: Ink, p: Pose) {
   }
 
   // All that is over its feet leans and is squeezed together, and its top bends and its weight hangs down.
+  c.save()
   c.translate(0, -LEG)
   c.rotate(p.roll)
   c.scale(wide, p.tall)
@@ -227,9 +249,8 @@ export function drawRobot(c: Ink, p: Pose) {
   c.restore()
   for (const one of ears) if (one.near >= 0.15) one.draws()
 
-  // Hands are not squeezed with the body.
-  c.scale(1 / wide, 1 / p.tall)
-  hand(c, -1, p.left)
-  hand(c, 1, p.right)
+  c.restore()
+  hand(c, -1, p)
+  hand(c, 1, p)
   c.restore()
 }

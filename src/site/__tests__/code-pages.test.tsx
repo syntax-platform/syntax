@@ -36,7 +36,7 @@ function open(kind: string, input: unknown = siteLessonTypes.get(kind)!.example)
   })
   if (!parsed.ok) throw new Error(parsed.errors.join(' '))
   const course = siteCourseFromDoc(parsed.course.doc, { author: '', quietLine: '', addedAt: 1 })
-  return render(<CourseRemakePage onBack={() => {}} courseId="code" lessonId="l" course={course} fullPrefs={{ drawMode: false, working: 'paper', showPlan: false, showHints: true, robot: 'talks' }} onNavigate={vi.fn()} />)
+  return render(<CourseRemakePage onBack={() => {}} courseId="code" lessonId="l" course={course} fullPrefs={{ drawMode: false, working: 'paper', showPlan: false, showHints: true, robot: 'talks', pace: '1' }} onNavigate={vi.fn()} />)
 }
 
 describe('code in lines', () => {

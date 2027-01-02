@@ -1,7 +1,11 @@
 import { aloud } from '@syntax-platform/course/aloud'
 import { expect, it } from 'vitest'
-import { placesOf, pointsAt, wordsOn } from './words'
+import { thingNamed, thingsIn } from './pointing'
+import { placesOf, wordsOn } from './words'
 
+const FROM = { left: 0, top: 0 } as DOMRect
+// jsdom lays nothing out.
+Range.prototype.getClientRects = () => [] as unknown as DOMRectList
 const page = (html: string) => { const on = document.createElement('div'); on.innerHTML = html; document.body.replaceChildren(on); return on }
 
 it('finds each word that is said where it stands, past a sum and a program', () => {
@@ -15,6 +19,17 @@ it('finds each word that is said where it stands, past a sum and a program', () 
 it('goes round the sign in the program that a word names', () => {
   const on = page('<div class="sx-page-text"><p>The equals sign is in the brackets.</p><div class="sx-code-panel"><div class="sx-code-line"><span class="sx-code-number">1</span>a = (b == 2)</div></div></div>')
   const words = wordsOn(on), [row] = placesOf(aloud('The equals sign is in the brackets.'), words)
-  const shown = [...pointsAt(on, row!).values()].map(one => ('rings' in one ? one.rings.toString() : 'picture'))
-  expect(shown).toEqual(['=', '(b == 2)'])
+  expect([...thingsIn(on, FROM, aloud('The equals sign is in the brackets.')[0]!.words, row!).keys()]).toEqual([1, 6])
+})
+
+it('finds what a sentence that is only said names', () => {
+  const on = page('<div class="sx-page-text"><p>Take three from both sides of <span class="katex">3x+3=12</span> now.</p><svg data-plane="0 10 0 10 0 100 0 100" viewBox="0 0 100 100"></svg><div class="sx-code-panel"><div class="sx-code-line">print(1)</div></div></div>')
+  const [sentence] = aloud('Take three from both sides of $3x+3=12$ now.'), [row] = placesOf([sentence!], wordsOn(on))
+  const named = (point: string) => thingNamed(on, FROM, point, sentence!.words, row!)
+  expect(named('both sides')?.pen).toBe('under')
+  expect(named('3x + 3 = 12')?.pen).toBe('round')
+  expect(named('line 1')?.pen).toBe('round')
+  expect(named('(2, 5)')?.box).toMatchObject({ w: 14, h: 14 })
+  expect(named('(2, 50)')).toBeNull()
+  expect(named('something else')).toBeNull()
 })

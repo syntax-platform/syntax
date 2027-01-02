@@ -72,7 +72,7 @@ const OVER = '[role="menu"], [role="dialog"]'
 const WRITES = 'input, textarea, [contenteditable="true"], .cm-editor, .sx-maths-line'
 const APPLE = typeof navigator !== 'undefined' && /Mac|iP(?:hone|ad|od)/.test(navigator.platform)
 const keysFor = (keys: 'Enter' | 'Shift Enter', what: string) => (APPLE ? `${what} (${keys === 'Enter' ? '\u2318' : '\u21e7\u2318'} Return)` : `${what} (Ctrl ${keys})`)
-const NO_FULL_PREFS: FullPrefs = { drawMode: false, working: 'paper', showPlan: false, showHints: false, robot: 'talks' }
+const NO_FULL_PREFS: FullPrefs = { drawMode: false, working: 'paper', showPlan: false, showHints: false, robot: 'talks', pace: '1' }
 const VERDICTS: Record<string, string> = { right: 'right', hint: 'wrong', reveal: 'shown' }
 
 type Host = Pick<PageContext, 'cue' | 'beforeCheck' | 'onTurn' | 'onOwn' | 'onSide' | 'onFoot' | 'onMarks'> & { work: PageWork | null }
@@ -529,7 +529,7 @@ export function LessonScreen({
 
   const robot = robotGone ? null : (
     <RobotPlace lesson={lessonRoot} life={robotLife} page={turn || ended ? undefined : page} turn={pageKey} words={words} saying={saying} verdict={verdict} misses={reading.misses}
-      working={working} ended={ended} talks={soundOn && fullPrefs.robot === 'talks'} away={robotAway} onGone={goneNow}
+      working={working} ended={ended} talks={soundOn && fullPrefs.robot === 'talks'} pace={fullPrefs.pace} onPace={pace => onFullPrefsChange?.({ pace })} away={robotAway} onGone={goneNow}
       onTalks={talks => { if (talks && !soundOn) onSoundChange?.(true); onFullPrefsChange?.({ robot: talks ? 'talks' : 'quiet' }) }} />
   )
 

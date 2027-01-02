@@ -5,12 +5,16 @@ import { logWarn } from '../../core/log'
 import { serverUrl } from '../../core/server'
 
 interface Recording { id: string; /** When each word begins and ends, in seconds. */ words: readonly (readonly [number, number])[]; /** Two digits for each moment: how loud, and how broad its mouth is. */ mouth: string }
-export interface Line { sentence: AloudSentence; recording: Recording }
+/** One that is only said may name what to point at, and have something short to hold up. */
+export type Sentence = AloudSentence & { extra?: true; point?: string; board?: string }
+export interface Line { sentence: Sentence; recording: Recording }
 export interface Said { line: number; /** The word it is at, or -1 before the first. */ word: number; loud: number; broad: number }
 
 const MOMENTS = 30
-/** Between two sentences. */
-const BREATH_MS = 130
+/** A breath between two sentences, a longer one before something new, and the longest before a question. */
+const [BREATH_MS, NEW_MS, ASKS_MS] = [240, 460, 560]
+/** The recordings are a little quick for somebody who learns. */
+const CALM = 0.92
 /** A mark is at its word as the word begins, not after it. */
 const EARLY = 0.06
 /** As many as the server takes at once. */
@@ -27,7 +31,7 @@ async function learns(part: readonly string[]): Promise<boolean> {
   return true
 }
 /** The recordings of these sentences, or null when one of them has none: half a page is not read. */
-export async function linesOf(sentences: readonly AloudSentence[]): Promise<Line[] | null> {
+export async function linesOf(sentences: readonly Sentence[]): Promise<Line[] | null> {
   if (!serverUrl() || !sentences.length) return null
   const asked = [...new Set(sentences.map(saidOf))].filter(said => !known.has(said))
   for (let i = 0; i < asked.length; i += AT_ONCE) {
@@ -66,6 +70,7 @@ export function speakerOf() {
   let lines: readonly Line[] = []
   let clock = { said: 0, when: 0 }
   let wait = 0
+  let [pace, held] = [1, false]
   let over: ((how: 'done' | 'blocked') => void) | null = null
 
   const next = async (mine: number) => {
@@ -77,8 +82,9 @@ export function speakerOf() {
       const url = await soundOf(line)
       if (mine !== turn) return
       audio.src = url
+      audio.defaultPlaybackRate = audio.playbackRate = CALM * pace
       clock = { said: 0, when: performance.now() }
-      await audio.play()
+      if (!held) await audio.play()
     } catch (error) {
       if (mine !== turn) return
       const blocked = error instanceof DOMException && error.name === 'NotAllowedError'
@@ -88,13 +94,41 @@ export function speakerOf() {
       done?.(blocked ? 'blocked' : 'done')
     }
   }
-  const ended = () => { const mine = turn; if (at >= 0) wait = window.setTimeout(() => void next(mine), BREATH_MS) }
+  const breath = () => {
+    const [was, now] = [lines[at]?.sentence, lines[at + 1]?.sentence]
+    return !was || !now ? BREATH_MS : (now.words.at(-1)?.seen.endsWith('?') ? ASKS_MS : now.line !== was.line ? NEW_MS : BREATH_MS) / pace
+  }
+  const ended = () => { const mine = turn; if (at >= 0) wait = window.setTimeout(() => void next(mine), breath()) }
   audio.addEventListener('ended', ended)
 
-  const stop = () => { turn += 1; window.clearTimeout(wait); at = -1; lines = []; over = null; audio.pause() }
+  const stop = () => { turn += 1; window.clearTimeout(wait); at = -1; lines = []; over = null; held = false; audio.pause() }
   return {
     say(all: readonly Line[], done: (how: 'done' | 'blocked') => void) { stop(); lines = all; over = done; void next(turn) },
     stop,
+    /** It holds its tongue where it is, and goes on from there. */
+    holds(on: boolean) {
+      if (held === on || at < 0) return
+      held = on
+      if (on) { window.clearTimeout(wait); return audio.pause() }
+      if (audio.ended) return ended()
+      clock = { said: audio.currentTime, when: performance.now() }
+      const mine = turn
+      audio.play().catch(() => { if (mine === turn) held = true })
+    },
+    get held() { return held },
+    /** The sentence it is at. */
+    sentence: () => lines[at]?.sentence,
+    /** Says the sentence again, or, at its beginning, the one before. */
+    again() {
+      if (at < 0) return
+      turn += 1
+      window.clearTimeout(wait)
+      audio.pause()
+      held = false
+      at = Math.max(-1, at - (audio.currentTime < 1.2 ? 2 : 1))
+      void next(turn)
+    },
+    paced(to: number) { pace = to; audio.playbackRate = CALM * to },
     /** What is being said at this moment, or null when nothing is. */
     now(): Said | null {
       const line = lines[at]
@@ -102,7 +136,7 @@ export function speakerOf() {
       // Some browsers move their clock only a few times a second.
       const now = performance.now()
       if (audio.currentTime !== clock.said) clock = { said: audio.currentTime, when: now }
-      const time = clock.said + (audio.paused ? 0 : Math.min(0.25, (now - clock.when) / 1000))
+      const time = clock.said + (audio.paused ? 0 : Math.min(0.25, (now - clock.when) / 1000) * audio.playbackRate)
       const moment = Math.floor(time * MOMENTS) * 2, { mouth, words } = line.recording
       let word = -1
       while (word + 1 < words.length && words[word + 1]![0] <= time + EARLY) word += 1

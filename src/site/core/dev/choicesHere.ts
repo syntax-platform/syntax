@@ -18,7 +18,7 @@ interface Here {
   read: () => Value
   save: (to: Value) => boolean
 }
-const inPrefs = (id: 'questionSide' | 'drawMode' | 'working' | 'showPlan' | 'showHints' | 'robot' | 'logoClickTarget'): Here => ({
+const inPrefs = (id: 'questionSide' | 'drawMode' | 'working' | 'showPlan' | 'showHints' | 'robot' | 'pace' | 'logoClickTarget'): Here => ({
   read: () => loadSitePrefs()[id],
   save: to => saveSitePrefs({ ...loadSitePrefs(), [id]: to } as SitePrefs),
 })
@@ -33,6 +33,7 @@ const SETTING: Record<SettingId, Here> = {
   showPlan: inPrefs('showPlan'),
   showHints: inPrefs('showHints'),
   robot: inPrefs('robot'),
+  pace: inPrefs('pace'),
   logoClickTarget: inPrefs('logoClickTarget'),
 }
 

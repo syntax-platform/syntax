@@ -1,7 +1,7 @@
 // Draws the robot on its own small canvas, only while it moves and somebody looks.
 import { filmOf } from '../parts/stage3d/rest'
 import { drawRobot, MIDDLE } from './draw'
-import { moverOf, type Aim, type Pose } from './moves'
+import { FINGER, FLAT, moverOf, type Aim, type Pose } from './moves'
 
 /** How many units the canvas is high, and how far its soles are from its lower edge. */
 const SEEN = 150, GROUND = 9
@@ -41,10 +41,17 @@ export function standRobot(on: HTMLCanvasElement, hidden: boolean, before: (dt: 
       const unit = box.height / SEEN
       return { x: (x - box.left - box.width / 2) / unit / 100, y: (y - (box.bottom - (GROUND + MIDDLE) * unit)) / unit / 100 }
     },
+    /** The same place for its hand. */
+    reachTo(x: number, y: number, finger: boolean, box: DOMRect) {
+      const unit = box.height / SEEN
+      return { x: (x - box.left - box.width / 2) / unit, y: (y - (box.bottom - (GROUND + MIDDLE) * unit)) / unit, finger }
+    },
+    /** How high the middle of its body is over the lower edge of its canvas. */
+    middle: (box: DOMRect) => (GROUND + MIDDLE) * box.height / SEEN,
     /** The end of its finger on the screen. */
     finger(box: DOMRect): { x: number; y: number } {
       const unit = box.height / SEEN, side = pose && pose.left.points > pose.right.points ? -1 : 1, hand = pose && (side < 0 ? pose.left : pose.right)
-      const [x, y] = hand ? [Math.cos(hand.angle) * (hand.far + 14) * side, Math.sin(hand.angle) * (hand.far + 14)] : [60, 0]
+      const [x, y] = hand ? [(Math.cos(hand.angle) * hand.far + Math.cos(hand.turned) * FINGER) * side, Math.sin(hand.angle) * hand.far * FLAT + Math.sin(hand.turned) * FINGER] : [60, 0]
       return { x: box.left + box.width / 2 + x * unit, y: box.bottom - (GROUND + MIDDLE - y) * unit }
     },
     end() { window.clearTimeout(wakes); film.end() },
