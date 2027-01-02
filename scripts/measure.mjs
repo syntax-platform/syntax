@@ -21,7 +21,7 @@ import path from 'node:path'
 import { parseArgs } from 'node:util'
 import { fileURLToPath } from 'node:url'
 import { brotliCompressSync, constants } from 'node:zlib'
-import { chromium } from 'playwright-core'
+import { withBrowser } from './browser.mjs'
 import { CLEARING, clearingIn } from './clearing.mjs'
 
 const { values: options } = parseArgs({
@@ -440,9 +440,8 @@ const middles = results => Object.fromEntries(Object.keys(results[0]).map(name =
 
 const servers = options.at ? [] : await Promise.all([options.dist, ...(options.against ? [options.against] : [])].map(serve))
 const origins = options.at ? [options.at] : servers.map(server => `http://localhost:${server.address().port}/`)
-const browser = await chromium.launch({ channel: 'chrome', args: ['--disable-audio-output'] })
 const load = loadavg()[0]
-try {
+await withBrowser('chrome', async browser => {
   const results = origins.map(() => [])
   for (let i = 0; i < Number(options.runs); i += 1) {
     const turn = i % 2 ? [...origins.keys()].reverse() : [...origins.keys()]
@@ -460,7 +459,4 @@ try {
     }
     console.log()
   }
-} finally {
-  await browser.close()
-  for (const server of servers) server.close()
-}
+}, { minutes: 5 * Number(options.runs) * origins.length }).finally(() => servers.forEach(server => server.close()))
