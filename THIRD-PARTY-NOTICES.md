@@ -75,7 +75,9 @@ Sources: https://github.com/ppy/osu, commit `ffe52fc875102cbc92e6780de9e6081c26d
 
 The original files are not kept here: each converted file names the ones it came from, at the commits above.
 
-One file in Syntax is still converted from them, `src/site/library/medal/MedalOverlay.tsx` (with `medalOverlay.css`), rewritten in TypeScript and CSS and naming its sources in its first lines. It is the finished-course celebration, from `osu.Game/Overlays/MedalOverlay.cs`, `MedalAnimation.cs` and `MedalSplash/DrawableMedal.cs`; it shows Syntax's own card instead of a medal. Earlier versions of the Labs view "New Library" converted much more of song select; that code is gone (DECISIONS N178, N181).
+Two files in Syntax are still converted from them. One is `src/site/library/medal/MedalOverlay.tsx` (with `medalOverlay.css`), rewritten in TypeScript and CSS and naming its sources in its first lines. It is the finished-course celebration, from `osu.Game/Overlays/MedalOverlay.cs`, `MedalAnimation.cs` and `MedalSplash/DrawableMedal.cs`; it shows Syntax's own card instead of a medal. Earlier versions of the Labs view "New Library" converted much more of song select; that code is gone (DECISIONS N178, N181).
+
+The way the Library's drop-downs open and shut, `src/site/library/moves.ts`, is converted from `osu.Game/Graphics/Carousel/Carousel.cs`: everything has its new place at once and is drawn on its way there from where it was seen last, and new rows start under the one before. Changes: rewritten in TypeScript for a web page, with a set length of time in place of a damped one.
 
 Nothing else was taken: no osu! textures, fonts, words, names or logos. The intro's voice comes from osu-resources (CC BY-NC 4.0) and is listed in "osu!resources" below. Its Torus and Venera fonts need a commercial licence, so they are not used.
 
@@ -231,15 +233,55 @@ The scenes on the website are finished pixel art by these artists, kept in `webs
 | `moon-and-sea.png` | [Moon and Sea Pixel Art Background](https://opengameart.org/content/moon-and-sea-pixel-art-background) by CraftPix.net | [OGA-BY 3.0](https://static.opengameart.org/OGA-BY-3.0.txt) | The layers are joined |
 | `blue-star.png`, `blue-planet.png` | [Warped Space Shooter](https://opengameart.org/content/warped-space-shooter) by Luis Zuno (Ansimuz) | CC0 | The sky's two layers are joined |
 
-## Shapes of the course pictures
+## Icons of the courses
 
-The shapes in `src/site/pixelCards/shapes/` are made from the icons of [Game-icons.net](https://game-icons.net) ([game-icons/icons](https://github.com/game-icons/icons), commit `82d948812bfe3f269ef8f731dcdb07b08160edc4`, taken from the npm package `@iconify-json/game-icons`), licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), and CC0 where the icon is by Viscious Speed or Zeromancer.
+Most course icons (`src/site/pixelIcons/`) begin as line icons from [Lucide](https://github.com/lucide-icons/lucide), taken from the npm package `lucide-react`. Changes: `pixelize.ts` fills them, colours them, draws them again in large pixels with an outline and a shadow, and moves their parts. The other icons of Lucide stand in the app's buttons unchanged. Lucide's license, with Feather's for the icons that came from it:
 
-Icons made by Lorc, Delapouite, John Colburn, Felbrigg, John Redman, Carl Olsen, Sbed, PriorBlue, Willdabeast, Viscious Speed, Lord Berandas, Irongamer, HeavenlyDog, Lucas, Faithtoken, Skoll, Andy Meneely, Cathelineau, Kier Heyl, Aussiesim, Sparker, Zeromancer, Rihlsul, Quoting, Guard13007, DarkZaitzev, SpencerDub, GeneralAce135, Zajkonur, Catsu, Starseeker, Pepijn Poolman, Pierre Leducq, Caro Asercion and SeregaCthtuf.
+````text
+ISC License
 
-Changes: `scripts/shapes.mjs` leaves some out, trims the rest and makes them 52 pixels wide, and `sculpture.ts` draws them as solid objects in Syntax's pixel style.
+Copyright (c) 2026 Lucide Icons and Contributors
 
-The signs and everyday things that set lacks are made from [Material Design Icons](https://github.com/Templarian/MaterialDesign) by Pictogrammers (Austin Andrews and contributors), taken from the npm package `@iconify-json/mdi` 1.2.3 and licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). They are the ones named in `SIGNS` in `scripts/shapes.mjs`; none is a company's logo. Changes: the same as above.
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+---
+
+The following Lucide icons are derived from the Feather project:
+
+airplay, alert-circle, alert-octagon, alert-triangle, aperture, arrow-down-circle, arrow-down-left, arrow-down-right, arrow-down, arrow-left-circle, arrow-left, arrow-right-circle, arrow-right, arrow-up-circle, arrow-up-left, arrow-up-right, arrow-up, at-sign, calendar, cast, check, chevron-down, chevron-left, chevron-right, chevron-up, chevrons-down, chevrons-left, chevrons-right, chevrons-up, circle, clipboard, clock, code, columns, command, compass, corner-down-left, corner-down-right, corner-left-down, corner-left-up, corner-right-down, corner-right-up, corner-up-left, corner-up-right, crosshair, database, divide-circle, divide-square, dollar-sign, download, external-link, feather, frown, hash, headphones, help-circle, info, italic, key, layout, life-buoy, link-2, link, loader, lock, log-in, log-out, maximize, meh, minimize, minimize-2, minus-circle, minus-square, minus, monitor, moon, more-horizontal, more-vertical, move, music, navigation-2, navigation, octagon, pause-circle, percent, plus-circle, plus-square, plus, power, radio, rss, search, server, share, shopping-bag, sidebar, smartphone, smile, square, table-2, tablet, target, terminal, trash-2, trash, triangle, tv, type, upload, x-circle, x-octagon, x-square, x, zoom-in, zoom-out
+
+The MIT License (MIT) (for the icons listed above)
+
+Copyright (c) 2013-present Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+````
 
 ## Pictures in three dimensions
 

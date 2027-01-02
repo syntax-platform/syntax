@@ -19,7 +19,7 @@ const ICONS = {
     balance: 'balance, scale, both sides, weighing, balance method',
     'greater-than': 'inequality, inequalities, greater than, less than, comparing numbers',
     triangles: 'similar triangle, similar triangles, similarity, congruent, congruence, scale factor, similar figure, shadow, triangles, triangle',
-    'right-triangle': 'right triangle, pythagoras, pythagorean, hypotenuse, trigonometry, trig, trig ratio, sohcahtoa, sine cosine and tangent, tangent ratio, cosine law, sine law, solving triangles',
+    'right-triangle': 'right triangle, set square, pythagoras, pythagorean, hypotenuse, trigonometry, trig, trig ratio, sohcahtoa, sine cosine and tangent, tangent ratio, cosine law, sine law, solving triangles',
     'acute-angle': 'angles, angle, acute, obtuse, parallel lines, transversal, protractor, degrees, bearing',
     'sine-wave': 'sine, cosine, sine wave, periodic, sinusoidal, trig functions, trig graph, amplitude, unit circle, fourier',
     'circle-radius': 'circle, circles, radius, diameter, circumference, equation of a circle, chord, arc length, sector',
@@ -301,8 +301,10 @@ export interface Pictured {
 export function iconOf({ picture, name, topic = '', subject = '' }: Pictured): IconName {
   if (isIcon(picture)) return picture
   const thing = picture?.replace(/-in-[a-z]+$/, '') ?? ''
-  // Two words or more were chosen for this course; one may be a kind from before icons, such as "gate".
-  const texts = /[ -]/.test(thing) ? [thing, name, topic, subject ?? ''] : [name, topic, thing, subject ?? '']
+  // Two words or more were chosen for this course; one may be a kind from before icons, such as "gate". One with its colour
+  // ("pencil-ruler-in-gold") is from before them too, and leads only when all of it means an icon.
+  const chosen = /[ -]/.test(thing) && (thing === picture || phrases().said.has(plain(thing)))
+  const texts = chosen ? [thing, name, topic, subject ?? ''] : [name, topic, thing, subject ?? '']
   for (const all of [phrases().said, phrases().broad])
     for (const text of texts) {
       const icon = iconIn(text, all)
