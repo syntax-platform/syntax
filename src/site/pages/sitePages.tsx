@@ -36,6 +36,7 @@ const UiKitPage = lazyPage('Controls', () => import('../core/dev/UiKitPage').the
 const PopupsPage = lazyPage('Pop-ups', () => import('../core/dev/PopupsPage').then(mod => mod.PopupsPage))
 const FlowDevPage = lazyPage('Every page', () => import('../create/flow/FlowDevPage').then(mod => mod.FlowDevPage))
 export const AiWindowDevPage = lazyPage('AI Window', () => import('../create/aiWindow/AiWindowDevPage').then(mod => mod.AiWindowDevPage))
+const CataloguePage = lazyPage('Catalogue', () => import('./catalogue/CataloguePage').then(mod => mod.CataloguePage))
 const DevPartsPage = lazyPage('Questions', () => import('./DevPartsPage').then(mod => mod.DevPartsPage))
 
 export const SPLIT_PAGES = [ProfilePage, SettingsPage, AddCourseSheet, CourseRemakePage, CreateApp] as const
@@ -86,6 +87,7 @@ const DEV_PAGES: readonly Page[] = [
   ...(SEMA_ON ? [[/^\/dev\/sema$/, [], p => <DevSemaSizes colorMode={p.settings.colorMode} onChangeColorMode={p.settings.setColorMode} />] as Page] : []),
   [/^\/dev\/ui$/, [], p => <UiKitPage colorMode={p.settings.colorMode} onChangeColorMode={p.settings.setColorMode} />],
   [/^\/dev\/popups$/, [], () => <PopupsPage />],
+  [/^\/dev\/catalogue$/, [], p => <CataloguePage onNavigate={p.onNavigate} />],
   [/^\/dev\/parts$/, [], () => <DevPartsPage />],
   [/^\/dev\/flow$/, [], () => <FlowDevPage />],
 ]

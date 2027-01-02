@@ -34,7 +34,7 @@ npm run dev:course remove my-course
 
 A course with a problem is not put in, and each problem says where it is and what to write. Run it again after every edit: an open page shows the new version by itself. A link to a lesson opens and plays in any browser, with nothing to add or finish first, and `?page=3` starts it on a page. It is checked against this checkout's own code, so a lesson type you just made counts.
 
-To learn how a course is written: `node packages/course/dist/cli.js types`, then `types <type>` for one whole with an example. For the look of one type alone, open `/dev/parts?lesson=<kind>`.
+To learn how a course is written: `node packages/course/dist/cli.js types`, then `types <type>` for one whole with an example. For the look of one type alone, open `/dev/parts?lesson=<kind>`. Every type with a real page of its own is on `/dev/catalogue`; after a type looks different, take its pictures again with `node scripts/catalogue-pictures.mjs <Dev address> <kind>`.
 
 ## Change what Dev shows, and any setting
 

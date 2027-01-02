@@ -1,0 +1,1117 @@
+{
+ "schemaVersion": 1,
+ "kind": "course",
+ "id": "catalogue",
+ "name": "The Catalogue",
+ "author": "Syntax",
+ "colour": "blue",
+ "levelSize": 4,
+ "order": "standalone",
+ "lessons": [
+  {
+   "id": "solution",
+   "name": "Substitution",
+   "pages": [
+    {
+     "id": "solution-1",
+     "kind": "solution",
+     "input": {
+      "prompt": "Solve by substitution.",
+      "given": [
+       "y = 3x - 7",
+       "2x + 5y = 16"
+      ],
+      "find": [
+       "x",
+       "y"
+      ],
+      "solution": [
+       "2x + 5(3x - 7) = 16",
+       "17x - 35 = 16",
+       "17x = 51",
+       "x = 3",
+       "y = 3(3) - 7 = 2"
+      ],
+      "mistakes": [
+       {
+        "line": "17x - 7 = 16",
+        "say": "The 5 multiplies the 7 as well."
+       }
+      ],
+      "hints": [
+       "The first equation says what $y$ is."
+      ],
+      "why": "The first equation gives $y$, so the second can be written with $x$ alone."
+     },
+     "say": "Two equations, two letters. Work it out on the paper."
+    }
+   ]
+  },
+  {
+   "id": "plot",
+   "name": "The Vertex",
+   "pages": [
+    {
+     "id": "plot-1",
+     "kind": "plot",
+     "input": {
+      "prompt": "Drag the vertex to where $y = -(x - 3)^2 + 4$ has it.",
+      "x": {
+       "min": -3,
+       "max": 8
+      },
+      "y": {
+       "min": -5,
+       "max": 6
+      },
+      "curves": [
+       {
+        "name": "f",
+        "formula": "-(x - V.x)^2 + V.y"
+       }
+      ],
+      "points": [
+       {
+        "name": "V",
+        "label": "vertex",
+        "x": 0,
+        "y": 1,
+        "drag": "both",
+        "step": 1
+       }
+      ],
+      "goal": {
+       "say": "The vertex is at (3, 4).",
+       "all": [
+        {
+         "value": "V.x",
+         "equals": 3
+        },
+        {
+         "value": "V.y",
+         "equals": 4
+        }
+       ]
+      },
+      "wrong": "Your vertex is at $({V.x}, {V.y})$. Which $x$ makes $x - 3$ zero?",
+      "why": "$x = 3$ makes the bracket zero, and then $y$ is 4, the highest it gets."
+     },
+     "say": "Read the equation, then put the vertex where it says."
+    }
+   ]
+  },
+  {
+   "id": "problem",
+   "name": "Median From C",
+   "pages": [
+    {
+     "id": "problem-1",
+     "kind": "problem",
+     "input": {
+      "prompt": "A(-4, 1), B(2, 5), C(4, -2). Find the equation of the median from C.",
+      "stage": "guided",
+      "points": {
+       "A": [
+        -4,
+        1
+       ],
+       "B": [
+        2,
+        5
+       ],
+       "C": [
+        4,
+        -2
+       ]
+      },
+      "plan": [
+       {
+        "do": "Find the midpoint M of AB",
+        "as": "M",
+        "midpoint": "AB"
+       },
+       {
+        "do": "Find the slope of CM",
+        "slope": "CM"
+       },
+       {
+        "do": "Put C and the slope into y = mx + b",
+        "line": {
+         "through": "C",
+         "slope": "m"
+        }
+       }
+      ],
+      "why": "M is (-1, 3), the slope is -1, and the line is y = -x + 2."
+     },
+     "say": "A median goes from a corner to the middle of the side across from it."
+    }
+   ]
+  },
+  {
+   "id": "maths-simulation",
+   "name": "A Perpendicular Line",
+   "pages": [
+    {
+     "id": "maths-simulation-1",
+     "kind": "maths-simulation",
+     "input": {
+      "prompt": "Make a line through (0, 4) that is perpendicular to $y = 2x - 3$.",
+      "name": "graphing-lines",
+      "screen": "slope-intercept",
+      "set": {
+       "rise": 3,
+       "run": 1,
+       "intercept": 1
+      },
+      "steps": [
+       "Work out the slope of a line perpendicular to one with slope 2.",
+       "Set the rise, the run and the y-intercept."
+      ],
+      "goal": {
+       "slope": -0.5,
+       "intercept": 4
+      },
+      "hint": "Turn 2 over, and change its sign.",
+      "why": "The slope turned over, with its sign changed, is $-\\frac{1}{2}$, and the line crosses the y-axis at 4."
+     },
+     "say": "Work out the slope first. Then set the line."
+    }
+   ]
+  },
+  {
+   "id": "science-simulation",
+   "name": "The Same Size",
+   "pages": [
+    {
+     "id": "science-simulation-1",
+     "kind": "science-simulation",
+     "input": {
+      "prompt": "The lens has a focal length of 80 cm. Put the pencil where its image is as tall as the pencil.",
+      "name": "geometric-optics",
+      "screen": "lens",
+      "set": {
+       "focal-length": 80,
+       "distance": 200,
+       "rays": "principal"
+      },
+      "steps": [
+       "Work out how far away the pencil has to stand.",
+       "Drag it there."
+      ],
+      "goal": {
+       "magnification": 1
+      },
+      "hint": "Put $d_i = d_o$ into the lens equation.",
+      "why": "With both distances the same, $\\frac{1}{80} = \\frac{2}{d_o}$, so the pencil stands 160 cm away."
+     },
+     "say": "How far from the lens does it have to stand?"
+    }
+   ]
+  },
+  {
+   "id": "keypad",
+   "name": "Factor",
+   "pages": [
+    {
+     "id": "keypad-1",
+     "kind": "keypad",
+     "input": {
+      "prompt": "Factor $3x^2 + 10x - 8$.",
+      "sameAs": "(3x - 2)(x + 4)",
+      "form": "factored",
+      "mistakes": [
+       {
+        "entry": "(3x + 2)(x - 4)",
+        "say": "The middle comes out as $-10x$. Look at the two signs."
+       }
+      ],
+      "whyRight": "$3x \\times 4$ is $12x$ and $-2 \\times x$ is $-2x$, which make $10x$.",
+      "worked": {
+       "target": [
+        "(",
+        "3",
+        "x",
+        "-",
+        "2",
+        ")",
+        "(",
+        "x",
+        "+",
+        "4",
+        ")"
+       ],
+       "shown": [
+        "(",
+        "3",
+        "x",
+        "-",
+        "2",
+        ")",
+        "(",
+        "x",
+        "+",
+        "4",
+        ")"
+       ],
+       "letters": [
+        "x"
+       ],
+       "pad": "expressions"
+      }
+     },
+     "say": "Two brackets. What stands in each?"
+    }
+   ]
+  },
+  {
+   "id": "choose-one",
+   "name": "How Many Solutions",
+   "pages": [
+    {
+     "id": "choose-one-1",
+     "kind": "choose-one",
+     "input": {
+      "prompt": "How many solutions have $2x - 4y = 6$ and $x - 2y = 5$?",
+      "choices": [
+       {
+        "id": "none",
+        "label": "None"
+       },
+       {
+        "id": "one",
+        "label": "One",
+        "hint": "Lines meet once when their slopes differ. Work out both slopes."
+       },
+       {
+        "id": "many",
+        "label": "Every point on the line",
+        "hint": "Halve the first equation, and compare it with the second."
+       }
+      ],
+      "answer": "none",
+      "why": "Both slopes are $\\frac{1}{2}$, and the lines cross the y-axis in different places. They never meet."
+     },
+     "say": "Look at the two slopes before you choose."
+    }
+   ]
+  },
+  {
+   "id": "put-in-order",
+   "name": "Mitosis",
+   "pages": [
+    {
+     "id": "put-in-order-1",
+     "kind": "put-in-order",
+     "input": {
+      "prompt": "Put the stages of mitosis in order.",
+      "items": [
+       {
+        "id": "p",
+        "label": "The chromosomes thicken"
+       },
+       {
+        "id": "m",
+        "label": "They line up in the middle"
+       },
+       {
+        "id": "a",
+        "label": "Their halves are pulled apart"
+       },
+       {
+        "id": "t",
+        "label": "Two nuclei form"
+       }
+      ],
+      "why": "The chromosomes line up first, so that each new nucleus gets one half of every one."
+     },
+     "say": "Each stage needs the one before it."
+    }
+   ]
+  },
+  {
+   "id": "text",
+   "name": "Perpendicular Slopes",
+   "pages": [
+    {
+     "id": "text-1",
+     "kind": "text",
+     "input": {
+      "title": "Perpendicular Lines",
+      "body": "A line with slope $\\frac{2}{3}$ goes 3 across and 2 up. Turn it a quarter, and it goes 2 across and 3 down:\n\n$\\frac{2}{3} \\to -\\frac{3}{2}$\n\nThe two slopes multiply to $-1$."
+     },
+     "say": "Turn it over, then change the sign."
+    }
+   ]
+  },
+  {
+   "id": "passage",
+   "name": "Which One Is Proof",
+   "pages": [
+    {
+     "id": "passage-1",
+     "kind": "passage",
+     "input": {
+      "title": "Two Reports on One Vaccine",
+      "author": "Syntax",
+      "source": "Written for this page",
+      "form": "prose",
+      "text": "Report A. A clinic gave a new vaccine to 400 people. By spring, 12 of them had caught the flu. The clinic says the vaccine works, because 388 people stayed well.\n\nReport B. A second clinic asked 800 people to take part. Half of them, chosen by chance, got the vaccine. The other half got an injection of salt water. Nobody knew which one they had been given.\n\nBy spring, 12 of the 400 people with the vaccine had caught the flu. Among the 400 people without it, 46 had."
+     },
+     "say": "Two reports on one vaccine. Look for the one that compares."
+    }
+   ]
+  },
+  {
+   "id": "workspace",
+   "name": "Average Mark",
+   "pages": [
+    {
+     "id": "workspace-1",
+     "kind": "workspace",
+     "input": {
+      "title": "The Average of a List",
+      "teach": "```\nmarks = [62, 80, 74]\n\ntotal = 0\nfor mark in marks:\n    total = total + mark\nprint(total)\n```\n\nThe loop takes the marks one at a time, so `total` goes 62, 142, 216. This prints 216.\n\n`len(marks)` counts what is in the list. Here it is 3.",
+      "prompt": "Finish `average` so that `average([62, 80, 74])` gives 72.\n\n- Add up the marks with a loop.\n- Return the total divided by how many there are.",
+      "language": "python",
+      "files": [
+       {
+        "name": "main.py",
+        "code": "def average(marks):\n    # Write your code here\n    pass\n\n\nprint(average([62, 80, 74]))\n",
+        "solution": "def average(marks):\n    total = 0\n    for mark in marks:\n        total = total + mark\n    return total / len(marks)\n\n\nprint(average([62, 80, 74]))\n"
+       }
+      ],
+      "tests": [
+       {
+        "run": "average([62, 80, 74])",
+        "gives": 72
+       },
+       {
+        "run": "average([91])",
+        "gives": 91,
+        "hint": "One mark is its own average. Divide by how many marks there are."
+       },
+       {
+        "run": "average([50, 75, 100, 55])",
+        "gives": 70,
+        "hint": "There are 4 marks here. Use `len(marks)`."
+       }
+      ],
+      "hints": [
+       "Start with `total = 0` above the loop.",
+       "After the loop, return `total / len(marks)`."
+      ],
+      "why": "The loop adds every mark before the one line that divides.",
+      "worked": {
+       "ran": "176g77y",
+       "on": "Python 3 (MicroPython 1.29)"
+      }
+     },
+     "say": "Write the function, and run it against its tests."
+    }
+   ]
+  },
+  {
+   "id": "write-code",
+   "name": "Add the Tax",
+   "pages": [
+    {
+     "id": "write-code-1",
+     "kind": "write-code",
+     "input": {
+      "prompt": "`add_tax(20)` should give 22.6. Write the line that adds 13% and rounds to cents.",
+      "language": "python",
+      "code": "def add_tax(price):\n    # Write one line here\n    pass",
+      "below": "\nprint(add_tax(20))",
+      "solution": "def add_tax(price):\n    return round(price * 1.13, 2)",
+      "tests": [
+       {
+        "run": "add_tax(20)",
+        "gives": 22.6
+       },
+       {
+        "run": "add_tax(9.99)",
+        "gives": 11.29,
+        "hint": "Round to 2 places with `round(..., 2)`."
+       }
+      ],
+      "hints": [
+       "13% more is the price times 1.13.",
+       "`round(x, 2)` keeps two decimal places."
+      ],
+      "why": "`price * 1.13` is the price and its tax together.",
+      "worked": {
+       "ran": "9lvjwp"
+      }
+     },
+     "say": "One line, inside the function."
+    }
+   ]
+  },
+  {
+   "id": "run-code",
+   "name": "Double It",
+   "pages": [
+    {
+     "id": "run-code-1",
+     "kind": "run-code",
+     "input": {
+      "prompt": "How often must `x` double to pass 50?",
+      "language": "python",
+      "code": "x = 7\nfor turn in range(___):\n    x = x * 2\n    print(x)",
+      "holes": [
+       {
+        "answer": "3",
+        "others": [
+         {
+          "put": "2",
+          "say": "It stops at 28, one turn short."
+         },
+         {
+          "put": "4",
+          "say": "It goes on to 112, one turn past."
+         }
+        ]
+       }
+      ],
+      "why": "7, 14, 28, 56: the third turn passes 50."
+     },
+     "say": "Follow x, one turn at a time."
+    }
+   ]
+  },
+  {
+   "id": "read-code",
+   "name": "Count the Words",
+   "pages": [
+    {
+     "id": "read-code-1",
+     "kind": "read-code",
+     "input": {
+      "title": "Counting Words",
+      "body": "This prints `{'the': 2, 'cat': 1, 'dog': 1}`.",
+      "language": "python",
+      "code": "counts = {}\nfor word in \"the cat the dog\".split():\n    counts[word] = counts.get(word, 0) + 1\nprint(counts)",
+      "notes": [
+       {
+        "on": "counts = {}",
+        "say": "A dictionary with nothing in it yet. Each word will be a name in it, with its count beside it."
+       },
+       {
+        "on": "\"the cat the dog\".split()",
+        "say": "`split` cuts the text at its spaces: the, cat, the, dog."
+       },
+       {
+        "on": "counts.get(word, 0)",
+        "say": "The count so far, or 0 for a word that is not there yet. The second \"the\" finds 1 here."
+       }
+      ]
+     },
+     "say": "Step through it and watch the counts."
+    }
+   ]
+  },
+  {
+   "id": "drive-rover",
+   "name": "To the Star",
+   "pages": [
+    {
+     "id": "drive-rover-1",
+     "kind": "drive-rover",
+     "input": {
+      "prompt": "Drive the rover to the star.",
+      "roads": [
+       [
+        [
+         0,
+         0
+        ],
+        [
+         2,
+         0
+        ],
+        [
+         2,
+         2
+        ],
+        [
+         0,
+         2
+        ],
+        [
+         0,
+         0
+        ]
+       ],
+       [
+        [
+         1,
+         0
+        ],
+        [
+         1,
+         2
+        ]
+       ]
+      ],
+      "start": {
+       "at": [
+        0,
+        0
+       ],
+       "faces": "east"
+      },
+      "goals": [
+       [
+        1,
+        1
+       ]
+      ],
+      "code": "___\n___\n___",
+      "answers": [
+       "forward()",
+       "left()",
+       "forward()"
+      ],
+      "why": "`left()` turns the rover where it stands, so the `forward()` after it drives it to the star."
+     },
+     "say": "Which way does it face after it turns?"
+    }
+   ]
+  },
+  {
+   "id": "logic-gates",
+   "name": "Two Gates",
+   "pages": [
+    {
+     "id": "logic-gates-1",
+     "kind": "logic-gates",
+     "input": {
+      "prompt": "What comes out?",
+      "inputs": [
+       {
+        "name": "A",
+        "is": 1
+       },
+       {
+        "name": "B",
+        "is": 0
+       },
+       {
+        "name": "C",
+        "is": 1
+       }
+      ],
+      "gates": [
+       {
+        "name": "first",
+        "is": "AND",
+        "of": [
+         "A",
+         "B"
+        ]
+       },
+       {
+        "name": "last",
+        "is": "OR",
+        "of": [
+         "first",
+         "C"
+        ]
+       }
+      ],
+      "outputs": [
+       {
+        "from": "last",
+        "is": "?"
+       }
+      ],
+      "why": "The AND gate gives 0, because B is 0. The OR gate gets that 0 and the 1 from C, and gives 1."
+     },
+     "say": "Start with the gate on the left."
+    }
+   ]
+  },
+  {
+   "id": "take-hold",
+   "name": "Equal Angles",
+   "pages": [
+    {
+     "id": "take-hold-1",
+     "kind": "take-hold",
+     "input": {
+      "prompt": "Make the two angles equal.",
+      "picture": {
+       "says": "A ray stands on a straight line and makes an angle on each side.",
+       "values": {
+        "a": {
+         "from": 30,
+         "to": 150,
+         "step": 5,
+         "start": 50,
+         "name": "Right angle",
+         "unit": "°"
+        }
+       },
+       "draw": [
+        {
+         "type": "angle",
+         "at": [
+          0,
+          0
+         ],
+         "from": 0,
+         "to": "a",
+         "color": "blue"
+        },
+        {
+         "type": "angle",
+         "at": [
+          0,
+          0
+         ],
+         "from": "a",
+         "to": 180,
+         "color": "pink"
+        },
+        {
+         "type": "line",
+         "from": [
+          -5,
+          0
+         ],
+         "to": [
+          5,
+          0
+         ]
+        },
+        {
+         "type": "line",
+         "from": [
+          0,
+          0
+         ],
+         "to": {
+          "angle": "a",
+          "far": 5
+         },
+         "hold": "a",
+         "color": "ink"
+        }
+       ]
+      },
+      "goal": "a = 90",
+      "wrong": [
+       {
+        "say": "One is {a}° and the other {180 - a}°."
+       }
+      ],
+      "why": "Together they make 180°, and half of that is 90°."
+     },
+     "say": "Pull the ray."
+    }
+   ]
+  },
+  {
+   "id": "move-shape",
+   "name": "Half a Turn",
+   "pages": [
+    {
+     "id": "move-shape-1",
+     "kind": "move-shape",
+     "input": {
+      "prompt": "Bring the triangle to the dashed outline.",
+      "x": {
+       "min": -5,
+       "max": 5
+      },
+      "y": {
+       "min": -4,
+       "max": 4
+      },
+      "shape": [
+       [
+        1,
+        1
+       ],
+       [
+        1,
+        3
+       ],
+       [
+        4,
+        1
+       ]
+      ],
+      "moves": [
+       {
+        "turn": 180
+       }
+      ],
+      "why": "Half a turn round (0, 0) puts every corner as far away on the other side."
+     },
+     "say": "Turn it about the origin."
+    }
+   ]
+  },
+  {
+   "id": "change-and-see",
+   "name": "Two Phone Plans",
+   "pages": [
+    {
+     "id": "change-and-see-1",
+     "kind": "change-and-see",
+     "input": {
+      "prompt": "Make the bill exactly $47.",
+      "controls": [
+       {
+        "name": "data",
+        "min": 0,
+        "max": 12,
+        "step": 1,
+        "unit": "GB"
+       },
+       {
+        "name": "rate",
+        "min": 1,
+        "max": 5,
+        "step": 1,
+        "unit": "$"
+       }
+      ],
+      "results": [
+       {
+        "name": "bill",
+        "formula": "15 + rate * data",
+        "unit": "$"
+       }
+      ],
+      "goal": "bill = 47",
+      "why": "At \\$4 a GB, 8 GB is \\$32, and the \\$15 a month makes \\$47."
+     },
+     "say": "Move the sliders."
+    }
+   ]
+  },
+  {
+   "id": "choose-points",
+   "name": "Above the Line",
+   "pages": [
+    {
+     "id": "choose-points-1",
+     "kind": "choose-points",
+     "input": {
+      "prompt": "Choose every point above $y = x$.",
+      "x": {
+       "min": -4,
+       "max": 4
+      },
+      "y": {
+       "min": -4,
+       "max": 4
+      },
+      "curves": [
+       {
+        "formula": "x"
+       }
+      ],
+      "points": [
+       {
+        "x": -3,
+        "y": 2,
+        "right": true
+       },
+       {
+        "x": -1,
+        "y": 3,
+        "right": true
+       },
+       {
+        "x": 2,
+        "y": 3,
+        "right": true
+       },
+       {
+        "x": 3,
+        "y": -2,
+        "hint": "Here $y$ is less than $x$."
+       },
+       {
+        "x": 1,
+        "y": -1,
+        "hint": "Here $y$ is less than $x$."
+       }
+      ],
+      "why": "Above the line, $y$ is greater than $x$."
+     },
+     "say": "Press the points."
+    }
+   ]
+  },
+  {
+   "id": "choose-many",
+   "name": "Chemical Changes",
+   "pages": [
+    {
+     "id": "choose-many-1",
+     "kind": "choose-many",
+     "input": {
+      "prompt": "Which of these are chemical changes?",
+      "choices": [
+       {
+        "id": "rust",
+        "label": "A nail rusts"
+       },
+       {
+        "id": "melt",
+        "label": "Ice melts",
+        "hint": "It is still water."
+       },
+       {
+        "id": "burn",
+        "label": "Propane burns"
+       }
+      ],
+      "answers": [
+       "rust",
+       "burn"
+      ],
+      "why": "Rust and carbon dioxide are new substances. Melted ice is still water."
+     },
+     "say": "More than one is right."
+    }
+   ]
+  },
+  {
+   "id": "build-from-tiles",
+   "name": "Expand",
+   "pages": [
+    {
+     "id": "build-from-tiles-1",
+     "kind": "build-from-tiles",
+     "input": {
+      "prompt": "Which tiles make both sides equal?",
+      "line": "(x + 2)(x + 5) = x^2 + ? x + ?",
+      "tiles": [
+       "7",
+       "10",
+       "3",
+       "25"
+      ],
+      "copies": "one",
+      "mistakes": [
+       {
+        "tiles": [
+         "10",
+         "7"
+        ],
+        "say": "2 and 5 add to the middle number and multiply to the last."
+       }
+      ],
+      "whyRight": "$2 + 5 = 7$ and $2 \\times 5 = 10$.",
+      "worked": {
+       "table": {
+        "0.1": {
+         "is": "right"
+        },
+        "0.2": {
+         "is": "wrong",
+         "at": {
+          "x": "1"
+         },
+         "left": "18",
+         "right": "11"
+        },
+        "0.3": {
+         "is": "wrong",
+         "at": {
+          "x": "1"
+         },
+         "left": "18",
+         "right": "33"
+        },
+        "1.0": {
+         "is": "wrong",
+         "at": {
+          "x": "2"
+         },
+         "left": "28",
+         "right": "31"
+        },
+        "1.2": {
+         "is": "wrong",
+         "at": {
+          "x": "1"
+         },
+         "left": "18",
+         "right": "14"
+        },
+        "1.3": {
+         "is": "wrong",
+         "at": {
+          "x": "1"
+         },
+         "left": "18",
+         "right": "36"
+        },
+        "2.0": {
+         "is": "wrong",
+         "at": {
+          "x": "1"
+         },
+         "left": "18",
+         "right": "11"
+        },
+        "2.1": {
+         "is": "wrong",
+         "at": {
+          "x": "1"
+         },
+         "left": "18",
+         "right": "14"
+        },
+        "2.3": {
+         "is": "wrong",
+         "at": {
+          "x": "1"
+         },
+         "left": "18",
+         "right": "29"
+        },
+        "3.0": {
+         "is": "wrong",
+         "at": {
+          "x": "1"
+         },
+         "left": "18",
+         "right": "33"
+        },
+        "3.1": {
+         "is": "wrong",
+         "at": {
+          "x": "1"
+         },
+         "left": "18",
+         "right": "36"
+        },
+        "3.2": {
+         "is": "wrong",
+         "at": {
+          "x": "1"
+         },
+         "left": "18",
+         "right": "29"
+        }
+       },
+       "right": [
+        "0.1"
+       ]
+      }
+     },
+     "say": "Put the tiles in."
+    }
+   ]
+  },
+  {
+   "id": "match-pairs",
+   "name": "Name and Formula",
+   "pages": [
+    {
+     "id": "match-pairs-1",
+     "kind": "match-pairs",
+     "input": {
+      "prompt": "Match each compound with its formula.",
+      "pairs": [
+       {
+        "id": "al",
+        "left": "Aluminum oxide",
+        "right": "Al₂O₃",
+        "hint": "Aluminum is 3+ and oxygen is 2-."
+       },
+       {
+        "id": "ca",
+        "left": "Calcium chloride",
+        "right": "CaCl₂",
+        "hint": "Calcium is 2+ and chlorine is 1-."
+       },
+       {
+        "id": "na",
+        "left": "Sodium oxide",
+        "right": "Na₂O",
+        "hint": "Sodium is 1+ and oxygen is 2-."
+       }
+      ],
+      "why": "The charges in each formula add to zero."
+     },
+     "say": "Match them."
+    }
+   ]
+  },
+  {
+   "id": "fill-gaps",
+   "name": "A Loop",
+   "pages": [
+    {
+     "id": "fill-gaps-1",
+     "kind": "fill-gaps",
+     "input": {
+      "prompt": "Make it print 1, 2, 3.",
+      "language": "python",
+      "text": "for n ___ range(1, ___):\n    print(n)",
+      "answers": [
+       "in",
+       "4"
+      ],
+      "extra": [
+       "of",
+       "3"
+      ],
+      "mistakes": [
+       {
+        "put": "3",
+        "say": "`range(1, 3)` stops before 3."
+       },
+       {
+        "put": "of",
+        "say": "Python writes `in` here."
+       }
+      ],
+      "why": "`range(1, 4)` starts at 1 and stops before 4."
+     },
+     "say": "Put the words in."
+    }
+   ]
+  },
+  {
+   "id": "solve-clues",
+   "name": "Most Reactive",
+   "pages": [
+    {
+     "id": "solve-clues-1",
+     "kind": "solve-clues",
+     "input": {
+      "prompt": "Put these metals in order, most reactive first.",
+      "things": [
+       "Magnesium",
+       "Zinc",
+       "Iron",
+       "Copper"
+      ],
+      "places": [
+       "1st",
+       "2nd",
+       "3rd",
+       "4th"
+      ],
+      "clues": [
+       "Iron is 3rd or 4th",
+       "Iron is before Copper",
+       "Zinc is not 1st"
+      ]
+     },
+     "say": "Use the clues."
+    }
+   ]
+  }
+ ]
+}
