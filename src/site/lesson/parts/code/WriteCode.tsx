@@ -303,7 +303,7 @@ export function WriteCodePage({ page, context }: { page: PageDoc; context: PageC
                 onClick={() => editor.current?.type(piece)}><span>{piece.trim() || 'Indent'}</span></button>
             ))}
           </div>
-          <Key size="small" width="words" data-testid="code-run-typing" onClick={() => {
+          <Key size="small" width="words" data-testid="code-run-typing" onPointerDown={keepsKeyboard} onMouseDown={keepsKeyboard} onClick={() => {
             editor.current?.blur()
             press()
           }}><span className="sx-code-run">{web || (lessonRuns && asks && !firstRun) ? 'Check' : <><Play aria-hidden="true" />Run</>}</span></Key>

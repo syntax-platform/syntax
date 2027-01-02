@@ -193,6 +193,14 @@ describe('code with one button', () => {
     expect(screen.getByTestId('lesson-action').textContent).toBe('Continue')
   })
 
+  it('stays where it is while a finger is on the Run over the keyboard', async () => {
+    open('write-code')
+    const field = await screen.findByTestId('code-input')
+    act(() => field.focus())
+    fireEvent.pointerDown(screen.getByTestId('code-run-typing'))
+    expect(fireEvent.mouseDown(screen.getByTestId('code-run-typing')), 'Safari takes the focus away, and the row with it').toBe(false)
+  })
+
   it('says where the program stopped, and no more', async () => {
     ran.mockImplementation((_, code) => ({ ...tried(code, ''), stopped: { name: 'SyntaxError', message: '', line: 2 }, tests: [] }))
     open('write-code')
