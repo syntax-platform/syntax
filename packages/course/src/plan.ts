@@ -980,7 +980,23 @@ const ideasIn = (code: string) => {
   // int(input()) reads a number: one idea.
   const reads = /\b(?:int|float)\s*\(\s*input\s*\(/.test(code)
   const words = [...calls.filter(call => !(reads && ['int', 'float'].includes(call))), ...[...code.matchAll(/^\s*(if|elif|else|for|while|def|return|import)\b/gm)].map(([, word]) => word!)]
-  return words.map(ideaOf).filter((idea): idea is string => !!idea)
+  return [...words.map(ideaOf), ...nestedIn(code)].filter((idea): idea is string => !!idea)
+}
+/** A check or loop inside a check or loop is an idea of its own: each part was seen, and never the one inside the other. */
+function nestedIn(code: string): string[] {
+  const named = (word: string) => (['for', 'while'].includes(word) ? 'a loop' : ['if', 'elif', 'else'].includes(word) ? 'an `if`' : '')
+  /** The blocks the line stands in, outermost first. */
+  let open: { depth: number; idea: string }[] = []
+  return code.split('\n').flatMap(line => {
+    if (!line.trim()) return []
+    const depth = /^\s*/.exec(line)![0].length
+    open = open.filter(one => one.depth < depth)
+    const header = /^\s*(if|elif|else|for|while|def|class)\b/.exec(line)?.[1]
+    if (!header) return []
+    const outer = open.at(-1)?.idea
+    open.push({ depth, idea: named(header) })
+    return named(header) && outer ? [`${named(header)} inside ${outer}`] : []
+  })
 }
 
 export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | null, lesson: LessonDoc, extra: readonly PlannedWord[] = [], offers: Offers = ALL_OFFERED): Problem[] {
@@ -1156,7 +1172,9 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
     const done = new Set(before.filter(page => !reads(page)).flatMap(ideas))
     pages.forEach((page, n) => {
       if (page.kind === 'introduction') return
-      const fresh = ideas(page).filter(idea => !seen.has(idea))
+      const unseen = ideas(page).filter(idea => !seen.has(idea))
+      // A part met inside another for the first time is one new thing, not two.
+      const fresh = unseen.filter(idea => !idea.includes(' inside ') || !unseen.some(part => !part.includes(' inside ') && idea.includes(part)))
       if (fresh.length > 1) add(n, 'two-new-in-code', `This page brings ${fresh.join(' and ')} at once.`)
       // A guided program explains itself on its own page.
       else if (fresh.length && !reads(page) && !wordCount(codeExplanation(page))) add(n, 'asked-before-shown', `This asks about ${fresh[0]}, and no page before shows it.`)
