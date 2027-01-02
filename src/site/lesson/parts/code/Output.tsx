@@ -65,10 +65,13 @@ function Apart({ test, result, language }: { test: CodeTest; result: RawTest; la
   )
 }
 
+const LONG_CALL = 13
 /** Each thing it was tried with, and what came of it. */
 function Tried({ tests, results, language }: { tests: readonly CodeTest[]; results: readonly RawTest[]; language?: RunLanguage }) {
+  /** Where a try is told in words, or its call is long, a phone puts what came of it on a line of its own. */
+  const long = tests.some(test => test.when || test.types?.length || (test.run?.length ?? 0) > LONG_CALL)
   return (
-    <ol className="sx-did-tried">
+    <ol className="sx-did-tried" data-long={long || undefined}>
       {tests.map((test, i) => {
         const result = results[i]
         if (!result || isPlain(test)) return null
@@ -109,8 +112,9 @@ export const hasOutput = ({ tests, run, live, over, failed, played }: Pick<Outpu
   !!(played || failed || live || run) || (over && tests.some(test => !isOwn(test)))
 
 export function Output({ language, tests, run, live, over, stale, failed, line, why, played, children }: OutputProps) {
-  const now = live ? null : run
-  const results = now && !(over && !now.right) ? now.tests : over ? tests.map(test => passed(test, language)) : []
+  // Once the answer is shown, what the learner's own program did is no longer about what stands over it.
+  const now = live || (over && !run?.right) ? null : run
+  const results = now ? now.tests : over ? tests.map(test => passed(test, language)) : []
   const plain = tests.findIndex(isPlain)
   const result = results[plain]
   // What was typed in the first try is told with that try.

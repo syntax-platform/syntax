@@ -121,7 +121,7 @@ export const coverable = (used: HTMLElement) => used.matches('.sx-plot-maths') &
 export const OVER_WITH = '.sx-plot-sliders'
 
 /** What an answer led to: the lamps it lit, and the place of what the program prints, which comes a moment after the reply. */
-const CAME = '.sx-circuit-lamp, .sx-gaps > .sx-code-room'
+const CAME = '.sx-circuit-lamp, .sx-gaps > .sx-code-room, [data-writes] .sx-console'
 /** What the learner has to change to get there. It stays in sight, whatever else would be shown. */
 const CHANGED = '.sx-circuit-switch, .sx-gaps .sx-space'
 /** The one wrong pair that the reply is about. */

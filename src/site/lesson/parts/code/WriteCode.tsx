@@ -1,5 +1,5 @@
-// Write code and run it. Run is free and shows what the program prints and which tests pass. Check runs it once
-// more and judges it. The learner's part stands out from the code that is fixed around it.
+// A program the learner writes, on the same paper as every program, with the lesson's one button to run it. Running is free:
+// it shows what the program printed and what came of each thing it was tried with. Only the learner's own is judged.
 import { useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type ComponentType, type CSSProperties, type ReactNode } from 'react'
 import { Download, Play, RotateCcw, Undo2 } from 'lucide-react'
 import type { PageDoc } from '@syntax-platform/course'
@@ -262,7 +262,7 @@ export function WriteCodePage({ page, context }: { page: PageDoc; context: PageC
   const phone = usePhone()
   // On a phone what it did comes under the program, and may be under what is seen.
   useEffect(() => {
-    const shown = run && phone ? root.current?.querySelector('.sx-output') : null
+    const shown = run && phone ? root.current?.querySelector('.sx-output-place') : null
     const page = shown?.closest('.sx-lesson-stage')
     if (shown && page) goesDown(page, shown.getBoundingClientRect().bottom - page.getBoundingClientRect().bottom + 12)
   // Once for each run.

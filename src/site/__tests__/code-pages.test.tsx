@@ -122,6 +122,12 @@ describe('code pages in a lesson', () => {
       .toBe('OutputChild' + 'When age is 30 and ok is TrueChildshould be AdultNot right yet.' + 'When Ana, then nothing is typedHiRight.' + 'big(7)FalseRight.')
   })
 
+  it('says what the answer prints once it is shown, and not what the learner had', () => {
+    const run: CodeRun = { code: '', right: false, note: '', passed: 0, printed: ['54.0'], more: false, stopped: null, tests: [{ ok: false, got: null, wanted: null, type: null, printed: '54.0', stopped: null }] }
+    render(<Output language="python" tests={[{ prints: '72.0' }]} run={run} live={null} over stale={false} failed={false} line={null} why="" />)
+    expect(screen.getByTestId('code-output').textContent).toBe('Output72.0')
+  })
+
   it('puts what the program printed over what it should have, and says it once', () => {
     expect(came([{ prints: '72.0' }], [{ ok: false, printed: '54.0' }], ['54.0'])).toBe('OutputYou got54.0It should be72.0')
   })

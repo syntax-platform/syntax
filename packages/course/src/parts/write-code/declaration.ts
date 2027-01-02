@@ -167,7 +167,7 @@ export const writeCodeType: LessonType<WriteCodeInput, WriteCodeAnswer> = {
     rightWords: () => '',
     why: q => q.why ?? '',
     everyNote: q => [
-      ...q.tests.map(test => `${q.tests.length} of ${q.tests.length} tests pass. ${test.hint ?? testInWords(test, { ok: false, got: 'undefined', wanted: 'undefined', type: 'undefined', printed: null, stopped: null }, '', q.language)}`),
+      ...q.tests.map(test => test.hint ?? testInWords(test, { ok: false, got: 'undefined', wanted: 'undefined', type: 'undefined', printed: null, stopped: null }, '', q.language)),
       stoppedInWords({ name: 'SyntaxError', message: '', line: 99 }, '', q.language),
     ],
     offers: () => [{ action: 'write', purpose: 'Replace the learner\'s part of the code.', args: { code: { purpose: 'the whole of that part, with "\\n" between lines', oneOf: [], text: true } } }],

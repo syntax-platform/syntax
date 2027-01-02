@@ -202,6 +202,7 @@
    The paper every program stands on (console.css), to write on: its letters are as large as the longest line of the
    finished program allows, and never so small that Safari moves the page when it is pressed. */
 .sx-code-edit .sx-console { --code-line: var(--row); --mine: color-mix(in srgb, var(--accent) 7%, var(--sx-bg)); }
+:root[data-theme='dark'] .sx-code-edit .sx-console { --mine: color-mix(in srgb, var(--accent) 17%, var(--sx-bg)); }
 .sx-code-edit .sx-console-body { transition: border-color 200ms ease; }
 .sx-code-edit .sx-console-body:has(.cm-focused) { border-color: color-mix(in srgb, var(--accent) 55%, var(--frame)); }
 .sx-code-edit[data-mark='right'] .sx-console-body { border-color: var(--sx-right-line); }
@@ -215,6 +216,8 @@
 .sx-code-edit .cm-scroller { font: 500 clamp(16px, calc((100cqw - var(--gutter) - var(--beside-letters)) / (var(--letters, 1) * .602)), var(--u))/var(--row) var(--mono); font-variant-ligatures: none; overflow: visible; }
 .sx-code-edit .cm-content { box-sizing: border-box; min-height: calc(var(--count, 1) * var(--row) + 20px - var(--lesson-less, 0px)); padding: calc(10px - var(--lesson-less, 0px) * .5) 0; caret-color: var(--ink); }
 .sx-code-edit .cm-content:focus-visible { outline: none; }
+/* A phone has no room to spare for lines that are not written yet. */
+@media (max-width: 639px) { .sx-code-edit :is(.cm-content, .sx-program) { min-height: 0; } }
 .sx-code-edit .cm-gutters { border: 0; background: none; color: var(--sx-ink-muted); padding: 0; }
 .sx-code-edit .cm-lineNumbers .cm-gutterElement { box-sizing: border-box; min-width: var(--gutter); padding: 0 15px 0 0; font-size: max(13px, .72em); }
 .sx-code-edit .cm-line {
@@ -323,13 +326,16 @@
 .sx-did-tried .sx-did-apart { grid-column: 2 / -1; }
 .sx-did-tried li > :is(pre, .sx-code-idle) { padding-left: 12px; }
 .sx-did-tried .sx-did-should { padding-left: 4px; color: var(--sx-ink-muted); }
-.sx-did-should code { color: var(--sx-ink); }
+.sx-did-all .sx-did-should code { display: inline-block; color: var(--sx-ink); }
 .sx-did .sx-code-ends { scroll-margin-bottom: 20px; }
 @media (max-width: 639px) {
   .sx-did-all { max-height: none; gap: 10px; font-size: 17px; line-height: 26px; }
   .sx-did-all :is(p, h4), .sx-did-all p code { font-size: 16px; line-height: 26px; }
   .sx-did-tried li > span:first-child { height: 26px; }
   .sx-did-tried { column-gap: 8px; }
+  .sx-did-tried[data-long] li { grid-template-columns: 22px auto minmax(0, 1fr); column-gap: 8px; }
+  .sx-did-tried[data-long] li > span + p { grid-column: 2 / -1; }
+  .sx-did-tried[data-long] li > :is(pre, .sx-code-idle) { grid-column: 2; padding-left: 0; }
 }
 
 /* What a program put together from pieces printed (Built.tsx). */
@@ -348,14 +354,15 @@
 
 @keyframes sx-code-pop { from { transform: scale(.4); opacity: 0; } }
 
+/* What is told first is read, and the question under it is asked. */
+[data-writes] > .sx-question[data-story] > .sx-lesson-words:not(.sx-page-facts) { padding-bottom: 8px; font-size: max(17px, var(--read)); line-height: 1.5; }
+
 /* On a wide container a web page that is written stands under its question, so it and the code are both in sight however
    long the code gets. */
 @container (min-width: 860px) {
   .sx-code-write { display: grid; grid-template: 'say code' auto 'site code' 1fr / minmax(0, 340px) minmax(0, 1fr); gap: 24px 40px; align-items: start; }
   .sx-code-write > .sx-question { grid-area: say; }
-  /* What is told first is read as easily as the code, and the question under it is no shout. */
   .sx-code-write > .sx-question[data-story] { --ask: 27px; }
-  .sx-code-write > .sx-question[data-story] > .sx-lesson-words:not(.sx-page-facts) { padding-bottom: 8px; font-size: 20px; line-height: 1.5; }
   .sx-code-write > .sx-code-edit { grid-area: code; }
   .sx-code-site { grid-area: site; }
   .sx-code-web { height: clamp(220px, 38svh, 460px); }

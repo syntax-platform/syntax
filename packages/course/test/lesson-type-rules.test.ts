@@ -15,7 +15,7 @@ const words = (text: string) => text.replace(/`[^`]*`|\$[^$]*\$/g, 'x').split(/\
 it('asks in 14 words or fewer', () => {
   // "the short question at the top instead of this long ramblings". Aim for 4 to 12. A workspace is a whole lesson, and its task is read beside the code.
   const long = OFFERED.filter(kind => kind !== 'workspace' && words(exampleOf(kind).prompt ?? '') > 14)
-  expect(long.sort()).toEqual(['science-simulation', 'write-code'])
+  expect(long.sort()).toEqual(['science-simulation'])
 })
 
 it('has no example from below high school', () => {
