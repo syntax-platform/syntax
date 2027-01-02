@@ -72,3 +72,14 @@ it('takes out a reply to a typed answer that names what they cannot have done, a
     'Page 1: Syntax took out the reply to 9, because it says what the answer would mean and not what they did to get it.',
   ])
 })
+
+it('takes out a reply that says two numbers were added, where adding them gives another answer', () => {
+  const page = { id: 'q', kind: 'keypad', input: { form: 'number', sameAs: '5', prompt: 'What is $y$?', whyRight: '$2(3) - 1 = 6 - 1 = 5$.', mistakes: [
+    { entry: '2', say: '$2x$ means multiplying $2$ by $3$, not adding $2$ and $3$.' },
+    { entry: '4', say: '$2x$ means multiplying $2$ by $3$, not adding $2$ and $3$.' },
+    { entry: '7', say: '$2(3)$ is $6$, and the equation subtracts $1$ instead of adding it.' },
+  ] } } as unknown as PageDoc
+  const { pages, notes } = withoutFalseReplies([page])
+  expect((pages[0]!.input as { mistakes: { entry: string }[] }).mistakes.map(({ entry }) => entry)).toEqual(['4', '7'])
+  expect(notes).toEqual(['Page 1: Syntax took out the reply to 2, because adding 2 and 3 gives 4, not 2.'])
+})

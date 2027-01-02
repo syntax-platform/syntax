@@ -18,9 +18,9 @@ Teach each idea after the ones it needs. For a beginner in Python, about this or
 
 JavaScript, Java and SQL climb the same way: output and values first, then choosing, repeating, collections, and functions. SQL starts with reading (`SELECT`, `WHERE`, `ORDER BY`), then counting and grouping, then joining tables, and only then changing data.
 
-**If the job needs chance, the computer picks.** A secret number, a dice roll or a shuffle has a "shown" step of its own that teaches `random`, and the last program uses it too: `secret = random.randint(1, 10)`.
+**If the job needs chance, the computer picks**: a "shown" step teaches `random`, and the last program uses it: `secret = random.randint(1, 10)`.
 
-**The last program is one they haven't read.** Its step says the one thing more it does, made from parts they know: "Write the whole game alone, and have it count the guesses too."
+**The last program is one they haven't read.** Its step names one more thing it does: the game also counts the guesses.
 
 ## Rules for Code
 

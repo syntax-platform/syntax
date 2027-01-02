@@ -16,7 +16,10 @@ function equationOf(line: string): Equation | null {
   const latex = LINE.exec(line)?.[1]
   if (!latex || /\\(?:ne|neq|le|ge|leq|geq|lt|gt|approx)\b|[<>≠≤≥≈]/.test(latex)) return null
   const sides = unmarked(latex).split('=')
-  return sides.length === 2 && sides.every(side => side.trim()) ? { left: sides[0]!.trim(), right: sides[1]!.trim() } : null
+  if (sides.length !== 2 || !sides.every(side => side.trim())) return null
+  const [left, right] = [sides[0]!.trim(), sides[1]!.trim()]
+  // "y - (-3y) = 4y" and "2(2) + 3 = 7" are sums worked out beside the example, true whatever the letters are: no step of it.
+  return same(left, right) ? null : { left, right }
 }
 
 export const read = (latex: string): Maths | null => readMaths(latex, false)

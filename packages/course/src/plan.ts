@@ -33,6 +33,7 @@ import { askedOn, askedTooLong, QUESTION, questionJoined } from './question.js'
 import { inEnglish, proseOf, saidIn, TELLING, wordCount } from './said.js'
 import { codeMended } from './code-mend.js'
 import { mendsLine, repliesOn, withoutNextStep } from './replies.js'
+import { readMaths, valueAt } from './work/maths.js'
 import { equationIn, MOVE_SAID, movesOn, type Move } from './work/moves.js'
 import { methodFor, workedExample } from './work/worked.js'
 
@@ -1209,6 +1210,16 @@ export function withProgramAbove(pages: readonly PageDoc[]): { pages: PageDoc[];
 }
 
 const BEFORE_DIVIDING = /\b(?:stops?|stopped|stopping) before dividing(?: both sides)?(?: by)? \$?(-?\d+(?:\.\d+)?)\$?|\bforg[eo]t to divide(?: both sides)?(?: by)? \$?(-?\d+(?:\.\d+)?)\$?/i
+/** "not adding $2$ and $3$": what the person did to two numbers that had to be multiplied. */
+const ADDED_INSTEAD = /\b(?:not|added|adds|adding)(?: adding)? \$?(\d+(?:\.\d+)?)\$? (?:and|to) \$?(\d+(?:\.\d+)?)\$?/i
+/** What the sum in `why` comes to when the two numbers it multiplies are added, or NaN when it doesn't multiply them. */
+function addedInstead(why: string, a: string, b: string): number {
+  const sum = /\$([^$=]+)=/.exec(why)?.[1]
+  const times = sum && [`${a}(${b})`, `${b}(${a})`, ...[[a, b], [b, a]].flatMap(([one, two]) => [`${one} \\times ${two}`, `${one} \\cdot ${two}`])].find(said => sum.includes(said))
+  const made = times ? readMaths(sum.replace(times, `(${a}+${b})`), false) : null
+  const value = made && !made.letters.length ? valueAt(made, {}) : null
+  return value?.real ? value.n : NaN
+}
 const ONLY_MEANS = /^(?:that|this|it)(?:'s| is)?\s+(?:would|could|might)\s+(?:mean|make|give|be)\b|^(?:that|this) means\b/i
 const DOING = /\b(?:you|add|added|adds|subtract|took|take|takes|multipl|divid|forgot|left|leaves|put|swap|used|uses|count|mix|flip|chang|drop|skip|stop|kept|keep|work|plug|replac|moved|read|cancel|doubl|halv|squar)\w*/i
 
@@ -1220,7 +1231,7 @@ const DOING = /\b(?:you|add|added|adds|subtract|took|take|takes|multipl|divid|fo
 export function withoutFalseReplies(pages: readonly PageDoc[]): { pages: PageDoc[]; notes: string[] } {
   const notes: string[] = []
   const out = pages.map((page, n) => {
-    const input = (page.input ?? {}) as { sameAs?: unknown; mistakes?: { entry?: unknown; say?: unknown }[] }
+    const input = (page.input ?? {}) as { sameAs?: unknown; mistakes?: { entry?: unknown; say?: unknown }[]; whyRight?: unknown }
     if (page.kind !== 'keypad' || !Array.isArray(input.mistakes)) return page
     const answer = Number(input.sameAs)
     const kept = input.mistakes.filter(mistake => {
@@ -1229,6 +1240,12 @@ export function withoutFalseReplies(pages: readonly PageDoc[]): { pages: PageDoc
       const by = divided ? Number(divided[1] ?? divided[2]) : NaN
       if (divided && Number.isFinite(answer) && Number.isFinite(entry) && Math.abs(entry - answer * by) > 1e-9) {
         notes.push(`Page ${n + 1}: Syntax took out the reply to ${mistake.entry}, because stopping before dividing by ${by} gives ${answer * by}, not ${mistake.entry}.`)
+        return false
+      }
+      const added = ADDED_INSTEAD.exec(say)
+      const comes = added ? addedInstead(String(input.whyRight ?? ''), added[1]!, added[2]!) : NaN
+      if (Number.isFinite(comes) && Number.isFinite(entry) && Math.abs(entry - comes) > 1e-9) {
+        notes.push(`Page ${n + 1}: Syntax took out the reply to ${mistake.entry}, because adding ${added![1]} and ${added![2]} gives ${comes}, not ${mistake.entry}.`)
         return false
       }
       if (ONLY_MEANS.test(say) && !DOING.test(say.split(/[.;]/)[0]!)) {
