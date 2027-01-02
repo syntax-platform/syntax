@@ -4,6 +4,7 @@ import type { AddressInfo } from 'node:net'
 import { test } from 'node:test'
 import { sql } from 'drizzle-orm'
 import { aloud, saidOf } from '@syntax-platform/course/aloud'
+import { sounds } from '../src/db/schema.ts'
 import { Voice } from '../src/voice.ts'
 import { setup } from './helpers.ts'
 
@@ -145,8 +146,10 @@ test('what nobody asked for in two months is removed, and what is asked for stay
     await db.execute(sql`update sounds set asked_at = now() - interval '61 days'`)
     await ask(['Used.'])
     const other = new Voice(db, voice.url)
-    await until(async () => !(await ask(['Old.'])).recordings[0])
+    // Asking keeps a sentence, so the wait counts them and asks for none.
+    await until(async () => (await db.select({ id: sounds.id }).from(sounds)).length === 1)
     other.stop()
+    assert.ok(!(await ask(['Old.'])).recordings[0])
     assert.ok((await ask(['Used.'])).recordings[0])
   } finally { await close() }
 })
