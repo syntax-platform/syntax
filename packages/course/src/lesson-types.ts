@@ -19,6 +19,7 @@ import { graphsTrouble, partingInWords } from './figures/graph-answers.js'
 import { readCodeType } from './lesson-types/read-code.js'
 import { changeAndSeeType } from './lesson-types/change-and-see.js'
 import { solveCluesType } from './lesson-types/solve-clues.js'
+import { introductionType } from './lesson-types/core/introduction.js'
 import { passageType } from './lesson-types/passage.js'
 import { takeHoldType } from './lesson-types/take-hold.js'
 import { mathsSimulation } from './lesson-types/maths/simulation/index.js'
@@ -273,6 +274,7 @@ export function taskOf(page: { kind: string; task?: string }, lessonTypes: Lesso
 /** The lesson types every Syntax install has. */
 export function builtInLessonTypes(): LessonTypes {
   return new LessonTypes()
+    .register(introductionType)
     .register(textType)
     .register(chooseOneType)
     .register(chooseManyType)

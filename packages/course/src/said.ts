@@ -1,6 +1,7 @@
 // The words of a page as a learner reads them, for the checks that count or look for words.
 import type { PageDoc } from './doc.js'
 import { saysOf } from './figures/parts.js'
+import { introductionText, type IntroductionInput } from './lesson-types/core/introduction.js'
 
 const LISTS: Record<string, readonly string[]> = { choices: ['label'], pairs: ['left', 'right'], items: ['label'], controls: ['label'], results: ['label'] }
 
@@ -11,13 +12,14 @@ export function saidIn(page: PageDoc): string {
   for (const [list, fields] of Object.entries(LISTS)) {
     for (const entry of Array.isArray(input[list]) ? input[list] : []) said.push(...fields.map(field => entry?.[field]))
   }
+  if (page.kind === 'introduction') said.push(introductionText(input as IntroductionInput))
   if (page.kind === 'read-code') for (const note of input.notes ?? []) said.push(note?.say)
   if (page.kind === 'fill-gaps') said.push(...(input.language ? [`\`\`\`\n${input.text}\n\`\`\``] : [input.text, ...(input.answers ?? []), ...(input.extra ?? []), ...(input.instead ?? []).flat()]))
   if (page.kind === 'solve-clues') said.push(...(input.clues ?? []))
   return said.filter(one => typeof one === 'string').join('\n')
 }
 
-const TELLS = new Set(['text', 'read-code', 'passage'])
+const TELLS = new Set(['introduction', 'text', 'read-code', 'passage'])
 /** Nothing is asked on it. */
 export const onlyTells = ({ kind }: Pick<PageDoc, 'kind'>) => TELLS.has(kind)
 

@@ -106,6 +106,9 @@ export const LESSON_TYPES: Readonly<Record<string, Line>> = {
   } },
 
   // Read
+  introduction: { offered: true, for: {
+    any: 'open the course: what it is about, and what they will be able to do',
+  } },
   text: { offered: true, for: {
     any: 'say why it is so',
     maths: 'say why the method works',

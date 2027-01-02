@@ -3,6 +3,7 @@
 // it is said "3 x plus 2,".
 import type { PageDoc } from './doc.js'
 import { fencedCode, pieces } from './parts/core/text.js'
+import { introductionText, type IntroductionInput } from './lesson-types/core/introduction.js'
 import { onlyTells } from './said.js'
 import { codeAloud, mathsAloud, wordAloud } from './aloud-signs.js'
 import { stepOf } from './parts/core/steps.js'
@@ -16,6 +17,7 @@ export interface AloudSentence {
   extra?: true
   point?: string
 }
+export { onlyTells }
 export { pointsTo, sameWriting, type Pointed } from './point.js'
 
 /** The breath after a sentence, a line of maths, the last sentence of an idea, and before something is asked. */
@@ -114,6 +116,7 @@ export const sayings = (of: unknown) => (Array.isArray(of) ? of.flatMap(one => (
  *  it out. It is for finding a word of it on the screen. */
 export function pageInWords(page: PageDoc): AloudSentence[] {
   const { teach, body, prompt, parts } = (page.input ?? {}) as Written
+  if (page.kind === 'introduction') return rowsOf(introductionText(page.input as IntroductionInput))
   const above = (page.before ?? []).map(part => ('text' in part ? part.text : undefined))
   return [teach, ...above, body, ...sayings(parts), prompt].filter((text): text is string => typeof text === 'string').flatMap(rowsOf)
 }
@@ -121,7 +124,7 @@ export function pageInWords(page: PageDoc): AloudSentence[] {
 /** Something that is printed nowhere, sentence by sentence, with what it points at. */
 export const ownLine = (say: string, point?: string): AloudSentence[] => aloud(say).map(one => ({ ...one, extra: true, ...(point ? { point } : {}) }))
 
-/** What is said when a page opens: the line written for it, and nothing that is printed. A page from before there was one
- *  is quiet, and one where nothing is asked says its first sentence. */
-export const pageAloud = (page: PageDoc): AloudSentence[] =>
-  page.say ? ownLine(page.say, page.point) : onlyTells(page) ? pageInWords(page).slice(0, 1).map(one => ({ ...one, rest: 0 })) : []
+/** What is said when a page opens: the line written for it, and nothing that is printed. A page that asks nothing, an
+ *  introduction or an explanation, has no such line: it is read out as it stands, so its words have to be good enough to
+ *  say. */
+export const pageAloud = (page: PageDoc): AloudSentence[] => (onlyTells(page) ? paced(pageInWords(page)) : page.say ? ownLine(page.say, page.point) : [])

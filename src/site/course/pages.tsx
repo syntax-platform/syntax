@@ -1,7 +1,7 @@
 import { isLabEnabled, useLab, type LabId } from '../core/labs'
 import { LABS } from '../core/choices'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
-import { type PageDoc, type PageContent, type TextInput, type ChooseOneInput, type ChoosePointsInput, type MoveShapeInput, type DriveRoverInput, type LogicGatesInput, type ReadCodeInput, type SimulationInput, type PassageInput,
+import { type PageDoc, type PageContent, type TextInput, type ChooseOneInput, type ChoosePointsInput, type MoveShapeInput, type DriveRoverInput, type LogicGatesInput, type ReadCodeInput, type SimulationInput, type PassageInput, type IntroductionInput, introductionText,
   type LessonAction, type LessonReading, type Said, type SaidOne, type PartName, graphsOf, knownTo, litPicture, partingFrom, partingInWords, pictureReply } from '@syntax-platform/course'
 import type { ProblemInput } from '@syntax-platform/course/parts'
 import type { WinName } from '../lesson/wins/win'
@@ -60,7 +60,7 @@ export type { PageAnswer, PageContext } from './pageTypes'
 const BRIEF = 170
 
 function TextPage({ page, context }: { page: PageDoc; context: PageContext }) {
-  const input = page.input as TextInput
+  const input: TextInput = page.kind === 'introduction' ? { title: (page.input as IntroductionInput).title, body: introductionText(page.input as IntroductionInput) } : page.input as TextInput
   const before = (page.before ?? []).filter(item => !('text' in item))
   const title = (
     <>
@@ -250,6 +250,7 @@ interface Drawing {
 const simulation: Drawing = { draw: (page, context) => <SimulationPage input={page.input as SimulationInput} context={context} />, wide: true, presses: true }
 
 export const DRAWINGS: Record<string, Drawing> = {
+  introduction: { draw: (page, context) => <TextPage page={page} context={context} />, placesBefore: true },
   text: { draw: (page, context) => <TextPage page={page} context={context} />, placesBefore: true },
   passage: { draw: (page, context) => <PassagePage input={page.input as PassageInput} context={context} /> },
   'choose-one': { draw: (page, context) => <ChooseOnePage page={page} context={context} />, placesBefore: true },
