@@ -168,7 +168,6 @@
 /* A reply is a title and two lines over the button. What is longer ends in Expand, which covers the end of its last line, and
    opened it takes its room from the page above it, where nothing moves. */
 .sx-lesson-note .sx-lesson-said > .sx-lesson-said-body { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines, 2); overflow: hidden; }
-.sx-lesson-note [data-cut] .sx-lesson-said-body { text-wrap: wrap; }
 .sx-lesson-note [data-open] .sx-lesson-said-body { display: block; -webkit-line-clamp: none; text-wrap: pretty; }
 .sx-lesson-note [data-open] > .sx-lesson-said { max-height: 42svh; overflow: hidden auto; overscroll-behavior: contain; }
 .sx-lesson-more-words { position: relative; display: block; margin: 0 auto -8px; padding: 6px 12px; border: 0; background: none; color: var(--shelf-ink); font: inherit; font-size: var(--read); line-height: 1.42; font-weight: 700; cursor: pointer; }

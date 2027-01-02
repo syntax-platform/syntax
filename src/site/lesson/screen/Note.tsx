@@ -116,7 +116,12 @@ export const Note = memo(function Note({ words, saying, link }: NoteProps) {
   const open = opened === saying
   useLayoutEffect(() => {
     const body = said.current?.querySelector<HTMLElement>('.sx-lesson-said-body')
-    if (!open) setCut(!!body && body.scrollHeight > body.clientHeight + 2)
+    if (!body || open) return setCut(was => open && was)
+    const over = () => body.scrollHeight > body.clientHeight + 2
+    // Evenly broken lines can take one more than they need: only what is still too long with full lines is cut.
+    body.style.removeProperty('text-wrap')
+    if (over()) body.style.setProperty('text-wrap', 'wrap')
+    setCut(over())
   }, [saying, words?.body, open])
   return (
     <div className="sx-lesson-note" data-empty={words ? undefined : ''}>
