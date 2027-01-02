@@ -1,34 +1,48 @@
 ---
-// What changed in one release, under the parts of Syntax it changed.
+// What changed in one version: what someone can do now, then what only works as it should again.
 import type { Change } from '../../../src/site/whatsNew/changes'
+import Short from './Short.astro'
+import Makers from './Makers.astro'
+import { updateIcon } from '../../../src/site/whatsNew/icons'
 import { APP } from '../lib/site'
 
-interface Props {
-  parts: Change['parts']
-}
-const { parts } = Astro.props
+type Props = Pick<Change, 'changes' | 'fixes' | 'by'>
+const { changes, fixes, by = [] } = Astro.props
 ---
 
-{parts.map(part => (
+{changes.length > 0 && (
+  <ul>
+    {changes.map(({ title, text, icon, course, to = course && `/course/${course}`, by: own }) => {
+      const sign = icon && updateIcon(icon)
+      return (
+        <li class:list={{ signed: sign }}>
+          {sign && <i style={`background:${sign.ground}`} aria-hidden="true"><svg width={sign.width * 2} height={sign.height * 2} viewBox={`0 0 ${sign.width} ${sign.height}`} fill="#fff" shape-rendering="crispEdges"><path d={sign.solid} /><path d={sign.faint} opacity=".55" /></svg></i>}
+          <div>{to ? <a href={`${APP}#${to}`}>{title}</a> : <strong>{title}</strong>}{text && <Short text={text} />}<Makers names={own ?? by} /></div>
+        </li>
+      )
+    })}
+  </ul>
+)}
+{fixes && (
   <section>
-    <h4>{part.title}</h4>
-    <ul>
-      {part.points.map(point => <li>{point.to ? <a href={`${APP}#${point.to}`}>{point.lead}</a> : point.lead && <strong>{point.lead}</strong>} {point.text}</li>)}
-    </ul>
+    <h4>Small Fixes</h4>
+    <ul>{fixes.map(fix => <li>{fix} <Makers names={by} /></li>)}</ul>
   </section>
-))}
+)}
 
 <style>
-  section + section { margin-top: 26px; }
-  h4 { margin-bottom: 8px; color: var(--sx-ink-muted); font-size: 16px; font-weight: 700; letter-spacing: -0.015em; }
+  ul + section { margin-top: 26px; }
+  h4 { margin-bottom: 8px; color: var(--sx-ink); font-size: 16px; font-weight: 700; letter-spacing: -0.015em; }
   ul { display: grid; gap: 12px; }
-  li { max-width: 60ch; color: var(--sx-ink-muted); font-size: 17px; line-height: 1.45; text-wrap: pretty; }
+  li { max-width: 60ch; color: var(--sx-ink); font-size: 17px; line-height: 1.45; text-wrap: pretty; }
+  .signed { display: flex; gap: 14px; }
+  i { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border-radius: 12px; }
   :is(a, strong) { color: var(--sx-ink); font-weight: 700; }
   a { text-decoration: underline; text-decoration-thickness: 2px; text-decoration-color: var(--sx-border-strong); text-underline-offset: 4px; }
   a:hover { text-decoration-color: var(--sx-ink); }
 
   @media (min-width: 1040px) {
-    section + section { margin-top: 36px; }
+    ul + section { margin-top: 36px; }
     h4 { font-size: 18px; }
     li { font-size: 20px; }
   }

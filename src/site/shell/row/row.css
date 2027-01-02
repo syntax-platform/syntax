@@ -163,6 +163,32 @@
     transform: translateY(calc(100% + 2px));
   }
 
+  /* More frost while a card stands behind it (ui/tray), so the card's words do not read through. */
+  .sx-dock::after {
+    content: '';
+    position: fixed;
+    z-index: calc(var(--sx-z-bar) - 2);
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: var(--sx-row-room);
+    border-radius: 24px 24px 0 0;
+    background: color-mix(in srgb, var(--sx-notch) 90%, transparent);
+    -webkit-backdrop-filter: blur(26px);
+    backdrop-filter: blur(26px);
+    box-shadow: var(--sx-acrylic-rim);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 260ms ease-out, visibility 0s 260ms;
+  }
+
+  :root[data-tray] .sx-dock::after {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 420ms ease-out, visibility 0s;
+  }
+
   .sx-dock .sx-dock-ground {
     display: none;
   }
@@ -279,6 +305,8 @@
 @media (prefers-reduced-motion: reduce) {
   .sx-dock .sx-places,
   .sx-dock::before,
+  .sx-dock::after,
+  :root[data-tray] .sx-dock::after,
   .sx-row-line,
   .sx-dock[data-at] .sx-dock-house,
   .sx-dock[data-at] .sx-dock-house > .sx-house {

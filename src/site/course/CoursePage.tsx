@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react'
 import { logInfo, logWarn } from '../core/log'
 import { recordCourseProgressOpened, tellPagesLater, tellPagesNow, type SiteCourse } from '../courses'
 import { addCourseToLibrary } from '../courses/installCourse'
+import { levelTag, subjectTag, tagsOf } from '../courseRow/CourseTags'
 import { lessonToFinishFirst, readCourse } from './courseReading'
 import { OpenCourse } from './OpenCourse'
 import './coursePage.css'
@@ -39,6 +40,7 @@ export function CoursePage({ course, onNavigate, onNotice }: CoursePageProps) {
         course={course}
         reading={reading}
         line="Not in Your Library"
+        tags={tagsOf(subjectTag(course.subject), levelTag(course.level))}
         onLesson={start}
       />
     </div>

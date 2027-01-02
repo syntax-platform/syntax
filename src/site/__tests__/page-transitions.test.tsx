@@ -73,6 +73,8 @@ describe('Page transitions', () => {
     expect(wayBetween('/profile', '/profile/account')).toBeNull()
     expect(wayBetween('/settings', '/settings/labs')).toBeNull()
     expect(wayBetween('/settings/courses', '/add')).toBeNull()
+    expect(wayBetween('/library', '/add')).toBeNull()
+    expect(wayBetween('/add', '/')).toBeNull()
     expect(wayBetween('/settings', '/settings/courses')).toBe('across')
     expect(wayBetween('/library', '/create')).toBe('across')
     expect(wayBetween('/create', '/library')).toBe('across')

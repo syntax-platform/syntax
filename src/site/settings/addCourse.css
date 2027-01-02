@@ -5,12 +5,23 @@
   min-width: 0;
 }
 
-.sx-add-muted {
-  margin: 0;
-  line-height: var(--sx-leading-body);
+.sx-add-ways {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 60px;
+  gap: 10px;
+}
+
+.sx-add-ways .sx-key {
+  transition: transform 180ms var(--sx-ease-out);
+}
+
+.sx-add[data-dragged] .sx-key:first-child {
+  transform: scale(1.03);
 }
 
 .sx-add-muted {
+  margin: 0;
+  line-height: var(--sx-leading-body);
   font-size: var(--sx-text-meta);
   color: var(--sx-ink-muted);
   overflow-wrap: anywhere;
@@ -56,28 +67,16 @@
 
 .sx-add-problem {
   margin: 0;
-  padding: var(--sx-space-2) var(--sx-space-3);
-  border-radius: var(--sx-radius-sm);
-  border: 1px solid var(--sx-border);
-  background-color: var(--sx-tint-1);
-  font-size: var(--sx-text-meta);
+  font-size: var(--sx-text-body);
   line-height: var(--sx-leading-snug);
-  color: var(--sx-ink);
+  color: var(--sx-danger-ink);
+  text-wrap: pretty;
 }
 
 .sx-add-keys {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--sx-space-3);
-}
-
-.sx-add-picks {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--sx-space-3);
-  margin: 0;
-  padding: var(--sx-space-2) 0 0;
-  list-style: none;
 }
 
 /* The course that was found: its colour as a room, its name on the dark side and its picture on the lit one. */
@@ -151,10 +150,6 @@
 }
 
 @media (max-width: 639px) {
-  .sx-add-picks {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   /* The picture above, the name under it. */
   .sx-add-card {
     min-height: 224px;
@@ -178,5 +173,11 @@
 
   .sx-add-card-name {
     font-size: 1.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-add-ways .sx-key {
+    transition: none;
   }
 }

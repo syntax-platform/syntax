@@ -1,6 +1,8 @@
 // Visitor view of another maker's profile (/maker/:id), using Profile's exact existing head and Island style.
-import { useEffect, useState } from 'react'
-import { listMakerPublishedCourses, type MakerInfo } from '../create/space/createClient'
+import { useMemo } from 'react'
+import { planetsOf } from '../maker/planets'
+import { colourOf, makerPerson } from '../maker/person'
+import { useMakerProfile } from '../maker/profile'
 import { NotHerePage } from '../pages/Placeholders'
 import { usePhone } from '../ui/useMedia'
 import { InitialPicture } from './InitialPicture'
@@ -16,33 +18,25 @@ export function MakerProfilePage({
   onNavigate: (path: string) => void
 }) {
   const isPhone = usePhone()
-  const [maker, setMaker] = useState<MakerInfo | 'nobody' | null>(null)
+  const { answer } = useMakerProfile(makerId)
+  const courses = answer?.ok ? answer.value.courses : null
+  const planets = useMemo(() => planetsOf(courses ?? []), [courses])
 
-  useEffect(() => {
-    let cancelled = false
-    void listMakerPublishedCourses(makerId).then(reply => {
-      if (cancelled) return
-      // The courses below say what went wrong; the name is only not known.
-      setMaker(was => (reply.ok ? reply.value.maker : reply.missing ? 'nobody' : was ?? { id: makerId, name: 'Course Maker', official: false }))
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [makerId])
-
-  if (maker === 'nobody') return <NotHerePage path={`/maker/${makerId}`} onNavigate={onNavigate} />
-  const displayName = maker?.name ?? ''
+  if (answer && !answer.ok && answer.missing) return <NotHerePage path={`/maker/${makerId}`} onNavigate={onNavigate} />
+  // The courses below say what went wrong; the name is only not known.
+  const displayName = answer ? (answer.ok ? answer.value.maker.name : 'Course Maker') : ''
+  const colour = colourOf(makerPerson({ id: makerId, name: displayName, official: false }))
 
   return (
     <section className="sx-profile-page" aria-label={displayName ? `${displayName}'s Profile` : 'Profile'} data-testid="page-maker-profile">
       <ProfileHead
         picture={
           <div className="sx-profile-avatar-shell">
-            <InitialPicture name={displayName} />
+            <InitialPicture name={displayName} colour={colour} />
           </div>
         }
-        banner="teal"
-        categories={[]}
+        banner={colour}
+        categories={planets}
         isPhone={isPhone}
       >
         <div className="sx-profile-words">

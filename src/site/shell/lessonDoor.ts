@@ -81,7 +81,7 @@ function lessonOfPath(path: string): { courseId: string; lessonId: string } | nu
 /** A course as it stands on the page, the largest first, so that the colour opens from the ground it already has there. */
 export function placeOfCourse(courseId: string): DOMRect | null {
   const id = CSS.escape(courseId)
-  for (const looks of [`.sx-crow[data-row="${id}"][data-open]:not(.sx-library[data-beside] *)`, `.sx-open[data-course-id="${id}"]`, `.sx-home-lead[data-course-id="${id}"]`, `.sx-lesson-tile[data-course-id="${id}"]`, `.sx-crow[data-row="${id}"]`]) {
+  for (const looks of [`.sx-crow[data-row="${id}"][data-open]:not(.sx-library[data-beside] *)`, `.sx-open[data-course-id="${id}"]`, `.sx-lead-course[data-course-id="${id}"]`, `.sx-home-lead[data-course-id="${id}"]`, `.sx-lesson-tile[data-course-id="${id}"]`, `.sx-crow[data-row="${id}"]`]) {
     for (const el of document.querySelectorAll<HTMLElement>(looks)) {
       if (el.closest('[inert], .sx-home[data-state="away"]')) continue
       const box = el.getBoundingClientRect()
