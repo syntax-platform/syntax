@@ -270,7 +270,7 @@ export type Sides = 'all' | 'beside' | 'narrow' | 'code' | 'already' | 'none'
 /** A picture, or what is a picture itself: a graph, a circuit, a scene. */
 const PICTURE = '.sx-lesson-view:not([data-low=\'lies\']), .sx-gates, .sx-see-stage, .sx-see-one, .sx-circuit, .sx-scene, .sx-clues > .sx-tiles'
 /** Code that is the work stays on the left. A program shown beside a question is a picture, so the question can stand on its left. */
-const CODE = '.sx-page-read, .sx-console, .sx-gaps[data-code], .sx-order[data-code], [data-kind=\'read-code\'], .sx-prog-page, .sx-work'
+const CODE = '.sx-page-read, .sx-console:not(.sx-page-figure *), .sx-gaps[data-code], .sx-order[data-code], [data-kind=\'read-code\'], .sx-prog-page, .sx-work'
 /** Pages that have their question at the left of the work on every wide screen. */
 const HAVE_IT = '.sx-code-write'
 /** A board of pieces takes the width it is given, and only its pieces must stay as large as they are. */
@@ -315,6 +315,8 @@ function fitSides(stage: HTMLElement, column: HTMLElement, side: QuestionSide, t
   const picture = column.querySelector<HTMLElement>(PICTURE) ?? column.querySelector<HTMLElement>('.sx-one > .sx-page-figure'), asked = column.querySelector<HTMLElement>('.sx-question')
   const code = column.querySelector(CODE) !== null
   if (!wide) return 'narrow'
+  // What is only read has nothing to choose, and its words are on the side where a question would be.
+  if (!code && picture && !asked && !stage.hasAttribute('data-beside') && side === 'left') as('left')
   if (code || !picture || !asked || stage.hasAttribute('data-beside')) return code ? 'code' : 'none'
   const fit = () => Number(column.style.getPropertyValue('--fit'))
   const today = { width: picture.offsetWidth, height: picture.offsetHeight, fit: fit() }

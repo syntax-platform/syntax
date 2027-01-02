@@ -354,6 +354,9 @@
 @container (min-width: 860px) {
   .sx-code-write { display: grid; grid-template: 'say code' auto 'tests code' 1fr / minmax(0, 340px) minmax(0, 1fr); gap: 28px 40px; align-items: start; }
   .sx-code-write > .sx-question { grid-area: say; }
+  /* What is told first is read as easily as the code, and the question under it is no shout. */
+  .sx-code-write > .sx-question[data-story] { --ask: 27px; }
+  .sx-code-write > .sx-question[data-story] > .sx-lesson-words:not(.sx-page-facts) { padding-bottom: 8px; font-size: 20px; line-height: 1.5; }
   .sx-code-write > .sx-code-edit { grid-area: code; }
   .sx-code-write > .sx-code-tests { grid-area: tests; }
   .sx-code-write[data-one] { grid-template: 'say code' 1fr / minmax(0, 340px) minmax(0, 1fr); }

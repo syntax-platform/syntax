@@ -31,6 +31,8 @@
 @media (min-width: 640px) {
   .sx-foot-bar-keys .sx-robot-says { left: calc(var(--room) + 8px); max-width: 360px; }
   .sx-foot-bar[data-open] .sx-robot-says { bottom: calc(100% + 30px); }
+  /* The button takes the rest of the row there, so they come over the robot's head. */
+  [data-side='question'] > .sx-foot-bar-slot .sx-robot-says { left: 8px; bottom: calc(100% + 30px); }
 }
 .sx-robot-keys[data-quiet]:not(:focus-within, :hover) { opacity: .5; }
 .sx-robot-keys[data-tells]:not(:focus-within) { opacity: 0; pointer-events: none; }
@@ -42,6 +44,8 @@
   .sx-lesson-frame:not([data-book], [data-holds]) .sx-robot-lift { inset: auto 0 0; flex-direction: column; align-items: stretch; gap: 0; }
   .sx-lesson-frame:not([data-book], [data-holds]) .sx-robot-keys.sx-robot-keys { align-self: center; opacity: 1; pointer-events: auto; }
   .sx-lesson-frame:not([data-book], [data-holds]) .sx-robot-says { left: auto; right: 14px; min-height: 0; bottom: calc(100% + var(--tall) * .1); max-width: 210px; padding: 9px 15px 10px; border-radius: 16px 16px 4px; font-size: 17px; transform-origin: 100% 100%; }
+  /* Where the page is two columns wide, words or answers stand over its head, and the free place is between it and the button. */
+  .sx-lesson-frame:not([data-book], [data-holds]):has([data-stand='here'] > .sx-lesson-column:is([data-beside], [data-side])) .sx-robot-says { right: auto; left: calc(100% + 2px); bottom: 22px; max-width: 176px; padding: 7px 13px 8px; border-radius: 16px 16px 16px 4px; font-size: 16px; transform-origin: 0 100%; }
   .sx-lesson-frame:not([data-book], [data-holds]) .sx-robot-press { z-index: 1; height: calc(var(--tall) * .72); }
 }
 @media (min-width: 1240px) and (min-height: 620px) {

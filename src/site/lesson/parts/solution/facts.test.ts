@@ -19,4 +19,7 @@ describe('a story of numbers', () => {
     ])
   })
   it('is nothing for a question by itself', () => { expect(storyOf('Solve the system by substitution.')).toBeNull() })
+  it('takes two prices in a sentence for numbers, and not for the two ends of some maths', () => {
+    expect(storyOf('At the pool, 4 children pay \\$25 and 2 children pay \\$16. What does one child pay?')!.facts).toEqual([{ say: 'At the pool, **4** children pay **\\$25** and **2** children pay **\\$16**.' }])
+  })
 })
