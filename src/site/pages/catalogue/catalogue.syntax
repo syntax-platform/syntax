@@ -234,7 +234,7 @@
      "id": "science-simulation-1",
      "kind": "science-simulation",
      "input": {
-      "prompt": "The lens has a focal length of 80 cm. Put the arrow where its image is as tall as the arrow.",
+      "prompt": "Where is the image as tall as the arrow?",
       "name": "geometric-optics",
       "screen": "lens",
       "set": {
@@ -243,14 +243,13 @@
        "rays": "principal"
       },
       "steps": [
-       "Work out how far from the lens the arrow has to stand.",
-       "Drag it there."
+       "The focal length is 80 cm."
       ],
       "goal": {
        "magnification": 1
       },
       "hint": "Put $d_i = d_o$ into the lens equation.",
-      "why": "With both distances the same, $\\frac{1}{80} = \\frac{2}{d_o}$, so the pencil stands 160 cm away."
+      "why": "With both distances the same, $\\frac{1}{80} = \\frac{2}{d_o}$, so the arrow stands 160 cm away."
      }
     }
    ]

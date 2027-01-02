@@ -21,6 +21,7 @@
 .sx-simulation[data-alone] { --shape: 1.5; --wear-paper: var(--sx-tint-1); --wear-ink: var(--sx-ink); --wear-quiet: #8b93a3; --wear-one: var(--sx-accent); --wear-two: #d9601a; }
 :root[data-theme='dark'] .sx-simulation[data-alone] { --wear-two: #ff9d57; }
 @media (max-width: 639px) { .sx-simulation[data-alone] { --shape: 1.28; } }
+@media (max-width: 639px) and (min-height: 690px) { .sx-simulation[data-alone] { --shape: 1.1; } }
 .sx-simulation[data-alone] .sx-simulation-stage { background: var(--wear-paper); box-shadow: none; }
 .sx-simulation[data-alone] iframe { transition: opacity 180ms ease-out; }
 .sx-simulation[data-alone]:not([data-state='open']) iframe { opacity: 0; }
@@ -31,6 +32,7 @@
 .sx-simulation-do[data-alone] > :not(.sx-simulation-steps) { order: -1; margin: 16px 0 0; }
 .sx-simulation-do[data-alone] > .sx-simulation-type { flex-wrap: nowrap; justify-content: space-between; line-height: 1.3; }
 .sx-simulation-do[data-alone] > .sx-simulation-type > span { flex: none; }
+.sx-simulation-do[data-alone] > .sx-simulation-type > label { color: var(--sx-ink-muted); font-size: 15px; font-weight: 500; }
 .sx-simulation-do[data-alone] > .sx-simulation-type:has(small) { flex-wrap: wrap; }
 .sx-simulation-choose { margin-bottom: 24px; }
 /* What to do, one thing after the other: a line leads from each number to the next. */
@@ -41,6 +43,11 @@
 .sx-simulation-steps > li:not(:last-child)::after { content: ''; position: absolute; top: calc(var(--dot) + 5px); bottom: 5px; left: calc(var(--dot) / 2 - 1px); width: 2px; border-radius: 1px; background: var(--sx-tint-2); }
 .sx-simulation-steps > li > * { padding-top: calc((var(--dot) - 1.45em) / 2); }
 .sx-simulation-steps p { margin: 0; }
+/* One thing to know is no list. */
+.sx-simulation-steps > li:only-child { display: block; }
+.sx-simulation-steps > li:only-child::before { content: none; }
+.sx-simulation-steps > li:only-child > * { padding: 0; }
+.sx-simulation[data-alone] ~ .sx-simulation-do > .sx-simulation-steps:has(> li:only-child) { margin: 14px 0 20px; color: var(--sx-ink-muted); font-size: 16px; }
 /* Under the steps, and only where the question needs a decimal. */
 .sx-simulation-type { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 24px; font-size: 17px; font-weight: 600; }
 .sx-simulation-type > span { display: inline-flex; align-items: center; gap: 2px; box-sizing: border-box; height: 48px; padding: 0 14px; border-radius: 14px; background: var(--sx-tint-1); box-shadow: inset 0 0 0 1.5px var(--sx-tint-3); font-size: 19px; }

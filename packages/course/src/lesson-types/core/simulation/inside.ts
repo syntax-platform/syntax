@@ -224,6 +224,7 @@ function standAlone(stage: Stage, inside: Inside, sim: Program) {
     const { Color } = inside.names.scenery
     const ours = Object.fromEntries(COLOURS.map(name => [name, Color.toColor(colours[name])])) as Record<keyof Colours, Program>
     sim.screens.at(-1).backgroundColorProperty.value = ours.paper
+    document.documentElement.style.background = document.body.style.background = colours.paper
     dress = () => stage.dress?.(inside, ours, px)
   })
   tell({ syntax: 'stands' })

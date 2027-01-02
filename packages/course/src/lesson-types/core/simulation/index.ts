@@ -150,7 +150,7 @@ export function simulationFor({ simulations, advice, ...own }: OfSubject) {
       '"goal" holds what the prompt asks for, by the names its screen lists. Ask for whole numbers where you can. For "about", give a span: { "from": 33, "to": 38 }.',
       advice,
       '"set" does what is only preparation, and never opens at the goal.',
-      '"steps" say how to go about it, name only what is on that screen, and never give the answer.',
+      '"steps" say how to go about it, name only what is on that screen, and never give the answer. Nothing the question says already: one short step is often enough, such as "The focal length is 60 cm."',
     ],
   }
   return { type, simulations, tidied: tidied(simulations) }
