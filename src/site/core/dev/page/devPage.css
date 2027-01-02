@@ -116,6 +116,12 @@
 .dv-choice details p { max-width: 560px; padding: 4px 0 6px; color: var(--sx-ink-muted); font-size: var(--sx-text-meta); line-height: var(--sx-leading-body); }
 .dv-choice small { display: block; color: var(--dv-mark); font-size: var(--sx-text-meta); font-weight: 600; }
 .dv-choice > .sx-capsule { flex: none; }
+.dv-voice { display: grid; gap: 16px; padding: 12px 0; }
+.dv-voice-none { padding: 16px 0; color: var(--sx-ink-muted); }
+.dv-voice-numbers { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 16px; }
+.dv-voice-numbers label { display: flex; align-items: center; justify-content: space-between; gap: 8px; text-transform: capitalize; }
+.dv-voice-numbers input { box-sizing: border-box; width: 72px; min-height: 44px; padding: 0 10px; border: 1px solid var(--sx-border); border-radius: 10px; background: none; color: inherit; font: inherit; font-size: 16px; }
+.dv-voice-keys { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 
 /* Courses -------------------------------------------------------------------- */
 .dv-list-name { padding: 20px 12px 6px; color: var(--sx-ink-muted); font-size: var(--sx-text-meta); font-weight: 600; }

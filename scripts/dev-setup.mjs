@@ -22,6 +22,7 @@ import { devHomeDir, devOrigin } from './dev-home.mjs'
 const SETUP_PATH = '/__syntax-dev/setup'
 const COURSES_PATH = '/__syntax-dev/courses/'
 const ABOUT_PATH = '/__syntax-dev/about'
+const VOICE_PATH = '/__syntax-dev/voice'
 
 const shownDir = root => path.join(devHomeDir(root), 'shown')
 const choicesFile = root => path.join(shownDir(root), 'choices.json')
@@ -149,6 +150,22 @@ export function devSetup({ root }) {
         res.setHeader('content-type', 'application/json')
         res.setHeader('cache-control', 'no-store')
         res.end(JSON.stringify(await aboutCopy(root, vite.httpServer)))
+      })
+      // The voice itself (server/voice/serve.py), for trying a sentence with other settings. Nothing of it is kept.
+      vite.middlewares.use(VOICE_PATH, async (req, res) => {
+        res.setHeader('content-type', 'application/json')
+        res.setHeader('cache-control', 'no-store')
+        const answer = (status, text) => { res.statusCode = status; res.end(text) }
+        if (!process.env.VOICE_URL) return answer(404, '{}')
+        if (req.method === 'POST' && !isOwnPage(req)) return answer(403, '{}')
+        try {
+          let text = ''
+          if (req.method === 'POST') for await (const part of req) if ((text += part).length > 20_000) return answer(413, '{}')
+          const said = await fetch(process.env.VOICE_URL, { method: req.method === 'POST' ? 'POST' : 'GET', body: text || undefined, signal: AbortSignal.timeout(60_000) })
+          answer(said.status, await said.text())
+        } catch {
+          answer(502, '{}')
+        }
       })
       vite.middlewares.use(SETUP_PATH, (req, res) => {
         const answer = (status, text = '') => { res.statusCode = status; res.end(text) }

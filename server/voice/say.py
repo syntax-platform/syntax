@@ -14,10 +14,14 @@ RATE = 24000
 FRAME = 0.025
 """Kokoro begins so many frames late by its own count (KPipeline.join_timestamps)."""
 LATE = 3
+"""A question's last stressed syllable begins this many semitones under the sentence's usual pitch, and climbs."""
+BEGINS_LOW = -2
+"""Half frames over which one melody becomes the other, and the pitch in hertz above which a sound has a melody at all."""
+JOINS, VOICED = 8, 60
 STRESS = 'ˈˌ'
 VOWELS = set('AIOQWYaiuæɑɒɔəɛɜɪʊʌᵻɐ')
 MARKS = ',;:—….?!'
-"""What is answered with yes or no rises to the end. What, why and how only lift a little."""
+"""What is answered with yes or no rises to the end. What, why and how come down, as people say them."""
 ASKED = re.compile(r'^(?:\W*(?:and|but|so|now|then|or)\W+)?(?:what|which|who|whose|why|how|where|when)\b|\b(?:what|which|why|how|where|who)\b[^,]*\?\W*$', re.I)
 
 with open(os.path.join(os.path.dirname(__file__), 'profile.json')) as file:
@@ -43,8 +47,9 @@ def with_changes(changes):
 
 
 @torch.no_grad()
-def sound_of(model, phonemes, style, profile, weights, rise):
-    """The sound, and how many frames each phoneme takes. `weights`: the phonemes of each word that has weight."""
+def sound_of(model, phonemes, style, profile, weights, rises):
+    """The sound, and how many frames each phoneme takes. `weights`: the phonemes of each word that has weight.
+    `rises`: how many semitones over its usual pitch it ends, or 0 to leave it alone."""
     known = [(at, model.vocab[p]) for at, p in enumerate(phonemes) if p in model.vocab]
     ids = torch.LongTensor([[0, *[one for _, one in known], 0]]).to(model.device)
     token = {at: n + 1 for n, (at, _) in enumerate(known)}
@@ -61,7 +66,8 @@ def sound_of(model, phonemes, style, profile, weights, rise):
         for at in word:
             if phonemes[at] in VOWELS and at in token:
                 frames[token[at]] *= profile['weight']['longer']
-    frames = torch.round(frames).clamp(min=1)
+    # Rounded along the way and not one by one, or a slower voice would be hardly slower.
+    frames = torch.diff(torch.round(torch.cumsum(frames, 0)), prepend=torch.zeros(1)).clamp(min=1)
     for at, p in enumerate(phonemes):
         last = at == max(token, default=0)
         if p in MARKS and at in token and not last:
@@ -74,7 +80,7 @@ def sound_of(model, phonemes, style, profile, weights, rise):
     path[torch.repeat_interleave(torch.arange(ids.shape[1]), frames), torch.arange(path.shape[1])] = 1
     path = path.unsqueeze(0)
     pitch, loud = model.predictor.F0Ntrain(d.transpose(-1, -2) @ path, tone)
-    ends = torch.cumsum(frames, 0) * 2
+    ends = ((torch.cumsum(frames, 0) - min(LATE, int(frames[0]))) * 2).clamp(min=0)
     half = lambda at: (int(ends[token[at] - 1]), int(ends[token[at]]))
 
     lift = np.zeros(pitch.shape[-1])
@@ -85,14 +91,22 @@ def sound_of(model, phonemes, style, profile, weights, rise):
             shape = np.sin(np.linspace(0, np.pi, z - a + 2))[1:-1]
             lift[a:z] += profile['weight']['higher'] * shape
             loud[:, a:z] += float(np.log(profile['weight']['louder'])) * torch.tensor(shape, dtype=loud.dtype)
-    if rise:
-        spoken = [at for at in token if phonemes[at] in VOWELS]
-        stressed = [at for at in spoken if any(p in STRESS for p in phonemes[max(0, at - 3):at])]
-        if spoken:
-            a, z = half((stressed or spoken)[-1])[0], half(max(at for at in token if phonemes[at] not in MARKS + ' '))[1]
-            lift[a:z] += rise * np.linspace(0, 1, z - a) ** 0.8
-            lift[z:] += rise
     pitch = pitch * torch.tensor(2 ** (lift / 12), dtype=pitch.dtype, device=pitch.device)
+    spoken = [at for at in token if phonemes[at] in VOWELS]
+    if rises and spoken:
+        stressed = [at for at in spoken if any(p in STRESS for p in phonemes[max(0, at - 3):at])]
+        voiced = pitch[0] > VOICED
+        a = half((stressed or spoken)[-1])[0]
+        z = max(a + 2, int(torch.nonzero(voiced).max()) + 1 if voiced.any() else 0)
+        usual = pitch[0][voiced].median() if voiced.any() else 0
+        climb = torch.zeros_like(pitch[0])
+        climb[a:z] = torch.linspace(0, 1, z - a)[: len(climb) - a]
+        goal = usual * 2 ** ((BEGINS_LOW + (rises - BEGINS_LOW) * climb) / 12)
+        # Over its first moments the voice's own melody becomes this one.
+        mine = torch.zeros_like(pitch[0])
+        mine[a:] = 1
+        mine[max(0, a - JOINS):a] = torch.linspace(0, 1, a - max(0, a - JOINS))
+        pitch[0] = torch.where(voiced, pitch[0] * (1 - mine) + goal * mine, pitch[0])
     sounds = model.text_encoder(ids, lengths, mask) @ path
     audio = model.decoder(sounds, pitch, loud, style[:, :128]).squeeze().cpu().numpy()
     return audio, {at: n for at, n in token.items()}, frames.cpu().numpy()
@@ -111,7 +125,7 @@ def say(words, changes=None):
     if not re.search(r'[.!?:,]["\')]*$', text):
         text += '.'
     asks = text.rstrip('"\') ').endswith('?')
-    rise = 0 if not asks else profile['question']['asked' if ASKED.search(text) else 'open']
+    rises = profile['rises'] if asks and not ASKED.search(text) else 0
     pipeline = pipeline_of(profile['voice'])
     pack = pipeline.load_voice(profile['voice'])
     sound, times, off, cursor = [], [], 0.0, 0
@@ -129,7 +143,7 @@ def say(words, changes=None):
                     mine.append((found, cursor, range(at, min(at + size, len(phonemes)))))
             at += size + (1 if token.whitespace else 0)
         weights = [[p for a, z, where in mine if a < spans[word][1] and z > spans[word][0] for p in where] for word in heavy]
-        audio, places, frames = sound_of(pipeline.model, phonemes, pack[len(phonemes) - 1], profile, [w for w in weights if w], rise if n == len(parts) - 1 else 0)
+        audio, places, frames = sound_of(pipeline.model, phonemes, pack[len(phonemes) - 1], profile, [w for w in weights if w], rises if n == len(parts) - 1 else 0)
         ends = np.cumsum(frames) - min(LATE, frames[0])
         for a, z, where in mine:
             inside = [places[p] for p in where if p in places]
