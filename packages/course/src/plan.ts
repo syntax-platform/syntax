@@ -243,7 +243,7 @@ export const planFixes = {
   'plan-uses-untaught': 'Add a step before it that teaches it: "shown", then "together". What the grade before taught too: never assume it.',
   'plan-no-from': 'Send "from": what the grade before taught that this course needs: "Grade 9: plotting points, slope, y = mx + b." Each of them is shown once and done together where it is first needed, and never said to be known.',
   'plan-goal-vague': 'Make "goal" a question their unit test would ask, with its numbers: "Write the equation of $y = x^2$ moved 3 left and 4 down."',
-  'plan-no-job': 'Send "job": the one thing the whole course builds or works out, in one sentence: "A playlist app that keeps, counts and plays songs."',
+  'plan-no-job': 'Send "job": the one thing the whole course builds or works out, all of what they asked for, in one sentence from its start to where it stops: "A playlist app that shuffles the songs at random, plays them one after another, and stops after the last."',
 } as const
 type PlanCode = keyof typeof planFixes
 
