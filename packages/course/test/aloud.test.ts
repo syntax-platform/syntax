@@ -23,6 +23,7 @@ describe('what a voice says of a lesson', () => {
     ['What is sin 30°? It is no sin.', 'What is sine of 30 degrees?', 'It is no sin.'],
     ['180° − 30° = 150°', '180 degrees minus 30 degrees equals 150 degrees'],
     ['cos²θ is √2/2, or ½.', 'cosine squared of theta is the square root of 2 over 2, or one half.'],
+    ['Use `if`/`elif`/`else` and `a`+`b`.', 'Use if, el if, else and a plus b.'],
     ['sin(30°) is 0.5.', 'sine of 30 degrees is 0.5.'],
     ['At 2m + b it is 3m long.', 'At 2 m plus b it is 3 metres long.'],
     ['$y = 2(\\mark{2}) + 1$', 'y equals 2 times 2 plus 1'],

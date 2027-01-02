@@ -9,6 +9,7 @@ import { inWords, LABS, optionsOf, PARTS, SETTINGS, startOf, type ChoiceId, type
 import { logError } from '../../log'
 import { chooseHere, putAllBack, useSetupChanges, valueHere } from '../choicesHere'
 import { devSetup } from '../devSetup'
+import { Voice } from './Voice'
 
 /** The list `npm run dev:set` prints, in the order a person looks for them. */
 export const CHOICES = [
@@ -74,6 +75,7 @@ export function Setup({ id: asked }: { id: string | null }) {
           </div>
         </section>
       ))}
+      <Voice />
     </div>
   )
 }

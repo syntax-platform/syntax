@@ -31,6 +31,8 @@ export function wordAloud(word: string, before = '', next = ''): string {
   const plain = word.replace(/[\u2060\u201c\u201d"()]/g, '').replace(/[\u2018\u2019]/g, "'")
   const sign = ALONE[plain]
   // A dash between words is a breath, and between numbers it takes away.
+  // Between two bits of code it touches both: `if`/`else`.
+  if (sign && !before && !next) return plain === '/' ? ', ' : ` ${sign} `
   if (sign) return sign === 'minus' && !AN_AMOUNT.test(before) ? '\u2014' : sign
   if (TURNS[plain] && /^\(?[-−]?[\dθαβ]|^[A-Za-z][.,?]?$/.test(next)) return `${TURNS[plain]} of`
   const unit = UNIT.exec(plain)
