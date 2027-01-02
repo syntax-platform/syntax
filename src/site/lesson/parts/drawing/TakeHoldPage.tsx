@@ -14,7 +14,7 @@ export function TakeHoldPage({ page, context }: { page: PageDoc; context: PageCo
       <Question text={input.prompt} />
       <div className="sx-lesson-view sx-part">
         <DrawingView picture={input.picture} doing={(answer.value as Doing | undefined) ?? beginDoing(input.picture)} look={look} locked={look === 'right' || look === 'shown'}
-          cue={() => cue?.('select')} onDo={value => setAnswer({ value, evaluation: 'unsubmitted' })} />
+          cue={cue} onDo={value => setAnswer({ value, evaluation: 'unsubmitted' })} />
       </div>
     </div>
   )

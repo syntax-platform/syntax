@@ -11,7 +11,7 @@
   margin-block: auto;
 }
 .sx-plane { position: relative; z-index: 1; height: var(--tall); }
-.sx-layer, .sx-hold-layer { position: absolute; inset: 0; pointer-events: none; }
+.sx-layer { position: absolute; inset: 0; pointer-events: none; }
 .sx-layer > * { position: absolute; left: 0; bottom: 0; }
 .sx-rule { position: absolute; left: 0; right: 0; bottom: calc(var(--p) * 100%); height: 1px; background: var(--sx-tint-3); }
 .sx-rule[data-goal] { height: 2px; margin-bottom: -0.5px; background: var(--sx-ink); }
@@ -25,15 +25,11 @@
 .sx-under-name { position: absolute; inset: 58px 0 auto; margin: 0; font-size: var(--read); line-height: 26px; font-weight: 500; color: var(--sx-ink-muted); text-align: center; }
 .sx-under:has(.sx-under-name) { height: 86px; }
 
-/* ---- The handle: it hangs under the number it stands at, so a finger never covers what it moves ---- */
-.sx-hold-layer > .sx-hold { position: absolute; left: 0; top: 0; margin: 0 0 0 -32px; pointer-events: auto; cursor: grab; touch-action: none; outline: none; -webkit-tap-highlight-color: transparent; }
-.sx-hold-layer > .sx-hold:active { cursor: grabbing; }
-.sx-hold-layer > .sx-hold[data-locked] { cursor: default; }
-.sx-hold:focus-visible .sx-grip i { outline: 3px solid var(--draw-one); outline-offset: 6px; }
-
-.sx-scene[data-mark='right'] .sx-grip { --draw-one: var(--sx-right-face); --draw-one-side: var(--sx-right-side); }
-.sx-scene[data-mark='wrong'] .sx-grip { --draw-one: var(--draw-again); --draw-one-side: var(--draw-again-side); --draw-one-ink: var(--draw-again-ink); }
-.sx-scene[data-mark='shown'] .sx-grip { --draw-one: var(--draw-ink); --draw-one-side: var(--draw-ink); }
+/* The handle hangs under the number it stands at, so a finger never covers what it moves. */
+.sx-under .sx-hand { margin-top: 0; --handle: var(--draw-one); }
+.sx-scene[data-mark='right'] .sx-hand { --draw-one: var(--sx-right-line); }
+.sx-scene[data-mark='wrong'] .sx-hand { --draw-one: var(--draw-again); }
+.sx-scene[data-mark='shown'] .sx-hand { --draw-one: var(--draw-ink); }
 
 /* ---- The sums ---- */
 .sx-sums { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0 48px; }

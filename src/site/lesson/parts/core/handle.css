@@ -1,0 +1,25 @@
+/* The one handle (Handle.tsx). Its colour is that of what it moves: `--line`, or the blue of every picture. */
+:root { --handle-wide: 40px; --handle-disc: #fff; --handle-edge: rgb(15 20 40 / 9%); --handle-shade: rgb(15 20 40 / 20%); }
+:root[data-theme='dark'] { --handle-disc: #4a4f5d; --handle-edge: rgb(255 255 255 / 14%); --handle-shade: rgb(0 0 0 / 46%); }
+
+/* The room for a finger. */
+.sx-hand { --handle: var(--line, var(--draw-one, var(--sx-accent))); position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; pointer-events: auto; cursor: grab; outline: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.sx-hand:focus-visible { outline: none; }
+.sx-hand[data-held] { z-index: 1; cursor: grabbing; }
+.sx-hand[data-locked] { cursor: default; }
+
+.sx-handle { --heart: 0.68; --disc: 1; display: grid; width: var(--handle-wide); height: var(--handle-wide); transition: transform 130ms cubic-bezier(0.22, 1, 0.36, 1); }
+.sx-handle > * { grid-area: 1 / 1; place-self: center; }
+.sx-handle b { width: 100%; height: 100%; border-radius: 50%; background: var(--handle-disc); box-shadow: 0 0 0 1px var(--handle-edge), 0 2px 7px var(--handle-shade); transform: scale(var(--disc)); transition: transform 220ms cubic-bezier(0.3, 1.5, 0.5, 1), opacity 160ms ease; }
+.sx-handle i { width: 30px; height: 30px; border-radius: 50%; background: var(--handle); transform: scale(var(--heart)); transition: transform 320ms cubic-bezier(0.3, 1.7, 0.5, 1), background-color 160ms ease; }
+.sx-handle svg { width: 100%; height: 100%; fill: none; stroke: var(--handle); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; transition: opacity 110ms ease, stroke 160ms ease; }
+
+@media (hover: hover) { :is(.sx-hand, .sx-slider-track):hover .sx-handle { --heart: 0.8; } }
+:is(.sx-hand, .sx-slider-hand)[data-held][data-held] .sx-handle { --heart: 1; --disc: 1.08; transition: none; }
+:is(.sx-hand, .sx-slider-hand)[data-held] .sx-handle svg { opacity: 0; }
+:is(.sx-hand, .sx-slider-hand)[data-held] .sx-handle i { transition-duration: 240ms, 160ms; }
+:is(.sx-hand:focus-visible, .sx-slider-track:not([data-by-hand]) input:focus-visible ~ .sx-slider-hand) .sx-handle b { outline: 3px solid var(--handle); outline-offset: 3px; }
+/* Checked: where it stands, and nothing to take hold of. */
+:is(.sx-hand, .sx-slider-hand)[data-locked][data-locked] .sx-handle { --heart: 0.6; --disc: 0.5; }
+:is(.sx-hand, .sx-slider-hand)[data-locked] .sx-handle :is(b, svg) { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .sx-handle, .sx-handle * { transition: none !important; } }

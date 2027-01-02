@@ -4,7 +4,6 @@
 .sx-plot-page { display: flex; flex-direction: column; gap: var(--lesson-between); }
 .sx-plot {
   --plot-one: var(--draw-one);
-  --plot-disc: rgb(255 255 255 / 92%);
   --draw-two: #d9601a;
   --draw-line: 2.5px;
   --draw-frame: 1.5px;
@@ -19,7 +18,6 @@
   font-weight: 400;
 }
 :root[data-theme='dark'] .sx-plot {
-  --plot-disc: rgb(70 74 86 / 92%);
   --draw-two: #ff9d57;
   --plot-teal: #61c4b8;
   --plot-orange: #ffa552;
@@ -108,20 +106,6 @@
 .sx-plot-stops [data-target] { fill: var(--plot-one); }
 
 .sx-plot-hands { position: absolute; inset: 0; pointer-events: none; }
-.sx-plot-hand { position: absolute; top: -32px; left: -32px; display: grid; place-items: center; width: 64px; height: 64px; pointer-events: auto; cursor: grab; outline: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
-/* The handle has a ring of its own. */
-.sx-plot .sx-plot-hand:focus-visible { outline: none; }
-.sx-plot-hand[data-held] { z-index: 1; cursor: grabbing; }
-.sx-plot-hand b { grid-area: 1 / 1; width: 46px; height: 46px; border-radius: 99px; background: var(--plot-disc); box-shadow: 0 0 0 1px rgb(15 20 40 / 5%), 0 2px 5px rgb(15 20 40 / 12%), 0 6px 18px rgb(15 20 40 / 16%); transition: transform 180ms cubic-bezier(0.3, 1.4, 0.5, 1); }
-/* What only goes one way says so: a capsule along that way, with an arrow at either end. */
-.sx-plot-hand:not([data-way='both']) b { width: 56px; height: 30px; }
-.sx-plot-hand svg { display: block; width: 100%; height: 100%; fill: none; stroke: var(--line, var(--draw-one)); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; transition: stroke 300ms ease; }
-.sx-plot-hand[data-held] b { transform: scale(1.06); }
-.sx-plot-hand i { grid-area: 1 / 1; z-index: 1; width: 30px; height: 30px; border-radius: 50%; background: var(--line, var(--draw-one)); transform: scale(0.4); transition: transform 350ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 300ms ease; }
-.sx-plot-hand[data-held] i { transform: scale(1.05); }
-.sx-plot-hand:not([data-way='both']) i { transform: scale(0.34); }
-.sx-plot-hand:not([data-way='both'])[data-held] i { transform: scale(0.52); }
-.sx-plot-hand:focus-visible b { outline: 3px solid var(--draw-one); outline-offset: 2px; }
 
 /* Points to choose from. The button is as wide as a finger, and what is seen of it is small. */
 .sx-plot-pick { position: absolute; display: grid; place-items: center; width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0; border: 0; border-radius: 50%; background: none; pointer-events: auto; cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; --face: var(--plot-one); }
@@ -180,7 +164,7 @@
 .sx-plot[data-mark='right']:not([data-figure]) [data-moves] { --line: var(--sx-right-line); }
 .sx-plot[data-mark='wrong']:not([data-figure]) [data-moves] { --line: var(--draw-again); }
 .sx-plot[data-mark='wrong']:not([data-figure]) .sx-plot-labels text { fill: var(--sx-ink); }
-.sx-plot[data-mark='wrong'] .sx-plot-hand { --draw-one: var(--draw-again); --draw-one-side: var(--draw-again-side); --draw-one-ink: var(--draw-again-ink); }
+.sx-plot[data-mark='wrong'] .sx-hand.sx-hand { --line: var(--draw-again); }
 .sx-plot[data-mark='shown']:not([data-figure]) [data-moves] { --line: var(--sx-ink); }
 .sx-plot[data-mark='right'] .sx-plot-point:is([data-met], [data-moves]) .sx-plot-dot { fill: var(--sx-right-line); animation: sx-plot-land 420ms cubic-bezier(0.2, 1.4, 0.36, 1); }
 .sx-plot[data-mark='shown'] .sx-plot-point[data-moves] .sx-plot-dot { fill: var(--sx-ink); }
@@ -238,7 +222,7 @@
 /* The sides are drawn by themselves, each in its colour. */
 .sx-plot[data-figure] .sx-plot-line[data-shape='polygon'][data-color='gray'] { display: none; }
 .sx-plot[data-figure] .sx-plot-fill[data-color='gray'] { fill-opacity: 0.1; }
-.sx-plot[data-met] .sx-plot-hand { --line: var(--sx-right-line); }
+.sx-plot[data-met] .sx-hand.sx-hand { --line: var(--sx-right-line); }
 
 /* A plane as large as a computer's page has numbers to match. */
 @media (min-width: 1200px) and (min-height: 800px) { .sx-plot { --draw-number: 21px; } }
@@ -255,8 +239,6 @@
 .sx-plot:where([data-quiet]) .sx-plot-fill { fill-opacity: 0.1; }
 .sx-plot:where([data-quiet]) .sx-plot-line[data-shape='polygon'] { stroke-width: 2; }
 .sx-plot:where([data-quiet]) .sx-plot-line[data-shape='segment'] { stroke-width: 3; }
-.sx-plot:where([data-quiet]) .sx-plot-hand b { width: 38px; height: 38px; box-shadow: 0 0 0 1px rgb(15 20 40 / 6%), 0 2px 8px rgb(15 20 40 / 14%); }
-.sx-plot:where([data-quiet]) .sx-plot-hand:not([data-way='both']) b { width: 48px; height: 26px; }
 /* The same on a computer, a size up. */
 @media (min-width: 1000px) and (min-height: 501px) {
   .sx-plot:where([data-quiet]) { --draw-number: 17px; --draw-grid: 1px; }
@@ -264,8 +246,6 @@
   .sx-plot:where([data-quiet]) .sx-plot-axes .sx-plot-arrow { fill: var(--sx-ink-muted); }
   .sx-plot:where([data-quiet]) .sx-plot-numbers text { font-size: 14px; }
   .sx-plot:where([data-quiet]) .sx-plot-numbers .sx-plot-axis-name { font-size: 16px; }
-  .sx-plot:where([data-quiet]) .sx-plot-hand b { width: 44px; height: 44px; }
-  .sx-plot:where([data-quiet]) .sx-plot-hand:not([data-way='both']) b { width: 54px; height: 28px; }
 }
 
 /* The first line that is typed comes in, and the next ones are the same line turning. */
@@ -277,7 +257,6 @@
 .sx-plot[data-judged='again'] .sx-plot-line[data-typed][data-typed][data-typed] { --line: var(--draw-again); }
 .sx-plot[data-judged='right'] .sx-plot-line[data-typed][data-typed][data-typed] { --line: var(--sx-right-line); }
 
-/* The sliders (core/slider.css) carry the same handle as the plane. */
 .sx-plot-sliders { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px 36px; width: 100%; align-self: center; }
 
 @media (min-width: 640px) {
@@ -348,12 +327,7 @@
   .sx-plot-page .sx-plot-axis[data-axis='y'] { margin-bottom: calc(var(--tight) * -0.4px); }
   .sx-plot-page .sx-plot-key { margin-top: calc(8px - var(--tight) * 0.4px); line-height: calc(1.3 - var(--tight) * 0.01); row-gap: 0; }
   .sx-plot-page .sx-plot-sliders:not([data-short]) .sx-slider-row { margin-block: calc(var(--tight) * -0.4px) calc(var(--tight) * -1.2px); }
-  .sx-plot-sliders[data-short] .sx-slider { --hand: 40px; }
-  .sx-plot-sliders[data-short] .sx-slider-row { margin-block: -6px; }
-  /* Lower, so two handles over each other never touch. */
-  .sx-plot-sliders[data-short] .sx-slider-hand { top: 9px; }
-  .sx-plot-sliders[data-short] .sx-slider-hand i { height: 30px; border-radius: 12px; }
-  .sx-plot-sliders[data-short] .sx-slider-hand i::before { top: 8px; }
+  .sx-plot-sliders[data-short] .sx-slider-row { margin-block: -4px; }
 }
 
 /* A small phone with its browser's bars leaves the height to the picture. */

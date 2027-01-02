@@ -2,12 +2,13 @@
 // each stop. Between stops a spring moves layers as big as the drawing, by transform alone.
 import { useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { labelOf, resultsAt, sayValue, stopsOfControl, type ChangeAndSeeControl, type ChangeAndSeeInput, type Setting } from '@syntax-platform/course'
+import type { PageContext } from '../../../course/pageTypes'
 import { Rich } from '../core/Rich'
 import { useSway, type Feel } from '../core/useSway'
 import { useSheet } from '../drawing/hand'
+import { Hold } from '../drawing/Hold'
 import { Line, type Marked } from '../figures/line/Line'
 import { Ruler } from '../figures/Ruler'
-import { Hold } from './Hold'
 import { ruler, type Amount, type Scene } from './scenes'
 import { signAfter, sumOf } from './sums'
 import './scene.css'
@@ -15,7 +16,7 @@ import './scene.css'
 const FOLLOW: Feel = [900, 58]
 const TINTS = ['var(--draw-one)', 'var(--draw-two)', 'var(--draw-ink)'] as const
 
-interface Shown { input: ChangeAndSeeInput; setting: Setting; results: Setting; locked: boolean; onSet(name: string, value: number): void; mark?: string }
+interface Shown { cue?: PageContext['cue']; input: ChangeAndSeeInput; setting: Setting; results: Setting; locked: boolean; onSet(name: string, value: number): void; mark?: string }
 type Of<K extends Scene['is']> = Shown & { scene: Extract<Scene, { is: K }> }
 type Layer = RefObject<HTMLElement | null>
 
@@ -30,6 +31,20 @@ function along(table: readonly number[], part: number): number {
 const toldGoals = (goals: readonly number[], prompt: string, mark?: string) =>
   goals.filter(goal => mark === 'right' || mark === 'shown' || new RegExp(`(?:^|[^\\d.])${String(Math.abs(goal)).replace('.', '\\.')}(?![\\d]|\\.\\d)`).test(prompt.replace(/,(?=\d{3})/g, '')))
 const shared = (stops: readonly number[]) => Math.max(1, stops.length - 1)
+
+/** The handle under a line. It stands at one of `places`, each 0 to 1 along it. */
+function HoldAlong({ places, at, onHold, onMove, ...rest }: { places: readonly number[]; at: number; label: string; says: string; locked: boolean; cue: Shown['cue']; onHold(part: number | null): void; onMove(stop: number): void }) {
+  const [layer, sheet] = useSheet()
+  const wide = sheet?.w ?? 0
+  const last = shared(places)
+  /** The stops are as far from each other as their numbers are. */
+  const read = ({ x }: { x: number }) => ({ stop: last * (x / (wide || 1) - places[0]!) / (places[last]! - places[0]! || 1) })
+  return (
+    <div className="sx-layer" ref={layer}>
+      <Hold {...rest} way="x" at={{ x: places[at]! * wide, y: 0 }} stops={{ stop: { min: 0, max: last, step: 1 } }} values={{ stop: at }} read={read} onDraw={({ stop }) => onHold(stop! / last)} onRelease={() => onHold(null)} onChange={({ stop }) => onMove(stop!)} />
+    </div>
+  )
+}
 
 function useStops(input: ChangeAndSeeInput, control: ChangeAndSeeControl, setting: Setting) {
   const stops = stopsOfControl(control) as number[]
@@ -70,7 +85,7 @@ function Edge({ at, top, unit, goals, share }: { at: readonly number[]; top: num
 /** Every stop has a tick, until there are too many to tell apart. */
 const tickOf = (step: number, count: number) => step * ([1, 2, 5, 10, 20].find(part => count % part === 0 && count / part <= 40) ?? 1)
 
-function Lines({ scene, input, setting, results, locked, onSet, mark }: Of<'lines'>) {
+function Lines({ scene, input, setting, results, locked, onSet, mark, cue }: Of<'lines'>) {
   const { by, lines } = scene
   const { stops, at, of } = useStops(input, by, setting)
   const { high: top, at: marks } = ruler(0, scene.high * 1.04, 5)
@@ -81,7 +96,6 @@ function Lines({ scene, input, setting, results, locked, onSet, mark }: Of<'line
   const share = (pixels: number, least: number) => Math.max(least, sheet ? pixels / sheet.h : 0)
   const [far, setFar] = useState(at)
   if (at > far) setFar(at)
-  const hand = useRef<HTMLDivElement>(null)
   const values = useRef<HTMLDivElement>(null)
   const post = useRef<HTMLSpanElement>(null)
   const rise = useRef<HTMLElement>(null)
@@ -91,7 +105,6 @@ function Lines({ scene, input, setting, results, locked, onSet, mark }: Of<'line
   const last = shared(stops)
   const follow = useSway(at / last, FOLLOW, part => {
     const heights = tables.map(table => along(table, part))
-    move(hand, part, 0)
     move(post, part, 0)
     move(values, part, 0)
     if (rise.current) rise.current.style.transform = `scaleY(${Math.max(0, ...heights)})`
@@ -114,7 +127,7 @@ function Lines({ scene, input, setting, results, locked, onSet, mark }: Of<'line
         <Edge at={marks} top={top} unit={lines[0]!.unit} goals={goals} share={share} />
         <Ruler low={stops[0]!} high={stops.at(-1)!} step={tickOf(by.step ?? 1, last)} now={stops[at]!} under={(
           <div className="sx-under">
-            <Hold way="x" places={stops.map((_, i) => i / last)} at={at} label={labelOf(by)} says={sayValue(stops[at]!, by.unit)} locked={locked} layer={hand} onHold={follow} onMove={stop => onSet(by.name, stops[stop]!)} />
+            <HoldAlong places={stops.map((_, i) => i / last)} at={at} label={labelOf(by)} says={sayValue(stops[at]!, by.unit)} locked={locked} cue={cue} onHold={follow} onMove={stop => onSet(by.name, stops[stop]!)} />
             <p className="sx-under-name"><Rich text={labelOf(by)} />{by.unit ? ` (${by.unit})` : ''}</p>
           </div>
         )}>
@@ -145,7 +158,7 @@ function Lines({ scene, input, setting, results, locked, onSet, mark }: Of<'line
 }
 
 /** So far from a place, along a line. The step is a solid piece that is pulled longer or shorter, and what is asked for is a gap. */
-function Walk({ scene, input, setting, results, locked, onSet, mark }: Of<'walk'>) {
+function Walk({ scene, input, setting, results, locked, onSet, mark, cue }: Of<'walk'>) {
   const { by, from, way, to } = scene
   const { stops, at, of } = useStops(input, by, setting)
   const step = by.step ?? 1
@@ -155,13 +168,11 @@ function Walk({ scene, input, setting, results, locked, onSet, mark }: Of<'walk'
   const ends = of(to.name).map(place)
   const start = place(from)
   const goals = toldGoals(scene.goals, input.prompt, mark)
-  const hand = useRef<HTMLDivElement>(null)
   const right = useRef<HTMLElement>(null)
   const left = useRef<HTMLElement>(null)
   const middle = useRef<HTMLSpanElement>(null)
   const follow = useSway(at / shared(stops), FOLLOW, part => {
     const now = along(ends, part)
-    move(hand, now, 0)
     move(middle, (now + start) / 2, 0)
     // Two pieces lie ready under the place it starts from, one to each side, and one of them is pulled out.
     if (right.current) right.current.style.transform = `translateX(${(Math.max(0, now - start) / (1 - start || 1) - 1) * 100}%)`
@@ -180,7 +191,7 @@ function Walk({ scene, input, setting, results, locked, onSet, mark }: Of<'walk'
       </p>
       <Line low={low} high={high} step={count <= 40 ? step : marks[1]! - marks[0]!} marks={[...new Set([from, ...goals])].filter(one => one !== value).map((one): Marked => ({ at: one })).concat({ at: value, look: mark === 'right' ? 'right' : mark === 'wrong' ? 'again' : 'asked', bare: true })} under={(
         <div className="sx-under">
-          <Hold way="x" places={ends} at={at} label={labelOf(by)} says={`${sayValue(change, by.unit)}, ${labelOf(to)} ${sayValue(value, to.unit)}`} locked={locked} layer={hand} onHold={follow} onMove={stop => onSet(by.name, stops[stop]!)} />
+          <HoldAlong places={ends} at={at} label={labelOf(by)} says={`${sayValue(change, by.unit)}, ${labelOf(to)} ${sayValue(value, to.unit)}`} locked={locked} cue={cue} onHold={follow} onMove={stop => onSet(by.name, stops[stop]!)} />
         </div>
       )}>
         <div className="sx-walk-room sx-part">

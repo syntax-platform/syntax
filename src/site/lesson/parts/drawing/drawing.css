@@ -1,7 +1,7 @@
 /* A drawing. Its lines, numbers and colours are the hand's (figures/hand.css). */
 .sx-draw { --frame: var(--draw-frame, var(--draw-side, 3px)); position: relative; width: 100%; margin: 0; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 .sx-draw svg { display: block; overflow: visible; }
-:where(.sx-draw :is(path, line, circle, rect, polygon, polyline):not(.sx-grip *)) { fill: none; stroke: none; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+:where(.sx-draw :is(path, line, circle, rect, polygon, polyline):not(.sx-handle *)) { fill: none; stroke: none; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .sx-draw .d-line { stroke: var(--c, var(--draw-ink)); stroke-width: var(--draw-line); }
 .sx-draw .d-frame { stroke: var(--c, var(--draw-ink)); stroke-width: var(--frame); }
 .sx-draw .d-grid { stroke: color-mix(in srgb, var(--sx-ink-muted) 46%, var(--sx-bg)); stroke-width: var(--draw-grid); }
@@ -49,21 +49,20 @@
 .sx-draw[data-look='right'] .c-answer { --c: var(--sx-right-line); --soft: var(--sx-right-tint); --side: color-mix(in srgb, var(--sx-right-line), #000 30%); }
 .sx-draw .c-answer, .sx-draw .c-answer * { transition: fill 200ms ease, stroke 200ms ease; }
 
-.sx-hold { position: absolute; left: 0; top: 0; width: 64px; height: 64px; margin: -32px 0 0 -32px; touch-action: none; cursor: grab; outline: none; will-change: transform; }
-.sx-hold[data-held] { cursor: grabbing; }
-.sx-hold[aria-disabled] { cursor: default; }
-/* After a check the key is a dot in the answer's colour: where it stands, and nothing to press. */
-.sx-draw[data-look='again'] .sx-hold { --draw-one: var(--sx-again-line); --draw-one-side: transparent; }
-.sx-draw[data-look='right'] .sx-hold { --draw-one: var(--sx-right-line); --draw-one-side: transparent; }
-.sx-hold[data-settled] .sx-grip i { transform: scale(0.42); border-radius: 50%; }
+.sx-held-thing { position: absolute; left: 0; top: 0; touch-action: none; cursor: grab; outline: none; will-change: transform; }
+.sx-held-thing[data-held] { cursor: grabbing; }
+.sx-held-thing[aria-disabled] { cursor: default; }
+/* After a check it has the answer's colour. */
+.sx-draw[data-look='again'] :is(.sx-hand, .sx-held-thing) { --draw-one: var(--sx-again-line); }
+.sx-draw[data-look='right'] :is(.sx-hand, .sx-held-thing) { --draw-one: var(--sx-right-line); }
 .d-way { position: absolute; width: 10px; height: 18px; opacity: 0.9; transition: opacity 160ms ease; pointer-events: none; }
 .d-way path { stroke: var(--draw-one); stroke-width: 3px; }
 .d-way[data-side='x1'] { left: 100%; top: 50%; margin: -9px 0 0 2px; }
 .d-way[data-side='x-1'] { right: 100%; top: 50%; margin: -9px 2px 0 0; transform: scaleX(-1); }
 .d-way[data-side='y1'] { left: 50%; top: 100%; margin: 0 0 0 -5px; transform: rotate(90deg); }
 .d-way[data-side='y-1'] { left: 50%; bottom: 100%; margin: 0 0 0 -5px; transform: rotate(-90deg); }
-.sx-hold:is([data-held], [data-settled], [aria-disabled]) .d-way { opacity: 0; }
-.sx-hold[data-self]:focus-visible { border-radius: 18px; box-shadow: 0 0 0 3px var(--draw-one); }
+.sx-held-thing:is([data-held], [aria-disabled]) .d-way { opacity: 0; }
+.sx-held-thing:focus-visible { border-radius: 18px; box-shadow: 0 0 0 3px var(--draw-one); }
 .d-lift { transform-box: fill-box; transform-origin: 50% 100%; transition: transform 160ms cubic-bezier(0.2, 1.4, 0.36, 1); }
 [data-held] > g > .d-lift { transform: scale(1.07); }
 

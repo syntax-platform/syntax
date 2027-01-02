@@ -8,7 +8,9 @@ import type { AnswerLook, PageAnswer, PageContext } from '../../../course/pageTy
 import { prefersReducedMotion } from '../../../core/theme/reducedMotion'
 import { useDrag } from '../core/drag'
 import { Question } from '../core/Question'
+import { HANDLE } from '../core/Handle'
 import { Slider } from '../core/Slider'
+import { leanOf, stepOf, turnedAt } from '../core/stepping'
 import { Handles, type Hand } from './Handles'
 import { between, canHold, handlesFor, isStraight, placeOf, stopNear, stopsOf } from './grips'
 import { around, firstLine, NEXT, placeLabels, plateOf, widthOf, type Blot, type Label, type Spot } from './labels'
@@ -23,7 +25,7 @@ import { useTyped, type Growth } from './typed'
 import { useSheet } from './useSheet'
 import { blotsOf, byHand, handleName, sampled } from './curves'
 import { numbersOf, type AxisNumber } from './numbers'
-import { leanOf, nearestOn, restAt, slantAt, stepOf, turnedAt } from './ride'
+import { nearestOn, restAt, slantAt } from './ride'
 import { clamp, filledAcross, filledOut, format, isSmall, pathOf, round, ruling, smallFoot, stepsBetween, viewOf, type Even, type View } from './view'
 import { useLowPhone, usePhone } from '../../../ui/useMedia'
 import './plot.css'
@@ -188,12 +190,6 @@ function namesSaid({ points, prompt, caption, hint, wrong }: PlotInput): Set<str
 /** What the learner has put into a line of maths, and the colour of its place there. The side of that length takes it. */
 export type Placed = readonly { says: string; color: 'orange' | 'blue' }[]
 
-/** What a handle covers: a disc, or a capsule along the way it goes. */
-function gripBlots({ x, y, way, turn }: Hand, quiet: boolean): Blot[] {
-  if (way === 'both') return [{ x, y, r: quiet ? 17 : 21, weight: quiet ? 20 : 8 }]
-  const along = ((turn ?? (way === 'y' ? 90 : 0)) * Math.PI) / 180
-  return [-16, 0, 16].map(far => (quiet ? 0.75 : 1) * far).map(far => ({ x: x + far * Math.cos(along), y: y + far * Math.sin(along), r: quiet ? 13 : 18, weight: quiet ? 20 : 8 }))
-}
 
 /** `large` is a graph that has a lesson page to itself, and `fills` one that has the place of a picture. */
 export function Plot({ input, context, large, fills, taps, small, landing, placed, answered: solved, picks, follows }: {
@@ -530,7 +526,7 @@ export function Plot({ input, context, large, fills, taps, small, landing, place
   const offGrip = ({ x, y, turn }: Hand): Spot[] => {
     if (turn === undefined) return []
     const along = (turn * Math.PI) / 180
-    return [26, 32].flatMap((far, i) => [-1, 1].map((side, k): Spot => {
+    return [32, 38].flatMap((far, i) => [-1, 1].map((side, k): Spot => {
       const across = -Math.sin(along) * side
       return { x: x + across * far, y: y + Math.cos(along) * side * far, anchor: Math.abs(across) < 0.4 ? 'middle' : across > 0 ? 'start' : 'end', cost: i * 3 + k - 6 }
     }))
@@ -557,7 +553,7 @@ export function Plot({ input, context, large, fills, taps, small, landing, place
       const grip = grips.find(item => item.id === point.name)
       // A letter the page never mentions comes with the first reply, which speaks of the points by it.
       if (point.name === shown || (calledOf(point) === undefined && (point.drag === 'none' || !checked.length || gripsToStart < 2))) return []
-      return [{ id: `p ${point.name}`, text: calledOf(point) ?? point.name, size, ...(sparse ? { of: { x: sx(drawn[`${point.name}.x`]!), y: sy(drawn[`${point.name}.y`]!) } } : {}), spots: [...offLine(point.name), ...(grip ? [...(quiet ? offGrip(grip) : []), ...around(grip.x, grip.y, quiet ? 32 : 38)] : sparse ? outward(sx(drawn[`${point.name}.x`]!), sy(drawn[`${point.name}.y`]!)) : around(sx(drawn[`${point.name}.x`]!), sy(drawn[`${point.name}.y`]!), 24))] }]
+      return [{ id: `p ${point.name}`, text: calledOf(point) ?? point.name, size, ...(sparse ? { of: { x: sx(drawn[`${point.name}.x`]!), y: sy(drawn[`${point.name}.y`]!) } } : {}), spots: [...offLine(point.name), ...(grip ? [...(quiet ? offGrip(grip) : []), ...around(grip.x, grip.y, quiet ? 34 : 38)] : sparse ? outward(sx(drawn[`${point.name}.x`]!), sy(drawn[`${point.name}.y`]!)) : around(sx(drawn[`${point.name}.x`]!), sy(drawn[`${point.name}.y`]!), 24))] }]
     }),
     ...shapes.filter(item => !still(item)).flatMap(item => item.art.labels),
   ]
@@ -605,7 +601,7 @@ export function Plot({ input, context, large, fills, taps, small, landing, place
   const blots: Blot[] = [
     ...samples.flatMap(blotsOf),
     ...shapes.flatMap(item => item.art.blots.filter(blot => sparse || !blot.quiet)),
-    ...grips.flatMap(grip => gripBlots(grip, quiet)),
+    ...grips.map(({ x, y }) => ({ x, y, r: HANDLE / 2, weight: quiet ? 20 : 8 })),
     ...fixed.map(({ x, y }) => ({ x, y, r: sparse ? 4 : 7, weight: sparse ? 20 : 6 })),
     ...(picks ? input.points.map(({ x, y }) => ({ x: sx(x), y: sy(y), r: 13, weight: 10 })) : []),
     ...badges.map(({ x, y }) => ({ x, y, r: 11, weight: 12 })),
@@ -796,7 +792,7 @@ export function Plot({ input, context, large, fills, taps, small, landing, place
       {bars.length > 0 ? (
         <div className="sx-plot-sliders sx-part" data-short={longest <= SHORT_NAME ? '' : undefined} style={{ '--name': longest } as CSSProperties}>
           {bars.map(slider => (
-            <Slide key={slider.name} slider={slider} value={values[slider.name]!} using={using === slider.name} locked={locked} onSet={onSet} onUse={setUsing} />
+            <Slide key={slider.name} slider={slider} value={values[slider.name]!} using={using === slider.name} locked={locked} cue={cue} onSet={onSet} onUse={setUsing} />
           ))}
         </div>
       ) : null}
@@ -805,11 +801,12 @@ export function Plot({ input, context, large, fills, taps, small, landing, place
 }
 
 /** Drawn again only when its own number changes: React writes an input's name and type anew each time it draws one. */
-const Slide = memo(function Slide({ slider, value, using, locked, onSet, onUse }: {
+const Slide = memo(function Slide({ slider, value, using, locked, cue, onSet, onUse }: {
   slider: PlotInput['sliders'][number]
   value: number
   using: boolean
   locked: boolean
+  cue: PlotContext['cue']
   onSet: (name: string, value: number) => void
   onUse: (name: string | null) => void
 }) {
@@ -823,6 +820,7 @@ const Slide = memo(function Slide({ slider, value, using, locked, onSet, onUse }
       value={value}
       disabled={locked}
       using={using}
+      cue={cue}
       onChange={next => onSet(slider.name, round(next, slider.step))}
       onUse={on => onUse(on ? slider.name : null)}
     />
