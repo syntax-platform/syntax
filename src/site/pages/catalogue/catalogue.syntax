@@ -238,7 +238,7 @@
      "id": "science-simulation-1",
      "kind": "science-simulation",
      "input": {
-      "prompt": "The lens has a focal length of 80 cm. Put the pencil where its image is as tall as the pencil.",
+      "prompt": "The lens has a focal length of 80 cm. Put the arrow where its image is as tall as the arrow.",
       "name": "geometric-optics",
       "screen": "lens",
       "set": {
@@ -247,7 +247,7 @@
        "rays": "principal"
       },
       "steps": [
-       "Work out how far away the pencil has to stand.",
+       "Work out how far from the lens the arrow has to stand.",
        "Drag it there."
       ],
       "goal": {

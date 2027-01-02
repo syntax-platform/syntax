@@ -4,7 +4,7 @@ import { LessonEngine } from '../src/lesson.js'
 import { typesFor } from '../src/offered.js'
 import { tidyPages } from '../src/plan.js'
 import { count, measured, readingsOf, type Inside, type Thing } from '../src/lesson-types/core/simulation/define.js'
-import type { SimulationInput } from '../src/lesson-types/core/simulation/index.js'
+import { controlsOfScreen, type SimulationInput } from '../src/lesson-types/core/simulation/index.js'
 import { ALL_SIMULATIONS, controlsOn, simulationAt, simulationsAbout, SIMULATIONS } from '../src/lesson-types/simulations.js'
 import { goalInWords, meets, missInWords, tidySum } from '../src/lesson-types/core/simulation/goal.js'
 import { inWholes, settle } from '../src/lesson-types/core/simulation/steady.js'
@@ -137,13 +137,15 @@ describe('a simulation is judged by what stands in it', () => {
     expect(inWholes('41.8°', ['glass', true])).toBe('42°')
   })
   it('lets a decimal be typed only where the question has one', () => {
-    const glass = { name: 'bending-light', screen: 'tools', prompt: 'Aim the laser.', steps: ['Turn it.'] }
-    expect(controlsOn({ ...glass, goal: { 'angle-under': 30 } })).toEqual([])
-    expect(controlsOn({ ...glass, goal: { 'angle-under': 25.5 } })).toMatchObject([{ name: 'angle', label: 'Angle of the laser from the dashed line', unit: '°', from: 0, to: 85 }])
+    const { hand, under } = fake(30)
+    const screen = { n: 1, title: 'Laser', opens: '', set: { angle: hand }, tells: { under } }
+    const asked = (wanted: number) => controlsOfScreen(screen, { name: '', prompt: '', steps: [], goal: { under: wanted } })
+    expect(asked(30)).toEqual([])
+    expect(asked(25.5)).toEqual([{ name: 'angle', label: 'Angle', unit: '', from: 0, to: 85 }])
     // PhET keeps the points of a line on whole numbers, so a slope of 1.5 is reached by hand.
-    expect(controlsOn({ ...glass, name: 'graphing-lines', screen: 'slope', goal: { slope: 1.5 } })).toEqual([])
-    const { 'angle-under': under } = ALL_SIMULATIONS['bending-light']!.screens.tools!.tells!
-    expect([25.37, 25.49].map(now => meets(under!, 25.5, now))).toEqual([false, true])
+    expect(controlsOn({ prompt: 'Turn it.', steps: ['Turn it.'], name: 'graphing-lines', screen: 'slope', goal: { slope: 1.5 } })).toEqual([])
+    const { 'angle-under': inGlass } = ALL_SIMULATIONS['bending-light']!.screens.tools!.tells!
+    expect([25.37, 25.49].map(now => meets(inGlass!, 25.5, now))).toEqual([false, true])
   })
   it('puts what has to change under a drawing that stands alone, because PhET has no buttons there', () => {
     const bench = { name: 'geometric-optics', prompt: 'Where is it?', steps: ['Drag the arrow.'] }

@@ -70,6 +70,12 @@ export const isSo = (says: Said, look: Look<boolean>) => onOff(says, NOTHING, lo
 /** The page's own colours, as they are now, each a colour as PhET keeps one: what is under the picture, its lines, its quiet lines, and the two that stand out. */
 export const COLOURS = ['paper', 'ink', 'quiet', 'one', 'two'] as const
 export type Colours = Readonly<Record<(typeof COLOURS)[number], string>>
+const made = new WeakMap<object, { fill: Program; stroke: Program }>()
+/** The colours PhET gave a part before we dressed it, so that it can be dressed again when the page turns light or dark. */
+export function asMade(part: Program): { fill: Program; stroke: Program } {
+  if (!made.has(part)) made.set(part, { fill: part.fill, stroke: part.stroke })
+  return made.get(part)!
+}
 export interface Box { left: number; top: number; right: number; bottom: number }
 
 /** PhET's drawing by itself, as large as the picture and in our colours. Its panels, buttons and bar are not there: what a

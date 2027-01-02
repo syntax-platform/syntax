@@ -182,7 +182,7 @@ export function SimulationPage({ input, context }: { input: SimulationInput; con
 
   const credit = (
     <figcaption className="sx-simulation-credit">
-      <a href="https://phet.colorado.edu" target="_blank" rel="noreferrer">PhET</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>{alone && ' · Restyled'}
+      <a href="https://phet.colorado.edu" target="_blank" rel="noreferrer">PhET</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer" aria-label="CC BY 4.0">CC</a>
     </figcaption>
   )
   return (

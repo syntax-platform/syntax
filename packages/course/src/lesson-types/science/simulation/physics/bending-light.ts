@@ -1,4 +1,4 @@
-import { count, counted, isSo, measured, oneOf, onOff, type Inside, type Simulation } from '../../../core/simulation/define.js'
+import { asMade, count, counted, isSo, measured, oneOf, onOff, type Inside, type Simulation, type Stage } from '../../../core/simulation/define.js'
 
 const MATERIALS = { air: 'Air', water: 'Water', glass: 'Glass' }
 /** PhET keeps its materials in the list under each box. */
@@ -25,6 +25,36 @@ const numbers = ({ parts }: Inside) => parts(part => /\d\.\d.*°/.test(String(pa
 const NANOMETRE = 1e-9
 const colour = count(380, 700, 'the wavelength (650 is red, 530 green, 450 blue)', ({ model }, nm) => { model.laser.wavelengthProperty.value = nm * NANOMETRE }, { look: ({ model }) => model.laser.wavelengthProperty.value / NANOMETRE, unit: ' nm', near: 10 })
 
+/** Where the beam meets the line, in PhET's units, and how much is seen round it. */
+const MEETS = { x: 388, y: 252 }
+/** The two materials, the line between them, the beam and the laser, and the angles where a lesson turns them on. Its boxes,
+ *  lists and tools are left out. A material is as deep in colour as it is slow for light. */
+const bench: Stage = {
+  held: ['angle'],
+  shows: ({ view: { children } }) => [children[1], children[2].children[0], children[5], children[10], children[11].children[0], anglesIn(children)],
+  frame: () => ({ left: MEETS.x - 270, right: MEETS.x + 210, top: MEETS.y - 290, bottom: MEETS.y + 140 }),
+  dress: ({ model, view, names }, { paper, ink, quiet, one }, px) => {
+    const { children } = view
+    for (const [i, place] of ['topMediumProperty', 'bottomMediumProperty'].entries()) {
+      const [fill] = children[1].children[i].children
+      fill.fill = names.scenery.Color.interpolateRGBA(paper, one, Math.max(0, model[place].value.substance.indexOfRefractionForRedLight - 1) * 0.5)
+      fill.stroke = null
+    }
+    const ours: Record<string, unknown> = { black: ink, white: paper, gray: quiet }
+    const dressed = (part: Inside['view']) => {
+      const { fill, stroke } = asMade(part)
+      if (stroke) { part.stroke = ours[stroke] ?? stroke; part.lineWidth = px * 1.5 }
+      if (ours[fill]) part.fill = ours[fill]
+      part.children.forEach(dressed)
+    }
+    for (const part of [children[2].children[0], children[11].children[0], anglesIn(children)]) dressed(part)
+    for (const number of anglesIn(children).children.filter((part: Inside['view']) => part.fill)) number.setScaleMagnitude(Math.min(1.4, Math.max(1, px * 1.1)))
+  },
+}
+/** PhET shows them itself once they are turned on. */
+const anglesIn = (children: Inside['view']): Inside['view'] => children[11].children[1]
+const starts = { laser: true }
+
 export const bendingLight: Simulation = {
   title: 'Bending Light',
   file: { version: '1.2.3', sha256: '351a9f9b2ab038ddb4d2a58cf59ac138b31a534b2a3a5634a9b97f9bef147fee' },
@@ -33,7 +63,8 @@ export const bendingLight: Simulation = {
   screens: {
     intro: {
       n: 1, title: 'Intro',
-      opens: 'a laser in air aimed at water, switched off. Press its red button, drag it to change the angle, pick Glass for either material, drag out the protractor',
+      opens: 'a laser in air aimed at water, switched on. Drag it to change its angle, or type the angle. What else the goal asks for, such as a material, has a control under the picture',
+      stage: bench, starts,
       set: {
         above,
         below,
@@ -68,7 +99,8 @@ export const bendingLight: Simulation = {
     },
     tools: {
       n: 3, title: 'More Tools',
-      opens: 'a laser in air aimed at glass, switched off. Change its colour and both materials, tick Angles, measure with the protractor',
+      opens: 'a laser in air aimed at glass, switched on. Drag it to change its angle, or type the angle. What else the goal asks for, such as a material or the colour, has a control under the picture',
+      stage: bench, starts,
       set: {
         above,
         below,

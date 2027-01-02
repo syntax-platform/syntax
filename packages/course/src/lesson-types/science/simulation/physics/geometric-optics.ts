@@ -1,4 +1,4 @@
-import { count, measured, oneOf, onOff, type Inside, type Simulation, type Stage } from '../../../core/simulation/define.js'
+import { asMade, count, measured, oneOf, onOff, type Inside, type Simulation, type Stage } from '../../../core/simulation/define.js'
 
 const object = oneOf({ pencil: 'PENCIL', penguin: 'PENGUIN', star: 'STAR', arrow: 'ARROW' }, 'what stands in front of it', ({ model, choose }, name) => choose(model.opticalObjectChoiceProperty, name))
 const rays = oneOf({ few: 'marginal', principal: 'principal', many: 'many', none: 'none' }, 'the rays that are drawn', ({ model }, name) => { model.raysTypeProperty.value = name })
@@ -60,7 +60,7 @@ const bench = (right: number): Stage => ({
     const dressed = (part: Inside['view']) => {
       if (part.lineWidth !== undefined && part.stroke) part.lineWidth = px * (part.stroke === ray || part.stroke === two ? 2.5 : 1.5)
       // The arrows that say it can be dragged.
-      if (part.fill === GREEN) { part.fill = one; part.stroke = null }
+      if (asMade(part).fill === GREEN) { part.fill = one; part.stroke = null }
       part.children.forEach(dressed)
     }
     dressed(drawn)

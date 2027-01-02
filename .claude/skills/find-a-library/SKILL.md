@@ -27,7 +27,7 @@ Open the licence file itself. GitHub's own label is often wrong or missing.
 | It says | Then |
 | --- | --- |
 | MIT, BSD, ISC, Apache-2.0, CC0, Public Domain | yes, with its credit in `THIRD-PARTY-NOTICES.md` |
-| CC BY | yes, with the credit beside the picture, and a word that we changed it |
+| CC BY | yes, with a faint "Maker · CC" on the picture that leads to both, and what we changed in `THIRD-PARTY-NOTICES.md` |
 | Open Government Licence | yes, with its credit |
 | MPL-2.0 | yes, as a package. A file of theirs that we change stays open |
 | LGPL | only if it offers another licence as well |
