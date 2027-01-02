@@ -133,7 +133,7 @@ it('tells how a page goes on with the last one, of a program where code is taugh
   lacks(told('history', 'Ancient Rome'), 'goesOn')
 })
 
-const NAME = /\b(?:change-and-see|solve-clues|match-pairs|put-in-order|fill-gaps|build-from-tiles|choose-one|choose-many|read-code|run-code|write-code|logic-gates|drive-rover)\b/g
+const NAME = /\b(?:change-and-see|match-pairs|put-in-order|fill-gaps|build-from-tiles|choose-one|choose-many|read-code|run-code|write-code|logic-gates|drive-rover)\b/g
 /** What may be offered one day: the few, those with tap and type alone, and one only. */
 const LISTS = {
   few: ['text', 'passage', 'choose-one', 'choose-many', 'build-from-tiles', 'fill-gaps', 'put-in-order', 'match-pairs', 'keypad', 'plot', 'write-code'],

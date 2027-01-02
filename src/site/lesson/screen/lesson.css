@@ -301,9 +301,9 @@
 }
 
 /* On a computer a question stands in the middle of its column, over what is answered, as the button under it does. A story
-   is read from the left edge, and so is what goes with code or with a list of clues. */
+   is read from the left edge, and so is what goes with code. */
 @media (min-width: 1000px) and (min-height: 501px) {
-  .sx-lesson-column .sx-question:where(:not([data-story], .sx-work *, .sx-code-write *, .sx-clues *)) {
+  .sx-lesson-column .sx-question:where(:not([data-story], .sx-work *, .sx-code-write *)) {
     text-align: center;
     .sx-page-prompt { text-wrap: balance; }
   }

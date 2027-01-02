@@ -1,7 +1,8 @@
 // What a learner's browser may still hold. Stable v0.2.1 is the oldest build whose storage must open
 // (DECISIONS N186): savedByStable-0.2.1.json is what that build's own code wrote, key for key.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { LessonSave, PageDoc } from '@syntax-platform/course'
+import { LessonEngine, type LessonSave, type PageDoc } from '@syntax-platform/course'
+import { siteLessonTypes } from '../../course/lessonTypes'
 import {
   COURSE_STATE_STORAGE_KEY,
   getSiteCourses,
@@ -22,6 +23,7 @@ import { readHasEverHadCourse } from '../../welcome/hadCourse'
 import { readChannelPreference } from '../channelPreference'
 import { isLabEnabled, resetLabsCacheForTest } from '../labs'
 import { readColorModePreference } from '../theme/colorMode'
+import fourTypes from './savedBeforeFourTypesEnded.json'
 import stable from './savedByStable-0.2.1.json'
 
 const pages: PageDoc[] = [
@@ -109,6 +111,55 @@ describe('older records inside the keys v0.2.1 wrote', () => {
       },
     }))
     expect(placeOf('old-course', 'first')?.visits.p1).toMatchObject({ phase: 'passed', answer: 'a', misses: 0 })
+  })
+})
+
+// What Beta 37 wrote for a course with a page of each of the four types whose code is gone: one lesson finished, one left
+// on its last page, and one left on the first of them.
+describe('a course saved while choose-points, move-shape, solve-clues and take-hold were there', () => {
+  const GONE = ['choose-points', 'move-shape', 'solve-clues', 'take-hold']
+  const open = (lesson: string) => {
+    const course = getSiteCourses().courses[0]!
+    const docs = course.lessons.find(({ id }) => id === lesson)!.pages!
+    const store = deviceProgress(course.id, lesson, docs, course.lessons.length)
+    return { course, docs, store, engine: new LessonEngine(docs, siteLessonTypes, { saved: store.get(course.id)[lesson]?.save }) }
+  }
+  beforeEach(() => {
+    for (const [key, value] of Object.entries(fourTypes)) localStorage.setItem(key, value)
+  })
+
+  it('opens with every page, each one a question', () => {
+    const { course, docs, engine } = open('finished')
+    expect(course.progress).toMatchObject({ completedLessonIds: ['finished'], lastOpenedLessonId: 'part-way' })
+    expect(docs.map(({ id, kind }) => [id, kind])).toEqual([['choose-points', 'choose-one'], ['move-shape', 'choose-one'], ['solve-clues', 'put-in-order'], ['take-hold', 'choose-one']])
+    expect(engine.skipped).toEqual([])
+    expect(docs.every(page => page.before?.length)).toBe(true)
+  })
+
+  it('keeps what was finished, and how it went', () => {
+    expect(open('finished').engine).toMatchObject({ done: GONE, notices: [] })
+    const { engine } = open('part-way')
+    expect(engine.notices).toEqual([])
+    expect(engine.done).toEqual([...GONE, 'stays'])
+    expect(engine.read()).toMatchObject({ page: { id: 'after' }, missedPages: ['choose-points'] })
+    expect(engine.look('take-hold')).toMatchObject({ rightWords: 'Right angle: 90°' })
+  })
+
+  it('asks again only what was not answered, and every one can be', () => {
+    const { course, docs, store, engine } = open('on-one')
+    expect(engine.done).toEqual(['stays'])
+    for (const id of GONE) {
+      const now = engine.read(), page = docs.find(one => one.id === id)!
+      expect(now.page?.id).toBe(id)
+      const { answer, items } = page.input as { answer?: string; items?: { id: string }[] }
+      engine.send({ type: 'answer', value: answer ?? items!.map(item => item.id) })
+      expect(engine.send({ type: 'check' }).phase).toBe('right')
+      engine.send({ type: 'continue' })
+    }
+    expect(engine.read().phase).toBe('done')
+    store.set(course.id, 'on-one', { finished: true, save: engine.save() })
+    expect(getSiteCourses().courses[0]!.progress.completedLessonIds).toEqual(['finished', 'on-one'])
+    expect(open('on-one').engine.done).toEqual(['stays', ...GONE])
   })
 })
 

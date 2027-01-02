@@ -185,7 +185,7 @@ function pageProblems(page: PageDoc, lessonTypes: LessonTypes, opening = false):
     return found
   }
   const prompt = String(input.prompt ?? '')
-  for (const [i, part] of (page.before ?? []).entries()) if ('figure' in part && part.figure.type === 'drawing') for (const { path, message, fix } of drawingFaults(part.figure, undefined, [], [i, 'figure'])) found.push({ code: 'drawing-wrong', field: 'before', message: `${path.slice(2).join('.')}: ${message}`, fix })
+  for (const [i, part] of (page.before ?? []).entries()) if ('figure' in part && part.figure.type === 'drawing') for (const { path, message, fix } of drawingFaults(part.figure, [i, 'figure'])) found.push({ code: 'drawing-wrong', field: 'before', message: `${path.slice(2).join('.')}: ${message}`, fix })
   const shown = falsePicture(page, lessonTypes)
   if (shown) found.push({ code: 'picture-false', field: 'before', message: shown })
   const typed = typedFault(page, lessonTypes)

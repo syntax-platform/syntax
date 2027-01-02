@@ -210,13 +210,9 @@ export const LESSON_TYPES: Readonly<Record<string, Line>> = {
 
   // Ended
   'read-code': { subject: 'coding', topic: 'Reading Code', levels: CODE, ended: 'A program is read, and nothing is worked out.', instead: 'run-code, which asks what it prints, or text with the program beside the words' },
-  'take-hold': { subject: 'maths', topic: 'Algebra', levels: SCHOOL, ended: 'A picture is pulled until it fits.', instead: 'keypad, with a figure in the question' },
-  'move-shape': { subject: 'maths', topic: 'Geometry', levels: SCHOOL, ended: 'A shape is moved until it fits.', instead: 'keypad, with a figure in the question' },
   'change-and-see': { subject: 'maths', topic: 'Algebra', levels: SCHOOL, ended: 'Sliders are moved until the goal is met.', instead: 'keypad for the number that meets the goal' },
-  'choose-points': { subject: 'maths', topic: 'Graphs', levels: SCHOOL, ended: 'Points are pressed until the right ones are found.', instead: 'keypad for the number at that point' },
   'choose-many': { subject: 'core', topic: 'Facts', levels: EVERYONE, ended: 'Boxes are ticked until the right ones are found.', instead: 'keypad or choose-one' },
   'build-from-tiles': { subject: 'core', topic: 'Lines of Math and Code', levels: EVERYONE, ended: 'The pieces of the answer are on the screen.', instead: 'keypad, where the whole line is written' },
   'match-pairs': { subject: 'core', topic: 'Facts', levels: EVERYONE, ended: 'The last pairs answer themselves.', instead: 'keypad or choose-one' },
   'fill-gaps': { subject: 'core', topic: 'Facts', levels: EVERYONE, ended: 'The words of the answer are on the screen.', instead: 'keypad or choose-one, or write-code for code' },
-  'solve-clues': { subject: 'core', topic: 'Logic', levels: EVERYONE, ended: 'Things are moved until the clues are met.', instead: 'keypad or put-in-order' },
 }

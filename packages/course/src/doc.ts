@@ -4,7 +4,7 @@
 // Every part has a stable id, so an edit, a progress mark or a comment can point at it. The levels of the course
 // path are not stored: they are the lessons in groups of `levelSize`, so moving a lesson can never leave one empty.
 import { z } from 'zod'
-import { DESIGNED_GRAPHS, SCHEMA_VERSION, type DesignedGraph } from './upgrade.js'
+import { DESIGNED_GRAPHS, SCHEMA_VERSION, type DesignedGraph } from './designed.js'
 import { Drawing } from './drawing/schema.js'
 import { NumberLine } from './figures/number-line.js'
 import { ProgramFigure } from './figures/program.js'

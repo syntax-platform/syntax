@@ -10,7 +10,7 @@ const LISTS = {
   tapAndType: ['text', 'choose-one', 'keypad'],
   one: ['text', 'choose-one'],
 }
-const NAME = /\b(?:change-and-see|solve-clues|match-pairs|put-in-order|fill-gaps|build-from-tiles|choose-one|choose-many|read-code|write-code|keypad)\b|\bplot(?= \(|:|,)|'plot'/g
+const NAME = /\b(?:change-and-see|match-pairs|put-in-order|fill-gaps|build-from-tiles|choose-one|choose-many|read-code|write-code|keypad)\b|\bplot(?= \(|:|,)|'plot'/g
 const namedIn = (text: string) => new Set(text.match(NAME)?.map(kind => kind.replaceAll("'", '')) ?? [])
 const page = (id: string, kind: string, input: unknown = lessonTypes.get(kind)!.example) => ({ id, kind, input }) as PageDoc
 const planFor = (subject: Plan['subject'], topic: string, by = 'choose-one: what happens now') => ({
@@ -47,7 +47,7 @@ describe('the lesson types an AI is offered', () => {
     const changed = applyOps(old, [{ op: 'page.set', args: { lessonId: 'l', pageId: 'a', task: 'Try it' } }], lessonTypes)
     if (!changed.ok) throw new Error(changed.error)
     expect(refused(old, changed.course)).toEqual([])
-    expect(refused(old, course(...old.lessons[0]!.pages, page('c', 'solve-clues')))).toHaveLength(1)
+    expect(refused(old, course(...old.lessons[0]!.pages, page('c', 'fill-gaps')))).toHaveLength(1)
   })
 
   it('checks a plan and a lesson only for what can be made', () => {

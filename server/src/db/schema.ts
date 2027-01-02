@@ -3,7 +3,7 @@
 // normalized into per-user tables ready for row-level sync, and all timestamps use timestamptz.
 import { sql } from 'drizzle-orm'
 import { bigserial, boolean, check, customType, date, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, type AnyPgColumn } from 'drizzle-orm/pg-core'
-import type { CourseDoc, OpCall } from '@syntax-platform/course'
+import { upgradeCourse, type CourseDoc, type OpCall } from '@syntax-platform/course'
 import type { Plan } from '@syntax-platform/course/plan'
 import type { TrailEvent } from '@syntax-platform/course/trail'
 
@@ -20,6 +20,13 @@ const oneOf = (name: string, column: AnyPgColumn, words: readonly string[]) =>
 const fromCourse = (field: string) => sql.raw(`"document" ->> '${field}'`)
 
 const bytes = customType<{ data: Buffer }>({ dataType: () => 'bytea', fromDriver: value => Buffer.from(value as Uint8Array) })
+
+/** A whole course. However long ago it was saved, all that reads it here gets it as it is written now. */
+const course = customType<{ data: CourseDoc; driverData: unknown }>({
+  dataType: () => 'jsonb',
+  toDriver: value => JSON.stringify(value),
+  fromDriver: value => upgradeCourse(typeof value === 'string' ? JSON.parse(value) : value).input as CourseDoc,
+})
 
 export const users = pgTable(
   'users',
@@ -65,7 +72,7 @@ export const courses = pgTable(
     id: text('id').primaryKey(),
     ownerId: text('owner_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
     requestId: text('request_id'),
-    document: jsonb('document').$type<CourseDoc>().notNull(),
+    document: course('document').notNull(),
     name: text('name').generatedAlwaysAs(fromCourse('name')),
     version: integer('version').notNull(),
     /** Who else may open it with the link: none, viewer, commenter or editor. */
@@ -147,7 +154,7 @@ export const releases = pgTable(
     docId: text('doc_id').notNull().references(() => courses.id, { onDelete: 'cascade' }),
     number: integer('number').notNull(),
     version: integer('version').notNull(),
-    document: jsonb('document').$type<CourseDoc>().notNull(),
+    document: course('document').notNull(),
     name: text('name').generatedAlwaysAs(fromCourse('name')),
     description: text('description').generatedAlwaysAs(fromCourse('description')),
     subject: text('subject').generatedAlwaysAs(sql.raw(`nullif(btrim("document" ->> 'subject'), '')`)),

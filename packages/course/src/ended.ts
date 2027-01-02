@@ -1,14 +1,17 @@
 // Ten lesson types ended, because each could be passed without working anything out (N240). A page somebody saved of one
-// opens as a type that stays (N186): the same question, answer and replies, under the same id. Nothing here reads the
-// declarations of the ten, so they can be deleted and this goes on working.
+// whose code is gone opens as a type that stays (N186, N289): the same question, answer and replies, under the same id.
+// Nothing here reads the declarations of the ten, so the rest can be deleted and this goes on working.
 import { PageContent, type PageDoc } from './doc.js'
 import { drawingFaults } from './drawing/check.js'
-import { pickedParts, rangesOf, solve, tapsOf } from './drawing/machine.js'
-import type { Picture } from './drawing/schema.js'
-import { evaluate, parseRule, type Value, type Values } from './lesson-types/formula.js'
+import { hangsOn } from './drawing/lights.js'
+import { doingsOf, farFrom, fillWords, meetsGoal, partsOf, pickedParts, rangesOf, ruleOf, solve, tapsOf, worthOf, type Doing } from './drawing/machine.js'
+import { Drawing, type Picture } from './drawing/schema.js'
+import { evaluate, namesIn, parseRule, type Value, type Values } from './lesson-types/formula.js'
 
 export const ENDED = ['build-from-tiles', 'change-and-see', 'choose-many', 'choose-points', 'fill-gaps', 'match-pairs', 'move-shape', 'read-code', 'solve-clues', 'take-hold'] as const
 export type Ended = (typeof ENDED)[number]
+/** Those whose code is gone. A page of one is turned wherever a saved course is opened. */
+export const GONE: readonly Ended[] = ['choose-points', 'move-shape', 'solve-clues', 'take-hold']
 
 type Turned = Pick<PageDoc, 'kind' | 'input'> & { shown?: PageContent[] }
 interface Choice { label: string; hint?: string }
@@ -122,21 +125,28 @@ const TURN: Record<Ended, (q: any) => Turned> = {
     return told(q.prompt, [...q.controls, ...q.results].map(line).join('\n'), q.why)
   },
 
+  // The picture can still be pulled, to try it. What was right to leave it at is now chosen.
   'take-hold'(q) {
-    const picture = { ...q.picture, values: q.picture.values ?? {} } as Picture
-    const right = solve(picture, q.goal).right
+    // A page may leave out what has one usual value, such as a step of 1.
+    const { type: _, ...picture } = Drawing.parse({ type: 'drawing', ...q.picture })
+    const right = solve(picture, q.goal)
     if (!right) return told(q.prompt, '', q.why)
-    const ranges = rangesOf(picture), taps = tapsOf(picture)
-    const words = [
-      ...ranges.map(([name, range]) => `- ${range.name ?? name}: **${valueInWords(right[name] as number, range.unit)}**`),
-      // The part of a line that was to be pressed. How many of a row were is in the picture.
-      ...picture.draw.flatMap(thing => (thing.type === 'sum' && thing.tap ? pickedParts(thing.says).filter(({ piece }) => piece !== null && (right[thing.tap!] as number[]).includes(piece)).map(({ text }) => `**${text}**`) : [])),
-    ].join('\n')
-    const still = {
-      ...picture, draw: picture.draw.map(({ hold: _, tap: __, ...thing }: any) => thing),
-      values: { ...picture.values, ...Object.fromEntries(ranges.map(([name]) => [name, right[name]])), ...Object.fromEntries(taps.map(({ name }) => [name, (right[name] as number[]).length])) },
-    } as Picture
-    return { ...told(q.prompt, words, q.why), shown: drawingFaults(still).length ? [] : [{ figure: { type: 'drawing', ...still } }] }
+    const { words, numbered } = doingInWords(picture, q.goal, right), label = words(right)
+    const filled = (text: string | undefined, doing: Doing) => text && fillWords(text, worthOf(picture, doing, { checked: true }))
+    const alsoRight = new Set<string>(), wrong = new Map<string, { far: number; hint?: string }>()
+    for (const doing of doingsOf(picture, ruleOf(q.goal))) {
+      const said = words(doing)
+      if (meetsGoal(picture, q.goal, doing)) { alsoRight.add(said); continue }
+      if (wrong.has(said)) continue
+      const worth = worthOf(picture, doing, { checked: true })
+      wrong.set(said, { far: farFrom(picture, doing, right), hint: filled(q.wrong?.find((one: any) => !one.if || evaluate(ruleOf(one.if), worth) === true)?.say ?? q.hint, doing) })
+    }
+    const near = [...wrong].filter(([said]) => !alsoRight.has(said)).sort(([, a], [, b]) => a.far - b.far).map(([said, { hint }]) => ({ label: said, hint }))
+    const firstToSay = near.filter((one, i) => one.hint && near.findIndex(({ hint }) => hint === one.hint) === i)
+    return {
+      ...oneOf(say(q.prompt, `Try it in the picture, then choose.${numbered ? ' The pieces are numbered from the left and the top.' : ''}`), label, [...firstToSay, ...near], filled(q.why, right)),
+      shown: drawingFaults(picture).length ? [] : [{ figure: { type: 'drawing', ...picture } } as PageContent],
+    }
   },
 }
 
@@ -171,6 +181,33 @@ function moveInWords(move: Move): string {
   return 'mirror' in move ? `Mirror over $${move.mirror[0]} = ${move.mirror[1]}$` : `Stretch to ${move.stretch} times as big`
 }
 
+/** What was done to a drawing, as an answer to choose. */
+function doingInWords(picture: Picture, goal: string, right: Doing): { words(doing: Doing): string; numbered: boolean } {
+  const names = [...namesIn(ruleOf(goal)).names], all = [...partsOf(picture.draw)], worth = worthOf(picture, right, { checked: true })
+  // What is only there to be tried is no part of the answer. Whether a beam is level hangs on all of it.
+  const counts = (name: string) => names.some(one => one === 'level' || one === name || one.replace(/_\d+$/, '') === name || (Object.hasOwn(picture.values, one) && hangsOn(one, name, picture)))
+  const ranges = rangesOf(picture).filter(([name]) => counts(name)), tapped = tapsOf(picture).filter(({ name }) => counts(name)), alone = ranges.length + tapped.length === 1
+  let numbered = false
+  const taps = tapped.map(({ name, count }) => {
+    const thing: any = all.find(one => 'tap' in one && one.tap === name)
+    const scale: any = all.find(one => one.type === 'balance' && [...one.left, ...one.right].includes(thing))
+    const called: string = thing.name ?? (scale ? scale.names?.[scale.left.includes(thing) ? 0 : 1] ?? (scale.left.includes(thing) ? 'Left' : 'Right') : typeof thing.says === 'string' && count === 1 ? thing.says : name)
+    const each = count > 1 && new RegExp(`\\b${name}_\\d`).test(goal)
+    const says = thing.type === 'sum' ? pickedParts(thing.says).flatMap(({ text, piece }) => (piece === null ? [] : [fillWords(text, worth)])) : thing.says
+    const own = Array.isArray(says) && new Set(says).size === count
+    if (each && !own) numbered = true
+    return { name, count, called, told: (on: number[]) => (!each ? `${on.length} of ${count}` : on.map(i => (own ? says[i] : i + 1)).join(', ') || 'None') }
+  })
+  // Lamps and switches are on or off, and only those that are on are said.
+  const lamps = taps.filter(({ count }) => count === 1), rows = taps.filter(({ count }) => count > 1)
+  const words = (doing: Doing) => [
+    ...ranges.map(([name, range]) => `${alone && !range.name ? '' : `${range.name ?? name}: `}${valueInWords(doing[name] as number, range.unit)}`),
+    ...rows.map(({ name, called, told }) => `${alone ? '' : `${called}: `}${told(doing[name] as number[])}`),
+    ...(lamps.length ? [`On: ${lamps.filter(({ name }) => (doing[name] as number[]).length).map(({ called }) => called).join(', ') || 'none'}`] : []),
+  ].join('\n')
+  return { words, numbered }
+}
+
 const BEFORE = /^[£$€¥₹₩₽]$/
 function valueInWords(value: Value, unit = ''): string {
   if (typeof value === 'boolean') return value ? 'on' : 'off'
@@ -200,6 +237,17 @@ function settingThatDoes({ controls, results, goal }: any): Values | null {
     return evaluate(test, values) === true ? values : null
   }
   return search(0, {})
+}
+
+/**
+ * The answer that keeps a finished page finished, or undefined when the page was not one of a type that is gone. What a
+ * learner answered then does not fit the question it is now, and nobody is asked twice what they have worked out.
+ */
+export function answerNow({ kind, input }: Pick<PageDoc, 'kind' | 'input'>, then: unknown): unknown {
+  const q = input as any
+  if (kind === 'choose-one') return typeof then === 'object' && then ? q.answer : undefined
+  const named = kind === 'put-in-order' && Array.isArray(then) && then.length === q.items.length && q.items.every(({ id, label }: { id: string; label: string }) => then.includes(label) && !then.includes(id))
+  return named ? q.items.map(({ id }: { id: string }) => id) : undefined
 }
 
 /** A page of an ended type as one that stays. Any other page, and one that cannot be read, is given back as it is. */

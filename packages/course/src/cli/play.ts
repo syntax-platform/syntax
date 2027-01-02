@@ -2,7 +2,7 @@
 // LessonEngine a learner's lesson runs on. Nothing that gives an answer away is shown before it is earned.
 import { createInterface } from 'node:readline'
 import type { CourseDoc } from '../doc.js'
-import { taskOf, thingTiles, type LessonTypes, type SolveCluesInput } from '../lesson-types.js'
+import { taskOf, type LessonTypes } from '../lesson-types.js'
 import { LessonEngine } from '../lesson.js'
 import type { WorkspaceAnswer, WorkspaceInput, WriteCodeAnswer, WriteCodeInput } from '../parts/index.js'
 import { taskOfWorkspace } from '../parts/workspace/declaration.js'
@@ -60,7 +60,6 @@ export async function playInLines(lesson: Lesson, lessonTypes: LessonTypes, save
     const { answer, answers, worked, why, whyRight, mistakes, sameAs, goal, solution, hints, ...question } = page.input as Record<string, unknown>
     // Hints come after a wrong answer, and a list to put in order is not shown in its right order.
     if (page.kind === 'put-in-order') question.items = [...question.items as { id: string }[]].sort((a, b) => a.id.localeCompare(b.id))
-    if (page.kind === 'solve-clues') question.things = thingTiles(page.input as SolveCluesInput).map(tile => tile.says)
     const shown = JSON.stringify(question, (key, value) => (key === 'hint' || key === 'solution' ? undefined : value?.hidden === true ? { hidden: true } : value))
     say(`\nPage ${now.index + 1} of ${now.count}: ${page.id} (${page.kind}). ${taskOf(page, lessonTypes)}`)
     if (page.before) say(`Above: ${JSON.stringify(page.before)}`)
