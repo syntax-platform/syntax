@@ -266,6 +266,13 @@ describe('Python', () => {
     expect(python('def yes():\n    return 1', [{ run: 'yes()', gives: true }]).note).toBe('`yes()` gives `1`, and it should give `True`.')
   })
 
+  it('takes what input() shows before it waits as part of the output or not, whichever way the test is written', () => {
+    const guess = 'guess = int(input("Guess: "))\nif guess < 7:\n    print("Too low")'
+    expect(python(guess, [{ types: ['4'], prints: 'Too low' }]).right).toBe(true)
+    expect(python(guess, [{ types: ['4'], prints: 'Guess: Too low' }]).right).toBe(true)
+    expect(python(guess, [{ types: ['4'], prints: 'Too high' }]).right).toBe(false)
+  })
+
   it('takes any program of their own that asks and answers', () => {
     const own = (code: string) => python(code, [{ types: ['7', '7'] }]).note
     expect(own('a = input("Best pet? ")\nb = int(input("How many? "))\nif b > 5:\n    print("Wow")\nelse:\n    print("Nice")')).toBe('')

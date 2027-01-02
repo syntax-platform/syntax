@@ -68,7 +68,7 @@ it('gives everything about writing once, before the first lesson, and The Core b
   holds(next, CORE, 'The lesson before: print a message', '6 to 14 pages, one move each')
   lacks(next, COURSE_OPENS, HOW_TO_WRITE, 'the goal itself')
   const last = afterLesson(plan(), 'c1', made(2), lessonTypes)
-  holds(last, CORE, 'This is the last lesson', plan().goal)
+  holds(last, CORE, 'This is the last lesson, so its last question is the whole of it', plan().job ?? plan().goal)
   const done = afterLesson(plan(), 'c1', made(3), lessonTypes)
   // A course is made and mended with plan_course and write_lesson alone: the person may have allowed no other tool.
   holds(done, 'Every planned lesson is made', BEFORE_YOU_SEND, 'call write_lesson with its lessonId')

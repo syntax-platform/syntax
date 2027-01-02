@@ -185,6 +185,15 @@ describe('choose-many, match-pairs and put-in-order', () => {
     expect(right(['Read the rise', 'Read the run', 'Divide'], 1, 0, 2)).toBe(false)
     expect(right(['a = 1', 'b = "a"', 'print(b)'], 1, 0, 2)).toBe(true)
     expect(right(['a = 1', 'b = 2', 'print(b)'], 0, 0, 2)).toBe(false)
+    // Above the first block, a plain value and a line that names something else may come in either order.
+    const game = ['import random', 'secret = random.randint(1, 10)', 'guess = 0', 'while guess != secret:', '    guess = int(input())', 'print("Correct")']
+    expect(right(game, 2, 0, 1, 3, 4, 5)).toBe(true)
+    expect(right(game, 0, 2, 1, 3, 4, 5)).toBe(true)
+    expect(right(game, 1, 0, 2, 3, 4, 5)).toBe(false)
+    expect(right(game, 0, 1, 3, 2, 4, 5)).toBe(false)
+    const asks = ['secret = 7', 'guess = int(input("Guess: "))', 'while guess != secret:', '    guess = int(input("Guess: "))', 'print("Correct")']
+    expect(right(asks, 1, 0, 2, 3, 4)).toBe(true)
+    expect(right(['n = 3', 'total = n * 2', 'while total > 0:', '    total = total - 1'], 1, 0, 2, 3)).toBe(false)
   })
 
   it('takes two lines that say the same in either place, and two sums that a later step adds up', () => {
@@ -383,5 +392,18 @@ describe('a sentence whose gaps have words of their own', () => {
   it('needs one list for each gap, and no shared tiles beside them', () => {
     expect(fillGapsType.input.safeParse({ ...q, instead: [['fell']] }).success).toBe(false)
     expect(fillGapsType.input.safeParse({ ...q, extra: ['stayed'] }).success).toBe(false)
+  })
+})
+
+describe('the lines of a program put in order', () => {
+  const said = (...labels: string[]) => putInOrderInput.parse({ prompt: 'Put them in order.', items: labels.map((label, i) => ({ id: `i${i}`, label })) }).items.map(item => item.label)
+
+  it('are code, also where they were sent as plain words, and keep the spaces before them', () => {
+    expect(said('total = 0', 'for mark in marks:', '    total = total + mark', 'print(total)')).toEqual(['`total = 0`', '`for mark in marks:`', '`    total = total + mark`', '`print(total)`'])
+    expect(said('`total = 0`', '`total = 1`', '`print(total)`')).toEqual(['`total = 0`', '`total = 1`', '`print(total)`'])
+  })
+
+  it('are not sentences, steps of a sum, or a mix', () => {
+    for (const labels of [['x = 6', '3x = 18', 'x = 7'], ['Open the door', 'for a while, wait:', 'print(a)'], ['Interphase', 'Prophase', 'Metaphase']]) expect(said(...labels)).toEqual(labels)
   })
 })

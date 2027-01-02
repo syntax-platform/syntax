@@ -26,6 +26,25 @@ export function stepOf(line: string): StepLine | null {
   return { left, right, ...(note ? { note } : {}) }
 }
 
+/** A worked example in the moves it comes in: each is a line of maths, with the words before it. Null where the lines do not
+ *  say why. */
+export function movesOf(text: string): string[] | null {
+  const moves: string[] = []
+  let held: string[] = [], noted = 0, inCode = false
+  for (const line of text.split('\n')) {
+    held.push(line)
+    if (/^\s*(?:```|~~~)/.test(line)) inCode = !inCode
+    const step = inCode ? null : stepOf(line)
+    if (!step) continue
+    if (step.note) noted++
+    moves.push(held.join('\n'))
+    held = []
+  }
+  if (noted < 2) return null
+  if (held.length) moves.push([moves.pop()!, ...held].join('\n'))
+  return moves
+}
+
 const CODE = /(```[\s\S]*?(?:```|$)|`[^`\n]*`)/
 const BULLET = /^\s*(?:[-*]|\d+[.)])\s/
 /** A list of nothing but sums is steps: without its bullets the equals signs stand in one line. */
@@ -35,11 +54,25 @@ function bareSteps(text: string): string {
     return steps.length > 1 && steps.every(step => stepOf(step)?.left) ? steps.join('\n') + (list.endsWith('\n') ? '\n' : '') : list
   })
 }
+const REASON = /^([ \t]*\$[^$\n]+\$)[ \t]*(?:[:,–—-][ \t]+(?=\S)|[ \t](?=[A-Z]))([^()\n]{2,90}?)[.;]?[ \t]*$/
+/** Lines of maths under each other that say why in plain words: \`$x = 3$ Take 1 from both sides.\` The reason goes in brackets. */
+function reasonsSaid(text: string): string {
+  const lines = text.split('\n')
+  const said = lines.map(line => {
+    const [, sum, why] = REASON.exec(line) ?? []
+    return sum && why && stepOf(sum)?.left && (why.match(/\$/g)?.length ?? 0) % 2 === 0 ? `${sum} (${why})` : null
+  })
+  const near = (i: number, by: 1 | -1): boolean => {
+    for (let at = i + by; at >= 0 && at < lines.length; at += by) if (lines[at]!.trim()) return said[at] !== null || stepOf(lines[at]!) !== null
+    return false
+  }
+  return lines.map((line, i) => (said[i] && (near(i, 1) || near(i, -1)) ? said[i] : line)).join('\n')
+}
 /** Maths as an AI often sends it, between $$ signs or in LaTeX brackets, in the one way Syntax reads: $ signs, and a sum
  *  that stands alone with one step to a line. Code is left as it is. */
 export function mathsSaid(text: string): string {
   if (!/\$|\\[[(]/.test(text)) return text
-  return text.split(CODE).map((part, n) => (n % 2 ? part : bareSteps(part
+  return text.split(CODE).map((part, n) => (n % 2 ? part : reasonsSaid(bareSteps(part
     .replace(/\\\((.+?)\\\)/g, (_, latex: string) => `$${latex.trim()}$`)
     .replace(/\$\$([^$]+)\$\$|\\\[([\s\S]+?)\\\]/g, (_, dollars: string | undefined, brackets: string, at: number, all: string) => {
       const steps = (dollars ?? brackets).replace(/\\(?:begin|end)\{[a-z]+\*?\}/g, '').split(/\\\\|\n/).map(step => step.replaceAll('&', '').trim()).filter(Boolean).map(step => `$${step}$`)
@@ -47,7 +80,7 @@ export function mathsSaid(text: string): string {
       const rest = all.slice(at + _.length).split('\n')[0]!
       if (/[^\s.,;]/.test(rest) || BULLET.test(lead)) return steps.join(', ')
       return (lead.trim() ? '\n\n' : '') + steps.join('\n')
-    })))).join('')
+    }))))).join('')
 }
 
 const EQUATION =/=|<|>|≤|≥|≈|\\(?:leq?|geq?|approx)(?![a-zA-Z])/

@@ -12,6 +12,16 @@ export const putInOrderFixes = {
 const Label = z.string().overwrite(label => label.replace(/^\s*\n|\s+$/g, '')).min(1, 'An item needs a label.').max(160, 'An item is at most 160 characters. A few words is best.')
 const ItemId = z.string().trim().min(1, 'Give this item an id.')
 
+const CALLS = /^(?:await\s+)?[\w.]+\(.*\);?$/
+const OPENS = /^(?:(?:for|while|if|elif|def|class|with|except)\s.+|else|try):$/
+const KEEPS = /^(?:(?:const|let|var)\s+)?[\w.[\]]+\s*[-+*/]?=(?!=)\s*\S.*$|^(?:return|import|from)\s+\S.*$|^(?:break|continue|pass|return);?$/
+/** The lines of a program sent as plain words are put between backticks, so that they are drawn, and spoken of, as code. */
+function programSaid<T extends { label: string }>(items: T[]): T[] {
+  const lines = items.map(({ label }) => label.trim())
+  const isCode = lines.every(line => CALLS.test(line) || OPENS.test(line) || KEEPS.test(line)) && lines.some(line => CALLS.test(line) || OPENS.test(line))
+  return isCode ? items.map(item => ({ ...item, label: `\`${item.label}\`` })) : items
+}
+
 function listed(parts: readonly string[]): string {
   if (parts.length <= 1) return parts[0] ?? ''
   if (parts.length === 2) return `${parts[0]} and ${parts[1]}`
@@ -24,7 +34,8 @@ export const putInOrderInput = z
     items: z
       .array(z.object({ id: ItemId, label: Label }).strict())
       .min(3, 'Give at least 3 items.')
-      .max(6, 'Give at most 6 items.'),
+      .max(6, 'Give at most 6 items.')
+      .overwrite(programSaid),
     why: z.string().max(400).optional(),
   })
   .strict()
@@ -55,8 +66,21 @@ const SHOWS_WORDS = /^(?:print|console\.log|System\.out\.println)\((?:"[^"]*"|'[
 function eitherWay(one: string, other: string): boolean {
   if ([[one, other], [other, one]].some(([store, show]) => STORES.test(codeOf(store!)) && SHOWS_WORDS.test(codeOf(show!)))) return true
   const [a, b] = [STORES.exec(codeOf(one)), STORES.exec(codeOf(other))]
-  const uses = (said: string, name: string) => new RegExp(`\\b${name}\\b`).test(said.replace(/"[^"]*"|'[^']*'/g, ''))
   return !!a && !!b && a[1] !== b[1] && !uses(a[2]!, b[1]!) && !uses(b[2]!, a[1]!)
+}
+const uses = (said: string, name: string) => new RegExp(`\\b${name}\\b`).test(said.replace(/"[^"]*"|'[^']*'/g, ''))
+
+/** `guess = int(input())` or `import random`: a line that gives a name something. */
+const NAMES = /^(?:import\s+([A-Za-z_]\w*)|([A-Za-z_]\w*)\s*=(?!=)\s*(.+))$/
+/** At the top of a program, before its first block: a plain value and a line that names something else, neither using
+ *  the other, may come in either order. `secret = 7` and `guess = int(input())` are set up in any order. */
+function eitherAtTop(one: string, other: string): boolean {
+  const plain = [one, other].find(label => STORES.test(codeOf(label)))
+  if (!plain) return false
+  const [, name, value] = STORES.exec(codeOf(plain))!
+  const named = NAMES.exec(codeOf(plain === one ? other : one))
+  const otherName = named?.[1] ?? named?.[2]
+  return !!otherName && otherName !== name && !uses(value!, otherName) && !uses(named![3] ?? '', name!)
 }
 
 /** The number a step ends on: 80 in "Four 10%s = 4 × £20 = £80". */
@@ -71,8 +95,10 @@ function bothForLater(one: string, other: string, later: readonly string[]): boo
 /** Whether the item at `i` may also come after the later one at `j`. */
 function eitherFirst(labels: readonly string[], i: number, j: number): boolean {
   // Inside a block a line may depend on where it stands without naming anything.
-  const flat = !labels.some(label => /[:{]$/.test(codeOf(label)))
-  return (flat && eitherWay(labels[i]!, labels[j]!)) || bothForLater(labels[i]!, labels[j]!, labels.slice(j + 1))
+  const opens = labels.findIndex(label => /[:{]$/.test(codeOf(label)))
+  const flat = opens < 0
+  const atTop = (k: number) => (flat || k < opens) && pushedIn(labels[k]!).spaces === 0
+  return (flat && eitherWay(labels[i]!, labels[j]!)) || (atTop(i) && atTop(j) && eitherAtTop(labels[i]!, labels[j]!)) || bothForLater(labels[i]!, labels[j]!, labels.slice(j + 1))
 }
 
 /** Lines of a program whose blocks are told by how far they are pushed in. */
