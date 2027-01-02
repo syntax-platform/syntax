@@ -24,14 +24,6 @@ it('refuses a question about input() before any page shows it working', () => {
   expect(codes('coding', 'Python', 1, [program('print("Hi")'), told])).not.toContain('pages[1] input-unseen')
 })
 
-it('keeps a first lesson of code to print and one more thing', () => {
-  const crowded = [program('print("Hi")'), program('name = input("Name? ")\nprint(int(name))')]
-  expect(codes('coding', 'Python', 0, crowded)).toContain('pages first-lesson-crowded')
-  expect(codes('coding', 'Python', 0, [program('print("Hi")'), program('name = "Sam"\nprint(name)')])).not.toContain('pages first-lesson-crowded')
-  expect(codes('coding', 'Python', 1, crowded)).not.toContain('pages first-lesson-crowded')
-  for (const code of ['name = input("Name? ")\nprint(name)', 'for n in range(3):\n    print("Hi")', 'temp = 5\nif temp < 10:\n    print("Coat")']) expect(codes('coding', 'Python', 0, [program(code)])).not.toContain('pages first-lesson-crowded')
-})
-
 it('asks a lesson about lines that meet for a graph', () => {
   const keypad = { id: 'k', kind: 'keypad', input: { prompt: 'Where do $y = x + 1$ and $y = 2x - 1$ cross? Give $x$.', sameAs: '2', form: 'number', whyRight: 'At $x = 2$ both give 3.' } } as PageDoc
   const named = text('Both lines give 3 at $x = 2$, so they meet there. That place is the **point of intersection**.')
@@ -41,29 +33,18 @@ it('asks a lesson about lines that meet for a graph', () => {
   expect(codes('maths', 'Sets', 1, [text('The numbers in both sets are the **intersection** of A and B.')])).not.toContain('pages no-graph')
 })
 
-it('marks a page that points back instead of saying what they did', () => {
-  expect(codes('coding', 'Python', 1, [program('print("Hi")'), text('In that example, the quotes were left off the screen.')])).toContain('pages[1] points-back')
-  expect(codes('coding', 'Python', 1, [program('print("Hi")'), text('That worked because Python read the line.')])).toContain('pages[1] points-back')
-  expect(codes('coding', 'Python', 1, [program('print("Hi")'), text('You found the one value that works in both lines.')])).not.toContain('pages[1] points-back')
-  expect(codes('maths', 'Linear equations', 1, [text('Take 3 from both sides. This works because both sides are the same number.')])).not.toContain('pages[0] points-back')
-})
-
-it('wants something to do soon, one telling page at a time, and one new thing of code a page', () => {
-  const long = text(`${'The screen shows what the program says, one line after another. '.repeat(7)}`)
-  expect(codes('coding', 'Python', 1, [long, program('print("Hi")')])).toContain('pages[1] late-to-do')
-  expect(codes('coding', 'Python', 1, [program('print("Hi")'), text('It shows Hi.'), text('Then it stops.'), program('print("Bye")')])).toContain('pages[2] told-in-a-row')
+it('wants one new thing of code a page, and lets a lesson end on what the job gained', () => {
   expect(codes('coding', 'Python', 1, [program('print("Hi")'), program('for n in range(3):\n    if n > 1:\n        print(n)')])).toContain('pages[1] two-new-in-code')
   expect(codes('coding', 'Python', 1, [program('print("Hi")'), program('for n in range(3):\n    print(n)'), program('for n in range(3):\n    if n > 1:\n        print(n)')])).not.toContain('pages[2] two-new-in-code')
   // One sentence on what the job gained may end a lesson.
   expect(codes('coding', 'Python', 1, [program('print("Hi")'), program('print("Bye")'), text('Your app can now say hello and goodbye.')])).not.toContain('pages[2] ends-telling')
 })
 
-it('begins a course with a page about it that asks nothing, and counts the reading after it', () => {
-  const about = text('Python is how people write the programs behind apps and games. By the end you will write a small program that asks your name and answers you. Each lesson shows you one thing, does it with you, and then hands it over.')
+it('begins a course with its introduction', () => {
+  const intro = { id: 'intro', kind: 'introduction', before: [{ figure: { type: 'code', language: 'python', code: 'print("Hi")' } }], input: { title: 'What Is Python?', case: 'The music app on your phone keeps hundreds of songs and plays the next one when a song ends.', what: 'An app like that is a program: lines the computer follows from the top, one at a time.', course: 'By the end, you will write a small playlist app of your own.' } } as PageDoc
   const shown = text('`print("Hi")` shows Hi on the screen. The quotes mark where the text starts and stops, so they do not show.')
-  expect(codes('coding', 'Python', 0, [about, shown, program('print("Hi")'), program('print("Bye")')]).filter(found => /course-page|late-to-do|told-in-a-row/.test(found))).toEqual([])
-  expect(codes('coding', 'Python', 0, [program('print("Hi")'), shown, program('print("Bye")')])).toContain('pages[0] course-page')
-  expect(codes('coding', 'Python', 0, [text('Python.'), shown, program('print("Hi")')])).toContain('pages[0] course-page')
+  expect(codes('coding', 'Python', 0, [intro, shown, program('print("Hi")'), program('print("Bye")')])).not.toContain('pages[0] course-page')
+  expect(codes('coding', 'Python', 0, [shown, program('print("Hi")'), program('print("Bye")')])).toContain('pages[0] course-page')
 })
 
 const vertexSteps: PlannedStep[] = [

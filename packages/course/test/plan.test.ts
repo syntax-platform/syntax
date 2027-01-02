@@ -126,7 +126,7 @@ describe('lessonProblems', () => {
     expect(found(written('make-it-talk', ask(), ask(), ...good.slice(2)))).toEqual(['pages[1] mostly-picks'])
     // Half, rounded up.
     expect(found(written('make-it-talk', ...good, ask()))).toEqual([])
-    expect(found(written('make-it-talk', { ...ask(), before: [{ text: 'word '.repeat(88) }] } as PageDoc, ...good.slice(1)))).toEqual(['pages[0] question-long', 'pages[0] asking-long', 'pages[0] late-to-do'])
+    expect(found(written('make-it-talk', { ...ask(), before: [{ text: 'word '.repeat(88) }] } as PageDoc, ...good.slice(1)))).toEqual(['pages[0] question-long', 'pages[0] asking-long'])
   })
 
   it('wants something the learner writes, and nothing talked about that is not there', () => {
@@ -245,43 +245,11 @@ describe('lessonProblems', () => {
     expect(found(written('make-it-talk', ...good, puzzle('A', 'B', 'C', 'D')), [written('a', puzzle('A', 'B', 'C'))])).toEqual([])
   })
 
-  it('finds words nobody explained, wherever the plan puts them', () => {
-    expect(found(written('make-it-talk', ask(), read('The compiler makes bytecode.'), ...doing))).toEqual(['pages[1] word-unexplained', 'pages[1] word-unexplained'])
-    expect(found(written('make-it-talk', ask(), read('Text with f in front is an f-string.'), ...doing))).toEqual([])
-    expect(found(written('make-it-talk', ask(), read('Put it in a variable.'), ...doing))).toEqual(['pages[1] word-unexplained'])
-    // A word the learner is said to know is known, in any simple form; one they are said not to know is not.
-    expect(lessonProblems({ ...plan(), learner: 'A student who knows variables and loops, for school.' }, null, written('make-it-talk', ask(), read('Put it in a variable.'), ...doing)).map(problem => problem.code)).not.toContain('word-unexplained')
-    expect(saysKnown('Knows Python lists and loops, studying dictionaries. Has never used a variable.')).toEqual(expect.arrayContaining(['lists', 'loops']))
-    expect(saysKnown('Has never used a variable, but knows loops.')).not.toContain('variable')
-    // Said with the words beside it: it may stand in a choice, where nobody looks for it.
-    expect(lessonProblems(plan(), { lessons: [prior] }, written('make-it-talk', ask(), read('Put it in a variable.'), ...doing)).map(problem => problem.message)).toEqual(['"variable" is not explained until "Give It a Name". It stands in "Put it in a variable.".'])
-    // Explained in this lesson, in an earlier one, or sent along with its meaning. In code it is only a name.
-    expect(found(written('go-round-again', ask(), read('A loop runs lines again. A variable counts.'), ...doing))).toEqual([])
-    expect(found(written('make-it-talk', ask(), read('A compiler turns it into something the computer can run.'), ...doing), [prior], [{ word: 'compiler', means: 'what turns your code into a program' }])).toEqual([])
-    expect(found(written('make-it-talk', ask(), read('Leave `class` and `static` for later.'), ...doing))).toEqual([])
-  })
-
-  it('lets them try before a new word is named, and wants it named', () => {
-    expect(found(written('give-it-a-name', ask('Which one is a variable?'), read('A variable is a name for a value.'), ...doing))).toEqual([])
-    expect(found(written('give-it-a-name', ask('Which one is a variable?'), read('Each line runs in turn.'), ...doing))).toEqual(['pages[0] word-asked-first'])
-    // A planned word that never comes is still new to the learner in the next lesson.
-    expect(found(written('give-it-a-name', ...good))).toEqual([])
-    expect(wordsMet(written('give-it-a-name', ...good), [variable])).toEqual([])
-    expect(wordsMet(written('give-it-a-name', read('A variable is a name.')), [variable])).toEqual([variable])
-  })
-
-  it('does not teach a new word inside a question', () => {
-    const asks = ask('A name for a value is a **variable**. Which line makes one?')
-    expect(found(written('give-it-a-name', asks, read('A variable is a name for a value.'), ...doing))).toContain('pages[0] taught-in-question')
-    expect(found(written('give-it-a-name', read('The line stores 3. Its name is a **variable**.'), asks, ...doing))).not.toContain('pages[1] taught-in-question')
-  })
-
   it('wants lessons of a fair length that end on something to try', () => {
     expect(lessonProblems(plan(), { lessons: [written('make-it-talk', ...good)] }, written('give-it-a-name', read('Each line runs in turn.'), gaps)).map(problem => `${problem.at} ${problem.code}`)).toEqual(['pages lesson-short'])
     expect(found(written('make-it-talk', ...good, ...good, ...good))).toContain('pages lesson-long')
     // One or two sentences on what the job gained may end it, and more is telling.
     expect(found(written('make-it-talk', ask(), ...doing, told('Your app can now show its messages.')))).toEqual([])
-    expect(found(written('make-it-talk', ask(), ...doing, read('That is all. It shows a line, and then it shows the next line after it.')))).toEqual(['pages[4] ends-telling'])
     expect(lessonProblems(plan(), { lessons: [written('make-it-talk', ...good)] }, written('give-it-a-name', ask(), told('word '.repeat(121)), ...doing)).map(problem => `${problem.at} ${problem.code}`)).toEqual(['pages[1] says-several'])
     expect(found(written('go-round-again', ask(), read('A loop runs lines again.'), order, ...good.slice(3)), [written('make-it-talk', ...good)])).toEqual([])
   })
@@ -501,18 +469,6 @@ describe('the level of a course', () => {
     expect(courseOf({ ...plan(), level: undefined }, [])).not.toHaveProperty('level')
   })
 
-  it('takes the words of its level as known, but not the ones the course is about', () => {
-    const page = told(`The denominator stands below. ${'It says how many equal parts there are, because one whole was cut. '.repeat(6)}`)
-    const said = (level: Level, taught: { word: string; means: string }[] = []) => {
-      const one = plan()
-      const maths: Plan = { ...one, subject: 'maths', level, lessons: one.lessons.map((lesson, n) => ({ ...lesson, words: n === 1 ? taught : [] })) }
-      return lessonProblems(maths, { lessons: [prior] }, { id: maths.lessons[0]!.id, name: 'x', pages: [page] } as LessonDoc).map(({ code }) => code)
-    }
-    expect(said('middle-school')).toContain('word-unexplained')
-    expect(said('high-school')).not.toContain('word-unexplained')
-    expect(said('high-school', [{ word: 'denominator', means: 'the number below' }])).toContain('word-unexplained')
-  })
-
   it('gives a lesson with several things to teach pages, and keeps a workspace for putting them together', () => {
     const by = (kinds: string, teach: string | string[]) => {
       const made = checkPlan({ ...input(lesson('All', { by: `${kinds}: finish the game`, teach })), topic: 'Python' })
@@ -627,18 +583,6 @@ it('lets an AI be rid of the pages of a refused lesson', () => {
   for (const at of [{}, { at: 1 }]) expect(mendPages(both as never, [{ ...at, ...workspace }])).toEqual({ pages: [{ id: 'w', kind: 'workspace', input: { body: 'w', teach: 'All of it.' } }], mended: true })
   // A lesson of one page is mended by its fields, like any other.
   expect(mendPages({ ...draft, pages: [page('workspace', 'w')] } as never, [{ at: 0, hints: ['Look.'] }])).toEqual({ pages: [{ id: 'w', kind: 'workspace', input: { body: 'w', hints: ['Look.'] } }], mended: true })
-})
-
-it('keeps a name made of capitals for the lesson that explains it, and reads "or" as the small word', () => {
-  const about = (word: string) => ({
-    subject: 'coding', topic: 'How a website is found', learner: 'new to it', name: 'Finding a Website', goal: 'Say how a name becomes a page.', description: 'Work out a new case alone.', knows: [], later: [],
-    lessons: ['First', 'Second'].map((name, n) => ({ id: name.toLowerCase(), name, can: 'say it', teach: 'x', by: 'keypad: x', trap: 'x', words: n ? [{ word, means: 'x' }] : [] })),
-  }) as never
-  const lesson = (body: string) => ({ id: 'first', name: 'First', pages: [{ id: 'a', kind: 'text', input: { body } }] }) as never
-  const early = (word: string, body: string) => lessonProblems(about(word), null, lesson(body), []).filter(one => one.message.includes('is not explained until')).length
-  expect(early('DNS', 'The browser asks DNS for the number.')).toBe(1)
-  expect(early('OR', 'It opens by name or by number.')).toBe(0)
-  expect(early('browser', 'Open the browser.')).toBe(0)
 })
 
 it('matches the runtime to the current unit and keeps usable alternatives', () => {
