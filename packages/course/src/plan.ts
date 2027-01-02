@@ -228,7 +228,7 @@ export const planFixes = {
   'plan-too-long': `Keep the first ${PLAN_LESSONS} at most, and put the rest in "units" in teaching order. Keep the goal of the whole course.`,
   'plan-empty': 'Add it, as the first answer showed.',
   'plan-learn': 'Send "learn": the lines of what they will learn that you showed them, as they agreed to them. If you showed none, the ones you would have shown. Syntax makes the page of them.',
-  'plan-learn-fits': 'Keep in "learn" only what these lessons teach whole, with the harder cases a test gives, and put the rest in "later". Tell the person in one line what waits for a longer course.',
+  'plan-learn-fits': 'Say it in one bullet a lesson, which together still make all of what they asked for, from its start to its end. Only what goes further than they asked waits in "later": tell the person so in one line.',
   'plan-description': `One short line, at most ${DESCRIPTION_LETTERS} letters: what they will be able to do, in words somebody who has not learned it yet understands. "Graph any quadratic, and find its highest or lowest point."`,
   'plan-name': '2 to 5 words, at most 32 letters, no colon, with the subject by its own word. Say what they will learn, with some life in it: "Repeating Code", "How Atoms Bond", "Graphs That Curve". Never a riddle.',
   'plan-empty-lesson': 'Leave it out, or name it after what the learner does in it. The first lesson already teaches something.',
