@@ -34,6 +34,7 @@ export function typedIn({ set = {}, hide: parts = {} }: Screen, goal: Record<str
 export function controlsIn(screen: Screen, goal: Record<string, Wanted>, hide?: readonly string[]): string[] {
   const { stage, set = {} } = screen
   if (!stage) return [typedIn(screen, goal, hide) ?? []].flat()
+  if (stage.line) return [...stage.held]
   const asked = Object.keys(goal).filter(name => set[name]?.put && (set[name].kind === 'number' || set[name].kind === 'choice'))
   return asked.some(name => set[name]!.kind === 'number') ? asked : [...asked, ...stage.held.slice(0, 1)]
 }

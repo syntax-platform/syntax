@@ -1,6 +1,6 @@
 // Every subject's simulations in one place, for whoever has a page and not its subject. A subject is added here and nowhere else.
 import { mentions } from '../course-types.js'
-import { controlsOfScreen, screenIn, type SimulationInput } from './core/simulation/index.js'
+import { controlsOfScreen, lineOfScreen, screenIn, type SimulationInput } from './core/simulation/index.js'
 import type { Screen, Simulation, Simulations } from './core/simulation/define.js'
 import { mathsSimulation } from './maths/simulation/index.js'
 import { scienceSimulation } from './science/simulation/index.js'
@@ -24,3 +24,4 @@ export function simulationAt(page: Pick<SimulationInput, 'name' | 'screen'>): { 
 }
 /** What stands under the picture of a page to be typed or chosen. */
 export const controlsOn = (input: SimulationInput) => controlsOfScreen(simulationAt(input)!.screen, input)
+export const lineOn = (input: SimulationInput) => lineOfScreen(simulationAt(input)!.screen, input)

@@ -16,6 +16,7 @@
   .sx-simulation-credit a:hover { text-decoration: underline; }
   .sx-simulation[data-alone] .sx-simulation-credit:hover { opacity: .8; }
   .sx-simulation-grow:hover { background: var(--sx-tint-1); }
+  .sx-simulation-part > button:not(:disabled):hover { background: var(--sx-tint-2); }
 }
 /* A drawing that stands alone wears the colours of the page, and its credit is under it. */
 .sx-simulation[data-alone] { --shape: 1.5; --wear-paper: var(--sx-tint-1); --wear-ink: var(--sx-ink); --wear-quiet: #8b93a3; --wear-one: var(--sx-accent); --wear-two: #d9601a; }
@@ -27,6 +28,27 @@
 .sx-simulation[data-alone]:not([data-state='open']) iframe { opacity: 0; }
 .sx-simulation[data-alone] .sx-simulation-foot { display: none; }
 .sx-simulation[data-alone] .sx-simulation-credit { bottom: 10px; left: 14px; height: auto; font-family: inherit; font-size: 12px; color: var(--sx-ink); opacity: .38; mix-blend-mode: normal; }
+/* A line that belongs to the picture stands on the same ground, each part under its own. */
+.sx-simulation[data-line] { --shape: 1.9; border-radius: 16px; background: var(--wear-paper); }
+@media (max-width: 639px) { .sx-simulation[data-line] { --shape: 1.45; } }
+.sx-simulation[data-line] .sx-simulation-stage { background: none; border-radius: 16px 16px 0 0; }
+.sx-simulation[data-line] .sx-simulation-credit { top: 10px; bottom: auto; }
+.sx-simulation-line { display: grid; align-items: center; padding: 4px 0 10px; }
+.sx-simulation-part { position: relative; display: grid; justify-items: center; }
+.sx-simulation-part[data-joined]::before { content: '+'; position: absolute; top: 50%; left: 0; transform: translate(-50%, -52%); color: var(--sx-ink-muted); font-size: 20px; font-weight: 600; }
+.sx-simulation-part > button { display: grid; place-items: center; width: 100%; max-width: 76px; height: 44px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--sx-accent); cursor: pointer; touch-action: manipulation; }
+.sx-simulation-part > button:disabled { opacity: .25; cursor: default; }
+.sx-simulation-part > button svg { width: 22px; height: 22px; stroke-width: 2.6; }
+.sx-simulation-part > span { display: inline-flex; align-items: center; gap: 3px; font-size: 22px; font-weight: 600; white-space: nowrap; }
+.sx-simulation-part input { box-sizing: border-box; width: 32px; height: 40px; padding: 0; border: 0; border-radius: 10px; outline: 0; background: color-mix(in srgb, var(--sx-accent) 15%, transparent); color: var(--sx-accent); font: inherit; font-weight: 700; font-variant-numeric: tabular-nums; text-align: center; caret-color: transparent; }
+.sx-simulation-part input:focus-visible { box-shadow: 0 0 0 2px var(--wear-paper), 0 0 0 4px var(--sx-ink); }
+.sx-simulation-formula sub { font-size: .68em; line-height: 0; }
+.sx-simulation-sign { color: var(--sx-ink-muted); font-size: 24px; font-weight: 600; text-align: center; }
+@media (max-width: 639px) {
+  .sx-simulation-line:has(> :nth-child(5)) .sx-simulation-part > span { gap: 2px; font-size: 19px; }
+  .sx-simulation-line:has(> :nth-child(5)) input { width: 25px; }
+}
+@media (max-width: 400px) { .sx-simulation-line:has(> :nth-child(5)) .sx-simulation-part > span { font-size: 17px; } }
 /* What is changed stands right under the picture on a phone, before the steps, so both are seen while it is changed. */
 .sx-simulation-do[data-alone] { display: flex; flex-direction: column; }
 .sx-simulation-do[data-alone] > :not(.sx-simulation-steps) { order: -1; margin: 16px 0 0; }

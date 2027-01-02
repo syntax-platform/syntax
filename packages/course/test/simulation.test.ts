@@ -7,7 +7,7 @@ import { typesFor } from '../src/offered.js'
 import { tidyPages } from '../src/plan.js'
 import { count, measured, readingsOf, type Inside, type Thing } from '../src/lesson-types/core/simulation/define.js'
 import { controlsOfScreen, type SimulationInput } from '../src/lesson-types/core/simulation/index.js'
-import { ALL_SIMULATIONS, controlsOn, simulationAt, simulationsAbout, SIMULATIONS } from '../src/lesson-types/simulations.js'
+import { ALL_SIMULATIONS, controlsOn, lineOn, simulationAt, simulationsAbout, SIMULATIONS } from '../src/lesson-types/simulations.js'
 import { goalInWords, meets, missInWords, tidySum } from '../src/lesson-types/core/simulation/goal.js'
 import { inWholes, settle } from '../src/lesson-types/core/simulation/steady.js'
 
@@ -193,5 +193,32 @@ describe('a drawing that opens wider', () => {
     expect(inside(open, far)).toBe(true)
     expect([open.scale * grip.x + open.x, open.scale * grip.y + open.y].map(Math.round)).toEqual([at.scale * grip.x + at.x, at.scale * grip.y + at.y].map(Math.round))
     expect(widened(open, grip, near, 0.05, wide, high).scale).toBe(open.scale)
+  })
+})
+
+describe('an equation that is balanced', () => {
+  const type = courseLessonTypes().get('science-simulation')!
+  const input = (set: object, goal: object = { lowest: true }) => ({ prompt: 'Balance the equation.', name: 'balancing-chemical-equations', steps: ['Use the smallest whole numbers.'], set, goal })
+  const ethane = 'C2H6 + O2 -> CO2 + H2O'
+  const judged = (reaction: string, [first, second, third, fourth = null]: (number | null)[], is: object) =>
+    type.question!.judge(input({ reaction }) as never, { now: { reaction, first, second, third, fourth, balanced: false, lowest: false, ...is }, touched: true } as never)
+  it('takes any reaction of the list, and the three from before by their names', () => {
+    for (const reaction of ['ammonia', 'water', 'methane', ethane, 'C2H5OH + O2 -> CO2 + H2O']) expect(type.input.safeParse(input({ reaction })).success, reaction).toBe(true)
+    expect(type.input.safeParse(input({ reaction: 'ammonia', numbers: [1, 1, 1] }, { balanced: true })).success).toBe(true)
+    expect(type.input.safeParse(input({ reaction: 'Fe + O2 -> Fe2O3' })).success).toBe(false)
+  })
+  it('names the first atom that is not even, and never a number that balances it', () => {
+    expect(judged(ethane, [1, 1, 1, 1], {})).toMatchObject({ outcome: 'wrong', note: 'There are 2 C atoms on the left and 1 on the right.' })
+    expect(judged(ethane, [1, 1, 2, 3], {})).toMatchObject({ note: 'There are 2 O atoms on the left and 7 on the right.' })
+    expect(judged('ammonia', [1, 1, 2], {})).toMatchObject({ note: 'There are 2 H atoms on the left and 6 on the right.' })
+    expect(judged('ammonia', [0, 0, 0], {})).toMatchObject({ note: 'A reaction needs at least one of each.' })
+    expect(judged('ammonia', [2, 6, 4], { balanced: true })).toMatchObject({ note: 'It is balanced, and smaller whole numbers do it too.' })
+    expect(judged('ammonia', [1, 3, 2], { balanced: true, lowest: true })).toEqual({ outcome: 'right' })
+  })
+  it('has the numbers in the equation under the picture, and no other control', () => {
+    const page = input({ reaction: ethane }) as unknown as SimulationInput
+    expect(controlsOn(page)).toEqual([])
+    expect(lineOn(page)!.map(part => ('sign' in part ? part.sign : `${part.joined ? '+ ' : ''}${part.formula}`))).toEqual(['C2H6', '+ O2', '→', 'CO2', '+ H2O'])
+    expect(lineOn(input({}) as unknown as SimulationInput)).toHaveLength(4)
   })
 })

@@ -87,6 +87,8 @@ function reach(goal: Record<string, Wanted>, { set: opened = {}, hide = [] }: As
     return !meets(readings[name]!, wanted, now) ? Infinity : typeof wanted === 'number' ? far + Math.abs(wanted - (now as number)) : far
   }, 0)
   if (off() < Infinity) return
+  screen.solve?.(inside)
+  if (off() < Infinity) return
   const hidden = new Set(hide.flatMap(name => screen.hide![name]!.holds ?? [])), after = followsFrom(screen, goal)
   const first = ({ kind }: Thing) => (kind === 'number' ? 0 : kind === 'list' ? 1 : 2)
   for (const [name, thing] of settings.filter(([name]) => !(name in goal) && !hidden.has(name)).sort(([, a], [, b]) => first(a) - first(b))) {
@@ -183,11 +185,12 @@ const EASES_MS = 70
 /** The drawing alone, as large as the picture is. PhET lays its screen out again each time the window changes. */
 function standAlone(stage: Stage, inside: Inside, sim: Program) {
   const { view } = inside, kept = new Set(stage.shows(inside))
+  const gone: Program[] = []
   const leave = (part: Program): boolean => {
     if (kept.has(part)) return true
     const stays = (part.children ?? []).map((child: Program) => [child, leave(child)] as const)
     if (!stays.some(([, stay]: readonly [Program, boolean]) => stay)) return false
-    for (const [child, stay] of stays) if (!stay) child.visible = false
+    for (const [child, stay] of stays) if (!stay) { child.visible = false; gone.push(child) }
     return true
   }
   leave(view)
@@ -228,7 +231,8 @@ function standAlone(stage: Stage, inside: Inside, sim: Program) {
     dress = () => stage.dress?.(inside, ours, px)
   })
   tell({ syntax: 'stands' })
-  return () => { follow(); dress() }
+  // PhET shows some of them again by itself, such as its smiling face.
+  return () => { for (const part of gone) if (part.visible) part.visible = false; follow(); dress() }
 }
 
 /** When it is whole, which is before it is first shown, and again each time its own Reset All is pressed. */

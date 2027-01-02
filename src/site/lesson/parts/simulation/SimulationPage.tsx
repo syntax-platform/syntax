@@ -2,8 +2,8 @@
 // it runs shut in: it cannot read anything of Syntax. It says when somebody takes hold of it, and on Check what stands in
 // it now (inside.ts in the course package). The course core judges that, like any other answer.
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
-import { Check, Maximize2, X } from 'lucide-react'
-import { COLOURS, controlsOn, simulationAt, SimulationAnswer, type Colours, type Control, type SimulationInput } from '@syntax-platform/course'
+import { Check, ChevronDown, ChevronUp, Maximize2, X } from 'lucide-react'
+import { COLOURS, controlsOn, lineOn, simulationAt, SimulationAnswer, type Colours, type Control, type SimulationInput, type SimulationLine } from '@syntax-platform/course'
 import { Button, IconButton } from '../../../ui/action'
 import { Key } from '../../../ui/key'
 import { CapsuleControl } from '../../../ui/tabs'
@@ -72,6 +72,40 @@ function Controls({ controls, at, put, shut }: { controls: Control[]; at: Simula
   })
 }
 
+/** "CO2" with its 2 below the line. */
+const Formula = ({ of }: { of: string }) => <span className="sx-simulation-formula">{of.split(/(\d+)/).map((part, i) => (i % 2 ? <sub key={i}>{part}</sub> : part))}</span>
+
+/** An equation whose numbers are set in it, each part under what it is about in the picture. */
+function LineOf({ line, at, put, shut }: { line: SimulationLine; at: SimulationAnswer['now']; put: (name: string, to: number) => void; shut: boolean }) {
+  return (
+    <div className="sx-simulation-line" role="group" aria-label="The equation" style={{ gridTemplateColumns: line.map(({ wide }) => `minmax(0, ${wide}fr)`).join(' ') }}>
+      {line.map(part => {
+        if ('sign' in part) return <b key={part.sign} className="sx-simulation-sign">{part.sign}</b>
+        const { name, formula, to, joined } = part, now = Number(at[name] ?? 1)
+        const by = (step: number) => () => put(name, Math.min(to, Math.max(0, now + step)))
+        return (
+          <div key={name} className="sx-simulation-part" data-joined={joined || undefined}>
+            <button type="button" tabIndex={-1} aria-label={`More ${formula}`} disabled={shut || now >= to} onClick={by(1)}><ChevronUp aria-hidden="true" /></button>
+            <span>
+              <input type="text" inputMode="numeric" role="spinbutton" autoComplete="off" aria-label={`Number of ${formula}`} aria-valuenow={now} aria-valuemin={0} aria-valuemax={to} readOnly={shut} value={now}
+                onFocus={event => event.currentTarget.select()}
+                onChange={({ target: { value } }) => { const typed = Number(value.slice(-1)); if (/\d$/.test(value) && typed <= to) put(name, typed) }}
+                onKeyDown={event => {
+                  const step = { ArrowUp: 1, ArrowDown: -1 }[event.key]
+                  if (!step || shut) return
+                  event.preventDefault()
+                  by(step)()
+                }} />
+              <Formula of={formula} />
+            </span>
+            <button type="button" tabIndex={-1} aria-label={`Fewer ${formula}`} disabled={shut || now <= 0} onClick={by(-1)}><ChevronDown aria-hidden="true" /></button>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
 /** The colours of the page where the picture stands, for a drawing that wears them. */
 function coloursAt(stage: Element): Colours {
   const worn = getComputedStyle(stage)
@@ -97,7 +131,7 @@ export function SimulationPage({ input, context }: { input: SimulationInput; con
   if (address.split('#')[1] !== wanted.split('#')[1]) setAddress(wanted)
 
   const alone = !!screen.stage
-  const controls = controlsOn(input)
+  const controls = controlsOn(input), line = lineOn(input)
   const [at, setAt] = useState<SimulationAnswer['now']>({})
   const tell = (said: object) => frame.current?.contentWindow?.postMessage(JSON.stringify(said), '*')
   const put = (name: string, to: number | string) => tell({ syntax: 'put', name, to })
@@ -188,7 +222,7 @@ export function SimulationPage({ input, context }: { input: SimulationInput; con
   return (
     <div className="sx-lesson-group sx-simulation-page" data-testid="page-simulation">
       <Question text={input.prompt} />
-      <figure className="sx-simulation" data-picture data-testid="simulation" data-state={state} data-alone={alone || undefined}>
+      <figure className="sx-simulation" data-picture data-testid="simulation" data-state={state} data-alone={alone || undefined} data-line={line ? true : undefined}>
         <div ref={whole} className="sx-simulation-whole" data-large={large || undefined}>
           {large && (
             <div className="sx-simulation-bar">
@@ -220,6 +254,7 @@ export function SimulationPage({ input, context }: { input: SimulationInput; con
             {state === 'open' && credit}
           </div>
         </div>
+        {line && <LineOf line={line} at={at} put={put} shut={over || state !== 'open'} />}
         <div className="sx-simulation-foot">
           {!alone && state !== 'failed' && <button ref={grow} type="button" className="sx-simulation-grow" onClick={() => resize(true)}><Maximize2 aria-hidden="true" />Full Screen</button>}
         </div>

@@ -29,7 +29,7 @@ type Said = string
 /** One thing about a simulation that has a value: the slope of the line, the liquid in the beaker, whether the laser is on.
  *  `put` sets it, `look` reads it. What a hand on the screen can change has a `look`, so that a goal can ask for it; null
  *  is that it is not there yet, such as the median of no numbers. */
-interface Ways<Value> { says: Said; /** What its control is called, where that depends on what the lesson set. */ called?(set: Readonly<Record<string, unknown>>): string; put?(inside: Inside, value: Value): void; look?(inside: Inside): Value | null }
+interface Ways<Value> { says: Said; /** What its control is called, where that depends on what the lesson set. */ called?(set: Readonly<Record<string, unknown>>): string; /** What is said when it is not as the goal asks, from all that can be read. */ misses?(now: Readonly<Record<string, unknown>>): string | undefined; put?(inside: Inside, value: Value): void; look?(inside: Inside): Value | null }
 export type Thing =
   | ({ kind: 'switch' } & Ways<boolean>)
   | ({ kind: 'number'; from: number; to: number; whole: boolean; unit: string; /** How far off still counts, for a hand that cannot stop on a hundredth. */ near: number } & Ways<number>)
@@ -92,9 +92,14 @@ export interface Stage {
   /** Puts our colours, line widths and sizes on it. `px` is one pixel of the page in its units, so a line can be as thick on a
    *  phone as on a computer. It is called before every picture, because PhET draws some parts anew. */
   dress?(inside: Inside, colours: Readonly<Record<keyof Colours, Program>>, px: number): void
+  /** A line of writing under the picture with the `held` numbers in it, such as an equation, each part as wide as what is over it. */
+  line?(set: Readonly<Record<string, unknown>>): readonly LinePart[]
   /** What a hand moves in the drawing itself, by its name in `set`. The first has its number under the picture. */
   held: readonly string[]
 }
+
+/** A number to set with what it stands in front of, or a sign between two sides. `joined`: a plus stands before it. */
+export type LinePart = { name: string; formula: string; wide: number; joined: boolean } | { sign: string; wide: number }
 
 export interface Screen {
   /** PhET's place for it, counted from 1. */
@@ -104,7 +109,7 @@ export interface Screen {
    *  and would say glass where there is water. */
   opens: string
   /** What PhET would pick by chance, so that every learner has the same one. What a lesson sets goes over it. */
-  starts?: Readonly<Record<string, string | number | boolean>>
+  starts?: Readonly<Record<string, string | number | boolean | readonly number[]>>
   /** With it the page shows the drawing alone. Without it, PhET's whole screen. */
   stage?: Stage
   /** How it can stand when it opens. They are put in this order, so what depends on another comes after it. */
@@ -113,6 +118,8 @@ export interface Screen {
   tells?: Readonly<Record<string, Thing>>
   /** Where PhET writes numbers with a decimal. They are whole unless the question needs one. */
   numbers?(inside: Inside): Program[]
+  /** Shows the answer where there are too many settings to try. */
+  solve?(inside: Inside): void
   /** What can be left out, because this lesson does not need it. */
   hide?: Readonly<Record<string, { says: Said; find(inside: Inside): Program; /** What nobody can change once it is left out, by its name in `set` or `tells`. */ holds?: readonly string[] }>>
 }

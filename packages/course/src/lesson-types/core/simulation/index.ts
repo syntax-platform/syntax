@@ -98,11 +98,16 @@ const tidied = (simulations: Simulations) => <Sent extends Record<string, unknow
 
 /** Something a learner types or chooses under the picture, in the words of a learner. */
 export type Control = { name: string; label: string } & ({ unit: string; from: number; to: number } | { of: readonly string[] })
-export const controlsOfScreen = (screen: Screen, { goal, hide, set }: SimulationInput): Control[] => controlsIn(screen, goal, hide).flatMap((name): Control[] => {
+export const controlsOfScreen = (screen: Screen, { goal, hide, set }: SimulationInput): Control[] => screen.stage?.line ? [] : controlsIn(screen, goal, hide).flatMap((name): Control[] => {
   const thing = screen.set![name]!
   const said = { name, label: (thing.called?.({ ...screen.starts, ...set }) ?? nameOf(thing)).replace(/^the (.)/, (_, letter: string) => letter.toUpperCase()) }
   return thing.kind === 'number' ? [{ ...said, unit: thing.unit.trim(), from: thing.from, to: thing.to }] : thing.kind === 'choice' ? [{ ...said, of: thing.of }] : []
 })
+
+/** The line under the picture, where the screen has one. Each number in it goes from 0 to what its own setting allows. */
+export const lineOfScreen = ({ stage, starts, set: things = {} }: Screen, { set }: SimulationInput) =>
+  stage?.line?.({ ...starts, ...set }).map(part => ('sign' in part ? part : { ...part, to: (things[part.name] as Thing & { kind: 'number' }).to }))
+export type SimulationLine = NonNullable<ReturnType<typeof lineOfScreen>>
 
 /** `now` is what stood in it at the last look. `touched`: it was changed since it opened, or since it was last wrong. */
 export const SimulationAnswer = z.strictObject({ now: z.record(z.string(), Reading), touched: z.boolean() })
@@ -138,7 +143,7 @@ export function simulationFor({ simulations, advice, ...own }: OfSubject) {
         const goals = goalsOf(input)
         if (!goals.some(({ name }) => name in now)) return { outcome: 'undecided', note: 'The simulation did not answer. Press Check again.' }
         const missed = goals.find(({ name, wanted, thing }) => !meets(thing, wanted, now[name]))
-        return missed ? { outcome: 'wrong', note: missInWords(missed.thing, missed.wanted, now[missed.name]) } : { outcome: 'right' }
+        return missed ? { outcome: 'wrong', note: missed.thing.misses?.(now) ?? missInWords(missed.thing, missed.wanted, now[missed.name]) } : { outcome: 'right' }
       },
       retry: (_, answer) => ({ ...answer, touched: false }),
       rightWords: input => factsInWords(goalsOf(input).map(({ thing, wanted }) => goalInWords(thing, wanted))),
