@@ -25,9 +25,12 @@ describe('what is said when a page opens', () => {
     expect(spoken(code({ say: 'Same loop. What comes out this time?', point: 'line 4' }))).toEqual(['Same loop.', 'What comes out this time?'])
     expect(pageAloud(code({ say: 'Same loop.', point: 'line 4' }))).toMatchObject([{ extra: true, point: 'line 4', rest: 0 }])
   })
-  it('is nothing on a page from before there was one, but for the first sentence where nothing is asked', () => {
+  it('is the whole page where nothing is asked, and nothing on a question without a line', () => {
     expect(spoken(code())).toEqual([])
-    expect(spoken(told())).toEqual(['You want x alone.'])
+    const all = spoken(told())
+    expect(all[0]).toBe('You want x alone.')
+    expect(all.at(-1)).toBe('Now share both sides by 3.')
+    expect(spoken(told({ say: 'Something else.' }))).toEqual(all)
   })
 })
 

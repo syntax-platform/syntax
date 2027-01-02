@@ -19,6 +19,7 @@ import { graphsTrouble, partingInWords } from './figures/graph-answers.js'
 import { readCodeType } from './lesson-types/read-code.js'
 import { changeAndSeeType } from './lesson-types/change-and-see.js'
 import { solveCluesType } from './lesson-types/solve-clues.js'
+import { introductionType } from './lesson-types/core/introduction.js'
 import { passageType } from './lesson-types/passage.js'
 import { takeHoldType } from './lesson-types/take-hold.js'
 import { mathsSimulation } from './lesson-types/maths/simulation/index.js'
@@ -167,7 +168,7 @@ export const textType: LessonType<{ title?: string; body?: string; parts?: TextP
   advice: [
     'One idea per page. If it needs a second paragraph, it is probably a second page.',
     'Follow a text page with a page where the learner does something.',
-    'The body may use markdown. A short program may sit in a fenced block, with its language after the opening marks. A program they should study line by line is a read-code page.',
+    'The body may use markdown. A short program may sit in a fenced block, with its language after the opening marks. A program they should work through line by line is a run-code page, which asks what it prints.',
     'Where the words explain a program the learner has just worked on, keep it in "before" as { "figure": { "type": "program", "language": "python", "code": "..." } } and write "parts" instead of "body": [{ "say": "Each run adds 5.", "on": "height + 5" }, ...]. About 35 words in all: what it does first, then the new word in bold.',
   ],
 }
@@ -273,6 +274,7 @@ export function taskOf(page: { kind: string; task?: string }, lessonTypes: Lesso
 /** The lesson types every Syntax install has. */
 export function builtInLessonTypes(): LessonTypes {
   return new LessonTypes()
+    .register(introductionType)
     .register(textType)
     .register(chooseOneType)
     .register(chooseManyType)

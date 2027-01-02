@@ -29,7 +29,7 @@ describe('a page of a type that ended', () => {
     const asked = Object.fromEntries(ENDED.map(kind => [kind, turnEnded(example(kind))]))
     expect(Object.fromEntries(Object.entries(asked).map(([kind, page]) => [kind, page.kind]))).toEqual({
       'build-from-tiles': 'choose-one', 'change-and-see': 'text', 'choose-many': 'choose-one', 'choose-points': 'choose-one', 'fill-gaps': 'choose-one',
-      'match-pairs': 'choose-one', 'move-shape': 'choose-one', 'solve-clues': 'put-in-order', 'take-hold': 'text',
+      'match-pairs': 'choose-one', 'move-shape': 'choose-one', 'read-code': 'text', 'solve-clues': 'put-in-order', 'take-hold': 'text',
     })
     expect(rightOf(asked['build-from-tiles']!)).toBe('$3(x + 4) = {3} x + {12}$')
     expect(rightOf(asked['choose-many']!)).toBe('2, 4')
@@ -44,7 +44,16 @@ describe('a page of a type that ended', () => {
   it('turns every one in our own courses into a question, not into words to read', () => {
     const pages = ended(saved).map(turnEnded)
     expect(pages.flatMap(problems)).toEqual([])
-    expect(pages.filter(({ kind }) => kind === 'text')).toEqual([])
+    expect(pages.filter(({ kind }) => kind === 'text').map(({ id }) => id)).toEqual(ended(saved).filter(({ kind }) => kind === 'read-code').map(({ id }) => id))
+  })
+
+  it('keeps a program with its notes in place, also one too long for a picture', () => {
+    const old = example('read-code'), { code, notes } = old.input as { code: string; notes: object[] }
+    expect(turnEnded(old).before).toEqual([{ figure: { type: 'code', language: 'javascript', code, notes } }])
+    const long = turnEnded({ ...old, input: { ...(old.input as object), code: `${code}\n${'// more\n'.repeat(150)}` } })
+    expect(long.before).toHaveLength(2)
+    expect(long.input).toMatchObject({ body: expect.stringContaining('`let total = 0`: This keeps the running total.') })
+    expect(problems(long)).toEqual([])
   })
 
   it('keeps a picture that was tapped, and says which part was the answer', () => {

@@ -163,7 +163,7 @@ export function runsHere(kind: string, subject: string, topic: string, language?
 function languageProblem(at: string, plan: CourseTopic, kind: string, offers: Offers, language?: string): Problem | undefined {
   const topic = codeTopic(plan)
   if (plan.subject !== 'coding' || !topic || runsHere(kind, plan.subject, topic, language)) return
-  const valid = ['read-code', 'write-code', 'workspace'].filter(name => offers.get(name) && runsHere(name, plan.subject, topic))
+  const valid = ['text', 'write-code', 'workspace'].filter(name => offers.get(name) && runsHere(name, plan.subject, topic))
   return {
     at, code: 'wrong-language',
     message: `"${topic}" cannot use ${kind}${language ? ` in ${language}` : ''}.`,

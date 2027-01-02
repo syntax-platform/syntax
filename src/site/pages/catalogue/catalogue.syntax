@@ -9,6 +9,57 @@
  "order": "standalone",
  "lessons": [
   {
+   "id": "introduction",
+   "name": "Two Gyms",
+   "pages": [
+    {
+     "id": "introduction-1",
+     "kind": "introduction",
+     "before": [
+      {
+       "plot": {
+        "x": {
+         "min": 0,
+         "max": 10,
+         "label": "months"
+        },
+        "y": {
+         "min": 0,
+         "max": 200,
+         "label": "dollars"
+        },
+        "curves": [
+         {
+          "name": "f",
+          "formula": "20x"
+         },
+         {
+          "name": "g",
+          "formula": "5x + 90"
+         }
+        ],
+        "points": [
+         {
+          "name": "P",
+          "x": 6,
+          "y": 120,
+          "drag": "none",
+          "label": "same"
+         }
+        ]
+       }
+      }
+     ],
+     "input": {
+      "title": "What Is a Linear System?",
+      "case": "One gym costs 20 dollars a month. Another costs only 5, but you pay 90 dollars to join. For a few months the first one is cheaper. After that, the second one is.",
+      "what": "Somewhere in between, both cost exactly the same. A **linear system** finds that point. Each gym is a line on a graph, and the answer is where the two lines meet.",
+      "course": "On a test you get two equations and the words \"solve the system\". By the end you can do that on a graph, and also without drawing anything. We start with one line, and you see every step before you try it."
+     }
+    }
+   ]
+  },
+  {
    "id": "solution",
    "name": "Substitution",
    "pages": [
@@ -450,33 +501,27 @@
   },
   {
    "id": "run-code",
-   "name": "Double It",
+   "name": "Savings",
    "pages": [
     {
      "id": "run-code-1",
      "kind": "run-code",
      "input": {
-      "prompt": "How often must `x` double to pass 50?",
+      "prompt": "You save $15 a week for 4 weeks. What does this program print?",
       "language": "python",
-      "code": "x = 7\nfor turn in range(___):\n    x = x * 2\n    print(x)",
-      "holes": [
+      "code": "savings = 50\nfor week in range(4):\n    savings = savings + 15\nprint(savings)",
+      "mistakes": [
        {
-        "answer": "3",
-        "others": [
-         {
-          "put": "2",
-          "say": "It stops at 28, one turn short."
-         },
-         {
-          "put": "4",
-          "say": "It goes on to 112, one turn past."
-         }
-        ]
+        "entry": "65",
+        "say": "That is after one week. The line inside the loop runs 4 times."
        }
       ],
-      "why": "7, 14, 28, 56: the third turn passes 50."
-     },
-     "say": "Follow x, one turn at a time."
+      "why": "savings starts at 50 and grows by 15 four times: 65, 80, 95, 110.",
+      "worked": {
+       "prints": "110",
+       "ran": "1nix307"
+      }
+     }
     }
    ]
   },

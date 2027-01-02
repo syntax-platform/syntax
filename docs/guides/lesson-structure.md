@@ -43,7 +43,7 @@ public class Main {
 
 Use a fence labelled `output` for printed results. Syntax shows the output without line numbers.
 
-A program they should study line by line belongs on a `read-code` page, with a note on each line. A fence on a text page is for the smallest example beside the sentence that names it.
+A program they should follow line by line belongs on a `run-code` page, which asks what it prints and then runs it with each value beside its line. A fence on a text page is for the smallest example beside the sentence that names it.
 
 Do not write a list of what the course will teach. Do not send the learner out of the lesson to work somewhere else. Do not paste raw HTML.
 

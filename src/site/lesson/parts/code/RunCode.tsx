@@ -1,17 +1,19 @@
-// A small program with holes, and the answers for the hole that is open beside it. Check runs what the learner made: the
-// line that runs is lit, a value changes beside the line that sets it, and what is printed comes under the program. Then
-// the learner goes through it by hand.
-import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent as KeyPress } from 'react'
-import { holeOptions, withHoles, type PageDoc, type RunCodeAnswer, type RunCodeInput } from '@syntax-platform/course'
+// A small program, run line by line: the line that runs is lit, a value stands beside the line that set it, and what is
+// printed comes under the program. Without a hole the learner has typed what it prints, and it runs once that is right.
+// With holes the answers for the open one are beside it, and Check runs what they made. Then they go through it by hand.
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as KeyPress } from 'react'
+import { holeOptions, printsTheSame, withHoles, type PageDoc, type RunCodeAnswer, type RunCodeInput } from '@syntax-platform/course'
+import type { Standing } from '@syntax-platform/course/parts/core/contract'
 import { logWarn } from '../../../core/log'
 import type { PageContext } from '../../../course/pageTypes'
 import { usePhone } from '../../../ui/useMedia'
 import { AnswerTile, lineOf, rowsOf, type TileLook } from '../core/AnswerTile'
 import { useGlad } from '../core/glad'
 import { Question } from '../core/Question'
-import { Again, apart, Console, Output, Program, sized } from './Console'
+import { Again, apart, Console, Output, Program, sized, TurnTable } from './Console'
 import type { Told } from './steps'
-import { isMiddle, replayOf, type Replay } from './replay'
+import { isMiddle, replayOf, turnsOf, type Replay } from './replay'
+import { TypedLine } from './TypedLine'
 import { usePlayback } from './usePlayback'
 
 interface Ran { code: string; replay: Replay; wanted: string[] }
@@ -23,12 +25,16 @@ const recorder = () => (steps ??= import('./steps').catch(error => { steps = nul
 const printedLines = ({ printed }: { printed: string }) => (printed ? printed.replace(/\n$/, '').split('\n') : [])
 /** A program that starts within this time has no need to say so. */
 const SLOW = 400
+const STANDING: Partial<Record<string, Standing>> = { correct: 'right', revealed: 'shown', 'incorrect-retry': 'wrong-retry' }
 const OVER = '[role="menu"], [role="dialog"], input, textarea, [contenteditable="true"], [role="radio"]'
 
 export function RunCodePage({ page, context }: { page: PageDoc; context: PageContext }) {
   const input = page.input as RunCodeInput
   const { evaluation, value } = context.answer
-  const put = (value as RunCodeAnswer | undefined)?.put ?? input.holes.map(() => null)
+  const answer = value as RunCodeAnswer | undefined
+  const put = answer?.put ?? input.holes.map(() => null)
+  /** No hole: what it prints is typed, and a wrong answer runs nothing, because the run would say the right one. */
+  const reads = !input.holes.length, typed = answer?.typed ?? ''
   const right = withHoles(input, input.holes.map(hole => hole.answer))
   const code = put.includes(null) ? null : withHoles(input, put)
   const judged = evaluation !== 'unsubmitted'
@@ -99,7 +105,7 @@ export function RunCodePage({ page, context }: { page: PageDoc; context: PageCon
   firstNow.current = firstSeen
   const goodNow = useRef(goodSteps)
   goodNow.current = goodSteps
-  const begun = put.some(one => one !== null)
+  const begun = reads ? !!typed : put.some(one => one !== null)
   useEffect(() => {
     if (begun) goodNow.current().catch(() => undefined)
   }, [begun])
@@ -107,29 +113,33 @@ export function RunCodePage({ page, context }: { page: PageDoc; context: PageCon
   runNow.current = run
 
   const { beforeCheck } = context
+  const held = reads && !printsTheSame(typed, input.worked!.prints)
   const answerNow = useRef(context.setAnswer)
   answerNow.current = context.setAnswer
   const putNow = useRef(put)
   putNow.current = put
   useEffect(() => {
-    beforeCheck?.(() => (code === null ? null : (async () => {
+    beforeCheck?.(() => (code === null || held ? null : (async () => {
       // Found while the learner's own program plays, so the reply waits for nothing.
       const [first] = await Promise.all([firstNow.current().catch(() => undefined), runNow.current(code)])
       if (first !== undefined) answerNow.current({ value: { put: putNow.current, first } satisfies RunCodeAnswer, evaluation: 'unsubmitted' })
       return true
     })()))
     return () => beforeCheck?.(null)
-  }, [beforeCheck, code])
+  }, [beforeCheck, code, held])
 
   // An answer that is shown is a program too, and it runs. A page opened again after it was answered shows how it ended.
   const was = useRef(evaluation)
-  useEffect(() => { if (judged && code !== null) void runNow.current(code, true) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (judged && code !== null && !held) void runNow.current(code, true) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (evaluation === 'revealed' && was.current !== 'revealed') void runNow.current(right)
     // Another try begins at the hole that is empty again.
-    if (evaluation === 'unsubmitted' && was.current !== 'unsubmitted') setChosen(null)
+    if (evaluation === 'unsubmitted' && was.current !== 'unsubmitted') {
+      setChosen(null)
+      if (reads) setRan(null)
+    }
     was.current = evaluation
-  }, [evaluation, right])
+  }, [evaluation, right, reads])
 
   const goTo = (frame: number) => { if (seen && !playing) setAt(Math.max(0, Math.min(frames.length, frame))) }
   const go = (by: number) => goTo(at + by)
@@ -190,10 +200,13 @@ export function RunCodePage({ page, context }: { page: PageDoc; context: PageCon
   const wanted = over && !playing ? seen!.wanted : null
   const all = frames.at(-1)?.printed ?? []
 
+  const turnByTurn = useMemo(() => (seen ? turnsOf(seen.replay) : null), [seen])
+  const beside = !seen || !frame ? undefined : reads ? frame.beside : canStep && !playing && !over && frame.beside[frame.line] ? { [frame.line]: frame.beside[frame.line]! } : undefined
+
   const phone = usePhone()
   const id = useId()
   const glad = useGlad(evaluation === 'correct')
-  const options = holeOptions(input.holes[hole]!)
+  const options = reads ? [] : holeOptions(input.holes[hole]!)
   const picked = put[hole] ?? null
   const choices = options.map(says => ({ label: `\`${says}\`` }))
   const lookOf = (says: string): TileLook | undefined => {
@@ -218,21 +231,27 @@ export function RunCodePage({ page, context }: { page: PageDoc; context: PageCon
           <Console output={open ? (
             <Output printed={printed} wanted={wanted} rows={Math.max(1, all.length + (wanted && apart(all, wanted) === all.length && all.length < wanted.length ? 1 : 0))}
               said={seen ? null : starting ? 'Starting Python' : 'The program could not run. Check your connection and try again.'}
+              turns={turnByTurn && <TurnTable turns={turnByTurn} at={at} onGo={canStep && !playing ? goTo : undefined} />}
               onLine={canStep && !playing ? line => goTo(frames.findIndex(one => one.printed.length > line)) : undefined}>
               {judged || seen ? <Again off={moving} onRun={again} {...(seen && { place, back: at > 0, on: !over, onGo: go })} /> : null}
             </Output>
           ) : null}>
             <Program input={input} put={put} hole={judged || moving ? null : hole} mark={judged ? evaluation : null} running={moving} line={lineNow} band={sweep ? seen!.replay.inside : null}
-              held={canStep && !playing && frame && !over ? frame.beside[frame.line] : undefined} onHole={judged || moving ? undefined : setChosen} />
+              beside={beside} tells={reads} onHole={judged || moving ? undefined : setChosen} />
           </Console>
         </div>
       </div>
-      <div key={hole} className="sx-page-choices" {...rowsOf(choices, phone, phone)} style={{ ...glad, '--longest': Math.max(...choices.map(choice => lineOf(choice.label))) } as CSSProperties} role="radiogroup" aria-label={input.holes.length > 1 ? `Hole ${hole + 1}` : undefined} aria-labelledby={input.holes.length > 1 ? undefined : id} onKeyDown={onKey}>
+      {reads ? (
+        <div className="sx-part">
+          <TypedLine prints={input.worked!.prints} typed={typed} missed={answer?.missed} standing={moving ? 'checking' : STANDING[evaluation] ?? 'working'}
+            onType={says => context.setAnswer({ value: { put: [], typed: says, missed: evaluation === 'incorrect-retry' ? typed : answer?.missed } satisfies RunCodeAnswer, evaluation: 'unsubmitted' })} />
+        </div>
+      ) : <div key={hole} className="sx-page-choices" {...rowsOf(choices, phone, phone)} style={{ ...glad, '--longest': Math.max(...choices.map(choice => lineOf(choice.label))) } as CSSProperties} role="radiogroup" aria-label={input.holes.length > 1 ? `Hole ${hole + 1}` : undefined} aria-labelledby={input.holes.length > 1 ? undefined : id} onKeyDown={onKey}>
         {options.map((says, i) => {
           const look = lookOf(says)
           return <AnswerTile key={says} role="radio" look={look} checked={says === picked} closed={moving || (look !== undefined && look !== 'picked')} tabIndex={i === stop ? 0 : -1} testId={`run-option-${i + 1}`} onPress={() => { context.cue?.('select'); fill(says) }} label={choices[i]!.label} />
         })}
-      </div>
+      </div>}
       <p className="sx-sr" role="status">{told}</p>
     </div>
   )

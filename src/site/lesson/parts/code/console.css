@@ -2,8 +2,8 @@
    frame, and what it prints on the grey that comes out from under it. --u is the size of a letter, --row of a line. */
 .sx-run { container-type: inline-size; width: 100%; }
 .sx-console {
-  --row: calc(34px - var(--lesson-less, 0px) * .8);
-  --u: calc(var(--row) * .54);
+  --row: calc(31px - var(--lesson-less, 0px) * .6);
+  --u: calc(var(--row) * .55);
   --gutter: 42px;
   --bend: 18px;
   --frame: #dce0e8;
@@ -31,7 +31,8 @@
 .sx-program-number[data-look='right'] { color: var(--sx-right-text); }
 .sx-program-number[data-look='again'] { color: var(--sx-again-text); }
 .sx-run-line[data-lit] { background: var(--band); }
-.sx-program-held { position: absolute; right: 18px; font-size: .84em; font-weight: 600; }
+.sx-program-held { position: absolute; right: 18px; font-weight: 600; }
+.sx-program[style*='--from'] .sx-program-held { right: auto; left: calc(var(--gutter) + var(--from) * 1ch); }
 
 /* A hole is as wide as its longest answer from the start, so a line never changes when it is filled. */
 .sx-hole { display: inline-grid; place-items: center; box-sizing: border-box; position: relative; top: -1px; min-width: max(28px, calc(var(--wide, 1) * 1ch + 14px)); height: calc(var(--row) - 5px); margin: 0; padding: 0 5px; border: 2px solid color-mix(in srgb, var(--sx-accent) 45%, var(--sx-bg)); border-radius: 9px; background: color-mix(in srgb, var(--sx-accent) 7%, var(--sx-bg)); color: inherit; font: inherit; line-height: 1; vertical-align: middle; cursor: pointer; touch-action: manipulation; }
@@ -62,10 +63,35 @@
 .sx-output-screen > li[data-never] { background: var(--sx-again-tint); box-shadow: inset 0 0 0 1.5px var(--sx-again-fill); }
 .sx-output-screen > .sx-output-said { font-family: var(--sx-font-sans); }
 
+/* What a loop has changed by the end of each run. */
+.sx-turns { margin: 8px -6px 0; padding-top: 6px; border-top: 2px solid var(--frame); overflow-x: auto; overscroll-behavior-x: contain; }
+.sx-turns table { border-collapse: separate; border-spacing: 0; color: var(--sx-ink); font: 500 18px/1 var(--mono); font-variant-numeric: tabular-nums; }
+.sx-turns :is(th, td) { min-width: 32px; height: 32px; padding: 0 7px; font-weight: inherit; text-align: center; }
+.sx-turns th[scope='row'] { padding-right: 14px; text-align: left; }
+.sx-turns code { font: inherit; }
+.sx-turns thead { color: var(--sx-ink-muted); font: 600 15px/1 var(--sx-font-sans); }
+.sx-turns [data-now] { background: var(--band); color: var(--sx-ink); }
+.sx-turns thead [data-now] { border-radius: 8px 8px 0 0; }
+.sx-turns tr:last-child > [data-now] { border-radius: 0 0 8px 8px; }
+.sx-turns [data-coming] { visibility: hidden; }
+.sx-turns button { position: relative; display: block; width: 100%; height: 32px; margin: 0; padding: 0; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; cursor: pointer; }
+.sx-turns button::after { content: ''; position: absolute; inset: -6px -6px -4px; }
+.sx-turns button:focus-visible { outline: 2px solid var(--sx-accent); outline-offset: -1px; }
+@media (hover: hover) { .sx-turns button:hover { color: var(--sx-ink); background: color-mix(in srgb, var(--sx-ink) 8%, transparent); } }
+
+/* Words are typed in the letters they are printed in. */
+.sx-typed-line { position: relative; }
+.sx-typed-line > .sx-keypad-slot { width: 100%; height: 56px; margin: 0; padding: 0 16px; border-radius: 12px; color: var(--ink); caret-color: var(--accent); font: 500 20px/1 var(--mono); user-select: text; -webkit-user-select: text; }
+.sx-typed-line > .sx-keypad-slot::placeholder { color: var(--ink-2); opacity: 1; font: 500 18px/1 var(--sx-font-sans); }
+.sx-typed-line > .sx-keypad-slot:focus { outline: none; }
+.sx-keypad[data-mark='none'] .sx-typed-line > .sx-keypad-slot:not(:focus) { border-color: var(--sx-tile-line); }
+
 @media (min-width: 640px) {
-  .sx-console { --row: clamp(34px, calc((100svh - 600px) / var(--count)), 46px); --gutter: 56px; }
+  .sx-console { --row: clamp(28px, calc((100svh - 470px) / var(--count)), 38px); --u: calc(var(--row) * .57); --gutter: 52px; }
   .sx-output { --out: 30px; --rows-most: clamp(3, round(down, calc((var(--under-program, 330px) - 76px) / var(--out)), 1), 10); padding-inline: 26px; }
   .sx-output-screen { font-size: 19px; }
+  .sx-turns table { font-size: 19px; }
+  .sx-turns :is(th, td) { min-width: 52px; }
 }
 /* Beside a program what is asked is read from the left edge, as the program is. The output opens over the free room under
    it, as far as that goes (fit.ts), so nothing else is ever moved by it. */
@@ -78,7 +104,33 @@
   .sx-output-screen { --out: 26px; font-size: 17px; }
   .sx-output-tool { width: 44px; height: 44px; }
   /* In a hand the output takes the place of the answers, which are in the program by then. */
-  [data-testid='page-run-code'][data-ran] > .sx-page-choices { display: none; }
+  [data-testid='page-run-code'][data-ran] > :is(.sx-page-choices, .sx-part) { display: none; }
+  /* The slot alone is the answer. A card round it costs the program a line. */
+  [data-testid='page-run-code'] .sx-answer-line { min-height: 0; padding: 0; border: 0; }
+  [data-testid='page-run-code'] .sx-keypad-slot { min-width: 84px; }
+}
+
+/* Words about a program stand at its left, level with its middle. */
+@media (min-width: 1000px) and (min-height: 501px) {
+  .sx-lesson-column.sx-lesson-column:has([data-reads]) { max-width: var(--lesson-both); }
+  .sx-lesson-column [data-reads][data-reads] { display: grid; grid-template: minmax(0, 1fr) repeat(3, auto) minmax(0, 1fr) / var(--beside) minmax(0, 1fr); align-items: start; gap: 0 var(--lesson-aside); }
+  .sx-lesson-column [data-reads] > * { grid-area: auto / 1; margin-top: 0; }
+  .sx-lesson-column [data-reads] > .sx-page-title { grid-row: 2; margin-bottom: 14px; }
+  .sx-lesson-column [data-reads] > .sx-lesson-words { grid-row: 3; margin-bottom: 14px; }
+  .sx-lesson-column [data-reads] > .sx-page-text { grid-row: 4; }
+  .sx-lesson-column [data-reads] > .sx-page-text:first-child { grid-row: 2; margin-bottom: 14px; }
+  .sx-lesson-column [data-reads][data-opens] { grid-template-rows: minmax(0, 1fr) repeat(4, auto) minmax(0, 1fr); }
+  .sx-lesson-column [data-reads][data-opens] > .sx-page-text ~ .sx-page-text { grid-row: 5; margin-top: calc(1.3 * var(--read)); }
+  .sx-lesson-column [data-reads] > :not(.sx-page-title, .sx-lesson-words, .sx-page-text) { grid-area: 1 / 2 / -1; align-self: center; width: 100%; max-width: none; }
+}
+
+/* On the lowest phone every key stays in sight. */
+@media (max-width: 639px) and (max-height: 600px) {
+  .sx-lesson-page [data-testid='page-run-code'] .sx-keypad { gap: 7px; }
+  .sx-lesson-page [data-testid='page-run-code'] .sx-keypad-slot { height: 40px; }
+  .sx-lesson-page [data-testid='page-run-code'] .sx-program { padding: 1px 0; }
+  .sx-lesson-page [data-testid='page-run-code'] .sx-pad { gap: 6px; padding-block: 6px 8px; }
+  .sx-lesson-page [data-testid='page-run-code'] .sx-pad-key { height: 36px; }
 }
 
 /* A sentence of the story stands over such a program, not a headline. */

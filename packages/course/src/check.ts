@@ -3,6 +3,7 @@
 import type { z } from 'zod'
 import { Course, type CourseDoc } from './doc.js'
 import { voiceFaults } from './say-checks.js'
+import { introductionFaults } from './lesson-types/core/introduction.js'
 import type { LessonTypes } from './lesson-types.js'
 import { advice, describeIssue, pathText, plainly, type Problem } from './problems.js'
 
@@ -18,6 +19,9 @@ export const courseFixes = {
   'empty-course': 'Add at least one lesson.',
   'point-not-there': 'Copy what it points at from the page, or leave "point" out.',
   'pick-wrong': 'Name 2 to 4 parts that are there. Each wrong one says what to look at, and the right one says nothing.',
+  'introduction-place': 'Put it first in the first lesson, or make it a "text" page about the subject.',
+  'introduction-say': 'Leave out "say", "point" and "help", and put what matters in the page itself.',
+  'introduction-picture': 'Show its case in "before": a graph, a picture, or the finished program.',
   'help-wrong': 'Ask one thing that helps them think, on a page that asks something, or leave "help" out.',
 }
 
@@ -77,6 +81,8 @@ export function checkCourse(input: unknown, lessonTypes: LessonTypes): CheckResu
       if (input.success) warnings.push(...voiceFaults(page).map(({ field, code, message }) => ({ ...advice(courseFixes, code), at: `${at}.${field}`, message })))
     })
   })
+
+  warnings.push(...introductionFaults(course).map(({ lesson, page, code, message }) => ({ ...advice(courseFixes, code), at: `lessons[${lesson}].pages[${page}]`, message })))
 
   if (course.lessons.length === 0) {
     problems.push({ ...advice(courseFixes, 'empty-course'), at: 'lessons', message: 'The course has no lessons. Add at least one lesson.' })

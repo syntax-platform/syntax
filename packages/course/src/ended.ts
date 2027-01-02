@@ -1,13 +1,13 @@
-// Nine lesson types ended, because each could be passed by trying until it was green (N240). A page somebody saved of one
+// Ten lesson types ended, because each could be passed without working anything out (N240). A page somebody saved of one
 // opens as a type that stays (N186): the same question, answer and replies, under the same id. Nothing here reads the
-// declarations of the nine, so they can be deleted and this goes on working.
+// declarations of the ten, so they can be deleted and this goes on working.
 import { PageContent, type PageDoc } from './doc.js'
 import { drawingFaults } from './drawing/check.js'
 import { pickedParts, rangesOf, solve, tapsOf } from './drawing/machine.js'
 import type { Picture } from './drawing/schema.js'
 import { evaluate, parseRule, type Value, type Values } from './lesson-types/formula.js'
 
-export const ENDED = ['build-from-tiles', 'change-and-see', 'choose-many', 'choose-points', 'fill-gaps', 'match-pairs', 'move-shape', 'solve-clues', 'take-hold'] as const
+export const ENDED = ['build-from-tiles', 'change-and-see', 'choose-many', 'choose-points', 'fill-gaps', 'match-pairs', 'move-shape', 'read-code', 'solve-clues', 'take-hold'] as const
 export type Ended = (typeof ENDED)[number]
 
 type Turned = Pick<PageDoc, 'kind' | 'input'> & { shown?: PageContent[] }
@@ -98,6 +98,15 @@ const TURN: Record<Ended, (q: any) => Turned> = {
       ...oneOf(say(prompt, 'Which move does it?'), words(moves), wrong.map(all => ({ label: words(all) })), why),
       shown: [{ plot: { x, y, curves: [], points, shapes: [...outline(shape, { color: 'blue' }), ...outline(goal, { color: 'gray', dashed: true })] } } as unknown as PageContent],
     }
+  },
+
+  'read-code'({ title, body, language, code, notes }) {
+    const input = (more?: string) => ({ ...(title ? { title } : {}), body: say(body, more) || title || 'Read this program.' })
+    const shown = (piece: string, more = {}) => ({ figure: { type: 'code', language, code: piece, ...more } } as PageContent)
+    if (code.length <= 1200) return { kind: 'text', input: input(), shown: [shown(code, { notes })] }
+    // Too long for one picture of a program, so it stands in two, and what was said of its parts is under them.
+    const lines: string[] = code.split('\n'), half = Math.ceil(lines.length / 2)
+    return { kind: 'text', input: input(notes.map((note: any) => `- \`${note.on.split('\n')[0]}\`: ${note.say}`).join('\n').slice(0, 790)), shown: [lines.slice(0, half), lines.slice(half)].map(part => shown(part.join('\n'))) }
   },
 
   'solve-clues': ({ prompt, things, places, clues }) => ({
