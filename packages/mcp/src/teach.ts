@@ -176,7 +176,7 @@ function howToWrite(plan: Plan, course: Pick<CourseDoc, 'lessons'> | null, finis
     ...(number === 1 && !(next && standsAlone(next, finished)) ? [COURSE_OPENS] : []),
     HOW_TO_WRITE,
     ...(subjectOf(plan.subject)?.rules ?? []).map(shown),
-    `## The Fields of Each Page\n\nSend each page with "kind" and its fields. ? means it can be left out. read_lesson_types shows an example. ${VOICE_IN_WORDS}\n\n${fieldsOf(plan, finished)}`,
+    `## The Fields of Each Page\n\nEach page has "kind", "say" and its fields. ? is optional. read_lesson_types shows an example. ${VOICE_IN_WORDS}\n\n${fieldsOf(plan, finished)}`,
     ...simulationsIn(plan),
     next && briefOf(plan, next, number, finished),
   ].filter(Boolean).join('\n\n')
