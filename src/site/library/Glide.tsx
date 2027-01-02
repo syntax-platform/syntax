@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type RefObject } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { prefersReducedMotion } from '../core/theme/reducedMotion'
 
 /** Further than this it would rush past everything in between, so the next row is simply lit. */
@@ -6,15 +6,16 @@ const FAR = 420
 
 /**
  * The colour of the open course on its way from one row to the next, so the eye goes with it. Each row wears its own
- * colour, and lays it down only while this is moving (library.css).
+ * colour, and lays it down only while this is moving (library.css). It stands right inside the list.
  */
-export function Glide({ list, openId }: { list: RefObject<HTMLElement | null>; openId: string }) {
+export function Glide({ openId }: { openId: string }) {
   const mark = useRef<HTMLElement>(null)
   const was = useRef<{ id: string; color: string } | null>(null)
   const moving = useRef<Animation | null>(null)
   useLayoutEffect(() => {
     const el = mark.current!
-    const box = list.current!
+    // The list's own ref is not there yet on the first draw: a parent gets its ref after its children.
+    const box = el.parentElement!
     const row = (id: string) => box.querySelector<HTMLElement>(`[data-row="${CSS.escape(id)}"]`)
     const [from, to] = [was.current, row(openId)]
     const left = from && from.id !== openId ? row(from.id) : null
@@ -45,6 +46,6 @@ export function Glide({ list, openId }: { list: RefObject<HTMLElement | null>; o
       moving.current = null
       delete box.dataset.gliding
     }
-  }, [list, openId])
+  }, [openId])
   return <i ref={mark} className="sx-library-glide" aria-hidden="true"><b /></i>
 }

@@ -239,7 +239,7 @@ export function LibraryPage({ search, onNavigate, onNotice }: LibraryPageProps) 
         {!selecting.on && !searching && <LibraryTypes types={yours.types} active={yours.filters.subject} oneLine={beside} onPick={pickType} />}
         <p className="sx-sr-only" role="status">{query.trim() || yours.filterCount > 0 || yours.filters.subject ? `${listed.length} ${listed.length === 1 ? 'Course' : 'Courses'}` : ''}</p>
         <div ref={list} className="sx-library-list" onKeyDown={onListKey} data-testid="library-list">
-          {beside && openLesson && !selecting.on && state === 'here' && <Glide list={list} openId={openLesson.course.id} />}
+          {beside && openLesson && !selecting.on && state === 'here' && <Glide openId={openLesson.course.id} />}
           <Arrive state={state} label="Loading Your Library" testId="library-waiting" shape={LIST_SHAPE} onTryAgain={refresh}>{!canReadSavedLessons() ? (
             <UnreadableLibrary onTryAgain={refresh} />
           ) : listed.length === 0 ? (
