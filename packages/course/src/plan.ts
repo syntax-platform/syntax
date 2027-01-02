@@ -856,14 +856,15 @@ function readingRuns(pages: readonly PageDoc[]): PageDoc[][] {
 const tooManyEquations = (equations: readonly string[]) => equations.length > 2 || equations.filter(one => one.replace(/\s/g, '').length > 5).length > 1
 
 /** What Syntax sees in a new lesson that only the plan can show: words nobody explained, and lessons that all go the same way. */
-/** Words that are about lines on a graph, which a lesson shows. */
+/** Words that are about lines on a graph, which a lesson shows when it has the equation of a line. */
 const LINES_MEET = /\bpoints? of intersection\b|\bintersect(?:s|ion)?\b|\blines? (?:cross|meet)\b|\bwhere (?:the|two|both) lines\b|\bslope\b|\by-intercept\b|\bgradient\b/i
 /** "In that example", "That worked": a page that points back instead of saying what happened. */
-const POINTS_BACK = /\b(?:in|from|with|like) (?:that|this|the last|the previous|the first) (?:example|question|problem|exercise|one)\b|(?<=^|[.!?]\s+)(?:that|this) (?:worked|works)\b/im
+const POINTS_BACK = /\b(?:in|from|with|like) (?:that|this|the last|the previous|the first) (?:example|question|problem|exercise|one)\b|(?<=^|[.!?]\s+)that worked\b/im
 /** Those new to code, who take in a first lesson slowly. */
-const NEW_TO_CODE = new Set<string>(['beginner', 'elementary', 'middle-school', 'high-school'])
-/** What a first lesson of code may use, for somebody who has never coded: print and one more thing. */
-const FIRST_THINGS = 2
+/** What a first lesson of code may bring besides print, for somebody who has never coded. */
+const FIRST_IDEAS = 1
+/** An equation with both x and y in it: the line the words are about. */
+const LINE_EQUATION = /\by\s*=[^"$,;]*\bx\b|\bx\s*[-+]\s*[\d.]*\s*y\s*=|\d\s*x\s*[-+]\s*[\d.]*\s*y\s*=/
 /** Every program a page shows or wants, and the code in its words. */
 const programsOn = (page: PageDoc) => {
   const input = (page.input ?? {}) as Record<string, unknown>
@@ -871,12 +872,15 @@ const programsOn = (page: PageDoc) => {
   const figures = (page.before ?? []).map(part => ('figure' in part ? (part.figure as { code?: unknown }).code : undefined))
   return [input.code, input.solution, input.above, ...figures, ...fenced(input.body), ...fenced(input.prompt)].filter((one): one is string => typeof one === 'string').join('\n')
 }
-/** The things of a language a program uses: each call and each statement, and a name given a value. */
-const thingsIn = (code: string) => [
-  ...[...code.matchAll(/(?<![\w.])([a-z_]*[a-z]\w*)\s*\(/g)].map(([, name]) => `${name}()`).filter(call => !['if()', 'while()', 'elif()'].includes(call)),
-  ...[...code.matchAll(/^\s*(if|elif|else|for|while|def|return|import)\b/gm)].map(([, word]) => word!),
-  ...(/^\s*[A-Za-z_]\w*\s*=(?!=)/m.test(code) ? ['name = value'] : []),
-]
+/** The ideas a program brings besides print: `for` with `range()` is one, a function made and called is one, and a
+ *  name given a value comes free. */
+const ideasIn = (code: string) => {
+  const made = new Set([...code.matchAll(/\bdef\s+([A-Za-z_]\w*)/g)].map(([, name]) => name!))
+  const calls = [...code.matchAll(/(?<![\w.])([a-z_]*[a-z]\w*)\s*\(/g)].map(([, name]) => name!)
+  const ideaOf = (word: string) => (['for', 'while', 'range'].includes(word) ? 'a loop' : ['if', 'elif', 'else'].includes(word) ? '`if`' : word === 'def' || word === 'return' || made.has(word) ? 'a function' : ['int', 'float', 'str'].includes(word) ? 'turning text into a number' : word === 'print' ? null : `\`${word}\``)
+  const words = [...calls, ...[...code.matchAll(/^\s*(if|elif|else|for|while|def|return|import)\b/gm)].map(([, word]) => word!)]
+  return words.map(ideaOf).filter((idea): idea is string => !!idea)
+}
 
 export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | null, lesson: LessonDoc, extra: readonly PlannedWord[] = [], offers: Offers = ALL_OFFERED): Problem[] {
   const problems: Problem[] = []
@@ -1017,7 +1021,7 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
     add(null, 'only-picks', plan.subject === 'coding' ? 'Give the learner a program to trace, change or write.' : 'The learner never writes any words themselves.')
   }
   const shown = (page: PageDoc) => page.kind === 'plot' || !!page.before?.some(part => 'plot' in part)
-  if (plan.subject === 'maths' && !pages.some(shown)) {
+  if (plan.subject === 'maths' && !pages.some(shown) && pages.some(page => LINE_EQUATION.test(JSON.stringify(page.input ?? {})))) {
     const lines = pages.map(page => LINES_MEET.exec(proseOf(saidIn(page)))?.[0]).find(Boolean)
     if (lines) add(null, 'no-graph', `This lesson says "${lines}", and no page shows the lines.`)
   }
@@ -1025,11 +1029,12 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
     const earlier = (course?.lessons ?? []).filter(one => one.id !== lesson.id).flatMap(one => one.pages)
     const first = [...earlier, ...pages].findIndex(page => /\binput\s*\(/.test(programsOn(page)))
     const page = first - earlier.length
-    if (page >= 0 && !isReading(pages[page]!) && pages[page]!.kind !== 'read-code') add(page, 'input-unseen', 'This asks about `input()`, and no page before it shows what `input()` does. Nobody can guess that it waits, or that it gives text.')
+    const told = page >= 0 && /\binput\b/.test([codeExplanation(pages[page]!), ...(pages[page]!.before ?? []).map(part => ('text' in part ? part.text : ''))].join('\n'))
+    if (page >= 0 && !told && !isReading(pages[page]!) && pages[page]!.kind !== 'read-code') add(page, 'input-unseen', 'This asks about `input()`, and no page before it shows what `input()` does. Nobody can guess that it waits, or that it gives text.')
   }
-  if (plan.subject === 'coding' && opening && NEW_TO_CODE.has(plan.level ?? 'beginner')) {
-    const things = [...new Set(pages.flatMap(page => thingsIn(programsOn(page))))]
-    if (things.length > FIRST_THINGS) add(null, 'first-lesson-crowded', `This first lesson uses ${things.map(thing => `\`${thing}\``).join(', ')}. Somebody who has never coded takes in \`print\` and one more thing in a first lesson.`)
+  if (plan.subject === 'coding' && opening && (plan.level ?? 'beginner') === 'beginner') {
+    const ideas = [...new Set(pages.flatMap(page => ideasIn(programsOn(page))))]
+    if (ideas.length > FIRST_IDEAS) add(null, 'first-lesson-crowded', `Besides \`print\`, this first lesson brings ${ideas.join(', ')}. Somebody who has never coded takes in \`print\` and one more thing in a first lesson.`)
   }
   pages.forEach((page, n) => {
     const back = page.kind === 'text' ? POINTS_BACK.exec(proseOf(saidIn(page)))?.[0] : undefined

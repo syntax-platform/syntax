@@ -20,6 +20,8 @@ it('refuses a question about input() before any page shows it working', () => {
   const asks = program('guess = input("Guess: ")\nprint(guess)')
   expect(codes('coding', 'Python', 1, [program('print("Hi")'), asks])).toContain('pages[1] input-unseen')
   expect(codes('coding', 'Python', 1, [reading('guess = input("Guess: ")\nprint(guess)'), asks])).not.toContain('pages[1] input-unseen')
+  const told = { ...asks, before: [{ text: '`input()` stops and waits until you type, and gives back what you typed.' }, ...asks.before!] } as PageDoc
+  expect(codes('coding', 'Python', 1, [program('print("Hi")'), told])).not.toContain('pages[1] input-unseen')
 })
 
 it('keeps a first lesson of code to print and one more thing', () => {
@@ -27,6 +29,7 @@ it('keeps a first lesson of code to print and one more thing', () => {
   expect(codes('coding', 'Python', 0, crowded)).toContain('pages first-lesson-crowded')
   expect(codes('coding', 'Python', 0, [program('print("Hi")'), program('name = "Sam"\nprint(name)')])).not.toContain('pages first-lesson-crowded')
   expect(codes('coding', 'Python', 1, crowded)).not.toContain('pages first-lesson-crowded')
+  for (const code of ['name = input("Name? ")\nprint(name)', 'for n in range(3):\n    print("Hi")', 'temp = 5\nif temp < 10:\n    print("Coat")']) expect(codes('coding', 'Python', 0, [program(code)])).not.toContain('pages first-lesson-crowded')
 })
 
 it('asks a lesson about lines that meet for a graph', () => {
@@ -35,10 +38,12 @@ it('asks a lesson about lines that meet for a graph', () => {
   expect(codes('maths', 'Linear systems', 1, [keypad, named])).toContain('pages no-graph')
   const drawn = { ...keypad, before: [{ plot: { x: { min: 0, max: 5 }, y: { min: 0, max: 5 }, curves: [{ name: 'a', formula: 'x + 1' }, { name: 'b', formula: '2x - 1' }] } }] } as PageDoc
   expect(codes('maths', 'Linear systems', 1, [drawn, named])).not.toContain('pages no-graph')
+  expect(codes('maths', 'Sets', 1, [text('The numbers in both sets are the **intersection** of A and B.')])).not.toContain('pages no-graph')
 })
 
 it('marks a page that points back instead of saying what they did', () => {
   expect(codes('coding', 'Python', 1, [program('print("Hi")'), text('In that example, the quotes were left off the screen.')])).toContain('pages[1] points-back')
   expect(codes('coding', 'Python', 1, [program('print("Hi")'), text('That worked because Python read the line.')])).toContain('pages[1] points-back')
   expect(codes('coding', 'Python', 1, [program('print("Hi")'), text('You found the one value that works in both lines.')])).not.toContain('pages[1] points-back')
+  expect(codes('maths', 'Linear equations', 1, [text('Take 3 from both sides. This works because both sides are the same number.')])).not.toContain('pages[0] points-back')
 })
