@@ -55,8 +55,21 @@ const SHOWS_WORDS = /^(?:print|console\.log|System\.out\.println)\((?:"[^"]*"|'[
 function eitherWay(one: string, other: string): boolean {
   if ([[one, other], [other, one]].some(([store, show]) => STORES.test(codeOf(store!)) && SHOWS_WORDS.test(codeOf(show!)))) return true
   const [a, b] = [STORES.exec(codeOf(one)), STORES.exec(codeOf(other))]
-  const uses = (said: string, name: string) => new RegExp(`\\b${name}\\b`).test(said.replace(/"[^"]*"|'[^']*'/g, ''))
   return !!a && !!b && a[1] !== b[1] && !uses(a[2]!, b[1]!) && !uses(b[2]!, a[1]!)
+}
+const uses = (said: string, name: string) => new RegExp(`\\b${name}\\b`).test(said.replace(/"[^"]*"|'[^']*'/g, ''))
+
+/** `guess = int(input())` or `import random`: a line that gives a name something. */
+const NAMES = /^(?:import\s+([A-Za-z_]\w*)|([A-Za-z_]\w*)\s*=(?!=)\s*(.+))$/
+/** At the top of a program, before its first block: a plain value and a line that names something else, neither using
+ *  the other, may come in either order. `secret = 7` and `guess = int(input())` are set up in any order. */
+function eitherAtTop(one: string, other: string): boolean {
+  const plain = [one, other].find(label => STORES.test(codeOf(label)))
+  if (!plain) return false
+  const [, name, value] = STORES.exec(codeOf(plain))!
+  const named = NAMES.exec(codeOf(plain === one ? other : one))
+  const otherName = named?.[1] ?? named?.[2]
+  return !!otherName && otherName !== name && !uses(value!, otherName) && !uses(named![3] ?? '', name!)
 }
 
 /** The number a step ends on: 80 in "Four 10%s = 4 × £20 = £80". */
@@ -71,8 +84,10 @@ function bothForLater(one: string, other: string, later: readonly string[]): boo
 /** Whether the item at `i` may also come after the later one at `j`. */
 function eitherFirst(labels: readonly string[], i: number, j: number): boolean {
   // Inside a block a line may depend on where it stands without naming anything.
-  const flat = !labels.some(label => /[:{]$/.test(codeOf(label)))
-  return (flat && eitherWay(labels[i]!, labels[j]!)) || bothForLater(labels[i]!, labels[j]!, labels.slice(j + 1))
+  const opens = labels.findIndex(label => /[:{]$/.test(codeOf(label)))
+  const flat = opens < 0
+  const atTop = (k: number) => (flat || k < opens) && pushedIn(labels[k]!).spaces === 0
+  return (flat && eitherWay(labels[i]!, labels[j]!)) || (atTop(i) && atTop(j) && eitherAtTop(labels[i]!, labels[j]!)) || bothForLater(labels[i]!, labels[j]!, labels.slice(j + 1))
 }
 
 /** Lines of a program whose blocks are told by how far they are pushed in. */

@@ -414,3 +414,19 @@ test('help is kept where it fits, and never costs the lesson', async () => {
   assert.deepEqual((await read()).page.help, { step: 'Read the quotes.' })
   await close()
 })
+
+test('a page that is missing goes in with "new": true, before the page it names, and the lesson is saved', async () => {
+  const { send, close } = await ai()
+  const { body: kept } = await send('/api/plans', plan)
+  const lessons = `/api/plans/${kept.courseId}/lessons`
+  const loop = 'n = 3\nwhile n > 0:\n    print(n)\n    n = n - 1'
+  const shown = text(`\`while\` asks its question again after every round, and runs the lines under it while the answer is yes. Here \`n\` goes 3, 2 and 1, and then the answer is no.\n\n\`\`\`python\n${loop}\n\`\`\``)
+  const alone = { kind: 'write-code', input: { prompt: 'Write a program that shows 3, 2 and 1, one under the other.', language: 'python', code: '', solution: loop, tests: [{ prints: '3\n2\n1' }], why: '`while` runs its lines again until `n` is 0.' } }
+  const refused = await send(lessons, { lessonId: 'make-it-talk', pages: [...opening, shown, alone] })
+  assert.ok(refused.body.problems.some((problem: { code: string }) => problem.code === 'alone-too-soon'), JSON.stringify(refused.body.problems))
+  assert.match(refused.body.next, /"new": true/)
+  const together = { at: opening.length + 1, new: true, kind: 'run-code', prompt: 'Finish it, so that it counts down from 3.', language: 'python', code: 'n = 3\n___ n > 0:\n    print(n)\n    n = n - 1', holes: [{ answer: 'while', others: [{ put: 'if', say: 'With `if`, the lines run once: it shows 3 and stops.' }] }], why: '`while` asks again after every round, so it shows 3, 2 and 1.' }
+  const saved = await send(lessons, { lessonId: 'make-it-talk', pages: [together] })
+  assert.equal(saved.status, 200, JSON.stringify(saved.body))
+  await close()
+})

@@ -185,6 +185,15 @@ describe('choose-many, match-pairs and put-in-order', () => {
     expect(right(['Read the rise', 'Read the run', 'Divide'], 1, 0, 2)).toBe(false)
     expect(right(['a = 1', 'b = "a"', 'print(b)'], 1, 0, 2)).toBe(true)
     expect(right(['a = 1', 'b = 2', 'print(b)'], 0, 0, 2)).toBe(false)
+    // Above the first block, a plain value and a line that names something else may come in either order.
+    const game = ['import random', 'secret = random.randint(1, 10)', 'guess = 0', 'while guess != secret:', '    guess = int(input())', 'print("Correct")']
+    expect(right(game, 2, 0, 1, 3, 4, 5)).toBe(true)
+    expect(right(game, 0, 2, 1, 3, 4, 5)).toBe(true)
+    expect(right(game, 1, 0, 2, 3, 4, 5)).toBe(false)
+    expect(right(game, 0, 1, 3, 2, 4, 5)).toBe(false)
+    const asks = ['secret = 7', 'guess = int(input("Guess: "))', 'while guess != secret:', '    guess = int(input("Guess: "))', 'print("Correct")']
+    expect(right(asks, 1, 0, 2, 3, 4)).toBe(true)
+    expect(right(['n = 3', 'total = n * 2', 'while total > 0:', '    total = total - 1'], 1, 0, 2, 3)).toBe(false)
   })
 
   it('takes two lines that say the same in either place, and two sums that a later step adds up', () => {
