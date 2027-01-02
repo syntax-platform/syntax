@@ -543,7 +543,7 @@ export function LessonScreen({
   const canHint = fullPrefs.showHints && hints.length > 0 && (phase === 'ask' || phase === 'hint')
 
   const robot = robotGone ? null : (
-    <RobotPlace lesson={lessonRoot} life={robotLife} page={turn || ended ? undefined : page} turn={pageKey} words={words} saying={saying} verdict={verdict} misses={reading.misses}
+    <RobotPlace lesson={lessonRoot} life={robotLife} courseId={course.id} page={turn || ended ? undefined : page} next={begun[begun.findIndex(item => item.id === page?.id) + 1]} turn={pageKey} words={words} saying={saying} verdict={verdict} misses={reading.misses}
       working={working} ended={ended} talks={soundOn && fullPrefs.robot === 'talks'} pace={fullPrefs.pace} onPace={pace => onFullPrefsChange?.({ pace })} away={robotAway} onGone={goneNow}
       onTalks={talks => { if (talks && !soundOn) onSoundChange?.(true); onFullPrefsChange?.({ robot: talks ? 'talks' : 'quiet' }) }} />
   )

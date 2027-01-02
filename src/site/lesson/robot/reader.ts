@@ -1,11 +1,11 @@
 // The robot while it reads a page: which word it is at, what it looks at, where its hand goes, what its pen draws, and how
 // high it stands. Everything is measured once, before the voice begins: nothing on a page moves while it is read.
 import type { PageDoc } from '@syntax-platform/course'
-import { pointsTo } from '@syntax-platform/course/aloud'
+import { pointsTo, type AloudSentence } from '@syntax-platform/course/aloud'
 import { boxOf, inkOn, quiet, type Box, type Ink } from './ink'
 import type { Lift } from './lift'
 import { thingNamed, thingsIn, type Thing } from './pointing'
-import type { Line, Said } from './speaker'
+import type { Said } from './speaker'
 import type { Standing } from './stage'
 import { placesOf, wordsOn } from './words'
 
@@ -28,7 +28,7 @@ const SHORT_ARM = 70
 const [UNDER_BAR, GUTTER] = [72, 9]
 
 export function readerOf(canvas: HTMLCanvasElement, stand: Standing, lift: Lift, calm: boolean) {
-  let ink: Ink | null = null, scene: Scene | null = null, lines: readonly Line[] = []
+  let ink: Ink | null = null, scene: Scene | null = null, lines: readonly AloudSentence[] = []
   let [line, word, since] = [-1, -2, 0]
   let thing: Thing | null = null
   let followed: Node | null = null
@@ -71,12 +71,12 @@ export function readerOf(canvas: HTMLCanvasElement, stand: Standing, lift: Lift,
 
   return {
     /** False when the page is not there to be read from. */
-    opens(page: HTMLElement | null | undefined, doc: PageDoc, all: readonly Line[]) {
+    opens(page: HTMLElement | null | undefined, doc: PageDoc, written: readonly AloudSentence[]) {
       closes()
-      lines = all
+      lines = written
       ;[line, word, followed] = [-1, -2, null]
       if (!page) return
-      const from = page.getBoundingClientRect(), at = foot(), written = all.map(({ sentence }) => sentence)
+      const from = page.getBoundingClientRect(), at = foot()
       const read = written.filter(({ extra }) => !extra), stood = placesOf(read, wordsOn(page))
       const places = written.map(sentence => (sentence.extra ? [] : stood[read.indexOf(sentence)]!))
       const [words, on] = [read.flatMap(sentence => sentence.words), stood.flat()]
@@ -96,7 +96,7 @@ export function readerOf(canvas: HTMLCanvasElement, stand: Standing, lift: Lift,
     /** The voice is at this word now. */
     at(said: Said) {
       if (!scene || !ink) return
-      if (said.line !== line) { thing = null; ink.lets(); stand.moves.toYou(!!lines[said.line]?.sentence.extra) }
+      if (said.line !== line) { thing = null; ink.lets(); stand.moves.toYou(!!lines[said.line]?.extra) }
       const now = performance.now()
       if (said.line !== line || said.word !== word) {
         if (moved) { moved = false; scene.from = ink.page.getBoundingClientRect() }
@@ -112,7 +112,7 @@ export function readerOf(canvas: HTMLCanvasElement, stand: Standing, lift: Lift,
       if (pen) looksTo(scene.from.left + pen.x, scene.from.top + pen.y, true)
       else if (thing) { const { x, y } = middleOf(thing.box); looksTo(x, y, true) }
       else if (at) { const { x, y } = middleOf(at.box); looksTo(x, y, false) }
-      else if (lines[line]?.sentence.extra || (word < 0 && line % LOOKS_UP)) stand.moves.looksAt(null)
+      else if (lines[line]?.extra || (word < 0 && line % LOOKS_UP)) stand.moves.looksAt(null)
     },
     /** What it had drawn stood for another size of the page. */
     sized() { if (scene) closes() },

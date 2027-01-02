@@ -3,15 +3,15 @@
 // is on the screen; RobotPlace.tsx keeps its room.
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import type { PageDoc } from '@syntax-platform/course'
-import { aloud, pageAloud, type AloudSentence } from '@syntax-platform/course/aloud'
-import { logWarn } from '../../core/log'
+import { allAloud, aloud, pageAloud, saidOf, type AloudSentence } from '@syntax-platform/course/aloud'
 import { prefersReducedMotion } from '../../core/theme/reducedMotion'
+import { siteLessonTypes } from '../../course/lessonTypes'
 import type { Pace } from '../../settings/settingsModel'
 import type { NoteWords } from '../screen/Note'
 import { liftOf } from './lift'
 import { readerOf } from './reader'
 import { RobotKeys } from './RobotKeys'
-import { linesOf, speakerOf, type Speaker } from './speaker'
+import { soon, speakerOf, tellingOf, type Speaker } from './speaker'
 import { standRobot, type Standing } from './stage'
 import { onNote, openNote } from './told'
 
@@ -20,7 +20,10 @@ export interface RobotLife { met: boolean; /** Right answers in a row, each at o
 export interface RobotProps {
   lesson: RefObject<HTMLElement | null>
   life: RobotLife
+  courseId: string
   page: PageDoc | undefined
+  /** The page after it, so its words are made before they are needed. */
+  next: PageDoc | undefined
   /** Changes with each page that is turned to. */
   turn: string
   /** What the lesson says now, and a name for that which changes with each thing said. */
@@ -50,7 +53,7 @@ const replyAloud = (words: NoteWords): AloudSentence[] => [...(words.tone === 'q
 interface Body { stand: Standing; speaker: Speaker; say: (sentences: readonly AloudSentence[], on: 'page' | 'reply', after: number) => void; hush: () => void; rests: () => void }
 
 export default function Robot(props: RobotProps) {
-  const { lesson, life, page, turn, words, saying, verdict, misses, working, ended, talks, onTalks, pace, onPace, away, onGone } = props
+  const { lesson, life, courseId, page, next, turn, words, saying, verdict, misses, working, ended, talks, onTalks, pace, onPace, away, onGone } = props
   const canvas = useRef<HTMLCanvasElement>(null)
   const lifted = useRef<HTMLDivElement>(null)
   const now = useRef(props)
@@ -67,6 +70,7 @@ export default function Robot(props: RobotProps) {
     const speaker = speakerOf(), lift = liftOf(lifted.current!)
     let [asked, timer, line, listens] = [0, 0, -1, 0]
     let reading = false
+    let leaving = new AbortController()
     speaker.paced(Number(now.current.pace))
 
     const stand = standRobot(on, !life.met && !calm, dt => {
@@ -87,6 +91,7 @@ export default function Robot(props: RobotProps) {
     const hush = () => {
       asked += 1
       line = -1
+      leaving.abort()
       window.clearTimeout(timer)
       speaker.stop()
       reader.closes()
@@ -100,17 +105,18 @@ export default function Robot(props: RobotProps) {
     const say = (sentences: readonly AloudSentence[], what: 'page' | 'reply', after: number) => {
       hush()
       if (what === 'reply') rests()
-      const mine = asked, due = performance.now() + after
-      void linesOf(sentences).catch(error => { logWarn('lesson', 'lesson.voice_missing', String(error), { pageId: now.current.page?.id }); return null }).then(lines => {
+      leaving = new AbortController()
+      const mine = asked, due = performance.now() + after, telling = tellingOf(sentences, now.current.courseId, leaving.signal)
+      void telling.recording(0).then(first => {
         if (mine !== asked) return
-        if (!lines || !now.current.talks) return rests()
+        if (!first || !now.current.talks) return rests()
         timer = window.setTimeout(() => {
           if (!on.clientWidth) return
           const doc = now.current.page
           reading = what === 'page'
-          if (reading && doc) reader.opens(lesson.current?.querySelector<HTMLElement>('[data-stand=here] .sx-lesson-page'), doc, lines)
+          if (reading && doc) reader.opens(lesson.current?.querySelector<HTMLElement>('[data-stand=here] .sx-lesson-page'), doc, sentences)
           setSpeaking(true)
-          speaker.say(lines, how => {
+          speaker.say(telling, how => {
             hush()
             if (how === 'done') {
               const note = what === 'page' && openNote()
@@ -162,9 +168,14 @@ export default function Robot(props: RobotProps) {
     if (!sentences.length || life.read.has(turn)) { hush(); rests() }
     else say(sentences, 'page', life.met ? PAGE_MS : PAGE_MS + 1100)
     if (!sentences.length) return
-    let here = true
-    void linesOf(sentences).then(lines => { if (here) setCanRead(!!lines) }, () => undefined)
-    return () => { here = false }
+    const left = new AbortController()
+    void tellingOf(sentences, courseId, left.signal).recording(0).then(first => {
+      if (left.signal.aborted) return
+      setCanRead(!!first)
+      // What it may answer with, and then the next page.
+      if (first) soon([...allAloud(page!, siteLessonTypes), ...next ? pageAloud(next).map(saidOf) : []], courseId, left.signal)
+    })
+    return () => left.abort()
     // Only another page is read anew.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [turn, ended])
