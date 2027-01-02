@@ -41,6 +41,8 @@ export interface ActorParts {
 
 /** After a page is read it listens for an answer this long. */
 const LISTENS_MS = 9000
+/** It comes down deep into its knees, and has breath to speak again after this long. */
+const UP_MS = 800
 /** In the air it cannot speak yet, and looks again this often whether it has landed. */
 const LANDED_MS = 120
 /** As many words as are taken in at a look. */
@@ -77,6 +79,8 @@ export function actorOf({ canvas, press, lifted, sheet, life, now, onStands, onS
   let leaving = new AbortController()
   /** It is in the air: on its way here, or thrown. */
   let isAway = false
+  /** When it is on its feet again after it came down. */
+  let stoodUp = 0
   let speaking: Speaking = null
   const speaks = (next: Speaking) => { speaking = next; onSpeaking(next) }
   /** Looks for what it reads on the page, now or again. */
@@ -158,7 +162,7 @@ export function actorOf({ canvas, press, lifted, sheet, life, now, onStands, onS
     const begins = () => {
       if (!canvas.clientWidth) return
       // It speaks once it has landed.
-      if (isAway || stand.moves.playing === 'land') { timer = window.setTimeout(begins, LANDED_MS); return }
+      if (isAway || performance.now() < stoodUp) { timer = window.setTimeout(begins, LANDED_MS); return }
       finds = () => {
         const { page } = now(), on = sheet()
         // Of a reply only what it points at is on the page: its words are not.
@@ -199,7 +203,7 @@ export function actorOf({ canvas, press, lifted, sheet, life, now, onStands, onS
   if (coming) {
     isAway = true
     stand.lends(true)
-    coming.lands(canvas, () => { hasCome(); isAway = false; stand.lends(false); stand.moves.plays('land'); shakes(); sounds('drop'); meets() })
+    coming.lands(canvas, () => { hasCome(); isAway = false; stoodUp = performance.now() + UP_MS; stand.lends(false); stand.moves.plays('land'); shakes(); sounds('drop'); meets() })
   } else {
     if (!life.met && !calm) stand.moves.plays('enter')
     met = window.setTimeout(meets, life.met || calm ? 0 : 900)
