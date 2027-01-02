@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { checkCourse, craftProblems, offeredOf, typesFor, type CourseDoc } from '../src/index.js'
+import { courseLessonTypes } from '../src/parts/index.js'
 import { readEntry } from '../src/parts/keypad/judge.js'
-import { readTyped } from '../src/parts/keypad/entry.js'
+import { makeFraction, readTyped } from '../src/parts/keypad/entry.js'
 import { givenIn, readLine, toldOfLines, type Truth } from '../src/lesson-types/solution-lines.js'
 import { slipIn, solutionType, type SolutionInput } from '../src/lesson-types/solution.js'
 
@@ -51,6 +53,33 @@ describe('what a line says', () => {
   it('finds the value of a letter only once nothing is left to do', () => {
     const given = (text: string, ...letters: string[]) => givenIn([readLine(text)], letters).map(one => one.letter)
     expect([given('x = 28/7', 'x'), given('x = 14/7 = 2', 'x'), given('2 = x', 'x'), given('x = 2/3', 'x'), given('x = 1 + 1', 'x'), given('x = 2y', 'x'), given('(2, 3)', 'x', 'y')]).toEqual([[], ['x'], ['x'], ['x'], [], [], ['x', 'y']])
+  })
+})
+
+describe('light in a science course', () => {
+  const lens: SolutionInput = { prompt: 'Where is the image, and how tall is it?', given: ['1/10 = 1/30 + 1/d', 'h/4 = -d/30'], find: ['d', 'h'], solution: ['1/d = 1/10 - 1/30', '1/d = 2/30', 'd = 15', 'h = -4(15)/30 = -2'], why: 'The minus says it is upside down.' }
+  const near: SolutionInput = { prompt: 'Where is the image?', given: ['1/10 = 1/6 + 1/d'], find: ['d'], solution: ['1/d = 1/10 - 1/6', '1/d = -2/30', 'd = -15'], why: 'The minus says it is in front of the lens.' }
+  const bend: SolutionInput = { prompt: 'What is the angle in the glass, to one decimal place?', given: ['1sin(40) = 1.52sin(r)'], find: ['r'], solution: ['sin(r) = sin(40)/1.52', 'sin(r) = 0.423', 'r = 25.0'], why: 'Light slows down in glass.' }
+  const all = courseLessonTypes()
+  it('is offered as a sheet, and goes through the checker', () => {
+    expect(typesFor('science')).toHaveProperty('solution')
+    const pages = [lens, near, bend].map((input, i) => ({ id: `p${i}`, kind: 'solution', say: 'Work it out on the paper.', input }))
+    const course = { schemaVersion: 1, kind: 'course', id: 'light', name: 'Light', subject: 'Science', lessons: [{ id: 'l', name: 'Lenses', pages }] } as unknown as CourseDoc
+    expect(checkCourse(course, all)).toMatchObject({ ok: true })
+    expect(craftProblems(course, all, offeredOf(all)).filter(({ code }) => code === 'kind-not-offered')).toEqual([])
+  })
+  it('finds a wrong sign on the line where it happened', () => {
+    expect(slipIn(lens, sheet('1/d = 1/10 + 1/30', 'd = 7.5').lines)).toMatchObject({ line: 0 })
+    expect(slipIn(lens, sheet('1/d = 1/10 - 1/30', 'd = 15', 'h = 4(15)/30 = 2').lines)).toMatchObject({ line: 2 })
+    expect(slipIn(near, sheet('1/d = 1/10 - 1/6', 'd = 15').lines)).toMatchObject({ line: 1 })
+    expect(slipIn(bend, sheet('sin(r) = 1.52sin(40)').lines)).toMatchObject({ line: 0 })
+    expect([judged(lens, 'd = 15', 'h = -2'), judged(near, 'd = -15'), judged(bend, 'r = 25')]).toEqual(Array(3).fill({ outcome: 'right' }))
+  })
+  it('reads a number times a bracket over another as one fraction, typed or with the fraction key', () => {
+    expect(readEntry(readTyped('4(15)/30')).node).toEqual(readEntry(readTyped('(4(15))/30')).node)
+    const onTop = { entry: readTyped('4(15)'), cursor: { path: [], at: 5 } }
+    expect(makeFraction(onTop)).toEqual({ entry: [{ box: 'fraction', rows: [readTyped('4(15)'), []] }], cursor: { path: [0, 1], at: 0 } })
+    expect(readTyped('(15)/30')).toEqual(readTyped('15/30'))
   })
 })
 

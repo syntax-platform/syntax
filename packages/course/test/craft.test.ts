@@ -52,6 +52,9 @@ describe('craftProblems', () => {
     expect(codes(ask('a', { prompt: 'What does this program print?' }))).toEqual(['code-not-shown'])
     expect(codes(ask('a', { prompt: 'What does this print?\n\n```java\nSystem.out.println("Hi");\n```' }))).toEqual(['fence-in-question'])
     expect(codes({ ...ask('a'), before: [{ text: 'word '.repeat(96) }] })).toEqual(['page-heavy'])
+    const sheet = { id: 's', kind: 'solution', say: 'Work it out on the paper.', input: lessonTypes.get('solution')!.example } as PageDoc
+    expect(codes({ ...sheet, before: [{ text: 'A candle is 4 cm tall.' }] })).toEqual(['before-not-shown'])
+    expect(codes(sheet)).toEqual([])
     const many = { id: 'm', kind: 'match-pairs', say: 'Your turn now.', input: lessonTypes.get('match-pairs')!.example } as PageDoc
     expect(codes(ask('a'), many, ask('c'), ask('d'))).toEqual(['only-choosing'])
     expect(codes(read('a', 'Java runs on:\n\n• phones\n• servers\n• games'))).toEqual([])

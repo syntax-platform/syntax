@@ -2,6 +2,7 @@
 // first frame of each row is the real thing with the lesson's own rules; the others are held still.
 import { useEffect, useRef, useState } from 'react'
 import { LessonEngine, newCourse, startValues, type PageDoc, type PlotInput } from '@syntax-platform/course'
+import { workedSolution, type SolutionInput } from '@syntax-platform/course/parts'
 import { EXAMPLE_LESSONS } from '@syntax-platform/course/plan'
 import { canDrawPage, pageContext, renderPage } from '../course/pages'
 import { EMPTY_ANSWER, type PageAnswer } from '../course/pageTypes'
@@ -68,6 +69,14 @@ const CHANCE = {
   results: [{ name: 'win', label: 'Chance of red', formula: '100 * red / (red + blue)', unit: '%' }], play: 'win', goal: 'win = 25 and red >= 2',
   why: 'The share of red sets the chance. The chance holds still, and the count still changes from one go to the next.',
 }
+
+const LENS: PageDoc = { id: 'lens', kind: 'solution', input: {
+  prompt: 'A candle is 4 cm tall. It stands 30 cm in front of a lens with a focal length of 10 cm. Let $d$ be the distance of the image in cm. Let $h$ be its height in cm. Where is the image, and how tall is it?', find: ['d', 'h'],
+  solution: ['1/d = 1/10 - 1/30', '1/d = 2/30', 'd = 15', 'h = -4(15)/30 = -2'],
+  mistakes: [{ line: '1/d = 1/10 + 1/30', say: 'Take $\\frac{1}{30}$ from both sides. It is taken away on the left too, not added.' }, { line: 'h = 4(15)/30 = 2', say: 'Is the image the right way up? The sign of $h$ says so.' }],
+  why: 'The image is 15 cm behind the lens and 2 cm tall. The minus says it is upside down.',
+} }
+const LENS_LINES = workedSolution(LENS.input as SolutionInput).lines
 
 /** Answers are worked out where courses are made, which a browser cannot do. */
 const PRINTS_22 = { target: ['2', '2'], shown: ['2', '2'], letters: [], pad: 'numbers' }
@@ -209,6 +218,7 @@ export function types(): Type[] {
     { id: 'typed-line', name: 'Type a Line', page: { id: 'typed-line', kind: 'keypad', before: [{ plot: LINE_DRAWN }], input: LINE } as unknown as PageDoc, answers: { chosen: held(typed(LINE, digits('2x'))), right: right(typed(LINE, digits('2x+1'))), wrong: wrong(typed(LINE, digits('x+1'))) } },
     { id: 'rounded', name: 'Work Out a Side', page: { id: 'rounded', kind: 'keypad', before: [{ figure: POLE_DRAWN }], input: POLE }, answers: { chosen: held(typed(POLE as unknown as KeypadInput, ['1', '2'])), right: right(typed(POLE as unknown as KeypadInput, POLE.worked.shown as string[])), wrong: wrong(typed(POLE as unknown as KeypadInput, ['9', '.', '8'])) } },
     { id: 'rounded-circle', name: 'Work Out an Area', page: { id: 'rounded-circle', kind: 'keypad', input: RUG }, answers: { chosen: held(typed(RUG as unknown as KeypadInput, ['5'])), right: right(typed(RUG as unknown as KeypadInput, RUG.worked.shown as string[])), wrong: wrong(typed(RUG as unknown as KeypadInput, ['1', '6'])) } },
+    { id: 'lens', name: 'Work Out a Lens', page: LENS, answers: { chosen: held({ lines: LENS_LINES.slice(0, 2) }), right: right({ lines: LENS_LINES }), wrong: wrong({ lines: [...LENS_LINES.slice(0, 3), LENS_LINES[3]!.filter(item => item !== '-')] }) } },
     { id: 'asked-number', name: 'Ask for the Number a Program Prints', page: { id: 'asked-number', kind: 'keypad', before: [{ text: '`else` is for every other time.' }, { figure: { type: 'program', language: 'python', code: 'total = 18\nif total > 20:\n    fee = 0\nelse:\n    fee = 4\nprint(total + fee)' } }], input: {
       prompt: 'What number does this print?', sameAs: '22', form: 'number', worked: PRINTS_22,
       mistakes: [{ entry: '18', say: 'You added no fee. Is 18 more than 20?' }, { entry: '4', say: 'That is the fee alone. What does `print` add to it?' }],

@@ -150,6 +150,7 @@ export const LESSON_TYPES: Readonly<Record<string, Line>> = {
   } },
   solution: { subject: 'maths', topic: 'Algebra', levels: SCHOOL, offered: true, makes: { what: 'for a question worked out line by line', how: 'worked out line by line' }, for: {
     maths: 'solve an equation or a word problem line by line, as on paper',
+    science: 'work out a distance, an angle or a height from a formula',
   } },
   problem: { subject: 'maths', topic: 'Analytic Geometry', levels: SCHOOL, gated: 'It is too dense on a phone.', instead: 'keypad', for: {
     maths: 'work a whole word problem from a plan to its answer',

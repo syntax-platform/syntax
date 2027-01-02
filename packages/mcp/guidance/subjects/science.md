@@ -12,10 +12,11 @@
 ## Rules for Science
 
 - **Every quantity has its unit and what it is measured from.** "20 °C", "3 m above the floor", "0.5 A through the bulb".
-- **Change one thing at a time, and say what stays the same.** That is how they learn what a fair test is, by doing one.
-- **A model is a model.** Say what it gets right and where it stops. "This drawing shows electrons on rings. Real electrons do not move in circles, but the rings show which ones are held more loosely."
-- **Keep close words apart.** Heat and temperature, mass and weight, speed and velocity are different things. Never swap one for the other to vary the wording.
+- **Say what a sign means before it is used, and again at the end.** "$d$ is positive behind the lens." Then a minus is an answer they can read.
+- **Change one thing at a time, and say what stays the same.**
+- **A model is a model.** Say what it gets right and where it stops. "Real electrons do not move in circles, but the rings show which ones are held more loosely."
+- **Keep close words apart**, and never swap them: heat and temperature, mass and weight, speed and velocity.
 - **The everyday word first, then the science word**, in bold, once they have seen the thing.
-- **Labels sit on the part they name** in the picture, not in a key below it.
-- **Real values only.** Light from the Sun takes about 8 minutes to reach Earth. If you are not sure of a value, leave it out.
-- **An experiment they could do says how to do it safely**, in one line, where it matters.
+- **Labels sit on the part they name**, not in a key below.
+- **Real values only.** Not sure of one? Leave it out.
+- **An experiment they could do says how to do it safely**, in one line.

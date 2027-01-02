@@ -39,6 +39,7 @@ export const craftFixes = {
   'sends-away': 'Keep the learner here: show the code or the thing, and ask about it. They can try it elsewhere afterwards.',
   'silent-mistake': 'Give each wrong choice a "hint", or the page its "mistakes": what the person who gets it wrong is thinking, and what to look at.',
   'hint-gives-answer': 'Point at what to look at. The learner still has to find the answer.',
+  'before-not-shown': 'Put the story in "prompt", one fact to a sentence, with "Let $d$ be the distance of the image in cm." for each letter. Leave "before" out.',
   'maths-as-text': 'Put a $ sign before the maths and one after it.',
   'no-reason': 'Add "why": what makes the right answer come out so, told from something on this page.',
   'only-picks': 'For tracing, ask for a value with keypad and show the code above it: "before": [{"type": "code", "language": "python", "code": "..."}]. For programming, let the learner complete, repair or write code.',
@@ -182,6 +183,7 @@ function pageProblems(page: PageDoc, lessonTypes: LessonTypes, opening = false):
   else if (!opening && ABOUT_THE_COURSE.test(prompt)) found.push({ code: 'about-the-course', field: 'prompt', message: 'This is about the course, not the subject.' })
   if (page.kind !== 'read-code' && page.kind !== 'write-code' && !page.before?.length && !input.language && ASKS_ABOUT_CODE.test(prompt) && !SHOWS_CODE.test(prompt)) found.push({ code: 'code-not-shown', field: 'prompt', message: 'This asks about code that is not on the page.' })
   if (/```/.test(prompt)) found.push({ code: 'fence-in-question', field: 'prompt', message: 'This question holds a fence, and the learner sees the marks instead of the program.' })
+  if ((page.kind === 'solution' || page.kind === 'problem') && page.before?.length) found.push({ code: 'before-not-shown', field: 'before', message: `A "${page.kind}" page has no room for "before", so the learner never sees it.` })
   const heavy = page.kind === 'read-code' ? 0 : wordCount(saidIn(page))
   if (heavy > ASKING_WORDS) found.push({ code: 'page-heavy', field: 'prompt', message: `This page is ${heavy} words to read before answering, and ${ASKING_WORDS} is the most.` })
 
