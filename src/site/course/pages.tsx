@@ -60,7 +60,9 @@ export type { PageAnswer, PageContext } from './pageTypes'
 const BRIEF = 170
 
 function TextPage({ page, context }: { page: PageDoc; context: PageContext }) {
-  const input: TextInput = page.kind === 'introduction' ? { title: (page.input as IntroductionInput).title, body: introductionText(page.input as IntroductionInput) } : page.input as TextInput
+  /** Its case comes first, then the picture of it, then the rest. */
+  const opens = page.kind === 'introduction' ? page.input as IntroductionInput : null
+  const input: TextInput = opens ? { title: opens.title, body: introductionText(opens) } : page.input as TextInput
   const before = (page.before ?? []).filter(item => !('text' in item))
   const title = (
     <>
@@ -85,14 +87,17 @@ function TextPage({ page, context }: { page: PageDoc; context: PageContext }) {
   const was = before.length || said ? undefined : context.earlier?.at(-1)
   /** Up to about three lines, with no picture over them. */
   const program = before.length === 1 && 'figure' in before[0]! && (before[0].figure.type === 'program' || before[0].figure.type === 'code')
-  const brief = !was && !said && !before.length && !/\n/.test(body.trim()) && plain(body).length <= BRIEF
+  const picture = said ? <div className="sx-page-view sx-lesson-view"><Content item={{ plot: said }} drawn={STILL} /></div> : null
+  const brief = !opens && !was && !said && !before.length && !/\n/.test(body.trim()) && plain(body).length <= BRIEF
   return (
-    <div className="sx-lesson-group" data-testid="page-text" data-brief={brief || undefined} data-explains={said ? '' : undefined} data-reads={program || undefined}>
+    <div className="sx-lesson-group" data-testid="page-text" data-opens={opens ? '' : undefined} data-brief={brief || undefined} data-explains={said ? '' : undefined} data-reads={program || undefined}>
       {was ? <><SolvedPicture page={was} /><Recap page={was} /></> : null}
       {title}
+      {opens ? <div className="sx-page-text"><LessonWords text={opens.case} /></div> : null}
       {own ? null : before.map((item, i) => <Roomy key={i} item={item}><Content item={item} drawn={STILL} /></Roomy>)}
-      <div className="sx-page-text"><LessonWords text={body} /></div>
-      {said ? <div className="sx-page-view sx-lesson-view"><Content item={{ plot: said }} drawn={STILL} /></div> : null}
+      {opens ? picture : null}
+      <div className="sx-page-text"><LessonWords text={opens ? `${opens.what}\n\n${opens.course}` : body} /></div>
+      {opens ? null : picture}
     </div>
   )
 }
