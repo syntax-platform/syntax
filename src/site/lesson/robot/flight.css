@@ -1,3 +1,2 @@
 /* The robot away from its place (flight.ts). It is over everything, the way into a lesson too. */
 .sx-robot-flies { position: fixed; z-index: calc(var(--sx-z-cover) + 1); top: 0; left: 0; transform-origin: 50% 100%; will-change: transform; cursor: grabbing; touch-action: none; user-select: none; -webkit-user-select: none; }
-:root:has(.sx-door) .sx-robot-flies { pointer-events: none; }

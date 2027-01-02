@@ -18,8 +18,8 @@ interface Scene {
 }
 /** It looks up from the page at you between two sentences. */
 const LOOKS_UP = 2
-/** Somebody who scrolls is left alone this long. */
-const LEAVES_MS = 5000
+/** How long a page that it moves is on its way. */
+const MOVES_MS = 1000
 /** How long its hand stays out, for an equation that is read and for what a word names. */
 const [STAYS_MS, NAMES_MS] = [1700, 2600]
 /** How far its hand goes where it stands under the page, so that it is never over a word. */
@@ -27,16 +27,21 @@ const SHORT_ARM = 70
 /** Under the lesson's bar, and from the edge of the page to the end of its finger. */
 const [UNDER_BAR, GUTTER] = [72, 9]
 
+/** The page leaves it an edge to stand beside. Under a page that goes on over its head there is none. */
+export const hasEdge = (foot: DOMRect, page: DOMRect, stand: Standing) => foot.left + foot.width / 2 + 62 / 54 * stand.middle(foot) < page.left
+
 export function readerOf(canvas: HTMLCanvasElement, stand: Standing, lift: Lift, calm: boolean) {
   let ink: Ink | null = null, scene: Scene | null = null, lines: readonly AloudSentence[] = []
   let [line, word, since] = [-1, -2, 0]
   let thing: Thing | null = null
   let followed: Node | null = null
-  /** The page was scrolled since it was measured, and when a person last did that. */
-  let [moved, touched] = [false, -1e6]
-  const scrolled = () => { moved = true }, touches = () => { touched = performance.now() }
+  /** The page was scrolled since it was measured. When it was not the robot who did that, the page is left where it is. */
+  let [moved, left, goes] = [false, false, -1e6]
+  const scrolled = ({ target }: Event) => {
+    moved = true
+    if (performance.now() - goes > MOVES_MS && target instanceof Node && target.contains(ink?.page ?? null)) left = true
+  }
   window.addEventListener('scroll', scrolled, { capture: true, passive: true })
-  for (const kind of ['wheel', 'touchmove']) window.addEventListener(kind, touches, { passive: true })
 
   const foot = () => { const { left, top, width, height } = canvas.getBoundingClientRect(); return new DOMRect(left, top + lift.at, width, height) }
   const box = () => new DOMRect(scene!.foot.left, scene!.foot.top - lift.at, scene!.foot.width, scene!.foot.height)
@@ -44,11 +49,12 @@ export function readerOf(canvas: HTMLCanvasElement, stand: Standing, lift: Lift,
 
   const closes = () => { ink?.end(); ink = null; scene = null; thing = null; lines = []; stand.moves.looksAt(null); stand.moves.toYou(false) }
 
-  /** What is read is brought into sight, unless somebody is scrolling. */
+  /** What is read is brought into sight, unless somebody has scrolled this page. */
   const follows = ({ range, box }: { range: Range; box: Box }) => {
     const { from, foot, most } = scene!, top = from.top + box.y, low = most ? foot.bottom - 96 : foot.top - 12
-    if (performance.now() - touched < LEAVES_MS || (top > UNDER_BAR && top + box.h < low) || range.startContainer === followed) return
+    if (left || (top > UNDER_BAR && top + box.h < low) || range.startContainer === followed) return
     followed = range.startContainer
+    goes = performance.now()
     range.startContainer.parentElement?.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' })
   }
   const carries = (box: Box) => {
@@ -74,7 +80,7 @@ export function readerOf(canvas: HTMLCanvasElement, stand: Standing, lift: Lift,
     opens(page: HTMLElement | null | undefined, doc: PageDoc, written: readonly AloudSentence[]) {
       closes()
       lines = written
-      ;[line, word, followed] = [-1, -2, null]
+      ;[line, word, followed, left] = [-1, -2, null, false]
       if (!page) return
       const from = page.getBoundingClientRect(), at = foot()
       const read = written.filter(({ extra }) => !extra), stood = placesOf(read, wordsOn(page))
@@ -83,7 +89,7 @@ export function readerOf(canvas: HTMLCanvasElement, stand: Standing, lift: Lift,
       const unit = stand.middle(at) / 54
       ink = inkOn(page)
       scene = {
-        from, foot: at, most: at.left + at.width / 2 + 62 * unit < from.left ? Math.max(0, at.bottom - 128 * unit - UNDER_BAR) : 0,
+        from, foot: at, most: hasEdge(at, from, stand) ? Math.max(0, at.bottom - 128 * unit - UNDER_BAR) : 0,
         words: places.map(row => row.map(one => one && { range: one.range, box: boxOf(one.bare, from) })),
         things: written.map((sentence, n) => {
           if (!sentence.extra) return thingsIn(page, from, sentence.words, places[n]!)
@@ -121,7 +127,6 @@ export function readerOf(canvas: HTMLCanvasElement, stand: Standing, lift: Lift,
     end() {
       closes()
       window.removeEventListener('scroll', scrolled, true)
-      for (const kind of ['wheel', 'touchmove']) window.removeEventListener(kind, touches)
     },
   }
 }

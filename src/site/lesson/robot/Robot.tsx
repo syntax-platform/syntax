@@ -12,7 +12,7 @@ import { playLessonSound } from '../screen/sound'
 import type { NoteWords } from '../screen/Note'
 import { hasCome, inHand, whoComes } from './flight'
 import { liftOf } from './lift'
-import { readerOf } from './reader'
+import { hasEdge, readerOf } from './reader'
 import { Rich } from '../parts/core/Rich'
 import { RobotKeys, type Voice } from './RobotKeys'
 import { soon, speakerOf, tellingOf, type Speaker } from './speaker'
@@ -97,6 +97,8 @@ export default function Robot(props: RobotProps) {
   const [stands, setStands] = useState(life.met)
   /** What it says just now that is not on the page. */
   const [told, setTold] = useState<string | undefined>()
+  /** The page goes on over its head, so its words are beside it. */
+  const [under, setUnder] = useState(false)
   const voice = useRef<Voice>(null)
   const body = useRef<Body | null>(null)
 
@@ -162,7 +164,9 @@ export default function Robot(props: RobotProps) {
           if (isAway) { timer = window.setTimeout(begins, 120); return }
           const doc = now.current.page
           reading = what === 'page'
-          if (reading && doc) reader.opens(lesson.current?.querySelector<HTMLElement>('[data-stand=here] .sx-lesson-page'), doc, sentences)
+          const page = lesson.current?.querySelector<HTMLElement>('[data-stand=here] .sx-lesson-page')
+          if (page) setUnder(!hasEdge(on.getBoundingClientRect(), page.getBoundingClientRect(), stand))
+          if (reading && doc) reader.opens(page, doc, sentences)
           setSpeaking(true)
           speaker.say(telling, how => {
             hush()
@@ -310,7 +314,7 @@ export default function Robot(props: RobotProps) {
   const label = heard ? 'Stop' : canRead && !ended ? 'Read This Page' : 'Say Hello'
   return (
     <div ref={lifted} className="sx-robot-lift">
-      {told ? <div className="sx-robot-says" aria-hidden="true"><b key={told}><Rich text={told} /></b></div> : null}
+      {told ? <div className="sx-robot-says" data-under={under || undefined} aria-hidden="true"><b key={told}><Rich text={told} /></b></div> : null}
       <button ref={press} type="button" className="sx-robot-press" aria-label={label} title={label} data-testid="lesson-robot" data-speaking={heard || undefined}
         onPointerDown={event => event.preventDefault()} onClick={heard ? stops : tells}>
         <canvas ref={canvas} aria-hidden="true" />

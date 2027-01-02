@@ -39,6 +39,8 @@ function flightOf(moves: Mover | undefined, sharp: number, begins: (at: At) => W
   on.setAttribute('aria-hidden', 'true')
   const at: At = { x: 0, y: 0, high: sharp }
   let way = begins(at)
+  // A press on the door is the door's.
+  if (way.is === 'falls') on.style.pointerEvents = 'none'
   let [vx, vy, turned, turns, time] = [0, 0, 0, 0, 0]
   let home: { on: HTMLCanvasElement; there: () => void } | null = null
   /** It may go to its place as soon as that is there. */
@@ -53,6 +55,7 @@ function flightOf(moves: Mover | undefined, sharp: number, begins: (at: At) => W
     // What it has turned already goes on in the same way, to upright.
     const upright = Math.round(turned / ROUND) * ROUND
     way = { is: 'home', from: { ...at }, turned: turned - upright, since: 0, flips: far > 260 ? Math.sign(vx || (home ? placeIn(home.on).x - at.x : 1)) || 1 : 0 }
+    on.style.pointerEvents = ''
     stand.moves.does('fall')
   }
 
