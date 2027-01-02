@@ -312,7 +312,7 @@
 @media (max-width: 639px) and (max-height: 659px) {
   /* Over keys a graph is as low as it can be read, with its names closer to it. */
   .sx-lesson-column[data-keyed] .sx-plot-picture > .sx-plot:not([data-figure], [data-live]) .sx-plot-sheet { flex-basis: 96px; }
-  .sx-lesson-column.sx-lesson-column[data-keyed] .sx-lesson-view:has(> .sx-plot-picture) { padding-block: 8px; min-height: 0; }
+  .sx-lesson-column.sx-lesson-column[data-keyed] .sx-lesson-view:has(> .sx-plot-picture) { padding-block: 8px; min-height: var(--high, 0); }
   .sx-lesson-column[data-keyed] .sx-plot-picture { min-height: 0; }
   .sx-lesson-column[data-keyed] .sx-plot-axis { font-size: 13px; line-height: 1.15; }
 }

@@ -13,7 +13,7 @@ import { Slider } from '../core/Slider'
 import { leanOf, stepOf, turnedAt } from '../core/stepping'
 import { Handles, type Hand } from './Handles'
 import { between, canHold, handlesFor, isStraight, placeOf, stopNear, stopsOf } from './grips'
-import { allAround, around, firstLine, mathsWidth, NEXT, placeLabels, plateOf, widthOf, type Blot, type Label, type Spot } from './labels'
+import { allAround, around, firstLine, mathsWidth, NEXT, placeEvenly, plateOf, widthOf, type Blot, type Label, type Spot } from './labels'
 import { Landed, type Drop } from './Landed'
 import { Formula, Run } from './Run'
 import { Picks, type PointPick } from './Picks'
@@ -27,7 +27,7 @@ import { useSheet } from './useSheet'
 import { alongLine, blotsOf, byHand, handleName, runsOf, sampled } from './curves'
 import { numbersOf, type AxisNumber } from './numbers'
 import { nearestOn, restAt, slantAt } from './ride'
-import { clamp, filledAcross, filledOut, format, isSmall, pathOf, round, ruling, smallFoot, stepsBetween, viewOf, type Even, type View } from './view'
+import { clamp, filledAcross, filledOut, format, isPressed, isSmall, pathOf, round, ruling, smallFoot, stepsBetween, viewOf, type Even, type View } from './view'
 import { useLowPhone } from '../../../ui/useMedia'
 import './plot.css'
 
@@ -243,7 +243,7 @@ export function Plot({ input, context, large, fills, taps, small, landing, place
     const starts = [...input.points.filter(point => point.drag !== 'none').map(({ name }) => ({ x: start[`${name}.x`]!, y: start[`${name}.y`]! })), ...offered.map(handle => placeOf(input, start, handle))]
     const on = (axis: 'x' | 'y', at: number) => Math.abs(at - clamp(0, input[axis].min, input[axis].max)) < (input[axis].max - input[axis].min) * 0.06
     // A graph is as large on every page that has its axes, so nothing that is drawn on it has a say in where it stands.
-    const clear = quiet ? { x: input.y.min >= 0, y: input.x.min >= 0 } : { x: starts.some(({ y }) => on('y', y)), y: starts.some(({ x }) => on('x', x)) }
+    const clear = quiet ? { x: input.y.min >= 0 && !isPressed(sheet), y: input.x.min >= 0 } : { x: starts.some(({ y }) => on('y', y)), y: starts.some(({ x }) => on('x', x)) }
     const over = (x: PlotInput['x'], y: PlotInput['y'] = input.y): View => ({ ...viewOf(x, y, sheet, isEven(input), clear, large || quiet, low ? input.axes === false ? 6 : 28 : small ? smallFoot(y, sheet) : undefined, large && input.axes === false), figure: isFigure(input), low, small, sparse, counted: quiet })
     if (large && sheet && isFigure(input)) return input.grid ? filledOut(over(input.x), over) : over(input.x)
     return (quiet || small) && sheet ? filledAcross(over(input.x), x => over({ ...input.x, ...x })) : over(input.x)
@@ -563,7 +563,7 @@ export function Plot({ input, context, large, fills, taps, small, landing, place
     ...shapes.filter(item => !still(item)).flatMap(item => item.art.labels),
     ...named.map(({ label, i }): Label => {
       // Letters of maths are smaller than those of the page.
-      const own = isWords(label) ? size : Math.round(size * 1.2)
+      const own = isWords(label) ? size : Math.round(size * (isPressed(sheet) ? 1 : 1.2))
       const wide = isWords(label) ? widthOf(label, own) : mathsWidth(label, own)
       return { id: `c${i}`, text: label, size: own, wide, spots: alongLine(samples[i]!, view, wide, own * 0.8) }
     }),
@@ -614,7 +614,7 @@ export function Plot({ input, context, large, fills, taps, small, landing, place
     ...(words(input.x.label) ? [] : [{ x: view.right + 9, y: axisY + (beneath(view) ? view.under - 5 : -18), r: 8, weight: 40 }]),
     ...(bare ? [] : axisBlots),
   ]
-  const spots = placeLabels(wanted, blots, edge, kept)
+  const spots = placeEvenly(wanted, wanted.filter(({ id }) => /^c\d/.test(id)).length, blots, edge, kept)
   /** On a quiet graph the steps up and across are only named where both words stand clear. The working says them too. */
   const labels = quiet ? wanted.filter(({ id }) => !/ (?:run|rise)$/.test(id) || wanted.every(other => other.id.split(' ')[0] !== id.split(' ')[0] || !spots[other.id]!.crowded)) : wanted
   /** A dot under the place in the hand would read as part of it. */
