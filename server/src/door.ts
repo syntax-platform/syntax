@@ -10,10 +10,11 @@ import type { Db } from './db/index.ts'
 import { checkLessonUnlocked } from './locks.ts'
 import { log } from './log.ts'
 import { planNewCourse, withPartSize } from './firstQuestions.ts'
-import { leftToWrite, writeLesson } from './plans.ts'
+import { leftToWrite, unfinishedPlans, writeLesson } from './plans.ts'
 import { noteAsked, readSession } from './notes.ts'
 import { clearLearnerProgress, readLearnerProgress, syncLearnerProgress } from './progress.ts'
 import { allowPublish, publishAllowed, publishCourse, unpublishCourse } from './releases.ts'
+import { keepTrail, makes, problemsSaid, takeOnTrail } from './trail.ts'
 import { deleteAccount } from './users.ts'
 import { laidOutOps } from '@syntax-platform/course/plan'
 
@@ -43,7 +44,10 @@ async function live(db: Db, courseId: string) {
 }
 
 const WORK: Record<ActionName, Work> = {
-  list_courses: async (db, _caller, actor) => answer({ courses: await courses.listCourses(db, actor.id) }),
+  list_courses: async (db, _caller, actor) => {
+    const unfinished = await unfinishedPlans(db, actor.id)
+    return answer({ courses: await courses.listCourses(db, actor.id), ...(unfinished.length ? { unfinished } : {}) })
+  },
   read_course: async (db, _caller, actor, { courseId, knows }, role) => {
     const row = await live(db, courseId)
     if (!row) return removed()
@@ -79,7 +83,12 @@ const WORK: Record<ActionName, Work> = {
   write_lesson: async (db, _caller, actor, input) => settle(await withPartSize(db, await writeLesson(db, actor, input as Parameters<typeof writeLesson>[2]))),
   create_course: async (db, _caller, actor, { course, level, chapters, order, asked, requestId }) => {
     const done = await courses.createCourse(db, actor, withLevel(course, level, chapters, order), requestId)
-    if (done.ok) await noteAsked(db, done.id, actor, done.version, asked)
+    const { subject } = (course ?? {}) as { subject?: unknown }
+    const about = typeof subject === 'string' ? subject : ''
+    if (done.ok) {
+      await takeOnTrail(db, actor, done.id, about)
+      await noteAsked(db, done.id, actor, done.version, asked)
+    } else await keepTrail(db, actor, null, { kind: 'course-refused', subject: about, why: done.error, problems: problemsSaid(done.problems), course })
     return settle(done)
   },
   edit_course: async (db, _caller, actor, { courseId, ops, baseVersion, summary, asked, requestId }) => {
@@ -87,6 +96,7 @@ const WORK: Record<ActionName, Work> = {
     const laid = Array.isArray(ops) ? ops.map(call => (call?.args && typeof call.args === 'object' && !Array.isArray(call.args) ? (laidOutOps([call], actor.kind !== 'person') as unknown[])[0] : call)) : ops
     const done = await courses.applyCourseOps(db, courseId, actor, laid, baseVersion, summary, requestId)
     if (done.ok) await noteAsked(db, courseId, actor, done.version, asked)
+    else await keepTrail(db, actor, courseId, { kind: 'edit-refused', why: done.error, problems: problemsSaid(done.problems), ops })
     return settle(done)
   },
   person_edit: async (db, _caller, actor, { courseId, ops, baseVersion, summary, requestId }) => {
@@ -139,6 +149,9 @@ const PERSON_ONLY: Partial<Record<ActionName, string>> = {
   delete_account: 'Only the person signed in on Syntax can delete their account.',
 }
 
+/** What an AI calls to make a course, so a call that cannot be read is part of how it was made. */
+const MAKING: ReadonlySet<ActionName> = new Set(['plan_course', 'write_lesson', 'edit_course'])
+
 /**
  * Runs one action for a signed-in caller, or for nobody when the action is open to anyone.
  * A wrong input is refused before anything is read, naming the field and what it must be.
@@ -156,7 +169,10 @@ export async function runAction(db: Db, caller: Caller | null, actor: Actor | nu
     })
     const more = issues.length - problems.length
     log('warn', 'door.bad_input', { action: name, fields: parsed.error.issues.map(issue => issue.path.join('.') || 'input') })
-    return { ok: false, status: 400, error: problems.join(' ') + (more > 0 ? ` And ${more} more.` : '') }
+    const error = problems.join(' ') + (more > 0 ? ` And ${more} more.` : '')
+    const { courseId } = (input ?? {}) as { courseId?: unknown }
+    if (actor && MAKING.has(name) && typeof courseId === 'string' && await makes(db, courseId, actor.id)) await keepTrail(db, actor, courseId, { kind: 'call-refused', action: name, why: error })
+    return { ok: false, status: 400, error }
   }
   const fields = parsed.data as Record<string, unknown>
   if (action.gate !== 'anyone' && (!caller || !actor)) return { ok: false, status: 401, error: 'Sign in to do this.' }

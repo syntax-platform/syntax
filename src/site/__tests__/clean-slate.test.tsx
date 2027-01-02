@@ -118,7 +118,7 @@ describe("A new account shows each screen's empty state", () => {
     const addLoc = memoryLocation({ path: '/add' })
     render(<SiteApp channelOverride="stable" routerHook={addLoc.hook} />)
     expect(await screen.findByTestId('add-course')).toBeTruthy()
-    expect(screen.getByTestId('add-link-input')).toBeTruthy()
+    expect(screen.getByTestId('add-choose-file-btn')).toBeTruthy()
     cleanup()
 
     // Extensions

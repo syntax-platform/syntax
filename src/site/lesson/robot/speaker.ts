@@ -5,6 +5,7 @@ import { getSessionToken } from '../../core/auth/sessionToken'
 import { logWarn } from '../../core/log'
 import { serverUrl } from '../../core/server'
 import { isDriven } from '../../core/sound/driven'
+import { voiceIsHere } from './voiceHere'
 
 interface Recording { id: string; /** When each word begins and ends, in seconds. */ words: readonly (readonly [number, number])[]; /** Two digits for each moment: how loud, and how broad its mouth is. */ mouth: string }
 /** Sentences on their way to being said. The first can be spoken while the last is still being made. */
@@ -31,14 +32,17 @@ async function asks(left: readonly string[], courseId: string, signal: AbortSign
   if (!answer.ok) throw new Error(`${answer.status}`)
   const { recordings, more } = await answer.json() as { recordings: (Recording | null)[]; more: boolean }
   recordings.forEach((recording, n) => { if (recording) known.set(left[n]!, recording) })
+  if (more || recordings.some(Boolean)) voiceIsHere()
   return more
 }
 const unknown = (all: readonly string[]) => [...new Set(all)].filter(said => !known.has(said))
 
-/** Has these made for later, and waits for none of them. */
-export function soon(all: readonly string[], courseId: string, signal: AbortSignal) {
+/** Has these made for later, and waits for none of them. False when there is no voice here. */
+export async function soon(all: readonly string[], courseId: string, signal: AbortSignal): Promise<boolean> {
   const left = unknown(all).slice(0, AT_ONCE)
-  if (serverUrl() && left.length) void asks(left, courseId, signal, true).catch(() => undefined)
+  if (!serverUrl()) return false
+  const comes = left.length ? await asks(left, courseId, signal, true).catch(() => false) : true
+  return comes || all.some(said => known.has(said))
 }
 
 export function tellingOf(sentences: readonly AloudSentence[], courseId: string, signal: AbortSignal): Telling {
@@ -101,6 +105,8 @@ export function speakerOf() {
   /** The sound of the sentence it is at, once that is there. */
   let recording: Recording | null = null
   let clock = { said: 0, when: 0 }
+  /** The word it has come to. A clock that is put right a little takes none back. */
+  let reached = -1
   let wait = 0
   let [pace, held] = [1, false]
   let over: ((how: 'done' | 'blocked') => void) | null = null
@@ -123,6 +129,7 @@ export function speakerOf() {
       audio.defaultPlaybackRate = audio.playbackRate = pace
       clock = { said: 0, when: performance.now() }
       recording = one
+      reached = -1
       if (!held) await audio.play()
     } catch (error) {
       if (mine !== turn) return
@@ -166,15 +173,14 @@ export function speakerOf() {
     /** What is being said at this moment, or null when nothing is. */
     now(): Said | null {
       if (!recording) return null
-      // Some browsers move their clock only a few times a second.
+      // Some browsers move their clock only a few times a second. Before it first moves there is no sound yet.
       const now = performance.now()
       if (audio.currentTime !== clock.said) clock = { said: audio.currentTime, when: now }
-      const time = clock.said + (audio.paused ? 0 : Math.min(0.25, (now - clock.when) / 1000) * audio.playbackRate)
+      const time = clock.said + (audio.paused || !clock.said ? 0 : Math.min(0.25, (now - clock.when) / 1000) * audio.playbackRate)
       const moment = Math.floor(time * MOMENTS) * 2, { mouth, words } = recording
-      let word = -1
-      while (word + 1 < words.length && words[word + 1]![0] <= time + EARLY) word += 1
+      while (reached + 1 < words.length && words[reached + 1]![0] <= time + EARLY) reached += 1
       const loud = audio.paused ? 0 : Number(mouth[moment] ?? 0) / 9
-      return { line: at, word, loud, broad: Number(mouth[moment + 1] ?? 5) / 9 }
+      return { line: at, word: reached, loud, broad: Number(mouth[moment + 1] ?? 5) / 9 }
     },
     end() { stop(); audio.removeEventListener('ended', ended) },
   }

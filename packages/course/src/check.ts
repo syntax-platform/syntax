@@ -2,7 +2,7 @@
 // write instead. The same code runs in Syntax, in Canvas, in the CLI and behind the MCP.
 import type { z } from 'zod'
 import { Course, type CourseDoc } from './doc.js'
-import { voiceFaults } from './say-checks.js'
+import { helpFaults } from './help.js'
 import { introductionFaults } from './lesson-types/core/introduction.js'
 import type { LessonTypes } from './lesson-types.js'
 import { advice, describeIssue, pathText, plainly, type Problem } from './problems.js'
@@ -20,9 +20,8 @@ export const courseFixes = {
   'point-not-there': 'Copy what it points at from the page, or leave "point" out.',
   'pick-wrong': 'Name 2 to 4 parts that are there. Each wrong one says what to look at, and the right one says nothing.',
   'introduction-place': 'Put it first in the first lesson, or make it a "text" page about the subject.',
-  'introduction-say': 'Leave out "say", "point" and "help", and put what matters in the page itself.',
   'introduction-picture': 'Show its case in "before": a graph, a picture, or the finished program.',
-  'help-wrong': 'Ask one thing that helps them think, on a page that asks something, or leave "help" out.',
+  'help-wrong': 'Give the next small step, without the answer, on a page that asks something, or leave "help" out.',
 }
 
 export type CheckResult =
@@ -78,7 +77,7 @@ export function checkCourse(input: unknown, lessonTypes: LessonTypes): CheckResu
       else if (lessonType.warnWithoutWhy && missingWhy(input.data)) {
         warnings.push({ ...advice(courseFixes, 'missing-why'), at: `${at}.input.why`, message: 'Add "why": one sentence the learner reads after answering.' })
       }
-      if (input.success) warnings.push(...voiceFaults(page).map(({ field, code, message }) => ({ ...advice(courseFixes, code), at: `${at}.${field}`, message })))
+      if (input.success) warnings.push(...helpFaults(page).map(({ field, code, message }) => ({ ...advice(courseFixes, code), at: `${at}.${field}`, message })))
     })
   })
 

@@ -1,20 +1,24 @@
-import type { MouseEvent, ReactNode } from 'react'
-import { Check, Lock, Play } from 'lucide-react'
+import { useId, useState, type MouseEvent, type ReactNode } from 'react'
+import { Check, Info, Lock, Play } from 'lucide-react'
 import type { SiteCourse } from '../courses'
+import { CourseTags, type CourseTag } from '../courseRow/CourseTags'
 import { CourseGround, courseColorVars, LessonSteps } from '../home/HomeDecor'
 import { LessonObject } from '../pixelCards/LessonTile'
+import { MakerName } from '../maker/MakerName'
+import { makerPerson } from '../maker/person'
+import { Key } from '../ui/key'
 import { useCodeAhead } from '../lesson/parts/code/useCodeAhead'
 import { lessonLine, progressLine, type CourseReading, type LessonReading } from './courseReading'
+import { oneLine } from './oneLine'
 import './openCourse.css'
 
 export interface OpenCourseProps {
   course: SiteCourse
   reading: CourseReading
-  /** Inside the row that was pressed, which already shows its picture and name. Otherwise it stands by itself. */
-  inRow?: boolean
-  id?: string
-  /** Who made it, or what else there is to say under the name. */
-  line: ReactNode
+  /** What stands over the name, when there is something to say about having it. Who made it comes after it by itself. */
+  line?: ReactNode
+  /** What it is about and who it is for. */
+  tags: readonly CourseTag[]
   menu?: ReactNode
   /** What stands under the lessons: a finished course's card, or the way to turn a course on. */
   after?: ReactNode
@@ -24,37 +28,50 @@ export interface OpenCourseProps {
 const lessonHref = (courseId: string, lessonId: string) => `/course/${encodeURIComponent(courseId)}/lesson/${encodeURIComponent(lessonId)}`
 
 /**
- * A course, open: its colour, its thing standing on the floor, and on the floor its lessons in order. The next one is the
- * one white key among them, so where you are and what to press are the same place. The Library, a course's own page and a
- * course from a shared link all open this.
+ * A course, open: its colour, its thing, and on the floor its lessons in order. The way on is the one white key,
+ * under its name, and the lesson it starts is lit. In a hand, what it is about waits behind
+ * Info. The Library, a course's own page and a course from a shared link all open this.
  */
-export function OpenCourse({ course, reading, inRow = false, id, line, menu, after, onLesson }: OpenCourseProps) {
+export function OpenCourse({ course, reading, line, tags, menu, after, onLesson }: OpenCourseProps) {
   const closed = reading.standing === 'turned-off'
-  const about = course.quietLine.trim()
+  const about = oneLine(course.quietLine)
+  const { next } = reading
+  const maker = course.maker && <span>By <MakerName person={makerPerson(course.maker)} /></span>
+  const [told, setTold] = useState(false)
+  const aboutId = useId()
   useCodeAhead(course, reading.next?.lessonId)
   return (
-    <div id={id} className="sx-open sx-course-colors" data-in-row={inRow || undefined} data-standing={reading.standing} style={courseColorVars(course.cover.hue)} data-testid="open-course" data-course-id={course.id}>
-      {inRow ? (
-        <div className="sx-open-about">
+    <div className="sx-open sx-course-colors" data-standing={reading.standing} style={courseColorVars(course.cover.hue)} data-testid="open-course" data-course-id={course.id}>
+      <header className="sx-open-head">
+        <CourseGround courseId={course.id} />
+        <LessonObject lesson={{ id: course.id, hue: course.cover.hue, art: course.cover.art }} className="sx-open-object" />
+        <div className="sx-open-words">
+          {(line || maker) && <p className="sx-open-line">{line && <span>{line}</span>}{line && maker && <span aria-hidden="true">·</span>}{maker}</p>}
+          <h2 className="sx-open-name" data-testid="open-course-name">{course.name}</h2>
+          {about && <p className="sx-open-blurb">{about}</p>}
+          <div className="sx-open-far">
+            {!closed && reading.finished > 0 && <LessonSteps total={reading.facts.lessons} done={reading.finished} />}
+            <span data-testid="open-course-progress">{progressLine(reading)}</span>
+          </div>
+          <div className="sx-open-tags sx-on-course"><CourseTags tags={tags} testId="open-course-tags" /></div>
+          {next && (
+            <Key tone="white" className="sx-open-start" data-testid="open-course-start" onClick={() => onLesson(next.lessonId)}>
+              {next.word}
+              <Play fill="currentColor" strokeWidth={0} aria-hidden="true" />
+            </Key>
+          )}
+        </div>
+        {(about || menu) && (
+          <button type="button" className="sx-open-info" aria-label="About This Course" aria-expanded={told} aria-controls={aboutId} data-testid="open-course-info" onClick={() => setTold(!told)}>
+            <Info size={21} strokeWidth={2.2} aria-hidden="true" />
+          </button>
+        )}
+      </header>
+      {(about || menu) && (
+        <div id={aboutId} className="sx-open-about" data-told={told || undefined}>
           {about && <p>{about}</p>}
           {menu}
         </div>
-      ) : (
-        <header className="sx-open-head">
-          <CourseGround courseId={course.id} />
-          <LessonObject lesson={{ id: course.id, hue: course.cover.hue, art: course.cover.art }} className="sx-open-object" />
-          <div className="sx-open-words">
-            <p className="sx-open-line">{line}</p>
-            <h2 className="sx-open-name" data-testid="open-course-name">{course.name}</h2>
-            {about && <p className="sx-open-blurb">{about}</p>}
-            <div className="sx-open-far">
-              {!closed && <LessonSteps total={reading.facts.lessons} done={reading.finished} />}
-              <span data-testid="open-course-progress">{progressLine(reading)}</span>
-              {course.level && <span className="sx-open-level" data-testid="open-course-level">{course.level}</span>}
-            </div>
-          </div>
-          {menu && <div className="sx-open-menu">{menu}</div>}
-        </header>
       )}
       <div className="sx-open-floor">
         {!closed && reading.lessons.length > 0 && (
@@ -80,7 +97,8 @@ export function OpenCourse({ course, reading, inRow = false, id, line, menu, aft
 function Lesson({ lesson, word, href, onOpen }: { lesson: LessonReading; word: string | null; href: string; onOpen: () => void }) {
   const locked = lesson.standing === 'locked'
   const finished = lesson.standing === 'finished'
-  const line = word && lesson.page === null ? null : lessonLine(lesson)
+  // The mark already says finished and locked, and a plain number that it is still to come.
+  const line = !finished && !locked && (lesson.standing === 'opened' || lesson.page !== null) ? lessonLine(lesson) : null
   const inside = (
     <>
       <span className="sx-open-lesson-mark" aria-hidden="true">
@@ -90,7 +108,6 @@ function Lesson({ lesson, word, href, onOpen }: { lesson: LessonReading; word: s
       {line && <span className="sx-open-lesson-line">{line}</span>}
       {word && (
         <span className="sx-open-lesson-go">
-          {word}
           <Play fill="currentColor" strokeWidth={0} aria-hidden="true" />
         </span>
       )}

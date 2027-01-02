@@ -159,7 +159,7 @@ export const workspaceType: LessonType<WorkspaceInput, WorkspaceAnswer> = {
     },
     rightWords: () => '',
     why: q => q.why ?? '',
-    everyNote: q => q.tests.map(test => test.hint ?? (test.hidden ? HIDDEN_FAILS : testInWords(test, { ok: false, got: 'None', wanted: 'None', type: 'undefined', printed: null, stopped: null }))),
+    everyNote: q => q.tests.map(test => test.hint ?? (test.hidden ? HIDDEN_FAILS : testInWords(test, { ok: false, got: 'None', wanted: 'None', type: 'undefined', printed: null, stopped: null }, '', 'javascript', rulesOf(q.language).tongue))),
     offers: q => [{ action: 'write', purpose: 'Replace what stands in a file.', args: {
       file: { purpose: 'which file', oneOf: Object.keys(startFiles(q)) },
       code: { purpose: 'the whole file, with "\\n" between lines', oneOf: [], text: true },

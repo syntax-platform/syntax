@@ -5,7 +5,7 @@ export interface ScreenWord { text: string; range: Range; /** The word without t
 
 const PARTS = '.sx-page-text, .sx-page-prompt'
 const BLOCK = 'p, li, h3, h4, td, th, blockquote, div'
-const SILENT = '.sx-page-title, .sx-code-panel, .sx-lesson-output, .sx-lesson-table, .sx-page-said, .sx-sr, .sx-sr-only, button, pre'
+const SILENT = '.sx-page-title, .sx-code-panel, .sx-lesson-output, .sx-lesson-table, .sx-page-said, .sx-sr, .sx-sr-only, button:not(.sx-said-part), pre'
 const SUM = '.katex'
 
 export const textIn = (root: Element, silent?: string): Text[] => {

@@ -57,7 +57,6 @@ it('returns a code and a fix for each broken example', () => {
   ] }, lessonTypes)
   const opens = (at: number, more = {}) => checkCourse({ ...course, lessons: [{ ...lesson, pages: [...Array(at).fill(page), { id: 'i', kind: 'introduction', input: introductionType.example, ...more }].map((one, n) => ({ ...one, id: `p${n}` })) }] }, lessonTypes).warnings
   check('introduction-place', opens(1))
-  check('introduction-say', opens(0, { say: 'Hello.' }))
   check('introduction-picture', opens(0))
   check('unknown-kind', one('missing', {}).problems)
   const choices = ['a', 'b', 'c'].map(id => ({ id, label: id }))
@@ -156,12 +155,12 @@ it('returns a code and a fix for each broken example', () => {
     ['unused', { controls: [meal, tip, delivery, { name: 'spare' }] }],
     ['no-value', { results: [{ ...bill, formula: 'meal / tip + delivery' }] }],
     ['unit', { results: [{ ...bill, unit: '1 = yes' }] }],
-    ['goal', { goal: 'bill' }],
+    ['goal', { goal: 'bill', description: 'Work out a new case alone.' }],
     ['label', { controls: [meal, tip, { ...delivery, label: 'Tip' }] }],
     ['goal-met', { controls: [{ ...meal, start: 30 }, { ...tip, start: 0 }, { ...delivery, start: false }], goal: 'bill < 60' }],
     ['goal-most', { prompt: 'Make the biggest bill.', goal: 'bill > 60' }],
-    ['goal-end', { goal: 'most(bill)' }],
-    ['goal-unreachable', { goal: 'bill = 1' }],
+    ['goal-end', { goal: 'most(bill)', description: 'Work out a new case alone.' }],
+    ['goal-unreachable', { goal: 'bill = 1', description: 'Work out a new case alone.' }],
     ['play', { play: 'meal' }],
   ] as const) check('change-and-see-' + code, one('change-and-see', { ...changeAndSeeType.example, ...patch }).problems)
   const metals = solveCluesType.example
@@ -286,10 +285,10 @@ it('returns a code and a fix for each broken example', () => {
 
   const unfit = (id: string, help: object) => ({
     id, kind: 'choose-one', input: { prompt: 'Which is more?', choices: [{ id: 'a', label: 'seven' }, { id: 'b', label: 'six' }], answer: 'a', why: 'It is.' },
-    say: 'Look.', point: 'line 2', help,
+    help,
   })
   const extras = checkCourse({ schemaVersion: 1, kind: 'course', id: 'a', name: 'A', lessons: [{ id: 'a', name: 'A', pages: [
-    unfit('a', { ask: 'Count them.' }), unfit('b', { ask: 'Which one is it?', pick: [{ on: 'line 1' }, { on: 'line 2', say: 'No.' }] }),
+    unfit('a', { step: 'Count them.', point: 'line 2' }), unfit('c', { step: 'Is it not seven?' }), unfit('b', { step: 'Which one is it?', pick: [{ on: 'line 1' }, { on: 'line 2', say: 'No.' }] }),
   ] }] }, lessonTypes).warnings
   for (const { code } of extras) check(code, extras)
 

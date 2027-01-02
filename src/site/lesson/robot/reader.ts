@@ -1,7 +1,7 @@
 // The robot while it reads a page: which word it is at, what it looks at, where its hand goes and what its pen draws. It
 // stays where it stands. Everything is measured once, before the voice begins: nothing on a page moves while it is read.
 import type { PageDoc } from '@syntax-platform/course'
-import { pageInWords, pointsTo, type AloudSentence } from '@syntax-platform/course/aloud'
+import { graphWords, namedOnGraph, pageInWords, pointsTo, type AloudSentence } from '@syntax-platform/course/aloud'
 import { boxOf, inkOn, quiet, type Box, type Ink } from './ink'
 import { thingNamed, thingsIn, type Thing } from './pointing'
 import type { Said } from './speaker'
@@ -59,7 +59,7 @@ export function readerOf(canvas: HTMLCanvasElement, stand: Standing, calm: boole
   const shows = (next: Thing) => {
     thing = next
     since = performance.now()
-    if (next.pen) ink!.draws(next.box, next.pen, (({ x, y }) => ({ x: x - scene!.from.left, y: y - scene!.from.top }))(stand.finger(scene!.foot)))
+    if (next.pen) ink!.draws(next.box, next.pen, (({ x, y }) => ({ x: x - scene!.from.left, y: y - scene!.from.top }))(stand.finger(scene!.foot)), next.along)
   }
 
   return {
@@ -73,13 +73,17 @@ export function readerOf(canvas: HTMLCanvasElement, stand: Standing, calm: boole
       const read = written.filter(({ extra }) => !extra), seen = wordsOn(page), stood = placesOf(read, seen)
       const places = written.map(sentence => (sentence.extra ? [] : stood[read.indexOf(sentence)]!))
       // What it says may be no word of the page, and still name some.
-      const own = pageInWords(doc), [words, on] = [own.flatMap(sentence => sentence.words), placesOf(own, seen).flat()]
+      const own = pageInWords(doc), [words, on] = [own.flatMap(sentence => sentence.words), placesOf(own, seen).flat()], graph = namedOnGraph(doc)
       ink = inkOn(page)
       scene = {
         from, foot: at,
         words: places.map(row => row.map(one => one && { range: one.range, box: boxOf(one.bare, from) })),
         things: written.map((sentence, n) => {
-          if (!sentence.extra) return thingsIn(page, from, sentence.words, places[n]!)
+          if (!sentence.extra) {
+            const things = thingsIn(page, from, sentence.words, places[n]!)
+            for (const [word, at] of graphWords(sentence.words, graph)) { const named = thingNamed(page, from, at, words, on); if (named) things.set(word, named) }
+            return things
+          }
           const at = sentence.point ? pointsTo(doc, sentence.point) : null, named = at && thingNamed(page, from, at, words, on)
           return new Map(named ? [[0, named] as const] : [])
         }),

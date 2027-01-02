@@ -1,16 +1,18 @@
-import { useEffect, useState, type MouseEvent } from 'react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { getSiteAccount } from '../account'
 import { logInfo } from '../core/log'
 import { Key } from '../ui/key'
-import { Sheet } from '../ui/sheet'
+import { Sheet, SheetBar } from '../ui/sheet'
 import { readPile } from '../ui/sheet/pile'
 import type { Change } from './changes'
-import { labelOf } from './banner/choose'
-import { dayName, UpdateBanner, UpdateBrief, UpdateParts } from './Update'
+import { Banner } from './banner/Banner'
+import { shortLabelOf } from './banner/choose'
+import { UpdateBanner, UpdateLine, UpdateTold } from './Update'
 import { markWhatsNewSeen, unseenChanges, useSeenOnScreen } from './whatsNewState'
 import './whatsNew.css'
 
 export const OPEN_AFTER_MS = 1200
+/** How many earlier ones it lists. The page has them all. */
 const ROWS = 4
 
 /** Nothing else is open, moving or being typed in, and the first screen has gone. */
@@ -21,6 +23,9 @@ const isClear = () =>
   !document.querySelector('#boot, [aria-modal="true"], [role="menu"]') &&
   !document.activeElement?.matches('input, textarea, select, [contenteditable]')
 
+/** The newest that someone can see something of. */
+const headlineOf = (news: readonly Change[]) => news.find(change => change.changes.length) ?? news[0]
+
 /**
  * What's New: everything since the version someone last saw, in one pop-up that opens by itself, once. It waits for a
  * place where it may (`mayOpenNow`: Home and the Library, so never a lesson or the welcome) and for a quiet moment there.
@@ -28,14 +33,15 @@ const isClear = () =>
 export function WhatsNew({ mayOpenNow, onNavigate }: { mayOpenNow: boolean; onNavigate: (path: string) => void }) {
   const [news, setNews] = useState<readonly Change[]>([])
   const [open, setOpen] = useState(false)
+  const title = useRef<HTMLHeadingElement>(null)
   useSeenOnScreen(open)
 
   useEffect(() => {
     if (!mayOpenNow) return
     let timer: number | undefined
+    const unseen = unseenChanges(getSiteAccount()?.createdAt)
+    if (!unseen.length) return
     const look = () => {
-      const unseen = unseenChanges(getSiteAccount()?.createdAt)
-      if (!unseen.length) return
       if (!isClear()) {
         timer = window.setTimeout(look, OPEN_AFTER_MS)
         return
@@ -64,20 +70,20 @@ export function WhatsNew({ mayOpenNow, onNavigate }: { mayOpenNow: boolean; onNa
     close()
   }
 
-  const headline = news.find(change => change.picture) ?? news[0]
+  const headline = headlineOf(news)
   const others = news.filter(change => change !== headline)
   return (
     <Sheet
       open={open}
       onClose={close}
-      title="What's New"
+      title={headline ? `What's New in ${shortLabelOf(headline) || 'Syntax'}` : "What's New"}
       testId="whats-new"
       width="reading"
-      art={headline && <UpdateBanner change={headline} large titled />}
+      bare
       footer={
         <>
           <Key size="small" width="words" tone="quiet" href="/whats-new" data-testid="whats-new-all" onClick={seeAll}>
-            See All Updates
+            Older Updates
           </Key>
           <Key size="small" width="words" data-testid="whats-new-close" onClick={close}>
             Close
@@ -86,23 +92,19 @@ export function WhatsNew({ mayOpenNow, onNavigate }: { mayOpenNow: boolean; onNa
       }
     >
       {headline && (
-        <div className="sx-whats-new" data-testid="whats-new-list">
+        <div className="sx-whats-new" data-testid="whats-new-list" data-folds="">
+          <SheetBar title={title} ground={<Banner of={headline} />}>{shortLabelOf(headline) || "What's New"}</SheetBar>
+          <div className="sx-whats-new-place" data-pictured={headline.picture ? '' : undefined}><UpdateBanner change={headline} /></div>
           <article data-testid="whats-new-headline">
-            <p className="sx-news-meta"><time dateTime={headline.date}>{dayName(headline.date)}</time></p>
-            {labelOf(headline) && <p className="sx-news-version" data-testid="whats-new-version">{labelOf(headline)}</p>}
-            <h2 className="sx-news-name">{headline.name}</h2>
-            {headline.intro && <p className="sx-news-intro">{headline.intro}</p>}
-            <UpdateParts change={headline} onGo={close} />
+            <UpdateTold change={headline} title="What's New" titleRef={title} onGo={close} />
+            {others.length > 0 && (
+              <section className="sx-news-missed">
+                <h3>You Also Missed</h3>
+                <ul>{others.slice(0, ROWS).map(change => <UpdateLine key={change.id} change={change} onGo={close} />)}</ul>
+                {others.length > ROWS && <p>And {others.length - ROWS} more in Older Updates.</p>}
+              </section>
+            )}
           </article>
-          {others.length > 0 && (
-            <section>
-              <h3 className="sx-news-also">Also Since Your Last Visit</h3>
-              <ul className="sx-news-briefs">
-                {others.slice(0, ROWS).map(change => <UpdateBrief key={change.id} change={change} onGo={close} />)}
-              </ul>
-              {others.length > ROWS && <p className="sx-news-rest">And {others.length - ROWS} more in all updates.</p>}
-            </section>
-          )}
         </div>
       )}
     </Sheet>

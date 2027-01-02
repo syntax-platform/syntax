@@ -9,6 +9,7 @@ import { labelOf } from '../../../src/site/whatsNew/banner/choose'
 import { isLarge, type Change } from '../../../src/site/whatsNew/changes'
 import Head from '../components/Head.astro'
 import Points from '../components/Points.astro'
+import Short from '../components/Short.astro'
 import Layout from '../layouts/Layout.astro'
 import { changeDays } from '../lib/changelog'
 
@@ -39,8 +40,8 @@ function banner(change: Change, latest: boolean) {
                   <div class="sx-deck-more">
                     <p>{labelOf(change)}</p>
                     <h3>{change.name}</h3>
-                    {change.intro && <p>{change.intro}</p>}
-                    <div class="points"><Points parts={change.parts} /></div>
+                    {change.intro && <Short text={change.intro} />}
+                    <div class="points"><Points changes={change.changes} fixes={change.fixes} by={change.by} /></div>
                   </div>
                 </article>
               </li>
@@ -52,8 +53,8 @@ function banner(change: Change, latest: boolean) {
                     <Fragment set:html={renderToStaticMarkup(createElement(BannerLine, { of: change, name: change.name }))} />
                   </summary>
                   <div class="sx-deck-more">
-                    {change.intro && <p>{change.intro}</p>}
-                    <div class="points"><Points parts={change.parts} /></div>
+                    {change.intro && <Short text={change.intro} />}
+                    <div class="points"><Points changes={change.changes} fixes={change.fixes} by={change.by} /></div>
                   </div>
                 </details>
               </li>
@@ -67,11 +68,11 @@ function banner(change: Change, latest: boolean) {
 <style>
   .sx-deck { min-width: 0; margin-top: 20px; }
   article { border-radius: var(--shoulder); }
-  .sx-deck-more p { color: var(--sx-ink-muted); font-size: 18px; line-height: 1.45; text-wrap: pretty; }
+  .sx-deck-more > :global(p) { color: var(--sx-ink); font-size: 18px; line-height: 1.45; text-wrap: pretty; }
   .sx-deck-more h3 { margin: 4px 0 8px; font-size: clamp(28px, 4vw, 40px); font-weight: 800; line-height: 1.06; letter-spacing: -0.04em; }
   .points { margin-top: 26px; }
   @media (min-width: 1040px) {
     .sx-deck { margin-top: 0; }
-    .sx-deck-more p { font-size: 20px; }
+    .sx-deck-more > :global(p) { font-size: 20px; }
   }
 </style>

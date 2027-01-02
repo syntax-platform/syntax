@@ -20,7 +20,7 @@ npm ci
 | `npm run dev` | The app, on port 5189 (a git worktree gets a port of its own), already signed in as Dev's own account, with the course server beside it. Dev, in the menu (or Ctrl and the full stop from anywhere, a lesson and the sign-in screen too), is a page of its own at `/dev`: which copy this is, any state a screen can be in, the courses put in, everything that can be chosen, and the logs. The same press goes back to where you were. |
 | `npm run dev:set` | Nothing: it lists all that can be chosen in Dev, which is the parts only some versions have, Labs and every setting. `npm run dev:set theme dark` changes one, and open pages follow. |
 | `VOICE_URL=http://127.0.0.1:8880 npm run dev` | `server/voice/serve.py` running on that port. The robot in a lesson speaks, and **Voice** at the foot of `/dev/setup` says any words with any setting. What sounds right goes in `server/voice/profile.json`. |
-| `npm run dev:course my.syntax` | Nothing: it checks a course you wrote, puts it in Dev and prints a link to every lesson. |
+| `npm run dev:course my.syntax` | Nothing: it checks a course you wrote, puts it in Dev and prints a link to every lesson, and one to How It Was Made. |
 | `npm run dev:website` | The landing page and the changelog, on port 5194. |
 
 Dev has an account and saved data of its own, in the browser and on its course server, apart from any real account: no Clerk, no Postgres. That is true of a build you make on your own computer too. The course server keeps its data in `.syntax-dev/`; delete that folder to start again. The first run installs the server's packages (`npm ci --prefix server`). Signing out stays signed out until you press Sign In as the Dev Account.

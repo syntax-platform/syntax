@@ -14,7 +14,7 @@ const NAME = /\b(?:change-and-see|solve-clues|match-pairs|put-in-order|fill-gaps
 const namedIn = (text: string) => new Set(text.match(NAME)?.map(kind => kind.replaceAll("'", '')) ?? [])
 const page = (id: string, kind: string, input: unknown = lessonTypes.get(kind)!.example) => ({ id, kind, input }) as PageDoc
 const planFor = (subject: Plan['subject'], topic: string, by = 'choose-one: what happens now') => ({
-  subject, topic, learner: 'new to it', level: 'beginner', name: 'A Course', goal: 'Do something with it that they could not do before.', knows: [], later: [],
+  subject, topic, learner: 'new to it', level: 'beginner', name: 'A Course', goal: 'Do something with it that they could not do before.', description: 'Work out a new case alone.', knows: [], later: [],
   lessons: ['one', 'two'].map(id => ({ id, name: id, can: 'do it', asks: 'Why is it so?', teach: 'try it', by, trap: 'the wrong way', words: [] })),
 }) as unknown as Plan
 

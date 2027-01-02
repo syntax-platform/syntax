@@ -20,13 +20,6 @@ export function motionPage(id: string, motion: DesignedGraph): PageDoc {
   return { id, kind: 'text', task: 'Drag the graph', before: [{ motion }], input: { body: DESIGNED_GRAPHS[motion] } }
 }
 
-/** Lines of a robot that read whole pages out, in courses tried on 1 January 2027. They would read out nothing now. */
-function withoutAloud(page: any) {
-  if (!page || typeof page !== 'object' || !('aloud' in page)) return page
-  const { aloud: _, ...rest } = page
-  return rest
-}
-
 // Older course files still open. Syntax's first export (schemaVersion 1) kept a lesson's text in
 // "body"; here it becomes the lesson's first text page. Every change is reported, never silent.
 export interface Upgraded {
@@ -37,7 +30,8 @@ export interface Upgraded {
 export function upgradeCourse(input: unknown): Upgraded {
   const notes: string[] = []
   if (!input || typeof input !== 'object' || Array.isArray(input)) return { input, notes }
-  const course = { ...(input as Record<string, unknown>) }
+  // A file written by hand may hold its plan beside the course (trail.ts). It is for its author, and no part of the course.
+  const { plan: _, ...course } = input as Record<string, unknown>
   // Each has one possible value, so a course that leaves them out means them.
   if (course.schemaVersion === undefined) {
     course.schemaVersion = SCHEMA_VERSION
@@ -52,8 +46,7 @@ export function upgradeCourse(input: unknown): Upgraded {
       if (!lesson || typeof lesson !== 'object') return lesson
       const { body, ...rest } = lesson as Record<string, unknown>
       if (Array.isArray(rest.pages)) {
-        return { ...lesson, pages: rest.pages.map((sent, pi) => {
-          const page = withoutAloud(sent)
+        return { ...lesson, pages: rest.pages.map((page, pi) => {
           const motion = page?.input?.graph
           if (page?.kind !== 'graph' || typeof motion !== 'string' || !Object.hasOwn(DESIGNED_GRAPHS, motion)) return page
           notes.push(`lessons[${index}].pages[${pi}] keeps its graph as a figure.`)

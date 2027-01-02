@@ -17,9 +17,10 @@ node "$REPO/scripts/check-build.mjs" --public >/dev/null || { echo "dist/ is not
 
 mkdir -p "$HOME_DIR/releases" "$HOME_DIR/logs" "$HOME_DIR/data" "$HOME_DIR/backups"
 rm -rf "$REL" && mkdir -p "$REL"
-git -C "$REPO" archive HEAD server packages/course scripts/serve-dist.mjs address.ts | tar -x -C "$REL"
+git -C "$REPO" archive HEAD server packages/course packages/mcp scripts/serve-dist.mjs address.ts | tar -x -C "$REL"
 cp -R "$REPO/dist" "$REL/dist"
 (cd "$REL/packages/course" && npm ci --no-audit --no-fund --silent && npm run --silent build) </dev/null
+(cd "$REL/packages/mcp" && npm ci --no-audit --no-fund --silent --omit=dev) </dev/null
 (cd "$REL/server" && npm ci --no-audit --no-fund --silent --omit=dev) </dev/null
 
 # One small runner per process; launchd starts them at login and again whenever they stop.

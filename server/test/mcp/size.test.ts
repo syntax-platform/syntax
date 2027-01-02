@@ -24,7 +24,6 @@ function fortyPageCourse(id = 'forty-pages') {
       name: `Forces and Motion ${li + 1}`,
       pages: Array.from({ length: 20 }, (_, pi) => ({
         id: `page-${pi + 1}`,
-        say: 'Something new this time. Take a look.',
         kind: pi % 5 === 1 ? 'text' : pi % 5 === 0 ? 'put-in-order' : 'choose-one',
         ...(pi % 5 === 1
           ? { input: { body: `Lesson ${li + 1}, page ${pi + 1}: When a net force acts on an object, its velocity changes in the direction of the force.` } }

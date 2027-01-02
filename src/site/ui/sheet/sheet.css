@@ -106,6 +106,7 @@ html[data-covered] .sx-pile-ground {
   }
 }
 
+.sx-sheet[data-width='square'] { width: min(560px, calc(100vw - 48px)); max-height: min(600px, calc(100% - 48px)); }
 .sx-sheet[data-width='reading'] { width: min(560px, calc(100vw - 48px)); }
 .sx-sheet[data-width='wide'] { width: min(640px, calc(100vw - 48px)); }
 .sx-sheet[data-width='large'] { width: min(800px, calc(100vw - 48px)); max-height: min(86%, 760px); }
@@ -182,49 +183,124 @@ html[data-covered] .sx-pile-ground {
 .sx-sheet-title > span { color: var(--sx-again-text); font-size: .76em; font-weight: 600; letter-spacing: 0; white-space: nowrap; }
 @media (max-width: 400px) { .sx-sheet-title > span { font-size: .58em; } }
 
-/* With a picture in the head, what is told comes up over it with round shoulders, as on the page of What's New. */
-.sx-sheet[data-art] .sx-sheet-head {
+/* One with a top of its own: only the way to close it lies over that, and it scrolls away under it. */
+.sx-sheet[data-bare] .sx-sheet-part {
   position: relative;
-  align-items: flex-end;
-  height: 156px;
-  padding: 0 24px 42px;
 }
 
-.sx-sheet-art {
+.sx-sheet[data-bare] .sx-sheet-head {
   position: absolute;
-  inset: 0;
-  overflow: hidden;
-  background: #0b0c10;
-  container-type: size;
+  inset: 0 0 auto;
+  z-index: 2;
+  justify-content: flex-end;
+  padding: 14px 16px 0;
+  pointer-events: none;
 }
 
-.sx-sheet[data-art] .sx-sheet-title {
-  position: relative;
-  color: #fff;
-  -webkit-text-stroke: 0.07em #0b0c10;
-  paint-order: stroke fill;
-  font-size: 3.25rem;
-  font-weight: 800;
-  line-height: 0.92;
-  letter-spacing: -0.06em;
-  text-align: center;
+.sx-sheet[data-bare] .sx-sheet-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
   white-space: nowrap;
 }
 
-.sx-sheet[data-art] .sx-sheet-close {
-  position: absolute;
-  top: 14px;
-  right: 16px;
+.sx-sheet[data-bare] .sx-sheet-close {
   background: var(--sx-bg);
   color: var(--sx-ink);
+  pointer-events: auto;
 }
 
-.sx-sheet[data-art] .sx-sheet-scroll {
+.sx-sheet[data-bare] .sx-sheet-scroll {
+  padding: 0;
+}
+
+.sx-sheet[data-bare] .sx-sheet-body {
+  gap: 0;
+}
+
+/* What is in a sheet stays under its own handle and X. */
+.sx-sheet[data-bare] .sx-sheet-body {
+  isolation: isolate;
+}
+
+/* The bar a name goes up into (SheetBar.tsx). It takes no room, and only fades. */
+.sx-sheet-bar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  height: 0;
+}
+
+.sx-sheet-bar > div {
   position: relative;
-  margin-top: -24px;
-  padding-top: 24px;
-  border-radius: 24px 24px 0 0;
-  background: var(--sx-bg);
+  display: grid;
+  place-items: center;
+  height: 72px;
+  overflow: hidden;
+  background-color: var(--sx-cov-bg, #0b0c10);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms var(--sx-ease-out);
+}
+
+.sx-sheet-bar p {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 144px);
+  margin: 0;
+  overflow: hidden;
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  transform: translateY(14px);
+  transition: transform 320ms var(--sx-ease-out-quint);
+}
+
+.sx-sheet-bar p > svg {
+  flex: none;
+}
+
+.sx-sheet-bar[data-shown] > div {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.sx-sheet-bar[data-shown] p {
+  transform: none;
+}
+
+.sx-sheet-bar .sx-banner.sx-banner {
+  --tall: 72px;
+  position: absolute;
+  inset: 0;
+}
+
+/* Over a picture, one even shade makes its whitest pixel dark enough for white words. */
+.sx-sheet-bar[data-pictured] > div::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 60%);
+}
+
+.sx-sheet-bar[data-pictured] p {
+  z-index: 1;
+  color: #fff;
+}
+
+/* Under another, its X is not one to choose: only the front one has one. */
+.sx-sheet-inside .sx-sheet-close {
+  transition: opacity 180ms var(--sx-ease-out);
+}
+
+.sx-sheet-inside[inert] .sx-sheet-close {
+  opacity: 0;
 }
 
 /* Behind another, its small name on the strip takes the place of its head at once. The rest goes only once it is covered. */
@@ -266,6 +342,24 @@ html[data-covered] .sx-pile-ground {
 
 .sx-sheet-foot > :first-child:not(:last-child) {
   margin-right: auto;
+}
+
+/* The arrow to the end of what scrolls: a key as wide as it is tall. */
+.sx-sheet-foot > .sx-sheet-arrow {
+  flex: none;
+  width: 44px;
+}
+
+.sx-sheet-arrow > .sx-key-face {
+  padding: 0;
+}
+
+.sx-sheet-arrow svg {
+  transition: transform 320ms var(--sx-ease-out-quint);
+}
+
+.sx-sheet-arrow[data-up] svg {
+  transform: rotate(180deg);
 }
 
 /* The whole of a window behind is one button, with its name on the strip that shows. It also dims it a little. */
@@ -337,6 +431,10 @@ html[data-covered] .sx-pile-ground {
     max-height: 62%;
   }
 
+  .sx-sheet[data-sheet-id][data-width='square'] {
+    max-height: 72%;
+  }
+
   /* Its own colour goes on below it, for a pull past its place and while it grows. */
   .sx-sheet::after {
     content: '';
@@ -379,15 +477,16 @@ html[data-covered] .sx-pile-ground {
     touch-action: none;
   }
 
-  /* The picture goes on up under the handle. */
-  .sx-sheet[data-art] .sx-sheet-handle {
+  /* What is in it goes on up under the handle. */
+  .sx-sheet[data-bare] .sx-sheet-handle {
     position: relative;
     z-index: 1;
     margin-bottom: -20px;
   }
 
-  .sx-sheet[data-art] .sx-sheet-handle::before {
-    background-color: rgb(255 255 255 / 80%);
+  .sx-sheet[data-bare] .sx-sheet-handle::before {
+    background-color: rgb(255 255 255 / 85%);
+    box-shadow: 0 0 0 1px rgb(11 12 16 / 30%);
   }
 
   .sx-sheet-scroll {
@@ -401,12 +500,36 @@ html[data-covered] .sx-pile-ground {
   .sx-sheet-foot > * {
     flex: 1;
   }
+
+  .sx-sheet-foot > .sx-sheet-arrow {
+    width: 50px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .sx-sheet,
+  .sx-sheet-arrow svg,
+  .sx-sheet-bar > div,
+  .sx-sheet-bar p,
+  .sx-sheet-inside .sx-sheet-close,
   .sx-pile-ground,
   .sx-pile-hush {
     transition: none;
+  }
+}
+
+/* The narrowest phones have room for the arrow and two keys of words, without their signs. */
+@media (max-width: 359px) {
+  .sx-sheet-foot:has(> .sx-sheet-arrow) {
+    padding-inline: 16px;
+  }
+
+  .sx-sheet-foot > .sx-sheet-arrow ~ .sx-key > .sx-key-face {
+    padding: 0 4px;
+    font-size: 15px;
+  }
+
+  .sx-sheet-foot > .sx-sheet-arrow ~ .sx-key svg {
+    display: none;
   }
 }

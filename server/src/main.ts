@@ -13,6 +13,7 @@ import { log } from './log.ts'
 import { mountMcp } from './mcp.ts'
 import { sweepTokens } from './oauth.ts'
 import { sweepReports } from './reports.ts'
+import { sweepTrails } from './trail.ts'
 import { Voice } from './voice.ts'
 
 const env = process.env
@@ -46,6 +47,7 @@ const purgeReports = () => void sweepReports(db).catch(error => log('error', 're
 purgeReports()
 setInterval(purgeReports, 60 * 60_000).unref()
 setInterval(() => void sweepTokens(db).catch(error => log('error', 'oauth.sweep_failed', { error: String(error) })), 60 * 60_000).unref()
+setInterval(() => void sweepTrails(db).catch(error => log('error', 'trail.sweep_failed', { error: String(error) })), 60 * 60_000).unref()
 const live = new Live(db, auth)
 
 // SYNTAX_BACKUP_DIR: a copy of a PGlite database once a day (and at start), the newest 14 kept.

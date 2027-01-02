@@ -13,7 +13,7 @@ after(() => t.close())
 
 const LONG = Array.from({ length: 20 }, (_, i) => `The river moves stone number ${i + 1} a little further down.`).join(' ')
 const lessons = ['First Look', 'Second Look'].map(name => ({ name, can: 'find a fact in a text', asks: 'Where does it say so?', teach: 'how to look back', trap: 'reading too fast', words: [] }))
-const plan = { subject: 'writing', topic: 'Reading a story', learner: 'reads well', key: keyOf('writing', levelOf({ subject: 'writing', learner: 'reads well' })), name: 'Reading a River Story', goal: 'Read a short text closely and find what it says.', lessons }
+const plan = { subject: 'writing', topic: 'Reading a story', learner: 'reads well', key: keyOf('writing', levelOf({ subject: 'writing', learner: 'reads well' })), name: 'Reading a River Story', goal: 'Read a short text closely and find what it says.', description: 'Work out a new case alone.', learn: ['Why it works', 'How to use it'], lessons }
 
 async function reader(user: string) {
   const token = (await t.connect(user, 'Claude')).tokens.access_token as string
@@ -32,7 +32,7 @@ test('an AI is told of passages, and a long text page is saved as one', async ()
   assert.match(await call('plan_course', { ...plan, courseId: stories.id }), /- passage:/)
 
   const { body: made } = await t.call('POST', '/api/courses', user, { course: sampleCourse('river') })
-  const page = { id: 'long', kind: 'text', say: 'This one is long. Read it slowly.', input: { title: 'The River', body: LONG } }
+  const page = { id: 'long', kind: 'text', input: { title: 'The River', body: LONG } }
   const said = await call('edit_course', { courseId: made.id, baseVersion: made.version, summary: 'Added a text', ops: [{ op: 'page.add', args: { lessonId: 'rise-over-run', page } }] })
   const { pages } = (await t.call('GET', `/api/courses/${made.id}`, user)).body.course.lessons[0]
   assert.equal(pages.find((one: { id: string }) => one.id === 'long')?.kind, 'passage', said)

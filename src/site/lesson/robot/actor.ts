@@ -166,9 +166,8 @@ export function actorOf({ canvas, press, place, sheet, life, now, onStands, onSp
       window.setTimeout(stand.wake, LISTENS_MS + 50)
     }
     const begins = () => {
-      if (!canvas.clientWidth) return
-      // It speaks once it has landed.
-      if (isAway || performance.now() < stoodUp) { timer = window.setTimeout(begins, LANDED_MS); return }
+      // It speaks once it has landed, and can be seen.
+      if (!canvas.clientWidth || isAway || performance.now() < stoodUp) { timer = window.setTimeout(begins, LANDED_MS); return }
       finds = () => {
         const { page } = now(), on = sheet()
         // Of a reply only what it points at is on the page: its words are not.
@@ -188,7 +187,7 @@ export function actorOf({ canvas, press, place, sheet, life, now, onStands, onSp
 
   /** Where it cannot be seen it cannot be made quiet either, so it says nothing there. */
   const sizes = () => {
-    if (!canvas.clientWidth) return hush()
+    if (!canvas.clientWidth) { if (speaking) hush(); return }
     stand.size(canvas.clientWidth, canvas.clientHeight)
     // The words stand elsewhere now, so the marks go and the voice goes on.
     reader.sized()

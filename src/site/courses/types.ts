@@ -43,6 +43,9 @@ export interface SiteCourse {
   cover: SiteCourseCover
   lessons: readonly SiteCourseLesson[]
   progress: SiteCourseProgress
+  /** Lessons it has got since it was finished and last opened. */
+  newLessons?: number
+  /** When it was made or added, on whichever device that was. 0 when nobody can say. */
   addedAt: number
   /** When the course was created, when distinct from when it was added to this Library. */
   createdAt?: number

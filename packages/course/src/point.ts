@@ -1,4 +1,4 @@
-// What a point names on a page (`point` in doc.ts). The checker (say-checks.ts) and the lesson both ask here, so they never
+// What a point names on a page (`point` and `pick` of a page's help, in doc.ts). The checker (help.ts) and the lesson both ask here, so they never
 // disagree.
 import type { PageContent, PageDoc } from './doc.js'
 import { graphOf } from './lesson-types/choose-points.js'

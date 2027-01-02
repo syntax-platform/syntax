@@ -3,6 +3,7 @@ export const POPUPS: readonly { name: string; from: string; stacks: boolean; fil
   { name: 'Your Account', from: 'Profile', stacks: true, files: ['profile/AccountWindow.tsx'] },
   { name: 'Report a Problem', from: 'The profile menu, an error', stacks: true, files: ['core/logReportSheet.tsx'] },
   { name: 'What\'s New', from: 'Itself, after an update', stacks: false, files: ['whatsNew/WhatsNew.tsx'] },
+  { name: 'A Maker\'s Profile', from: 'A maker\'s name, anywhere', stacks: false, files: ['maker/MakerWindow.tsx'] },
   { name: 'Accolades', from: 'Profile', stacks: false, files: ['accolades/AccoladesSheet.tsx'] },
   { name: 'Edit Profile', from: 'Profile', stacks: false, files: ['profile/EditProfile.tsx'] },
   { name: 'Add a Course', from: 'The menu, search, Your Courses, the Library', stacks: false, files: ['settings/AddCourseSheet.tsx'] },

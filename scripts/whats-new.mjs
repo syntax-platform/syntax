@@ -4,21 +4,33 @@
 //   npm run whats-new -- banner v0.2.4 [--at http://localhost:5189]
 //       takes its banner as it will look, on a phone and a computer, by day and by night
 //   npm run whats-new -- check v0.2.4
-//       says what is missing before that version may be a Stable release
+//       says what is missing in what is written about that version. A Stable release is not made without it, and a Beta says so
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { bannerProblems, isBig } from '../src/site/whatsNew/banner/choose.ts'
+import { UPDATE_ICONS } from '../src/site/whatsNew/icons.ts'
 import { compareTags, parseTag } from './release.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const FOLDER = path.join(ROOT, 'src/site/whatsNew')
 const DEV = 'http://localhost:5189'
 const MOST_KB = 200
+/** One short sentence, which with who made it takes two lines of a phone. More is cut off (Short in src/site/whatsNew/Update.tsx). */
+const MOST_TITLE = 30
+const MOST_TEXT = 60
+const LEAST_WORDS = 6
+const MOST_INTRO = 60
+const MOST_FIX = 80
+const MOST_FIX_NOW = 60
 const TIMES = [['day', 'light'], ['night', 'dark']]
 const pictureFile = (id, time, phone = false) => path.join(FOLDER, 'pictures', `${id}${phone ? '-phone' : ''}-${time}.webp`)
 export const readUpdates = () => JSON.parse(readFileSync(path.join(FOLDER, 'updates.json'), 'utf8'))
+/** What can be said of any update, so it tells nobody anything. */
+const EMPTY = /\b(improve\w*|enhance\w*|better|various|several|seamless\w*|powerful|amazing|easier|smoother|more reliable|overall|experience)\b/i
+/** Words that only people who build Syntax know. */
+const OURS = /\b(MCPs?|guidance|lesson types?|refactor\w*|deploy\w*|endpoint|UI|PRs?|pull requests?)\b/i
 const words = text => String(text ?? '').trim().split(/\s+/).filter(Boolean).length
 
 /**
@@ -61,10 +73,32 @@ export function updateProblems(update, changed) {
   const need = (ok, say) => { if (!ok) problems.push(say) }
   need(/^\d{4}-\d{2}-\d{2}$/.test(update.date ?? ''), 'date: the day, like 2026-12-24.')
   need(words(update.name) >= 1 && words(update.name) <= 6, 'name: what the update is about, in 1 to 6 words.')
-  need(words(update.intro) >= 5 && words(update.intro) <= 24, 'intro: one plain sentence of 5 to 24 words.')
-  const points = (update.parts ?? []).flatMap(part => part.points)
-  need(points.length >= 1 && points.length <= 8, `parts: 1 to 8 points together, and it has ${points.length}. Keep what a learner or author would notice.`)
-  for (const { lead, text } of points) need(words(text) <= 20, `"${lead}" takes ${words(text)} words. Say it in 20.`)
+  need(update.intro === undefined || (words(update.intro) >= 5 && update.intro.length <= MOST_INTRO), `intro: one plain sentence of ${MOST_INTRO} characters at most, or none.`)
+  const { changes = [], fixes = [] } = update
+  const count = changes.length + fixes.length
+  need(count >= 1 && count <= 9, `changes and fixes: 1 to 9 together, and it has ${count}. Keep what a learner or author would notice.`)
+  for (const { title, text, icon } of changes) {
+    need(words(title) >= 1 && words(title) <= 8, `"${title}": a title is 1 to 8 words.`)
+    need((text ?? '').length <= MOST_INTRO, `"${title}" takes ${text?.length} characters. Say it in one sentence.`)
+    need(!icon || UPDATE_ICONS.includes(icon), `"${title}": there is no icon "${icon}". There are: ${UPDATE_ICONS.join(', ')}.`)
+  }
+  for (const fix of fixes) need(fix.length <= MOST_FIX, `"${fix}" takes ${fix.length} characters. Say it in ${MOST_FIX}.`)
+  // Updates from before 1.0.0's Betas were not written by these.
+  if (compareTags(update.version, 'v1.0.0-beta.1') >= 0) {
+    need(update.by?.length >= 1, 'by: who made it, by their names on GitHub, like ["jacubDev"].')
+    const ours = OURS.exec([update.name, update.intro, ...changes.flatMap(({ title, text }) => [title, text]), ...fixes].join(' '))?.[0]
+    need(!ours, `"${ours}" is a word only builders know. Say what a learner sees.`)
+    const empty = EMPTY.exec([...changes.map(({ text }) => text), ...fixes].join(' '))?.[0]
+    need(!empty, `"${empty}" could be said of any update. Say what happens now.`)
+  }
+  for (const { title, text = '', icon, course } of compareTags(update.version, 'v1.0.0-beta.1') >= 0 ? changes : []) {
+    need(title.length <= MOST_TITLE, `"${title}" takes ${title.length} characters. A title of ${MOST_TITLE} stays on one line of a phone.`)
+    need(text.length <= MOST_TEXT, `"${title}" says ${text.length} characters. Say it in ${MOST_TEXT}.`)
+    need(course || (words(text) >= LEAST_WORDS && /[.!?]$/.test(text)), `"${title}": say in one full sentence what someone can do, and end it with a full stop.`)
+    need(course || icon, `"${title}": choose its icon: ${UPDATE_ICONS.join(', ')}.`)
+  }
+  if (compareTags(update.version, 'v1.0.0-beta.1') >= 0) for (const fix of fixes) need(fix.length <= MOST_FIX_NOW, `"${fix}" takes ${fix.length} characters. Say it in ${MOST_FIX_NOW}.`)
+  for (const name of [update.by ?? [], ...changes.map(({ by = [] }) => by)].flat()) need(/^[a-z\d](?:-?[a-z\d])*$/i.test(name), `by: "${name}" is not a name on GitHub. Write it without the @.`)
   need(!/\u2014/.test(JSON.stringify(update)), 'No em dashes.')
   problems.push(...bannerProblems(update))
 
@@ -81,12 +115,12 @@ export function updateProblems(update, changed) {
   return problems
 }
 
-const openChrome = async () => (await import('playwright-core')).chromium.launch({ channel: 'chrome', args: ['--disable-audio-output'] })
+/** Only asked for here, so that `check` runs where nothing is installed. */
+const inChrome = async work => (await import('./browser.mjs')).withBrowser('chrome', work)
 
 async function takePictures(id, page, { press, at, phone }) {
-  const browser = await openChrome()
   mkdirSync(path.join(FOLDER, 'pictures'), { recursive: true })
-  try {
+  await inChrome(async browser => {
     await Promise.all(TIMES.map(async ([time, colorScheme]) => {
       const tab = await browser.newPage({ ...(phone ? { viewport: { width: 414, height: 780 }, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 800 } }), deviceScaleFactor: 1.5, colorScheme })
       await tab.goto(new URL(page, at).href, { waitUntil: 'load' })
@@ -106,36 +140,30 @@ async function takePictures(id, page, { press, at, phone }) {
       writeFileSync(file, picture)
       console.log(`${path.relative(process.cwd(), file)}: ${Math.round(picture.length / 1024)} KB. Look at it before you send it.`)
     }))
-  } finally {
-    await browser.close()
-  }
+  })
 }
 
-/** The version as What's New shows it: the newest at the top of the page, any other as its row, opened. */
+/** The version as What's New shows it: one of the newest as its banner, any other as its row, opened. */
 async function takeBanner(version, at) {
   const folder = path.join(ROOT, '.syntax-dev/banners')
   mkdirSync(folder, { recursive: true })
-  const browser = await openChrome()
-  try {
+  await inChrome(async browser => {
     // The window is tall enough to hold all of it, so the app's own bars never lie over the picture.
     await Promise.all([['phone', 414, 2], ['computer', 1440, 1]].flatMap(([screen, width, deviceScaleFactor]) => TIMES.map(async ([time, colorScheme]) => {
       const tab = await browser.newPage({ viewport: { width, height: 3000 }, deviceScaleFactor, colorScheme, reducedMotion: 'reduce' })
       await tab.goto(new URL('/whats-new', at).href, { waitUntil: 'load' })
       await tab.getByTestId('whats-new-search').waitFor()
-      let shown = tab.locator(`[data-testid="whats-new-latest"][data-version="${version}"] article`)
-      if (!await shown.count()) {
-        await tab.getByTestId('whats-new-search').fill(version)
-        shown = tab.locator(`[data-testid="whats-new-update"][data-version="${version}"]`)
-        await shown.locator('summary').click({ timeout: 5000 })
-      }
-      await tab.waitForTimeout(800)
       const file = path.join(folder, `${version}-${screen}-${time}.png`)
+      const card = tab.locator(`[data-testid="whats-new-card"][data-version="${version}"]`)
+      const isCard = await card.count() > 0
+      if (!isCard) await tab.getByTestId('whats-new-search').fill(version)
+      const shown = isCard ? card : tab.locator(`[data-testid="whats-new-update"][data-version="${version}"]`)
+      if (!await shown.locator('details').first().evaluate(details => details.open)) await shown.locator('summary').first().click({ timeout: 5000 })
+      await tab.waitForTimeout(800)
       await shown.screenshot({ path: file })
       console.log(file)
     })))
-  } finally {
-    await browser.close()
-  }
+  })
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -156,10 +184,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     await takeBanner(version, at)
   } else if (what === 'check' && id) {
     const update = written()
-    const changed = changedSinceStable(version)
-    const problems = [...updateProblems(update, changed), ...(changed.problem ? [changed.problem] : [])]
+    // Only Stable has to have a picture where the screens changed a lot.
+    const changed = parseTag(version)?.channel === 'stable' ? changedSinceStable(version) : undefined
+    const problems = [...updateProblems(update, changed), ...(changed?.problem ? [changed.problem] : [])]
     if (problems.length) stopWith(`What's New is not ready for ${version}:`, problems)
-    console.log(`What's New is ready for ${version}: ${update.name}. Screens: ${changed.lines} new lines since ${changed.since}${update.noPicture ? `, no picture because: ${update.noPicture}` : ''}.`)
+    console.log(`What's New is ready for ${version}: ${update.name}.${changed ? ` Screens: ${changed.lines} new lines since ${changed.since}${update.noPicture ? `, no picture because: ${update.noPicture}` : ''}.` : ''}`)
   } else {
     console.error('Say: picture <version> <page>, banner <version>, or check <version>.')
     process.exit(2)

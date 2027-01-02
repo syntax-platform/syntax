@@ -95,39 +95,42 @@ question it waits, and Check runs it, whatever the answer. In a `drawing`, `on` 
 never writes it. With holes it runs every answer that is offered: each must run to its end, and a mistake must print
 something else than the right answer.
 
-Every page has `say`, the one line the robot says when the page opens. Nothing that is printed is ever read out.
+A robot reads out a page that asks nothing, an `introduction` or a `text`, just as it stands. There is no script beside a
+page: its own words have to be good enough to say. Over a question it is quiet. A word that guesses what the learner knows or
+how hard it is ("you know this already", "easy", "simply", "as always") is a fault wherever a page speaks
+([judged.ts](src/judged.ts)).
+
+A question may have `help`, the next small step for somebody who cannot begin. Nobody asks an AI for it.
 
 ```json
-"say": "Same list, one more song. Put it at the end.", "point": "line 3",
-"help": { "ask": "Which song comes last now?", "point": "line 2" }
+"help": { "step": "Count the songs between the brackets.", "point": "line 2" }
 ```
 
-`say` is what is new since the last page and what to do now: 20 words at the most where the page asks, 45 where it only tells.
 `point` is what the robot points at meanwhile: words of the page, `line 3`, `(2, 5)`, `graph`, `table` or `picture`.
-`pointsTo(page, point)` says what that names, and the checker and the lesson both ask it ([point.ts](src/point.ts)).
-`help` is one question back for somebody who is stuck. The Hint button opens it, and so does a press on the robot after a wrong
-answer. Without `pick`, the robot also asks it by itself after a second wrong answer that was no guess (`isStuck`). Syntax makes
-up none. Hints that a lesson type works out, or steps to a long task (`hints`), come after it. A page from before has a `hint` in
-its input, which the same button shows.
+`pointsTo(page, point)` says what that names, and the checker and the lesson both ask it ([point.ts](src/point.ts)). The Hint
+button opens the help, and so does a press on the robot after a wrong answer. Without `pick`, the robot also says it by itself
+after a second wrong answer that was no guess (`isStuck`). Hints that a lesson type works out, or steps to a long task
+(`hints`), come after it. A page from before has a `hint` in its input, which the same button shows.
 
-`pick` in place of `point` lets the learner answer that question on the picture:
+`pick` in place of `point` lets the learner answer on the picture:
 
 ```json
-"help": { "ask": "Which of these goes up by two each step?",
+"help": { "step": "Press the line that goes up by two each step.",
   "pick": [{ "on": "blue line" }, { "on": "x axis", "say": "That one never goes up." }] }
 ```
 
 Two to four parts light up and one is pressed. The right one is the one without a `say`. It is never marked, counted or saved. A
 part is a line of a program, a place on a graph, or a name from `partsOn(page)`. A graph's names come from `planeNames`
-([plot.ts](src/lesson-types/plot.ts)), and what draws a part says its name in `data-part`.
+([plot.ts](src/lesson-types/plot.ts)), and what draws a part says its name in `data-part`. What does not fit is left out, with a
+word on what stands there instead: it is never worth a lesson ([help.ts](src/help.ts)).
 
-A new page by an AI needs a `say` that is short, does not read the page out and keeps the answer to itself
-([say-checks.ts](src/say-checks.ts)). A `point` or a `help` that does not fit is left out, with a word on what stands there
-instead: it is never worth a lesson. A course made before has no `say`, and still opens: on a page that only tells, the robot
-says its first sentence, and on a page that asks, nothing.
+While a page is read, the robot points at what its words name. On a graph that is read from the page, and no author writes it:
+"where the two lines meet" is their crossing, and there are the vertex, a root, where a line meets the y-axis, a point by its
+letter, an axis, and a line by its colour or its equation ([graph-words.ts](src/graph-words.ts)). What is there twice is not
+pointed at. In a program, a sentence that says "line 2" or "the last line" is shown in that line.
 
-`pageAloud(page)` (`@syntax-platform/course/aloud`) is what is said when a page opens, and `saidAt(moment, page, { reply, turn,
-stuck })` (`.../moments`) what is said to an answer and at the end: a few words of Syntax's, then the page's own reply when it
+`pageAloud(page)` (`@syntax-platform/course/aloud`) is what is read when a page opens, and nothing on a question. `saidAt(moment, page, { reply, turn,
+stuck })` (`.../moments`) is what is said to an answer and at the end: a few words of Syntax's, then the page's own reply when it
 is 20 words or fewer. `momentOfAnswer(right, soFar)` says which of the `MOMENTS` an answer is ([moments.ts](src/moments.ts)).
 `allAloud` is every sentence a page can lead to, and the server makes exactly those ahead. Each sentence holds what is seen,
 what is said and the quiet after it (`rest`).

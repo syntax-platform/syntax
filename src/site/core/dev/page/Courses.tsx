@@ -11,12 +11,16 @@ import { pressLink } from '../../../ui/page'
 import { PaneLine, Panes } from '../../../ui/panes'
 import { StateBlock } from '../../../ui/state'
 import { logWarn } from '../../log'
+import { callAction } from '../../server'
 import { useSetupChanges } from '../choicesHere'
 import { devSetup } from '../devSetup'
 import { freshPage } from './devDoor'
 import { useDev } from './devParts'
+import { Made } from './Made'
 
 const NEW = 'put-one-in'
+/** A course on the server has one for its id. */
+const UUID = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/
 const lessons = (n: number) => `${n} ${n === 1 ? 'Lesson' : 'Lessons'}`
 
 /** The courses that were put in this Dev, from the dev server: a state may have emptied the Library since. */
@@ -59,6 +63,22 @@ export function useDevCourses() {
   }
 }
 
+interface FromAI { id: string; name: string; lessons: number; lastAi: string | null }
+/** The courses an AI made through this Dev's own MCP. Its server has them, and what was done to make each. */
+function useMadeHere(): FromAI[] {
+  const [made, setMade] = useState<FromAI[]>([])
+  useEffect(() => {
+    let gone = false
+    void callAction('list_courses', {}).then(listed => {
+      if (gone) return
+      if (listed.ok) setMade(listed.value.courses.filter(({ lastAi }) => lastAi !== null))
+      else if (listed.why === 'failed') logWarn('dev', 'dev.made_here_not_read', 'The courses an AI made in this Dev could not be listed.', { reason: listed.say })
+    })
+    return () => { gone = true }
+  }, [])
+  return made
+}
+
 function Cover({ course }: { course: SiteCourse }) {
   return (
     <span className="dv-cover" aria-hidden="true">
@@ -67,12 +87,14 @@ function Cover({ course }: { course: SiteCourse }) {
   )
 }
 
-export default function Courses({ id }: { id: string | null }) {
+export default function Courses({ id, made }: { id: string | null; made: boolean }) {
   const { wide, go } = useDev()
   const { groups, failed } = useDevCourses()
+  const madeHere = useMadeHere()
   const all = groups.flatMap(group => group.courses)
   const shown = id ?? (wide ? all[0]?.id ?? NEW : null)
   const course = all.find(item => item.id === shown)
+  const isOnServer = !course && shown !== null && UUID.test(shown)
   const open = (to: string) => go(`/dev/courses/${encodeURIComponent(to)}`, { replace: wide })
   return (
     <Panes
@@ -90,10 +112,18 @@ export default function Courses({ id }: { id: string | null }) {
               ))}
             </section>
           ))}
+          {madeHere.length > 0 && (
+            <section aria-label="Made by an AI Here">
+              <h2 className="dv-list-name">Made by an AI Here</h2>
+              {madeHere.map(item => (
+                <PaneLine key={item.id} current={wide && shown === item.id} onOpen={() => open(item.id)} testId={`dev-made-${item.id}`} title={item.name} meta={`${lessons(item.lessons)}, ${item.lastAi}`} />
+              ))}
+            </section>
+          )}
         </>
       }
     >
-      {shown === NEW ? <PutOneIn /> : course ? <One course={course} putIn={Object.hasOwn(devSetup()?.courses ?? {}, course.id)} /> : shown && (
+      {shown === NEW ? <PutOneIn /> : course && made ? <Made id={course.id} doc={course.doc} /> : isOnServer ? <Made id={shown!} doc={null} /> : course ? <One course={course} putIn={Object.hasOwn(devSetup()?.courses ?? {}, course.id)} /> : shown && (
         <StateBlock art="search" title="This Course Is Not Here" description="It was taken out, or never put in." primaryAction={{ label: 'All Courses', onClick: () => go('/dev/courses', { replace: true }) }} />
       )}
     </Panes>
@@ -128,6 +158,7 @@ function One({ course, putIn }: { course: SiteCourse; putIn: boolean }) {
       <div className="dv-doings">
         <Key size="small" width="words" href={home} data-testid="dev-course-go" onClick={event => pressLink(event, () => freshPage.open(home))}>Open Course</Key>
         <CopyKey words={() => window.location.origin + home} label="Copy Link" testId="dev-course-copy" />
+        <Key size="small" width="words" tone="quiet" data-testid="dev-course-made" onClick={() => go(`/dev/courses/${encodeURIComponent(course.id)}/made`)}>How It Was Made</Key>
         {putIn && <Key size="small" width="words" tone="quiet" data-testid="dev-course-remove" onClick={() => setAsking(true)}>Take Out</Key>}
       </div>
       <ol className="dv-lessons">

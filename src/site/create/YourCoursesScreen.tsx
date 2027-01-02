@@ -1,101 +1,65 @@
-import { useEffect, useState } from 'react'
-import { CourseCover } from '../components/CourseCover'
+import { useMemo } from 'react'
+import { CircleCheck, Trash2 } from 'lucide-react'
 import { resolveSharedCourseCoverStyle } from '../components/courseColors'
+import { CourseFace } from '../courseRow/CourseFace'
+import { countOf, SelectAction, SelectBar } from '../courseRow/SelectBar'
+import { SelectMark } from '../courseRow/SelectMark'
+import { useSelecting } from '../courseRow/useSelecting'
 import { logInfo } from '../core/log'
+import { notify } from '../notice/notify'
 import type { Draft, DraftStore } from './contract'
-import { draftStatus, draftTitle, pageCount } from './draftText'
+import { draftTitle, draftWaiting } from './draftText'
+import './madeList.css'
 
 /** The courses made on this device, under the way to make a new one. Nothing shows until there is one. */
-export function YourCoursesScreen({
-  drafts,
-  store,
-  onNavigate,
-}: {
-  drafts: Draft[]
-  store: DraftStore
-  onNavigate: (path: string) => void
-}) {
-  const [undo, setUndo] = useState<{ id: string; run: () => void } | null>(null)
+export function YourCoursesScreen({ drafts, store, onNavigate }: { drafts: Draft[]; store: DraftStore; onNavigate: (path: string) => void }) {
+  const ids = useMemo(() => drafts.map(draft => draft.id), [drafts])
+  const selecting = useSelecting(ids)
+  if (drafts.length === 0) return null
 
-  useEffect(() => {
-    if (!undo) return
-    const timer = window.setTimeout(() => setUndo(null), 6000)
-    return () => window.clearTimeout(timer)
-  }, [undo])
-
-  if (drafts.length === 0 && !undo) return null
+  const remove = (gone: readonly string[]) => {
+    const who = gone.length === 1 ? draftTitle(drafts.find(draft => draft.id === gone[0])!) : countOf(gone.length)
+    const undos = gone.map(id => store.remove(id).undo)
+    selecting.stop()
+    logInfo('create', 'create.draft_removed', `Deleted ${who}.`, { ids: [...gone] })
+    notify(`${who} deleted.`, { source: 'create', long: true, action: { label: 'Undo', onPress: () => undos.reverse().forEach(undo => undo()) } })
+  }
 
   return (
-    <section className="sx-create-yours" data-testid="create-courses" aria-labelledby="create-yours-title">
-      <h2 className="sx-create-section" id="create-yours-title">Your Courses</h2>
-      {undo && (
-        <p className="sx-create-undo" role="status">
-          Deleted.
-          <button
-            type="button"
-            data-testid="create-undo"
-            onClick={() => {
-              undo.run()
-              logInfo('create', 'create.draft_restored', 'Put a course back.', { id: undo.id })
-              setUndo(null)
-            }}
-          >
-            Undo
+    <section data-testid="create-courses" data-selecting={selecting.on || undefined} aria-labelledby="create-yours-title">
+      <header className="sx-made-head">
+        <h2 id="create-yours-title">Your Courses</h2>
+        {!selecting.on && (
+          <button type="button" className="sx-made-select" aria-label="Select Courses" data-testid="create-select" onClick={selecting.start}>
+            <CircleCheck size={20} strokeWidth={2} aria-hidden="true" />
           </button>
-        </p>
-      )}
-      <ul className="sx-create-list">
+        )}
+      </header>
+      <ul className="sx-made-list" role="list">
         {drafts.map(draft => {
-          const title = draftTitle(draft)
-          const cover = resolveSharedCourseCoverStyle(draft.course?.id ?? draft.id)
-          const href = `/create/course/${encodeURIComponent(draft.id)}`
-          const path = href.slice(1)
+          const name = draftTitle(draft)
+          const id = draft.course?.id ?? draft.id
+          const { hue, art } = resolveSharedCourseCoverStyle(id)
+          const picked = selecting.has(draft.id)
           return (
-            <li key={draft.id}>
-              <a
-                href={href}
-                className="sx-create-course sx-pressable"
-                data-testid="create-course-card"
-                onClick={event => {
-                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                  event.preventDefault()
-                  onNavigate(path)
-                }}
-              >
-                <CourseCover
-                  course={{
-                    id: draft.course?.id ?? draft.id,
-                    name: title,
-                    completedLessons: 0,
-                    totalLessons: Math.max(pageCount(draft), 1),
-                    hasOpenedLesson: false,
-                    hue: cover.hue,
-                    art: cover.art,
-                  }}
-                  showProgressLine={false}
-                />
-                <span className="sx-create-course-name">{title}</span>
-                <span className="sx-create-course-status" data-waiting={!draft.course || undefined}>
-                  {!draft.course && <span className="sx-create-course-dot" aria-hidden="true" />}
-                  {draftStatus(draft)}
-                </span>
-              </a>
+            <li key={draft.id} className="sx-crow" data-picked={picked || undefined}>
               <button
                 type="button"
-                className="sx-create-delete sx-pressable"
-                aria-label={`Delete ${title}`}
-                onClick={() => {
-                  const handle = store.remove(draft.id)
-                  logInfo('create', 'create.draft_removed', `Removed ${title}.`, { id: draft.id })
-                  setUndo({ id: draft.id, run: handle.undo })
-                }}
+                className="sx-crow-press"
+                aria-pressed={selecting.on ? picked : undefined}
+                data-testid="create-course-card"
+                onClick={event => (selecting.on ? selecting.toggle(draft.id, event.shiftKey) : onNavigate(`/create/course/${encodeURIComponent(draft.id)}`))}
               >
-                Delete
+                <CourseFace cover={{ id, name, hue, art }} name={name} line={draftWaiting(draft)} />
               </button>
+              <SelectMark picked={picked} onToggle={through => selecting.toggle(draft.id, through)} testId={`create-select-${draft.id}`} />
             </li>
           )
         })}
       </ul>
+      <SelectBar selecting={selecting} total={drafts.length}>
+        <SelectAction icon={<Trash2 size={17} strokeWidth={2.1} aria-hidden="true" />} danger disabled={selecting.chosen.length === 0} testId="create-delete" onPress={() => remove(selecting.chosen)}>Delete</SelectAction>
+      </SelectBar>
     </section>
   )
 }

@@ -13,7 +13,7 @@ const text = (value: unknown): string => (typeof value === 'string' ? value : ''
 const list = (value: unknown): Record<string, unknown>[] => (Array.isArray(value) ? value.filter(one => one && typeof one === 'object') : [])
 
 /** What the page itself tells the learner, by field. Its scene and its question may quote somebody who is wrong. */
-function toldIn(page: PageDoc): [field: string, said: string][] {
+export function toldIn(page: PageDoc): [field: string, said: string][] {
   const input = page.input as Record<string, unknown>
   return ([
     ...['body', 'why', 'whyRight', 'hint'].map(field => [field, text(input[field])]),

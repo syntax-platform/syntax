@@ -11,25 +11,28 @@ const page = (id: string, body: string) => ({ id, kind: 'text', input: { body } 
 const asks = { id: 'asks', kind: 'choose-one', input: { prompt: 'What is half of $4x$?', choices: [{ id: 'a', label: '$2x$' }, { id: 'b', label: '$8x$', hint: 'That is twice as much.' }], answer: 'a', why: 'Half of four is two.' } }
 const course = (body: string, second = 'The second lesson.') => ({
   schemaVersion: 1, kind: 'course', id: 'halves', name: 'Halves',
-  lessons: [{ id: 'one', name: 'One', pages: [{ ...page('says', 'Printed and never said.'), say: body }, asks] }, { id: 'two', name: 'Two', pages: [page('more', second), { ...asks, id: 'again' }] }],
+  lessons: [{ id: 'one', name: 'One', pages: [page('says', body), asks] }, { id: 'two', name: 'Two', pages: [page('more', second), { ...asks, id: 'again' }] }],
 })
 const saids = (text: string) => aloud(text).map(saidOf)
 
 /** A voice that says what it was asked for, and may be slow or out of order. */
 async function speaker() {
   const asked: string[] = []
-  const state = { broken: false, ms: 0 }
+  const state = { broken: false, cannot: '', ms: 0 }
   const server = createServer((req, res) => {
     let body = ''
     req.on('data', part => { body += part }).on('end', () => {
-      if (state.broken) return res.writeHead(500).end('no')
+      if (state.broken || (state.cannot && body.includes(state.cannot))) return res.writeHead(500).end('no')
       const { words } = JSON.parse(body) as { words: string[] }
       asked.push(words.join(' '))
       setTimeout(() => res.end(JSON.stringify({ audio: Buffer.from(words.join(' ')).toString('base64'), words: words.map((_, n) => [n, n + 1]), mouth: '0099' })), state.ms)
     })
   })
   await new Promise<void>(ok => server.listen(0, '127.0.0.1', ok))
-  return { asked, state, url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, close: () => { server.closeAllConnections(); server.close() } }
+  const { port } = server.address() as AddressInfo
+  const goes = () => new Promise<void>(ok => { server.close(() => ok()); server.closeAllConnections() })
+  const comes = () => new Promise<void>(ok => server.listen(port, '127.0.0.1', ok))
+  return { asked, state, goes, comes, url: `http://127.0.0.1:${port}`, close: () => { server.closeAllConnections(); server.close() } }
 }
 const until = async (done: () => Promise<boolean> | boolean) => {
   for (let tries = 0; tries < 80; tries++) { if (await done()) return; await new Promise(ok => setTimeout(ok, 50)) }
@@ -49,11 +52,12 @@ test('a course gets all its sound by itself, the first lesson first, and only wh
     assert.deepEqual(await ask(saids(first)), { recordings: [null, null], more: false })
     const made = await call('POST', '/api/courses', 'user_a', { course: course(first) })
     assert.equal(made.status, 201, JSON.stringify(made.body))
-    const all = [...saids(first), ...saids('Half of four is two. That is twice as much.'), 'Correct.', ...saids('The second lesson.')]
+    const all = [...saids(first), ...saids('Half of four is two. That is twice as much.'), ...saids("That's correct."), ...saids('The second lesson.')]
     await until(async () => (await ask(all)).recordings.every(Boolean))
     assert.ok(voice.asked.indexOf('Each part is a half.') < voice.asked.indexOf('The second lesson.'))
     assert.equal(new Set(voice.asked).size, voice.asked.length)
-    assert.ok(!voice.asked.some(one => one.includes('Printed')))
+    // A question is the learner's own to read.
+    assert.ok(!voice.asked.some(one => one.includes('What is half')))
 
     const [one] = (await ask(saids(first))).recordings
     assert.deepEqual([one!.words.length, one!.mouth], [5, '0099'])
@@ -65,7 +69,7 @@ test('a course gets all its sound by itself, the first lesson first, and only wh
     await until(() => voice.asked.includes("That's not it."))
     await new Promise(ok => setTimeout(ok, 100))
     const before = voice.asked.length
-    const edit = await call('POST', `/api/courses/${made.body.id}/ops`, 'user_a', { ops: [{ op: 'page.set', args: { lessonId: 'one', pageId: 'says', say: 'Cut a cake in two. Both parts are as big.' } }], baseVersion: 1 })
+    const edit = await call('POST', `/api/courses/${made.body.id}/ops`, 'user_a', { ops: [{ op: 'page.set', args: { lessonId: 'one', pageId: 'says', input: { body: 'Cut a cake in two. Both parts are as big.' } } }], baseVersion: 1 })
     assert.equal(edit.status, 200, JSON.stringify(edit.body))
     await until(async () => (await ask(saids('Both parts are as big.'))).recordings.every(Boolean))
     assert.deepEqual(voice.asked.slice(before), ['Both parts are as big.'])
@@ -157,5 +161,27 @@ test('a voice that fails holds nobody up, and goes on when it is back', async ()
     assert.ok((await waiting).recordings[0])
     assert.equal((await call('POST', '/api/voice', undefined, { sentences: 'all' })).status, 400)
     assert.equal((await call('GET', `/api/voice/${'0'.repeat(32)}`)).status, 404)
+  } finally { await close() }
+})
+
+test('a voice that starts again says every sentence once it is there, the first ones too', async () => {
+  const { voice, ask, close } = await speaking()
+  try {
+    await voice.goes()
+    for (let n = 0; n < 4; n++) assert.equal((await ask(['First.', 'Second.'], 'user_a')).recordings[0], null)
+    await voice.comes()
+    assert.ok((await ask(['First.', 'Second.'], 'user_a')).recordings[0])
+  } finally { await close() }
+})
+
+test('a sentence the voice cannot say keeps nobody from the others', async () => {
+  const { voice, ask, close } = await speaking()
+  voice.state.cannot = 'Mute'
+  try {
+    await until(async () => { await ask(['Mute.'], 'user_a', { ahead: true }); return !(await ask(['Mute.'], 'user_a', { ahead: true })).more })
+    await new Promise(ok => setTimeout(ok, 4100))
+    voice.state.ms = 200
+    const both = await ask(['Mute.', 'Spoken.'], 'user_a')
+    assert.deepEqual([both.recordings.map(Boolean), both.more], [[false, true], false])
   } finally { await close() }
 })

@@ -63,7 +63,7 @@ describe("a course's picture", () => {
 })
 
 describe("a course's name", () => {
-  it('is refused when it fits any course, is only the subject, or is too long for a phone', () => {
+  it('is found poor when it fits any course, is only the subject, or is too long for a phone', () => {
     for (const [good, topic] of [['How Tides Follow the Moon', 'tides'], ['Bake a Cake from Scratch', 'baking a cake'], ['Price Cuts in Percent', 'percentages']] as const) expect(courseNameProblem(good, topic)).toBeUndefined()
     for (const poor of ['Introduction to Knots', 'Knots from Zero', 'Knot Basics', 'Knots: Tie Them Well', 'Knots', 'A Very Long Name That No Phone Could Show'])
       expect(courseNameProblem(poor, 'knots')).toBeTruthy()
