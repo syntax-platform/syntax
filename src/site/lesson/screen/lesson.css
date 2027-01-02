@@ -29,7 +29,9 @@
 .sx-lesson-way > .sx-key-pieces { flex: 0 1 calc(var(--pages) * 82px + 10px); min-width: 0; margin-right: var(--arrow); }
 .sx-lesson-way[data-stages] > .sx-key-pieces { flex: 1; }
 .sx-lesson-back { flex: none; width: var(--arrow); height: 44px; }
-.sx-lesson-back > button { display: grid; place-items: center; width: 40px; height: 44px; padding: 0; border: 0; border-radius: 14px; background: none; color: #fff; cursor: pointer; animation: sx-lesson-fade 180ms 60ms ease-out backwards; }
+/* As broad as a finger, though it is less. */
+.sx-lesson-back > button::after { content: ''; position: absolute; inset: 0 -4px; }
+.sx-lesson-back > button { position: relative; display: grid; place-items: center; width: 40px; height: 44px; padding: 0; border: 0; border-radius: 14px; background: none; color: #fff; cursor: pointer; animation: sx-lesson-fade 180ms 60ms ease-out backwards; }
 .sx-lesson-back svg { width: 24px; height: 24px; filter: drop-shadow(0 1px 2px rgb(0 40 70 / .35)); transition: transform 180ms cubic-bezier(.2, 1.4, .4, 1); }
 .sx-lesson-back > button:active svg { transform: translateX(-3px) scale(.94); }
 .sx-lesson-back > button:focus-visible { outline: 2px solid #fff; outline-offset: -3px; }
