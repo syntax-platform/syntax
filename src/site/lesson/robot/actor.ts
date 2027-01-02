@@ -77,7 +77,7 @@ function linesOf(words: readonly string[]): number[] {
 export function toldOf(sentence: AloudSentence | undefined, at: number): Told | undefined {
   if (!sentence?.extra) return undefined
   const words = sentence.words.map(({ seen }) => seen), now = Math.max(0, at)
-  const from = linesOf(words).findLast(one => one <= now)!, to = linesOf(words).find(one => one > now) ?? words.length
+  const next = linesOf(words).filter(one => one <= now).length, from = linesOf(words)[next - 1]!, to = linesOf(words)[next] ?? words.length
   return { words: words.slice(from, to), said: now - from + 1, short: words.length <= FEW }
 }
 
