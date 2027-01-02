@@ -1,6 +1,7 @@
 // Draws rich text: words, maths (KaTeX), code.
 import type { ReactNode } from 'react'
 import katex, { type KatexOptions } from 'katex'
+import { chemistryDrawn } from '@syntax-platform/course/parts/core/chemistry'
 import { pieces } from '@syntax-platform/course/parts/core/text'
 
 /** Marks each letter that stands for a number, so it is seen before the sum is read: y on one colour, x on another, as on
@@ -22,7 +23,7 @@ const MARKING: KatexOptions = {
 export function drawnMaths(latex: string): string {
   let html = drawn.get(latex)
   if (html === undefined) {
-    html = katex.renderToString(latex, { ...MARKING, output: 'htmlAndMathml' })
+    html = katex.renderToString(chemistryDrawn(latex), { ...MARKING, output: 'htmlAndMathml' })
     if (drawn.size >= DRAWN_MOST) drawn.clear()
     drawn.set(latex, html)
   }
@@ -31,7 +32,7 @@ export function drawnMaths(latex: string): string {
 
 /** One piece of maths for the eye only. Whatever holds it must carry its name in words. */
 export function Tex({ latex }: { latex: string }) {
-  const html = markLetters(katex.renderToString(latex, { ...MARKING, output: 'html' }))
+  const html = markLetters(katex.renderToString(chemistryDrawn(latex), { ...MARKING, output: 'html' }))
   return <span className="sx-maths" aria-hidden="true" dangerouslySetInnerHTML={{ __html: html }} />
 }
 

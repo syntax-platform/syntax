@@ -25,8 +25,8 @@ async function ask(query, variables) {
     answer = await response.json()
   } else if (process.env.GITHUB_ACTIONS) throw new Error('this workflow has no key for Railway')
   else {
-    answer = await new Promise((resolve, reject) => execFile('railway', ['api', query, '--variables', JSON.stringify(variables), '--compact', '--allow-errors'], { maxBuffer: 1e7, timeout: 60_000 }, (error, out) => {
-      try { resolve(JSON.parse(out)) } catch { reject(new Error(error?.code === 'ENOENT' ? 'the railway tool is not on this computer' : 'Railway did not answer. Is `railway login` done?')) }
+    answer = await new Promise((resolve, reject) => execFile('railway', ['api', query, '--variables', JSON.stringify(variables), '--compact', '--allow-errors'], { maxBuffer: 1e7, timeout: 60_000 }, (error, out, said) => {
+      try { resolve(JSON.parse(out)) } catch { reject(new Error(error?.code === 'ENOENT' ? 'the railway tool is not on this computer' : `Railway did not answer. Is \`railway login\` done? It said: ${said.trim().split('\n').pop() || (error?.killed ? 'nothing for a minute' : error?.message.split('\n').pop()) || out.slice(0, 200)}`)) }
     }))
   }
   if (answer.errors?.length) throw new Error(`Railway said: ${answer.errors[0].message}`)

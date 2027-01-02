@@ -9,6 +9,8 @@ import { dealt, firstWrong, placesRight, pushedIn, type PageDoc, type PutInOrder
 import type { PageContext } from '../../../course/pageTypes'
 import type { TileLook } from '../core/AnswerTile'
 import { Built } from '../code/Built'
+import { Bits, useReader } from '../code/CodeView'
+import { linesOf } from '../code/lines'
 import { codeInOrder } from '../code/runnable'
 import { useDrag } from '../core/drag'
 import { useGlad } from '../core/glad'
@@ -38,6 +40,7 @@ export function PutInOrderPage({ page, context }: { page: PageDoc; context: Page
   const saved = answer.value as string[] | undefined
   const order = evaluation === 'revealed' || (closed && !saved?.length) ? rightOrder : saved?.length ? saved : deal
   const code = useMemo(() => codeInOrder(input.items.map(item => item.label)), [input])
+  const read = useReader(code?.language)
   const lines = useMemo(() => new Map(input.items.map(item => [item.id, pushedIn(item.label)])), [input])
   const about = evaluation === 'incorrect-retry' ? firstWrong(input, order)?.places ?? [] : []
   const name = (id: string) => {
@@ -154,6 +157,8 @@ export function PutInOrderPage({ page, context }: { page: PageDoc; context: Page
     event.stopPropagation()
   }
 
+  const lineIn = (line: string) => linesOf(line.trim(), read?.(line.trim()) ?? [], [])[0]!.runs.map((run, i) => <Bits key={i} bits={run.bits} />)
+
   const lookOf = (id: string, index: number): TileLook | undefined => {
     if (evaluation === 'correct') return 'right'
     if (evaluation === 'revealed') return 'shown'
@@ -193,7 +198,7 @@ export function PutInOrderPage({ page, context }: { page: PageDoc; context: Page
                   onPointerDown={event => start(event, id)}
                   onKeyDown={event => onKeyDown(event, id)}
                 >
-                  <span className="sx-order-label" style={{ '--pushed': lines.get(id)?.spaces } as CSSProperties}><Rich text={lines.get(id)?.text ?? id} /></span>
+                  <span className="sx-order-label" style={{ '--pushed': lines.get(id)?.spaces } as CSSProperties}>{code ? <code>{lineIn(code.lines[rightOrder.indexOf(id)]!)}</code> : <Rich text={lines.get(id)?.text ?? id} />}</span>
                   <span className="sx-order-grip" aria-hidden="true">
                     {look && look !== 'picked' ? null : <svg viewBox="0 0 12 20"><circle cx="3" cy="4" r="1.7" /><circle cx="9" cy="4" r="1.7" /><circle cx="3" cy="10" r="1.7" /><circle cx="9" cy="10" r="1.7" /><circle cx="3" cy="16" r="1.7" /><circle cx="9" cy="16" r="1.7" /></svg>}
                   </span>

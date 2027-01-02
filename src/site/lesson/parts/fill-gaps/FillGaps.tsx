@@ -4,7 +4,7 @@ import { useId, useMemo, type CSSProperties, type ReactNode } from 'react'
 import { gapPieces, gapTiles, wrongGaps, type FillGapsAnswer, type FillGapsInput, type PageDoc } from '@syntax-platform/course'
 import type { PageContext } from '../../../course/pageTypes'
 import { Built } from '../code/Built'
-import { useReader } from '../code/CodeView'
+import { Bits, useReader } from '../code/CodeView'
 import { lettersIn, linesOf, type CodeLine } from '../code/lines'
 import { Cross, Tick } from '../core/Marks'
 import { lineOf } from '../core/AnswerTile'
@@ -86,7 +86,6 @@ export function FillGapsPage({ page, context }: { page: PageDoc; context: PageCo
   )
 }
 
-const Bits = ({ bits }: { bits: CodeLine['runs'][number]['bits'] }) => <span>{bits.map((bit, i) => <span key={i} className={bit.tone && `sx-tok-${bit.tone}`}>{bit.text}</span>)}</span>
 /** The one or two signs that end a line after a gap. They stay with it, and never start a line. */
 const isEnd = (runs: CodeLine['runs'], i: number) => i > 0 && i === runs.length - 1 && runs[i]!.mark === undefined && runs[i - 1]!.mark !== undefined && runs[i]!.bits.map(bit => bit.text).join('').length <= 2
 

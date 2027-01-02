@@ -89,7 +89,7 @@ export const LABS = {
   readAloud: {
     id: 'readAloud',
     title: 'The Robot',
-    description: 'A robot stands in each lesson. It watches you work, and is happy when you get an answer right.',
+    description: 'A robot stands in each lesson. It reads the page aloud, and is happy when you get an answer right.',
     rollout: 'opt-in',
   },
   fullLessons: {

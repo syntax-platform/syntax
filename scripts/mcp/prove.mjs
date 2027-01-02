@@ -141,7 +141,7 @@ try {
     const [, key] = /key "([^"]+)"/.exec((await use('plan_course', about)).content[0].text)
     const plan = {
       ...about, key, name: 'Rounding to the Nearest Ten', goal: 'Round any number and say why it went that way.', description: 'Round any number, and say why it goes up or down.',
-      learn: ['Which ten a number is nearer to', 'What to do when it is halfway', 'Rounding to one decimal place'],
+      learn: ['Which ten a number is nearer to, and what to do when it is halfway', 'Rounding to one decimal place'],
       lessons: ['Up or Down', 'One Decimal Place'].map(name => ({ name, can: 'round a number', asks: 'What happens when it is exactly halfway?', teach: 'Why does 27 go to 30? It is nearer to 30 than to 20.', trap: 'always going up', words: [] })),
     }
     const [, courseId] = /courseId:? "?([\w-]+)/.exec((await use('plan_course', plan)).content[0].text)

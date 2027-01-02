@@ -394,3 +394,16 @@ describe('a sentence whose gaps have words of their own', () => {
     expect(fillGapsType.input.safeParse({ ...q, extra: ['stayed'] }).success).toBe(false)
   })
 })
+
+describe('the lines of a program put in order', () => {
+  const said = (...labels: string[]) => putInOrderInput.parse({ prompt: 'Put them in order.', items: labels.map((label, i) => ({ id: `i${i}`, label })) }).items.map(item => item.label)
+
+  it('are code, also where they were sent as plain words, and keep the spaces before them', () => {
+    expect(said('total = 0', 'for mark in marks:', '    total = total + mark', 'print(total)')).toEqual(['`total = 0`', '`for mark in marks:`', '`    total = total + mark`', '`print(total)`'])
+    expect(said('`total = 0`', '`total = 1`', '`print(total)`')).toEqual(['`total = 0`', '`total = 1`', '`print(total)`'])
+  })
+
+  it('are not sentences, steps of a sum, or a mix', () => {
+    for (const labels of [['x = 6', '3x = 18', 'x = 7'], ['Open the door', 'for a while, wait:', 'print(a)'], ['Interphase', 'Prophase', 'Metaphase']]) expect(said(...labels)).toEqual(labels)
+  })
+})

@@ -21,6 +21,8 @@ on:
           - daily off
           - admin asleep
           - admin on
+          - voice asleep
+          - voice off
           - alpha off
           - alpha on
       go:
