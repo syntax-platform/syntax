@@ -38,3 +38,13 @@ it('leaves a page as it is where most lines cannot be proved, a check proves not
   const question = { id: 'q', kind: 'keypad', input: { prompt: '$x + 1 = 4$\n$x = 3$' } } as unknown as PageDoc
   expect(reasonsBeside(question)).toBe(question)
 })
+
+it('takes out a line above two worked lines that only says the two moves they say beside themselves', () => {
+  const body = 'Then $x$ is found.\n\nAdd two to both sides, then divide by seven:\n\n$7x = 14$ (add $2$ to both sides)\n$x = 2$ (divide both sides by $7$)'
+  expect(withReasons(body)).toBe('Then $x$ is found.\n\n$7x = 14$ (add $2$ to both sides)\n$x = 2$ (divide both sides by $7$)')
+  // One that says why, or a move the lines do not, stays.
+  const why = 'Add two to both sides, so that only $7x$ is left:\n\n$7x = 14$ (add $2$ to both sides)\n$x = 2$ (divide both sides by $7$)'
+  expect(withReasons(why)).toBe(why)
+  const more = 'Add two, then divide by seven, then check it:\n\n$7x = 14$ (add $2$ to both sides)\n$x = 2$ (divide both sides by $7$)'
+  expect(withReasons(more)).toBe(more)
+})
