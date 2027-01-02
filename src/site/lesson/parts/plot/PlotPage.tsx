@@ -648,11 +648,12 @@ export function Plot({ input, context, large, inked: byRow, fills, taps, small, 
     </g>
   )
   /** In a figure a curve is the path a corner rides, so it passes behind the sides. */
+  const paths = samples.map(runs => runs.map(pathOf).join(''))
   const lines = input.curves.map((curve, i) => {
-    const d = samples[i]!.map(pathOf).join('')
+    const d = paths[i]!
     const art = <>{several ? <path className="sx-plot-near" d={d} /> : null}<path className="sx-plot-curve" d={d} /></>
     return (
-      <g key={curve.name} className="sx-plot-line" data-color={colors.curves[i]!} data-typed={follows?.curves.includes(curve.name) || undefined} data-back={back(`c${i}`, colors.curves[i])} data-after={curve.after || undefined} data-rail={(!figure && !moving[i] && input.points.some(point => point.on === curve.name)) || undefined} {...hover(`c${i}`, colors.curves[i])}>
+      <g key={curve.name} className="sx-plot-line" data-over={(d && paths.indexOf(d) < i) || undefined} data-color={colors.curves[i]!} data-typed={follows?.curves.includes(curve.name) || undefined} data-back={back(`c${i}`, colors.curves[i])} data-after={curve.after || undefined} data-rail={(!figure && !moving[i] && input.points.some(point => point.on === curve.name)) || undefined} {...hover(`c${i}`, colors.curves[i])}>
         {curve.after && over && !wasOver ? <Run lines={samples[i]!} clip={`url(#${id}clip)`} wide={view.right - view.left}>{art}</Run> : art}
       </g>
     )

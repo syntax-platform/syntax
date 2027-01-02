@@ -102,6 +102,8 @@
 /* A line that is only there to go along is quieter than what changes. */
 .sx-plot-line[data-rail] .sx-plot-curve { opacity: 0.6; }
 .sx-plot-line[data-dashed] { stroke-dasharray: 6 7; }
+/* Two lines in one place are both seen. */
+.sx-plot-line[data-over] .sx-plot-curve { stroke-linecap: butt; stroke-dasharray: 14 14; }
 .sx-plot-line[data-dotted] { stroke-width: 1.8; stroke-dasharray: 2.5 5.5; }
 .sx-plot-under { stroke: var(--sx-bg); stroke-width: 4; stroke-dasharray: none; }
 .sx-plot-near { stroke: transparent; stroke-width: 20; stroke-dasharray: none; }

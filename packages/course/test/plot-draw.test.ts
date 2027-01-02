@@ -98,3 +98,10 @@ describe('what an author is told of lines to draw', () => {
     expect(GraphShown.safeParse({ x: { min: 0, max: 5 }, y: { min: 0, max: 5 }, draw: ['y = x'] }).success).toBe(false)
   })
 })
+
+it('draws the second of two equations of one upright line in dashes', () => {
+  const q = page(['x = 3', '2x = 6'])
+  const last = { ...(question.begin(q) as Values), part: 2, meet: 2 }
+  expect(note(q, last)).toBe('right')
+  expect(drawnPlot(q, last).shapes!.map(({ dashed }) => !!dashed)).toEqual([false, true])
+})
