@@ -256,7 +256,7 @@ const OF_SUBJECT: Record<SubjectShelf, IconName> = {
   Languages: 'translate', Arts: 'palette', Business: 'briefcase', Other: 'open-book',
 }
 
-const ENDS: [RegExp, string][] = [[/(?<=[a-z]{2})ies$/, 'y'], [/(?<=[sxz]|ch|sh)es$/, ''], [/(?<=[a-z]{2}[^su])s$/, '']]
+const ENDS: [RegExp, string][] = [[/([a-z]{2})ies$/, '$1y'], [/([sxz]|ch|sh)es$/, '$1'], [/([a-z]{2}[^su])s$/, '$1']]
 const single = (word: string) => {
   const end = ENDS.find(([ending]) => ending.test(word))
   return end ? word.replace(end[0], end[1]) : word

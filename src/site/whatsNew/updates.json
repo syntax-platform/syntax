@@ -1,5 +1,29 @@
 [
   {
+    "id": "v1.0.0-beta.32",
+    "version": "v1.0.0-beta.32",
+    "date": "2027-01-02",
+    "name": "Icons in the Library",
+    "by": [
+      "jacubDev"
+    ],
+    "changes": [
+      {
+        "title": "Course Icons",
+        "text": "Every course has a pixel icon that shows what it is about.",
+        "icon": "look"
+      },
+      {
+        "title": "Show All Courses",
+        "text": "Open the ... menu to see all your courses as large icons.",
+        "icon": "course"
+      }
+    ],
+    "fixes": [
+      "Older and finished courses wait in lists you can open."
+    ]
+  },
+  {
     "id": "v1.0.0-beta.31",
     "version": "v1.0.0-beta.31",
     "date": "2027-01-02",
