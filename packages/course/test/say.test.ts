@@ -61,6 +61,11 @@ describe('the line of a new page', () => {
     expect(fault(`You want x alone. Take 3 from both sides. ${'And so on. '.repeat(10)}`, told)).toBeUndefined()
     expect(fault('word '.repeat(46), told)).toBe('say-long')
   })
+  it('never guesses what they know or how hard it is, and lets the same words through in a plain sense', () => {
+    for (const say of ['You know this one. Add them up.', 'This one is easy, so try it alone.', 'Just add the next number.', 'Now it is a simple sum.', 'Remember the loop from before.', 'You already met this list.', 'Of course it goes round again.']) expect(fault(say), say).toBe('say-judges')
+    for (const say of ['Look at the line you just drew.', 'The point sits just above 3.', 'Now find the simple interest for a year.', 'How do you know it stops?', 'The name will remember this number.', 'This list has the same start.']) expect(fault(say), say).toBeUndefined()
+    expect(fault('It is easy.', told)).toBe('say-judges')
+  })
   it('never says the answer, and may name the choices', () => {
     expect(fault('It adds both, so it prints 5.')).toBe('say-answer')
     expect(fault('Is it 5 or 3 this time?')).toBeUndefined()

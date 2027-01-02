@@ -54,10 +54,20 @@ function runOf(said: readonly string[], page: readonly string[]): number {
   return most
 }
 
+/** Words that guess what the learner knows or how hard it is. The same words in a plain sense pass: "the line you just
+ *  drew", "just above 3", "simple interest", "how do you know", "the variable will remember it". */
+const JUDGES = [
+  /(?<!\b(?:do|did|would|could|how|if|what|when|once) )\byou(?: already|['’]ve already| know)\b/i, /\beas(?:y|ily)\b/i, /\bsimply\b/i, /\bobviously\b/i, /\bas always\b/i, /\byou can do (?:that|this|it)\b/i, /\bof course\b/i,
+  /\bsimple\b(?! (?:interest|fractions?|machines?|events?|sentences?|circuits?|random|harmonic|pendulum))/i,
+  /(?<!\b(?:you|we|it|they|have|has|had|was|were|is|are|that) )\bjust\b(?! (?:above|below|before|after|under|over|past|inside|outside|left|right|as|enough)\b)/i,
+  /(?:^|[.!?,:;]\s*|\byou )remember\b/i,
+]
+
 export const sayFixes = {
   'say-missing': 'Add "say" beside "kind": in 6 to 20 words, what is new since the last page and what to do now.',
   'say-long': 'Say only what is new since the last page and what to do now.',
   'say-reads-page': 'The learner has read the page. Say what is new since the last one and what to do with it now.',
+  'say-judges': 'Say what to do or what changed, not what they know or how hard it is.',
   'say-answer': 'Say what to look at or do, and let them find it.',
 }
 export type SayCode = keyof typeof sayFixes
@@ -67,6 +77,8 @@ export function sayFault(page: PageDoc): { code: SayCode; message: string } | nu
   if (!say) return { code: 'say-missing', message: 'The robot has nothing to say when this page opens.' }
   const most = onlyTells(page) ? SAY_WORDS.tells : SAY_WORDS.asks, long = wordCount(say)
   if (long > most) return { code: 'say-long', message: `"say" is ${long} words, and ${most} is the most on a page that ${onlyTells(page) ? 'tells' : 'asks'}.` }
+  const judged = JUDGES.map(words => words.exec(say)?.[0]).find(Boolean)
+  if (judged) return { code: 'say-judges', message: `${quoted(say)} guesses about the learner, with "${judged.replace(/^[^\p{L}]+/u, '')}".` }
   if (onlyTells(page)) return null
   const said = wordsOf(say), run = runOf(said, wordsOf(saidIn(page)))
   if (run >= READ_WORDS && run > said.length * READ_OUT) return { code: 'say-reads-page', message: `${quoted(say)} only reads the page out.` }
