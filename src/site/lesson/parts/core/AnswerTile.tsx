@@ -46,14 +46,16 @@ export function inRow(choices: readonly { label: string }[], lead = 0): 1 | 2 | 
   return choices.length % 2 === 0 && longest <= 13 ? 2 : 1
 }
 
-/** A few letters, a number, a word or two: written large in the middle. */
+/** A few letters, a number, a word or two, or one formula: written large in the middle. */
 const SHORT = 13
+const FORMULA = 24
+const isShort = ({ label }: { label: string }) => lineOf(label) <= (/^\s*\$[^$]+\$\s*$/.test(label) ? FORMULA : SHORT)
 
 /** Answers stand one under the other. Side by side they are only in a hand, where a picture over them needs the height. */
 export function rowsOf(choices: readonly { label: string }[], phone: boolean, needsHeight = false, lead = 0) {
   const across = phone ? inRow(choices, lead) : 1
   const fills = phone && !needsHeight
-  return { 'data-in': needsHeight ? across : 1 as const, 'data-fills': fills ? '' : undefined, 'data-across': fills && across > 1 ? across : undefined, 'data-short': choices.every(choice => lineOf(choice.label) <= SHORT) ? '' : undefined }
+  return { 'data-in': needsHeight ? across : 1 as const, 'data-fills': fills ? '' : undefined, 'data-across': fills && across > 1 ? across : undefined, 'data-short': choices.every(isShort) ? '' : undefined }
 }
 
 export interface AnswerTileProps {

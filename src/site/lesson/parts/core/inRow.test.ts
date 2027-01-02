@@ -36,6 +36,7 @@ describe('the rows of answers', () => {
   const three = ['1', '2', '3'].map(label => ({ label }))
   it('stand one under the other, large where they are short, and can go side by side again', () => {
     expect(rowsOf(three, true)).toEqual({ 'data-in': 1, 'data-fills': '', 'data-across': 3, 'data-short': '' })
+    expect(rowsOf([{ label: '$3x + 2(2x - 1) = 12$' }, { label: '$x = 1$' }], false)['data-short']).toBe('')
     expect(rowsOf([{ label: 'It takes up more room than water' }], true)['data-short']).toBeUndefined()
   })
   it('stand side by side under a picture, and never on a computer', () => {

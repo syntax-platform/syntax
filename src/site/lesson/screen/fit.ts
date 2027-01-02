@@ -50,6 +50,8 @@ const PROGRAM = '.sx-run'
 const WATCHED = '.sx-plot-sliders, .sx-see-stage, .sx-see-one, .sx-console, .sx-passage-quote'
 const EASY = 2
 const LONG = 4
+/** The air under it there. A page that is too tall by no more than this gives it up, and does not scroll. */
+const LAST_AIR = 14
 /** How tall a graph is there, and the least it is where that saves the scrolling. */
 const LONG_GRAPH = [290, 230] as const
 /** What the bar, the frame and a reply of one line take from a computer's window, where sizes.css does not say. */
@@ -91,7 +93,7 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
   const { style } = column
   const phone = matchMedia(PHONE).matches
   stage.style.removeProperty('--kept')
-  for (const name of ['--fit', '--tight', '--taken', '--high', '--over-group', '--under-program', '--code-most', '--too-much', '--less-asked', '--more-asked', '--answer-row', '--answer-large', '--answer-rows']) style.removeProperty(name)
+  for (const name of ['--fit', '--tight', '--taken', '--high', '--over-group', '--under-program', '--code-most', '--too-much', '--less-asked', '--more-asked', '--last-air', '--answer-row', '--answer-large', '--answer-rows']) style.removeProperty(name)
   const measured = measureReply(stage)
   // Before anything can be checked there is no reply to keep a place for.
   const reply = measured && column.querySelector('[data-unasked]') ? { ...measured, more: 0, ended: 0 } : measured
@@ -173,7 +175,10 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
       return column.offsetHeight - whole
     }
     const [most, least] = LONG_GRAPH
-    if (over(EASY, least) > 0) over(LONG, most)
+    if (over(EASY, least) > 0) {
+      const more = over(LONG, most)
+      if (more > 0 && more <= LAST_AIR) style.setProperty('--last-air', `${LAST_AIR - more}px`)
+    }
     else if (graph) style.setProperty('--high', `${Math.min(most, least + whole - column.offsetHeight)}px`)
     return finish()
   }
