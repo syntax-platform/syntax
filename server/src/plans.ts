@@ -3,7 +3,7 @@
 import { randomUUID } from 'node:crypto'
 import { and, desc, eq, notExists } from 'drizzle-orm'
 import { asPassage, asWritten, LEVELS, onePerPlace, plainly, subjectKey, helpMended, wentOn, withPicturesLike, type CourseDoc, type LessonDoc, type PageDoc, type Problem } from '@syntax-platform/course'
-import { checkPlan, closedPlan, cluesMended, courseOf, explanationsIn, howToMend, isOnlyTeaching, LEARN_TITLE, NOT_IN_CHAT, lessonProblems, levelOf, mendPages, nextLesson, withLearned, pagesNamed, tidyPages, withoutExtras, wordsMet, type Plan, PlanInput, type PlannedWord } from '@syntax-platform/course/plan'
+import { checkPlan, closedPlan, cluesMended, courseOf, explanationsIn, howToMend, isOnlyTeaching, LEARN_TITLE, NOT_IN_CHAT, lessonProblems, levelOf, mendPages, withPractice, nextLesson, withLearned, pagesNamed, tidyPages, withoutExtras, wordsMet, type Plan, PlanInput, type PlannedWord } from '@syntax-platform/course/plan'
 import { SUBJECTS } from '@syntax-platform/mcp/guidance'
 import { afterLesson, explainAgain, howToPlan, keyOf, planNextUnit, planGoesOn, planKept } from '@syntax-platform/mcp/teach'
 import type { FirstQuestions } from '@syntax-platform/course/first-questions'
@@ -354,8 +354,23 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
   // another when the page is right and can be finished: the lesson is saved, and its trail keeps what was found.
   const waitsForLook = !look && !course?.lessons.length
   const passes = ({ code }: Problem) => !!draft && !draft.raised?.includes(code) && isOnlyTeaching(code) && !(waitsForLook && EXPLAINS_BADLY.includes(code))
-  const letThrough = poor.filter(passes)
+  let letThrough = poor.filter(passes)
   poor = poor.filter(problem => !passes(problem))
+  // A page where they do it with the rest of the program there, when that is all that is missing, Syntax makes itself
+  // from the program and tests it already has: a refusal costs a call, and the fix was the one weak AIs got wrong.
+  const practice = !look && readable && poor.some(({ code }) => code === 'alone-too-soon') ? withPractice(plan, course && { ...course, lessons: earlier }, lesson) : null
+  // With other faults still to mend, the AI is not asked for it: Syntax makes it once they are mended.
+  if (practice && poor.some(({ code }) => code !== 'alone-too-soon')) poor = poor.filter(({ code }) => code !== 'alone-too-soon')
+  else if (practice) {
+    const practised = await judge(practice.pages)
+    if (practised.readable && practised.poor.every(passes)) {
+      ;({ lesson, readable } = practised)
+      notes = [...practised.notes, ...practice.notes]
+      letThrough = [...letThrough, ...practised.poor]
+      poor = []
+      moved = true
+    }
+  }
   const here = (at: string) => at.replace(/^lessons\[\d+\]\.?/, '').replace(/^(pages\[\d+\])\.input(?=\.)/, '$1') || 'pages'
   const keepDraft = (refused: number[], problems: Problem[], kept = look) => changePlan(db, courseId, now => ({ ...now, drafts: { ...now.drafts, [lessonId]: {
     // A page that goes on with another is kept as it was sent, so it follows when that one is mended.
