@@ -125,7 +125,7 @@ it('makes the page where they write one part with the rest of the program there,
   const made = withPractice(plan, { lessons: [] }, lesson)!
   // Neither `while` nor `if` was practised before, so each gets its own line to write, at most two.
   expect(made.pages.map(page => page.id)).toEqual([shown.id, check.id, 'w-practice-1', 'w-practice-2', 'w'])
-  expect(made.pages[2]!.input).toMatchObject({ prompt: 'Write the line that is missing where the comment is. It starts with `while`.', solution: game, tests: alone.input.tests, why: 'It asks until 9.' })
+  expect(made.pages[2]!.input).toMatchObject({ prompt: 'Write the missing line. It starts with `while`.', solution: game, tests: alone.input.tests, why: 'It asks until 9.' })
   expect((made.pages[3]!.input as { code: string }).code).toBe('secret = 9\nguess = 0\nwhile guess != secret:\n    guess = int(input("Guess: "))\n    # Write this line\n        print("Too low")\nprint("You got it!")')
   expect(made.notes[1]).toBe('Page 4: Syntax added this page, because no page had them write `if` with the rest of the program there. It is the program of the page after it, with `if guess < secret:` left for them to write. Say its question in your own words if you like, with "at".')
   expect(lessonProblems(plan, { lessons: [] }, { ...lesson, pages: made.pages }).map(({ code }) => code)).not.toContain('alone-too-soon')

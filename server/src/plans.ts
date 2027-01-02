@@ -259,7 +259,9 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
     const { texts, notes } = lookedNotes(current, [...(Array.isArray(explained) ? explained : []), ...done])
     const fixed = withReplies(withExplained(current, new Map([...texts].filter(([at]) => !notes.has(at)))), explained)
     const tries = look.tries + 1
-    if (notes.size && tries < LOOK_TRIES) {
+    // "Nothing to change" is an answer. Asked again, an AI said the same and had spent another call.
+    const answered = Array.isArray(explained) && explained.length > 0
+    if (notes.size && answered && tries < LOOK_TRIES) {
       const left = Object.fromEntries(notes)
       await changePlan(db, courseId, now => ({ ...now, drafts: { ...now.drafts, [lessonId]: { ...draft!, pages: fixed as unknown as Record<string, unknown>[], look: { ...look, tries, left } } } }))
       const lesson = { id: lessonId, name: planned.name, pages: fixed } as LessonDoc

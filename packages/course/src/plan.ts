@@ -1078,7 +1078,7 @@ export function withPractice(plan: Pick<Plan, 'subject'>, course: Pick<CourseDoc
       pages.push({
         line: lines[at]!.trim(), idea,
         page: { id: `${page.id}-practice-${pages.length + 1}`, kind: 'write-code', input: {
-          prompt: `Write the line that is missing where the comment is.${startOf(lines[at]!)}`,
+          prompt: `Write the missing line.${startOf(lines[at]!)}`,
           language: input.language, ...(input.above ? { above: input.above } : {}), ...(input.below ? { below: input.below } : {}),
           code: lines.map((line, i) => (i === at ? `${indent}${mark} Write this line` : line)).join('\n'),
           solution: input.solution, tests: input.tests,

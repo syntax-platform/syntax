@@ -91,6 +91,18 @@ test('a second course with a name the person already has is saved beside the fir
   await close()
 })
 
+test('"nothing to change" is taken as the answer to the second look, also where Syntax had found something', async () => {
+  const { call, as, close } = await ai()
+  const key = /"key": "([^"]+)"/.exec((await call('POST', '/api/plans', as, base)).body.text)![1]
+  const { body: kept } = await call('POST', '/api/plans', as, { ...plan, key, ...answers })
+  const lessons = `/api/plans/${kept.courseId}/lessons`
+  const asked = (await call('POST', lessons, as, { lessonId: 'make-it-talk', pages: opening })).body
+  assert.match(asked.next, /syntaxFound|marked/)
+  const saved = await call('POST', lessons, as, { lessonId: 'make-it-talk', explained: [] })
+  assert.ok(saved.status < 400, JSON.stringify(saved.body))
+  await close()
+})
+
 test('a course takes three calls after the person answers: the plan with their answers, the lesson, and its second look', async () => {
   const { call, as, close } = await ai()
   const calls: string[] = []
@@ -430,7 +442,7 @@ test('a page where they write one part with the rest of the program there is mad
   const pages = own((await call('GET', `/api/courses/${kept.courseId}`, as)).body.course)
   const made = pages.at(-2)
   assert.equal(made.kind, 'write-code')
-  assert.equal(made.input.prompt, 'Write the line that is missing where the comment is. It starts with `while`.')
+  assert.equal(made.input.prompt, 'Write the missing line. It starts with `while`.')
   assert.equal(made.input.code, 'n = 3\n# Write this line\n    print(n)\n    n = n - 1')
   assert.deepEqual(pages.at(-1).input.solution, loop)
   await close()
