@@ -1,5 +1,5 @@
-// The one thing a learner takes hold of, in every lesson part: a round disc with a coloured heart. At rest the heart is a dot.
-// Pressed, it fills the disc. Checked, the disc is gone and the heart stays where the answer stands.
+// The one thing a learner takes hold of, in every lesson part: a round disc with a coloured heart. At rest the heart is
+// what the eye finds first. Pressed, it fills the disc. Checked, the disc is gone and the heart stays where the answer stands.
 import type { HTMLAttributes, PointerEvent } from 'react'
 import { usePressed, type Point } from './useHold'
 import './handle.css'
@@ -10,7 +10,7 @@ export const HANDLE = 40
 export type Way = 'x' | 'y' | 'both'
 
 const Arrows = ({ way, turn }: { way: Way; turn?: number }) => way === 'both' ? null : (
-  <svg viewBox="-20 -20 40 40" style={{ rotate: `${turn ?? (way === 'y' ? 90 : 0)}deg` }}><path d="M-11 -3.5l-3.5 3.5 3.5 3.5M11 -3.5l3.5 3.5-3.5 3.5" /></svg>
+  <svg viewBox="-20 -20 40 40" style={{ rotate: `${turn ?? (way === 'y' ? 90 : 0)}deg` }}><path d="M-13 -3.5l-3.5 3.5 3.5 3.5M13 -3.5l3.5 3.5-3.5 3.5" /></svg>
 )
 
 /** How it looks, for what listens to the finger by itself. Where nothing else says which way it goes, `way` does, and `turn` is how the line it goes along lies, in degrees. */
