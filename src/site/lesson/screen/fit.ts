@@ -50,6 +50,8 @@ const PROGRAM = '.sx-run'
 const WATCHED = '.sx-plot-sliders, .sx-see-stage, .sx-see-one, .sx-console, .sx-passage-quote'
 const EASY = 2
 const LONG = 4
+/** What a page that is only a little too tall gives up, so that its last answer is in view and it need not scroll. */
+const DRAWN_IN = [EASY, 0, -2, -4]
 /** The air under it there. A page that is too tall by no more than this gives it up, and does not scroll. */
 const LAST_AIR = 14
 /** How tall a graph is there. */
@@ -193,7 +195,9 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
   }
   const graph = phone ? column.querySelector('.sx-lesson-view > .sx-plot-picture') : null
   const keyed = graph !== null && column.querySelector('.sx-pad') !== null
-  if (phone && (step < EASY || (keyed && window.innerHeight < LOW_PHONE)) && column.querySelector(ANSWERED_UNDER) && !column.querySelector(WATCHED)) {
+  // Answers under words alone are drawn in a little before a reply would push the question out of sight.
+  const easy = stack && !graph && left >= 0 ? DRAWN_IN.at(-1)! : EASY
+  if (phone && (step < easy || (keyed && window.innerHeight < LOW_PHONE)) && column.querySelector(ANSWERED_UNDER) && !column.querySelector(WATCHED)) {
     column.setAttribute('data-airy', '')
     asks(0)
     const over = (size: number, high: number) => {
@@ -221,7 +225,10 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
       column.toggleAttribute('data-airy', as === 'airy')
       column.toggleAttribute('data-keyed', as === 'keyed')
       return over(size, high) <= 0
-    }) : over(EASY, 0) <= 0
+    }) : over(EASY, 0) <= 0 || DRAWN_IN.some(size => {
+      column.toggleAttribute('data-airy', false)
+      return over(size, 0) <= 0
+    })
     if (!fits) {
       column.setAttribute('data-airy', '')
       column.removeAttribute('data-keyed')
