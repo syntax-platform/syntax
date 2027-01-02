@@ -283,3 +283,19 @@ it('keeps work when a server returns the same page with its fields in another or
   e.send({ type: 'check' })
   expect(new LessonEngine([flip(tiles)], lessonTypes, { saved: e.save() }).read().phase).toBe('right')
 })
+
+it('shows a page that is done again, as it was left, and keeps the learner where they are', () => {
+  const engine = new LessonEngine([text, choice, { ...text, id: 'last' }], lessonTypes)
+  expect(engine.done).toEqual([])
+  engine.send({ type: 'continue' })
+  engine.send({ type: 'answer', value: solution(choice) })
+  engine.send({ type: 'check' })
+  engine.send({ type: 'continue' })
+  const before = engine.save().visits
+  expect(engine.done).toEqual(['text', 'choose-one'])
+  expect(engine.look('choose-one')).toMatchObject({ phase: 'right', button: 'Continue', answer: solution(choice), page: { id: 'choose-one' } })
+  expect(engine.look('text')).toMatchObject({ phase: 'read', page: { id: 'text' } })
+  expect(engine.look('last')).toBeNull()
+  expect(engine.read().page?.id).toBe('last')
+  expect(engine.save().visits).toEqual(before)
+})

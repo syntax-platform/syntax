@@ -51,6 +51,8 @@ COPY --chown=node:node --from=server-deps /app/server/package.json ./server/pack
 COPY --chown=node:node --from=server-deps /app/server/node_modules ./server/node_modules
 COPY --chown=node:node server/src ./server/src
 COPY --chown=node:node server/drizzle ./server/drizzle
+# How a lesson is said. The voice itself runs beside this server.
+COPY --chown=node:node server/voice/profile.json ./server/voice/profile.json
 COPY --chown=node:node server/tsconfig.json ./server/tsconfig.json
 COPY --chown=node:node courses ./courses
 

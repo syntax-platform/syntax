@@ -10,6 +10,7 @@ import { matchPairsFixes } from '../src/lesson-types/match-pairs.js'
 import { logicGatesFixes } from '../src/lesson-types/logic-gates.js'
 import { driveRoverFixes } from '../src/lesson-types/drive-rover.js'
 import { moveShapeFixes } from '../src/lesson-types/move-shape.js'
+import { introductionType } from '../src/lesson-types/core/introduction.js'
 import { putInOrderFixes } from '../src/lesson-types/put-in-order.js'
 import { plotFixes } from '../src/lesson-types/plot.js'
 import { changeAndSeeFixes, changeAndSeeType } from '../src/lesson-types/change-and-see.js'
@@ -20,13 +21,14 @@ import { keypadFixes, setWorker } from '../src/parts/keypad/declaration.js'
 import { tilesFixes, setSolver } from '../src/parts/build-from-tiles/declaration.js'
 import { codeNoteFixes } from '../src/parts/core/code.js'
 import { writeCodeFixes, writeCodeType } from '../src/parts/write-code/declaration.js'
+import { runCodeFixes } from '../src/lesson-types/run-code.js'
 import { workPage } from '../src/work/index.js'
 import { worker } from '../src/work/keypad.js'
 import { solver } from '../src/work/solve.js'
 
 const tables = [shapeFixes, courseFixes, chooseOneFixes, chooseManyFixes, choosePointsFixes, moveShapeFixes, logicGatesFixes, driveRoverFixes, matchPairsFixes, fillGapsFixes,
   putInOrderFixes, plotFixes, changeAndSeeFixes, solveCluesFixes, workedFixes, keypadFixes, tilesFixes,
-  codeNoteFixes, writeCodeFixes, problemFixes]
+  codeNoteFixes, writeCodeFixes, runCodeFixes, problemFixes]
 const codes = tables.flatMap(table => Object.keys(table))
 const lessonTypes = courseLessonTypes()
 
@@ -53,6 +55,9 @@ it('returns a code and a fix for each broken example', () => {
   const one = (kind: string, input: unknown) => checkCourse({ ...course, lessons: [
     { ...lesson, pages: [{ ...page, kind, input }] },
   ] }, lessonTypes)
+  const opens = (at: number, more = {}) => checkCourse({ ...course, lessons: [{ ...lesson, pages: [...Array(at).fill(page), { id: 'i', kind: 'introduction', input: introductionType.example, ...more }].map((one, n) => ({ ...one, id: `p${n}` })) }] }, lessonTypes).warnings
+  check('introduction-place', opens(1))
+  check('introduction-picture', opens(0))
   check('unknown-kind', one('missing', {}).problems)
   const choices = ['a', 'b', 'c'].map(id => ({ id, label: id }))
   const prompt = 'Pick.'
@@ -122,6 +127,8 @@ it('returns a code and a fix for each broken example', () => {
   plot('point-x', { points: [{ name: 'A', x: 4, y: 0 }] })
   plot('point-y', { points: [{ name: 'A', x: 0, y: 4 }] })
   plot('empty', { curves: [] })
+  plot('to', { curves: [{ ...curve, to: 9 }] })
+  plot('draw', { curves: [], draw: ['not a line'] })
   const goal = (equals: number) => ({ say: 'Move.', all: [{ value: 'm', equals }] })
   plot('on', { points: [{ name: 'A', x: 0, y: 0, on: 'g' }] })
   plot('place', { points: [{ name: 'A', x: 0, y: 0 }], shapes: [{ shape: 'segment', of: ['A', 'B'] }] })
@@ -148,12 +155,12 @@ it('returns a code and a fix for each broken example', () => {
     ['unused', { controls: [meal, tip, delivery, { name: 'spare' }] }],
     ['no-value', { results: [{ ...bill, formula: 'meal / tip + delivery' }] }],
     ['unit', { results: [{ ...bill, unit: '1 = yes' }] }],
-    ['goal', { goal: 'bill' }],
+    ['goal', { goal: 'bill', description: 'Work out a new case alone.' }],
     ['label', { controls: [meal, tip, { ...delivery, label: 'Tip' }] }],
     ['goal-met', { controls: [{ ...meal, start: 30 }, { ...tip, start: 0 }, { ...delivery, start: false }], goal: 'bill < 60' }],
     ['goal-most', { prompt: 'Make the biggest bill.', goal: 'bill > 60' }],
-    ['goal-end', { goal: 'most(bill)' }],
-    ['goal-unreachable', { goal: 'bill = 1' }],
+    ['goal-end', { goal: 'most(bill)', description: 'Work out a new case alone.' }],
+    ['goal-unreachable', { goal: 'bill = 1', description: 'Work out a new case alone.' }],
     ['play', { play: 'meal' }],
   ] as const) check('change-and-see-' + code, one('change-and-see', { ...changeAndSeeType.example, ...patch }).problems)
   const metals = solveCluesType.example
@@ -165,6 +172,16 @@ it('returns a code and a fix for each broken example', () => {
     ['open', { clues: metals.clues.slice(1) }],
     ['told', { clues: ['Iron is 3rd', 'Zinc is 2nd', 'Copper is 4th'] }],
   ] as const) check('solve-clues-' + code, one('solve-clues', { ...metals, ...patch }).problems)
+
+  const reads = (more: object) => { const made = workPage('run-code', { prompt: 'What does it print?', language: 'python', code: 'print(3 + 4)', ...more }); return made.ok ? [] : made.problems }
+  const hole = { code: 'print(___)', holes: [{ answer: '7', others: [{ put: '8', say: 'It prints 8.' }] }] }
+  check('program-does-not-run', reads({ code: 'print(total)' }))
+  check('program-prints-more', reads({ code: 'print(3)\nprint(4)' }))
+  check('program-asks', reads({ code: 'print(input())' }))
+  check('mistake-is-right', reads({ mistakes: [{ entry: '7', say: 'No.' }] }))
+  check('mistake-does-the-same', reads({ ...hole, holes: [{ answer: '7', others: [{ put: '7.0 // 1 * 1 and 7', say: 'It prints 7.' }] }] }))
+  check('mistakes-with-holes', reads({ ...hole, mistakes: [{ entry: '8', say: 'No.' }] }))
+  check('program-not-run', one('run-code', { prompt: 'What does it print?', language: 'python', code: 'print(3 + 4)' }).problems)
 
   const median = problemType.example
   check('problem-plan', one('problem', { ...median, plan: [{ do: 'Find it', slope: 'CM' }] }).problems)
@@ -265,6 +282,15 @@ it('returns a code and a fix for each broken example', () => {
   } finally {
     setSolver(solver)
   }
+
+  const unfit = (id: string, help: object) => ({
+    id, kind: 'choose-one', input: { prompt: 'Which is more?', choices: [{ id: 'a', label: 'seven' }, { id: 'b', label: 'six' }], answer: 'a', why: 'It is.' },
+    help,
+  })
+  const extras = checkCourse({ schemaVersion: 1, kind: 'course', id: 'a', name: 'A', lessons: [{ id: 'a', name: 'A', pages: [
+    unfit('a', { step: 'Count them.', point: 'line 2' }), unfit('c', { step: 'Is it not seven?' }), unfit('b', { step: 'Which one is it?', pick: [{ on: 'line 1' }, { on: 'line 2', say: 'No.' }] }),
+  ] }] }, lessonTypes).warnings
+  for (const { code } of extras) check(code, extras)
 
   const shapes: [z.ZodType, unknown][] = [
     [z.string(), 1], [z.literal(true), false], [z.strictObject({}), { a: 1 }],

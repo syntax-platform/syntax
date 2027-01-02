@@ -43,9 +43,9 @@ describe('UA7: Welcome, Course, and Lesson audit batch (C4, C5, C8, C13, C22, C2
       />,
     )
 
-    const backLink = screen.getByTestId('remake-back-course')
+    const backLink = screen.getByTestId('lesson-leave')
     expect(backLink.closest('.sx-lesson-bar')).toBeTruthy()
-    expect(backLink.getAttribute('aria-label')).toBe('Back')
+    expect(backLink.getAttribute('aria-label')).toBe('Leave Lesson')
     expect(screen.queryByTestId('remake-sema')).toBeNull()
 
     // The arrow stays in the top row. The stage is the lesson's first page, with no course cover.
@@ -53,7 +53,7 @@ describe('UA7: Welcome, Course, and Lesson audit batch (C4, C5, C8, C13, C22, C2
     const bare = (words: string) => words.replace(/\s+/g, '')
     expect(bare(page.textContent!)).toContain(bare((firstLesson.pages![0]!.input as { prompt?: string; body?: string }).prompt ?? ''))
     expect(page.querySelector('.sx-remake-cover')).toBeNull()
-    expect(page.querySelectorAll('[data-testid="remake-back-course"]')).toHaveLength(1)
+    expect(page.querySelectorAll('[data-testid="lesson-leave"]')).toHaveLength(1)
 
     fireEvent.click(backLink)
     expect(onBack).toHaveBeenCalledOnce()

@@ -5,7 +5,7 @@ import { numberIn, sayNumber } from '../said-number.js'
 import type { Said } from '../lesson-types.js'
 
 /** A graph over a question. It asks nothing itself. */
-export const GraphShown = plotInputShape.extend({
+export const GraphShown = plotInputShape.omit({ draw: true }).extend({
   prompt: z.string().max(400).default('').describe('Leave it out. The question of the page says what to do.'),
 }).strict().superRefine((plot, ctx) => refinePlot(plot, ctx, ['answer'])).refine(plot => !plot.goal, 'Put the goal on the main plot. A figure cannot ask a second question.')
 
@@ -174,11 +174,11 @@ export function graphInWords(plot: PlotInput, values = startValues(plot)): strin
     `Graph.${plot.x.label ? ` Across: ${plot.x.label}.` : ''}${plot.y.label ? ` Up: ${plot.y.label}.` : ''}`,
     `It goes from ${sayNumber(plot.x.min)} to ${sayNumber(plot.x.max)} across and ${sayNumber(plot.y.min)} to ${sayNumber(plot.y.max)} up.`,
     // A straight line is known by two of its places, and any other by where it begins, is half way and ends.
-    ...plot.curves.map(({ name }, i) => {
-      const places = (runsStraight(plot, curves[name]!) ? [from, from + (plot.x.max - from) / 2] : [plot.x.min, (plot.x.min + plot.x.max) / 2, plot.x.max])
+    ...plot.curves.map(({ name, to = plot.x.max }, i) => {
+      const places = (runsStraight(plot, curves[name]!) ? (to < plot.x.max ? [to > from ? from : plot.x.min, to] : [from, from + (to - from) / 2]) : [plot.x.min, (plot.x.min + to) / 2, to])
         .map(x => [x, curves[name]!(x)] as [number, number]).filter(([, y]) => Number.isFinite(y))
       const said = places.map(([x, y]) => pair([Math.round(x * 100) / 100, Math.round(y * 100) / 100]))
-      return said.length ? `${names[i]!.replace(/^t/, 'T')} goes through ${said.slice(0, -1).join(', ')}${said.length > 1 ? ' and ' : ''}${said.at(-1)}.` : ''
+      return said.length ? `${names[i]!.replace(/^t/, 'T')} goes through ${said.slice(0, -1).join(', ')}${said.length > 1 ? ' and ' : ''}${said.at(-1)}${to < plot.x.max ? ', and stops there' : ''}.` : ''
     }),
     ...plot.points.filter(point => point.label).map(point => `Point ${point.label}.`),
   ].filter(Boolean).join(' ')

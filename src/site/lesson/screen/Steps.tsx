@@ -16,6 +16,8 @@ const TICK = 'M3.5 8.5l3 3L12.5 5'
 const TURN = 'M13 8.5a5 5 0 1 1-1.5-4.1M13 2v3.2H9.8'
 const OUT = 'cubic-bezier(.2,.8,.2,1)'
 const ONE_BAR = 24
+/** On a phone a page narrower than this, or a stage, cannot be seen, so the row scrolls instead. */
+const LEAST = { page: 26, stage: 18 }
 /** About what the name of a stage takes of the bar, and the room between two stages. */
 const NAMED = { phone: 84, desk: 156 }
 const APART = { phone: 5, desk: 14 }
@@ -29,7 +31,7 @@ const STAGES: Record<Stage, readonly [name: string, short: string]> = {
 }
 
 /** One piece of the bar: a page, or on a phone a whole stage, with how much of it is done. */
-interface Piece { id: string; look: Look; says: string; /** Only on the page that is read, also once it is answered. */ name?: string; share?: number }
+interface Piece { id: string; look: Look; says: string; /** Only on the page that is read, also once it is answered. */ name?: string; share?: number; /** It is looked at again. */ seen?: boolean }
 
 /** Pages of one stage that follow each other. */
 function groupsOf(steps: readonly LessonStep[]): LessonStep[][] {
@@ -63,7 +65,7 @@ function fill(piece: HTMLElement, won: boolean) {
 
 interface Place { look: Look; left: number; width: number; height: number }
 
-export const Steps = memo(function Steps({ reading }: { reading: LessonReading }) {
+export const Steps = memo(function Steps({ reading, seen }: { reading: LessonReading; seen?: string | undefined }) {
   const box = useRef<HTMLDivElement>(null)
   const before = useRef<Place[]>([])
   const [width, setWidth] = useState(0)
@@ -71,14 +73,17 @@ export const Steps = memo(function Steps({ reading }: { reading: LessonReading }
   const phone = usePhone()
   const staged = steps[0]?.stage !== undefined
   const current = phase === 'done' ? undefined : steps[index]
+  const bar = count > ONE_BAR && !phone
   const groups = (staged ? groupsOf(steps) : [steps]).map((group): Piece[] => {
     const looks = group.map(lookOf), stage = group[0]?.stage, [name, short] = stage ? STAGES[stage] : []
     const here = !!current && group.includes(current)
-    if (staged && phone) return [{ id: group[0]!.id, look: here ? 'now' : stageLook(looks), says: name!, name: here ? short : undefined, share: looks.filter(look => look !== 'now' && look !== 'todo').length / group.length }]
-    return group.map((step, i) => ({ id: step.id, look: looks[i]!, says: `${name ? `${name}, page` : 'Page'} ${steps.indexOf(step) + 1}, ${WORDS[looks[i]!]}`, name: step === current ? name : undefined }))
+    if (staged && phone) return [{ id: group[0]!.id, look: here ? 'now' : stageLook(looks), says: name!, name: here ? short : undefined, share: looks.filter(look => look !== 'now' && look !== 'todo').length / group.length, seen: group.some(step => step.id === seen) }]
+    return group.map((step, i) => ({ id: step.id, look: looks[i]!, says: `${name ? `${name}, page` : 'Page'} ${steps.indexOf(step) + 1}, ${WORDS[looks[i]!]}`, name: step === current ? name : undefined, seen: step.id === seen }))
   })
   const pieces = groups.flat(), looks = pieces.map(({ look }) => look)
   const key = looks.join()
+  const each = staged ? (width - NAMED[phone ? 'phone' : 'desk'] - groups.length * APART[phone ? 'phone' : 'desk']) / Math.max(1, pieces.length - 1) : width / Math.max(1, count)
+  const scrolls = phone && width > 0 && pieces.length > 1 && each < LEAST[staged ? 'stage' : 'page']
 
   useEffect(() => {
     const el = box.current
@@ -129,18 +134,44 @@ export const Steps = memo(function Steps({ reading }: { reading: LessonReading }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, width])
 
+  // Where the learner is stands in the middle of a row that scrolls, and the row glides there.
+  const shown = useRef(false)
+  useLayoutEffect(() => {
+    const el = box.current
+    if (!el || !scrolls) { shown.current = false; return }
+    const at = el.querySelector<HTMLElement>('[data-seen]') ?? el.querySelector<HTMLElement>('[data-look=now]') ?? el.querySelector<HTMLElement>('.sx-key-piece:last-child')
+    if (!at) return
+    const left = at.offsetLeft + at.offsetWidth / 2 - el.clientWidth / 2
+    if (shown.current && !prefersReducedMotion()) el.scrollTo?.({ left, behavior: 'smooth' })
+    else el.scrollLeft = left
+    shown.current = true
+  }, [key, seen, width, scrolls])
+  // An end fades for as long as there is more behind it.
+  useEffect(() => {
+    const el = box.current
+    if (!el || !scrolls || typeof IntersectionObserver === 'undefined') return
+    const ends = [el.querySelector('.sx-key-piece'), [...el.querySelectorAll('.sx-key-piece')].at(-1)]
+    const watch = new IntersectionObserver(seen => {
+      for (const { target, intersectionRatio } of seen) el.toggleAttribute(target === ends[0] ? 'data-before' : 'data-after', intersectionRatio < 0.9)
+    }, { root: el, threshold: [0, 0.9] })
+    for (const end of ends) if (end) watch.observe(end)
+    return () => {
+      watch.disconnect()
+      el.removeAttribute('data-before')
+      el.removeAttribute('data-after')
+    }
+  }, [scrolls, pieces.length])
+
   const done = reading.mastered.length
   const total = Math.max(1, reading.graded.length)
   const back = steps.filter(step => step.state === 'again').length
   const at = phase === 'done' ? count : Math.min(count, index + 1)
   const said = phase === 'done' ? 'Every page done'
     : `${staged ? `${STAGES[steps[Math.min(index, count - 1)]!.stage!][0]}, page` : 'Page'} ${at} of ${count}${back ? `, ${back} to come back to` : ''}`
-  const bar = count > ONE_BAR
-  const each = staged ? (width - NAMED[phone ? 'phone' : 'desk'] - groups.length * APART[phone ? 'phone' : 'desk']) / Math.max(1, pieces.length - 1) : width / Math.max(1, count)
   const finished = steps.filter(step => step.state === 'done').length / Math.max(1, count)
 
-  const piece = ({ id, look, says, name, share }: Piece) => (
-    <span key={id} className="sx-key-piece" data-look={look} data-named={!!name || undefined} title={says}>
+  const piece = ({ id, look, says, name, share, seen }: Piece) => (
+    <span key={id} className="sx-key-piece" data-look={look} data-named={!!name || undefined} data-seen={seen || undefined} title={says}>
       <span className="sx-key-piece-body">
         {look === 'todo' ? null : (
           <>
@@ -160,7 +191,7 @@ export const Steps = memo(function Steps({ reading }: { reading: LessonReading }
       ref={box}
       className="sx-key-pieces"
       data-stages={(staged && !bar) || undefined}
-      data-size={bar ? 'bar' : each && each < 17 ? 'tiny' : each && each < 34 ? 'many' : undefined}
+      data-size={bar ? 'bar' : scrolls ? 'scrolls' : each && each < 17 ? 'tiny' : each && each < 34 ? 'many' : undefined}
       role="progressbar"
       aria-label="Lesson progress"
       aria-valuemin={0}

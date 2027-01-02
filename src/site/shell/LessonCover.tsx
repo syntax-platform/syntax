@@ -1,6 +1,7 @@
 import { onEscape } from '../core/escape'
-import { movesFor } from '../core/whenIdle'
-import { useLayoutEffect, useRef } from 'react'
+import { useLab } from '../core/labs'
+import { movesFor, whenIdle } from '../core/whenIdle'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { courseColorVars } from '../home/HomeDecor'
 import { LessonObject } from '../pixelCards/LessonTile'
 import { startSynced } from '../ui/motion/clock'
@@ -10,6 +11,12 @@ import './lessonCover.css'
 
 const OPEN_MS = 440
 const CLOSE_MS = 420
+/** The robot is seen to fall for this long at least. A press cuts it short. */
+const FALL_MS = 1150
+/** The sky goes up as it lands. */
+const LEAVES_MS = 560
+/** From then until it stands. */
+const LANDS_MS = 700
 const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)'
 
 const frames = (count: number) =>
@@ -18,9 +25,30 @@ const frames = (count: number) =>
     step(count)
   })
 
+/** Brought here before it is needed. Where it is not here yet the door opens without it, and it comes up in the lesson. */
+let robot: typeof import('../lesson/robot/flight') | null = null
+
+/** What goes past it, near and far: single pixels, and streaks of them. */
+const PASSES = Array.from({ length: 30 }, (_, n) => {
+  const near = n % 5 === 0, far = n % 2 === 1, takes = (near ? 0.42 : far ? 1.25 : 0.72) + ((n * 5) % 7) * 0.05
+  return { near, far, left: (n * 61 + 7) % 100, wide: near ? 10 : far ? 4 : 6, long: n % 3 === 2 ? 1 : near ? 9 : far ? 5 : 12, takes, after: -((n * 13) % 29) / 29 * takes }
+})
+
+/** Resolves after `ms`, or at the next press. */
+const unlessPressed = (ms: number) => new Promise<void>(resolve => {
+  const done = () => { window.clearTimeout(timer); for (const kind of ['pointerdown', 'keydown']) window.removeEventListener(kind, done, true); resolve() }
+  const timer = window.setTimeout(done, ms)
+  for (const kind of ['pointerdown', 'keydown']) window.addEventListener(kind, done, true)
+})
+
 /** The colour of a course over the whole window while its lesson opens or closes underneath (lessonDoor.ts). */
-export function LessonCover() {
+export function LessonCover({ hasRobot = false }: { hasRobot?: boolean }) {
   const run = useLessonDoorRun()
+  const comes = useLab('readAloud') && hasRobot
+  useEffect(() => {
+    if (!comes) { robot = null; return }
+    return whenIdle(() => void import('../lesson/robot/flight').then(made => { robot = made }, () => {}))
+  }, [comes])
   return run ? <Cover key={run.id} run={run} /> : null
 }
 
@@ -37,6 +65,8 @@ function Cover({ run }: { run: LessonDoorRun }) {
   const { course } = run
   const ground = useRef<HTMLDivElement>(null)
   const inside = useRef<HTMLDivElement>(null)
+  const sky = useRef<HTMLDivElement>(null)
+  const [flies] = useState(() => (run.way === 'in' ? robot : null))
 
   useLayoutEffect(() => {
     let gone = false
@@ -59,12 +89,18 @@ function Cover({ run }: { run: LessonDoorRun }) {
 
     const open = async () => {
       const grow = track(sheet.animate([{ transform: squeezedInto(run.from) }, { transform: 'none' }], { duration: OPEN_MS, easing: EASE, fill: 'both' }))
+      // Over what is written there its colour comes, and is not suddenly there.
+      const colour = track(sheet.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 100, easing: 'ease-out', fill: 'backwards' }))
       const wordsIn = track(words.animate([{ opacity: 0, transform: 'translateY(28px)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: 110, easing: EASE, fill: 'both' }))
-      stops.push(startSynced([grow, wordsIn], () => !gone))
+      const coming = flies?.fallIn(run.from)
+      const fallen = coming ? unlessPressed(FALL_MS) : null
+      if (sky.current) track(sky.current.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: 160, easing: 'ease-out', fill: 'backwards' }))
+      stops.push(startSynced([grow, colour, wordsIn], () => !gone))
       // Escape before the window is covered turns the same movement round.
       const stay = onEscape(() => {
         if (underway || gone) return
         gone = true
+        coming?.leaves()
         wordsIn.cancel()
         const wordsOut = track(words.animate([{ opacity: 0 }], { duration: 120, fill: 'forwards' }))
         grow.play()
@@ -81,12 +117,27 @@ function Cover({ run }: { run: LessonDoorRun }) {
       const arrival = nextLessonArrival(8000)
       cancelArrival = arrival.cancel
       run.show()
-      await arrival.promise
+      await Promise.all([arrival.promise, fallen])
       await frames(2)
-      if (gone) return
-      movesFor(240)
-      const wordsOut = track(words.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-20px)' }], { duration: 160, easing: 'ease-out', fill: 'forwards' }))
-      const fadeOut = track(sheet.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, easing: 'ease-out', fill: 'forwards' }))
+      if (gone) return coming?.leaves()
+      const down = coming?.goes()
+      // It falls out of the sky into the lesson: the sky goes up past it, with the name.
+      if (coming) {
+        movesFor(LEAVES_MS + LANDS_MS)
+        const up = { duration: LEAVES_MS, easing: 'cubic-bezier(0.5, 0, 0.2, 1)', fill: 'forwards' } as const
+        // All of it in one piece: three that go up side by side come apart in Firefox.
+        const lifts = track(sheet.parentElement!.animate([{ transform: 'none' }, { transform: 'translateY(-112%)' }], up))
+        stops.push(startSynced([lifts], () => !gone))
+        await lifts.finished
+        // What waits for the door to close would be seen to stop it in the air.
+        await down
+        endLessonDoorRun(run.id)
+        return
+      }
+      // The name has gone before the lesson is seen, or two texts lie over each other.
+      movesFor(320)
+      const wordsOut = track(words.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-20px)' }], { duration: 120, easing: 'ease-in', fill: 'forwards' }))
+      const fadeOut = track(sheet.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, delay: 80, easing: 'ease-out', fill: 'forwards' }))
       stops.push(startSynced([wordsOut, fadeOut], () => !gone))
       await fadeOut.finished
       endLessonDoorRun(run.id)
@@ -129,8 +180,9 @@ function Cover({ run }: { run: LessonDoorRun }) {
   return (
     <div className="sx-door sx-course-colors" style={courseColorVars(course.cover.hue)} role={run.way === 'in' ? 'status' : undefined} data-testid="lesson-cover">
       <div ref={ground} className="sx-door-ground" />
-      <div ref={inside} className="sx-door-words">
-        <LessonObject lesson={{ id: course.id, hue: course.cover.hue, art: course.cover.art }} />
+      {flies ? <div ref={sky} className="sx-door-sky">{PASSES.map(({ near, far, left, wide, long, takes, after }, n) => <i key={n} data-near={near || undefined} data-far={far || undefined} style={{ left: `${left}%`, width: wide, height: wide * long, animationDuration: `${takes}s`, animationDelay: `${after}s` }} />)}</div> : null}
+      <div ref={inside} className="sx-door-words" data-robot={flies ? '' : undefined}>
+        {flies ? null : <LessonObject lesson={{ id: course.id, hue: course.cover.hue, art: course.cover.art }} />}
         {run.way === 'in' && <strong>{lesson?.name}</strong>}
         {run.way === 'in' && <span>{course.name}</span>}
       </div>

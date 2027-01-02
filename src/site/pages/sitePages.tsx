@@ -2,7 +2,8 @@ import type { ReactNode } from 'react'
 import type { SyntaxChannel } from '../core/channel'
 import { logInfo } from '../core/log'
 import type { useSitePreferences } from '../core/useSitePreferences'
-import type { SiteCourse } from '../courses'
+import type { Arrival } from '../core/sync/syncState'
+import { askForCoursesAgain, type SiteCourse } from '../courses'
 import { CREATE_ADDRESS } from '../create/createPlace'
 import { lessonToFinishFirst } from '../course/courseReading'
 import { useCodeOfOpen } from '../lesson/parts/code/useCodeAhead'
@@ -12,7 +13,7 @@ import type { NavigateOptions } from '../shell/place'
 import { lazyPage } from '../lazyPage'
 import { LibraryPage } from '../library/LibraryPage'
 import { DevSemaSizes, SEMA_ON } from '../semaSwitch'
-import { PageWait } from '../ui/loading'
+import { Arrive, PageWait } from '../ui/loading'
 import { NotHerePage } from './Placeholders'
 
 // Every page but the Library is a file of its own, so opening Syntax loads only the first screen.
@@ -52,7 +53,8 @@ export interface PageProps {
   /** The course this address names, and whether it is in this person's Library. */
   course: SiteCourse | null
   inLibrary: boolean
-  coursesComing: boolean
+  /** The address names a course that is not known here: whether the account was asked for it. */
+  missing: Arrival | null
   onNavigate: (path: string, options?: NavigateOptions) => void
   onBack: () => void
   onNotice: (message: string, onUndo?: () => void, actionLabel?: string) => void
@@ -120,12 +122,13 @@ function Settings({ route, channel, settings, onNavigate, onNotice }: PageProps)
   )
 }
 
-function Course({ route, course, inLibrary, coursesComing, settings, onNavigate, onBack, onNotice, onActionNotice }: PageProps) {
+function Course({ route, course, inLibrary, missing, settings, onNavigate, onBack, onNotice, onActionNotice }: PageProps) {
   const { lessonId } = route
-  const plays = !coursesComing && inLibrary && course?.enabled && lessonId && !lessonToFinishFirst(course, lessonId)
+  const plays = inLibrary && course?.enabled && lessonId && !lessonToFinishFirst(course, lessonId)
   useCodeOfOpen(plays ? course : null, lessonId)
   // Until the account says what is in its Library, a course neither opens nor is called missing.
-  if (coursesComing) return <PageWait />
+  if (missing === 'coming') return <PageWait />
+  if (missing === 'failed') return <Arrive state="failed" onTryAgain={askForCoursesAgain} problem={{ title: 'This Course Could Not Be Opened', description: 'Your account did not answer. Try again in a moment.' }}>{null}</Arrive>
   // An unknown lesson inside a known course opens the course page's own way back, not the page that says nothing is here.
   if (!route.courseId || !course) return <NotHerePage path={route.cleanPath} onNavigate={onNavigate} />
   const { soundOn, updateSound, showSema, prefs, patchPrefs } = settings

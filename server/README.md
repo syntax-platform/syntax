@@ -32,6 +32,7 @@ Environment (names only; never commit values):
 | `SYNTAX_ADMIN_URL` | Where the admin system is: an address, or a `file:` URL to run it inside this process, as Dev does. Left out, there is no portal for anybody. |
 | `SYNTAX_LOG_QUIET` | `1` hides info logs. |
 | `SYNTAX_SLOW_QUERY_MS` | A query slower than this is logged, without its values. Default 300. |
+| `VOICE_URL` | The voice of the robot in a lesson: [serve.py](voice/serve.py), running beside this server, which needs Python and ffmpeg. How it says things is one file, [profile.json](voice/profile.json). Left out, it says nothing. |
 | `SYNTAX_REPORT_READ_KEY` | Lets `npm run reports` read the problems people report. At least 32 characters. Without it nobody can read them. |
 
 Checks: `npm run typecheck` and `npm test` (in-process with PGlite, a few seconds). `TEST_POSTGRES=postgres://postgres@127.0.0.1:5432/postgres npm test` runs the same tests on a real Postgres, as CI also does: PGlite does one thing at a time, so two requests at once only meet there.
@@ -54,7 +55,7 @@ Every call under `/api` sends `Authorization: Bearer <token>`:
 
 The actions an AI and the website use (plan, write a lesson, list, read, outline, lesson, kinds, check, create, edit, undo, redo, undo a run) are written once in `packages/course/src/actions.ts` and run through one door, `src/door.ts`, which checks the input and the caller's role before the work in `src/courses.ts`. The MCP's tools are the same actions. An AI's course must also pass the craft check (`packages/course/src/craft.ts`), and its choices are put in a mixed order. Every refusal is `{ code, error }`, with `problems` when the course core found some; `code` is one of `not_signed_in`, `not_allowed`, `not_found`, `bad_input`, `conflict`, `stale_version`, `id_taken`, `refused`, `too_many`, `server_error`.
 
-The server keeps the authoring plan separately from learner progress in `src/plans.ts`. Send only `courseId` to `plan_course` to recover the next lesson, pending unit or a refused draft. A plan without a saved lesson is private to its owner. Once a course exists, resuming requires editor access. See the [tool responses](../packages/mcp/README.md#how-a-course-continues).
+The server keeps the authoring plan separately from learner progress in `src/plans.ts`. Send only `courseId` to `plan_course` to recover the next lesson, pending unit or a refused draft. A plan without a saved lesson is private to its owner. Once a course exists, resuming requires editor access. Everything an AI did to make it, each refusal among it, is kept by `src/trail.ts` for its owner and for admins (`GET /api/courses/:id/trail`), and never goes out with the course. See the [tool responses](../packages/mcp/README.md#how-a-course-continues).
 
 To retry a create, edit (`/ops`), undo or redo safely, send the same `requestId` in the JSON body. Use 1 to 64 letters, digits, underscores or hyphens. Use a fresh id for each new action, even after another edit. A retry returns the first successful answer. A rejected write leaves its id free. Create ids are unique per owner. Edits, undo and redo share ids per course. A different caller or connection gets 409 if it uses an id already taken.
 
@@ -63,11 +64,14 @@ To retry a create, edit (`/ops`), undo or redo safely, send the same `requestId`
 | `GET /api/reference` | none | Each lesson type and each edit in a line (`list_lesson_types`), and a `version` hash. |
 | `GET /api/reference/:kind` | none | One lesson type whole (`read_lesson_types`): its input schema, answer shape, an example that passes the checker, and advice. |
 | `POST /api/check-course` | none | `{ course }`: upgraded, worked out and checked as a save would be, writing nothing. Returns `{ ok, problems, warnings, notes }`. |
+| `POST /api/voice` | none to hear, signed in to have one made | `{ sentences, courseId?, ahead? }`: for each, its recording (`id`, when each word begins and ends, and how the mouth looks) or null, and `more`: the missing ones are being made, ask again. The whole protocol is at the top of [voice.ts](src/voice.ts). |
+| `GET /api/voice/:id` | none | The sound of a recording, as m4a. |
 | `GET /api/published/course/:id` or `GET /api/published/course/:id/:number` | none | The newest or a numbered release, with its course, draft version, release number, note, publication time and maker name. |
 | `GET /api/makers/:makerId` | none | Public maker profile (`{ maker, courses }`): lists only published, unremoved courses from their latest releases. |
 | `GET /api/maker` and `PUT /api/maker` | signed-in person | Read or set your own `displayName`, returning `{ id, displayName, official }`. Choose a name of 1 to 80 characters before publishing. |
 | `GET /api/courses` | signed in | My courses, owned and shared, with `status` (`draft` or `published`), `lastAi` and `maker` from the account. |
 | `POST /api/courses` | signed in | `{ course }` read and checked as `check-course` does and saved as version 1; answers `{ id, version }`. `schemaVersion` and `kind` may be left out. A short id the owner already has is refused with 409 and a free one to use (`slopes-2`). On creation and edits the server works out keypad and tiles answers. Send the question without `worked`. |
+| `GET /api/courses/:id/trail` | owner or admin, signed in on Syntax | How an AI made it: what was asked, the plan, every try at a lesson and every refusal. A plan that never became a course has one too. |
 | `POST /api/plans` | signed in | `plan_course`. A subject and a topic are answered with how to teach them and a `key`; the plan sent back with that key is kept (`src/plans.ts`) and answered with its `courseId`. The course itself appears with its first lesson. |
 | `POST /api/plans/:id/lessons` | editor | `write_lesson`: `{ lessonId, pages, words? }`, one lesson of the plan. It is refused with every problem at once, or saved and answered with the plan of the next one. |
 | `GET /api/courses/:id` | viewer | `{ id, version, course, role, linkAccess, status, listed, publishedVersion, maker }` |

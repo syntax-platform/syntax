@@ -8,6 +8,8 @@ export interface Frame {
   beside: Record<number, Held>
   /** How often the loop has started its lines again, 0 before the first time. */
   turn: number
+  /** What each name holds once the line has run. */
+  values: Record<string, string>
   printed: string[]
 }
 export interface Replay {
@@ -36,7 +38,7 @@ export function replayOf(code: string, told: Told): Replay {
     if (step.line === loop) turn += 1
     for (const [name, value] of Object.entries(values)) if (step.values[name] !== value) at.set(name, step.line)
     return {
-      line: step.line, turn: Math.min(turn, turns), printed: linesOf(next?.printed ?? told.printed),
+      line: step.line, turn: Math.min(turn, turns), values, printed: linesOf(next?.printed ?? told.printed),
       beside: Object.fromEntries([...at].flatMap(([name, line]) => (name in values ? [[line, { name, value: values[name]! }]] : []))),
     }
   })
@@ -44,6 +46,22 @@ export function replayOf(code: string, told: Told): Replay {
   let end = loop ?? 0
   while (loop && end < lines.length && (!lines[end]!.trim() || deep(lines[end]!) > deep(lines[loop - 1]!))) end += 1
   return { frames, turns, loop, inside: loop && end > loop ? [loop + 1, end] : null }
+}
+
+/** What changes from one run of the loop to the next, and the frame at which each run ends. */
+export interface Turns { ends: number[]; names: { name: string; values: string[] }[] }
+const MOST_NAMES = 3
+const LONGEST_VALUE = 10
+
+/** A loop that prints less often than it runs hides what it does, so each run is told. Nothing where it is seen already. */
+export function turnsOf({ frames, turns, inside }: Replay): Turns | null {
+  if (turns < 2 || !inside || (frames.at(-1)?.printed.length ?? 0) >= turns) return null
+  const ends = Array.from({ length: turns }, () => -1)
+  frames.forEach(({ turn, line }, i) => { if (line >= inside[0] && line <= inside[1]) ends[turn - 1] = i })
+  if (ends.includes(-1)) return null
+  const names = Object.keys(frames[ends.at(-1)!]!.values).map(name => ({ name, values: ends.map(end => frames[end]!.values[name] ?? '') }))
+    .filter(({ values }) => new Set(values).size > 1 && values.every(value => value.length <= LONGEST_VALUE)).slice(0, MOST_NAMES)
+  return names.length ? { ends, names } : null
 }
 
 const [EACH, SLOW, BEAT, ALL] = [350, 200, 130, 2300]

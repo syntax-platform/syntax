@@ -164,7 +164,7 @@ describe('running code', () => {
 describe('the write-code page', () => {
   it('refuses a solution that fails its own tests, with the test and the value', () => {
     const result = workPage('write-code', { ...written(), solution: 'function double(n) {\n  return n + 2\n}' })
-    expect(result.ok ? '' : result.fixes[0]).toContain('tests[0]. `double(4)` gives `6`, and it should give `8`.')
+    expect(result.ok ? '' : result.fixes[0]).toContain('In tests[0], `double(4)` gives `6` (number) with the solution, and the test expects 8.')
   })
 
   it('refuses a page whose tests changed after the solution was run', () => {
@@ -174,9 +174,9 @@ describe('the write-code page', () => {
     expect(input.safeParse({ ...example, tests: [{ run: 'double(1)', gives: 3 }] }).error!.issues[0]!.message).toMatch(/has not been run/)
   })
 
-  it('points another language at read-code', () => {
+  it('points another language at words beside the code', () => {
     const result = workPage('write-code', { ...written(), language: 'java' })
-    expect(result.ok ? '' : result.fixes[0]).toContain('read-code')
+    expect(result.ok ? '' : result.fixes[0]).toContain('with the code beside the words')
   })
 
   it('is worked out with the rest of a course', () => {
@@ -225,7 +225,7 @@ describe('the write-code page', () => {
   })
 
   it('gives its hints in order', () => {
-    expect(engine().read().hints).toEqual(example.hints)
+    expect(engine().read().help.map(({ step }) => step)).toEqual(example.hints)
     expect(engine().read().hint).toBe(example.hints![0])
     expect(startingCode(example)).toContain('console.log(double(4))')
   })

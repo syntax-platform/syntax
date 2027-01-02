@@ -3,9 +3,10 @@
 // AI can write it. Curves and goals are short formulas worked out by the calculator in formula.ts:
 // nothing in a course is ever run as code.
 import { z } from 'zod'
-import type { LessonType } from '../lesson-types.js'
+import type { LessonType, Question } from '../lesson-types.js'
 import { CONSTANTS, evaluate as work, FUNCTIONS, namesIn, parseFormula, type Formula } from './formula.js'
 import { equationInWords, equationNow, holesOf, type EquationPiece } from './equation.js'
+import { drawFaults, drawQuestion } from './maths/plot/draw.js'
 import { formulasOf, Ratio, ratioNow, type RatioNow } from './ratios.js'
 
 type Curves = Record<string, (x: number) => number>
@@ -69,6 +70,7 @@ const Curve = z
     label: Short(40).optional(),
     color: Color.optional(),
     after: z.boolean().optional().describe('True keeps the curve hidden until the page is over, then draws it through what the learner placed.'),
+    to: z.number().finite().optional().describe('Where the line stops, across: 3 ends it at x = 3, for what has happened so far. Left out, it runs to the edge.'),
   })
   .strict()
 
@@ -105,18 +107,20 @@ export const plotInputShape = z
     prompt: z.string().min(1, 'The question cannot be empty.').max(400),
     x: Range.default({ min: -5, max: 5 }),
     y: Range.default({ min: -5, max: 5 }),
-    curves: z.array(Curve).max(3, 'Draw at most 3 curves.').default([]),
+    curves: z.array(Curve).max(6, 'Draw at most 6 curves.').default([]),
     sliders: z.array(Slider).max(3, 'Give at most 3 sliders.').default([]),
     points: z.array(Point).max(6, 'Give at most 6 points.').default([]),
     /** Drawn from the points and sliders, so they follow the learner's hand. */
     shapes: z.array(Shape).max(12, 'Draw at most 12 shapes.').optional(),
     /** False leaves only the axes, for a picture that is about its shape. */
     grid: z.boolean().optional(),
+    square: z.literal(true).optional().describe('True makes a step across as long as a step up, where the look of a shape on named axes matters. Left out, a graph takes all its room, and keeps the same size from page to page.'),
     /** One line under the plot. A formula in braces is worked out live: "Area {B.x * C.y / 2}". */
     caption: Short(120).optional(),
     ratios: z.array(Ratio).max(3, 'Give at most 3 ratios.').optional().describe('Live maths under the graph: one length over another and what they make, following the drag.'),
     equation: Short(120).optional().describe('The equation of the curve, live under the question: "y = (x - {V.x:teal})^2 + {V.y:orange}". A formula in braces is worked out as the learner drags, with the colour of what it measures after a colon, and the sign before it turns with it.'),
     axes: z.literal(false).optional().describe('False leaves out the axes and the squares, for a drawing of something and not a graph.'),
+    draw: z.array(Short(60)).min(1).max(2, 'Ask for at most 2 lines.').optional().describe('The equations of one or two lines the learner draws: ["2x + 3y = 12", "y = x - 1"]. Nothing else is needed: Syntax gives the points, checks any two that are on the line, says what is wrong, and after two lines asks where they meet.'),
     /** Left out, the page is to explore: the learner plays, then continues. */
     goal: z
       .object({
@@ -333,6 +337,9 @@ export function runsStraight({ x: { min, max }, y }: PlotInput, f: (x: number) =
   return [0.5, 0.3].every(part => Math.abs(f(min) + (f(max) - f(min)) * part - f(min + (max - min) * part)) < (y.max - y.min) * 1e-6)
 }
 
+/** The colours of curves whose author gave them none, in their order. */
+export const CURVE_COLORS = ['blue', 'orange', 'teal', 'violet', 'gray', 'blue'] as const
+
 /** What each curve is called where its author gave it no name: "the line", or "the blue line" among several. */
 export function curveNames(input: PlotInput, values: Record<string, number>): string[] {
   const curves = curvesAt(input, values)
@@ -340,13 +347,40 @@ export function curveNames(input: PlotInput, values: Record<string, number>): st
     if (label) return label
     const word = runsStraight(input, curves[name]!) ? 'line' : 'curve'
     if (input.curves.filter(curve => !curve.after).length < 2) return `the ${word}`
-    return input.curves.some(curve => curve.color) ? `${color ?? 'other'} ${word}`.replace(/^/, 'the ') : `the ${['blue', 'orange', 'dark'][i]} ${word}`
+    return input.curves.some(curve => curve.color) ? `the ${color ?? 'other'} ${word}` : `the ${(input.curves.length > 3 ? CURVE_COLORS : ['blue', 'orange', 'dark'])[i]} ${word}`
   })
+}
+
+export interface PlaneNames { curves: (string | null)[]; points: (string | null)[]; sliders: (string | null)[]; shapes: (string | null)[]; across: string | null; up: string | null }
+const KINDS = { curves: 'line', points: 'point', sliders: 'slider', shapes: 'shape' } as const
+/** What every part of a graph is called, each list in the order of the input, for whoever points at one or has one pressed.
+ *  A part without a name cannot be meant. Two with the same name are told apart by what they are: "line A" and "point A". */
+export function planeNames(input: PlotInput): PlaneNames {
+  const plain = (label: string | undefined) => (label && !label.includes('{') ? label : undefined)
+  const called = curveNames({ ...input, curves: input.curves.map(curve => ({ ...curve, label: plain(curve.label) })) }, startValues(input))
+  const names = {
+    curves: called.map((name, i) => (input.curves[i]!.after ? null : name.replace(/^the /, ''))),
+    points: input.points.map(point => plain(letterOf(point)) ?? null),
+    sliders: input.sliders.map(({ label }) => plain(label) ?? null),
+    shapes: (input.shapes ?? []).map(({ label }) => plain(label) ?? null),
+  }
+  const same = (name: string) => name.toLowerCase().replace(/\s/g, '')
+  const count = (name: string) => Object.values(names).flat().filter(one => one !== null && same(one) === same(name)).length
+  const apart = (kind: keyof typeof KINDS) => {
+    const twice = names[kind].map(name => name !== null && count(name) > 1)
+    return names[kind].map((name, i) => {
+      if (name === null || !twice[i]) return name
+      const mine = names[kind].flatMap((one, n) => (one !== null && same(one) === same(name) ? [n] : []))
+      return `${KINDS[kind]} ${name}${mine.length > 1 ? ` ${mine.indexOf(i) + 1}` : ''}`
+    })
+  }
+  const axes = input.axes !== false
+  return { curves: apart('curves'), points: apart('points'), sliders: apart('sliders'), shapes: apart('shapes'), across: axes ? 'x axis' : null, up: axes ? 'y axis' : null }
 }
 
 const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
 const listed = (all: string[]) => (all.length > 1 ? `${all.slice(0, -1).join(', ')} and ${all.at(-1)}` : all[0] ?? '')
-const letterOf = ({ label, name }: PlotInput['points'][number]) => label ?? name
+const letterOf = ({ label, name }: PlotInput['points'][number]) => label || name
 
 /** How a line that two points hold runs between them, where that is what is still wrong. */
 function climbInWords(input: PlotInput, at: Record<string, number>, right: Record<string, number>): string | null {
@@ -470,6 +504,8 @@ export function solvePlot(input: PlotInput): { values: Record<string, number> | 
 }
 
 export const plotFixes = {
+  'plot-draw': 'Give "draw" one or two equations of straight lines that go through corners of the graph.',
+  'plot-to': 'End the line inside the graph, or leave "to" out.',
   'plot-reserved-name': 'Choose a name other than a built-in constant or function.',
   'plot-duplicate-name': 'Give each slider and point a different name.',
   'plot-slider-bounds': 'Set max above min.',
@@ -496,6 +532,10 @@ export const plotFixes = {
 export const refinePlot = (input: PlotInput, ctx: z.RefinementCtx, more: readonly string[] = []): void => {
   const say = (code: keyof typeof plotFixes, path: (string | number)[], message: string) => ctx.addIssue({ code: 'custom', path, message, params: { code, fix: plotFixes[code] } })
 
+  if (input.draw) {
+    for (const { at, say: words } of drawFaults(input)) say('plot-draw', at, words)
+    return
+  }
   const names = new Map<string, string>()
   const claim = (name: string, what: string, path: (string | number)[]) => {
     if (RESERVED.has(name)) say('plot-reserved-name', path, `"${name}" is a word the formulas already use. Choose another name.`)
@@ -550,6 +590,7 @@ export const refinePlot = (input: PlotInput, ctx: z.RefinementCtx, more: readonl
   input.curves.forEach((curve, i) => {
     if (curveNames.includes(curve.name)) say('plot-duplicate-curve', ['curves', i, 'name'], `Two curves are called "${curve.name}". Give each its own name.`)
     else if (names.has(curve.name) || RESERVED.has(curve.name)) say('plot-curve-name', ['curves', i, 'name'], `"${curve.name}" is already used. Give the curve another name.`)
+    if (curve.to !== undefined && (curve.to <= input.x.min || curve.to > input.x.max)) say('plot-to', ['curves', i, 'to'], `The line has to stop between ${input.x.min} and ${input.x.max}, where the graph is.`)
     checkFormula(curve.formula, ['curves', i, 'formula'], true)
     curveNames.push(curve.name)
   })
@@ -617,6 +658,34 @@ function nearlyRight(q: PlotInput): Record<string, number>[] {
   return [start, ...onOne, ...movers.map(keys => settled(q, { ...right, ...Object.fromEntries(keys.map(key => [key, start[key]!])) }))].filter(values => !judgePlot(q, values).right)
 }
 
+const moved = {
+  begin: startValues,
+  graded: (q: PlotInput) => !!q.goal,
+  valid(q, a) {
+    const start = startValues(q)
+    return Object.keys(start).length === Object.keys(a).length && Object.keys(start).every(key => Object.hasOwn(a, key)) &&
+      q.sliders.every(s => a[s.name]! >= s.min && a[s.name]! <= s.max) &&
+      q.points.every(p => (['x', 'y'] as const).every(axis => {
+        const value = a[`${p.name}.${axis}`]!
+        if (p.on && axis === 'y') return true
+        const [least, most] = boundsOf(q, p, axis)
+        return value === p[axis] || (movesOf(p)[axis] && value >= least - 1e-6 && value <= most + 1e-6)
+      }))
+  },
+  canCheck: (q, a) => Object.entries(startValues(q)).some(([key, value]) => a[key] !== value),
+  judge(q, a) {
+    const result = judgePlot(q, a)
+    return result.right ? { outcome: 'right' } : { outcome: 'wrong', note: whatIsLeft(q, a) }
+  },
+  reveal: (q, a) => solvePlot(q).values ?? a,
+  rightWords: q => q.goal?.say ?? '',
+  why: q => q.why ?? '',
+  everyNote: q => (q.goal ? [...new Set([startValues(q), ...nearlyRight(q)].map(values => whatIsLeft(q, values)))] : []),
+} satisfies Partial<Question<PlotInput, Record<string, number>>>
+
+/** What is moved until it fits, or lines that are drawn from their equations. */
+const asked = (q: PlotInput) => (q.draw ? drawQuestion : moved)
+
 export const plotType: LessonType<PlotInput, Record<string, number>> = {
   kind: 'plot',
   name: 'Graph',
@@ -629,28 +698,17 @@ export const plotType: LessonType<PlotInput, Record<string, number>> = {
   question: {
     first: 'Move It First',
     answer: z.record(z.string(), z.number()),
-    begin: startValues,
-    graded: q => !!q.goal,
-    valid(q, a) {
-      const start = startValues(q)
-      return Object.keys(start).length === Object.keys(a).length && Object.keys(start).every(key => Object.hasOwn(a, key)) &&
-        q.sliders.every(s => a[s.name]! >= s.min && a[s.name]! <= s.max) &&
-        q.points.every(p => (['x', 'y'] as const).every(axis => {
-          const value = a[`${p.name}.${axis}`]!
-          if (p.on && axis === 'y') return true
-          const [least, most] = boundsOf(q, p, axis)
-          return value === p[axis] || (movesOf(p)[axis] && value >= least - 1e-6 && value <= most + 1e-6)
-        }))
-    },
-    canCheck: (q, a) => Object.entries(startValues(q)).some(([key, value]) => a[key] !== value),
-    judge(q, a) {
-      const result = judgePlot(q, a)
-      return result.right ? { outcome: 'right' } : { outcome: 'wrong', note: whatIsLeft(q, a) }
-    },
-    reveal: (q, a) => solvePlot(q).values ?? a,
-    rightWords: q => q.goal?.say ?? '',
-    why: q => q.why ?? '',
-    everyNote: q => (q.goal ? [...new Set([startValues(q), ...nearlyRight(q)].map(values => whatIsLeft(q, values)))] : []),
+    begin: q => asked(q).begin(q),
+    graded: q => asked(q).graded(q),
+    valid: (q, a) => asked(q).valid(q, a),
+    canCheck: (q, a) => asked(q).canCheck(q, a),
+    judge: (q, a) => asked(q).judge(q, a),
+    reveal: (q, a) => asked(q).reveal(q, a),
+    onward: (q, a, how) => (q.draw ? drawQuestion.onward(q, a, how) : null),
+    slipped: drawQuestion.slipped,
+    rightWords: (q, a) => asked(q).rightWords(q, a),
+    why: (q, a) => asked(q).why(q, a),
+    everyNote: q => asked(q).everyNote(q),
   },
   example: {
     prompt: 'Make the line pass through the point (2, 3).',
@@ -667,6 +725,7 @@ export const plotType: LessonType<PlotInput, Record<string, number>> = {
     hint: 'Find the height of the line at x = 2. Which slider lifts the whole line?',
   },
   advice: [
+    'To have a line drawn, give only its equation: {"prompt": "Graph both lines.", "x": {"min": -3, "max": 7}, "y": {"min": -4, "max": 6}, "draw": ["2x + 3y = 12", "y = x - 1"]}. The equations stand under the question, so the prompt leaves them out. Leave out points, curves and goal too. Any two right points count, and after two lines the page asks where they meet.',
     'Use a plot when moving something teaches more than reading about it: slopes, shifts, stretches, where curves meet.',
     'A formula uses x, the slider names and points as A.x and A.y: "m*x + b", "a*(x - h)^2 + k", "sin(x)". Write 2x or 2*x.',
     'Each part of a goal is a formula that must equal a number: "f(2)" equals 3 means the curve f passes through (2, 3).',

@@ -62,6 +62,7 @@
 
 /* ---- Under them, in one row: Back, the button, the place ---- */
 .sx-turn-back, .sx-turn-place { position: absolute; bottom: 24px; height: 52px; }
+.sx-turn-back { animation: sx-lesson-fade 180ms 60ms ease-out backwards; }
 .sx-turn-back { left: calc(50% - var(--row, (var(--lesson-leaf) + var(--lesson-gutter) / 2))); }
 .sx-turn-back > span { box-sizing: border-box; height: 48px; padding: 0 14px 0 10px; }
 .sx-turn-back b { font-weight: inherit; }
@@ -69,8 +70,7 @@
 
 /* A phone on its side has the button at the right, under the thumb, and these stand over it. */
 @media (min-width: 640px) and (max-height: 500px) {
-  .sx-lesson:not(.sx-player *) .sx-turn-back, .sx-lesson:not(.sx-player *) .sx-turn-place { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
-  .sx-lesson:not(.sx-player *) .sx-turn-back { left: 20px; }
+  .sx-lesson:not(.sx-player *) .sx-turn-place { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
   .sx-lesson:not(.sx-player *) .sx-turn-place { right: max(20px, env(safe-area-inset-right, 0px)); }
 }
 
@@ -112,7 +112,7 @@
 .sx-lesson-frame[data-book] > .sx-lesson-shelf { grid-area: 2 / 2; }
 .sx-lesson-stage[data-beside] .sx-lesson-column { max-width: var(--lesson-leaf); margin: 0 auto; }
 /* In a short window the answers are set as large as the story beside them, so three long ones and a reply have room. */
-@media (max-height: 799px) { .sx-lesson-stage[data-beside] .sx-page-choices { --story: 19px; } }
+@media (max-height: 799px) { .sx-lesson-stage[data-beside] .sx-page-choices { --answer: 19px; } }
 /* The question's first line is level with the title, and its answers have the room a page has. */
 .sx-passage-beside { position: relative; z-index: 3; grid-area: 1 / 1 / 3 / 2; display: flex; flex-direction: column; box-sizing: border-box; min-width: 0; min-height: 0; padding-top: 52px; border-right: 2px solid var(--sx-tint-3); background: var(--sx-bg); }
 .sx-passage-beside .sx-leaf { justify-content: flex-end; padding: 0 44px; }
@@ -151,12 +151,13 @@
   [data-form='poem'] .sx-passage-head { padding-left: 1.2em; }
   .sx-passage-number { left: -0.5em; }
   .sx-turn-back, .sx-turn-place { bottom: calc(clamp(10px, 2.3svh, 16px) + env(safe-area-inset-bottom, 0px)); }
-  .sx-turn-back { left: var(--side); }
+  .sx-turn-back { left: var(--side); right: auto; }
   .sx-turn-back, .sx-turn-place { height: 60px; }
   .sx-turn-back > span { width: 56px; height: 56px; padding: 0; border-radius: 18px; }
   .sx-turn-back b { display: none; }
   .sx-turn-place { right: var(--side); justify-content: center; width: 56px; font-size: 14px; white-space: nowrap; }
-  .sx-lesson-shelf:has(> .sx-turn-place) > .sx-key { width: calc(100% - 136px); }
+  .sx-lesson-shelf:has(> .sx-turn-place) > .sx-key { width: calc(100% - 64px); margin-right: 64px; }
+  .sx-player .sx-lesson-shelf:has(> .sx-turn-place) > .sx-key { width: calc(100% - 136px); margin-right: 0; }
   /* As wide as the page was. */
   .sx-sheet .sx-passage-whole { margin-inline: -4px; }
   .sx-sheet[data-testid='passage-sheet'] .sx-sheet-title { margin-left: -4px; }

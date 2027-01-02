@@ -1,13 +1,14 @@
 // A whole drawing: what has a place on one scale, and the parts that need none, one under the other.
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { beginDoing, isTrue, lightsOn, partsOf, rangesOf, tapsOf, worthOf, type Beside, type Block, type Doing, type Picture, type Placed, type Said, type Thing } from '@syntax-platform/course'
-import type { AnswerLook } from '../../../course/pageTypes'
+import type { AnswerLook, PageContext } from '../../../course/pageTypes'
 import '../figures/hand.css'
 import { usePicking } from '../choose-many/pick'
 import { PickedRow } from './PickedRow'
 import './drawing.css'
 import { BlockView, shopWide } from './Blocks'
-import { CALM, clamp, QUICK, useDrawn, useSheet, type Numbers } from './hand'
+import { clamp, type Numbers } from '../core/stepping'
+import { CALM, QUICK, useDrawn, useSheet } from './hand'
 import { Scene, type PartProps } from './Scene'
 import { isPlaced, tallestOf } from './laid'
 import { holdsLit, quietly } from './light'
@@ -60,7 +61,7 @@ export interface DrawingViewProps {
   onDo(doing: Doing): void
   /** What the sentence being read beside it speaks of. Left out where there are none. */
   lit?: { on: string; nth?: number } | null
-  cue?: () => void
+  cue?: PageContext['cue']
 }
 
 export function DrawingView({ picture, doing, look, said = null, locked, onDo, cue, lit }: DrawingViewProps) {
@@ -93,7 +94,7 @@ export function DrawingView({ picture, doing, look, said = null, locked, onDo, c
     const on = Array.isArray(doing[name]) ? doing[name] : []
     const want = to ?? !on.includes(piece)
     if (want === on.includes(piece)) return
-    cue?.()
+    cue?.('select')
     onDo({ ...doing, [name]: one.includes(name) ? (want ? [piece] : []) : want ? [...on, piece].sort((a, b) => a - b) : on.filter(other => other !== piece) })
   }
   const lights = useMemo(() => (lit ? lightsOn(picture, lit.on, lit.nth) : lit), [picture, lit?.on, lit?.nth, lit === undefined])
@@ -106,7 +107,7 @@ export function DrawingView({ picture, doing, look, said = null, locked, onDo, c
     picks: shapes,
     lights, waits: !pulled,
     picture, drawn: { ...doing, ...drawn }, doing, look, said, onTap,
-    handling: { values: numbers, locked, onDraw: hold, onRelease: release, onTake: () => cue?.(), onChange: next => onDo({ ...doing, ...next }) },
+    handling: { values: numbers, locked, onDraw: hold, onRelease: release, cue, onChange: next => onDo({ ...doing, ...next }) },
   }
   const worth = worthOf(picture, doing, { checked: look !== 'asking', solved: look === 'right' || look === 'shown', said })
   const whenOf = (section: Section) => ('block' in section ? 'when' in section.block ? section.block.when : undefined : 'beside' in section ? section.beside.when : undefined)
@@ -134,7 +135,7 @@ export function DrawingView({ picture, doing, look, said = null, locked, onDo, c
     return <div key={`${key}${hidden}`} className="d-block" data-type={block.type} data-hidden={hidden || undefined} aria-hidden={hidden || undefined} {...quietly(lights, holdsLit(lights, source))}><BlockView {...part} lit={lights?.get(source)} thing={block} room={{ w: wide, h: tall, phone, names: nameWide, tight, column: column < w, big: phone ? undefined : big }} /></div>
   }
   return (
-    <div ref={ref} className="sx-draw" data-look={look} data-bars={bars || undefined} data-tight={tight || undefined} >
+    <div ref={ref} className="sx-draw" data-picture data-look={look} data-bars={bars || undefined} data-tight={tight || undefined} >
       <span className="sx-page-said" role="img" aria-label={picture.says} />
       <div ref={all} className="d-all" style={{ gap, ...(small < 1 ? { width: w, height: h, transform: `scale(${small})` } : {}) }}>
       {sheet ? places.map((place, i) => {

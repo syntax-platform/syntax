@@ -1,58 +1,74 @@
 ---
 name: lesson-types
-description: Read before you make, change, restyle or judge anything a learner sees or handles in a lesson, or write lesson words, examples or a guide for the AIs that write lessons. Says which kind of lesson type Syntax makes and which it has ended, how a new one is made cleanly, and when one is good enough to ship.
+description: Start here before you make, change, restyle or judge anything a learner sees or handles in a lesson. Gives what a good lesson type is, the rules broken most often, and which of the five other lesson skills to read for the job in hand.
 ---
 
-# Lesson types: work it out, then write it
+# Lesson types: start here
 
-The owner, on 31 December 2026, asked for the types in two kinds, "more gimmigy" and those that "ctually help you learn", and
-ended the first: "we WILL KILL AND NOT mAKE LESSON tyPES LIEK THOSE Anymroe". A lesson needs "a paper to do it", with the
-philosophy of boot.dev and not of Brilliant, "to actually learn" (N240).
+A lesson type is one way to answer: type a number, write a program, put a point on a graph. A good one makes the learner work
+something out on paper or in their head, and then say what they got. Few and perfect: the owner has asked for that since the
+first day, and nine types made in two days were all ended within the week.
 
-**The test, before anything is built:** can it be passed by dragging, tapping or trying until it turns green? Then do not make
-it. Must the learner work the answer out first, on paper or in their head, and then write it? Then make it as good as the
-coding workspace, which is the standard.
+## Which skill is next
 
-| Way to answer | What it is | Types today |
-| --- | --- | --- |
-| Work out a change, then make it | PhET's own simulation, set up for the question, and Check | `maths-simulation`, `science-simulation` |
-| Write a program | write it, run it, see what it does | `workspace`, `write-code`, `run-code`, `drive-rover` |
-| Write the answer | a number, a formula, a side or an angle that was worked out on paper | `keypad` |
-| Put it where it goes | a point or a line whose place was worked out, a circuit, an order in which each needs the one before | `plot`, `logic-gates`, `put-in-order` |
-| Predict or judge | what will happen, or where the mistake is | `choose-one` |
+| You are going to | Read |
+| --- | --- |
+| add a type, or decide whether an idea should be one | [plan-lesson-type](../plan-lesson-type/SKILL.md) |
+| write or change its code | [build-lesson-type](../build-lesson-type/SKILL.md) |
+| place or size anything on the page | [lay-out-lesson](../lay-out-lesson/SKILL.md) |
+| say it is finished, or look at one we have | [judge-lesson-type](../judge-lesson-type/SKILL.md) |
+| take one out | [remove-lesson-type](../remove-lesson-type/SKILL.md) |
 
-What is offered, to which subject and what for is one list, `packages/course/src/offered.ts`, and nowhere else. Types that have
-ended go on opening in saved courses and are not worked on. A new way to answer is offered only when it is done.
+What a page says is taught to AIs in `packages/mcp/guidance`. Change the wording rules there, never here.
 
-## Making or remaking a type: two rooms
+## Broken most often, worst first
 
-One person looks at theirs running, as a learner would, and writes down what it does in our own words: no code, picture, colour
-or sentence of theirs. Another, who has not seen their code and does not open theirs, builds ours from that page. On the owner's
-computer the plan, the pages and the order are in `~/syntax-work/mcp/rooms/README.md`.
+Each of these was said by the owner many times over. Check your change against all ten before you show it.
 
-## Before you write a lesson, an example or a guide
+1. **The learner can follow it.** Read the page as somebody who missed the lesson. If you need a fact that is not on this page
+   or an earlier one, it fails. A page can be easy to read and still not say what it means.
+2. **Learn from the code of the best lessons, never from pictures of them.** A picture shows one moment, and copying it gave us
+   the surface and none of the reasons. How: [plan-lesson-type](../plan-lesson-type/SKILL.md).
+3. **It does not look generated.** No diagram with captions, no label that says what is plainly seen, no colour that means
+   nothing, no box round everything. Take away whatever the learner does not need to answer.
+4. **Improve one before you add one.** A half-good type costs every course that uses it.
+5. **The whole phone is used, with room between things.** Two small answers over half an empty screen is the usual fault.
+6. **The question is the largest writing on the page**, larger than its answers, on every screen.
+7. **What the page is about is big.** On a computer, at least half the height between the bar and the button.
+8. **One handle for everything that is dragged**: `src/site/lesson/parts/core/Handle.tsx`. By 1 January 2027 there were
+   three, and the owner saw "weird blue squares".
+9. **Things line up with what they belong to.** An answer field stands under its question, and a credit at the bottom left.
+10. **Movement has weight.** It starts from something, lands and ends. Nothing pops in, nothing slides under the finger
+    without a step.
 
-1. **Look at how the best teach that idea. Every time.** On the owner's computer:
-   `python3 ~/reference/look.py "the idea"`, and `~/reference/README.md` for the rest. Look at eight screens near yours, not one.
-   Without that folder, say so and ask for pictures; do not work from memory.
-2. **Write three lines first:** what theirs does that ours does not, why it works on a learner, what we will do.
-3. **Learn the reason, never take the thing.** No shape, colour, picture, word or line of code of theirs, in the
-   repository, a prompt, an example or a message.
+## Where an older rule says otherwise
 
-## What makes one good
+The owner changed their mind about these. What holds now:
 
-- It cannot be guessed. The learner has to stop, think and work, and there is room to do it.
-- The question and the place to answer fill the screen. Small things in a lot of empty space are what the owner called "small bad".
-- A figure in the question is drawn on a real scale with its numbers on it. Not a row of meters with captions.
-- A right answer is never marked wrong. When Syntax cannot tell, it says nothing.
-- It is large, quiet and exact: thin even lines, one accent, nothing drawn only to fill.
-- The reply is one sentence about what was just written, and shows where the reasoning breaks.
-- Words name what happened and because of what; they never retell the sum just done.
+- **Dragging is a way to give an answer, never to find it.** Moving a point to a place that was worked out is right. Pulling a
+  picture until it turns green has ended (N240).
+- **Two models, for two things.** boot.dev for what is asked: real work. Brilliant for how a page is built: one short
+  question, one move, the reason in the reply.
+- **The first Syntax is a model for its snap, its click and its pen workspace.** Never for how it looks.
+- **Output stands under a program**, and beside it only where the learner types the code.
+- **A lesson has a Check button.** Forms elsewhere in the app check by themselves.
+- **School maths is flat.** 3D is for the rover.
 
-## Good enough to ship
+## Who it is for
 
-Put it beside the nearest of theirs, on a phone (414x896) and a computer (1440x900), light and dark, empty and half answered. Ship
-only when you would let the owner choose between the two without knowing which is ours. "Better than before" is not a reason.
-Then a whole lesson of it by keyboard alone, by touch, in Safari's engine, with reduced motion.
+High school, by the Ontario curriculum, and coding, which is a track of its own and counts as much. Nothing below that: no
+sweets to share, no friends running a race. Middle school may come later, so a type says its level and never assumes it.
 
-Not there yet? It stays unshipped, and you say what is still worse.
+## What a test holds already
+
+Run these first. They are quick, and they name the file to mend.
+
+```
+npx vitest run src/site/__tests__/lessonTypeRules.test.ts
+cd packages/course && npx vitest run test/lesson-type-rules.test.ts
+```
+
+They hold: one handle; output under a program; the question on the left from the start; new types in the folder of their
+subject; only movement a browser does for free; no writing under 14 px; short questions and high school examples; every offered
+type on show in Dev. Each has a list of what still breaks it. A list only gets shorter: mend one and take its line out. Never
+add a line to get past a test.

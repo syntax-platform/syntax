@@ -1,7 +1,7 @@
 // Every kind of question in every state, beside the graph, so each can be judged against it. The
 // first frame of each row is the real thing with the lesson's own rules; the others are held still.
 import { useEffect, useRef, useState } from 'react'
-import { LessonEngine, newCourse, startValues, type PageDoc, type PlotInput } from '@syntax-platform/course'
+import { LessonEngine, newCourse, programMark, startValues, type PageDoc, type PlotInput } from '@syntax-platform/course'
 import { EXAMPLE_LESSONS } from '@syntax-platform/course/plan'
 import { canDrawPage, pageContext, renderPage } from '../course/pages'
 import { EMPTY_ANSWER, type PageAnswer } from '../course/pageTypes'
@@ -45,6 +45,10 @@ const POINTS: { id: string; name: string; input: PlotInput; good: Record<string,
     goal: { say: 'It starts at 1, and two steps on it is at 5.', all: [{ value: 'A.y', equals: 1 }, { value: 'B.y', equals: 5 }] }, hint: 'Two steps climb 4.', why: 'Up 2 for every 1 across.' } },
 ]
 
+/** Lines drawn from their equations: the first of two, and where they meet. */
+const DRAWN = { prompt: 'Graph both lines. Where do they meet?', x: { min: -3, max: 7 }, y: { min: -4, max: 6 }, draw: ['2x + 3y = 12', 'y = x - 1'], curves: [], sliders: [], points: [], hint: 'Pick a number for x and work out y.', why: 'Both equations are true at (3, 2).' } satisfies PlotInput
+const DRAWN_START = { 'A.x': 1, 'A.y': -2, 'B.x': 4, 'B.y': -2, 'P.x': 2, 'P.y': -2, part: 0, meet: 0 }
+
 function tiles(input: BuildFromTilesInput, key: string) {
   const spaces = buildFromTiles.begin(input).spaces.map((_, i) => {
     const at = key.split('.')[i]
@@ -70,7 +74,7 @@ const CHANCE = {
 }
 
 /** Answers are worked out where courses are made, which a browser cannot do. */
-const PRINTS_22 = { target: ['2', '2'], shown: ['2', '2'], letters: [], pad: 'numbers' }
+const reads = (id: string, code: string, prints: string, input: object): PageDoc => ({ id, kind: 'run-code', input: { ...input, language: 'python', code, worked: { prints, ran: programMark(code) } } })
 
 const POLE = { prompt: 'A 12 m wire runs from the top of a pole to the ground.\nHow tall is the pole?', before: 'h =', after: '\\text{m}', sameAs: '12 \\sin(35^\\circ)', form: 'rounded', to: 1, mistakes: [], whyRight: 'The pole is opposite the angle, so $\\sin(35^\\circ) = \\frac{h}{12}$.',
   worked: { target: ['1', '2', { box: 'sin', rows: [['3', '5']] }], shown: ['1', '2', { box: 'sin', rows: [['3', '5']] }], letters: [], pad: 'calculator', extra: ['sin', 'cos', 'tan', 'asin', 'acos', 'atan'] } }
@@ -128,6 +132,7 @@ export function types(): Type[] {
       prompt: 'Choose the month that earned the most for what it spent.', x: { min: 0, max: 30, label: 'Spent (£)' }, y: { min: 0, max: 30, label: 'Earned (£)' }, curves: [],
       points: [{ x: 7, y: 16, label: 'Feb', right: true }, { x: 13, y: 9, label: 'Jan', hint: 'January earned less than it spent.' }, { x: 18, y: 22, label: 'April' }, { x: 26, y: 16, label: 'March' }, { x: 23, y: 27, label: 'May', hint: 'May earned the most. It also spent £23.' }],
       why: 'February earned £9 more than it spent. No other month is that far up for so little across.' } }, answers: { chosen: held(['23,27']), right: right(['7,16']), wrong: wrong(['23,27']) } },
+    { id: 'draw-lines', name: 'Draw Two Lines', page: { id: 'draw-lines', kind: 'plot', input: DRAWN }, answers: { chosen: held({ ...DRAWN_START, 'A.x': 0, 'A.y': 4 }), right: right({ ...DRAWN_START, 'P.x': 3, 'P.y': 2, part: 2 }), wrong: wrong({ ...DRAWN_START, 'A.x': 0, 'A.y': 4, 'B.x': 3, 'B.y': 1 }) } },
     ...POINTS.map(({ id, name, input, good, bad }) => ({ id, name, page: { id, kind: 'plot', input }, answers: { chosen: held({ ...startValues(input), ...bad }), right: right({ ...startValues(input), ...good }), wrong: wrong({ ...startValues(input), ...bad }) } })),
     { id: 'rover', name: 'Drive the Rover', page: page('drive-rover'), answers: { chosen: held(['forward()', 'left()', null]), right: right(['forward()', 'left()', 'forward()']), wrong: wrong(['forward()', 'right()', 'forward()']) } },
     { id: 'rover-loop', name: 'Rover, a Loop', page: { id: 'rover-loop', kind: 'drive-rover', input: {
@@ -181,16 +186,27 @@ export function types(): Type[] {
     { id: 'workspace', name: 'Workspace', page: work, answers: { chosen: held({ files: solved }), right: right({ files: solved, ran: { of: markOfFiles(solved), right: true, note: '' } }), wrong: wrong({ files: solved, ran: { of: markOfFiles(solved), right: false, note: '' } }) } },
     { id: 'workspace-java', name: 'Workspace in Java', page: { ...work, input: { ...rulesOf('java').example, worked: { ran: workspaceSignature(rulesOf('java').example) } } } },
     { id: 'write', name: 'Write Code', page: write, answers: { chosen: held({ code: solution }), right: right({ code: solution, ran: { code: solution, right: true, note: '' } }), wrong: wrong({ code: slip, ran: { code: slip, right: false, note: '' } }) } },
-    { id: 'run', name: 'Read a Program', page: page('run-code'), after: [LOOP_SAID] },
+    { id: 'run', name: 'Say What It Prints', page: page('run-code'), answers: { chosen: held({ put: [], typed: '2' }), right: right({ put: [], typed: '22' }), wrong: wrong({ put: [], typed: '18' }) } },
+    { id: 'run-loop', name: 'Say What a Loop Prints', page: reads('run-loop', 'savings = 50\nfor week in range(4):\n    savings = savings + 15\nprint(savings)', '110', {
+      prompt: 'You save $15 a week for 4 weeks. What does this program print?', mistakes: [{ entry: '65', say: 'That is after one week. The line inside the loop runs 4 times.' }], why: 'savings starts at 50 and grows by 15 four times: 65, 80, 95, 110.',
+    }) },
+    { id: 'run-words', name: 'Say What an If Prints', page: reads('run-words', 'age = 15\nif age >= 16:\n    print("You can drive")\nelse:\n    print("Not yet")', 'Not yet', {
+      prompt: 'You are 15. What does this program print?', mistakes: [{ entry: 'You can drive', say: 'Is 15 at least 16? The first `print` only runs when it is.' }], why: '15 is less than 16, so only the `else` part runs.',
+    }) },
+    { id: 'run-hole', name: 'Finish a Program', page: { id: 'run-hole', kind: 'run-code', input: {
+      prompt: 'The part under `for` runs again and again.\nHow many times must it run to reach 50?', language: 'python', code: 'height = 0\nfor turn in range(___):\n    height = height + 5\n    print(height)',
+      holes: [{ answer: '10', others: [{ put: '9', say: 'It ran 9 times and stopped at 45, one run of 5 short of 50.' }, { put: '11', say: 'It ran 11 times and went on to 55, one run past 50.' }] }],
+      why: 'Each run adds 5, and ten fives are 50.',
+    } }, after: [LOOP_SAID] },
     { id: 'said', name: 'Words That Light a Picture', page: LOOP_SAID },
-    { id: 'run-two', name: 'Read a Program, Two Holes', page: { id: 'run-two', kind: 'run-code', input: {
+    { id: 'run-two', name: 'Finish a Program, Two Holes', page: { id: 'run-two', kind: 'run-code', input: {
       prompt: 'Count down from 20 to 0, 4 at a time.', language: 'python', code: 'steps = 20\nwhile steps > ___:\n    steps = steps - ___\n    print(steps)',
       holes: [
         { answer: '0', others: [{ put: '4', say: 'It stops as soon as `steps` is 4 or less.' }] },
         { answer: '4', others: [{ put: '5', say: 'Each run took 5 away, not 4.' }, { put: '2', say: 'Each run took 2 away, not 4.' }] },
       ], why: 'The last run takes 4 from 4. Then `steps` is 0, and 0 is not more than 0.',
     } } },
-    { id: 'run-if', name: 'Read a Program, With If', page: { id: 'run-if', kind: 'run-code', input: {
+    { id: 'run-if', name: 'Finish a Program, With If', page: { id: 'run-if', kind: 'run-code', input: {
       prompt: 'Every floor has room for 10 people.\nPut the café on floor 3.', language: 'python',
       code: 'people = 0\nfor floor in range(1, 7):\n    if floor == ___:\n        print("Café")\n    else:\n        print("Office")\n    people = people + 10\nprint(people)',
       holes: [{ answer: '3', others: [{ put: '2', say: 'The café is on floor 2. Here `range` starts at 1, not at 0.' }, { put: '4', say: 'The café is on floor 4.' }] }],
@@ -209,17 +225,13 @@ export function types(): Type[] {
     { id: 'typed-line', name: 'Type a Line', page: { id: 'typed-line', kind: 'keypad', before: [{ plot: LINE_DRAWN }], input: LINE } as unknown as PageDoc, answers: { chosen: held(typed(LINE, digits('2x'))), right: right(typed(LINE, digits('2x+1'))), wrong: wrong(typed(LINE, digits('x+1'))) } },
     { id: 'rounded', name: 'Work Out a Side', page: { id: 'rounded', kind: 'keypad', before: [{ figure: POLE_DRAWN }], input: POLE }, answers: { chosen: held(typed(POLE as unknown as KeypadInput, ['1', '2'])), right: right(typed(POLE as unknown as KeypadInput, POLE.worked.shown as string[])), wrong: wrong(typed(POLE as unknown as KeypadInput, ['9', '.', '8'])) } },
     { id: 'rounded-circle', name: 'Work Out an Area', page: { id: 'rounded-circle', kind: 'keypad', input: RUG }, answers: { chosen: held(typed(RUG as unknown as KeypadInput, ['5'])), right: right(typed(RUG as unknown as KeypadInput, RUG.worked.shown as string[])), wrong: wrong(typed(RUG as unknown as KeypadInput, ['1', '6'])) } },
-    { id: 'asked-number', name: 'Ask for the Number a Program Prints', page: { id: 'asked-number', kind: 'keypad', before: [{ text: '`else` is for every other time.' }, { figure: { type: 'program', language: 'python', code: 'total = 18\nif total > 20:\n    fee = 0\nelse:\n    fee = 4\nprint(total + fee)' } }], input: {
-      prompt: 'What number does this print?', sameAs: '22', form: 'number', worked: PRINTS_22,
-      mistakes: [{ entry: '18', say: 'You added no fee. Is 18 more than 20?' }, { entry: '4', say: 'That is the fee alone. What does `print` add to it?' }],
-      whyRight: '18 is not more than 20, so the fee is 4, and 18 + 4 is 22.',
-    } } },
     { id: 'see', name: 'Change and See', page: page('change-and-see'), answers: { chosen: held({ meal: 40, tip: 10, delivery: true }), right: right({ meal: 50, tip: 10, delivery: true }), wrong: wrong({ meal: 40, tip: 10, delivery: true }) } },
     { id: 'circuit', name: 'A Circuit', page: { id: 'circuit', kind: 'change-and-see', input: CIRCUIT }, answers: { chosen: held({ main: true, left: false, right: false }), right: right({ main: true, left: true, right: false }), wrong: wrong({ main: true, left: true, right: true }) } },
     { id: 'chance', name: 'A Chance', page: { id: 'chance', kind: 'change-and-see', input: CHANCE }, answers: { chosen: held({ red: 2, blue: 3 }), right: right({ red: 2, blue: 6 }), wrong: wrong({ red: 2, blue: 3 }) } },
     { id: 'maths-simulation', name: 'Maths Simulation', page: page('maths-simulation'), answers: { chosen: held({ now: {}, touched: true }), right: right({ now: { x1: 0, y1: 0, slope: 1.5 }, touched: true }), wrong: wrong({ now: { x1: 0, y1: 0, slope: 2 }, touched: true }) } },
     { id: 'science-simulation', name: 'Science Simulation', page: page('science-simulation'), answers: { chosen: held({ now: {}, touched: true }), right: right({ now: { 'angle-under': 30 }, touched: true }), wrong: wrong({ now: { 'angle-under': 19 }, touched: true }) } },
     { id: 'clues', name: 'Solve the Clues', page: page('solve-clues'), answers: { chosen: held([null, null, 'Iron', 'Copper']), right: right(['Magnesium', 'Zinc', 'Iron', 'Copper']), wrong: wrong(['Zinc', 'Magnesium', 'Iron', 'Copper']) } },
+    { id: 'introduction', name: 'Introduction', page: page('introduction') },
     { id: 'passage', name: 'Read a Passage', page: page('passage') },
     { id: 'read', name: 'Notes in Code', page: page('read-code') },
   ]
@@ -281,7 +293,7 @@ function openLesson(all: Type[], first: Type, how: 'assign' | 'replace' = 'assig
 /** The lesson that is shown to every AI that writes a course on programs, as a learner meets it. */
 function openExample() {
   const { name, pages } = EXAMPLE_LESSONS.coding
-  const doc = { ...newCourse('free-delivery', name), lessons: [{ id: 'free-delivery', name, pages: pages.map((page, i) => ({ ...page, id: `p${i + 1}`, input: page.kind === 'keypad' ? { ...page.input, worked: PRINTS_22 } : page.input }) as PageDoc) }] }
+  const doc = { ...newCourse('free-delivery', name), lessons: [{ id: 'free-delivery', name, pages: pages.map((page, i) => ({ ...page, id: `p${i + 1}`, input: page.kind === 'run-code' && !page.input.holes ? { ...page.input, worked: { prints: '7', ran: programMark(page.input.code as string) } } : page.input }) as PageDoc) }] }
   const saved = saveCourse({ id: doc.id, name: doc.name, doc })
   if (saved.ok) window.location.replace(`/course/${doc.id}/lesson/free-delivery`)
   return saved.ok

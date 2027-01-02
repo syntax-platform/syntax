@@ -19,6 +19,7 @@ import { graphsTrouble, partingInWords } from './figures/graph-answers.js'
 import { readCodeType } from './lesson-types/read-code.js'
 import { changeAndSeeType } from './lesson-types/change-and-see.js'
 import { solveCluesType } from './lesson-types/solve-clues.js'
+import { introductionType } from './lesson-types/core/introduction.js'
 import { passageType } from './lesson-types/passage.js'
 import { takeHoldType } from './lesson-types/take-hold.js'
 import { mathsSimulation } from './lesson-types/maths/simulation/index.js'
@@ -28,7 +29,8 @@ export { judge as judgeChooseMany } from './lesson-types/choose-many.js'
 export { gapPieces, gapTiles, wrongGaps, type FillGapsAnswer, type FillGapsInput } from './lesson-types/fill-gaps.js'
 export { judge as judgeMatchPairs, pairToldOf } from './lesson-types/match-pairs.js'
 export { dealt, firstWrong, judge as judgePutInOrder, placesRight, pushedIn, shuffled } from './lesson-types/put-in-order.js'
-export { captionAt, curvesAt, dragEnds, equationAt, everyEquation, everyRatio, judgePlot, missInWords, movesOf, parseFormula, pointsMet, putIn, ratiosAt, settled, shapesAt, solvePlot, startValues, plotInput, type PlacedShape, type PlotInput } from './lesson-types/plot.js'
+export { captionAt, CURVE_COLORS, curvesAt, dragEnds, equationAt, everyEquation, everyRatio, judgePlot, missInWords, movesOf, parseFormula, planeNames, pointsMet, putIn, ratiosAt, settled, shapesAt, solvePlot, startValues, plotInput, type PlacedShape, type PlotInput } from './lesson-types/plot.js'
+export { drawnPlot, linesToDraw, MEETS, whereTheyMeet } from './lesson-types/maths/plot/draw.js'
 export type { NumberNow, RatioNow } from './lesson-types/ratios.js'
 export { equationInWords, type EquationPiece } from './lesson-types/equation.js'
 
@@ -167,7 +169,7 @@ export const textType: LessonType<{ title?: string; body?: string; parts?: TextP
   advice: [
     'One idea per page. If it needs a second paragraph, it is probably a second page.',
     'Follow a text page with a page where the learner does something.',
-    'The body may use markdown. A short program may sit in a fenced block, with its language after the opening marks. A program they should study line by line is a read-code page.',
+    'The body may use markdown. A short program may sit in a fenced block, with its language after the opening marks. A program they should work through line by line is a run-code page, which asks what it prints.',
     'Where the words explain a program the learner has just worked on, keep it in "before" as { "figure": { "type": "program", "language": "python", "code": "..." } } and write "parts" instead of "body": [{ "say": "Each run adds 5.", "on": "height + 5" }, ...]. About 35 words in all: what it does first, then the new word in bold.',
   ],
 }
@@ -273,6 +275,7 @@ export function taskOf(page: { kind: string; task?: string }, lessonTypes: Lesso
 /** The lesson types every Syntax install has. */
 export function builtInLessonTypes(): LessonTypes {
   return new LessonTypes()
+    .register(introductionType)
     .register(textType)
     .register(chooseOneType)
     .register(chooseManyType)

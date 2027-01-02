@@ -1,8 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { PageDoc } from '@syntax-platform/course'
+import { programMark, type PageDoc } from '@syntax-platform/course'
 import { renderPage } from '../course/pages'
-import { siteLessonTypes } from '../course/lessonTypes'
 import { siteCourseFromDoc } from '../courses/fromDoc'
 import { readCourse } from '../courses/courseFile'
 import type { Told } from '../lesson/parts/code/steps'
@@ -22,10 +21,21 @@ function told(code: string): Told {
   return { steps, last: { height: `${turns * 5}` }, printed: printed(turns), stopped: null } as Told
 }
 
-function open(kind = 'run-code') {
+const HOLED = {
+  prompt: 'How many times must it run to reach 50?', language: 'python', code: 'height = 0\nfor turn in range(___):\n    height = height + 5\n    print(height)',
+  holes: [{ answer: '10', others: [{ put: '9', say: 'It ran 9 times and stopped at 45, one run of 5 short of 50.' }, { put: '11', say: 'It ran 11 times and went on to 55.' }] }],
+  why: 'Each run adds 5, and ten fives are 50.',
+}
+const LOOP = { prompt: 'What does this print?', language: 'python', code: 'savings = 50\nfor week in range(2):\n    savings = savings + 15\nprint(savings)', mistakes: [{ entry: '65', say: 'That is after one week.' }], why: 'Two weeks add 30.' }
+const LOOP_TOLD = {
+  steps: [[1, {}], [2, { savings: '50' }], [3, { savings: '50', week: '0' }], [2, { savings: '65', week: '0' }], [3, { savings: '65', week: '1' }], [2, { savings: '80', week: '1' }], [4, { savings: '80', week: '1' }]].map(([line, values]) => ({ line, values, printed: '' })),
+  last: { savings: '80', week: '1' }, printed: '80\n', stopped: null,
+} as unknown as Told
+
+function open(input: object = HOLED) {
   const parsed = readCourse({
     schemaVersion: 1, kind: 'course', id: 'run', name: 'Run',
-    lessons: [{ id: 'l', name: 'L', pages: [{ id: 'q', kind, input: structuredClone(siteLessonTypes.get(kind)!.example) }] }],
+    lessons: [{ id: 'l', name: 'L', pages: [{ id: 'q', kind: 'run-code', input }] }],
   })
   if (!parsed.ok) throw new Error(parsed.errors.join(' '))
   render(<CourseRemakePage onBack={() => {}} courseId="run" lessonId="l" course={siteCourseFromDoc(parsed.course.doc, { author: '', quietLine: '', addedAt: 1 })} onNavigate={vi.fn()} />)
@@ -50,6 +60,7 @@ describe('a program that runs', () => {
     open()
     answer('9')
     expect(onScreen()).toEqual([])
+    expect(document.querySelector('.sx-output')).toBeNull()
     expect(stepsOf).not.toHaveBeenCalledWith(expect.stringContaining('range(9)'))
     fireEvent.click(action())
     await waitFor(() => expect(screen.getByTestId('lesson-note').textContent).toMatch(/short\sof\s50/))
@@ -82,7 +93,7 @@ describe('a program that runs', () => {
     await waitFor(() => expect(action().textContent).toContain('Continue'))
     expect(screen.getByText(/could not run/)).toBeTruthy()
     stepsOf.mockImplementation(async (code: string) => told(code))
-    fireEvent.click(screen.getByRole('button', { name: 'Run It' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Run Again' }))
     await screen.findByText('Ran 10 times')
     await waitFor(() => expect(action().textContent).toContain('Continue'))
     expect(onScreen()).toHaveLength(10)
@@ -169,6 +180,53 @@ describe('a program that runs', () => {
     fireEvent.keyDown(screen.getByRole('button', { name: /Each run adds/ }), { key: 'ArrowDown' })
     expect(lit()).toEqual([])
     expect(screen.getByRole('button', { name: 'That is a loop.' }).getAttribute('aria-pressed')).toBe('true')
+  })
+})
+
+describe('a program whose output is typed', () => {
+  const asked = (input: object, prints: string) => ({ ...input, worked: { prints, ran: programMark((input as { code: string }).code) } })
+  const press = (keys: string) => { for (const key of keys) fireEvent.click(document.querySelector(`[data-stand=here] .sx-pad-key[data-press="${key}"]`)!) }
+  const beside = () => [...document.querySelectorAll('.sx-program-held')].map(one => one.textContent)
+  beforeEach(() => { localStorage.clear(); stepsOf.mockReset(); stepsOf.mockResolvedValue(LOOP_TOLD) })
+  afterEach(() => cleanup())
+
+  it('runs nothing for a wrong answer, and lets the next one take its place', async () => {
+    open(asked(LOOP, '80'))
+    press('65')
+    fireEvent.click(action())
+    await waitFor(() => expect(screen.getByTestId('lesson-note').textContent).toMatch(/after one week/))
+    expect(document.querySelector('.sx-output')).toBeNull()
+    fireEvent.click(action())
+    press('80')
+    fireEvent.click(action())
+    await waitFor(() => expect(action().textContent).toContain('Continue'))
+    expect(onScreen()).toEqual(['80'])
+  })
+
+  it('shows each value beside its line and after each run, and goes to a run that is pressed', async () => {
+    open(asked(LOOP, '80'))
+    for (const key of '80') fireEvent.keyDown(document.body, { key })
+    fireEvent.click(action())
+    await waitFor(() => expect(action().textContent).toContain('Continue'))
+    expect(beside()).toEqual(['week = 1', 'savings = 80'])
+    expect([...document.querySelectorAll('.sx-turns tbody tr')].map(row => row.textContent)).toEqual(['savings6580', 'week01'])
+    fireEvent.click(screen.getByRole('button', { name: 'Go to the end of run 1' }))
+    expect(beside()).toEqual(['week = 0', 'savings = 65'])
+    expect(onScreen()).toEqual([])
+  })
+
+  it('takes words on a line, and says a quote is not shown without counting it', async () => {
+    stepsOf.mockResolvedValue({ steps: [{ line: 1, values: {}, printed: '' }], last: {}, printed: 'Not yet\n', stopped: null })
+    open(asked({ prompt: 'What does this print?', language: 'python', code: 'print("Not yet")', why: 'The quotes stay off.' }, 'Not yet'))
+    const line = screen.getByRole('textbox', { name: 'What it prints' })
+    fireEvent.change(line, { target: { value: '"Not yet"' } })
+    fireEvent.click(action())
+    await waitFor(() => expect(screen.getByTestId('lesson-note').textContent).toMatch(/quotes off/))
+    expect(action().textContent).toContain('Check')
+    fireEvent.change(line, { target: { value: 'not yet' } })
+    fireEvent.click(action())
+    await waitFor(() => expect(action().textContent).toContain('Continue'))
+    expect(onScreen()).toEqual(['Not yet'])
   })
 })
 

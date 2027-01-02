@@ -72,6 +72,7 @@ export const clerkAppearance: Appearance = {
     form: 'sx-ck-form',
     formFieldLabel: 'sx-ck-label',
     formFieldAction: 'sx-ck-link',
+    formFieldRow: 'sx-ck-row',
     formFieldInput: 'sx-ck-input',
     formFieldInputShowPasswordButton: 'sx-ck-eye',
     formFieldErrorText: 'sx-ck-error',
@@ -174,7 +175,7 @@ export const clerkLocalization: Localization = {
   signUp: {
     start: {
       title: FORM_TITLES['sign-up'],
-      subtitle: 'Free. Your place is kept on every device.',
+      subtitle: 'Save your courses and progress for free.',
     },
     emailCode: {
       title: 'Check Your Email',
@@ -197,6 +198,6 @@ export function clerkWords(opensNext: string | null): typeof clerkLocalization {
   return {
     ...clerkLocalization,
     signIn: { ...signIn, start: { ...signIn?.start, subtitle: `Sign in to open ${opensNext}.` } },
-    signUp: { ...signUp, start: { ...signUp?.start, subtitle: `Free. ${opensNext} opens next.` } },
+    signUp: { ...signUp, start: { ...signUp?.start, subtitle: `Make a free account to open ${opensNext}.` } },
   }
 }

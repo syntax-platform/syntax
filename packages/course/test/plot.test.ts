@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { builtInLessonTypes, checkCourse, judgePlot, missInWords, pointsMet, putIn, dragEnds, newCourse, parseFormula, plotInput, ratiosAt, solvePlot, startValues, curvesAt, type PlotInput } from '../src/index.js'
+import { graphInWords, builtInLessonTypes, checkCourse, judgePlot, missInWords, pointsMet, putIn, dragEnds, newCourse, parseFormula, plotInput, ratiosAt, solvePlot, startValues, curvesAt, type PlotInput } from '../src/index.js'
 
 const lessonTypes = builtInLessonTypes()
 const example = lessonTypes.get('plot')!.example as PlotInput
@@ -165,6 +165,13 @@ describe('the live maths of a graph', () => {
   it('refuses a formula that cannot be read, in a ratio and in a wrong answer', () => {
     expect(problems(page({ ratios: [{ over: { value: 'Q.x' }, under: { value: '3' } }] }))[0]).toMatch(/^ratios\.0\.over\.value: /)
     expect(problems(page({ wrong: 'It is {Q.x}.' }))[0]).toMatch(/^wrong: /)
+  })
+  it('draws up to six lines, and stops one where its author says', () => {
+    const lines = Array.from({ length: 6 }, (_, i) => ({ name: `l${i}`, formula: `x + ${i}` }))
+    expect(problems(page({ curves: lines, points: [{ name: 'P', x: 4, y: 3 }], shapes: undefined, goal: undefined })).filter(one => one.startsWith('curves'))).toEqual([])
+    expect(problems(page({ curves: [{ name: 'f', formula: 'x', to: 900 }] }))[0]).toMatch(/^curves\.0\.to: The line has to stop/)
+    const stops = plotInput.parse({ ...example, x: { min: 0, max: 8 }, goal: undefined, sliders: [], points: [], shapes: undefined, curves: [{ name: 'f', formula: '2x', to: 3 }] })
+    expect(graphInWords(stops)).toContain('goes through (0, 0) and (3, 6), and stops there.')
   })
   it('keeps a point between its ends, on its own grid', () => {
     const input = plotInput.parse(page())

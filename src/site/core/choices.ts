@@ -92,6 +92,12 @@ export const LABS = {
     description: "Do a teacher's own question by hand, with paper beside it to type and draw on. It opens from the menu, and is kept on this device only.",
     rollout: 'opt-in',
   },
+  readAloud: {
+    id: 'readAloud',
+    title: 'The Robot',
+    description: 'A robot stands in each lesson. It watches you work, and is happy when you get an answer right.',
+    rollout: 'opt-in',
+  },
   fullLessons: {
     id: 'fullLessons',
     title: 'Full Lessons',
@@ -122,6 +128,8 @@ export const SETTINGS = {
   working: { title: 'Solve Questions', options: ['paper', 'typed'], start: 'paper' },
   showPlan: { title: 'Show Plan', start: false },
   showHints: { title: 'Show Hints', start: false },
+  robot: { title: 'Robot', options: ['talks', 'quiet', 'away'], start: 'talks' },
+  pace: { title: 'Robot Speed', options: ['0.8', '1', '1.25', '1.5'], start: '1' },
   logoClickTarget: { title: 'Logo Opens', options: ['home', 'library'], start: 'home' },
 } as const satisfies Record<'theme' | 'sounds' | Exclude<keyof SitePrefs, SemaPref>, Setting>
 

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { readCourse } from '../courses/courseFile'
 import { siteCourseFromDoc } from '../courses/fromDoc'
 import { siteLessonTypes } from '../course/lessonTypes'
+import { onNote } from '../lesson/robot/told'
 import { CourseRemakePage } from '../pages/CourseRemakePage'
 
 // The ink is tldraw's, and jsdom has nothing to draw it on.
@@ -14,7 +15,7 @@ const begin = (working: 'paper' | 'typed' = 'paper') => {
   const parsed = readCourse({ schemaVersion: 1, kind: 'course', id: 'unit', name: 'Unit', lessons: [{ id: 'systems', name: 'Systems', pages }] })
   if (!parsed.ok) throw new Error(parsed.errors.join(' '))
   const course = siteCourseFromDoc(parsed.course.doc, { author: '', quietLine: '', addedAt: 1 })
-  render(<CourseRemakePage course={course} courseId={course.id} lessonId="systems" fullPrefs={{ drawMode: false, working, showPlan: false, showHints: false }} onFullPrefsChange={chosen} onNavigate={() => {}} onBack={() => {}} />)
+  render(<CourseRemakePage course={course} courseId={course.id} lessonId="systems" fullPrefs={{ drawMode: false, working, showPlan: false, showHints: false, robot: 'talks', pace: '1' }} onFullPrefsChange={chosen} onNavigate={() => {}} onBack={() => {}} />)
 }
 const chosen = vi.fn()
 const turn = () => act(async () => { fireEvent.click(screen.getByTestId('solution-switch')) })
@@ -51,10 +52,20 @@ describe('a written solution', () => {
     expect(wrong()).toBe(-1)
     await press('Enter')
     expect(wrong()).toBe(1)
-    expect(said()).toMatch(/multiplies everything/)
+    expect(said()).toMatch(/Multiply both by/)
     expect(now()).toBe(lines()[1])
     type('0')
     expect(wrong()).toBe(-1)
+  })
+
+  it('has the robot say the reply to a wrong line, once', async () => {
+    const heard: string[] = []
+    const leaves = onNote(say => heard.push(say))
+    open()
+    act(() => lines()[0]!.focus())
+    await write('3x+2(2x-1)=12', '3x+4x-1=12')
+    leaves()
+    expect(heard).toEqual([expect.stringMatching(/Multiply both/)])
   })
 
   it('ticks a line that is true once it is left, and a bare value only with working over it', async () => {
@@ -138,6 +149,11 @@ describe('a written solution', () => {
 
 describe('on a phone', () => {
   const penAsked = () => screen.queryByTestId('pen-on-phone')
+  /** The bar has no room for the key here, so it is a row of the menu. */
+  const turn = async () => {
+    await act(async () => { fireEvent.click(screen.getByTestId('lesson-menu')) })
+    await act(async () => { fireEvent.click(screen.getByTestId('lesson-menu-solve')) })
+  }
   beforeEach(() => { vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('max-width: 639px'), media: query, addEventListener: () => {}, removeEventListener: () => {} })) })
   afterEach(() => { vi.stubGlobal('matchMedia', undefined) })
 

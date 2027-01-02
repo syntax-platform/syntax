@@ -68,7 +68,10 @@ export function skipIntroOnNextLoad(): void {
   }
 }
 
-let playing = false
+let playing: AbortController | null = null
+
+/** Ends the intro if it plays: Dev's tab leads away from under it. */
+export const endIntro = (): void => playing?.abort()
 
 /** Plays the intro over whatever is there and hands the S back to the page. With reduced motion nothing plays. */
 export async function playIntroNow(): Promise<void> {
@@ -91,7 +94,7 @@ export async function playIntroNow(): Promise<void> {
 
 /** Loads the intro's code and sound only now. Whatever fails leaves a log entry, and Syntax opens without it. */
 async function play(layer: HTMLElement, audioContext?: AudioContext): Promise<void> {
-  playing = true
+  const ending = playing = new AbortController()
   // Syntax is here already: nothing under the intro is being waited for.
   layer.querySelector('.boot-slow')?.remove()
   const root = document.getElementById('root')
@@ -100,14 +103,14 @@ async function play(layer: HTMLElement, audioContext?: AudioContext): Promise<vo
   logInfo('welcome', 'welcome.intro_started', 'Playing the intro.', { sound })
   try {
     const { playIntro } = await import('./intro/intro')
-    await playIntro({ layer, sound, audioContext })
+    await playIntro({ layer, sound, audioContext, signal: ending.signal })
   } catch (error) {
     logWarn('welcome', 'welcome.intro_failed', 'The intro could not play, so Syntax opened without it.', {
       reason: error instanceof Error ? error.message : String(error),
     })
   } finally {
     root?.removeAttribute('inert')
-    playing = false
+    playing = null
   }
 }
 

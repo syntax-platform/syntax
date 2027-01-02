@@ -51,7 +51,14 @@ export function setAccountAnswer(next: typeof answer): void {
   tellCoursesChanged()
 }
 
-export const askAccountAgain = (): void => answer?.ask()
+export function askAccountAgain(): void {
+  if (!answer) return
+  if (answer.state === 'failed') setAccountAnswer({ ...answer, state: 'coming' })
+  answer.ask()
+}
+
+/** What the account of `uid` has said since this page was opened. */
+export const accountSaid = (uid: string | undefined): Arrival => (uid && answer?.uid === uid ? answer.state : 'coming')
 
 /**
  * Whether what is saved on this device may be shown to `uid`. It is `theirs` only when it carries their name: not another
@@ -59,7 +66,7 @@ export const askAccountAgain = (): void => answer?.ask()
  * their account has answered or had confirmed it before, and then nothing waits for the network.
  */
 export function deviceCopyOf(uid: string | undefined): { state: Arrival; theirs: boolean } {
-  const said = answer && answer.uid === uid ? answer.state : 'coming'
+  const said = accountSaid(uid)
   const theirs = Boolean(uid) && readDeviceOwner() === uid
   if (!theirs) return { state: said === 'failed' ? 'failed' : 'coming', theirs }
   return { state: hasConfirmed() ? 'here' : said, theirs }

@@ -4,7 +4,7 @@ Everything a learner reads, runs or writes as code. The rules for what a course 
 
 ## Rules
 
-- **The code is always on the left, on a computer.** What it does (output, picture, tests) is always on the right. On a phone the code has its own part at the foot, or its own tab.
+- **Code that the learner writes is on the left, on a computer.** What it does (output, picture, tests) is on the right. Code that is only shown, or has holes, stands on the right of its question, with its output under it. On a phone the code has its own part at the foot, or its own tab.
 - **Windows, not one card.** Each part is a panel of its own, with a gap between them. The gap is what you drag ([Divider.tsx](workspace/Divider.tsx), our own, with the mouse, a finger or the arrow keys).
 - **Nothing is waited for that could have been ready.** The page before a coding lesson starts its language, and a large one starts beside the lesson's screen, not after it ([useCodeAhead.ts](useCodeAhead.ts)). Nothing is made plainer to be faster.
 - **A mistake is said once, in plain words, beside its line.** The language's own message is there to unfold.
@@ -16,9 +16,11 @@ Everything a learner reads, runs or writes as code. The rules for what a course 
 
 Its buttons are in a bar that lies over the foot of the code ([FootBar.tsx](../../screen/FootBar.tsx)): one glass across the whole width, solid behind the buttons and thinner away from them, never gone. On a phone it is solid. The page asks for it with `foot: 'over'` in [course/pages.tsx](../../../course/pages.tsx) and gives it a place through `onFoot`. The bar says how high it is in `--bar`, and whatever scrolls under it leaves that much room at its end.
 
-## A program to finish
+## A program that is shown, or finished
 
-[RunCode.tsx](RunCode.tsx) stands in the workspace's windows with the workspace's bar ([finish.css](finish.css) holds only what is its own): the question over the code on the left, what it prints on the right, and on a phone one under the other. The answers stand right under the program and never leave it empty: the last hole stays open. The program is as large as its lines allow.
+[Console.tsx](Console.tsx) draws both: the program on paper, and nothing else until it has run. Then its output slides out from under it ([console.css](console.css)). Only a page where the learner writes the code has a side for the output.
+
+[RunCode.tsx](RunCode.tsx) is an ordinary page: the question on the left with what is typed ([TypedLine.tsx](TypedLine.tsx)) or the answers for the open hole, the program on the right, and on a phone one under the other, where the output takes the place of the answers. What is asked starts level with the program, so a long output moves nothing. A typed answer that is wrong runs nothing, because the run would say the right one. A loop that prints less often than it runs has a table of what each run left.
 
 ## Running a program
 

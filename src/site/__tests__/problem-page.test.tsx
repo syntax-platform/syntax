@@ -14,7 +14,7 @@ const show = (pages: object[], others: object[] = []) => {
   const parsed = readCourse({ schemaVersion: 1, kind: 'course', id: 'unit', name: 'Unit', lessons: [{ id: 'medians', name: 'Medians', pages }, ...others] })
   if (!parsed.ok) throw new Error(parsed.errors.join(' '))
   const course = siteCourseFromDoc(parsed.course.doc, { author: '', quietLine: '', addedAt: 1 })
-  render(<CourseRemakePage course={course} courseId={course.id} lessonId="medians" fullPrefs={{ drawMode: false, working: 'paper', showPlan: false, showHints: true }} onNavigate={() => {}} onBack={() => {}} />)
+  render(<CourseRemakePage course={course} courseId={course.id} lessonId="medians" fullPrefs={{ drawMode: false, working: 'paper', showPlan: false, showHints: true, robot: 'talks', pace: '1' }} onNavigate={() => {}} onBack={() => {}} />)
 }
 const button = () => screen.getByTestId('lesson-action')
 const boxes = () => within(screen.getByTestId('page-problem')).getAllByRole('textbox')

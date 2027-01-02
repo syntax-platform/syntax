@@ -18,7 +18,7 @@ import { Divider } from './Divider'
 import { editingOf, type Editing } from './editing'
 import { keep, readKept } from './kept'
 import { isLarge, useArrival, type Asks } from '../engine/language'
-import { isAsking, Results, ResultTabs, verdictOf, type Checked, type Played, type ResultTab } from './Results'
+import { askedIn, isAsking, Results, ResultTabs, verdictOf, type Checked, type Played, type ResultTab } from './Results'
 import { LEAST, MOST, USUAL, useSplit } from './split'
 import { Teach } from './Teach'
 import type { Slip, Way, WorkEditorHandle, WorkEditorProps } from './WorkEditor'
@@ -67,6 +67,20 @@ function PlainEditor({ ref, files, open, readOnly, onChange, onFocus }: WorkEdit
   return <textarea ref={box} className="sx-work-plain" data-testid="work-input" aria-label={open} value={texts[open]} readOnly={readOnly || files.find(file => file.name === open)?.locked}
     spellCheck={false} autoCapitalize="off" autoCorrect="off" onChange={event => write(event.target.value)} onFocus={() => onFocus(true)} onBlur={() => onFocus(false)} />
 }
+
+/** The code as it stands until the editor is here, in the same place, so nothing is empty and nothing moves. */
+const StillCode = ({ code }: { code: string }) => (
+  <div className="sx-work-still cm-editor" data-testid="work-still">
+    <div className="cm-scroller">
+      <div className="cm-content">
+        {code.split('\n').map((line, n) => {
+          const indent = /^ */.exec(line)![0].length
+          return <div key={n}><span className="cm-gutters cm-lineNumbers"><span className="cm-gutterElement">{n + 1}</span></span><span className="cm-line" style={indent ? { '--indent': indent } as CSSProperties : undefined}>{line || '\u200b'}</span></div>
+        })}
+      </div>
+    </div>
+  </div>
+)
 
 /** Typing is written down this long after the last key, not on every one. */
 const SETTLE_MS = 250
@@ -266,11 +280,9 @@ export function WorkspacePage({ page, context }: { page: PageDoc; context: PageC
 
   const shownFiles = mine && answer.mine ? answer.mine : over ? answer.files : files
   const playing = useRef(false)
-  /** The last run, so that a check after it leaves a program that waits for an answer in view. */
-  const heardLast = useRef<Played | null>(null)
   const seed = useRef(0)
   const play = (answers: readonly string[] = [], of: WorkFiles = over ? shownFiles : typed.current) => {
-    if (playing.current) return
+    if (playing.current) return Promise.resolve(null)
     playing.current = true
     context.cue?.('select')
     // The same chance for every answer of one game.
@@ -282,17 +294,20 @@ export function WorkspacePage({ page, context }: { page: PageDoc; context: PageC
     setFailed(null)
     setSlip(null)
     const { end, wasRun, ...work } = beginWork(() => { late = true; show() })
-    void inTurn(async () => (await import('../runner')).runProgram(task, of, answers, seed.current, { ...work, onProgress(step) {
+    return inTurn(async () => (await import('../runner')).runProgram(task, of, answers, seed.current, { ...work, onProgress(step) {
       if (step.line !== undefined) heard.push(step.line)
       show()
     } })).then(raw => {
-      if (!here.current || (raw.stopped?.name === 'Halted' && !wasRun())) return
+      if (!here.current || (raw.stopped?.name === 'Halted' && !wasRun())) return null
       const now: Played = { raw, files: of, typed: answers }
-      heardLast.current = now
       setPlayed(now)
       setLastRun('output')
       if (!isAsking(now) && same(of, typed.current)) showSlip(of, raw.stopped)
-    }, () => { if (here.current) setFailed('output') }).finally(() => {
+      return now
+    }, () => {
+      if (here.current) setFailed('output')
+      return null
+    }).finally(() => {
       end()
       playing.current = false
       if (here.current) setLive(null)
@@ -326,8 +341,7 @@ export function WorkspacePage({ page, context }: { page: PageDoc; context: PageC
       context.onMarks?.(task.tests.map((_, i) => run.tests[i]?.ok ?? false), false)
       setLastRun('tests')
       // The code comes alive where it is seen, so a phone stays with it when all is right.
-      const waits = !!heardLast.current && isAsking(heardLast.current)
-      look(oneKey.current && (run.right || waits) ? 'output' : 'tests', !run.right || !inPlaces)
+      look(oneKey.current && run.right ? 'output' : 'tests', !run.right || !inPlaces)
       if (same(of, typed.current)) showSlip(of, run.right ? null : stopOf(now))
       tell({ of: run.code, right: run.right, note: verdictOf(task, run) })
       return same(of, typed.current)
@@ -349,18 +363,28 @@ export function WorkspacePage({ page, context }: { page: PageDoc; context: PageC
   checkNow.current = check
   const playNow = useRef(play)
   playNow.current = play
-  const { beforeCheck, onSide, press } = context
+  const { beforeCheck, onSide, onWord, press } = context
   useEffect(() => {
     beforeCheck?.(() => {
       tell()
       const changed = Object.keys(start).some(name => typed.current[name]!.trim() !== start[name]!.trim())
       if (!oneKey.current) return changed ? checkNow.current() : null
-      // One key: Run shows what the program prints, then checks it. The program as it was given is only run.
-      playNow.current()
-      return changed ? checkNow.current() : Promise.resolve(false)
+      if (changed && mayCheck.current) return checkNow.current()
+      if (latest.current.context.answer.evaluation === 'incorrect-retry') latest.current.context.setAnswer({ value: latest.current.context.answer.value, evaluation: 'unsubmitted' })
+      // One key: Run shows what the program prints, then checks it. One that asks is the learner's to answer, and the key
+      // then says Check. The program as it was given is only run.
+      return playNow.current().then(now => (changed && !(now && askedIn(now)) ? checkNow.current() : false))
     })
     return () => beforeCheck?.(null)
   }, [beforeCheck, start, tell])
+  /** They have run a program that asks, as it is written now. What is left is to check it. */
+  const checks = oneButton && !over && lastRun === 'output' && !!played && askedIn(played) && same(played.files, files) && !same(files, start)
+  const mayCheck = useRef(checks)
+  mayCheck.current = checks
+  useEffect(() => {
+    onWord?.(checks ? 'Check' : null)
+    return () => onWord?.(null)
+  }, [onWord, checks])
   useEffect(() => {
     onSide?.(oneButton ? null : side)
   }, [onSide, side, oneButton])
@@ -439,7 +463,7 @@ export function WorkspacePage({ page, context }: { page: PageDoc; context: PageC
   }))
   const stale = useMemo(() => ({ output: !!played && !same(played.files, shownFiles), tests: !!checked && !over && !same(checked.files, shownFiles) }), [checked, over, played, shownFiles])
   const run = () => (
-    <Key size="small" width="words" tone="quiet" data-testid="work-run" aria-keyshortcuts="Meta+Enter Control+Enter" onClick={oneButton && side.label === 'Run' ? () => press?.() : side.press}><span className="sx-code-run">{side.label === 'Run' ? <Play aria-hidden="true" /> : <Square aria-hidden="true" />}{side.label}</span></Key>
+    <Key size="small" width="words" tone="quiet" data-testid="work-run" aria-keyshortcuts="Meta+Enter Control+Enter" onClick={oneButton && side.label === 'Run' ? () => press?.() : side.press}><span className="sx-code-run">{checks && side.label === 'Run' ? 'Check' : <>{side.label === 'Run' ? <Play aria-hidden="true" /> : <Square aria-hidden="true" />}{side.label}</>}</span></Key>
   )
 
   const root = useRef<HTMLDivElement>(null)
@@ -493,7 +517,7 @@ export function WorkspacePage({ page, context }: { page: PageDoc; context: PageC
             </div>
           </header>
           <div className="sx-work-write" data-over={over || undefined}>
-            {tools ? <tools.Editor ref={editor} files={editorFiles} open={open} editing={tools.editing} places={kept?.cursors} readOnly={over} slip={slip} onSlipGone={handlers.slipGone} onChange={handlers.change} onRun={handlers.run} onCheck={handlers.check} onFocus={setTyping} /> : null}
+            {tools ? <tools.Editor ref={editor} files={editorFiles} open={open} editing={tools.editing} places={kept?.cursors} readOnly={over} slip={slip} onSlipGone={handlers.slipGone} onChange={handlers.change} onRun={handlers.run} onCheck={handlers.check} onFocus={setTyping} /> : <StillCode code={editorFiles.find(file => file.name === open)?.code ?? ''} />}
           </div>
         </section>
         {inPlaces ? null : <Divider way="down" label="Between the Code and What It Does" at={split.words} least={LEAST.words} most={MOST.words} usual={USUAL.words} onMove={(at, done) => setSplit('words', at, done)} />}

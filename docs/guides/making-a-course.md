@@ -55,7 +55,7 @@ Choose one where the learner has to work the answer out first, on paper or in th
 | `solve-clues` | Works out from clues where each thing goes |
 | `keypad` | Types a number or an expression, or works out a rounded one with sine, cosine, tangent and π |
 | `build-from-tiles` | Fills the spaces in a line of maths with tiles |
-| `read-code` | Steps through code, with each note opening under the part it explains |
+| `run-code` | Shows a short Python program. The learner types what it prints, or fills a hole in it, and then watches it run line by line |
 | `write-code` | Writes real Python, JavaScript or TypeScript, or a web page, and passes tests. A Python program that asks can be played once it is right. |
 
 A `text` page holds 120 words. When a longer one is sent, Syntax makes it a `passage` and says so. Shorten or split it to keep text pages. In a lesson an AI writes, a text page that explains holds 90, outside its maths and code. A question after a passage can point at words in it with `"mark"`, copied exactly.
@@ -101,7 +101,7 @@ A note on code quotes the piece it explains, and opens under it. You never count
 { "on": "total += n", "say": "This adds `n` to what is already there." }
 ```
 
-Give a note a `try` and the learner can switch a change on and off: `"try": { "put": "total = n", "see": "Now each number replaces the total." }`. The same notes work on a `read-code` page, on a code figure above any question, and inside a `write-code` page.
+Give a note a `try` and the learner can switch a change on and off: `"try": { "put": "total = n", "see": "Now each number replaces the total." }`. The same notes work on a code figure above any question, and inside a `write-code` page.
 
 A `write-code` page has the starting `code`, the finished `solution` and `tests`:
 

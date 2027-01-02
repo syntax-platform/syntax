@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { PageDoc } from './doc.js'
+import type { PageDoc, PageHelp } from './doc.js'
 import type { LessonTypes, Question } from './lesson-types.js'
 import type { ActionCall, Verdict } from './parts/core/contract.js'
 import { stagesOf, type Stage } from './stages.js'
@@ -138,16 +138,23 @@ function writtenHints(input: unknown): string[] {
   return (Array.isArray(hints) ? hints : [hint]).filter((text): text is string => typeof text === 'string' && !!text.trim())
 }
 
-function hintsOf({ doc, rules, visit }: Page): string[] {
-  if (rules?.hints) return visit.phase === 'ask' || visit.phase === 'hint' ? rules.hints(doc.input, visit.answer) : []
-  return writtenHints(doc.input)
+/** The hints of a page as it stands: what its lesson type works out from the answer, or what the author wrote. */
+const hintsOf = ({ doc, rules, visit }: Page): string[] =>
+  !rules?.hints ? writtenHints(doc.input) : visit.phase === 'ask' || visit.phase === 'hint' ? rules.hints(doc.input, visit.answer) : []
+
+/** All the help on a page, one after the other. The author's step takes the place of a single hint, which is also what
+ *  a wrong answer is told and is all the help there is on a page from before. Steps to a long task come after it. */
+function helpOf(page: Page, hints: readonly string[]): PageHelp[] {
+  const { help, input } = page.doc, single = !page.rules?.hints && !Array.isArray((input as { hints?: unknown } | null)?.hints)
+  return [...(help ? [help] : []), ...(help && single ? [] : hints).map(step => ({ step }))]
 }
 
 /** All that a question can say before it is over, the longest first: its hints, and what it says to an answer. */
 export function repliesOf(question: Question<unknown, unknown>, page: PageDoc): string[] {
   const { input } = page
   const seen = (question.couldSay?.(input) ?? []).map(said => pictureReply(page, said) ?? '')
-  const all = [...(question.everyNote?.(input) ?? []), ...(question.hints ? [] : writtenHints(input)), ...seen]
+  const { help } = page
+  const all = [...(help ? [help.step, ...(help.pick ?? []).map(({ say }) => say ?? '')] : []), ...(question.everyNote?.(input) ?? []), ...(question.hints ? [] : writtenHints(input)), ...seen]
   return [...new Set(all.filter(Boolean))].sort((a, b) => b.length - a.length)
 }
 
@@ -270,8 +277,25 @@ export class LessonEngine {
     }) as LessonSave
   }
 
-  read() {
-    const page = this.current
+  /** The pages that are done and behind the learner, in the order of the lesson. */
+  get done(): string[] {
+    return this.pages.filter(page => page.visit.phase === 'passed').map(page => page.doc.id)
+  }
+
+  /** A page that is done, as it was left, to look at again. The learner's place in the lesson stays where it is. */
+  look(id: string): LessonReading | null {
+    const page = this.pages.find(({ doc, visit }) => doc.id === id && visit.phase === 'passed')
+    if (!page) return null
+    const { visit } = page
+    page.visit = { ...visit, phase: page.graded ? 'right' : 'read' }
+    try {
+      return this.read(page)
+    } finally {
+      page.visit = visit
+    }
+  }
+
+  read(page = this.current) {
     const v = page?.visit
     const q = page?.rules
     const input = page?.doc.input
@@ -302,12 +326,12 @@ export class LessonEngine {
         offers: phase === 'ask' ? q?.offers?.(input, v?.answer) ?? [] : [],
         rightWords: over ? q?.rightWords(input, v!.answer) ?? '' : '',
         why: over ? q?.why(input, v!.answer) ?? '' : '',
-        hints,
+        help: page ? helpOf(page, hints) : [],
         hint: hints[0] ?? (page && phase === 'hint' ? pictureReply(page.doc, q?.says?.(input, v!.answer) ?? null) : null),
         shownAnswer: over ? structuredClone(q?.reveal ? q.reveal(input, v!.answer) : v!.answer) : null,
       }
     } catch {
-      return { ...status, canCheck: false, offers: [], rightWords: '', why: '', hints: [], hint: null, shownAnswer: null, note: 'This question stopped working. Start over or open another lesson.' }
+      return { ...status, canCheck: false, offers: [], rightWords: '', why: '', help: [], hint: null, shownAnswer: null, note: 'This question stopped working. Start over or open another lesson.' }
     }
   }
 

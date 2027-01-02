@@ -46,6 +46,19 @@ export const COURSE_COLOURS = [
   'blue', 'violet', 'amber', 'rose', 'green', 'teal', 'indigo', 'emerald', 'sky', 'orange', 'coral', 'plum', 'neutral',
 ] as const
 
+const Point = z.string().trim().min(1).max(200).describe('What the robot points at: words or code copied from the page, "line 3" of the program, "(2, 5)" on the graph, "graph", "table" or "picture".')
+const Pick = z.strictObject({
+  on: z.string().trim().min(1).max(120).describe('A part of the picture or program: "blue line", "x axis", "(2, 5)", "line 3".'),
+  say: z.string().trim().min(1).max(200).optional().describe('On each wrong one: what to look at, in 12 words or fewer. The right one has none.'),
+})
+/** The next small step, for somebody who cannot begin. The Hint button opens it and the robot says it. */
+const Help = z.strictObject({
+  step: z.string().trim().min(1, 'Say the next small step.').max(200, 'Say it in at most 200 characters.').describe('The next small step for somebody who cannot begin, never the answer.'),
+  point: Point.optional(),
+  pick: z.array(Pick).min(2).max(4).optional().describe('In place of "point": 2 to 4 parts that light up, and the learner does the step by pressing one.'),
+})
+export type PageHelp = z.infer<typeof Help>
+
 export const Page = z
   .object({
     id: Id,
@@ -63,6 +76,7 @@ export const Page = z
       .optional(),
     /** The lesson type's own input. Its shape is checked against the lesson type's declared schema. */
     input: z.unknown(),
+    help: Help.optional(),
   })
   .strict()
 

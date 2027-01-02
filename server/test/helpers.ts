@@ -11,6 +11,7 @@ import { adminOf, type Admin, type AdminSystem } from '../src/admin.ts'
 import { createApp } from '../src/app.ts'
 import { openDb, type Db } from '../src/db/index.ts'
 import { Live } from '../src/live.ts'
+import { Voice } from '../src/voice.ts'
 import { setQuiet } from '../src/log.ts'
 import type { OAuthUrls } from '../src/oauth.ts'
 
@@ -47,11 +48,13 @@ export async function openTestDb() {
   return openDb(url.href)
 }
 
-/** `system`: the admin system to run beside it. Its own repository tests the real one with these helpers. */
-export async function setup(system?: (db: Db) => Promise<AdminSystem>) {
+/** `system`: the admin system to run beside it. Its own repository tests the real one with these helpers.
+ *  `voiceUrl`: where its voice is. */
+export async function setup(system?: (db: Db) => Promise<AdminSystem>, voiceUrl?: string) {
   const { db, close } = await openTestDb()
   const admin = adminOf(db, [ADMIN], (await system?.(db)) ?? null)
-  const app = createApp(db, auth, URLS, admin)
+  const voice = voiceUrl ? new Voice(db, voiceUrl) : null
+  const app = createApp(db, auth, URLS, admin, undefined, voice)
   /** Calls the app in-process. `as` is a user id (a Clerk token is made) or a raw bearer value. */
   const call = async (method: string, path: string, as?: string, body?: unknown, headers: Record<string, string> = {}) => {
     const bearer = as === undefined ? undefined : as.startsWith('sat_') || as.split('.').length === 3 ? as : await token(as)
@@ -77,7 +80,7 @@ export async function setup(system?: (db: Db) => Promise<AdminSystem>) {
     const res = await app.request('/oauth/token', { method: 'POST', body: form })
     return { clientId: registered.client_id as string, params, verifier, back, status: res.status, tokens: (await res.json()) as any }
   }
-  return { db, app, call, connect, close }
+  return { db, app, call, connect, close: async () => { voice?.stop(); await close() } }
 }
 
 /** Starts a real HTTP + WebSocket server on an ephemeral local port, backed by PGlite. */

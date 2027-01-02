@@ -46,7 +46,8 @@ function useLine(row: RefObject<HTMLElement | null>, lit: string | undefined, ha
   useLayoutEffect(() => {
     const line = row.current?.querySelector<HTMLElement>('.sx-row-line')
     if (!line) return
-    line.style.transitionProperty = was.current && lit ? '' : 'opacity'
+    // On to another place it slides; away from all of them it goes where it is.
+    line.style.transitionProperty = was.current ? '' : 'opacity'
     was.current = lit
     const place = lit && row.current!.querySelector<HTMLElement>(`[data-place="${lit}"]`)
     if (!place) return

@@ -519,6 +519,10 @@ Markdown on a lesson page is read by these installed packages, unchanged. Both a
 - **react-markdown**: https://github.com/remarkjs/react-markdown. Copyright (c) Espen Hovlandsdal and others.
 - **micromark** and **mdast** GFM pieces for tables, strikethrough and task lists: https://github.com/micromark/micromark-extension-gfm and https://github.com/syntax-tree/mdast-util-gfm. Copyright (c) Titus Wormer and others.
 
+## The voice of the lessons
+
+Lessons are read aloud by **Kokoro-82M**, by hexgrad (https://huggingface.co/hexgrad/Kokoro-82M, https://github.com/hexgrad/kokoro), under the Apache License 2.0, whose text stands above under WinBox. `server/voice` uses it as an installed package with its voice `af_heart`; the model and the voice are unchanged. `sound_of` in `server/voice/say.py` is adapted from `KModel.forward_with_tokens` of that package: between choosing how long and how high each sound is and making the sound, it changes both by our own profile.
+
 ## Tools the website is built with
 
 Astro (MIT) builds the website. It is used as an installed package and is not copied into this repository.

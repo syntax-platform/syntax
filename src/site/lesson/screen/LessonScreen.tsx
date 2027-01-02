@@ -2,7 +2,7 @@
 // learner has done lives in LessonEngine. This file only shows what it reads and sends what is pressed.
 import { useEscape, usePageEscape } from '../../core/escape'
 import { lazy, memo, startTransition, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
-import { Play, Square } from 'lucide-react'
+import { ArrowDown, Play, Square } from 'lucide-react'
 import { DESIGNED_GRAPHS, LessonEngine, motionPage, sheetOf, type DesignedGraph, type LessonAction, type LessonReading, type PageDoc } from '@syntax-platform/course'
 import { logInfo, logWarn } from '../../core/log'
 import { MedalOverlay } from '../../library/medal/MedalOverlay'
@@ -19,11 +19,12 @@ import { FootBar } from './FootBar'
 import { ownsEnter, spaceGoesOn } from './ownEnter'
 import { LessonMenu } from './LessonMenu'
 import { FormulaCards, FormulaSheet } from './formulas/FormulaSheet'
-import { useMedia } from '../../ui/useMedia'
+import { useHandheld, usePhone } from '../../ui/useMedia'
 import { longestReplies, Note, noteFor, type NoteWords } from './Note'
 import { LessonStage } from './LessonStage'
-import type { Sides } from './fit'
-import type { FullPrefs, QuestionSide, Working } from '../../settings/settingsModel'
+import { goesDown, robotRides, shelfLeaves } from './moves'
+import { fitAgain, type Sides } from './fit'
+import type { FullPrefs, Pace, QuestionSide, Working } from '../../settings/settingsModel'
 import { whenIdle } from '../../core/whenIdle'
 import { fetchCode } from '../parts/code/ahead'
 import { FullShown, useCanDraw, useFull } from '../parts/problem/full/useFull'
@@ -34,12 +35,16 @@ import { Solving, usePenPoor, wayOf } from '../parts/solution/solving'
 import { readyPlanet } from '../parts/rover/DriveRover'
 import type { PageContext, PageMarks, PageSide, PageTurn, PageWork } from '../../course/pageTypes'
 import { useLookBack } from '../parts/passage/LookBack'
-import { TurnFoot } from '../parts/passage/TurnFoot'
+import { backFrom, TurnFoot } from '../parts/passage/TurnFoot'
 import { useKeyboardRoom } from '../../ui/useKeyboardRoom'
 import { SiteToaster } from '../../notice/SiteToaster'
 import { playLessonSound } from './sound'
+import { heardOf, newLife, RobotPlace } from '../robot/RobotPlace'
+import { useLab } from '../../core/labs'
 import { fetchWin, playWin, winMakesSounds, type Playing } from '../wins'
 import './lesson.css'
+
+const PickPart = lazy(() => import('../parts/help/PickPart').then(({ PickPart }) => ({ default: PickPart })))
 
 const Reference = lazy(() => import('../parts/problem/full/Reference'))
 
@@ -69,10 +74,10 @@ const OVER = '[role="menu"], [role="dialog"]'
 const WRITES = 'input, textarea, [contenteditable="true"], .cm-editor, .sx-maths-line'
 const APPLE = typeof navigator !== 'undefined' && /Mac|iP(?:hone|ad|od)/.test(navigator.platform)
 const keysFor = (keys: 'Enter' | 'Shift Enter', what: string) => (APPLE ? `${what} (${keys === 'Enter' ? '\u2318' : '\u21e7\u2318'} Return)` : `${what} (Ctrl ${keys})`)
-const NO_FULL_PREFS: FullPrefs = { drawMode: false, working: 'paper', showPlan: false, showHints: false }
+const NO_FULL_PREFS: FullPrefs = { drawMode: false, working: 'paper', showPlan: false, showHints: false, robot: 'talks', pace: '1' }
 const VERDICTS: Record<string, string> = { right: 'right', hint: 'wrong', reveal: 'shown' }
 
-type Host = Pick<PageContext, 'cue' | 'beforeCheck' | 'onTurn' | 'onOwn' | 'onSide' | 'onFoot' | 'onMarks'> & { work: PageWork | null }
+type Host = Pick<PageContext, 'cue' | 'beforeCheck' | 'onTurn' | 'onOwn' | 'onSide' | 'onWord' | 'onFoot' | 'onMarks'> & { work: PageWork | null }
 
 interface LessonPageProps {
   at: LessonReading
@@ -110,7 +115,16 @@ export function LessonScreen({
   const [showMedal, setShowMedal] = useState(false)
   const sheet = useMemo(() => (canDrawPage('problem') ? sheetOf(course.lessons, lessonId) : null), [course.lessons, lessonId])
   const [formulas, setFormulas] = useState(false)
-  const narrow = useMedia('(max-width: 379px)')
+  const phone = usePhone()
+  /** Held in a hand, the way back is in the bar at the top. */
+  const handheld = useHandheld()
+  const hasRobot = useLab('readAloud')
+  const [robotLife] = useState(newLife)
+  const robotAway = !hasRobot || fullPrefs.robot === 'away'
+  /** It is put away when it has gone, and there at once when it is asked for. */
+  const [robotGone, setRobotGone] = useState(robotAway)
+  if (robotGone && !robotAway) setRobotGone(false)
+  const [goneNow] = useState(() => () => { robotLife.met = false; setRobotGone(true) })
   /** What was worked on last, so that typing goes on there once the formulas are closed. */
   const atWork = useRef<HTMLElement | null>(null)
   const [openFormulas] = useState(() => () => {
@@ -118,9 +132,9 @@ export function LessonScreen({
     setFormulas(true)
   })
   const [closeFormulas] = useState(() => () => setFormulas(false))
-  const menuFormulas = useMemo(() => (sheet ? { row: narrow, onOpen: openFormulas } : null), [sheet, narrow, openFormulas])
+  const menuFormulas = useMemo(() => (sheet ? { row: phone, onOpen: openFormulas } : null), [sheet, phone, openFormulas])
   const askSides = useRef<() => Sides>(() => 'none')
-  const [ofMenu] = useState(() => ({ askSides: () => askSides.current(), startOver: () => startOver.current() }))
+  const [ofMenu] = useState(() => ({ askSides: () => askSides.current(), startOver: () => startOver.current(), turnSolving: () => turnSolvingNow.current() }))
   const lesson = course.lessons.find(item => item.id === lessonId)
   const lessonIndex = course.lessons.findIndex(item => item.id === lessonId)
   const nextLesson = lessonIndex >= 0 ? course.lessons[lessonIndex + 1] ?? null : null
@@ -136,10 +150,15 @@ export function LessonScreen({
   })
   // The course may be brought up to date meanwhile. The lesson goes on with the pages it began with.
   const { engine, pages: begun, progress: store } = player
-  const [reading, setReading] = useState(() => engine.read())
+  /** Where the learner is, and the earlier page they look at again meanwhile. */
+  const [now, setNow] = useState(() => engine.read())
+  const [look, setLook] = useState<{ id: string; height: number } | null>(null)
+  const looked = useMemo(() => (look ? engine.look(look.id) : null), [engine, look])
+  const reading = looked ?? now
   /** Which of the page's hints is open, or null. */
   const [hintAt, setHintAt] = useState<number | null>(null)
   const [lastHint, setLastHint] = useState(0)
+  const [pressed, setPressed] = useState<{ of: string; tried: number[] }>({ of: '', tried: [] })
   const [retryFinish, setRetryFinish] = useState(false)
   const lessonRoot = useRef<HTMLElement>(null)
   useKeyboardRoom(lessonRoot, { alone: true })
@@ -169,6 +188,8 @@ export function LessonScreen({
     setSolvedBy(way === 'paper' ? 'typed' : 'paper')
     if (way === 'paper' && !penPoor && openedDigitally() && solving.opensOn === 'paper' && onFullPrefsChange) setAskDefault(true)
   }
+  const turnSolvingNow = useRef(turnSolving)
+  turnSolvingNow.current = turnSolving
   /** What questions open on from now on. The one that is open stays as it is. */
   const openOn = (working: Working) => {
     setSolvedBy(way)
@@ -179,20 +200,22 @@ export function LessonScreen({
   const hintOpen = hintAt !== null
   const said = verdict || hintOpen || reading.note ? `${verdict}-${reading.misses}-${hintAt}-${reading.note}` : ''
   /** What the lesson last said, for a press that comes before the next drawing. */
-  const latest = useRef(reading)
-  const turned = useRef(false)
+  const latest = useRef(now)
+  const turned = useRef<'left' | 'right' | null>(null)
   const restHeight = useRef(0)
   const [onRest] = useState(() => (height: number) => { restHeight.current = height })
   const body = useRef<ReactNode>(null)
   const [gone, setGone] = useState<{ key: string; height: number; said: string; beside: boolean; body: ReactNode } | null>(null)
   const [made, setReady] = useState<{ after: string; reading: LessonReading; height: number } | null>(null)
-  const ready = made?.after === `${pageKey} ${phase}` ? made : null
+  /** What lies under the page that is read: the one after it, or the learner's own while they look back. */
+  const ready = looked ? { reading: now, height: look!.height } : made?.after === `${pageKey} ${phase}` ? made : null
   const readyRuns = useCodeButton(ready?.reading.page)
   /** A long text is read in pages, and the button turns them. Each page says so for itself, seen or not. */
   const [turns, setTurns] = useState<Record<string, PageTurn | null>>({})
   const turn = turns[pageKey] ?? null
   const [sides, setSides] = useState<Record<string, PageSide | null>>({})
   const side = sides[pageKey] ?? null
+  const [runWords, setRunWords] = useState<Record<string, 'Run' | 'Check' | null>>({})
   const [places, setPlaces] = useState<Record<string, HTMLElement | null>>({})
   const [tests, setTests] = useState<Record<string, { marks: PageMarks | null; running: boolean }>>({})
   /** What the picture says of a wrong answer, for as long as it shows it before the right one. */
@@ -201,9 +224,12 @@ export function LessonScreen({
   const lookBack = useLookBack(lesson?.pages, page, pageKey, ready?.reading.page)
   const openHint = (at: number | null) => {
     setHintAt(at)
+    setPressed({ of: '', tried: [] })
     if (at !== null) setLastHint(at)
   }
   const { showHints } = fullPrefs
+  const robotSwitch = useMemo(() => (hasRobot && onFullPrefsChange ? { is: fullPrefs.robot, onChange: (robot: FullPrefs['robot']) => onFullPrefsChange({ robot }) } : null), [hasRobot, fullPrefs.robot, onFullPrefsChange])
+  const paceSwitch = useMemo(() => (hasRobot && fullPrefs.robot !== 'away' && onFullPrefsChange ? { is: fullPrefs.pace, onChange: (pace: Pace) => onFullPrefsChange({ pace }) } : null), [hasRobot, fullPrefs.robot, fullPrefs.pace, onFullPrefsChange])
   const hintSwitch = useMemo(() => (onFullPrefsChange ? { on: showHints, onToggle: () => { setHintAt(null); onFullPrefsChange({ showHints: !showHints }) } } : null), [showHints, onFullPrefsChange])
 
   const save = (finished = false) => {
@@ -213,15 +239,19 @@ export function LessonScreen({
     player.last = JSON.stringify(store.get(course.id)[lessonId]?.save)
   }
 
+  /** The page on screen stays as it is while it fades. */
+  const leavePage = () => {
+    const old = lessonRoot.current?.querySelector<HTMLElement>('.sx-lesson-stage[data-stand=here]')
+    if (old && typeof old.animate === 'function') setGone({ key: pageKey, height: old.offsetHeight, said, beside: !!lookBack.here.beside, body: body.current })
+  }
+
   const send = (action: LessonAction) => {
     const next = engine.send(action)
-    if (action.type === 'continue') {
-      const old = lessonRoot.current?.querySelector<HTMLElement>('.sx-lesson-stage[data-stand=here]')
-      if (old && typeof old.animate === 'function') setGone({ key: pageKey, height: old.offsetHeight, said, beside: !!lookBack.here.beside, body: body.current })
-    }
-    if (keyOf(next) !== pageKey) turned.current = true
+    if (action.type === 'continue') leavePage()
+    if (keyOf(next) !== pageKey) turned.current = 'right'
     latest.current = next
-    setReading(next)
+    setNow(next)
+    setLook(null)
     // Work that goes on, as writing code does, goes on under an open hint. A pick closes it.
     if (action.type !== 'answer' || !siteLessonTypes.get(next.page?.kind ?? '')?.question?.patient) setHintAt(null)
     if (action.type === 'continue' || action.type === 'restart') setLastHint(0)
@@ -276,11 +306,20 @@ export function LessonScreen({
     return () => { wait(); stop() }
   }, [lesson])
 
+  // The robot's row is the page's again when it is put away, and is taken from it when it comes.
+  const roomFor = useRef(robotGone)
+  useLayoutEffect(() => {
+    if (roomFor.current === robotGone) return
+    roomFor.current = robotGone
+    fitAgain(lessonRoot.current?.querySelector('.sx-lesson-stage[data-stand=here] > .sx-lesson-column') ?? null)
+  }, [robotGone])
+
   // It plays over a page that is at Correct already, and is gone the moment that page is left.
   useEffect(() => { void fetchWin(win) }, [win])
   const justWon = useRef(false)
   const playing = useRef<Playing | null>(null)
   const frame = useRef<HTMLDivElement>(null)
+  const shelf = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     if (phase !== 'right' || !justWon.current || !frame.current) return
     justWon.current = false
@@ -307,7 +346,7 @@ export function LessonScreen({
   // lesson itself on Continue: only what was measured and laid out is kept.
   const over = phase === 'right' || (phase === 'reveal' && !reading.partway) || (phase === 'read' && !turn?.next)
   useEffect(() => {
-    if (!over) return
+    if (!over || looked) return
     let left = false
     const make = () => {
       const height = restHeight.current
@@ -323,7 +362,7 @@ export function LessonScreen({
     }
     // The page and where it stands are all that decide what comes after it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pageKey, phase, over])
+  }, [pageKey, phase, over, !looked])
 
   // A page that is not the one being read changes nothing.
   const sendFrom = useRef<(from: string, action: LessonAction) => void>(() => {})
@@ -343,6 +382,7 @@ export function LessonScreen({
       beforeCheck: work => { host.work = work },
       onTurn: turn => setTurns(now => ({ ...now, [key]: turn })),
       onSide: side => setSides(now => ({ ...now, [key]: side })),
+      onWord: word => setRunWords(now => ({ ...now, [key]: word })),
       onFoot: place => setPlaces(now => ({ ...now, [key]: place })),
       onMarks: (marks, running) => setTests(now => ({ ...now, [key]: { marks, running } })),
       onOwn: reply => setOwn(now => (reply !== null ? { key, reply } : now?.key === key ? null : now)),
@@ -359,9 +399,28 @@ export function LessonScreen({
   const playCue = useRef<NonNullable<PageContext['cue']>>(() => {})
   playCue.current = name => playLessonSound(name, soundOn)
   const [working, setWorking] = useState(false)
+  /** In a hand: the page goes on under what is seen. */
+  const [more, setMore] = useState(false)
+
+  /** Steps through the pages that are done, and on to the one the learner is at. Nothing is answered again. */
+  const lookTo = (by: -1 | 1) => {
+    if (working) return
+    const { done } = engine
+    const to = (look ? done.indexOf(look.id) : done.length) + by
+    if (to < 0) return
+    turned.current = by < 0 ? 'left' : 'right'
+    openHint(null)
+    leavePage()
+    setLook(to < done.length ? { id: done[to]!, height: look?.height ?? restHeight.current } : null)
+    playLessonSound('press', soundOn)
+  }
+  const canLook = !ended && !empty && (handheld || !working) && (look ? engine.done.indexOf(look.id) > 0 : engine.done.length > 0)
+  const earlier = canLook ? () => lookTo(-1) : null
 
   const press = () => {
     if (working) return
+    shelfLeaves(shelf.current)
+    if (looked && !turn?.next) return lookTo(1)
     if (retryFinish) {
       save(true)
       return
@@ -437,7 +496,8 @@ export function LessonScreen({
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || document.querySelector(OVER)) return
     const target = event.target instanceof Element ? event.target : null
     if (/^[1-9]$/.test(event.key) && !target?.closest('input, textarea, [contenteditable="true"]')) {
-      const choice = lessonRoot.current?.querySelectorAll<HTMLButtonElement>('[data-stand=here] .sx-page-choice')[Number(event.key) - 1]
+      const parts = lessonRoot.current?.querySelectorAll<HTMLButtonElement>('[data-stand=here] .sx-help-tag')
+      const choice = (parts?.length ? parts : lessonRoot.current?.querySelectorAll<HTMLButtonElement>('[data-stand=here] .sx-page-choice'))?.[Number(event.key) - 1]
       if (!choice || choice.disabled || choice.getAttribute('aria-disabled') === 'true') return
       event.preventDefault()
       // A part of a drawing has no click of its own.
@@ -469,13 +529,19 @@ export function LessonScreen({
   }
 
   const fresh = reading.steps.every(step => step.outcome === 'none') && !reading.misses && !reading.note && !reading.canCheck
-  const { hints } = reading
-  const hint = hintAt === null ? undefined : hints[hintAt]
+  const { help: helps } = reading
+  const help = hintAt === null ? undefined : helps[hintAt], pick = help?.pick
+  /** The parts pressed so far to answer what the help asks. */
+  const tried = pressed.of === `${pageKey}-${hintAt}` ? pressed.tried : []
+  const lastTried = pick?.[tried.at(-1) ?? -1]
   const replied = useMemo(() => noteFor(reading), [reading])
-  const words: NoteWords | null = hint
-    ? { tone: 'quiet', icon: 'lamp', title: hints.length > 1 ? `Hint ${hintAt! + 1} of ${hints.length}` : 'Hint', body: hint }
+  const words: NoteWords | null = lastTried
+    ? lastTried.say ? { tone: 'quiet', icon: 'turn', title: 'Not That One', body: lastTried.say } : { tone: 'quiet', icon: 'tick', title: 'Yes, That One', body: 'Now answer the question.' }
+    : help ? { tone: 'quiet', icon: 'lamp', title: helps.length > 1 ? `Hint ${hintAt! + 1} of ${helps.length}` : 'Hint', body: help.step }
     : ownReply ? { tone: 'wrong', icon: 'turn', title: 'Not Quite', body: ownReply } : replied
-  const saying = words ? `${words.icon}-${pageKey}-${reading.misses}-${hintAt ?? ''}` : ''
+  const saying = words ? `${words.icon}-${pageKey}-${reading.misses}-${hintAt ?? ''}-${tried.length}` : ''
+  // On a phone it stands on what the lesson says, and goes up and down with it.
+  useLayoutEffect(() => (handheld && !robotGone && !floats ? robotRides(shelf.current) : undefined), [handheld, robotGone, floats, ended])
   const finished = course.lessons.filter(item =>
     course.progress.completedLessonIds.includes(item.id) || (item.id === lessonId && !retryFinish),
   ).length
@@ -486,9 +552,15 @@ export function LessonScreen({
     : button === 'Finish Course' ? 'See Your Card'
     : turn?.next && turn.word && button === 'Continue' ? turn.word
     : turn?.next && turn.place !== null && button === 'Continue' ? 'Next Page'
-    : runs && (button === 'Check' || button === 'Try Again') ? runs : button
+    : runs && (button === 'Check' || button === 'Try Again') ? runWords[pageKey] ?? runs : button
   const waiting = button === 'Check' && !reading.canCheck && runs !== 'Run'
-  const canHint = fullPrefs.showHints && hints.length > 0 && (phase === 'ask' || phase === 'hint')
+  const canHint = fullPrefs.showHints && helps.length > 0 && (phase === 'ask' || phase === 'hint')
+
+  const robot = robotGone ? null : (
+    <RobotPlace lesson={lessonRoot} life={robotLife} courseId={course.id} {...heardOf(ended ? undefined : page, pageKey, turn)} next={begun[begun.findIndex(item => item.id === page?.id) + 1]} words={words} saying={saying} verdict={verdict} misses={reading.misses} last={reading.steps.every(step => step.outcome !== 'none')} missed={reading.steps.filter(({ outcome }) => outcome === 'miss' || outcome === 'shown').length}
+      working={working} ended={ended} talks={soundOn && fullPrefs.robot === 'talks'} pace={fullPrefs.pace} sounds={soundOn} away={robotAway} onGone={goneNow} helping={!!help} onHelp={() => openHint(0)}
+      onTalks={talks => { if (talks && !soundOn) onSoundChange?.(true); onFullPrefsChange?.({ robot: talks ? 'talks' : 'quiet' }) }} />
+  )
 
   const draw = (at: LessonReading, live: boolean): ReactNode => {
     const waits = at.phase === 'empty' ? lesson?.pages?.map(page => waitsForLab(page.kind)).find(Boolean) : null
@@ -504,26 +576,27 @@ export function LessonScreen({
     if (!at.page) return null
     return (
       <LessonPage at={at} live={live} link={lookBack[live ? 'here' : 'ready'].link} begun={begun} host={hostOf(keyOf(at))} send={sendFrom}
-        press={(live ? runs : readyRuns) || pressesButton(at.page.kind) ? pressKey : undefined} hint={live && at.page.kind === 'problem' ? hint : undefined} />
+        press={(live ? runs : readyRuns) || pressesButton(at.page.kind) ? pressKey : undefined} hint={live && at.page.kind === 'problem' ? help?.step : undefined} />
     )
   }
   body.current = draw(reading, true)
   const colors = useMemo(() => courseColorVars(course.cover.hue), [course.cover.hue])
-  const shared = { arrives: true, side: questionSide, onSides: (ask: () => Sides) => { askSides.current = ask }, onRest, onGone: () => setGone(null) }
+  const shared = { arrives: 'right' as const, onMore: handheld && !ended ? setMore : undefined, side: questionSide, onSides: (ask: () => Sides) => { askSides.current = ask }, onRest, onGone: () => setGone(null) }
   const stages = [
     ...(gone && gone.key !== pageKey ? [{ ...shared, key: gone.key, stand: 'gone' as const, height: gone.height, said: gone.said, beside: gone.beside, children: gone.body }] : []),
     { ...shared, key: pageKey, stand: 'here' as const, arrives: turned.current, said, replies: longestReplies(page), beside: !!lookBack.here.beside, end: ended ? colors : undefined, children: body.current },
     ...(ready ? [{ ...shared, key: keyOf(ready.reading), stand: 'ready' as const, height: ready.height, said: '', replies: longestReplies(ready.reading.page), beside: !!lookBack.ready.beside, end: ready.reading.phase === 'done' ? colors : undefined, children: draw(ready.reading, false) }] : []),
   ]
 
-  const link = hint
-              ? hintAt! + 1 < hints.length ? { label: 'Next Hint', press: () => openHint(hintAt! + 1) } : null
+  const link = help
+              ? hintAt! + 1 < helps.length ? { label: 'Next Hint', press: () => openHint(hintAt! + 1) } : null
               : words?.tone === 'wrong' && reading.canShowAnswer ? { label: 'Show Answer', press: () => {
                 send({ type: 'show-answer' })
                 key.current?.focus({ preventScroll: true })
               } } : null
   const keys = (
     <>
+          {floats ? robot : null}
           {side ? <Key tone="quiet" className="sx-lesson-side-key" data-testid="lesson-side" aria-keyshortcuts="Meta+Enter Control+Enter" title={keysFor('Enter', side.label === 'Run' ? 'Run' : 'Stop')} onClick={side.press}>{side.label !== 'Run' ? <Square className="sx-lesson-side-play" aria-hidden="true" /> : <Play className="sx-lesson-side-play" aria-hidden="true" />}{side.label}</Key> : null}
           <Key
             ref={key as React.Ref<HTMLButtonElement>}
@@ -547,6 +620,7 @@ export function LessonScreen({
       data-testid="page-lesson-remake"
       data-phase={phase}
       data-verdict={verdict}
+      data-robot={robotGone ? undefined : ''}
       aria-label={lessonName}
       onFocus={event => { if (event.target.closest('.sx-lesson-page')) atWork.current = event.target }}
       onClick={event => {
@@ -555,22 +629,28 @@ export function LessonScreen({
       }}
     >
       <LessonBar
-        reading={reading}
+        reading={now}
+        seen={look?.id}
         closeHref={closePath ?? coursePath}
         onClose={onClose}
+        back={backFrom(turn, earlier)}
         hint={canHint ? { open: hintOpen, onToggle: () => openHint(hintOpen ? null : lastHint) } : null}
-        formulas={sheet && !narrow ? { open: formulas, onOpen: openFormulas } : null}
+        formulas={sheet && !phone ? { open: formulas, onOpen: openFormulas } : null}
         draw={full && fullPrefs.drawMode ? { open: drawing, onToggle: () => setDrawing(!drawing) } : null}
-        solve={way ? { way, onTurn: turnSolving } : null}
-        menu={<LessonMenu hints={hintSwitch} working={way && !penPoor && onFullPrefsChange ? { way, always: fullPrefs.working === way, onChange: always => openOn(always === (way === 'paper') ? 'paper' : 'typed') } : null} full={canDraw && onFullPrefsChange ? { prefs: fullPrefs, onChange: onFullPrefsChange } : null} formulas={menuFormulas} soundOn={soundOn} onSoundChange={onSoundChange} questionSide={questionSide} askSides={ofMenu.askSides} onQuestionSideChange={onQuestionSideChange} fresh={fresh} onStartOver={ofMenu.startOver} />}
+        solve={way && !phone ? { way, onTurn: turnSolving } : null}
+        menu={<LessonMenu hints={hintSwitch} solve={way && phone ? { way, onTurn: ofMenu.turnSolving } : null} working={way && !penPoor && onFullPrefsChange ? { way, always: fullPrefs.working === way, onChange: always => openOn(always === (way === 'paper') ? 'paper' : 'typed') } : null} robot={robotSwitch} pace={paceSwitch} full={canDraw && onFullPrefsChange ? { prefs: fullPrefs, onChange: onFullPrefsChange } : null} formulas={menuFormulas} soundOn={soundOn} onSoundChange={onSoundChange} questionSide={questionSide} askSides={ofMenu.askSides} onQuestionSideChange={onQuestionSideChange} fresh={fresh} onStartOver={ofMenu.startOver} />}
       />
       {sheet && full ? formulas ? <Suspense fallback={null}><Reference title="Formulas" onClose={closeFormulas}><FormulaCards sheet={sheet} /></Reference></Suspense> : null
         : sheet ? <FormulaSheet sheet={sheet} open={formulas} onClose={closeFormulas} /> : null}
+      {page && pick ? <Suspense fallback={null}><PickPart lesson={lessonRoot} page={page} pick={pick} tried={tried} answer={reading.answer} onPress={at => {
+        playLessonSound('select', soundOn)
+        setPressed({ of: `${pageKey}-${hintAt}`, tried: [...tried, at] })
+      }} /></Suspense> : null}
       <SiteToaster lesson />
       <PenOnPhone open={askPen} onAnswer={yes => { setAskPen(false); if (yes) setSolvedBy('paper') }} />
       <MakeDefault open={askDefault} onAnswer={yes => { setAskDefault(false); if (yes) openOn('typed') }} />
       <div ref={frame} className={ended ? 'sx-lesson-frame sx-course-colors' : 'sx-lesson-frame'} style={ended ? colors : undefined}
-        data-holds={floats ? 'windows' : page?.kind === 'passage' ? 'passage' : undefined} data-book={lookBack.here.beside ? '' : undefined}>
+        data-holds={floats ? 'windows' : page?.kind === 'passage' ? 'passage' : page?.kind === 'write-code' ? 'code' : undefined} data-book={lookBack.here.beside ? '' : undefined}>
         {(ended || ready?.reading.phase === 'done') && <div className="sx-lesson-ground" hidden={!ended} />}
         {lookBack.here.beside}
         <div className="sx-lesson-stages">
@@ -578,7 +658,7 @@ export function LessonScreen({
         </div>
         {floats ? places[pageKey] && createPortal(
           <FootBar words={words} saying={saying} link={link} marks={tests[pageKey]?.marks ?? null} running={!!tests[pageKey]?.running}>{keys}</FootBar>, places[pageKey]) : (
-        <div className="sx-lesson-shelf" data-tone={words?.tone}>
+        <div className="sx-lesson-shelf" ref={shelf} data-tone={words?.tone} data-ends={handheld && !more ? '' : undefined}>
           {/* A new element for each thing said, so the rise plays again. */}
           {words ? <div className="sx-lesson-band" key={saying} /> : null}
           {ended && label !== backLabel ? (
@@ -590,7 +670,14 @@ export function LessonScreen({
           ) : (
             <Note words={words} saying={saying} link={link} />
           )}
-          <TurnFoot turn={turn} />
+          <TurnFoot turn={turn} bare />
+          {more && !words ? (
+            <button type="button" className="sx-lesson-down" aria-label="Go Down" data-testid="lesson-down" onClick={() => {
+              const page = frame.current?.querySelector('.sx-lesson-stage[data-stand=here]')
+              goesDown(page, (page?.clientHeight ?? 0) * 0.75)
+            }}><span><ArrowDown strokeWidth={2.4} aria-hidden="true" /></span></button>
+          ) : null}
+          {robot}
           {keys}
         </div>
         )}

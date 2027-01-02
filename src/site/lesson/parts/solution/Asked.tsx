@@ -1,14 +1,13 @@
 import { useMemo } from 'react'
 import type { SolutionInput } from '@syntax-platform/course/parts'
-import { workedSolution } from '@syntax-platform/course/parts'
 import { Rich } from '../core/Rich'
 import { MathsSet } from '../maths/MathsLine'
 import { mathsWords } from '../maths/maths'
-import { storyOf } from './facts'
+import { givenShown, storyOf } from './facts'
 
 /** The question and what is given, on a ground of their own. */
-export function Asked({ input, onPress }: { input: SolutionInput; onPress?: () => void }) {
-  const { given } = workedSolution(input)
+export function Asked({ input, over, onPress }: { input: SolutionInput; over: boolean; onPress?: () => void }) {
+  const given = givenShown(input, over)
   const story = useMemo(() => storyOf(input.prompt), [input.prompt])
   return (
     <>

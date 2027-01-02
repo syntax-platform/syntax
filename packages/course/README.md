@@ -20,7 +20,7 @@ An AI makes new pages only of the lesson types that are offered. `LESSON_TYPES` 
 
 An author never types the answer to a keypad or tiles question. They write the maths the answer must equal, or a line with spaces and tiles, and `work` (`@syntax-platform/course/work`, the only entry that loads the maths library; a server calls `work/apart`, which does it beside the server in threads) works the answer out and stores it in the page as `worked`. A page that was never worked out is refused by the checker, with the command to run. A `write-code` page is proved the same way: `work` runs the author's `solution` against the `tests` in an engine of its own ([how a proof is held in](#how-a-proof-is-held-in)) and refuses one that does not pass, one with a test nobody could pass, and one whose starting code already passes. The learner's browser and `work` run the same harness (`parts/code/harness.ts`), so a test means the same in both places.
 
-A note on code points at it by quoting it (`"on": "total += n"`) or by line number, never by counting characters. `placeNotes` finds the place, and the checker says when a quote is missing or appears more than once. The same notes work on a `read-code` page, on a code figure and in a `write-code` page.
+A note on code points at it by quoting it (`"on": "total += n"`) or by line number, never by counting characters. `placeNotes` finds the place, and the checker says when a quote is missing or appears more than once. The same notes work on a code figure and in a `write-code` page.
 
 The JSON Schema (`courseJsonSchema`) and the short and whole lesson types (`listLessonTypes`, `readLessonType`) come from those declarations.
 
@@ -79,14 +79,60 @@ picture and refuses a goal that nothing meets, a handle that moves nothing, and 
 of it by `drawingInWords`, read from the same schema. A later page can send `"like": 0` and only what changes; it is kept
 whole (`withPicturesLike`).
 
+A page can go on with the page before it: `"goesOn": true` takes that page's program or graph with its right answer in
+it, and the author writes only what is new. In a program `change` is a list of `{ line, to }` and `add` is lines at its
+end. On a graph `add` has `curves`, `points` and `shapes`. What is kept is a whole page without these three
+(`src/goes-on.ts`), and on the screen the same picture stays where it is while the rest changes
+(`src/site/lesson/screen/stays.ts`).
+
 A `text` page has a `body`, or two or three `parts` (`{ say, on?, nth? }`) that light what they speak of in the figure
 above. They come one after another with the lesson's own button; a last one without `on` comes with the one before it.
 A figure that can be lit has a line in `PARTS` (`src/figures/parts.ts`) with the names it has and how often each
 stands there, and its drawing is given `lit`. There are two. `program` is a small Python
 program that Syntax runs: beside words it stands as it does once it has run, with its values and its screen, and above a
 question it waits, and Check runs it, whatever the answer. In a `drawing`, `on` is words copied from it, or a value, which lights all that hangs on it.
-`work` runs a `run-code` page with every answer it offers: each must run to its end, and a mistake must print something
-else than the right answer.
+`work` runs the program of a `run-code` page. Without a hole it keeps the one line it prints as the answer, so an author
+never writes it. With holes it runs every answer that is offered: each must run to its end, and a mistake must print
+something else than the right answer.
+
+A robot reads out a page that asks nothing, an `introduction` or a `text`, just as it stands. There is no script beside a
+page: its own words have to be good enough to say. Over a question it is quiet. A word that guesses what the learner knows or
+how hard it is ("you know this already", "easy", "simply", "as always") is a fault wherever a page speaks
+([judged.ts](src/judged.ts)).
+
+A question may have `help`, the next small step for somebody who cannot begin. Nobody asks an AI for it.
+
+```json
+"help": { "step": "Count the songs between the brackets.", "point": "line 2" }
+```
+
+`point` is what the robot points at meanwhile: words of the page, `line 3`, `(2, 5)`, `graph`, `table` or `picture`.
+`pointsTo(page, point)` says what that names, and the checker and the lesson both ask it ([point.ts](src/point.ts)). The Hint
+button opens the help, and so does a press on the robot after a wrong answer. Without `pick`, the robot also says it by itself
+after a second wrong answer that was no guess (`isStuck`). Hints that a lesson type works out, or steps to a long task
+(`hints`), come after it. A page from before has a `hint` in its input, which the same button shows.
+
+`pick` in place of `point` lets the learner answer on the picture:
+
+```json
+"help": { "step": "Press the line that goes up by two each step.",
+  "pick": [{ "on": "blue line" }, { "on": "x axis", "say": "That one never goes up." }] }
+```
+
+Two to four parts light up and one is pressed. The right one is the one without a `say`. It is never marked, counted or saved. A
+part is a line of a program, a place on a graph, or a name from `partsOn(page)`. A graph's names come from `planeNames`
+([plot.ts](src/lesson-types/plot.ts)), and what draws a part says its name in `data-part`. What does not fit is left out, with a
+word on what stands there instead: it is never worth a lesson ([help.ts](src/help.ts)).
+
+While a page is read, the robot points at what its words name. On a graph that is read from the page, and no author writes it:
+"where the two lines meet" is their crossing, and there are the vertex, a root, where a line meets the y-axis, a point by its
+letter and a line by its colour or its equation ([graph-words.ts](src/graph-words.ts)). What is there twice is not pointed at.
+
+`pageAloud(page)` (`@syntax-platform/course/aloud`) is what is read when a page opens, and nothing on a question. `saidAt(moment, page, { reply, turn,
+stuck })` (`.../moments`) is what is said to an answer and at the end: a few words of Syntax's, then the page's own reply when it
+is 20 words or fewer. `momentOfAnswer(right, soFar)` says which of the `MOMENTS` an answer is ([moments.ts](src/moments.ts)).
+`allAloud` is every sentence a page can lead to, and the server makes exactly those ahead. Each sentence holds what is seen,
+what is said and the quiet after it (`rest`).
 
 An entry can also hold a goal-free `plot`, or an HTTPS `picture` with `alt`.
 Use `[[rise|change in height]]` to define a word.

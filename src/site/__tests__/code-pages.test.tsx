@@ -36,7 +36,7 @@ function open(kind: string, input: unknown = siteLessonTypes.get(kind)!.example)
   })
   if (!parsed.ok) throw new Error(parsed.errors.join(' '))
   const course = siteCourseFromDoc(parsed.course.doc, { author: '', quietLine: '', addedAt: 1 })
-  return render(<CourseRemakePage onBack={() => {}} courseId="code" lessonId="l" course={course} fullPrefs={{ drawMode: false, working: 'paper', showPlan: false, showHints: true }} onNavigate={vi.fn()} />)
+  return render(<CourseRemakePage onBack={() => {}} courseId="code" lessonId="l" course={course} fullPrefs={{ drawMode: false, working: 'paper', showPlan: false, showHints: true, robot: 'talks', pace: '1' }} onNavigate={vi.fn()} />)
 }
 
 describe('code in lines', () => {
@@ -204,6 +204,76 @@ describe('code with one button', () => {
     expect(verdict()).toBeFalsy()
     expect(screen.getByTestId('page-lesson-remake').textContent).not.toContain("That Isn't Counted")
     expect(screen.getByTestId('lesson-action').textContent).toBe('Run')
+  })
+
+  describe('a program that asks', () => {
+    const LOGIN = { prompt: 'Say whether the password is right.', language: 'python', code: 'typed = input("Password? ")', solution: 'typed = input("Password? ")\nprint("Welcome")', tests: [{ types: ['1234'], prints: 'Welcome' }], why: 'It answers.' }
+    const openLogin = () => {
+      const worked = checkCode(LOGIN)
+      if (!worked.ok) throw new Error(worked.fixes.join(' '))
+      open('write-code', worked.input)
+    }
+    const label = () => screen.getByTestId('lesson-action').textContent
+    const answer = (line: string) => act(async () => {
+      const field = screen.getByTestId('code-ask') as HTMLInputElement
+      fireEvent.change(field, { target: { value: line } })
+      fireEvent.submit(field.closest('form')!)
+    })
+    beforeEach(() => {
+      ran.mockReset()
+      ran.mockImplementation((task, code) => {
+        const typed = task.tests[0]!.types ?? []
+        const says = code.includes('Welcome') ? 'Welcome' : 'Hm'
+        const waits = !typed.length
+        return { code, right: says === 'Welcome', note: 'Greet them.', passed: 0, more: false, printed: waits ? ['Password? '] : [`Password? ${typed[0]}`, says],
+          stopped: waits ? { name: 'EOFError', message: '', line: 1 } : null,
+          tests: [{ ok: says === 'Welcome', got: null, wanted: null, type: null, printed: says, stopped: null }] }
+      })
+    })
+
+    it('is run for the learner, who types its answers, and is then checked with its own', async () => {
+      openLogin()
+      await write(LOGIN.solution)
+      expect(label()).toBe('Run')
+      await run()
+      expect((await screen.findByTestId('code-ask')).getAttribute('aria-label')).toBe('Password?')
+      expect(verdict()).toBeFalsy()
+      await answer('opensesame')
+      expect(output()).toContain('Password? opensesame\nWelcome')
+      expect(ran.mock.calls.every(([task]) => !task.tests[0]!.prints)).toBe(true)
+      expect(label()).toBe('Check')
+      await run()
+      expect(verdict()).toBe('right')
+      expect(ran.mock.lastCall![0].tests).toEqual(LOGIN.tests)
+      expect(output()).toContain('opensesame')
+    })
+
+    it('shows what the check got when it is wrong, and runs for the learner again', async () => {
+      openLogin()
+      await write('typed = input("Password? ")\nprint("Hm")')
+      await run()
+      await screen.findByTestId('code-ask')
+      await run()
+      expect(verdict()).toBe('wrong')
+      expect(output()).toContain('You gotHmIt should beWelcome')
+      expect(label()).toBe('Run')
+      await run()
+      expect(await screen.findByTestId('code-ask')).toBeTruthy()
+      expect(verdict()).toBeFalsy()
+    })
+
+    it('is only run while it is as it was given, and after every change', async () => {
+      openLogin()
+      await screen.findByTestId('code-input')
+      await run()
+      await screen.findByTestId('code-ask')
+      expect(label()).toBe('Run')
+      await write(LOGIN.solution)
+      await run()
+      expect(label()).toBe('Check')
+      await write(`${LOGIN.solution}\n`)
+      expect(label()).toBe('Run')
+    })
   })
 
   it('stays up when lines are taken away after Python stopped on a late one', async () => {

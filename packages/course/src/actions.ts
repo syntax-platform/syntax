@@ -194,6 +194,8 @@ export const ACTIONS = {
         run: z.object({ state: z.enum(JOB_STATES), aiName: z.string().nullable() }).nullable().describe('The newest AI run on it.'),
         maker: MakerShape.nullable().describe('The account the course belongs to. Null until its owner chooses a maker name.'),
       })),
+      unfinished: z.array(z.object({ courseId: z.string(), name: z.string(), lessonId: z.string(), next: z.string() })).optional()
+        .describe('Courses planned in a chat that stopped before a lesson was saved, with how to go on.'),
     }),
   },
   read_course: {
@@ -237,7 +239,7 @@ export const ACTIONS = {
   },
   read_lesson_types: {
     ...ROUTES.read_lesson_types, gate: 'anyone',
-    input: z.object({ types: z.string().min(1).describe('One, like "read-code". Several, with commas, come in short.') }),
+    input: z.object({ types: z.string().min(1).describe('One, like "run-code". Several, with commas, come in short.') }),
     answer: z.object({
       version: z.string(), kind: z.string(), purpose: z.string(), task: z.string(),
       input: z.unknown(), answer: z.unknown().optional(), example: z.unknown(), advice: z.unknown(),
@@ -265,6 +267,7 @@ export const ACTIONS = {
       courseId: z.string().min(1).max(64).describe('From plan_course.'),
       lessonId: z.string().min(1).max(64).describe('From the last answer.'),
       pages: z.unknown().optional().describe('Pages in order.'),
+      explained: z.unknown().optional().describe('Only for a second look: each explanation said again, as "page".'),
       words: z.array(PlannedWord).max(12).optional().describe('New words this lesson explains that the plan did not have.'),
     }),
     answer: z.object({ courseId: z.string(), version: Version, nextLessonId: z.string().nullable(), nextUnit: z.string().optional(), text: z.string(), change: Change.optional() }),
@@ -445,8 +448,8 @@ const INPUT = 'What read_lesson_types says it takes.'
 /** The limits a small AI needs stay; what says nothing (a length of at least 1, the largest whole number) goes. */
 function short({ zodSchema, jsonSchema, path }: { zodSchema: unknown; jsonSchema: Record<string, unknown>; path: (string | number)[] }) {
   if (jsonSchema.minLength === 1) delete jsonSchema.minLength
-  // Ids are copied from an answer, and nobody counts to 40: the refusal says it when it happens.
-  if (Number(jsonSchema.maxLength) <= 80) delete jsonSchema.maxLength
+  // Ids are copied from an answer, and nobody counts letters in a line of a plan: the refusal says it when it happens.
+  if (Number(jsonSchema.maxLength) <= 300) delete jsonSchema.maxLength
   delete jsonSchema.maxItems
   delete jsonSchema.default
   if (jsonSchema.maximum === Number.MAX_SAFE_INTEGER) delete jsonSchema.maximum
@@ -494,6 +497,7 @@ export function inputJsonSchema(name: ActionName): Record<string, unknown> {
   }
   if (name === 'check_course') properties.course = { type: 'object', description: 'A whole course, as create_course takes it.' }
   // A request can resume a saved plan with the course id alone.
-  const required = [...(schema.required ?? []), ...['ops', 'course', 'pages'].filter(key => key in properties)]
+  // A second look sends "explained" in place of the pages.
+  const required = [...(schema.required ?? []), ...['ops', 'course', ...(name === 'write_lesson' ? [] : ['pages'])].filter(key => key in properties)]
   return { ...schema, properties, required }
 }

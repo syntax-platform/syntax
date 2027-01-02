@@ -38,11 +38,8 @@ export const LESSON_TYPES: Readonly<Record<string, Line>> = {
   workspace: { offered: true, for: {
     coding: 'write a whole program of their own; the page is the whole lesson',
   } },
-  'read-code': { offered: true, for: {
-    coding: 'step through a program and see what each line does',
-  } },
-  'run-code': { offered: true, makes: { what: 'for a program they finish and watch', how: 'run' }, for: {
-    coding: 'fill the hole in a program, then watch it run',
+  'run-code': { offered: true, makes: { what: 'for what a program prints', how: 'typed' }, for: {
+    coding: 'type what a program prints, or fill its hole, and watch it run',
   } },
   'write-code': { offered: true, makes: { what: 'for a program', how: 'typed' }, for: {
     coding: 'write a few lines and test them',
@@ -59,7 +56,6 @@ export const LESSON_TYPES: Readonly<Record<string, Line>> = {
     any: 'type a number they worked out on paper',
     maths: 'work out a length, an angle or a root on paper, and type it',
     science: 'work out a measured amount on paper, like a speed, and type it',
-    coding: 'type what the program prints',
   } },
   solution: { offered: true, makes: { what: 'for a question worked out line by line', how: 'worked out line by line' }, for: {
     maths: 'solve an equation or a word problem line by line, as on paper',
@@ -110,6 +106,9 @@ export const LESSON_TYPES: Readonly<Record<string, Line>> = {
   } },
 
   // Read
+  introduction: { offered: true, for: {
+    any: 'open the course: what it is about, and what they will be able to do',
+  } },
   text: { offered: true, for: {
     any: 'say why it is so',
     maths: 'say why the method works',
@@ -122,6 +121,7 @@ export const LESSON_TYPES: Readonly<Record<string, Line>> = {
   } },
 
   // Ended
+  'read-code': { ended: 'A program is read, and nothing is worked out.', instead: 'run-code, which asks what it prints, or text with the program beside the words' },
   'take-hold': { ended: 'A picture is pulled until it fits.', instead: 'keypad, with a figure in the question' },
   'move-shape': { ended: 'A shape is moved until it fits.', instead: 'keypad, with a figure in the question' },
   'change-and-see': { ended: 'Sliders are moved until the goal is met.', instead: 'keypad for the number that meets the goal' },

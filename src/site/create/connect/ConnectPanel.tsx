@@ -7,7 +7,7 @@ import { CONNECT_AIS, connectPath, type ConnectAi } from '../createPlace'
 import { goBack, type NavigateOptions } from '../../shell/place'
 import { StepSwap } from '../../ui/motion/StepSwap'
 import { quietFocus } from '../../ui/quietFocus'
-import { CONNECT_ROUTES, claudeCodeCommand, claudeConnectHref, mcpAddress } from './routes'
+import { CONNECT_ROUTES, claudeCodeCommand, claudeConnectHref, geminiConnectHref, mcpAddress } from './routes'
 
 export const CONNECT_TITLE = 'How to Connect Your AI'
 
@@ -134,7 +134,7 @@ function Route({ ai }: { ai: ConnectAi }) {
   }
 
   const isClaude = ai === 'claude'
-  const openHref = isClaude ? claudeConnectHref(link) : route.openHref
+  const openHref = isClaude ? claudeConnectHref(link) : ai === 'gemini' ? geminiConnectHref(link) : route.openHref
 
   const rules = <p className="sx-connect-rules">{route.rules}</p>
   const wait = (

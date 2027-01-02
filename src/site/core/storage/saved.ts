@@ -87,6 +87,7 @@ export const SAVED: readonly Saved[] = [
   { key: 'syntax.v3.student.v1', group: 'device' },
   // This tab only: the page as it was left, for the first frame of a refresh, and what was open on it.
   { key: 'syntax.still.v1', group: 'device' },
+  { key: 'syntax.boot.again.v1', group: 'device' },
   { key: 'syntax.kept.v1', group: 'device' },
   { key: 'syntax.whats-new.seen.v1', group: 'device' },
   // Problem reports that could not be sent yet. They hold nothing personal.

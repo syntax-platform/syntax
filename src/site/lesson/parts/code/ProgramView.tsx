@@ -1,12 +1,11 @@
 // A program that is shown. Beside words it is only read, and the lines that are spoken of are lit. Above a question it
 // waits, and Check runs it.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
-import { RotateCcw } from 'lucide-react'
 import { linesOfPart, type PartName, type ProgramFigure } from '@syntax-platform/course'
 import { logWarn } from '../../../core/log'
 import type { PageContext } from '../../../course/pageTypes'
-import { isMiddle, replayOf, type Replay } from './replay'
-import { Console, Output, Program } from './Console'
+import { isMiddle, replayOf, turnsOf, type Replay } from './replay'
+import { Again, Console, Output, Program, sized, TurnTable } from './Console'
 import { usePlayback } from './usePlayback'
 
 const NONE: never[] = []
@@ -30,14 +29,12 @@ function useHere(root: RefObject<HTMLElement | null>) {
 export function ProgramView({ figure, lit }: { figure: ProgramFigure; lit?: PartName | null }) {
   const input = useMemo(() => ({ language: figure.language, code: figure.code, holes: [] }), [figure.language, figure.code])
   return (
-    <div className="sx-run-still" data-testid="program">
+    <div className="sx-run" style={sized(figure.code)} data-testid="program">
       <Console><Program input={input} put={NONE} about={lit ? linesOfPart(figure.code, lit) : NONE} /></Console>
     </div>
   )
 }
 
-/** The empty screen has one height for every program, so it gives nothing away and nothing moves when it fills. */
-const SCREEN = 3
 /** How long Check waits for a program that is still on its way. After that the answer is judged, and it runs when it comes. */
 const LATEST = 1500
 
@@ -100,13 +97,15 @@ export function AskedProgram({ figure, context }: { figure: ProgramFigure; conte
   const over = !!shown && (!playing || at >= frames.length)
   const frame = shown ? (over ? frames.at(-1) : frames[at]) : undefined
   const printed = frame?.printed ?? []
+  const turns = useMemo(() => (shown ? turnsOf(shown) : null), [shown])
   const sweep = !!shown && !over && isMiddle(shown, at)
   return (
-    <div ref={root} className="sx-run-asked" data-testid="program">
-      <Console output={
-        <Output open printed={printed} rows={SCREEN} said={shown ? null : !judged ? 'Press Check to run it' : failed ? 'The program could not run. Check your connection.' : null}
-          action={over && judged ? <button type="button" className="sx-output-again" aria-label="Run Again" data-testid="run-again" onClick={() => void run(replay)}><RotateCcw aria-hidden="true" /></button> : null} />
-      }>
+    <div ref={root} className="sx-run" style={sized(code)} data-testid="program">
+      <Console output={shown || (judged && failed) ? (
+        <Output printed={printed} rows={frames.at(-1)?.printed.length} said={shown ? null : 'The program could not run. Check your connection.'} turns={turns && <TurnTable turns={turns} at={over ? frames.length : at} />}>
+          {shown && judged ? <Again off={playing} onRun={() => void run(replay)} /> : null}
+        </Output>
+      ) : null}>
         <Program input={input} put={NONE} running={!!shown && !over} line={frame && !over ? frame.line : null} band={sweep ? shown.inside : null} />
       </Console>
       <p className="sx-sr" role="status">{over && judged ? `The program printed ${printed.join(', ') || 'nothing'}.` : ''}</p>

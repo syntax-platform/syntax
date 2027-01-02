@@ -2,9 +2,10 @@
 // Every user-scoped table references users(id) with explicit delete behavior, learner state is
 // normalized into per-user tables ready for row-level sync, and all timestamps use timestamptz.
 import { sql } from 'drizzle-orm'
-import { boolean, check, date, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, type AnyPgColumn } from 'drizzle-orm/pg-core'
+import { bigserial, boolean, check, customType, date, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, type AnyPgColumn } from 'drizzle-orm/pg-core'
 import type { CourseDoc, OpCall } from '@syntax-platform/course'
 import type { Plan } from '@syntax-platform/course/plan'
+import type { TrailEvent } from '@syntax-platform/course/trail'
 
 export type UserRole = 'learner' | 'admin'
 export type LibrarySource = 'official' | 'community' | 'authored' | 'file'
@@ -17,6 +18,8 @@ const oneOf = (name: string, column: AnyPgColumn, words: readonly string[]) =>
   check(name, sql`${column} in (${sql.raw(words.map(word => `'${word}'`).join(', '))})`)
 /** A word out of a stored course, kept by Postgres in a column of its own so that no list has to open the whole course. */
 const fromCourse = (field: string) => sql.raw(`"document" ->> '${field}'`)
+
+const bytes = customType<{ data: Buffer }>({ dataType: () => 'bytea', fromDriver: value => Buffer.from(value as Uint8Array) })
 
 export const users = pgTable(
   'users',
@@ -86,6 +89,23 @@ export const courses = pgTable(
   ],
 )
 
+/** The sound of a sentence (voice.ts), shared by all that say it. `id` is made from its words and the voice. Nobody's name
+ *  is on it, and one that nobody asks for any more is removed. */
+export const sounds = pgTable(
+  'sounds',
+  {
+    id: text('id').primaryKey(),
+    audio: bytes('audio').notNull(),
+    /** When each word begins and ends, in seconds. */
+    words: jsonb('words').$type<[number, number][]>().notNull(),
+    /** For 30 moments a second, how loud it is and how wide the mouth is, each from 0 to 9. */
+    mouth: text('mouth').notNull(),
+    /** To the day. */
+    askedAt: timestamp('asked_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+  },
+  table => [index('sounds_asked_at').on(table.askedAt)],
+)
+
 /** What an AI planned to teach before it wrote it. It has the id of the course, which is made with the first lesson. */
 export const coursePlans = pgTable(
   'course_plans',
@@ -98,6 +118,26 @@ export const coursePlans = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull(),
   },
   table => [index('course_plans_owner').on(table.ownerId)],
+)
+
+/** How an AI made a course (trail.ts), a row for each thing that happened. Append-only, for its owner and admins alone. */
+export const courseTrail = pgTable(
+  'course_trail',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    /** The plan's id, which the course takes on. Null until a plan is kept. */
+    courseId: text('course_id'),
+    ownerId: text('owner_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    /** Only while there is no courseId: whose plan it was. */
+    connectionId: text('connection_id'),
+    ai: text('ai'),
+    guidance: text('guidance'),
+    entry: jsonb('entry').$type<TrailEvent>().notNull(),
+    /** Characters of `entry`. */
+    size: integer('size').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull(),
+  },
+  table => [index('course_trail_course').on(table.courseId, table.id), index('course_trail_connection').on(table.connectionId), index('course_trail_owner').on(table.ownerId)],
 )
 
 export const releases = pgTable(

@@ -72,8 +72,9 @@
   --from: -18px;
 }
 @keyframes sx-pt-in {
+  /* The tab before it is gone at once, so the new one is there to be seen from the first picture. */
   from {
-    opacity: 0;
+    opacity: 0.4;
     transform: translateX(var(--from, 18px));
   }
 }

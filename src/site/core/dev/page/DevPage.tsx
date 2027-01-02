@@ -60,11 +60,14 @@ export default function DevPage({ path, place, onNavigate, onLeave }: { path: st
     onNavigate(to, options)
     window.setTimeout(() => window.scrollTo({ top: 0 }))
   }, [path, onNavigate])
-  const toList = () => {
-    onNavigate(home)
-    window.setTimeout(() => window.scrollTo({ top: depths.current.get(home) ?? 0 }))
+  const course = place.made ? path.replace(/\/made\/?$/, '') : null
+  const stepBack = () => {
+    const to = course ?? home
+    onNavigate(to)
+    window.setTimeout(() => window.scrollTo({ top: depths.current.get(to) ?? 0 }))
   }
-  usePageEscape(inside ? toList : onLeave)
+  const back = inside || course
+  usePageEscape(back ? stepBack : onLeave)
   const shared = useMemo(() => ({ path, wide, go }), [path, wide, go])
 
   return (
@@ -72,8 +75,8 @@ export default function DevPage({ path, place, onNavigate, onLeave }: { path: st
       <div className="dv" data-testid="page-dev" data-dev-page="syntax-dev-page">
         <a href="#dev-content" className="sx-skip-link">Skip to content</a>
         <header className="dv-bar">
-          <button type="button" className="sx-back dv-leave" data-testid="dev-leave" title={inside ? undefined : 'Leave Dev (Ctrl .)'} onClick={inside ? toList : onLeave}>
-            <BackDrawing />{inside ? label : 'Leave'}
+          <button type="button" className="sx-back dv-leave" data-testid="dev-leave" title={back ? undefined : 'Leave Dev (Ctrl .)'} onClick={back ? stepBack : onLeave}>
+            <BackDrawing />{course ? 'Course' : inside ? label : 'Leave'}
           </button>
           {!wide && !inside && <span className="dv-bar-name" aria-hidden="true">{label}</span>}
           <button type="button" className="dv-find" aria-label="Search" title="Search (⌘K)" data-testid="dev-find" onClick={() => setFinding(true)}>
@@ -101,7 +104,7 @@ export default function DevPage({ path, place, onNavigate, onLeave }: { path: st
               <div className="dv-place" key={place.tab}>
                 {place.tab === 'overview' && <Overview />}
                 {place.tab === 'states' && <States group={place.id} />}
-                {place.tab === 'courses' && <Courses id={place.id} />}
+                {place.tab === 'courses' && <Courses id={place.id} made={place.made === true} />}
                 {place.tab === 'setup' && <Setup id={place.id} />}
                 {place.tab === 'logs' && <LogView openId={place.id} onOpen={id => go(id ? `/dev/logs/${id}` : '/dev/logs', { replace: wide })} />}
               </div>

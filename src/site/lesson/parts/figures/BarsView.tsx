@@ -41,7 +41,7 @@ export function BarsView({ figure, said = null, look = 'asking', may = [], past 
   const box = (from: number, to: number) => ({ '--from': from / reach, '--part': (to - from) / reach }) as CSSProperties
 
   return (
-    <figure className="sx-figure sx-figure-bars" data-testid="bars" data-look={asking && past !== null ? 'past' : look} data-pick={answers ? '' : undefined}>
+    <figure className="sx-figure sx-figure-bars" data-picture data-testid="bars" data-look={asking && past !== null ? 'past' : look} data-pick={answers ? '' : undefined}>
       <span className="sx-sr" role="img" aria-label={figureInWords(figure)} />
       <span className="sx-sr" role="status">{asking || shown === null ? '' : claimInWords(shown, bars)}</span>
       <div className="sx-figure-plot" aria-hidden={answers ? undefined : true}>

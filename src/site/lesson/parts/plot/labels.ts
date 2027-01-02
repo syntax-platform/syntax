@@ -49,6 +49,11 @@ export const around = (x: number, y: number, far: number): Spot[] => [
   { x: x - far * 0.78, y: y + far * 0.78, anchor: 'end', cost: 5 },
 ]
 
+const TURNS = [90, 50, 130, 0, 180, 25, 155, -50, -130, -25, -155, -90].map(turn => [Math.cos((turn * Math.PI) / 180), Math.sin((turn * Math.PI) / 180)] as const)
+/** More places round a point and further out, so a name finds the gap between two lines that meet near it. */
+export const allAround = (x: number, y: number, far: number): Spot[] => [1, 1.3, 1.7].flatMap((more, ring) => TURNS.map(([across, up], i): Spot => (
+  { x: x + across * far * more, y: y - up * far * more, anchor: Math.abs(across) < 0.3 ? 'middle' : across > 0 ? 'start' : 'end', cost: ring * 7 + i * 0.6 })))
+
 const gapTo = (box: Box, { x, y }: { x: number; y: number }) => Math.hypot(Math.max(box.x1 - x, 0, x - box.x2), Math.max(box.y1 - y, 0, y - box.y2))
 
 /** Under this a label only comes near something, and lies over nothing. */
@@ -67,6 +72,20 @@ export function folded(words: string, ending: string, longest: string, size: num
     .map((_, i) => [parts.slice(0, i + 1).join(' '), parts.slice(i + 1).join(' ')] as const)
     .map(([first, second]) => ({ lines: [first, second + ending], wide: Math.max(widthOf(first, size), widthOf(second + longest, size)) }))
     .reduce((one, other) => (other.wide < one.wide ? other : one)).lines
+}
+
+/** The same, where the last `even` labels matter alike: when one of them finds no clear place they are put in the other way
+ *  round, and the way that leaves fewer of them over something stays. */
+export function placeEvenly(labels: Label[], even: number, blots: Blot[], edge: Box, kept: Map<string, number>): Record<string, Placed> {
+  const last = labels.slice(labels.length - even)
+  const crowded = (placed: Record<string, Placed>) => last.filter(({ id }) => placed[id]!.crowded).length
+  const back = new Map(kept)
+  const first = placeLabels(labels, blots, edge, kept)
+  if (even < 2 || !crowded(first)) return first
+  const other = placeLabels([...labels.slice(0, labels.length - even), ...[...last].reverse()], blots, edge, back)
+  if (crowded(other) >= crowded(first)) return first
+  for (const [id, index] of back) kept.set(id, index)
+  return other
 }
 
 /** The best spot for each label, in order. `kept` holds what each had, so a name moves only for a good reason. */

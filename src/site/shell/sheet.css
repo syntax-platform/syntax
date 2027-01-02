@@ -160,6 +160,17 @@ html[data-sheet-moves] .sx-shell .sx-shell-start:not([data-at='closed']) {
   transition: transform var(--sheet);
 }
 
+/* The ground that goes lies over the one that stays, and what stands on the one that stays lies over both, or it would only
+   be seen once the other has gone. */
+html[data-sheet-moves] .sx-shell:not([data-place='home']) .sx-shell-start:is([data-at='place'], [data-at='page']):not([data-home='closed']) {
+  z-index: auto;
+}
+
+html[data-sheet-moves] .sx-shell:not([data-place='home']) .sx-shell-start:is([data-at='place'], [data-at='page']):not([data-home='closed']) > :where(.sx-shell-mark, .sx-shell-name) {
+  position: relative;
+  z-index: 2;
+}
+
 /* What goes is gone before what comes is there. */
 html[data-sheet-moves] .sx-shell .sx-shell-start > :where(.sx-shell-mark, .sx-shell-name, .sx-shell-word) {
   transition: opacity 110ms;

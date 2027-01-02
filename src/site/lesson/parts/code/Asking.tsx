@@ -1,44 +1,45 @@
 // A program that asks, played for real: it stops at each question until the learner types an answer. Python cannot
 // wait in here, so it runs again from the start with every answer so far. The same seed keeps chance the same.
-import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { CornerDownLeft } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { stoppedInWords, type CodeRun } from '@syntax-platform/course/parts/code/run'
 import { Rich } from '../core/Rich'
+import { Asks } from './Asks'
 import { bringIn } from './bringIn'
+import { byThumb } from './pieces'
+import { asksSomething } from './runnable'
 
 const MOST_ANSWERS = 60
+const newGame = () => ({ typed: [] as readonly string[], seed: Math.random() * 2 ** 32 >>> 0 })
 
-export function Asking({ code, focus }: { code: string; focus?: boolean }) {
-  const [typed, setTyped] = useState<readonly string[]>([])
+/** `onRun` hears what each run came to, and null where it could not be run. */
+export function Asking({ code, focus, onRun }: { code: string; focus?: boolean; onRun?(run: CodeRun | null): void }) {
+  const [{ typed, seed }, setGame] = useState(newGame)
   const [run, setRun] = useState<CodeRun | null>(null)
   const [failed, setFailed] = useState(false)
-  const [seed] = useState(() => Math.random() * 2 ** 32 >>> 0)
   const field = useRef<HTMLInputElement>(null)
-  const again = useRef<HTMLButtonElement>(null)
   const end = useRef<HTMLSpanElement>(null)
-  /** Only someone who is playing gets the keyboard. */
-  const playing = useRef(focus)
+  /** Only someone who is playing gets the keyboard, and on a phone only once they have begun to type. */
+  const playing = useRef(focus && !byThumb())
+  const moved = useRef(focus)
+  const hear = useRef(onRun)
+  hear.current = onRun
   useEffect(() => {
     let gone = false
     import('./runner')
       .then(({ runCode }) => runCode({ language: 'python', tests: [{ types: typed }], seed }, code))
-      .then(done => { if (!gone) setRun(done) }, () => { if (!gone) setFailed(true) })
+      .then(done => { if (gone) return; setRun(done); hear.current?.(done) }, () => { if (gone) return; setFailed(true); hear.current?.(null) })
     return () => { gone = true }
   }, [code, typed, seed])
   const asks = run?.stopped?.name === 'EOFError' && typed.length < MOST_ANSWERS
   useEffect(() => {
-    if (!run) return
-    if (!playing.current) return
-    (asks ? field.current : again.current)?.focus({ preventScroll: true })
+    if (!run || !moved.current) return
+    if (playing.current) field.current?.focus({ preventScroll: true })
     bringIn(end.current)
-  }, [asks, run])
+  }, [run])
 
-  const answer = (event: FormEvent) => {
-    event.preventDefault()
-    const line = field.current!.value
-    field.current!.value = ''
-    playing.current = true
-    setTyped(all => [...all, line])
+  const answer = (line: string) => {
+    playing.current = moved.current = true
+    setGame(({ typed, seed }) => ({ typed: [...typed, line], seed }))
   }
   if (failed) return <p className="sx-code-end">The code could not be run. Check your connection, then try again.</p>
   if (!run) return <p className="sx-code-idle">Getting ready</p>
@@ -49,12 +50,9 @@ export function Asking({ code, focus }: { code: string; focus?: boolean }) {
     <>
       {said.length ? <pre>{said.join('\n')}</pre> : null}
       {asks ? (
-        <form className="sx-code-ask" onSubmit={answer}>
-          <label><span>{question}</span><input ref={field} aria-label={question.trim() || 'Your answer'} autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} enterKeyHint="send" maxLength={200} data-testid="code-ask" /></label>
-          <button type="submit" className="sx-code-plain" aria-label="Enter"><CornerDownLeft aria-hidden="true" /></button>
-        </form>
+        <Asks ref={field} question={question} onAnswer={answer} />
       ) : run.stopped ? <p className="sx-code-end"><Rich text={stoppedInWords(run.stopped, code, 'python')} /></p> : null}
-      {typed.length && !asks ? <button ref={again} type="button" className="sx-code-plain sx-code-again" onClick={() => setTyped([])}>Play Again</button> : null}
+      {!asks && asksSomething('python', code) ? <button type="button" className="sx-code-plain sx-code-again" onClick={() => { moved.current = true; playing.current = !byThumb(); setGame(newGame()) }}>Run Again</button> : null}
       <span ref={end} className="sx-code-ends" aria-hidden="true" />
     </>
   )

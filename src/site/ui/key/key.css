@@ -321,6 +321,9 @@
 :root[data-theme='dark'] .sx-key-piece[data-look='shown'] { --piece-half: color-mix(in srgb, var(--sx-again-fill) 45%, var(--sx-again-tint)); }
 .sx-key-piece[data-look='now'] { --piece-face: var(--sx-tile-face); --piece-fill: transparent; --piece-line: var(--sx-ink); --piece-side: var(--sx-ink); --piece-ink: var(--sx-ink); --round: 11px; flex-grow: 1.35; min-width: 28px; max-width: 92px; height: 34px; }
 
+/* A page that is looked at again, while the lesson waits at another. */
+.sx-key-piece[data-seen]::after { content: ''; position: absolute; left: 50%; bottom: -7px; width: 4px; height: 4px; margin-left: -2px; border-radius: 2px; background: var(--sx-ink); }
+
 .sx-key-pieces[data-size='many'] { --gap: 3px; --round: 6px; }
 .sx-key-pieces[data-size='many'] svg { width: 12px; height: 12px; stroke-width: 3.2; }
 /* Under 17 px a piece there is no room for a sign, so the fill speaks alone. */
@@ -363,6 +366,14 @@
   .sx-key-piece[data-look='now'] { height: 30px; }
   .sx-key-piece b { font-size: 13px; }
   .sx-key-marker { height: 32px; }
+  /* More pages than can be seen at once: each keeps its size and the row scrolls. What hops has room over it. */
+  .sx-key-pieces[data-size='scrolls'] { --gap: 4px; position: relative; justify-content: flex-start; height: 52px; margin-block: -10px; overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none; mask-image: linear-gradient(90deg, transparent, #000 var(--before, 0px), #000 calc(100% - var(--after, 0px)), transparent); }
+  .sx-key-pieces[data-size='scrolls']::-webkit-scrollbar { display: none; }
+  .sx-key-pieces[data-before] { --before: 28px; }
+  .sx-key-pieces[data-after] { --after: 28px; }
+  .sx-key-pieces[data-size='scrolls'] .sx-key-piece { flex: none; width: 26px; }
+  .sx-key-pieces[data-size='scrolls'] .sx-key-piece[data-look='now']:not([data-named]) { width: 46px; }
+  .sx-key-pieces[data-size='scrolls'] .sx-key-piece[data-named] { width: auto; }
   /* A whole stage is one piece, which fills as its pages are done. */
   .sx-key-pieces[data-stages] { --gap: 5px; }
   .sx-key-pieces[data-stages][data-size='tiny'] { --gap: 3px; }

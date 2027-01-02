@@ -1,4 +1,5 @@
-/* One press back to the Dev page, at the edge of whatever was opened there. */
+/* One press to the Dev page, at the edge of every page. It stands over the start-up S and the welcome too, and
+   on the Dev page only while the welcome plays over it. */
 .dv-tab {
   position: fixed;
   z-index: var(--sx-z-dev);
@@ -20,7 +21,13 @@
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
+.dv-tab[data-inside] { display: none; }
+#boot ~ .dv-tab[data-inside] { display: block; }
 .dv-tab:focus-visible { outline: 2px solid #59d6e8; outline-offset: 2px; }
+/* No wider than the room a page has at its side there, so it lies over no words. */
+@media (max-width: 639px) {
+  .dv-tab { width: 18px; font-size: 11px; line-height: 18px; border-radius: 0 9px 9px 0; }
+}
 @media (hover: hover) {
   .dv-tab:hover { background: #0f4c5b; }
 }

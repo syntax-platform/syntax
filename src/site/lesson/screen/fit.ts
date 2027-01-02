@@ -1,6 +1,6 @@
 // A page is as large as its room lets it be, and the tallest reply it can give has its place kept free from the start, so
 // nothing moves when one comes. What is pressed and dragged is as large as it can be (--fit), and a picture then takes all
-// that is left (--high). The question and what is under it are one group. On a computer it stands a little above the middle
+// that is left (--high). The question and what is under it are one group. On a computer it stands in the middle
 // of the room (--over-group), worked out here and never again while the learner works, and a short page is set a step
 // larger (data-roomy).
 import { useLayoutEffect, useRef, type RefObject } from 'react'
@@ -20,8 +20,8 @@ const SMALLEST = 160
 const UPRIGHT = 320
 /** On a phone a picture under this height is worth a smaller question, where that saves a line. */
 const SMALL_PICTURE = 260
-/** The share of the free room that stands over the group: a little less than under it, unless its style says otherwise (--over-share). */
-const OVER = 0.42
+/** A program's output opens under it, over nothing else, and has room for at least five lines. */
+const LEAST_OUTPUT = 236
 const STEPS = 8
 /** How many steps smaller a question may be (--less-asked, sizes.css). */
 const ASKED = 4
@@ -31,8 +31,40 @@ const HARDLY = 12
 const TIGHT = 10
 /** A computer's window this low has its picture beside the words, also where the page may scroll. */
 const LOW = 640
-const LEAST_LINES = 3
+/** A phone's page would rather scroll than show fewer lines of a program than this: a question may name one of them. */
+const LEAST_LINES = 7
+/** Answers under each other on a phone are as tall as the page has room for, up to this. */
+const ANSWER_MOST = 84
+/** How much larger a question over them may be (--more-asked), over how many lines at most, and from where on its short
+ *  answers are larger too. An answer is never as large as what was asked. */
+const MORE_ASKED = [5, 4, 3, 2]
+const MORE_LINES = 3
+const LARGER_ANSWERS = 3
 const CODE_AIR = 10
+/** A phone's page that is read and then answered is never drawn together more than this. It keeps its air and scrolls, and
+ *  an arrow leads down (LessonScreen). EASY is as full as it may look, LONG the size of one that scrolls. */
+const ANSWERED_UNDER = '.sx-page-choices, .sx-pad, .sx-code-edit'
+/** A program that is shown, with its output under it. */
+const PROGRAM = '.sx-run'
+/** What is handled while it is watched stays in one view, and what gives up lines of its own does that first. */
+const WATCHED = '.sx-plot-sliders, .sx-see-stage, .sx-see-one, .sx-console, .sx-passage-quote'
+const EASY = 2
+const LONG = 4
+/** The air under it there. A page that is too tall by no more than this gives it up, and does not scroll. */
+const LAST_AIR = 14
+/** How tall a graph is there. */
+const LONG_GRAPH = 290
+/** The least of a graph over keys. */
+const KEYS_GRAPH = 132
+/** What a page gives up so that the answers under its graph are in view, one after the other: its air, its size (--fit,
+ *  --tight) and the height of the graph, which at last is as low as one over keys. */
+const OVER_ANSWERS = [['airy', EASY, 250], ['', EASY, 200], ['', 0, 180], ['keyed', -2, 160], ['keyed', -6, 140], ['keyed', -TIGHT, KEYS_GRAPH]] as const
+/** A phone with its browser's bars is this low. There the graph gets every line a reply leaves over (plot.css). */
+const LOW_PHONE = 660
+/** A letter of maths makes its line this much taller. */
+const MATHS = 6
+/** A graph that a lesson goes on with. */
+const STILL = '.sx-plot-page .sx-plot[data-quiet]'
 /** What the bar, the frame and a reply of one line take from a computer's window, where sizes.css does not say. */
 const TAKEN = 374
 
@@ -51,11 +83,19 @@ const linesOf = (asked: HTMLElement) =>
   [...asked.querySelectorAll<HTMLElement>('.sx-page-prompt')].reduce((lines, words) => lines + Math.round(words.offsetHeight / parseFloat(getComputedStyle(words).lineHeight)), 0)
 
 /** The tallest replies, laid out unseen in the page's own stage (ReplyRuler): how much taller each makes the shelf. After
- *  `more` the learner goes on trying, and after `ended` there is nothing left to change. */
-function measureReply(stage: HTMLElement) {
+ *  `more` the learner goes on trying, and after `ended` there is nothing left to change. A lesson about one graph keeps that
+ *  graph where it is from page to page, so there each reply is taken to be as long as one can be before it is cut. */
+function measureReply(stage: HTMLElement, column: HTMLElement) {
   const [silent, ...notes] = stage.querySelectorAll<HTMLElement>(':scope > .sx-lesson-ruler > *')
   if (!silent || !notes.length || matchMedia(REPLY_BESIDE).matches) return null
-  const tallest = (ends: boolean) => Math.max(0, ...notes.filter(note => (note.dataset.tone !== 'wrong') === ends).map(note => note.offsetHeight - silent.offsetHeight))
+  const still = !(matchMedia(PHONE).matches && window.innerHeight < LOW_PHONE) && column.querySelector(STILL) !== null
+  const heightOf = (note: HTMLElement) => {
+    const body = still ? note.querySelector<HTMLElement>('.sx-lesson-said-body') : null
+    if (!body) return note.offsetHeight
+    const lines = parseInt(getComputedStyle(note).getPropertyValue('--lines')) || 2
+    return Math.round(note.getBoundingClientRect().height - body.getBoundingClientRect().height + lines * parseFloat(getComputedStyle(body).lineHeight)) + MATHS
+  }
+  const tallest = (ends: boolean) => Math.max(0, ...notes.filter(note => still || (note.dataset.tone !== 'wrong') === ends).map(note => heightOf(note) - silent.offsetHeight))
   return { silent: silent.offsetHeight, more: tallest(false), ended: tallest(true) }
 }
 
@@ -66,13 +106,15 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
   else column.removeAttribute('data-full')
   column.style.setProperty('--lines', String(lines))
   column.removeAttribute('data-roomy')
+  column.removeAttribute('data-airy')
+  column.toggleAttribute('data-keyed', column.querySelector('.sx-pad') !== null)
   // A workspace is as tall as its stage, and its own parts scroll.
   if (column.querySelector('.sx-work')) return
   const { style } = column
   const phone = matchMedia(PHONE).matches
   stage.style.removeProperty('--kept')
-  for (const name of ['--fit', '--tight', '--taken', '--high', '--over-group', '--code-most', '--too-much', '--less-asked']) style.removeProperty(name)
-  const measured = measureReply(stage)
+  for (const name of ['--fit', '--tight', '--taken', '--high', '--over-group', '--under-program', '--code-most', '--too-much', '--less-asked', '--more-asked', '--last-air', '--answer-row', '--answer-large', '--answer-rows']) style.removeProperty(name)
+  const measured = measureReply(stage, column)
   // Before anything can be checked there is no reply to keep a place for.
   const reply = measured && column.querySelector('[data-unasked]') ? { ...measured, more: 0, ended: 0 } : measured
   const note = stage.hasAttribute('data-said') ? stage.closest('.sx-lesson-frame')?.querySelector<HTMLElement>('.sx-lesson-shelf > .sx-lesson-note') : null
@@ -95,7 +137,7 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
   /** One that takes the height it is given. A line that lies has its own. */
   const view = seen?.dataset.low === 'lies' ? null : seen
   /** On a phone a picture gets the place of the reply, which lies over the used keys under it. */
-  const used = phone && (seen || column.querySelector('.sx-page-read, .sx-code-edit, .sx-order > .sx-code-room, .sx-clues')) ? column.querySelector<HTMLElement>(USED) : null
+  const used = phone && (seen || column.querySelector('.sx-page-read, .sx-run, .sx-code-edit, .sx-order > .sx-code-room, .sx-clues')) ? column.querySelector<HTMLElement>(USED) : null
   const leftNow = () => Math.min(whole, roomNow() + (used ? coverable(used) : 0)) - column.offsetHeight
   const asks = (less: number) => style.setProperty('--less-asked', String(less))
   const leftAt = (step: number) => {
@@ -121,11 +163,70 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
     }
     left = leftAt(step)
   }
+  const stack = phone && !view ? column.querySelector<HTMLElement>('.sx-page-choices[data-fills]') : null
+  if (stack) stack.dataset.in = '1'
   asks(0)
   search()
-  // Drawn together and still too tall: what a program prints goes into the bar over it, a phone's page quotes less of its
+  // On the lowest phones short answers stand side by side after all, before a reply would push the question away.
+  if (left < 0 && stack?.dataset.across) {
+    stack.dataset.in = stack.dataset.across
+    search()
+  }
+  /** Code that is written grows as far as the page has room for, and then scrolls in its box. The rest is the reply's. */
+  const finish = () => {
+    const code = phone ? column.querySelector<HTMLElement>('.sx-code-edit > :first-child') : null
+    if (code) {
+      const line = parseFloat(getComputedStyle(code.querySelector('.cm-scroller, .sx-code-body') ?? code).lineHeight) || 26
+      const rows = Math.max(LEAST_LINES, Math.floor((code.offsetHeight + leftNow() - CODE_AIR) / line))
+      // Half a line more says that the rest is under it.
+      if (rows * line + 2 * CODE_AIR < code.scrollHeight) style.setProperty('--code-most', `${(rows + 0.5) * line + CODE_AIR}px`)
+    }
+    if (!reply) return
+    const spare = Math.max(0, whole - column.offsetHeight)
+    stage.style.setProperty('--kept', `${Math.min(Math.max(reply.more, reply.ended), spare)}px`)
+  }
+  const graph = phone ? column.querySelector('.sx-lesson-view > .sx-plot-picture') : null
+  const keyed = graph !== null && column.querySelector('.sx-pad') !== null
+  if (phone && (step < EASY || (keyed && window.innerHeight < LOW_PHONE)) && column.querySelector(ANSWERED_UNDER) && !column.querySelector(WATCHED)) {
+    column.setAttribute('data-airy', '')
+    asks(0)
+    const over = (size: number, high: number) => {
+      leftAt(size)
+      if (graph) style.setProperty('--high', `${high}px`)
+      return column.offsetHeight - whole
+    }
+    const most = LONG_GRAPH
+    // A graph over keys gives way to them, so that what is read, looked at and pressed is in one view.
+    if (keyed) {
+      column.removeAttribute('data-airy')
+      for (let less = 0; less <= ASKED; less += 2) {
+        asks(less)
+        for (let size = 0; size >= -TIGHT; size -= 2) {
+          if (over(size, KEYS_GRAPH) > 0) continue
+          style.setProperty('--high', `${Math.min(most, KEYS_GRAPH + whole - column.offsetHeight)}px`)
+          return finish()
+        }
+      }
+      asks(0)
+      column.removeAttribute('data-keyed')
+      column.setAttribute('data-airy', '')
+    }
+    const fits = graph ? OVER_ANSWERS.some(([as, size, high]) => {
+      column.toggleAttribute('data-airy', as === 'airy')
+      column.toggleAttribute('data-keyed', as === 'keyed')
+      return over(size, high) <= 0
+    }) : over(EASY, 0) <= 0
+    if (!fits) {
+      column.setAttribute('data-airy', '')
+      column.removeAttribute('data-keyed')
+      const more = over(LONG, most)
+      if (more > 0 && more <= LAST_AIR) style.setProperty('--last-air', `${LAST_AIR - more}px`)
+    } else if (graph) style.setProperty('--high', `${Math.min(most, Math.floor(graph.parentElement!.offsetHeight + whole - column.offsetHeight))}px`)
+    return finish()
+  }
+  // Drawn together and still too tall: a phone's page quotes less of its
   // passage and then of its long answers, and what stands has its number and its name on one line.
-  if (left < 0 && lines !== 1 && phone && column.querySelector('.sx-console, .sx-passage-quote, .sx-see-stage, .sx-see-one')) return fitPage(stage, column, false, lines ? lines - 1 : 3)
+  if (left < 0 && lines !== 1 && phone && column.querySelector('.sx-passage-quote, .sx-see-stage, .sx-see-one')) return fitPage(stage, column, false, lines ? lines - 1 : 3)
   // Room that is only kept for a longer note is no reason to scroll.
   if (left < 0 && column.querySelector('.sx-code-spare')) {
     style.setProperty('--too-much', `${-left}px`)
@@ -180,27 +281,40 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
     if (view) style.setProperty('--high', `${UPRIGHT}px`)
     left = leftNow()
   }
-  // One column while its picture is large enough to be the question. Else the picture gets the whole height, beside the words.
+  // A program stands beside what is asked about it. Another page is one column while its picture is large enough to be the
+  // question. Else the picture gets the whole height, beside the words.
   const picture = column.querySelector<HTMLElement>('.sx-one > :is(.sx-lesson-view:not([data-low]), .sx-page-figure), .sx-lesson-group > .sx-page-read')
-  if (!beside && !scrolls && picture && matchMedia(WIDE).matches && (left < 0 || (picture === view && view.offsetHeight < LEAST_PICTURE))) return fitPage(stage, column, true)
+  if (!beside && !scrolls && picture && matchMedia(WIDE).matches && (left < 0 || picture.querySelector(PROGRAM) || (picture === view && view.offsetHeight < LEAST_PICTURE))) return fitPage(stage, column, true)
   if (step === STEPS && (asked || column.querySelector('[data-brief]')) && !view && !column.querySelector('.sx-page-figure')) {
     column.setAttribute('data-roomy', '')
     if (leftNow() < 0) column.removeAttribute('data-roomy')
   }
   // Of all the room between the bar and the button, less what the stage keeps over it. Where the tallest reply would reach
   // the group it stands that much higher, so that none has to move it. A thumb's page starts at the top.
-  const free = phone && !stage.classList.contains('sx-lesson-stage-end') ? 0 : Math.min((whole + padded(stage) - column.offsetHeight) * (parseFloat(getComputedStyle(column).getPropertyValue('--over-share')) || OVER) - parseFloat(getComputedStyle(stage).paddingTop), roomNow() - column.offsetHeight)
-  if (free > 0) style.setProperty('--over-group', `${Math.floor(free)}px`)
-  // Code that is written grows as far as the page has room for, and then scrolls in its box.
-  const code = phone ? column.querySelector<HTMLElement>('.sx-code-edit > :first-child') : null
-  if (code) {
-    const line = parseFloat(getComputedStyle(code.querySelector('.cm-scroller, .sx-code-body') ?? code).lineHeight) || 26
-    const rows = Math.max(LEAST_LINES, Math.floor((code.offsetHeight + leftNow() - CODE_AIR) / line))
-    style.setProperty('--code-most', `${rows * line + CODE_AIR}px`)
+  const free = phone && !stage.classList.contains('sx-lesson-stage-end') ? 0 : Math.min((whole + padded(stage) - column.offsetHeight) / 2 - parseFloat(getComputedStyle(stage).paddingTop), roomNow() - column.offsetHeight)
+  const program = beside ? column.querySelector<HTMLElement>(PROGRAM) : null
+  const end = program ? program.getBoundingClientRect().bottom - column.getBoundingClientRect().top : 0
+  const over = Math.floor(Math.max(0, program ? Math.min(free, roomNow() - end - LEAST_OUTPUT) : free))
+  if (over) style.setProperty('--over-group', `${over}px`)
+  if (program) style.setProperty('--under-program', `${Math.floor(roomNow() - end - over)}px`)
+  // The question gets what room is left first, and short answers after it.
+  if (stack) {
+    const more = asked && style.getPropertyValue('--less-asked') === '0' ? MORE_ASKED.find(size => {
+      style.setProperty('--more-asked', String(size))
+      return leftNow() >= 0 && linesOf(asked) <= MORE_LINES
+    }) ?? 0 : 0
+    style.setProperty('--more-asked', String(more))
+    if (more >= LARGER_ANSWERS) style.setProperty('--answer-large', '1.17')
+    if (leftNow() < 0) style.removeProperty('--answer-large')
+    // One of three lines makes them all as tall, but not at the cost of a reply.
+    if (leftNow() < 0) style.setProperty('--answer-rows', 'auto')
   }
-  if (!reply) return
-  const spare = Math.max(0, whole - column.offsetHeight)
-  stage.style.setProperty('--kept', `${Math.min(Math.max(reply.more, reply.ended), spare)}px`)
+  const spareNow = stack ? leftNow() : 0
+  if (stack && spareNow > 0) {
+    const row = (stack.firstElementChild as HTMLElement).offsetHeight
+    style.setProperty('--answer-row', `${Math.floor(Math.max(row, Math.min(ANSWER_MOST, row + spareNow / Math.ceil(stack.childElementCount / Number(stack.dataset.in)))))}px`)
+  }
+  finish()
 }
 
 /** What the page being read can do with its question: stand at every side of its picture, at each but on top of it, or why
@@ -210,7 +324,7 @@ export type Sides = 'all' | 'beside' | 'narrow' | 'code' | 'already' | 'none'
 /** A picture, or what is a picture itself: a graph, a circuit, a scene. */
 const PICTURE = '.sx-lesson-view:not([data-low=\'lies\']), .sx-gates, .sx-see-stage, .sx-see-one, .sx-circuit, .sx-scene, .sx-clues > .sx-tiles'
 /** Code that is the work stays on the left. A program shown beside a question is a picture, so the question can stand on its left. */
-const CODE = '.sx-page-read, .sx-console, .sx-gaps[data-code], .sx-order[data-code], [data-kind=\'read-code\'], .sx-prog-page, .sx-work'
+const CODE = '.sx-gaps[data-code], .sx-order[data-code], [data-kind=\'read-code\'], .sx-prog-page, .sx-work'
 /** Pages that have their question at the left of the work on every wide screen. */
 const HAVE_IT = '.sx-code-write'
 /** A board of pieces takes the width it is given, and only its pieces must stay as large as they are. */
@@ -223,7 +337,7 @@ export const fitAgain = (from: Element | null) => from?.dispatchEvent(new Custom
 /** What a page looks like now, to go back to without fitting it once more. */
 function keep(stage: HTMLElement, column: HTMLElement): () => void {
   const style = column.style.cssText
-  const marks = ['data-side', 'data-beside', 'data-full', 'data-roomy'].map(name => [name, column.getAttribute(name)] as const)
+  const marks = ['data-side', 'data-beside', 'data-full', 'data-roomy', 'data-airy', 'data-keyed'].map(name => [name, column.getAttribute(name)] as const)
   const kept = stage.style.getPropertyValue('--kept')
   const at = stage.scrollTop
   return () => {
@@ -252,9 +366,11 @@ function fitSides(stage: HTMLElement, column: HTMLElement, side: QuestionSide, t
   as(null)
   const wide = matchMedia(WIDE).matches
   if (column.querySelector(HAVE_IT)) return wide ? 'already' : 'narrow'
-  const picture = column.querySelector<HTMLElement>(PICTURE) ?? column.querySelector<HTMLElement>('.sx-one > .sx-page-figure'), asked = column.querySelector<HTMLElement>('.sx-question')
+  const picture = column.querySelector<HTMLElement>(PICTURE) ?? column.querySelector<HTMLElement>('.sx-one > .sx-page-figure, .sx-lesson-group > .sx-page-read'), asked = column.querySelector<HTMLElement>('.sx-question')
   const code = column.querySelector(CODE) !== null
   if (!wide) return 'narrow'
+  // What is only read has nothing to choose, and its words are on the side where a question would be.
+  if (!code && picture && !asked && !stage.hasAttribute('data-beside') && side === 'left') as('left')
   if (code || !picture || !asked || stage.hasAttribute('data-beside')) return code ? 'code' : 'none'
   const fit = () => Number(column.style.getPropertyValue('--fit'))
   const today = { width: picture.offsetWidth, height: picture.offsetHeight, fit: fit() }

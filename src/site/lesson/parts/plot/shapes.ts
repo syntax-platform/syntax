@@ -21,14 +21,13 @@ export function blotsAlong(a: At, b: At, r = 1): Blot[] {
   return Array.from({ length: steps + 1 }, (_, i) => ({ x: a[0] + ((b[0] - a[0]) * i) / steps, y: a[1] + ((b[1] - a[1]) * i) / steps, r }))
 }
 
-const beside = (a: At, b: At): Spot[] => {
+/** At either side of a line, as clear of it at every slant. */
+const beside = (a: At, b: At, wide: number, high: number): Spot[] => {
   const far = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
   const [nx, ny] = [-(b[1] - a[1]) / far, (b[0] - a[0]) / far]
-  return [0.5, 0.36, 0.64].flatMap((part, i) => [19, -19].map(off => {
-    const x = a[0] + (b[0] - a[0]) * part + nx * off
-    const anchor = Math.abs(nx) < 0.45 ? 'middle' as const : nx * off > 0 ? 'start' as const : 'end' as const
-    return { x: anchor === 'middle' ? x : x - Math.sign(nx * off) * 5, y: a[1] + (b[1] - a[1]) * part + ny * off, anchor, cost: i * 3 }
-  }))
+  const off = 9 + (Math.abs(nx) * wide + Math.abs(ny) * high) / 2
+  return [0.5, 0.36, 0.64].flatMap((part, i) => [off, -off].map(off => (
+    { x: a[0] + (b[0] - a[0]) * part + nx * off, y: a[1] + (b[1] - a[1]) * part + ny * off, anchor: 'middle' as const, cost: i * 3 })))
 }
 
 /** Straight out from the middle of a side, away from the figure it belongs to, and just as clear of it at every slant. It leaves the middle, and above all its own side of the line, only for a good reason. */
@@ -108,12 +107,12 @@ export function drawShape(id: string, view: View, at: PlacedShape, real: PlacedS
         const [from, to] = [Math.min(a[0], b[0]) + 1, Math.max(a[0], b[0]) - 1]
         return { line: path([a, b]), measure: `M${from} ${y - 5}v10M${from} ${y}H${middle - half}M${middle + half} ${y}H${to}M${to} ${y - 5}v10`, labels: label(text, [{ x: middle, y, anchor: 'middle' }]), blots: blotsAlong(a, b) }
       }
-      return { line: path([a, b]), labels: label(text, around ? outside(a, b, [view.sx(around.middle[0]), view.sy(around.middle[1])], mathsWidth(text, size), size * 0.68, around.within, view.low) : beside(a, b)), blots: blotsAlong(a, b) }
+      return { line: path([a, b]), labels: label(text, around ? outside(a, b, [view.sx(around.middle[0]), view.sy(around.middle[1])], mathsWidth(text, size), size * 0.68, around.within, view.low) : beside(a, b, widthOf(text, size), size * 0.72)), blots: blotsAlong(a, b) }
     }
     case 'line': {
       const far = 2000 / (Math.hypot(b[0] - a[0], b[1] - a[1]) || 1)
       const reach = (part: number): At => [a[0] + (b[0] - a[0]) * part, a[1] + (b[1] - a[1]) * part]
-      return { line: path([reach(-far), reach(1 + far)]), labels: label(says(''), beside(a, b)), blots: blotsAlong(reach(-2), reach(3)) }
+      return { line: path([reach(-far), reach(1 + far)]), labels: label(says(''), beside(a, b, widthOf(says(''), size), size * 0.72)), blots: blotsAlong(reach(-2), reach(3)) }
     }
     case 'polygon': {
       const middle: At = [px.reduce((sum, one) => sum + one[0], 0) / px.length, px.reduce((sum, one) => sum + one[1], 0) / px.length]

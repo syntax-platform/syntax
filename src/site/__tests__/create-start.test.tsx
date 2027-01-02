@@ -66,7 +66,7 @@ describe('how to connect your AI', () => {
 
   it.each([
     ['chatgpt', 'https://chatgpt.com/plugins'],
-    ['gemini', 'https://gemini.google.com/apps'],
+    ['gemini', 'https://gemini.google.com/customize/connectors'],
     ['claude', 'https://claude.ai/customize/connectors'],
   ])('opens %s from its own button, where the link is added', async (ai, href) => {
     render(<Panel />)
@@ -84,6 +84,13 @@ describe('how to connect your AI', () => {
     expect(open.getAttribute('href')).toBe(
       'https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Syntax&connectorUrl=https%3A%2F%2Fsyntax.test%2Fmcp',
     )
+  })
+
+  it("opens Gemini's custom app form with Syntax's MCP address filled in", async () => {
+    vi.stubEnv('VITE_SYNTAX_SERVER_URL', 'https://syntax.test')
+    render(<Panel />)
+    await choose('gemini')
+    expect(screen.getByTestId('create-open-ai').getAttribute('href')).toBe('https://gemini.google.com/customize/connectors?mcp_url=https%3A%2F%2Fsyntax.test%2Fmcp')
   })
 
   it("copies Syntax's link and nothing else", async () => {

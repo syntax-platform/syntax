@@ -35,7 +35,6 @@
   opacity: 0;
 }
 
-.boot-ask,
 .boot-skip {
   position: fixed;
   padding: 12px 18px;
@@ -55,16 +54,9 @@
   }
 }
 
-html[data-theme='dark'] :is(.boot-ask, .boot-skip) {
+html[data-theme='dark'] .boot-skip {
   background: #111215;
   color: #fff;
-}
-
-.boot-ask {
-  top: min(calc(var(--y) + var(--s) + 42px), calc(100svh - 64px - env(safe-area-inset-bottom, 0px)));
-  left: 50%;
-  outline: none;
-  transform: translateX(-50%);
 }
 
 /* In the corner a thumb reaches, and the S and its word never do. */

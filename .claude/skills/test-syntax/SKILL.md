@@ -5,7 +5,7 @@ description: Test Syntax's web UI through the built-in Browser panel against iso
 
 # Test Syntax in a browser
 
-Use the built-in Browser panel (`preview_*` tools) for verification. Follow the recovery steps below before declaring it unavailable. If `preview_*` tools are absent or `preview_open` reports unavailable, explain the blocker and stop verification (or fall back to the repository's own `playwright-core` with Chrome only when explicitly requested). Do not install another automation system. Start any Chrome of your own with `--disable-audio-output`: macOS keeps the speaker open for a test browser that was cut off, and enough of them stall the whole Mac. For native phone browser testing, use [test-syntax-phone](../test-syntax-phone/SKILL.md).
+Use the built-in Browser panel (`preview_*` tools) for verification. Follow the recovery steps below before declaring it unavailable. If `preview_*` tools are absent or `preview_open` reports unavailable, explain the blocker and stop verification (or fall back to the repository's own `playwright-core` with Chrome only when explicitly requested). Do not install another automation system. Start every browser of your own with `withBrowser` from [scripts/browser.mjs](../../../scripts/browser.mjs): it makes no sound and is always closed, also when your script fails or is stopped. macOS keeps the speaker open for a test browser that was cut off, and its sound service once grew to 12 GB. For native phone browser testing, use [test-syntax-phone](../test-syntax-phone/SKILL.md).
 
 ## Start the app
 
@@ -30,6 +30,7 @@ Never add a course by pressing through the app, and never put one in `courses/`,
 npm run dev:course my.syntax          # checks it, works out its answers, puts it in, prints a link to every lesson
 npm run dev:course                    # what is in, with the links
 npm run dev:course remove my-course
+# /dev/courses/<id>/made is how it was made: what each page teaches, uses and was refused for. The top of scripts/dev-course.mjs says what a file holds for it.
 ```
 
 A course with a problem is not put in, and each problem says where it is and what to write. Run it again after every edit: an open page shows the new version by itself. A link to a lesson opens and plays in any browser, with nothing to add or finish first, and `?page=3` starts it on a page. It is checked against this checkout's own code, so a lesson type you just made counts.

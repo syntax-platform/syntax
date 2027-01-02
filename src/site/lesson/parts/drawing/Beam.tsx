@@ -4,7 +4,8 @@ import { useMemo, useRef, useState } from 'react'
 import { amountOf, pullsOf, rangesOf, sayNumber, worthOf, type BeamThing } from '@syntax-platform/course'
 import type { Room } from './Blocks'
 import { Hold } from './Hold'
-import { clamp, QUICK, useDrawn, type Feel, type Numbers } from './hand'
+import { clamp, type Numbers } from '../core/stepping'
+import { QUICK, useDrawn, type Feel } from './hand'
 import { reach, someDoings } from './laid'
 import { colorOf, type PartProps } from './Scene'
 import { partQuiet } from './light'
@@ -72,7 +73,7 @@ export function Beam({ thing, room, picture, drawn, doing, look, handling, light
   const grip = (name: string | undefined, amount: typeof thing.hung, at: { x: number; y: number }, label: string, self?: { w: number; h: number }) => {
     const range = name && ranges[name]
     if (!range) return null
-    return <Hold {...handling} way="x" at={at} settled={checked} self={self} stops={{ [name]: { min: range.from, max: range.to, step: range.step } }} label={range.name ?? label} says={`${sayNumber(handling.values[name]!)}${range.unit ? ` ${range.unit}` : ''}`}
+    return <Hold {...handling} way="x" at={at} self={self} stops={{ [name]: { min: range.from, max: range.to, step: range.step } }} label={range.name ?? label} says={`${sayNumber(handling.values[name]!)}${range.unit ? ` ${range.unit}` : ''}`}
       read={finger => reach({ x: finger.x, y: 0 }, [name], picture, handling.values, (numbers: Numbers) => ({ x: X(amountOf(amount, worthOf(picture, { ...doing, ...numbers }, { checked: false }))), y: 0 }))} />
   }
   const quiet = partQuiet(lights, thing)

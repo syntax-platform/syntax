@@ -16,7 +16,7 @@ export type PageWork = () => Promise<boolean> | null
 
 /** A page read in parts: where the reader is, in words, and the ways on and back from there. A page whose parts come one
  *  after another has no place to say. */
-export interface PageTurn { /** What the button says while there is more. Left out, the usual words. */ word?: string; place: string | null; next: (() => void) | null; back: ((quietly: boolean) => void) | null }
+export interface PageTurn { /** What the button says while there is more. Left out, the usual words. */ word?: string; place: string | null; /** The parts of a told page that came last, from and up to. */ came?: readonly [number, number]; next: (() => void) | null; back: ((quietly: boolean) => void) | null }
 
 /** The tests of a check: passed, not passed, or still to come. */
 export type PageMarks = readonly (boolean | null)[]
@@ -45,6 +45,8 @@ export interface PageContext {
   onOwn?(reply: string | null): void
   /** A second button beside the lesson's own, for what is done as often as the learner likes, such as running a program. */
   onSide?(side: PageSide | null): void
+  /** What the lesson's own button says now, on a page whose program is run first and checked after. Null is its usual word. */
+  onWord?(word: 'Run' | 'Check' | null): void
   /** Where the lesson's foot lies, on a page that has it over its content (lesson/screen/FootBar.tsx). */
   onFoot?(place: HTMLElement | null): void
   /** The tests of the last check, for the bar. `running`: they are on their way, and late enough to say so. */

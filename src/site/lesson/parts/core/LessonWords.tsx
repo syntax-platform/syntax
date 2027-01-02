@@ -4,7 +4,7 @@ import Markdown from 'react-markdown'
 import remarkLessonGfm from './remarkLessonGfm'
 import type { CodeLanguage } from '@syntax-platform/course/parts/core/code'
 import { CodeView } from '../code/CodeView'
-import { Rich } from './Rich'
+import { CLOSES, Rich } from './Rich'
 import { Steps } from './Steps'
 import { heldParts, holdMarks, languageOf, lessonSource, STEPS } from './lessonMarkdown'
 import './lesson-words.css'
@@ -13,8 +13,14 @@ const Marks = createContext<readonly string[]>([])
 
 function Held({ text }: { text: string }) {
   const marks = useContext(Marks)
-  return heldParts(text).map((part, i) => (
-    typeof part === 'string' ? <Rich key={i} text={part} /> : <Rich key={i} text={marks[part.mark] ?? ''} />
+  const parts = heldParts(text)
+  // What closes maths is drawn with it, or Safari may start the next line with a full stop.
+  const closes = (i: number) => {
+    const [before, part] = [parts[i - 1], parts[i]]
+    return typeof before === 'object' && typeof part === 'string' ? CLOSES.exec(part)?.[0] ?? '' : ''
+  }
+  return parts.map((part, i) => (
+    typeof part === 'string' ? <Rich key={i} text={part.slice(closes(i).length)} /> : <Rich key={i} text={(marks[part.mark] ?? '') + closes(i + 1)} />
   ))
 }
 

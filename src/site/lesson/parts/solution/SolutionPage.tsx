@@ -7,6 +7,7 @@ import { MOST_LINES, slipIn, solutionType, toldOfLines, workedSolution, type Sli
 import type { PageContext } from '../../../course/pageTypes'
 import { CapsuleControl } from '../../../ui/tabs'
 import { useMedia } from '../../../ui/useMedia'
+import { tellNote } from '../../robot/told'
 import { useLessonTyping } from '../code/useLessonTyping'
 import { Rich } from '../core/Rich'
 import { MathsLine, MathsSet, type LineHandle } from '../maths/MathsLine'
@@ -41,6 +42,13 @@ function isFound(row: Row, find: readonly string[]): boolean {
 function trueIn(input: SolutionInput, lines: readonly Row[], all: boolean): Set<string> {
   const told = toldOfLines(lines, workedSolution(input).truths)
   return new Set(lines.filter((row, i) => told[i] === 'true' && row.length && (all || !isFound(row, input.find) || told.slice(0, i).includes('true'))).map(asWritten))
+}
+
+/** What is said of a wrong line, under it. The robot says it too. */
+function LineReply({ say }: { say: string }) {
+  const on = useRef<HTMLParagraphElement>(null)
+  useEffect(() => tellNote(say, on.current!), [say])
+  return <p className="sx-sol-why" role="status" ref={on}><Rich text={say} /></p>
 }
 
 /** Worked out by hand on paper, or typed line by line. The button for the other way is in the lesson's bar. */
@@ -197,7 +205,7 @@ function TypedSolution({ page, context }: { page: PageDoc; context: PageContext 
   useLineUp(paper, shown, active, over, side)
   useLineUp(asks, side)
 
-  const question = <Asked input={input} {...(handTyping ? { onPress: rest } : {})} />
+  const question = <Asked input={input} over={over} {...(handTyping ? { onPress: rest } : {})} />
   const sheetOf = (top: ReactNode) => (
     <>
       <div ref={paper} className="sx-sol-paper" data-testid="solution-sheet" onBlur={event => {
@@ -219,7 +227,7 @@ function TypedSolution({ page, context }: { page: PageDoc; context: PageContext 
                   onLeave={way => { if (latest.current[i + way]) setWanted(i + way) }} />
               )}
               {ticked.has(asWritten(row)) && i !== wrong ? <svg className="sx-sol-tick" viewBox="0 0 24 24" role="img" aria-label="Right"><path d="M5 12.8 9.8 17.5 19.2 7" /></svg> : null}
-              {!checked && i === wrong && told ? <p className="sx-sol-why" role="status"><Rich text={told.say} /></p> : null}
+              {!checked && i === wrong && told ? <LineReply say={told.say} /> : null}
               {!over && !hand && i === (active ?? answer.lines.length - 1) ? <div className="sx-sol-keys"><MathsPad hand={false} signs={keys.signs} low={low} onPress={pressKey} onHide={rest} /></div> : null}
             </li>
           ))}

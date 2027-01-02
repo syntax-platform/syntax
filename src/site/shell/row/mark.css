@@ -73,7 +73,7 @@
 }
 
 @media (hover: hover) {
-  .sx-dock[data-at='closed'] .sx-home-mark:hover {
+  .sx-dock[data-at='closed'] .sx-home-mark:hover:not([data-calm]) {
     --wide: 1;
     --part: 1.6%;
   }
@@ -116,10 +116,44 @@
     top: auto;
     bottom: calc(100svh - var(--mark-at) - var(--mark-size) / 2);
   }
+
+  /* On a page both halves have gone out by the edges of the window, each by its own, and from there they come back: to an open
+     Home along the row, to a closed one first in and then up, as what goes up begins slower. Only `translate` is the way out,
+     so a press in between turns it round wherever it is. */
+  .sx-dock .sx-home-mark .sx-s-half {
+    transition: transform var(--sx-travel) var(--sx-ease-place), translate var(--slide);
+  }
+
+  .sx-dock[data-at='page'] .sx-home-mark .sx-s-half {
+    transform: var(--half-left);
+    translate: var(--out-left);
+  }
+
+  .sx-dock[data-at='page'] .sx-home-mark .sx-s-half[data-half='right'] {
+    transform: var(--half-right);
+    translate: var(--out-right);
+  }
+
+  .sx-shell.sx-shell.sx-shell .sx-dock[data-at='page'] .sx-home-mark {
+    z-index: calc(var(--sx-z-bar) - 1);
+    translate: none;
+    opacity: 1;
+    pointer-events: none;
+    transition: visibility 0s 360ms;
+  }
+
+  /* From the whole S it is down in the row first, and then out. */
+  .sx-dock[data-at='page'][data-home='closed'] :is(.sx-places, .sx-home-mark .sx-s-half) {
+    transition: transform 300ms var(--sx-ease-travel), translate var(--slide) 110ms;
+  }
+
+  .sx-shell.sx-shell.sx-shell .sx-dock[data-at='page'][data-home='closed'] .sx-home-mark {
+    transition-delay: 470ms;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sx-dock :is(.sx-home-mark, .sx-s-half, .sx-s-half > .sx-s-wider) {
+  .sx-shell.sx-shell.sx-shell .sx-dock[data-at][data-home] :is(.sx-places, .sx-home-mark, .sx-s-half, .sx-s-half > .sx-s-wider) {
     transition: none;
   }
 }

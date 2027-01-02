@@ -1,8 +1,9 @@
 // A note about one part of a program, opened under the line it is about. The reader and the editor both use it.
-import type { ReactNode, Ref } from 'react'
+import { useEffect, useRef, type ReactNode, type Ref } from 'react'
 import { ArrowRightLeft, Undo2 } from 'lucide-react'
 import type { CodeNote } from '@syntax-platform/course/parts/core/code'
 import { Rich } from '../core/Rich'
+import { tellNote } from '../../robot/told'
 
 export interface NoteCardProps {
   note: CodeNote
@@ -15,9 +16,12 @@ export interface NoteCardProps {
 
 export function NoteCard({ note, changed = false, onChange, ref, children }: NoteCardProps) {
   const put = note.try?.put ?? ''
+  const says = useRef<HTMLParagraphElement>(null)
+  // A copy that is only measured, or waits under the page, says nothing.
+  useEffect(() => (says.current ? tellNote(note.say, says.current) : undefined), [note.say])
   return (
     <div ref={ref} className="sx-code-note" data-testid="code-note">
-      <p className="sx-code-say"><Rich text={note.say} /></p>
+      <p ref={says} className="sx-code-say"><Rich text={note.say} /></p>
       {note.try && onChange ? (
         <div className="sx-code-try">
           <button type="button" className="sx-code-swap" aria-pressed={changed} data-testid="code-try" onClick={onChange}>

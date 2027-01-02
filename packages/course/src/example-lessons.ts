@@ -29,10 +29,10 @@ const code: ExampleLesson = { name: 'Lost Property Desk', level: 'beginner', pag
     { say: 'A **print** shows the words inside the quotes. The quotes stay off the screen.', on: 'print("Desk 4")' },
     { say: 'Each print starts a new line, so this one shows under the line before.', on: 'print("Thank you")' },
   ] } },
-  { kind: 'keypad', before: program('print(3 + 4)'), input: {
-    prompt: 'What number does this print?', sameAs: '7', form: 'number',
-    mistakes: [{ entry: '34', say: 'You put the digits side by side. The plus adds the two numbers.' }, { entry: '3', say: 'That is only the first number. The print adds 4 to it.' }],
-    whyRight: '3 + 4 is 7, so the print shows 7.' } },
+  { kind: 'run-code', input: {
+    prompt: 'What does this print?', language: 'python', code: 'print(3 + 4)',
+    mistakes: [{ entry: '34', say: 'You put the digits side by side. The plus adds the two numbers.' }, { entry: '3 + 4', say: 'There are no quotes round it, so Python works it out first.' }],
+    why: '3 + 4 is 7, so the print shows 7.' } },
   { kind: 'run-code', input: {
     prompt: 'Make the first line say Found, and the last line say Come back.', language: 'python', code: 'print("___")\nprint("Desk 2")\nprint("___")',
     holes: [

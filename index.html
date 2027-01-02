@@ -113,7 +113,7 @@
       .boot-s .is-edge {
         color: var(--edge);
       }
-      html:is([data-boot='alone'], [data-boot='bar']) .boot-s {
+      html:is([data-boot='alone'], [data-boot='bar']):not([data-boot-again]) .boot-s {
         animation: boot-say 260ms ease-out 150ms both;
       }
 
@@ -126,6 +126,8 @@
         --high: calc(var(--bar) - 8px + var(--top));
         --name: min(clamp(1.5rem, 0.95rem + 0.9vw, 2.125rem), 2.72vw);
         --gap: clamp(8px, 1vw, 16px);
+        /* How many names there are (shell/placeList.ts). Library and Create are as wide as each other, 3.137em. */
+        --names: 2;
         --notch: #fff;
         --full: #000;
         --ink: #1b1d24;
@@ -220,7 +222,7 @@
       }
       .boot-tools {
         right: 0;
-        width: calc(126px + 2 * var(--pad));
+        width: calc(150px + var(--pad));
         border-radius: 0 0 0 22px;
       }
       .boot-tools > * {
@@ -264,9 +266,6 @@
         color: var(--rest);
         white-space: nowrap;
       }
-      .boot-names > a:nth-child(2) {
-        width: 5.384em;
-      }
       .boot-names > a[aria-current] {
         color: var(--full);
       }
@@ -281,7 +280,7 @@
       }
       /* Beside the names: half of them (their letters, the room round them, the ends) and 8 of air. */
       .boot-house {
-        right: calc(50% + 5.829em + 3 * var(--gap) + 22px);
+        right: calc(50% + var(--names) * (1.5685em + var(--gap)) + 22px);
         justify-content: center;
         width: calc(1em + 32px);
         border-radius: 0 0 22px 22px;
@@ -430,7 +429,7 @@
           padding-inline: 0;
         }
         .boot-row > .boot-house {
-          right: calc(50% + 5.329em + 3 * var(--gap) - 9px);
+          right: calc(50% + var(--names) * (1.5685em + var(--gap)) - 0.5em - 9px);
           width: calc(1em + 30px);
         }
         .boot-house > svg {
@@ -562,6 +561,10 @@
           root.toggleAttribute('data-boot-back', !place)
         }
         window.bootFor(path)
+        try {
+          root.toggleAttribute('data-boot-again', !!sessionStorage.getItem('syntax.boot.again.v1'))
+          sessionStorage.removeItem('syntax.boot.again.v1')
+        } catch (e) {}
         // The bar's colour, or the page's own on the sign-in screen, which has no bar (colorMode.ts).
         var strip = theme !== 'dark' ? '#ffffff' : !account && root.dataset.boot === 'middle' ? '#111215' : '#0d0a26'
         var meta = document.querySelector('meta[name="theme-color"]')
@@ -575,9 +578,9 @@
       <div class="boot-ground"></div>
       <div class="boot-s" aria-hidden="true">
           <span class="is-edge" data-half="left"><svg viewBox="13 13 38 38"><path d="M46 11.65H25.25a12.3 12.3 0 0 0 0 24.6H32.15V27.75H25.25a3.8 3.8 0 0 1 0-7.6H46z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round" /></svg></span>
-          <span class="is-edge" data-half="right"><svg viewBox="13 13 38 38"><path d="M18 52.35H38.75a12.3 12.3 0 0 0 0-24.6H31.85V36.25H38.75a3.8 3.8 0 0 1 0 7.6H18z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round" /></svg></span>
-          <span data-half="left"><svg viewBox="13 13 38 38" fill="none"><path d="M46 15.9H25.25a8.05 8.05 0 0 0 0 16.1H32.15" stroke="currentColor" stroke-width="8.5" /></svg></span>
-          <span data-half="right"><svg viewBox="13 13 38 38" fill="none"><path d="M18 48.1H38.75a8.05 8.05 0 0 0 0-16.1H31.85" stroke="currentColor" stroke-width="8.5" /></svg></span>
+          <span class="is-edge" data-half="right"><svg viewBox="13 13 38 38"><path d="M46 11.65H25.25a12.3 12.3 0 0 0 0 24.6H32.15V27.75H25.25a3.8 3.8 0 0 1 0-7.6H46z" transform="rotate(180 32 32)" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round" /></svg></span>
+          <span data-half="left"><svg viewBox="13 13 38 38"><path d="M46 11.65H25.25a12.3 12.3 0 0 0 0 24.6H32.15V27.75H25.25a3.8 3.8 0 0 1 0-7.6H46z" fill="currentColor" /></svg></span>
+          <span data-half="right"><svg viewBox="13 13 38 38"><path d="M46 11.65H25.25a12.3 12.3 0 0 0 0 24.6H32.15V27.75H25.25a3.8 3.8 0 0 1 0-7.6H46z" transform="rotate(180 32 32)" fill="currentColor" /></svg></span>
       </div>
       <header class="boot-bar">
         <div class="boot-start">

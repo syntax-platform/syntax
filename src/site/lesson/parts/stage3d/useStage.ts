@@ -21,6 +21,7 @@ export function useStage<T extends Shown>(place: { width: number; height: number
     if (!box || !placed) return
     if (lost >= LOST) return setFlat(true)
     const on = box.appendChild(document.createElement('canvas'))
+    on.dataset.picture = ''
     let made: T | null = null
     let gone = false
     const late = window.setTimeout(() => setFlat(true), LATE)

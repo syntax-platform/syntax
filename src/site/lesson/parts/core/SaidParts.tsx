@@ -35,8 +35,8 @@ export function SaidParts({ parts, title, figure, picture, onTurn }: Props) {
   const all = there === parts.length
 
   useLayoutEffect(() => {
-    onTurn?.({ place: null, back: null, next: all ? null : () => { setRead(there); setCame(there); setCount(withLast(parts, there + 1)) } })
-  }, [onTurn, all, there, parts])
+    onTurn?.({ place: null, came: [came ?? 0, there], back: null, next: all ? null : () => { setRead(there); setCame(there); setCount(withLast(parts, there + 1)) } })
+  }, [onTurn, all, came, there, parts])
   useLayoutEffect(() => () => onTurn?.(null), [onTurn])
   useLayoutEffect(() => { if (all && onTurn) readBefore.add(key) }, [all, key, onTurn])
 
@@ -59,7 +59,7 @@ export function SaidParts({ parts, title, figure, picture, onTurn }: Props) {
   const story = figure?.type === 'program' && !!picture
   const shown = picture?.(nameOf(parts[Math.min(read, there - 1)]!))
   return (
-    <div className="sx-said" data-testid="page-said" data-story={story || undefined} onKeyDown={event => {
+    <div className="sx-said" data-testid="page-said" data-story={story || undefined} data-reads={story || undefined} onKeyDown={event => {
       const by = { ArrowDown: 1, ArrowUp: -1 }[event.key]
       if (!by) return
       event.preventDefault()

@@ -14,6 +14,9 @@ import {
 } from './returnPath'
 import { forgetWhatOpensNext, nameWhatOpensNext } from './opensNext'
 
+/** Where the app is served, as the build set it: `/` on its own host, `/app/` under the website on one host. */
+const APP_ROOT = import.meta.env.BASE_URL?.startsWith('/') ? import.meta.env.BASE_URL : '/'
+
 /*
  * The address while the sign-in screen is up. Clerk's form keeps its steps after the "#" and sends
  * anything else it finds there to its own hosted page: the person leaves Syntax for a white page on
@@ -61,11 +64,11 @@ function settleAddress(onOpen = false): { form: WelcomeForm | null; arrival: Kep
     return { form: 'sign-up', arrival: null }
   }
   const hashRoute = routeOfHash(window.location.hash)
-  const pathRoute = `${window.location.pathname}${window.location.search}`
-  const arrival = keepArrivalRoute(window.location.hash) ?? (window.location.pathname !== '/' ? keepArrivalRoute(pathRoute) : null)
-  if (window.location.pathname !== '/' && !isClerkStep(window.location.pathname)) {
+  const path = window.location.pathname.startsWith(APP_ROOT) ? `/${window.location.pathname.slice(APP_ROOT.length)}` : window.location.pathname
+  const arrival = keepArrivalRoute(window.location.hash) ?? (path !== '/' ? keepArrivalRoute(`${path}${window.location.search}`) : null)
+  if (path !== '/' && !isClerkStep(path)) {
     try {
-      window.history.replaceState(window.history.state, '', `/${window.location.hash}`)
+      window.history.replaceState(window.history.state, '', `${APP_ROOT}${window.location.hash}`)
     } catch {
       // Ignore in restricted environments.
     }

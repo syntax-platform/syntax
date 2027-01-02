@@ -103,7 +103,12 @@ describe('The Dev page', () => {
     expect(address()).toBe('/dev')
     fireEvent.click(screen.getByTestId('dev-leave'))
     await waitFor(() => expect(address()).toBe('/library'))
-    expect(screen.queryByTestId('dev-back')).toBeNull()
+  })
+
+  it('has its tab on a page that was opened by its own address', async () => {
+    openSite('/library')
+    fireEvent.click(await findId('dev-back'))
+    await waitFor(() => expect(address()).toBe('/dev'))
   })
 
   it('opens again at the place used last, with Ctrl and the full stop', async () => {

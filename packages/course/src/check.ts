@@ -2,6 +2,8 @@
 // write instead. The same code runs in Syntax, in Canvas, in the CLI and behind the MCP.
 import type { z } from 'zod'
 import { Course, type CourseDoc } from './doc.js'
+import { helpFaults } from './help.js'
+import { introductionFaults } from './lesson-types/core/introduction.js'
 import type { LessonTypes } from './lesson-types.js'
 import { advice, describeIssue, pathText, plainly, type Problem } from './problems.js'
 
@@ -15,6 +17,11 @@ export const courseFixes = {
   'unknown-kind': 'Choose an installed kind from the list.',
   'missing-why': 'Add a sentence explaining the answer in why.',
   'empty-course': 'Add at least one lesson.',
+  'point-not-there': 'Copy what it points at from the page, or leave "point" out.',
+  'pick-wrong': 'Name 2 to 4 parts that are there. Each wrong one says what to look at, and the right one says nothing.',
+  'introduction-place': 'Put it first in the first lesson, or make it a "text" page about the subject.',
+  'introduction-picture': 'Show its case in "before": a graph, a picture, or the finished program.',
+  'help-wrong': 'Give the next small step, without the answer, on a page that asks something, or leave "help" out.',
 }
 
 export type CheckResult =
@@ -70,8 +77,11 @@ export function checkCourse(input: unknown, lessonTypes: LessonTypes): CheckResu
       else if (lessonType.warnWithoutWhy && missingWhy(input.data)) {
         warnings.push({ ...advice(courseFixes, 'missing-why'), at: `${at}.input.why`, message: 'Add "why": one sentence the learner reads after answering.' })
       }
+      if (input.success) warnings.push(...helpFaults(page).map(({ field, code, message }) => ({ ...advice(courseFixes, code), at: `${at}.${field}`, message })))
     })
   })
+
+  warnings.push(...introductionFaults(course).map(({ lesson, page, code, message }) => ({ ...advice(courseFixes, code), at: `lessons[${lesson}].pages[${page}]`, message })))
 
   if (course.lessons.length === 0) {
     problems.push({ ...advice(courseFixes, 'empty-course'), at: 'lessons', message: 'The course has no lessons. Add at least one lesson.' })

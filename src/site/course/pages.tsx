@@ -1,7 +1,7 @@
 import { isLabEnabled, useLab, type LabId } from '../core/labs'
 import { LABS } from '../core/choices'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
-import { type PageDoc, type PageContent, type TextInput, type ChooseOneInput, type ChoosePointsInput, type MoveShapeInput, type DriveRoverInput, type LogicGatesInput, type ReadCodeInput, type SimulationInput, type PassageInput,
+import { type PageDoc, type PageContent, type TextInput, type ChooseOneInput, type ChoosePointsInput, type MoveShapeInput, type DriveRoverInput, type LogicGatesInput, type ReadCodeInput, type SimulationInput, type PassageInput, type IntroductionInput, introductionText,
   type LessonAction, type LessonReading, type Said, type SaidOne, type PartName, graphsOf, knownTo, litPicture, partingFrom, partingInWords, pictureReply } from '@syntax-platform/course'
 import type { ProblemInput } from '@syntax-platform/course/parts'
 import type { WinName } from '../lesson/wins/win'
@@ -9,7 +9,7 @@ import { Above, Facts, Question, type AboveParts } from '../lesson/parts/core/Qu
 import { Rich } from '../lesson/parts/core/Rich'
 import { LessonWords } from '../lesson/parts/core/LessonWords'
 import { plain } from '@syntax-platform/course/parts/core/text'
-import { AnswerTile, inRow, lineOf, type TileLook } from '../lesson/parts/core/AnswerTile'
+import { AnswerTile, lineOf, rowsOf, type TileLook } from '../lesson/parts/core/AnswerTile'
 import { usePhone } from '../ui/useMedia'
 import { stacked } from '../lesson/parts/core/fractions'
 import { useGlad } from '../lesson/parts/core/glad'
@@ -35,6 +35,7 @@ import { GraphPicture, PlotPage, type Placed, type Writing } from '../lesson/par
 import { ChoosePointsPage } from '../lesson/parts/plot/ChoosePoints'
 import { LogicGatesPage } from '../lesson/parts/gates/LogicGates'
 import { MoveShapePage } from '../lesson/parts/plot/MoveShape'
+import { graphOfWords } from '../lesson/parts/plot/saidGraph'
 import { DriveRoverPage } from '../lesson/parts/rover/DriveRover'
 import { ProblemPage } from '../lesson/parts/problem/ProblemPage'
 import { SolutionPage } from '../lesson/parts/solution/SolutionPage'
@@ -59,7 +60,9 @@ export type { PageAnswer, PageContext } from './pageTypes'
 const BRIEF = 170
 
 function TextPage({ page, context }: { page: PageDoc; context: PageContext }) {
-  const input = page.input as TextInput
+  /** Its case comes first, then the picture of it, then the rest. */
+  const opens = page.kind === 'introduction' ? page.input as IntroductionInput : null
+  const input: TextInput = opens ? { title: opens.title, body: introductionText(opens) } : page.input as TextInput
   const before = (page.before ?? []).filter(item => !('text' in item))
   const title = (
     <>
@@ -77,16 +80,24 @@ function TextPage({ page, context }: { page: PageDoc; context: PageContext }) {
       </>
     )
   }
-  const was = before.length ? undefined : context.earlier?.at(-1)
   const body = input.body ?? ''
+  /** Its own graph stands beside the words, and so does the one they speak of. */
+  const own = before.length === 1 && 'plot' in before[0]! ? before[0]!.plot : null
+  const said = own ?? (before.length ? null : graphOfWords(`${wordsOf(page.before)}\n${body}`))
+  const was = before.length || said ? undefined : context.earlier?.at(-1)
   /** Up to about three lines, with no picture over them. */
-  const brief = !was && !before.length && !/\n/.test(body.trim()) && plain(body).length <= BRIEF
+  const program = before.length === 1 && 'figure' in before[0]! && (before[0].figure.type === 'program' || before[0].figure.type === 'code')
+  const picture = said ? <div className="sx-page-view sx-lesson-view"><Content item={{ plot: said }} drawn={STILL} /></div> : null
+  const brief = !opens && !was && !said && !before.length && !/\n/.test(body.trim()) && plain(body).length <= BRIEF
   return (
-    <div className="sx-lesson-group" data-testid="page-text" data-brief={brief || undefined}>
+    <div className="sx-lesson-group" data-testid="page-text" data-opens={opens ? '' : undefined} data-brief={brief || undefined} data-explains={said ? '' : undefined} data-reads={program || undefined}>
       {was ? <><SolvedPicture page={was} /><Recap page={was} /></> : null}
       {title}
-      {before.map((item, i) => <Roomy key={i} item={item}><Content item={item} drawn={STILL} /></Roomy>)}
-      <div className="sx-page-text"><LessonWords text={body} /></div>
+      {opens ? <div className="sx-page-text"><LessonWords text={opens.case} /></div> : null}
+      {own ? null : before.map((item, i) => <Roomy key={i} item={item}><Content item={item} drawn={STILL} /></Roomy>)}
+      {opens ? picture : null}
+      <div className="sx-page-text"><LessonWords text={opens ? `${opens.what}\n\n${opens.course}` : body} /></div>
+      {opens ? null : picture}
     </div>
   )
 }
@@ -114,6 +125,9 @@ function choiceLook(id: string, input: ChooseOneInput, { answer, tried }: PageCo
   return id === value ? 'picked' : undefined
 }
 
+/** More lines of code than this need the height that answers under each other would take. */
+const CODE_OVER_STACK = 6
+
 function ChooseOnePage({ page, context }: { page: PageDoc; context: PageContext }) {
   const { input, before = [] } = page as { input: ChooseOneInput; before?: PageContent[] }
   const says = siteLessonTypes.get('choose-one')!.question!.says!
@@ -136,7 +150,8 @@ function ChooseOnePage({ page, context }: { page: PageDoc; context: PageContext 
   const stop = Math.max(0, looks.includes('picked') ? looks.indexOf('picked') : closed.indexOf(false))
   const seen = figures.some(isSeen)
   const phone = usePhone()
-  const across = graphs ? 2 : inRow(input.choices, 0, phone)
+  const rows = rowsOf(input.choices, phone, seen || lines.length > CODE_OVER_STACK || figures.length > (lines.length ? 1 : 0))
+  const across = graphs ? 2 : rows['data-in']
   const glad = useGlad(context.answer.evaluation === 'correct')
   const pick = (index: number) => {
     if (!closed[index]) context.setAnswer({ value: input.choices[index]!.id, evaluation: 'unsubmitted' })
@@ -190,7 +205,7 @@ function ChooseOnePage({ page, context }: { page: PageDoc; context: PageContext 
             ))}
           </div>
         </div>
-      ) : <div ref={group} className="sx-page-choices" data-in={across} style={{ ...glad, '--longest': Math.max(...input.choices.map(choice => lineOf(choice.label))) } as CSSProperties} role="radiogroup" aria-labelledby={id} onKeyDown={onKeyDown}>
+      ) : <div ref={group} className="sx-page-choices" {...rows} style={{ ...glad, '--longest': Math.max(...input.choices.map(choice => lineOf(choice.label))) } as CSSProperties} role="radiogroup" aria-labelledby={id} onKeyDown={onKeyDown}>
         {input.choices.map((choice, index) => {
           const look = looks[index]
           return (
@@ -240,6 +255,7 @@ interface Drawing {
 const simulation: Drawing = { draw: (page, context) => <SimulationPage input={page.input as SimulationInput} context={context} />, wide: true, presses: true }
 
 export const DRAWINGS: Record<string, Drawing> = {
+  introduction: { draw: (page, context) => <TextPage page={page} context={context} />, placesBefore: true },
   text: { draw: (page, context) => <TextPage page={page} context={context} />, placesBefore: true },
   passage: { draw: (page, context) => <PassagePage input={page.input as PassageInput} context={context} /> },
   'choose-one': { draw: (page, context) => <ChooseOnePage page={page} context={context} />, placesBefore: true },
@@ -255,7 +271,7 @@ export const DRAWINGS: Record<string, Drawing> = {
   'change-and-see': { draw: (page, context) => <ChangeAndSeePage page={page} context={context} />, wide: true },
   'solve-clues': { draw: (page, context) => <PartTokens><SolveCluesPage page={page} context={context} /></PartTokens>, wide: true },
   'read-code': { draw: page => <PartTokens><ReadCodePage input={page.input as ReadCodeInput} /></PartTokens>, wide: true },
-  'run-code': { draw: (page, context) => <PartTokens><RunCodePage page={page} context={context} /></PartTokens>, wide: true, asks: true, fills: true, foot: 'over' },
+  'run-code': { draw: (page, context) => <PartTokens><RunCodePage page={page} context={context} /></PartTokens>, wide: true, asks: true },
   'write-code': { draw: (page, context) => <PartTokens><WriteCodePage page={page} context={context} /></PartTokens>, wide: true },
   workspace: { draw: (page, context) => <PartTokens><WorkspacePage page={page} context={context} /></PartTokens>, wide: true, fills: true, foot: 'over', win: 'program' },
   'maths-simulation': simulation,
@@ -288,7 +304,7 @@ export function useCodeButton(page: PageDoc | undefined): 'Run' | 'Check' | null
   return (page.input as { language?: string }).language === 'html' ? 'Check' : oneButton ? 'Run' : null
 }
 
-export function pageContext(state: LessonReading, send: (action: LessonAction) => void, host: Pick<PageContext, 'cue' | 'beforeCheck' | 'press' | 'onTurn' | 'onOwn' | 'onSide' | 'onFoot' | 'onMarks' | 'earlier' | 'hint'> = {}): PageContext {
+export function pageContext(state: LessonReading, send: (action: LessonAction) => void, host: Pick<PageContext, 'cue' | 'beforeCheck' | 'press' | 'onTurn' | 'onOwn' | 'onSide' | 'onWord' | 'onFoot' | 'onMarks' | 'earlier' | 'hint'> = {}): PageContext {
   return {
     ...host,
     answer: {
@@ -343,7 +359,7 @@ function useOwnFirst(evaluation: PageAnswer['evaluation'], drawable: boolean): b
 function Content({ item, drawn, asked }: { item: PageContent; drawn: Drawn; asked?: PageContext }) {
   if ('text' in item) return <Facts text={item.text} />
   if ('motion' in item) return (
-    <div data-testid="page-graph"><DesignedGraph id={item.motion} /></div>
+    <div data-picture data-testid="page-graph"><DesignedGraph id={item.motion} /></div>
   )
   if ('picture' in item) return <img className="sx-page-picture" src={item.picture} alt={item.alt} />
   if ('figure' in item) {

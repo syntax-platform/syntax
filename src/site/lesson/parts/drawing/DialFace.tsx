@@ -1,7 +1,7 @@
 // A face with numbers round it and one hand, the same at the size of a stamp and of a page.
 import { useState } from 'react'
 import { sayNumber } from '@syntax-platform/course'
-import type { Point } from './Hold'
+import type { Point } from '../core/useHold'
 import { handOf, turnedTo, type Dial } from './laid'
 
 interface DialProps { dial: Dial; at: Point; r: number; turn: number; hand: number; was?: number; color: string }

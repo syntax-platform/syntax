@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { storyOf } from './facts'
+import { givenShown, storyOf } from './facts'
 
 describe('a story of numbers', () => {
   it('is one fact at a time, with what each letter stands for', () => {
@@ -19,4 +19,12 @@ describe('a story of numbers', () => {
     ])
   })
   it('is nothing for a question by itself', () => { expect(storyOf('Solve the system by substitution.')).toBeNull() })
+  it('takes two prices in a sentence for numbers, and not for the two ends of some maths', () => {
+    expect(storyOf('At the pool, 4 children pay \\$25 and 2 children pay \\$16. What does one child pay?')!.facts).toEqual([{ say: 'At the pool, **4** children pay **\\$25** and **2** children pay **\\$16**.' }])
+  })
+})
+
+it('shows equations the learner has to write only once the page is over', () => {
+  const input = { prompt: 'Find $x$.', given: ['x + 2 = 5'], find: ['x'], solution: ['x = 5 - 2', 'x = 3'], why: 'It fits.' }
+  expect([givenShown(input, false), givenShown({ ...input, hideGiven: true }, false), givenShown({ ...input, hideGiven: true }, true)].map(rows => rows.length)).toEqual([1, 0, 1])
 })

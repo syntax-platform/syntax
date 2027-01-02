@@ -4,10 +4,11 @@ import { signOf, type Picking } from '../choose-many/pick'
 import type { InPicture } from '../choose-many/inPicture'
 import { useId, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { amountOf, bracesIn, fillWords, isTrue, partsOf, rangesOf, sayNumber, worthOf, type Doing, type Picture, type Placed, type Said } from '@syntax-platform/course'
-import type { AnswerLook } from '../../../course/pageTypes'
+import type { AnswerLook, PageContext } from '../../../course/pageTypes'
 import { around, placeLabels, type Blot, type Label, type Spot } from '../plot/labels'
-import { Hold, type Point } from './Hold'
-import type { Numbers, Stops } from './hand'
+import type { Point } from '../core/useHold'
+import { Hold } from './Hold'
+import type { Numbers, Stops } from '../core/stepping'
 import { dependsOn, endOf, faceOf, frameOf, lay, lookFor, MIDDLE, onGround, reach, sampleCurve, STANDS, wayOf, type Laid } from './laid'
 import { partQuiet, type Spoken } from './light'
 import { DialFace } from './DialFace'
@@ -19,7 +20,7 @@ export interface Handling {
   onDraw(numbers: Numbers): void
   onChange(numbers: Numbers): void
   onRelease(): void
-  onTake(): void
+  cue?: PageContext['cue']
 }
 export interface PartProps {
   picture: Picture
@@ -167,7 +168,7 @@ export function Scene({ picks, things, w, h, picture, drawn, doing, look, said, 
     now = thing
     grips.push(<div key={key} {...partQuiet(lights, thing)}><Hold {...handling} at={place} way={wayOf(hold, picture, ends)} stops={Object.fromEntries(hold.map(name => [name, { min: ranges[name]!.from, max: ranges[name]!.to, step: ranges[name]!.step } satisfies Stops]))}
       label={hold.map(name => ranges[name]!.name).filter(Boolean).join(', ') || ('name' in thing && thing.name && !thing.name.includes('{') ? thing.name : 'What you move')} says={said} keys={hold as [string, string?]}
-      settled={checked} {...(self ? { self: { w: Math.max(64, self.w), h: Math.max(64, self.h) }, onHeld: (now: boolean) => setInHand(now ? key : null) } : {})}
+      {...(self ? { self: { w: Math.max(64, self.w), h: Math.max(64, self.h) }, onHeld: (now: boolean) => setInHand(now ? key : null) } : {})}
       read={finger => reach({ x: finger.x - place.x + end.x, y: finger.y - place.y + end.y }, hold, picture, handling.values, ends)} /></div>)
     // Pulled over a grid, it shows how far across and how far up it is.
     const grid = laid.find((other): other is Laid & { thing: Extract<Placed, { type: 'grid' }> } => other.thing.type === 'grid')?.thing

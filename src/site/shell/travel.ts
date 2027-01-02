@@ -80,7 +80,15 @@ export const travel = (path: string): Mover => (to, show, back) => {
   // In a hand nothing slides: a page as long as this one is too much for a phone to move, and the tab says where you went.
   if (!way || inHand() || !page?.getAnimations || prefersReducedMotion() || document.hidden) {
     if (document.documentElement.dataset.travel !== undefined) end()
-    return show()
+    if (!way || !page?.getAnimations || document.hidden) return show()
+    // The halves of the S move with the row, and a page that takes long to be painted must not have them there already.
+    // What the press itself set going, the line under a name, has been seen and goes on.
+    const before = new Set(begun())
+    flushSync(show)
+    const moved = begun().filter(item => !before.has(item))
+    // Home comes as it will be: an open one is not seen to fall, nor a closed one to rise, when it was not on the screen before.
+    for (const item of moved) if ((item.effect as KeyframeEffect).target?.classList.contains('sx-home-scroll')) item.finish()
+    return void fromFirstPicture(moved.filter(item => item.playState !== 'finished'))
   }
   if (pathOf(to) === '/') keepUnder()
   const until = mark(way)
