@@ -44,6 +44,8 @@ import { useLab } from '../../core/labs'
 import { fetchWin, playWin, winMakesSounds, type Playing } from '../wins'
 import './lesson.css'
 
+const PickPart = lazy(() => import('../parts/help/PickPart').then(({ PickPart }) => ({ default: PickPart })))
+
 const Reference = lazy(() => import('../parts/problem/full/Reference'))
 
 export interface LessonScreenProps {
@@ -161,6 +163,7 @@ export function LessonScreen({
   /** Which of the page's hints is open, or null. */
   const [hintAt, setHintAt] = useState<number | null>(null)
   const [lastHint, setLastHint] = useState(0)
+  const [pressed, setPressed] = useState<{ of: string; tried: number[] }>({ of: '', tried: [] })
   const [retryFinish, setRetryFinish] = useState(false)
   const lessonRoot = useRef<HTMLElement>(null)
   useKeyboardRoom(lessonRoot, { alone: true })
@@ -225,6 +228,7 @@ export function LessonScreen({
   const lookBack = useLookBack(lesson?.pages, page, pageKey, ready?.reading.page)
   const openHint = (at: number | null) => {
     setHintAt(at)
+    setPressed({ of: '', tried: [] })
     if (at !== null) setLastHint(at)
   }
   const { showHints } = fullPrefs
@@ -495,7 +499,8 @@ export function LessonScreen({
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || document.querySelector(OVER)) return
     const target = event.target instanceof Element ? event.target : null
     if (/^[1-9]$/.test(event.key) && !target?.closest('input, textarea, [contenteditable="true"]')) {
-      const choice = lessonRoot.current?.querySelectorAll<HTMLButtonElement>('[data-stand=here] .sx-page-choice')[Number(event.key) - 1]
+      const parts = lessonRoot.current?.querySelectorAll<HTMLButtonElement>('[data-stand=here] .sx-help-tag')
+      const choice = (parts?.length ? parts : lessonRoot.current?.querySelectorAll<HTMLButtonElement>('[data-stand=here] .sx-page-choice'))?.[Number(event.key) - 1]
       if (!choice || choice.disabled || choice.getAttribute('aria-disabled') === 'true') return
       event.preventDefault()
       // A part of a drawing has no click of its own.
@@ -527,13 +532,17 @@ export function LessonScreen({
   }
 
   const fresh = reading.steps.every(step => step.outcome === 'none') && !reading.misses && !reading.note && !reading.canCheck
-  const { hints } = reading
-  const hint = hintAt === null ? undefined : hints[hintAt]
+  const { help: helps } = reading
+  const help = hintAt === null ? undefined : helps[hintAt], pick = help?.pick
+  /** The parts pressed so far to answer what the help asks. */
+  const tried = pressed.of === `${pageKey}-${hintAt}` ? pressed.tried : []
+  const lastTried = pick?.[tried.at(-1) ?? -1]
   const replied = useMemo(() => noteFor(reading), [reading])
-  const words: NoteWords | null = hint
-    ? { tone: 'quiet', icon: 'lamp', title: hints.length > 1 ? `Hint ${hintAt! + 1} of ${hints.length}` : 'Hint', body: hint }
+  const words: NoteWords | null = lastTried
+    ? lastTried.say ? { tone: 'quiet', icon: 'turn', title: 'Not That One', body: lastTried.say } : { tone: 'quiet', icon: 'tick', title: 'Yes, That One', body: 'Now answer the question.' }
+    : help ? { tone: 'quiet', icon: 'lamp', title: helps.length > 1 ? `Hint ${hintAt! + 1} of ${helps.length}` : 'Hint', body: help.ask }
     : ownReply ? { tone: 'wrong', icon: 'turn', title: 'Not Quite', body: ownReply } : replied
-  const saying = words ? `${words.icon}-${pageKey}-${reading.misses}-${hintAt ?? ''}` : ''
+  const saying = words ? `${words.icon}-${pageKey}-${reading.misses}-${hintAt ?? ''}-${tried.length}` : ''
   // On a phone it stands on what the lesson says, and goes up and down with it.
   useLayoutEffect(() => (handheld && !robotGone && !floats ? robotRides(shelf.current) : undefined), [handheld, robotGone, floats, ended])
   const finished = course.lessons.filter(item =>
@@ -548,11 +557,11 @@ export function LessonScreen({
     : turn?.next && turn.place !== null && button === 'Continue' ? 'Next Page'
     : runs && (button === 'Check' || button === 'Try Again') ? runs : button
   const waiting = button === 'Check' && !reading.canCheck && runs !== 'Run'
-  const canHint = fullPrefs.showHints && hints.length > 0 && (phase === 'ask' || phase === 'hint')
+  const canHint = fullPrefs.showHints && helps.length > 0 && (phase === 'ask' || phase === 'hint')
 
   const robot = robotGone ? null : (
     <RobotPlace lesson={lessonRoot} life={robotLife} courseId={course.id} page={turn || ended ? undefined : page} next={begun[begun.findIndex(item => item.id === page?.id) + 1]} turn={pageKey} words={words} saying={saying} verdict={verdict} misses={reading.misses} last={reading.steps.every(step => step.outcome !== 'none')} missed={reading.steps.filter(({ outcome }) => outcome === 'miss' || outcome === 'shown').length}
-      working={working} ended={ended} talks={soundOn && fullPrefs.robot === 'talks'} pace={fullPrefs.pace} hello={hello} sounds={soundOn} away={robotAway} onGone={goneNow}
+      working={working} ended={ended} talks={soundOn && fullPrefs.robot === 'talks'} pace={fullPrefs.pace} hello={hello} sounds={soundOn} away={robotAway} onGone={goneNow} helping={!!help} onHelp={() => openHint(0)}
       onTalks={talks => { if (talks && !soundOn) onSoundChange?.(true); onFullPrefsChange?.({ robot: talks ? 'talks' : 'quiet' }) }} />
   )
 
@@ -570,7 +579,7 @@ export function LessonScreen({
     if (!at.page) return null
     return (
       <LessonPage at={at} live={live} link={lookBack[live ? 'here' : 'ready'].link} begun={begun} host={hostOf(keyOf(at))} send={sendFrom}
-        press={(live ? runs : readyRuns) || pressesButton(at.page.kind) ? pressKey : undefined} hint={live && at.page.kind === 'problem' ? hint : undefined} />
+        press={(live ? runs : readyRuns) || pressesButton(at.page.kind) ? pressKey : undefined} hint={live && at.page.kind === 'problem' ? help?.ask : undefined} />
     )
   }
   body.current = draw(reading, true)
@@ -582,8 +591,8 @@ export function LessonScreen({
     ...(ready ? [{ ...shared, key: keyOf(ready.reading), stand: 'ready' as const, height: ready.height, said: '', replies: longestReplies(ready.reading.page), beside: !!lookBack.ready.beside, end: ready.reading.phase === 'done' ? colors : undefined, children: draw(ready.reading, false) }] : []),
   ]
 
-  const link = hint
-              ? hintAt! + 1 < hints.length ? { label: 'Next Hint', press: () => openHint(hintAt! + 1) } : null
+  const link = help
+              ? hintAt! + 1 < helps.length ? { label: 'Next Hint', press: () => openHint(hintAt! + 1) } : null
               : words?.tone === 'wrong' && reading.canShowAnswer ? { label: 'Show Answer', press: () => {
                 send({ type: 'show-answer' })
                 key.current?.focus({ preventScroll: true })
@@ -636,6 +645,10 @@ export function LessonScreen({
       />
       {sheet && full ? formulas ? <Suspense fallback={null}><Reference title="Formulas" onClose={closeFormulas}><FormulaCards sheet={sheet} /></Reference></Suspense> : null
         : sheet ? <FormulaSheet sheet={sheet} open={formulas} onClose={closeFormulas} /> : null}
+      {page && pick ? <Suspense fallback={null}><PickPart lesson={lessonRoot} page={page} pick={pick} tried={tried} answer={reading.answer} onPress={at => {
+        playLessonSound('select', soundOn)
+        setPressed({ of: `${pageKey}-${hintAt}`, tried: [...tried, at] })
+      }} /></Suspense> : null}
       <SiteToaster lesson />
       <PenOnPhone open={askPen} onAnswer={yes => { setAskPen(false); if (yes) setSolvedBy('paper') }} />
       <MakeDefault open={askDefault} onAnswer={yes => { setAskDefault(false); if (yes) openOn('typed') }} />

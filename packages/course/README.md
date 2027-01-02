@@ -98,8 +98,21 @@ Every page has `say`, the one line the robot says when the page opens. Nothing t
 `say` is what is new since the last page and what to do now: 20 words at the most where the page asks, 45 where it only tells.
 `point` is what the robot points at meanwhile: words of the page, `line 3`, `(2, 5)`, `graph`, `table` or `picture`.
 `pointsTo(page, point)` says what that names, and the checker and the lesson both ask it ([point.ts](src/point.ts)).
-`help` is one question back for somebody who is stuck. It comes after a second wrong answer that was no guess (`isStuck`), and
-when the robot is pressed after a wrong one. Syntax makes up none.
+`help` is one question back for somebody who is stuck. The Hint button opens it, and so does a press on the robot after a wrong
+answer. Without `pick`, the robot also asks it by itself after a second wrong answer that was no guess (`isStuck`). Syntax makes
+up none. Hints that a lesson type works out, or steps to a long task (`hints`), come after it. A page from before has a `hint` in
+its input, which the same button shows.
+
+`pick` in place of `point` lets the learner answer that question on the picture:
+
+```json
+"help": { "ask": "Which of these goes up by two each step?",
+  "pick": [{ "on": "blue line" }, { "on": "x axis", "say": "That one never goes up." }] }
+```
+
+Two to four parts light up and one is pressed. The right one is the one without a `say`. It is never marked, counted or saved. A
+part is a line of a program, a place on a graph, or a name from `partsOn(page)`. A graph's names come from `planeNames`
+([plot.ts](src/lesson-types/plot.ts)), and what draws a part says its name in `data-part`.
 
 A new page by an AI needs a `say` that is short, does not read the page out and keeps the answer to itself
 ([say-checks.ts](src/say-checks.ts)). A `point` or a `help` that does not fit is left out, with a word on what stands there

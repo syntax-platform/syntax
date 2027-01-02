@@ -45,7 +45,7 @@ it('is muted and heard again with one key, and that is kept', async () => {
   expect(screen.getByTestId('robot-mute').getAttribute('aria-label')).toBe('Mute')
 })
 
-it('says the page\'s own line and never reads the page, and asks the question back when somebody who was wrong presses it, and then says the reply again', async () => {
+it('says the page\'s own line and never reads the page, and a press after a wrong answer opens the help and says it', async () => {
   vi.stubEnv('VITE_SYNTAX_SERVER_URL', 'http://voice.test')
   Range.prototype.getClientRects = () => [] as unknown as DOMRectList
   const said: string[] = []
@@ -76,10 +76,27 @@ it('says the page\'s own line and never reads the page, and asks the question ba
   const before = said.length
   await waitFor(() => expect(said.length).toBeGreaterThan(before), { timeout: 3000 })
   await ends('Ask for Help')
-  const reply = said[before]
   fireEvent.click(robot)
   await waitFor(() => expect(said.at(-1)).toBe('What did you count?'))
+  expect(screen.getByTestId('page-why').textContent).toBe('What did you count?')
   await ends('Say That Again')
+  const times = said.length
   fireEvent.click(robot)
-  await waitFor(() => expect(said.at(-1)).toBe(reply))
+  await waitFor(() => expect(said.slice(times)).toEqual(['What did you count?']))
 }, 20_000)
+
+it('opens the same help with the Hint button and no voice, and a hint from before where there is none', async () => {
+  vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response('', { status: 503 }))))
+  const shown = async (page: object) => {
+    const old = withDoc({ ...course, lessons: [{ ...course.lessons[0]!, pages: [{ ...course.lessons[0]!.pages![0]!, ...page }] }] })
+    render(<LessonScreen course={old} lessonId="one" lessonName="One" fullPrefs={{ ...DEFAULT_SITE_PREFS, robot: 'away', showHints: true }} onFullPrefsChange={() => {}} onNavigate={() => {}} onClose={() => {}} />)
+    fireEvent.click(await screen.findByTestId('lesson-hint'))
+    const words = screen.getByTestId('page-why').textContent
+    cleanup()
+    return words
+  }
+  const input = { ...course.lessons[0]!.pages![0]!.input as object, hint: 'Count them once more.' }
+  expect(await shown({})).toBe('What did you count?')
+  expect(await shown({ input })).toBe('What did you count?')
+  expect(await shown({ input, help: undefined })).toBe('Count them once more.')
+})

@@ -3,7 +3,8 @@ import { pageAloud, saidOf } from '../src/aloud.js'
 import { applyOps, checkCourse, craftProblems, craftProblemsAdded, newCourse, upgradeCourse, voiceInOps, voiceMended, type PageDoc } from '../src/index.js'
 import { courseLessonTypes } from '../src/parts/index.js'
 import { tidyPages } from '../src/plan.js'
-import { pointsTo } from '../src/point.js'
+import { planeNames, plotInputShape } from '../src/lesson-types/plot.js'
+import { partsOn, pointsTo } from '../src/point.js'
 import { sayFault } from '../src/say-checks.js'
 
 const types = courseLessonTypes()
@@ -115,5 +116,42 @@ describe('a course from before', () => {
   it('opens with the lines of the robot that read pages out, and without them', () => {
     const { input } = upgradeCourse(courseOf({ ...told(), aloud: [{ when: 'opened', say: 'Long.' }] } as PageDoc))
     expect(checkCourse(input, types)).toMatchObject({ ok: true, course: courseOf(told()) })
+  })
+})
+
+describe('a part of the picture to press', () => {
+  const graph = (more: object = {}) => ({
+    id: 'g', kind: 'choose-one', say: 'Two lines this time.',
+    before: [{ plot: { curves: [{ name: 'f', formula: '2x' }, { name: 'g', formula: '1' }], points: [{ name: 'A', x: 1, y: 2 }] } }],
+    input: { prompt: 'How steep is it?', choices: [{ id: 'a', label: '2' }, { id: 'b', label: '9', hint: 'Count again.' }], answer: 'a', why: 'Up two each step.' }, ...more,
+  }) as never
+  const ask = 'Which one goes up each step?'
+  const helped = (pick: unknown, page: (more: object) => never = graph, more: object = {}) => { const { page: { help }, notes } = voiceMended(page({ help: { ask, pick, ...more } }) as { help?: unknown }); return [help, notes.join()] as const }
+
+  it('knows the parts of a graph by what people call them', () => {
+    expect(partsOn(graph())).toEqual(['blue line', 'orange line', 'A', 'x axis', 'y axis'])
+    expect(pointsTo(graph(), 'the blue line')).toEqual({ on: 'part', name: 'blue line' })
+  })
+  it('tells two parts with one name apart, and leaves out what is not drawn yet', () => {
+    const plot = plotInputShape.parse({ prompt: '?', curves: [{ name: 'f', formula: 'x', label: 'A' }, { name: 'g', formula: '2x', after: true }], points: [{ name: 'A', x: 1, y: 2 }], sliders: [{ name: 'm', label: 'Slope', min: 0, max: 2, step: 1, start: 1 }], axes: false })
+    expect(planeNames(plot)).toEqual({ curves: ['line A', null], points: ['point A'], sliders: ['Slope'], shapes: [], across: null, up: null })
+  })
+  it('keeps parts that fit, and no point beside them', () => {
+    const pick = [{ on: 'blue line' }, { on: 'orange line', say: 'That one stays level.' }]
+    expect(helped(pick, graph, { point: 'graph' })).toEqual([{ ask, pick }, ''])
+    expect(helped([{ on: 'line 1' }, { on: 'line 2', say: 'That one adds.' }], code)[0]).toMatchObject({ pick: [{ on: 'line 1' }, { on: 'line 2' }] })
+  })
+  it.each([
+    ['one part', [{ on: 'blue line' }], /2 to 4/],
+    ['two right ones', [{ on: 'blue line' }, { on: 'x axis' }], /2 have none/],
+    ['no right one', [{ on: 'blue line', say: 'No.' }, { on: 'x axis', say: 'No.' }], /all have one/],
+    ['a part that is not there', [{ on: 'green line' }, { on: 'x axis', say: 'No.' }], /There is "blue line", "orange line", "A"/],
+    ['the same part twice', [{ on: 'blue line' }, { on: 'the blue line', say: 'No.' }], /same part/],
+    ['words of the page', [{ on: 'How steep' }, { on: 'x axis', say: 'No.' }], /no part to press/],
+    ['a long reply', [{ on: 'blue line' }, { on: 'x axis', say: 'This one is the axis and it never goes up at all, so look at the others.' }], /12 words/],
+  ])('leaves out %s, and still asks', (_, pick, why) => {
+    const [help, note] = helped(pick)
+    expect(help).toEqual({ ask })
+    expect(note).toMatch(why)
   })
 })

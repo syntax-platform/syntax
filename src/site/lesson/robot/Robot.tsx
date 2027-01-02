@@ -49,6 +49,9 @@ export interface RobotProps {
   /** Put away: it goes, and says when it is gone. */
   away: boolean
   onGone: () => void
+  /** The page's help is open under it, and how to open it. */
+  helping: boolean
+  onHelp: () => void
 }
 
 /** The page has come in by then, and a move has begun before it speaks of it. */
@@ -61,7 +64,7 @@ const GUESS_MS = 2400
 const greeting = (page: PageDoc, hello: string): AloudSentence[] => (page.say ? [] : ownLine(hello).map(sentence => ({ ...sentence, rest: 450 })))
 
 export default function Robot(props: RobotProps) {
-  const { lesson, life, courseId, page, next, turn, words, saying, verdict, misses, last, missed, working, ended, talks, onTalks, pace, hello, away, onGone } = props
+  const { lesson, life, courseId, page, next, turn, words, saying, verdict, misses, last, missed, working, ended, talks, onTalks, pace, hello, away, onGone, helping, onHelp } = props
   const canvas = useRef<HTMLCanvasElement>(null)
   const press = useRef<HTMLButtonElement>(null)
   const lifted = useRef<HTMLDivElement>(null)
@@ -92,13 +95,15 @@ export default function Robot(props: RobotProps) {
   const lastPage = useRef(page)
   if (page) lastPage.current = page
   const answerTo = ({ tone, body }: NoteWords, verdict: string | undefined): AloudSentence[] => {
+    if (page?.help && body === page.help.ask) return saidAt('help', page)
     if (!page || tone === 'quiet' || !verdict) return aloud(body)
     const spoken = life.spoken++, now = performance.now()
     if (verdict === 'shown') return saidAt('shown', page, { reply: body, turn: spoken })
     const right = verdict === 'right', wrongHere = right ? misses : misses - 1
     const moment = momentOfAnswer(right, { wrongHere, missedInLesson: missed, wrongEver: life.wrong, last, guesses: now - life.wrongAt < GUESS_MS })
     if (!right) { life.wrong += 1; life.wrongAt = now }
-    const stuck = isStuck(moment, { wrongHere }) && !life.helped.has(turn)
+    // Parts to press light up once somebody asks for help, so that question is not asked before.
+    const stuck = isStuck(moment, { wrongHere }) && !page.help?.pick && !life.helped.has(turn)
     if (stuck) life.helped.add(turn)
     return saidAt(moment, page, { reply: body, turn: spoken, stuck })
   }
@@ -161,11 +166,8 @@ export default function Robot(props: RobotProps) {
   const heard = talks ? speaking : null
   const sign = heard === 'paused' ? 'play' : heard && hovered ? 'pause' : null
   useEffect(() => { actor.current?.shows(sign) }, [sign])
-  /** A press on it after a wrong answer asks for help: it says the author's question, and at the next press what it says
-   *  at any other time. */
-  const help = page && voiced && misses && verdict !== 'right' && verdict !== 'shown' ? saidAt('help', page) : []
-  const wrong = `${turn} ${misses}`, [helpedWith, setHelpedWith] = useState('')
-  const helps = help.length > 0 && helpedWith !== wrong
+  /** A press on it after a wrong answer opens the page's help, as the Hint button does. */
+  const helps = !!page?.help && !helping && misses > 0 && verdict !== 'right' && verdict !== 'shown'
   const unmutes = () => {
     now.current = { ...now.current, talks: true }
     if (!talks) onTalks(true)
@@ -181,15 +183,13 @@ export default function Robot(props: RobotProps) {
   const again = voiced && (!!(words && saying) || opening.length > 0)
   const pressed = () => {
     if (heard) return actor.current!.pauses()
-    setHelpedWith(helps ? wrong : '')
-    if (!helps) return tells()
-    unmutes()
-    actor.current!.say(help, 'reply', 0)
+    if (helps) onHelp()
+    else tells()
   }
   const label = heard ? (heard === 'paused' ? 'Go On' : 'Pause') : helps ? 'Ask for Help' : again && !ended ? 'Say That Again' : 'Say Hello'
   return (
     <div ref={lifted} className="sx-robot-lift">
-      {told ? <div className="sx-robot-says" data-under={under || undefined} aria-hidden="true"><b key={told}><Rich text={told} /></b></div> : null}
+      {told && !helping ? <div className="sx-robot-says" data-under={under || undefined} aria-hidden="true"><b key={told}><Rich text={told} /></b></div> : null}
       <button ref={press} type="button" className="sx-robot-press" aria-label={label} title={label} data-testid="lesson-robot" data-speaking={heard ?? undefined}
         onPointerEnter={({ pointerType }) => setHovered(pointerType === 'mouse')} onPointerLeave={() => setHovered(false)}
         onPointerDown={event => event.preventDefault()} onClick={pressed}>

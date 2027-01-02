@@ -2,8 +2,8 @@
 // reading of the page or its answer is a fault of a new page (craft.ts). A `point` or a `help` that does not fit is never
 // worth a lesson: it is left out, with a word on what stands there instead.
 import { answerOf } from './certain.js'
-import type { PageDoc } from './doc.js'
-import { bare, closest, pointsTo, seenOn, strings, type Axis } from './point.js'
+import type { PageDoc, PageHelp } from './doc.js'
+import { bare, closest, partsOn, pointsTo, seenOn, strings, type Axis } from './point.js'
 import { onlyTells, saidIn, wordCount } from './said.js'
 
 type Loose = Record<string, any>
@@ -20,9 +20,10 @@ function pointTrouble(page: PageDoc, point: string): string | null {
   const { texts, programs, graph, table, picture } = seenOn(page)
   const lines = Math.max(0, ...programs.map(program => program.split('\n').length))
   const axis = ({ x, y }: { x?: Axis; y?: Axis }) => (x && y ? ` with x from ${x.min} to ${x.max} and y from ${y.min} to ${y.max}` : '')
-  const can = ['words copied from the page', ...(lines ? [`line 1 to ${lines}`] : []), ...(graph ? [`graph, a place like (2, 5)${axis(graph)}`] : []), ...(table ? ['table'] : []), ...(picture && !graph ? ['picture'] : [])]
+  const parts = partsOn(page)
+  const can = ['words copied from the page', ...parts.map(name => `"${name}"`), ...(lines ? [`line 1 to ${lines}`] : []), ...(graph ? [`graph, a place like (2, 5)${axis(graph)}`] : []), ...(table ? ['table'] : []), ...(picture && !graph ? ['picture'] : [])]
   const pieces = [...texts.flatMap(text => [...text.replace(/([.!?:])\s+/g, '$1\n').split('\n'), ...[...text.matchAll(/\$([^$]+)\$|`([^`]+)`|\*\*([^*]+)\*\*/g)].map(found => found[1] ?? found[2] ?? found[3] ?? '')]), ...programs.flatMap(program => program.split('\n'))]
-  return `${quoted(point)} is not on this page.${nearest(point, pieces)} "point" takes ${can.join('; ')}.`
+  return `${quoted(point)} is not on this page.${nearest(point, [...parts, ...pieces])} "point" takes ${can.join('; ')}.`
 }
 
 const SHORT = 3
@@ -73,7 +74,28 @@ export function sayFault(page: PageDoc): { code: SayCode; message: string } | nu
 }
 
 const ONE_QUESTION = /^[^?]*\?["'”’)*]*$/
-export interface VoiceFault { field: 'point' | 'help' | 'help.point'; code: 'point-not-there' | 'help-wrong'; message: string }
+const PICK_WORDS = 12
+/** What is wrong with the parts a learner can press, or null. */
+function pickTrouble(page: PageDoc, pick: NonNullable<PageHelp['pick']>): string | null {
+  if (pick.length < 2 || pick.length > 4) return 'Give 2 to 4 parts to press.'
+  const right = pick.filter(({ say }) => !say)
+  if (right.length !== 1) return `The right part has no "say", and every wrong one has: what to look at. Here ${right.length ? `${right.length} have none` : 'all have one'}.`
+  const long = pick.find(({ say }) => say && wordCount(say) > PICK_WORDS)
+  if (long) return `${quoted(long.say!)} is more than ${PICK_WORDS} words.`
+  const programs = seenOn(page).programs, named = new Set<string>()
+  for (const { on } of pick) {
+    const at = pointsTo(page, on)
+    if (!at || !['part', 'place', 'line', 'code'].includes(at.on)) {
+      const can = [...partsOn(page).map(name => `"${name}"`), ...(programs.length ? ['"line 1" and the other lines of the program'] : []), ...(seenOn(page).graph ? ['a place like (2, 5)'] : [])]
+      return `${quoted(on)} is no part to press. ${can.length ? `There is ${can.join(', ')}.` : 'Nothing on this page can be pressed.'}`
+    }
+    if (at.on === 'code' && programs.join('\n').split(at.code).length > 2) return `${quoted(on)} stands in the program more than once. Name its line, such as "line 3".`
+    named.add(JSON.stringify(at))
+  }
+  if (named.size < pick.length) return 'Two of them are the same part.'
+  return tellsAnswer(page, right[0]!.on) ? 'The right part is the answer of the page itself.' : null
+}
+export interface VoiceFault { field: 'point' | 'help' | 'help.point' | 'help.pick'; code: 'point-not-there' | 'help-wrong' | 'pick-wrong'; message: string }
 /** What of `point` and `help` does not fit this page. */
 export function voiceFaults(page: PageDoc): VoiceFault[] {
   const { say, point, help } = page, found: VoiceFault[] = []
@@ -84,18 +106,25 @@ export function voiceFaults(page: PageDoc): VoiceFault[] {
     : !ONE_QUESTION.test(help.ask) ? '"help" asks one thing and ends with its question mark, such as "How many rides did you count?".'
     : tellsAnswer(page, help.ask) ? 'It holds the answer.' : null
   if (wrong) return [...found, { field: 'help', code: 'help-wrong', message: wrong }]
-  const gone = help.point === undefined ? null : pointTrouble(page, help.point)
-  return gone ? [...found, { field: 'help.point', code: 'point-not-there', message: gone }] : found
+  const gone = help.point === undefined ? null : pointTrouble(page, help.point), unfit = help.pick && pickTrouble(page, help.pick)
+  if (gone) found.push({ field: 'help.point', code: 'point-not-there', message: gone })
+  if (unfit) found.push({ field: 'help.pick', code: 'pick-wrong', message: unfit })
+  return found
 }
 
-const [LONGEST_ASK, LONGEST_POINT] = [200, 200]
+const [LONGEST_ASK, LONGEST_POINT, LONGEST_PART] = [200, 200, 120]
 const pointRead = (point: unknown) => (typeof point === 'string' && bare(point) ? { point: point.trim().slice(0, LONGEST_POINT) } : {})
 /** `help` as somebody meant it: the question alone, or under another name. */
 function helpRead(sent: unknown): PageDoc['help'] {
   const one = Array.isArray(sent) ? sent[0] : sent
-  const { ask, say, question, text, point } = (typeof one === 'string' ? { ask: one } : one ?? {}) as Loose
+  const { ask, say, question, text, point, pick } = (typeof one === 'string' ? { ask: one } : one ?? {}) as Loose
   const [asked] = strings([ask, say, question, text])
-  return asked && asked.trim().length <= LONGEST_ASK ? { ask: asked.trim(), ...pointRead(point) } : undefined
+  const picks = (Array.isArray(pick) ? pick : []).map((part: Loose | string) => {
+    const { on, say, right } = typeof part === 'string' ? { on: part } as Loose : part ?? {}
+    return { on: String(on ?? '').trim().slice(0, LONGEST_PART), ...(right !== true && strings([say]).length ? { say: say.trim().slice(0, LONGEST_ASK) } : {}) }
+  })
+  // What lights up is what it speaks of, so a point beside it would be a second one.
+  return asked && asked.trim().length <= LONGEST_ASK ? { ask: asked.trim(), ...(picks.length ? { pick: picks } : pointRead(point)) } : undefined
 }
 /** What the robot says and does on a page, beside what is printed there. */
 export const VOICE_FIELDS = ['say', 'point', 'help'] as const
@@ -111,6 +140,7 @@ export function voiceMended<P extends Sent>(sent: P): { page: P; notes: string[]
   for (const { field, message } of voiceFaults(page)) {
     notes.push(`"${field}" was left out. ${message}`)
     if (field === 'help.point') delete page.help!.point
+    else if (field === 'help.pick') delete page.help!.pick
     else delete page[field]
   }
   return { page: page as unknown as P, notes }
@@ -130,4 +160,4 @@ export function withVoiceMended<C>(course: C): { course: C; notes: string[] } {
 }
 
 /** What an AI is told of it, with every other field of a page. */
-export const VOICE_IN_WORDS = `Every page has "say" beside "kind": what the robot says when it opens, in 6 to ${SAY_WORDS.asks} words that are not printed: what is new since the last page, then what to do. Up to ${SAY_WORDS.tells} where nothing is asked. "point"? is what it points at then: words of the page, "line 3", "(2, 5)", graph, table or picture. "help"? is { "ask": one question back for somebody who is stuck, without the answer, "point"? }.`
+export const VOICE_IN_WORDS = `Every page has "say" beside "kind": what the robot says when it opens, in 6 to ${SAY_WORDS.asks} words that are not printed: what is new since the last page, then what to do. Up to ${SAY_WORDS.tells} where nothing is asked. "point"? is what it points at then: words of the page, "line 3", "(2, 5)", graph, table or picture. "help"? is { "ask": one question back for somebody who is stuck, without the answer, "point"? }. Or with "pick" in place of "point": 2 to 4 parts to press, as [{ "on": "blue line" }, { "on": "x axis", "say": what to look at }]. Only the right one has no "say".`
