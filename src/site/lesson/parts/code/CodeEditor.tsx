@@ -3,19 +3,18 @@
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react'
 import { createPortal } from 'react-dom'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
-import { closeBrackets, closeBracketsKeymap, insertBracket } from '@codemirror/autocomplete'
-import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
+import { closeBracketsKeymap } from '@codemirror/autocomplete'
+import { defaultKeymap, historyKeymap, indentWithTab } from '@codemirror/commands'
 import { javascriptLanguage, typescriptLanguage } from '@codemirror/lang-javascript'
 import { pythonLanguage } from '@codemirror/lang-python'
-import { bracketMatching, indentOnInput, indentUnit, syntaxHighlighting } from '@codemirror/language'
 import { Compartment, EditorState } from '@codemirror/state'
-import { EditorView, keymap, lineNumbers } from '@codemirror/view'
+import { EditorView, keymap } from '@codemirror/view'
 import type { RunLanguage } from '@syntax-platform/course/parts/code/run'
 import type { CodeNote } from '@syntax-platform/course/parts/core/code'
 import { Rich } from '../core/Rich'
 import { byPage, markStopped, minePart, notesField, onlyMine, openNote, type NotesState } from './editorNotes'
-import { codeTones } from './grammars'
 import { NoteCard } from './NoteCard'
+import { AS_TYPED, typePiece, writing } from './writing'
 
 export interface EditorHandle {
   focus(): void
@@ -77,12 +76,10 @@ export default function CodeEditor({ ref, language, above = '', below = '', code
         selection: { anchor: head.length + code.length },
         extensions: [
           mine, onlyMine(mine), field,
-          lineNumbers(), history(), indentOnInput(), bracketMatching(), closeBrackets(),
+          writing(language === 'python' ? 4 : 2),
           // The line being written stays clear of the row of keys that stands over the page's foot on a phone.
           EditorView.scrollMargins.of(() => ({ top: 24, bottom: 96 })),
-          EditorView.lineWrapping, EditorState.tabSize.of(language === 'python' ? 4 : 2), indentUnit.of(language === 'python' ? '    ' : '  '),
           tongue.of(language === 'python' ? pythonLanguage : language === 'typescript' ? typescriptLanguage : language === 'html' ? [] : javascriptLanguage),
-          syntaxHighlighting(codeTones),
           locked.of(EditorState.readOnly.of(readOnly)),
           keymap.of([
             { key: 'Mod-Enter', run },
@@ -92,7 +89,7 @@ export default function CodeEditor({ ref, language, above = '', below = '', code
           ]),
           EditorView.contentAttributes.of({
             'aria-labelledby': labelledBy, 'aria-describedby': `${labelledBy}-keys`,
-            autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', 'data-testid': 'code-input',
+            ...AS_TYPED, 'data-testid': 'code-input',
           }),
           EditorView.updateListener.of(update => {
             if (update.focusChanged) now.current.onFocus(update.view.hasFocus)
@@ -149,15 +146,7 @@ export default function CodeEditor({ ref, language, above = '', below = '', code
     focus: () => view.focus(),
     replace,
     blur: () => view.contentDOM.blur(),
-    type(piece) {
-      const { state } = view
-      const { from } = state.selection.main
-      const word = /^\w/.test(piece)
-      const apart = word && /\w/.test(state.sliceDoc(Math.max(0, from - 1), from)) ? ' ' : ''
-      const paired = word ? null : insertBracket(state, piece)
-      view.dispatch(paired ?? state.update(state.replaceSelection(apart + piece), { userEvent: 'input.type', scrollIntoView: true }))
-      view.focus()
-    },
+    type: piece => typePiece(view, piece),
   }))
 
   const open = state.standing.find(note => note.index === state.open && note.shown)
