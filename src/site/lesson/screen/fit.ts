@@ -117,7 +117,7 @@ function fitPage(stage: HTMLElement, column: HTMLElement, beside = false, lines 
   /** One that takes the height it is given. A line that lies has its own. */
   const view = seen?.dataset.low === 'lies' ? null : seen
   /** On a phone a picture gets the place of the reply, which lies over the used keys under it. */
-  const used = phone && (seen || column.querySelector('.sx-page-read, .sx-code-edit, .sx-order > .sx-code-room, .sx-clues')) ? column.querySelector<HTMLElement>(USED) : null
+  const used = phone && (seen || column.querySelector('.sx-page-read, .sx-run, .sx-code-edit, .sx-order > .sx-code-room, .sx-clues')) ? column.querySelector<HTMLElement>(USED) : null
   const leftNow = () => Math.min(whole, roomNow() + (used ? coverable(used) : 0)) - column.offsetHeight
   const asks = (less: number) => style.setProperty('--less-asked', String(less))
   const leftAt = (step: number) => {
