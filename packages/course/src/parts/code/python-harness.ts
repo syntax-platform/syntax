@@ -95,7 +95,7 @@ export const PYTHON_HARNESS = String.raw`(function (module, job, emit, late) {
   /** One Python. What a program prints is kept apart from what it asks and what is typed back; both are seen. */
   function python(typed, live, until) {
     var left = (typed || []).slice(), encode = new TextEncoder(), seen = new TextDecoder(), said = new TextDecoder()
-    var here = { all: '', printed: '', more: false, error: null, loops: [] }, sent = 0, room = 0, breaks = 0, rest = ''
+    var here = { all: '', printed: '', shown: '', more: false, error: null, loops: [] }, sent = 0, room = 0, breaks = 0, rest = ''
     function add(text) {
       if (until) {
         text.replace(/\x01(\d+)\x02/g, function (_, line) { here.loops.push(Number(line)) })
@@ -113,8 +113,9 @@ export const PYTHON_HARNESS = String.raw`(function (module, job, emit, late) {
     function bytes(at, length) { return new Uint8Array(exports.memory.buffer, at, length) }
     var exports = new WebAssembly.Instance(module, { lesson: {
       say: function (what, at, length) {
-        if (what === 0) { add(seen.decode(bytes(at, length), { stream: true })); if (!here.more) here.printed += said.decode(bytes(at, length), { stream: true }) }
-        else if (what === 4) add(new TextDecoder().decode(bytes(at, length)))
+        if (what === 0) { var text = said.decode(bytes(at, length), { stream: true }); add(seen.decode(bytes(at, length), { stream: true })); if (!here.more) { here.printed += text; here.shown += text } }
+        // What input() shows before it waits. A test may be written with it or without it.
+        else if (what === 4) { var asked = new TextDecoder().decode(bytes(at, length)); add(asked); if (!here.more) here.shown += asked }
         else if (what === 1) here.error = { name: new TextDecoder().decode(bytes(at, length)), message: '', line: null }
         else if (what === 2) here.error.message = new TextDecoder().decode(bytes(at, length)).slice(0, 300)
         else here.error.line = length || null
@@ -189,11 +190,12 @@ export const PYTHON_HARNESS = String.raw`(function (module, job, emit, late) {
     if (error && job.each && test.run && !/Limit$/.test(error.name)) { before = error; error = null }
     if (!error && test.run) {
       one.printed = ''
+      one.shown = ''
       var call = '\n'.repeat(CALL) + 'lesson_got = (' + test.run + '\n)'
       error = one.run(call)
       if (error) error = before && error.name === 'NameError' && error.line > CALL ? before : stop(error, source, call, test.types)
       if (!error) {
-        var printed = one.printed
+        var printed = one.printed, shown = one.shown
         var ask = function (code) { one.printed = ''; return one.run(code) ? '' : one.printed.replace(/\n$/, '') }
         result.got = ask('print(repr(lesson_got))').slice(0, 400)
         result.type = { str: 'string', int: 'number', float: 'number', NoneType: 'undefined' }[ask('print(type(lesson_got).__name__)')] || 'other'
@@ -202,12 +204,13 @@ export const PYTHON_HARNESS = String.raw`(function (module, job, emit, late) {
           if (ask(SAME + '\nprint(lesson_same(lesson_got, ' + literal(test.gives) + '))') !== 'True') result.ok = false
         }
         one.printed = printed
+        one.shown = shown
       }
     }
     if (error) { result.ok = false; result.stopped = error }
     if (test.prints !== undefined) {
       result.printed = tidy(one.printed).slice(0, 1000)
-      if (result.printed !== tidy(test.prints)) result.ok = false
+      if (result.printed !== tidy(test.prints) && tidy(one.shown) !== tidy(test.prints)) result.ok = false
     }
     // A program of the learner's own: it asks as often as someone types, and says something back.
     if (!error && !test.run && !gives && test.prints === undefined) {

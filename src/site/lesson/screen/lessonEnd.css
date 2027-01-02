@@ -39,9 +39,8 @@
   place-items: center;
 }
 
-.sx-lesson-prize .sx-pixels {
+.sx-lesson-prize .sx-lesson-object {
   width: min(64vw, 38svh, 300px);
-  height: auto;
   animation: sx-lesson-prize 620ms 160ms cubic-bezier(0.3, 1.5, 0.45, 1) backwards;
 }
 
@@ -188,7 +187,7 @@
 }
 
 @media (max-width: 639px) {
-  .sx-lesson-prize .sx-pixels {
+  .sx-lesson-prize .sx-lesson-object {
     width: min(56vw, 27svh, 300px);
   }
 
@@ -198,14 +197,14 @@
 }
 
 @media (max-height: 500px) {
-  .sx-lesson-prize .sx-pixels {
+  .sx-lesson-prize .sx-lesson-object {
     width: min(40vw, 40svh);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .sx-lesson-ground,
-  .sx-lesson-prize .sx-pixels {
+  .sx-lesson-prize .sx-lesson-object {
     animation: sx-lesson-fade 160ms linear backwards;
   }
 

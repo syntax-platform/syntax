@@ -38,11 +38,12 @@ export function ProgramView({ figure, lit }: { figure: ProgramFigure; lit?: Part
 /** How long Check waits for a program that is still on its way. After that the answer is judged, and it runs when it comes. */
 const LATEST = 1500
 
-/** Above a question: nothing is given away until Check, and then the program answers it. */
-export function AskedProgram({ figure, context }: { figure: ProgramFigure; context: PageContext }) {
+/** Above a question: once that is over the program answers it. After a wrong answer it stands still, because its output
+ *  would say the right one. `right`: what is picked now is right, so Check runs it first. */
+export function AskedProgram({ figure, context, right }: { figure: ProgramFigure; context: PageContext; right: boolean }) {
   const { beforeCheck, answer: { evaluation } } = context
   const { code, language } = figure
-  const judged = evaluation !== 'unsubmitted'
+  const judged = evaluation === 'correct' || evaluation === 'revealed'
   const root = useRef<HTMLDivElement>(null)
   const here = useHere(root)
   const { at, playing, play, gone } = usePlayback()
@@ -78,12 +79,12 @@ export function AskedProgram({ figure, context }: { figure: ProgramFigure; conte
     await play(next)
   }, [gone, play])
   useEffect(() => {
-    beforeCheck?.(async () => {
+    beforeCheck?.(() => (right ? (async () => {
       await run(await Promise.race([load(), new Promise<null>(late => { setTimeout(late, LATEST, null) })]))
       return true
-    })
+    })() : null))
     return () => beforeCheck?.(null)
-  }, [beforeCheck, load, run])
+  }, [beforeCheck, load, right, run])
   useEffect(() => {
     if (!judged || ran) return
     let left = false

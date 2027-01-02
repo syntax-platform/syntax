@@ -117,7 +117,7 @@ describe('lessonProblems', () => {
 
   it('accepts a typed prediction about visible code without requiring a coding exercise', () => {
     const predict = tidyPages([{ id: 'n', kind: 'keypad', before: [{ type: 'code', language: 'java', code: 'int n = 3;\nwhile (n > 0) { System.out.println(n); n--; }' }], input: { prompt: 'What number prints last?', sameAs: '1', form: 'number', whyRight: 'The test fails when n reaches zero.' } }])[0] as PageDoc
-    const trace = (page: PageDoc) => found(written('make-it-talk', ask(), read('The test runs before each turn.'), page))
+    const trace = (page: PageDoc) => found(written('make-it-talk', ask(), read('The test runs before each turn:\n\n```java\nwhile (n > 0) { n--; }\n```'), page))
     expect(trace(predict)).toEqual([])
     expect(trace({ ...predict, before: [] })).toContain('pages only-picks')
   })
@@ -193,7 +193,9 @@ describe('lessonProblems', () => {
     expect(found(written('make-it-talk', ...good, meter('a', 'The first meter reads 3 A.', '3'), meter('b', 'The wire carries 0.5 A.', '0.5')))).toEqual(['pages[6] copies-number'])
     expect(found(written('make-it-talk', ...good, meter('a', 'The first meter reads 3 A.', '3'), meter('b', 'One branch has 2 A and the other 4 A.', '6')))).toEqual([])
     const program = (patch: object): PageDoc => ({ id: 'w', kind: 'write-code', input: { ...PROGRAM_PAGE, ...patch } })
-    const web = (one: LessonDoc) => lessonProblems({ ...plan(), topic: 'JavaScript and HTML' }, { lessons: [prior] }, one).map(problem => `${problem.at} ${problem.code}`)
+    // These are about the language and its cases: a lesson before showed the `if`, and doing it together is another test's.
+    const shown = written('shown', read('`if` runs its line only when the test is true:\n\n```javascript\nif (age < 12) {\n  console.log("Child")\n}\n```'))
+    const web = (one: LessonDoc) => lessonProblems({ ...plan(), topic: 'JavaScript and HTML' }, { lessons: [prior, shown] }, one).map(problem => `${problem.at} ${problem.code}`).filter(said => !said.endsWith('alone-too-soon'))
     expect(found(written('make-it-talk', ...good, program({})))).toContain('pages[5] wrong-language')
     expect(web(written('make-it-talk', ...good, program({})))).toEqual([])
     expect(web(written('make-it-talk', ...good, program({ tests: [{ prints: 'Child' }] })))).toEqual(['pages[5] one-case'])
@@ -414,12 +416,16 @@ it('mends a refused lesson from its changed pages alone', () => {
   expect(mendPages({ pages: [pages[0]!], words: [] }, [{ at: 0, kind: 'choose-one', input: { why: 'New.' } }])).toEqual({ pages: [{ ...pages[0], input: { prompt: 'One?', why: 'New.' } }], mended: true })
   expect(mendPages(draft, [{ at: 0, drop: true }, { at: 1, drop: true }, { at: 2, input: { body: 'z' } }])).toEqual({ pages: [{ ...pages[2], input: { body: 'z' } }], mended: true })
   expect(mendPages(undefined, pages.slice(1))).toEqual({ pages: pages.slice(1), mended: false })
-  expect(howToMend([{ at: 'pages' }, { at: 'pages[1].input.body' }])).toMatch(/"at": 1 [\s\S]*To add pages, send the whole lesson/)
-  expect(howToMend([{ at: 'pages[1].input.body' }])).not.toContain('whole lesson')
+  expect(howToMend([{ at: 'pages' }, { at: 'pages[1].input.body' }])).toMatch(/"at": 1 [\s\S]*A new page goes in with "at": the page it goes before, and "new": true/)
+  // A page to add goes in before the page its number names, and the rest stays.
+  expect(mendPages(draft, [{ at: 1, new: true, kind: 'text', body: 'n' }])).toEqual({ pages: [pages[0], { kind: 'text', input: { body: 'n' } }, ...pages.slice(1)], mended: true })
+  expect(mendPages(draft, [{ at: 9, new: true, kind: 'text', body: 'n' }, { at: 0, input: { body: 'z' } }])).toEqual({ pages: [{ ...pages[0], input: { ...pages[0]!.input, body: 'z' } }, ...pages.slice(1), { kind: 'text', input: { body: 'n' } }], mended: true })
   const last = (text: string) => text.split('\n').at(-1)
   expect(last(howToMend([{ at: 'pages[3].input.body' }], { id: 'loops', pages: 6 }))).toBe('Now call write_lesson for lessonId "loops" with page "at": 3 only. The other 5 are kept. Do not write the lesson in the chat: nobody can play it there. If you must stop, the draft is kept: tell the person that "continue" is enough to go on.')
   expect(last(howToMend([{ at: 'pages[4].input.body' }, { at: 'pages[2].input' }], { id: 'loops', pages: 3 }))).toMatch(/with pages "at": 2, "at": 4 only\. The other one is kept\./)
-  expect(last(howToMend([{ at: 'pages' }, { at: 'pages[1].input.body' }], { id: 'loops', pages: 6 }))).toMatch(/^Now call write_lesson for lessonId "loops" with the pages that change, or the whole lesson to add pages\./)
+  expect(last(howToMend([{ at: 'pages' }, { at: 'pages[1].input.body' }], { id: 'loops', pages: 6 }))).toMatch(/^Now call write_lesson for lessonId "loops" with the pages that change\./)
+  // Two curves sent without names are both "f": the second gets a letter of its own, with no refusal.
+  expect((tidyPages([{ id: 't', kind: 'text', before: [{ plot: { curves: [{ formula: 'x' }, { formula: '2 * x' }] } }], input: { body: 'b' } }]) as any)[0].before[0].plot.curves.map((curve: any) => curve.name)).toEqual([undefined, 'g'])
   expect(tidyPages([{ id: 'g', kind: 'fill-gaps', input: { answers: ['print'], extra: ['print', 'say'] } }])).toEqual([{ id: 'g', kind: 'fill-gaps', input: { answers: ['print'], extra: ['say'] } }])
   expect(tidyPages([{ id: 'q', kind: 'choose-one', input: { choices: [{ id: 'a', label: 'A', hint: '' }], hint: '' } }, { id: 'f', kind: 'fill-gaps', input: { mistakes: [{ put: '', say: 'x' }] } }])).toEqual([{ id: 'q', kind: 'choose-one', input: { choices: [{ id: 'a', label: 'A' }] } }, { id: 'f', kind: 'fill-gaps', input: { mistakes: [] } }])
   expect(tidyPages([{ id: 'k', kind: 'keypad', input: { form: 'number', mistakes: [{ put: '7', say: 'x' }, { entry: '4*3', say: 'y' }] } }])).toEqual([{ id: 'k', kind: 'keypad', input: { form: 'number', mistakes: [{ entry: '7', say: 'x' }] } }])

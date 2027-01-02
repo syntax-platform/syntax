@@ -1,4 +1,4 @@
-import type { CourseArtKind, CourseCoverHue } from '../library/libraryModel'
+import type { CourseCoverHue } from '../library/libraryModel'
 
 export interface ThemeColorPair {
   light: string
@@ -43,21 +43,6 @@ const THEME_SURFACES: Record<'light' | 'dark', readonly string[]> = {
   light: ['#ffffff', '#f4f5f7'],
   dark: ['#111215', '#262932'],
 }
-
-const ART_CYCLE: readonly CourseArtKind[] = [
-  'slope',
-  'path',
-  'wave',
-  'dice',
-  'dots',
-  'gate',
-  'bars',
-  'tree',
-  'orbit',
-  'angle',
-  'arc',
-  'sort',
-]
 
 function hashCourseId(input: string): number {
   let hash = 0
@@ -139,38 +124,25 @@ function hexToCoverHue(hex?: string | null): CourseCoverHue {
   return 'rose'
 }
 
-/** A course whose id names its topic gets that topic's picture and colour. The first match wins. */
-const KNOWN_STYLES: readonly (readonly [readonly string[], { hue: CourseCoverHue; art: CourseArtKind }])[] = [
-  [['probab', 'dice', 'game'], { hue: 'amber', art: 'dice' }],
-  [['stat', 'data', 'regression'], { hue: 'orange', art: 'bars' }],
-  [['circuit', 'logic'], { hue: 'indigo', art: 'gate' }],
-  [['calc', 'trig', 'wave', 'curve'], { hue: 'rose', art: 'wave' }],
-  [['geom', 'angle', 'vector'], { hue: 'emerald', art: 'angle' }],
-  [['linear', 'algebra', 'equation'], { hue: 'sky', art: 'slope' }],
+/** A course whose id names its topic gets that topic's colour. The first match wins. */
+const KNOWN_HUES: readonly (readonly [readonly string[], CourseCoverHue])[] = [
+  [['probab', 'dice', 'game'], 'amber'],
+  [['stat', 'data', 'regression'], 'orange'],
+  [['circuit', 'logic'], 'indigo'],
+  [['calc', 'trig', 'wave', 'curve'], 'rose'],
+  [['geom', 'angle', 'vector'], 'emerald'],
+  [['linear', 'algebra', 'equation'], 'sky'],
 ]
 
-const knownStyle = (courseId: string) => {
+const knownHue = (courseId: string) => {
   const id = courseId.toLowerCase()
-  return KNOWN_STYLES.find(([words]) => words.some(word => id.includes(word)))?.[1]
+  return KNOWN_HUES.find(([words]) => words.some(word => id.includes(word)))?.[1]
 }
 
-export function resolveSharedCourseCoverStyle(
-  courseId: string,
-  accentColor?: string | null,
-  hasArtwork = true,
-): { hue: CourseCoverHue; art: CourseArtKind } {
-  if (!hasArtwork) {
-    return {
-      hue: accentColor ? hexToCoverHue(accentColor) : 'neutral',
-      art: 'letter',
-    }
-  }
-  const known = knownStyle(courseId)
-  if (known) return known
-  const hue = accentColor ? hexToCoverHue(accentColor) : 'blue'
-  const art = ART_CYCLE[hashCourseId(courseId) % ART_CYCLE.length] ?? 'letter'
-  return { hue, art }
-}
+const HUES = (Object.keys(COURSE_HUE_LINE_COLORS) as CourseCoverHue[]).filter(hue => hue !== 'neutral')
+
+/** The colour of a course that names none. */
+export const hueOf = (courseId: string): CourseCoverHue => knownHue(courseId) ?? HUES[hashCourseId(courseId) % HUES.length]!
 
 /**
  * Resolves the chart and popup colour pair for a course, keeping it locked to
@@ -188,7 +160,7 @@ export function resolveCourseChartColor(options: {
       (options.fallbackIndex ?? hashCourseId(options.courseId)) % ACTIVITY_FALLBACK_PALETTE.length
     ]!
 
-  const given = options.hue && options.hue !== 'neutral' ? options.hue : knownStyle(options.courseId)?.hue
+  const given = options.hue && options.hue !== 'neutral' ? options.hue : knownHue(options.courseId)
   const hue = given ?? hexToCoverHue(options.accentColor)
   if (hue === 'neutral') return fallbackSlot
   const line = COURSE_HUE_LINE_COLORS[hue]

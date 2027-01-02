@@ -24,5 +24,8 @@
   .sx-draw-work { --row: 54px; --meet: var(--row); margin-top: 2px; }
   .sx-draw-line:not([data-state='now']), .sx-draw-work:not([data-where]) > .sx-draw-meet { display: none; }
   .sx-draw-line, .sx-draw-work[data-where] > .sx-draw-meet { animation: sx-plot-in 180ms var(--sx-ease-out); }
+  /* While a line is drawn, the lines that are there already step back. Where they meet is asked of both. */
+  .sx-plot-page[data-drawing] .sx-plot-line { opacity: .45; }
+  [data-drawing='blue'] .sx-plot-line.sx-plot-line[data-color='blue'], [data-drawing='orange'] .sx-plot-line.sx-plot-line[data-color='orange'], [data-drawing='teal'] .sx-plot-line.sx-plot-line[data-color='teal'], [data-drawing='violet'] .sx-plot-line.sx-plot-line[data-color='violet'] { opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) { .sx-draw-work * { animation: none !important; transition: none !important; } }

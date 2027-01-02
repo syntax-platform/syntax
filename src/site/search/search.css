@@ -210,10 +210,6 @@
   border-radius: 11px;
 }
 
-.sx-find-picture .sx-pixels {
-  object-fit: cover;
-}
-
 .sx-find-words {
   flex: 1;
   min-width: 0;

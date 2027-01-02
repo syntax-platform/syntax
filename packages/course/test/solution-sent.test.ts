@@ -30,3 +30,14 @@ it('asks for what nobody said: what a letter is, and the places the question wan
   expect(sent({ ...wall, find: ['$h$, the height up the wall'] }).prompt).toBe('How high does the ladder reach? Let $h$ be the height up the wall.')
   expect(issues(sent({ prompt: 'Find $h$ to 1 decimal place.', find: ['h'], solution: ['h = 10 tan(40)', 'h = 8.39'] }))).toEqual(['The question asks for 1 decimal place, and h has 2.'])
 })
+
+it('keeps a wrong point and the line through it beside a graph, and not what is true of the figure', () => {
+  const page = sent({
+    prompt: 'A triangle has corners $A(-4, 1)$, $B(2, 5)$ and $C(4, -2)$. What is the equation of the median from $C$?', graph: ['ABC'], find: ['the equation'],
+    solution: ['The middle of AB: $M = ((-4 + 2)/2, (1 + 5)/2) = (-1, 3)$', '$m = (-2 - 3)/(4 - (-1)) = -1$', '$b = 2$', 'The median is $y = -x + 2$.'],
+    mistakes: [{ line: '$M = (3, 2)$', say: 'Halve both.' }, { line: '$y = -x + 6$', say: 'The start is wrong.' }, { line: '$M = (-1, 3)$', say: 'This one is true.' }],
+  })
+  expect(page).toMatchObject({ find: ['y'], solution: [expect.any(String), expect.any(String), 'b = 2', 'y = -x + 2'] })
+  expect(page.mistakes!.map(({ line }) => line)).toEqual(['M = (3, 2)', 'y = -x + 6'])
+  expect(issues(page)).toEqual([])
+})

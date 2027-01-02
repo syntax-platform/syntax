@@ -56,4 +56,11 @@ describe('what is said at each moment', () => {
     for (const moment of MOMENTS) for (const turn of [0, 1, 2]) for (const reply of ['That is 3 times 9.', 'Nine shared by three is three.'])
       for (const one of saidAt(moment, page, { reply, turn, stuck: true })) expect(all).toContain(saidOf(one))
   })
+  it('makes what a program is told ready in the language of that program', () => {
+    const tests = [{ types: ['hi'], prints: 'hi' }]
+    for (const [kind, language, print] of [['write-code', 'python', 'Use print to print.'], ['write-code', 'javascript', 'Use console dot log to print.'], ['workspace', 'python', 'Use print to print.']] as const) {
+      const all = allAloud(asks({ kind, input: { prompt: 'Show it.', language, tests } }), types).map(one => one.replaceAll('\n', ' '))
+      expect(all.filter(one => /to print\.$/.test(one))).toEqual([print])
+    }
+  })
 })

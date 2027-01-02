@@ -4,6 +4,7 @@ import { useLayoutEffect, useMemo, useRef, type CSSProperties, type ReactNode } 
 import { Check, ChevronLeft, ChevronRight, RotateCcw, X } from 'lucide-react'
 import { aroundHoles, holeOptions, type RunCodeInput, type RunCodePut } from '@syntax-platform/course'
 import { prefersReducedMotion } from '../../../core/theme/reducedMotion'
+import type { CodeLanguage } from '@syntax-platform/course/parts/core/code'
 import { useReader } from './CodeView'
 import { linesOf, lettersIn } from './lines'
 import { usePhone } from '../../../ui/useMedia'
@@ -140,7 +141,7 @@ function Tool({ label, id, off, onPress, children }: { label: string; id: string
 export const sized = (code: string) => ({ '--count': code.trimEnd().split('\n').length }) as CSSProperties
 
 interface ProgramProps {
-  input: Pick<RunCodeInput, 'language' | 'code' | 'holes'>
+  input: Pick<RunCodeInput, 'code' | 'holes'> & { language: CodeLanguage }
   put: RunCodePut
   /** The hole that is being filled. */
   hole?: number | null

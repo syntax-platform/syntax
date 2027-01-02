@@ -1,40 +1,26 @@
 import { useState, type MouseEvent, type ReactNode } from 'react'
 import { Check } from 'lucide-react'
-import { useShownTheme } from '../core/theme/colorMode'
 import type { CourseCoverCourse } from '../components/CourseCover'
 import { courseColorVars, LessonSteps } from '../home/HomeDecor'
 import { PressFace, PressName } from '../ui/key'
 import { OfficialMark } from '../components/OfficialMark'
-import { sceneForLesson } from './courseSceneMap'
-import { PixelSceneCanvas } from './PixelSceneCanvas'
+import { PixelIcon } from '../pixelIcons/PixelIcon'
 import './lessonTile.css'
 
-/** A lesson's pixel picture in its own colour: the window of a lesson tile, without the tile. */
-export function LessonPicture({ lesson, size = 'small', className }: {
-  lesson: Pick<CourseCoverCourse, 'id' | 'hue' | 'art'>
-  /** `small` is one still frame. `large` moves while it is on screen. */
-  size?: 'small' | 'large'
-  className?: string
-}) {
-  const dark = useShownTheme() === 'dark'
+type Pictured = { lesson: Pick<CourseCoverCourse, 'hue' | 'art'>; still?: boolean; className?: string }
+
+/** A course's icon on its colour. */
+export function LessonPicture({ lesson, still, className }: Pictured) {
   return (
-    <span className={className ? `sx-lesson-picture ${className}` : 'sx-lesson-picture'} data-size={size} style={courseColorVars(lesson.hue)} aria-hidden="true">
-      <PixelSceneCanvas scene={sceneForLesson(lesson.id, lesson.art)} hue={lesson.hue} dark={dark} still={size === 'small'} />
+    <span className={className ? `sx-lesson-picture ${className}` : 'sx-lesson-picture'} style={courseColorVars(lesson.hue)} aria-hidden="true">
+      <PixelIcon name={lesson.art} hue={lesson.hue} still={still} />
     </span>
   )
 }
 
-/**
- * A lesson's pixel object on its own, with nothing behind it, to stand on a ground drawn around it: Home's lead and
- * first step, a class's picture. It stands still: on Home's lead it moves with the card, never by itself (owner,
- * 2026-12-13).
- */
-export function LessonObject({ lesson, className }: {
-  lesson: Pick<CourseCoverCourse, 'id' | 'hue' | 'art'>
-  className?: string
-}) {
-  const dark = useShownTheme() === 'dark'
-  return <PixelSceneCanvas scene={sceneForLesson(lesson.id, lesson.art)} hue={lesson.hue} dark={dark} still bare className={className} />
+/** A course's icon alone, as large as its room allows, to stand on a ground drawn around it. */
+export function LessonObject({ lesson, still, className }: Pictured) {
+  return <span className={className ? `sx-lesson-object ${className}` : 'sx-lesson-object'} aria-hidden="true"><PixelIcon name={lesson.art} hue={lesson.hue} still={still} /></span>
 }
 
 /**
@@ -67,7 +53,6 @@ export function LessonTile({ lesson, line, next, href, onClick, ariaLabel, muted
   badge?: ReactNode
   testId?: string
 }) {
-  const dark = useShownTheme() === 'dark'
   const [held, setHeld] = useState(false)
   const { completedLessons: done, totalLessons: total } = lesson
   const finished = progress && total > 0 && done >= total
@@ -91,7 +76,7 @@ export function LessonTile({ lesson, line, next, href, onClick, ariaLabel, muted
     >
       <span className="sx-lesson-tile-window">
         <span className="sx-lesson-tile-scene">
-          <PixelSceneCanvas scene={sceneForLesson(lesson.id, lesson.art)} hue={lesson.hue} dark={dark} still={muted || added} priority={held} />
+          <PixelIcon name={lesson.art} hue={lesson.hue} still={muted || added} />
         </span>
         {badge && <span className="sx-lesson-tile-mark">{badge}</span>}
         {finished && (

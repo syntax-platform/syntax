@@ -52,7 +52,7 @@ test('a course gets all its sound by itself, the first lesson first, and only wh
     assert.deepEqual(await ask(saids(first)), { recordings: [null, null], more: false })
     const made = await call('POST', '/api/courses', 'user_a', { course: course(first) })
     assert.equal(made.status, 201, JSON.stringify(made.body))
-    const all = [...saids(first), ...saids('Half of four is two. That is twice as much.'), 'Correct.', ...saids('The second lesson.')]
+    const all = [...saids(first), ...saids('Half of four is two. That is twice as much.'), ...saids("That's correct."), ...saids('The second lesson.')]
     await until(async () => (await ask(all)).recordings.every(Boolean))
     assert.ok(voice.asked.indexOf('Each part is a half.') < voice.asked.indexOf('The second lesson.'))
     assert.equal(new Set(voice.asked).size, voice.asked.length)

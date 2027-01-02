@@ -16,12 +16,17 @@ class TimeLimit(BaseException): pass
 class Said(io.TextIOBase):
     """What is printed. What is typed is seen too, and kept apart from what the program itself says."""
     def __init__(self, tell):
-        self.all, self.own, self.room, self.breaks, self.rest, self.sent, self.tell = [], [], 0, 0, "", 0, tell
+        self.all, self.own, self.bare, self.room, self.breaks, self.rest, self.sent, self.tell = [], [], [], 0, 0, "", 0, tell
     def writable(self): return True
     def write(self, text):
         self.add(text)
         self.own.append(text)
+        self.bare.append(text)
         return len(text)
+    def asked(self, text):
+        # What input() shows before it waits. A test may be written with it or without it, so it is kept apart too.
+        self.add(text)
+        self.own.append(text)
     def add(self, text):
         self.room += len(text)
         self.breaks += text.count("\n")
@@ -141,7 +146,7 @@ def lesson_run(asked, tell, watch):
             self.typed, self.left, self.said = typed or [], list(typed or []), Said(say if live else None)
             self.live, self.names = live, {"__name__": "__main__", "__builtins__": builtins}
         def ask(self, words=""):
-            self.said.write(str(words))
+            self.said.asked(str(words))
             if not self.left: raise EOFError()
             line = str(self.left.pop(0))
             self.said.add(line + "\n")
@@ -195,6 +200,7 @@ def lesson_run(asked, tell, watch):
         if error and job.get("each") and run and not error["name"].endswith("Limit"): before, error = error, None
         if not error and run:
             one.said.own.clear()
+            one.said.bare.clear()
             error = one.run("lesson_got = (" + run + "\n)", "the test")
             if error and before and error["name"] == "NameError" and not error["line"]: error = before
             if not error:
@@ -211,6 +217,7 @@ def lesson_run(asked, tell, watch):
         printed = tidy("".join(one.said.own))
         if test.get("prints") is not None:
             result["printed"] = printed[:1000]
+            if tidy(test["prints"]) == tidy("".join(one.said.bare)): result["printed"] = tidy("".join(one.said.bare))[:1000]
             if result["printed"] != tidy(test["prints"]): result["ok"] = False
         # A program of the learner's own: it asks as often as someone types, and says something back.
         if not error and not run and not gives and test.get("prints") is None:

@@ -18,7 +18,7 @@ describe('Two-sided HoloCard component (AGREED.md R9)', () => {
 
     const { container } = render(
       <HoloCard
-        scene="unit-circle"
+        art="circle-radius"
         hue="blue"
         title="The Unit Circle"
         subject="Math"
@@ -26,7 +26,6 @@ describe('Two-sided HoloCard component (AGREED.md R9)', () => {
         earnedDate="Earned Thursday 12 Dec"
         official
         foil={false}
-        dark={false}
         flipped={true}
         onClick={onClick}
       />,
@@ -56,7 +55,7 @@ describe('Two-sided HoloCard component (AGREED.md R9)', () => {
 
   it('has two looks only, Earned and Foil', () => {
     const card = (foil: boolean) => (
-      <HoloCard scene="unit-circle" hue="blue" title="The Unit Circle" subject="Math" facts={[]} foil={foil} official dark={foil} />
+      <HoloCard art="circle-radius" hue="blue" title="The Unit Circle" subject="Math" facts={[]} foil={foil} official />
     )
     const { container, rerender } = render(card(false))
     expect(container.querySelector('.hc-shell')?.getAttribute('data-look')).toBe('earned')
@@ -69,14 +68,13 @@ describe('Two-sided HoloCard component (AGREED.md R9)', () => {
   it('omits the facts list cleanly when a lesson has no facts', () => {
     render(
       <HoloCard
-        scene="orbits-and-gravity"
+        art="planets"
         hue="indigo"
         title="Orbits and Gravity"
         subject="Science"
         facts={[]}
         earnedDate="Earned 14 Dec"
         official
-        dark={false}
         flipped={true}
       />,
     )
@@ -87,9 +85,9 @@ describe('Two-sided HoloCard component (AGREED.md R9)', () => {
     expect(back.textContent).toContain('Earned 14 Dec')
   })
 
-  it('says what the lesson teaches on the front when its scene has no skills of its own', () => {
+  it('says what the lesson teaches on the front', () => {
     const { container } = render(
-      <HoloCard scene="building-blocks" hue="teal" title="My Lesson" subject="Other" facts={['Leaves turn toward light.']} dark={false} />,
+      <HoloCard art="open-book" hue="teal" title="My Lesson" subject="Other" facts={['Leaves turn toward light.']} />,
     )
     expect(container.querySelector('.hc-concepts')?.textContent).toBe('Leaves turn toward light.')
   })

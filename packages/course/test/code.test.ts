@@ -24,7 +24,7 @@ describe('a program tried with other values', () => {
     expect(runCode(page, PROGRAM_PAGE.solution)).toMatchObject({ right: true, passed: 3, printed: ['Child'] })
     const printed = runCode(page, 'console.log("Child")')
     expect(printed).toMatchObject({ right: false, passed: 1 })
-    expect(printed.note).toBe('1 of 3 tests pass. When `age` is `30`, the program prints something else. Compare the two.')
+    expect(printed.note).toBe('When `age` is `30`, the program prints something else. Compare the two.')
     expect(runCode(page, PROGRAM_PAGE.solution.replace('<', '<=')).note).toContain('12 is not under 12')
   })
 
@@ -264,6 +264,13 @@ describe('Python', () => {
     expect([double.right, double.tests.map(test => test.got)]).toEqual([true, ['0.2', '[1, 1]', "'aa'", 'True']])
     expect(python('def double(n):\n    print(n * 2)', [{ run: 'double(4)', gives: 8 }]).note).toBe('`double(4)` gives nothing back. A function answers with `return`.')
     expect(python('def yes():\n    return 1', [{ run: 'yes()', gives: true }]).note).toBe('`yes()` gives `1`, and it should give `True`.')
+  })
+
+  it('takes what input() shows before it waits as part of the output or not, whichever way the test is written', () => {
+    const guess = 'guess = int(input("Guess: "))\nif guess < 7:\n    print("Too low")'
+    expect(python(guess, [{ types: ['4'], prints: 'Too low' }]).right).toBe(true)
+    expect(python(guess, [{ types: ['4'], prints: 'Guess: Too low' }]).right).toBe(true)
+    expect(python(guess, [{ types: ['4'], prints: 'Too high' }]).right).toBe(false)
   })
 
   it('takes any program of their own that asks and answers', () => {

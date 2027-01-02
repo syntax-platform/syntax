@@ -7,7 +7,8 @@ import { decimalOf, lettersOf, readEntry, valueAt, type Node, type Value } from 
 import { asRatio, equal } from '../parts/keypad/exact.js'
 import { isBox, readTyped, type Item, type Row } from '../parts/keypad/entry.js'
 
-export type Told = 'true' | 'wrong' | 'unknown'
+/** `apart` is a line that could be true of something else in the figure, but is not on the way to this answer. */
+export type Told = 'true' | 'wrong' | 'apart' | 'unknown'
 /** One set of true values: a letter, and what it is worked out by. */
 export type Truth = Readonly<Record<string, Node>>
 
@@ -21,13 +22,26 @@ function readEither(text: string): Row {
   const back = (row: Row): Row => row.map(item => (item === '+' ? (either[at++] ? '±' : '+') : isBox(item) ? { ...item, rows: item.rows.map(back) } : item))
   return back(readTyped(text.replaceAll('±', '+')))
 }
-/** A line as an author writes it: "3x + 2(2x - 1) = 12", "x = 3, y = 1", "(3, 1)". Throws where it cannot be read. */
-export const readLine = (text: string): Row => {
-  const pair = /^\s*\(([^(),]+),([^(),]+)\)\s*$/.exec(text)
-  if (pair) return ['(', ...readEither(pair[1]!), ',', ...readEither(pair[2]!), ')']
-  return text.replaceAll('<=', '≤').replaceAll('>=', '≥').replaceAll('!=', '≠').split(/([=≠<>≤≥≈,∴])/)
-    .flatMap((part): Row => (/^[=≠<>≤≥≈,∴]$/.test(part) ? [part] : readEither(part)))
+/** Cut at each of these signs that is outside every bracket. The signs stay, as parts of their own. */
+export function cutText(text: string, signs: string): string[] {
+  const parts = ['']
+  let deep = 0
+  for (const c of text) {
+    if (c === '(') deep++
+    if (c === ')') deep--
+    if (deep === 0 && signs.includes(c)) parts.push(c, '')
+    else parts.push(parts.pop()! + c)
+  }
+  return parts
 }
+/** "(3, 1)", and "M(3, 1)" with the name of the point. */
+function readPair(text: string): Row | null {
+  const [, name, inside] = /^\s*([A-Z]?)\s*\((.*)\)\s*$/.exec(text) ?? [], sides = inside === undefined ? [] : cutText(inside, ',')
+  return sides.length === 3 ? [...(name ? [name] : []), '(', ...readEither(sides[0]!), ',', ...readEither(sides[2]!), ')'] : null
+}
+/** A line as an author writes it: "3x + 2(2x - 1) = 12", "x = 3, y = 1", "M = (3, 1)". Throws where it cannot be read. */
+export const readLine = (text: string): Row => cutText(text.replaceAll('<=', '≤').replaceAll('>=', '≥').replaceAll('!=', '≠'), '=≠<>≤≥≈,∴')
+  .flatMap((part): Row => (/^[=≠<>≤≥≈,∴]$/.test(part) ? [part] : readPair(part) ?? readEither(part)))
 
 /** Cut where `at` says, outside every bracket. */
 function cut(row: Row, at: (item: Item, i: number) => boolean): Row[] {
@@ -92,7 +106,7 @@ function put(node: Node, by: (node: Node) => Node | null): Node {
   if (other) return other
   return Object.fromEntries(Object.entries(node).map(([key, value]) => [key, isTree(value) ? put(value, by) : value])) as unknown as Node
 }
-const withValues = (node: Node, truth: Truth) => put(node, one => (one.t === 'letter' && truth[one.name] ? { t: 'group', a: truth[one.name]! } : null))
+export const withValues = (node: Node, truth: Truth) => put(node, one => (one.t === 'letter' && truth[one.name] ? { t: 'group', a: truth[one.name]! } : null))
 /** Every number that may have been rounded: it has a point, or it stands alone where the true value is no short number. */
 function rounded(sides: readonly Node[], inexact: boolean): number {
   let found = 0
@@ -163,8 +177,65 @@ function toldOfPart(part: Row, before: Node | null, truths: readonly Truth[]): T
   return all.includes('true') ? 'true' : all.includes('unknown') ? 'unknown' : 'wrong'
 }
 
+type Pair = readonly [Node, Node]
+/** What is found on the way in a figure: its points and letters with every value the author gives them, and places of the line
+ *  that is the answer. An equation in x and y is true when every one of those is on it. */
+export interface Along { points: Readonly<Record<string, readonly Pair[]>>; letters: Readonly<Record<string, readonly Node[]>>; on: readonly Truth[] }
+
+/** "M = ((-4 + 2)/2, (1 + 5)/2) = (-1, 3)" and "M(-1, 3)": a point, and every pair it is said to be. */
+export function pointOf(part: Row): { name: string | null; pairs: Pair[] } | null {
+  const bare = part.filter(item => item !== ' ' && item !== '∴'), [first, next] = bare
+  const isName = typeof first === 'string' && /^[A-Z]$/.test(first)
+  const sides = cut(isName && next === '(' ? [first, '=', ...bare.slice(1)] : bare, isSign)
+  const pairs = (isName ? sides.slice(1) : sides).map(side => {
+    const both = side[0] === '(' && side.at(-1) === ')' ? cut(side.slice(1, -1), item => item === ',').map(one => readEntry(one).node) : []
+    return both.length === 2 && both[0] && both[1] ? [both[0], both[1]] as const : null
+  })
+  if (!pairs.length || pairs.includes(null) || (isName && sides[0]!.length !== 1)) return null
+  return { name: isName ? first : null, pairs: pairs as Pair[] }
+}
+const agree = (a: Node, b: Node): Told => holds({ sides: [a, b], signs: ['='] }, {})
+const agreePairs = (a: Pair, b: Pair): Told[] => [agree(a[0], b[0]), agree(a[1], b[1])]
+const allOf = (told: readonly Told[]): Told => (told.includes('wrong') ? 'wrong' : told.every(one => one === 'true') ? 'true' : 'unknown')
+
+function toldOfPoint({ name, pairs }: NonNullable<ReturnType<typeof pointOf>>, { points }: Along): Told {
+  const within = allOf(pairs.slice(1).flatMap((pair, i) => agreePairs(pairs[i]!, pair)))
+  if (within === 'wrong') return 'wrong'
+  const known = name ? points[name] : undefined
+  if (!known) return 'unknown'
+  const told = known.map(one => allOf(agreePairs(pairs.at(-1)!, one)))
+  return told.includes('true') ? 'true' : told.includes('unknown') ? 'unknown' : 'apart'
+}
+/** Every choice of one value for each of these letters. */
+const choices = (letters: readonly string[], of: Along['letters']): Truth[] => letters.reduce<Truth[]>((all, letter) => all.flatMap(one => of[letter]!.map(value => ({ ...one, [letter]: value }))), [{}])
+function toldAlong(claim: Claim, along: Along): Told {
+  const letters = [...new Set(claim.sides.flatMap(side => lettersOf(side)))]
+  if (!letters.length) return holds(claim, {})
+  // "m = -5/5 = 1" is wrong whatever m is.
+  const numbers = claim.sides.filter(side => !lettersOf(side).length)
+  if (claim.signs.every(sign => sign === '=' || sign === '≈') && numbers.slice(1).some((side, i) => agree(numbers[i]!, side) === 'wrong')) return 'wrong'
+  const free = letters.filter(letter => !along.letters[letter])
+  if (!along.on.length || free.some(letter => !(letter in along.on[0]!))) return 'unknown'
+  const told = choices(letters.filter(letter => along.letters[letter]), along.letters).map(truth => allOf(along.on.map(place => holds(claim, { ...place, ...truth }))))
+  return told.includes('true') ? 'true' : told.includes('unknown') ? 'unknown' : 'apart'
+}
+function toldOnTheWay(row: Row, before: Node | null, along: Along): Told {
+  const all = readings(row).map((parts): Told => {
+    const told = parts.map((part): Told => {
+      const point = pointOf(part)
+      if (point) return toldOfPoint(point, along)
+      const claims = eitherSign(part).map(one => claimOf(one, before))
+      const each = claims.map((claim): Told => (claim ? toldAlong(claim, along) : 'unknown'))
+      return (['true', 'unknown', 'apart'] as const).find(one => each.includes(one)) ?? 'wrong'
+    })
+    return (['wrong', 'apart'] as const).find(one => told.includes(one)) ?? (told.length && told.every(one => one === 'true') ? 'true' : 'unknown')
+  })
+  return all.includes('true') ? 'true' : all.length && all.every(one => one === 'wrong' || one === 'apart') ? (all.includes('apart') ? 'apart' : 'wrong') : 'unknown'
+}
+
 /** Whether each line can be true. */
-export function toldOfLines(lines: readonly Row[], truths: readonly Truth[]): Told[] {
+export function toldOfLines(lines: readonly Row[], truths: readonly Truth[], along?: Along): Told[] {
+  if (along) return lines.map((row, i) => toldOnTheWay(row, i ? lastOf(lines[i - 1]!) : null, along))
   return lines.map((row, i) => {
     const before = i ? lastOf(lines[i - 1]!) : null
     const all = readings(row).map(parts => {
@@ -191,7 +262,8 @@ export function isPlain(node: Node): boolean {
 }
 /** A root or π that no number says exactly may stay as it is. */
 const isLeft = (node: Node): boolean => isPlain(node) || (lettersOf(node).length === 0 && !/"t":"(?:add|sub|fn)"/.test(told(node)) && /"t":"(?:root|pi)"/.test(told(node)))
-const told = (node: Node) => JSON.stringify(node, (_, value) => (typeof value === 'bigint' ? String(value) : value))
+/** A tree of maths as text. */
+export const told = (node: Node) => JSON.stringify(node, (_, value) => (typeof value === 'bigint' ? String(value) : value))
 
 /** Everything the lines give as the value of one of `letters`, in turn: "x = 28/7 = 4", "4 = x", and "(4, 1)" for two. */
 export function givenIn(lines: readonly Row[], letters: readonly string[]): { letter: string; line: number; given: Given }[] {
@@ -212,6 +284,19 @@ export function givenIn(lines: readonly Row[], letters: readonly string[]): { le
       return [{ letter: (claim.sides[at] as { name: string }).name, line, given: { by: numbers[0]!, as: numbers.at(-1)! } }]
     })
   })).filter((one, i, all) => all.findIndex(other => other.letter === one.letter && told(other.given.as) === told(one.given.as)) === i))
+}
+
+/** What the lines end by saying that `letter` is, in x and numbers: "-x + 2" for "y = -1x + 2 = -x + 2". */
+export function curveIn(lines: readonly Row[], letter: string): Node | null {
+  return lines.flatMap(row => (readings(row)[0] ?? []).flatMap(part => {
+    const claim = claimOf(part, null), first = claim?.sides[0], last = claim?.sides.at(-1)
+    return first?.t === 'letter' && first.name === letter && last && claim!.signs.every(sign => sign === '=') && lettersOf(last).every(one => one === 'x') ? [last] : []
+  })).at(-1) ?? null
+}
+/** Whether two lines end at the same place. */
+export function samePoint(a: Row, b: Row): boolean {
+  const [one, other] = [pointOf(a), pointOf(b)]
+  return !!one && !!other && allOf(agreePairs(one.pairs.at(-1)!, other.pairs.at(-1)!)) === 'true'
 }
 
 /** Whether a number is the true one, or the true one rounded no more than `places` allows. */

@@ -1,5 +1,30 @@
 [
   {
+    "id": "v1.0.0-beta.34",
+    "version": "v1.0.0-beta.34",
+    "date": "2027-01-02",
+    "name": "Icons in the Library",
+    "by": [
+      "jacubDev"
+    ],
+    "changes": [
+      {
+        "title": "Course Icons",
+        "text": "Every course has a pixel icon that shows what it is about.",
+        "icon": "look"
+      },
+      {
+        "title": "Show All Courses",
+        "text": "Open the ... menu to see all your courses as large icons.",
+        "icon": "course"
+      }
+    ],
+    "fixes": [
+      "The course you played last is a banner in the Library.",
+      "Your other courses are in Recent, Older and Finished."
+    ]
+  },
+  {
     "id": "v1.0.0-beta.33",
     "version": "v1.0.0-beta.33",
     "date": "2027-01-02",

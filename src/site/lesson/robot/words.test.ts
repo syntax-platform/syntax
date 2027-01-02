@@ -41,3 +41,16 @@ it('shows the whole picture that a word names, whatever draws it', () => {
   const [row] = placesOf(aloud('Look at the graph now.'), wordsOn(on))
   expect([...thingsIn(on, FROM, words, row!)]).toEqual([[3, { box: { x: 20, y: 40, w: 300, h: 200 }, large: true }]])
 })
+
+it('stays in the line of the program that a sentence names, and shows nothing for what is not there', () => {
+  const say = 'In the last line, `typed` has no quotes.'
+  const on = page('<div class="sx-page-text"><p>In the last line, <code class="sx-code">typed</code> has no quotes.</p><div class="sx-code-panel"><div class="sx-code-line">typed = input("Word? ")</div><div class="sx-code-line">print(typed)</div></div></div>')
+  const rects = Range.prototype.getClientRects
+  Range.prototype.getClientRects = function () {
+    const line = this.startContainer.parentElement!.closest('.sx-code-line')
+    return [new DOMRect(this.startOffset, line ? [...line.parentElement!.children].indexOf(line) * 30 : 500, 5, 20)] as unknown as DOMRectList
+  }
+  const [sentence] = aloud(say), [row] = placesOf([sentence!], wordsOn(on)), things = [...thingsIn(on, FROM, sentence!.words, row!)]
+  Range.prototype.getClientRects = rects
+  expect(things.map(([word, { box }]) => [word, box.x, box.y])).toEqual([[4, 6, 30]])
+})

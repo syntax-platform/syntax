@@ -6,7 +6,7 @@ import { CourseRemakePage } from '../pages/CourseRemakePage'
 const choices = [['a', '3'], ['b', '5'], ['c', '7']].map(([id, label]) => ({ id, label, hint: 'Go up from 2.' }))
 const open = (before: object) => render(<CourseRemakePage onBack={() => {}} courseId="graph" lessonId="one" onNavigate={vi.fn()} course={withDoc({
   id: 'graph', name: 'Graph', subject: 'Maths', author: 'Syntax', quietLine: 'A graph.',
-  cover: { hue: 'blue', art: 'arc', description: 'An arc' }, lessons: [{ id: 'one', name: 'One', pages: [{ id: 'high', kind: 'choose-one', before: [before], input: { prompt: 'How high is it at 2?', choices, answer: 'b', why: 'Two twos and one.' } }] }],
+  cover: { hue: 'blue', art: 'parabola', description: 'An arc' }, lessons: [{ id: 'one', name: 'One', pages: [{ id: 'high', kind: 'choose-one', before: [before], input: { prompt: 'How high is it at 2?', choices, answer: 'b', why: 'Two twos and one.' } }] }],
   progress: { completedLessonIds: [], lastOpenedLessonId: null, lastOpenedAt: null, finishedAt: null }, addedAt: 1, enabled: true, isSample: false,
 } as never)} />)
 const landed = () => screen.getByTestId('page-graph').querySelector<SVGElement>('.sx-plot-landed')

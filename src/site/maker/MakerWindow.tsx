@@ -202,7 +202,7 @@ function Courses({ courses, title = 'Courses', most = ROWS, subject = null, onSu
                 className="sx-maker-row" href={`/course/${encodeURIComponent(course.id)}`} data-testid="maker-course"
                 onClick={press(() => void openMadeCourse(course, go))}
               >
-                <span className="sx-maker-row-picture"><LessonPicture lesson={{ id: course.doc?.id ?? course.id, hue: cover.hue, art: cover.art }} /></span>
+                <span className="sx-maker-row-picture"><LessonPicture lesson={{ hue: cover.hue, art: cover.art }} /></span>
                 <span className="sx-maker-row-words">
                   <strong>{course.name}</strong>
                   <span>{[subjectOf(course).name, lessonsOf(course.lessons)].join(' · ')}</span>

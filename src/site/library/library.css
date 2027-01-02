@@ -1,144 +1,155 @@
-/* The Library (LibraryPage.tsx): one list, and the open course under its row or beside the list. */
+/* The Library (LibraryPage.tsx): the course you were doing, and the others under headings; or all of them as icons. */
 .sx-library {
   container: library / inline-size;
+  position: relative;
   display: flex;
   min-width: 0;
 }
 
 .sx-library-side {
-  container: list / inline-size;
+  --pad: 20px;
   flex: 1;
   width: 100%;
-  max-width: 880px;
+  max-width: 720px;
   min-width: 0;
   margin-inline: auto;
 }
 
-/* ---- Search, Filter and Browse ----
-   They lie over the top of the list, of acrylic, and come up clear when they are wanted. At rest their words
-   are the muted ink on nine tenths of the page: 5.6 to 1 or more over anything that scrolls under them. */
-.sx-library-tools {
+/* ---- The subjects, and what can be done with all of it ---- */
+.sx-library-top {
   position: sticky;
   z-index: 3;
   top: var(--sx-bar-room);
   display: flex;
-  gap: 8px;
-  padding: 12px var(--row-pad) 8px;
+  align-items: center;
+  height: 56px;
+  padding: 0 calc(var(--pad) - 11px) 0 var(--pad);
+  background: var(--sx-bg);
+}
+
+/* What goes under it goes softly. */
+.sx-library-top::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  height: 12px;
+  background: linear-gradient(var(--sx-bg), transparent);
   pointer-events: none;
 }
 
-.sx-library-side,
-.sx-library-list {
-  --row-pad: 16px;
-}
-
-.sx-library-tools > * {
-  pointer-events: auto;
-}
-
-.sx-library-search {
+.sx-library-subjects {
+  display: flex;
   flex: 1;
+  gap: 20px;
+  align-self: stretch;
   min-width: 0;
+  margin-left: -6px;
+  padding: 0 24px 0 6px;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -webkit-mask: linear-gradient(to left, transparent, #000 24px);
+  mask: linear-gradient(to left, transparent, #000 24px);
 }
 
-.sx-library-tools :is(.sx-searchbox .sx-input, .sx-filter-trigger, .sx-library-add) {
-  height: 44px;
-  border: 1px solid transparent;
-  border-radius: 14px;
-  background: var(--sx-grain), color-mix(in srgb, var(--sx-tint-1) var(--sx-acrylic-thick), transparent);
-  -webkit-backdrop-filter: var(--sx-acrylic-soft);
-  backdrop-filter: var(--sx-acrylic-soft);
-  color: var(--sx-ink-muted);
-  font-size: var(--sx-text-typed);
-  font-weight: 500;
-  transition: background-color 140ms ease-out, color 140ms ease-out, border-color 140ms ease-out;
-}
-
-.sx-library-tools .sx-searchbox .sx-input::placeholder {
-  color: var(--sx-ink-muted);
-  opacity: 1;
-}
-
-.sx-library-tools .sx-library-add {
+.sx-library-subjects > button {
+  position: relative;
   flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sx-ink-muted);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  transition: color 160ms ease-out;
+}
+
+/* A finger has more to press than is drawn. */
+.sx-library-subjects > button::before {
+  content: '';
+  position: absolute;
+  inset: 0 -10px;
+}
+
+.sx-library-subjects > button::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 11px;
+  left: 0;
+  height: 3px;
+  border-radius: 2px;
+  background: currentColor;
+  transform: scaleX(0);
+  transition: transform 220ms var(--sx-ease-out);
+}
+
+.sx-library-subjects > button[aria-selected='true'] {
+  color: var(--sx-ink);
+}
+
+.sx-library-subjects > button[aria-selected='true']::after {
+  transform: none;
+}
+
+.sx-library-subjects > button:focus-visible {
+  border-radius: 8px;
+  outline: 2px solid var(--sx-accent);
+  outline-offset: -8px;
+  box-shadow: none;
+}
+
+.sx-library-more {
+  position: relative;
+  flex: none;
+}
+
+.sx-library-tool {
   display: grid;
+  flex: none;
   place-items: center;
   width: 44px;
-  padding: 0;
-}
-
-/* Search is the one box. The rest are only their marks. */
-.sx-library-tools {
-  gap: 0;
-}
-
-.sx-library-tools > .sx-library-search {
-  margin-right: 4px;
-}
-
-.sx-library-tools :is(.sx-library-add, .sx-filter-menu:not(.has-clear) .sx-filter-trigger):not(:hover, [aria-expanded='true']) {
-  background: none;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-
-.sx-library-tools .sx-filter-menu:not(.has-clear) :is(.sx-filter-trigger-label, .sx-filter-chev) {
-  display: none;
-}
-
-.sx-library-tools .sx-filter-menu:not(.has-clear) .sx-filter-trigger {
-  justify-content: center;
-  width: 44px;
-  padding: 0;
-}
-
-.sx-library-tools .sx-filter-menu:not(.has-clear) .sx-filter-trigger > svg:first-child {
-  width: 20px;
-  height: 20px;
-}
-
-.sx-library-tools .sx-filter-trigger {
-  max-width: 180px;
-  padding: 0 14px;
-}
-
-.sx-library-tools .sx-filter-menu.has-clear {
-  display: flex;
-  align-items: center;
-  border-radius: 14px;
-  background: var(--sx-tint-2);
-}
-
-.sx-library-tools .sx-filter-menu.has-clear .sx-filter-trigger {
   height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
   background: none;
+  color: var(--sx-ink-muted);
+  transition: color 140ms ease-out, background-color 140ms ease-out;
+}
+
+.sx-library-tool:active,
+.sx-library-tool[aria-expanded='true'] {
+  background: var(--sx-tint-2);
   color: var(--sx-ink);
+}
+
+.sx-library-tool:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: -3px;
 }
 
 @media (hover: hover) {
-  .sx-library-tools :is(.sx-searchbox .sx-input, .sx-filter-trigger, .sx-library-add):hover {
-    background: var(--sx-tint-2);
+  .sx-library-subjects > button:hover,
+  .sx-library-tool:hover {
     color: var(--sx-ink);
+  }
+
+  .sx-library-tool:not([aria-expanded='true']):hover {
+    background: var(--sx-tint-1);
   }
 }
 
-.sx-library-tools .sx-filter-trigger[aria-expanded='true'] {
-  background: var(--sx-tint-2);
-  color: var(--sx-ink);
-}
-
-.sx-library-tools .sx-searchbox .sx-input:is(:focus, :not(:placeholder-shown)) {
-  border-color: var(--sx-control-border);
-  background: var(--sx-bg);
-  color: var(--sx-ink);
-}
-
-.sx-library-tools .sx-library-add:focus-visible {
-  outline: 2px solid var(--sx-accent);
-  outline-offset: 2px;
-}
-
 /* ---- The list ---- */
+/* While courses are chosen to remove, the bar for that is the one that acts. */
+.sx-library[data-selecting] :is(.sx-library-tool, .sx-library-more) {
+  visibility: hidden;
+}
+
 /* What is selected is acted on from the foot of the list, however short it is. */
 .sx-library[data-selecting] .sx-library-side {
   display: flex;
@@ -151,238 +162,521 @@
 }
 
 .sx-library-list {
-  padding: 0 0 calc(40px + env(safe-area-inset-bottom, 0px));
+  position: relative;
+  /* Its rows stand over one another, and never over the subjects. */
+  isolation: isolate;
+  /* moves.ts says where the page stands. Safari would follow a row on its way and jump back. */
+  overflow-anchor: none;
+  /* How much of the window the row of places has: read by moves.ts. */
+  scroll-margin-bottom: var(--sx-row-room, 0px);
+  padding: 12px 0 calc(40px + env(safe-area-inset-bottom, 0px));
 }
 
 .sx-library-list ul {
   margin: 0;
-  padding: 0 8px;
+  padding: 0 calc(var(--pad) - 8px);
   list-style: none;
+}
+
+.sx-library-list .sx-crow {
+  border-radius: 20px;
 }
 
 .sx-library-heading {
   margin: 0;
-  padding: 14px var(--row-pad) 6px;
-  color: var(--sx-ink);
-  font-size: 1.0625rem;
+  padding: 10px var(--pad) 10px;
+  font-size: 1.1875rem;
   font-weight: 700;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.025em;
 }
 
-section + section > .sx-library-heading {
-  padding-top: 26px;
-}
-
-/* The banner goes from edge to edge, up under the round shoulders of the bar. */
-.sx-library-side > .sx-lead-course {
-  margin-top: -28px;
-  padding-top: 44px;
-  border-radius: 0;
-}
-
-@media (max-height: 620px) {
-  .sx-library-side > .sx-lead-course {
-    padding-top: 38px;
-  }
-}
-
-/* ---- The types, over the list ---- */
-.sx-library-types {
+/* ---- The course you were doing ---- */
+.sx-first {
+  --floor: 0%;
+  /* Half of what the way on takes, which the words come down by when it is not there. */
+  --go: 44px;
+  /* What the icon has of the width. */
+  --beside: 144px;
+  container-type: inline-size;
+  position: relative;
+  isolation: isolate;
   display: flex;
-  gap: 6px;
-  padding: 4px var(--row-pad) 6px;
+  flex-direction: column;
+  justify-content: center;
+  overflow: hidden;
+  min-height: 204px;
+  margin: 0 calc(var(--pad) - 8px) 16px;
+  padding: 20px;
+  border-radius: 24px;
+  background: var(--ground);
+  color: #fff;
 }
 
-.sx-library-type {
-  position: relative;
-  flex: none;
-  height: 32px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 10px;
-  background: var(--sx-tint-1);
-  color: var(--sx-ink);
-  font: inherit;
-  font-size: var(--sx-text-meta);
-  font-weight: 600;
-  white-space: nowrap;
-  transition: background-color 140ms ease-out, color 140ms ease-out;
+.sx-first > .sx-course-ground {
+  z-index: -1;
 }
 
-/* Over the rows, for the menu that hangs from it. */
-.sx-library-type-more {
-  position: relative;
-  z-index: 2;
-}
-
-/* A finger has more to press than is drawn. */
-.sx-library-type::after {
+/* The deeper colour it takes when it stands open, laid over and not changed, so it only fades. */
+.sx-first > .sx-course-ground::after {
   content: '';
   position: absolute;
-  inset: -6px -3px;
+  inset: 0;
+  background: radial-gradient(62% 90% at 78% 52%, color-mix(in oklab, var(--ground-floor) 62%, var(--ground)), var(--ground-floor));
+  opacity: 0;
+  transition: opacity 200ms ease-out;
 }
 
-.sx-library-type[aria-pressed='true'] {
-  background: var(--sx-ink);
-  color: var(--sx-bg);
+.sx-first-open {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  border-radius: inherit;
+  background: none;
 }
 
-.sx-library-type > svg {
-  width: 14px;
-  height: 14px;
-  margin: 0 -3px -2px 3px;
+.sx-first-open:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: -6px;
 }
 
-.sx-library-type:active {
-  transform: scale(0.96);
-}
-
-.sx-library-type:focus-visible {
-  outline: 2px solid var(--sx-accent);
-  outline-offset: 2px;
+.sx-first-open:active {
+  background: rgb(0 0 0 / 0.14);
 }
 
 @media (hover: hover) {
-  .sx-library-type:not([aria-pressed='true']):hover {
-    background: var(--sx-tint-2);
+  .sx-first:not([data-open]) > .sx-first-open:hover:not(:active) {
+    background: rgb(255 255 255 / 0.07);
   }
 }
 
-.sx-library-tray {
-  --tray-ground: var(--ground-floor);
-  /* The arrow that closes it has the corner. */
-  --open-corner: 50px;
-  color: #fff;
+/* Larger than its room: the side and the foot of the banner cut it. */
+.sx-first-icon {
+  position: absolute;
+  right: -64px;
+  bottom: -52px;
+  width: 224px;
+  height: 224px;
+  pointer-events: none;
 }
 
-/* ---- In a hand ---- */
-/* Search is the one in the bar, so the filter and Add are left: they stand at the end of the first heading. */
-@media (max-width: 899px) {
-  .sx-library-room {
-    position: relative;
-    min-height: 52px;
-  }
-
-  .sx-library-tools {
-    position: absolute;
-    top: 4px;
-    right: 12px;
-    padding: 0;
-  }
-
-  .sx-library-tools > .sx-library-search {
-    display: none;
-  }
-
-  .sx-library-tools > .sx-library-add {
-    width: 40px;
-  }
-
-  .sx-library-tools {
-    gap: 0;
-  }
-
-  .sx-library-tools :is(.sx-searchbox .sx-input, .sx-library-add, .sx-filter-trigger, .sx-filter-menu.has-clear, .sx-filter-menu.has-clear .sx-filter-trigger) {
-    background: none;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    color: var(--sx-ink);
-    font-size: 1rem;
-    font-weight: 600;
-  }
-
-  section:first-of-type > .sx-library-heading {
-    min-height: 44px;
-  }
-
-  .sx-library[data-selecting] .sx-library-tools {
-    display: none;
-  }
-
-  /* One line with the tools: the types move under a finger, and fade where the tools begin. */
-  .sx-library-types {
-    align-items: center;
-    height: 52px;
-    margin-right: 136px;
-    padding-block: 0;
-    padding-right: 20px;
-    overflow: auto hidden;
-    overscroll-behavior-x: contain;
-    scrollbar-width: none;
-    -webkit-mask: linear-gradient(to left, transparent, #000 24px);
-    mask: linear-gradient(to left, transparent, #000 24px);
-  }
-
-  .sx-library-type {
-    height: 34px;
-    padding: 0 13px;
-  }
-
-  .sx-library-types ~ .sx-library-list section:first-of-type > .sx-library-heading {
-    min-height: 0;
-    padding-top: 8px;
-  }
-}
-
-@container library (max-width: 639px) {
-  .sx-library-list {
-    padding-top: 2px;
-  }
-
-}
-
-/* ---- The menu and the question on an open course ---- */
-.sx-course-menu {
+.sx-first-words {
   position: relative;
-  flex: none;
-  color: var(--sx-ink);
+  max-width: calc(100cqi - var(--beside));
+  pointer-events: none;
 }
 
-.sx-course-menu-button {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
+.sx-first-words > em {
+  display: block;
+  font-size: var(--sx-text-meta);
+  font-style: normal;
+  font-weight: 650;
+  opacity: 0.9;
+}
+
+/* A letter is a little over half as wide as it is high. */
+.sx-first-words > h2 {
+  margin: 4px 0 0;
+  font-size: clamp(1rem, calc((100cqi - var(--beside)) / (var(--letters) * 0.56)), 1.75rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+/* A long name has the whole width, and the icon stands under it. */
+.sx-first[data-long] {
+  --beside: 0px;
+}
+
+.sx-first[data-long] > .sx-first-icon {
+  right: -28px;
+  bottom: -52px;
+  width: 168px;
+  height: 168px;
+}
+
+.sx-first-words .sx-lesson-steps {
+  gap: 3px;
+  width: min(100%, 132px);
+  height: 7px;
+  margin-top: 13px;
+}
+
+.sx-first-go {
+  position: relative;
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
+  justify-content: center;
+  gap: 10px;
+  height: var(--go);
+  margin-top: 16px;
+  padding: 0 20px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 4px 0 rgb(0 0 0 / 0.28);
+  color: #111318;
+  font: inherit;
+  font-weight: 700;
+  transition: transform 90ms ease-out, opacity 160ms ease-out;
+}
+
+.sx-first-go:active {
+  transform: translateY(3px);
+}
+
+.sx-first-go:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+/* ---- The groups ---- */
+.sx-library-fold > button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: calc(100% - 2 * (var(--pad) - 8px));
+  height: 56px;
+  margin: 0 calc(var(--pad) - 8px);
+  padding: 0 12px 0 8px;
+  border: 0;
+  border-radius: 18px;
+  background: none;
+  color: var(--sx-ink);
+  font: inherit;
+  font-size: 1.0625rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  text-align: left;
+}
+
+.sx-library-fold small {
+  color: var(--sx-ink-muted);
+  font-size: 1rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.sx-library-arrow {
+  margin-left: auto;
+  color: var(--sx-ink-muted);
+  transition: transform 300ms var(--sx-ease-out);
+}
+
+.sx-library-fold[data-open] .sx-library-arrow {
+  transform: rotate(180deg);
+}
+
+.sx-library-fold > button:active {
+  background: var(--sx-tint-2);
+}
+
+.sx-library-fold > button:focus-visible {
+  outline: 3px solid var(--sx-accent);
+  outline-offset: -3px;
+}
+
+@media (hover: hover) {
+  .sx-library-fold > button:hover:not(:active) {
+    background: var(--sx-tint-1);
+  }
+}
+
+/* Its rows come out from under the heading, each from under the one before it. */
+.sx-library-fold {
+  position: relative;
+}
+
+.sx-library-rows {
+  overflow: clip;
+  padding-bottom: 8px;
+}
+
+.sx-library-rows[data-shuts] {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+}
+
+.sx-library-rows li {
+  position: relative;
+  background: var(--sx-bg);
+}
+
+/* ---- All the courses ---- */
+.sx-library[data-all] .sx-library-side {
+  max-width: 1240px;
+}
+
+.sx-library-list .sx-library-icons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 8px 0;
+  padding-inline: calc(var(--pad) - 12px);
+}
+
+.sx-cell {
+  position: relative;
+}
+
+.sx-cell-press {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  padding: 10px 6px 14px;
+  border: 0;
+  border-radius: 24px;
+  background: none;
+  color: var(--sx-ink);
+  font: inherit;
+  text-align: center;
+}
+
+.sx-cell-picture {
+  flex: none;
+  width: 98px;
+  height: 98px;
+}
+
+.sx-cell-words {
+  max-width: 100%;
+}
+
+.sx-cell-title {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-top: 10px;
+  font-size: 0.9375rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.sx-cell .sx-crow-line {
+  justify-content: center;
+}
+
+.sx-cell[data-muted] .sx-cell-picture {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+.sx-cell-press:active {
+  background: var(--sx-tint-2);
+}
+
+.sx-cell-press:focus-visible {
+  outline: 3px solid var(--sx-accent);
+  outline-offset: -3px;
+}
+
+.sx-cell[data-open] > .sx-cell-press {
+  background: var(--sx-tint-2);
+}
+
+.sx-cell[data-picked] > .sx-cell-press {
+  background: color-mix(in srgb, var(--sx-accent) 12%, var(--sx-bg));
+}
+
+/* The circle stands on the corner of its picture, on a phone too. */
+.sx-cell > .sx-select-mark {
+  top: 3px;
+  right: auto;
+  left: calc(50% - 57px);
+  place-items: start;
+  margin: 0;
+  padding: 5px;
+}
+
+.sx-cell > .sx-select-mark:not([data-picked]) > span {
+  background: var(--sx-bg);
+  box-shadow: inset 0 0 0 2px var(--sx-control-border), 0 0 0 2px var(--sx-bg);
+}
+
+@media (hover: hover) {
+  .sx-cell:not([data-open], [data-picked]) > .sx-cell-press:hover:not(:active) {
+    background: var(--sx-tint-1);
+  }
+}
+
+/* A course opened from there covers the page, and the page stays where it was. */
+.sx-library-over {
+  position: absolute;
+  z-index: 6;
+  inset: 0;
+  display: grid;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  background: var(--ground-floor);
+  animation: sx-library-over 300ms var(--sx-ease-out);
+}
+
+@keyframes sx-library-over {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
+/* The way back has the line over the course. */
+.sx-library-over .sx-open-head {
+  padding-top: 76px;
+}
+
+.sx-library-leave {
+  position: absolute;
+  z-index: 2;
+  top: 18px;
+  left: clamp(12px, 3cqi, 40px);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 44px;
+  padding: 0 16px 0 12px;
+  border: 0;
+  border-radius: 14px;
   background: none;
   color: #fff;
+  font: inherit;
+  font-weight: 650;
+}
+
+.sx-library-leave:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: -3px;
 }
 
 @media (hover: hover) {
-  .sx-course-menu-button:hover {
+  .sx-library-leave:hover {
     background: rgb(255 255 255 / 0.14);
   }
 }
 
-.sx-was-it-right {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
+@media (min-width: 900px) {
+  .sx-library[data-all] .sx-library-side {
+    --pad: 40px;
+  }
+
+  .sx-library-list .sx-library-icons {
+    grid-template-columns: repeat(auto-fill, minmax(184px, 1fr));
+    gap: 14px 0;
+  }
+
+  .sx-cell-press {
+    padding: 14px 14px 18px;
+  }
+
+  .sx-cell-picture {
+    width: 140px;
+    height: 140px;
+  }
+
+  .sx-cell > .sx-select-mark {
+    top: 6px;
+    left: calc(50% - 78px);
+  }
+
+  .sx-cell-title {
+    margin-top: 14px;
+    font-size: 1.0625rem;
+  }
+}
+
+/* ---- In a hand ---- */
+@media (max-width: 899px) {
+  .sx-library-side {
+    --pad: 20px;
+  }
+
+  .sx-library-top {
+    height: 54px;
+  }
+
+  /* The list fades out before the row of places, and nothing of it is read through the row. */
+  .sx-library-side::after {
+    content: '';
+    position: sticky;
+    z-index: 2;
+    bottom: 0;
+    display: block;
+    height: calc(var(--sx-row-room, 0px) + 28px);
+    margin-top: calc(-28px - var(--sx-row-room, 0px));
+    background: linear-gradient(transparent, var(--sx-bg) 30px);
+    pointer-events: none;
+  }
+}
+
+/* ---- On a computer ---- */
+.sx-library[data-wide] {
+  height: calc(100dvh - var(--sx-bar-room));
+}
+
+.sx-library[data-wide] .sx-library-side {
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--sx-tint-3) transparent;
+}
+
+/* All over the page, so a wheel moves it from anywhere. */
+.sx-library[data-all][data-wide] .sx-library-side {
+  max-width: none;
+  padding-inline: max(0px, (100cqi - 1240px) / 2);
+}
+
+.sx-library[data-wide] .sx-library-top {
+  top: 0;
+}
+
+.sx-library[data-beside] .sx-library-side {
+  flex: 0 0 clamp(360px, 28%, 460px);
+  margin: 0;
+}
+
+/* Flat beside the open course, which has the large way on: the same light as the next lesson over there. */
+.sx-library[data-beside] .sx-first-go {
+  background: rgb(255 255 255 / 0.16);
+  box-shadow: none;
   color: #fff;
-  font-size: var(--sx-text-body);
+  transition: background-color 140ms ease-out, opacity 180ms ease-out, transform 220ms var(--sx-ease-out);
 }
 
-/* ---- Beside each other ---- */
-/* Under a mouse the rows are closer, so more of them are in sight. */
-.sx-library[data-beside] .sx-crow-press {
-  min-height: 60px;
-  padding-block: 6px;
+.sx-library[data-beside] .sx-first-go:active {
+  background: rgb(255 255 255 / 0.34);
+  transform: none;
 }
 
-.sx-library[data-beside] .sx-crow-picture {
-  width: 48px;
-  height: 48px;
+@media (hover: hover) {
+  .sx-library[data-beside] .sx-first-go:hover:not(:active) {
+    background: rgb(255 255 255 / 0.26);
+  }
 }
 
-.sx-library[data-beside] .sx-crow-words {
-  padding-right: 46px;
+.sx-library[data-beside] .sx-first[data-open] > .sx-course-ground::after {
+  opacity: 1;
 }
 
-.sx-library[data-beside] .sx-crow-line {
-  margin-top: 1px;
+/* Open already, its way on is over there, and the words have the middle. */
+.sx-library[data-beside] .sx-first-words {
+  transition: transform 220ms var(--sx-ease-out);
+}
+
+.sx-library[data-beside] .sx-first[data-open] > .sx-first-words:not(:last-child) {
+  transform: translateY(calc((var(--go) + 16px) / 2));
+}
+
+.sx-library[data-beside] .sx-first[data-open] > .sx-first-go {
+  opacity: 0;
+  transform: translateY(10px);
 }
 
 /* The colour of the open one goes from row to row, under their words (Glide.tsx). */
@@ -429,14 +723,6 @@ section + section > .sx-library-heading {
   transition: color 200ms ease-out;
 }
 
-.sx-library[data-beside] .sx-crow-picture {
-  transition: transform 160ms ease-out;
-}
-
-.sx-library[data-beside] .sx-crow-press:active .sx-crow-picture {
-  transform: scale(0.94);
-}
-
 /* What opens beside the list comes up as the colour arrives. */
 @keyframes sx-beside-in {
   from {
@@ -453,32 +739,45 @@ section + section > .sx-library-heading {
   animation-delay: 50ms;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .sx-library-beside > .sx-ready:not([data-asleep]) :is(.sx-open-words, .sx-open-object, .sx-open-lessons) {
-    animation: none;
+.sx-library-tray {
+  --tray-ground: var(--ground-floor);
+  /* The arrow that closes it has the corner. */
+  --open-corner: 50px;
+  color: #fff;
+}
+
+/* ---- The menu and the question on an open course ---- */
+.sx-course-menu {
+  position: relative;
+  flex: none;
+  color: var(--sx-ink);
+}
+
+.sx-course-menu-button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: #fff;
+}
+
+@media (hover: hover) {
+  .sx-course-menu-button:hover {
+    background: rgb(255 255 255 / 0.14);
   }
-
-  .sx-library[data-beside] :is(.sx-crow-press, .sx-crow-line, .sx-crow-picture) {
-    transition: none;
-  }
 }
 
-.sx-library[data-beside] {
-  height: calc(100dvh - var(--sx-bar-room));
-}
-
-.sx-library[data-beside] .sx-library-side {
-  flex: 0 0 clamp(340px, 27%, 460px);
-  margin: 0;
-  overflow: hidden auto;
-  overscroll-behavior: contain;
-  scrollbar-gutter: stable;
-  scrollbar-width: thin;
-  scrollbar-color: var(--sx-tint-3) transparent;
-}
-
-.sx-library[data-beside] .sx-library-tools {
-  top: 0;
+.sx-was-it-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  color: #fff;
+  font-size: var(--sx-text-body);
 }
 
 .sx-library-beside {
@@ -513,6 +812,12 @@ section + section > .sx-library-heading {
   padding: 8px;
 }
 
+.sx-library-shape li:first-child {
+  height: 204px;
+  margin: 4px 4px 24px;
+  border-radius: 24px;
+}
+
 .sx-library-shape :is(i, b) {
   border-radius: 8px;
 }
@@ -534,8 +839,32 @@ section + section > .sx-library-heading {
   height: 12px;
 }
 
+.sx-library-icons-shape li {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 10px 0 20px;
+}
+
+.sx-library-icons-shape i {
+  width: 98px;
+  height: 98px;
+  border-radius: 25%;
+}
+
+.sx-library-icons-shape b {
+  width: 72px;
+  height: 14px;
+  border-radius: 7px;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .sx-library-tools * {
+  .sx-library-over,
+  .sx-library-beside > .sx-ready:not([data-asleep]) :is(.sx-open-words, .sx-open-object, .sx-open-lessons) {
+    animation: none;
+  }
+
+  .sx-library :is(.sx-library-side *, .sx-crow-press) {
     transition: none !important;
   }
 }

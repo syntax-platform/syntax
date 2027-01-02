@@ -3,12 +3,6 @@ import { isOfficial, type SiteCourse, type SavedCourse } from '../courses'
 /** Where a lesson in the Library came from. */
 export type LessonOrigin = 'you' | 'community' | 'syntax'
 
-export const ORIGIN_LABELS: ReadonlyArray<readonly [LessonOrigin, string]> = [
-  ['you', 'Made by You'],
-  ['community', 'Shared'],
-  ['syntax', 'Syntax'],
-]
-
 export function originOf(
   course: Pick<SiteCourse, 'id' | 'maker'>,
   record: Pick<SavedCourse, 'source'> | undefined,

@@ -72,7 +72,7 @@ describe('F4 item 4: Rebuilt Profile page with reused ProgressDonut and local st
       subject: 'Math',
       author: 'Syntax',
       quietLine: 'Vectors and transforms.',
-      cover: { hue: 'violet', art: 'slope', description: 'Violet grid' },
+      cover: { hue: 'violet', art: 'rising-line', description: 'Violet grid' },
       lessons: [
         { id: 'la-1', name: 'Vectors' },
         { id: 'la-2', name: 'Matrices' },

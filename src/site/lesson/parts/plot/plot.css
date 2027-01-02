@@ -302,13 +302,18 @@
   /* A figure is as tall as it is drawn, and what is asked follows right under it. */
   .sx-plot-page .sx-plot:is([data-figure], [data-live]) > .sx-plot-figure.sx-lesson-view { max-height: calc((100vw - 46px) * var(--shape) + 90px); }
   .sx-lesson-group > .sx-lesson-view:has(> .sx-plot-picture > .sx-plot:is([data-figure], [data-live])) { max-height: calc((100vw - 46px) * var(--shape) + 60px); }
-  /* A bare figure goes almost to the sides of the phone. A graph stands on a ground of its own, as wide as what is under it. */
+  /* A bare figure goes almost to the sides of the phone. A graph stands on the page itself, and its numbers begin where the question does. */
   .sx-plot-page .sx-plot-figure { width: calc(100% + 2 * var(--side) - 8px); height: var(--high, var(--lesson-graph)); margin-inline: calc(4px - var(--side)); }
-  .sx-lesson .sx-plot-page > .sx-plot:not([data-figure='bare']) > .sx-plot-figure { --sx-bg: var(--sx-tint-1); box-sizing: border-box; width: 100%; margin-inline: 0; padding: 12px 12px 12px 8px; border-radius: 20px; background: var(--sx-tint-1); }
-  .sx-plot-page .sx-plot-axis { padding-inline: calc(var(--side) - 4px); }
-  .sx-lesson-group > .sx-lesson-view:has(> .sx-plot, > .sx-plot-picture) { width: calc(100% + 2 * var(--side) - 8px); margin-inline: calc(4px - var(--side)); }
-  .sx-lesson .sx-lesson-group > .sx-lesson-view.sx-lesson-view:has(> .sx-plot-picture) { --sx-bg: var(--sx-tint-1); box-sizing: border-box; width: 100%; margin-inline: 0; padding: 12px 12px 12px 8px; border-radius: 20px; background: var(--sx-tint-1); }
+  .sx-plot-page > .sx-plot:not([data-figure='bare']) > .sx-plot-figure { width: calc(100% + 16px); margin-inline: -8px; }
+  .sx-plot-axis[data-axis] { padding-inline: 8px; }
+  .sx-lesson-group > .sx-lesson-view:has(> .sx-plot) { width: calc(100% + 2 * var(--side) - 8px); margin-inline: calc(4px - var(--side)); }
+  .sx-lesson-group > .sx-lesson-view:has(> .sx-plot-picture) { width: calc(100% + 16px); margin-inline: -8px; }
   .sx-plot-caption { font-size: var(--words); }
+  /* The shape, and the line that is asked for, are the brightest things. Names, numbers and paper step back, and can still be read. */
+  .sx-plot-labels text[data-point]:not([data-hand]) { fill: var(--sx-ink-subtle); font-family: inherit; font-weight: 400; }
+  .sx-plot.sx-plot .sx-plot-numbers text { fill: var(--sx-ink-subtle); stroke-width: 7px; font-weight: 400; }
+  .sx-plot-axes { opacity: .5; }
+  .sx-plot-grid { opacity: .6; }
   /* The names around a plane are quieter than the question, and leave it the height. */
   .sx-plot-axis { font-size: 15px; }
   .sx-plot-axis { text-wrap: balance; }

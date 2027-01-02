@@ -1,7 +1,8 @@
+import type { IconName } from '@syntax-platform/course/icons'
 import type { Arrival } from '../core/sync/syncState'
 import type { CourseDoc, PageDoc } from '@syntax-platform/course'
 import type { Maker } from './maker'
-import type { CourseArtKind, CourseCoverHue } from '../library/libraryModel'
+import type { CourseCoverHue } from '../library/libraryModel'
 
 type SiteCoursePage = PageDoc
 
@@ -14,7 +15,7 @@ export interface SiteCourseLesson {
 
 export interface SiteCourseCover {
   hue: CourseCoverHue
-  art: CourseArtKind
+  art: IconName
   description: string
 }
 

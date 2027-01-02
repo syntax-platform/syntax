@@ -126,7 +126,8 @@ word on what stands there instead: it is never worth a lesson ([help.ts](src/hel
 
 While a page is read, the robot points at what its words name. On a graph that is read from the page, and no author writes it:
 "where the two lines meet" is their crossing, and there are the vertex, a root, where a line meets the y-axis, a point by its
-letter and a line by its colour or its equation ([graph-words.ts](src/graph-words.ts)). What is there twice is not pointed at.
+letter, an axis, and a line by its colour or its equation ([graph-words.ts](src/graph-words.ts)). What is there twice is not
+pointed at. In a program, a sentence that says "line 2" or "the last line" is shown in that line.
 
 `pageAloud(page)` (`@syntax-platform/course/aloud`) is what is read when a page opens, and nothing on a question. `saidAt(moment, page, { reply, turn,
 stuck })` (`.../moments`) is what is said to an answer and at the end: a few words of Syntax's, then the page's own reply when it

@@ -62,6 +62,20 @@ describe('the intro on this device', () => {
     expect(intro.hasSeenWelcomeIntro()).toBe(false)
   })
 
+  it('stays away while somebody connects an AI, also when signing in led away and back, and plays on a later visit', () => {
+    window.history.replaceState(null, '', '/connect?client_id=gemini')
+    intro.maybePlayIntro()
+    expect(plays()).toBe(false)
+    window.history.replaceState(null, '', '/')
+    sessionStorage.setItem('syntax.welcome.return.v1', JSON.stringify({ route: '/connect?client_id=gemini', at: Date.now() }))
+    intro.maybePlayIntro()
+    expect(plays()).toBe(false)
+    expect(intro.hasSeenWelcomeIntro()).toBe(false)
+    sessionStorage.clear()
+    intro.maybePlayIntro()
+    expect(plays()).toBe(true)
+  })
+
   it('stays away for one load after Dev States asks', () => {
     intro.skipIntroOnNextLoad()
     intro.maybePlayIntro()

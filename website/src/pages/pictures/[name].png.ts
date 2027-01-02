@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro'
-import { buildPixelPalette } from '../../../../src/site/pixelCards/palette'
-import { renderPixelScene } from '../../../../src/site/pixelCards/scenes'
-import { PixelStage } from '../../../../src/site/pixelCards/stage'
+import { buildPixelPalette } from '../../lib/palette'
+import { renderPixelScene } from '../../lib/scenes'
+import { PixelStage } from '../../lib/stage'
 import { shippedCourses } from '../../lib/courses'
 import { png } from '../../lib/pixels'
 

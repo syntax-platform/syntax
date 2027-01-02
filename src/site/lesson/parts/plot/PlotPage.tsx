@@ -110,7 +110,9 @@ const LANDED = 140
 
 /** A graph over a question. What the learner answered is drawn into it once it is checked, and before that only where the
  *  graph is made to follow what is typed. */
-export function GraphPicture({ plot: raw, answer, said, writing = NO_WRITING, look, placed, context, taps }: {
+export function GraphPicture({ plot: raw, answer, said, writing = NO_WRITING, look, placed, context, taps, numbered }: {
+  /** False where its points say where they are, and its axes no more. */
+  numbered?: boolean
   /** Its points can be pressed, for what is said of them. One for each, in their order. */
   taps?: PointPick[]
   plot: unknown; answer?: GraphAnswer; said: Said; writing?: Writing; look: AnswerLook; placed?: Placed; context?: Pick<PageContext, 'beforeCheck' | 'cue'>
@@ -160,7 +162,7 @@ export function GraphPicture({ plot: raw, answer, said, writing = NO_WRITING, lo
   const landing = asking || !answer ? null : { ...answered(plot, answer, said), look, still }
   return (
     <div className="sx-plot-picture" data-picture data-testid="page-graph" data-look={look}>
-      <Plot input={typed.plot} context={{ answer: mine, setAnswer: setMine }} landing={landing} placed={placed} answered={look === 'right' || look === 'shown'} follows={live ? { ...typed.follows, look, growth: going, pale: asking && !writing.whole } : undefined} fills taps={taps} />
+      <Plot input={typed.plot} context={{ answer: mine, setAnswer: setMine }} landing={landing} placed={placed} answered={look === 'right' || look === 'shown'} follows={live ? { ...typed.follows, look, growth: going, pale: asking && !writing.whole } : undefined} fills taps={taps} numbered={numbered} />
       <span className="sx-page-said" role="status">{landing && answer ? landingOnGraphInWords(plot, answer, said) : ''}</span>
     </div>
   )
@@ -196,8 +198,8 @@ export type Placed = readonly { says: string; color: 'orange' | 'blue' }[]
 
 
 /** `large` is a graph that has a lesson page to itself, and `fills` one that has the place of a picture. */
-export function Plot({ input, context, large, inked: byRow, fills, taps, small, landing, placed, answered: solved, picks, follows }: {
-  input: PlotInput; context: PlotContext; large?: boolean
+export function Plot({ input, context, large, inked: byRow, fills, taps, small, landing, placed, answered: solved, picks, follows, numbered = true }: {
+  input: PlotInput; context: PlotContext; large?: boolean; numbered?: boolean
   /** Its lines keep the colours they have in the words beside it. */
   inked?: boolean; fills?: boolean; taps?: PointPick[]
   /** One of several to choose from, on a small paper that it fills. */
@@ -550,14 +552,17 @@ export function Plot({ input, context, large, inked: byRow, fills, taps, small, 
   /** What a point is called on the graph. */
   const calledOf = ({ name, label }: PlotInput['points'][number]) => label ?? (said.has(name) ? name : undefined)
   const inHandName = inHandPoint && calledOf(inHandPoint)
+  const narrow = quiet && !!sheet && sheet.width < 480
   /** On a quiet graph a name stands close to its point, on the side that is away from the rest of the shape. */
   const outward = (x: number, y: number) => {
     const [mx, my] = [fixed.reduce((sum, one) => sum + one.x, 0) / fixed.length, fixed.reduce((sum, one) => sum + one.y, 0) / fixed.length]
-    return [[15, 0], [11, 6], [23, 8]].flatMap(([far, more]) => around(x, y, far!).map(spot => ({ ...spot, cost: (spot.cost ?? 0) + more! }))).map(spot => ({ ...spot, cost: (spot.cost ?? 0) + ((spot.x - x) * (x - mx) + (spot.y - y) * (y - my) < 0 ? 14 : 0) }))
+    return [[narrow ? 12 : 15, 0], [11, 6], [23, 8]].flatMap(([far, more]) => around(x, y, far!).map(spot => ({ ...spot, cost: (spot.cost ?? 0) + more! }))).map(spot => ({ ...spot, cost: (spot.cost ?? 0) + ((spot.x - x) * (x - mx) + (spot.y - y) * (y - my) < 0 ? 14 : 0) }))
   }
   const edge = { x1: 4, x2: view.width - 4, y1: 6, y2: figure ? view.height - 2 : view.bottom - 4 }
+  /** In a hand nothing is said twice: not the line that the question has named by its colour, and not the one that is held. */
+  const told = (label: string, color?: string) => narrow && (label === 'Your line' || (input.prompt.toLowerCase().includes(`${color} line`) && input.prompt.replace(/\s/g, '').includes(`$${label.replace(/\s/g, '')}$`)))
   /** One line needs no name. Several each carry their own. */
-  const named = input.curves.length + shapes.filter(({ shape }) => shape.shape === 'line' && shape.label).length > 1 ? input.curves.flatMap(({ label, after }, i) => (label && (!after || over) ? [{ label: isWords(label) ? label : label.replace(/-/g, '\u2212'), i }] : [])) : []
+  const named = input.curves.length + shapes.filter(({ shape }) => shape.shape === 'line' && shape.label).length > 1 ? input.curves.flatMap(({ label, after }, i) => (label && (!after || over) && !told(label, colors.curves[i]) ? [{ label: isWords(label) ? label : label.replace(/-/g, '\u2212'), i }] : [])) : []
   const wanted: Label[] = [
     ...(drop?.tag ?? []),
     ...shapes.filter(still).flatMap(item => item.art.labels),
@@ -571,7 +576,7 @@ export function Plot({ input, context, large, inked: byRow, fills, taps, small, 
       const grip = grips.find(item => item.id === point.name)
       // A letter the page never mentions comes with the first reply, which speaks of the points by it.
       if (point.name === shown || calledOf(point) === '' || (calledOf(point) === undefined && (point.drag === 'none' || !checked.length || gripsToStart < 2))) return []
-      return [{ id: `p ${point.name}`, text: calledOf(point) ?? point.name, size, ...(sparse ? { of: { x: sx(drawn[`${point.name}.x`]!), y: sy(drawn[`${point.name}.y`]!) } } : {}), spots: [...offLine(point.name), ...(grip ? [...(quiet ? [...offGrip(grip), ...allAround(grip.x, grip.y, 32)] : around(grip.x, grip.y, 38))] : sparse ? outward(sx(drawn[`${point.name}.x`]!), sy(drawn[`${point.name}.y`]!)) : around(sx(drawn[`${point.name}.x`]!), sy(drawn[`${point.name}.y`]!), 24))] }]
+      return [{ id: `p ${point.name}`, text: calledOf(point) ?? point.name, size: narrow ? 14 : size, ...(sparse ? { of: { x: sx(drawn[`${point.name}.x`]!), y: sy(drawn[`${point.name}.y`]!) } } : {}), spots: [...offLine(point.name), ...(grip ? [...(quiet ? [...offGrip(grip), ...allAround(grip.x, grip.y, 32)] : around(grip.x, grip.y, 38))] : sparse ? outward(sx(drawn[`${point.name}.x`]!), sy(drawn[`${point.name}.y`]!)) : around(sx(drawn[`${point.name}.x`]!), sy(drawn[`${point.name}.y`]!), 24))] }]
     }),
     ...shapes.filter(item => !still(item)).flatMap(item => item.art.labels),
     ...named.map(({ label, i }): Label => {
@@ -587,7 +592,7 @@ export function Plot({ input, context, large, inked: byRow, fills, taps, small, 
   const rested = useRef<AxisNumber[] | null>(null)
   const picking = !!picks
   const numbers = useMemo(() => {
-    if (input.axes === false || (figure && !input.grid)) return []
+    if (!numbered || input.axes === false || (figure && !input.grid)) return []
     if (held && rested.current) return rested.current
     const now = curvesAt(input, values)
     const tracks = input.curves.filter(curve => !curve.after || over).flatMap(curve => runsOf(curve, now[curve.name] ?? (() => NaN), view))
@@ -600,7 +605,7 @@ export function Plot({ input, context, large, inked: byRow, fills, taps, small, 
     })
     rested.current = numbersOf(view, [...tracks, ...straight, ...(meeting ?? [])], points)
     return rested.current
-  }, [input, figure, quiet, view, values, held, over, meeting, picking, sx, sy, fixedShapes])
+  }, [input, figure, quiet, view, values, held, over, meeting, picking, sx, sy, fixedShapes, numbered])
   const numberBlots = numbers.flatMap(({ text, x, y, anchor }): Blot[] => {
     const wide = quiet ? widthOf(text, size) : Math.max(size, text.length * size * 0.52)
     const from = anchor === 'end' ? x - wide : anchor === 'start' ? x : x - wide / 2
@@ -630,6 +635,15 @@ export function Plot({ input, context, large, inked: byRow, fills, taps, small, 
   const spots = placeEvenly(wanted, wanted.filter(({ id }) => /^c\d/.test(id)).length, blots, edge, kept)
   /** On a quiet graph the steps up and across are only named where both words stand clear. The working says them too. */
   const labels = quiet ? wanted.filter(({ id }) => !/ (?:run|rise)$/.test(id) || wanted.every(other => other.id.split(' ')[0] !== id.split(' ')[0] || !spots[other.id]!.crowded)) : wanted
+  /** Where a point says its name and place, a number of the axes gives way to it. */
+  const saidAt = quiet && !held ? labels.filter(({ id }) => id.startsWith('p ')).map(label => {
+    const { x, y, anchor } = spots[label.id]!, wide = widthOf(label.text, label.size)
+    return { text: label.text, x1: anchor === 'end' ? x - wide : anchor === 'start' ? x : x - wide / 2, wide, y, high: label.size * 0.6 }
+  }) : []
+  const clear = numbers.filter(({ text, x, y, anchor }) => {
+    const wide = widthOf(text, size), from = anchor === 'end' ? x - wide : anchor === 'start' ? x : x - wide / 2, middle = y - size * 0.35
+    return !saidAt.some(one => from < one.x1 + one.wide + 6 && from + wide > one.x1 - 6 && Math.abs(middle - one.y) < one.high + size * 0.5)
+  })
   /** What a label names says its colour, and whether it steps back for the line under the mouse. */
   const lineOf = (label: string) => {
     const curve = /^c(\d)$/.exec(label)
@@ -699,7 +713,7 @@ export function Plot({ input, context, large, inked: byRow, fills, taps, small, 
           </g>
           {shapes.map(({ key, art }) => (art.measure ? <path key={key} className="sx-plot-measure" d={art.measure} aria-hidden="true" /> : null))}
           {/* A curve that crosses a number passes behind it. */}
-          <Numbers view={view} numbers={numbers} across={acrossName} up={upName} />
+          <Numbers view={view} numbers={clear} across={acrossName} up={upName} />
           {fixed.map(point => {
             const { name, color, given, at, x, y } = point
             const met = mark && given && input.curves.some(curve => Math.abs(sy(curves[curve.name]?.(at) ?? NaN) - y) < 3)

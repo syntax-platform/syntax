@@ -26,7 +26,7 @@ export function DrawPage({ input, context }: { input: PlotInput; context: PageCo
     setAnswer({ value: { ...(answer.value as Record<string, number>), meet: MEETS.indexOf(next) }, evaluation: 'unsubmitted' })
   }
   return (
-    <div className="sx-plot-page" data-beside={isBeside(input) ? '' : undefined}>
+    <div className="sx-plot-page" data-beside={isBeside(input) ? '' : undefined} data-drawing={closed ? undefined : lines[part]?.color}>
       <div className="sx-draw-asked">
         <Question text={input.prompt} />
         <div className="sx-draw-work" data-where={asksWhere ? 'now' : undefined}>

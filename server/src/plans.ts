@@ -3,7 +3,7 @@
 import { randomUUID } from 'node:crypto'
 import { and, desc, eq, notExists } from 'drizzle-orm'
 import { asPassage, asWritten, LEVELS, onePerPlace, plainly, subjectKey, helpMended, wentOn, withPicturesLike, type CourseDoc, type LessonDoc, type PageDoc, type Problem } from '@syntax-platform/course'
-import { checkPlan, closedPlan, cluesMended, courseOf, explanationsIn, howToMend, isOnlyTeaching, NOT_IN_CHAT, lessonProblems, levelOf, mendPages, nextLesson, withLearned, pagesNamed, tidyPages, withoutExtras, wordsMet, type Plan, PlanInput, type PlannedWord } from '@syntax-platform/course/plan'
+import { checkPlan, closedPlan, cluesMended, courseOf, explanationsIn, howToMend, isOnlyTeaching, LEARN_TITLE, NOT_IN_CHAT, lessonProblems, levelOf, mendPages, nextLesson, withLearned, pagesNamed, tidyPages, withoutExtras, wordsMet, type Plan, PlanInput, type PlannedWord } from '@syntax-platform/course/plan'
 import { SUBJECTS } from '@syntax-platform/mcp/guidance'
 import { afterLesson, explainAgain, howToPlan, keyOf, planNextUnit, planGoesOn, planKept } from '@syntax-platform/mcp/teach'
 import type { FirstQuestions } from '@syntax-platform/course/first-questions'
@@ -197,9 +197,29 @@ function mendsSaid(sent: readonly PageDoc[], saved: readonly PageDoc[]): string[
   return said.length ? [`Syntax mended what could mean only one thing: ${said.join('; ')}.`] : []
 }
 
+/** The changes that make a saved lesson into its new pages: a page of the same id is set, a new one added, one that is gone
+ *  removed, and then each is moved into its place. A lesson cannot be taken out and put back, since a course keeps one. */
+function lessonEdits(lessonId: string, old: readonly PageDoc[], next: readonly PageDoc[]) {
+  const had = new Set(old.map(page => page.id))
+  const wanted = new Set(next.map(page => page.id))
+  const ops: { op: string; args: Record<string, unknown> }[] = [
+    ...next.filter(page => !had.has(page.id)).map(page => ({ op: 'page.add', args: { lessonId, page } })),
+    ...next.filter(page => had.has(page.id)).map(({ id, kind, input, before, mark, help }) => ({ op: 'page.set', args: { lessonId, pageId: id, kind, input, before: before ?? null, mark: mark ?? null, help: help ?? null } })),
+    ...old.filter(page => !wanted.has(page.id)).map(page => ({ op: 'page.remove', args: { lessonId, pageId: page.id } })),
+  ]
+  const order = [...old.map(page => page.id).filter(id => wanted.has(id)), ...next.map(page => page.id).filter(id => !had.has(id))]
+  next.forEach(({ id }, to) => {
+    if (order[to] === id) return
+    order.splice(order.indexOf(id), 1)
+    order.splice(to, 0, id)
+    ops.push({ op: 'page.move', args: { lessonId, pageId: id, to } })
+  })
+  return ops
+}
+
 /** What a saved lesson left out, and how to put it back. */
 const setAside = (lessonId: string, aside: readonly { at: number; page: Record<string, unknown>; problems: string[] }[]) => aside.length
-  ? [[`The lesson is saved without ${aside.length === 1 ? 'one page' : `${aside.length} pages`} a learner could not finish yet. Mend ${aside.length === 1 ? 'it' : 'each'} and add it with edit_course: {"op": "page.add", "args": {"lessonId": "${lessonId}", "at": its place, "page": the page}}.`,
+  ? [[`The lesson is saved without ${aside.length === 1 ? 'one page' : `${aside.length} pages`} a learner could not finish yet. When every lesson is made, mend ${aside.length === 1 ? 'it' : 'each'} and send this lesson again whole with write_lesson, lessonId "${lessonId}", with ${aside.length === 1 ? 'it' : 'each'} in its place.`,
     ...aside.map(({ at, page, problems }) => `Page ${at} (${String(page.kind)}): ${problems.join(' ')}\n${JSON.stringify(page)}`)].join('\n\n')]
   : []
 
@@ -215,8 +235,12 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
   const next = nextLesson(plan, course)
   const planned = plan.lessons.find(lesson => lesson.id === lessonId)
   if (!planned) return fail(422, `The plan has no lesson "${lessonId}". ${next ? `The next one is "${next.id}".` : 'To add lessons, call plan_course with this courseId.'}`)
-  if (course?.lessons.some(lesson => lesson.id === lessonId)) return fail(422, `"${planned.name}" is written. Change its pages with edit_course.${next ? ` The next lesson is "${next.id}".` : ''}`)
-  const draft = plan.drafts?.[lessonId]
+  // A lesson that is saved is mended the same way as one that is not, so the AI needs no other tool while it makes a course.
+  const place = course?.lessons.findIndex(lesson => lesson.id === lessonId) ?? -1
+  const savedLesson = place >= 0 ? course!.lessons[place]! : undefined
+  const draft = plan.drafts?.[lessonId] ?? (savedLesson ? { pages: savedLesson.pages.filter(page => (page.input as { title?: unknown } | undefined)?.title !== LEARN_TITLE) as unknown as Record<string, unknown>[], words: [] } : undefined)
+  /** The lessons before this one, as the checks see them. */
+  const earlier = savedLesson ? course!.lessons.slice(0, place) : course?.lessons ?? []
   const { look } = draft ?? {}
   const drafted = draft && wentOn(draft.pages)
   /** The draft with every page whole, also one that goes on with another. */
@@ -281,7 +305,6 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
     })
     // Everything at once: what is wrong inside a page, and what is wrong with it as a lesson, so one more try is enough.
     const readable = lesson.pages.every(page => page?.input && typeof page.input === 'object')
-    const earlier = course?.lessons ?? []
     const grown = course ? { ...course, lessons: [...earlier, lesson] } : courseOf(plan, [lesson])
     const checked = await checkWholeCourse(grown, actor)
     const ofThis = (checked.problems ?? []).filter(problem => {
@@ -292,7 +315,7 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
     // other problem comes in this one answer.
     const misshaped = new Set(ofThis.filter(problem => (problem as Problem).code === 'shape-invalid-type').map(problem => pageOf(String(problem.at))))
     let teaching: Problem[] = []
-    try { teaching = readable ? lessonProblems(plan, course, lesson, words, OFFERED).filter(problem => !misshaped.has(pageOf(problem.at))) : [] } catch { teaching = [] }
+    try { teaching = readable ? lessonProblems(plan, course && { ...course, lessons: earlier }, lesson, words, OFFERED).filter(problem => !misshaped.has(pageOf(problem.at))) : [] } catch { teaching = [] }
     const poor = [...teaching, ...ofThis]
     return { lesson, notes: [...(mended ? [mended] : []), ...long, ...unfit], readable, poor }
   }
@@ -349,7 +372,9 @@ export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pa
   const saved = poor.length
     ? { ...fail(422, notReady(lesson.pages.length, poor.map(problem => ({ ...problem, at: here(problem.at) })))), problems: onceEach(poor.map(problem => ({ ...problem, at: here(problem.at) }))) }
     : course
-      ? await applyCourseOps(db, courseId, actor, [{ op: 'lesson.add', args: { ...lesson, at: placeOf(plan, course, lessonId) } }], undefined, `Wrote "${planned.name}"`, undefined, lets)
+      ? await applyCourseOps(db, courseId, actor, savedLesson
+        ? lessonEdits(lessonId, savedLesson.pages, (place === 0 ? withLearned(plan, lesson) : lesson).pages)
+        : [{ op: 'lesson.add', args: { ...lesson, at: placeOf(plan, course, lessonId) } }], undefined, `Wrote "${planned.name}"`, undefined, lets)
       : await createCourse(db, actor, await opening(plan, lesson, actor), undefined, courseId, plan.topic, lets)
   if (!saved.ok) {
     log('warn', 'plan.lesson_refused', { courseId, lessonId, codes: [...new Set((saved.problems ?? []).map(problem => (problem as { code?: string }).code))] })

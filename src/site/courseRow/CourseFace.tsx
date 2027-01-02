@@ -1,5 +1,6 @@
+import type { IconName } from '@syntax-platform/course/icons'
 import type { ReactNode } from 'react'
-import type { CourseArtKind, CourseCoverHue } from '../library/libraryModel'
+import type { CourseCoverHue } from '../library/libraryModel'
 import { LessonPicture } from '../pixelCards/LessonTile'
 import './courseRow.css'
 
@@ -8,7 +9,7 @@ import './courseRow.css'
  * when there is something to say. The rest waits until the course stands open.
  */
 export function CourseFace({ cover, name, line }: {
-  cover: { id: string; name: string; hue: CourseCoverHue; art: CourseArtKind }
+  cover: { id: string; name: string; hue: CourseCoverHue; art: IconName }
   name: string
   line?: ReactNode
 }) {

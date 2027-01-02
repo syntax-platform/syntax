@@ -39,7 +39,7 @@ function addLocalCourse(finished: number) {
     subject: 'Math',
     author: 'You',
     quietLine: '',
-    cover: { hue: 'blue', art: 'slope', description: 'Slopes' },
+    cover: { hue: 'blue', art: 'rising-line', description: 'Slopes' },
     lessons: [
       { id: 'l1', name: 'Rise over run' },
       { id: 'l2', name: 'Steepness' },

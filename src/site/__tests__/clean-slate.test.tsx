@@ -111,7 +111,7 @@ describe("A new account shows each screen's empty state", () => {
     expect(screen.getByTestId('page-library')).toBeTruthy()
     // Syntax's own courses stand here to start with, and nothing says they are yours.
     expect(within(screen.getByTestId('library-group-offered')).getAllByTestId('library-course-row').length).toBeGreaterThan(3)
-    expect(screen.queryByTestId('library-group-shown')).toBeNull()
+    expect(screen.queryByTestId('library-first')).toBeNull()
     cleanup()
 
     // Add

@@ -10,7 +10,7 @@ const page = { id: 'warmer', kind: 'choose-one', before: [{ figure: line }], inp
 
 const open = (shown = page) => render(<CourseRemakePage onBack={() => {}} courseId="line" lessonId="one" onNavigate={vi.fn()} course={withDoc({
   id: 'line', name: 'Line', subject: 'Maths', author: 'Syntax', quietLine: 'A line.',
-  cover: { hue: 'blue', art: 'arc', description: 'An arc' }, lessons: [{ id: 'one', name: 'One', pages: [shown] }],
+  cover: { hue: 'blue', art: 'parabola', description: 'An arc' }, lessons: [{ id: 'one', name: 'One', pages: [shown] }],
   progress: { completedLessonIds: [], lastOpenedLessonId: null, lastOpenedAt: null, finishedAt: null }, addedAt: 1, enabled: true, isSample: false,
 })} />)
 const picture = () => screen.getByTestId('number-line')

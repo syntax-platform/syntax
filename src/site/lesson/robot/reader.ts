@@ -59,7 +59,7 @@ export function readerOf(canvas: HTMLCanvasElement, stand: Standing, calm: boole
   const shows = (next: Thing) => {
     thing = next
     since = performance.now()
-    if (next.pen) ink!.draws(next.box, next.pen, (({ x, y }) => ({ x: x - scene!.from.left, y: y - scene!.from.top }))(stand.finger(scene!.foot)))
+    if (next.pen) ink!.draws(next.box, next.pen, (({ x, y }) => ({ x: x - scene!.from.left, y: y - scene!.from.top }))(stand.finger(scene!.foot)), next.along)
   }
 
   return {

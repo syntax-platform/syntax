@@ -44,7 +44,7 @@ export function OpenCourse({ course, reading, line, tags, menu, after, onLesson 
     <div className="sx-open sx-course-colors" data-standing={reading.standing} style={courseColorVars(course.cover.hue)} data-testid="open-course" data-course-id={course.id}>
       <header className="sx-open-head">
         <CourseGround courseId={course.id} />
-        <LessonObject lesson={{ id: course.id, hue: course.cover.hue, art: course.cover.art }} className="sx-open-object" />
+        <LessonObject lesson={course.cover} className="sx-open-object" />
         <div className="sx-open-words">
           {(line || maker) && <p className="sx-open-line">{line && <span>{line}</span>}{line && maker && <span aria-hidden="true">·</span>}{maker}</p>}
           <h2 className="sx-open-name" data-testid="open-course-name">{course.name}</h2>

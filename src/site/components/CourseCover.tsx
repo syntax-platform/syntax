@@ -1,12 +1,11 @@
+import type { IconName } from '@syntax-platform/course/icons'
 import { Check } from 'lucide-react'
-import type { CourseArtKind, CourseCoverHue, CourseProgressState } from '../library/libraryModel'
-import { useShownTheme } from '../core/theme/colorMode'
+import type { CourseCoverHue, CourseProgressState } from '../library/libraryModel'
 import { courseColorVars } from '../home/HomeDecor'
-import { sceneForLesson } from '../pixelCards/courseSceneMap'
-import { PixelSceneCanvas } from '../pixelCards/PixelSceneCanvas'
+import { LessonObject } from '../pixelCards/LessonTile'
 import './courseCover.css'
 
-export type { CourseArtKind, CourseCoverHue }
+export type { CourseCoverHue }
 
 export interface CourseCoverCourse {
   id: string
@@ -15,7 +14,7 @@ export interface CourseCoverCourse {
   totalLessons: number
   hasOpenedLesson: boolean
   hue: CourseCoverHue
-  art: CourseArtKind
+  art: IconName
   disabled?: boolean
 }
 
@@ -42,7 +41,6 @@ export function CourseCover({
 }: CourseCoverProps) {
   const state = getCoverState(course)
   const mutedArt = Boolean(course.disabled)
-  const dark = useShownTheme() === 'dark'
 
   const shouldShowProgress =
     showProgressLine !== undefined
@@ -65,14 +63,7 @@ export function CourseCover({
       data-has-progress={shouldShowProgress || undefined}
       style={courseColorVars(course.hue)}
     >
-      {/* The same pixel picture the Library's keys show, one still frame: a cover is small and often one of many. */}
-      <PixelSceneCanvas
-        scene={sceneForLesson(course.id, course.art)}
-        hue={course.hue}
-        dark={dark}
-        still
-        className={mutedArt ? 'sx-lib-cover-art is-muted' : 'sx-lib-cover-art'}
-      />
+      <LessonObject still lesson={course} className={mutedArt ? 'sx-lib-cover-art is-muted' : 'sx-lib-cover-art'} />
 
       {state === 'finished' && (
         <span className="sx-lib-done-badge" aria-hidden="true" data-testid="course-done-tick">
