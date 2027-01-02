@@ -32,7 +32,7 @@ Environment (names only; never commit values):
 | `SYNTAX_ADMIN_URL` | Where the admin system is: an address, or a `file:` URL to run it inside this process, as Dev does. Left out, there is no portal for anybody. |
 | `SYNTAX_LOG_QUIET` | `1` hides info logs. |
 | `SYNTAX_SLOW_QUERY_MS` | A query slower than this is logged, without its values. Default 300. |
-| `VOICE_URL` | The voice that reads lessons aloud: `server/voice/serve.py`, running beside this server. It needs Python and ffmpeg. Left out, nothing is recorded and no lesson is read aloud. |
+| `VOICE_URL` | The voice that reads lessons aloud: [serve.py](voice/serve.py), running beside this server, which needs Python and ffmpeg. How it says things is one file, [profile.json](voice/profile.json). Left out, no lesson is read aloud. |
 | `SYNTAX_REPORT_READ_KEY` | Lets `npm run reports` read the problems people report. At least 32 characters. Without it nobody can read them. |
 
 Checks: `npm run typecheck` and `npm test` (in-process with PGlite, a few seconds). `TEST_POSTGRES=postgres://postgres@127.0.0.1:5432/postgres npm test` runs the same tests on a real Postgres, as CI also does: PGlite does one thing at a time, so two requests at once only meet there.
@@ -64,7 +64,7 @@ To retry a create, edit (`/ops`), undo or redo safely, send the same `requestId`
 | `GET /api/reference` | none | Each lesson type and each edit in a line (`list_lesson_types`), and a `version` hash. |
 | `GET /api/reference/:kind` | none | One lesson type whole (`read_lesson_types`): its input schema, answer shape, an example that passes the checker, and advice. |
 | `POST /api/check-course` | none | `{ course }`: upgraded, worked out and checked as a save would be, writing nothing. Returns `{ ok, problems, warnings, notes }`. |
-| `POST /api/voice` | none | `{ sentences }`: for each, its recording (`id`, when each word begins and ends, and how the mouth looks) or null. |
+| `POST /api/voice` | none to hear, signed in to have one made | `{ sentences, courseId?, ahead? }`: for each, its recording (`id`, when each word begins and ends, and how the mouth looks) or null, and `more`: the missing ones are being made, ask again. The whole protocol is at the top of [voice.ts](src/voice.ts). |
 | `GET /api/voice/:id` | none | The sound of a recording, as m4a. |
 | `GET /api/published/course/:id` or `GET /api/published/course/:id/:number` | none | The newest or a numbered release, with its course, draft version, release number, note, publication time and maker name. |
 | `GET /api/makers/:makerId` | none | Public maker profile (`{ maker, courses }`): lists only published, unremoved courses from their latest releases. |

@@ -88,21 +88,21 @@ export const courses = pgTable(
   ],
 )
 
-/** The sound of a sentence of a course (voice.ts). `id` is made from its words, so a sentence is recorded once for a course,
- *  and again only when it is said in other words. It goes with the course. */
-export const recordings = pgTable(
-  'recordings',
+/** The sound of a sentence (voice.ts), shared by all that say it. `id` is made from its words and the voice. Nobody's name
+ *  is on it, and one that nobody asks for any more is removed. */
+export const sounds = pgTable(
+  'sounds',
   {
-    courseId: text('course_id').notNull().references(() => courses.id, { onDelete: 'cascade' }),
-    id: text('id').notNull(),
+    id: text('id').primaryKey(),
     audio: bytes('audio').notNull(),
     /** When each word begins and ends, in seconds. */
     words: jsonb('words').$type<[number, number][]>().notNull(),
     /** For 30 moments a second, how loud it is and how wide the mouth is, each from 0 to 9. */
     mouth: text('mouth').notNull(),
-    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+    /** To the day. */
+    askedAt: timestamp('asked_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
   },
-  table => [primaryKey({ columns: [table.courseId, table.id] }), index('recordings_id').on(table.id)],
+  table => [index('sounds_asked_at').on(table.askedAt)],
 )
 
 /** What an AI planned to teach before it wrote it. It has the id of the course, which is made with the first lesson. */

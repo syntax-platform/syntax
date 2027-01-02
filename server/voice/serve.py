@@ -6,18 +6,17 @@ answer, so it may be slow, and Syntax works without it.
 
 POST / {"words": ["Take", "x", "from", "both", "sides."]} gives {"audio": base64 m4a, "words": [[begins, ends], ...] in
 seconds, "mouth": "0000132..."}: for 30 moments a second, how loud it is and how wide the mouth is, each from 0 to 9.
+A word in stars has weight: "*half*,". How it says it is profile.json, and "with" changes some of that for one answer.
 """
-import base64, json, os, re, subprocess, tempfile, warnings
-from http.server import BaseHTTPRequestHandler, HTTPServer
+import base64, json, os, subprocess, tempfile, threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-warnings.filterwarnings('ignore')
 import numpy as np
 import soundfile as sf
-from kokoro import KPipeline
+from say import PROFILE, RATE, say
 
-RATE, MOMENTS = 24000, 30
-VOICE = os.environ.get('VOICE', 'af_heart')
-pipeline = KPipeline(lang_code=VOICE[0], repo_id='hexgrad/Kokoro-82M')
+MOMENTS = 30
+one_at_a_time = threading.Lock()
 
 
 def mouth_of(sound):
@@ -39,37 +38,8 @@ def mouth_of(sound):
     return ''.join(f'{round(a * 9)}{round(b * 9)}' for a, b in zip(open_, spread))
 
 
-def say(words):
-    text, spans = '', []
-    for word in words:
-        text += ' ' if text and word else ''
-        spans.append((len(text), len(text) + len(word)))
-        text += word
-    if not re.search(r'[.!?:,]$', text):
-        text += '.'
-    sound, tokens, off, cursor = [], [], 0.0, 0
-    for result in pipeline(text, voice=VOICE, speed=1.0, split_pattern=None):
-        for token in result.tokens:
-            at = text.find(token.text, cursor)
-            if at < 0:
-                continue
-            cursor = at + len(token.text)
-            if token.start_ts is not None and token.end_ts is not None:
-                tokens.append((at, cursor, off + token.start_ts, off + token.end_ts))
-        part = result.audio.numpy()
-        sound.append(part)
-        off += len(part) / RATE
-    sound = np.concatenate(sound)
-    # It begins with its first sound and ends soon after its last.
-    heard = np.flatnonzero(np.abs(sound) > 0.01)
-    first, last = (max(0, heard[0] - RATE // 25), min(len(sound), heard[-1] + RATE // 12)) if len(heard) else (0, len(sound))
-    sound, begins = sound[first:last], first / RATE
-    times, end = [], 0.0
-    for a, z in spans:
-        mine = [t for t in tokens if t[0] < z and t[1] > a] if z > a else []
-        start = max(end, mine[0][2] - begins) if mine else end
-        end = max(start, mine[-1][3] - begins) if mine else end
-        times.append([round(start, 3), round(end, 3)])
+def answer_to(words, changes):
+    sound, times = say(words, changes)
     with tempfile.TemporaryDirectory() as folder:
         sf.write(f'{folder}/a.wav', sound, RATE)
         subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', f'{folder}/a.wav', '-c:a', 'aac', '-b:a', '56k', '-movflags', '+faststart', f'{folder}/a.m4a'], check=True)
@@ -88,14 +58,17 @@ class Door(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_GET(self):
-        self.answer(200, {'ok': True, 'voice': VOICE})
+        self.answer(200, {'ok': True, 'profile': PROFILE})
 
     def do_POST(self):
         try:
-            words = json.loads(self.rfile.read(int(self.headers.get('content-length', 0))))['words']
+            sent = json.loads(self.rfile.read(int(self.headers.get('content-length', 0))))
+            words = sent['words']
             if not isinstance(words, list) or not 0 < len(words) <= 200 or sum(map(len, words)) > 1000:
                 return self.answer(400, {'error': 'words: 1 to 200 words, at most 1000 characters.'})
-            self.answer(200, say([str(word) for word in words]))
+            with one_at_a_time:
+                said = answer_to([str(word) for word in words], sent.get('with'))
+            self.answer(200, said)
         except Exception as error:
             self.answer(500, {'error': str(error)[:300]})
 
@@ -104,5 +77,7 @@ class Door(BaseHTTPRequestHandler):
 
 
 if __name__ == '__main__':
+    # The first one loads the voice. Nobody waits for that.
+    say(['Ready.'])
     # Only this computer may ask, unless HOST says otherwise.
-    HTTPServer((os.environ.get('HOST', '127.0.0.1'), int(os.environ.get('PORT', 8880))), Door).serve_forever()
+    ThreadingHTTPServer((os.environ.get('HOST', '127.0.0.1'), int(os.environ.get('PORT', 8880))), Door).serve_forever()
