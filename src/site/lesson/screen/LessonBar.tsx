@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { ArrowLeft, Keyboard, Lightbulb, PencilLine, PenLine, SquareFunction, X } from 'lucide-react'
 import type { LessonReading } from '@syntax-platform/course'
 import { useTip } from '../../ui/tip/useTip'
@@ -11,8 +11,8 @@ export interface LessonBarProps {
   seen?: string | undefined
   closeHref: string
   onClose: () => void
-  /** On a phone the way to the page before stands here. Null where there is none: its place is kept. */
-  back?: ((quietly: boolean) => void) | null
+  /** To the page before, at the head of the pages. Null where there is none: its place is kept. */
+  back: ((quietly: boolean) => void) | null
   /** Null when the page has no hint. The button is then not drawn, and the rest close up. */
   hint: { open: boolean; onToggle: () => void } | null
   /** Null in a course without problems, and where the bar is too narrow for it: it is a row of the menu there. */
@@ -42,17 +42,17 @@ export function LessonBar({ reading, seen, closeHref, onClose, back, hint, formu
         >
           <span><X strokeWidth={2.4} aria-hidden="true" /></span>
         </a>
-        {back === undefined ? null : (
-          <span className="sx-lesson-back">
-            {back ? (
-              <button type="button" className="sx-key-tool" aria-label="Back" data-testid="lesson-back" onClick={event => back(event.detail === 0)}>
-                <span><ArrowLeft strokeWidth={2.4} aria-hidden="true" /></span>
-              </button>
-            ) : null}
-          </span>
-        )}
       </div>
-      <Steps reading={reading} seen={seen} />
+      <div className="sx-lesson-way" data-stages={reading.steps[0]?.stage ? '' : undefined} style={{ '--pages': reading.count } as CSSProperties}>
+        <span className="sx-lesson-back">
+          {back ? (
+            <button type="button" aria-label="Back" title="Back" data-testid="lesson-back" onClick={event => back(event.detail === 0)}>
+              <ArrowLeft strokeWidth={2.6} aria-hidden="true" />
+            </button>
+          ) : null}
+        </span>
+        <Steps reading={reading} seen={seen} />
+      </div>
       <div className="sx-lesson-side is-end">
         {hint ? (
           <button type="button" className="sx-key-tool" aria-label="Hint" aria-pressed={hint.open} data-testid="lesson-hint" onClick={hint.onToggle}>

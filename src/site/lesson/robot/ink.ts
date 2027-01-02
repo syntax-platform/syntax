@@ -42,9 +42,9 @@ export function inkOn(page: HTMLElement) {
   const point = ({ x, y, w, h }: Box, done: number, how: Stroke) => {
     if (how === 'under') return { x: x - 2 + (w + 4) * done, y: y + h + 1.5 - 1.6 * Math.sin(done * 2.9) + 0.8 * Math.sin(done * 9) }
     const a = -2.2 + done * 6.75, out = 1 + 0.02 * Math.sin(a * 1.7 + 1) - 0.035 * done + 0.03
-    // Nearly a box, so that it goes round the corners of a word and not through them.
-    const [cos, sin] = [Math.cos(a), Math.sin(a)], far = (Math.abs(cos) ** 3 + Math.abs(sin) ** 3) ** (-1 / 3)
-    return { x: x + w / 2 + cos * far * (w / 2 + OUT * 0.8) * out, y: y + h / 2 + sin * far * (h / 2 + OUT * 0.5) * out }
+    // A circle round a place. Round a word it is nearly a box, so that it goes round the corners and not through them.
+    const [cos, sin] = [Math.cos(a), Math.sin(a)], place = w === h, far = place ? 1 : (Math.abs(cos) ** 3 + Math.abs(sin) ** 3) ** (-1 / 3)
+    return { x: x + w / 2 + cos * far * (w / 2 + OUT * 0.8) * out, y: y + h / 2 + sin * far * (h / 2 + OUT * (place ? 0.8 : 0.5)) * out }
   }
   const draws = (done: number) => {
     if (!round || !pen) return

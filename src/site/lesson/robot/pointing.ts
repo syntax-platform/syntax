@@ -54,7 +54,7 @@ function placeOn(page: Element, x: number, y: number, from: DOMRect): Thing | nu
   if (x < x0 || x > x1 || y < y0 || y > y1) return null
   const on = whole(plane, from), sharp = on.w / (plane.viewBox.baseVal.width || on.w)
   const [px, py] = [on.x + (left + (x - x0) / (x1 - x0) * (right - left)) * sharp, on.y + (bottom - (y - y0) / (y1 - y0) * (bottom - top)) * sharp]
-  return { box: { x: px - 7, y: py - 7, w: 14, h: 14 }, pen: 'round' }
+  return { box: { x: px - 8, y: py - 8, w: 16, h: 16 }, pen: 'round' }
 }
 
 const spokenPlace = (text: string) => { const [, x, y] = PLACE.exec(text) ?? []; return x && y ? [x, y].map(number => Number(number.replace('−', '-'))) as [number, number] : null }

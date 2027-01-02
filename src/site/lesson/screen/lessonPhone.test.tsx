@@ -41,7 +41,7 @@ beforeEach(() => {
 })
 afterEach(() => { cleanup(); localStorage.clear(); glides.mockReset(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
-describe('The way back on a phone', () => {
+describe('The way back', () => {
   it('stands at the top, keeps its place when there is none, and is not the key that leaves', async () => {
     hold('phone')
     const onClose = open(3)
@@ -58,12 +58,12 @@ describe('The way back on a phone', () => {
     expect(onClose).toHaveBeenCalledOnce()
   })
 
-  it('stays beside the button on a computer', async () => {
+  it('is in the same place on a computer', async () => {
     hold('computer')
     open(3)
-    expect(bar().querySelector('.sx-lesson-back')).toBeNull()
     await answer()
-    expect(document.querySelector('.sx-lesson-shelf [data-testid=lesson-back]')).toBeTruthy()
+    expect(within(bar()).getByTestId('lesson-back')).toBeTruthy()
+    expect(document.querySelector('.sx-lesson-shelf [data-testid=lesson-back]')).toBeNull()
   })
 })
 

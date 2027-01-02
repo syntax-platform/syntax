@@ -10,7 +10,7 @@ import type { Pace } from '../../settings/settingsModel'
 import type { NoteWords } from '../screen/Note'
 import { liftOf } from './lift'
 import { readerOf } from './reader'
-import { RobotKeys } from './RobotKeys'
+import { RobotKeys, type Voice } from './RobotKeys'
 import { soon, speakerOf, tellingOf, type Speaker } from './speaker'
 import { standRobot, type Standing } from './stage'
 import { onNote, openNote } from './told'
@@ -50,6 +50,21 @@ const [PAGE_MS, REPLY_MS, LISTENS_MS] = [460, 420, 9000]
 const title = (words: NoteWords) => (words.tone === 'shown' ? "Here's the answer." : `${words.title[0]}${words.title.slice(1).toLowerCase()}.`)
 const replyAloud = (words: NoteWords): AloudSentence[] => [...(words.tone === 'quiet' ? [] : aloud(title(words))), ...aloud(words.body)]
 
+/** As many words as are taken in at a look. */
+const AT_A_LOOK = 30
+/** What its bubble shows of a sentence that is not on the page: the sum it has for it, or the few words it is at. */
+function toldOf(sentence: AloudSentence | undefined, at: number): string | undefined {
+  if (!sentence?.extra) return undefined
+  if (sentence.board) return sentence.board
+  const parts: { text: string; to: number }[] = []
+  sentence.words.forEach(({ seen }, n) => {
+    const last = parts.at(-1)
+    if (last && last.text.length + seen.length < AT_A_LOOK) Object.assign(last, { text: `${last.text} ${seen}`, to: n })
+    else parts.push({ text: seen, to: n })
+  })
+  return parts.find(({ to }) => at <= to)?.text
+}
+
 interface Body { stand: Standing; speaker: Speaker; say: (sentences: readonly AloudSentence[], on: 'page' | 'reply', after: number) => void; hush: () => void; rests: () => void }
 
 export default function Robot(props: RobotProps) {
@@ -61,7 +76,9 @@ export default function Robot(props: RobotProps) {
   const [speaking, setSpeaking] = useState(false)
   const [canRead, setCanRead] = useState(false)
   const [stands, setStands] = useState(life.met)
-  const [board, setBoard] = useState<string | undefined>()
+  /** What it says just now that is not on the page. */
+  const [told, setTold] = useState<string | undefined>()
+  const voice = useRef<Voice>(null)
   const body = useRef<Body | null>(null)
 
   useEffect(() => {
@@ -81,7 +98,9 @@ export default function Robot(props: RobotProps) {
         moves.does('talk')
         moves.hears(said.loud, said.broad)
         if (reading) reader.at(said)
-        if (said.line !== line) { line = said.line; setBoard(speaker.sentence()?.board) }
+        if (said.line !== line) line = said.line
+        setTold(toldOf(speaker.sentence(), said.word))
+        voice.current?.(calm ? 0.5 : said.loud)
       } else moves.does(now.current.working ? 'think' : performance.now() < listens ? 'listen' : 'rest')
       return (!!said && !speaker.held) || lift.at !== lift.to
     })
@@ -97,7 +116,7 @@ export default function Robot(props: RobotProps) {
       reader.closes()
       reading = false
       setSpeaking(false)
-      setBoard(undefined)
+      setTold(undefined)
       stand.wake()
     }
     /** Nothing more to read: it comes down to the lesson's button. */
@@ -246,12 +265,12 @@ export default function Robot(props: RobotProps) {
   const label = heard ? 'Pause' : speaking ? 'Go On' : canRead && !ended ? 'Read This Page' : 'Say Hello'
   return (
     <div ref={lifted} className="sx-robot-lift">
-      {board ? <div className="sx-robot-board" aria-hidden="true">{board}</div> : null}
+      {told ? <div className="sx-robot-says" aria-hidden="true"><b key={told}>{told}</b></div> : null}
       <button type="button" className="sx-robot-press" aria-label={label} title={label} data-testid="lesson-robot" data-speaking={heard || undefined}
         onPointerDown={event => event.preventDefault()} onClick={play}>
         <canvas ref={canvas} aria-hidden="true" />
       </button>
-      {stands && !ended ? <RobotKeys speaking={heard} silent={!canRead && !speaking} pace={pace} onPlay={play} onAgain={again} onPace={onPace} /> : null}
+      {stands && !ended ? <RobotKeys speaking={heard} silent={!canRead && !speaking} tells={!!told} voice={voice} pace={pace} onPlay={play} onAgain={again} onPace={onPace} /> : null}
     </div>
   )
 }

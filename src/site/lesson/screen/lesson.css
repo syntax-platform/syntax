@@ -24,9 +24,17 @@
 .sx-lesson-side { display: flex; align-items: center; gap: 8px; }
 .sx-lesson-side.is-end { justify-content: flex-end; }
 .sx-lesson-word { padding-right: 4px; }
-/* On a phone the way to the page before is a key beside the one that leaves. Its place is kept where there is none. */
-.sx-lesson-back { flex: none; width: 48px; height: 48px; }
-.sx-lesson-back > .sx-key-tool { animation: sx-lesson-fade 180ms 60ms ease-out backwards; }
+/* The pages in the middle, and at their head the way to the one before: an arrow with nothing round it, or its empty place. */
+.sx-lesson-way { --arrow: 44px; display: flex; justify-content: center; align-items: center; min-width: 0; }
+.sx-lesson-way > .sx-key-pieces { flex: 0 1 calc(var(--pages) * 82px + 10px); min-width: 0; margin-right: var(--arrow); }
+.sx-lesson-way[data-stages] > .sx-key-pieces { flex: 1; }
+.sx-lesson-back { flex: none; width: var(--arrow); height: 44px; }
+.sx-lesson-back > button { display: grid; place-items: center; width: 40px; height: 44px; padding: 0; border: 0; border-radius: 14px; background: none; color: #fff; cursor: pointer; animation: sx-lesson-fade 180ms 60ms ease-out backwards; }
+.sx-lesson-back svg { width: 24px; height: 24px; filter: drop-shadow(0 1px 2px rgb(0 40 70 / .35)); transition: transform 180ms cubic-bezier(.2, 1.4, .4, 1); }
+.sx-lesson-back > button:active svg { transform: translateX(-3px) scale(.94); }
+.sx-lesson-back > button:focus-visible { outline: 2px solid #fff; outline-offset: -3px; }
+@media (hover: hover) { .sx-lesson-back > button:hover svg { transform: translateX(-3px); } }
+@media (prefers-reduced-motion: reduce) { .sx-lesson-back svg { transition: none; } }
 /* The pieces keep the middle, and never run under a key at either side. */
 @media (min-width: 640px) and (max-width: 1199px) {
   .sx-lesson-bar { grid-template-columns: 1fr minmax(0, min(620px, calc(100vw - 380px))) 1fr; }
@@ -329,6 +337,9 @@
   }
   .sx-lesson-bar { grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px; height: calc(clamp(52px, 9svh, 64px) + env(safe-area-inset-top, 0px)); padding: env(safe-area-inset-top, 0px) 12px 0; }
   .sx-lesson-side { gap: 4px; }
+  .sx-lesson-way { --arrow: 36px; }
+  .sx-lesson-way > .sx-key-pieces { flex: 1; margin-right: 0; }
+  .sx-lesson-back > button { width: 36px; }
   .sx-lesson-word { display: none; }
   .sx-lesson-stage { padding: var(--over) var(--side) clamp(10px, 2.8svh, 20px); }
   .sx-lesson-column { --fit: 3; max-width: none; }

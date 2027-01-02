@@ -78,27 +78,29 @@ function hand(c: Ink, side: number, p: Pose) {
   paint.addColorStop(1, LIMB)
   c.strokeStyle = c.fillStyle = paint
   const out = points > 0.05
+  // The finger lies on the line to the thing, and the fist hangs under it.
+  const low = points * 3
   if (out) {
     c.lineWidth = 6.8
     c.beginPath()
-    c.moveTo(1, -2.6 * points)
-    c.quadraticCurveTo(9 * points, -3.2 * points, (FINGER - 3.4) * points, 0)
+    c.moveTo(1, 0)
+    c.lineTo((FINGER - 3.4) * points, 0)
     c.stroke()
   }
   c.beginPath()
-  c.ellipse(0, points * 0.6, 9 - points * 0.4, 8.4 - points * 0.6, 0, 0, ROUND)
+  c.ellipse(0, low, 9 - points * 0.4, 8.4 - points * 0.6, 0, 0, ROUND)
   c.fill()
   // The thumb stands up, and lies over the closed fingers when it points.
   c.lineWidth = 6.2 - points * 0.6
   c.beginPath()
-  c.moveTo(-0.5 - points, -3)
-  c.lineTo(1.6 + points * 1.4, -9.2 + points * 1.6)
+  c.moveTo(-0.5 - points * 2, low - 3)
+  c.lineTo(1.6 - points * 2.4, low - 9.2 + points * 0.2)
   c.stroke()
   if (out) {
     c.globalAlpha *= points
     c.strokeStyle = LIMB_LOW
     c.lineWidth = 1.5
-    for (const low of [1.2, 4.3]) { c.beginPath(); c.moveTo(3.4, low); c.quadraticCurveTo(6.4, low - 0.6, 7.6 - low * 0.35, low + 0.5); c.stroke() }
+    for (const fold of [3.9, 7]) { c.beginPath(); c.moveTo(3, fold); c.quadraticCurveTo(6, fold - 0.5, 8.2 - fold * 0.25, fold + 0.3); c.stroke() }
   }
   c.restore()
 }

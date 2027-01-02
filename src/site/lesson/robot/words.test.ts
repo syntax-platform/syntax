@@ -29,7 +29,7 @@ it('finds what a sentence that is only said names', () => {
   expect(named({ on: 'words', words: 'both sides' })?.pen).toBe('under')
   expect(named({ on: 'words', words: '3x + 3 = 12' })?.pen).toBe('round')
   expect(named({ on: 'line', line: 1, code: 'print(1)' })?.pen).toBe('round')
-  expect(named({ on: 'place', x: 2, y: 5 })?.box).toMatchObject({ w: 14, h: 14 })
+  expect(named({ on: 'place', x: 2, y: 5 })?.box).toMatchObject({ w: 16, h: 16 })
   expect(named({ on: 'place', x: 2, y: 50 })).toBeNull()
   expect(named({ on: 'words', words: 'something else' })).toBeNull()
 })

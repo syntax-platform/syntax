@@ -24,7 +24,7 @@ import { longestReplies, Note, noteFor, type NoteWords } from './Note'
 import { LessonStage } from './LessonStage'
 import { robotRides, shelfLeaves } from './moves'
 import { fitAgain, type Sides } from './fit'
-import type { FullPrefs, QuestionSide, Working } from '../../settings/settingsModel'
+import type { FullPrefs, Pace, QuestionSide, Working } from '../../settings/settingsModel'
 import { whenIdle } from '../../core/whenIdle'
 import { fetchCode } from '../parts/code/ahead'
 import { FullShown, useCanDraw, useFull } from '../parts/problem/full/useFull'
@@ -35,7 +35,7 @@ import { Solving, usePenPoor, wayOf } from '../parts/solution/solving'
 import { readyPlanet } from '../parts/rover/DriveRover'
 import type { PageContext, PageMarks, PageSide, PageTurn, PageWork } from '../../course/pageTypes'
 import { useLookBack } from '../parts/passage/LookBack'
-import { backFrom, BackKey, TurnFoot } from '../parts/passage/TurnFoot'
+import { backFrom, TurnFoot } from '../parts/passage/TurnFoot'
 import { useKeyboardRoom } from '../../ui/useKeyboardRoom'
 import { SiteToaster } from '../../notice/SiteToaster'
 import { playLessonSound } from './sound'
@@ -224,6 +224,7 @@ export function LessonScreen({
   }
   const { showHints } = fullPrefs
   const robotSwitch = useMemo(() => (hasRobot && onFullPrefsChange ? { is: fullPrefs.robot, onChange: (robot: FullPrefs['robot']) => onFullPrefsChange({ robot }) } : null), [hasRobot, fullPrefs.robot, onFullPrefsChange])
+  const paceSwitch = useMemo(() => (phone && hasRobot && fullPrefs.robot === 'talks' && onFullPrefsChange ? { is: fullPrefs.pace, onChange: (pace: Pace) => onFullPrefsChange({ pace }) } : null), [phone, hasRobot, fullPrefs.robot, fullPrefs.pace, onFullPrefsChange])
   const hintSwitch = useMemo(() => (onFullPrefsChange ? { on: showHints, onToggle: () => { setHintAt(null); onFullPrefsChange({ showHints: !showHints }) } } : null), [showHints, onFullPrefsChange])
 
   const save = (finished = false) => {
@@ -582,7 +583,6 @@ export function LessonScreen({
               } } : null
   const keys = (
     <>
-          {floats && earlier && !handheld ? <BackKey onBack={earlier} /> : null}
           {floats ? robot : null}
           {side ? <Key tone="quiet" className="sx-lesson-side-key" data-testid="lesson-side" aria-keyshortcuts="Meta+Enter Control+Enter" title={keysFor('Enter', side.label === 'Run' ? 'Run' : 'Stop')} onClick={side.press}>{side.label !== 'Run' ? <Square className="sx-lesson-side-play" aria-hidden="true" /> : <Play className="sx-lesson-side-play" aria-hidden="true" />}{side.label}</Key> : null}
           <Key
@@ -620,12 +620,12 @@ export function LessonScreen({
         seen={look?.id}
         closeHref={closePath ?? coursePath}
         onClose={onClose}
-        back={handheld ? backFrom(turn, earlier) : undefined}
+        back={backFrom(turn, earlier)}
         hint={canHint ? { open: hintOpen, onToggle: () => openHint(hintOpen ? null : lastHint) } : null}
         formulas={sheet && !phone ? { open: formulas, onOpen: openFormulas } : null}
         draw={full && fullPrefs.drawMode ? { open: drawing, onToggle: () => setDrawing(!drawing) } : null}
         solve={way && !phone ? { way, onTurn: turnSolving } : null}
-        menu={<LessonMenu hints={hintSwitch} solve={way && phone ? { way, onTurn: ofMenu.turnSolving } : null} working={way && !penPoor && onFullPrefsChange ? { way, always: fullPrefs.working === way, onChange: always => openOn(always === (way === 'paper') ? 'paper' : 'typed') } : null} robot={robotSwitch} full={canDraw && onFullPrefsChange ? { prefs: fullPrefs, onChange: onFullPrefsChange } : null} formulas={menuFormulas} soundOn={soundOn} onSoundChange={onSoundChange} questionSide={questionSide} askSides={ofMenu.askSides} onQuestionSideChange={onQuestionSideChange} fresh={fresh} onStartOver={ofMenu.startOver} />}
+        menu={<LessonMenu hints={hintSwitch} solve={way && phone ? { way, onTurn: ofMenu.turnSolving } : null} working={way && !penPoor && onFullPrefsChange ? { way, always: fullPrefs.working === way, onChange: always => openOn(always === (way === 'paper') ? 'paper' : 'typed') } : null} robot={robotSwitch} pace={paceSwitch} full={canDraw && onFullPrefsChange ? { prefs: fullPrefs, onChange: onFullPrefsChange } : null} formulas={menuFormulas} soundOn={soundOn} onSoundChange={onSoundChange} questionSide={questionSide} askSides={ofMenu.askSides} onQuestionSideChange={onQuestionSideChange} fresh={fresh} onStartOver={ofMenu.startOver} />}
       />
       {sheet && full ? formulas ? <Suspense fallback={null}><Reference title="Formulas" onClose={closeFormulas}><FormulaCards sheet={sheet} /></Reference></Suspense> : null
         : sheet ? <FormulaSheet sheet={sheet} open={formulas} onClose={closeFormulas} /> : null}
@@ -653,7 +653,7 @@ export function LessonScreen({
           ) : (
             <Note words={words} saying={saying} link={link} />
           )}
-          <TurnFoot turn={turn} earlier={earlier} bare={handheld} />
+          <TurnFoot turn={turn} bare />
           {robot}
           {keys}
         </div>

@@ -5,10 +5,6 @@
 .sx-foot-bar-keys > .sx-key { flex: none; width: 160px; height: 48px; }
 .sx-foot-bar-keys > .sx-key > .sx-key-face { height: 44px; font-size: 17px; }
 .sx-foot-bar-keys > .sx-lesson-side-key { width: 120px; }
-/* Back stands first among them, as its arrow alone. */
-.sx-foot-bar-keys > .sx-turn-back.sx-turn-back { position: relative; inset: auto; flex: none; height: 48px; }
-.sx-foot-bar-keys > .sx-turn-back.sx-turn-back > span { width: 48px; height: 46px; padding: 0; border-radius: 16px; }
-.sx-foot-bar-keys > .sx-turn-back b { display: none; }
 .sx-foot-bar-word { display: inline-block; }
 
 .sx-foot-bar-glass, .sx-foot-bar-tint { position: absolute; z-index: -1; }

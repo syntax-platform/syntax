@@ -64,16 +64,13 @@
 .sx-turn-back, .sx-turn-place { position: absolute; bottom: 24px; height: 52px; }
 .sx-turn-back { animation: sx-lesson-fade 180ms 60ms ease-out backwards; }
 .sx-turn-back { left: calc(50% - var(--row, (var(--lesson-leaf) + var(--lesson-gutter) / 2))); }
-/* On every other page it stands against the button. */
-.sx-turn-back[data-near] { left: auto; right: calc(50% + var(--key-half, 170px) + 12px); }
 .sx-turn-back > span { box-sizing: border-box; height: 48px; padding: 0 14px 0 10px; }
 .sx-turn-back b { font-weight: inherit; }
 .sx-turn-place { right: calc(50% - var(--row, (var(--lesson-leaf) + var(--lesson-gutter) / 2))); display: flex; align-items: center; margin: 0; color: var(--sx-ink-muted); font-size: 15px; line-height: 20px; font-weight: 500; font-variant-numeric: tabular-nums; }
 
 /* A phone on its side has the button at the right, under the thumb, and these stand over it. */
 @media (min-width: 640px) and (max-height: 500px) {
-  .sx-lesson:not(.sx-player *) .sx-turn-back, .sx-lesson:not(.sx-player *) .sx-turn-place { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
-  .sx-lesson:not(.sx-player *) .sx-turn-back { left: 20px; right: auto; }
+  .sx-lesson:not(.sx-player *) .sx-turn-place { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
   .sx-lesson:not(.sx-player *) .sx-turn-place { right: max(20px, env(safe-area-inset-right, 0px)); }
 }
 
@@ -154,7 +151,7 @@
   [data-form='poem'] .sx-passage-head { padding-left: 1.2em; }
   .sx-passage-number { left: -0.5em; }
   .sx-turn-back, .sx-turn-place { bottom: calc(clamp(10px, 2.3svh, 16px) + env(safe-area-inset-bottom, 0px)); }
-  .sx-turn-back, .sx-turn-back[data-near] { left: var(--side); right: auto; }
+  .sx-turn-back { left: var(--side); right: auto; }
   .sx-turn-back, .sx-turn-place { height: 60px; }
   .sx-turn-back > span { width: 56px; height: 56px; padding: 0; border-radius: 18px; }
   .sx-turn-back b { display: none; }

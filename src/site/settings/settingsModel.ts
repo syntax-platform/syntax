@@ -34,6 +34,7 @@ export type FullPrefs = Pick<SitePrefs, 'drawMode' | 'working' | 'showPlan' | 's
 
 export const PACES = ['0.8', '1', '1.25', '1.5'] as const
 export type Pace = (typeof PACES)[number]
+export const nextPace = (pace: Pace): Pace => PACES[(PACES.indexOf(pace) + 1) % PACES.length]!
 const isPace = (value: unknown): value is Pace => PACES.some(pace => pace === value)
 
 export const PREFS_STORAGE_KEY = 'syntax.site.prefs.v1'

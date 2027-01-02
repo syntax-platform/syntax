@@ -1,10 +1,10 @@
 import { memo, useEffect, useId, useRef, useState } from 'react'
-import { Bot, Keyboard, Lightbulb, ListOrdered, MoreHorizontal, PencilLine, PenLine, SquareFunction, RotateCcw, SquarePen, Volume2, VolumeX } from 'lucide-react'
+import { Bot, Gauge, Keyboard, Lightbulb, ListOrdered, MoreHorizontal, PencilLine, PenLine, SquareFunction, RotateCcw, SquarePen, Volume2, VolumeX } from 'lucide-react'
 import { ConfirmDialog } from '../../ui/dialog'
 import { MenuItem, MenuPanel } from '../../ui/menu'
 import { Sheet } from '../../ui/sheet'
 import type { Sides } from './fit'
-import type { FullPrefs, QuestionSide, Working } from '../../settings/settingsModel'
+import { nextPace, type FullPrefs, type Pace, type QuestionSide, type Working } from '../../settings/settingsModel'
 import { SideChoice } from './SideChoice'
 
 const KEYS: readonly [string, string][] = [
@@ -34,6 +34,8 @@ export interface LessonMenuProps {
   hints?: { on: boolean; onToggle: () => void } | null
   /** The robot that stands in the lesson. */
   robot?: { is: FullPrefs['robot']; onChange: (next: FullPrefs['robot']) => void } | null
+  /** How fast it speaks. On a phone that is a row here: its keys have no room for it. */
+  pace?: { is: Pace; onChange: (next: Pace) => void } | null
   /** Nothing has been done yet, so there is nothing to start over. */
   fresh: boolean
   /** In a course that has a formula sheet: F opens it, and so does a row here where the bar has no room for its key. */
@@ -42,7 +44,7 @@ export interface LessonMenuProps {
 }
 
 /** The three dots: what a learner needs now and then. Leaving is the Close button's job, not a row here. */
-export const LessonMenu = memo(function LessonMenu({ soundOn, onSoundChange, questionSide, onQuestionSideChange, askSides, working, solve, full, robot, hints, fresh, formulas, onStartOver }: LessonMenuProps) {
+export const LessonMenu = memo(function LessonMenu({ soundOn, onSoundChange, questionSide, onQuestionSideChange, askSides, working, solve, full, robot, pace, hints, fresh, formulas, onStartOver }: LessonMenuProps) {
   const [open, setOpen] = useState<'menu' | 'restart' | 'keys' | null>(null)
   const [sides, setSides] = useState<Sides>('none')
   const button = useRef<HTMLButtonElement>(null)
@@ -123,6 +125,11 @@ export const LessonMenu = memo(function LessonMenu({ soundOn, onSoundChange, que
         {robot ? (
           <MenuItem icon={<Bot size={16} strokeWidth={2} />} hint={ROBOT[robot.is].name} onSelect={() => { close(); robot.onChange(ROBOT[robot.is].next) }} testId="lesson-menu-robot">
             Robot
+          </MenuItem>
+        ) : null}
+        {pace ? (
+          <MenuItem icon={<Gauge size={16} strokeWidth={2} />} hint={`${pace.is}×`} onSelect={() => pace.onChange(nextPace(pace.is))} testId="lesson-menu-pace">
+            Voice Speed
           </MenuItem>
         ) : null}
         {solve ? (
