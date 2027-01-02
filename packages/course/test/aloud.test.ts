@@ -38,6 +38,7 @@ describe('what a voice says of a lesson', () => {
     ['`double(4)` adds to `total += n`.', 'double of 4 adds to total plus equals n.'],
     ['`print("a = b")` ends in `;`.', 'print a = b ends in semicolon.'],
     ['`n % 2 == 0` or `names[-1]`', 'n mod 2 is equal to 0 or names at minus 1'],
+    ['Somebody typed 1234, or `0071`, for 1250 dollars.', 'Somebody typed 1 2 3 4, or 0 0 7 1, for 1250 dollars.'],
   ])('says %s', (seen, ...heard) => { expect(said(seen)).toEqual(heard) })
   it('gives weight to a bold word, and to none in a whole bold sentence', () => {
     expect(said('It is **the slope** of it.')).toEqual(['It is the *slope* of it.'])

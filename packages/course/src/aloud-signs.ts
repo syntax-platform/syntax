@@ -24,11 +24,14 @@ const COUNTED = /(?:^|\s)(?:two|three|four|five|six|seven|eight|nine|ten|eleven|
 const LETTERS: Record<string, string> = { θ: 'theta', α: 'alpha', β: 'beta', λ: 'lambda', μ: 'mu', ω: 'omega', φ: 'phi', ρ: 'rho', σ: 'sigma', Δ: 'delta', π: 'pi' }
 const HALVES: Record<string, string> = { '½': 'one half', '¼': 'one quarter', '¾': 'three quarters', '⅓': 'one third', '⅔': 'two thirds' }
 const TURNS: Record<string, string> = { sin: 'sine', cos: 'cosine', tan: 'tangent' }
+/** A password or a code, which is said number by number: 1234, 0071. 1250 is an amount. */
+const A_CODE = /^(?:0\d+|1234\d*)(?=[.,;:!?]*$)/
 /** Something that can be taken away from stands at the end of it. */
 const AN_AMOUNT = /(?:^|\s)(?:[a-z]|\S*\d|degrees|percent|squared|cubed|pi)$/
 /** A word of a sentence, between what was said before it and what comes next: "2 N" is two newtons, and "2m + b" is no metres. */
 export function wordAloud(word: string, before = '', next = ''): string {
   const plain = word.replace(/[\u2060\u201c\u201d"()]/g, '').replace(/[\u2018\u2019]/g, "'")
+  if (A_CODE.test(plain)) return plain.replace(A_CODE, digits => [...digits].join(' '))
   const sign = ALONE[plain]
   // A dash between words is a breath, and between numbers it takes away.
   // Between two bits of code it touches both: `if`/`else`.
@@ -73,6 +76,7 @@ const IN_BRACKETS = /(\w*)\(([^()]*)\)/
 export function codeAloud(code: string): string {
   const bare = code.trim()
   if (CALLED[bare]) return CALLED[bare]
+  if (A_CODE.test(bare)) return [...bare].join(' ')
   const tag = /^<(\/?)([a-z][\w-]*)[^<>]*>$/i.exec(bare)
   if (tag) return `${tag[1] ? 'closing ' : ''}${tag[2]}`
   // What stands in quotes is words, and its signs are no signs.
