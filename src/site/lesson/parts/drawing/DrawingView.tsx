@@ -134,7 +134,7 @@ export function DrawingView({ picture, doing, look, said = null, locked, onDo, c
     return <div key={`${key}${hidden}`} className="d-block" data-type={block.type} data-hidden={hidden || undefined} aria-hidden={hidden || undefined} {...quietly(lights, holdsLit(lights, source))}><BlockView {...part} lit={lights?.get(source)} thing={block} room={{ w: wide, h: tall, phone, names: nameWide, tight, column: column < w, big: phone ? undefined : big }} /></div>
   }
   return (
-    <div ref={ref} className="sx-draw" data-look={look} data-bars={bars || undefined} data-tight={tight || undefined} >
+    <div ref={ref} className="sx-draw" data-picture data-look={look} data-bars={bars || undefined} data-tight={tight || undefined} >
       <span className="sx-page-said" role="img" aria-label={picture.says} />
       <div ref={all} className="d-all" style={{ gap, ...(small < 1 ? { width: w, height: h, transform: `scale(${small})` } : {}) }}>
       {sheet ? places.map((place, i) => {
