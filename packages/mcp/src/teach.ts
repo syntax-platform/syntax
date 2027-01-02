@@ -91,7 +91,7 @@ export function howToPlan({ request, learner, ...about }: About & Pick<PlanInput
     `## The Plan to Send\n\n${bullets([
       `"name": 2 to 5 words, at most 32 letters, with ${withWord(about.topic)} in it: what they will learn, in words they would use, not the name a textbook gives the topic. "Repeating Code", "How Atoms Bond". No colon, no riddle.`,
       `"picture": ${pictureAsk(about.subject)}`,
-      '"job": the one thing the whole course builds or works out, in one sentence: "A playlist app that keeps, counts and plays songs."',
+      '"job": the one thing the whole course builds or works out, in one sentence: "A playlist app that keeps, counts and plays songs." Say what the program does by itself too, such as shuffling the songs at random: all of it is in the last program.',
       '"from": what the grade before taught that this course needs. Never assume it: each is shown once and done together where it is first needed, and no page says they know it. Nothing easier is taught in place of their course.',
       '"goal": the last thing they do alone, in a case they have not seen. For a school course, a question their unit test would ask, with its numbers.',
       `"description": one line for the Library, at most ${DESCRIPTION_LETTERS} letters: what they will be able to do, in words somebody new understands. "Graph any quadratic, and find its highest or lowest point."`,
