@@ -1036,7 +1036,7 @@ function codeIdeas(course: Pick<CourseDoc, 'lessons'> | null, lesson: LessonDoc)
     const unseen = ideas(page).filter(idea => !seen.has(idea))
     // A part met inside another for the first time is one new thing, not two.
     const fresh = unseen.filter(idea => !idea.includes(' inside ') || !unseen.some(part => !part.includes(' inside ') && idea.includes(part)))
-    const alone = page.kind === 'write-code' && !oneLine(page) && !wordCount(codeExplanation(page)) ? ideas(page).filter(idea => !done.has(idea) && !fresh.includes(idea)) : []
+    const alone = page.kind === 'write-code' && !oneLine(page) && !wordCount(codeExplanation(page)) && !shownWhole(page, [...before, ...lesson.pages.slice(0, n)]) ? ideas(page).filter(idea => !done.has(idea) && !fresh.includes(idea)) : []
     for (const idea of ideas(page)) { seen.add(idea); if (!reading(page)) done.add(idea) }
     return [{ n, fresh, alone, reads: reading(page) }]
   })
@@ -1054,47 +1054,124 @@ const COMMENT: Partial<Record<string, string>> = { python: '#', javascript: '//'
 /** The most pages Syntax adds to a lesson by itself. */
 const MOST_PRACTICE = 2
 
-/** Where a page has them write alone what no page had them write with the rest of the program there, the page that was
- *  missing: the same program and tests, with the one line that does it left for them. Null where it cannot be made. */
-export function withPractice(plan: Pick<Plan, 'subject'>, course: Pick<CourseDoc, 'lessons'> | null, lesson: LessonDoc): { pages: PageDoc[]; notes: string[] } | null {
+/** What one line of Python does, said of that line alone. */
+export function lineDoes(line: string): string {
+  const said = line.trim()
+  const code = (text: string) => `\`${text}\``
+  let found: RegExpExecArray | null
+  if ((found = /^while (.+):$/.exec(said))) return `${code(said)} runs the lines pushed in under it again and again, as long as ${code(found[1]!)} is true.`
+  if ((found = /^if (.+):$/.exec(said))) return `${code(said)} runs the lines pushed in under it only when ${code(found[1]!)} is true.`
+  if ((found = /^elif (.+):$/.exec(said))) return `${code(said)} is asked only when the question before it was false, and runs its lines when ${code(found[1]!)} is true.`
+  if (said === 'else:') return `${code(said)} runs the lines pushed in under it when every question before it was false.`
+  if ((found = /^for (\w+) in (.+):$/.exec(said))) return `${code(said)} runs the lines pushed in under it once for each value of ${code(found[2]!)}, with ${code(found[1]!)} holding it.`
+  if ((found = /^(\w+) = (int|float)\(input\(.*\)\)$/.exec(said))) return `${code(said)} waits for them to type, and keeps what they typed in ${code(found[1]!)} as a number.`
+  if ((found = /^(\w+) = input\(.*\)$/.exec(said))) return `${code(said)} waits for them to type, and keeps what they typed in ${code(found[1]!)} as text.`
+  if ((found = /^import (\w+)$/.exec(said))) return `${code(said)} lets the program use ${code(found[1]!)}.`
+  if ((found = /^print\((.+)\)$/.exec(said))) return `${code(said)} shows ${code(found[1]!)} on the screen.`
+  if ((found = /^(\w+) = (.+)$/.exec(said))) return `${code(said)} keeps ${code(found[2]!)} in ${code(found[1]!)}.`
+  return `${code(said)} is the line that was missing, and with it the program does what the tests ask.`
+}
+
+/** A line as it reads with its words and numbers left out: `print("Too low")` and `print("Lower")` are one line. */
+const shapeOf = (line: string) => line.trim().replace(/(["'])(?:\\.|(?!\1).)*\1/g, '""').replace(/\b\d+(?:\.\d+)?\b/g, '0')
+/** The programs a page shows to be read: in its words, in its picture, or as the program of a read-code page. */
+function shownOn(page: PageDoc): string[] {
+  const input = (page.input ?? {}) as Record<string, unknown>
+  const fenced = (text: unknown) => (typeof text === 'string' ? [...text.matchAll(/```\w*\n([\s\S]*?)```/g)].map(([, code]) => code!.replace(/\n$/, '')) : [])
+  const figures = (page.before ?? []).flatMap(part => ('figure' in part && typeof (part.figure as { code?: unknown }).code === 'string' ? [(part.figure as { code: string }).code] : []))
+  return [...fenced(input.body), ...figures, ...(page.kind === 'read-code' && typeof input.code === 'string' ? [input.code] : [])]
+}
+/** A few lines to write that a page before showed whole are read, not met for the first time: no page between is needed. */
+function shownWhole(page: PageDoc, before: readonly PageDoc[]): boolean {
+  const input = page.input as { code?: string; above?: string; solution?: string }
+  const given = new Set([...codeLines(input.code), ...codeLines(input.above)].map(shapeOf))
+  const lines = (input.solution ?? '').split('\n').filter(line => line.trim() && !given.has(shapeOf(line)))
+  return lines.length <= 3 && before.some(one => shownOn(one).some(program => {
+    const shown = new Set(program.split('\n').map(shapeOf))
+    return lines.every(line => shown.has(shapeOf(line)))
+  }))
+}
+
+/** Runs a program as a page would, so that a page Syntax makes has tests its own answer passes. */
+export type Runs = (task: { language: string; tests: { types?: readonly string[] }[] }, code: string) => { stopped: unknown; more: boolean; tests: { printed: string | null; stopped: unknown }[] }
+
+/** The lines of `program` to leave for them, one a page, so that every idea in `left` is written once. */
+function linesFor(program: string, left: readonly string[], given: ReadonlySet<string> = new Set()): { at: number; idea: string }[] | null {
+  const lines = program.split('\n')
+  const nested = nestedLines(program)
+  const carried = lines.map((line, i) => (!line.trim() || given.has(line.trim()) ? [] : [...new Set([...ideasIn(line), ...nested.filter(one => one.at === i).map(one => one.idea)])]))
+  let wanted = [...left]
+  const found: { at: number; idea: string }[] = []
+  while (wanted.length) {
+    const counts = carried.map(ideas => ideas.filter(idea => wanted.includes(idea)).length)
+    const at = counts.indexOf(Math.max(...counts))
+    if (found.length >= MOST_PRACTICE || !counts[at]) return null
+    found.push({ at, idea: carried[at]!.filter(one => wanted.includes(one)).sort((a, b) => b.length - a.length)[0]! })
+    wanted = wanted.filter(one => !carried[at]!.includes(one))
+  }
+  return found
+}
+
+/**
+ * Where a page has them write alone what no page had them write with the rest of the program there, the page that was
+ * missing. It practises on the program they read on a page before, with the line that does it left for them, so that
+ * the page after still needs them to think; where no such program runs, on the program of the page itself. Null where
+ * it cannot be made.
+ */
+export function withPractice(plan: Pick<Plan, 'subject'>, course: Pick<CourseDoc, 'lessons'> | null, lesson: LessonDoc, run?: Runs): { pages: PageDoc[]; notes: string[] } | null {
   if (plan.subject !== 'coding') return null
   const wanted = codeIdeas(course, lesson).filter(({ alone }) => alone.length)
   if (!wanted.length) return null
-  const made = new Map<number, { page: PageDoc; line: string; idea: string }[]>()
+  const earlier = (course?.lessons ?? []).filter(one => one.id !== lesson.id).flatMap(one => one.pages)
+  const made = new Map<number, { page: PageDoc; line: string; idea: string; from: number | null }[]>()
   for (const { n, alone } of wanted) {
     const page = lesson.pages[n]!
-    const input = page.input as { prompt?: string; language?: string; above?: string; below?: string; code?: string; solution?: string; tests?: unknown[]; why?: string }
+    const input = page.input as { prompt?: string; language?: string; above?: string; below?: string; code?: string; solution?: string; tests?: { types?: string[] }[]; why?: string }
     const mark = COMMENT[input.language ?? '']
     if (!mark || typeof input.solution !== 'string' || !Array.isArray(input.tests)) return null
-    const lines = input.solution.split('\n')
-    const given = new Set([...codeLines(input.code), ...codeLines(input.above)])
-    const nested = nestedLines(input.solution)
-    const carried = lines.map((line, i) => (!line.trim() || given.has(line.trim()) ? [] : [...new Set([...ideasIn(line), ...nested.filter(one => one.at === i).map(one => one.idea)])]))
-    let left = [...alone]
-    const pages: { page: PageDoc; line: string; idea: string }[] = []
-    while (left.length) {
-      const counts = carried.map(ideas => ideas.filter(idea => left.includes(idea)).length)
-      const at = counts.indexOf(Math.max(...counts))
-      if (pages.length >= MOST_PRACTICE || !counts[at]) return null
+    const make = (program: string, at: { at: number; idea: string }[], tests: unknown[], from: number | null, extra: object) => at.map(({ at, idea }, k) => {
+      const lines = program.split('\n')
       const indent = /^\s*/.exec(lines[at]!)![0]
-      const idea = carried[at]!.filter(one => left.includes(one)).sort((a, b) => b.length - a.length)[0]!
-      pages.push({
-        line: lines[at]!.trim(), idea,
-        page: { id: `${page.id}-practice-${pages.length + 1}`, kind: 'write-code', input: {
-          prompt: `Write the missing line.${startOf(lines[at]!)}`,
-          language: input.language, ...(input.above ? { above: input.above } : {}), ...(input.below ? { below: input.below } : {}),
-          code: lines.map((line, i) => (i === at ? `${indent}${mark} Write this line` : line)).join('\n'),
-          solution: input.solution, tests: input.tests,
-          // The same program, so the same reason. Without one, what the line does there.
-          why: input.why || `\`${lines[at]!.trim()}\` is the line that was missing, and with it the program does all the tests ask.`,
-        } } as PageDoc,
-      })
-      left = left.filter(one => !carried[at]!.includes(one))
+      return { line: lines[at]!.trim(), idea, from, page: { id: `${page.id}-practice-${k + 1}`, kind: 'write-code', input: {
+        prompt: `Write the missing line.${startOf(lines[at]!)}`, language: input.language, ...extra,
+        code: lines.map((line, i) => (i === at ? `${indent}${mark} Write this line` : line)).join('\n'),
+        solution: program, tests, why: lineDoes(lines[at]!),
+      } } as PageDoc }
+    })
+    // The program they read, newest first: the one they know, so the page after it is still theirs to work out.
+    const read = run ? [...lesson.pages.slice(0, n).map((one, at) => ({ one, at })).reverse(), ...earlier.map(one => ({ one, at: null })).reverse()] : []
+    let pages: ReturnType<typeof make> | null = null
+    for (const { one, at } of read) {
+      for (const program of shownOn(one)) {
+        const lines = linesFor(program, alone)
+        if (!lines || program.trim() === input.solution.trim()) continue
+        // Each of the page's own tests that the program runs to its end with, and what it prints then.
+        const asks = /\binput\s*\(/.test(program)
+        // What the page after it types, and the same with its last answer one the program knows, so that a game ends.
+        const numbers = [...new Set(program.match(/(?<![\w.])\d+(?![\w.])/g) ?? [])]
+        const typed = asks ? [...new Set(input.tests.flatMap(test => (test.types?.length ? [test.types, ...numbers.map(number => [...test.types!.slice(0, -1), number])] : [])).map(types => JSON.stringify(types)))].slice(0, 8).map(types => JSON.parse(types) as string[]) : [[]]
+        const tests = typed.flatMap(types => {
+          const ran = run!({ language: input.language!, tests: [types.length ? { types } : {}] }, program)
+          const printed = ran.tests[0]?.printed
+          return !ran.stopped && !ran.more && !ran.tests[0]?.stopped && printed ? [{ ...(types.length ? { types } : {}), prints: printed }] : []
+        }).filter((test, i, all) => all.findIndex(one => one.prints === test.prints) === i).slice(0, 3)
+        if (tests.length) { pages = make(program, lines, tests, at, {}); break }
+      }
+      if (pages) break
+    }
+    if (!pages) {
+      const given = new Set([...codeLines(input.code), ...codeLines(input.above)])
+      const lines = linesFor(input.solution, alone, given)
+      if (!lines) return null
+      pages = make(input.solution, lines, input.tests, n, { ...(input.above ? { above: input.above } : {}), ...(input.below ? { below: input.below } : {}) })
     }
     made.set(n, pages)
   }
   const pages = lesson.pages.flatMap((page, n) => [...(made.get(n) ?? []).map(one => one.page), page])
-  const notes = [...made.values()].flat().map(({ page, line, idea }) => `Page ${pages.indexOf(page) + 1}: Syntax added this page, because no page had them write ${idea} with the rest of the program there. It is the program of the page after it, with \`${line}\` left for them to write. Say its question in your own words if you like, with "at".`)
+  const notes = [...made].flatMap(([n, list]) => list.map(({ page, line, idea, from }) => {
+    const source = from === n ? 'the program of the page after it' : from === null ? 'a program they read in a lesson before' : `the program they read on page ${pages.indexOf(lesson.pages[from]!) + 1}`
+    return `Page ${pages.indexOf(page) + 1}: Syntax added this page, because no page had them write ${idea} with the rest of the program there. It is ${source}, with \`${line}\` left for them to write. Say its question in your own words if you like, with "at".`
+  }))
   return { pages, notes }
 }
 

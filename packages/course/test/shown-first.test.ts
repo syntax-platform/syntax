@@ -93,8 +93,11 @@ it('shows a thing in code before a question asks it, and has it done together be
   const gap = { id: 'g', kind: 'run-code', input: { prompt: 'Finish it.', language: 'python', code: 'n = 3\n___ n > 0:\n    n = n - 1', holes: [{ answer: 'while' }] } } as PageDoc
   // The introduction's picture teaches nothing: each thing after it still comes one at a time.
   expect(codes('coding', 'Python', 0, [intro, text('```python\nimport random\nguess = int(input())\n```\nIt reads a number.')])).toContain('pages[1] two-new-in-code')
-  // Shown, then written whole at once: nothing stood between seeing and doing.
-  expect(codes('coding', 'Python', 1, [shown, write(loop)])).toContain('pages[1] alone-too-soon')
+  // Shown, then written whole at once: nothing stood between seeing and doing. Two or three lines they read whole are
+  // only read again, and a page between would be nearly the same page twice.
+  const longer = 'n = 3\nwhile n > 0:\n    print(n)\n    n = n - 1'
+  expect(codes('coding', 'Python', 1, [shown, write(longer)])).toContain('pages[1] alone-too-soon')
+  expect(codes('coding', 'Python', 1, [shown, write(loop)]).filter(one => /alone/.test(one))).toEqual([])
   expect(codes('coding', 'Python', 1, [shown, gap, write(loop)]).filter(one => /alone|shown|two-new/.test(one))).toEqual([])
   // All but one line already there is doing it together.
   expect(codes('coding', 'Python', 1, [shown, write(loop, 'n = 3\n\n    n = n - 1')]).filter(one => /alone|shown|two-new/.test(one))).toEqual([])
@@ -125,7 +128,9 @@ it('makes the page where they write one part with the rest of the program there,
   const made = withPractice(plan, { lessons: [] }, lesson)!
   // Neither `while` nor `if` was practised before, so each gets its own line to write, at most two.
   expect(made.pages.map(page => page.id)).toEqual([shown.id, check.id, 'w-practice-1', 'w-practice-2', 'w'])
-  expect(made.pages[2]!.input).toMatchObject({ prompt: 'Write the missing line. It starts with `while`.', solution: game, tests: alone.input.tests, why: 'It asks until 9.' })
+  // With nothing to run the programs they read, it is the program of the page itself, and each says what its own line does.
+  expect(made.pages[2]!.input).toMatchObject({ prompt: 'Write the missing line. It starts with `while`.', solution: game, tests: alone.input.tests, why: '`while guess != secret:` runs the lines pushed in under it again and again, as long as `guess != secret` is true.' })
+  expect((made.pages[3]!.input as { why: string }).why).toBe('`if guess < secret:` runs the lines pushed in under it only when `guess < secret` is true.')
   expect((made.pages[3]!.input as { code: string }).code).toBe('secret = 9\nguess = 0\nwhile guess != secret:\n    guess = int(input("Guess: "))\n    # Write this line\n        print("Too low")\nprint("You got it!")')
   expect(made.notes[1]).toBe('Page 4: Syntax added this page, because no page had them write `if` with the rest of the program there. It is the program of the page after it, with `if guess < secret:` left for them to write. Say its question in your own words if you like, with "at".')
   expect(lessonProblems(plan, { lessons: [] }, { ...lesson, pages: made.pages }).map(({ code }) => code)).not.toContain('alone-too-soon')
@@ -142,4 +147,15 @@ it('puts a page with "new": true in before the one it names, and takes "new": fa
     const changed = mendPages(draft, [{ at: 1, new: no, kind: 'text', input: { body: 'Two, again.' } }])
     expect('pages' in changed && changed.pages).toEqual([draft.pages[0], { id: 'b', kind: 'text', input: { body: 'Two, again.' } }])
   }
+})
+
+it('practises on the program they read, so that the page where they write it alone is still theirs to work out', async () => {
+  const { runCode } = await import('../src/work/code.js')
+  const plan = planned('coding', 'Python')
+  const read = 'n = 3\nwhile n > 0:\n    print(n)\n    n = n - 1'
+  const shown = text(`\`while\` asks its question again after every round, and runs the lines pushed in under it while the answer is yes.\n\n\`\`\`python\n${read}\n\`\`\``)
+  const alone = { id: 'w', kind: 'write-code', input: { prompt: 'Count down from 6 in twos.', language: 'python', code: '', solution: 'n = 6\nwhile n > 0:\n    print(n)\n    n = n - 2', tests: [{ prints: '6\n4\n2' }], why: 'It takes 2 each round.' } } as PageDoc
+  const made = withPractice(plan, { lessons: [] }, { id: plan.lessons[1]!.id, name: 'x', pages: [shown, alone] }, (task, code) => runCode(task as Parameters<typeof runCode>[0], code))!
+  expect(made.pages[1]!.input).toMatchObject({ code: 'n = 3\n# Write this line\n    print(n)\n    n = n - 1', solution: read, tests: [{ prints: '3\n2\n1' }] })
+  expect(made.notes[0]).toContain('It is the program they read on page 1, with `while n > 0:` left for them to write.')
 })

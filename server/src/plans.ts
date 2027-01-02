@@ -8,7 +8,7 @@ import { SUBJECTS } from '@syntax-platform/mcp/guidance'
 import { afterLesson, explainAgain, howToPlan, keyOf, planNextUnit, planGoesOn, planKept } from '@syntax-platform/mcp/teach'
 import type { FirstQuestions } from '@syntax-platform/course/first-questions'
 import { NOT_CHECKED } from '@syntax-platform/course/work/apart'
-import { reasonsBeside } from '@syntax-platform/course/work'
+import { reasonsBeside, runCode } from '@syntax-platform/course/work'
 import { bestLooked, joinedPages, LOOK_TRIES, lookedNotes, plainReplies, splitPages, withExplained, withReplies } from '@syntax-platform/course/second-look'
 import { applyCourseOps, checkWholeCourse, createCourse, readCourse, requireRole } from './courses.ts'
 import type { Db } from './db/index.ts'
@@ -226,7 +226,10 @@ const setAside = (lessonId: string, aside: readonly { at: number; page: Record<s
 
 interface Written { courseId: string; lessonId: string; pages?: unknown; explained?: unknown; words?: PlannedWord[] }
 
-const MAKERS = { 'alone-too-soon': withPractice, 'move-not-shown': withWorked }
+const MAKERS = {
+  'alone-too-soon': (plan: Plan, course: CourseDoc | null, lesson: LessonDoc) => withPractice(plan, course, lesson, (task, code) => runCode(task as Parameters<typeof runCode>[0], code)),
+  'move-not-shown': withWorked,
+}
 
 export async function writeLesson(db: Db, actor: Actor, { courseId, lessonId, pages: given, explained, words: sent = [] }: Written): Promise<Done<{ courseId: string; version: number; nextUnit?: string; nextLessonId: string | null; text: string; change?: Change }>> {
   const kept = await planOf(db, courseId)
