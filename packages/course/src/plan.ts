@@ -711,7 +711,8 @@ export const lessonFixes = {
   'tells-more': 'Leave a text page out, or make it a page to do. A lesson needs at least as many pages to do as pages to read, and never more than three told pages in a row.',
   'lesson-long': 'Cut what the next lesson does not need, or plan a second lesson for the rest with plan_course.',
   'word-unexplained': 'Say it in everyday words, or explain it on this page and send it in "words" with its meaning.',
-  'word-asked-first': 'Name it on a text page after the first tries, with what it means. Or say what it means in a short sentence before the question.',
+  'word-asked-first': 'Name it on a text page after the first tries, with what it means.',
+  'taught-in-question': 'Add a text page before it that works one of these out with other numbers and then gives it its name. Keep only the question here.',
   'function-unseen': 'Ask for a whole program instead, without `def` or `return`. Put what is given in "above", such as secret = 7, and test what is typed and printed: {"types": ["4", "7"], "prints": "Too low\nCorrect"}. Or show a function working on a page before this one, and say what it does.',
   'only-picks': craftFixes['only-picks'],
   'mostly-picks': 'Send this page whole as another lesson type, on which the learner makes the answer: {makes}.',
@@ -1031,6 +1032,10 @@ export function lessonProblems(plan: Plan, course: Pick<CourseDoc, 'lessons'> | 
     const words = fresh.map(([, word]) => word).filter(word => !fresh.some(([, other]) => other !== word && has(word, other)))
     const learned = words.filter(word => plan.subject !== 'coding' || !IN_CODE.test(word))
     if (page.kind === 'text' && learned.length > NEW_ON_A_PAGE) add(n, 'many-new-words', `This page brings ${learned.length} new words: ${learned.map(word => `"${word}"`).join(', ')}. ${NEW_ON_A_PAGE} is the most.`)
+    const asks = (page.input as { prompt?: unknown })?.prompt
+    // In a language the words in bold are the ones said, and a question may show one.
+    const named = plan.subject !== 'language' && typeof asks === 'string' && learned.filter(word => asks.includes(`**${word}**`))
+    if (named && named.length) add(n, 'taught-in-question', `This question teaches ${named.map(word => `"${word}"`).join(' and ')}, and no page before it has shown one.`)
     for (const [key] of fresh) old.add(key)
   })
 

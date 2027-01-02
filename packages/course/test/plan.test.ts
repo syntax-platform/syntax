@@ -272,6 +272,12 @@ describe('lessonProblems', () => {
     expect(wordsMet(written('give-it-a-name', read('A variable is a name.')), [variable])).toEqual([variable])
   })
 
+  it('does not teach a new word inside a question', () => {
+    const asks = ask('A name for a value is a **variable**. Which line makes one?')
+    expect(found(written('give-it-a-name', asks, read('A variable is a name for a value.'), ...doing))).toContain('pages[0] taught-in-question')
+    expect(found(written('give-it-a-name', read('The line stores 3. Its name is a **variable**.'), asks, ...doing))).not.toContain('pages[1] taught-in-question')
+  })
+
   it('wants lessons of a fair length that end on something to try', () => {
     expect(lessonProblems(plan(), { lessons: [written('make-it-talk', ...good)] }, written('give-it-a-name', read('Each line runs in turn.'), gaps)).map(problem => `${problem.at} ${problem.code}`)).toEqual(['pages lesson-short'])
     expect(found(written('make-it-talk', ...good, ...good, ...good))).toContain('pages lesson-long')

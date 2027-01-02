@@ -18,6 +18,7 @@
 - **A harder case gets a page of its own, worked out.** One line at the end of a page doesn't teach it.
   - Weak, after a page that adds $\frac{1}{5} + \frac{2}{5}$: "If the bottoms are different, make them the same first."
   - Better: the next page adds $\frac{1}{2} + \frac{1}{4}$. It cuts the half into two quarters, and then adds.
+- **Ask only for a move they've seen done.** After a page that adds two rows, a question where the rows are subtracted is a new move. Work one out on a page first.
 - **When something disappears, show where it went.** "$5x - 3x$ is $2x$, and $3x - 3x$ is 0, so the right side has no $x$ left."
 - **Say what the number means at the end.** "So $x = 4$" is not finished. "So the tank is full after 4 hours" is.
 - **A rule says when it holds.** "Dividing both sides by $a$, when $a$ is not 0." "For whole numbers." Test the odd case (0, a negative, a fraction) before you write "always".
@@ -26,5 +27,8 @@
   - Better: "Take 3 from both sides. The two sides stay equal, and the 3 on the left is gone."
   - Why: "move and change the sign" is a trick to remember. "Both sides stay equal" is a reason they can use on anything.
 - **Wrong answers come from real slips**, each with the number it gives: adding what should be multiplied, a lost minus sign, the wrong order of steps, the rate taken for the total, a percent of the wrong number.
+- **Say what their line did, then what to do.**
+  - Weak: "Subtracting the rows cancels the $x$ part wrongly."
+  - Better: "You subtracted the rows, and there are still two letters left. Add them, and $+y$ and $-y$ make 0."
 - **Use the words of their textbook, at their level.** "Slope" and "y-intercept" in high school; "how steep" for younger learners. Explain each school word once, then use it.
 - **Never "clearly", "it follows that" or "trivially"** in place of the step. If it were clear, they would not need the page.
