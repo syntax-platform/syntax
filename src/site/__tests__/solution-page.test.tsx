@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { readCourse } from '../courses/courseFile'
 import { siteCourseFromDoc } from '../courses/fromDoc'
 import { siteLessonTypes } from '../course/lessonTypes'
+import { onNote } from '../lesson/robot/told'
 import { CourseRemakePage } from '../pages/CourseRemakePage'
 
 // The ink is tldraw's, and jsdom has nothing to draw it on.
@@ -55,6 +56,16 @@ describe('a written solution', () => {
     expect(now()).toBe(lines()[1])
     type('0')
     expect(wrong()).toBe(-1)
+  })
+
+  it('has the robot say the reply to a wrong line, once', async () => {
+    const heard: string[] = []
+    const leaves = onNote(say => heard.push(say))
+    open()
+    act(() => lines()[0]!.focus())
+    await write('3x+2(2x-1)=12', '3x+4x-1=12')
+    leaves()
+    expect(heard).toEqual([expect.stringMatching(/multiplies everything/)])
   })
 
   it('ticks a line that is true once it is left, and a bare value only with working over it', async () => {

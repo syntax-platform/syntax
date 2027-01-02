@@ -1,4 +1,4 @@
-// The note on a program that is open says so here, and the robot reads it. Nobody has to listen.
+// The note on a program that is open says so here, and the reply to a wrong line, and the robot reads it. Nobody has to listen.
 type Hears = (say: string) => void
 const hearers = new Set<Hears>()
 const open = new Map<Element, string>()
