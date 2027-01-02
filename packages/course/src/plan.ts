@@ -59,11 +59,8 @@ export const PlannedLesson = z.object({
   name: z.string().trim().min(1).max(80),
   can: z.string().trim().min(1).max(200).describe('What they can do after it.'),
   asks: z.string().trim().max(200).optional().describe('Question the learner needs answered.'),
-  // One string is taken as a list of one, as an MCP from before sends it.
-  // Plans made before "steps" said what to tell in "teach", and a chat that began one may still send it.
-  teach: z.preprocess(sent => (typeof sent === 'string' ? [sent] : sent), z.array(z.string().trim().min(1).max(600)).min(1).max(3)).optional().describe('A list: what to tell them, a page each.'),
-  adds: z.string().trim().max(200).optional().describe('The piece this lesson adds to the job.'),
-  steps: z.array(z.string().trim().min(1).max(240)).min(PAGE_STEPS.least).max(PAGE_STEPS.most).optional().describe('One line a page, in order: what they do, and what it uses from before.'),
+  adds: z.string().trim().max(200).optional(),
+  steps: z.array(z.string().trim().min(1).max(240)).min(PAGE_STEPS.least).max(PAGE_STEPS.most).optional(),
   by: z.string().trim().max(300).optional().describe('Lesson type first, then what they do.'),
   harder: z.string().trim().max(200).optional().describe('What this lesson adds, and how much help is left.'),
   words: z.array(PlannedWord).max(12).default([]).describe('New words, with meanings.'),
@@ -83,8 +80,8 @@ export const PlanInput = z.object({
   name: z.string().trim().min(1).max(80).optional(),
   picture: z.array(z.string().trim().min(1).max(60)).max(8).optional(),
   goal: z.string().trim().min(20).max(280).optional().describe('Final independent task.'),
-  job: z.string().trim().min(10).max(200).optional().describe('The one thing the course builds or works out.'),
-  from: z.string().trim().min(10).max(300).optional().describe('What they are taken to know already.'),
+  job: z.string().trim().min(10).max(200).optional(),
+  from: z.string().trim().min(10).max(300).optional(),
   description: z.string().trim().optional(),
   learn: z.array(z.string().trim().min(1).max(300)).max(6).optional().describe('What they will learn, as agreed.'),
   knows: z.array(z.string().max(60)).max(40).optional().describe('Words they know already.'),
@@ -119,7 +116,7 @@ export interface Plan {
   unit?: string
   units?: string[]
   later: string[]
-  lessons: (Omit<z.infer<typeof PlannedLesson>, 'teach'> & { id: string; /** One idea a told page, in a plan from before "steps". The oldest have one string. */ teach?: string | string[] })[]
+  lessons: (z.infer<typeof PlannedLesson> & { id: string; /** One idea a told page, in a plan from before "steps". The oldest have one string. */ teach?: string | string[] })[]
   /** Refused lessons, by id, so that mending one takes only its changed pages. */
   drafts?: Record<string, { pages: Record<string, unknown>[]; words: PlannedWord[]; /** The pages its refusal named. */ refused?: number[]; problems?: Problem[]; /** Pages a learner could not finish, left out of the lesson, with what is wrong. */ aside?: { at: number; page: Record<string, unknown>; problems: string[] }[]; /** The last pages sent for it, to replay. */ sent?: unknown[]; /** Its explanations are in the second look: the lesson as it was right, the tries so far, and what is left on each page. */ look?: { right: Record<string, unknown>[]; tries: number; left?: Record<string, string[]> } }>
 }
@@ -229,7 +226,7 @@ export const planFixes = {
   'plan-cannot-watch': 'Start with something you could watch them do: predict, build, find, solve, order, say, explain, choose.',
   'plan-crowded': `Split it. A lesson explains one thing and at most ${WORDS_A_LESSON} new words.`,
   'plan-no-trap': 'Send "trap": what people usually get wrong here, and the answer it gives them.',
-  'plan-no-question': 'Send "asks", or begin "teach" with it: what a learner wonders after the first tries, as a question, and "teach" is its answer. For a lesson on ice: "Why does ice float when a stone sinks?"',
+  'plan-no-question': 'Send "asks": what a learner wonders after the first tries, as a question. For a lesson on ice: "Why does ice float when a stone sinks?"',
   'plan-no-page': 'Send "by": the lesson type they find it out on, and what they do there.',
   'plan-no-climb': 'Send "harder" on every lesson: what this one adds, and how much help is left.',
   'plan-other-page': 'Start "by" with one of these, and what they do there: {asks}.',
@@ -286,7 +283,7 @@ export function checkPlan(input: PlanInput, taken: readonly { id: string; name: 
   }
   const planned = lessons.map((sent, n) => {
     const question = questionOf(sent)
-    const lesson = { ...sent, ...(sent.teach ? { teach: ideasOf(sent.teach) } : {}), ...question, name: sent.name.replace(NUMBERED, '') }
+    const lesson = { ...sent, ...question, name: sent.name.replace(NUMBERED, '') }
     // A chat from before cannot send them, and then no lesson has them.
     if (!lesson.steps?.length && (input.job || lessons.some(one => one.steps?.length))) add(`lessons[${n}].steps`, 'plan-no-steps', `"${lesson.name}" does not say its steps.`)
     if (isCrowdedName(lesson.name)) add(`lessons[${n}].name`, 'plan-crowded-name', `"${lesson.name}" is a list of subjects, not a lesson.`)

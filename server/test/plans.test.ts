@@ -10,7 +10,7 @@ const order = { kind: 'put-in-order', input: { prompt: 'Print them from A to C.'
 const finish = (word: string) => ({ kind: 'run-code', input: { prompt: `Finish the program, so that it shows \`${word}\`.`, language: 'python', code: 'print("___")', holes: [{ answer: word, others: [{ put: 'Bye', say: 'It showed `Bye`: what stands between the quotes is what comes out.' }] }], why: `\`print\` shows what stands between the quotes, and that is ${word}.` } })
 const gaps = finish('Hi')
 const pages = [ask('Hi'), ask('Bye'), text('`print` shows a line of text, and only what stands between the quotes, because the quotes just mark where the text starts and stops. Lines run in turn, from the top, so the first `print` in the program is the first line on the screen.'), order, gaps]
-const opening = [text('Python is a language for writing programs. A program is a list of instructions the computer follows, one line at a time.'), text('This course starts with printing, then names that keep a value, then a program that decides.'), ask('Hi'), text('`print` shows a line of text, and only what stands between the quotes, because the quotes just mark where the text starts and stops. Lines run in turn, from the top, so the first `print` in the program is the first line on the screen.'), gaps]
+const opening = [text('Python is a language for writing programs. A program is a list of instructions the computer follows, one line at a time.'), order, ask('Hi'), text('`print` shows a line of text, and only what stands between the quotes, because the quotes just mark where the text starts and stops. Lines run in turn, from the top, so the first `print` in the program is the first line on the screen.'), gaps]
 const base = { subject: 'coding', topic: 'Python', learner: 'has never written code' }
 const plan = { ...base, level: 'beginner', key: keyOf('coding', 'beginner'), name: 'First Python', goal: 'Write a small program that talks back.', description: 'Write programs that talk back to you.', learn: ['Why it works', 'How to use it'], lessons: ['Make It Talk', 'Say Two Things'].map(name => ({ name, can: 'print a message', asks: 'Where did the quotes go?', teach: 'print and quotes', trap: 'the quotes show too', words: [] })) }
 
@@ -131,7 +131,8 @@ test('a page that says several things goes to the second look at once, and is re
   const { send, call, as, close } = await ai()
   const { body: kept } = await send('/api/plans', plan)
   const write = (sent: object[]) => call('POST', `/api/plans/${kept.courseId}/lessons`, as, { lessonId: 'make-it-talk', pages: sent })
-  const at = opening.findIndex(page => (page as { kind: string }).kind === 'text')
+  // The telling page after the first tries: a long opening is refused before the second look, for coming late to something to do.
+  const at = opening.map(page => (page as { kind: string }).kind).lastIndexOf('text')
   const long = { kind: 'text', input: { body: 'Java prints what you ask it to print on the screen. '.repeat(13) } }
   const first = await write(opening.map((page, n) => (n === at ? { ...page, ...long } : page)))
   assert.match(first.body.next, /## The Second Look[\s\S]*"syntaxFound":\["This page tells 143 words[^"]*This page says several things\. Give each its own page/)
