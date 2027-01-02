@@ -11,6 +11,7 @@ import { readRun, wholeCode, type CodeRun, type CodeTask, type RawRun } from '..
 import { codeSignature, RUN_LANGUAGES, writeCodeFixes, writtenCode, type WriteCodeInput } from '../parts/write-code/declaration.js'
 import type { CourseDoc, PageDoc } from '../doc.js'
 import { advice, type Problem } from '../problems.js'
+import { toldIn } from '../certain.js'
 import { RUN_MS, runProgram } from './program.js'
 
 function runRaw(task: CodeTask, code: string): RawRun {
@@ -193,6 +194,65 @@ function waysToFill(tiles: string[], gaps: number): string[][] {
   return ways
 }
 
+const ERROR_NAMED = /\b(SyntaxError|TypeError|NameError|ValueError|IndentationError|ZeroDivisionError|AttributeError|IndexError|KeyError)\b/
+const SWAPPED = /`([^`\n]+)`\s+(?:instead of|in place of)\s+`([^`\n]+)`/
+/** Every Python program a page shows, as it stands. */
+const pythonShown = (page: PageDoc) => {
+  const fenced = (text: unknown) => (typeof text === 'string' ? [...text.matchAll(/```python\n([\s\S]*?)```/g)].map(([, code]) => code!) : [])
+  const { body, prompt } = page.input as { body?: unknown; prompt?: unknown }
+  return [
+    ...(page.before ?? []).flatMap(part => ('figure' in part && (part.figure.type === 'code' || part.figure.type === 'program') && part.figure.language === 'python' ? [part.figure.code] : 'text' in part ? fenced(part.text) : [])),
+    ...fenced(body), ...fenced(prompt),
+  ].filter(code => !ASKS.test(code))
+}
+/** The sign or word alone, never a piece of a longer one: `=` is not the start of `==`. */
+const alone = (piece: string) => {
+  const sign = /^[=!<>+\-*/%]+$/.test(piece)
+  return new RegExp(`${sign ? '(?<![=!<>+\\-*/%])' : '\\b'}${piece.replace(/[.*+?^${}()|[\]\\/-]/g, '\\$&')}${sign ? '(?![=!<>+\\-*/%])' : '\\b'}`, 'g')
+}
+
+/** "Using `=` instead of `==` stops it with a SyntaxError": Syntax makes that change in the code the page shows, runs
+ *  it, and sees which error Python really gives. Said only when every changed line gives the same other error. */
+function errorClaimProblems(page: PageDoc, at: string): Problem[] {
+  const told: [string, string][] = [...toldIn(page), ...(page.before ?? []).flatMap((part, n): [string, string][] => ('text' in part ? [[`before[${n}].text`, part.text]] : []))]
+  for (const [field, said] of told) for (const sentence of said.split(/(?<=[.!?])\s+/)) {
+    const named = ERROR_NAMED.exec(sentence)?.[1], swap = SWAPPED.exec(sentence)
+    if (!named || !swap) continue
+    const [, put, was] = swap as unknown as [string, string, string]
+    const tries = pythonShown(page).flatMap(code => code.split('\n').flatMap((line, n, lines) => {
+      if (!alone(was).test(line)) return []
+      const changed = line.replace(alone(was), put)
+      const { stopped } = runRaw({ language: 'python', tests: [] }, lines.map((one, m) => (m === n ? changed : one)).join('\n'))
+      return [{ line: changed.trim(), error: stopped?.name ?? null }]
+    }))
+    const other = tries[0]?.error
+    if (!tries.length || tries.some(one => one.error === named) || !other || tries.some(one => one.error !== other)) continue
+    return [{
+      at: `${at}.input.${field}`, code: 'python-error',
+      message: `This says ${named}. Syntax ran the code on this page with \`${put}\` in place of \`${was}\`, and \`${tries[0]!.line}\` stops with ${/^[AEIOU]/.test(other) ? 'an' : 'a'} ${other}.`,
+      fix: 'Say the error this code really gives, or show the line where that error comes.',
+    }]
+  }
+  return []
+}
+
+/** A loop that waits for one value: `while guess != secret:`, with `secret = 7` above it. Typing that value first, the
+ *  loop should say nothing more, and then whatever comes after it. */
+function waitedFor(code: string): { value: string; says: string[]; line: string } | null {
+  const lines = code.split('\n')
+  const at = lines.findIndex(line => /^\s*while\s+\w+\s*!=\s*\w+\s*:\s*$/.test(line))
+  if (at < 0) return null
+  const [, one, two] = /while\s+(\w+)\s*!=\s*(\w+)/.exec(lines[at]!)!
+  const valueOf = (name: string) => /^-?\d+$/.test(name) ? name : lines.slice(0, at).map(line => new RegExp(`^${name}\\s*=\\s*(-?\\d+)\\s*$`).exec(line)?.[1]).filter(Boolean).at(-1)
+  const value = valueOf(two!) ?? valueOf(one!)
+  const depth = /^\s*/.exec(lines[at]!)![0].length
+  const end = lines.findIndex((line, n) => n > at && line.trim() && /^\s*/.exec(line)![0].length <= depth)
+  const body = lines.slice(at + 1, end < 0 ? undefined : end)
+  const read = body.findIndex(line => ASKS.test(line))
+  const says = body.slice(read + 1).flatMap(line => /^\s*print\(\s*"([^"\\]*)"\s*\)\s*$/.exec(line)?.[1] ?? [])
+  return value && read >= 0 && says.length ? { value, says, line: lines[at]!.trim() } : null
+}
+
 /** A program the learner builds, run as it stands when it is right: it shows what the page says, and no other way of
  *  building it does the same and is refused. */
 function builtCodeProblems(page: PageDoc, at: string, until: number): Problem[] {
@@ -207,6 +267,15 @@ function builtCodeProblems(page: PageDoc, at: string, until: number): Problem[] 
   const fill = (way: string[]) => gapPieces(input.text!).map((piece, i) => piece + (way[i] ?? '')).join('')
   const gaps = page.kind === 'fill-gaps' && runs(input.language)
   if (!gaps && page.kind !== 'put-in-order') return []
+  const ordered = (input.items ?? []).map(({ label = '' }) => label.replace(/^`+|`+$/g, '')).join('\n')
+  const waits = page.kind === 'put-in-order' ? waitedFor(ordered) : null
+  const typed = waits && runRaw({ language: 'python', tests: [{ types: [waits.value] }] }, ordered).tests[0]
+  const said = typed?.printed?.split('\n') ?? []
+  if (waits && typed && !typed.stopped && waits.says.some(line => said.includes(line))) return [{
+    at: `${at}.items`, code: 'code-prints-other',
+    message: `Syntax ran the right order and typed ${waits.value} first, the value \`${waits.line}\` waits for. It prints:\n${said.map(line => `    ${line}`).join('\n')}\nSo whoever types it at once still sees ${JSON.stringify(waits.says.find(line => said.includes(line)))}.`,
+    fix: 'Change the lines so that this cannot happen: read the first value before the loop, and read the next one as the last line inside it.',
+  }]
   const out = run(gaps ? fill(input.answers!) : (input.items ?? []).map(({ label = '' }) => label.replace(/^`+|`+$/g, '')).join('\n'))
   if (out === null) return []
   const missing = saidToShow(told).find(value => !out.includes(value))
@@ -234,6 +303,8 @@ export function shownCodeProblems(course: Pick<CourseDoc, 'lessons'>): Problem[]
   const began = Date.now()
   return course.lessons.flatMap((lesson, li) => lesson.pages.flatMap((page, pi): Problem[] => {
     if (Date.now() - began > SHOWN_MS) return []
+    const claimed = errorClaimProblems(page, `lessons[${li}].pages[${pi}]`)
+    if (claimed.length) return claimed
     if (page.kind !== 'choose-one' && page.kind !== 'keypad') return builtCodeProblems(page, `lessons[${li}].pages[${pi}].input`, began + SHOWN_MS)
     const out = prints(page)
     if (out === null) return []
