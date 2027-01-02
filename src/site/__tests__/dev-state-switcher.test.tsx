@@ -238,7 +238,7 @@ const REACHED: Record<string, () => Promise<unknown>> = {
   'library:empty': () => findId('library-group-offered'),
   'library:one': () => findId('library-first'),
   'library:few': async () => expect((await screen.findAllByTestId('library-course-row', {}, { timeout: 10_000 }))[0]!.textContent).toContain('Recently Added'),
-  'library:stages': async () => expect((await screen.findAllByTestId(/^library-group-/)).map(group => group.dataset.testid!.slice(14))).toEqual(['older', 'finished']),
+  'library:stages': async () => expect((await screen.findAllByTestId(/^library-group-/)).map(group => group.dataset.testid!.slice(14))).toEqual(['recent', 'older', 'finished']),
   // One more is the large one, and the rest are shut.
   'library:twelve': async () => expect((await screen.findAllByTestId('library-course-row', {}, { timeout: 10_000 })).length).toBe(5),
   'library:sixty': async () => expect((await screen.findByTestId('library-fold-older', {}, { timeout: 10_000 })).textContent).toMatch(/Older[2-9]\d/),

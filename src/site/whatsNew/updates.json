@@ -1,7 +1,7 @@
 [
   {
-    "id": "v1.0.0-beta.32",
-    "version": "v1.0.0-beta.32",
+    "id": "v1.0.0-beta.34",
+    "version": "v1.0.0-beta.34",
     "date": "2027-01-02",
     "name": "Icons in the Library",
     "by": [
@@ -20,8 +20,31 @@
       }
     ],
     "fixes": [
-      "Older and finished courses wait in lists you can open."
+      "The course you played last is a banner in the Library.",
+      "Your other courses are in Recent, Older and Finished."
     ]
+  },
+  {
+    "id": "v1.0.0-beta.33",
+    "version": "v1.0.0-beta.33",
+    "date": "2027-01-02",
+    "name": "Lessons That Open",
+    "by": [
+      "jacubDev"
+    ],
+    "changes": [
+      {
+        "title": "Code in Explanations",
+        "text": "Lessons no longer freeze on a program with an empty line.",
+        "icon": "explanation"
+      }
+    ],
+    "fixes": [
+      "On an iPhone, the robot stays whole after you run your code."
+    ],
+    "banner": {
+      "place": "star-light"
+    }
   },
   {
     "id": "v1.0.0-beta.31",

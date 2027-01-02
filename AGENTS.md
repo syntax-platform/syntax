@@ -75,6 +75,7 @@ Only when asked. One concern each, with a title like `fix(lesson): keep graph sl
 | Assignments (a Lab): a teacher's own question, and paper to type and draw on | `src/site/assignments/`, decision N225 |
 | What is new in a version, for the app, GitHub and the website | [write-an-update](.claude/skills/write-an-update/SKILL.md) |
 | Landing page and changelog | `website/` |
+| What is on, what it costs, and changing either | [What's Running](docs/running/whats-running.md): `npm run running` |
 | Addresses, releases, hosting | [addresses](docs/running/addresses.md), [releases](docs/running/releases.md), [railway](docs/running/railway.md) |
 | Clerk, Railway, Cloudflare | the skills [clerk](.claude/skills/clerk/SKILL.md), [railway](.claude/skills/railway/SKILL.md), [cloudflare-pages](.claude/skills/cloudflare-pages/SKILL.md) |
 

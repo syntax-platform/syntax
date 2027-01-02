@@ -1,0 +1,24 @@
+name: Daily Beta
+
+# Starts a Beta every morning. release.yml makes it, when something changed. Whether this is on is its own state at GitHub:
+# `npm run running -- daily off` pauses it.
+
+on:
+  schedule:
+    # Early morning in Toronto. Not on the hour, when GitHub is busiest.
+    - cron: '17 10 * * *'
+
+permissions: {}
+
+jobs:
+  start:
+    name: Start it
+    if: github.repository == 'syntax-platform/syntax'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref main -f channel=beta -f daily=true
