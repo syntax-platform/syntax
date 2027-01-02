@@ -88,7 +88,7 @@ question it waits, and Check runs it, whatever the answer. In a `drawing`, `on` 
 `work` runs a `run-code` page with every answer it offers: each must run to its end, and a mistake must print something
 else than the right answer.
 
-Any page may have `aloud`: up to three extras that the robot says and nobody prints, such as a second example.
+Any page may have `aloud`: lines that the robot says and nobody prints, such as a second example.
 
 ```json
 "aloud": [{ "after": "Take 3 from both sides.", "say": "Picture a scale. It stays level.", "point": "3x + 3 = 12", "board": "12 - 3 = 9" }]
@@ -96,9 +96,16 @@ Any page may have `aloud`: up to three extras that the robot says and nobody pri
 
 `pageAloud(page)` (`@syntax-platform/course/aloud`) gives every sentence of a page in the order it is said, with the quiet
 after it (`rest`), and marks those of an extra `{ extra: true, point?, board? }`. `pointsTo(page, point)` says what a point
-names, and the checker and the lesson both ask it ([extras.ts](src/extras.ts)). The page is complete without its extras, so
-one that does not fit is never a reason to refuse it: a saved one is a warning and is not said, and one an AI sends is mended
-or left out, with a line on what stands there instead ([extra-checks.ts](src/extra-checks.ts)).
+names, and the checker and the lesson both ask it ([extras.ts](src/extras.ts)).
+
+A line with `when` has a moment of its own: `opened` is said in place of reading the page out, `right` and `wrong` after such
+an answer, and `hello` as the lesson begins, on its first page. `saidAt(moment, page, { reply, turn })` (`.../moments`) gives
+what is said at any of the `MOMENTS`, from the author's line, the page's own reply or Syntax's words, and
+`momentOfAnswer(right, soFar)` says which moment an answer is ([moments.ts](src/moments.ts)). `allAloud` is every sentence a
+page can lead to, and the server makes exactly those ahead. Each sentence holds what is seen and what is said.
+
+The page is complete without its extras, so one that does not fit is never a reason to refuse it: a saved one is a warning
+and is not said, and one an AI sends is mended or left out, with a line on what stands there instead ([extra-checks.ts](src/extra-checks.ts)).
 
 An entry can also hold a goal-free `plot`, or an HTTPS `picture` with `alt`.
 Use `[[rise|change in height]]` to define a word.

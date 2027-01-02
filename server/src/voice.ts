@@ -23,7 +23,7 @@
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { desc, eq, gt, inArray, lt, sql } from 'drizzle-orm'
-import { allAloud } from '@syntax-platform/course/aloud'
+import { allAloud } from '@syntax-platform/course/moments'
 import type { CourseDoc } from '@syntax-platform/course'
 import { Hono } from 'hono'
 import { authenticate, type AuthConfig } from './auth.ts'

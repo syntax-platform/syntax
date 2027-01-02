@@ -70,6 +70,10 @@
       "types": "./dist/aloud.d.ts",
       "import": "./dist/aloud.js"
     },
+    "./moments": {
+      "types": "./dist/moments.d.ts",
+      "import": "./dist/moments.js"
+    },
     "./plan": {
       "types": "./dist/plan.d.ts",
       "import": "./dist/plan.js"

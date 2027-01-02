@@ -1,10 +1,8 @@
 // What a voice says of a lesson. The server records it and the page plays it, and both take it from here, so a sentence is
 // the same one for both. A sentence is a list of words as they are seen and as they are said: "$3x + 2$," is one word, and
 // it is said "3 x plus 2,".
-import type { PageDoc } from './doc.js'
+import type { ExtraDoc, PageDoc } from './doc.js'
 import { comesAfter, type Passed } from './extras.js'
-import { repliesOf } from './lesson.js'
-import type { LessonTypes } from './lesson-types.js'
 import { fencedCode, pieces } from './parts/core/text.js'
 import { codeAloud, mathsAloud, wordAloud } from './aloud-signs.js'
 import { stepOf } from './parts/core/steps.js'
@@ -24,8 +22,6 @@ export { pointsTo, sameWriting, type Pointed } from './extras.js'
 /** The breath after a sentence, a line of maths, the last sentence of an idea, and before something is asked. */
 const REST = { sentence: 450, step: 550, idea: 750, question: 900 } as const
 
-/** What the lesson itself says to an answer, on every page alike. */
-export const ALWAYS_SAID = ['Correct.', 'Not yet.', 'Not quite.', "Here's the answer.", "You'll see this one again at the end.", "That's not it. Read the question once more."] as const
 /** A longer sum is for the eye. */
 const LONGEST_SUM = 90
 /** More than this in one breath is nothing anybody reads out. */
@@ -118,8 +114,8 @@ export const aloud = (text: string): AloudSentence[] => paced(saidIn(rowsOf(text
 /** A sentence as it is asked for and recorded: a word to a line, and one with weight in stars. */
 export const saidOf = ({ words }: Pick<AloudSentence, 'words'>) => words.map(({ said, weight }) => (weight && said ? `*${said}*` : said)).join('\n')
 
-type Written = { title?: unknown; teach?: unknown; body?: unknown; prompt?: unknown; parts?: unknown; notes?: unknown }
-const sayings = (of: unknown) => (Array.isArray(of) ? of.flatMap(one => (typeof one?.say === 'string' ? [one.say as string] : [])) : [])
+type Written = { title?: unknown; teach?: unknown; body?: unknown; prompt?: unknown; parts?: unknown }
+export const sayings = (of: unknown) => (Array.isArray(of) ? of.flatMap(one => (typeof one?.say === 'string' ? [one.say as string] : [])) : [])
 /** All a page tells, in the order it is read: what stands above, its explanation or its question. */
 function readOn(page: PageDoc): { rows: Row[]; passed: Passed[] } {
   const { title, teach, body, prompt, parts } = (page.input ?? {}) as Written
@@ -132,29 +128,23 @@ function readOn(page: PageDoc): { rows: Row[]; passed: Passed[] } {
 /** What `after` of an extra can name, for the checks (extras.ts). */
 export const passedOn = (page: PageDoc): Passed[] => readOn(page).passed
 
+/** Something that is printed nowhere, sentence by sentence, with what it points at. */
+export const ownLine = (line: string | Pick<ExtraDoc, 'say' | 'point' | 'board'>): AloudSentence[] => {
+  const { say, point, board } = typeof line === 'string' ? { say: line, point: undefined, board: undefined } : line
+  return aloud(say).map(one => ({ ...one, extra: true, ...(point ? { point } : {}), ...(board ? { board } : {}) }))
+}
+
 /** What is said when a page comes, in order: its explanation or its question, with the extras in their places. One whose
- *  place is gone is not said. */
+ *  place is gone is not said. Lines for `opened` stand for the page's words, and then those are not read out. */
 export function pageAloud(page: PageDoc): AloudSentence[] {
+  const beside = (page.aloud ?? []).filter(({ when }) => !when), script = (page.aloud ?? []).filter(({ when }) => when === 'opened')
+  if (script.length) return paced([...script, ...beside].flatMap(ownLine))
   const { rows, passed } = readOn(page)
   const sentences = saidIn(rows)
-  const extras = (page.aloud ?? []).flatMap(({ after, say, point, board }) => {
-    const at = comesAfter(after, passed, page)
-    const marks = { extra: true as const, ...(point ? { point } : {}), ...(board ? { board } : {}) }
-    return at === null ? [] : [{ at, said: aloud(say).map(one => ({ ...one, ...marks })) }]
+  const extras = beside.flatMap(extra => {
+    const at = comesAfter(extra.after, passed, page)
+    return at === null ? [] : [{ at, said: ownLine(extra) }]
   })
   const after = (at: number) => extras.filter(extra => extra.at === at).flatMap(({ said }) => said)
   return paced([...after(0), ...sentences.flatMap((one, n) => [one, ...after(n + 1)])])
-}
-
-/** Everything a voice can have to say on a page, each once: the page, its notes on code, its hints, and what it says to an answer. */
-export function allAloud(page: PageDoc, types: LessonTypes): string[] {
-  const texts: string[] = [...ALWAYS_SAID, ...sayings((page.input as Written)?.notes)]
-  const question = types.get(page.kind)?.question
-  if (question) {
-    try {
-      const why = question.why(page.input)
-      texts.push(why, question.after?.(why) ?? '', ...repliesOf(question, page))
-    } catch { /* A page that cannot be judged still has its own words. */ }
-  }
-  return [...new Set([...pageAloud(page), ...texts.filter(Boolean).flatMap(aloud)].map(saidOf))]
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { allAloud, aloud, pageAloud, saidOf } from '../src/aloud.js'
+import { aloud, pageAloud, saidOf } from '../src/aloud.js'
+import { allAloud } from '../src/moments.js'
 import { courseLessonTypes } from '../src/parts/index.js'
 
 const said = (text: string) => aloud(text).map(one => saidOf(one).replace(/\n/g, ' '))
