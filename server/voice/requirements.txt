@@ -1,4 +1,11 @@
-kokoro==0.9.4
-torch==2.8.0
-soundfile
-numpy
+addict==2.4.0
+espeakng-loader==0.2.4
+num2words==0.5.14
+numpy==2.6.0
+onnxruntime==1.32.0
+phonemizer-fork==3.3.2
+regex==2027.1.1
+soundfile==0.14.0
+spacy==3.8.21
+# The words of English, which misaki would fetch as it starts.
+en-core-web-sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
