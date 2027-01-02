@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import type { SiteAccount } from '../account'
 import type { Doing } from '../search/useDoings'
 import type { SyntaxChannel } from '../core/channel'
@@ -9,6 +9,7 @@ import { SiteStatusStrips } from '../frame/StatusStrips'
 import { useStillPage } from '../frame/useStillPage'
 import { Home } from '../home/Home'
 import { SiteToaster } from '../notice/SiteToaster'
+import { loadMakerWindow, useShownPerson } from '../maker/person'
 import { WhatsNew } from '../whatsNew/WhatsNew'
 import { Around } from './Around'
 import { LessonCover } from './LessonCover'
@@ -23,6 +24,8 @@ import { World } from './World'
 import '../frame/frame.css'
 import './shell.css'
 import './sheet.css'
+
+const MakerWindow = lazy(() => loadMakerWindow().then(mod => ({ default: mod.MakerWindow })))
 
 export interface ShellProps {
   route: RouteState
@@ -67,6 +70,7 @@ export function Shell({
   children,
 }: ShellProps) {
   useStillPage()
+  const { person } = useShownPerson()
   const alone = hasWindowToItself(route)
   const home = route.cleanPath === '/'
   const library = route.cleanPath === '/library'
@@ -159,6 +163,7 @@ export function Shell({
       {round(route => <Row path={route.cleanPath} open={homeOpen} onOpen={openHome} onNavigate={onNavigate} />)}
       {!alone && <SiteToaster />}
       {!alone && <WhatsNew mayOpenNow={home || library} onNavigate={onNavigate} />}
+      {person && <Suspense fallback={null}><MakerWindow onNavigate={onNavigate} /></Suspense>}
       <LessonCover />
     </div>
   )

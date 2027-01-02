@@ -7,7 +7,9 @@ import type { Activity, AiConnection, ProblemKind, Result } from '../../ai/types
 import { logInfo, logWarn } from '../../core/log'
 import { callAction, callServer, serverUrl } from '../../core/server'
 import { saveCourse, readSavedCourses, removeCourse } from '../../courses/saved'
+import { officialCourses } from '../../courses'
 import { coverOfDoc } from '../../courses/fromDoc'
+import { SYNTAX_MAKER } from '../../courses/maker'
 import { syncCoursesWithServer } from '../../courses/account'
 import { draftStore } from '../drafts'
 
@@ -482,6 +484,19 @@ interface PublicMakerReply {
 
 /** Lists published courses for a maker's profile via GET /api/makers/:makerId (public) or own courses. */
 export async function listMakerPublishedCourses(userId: string): Promise<Result<MakerProfileData>> {
+  // Syntax's own come inside the website, so no server is asked.
+  if (userId === SYNTAX_MAKER.id) {
+    return {
+      ok: true,
+      value: {
+        maker: SYNTAX_MAKER,
+        courses: officialCourses().map(course => ({
+          id: course.id, name: course.name, description: course.quietLine, subject: course.subject, lessons: course.lessons.length,
+          version: 1, updatedAt: course.addedAt, listed: true, publishedVersion: 1, maker: SYNTAX_MAKER, doc: course.doc,
+        })),
+      },
+    }
+  }
   if (devBridge?.active()) return devBridge.makerPublished(userId)
 
   const account = getSiteAccount()

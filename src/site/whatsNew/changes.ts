@@ -1,45 +1,52 @@
-import type { SyntaxChannel } from '../core/channel'
+import { getChannel, type SyntaxChannel } from '../core/channel'
 import { isBig, type Banner } from './banner/choose'
 import generatedReleases from './generatedReleases.json'
+import type { UpdateIconName } from './icons'
 import writtenUpdates from './updates.json'
 
 /**
- * Syntax's own changelog, newest first, one entry for each version. People write the ones worth a name in updates.json,
- * with a picture of the real app (`npm run whats-new`). A version nobody wrote about is told by its release notes, which
- * scripts/sync-whats-new.mjs names, sorts and brings in when a site is built.
+ * Syntax's own changelog, newest first, one entry for each version, written in updates.json as the skill write-an-update says.
+ * It is the one source of words: this pop-up and page, the website and the release on GitHub (scripts/generate-release-notes.mjs)
+ * all say it. A version nobody wrote about is told by its commits, which scripts/sync-whats-new.mjs brings in as a site is built.
  */
-interface ChangePoint {
-  /** The thing that changed, in a word or three. It reads as the start of the line. A line of the release notes may have none. */
-  lead?: string
-  /** One plain sentence on what the learner can do now. */
-  text: string
-  /** Where to see it. Makes the lead a link. */
+export interface ChangePoint {
+  /** What the new thing is called, in a few words. */
+  title: string
+  /** One full sentence: what someone can do with it. */
+  text?: string
+  /** Where to see it. Makes it a link. */
   to?: string
-  /** Optional GitHub contributor handles credited on this change. */
-  authors?: readonly string[]
-  /** An experiment, switched on in Settings, Labs. */
-  labs?: boolean
+  /** A new course of Syntax's own, by its id: it brings its picture and where it opens. */
+  course?: string
+  /** Who made this one, where it is not everybody who made the update. */
+  by?: readonly string[]
+  /** The sign of the part of Syntax it is about (icons.ts). */
+  icon?: UpdateIconName
 }
 
 export interface Change {
   /** What "seen" is measured by, so it never changes once people have it. */
   id: string
-  /** On Beta or Alpha and not yet on Stable. A written update with a whole version, like v0.2.4, gets this by itself. */
+  /** On Beta or Alpha and not yet on Stable. A written update gets this by itself. */
   channel?: 'beta' | 'alpha'
-  /** Release version label shown beside the date, such as "v0.2.4". */
+  /** The release it is about, such as "v1.0.0-beta.30". */
   version?: string
   /** ISO date, shown as "19 December 2026". */
   date: string
   /** What the update is about, in a few words, and in one sentence. */
   name: string
   intro?: string
+  /** Who made it, by their names on GitHub. */
+  by?: readonly string[]
   /** A version that stands out: it gets a large banner, and chooses it itself. */
   big?: boolean
   /** Any part of its banner that it chooses itself (banner/choose.ts). */
   banner?: Partial<Banner>
   /** The real app, by day and by night, in the shape of a computer or a phone. */
   picture?: { day: string; night: string; phone: boolean }
-  parts: ReadonlyArray<{ title: string; points: readonly ChangePoint[] }>
+  changes: readonly ChangePoint[]
+  /** What only works as it should again, a sentence each. Folded away. */
+  fixes?: readonly string[]
 }
 
 const files = import.meta.glob<string>('./pictures/*.webp', { query: '?url', import: 'default', eager: true })
@@ -68,7 +75,7 @@ export function oneForEachVersion(releases: readonly Change[], written: readonly
   // Stable has every version up to its newest, also one whose notes never arrived.
   const stable = releases.filter(release => !release.channel).map(release => versionOf(release.version)).sort(compare).at(-1)
   const told = new Set(written.map(update => update.version))
-  const updates = written.map((update): Change => (/^v\d+\.\d+\.\d+$/.test(update.version ?? '') && compare(versionOf(update.version), stable) > 0 ? { ...update, channel: 'beta' } : update))
+  const updates = written.map((update): Change => (versionOf(update.version) && compare(versionOf(update.version), stable) > 0 ? { ...update, channel: 'beta' } : update))
   const others = releases.filter(release => release.name && !told.has(release.version))
   return [...updates, ...others].sort((a, b) => b.date.localeCompare(a.date) || compare(versionOf(b.version), versionOf(a.version)))
 }
@@ -117,3 +124,6 @@ export function byDay(changes: readonly Change[]): ChangeDay[] {
   }
   return days
 }
+
+/** The updates someone made, newest first. */
+export const updatesBy = (name: string): readonly Change[] => changesForChannel(getChannel()).filter(change => change.by?.includes(name))

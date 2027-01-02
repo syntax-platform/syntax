@@ -1,5 +1,5 @@
 import type { CourseDoc } from '@syntax-platform/course'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useAccount } from '../account'
 import { logInfo, logWarn } from '../core/log'
 import { officialCourses } from '../courses'
@@ -10,6 +10,8 @@ import { coverOfDoc } from '../courses/fromDoc'
 import { readSavedCourses } from '../courses/saved'
 import { connectPath } from '../create/createPlace'
 import { CourseGround, courseColorVars } from '../home/HomeDecor'
+import { MakerName } from '../maker/MakerName'
+import { makerPerson } from '../maker/person'
 import { LessonObject, LessonTile } from '../pixelCards/LessonTile'
 import type { NavigateOptions } from '../shell/place'
 import { Key } from '../ui/key'
@@ -169,7 +171,7 @@ export function AddCourseSheet({ open, isOffline, onClose, onNavigate, onNotice 
         <div className="sx-add" data-testid="add-import-preview">
           <FoundCard
             name={shown.kind === 'found' ? shown.course.name : shown.name}
-            line={shown.kind === 'have' ? 'In Your Library' : shown.course.author && `By ${shown.course.author}`}
+            line={shown.kind === 'have' ? 'In Your Library' : shown.course.maker ? <>By <MakerName person={makerPerson(shown.course.maker)} /></> : shown.course.author && `By ${shown.course.author}`}
             doc={shown.kind === 'found' ? shown.course.doc : shown.doc}
           />
           {found?.course.quietLine && <p className="sx-add-about">{found.course.quietLine}</p>}
@@ -242,7 +244,7 @@ export function AddCourseSheet({ open, isOffline, onClose, onNavigate, onNotice 
 }
 
 /** The course that was found, in its own colour and picture. */
-function FoundCard({ name, line, doc }: { name: string; line: string; doc: CourseDoc | null }) {
+function FoundCard({ name, line, doc }: { name: string; line: ReactNode; doc: CourseDoc | null }) {
   const cover = doc ? coverOfDoc(doc) : null
   const picture = plainCover({ id: doc?.id ?? name, name, cover: cover ?? undefined })
   return (

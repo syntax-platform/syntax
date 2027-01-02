@@ -13,6 +13,8 @@ import { Island } from '../../ui/island'
 import { Key } from '../../ui/key'
 import { Arrive } from '../../ui/loading'
 import { MenuItem, MenuPanel, MenuSeparator } from '../../ui/menu'
+import { MakerName } from '../../maker/MakerName'
+import { makerPerson } from '../../maker/person'
 import {
   coverOfMade,
   publishMadeCourse,
@@ -305,7 +307,7 @@ export function CourseDetailView({
         {publishResult ? (
           <div className="sx-space-dialog-body">
             <p className="sx-space-dialog-text">
-              <strong>{course.name}</strong> is now live on <strong>{publishResult.makerName}</strong>'s profile. Anyone on Syntax can open and learn from it.
+              <strong>{course.name}</strong> is now live on {course.maker ? <MakerName person={makerPerson(course.maker)} /> : <strong>{publishResult.makerName}</strong>}'s profile. Anyone on Syntax can open and learn from it.
             </p>
             <div className="sx-space-dialog-actions">
               <Button variant="outline" onClick={() => setPublishOpen(false)}>

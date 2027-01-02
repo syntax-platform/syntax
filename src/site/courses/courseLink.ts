@@ -7,12 +7,15 @@ import { readCourse, type CourseFromFile } from './courseFile'
 import { installOfficialCourseById } from './installCourse'
 import { syntaxCourse } from './realCourses'
 import { readSavedCourses, saveCourse, type CourseToSave } from './saved'
+import { SYNTAX_MAKER, type Maker } from './maker'
 
 /** A course found somewhere, ready to be added to the Library. */
 export interface FoundCourse {
   id: string
   name: string
   author: string
+  /** The account it belongs to, where that is known. */
+  maker?: Maker | null
   quietLine: string
   changed: string
   /** What its picture, colour and size are read from. */
@@ -80,7 +83,8 @@ export function foundInSyntax(id: string): FoundCourse | null {
   return {
     id: doc.id,
     name: doc.name,
-    author: 'Syntax',
+    author: SYNTAX_MAKER.name,
+    maker: SYNTAX_MAKER,
     quietLine: doc.description ?? '',
     changed: '',
     doc,
@@ -101,7 +105,7 @@ async function onAccount(serverId: string): Promise<FoundCourse | null | 'offlin
   if (!checked.ok) return null
   const doc = checked.course
   const draft: CourseFromFile = { id: doc.id, name: doc.name, author: item.maker?.name ?? '', quietLine: doc.description ?? '', changed: '', doc }
-  return toAdd(draft, id => ({ id, name: doc.name, doc, source: 'device', serverId, serverVersion: read.value.version, maker: item.maker ?? null }), () => courseIdToAdd(doc))
+  return { ...toAdd(draft, id => ({ id, name: doc.name, doc, source: 'device', serverId, serverVersion: read.value.version, maker: item.maker ?? null }), () => courseIdToAdd(doc)), maker: item.maker }
 }
 
 /** The record that already holds exactly this course: a published one is kept under its own id, not the address's. */

@@ -6,36 +6,37 @@
 type Spot = readonly [x: number, y: number]
 
 /**
- * Where a banner can look: a picture of space/scenes.ts and the spot in the middle of it, in art pixels.
+ * Where a banner can look: a picture of space/scenes.ts, the spot in the middle of a banner, and the spot in the
+ * middle of a sign (VersionSign.tsx), which is so small that what it shows has to stand right there. All in art pixels.
  */
 export const PLACES = {
-  'sea-moon': ['sea', [318, 96]],
-  'sea-shore': ['sea', [330, 226]],
-  'sea-clouds': ['sea', [252, 142]],
-  'sea-storm': ['sea', [470, 96]],
-  'desert-arch': ['desert', [236, 246]],
-  'desert-planet': ['desert', [300, 150]],
-  'desert-sun': ['desert', [84, 236]],
-  'desert-ring': ['desert', [350, 86]],
-  'gold-crown': ['gold', [192, 92]],
-  'gold-dawn': ['gold', [112, 190]],
-  'gold-storm': ['gold', [150, 128]],
-  'gold-stars': ['gold', [104, 50]],
-  'star-light': ['star', [128, 76]],
-  'star-edge': ['star', [214, 112]],
-  'star-clouds': ['star', [84, 40]],
-  'green-crown': ['green', [192, 92]],
-  'green-dawn': ['green', [112, 190]],
-  'green-storm': ['green', [150, 128]],
-  'green-stars': ['green', [104, 50]],
-  'rings-far': ['rings', [80, 124]],
-  'rings-planet': ['rings', [204, 126]],
-  'rings-dust': ['rings', [140, 104]],
-  'ice-crown': ['ice', [192, 92]],
-  'ice-dawn': ['ice', [112, 190]],
-  'ice-storm': ['ice', [150, 128]],
-  'ice-stars': ['ice', [104, 50]],
-} as const satisfies Record<string, readonly [SceneName, Spot]>
+  'sea-moon': ['sea', [318, 96], [308, 100]],
+  'sea-shore': ['sea', [330, 226], [330, 242]],
+  'sea-clouds': ['sea', [252, 142], [222, 84]],
+  'sea-storm': ['sea', [470, 96], [384, 62]],
+  'desert-arch': ['desert', [236, 246], [232, 240]],
+  'desert-planet': ['desert', [300, 150], [268, 118]],
+  'desert-sun': ['desert', [84, 236], [36, 229]],
+  'desert-ring': ['desert', [350, 86], [374, 56]],
+  'gold-crown': ['gold', [192, 92], [282, 118]],
+  'gold-dawn': ['gold', [112, 190], [84, 190]],
+  'gold-storm': ['gold', [150, 128], [206, 134]],
+  'gold-stars': ['gold', [104, 50], [184, 46]],
+  'star-light': ['star', [128, 76], [70, 88]],
+  'star-edge': ['star', [214, 112], [200, 100]],
+  'star-clouds': ['star', [84, 40], [120, 76]],
+  'green-crown': ['green', [192, 92], [282, 118]],
+  'green-dawn': ['green', [112, 190], [84, 190]],
+  'green-storm': ['green', [150, 128], [206, 134]],
+  'green-stars': ['green', [104, 50], [184, 46]],
+  'rings-far': ['rings', [80, 124], [62, 104]],
+  'rings-planet': ['rings', [204, 126], [200, 100]],
+  'rings-dust': ['rings', [140, 104], [84, 34]],
+  'ice-crown': ['ice', [192, 92], [282, 118]],
+  'ice-dawn': ['ice', [112, 190], [84, 190]],
+  'ice-storm': ['ice', [150, 128], [206, 134]],
+  'ice-stars': ['ice', [104, 50], [184, 46]],
+} as const satisfies Record<string, readonly [SceneName, banner: Spot, sign: Spot]>
 
 /** In an order in which each looks unlike the one before it. */
 const SCENE_NAMES = ['desert', 'sea', 'gold', 'star', 'green', 'rings', 'ice'] as const
@@ -80,6 +81,12 @@ export function labelOf({ version = '' }: Versioned): string {
   // An Alpha's count starts with its day, and the last part says which one it is.
   return early ? `v${number} ${early === 'beta' ? 'Beta' : 'Alpha'} ${count.split('.').at(-1)}` : `v${number}`
 }
+
+/** How people say it: "Beta 30" alone, for every Beta until 1.0 has the same number before it. */
+export const shortLabelOf = (one: Versioned): string => labelOf(one).replace(/^v\S+ (?=Beta|Alpha)/, '')
+
+/** What stands on its sign: "29" for a Beta, or "0.2.40". */
+export const numberOf = (one: Versioned): string => shortLabelOf(one).replace(/^(?:v|Beta |Alpha )/, '')
 
 /** A new minor or major version, but none of the Betas that lead to it, or one marked `big`. */
 export const isBig = (one: Versioned): boolean => one.big === true || /^v\d+\.\d+\.0$/.test(one.version ?? '')
