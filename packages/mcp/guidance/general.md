@@ -20,13 +20,13 @@ The examples are on other topics on purpose. Write yours the same way, in your o
 
 ## How a Course Opens
 
-The first page of a course is an introduction, and it asks nothing. It tells them what to expect, in 50 to 100 words of plain sentences, the case at most about 40. Its "title" is the question it answers: "What Is a Parabola?" Then three parts:
+The first page of a course is an introduction, and it asks nothing. Syntax titles it "What This Course Is About". It is 40 to 75 words, in three parts, said as you would say them:
 
-- **"case"**: one real thing from their life, with its numbers.
-- **"what"**: what the subject is, said from that case, and what people use it for. A word they don't know yet is said in everyday words, or left out.
-- **"course"**: what they will be able to do at the end, said the way the test asks it but in plain words, with no formula, and how this course gets there. Say how this course goes, not a line any course could end on.
+- **"case"**: a thing from their life and the problem in it, in two or three short sentences. Numbers only if the problem needs them, and no sum to follow.
+- **"what"**: starts "This course teaches you to", with one thing, then the name it has on a test or in the trade.
+- **"course"**: one or two sentences on how it goes: what comes first, and that each step is shown before they do it.
 
-A picture of the case goes in "before". The introduction for your subject is below: write yours as well as that one.
+A picture of the case goes in "before". Your subject's introduction is below. Shorter and plainer beats fuller.
 
 Syntax puts the page of what they will learn after it.
 

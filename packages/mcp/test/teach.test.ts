@@ -60,12 +60,12 @@ it('hands out the notes of the level that was chosen, and of no other', () => {
 
 it('gives everything about writing once, before the first lesson, and The Core before each of the others', () => {
   const kept = planKept(plan(), 'c1', null, lessonTypes)
-  holds(kept, COURSE_OPENS, HOW_TO_WRITE, '## Rules for Code', '- choose-one: prompt', 'lessonId "make-it-talk"', 'First the page about the course, which asks nothing. Then 6 to 8 pages, one move each')
+  holds(kept, COURSE_OPENS, HOW_TO_WRITE, '## Rules for Code', '- choose-one: prompt', 'lessonId "make-it-talk"', 'First the introduction, which asks nothing. Then 6 to 14 pages, one move each')
   // The answer to the plan held these, in the same chat.
   lacks(kept, COURSE_CLIMBS, CORE, BEFORE_YOU_SEND)
   const next = afterLesson(plan(), 'c1', made(1), lessonTypes)
   assert.match(next, /1 of 3 lessons made[\s\S]*lessonId "give-it-a-name"[\s\S]*New words: variable \(a name for a value the program keeps\)\./)
-  holds(next, CORE, 'The lesson before: print a message', '6 to 9 pages, one move each')
+  holds(next, CORE, 'The lesson before: print a message', '6 to 14 pages, one move each')
   lacks(next, COURSE_OPENS, HOW_TO_WRITE, 'the goal itself')
   const last = afterLesson(plan(), 'c1', made(2), lessonTypes)
   holds(last, CORE, 'This is the last lesson', plan().goal)
