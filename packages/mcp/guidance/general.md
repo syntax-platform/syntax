@@ -81,21 +81,23 @@ Each wrong choice is a mistake people really make. Work the mistake through and 
 
 ## What Is Only Said
 
-The robot talks like somebody sitting beside them, pointing at the page. The page shows the sums and the exact numbers, so the voice never reads out a sum that stands there.
+The robot talks like somebody sitting beside them, pointing at the page. The page shows the sums and exact numbers, so the voice never reads out a sum that stands there. Each line is one breath, about ten words, and asks more than it tells, often after a light word: so, now, and.
 
-A page may have "aloud": up to 3 things the robot says and never prints. Each is one breath, about ten words, and asks more than it tells. It often starts with a light word: so, now, and.
-
-- pointing at it: "So, what was added last?"
-- one more case: "And a $25 ride?"
-- the slip people make: "People often take the 3 off one side only."
-
-The page is whole without them, because some people have the sound off. An extra never holds a fact a question needs, or the sentence that makes it click.
+A page may have "aloud", never printed. The page is whole without it, because some people have the sound off. Write it only where saying differs from reading, such as a page of sums:
 
 ```
-"aloud": [{ "after": "Then you halved:", "say": "So, what was added last?", "point": "2x + 3 = 15" }]
+"aloud": [
+  { "when": "opened", "say": "So the taxi adds 3 last.", "point": "2x + 3 = 15" },
+  { "when": "opened", "say": "Now, what comes off first?" },
+  { "after": "Then you halved:", "say": "People often take the 3 off one side only." }
+]
 ```
 
-"after" is words copied from the page, and the extra comes after that sentence. "point" is words or code copied from the page, "line 2", or "graph". Leave it out and the robot looks at them.
+- "hello", on a lesson's first page only, greets them and says what the lesson is for.
+- "opened" lines are said in place of reading the page out, in order.
+- "after" adds one more case or the usual slip after those words of the page.
+- "right" after a right answer may name what decided it. A wrong answer is better helped by its own reply.
+- "point" is words or code copied from the page, "line 2", or "graph".
 
 ## Before You Send
 
