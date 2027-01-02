@@ -6,7 +6,7 @@ import { getCourseState } from './libraryModel'
 import type { Said } from './sections'
 import type { YourLesson } from './yours'
 
-/** The course you were doing, over the others. Open beside the list it takes the deeper colour of the open course. */
+/** The course you were doing, over the others. Open beside the list it takes the deeper colour of the open course, and has no play button: the way on is over there. */
 export function FirstCourse({ lesson, said, open, controls, onPress, onStart }: {
   lesson: YourLesson
   said: Said
@@ -40,7 +40,7 @@ export function FirstCourse({ lesson, said, open, controls, onPress, onStart }: 
         {begun ? <LessonSteps total={course.totalLessons} done={course.completedLessons} /> : null}
       </div>
       {course.totalLessons > 0 && (
-        <button type="button" className="sx-first-go" aria-label={`${word} ${course.name}`} data-testid="library-first-start" onClick={() => onStart(course.id)}>
+        <button type="button" className="sx-first-go" aria-label={`${word} ${course.name}`} inert={open && !controls} data-testid="library-first-start" onClick={() => onStart(course.id)}>
           <span>{word}</span>
           <Play size={16} fill="currentColor" strokeWidth={0} aria-hidden="true" />
         </button>

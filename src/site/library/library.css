@@ -606,7 +606,7 @@
   background: rgb(255 255 255 / 0.16);
   box-shadow: none;
   color: #fff;
-  transition: background-color 140ms ease-out;
+  transition: background-color 140ms ease-out, opacity 180ms ease-out, transform 180ms var(--sx-ease-out);
 }
 
 .sx-library[data-beside] .sx-first-go:active {
@@ -632,6 +632,12 @@
 
 .sx-library[data-beside] .sx-first[data-open]::before {
   opacity: 1;
+}
+
+/* Open already, its way on is over there. */
+.sx-library[data-beside] .sx-first[data-open] > .sx-first-go {
+  opacity: 0;
+  transform: scale(0.85);
 }
 
 /* The colour of the open one goes from row to row, under their words (Glide.tsx). */
