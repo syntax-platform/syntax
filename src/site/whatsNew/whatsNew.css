@@ -119,6 +119,22 @@
   color: var(--sx-ink);
 }
 
+/* One with a picture of ours: that stands over its words, as wide as they are. */
+.sx-news-point[data-art] {
+  flex-wrap: wrap;
+  row-gap: 12px;
+}
+
+.sx-news-changes li:has(> [data-art]) + li { margin-top: 10px; }
+
+.sx-news-art {
+  flex: 0 0 100%;
+  min-width: 0;
+  aspect-ratio: 16 / 7;
+}
+
+@media (max-width: 699px) { .sx-news-art { aspect-ratio: 2 / 1; } }
+
 .sx-news-point-picture {
   flex: none;
   width: 60px;

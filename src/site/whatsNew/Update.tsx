@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
+import { Suspense, useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { Link } from 'wouter'
 import { getChannel } from '../core/channel'
@@ -7,6 +7,7 @@ import { officialCourses } from '../courses'
 import { builder } from '../maker/person'
 import { MakerName } from '../maker/MakerName'
 import { LessonPicture } from '../pixelCards/LessonTile'
+import { ARTS } from './art/arts'
 import { Banner } from './banner/Banner'
 import { BannerLine } from './banner/BannerLine'
 import { labelOf, shortLabelOf } from './banner/choose'
@@ -187,12 +188,13 @@ function Short({ of, children }: { of: string; children: ReactNode }) {
   )
 }
 
-function Point({ point: { title, text, to, icon, course: id }, by, onGo }: { point: ChangePoint; by: readonly string[]; onGo?: () => void }) {
+function Point({ point: { title, text, to, icon, art, course: id }, by, onGo }: { point: ChangePoint; by: readonly string[]; onGo?: () => void }) {
   const course = id ? officialCourses().find(one => one.id === id) : undefined
+  const Art = art && ARTS[art]
   const href = course ? `/course/${encodeURIComponent(course.id)}` : to
   return (
-    <div className="sx-news-point">
-      {course ? <span className="sx-news-point-picture"><LessonPicture lesson={{ hue: course.cover.hue, art: course.cover.art }} /></span> : icon && <Icon name={icon} />}
+    <div className="sx-news-point" data-art={art}>
+      {Art ? <span className="sx-news-art"><Suspense fallback={null}><Art /></Suspense></span> : course ? <span className="sx-news-point-picture"><LessonPicture lesson={{ hue: course.cover.hue, art: course.cover.art }} /></span> : icon && <Icon name={icon} />}
       <div className="sx-news-point-words">
         {href ? <Link className="sx-news-point-title" href={href} onClick={onGo}>{title}</Link> : <strong className="sx-news-point-title">{title}</strong>}
         {(text || by.length > 0) && <Short of={title}>{text}{by.length > 0 && <> <Makers names={by} /></>}</Short>}
