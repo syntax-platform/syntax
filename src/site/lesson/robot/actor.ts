@@ -7,7 +7,7 @@ import type { Pace } from '../../settings/settingsModel'
 import { playLessonSound } from '../screen/sound'
 import { hasCome, inHand, whoComes } from './flight'
 import { liftOf } from './lift'
-import type { Once } from './moves'
+import type { Once, Sign } from './moves'
 import { hasEdge, readerOf } from './reader'
 import { speakerOf, tellingOf } from './speaker'
 import { standRobot } from './stage'
@@ -15,6 +15,8 @@ import { onNote, openNote } from './told'
 
 /** What the lesson is at. It is asked for each time it matters, so it is never an old one. */
 export interface Now { courseId: string; page: PageDoc | undefined; /** Changes with each page that is turned to. */ turn: string; working: boolean; /** It may be heard. */ talks: boolean; pace: Pace; sounds: boolean }
+/** It speaks, or was made to wait in the middle of it, or has nothing to say. */
+export type Speaking = 'speaks' | 'paused' | null
 export interface ActorParts {
   canvas: HTMLCanvasElement
   /** What a hand takes it by. */
@@ -28,7 +30,7 @@ export interface ActorParts {
   now: () => Now
   /** It has come in. */
   onStands: () => void
-  onSpeaking: (speaking: boolean) => void
+  onSpeaking: (speaking: Speaking) => void
   /** What it says just now that is not on the page. */
   onTold: (told: string | undefined) => void
   /** The page goes on over its head, so what it says is shown beside it. */
@@ -46,6 +48,10 @@ const AT_A_LOOK = 30
 /** A sentence this short stands there whole. */
 const WHOLE = 56
 const FEW = 3
+/** What a hand does on the page it looks at, and this long after. */
+const WATCHES_MS = 1500
+/** Words that have moved are looked for again once they have stood still this long. */
+const STANDS_MS = 250
 /** What its bubble shows of a sentence that is not on the page: the sum it has for it, or the few words it is at. */
 export function toldOf(sentence: AloudSentence | undefined, at: number): string | undefined {
   if (!sentence?.extra) return undefined
@@ -71,6 +77,16 @@ export function actorOf({ canvas, press, lifted, sheet, life, now, onStands, onS
   let leaving = new AbortController()
   /** It is in the air: on its way here, or thrown. */
   let isAway = false
+  let speaking: Speaking = null
+  const speaks = (next: Speaking) => { speaking = next; onSpeaking(next) }
+  /** Looks for what it reads on the page, now or again. */
+  let finds = () => {}
+  let found = 0
+  const findsSoon = () => { window.clearTimeout(found); found = window.setTimeout(() => { if (speaking && !isAway) finds() }, STANDS_MS) }
+  /** Where a hand is at work on the page, and when it last was. */
+  let hand = { x: 0, y: 0, when: -Infinity }
+  let foot: DOMRect
+  let watched = 0
   /** Forgets the touch it waits for. */
   let waiting = () => {}
   speaker.paced(Number(now().pace))
@@ -89,7 +105,10 @@ export function actorOf({ canvas, press, lifted, sheet, life, now, onStands, onS
       // The reply's own title stands beside it and says as much as a word or two would.
       onTold(says === 'reply' && told && told.split(' ').length <= FEW ? undefined : told)
       onLoud(calm ? 0.5 : said.loud)
-    } else moves.does(now().working ? 'think' : performance.now() < listens ? 'listen' : 'rest')
+    } else {
+      moves.does(now().working ? 'think' : performance.now() < listens ? 'listen' : 'rest')
+      moves.looksAt(performance.now() - hand.when < WATCHES_MS ? stand.aimAt(hand.x, hand.y, foot) : null)
+    }
     return (!!said && !speaker.held) || lift.at !== lift.to
   }, coming?.moves)
   stand.moves.calmly(calm)
@@ -99,9 +118,10 @@ export function actorOf({ canvas, press, lifted, sheet, life, now, onStands, onS
     asked += 1
     leaving.abort()
     window.clearTimeout(timer)
+    window.clearTimeout(found)
     speaker.stop()
     reader.closes()
-    onSpeaking(false)
+    speaks(null)
     onTold(undefined)
     stand.wake()
   }
@@ -138,12 +158,16 @@ export function actorOf({ canvas, press, lifted, sheet, life, now, onStands, onS
     const begins = () => {
       if (!canvas.clientWidth) return
       // It speaks once it has landed.
-      if (isAway) { timer = window.setTimeout(begins, LANDED_MS); return }
-      const { page } = now(), on = sheet()
+      if (isAway || stand.moves.playing === 'land') { timer = window.setTimeout(begins, LANDED_MS); return }
+      finds = () => {
+        const { page } = now(), on = sheet()
+        // Of a reply only what it points at is on the page: its words are not.
+        if (page && (what === 'page' || sentences.some(({ point }) => point))) reader.opens(on, page, what === 'page' ? sentences : sentences.map(one => (one.extra ? one : { ...one, words: [] })))
+      }
+      const on = sheet()
       if (on) onUnder(!hasEdge(canvas.getBoundingClientRect(), on.getBoundingClientRect(), stand))
-      // Of a reply only what it points at is on the page: its words are not.
-      if (page && (what === 'page' || sentences.some(({ point }) => point))) reader.opens(on, page, what === 'page' ? sentences : sentences.map(one => (one.extra ? one : { ...one, words: [] })))
-      onSpeaking(true)
+      finds()
+      speaks('speaks')
       speaker.say(telling, ends)
       stand.wake()
     }
@@ -160,6 +184,7 @@ export function actorOf({ canvas, press, lifted, sheet, life, now, onStands, onS
     stand.size(canvas.clientWidth, canvas.clientHeight)
     // The words stand elsewhere now, so the marks go and the voice goes on.
     reader.sized()
+    findsSoon()
     lift.stands(0)
   }
   const sized = new ResizeObserver(sizes)
@@ -167,20 +192,38 @@ export function actorOf({ canvas, press, lifted, sheet, life, now, onStands, onS
   sizes()
 
   const sounds = (cue: 'lift' | 'drop') => playLessonSound(cue, now().sounds)
+  /** What it comes down on gives way under it. */
+  const shakes = () => { if (!calm) canvas.closest('.sx-lesson-shelf, .sx-foot-bar')?.animate?.([{ transform: 'none' }, { transform: 'translateY(7px)', offset: 0.16, easing: 'ease-in-out' }, { transform: 'translateY(-2px)', offset: 0.52, easing: 'ease-in-out' }, { transform: 'none' }], { duration: 380, easing: 'ease-out', composite: 'add' }) }
   const meets = () => { life.met = true; onStands() }
   let met = 0
   if (coming) {
     isAway = true
     stand.lends(true)
-    coming.lands(canvas, () => { hasCome(); isAway = false; stand.lends(false); stand.moves.plays('land'); sounds('drop'); meets() })
+    coming.lands(canvas, () => { hasCome(); isAway = false; stand.lends(false); stand.moves.plays('land'); shakes(); sounds('drop'); meets() })
   } else {
     if (!life.met && !calm) stand.moves.plays('enter')
     met = window.setTimeout(meets, life.met || calm ? 0 : 900)
   }
   const handed = calm ? () => {} : inHand(press, canvas, {
     stand, hits: hard => { if (hard > 0.25) sounds('drop') },
-    away(next) { isAway = next; speaker.holds(next || !now().talks); reader.closes(); sounds(next ? 'lift' : 'drop'); stand.wake() },
+    away(next) {
+      isAway = next
+      speaker.holds(next || !now().talks || speaking === 'paused')
+      reader.closes()
+      if (!next) { shakes(); findsSoon() }
+      sounds(next ? 'lift' : 'drop')
+      stand.wake()
+    },
   })
+  const watches = (event: PointerEvent) => {
+    if (!event.buttons || event.target instanceof Node && lifted.contains(event.target)) return
+    if (performance.now() - hand.when > WATCHES_MS) foot = canvas.getBoundingClientRect()
+    hand = { x: event.clientX, y: event.clientY, when: performance.now() }
+    window.clearTimeout(watched)
+    watched = window.setTimeout(stand.wake, WATCHES_MS + 50)
+    stand.wake()
+  }
+  for (const kind of ['pointerdown', 'pointermove'] as const) window.addEventListener(kind, watches, { passive: true, capture: true })
   stand.wake()
   const noted = onNote(text => { if (now().talks) say(aloud(text), 'reply', 120) })
 
@@ -188,8 +231,19 @@ export function actorOf({ canvas, press, lifted, sheet, life, now, onStands, onS
     /** Says these `after` so many ms, in place of whatever it says now. A page is read: it looks at each word. A reply only points. */
     say, plays, wake: stand.wake,
     stops() { hush(); rests() },
+    /** In the middle of it, it waits, and goes on from the same place. */
+    pauses() {
+      if (!speaking) return
+      const waits = speaking === 'speaks'
+      if (waits) { stand.moves.toYou(false); stand.moves.looksAt(null) }
+      speaks(waits ? 'paused' : 'speaks')
+      speaker.holds(waits || isAway, () => speaks('paused'))
+      stand.wake()
+    },
+    /** Shows on its face what a press on it would do. */
+    shows(sign: Sign) { stand.moves.shows(sign); stand.wake() },
     paced(pace: Pace) { speaker.paced(Number(pace)) },
-    end() { window.clearTimeout(met); coming?.stays(canvas); handed(); waiting(); noted(); sized.disconnect(); hush(); reader.end(); speaker.end(); stand.end() },
+    end() { for (const kind of ['pointerdown', 'pointermove'] as const) window.removeEventListener(kind, watches, true); window.clearTimeout(watched); window.clearTimeout(met); coming?.stays(canvas); handed(); waiting(); noted(); sized.disconnect(); hush(); reader.end(); speaker.end(); stand.end() },
   }
 }
 export type Actor = ReturnType<typeof actorOf>

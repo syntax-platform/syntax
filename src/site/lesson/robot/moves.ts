@@ -10,6 +10,8 @@ export interface Pose extends Omit<Wanted, 'left' | 'right'> {
   /** How far the top of its body is behind, to the right, and how much it hangs down into its feet. */ bend: number; sag: number
   wag: number; say: number; broad: number
   /** How far its hands are behind, up, while it is carried. */ trail: number
+  /** What is shown on its face over its eyes, from 0 to 1, and whether that says go on. */ sign: number; goesOn: boolean
+  /** Seconds since it came down hard: that long its dust flies. */ dust: number
   /** How far each foot is from the ground it stands on, up. */ feet: readonly [number, number]
   /** Each hand, and how far it is drawn out by going fast, and which way. */ left: Hand & Smear; right: Hand & Smear
 }
@@ -18,6 +20,8 @@ interface Smear { fast: number; way: number }
 export type Does = 'rest' | 'listen' | 'talk' | 'wait' | 'think' | 'sleep' | 'fall' | 'held'
 /** Where something is from the middle of its face, in its own heights: to the right and down. */
 export interface Aim { x: number; y: number }
+/** What a press on it would do, shown on its face. */
+export type Sign = 'pause' | 'play' | null
 /** What a hand goes to: a place from the middle of its body, in the units it is drawn in, with a finger for something small
  *  and the open hand for something large. */
 export interface Reach { x: number; y: number; finger: boolean; /** As far as it may go from the body. */ most?: number }
@@ -44,6 +48,10 @@ const PARTS = {
 type Part = keyof typeof PARTS
 const NAMES = Object.keys(PARTS) as Part[]
 const [HANDS, GOES, LATE, FALLS] = [[18, 0.55], [17, 0.68], -0.03, 900] as const
+/** With nothing said and nothing done for so many seconds it stops breathing, and only blinks and plays now and then. */
+const STILL = 120
+/** How long its dust flies. */
+export const DUST_S = 0.55
 /** It draws its hand back, puts it out, and knocks twice. */
 const [BACK, KNOCKS, KNOCK] = [0.14, 0.5, 0.3] as const
 
@@ -80,7 +88,8 @@ export function moverOf({ faces = 0.3, chance = Math.random, hidden = false }: {
   let gone = hidden
   let does: Does = 'rest', aim: Aim | null = null, reach: Reach | null = null, you = false, calm = false
   let doing: { act: Act; what: Once | null; at: number; next: number; side: 1 | -1 } | null = null
-  let [time, quiet, nextIdle, lastIdle] = [0, 0, 3, -1]
+  let [time, quiet, nextIdle, lastIdle] = [0, 0, 2.5, -1]
+  let sign: Sign = null, [shown, shownV, goesOn, dust] = [0, 0, false, 9]
   let [blink, nextBlink] = [9, 1.4]
   let [loud, broad, say, sayV, sinceBeat, tell, sinceTell, silent, sincePoint, pleased, rode] = [0, 0.5, 0, 0, 0, 1, 0, 0, 9, 0, 0]
   let [y, falls, flip, flips, spin, spinV, spinTo] = [0, 0, 0, 0, 0, 0, 0]
@@ -171,12 +180,15 @@ export function moverOf({ faces = 0.3, chance = Math.random, hidden = false }: {
       loud = next; broad = wide
     },
     calmly(next: boolean) { calm = next },
+    shows(next: Sign) { sign = next; if (next) goesOn = next === 'play' },
+    /** It comes down on the ground, and that gives way. */
+    lands(hard: number) { this.hits(hard); if (!calm) dust = 0 },
     /** It meets the ground or a wall, as hard as this from 0 to 1. */
     hits(hard: number) { speed.tall -= 7 * hard; speed.pitch += 3 * hard; if (hard > 0.3) blinks() },
     get playing() { return doing?.what ?? null },
     /** Goes on by `dt` seconds. `more` says that the next picture will be another one, and `wakes` in how many seconds it is otherwise. */
     step(dt: number): { pose: Pose; more: boolean; wakes: number } {
-      time += dt; sinceBeat += dt; sinceTell += dt; sincePoint += dt
+      time += dt; sinceBeat += dt; sinceTell += dt; sincePoint += dt; dust += dt
       // Between two sentences it blinks.
       const pause = does === 'talk' && loud < 0.08
       if (pause && silent < 0.18 && silent + dt >= 0.18) blinks()
@@ -192,8 +204,8 @@ export function moverOf({ faces = 0.3, chance = Math.random, hidden = false }: {
       } else if (free && (nextIdle -= dt) < 0) {
         const pick = Math.floor(chance() * (IDLE.length - 0.001)), which = pick === lastIdle ? (pick + 1) % IDLE.length : pick
         lastIdle = which
-        // The longer nothing happens, the less it does.
-        nextIdle = 3 + chance() * 4 + Math.min(20, time / 20)
+        // The longer nothing happens, the less it does, but it is never quite still.
+        nextIdle = 2.5 + chance() * 3.5 + Math.min(6, quiet / 20)
         begins(IDLE[which]!, null, chance() < 0.5 ? -1 : 1)
       }
       blink += dt
@@ -221,6 +233,7 @@ export function moverOf({ faces = 0.3, chance = Math.random, hidden = false }: {
         }
       }
       ;[say, sayV] = pulled(say, sayV, does === 'talk' ? loud : 0, 44, 0.85, dt)
+      ;[shown, shownV] = pulled(shown, shownV, sign ? 1 : 0, 30, 1, dt)
 
       // It falls, and its landing is pressed into its body.
       if (falls || y > 0) {
@@ -233,7 +246,7 @@ export function moverOf({ faces = 0.3, chance = Math.random, hidden = false }: {
       if (Math.abs(spin - spinTo) < 0.001 && spinTo) { spin = spinTo = 0 }
 
       // It breathes, never twice the same, and stops when nothing has happened for a while.
-      const breath = calm ? 0 : Math.sin(time * 2.1 + Math.sin(time * 0.43) * 1.4) * (0.75 + 0.25 * Math.sin(time * 0.71)) * between(0, 1, (22 - quiet) / 4)
+      const breath = calm ? 0 : Math.sin(time * 2.1 + Math.sin(time * 0.43) * 1.4) * (0.75 + 0.25 * Math.sin(time * 0.71)) * between(0, 1, (STILL - quiet) / 4)
       const tall = now.tall * (1 + breath * 0.013 + (calm ? 0 : (say - 0.3 * Number(does === 'talk')) * 0.035))
       const pitch = now.pitch - breath * 0.03
       const roll = now.roll + (does === 'talk' && !calm ? Math.sin(time * 2.3) * 0.018 : 0)
@@ -249,12 +262,12 @@ export function moverOf({ faces = 0.3, chance = Math.random, hidden = false }: {
       }
       const pose: Pose = {
         ...now, y, tall, roll, pitch, trail: calm ? 0 : behind, flip: flip * flip * (3 - 2 * flip) * Math.PI * 2, spin, say: Math.max(0, say), broad,
-        wag: calm ? 0 : wag, bend: calm ? 0 : bend, sag: calm ? 0 : sag, feet: [foot('left'), foot('right')], left: held('left'), right: held('right'),
+        sign: shown, goesOn, dust, wag: calm ? 0 : wag, bend: calm ? 0 : bend, sag: calm ? 0 : sag, feet: [foot('left'), foot('right')], left: held('left'), right: held('right'),
       }
       const swings = calm ? 0 : Math.max(lamp.moves, top.moves, weight.moves, trail.moves / 20)
-      const still = !doing && does !== 'talk' && does !== 'fall' && does !== 'held' && (calm || does !== 'think') && moves < 0.004 && blink > 0.5 && y === 0 && !spinTo && swings < 0.006 && feet.left === 1 && feet.right === 1
+      const still = !doing && does !== 'talk' && does !== 'fall' && does !== 'held' && (calm || does !== 'think') && moves < 0.004 && blink > 0.5 && y === 0 && !spinTo && swings < 0.006 && Math.abs(shown - (sign ? 1 : 0)) < 0.01 && dust > DUST_S && feet.left === 1 && feet.right === 1
       const wakes = does === 'sleep' ? 99 : Math.min(nextBlink, free ? nextIdle : 99)
-      return { pose, more: !(still && (calm || quiet > 22 || does === 'sleep')), wakes: Math.max(0.05, wakes) }
+      return { pose, more: !(still && (calm || quiet > STILL || does === 'sleep')), wakes: Math.max(0.05, wakes) }
     },
   }
 }

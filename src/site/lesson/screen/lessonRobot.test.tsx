@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useState } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { withDoc } from '../../courses/fromDoc'
@@ -58,24 +58,27 @@ it('asks the question back when somebody who was wrong presses it, and then says
   Object.assign(URL, { createObjectURL: (one: string) => `blob:${encodeURIComponent(one)}`, revokeObjectURL() {} })
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(300)
   vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
-  vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(async function (this: HTMLMediaElement) { said.push(decodeURIComponent(this.src.slice(5)).replaceAll('\n', ' ')) })
+  vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(async function (this: HTMLMediaElement) { player = this; said.push(decodeURIComponent(this.src.slice(5)).replaceAll('\n', ' ')) })
+  let player: HTMLMediaElement
+  /** It says all it has to say. */
+  const ends = async (next: string) => { for (let n = 0; n < 8 && robot.getAttribute('aria-label') === 'Pause'; n++) { const at = said.length; act(() => { player.dispatchEvent(new Event('ended')) }); await waitFor(() => expect(said.length > at || robot.getAttribute('aria-label') !== 'Pause').toBe(true), { timeout: 3000 }) } await named(next) }
   render(<Lesson />)
   const robot = await screen.findByTestId('lesson-robot', {}, { timeout: 5000 })
   const named = (name: string) => waitFor(() => expect(robot.getAttribute('aria-label')).toBe(name), { timeout: 5000 })
-  await named('Stop')
+  await named('Pause')
   fireEvent.click(robot)
-  await named('Read This Page')
+  await named('Go On')
+  fireEvent.click(robot)
+  await named('Pause')
   fireEvent.click([...document.querySelectorAll('.sx-page-choice')].find(one => one.textContent!.includes('No'))!)
   fireEvent.click(screen.getByTestId('lesson-action'))
-  await named('Stop')
-  fireEvent.click(robot)
-  await named('Ask for Help')
-  const reply = said.at(-1)
+  const before = said.length
+  await waitFor(() => expect(said.length).toBeGreaterThan(before), { timeout: 3000 })
+  await ends('Ask for Help')
+  const reply = said[before]
   fireEvent.click(robot)
   await waitFor(() => expect(said.at(-1)).toBe('What did you count?'))
-  await named('Stop')
-  fireEvent.click(robot)
-  await named('Read This Page')
+  await ends('Read This Page')
   fireEvent.click(robot)
   await waitFor(() => expect(said.at(-1)).toBe(reply))
 }, 20_000)

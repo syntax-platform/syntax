@@ -1,7 +1,7 @@
 // Our robot, flat: one soft blue body with a screen for a face, two hands beside it, two feet, a
 // round ear on each side, a lamp on a stalk, and its battery on its back. It is about
 // 100 units tall and its soles are on 0, in the middle. How it moves is in moves.ts.
-import { FINGER, FLAT, type Pose } from './moves'
+import { DUST_S, FINGER, FLAT, type Pose } from './moves'
 
 const [WIDE, HIGH, LEG] = [38, 35, 10]
 /** The middle of its body over the ground. */
@@ -105,6 +105,37 @@ function hand(c: Ink, side: number, p: Pose) {
   c.restore()
 }
 
+/** Its face is a screen: what a press would do comes on over its eyes, and they can be seen through it. */
+function sign(c: Ink, p: Pose) {
+  c.globalAlpha *= p.sign
+  const size = 0.7 + 0.3 * p.sign
+  c.scale(size, size)
+  c.fillStyle = 'rgb(255 255 255 / 0.2)'
+  c.beginPath()
+  c.arc(0, 0, 18, 0, ROUND)
+  c.fill()
+  c.fillStyle = c.strokeStyle = 'rgb(255 255 255 / 0.95)'
+  c.beginPath()
+  if (!p.goesOn) for (const x of [-7.6, 2]) c.roundRect(x, -8.5, 5.6, 17, 2)
+  else {
+    c.lineWidth = 3
+    c.moveTo(-4.2, -7); c.lineTo(7.6, 0); c.lineTo(-4.2, 7); c.closePath()
+    c.stroke()
+  }
+  c.fill()
+}
+
+/** What flies up where it came down: a few round puffs, out along the ground and gone. */
+function dust(c: Ink, since: number) {
+  const part = since / DUST_S, goes = 1 - (1 - part) ** 3
+  c.fillStyle = `rgb(140 158 214 / ${(0.62 * (1 - part) ** 1.4).toFixed(3)})`
+  for (const side of [-1, 1]) for (const [far, high, size] of [[44, 3, 7], [34, 11, 5], [56, 7, 4]] as const) {
+    c.beginPath()
+    c.arc(side * (22 + far * goes), -2 - high * goes * (1.6 - part), size * (1 - part * 0.55), 0, ROUND)
+    c.fill()
+  }
+}
+
 /** Draws it with its soles on 0, 0. */
 export function drawRobot(c: Ink, p: Pose) {
   c.save()
@@ -130,6 +161,8 @@ export function drawRobot(c: Ink, p: Pose) {
   c.beginPath()
   c.ellipse(p.x, 1, 30 / (1 + up * 0.014), 3.6 / (1 + up * 0.014), 0, 0, ROUND)
   c.fill()
+
+  if (p.dust < DUST_S) dust(c, p.dust)
 
   c.translate(p.x, p.sunk - p.y)
   if (p.flip) { c.translate(0, -MIDDLE); c.rotate(p.flip); c.translate(0, MIDDLE) }
@@ -224,8 +257,12 @@ export function drawRobot(c: Ink, p: Pose) {
       c.save(); c.translate(bx, by); c.transform(front, 0, -slope, 1, 0, 0); draws(); c.restore()
     }
     const [ex, ey] = [aside * 6 + p.eyeX * 5, 1 + p.pitch * 4 + p.eyeY * 4.4]
+    c.save()
+    c.globalAlpha *= 1 - 0.68 * p.sign
     for (const side of [-1, 1]) on(ex + side * 13.4, ey, () => eye(c, side, 1 + side * between(-0.1, 0.1, aside * 0.36), p))
     on(ex * 0.9, ey + 6.8 + 2.4 * between(0, 1, p.smile), () => mouth(c, p))
+    c.restore()
+    if (p.sign > 0.01) on(ex * 0.4, 0, () => sign(c, p))
     // One light on the glass.
     c.strokeStyle = 'rgb(255 255 255 / 0.13)'
     c.lineWidth = 3.4

@@ -45,7 +45,7 @@
   .sx-lesson-frame:not([data-book], [data-holds]) .sx-robot-keys.sx-robot-keys { align-self: center; opacity: 1; pointer-events: auto; }
   .sx-lesson-frame:not([data-book], [data-holds]) .sx-robot-says { left: auto; right: 14px; min-height: 0; bottom: calc(100% + var(--tall) * .1); max-width: 210px; padding: 9px 15px 10px; border-radius: 16px 16px 4px; font-size: 17px; transform-origin: 100% 100%; }
   /* Under a wide page the free place is between it and the button. */
-  .sx-lesson-frame:not([data-book], [data-holds]) .sx-robot-says[data-under] { right: auto; left: calc(100% + 2px); bottom: 22px; max-width: 176px; padding: 7px 13px 8px; border-radius: 16px 16px 16px 4px; font-size: 16px; transform-origin: 0 100%; }
+  .sx-lesson-frame:not([data-book], [data-holds]) .sx-robot-says[data-under] { right: auto; left: calc(100% + 13px); bottom: 22px; max-width: 176px; padding: 7px 13px 8px; border-radius: 16px 16px 16px 4px; font-size: 16px; transform-origin: 0 100%; }
   .sx-lesson-frame:not([data-book], [data-holds]) .sx-robot-press { z-index: 1; height: calc(var(--tall) * .72); }
 }
 @media (min-width: 1240px) and (min-height: 620px) {

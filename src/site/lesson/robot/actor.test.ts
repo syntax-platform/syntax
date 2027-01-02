@@ -44,7 +44,7 @@ beforeEach(() => {
 afterEach(() => { actor?.end(); actor = undefined; vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.restoreAllMocks(); vi.useRealTimers(); document.body.replaceChildren() })
 
 let player: HTMLMediaElement
-const stands = () => (actor = actorOf({ canvas, press, lifted, sheet: () => sheet, life, now: () => now, onStands() {}, onSpeaking: on => { speaking = on }, onTold: text => told.push(text), onUnder: is => { under = is }, onLoud() {} }))
+const stands = () => (actor = actorOf({ canvas, press, lifted, sheet: () => sheet, life, now: () => now, onStands() {}, onSpeaking: on => { speaking = on === 'speaks' }, onTold: text => told.push(text), onUnder: is => { under = is }, onLoud() {} }))
 const frames = (ms: number) => vi.advanceTimersByTimeAsync(ms)
 /** The sentence it is at has been said, and the breath after it is over. */
 const heard = async () => { player.dispatchEvent(new Event('ended')); await frames(1000) }
@@ -226,4 +226,41 @@ it('says whether the page goes on over its head, for a reply too', async () => {
     expect(under).toBe(is)
     actor!.end()
   }
+})
+
+it('made to wait, it goes on with the same sentence, and a new page does not wait', async () => {
+  stands().say([...aloud('Only half of it.'), ...aloud('And the rest.')], 'page', 0)
+  await frames(50)
+  actor!.pauses()
+  expect(speaking).toBe(false)
+  await frames(5000)
+  expect(played).toEqual(['Only half of it.'])
+  actor!.pauses()
+  await frames(50)
+  expect([played, speaking]).toEqual([['Only half of it.', 'Only half of it.'], true])
+  await heard()
+  actor!.pauses()
+  actor!.say(aloud('Another page.'), 'page', 0)
+  await frames(50)
+  expect([played.at(-1), speaking]).toEqual(['Another page.', true])
+})
+
+it('waits between two sentences too', async () => {
+  stands().say([...aloud('The first one.'), ...aloud('The second one.')], 'page', 0)
+  await frames(50)
+  player.dispatchEvent(new Event('ended'))
+  actor!.pauses()
+  await frames(5000)
+  expect(played).toEqual(['The first one.'])
+})
+
+it('thrown while it waits, it still waits when it is back', async () => {
+  stands().say(aloud('A sentence to hold.'), 'page', 0)
+  await frames(50)
+  actor!.pauses()
+  press.dispatchEvent(Object.assign(new MouseEvent('pointerdown', { clientX: 100, clientY: 650, bubbles: true }), { pointerId: 1 }))
+  await frames(400)
+  window.dispatchEvent(Object.assign(new MouseEvent('pointerup', { clientX: 100, clientY: 650 }), { pointerId: 1 }))
+  await frames(4000)
+  expect([played, speaking]).toEqual([['A sentence to hold.'], false])
 })

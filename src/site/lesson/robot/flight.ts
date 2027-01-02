@@ -12,10 +12,12 @@ type Way =
   | { is: 'falls'; from: At; since: number }
   | { is: 'held'; x: number; y: number }
   | { is: 'thrown'; still: number }
-  | { is: 'home'; from: At; turned: number; since: number; flips: number }
+  | { is: 'home'; from: At; turned: number; since: number; flips: number; /** How high it goes before it comes down. */ rises: number }
 
 /** To come out of what was pressed, and to get from anywhere to its place. */
-const [OUT_S, HOME_S] = [0.5, 0.62]
+const [OUT_S, HOME_S] = [0.5, 0.68]
+/** Falling this fast it is drawn out the most, and by so much. */
+const [RUSHES, DRAWN] = [2400, 0.17]
 /** What is thrown falls, and gives back a part of its speed each time it meets an edge. In the window's own units and seconds. */
 const [WEIGHT, FLOOR, WALL, FASTEST] = [2900, 0.5, 0.66, 3200]
 /** From its soles to the top of its head, as a part of its picture. */
@@ -41,20 +43,22 @@ function flightOf(moves: Mover | undefined, sharp: number, begins: (at: At) => W
   let way = begins(at)
   // A press on the door is the door's.
   if (way.is === 'falls') on.style.pointerEvents = 'none'
-  let [vx, vy, turned, turns, time] = [0, 0, 0, 0, 0]
+  let [vx, vy, turned, turns, time, drawn] = [0, 0, 0, 0, 0, 0]
   let home: { on: HTMLCanvasElement; there: () => void } | null = null
   /** It may go to its place as soon as that is there. */
   let mayGo = false
 
   const puts = () => {
     const size = at.high / sharp, middle = (GROUND + MIDDLE) / SEEN * sharp
-    on.style.transform = `translate(${(at.x - on.clientWidth / 2).toFixed(2)}px, ${(at.y - sharp).toFixed(2)}px) scale(${size.toFixed(4)}) translateY(${-middle}px) rotate(${turned.toFixed(4)}rad) translateY(${middle}px)`
+    on.style.transform = `translate(${(at.x - on.clientWidth / 2).toFixed(2)}px, ${(at.y - sharp).toFixed(2)}px) scale(${(size * (1 - drawn * 0.5)).toFixed(4)}, ${(size * (1 + drawn)).toFixed(4)}) translateY(${-middle}px) rotate(${turned.toFixed(4)}rad) translateY(${middle}px)`
   }
   const goesHome = () => {
     const far = home ? Math.hypot(placeIn(home.on).x - at.x, placeIn(home.on).y - at.y) : 0
     // What it has turned already goes on in the same way, to upright.
     const upright = Math.round(turned / ROUND) * ROUND
-    way = { is: 'home', from: { ...at }, turned: turned - upright, since: 0, flips: far > 260 ? Math.sign(vx || (home ? placeIn(home.on).x - at.x : 1)) || 1 : 0 }
+    // Out of the sky it comes straight down on its feet: that has the most weight.
+    const fell = way.is === 'falls'
+    way = { is: 'home', from: { ...at }, turned: turned - upright, since: 0, rises: fell ? window.innerHeight * 0.075 : 40 + Math.min(110, far * 0.2), flips: !fell && far > 260 ? Math.sign(vx || (home ? placeIn(home.on).x - at.x : 1)) || 1 : 0 }
     on.style.pointerEvents = ''
     stand.moves.does('fall')
   }
@@ -100,13 +104,18 @@ function flightOf(moves: Mover | undefined, sharp: number, begins: (at: At) => W
       if (way.still > 0.32) goesHome()
     } else {
       way.since += dt
-      const part = Math.min(1, way.since / HOME_S), goes = part * part * (3 - 2 * part), to = home && home.on.isConnected ? placeIn(home.on) : null
+      const part = Math.min(1, way.since / HOME_S), to = home && home.on.isConnected ? placeIn(home.on) : null
       if (!to?.high) { at.y += 1400 * dt; if (way.since > 0.5) { arrives(); return false } } else {
-        for (const key of ['x', 'y', 'high'] as const) at[key] = way.from[key] + (to[key] - way.from[key]) * (key === 'high' ? soft(part) : goes)
-        at.y -= 4 * part * (1 - part) * Math.min(150, 40 + Math.abs(to.x - way.from.x) * 0.22)
-        turned = way.turned * (1 - soft(part)) + way.flips * ROUND * goes
+        // A leap with one weight: up, slower and slower, and then down, fastest where it lands.
+        const down = to.y - way.from.y, rises = Math.max(way.rises, 40 - down), [up, falls] = [Math.sqrt(2 * rises), Math.sqrt(2 * (rises + down))]
+        const weight = ((up + falls) / HOME_S) ** 2, leaps = up * Math.sqrt(weight), t = part * HOME_S
+        at.x = way.from.x + (to.x - way.from.x) * part
+        at.y = way.from.y - leaps * t + weight * t * t / 2
+        at.high = way.from.high + (to.high - way.from.high) * soft(Math.min(1, part / 0.62))
+        drawn = way.flips ? 0 : between(0, 1, (weight * t - leaps) / RUSHES) * DRAWN
+        turned = way.turned * (1 - soft(Math.min(1, part / 0.6))) + way.flips * ROUND * Math.min(1, part / 0.88)
         if (part === 1) {
-          stand.moves.hits(0.5)
+          stand.moves.lands(between(0.35, 0.72, (weight * t - leaps) / 2600))
           arrives()
           return false
         }

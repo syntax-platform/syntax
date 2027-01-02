@@ -23,8 +23,8 @@ const hand = (angle: number, far: number, turned: number, points = 0): Hand => (
 /** Hanging at its side. */
 export const HANGS = hand(0.4, 56, -1.35)
 export const SHOWS = hand(0.02, 62, -0.35)
-const [UP, BACK, WAVES_IN, WAVES_OUT, SCRATCHES, FINGER, FISTS] = [
-  hand(-0.56, 64, -0.9), hand(0.6, 56, -1.7), hand(-0.72, 62, -1.75), hand(-0.36, 64, -0.65), hand(-0.72, 58, -2.3), hand(-0.46, 62, -1.45, 1), hand(-0.72, 62, -1.2),
+const [UP, BACK, WAVES_IN, WAVES_OUT, SCRATCHES, FINGER, FISTS, DOWN] = [
+  hand(-0.56, 64, -0.9), hand(0.6, 56, -1.7), hand(-0.72, 62, -1.75), hand(-0.36, 64, -0.65), hand(-0.72, 58, -2.3), hand(-0.46, 62, -1.45, 1), hand(-0.72, 62, -1.2), hand(0.62, 66, -0.3),
 ]
 export const THINKS: Partial<Wanted> = { right: SCRATCHES, roll: -0.06, yaw: 0.5, pitch: -0.4, eyeX: 0.6, eyeY: -0.8, curve: 0.05 }
 
@@ -62,11 +62,13 @@ export const ACTS = {
     { at: 1.28, to: { ...HAPPY, left: UP, right: UP } },
     { at: 1.6, to: { smile: 0, glad: 0.4, curve: 1.1 } },
   ] },
-  /** What is left of a fall: its knees take it, and it is here. */
-  land: { lasts: 1.05, keys: [
-    { at: 0, to: { ...HAPPY, tall: 0.86, pitch: 0.3, left: SHOWS, right: SHOWS, grin: 0.5 } },
-    { at: 0.13, blink: true, to: { ...HAPPY, tall: 1.03, left: UP, right: UP } },
-    { at: 0.62, to: { smile: 0, glad: 0.5, curve: 1.15 } },
+  /** What is left of a fall: it goes deep into its knees, stays there a moment, and pushes itself up. */
+  land: { lasts: 1.4, keys: [
+    { at: 0, blink: true, to: { tall: 0.74, pitch: 0.6, open: 0.25, curve: 0.3, lamp: 1, left: DOWN, right: DOWN } },
+    { at: 0.15, to: { tall: 0.8, pitch: 0.5, open: 0.3, curve: 0.4, lamp: 0.6, left: DOWN, right: DOWN } },
+    { at: 0.3, blink: true, to: { ...HAPPY, tall: 1.05, pitch: -0.2, left: SHOWS, right: SHOWS } },
+    { at: 0.62, to: { ...HAPPY, left: UP, right: UP, grin: 0.7 } },
+    { at: 1.02, to: { smile: 0, glad: 0.5, curve: 1.15 } },
   ] },
   leave: { lasts: 1.15, keys: [
     { at: 0, blink: true, to: { tall: 0.84, hole: 0.4, curve: 1 } },

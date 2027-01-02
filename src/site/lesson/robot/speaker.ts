@@ -134,8 +134,8 @@ export function speakerOf() {
   return {
     say(all: Telling, done: (how: 'done' | 'blocked') => void) { stop(); telling = all; over = done; void next(turn) },
     stop,
-    /** It holds its tongue where it is, and goes on from there. */
-    holds(on: boolean) {
+    /** It holds its tongue where it is, and goes on from there. `cannot` is told when the browser does not let it. */
+    holds(on: boolean, cannot?: () => void) {
       if (held === on || at < 0) return
       held = on
       if (on) { window.clearTimeout(wait); return audio.pause() }
@@ -143,7 +143,7 @@ export function speakerOf() {
       if (audio.ended) return ended()
       clock = { said: audio.currentTime, when: performance.now() }
       const mine = turn
-      audio.play().catch(() => { if (mine === turn) held = true })
+      audio.play().catch(() => { if (mine === turn) { held = true; cannot?.() } })
     },
     get held() { return held },
     /** The sentence it is at. */

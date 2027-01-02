@@ -9,7 +9,7 @@ import { prefersReducedMotion } from '../../core/theme/reducedMotion'
 import { siteLessonTypes } from '../../course/lessonTypes'
 import type { Pace } from '../../settings/settingsModel'
 import type { NoteWords } from '../screen/Note'
-import { actorOf, type Actor } from './actor'
+import { actorOf, type Actor, type Speaking } from './actor'
 import { whoComes } from './flight'
 import { Rich } from '../parts/core/Rich'
 import { RobotKeys, type Voice } from './RobotKeys'
@@ -67,9 +67,10 @@ export default function Robot(props: RobotProps) {
   const lifted = useRef<HTMLDivElement>(null)
   const now = useRef(props)
   now.current = props
-  const [speaking, setSpeaking] = useState(false)
+  const [speaking, setSpeaking] = useState<Speaking>(null)
+  const [hovered, setHovered] = useState(false)
   const [canRead, setCanRead] = useState(false)
-  const [stands, setStands] = useState(life.met)
+  const [stands, setStands] = useState(() => life.met || !!whoComes())
   /** What it says just now that is not on the page. */
   const [told, setTold] = useState<string | undefined>()
   /** The page goes on over its head, so its words are beside it. */
@@ -156,7 +157,9 @@ export default function Robot(props: RobotProps) {
     return () => window.clearTimeout(timer)
   }, [away, onGone])
 
-  const heard = speaking && talks
+  const heard = talks ? speaking : null
+  const sign = heard === 'paused' ? 'play' : heard && hovered ? 'pause' : null
+  useEffect(() => { actor.current?.shows(sign) }, [sign])
   /** A press on it after a wrong answer asks for help: it says the author's question, and at the next press what it says
    *  at any other time. */
   const help = page && canRead && misses && verdict !== 'right' && verdict !== 'shown' ? saidAt('help', page) : []
@@ -175,21 +178,22 @@ export default function Robot(props: RobotProps) {
     plays('hello')
   }
   const pressed = () => {
-    if (heard) return actor.current!.stops()
+    if (heard) return actor.current!.pauses()
     setHelpedWith(helps ? wrong : '')
     if (!helps) return tells()
     unmutes()
     actor.current!.say(help, 'reply', 0)
   }
-  const label = heard ? 'Stop' : helps ? 'Ask for Help' : canRead && !ended ? 'Read This Page' : 'Say Hello'
+  const label = heard ? (heard === 'paused' ? 'Go On' : 'Pause') : helps ? 'Ask for Help' : canRead && !ended ? 'Read This Page' : 'Say Hello'
   return (
     <div ref={lifted} className="sx-robot-lift">
       {told ? <div className="sx-robot-says" data-under={under || undefined} aria-hidden="true"><b key={told}><Rich text={told} /></b></div> : null}
-      <button ref={press} type="button" className="sx-robot-press" aria-label={label} title={label} data-testid="lesson-robot" data-speaking={heard || undefined}
+      <button ref={press} type="button" className="sx-robot-press" aria-label={label} title={label} data-testid="lesson-robot" data-speaking={heard ?? undefined}
+        onPointerEnter={({ pointerType }) => setHovered(pointerType === 'mouse')} onPointerLeave={() => setHovered(false)}
         onPointerDown={event => event.preventDefault()} onClick={pressed}>
         <canvas ref={canvas} aria-hidden="true" />
       </button>
-      {stands && !ended ? <RobotKeys talks={talks} speaking={heard} silent={!canRead && !speaking} tells={!!told} voice={voice} onTalks={talks ? () => onTalks(false) : tells} onAgain={tells} /> : null}
+      {stands && !ended ? <RobotKeys talks={talks} speaking={heard === 'speaks'} silent={!canRead && !speaking} tells={!!told} voice={voice} onTalks={talks ? () => onTalks(false) : tells} onAgain={tells} /> : null}
     </div>
   )
 }
