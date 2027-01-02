@@ -47,10 +47,8 @@ const isF = (place: number) => place > 1 && place < 6
 
 /** The bench with its rays, and an F under each focal point. `right` is how many focal lengths are seen behind the lens or the
  *  mirror: an object at 1.5 of them has its image at 3, and a mirror's is on its own side. */
-const bench = (right: number, object: string): Stage => ({
+const bench = (right: number): Stage => ({
   held: ['distance'],
-  lacks: ({ words, set }) => /protractor|ruler|toolbox|\bmarkers?\b|\btick|radio|reset|check ?box|\bbuttons?\b|\bslider|\bmenu|\blist\b|\b(change|set|make|move|drag|slide)\b[^.]*\bcurvature|diameter|second (source|point)|light source/i.test(words)
-    || (set.object === undefined && ['pencil', 'penguin', 'star'].some(thing => thing !== object && new RegExp(`\\b${thing}s?\\b`, 'i').test(words))),
   shows: inside => layers(inside).slice(0, 2),
   // Wide enough for the farthest the object goes, so moving it alone never moves the picture.
   frame: inside => {
@@ -150,7 +148,7 @@ export const geometricOptics: Simulation = {
     lens: {
       n: 1, title: 'Lens',
       opens: 'an arrow in front of a converging lens, its rays and its image. Drag the arrow nearer or farther, or type its distance. What else the goal asks for has a control under the picture',
-      stage: bench(3.2, 'arrow'), starts,
+      stage: bench(3.2), starts,
       set: {
         lens: oneOf({ converging: 'convex', diverging: 'concave' }, 'the lens', ({ model }, name) => { model.optic.opticSurfaceTypeProperty.value = name }, ({ model }) => model.optic.opticSurfaceTypeProperty.value),
         object,
@@ -164,7 +162,7 @@ export const geometricOptics: Simulation = {
     mirror: {
       n: 2, title: 'Mirror',
       opens: 'a pencil in a frame before a concave mirror, its rays and its image. Drag it nearer or farther, or type its distance. What else the goal asks for has a control under the picture',
-      stage: bench(1.3, 'pencil'), starts: { ...starts, object: 'pencil' },
+      stage: bench(1.3), starts: { ...starts, object: 'pencil' },
       set: {
         mirror: oneOf({ concave: 'concave', flat: 'flat', convex: 'convex' }, 'the mirror', ({ model }, name) => { model.optic.opticSurfaceTypeProperty.value = name }, ({ model }) => model.optic.opticSurfaceTypeProperty.value),
         object,

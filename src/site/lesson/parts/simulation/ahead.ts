@@ -3,10 +3,10 @@ import { simulationAt, simulationsOfKind, type PageDoc, type SimulationInput } f
 import { readSoundPreference } from '../../../settings/settingsModel'
 
 /** What the lesson sets stands after the #, so one file serves every page that opens the same screen. */
-export function addressOf(input: SimulationInput, atGoal = false): string {
-  const { name, set, hide, goal } = input, { version, whole, screen: { n } } = simulationAt(input)!
+export function addressOf({ name, screen, set, hide, goal }: SimulationInput, atGoal = false): string {
+  const { version, screen: { n } } = simulationAt({ name, screen })!
   const asked = new URLSearchParams({ screens: String(n), homeScreen: 'false', allowLinks: 'false', yotta: 'false', audio: readSoundPreference() ? 'enabled' : 'muted' })
-  return `${import.meta.env.BASE_URL}simulations/${name}-${version}.html?${asked}&postMessageOnLoad#${encodeURIComponent(JSON.stringify({ ...(whole ? { whole } : {}), set, hide, goal, ...(atGoal ? { shown: true } : {}) }))}`
+  return `${import.meta.env.BASE_URL}simulations/${name}-${version}.html?${asked}&postMessageOnLoad#${encodeURIComponent(JSON.stringify({ set, hide, goal, ...(atGoal ? { shown: true } : {}) }))}`
 }
 
 const fetched = new Set<string>()

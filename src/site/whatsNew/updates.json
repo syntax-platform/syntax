@@ -8,13 +8,13 @@
     "changes": [
       {
         "title": "Larger PhET Pictures",
-        "text": "In some PhET questions, the lens or beaker fills the picture.",
+        "text": "In some PhET questions, a lens or beaker fills the picture.",
         "icon": "simulation"
       },
       {
         "title": "Type or Drag",
         "text": "Type a number under some PhET pictures, or drag the picture.",
-        "icon": "answer"
+        "icon": "working"
       }
     ],
     "fixes": ["A wrong PhET answer can say what the light or water did."]

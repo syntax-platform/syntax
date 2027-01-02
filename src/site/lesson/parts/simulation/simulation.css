@@ -133,6 +133,7 @@
 /* A low phone: a lower picture, and the number at the left, clear of the arrow that leads down. */
 @media (max-width: 639px) and (max-height: 600px) {
   .sx-simulation[data-alone] { --shape: 1.5; }
+  .sx-simulation[data-line] { --shape: 1.95; }
   .sx-simulation-do[data-alone] > .sx-simulation-type { flex-direction: row-reverse; justify-content: flex-end; }
 }
 

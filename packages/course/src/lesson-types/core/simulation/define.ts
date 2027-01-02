@@ -104,11 +104,6 @@ export interface Stage {
   line?(set: Readonly<Record<string, unknown>>): readonly LinePart[]
   /** Where the credit stands when the drawing needs the corner at the bottom left. */
   credit?: 'top right'
-  /** Whether a page asks for something that only PhET's whole screen has, by what its words name or its goal needs. Such a page
-   *  was saved before the drawing stood alone. It opens as it did then, because new words would lose what a learner did on it. */
-  lacks(page: { words: string; set: Readonly<Record<string, unknown>>; goal: Readonly<Record<string, unknown>> }): boolean
-  /** What is judged more closely here than a hand on PhET's own screen can set it. */
-  tells?: Readonly<Record<string, Thing>>
   /** What a hand moves in the drawing itself, by its name in `set`. The first has its number under the picture. */
   held: readonly string[]
 }
@@ -138,11 +133,9 @@ export interface Screen {
   /** What can be left out, because this lesson does not need it. */
   hide?: Readonly<Record<string, { says: Said; find(inside: Inside): Program; /** What nobody can change once it is left out, by its name in `set` or `tells`. */ holds?: readonly string[] }>>
 }
-/** PhET's own screen, as it opens before we set anything. */
-export const wholeOf = ({ stage, starts, ...screen }: Screen): Screen => (stage ? screen : { ...screen, starts })
 /** What a goal can ask for on a screen. */
-export const readingsOf = ({ set = {}, tells = {}, stage }: Screen): Readonly<Record<string, Thing>> =>
-  Object.fromEntries(Object.entries({ ...set, ...tells, ...stage?.tells }).filter(([, { look }]) => look))
+export const readingsOf = ({ set = {}, tells = {} }: Screen): Readonly<Record<string, Thing>> =>
+  Object.fromEntries(Object.entries({ ...set, ...tells }).filter(([, { look }]) => look))
 
 export interface Simulation {
   /** What PhET calls it, for its credit and for a listener. */

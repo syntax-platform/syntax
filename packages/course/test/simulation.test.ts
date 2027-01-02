@@ -266,38 +266,3 @@ describe('the angle where no light gets out', () => {
     expect(judge({ angle: 42, 'angle-under': null, 'goes-through': false, limit: true })).toEqual({ outcome: 'right' })
   })
 })
-
-describe('a page saved before the drawing stood alone', () => {
-  const at = (page: object) => simulationAt({ prompt: 'Find it.', steps: ['Look.'], goal: {}, ...page } as never)!
-  const opens = (page: object) => (at(page).whole ? 'whole' : at(page).screen.stage ? 'drawing' : 'PhET')
-  it('opens PhET\'s whole screen when its words name something that is only there', () => {
-    for (const page of [
-      { name: 'geometric-optics', steps: ['Measure the image with the ruler.'] },
-      { name: 'geometric-optics', steps: ['Drag the pencil to the left.'] },
-      { name: 'geometric-optics', screen: 'mirror', hint: 'Make the radius of curvature smaller.' },
-      { name: 'bending-light', steps: ['Press the red button.'] },
-      { name: 'bending-light', screen: 'tools', why: 'The Wave view shows it.' },
-      { name: 'balancing-chemical-equations', steps: ['Open the Tools menu and choose the bar charts.'] },
-      { name: 'balancing-chemical-equations', steps: ['Choose Separate Water.'] },
-      { name: 'ph-scale', steps: ['Open the water tap.'] },
-      { name: 'ph-scale', goal: { volume: 0.3 } },
-    ]) expect(opens(page), JSON.stringify(page)).toBe('whole')
-  })
-  it('opens the drawing when its words are true of it', () => {
-    for (const page of [
-      { name: 'geometric-optics', steps: ['Start at 2F.', 'A curved lens bends the light.'] },
-      { name: 'geometric-optics', set: { object: 'pencil' }, steps: ['Drag the pencil to the left.'] },
-      { name: 'geometric-optics', screen: 'mirror', steps: ['Drag the pencil to the left.'] },
-      { name: 'bending-light', hint: 'Light is a wave, and it slows down in glass.' },
-      { name: 'balancing-chemical-equations', steps: ['Balance the equation that makes ammonia.'] },
-      { name: 'ph-scale', steps: ['Drain cleaner has a pH of 13, and tap water 7.'] },
-      { name: 'ph-scale', set: { amount: 100 }, goal: { volume: 0.3 } },
-    ]) expect(opens(page), JSON.stringify(page)).toBe('drawing')
-    expect(opens({ name: 'bending-light', screen: 'prisms', steps: ['Take the ruler.'] })).toBe('PhET')
-  })
-  it('has nothing of ours set before it or standing under it', () => {
-    const page = { prompt: 'Make it smaller.', name: 'geometric-optics', steps: ['Take the ruler.'], goal: { distance: 100 } } as unknown as SimulationInput
-    expect(simulationAt(page)!.screen.starts).toBeUndefined()
-    expect(controlsOn(page)).toEqual([])
-  })
-})

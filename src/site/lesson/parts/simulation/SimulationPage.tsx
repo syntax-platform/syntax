@@ -17,6 +17,8 @@ import './simulation.css'
 
 /** A slow phone needs several seconds for 3 MB of program. After this it is not coming. */
 const PATIENCE_MS = 30_000
+/** No browser keeps its program for a time without a network. */
+const OFFLINE_MS = 3000
 /** It answers in a few milliseconds, unless it is in the middle of something long. */
 const ANSWERS_MS = 2000
 
@@ -172,7 +174,7 @@ export function SimulationPage({ input, context }: { input: SimulationInput; con
         if (!now.over && now.touched) answer({ now: {}, touched: false })
       }
     }
-    const late = setTimeout(() => setStanding(now => (now?.opening === opening ? now : { opening, is: 'failed' })), PATIENCE_MS)
+    const late = setTimeout(() => setStanding(now => (now?.opening === opening ? now : { opening, is: 'failed' })), navigator.onLine ? PATIENCE_MS : OFFLINE_MS)
     window.addEventListener('message', heard)
     return () => { clearTimeout(late); window.removeEventListener('message', heard) }
   }, [opening, alone, wear])
