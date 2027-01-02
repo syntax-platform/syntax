@@ -1,0 +1,79 @@
+import { describe, expect, it } from 'vitest'
+import type { PageDoc } from '../src/doc.js'
+import { bestLooked, joinedPages, lookedNotes, onlySplit, splitPages, unclear } from '../src/second-look.js'
+
+const text = (body: string) => ({ id: 't', kind: 'text', input: { body } }) as PageDoc
+
+describe('the second look', () => {
+  it('marks the sentences it is sure are not simple and clear, and leaves clear ones alone', () => {
+    const marked = unclear('The loop decides when to stop. Since $2x + 3 = 11$ gives $2x = 8$, we get $x = 4$. Why does it stop? It prints 3 lines.')
+    expect(marked.map(({ sentence }) => sentence)).toEqual(['The loop decides when to stop.', 'Since $2x + 3 = 11$ gives $2x = 8$, we get $x = 4$.', 'Why does it stop?'])
+    expect(marked[1]!.why).toMatch(/Maths is run into it/)
+    expect(unclear('This graph is a U shape. Its lowest point is called the **vertex**. Here, the vertex is at $(2, 1)$.')).toEqual([])
+    expect(unclear('You can read the vertex from the equation.\n$y = (x - 2)^2 + 1$\nThe 2 tells you how far right it is.')).toEqual([])
+  })
+
+  it('marks bullets that are one sentence in pieces, and maths before any words', () => {
+    const [first, bullets] = unclear('$y = (x - 2)^2 + 1$\n- $x = 1$ gives $y = 2$\n- $x = 2$ gives $y = 1$\nThe lowest point is $(2, 1)$.')
+    expect(first!.sentence).toBe('$y = (x - 2)^2 + 1$')
+    expect(bullets!.why).toMatch(/Bullets that are one sentence in pieces/)
+    expect(unclear('To read 17:45:\n- Take 12 from the hours.\n- Keep the minutes, and add "pm".')).toEqual([])
+  })
+
+  it('takes a page said again, keeps a good page that was not sent, and sends back a marked one', () => {
+    const ask = { id: 'q', kind: 'keypad', input: { prompt: 'What does the **loop** print?' } } as unknown as PageDoc
+    const pages = [text('A **loop** runs lines again.\n\n```python\nfor i in range(3):\n    print(i)\n```'), ask, text('It prints 0, 1 and 2.'), text('The loop decides when to stop.')]
+    const { texts, notes } = lookedNotes(pages, [{ at: 0, wrong: 'no program shown', page: 'This runs its lines again and again.' }])
+    expect(notes.get(0)!.join(' ')).toMatch(/It lost "```python[\s\S]*"\*\*loop\*\*"|It lost "```python/)
+    expect(notes.get(0)!.join(' ')).toMatch(/loop/)
+    expect(notes.has(2)).toBe(false)
+    expect(notes.get(3)!.join(' ')).toMatch(/Syntax marked this page[\s\S]*acts like a person/)
+    expect(bestLooked(pages, texts).size).toBe(0)
+    const kept = '```python\nfor i in range(3):\n    print(i)\n```\nThis **loop** runs its line three times.'
+    const fixed = lookedNotes(pages, [{ at: 0, page: kept }, { at: 3, page: 'The loop stops after 3 turns.' }])
+    expect(fixed.notes.size).toBe(0)
+    expect(bestLooked(pages, fixed.texts).get(0)).toBe(kept)
+  })
+
+  it('refuses a new page that points back or is one thin line, and a name given before the thing', () => {
+    const pages = [text('A plant needs water and light to grow well in a pot.')]
+    const { notes } = lookedNotes(pages, [{ at: 0, page: 'A plant needs water and light to grow.\n---\nThese make sugar in the leaf, which feeds it.' }])
+    expect(notes.get(0)!.join(' ')).toMatch(/A new page has to make sense on its own/)
+    expect(unclear('A **while loop** runs its lines again and again.').map(({ why }) => why)).toEqual(['It names "while loop" before the page shows what it is. Show the thing first, then name it.'])
+    expect(unclear('```python\nwhile x < 3:\n    x += 1\n```\nThis is a **while loop**.')).toEqual([])
+    expect(unclear('The part in brackets after `if` is the **condition**.')).toEqual([])
+  })
+
+  it('lets a fix start a new page, and joins it back when the lesson has no room', () => {
+    const ask = { id: 'q', kind: 'write-code', input: { prompt: 'Print 3.', teach: 'A loop runs lines again.\n---\nIt stops when its condition is false.' } } as unknown as PageDoc
+    const pages = [text('This graph is a U shape.\n---\nYou can read the vertex from the equation.'), ask]
+    const split = splitPages(pages)
+    expect(split.map(page => [page.kind, (page.input as { body?: string; teach?: string }).body ?? (page.input as { teach: string }).teach])).toEqual([
+      ['text', 'This graph is a U shape.'], ['text', 'You can read the vertex from the equation.'], ['text', 'A loop runs lines again.'], ['write-code', 'It stops when its condition is false.'],
+    ])
+    expect((joinedPages(pages)[0]!.input as { body: string }).body).toBe('This graph is a U shape.\n\nYou can read the vertex from the equation.')
+    expect(unclear('$y = x^2$\n---\n$y = x^2$')).toHaveLength(2)
+  })
+
+  it('does not mark a plain because or so with its one cause', () => {
+    expect(unclear('Light bends when it comes out of water, so the straw looks bent to anyone who looks at it from the side.')).toEqual([])
+    expect(unclear('The cork is lighter, so it rises, and the stone is heavier, so it sinks.')[0]!.why).toMatch(/It says two things/)
+  })
+
+  it('tells a page that only adds full stops from one that says it plainly', () => {
+    const said = 'Python counts from 0, so the first item is at index 0, the second at index 1, and so on.'
+    expect(onlySplit(said, 'Python counts from 0. The first item is at index 0. The second item is at index 1.')).toBe(true)
+    expect(onlySplit(said, 'Counting in Python starts at 0.')).toBe(false)
+    const { notes } = lookedNotes([text(said)], [{ at: 0, page: 'Python counts from 0. The first item is at index 0. The second item is at index 1.' }])
+    expect(notes.get(0)!.join(' ')).toMatch(/You split it/)
+  })
+
+  it('marks what is sure about order: a word used before it is named, two names for one turn, and something said twice', () => {
+    const page = 'Each pass adds 1 to the sum. The total is a running sum. After each run the **total** grows. The loop adds one to the total on every single pass through the numbers. The loop adds one to the total on every pass through the numbers.'
+    const why = unclear(page).map(({ why }) => why).join(' ')
+    expect(why).toMatch(/"total" is used here, before it is named/)
+    expect(why).toMatch(/"pass" and "run"/)
+    expect(why).toMatch(/It says again what/)
+    expect(unclear('The loop adds one to the total on every pass through the numbers here.', ['The loop adds one to the total on every pass through the numbers.']).map(({ why }) => why)).toEqual(['An earlier page says this already. Leave it out, or take it further.'])
+  })
+})

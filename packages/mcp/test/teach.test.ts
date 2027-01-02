@@ -4,7 +4,7 @@ import { it } from 'node:test'
 import { LEVELS, OFFERED, offeredOf, type LessonDoc, type PageDoc } from '@syntax-platform/course'
 import { courseLessonTypes } from '@syntax-platform/course/parts'
 import { checkPlan, levelOf, type Plan, type PlanInput } from '@syntax-platform/course/plan'
-import { ASKING, BEFORE_YOU_SEND, CORE, CORE_AGAIN, COURSE_CLIMBS, COURSE_OPENS, EXPLAIN_AGAIN, HOW_TO_WRITE, SUBJECTS } from '../src/guidance.ts'
+import { ASKING, BEFORE_YOU_SEND, CORE, CORE_AGAIN, COURSE_CLIMBS, COURSE_OPENS, HOW_TO_WRITE, SECOND_LOOK, SUBJECTS } from '../src/guidance.ts'
 import { afterLesson, explainAgain, howToPlan, keyOf, planGoesOn, planKept, planNextUnit } from '../src/teach.ts'
 
 const all = courseLessonTypes()
@@ -86,10 +86,11 @@ it('goes on to the next unit in the same course', () => {
   holds(text, '{"courseId":"c1","unit":"Loops"}', CORE_AGAIN)
 })
 
-it('hands the explanations of a lesson back once more, with what a reader trips on and the question after each', () => {
+it('hands the explanations of a lesson back once more, with the sentences Syntax is sure about marked, and the question after each', () => {
   const told = (body: string) => ({ id: 't', kind: 'text', input: { body } }) as PageDoc
-  const again = explainAgain(plan(), written('one', ask, told('Yeast eats sugar. It makes gas. The gas is trapped.'), ask))!
-  holds(again, EXPLAIN_AGAIN, '## The Voice', 'The reader: never wrote code', '"at":1', 'is chopped up', JSON.stringify((ask.input as { prompt: string }).prompt), '[{"at":1,"input":{"body":"..."}}]')
+  const again = explainAgain(plan(), written('one', ask, told('The loop decides when to stop. It prints 3 lines.'), ask))!
+  holds(again, SECOND_LOOK('coding'), 'The learner: never wrote code', '"at":1', '"marked":[{"sentence":"The loop decides when to stop."', 'acts like a person', JSON.stringify((ask.input as { prompt: string }).prompt), '"explained": [{"at":1,"page":"the whole explanation, said again"}]')
+  lacks(again, '"sentence":"It prints 3 lines."')
   assert.ok(again.length <= 7500, `${again.length} characters`)
   assert.equal(explainAgain(plan(), written('two', ask, order)), null)
 })

@@ -74,7 +74,7 @@ test('a lesson that is right is kept, and saved once its explanations were writt
   const first = await write(opening)
   assert.equal(first.status, 422)
   assert.match(first.body.error, /The questions are right, and they are kept/)
-  assert.match(first.body.next, /## The Second Look[\s\S]*## The Voice[\s\S]*## Your Explanations/)
+  assert.match(first.body.next, /## The Second Look[\s\S]*## Your Explanations/)
   assert.deepEqual((await call('GET', '/api/courses', as)).body.courses, [])
   const at = opening.findIndex(page => (page as { kind: string }).kind === 'text')
   const body = 'Java is a language for telling a computer what to do. People use it to make games and apps.'
@@ -93,11 +93,31 @@ test('an explanation that is too long goes to the second look at once, and is re
   const at = opening.findIndex(page => (page as { kind: string }).kind === 'text')
   const long = { kind: 'text', input: { body: 'Java prints what you ask it to print on the screen. '.repeat(13) } }
   const first = await write(opening.map((page, n) => (n === at ? { ...page, ...long } : page)))
-  assert.match(first.body.next, /## The Second Look[\s\S]*"mend":\["(?:This page tells|This is) 143 words/)
+  assert.match(first.body.next, /## The Second Look[\s\S]*"syntaxFound":\["(?:This page tells|This is) 143 words/)
   const second = await write([{ at, input: { body: long.input.body } }])
   assert.match(second.body.error, /not ready/)
   assert.match(JSON.stringify(second.body.problems), /143 words/)
   assert.equal((await write([{ at, input: { body: 'Java prints what you ask it to print, because `println` sends text to the screen.' } }])).status, 200)
+  await close()
+})
+
+test('the second look takes pages said again, goes back once with what is left, and then saves the lesson that was right', async () => {
+  const { send, call, as, close } = await ai()
+  const { body: kept } = await send('/api/plans', plan)
+  const path = `/api/plans/${kept.courseId}/lessons`
+  const first = await call('POST', path, as, { lessonId: 'make-it-talk', pages: opening })
+  const told = [...String(first.body.next).matchAll(/"at":(\d+),"text"/g)].map(([, at]) => Number(at))
+  assert.ok(told.includes(3), first.body.next)
+  const page = '`print` shows the text between the quotes. The quotes only mark where it starts and stops, so they do not show.'
+  const again = await call('POST', path, as, { lessonId: 'make-it-talk', explained: [{ at: 3, page: `${page}\n---\nThese run in turn.` }] })
+  assert.equal(again.status, 422)
+  assert.match(again.body.next, /A new page has to make sense on its own/)
+  assert.deepEqual((await call('GET', '/api/courses', as)).body.courses, [])
+  const done = await call('POST', path, as, { lessonId: 'make-it-talk', explained: [{ at: 3, page }] })
+  assert.equal(done.status, 200, JSON.stringify(done.body))
+  const { course } = (await call('GET', `/api/courses/${kept.courseId}`, as)).body
+  assert.equal(course.lessons[0].pages.length, opening.length)
+  assert.equal(course.lessons[0].pages[3].input.body, page)
   await close()
 })
 
