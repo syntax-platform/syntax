@@ -20,7 +20,8 @@
       }
     ],
     "fixes": [
-      "Older and finished courses wait in lists you can open."
+      "The course you played last is a banner in the Library.",
+      "Your other courses are in Recent, Older and Finished."
     ]
   },
   {

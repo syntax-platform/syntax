@@ -7,16 +7,16 @@ import { askForCoursesAgain, type SiteCourse } from '../courses'
 import { CREATE_ADDRESS } from '../create/createPlace'
 import { lessonToFinishFirst } from '../course/courseReading'
 import { useCodeOfOpen } from '../lesson/parts/code/useCodeAhead'
-import { filesOfPages, type PageFile } from '../frame/routePreload'
+import { filesOfPages, pageFiles, type PageFile } from '../frame/routePreload'
 import type { RouteState } from '../frame/routeState'
 import type { NavigateOptions } from '../shell/place'
 import { lazyPage } from '../lazyPage'
-import { LibraryPage } from '../library/LibraryPage'
 import { DevSemaSizes, SEMA_ON } from '../semaSwitch'
 import { Arrive, PageWait } from '../ui/loading'
 import { NotHerePage } from './Placeholders'
 
-// Every page but the Library is a file of its own, so opening Syntax loads only the first screen.
+// Every page but Home is a file of its own, so opening Syntax loads only the first screen.
+const LibraryPage = lazyPage('Library', () => import('../library/LibraryPage').then(mod => mod.LibraryPage))
 const ProfilePage = lazyPage('Profile', () => import('../profile/ProfilePage').then(mod => mod.ProfilePage))
 const MakerProfilePage = lazyPage('Profile', () => import('../profile/MakerProfilePage').then(mod => mod.MakerProfilePage))
 const SettingsPage = lazyPage('Settings', () => import('../settings/tabs/SettingsPage').then(mod => mod.SettingsPage))
@@ -38,9 +38,9 @@ const FlowDevPage = lazyPage('Every page', () => import('../create/flow/FlowDevP
 export const AiWindowDevPage = lazyPage('AI Window', () => import('../create/aiWindow/AiWindowDevPage').then(mod => mod.AiWindowDevPage))
 const DevPartsPage = lazyPage('Questions', () => import('./DevPartsPage').then(mod => mod.DevPartsPage))
 
-export const SPLIT_PAGES = [ProfilePage, SettingsPage, AddCourseSheet, CourseRemakePage, CreateApp] as const
-/** Fetched once the first page is there, so pressing what leads to them never waits: a lesson, then the bar's and the menu's. */
-export const NEXT_PAGES = [CourseRemakePage, CreateApp, ProfilePage, SettingsPage, AddCourseSheet, WhatsNewPage, MakerProfilePage]
+export const SPLIT_PAGES = [LibraryPage, ProfilePage, SettingsPage, AddCourseSheet, CourseRemakePage, CreateApp] as const
+/** Fetched once the first page is there, so pressing what leads to them never waits: the Library, a lesson, then the bar's and the menu's. */
+export const NEXT_PAGES = [LibraryPage, CourseRemakePage, CreateApp, ProfilePage, SettingsPage, AddCourseSheet, WhatsNewPage, MakerProfilePage]
 
 export interface PageProps {
   /** The address, already put right: what is in it is in `route`. A page that asks the router itself is drawn again whenever another page opens. */
@@ -65,7 +65,7 @@ type Page = readonly [at: RegExp, files: readonly PageFile[], page: (props: Page
 
 /** Every page of Syntax but Home: its address, the files it is made of, and the page. The words in brackets are handed to it, decoded. */
 const PAGES: readonly Page[] = [
-  [/^\/library$/, [], p => <LibraryPage search={p.search} onNavigate={p.onNavigate} onNotice={p.onNotice} />],
+  [/^\/library$/, [LibraryPage], p => <LibraryPage search={p.search} onNavigate={p.onNavigate} onNotice={p.onNotice} />],
   [CREATE_ADDRESS, [CreateApp], p => <CreateApp onNavigate={p.onNavigate} location={p.route.cleanPath} search={p.search} />],
   [/^\/create\/edit\/([^/]+)$/, [CreateWorkspace], (p, [id]) => <CreateWorkspace key={id} courseId={id!} onNavigate={p.onNavigate} />],
   [/^\/profile(\/(statistics|admin|account))?$/, [ProfilePage], p => <ProfilePage path={p.route.cleanPath} onNavigate={p.onNavigate} onNotice={message => p.onNotice(message)} />],
@@ -91,6 +91,8 @@ const DEV_PAGES: readonly Page[] = [
 ]
 
 filesOfPages(path => PAGES.find(([at]) => at.test(path))?.[1] ?? [])
+// The page this address asks for is on its way before anything is drawn.
+if (import.meta.env.MODE !== 'test') void pageFiles(window.location.pathname.slice(import.meta.env.BASE_URL.length - 1))
 
 export function SitePage({ dev, ...props }: PageProps & { dev: boolean }) {
   const { cleanPath } = props.route
